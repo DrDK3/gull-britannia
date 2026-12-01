@@ -6,6 +6,7 @@ import type { Settings } from '../app/settings';
 import { fmtTime } from '../game/mission';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { useDialog } from './dialog';
+import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { ControlsList, Keys } from './keys';
 
@@ -45,7 +46,7 @@ export function App({ game }: { game: GullGame }) {
       )}
       {st.screen === 'title' && <Title game={game} st={st} />}
       {st.screen === 'briefing' && <BriefingCard game={game} st={st} />}
-      {st.screen === 'results' && <ResultsCard game={game} st={st} />}
+      {st.screen === 'results' && st.results && <EndOfFile key={`${st.results.missionId}:${st.results.time}`} game={game} st={st} />}
       {st.screen === 'loading' && <Loading st={st} />}
       {st.screen === 'error' && <ErrorCard st={st} />}
     </main>
@@ -111,10 +112,11 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  const [view, setView] = useState<'menu' | 'settings' | 'controls' | 'credits'>('menu');
+  const [view, setView] = useState<'menu' | 'settings' | 'controls' | 'credits' | 'personnel'>('menu');
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   const ops = OPERATIONS.filter((o) => o.playable);
+  if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   return (
     <Card label="Gull Britannia" className="gb-menu" overlay="gb-title" onClose={view === 'menu' ? undefined : () => setView('menu')}>
       <div className="gb-stamp">Section G · Most secret</div>
@@ -146,6 +148,9 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             }}
           >
             <b>Free flight</b> <span className="gb-fine">— the harbour, no orders</span>
+          </button>
+          <button onClick={() => setView('personnel')}>
+            <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
           </button>
           <button onClick={() => setView('controls')}>Controls</button>
           <button onClick={() => setView('settings')}>Settings</button>
@@ -289,83 +294,6 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function ResultsCard({ game, st }: { game: GullGame; st: GameState }) {
-  const r = st.results;
-  if (!r) return null;
-  const at = OPERATIONS.findIndex((o) => o.id === r.missionId);
-  // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
-  const lost = r.outcome === 'compromised';
-  const next = !lost && at >= 0 ? OPERATIONS.slice(at + 1).find((o) => o.playable) : undefined;
-  return (
-    <Card label={`${lost ? 'Compromised' : 'Performance review'}: ${r.title}`} className="gb-dossier gb-results gb-sheet" onClose={() => game.toTitle()}>
-      {/* The body scrolls and holds no control of its own: it takes the focus so that the keyboard can scroll it. */}
-      <div className="gb-sheet-body" tabIndex={0} role="group" aria-label="The review">
-        <div className="gb-stamp">{lost ? 'Compromised' : 'Performance review'}</div>
-        <h2>{r.title}</h2>
-        <div className="gb-grade">
-          <span className="gb-grade-letter">{r.grade}</span>
-          <span>
-            {r.gradeTitle}
-            <br />
-            <span className="gb-fine">
-              {r.total} points · {fmtTime(r.time)} · highest alert: {r.alertPeak}
-            </span>
-          </span>
-        </div>
-        {lost && <p className="gb-approach">The operation was lost. The operative was not. Nothing is filed, and the dispatch will be on that table again tomorrow.</p>}
-        {!lost && r.approach && (
-          <p className="gb-approach" data-approach={r.approach.id}>
-            <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
-          </p>
-        )}
-        <table>
-          <tbody>
-            {r.lines.map(([label, pts], i) => (
-              <tr key={i}>
-                <td>{label}</td>
-                <td className="gb-pts">{pts}</td>
-              </tr>
-            ))}
-            <tr className="gb-total">
-              <td>Total</td>
-              <td className="gb-pts">{r.total}</td>
-            </tr>
-          </tbody>
-        </table>
-        <h3 className="gb-h">Remarks of the Committee</h3>
-        {r.remarks.map((x, i) => (
-          <p key={i} className="gb-remark">
-            {x}
-          </p>
-        ))}
-        {r.debrief && <p className="gb-debrief">{r.debrief}</p>}
-      </div>
-      {lost ? (
-        <div className="gb-actions gb-sheet-foot">
-          <button className="gb-primary" data-autofocus onClick={() => game.restart()}>
-            Try again
-          </button>
-          <button onClick={() => game.toTitle()}>Back to the files</button>
-        </div>
-      ) : (
-        <div className="gb-actions gb-sheet-foot">
-          {next ? (
-            <button className="gb-primary" data-autofocus onClick={() => game.showBriefing(next.id)}>
-              Proceed to File {OPERATIONS.indexOf(next) + 1}: {next.title}
-            </button>
-          ) : (
-            <button className="gb-primary" data-autofocus onClick={() => game.toTitle()}>
-              Back to the files
-            </button>
-          )}
-          <button onClick={() => game.restart()}>Try again</button>
-          {next && <button onClick={() => game.toTitle()}>Title screen</button>}
-        </div>
-      )}
-    </Card>
   );
 }
 

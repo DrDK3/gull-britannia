@@ -4,9 +4,11 @@
  *  - Form 7G, the operative's personnel file (citations, reprimands and notes by file), game/awards.ts.
  * A key that cannot be read starts afresh; nothing here can stop the game.
  */
+import { emptyFile7G, readFile7G, type File7G } from '../game/awards';
 import { emptyMemory, type NarratorMemory } from '../game/narrator';
 
 const NARRATOR_KEY = 'gull-britannia.narrator.v1';
+const PERSONNEL_KEY = 'gull-britannia.personnel.v1';
 
 function read(key: string): unknown {
   try {
@@ -38,4 +40,12 @@ export function loadNarratorMemory(): NarratorMemory {
 
 export function saveNarratorMemory(m: NarratorMemory): void {
   write(NARRATOR_KEY, m);
+}
+
+export function loadPersonnel(): File7G {
+  return readFile7G(read(PERSONNEL_KEY)) ?? emptyFile7G();
+}
+
+export function savePersonnel(f: File7G): void {
+  write(PERSONNEL_KEY, f);
 }

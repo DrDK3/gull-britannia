@@ -45,7 +45,8 @@ import { InputMap, loadBindings } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
-import { loadNarratorMemory, saveNarratorMemory } from './storyStore';
+import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
+import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -159,7 +160,11 @@ export interface GameState {
   pauseTab: PauseTab;
   overlays: GuardOverlay[];
   results?: Results;
+  /** The story's account of the finished run: intercept, debrief, remarks, what goes on Form 7G (awards.ts). */
+  record?: FileRecord;
   saved: Progress;
+  /** Form 7G, the operative's personnel file, as saved. */
+  personnel: File7G;
   /** SailSim's graphics preset ('custom' when changed by hand there). */
   graphics: string;
 }
@@ -271,6 +276,7 @@ export class GullGame {
       pauseTab: 'orders',
       overlays: [],
       saved: loadProgress(),
+      personnel: loadPersonnel(),
       graphics: 'balanced',
     };
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
@@ -464,7 +470,7 @@ export class GullGame {
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op?.playable) return;
     this.audio.unlock();
-    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: BRIEFINGS[id], results: undefined });
+    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: BRIEFINGS[id], results: undefined, record: undefined });
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
     this.buildMission(id);
     void this.warmMission();
@@ -564,6 +570,13 @@ export class GullGame {
 
   private onFinished(r: Results): void {
     saveNarratorMemory(this.narratorMemory);
+    const m = this.mission;
+    const record = m && this.narrator ? fileRecord(m, this.narrator.chronicle.facts, r) : undefined;
+    let personnel = this.st.personnel;
+    if (record && record.outcome === 'complete') {
+      personnel = enterOnFile(personnel, record);
+      savePersonnel(personnel);
+    }
     const saved: Progress = { done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     if (r.outcome !== 'compromised') {
@@ -576,7 +589,7 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.music('results');
     this.messages.clear(true);
-    this.publish({ screen: 'results', results: r, saved, msg: this.messages.view, overlays: [] });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [] });
   }
 
   // ------------------------------------------------------------------ the gate: ready, flying, paused
