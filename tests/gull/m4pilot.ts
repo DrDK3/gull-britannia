@@ -1,0 +1,207 @@
+/**
+ * File 4, flown and walked by a pilot with the player's inputs only (pilot.ts): the view turned as a mouse turns it,
+ * the control flags the keys hold, and E pressed through the mission's own entry point. Nothing is placed: not the
+ * gull, not the crew, not the stores.
+ *
+ * What the pilot reads is what the game shows: a tagged man's routine step (Borovsky with his back to the hatch, Golubev
+ * gone to report), where people are, and the prompt. Everything is flown on the real, baked town at Sandquay.
+ */
+import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
+import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
+import { FITTINGS, FLOOR, FRAME, PIPES, SPOT } from '../../src/gull/game/m4boat';
+import type { Results } from '../../src/gull/game/mission';
+import { v3, type V3 } from '../../src/gull/game/world';
+import { Pilot } from './pilot';
+import { realTown } from './realtown';
+
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Her heading towards the bow and towards the stern. */
+const BOW = FRAME.heading(1, 0);
+const AFT = FRAME.heading(-1, 0);
+const PIPE_C = (PIPES.c0 + PIPES.c1) / 2;
+
+export const at = (a: number, c: number, h: number): V3 => {
+  const p = FRAME.at(a, c);
+  return v3(p.e, p.n, h);
+};
+
+export class BoatPilot extends Pilot {
+  declare readonly m: Mission4;
+  log: string[] = [];
+  results: Results | undefined;
+
+  note(s: string): void {
+    const l = FRAME.local(this.g.pos);
+    this.log.push(`${this.m.elapsed.toFixed(1)}s (${l.a.toFixed(1)},${l.c.toFixed(1)},${this.g.pos.h.toFixed(2)}) ${s}`);
+  }
+
+  override step(c: Partial<GullControls> = {}, poop = false): void {
+    const q = this.m.stats.questions;
+    const sp = this.m.stats.spotted;
+    const heard = this.m.platesHeard;
+    super.step(c, poop);
+    if (this.m.stats.questions > q || this.m.stats.spotted > sp || this.m.platesHeard > heard) {
+      const who = this.m.guards.filter((g) => g.state === 1 || g.state === 3).map((g) => `${g.id} ${g.stateName}`);
+      this.note(`${this.m.stats.spotted > sp ? 'SPOTTED' : this.m.platesHeard > heard ? 'heard' : 'question'} by ${who.join(', ')}; ${this.m.conspicuousReason}`);
+    }
+    for (const e of this.m.takeEvents()) if (e.type === 'finished') this.results = e.results;
+  }
+
+  /** The gull's place in the boat's frame. */
+  get local(): { a: number; c: number } {
+    return FRAME.local(this.g.pos);
+  }
+
+  /** Wait, looking at something, until `until` (or the time is up). */
+  wait(seconds: number, until: () => boolean, look?: V3): boolean {
+    for (let i = 0; i < seconds * 60; i++) {
+      if (until()) return true;
+      if (look) this.lookAt(look);
+      this.step();
+    }
+    return until();
+  }
+
+  /** Keep the scout key on a man until he is tagged. */
+  tag(who: { tagged: boolean; headPosition(): V3 }, seconds = 6): boolean {
+    for (let i = 0; i < seconds * 60 && !who.tagged; i++) {
+      this.lookAt(who.headPosition());
+      this.step({ scout: true });
+    }
+    return who.tagged;
+  }
+
+  /** Cruise to a point at its height, then come down to it. */
+  cruiseTo(to: V3, radius: number, seconds: number): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      const flat = Math.hypot(to.e - g.pos.e, to.n - g.pos.n);
+      if (flat < radius && Math.abs(to.h - g.pos.h) < 3) return true;
+      const dh = to.h - g.pos.h;
+      this.look(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45));
+      const c: Partial<GullControls> = {};
+      if (g.mode !== Mode.Air) c.flap = i % 20 < 10;
+      else {
+        c.forward = g.airSpeed < 12;
+        c.flap = dh > 1 && g.airSpeed < 15;
+      }
+      this.step(c);
+    }
+    return false;
+  }
+
+  /** Come down onto a perch: R (landing assist) with the view on it, from where the gull is. */
+  settleOn(p: Perch, seconds = 20): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      if (g.perch === p && g.mode === Mode.Ground) return true;
+      this.lookAt(p.pos);
+      const d = Math.hypot(p.pos.e - g.pos.e, p.pos.n - g.pos.n, p.pos.h - g.pos.h);
+      if (g.mode !== Mode.Air) this.step(g.mode === Mode.Snap ? {} : { flap: i % 20 < 10 });
+      else if (d > 14) this.step({ forward: g.airSpeed < 10, flap: p.pos.h + 3 - g.pos.h > 1 });
+      else this.step({ land: true });
+    }
+    return g.perch === p;
+  }
+
+  /** Walk on its feet to a point in the boat's frame (turning the view to it), on tiptoe if asked. */
+  walkTo(a: number, c: number, seconds: number, tiptoe = false, near = 0.25): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      const l = this.local;
+      const d = Math.hypot(a - l.a, c - l.c);
+      if (d < near) return true;
+      const want = FRAME.heading(a - l.a, c - l.c);
+      this.look(want, -0.15);
+      const ahead = Math.abs(wrap(want - g.yaw)) < 0.5;
+      this.step({ forward: ahead, land: tiptoe });
+    }
+    return false;
+  }
+
+  /** Along the pipe run to `a`, keeping to its middle. */
+  alongPipes(a: number, seconds: number): boolean {
+    for (let i = 0; i < seconds * 60; i++) {
+      const l = this.local;
+      if (Math.abs(a - l.a) < 0.25) return true;
+      const dir = Math.sign(a - l.a);
+      const want = FRAME.heading(dir * 1.2, (PIPE_C - l.c) * 1.5);
+      this.look(want, -0.2);
+      this.step({ forward: Math.abs(wrap(want - this.g.yaw)) < 0.4, land: true });
+    }
+    return false;
+  }
+
+  /** Face a heading, then {flap}: a hop under the deckhead, onto what is ahead. */
+  hopToward(yaw: number, seconds = 2): boolean {
+    for (let i = 0; i < 40; i++) {
+      this.look(yaw, -0.1);
+      this.step();
+    }
+    this.step({ flap: true, forward: true });
+    for (let i = 0; i < seconds * 60 && this.g.hopping; i++) this.step({ forward: i < 20 });
+    for (let i = 0; i < 20; i++) this.step();
+    return this.g.mode === Mode.Ground;
+  }
+
+  /** Press E when the prompt offers what is wanted (it is the mission's own entry point). */
+  press(want: RegExp): boolean {
+    if (!want.test(this.m.prompt())) return false;
+    this.m.interact();
+    this.step();
+    return true;
+  }
+}
+
+export interface Flight {
+  m: Mission4;
+  p: BoatPilot;
+}
+
+export function fresh(seed = 1967): Flight {
+  const m = new Mission4(realTown(M4_WATER), seed).init();
+  m.start();
+  const p = new BoatPilot(m);
+  return { m, p };
+}
+
+const perch = (m: Mission4, id: string) => m.perches.find((x) => x.id === id)!;
+/** Borovsky has his back to the hatch (his routine's first step, as his tag shows it, or the walk back to it). */
+const backTurned = (m: Mission4) => {
+  const b = m.watch.borovsky;
+  return b.state === 0 && (b.routineStep === 0 || (b.routineStep === 0 && !b.atStep));
+};
+
+/**
+ * In with the stores: from the jetty's lamp, Borovsky tagged; down the hatch onto the crate ramp as he turns to take
+ * a crate; onto the pipe run and aft along it, overhead, to the wireless office.
+ */
+export function inWithTheStores(f: Flight): boolean {
+  const { m, p } = f;
+  const lamp = perch(m, 'lamp');
+  p.step({ flap: true });
+  if (!p.cruiseTo(v3(lamp.pos.e - 6, lamp.pos.n, lamp.pos.h + 4), 4, 60)) return fail(p, 'to the lamp');
+  if (!p.settleOn(lamp)) return fail(p, 'onto the lamp');
+  p.note('on the lamp');
+  if (!p.tag(m.watch.borovsky)) return fail(p, 'tag Borovsky');
+  // Wait for him to turn his back: the start of a crate.
+  p.wait(30, () => !backTurned(m));
+  if (!p.wait(30, () => backTurned(m))) return fail(p, 'his back');
+  p.note('Borovsky turns his back');
+  if (!p.settleOn(perch(m, 'ramp'), 8)) return fail(p, 'onto the ramp');
+  p.note('on the ramp');
+  // Onto the pipes, to port, and aft.
+  if (!p.walkTo(18.75, PIPE_C, 3, false, 0.2)) return fail(p, 'onto the pipes');
+  p.note(`on the pipes? h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
+  if (!p.alongPipes(-4.6, 40)) return fail(p, 'along the pipes');
+  p.note('over the office');
+  return true;
+}
+
+export function fail(p: BoatPilot, why: string): false {
+  p.note(`FAILED: ${why}`);
+  return false;
+}
+
+export { BOW, AFT, PIPE_C, SPOT, FITTINGS };

@@ -362,6 +362,7 @@ describe('File 4: the samovar, the lever and the Marshal', () => {
     expect(m.prompt()).toMatch(/samovar/);
     m.interact();
     expect(m.samovarKnocked).toBe(true);
+    hide(m);
     run(m, 14);
     const g = m.watch.golubev;
     expect(g.state).toBe(GuardState.Distracted);

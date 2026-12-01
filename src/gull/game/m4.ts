@@ -65,8 +65,8 @@ export const M4_GUST = 0.3;
 
 export { M4_WATER };
 
-/** Steel carries sound (m): feet on the plates, on tiptoe, a landing on them, wings inside, a dropped wheel. */
-export const HEARD = { step: 6, tiptoe: 2, landing: 6, wings: 20, wheel: 30 } as const;
+/** Steel carries sound (m): feet on the plates, on tiptoe, a landing on them (with {land} held, a soft one), wings inside, a dropped wheel. */
+export const HEARD = { step: 6, tiptoe: 1.5, landing: 6, softLanding: 2.5, wings: 20, wheel: 30 } as const;
 /** Golubev at his set, listening with his eyes shut, hears this much further; and sees only this close. */
 export const GOLUBEV_EARS = 2;
 export const EYES_SHUT = 1.6;
@@ -155,6 +155,7 @@ export class Mission4 extends Mission {
   private readonly beatsPlayed = new Set<string>();
   private footT = 0;
   private lastQuestion = -100;
+  private lastSpotted = -100;
   private wingT = 0;
   private wheelWas: number = ItemState.Placed;
   private heavyOn = false;
@@ -282,6 +283,9 @@ export class Mission4 extends Mission {
     const bridge = this.inside(SPOT.bridge, BRIDGE);
     this.addPerch('bridge', bridge, P('bridge').name, P('bridge').hint);
     this.addPerch('bow', this.inside(SPOT.bow, DECK - 0.25), 'S-197’s bow', 'Downwind of everybody. The hatch is in view.');
+    // The crate ramp, just inside the loading hatch: down onto it, and up it again to leave.
+    const ramp = RAMP[4]!;
+    this.addPerch('ramp', this.inside({ a: ramp.a0 + 0.15, c: 0 }, ramp.top), 'The crate ramp', 'Inside the hatch. Walk up it to leave, while Borovsky has his back turned.');
     this.addPerch('pipes', this.inside({ a: 20.8, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), P('pipes').name, P('pipes').hint);
     this.addPerch('pipes:office', this.inside({ a: -3.9, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), 'Pipe run, wireless office', 'Over Golubev’s head. He listens; he does not look up.');
     const hm = FITTINGS.find((f) => f.id === 'hammock')!;
@@ -427,6 +431,8 @@ export class Mission4 extends Mission {
    * is a question, never an alarm. Everybody else judges as the base mission does.
    */
   override noteworthiness(g: Guard, d: number): number {
+    // In the bucket on the quay the gull is nobody's business any more.
+    if (this.inBucket) return 0;
     if (this.isCrew(g) && !this.watch.onDeck.has(g)) {
       if (!this.aboard()) return 0;
       const roused = g.state === GuardState.Alert || g.state === GuardState.Search;
@@ -507,7 +513,7 @@ export class Mission4 extends Mission {
         this.footT = 0.45;
         this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe ? HEARD.tiptoe : HEARD.step);
       }
-      if ((g.events.land || g.events.hopLanded) && this.onPlates()) this.steel(v3(g.pos.e, g.pos.n, FLOOR), HEARD.landing);
+      if ((g.events.land || g.events.hopLanded) && this.onPlates()) this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe || g.landingAssist ? HEARD.softLanding : HEARD.landing);
       if (g.mode === Mode.Air && g.noise > 0.5 && this.wingT <= 0) {
         this.wingT = 0.5;
         this.steel(g.pos, HEARD.wings);
@@ -666,6 +672,19 @@ export class Mission4 extends Mission {
       this.admitted = true;
       if (this.objectiveState('unseen') === 'active') this.setObjective('unseen', 'failed');
     }
+    // One incident, one rung: a second man sure of it in the same few seconds is counted, and whistles, but the
+    // ladder has already taken the step.
+    if (!g.civilian && this.elapsed - this.lastSpotted < QUESTION_SPELL) {
+      this.lastSpotted = this.elapsed;
+      this.stats.spotted++;
+      if (this.beak?.isMission) {
+        this.stats.carryingSeen = true;
+        this.stats.cleanEscape = false;
+      }
+      this.emitNoise(g.headPosition(), 32, 'whistle', g);
+      return;
+    }
+    if (!g.civilian) this.lastSpotted = this.elapsed;
     super.onGuardAlert(g);
   }
 

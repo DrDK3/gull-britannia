@@ -120,7 +120,7 @@ export class M4Watch implements StealthDirector {
     this.borovsky = m.addGuard(b);
     // A gull in the hatch is in his charge: the hatchway is a cordon to him (the crew judge for themselves).
     const hatch = at(SPOT.hatch);
-    m.restricted.push({ e: hatch.e, n: hatch.n, h: FLOOR, radius: 1.6, height: DECK + 1.2 - FLOOR, label: 'the hatch' });
+    m.restricted.push({ e: hatch.e, n: hatch.n, h: FLOOR, radius: 1.15, height: DECK + 1.2 - FLOOR, label: 'the hatch' });
 
     // The stores chain: six soldiers along the jetty, turning together to take and pass.
     CHAIN.forEach((p, i) => {
@@ -169,7 +169,7 @@ export class M4Watch implements StealthDirector {
     this.golubev = crew('golubev', 'Michman Golubev', 'the wireless operator', [
       { ...at(SPOT.set), yaw: PORT, wait: 32, anim: 'read', label: 'listens at his set, eyes shut' },
       { ...door, yaw: AFT, wait: 0.05, label: 'out of the office' },
-      { ...at({ a: -8.1, c: -0.45 }), yaw: AFT, wait: 7, anim: 'point', label: 'reports a bearing to the captain', say: pool('m4', 'golubev').calm[1] },
+      { ...at({ a: -11.0, c: -0.4 }), yaw: AFT, wait: 8, anim: 'point', label: 'reports a bearing to the captain', say: pool('m4', 'golubev').calm[1] },
       { ...door, yaw: BOW, wait: 0.05, label: 'back to his set' },
     ], guardLines(pool('m4', 'golubev')));
     this.krull = crew('krull', 'Kptlt Krull', 'the German liaison', [
