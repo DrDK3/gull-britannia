@@ -46,7 +46,7 @@ const CALL_TIME = 1.3;
 /** How far the landing assist reaches for a spot the view rests on (m). */
 const LAND_ASSIST_REACH = 18;
 /** Under a roof: how much clear air overhead (m) a take-off needs, else {flap} hops; and a plain hop's rise (m). */
-const ROOF_CLEAR = 1.2;
+const ROOF_CLEAR = 2.6;
 const HOP_SKIP = 0.55;
 /** A tiptoe's pace, as a share of the walk. */
 const TIPTOE = 0.45;
@@ -497,7 +497,8 @@ export class Gull {
         this.jump(world);
         return;
       }
-      this.takeOff(host);
+      // handoff: m4. In a room, out through a hatch or up a shaft: straight up, not away along the floor.
+      this.takeOff(host, !!world.rooms.length && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h));
       return;
     }
   }
@@ -533,11 +534,11 @@ export class Gull {
     this.events.jump = true;
   }
 
-  takeOff(host?: GullHost): void {
+  takeOff(host?: GullHost, straightUp = false): void {
     const f = this.flatDir();
-    // A leap and a hard downstroke: up and away into the air at about take-off speed.
-    this.flyDir = norm(add(f, v3(0, 0, 0.75)));
-    this.airSpeed = this.profile.takeoffSpeed;
+    // A leap and a hard downstroke: up and away into the air at about take-off speed (or, out of a hatch, up).
+    this.flyDir = straightUp ? norm(add(scale(f, 0.15), v3(0, 0, 1))) : norm(add(f, v3(0, 0, 0.75)));
+    this.airSpeed = straightUp ? this.profile.takeoffSpeed * 0.7 : this.profile.takeoffSpeed;
     this.sink = -this.flyDir.h * this.airSpeed;
     this.gamma = Math.asin(this.flyDir.h);
     this.roll = 0;
@@ -610,6 +611,12 @@ export class Gull {
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
     if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
     else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind);
+    // handoff: m4. In a room (a hull, a shaft, a hatchway) flapping for height is a flutter: up, not along.
+    if (liftIn && world.rooms.length && world.roomAt(this.pos.e, this.pos.n, this.pos.h)) {
+      const k = 1 - Math.exp(-6 * dt);
+      const up = P.flapLift * P.climbFactor * 1.2;
+      va = v3(va.e + (f.e * 1.2 - va.e) * k, va.n + (f.n * 1.2 - va.n) * k, va.h + (up - va.h) * k);
+    }
 
     this.airSpeed = len(va);
     this.flyDir = this.airSpeed > 1e-6 ? scale(va, 1 / this.airSpeed) : this.flatDir();
