@@ -93,7 +93,8 @@ function suite() {
   check('m1: snatches the dispatch', m.beak === m.dispatch, m.beak && m.beak.name);
   m.gull.takeOff(m);
   const pot = m.pot.pos;
-  check('m1: flies the dispatch to the Boat Float', flyTo({ e: pot.e, n: pot.n, h: pot.h + 2.5 }, 3, 120));
+  // (Within 2 m: the drop counts from 2.4 m across, and in the breeze the gull may still be drifting.)
+  check('m1: flies the dispatch to the Boat Float', flyTo({ e: pot.e, n: pot.n, h: pot.h + 2.5 }, 2, 120));
   m.interact();
   check('m1: delivers it to the Dorothy May', m.delivered, m.prompt());
   check('m1: unseen all the way', m.stats.spotted === 0, m.stats.spotted);
@@ -165,7 +166,12 @@ function suite() {
   let slotError = 0;
   for (let i = 0; i < 40 * 60 && m.brokenCount === 0 && m.gull.pos.n < 360; i++) {
     const g = m.gull;
-    g.yaw = Math.atan2(lineE - g.pos.e, 25);
+    // Put the drop marker on the line, as a bomber aims off for the wind (the drops drift in it), and head a little
+    // into the crosswind so that the track runs along the line.
+    const mark = m.dropPrediction();
+    const track = Math.atan2(lineE - (mark && !mark.onTarget ? mark.point.e : g.pos.e), 25);
+    const w = g.wind || { e: 0, n: 0 };
+    g.yaw = track - Math.asin(Math.max(-0.6, Math.min(0.6, (w.e * Math.cos(track) - w.n * Math.sin(track)) / Math.max(g.airSpeed, 3))));
     g.pitch = Math.max(-0.35, Math.min(0.35, (runH - g.pos.h) * 0.08));
     const pred = m.dropPrediction();
     const press = !!(pred && pred.onTarget) && m.inZone() && released < 2;
@@ -183,7 +189,7 @@ function suite() {
   m.interact();
   check('m2: takes the Inspection Order', m.beak === m.document);
   const p2 = m.pot.pos;
-  check('m2: flies it to the Dorothy May', flyTo({ e: p2.e, n: p2.n, h: p2.h + 2.5 }, 3, 90));
+  check('m2: flies it to the Dorothy May', flyTo({ e: p2.e, n: p2.n, h: p2.h + 2.5 }, 2, 90));
   m.interact();
   check('m2: delivered', m.delivered);
   screen = '';

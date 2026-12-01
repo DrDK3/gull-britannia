@@ -322,10 +322,12 @@ export class Gull {
       case Mode.Snap:
         return 'LANDING';
       default:
+        if (this.kiting) return 'KITING';
         if (this.braking) return 'BRAKING';
         if (this.diving) return 'DIVING';
         if (this.flapping) return 'FLAPPING';
         if (this.airSpeed < this.profile.stallSpeed) return 'STALLING';
+        if (this.airState === 'soar') return 'SOARING';
         return 'GLIDING';
     }
   }
