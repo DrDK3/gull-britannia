@@ -36,7 +36,7 @@ import { M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M4_STORY, beat, fill, guardLines, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
+import { M4_STORY, beat, fill, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
 import { dist, dist2d, v3, type Room, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
@@ -155,13 +155,7 @@ export class Mission4 extends Mission {
 
   /** File 4's lessons (coach.ts): each new verb or rule, one sentence, when it first matters. */
   readonly lessons: Lesson[] = [
-    {
-      id: 'kite',
-      optional: true,
-      when: (m) => m.gull.mode === Mode.Air && m.elapsed > 8 && (m as Mission4).nearBoat(70) && !(m as Mission4).aboardEver,
-      text: 'Face into the wind and hold {back}: in this wind a gull hangs still.',
-      done: (m) => (m as Mission4).kited > 2,
-    },
+    // (Kiting is coach.ts's own lesson, KITE_LESSON: offered here because the wind allows it.)
     {
       id: 'hatch',
       optional: true,
