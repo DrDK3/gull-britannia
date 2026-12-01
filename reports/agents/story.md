@@ -71,3 +71,5 @@ Updated a test that counted lines: `tests/gull/text.test.ts` counted only litera
 4. **The Committee as the leak.** It satirises the Resistance's own bureaucracy as hard as the Kommandatura's. I think that is the brief; it does make Section G's own side the problem in File 5.
 5. **Voronova lets Mother go** in File 6.
 6. **File 6 cannot really be lost.** A finale that ends well for the story whatever the review says.
+
+CI on `602d970`: green. Type check, lint, tests, build, and all five browser suites (a11y, onboarding, missions, layout, gate) pass: https://github.com/DrDK3/gull-britannia/actions/runs/46659369452
