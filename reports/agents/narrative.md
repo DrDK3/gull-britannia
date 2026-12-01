@@ -22,7 +22,7 @@ Screenshots (1280×720, headless Chromium), `docs/screenshots/narrative/`: `01_i
 - `npm run typecheck`, `npm run lint`: clean. `npm test`: 206 tests in 23 files pass (after the merge). Mine: `priority` 3, `narrator` 11, `voices` 9, `awards` 7 (30), plus the pilot helper's event log and `flightHooks`.
 - The pilot tests (`m1pilot`, `m2pilot`, `coach`) pass unchanged. `narrator.test.ts` flies the unseen route, the tea route and the alarm route with and without the narrator and compares results, stats, time and final positions: identical; and a File 2 run with the Wing.
 - `tests/e2e/a11y.e2e.cjs` locally: 39 of 39 (was 19): Form 7G empty and filled, intercept, debrief and review both lost and won, scanned by axe with no serious or critical violation; the order intercept > debrief > review; "Try again" on each; nothing entered on Form 7G for a Compromised run; a citation (`m1.ghost`) on the review, on Form 7G from the review and from the title menu after reload of the screen.
-- Not run here: `layout`, `onboarding`, `missions`, `gate` (CI runs each as its own job; see the end). Reactive lines use the radio slot only; no new HUD box.
+- Not run here: `layout`, `onboarding`, `missions`, `gate`; CI ran them (see the end). Reactive lines use the radio slot only; no new HUD box.
 
 ## Decisions
 
@@ -72,3 +72,5 @@ Intercepts: File 1 picks the courier's "good day" when Compromised, "the gull wa
 2. Mother's note uses the system's cursive font, which headless Linux lacks (it falls back to a serif). A CC0/OFL hand font from Google Fonts would make the note read as handwriting; it needs a line in SOURCES.md.
 3. Standing Orders as loading tips (story report item 7) not done: the loading screen is the ux engineer's and must not animate.
 4. The `idle_nest` moment speaks only at the File 1 nest; `slow_file` repeats every three minutes without progress, which may be too often for a player who is enjoying the view.
+
+CI on `3f0ee40`: green. Type check, lint, tests, build, and all five browser suites (a11y, onboarding, missions, layout, gate) pass: https://github.com/DrDK3/gull-britannia/actions/runs/46673758597 (the missions job was re-run once after apt on the runner timed out installing fonts; it then passed).
