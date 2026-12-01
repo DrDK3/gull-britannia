@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, briefingWords } from '../../src/gull/app/briefings';
 import { isAction } from '../../src/gull/game/actions';
 import { tokenise } from '../../src/gull/game/coach';
+import { allRadio } from '../../src/gull/game/story';
 
 const ROOT = join(__dirname, '../..');
 const GAME = 'src/gull/game';
@@ -148,6 +149,13 @@ describe('player-facing text', () => {
         ts.forEachChild(node, visit);
       };
       visit(src);
+    }
+    // The missions now ask the story for their lines by id (src/gull/game/story/); those are counted here too, with a
+    // name put in at play time ("%who%") counted as twelve characters.
+    for (const r of allRadio()) {
+      lines++;
+      const text = r.line.text.replace(/%[a-z]+%/g, 'x'.repeat(12));
+      if (text.length > 140) long.push(`story ${r.beat} is ${text.length} characters: “${text.slice(0, 60)}…”`);
     }
     expect(lines).toBeGreaterThan(30);
     expect(long).toEqual([]);

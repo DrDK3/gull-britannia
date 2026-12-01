@@ -20,7 +20,7 @@ export const COMMON_RADIO: RadioBeat[] = [
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */
-export const COMMON_REMARKS: Record<string, CommitteeRemark> = {
+export const COMMON_REMARKS = {
   compromised: { when: 'The operation was Compromised.', text: 'The operation is recorded as Compromised. The operative is recorded as present, uninjured and unrepentant.' },
   ghost: { when: 'Never seen, no question mark.', text: 'The operative was at all times indistinguishable from an ordinary gull. The Committee can offer no higher praise.' },
   wondered: { when: 'Never seen, but a question mark.', text: 'The operative was never identified, though a gull was thought of, once or twice, in a tone the Committee does not care for.' },
@@ -32,4 +32,4 @@ export const COMMON_REMARKS: Record<string, CommitteeRemark> = {
   tea: { when: 'Tea spilled.', text: 'Tea, Soviet issue, was lost in the course of operations (mugs: %n%). No regret is recorded.' },
   landings: { when: 'Three tumbles or more.', text: 'Landings were described by an observer as ‘enthusiastic’. Further practice is recommended.' },
   headwear: { when: 'Struck by a thrown cap.', text: 'The operative was struck by enemy headwear (occasions: %n%). A claim for injury will not be entertained.' },
-};
+} satisfies Record<string, CommitteeRemark>;
