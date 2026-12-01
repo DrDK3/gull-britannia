@@ -5,9 +5,14 @@
     "shot": "02_opening_chase"
   },
   {
-    "eval": "S.cam([-196, 1186, 9], [-222, 1166, 3]); 'outside'",
+    "eval": "S.cam([-212, 1205, 14], [-222, 1172, 3]); 'outside'",
     "wait": 3000,
     "shot": "05_submarine"
+  },
+  {
+    "eval": "S.cam([-243, 1150, 9], [-222, 1168, 4]); 'outside2'",
+    "wait": 3000,
+    "shot": "06_submarine_jetty"
   },
   {
     "eval": "S.stand(14.5, 0.9, 1.35, Math.PI, -0.05)",

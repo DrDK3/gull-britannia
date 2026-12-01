@@ -101,7 +101,7 @@ function makeMats() {
   }, [24, 1]);
   return {
     hull: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25 }),
-    grey: M(0x434b49, 0.6, { metalness: 0.25 }),
+    grey: M(0x5d6663, 0.6, { metalness: 0.2 }),
     greyDark: M(0x2c3231, 0.55, { metalness: 0.3 }),
     casing: new THREE.MeshStandardMaterial({ map: slats, roughness: 0.9 }),
     limber: new THREE.MeshStandardMaterial({ map: limber, roughness: 0.7, metalness: 0.2 }),
@@ -128,8 +128,8 @@ function makeMats() {
     dial: new THREE.MeshStandardMaterial({ color: 0xf2e6c0, emissive: new THREE.Color(0xffd890), emissiveIntensity: 0.55 }),
     bulb: new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: new THREE.Color(0xffd27a), emissiveIntensity: 2.4 }),
     lantern: new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: new THREE.Color(0xffc260), emissiveIntensity: 3 }),
-    glow: new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }),
-    pool: new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
+    glow: new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }),
+    pool: new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending }),
     tea: M(0x6b3d1c, 0.15),
     potato: LIT(0x9a7a4a, 0.25),
     onion: LIT(0xc9a46a, 0.25),
@@ -158,8 +158,8 @@ function hullGeometry(): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
-  const grey = new THREE.Color(0x46504d);
-  const greyLow = new THREE.Color(0x353d3b);
+  const grey = new THREE.Color(0x5e6865);
+  const greyLow = new THREE.Color(0x4a5350);
   const boot = new THREE.Color(0x5a2420);
   const below = new THREE.Color(0x3a2421);
   const cy = -0.2;
@@ -179,7 +179,7 @@ function hullGeometry(): THREE.BufferGeometry {
     for (let j = 0; j < seg; j++) {
       const p = i * (seg + 1) + j;
       const q = p + seg + 1;
-      idx.push(p, p + 1, q, q, p + 1, q + 1);
+      idx.push(p, q, p + 1, q, q + 1, p + 1);
     }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -498,9 +498,9 @@ function buildLamp(g: THREE.Group): void {
   put(g, new THREE.BoxGeometry(0.6, 0.05, 0.05), T.iron, new THREE.Vector3(0.25, 4.15, 0));
   put(g, new THREE.BoxGeometry(0.3, 0.38, 0.3), T.lantern, new THREE.Vector3(0.5, 3.92, 0), false);
   put(g, new THREE.ConeGeometry(0.26, 0.2, 4), T.iron, new THREE.Vector3(0.5, 4.2, 0)).rotation.y = Math.PI / 4;
-  const halo = put(g, new THREE.SphereGeometry(1.3, 16, 12), T.glow, new THREE.Vector3(0.5, 3.92, 0), false);
+  const halo = put(g, new THREE.SphereGeometry(0.8, 16, 12), T.glow, new THREE.Vector3(0.5, 3.92, 0), false);
   halo.renderOrder = 6;
-  const pool = put(g, new THREE.CircleGeometry(5, 32), T.pool, new THREE.Vector3(0.5, 0.03, 0), false);
+  const pool = put(g, new THREE.CircleGeometry(3.2, 32), T.pool, new THREE.Vector3(0.5, 0.03, 0), false);
   pool.rotation.x = -Math.PI / 2;
   pool.renderOrder = 5;
 }
