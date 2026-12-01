@@ -1,11 +1,15 @@
 /** Free flight: the harbour with nothing to do but fly, perch and poop. */
+import { windOf } from './flight/wind';
 import { Mode } from './gull';
+import { M1_CONDITIONS } from './m1';
 import { Mission } from './mission';
 import { v3, type World } from './world';
 
 export class FreeFlight extends Mission {
   constructor(world: World) {
     super(world, 1);
+    // handoff: flight. Free flight has Mission 1's day, and its wind (flight/wind.ts).
+    world.setWind(windOf(M1_CONDITIONS, 1));
   }
 
   protected setup(): void {

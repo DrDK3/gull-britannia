@@ -8,6 +8,7 @@ import { ALERT_RUNGS, AlertLadder, AlertLevel, HEAT } from '../../src/gull/game/
 import { BENEATH_NOTICE, conspicuousness, type GullFacts } from '../../src/gull/game/conspicuous';
 import { CALM_GAZE_DEG, GuardState, VIGILANCE_GAZE_DEG, WARY_GAZE_DEG } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
+import { dropStep } from '../../src/gull/game/flight/drop';
 import { ItemState } from '../../src/gull/game/items';
 import { M1, Mission1 } from '../../src/gull/game/m1';
 import { M2, Mission2 } from '../../src/gull/game/m2';
@@ -67,7 +68,12 @@ function bomb(m: Mission, on: { pos: V3 }, up = 6): void {
   const fall = up - 1.72;
   const t = (-1 + Math.sqrt(1 + 28 * fall)) / 14;
   const lead = t / DT;
-  m.spawnPoop(v3(on.pos.e + (on.pos.e - was.e) * lead, on.pos.n + (on.pos.n - was.n) * lead, on.pos.h + up), v3(0, 0, -1));
+  // Aim off for the wind, as a bomber does (handoff: flight; drops drift with the wind now, flight/drop.ts).
+  const at = v3(on.pos.e + (on.pos.e - was.e) * lead, on.pos.n + (on.pos.n - was.n) * lead, on.pos.h + up);
+  let p = { ...at };
+  let v = v3(0, 0, -1);
+  for (let i = 0; i < 600 && p.h > on.pos.h + 1.72; i++) ({ p, v } = dropStep(m.world, p, v, DT, (i + 1) * DT));
+  m.spawnPoop(v3(2 * at.e - p.e, 2 * at.n - p.n, at.h), v3(0, 0, -1));
 }
 
 function farAway(m: Mission): void {

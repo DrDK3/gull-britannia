@@ -9,6 +9,7 @@
  *
  * The player flies as Bomber lead: bigger payload, a little heavier to turn.
  */
+import { windOf } from './flight/wind';
 import { WakeTrack } from './ambient';
 import { Guard, GuardState } from './guard';
 import type { GullProfile, Perch } from './gull';
@@ -113,6 +114,8 @@ export class Mission2 extends Mission {
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
+    // handoff: flight. The day's wind blows over the town (flight/wind.ts).
+    world.setWind(windOf(M2_CONDITIONS, seed));
   }
 
   private top(p: { e: number; n: number }): number {

@@ -34,6 +34,7 @@ export const ACTIONS = {
   interact: { kind: 'press', verb: 'snatch', keys: ['KeyE'] },
   eat: { kind: 'press', verb: 'eat', keys: ['KeyF'] },
   signal: { kind: 'press', verb: 'signal', keys: ['KeyG'] },
+  call: { kind: 'press', verb: 'give the long call', keys: ['KeyY'] },
   camera: { kind: 'app', verb: 'change camera', keys: ['KeyC'] },
   pause: { kind: 'app', verb: 'pause', keys: ['Escape', 'KeyP'] },
   help: { kind: 'app', verb: 'show controls', keys: ['KeyH', 'F1'] },
