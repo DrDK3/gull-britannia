@@ -45,7 +45,8 @@ export const OFFENCE_NOTE = 0.45;
 /** Where suspicion of mere odd behaviour stops. */
 export const ODD_SUSPICION_CAP = 60;
 
-export type GuardAnim = 'idle' | 'sip' | 'outrage' | 'scrub' | 'shoo' | 'look_up' | 'look_around' | 'point' | 'throw' | 'salute' | 'march' | 'read' | 'attention' | 'stretch';
+/** 'glass': binoculars at the eyes (a spotter, spotter.ts); 'flail': up to the knee in mud, or worse. */
+export type GuardAnim = 'idle' | 'sip' | 'outrage' | 'scrub' | 'shoo' | 'look_up' | 'look_around' | 'point' | 'throw' | 'salute' | 'march' | 'read' | 'attention' | 'stretch' | 'glass' | 'flail';
 
 /** A sound a person makes that others may hear. */
 export type NoiseKind = 'shout' | 'whistle' | 'call' | 'clatter';

@@ -298,6 +298,23 @@ export class AmbientFlock {
     return n;
   }
 
+  /**
+   * Every gull on its feet within `radius` of `at` goes up at once, settled ones included, and wheels for about `dur`
+   * seconds before coming back (a set piece: the whole Boat Float takes off). Returns how many went up.
+   */
+  scatter(at: V3, radius: number, dur = 8): number {
+    let n = 0;
+    for (const b of this.birds) {
+      if (b.airborne || b.wheel || b.behaviour === 'squabble') continue;
+      if (Math.hypot(b.pos.e - at.e, b.pos.n - at.n) > radius) continue;
+      n++;
+      b.calling = true;
+      b.callFor = this.rng.range(0.8, 1.6);
+      this.startWheel(b, dur + this.rng.range(-1.5, 1.5), this.rng.range(5, 9), this.rng.range(6, 10));
+    }
+    return n;
+  }
+
   private startWheel(b: Bird, dur: number, radius: number, up: number): void {
     const from = b.behaviour === 'beg' ? { ...b.pos } : { ...b.home };
     const a0 = this.rng.range(0, Math.PI * 2);
