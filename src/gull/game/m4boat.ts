@@ -114,7 +114,7 @@ export const SPOT = {
   periscope: { a: -8, c: 0.35 },
   captain: { a: -8.7, c: -0.35 },
   chartTable: { a: -12.6, c: -0.55 },
-  helm: { a: -11.6, c: 1.0 },
+  helm: { a: -13.2, c: 1.0 },
   ladder: { a: -10.7, c: 0 },
   lever: { a: -12.9, c: 1.5, h: FLOOR + 1.25 },
   gauge: { a: -9.6, c: 1.05 },

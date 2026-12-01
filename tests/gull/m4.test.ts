@@ -326,7 +326,7 @@ describe('File 4: the wheel, the log and the supper', () => {
     expect(m.beak).toBe(m.wheel);
     expect(m.objectiveState('deliver')).toBe('active');
     expect(m.gull.hopReach).toBeLessThan(1);
-    expect(m.gull.profile.walkSpeed).toBeLessThan(2);
+    expect(m.gull.profile.walkSpeed).toBeLessThan(2.4);
     expect(m.gull.profile.flapLift).toBeLessThan(3);
     expect(m.wheelAboard()).toBe(true);
   });

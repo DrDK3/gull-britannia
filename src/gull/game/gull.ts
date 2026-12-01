@@ -439,7 +439,7 @@ export class Gull {
     if (this.tiptoe) spd *= TIPTOE;
     const accel = this.hopping ? 6 : 18;
     // A hop carries on in the air as it began; the keys only nudge it.
-    if (!this.hopping || dl > 0.1) {
+    if (!this.hopping || (dl > 0.1 && this.vel.h < 0.5)) {
       this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
       this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
     }
@@ -519,9 +519,13 @@ export class Gull {
     const f = this.flatDir();
     const feet = this.pos.h - RADIUS;
     let rise = HOP_SKIP;
+    let edge = 0;
     for (const d of [0.55, 0.85, 1.15]) {
       const top = world.supportUnder(v3(this.pos.e + f.e * d, this.pos.n + f.n * d, feet + this.hopReach + RADIUS), RADIUS, 0.05).h;
-      if (Number.isFinite(top) && top > feet + 0.2 && top - feet + 0.12 > rise) rise = Math.min(this.hopReach, top - feet + 0.12);
+      if (Number.isFinite(top) && top > feet + 0.2 && top - feet + 0.12 > rise) {
+        rise = Math.min(this.hopReach, top - feet + 0.12);
+        if (!edge) edge = d;
+      }
     }
     // Up to the step the feet can climb (world.STEP), plus a little: it lands on the top as it passes over the edge.
     // A skip under a low deckhead (on a pipe run) keeps its head down and goes further along instead.
@@ -529,7 +533,8 @@ export class Gull {
     const headroom = over ? over.point.h - (this.pos.h + RADIUS) : 1.5;
     const low = rise <= HOP_SKIP && headroom < 0.5;
     const vUp = low ? Math.sqrt(2 * GRAVITY * Math.max(0.02, headroom - 0.08)) : Math.sqrt(2 * GRAVITY * Math.max(0.2, rise - 0.3));
-    const fwd = Math.max(Math.hypot(this.vel.e, this.vel.n), rise > HOP_SKIP || low ? 1.4 : 0.9);
+    // Onto a ledge: up first, and over its edge at the top of the hop (a pipe overhead has nothing under it to land on).
+    const fwd = edge ? Math.max(0.35, Math.min(1.4, (edge - 0.1) / (vUp / GRAVITY))) : Math.max(Math.hypot(this.vel.e, this.vel.n), low ? 1.4 : 0.9);
     this.vel = v3(f.e * fwd, f.n * fwd, vUp);
     this.hopping = true;
     this.hopTime = 0;
@@ -615,12 +620,17 @@ export class Gull {
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
     if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
     else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind);
-    // handoff: m4. In a room (a hull, a shaft, a hatchway) flapping for height is a flutter: up, not along.
-    if (liftIn && world.rooms.length && world.roomAt(this.pos.e, this.pos.n, this.pos.h)) {
+    // handoff: m4. In a room (a hull, a shaft, a hatchway) flapping for height is a flutter, up, not along; and the
+    // brake is a parachute, straight down.
+    const indoors = (liftIn || this.braking) && world.rooms.length > 0 && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h);
+    if (indoors && liftIn) {
       const k = 1 - Math.exp(-6 * dt);
       const up = P.flapLift * P.climbFactor * 1.2;
       const along = fwdIn ? 1.2 : 0;
       va = v3(va.e + (f.e * along - va.e) * k, va.n + (f.n * along - va.n) * k, va.h + (up - va.h) * k);
+    } else if (indoors) {
+      const k = 1 - Math.exp(-6 * dt);
+      va = v3(va.e * (1 - k), va.n * (1 - k), va.h);
     }
 
     this.airSpeed = len(va);

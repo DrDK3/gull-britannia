@@ -200,7 +200,7 @@ export class M4Watch implements StealthDirector {
     ]);
     crew('helm', 'Starshina Sokol', 'the control room', [
       { ...at(SPOT.helm), yaw: STBD, wait: 14, anim: 'idle', label: 'at the planes' },
-      { ...at({ a: -11.6, c: 0.5 }), yaw: AFT, wait: 5, anim: 'look_around', label: 'looks aft' },
+      { ...at({ a: -13.2, c: 0.5 }), yaw: AFT, wait: 5, anim: 'look_around', label: 'looks aft, into the galley' },
     ]);
     crew('cook', 'Kok Zhukov', 'the galley', [
       { ...at(SPOT.stove), yaw: STBD, wait: 13, anim: 'scrub', label: 'at the stove, his back to the samovar', tell: { before: 1.2, say: 'Tea.' } },
@@ -238,7 +238,7 @@ export class M4Watch implements StealthDirector {
   /** The captain has his eyes to the periscope: he sees nothing else. */
   atPeriscope(): boolean {
     const c = this.chaikin;
-    return c.state === GuardState.Routine && c.routineStep === 0 && c.atStep;
+    return c.state === GuardState.Routine && c.routine[c.routineStep]?.anim === 'look_around' && c.routineStep === 0 && c.atStep && c.routine.length === 2;
   }
 
   /** Golubev is at his set with his headphones on: eyes shut, ears wide open. */
@@ -367,13 +367,16 @@ export class M4Watch implements StealthDirector {
 
   /** Tea across the plates: everybody below goes aft to see to it, Golubev included. */
   teaOnThePlates(): void {
-    this.teaLeft = TEA_TIME;
-    this.crew.forEach((c, i) => {
-      if (this.onDeck.has(c) || c.state === GuardState.Alert) return;
-      const spot = at({ a: -16.2 - (i % 4) * 0.7, c: i % 2 ? 0.5 : -0.2 });
+    // They mop together: each stays until twenty seconds after the last of them has got there.
+    const going = this.crew.filter((c) => !this.onDeck.has(c) && c.state !== GuardState.Alert);
+    const spots = going.map((_, i) => at({ a: -16.2 - (i % 4) * 0.7, c: i % 2 ? 0.5 : -0.2 }));
+    const walks = going.map((c, i) => Math.hypot(spots[i]!.e - c.pos.e, spots[i]!.n - c.pos.n) / (c.walkSpeed * 1.3));
+    const last = Math.max(0, ...walks);
+    this.teaLeft = last + TEA_TIME;
+    going.forEach((c, i) => {
       c.distractions['tea'] = [
-        { e: spot.e, n: spot.n, speed: 1.3 },
-        { yaw: FRAME.heading(-1, i % 2 ? -0.5 : 0.5), anim: 'scrub', wait: TEA_TIME, busy: true, say: i === 0 ? pool('m4', 'chaikin').calm[2] : undefined },
+        { e: spots[i]!.e, n: spots[i]!.n, speed: 1.3 },
+        { yaw: FRAME.heading(-1, i % 2 ? -0.5 : 0.5), anim: 'scrub', wait: TEA_TIME + last - walks[i]!, busy: true, say: c === this.chaikin ? pool('m4', 'chaikin').calm[2] : undefined },
       ];
       c.startDistraction('tea');
     });

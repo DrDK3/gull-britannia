@@ -482,9 +482,10 @@ export class Mission4 extends Mission {
   }
 
   /** A noise in steel: the crew hear it if near enough (Golubev at his set, twice as far). */
-  steel(at: V3, radius: number): void {
+  steel(at: V3, radius: number, voids = true): void {
     this.noises.push({ at: { ...at }, radius, kind: 'clatter', age: 0 });
-    this.lastNoise = this.elapsed;
+    // A clatter (feet, wings, a dropped wheel) is a noise the captain cannot overlook; a landing, a bump, he can.
+    if (voids) this.lastNoise = this.elapsed;
     for (const c of this.watch.crew) {
       if (this.watch.onDeck.has(c)) continue;
       const r = c === this.watch.golubev && this.watch.golubevListening() ? radius * GOLUBEV_EARS : radius;
@@ -513,9 +514,9 @@ export class Mission4 extends Mission {
       this.wingT -= dt;
       if (this.onPlates() && g.speed() > 0.3 && this.footT <= 0) {
         this.footT = 0.45;
-        this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe ? HEARD.tiptoe : HEARD.step);
+        this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe ? HEARD.tiptoe : HEARD.step, !g.tiptoe);
       }
-      if ((g.events.land || g.events.hopLanded) && this.onPlates()) this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe || g.landingAssist ? HEARD.softLanding : HEARD.landing);
+      if ((g.events.land || g.events.hopLanded) && this.onPlates()) this.steel(v3(g.pos.e, g.pos.n, FLOOR), g.tiptoe || g.landingAssist ? HEARD.softLanding : HEARD.landing, false);
       if (g.mode === Mode.Air && g.noise > 0.5 && this.wingT <= 0) {
         this.wingT = 0.5;
         this.steel(g.pos, HEARD.wings);

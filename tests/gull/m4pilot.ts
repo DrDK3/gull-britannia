@@ -140,10 +140,10 @@ export class BoatPilot extends Pilot {
       const g = this.g;
       const settled = (g.mode === Mode.Ground || g.mode === Mode.Water) && !g.hopping && i > 30;
       if (settled && (g.mode === Mode.Water || h0 - g.pos.h > 0.5) && g.pos.h <= Math.max(down, -1e9) + 0.6) return true;
-      if (settled && down === -Infinity && g.speed() < 0.1) return true;
+      if (settled && down === -Infinity && g.speed() < 0.1 && h0 - g.pos.h > 0.4) return true;
       this.look(yaw, -0.5);
       // On its feet, on tiptoe; in the air, wings spread as a brake (no wingbeat) in a room, or out of doors.
-      this.step({ forward: g.mode === Mode.Ground, land: this.m.aboard(), back: g.mode === Mode.Air && !this.m.aboard() });
+      this.step({ forward: g.mode === Mode.Ground && i > 25, land: this.m.aboard(), back: g.mode === Mode.Air && !this.m.aboard() });
     }
     return false;
   }
@@ -255,7 +255,7 @@ export function takeTheWheel(f: Flight): boolean {
  * man writing home), up the crate ramp while Borovsky takes a crate and the two below have their backs to it, along
  * the casing to the bow and off, low and slow, round to the hotel's roof.
  */
-export function outWithTheStores(f: Flight): boolean {
+export function outWithTheStores(f: Flight, patient = true, slip = true): boolean {
   const { m, p } = f;
   for (const [a, c] of [
     [-2.3, 0],
@@ -271,7 +271,7 @@ export function outWithTheStores(f: Flight): boolean {
   const b = m.watch.borovsky;
   const goingForward = () => m.watch.ratings.every((r) => r.routineStep >= 1);
   // Go a few seconds before he turns away: his tag's clock says when.
-  if (!p.wait(60, () => goingForward() && b.routineStep === 2 && b.atStep && b.stepTimeLeft < 6.6)) return fail(p, 'the two at the tubes');
+  if (!p.wait(60, () => goingForward() && b.routineStep === 2 && b.atStep && b.stepTimeLeft < (patient ? 6.6 : 2))) return fail(p, 'the two at the tubes');
   for (const [a, c] of [
     [12.2, 0.15],
     [15.4, 1.15],
@@ -281,6 +281,7 @@ export function outWithTheStores(f: Flight): boolean {
   p.note('at the ramp’s foot');
   if (!p.walkTo(20.4, 0, 8, false, 0.3)) return fail(p, 'up the ramp');
   p.note(`on the casing, h ${p.g.pos.h.toFixed(2)}`);
+  if (!slip) return true;
   // Off the port side, out of his sight below the casing's edge, and into the river.
   if (!p.stepOff(FRAME.heading(0.2, -1), 8, M4_WATER)) return fail(p, 'off the casing');
   p.note(`in the river? mode ${p.g.mode}`);
@@ -346,6 +347,64 @@ export function theSamovar(f: Flight): boolean {
     p.step();
   }
   return flyHome(f);
+}
+
+/**
+ * Down the conning tower (bold): onto the bridge, and down the shaft as the captain turns from his periscope. He sees
+ * the gull at the foot of the ladder and decides it is not there; the men near him take his lead. Up onto the pipes,
+ * forward to the office, and out as with the stores.
+ */
+export function downTheTower(f: Flight): boolean {
+  const { m, p } = f;
+  const bridge = perch(m, 'bridge');
+  p.step({ flap: true });
+  if (!p.cruiseTo(v3(bridge.pos.e - 8, bridge.pos.n, bridge.pos.h + 4), 4, 60)) return fail(p, 'to the tower');
+  if (!p.settleOn(bridge)) return fail(p, 'onto the bridge');
+  p.note('on the bridge');
+  // (From the bridge the captain cannot be seen: down the shaft is a gamble on his superstition. Into the shaft
+  // as a crate goes down, when the men below are busiest.)
+  p.wait(30, () => m.watch.borovsky.routineStep === 1);
+  // Into the shaft: walk over its edge, then brake (wings spread, no wingbeat) down to the plates.
+  for (let i = 0; i < 4 * 60 && p.g.pos.h > 3; i++) {
+    const l = p.local;
+    const onTop = p.g.mode === Mode.Ground;
+    p.look(FRAME.heading(SPOT.ladder.a - l.a, -l.c), onTop ? -0.4 : -1.2);
+    p.step({ forward: onTop, back: !onTop });
+  }
+  p.wait(3, () => p.g.mode === Mode.Ground);
+  p.note(`at the foot of the ladder, h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
+  p.wait(3, () => m.denials > 0);
+  p.note(`the captain has declined ${m.denials} time(s)`);
+  // Aft of the shaft, then a hop to port up onto the pipe run.
+  if (!p.walkTo(-9.6, 0.2, 4, true, 0.25)) return fail(p, 'out from under the shaft');
+  p.hopToward(FRAME.heading(0, -1));
+  if (!m.overhead()) return fail(p, `onto the pipes: h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
+  p.note('on the pipes');
+  if (!p.alongPipes(-4.6, 20)) return fail(p, 'forward to the office');
+  return takeTheWheel(f) && outWithTheStores(f) && homeWithTheWheel(f);
+}
+
+/**
+ * Lockdown: in with the stores and the wheel taken as before, then straight out along the passage at a walk (the
+ * plates ring, and everybody aboard hears it) and seen twice over: the hatches are shut with the gull inside.
+ */
+export function noisyWalk(f: Flight): boolean {
+  const { m, p } = f;
+  if (!inWithTheStores(f) || !takeTheWheel(f)) return false;
+  for (const [a, c] of [
+    [-2.3, 0],
+    [4.4, 0],
+    [12.2, 0.15],
+    [17.6, 0],
+  ] as const)
+    if (!p.walkTo(a, c, 20, false, 0.3) || m.inBucket) break;
+  return m.inBucket;
+}
+
+/** A loud run that gets home: the wheel taken quietly, but up the ramp in plain view of the casing watch. */
+export function loudRoute(f: Flight): boolean {
+  // Out of the hatch late, as he turns back to it, and straight off the casing on the wing: seen, and heard.
+  return inWithTheStores(f) && takeTheWheel(f) && outWithTheStores(f, false, false) && flyHome(f);
 }
 
 /** Wait for the review. */
