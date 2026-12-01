@@ -13,9 +13,11 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, lint, test, build, end to end
+    name: Typecheck, lint, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
+    outputs:
+      suites: ${{ steps.suites.outputs.list }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,10 +29,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - name: Install Chromium for the end-to-end run
-        run: npx playwright install --with-deps chromium
-      - name: End to end (headless Chromium, software WebGL)
-        run: npm run e2e
+      - name: List the browser suites
+        # Every tests/e2e/*.e2e.cjs runs as its own job below, so a new suite is picked up without editing this file.
+        id: suites
+        run: echo "list=$(ls tests/e2e/*.e2e.cjs | xargs -n1 basename | sed 's/\.e2e\.cjs$//' | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
       - name: Keep the source maps out of the site
         run: |
           mkdir -p maps
@@ -46,9 +48,36 @@ jobs:
           path: maps
           retention-days: 30
 
+  e2e:
+    # The browser suites, each on its own machine: together they took 31 to 38 minutes in one job (software WebGL
+    # draws about a frame a second), which is too long to wait for and ran into the time limit.
+    name: Browser suite (${{ matrix.suite }})
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.check.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run the suite (headless Chromium, software WebGL)
+        run: npm run e2e -- --only ${{ matrix.suite }}.e2e
+
   deploy:
     name: Publish to GitHub Pages
-    needs: check
+    needs: [check, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
