@@ -10,8 +10,37 @@ import { Mode } from '../../src/gull/game/gull';
 import { conditionsFor, createMission } from '../../src/gull/game/operations';
 import { WEATHERS, WEATHER_IDS, beaufortWord, gustAhead, gustPatches, readWind, windSide, type WeatherId } from '../../src/gull/game/weather';
 import { v3 } from '../../src/gull/game/world';
+import { KN, gridWorld, hold, lab, launch, openSky, setWind } from './flightlab';
 import { Pilot } from './pilot';
 import { realTown } from './realtown';
+
+/**
+ * Speed made good upwind (m/s), flapping hard with the view level, in a wind of `kn` knots from the south with gusts
+ * `gust`, `h` metres over flat ground (the lab's open sky keeps that height whatever the gull does). Averaged over 20 s
+ * after 8 s to settle.
+ */
+function madeGood(kn: number, gust: number, h: number): number {
+  const l = lab(openSky(h));
+  setWind(l.w, kn * KN, 180, gust, 3);
+  launch(l, v3(0, 0, 0), Math.PI, 0, 12);
+  hold(l, 8, { forward: true });
+  const n0 = l.g.pos.n;
+  hold(l, 20, { forward: true });
+  return (n0 - l.g.pos.n) / 20;
+}
+
+/** Upwind through a stretch 5 m up, ending 8 m short of a 14 m wall, or with no wall: speed made good (m/s). */
+function throughLee(wall: boolean): number {
+  const w = gridWorld(400, (_e, n) => (wall && n < -70 && n > -76 ? 14 : 0));
+  setWind(w, WEATHERS.gale.windKn * KN, 180, WEATHERS.gale.gust, 3);
+  const l = lab(w);
+  launch(l, v3(0, 10, 5), Math.PI, 0, 14);
+  hold(l, 30, { forward: true }, () => l.g.pos.n < -20);
+  const n0 = l.g.pos.n;
+  const t0 = l.t;
+  hold(l, 30, { forward: true }, () => l.g.pos.n < -62);
+  return (n0 - l.g.pos.n) / (l.t - t0);
+}
 
 const gale = (seed?: number) => {
   const m = new FreeFlight(realTown(), 'gale', seed).init();
@@ -74,6 +103,47 @@ describe('the weather choice', () => {
   });
 });
 
+describe('the gale upwind: hard work that rewards flying like a gull', () => {
+  const gust = WEATHERS.gale.gust;
+  it('low down (under 8 m), flapping hard: about 3 to 4 m/s made good', () => {
+    const low = [3, 5, 8].map((h) => madeGood(34, gust, h));
+    expect(low[1]).toBeGreaterThan(3);
+    expect(low[1]).toBeLessThan(5);
+    const mean = low.reduce((a, b) => a + b) / low.length;
+    expect(mean).toBeGreaterThan(3);
+    expect(mean).toBeLessThan(4.6);
+    // Lower is better: the air is slower near the water.
+    expect(low[0]).toBeGreaterThan(low[1]!);
+    expect(low[1]).toBeGreaterThan(low[2]!);
+  });
+
+  it('at height (30 m and above), flapping hard: a standstill or slipping back slowly', () => {
+    for (const h of [30, 45, 60]) {
+      const v = madeGood(34, gust, h);
+      expect(v, `${h} m`).toBeLessThan(0.3);
+      expect(v, `${h} m`).toBeGreaterThan(-1.5);
+    }
+  });
+
+  it('in the lee of a wall it is noticeably easier than in the open', () => {
+    const open = throughLee(false);
+    const lee = throughLee(true);
+    // About half as fast again (6.0 against 4.1 m/s when this was written).
+    expect(lee).toBeGreaterThan(open * 1.35);
+  });
+
+  it('a fresh breeze (17 knots, File 4) stays comfortable: 6 m/s or more upwind at any height', () => {
+    for (const h of [3, 8, 15, 30, 45, 60]) expect(madeGood(17, 0.15, h), `${h} m`).toBeGreaterThanOrEqual(6);
+  });
+
+  it('Breeze and Calm are as they were: 10.5 m/s or more upwind at any height', () => {
+    for (const h of [3, 15, 30, 60]) {
+      expect(madeGood(WEATHERS.breeze.windKn, WEATHERS.breeze.gust, h), `breeze ${h} m`).toBeGreaterThan(10.5);
+      expect(madeGood(WEATHERS.calm.windKn, WEATHERS.calm.gust, h), `calm ${h} m`).toBeGreaterThan(15.5);
+    }
+  });
+});
+
 describe('the gale', () => {
   it('can be flown 100 m upwind, low and flapping, and landed in', () => {
     const m = gale();
@@ -88,7 +158,9 @@ describe('the gale', () => {
       along = (g.pos.e - s.e) * Math.sin(UP) + (g.pos.n - s.n) * Math.cos(UP);
     }
     expect(along).toBeGreaterThanOrEqual(100);
-    expect(p.t).toBeLessThan(30);
+    // Hard work: more than twice as long as in still air, but it gets there.
+    expect(p.t).toBeGreaterThan(15);
+    expect(p.t).toBeLessThan(45);
     // Then brake and come down on the quay ahead.
     for (let i = 0; i < 20 * 60 && g.mode === Mode.Air; i++) {
       p.look(UP, -0.5);
