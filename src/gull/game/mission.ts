@@ -9,7 +9,8 @@ import type { ActionId } from './actions';
 import { ALERT_LEVEL_NAMES, AlertLadder, HEAT, type AlertIncident, type AlertLevelId } from './alert';
 import { AmbientFlock, type AmbientGull } from './ambient';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
-import { DROP_IMPACT, Gull, Mode, POOP_GRAVITY, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
+import { dropStep } from './flight/drop';
+import { DROP_IMPACT, Gull, Mode, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
 import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
@@ -559,6 +560,8 @@ export abstract class Mission implements GullHost, GuardHost {
   /** One fixed step. `poop` is the poop button held. */
   step(dt: number, c: GullControls, poop = false): void {
     this.updateFloating();
+    // handoff: flight. The air's gusts move on with the mission's clock (world.wind, flight/wind.ts).
+    this.world.tick(dt);
     this.gull.step(dt, c, this.world, this);
     this.flock.update(dt);
     if (!this.running) {
@@ -940,8 +943,8 @@ export abstract class Mission implements GullHost, GuardHost {
         continue;
       }
       const from = p.pos;
-      const nv = add(p.vel, v3(0, 0, -POOP_GRAVITY * dt));
-      const to = add(from, scale(add(p.vel, nv), 0.5 * dt));
+      // handoff: flight. Drops fall through the wind exactly as the gull predicts them (flight/drop.ts).
+      const { p: to, v: nv } = dropStep(this.world, from, p.vel, dt);
       p.vel = nv;
       const target = this.poopTargetOnSegment(from, to);
       if (target) {

@@ -40,9 +40,18 @@ export class Pilot {
     return until ? until() : true;
   }
 
-  /** Move the mouse towards this heading and pitch, for one step. */
+  /**
+   * Move the mouse towards this heading and pitch, for one step. In the air the heading is where the pilot wants to
+   * go over the ground: like a player who has learnt the wind, it heads a little into a crosswind (it reads the wind
+   * the gull is in, which a player sees as drift).
+   */
   look(yaw: number, pitch: number): void {
     const g = this.g;
+    if (g.mode === Mode.Air && g.airSpeed > 3) {
+      const w = g.wind;
+      const cross = w.e * Math.cos(yaw) - w.n * Math.sin(yaw);
+      yaw -= Math.asin(clamp(cross / g.airSpeed, -0.6, 0.6));
+    }
     g.look(clamp(wrap(yaw - g.yaw), -LOOK_RATE * DT, LOOK_RATE * DT), clamp(pitch - g.pitch, -LOOK_RATE * DT, LOOK_RATE * DT));
   }
 

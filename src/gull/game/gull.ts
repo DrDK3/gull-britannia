@@ -12,6 +12,9 @@
  * - Landing assist glides onto a perch in view, or flares and settles onto whatever is below.
  */
 import { World, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
+import { POOP_GRAVITY, dropStep } from './flight/drop';
+
+export { POOP_GRAVITY };
 
 export const GRAVITY = 9.8;
 export const RADIUS = 0.3;
@@ -143,6 +146,8 @@ export class Gull {
   walkPhase = 0;
   /** Turn rate of the view (rad/s, smoothed), for banking. */
   yawRate = 0;
+  /** The air's velocity where the gull is (m/s), as of its last step aloft. */
+  wind: V3 = v3();
   events: GullEvents = { flap: false, land: false, splash: false, bonk: false, skim: false, poop: false };
 
   private payloadTimer = 0;
@@ -156,6 +161,8 @@ export class Gull {
   private flapHeld = false;
   private prevYaw = 0;
   private boundTimer = 0;
+  /** Whether `wind` is the wind of the last step aloft (false after a change of mode). */
+  private windSet = false;
   private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined };
 
   setProfile(p: Partial<GullProfile>): void {
@@ -226,6 +233,7 @@ export class Gull {
   }
 
   setMode(m: ModeId): void {
+    this.windSet = false;
     this.mode = m;
     this.timeInMode = 0;
   }
@@ -373,6 +381,18 @@ export class Gull {
       }
     }
 
+    // Inertia: when the wind about the gull changes (a gust, the lee of a roof), its speed over the ground carries on
+    // for the moment and its speed through the air takes up the change.
+    const w = world.wind(this.pos.e, this.pos.n, this.pos.h);
+    if (this.windSet) {
+      const va = add(scale(this.flyDir, this.airSpeed), v3(this.wind.e - w.e, this.wind.n - w.n, 0));
+      this.sink += w.h - this.wind.h;
+      this.airSpeed = len(va);
+      if (this.airSpeed > 1e-6) this.flyDir = scale(va, 1 / this.airSpeed);
+    }
+    this.wind = w;
+    this.windSet = true;
+
     let look = this.lookDir();
     if (this.landingAssist) look = norm(v3(look.e, look.n, Math.max(-0.45, Math.min(0, look.h))));
     const spdFrac = Math.min(1, Math.max(0, this.airSpeed / P.cruiseSpeed));
@@ -403,7 +423,8 @@ export class Gull {
     if (this.pos.h - Math.max(groundBelow, world.waterLevel) > CEILING) target += (this.pos.h - Math.max(groundBelow, world.waterLevel) - CEILING) * 0.5;
     this.sink = moveToward(this.sink, target, 9 * dt);
 
-    this.vel = add(scale(this.flyDir, this.airSpeed), v3(0, 0, -this.sink));
+    // The gull flies in the air mass: over the ground it goes with the wind, and rises where the air rises.
+    this.vel = add(add(scale(this.flyDir, this.airSpeed), v3(0, 0, -this.sink)), this.wind);
     const pre = { ...this.vel };
     const res = this.move(dt, world);
     this.airContacts(pre, res.contacts, host);
@@ -508,8 +529,10 @@ export class Gull {
   private tumbleStep(dt: number, world: World, host: GullHost): void {
     this.tumbleTimer -= dt;
     this.vel.h -= GRAVITY * dt;
-    this.vel.e = moveToward(this.vel.e, 0, 3 * dt);
-    this.vel.n = moveToward(this.vel.n, 0, 3 * dt);
+    // A tumbling gull is a bundle of feathers: the wind takes it.
+    this.wind = world.wind(this.pos.e, this.pos.n, this.pos.h);
+    this.vel.e = moveToward(this.vel.e, this.wind.e, 3 * dt);
+    this.vel.n = moveToward(this.vel.n, this.wind.n, 3 * dt);
     const res = this.move(dt, world);
     const floor = res.contacts.find((k) => k.floor);
     if (floor?.water) this.tumbleTimer = Math.min(this.tumbleTimer, 0);
@@ -599,24 +622,26 @@ export class Gull {
    */
   predictDrop(world: World, target?: (a: V3, b: V3, t: number) => V3 | undefined): { point: V3; onTarget: boolean } | undefined {
     if (this.mode !== Mode.Air || this.payload <= 0) return undefined;
+    // Falls as the mission moves drops (dropStep), in coarser steps: exact for gravity and a steady wind, so the
+    // marker and the splat agree. (Tuned with Mission 2's formation: the drop starts where the gull is now.)
+    const dt = PREDICT_DT;
     let p = add(this.pos, v3(0, 0, -0.25));
     let v = add(this.vel, v3(0, 0, -1));
-    const step = 0.06;
-    for (let i = 0; i < 80; i++) {
-      const nv = add(v, v3(0, 0, -POOP_GRAVITY * step));
-      const np = add(p, scale(add(v, nv), 0.5 * step));
-      const t = target?.(p, np, (i + 0.5) * step);
+    for (let i = 0; i < 4.8 / dt; i++) {
+      const next = dropStep(world, p, v, dt, (i + 0.5) * dt);
+      const t = target?.(p, next.p, (i + 0.5) * dt);
       if (t) return { point: t, onTarget: true };
-      const hit = world.raycast(p, np);
+      const hit = world.raycast(p, next.p);
       if (hit) return { point: hit.point, onTarget: false };
-      p = np;
-      v = nv;
+      p = next.p;
+      v = next.v;
     }
     return undefined;
   }
 }
 
-export const POOP_GRAVITY = 14;
+/** The drop prediction's step (s). */
+const PREDICT_DT = 0.06;
 
 function moveToward(a: number, b: number, d: number): number {
   return Math.abs(b - a) <= d ? b : a + Math.sign(b - a) * d;
