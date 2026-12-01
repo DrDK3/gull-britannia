@@ -589,6 +589,9 @@ export abstract class Mission implements GullHost, GuardHost {
     this.updateFloating();
     // handoff: flight. The air's gusts move on with the mission's clock (world.wind, flight/wind.ts).
     this.world.tick(dt);
+    // handoff: m5. What moves and can be stood on moves first, carrying what rests on it; then the gull, which rides.
+    this.movePlatforms(dt);
+    this.carryOnPlatforms();
     this.gull.step(dt, c, this.world, this);
     this.flock.update(dt);
     if (!this.running) {
@@ -642,6 +645,53 @@ export abstract class Mission implements GullHost, GuardHost {
       if (this.finishTimer <= 0) this.finish();
     }
   }
+
+  /**
+   * handoff: m5. Move whatever moves and can be stood on (world.movePlatform: a ferry), once a step, before the gull.
+   * Called whether or not the operation is running. The base mission has nothing that moves.
+   */
+  protected movePlatforms(_dt: number): void {}
+
+  /**
+   * handoff: m5. Carry what rests on a platform that moved in this step: perches, drop points, and items lying,
+   * placed or delivered on it (and their homes). People are the mission's to carry (Guard.carry); the gull rides.
+   */
+  protected carryOnPlatforms(): void {
+    const W = this.world;
+    if (!W.platforms.length) return;
+    const moved = W.platforms.filter((p) => p.delta.e || p.delta.n || p.delta.h);
+    if (!moved.length) return;
+    const shift = (pos: V3, slack: number): void => {
+      const pl = W.platformAt(pos.e, pos.n, pos.h, slack);
+      if (!pl || !moved.includes(pl)) return;
+      pos.e += pl.delta.e;
+      pos.n += pl.delta.n;
+      pos.h += pl.delta.h;
+    };
+    for (const p of this.perches) shift(p.pos, 0.12);
+    for (const d of this.drops) shift(d.pos, 0.45);
+    for (const it of this.items) {
+      const resting = it.state === ItemState.Placed || it.state === ItemState.Delivered || (it.state === ItemState.Loose && !it.onWater && !it.vel.e && !it.vel.n && !it.vel.h);
+      if (resting) shift(it.pos, 0.5);
+      if (it.home.pos !== it.pos) shift(it.home.pos, 0.5);
+    }
+  }
+
+  /**
+   * handoff: m5. How far anybody can make out a gull along a line from `a` to `b` (m): the guards' sight and the
+   * player's scouting both stop there. Unlimited in clear air; a mission with mist (File 5) says less.
+   */
+  sightLimit(_a: V3, _b: V3): number {
+    return Infinity;
+  }
+
+  /** handoff: m5. The visibility the scene should draw now (m), when the mission has weather of its own (mist). */
+  visibility(): number | undefined {
+    return undefined;
+  }
+
+  /** handoff: m5. Scenery vessels the mission draws itself (by service name): the scene leaves its own out. */
+  hiddenVessels: string[] = [];
 
   /** Floating props and their solids and perches follow the tide. */
   protected updateFloating(): void {
@@ -711,7 +761,8 @@ export abstract class Mission implements GullHost, GuardHost {
       const to = v3(head.e - eye.e, head.n - eye.n, head.h - eye.h);
       const d = Math.hypot(to.e, to.n, to.h);
       const ang = (Math.acos(Math.max(-1, Math.min(1, (to.e * fwd.e + to.n * fwd.n + to.h * fwd.h) / Math.max(d, 1e-6)))) * 180) / Math.PI;
-      if (d > 170 || ang > 6 + 40 / Math.max(d, 1)) {
+      // handoff: m5. In mist the gull makes out a man no further than anyone else could.
+      if (d > Math.min(170, this.sightLimit(eye, head)) || ang > 6 + 40 / Math.max(d, 1)) {
         this.tagProgress.delete(gd);
         continue;
       }

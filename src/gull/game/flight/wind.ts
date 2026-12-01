@@ -58,10 +58,20 @@ const SLOPE_MAX = 0.65;
 export class WindField {
   /** Seconds since the wind was set: the gusts move with it. */
   time = 0;
+  /** The wind as it is now (a shift changes it as it goes: `shift`). */
   readonly spec: Required<WindSpec>;
   /** Unit vector of the direction the wind blows towards. */
-  readonly toE: number;
-  readonly toN: number;
+  toE: number;
+  toN: number;
+  /**
+   * handoff: m5. How far the gust pattern had drifted downwind at `driftT` (m): while the wind is steady the drift is
+   * this plus the wind's run since then, so a change of wind carries the gusts on from where they are.
+   */
+  private driftE = 0;
+  private driftN = 0;
+  private driftT = 0;
+  /** A shift under way: from, to, over how long, and how far into it (s). */
+  private change?: { speed0: number; from0: number; speed1: number; turn: number; dur: number; t: number };
 
   /** `surface` is the top of whatever stands at (e, n): scenery or water (m ODN). */
   constructor(
@@ -70,6 +80,42 @@ export class WindField {
   ) {
     this.spec = { speed: Math.max(0, spec.speed), fromDeg: spec.fromDeg, gust: Math.max(0, spec.gust ?? 0.12), seed: spec.seed ?? 1967 };
     const to = ((spec.fromDeg + 180) * Math.PI) / 180;
+    this.toE = Math.sin(to);
+    this.toN = Math.cos(to);
+  }
+
+  /** Move the clock on by `dt` (s): the gusts drift, and a shift of wind goes on. */
+  advance(dt: number): void {
+    this.time += dt;
+    const c = this.change;
+    if (!c) return;
+    c.t = Math.min(c.dur, c.t + dt);
+    const k = c.dur > 0 ? c.t / c.dur : 1;
+    const s = k * k * (3 - 2 * k);
+    this.set(c.speed0 + (c.speed1 - c.speed0) * s, c.from0 + c.turn * s);
+    if (c.t >= c.dur) this.change = undefined;
+  }
+
+  /**
+   * handoff: m5. Change the wind over `over` seconds (0: at once): where it comes from, by the shorter way round, and
+   * its speed. The gusts carry on from where they are.
+   */
+  shift(to: { speed?: number; fromDeg?: number }, over = 0): void {
+    const speed1 = Math.max(0, to.speed ?? this.spec.speed);
+    const turn = to.fromDeg === undefined ? 0 : ((((to.fromDeg - this.spec.fromDeg) % 360) + 540) % 360) - 180;
+    this.change = { speed0: this.spec.speed, from0: this.spec.fromDeg, speed1, turn, dur: Math.max(0, over), t: 0 };
+    if (over <= 0) this.advance(0);
+  }
+
+  /** The wind now: the drift so far is kept, and the pattern goes on at the new speed and heading. */
+  private set(speed: number, fromDeg: number): void {
+    const t = this.time;
+    this.driftE += this.toE * this.spec.speed * (t - this.driftT);
+    this.driftN += this.toN * this.spec.speed * (t - this.driftT);
+    this.driftT = t;
+    this.spec.speed = speed;
+    this.spec.fromDeg = ((fromDeg % 360) + 360) % 360;
+    const to = ((this.spec.fromDeg + 180) * Math.PI) / 180;
     this.toE = Math.sin(to);
     this.toN = Math.cos(to);
   }
@@ -144,8 +190,9 @@ export class WindField {
     if (G <= 0) return 1;
     const U = this.spec.speed;
     const t = this.time + ahead;
-    const ge = e - this.toE * U * t;
-    const gn = n - this.toN * U * t;
+    // (With a steady wind the drift is toE·U·t exactly, as it always was.)
+    const ge = e - (this.driftE + this.toE * U * (t - this.driftT));
+    const gn = n - (this.driftN + this.toN * U * (t - this.driftT));
     const seed = this.spec.seed;
     return 1 + G * (0.65 * noise3(ge / 90, gn / 90, t / 9, seed) + 0.35 * noise3(ge / 31, gn / 31, t / 3.7, seed + 17));
   }
@@ -156,7 +203,9 @@ export class WindField {
     if (G <= 0) return 0;
     const U = this.spec.speed;
     const t = this.time + ahead;
-    return G * 0.6 * noise3((e - this.toE * U * t) / 140, (n - this.toN * U * t) / 140, t / 13, this.spec.seed + 41);
+    const de = this.driftE + this.toE * U * (t - this.driftT);
+    const dn = this.driftN + this.toN * U * (t - this.driftT);
+    return G * 0.6 * noise3((e - de) / 140, (n - dn) / 140, t / 13, this.spec.seed + 41);
   }
 }
 

@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -31,6 +31,8 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   // File 4: a brass wheel from S-197's cipher machine (heavy: walked, or hopped, or flown slowly), and a potato.
   wheel: { name: 'Cipher wheel', mission: true, heavy: true, heldScale: 0.75 },
   potato: { name: 'Potato', food: 10, bonus: 15, bonusName: 'Soviet Navy potato', heldScale: 0.8 },
+  // File 5: the week's post to Rostock, on microfilm, in a brass canister on a dachshund's collar.
+  film: { name: 'Microfilm canister', mission: true, shiny: true, heldScale: 0.9 },
 };
 
 export class Item {
@@ -60,6 +62,8 @@ export class Item {
   covered = false;
   /** Out of reach for now (a tin in a pot with its lid down): it cannot be taken until the mission says so. */
   locked = false;
+  /** handoff: m5. Nobody tidies it away when it lies loose (File 5's wheel and film: their home is on a moving ferry). */
+  untidied = false;
   /** Where it was taken from, for the HUD ("the clerk's chips"). */
   sourceLabel: string;
   /** Seconds since the start (for bobbing on the water). */

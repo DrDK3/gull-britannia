@@ -17,7 +17,7 @@
  *   impact is a tumble, never a death; a glancing wall is a slide.
  * - Landing assist glides onto a perch in view, or flares and settles onto whatever is below.
  */
-import { World, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
+import { World, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
 import { POOP_GRAVITY, dropStep } from './flight/drop';
 
@@ -291,6 +291,8 @@ export class Gull {
   hopReach = 2.3;
   /** Walking on tiptoe ({land} held on the ground): slow, and quieter on a floor that rings. */
   tiptoe = false;
+  /** handoff: m5. The platform the gull is standing on (a ferry's deck): it is carried with it. */
+  riding: Platform | undefined;
   events: GullEvents = noEvents();
 
   private payloadTimer = 0;
@@ -329,6 +331,7 @@ export class Gull {
     this.airSpeed = 0;
     this.sink = 0;
     this.payload = this.profile.maxPayload;
+    this.riding = undefined;
     this.setMode(Mode.Ground);
   }
 
@@ -408,6 +411,11 @@ export class Gull {
     this.recoverAssist = Math.max(0, this.recoverAssist - dt);
     this.poopCooldown = Math.max(0, this.poopCooldown - dt);
     this.scouting = ctl.scout && this.mode !== Mode.Tumble;
+    // handoff: m5. Standing on something that has moved this step (a ferry's deck), the gull goes with it.
+    if (this.mode === Mode.Ground && this.riding) {
+      const d = this.riding.delta;
+      if (d.e || d.n || d.h) this.pos = add(this.pos, d);
+    }
     switch (this.mode) {
       case Mode.Ground:
       case Mode.Water:
@@ -420,9 +428,10 @@ export class Gull {
         this.tumbleStep(dt, world, host);
         break;
       case Mode.Snap:
-        this.snapStep(dt, host);
+        this.snapStep(dt, host, world);
         break;
     }
+    this.riding = this.mode === Mode.Ground && world.platforms.length ? world.platformUnder(this.pos, RADIUS) : undefined;
     this.flutterTimer = Math.max(0, this.flutterTimer - dt);
     if (this.mode !== Mode.Air) {
       this.kiting = false;
@@ -1008,8 +1017,16 @@ export class Gull {
     this.setMode(Mode.Snap);
   }
 
-  private snapStep(dt: number, host: GullHost): void {
+  private snapStep(dt: number, host: GullHost, world?: World): void {
     const s = this.snap;
+    // handoff: m5. Coming in to land on something that moves: the spot moves on with it, and the glide follows.
+    if (world?.platforms.length) {
+      const pl = world.platformAt(s.to.e, s.to.n, s.to.h - RADIUS - 0.03, 0.12);
+      if (pl && (pl.delta.e || pl.delta.n || pl.delta.h)) {
+        s.to = add(s.to, pl.delta);
+        s.ctrl = add(s.ctrl, pl.delta);
+      }
+    }
     s.t = Math.min(1, s.t + dt / s.dur);
     const t = s.t * s.t * (3 - 2 * s.t);
     const a = add(s.from, scale(sub(s.ctrl, s.from), t));
@@ -1099,7 +1116,8 @@ export class Gull {
       const next = dropStep(world, p, v, dt, (i + 0.5) * dt);
       const t = target?.(p, next.p, (i + 0.5) * dt);
       if (t) return { point: t, onTarget: true };
-      const hit = world.raycast(p, next.p);
+      // handoff: m5. A moving deck is met where it will be when the drop gets there (and marked where that spot is now).
+      const hit = world.raycast(p, next.p, world.platforms.length ? (i + 1) * dt : 0);
       if (hit) return { point: hit.point, onTarget: false };
       p = next.p;
       v = next.v;
