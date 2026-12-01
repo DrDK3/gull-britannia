@@ -128,7 +128,7 @@ export class BoatPilot extends Pilot {
       const dir = Math.sign(a - l.a);
       const want = FRAME.heading(dir * 1.2, (PIPE_C - l.c) * 1.5);
       this.look(want, -0.2);
-      this.step({ forward: Math.abs(wrap(want - this.g.yaw)) < 0.4, land: true });
+      this.step({ forward: Math.abs(wrap(want - this.g.yaw)) < 0.4 });
     }
     return false;
   }
@@ -309,6 +309,43 @@ export function flyHome(f: Flight): boolean {
   if (!m.delivered) return fail(p, `deliver: "${m.prompt()}"`);
   p.note('delivered');
   return true;
+}
+
+/**
+ * The samovar: in with the stores, aft along the pipes to the galley, and knock it over from above. Everybody below
+ * goes aft to the tea (Golubev too), busy, and hears nothing: forward along the pipes to the office, the wheel, down,
+ * aft to the conning tower's ladder, and up the shaft with a flutter while they mop. Off the bridge in a glide, downwind
+ * (silent), and round to Mrs Wimbush.
+ */
+export function theSamovar(f: Flight): boolean {
+  const { m, p } = f;
+  if (!inWithTheStores(f)) return false;
+  if (!p.alongPipes(-16.9, 20)) return fail(p, 'aft to the galley');
+  const cook = m.guards.find((g) => g.id === 'cook')!;
+  // The cook pours tea at the samovar for five seconds of eighteen: knock it over when he is at his stove.
+  if (!p.wait(40, () => cook.routineStep === 0 && cook.atStep && cook.stepTimeLeft > 6)) return fail(p, 'the cook at his stove');
+  if (!p.press(/samovar/)) return fail(p, `the samovar: "${m.prompt()}"`);
+  p.note('the samovar knocked over');
+  if (!p.alongPipes(SPOT.wheel.a + 0.1, 15)) return fail(p, 'forward to the office');
+  if (!p.wait(20, () => m.watch.crew.filter((c) => c.isBusy()).length >= m.watch.crew.length - 1)) return fail(p, 'all at the tea');
+  for (let i = 0; i < 30 && m.beak !== m.wheel; i++) if (!p.press(/Snatch cipher wheel/i)) p.step();
+  if (m.beak !== m.wheel) return fail(p, 'the wheel');
+  p.note('the wheel');
+  p.stepOff(FRAME.heading(0, 1));
+  if (!p.walkTo(SPOT.ladder.a + 0.2, 0, 10, false, 0.2)) return fail(p, 'to the ladder');
+  p.note('at the foot of the ladder');
+  // Up the shaft: look up and flap; out of the top, and away downwind in a glide.
+  for (let i = 0; i < 6 * 60 && p.g.pos.h < 7.4; i++) {
+    p.look(FRAME.heading(-1, 0), 1.3);
+    p.step({ flap: p.g.mode !== Mode.Snap });
+  }
+  if (p.g.pos.h < 7.4) return fail(p, `up the shaft: h ${p.g.pos.h.toFixed(2)}`);
+  p.note('out of the bridge');
+  for (let i = 0; i < 4 * 60; i++) {
+    p.look(Math.PI / 2, -0.15);
+    p.step();
+  }
+  return flyHome(f);
 }
 
 /** Wait for the review. */

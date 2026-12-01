@@ -619,7 +619,8 @@ export class Gull {
     if (liftIn && world.rooms.length && world.roomAt(this.pos.e, this.pos.n, this.pos.h)) {
       const k = 1 - Math.exp(-6 * dt);
       const up = P.flapLift * P.climbFactor * 1.2;
-      va = v3(va.e + (f.e * 1.2 - va.e) * k, va.n + (f.n * 1.2 - va.n) * k, va.h + (up - va.h) * k);
+      const along = fwdIn ? 1.2 : 0;
+      va = v3(va.e + (f.e * along - va.e) * k, va.n + (f.n * along - va.n) * k, va.h + (up - va.h) * k);
     }
 
     this.airSpeed = len(va);
