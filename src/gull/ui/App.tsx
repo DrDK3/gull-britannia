@@ -4,6 +4,7 @@ import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import type { Settings } from '../app/settings';
 import { fmtTime } from '../game/mission';
+import { WEATHERS, WEATHER_IDS } from '../game/weather';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { useDialog } from './dialog';
 import { EndOfFile, Form7G } from './EndOfFile';
@@ -112,13 +113,14 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  const [view, setView] = useState<'menu' | 'settings' | 'controls' | 'credits' | 'personnel'>('menu');
+  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel'>('menu');
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   const ops = OPERATIONS.filter((o) => o.playable);
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   return (
-    <Card label="Gull Britannia" className="gb-menu" overlay="gb-title" onClose={view === 'menu' ? undefined : () => setView('menu')}>
+    // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
+    <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" onClose={view === 'menu' ? undefined : () => setView('menu')}>
       <div className="gb-stamp">Section G · Most secret</div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
@@ -142,12 +144,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               </button>
             );
           })}
-          <button
-            onClick={() => {
-              game.startOperation('free');
-            }}
-          >
-            <b>Free flight</b> <span className="gb-fine">— the harbour, no orders</span>
+          <button onClick={() => setView('weather')}>
+            <b>Free flight</b> <span className="gb-fine">— the harbour, no orders, in the weather you choose</span>
           </button>
           <button onClick={() => setView('personnel')}>
             <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
@@ -160,6 +158,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           </p>
         </>
       )}
+      {view === 'weather' && <WeatherChoice game={game} st={st} onBack={() => setView('menu')} />}
       {view === 'settings' && (
         <>
           <SettingsPanel game={game} s={st.settings} top />
@@ -187,6 +186,32 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
         </>
       )}
     </Card>
+  );
+}
+
+/**
+ * Free flight's weather: Calm, Breeze or Gale. Each sets the wind the gull flies in, the sea, the flags and the sky
+ * together (game/weather.ts). The one chosen last has the focus.
+ */
+function WeatherChoice({ game, st, onBack }: { game: GullGame; st: GameState; onBack: () => void }) {
+  const last = st.weather ?? 'breeze';
+  return (
+    <>
+      <h2 className="gb-h">Free flight: the weather</h2>
+      <p className="gb-fine">The harbour, no orders. The wind is the same every time you choose it.</p>
+      <div className="gb-weather" role="group" aria-label="Weather">
+        {WEATHER_IDS.map((id) => {
+          const w = WEATHERS[id];
+          return (
+            <button key={id} className={`gb-weather-${id}`} data-weather={id} data-autofocus={id === last ? true : undefined} onClick={() => game.startOperation('free', id)}>
+              <b>{w.name}</b> <span className="gb-weather-kn">{w.windKn} knots</span>
+              <span className="gb-fine"> — {w.line}</span>
+            </button>
+          );
+        })}
+      </div>
+      <button onClick={onBack}>Back</button>
+    </>
   );
 }
 
@@ -451,6 +476,9 @@ function SettingsPanel({ game, s, top = false }: { game: GullGame; s: Settings; 
       </label>
       <label className="gb-check">
         <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion (no camera roll, bob or shake)
+      </label>
+      <label>
+        Camera lean with the bank {pct(s.cameraLean)} <input type="range" min={0} max={1} step={0.05} value={s.cameraLean} disabled={s.reducedMotion} aria-valuetext={s.cameraLean === 0 ? 'off' : pct(s.cameraLean)} onChange={(e) => set({ cameraLean: +e.target.value })} />
       </label>
       <label className="gb-check">
         <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker

@@ -1,0 +1,98 @@
+/**
+ * The coach's lessons about the air: kiting, offered where the wind is strong enough (face it, ease off, hang), and
+ * the long call in free flight. Flown with the player's inputs only.
+ */
+import { describe, expect, it } from 'vitest';
+import { Coach, KITE_LESSON } from '../../src/gull/game/coach';
+import { FreeFlight } from '../../src/gull/game/free';
+import type { GullControls } from '../../src/gull/game/gull';
+import type { Mission } from '../../src/gull/game/mission';
+import { WEATHERS, type WeatherId } from '../../src/gull/game/weather';
+import { m1World } from './m1world';
+import { DT, Pilot } from './pilot';
+import { realTown } from './realtown';
+
+class Pupil extends Pilot {
+  readonly coach: Coach;
+  readonly seen: string[] = [];
+  readonly texts: string[] = [];
+
+  constructor(m: Mission) {
+    super(m);
+    this.coach = new Coach(m);
+  }
+
+  override step(c: Partial<GullControls> = {}, poop = false): void {
+    super.step(c, poop);
+    this.coach.step(DT);
+    const p = this.coach.prompt();
+    if (p && this.seen[this.seen.length - 1] !== p.id) this.seen.push(p.id);
+    if (p && this.texts[this.texts.length - 1] !== p.text) this.texts.push(p.text);
+  }
+}
+
+const free = (w?: WeatherId, world = realTown()) => {
+  const m = new FreeFlight(world, w).init();
+  m.start();
+  return new Pupil(m);
+};
+
+describe('the kiting lesson', () => {
+  it('in a gale: face the wind, ease off, hang, and it is learnt', () => {
+    const p = free('gale');
+    const g = p.g;
+    const up = (WEATHERS.gale.windFromDeg * Math.PI) / 180;
+    // Fly downwind a moment: the lesson asks for the turn.
+    for (let i = 0; i < 60; i++) {
+      p.look(up + Math.PI, 0);
+      p.step({ forward: g.pos.h - p.m.world.waterLevel < 15 });
+    }
+    expect(p.coach.prompt()?.id).toBe('kite');
+    expect(p.coach.prompt()?.text).toMatch(/Turn to face it/);
+    // Turn into it.
+    for (let i = 0; i < 4 * 60; i++) {
+      p.look(up, 0);
+      p.step({ forward: g.pos.h - p.m.world.waterLevel < 15 });
+    }
+    expect(p.coach.prompt()?.text).toMatch(/Hold \{back\} to ease off/);
+    // Ease off and hang.
+    for (let i = 0; i < 60; i++) {
+      p.look(up, 0);
+      p.step({ back: true });
+    }
+    expect(g.kiting).toBe(true);
+    expect(p.coach.prompt()?.text).toMatch(/^Hanging/);
+    for (let i = 0; i < 3 * 60; i++) {
+      p.look(up, 0);
+      p.step({ back: true });
+    }
+    expect(p.coach.learned()).toContain('kite');
+    expect(p.coach.prompt()?.id).not.toBe('kite');
+  });
+
+  it('is not offered in File 1’s gentle breeze, nor in the calm', () => {
+    for (const p of [free(undefined, m1World()), free('calm')]) {
+      for (let i = 0; i < 20 * 60; i++) p.step({ forward: p.g.airSpeed < 12 });
+      expect(p.seen).not.toContain('kite');
+    }
+  });
+
+  it('is taught on any operation once the wind allows it', () => {
+    expect(new Coach(free().m).lessons.map((l) => l.id)).toContain('kite');
+    expect(KITE_LESSON.optional).toBe(true);
+  });
+});
+
+describe('the long call lesson', () => {
+  it('comes up in free flight and goes once the call is given', () => {
+    const p = free('calm');
+    for (let i = 0; i < 25 * 60; i++) p.step({ forward: p.g.airSpeed < 12 });
+    expect(p.coach.prompt()?.id).toBe('call');
+    expect(p.coach.prompt()?.text).toContain('{call}');
+    p.m.press('call');
+    p.step();
+    p.step();
+    expect(p.coach.learned()).toContain('call');
+    expect(p.coach.prompt()?.id).not.toBe('call');
+  });
+});

@@ -210,6 +210,23 @@ body,
   text-align: left;
 }
 
+/* Free flight's weather: three choices, each with its strength in words and in knots. */
+.gb-menu .gb-weather > button {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+
+.gb-weather-kn {
+  float: right;
+  font-size: 0.875rem;
+}
+
+.gb-weather-gale {
+  border-width: 3px;
+}
+
 .gb-menu .gb-row {
   display: flex;
   gap: 6px;
@@ -791,6 +808,77 @@ body,
 
 .gb-debug {
   padding: 0.2em 0.6em;
+}
+
+/*
+ * The wind mark: a dial with an arrow (which way the air goes past the gull; up is ahead), the strength in knots and
+ * words, and a gust on its way, told by a word, a sign and a heavy edge.
+ */
+.gb-wind {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.35em 0.8em 0.35em 0.45em;
+  max-width: 100%;
+}
+
+.gb-wind-dial {
+  position: relative;
+  flex: none;
+  width: 2.4em;
+  height: 2.4em;
+  border: 2px solid var(--hud-ink);
+  border-radius: 50%;
+}
+
+.gb-wind-dial i {
+  position: absolute;
+  inset: 0;
+}
+
+/* The arrow: a shaft and a head, drawn pointing up (towards the top of the dial) before it is turned. */
+.gb-wind-dial i::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.11em);
+  top: 0.55em;
+  width: 0.22em;
+  height: 1.35em;
+  background: var(--hud-ink);
+}
+
+.gb-wind-dial i::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.45em);
+  top: 0.2em;
+  border: 0.45em solid transparent;
+  border-top: 0;
+  border-bottom: 0.6em solid var(--hud-ink);
+}
+
+.gb-wind-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.gb-wind-text b {
+  font-variant-numeric: tabular-nums;
+}
+
+.gb-wind-side {
+  color: var(--info);
+}
+
+.gb-wind-gusting {
+  border: 3px solid var(--warn);
+}
+
+.gb-gust {
+  color: var(--warn);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Top centre: the watch (the operation's clock, and the alert ladder while it is raised), then the stamp. */

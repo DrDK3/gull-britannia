@@ -124,23 +124,39 @@ export class WindField {
     lift += band(finer, finerFade, finerUp, finerDown);
 
     // Gusts: a swell and lull that drifts downwind, and a few degrees of veer.
-    const t = this.time + ahead;
-    let gust = 1;
-    let veer = 0;
-    const G = this.spec.gust;
-    if (G > 0) {
-      const ge = e - ue * U * t;
-      const gn = n - un * U * t;
-      const seed = this.spec.seed;
-      gust = 1 + G * (0.65 * noise3(ge / 90, gn / 90, t / 9, seed) + 0.35 * noise3(ge / 31, gn / 31, t / 3.7, seed + 17));
-      veer = G * 0.6 * noise3(ge / 140, gn / 140, t / 13, seed + 41);
-    }
+    const gust = this.gustFactor(e, n, ahead);
+    const veer = this.veer(e, n, ahead);
 
     const flat = U * profile * gust * (1 - (1 - LEE_FLOOR) * shelter) * (1 - 0.6 * blocked);
     const up = U * profile * gust * (1 - (lift >= 0 ? 0.5 : 0.9) * shelter) * lift;
     const c = Math.cos(veer);
     const s = Math.sin(veer);
     return { e: flat * (ue * c + un * s), n: flat * (un * c - ue * s), h: up };
+  }
+
+  /**
+   * handoff: ux-2 (moved out of `at`, unchanged). The gusts alone at a point, `ahead` seconds from now: the factor on
+   * the day's speed (1 is the mean). A gust is a pattern drifting downwind at the wind's speed, so what reaches a place
+   * in a few seconds is already upwind of it now: the HUD reads this ahead to warn of a gust before it hits.
+   */
+  gustFactor(e: number, n: number, ahead = 0): number {
+    const G = this.spec.gust;
+    if (G <= 0) return 1;
+    const U = this.spec.speed;
+    const t = this.time + ahead;
+    const ge = e - this.toE * U * t;
+    const gn = n - this.toN * U * t;
+    const seed = this.spec.seed;
+    return 1 + G * (0.65 * noise3(ge / 90, gn / 90, t / 9, seed) + 0.35 * noise3(ge / 31, gn / 31, t / 3.7, seed + 17));
+  }
+
+  /** The gusts' veer at a point (rad). */
+  private veer(e: number, n: number, ahead: number): number {
+    const G = this.spec.gust;
+    if (G <= 0) return 0;
+    const U = this.spec.speed;
+    const t = this.time + ahead;
+    return G * 0.6 * noise3((e - this.toE * U * t) / 140, (n - this.toN * U * t) / 140, t / 13, this.spec.seed + 41);
   }
 }
 

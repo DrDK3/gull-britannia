@@ -32,6 +32,8 @@ import { M1_CONDITIONS } from '../game/m1';
 import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
 import { conditionsFor, createMission } from '../game/operations';
 import { AllyState } from '../game/parade';
+import { KNOT } from '../game/flight/wind';
+import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
 import { World } from '../game/world';
 import { gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
@@ -98,7 +100,15 @@ export interface HudState {
    * strongly (0 to 1). Strongest first; people in nearly the same direction are shown as one.
    */
   noticers: { id: string; rel: number; strength: number; sees: boolean; alert: boolean }[];
+  /**
+   * The wind mark, when the wind matters (above 6 knots, and always in free flight): its speed at the gull (knots), its
+   * name, where it comes from relative to the view (rad; 0 ahead, positive from the right), and a gust on its way.
+   */
+  wind?: { kn: number; word: string; fromRel: number; gustIn?: number; gustKn?: number };
 }
+
+/** The wind mark is shown above this (knots), and always in free flight. */
+export const WIND_MARK_KN = 6;
 
 const NO_STEALTH = { conspicuous: { level: 'just a gull', reason: 'just a gull', value: 0 }, alert: { level: 0, name: 'calm', progress: 0 }, noticers: [] } as const;
 
@@ -167,6 +177,8 @@ export interface GameState {
   personnel: File7G;
   /** SailSim's graphics preset ('custom' when changed by hand there). */
   graphics: string;
+  /** Free flight's weather, as last chosen (undefined: File 1's day). */
+  weather?: WeatherId;
 }
 
 /** Let the page paint (a progress message) before a long synchronous step. */
@@ -241,8 +253,14 @@ export class GullGame {
   private startEpoch = Date.parse(M1_CONDITIONS.startTime);
   /** The mission has been started (Mother has spoken, the clock runs when flying). */
   private started = false;
-  /** Which operation `mission` was built for. */
+  /** Which operation `mission` was built for, and in what weather. */
   private builtFor?: string;
+  private builtWeather?: WeatherId;
+  /** Gusts on the water, as last worked out (a few times a second). */
+  private puffs: GustPatch[] = [];
+  private puffsAt = -1e9;
+  /** A gust cue is up (its sound plays once, as it appears). */
+  private gustCued = false;
   /** The player asked for the mouse and the browser has not answered yet. */
   private wantCapture = false;
   /** When mouse capture last ended (ms), to ignore the Escape that some browsers deliver with it. */
@@ -477,16 +495,19 @@ export class GullGame {
   }
 
   /** Build an operation's world: its day, its mission and what the mission draws. It is not started. */
-  private buildMission(id: string): void {
+  private buildMission(id: string, weather?: WeatherId): void {
     const world = this.world;
     const view = this.view;
     if (!world || !view) return;
     this.endMission();
     world.solids.splice(0, world.solids.length);
-    this.applyConditions(conditionsFor(id));
-    const m = createMission(id, world);
+    const w = id === 'free' ? weather : undefined;
+    this.applyConditions(conditionsFor(id, w));
+    const m = createMission(id, world, undefined, w);
     this.mission = m;
     this.builtFor = id;
+    this.builtWeather = w;
+    this.puffsAt = -1e9;
     this.started = false;
     this.missionView = new MissionView(m, (e, n, h, out) => view.toScene(e, n, h, out));
     view.game.add(this.missionView.group);
@@ -508,11 +529,16 @@ export class GullGame {
     }
   }
 
-  /** Enter an operation (or free flight, 'free') at the Ready gate: the scene is shown, nothing runs yet. */
-  startOperation(id: string): void {
+  /**
+   * Enter an operation (or free flight, 'free', in a weather) at the Ready gate: the scene is shown, nothing runs yet.
+   * Free flight without a weather keeps the one chosen last.
+   */
+  startOperation(id: string, weather?: WeatherId): void {
     if (!this.world || !this.view) return;
     this.audio.unlock();
-    if (this.builtFor !== id || this.started || !this.mission) this.buildMission(id);
+    const w = id === 'free' ? (weather ?? this.st.weather) : undefined;
+    if (id === 'free' && w !== this.st.weather) this.publish({ weather: w });
+    if (this.builtFor !== id || this.builtWeather !== w || this.started || !this.mission) this.buildMission(id, w);
     const m = this.mission;
     if (!m) return;
     this.releaseInput();
@@ -563,7 +589,7 @@ export class GullGame {
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
   restart(): void {
     const id = this.st.operation ?? 'free';
-    this.buildMission(id);
+    this.buildMission(id, id === 'free' ? this.st.weather : undefined);
     this.startOperation(id);
     this.begin();
   }
@@ -854,6 +880,7 @@ export class GullGame {
     const v = this.view;
     if (!v) return;
     v.reducedMotion = s.reducedMotion;
+    v.cameraLean = s.cameraLean;
     v.baseFov = s.fov;
   }
 
@@ -1035,6 +1062,7 @@ export class GullGame {
       pitch: g.pitch,
       speed: g.speed(),
       yawRate: g.yawRate,
+      roll: g.roll,
       airborne: g.isAirborne(),
       scouting: g.scouting,
       walking: g.mode === Mode.Ground && Math.hypot(g.vel.e, g.vel.n) > 0.3,
@@ -1080,24 +1108,45 @@ export class GullGame {
           (this.dropRing.material as THREE.MeshBasicMaterial).color.set(pred.onTarget ? 0xff5040 : 0xffffff);
         }
       }
-      this.audio.setWind(playing && this.st.gate === 'flying' && g.isAirborne() ? g.speed() : 0);
+      // The rush of air: the gull's own speed through it aloft, and the weather about it on the ground or the water.
+      const here = world.windSpec ? Math.hypot(g.wind.e, g.wind.n) : 0;
+      this.audio.setWind(playing && this.st.gate === 'flying' ? (g.isAirborne() ? Math.max(g.airSpeed, here) : here * 0.8) : 0);
     }
     const cam = v.camera.position;
     this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };
     const wind = env?.wind(t, pose?.n ?? 260, pose?.e ?? -300);
     const dart = this.dart;
-    const windFromDir = wind ? Math.atan2(-wind.e, -wind.n) : (235 * Math.PI) / 180;
-    const windSpeed = wind ? Math.hypot(wind.n, wind.e) : 4.6;
+    let windFromDir = wind ? Math.atan2(-wind.e, -wind.n) : (235 * Math.PI) / 180;
+    let windSpeed = wind ? Math.hypot(wind.n, wind.e) : 4.6;
+    let windAt = env ? (n: number, e: number) => env.wind(t, n, e) : undefined;
+    // In an operation the scene shows the air the gull flies in: flags stream in its gusts and lulls, the water
+    // roughens where a gust is coming (its cat's paws), so a gust can be seen upwind before it arrives.
+    const spec = m ? world.windSpec : undefined;
+    if (m && spec) {
+      windFromDir = (spec.fromDeg * Math.PI) / 180;
+      windSpeed = spec.speed;
+      const flagH = wl + 8;
+      windAt = (n: number, e: number) => {
+        const a = world.wind(e, n, flagH);
+        return { n: a.n, e: a.e };
+      };
+      const now = performance.now();
+      if (now - this.puffsAt > 250) {
+        this.puffsAt = now;
+        this.puffs = gustPatches(world, { e: pose?.e ?? 0, n: pose?.n ?? 0 });
+      }
+    } else this.puffs = [];
     v.render(playing ? pose : undefined, {
       time: t,
       frameDt: dt,
       waterLevel: wl,
       windFromDir,
       windSpeed,
-      windAt: env ? (n, e) => env.wind(t, n, e) : undefined,
+      windAt,
+      puffs: this.puffs,
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, showLabels: false } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();
@@ -1228,6 +1277,17 @@ export class GullGame {
       noticers.push({ id: n.id, rel: n.relBearing, strength: n.strength, sees: n.sees, alert: n.state === 'alert' });
     }
     const left = m.deadlineLeft;
+    // The wind mark: when the wind matters, and always in free flight.
+    let wind: HudState['wind'];
+    const spec = world.windSpec;
+    if (spec && (m.id === 'free' || spec.speed / KNOT > WIND_MARK_KN)) {
+      const r = readWind(world, g.pos, g.vel, g.yaw);
+      if (r) wind = { kn: r.kn, word: r.word, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
+    }
+    // A gust coming is heard as well as seen: a swelling rush as the cue goes up.
+    const gusting = wind?.gustIn !== undefined;
+    if (gusting && !this.gustCued && this.st.gate === 'flying') this.audio.play('gust', undefined, -10);
+    this.gustCued = gusting;
     // The one prompt on show is the coach's choice: a lesson, a reminder, or the mission's own prompt.
     this.messages.setPrompt(this.st.gate === 'flying' ? this.coach?.prompt() : undefined);
     this.messages.step(0);
@@ -1249,6 +1309,7 @@ export class GullGame {
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
         noticers,
+        wind,
       },
       objectives: m.objectives.filter((o) => o.state !== 'hidden').map((o) => ({ id: o.id, text: tokenise(o.text), state: o.state, optional: o.optional })),
       score: m.liveScore(),

@@ -4,20 +4,23 @@ import { M1_CONDITIONS, Mission1 } from './m1';
 import { M2_CONDITIONS, Mission2 } from './m2';
 import { M3_CONDITIONS, Mission3 } from './m3';
 import type { Mission, MissionConditions } from './mission';
+import { WEATHERS, weatherConditions, type WeatherId } from './weather';
 import type { World } from './world';
 
 export const OPERATION_IDS = ['m1', 'm2', 'm3', 'free'] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 
-export function conditionsFor(id: string): MissionConditions {
+/** The day of an operation; free flight's in the weather chosen (handoff: ux-2). */
+export function conditionsFor(id: string, weather?: WeatherId): MissionConditions {
+  if (id === 'free' && weather) return weatherConditions(M1_CONDITIONS, WEATHERS[weather]);
   if (id === 'm3') return M3_CONDITIONS;
   return id === 'm2' ? M2_CONDITIONS : M1_CONDITIONS;
 }
 
 /** Build an operation in `world` (whose water level is already that of its day). */
-export function createMission(id: string, world: World, seed?: number): Mission {
+export function createMission(id: string, world: World, seed?: number, weather?: WeatherId): Mission {
   if (id === 'm1') return new Mission1(world, seed).init();
   if (id === 'm2') return new Mission2(world, seed).init();
   if (id === 'm3') return new Mission3(world, seed).init();
-  return new FreeFlight(world).init();
+  return new FreeFlight(world, weather, seed).init();
 }

@@ -34,6 +34,8 @@ export interface CoachSense {
   airborne: number;
   /** Time with the current objective's marker held near the middle of the view. */
   onMarker: number;
+  /** Time spent kiting (hanging in a headwind on the brake). */
+  kited: number;
 }
 
 export interface Lesson {
@@ -97,7 +99,7 @@ export function tokenise(text: string): string {
     .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb: string, key: string) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
 }
 
-const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0 };
+const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0 };
 const RELAUNCH = 'Hold {flap} to take off.';
 /** Half-angle of "ahead" for the steering lesson (rad). */
 const AHEAD = 0.26;
@@ -118,6 +120,49 @@ function guardInSight(m: Mission, id: string, range: number): boolean {
   if (Math.hypot(head.e - eye.e, head.n - eye.n, head.h - eye.h) > range) return false;
   return m.lineOfSight(eye, head);
 }
+
+/** The day's wind at which kiting is taught (m/s at 10 m: about 12 knots). Below it a gull can rarely hang. */
+export const KITE_TEACH_WIND = 6;
+
+/** Where the wind comes from, relative to the view (rad; 0 ahead). */
+function windFromView(m: Mission): number {
+  const w = m.gull.wind;
+  return wrap(Math.atan2(-w.e, -w.n) - m.gull.yaw);
+}
+
+/**
+ * Kiting, taught in three short steps in one lesson: face the wind (over a wall or a ridge, where it rises), ease off
+ * on the brake, and hang. Offered on any operation whose wind is strong enough, once its own lessons are learnt.
+ */
+export const KITE_LESSON: Lesson = {
+  id: 'kite',
+  optional: true,
+  air: true,
+  when: (m) => {
+    const g = m.gull;
+    const spec = m.world.windSpec;
+    return !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
+  },
+  text: (m) => {
+    const g = m.gull;
+    if (g.kiting) return 'Hanging. Tilt the view to rise or sink, and hold it there.';
+    if (Math.abs(windFromView(m)) > 0.5) return 'Wind enough to kite. Turn to face it, over a wall or a ridge if you can.';
+    return 'Into the wind. Hold {back} to ease off and hang in it.';
+  },
+  nudge: 'Face the wind, as the wind mark shows, and hold {back}.',
+  patience: 30,
+  done: (_m, s) => s.kited > 3,
+};
+
+/** The long call: every gull in earshot answers, and so may anyone else. Taught in free flight. */
+export const CALL_LESSON: Lesson = {
+  id: 'call',
+  optional: true,
+  when: (m) => m.elapsed > 20 && m.gull.mode !== Mode.Tumble,
+  text: '{call} gives the long call. Every gull in earshot answers.',
+  patience: 40,
+  done: (m) => m.stats.calls > 0,
+};
 
 /**
  * The lessons of each operation. Mission 1 is the flying school: take off, steer, land, look and scout, snatch.
@@ -178,6 +223,7 @@ export const LESSONS: Record<string, Lesson[]> = {
       done: (m) => !!m.beak || m.stats.food.length > 0,
     },
   ],
+  free: [KITE_LESSON, CALL_LESSON],
   m2: [
     {
       id: 'tag',
@@ -216,7 +262,9 @@ export const REMINDERS: Reminder[] = [
 
 function lessonsOf(m: Mission): Lesson[] {
   const own = (m as Partial<Teaches>).lessons;
-  return own ?? LESSONS[m.id] ?? [];
+  const list = own ?? LESSONS[m.id] ?? [];
+  // Kiting is taught wherever the wind allows it, after the operation's own lessons.
+  return list.some((l) => l.id === KITE_LESSON.id) ? list : [...list, KITE_LESSON];
 }
 
 export class Coach {
@@ -278,6 +326,7 @@ export class Coach {
       if (g.mode === Mode.Air && g.flapping) s.flapped += dt;
       if (g.mode === Mode.Air && g.braking) s.braked += dt;
       if (g.scouting) s.scouted += dt;
+      if (g.kiting) s.kited += dt;
       if (g.isAirborne()) s.airborne += dt;
       if (this.markerAhead()) s.onMarker += dt;
       else s.onMarker = 0;
