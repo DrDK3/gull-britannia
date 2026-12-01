@@ -79,6 +79,20 @@ const m2 = (m: Mission) => m as Mission2;
 const SCENES: Record<string, Stage> = {
   idle_nest: { stage: (_m, n) => n.forget('idle_nest') },
   tumble_first: { stage: (m) => m.onTumbled(0) },
+  // What the flight model reports (gull.ts), as it would report it: set in the step, before the narrator reads it.
+  hop_first: { stage: (m) => m.watchers.unshift({ step: () => m.elapsed < 8.1 && (m.gull.events.hop = true) }) },
+  stall: { each: (m) => fly(m, v3(-250, 200, 40), v3(0, 2, 0)), seconds: 25 },
+  kite: {
+    mute: ['stall'],
+    stage: (m) =>
+      m.watchers.unshift({
+        step: () => {
+          if (m.elapsed > 15) return;
+          fly(m, v3(-250, 200, 30));
+          m.gull.kiting = true;
+        },
+      }),
+  },
   tumble_third: { memory: { heard: ['tumble_first'] }, stage: (m) => [0, 1, 2].forEach(() => m.onTumbled(0)) },
   high: { each: (m) => fly(m, v3(-250, 200, 90), v3(0, 8, 0)) },
   fast_dive: { each: (m, i) => (i < 30 ? fly(m, v3(-314, 50, 20), v3(0, 0, -30)) : undefined), seconds: 25 },
@@ -119,7 +133,8 @@ const SCENES: Record<string, Stage> = {
   stare: { each: (m) => stand(m, v3(m1(m).sentry.pos.e + 4, m1(m).sentry.pos.n + 4, m1(m).sentry.pos.h)), controls: { scout: true }, seconds: 3 },
   among_friends: { stage: (m) => stand(m, m1(m).gutterPerch.pos), seconds: 20 },
   loiter: { stage: (m) => stand(m, m1(m).lampPerch.pos), seconds: 40 },
-  hover: { each: (m, i) => (i < 30 ? fly(m, v3(m1(m).dispatch.pos.e, m1(m).dispatch.pos.n, m1(m).dispatch.pos.h + 4.5), v3(2, 0, 0)) : undefined), seconds: 25 },
+  // A moment over the table, then away to the nest before the sentry looks up (a stalled gull drops onto his table).
+  hover: { each: (m, i) => (i < 6 ? fly(m, v3(m1(m).dispatch.pos.e, m1(m).dispatch.pos.n, m1(m).dispatch.pos.h + 4.5), v3(2, 0, 0)) : i === 6 ? stand(m, m.perches.find((p) => p.id === 'nest')!.pos) : undefined), seconds: 25 },
   cordon: { each: (m) => stand(m, v3(m1(m).dispatch.pos.e - 3, m1(m).dispatch.pos.n + 3, m1(m).dispatch.home.pos.h - 0.79)), seconds: 3 },
   gave_up: { stage: (m) => m1(m).sentry.enter(GuardState.Search), seconds: 30 },
   tea_twice: { each: (m, i) => (m.stats.hitsByTarget['tea:borovsky'] = i < 10 ? 1 : 2) },

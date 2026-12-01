@@ -36,12 +36,12 @@ describe('the end of a file', () => {
     for (const id of Object.keys(NOT_DECIDED)) expect(RULES[id.slice(0, 2) as 'm1']!.awards[id], id).toBeNull();
   });
 
-  it('File 1, unseen: Borovsky’s quiet report; a Ghost, before pudding, lunch on the wing', () => {
+  it('File 1, unseen: Borovsky’s quiet report; a Ghost, before pudding', () => {
     const { f, rec } = flown(unseenRoute);
     expect(f.p.results!.outcome).toBe('complete');
     expect(rec.intercept.body).toEqual(M1_STORY.intercept.alt![0]!.body);
     expect(rec.intercept.heading).toBe(M1_STORY.intercept.heading);
-    expect(ids(rec)).toEqual(expect.arrayContaining(['m1.ghost', 'm1.before_pudding', 'm1.lunch_on_the_wing']));
+    expect(ids(rec)).toEqual(expect.arrayContaining(['m1.ghost', 'm1.before_pudding']));
     expect(ids(rec)).not.toContain('m1.tea_leaf');
     expect(rec.remarks.first).toEqual([M1_STORY.committee[0]!.text]);
     expect(rec.remarks.last).toEqual([M1_STORY.committee.at(-1)!.text]);

@@ -59,6 +59,36 @@ export const REACTIVE: ReactiveMoment[] = [
     variants: [say('mother', 'Are you… paddling? On Section G’s wireless time?', 'flavour'), say('mother', 'Gulls float. Operatives float with purpose. Find one.', 'flavour')],
   },
   {
+    id: 'hop_first',
+    event: 'hop',
+    when: 'The first hard arrival of the campaign that was not quite a tumble: a hop and a flutter.',
+    repeat: 'once',
+    variants: [
+      say('mother', 'That was a landing with a bounce in it. Gulls bounce. Operatives would rather not.', 'flavour'),
+      say('mother', 'Arrived. Twice, by the look of it.', 'flavour'),
+    ],
+  },
+  {
+    id: 'stall',
+    event: 'stall',
+    when: 'Flying slower than the wings will bear, for two seconds, the first time in a file.',
+    repeat: 'file',
+    variants: [
+      say('mother', 'You’ve stopped flying, Scrumpy. The ground will be along shortly.', 'flavour'),
+      say('gristle', 'Nose down, Lead. Air goes over the wings, not past them.', 'flavour'),
+    ],
+  },
+  {
+    id: 'kite',
+    event: 'kite',
+    when: 'Hanging still in a headwind (kiting) for five seconds.',
+    repeat: 'cooldown',
+    variants: [
+      say('mother', 'Hanging in the wind like that. Very gull. Carry on.', 'flavour'),
+      say('gristle', 'Look at him, kiting. Showing off for the Kommandatura.', 'flavour'),
+    ],
+  },
+  {
     id: 'splashdown',
     event: 'land',
     when: 'The first landing on the water of the campaign.',

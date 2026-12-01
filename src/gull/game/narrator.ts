@@ -95,6 +95,8 @@ export class Narrator {
   // Continuous conditions: how long each has held.
   private everAirborne = false;
   private highFor = 0;
+  private stallFor = 0;
+  private kiteFor = 0;
   private floatFor = 0;
   private friendsFor = 0;
   private lastProgress = 0;
@@ -304,6 +306,12 @@ export class Narrator {
       const nest = m.perches.find((p) => p.id === 'nest');
       if (nest && Math.hypot(nest.pos.e - g.pos.e, nest.pos.n - g.pos.n) < 3) out.push('idle_nest');
     }
+    // The flight model's own report: a hop, a stall, kiting in a headwind.
+    if (g.events.hop) out.push('hop_first');
+    this.stallFor = g.mode === Mode.Air && g.airState === 'stall' ? this.stallFor + dt : 0;
+    if (this.stallFor > 2) out.push('stall');
+    this.kiteFor = g.mode === Mode.Air && g.kiting ? this.kiteFor + dt : 0;
+    if (this.kiteFor > 5) out.push('kite');
     const up = g.pos.h - m.world.waterLevel;
     this.highFor = g.mode === Mode.Air && up > 80 ? this.highFor + dt : 0;
     if (this.highFor > 10) out.push('high');
