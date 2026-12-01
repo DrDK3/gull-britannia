@@ -110,7 +110,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           <>
             <div className="gb-stamp">{lost ? 'Debrief · compromised' : 'Debrief'}</div>
             <h2>{rec.title}</h2>
-            <p className="gb-debrief">{rec.debrief}</p>
+            <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
             <p className="gb-signed">MOTHER, for the Committee</p>
           </>
         }
@@ -295,7 +295,7 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
                 </dl>
                 <p className="gb-hand">
                   <span className="gb-sr">Mother’s note, by hand: </span>
-                  {s.mothersNote}
+                  {s.mothersNote} <span className="gb-hand-sig">M.</span>
                 </p>
               </section>
             );

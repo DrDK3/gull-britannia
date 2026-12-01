@@ -388,6 +388,11 @@ body,
   margin: 14px 0 4px;
 }
 
+.gb-hand-sig {
+  margin-left: 0.6em;
+  font-weight: 700;
+}
+
 .gb-carbon-foot {
   border-top: 1px dashed var(--carbon);
   padding-top: 8px;
