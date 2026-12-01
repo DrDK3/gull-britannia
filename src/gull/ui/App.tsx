@@ -6,7 +6,7 @@ import type { Settings } from '../app/settings';
 import { fmtTime } from '../game/mission';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { useDialog } from './dialog';
-import { Hud } from './Hud';
+import { Hud, Speaker } from './Hud';
 import { ControlsList, Keys } from './keys';
 
 export function App({ game }: { game: GullGame }) {
@@ -471,7 +471,11 @@ function RadioLog({ game }: { game: GullGame }) {
         <li key={l.id} className={`gb-log-${l.kind}`}>
           <span className="gb-log-t">{fmtTime(l.t)}</span>
           <span>
-            {l.speaker && <b>{l.speaker}: </b>}
+            {l.speaker && (
+              <b>
+                <Speaker name={l.speaker} />:{' '}
+              </b>
+            )}
             <Keys text={l.text} label={game.label} />
           </span>
         </li>

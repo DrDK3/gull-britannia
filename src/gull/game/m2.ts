@@ -59,6 +59,9 @@ export const M2 = {
   refreshments: { e: -279.1, n: 301.2 },
   kulik: { e: -283.4, n: 318.5 },
   osipov: { e: -283.4, n: 293.5 },
+  /** Borovsky on latrine duty, and the clerk in the crowd (people only: nothing in play depends on them). */
+  borovsky: { e: -280.6, n: 266 },
+  clerk: { e: -278.6, n: 318.5 },
   /** The parade marches up and down the Embankment road. */
   paradeE: -289.2,
   routeSouth: 262,
@@ -195,6 +198,13 @@ export class Mission2 extends Mission {
     this.grushkov = { id: 'grushkov', style: 'officer', pos: v3(M2.grushkov.e, M2.grushkov.n, deck), yaw: WEST, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.general = { id: 'general', style: 'officer', pos: v3(M2.general.e, M2.general.n, deck), yaw: WEST, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.grushkov, this.general);
+    // File 1's consequences, in the crowd: Private Borovsky on latrines with a scrubbing brush at the south end, and Mr
+    // Widger standing where his bench was, north of the stand (beats m2.borovsky and m2.clerk; places unverified).
+    const at = (e: number, n: number) => v3(e, n, W.groundAt(e, n));
+    this.npcs.push(
+      { id: 'borovsky', style: 'soldier', pos: at(M2.borovsky.e, M2.borovsky.n), yaw: WEST, anim: 'scrub', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+      { id: 'clerk', style: 'civilian', pos: at(M2.clerk.e, M2.clerk.n), yaw: PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+    );
 
     // Lt Voronova at the lectern.
     const v = new Guard('voronova', 'Lt Voronova', this, this.rng);

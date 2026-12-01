@@ -15,12 +15,14 @@
  *
  * DOM-free. The controller (app/game.ts) builds one per operation and puts it in `mission.watchers`.
  */
+import { FileBeats } from './beats';
 import { Chronicle, type Happening } from './chronicle';
 import { GuardState } from './guard';
 import { Mode } from './gull';
 import type { Mission } from './mission';
 import { Rng } from './rng';
 import { FILE_IDS, REACTIVE, line, tagOf, toast, type FileId, type RadioLine, type ReactiveMoment } from './story';
+import { Voices } from './voices';
 
 /** Seconds between two of the narrator's own lines, at least. */
 export const GAP = 25;
@@ -73,6 +75,10 @@ const byId = new Map(REACTIVE.map((r) => [r.id, r]));
 
 export class Narrator {
   readonly chronicle: Chronicle;
+  /** The file's own beats that the mission does not play itself (beats.ts). */
+  readonly beats: FileBeats;
+  /** People in the scene saying things (voices.ts). */
+  readonly voices: Voices;
   readonly rng: Rng;
   readonly file: FileId | undefined;
   /** Everything it has said this run. */
@@ -105,6 +111,8 @@ export class Narrator {
     // Its own generator: the mission's is never drawn on.
     this.rng = new Rng((seed ^ 0x5eed) >>> 0);
     this.file = (FILE_IDS as string[]).includes(m.id) ? (m.id as FileId) : undefined;
+    this.beats = new FileBeats(m, this.chronicle, this.file);
+    this.voices = new Voices(m, this.file, seed);
   }
 
   /** Put it to work on its mission. */
@@ -126,6 +134,8 @@ export class Narrator {
   step(dt: number): void {
     const c = this.chronicle;
     c.step();
+    this.beats.step(c.happened);
+    this.voices.step();
     const t = this.m.elapsed;
     this.hearRadio(c.happened, t);
     for (const id of this.detect(c.happened, dt, t)) this.want(id, t);

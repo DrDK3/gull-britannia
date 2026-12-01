@@ -1,5 +1,6 @@
 import type { GameState, GullGame } from '../app/game';
 import { fmtTime } from '../game/mission';
+import { CAST, castFor } from '../game/story';
 import { Keys } from './keys';
 
 const TONE_CLASS: Record<string, string> = { good: 'gb-good', food: 'gb-food', warn: 'gb-warn', bad: 'gb-bad', info: 'gb-info' };
@@ -34,6 +35,24 @@ function spread(angles: number[], gap = 0.42): number[] {
     placed.push(a);
   }
   return placed;
+}
+
+/**
+ * Who is talking, and how: Mother on the wireless, or one of the Bomber Wing in gull (subtitled; Mother hears only
+ * squawking). Told by a word and the shape of the plate's edge, not by colour alone.
+ */
+export function channelOf(speaker: string): 'wireless' | 'gull' {
+  const who = castFor(speaker);
+  return who && CAST[who].side === 'wing' ? 'gull' : 'wireless';
+}
+
+export function Speaker({ name }: { name: string }) {
+  return (
+    <>
+      <span className="gb-radio-who">{name}</span>
+      {channelOf(name) === 'gull' && <span className="gb-radio-via"> (in gull)</span>}
+    </>
+  );
 }
 
 /**
@@ -160,8 +179,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
             </div>
           )}
           {flying && m.radio && (
-            <div className="gb-plate gb-radio" key={m.radio.id} data-hud="radio" role="status">
-              <span className="gb-radio-who">{m.radio.speaker}:</span> <Keys text={m.radio.text} label={label} />
+            <div className={`gb-plate gb-radio gb-radio-${channelOf(m.radio.speaker)}`} key={m.radio.id} data-hud="radio" data-channel={channelOf(m.radio.speaker)} role="status">
+              <Speaker name={m.radio.speaker} />: <Keys text={m.radio.text} label={label} />
               {radioHelp && (
                 <span className="gb-radio-help">
                   <Keys text="{repeat} again · {log} log" label={label} />

@@ -492,6 +492,11 @@ body,
   font-style: italic;
 }
 
+/* On paper the speaker is in ink, like the rest of the log. */
+.gb-log .gb-radio-who {
+  color: inherit;
+}
+
 /* ---------------------------------------------------------------- the HUD */
 
 /*
@@ -801,6 +806,17 @@ body,
 .gb-radio-who {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* The Bomber Wing, in gull: subtitles. A dashed edge and italic words as well as the label "(in gull)". */
+.gb-radio-gull {
+  border-left-style: dashed;
+  font-style: italic;
+}
+
+.gb-radio-via {
+  font-weight: 400;
+  font-style: italic;
 }
 
 .gb-radio-help {
