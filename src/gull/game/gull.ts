@@ -39,6 +39,7 @@ const CEILING = 150;
 
 /** Flapping for height gives this much of a full flap's thrust. */
 const FLAP_HEIGHT_THRUST = 0.9;
+const FLAP_BOTH_THRUST = 1.3;
 /** How briskly the path pitches towards the view (1/s), and how briskly the bank follows the turn wanted. */
 const PATH_GAIN = 3.5;
 const ROLL_GAIN = 10;
@@ -533,7 +534,8 @@ export class Gull {
 
     // Thrust: a full flap for speed, part of one for height; it fades out towards flapMaxSpeed.
     const fade = Math.max(0, Math.min(1, (P.flapMaxSpeed + 1 - V) / 2));
-    const thrust = (fwdIn ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0) * fade;
+    // (Both at once is flapping as hard as a gull can: the steepest climb.)
+    const thrust = (fwdIn && liftIn ? P.flapThrust * FLAP_BOTH_THRUST : fwdIn ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0) * fade;
     const tuck = this.diving ? P.diveDragFactor : 1;
 
     // Where the path should point: the view's pitch, raised while flapping for height.
@@ -689,6 +691,11 @@ export class Gull {
       const total = len(pre);
       if (k.floor && k.normal.h > 0.6) {
         if (this.landCooldown > 0) continue;
+        // Flapping for height and not coming down: it is climbing over the edge, not landing on it.
+        if (this.flapping && this.flapHeld && pre.h > -1) {
+          walled = true;
+          continue;
+        }
         const limit = k.water ? WATER_LAND_SPEED : LAND_SPEED;
         if (total <= limit) {
           this.land(k.water, host);
@@ -718,7 +725,12 @@ export class Gull {
     }
     // A glancing contact: move() has taken out the part of the velocity into the face; carry on along it, with a
     // little lost to the scrape.
-    if (walled) this.setAir(sub(scale(this.vel, WALL_SCRAPE), this.wind));
+    if (walled) {
+      const va = sub(scale(this.vel, WALL_SCRAPE), this.wind);
+      // Flapping for height against a face, it flutters up it.
+      if (this.flapping && this.flapHeld) va.h = Math.max(va.h, this.profile.flapLift * this.profile.climbFactor);
+      this.setAir(va);
+    }
   }
 
   /** Set the gull's velocity through the air. */

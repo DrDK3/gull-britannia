@@ -115,8 +115,9 @@ describe('the coach', () => {
     p.takeOff();
     p.hold(0.5, { flap: true });
     expect(p.coach.lessonId()).toBe('steer');
-    // Let go of everything over the nest roof: the gull settles back onto it.
-    p.hold(12, {}, () => p.g.mode === Mode.Ground);
+    // Brake over the nest roof and let it settle back onto it. (Letting go of everything glides on, and in the day's
+    // breeze it may glide off the roof altogether.)
+    p.hold(12, { back: true }, () => p.g.mode === Mode.Ground);
     expect(p.g.mode).toBe(Mode.Ground);
     p.hold(1.5);
     expect(p.coach.prompt()).toMatchObject({ id: 'relaunch', kind: 'lesson' });

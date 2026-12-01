@@ -107,10 +107,13 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   let released = 0;
   let headN = NaN;
   for (let i = 0; i < 40 * 60 && Math.abs(g.pos.n - endN) > 8 && m.brokenCount === 0; i++) {
-    // Steer for a point on the line ahead (it pulls the gull onto the line), holding the run height.
+    // Steer for a point on the line ahead (it pulls the gull onto the line), holding the run height. As a bomber
+    // does, it puts the drop marker on the line, not itself: in a crosswind the drops drift, so it flies upwind of it.
     const aheadN = g.pos.n + flownDir * 25;
     const dh = RUN_H - g.pos.h;
-    p.look(Math.atan2(lineE - g.pos.e, aheadN - g.pos.n), Math.max(-0.35, Math.min(0.35, dh * 0.08)));
+    const mark = m.dropPrediction();
+    const off = mark && !mark.onTarget ? lineE - mark.point.e : lineE - g.pos.e;
+    p.look(Math.atan2(off, aheadN - g.pos.n), Math.max(-0.35, Math.min(0.35, dh * 0.08)));
     const pred = m.dropPrediction();
     const press = !!pred?.onTarget && m.inZone() && g.payload > 0 && released < 2;
     if (press) {
