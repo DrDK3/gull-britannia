@@ -12,8 +12,8 @@
  */
 import { Frame, type EnclosurePlan, type Rect } from './enclosure';
 
-/** The water at the start (m ODN): forty minutes after a spring high water of 4.9 m above chart datum. */
-export const M4_WATER = 2.15;
+/** The water at the start (m ODN): a quarter of an hour after a spring high water of 4.9 m above chart datum. */
+export const M4_WATER = 2.26;
 /** The deck plates, the deckhead, the casing (and the jetty, level with it) and the bridge's floor (m ODN). */
 export const FLOOR = M4_WATER - 0.8;
 export const CEIL = FLOOR + 2.6;

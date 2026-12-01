@@ -114,7 +114,7 @@ function makeMats() {
     rope: M(0xb59a68),
     wall: LIT(0xd9d3b9, 0.3),
     wallGreen: LIT(0x9fb3a0, 0.3),
-    deckhead: LIT(0xc8c1a6, 0.22),
+    deckhead: LIT(0xd2cbb0, 0.5),
     plates: new THREE.MeshStandardMaterial({ map: plate, roughness: 0.55, metalness: 0.35, emissive: new THREE.Color(0x3a3024), emissiveIntensity: 0.6 }),
     pipeRed: LIT(0x8c2b22, 0.25, 0.5),
     pipeWhite: LIT(0xd8d6cc, 0.25, 0.5),

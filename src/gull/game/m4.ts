@@ -26,6 +26,7 @@
  * Positions are metres east and north of the RDYC; inside the boat, in her own frame (m4boat.ts).
  */
 import { HEAT } from './alert';
+import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { windOf } from './flight/wind';
 import { Guard, GuardState, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
@@ -49,7 +50,9 @@ const PI = Math.PI;
  * westerly of 16 to 18 knots with marked gusts (the bible's "Wind by file"): the level that teaches kiting.
  */
 export const M4_CONDITIONS: MissionConditions = {
-  startTime: '1967-06-11T20:10:00Z',
+  // The sky is set twenty-five minutes earlier than the fiction's 21.10 (the HUD's clock): at 21.10 the sun is so low
+  // that the town is too dark to fly in. This way the file opens in a low gold light and darkens as it goes.
+  startTime: '1967-06-11T19:45:00Z',
   windKn: 17,
   windFromDeg: 270,
   hwTime: '1967-06-11T19:30:00Z',
@@ -437,6 +440,16 @@ export class Mission4 extends Mission {
       return this.beak ? 1.4 : 0.75;
     }
     return super.noteworthiness(g, d);
+  }
+
+  /** How the gull looks to a man, for the HUD: to the crew, by the rules above (overhead it is nothing; below, a lot). */
+  override conspicuousnessFor(g: Guard, d: number): Conspicuousness {
+    if (this.isCrew(g) && !this.watch.onDeck.has(g)) {
+      if (!this.aboard() || this.overhead()) return { value: 0, reason: JUST_A_GULL };
+      if (this.following(g) || (g === this.watch.chaikin && !this.leadVoid())) return { value: 0.35, reason: 'not there, on the captain’s word' };
+      return { value: this.beak ? 1 : 0.85, reason: this.beak ? 'below decks, carrying something' : 'below decks' };
+    }
+    return super.conspicuousnessFor(g, d);
   }
 
   /** The captain's lead does not hold: the gull carries something, has just made a noise, or the alarm is up. */

@@ -71,8 +71,8 @@ describe('File 4: registered', () => {
     expect(M4_CONDITIONS.windKn).toBeGreaterThanOrEqual(16);
     expect(M4_CONDITIONS.windKn).toBeLessThanOrEqual(18);
     expect(M4_CONDITIONS.windFromDeg).toBe(270);
-    // 21.10 BST, Sunday 11 June 1967; the water at its start is what the boat is built round.
-    expect(M4_CONDITIONS.startTime).toBe('1967-06-11T20:10:00Z');
+    // Sunday 11 June 1967, the sky set a little before the fiction's 21.10 BST; the water at its start is what the boat is built round.
+    expect(M4_CONDITIONS.startTime).toBe('1967-06-11T19:45:00Z');
     const tide = manualTide(Date.parse(M4_CONDITIONS.hwTime), M4_CONDITIONS.hwHeightM, M4_CONDITIONS.lwHeightM);
     const odn = (t: number) => tide.at(t).height - 2.62;
     expect(Math.abs(odn(Date.parse(M4_CONDITIONS.startTime)) - M4_WATER)).toBeLessThan(0.05);
