@@ -39,6 +39,7 @@ Branch `agent/ux-2` (main merged in after File 3's story follow-up). All six ste
 - Unit: 266 tests in 29 files pass after the merge. Mine: `weather.test.ts` 10, `coachair.test.ts` 4, `assists.test.ts` 4, `cameraLean.test.ts` 2, `input.test.ts` +3 (pad polling, trackpad steering, the new settings).
 - Browser, run here against `dist/` on port 5350: `layout` 28 of 28 (the wind mark measured at three sizes, staged with a gust), `onboarding` 44 of 44, **new** `keyboard` 13 of 13 (File 1 from the title through take-off, steering and the landing on the station roof with real key events: Enter, Tab, Space, arrows, W, R; 8 s of game time), **new** `settings` 22 of 22 (axe on the weather choice, six settings tabs, the remapping screen with a clash and two pause-menu tabs: no serious or critical violation; tab keys, clash warnings, Escape, saving, reset, HUD and subtitle sizes). `a11y`, `missions` and `gate` were left to CI.
 - `npm run typecheck`, `npm run lint`, `npm run build`: clean.
+- CI on `6be53b4` (run 46725415681): type check, lint, tests, build and all seven browser suites (a11y, gate, keyboard, layout, missions, onboarding, settings) pass. The settings suite first failed on CI because Playwright's own clicks stall after an axe scan; it now clicks from inside the page, as the other suites do.
 
 ## Screenshots (`docs/screenshots/ux2/`, 1280×720, all opened and looked at)
 
