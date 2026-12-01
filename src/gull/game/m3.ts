@@ -120,7 +120,7 @@ export const M3 = {
   roost: { e: -363, n: 390 },
   stationNet: { e: -277.5, n: 371.5, hx: 5.5, hy: 10.5 },
   /** A stone step in the river face of the Embankment wall: out of the tower's reach and below the quay's edge. */
-  ledge: { e: -267.5, n: 386.5 },
+  ledge: { e: -267.9, n: 386.5 },
   /** The Embankment rail, where Borovsky walks, and the river beyond the wall (where paper floats). */
   rail: { e: -270.6 },
   river: { e: -252, n: 384 },
@@ -305,7 +305,8 @@ export class Mission3 extends Mission {
     // Perches. The wheelhouse is above; the others give a view of something.
     const ledge = M3.ledge;
     const ledgeTop = 1.4;
-    this.addProp({ id: 'ledge', kind: 'ledge', pos: v3(ledge.e, ledge.n, -1.6), yaw: 0, data: { top: ledgeTop }, solids: [{ solid: this.box(ledge.e, ledge.n, 0, 0.55, 1.1, -1.6, ledgeTop), dh0: 0, dh1: 0 }] });
+    // Built out from the wall's face (the box runs back into the wall, so that no gap shows between them).
+    this.addProp({ id: 'ledge', kind: 'ledge', pos: v3(ledge.e - 0.6, ledge.n, -1.6), yaw: 0, data: { top: ledgeTop }, solids: [{ solid: this.box(ledge.e - 0.6, ledge.n, 0, 1.15, 1.1, -1.6, ledgeTop), dh0: 0, dh1: 0 }] });
     this.addPerch('wall', v3(ledge.e, ledge.n, ledgeTop), P('wall').name, P('wall').hint);
     this.roostPerch = this.addPerch('roost', W.highestNear(M3.roost.e, M3.roost.n, 1), P('roost').name, P('roost').hint);
     this.addPerch('steps', W.highestNear(M3.lamp.e, M3.lamp.n, 1), P('steps').name, P('steps').hint);

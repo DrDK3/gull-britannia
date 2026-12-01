@@ -254,8 +254,8 @@ function buildProp(p: Prop): THREE.Object3D {
       // A stone step let into the river face of the Embankment wall, a mooring ring above it.
       const top = (p.data?.top as number) ?? 1.4;
       const h = Math.max(0.5, top - p.pos.h);
-      add(g, new THREE.BoxGeometry(1.1, h, 2.2), MAT.stone, 0, h / 2);
-      add(g, new THREE.TorusGeometry(0.12, 0.02, 4, 10), MAT.iron, -0.5, h + 0.55, 0).rotation.y = Math.PI / 2;
+      add(g, new THREE.BoxGeometry(2.3, h, 2.2), MAT.stone, 0, h / 2);
+      add(g, new THREE.TorusGeometry(0.12, 0.02, 4, 10), MAT.iron, -1.1, h + 0.55, 0).rotation.y = Math.PI / 2;
       break;
     }
     case 'case': {
