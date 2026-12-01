@@ -24,7 +24,25 @@ export interface Settings {
   dropMarker: boolean;
   /** Every operation playable without finishing the one before. */
   unlockAll: boolean;
+  /** The HUD's size, and the cards' text size (1 is the designed size). */
+  hudScale: number;
+  textScale: number;
+  /** The radio line (the subtitles): its size, and what it sits on. */
+  subtitleSize: number;
+  subtitleBg: SubtitleBg;
+  /**
+   * Assists. None of them lowers the grade. Game speed slows the whole game (70 to 100%): the same inputs in each
+   * simulated second give the same outcome. Auto-land: braking near something to stand on lands there. Sticky scout:
+   * scouting, the view holds on the person it is near.
+   */
+  gameSpeed: number;
+  autoLand: boolean;
+  stickyScout: boolean;
 }
+
+/** The radio line's background: the HUD's dark plate, a fully opaque one, or paper (dark text on light). */
+export type SubtitleBg = 'plate' | 'opaque' | 'paper';
+export const SUBTITLE_BGS: readonly SubtitleBg[] = ['plate', 'opaque', 'paper'];
 
 export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 2.2,
@@ -37,6 +55,13 @@ export const DEFAULT_SETTINGS: Settings = {
   effects: 0.9,
   dropMarker: true,
   unlockAll: false,
+  hudScale: 1,
+  textScale: 1,
+  subtitleSize: 1,
+  subtitleBg: 'plate',
+  gameSpeed: 1,
+  autoLand: false,
+  stickyScout: false,
 };
 
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */
@@ -47,7 +72,14 @@ export const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
   master: [0, 1],
   music: [0, 1],
   effects: [0, 1],
+  hudScale: [1, 1.5],
+  textScale: [1, 1.5],
+  subtitleSize: [1, 1.75],
+  gameSpeed: [0.7, 1],
 };
+
+/** The allowed values of each setting that is a choice of words. */
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { subtitleBg: SUBTITLE_BGS };
 
 const KEY = 'gull-britannia.settings.v2';
 const OLD_KEY = 'gull-britannia.settings';
@@ -62,6 +94,8 @@ export function cleanSettings(saved: unknown): Settings {
     if (typeof v !== typeof DEFAULT_SETTINGS[k]) continue;
     const range = RANGES[k];
     if (range && !(Number.isFinite(v) && (v as number) >= range[0] && (v as number) <= range[1])) continue;
+    const choices = CHOICES[k];
+    if (choices && !choices.includes(v as string)) continue;
     (out as unknown as Record<string, unknown>)[k] = v;
   }
   return out;

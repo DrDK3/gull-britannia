@@ -25,6 +25,7 @@ import { presetSky } from '../../sim/env/sky';
 import { sunPosition } from '../../sim/env/sun';
 import { RDYC_ORIGIN } from '../../sim/geo/projection';
 import { ACTIONS, formatActions, type ActionId, type ActionInfo } from '../game/actions';
+import { FixedClock, STEP, assistControls, stickyScout, type Assists } from '../game/assists';
 import { Coach, tokenise } from '../game/coach';
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
@@ -43,7 +44,7 @@ import { captureHeights, type CaptureArea } from '../view/heightCapture';
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { BRIEFINGS, OPERATIONS, type Briefing } from './briefings';
-import { InputMap, loadBindings } from './input';
+import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
@@ -52,8 +53,7 @@ import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } 
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
-const DT = 1 / 60;
-const MAX_STEPS = 6;
+const DT = STEP;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
 export const PLAY_BOUNDS = { eMin: -1150, eMax: 550, nMin: -750, nMax: 1350 };
@@ -66,8 +66,11 @@ export const CAPTURE_AREAS: CaptureArea[] = [
 export type Screen = 'loading' | 'title' | 'briefing' | 'playing' | 'results' | 'error';
 /** While playing: waiting for the player to take control, in control, or in the pause menu. */
 export type Gate = 'ready' | 'flying' | 'paused';
-/** How the player steers: the mouse (captured) with the keyboard, or the keyboard alone (arrow keys look). */
-export type InputMode = 'mouse' | 'keys';
+/**
+ * How the player steers: the mouse (captured) with the keyboard; the keyboard alone (arrow keys look); the trackpad (no
+ * capture: the pointer's place on the picture steers, a tap toggles); or a gamepad's sticks.
+ */
+export type InputMode = InputProfile;
 /** The pause menu's pages. */
 export type PauseTab = 'orders' | 'controls' | 'log' | 'settings';
 
@@ -228,7 +231,8 @@ export class GullGame {
   private st: GameState;
   /** Arrow keys held: they turn the view, with the mouse or without it. */
   private readonly arrows = new Set<string>();
-  private accumulator = 0;
+  /** The simulation's clock: fixed steps from real time, at the game speed the player set (game/assists.ts). */
+  private readonly clock = new FixedClock();
   private lastFrame = 0;
   private raf = 0;
   private prev = { e: 0, n: 0, h: 0 };
@@ -265,6 +269,13 @@ export class GullGame {
   private wantCapture = false;
   /** When mouse capture last ended (ms), to ignore the Escape that some browsers deliver with it. */
   private captureEndedAt = -1e9;
+  /** Gamepad buttons down at the last poll, and the sticks. */
+  private readonly padDown = new Set<string>();
+  private padLook = { x: 0, y: 0 };
+  /** The remapping screen is waiting for a pad button: the next one pressed goes here, not to the game. */
+  padCapture?: (code: string) => void;
+  /** Trackpad profile: where the pointer is on the picture (fractions of the half-size from the middle; up positive). */
+  private pointer?: { x: number; y: number };
   /** HUD elements pinned to things in the world (guards' labels, speech, ON TARGET): the UI registers them here. */
   private readonly anchors = new Map<string, HTMLElement>();
 
@@ -548,7 +559,7 @@ export class GullGame {
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.objectives.find((o) => o.state === 'active' && !o.optional)?.id ?? '';
-    this.accumulator = 0;
+    this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
     this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, results: undefined, msg: this.messages.view, overlays: [] });
@@ -629,6 +640,8 @@ export class GullGame {
     this.audio.unlock();
     // Prompts name the arrow keys, and keys rather than mouse buttons, when the mouse is not in use.
     this.input.profile = mode;
+    if (mode === 'pad') this.input.device = 'pad';
+    this.publish({ bindingsRev: this.st.bindingsRev + 1 });
     if (mode !== this.st.inputMode) this.publish({ inputMode: mode });
     if (mode !== 'mouse') {
       this.enterFlying();
@@ -664,7 +677,7 @@ export class GullGame {
     this.wantCapture = false;
     this.releaseInput();
     this.lastFrame = performance.now();
-    this.accumulator = 0;
+    this.clock.reset();
     this.audio.setPaused(false);
     this.publish({ gate: 'flying', paused: false, captureRefused: 0 });
     if (!this.started) {
@@ -749,13 +762,21 @@ export class GullGame {
     });
     document.addEventListener('pointerlockerror', () => this.captureRefused());
     document.addEventListener('mousemove', (ev) => {
+      if (this.input.profile === 'trackpad') {
+        const r = canvas.getBoundingClientRect();
+        const inside = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+        this.pointer = inside ? { x: (ev.clientX - (r.left + r.width / 2)) / (r.width / 2), y: -(ev.clientY - (r.top + r.height / 2)) / (r.height / 2) } : undefined;
+        return;
+      }
       if (document.pointerLockElement !== canvas || this.st.gate !== 'flying' || !this.mission) return;
       const k = this.settings.sensitivity / 1000;
       this.mission.gull.look(ev.movementX * k, -ev.movementY * k * (this.settings.invertY ? -1 : 1));
     });
     document.addEventListener('mousedown', (ev) => {
-      if (document.pointerLockElement !== canvas || this.st.gate !== 'flying') return;
-      for (const id of this.input.press(`Mouse${ev.button}`)) this.fire(id);
+      if (this.st.gate !== 'flying') return;
+      // Without the capture (trackpad profile), a tap on the picture itself.
+      if (document.pointerLockElement !== canvas && !(this.input.profile === 'trackpad' && ev.target === canvas)) return;
+      this.pressed(`Mouse${ev.button}`);
     });
     document.addEventListener('mouseup', (ev) => this.input.release(`Mouse${ev.button}`));
     container.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -799,7 +820,7 @@ export class GullGame {
       // Some browsers deliver the Escape that released the mouse as a key press too: one pause, not pause and back.
       if (code === 'Escape' && performance.now() - this.captureEndedAt < 300) return;
       // Dispatch by kind (actions.ts): the map says which actions this key is bound to, and fires each once per press.
-      for (const id of this.input.press(code)) this.fire(id);
+      this.pressed(code);
     });
     window.addEventListener('keyup', (ev) => {
       this.arrows.delete(ev.code);
@@ -816,6 +837,94 @@ export class GullGame {
       // Ask before leaving an operation under way.
       if (this.st.screen === 'playing' && this.started && !this.mission?.finished && this.st.operation !== 'free') ev.preventDefault();
     });
+  }
+
+  /** A key, button or pad button went down in flight: fire what it is bound to, and relabel if the device changed. */
+  private pressed(code: string): void {
+    const was = this.input.device;
+    for (const id of this.input.press(code)) this.fire(id);
+    if (this.input.device !== was) this.publish({ bindingsRev: this.st.bindingsRev + 1 });
+  }
+
+  /**
+   * Read the first gamepad (the Gamepad API is polled, once a frame). Its buttons are pressed and released through the
+   * input map like keys; A or Menu at the Ready gate takes control with the pad; Menu in the pause menu resumes.
+   */
+  private pollPad(): void {
+    const list = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()] : [];
+    const pad = list.find((p) => p?.connected && p.mapping === 'standard') ?? list.find((p) => p?.connected);
+    if (!pad) {
+      for (const c of this.padDown) this.input.release(c);
+      this.padDown.clear();
+      this.padLook = { x: 0, y: 0 };
+      return;
+    }
+    const r = readPad(pad);
+    const { down, up } = padChanges(this.padDown, r.codes);
+    for (const c of up) {
+      this.padDown.delete(c);
+      this.input.release(c);
+    }
+    for (const c of down) {
+      this.padDown.add(c);
+      this.padPressed(c);
+    }
+    this.padLook = { x: r.x, y: r.y };
+    if ((r.x || r.y) && this.input.device !== 'pad' && this.st.gate === 'flying') {
+      this.input.device = 'pad';
+      this.publish({ bindingsRev: this.st.bindingsRev + 1 });
+    }
+  }
+
+  private padPressed(code: string): void {
+    if (this.padCapture) {
+      const give = this.padCapture;
+      this.padCapture = undefined;
+      give(code);
+      return;
+    }
+    if (this.st.screen !== 'playing') return;
+    const on = this.input.actionsOn(code);
+    if (this.st.gate === 'flying') {
+      this.pressed(code);
+      return;
+    }
+    this.input.press(code);
+    if (this.st.gate === 'ready' && (code === 'Pad0' || on.includes('pause'))) this.begin('pad');
+    else if (this.st.gate === 'paused' && on.includes('pause')) this.resume();
+  }
+
+  // ------------------------------------------------------------------ remapping (Settings, Controls)
+
+  /** Give `code` to an action (InputMap.bind), save, and relabel everything. */
+  rebind(id: ActionId, device: Device, slot: number, code: string): ReturnType<InputMap['bind']> {
+    const r = this.input.bind(id, device, slot, code);
+    if (r.ok) this.saveInput();
+    return r;
+  }
+
+  unbind(id: ActionId, device: Device, slot: number): boolean {
+    const ok = this.input.unbind(id, device, slot);
+    if (ok) this.saveInput();
+    return ok;
+  }
+
+  resetBindings(): void {
+    const profile = this.input.profile;
+    this.input.reset();
+    this.input.profile = profile;
+    this.saveInput();
+  }
+
+  /** Scout or brake: hold the key, or press once to switch on and again to switch off. */
+  setToggle(id: ActionId, on: boolean): void {
+    this.input.setToggle(id, on);
+    this.saveInput();
+  }
+
+  private saveInput(): void {
+    saveBindings(this.input.save());
+    this.publish({ bindingsRev: this.st.bindingsRev + 1 });
   }
 
   /** What the application itself does for an action of kind 'app'. An id without an entry here does nothing. */
@@ -896,19 +1005,17 @@ export class GullGame {
     const raw = (now - this.lastFrame) / 1000;
     const dt = Math.max(0, Math.min(0.1, raw));
     this.lastFrame = now;
+    this.pollPad();
     const screen = this.st.screen;
     const flying = screen === 'playing' && this.st.gate === 'flying';
     if (flying && !this.frozen) {
-      this.accumulator += dt;
-      let steps = 0;
-      while (this.accumulator >= DT && steps < MAX_STEPS) {
+      // Game speed below 100% (an assist) takes fewer fixed steps per real second; each step is the same.
+      const steps = this.clock.advance(dt, this.settings.gameSpeed);
+      for (let i = 0; i < steps; i++) {
         this.snapPrev();
         this.missionView?.snapshot();
         this.step(DT);
-        this.accumulator -= DT;
-        steps++;
       }
-      if (steps >= MAX_STEPS) this.accumulator = 0;
       // The sun and the sky move with the operation's clock.
       if (now - this.weatherT > 1000) {
         this.weatherT = now;
@@ -958,7 +1065,19 @@ export class GullGame {
     const ay = (this.arrows.has('ArrowRight') ? 1 : 0) - (this.arrows.has('ArrowLeft') ? 1 : 0);
     const ap = (this.arrows.has('ArrowUp') ? 1 : 0) - (this.arrows.has('ArrowDown') ? 1 : 0);
     if (ay || ap) g.look(ay * lookRate, ap * lookRate * (this.settings.invertY ? -1 : 1));
-    m.step(dt, this.controls(), this.input.isHeld('poop'));
+    // A stick, and the pointer's place in the trackpad profile, turn the view at a rate.
+    const inv = this.settings.invertY ? -1 : 1;
+    if (this.padLook.x || this.padLook.y) g.look(this.padLook.x * PAD_LOOK_RATE * dt, this.padLook.y * PAD_LOOK_RATE * 0.7 * dt * inv);
+    if (this.input.profile === 'trackpad' && this.pointer) {
+      const t = trackpadSteer(this.pointer.x, this.pointer.y);
+      if (t.yaw || t.pitch) g.look(t.yaw * dt, t.pitch * dt * inv);
+    }
+    const assists: Assists = { autoLand: this.settings.autoLand, stickyScout: this.settings.stickyScout };
+    stickyScout(m, dt, assists);
+    const wasAir = g.isAirborne();
+    m.step(dt, assistControls(m, this.controls(), assists), this.input.isHeld('poop'));
+    // A brake switched on (toggle) is switched off by the landing it was for.
+    if (wasAir && !g.isAirborne()) this.input.unlatch('back');
     this.coach?.step(dt);
     this.drainEvents();
   }
@@ -1083,7 +1202,7 @@ export class GullGame {
     let pose: GullPose | undefined;
     // Between the last two steps, by how far the frame clock is into the next one. When something else is stepping the
     // game (tests and screenshot scripts set `frozen`), draw the latest state as it is.
-    const alpha = this.frozen ? 1 : Math.min(1, this.accumulator / DT);
+    const alpha = this.frozen ? 1 : Math.min(1, this.clock.acc / DT);
     this.model.root.visible = !!m && !(playing && this.st.camera === 'first');
     this.model.watch(m?.gull); // handoff: art. The model reads what `pose` is not given from the gull itself (look pitch, and roll, call and eating when they exist).
     this.dropRing.visible = false;

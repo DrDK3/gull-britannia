@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BINDINGS_VERSION, InputMap, PAD_DEFAULTS, actionGroups, defaultBindings, readPad, shapeAxis } from '../../src/gull/app/input';
+import { BINDINGS_VERSION, InputMap, PAD_DEFAULTS, actionGroups, defaultBindings, padChanges, readPad, shapeAxis, trackpadSteer } from '../../src/gull/app/input';
 import { DEFAULT_SETTINGS, SETTINGS_VERSION, cleanSettings } from '../../src/gull/app/settings';
 import { ACTIONS, ACTION_IDS, formatActions, isAction } from '../../src/gull/game/actions';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
@@ -209,6 +209,32 @@ describe('a gamepad in the standard mapping', () => {
     expect(im.controls(NO_CONTROLS)).toMatchObject({ forward: true, flap: true });
     expect(im.device).toBe('pad');
   });
+
+  it('is polled: buttons that went down and came up since the last poll, released through the map', () => {
+    expect(padChanges(new Set(), ['Pad0'])).toEqual({ down: ['Pad0'], up: [] });
+    expect(padChanges(new Set(['Pad0', 'Pad5']), ['Pad5', 'Pad7'])).toEqual({ down: ['Pad7'], up: ['Pad0'] });
+    const im = new InputMap();
+    im.press('Pad0');
+    expect(im.isHeld('flap')).toBe(true);
+    im.release('Pad0');
+    expect(im.isHeld('flap')).toBe(false);
+    // The long call has a button of its own.
+    expect(PAD_DEFAULTS['call']).toEqual(['Pad11']);
+    expect(im.label('call', 'pad')).toBe('R3');
+  });
+});
+
+describe('the trackpad profile', () => {
+  it('steers by where the pointer is: nothing in the middle, faster towards an edge', () => {
+    expect(trackpadSteer(0, 0)).toEqual({ yaw: 0, pitch: 0 });
+    expect(trackpadSteer(0.08, -0.05)).toEqual({ yaw: 0, pitch: 0 });
+    const half = trackpadSteer(0.5, 0);
+    const edge = trackpadSteer(1, 0);
+    expect(half.yaw).toBeGreaterThan(0);
+    expect(edge.yaw).toBeGreaterThan(half.yaw);
+    expect(trackpadSteer(-1, 0).yaw).toBe(-edge.yaw);
+    expect(trackpadSteer(0, 1).pitch).toBeGreaterThan(0);
+  });
 });
 
 describe('settings', () => {
@@ -223,5 +249,18 @@ describe('settings', () => {
     // The controls panel of the first releases is gone, and its switch with it.
     expect('showControls' in s).toBe(false);
     expect(SETTINGS_VERSION).toBe(2);
+  });
+
+  it('checks the new settings: sizes never below the designed size, a known subtitle background, game speed 70 to 100%', () => {
+    const s = cleanSettings({ hudScale: 0.8, textScale: 1.3, subtitleSize: 1.5, subtitleBg: 'paper', gameSpeed: 0.7, autoLand: true, stickyScout: 'on', cameraLean: 2 });
+    expect(s.hudScale).toBe(1);
+    expect(s.textScale).toBe(1.3);
+    expect(s.subtitleSize).toBe(1.5);
+    expect(s.subtitleBg).toBe('paper');
+    expect(s.gameSpeed).toBe(0.7);
+    expect(s.autoLand).toBe(true);
+    expect(s.stickyScout).toBe(false);
+    expect(s.cameraLean).toBe(DEFAULT_SETTINGS.cameraLean);
+    expect(cleanSettings({ subtitleBg: 'pink', gameSpeed: 0.5 })).toMatchObject({ subtitleBg: 'plate', gameSpeed: 1 });
   });
 });

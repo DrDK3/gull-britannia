@@ -51,6 +51,7 @@ export const PAD_DEFAULTS: Record<string, string[]> = {
   log: ['Pad8'],
   pause: ['Pad9'],
   signal: ['Pad12'],
+  call: ['Pad11'],
   land: ['Pad13'],
   repeat: ['Pad14'],
   camera: ['Pad15'],
@@ -334,6 +335,40 @@ export function readPad(p: PadLike, deadZone = 0.15): { codes: string[]; x: numb
   const ax = (i: number) => shapeAxis(p.axes[i] ?? 0, deadZone);
   const clamp = (v: number) => Math.max(-1, Math.min(1, v));
   return { codes, x: clamp(ax(0) + ax(2)), y: clamp(0 - ax(1) - ax(3)) };
+}
+
+/** How fast a full deflection of the stick turns the view (rad/s). */
+export const PAD_LOOK_RATE = 2.2;
+
+/**
+ * The gamepad between two polls: the buttons that went down and came up since the last one. The controller presses and
+ * releases them through the InputMap like keys, so a pad drives exactly the same actions.
+ */
+export function padChanges(before: ReadonlySet<string>, now: readonly string[]): { down: string[]; up: string[] } {
+  const set = new Set(now);
+  return { down: now.filter((c) => !before.has(c)), up: [...before].filter((c) => !set.has(c)) };
+}
+
+// ---------------------------------------------------------------------- trackpad
+
+/** The middle of the picture where the pointer steers nothing (a fraction of the half-width or half-height). */
+export const TRACKPAD_DEAD_ZONE = 0.12;
+/** How fast the view turns with the pointer at the edge of the picture (rad/s). */
+export const TRACKPAD_RATE = 1.8;
+
+/**
+ * The trackpad profile: no mouse capture; the pointer's place on the picture steers, as a stick would. In the middle
+ * nothing happens; towards an edge the view turns faster that way. `x` and `y` are the pointer's offset from the middle
+ * as a fraction of the half-width and half-height (right and up positive). Returns turn rates (rad/s): yaw clockwise,
+ * pitch up.
+ */
+export function trackpadSteer(x: number, y: number, dead = TRACKPAD_DEAD_ZONE, rate = TRACKPAD_RATE): { yaw: number; pitch: number } {
+  const shape = (v: number) => {
+    const a = Math.abs(v);
+    if (!(a > dead)) return 0;
+    return Math.sign(v) * Math.pow(Math.min(1, (a - dead) / (1 - dead)), 1.4);
+  };
+  return { yaw: shape(x) * rate, pitch: shape(y) * rate * 0.6 };
 }
 
 // ---------------------------------------------------------------------- storage

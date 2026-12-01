@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { PRESET_LABELS, type GraphicsPreset } from '../../render/graphics';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
-import type { Settings } from '../app/settings';
 import { fmtTime } from '../game/mission';
 import { WEATHERS, WEATHER_IDS } from '../game/weather';
-import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { useDialog } from './dialog';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
+import { SettingsTabs } from './Settings';
 import { ControlsList, Keys } from './keys';
 
 export function App({ game }: { game: GullGame }) {
@@ -24,8 +22,11 @@ export function App({ game }: { game: GullGame }) {
     void game.attach(el);
   }, [game]);
   const playing = st.screen === 'playing';
+  const s = st.settings;
+  // The player's sizes and subtitle background reach the HUD and the cards through custom properties and classes.
+  const scale = { '--hud-scale': s.hudScale, '--text-scale': s.textScale, '--sub-scale': s.subtitleSize } as CSSProperties;
   return (
-    <main className="gb-root">
+    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''}`} style={scale}>
       <div ref={host} className="gb-canvas" />
       {/* At the Ready gate there is the scene and one card: the HUD comes up with control. */}
       {playing && st.gate !== 'ready' && <Hud game={game} st={st} />}
@@ -161,7 +162,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       {view === 'weather' && <WeatherChoice game={game} st={st} onBack={() => setView('menu')} />}
       {view === 'settings' && (
         <>
-          <SettingsPanel game={game} s={st.settings} top />
+          <SettingsTabs game={game} st={st} top />
           <button data-autofocus onClick={() => setView('menu')}>
             Back
           </button>
@@ -313,9 +314,10 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
         <button className="gb-go" data-autofocus onClick={() => game.begin('mouse')}>
           {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
         </button>
-        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : 'The mouse steers. Esc pauses.'}</div>
+        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : 'The mouse steers. Esc pauses. On a controller, press A.'}</div>
         <div className="gb-ready-row">
           <button onClick={() => game.begin('keys')}>Keyboard only (arrow keys look)</button>
+          <button onClick={() => game.begin('trackpad')}>Trackpad (point to steer, tap to act)</button>
           <button onClick={() => void game.toggleFullscreen()}>Full screen</button>
         </div>
       </div>
@@ -365,19 +367,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
               </>
             )}
             {tab === 'log' && <RadioLog game={game} />}
-            {tab === 'settings' && (
-              <>
-                <h3 className="gb-h">Camera</h3>
-                <div className="gb-row">
-                  {GULL_CAMERAS.map((c) => (
-                    <button key={c} className={st.camera === c ? 'on' : ''} aria-pressed={st.camera === c} onClick={() => game.setCamera(c)}>
-                      {CAMERA_LABEL[c]}
-                    </button>
-                  ))}
-                </div>
-                <SettingsPanel game={game} s={st.settings} />
-              </>
-            )}
+            {tab === 'settings' && <SettingsTabs game={game} st={st} inPause />}
           </div>
         </>
       )}
@@ -435,57 +425,5 @@ function RadioLog({ game }: { game: GullGame }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-function SettingsPanel({ game, s, top = false }: { game: GullGame; s: Settings; top?: boolean }) {
-  const set = (p: Partial<Settings>) => game.updateSettings(p);
-  const gfx = game.state.graphics;
-  const pct = (v: number) => `${Math.round(v * 100)}%`;
-  return (
-    <div className="gb-settings">
-      {top ? <h2 className="gb-h">Settings</h2> : <h3 className="gb-h">Settings</h3>}
-      <label>
-        Graphics
-        <select value={gfx} onChange={(e) => game.setGraphicsPreset(e.target.value as GraphicsPreset)}>
-          {gfx === 'custom' && <option value="custom">Custom</option>}
-          {(['performance', 'balanced', 'ultra'] as const).map((p) => (
-            <option key={p} value={p}>
-              {PRESET_LABELS[p]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Mouse sensitivity <input type="range" min={0.5} max={6} step={0.1} value={s.sensitivity} aria-valuetext={s.sensitivity.toFixed(1)} onChange={(e) => set({ sensitivity: +e.target.value })} />
-      </label>
-      <label>
-        Field of view {s.fov}° <input type="range" min={55} max={95} step={1} value={s.fov} aria-valuetext={`${s.fov} degrees`} onChange={(e) => set({ fov: +e.target.value })} />
-      </label>
-      <label>
-        Master volume <input type="range" min={0} max={1} step={0.05} value={s.master} aria-valuetext={pct(s.master)} onChange={(e) => set({ master: +e.target.value })} />
-      </label>
-      <label>
-        Music <input type="range" min={0} max={1} step={0.05} value={s.music} aria-valuetext={pct(s.music)} onChange={(e) => set({ music: +e.target.value })} />
-      </label>
-      <label>
-        Effects <input type="range" min={0} max={1} step={0.05} value={s.effects} aria-valuetext={pct(s.effects)} onChange={(e) => set({ effects: +e.target.value })} />
-      </label>
-      <label className="gb-check">
-        <input type="checkbox" checked={s.invertY} onChange={(e) => set({ invertY: e.target.checked })} /> Invert mouse Y
-      </label>
-      <label className="gb-check">
-        <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion (no camera roll, bob or shake)
-      </label>
-      <label>
-        Camera lean with the bank {pct(s.cameraLean)} <input type="range" min={0} max={1} step={0.05} value={s.cameraLean} disabled={s.reducedMotion} aria-valuetext={s.cameraLean === 0 ? 'off' : pct(s.cameraLean)} onChange={(e) => set({ cameraLean: +e.target.value })} />
-      </label>
-      <label className="gb-check">
-        <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker
-      </label>
-      <label className="gb-check">
-        <input type="checkbox" checked={s.unlockAll} onChange={(e) => set({ unlockAll: e.target.checked })} /> Unlock all operations
-      </label>
-    </div>
   );
 }
