@@ -371,7 +371,7 @@ export function ridgeWorld(): World {
 /** Fly at a wall 0.5 m thick at full speed, at an angle from square (rad): the furthest it got past the near face. */
 export function wallTest(angle: number, speed: number, tailwind = 0): { beyond: number; tumbled: boolean; mode: number } {
   // The wall stands on e = 0 to 0.5, 30 m tall.
-  const w = gridWorld(200, (e) => (e >= 0 && e < 0.5 ? 30 : 0));
+  const w = gridWorld(600, (e) => (e >= 0 && e < 0.5 ? 30 : 0));
   if (tailwind) setWind(w, tailwind, 270, 0);
   const l = lab(w);
   const g = l.g;
