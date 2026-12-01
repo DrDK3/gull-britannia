@@ -72,7 +72,7 @@ body,
   background: var(--paper);
   color: var(--ink);
   font-family: 'Courier New', Courier, monospace;
-  font-size: 1rem;
+  font-size: calc(1rem * var(--text-scale, 1));
   line-height: 1.45;
   padding: 28px 32px;
   max-width: 520px;
@@ -555,6 +555,11 @@ body,
   max-width: 620px;
 }
 
+/* Settings open on the remapping table want a wider card. */
+.gb-card:has(.gb-settings[data-tab='controls']) {
+  max-width: 680px;
+}
+
 .gb-tabs {
   display: flex;
   gap: 4px;
@@ -662,8 +667,8 @@ body,
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* 16 px on a 1080-line screen; never below 14 px. */
-  font-size: clamp(14px, 1.5vh, 24px);
+  /* 16 px on a 1080-line screen; never below 14 px. Larger with the HUD size setting. */
+  font-size: calc(clamp(14px, 1.5vh, 24px) * var(--hud-scale, 1));
   line-height: 1.35;
   color: var(--hud-ink);
 }
@@ -1317,4 +1322,120 @@ body,
   .gb-order-note {
     animation: none;
   }
+}
+
+/* The game's own Reduced motion setting does the same. */
+.gb-reduced .gb-radio,
+.gb-reduced .gb-stamp-hud,
+.gb-reduced .gb-toast,
+.gb-reduced .gb-order-note {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- settings: scale and subtitles */
+
+/* The radio line (the subtitles): its size and background are the player's (Settings, Accessibility). */
+.gb-hudroot .gb-radio {
+  font-size: calc(1.06em * var(--sub-scale, 1));
+}
+
+.gb-sub-opaque .gb-radio,
+.gb-subtitle-sample.gb-sub-opaque {
+  background: #000;
+  color: #fff;
+}
+
+.gb-sub-paper .gb-radio,
+.gb-subtitle-sample.gb-sub-paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.gb-sub-paper .gb-radio .gb-radio-who,
+.gb-sub-paper .gb-radio .gb-radio-help {
+  color: var(--ink);
+}
+
+.gb-subtitle-sample {
+  margin: 8px 0;
+  padding: 0.5em 0.9em;
+  background: var(--plate);
+  color: var(--hud-ink);
+  border-left: 4px solid var(--accent);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+.gb-subtitle-sample.gb-sub-plate {
+  background: rgb(14, 17, 20);
+}
+
+/* Settings in tabs: six of them, wrapping onto two rows on a narrow card. */
+.gb-settings-tabs {
+  flex-wrap: wrap;
+}
+
+.gb-settings-tabs button {
+  flex: 1 1 30%;
+  min-height: 40px;
+  padding: 6px 8px;
+}
+
+.gb-settings fieldset {
+  border: 1px solid #8d846d;
+  margin: 10px 0;
+  padding: 4px 10px;
+}
+
+/* The remapping screen. */
+.gb-remap-status {
+  min-height: 1.5em;
+  margin: 6px 0;
+}
+
+.gb-remap-warn {
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+.gb-remap-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.gb-remap-table th,
+.gb-remap-table td {
+  text-align: left;
+  padding: 3px 4px;
+  border-bottom: 1px dotted #8d846d;
+  vertical-align: middle;
+}
+
+.gb-remap-table th[scope='row'] {
+  font-weight: 400;
+}
+
+.gb-remap-table .gb-remap-group {
+  padding-top: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gb-remap-clash th[scope='row'] {
+  border-left: 4px solid var(--stamp);
+  padding-left: 6px;
+}
+
+.gb-card button.gb-remap-slot {
+  width: 100%;
+  min-width: 5.5em;
+  min-height: 40px;
+  padding: 4px 6px;
+}
+
+.gb-card button.gb-remap-slot.on {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
 }

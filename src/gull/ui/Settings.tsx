@@ -1,0 +1,197 @@
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { PRESET_LABELS, type GraphicsPreset } from '../../render/graphics';
+import type { GameState, GullGame } from '../app/game';
+import type { Settings as S, SubtitleBg } from '../app/settings';
+import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
+import { Remap } from './Remap';
+
+export const SETTINGS_TABS = [
+  ['controls', 'Controls'],
+  ['camera', 'Camera and comfort'],
+  ['display', 'Display'],
+  ['sound', 'Sound'],
+  ['access', 'Accessibility'],
+  ['assists', 'Assists'],
+] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number][0];
+
+/** The tab last open, for the rest of the visit (title and pause menu alike). */
+let lastTab: SettingsTab = 'controls';
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const SUBTITLE_BG: [SubtitleBg, string][] = [
+  ['plate', 'Dark plate'],
+  ['opaque', 'Solid black'],
+  ['paper', 'Paper (dark text)'],
+];
+
+/**
+ * Settings in grouped tabs: Controls (the remapping screen, hold or toggle), Camera and comfort, Display, Sound,
+ * Accessibility, Assists. The same on the title screen and in the pause menu (where the camera can be chosen too).
+ * Tabs follow the ARIA pattern: arrow keys move between them, Tab goes into the page.
+ */
+export function SettingsTabs({ game, st, inPause = false, top = false }: { game: GullGame; st: GameState; inPause?: boolean; top?: boolean }) {
+  const [tab, setTab] = useState<SettingsTab>(lastTab);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const choose = (t: SettingsTab, focus = false) => {
+    lastTab = t;
+    setTab(t);
+    if (focus) tabs.current[SETTINGS_TABS.findIndex(([id]) => id === t)]?.focus();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const i = SETTINGS_TABS.findIndex(([id]) => id === tab);
+    const n = SETTINGS_TABS.length;
+    const to = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    choose(SETTINGS_TABS[to]![0], true);
+  };
+  const s = st.settings;
+  const set = (p: Partial<S>) => game.updateSettings(p);
+  return (
+    <div className="gb-settings" data-tab={tab}>
+      {top ? <h2 className="gb-h">Settings</h2> : <h3 className="gb-h">Settings</h3>}
+      <div className="gb-tabs gb-settings-tabs" role="tablist" aria-label="Settings" onKeyDown={onKey}>
+        {SETTINGS_TABS.map(([id, name], i) => (
+          <button
+            key={id}
+            ref={(el) => {
+              tabs.current[i] = el;
+            }}
+            role="tab"
+            id={`gb-stab-${id}`}
+            aria-selected={tab === id}
+            aria-controls="gb-stabpanel"
+            tabIndex={tab === id ? 0 : -1}
+            className={tab === id ? 'on' : ''}
+            onClick={() => choose(id)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="gb-tabpanel" id="gb-stabpanel" role="tabpanel" aria-labelledby={`gb-stab-${tab}`}>
+        {tab === 'controls' && (
+          <>
+            <label>
+              Mouse sensitivity <input type="range" min={0.5} max={6} step={0.1} value={s.sensitivity} aria-valuetext={s.sensitivity.toFixed(1)} onChange={(e) => set({ sensitivity: +e.target.value })} />
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.invertY} onChange={(e) => set({ invertY: e.target.checked })} /> Invert the view up and down
+            </label>
+            <fieldset className="gb-hold">
+              <legend>Hold or toggle</legend>
+              {(['scout', 'back'] as const).map((id) => (
+                <label className="gb-check" key={id}>
+                  <input type="checkbox" checked={!!game.input.toggle[id]} data-toggle={id} onChange={(e) => game.setToggle(id, e.target.checked)} /> {id === 'scout' ? 'Scout' : 'Brake'}: press once to start, again to stop (instead of holding)
+                </label>
+              ))}
+            </fieldset>
+            <Remap game={game} rev={st.bindingsRev} />
+          </>
+        )}
+        {tab === 'camera' && (
+          <>
+            {inPause && (
+              <div className="gb-row" role="group" aria-label="Camera">
+                {GULL_CAMERAS.map((c) => (
+                  <button key={c} className={st.camera === c ? 'on' : ''} aria-pressed={st.camera === c} onClick={() => game.setCamera(c)}>
+                    {CAMERA_LABEL[c]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <label>
+              Field of view {s.fov}° <input type="range" min={55} max={95} step={1} value={s.fov} aria-valuetext={`${s.fov} degrees`} onChange={(e) => set({ fov: +e.target.value })} />
+            </label>
+            <label>
+              Camera lean with the bank {s.reducedMotion ? 'off' : pct(s.cameraLean)}
+              <input type="range" min={0} max={1} step={0.05} value={s.cameraLean} disabled={s.reducedMotion} aria-valuetext={s.cameraLean === 0 || s.reducedMotion ? 'off' : pct(s.cameraLean)} onChange={(e) => set({ cameraLean: +e.target.value })} />
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion (no camera lean, bob or shake)
+            </label>
+          </>
+        )}
+        {tab === 'display' && (
+          <>
+            <label>
+              Graphics
+              <select value={st.graphics} onChange={(e) => game.setGraphicsPreset(e.target.value as GraphicsPreset)}>
+                {st.graphics === 'custom' && <option value="custom">Custom</option>}
+                {(['performance', 'balanced', 'ultra'] as const).map((p) => (
+                  <option key={p} value={p}>
+                    {PRESET_LABELS[p]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              HUD size {pct(s.hudScale)} <input type="range" min={1} max={1.5} step={0.05} value={s.hudScale} aria-valuetext={pct(s.hudScale)} onChange={(e) => set({ hudScale: +e.target.value })} />
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker
+            </label>
+          </>
+        )}
+        {tab === 'sound' && (
+          <>
+            <label>
+              Master volume <input type="range" min={0} max={1} step={0.05} value={s.master} aria-valuetext={pct(s.master)} onChange={(e) => set({ master: +e.target.value })} />
+            </label>
+            <label>
+              Music <input type="range" min={0} max={1} step={0.05} value={s.music} aria-valuetext={pct(s.music)} onChange={(e) => set({ music: +e.target.value })} />
+            </label>
+            <label>
+              Effects <input type="range" min={0} max={1} step={0.05} value={s.effects} aria-valuetext={pct(s.effects)} onChange={(e) => set({ effects: +e.target.value })} />
+            </label>
+          </>
+        )}
+        {tab === 'access' && (
+          <>
+            <label>
+              Text size {pct(s.textScale)} <input type="range" min={1} max={1.5} step={0.05} value={s.textScale} aria-valuetext={pct(s.textScale)} onChange={(e) => set({ textScale: +e.target.value })} />
+            </label>
+            <label>
+              Subtitle size {pct(s.subtitleSize)} <input type="range" min={1} max={1.75} step={0.05} value={s.subtitleSize} aria-valuetext={pct(s.subtitleSize)} onChange={(e) => set({ subtitleSize: +e.target.value })} />
+            </label>
+            <label>
+              Subtitle background
+              <select value={s.subtitleBg} onChange={(e) => set({ subtitleBg: e.target.value as SubtitleBg })}>
+                {SUBTITLE_BG.map(([v, name]) => (
+                  <option key={v} value={v}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className={`gb-subtitle-sample gb-sub-${s.subtitleBg}`} style={{ fontSize: `${s.subtitleSize}em` }}>
+              <b>Mother:</b> Subtitles look like this. Do read them.
+            </div>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion
+            </label>
+          </>
+        )}
+        {tab === 'assists' && (
+          <>
+            <p className="gb-fine">Assists make the flying easier. None of them lowers your grade.</p>
+            <label>
+              Game speed {pct(s.gameSpeed)} <input type="range" min={0.7} max={1} step={0.05} value={s.gameSpeed} aria-valuetext={pct(s.gameSpeed)} onChange={(e) => set({ gameSpeed: +e.target.value })} />
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.autoLand} onChange={(e) => set({ autoLand: e.target.checked })} /> Auto-land: brake near a ledge or roof and the gull lands on it
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.stickyScout} onChange={(e) => set({ stickyScout: e.target.checked })} /> Sticky scout: the view holds on the person you are scouting
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.unlockAll} onChange={(e) => set({ unlockAll: e.target.checked })} /> Unlock all operations
+            </label>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
