@@ -203,13 +203,12 @@ const { check, finish } = tally();
       check('File 3: the intercept is the OTLIV return', /OTLIV/.test(await page.textContent('.gb-overlay')));
       await scan('File 3 intercept');
     }
-    if (kind === 'debrief') await scan('File 3 debrief');
     if (next) await clickNow(page, next);
   }
   check('File 3: intercept, debrief and review, in that order', order3.join(' > ') === 'intercept > debrief > review', order3.join(' > '));
   rv = await sheet();
   check('File 3: the review files it and enters Under the Wall', rv.outcome === 'complete' && rv.done.includes('m3') && rv.entries.includes('m3.under_the_wall'), `${rv.done} | ${rv.entries.join(', ')}`);
-  await scan('File 3 review');
+  // (The debrief and review are the same screens File 1's scans cover; each scan is minutes on CI, near the job's limit.)
   await clickNow(page, 'Form 7G');
   check('File 3: Form 7G from its review', await sheetIs('form'));
   const page3 = await page.evaluate(() => !!document.querySelector('[data-file="m3"]'));
