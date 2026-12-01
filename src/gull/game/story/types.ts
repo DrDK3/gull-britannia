@@ -1,15 +1,16 @@
 /**
  * The story as data. Everything the campaign says lives under `src/gull/game/story/`: plain objects, no logic beyond
- * small look-ups, no DOM. The reference for what it all means is `docs/story/bible.md`; the level briefs are in
- * `docs/story/missions/`.
+ * small look-ups, no DOM. What it all means is in `docs/story/bible.md`; the level briefs are in `docs/story/missions/`.
  *
  * Rules the content keeps (tests/gull/story.test.ts checks them):
  *  - A control is named by its action, `{flap}`, `{scout}` (ids in ../actions.ts). Never a key.
  *  - A radio line is 140 characters at most. A longer thought is two lines in the same beat.
  *  - Mother, the Committee, the Wing and the skipper never use an exclamation mark. The garrison may shout.
+ *  - A name put into a line at play time is written `%who%` (never `{who}`, which would read as an action).
  */
 
 export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6';
+export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
 
 /** Everyone who speaks, is spoken of, or has a file. `CAST` in cast.ts has one entry for each. */
 export type CastId =
@@ -19,8 +20,8 @@ export type CastId =
   | 'committee'
   | 'skipper'
   | 'clerk'
-  | 'baker'
-  | 'custodian'
+  | 'pascoe'
+  | 'pinhay'
   // The Bomber Wing
   | 'gristle'
   | 'wimbush'
@@ -28,11 +29,12 @@ export type CastId =
   | 'padre'
   // The garrison
   | 'borovsky'
+  | 'dunayev'
   | 'voronova'
   | 'grushkov'
   | 'marshal'
   | 'utkin'
-  | 'pirogov'
+  | 'cook'
   | 'kulik'
   | 'osipov'
   | 'sorokin'
@@ -50,8 +52,10 @@ export interface CastMember {
   id: CastId;
   /** Full name and rank, as a file would give it. */
   name: string;
-  /** The label on a radio line or a speech caption. */
+  /** The label on a radio line or in the radio log ("Mother", "Gristle"). */
   tag: string;
+  /** The ids the game gives this person, where they differ from the cast id (`corporal` is Dunayev). */
+  gameIds?: string[];
   side: Side;
   /** One line: who this is. */
   role: string;
@@ -68,19 +72,21 @@ export interface CastMember {
 }
 
 /**
- * Which line wins when two want the radio: danger interrupts, an objective waits its turn, colour is dropped if the
- * queue is busy or its moment has passed.
+ * The radio's priorities, as the message system has them (src/gull/app/messages.ts): an urgent line interrupts, a
+ * normal one waits its turn, a flavour line is dropped when the queue is busy and its moment has passed.
  */
-export type Priority = 'danger' | 'objective' | 'colour';
+export type Priority = 'urgent' | 'normal' | 'flavour';
 
 export interface RadioLine {
   speaker: CastId;
   priority: Priority;
   /** 140 characters at most, `{action}` tokens allowed. */
   text: string;
+  /** Said aloud in the scene (a speech bubble over the speaker), not on the radio. */
+  aloud?: boolean;
 }
 
-/** One moment of a mission: what sets it off, in words, and what is said. A builder calls it by `id`. */
+/** One moment of a mission: what sets it off, in words, and what is said. A level builder calls it by `id`. */
 export interface RadioBeat {
   id: string;
   /** The condition, in words. */
@@ -94,7 +100,8 @@ export type Tier = (typeof TIERS)[number];
 /**
  * What one character says aloud in one file, by how worried they are. `calm` is the routine; `suspicious` is a question
  * mark; `alarmed` is seeing, chasing and searching; `afterwards` is the walk back and the rest of the mission.
- * `extra` holds lines for one named occasion each (a hit, a theft, a set piece), keyed by a short name.
+ * `extra` holds lines for named occasions. Where a key matches a kind of line a Guard says (`search`, `lost`, `theft`,
+ * `recover`, `again`, `purpose`, `noise`, `whistle`, `call`), it replaces that kind for this character.
  */
 export interface BarkPool {
   who: CastId;
@@ -111,7 +118,7 @@ export interface Briefing {
   /** 'SECTION G / FILE 3' */
   file: string;
   dateline: string;
-  /** The card shown before play: 80 words at most. */
+  /** The card shown before play: 80 words at most, paragraphs separated by a blank line. */
   brief: string;
   /** One line each, in order. */
   orders: string[];
@@ -143,7 +150,7 @@ export interface Intercept {
   body: string[];
   /** A note added by another hand. */
   footnote?: string;
-  /** Lines that replace or follow the body in particular cases. */
+  /** Bodies that replace this one in particular cases. */
   alt?: { when: string; body: string[] }[];
 }
 
@@ -176,7 +183,11 @@ export interface FileStory {
   hour: string;
   briefing: Briefing;
   objectives: ObjectiveText[];
+  /** Perch names and hints, by the mission's perch id. */
+  perches?: Record<string, { name: string; hint: string }>;
   radio: RadioBeat[];
+  /** Short notices for the toast feed, by name. */
+  toasts?: Record<string, string>;
   barks: BarkPool[];
   debrief: Debrief;
   intercept: Intercept;
@@ -195,6 +206,8 @@ export interface FileStory {
 /** Something the player did that nobody asked for, and that somebody noticed. */
 export interface ReactiveMoment {
   id: string;
+  /** The game event that may set it off (a name for the hook to listen for). */
+  event: string;
   /** The condition, in words. */
   when: string;
   /** once: once a campaign. file: once a file. cooldown: again after a decent interval. */
@@ -205,7 +218,12 @@ export interface ReactiveMoment {
   variants: RadioLine[];
 }
 
-/** A radio line, briefly: `say('mother', 'Noted.')`. An objective unless told otherwise. */
-export function say(speaker: CastId, text: string, priority: Priority = 'objective'): RadioLine {
+/** A radio line, briefly: `say('mother', 'Noted.')`. Normal priority unless told otherwise. */
+export function say(speaker: CastId, text: string, priority: Priority = 'normal'): RadioLine {
   return { speaker, priority, text };
+}
+
+/** A line said aloud in the scene, over the speaker's head. */
+export function aloud(speaker: CastId, text: string, priority: Priority = 'normal'): RadioLine {
+  return { speaker, priority, text, aloud: true };
 }
