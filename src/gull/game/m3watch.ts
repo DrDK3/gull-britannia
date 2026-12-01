@@ -104,8 +104,9 @@ export class M3Watch implements StealthDirector {
   pendingSkips = 0;
   /** Times the list went in the river. */
   listDrowned = 0;
-  /** Dunayev has gone for a carbon. */
+  /** Dunayev has gone for a carbon; and how many times he has been sent. */
   carbonOut = false;
+  carbonsSent = 0;
   private carbonSince = 0;
   /** The ladder topped out: straight to boat nine. */
   lockdown = false;
@@ -402,7 +403,11 @@ export class M3Watch implements StealthDirector {
     this.tickRound();
     this.tickMob(dt);
     this.tickPiece(dt);
-    for (const a of this.wing) if (a.state === AllyState.Roost && !this.wingFree) a.pos = { ...a.roost };
+    // The Wing: still under their net, or out and about (they do not bomb; they mob).
+    for (const a of this.wing) {
+      if (!this.wingFree) a.pos = { ...a.roost };
+      else a.update(dt, m.gull, () => undefined);
+    }
     // The list: where it is in the river, she does not call it a theft. She sends for the carbon instead.
     const L = this.list;
     if (L.state === ItemState.Loose && L.onWater && !this.voronova.discoveredTheft) {
@@ -474,6 +479,7 @@ export class M3Watch implements StealthDirector {
     this.voronova.say(barks('m3', 'voronova', 'carbon')[0]!, 3.4);
     if (this.listIndex >= this.lists.length - 1) return;
     this.carbonOut = true;
+    this.carbonsSent++;
     this.carbonSince = m.elapsed;
     // The search stops: she waits at her post until it comes.
     this.voronova.setRoutine([{ ...M3.post, yaw: WEST, wait: 600, anim: 'idle', label: 'waits for the carbon' }]);
@@ -639,6 +645,8 @@ export class M3Watch implements StealthDirector {
       sk.yaw = Math.atan2(c.pos.e - sk.pos.e, c.pos.n - sk.pos.n);
     }
     if (at(10.5)) this.stuck = 0;
+    // Where he stands, in the mud or out of it.
+    if (this.pieceT < 11) c.pos.h = this.partyGround(c, c.pos.e, c.pos.n);
     if (at(11)) m.beat('m3.taken', 1, 1);
     if (at(12.5)) {
       if (m.outcome === 'compromised') return;
