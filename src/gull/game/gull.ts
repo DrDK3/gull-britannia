@@ -63,6 +63,12 @@ const BRAKE_SPEED = 2.4;
 const MIN_SINK_FRACTION = 0.76;
 /** How hard a slow gull flutters upwards flapping for height (m/s², at a standstill). */
 const FLUTTER_ACCEL = 14;
+/**
+ * handoff: ux-2. Into a strong headwind a gull flies faster through the air (folded wings, harder strokes): the speed
+ * a wingbeat can still add to rises by this much per m/s of headwind beyond `kiteWind`. Nothing in a breeze; in a gale
+ * low over the water it is what lets a gull make ground upwind.
+ */
+const HEADWIND_SPEEDUP = 0.6;
 
 /**
  * What the wings are doing, for the model and the HUD: 'glide', 'soar' (gliding and going up: rising air), 'flap',
@@ -603,7 +609,7 @@ export class Gull {
     const headwind = -(w.e * f.e + w.n * f.n);
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
     if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
-    else va = this.flyAir(dt, va, fwdIn, liftIn, world);
+    else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind);
 
     this.airSpeed = len(va);
     this.flyDir = this.airSpeed > 1e-6 ? scale(va, 1 / this.airSpeed) : this.flatDir();
@@ -628,15 +634,16 @@ export class Gull {
    * turn there and uses its lift to bring its path to the view's pitch, as far as its speed allows. Speed comes from
    * height, from flapping, and from rising air, and goes in drag, in climbing and in hard turns.
    */
-  private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World): V3 {
+  private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World, headwind = 0): V3 {
     const P = this.profile;
+    const flapMax = P.flapMaxSpeed + HEADWIND_SPEEDUP * Math.max(0, headwind - P.kiteWind);
     let V = len(va);
     let gamma = V > 0.3 ? Math.asin(Math.max(-1, Math.min(1, va.h / V))) : this.gamma;
     let psi = Math.hypot(va.e, va.n) > 0.3 ? Math.atan2(va.e, va.n) : this.yaw;
     const Vd = Math.max(V, 3);
 
     // Thrust: a full flap for speed, part of one for height; it fades out towards flapMaxSpeed.
-    const fade = Math.max(0, Math.min(1, (P.flapMaxSpeed + 1 - V) / 2));
+    const fade = Math.max(0, Math.min(1, (flapMax + 1 - V) / 2));
     // (Both at once is flapping as hard as a gull can: the steepest climb.)
     const thrust = (fwdIn && liftIn ? P.flapThrust * FLAP_BOTH_THRUST : fwdIn ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0) * fade;
     const tuck = this.diving ? P.diveDragFactor : 1;
@@ -713,7 +720,8 @@ export class Gull {
   private brakeAir(dt: number, va: V3, headwind: number, c: GullControls, liftIn: boolean, w: V3): V3 {
     const P = this.profile;
     // How fast through the air: slow, or the headwind's speed if that is more (it holds the gull over one spot).
-    const vb = Math.max(BRAKE_SPEED, Math.min(headwind, P.maxSpeed * 0.6));
+    // handoff: ux-2. Up to 0.8 of top speed (was 0.6), so that a gale can be hung in over open water, not only in a lee.
+    const vb = Math.max(BRAKE_SPEED, Math.min(headwind, P.maxSpeed * 0.8));
     // Turn the heading towards the view at no more than the pivot rate.
     const hs = Math.hypot(va.e, va.n);
     const psi = hs > 0.3 ? Math.atan2(va.e, va.n) : this.yaw;

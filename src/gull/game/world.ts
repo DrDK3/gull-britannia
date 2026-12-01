@@ -182,6 +182,7 @@ export class World {
 
   /** Give the world a wind (or none). Its gusts start from time zero, so the same seed plays the same way. */
   setWind(spec?: WindSpec): void {
+    this.windEdge = 0;
     this.windField = spec && spec.speed > 0 ? new WindField((e, n) => Math.max(this.cellTop(e, n), this.waterLevel), spec) : undefined;
   }
 
@@ -190,10 +191,31 @@ export class World {
     return this.windField?.spec;
   }
 
+  /**
+   * handoff: ux-2. Within this distance of the play area's edge (m), the part of the wind blowing out of it fades away,
+   * so that a gull left to the weather is not carried off the map (0: off; free flight's weather sets it).
+   */
+  windEdge = 0;
+
   /** The air's velocity at a point (m/s; h is up), `ahead` seconds from now. Zero in still air. */
   wind(e: number, n: number, h: number, ahead = 0): V3 {
     if (!this.windField || (this.rooms.length && this.roomAt(e, n, h))) return { e: 0, n: 0, h: 0 };
-    return this.windField.at(e, n, h, ahead);
+    const w = this.windField.at(e, n, h, ahead);
+    const m = this.windEdge;
+    if (m > 0) {
+      const b = this.bounds;
+      const k = (d: number) => Math.max(0, Math.min(1, d / m));
+      if (w.e > 0) w.e *= k(b.eMax - e);
+      else w.e *= k(e - b.eMin);
+      if (w.n > 0) w.n *= k(b.nMax - n);
+      else w.n *= k(n - b.nMin);
+    }
+    return w;
+  }
+
+  /** The gusts alone at (e, n), `ahead` seconds from now: the factor on the day's speed (1 in still or steady air). */
+  gustFactor(e: number, n: number, ahead = 0): number {
+    return this.windField ? this.windField.gustFactor(e, n, ahead) : 1;
   }
 
   addRoom(r: Room): Room {

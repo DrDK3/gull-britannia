@@ -14,6 +14,8 @@ export interface Settings {
   invertY: boolean;
   /** Removes camera roll, head bob, shake, the scenic camera's drift, and limits the speed FOV kick. */
   reducedMotion: boolean;
+  /** How much the camera leans with the gull's bank: 0 off, 1 the most (view/cameraLean.ts). */
+  cameraLean: number;
   fov: number;
   master: number;
   music: number;
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 2.2,
   invertY: false,
   reducedMotion: false,
+  cameraLean: 0.5,
   fov: 70,
   master: 0.8,
   music: 0.6,
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */
 export const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
   sensitivity: [0.5, 6],
+  cameraLean: [0, 1],
   fov: [55, 95],
   master: [0, 1],
   music: [0, 1],

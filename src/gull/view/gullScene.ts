@@ -6,6 +6,7 @@
  * Game positions are SailSim's local metres (e east, n north) and heights in m ODN; the scene draws the water's
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
+import { cameraBank } from './cameraLean';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -40,8 +41,10 @@ export interface GullPose {
   yaw: number;
   pitch: number;
   speed: number;
-  /** Smoothed turn rate (rad/s), for banking the camera. */
+  /** Smoothed turn rate (rad/s). */
   yawRate: number;
+  /** The gull's bank (rad, positive with the right wing down): the camera leans with it (cameraLean.ts). */
+  roll?: number;
   airborne: boolean;
   scouting: boolean;
   /** Walking (bob) and tumbling (shake) for the first-person camera. */
@@ -63,6 +66,8 @@ export interface GullSceneEnv {
   dart?: Omit<DartUpdate, 'camera' | 'time'>;
   /** Ground height (m ODN) at (e, n), to keep the camera out of buildings and hills. */
   groundAt?: (e: number, n: number) => number;
+  /** Gusts on the water (cat's paws): north, east, radius (m), strength 0 to 1. Up to 16. */
+  puffs?: readonly { n: number; e: number; radius: number; strength: number }[];
 }
 
 export class GullScene {
@@ -95,6 +100,7 @@ export class GullScene {
   private fogMix = { overcast: 0, night: 0 };
   private sunIntensity = 2.2;
   private waterLevel = 0;
+  private lastPuffs?: GullSceneEnv['puffs'];
   private dart?: DartScene;
   private lastWind = { tws: -1, twd: -1 };
   mode: GullCamera = 'chase';
@@ -104,6 +110,8 @@ export class GullScene {
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
   reducedMotion = false;
+  /** How much the camera leans with the gull's bank (0 off, 1 most): the comfort setting. */
+  cameraLean = 0.5;
   private blend?: { p: THREE.Vector3; q: THREE.Quaternion; t: number };
   private scenicT = 0;
   private camVel = new THREE.Vector3();
@@ -385,6 +393,10 @@ export class GullScene {
       this.lastWind = { tws: env.windSpeed, twd: env.windFromDir };
     }
     const focus = g ? this.toScene(g.e, g.n, g.h) : this.camera.position.clone();
+    if (env.puffs !== this.lastPuffs) {
+      this.lastPuffs = env.puffs;
+      this.water.setPuffsNE(env.puffs ?? []);
+    }
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(g?.n ?? 0, g?.e ?? 0), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
     if (this.graphics.atmosphere && this.horizon) this.updateFogColour();
@@ -418,7 +430,7 @@ export class GullScene {
     const body = this.toScene(g.e, g.n, g.h);
     const c = Math.cos(g.pitch);
     const look = new THREE.Vector3(Math.sin(g.yaw) * c, Math.sin(g.pitch), -Math.cos(g.yaw) * c);
-    const bankTarget = reduced || !g.airborne ? 0 : Math.max(-0.38, Math.min(0.38, -g.yawRate * 0.11));
+    const bankTarget = cameraBank(g.roll ?? 0, g.airborne, reduced, this.cameraLean);
     this.bank += (bankTarget - this.bank) * (1 - Math.exp(-6 * dt));
     if (g.tumbling && !reduced) this.shake = 1;
     this.shake = Math.max(0, this.shake - dt * 2);

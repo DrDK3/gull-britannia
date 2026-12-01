@@ -25,12 +25,12 @@ import type { Perch } from './gull';
 import { Mode } from './gull';
 import { ItemState, type Item } from './items';
 import { M3Watch } from './m3watch';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type Prop } from './mission';
+import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Prop } from './mission';
 import { NetMan, netAt, type NetZone } from './nets';
 import { APPROACHES, type Approach } from './scoring';
 import { windOf } from './flight/wind';
 import { Spotter, type SweepPoint } from './spotter';
-import { M3_STORY, beat, fill, guardLines, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
+import { M3_STORY, beat, fill, guardLines, objectiveText, perch, pool, toast, type CastId } from './story';
 import { dist, dist2d, v3, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
@@ -465,9 +465,9 @@ export class Mission3 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority } as MissionEvent;
-        if (delay <= 0) this.events.push(e);
-        else this.after(delay, () => this.events.push(e));
+        // On the radio, as the story writes it: its speaker's label and its priority.
+        if (delay <= 0) this.sayLine(id, i);
+        else this.after(delay, () => this.sayLine(id, i));
       }
     });
   }
@@ -775,8 +775,8 @@ export class Mission3 extends Mission {
   protected override remarks(): string[] {
     const r: string[] = [];
     for (const c of M3_STORY.committee) {
-      if (c.when === 'Always.') r.push(c.text);
-      else if (c.when === 'The Wing was freed.' && this.watch.wingFree) r.push(c.text);
+      // ('Always.' remarks are the end of the file's: awards.ts puts them first, won or lost.)
+      if (c.when === 'The Wing was freed.' && this.watch.wingFree) r.push(c.text);
       else if (c.when === 'Annex A was put in the river.' && this.watch.listDrowned > 0) r.push(c.text);
       else if (c.when === 'The ring was read.' && this.readByTower) r.push(c.text);
     }
