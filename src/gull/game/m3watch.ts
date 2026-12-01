@@ -27,7 +27,7 @@ import { Guard, GuardState, type DistractionStep, type RoutineStep } from './gua
 import type { Gull } from './gull';
 import { ItemState, type Item } from './items';
 import type { Mission3 } from './m3';
-import { ANNEX_A, DOROTHY, M3 } from './m3';
+import { ANNEX_A, DOROTHY, M3, standOn } from './m3';
 import type { StealthDirector } from './mission';
 import type { Rng } from './rng';
 import { M3_STORY, bark, barks, guardLines, pool, remark } from './story';
@@ -143,7 +143,7 @@ export class M3Watch implements StealthDirector {
   }
 
   private g(p: { e: number; n: number }): number {
-    return this.m.world.groundAt(p.e, p.n);
+    return standOn(this.m.world, p.e, p.n);
   }
 
   // ------------------------------------------------------------------ the cast
@@ -238,7 +238,7 @@ export class M3Watch implements StealthDirector {
     const W = m.world;
     const f = m.flock;
     const wl = W.waterLevel;
-    const mud = (e: number, n: number) => W.groundAt(e, n);
+    const mud = (e: number, n: number) => standOn(W, e, n);
     const knot = (e: number, n: number, k: number, reach: number) => {
       for (let i = 0; i < k; i++) f.addBeggar(v3(e, n, mud(e, n)), reach, mud);
     };

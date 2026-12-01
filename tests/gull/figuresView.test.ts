@@ -8,7 +8,7 @@ import { Cast, FIG_RIG, LOOKS, figureGeometry, lookFor, newFigureState, poseFigu
 import { RigPose } from '../../src/gull/view/rig';
 
 /** Every `anim` the game sets: guard.ts (GuardAnim), parade.ts, m1.ts, m1watch.ts, m2.ts. */
-const ANIMS = ['idle', 'sip', 'outrage', 'scrub', 'shoo', 'look_up', 'look_around', 'point', 'throw', 'salute', 'march', 'read', 'attention', 'stretch', 'sit', 'flail', 'stir'];
+const ANIMS = ['idle', 'sip', 'outrage', 'scrub', 'shoo', 'look_up', 'look_around', 'point', 'throw', 'salute', 'march', 'read', 'attention', 'stretch', 'sit', 'flail', 'stir', 'glass'];
 const BASE: FigurePose = { anim: 'idle', phase: 0, moving: false, running: false, time: 0, headYaw: 0, headPitch: 0 };
 
 describe('the people as drawn', () => {
@@ -48,7 +48,7 @@ describe('the people as drawn', () => {
   it('poses every gesture the game asks for, standing, walking and running, without a NaN', () => {
     const rig = new RigPose(FIG_RIG);
     const out = new Float32Array(FIG_RIG.count * 16);
-    for (const look of [LOOKS.soldier!, LOOKS.marcher!, LOOKS.voronova!, LOOKS.clerk!, LOOKS.baker!, LOOKS.borovsky!]) {
+    for (const look of [LOOKS.soldier!, LOOKS.marcher!, LOOKS.voronova!, LOOKS.clerk!, LOOKS.baker!, LOOKS.borovsky!, LOOKS.sorokin!, LOOKS.skipper!, LOOKS.photographer!, LOOKS.borovsky_net!]) {
       for (const anim of ANIMS) {
         for (const [moving, running] of [[false, false], [true, false], [true, true]] as const) {
           const st = newFigureState(0.4);
@@ -77,6 +77,11 @@ describe('the people as drawn', () => {
     expect(lookFor('clerk', 'civilian').left).toBe('newspaper');
     expect(lookFor('courier', 'soldier').satchel).toBe(true);
     expect(lookFor('baker', 'civilian').apron).toBe(true);
+    // File 3: the skipper's flask, the tower's binoculars, the photographer's camera, the Anti-Gull Section's net.
+    expect(lookFor('skipper', 'sailor').right).toBe('flask');
+    expect(lookFor('sorokin', 'soldier').left).toBe('binoculars');
+    expect(lookFor('photographer', 'civilian').left).toBe('camera');
+    expect(lookFor('borovsky_net', 'soldier').right).toBe('net');
     expect(lookFor('marcher-2-1', 'marcher').rifle).toBe(true);
     // Anyone unnamed is drawn by their style; an unknown style is still somebody.
     expect(lookFor('kulik', 'soldier').coat).toBe('tunic');

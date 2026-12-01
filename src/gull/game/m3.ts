@@ -67,25 +67,40 @@ export interface BoatSpot {
 }
 
 /**
- * Annex A: the boats in the order of the list. The Dorothy May is ninth. Bows in to the walls: the west wall, then the
- * north, the east wall's north end, the Dorothy May in the middle, and the rest of the east wall.
+ * Annex A: the boats in the order of the list. The Dorothy May is ninth, at her mooring of Files 1 and 2.
+ *
+ * The town's own small boats lie stern-to along every wall of the Boat Float (src/render/boatfloat.ts), so the twelve
+ * on the list lie in three rows across the middle of the basin, four abreast: the south row from the steps westward,
+ * up the west side, the north row eastward, the Dorothy May, and the rest.
  */
 export const ANNEX_A: BoatSpot[] = [
-  { e: -318, n: 375.6, yaw: PI, name: 'BOY ARTHUR', kind: 'crabber', colour: 0x2f4a6b },
-  { e: -330.4, n: 378, yaw: WEST, name: 'TWO SISTERS', kind: 'crabber', colour: 0x3b5d3a },
-  { e: -330.4, n: 386, yaw: WEST, name: 'SEAFLOWER', kind: 'trawler', colour: 0x5a2f2a },
-  { e: -330.4, n: 394, yaw: WEST, name: 'LADY MARGARET', kind: 'crabber', colour: 0x2c3e57 },
-  { e: -330.4, n: 402, yaw: WEST, name: 'FAIR MORNING', kind: 'crabber', colour: 0x6b5a2a },
-  { e: -321, n: 411, yaw: 0, name: 'BESSIE', kind: 'crabber', colour: 0x2f5d4a },
-  { e: -311, n: 411, yaw: 0, name: 'ELSIE', kind: 'crabber', colour: 0x7a5a2a },
-  { e: -299.8, n: 406, yaw: EAST, name: 'WENDY ANN', kind: 'trawler', colour: 0x2a4a5a },
+  { e: -304, n: 381.5, yaw: 0, name: 'BOY ARTHUR', kind: 'crabber', colour: 0x2f4a6b },
+  { e: -311, n: 381.5, yaw: PI, name: 'TWO SISTERS', kind: 'crabber', colour: 0x3b5d3a },
+  { e: -318, n: 381.5, yaw: PI, name: 'SEAFLOWER', kind: 'crabber', colour: 0x5a2f2a },
+  { e: -325, n: 381.5, yaw: 0, name: 'LADY MARGARET', kind: 'crabber', colour: 0x2c3e57 },
+  { e: -325, n: 392, yaw: PI, name: 'FAIR MORNING', kind: 'crabber', colour: 0x6b5a2a },
+  { e: -325, n: 402.5, yaw: 0, name: 'BESSIE', kind: 'crabber', colour: 0x2f5d4a },
+  { e: -318, n: 402.5, yaw: 0, name: 'ELSIE', kind: 'crabber', colour: 0x7a5a2a },
+  { e: -311, n: 402.5, yaw: 0, name: 'WENDY ANN', kind: 'trawler', colour: 0x2a4a5a },
   { e: -318, n: 392, yaw: 0.05, name: 'DOROTHY MAY', kind: 'crabber', colour: 0x7a2424 },
-  { e: -299.8, n: 398, yaw: EAST, name: 'SILVER SPRAY', kind: 'crabber', colour: 0x4a4a52 },
-  { e: -299.8, n: 390, yaw: EAST, name: 'OUR DADDY', kind: 'crabber', colour: 0x2f4a6b },
-  { e: -299.8, n: 374, yaw: EAST, name: 'HOPE', kind: 'crabber', colour: 0x5d3a5a },
+  { e: -311, n: 392, yaw: PI, name: 'SILVER SPRAY', kind: 'crabber', colour: 0x4a4a52 },
+  { e: -304, n: 402.5, yaw: PI, name: 'OUR DADDY', kind: 'crabber', colour: 0x2f4a6b },
+  { e: -304, n: 392, yaw: 0, name: 'HOPE', kind: 'crabber', colour: 0x5d3a5a },
 ];
 /** The Dorothy May's place on the list (from 1). */
 export const DOROTHY = 9;
+
+/**
+ * Where a person or a thing stands at (e, n), m ODN. In the Boat Float, on the mud under the Embankment wall and on
+ * the pontoon, that is what is drawn there (World.cellTop: open ground, nothing overhead, and SailSim's terrain is the
+ * river bed under the pontoon); elsewhere it is the ground people walk on (World.groundAt: not the roofs).
+ */
+export function standOn(W: World, e: number, n: number): number {
+  const inFloat = e > -338 && e < -292 && n > 366 && n < 422;
+  const riverSide = e > -268.6 && n > 300 && n < 420;
+  const pontoon = e > -256 && e < -242 && n > 310 && n < 392;
+  return inFloat || riverSide || pontoon ? W.cellTop(e, n) : W.groundAt(e, n);
+}
 
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
@@ -246,7 +261,7 @@ export class Mission3 extends Mission {
   }
 
   private g(p: { e: number; n: number }): number {
-    return this.world.groundAt(p.e, p.n);
+    return standOn(this.world, p.e, p.n);
   }
 
   private top(p: { e: number; n: number }): number {
@@ -295,7 +310,7 @@ export class Mission3 extends Mission {
     this.addProp({ id: 'pontoon-bollard', kind: 'bollard', pos: v3(pb.e, pb.n, pbh), yaw: 0, solids: [{ solid: this.cyl(pb.e, pb.n, 0.2, pbh, pbh + 0.6), dh0: 0, dh1: 0 }] });
     this.addPerch('pontoon', v3(pb.e, pb.n, pbh + 0.6), P('pontoon').name, P('pontoon').hint);
     // The Wendy Ann's mast: a view of the whole Boat Float, and of the tower. (It is in his sweep.)
-    const wa = ANNEX_A[7]!;
+    const wa = ANNEX_A.find((b) => b.kind === 'trawler')!;
     const mastTop = this.boatDeck(wa) + 6.6;
     this.addPerch('mast', v3(wa.e + Math.sin(wa.yaw) * 1.2, wa.n + Math.cos(wa.yaw) * 1.2, mastTop), 'Wendy Ann’s mast', 'The whole Boat Float, and the tower. He sweeps it.');
 
@@ -304,8 +319,14 @@ export class Mission3 extends Mission {
     const sn = M3.stationNet;
     this.nets.push({ id: 'hotel', label: 'the hotel roof', ...hn, above: this.g({ e: hn.e, n: hn.n - hn.hy - 6 }) + 6 });
     this.nets.push({ id: 'station', label: 'the station roof', ...sn, above: this.g({ e: sn.e - sn.hx - 3, n: sn.n }) + 3.5 });
-    this.hotelNet = this.addProp({ id: 'hotel-net', kind: 'net', pos: v3(hn.e, hn.n, W.cellTop(hn.e, hn.n)), yaw: 0, data: { w: hn.hx * 2, l: hn.hy * 2 } });
-    this.addProp({ id: 'station-net', kind: 'net', pos: v3(sn.e, sn.n, W.cellTop(sn.e, sn.n)), yaw: 0, data: { w: sn.hx * 2, l: sn.hy * 2 } });
+    // Each net is drawn over the highest point of its roof.
+    const roofTop = (z: { e: number; n: number; hx: number; hy: number }) => {
+      let h = -Infinity;
+      for (let de = -z.hx; de <= z.hx; de += 1) for (let dn = -z.hy; dn <= z.hy; dn += 1) h = Math.max(h, W.cellTop(z.e + de, z.n + dn));
+      return h + 0.3;
+    };
+    this.hotelNet = this.addProp({ id: 'hotel-net', kind: 'net', pos: v3(hn.e, hn.n, roofTop(hn)), yaw: 0, data: { w: hn.hx * 2, l: hn.hy * 2 } });
+    this.addProp({ id: 'station-net', kind: 'net', pos: v3(sn.e, sn.n, roofTop(sn)), yaw: 0, data: { w: sn.hx * 2, l: sn.hy * 2 } });
     // The peg that holds the net's east edge down, a step from the strip of roof a gull can stand on.
     const rp = this.roostPerch.pos;
     const peg = { e: Math.max(rp.e - 1.1, hn.e + hn.hx), n: rp.n };

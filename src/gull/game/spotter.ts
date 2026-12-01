@@ -183,6 +183,11 @@ export class Spotter {
     return Math.hypot(wrap(b.yaw - this.yaw) * Math.cos(this.pitch), b.pitch - this.pitch) / this.panRate + this.points[this.index]!.hold;
   }
 
+  /** Seconds since the glass last glinted (the view flashes it). */
+  get sinceGlint(): number {
+    return this.glintT;
+  }
+
   /** Turn the glass towards (yaw, pitch) at `rate`; true when it is there. */
   private panTo(yaw: number, pitch: number, rate: number, dt: number): boolean {
     const dy = wrap(yaw - this.yaw);
