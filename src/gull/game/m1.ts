@@ -19,7 +19,7 @@ import type { Perch } from './gull';
 import type { Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
-import { M1_STORY, bark, guardLines, line, objectiveText, perch, pool, remark } from './story';
+import { M1_STORY, bark, guardLines, objectiveText, perch, pool, remark } from './story';
 import { v3, type World } from './world';
 
 const PI = Math.PI;
@@ -265,7 +265,7 @@ export class Mission1 extends Mission {
 
   protected override onStart(): void {
     this.music('mission');
-    this.say('Mother', line('m1.start'), 6);
+    this.sayLine('m1.start');
   }
 
   protected override tick(dt: number): void {
@@ -275,9 +275,9 @@ export class Mission1 extends Mission {
       this.completeObjective('takeoff');
       this.setObjective('perch', 'active');
       this.stationPerch.highlight = true;
-      this.say('Mother', line('m1.takeoff'), 8);
+      this.sayLine('m1.takeoff');
     }
-    if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayOnce('perch_hint', 'Mother', line('m1.perch_hint'), 6);
+    if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayLineOnce('perch_hint', 'm1.perch_hint');
     // The tea mug: in hand while he sips, spilled after a hit, refilled when he is back.
     const s = this.sentry;
     const sipping = s.anim === 'sip' && s.state === GuardState.Routine;
@@ -306,28 +306,28 @@ export class Mission1 extends Mission {
     // Scouting is taught where it can work: within sight and range of the sentry.
     if (this.objectiveState('scout') === 'active' && !s.tagged && !this.hasSaid('scout_now')) {
       const d = Math.hypot(s.pos.e - g.pos.e, s.pos.n - g.pos.n, s.pos.h - g.pos.h);
-      if (d < 120 && this.lineOfSight(g.eye(), s.headPosition())) this.sayOnce('scout_now', 'Mother', line('m1.scout_now'), 6);
+      if (d < 120 && this.lineOfSight(g.eye(), s.headPosition())) this.sayLineOnce('scout_now', 'm1.scout_now');
     }
     // Narrate the distraction window once per kind.
     if (s.state === GuardState.Distracted) {
       const k = s.distractionKind();
       if (k !== this.distractionSaid) {
         this.distractionSaid = k;
-        if (k === 'tea') this.say('Mother', line('m1.tea'), 5);
-        else if (k === 'uniform') this.say('Mother', line('m1.tunic'), 5);
+        if (k === 'tea') this.sayLine('m1.tea');
+        else if (k === 'uniform') this.sayLine('m1.tunic');
       }
     } else this.distractionSaid = '';
     // The beak-slot dilemma.
     if (this.beak?.isMission && this.objectiveState('lunch') === 'active') {
       const food = this.nearestItem(6);
-      if (food?.isFood) this.sayOnce('dilemma', 'Mother', line('m1.dilemma'), 6.5);
+      if (food?.isFood) this.sayLineOnce('dilemma', 'm1.dilemma');
     }
     // The clerk eats; the cook stirs.
     this.clerk.phase += dt;
     if (this.clerk.anim === 'flail' && (this.clerk.speech?.t ?? 0) <= 0.4) this.clerk.anim = 'sit';
     this.cook.phase += dt;
     if (this.delivered && this.lunchDone && !this.completed) {
-      this.say('Mother', line('m1.complete'), 5);
+      this.sayLine('m1.complete');
       this.completeMission(3);
     }
   }
@@ -339,19 +339,19 @@ export class Mission1 extends Mission {
       this.setObjective('scout', 'active');
       this.setObjective('lunch', 'active');
       this.setObjective('dispatch', 'active');
-      this.say('Mother', line('m1.perched'), 7);
+      this.sayLine('m1.perched');
       this.after(9, () => {
-        this.say('Mother', line('m1.perched', 1), 6);
-        this.say('Mother', line('m1.perched', 2), 5);
+        this.sayLine('m1.perched', 1);
+        this.sayLine('m1.perched', 2);
       });
-    } else if (p === this.gutterPerch) this.sayOnce('gutter', 'Mother', line('m1.gutter'), 5);
-    else if (p === this.lampPerch) this.sayOnce('lamp', 'Mother', line('m1.lamp'), 5);
+    } else if (p === this.gutterPerch) this.sayLineOnce('gutter', 'm1.gutter');
+    else if (p === this.lampPerch) this.sayLineOnce('lamp', 'm1.lamp');
   }
 
   protected override onTagged(g: Guard): void {
     if (g === this.sentry) {
       this.completeObjective('scout');
-      this.say('Mother', line('m1.tagged'), 7);
+      this.sayLine('m1.tagged');
     }
   }
 
@@ -364,16 +364,16 @@ export class Mission1 extends Mission {
     if (it === this.dispatch && this.objectiveState('dispatch') === 'active') {
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
-      this.say('Mother', line('m1.got_dispatch'), 6);
+      this.sayLine('m1.got_dispatch');
     }
-    if (it === this.pasty) this.sayOnce('pasty', 'Mother', line('m1.pasty'), 4.5);
+    if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
   }
 
   protected override onFoodSecured(): void {
     if (!this.lunchDone) {
       this.lunchDone = true;
       this.completeObjective('lunch');
-      if (!this.delivered) this.say('Mother', line('m1.lunch_done'), 3.5);
+      if (!this.delivered) this.sayLine('m1.lunch_done');
     }
   }
 
@@ -381,7 +381,7 @@ export class Mission1 extends Mission {
     if (it === this.dispatch) {
       this.delivered = true;
       this.completeObjective('deliver');
-      if (!this.lunchDone) this.say('Mother', line('m1.delivered_no_lunch'), 5);
+      if (!this.lunchDone) this.sayLine('m1.delivered_no_lunch');
     }
   }
 

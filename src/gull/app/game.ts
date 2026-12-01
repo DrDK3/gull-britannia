@@ -945,9 +945,10 @@ export class GullGame {
   private onMissionEvent(e: MissionEvent, urgent: boolean): void {
     switch (e.type) {
       case 'radio': {
-        // A mission may set `priority` on the event itself ('urgent', 'normal', 'flavour').
-        const asked = (e as { priority?: RadioPriority }).priority;
-        this.messages.radio(e.speaker, tokenise(e.text), asked ?? (urgent ? 'urgent' : 'normal'));
+        // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
+        // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
+        const asked: RadioPriority = e.priority ?? 'normal';
+        this.messages.radio(e.speaker, tokenise(e.text), asked !== 'flavour' && urgent ? 'urgent' : asked);
         break;
       }
       case 'toast':

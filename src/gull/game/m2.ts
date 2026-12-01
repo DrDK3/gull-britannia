@@ -15,7 +15,7 @@ import type { GullProfile, Perch } from './gull';
 import type { Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
-import { M2_STORY, bark, barks, fill, guardLines, line, objectiveText, perch, pool, remark, toast } from './story';
+import { M2_STORY, bark, barks, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
@@ -320,8 +320,8 @@ export class Mission2 extends Mission {
 
   protected override onStart(): void {
     this.music('mission');
-    this.say('Mother', line('m2.start'), 7);
-    this.say('Mother', line('m2.start', 1), 6);
+    this.sayLine('m2.start');
+    this.sayLine('m2.start', 1);
     this.say2(this.grushkov, G('calm')[0]!);
   }
 
@@ -357,7 +357,7 @@ export class Mission2 extends Mission {
       for (const a of this.allies) a.breakOff(this.anchor());
       if (this.chaosTimer <= 0) {
         if (this.passHits === 0 && this.objectiveState('strike') === 'active') {
-          this.say('Mother', line('m2.miss'), 6);
+          this.sayLine('m2.miss');
           this.setObjective('signal', 'active', O('signal_again'));
         } else this.formationHolds(false);
       }
@@ -370,7 +370,7 @@ export class Mission2 extends Mission {
       this.pose2(this.grushkov, 'outrage', 6);
     }
     if (this.delivered && !this.completed) {
-      this.say('Mother', line('m2.delivered'), 5);
+      this.sayLine('m2.delivered');
       this.completeMission(3);
     }
   }
@@ -444,7 +444,7 @@ export class Mission2 extends Mission {
     if (this.objectiveState('strike') === 'active') {
       this.completeObjective('strike');
       if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
-      this.say('Mother', line('m2.broken'), 6);
+      this.sayLine('m2.broken');
     }
   }
 
@@ -452,8 +452,8 @@ export class Mission2 extends Mission {
     if (this.objectiveState('strike') !== 'active') return;
     this.say2(this.grushkov, G('afterwards')[1]!);
     for (const g of [this.voronova, this.kulik, this.osipov]) g.alarmTimer = Math.max(g.alarmTimer, 15);
-    if (solo) this.say('Mother', line('m2.held_elsewhere'), 5.5);
-    else this.say('Mother', line('m2.held'), 6);
+    if (solo) this.sayLine('m2.held_elsewhere');
+    else this.sayLine('m2.held');
     if (this.objectiveState('signal') === 'done') this.setObjective('signal', 'active', O('signal_again'));
   }
 
@@ -478,7 +478,7 @@ export class Mission2 extends Mission {
     if (this.objectiveState('signal') !== 'done') {
       this.completeObjective('signal');
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
-      this.say('Mother', line('m2.signalled'), 7);
+      this.sayLine('m2.signalled');
     }
     return true;
   }
@@ -509,8 +509,8 @@ export class Mission2 extends Mission {
     if (g === this.voronova && this.objectiveState('scout') === 'active') {
       this.completeObjective('scout');
       this.setObjective('signal', 'active');
-      this.say('Mother', line('m2.tagged_voronova'), 6);
-      this.say('Mother', line('m2.tagged_voronova', 1), 6);
+      this.sayLine('m2.tagged_voronova');
+      this.sayLine('m2.tagged_voronova', 1);
     }
   }
 
@@ -519,7 +519,7 @@ export class Mission2 extends Mission {
       this.completeObjective('document');
       this.setObjective('deliver', 'active');
       if (this.objectiveState('strike') === 'active') this.setObjective('strike', 'done');
-      this.say('Mother', line('m2.got_order'), 6);
+      this.sayLine('m2.got_order');
     }
   }
 
