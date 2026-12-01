@@ -290,6 +290,7 @@ function suite() {
   check('m4: the chase camera stays inside the wireless office', room4 && room4.id === 'wireless', room4 ? room4.id : `${cam.x.toFixed(1)},${(-cam.z).toFixed(1)},${(cam.y + game.waterLevel()).toFixed(1)}`);
   check('m4: overhead on the pipes nobody looks up', m.overhead());
   m.interact();
+  step(2);
   check('m4: takes the wheel from the cipher machine, and it is heavy', m.beak === m.wheel && m.gull.hopReach < 1, m.prompt());
   // To Mrs Wimbush on the roof, and deliver it.
   const roof4 = m.roof.pos;
