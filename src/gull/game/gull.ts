@@ -45,6 +45,11 @@ const KITE_SPILL = 5;
 const CALL_TIME = 1.3;
 /** How far the landing assist reaches for a spot the view rests on (m). */
 const LAND_ASSIST_REACH = 18;
+/** Under a roof: how much clear air overhead (m) a take-off needs, else {flap} hops; and a plain hop's rise (m). */
+const ROOF_CLEAR = 1.2;
+const HOP_SKIP = 0.55;
+/** A tiptoe's pace, as a share of the walk. */
+const TIPTOE = 0.45;
 
 /** Flapping for height gives this much of a full flap's thrust. */
 const FLAP_HEIGHT_THRUST = 0.9;
@@ -198,9 +203,12 @@ export interface GullEvents {
   /** The long call began this step (`call` and `longCall` are the same; the mission answers either). */
   call?: boolean;
   longCall?: boolean;
+  /** A hop under a roof began (Gull.hop), and one came down on something. */
+  jump?: boolean;
+  hopLanded?: boolean;
 }
 
-const noEvents = (): GullEvents => ({ flap: false, land: false, splash: false, bonk: false, skim: false, poop: false, hop: false, call: false, longCall: false });
+const noEvents = (): GullEvents => ({ flap: false, land: false, splash: false, bonk: false, skim: false, poop: false, hop: false, call: false, longCall: false, jump: false, hopLanded: false });
 
 export class Gull {
   profile: GullProfile = { ...STANDARD_PROFILE };
@@ -246,6 +254,12 @@ export class Gull {
   kiting = false;
   /** The long call: seconds left of it (head thrown back, bill open), 0 when quiet. */
   callTimer = 0;
+  /** Hopping under a roof (see jump), and for how long; the highest a hop can rise (m): less with a heavy load. */
+  hopping = false;
+  hopTime = 0;
+  hopReach = 2.3;
+  /** Walking on tiptoe ({land} held on the ground): slow, and quieter on a floor that rings. */
+  tiptoe = false;
   events: GullEvents = noEvents();
 
   private payloadTimer = 0;
@@ -340,6 +354,8 @@ export class Gull {
 
   setMode(m: ModeId): void {
     this.windSet = false;
+    this.hopping = false;
+    this.tiptoe = false;
     this.mode = m;
     this.timeInMode = 0;
   }
@@ -412,14 +428,38 @@ export class Gull {
     if (dl > 1) dir = scale(dir, 1 / dl);
     let spd = this.profile.walkSpeed * (onWater ? 0.6 : 1) * (c.dive ? 1.6 : 1);
     if (this.eatingTimer > 0) spd *= 0.4;
-    const accel = 18;
-    this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
-    this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
+    // handoff: m4. Walking with {land} held is a tiptoe: slow and quiet (File 4's deck plates hear the rest).
+    this.tiptoe = !onWater && c.land;
+    if (this.tiptoe) spd *= TIPTOE;
+    const accel = this.hopping ? 6 : 18;
+    // A hop carries on in the air as it began; the keys only nudge it.
+    if (!this.hopping || dl > 0.1) {
+      this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
+      this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
+    }
     if (onWater) this.vel.h = (world.waterLevel + 0.12 + Math.sin(this.timeInMode * 2) * 0.04 - this.pos.h) * 6;
     else this.vel.h -= GRAVITY * dt;
     const res = this.move(dt, world);
     if (dl > 0.1) this.walkPhase += dt * (onWater ? 6 : 13);
     if (this.perch && dist(this.pos, this.perch.pos) > 1.5) this.perch = undefined;
+    if (this.hopping) {
+      // handoff: m4. A hop under a roof: up and down on the feet, never a take-off; it lands on whatever it meets.
+      this.hopTime += dt;
+      const floor = res.contacts.some((k) => k.floor && k.normal.h > 0.6);
+      if (floor && this.vel.h <= 0.01 && this.hopTime > 0.08) {
+        this.hopping = false;
+        this.vel.h = 0;
+        this.offFloor = 0;
+        this.events.land = true;
+        this.events.hopLanded = true;
+        this.perch = host.perchAt(this.pos);
+        host.onLanded(false);
+      } else if (this.hopTime > 2.5) {
+        this.hopping = false;
+        this.startFall();
+      }
+      return;
+    }
     if (onWater) {
       if (this.pos.h > world.waterLevel + 0.9) {
         this.startFall();
@@ -446,9 +486,45 @@ export class Gull {
     // Take off on flap, a moment after landing; a flap held from before the landing must be pressed again.
     if (!c.flap) this.flapBlocked = false;
     if (c.flap && !this.flapBlocked && this.timeInMode > 0.2) {
+      // handoff: m4. Under a roof (in a room of the world, with the deckhead just overhead) {flap} is a hop (jump).
+      if (!onWater && this.roofed(world)) {
+        this.jump(world);
+        return;
+      }
       this.takeOff(host);
       return;
     }
+  }
+
+  /** In a room of the world with something solid within a body's height overhead: no room to take off. */
+  roofed(world: World): boolean {
+    if (!world.rooms.length || !world.roomAt(this.pos.e, this.pos.n, this.pos.h)) return false;
+    const hit = world.raycast(this.pos, add(this.pos, v3(0, 0, ROOF_CLEAR)));
+    return !!hit && !hit.water;
+  }
+
+  /**
+   * A hop: up off the feet and on, a little ahead. If there is something to stand on just ahead and above (a table,
+   * a bunk, a pipe run), the hop is just high enough to land on it; else it is a short skip. `hopReach` limits how
+   * high (a heavy thing in the beak keeps it low). The flap is held: it must be let go before the next.
+   */
+  private jump(world: World): void {
+    const f = this.flatDir();
+    const feet = this.pos.h - RADIUS;
+    let rise = HOP_SKIP;
+    for (const d of [0.55, 0.85, 1.15]) {
+      const top = world.supportUnder(v3(this.pos.e + f.e * d, this.pos.n + f.n * d, feet + this.hopReach + RADIUS), RADIUS, 0.05).h;
+      if (Number.isFinite(top) && top > feet + 0.2 && top - feet + 0.12 > rise) rise = Math.min(this.hopReach, top - feet + 0.12);
+    }
+    // Up to the step the feet can climb (world.STEP), plus a little: it lands on the top as it passes over the edge.
+    const vUp = Math.sqrt(2 * GRAVITY * Math.max(0.2, rise - 0.3));
+    const fwd = Math.max(Math.hypot(this.vel.e, this.vel.n), rise > HOP_SKIP ? 1.4 : 0.9);
+    this.vel = v3(f.e * fwd, f.n * fwd, vUp);
+    this.hopping = true;
+    this.hopTime = 0;
+    this.flapBlocked = true;
+    this.perch = undefined;
+    this.events.jump = true;
   }
 
   takeOff(host?: GullHost): void {

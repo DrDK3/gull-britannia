@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -14,7 +14,7 @@ export type ItemStateId = (typeof ItemState)[keyof typeof ItemState];
  * `mission`: papers and the like (carried, delivered, never eaten). `shiny`: catches a spotter's eye (spotter.ts).
  * A kind with neither `food` nor `mission` is a thing: it can be carried and dropped, not eaten.
  */
-export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heldScale: number }> = {
+export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heavy?: boolean; heldScale: number }> = {
   chip: { name: 'Chip', food: 15, bonus: 25, bonusName: 'Chip bonus', heldScale: 1.3 },
   pasty: { name: 'Pasty', food: 30, bonus: 60, bonusName: 'Pasty bonus', heldScale: 0.75 },
   crust: { name: 'Bread crust', food: 6, heldScale: 1 },
@@ -28,6 +28,9 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   tin: { name: 'Tobacco tin', mission: true, heldScale: 0.6 },
   annex: { name: 'Annex A', mission: true, heldScale: 0.5 },
   lid: { name: 'Sardine-tin lid', shiny: true, heldScale: 0.7 },
+  // File 4: a brass wheel from S-197's cipher machine (heavy: walked, or hopped, or flown slowly), and a potato.
+  wheel: { name: 'Cipher wheel', mission: true, heavy: true, heldScale: 0.75 },
+  potato: { name: 'Potato', food: 10, bonus: 15, bonusName: 'Soviet Navy potato', heldScale: 0.8 },
 };
 
 export class Item {
@@ -37,6 +40,8 @@ export class Item {
   readonly isFood: boolean;
   /** Catches the light: a spotter's glass goes to it (spotter.ts). */
   readonly shiny: boolean;
+  /** Heavy: it weighs the gull down (File 4's wheel; the mission decides how). */
+  readonly heavy: boolean;
   readonly food: number;
   readonly bonus: number;
   readonly bonusName: string;
@@ -73,6 +78,7 @@ export class Item {
     this.isMission = !!k.mission;
     this.isFood = !k.mission && k.food !== undefined;
     this.shiny = !!k.shiny;
+    this.heavy = !!k.heavy;
     this.food = k.food ?? 0;
     this.bonus = k.bonus ?? 0;
     this.bonusName = k.bonusName ?? '';
