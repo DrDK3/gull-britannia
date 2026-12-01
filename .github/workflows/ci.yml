@@ -54,7 +54,8 @@ jobs:
     name: Browser suite (${{ matrix.suite }})
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The accessibility suite alone takes about 27 minutes: it opens thirteen screens on a software renderer.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:

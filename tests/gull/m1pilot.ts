@@ -48,7 +48,9 @@ export class CovePilot extends Pilot {
     for (let i = 0; i < seconds * 60; i++) {
       const flat = Math.hypot(to.e - g.pos.e, to.n - g.pos.n);
       if (flat < radius) return true;
-      const aim = flat > 45 ? Math.max(high, to.h) : to.h;
+      // Over whatever stands on the line ahead, by a couple of metres (Pilot.clearance).
+      const ahead = this.clearance((to.e - g.pos.e) / flat, (to.n - g.pos.n) / flat, Math.min(flat, 30)) + 2.5;
+      const aim = Math.max(flat > 45 ? Math.max(high, to.h) : to.h, ahead);
       const dh = aim - g.pos.h;
       this.look(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
       const c: Partial<GullControls> = {};
@@ -126,12 +128,24 @@ export class CovePilot extends Pilot {
     return !!m.beak;
   }
 
-  /** Climb away on a heading: W and Space, nose up. */
+  /**
+   * Climb away on a heading: W and Space, nose up. Like a player, it does not climb into a wall that is right in
+   * front of it: it bears off (up to 60° either side) towards the clearer air until it is above the roofs near by.
+   */
   climbOut(yaw: number, toHeight: number, seconds = 8): boolean {
     const g = this.g;
     for (let i = 0; i < seconds * 60; i++) {
       if (g.pos.h >= toHeight) return true;
-      this.look(yaw, g.airSpeed > 7 ? 0.55 : 0.2);
+      let best = yaw;
+      let low = Infinity;
+      for (const d of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
+        const top = this.clearance(Math.sin(yaw + d), Math.cos(yaw + d), 10);
+        if (top < low - 0.5) {
+          low = top;
+          best = yaw + d;
+        }
+      }
+      this.look(best, g.airSpeed > 7 ? 0.55 : 0.2);
       this.step(g.mode === Mode.Air ? { forward: true, flap: true } : { flap: i % 20 < 10 });
     }
     return g.pos.h >= toHeight;
@@ -242,7 +256,10 @@ export function teaRoute(world: World, seed = 7): Flight {
     p.cruiseTo(v3(mug.e, mug.n + 95, runH + 3), 10, 90);
     for (let i = 0; i < 20 * 60 && g.pos.n > mug.n - 25 && !released; i++) {
       const dh = runH - g.pos.h;
-      p.look(Math.atan2(mug.e - g.pos.e, -25), clamp(dh * 0.08, -0.35, 0.35));
+      // Steer so that the drop marker, not the gull, runs down the line of the mug: in a crosswind the drop drifts.
+      const mark = m.dropPrediction();
+      const off = mark && !mark.onTarget ? mug.e - mark.point.e : mug.e - g.pos.e;
+      p.look(Math.atan2(off, -25), clamp(dh * 0.08, -0.35, 0.35));
       const pred = m.dropPrediction();
       const press = !!pred?.onTarget && Math.hypot(pred.point.e - mug.e, pred.point.n - mug.n) < 0.5 && s.routineStep >= 0;
       const before = m.stats.drops;
@@ -253,7 +270,11 @@ export function teaRoute(world: World, seed = 7): Flight {
       }
     }
   }
-  p.hold(2.5, { forward: g.airSpeed < 11 });
+  // Away and up while it lands (low over the quay, with roofs ahead: not a moment to fly blind and level).
+  for (let i = 0; i < 2.5 * 60; i++) {
+    p.look(g.yaw, 0.3);
+    p.step({ forward: g.airSpeed < 11, flap: true });
+  }
   p.note(`tea hits ${m.stats.teaHits}; sentry ${s.stateName} (${s.distractionKind()})`);
   const T = m.dispatch.pos;
   const away = () => Math.hypot(s.pos.e - T.e, s.pos.n - T.n);

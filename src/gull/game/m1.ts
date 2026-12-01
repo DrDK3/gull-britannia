@@ -14,6 +14,7 @@
  * Positions are SailSim's local metres (e east, n north of the RDYC); heights are m ODN, read from the world where
  * they stand on the town (roofs, quay) so they match the picture.
  */
+import { windOf } from './flight/wind';
 import { Guard, GuardState } from './guard';
 import type { Perch } from './gull';
 import type { Item } from './items';
@@ -98,6 +99,8 @@ export class Mission1 extends Mission {
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
+    // handoff: flight. The day's wind blows over the town (flight/wind.ts).
+    world.setWind(windOf(M1_CONDITIONS, seed));
   }
 
   /** Ground and roof heights. */
