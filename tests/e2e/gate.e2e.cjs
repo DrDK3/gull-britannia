@@ -139,7 +139,7 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
     g.toTitle();
     return { iso, back: new Date(g.epochMs()).toISOString() };
   });
-  check('File 2 is Wednesday 7 June 1967, 10.55 BST', m2.iso.startsWith('1967-06-07T09:55'), m2.iso);
+  check('File 2 is Wednesday 7 June 1967, 18.30 BST', m2.iso.startsWith('1967-06-07T17:30'), m2.iso);
   check('the title screen returns to File 1’s afternoon', m2.back.startsWith('1967-06-03T12:2'), m2.back);
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await page.close();

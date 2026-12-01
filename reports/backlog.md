@@ -6,7 +6,7 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 
 | # | What | Detail | Size |
 | --- | --- | --- | --- |
-| D1 | **Mission 2's hour does not suit its tide** | File 2 is set at 10.55 BST on Wednesday 7 June 1967, the day before a new moon. With spring tides and high water in the early evening, the real river was probably near low water at that hour and the Boat Float nearly dry, which would strand the *Dorothy May*. The game uses an illustrative water level (`M2_CONDITIONS` in `src/gull/game/m2.ts`). Options: move The Inspection to an evening parade at about 18.30, which also gives low sun over the Embankment; keep 10.55 and move the drop to a boat in the river; or leave it as it is and say so. Needs a 1967 tide table to settle. | S once decided |
+| D1 | ~~Mission 2's hour does not suit its tide~~ | **Resolved, 1 December 2026.** File 2 now plays at 18.30 on Wednesday 7 June, near a spring high water. The story has the garrison on parade since 10.55, waiting for the tide to bring the Marshal's launch alongside (`M2_CONDITIONS`, `docs/story/bible.md`). The tide's time and height are plausible, not from a 1967 table. To go back to the morning, restore the two times in `M2_CONDITIONS` and the dateline in `src/gull/game/story/m2.ts`. | Done |
 | D2 | **The `godot-v1` tag is not on GitHub** | Tag pushes are refused from the cloud session (HTTP 403). The Godot version is preserved as the branch `godot-v1-archive`. To add the tag: GitHub → Releases → Draft a new release → tag `godot-v1`, target `godot-v1-archive`. | 2 minutes |
 
 ## Mission 2

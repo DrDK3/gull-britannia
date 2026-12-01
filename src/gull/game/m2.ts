@@ -22,17 +22,19 @@ const PI = Math.PI;
 const WEST = -PI / 2;
 
 /**
- * Wednesday 7 June 1967, 10.55 British Summer Time (09.55 UTC), the day before the new moon. The water level is
- * illustrative: with spring tides and high water in the early evening, the real river was probably near low water at
- * this hour and the Boat Float nearly dry, which would strand the Dorothy May (SOURCES.md; reports/backlog.md).
+ * Wednesday 7 June 1967, 18.30 British Summer Time (17.30 UTC), the day before the new moon. The parade was called for
+ * 10.55, but on a spring tide the river is near low water then and the Boat Float nearly dry, which would strand the
+ * Dorothy May and keep the Marshal's launch off the steps: so the story has the garrison on parade all day, waiting
+ * for the tide to serve (docs/story/bible.md). High water springs is in the early evening here; the time and height
+ * are plausible, not taken from a 1967 tide table (SOURCES.md).
  */
 export const M2_CONDITIONS: MissionConditions = {
-  startTime: '1967-06-07T09:55:00Z',
+  startTime: '1967-06-07T17:30:00Z',
   windKn: 7,
   windFromDeg: 250,
-  hwTime: '1967-06-07T09:10:00Z',
-  hwHeightM: 4.0,
-  lwHeightM: 1.9,
+  hwTime: '1967-06-07T18:20:00Z',
+  hwHeightM: 4.7,
+  lwHeightM: 0.6,
   sky: 'fair',
 };
 
