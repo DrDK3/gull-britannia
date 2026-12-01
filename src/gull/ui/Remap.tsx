@@ -13,6 +13,12 @@ interface Waiting {
   slot: number;
 }
 
+/** On this screen the two Shift (Ctrl, Alt) keys are told apart: both may be bound, to different things. */
+const sided = (code: string, label: string) => {
+  const m = /^(Shift|Control|Alt)(Left|Right)$/.exec(code);
+  return m ? `${m[2]} ${label}` : label;
+};
+
 /** "flap for height" → "Flap for height". */
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -84,7 +90,8 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
     const code = codes[slot];
     const fixed = device === 'keys' && code !== undefined && FIXED[id] === code;
     const on = waiting?.id === id && waiting.device === device && waiting.slot === slot;
-    const shown = on ? (device === 'pad' ? 'Press a button…' : 'Press a key…') : code ? im.codeLabel(code) : '—';
+    const name = code ? sided(code, im.codeLabel(code)) : 'none';
+    const shown = on ? (device === 'pad' ? 'Press a button…' : 'Press a key…') : code ? name : '—';
     const which = device === 'pad' ? 'controller button' : `key ${slot + 1}`;
     // A slot after an empty one is offered only as the next free place.
     if (!code && slot > codes.length) return <span className="gb-remap-none" />;
@@ -94,7 +101,7 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
         data-remap={`${id}:${device}:${slot}`}
         disabled={fixed}
         aria-pressed={on}
-        aria-label={`${cap(TABLE[id]!.verb)}, ${which}: ${code ? im.codeLabel(code) : 'none'}${fixed ? ', always' : ''}. ${on ? 'Waiting.' : 'Change.'}`}
+        aria-label={`${cap(TABLE[id]!.verb)}, ${which}: ${name}${fixed ? ', always' : ''}. ${on ? 'Waiting.' : 'Change.'}`}
         title={fixed ? 'Escape always pauses' : undefined}
         onClick={() => {
           setNote(undefined);
