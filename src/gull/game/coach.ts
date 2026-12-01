@@ -128,22 +128,22 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'takeoff',
       text: 'Hold {flap} to take off.',
-      nudge: 'Hold {flap} down. The gull does the rest.',
+      nudge: 'Hold {flap} down, and the gull does the rest.',
       patience: 12,
       done: (m) => m.objectiveState('takeoff') === 'done',
     },
     {
       id: 'steer',
       air: true,
-      text: 'Steer with {look}. Look around, then face the yellow marker.',
-      nudge: 'Steer with {look}. The yellow marker is the station roof: face it.',
+      text: 'Steer with {look}, and face the yellow marker.',
+      nudge: 'Steer with {look} until the yellow marker, the station roof, is ahead.',
       // The gull starts out facing the marker: the lesson is to have turned the view and brought it back.
       done: (_m, s) => s.turned > 0.5 && s.onMarker > 0.4,
     },
     {
       id: 'flap',
       air: true,
-      text: 'Hold {forward} to flap towards it. Let go to glide.',
+      text: 'Hold {forward} to flap towards it, and let go to glide.',
       done: (m, s) => s.flapped > 1 && m.gull.airSpeed > 10.5,
     },
     {
@@ -151,7 +151,7 @@ export const LESSONS: Record<string, Lesson[]> = {
       air: true,
       // The landing key also brakes: it is named only once the roof is within its reach, or the gull would stop short.
       text: (m) => (flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
-      nudge: 'Close to the roof, hold {land} and look at it. The wings do the rest.',
+      nudge: 'Close to the roof, hold {land} and look at it.',
       patience: 45,
       done: (m) => m.objectiveState('perch') === 'done',
     },
@@ -174,7 +174,7 @@ export const LESSONS: Record<string, Lesson[]> = {
       optional: true,
       // Taught on food (lunch comes first); the papers have their own prompt when the gull is beside them.
       when: (m) => !m.beak && !!m.nearestItem(12)?.isFood,
-      text: 'Get beak-close to it, then {interact} to snatch.',
+      text: 'Get beak-close, then {interact} to snatch.',
       done: (m) => !!m.beak || m.stats.food.length > 0,
     },
   ],
@@ -197,7 +197,7 @@ export const LESSONS: Record<string, Lesson[]> = {
       id: 'strike',
       optional: true,
       when: (m) => m.objectiveState('strike') === 'active' && m.gull.isAirborne(),
-      text: 'Fly along the column. {poop} releases, and the Wing drops when you do.',
+      text: 'Fly along the column and {poop}: the Wing drops when you do.',
       done: (m) => m.stats.drops > 0 || m.objectiveState('strike') === 'done',
     },
   ],
@@ -207,7 +207,7 @@ export const REMINDERS: Reminder[] = [
   { id: 'afloat', text: 'Gulls float. Hold {flap} to take off from the water.', when: (m) => m.gull.mode === Mode.Water, after: 2.5, times: 2 },
   {
     id: 'stall',
-    text: 'Sinking. Hold {forward} to flap.',
+    text: 'Sinking: hold {forward} to flap.',
     when: (m) => m.gull.mode === Mode.Air && m.gull.airSpeed < m.gull.profile.stallSpeed && !m.gull.braking && !m.gull.flapping,
     after: 1.5,
     times: 2,
