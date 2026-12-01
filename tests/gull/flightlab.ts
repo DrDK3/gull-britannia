@@ -110,7 +110,7 @@ export interface GlideResult {
 }
 
 /** A steady glide with the view held at `pitch` (rad) and no keys, measured over the last `over` seconds. */
-export function glide(pitch: number, from = 12, settle = 25, over = 5, profile?: Partial<GullProfile>): GlideResult {
+export function glide(pitch: number, from = 12, settle = 45, over = 5, profile?: Partial<GullProfile>): GlideResult {
   const l = lab(openSky(), profile);
   launch(l, v3(0, 0, 3000), 0, pitch, from);
   hold(l, settle);
@@ -127,11 +127,11 @@ export function glidePolar(profile?: Partial<GullProfile>): { best: GlideResult 
   let best: (GlideResult & { pitchDeg: number }) | undefined;
   let minSink: (GlideResult & { pitchDeg: number }) | undefined;
   for (let deg = 0; deg <= 14; deg += 0.5) {
-    const r = { ...glide((-deg * Math.PI) / 180, 12, 25, 5, profile), pitchDeg: -deg };
+    const r = { ...glide((-deg * Math.PI) / 180, 12, 45, 5, profile), pitchDeg: -deg };
     if (!best || r.ratio > best.ratio) best = r;
     if (!minSink || r.sink < minSink.sink) minSink = r;
   }
-  return { best: best!, minSink: minSink!, level: glide(0, 12, 25, 5, profile) };
+  return { best: best!, minSink: minSink!, level: glide(0, 12, 45, 5, profile) };
 }
 
 // ---------------------------------------------------------------------------------------------- stall

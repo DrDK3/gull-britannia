@@ -96,6 +96,8 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   const flownDir = sense === 'with' ? marchDir : -marchDir;
   const startN = (flownDir > 0 ? Math.min(m.anchorN, m.anchorN - marchDir * 6) : Math.max(m.anchorN, m.anchorN - marchDir * 6)) - flownDir * 75;
   expect(p.takeOff()).toBe(true);
+  // Line up early: a gull banks into a turn and takes a moment to settle on a line, so come onto it from well back.
+  expect(p.flyTo(v3(lineE, startN - flownDir * 40, RUN_H + 3), 10, 60)).toBe(true);
   expect(p.flyTo(v3(lineE, startN, RUN_H + 3), 10, 60)).toBe(true);
   note(`at the start of the run, n ${g.pos.n.toFixed(0)}; head at ${m.anchorN.toFixed(0)}`);
 
