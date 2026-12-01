@@ -251,6 +251,61 @@ function suite() {
   check('m3: boat nine: the set piece, then the review', screen === 'results' && m.watch.pieceDone() && r3.outcome === 'complete', r3 && `${r3.grade} ${r3.total}`);
   check('m3: the tin is home and the review says so', r3 && r3.lines.some((l) => l[0].startsWith('The tin brought home') && l[1] === 500) && r3.lines.some((l) => l[0].startsWith('Stealth: never') && l[1] === 300));
 
+  // ---------------------------------------------------------------- File 4, Das Boot, Das Gull
+  game.startOperation('m4');
+  game.begin('keys');
+  m = game.mission;
+  const W4 = game.world;
+  // In S-197's own frame: a along her from amidships to the bow (south), c across to starboard (west).
+  const at4 = (a, c, h) => ({ e: -222 - c, n: 1169.5 - a, h });
+  check('m4: high water at Sandquay, a fresh westerly', Math.abs(game.waterLevel() - 2.26) < 0.15 && W4.windSpec && W4.windSpec.speed > 7, `${game.waterLevel().toFixed(2)} ${W4.windSpec && W4.windSpec.speed.toFixed(1)}`);
+  check('m4: starts on the hotel roof beside Mrs Wimbush', m.gull.mode === 0 && m.gull.pos.h > 9, m.gull.pos.h.toFixed(1));
+  check('m4: S-197, her jetty and her stores are there', m.props.some((p) => p.kind === 'submarine') && m.props.some((p) => p.kind === 'fuel_jetty') && m.watch.crates === 24);
+  const bor = m.watch.borovsky;
+  check('m4: Borovsky stands on the casing, the crew on her deck plates', Math.abs(bor.pos.h - 4.36) < 0.1 && m.watch.crew.every((c) => Math.abs(c.pos.h - 1.46) < 0.05), `${bor.pos.h.toFixed(2)}`);
+  const plates = at4(6, 0.6, 1.46);
+  check('m4: below decks it is dry, though under the river', W4.roomAt(plates.e, plates.n, plates.h + 0.5) && !W4.supportUnder({ e: plates.e, n: plates.n, h: plates.h + 0.4 }, 0.3).water);
+  // From the jetty's lamp, tag the casing watch.
+  const lamp4 = m.perches.find((p) => p.id === 'lamp');
+  m.gull.spawn({ e: lamp4.pos.e, n: lamp4.pos.n, h: lamp4.pos.h + 0.3 }, 0);
+  m.gull.perch = lamp4;
+  const bh = bor.headPosition();
+  m.gull.yaw = Math.atan2(bh.e - m.gull.pos.e, bh.n - m.gull.pos.n);
+  m.gull.pitch = Math.atan2(bh.h - m.gull.eye().h, Math.hypot(bh.e - m.gull.pos.e, bh.n - m.gull.pos.n));
+  check('m4: tags Borovsky from the lamp', until(3, () => bor.tagged, { scout: true }));
+  // Onto the crate ramp, inside the hatch (the pilot tests fly it; here the gull is put there).
+  const ramp4 = m.perches.find((p) => p.id === 'ramp');
+  m.gull.spawn({ e: ramp4.pos.e, n: ramp4.pos.n, h: ramp4.pos.h + 0.3 }, Math.PI);
+  step(30);
+  check('m4: on the crate ramp, inside the hatch, standing', m.aboard() && m.gull.mode === 0, `${m.gull.pos.h.toFixed(2)}`);
+  check('m4: aboard: Mother says so, and the objective is done', m.objectiveState('aboard') === 'done');
+  // The chase camera stays inside the compartment the gull is in.
+  const pipe4 = at4(-5.1, -0.875, 3.36);
+  m.gull.spawn({ e: pipe4.e, n: pipe4.n, h: pipe4.h + 0.31 }, Math.PI / 2 + 0.3);
+  game.setCamera('chase');
+  step(20);
+  for (let i = 0; i < 6; i++) game.renderFrame(1 / 30);
+  const cam = game.view.camera.position;
+  const room4 = W4.roomAt(cam.x, -cam.z, cam.y + game.waterLevel(), 0);
+  check('m4: the chase camera stays inside the wireless office', room4 && room4.id === 'wireless', room4 ? room4.id : `${cam.x.toFixed(1)},${(-cam.z).toFixed(1)},${(cam.y + game.waterLevel()).toFixed(1)}`);
+  check('m4: overhead on the pipes nobody looks up', m.overhead());
+  m.interact();
+  check('m4: takes the wheel from the cipher machine, and it is heavy', m.beak === m.wheel && m.gull.hopReach < 1, m.prompt());
+  // To Mrs Wimbush on the roof, and deliver it.
+  const roof4 = m.roof.pos;
+  m.gull.spawn({ e: roof4.e, n: roof4.n, h: roof4.h + 0.3 }, 0);
+  step(10);
+  m.interact();
+  check('m4: delivers the wheel to Mrs Wimbush', m.delivered, m.prompt());
+  screen = '';
+  for (let i = 0; i < 120 * 60 && screen !== 'results'; i++) {
+    game.step(DT);
+    screen = game.state.screen;
+  }
+  const r4 = game.state.results;
+  check('m4: the Marshal asks his question, then the review', screen === 'results' && m.watch.pieceDone() && r4.outcome === 'complete', r4 && `${r4.grade} ${r4.total}`);
+  check('m4: the review counts the wheel', r4 && r4.lines.some((l) => l[0].startsWith('The wheel brought') && l[1] === 500));
+
   // ---------------------------------------------------------------- restart
   game.startOperation('m1');
   game.begin('keys');
