@@ -59,11 +59,36 @@ const MIN_SINK_FRACTION = 0.76;
 /** How hard a slow gull flutters upwards flapping for height (m/s², at a standstill). */
 const FLUTTER_ACCEL = 14;
 /**
- * handoff: ux-2. Into a strong headwind a gull flies faster through the air (folded wings, harder strokes): the speed
- * a wingbeat can still add to rises by this much per m/s of headwind beyond `kiteWind`. Nothing in a breeze; in a gale
- * low over the water it is what lets a gull make ground upwind.
+ * handoff: ux-2. Into a headwind a gull flies faster through the air (folded wings, harder strokes), up to a point; in a
+ * gale it is battered, and its best goes down again. HEADWIND_HELP is what a wingbeat can add to `flapMaxSpeed` (m/s)
+ * at a headwind (m/s, where the gull is), joined by straight lines: nothing to 5 m/s, most at 11 (a fresh breeze at
+ * height is comfortable), less beyond. However strong the headwind, flapping hard holds the gull to within
+ * HEADWIND_FLOOR of it: in a gale at height it stands still or slips back slowly; low down, where the air is slower,
+ * it makes ground; in the lee, more.
  */
-const HEADWIND_SPEEDUP = 0.6;
+const HEADWIND_HELP: readonly (readonly [number, number])[] = [
+  [5, 0],
+  [11, 3.6],
+  [13.2, 0.9],
+];
+const HEADWIND_FLOOR = -1;
+
+/** The speed through the air a wingbeat can still add to, in this headwind (m/s). */
+export function flapLimit(base: number, headwind: number): number {
+  const k = HEADWIND_HELP;
+  let help = 0;
+  if (headwind >= k[k.length - 1]![0]) help = k[k.length - 1]![1];
+  else
+    for (let i = 1; i < k.length; i++) {
+      const [x0, y0] = k[i - 1]!;
+      const [x1, y1] = k[i]!;
+      if (headwind < x1) {
+        help = headwind <= x0 ? (i === 1 ? 0 : y0) : y0 + ((y1 - y0) * (headwind - x0)) / (x1 - x0);
+        break;
+      }
+    }
+  return Math.max(base + help, headwind + HEADWIND_FLOOR);
+}
 
 /**
  * What the wings are doing, for the model and the HUD: 'glide', 'soar' (gliding and going up: rising air), 'flap',
@@ -560,7 +585,7 @@ export class Gull {
    */
   private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World, headwind = 0): V3 {
     const P = this.profile;
-    const flapMax = P.flapMaxSpeed + HEADWIND_SPEEDUP * Math.max(0, headwind - P.kiteWind);
+    const flapMax = flapLimit(P.flapMaxSpeed, headwind);
     let V = len(va);
     let gamma = V > 0.3 ? Math.asin(Math.max(-1, Math.min(1, va.h / V))) : this.gamma;
     let psi = Math.hypot(va.e, va.n) > 0.3 ? Math.atan2(va.e, va.n) : this.yaw;
