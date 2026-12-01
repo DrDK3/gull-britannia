@@ -476,6 +476,9 @@ function SettingsPanel({ game, s, top = false }: { game: GullGame; s: Settings; 
       <label className="gb-check">
         <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion (no camera roll, bob or shake)
       </label>
+      <label>
+        Camera lean with the bank {pct(s.cameraLean)} <input type="range" min={0} max={1} step={0.05} value={s.cameraLean} disabled={s.reducedMotion} aria-valuetext={s.cameraLean === 0 ? 'off' : pct(s.cameraLean)} onChange={(e) => set({ cameraLean: +e.target.value })} />
+      </label>
       <label className="gb-check">
         <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker
       </label>

@@ -6,6 +6,7 @@
  * Game positions are SailSim's local metres (e east, n north) and heights in m ODN; the scene draws the water's
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
+import { cameraBank } from './cameraLean';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -40,8 +41,10 @@ export interface GullPose {
   yaw: number;
   pitch: number;
   speed: number;
-  /** Smoothed turn rate (rad/s), for banking the camera. */
+  /** Smoothed turn rate (rad/s). */
   yawRate: number;
+  /** The gull's bank (rad, positive with the right wing down): the camera leans with it (cameraLean.ts). */
+  roll?: number;
   airborne: boolean;
   scouting: boolean;
   /** Walking (bob) and tumbling (shake) for the first-person camera. */
@@ -107,6 +110,8 @@ export class GullScene {
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
   reducedMotion = false;
+  /** How much the camera leans with the gull's bank (0 off, 1 most): the comfort setting. */
+  cameraLean = 0.5;
   private blend?: { p: THREE.Vector3; q: THREE.Quaternion; t: number };
   private scenicT = 0;
   private camVel = new THREE.Vector3();
@@ -425,7 +430,7 @@ export class GullScene {
     const body = this.toScene(g.e, g.n, g.h);
     const c = Math.cos(g.pitch);
     const look = new THREE.Vector3(Math.sin(g.yaw) * c, Math.sin(g.pitch), -Math.cos(g.yaw) * c);
-    const bankTarget = reduced || !g.airborne ? 0 : Math.max(-0.38, Math.min(0.38, -g.yawRate * 0.11));
+    const bankTarget = cameraBank(g.roll ?? 0, g.airborne, reduced, this.cameraLean);
     this.bank += (bankTarget - this.bank) * (1 - Math.exp(-6 * dt));
     if (g.tumbling && !reduced) this.shake = 1;
     this.shake = Math.max(0, this.shake - dt * 2);

@@ -1,6 +1,7 @@
 import type { GameState, GullGame } from '../app/game';
 import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
+import { windSide } from '../game/weather';
 import { Keys } from './keys';
 
 const TONE_CLASS: Record<string, string> = { good: 'gb-good', food: 'gb-food', warn: 'gb-warn', bad: 'gb-bad', info: 'gb-info' };
@@ -22,6 +23,36 @@ const RUNGS = [
 ];
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * The wind mark: an arrow showing which way the air is going past the gull (up the dial is ahead), its strength in
+ * knots and the day's wind in words, and a gust on its way, a second or two before it reaches the gull. The gust is
+ * told by a word, a sign and a heavier edge, never by colour alone.
+ */
+export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
+  const kn = Math.round(w.kn);
+  const side = windSide(w.fromRel);
+  const gust = w.gustIn !== undefined;
+  const say = `Wind ${kn} knots, ${w.word.toLowerCase()}, ${side.toLowerCase()}${gust ? `. Gust in ${Math.max(1, Math.round(w.gustIn!))} seconds` : ''}`;
+  return (
+    <div className={`gb-plate gb-wind ${gust ? 'gb-wind-gusting' : ''}`} data-hud="wind" role="img" aria-label={say}>
+      <span className="gb-wind-dial" aria-hidden="true">
+        <i style={{ transform: `rotate(${(w.fromRel + Math.PI).toFixed(3)}rad)` }} />
+      </span>
+      <span className="gb-wind-text">
+        <span>
+          Wind <b>{kn}</b> kn · {w.word}
+        </span>
+        <span className="gb-wind-side">{side}</span>
+        {gust && (
+          <span className="gb-gust" data-gust={w.gustIn!.toFixed(2)}>
+            <span aria-hidden="true">»</span> Gust in {Math.max(1, Math.round(w.gustIn!))} s{w.gustKn !== undefined && ` · ${Math.round(w.gustKn)} kn`}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
 
 /**
  * Angles for marks on one ring, most important first, so that no two are closer than `gap`: a mark that would land on
@@ -58,7 +89,8 @@ export function Speaker({ name }: { name: string }) {
 /**
  * The HUD in play. Every box has a fixed slot in one grid, so no two can meet (gull.css, "the HUD"):
  *
- *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed
+ *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed; under it
+ *                 the wind mark, when the wind matters
  *   top centre    the watch: the operation's clock and the alert ladder; under it the stamp (one alert or banner)
  *   top right     orders, and under them the feed of small events (three at most)
  *   bottom        the prompt (one instruction), and under it the radio (one line)
@@ -107,6 +139,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
             </div>
           </div>
+          {h.wind && <WindMark w={h.wind} />}
           {st.debug && (
             <div className="gb-plate gb-debug" data-hud="debug">
               {st.cameraLabel} camera · {Math.round(st.fps)} fps · {h.mode} · heading {String(Math.round(h.heading) % 360).padStart(3, '0')}° · {Math.round(h.altitude)} m clear

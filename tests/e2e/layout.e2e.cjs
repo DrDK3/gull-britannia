@@ -47,6 +47,16 @@ function stage() {
     { id: 'borovsky', name: 'Pte. Borovsky', bearing: 0, relBearing: 0.5, distance: 14, strength: 1, sees: true, noticing: true, state: 'alert', civilian: false },
     { id: 'dunayev', name: 'Cpl. Dunayev', bearing: 0, relBearing: -2.5, distance: 30, strength: 0.5, sees: false, noticing: true, state: 'suspicious', civilian: false },
   ];
+  // A gale with a gust on its way, so that the wind mark is at its tallest: the air is moved on (not the mission)
+  // until the mark has a gust to announce.
+  // (The gull is in the lee of the old town: a strong, very gusty wind, so that the gust is worth a cue even there.)
+  g.world.setWind({ speed: 40, fromDeg: 225, gust: 0.45, seed: 7 });
+  for (let i = 0; i < 6000; i++) {
+    g.world.tick(1 / 60);
+    if (i % 10) continue;
+    g.publishHud(m);
+    if (g.state.hud.wind?.gustIn !== undefined) break;
+  }
   return true;
 }
 
@@ -136,7 +146,7 @@ function measure() {
     await drawn(page, 2);
     const m = await page.evaluate(measure);
     const names = m.boxes.map((b) => b.name);
-    const want = ['status', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky'];
+    const want = ['status', 'wind', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky'];
     const missing = want.filter((n) => !names.includes(n));
     const toasts = names.filter((n) => n === 'toast').length;
     const noticers = names.filter((n) => n === 'noticer').length;
@@ -146,7 +156,9 @@ function measure() {
       urgent: !!document.querySelector('.gb-clock.gb-urgent'),
       chip: document.querySelector('.gb-chip')?.textContent ?? '',
       label: document.querySelector('[data-label="borovsky"]')?.textContent ?? '',
+      wind: document.querySelector('[data-hud="wind"]')?.textContent ?? '',
     }));
+    check(`g. ${at}: the wind mark gives the wind in knots and words, and a gust on its way`, /Wind \d+ kn · \w/.test(seen.wind) && /Gust in \d s/i.test(seen.wind), seen.wind);
     check(`g. ${at}: the clock, the ladder, the chip and the tell are the ones staged`, /Courier back.* 13\.30 · 0:\d\d/.test(seen.watch) && seen.urgent && /Alert: searching/i.test(seen.watch) && seen.chip.trim().length > 4 && /About to turn/.test(seen.label), `${seen.watch} | ${seen.chip} | ${seen.label}`);
     const off = m.boxes.filter((b) => b.x < -0.5 || b.y < -0.5 || b.x + b.w > m.width + 0.5 || b.y + b.h > m.height + 0.5);
     check(`g. ${at}: every HUD box is wholly on screen`, off.length === 0, off.map((b) => `${b.name} at ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}×${Math.round(b.h)}`).join('; '));

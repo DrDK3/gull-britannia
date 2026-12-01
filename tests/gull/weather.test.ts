@@ -8,7 +8,7 @@ import { KNOT } from '../../src/gull/game/flight/wind';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { conditionsFor, createMission } from '../../src/gull/game/operations';
-import { WEATHERS, WEATHER_IDS, beaufortWord, gustAhead, gustPatches, readWind, type WeatherId } from '../../src/gull/game/weather';
+import { WEATHERS, WEATHER_IDS, beaufortWord, gustAhead, gustPatches, readWind, windSide, type WeatherId } from '../../src/gull/game/weather';
 import { v3 } from '../../src/gull/game/world';
 import { Pilot } from './pilot';
 import { realTown } from './realtown';
@@ -156,6 +156,8 @@ describe('reading the wind', () => {
     expect(right.fromRel).toBeGreaterThan(Math.PI / 2 - 0.35);
     expect(right.fromRel).toBeLessThan(Math.PI / 2 + 0.35);
     expect(facing.kn).toBeGreaterThan(25);
+    expect([windSide(0), windSide(Math.PI), windSide(Math.PI / 2), windSide(-Math.PI / 2), windSide(0.8), windSide(-2.5)]).toEqual(['Headwind', 'Tailwind', 'From the right', 'From the left', 'Ahead, right', 'Behind, left']);
+    expect(facing.word).toBe('Gale');
     expect(beaufortWord(3)).toBe('Light air');
     expect(beaufortWord(14)).toBe('Moderate breeze');
     expect(beaufortWord(36)).toBe('Gale');

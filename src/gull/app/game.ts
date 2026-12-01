@@ -259,6 +259,8 @@ export class GullGame {
   /** Gusts on the water, as last worked out (a few times a second). */
   private puffs: GustPatch[] = [];
   private puffsAt = -1e9;
+  /** A gust cue is up (its sound plays once, as it appears). */
+  private gustCued = false;
   /** The player asked for the mouse and the browser has not answered yet. */
   private wantCapture = false;
   /** When mouse capture last ended (ms), to ignore the Escape that some browsers deliver with it. */
@@ -878,6 +880,7 @@ export class GullGame {
     const v = this.view;
     if (!v) return;
     v.reducedMotion = s.reducedMotion;
+    v.cameraLean = s.cameraLean;
     v.baseFov = s.fov;
   }
 
@@ -1059,6 +1062,7 @@ export class GullGame {
       pitch: g.pitch,
       speed: g.speed(),
       yawRate: g.yawRate,
+      roll: g.roll,
       airborne: g.isAirborne(),
       scouting: g.scouting,
       walking: g.mode === Mode.Ground && Math.hypot(g.vel.e, g.vel.n) > 0.3,
@@ -1279,6 +1283,10 @@ export class GullGame {
       const r = readWind(world, g.pos, g.vel, g.yaw);
       if (r) wind = { kn: r.kn, word: r.word, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
     }
+    // A gust coming is heard as well as seen: a swelling rush as the cue goes up.
+    const gusting = wind?.gustIn !== undefined;
+    if (gusting && !this.gustCued && this.st.gate === 'flying') this.audio.play('gust', undefined, -10);
+    this.gustCued = gusting;
     // The one prompt on show is the coach's choice: a lesson, a reminder, or the mission's own prompt.
     this.messages.setPrompt(this.st.gate === 'flying' ? this.coach?.prompt() : undefined);
     this.messages.step(0);

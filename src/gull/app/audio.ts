@@ -206,6 +206,12 @@ export class GameAudio {
       f.frequency.exponentialRampToValueAtTime(1800, t + 0.3);
       this.noiseSrc(t, 0.35, f);
     },
+    // A gust on its way: a rush that swells over a second and a half, rising in pitch (the cue on the wind mark).
+    gust: (ctx, out, t) => {
+      const f = this.filter('bandpass', 300, 0.8, env(ctx, out, t, 1.1, 0.7, 0.35));
+      f.frequency.exponentialRampToValueAtTime(1100, t + 1.6);
+      this.noiseSrc(t, 1.9, f);
+    },
     tea: (ctx, out, t) => {
       osc(ctx, 'sine', 2100, 2100, t, 0.15, env(ctx, out, t, 0.002, 0.15, 0.25));
       this.noiseSrc(t + 0.03, 0.25, this.filter('bandpass', 1600, 1, env(ctx, out, t + 0.03, 0.01, 0.25, 0.3)));

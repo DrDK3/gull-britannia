@@ -81,10 +81,21 @@ export function beaufortWord(kn: number): string {
   return 'Storm';
 }
 
+/** Where the wind comes from, relative to the way the gull faces (rad, positive from the right), in words. */
+export function windSide(fromRel: number): string {
+  const d = Math.abs(fromRel);
+  if (d < 0.45) return 'Headwind';
+  if (d > Math.PI - 0.45) return 'Tailwind';
+  const side = fromRel > 0 ? 'right' : 'left';
+  if (d < 1.2) return `Ahead, ${side}`;
+  if (d > Math.PI - 1.2) return `Behind, ${side}`;
+  return `From the ${side}`;
+}
+
 /** How far ahead the gust cue looks (s), and in what steps. */
 export const GUST_LOOK = 3;
 const LOOK_STEP = 0.25;
-/** A gust worth a warning: the wind at the gull rises by this fraction of the day's wind, and by at least this much (m/s). */
+/** A gust worth a warning: the wind at the gull rises by this fraction of itself, and by at least this much (m/s). */
 const GUST_RISE = 0.12;
 const GUST_MIN = 1.2;
 
@@ -118,18 +129,14 @@ export function readWind(world: World, pos: V3, vel: V3, viewYaw: number): WindR
 export function gustAhead(world: World, pos: V3, vel: V3): { inS: number; speed: number } | undefined {
   const spec = world.windSpec;
   if (!spec || spec.gust <= 0) return undefined;
-  const base = spec.speed;
-  const nowF = world.gustFactor(pos.e, pos.n, 0);
+  // What the gust adds is measured here, where the gull is: in the lee of a roof a gust is a puff, and no cue.
+  const here = world.wind(pos.e, pos.n, pos.h);
+  const local = Math.hypot(here.e, here.n);
+  const nowF = Math.max(world.gustFactor(pos.e, pos.n, 0), 0.1);
   for (let t = LOOK_STEP; t <= GUST_LOOK + 1e-9; t += LOOK_STEP) {
-    const e = pos.e + vel.e * t;
-    const n = pos.n + vel.n * t;
-    const f = world.gustFactor(e, n, t);
-    const rise = (f - nowF) * base;
-    if (f > 1 && rise >= Math.max(GUST_MIN, GUST_RISE * base)) {
-      const here = world.wind(pos.e, pos.n, pos.h);
-      const speed = (Math.hypot(here.e, here.n) * f) / Math.max(nowF, 0.1);
-      return { inS: t, speed };
-    }
+    const f = world.gustFactor(pos.e + vel.e * t, pos.n + vel.n * t, t);
+    const speed = (local * f) / nowF;
+    if (f > 1 && speed - local >= Math.max(GUST_MIN, GUST_RISE * local)) return { inS: t, speed };
   }
   return undefined;
 }
@@ -170,7 +177,7 @@ export function gustPatches(world: World, at: { e: number; n: number }, reach = 
       let peak = true;
       for (let dj = -1; dj <= 1 && peak; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && f[(j + dj) * size + i + di]! > v) peak = false;
       if (!peak) continue;
-      out.push({ e: e0 + i * cell, n: n0 + j * cell, radius: cell * 0.95, strength: Math.min(1, rise) * 0.45 * weight });
+      out.push({ e: e0 + i * cell, n: n0 + j * cell, radius: cell * 0.95, strength: Math.min(1, rise) * 0.6 * weight });
     }
   }
   out.sort((a, b) => b.strength - a.strength);
