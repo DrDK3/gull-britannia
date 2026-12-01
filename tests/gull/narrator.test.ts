@@ -12,6 +12,8 @@ import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { M2, Mission2 } from '../../src/gull/game/m2';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
+import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
+import { FLOOR } from '../../src/gull/game/m4boat';
 import type { Mission } from '../../src/gull/game/mission';
 import { AFTER_URGENT, GAP, NOT_YET, Narrator, coverage, emptyMemory, type NarratorMemory } from '../../src/gull/game/narrator';
 import { REACTIVE } from '../../src/gull/game/story';
@@ -24,7 +26,7 @@ import { realTown } from './realtown';
 const DT = 1 / 60;
 
 interface Stage {
-  file?: 'm1' | 'm2' | 'm3';
+  file?: 'm1' | 'm2' | 'm3' | 'm4';
   /** Use the real, baked town (for places the stand-in does not have, such as Kingswear). */
   real?: boolean;
   memory?: Partial<NarratorMemory>;
@@ -40,13 +42,13 @@ interface Stage {
 
 /** Run a mission with a narrator: eight quiet seconds for the opening lines, the scene, then up to `seconds` more. */
 function run(o: Stage): Narrator {
-  const world = o.file === 'm3' ? realTown(M3_WATER) : o.real ? realTown() : m1World();
-  const m: Mission = o.file === 'm3' ? new Mission3(world).init() : o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
+  const world = o.file === 'm3' ? realTown(M3_WATER) : o.file === 'm4' ? realTown(M4_WATER) : o.real ? realTown() : m1World();
+  const m: Mission = o.file === 'm4' ? new Mission4(world).init() : o.file === 'm3' ? new Mission3(world).init() : o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
   const n = new Narrator(m, { ...emptyMemory(), ...o.memory, heard: [...(o.memory?.heard ?? [])] }).attach();
   for (const id of ['idle_nest', ...(o.mute ?? [])]) n.markPlayed(id);
   m.start();
   // File 3 opens with four lines of Mother's (the start, then the tower at 16 s): let them be heard first.
-  for (let i = 0; i < (o.file === 'm3' ? 40 : 8) * 60; i++) {
+  for (let i = 0; i < (o.file === 'm3' || o.file === 'm4' ? 40 : 8) * 60; i++) {
     m.step(DT, NO_CONTROLS);
     m.takeEvents();
   }
@@ -202,6 +204,15 @@ const SCENES: Record<string, Stage> = {
     seconds: 2,
   },
   slow_file: { seconds: 310 },
+  // File 4: the gull's feet on S-197's deck plates, beside a man stowing stores.
+  plates: {
+    file: 'm4',
+    stage: (m) => {
+      const r = m.guards.find((x) => x.id === 'rating1')!;
+      (m as Mission4).steel(v3(r.pos.e + 2, r.pos.n, FLOOR), 6);
+    },
+    seconds: 20,
+  },
 };
 
 describe('the narrator', () => {

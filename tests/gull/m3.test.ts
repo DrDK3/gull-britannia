@@ -73,7 +73,7 @@ describe('File 3: registered', () => {
   });
 
   it('comes third on the title screen, after File 2, with its briefing from the story', () => {
-    expect(OPERATIONS.map((o) => o.id)).toEqual(['m1', 'm2', 'm3']);
+    expect(OPERATIONS.map((o) => o.id).slice(0, 3)).toEqual(['m1', 'm2', 'm3']);
     expect(OPERATIONS[2]!.playable).toBe(true);
     expect(BRIEFINGS['m3']!.short).toBe(M3_STORY.briefing.brief);
     expect(BRIEFINGS['m3']!.orders.length).toBe(4);

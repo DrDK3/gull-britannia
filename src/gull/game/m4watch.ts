@@ -307,8 +307,9 @@ export class M4Watch implements StealthDirector {
     this.borovsky.say(pool('m4', 'borovsky').afterwards[0]!, 3);
     this.carried.visible = false;
     if (m.delivered || !m.wheelAboard()) return;
-    if (m.aboard()) m.putInBucket();
-    m.after(1.5, () => m.beat('m4.compromised', 0, m.inBucket ? undefined : 1));
+    // Wherever the gull is, the crew find it and put it out on the quay in a potato bucket (no harm done).
+    m.putInBucket();
+    m.after(1.5, () => m.beat('m4.compromised'));
     m.compromise(6);
   }
 
