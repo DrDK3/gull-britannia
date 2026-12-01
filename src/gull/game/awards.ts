@@ -11,6 +11,7 @@
 import type { RunFacts } from './chronicle';
 import type { Mission, Results } from './mission';
 import { COURIER_BACK, COURIER_WARNING } from './m1watch';
+import type { Mission3 } from './m3';
 import { FILE_IDS, STORY, line, type FileId, type PersonnelEntry } from './story';
 
 /** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
@@ -29,8 +30,10 @@ const committee = (file: FileId, when: string) => STORY[file].committee.find((c)
 const only = (...xs: (string | undefined | false)[]) => xs.filter((x): x is string => typeof x === 'string');
 const num = (m: Mission, key: string) => (m as unknown as Record<string, number>)[key] ?? 0;
 const guard = (m: Mission, id: string) => m.guards.find((g) => g.id === id);
+/** File 3 keeps its own account of what was earned (Mission3.earned: the glass, the list, the Wing, the net). */
+const earned3 = (id: string): AwardRule => (m) => (m as Mission3).earned().includes(id);
 
-/** The rules for each file built so far. File 3 adds `m3: { … }`. */
+/** The rules for each file built so far. */
 export const RULES: Partial<Record<FileId, FileRules>> = {
   m1: {
     awards: {
@@ -84,6 +87,22 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
         committee('m2', 'Always, last.'),
       ),
     }),
+  },
+  m3: {
+    awards: {
+      'm3.under_the_wall': earned3('m3.under_the_wall'),
+      'm3.different_legs': earned3('m3.different_legs'),
+      'm3.carbon': earned3('m3.carbon'),
+      'm3.magpie': earned3('m3.magpie'),
+      'm3.not_on_the_list': earned3('m3.not_on_the_list'),
+      'm3.wing_out': earned3('m3.wing_out'),
+      'm3.let_go': earned3('m3.let_go'),
+      'm3.read': earned3('m3.read'),
+    },
+    // The OTLIV return as Grushkov files it: nil recovered, or, if the tin went up to the College, one tin.
+    intercept: (m, _f, r) => (r.outcome === 'compromised' || (m as Mission3).watch?.tinTaken ? 0 : undefined),
+    // The Committee's two standing remarks come first, won or lost; the mission adds what this run did.
+    remarks: () => ({ first: STORY.m3.committee.filter((c) => c.when === 'Always.').map((c) => c.text), last: [] }),
   },
 };
 

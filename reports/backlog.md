@@ -30,6 +30,7 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 | F-5 | **Losing the graphics context is handled but untested.** The game pauses and rebuilds the sky and water when the browser takes the context away. No automated test forces a loss. | In Chrome DevTools: `canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()`. | S |
 | F-6 | **Pre-compiling shaders during the briefing is unmeasured.** It was added to remove the hitch at the first frame of a mission; no before-and-after timing was taken on real hardware. | Profile File 1's first second on a laptop with integrated graphics. | S |
 | F-7 | **The setup script of the cloud environment is unproven.** It runs `npm ci` when a session starts; it has not yet been through a fresh session. | Start a new cloud session on the `gull-britannia` environment. | — |
+| F-8 | **The intercept's handwritten minute does not always match the report above it.** After an unseen run File 1's report says "apart from the gulls", but Lt Voronova's minute still answers the other version: "'Several' is not a number." | File 1, unseen route, the intercept screen. | S |
 
 ## Dartmouth in 1967: known to be wrong, not yet fixed
 

@@ -6,7 +6,7 @@ A free, single-player seagull stealth comedy that runs in the browser. You are O
 
 ## Rules that do not bend
 
-1. **Free tools and assets only.** Nothing paid. Outside assets only if CC0, or CC-BY with credit added to `SOURCES.md` and the in-game credits. No new npm dependency without a strong reason; say so in your report.
+1. **Free tools and assets only.** Nothing paid. Outside assets only if CC0, or CC-BY with credit added to `SOURCES.md` and the in-game credits; a font may also be under the SIL Open Font License, with its licence file kept beside it. No new npm dependency without a strong reason; say so in your report.
 2. **Nothing irreversible.** No force-push, no history rewrite, no deleting branches. Only the lead pushes to `main`.
 3. **No third-party characters, logos or real people.** The satire is aimed at bureaucracy and authority on both sides, never at Russians as people. Guards are human, a bit bored, fond of tea.
 4. **Game logic is deterministic and DOM-free.** Everything that affects play lives in `src/gull/game/` (no three.js, no DOM, no `Math.random`, no wall clock: use `Rng`), with Vitest tests in `tests/gull/`.

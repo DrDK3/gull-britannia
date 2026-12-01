@@ -867,6 +867,11 @@ export abstract class Mission implements GullHost, GuardHost {
       this.sayLineOnce(`eat_paper_${it.kind}`, 'common.eat_paper', 0, { item: it.name.toLowerCase() });
       return;
     }
+    // A thing that is neither papers nor food (a sardine-tin lid): carried, not eaten.
+    if (!it.isFood) {
+      this.toast(`The ${it.name.toLowerCase()} is not food.`, 'info');
+      return;
+    }
     this.eatingItem = it;
     this.gull.eatingTimer = 0.9;
     this.sfx('gulp', undefined, -2);

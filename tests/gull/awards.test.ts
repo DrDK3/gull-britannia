@@ -10,6 +10,7 @@ import { Mission2 } from '../../src/gull/game/m2';
 import { Narrator } from '../../src/gull/game/narrator';
 import { M1_STORY, M2_STORY, STORY } from '../../src/gull/game/story';
 import { compromisedByClock, flightHooks, teaRoute, unseenRoute, type Flight } from './m1pilot';
+import * as F3 from './m3pilot';
 import { m1World } from './m1world';
 
 function flown(route: (w: ReturnType<typeof m1World>) => Flight): { f: Flight; rec: FileRecord } {
@@ -25,9 +26,21 @@ function flown(route: (w: ReturnType<typeof m1World>) => Flight): { f: Flight; r
 }
 const ids = (r: FileRecord) => r.awarded.map((a) => a.id);
 
+/** A File 3 route flown with a narrator listening, and what the end of the file makes of it. */
+function flown3(route: () => F3.Flight): { f: F3.Flight; rec: FileRecord } {
+  let n: Narrator | undefined;
+  F3.flightHooks.onBegin = (m) => (n = new Narrator(m).attach());
+  try {
+    const f = route();
+    return { f, rec: fileRecord(f.m, n!.chronicle.facts, f.p.results!)! };
+  } finally {
+    F3.flightHooks.onBegin = undefined;
+  }
+}
+
 describe('the end of a file', () => {
   it('has a rule for every citation and reprimand in Files 1 and 2, or a reason it cannot be decided yet', () => {
-    for (const f of ['m1', 'm2'] as const) {
+    for (const f of ['m1', 'm2', 'm3'] as const) {
       for (const p of STORY[f].personnel) {
         expect(p.id in RULES[f]!.awards, p.id).toBe(true);
         if (RULES[f]!.awards[p.id] === null) expect(NOT_DECIDED[p.id], p.id).toBeTruthy();
@@ -92,6 +105,42 @@ describe('the end of a file', () => {
 });
 
 describe('Form 7G', () => {
+  it('File 3, under the wall: the nil return, Under the Wall and Not on the List, and a File 3 page on Form 7G', () => {
+    const { rec } = flown3(F3.underTheWall);
+    expect(rec.file).toBe('m3');
+    expect(rec.outcome).toBe('complete');
+    expect(rec.intercept.body).toEqual(STORY.m3.intercept.body);
+    expect(ids(rec)).toEqual(['m3.under_the_wall', 'm3.not_on_the_list']);
+    expect(rec.undecided).toEqual([]);
+    expect(rec.debrief).toBe(STORY.m3.debrief.standard);
+    expect(rec.remarks.first).toEqual(STORY.m3.committee.filter((c) => c.when === 'Always.').map((c) => c.text));
+    const f7 = enterOnFile(emptyFile7G(), rec);
+    expect(f7.files.m3).toEqual({ awards: ['m3.under_the_wall', 'm3.not_on_the_list'], filed: 1 });
+  });
+
+  it('File 3, by the list and by the Wing: There Is Always a Carbon; Release', () => {
+    expect(ids(flown3(F3.theList).rec)).toContain('m3.carbon');
+    expect(ids(flown3(F3.theWing).rec)).toContain('m3.wing_out');
+    expect(ids(flown3(F3.theGlint).rec)).toContain('m3.magpie');
+    expect(ids(flown3(F3.inCompany).rec)).toContain('m3.different_legs');
+  });
+
+  it('File 3, loud: the ring read is a reprimand on file', () => {
+    const { rec } = flown3(F3.loudRoute);
+    expect(rec.outcome).toBe('complete');
+    expect(ids(rec)).toContain('m3.read');
+    expect(ids(rec)).not.toContain('m3.under_the_wall');
+  });
+
+  it('File 3, Compromised: the one-tin return, the Compromised debrief, and nothing on file', () => {
+    const { rec } = flown3(F3.compromisedByClock);
+    expect(rec.outcome).toBe('compromised');
+    expect(rec.intercept.body).toEqual(STORY.m3.intercept.alt![0]!.body);
+    expect(rec.debrief).toBe(STORY.m3.debrief.compromised);
+    expect(rec.awarded).toEqual([]);
+    expect(enterOnFile(emptyFile7G(), rec)).toEqual(emptyFile7G());
+  });
+
   it('enters a run: citations kept across runs in the story’s order, and a count of times filed', () => {
     const { rec: a } = flown(unseenRoute);
     const { rec: b } = flown(teaRoute);

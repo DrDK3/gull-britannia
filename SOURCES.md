@@ -76,7 +76,9 @@ Kept although not of 1967, until its replacement is built: the river boats' pont
 
 ## Assets and attribution
 
-No third-party art, sound or font files are included.
+No third-party art or sound files are included. One font is:
+
+- **Mother's handwriting** (her notes on Form 7G, and the minutes added to intercepted reports) is *Cedarville Cursive* by Kimberly Geswein, copyright 2010, under the SIL Open Font License 1.1. The font and its licence are in `src/gull/ui/fonts/`. Added on 1 December 2026 at the owner's request, so that the hand is the same on every machine.
 
 - **Gull, people, props and effects** are built in code from three.js primitives (`src/gull/view`).
 - **Sound and music** are synthesised in the browser with Web Audio from original note data (`src/gull/app/audio.ts`).

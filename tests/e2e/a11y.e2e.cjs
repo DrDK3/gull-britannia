@@ -166,6 +166,57 @@ const { check, finish } = tally();
   const kept = (await sheetIs('form')) && (await sheet()).entries.includes('m1.ghost');
   check('Form 7G from the title menu keeps the citation', kept);
 
+  // File 3's briefing, with its full dossier open (one scan for both: each scan is slow on CI).
+  await page.evaluate(() => window.__gull.game.showBriefing('m3'));
+  check('File 3: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 3: the briefing is Low Tide, at low water', /Low Tide/.test(await page.textContent('body')) && /LOW WATER/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 3 briefing, full dossier');
+
+  // File 3's end: the tin home (the operation is finished for the test; the missions suite flies it), then the
+  // intercept, the debrief and the review in order, and Form 7G with a page for File 3.
+  await clickNow(page, 'Begin operation');
+  await waitGate(page, 'ready');
+  await clickNow(page, 'Keyboard only');
+  await waitGate(page, 'flying');
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.frozen = true;
+    const m = g.mission;
+    m.skipTutorial();
+    m.delivered = true;
+    m.homeEarly = true;
+    m.completeMission(0.2);
+    for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60);
+  });
+  check('File 3: the end of the file comes up', await waitScreen(page, 'results', 15000));
+  const order3 = [];
+  for (const [kind, next] of [
+    ['intercept', 'On to the debrief'],
+    ['debrief', 'On to the review'],
+    ['review', null],
+  ]) {
+    const ok = await sheetIs(kind);
+    order3.push(ok ? (await sheet()).kind : `not ${kind}`);
+    if (kind === 'intercept') {
+      check('File 3: the intercept is the OTLIV return', /OTLIV/.test(await page.textContent('.gb-overlay')));
+      await scan('File 3 intercept');
+    }
+    if (kind === 'debrief') await scan('File 3 debrief');
+    if (next) await clickNow(page, next);
+  }
+  check('File 3: intercept, debrief and review, in that order', order3.join(' > ') === 'intercept > debrief > review', order3.join(' > '));
+  rv = await sheet();
+  check('File 3: the review files it and enters Under the Wall', rv.outcome === 'complete' && rv.done.includes('m3') && rv.entries.includes('m3.under_the_wall'), `${rv.done} | ${rv.entries.join(', ')}`);
+  await scan('File 3 review');
+  await clickNow(page, 'Form 7G');
+  check('File 3: Form 7G from its review', await sheetIs('form'));
+  const page3 = await page.evaluate(() => !!document.querySelector('[data-file="m3"]'));
+  rv = await sheet();
+  check('File 3: Form 7G has a File 3 page with its citations', page3 && rv.entries.includes('m3.under_the_wall') && rv.entries.includes('m3.not_on_the_list'), rv.entries.join(', '));
+  await scan('Form 7G, File 3 on file');
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());

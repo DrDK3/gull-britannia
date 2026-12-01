@@ -1353,7 +1353,8 @@ export class GullGame {
     const away = (p: { e: number; n: number; h: number }) => Math.hypot(p.e - g.pos.e, p.n - g.pos.n, p.h - g.pos.h);
     for (const gd of m.guards) {
       const d = away(gd.headPosition());
-      if (d > 90) continue;
+      // handoff: m3. A man who watches from far off (File 3's spotter on the tower, 140 m) keeps his label at his range.
+      if (d > Math.max(90, gd.viewRange + 20)) continue;
       const st = gd.state;
       const icon = st === GuardState.Alert ? '!' : st === GuardState.Suspicious || st === GuardState.Investigate || st === GuardState.Search ? '?' : st === GuardState.Distracted ? '…' : '';
       const onRound = gd.tagged && gd.routine.length > 1;

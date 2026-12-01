@@ -41,7 +41,40 @@ const MAT = sharedAll({
   glass: M(0xfff2b8, 0.2, { emissive: 0x403010 }),
   hullWhite: M(0xe9e6dc, 0.6),
   bottom: M(0x6b2a22, 0.7),
+  // File 3.
+  stone: M(0x8a8478, 0.95),
+  tinGold: M(0xb08a3a, 0.35, { metalness: 0.6 }),
+  silver: M(0xdfe3e6, 0.15, { metalness: 0.95 }),
+  worm: M(0x9a5a52, 0.6),
+  crab: M(0x8a4a24, 0.55),
+  bread: M(0xe2c48e, 0.85),
+  leather: M(0x5a3a24, 0.7),
 });
+
+/** A net over a roof: a mesh of tarred twine, repeated `rx` by `ry` times (a texture of its own for each). */
+function netTexture(rx: number, ry: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d')!;
+  // A faint veil of tarred twine, so that a net reads from across the harbour, and the mesh over it close to.
+  x.fillStyle = 'rgba(40, 46, 38, 0.32)';
+  x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = 'rgba(30, 34, 28, 0.95)';
+  x.lineWidth = 4;
+  for (const k of [0, 32, 64]) {
+    x.beginPath();
+    x.moveTo(k, 0);
+    x.lineTo(k, 64);
+    x.moveTo(0, k);
+    x.lineTo(64, k);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(rx, ry);
+  return t;
+}
 
 const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, shadow = true) => {
   const m = new THREE.Mesh(geo, mat);
@@ -84,7 +117,7 @@ const AMBIENT_MAX = 16;
 /** Beyond this (m from the camera) another gull is a speck: not posed, not drawn. */
 const FLOCK_RANGE = 450;
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03 };
+const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04 };
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
@@ -174,6 +207,60 @@ function buildProp(p: Prop): THREE.Object3D {
       const a = add(g, arch, new THREE.MeshStandardMaterial({ color: 0x3d5a4a, roughness: 0.8, wireframe: true }), 0, 0.06);
       a.rotation.x = 0;
       add(g, new THREE.TorusGeometry(0.1, 0.02, 4, 10), MAT.rope, 0, 0.32, 0).rotation.y = Math.PI / 2;
+      // The lid of the parlour, hinged along one side: the skipper lifts it (data.open).
+      const hinge = new THREE.Group();
+      hinge.name = 'lid';
+      hinge.position.set(0, 0.34, -0.16);
+      add(hinge, new THREE.BoxGeometry(0.3, 0.025, 0.3), MAT.darkWood, 0, 0, 0.15);
+      g.add(hinge);
+      break;
+    }
+    case 'net': {
+      // Netting over a roof, staked at the corners, with a skirt hanging down each side.
+      const w = (p.data?.w as number) ?? 10;
+      const l = (p.data?.l as number) ?? 10;
+      const map = netTexture(w / 0.9, l / 0.9);
+      const mat = new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
+      const top = new THREE.PlaneGeometry(w, l, 1, 1);
+      top.rotateX(-Math.PI / 2);
+      add(g, top, mat, 0, 0, 0, false);
+      const skirtMap = netTexture(w / 0.9, 2);
+      const skirtMat = new THREE.MeshStandardMaterial({ map: skirtMap, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
+      for (const [x, z, ry, len] of [
+        [0, -l / 2, 0, w],
+        [0, l / 2, 0, w],
+        [-w / 2, 0, Math.PI / 2, l],
+        [w / 2, 0, Math.PI / 2, l],
+      ] as const) {
+        const skirt = add(g, new THREE.PlaneGeometry(len, 1.8), skirtMat, x, -0.9, z, false);
+        skirt.rotation.y = ry;
+      }
+      for (const x of [-w / 2, w / 2]) for (const z of [-l / 2, l / 2]) add(g, new THREE.CylinderGeometry(0.04, 0.05, 0.6, 6), MAT.darkWood, x, -0.25, z);
+      break;
+    }
+    case 'peg': {
+      // A tent peg as big as a forearm, a rope from it to the net's corner.
+      const peg = add(g, new THREE.CylinderGeometry(0.05, 0.025, 0.5, 6), MAT.darkWood, 0, 0.2);
+      peg.name = 'peg';
+      add(g, new THREE.CylinderGeometry(0.012, 0.012, 1.2, 4), MAT.rope, -0.55, 0.35, 0).rotation.z = Math.PI / 2.3;
+      break;
+    }
+    case 'bollard': {
+      add(g, new THREE.CylinderGeometry(0.17, 0.2, 0.52, 12), MAT.iron, 0, 0.26);
+      add(g, new THREE.CylinderGeometry(0.23, 0.2, 0.08, 12), MAT.iron, 0, 0.56);
+      break;
+    }
+    case 'ledge': {
+      // A stone step let into the river face of the Embankment wall, a mooring ring above it.
+      const top = (p.data?.top as number) ?? 1.4;
+      const h = Math.max(0.5, top - p.pos.h);
+      add(g, new THREE.BoxGeometry(2.3, h, 2.2), MAT.stone, 0, h / 2);
+      add(g, new THREE.TorusGeometry(0.12, 0.02, 4, 10), MAT.iron, -1.1, h + 0.55, 0).rotation.y = Math.PI / 2;
+      break;
+    }
+    case 'case': {
+      add(g, new THREE.BoxGeometry(0.5, 0.36, 0.36), MAT.leather, 0, 0.18);
+      add(g, new THREE.BoxGeometry(0.2, 0.03, 0.04), MAT.iron, 0, 0.375);
       break;
     }
     case 'bench': {
@@ -326,6 +413,33 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.BoxGeometry(0.05, 0.024, 0.05), MAT.red, 0, 0.012, 0, false).rotation.y = Math.PI / 4;
       add(g, new THREE.BoxGeometry(0.012, 0.025, 0.19), MAT.canvas, 0.08, 0.012, 0, false);
       break;
+    case 'tin':
+      // A flat tobacco tin, its lid printed with a band.
+      add(g, new THREE.BoxGeometry(0.11, 0.026, 0.075), MAT.tinGold, 0, 0.013, 0, false);
+      add(g, new THREE.BoxGeometry(0.112, 0.008, 0.03), MAT.red, 0, 0.024, 0, false);
+      break;
+    case 'annex':
+      // A typed sheet: Annex A.
+      add(g, new THREE.BoxGeometry(0.21, 0.004, 0.297), MAT.paper, 0, 0.002, 0, false);
+      for (let i = 0; i < 5; i++) add(g, new THREE.BoxGeometry(0.15, 0.005, 0.008), M(0x3a3a40), 0, 0.003, -0.09 + i * 0.035, false);
+      break;
+    case 'lid':
+      add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.006, 16), MAT.silver, 0, 0.003, 0, false).scale.set(1.45, 1, 1);
+      break;
+    case 'worm':
+      add(g, new THREE.TorusGeometry(0.035, 0.007, 4, 10, Math.PI * 1.3), MAT.worm, 0, 0.007, 0, false).rotation.x = Math.PI / 2;
+      break;
+    case 'crab': {
+      const body = add(g, new THREE.SphereGeometry(0.05, 10, 5), MAT.crab, 0, 0.02, 0, false);
+      body.scale.set(1.25, 0.45, 0.95);
+      for (const x of [-1, 1]) for (const z of [-0.025, 0, 0.025]) add(g, new THREE.BoxGeometry(0.05, 0.008, 0.008), MAT.crab, x * 0.07, 0.01, z, false).rotation.z = x * 0.5;
+      break;
+    }
+    case 'sandwich':
+      add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.006, 0, false);
+      add(g, new THREE.BoxGeometry(0.098, 0.008, 0.098), M(0xc98a8a, 0.6), 0, 0.016, 0, false);
+      add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.026, 0, false);
+      break;
   }
   return g;
 }
@@ -370,6 +484,9 @@ export class MissionView {
   private readonly marchFigs = new Map<Marcher, Figure>();
   /** A boat the mission moves but does not list as a prop (the crabber two gulls follow in Mission 1). */
   private wakeBoat?: { obj: THREE.Object3D; track: { pos: V3; vel?: V3 }; yaw: number };
+  /** A spotter's man and his glass (File 3's Sorokin), if the mission has one: for the glint and the tilted cone. */
+  private readonly spotter?: { guard: Guard; spotter: { sinceGlint: number } };
+  private readonly glint?: THREE.Mesh;
   /** The Bomber Wing (the first slots) and the town's other gulls, one draw call for all of them. */
   private readonly flock: GullFlock;
   private readonly ambientSlot = new Map<string, number>();
@@ -443,6 +560,15 @@ export class MissionView {
       }
     }
     for (const mm of mission.marchers) this.marchFigs.set(mm, this.cast.figures[k++]!);
+    const sp = (mission as unknown as { spotter?: { sinceGlint: number } }).spotter;
+    const spMan = (mission as unknown as { sorokin?: Guard }).sorokin;
+    if (sp && spMan) {
+      this.spotter = { guard: spMan, spotter: sp };
+      this.glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshBasicMaterial({ color: 0xfff6d0, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending }));
+      this.glint.renderOrder = 8;
+      this.glint.visible = false;
+      this.group.add(this.glint);
+    }
     this.wornMesh = new THREE.InstancedMesh(SPLAT_GEO, MAT.poop, WORN_SPLATS * 3);
     this.wornMesh.count = 0;
     this.wornMesh.frustumCulled = false;
@@ -615,6 +741,13 @@ export class MissionView {
       if (p.kind === 'mug') {
         const mug = o.getObjectByName('mug');
         if (mug) mug.rotation.z = p.data?.spilled ? Math.PI / 2 : 0;
+      } else if (p.kind === 'lobster_pot') {
+        const lid = o.getObjectByName('lid');
+        if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
+      } else if (p.kind === 'peg') {
+        const peg = o.getObjectByName('peg');
+        const pulls = (p.data?.pulls as number) ?? 0;
+        if (peg) peg.rotation.z = pulls >= 2 ? 1.4 : pulls === 1 ? 0.35 : 0;
       }
     }
     for (const [it, { obj, glint }] of this.items) {
@@ -677,10 +810,24 @@ export class MissionView {
           f.pose(pos, yaw, P, dt);
         }
         const cone = this.cones.get(g)!;
-        cone.visible = g.tagged && camera.position.distanceToSquared(pos) < 140 * 140;
+        const glass = this.spotter?.guard === g;
+        cone.visible = g.tagged && (glass || camera.position.distanceToSquared(pos) < 140 * 140);
+        if (glass && this.glint) {
+          // His tell: the glass catches the sun every couple of seconds. Big enough to see from the Boat Float.
+          const since = this.spotter!.spotter.sinceGlint;
+          this.glint.visible = since < 0.22;
+          if (this.glint.visible) {
+            this.glint.position.copy(pos).add(v.set(Math.sin(yaw) * 0.35, 1.68, -Math.cos(yaw) * 0.35));
+            const k = Math.max(0.3, camera.position.distanceTo(this.glint.position) / 45) * (1 - since / 0.3);
+            this.glint.scale.setScalar(k);
+          }
+        }
         if (cone.visible) {
-          cone.position.copy(pos).add(v.set(0, 0.08, 0));
+          cone.position.copy(pos).add(v.set(0, glass ? 1.7 : 0.08, 0));
+          cone.rotation.order = 'YXZ';
           cone.rotation.y = -(yaw + g.headYaw);
+          // The glass looks down from its tower: its cone tilts with it.
+          cone.rotation.x = glass ? g.headPitch : 0;
           (cone.material as THREE.MeshBasicMaterial).color.set(CONE_COLOURS[g.state] ?? 0xffffff);
           const r = g.viewRange * (g.alarmTimer > 0 ? 1.25 : 1);
           cone.scale.setScalar(r / g.viewRange);
