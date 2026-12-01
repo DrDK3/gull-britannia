@@ -19,7 +19,7 @@ export const M2_STORY: FileStory = {
 
   briefing: {
     file: 'SECTION G / FILE 2',
-    dateline: 'DARTMOUTH · WEDNESDAY 7 JUNE 1967 · 18.30 HRS (CALLED FOR 10.55)',
+    dateline: 'DARTMOUTH · WEDNESDAY 7 JUNE 1967 · 18.30 HRS',
     brief:
       'S-197’s berthing orders are bound into the Inspection Order, on the lectern of the reviewing stand on the South Embankment, while Colonel Grushkov shows his garrison to a Marshal. The Adjutant, Lieutenant Voronova, watches the lectern and misses nothing.\n\nYou lead the Bomber Wing: four veterans on the hotel roof. Break the parade and she will leave it.',
     orders: ['Scout the stand and tag Voronova.', 'Signal the Wing from the Royal Castle Hotel roof.', 'Lead a strike on the parade as it passes the stand.', 'Take the Order to the Dorothy May.'],

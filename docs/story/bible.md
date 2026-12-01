@@ -40,7 +40,7 @@ Seven people above the Market on Tuesdays, resisting in principle since 1963; ne
 
 Herring gull, about six, hatched on the cider store at Bayard's Cove; recruited in 1965 after removing a sandwich from the Committee's Chairman. He never speaks or explains. The player knows him by:
 
-1. **Form G/7**, his personnel file: after each file, Mother's handwritten line and the citations and reprimands earned.
+1. **Form 7G**, his personnel file: after each file, Mother's handwritten line and the citations and reprimands earned.
 2. **What Mother notices** (`reactive.ts`).
 3. **What the other side calls him**: "a large, insolent gull" (1), "a bird with a plan" (2), "the ringed one" (3), "the passenger" (4), "the courier" (5), "him" (6).
 4. **The Wing**, who discuss him in front of him.
