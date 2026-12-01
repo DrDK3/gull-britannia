@@ -228,6 +228,8 @@ export interface MissionStats {
   calls: number;
   /** The highest the alert ladder went (0 calm … 3 alarmed). */
   alertPeak: number;
+  /** The longest fall of one of the operative's own drops that hit something (m). */
+  longestFall: number;
 }
 
 /** Hovering: in the air and slower than this (m/s), no more than this far above a cordon's top (m). */
@@ -283,6 +285,11 @@ export abstract class Mission implements GullHost, GuardHost {
   outcome: 'complete' | 'compromised' = 'complete';
   /** The mission's stealth script, if it has one. */
   director: StealthDirector | undefined;
+  /**
+   * Observers stepped after each step while running (the narrator, narrator.ts). They read; they may queue radio and
+   * speech, and must not change anything that affects play.
+   */
+  readonly watchers: { step(dt: number): void }[] = [];
   /** A clock from the fiction, if the mission has one: the HUD may show `deadlineLeft`. */
   deadline: Deadline | undefined;
   /** The most a payload can earn in this operation (scoring.ts). */
@@ -323,6 +330,7 @@ export abstract class Mission implements GullHost, GuardHost {
     shouts: 0,
     calls: 0,
     alertPeak: 0,
+    longestFall: 0,
   };
 
   private grabBuffer = 0;
@@ -623,6 +631,8 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     this.director?.tick?.(dt);
     this.tick(dt);
+    // Observers (narrator.ts): they read the step and may say something; they change nothing that is played.
+    for (const w of this.watchers) w.step(dt);
     if (this.finishTimer > 0) {
       this.finishTimer -= dt;
       if (this.finishTimer <= 0) this.finish();
@@ -1015,6 +1025,7 @@ export abstract class Mission implements GullHost, GuardHost {
       const key = this.targetKey(t);
       const n = (this.stats.hitsByTarget[key] = (this.stats.hitsByTarget[key] ?? 0) + 1);
       const fall = p.releaseH - at.h;
+      this.stats.longestFall = Math.max(this.stats.longestFall, fall);
       if (fall > 15) {
         this.stats.longDrops++;
         if (n === 1) this.stats.longFirstHits++;

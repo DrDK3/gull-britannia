@@ -44,6 +44,8 @@ import { BRIEFINGS, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, loadBindings } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
+import { Narrator } from '../game/narrator';
+import { loadNarratorMemory, saveNarratorMemory } from './storyStore';
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -200,6 +202,10 @@ export class GullGame {
   readonly messages = new MessageBus();
   /** Decides what to teach, one verb at a time (rebuilt with each mission). */
   coach?: Coach;
+  /** Mother notices: the reactive moments, the voices, the file's own beats (rebuilt with each mission). */
+  narrator?: Narrator;
+  /** What the narrator remembers across operations (saved under a versioned key). */
+  readonly narratorMemory = loadNarratorMemory();
 
   private readonly listeners = new Set<() => void>();
   private st: GameState;
@@ -506,6 +512,7 @@ export class GullGame {
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);
+    if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.objectives.find((o) => o.state === 'active' && !o.optional)?.id ?? '';
@@ -529,6 +536,8 @@ export class GullGame {
     this.builtFor = undefined;
     this.started = false;
     this.coach = undefined;
+    if (this.narrator) saveNarratorMemory(this.narratorMemory);
+    this.narrator = undefined;
     this.anchors.clear();
     this.audio.stopAll();
   }
@@ -554,6 +563,7 @@ export class GullGame {
   }
 
   private onFinished(r: Results): void {
+    saveNarratorMemory(this.narratorMemory);
     const saved: Progress = { done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     if (r.outcome !== 'compromised') {

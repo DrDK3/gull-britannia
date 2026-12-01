@@ -13,9 +13,9 @@ import { WakeTrack } from './ambient';
 import { Guard, GuardState } from './guard';
 import type { GullProfile, Perch } from './gull';
 import type { Item } from './items';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget } from './mission';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
-import { M2_STORY, bark, barks, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
+import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
@@ -110,6 +110,8 @@ export class Mission2 extends Mission {
   private passHits = 0;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
   private reformTimer = 0;
+  /** Hits on the Marshal's greatcoat: the leader's own, and the Wing's. */
+  readonly marshalHits = { leader: 0, wing: 0 };
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -253,6 +255,10 @@ export class Mission2 extends Mission {
     this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
     this.addObjective('bun', O('bun'), undefined, true);
+
+    // The Marshal's greatcoat: last in the list, so that anything over the parade hits the parade first.
+    const gen = this.general;
+    this.addTarget({ kind: 'officer', radius: 0.55, pos: () => v3(gen.pos.e, gen.pos.n, gen.pos.h + 1.45), owner: gen });
   }
 
   /**
@@ -497,7 +503,18 @@ export class Mission2 extends Mission {
     }
   }
 
-  protected override onTargetHit(t: PoopTarget): void {
+  protected override onTargetHit(t: PoopTarget, p: Poop): void {
+    if (t.owner === this.general) {
+      // The Marshal laughs. Only the Adjutant notices (beat m2.marshal_hit).
+      this.marshalHits[p.fromFlock ? 'wing' : 'leader']++;
+      if (!this.hasSaid('marshal_hit')) {
+        this.sayLineOnce('marshal_hit', 'm2.marshal_hit');
+        this.sayLine('m2.marshal_hit', 1);
+        this.say2(this.general, beat('m2.marshal_hit').lines[2]!.text, 3);
+        this.voronova.say(bark('m2', 'voronova', 'marshal'), 4);
+      }
+      return;
+    }
     if (t.kind === 'soldier') {
       (t.owner as Marcher).onHit();
       this.hitTimes.push(this.elapsed);
