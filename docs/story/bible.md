@@ -86,7 +86,6 @@ He begins by taking a paper from Borovsky's table for a chip, and ends by puttin
 **The Clerk**, Mr Leonard Widger, Clerk (Grade III), of the Kommandatura's Finance Section, who takes the Committee's minutes on Tuesdays. *Wants* one lunch, uninterrupted. *Flaw*: cannot leave a paper unfiled. Robbed (1); loses his bench (2); learns what his carbons did (5); leaves one minute unfiled and offers the gull a chip (6). Aggrieved, precise, counting.
 - "Hey. Bird. Those are STATE chips!" · "I shall minute this." · "I filed it. I file everything. It’s what I’m for."
 
-The rest of the cast are in `cast.ts`.
 
 ## Running gags and callbacks
 
