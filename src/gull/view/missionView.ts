@@ -51,15 +51,15 @@ const MAT = sharedAll({
   leather: M(0x5a3a24, 0.7),
 });
 
-/** A net over a roof: a mesh of tarred twine, one canvas texture for all of them. */
-let NET_TEX: THREE.CanvasTexture | undefined;
-function netTexture(): THREE.CanvasTexture {
-  if (NET_TEX) return NET_TEX;
+/** A net over a roof: a mesh of tarred twine, repeated `rx` by `ry` times (a texture of its own for each). */
+function netTexture(rx: number, ry: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d')!;
-  x.clearRect(0, 0, 64, 64);
-  x.strokeStyle = 'rgba(38, 44, 36, 0.95)';
+  // A faint veil of tarred twine, so that a net reads from across the harbour, and the mesh over it close to.
+  x.fillStyle = 'rgba(40, 46, 38, 0.32)';
+  x.fillRect(0, 0, 64, 64);
+  x.strokeStyle = 'rgba(30, 34, 28, 0.95)';
   x.lineWidth = 4;
   for (const k of [0, 32, 64]) {
     x.beginPath();
@@ -69,10 +69,11 @@ function netTexture(): THREE.CanvasTexture {
     x.lineTo(64, k);
     x.stroke();
   }
-  NET_TEX = new THREE.CanvasTexture(c);
-  NET_TEX.wrapS = NET_TEX.wrapT = THREE.RepeatWrapping;
-  NET_TEX.colorSpace = THREE.SRGBColorSpace;
-  return NET_TEX;
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(rx, ry);
+  return t;
 }
 
 const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, shadow = true) => {
@@ -218,17 +219,13 @@ function buildProp(p: Prop): THREE.Object3D {
       // Netting over a roof, staked at the corners, with a skirt hanging down each side.
       const w = (p.data?.w as number) ?? 10;
       const l = (p.data?.l as number) ?? 10;
-      const map = netTexture().clone();
-      map.repeat.set(w / 0.6, l / 0.6);
-      map.needsUpdate = true;
-      const mat = new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
+      const map = netTexture(w / 0.9, l / 0.9);
+      const mat = new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
       const top = new THREE.PlaneGeometry(w, l, 1, 1);
       top.rotateX(-Math.PI / 2);
       add(g, top, mat, 0, 0, 0, false);
-      const skirtMap = netTexture().clone();
-      skirtMap.repeat.set(w / 0.6, 3);
-      skirtMap.needsUpdate = true;
-      const skirtMat = new THREE.MeshStandardMaterial({ map: skirtMap, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
+      const skirtMap = netTexture(w / 0.9, 2);
+      const skirtMat = new THREE.MeshStandardMaterial({ map: skirtMap, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
       for (const [x, z, ry, len] of [
         [0, -l / 2, 0, w],
         [0, l / 2, 0, w],
