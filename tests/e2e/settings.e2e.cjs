@@ -35,6 +35,9 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
     check(`axe. ${name}: no serious or critical violation`, bad.length === 0, bad.length ? bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`).join(' | ') : `${r.passes.length} rules passed`);
   };
   const shown = (sel) => waitFor(page, (s) => !!document.querySelector(s), sel, 15000);
+  // Clicked and focused from inside the page: Playwright's own waits stop answering once axe has opened its page
+  // beside this one (lib.cjs, waitFor).
+  const tap = (sel) => page.evaluate((s) => document.querySelector(s).click(), sel);
   await drawn(page, 2);
 
   // ---------------------------------------------------------------- the weather choice
@@ -49,19 +52,19 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   await clickNow(page, 'Settings');
   await shown('.gb-settings [role="tablist"]');
   for (const id of TABS) {
-    await page.click(`#gb-stab-${id}`);
+    await tap(`#gb-stab-${id}`);
     await waitFor(page, (t) => document.querySelector('.gb-settings')?.dataset.tab === t, id, 10000);
     await scan(`settings: ${id}`);
   }
   // Keyboard: the arrow keys move between tabs.
-  await page.focus('#gb-stab-assists');
+  await page.evaluate(() => document.querySelector('#gb-stab-assists').focus());
   await page.keyboard.press('ArrowRight');
   const wrapped = await page.evaluate(() => ({ tab: document.querySelector('.gb-settings').dataset.tab, focus: document.activeElement?.id, selected: document.querySelector('#gb-stab-controls').getAttribute('aria-selected') }));
   check('tabs: ArrowRight from the last tab goes to the first, focused and selected', wrapped.tab === 'controls' && wrapped.focus === 'gb-stab-controls' && wrapped.selected === 'true', JSON.stringify(wrapped));
 
   // ---------------------------------------------------------------- remapping
   await shown('.gb-remap-table');
-  await page.click('[data-remap="flap:keys:1"]');
+  await tap('[data-remap="flap:keys:1"]');
   await page.keyboard.press('KeyE');
   await waitFor(page, () => document.querySelectorAll('tr.gb-remap-clash').length >= 2, null, 10000);
   const clash = await page.evaluate(() => ({
@@ -72,7 +75,7 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   check('remap: a key given to a second action is warned of on both rows and in words', clash.rows.includes('flap') && clash.rows.includes('interact') && /Clash/.test(clash.status) && clash.keys.includes('KeyE'), `${clash.rows.join(', ')} | ${clash.status}`);
   await scan('settings: remapping with a clash');
   // Escape while waiting: the wait ends, the card stays.
-  await page.click('[data-remap="dive:keys:0"]');
+  await tap('[data-remap="dive:keys:0"]');
   await page.keyboard.press('Escape');
   const esc = await page.evaluate(() => ({ open: !!document.querySelector('.gb-remap-table'), waiting: !!document.querySelector('.gb-remap-slot.on'), dive: window.__gull.game.input.keys.dive.join() }));
   check('remap: Escape cancels the wait and leaves the screen open, the binding as it was', esc.open && !esc.waiting && esc.dive === 'ShiftLeft,ShiftRight', JSON.stringify(esc));
@@ -82,9 +85,9 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('gull-britannia.bindings') ?? '{}').keys?.flap ?? []);
   check('remap: the new binding is saved', saved.includes('KeyE'), saved.join());
   // Hold or toggle.
-  await page.click('[data-toggle="scout"]');
+  await tap('[data-toggle="scout"]');
   check('hold or toggle: scout can be set to toggle', await page.evaluate(() => window.__gull.game.input.toggle.scout === true));
-  await page.click('[data-toggle="scout"]');
+  await tap('[data-toggle="scout"]');
   await clickNow(page, 'Reset to defaults');
   const reset = await page.evaluate(() => ({ clashes: document.querySelectorAll('tr.gb-remap-clash').length, flap: window.__gull.game.input.keys.flap.join() }));
   check('remap: reset puts the defaults back and the clash goes', reset.clashes === 0 && reset.flap === 'Space', JSON.stringify(reset));
@@ -123,11 +126,11 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   });
   await waitGate(page, 'paused');
   await shown('.gb-pause .gb-settings');
-  await page.click('#gb-stab-camera');
+  await tap('#gb-stab-camera');
   await waitFor(page, () => document.querySelector('.gb-settings')?.dataset.tab === 'camera', null, 10000);
   check('pause: the camera can be chosen in Camera and comfort', await page.evaluate(() => document.querySelectorAll('.gb-pause .gb-settings [aria-pressed]').length >= 2));
   await scan('pause: settings, camera and comfort');
-  await page.click('#gb-stab-controls');
+  await tap('#gb-stab-controls');
   await shown('.gb-pause .gb-remap-table');
   await scan('pause: settings, controls');
 
