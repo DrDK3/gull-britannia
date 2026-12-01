@@ -210,6 +210,23 @@ body,
   text-align: left;
 }
 
+/* Free flight's weather: three choices, each with its strength in words and in knots. */
+.gb-menu .gb-weather > button {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+
+.gb-weather-kn {
+  float: right;
+  font-size: 0.875rem;
+}
+
+.gb-weather-gale {
+  border-width: 3px;
+}
+
 .gb-menu .gb-row {
   display: flex;
   gap: 6px;

@@ -63,6 +63,8 @@ export interface GullSceneEnv {
   dart?: Omit<DartUpdate, 'camera' | 'time'>;
   /** Ground height (m ODN) at (e, n), to keep the camera out of buildings and hills. */
   groundAt?: (e: number, n: number) => number;
+  /** Gusts on the water (cat's paws): north, east, radius (m), strength 0 to 1. Up to 16. */
+  puffs?: readonly { n: number; e: number; radius: number; strength: number }[];
 }
 
 export class GullScene {
@@ -95,6 +97,7 @@ export class GullScene {
   private fogMix = { overcast: 0, night: 0 };
   private sunIntensity = 2.2;
   private waterLevel = 0;
+  private lastPuffs?: GullSceneEnv['puffs'];
   private dart?: DartScene;
   private lastWind = { tws: -1, twd: -1 };
   mode: GullCamera = 'chase';
@@ -385,6 +388,10 @@ export class GullScene {
       this.lastWind = { tws: env.windSpeed, twd: env.windFromDir };
     }
     const focus = g ? this.toScene(g.e, g.n, g.h) : this.camera.position.clone();
+    if (env.puffs !== this.lastPuffs) {
+      this.lastPuffs = env.puffs;
+      this.water.setPuffsNE(env.puffs ?? []);
+    }
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(g?.n ?? 0, g?.e ?? 0), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
     if (this.graphics.atmosphere && this.horizon) this.updateFogColour();
