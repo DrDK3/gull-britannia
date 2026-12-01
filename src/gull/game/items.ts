@@ -4,13 +4,17 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
 export type ItemStateId = (typeof ItemState)[keyof typeof ItemState];
 
-export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; heldScale: number }> = {
+/**
+ * `mission`: papers and the like (carried, delivered, never eaten). `shiny`: catches a spotter's eye (spotter.ts).
+ * A kind with neither `food` nor `mission` is a thing: it can be carried and dropped, not eaten.
+ */
+export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?: number; bonusName?: string; mission?: boolean; shiny?: boolean; heldScale: number }> = {
   chip: { name: 'Chip', food: 15, bonus: 25, bonusName: 'Chip bonus', heldScale: 1.3 },
   pasty: { name: 'Pasty', food: 30, bonus: 60, bonusName: 'Pasty bonus', heldScale: 0.75 },
   crust: { name: 'Bread crust', food: 6, heldScale: 1 },
@@ -18,6 +22,12 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   bun: { name: 'Saffron bun', food: 12, heldScale: 0.8 },
   dispatch: { name: 'Courier’s dispatch', mission: true, heldScale: 0.55 },
   document: { name: 'Inspection Order', mission: true, heldScale: 0.5 },
+  worm: { name: 'Lugworm', food: 8, heldScale: 1 },
+  crab: { name: 'Shore crab', food: 14, bonus: 20, bonusName: 'Crab bonus', heldScale: 0.8 },
+  sandwich: { name: 'Photographer’s sandwich', food: 25, bonus: 45, bonusName: 'Sandwich bonus', heldScale: 0.7 },
+  tin: { name: 'Tobacco tin', mission: true, heldScale: 0.6 },
+  annex: { name: 'Annex A', mission: true, heldScale: 0.5 },
+  lid: { name: 'Sardine-tin lid', shiny: true, heldScale: 0.7 },
 };
 
 export class Item {
@@ -25,6 +35,8 @@ export class Item {
   readonly name: string;
   readonly isMission: boolean;
   readonly isFood: boolean;
+  /** Catches the light: a spotter's glass goes to it (spotter.ts). */
+  readonly shiny: boolean;
   readonly food: number;
   readonly bonus: number;
   readonly bonusName: string;
@@ -41,6 +53,8 @@ export class Item {
   watched = false;
   /** Something has been put on top of it: the first pull knocks that off, noisily; the second takes it. */
   covered = false;
+  /** Out of reach for now (a tin in a pot with its lid down): it cannot be taken until the mission says so. */
+  locked = false;
   /** Where it was taken from, for the HUD ("the clerk's chips"). */
   sourceLabel: string;
   /** Seconds since the start (for bobbing on the water). */
@@ -57,7 +71,8 @@ export class Item {
     this.kind = kind;
     this.name = k.name;
     this.isMission = !!k.mission;
-    this.isFood = !k.mission;
+    this.isFood = !k.mission && k.food !== undefined;
+    this.shiny = !!k.shiny;
     this.food = k.food ?? 0;
     this.bonus = k.bonus ?? 0;
     this.bonusName = k.bonusName ?? '';
@@ -69,7 +84,7 @@ export class Item {
   }
 
   isGrabbable(): boolean {
-    return this.state === ItemState.Placed || this.state === ItemState.Loose;
+    return (this.state === ItemState.Placed || this.state === ItemState.Loose) && !this.locked;
   }
 
   hold(): void {

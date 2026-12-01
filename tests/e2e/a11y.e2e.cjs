@@ -166,6 +166,14 @@ const { check, finish } = tally();
   const kept = (await sheetIs('form')) && (await sheet()).entries.includes('m1.ghost');
   check('Form 7G from the title menu keeps the citation', kept);
 
+  // File 3's briefing, with its full dossier open (one scan for both: each scan is slow on CI).
+  await page.evaluate(() => window.__gull.game.showBriefing('m3'));
+  check('File 3: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 3: the briefing is Low Tide, at low water', /Low Tide/.test(await page.textContent('body')) && /LOW WATER/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 3 briefing, full dossier');
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());

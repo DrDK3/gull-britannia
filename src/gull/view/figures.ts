@@ -101,9 +101,9 @@ export interface FigureLook {
   goggles?: boolean;
   apron?: boolean;
   /** In the right hand (shown when asked, the mug; the others always). */
-  right?: 'mug' | 'towel' | 'ladle';
+  right?: 'mug' | 'towel' | 'ladle' | 'flask' | 'net';
   /** In the left hand. */
-  left?: 'clipboard' | 'newspaper';
+  left?: 'clipboard' | 'newspaper' | 'binoculars' | 'camera';
 }
 
 const SOLDIER: FigureLook = {
@@ -171,6 +171,14 @@ export const LOOKS: Record<string, FigureLook> = {
   // The courier: a despatch rider, goggles pushed up on his cap, the satchel the dispatch lives in.
   courier: { ...SOLDIER, id: 'courier', height: 1.77, girth: 0.97, hair: PAL.hairFair, brows: 0.1, satchel: true, goggles: true, right: undefined },
   // Mrs Pascoe, the baker: apron, rolled sleeves, a tea towel, and no patience with gulls.
+  // File 3. The skipper of the Dorothy May: a fisherman's jersey, a cap, grey hair, and his flask.
+  skipper: { ...CIVILIAN, id: 'skipper', height: 1.71, girth: 1.06, shoulders: 1.04, belly: 0.35, coatColour: PAL.jersey, coatDark: 0x1b2438, legColour: 0x3a3a3e, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.5, moustache: 0, face: 1.05, rolledSleeves: true, right: 'flask' },
+  // Sgt Sorokin on St Saviour's tower: a sergeant's stripe, a clipped moustache, his binoculars.
+  sorokin: { ...SOLDIER, id: 'sorokin', height: 1.78, girth: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.5, moustache: 1, chevron: true, right: undefined, left: 'binoculars' },
+  // The Colonel's photographer: a civilian in a jacket, spectacles, a box camera on its strap.
+  photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
+  // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.
+  borovsky_net: { ...SOLDIER, id: 'borovsky_net', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, right: 'net' },
   baker: { ...CIVILIAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hat: 'scarf', coatColour: 0x6f8bb0, coatDark: 0x587499, legColour: 0x4a5f80, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, moustache: 0, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
@@ -668,6 +676,17 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     g.computeVertexNormals();
     const back = flip(g.clone());
     for (const side of [g, back]) b.add(place(side, gx + 0.02, gy - 0.2, gz - 0.02, 0, Math.PI / 2 + 0.25, 0), 0xf3f0e6, 'propR', { paint: (_x, y) => (y < gy - 0.33 && y > gy - 0.375 ? PAL.red : undefined) });
+  } else if (L.right === 'flask') {
+    // A tin flask, dented, with a cup for a lid.
+    const [gx, gy, gz] = GRIP;
+    b.add(post(0.036, 0.036, gy - 0.1, gy + 0.05, gx, gz - 0.04, 10), 0x8f948f, 'propR');
+    b.add(post(0.04, 0.038, gy + 0.05, gy + 0.1, gx, gz - 0.04, 10), 0x5b5f5a, 'propR');
+  } else if (L.right === 'net') {
+    // A shrimp net on a pole, held upright: the pole, its iron ring, and the bag of netting hanging from it.
+    const [gx, gy, gz] = GRIP;
+    b.add(post(0.014, 0.012, gy - 0.5, gy + 0.95, gx, gz - 0.02, 6), PAL.rifleWood, 'propR');
+    b.add(place(new THREE.TorusGeometry(0.13, 0.008, 4, 14), gx, gy + 1.03, gz - 0.02, Math.PI / 2, 0, 0.35), PAL.steel, 'propR');
+    b.add(place(new THREE.ConeGeometry(0.125, 0.3, 10, 1, true), gx + 0.04, gy + 0.88, gz - 0.02, Math.PI, 0, 0.35), 0xc9c4a8, 'propR');
   } else if (L.right === 'ladle') {
     const [gx, gy, gz] = GRIP;
     b.add(post(0.008, 0.008, gy - 0.4, gy + 0.05, gx, gz - 0.015, 5), PAL.steel, 'propR');
@@ -681,6 +700,19 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(box(0.006, 0.29, 0.205, x - 0.008, gy - 0.085, gz - 0.01), PAL.paper, 'propL', { flat: true });
     b.add(box(0.012, 0.03, 0.09, x - 0.01, gy + 0.075, gz - 0.01), PAL.steel, 'propL', { flat: true });
     for (let i = 0; i < 5; i++) b.add(box(0.003, 0.006, 0.15, x - 0.012, gy + 0.02 - i * 0.04, gz - 0.01), PAL.ink, 'propL', { flat: true });
+  } else if (L.left === 'binoculars') {
+    // Field glasses: two barrels and a bridge, along the line of the hand.
+    const [gx, gy, gz] = GRIP;
+    const x = -gx - 0.01;
+    for (const dx of [-0.035, 0.035]) b.add(place(post(0.024, 0.02, -0.07, 0.07, 0, 0, 8), x + dx, gy, gz - 0.03, Math.PI / 2, 0, 0), 0x22252a, 'propL');
+    b.add(box(0.05, 0.02, 0.05, x, gy, gz - 0.03), 0x3a3d42, 'propL', { flat: true });
+  } else if (L.left === 'camera') {
+    // A box camera on its strap: a black box, a lens, a finder on top.
+    const [gx, gy, gz] = GRIP;
+    const x = -gx - 0.01;
+    b.add(box(0.11, 0.12, 0.16, x, gy + 0.02, gz - 0.05), 0x1e1f22, 'propL', { flat: true });
+    b.add(place(post(0.03, 0.03, 0, 0.04, 0, 0, 10), x, gy + 0.02, gz - 0.13, Math.PI / 2, 0, 0), 0x6a6e75, 'propL');
+    b.add(box(0.04, 0.03, 0.05, x, gy + 0.095, gz - 0.06), 0x3a3d42, 'propL', { flat: true });
   } else if (L.left === 'newspaper') {
     // A newspaper, open: two pages meeting in a shallow fold, held up between the hands.
     const [gx, gy, gz] = GRIP;
@@ -972,6 +1004,15 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       }
       break;
     }
+    case 'glass':
+      // Binoculars to his eyes, both hands, elbows out.
+      pose.rot('spine', 0.04, 0, 0);
+      for (let i = 0; i < 2; i++) {
+        arm(pose, i, 1.2, 0.25, 0.72);
+        fore(pose, i, 2.15);
+        hand(pose, i, 0.15);
+      }
+      break;
     case 'look_up':
       // A hand to shade his eyes.
       pose.rot('spine', 0.07, 0, 0);
@@ -1097,6 +1138,10 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
     }
   }
   if (look.left === 'newspaper' && anim === 'sit') holdLevel(pose, HAND_CHAIN_L, I.propL, -0.32, 0, 0, 'XYZ');
+  // Field glasses point where he looks; a camera and a net pole stay upright.
+  if (look.left === 'binoculars') holdLevel(pose, HAND_CHAIN_L, I.propL, anim === 'glass' ? headPitch : -0.9, 0, 0, 'XYZ');
+  if (look.left === 'camera') holdLevel(pose, HAND_CHAIN_L, I.propL, 0, 0, 0, 'XYZ');
+  if (look.right === 'net' && anim !== 'shoo' && anim !== 'throw') holdLevel(pose, HAND_CHAIN_R, I.propR, 0.12, 0, 0, 'XYZ');
 
   // ---- the head
   pose.rot('neck', headPitch * 0.35, -headYaw * 0.4, 0, 'YXZ');

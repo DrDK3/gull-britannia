@@ -1,0 +1,67 @@
+[
+  {
+    "eval": "window.__gull.game.showBriefing('m3'); 'briefing'",
+    "wait": 2500,
+    "shot": "01_briefing"
+  },
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('m3'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const p = m.perches.find((x) => x.id === id).pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = m.perches.find((x) => x.id === id); this.run(40); return id; }, look(id, e, n) { const p = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(e - p.e, n - p.n); }, cam(p, t) { g.view.freeCamera(p, t); } }; S.m.skipTutorial(); S.m.gull.pitch = -0.35; S.run(90); 'opening'",
+    "wait": 3500,
+    "shot": "02_opening_chase"
+  },
+  {
+    "eval": "S.perch('nest', S.look('nest', -318, 392), -0.35)",
+    "wait": 3000,
+    "shot": "03_perch_nest"
+  },
+  {
+    "eval": "S.perch('dorothy:wheelhouse', S.look('dorothy:wheelhouse', -289, 383), -0.1)",
+    "wait": 3000,
+    "shot": "04_perch_wheelhouse"
+  },
+  {
+    "eval": "S.perch('wall', 0.15, 0.05); S.cam([-257, 378, 5], [-267.5, 386.5, 1.4]); 'wall'",
+    "wait": 3000,
+    "shot": "05_perch_wall"
+  },
+  {
+    "eval": "S.perch('roost', S.look('roost', -318, 392), -0.2); S.cam([-352, 382, 25], [-371, 390, 16]); 'roost'",
+    "wait": 3000,
+    "shot": "06_perch_roost"
+  },
+  {
+    "eval": "S.perch('steps', S.look('steps', -310, 390), -0.3)",
+    "wait": 3000,
+    "shot": "07_perch_steps"
+  },
+  {
+    "eval": "S.perch('pontoon', S.look('pontoon', -246, 340), -0.1)",
+    "wait": 3000,
+    "shot": "08_perch_pontoon"
+  },
+  {
+    "eval": "S.perch('mast', S.look('mast', -414, 346), 0.05)",
+    "wait": 3000,
+    "shot": "09_perch_mast"
+  },
+  {
+    "eval": "S.m.sorokin.tagged = true; S.m.watch.voronova.tagged = true; S.run(60 * 40); S.cam([-280, 368, 12], [-312, 386, -1]); 'cast'",
+    "wait": 4000,
+    "shot": "10_cast_at_work"
+  },
+  {
+    "eval": "S.perch('nest', 0, -0.2); S.cam([-406.5, 350.5, 31.2], [-413.6, 346.3, 29.6]); 'tower'",
+    "wait": 4000,
+    "shot": "11_tower_glass"
+  },
+  {
+    "eval": "const m = S.m; const w = m.wheelhouseTop; m.gull.spawn({ e: w.e, n: w.n, h: w.h + 0.3 }, Math.PI); m.gull.perch = m.perches.find((x) => x.id === 'dorothy:wheelhouse'); S.run(70); m.gull.spawn({ e: m.potAt.e, n: m.potAt.n + 0.7, h: m.potAt.h + 0.4 }, Math.PI); S.run(5); m.interact(); const h = m.home.pos; m.gull.spawn({ e: h.e, n: h.n, h: h.h + 0.3 }, 0); S.run(5); m.interact(); for (let i = 0; i < 60 * 60 && !(m.watch.pieceStarted && m.watch.pieceT > 13.6); i++) S.run(1); S.cam([-306, 377, 6], [-315.5, 388.5, 0.3]); `piece ${m.watch.pieceT.toFixed(1)}`",
+    "wait": 4000,
+    "shot": "12_set_piece"
+  },
+  {
+    "eval": "for (let i = 0; i < 60 * 40 && S.g.state.screen !== 'results'; i++) S.run(1); S.g.state.screen",
+    "wait": 3000,
+    "shot": "13_review"
+  }
+]

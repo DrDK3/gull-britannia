@@ -2,13 +2,15 @@
 import { FreeFlight } from './free';
 import { M1_CONDITIONS, Mission1 } from './m1';
 import { M2_CONDITIONS, Mission2 } from './m2';
+import { M3_CONDITIONS, Mission3 } from './m3';
 import type { Mission, MissionConditions } from './mission';
 import type { World } from './world';
 
-export const OPERATION_IDS = ['m1', 'm2', 'free'] as const;
+export const OPERATION_IDS = ['m1', 'm2', 'm3', 'free'] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 
 export function conditionsFor(id: string): MissionConditions {
+  if (id === 'm3') return M3_CONDITIONS;
   return id === 'm2' ? M2_CONDITIONS : M1_CONDITIONS;
 }
 
@@ -16,5 +18,6 @@ export function conditionsFor(id: string): MissionConditions {
 export function createMission(id: string, world: World, seed?: number): Mission {
   if (id === 'm1') return new Mission1(world, seed).init();
   if (id === 'm2') return new Mission2(world, seed).init();
+  if (id === 'm3') return new Mission3(world, seed).init();
   return new FreeFlight(world).init();
 }

@@ -1,0 +1,829 @@
+/**
+ * Mission 3 — Low Tide, in the Boat Float at spring low water.
+ *
+ * Every boat in the Boat Float is on the mud, and a search party is working through them in the order of a typed list
+ * (Annex A, on Lt Voronova's clipboard at the top of the steps). The Dorothy May is ninth. In her lobster pot is a
+ * tobacco tin holding every dispatch Section G has sent her. Bring it home to the nest before they reach her.
+ *
+ * What makes it File 3 (the level brief is docs/story/missions/m3.md):
+ * - Sgt Sorokin on St Saviour's tower reads the legs of gulls standing in his glass (spotter.ts). The ring is the
+ *   alarm. He cannot read a leg in flight, or a gull in a crowd before the crowd.
+ * - The hotel and station roofs are netted (nets.ts), and Pte Borovsky walks the Embankment with a shrimp net.
+ * - The clock is the list: a boat every seventy seconds, a boat skipped for every rung of the alert ladder (m3watch.ts).
+ *
+ * The ways to the tin, each found by watching: under the Embankment wall, out of the tower's reach, and in when the
+ * glass has moved on; in company, among the gulls feeding on the mud; the list, put in the river (the search stops for
+ * the carbon); the glint, a sardine-tin lid on a roof he sweeps; and the Wing, let out of their net to mob the search.
+ *
+ * Positions are metres east and north of the RDYC; heights are m ODN, read from the world where things stand on the
+ * town. At this water the Boat Float is dry: its bed (about −1.25 m) is ground, and so is the foot of the Embankment
+ * wall on the river side.
+ */
+import { HEAT } from './alert';
+import { Guard, GuardState } from './guard';
+import type { Perch } from './gull';
+import { Mode } from './gull';
+import { ItemState, type Item } from './items';
+import { M3Watch } from './m3watch';
+import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type Prop } from './mission';
+import { NetMan, netAt, type NetZone } from './nets';
+import { APPROACHES, type Approach } from './scoring';
+import { windOf } from './flight/wind';
+import { Spotter, type SweepPoint } from './spotter';
+import { M3_STORY, beat, fill, guardLines, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
+import { dist, dist2d, v3, type V3, type World } from './world';
+import type { Lesson } from './coach';
+
+const PI = Math.PI;
+const WEST = -PI / 2;
+
+/**
+ * Saturday 10 June 1967, 13.05 British Summer Time (12.05 UTC), two days after the new moon: a spring tide, and its
+ * low water the lowest of the month. Voronova has the tide turning at twenty-five past, so low water is put at 12.25
+ * UTC, and high water six and a quarter hours before it. The heights (5.0 and 0.2 m above chart datum) are plausible for
+ * Dartmouth at big springs, not taken from a 1967 tide table (SOURCES.md). A hazy, nearly windless noon.
+ */
+export const M3_CONDITIONS: MissionConditions = {
+  startTime: '1967-06-10T12:05:00Z',
+  windKn: 4,
+  windFromDeg: 160,
+  hwTime: '1967-06-10T06:12:00Z',
+  hwHeightM: 5.0,
+  lwHeightM: 0.2,
+  sky: 'hazy',
+};
+
+/** The water level (m ODN) at the start of File 3: low water springs, chart datum being 2.62 m below ODN. */
+export const M3_WATER = 0.2 - 2.62;
+
+/** A boat on the mud: where, which way her bow points (compass), her name, and what she is. */
+export interface BoatSpot {
+  e: number;
+  n: number;
+  yaw: number;
+  name: string;
+  kind: 'crabber' | 'trawler';
+  colour: number;
+}
+
+/**
+ * Annex A: the boats in the order of the list. The Dorothy May is ninth, at her mooring of Files 1 and 2.
+ *
+ * The town's own small boats lie stern-to along every wall of the Boat Float (src/render/boatfloat.ts), so the twelve
+ * on the list lie in three rows across the middle of the basin, four abreast: the south row from the steps westward,
+ * up the west side, the north row eastward, the Dorothy May, and the rest. Each lies with her stern away from the
+ * Dorothy May's row, where the search party stands to read her name.
+ */
+export const ANNEX_A: BoatSpot[] = [
+  { e: -304, n: 381.5, yaw: 0, name: 'BOY ARTHUR', kind: 'crabber', colour: 0x2f4a6b },
+  { e: -311, n: 381.5, yaw: 0, name: 'TWO SISTERS', kind: 'crabber', colour: 0x3b5d3a },
+  { e: -318, n: 381.5, yaw: 0, name: 'SEAFLOWER', kind: 'crabber', colour: 0x5a2f2a },
+  { e: -325, n: 381.5, yaw: 0, name: 'LADY MARGARET', kind: 'crabber', colour: 0x2c3e57 },
+  { e: -325, n: 392, yaw: PI, name: 'FAIR MORNING', kind: 'crabber', colour: 0x6b5a2a },
+  { e: -325, n: 402.5, yaw: PI, name: 'BESSIE', kind: 'crabber', colour: 0x2f5d4a },
+  { e: -318, n: 402.5, yaw: PI, name: 'ELSIE', kind: 'crabber', colour: 0x7a5a2a },
+  { e: -311, n: 402.5, yaw: PI, name: 'WENDY ANN', kind: 'trawler', colour: 0x2a4a5a },
+  { e: -318, n: 392, yaw: 0.05, name: 'DOROTHY MAY', kind: 'crabber', colour: 0x7a2424 },
+  { e: -311, n: 392, yaw: PI, name: 'SILVER SPRAY', kind: 'crabber', colour: 0x4a4a52 },
+  { e: -304, n: 402.5, yaw: PI, name: 'OUR DADDY', kind: 'crabber', colour: 0x2f4a6b },
+  { e: -304, n: 392, yaw: PI, name: 'HOPE', kind: 'crabber', colour: 0x5d3a5a },
+];
+/** The Dorothy May's place on the list (from 1). */
+export const DOROTHY = 9;
+
+/**
+ * Where a person or a thing stands at (e, n), m ODN. In the Boat Float, on the mud under the Embankment wall and on
+ * the pontoon, that is what is drawn there (World.cellTop: open ground, nothing overhead, and SailSim's terrain is the
+ * river bed under the pontoon); elsewhere it is the ground people walk on (World.groundAt: not the roofs).
+ */
+export function standOn(W: World, e: number, n: number): number {
+  const inFloat = e > -338 && e < -292 && n > 366 && n < 422;
+  const riverSide = e > -268.6 && n > 300 && n < 420;
+  const pontoon = e > -256 && e < -242 && n > 310 && n < 392;
+  return inFloat || riverSide || pontoon ? W.cellTop(e, n) : W.groundAt(e, n);
+}
+
+/** Where things are (e, n). Heights come from the world. */
+export const M3 = {
+  nest: { e: -330, n: 298 },
+  /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof, his eye clear of the parapet. */
+  tower: { e: -413.6, n: 346.3, eye: 30.6 },
+  float: { eMin: -336, eMax: -294, nMin: 369, nMax: 417 },
+  /** Lt Voronova's post at the top of the Boat Float steps, the bollard she writes on, the edge she calls from. */
+  post: { e: -289.0, n: 382.4 },
+  bollard: { e: -288.4, n: 385.3 },
+  edge: { e: -290.2, n: 381.6 },
+  /** The lamp standard at the top of the steps (in the town as drawn). */
+  lamp: { e: -290, n: 388.5 },
+  /** The Royal Castle Hotel: the netted part of its roof, and the strip at its east edge that is not (the peg is there). */
+  hotelNet: { e: -374, n: 390.5, hx: 8, hy: 8.5 },
+  roost: { e: -363, n: 390 },
+  stationNet: { e: -277.5, n: 371.5, hx: 5.5, hy: 10.5 },
+  /** A stone step in the river face of the Embankment wall: out of the tower's reach and below the quay's edge. */
+  ledge: { e: -267.9, n: 386.5 },
+  /** The Embankment rail, where Borovsky walks, and the river beyond the wall (where paper floats). */
+  rail: { e: -270.6 },
+  river: { e: -252, n: 384 },
+  /** The passenger ferry pontoon: the Colonel, a photographer, and a bollard. */
+  grushkov: { e: -246.4, n: 344.2 },
+  photographer: { e: -246.4, n: 338.6 },
+  cameraCase: { e: -245.6, n: 337.4 },
+  pontoonBollard: { e: -245.4, n: 349.6 },
+  /** The sardine-tin lid, lying on the Embankment pavement. */
+  sardineLid: { e: -281.5, n: 345 },
+  /** Things to eat on the mud. */
+  worms: [
+    { e: -313.5, n: 386.2 },
+    { e: -306.5, n: 401.6 },
+    { e: -326.8, n: 389.6 },
+  ],
+  crab: { e: -264.6, n: 372 },
+  /** Where the College is, for a man fetching a carbon: up the hill and out of sight past the end of the quay. */
+  college: { e: -372, n: 361 },
+};
+
+/**
+ * The tower's sweep, about 55 s round: the hotel, the Boat Float north, middle and steps, the station, the Embankment
+ * roofs and chimneys, and the middle again. The away part (station to chimneys) is the window for the Boat Float.
+ */
+function sweep(W: World): SweepPoint[] {
+  const top = (e: number, n: number, up = 0.3) => v3(e, n, W.cellTop(e, n) + up);
+  return [
+    { at: top(-370, 392), hold: 4, label: 'the hotel roof' },
+    { at: top(-312, 410), hold: 5, label: 'the Boat Float, north', watch: true },
+    { at: top(-316, 392, 1.5), hold: 6, label: 'the Boat Float, middle', watch: true },
+    { at: top(-298, 380), hold: 5, label: 'the Boat Float steps', watch: true },
+    { at: top(-282, 370), hold: 4, label: 'the station roof' },
+    { at: top(-306, 328), hold: 5, label: 'the Embankment roofs' },
+    { at: top(-338, 322), hold: 4, label: 'the chimneys' },
+    { at: top(-314, 396, 1.5), hold: 4, label: 'the Boat Float, middle', watch: true },
+  ];
+}
+
+/** File 3's words (story/m3.ts) by name. */
+const P = (id: string) => perch('m3', id);
+const O = (id: string) => objectiveText('m3', id);
+
+/** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
+const SPEAKER_IDS: Partial<Record<CastId, string>> = { borovsky: 'borovsky', dunayev: 'corporal', skipper: 'skipper', voronova: 'voronova', grushkov: 'grushkov', kulik: 'kulik', sorokin: 'sorokin' };
+
+export class Mission3 extends Mission {
+  sorokin!: Guard;
+  spotter!: Spotter;
+  borovsky!: Guard;
+  netMan!: NetMan;
+  photographer!: Guard;
+  skipper!: Npc;
+  grushkov!: Npc;
+  tin!: Item;
+  sardineLid!: Item;
+  home!: DropPoint;
+  pot!: Prop;
+  hotelNet!: Prop;
+  nets: NetZone[] = [];
+  wheelhousePerch!: Perch;
+  roostPerch!: Perch;
+  nestPerch!: Perch;
+  /** The search party, Voronova, the list, the set piece and the Wing (m3watch.ts). */
+  watch!: M3Watch;
+  /** Where the Dorothy May's wheelhouse roof and her pot are. */
+  wheelhouseTop!: V3;
+  potAt!: V3;
+  deckH = 0;
+  /** The skipper has the pot's lid up. */
+  lidOpen = false;
+  private lidDelay = 0;
+  private lidClose = 0;
+  /** Pulls on the peg of the hotel net (two free the Wing). */
+  pegPulls = 0;
+  delivered = false;
+  /** The tin was home before the party reached boat eight. */
+  homeEarly = false;
+  /** Diversions used: the list in the river, the glint, the Wing. */
+  glintUsed = false;
+  /** Times the gull stood in the glass; read by Sorokin. */
+  inGlassEver = false;
+  readByTower = false;
+  /** Netted by Borovsky, once. */
+  netted = false;
+  lunchDone = false;
+  private bounceCd = 0;
+  private readonly beatsPlayed = new Set<string>();
+  private sorokinTalk = 6;
+
+  /** File 3's lessons (coach.ts): each new rule, one sentence, when it first matters. */
+  readonly lessons: Lesson[] = [
+    {
+      id: 'glass',
+      optional: true,
+      when: (m) => (m as Mission3).spotter.inRange(m.gull.pos) && m.elapsed > 12,
+      text: 'The tower reads the legs of a gull standing in his glass: fly while it is on you.',
+      done: (m, s) => s.shown > 9 || (m as Mission3).spotter.passedOver > 0,
+    },
+    {
+      id: 'tag',
+      optional: true,
+      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 120),
+      text: 'Keep {scout} on Lt Voronova until she is tagged.',
+      done: (m) => m.objectiveState('scout') !== 'active',
+    },
+    {
+      id: 'tin',
+      optional: true,
+      when: (m) => (m as Mission3).lidOpen && !m.beak && (m as Mission3).nearDorothy(8),
+      text: 'The lid is up: get beak-close to the pot and {interact}.',
+      done: (m) => (m as Mission3).tin.state !== ItemState.Placed,
+    },
+    {
+      id: 'annex',
+      optional: true,
+      when: (m) => m.beak?.kind === 'annex',
+      text: 'Over the river, {interact} lets the list go.',
+      done: (m) => m.beak?.kind !== 'annex',
+    },
+    {
+      id: 'shiny',
+      optional: true,
+      when: (m) => m.beak?.kind === 'lid',
+      text: 'Over a roof in his sweep, {interact} drops the lid.',
+      done: (m) => m.beak?.kind !== 'lid',
+    },
+    {
+      id: 'peg',
+      optional: true,
+      when: (m) => (m as Mission3).nearPeg() && !(m as Mission3).watch.wingFree,
+      text: '{interact} pulls the peg. It takes two.',
+      done: (m) => (m as Mission3).watch.wingFree,
+    },
+  ];
+
+  constructor(world: World, seed = 1967) {
+    super(world, seed);
+    // A near calm at low water: 4 kn from the south-south-east, too light to kite in (the gull cannot hang still and
+    // watch the glass from the air); drops barely drift. Hazy and still is what makes the Boat Float smell.
+    world.setWind(windOf(M3_CONDITIONS, seed));
+  }
+
+  private g(p: { e: number; n: number }): number {
+    return standOn(this.world, p.e, p.n);
+  }
+
+  private top(p: { e: number; n: number }): number {
+    return this.world.cellTop(p.e, p.n);
+  }
+
+  protected setup(): void {
+    this.id = 'm3';
+    this.title = M3_STORY.title;
+    this.parTime = 420;
+    const W = this.world;
+
+    // The nest, on the flat roof above the South Embankment: it looks north over the Boat Float.
+    const nest = v3(M3.nest.e, M3.nest.n, this.top(M3.nest));
+    this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
+    this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
+    this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
+    this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);
+
+    // Twelve boats on the mud, in the order of the list.
+    ANNEX_A.forEach((b, i) => this.addBoat(b, i));
+    const dm = ANNEX_A[DOROTHY - 1]!;
+    const fe = Math.sin(dm.yaw);
+    const fn = Math.cos(dm.yaw);
+    this.potAt = v3(dm.e - fe * 3, dm.n - fn * 3, this.deckH);
+    this.pot = this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: { ...this.potAt }, yaw: dm.yaw, data: { open: false } });
+    this.wheelhouseTop = v3(dm.e + fe * 1.5, dm.n + fn * 1.5, this.deckH + 1.9);
+    this.wheelhousePerch = this.addPerch('dorothy:wheelhouse', this.wheelhouseTop, P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
+    // The tin, in the pot under the bait. Out of reach until the skipper has the lid up.
+    this.tin = this.addItem('tin', v3(this.potAt.e, this.potAt.n, this.potAt.h + 0.12), dm.yaw, 'the Dorothy May’s pot');
+    this.tin.locked = true;
+    // The skipper, aboard, mending a pot on the afterdeck.
+    const sk = v3(dm.e - fe * 1.2 + fn * 0.8, dm.n - fn * 1.2 - fe * 0.8, this.deckH);
+    this.skipper = { id: 'skipper', style: 'sailor', pos: sk, yaw: dm.yaw + PI * 0.75, anim: 'stir', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    this.npcs.push(this.skipper);
+
+    // Perches. The wheelhouse is above; the others give a view of something.
+    const ledge = M3.ledge;
+    const ledgeTop = 1.4;
+    // Built out from the wall's face (the box runs back into the wall, so that no gap shows between them).
+    this.addProp({ id: 'ledge', kind: 'ledge', pos: v3(ledge.e - 0.6, ledge.n, -1.6), yaw: 0, data: { top: ledgeTop }, solids: [{ solid: this.box(ledge.e - 0.6, ledge.n, 0, 1.15, 1.1, -1.6, ledgeTop), dh0: 0, dh1: 0 }] });
+    this.addPerch('wall', v3(ledge.e, ledge.n, ledgeTop), P('wall').name, P('wall').hint);
+    this.roostPerch = this.addPerch('roost', W.highestNear(M3.roost.e, M3.roost.n, 1), P('roost').name, P('roost').hint);
+    this.addPerch('steps', W.highestNear(M3.lamp.e, M3.lamp.n, 1), P('steps').name, P('steps').hint);
+    const pb = M3.pontoonBollard;
+    const pbh = this.g(pb);
+    this.addProp({ id: 'pontoon-bollard', kind: 'bollard', pos: v3(pb.e, pb.n, pbh), yaw: 0, solids: [{ solid: this.cyl(pb.e, pb.n, 0.2, pbh, pbh + 0.6), dh0: 0, dh1: 0 }] });
+    this.addPerch('pontoon', v3(pb.e, pb.n, pbh + 0.6), P('pontoon').name, P('pontoon').hint);
+    // The Wendy Ann's mast: a view of the whole Boat Float, and of the tower. (It is in his sweep.)
+    const wa = ANNEX_A.find((b) => b.kind === 'trawler')!;
+    const mastTop = this.boatDeck(wa) + 6.6;
+    this.addPerch('mast', v3(wa.e + Math.sin(wa.yaw) * 1.2, wa.n + Math.cos(wa.yaw) * 1.2, mastTop), 'Wendy Ann’s mast', 'The whole Boat Float, and the tower. He sweeps it.');
+
+    // The nets: the Wing's roof at the hotel, and the station's.
+    const hn = M3.hotelNet;
+    const sn = M3.stationNet;
+    this.nets.push({ id: 'hotel', label: 'the hotel roof', ...hn, above: this.g({ e: hn.e, n: hn.n - hn.hy - 6 }) + 6 });
+    this.nets.push({ id: 'station', label: 'the station roof', ...sn, above: this.g({ e: sn.e - sn.hx - 3, n: sn.n }) + 3.5 });
+    // Each net is drawn over the highest point of its roof.
+    const roofTop = (z: { e: number; n: number; hx: number; hy: number }) => {
+      let h = -Infinity;
+      for (let de = -z.hx; de <= z.hx; de += 1) for (let dn = -z.hy; dn <= z.hy; dn += 1) h = Math.max(h, W.cellTop(z.e + de, z.n + dn));
+      return h + 0.3;
+    };
+    this.hotelNet = this.addProp({ id: 'hotel-net', kind: 'net', pos: v3(hn.e, hn.n, roofTop(hn)), yaw: 0, data: { w: hn.hx * 2, l: hn.hy * 2 } });
+    this.addProp({ id: 'station-net', kind: 'net', pos: v3(sn.e, sn.n, roofTop(sn)), yaw: 0, data: { w: sn.hx * 2, l: sn.hy * 2 } });
+    // The peg that holds the net's east edge down, a step from the strip of roof a gull can stand on.
+    const rp = this.roostPerch.pos;
+    const peg = { e: Math.max(rp.e - 1.1, hn.e + hn.hx), n: rp.n };
+    this.addProp({ id: 'peg', kind: 'peg', pos: v3(peg.e, peg.n, this.top(peg)), yaw: 0, data: { pulls: 0 } });
+
+    // The bollard at the top of the steps, where the list is put down to be written on.
+    const bo = M3.bollard;
+    const boh = this.g(bo);
+    this.addProp({ id: 'bollard', kind: 'bollard', pos: v3(bo.e, bo.n, boh), yaw: 0, solids: [{ solid: this.cyl(bo.e, bo.n, 0.2, boh, boh + 0.6), dh0: 0, dh1: 0 }] });
+
+    // The Colonel and his photographer on the pontoon; the photographer's lunch on his camera case.
+    const gr = M3.grushkov;
+    this.grushkov = { id: 'grushkov', style: 'officer', pos: v3(gr.e, gr.n, this.g(gr)), yaw: PI, anim: 'salute', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    this.npcs.push(this.grushkov);
+    const cc = M3.cameraCase;
+    const cch = this.g(cc);
+    this.addProp({ id: 'camera-case', kind: 'case', pos: v3(cc.e, cc.n, cch), yaw: 0.3, solids: [{ solid: this.box(cc.e, cc.n, 0, 0.25, 0.18, cch, cch + 0.36), dh0: 0, dh1: 0 }] });
+    const sandwich = this.addItem('sandwich', v3(cc.e, cc.n, cch + 0.37), 0.4, 'the photographer’s camera case');
+    const ph = new Guard('photographer', 'The photographer', this, this.rng);
+    ph.civilian = true;
+    ph.style = 'civilian';
+    ph.label = 'the photographer';
+    ph.viewRange = 9;
+    ph.canThrow = false;
+    const pp = M3.photographer;
+    ph.area = { eMin: pp.e - 1.5, eMax: pp.e + 1.5, nMin: pp.n - 2, nMax: pp.n + 2 };
+    ph.routine = [
+      { ...pp, yaw: 0, wait: 7, anim: 'read', label: 'frames the Colonel', watch: true },
+      { ...pp, yaw: 0.6, wait: 4, anim: 'idle', label: 'winds on' },
+    ];
+    ph.routineText = ph.routineLabels().join(' · ');
+    ph.lines = { suspicious: ['Shoo. Not in the picture.'], alert: ['My sandwich!'], return: ['Hold it, Colonel.'] };
+    this.photographer = this.addGuard(ph);
+    ph.guardedItem = sandwich;
+    sandwich.watched = true;
+
+    // The sardine-tin lid on the Embankment, and things to eat on the mud.
+    const sl = M3.sardineLid;
+    this.sardineLid = this.addItem('lid', v3(sl.e, sl.n, this.g(sl) + 0.01), 0.7, 'the Embankment');
+    for (const w of M3.worms) this.addItem('worm', v3(w.e, w.n, this.g(w) + 0.02), this.rng.next() * 2 * PI, 'the mud');
+    this.addItem('crab', v3(M3.crab.e, M3.crab.n, this.g(M3.crab) + 0.03), 0.8, 'the foot of the wall');
+
+    // Sgt Sorokin on the tower. His own eyes do nothing: the glass is the rule (spotter.ts).
+    const tw = M3.tower;
+    const stand = tw.eye - 1.75;
+    const so = new Guard('sorokin', 'Sgt Sorokin', this, this.rng);
+    so.label = 'the tower';
+    so.offDuty = true;
+    so.canThrow = false;
+    so.groundOverride = () => stand;
+    this.spotter = new Spotter(this, v3(tw.e, tw.n, tw.eye), sweep(W));
+    so.viewRange = this.spotter.range;
+    so.fovDeg = this.spotter.widthDeg;
+    so.routine = this.spotter.routineFor(tw);
+    so.routineText = so.routineLabels().join(' · ');
+    so.lines = { ...so.lines, ...guardLines(pool('m3', 'sorokin')) };
+    this.sorokin = this.addGuard(so);
+    this.spotter.syncGuard(so);
+
+    // Private Borovsky, the Anti-Gull Section: the Embankment rail, the station's net, the steps.
+    const b = new Guard('borovsky_net', 'Pte. Borovsky', this, this.rng);
+    b.label = 'the net man';
+    b.viewRange = 16;
+    b.walkSpeed = 1.3;
+    b.canThrow = false;
+    b.area = { eMin: -292, eMax: -268, nMin: 330, nMax: 392 };
+    const r = M3.rail.e;
+    b.routine = [
+      { e: r, n: 338, yaw: 0, wait: 4, anim: 'look_up', label: 'the rail, south', say: pool('m3', 'borovsky').calm[0] },
+      { e: r, n: 362, yaw: WEST, wait: 5, anim: 'look_up', label: 'the station’s net' },
+      { e: r, n: 378, yaw: 0, wait: 4, anim: 'idle', label: 'the rail, north' },
+      { e: -286.6, n: 387.2, yaw: WEST, wait: 5, anim: 'look_up', label: 'the steps', say: pool('m3', 'borovsky').calm[3] },
+      { e: r, n: 370, yaw: PI, wait: 3, anim: 'idle', label: 'back down the rail' },
+    ];
+    b.routineText = b.routineLabels().join(' · ');
+    b.lines = { ...b.lines, ...guardLines(pool('m3', 'borovsky')) };
+    this.borovsky = this.addGuard(b);
+    this.netMan = new NetMan(b);
+
+    // Everybody else, the list and its clock (m3watch.ts).
+    this.watch = new M3Watch(this);
+    this.director = this.watch;
+
+    // Objectives.
+    this.addObjective('takeoff', O('takeoff'));
+    this.addObjective('scout', O('scout'), () => this.watch.voronova.headPosition(), true, 'hidden');
+    this.addObjective('boat', O('boat'), this.wheelhouseTop, false, 'hidden');
+    this.addObjective('tin', O('tin'), () => (this.tin.state === ItemState.Placed ? this.tin.pos : undefined), false, 'hidden');
+    this.addObjective('home', O('home'), this.home.pos, false, 'hidden');
+    this.addObjective('wing', O('wing'), this.roostPerch.pos, true, 'hidden');
+    this.addObjective('lunch', O('lunch'), undefined, true, 'hidden');
+  }
+
+  /** A boat on the mud, her hull and wheelhouse solid, sitting where she grounded. */
+  private addBoat(b: BoatSpot, i: number): void {
+    const ground = this.g(b);
+    const big = b.kind === 'trawler';
+    const free = big ? 1.0 : 0.95;
+    const sit = ground + 0.35;
+    const deck = sit + free;
+    if (i === DOROTHY - 1) this.deckH = deck;
+    const fe = Math.sin(b.yaw);
+    const fn = Math.cos(b.yaw);
+    const id = i === DOROTHY - 1 ? 'dorothy' : `boat-${i + 1}`;
+    // Box solids take their yaw from east, anticlockwise: a bow at compass `yaw` has its length along −yaw.
+    const solids: Prop['solids'] = [
+      { solid: this.box(b.e, b.n, -b.yaw, 1.7, 5, ground - 0.2, deck), dh0: 0, dh1: 0 },
+      { solid: this.box(b.e + fe * 1.5, b.n + fn * 1.5, -b.yaw, 0.9, 1.0, deck, deck + 1.9), dh0: 0, dh1: 0 },
+    ];
+    if (big) solids.push({ solid: this.cyl(b.e + fe * 1.2, b.n + fn * 1.2, 0.1, deck, deck + 6.6), dh0: 0, dh1: 0 });
+    this.addProp({ id, kind: b.kind, pos: v3(b.e, b.n, sit), yaw: b.yaw, data: { name: b.name, colour: b.colour, aground: true, list: i + 1 }, solids });
+  }
+
+  /** The deck height of a boat on the list. */
+  boatDeck(b: BoatSpot): number {
+    return this.g(b) + 0.35 + (b.kind === 'trawler' ? 1.0 : 0.95);
+  }
+
+  // ------------------------------------------------------------------ the beats
+
+  /** Play a beat of the script: radio lines on the radio, `aloud` lines over the speaker's head, a few seconds apart. */
+  beat(id: string, from = 0, only?: number): void {
+    const b = beat(id);
+    let delay = 0;
+    b.lines.forEach((l, i) => {
+      if (i < from || (only !== undefined && i !== only)) return;
+      if (l.aloud) {
+        const who = SPEAKER_IDS[l.speaker] ?? l.speaker;
+        const show = () => this.sayAloud(who, l.text);
+        if (delay <= 0) show();
+        else this.after(delay, show);
+        delay += Math.max(2.6, l.text.length / 15);
+      } else {
+        const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority } as MissionEvent;
+        if (delay <= 0) this.events.push(e);
+        else this.after(delay, () => this.events.push(e));
+      }
+    });
+  }
+
+  /** A beat that is played once in the operation, whatever sets it off again. */
+  beatOnce(id: string, from = 0): void {
+    if (this.beatsPlayed.has(id)) return;
+    this.beatsPlayed.add(id);
+    this.beat(id, from);
+  }
+
+  hasPlayed(id: string): boolean {
+    return this.beatsPlayed.has(id);
+  }
+
+  /** A line said aloud by someone in the scene (a speech bubble). */
+  sayAloud(who: string, text: string, t = 3.4): void {
+    const g = this.guards.find((x) => x.id === who || (who === 'borovsky' && x.id === 'borovsky_net'));
+    if (g) {
+      g.say(text, t);
+      return;
+    }
+    const n = this.npcs.find((x) => x.id === who);
+    if (n) n.speech = { text, t };
+  }
+
+  // ------------------------------------------------------------------ the flight
+
+  protected override onStart(): void {
+    this.music('mission');
+    this.beat('m3.start');
+    this.after(16, () => this.beatOnce('m3.sorokin'));
+  }
+
+  /** The gull is on the Dorothy May (her wheelhouse, or her deck). */
+  onDorothy(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Ground) return false;
+    if (g.perch === this.wheelhousePerch) return true;
+    return dist2d(g.pos, ANNEX_A[DOROTHY - 1]!) < 4.6 && g.pos.h > this.deckH - 0.2;
+  }
+
+  onWheelhouse(): boolean {
+    const g = this.gull;
+    return g.mode === Mode.Ground && dist2d(g.pos, this.wheelhouseTop) < 1.3 && Math.abs(g.pos.h - 0.3 - this.wheelhouseTop.h) < 0.6;
+  }
+
+  nearDorothy(r: number): boolean {
+    return dist(this.gull.pos, this.potAt) < r;
+  }
+
+  nearPeg(): boolean {
+    const p = this.props.find((x) => x.id === 'peg')!;
+    return dist(this.gull.pos, p.pos) < 2.2;
+  }
+
+  protected override tick(dt: number): void {
+    const g = this.gull;
+    const W = this.watch;
+    if (this.objectiveState('takeoff') === 'active' && g.isAirborne() && g.timeInMode > 0.3) {
+      this.completeObjective('takeoff');
+      this.setObjective('scout', 'active');
+      this.setObjective('boat', 'active');
+      this.setObjective('lunch', 'active');
+      this.setObjective('wing', 'active');
+    }
+    this.tickSpotter(dt);
+    this.tickNets(dt);
+    this.tickLid(dt);
+    // Where Mother has something to say about where the gull is.
+    const hotel = M3.hotelNet;
+    if (Math.hypot(g.pos.e - hotel.e, g.pos.n - hotel.n) < 75 && this.elapsed > 8) this.beatOnce('m3.nets');
+    if (this.elapsed > 20 && g.isAirborne() && Math.abs(g.pos.e - M3.rail.e) < 60 && g.pos.n > 300 && g.pos.n < 420) this.beatOnce('m3.wall');
+    if (Math.hypot(g.pos.e - M3.tower.e, g.pos.n - M3.tower.n) < 40) this.beatOnce('m3.padre');
+    if (this.objectiveState('boat') === 'active' && this.onDorothy()) {
+      this.completeObjective('boat');
+      this.setObjective('tin', 'active');
+      this.beat('m3.boat');
+    }
+    // The lunch objective points at the nearest thing to eat, or home with food in the beak.
+    if (this.objectiveState('lunch') === 'active') {
+      if (this.beak?.isFood) this.setObjectiveTarget('lunch', this.home.pos);
+      else this.setObjectiveTarget('lunch', undefined);
+    }
+    for (const n of this.npcs) n.phase += dt;
+    if (this.delivered && !this.completed && W.pieceDone()) this.completeMission(3);
+  }
+
+  /** The tower's glass: the rule, what it does to the level, and how it looks to the HUD. */
+  private tickSpotter(dt: number): void {
+    const s = this.spotter;
+    const so = this.sorokin;
+    s.update(dt);
+    s.syncGuard(so);
+    for (const e of s.events) {
+      if (e.kind === 'in_glass') {
+        this.inGlassEver = true;
+        if (!this.readByTower) this.beatOnce('m3.in_glass');
+      } else if (e.kind === 'read') this.onRead();
+      else if (e.kind === 'shiny') {
+        this.glintUsed = this.glintUsed || this.sardineLid.state !== ItemState.Placed;
+        so.say(pool('m3', 'sorokin').extra!['glint']![0]!, 3);
+        if (this.glintUsed) this.beatOnce('m3.glint');
+      }
+    }
+    s.events.length = 0;
+    // His glass, for the HUD's ring: a man taking an interest while it is reading the gull. (Only on the ring: his
+    // own suspicion stays at nothing, or the Guard would make a question of it.)
+    const reading = this.readByTower ? 1 : s.progress > 0 ? Math.min(s.progress / Math.max(s.need, 0.1), 1) : 0;
+    so.seesGull = s.inGlass;
+    const n = this.noticers.find((x) => x.id === so.id);
+    if (n) {
+      n.strength = reading;
+      n.noticing = reading > 0;
+      n.sees = s.inGlass;
+    }
+    // What he mutters, now and then, from up there.
+    this.sorokinTalk -= dt;
+    if (this.sorokinTalk <= 0) {
+      this.sorokinTalk = 9 + this.rng.next() * 8;
+      const p = pool('m3', 'sorokin');
+      so.say(this.rng.pick(this.readByTower ? p.afterwards : s.progress > 0 ? p.suspicious : p.calm), 3);
+    }
+  }
+
+  /** Sorokin has read the ring: straight to the alarm. */
+  private onRead(): void {
+    if (this.readByTower) return;
+    this.readByTower = true;
+    this.stats.spotted++;
+    if (this.beak?.isMission) {
+      this.stats.carryingSeen = true;
+      this.stats.cleanEscape = false;
+    }
+    this.toast(toast('m3', 'read'), 'bad');
+    this.banner('READ', 'bad', 2.4);
+    this.sfx('alert', undefined, -2);
+    this.sorokin.say(pool('m3', 'sorokin').alarmed[0]!, 3.5);
+    this.beatOnce('m3.read');
+    // Straight to "alarmed".
+    const want = 80 - this.alert.heat;
+    if (want > 0) this.raiseAlert('spotted', want);
+    else this.raiseAlert('spotted', HEAT.spotted);
+    // The shout carries down: everybody on the Boat Float is on edge, looking higher and further, for a while.
+    for (const gd of this.guards) if (gd !== this.sorokin && !gd.civilian && !gd.offDuty) gd.alarmTimer = Math.max(gd.alarmTimer, 25);
+  }
+
+  /** The nets: no footing on a netted roof; Borovsky's net; the peg. */
+  private tickNets(dt: number): void {
+    const g = this.gull;
+    this.bounceCd = Math.max(this.bounceCd - dt, 0);
+    const z = g.mode === Mode.Ground ? netAt(this.nets, g.pos) : undefined;
+    if (z && this.bounceCd <= 0) {
+      this.bounceCd = 1;
+      g.takeOff(this);
+      this.toast(`No footing: ${z.label} is netted.`, 'warn');
+      this.beatOnce('m3.nets');
+    }
+    const ev = this.netMan.update(dt, g, this.running);
+    if (ev === 'caught') {
+      this.netted = true;
+      this.sfx('bonk', g.pos, -2, 0.7);
+      this.banner('NETTED', 'warn', 2);
+      this.beat('m3.borovsky_net');
+    } else if (ev === 'released') {
+      // He has done his duty, as he understands it. From now on he sees nothing.
+      this.borovsky.offDuty = true;
+      this.borovsky.suspicion = 0;
+      if (this.borovsky.state !== GuardState.Routine) this.borovsky.enter(GuardState.Return);
+    }
+  }
+
+  /** The skipper lifts the lid of his pot for a gull on his wheelhouse, and puts it down when it has gone. */
+  private tickLid(dt: number): void {
+    const W = this.watch;
+    const busy = W.pieceStarted;
+    if (!busy && this.onWheelhouse()) {
+      this.lidDelay += dt;
+      this.lidClose = 8;
+      if (!this.lidOpen && this.lidDelay > 0.8) {
+        this.lidOpen = true;
+        this.skipper.anim = 'point';
+        this.skipper.speech = { text: pool('m3', 'skipper').suspicious[1]!, t: 3 };
+        this.sfx('grab', this.potAt, -10, 0.6);
+      }
+    } else {
+      this.lidDelay = 0;
+      if (this.lidOpen) {
+        this.lidClose -= dt;
+        if (this.lidClose <= 0 || busy || this.tin.state !== ItemState.Placed) {
+          this.lidOpen = false;
+          this.skipper.anim = 'stir';
+        }
+      }
+    }
+    this.pot.data = { open: this.lidOpen };
+    if (this.tin.state === ItemState.Placed) this.tin.locked = !this.lidOpen;
+  }
+
+  override onLanded(water: boolean): void {
+    if (water) return;
+    if (netAt(this.nets, this.gull.pos)) this.bounceCd = 0;
+  }
+
+  // ------------------------------------------------------------------ interaction
+
+  override interact(): void {
+    if (this.running && !this.beak && !this.watch.wingFree && this.nearPeg()) {
+      this.pullPeg();
+      return;
+    }
+    super.interact();
+  }
+
+  private pullPeg(): void {
+    this.pegPulls++;
+    const peg = this.props.find((x) => x.id === 'peg')!;
+    peg.data = { pulls: this.pegPulls };
+    this.sfx('bonk', peg.pos, -4, 1.4);
+    if (this.pegPulls === 1) {
+      this.toast('The peg gives a little. Once more.', 'info');
+      return;
+    }
+    this.nets[0]!.off = true;
+    this.hotelNet.visible = false;
+    this.completeObjective('wing');
+    this.watch.freeTheWing();
+  }
+
+  override prompt(): string {
+    if (this.running && !this.beak && !this.watch.wingFree && this.nearPeg()) return this.pegPulls ? '{interact} Pull the peg again' : '{interact} Pull the peg';
+    const it = this.beak;
+    if (this.running && it?.kind === 'annex' && this.world.isWater(this.gull.pos.e, this.gull.pos.n)) return '{interact} Let go of Annex A, into the river';
+    if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
+    return super.prompt();
+  }
+
+  protected override onTagged(g: Guard): void {
+    if (g === this.watch.voronova && this.objectiveState('scout') === 'active') {
+      this.completeObjective('scout');
+      this.beat('m3.tagged');
+      this.watch.showClock();
+    }
+  }
+
+  protected override onItemGrabbed(it: Item): void {
+    if (it === this.tin) {
+      if (this.objectiveState('boat') === 'active') this.completeObjective('boat');
+      this.completeObjective('tin');
+      this.setObjective('home', 'active');
+      this.beatOnce('m3.got_tin');
+      this.skipper.anim = 'stir';
+      this.skipper.speech = { text: pool('m3', 'skipper').alarmed[2]!, t: 3 };
+    }
+  }
+
+  protected override onFoodSecured(): void {
+    if (this.lunchDone) return;
+    this.lunchDone = true;
+    this.completeObjective('lunch');
+  }
+
+  protected override onItemDelivered(it: Item): void {
+    if (it !== this.tin) return;
+    this.delivered = true;
+    this.homeEarly = this.watch.boat < 8;
+    this.completeObjective('home');
+    this.beat('m3.home');
+    this.watch.onTinHome();
+  }
+
+  /** Tests: straight past the take-off. */
+  skipTutorial(): void {
+    if (this.objectiveState('takeoff') !== 'active') return;
+    this.completeObjective('takeoff');
+    for (const id of ['scout', 'boat', 'lunch', 'wing']) this.setObjective(id, 'active');
+  }
+
+  // ------------------------------------------------------------------ the review
+
+  override primaryDone(): boolean {
+    return this.delivered;
+  }
+
+  /** Any of the diversions: the list in the river, the glint, the Wing. */
+  get diversions(): number {
+    return (this.watch.listDrowned > 0 ? 1 : 0) + (this.glintUsed ? 1 : 0) + (this.watch.wingFree ? 1 : 0);
+  }
+
+  /** Seen (or read) is a Hooligan; a diversion, a Saboteur; a question, a Shadow; nothing, a Ghost. */
+  override approach(): Approach {
+    const s = this.stats;
+    if (s.spotted > 0) return APPROACHES.hooligan;
+    if (s.watcherHits > 0 || this.diversions > 0) return APPROACHES.saboteur;
+    if (s.questions > 0) return APPROACHES.shadow;
+    return APPROACHES.ghost;
+  }
+
+  protected override resultLines(): [string, number][] {
+    const lines: [string, number][] = [['The tin brought home to the nest', this.delivered ? 500 : 0]];
+    if (this.delivered && this.homeEarly) lines.push(['Not on the list: home before boat eight', 100]);
+    return lines;
+  }
+
+  protected override remarks(): string[] {
+    const r: string[] = [];
+    for (const c of M3_STORY.committee) {
+      if (c.when === 'Always.') r.push(c.text);
+      else if (c.when === 'The Wing was freed.' && this.watch.wingFree) r.push(c.text);
+      else if (c.when === 'Annex A was put in the river.' && this.watch.listDrowned > 0) r.push(c.text);
+      else if (c.when === 'The ring was read.' && this.readByTower) r.push(c.text);
+    }
+    return r;
+  }
+
+  override debriefText(): string {
+    return M3_STORY.debrief.standard;
+  }
+
+  /** A Ghost who was home early is A+; unseen with a diversion is an A; seen is a B at best. */
+  override gradeBands(): GradeBand[] {
+    return [
+      [1550, 'A+', 'Distinguished Gull Cross'],
+      [1300, 'A', 'Exemplary'],
+      [900, 'B', 'Satisfactory'],
+      [600, 'C', 'Adequate, with Reservations'],
+      [0, 'D', 'Under Review'],
+    ];
+  }
+
+  /** The personnel file's entries this run has earned (story/m3.ts `personnel`), for whoever files them. */
+  earned(): string[] {
+    const out: string[] = [];
+    if (this.delivered && !this.inGlassEver) out.push('m3.under_the_wall');
+    if (this.spotter.passedOver > 0 && !this.readByTower) out.push('m3.different_legs');
+    if (this.watch.listDrowned > 0) out.push('m3.carbon');
+    if (this.glintUsed) out.push('m3.magpie');
+    if (this.homeEarly) out.push('m3.not_on_the_list');
+    if (this.watch.wingFree) out.push('m3.wing_out');
+    if (this.netted) out.push('m3.let_go');
+    if (this.readByTower) out.push('m3.read');
+    return out;
+  }
+
+  /** The words of a toast with a count in it ("Search: boat 6 of 9"). */
+  listToast(n: number): string {
+    return fill(toast('m3', 'list'), { n });
+  }
+}
+
+/** A guard the gull could tag from here: untagged, in range and in plain sight. */
+function guardInSight(m: Mission, id: string, range: number): boolean {
+  const gd = m.guards.find((x) => x.id === id);
+  if (!gd || gd.tagged) return false;
+  const eye = m.gull.eye();
+  const head = gd.headPosition();
+  if (Math.hypot(head.e - eye.e, head.n - eye.n, head.h - eye.h) > range) return false;
+  return m.lineOfSight(eye, head);
+}
