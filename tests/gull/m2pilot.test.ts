@@ -96,6 +96,8 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   const flownDir = sense === 'with' ? marchDir : -marchDir;
   const startN = (flownDir > 0 ? Math.min(m.anchorN, m.anchorN - marchDir * 6) : Math.max(m.anchorN, m.anchorN - marchDir * 6)) - flownDir * 75;
   expect(p.takeOff()).toBe(true);
+  // Line up early: a gull banks into a turn and takes a moment to settle on a line, so come onto it from well back.
+  expect(p.flyTo(v3(lineE, startN - flownDir * 40, RUN_H + 3), 10, 60)).toBe(true);
   expect(p.flyTo(v3(lineE, startN, RUN_H + 3), 10, 60)).toBe(true);
   note(`at the start of the run, n ${g.pos.n.toFixed(0)}; head at ${m.anchorN.toFixed(0)}`);
 
@@ -105,10 +107,13 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   let released = 0;
   let headN = NaN;
   for (let i = 0; i < 40 * 60 && Math.abs(g.pos.n - endN) > 8 && m.brokenCount === 0; i++) {
-    // Steer for a point on the line ahead (it pulls the gull onto the line), holding the run height.
+    // Steer for a point on the line ahead (it pulls the gull onto the line), holding the run height. As a bomber
+    // does, it puts the drop marker on the line, not itself: in a crosswind the drops drift, so it flies upwind of it.
     const aheadN = g.pos.n + flownDir * 25;
     const dh = RUN_H - g.pos.h;
-    p.look(Math.atan2(lineE - g.pos.e, aheadN - g.pos.n), Math.max(-0.35, Math.min(0.35, dh * 0.08)));
+    const mark = m.dropPrediction();
+    const off = mark && !mark.onTarget ? lineE - mark.point.e : lineE - g.pos.e;
+    p.look(Math.atan2(off, aheadN - g.pos.n), Math.max(-0.35, Math.min(0.35, dh * 0.08)));
     const pred = m.dropPrediction();
     const press = !!pred?.onTarget && m.inZone() && g.payload > 0 && released < 2;
     if (press) {

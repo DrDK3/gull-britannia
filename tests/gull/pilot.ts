@@ -40,9 +40,18 @@ export class Pilot {
     return until ? until() : true;
   }
 
-  /** Move the mouse towards this heading and pitch, for one step. */
+  /**
+   * Move the mouse towards this heading and pitch, for one step. In the air the heading is where the pilot wants to
+   * go over the ground: like a player who has learnt the wind, it heads a little into a crosswind (it reads the wind
+   * the gull is in, which a player sees as drift).
+   */
   look(yaw: number, pitch: number): void {
     const g = this.g;
+    if (g.mode === Mode.Air && g.airSpeed > 3) {
+      const w = g.wind;
+      const cross = w.e * Math.cos(yaw) - w.n * Math.sin(yaw);
+      yaw -= Math.asin(clamp(cross / g.airSpeed, -0.6, 0.6));
+    }
     g.look(clamp(wrap(yaw - g.yaw), -LOOK_RATE * DT, LOOK_RATE * DT), clamp(pitch - g.pitch, -LOOK_RATE * DT, LOOK_RATE * DT));
   }
 
@@ -68,7 +77,9 @@ export class Pilot {
       const dn = to.n - g.pos.n;
       const flat = Math.hypot(de, dn);
       if (flat < radius) return true;
-      const dh = to.h - g.pos.h;
+      // Like a player, it keeps clear of a roof in its way: over whatever stands on the line ahead, by a couple of
+      // metres, until it is past.
+      const dh = Math.max(to.h, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - g.pos.h;
       // Aim a little above or below the level to correct height, never steeply.
       this.look(Math.atan2(de, dn), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
       const c: Partial<GullControls> = {};
@@ -81,6 +92,15 @@ export class Pilot {
       each?.();
     }
     return false;
+  }
+
+  /** The highest thing standing on the line ahead (m ODN), out to `reach` metres along (de, dn). */
+  clearance(de: number, dn: number, reach: number): number {
+    const g = this.g;
+    const w = this.m.world;
+    let top = -Infinity;
+    for (let s = 2; s <= reach; s += 1.5) top = Math.max(top, w.cellTop(g.pos.e + de * s, g.pos.n + dn * s));
+    return top;
   }
 
   /** Come down onto a perch: approach above it, then R (landing assist) with the view on it. */

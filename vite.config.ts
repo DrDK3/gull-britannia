@@ -27,5 +27,8 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // The pilot tests fly whole missions step by step: a few seconds each on an idle machine, and well past the
+    // default five when the machine is busy.
+    testTimeout: 60000,
   },
 });
