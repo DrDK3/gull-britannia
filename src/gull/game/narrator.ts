@@ -32,6 +32,9 @@ export const AFTER_URGENT = 10;
 export const PENDING = 20;
 /** Seconds before a 'cooldown' moment may play again. */
 export const COOLDOWN = 90;
+/** Seconds without progress before Mother's first nudge of a run, and between later ones. */
+export const SLOW_FIRST = 300;
+export const SLOW_AGAIN = 600;
 /** The radio's reading speed (characters a second) and the shortest line (s), as app/messages.ts has them. */
 const CPS = 15;
 const MIN_LINE = 3;
@@ -100,6 +103,8 @@ export class Narrator {
   private floatFor = 0;
   private friendsFor = 0;
   private lastProgress = 0;
+  /** How many times Mother has nudged this run. */
+  private nudges = 0;
   private outOfBounds = 0;
   private misses = 0;
   private grabs: Record<string, number> = {};
@@ -320,8 +325,11 @@ export class Narrator {
     const settled = g.mode === Mode.Ground && g.speed() < 0.6;
     this.friendsFor = settled && m.company > 0 ? this.friendsFor + dt : 0;
     if (this.friendsFor > 10) out.push('among_friends');
-    if (t - this.lastProgress > 180) {
+    // A nudge when nothing has moved for a long while: after five minutes the first time, then ten apart, so a
+    // player enjoying the view is not nagged.
+    if (t - this.lastProgress > (this.nudges === 0 ? SLOW_FIRST : SLOW_AGAIN)) {
       this.lastProgress = t;
+      this.nudges++;
       out.push('slow_file');
     }
     // Over Kingswear: the far bank, east of the river, over land.

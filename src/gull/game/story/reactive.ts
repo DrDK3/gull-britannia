@@ -380,7 +380,7 @@ export const REACTIVE: ReactiveMoment[] = [
   {
     id: 'slow_file',
     event: 'idle',
-    when: 'Three minutes without progress on any objective.',
+    when: 'Five minutes without progress on any objective; after that, ten minutes apart.',
     repeat: 'cooldown',
     variants: [say('mother', 'Take your time. The Kommandatura certainly does.', 'flavour'), say('mother', 'I’ve made a pot of tea. I shall drink it. Then I shall worry.', 'flavour')],
   },

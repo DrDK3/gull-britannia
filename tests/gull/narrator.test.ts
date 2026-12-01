@@ -177,7 +177,7 @@ const SCENES: Record<string, Stage> = {
     },
     seconds: 2,
   },
-  slow_file: { seconds: 190 },
+  slow_file: { seconds: 310 },
 };
 
 describe('the narrator', () => {

@@ -379,11 +379,24 @@ body,
   letter-spacing: 0.02em;
 }
 
-/* A note added in another hand, under the typing. */
+/*
+ * A note added in another hand, under the typing: Mother's, and Lt Voronova's minutes. Cedarville Cursive by Kimberly
+ * Geswein, SIL Open Font License 1.1 (fonts/OFL-Cedarville-Cursive.txt), so that it is the same hand on every machine.
+ * Fetched only when a screen first shows it.
+ */
+@font-face {
+  font-family: 'Cedarville Cursive';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/cedarville-cursive-latin-400.woff2') format('woff2');
+}
+
 .gb-carbon-foot,
 .gb-hand {
-  font-family: 'Segoe Script', 'Bradley Hand', 'Comic Neue', cursive;
-  font-size: 1.05rem;
+  font-family: 'Cedarville Cursive', 'Segoe Script', 'Bradley Hand', cursive;
+  font-size: 1.2rem;
+  line-height: 1.5;
   color: #1c3570;
   margin: 14px 0 4px;
 }
