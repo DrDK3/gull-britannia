@@ -16,7 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import { Rng } from './rng';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
-import { COMMON_REMARKS as REMARK, fill, line } from './story';
+import { COMMON_REMARKS as REMARK, beat, fill, tagOf, type Priority } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
@@ -36,7 +36,7 @@ export interface MissionConditions {
 }
 
 export type MissionEvent =
-  | { type: 'radio'; speaker: string; text: string; dur: number }
+  | { type: 'radio'; speaker: string; text: string; dur: number; priority?: Priority }
   | { type: 'toast'; text: string; tone: Tone }
   | { type: 'banner'; text: string; tone: Tone; dur: number }
   | { type: 'sfx'; name: string; at?: V3; gain?: number; rate?: number }
@@ -229,6 +229,8 @@ export interface MissionStats {
   calls: number;
   /** The highest the alert ladder went (0 calm … 3 alarmed). */
   alertPeak: number;
+  /** The longest fall of one of the operative's own drops that hit something (m). */
+  longestFall: number;
 }
 
 /** Hovering: in the air and slower than this (m/s), no more than this far above a cordon's top (m). */
@@ -284,6 +286,11 @@ export abstract class Mission implements GullHost, GuardHost {
   outcome: 'complete' | 'compromised' = 'complete';
   /** The mission's stealth script, if it has one. */
   director: StealthDirector | undefined;
+  /**
+   * Observers stepped after each step while running (the narrator, narrator.ts). They read; they may queue radio and
+   * speech, and must not change anything that affects play.
+   */
+  readonly watchers: { step(dt: number): void }[] = [];
   /** A clock from the fiction, if the mission has one: the HUD may show `deadlineLeft`. */
   deadline: Deadline | undefined;
   /** The most a payload can earn in this operation (scoring.ts). */
@@ -324,6 +331,7 @@ export abstract class Mission implements GullHost, GuardHost {
     shouts: 0,
     calls: 0,
     alertPeak: 0,
+    longestFall: 0,
   };
 
   private grabBuffer = 0;
@@ -510,14 +518,31 @@ export abstract class Mission implements GullHost, GuardHost {
     return undefined;
   }
 
-  say(speaker: string, text: string, dur = 5): void {
-    this.events.push({ type: 'radio', speaker, text, dur });
+  /**
+   * A line on the radio. `priority` (story/types.ts): an urgent line interrupts, a normal one waits its turn, flavour
+   * is dropped when the radio is busy and its moment has passed. Without one the controller judges by the moment.
+   */
+  say(speaker: string, text: string, dur = 5, priority?: Priority): void {
+    this.events.push({ type: 'radio', speaker, text, dur, priority });
   }
 
-  sayOnce(key: string, speaker: string, text: string, dur = 5): void {
+  sayOnce(key: string, speaker: string, text: string, dur = 5, priority?: Priority): void {
     if (this.said.has(key)) return;
     this.said.add(key);
-    this.say(speaker, text, dur);
+    this.say(speaker, text, dur, priority);
+  }
+
+  /** The `n`th line of a story beat (story/), as written: its speaker's radio label and its priority; `%holes%` from `vars`. */
+  sayLine(id: string, n = 0, vars?: Record<string, string | number>): void {
+    const l = beat(id).lines[n];
+    if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
+    this.say(tagOf(l.speaker), vars ? fill(l.text, vars) : l.text, 5, l.priority);
+  }
+
+  sayLineOnce(key: string, id: string, n = 0, vars?: Record<string, string | number>): void {
+    if (this.said.has(key)) return;
+    this.said.add(key);
+    this.sayLine(id, n, vars);
   }
 
   hasSaid(key: string): boolean {
@@ -609,6 +634,8 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     this.director?.tick?.(dt);
     this.tick(dt);
+    // Observers (narrator.ts): they read the step and may say something; they change nothing that is played.
+    for (const w of this.watchers) w.step(dt);
     if (this.finishTimer > 0) {
       this.finishTimer -= dt;
       if (this.finishTimer <= 0) this.finish();
@@ -837,7 +864,7 @@ export abstract class Mission implements GullHost, GuardHost {
       return;
     }
     if (it.isMission) {
-      this.sayOnce(`eat_paper_${it.kind}`, 'Mother', fill(line('common.eat_paper'), { item: it.name.toLowerCase() }), 3);
+      this.sayLineOnce(`eat_paper_${it.kind}`, 'common.eat_paper', 0, { item: it.name.toLowerCase() });
       return;
     }
     this.eatingItem = it;
@@ -882,7 +909,7 @@ export abstract class Mission implements GullHost, GuardHost {
       const l = Math.hypot(dir.e, dir.n, dir.h) || 1;
       it.drop(v3((dir.e / l) * 2, (dir.n / l) * 2, (dir.h / l) * 2 + 2));
       this.toast(`Dropped: ${it.name}`, 'bad');
-      if (it.isMission) this.say('Mother', line('common.dropped'), 4);
+      if (it.isMission) this.sayLine('common.dropped');
     }
   }
 
@@ -914,7 +941,7 @@ export abstract class Mission implements GullHost, GuardHost {
         this.thrown.splice(i, 1);
         this.sfx('bonk', this.gull.pos, 2, 0.8);
         this.knockGull(from, t.vel, 5);
-        this.sayOnce('cap_hit', 'Mother', line('common.cap_hit'), 4.5);
+        this.sayLineOnce('cap_hit', 'common.cap_hit');
         continue;
       }
       const hit = this.world.raycast(from, to);
@@ -1001,6 +1028,7 @@ export abstract class Mission implements GullHost, GuardHost {
       const key = this.targetKey(t);
       const n = (this.stats.hitsByTarget[key] = (this.stats.hitsByTarget[key] ?? 0) + 1);
       const fall = p.releaseH - at.h;
+      this.stats.longestFall = Math.max(this.stats.longestFall, fall);
       if (fall > 15) {
         this.stats.longDrops++;
         if (n === 1) this.stats.longFirstHits++;
@@ -1260,7 +1288,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.stats.carryingSeen = true;
       this.stats.cleanEscape = false;
     }
-    if (this.stats.spotted === 1) this.say('Mother', fill(line('common.spotted'), { who: g.name }), 5.5);
+    if (this.stats.spotted === 1) this.sayLine('common.spotted', 0, { who: g.name });
     this.raiseAlert('spotted', HEAT.spotted);
     // His whistle carries: the next man is on edge, and looks.
     this.emitNoise(g.headPosition(), 32, 'whistle', g);
@@ -1271,7 +1299,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (prev === GuardState.Alert && now === GuardState.Search) {
       this.banner('LINE OF SIGHT BROKEN', 'warn', 2);
       this.sfx('lost', undefined, -4);
-      this.sayOnce('lost_1', 'Mother', line('common.lost'), 5);
+      this.sayLineOnce('lost_1', 'common.lost');
     } else if (prev === GuardState.Search && now === GuardState.Return) this.toast(`${g.name} gave up the search`, 'good');
     else if (now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted)) {
       this.banner('SUSPICIOUS', 'warn', 1.2);
@@ -1286,13 +1314,13 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const o of this.guards) if (!o.civilian && o.guardedItem === g.guardedItem) o.discoveredTheft = true;
     if (!first) return;
     this.banner('THEFT DISCOVERED', 'warn', 2.5);
-    this.say('Mother', fill(line('common.theft'), { who: g.name }), 5);
+    this.sayLine('common.theft', 0, { who: g.name });
     this.raiseAlert('theft', HEAT.theft);
   }
 
   onItemRecovered(_g: Guard): void {
     this.stats.recoveredByGuard++;
-    this.say('Mother', line('common.recovered'), 4);
+    this.sayLine('common.recovered');
     this.raiseAlert('recovered', HEAT.recovered);
   }
 
@@ -1300,8 +1328,8 @@ export abstract class Mission implements GullHost, GuardHost {
     if (g.civilian) return;
     if (kind === 'tea' && n === 1) this.raiseAlert('tea', HEAT.tea);
     else this.raiseAlert('hit', HEAT.hit[Math.min(n, HEAT.hit.length) - 1]!);
-    if (n === 2) this.sayOnce('hit_twice', 'Mother', line('common.hit_twice'), 4);
-    else if (n === 3) this.sayOnce('hit_thrice', 'Mother', line('common.hit_thrice'), 4);
+    if (n === 2) this.sayLineOnce('hit_twice', 'common.hit_twice');
+    else if (n === 3) this.sayLineOnce('hit_thrice', 'common.hit_thrice');
   }
 
   // ------------------------------------------------------------------ gull callbacks (GullHost)
@@ -1346,7 +1374,7 @@ export abstract class Mission implements GullHost, GuardHost {
       if (this.eatingItem === it) this.eatingItem = undefined;
       it.drop(v3(0, 0, 2));
       this.toast(`Crashed! Dropped: ${it.name}`, 'bad');
-    } else if (this.stats.tumbles === 1) this.say('Mother', line('common.tumble'), 4.5);
+    } else if (this.stats.tumbles === 1) this.sayLine('common.tumble');
   }
 
   onPayloadEmpty(): void {
@@ -1354,7 +1382,7 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   onOutOfBounds(): void {
-    this.say('Mother', line('common.out_of_bounds'), 3.5);
+    this.sayLine('common.out_of_bounds');
   }
 
   /** G: signal. */

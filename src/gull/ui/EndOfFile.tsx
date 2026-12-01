@@ -1,0 +1,312 @@
+/**
+ * The end of a file, one screen at a time: the intercept (the other side's memorandum about what just happened, as a
+ * typed carbon copy), Mother's debrief, then the performance review, then the next file. Every screen can be skipped,
+ * and "Try again" is on every one of them: a retry is never more than one action away. A Compromised run goes the same
+ * way with its own debrief, and offers "Try again" first.
+ *
+ * And Form 7G, the operative's personnel file: from the review and from the title menu.
+ */
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { OPERATIONS } from '../app/briefings';
+import type { GameState, GullGame } from '../app/game';
+import type { File7G, FileRecord } from '../game/awards';
+import { fmtTime } from '../game/mission';
+import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
+import { useDialog } from './dialog';
+
+type Step = 'intercept' | 'debrief' | 'review';
+
+/** A card that takes the screen, described by its body so that a screen reader reads it on opening. */
+function Sheet({ label, className = '', onClose, body, foot }: { label: string; className?: string; onClose?: () => void; body: ReactNode; foot: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useDialog(ref, onClose);
+  return (
+    <div className="gb-overlay">
+      <div ref={ref} className={`gb-card gb-sheet ${className}`} role="dialog" aria-modal="true" aria-label={label} aria-describedby={id}>
+        {/* The body scrolls and holds no control of its own: it takes the focus so that the keyboard can scroll it. */}
+        <div className="gb-sheet-body" id={id} tabIndex={0} role="group" aria-label={label}>
+          {body}
+        </div>
+        <div className="gb-actions gb-sheet-foot">{foot}</div>
+      </div>
+    </div>
+  );
+}
+
+export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
+  const r = st.results;
+  const rec = st.record;
+  const steps: Step[] = rec ? ['intercept', 'debrief', 'review'] : ['review'];
+  const [at, setAt] = useState(0);
+  const [form, setForm] = useState(false);
+  if (!r) return null;
+  const step = steps[Math.min(at, steps.length - 1)]!;
+  const lost = r.outcome === 'compromised';
+  const next = () => setAt(at + 1);
+  const review = () => setAt(steps.length - 1);
+  const retry = (
+    <button key="retry" className={lost ? 'gb-primary' : ''} data-autofocus={lost ? true : undefined} onClick={() => game.restart()}>
+      Try again
+    </button>
+  );
+  /** The foot of the intercept and the debrief: on, skip, and try again. */
+  const onward = (what: string) =>
+    lost
+      ? [
+          retry,
+          <button key="on" onClick={next}>
+            {what}
+          </button>,
+          <button key="skip" onClick={review}>
+            Skip to the review
+          </button>,
+        ]
+      : [
+          <button key="on" className="gb-primary" data-autofocus onClick={next}>
+            {what}
+          </button>,
+          <button key="skip" onClick={review}>
+            Skip to the review
+          </button>,
+          retry,
+        ];
+
+  if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
+
+  if (step === 'intercept' && rec) {
+    const i = rec.intercept;
+    return (
+      <Sheet
+        key="intercept"
+        label={`Intercepted: ${rec.title}`}
+        className="gb-dossier gb-carbon"
+        onClose={review}
+        body={
+          <>
+            <div className="gb-stamp">Intercepted · carbon copy</div>
+            <p className="gb-carbon-head">{i.heading}</p>
+            <div className="gb-carbon-body">
+              {i.body.map((l, k) => (
+                <p key={k}>{l}</p>
+              ))}
+            </div>
+            {i.footnote && <p className="gb-carbon-foot">{i.footnote}</p>}
+          </>
+        }
+        foot={onward('On to the debrief')}
+      />
+    );
+  }
+
+  if (step === 'debrief' && rec) {
+    return (
+      <Sheet
+        key="debrief"
+        label={`Debrief: ${rec.title}`}
+        className="gb-dossier"
+        onClose={review}
+        body={
+          <>
+            <div className="gb-stamp">{lost ? 'Debrief · compromised' : 'Debrief'}</div>
+            <h2>{rec.title}</h2>
+            <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
+            <p className="gb-signed">MOTHER, for the Committee</p>
+          </>
+        }
+        foot={onward('On to the review')}
+      />
+    );
+  }
+
+  const idx = OPERATIONS.findIndex((o) => o.id === r.missionId);
+  // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
+  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable) : undefined;
+  const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
+  return (
+    <Sheet
+      key="review"
+      label={`${lost ? 'Compromised' : 'Performance review'}: ${r.title}`}
+      className="gb-dossier gb-results"
+      onClose={() => game.toTitle()}
+      body={
+        <>
+          <div className="gb-stamp">{lost ? 'Compromised' : 'Performance review'}</div>
+          <h2>{r.title}</h2>
+          <div className="gb-grade">
+            <span className="gb-grade-letter">{r.grade}</span>
+            <span>
+              {r.gradeTitle}
+              <br />
+              <span className="gb-fine">
+                {r.total} points · {fmtTime(r.time)} · highest alert: {r.alertPeak}
+              </span>
+            </span>
+          </div>
+          {lost && <p className="gb-approach">The operation was lost. The operative was not. Nothing is filed, and the dispatch will be on that table again tomorrow.</p>}
+          {!lost && r.approach && (
+            <p className="gb-approach" data-approach={r.approach.id}>
+              <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
+            </p>
+          )}
+          <table>
+            <tbody>
+              {r.lines.map(([label, pts], i) => (
+                <tr key={i}>
+                  <td>{label}</td>
+                  <td className="gb-pts">{pts}</td>
+                </tr>
+              ))}
+              <tr className="gb-total">
+                <td>Total</td>
+                <td className="gb-pts">{r.total}</td>
+              </tr>
+            </tbody>
+          </table>
+          <h3 className="gb-h">Remarks of the Committee</h3>
+          {remarks.map((x, i) => (
+            <p key={i} className="gb-remark">
+              {x}
+            </p>
+          ))}
+          {rec ? (
+            <>
+              <h3 className="gb-h">Entered on Form 7G</h3>
+              {lost ? (
+                <p className="gb-fine">Nothing is entered for a Compromised operation.</p>
+              ) : rec.awarded.length ? (
+                <ul className="gb-entries" data-entries>
+                  {rec.awarded.map((a) => (
+                    <Entry key={a.id} a={a} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="gb-fine">Nothing this time. The Committee notes the operative’s attendance.</p>
+              )}
+            </>
+          ) : (
+            r.debrief && <p className="gb-debrief">{r.debrief}</p>
+          )}
+        </>
+      }
+      foot={
+        lost ? (
+          <>
+            {retry}
+            {rec && <button onClick={() => setForm(true)}>Form 7G</button>}
+            <button onClick={() => game.toTitle()}>Back to the files</button>
+          </>
+        ) : (
+          <>
+            {nextOp ? (
+              <button className="gb-primary" data-autofocus onClick={() => game.showBriefing(nextOp.id)}>
+                Proceed to File {OPERATIONS.indexOf(nextOp) + 1}: {nextOp.title}
+              </button>
+            ) : (
+              <button className="gb-primary" data-autofocus onClick={() => game.toTitle()}>
+                Back to the files
+              </button>
+            )}
+            {retry}
+            {rec && <button onClick={() => setForm(true)}>Form 7G</button>}
+            {nextOp && <button onClick={() => game.toTitle()}>Title screen</button>}
+          </>
+        )
+      }
+    />
+  );
+}
+
+function Entry({ a, fresh = false }: { a: PersonnelEntry; fresh?: boolean }) {
+  return (
+    <li className={`gb-entry gb-entry-${a.kind}`} data-entry={a.id}>
+      <span className="gb-entry-kind">{a.kind === 'citation' ? 'Citation' : 'Reprimand'}:</span> <b>{a.title}.</b> {a.text}
+      {fresh && <span className="gb-entry-new"> (new)</span>}
+    </li>
+  );
+}
+
+/**
+ * Form 7G: Section G's personnel file on the operative. The standing particulars, then a page for each file played:
+ * citations and reprimands, the line the Kommandatura added to Private Borovsky's record, what was left in the pot,
+ * the garrison's description of the gull, and Mother's note in her own hand.
+ */
+export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRecord; onClose: () => void }) {
+  const f: File7G = st.personnel;
+  const played = FILE_IDS.filter((id) => (f.files[id]?.filed ?? 0) > 0);
+  const fresh = new Set(record?.outcome === 'complete' ? record.awarded.map((a) => a.id) : []);
+  return (
+    <Sheet
+      label="Form 7G: personnel file"
+      className="gb-dossier gb-form7g"
+      onClose={onClose}
+      body={
+        <>
+          <div className="gb-stamp">{PERSONNEL_FILE.form}</div>
+          <dl className="gb-form-particulars">
+            {PERSONNEL_FILE.lines.map((l) => {
+              const at = l.indexOf(': ');
+              return (
+                <div key={l}>
+                  <dt>{l.slice(0, at)}</dt>
+                  <dd>{l.slice(at + 2)}</dd>
+                </div>
+              );
+            })}
+          </dl>
+          {!played.length && <p className="gb-fine">No operations on file. The Committee awaits developments.</p>}
+          {played.map((id) => {
+            const s = STORY[id];
+            const e = f.files[id]!;
+            const got = s.personnel.filter((p) => e.awards.includes(p.id));
+            const cites = got.filter((p) => p.kind === 'citation');
+            const reps = got.filter((p) => p.kind === 'reprimand');
+            const total = s.personnel.filter((p) => p.kind === 'citation').length;
+            return (
+              <section key={id} className="gb-form-file" data-file={id}>
+                <h3 className="gb-h">
+                  File {s.number}: {s.title}
+                </h3>
+                <p className="gb-fine">
+                  {s.district}. Filed {e.filed === 1 ? 'once' : `${e.filed} times`}. Citations on file: {cites.length} of {total}.
+                </p>
+                {got.length ? (
+                  <ul className="gb-entries">
+                    {[...cites, ...reps].map((a) => (
+                      <Entry key={a.id} a={a} fresh={fresh.has(a.id)} />
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="gb-fine">No citations. No reprimands. Present.</p>
+                )}
+                <dl className="gb-form-lines">
+                  <div>
+                    <dt>Record of Pte G. Borovsky, extract</dt>
+                    <dd>{s.borovskyFile}</dd>
+                  </div>
+                  <div>
+                    <dt>Left in the pot</dt>
+                    <dd>{s.pot}</dd>
+                  </div>
+                  <div>
+                    <dt>Described by the Kommandatura as</dt>
+                    <dd>{s.garrisonNote}</dd>
+                  </div>
+                </dl>
+                <p className="gb-hand">
+                  <span className="gb-sr">Mother’s note, by hand: </span>
+                  {s.mothersNote} <span className="gb-hand-sig">M.</span>
+                </p>
+              </section>
+            );
+          })}
+        </>
+      }
+      foot={
+        <button className="gb-primary" data-autofocus onClick={onClose}>
+          Close the file
+        </button>
+      }
+    />
+  );
+}

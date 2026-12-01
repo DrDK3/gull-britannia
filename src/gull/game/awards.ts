@@ -1,0 +1,193 @@
+/**
+ * The end of a file, as the story writes it: the other side's account (the intercept), the citations and reprimands
+ * for Form 7G, and the Committee's standing remarks. Decided from the mission's state and the run's chronicle
+ * (chronicle.ts), by rules kept here by file id, so a new file adds its own without touching the others.
+ *
+ * A Compromised run is filed with nothing: no citation, no reprimand, no line in anybody's record.
+ *
+ * Also Form 7G itself: the operative's personnel file as the browser keeps it (versioned), and how a run is entered
+ * on it. DOM-free.
+ */
+import type { RunFacts } from './chronicle';
+import type { Mission, Results } from './mission';
+import { COURIER_BACK, COURIER_WARNING } from './m1watch';
+import { FILE_IDS, STORY, line, type FileId, type PersonnelEntry } from './story';
+
+/** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
+export type AwardRule = ((m: Mission, f: RunFacts) => boolean) | null;
+
+/** What a file needs here: a rule for each of its personnel entries, and which intercept to show. */
+export interface FileRules {
+  awards: Record<string, AwardRule>;
+  /** Which of the intercept's `alt` bodies to use (its index), or undefined for the main body. */
+  intercept?: (m: Mission, f: RunFacts, r: Results) => number | undefined;
+  /** The Committee's standing remarks: put before and after the mission's own. */
+  remarks?: (m: Mission, f: RunFacts, r: Results) => { first: string[]; last: string[] };
+}
+
+const committee = (file: FileId, when: string) => STORY[file].committee.find((c) => c.when === when)?.text;
+const only = (...xs: (string | undefined | false)[]) => xs.filter((x): x is string => typeof x === 'string');
+const num = (m: Mission, key: string) => (m as unknown as Record<string, number>)[key] ?? 0;
+const guard = (m: Mission, id: string) => m.guards.find((g) => g.id === id);
+
+/** The rules for each file built so far. File 3 adds `m3: { … }`. */
+export const RULES: Partial<Record<FileId, FileRules>> = {
+  m1: {
+    awards: {
+      'm1.tea_leaf': (m) => (m.stats.hitsByTarget['tea:borovsky'] ?? 0) > 0,
+      'm1.laundry_day': (_m, f) => !!f.distractions['borovsky']?.includes('uniform'),
+      'm1.nothing_unusual': (_m, f) => f.deliveredUndiscovered,
+      'm1.ghost': (m) => m.stats.spotted === 0 && m.stats.questions === 0,
+      'm1.standing_order_4': (_m, f) => f.firstFood !== undefined && (f.firstGrab['dispatch'] === undefined || f.firstFood < f.firstGrab['dispatch']!),
+      'm1.lunch_on_the_wing': (_m, f) => f.lunchOnTheWing,
+      'm1.bakers_dozen': (m, f) => f.pastySeen && m.stats.food.some((x) => x.kind === 'pasty'),
+      'm1.before_pudding': (_m, f) => f.firstGrab['dispatch'] !== undefined && f.firstGrab['dispatch']! < COURIER_BACK - COURIER_WARNING,
+      'm1.long_drop': (m) => m.stats.longestFall >= 25,
+      'm1.fish_received': null,
+      'm1.seen': (m) => m.stats.spotted >= 3,
+      'm1.paper': (_m, f) => f.paperBites.includes('dispatch'),
+      'm1.hobby': (m) => (guard(m, 'borovsky')?.hitsTaken ?? 0) >= 3,
+    },
+    intercept: (m, f, r) => {
+      if (r.outcome === 'compromised') return 2;
+      if (m.stats.carryingSeen) return 1;
+      if (!f.distractions['borovsky']?.length && m.stats.teaHits === 0 && m.stats.guardHits === 0) return 0;
+      return undefined;
+    },
+    remarks: (_m, _f, r) => ({
+      first: r.outcome === 'complete' ? only(committee('m1', 'Always.')) : [],
+      last: only(committee('m1', 'Always, last.')),
+    }),
+  },
+  m2: {
+    awards: {
+      'm2.about_to_receive': (_m, f) => f.scramblesAtFirstBreak === 1,
+      'm2.before_the_marshal': (m) => {
+        const h = (m as unknown as { marshalHits?: { leader: number; wing: number } }).marshalHits;
+        return !!h && h.leader + h.wing > 0;
+      },
+      'm2.contribution': (m) => m.stats.flockHits >= 12,
+      'm2.bun_fight': (_m, f) => f.takenInChaos.includes('bun'),
+      'm2.eyes_front': (_m, f) => f.paperBeforeStrike,
+      'm2.fresh_tea': null,
+      'm2.glory_to': null,
+      'm2.reform': (m) => num(m, 'brokenCount') >= 2,
+      'm2.embankment': (_m, f) => (f.said[line('m2.miss')] ?? 0) > 0,
+      'm2.counted': (m) => (guard(m, 'voronova')?.spottedEvents ?? 0) >= 2,
+    },
+    intercept: (m) => (num(m, 'brokenCount') === 0 ? 0 : undefined),
+    remarks: (m, f, r) => ({
+      first: [],
+      last: only(
+        r.outcome === 'complete' && f.scrambles > 0 && committee('m2', 'The Wing was signalled.'),
+        r.outcome === 'complete' && num(m, 'brokenCount') === 0 && committee('m2', 'The Order was taken without a strike.'),
+        committee('m2', 'Always, last.'),
+      ),
+    }),
+  },
+};
+
+/** Personnel entries whose condition the game cannot decide yet, and why. */
+export const NOT_DECIDED: Record<string, string> = {
+  'm1.fish_received': 'The mackerel in the pot (beat m1.mackerel) is not built.',
+  'm2.fresh_tea': 'The samovar errand (Design C2.2) is not built.',
+  'm2.glory_to': 'The banner and its guy-rope (Design C2.3) are not built.',
+};
+
+/** The other side's account of the run, as the intercept screen sets it. */
+export interface InterceptView {
+  heading: string;
+  body: string[];
+  footnote?: string;
+}
+
+/** Everything the end of a file shows, beyond the mission's own review. */
+export interface FileRecord {
+  file: FileId;
+  title: string;
+  number: number;
+  outcome: 'complete' | 'compromised';
+  intercept: InterceptView;
+  debrief: string;
+  /** Committee remarks to put before and after the review's own. */
+  remarks: { first: string[]; last: string[] };
+  /** Citations and reprimands earned this run (none when Compromised), in the story's order. */
+  awarded: PersonnelEntry[];
+  /** Entries this run could not be judged on (not yet built). */
+  undecided: string[];
+}
+
+/** The story's account of a finished run: what the end-of-file screens show, and what goes on Form 7G. */
+export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord | undefined {
+  const file = (FILE_IDS as string[]).includes(m.id) ? (m.id as FileId) : undefined;
+  if (!file) return undefined;
+  const story = STORY[file];
+  const rules = RULES[file];
+  const lost = r.outcome === 'compromised';
+  const alt = rules?.intercept?.(m, facts, r);
+  const i = story.intercept;
+  const body = alt !== undefined && i.alt?.[alt] ? i.alt[alt]!.body : i.body;
+  const awarded: PersonnelEntry[] = [];
+  const undecided: string[] = [];
+  for (const p of story.personnel) {
+    const rule = rules?.awards[p.id];
+    if (!rule) {
+      undecided.push(p.id);
+      continue;
+    }
+    if (!lost && rule(m, facts)) awarded.push(p);
+  }
+  return {
+    file,
+    title: story.title,
+    number: story.number,
+    outcome: r.outcome,
+    intercept: { heading: i.heading, body, footnote: i.footnote },
+    debrief: r.debrief,
+    remarks: rules?.remarks?.(m, facts, r) ?? { first: [], last: [] },
+    awarded,
+    undecided,
+  };
+}
+
+// ------------------------------------------------------------------ Form 7G
+
+/** One file's page in Form 7G. */
+export interface File7GEntry {
+  /** Citations and reprimands ever earned on this file (ids, in the story's order). */
+  awards: string[];
+  /** Times the file has been completed. */
+  filed: number;
+}
+
+/** The operative's personnel file, as kept between visits. */
+export interface File7G {
+  version: 1;
+  files: Partial<Record<FileId, File7GEntry>>;
+}
+
+export const emptyFile7G = (): File7G => ({ version: 1, files: {} });
+
+/** Read a stored Form 7G, or undefined if it is not one this version understands. */
+export function readFile7G(raw: unknown): File7G | undefined {
+  if (!raw || typeof raw !== 'object' || (raw as { version?: unknown }).version !== 1) return undefined;
+  const files = (raw as { files?: unknown }).files;
+  const out = emptyFile7G();
+  if (!files || typeof files !== 'object') return out;
+  for (const id of FILE_IDS) {
+    const e = (files as Record<string, unknown>)[id] as Partial<File7GEntry> | undefined;
+    if (!e || typeof e !== 'object') continue;
+    const known = new Set(STORY[id].personnel.map((p) => p.id));
+    out.files[id] = { awards: Array.isArray(e.awards) ? e.awards.filter((a): a is string => typeof a === 'string' && known.has(a)) : [], filed: typeof e.filed === 'number' && e.filed > 0 ? Math.floor(e.filed) : 0 };
+  }
+  return out;
+}
+
+/** Enter a run on Form 7G. A Compromised run changes nothing. Returns a new file; the old one is not touched. */
+export function enterOnFile(f: File7G, rec: FileRecord): File7G {
+  if (rec.outcome === 'compromised') return f;
+  const was = f.files[rec.file] ?? { awards: [], filed: 0 };
+  const have = new Set([...was.awards, ...rec.awarded.map((a) => a.id)]);
+  const order = STORY[rec.file].personnel.map((p) => p.id);
+  return { version: 1, files: { ...f.files, [rec.file]: { awards: order.filter((id) => have.has(id)), filed: was.filed + 1 } } };
+}

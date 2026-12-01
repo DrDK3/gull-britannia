@@ -44,6 +44,9 @@ import { BRIEFINGS, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, loadBindings } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
+import { Narrator } from '../game/narrator';
+import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
+import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
 import { loadProgress, saveProgress, type Progress } from './progress';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -157,7 +160,11 @@ export interface GameState {
   pauseTab: PauseTab;
   overlays: GuardOverlay[];
   results?: Results;
+  /** The story's account of the finished run: intercept, debrief, remarks, what goes on Form 7G (awards.ts). */
+  record?: FileRecord;
   saved: Progress;
+  /** Form 7G, the operative's personnel file, as saved. */
+  personnel: File7G;
   /** SailSim's graphics preset ('custom' when changed by hand there). */
   graphics: string;
 }
@@ -200,6 +207,10 @@ export class GullGame {
   readonly messages = new MessageBus();
   /** Decides what to teach, one verb at a time (rebuilt with each mission). */
   coach?: Coach;
+  /** Mother notices: the reactive moments, the voices, the file's own beats (rebuilt with each mission). */
+  narrator?: Narrator;
+  /** What the narrator remembers across operations (saved under a versioned key). */
+  readonly narratorMemory = loadNarratorMemory();
 
   private readonly listeners = new Set<() => void>();
   private st: GameState;
@@ -265,6 +276,7 @@ export class GullGame {
       pauseTab: 'orders',
       overlays: [],
       saved: loadProgress(),
+      personnel: loadPersonnel(),
       graphics: 'balanced',
     };
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
@@ -458,7 +470,7 @@ export class GullGame {
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op?.playable) return;
     this.audio.unlock();
-    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: BRIEFINGS[id], results: undefined });
+    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: BRIEFINGS[id], results: undefined, record: undefined });
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
     this.buildMission(id);
     void this.warmMission();
@@ -506,6 +518,7 @@ export class GullGame {
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);
+    if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.objectives.find((o) => o.state === 'active' && !o.optional)?.id ?? '';
@@ -529,6 +542,8 @@ export class GullGame {
     this.builtFor = undefined;
     this.started = false;
     this.coach = undefined;
+    if (this.narrator) saveNarratorMemory(this.narratorMemory);
+    this.narrator = undefined;
     this.anchors.clear();
     this.audio.stopAll();
   }
@@ -554,6 +569,14 @@ export class GullGame {
   }
 
   private onFinished(r: Results): void {
+    saveNarratorMemory(this.narratorMemory);
+    const m = this.mission;
+    const record = m && this.narrator ? fileRecord(m, this.narrator.chronicle.facts, r) : undefined;
+    let personnel = this.st.personnel;
+    if (record && record.outcome === 'complete') {
+      personnel = enterOnFile(personnel, record);
+      savePersonnel(personnel);
+    }
     const saved: Progress = { done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     if (r.outcome !== 'compromised') {
@@ -566,7 +589,7 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.music('results');
     this.messages.clear(true);
-    this.publish({ screen: 'results', results: r, saved, msg: this.messages.view, overlays: [] });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [] });
   }
 
   // ------------------------------------------------------------------ the gate: ready, flying, paused
@@ -945,9 +968,10 @@ export class GullGame {
   private onMissionEvent(e: MissionEvent, urgent: boolean): void {
     switch (e.type) {
       case 'radio': {
-        // A mission may set `priority` on the event itself ('urgent', 'normal', 'flavour').
-        const asked = (e as { priority?: RadioPriority }).priority;
-        this.messages.radio(e.speaker, tokenise(e.text), asked ?? (urgent ? 'urgent' : 'normal'));
+        // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
+        // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
+        const asked: RadioPriority = e.priority ?? 'normal';
+        this.messages.radio(e.speaker, tokenise(e.text), asked !== 'flavour' && urgent ? 'urgent' : asked);
         break;
       }
       case 'toast':

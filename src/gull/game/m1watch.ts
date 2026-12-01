@@ -24,7 +24,7 @@ import { Guard, GuardState, type RoutineStep } from './guard';
 import { ItemState, type Item } from './items';
 import type { M1 } from './m1';
 import type { Mission, Npc, Prop, StealthDirector } from './mission';
-import { M1_STORY, bark, guardLines, line, pool, remark } from './story';
+import { M1_STORY, bark, guardLines, pool, remark } from './story';
 import { v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -184,7 +184,7 @@ export class M1Watch implements StealthDirector {
   onAlertLevel(level: AlertLevelId, prev: AlertLevelId): void {
     const m = this.m;
     if (level <= prev) return;
-    if (level >= AlertLevel.Suspicious) m.sayOnce('alert_1', 'Mother', line('m1.alert_suspicious'), 5.5);
+    if (level >= AlertLevel.Suspicious) m.sayLineOnce('alert_1', 'm1.alert_suspicious');
     if (level >= AlertLevel.Searching && !this.posted) {
       this.posted = true;
       const c = this.corporal;
@@ -193,18 +193,18 @@ export class M1Watch implements StealthDirector {
       c.vigilance = level;
       c.say(bark('m1', 'dunayev', 'posted'), 2.5);
       c.setRoutine(this.watchRoutine());
-      m.say('Mother', line('m1.corporal'), 5.5);
+      m.sayLine('m1.corporal');
     }
     if (level >= AlertLevel.Alarmed && !this.coverOrdered) {
       this.coverOrdered = true;
-      m.say('Mother', line('m1.cover'), 6);
+      m.sayLine('m1.cover');
     }
   }
 
   onAlertTop(): void {
     if (this.courierPhase !== 'lunch') return;
     this.courierRecalled = true;
-    this.m.say('Mother', line('m1.courier_recalled'), 6);
+    this.m.sayLine('m1.courier_recalled');
     this.startReturn(COURIER_RUN);
   }
 
@@ -306,10 +306,10 @@ export class M1Watch implements StealthDirector {
           this.warned = true;
           c.speech = { text: bark('m1', 'utkin', 'bill'), t: 3.5 };
           // Only worth saying while there is still a dispatch to lose.
-          if (d.state === ItemState.Placed) m.say('Mother', line('m1.courier_bill'), 6);
+          if (d.state === ItemState.Placed) m.sayLine('m1.courier_bill');
         }
         if (left <= this.walkTime()) {
-          if (d.state === ItemState.Placed) m.say('Mother', line('m1.courier_walking'), 4.5);
+          if (d.state === ItemState.Placed) m.sayLine('m1.courier_walking');
           this.startReturn(COURIER_WALK);
         }
         break;
@@ -345,7 +345,7 @@ export class M1Watch implements StealthDirector {
           this.leaveTimer = 0;
           this.path = [this.at.laneFoot, { e: this.at.pump.e + 1.5, n: this.at.pump.n + 14 }];
           c.speech = { text: bark('m1', 'utkin', 'collected'), t: 3.5 };
-          m.say('Mother', line('m1.compromised'), 5.5);
+          m.sayLine('m1.compromised');
           m.compromise(4.5);
         } else if (d.state !== ItemState.CarriedByGuard && !m.stats.theftDiscovered) {
           // Gone, and nobody has told him. He tells everybody.

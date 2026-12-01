@@ -113,9 +113,10 @@ export interface GuardHost {
 const LINES: Record<string, string[]> = {
   suspicious: ['Hm?', 'That gull…', 'What are you looking at, bird?', 'Shoo. Shoo!'],
   alert: ['STOY! Halt, bird!', 'You! Seagull! Stop!', 'Thief! Feathered thief!', 'Comrades! A gull!'],
-  search: ['Where did it go?', 'Come out, little capitalist.', 'I know you are up there.'],
+  // narrative: the rank and file's own words (story/cast.ts GENERIC_BARKS), not slogans; the bible has no ideology.
+  search: ['Where did it go?', 'I know you are up there. Probably.', 'Check the roofs. Which roofs? All the roofs.'],
   return: ['Just a gull.', 'Gulls. This whole town is gulls.', 'Back to post. Nothing to report.'],
-  lost: ['…Gone.', 'It has the cunning of the bourgeoisie.'],
+  lost: ['…Gone.', 'Gone. I am not writing that down.'],
   theft: ['The dispatch! It’s GONE!', 'Who took the papers?!'],
   recover: ['What is this doing on the ground?', 'Papers do not walk.'],
   again: ['Again? AGAIN? Is there one gull in Devon?', 'Twice. Twice is not weather.'],

@@ -352,6 +352,138 @@ body,
   padding-left: 10px;
 }
 
+/* ---------------------------------------------------------------- the end of a file */
+
+/* The intercept: a typed carbon copy. Thin paper, violet carbon ink (10:1 on the paper), a ruled head. */
+.gb-carbon {
+  --carbon: #2b2a63;
+  background: #f6f3ea;
+  color: var(--carbon);
+}
+
+.gb-carbon .gb-sheet-foot {
+  background: #f6f3ea;
+}
+
+.gb-carbon-head {
+  margin: 14px 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--carbon);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gb-carbon-body p {
+  margin: 6px 0;
+  letter-spacing: 0.02em;
+}
+
+/* A note added in another hand, under the typing. */
+.gb-carbon-foot,
+.gb-hand {
+  font-family: 'Segoe Script', 'Bradley Hand', 'Comic Neue', cursive;
+  font-size: 1.05rem;
+  color: #1c3570;
+  margin: 14px 0 4px;
+}
+
+.gb-hand-sig {
+  margin-left: 0.6em;
+  font-weight: 700;
+}
+
+.gb-carbon-foot {
+  border-top: 1px dashed var(--carbon);
+  padding-top: 8px;
+}
+
+/* Citations and reprimands: told apart by a word, and a mark at the margin. */
+.gb-entries {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+
+.gb-entry {
+  margin: 6px 0;
+  padding-left: 1.4em;
+  text-indent: -1.4em;
+}
+
+.gb-entry::before {
+  display: inline-block;
+  width: 1.4em;
+  text-indent: 0;
+  font-weight: 700;
+}
+
+.gb-entry-citation::before {
+  content: '✓';
+}
+
+.gb-entry-reprimand::before {
+  content: '✗';
+  color: var(--stamp);
+}
+
+.gb-entry-kind {
+  text-transform: uppercase;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+}
+
+.gb-entry-new {
+  color: var(--stamp);
+  font-weight: 700;
+}
+
+/* Form 7G: a form, with its particulars in ruled boxes. */
+.gb-form7g {
+  max-width: 680px;
+}
+
+.gb-form-particulars,
+.gb-form-lines {
+  margin: 12px 0;
+  border-top: 1px solid var(--ink);
+}
+
+.gb-form-particulars > div,
+.gb-form-lines > div {
+  display: grid;
+  grid-template-columns: 11em 1fr;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid #b9ae94;
+}
+
+.gb-form-particulars dt,
+.gb-form-lines dt {
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gb-form-particulars dd,
+.gb-form-lines dd {
+  margin: 0;
+}
+
+.gb-form-file {
+  margin-top: 18px;
+  padding-top: 6px;
+  border-top: 2px solid var(--ink);
+}
+
+@media (max-width: 560px) {
+  .gb-form-particulars > div,
+  .gb-form-lines > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
 /* Key caps: the label of an action's current binding, wherever text names an action. */
 .gb-key {
   display: inline-block;
@@ -490,6 +622,11 @@ body,
 .gb-log-banner,
 .gb-log-objective {
   font-style: italic;
+}
+
+/* On paper the speaker is in ink, like the rest of the log. */
+.gb-log .gb-radio-who {
+  color: inherit;
 }
 
 /* ---------------------------------------------------------------- the HUD */
@@ -801,6 +938,17 @@ body,
 .gb-radio-who {
   color: var(--accent);
   font-weight: 700;
+}
+
+/* The Bomber Wing, in gull: subtitles. A dashed edge and italic words as well as the label "(in gull)". */
+.gb-radio-gull {
+  border-left-style: dashed;
+  font-style: italic;
+}
+
+.gb-radio-via {
+  font-weight: 400;
+  font-style: italic;
 }
 
 .gb-radio-help {

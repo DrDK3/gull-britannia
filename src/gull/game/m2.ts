@@ -14,9 +14,9 @@ import { WakeTrack } from './ambient';
 import { Guard, GuardState } from './guard';
 import type { GullProfile, Perch } from './gull';
 import type { Item } from './items';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget } from './mission';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
-import { M2_STORY, bark, barks, fill, guardLines, line, objectiveText, perch, pool, remark, toast } from './story';
+import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
@@ -60,6 +60,9 @@ export const M2 = {
   refreshments: { e: -279.1, n: 301.2 },
   kulik: { e: -283.4, n: 318.5 },
   osipov: { e: -283.4, n: 293.5 },
+  /** Borovsky on latrine duty, and the clerk in the crowd (people only: nothing in play depends on them). */
+  borovsky: { e: -280.6, n: 266 },
+  clerk: { e: -278.6, n: 318.5 },
   /** The parade marches up and down the Embankment road. */
   paradeE: -289.2,
   routeSouth: 262,
@@ -111,6 +114,8 @@ export class Mission2 extends Mission {
   private passHits = 0;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
   private reformTimer = 0;
+  /** Hits on the Marshal's greatcoat: the leader's own, and the Wing's. */
+  readonly marshalHits = { leader: 0, wing: 0 };
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -196,6 +201,13 @@ export class Mission2 extends Mission {
     this.grushkov = { id: 'grushkov', style: 'officer', pos: v3(M2.grushkov.e, M2.grushkov.n, deck), yaw: WEST, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.general = { id: 'general', style: 'officer', pos: v3(M2.general.e, M2.general.n, deck), yaw: WEST, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.grushkov, this.general);
+    // File 1's consequences, in the crowd: Private Borovsky on latrines with a scrubbing brush at the south end, and Mr
+    // Widger standing where his bench was, north of the stand (beats m2.borovsky and m2.clerk; places unverified).
+    const at = (e: number, n: number) => v3(e, n, W.groundAt(e, n));
+    this.npcs.push(
+      { id: 'borovsky', style: 'soldier', pos: at(M2.borovsky.e, M2.borovsky.n), yaw: WEST, anim: 'scrub', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+      { id: 'clerk', style: 'civilian', pos: at(M2.clerk.e, M2.clerk.n), yaw: PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+    );
 
     // Lt Voronova at the lectern.
     const v = new Guard('voronova', 'Lt Voronova', this, this.rng);
@@ -256,6 +268,10 @@ export class Mission2 extends Mission {
     this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
     this.addObjective('bun', O('bun'), undefined, true);
+
+    // The Marshal's greatcoat: last in the list, so that anything over the parade hits the parade first.
+    const gen = this.general;
+    this.addTarget({ kind: 'officer', radius: 0.55, pos: () => v3(gen.pos.e, gen.pos.n, gen.pos.h + 1.45), owner: gen });
   }
 
   /**
@@ -323,8 +339,8 @@ export class Mission2 extends Mission {
 
   protected override onStart(): void {
     this.music('mission');
-    this.say('Mother', line('m2.start'), 7);
-    this.say('Mother', line('m2.start', 1), 6);
+    this.sayLine('m2.start');
+    this.sayLine('m2.start', 1);
     this.say2(this.grushkov, G('calm')[0]!);
   }
 
@@ -360,7 +376,7 @@ export class Mission2 extends Mission {
       for (const a of this.allies) a.breakOff(this.anchor());
       if (this.chaosTimer <= 0) {
         if (this.passHits === 0 && this.objectiveState('strike') === 'active') {
-          this.say('Mother', line('m2.miss'), 6);
+          this.sayLine('m2.miss');
           this.setObjective('signal', 'active', O('signal_again'));
         } else this.formationHolds(false);
       }
@@ -373,7 +389,7 @@ export class Mission2 extends Mission {
       this.pose2(this.grushkov, 'outrage', 6);
     }
     if (this.delivered && !this.completed) {
-      this.say('Mother', line('m2.delivered'), 5);
+      this.sayLine('m2.delivered');
       this.completeMission(3);
     }
   }
@@ -447,7 +463,7 @@ export class Mission2 extends Mission {
     if (this.objectiveState('strike') === 'active') {
       this.completeObjective('strike');
       if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
-      this.say('Mother', line('m2.broken'), 6);
+      this.sayLine('m2.broken');
     }
   }
 
@@ -455,8 +471,8 @@ export class Mission2 extends Mission {
     if (this.objectiveState('strike') !== 'active') return;
     this.say2(this.grushkov, G('afterwards')[1]!);
     for (const g of [this.voronova, this.kulik, this.osipov]) g.alarmTimer = Math.max(g.alarmTimer, 15);
-    if (solo) this.say('Mother', line('m2.held_elsewhere'), 5.5);
-    else this.say('Mother', line('m2.held'), 6);
+    if (solo) this.sayLine('m2.held_elsewhere');
+    else this.sayLine('m2.held');
     if (this.objectiveState('signal') === 'done') this.setObjective('signal', 'active', O('signal_again'));
   }
 
@@ -481,7 +497,7 @@ export class Mission2 extends Mission {
     if (this.objectiveState('signal') !== 'done') {
       this.completeObjective('signal');
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
-      this.say('Mother', line('m2.signalled'), 7);
+      this.sayLine('m2.signalled');
     }
     return true;
   }
@@ -500,7 +516,18 @@ export class Mission2 extends Mission {
     }
   }
 
-  protected override onTargetHit(t: PoopTarget): void {
+  protected override onTargetHit(t: PoopTarget, p: Poop): void {
+    if (t.owner === this.general) {
+      // The Marshal laughs. Only the Adjutant notices (beat m2.marshal_hit).
+      this.marshalHits[p.fromFlock ? 'wing' : 'leader']++;
+      if (!this.hasSaid('marshal_hit')) {
+        this.sayLineOnce('marshal_hit', 'm2.marshal_hit');
+        this.sayLine('m2.marshal_hit', 1);
+        this.say2(this.general, beat('m2.marshal_hit').lines[2]!.text, 3);
+        this.voronova.say(bark('m2', 'voronova', 'marshal'), 4);
+      }
+      return;
+    }
     if (t.kind === 'soldier') {
       (t.owner as Marcher).onHit();
       this.hitTimes.push(this.elapsed);
@@ -512,8 +539,8 @@ export class Mission2 extends Mission {
     if (g === this.voronova && this.objectiveState('scout') === 'active') {
       this.completeObjective('scout');
       this.setObjective('signal', 'active');
-      this.say('Mother', line('m2.tagged_voronova'), 6);
-      this.say('Mother', line('m2.tagged_voronova', 1), 6);
+      this.sayLine('m2.tagged_voronova');
+      this.sayLine('m2.tagged_voronova', 1);
     }
   }
 
@@ -522,7 +549,7 @@ export class Mission2 extends Mission {
       this.completeObjective('document');
       this.setObjective('deliver', 'active');
       if (this.objectiveState('strike') === 'active') this.setObjective('strike', 'done');
-      this.say('Mother', line('m2.got_order'), 6);
+      this.sayLine('m2.got_order');
     }
   }
 

@@ -3,8 +3,8 @@
  * event a hook would listen for, the condition in words, how often it may play, and two or three ways of saying it.
  * Pick a variant the player has not heard most recently. Lines are flavour unless they help, in which case normal.
  *
- * Nothing plays these yet: the hook that reads them is described in reports/agents/story.md. Until then they are the
- * specification, and the test keeps them inside the rules.
+ * The narrator (../narrator.ts) plays them: it detects each `event`, keeps the gap and the `repeat` rule, and picks a
+ * variant with its own generator. A moment it cannot detect yet is listed in its NOT_YET with the reason.
  */
 import { say, type ReactiveMoment } from './types';
 
@@ -57,6 +57,56 @@ export const REACTIVE: ReactiveMoment[] = [
     when: 'Floating for thirty seconds.',
     repeat: 'file',
     variants: [say('mother', 'Are you… paddling? On Section G’s wireless time?', 'flavour'), say('mother', 'Gulls float. Operatives float with purpose. Find one.', 'flavour')],
+  },
+  {
+    id: 'hop_first',
+    event: 'hop',
+    when: 'The first hard arrival of the campaign that was not quite a tumble: a hop and a flutter.',
+    repeat: 'once',
+    variants: [
+      say('mother', 'That was a landing with a bounce in it. Gulls bounce. Operatives would rather not.', 'flavour'),
+      say('mother', 'Arrived. Twice, by the look of it.', 'flavour'),
+    ],
+  },
+  {
+    id: 'stall',
+    event: 'stall',
+    when: 'Flying slower than the wings will bear, for two seconds, the first time in a file.',
+    repeat: 'file',
+    variants: [
+      say('mother', 'You’ve stopped flying, Scrumpy. The ground will be along shortly.', 'flavour'),
+      say('gristle', 'Nose down, Lead. Air goes over the wings, not past them.', 'flavour'),
+    ],
+  },
+  {
+    id: 'kite',
+    event: 'kite',
+    when: 'Hanging still in a headwind (kiting) for five seconds.',
+    repeat: 'cooldown',
+    variants: [
+      say('mother', 'Hanging in the wind like that. Very gull. Carry on.', 'flavour'),
+      say('gristle', 'Look at him, kiting. Showing off for the Kommandatura.', 'flavour'),
+    ],
+  },
+  {
+    id: 'splashdown',
+    event: 'land',
+    when: 'The first landing on the water of the campaign.',
+    repeat: 'once',
+    variants: [
+      say('mother', 'You’re in the river. Gulls sit on rivers. Operatives get off them again.', 'flavour'),
+      say('mother', 'Afloat. Nobody counts the gulls on the water. Do not give them a reason to start.', 'flavour'),
+    ],
+  },
+  {
+    id: 'long_drop',
+    event: 'hit',
+    when: 'A hit from 25 m up or more, the first in a file.',
+    repeat: 'file',
+    variants: [
+      say('mother', 'From that height you were barely a gull at all. Noted.', 'flavour'),
+      say('gristle', 'Twenty-five yards if it’s an inch. The Padre has never managed that, and he has God.', 'flavour'),
+    ],
   },
   {
     id: 'kingswear',

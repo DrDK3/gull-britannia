@@ -14,7 +14,7 @@
  */
 import { Mode, type GullControls } from '../../src/gull/game/gull';
 import { M1, Mission1 } from '../../src/gull/game/m1';
-import type { Results } from '../../src/gull/game/mission';
+import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { v3, type V3, type World } from '../../src/gull/game/world';
 import { Pilot } from './pilot';
 
@@ -24,6 +24,8 @@ export class CovePilot extends Pilot {
   declare readonly m: Mission1;
   log: string[] = [];
   results: Results | undefined;
+  /** Everything the mission said and did, in order (radio, toasts, banners…). */
+  readonly events: MissionEvent[] = [];
   /** The highest any soldier's suspicion got. */
   worst = 0;
 
@@ -33,7 +35,10 @@ export class CovePilot extends Pilot {
 
   override step(c: Partial<GullControls> = {}, poop = false): void {
     super.step(c, poop);
-    for (const e of this.m.takeEvents()) if (e.type === 'finished') this.results = e.results;
+    for (const e of this.m.takeEvents()) {
+      this.events.push(e);
+      if (e.type === 'finished') this.results = e.results;
+    }
     for (const g of this.m.soldiers()) this.worst = Math.max(this.worst, g.suspicion);
   }
 
@@ -161,8 +166,12 @@ export interface Flight {
   m: Mission1;
 }
 
+/** Tests: something to do to each mission as it is built (attach a narrator), before it starts. */
+export const flightHooks: { onBegin?: (m: Mission1) => void } = {};
+
 export function begin(world: World, seed = 7): Flight {
   const m = new Mission1(world, seed).init();
+  flightHooks.onBegin?.(m);
   m.start();
   m.skipTutorial();
   return { p: new CovePilot(m), m };
