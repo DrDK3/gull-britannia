@@ -106,6 +106,8 @@ export class M4Watch implements StealthDirector {
     b.fovDeg = 110;
     b.walkSpeed = 1.8;
     b.canThrow = false;
+    // The wind is in his ears and he is counting: only a thing right at his boots is heard as such.
+    b.hearing = 1.2;
     b.groundOverride = () => DECK;
     const pe = at(SPOT.plankEnd);
     const hs = at(SPOT.hatchSide);
@@ -146,10 +148,12 @@ export class M4Watch implements StealthDirector {
       const g = new Guard(id, name, m, m.rng);
       g.style = 'sailor';
       g.label = label;
-      g.viewRange = 8;
+      g.viewRange = 7;
       g.fovDeg = 110;
       g.walkSpeed = 1.8;
       g.canThrow = false;
+      // Below, what a man hears is the steel's business (Mission4.steel): only a thing brushing past him is heard as such.
+      g.hearing = 1;
       g.groundOverride = () => (this.onDeck.has(g) ? DECK : FLOOR);
       const lo = FRAME.at(-20, -1.6);
       const hi = FRAME.at(24, 1.6);
@@ -161,7 +165,7 @@ export class M4Watch implements StealthDirector {
       return g;
     };
     this.chaikin = crew('chaikin', 'Capt. Chaikin', 'the captain', [
-      { ...at(SPOT.captain), yaw: BOW, wait: 16, anim: 'look_around', label: 'at the periscope' },
+      { ...at(SPOT.captain), yaw: BOW, wait: 16, anim: 'look_around', label: 'at the periscope, his eyes to it' },
       { ...at(SPOT.chartTable), yaw: PORT, wait: 9, anim: 'read', label: 'at the chart table' },
     ], guardLines(pool('m4', 'chaikin')));
     this.chaikin.style = 'officer';
@@ -192,7 +196,7 @@ export class M4Watch implements StealthDirector {
     }
     crew('mess', 'Matros Ilyin', 'the crew space', [
       { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 20, anim: 'read', label: 'writes home at the mess table' },
-      { ...at({ a: 8.4, c: -0.1 }), yaw: AFT, wait: 4, anim: 'stretch', label: 'stretches' },
+      { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 6, anim: 'stretch', label: 'reads it back to himself' },
     ]);
     crew('helm', 'Starshina Sokol', 'the control room', [
       { ...at(SPOT.helm), yaw: STBD, wait: 14, anim: 'idle', label: 'at the planes' },
@@ -229,6 +233,12 @@ export class M4Watch implements StealthDirector {
     this.stores.data = { n: Math.max(this.crates - 1, 0) };
     const p = this.m.perches.find((x) => x.id === 'crates');
     if (p) p.pos.h = DECK + h;
+  }
+
+  /** The captain has his eyes to the periscope: he sees nothing else. */
+  atPeriscope(): boolean {
+    const c = this.chaikin;
+    return c.state === GuardState.Routine && c.routineStep === 0 && c.atStep;
   }
 
   /** Golubev is at his set with his headphones on: eyes shut, ears wide open. */

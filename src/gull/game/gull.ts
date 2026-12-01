@@ -49,7 +49,7 @@ const LAND_ASSIST_REACH = 18;
 const ROOF_CLEAR = 2.6;
 const HOP_SKIP = 0.55;
 /** A tiptoe's pace, as a share of the walk. */
-const TIPTOE = 0.45;
+const TIPTOE = 0.6;
 
 /** Flapping for height gives this much of a full flap's thrust. */
 const FLAP_HEIGHT_THRUST = 0.9;
@@ -524,8 +524,12 @@ export class Gull {
       if (Number.isFinite(top) && top > feet + 0.2 && top - feet + 0.12 > rise) rise = Math.min(this.hopReach, top - feet + 0.12);
     }
     // Up to the step the feet can climb (world.STEP), plus a little: it lands on the top as it passes over the edge.
-    const vUp = Math.sqrt(2 * GRAVITY * Math.max(0.2, rise - 0.3));
-    const fwd = Math.max(Math.hypot(this.vel.e, this.vel.n), rise > HOP_SKIP ? 1.4 : 0.9);
+    // A skip under a low deckhead (on a pipe run) keeps its head down and goes further along instead.
+    const over = world.raycast(this.pos, add(this.pos, v3(0, 0, 1.5)));
+    const headroom = over ? over.point.h - (this.pos.h + RADIUS) : 1.5;
+    const low = rise <= HOP_SKIP && headroom < 0.5;
+    const vUp = low ? Math.sqrt(2 * GRAVITY * Math.max(0.02, headroom - 0.08)) : Math.sqrt(2 * GRAVITY * Math.max(0.2, rise - 0.3));
+    const fwd = Math.max(Math.hypot(this.vel.e, this.vel.n), rise > HOP_SKIP || low ? 1.4 : 0.9);
     this.vel = v3(f.e * fwd, f.n * fwd, vUp);
     this.hopping = true;
     this.hopTime = 0;

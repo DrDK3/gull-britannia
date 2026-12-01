@@ -66,7 +66,7 @@ export const M4_GUST = 0.3;
 export { M4_WATER };
 
 /** Steel carries sound (m): feet on the plates, on tiptoe, a landing on them (with {land} held, a soft one), wings inside, a dropped wheel. */
-export const HEARD = { step: 6, tiptoe: 1.5, landing: 6, softLanding: 2.5, wings: 20, wheel: 30 } as const;
+export const HEARD = { step: 6, tiptoe: 1.4, landing: 6, softLanding: 2.5, wings: 20, wheel: 30 } as const;
 /** Golubev at his set, listening with his eyes shut, hears this much further; and sees only this close. */
 export const GOLUBEV_EARS = 2;
 export const EYES_SHUT = 1.6;
@@ -438,6 +438,8 @@ export class Mission4 extends Mission {
       const roused = g.state === GuardState.Alert || g.state === GuardState.Search;
       if (this.overhead() && this.alert.level < 2 && !roused) return 0;
       if (g === this.watch.golubev && this.watch.golubevListening() && d > EYES_SHUT) return 0;
+      // The captain at his periscope has his eyes to it.
+      if (g === this.watch.chaikin && this.watch.atPeriscope()) return 0;
       if (g === this.watch.chaikin && !this.leadVoid()) {
         this.decline();
         return 0.3;
@@ -547,7 +549,7 @@ export class Mission4 extends Mission {
     const heavy = !!this.beak?.heavy;
     if (heavy !== this.heavyOn) {
       this.heavyOn = heavy;
-      g.profile = heavy ? { ...STANDARD_PROFILE, walkSpeed: 1.7, flapThrust: 4.8, flapLift: 2.6, takeoffSpeed: 6.5, maxSpeed: 20 } : { ...STANDARD_PROFILE };
+      g.profile = heavy ? { ...STANDARD_PROFILE, walkSpeed: 2.0, flapThrust: 4.8, flapLift: 2.6, takeoffSpeed: 6.5, maxSpeed: 20 } : { ...STANDARD_PROFILE };
       g.hopReach = heavy ? 0.8 : 2.3;
       if (heavy) this.toast(toast('m4', 'heavy'), 'warn');
     }

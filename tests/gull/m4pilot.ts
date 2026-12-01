@@ -133,15 +133,34 @@ export class BoatPilot extends Pilot {
     return false;
   }
 
+  /** Walk off an edge on tiptoe, then hold only {land} (no wingbeat) until down. */
+  stepOff(yaw: number, seconds = 4, down = -Infinity): boolean {
+    const h0 = this.g.pos.h;
+    for (let i = 0; i < seconds * 60; i++) {
+      const g = this.g;
+      const settled = (g.mode === Mode.Ground || g.mode === Mode.Water) && !g.hopping && i > 30;
+      if (settled && (g.mode === Mode.Water || h0 - g.pos.h > 0.5) && g.pos.h <= Math.max(down, -1e9) + 0.6) return true;
+      if (settled && down === -Infinity && g.speed() < 0.1) return true;
+      this.look(yaw, -0.5);
+      // On its feet, on tiptoe; in the air, wings spread as a brake (no wingbeat) in a room, or out of doors.
+      this.step({ forward: g.mode === Mode.Ground, land: this.m.aboard(), back: g.mode === Mode.Air && !this.m.aboard() });
+    }
+    return false;
+  }
+
+  onPlatesNow(): boolean {
+    return this.m.onPlates();
+  }
+
   /** Face a heading, then {flap}: a hop under the deckhead, onto what is ahead. */
-  hopToward(yaw: number, seconds = 2): boolean {
+  hopToward(yaw: number, seconds = 2, soft = false): boolean {
     for (let i = 0; i < 40; i++) {
       this.look(yaw, -0.1);
-      this.step();
+      this.step({ land: soft });
     }
-    this.step({ flap: true, forward: true });
-    for (let i = 0; i < seconds * 60 && this.g.hopping; i++) this.step({ forward: i < 20 });
-    for (let i = 0; i < 20; i++) this.step();
+    this.step({ flap: true, forward: true, land: soft });
+    for (let i = 0; i < seconds * 60 && this.g.hopping; i++) this.step({ forward: i < 20, land: soft });
+    for (let i = 0; i < 20; i++) this.step({ land: soft });
     return this.g.mode === Mode.Ground;
   }
 
@@ -197,6 +216,106 @@ export function inWithTheStores(f: Flight): boolean {
   if (!p.alongPipes(-4.6, 40)) return fail(p, 'along the pipes');
   p.note('over the office');
   return true;
+}
+
+/**
+ * From the pipe run over the wireless office: when Golubev goes to report a bearing, down onto the cipher machine's
+ * table (quiet), take the wheel, and down to the plates on tiptoe (a soft landing).
+ */
+export function takeTheWheel(f: Flight): boolean {
+  const { m, p } = f;
+  const g = m.watch.golubev;
+  if (!p.alongPipes(SPOT.wheel.a + 0.1, 5)) return fail(p, 'along to the machine');
+  if (!p.tag(g, 6)) return fail(p, 'tag Golubev');
+  p.wait(60, () => m.watch.golubevListening());
+  // Golubev goes to report a bearing; the captain is at his periscope or his chart; Krull is at his valves (his back
+  // to the passage) with time to spare, or aft at the gauge.
+  const k = m.watch.krull;
+  const clear = () => (k.routineStep === 0 && k.atStep && k.stepTimeLeft > 9) || (k.routineStep === 2 && k.atStep && k.stepTimeLeft > 5);
+  if (!p.wait(200, () => g.routineStep === 2 && g.atStep && g.stepTimeLeft > 6 && clear())) return fail(p, "Golubev goes");
+  p.note('Golubev gone to report');
+  // The wheel is on its machine just below the pipe: reach down for it.
+  for (let i = 0; i < 30 && m.beak !== m.wheel; i++) {
+    if (!p.press(/Snatch cipher wheel/i)) {
+      p.lookAt(m.wheel.pos);
+      p.step();
+    }
+  }
+  if (m.beak !== m.wheel) return fail(p, `the wheel: prompt "${m.prompt()}"`);
+  p.note('the wheel');
+  // Down into the passage: off the pipe's edge to starboard, wings still and {land} held, for a soft landing.
+  p.stepOff(FRAME.heading(0, 1));
+  p.note(`down: h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
+  if (!p.onPlatesNow()) return fail(p, 'down into the passage');
+  return true;
+}
+
+/**
+ * Out the way it came: forward along the passage on tiptoe (past Krull when his back is turned or he is aft; past the
+ * man writing home), up the crate ramp while Borovsky takes a crate and the two below have their backs to it, along
+ * the casing to the bow and off, low and slow, round to the hotel's roof.
+ */
+export function outWithTheStores(f: Flight): boolean {
+  const { m, p } = f;
+  for (const [a, c] of [
+    [-2.3, 0],
+    [1.2, -0.65],
+    [4.4, 0],
+    [8.5, 1.25],
+    [10.9, 1.25],
+  ] as const)
+    if (!p.walkTo(a, c, 20, true, 0.3)) return fail(p, `forward to ${a}`);
+  p.note('by the torpedo room’s door');
+  // The two below go forward to the tubes (their backs to the ramp) while Borovsky still watches the hatch: in, along
+  // the starboard side to beside the ramp, under the casing where he cannot see.
+  const b = m.watch.borovsky;
+  const goingForward = () => m.watch.ratings.every((r) => r.routineStep >= 1);
+  // Go a few seconds before he turns away: his tag's clock says when.
+  if (!p.wait(60, () => goingForward() && b.routineStep === 2 && b.atStep && b.stepTimeLeft < 6.6)) return fail(p, 'the two at the tubes');
+  for (const [a, c] of [
+    [12.2, 0.15],
+    [15.4, 1.15],
+    [17.8, 0],
+  ] as const)
+    if (!p.walkTo(a, c, 10, true, 0.3)) return fail(p, `in to ${a}`);
+  p.note('at the ramp’s foot');
+  if (!p.walkTo(20.4, 0, 8, false, 0.3)) return fail(p, 'up the ramp');
+  p.note(`on the casing, h ${p.g.pos.h.toFixed(2)}`);
+  // Off the port side, out of his sight below the casing's edge, and into the river.
+  if (!p.stepOff(FRAME.heading(0.2, -1), 8, M4_WATER)) return fail(p, 'off the casing');
+  p.note(`in the river? mode ${p.g.mode}`);
+  return true;
+}
+
+/** Paddle along her port side, under the casing's edge, to beyond her bow; then off, low and slow, to Mrs Wimbush. */
+export function homeWithTheWheel(f: Flight): boolean {
+  const { m, p } = f;
+  if (!p.walkTo(36, -3.4, 40, false, 0.8)) return fail(p, 'paddle to the bow');
+  p.note('beyond the bow');
+  return flyHome(f);
+}
+
+/** From wherever the gull is, round to Mrs Wimbush and deliver the wheel. */
+export function flyHome(f: Flight): boolean {
+  const { m, p } = f;
+  const roof = m.roof.pos;
+  const route = [v3(-226, 1128, 6), v3(-262, 1118, 9), v3(-292, 1138, roof.h + 3)];
+  p.step({ flap: true });
+  for (const pt of route) if (!p.cruiseTo(pt, 5, 90)) return fail(p, `to ${pt.e},${pt.n}`);
+  if (!p.settleOn(m.roofPerch, 30)) return fail(p, 'onto the roof');
+  for (let i = 0; i < 60 && !m.delivered; i++) {
+    if (!p.press(/Deliver/)) p.step();
+  }
+  if (!m.delivered) return fail(p, `deliver: "${m.prompt()}"`);
+  p.note('delivered');
+  return true;
+}
+
+/** Wait for the review. */
+export function review(f: Flight, seconds = 120): boolean {
+  const { p } = f;
+  for (let i = 0; i < seconds * 60 && !p.results; i++) p.step();
+  return !!p.results;
 }
 
 export function fail(p: BoatPilot, why: string): false {
