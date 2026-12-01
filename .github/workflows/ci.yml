@@ -9,7 +9,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # On a branch, a newer push replaces a run in progress. On main each run finishes, so that a release already being
+  # tested is not thrown away by the next push; a newer push waits its turn.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
