@@ -1068,6 +1068,12 @@ export class GullGame {
       walking: g.mode === Mode.Ground && Math.hypot(g.vel.e, g.vel.n) > 0.3,
       tumbling: g.mode === Mode.Tumble,
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
+      // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
+      room: (() => {
+        const w = this.world;
+        const r = w && w.rooms.length ? w.roomAt(g.pos.e, g.pos.n, g.pos.h, 0.05) : undefined;
+        return r?.view ? r : undefined;
+      })(),
     };
   }
 
