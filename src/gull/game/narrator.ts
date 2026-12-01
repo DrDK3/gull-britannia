@@ -56,8 +56,6 @@ export const emptyMemory = (): NarratorMemory => ({ heard: [], last: {}, counts:
  * listed here (tests/gull/narrator.test.ts).
  */
 export const NOT_YET: Record<string, string> = {
-  mud_worm: 'File 3 (the mud and its worms) is not built.',
-  borovsky_after: 'Files 3 to 5: Borovsky letting the gull go is not built.',
   plates: 'File 4: the submarine’s deck plates are not built.',
   dog_food: 'File 5: the dog is not built.',
   night_high: 'File 6: no operation after dark is built.',
@@ -257,6 +255,7 @@ export class Narrator {
           if (f.kind === 'chip' && f.how === 'eaten' && s.food.filter((x) => x.kind === 'chip' && x.how === 'eaten').length === 3) out.push('chip_third');
           if (f.kind === 'crust') out.push('crust');
           if (f.kind === 'fishhead') out.push('fishhead');
+          if (f.kind === 'worm') out.push('mud_worm');
           if (f.kind === 'pasty' && !this.chronicle.facts.pastySeen) out.push('pasty_unseen');
           if (f.how === 'stashed') {
             const n = count('stashes');
@@ -352,6 +351,13 @@ export class Narrator {
       if (w && w.baker.routineStep === 0 && w.baker.state === GuardState.Routine && away(w.baker.pos) < 8) out.push('pascoe_near');
       const mug = (m as unknown as { mug?: { pos: { e: number; n: number; h: number } } }).mug;
       if (mug && Math.hypot(mug.pos.e - g.pos.e, mug.pos.n - g.pos.n) < 1.3 && Math.abs(mug.pos.h - g.pos.h) < 1.2) out.push('mug');
+    }
+    // Borovsky has netted the gull and let it go (File 3 on): perched near him afterwards. Any mission that keeps a
+    // `netted` flag and a NetMan (nets.ts) on a guard whose id starts 'borovsky' gives this.
+    const net = m as unknown as { netted?: boolean; netMan?: { caught: boolean } };
+    if (net.netted && !net.netMan?.caught && settled) {
+      const b = m.guards.find((x) => x.id.startsWith('borovsky'));
+      if (b && Math.hypot(b.pos.e - g.pos.e, b.pos.n - g.pos.n, b.pos.h - g.pos.h) < 8) out.push('borovsky_after');
     }
     // A Wing hit on the Marshal (Mission 2 counts them).
     const marshal = (m as unknown as { marshalHits?: { wing: number } }).marshalHits;
