@@ -1,4 +1,12 @@
-/** Player settings, kept in the browser (localStorage). */
+/**
+ * Player settings, kept in the browser (localStorage) under a versioned key. Bindings are saved separately (input.ts).
+ *
+ * Version 2 took over from the unversioned settings of the first releases: what they held is carried across once.
+ * (The controls panel they could switch on is gone: prompts teach one thing at a time, and the full list is in the
+ * pause menu.)
+ */
+
+export const SETTINGS_VERSION = 2;
 
 export interface Settings {
   /** Mouse look (rad per pixel × 1000). */
@@ -12,8 +20,6 @@ export interface Settings {
   effects: number;
   /** The predicted-impact ring under the gull. */
   dropMarker: boolean;
-  /** The controls panel on the HUD. */
-  showControls: boolean;
   /** Every operation playable without finishing the one before. */
   unlockAll: boolean;
 }
@@ -27,22 +33,46 @@ export const DEFAULT_SETTINGS: Settings = {
   music: 0.6,
   effects: 0.9,
   dropMarker: true,
-  showControls: true,
   unlockAll: false,
 };
 
-const KEY = 'gull-britannia.settings';
+/** The allowed range of each numeric setting (a saved value outside it is ignored). */
+export const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
+  sensitivity: [0.5, 6],
+  fov: [55, 95],
+  master: [0, 1],
+  music: [0, 1],
+  effects: [0, 1],
+};
+
+const KEY = 'gull-britannia.settings.v2';
+const OLD_KEY = 'gull-britannia.settings';
+
+/** A settings object from whatever was saved: known keys of the right type and range, defaults for the rest. */
+export function cleanSettings(saved: unknown): Settings {
+  const out: Settings = { ...DEFAULT_SETTINGS };
+  if (!saved || typeof saved !== 'object') return out;
+  const s = saved as Record<string, unknown>;
+  for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
+    const v = s[k];
+    if (typeof v !== typeof DEFAULT_SETTINGS[k]) continue;
+    const range = RANGES[k];
+    if (range && !(Number.isFinite(v) && (v as number) >= range[0] && (v as number) <= range[1])) continue;
+    (out as unknown as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    const s = JSON.parse(raw) as Partial<Settings>;
-    const out = { ...DEFAULT_SETTINGS };
-    for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
-      if (typeof s[k] === typeof DEFAULT_SETTINGS[k]) (out as Record<string, unknown>)[k] = s[k];
+    if (raw) {
+      const saved = JSON.parse(raw) as { v?: number; settings?: unknown };
+      if (saved.v === SETTINGS_VERSION) return cleanSettings(saved.settings);
     }
-    return out;
+    // The first releases kept a flat object without a version.
+    const old = localStorage.getItem(OLD_KEY);
+    return cleanSettings(old ? (JSON.parse(old) as unknown) : undefined);
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
@@ -50,7 +80,7 @@ export function loadSettings(): Settings {
 
 export function saveSettings(s: Settings): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ v: SETTINGS_VERSION, settings: s }));
   } catch {
     /* private window: settings last for this visit */
   }
