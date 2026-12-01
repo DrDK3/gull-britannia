@@ -15,9 +15,10 @@ import * as THREE from 'three';
 import { Cast, LOOKS, type FigurePose } from '../gull/view/figures';
 import { GullFlock, GullModel, type GullAnim } from '../gull/view/gullModel';
 import { PAL } from '../gull/view/palette';
-import { PropShop, boatTexts, buildArtProp, buildBoat, propTexts, type BoatLook } from '../gull/view/props';
+import { PropShop, boatTexts, buildArtProp, buildBoat, lampGlassMaterial, propTexts, type BoatLook } from '../gull/view/props';
 import { ANNEX_A } from '../gull/game/m3';
 import { BOAT_FLOAT_MUD, MudFlat } from '../gull/view/mud';
+import { Effects, LampGlows } from '../gull/view/effects';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -354,6 +355,17 @@ function propSubject(kind: string, pose: string): Subject {
     const lid = made.getObjectByName('lid');
     if (lid && pose === 'open') lid.rotation.x = -1.9;
   }
+  if (kind === 'lamp') {
+    // Lit (pose lit): its glass glowing, a halo and a pool of light (missionView.ts lampLight).
+    const lit = pose === 'lit' ? 1 : 0;
+    lampGlassMaterial().emissiveIntensity = 0.15 + 2.6 * lit;
+    const glow = new LampGlows(1);
+    glow.level = lit;
+    glow.set(0, 0, 3.97, 0, 0, 4.5);
+    object.add(glow.group);
+    const [cy, r] = PROP_FRAME.lamp!;
+    return { object, centre: new THREE.Vector3(0, cy, 0), radius: r, beforeDraw: (camera) => glow.update(camera) };
+  }
   const [cy, r] = PROP_FRAME[kind] ?? [0.5, 1];
   return { object, centre: new THREE.Vector3(0, cy, 0), radius: r };
 }
@@ -389,6 +401,92 @@ function mudSubject(arg: string): Subject {
   return { object, centre: new THREE.Vector3(0, 0, 0), radius: 22, overhead: 1 };
 }
 
+// ------------------------------------------------------------------ effects
+
+/**
+ * An effect, run for `t` seconds (default a moment after it starts) and stopped there: fx:splash, fx:dust,
+ * fx:feathers, fx:burst (a splat on a wall), fx:steam (a mug of tea), fx:smoke, fx:wake, fx:trail (a falling drop),
+ * fx:streaks (a dive in a gale, seen from the chase camera). With the gull for scale where it helps.
+ */
+function fxSubject(kind: string, t: number): Subject {
+  const fx = new Effects();
+  const object = new THREE.Group();
+  object.add(fx.group);
+  const at = new THREE.Vector3(0, 0, 0);
+  const run = Number.isFinite(t) ? t : ({ splash: 0.18, dust: 0.25, feathers: 0.5, burst: 0.12, steam: 2.5, smoke: 3, wake: 3, trail: 0.4, streaks: 0.6, rings: 0.8 } as Record<string, number>)[kind] ?? 0.3;
+  let done = false;
+  const dt = 1 / 60;
+  let centre = new THREE.Vector3(0, 0.3, 0);
+  let radius = 0.8;
+  if (kind === 'burst') {
+    // A splat on a whitewashed wall facing the camera.
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.1), new THREE.MeshStandardMaterial({ color: 0xd8d4c8 }));
+    wall.position.set(0, 0.8, -0.07);
+    object.add(wall);
+    centre = new THREE.Vector3(0, 0.8, 0);
+    radius = 0.45;
+  }
+  if (kind === 'steam' || kind === 'smoke') {
+    centre = new THREE.Vector3(0, kind === 'smoke' ? 1.2 : 0.4, 0);
+    radius = kind === 'smoke' ? 1.6 : 0.5;
+  }
+  if (kind === 'streaks') {
+    const g = gullSubject('dive', NaN);
+    object.add(g.object);
+    centre = g.centre;
+    radius = g.radius;
+  }
+  if (kind === 'wake' || kind === 'splash' || kind === 'rings') radius = 1.6;
+  const step = (camera: THREE.Camera, k: number) => {
+    const time = k * dt;
+    switch (kind) {
+      case 'splash':
+        if (k === 0) fx.splash(at, 0, 1);
+        break;
+      case 'rings':
+        if (k % 20 === 0) fx.ring(at.set(Math.sin(k) * 0.5, 0, Math.cos(k) * 0.5), 0, 0.2, 2.5);
+        break;
+      case 'dust':
+        if (k === 0) fx.dust(at, 1);
+        break;
+      case 'feathers':
+        if (k === 0) fx.feathers(at.set(0, 0.4, 0), 1, true);
+        break;
+      case 'burst':
+        if (k === 0) fx.burst(at.set(0, 0.8, 0), new THREE.Vector3(0, 0, 1), 0.12);
+        break;
+      case 'steam':
+        if (k % 15 === 0) fx.steam(at.set(0, 0.14, 0), 0.05);
+        break;
+      case 'smoke':
+        if (k % 15 === 0) fx.steam(at.set(0, 0.2, 0), 0.14, true, { x: 1.5, z: 0 });
+        break;
+      case 'wake':
+        if (k % 13 === 0) fx.ring(at.set(0, 0, 1.2 - time * 0.6), 0, 0.18, 2.2, 1.4, 0.4);
+        break;
+      case 'trail':
+        fx.trail(at.set(0, 1.2 - time * time * 4.9, 0));
+        break;
+      case 'streaks':
+        fx.wind(camera, 1, new THREE.Vector3(0, 6, 18), dt);
+        break;
+    }
+    fx.update(dt, camera);
+  };
+  return {
+    object,
+    centre,
+    radius,
+    beforeDraw(camera) {
+      if (done) return;
+      done = true;
+      camera.updateMatrixWorld();
+      const steps = Math.max(1, Math.round(run * 60));
+      for (let k = 0; k < steps; k++) step(camera, k);
+    },
+  };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -401,6 +499,7 @@ export const SUBJECTS: Record<string, Maker> = {
   boat: (pose, _t, arg) => boatSubject(arg, pose),
   mud: (_pose, _t, arg) => mudSubject(arg),
   prop: (pose, _t, arg) => propSubject(arg, pose),
+  fx: (_pose, t, arg) => fxSubject(arg, t),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
@@ -428,6 +527,8 @@ export const SHEETS: Record<string, string> = {
   'gull-read': 'gull|glide|chase|white;gull|glide|chase|gale;gull|glide|chase|hill;gull|glide|chase|sea;gull|flap@0.3|far|white;gull|glide|far|gale;gull|bank|far|hill;gull|stand|three|white',
   'props-1': 'prop:table|x|three;prop:chair|x|three;prop:mug|x|close;prop:barrel|x|three;prop:field_kitchen|x|three;prop:pump|x|three;prop:sill|x|three;prop:bench|x|three;prop:bench|x|rear;prop:newspaper|x|top;prop:lamp|x|three;prop:nest|x|three',
   'props-2': 'prop:stand|x|three;prop:stand|x|side;prop:lectern|x|three;prop:refreshments|x|three;prop:pile|x|three;prop:lobster_pot|x|three;prop:lobster_pot|open|three;prop:bollard|x|three;prop:case|x|three;prop:ledge|x|three',
+  lamplight: 'prop:lamp|x|three;prop:lamp|lit|three|dusk;prop:lamp|lit|ten|dusk',
+  effects: 'fx:splash|x|three|water;fx:rings|x|top|water;fx:wake|x|three|water;fx:dust|x|three;fx:feathers|x|three;fx:burst|x|back;fx:steam|x|side|white;fx:smoke|x|side;fx:trail|x|side;fx:streaks|x|chase|gale',
   boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };

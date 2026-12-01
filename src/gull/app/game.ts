@@ -522,6 +522,7 @@ export class GullGame {
     this.started = false;
     this.missionView = new MissionView(m, (e, n, h, out) => view.toScene(e, n, h, out));
     view.game.add(this.missionView.group);
+    this.missionView.reducedMotion = this.settings.reducedMotion; // handoff: art. The effects go quiet under reduced motion.
     this.snapPrev();
   }
 
@@ -989,6 +990,7 @@ export class GullGame {
     const v = this.view;
     if (!v) return;
     v.reducedMotion = s.reducedMotion;
+    if (this.missionView) this.missionView.reducedMotion = s.reducedMotion; // handoff: art.
     v.cameraLean = s.cameraLean;
     v.baseFov = s.fov;
   }
@@ -1092,6 +1094,7 @@ export class GullGame {
     if (ev.bonk) this.audio.play('bonk', undefined, -2);
     if (ev.skim) this.audio.play('skim', undefined, -6);
     if (ev.poop) this.audio.play('poop', undefined, -8);
+    this.missionView?.gullEvents(ev, m.gull); // handoff: art. Dust, feathers, spray and rings for what the gull did this step.
     m.gull.events = { flap: false, land: false, splash: false, bonk: false, skim: false, poop: false };
     const batch = m.takeEvents();
     if (batch.length) {

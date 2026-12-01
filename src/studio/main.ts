@@ -86,6 +86,8 @@ scene.background = SKY;
 // at 0.46 and the sky itself as an environment map at 0.49. By default the environment map is stood in for by more
 // hemisphere light (matched by eye to light=game), which keeps this page quick; light=game builds the real one.
 const GAME_LIGHT = q.get('light') === 'game';
+const HEMI = new THREE.HemisphereLight(new THREE.Color(0.72, 0.83, 1.0), new THREE.Color(0.56, 0.62, 0.7), 2.7);
+const HEMI_FAIR = HEMI.intensity;
 const sunDir = new THREE.Vector3(-0.42, 0.78, -0.46).normalize();
 const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.95, 0.88), 2.41);
 sun.castShadow = true;
@@ -118,16 +120,16 @@ if (GAME_LIGHT) {
   scene.environmentIntensity = 0.49;
   pmrem.dispose();
 } else {
-  scene.add(new THREE.HemisphereLight(new THREE.Color(0.72, 0.83, 1.0), new THREE.Color(0.56, 0.62, 0.7), 2.7));
+  scene.add(HEMI);
   // The models' own share of sky light (rig.ts) is set for the game's dimmer hemisphere light: scale it to this one.
   RIG_WRAP.value *= 0.46 / 2.7;
 }
 
-const GROUNDS: Record<string, number> = { neutral: 0x8f958c, white: 0xb9b5aa, slate: 0x56606a, water: 0x4d7c84, gale: 0x6f746f, hill: 0x56703f, sea: 0x24383e, mud: 0x6b5d49 };
+const GROUNDS: Record<string, number> = { neutral: 0x8f958c, white: 0xb9b5aa, slate: 0x56606a, water: 0x4d7c84, gale: 0x6f746f, hill: 0x56703f, sea: 0x24383e, mud: 0x6b5d49, dusk: 0x5f6266 };
 /** Backdrops behind the model (the wall): a whitewashed house, green hills, dark water seen from above. */
 const WALLS: Record<string, number> = { white: 0xf1efe8, hill: 0x47643a, sea: 0x1f3338 };
 /** The sky: the fair day's, or the gale's flat grey (gullScene.ts, overcast). */
-const SKIES: Record<string, number> = { gale: 0xb9bcbd };
+const SKIES: Record<string, number> = { gale: 0xb9bcbd, dusk: 0x232a3b };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: GROUNDS[BG] ?? GROUNDS.neutral, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -152,7 +154,8 @@ function dress(bg: string): void {
   if (wall.visible) wallMat.color.setHex(WALLS[bg]!);
   (scene.background as THREE.Color).setHex(SKIES[bg] ?? 0xaebfca);
   // Under the gale's cloud the sun is a third of itself.
-  sun.intensity = bg === 'gale' ? SUN_FAIR * 0.3 : SUN_FAIR;
+  sun.intensity = bg === 'gale' ? SUN_FAIR * 0.3 : bg === 'dusk' ? SUN_FAIR * 0.04 : SUN_FAIR;
+  HEMI.intensity = bg === 'dusk' ? HEMI_FAIR * 0.12 : HEMI_FAIR;
 }
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);

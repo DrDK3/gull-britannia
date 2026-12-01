@@ -15,6 +15,9 @@ import { AllyState, type Marcher } from '../game/parade';
 import { STAND } from '../game/ambient';
 import { Mesher, PropShop, buildArtItem, buildArtProp, buildCrate, propTexts } from './props';
 import { MudFlat } from './mud';
+import { Effects, LampGlows } from './effects';
+import { lampGlassMaterial } from './props';
+import { Mode, type Gull, type GullEvents } from '../game/gull';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -123,6 +126,12 @@ const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
+/** What steams or smokes, and from where on the prop (x, y, z in its frame), how big a puff, smoke or steam. */
+const STEAM: Partial<Record<string, readonly [number, number, number, number, boolean]>> = {
+  mug: [0, 0.14, 0, 0.05, false],
+  refreshments: [0.1, 1.47, -0.45, 0.06, false],
+  field_kitchen: [0.85, 2.55, 0.35, 0.14, true],
+};
 /** The crabber two gulls follow in File 1 (the mission moves it; it is not one of its props). */
 const WAKE_BOAT = { id: 'wake-boat', kind: 'crabber', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'KINGFISHER', colour: 0x2f5d4a } };
 /** A stride on the mud (m): a footprint is pressed each time someone has gone this far. */
@@ -144,7 +153,24 @@ interface WornSplat {
 
 /** One flattened blob of a splat; four make a splat. Shared by every mission view. */
 const SPLAT_GEO = shared(new THREE.SphereGeometry(1, 8, 4));
-const SPLAT_BLOBS = 400;
+const SPLAT_BLOBS = 480;
+/** Blobs in a splat on a surface: a middle, three spatters, two that run. */
+const SPLAT_PARTS = 6;
+const UP = new THREE.Vector3(0, 1, 0);
+
+interface FreshSplat {
+  base: number;
+  t: number;
+  r0: number;
+  steep: number;
+  centre: THREE.Vector3;
+  n: THREE.Vector3;
+  q: THREE.Quaternion;
+  run: THREE.Vector3;
+  off: Float32Array;
+  r: Float32Array;
+}
+const freshSplat = (): FreshSplat => ({ base: 0, t: 9, r0: 0, steep: 0, centre: new THREE.Vector3(), n: new THREE.Vector3(), q: new THREE.Quaternion(), run: new THREE.Vector3(), off: new Float32Array(SPLAT_PARTS * 2), r: new Float32Array(SPLAT_PARTS) });
 
 function buildProp(p: Prop): THREE.Object3D {
   const g = new THREE.Group();
@@ -521,6 +547,31 @@ export class MissionView {
   private readonly mud?: MudFlat;
   /** Where each person last pressed a footprint into the mud, and with which foot. */
   private readonly strides = new Map<object, { e: number; n: number; side: number }>();
+  /** Dust, feathers, spray, steam, rings, the drops' trails, wind streaks. */
+  readonly fx = new Effects();
+  /** Splats still spreading (a few at once). */
+  private readonly fresh: FreshSplat[] = [freshSplat(), freshSplat(), freshSplat(), freshSplat(), freshSplat(), freshSplat()];
+  private freshNext = 0;
+  private readonly fxv = new THREE.Vector3();
+  private readonly fxw = new THREE.Vector3();
+  private readonly wv = new THREE.Vector3();
+  private readonly ws = new THREE.Vector3();
+  /** Clocks for the steady emitters (steam, smoke, the wake, the gull's prints). */
+  private steamT = 0;
+  private wakeT = 0;
+  private readonly gullStride = { e: NaN, n: NaN, side: 1 };
+  /**
+   * How dark it is, for the lamps: 0 by day, 1 at night. Their lanterns glow and throw a pool of light (LampGlows).
+   * Whoever sets a mission at dusk sets this (File 4).
+   */
+  lampLight = 0;
+  readonly lamps = new LampGlows(8);
+  /** Reduced motion: the effects go quiet (the controller sets this). */
+  set reducedMotion(v: boolean) {
+    this.fx.quiet = v || this.systemQuiet;
+  }
+
+  private readonly systemQuiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private splatNext = 0;
   private readonly marker: THREE.Mesh;
   private readonly perchRings: THREE.Mesh[] = [];
@@ -536,6 +587,9 @@ export class MissionView {
     const track0 = (mission as unknown as { watch?: { wake?: { pos?: V3 } } }).watch?.wake;
     this.shop = new PropShop(propTexts(track0?.pos ? [...mission.props, WAKE_BOAT] : mission.props));
     this.group.add(this.mudHolder);
+    this.group.add(this.fx.group);
+    this.group.add(this.lamps.group);
+    this.fx.quiet = this.systemQuiet;
     // At low water the Boat Float is mud (File 3): drawn as such, over the town's own ground.
     if (mission.props.some((p) => p.data?.aground === true)) {
       this.mud = new MudFlat((e, n) => mission.world.cellTop(e, n));
@@ -652,25 +706,55 @@ export class MissionView {
       if (this.worn.length > WORN_SPLATS) this.worn.shift();
       return;
     }
-    // On the surface hit: four flattened blobs, written into the instanced mesh (the oldest are overwritten).
-    const n = new THREE.Vector3(e.normal.e, e.normal.h, -e.normal.n).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-    const centre = new THREE.Vector3(e.at.e + e.normal.e * 0.03, e.at.h + e.normal.h * 0.03, -(e.at.n + e.normal.n * 0.03));
-    const mtx = new THREE.Matrix4();
-    const off = new THREE.Vector3();
-    for (let i = 0; i < 4; i++) {
-      const r = r0 * (i === 0 ? 0.35 : 0.12 + Math.random() * 0.1);
-      off.set(0, 0, 0);
-      if (i > 0) {
-        const a = Math.random() * Math.PI * 2;
-        const d = r0 * (0.3 + Math.random() * 0.25);
-        off.set(Math.cos(a) * d, 0, Math.sin(a) * d).applyQuaternion(q);
-      }
-      mtx.compose(off.add(centre), q, new THREE.Vector3(r, r * 0.18, r));
-      this.splatMesh.setMatrixAt(this.splatNext % SPLAT_BLOBS, mtx);
-      this.splatNext++;
+    // On the surface hit: a white burst, then six flattened blobs that spread for a moment and, on a wall or a slope,
+    // run a little downhill. Written into the instanced mesh (the oldest are overwritten).
+    const f = this.fresh[this.freshNext % this.fresh.length]!;
+    this.freshNext++;
+    f.n.set(e.normal.e, e.normal.h, -e.normal.n).normalize();
+    f.q.setFromUnitVectors(UP, f.n);
+    f.centre.set(e.at.e + e.normal.e * 0.03, e.at.h + e.normal.h * 0.03, -(e.at.n + e.normal.n * 0.03));
+    // Downhill along the surface (none on the flat).
+    f.run.set(0, -1, 0).addScaledVector(f.n, f.n.y);
+    f.steep = f.run.length();
+    if (f.steep > 1e-3) f.run.divideScalar(f.steep);
+    f.r0 = r0;
+    f.base = this.splatNext;
+    f.t = 0;
+    for (let i = 0; i < SPLAT_PARTS; i++) {
+      f.r[i] = r0 * (i === 0 ? 0.35 : i < 4 ? 0.12 + Math.random() * 0.1 : 0.1);
+      const a = Math.random() * Math.PI * 2;
+      const d = i === 0 ? 0 : r0 * (0.3 + Math.random() * 0.25);
+      f.off[i * 2] = Math.cos(a) * d;
+      f.off[i * 2 + 1] = Math.sin(a) * d;
     }
+    this.splatNext += SPLAT_PARTS;
     this.splatMesh.count = Math.min(this.splatNext, SPLAT_BLOBS);
+    this.layFresh(f);
+    this.fx.burst(this.toScene(e.at.e, e.at.n, e.at.h, this.fxv), f.n, r0);
+  }
+
+  /** Write a fresh splat's blobs for its age: spreading to full size in a fifth of a second, the runs creeping down. */
+  private layFresh(f: FreshSplat): void {
+    const grow = Math.min(1, f.t / 0.18);
+    const g = 0.35 + 0.65 * (1 - (1 - grow) * (1 - grow));
+    const run = Math.min(1, f.t / 1.3);
+    const o = this.wv;
+    for (let i = 0; i < SPLAT_PARTS; i++) {
+      let r = f.r[i]! * g;
+      o.set(f.off[i * 2]!, 0, f.off[i * 2 + 1]!).applyQuaternion(f.q);
+      if (i >= 4) {
+        // The runs: down a wall, or a short spread on the flat.
+        const k = i === 4 ? 0.55 : 1;
+        if (f.steep > 0.25) {
+          o.set(0, 0, 0).addScaledVector(f.run, f.r0 * (0.25 + 0.75 * run * k) * Math.min(1, f.steep * 1.4));
+          r = f.r[i]! * (i === 4 ? 1 : 0.8) * (0.5 + 0.5 * run);
+        } else r *= 0.8;
+      }
+      o.add(f.centre);
+      this.ws.set(r, r * 0.18, r);
+      this.wm.compose(o, f.q, this.ws);
+      this.splatMesh.setMatrixAt((f.base + i) % SPLAT_BLOBS, this.wm);
+    }
     this.splatMesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -924,6 +1008,7 @@ export class MissionView {
       if (p) {
         this.at(p, alpha, mesh.position);
         mesh.scale.set(1, 1 + Math.min(Math.hypot(p.vel.e, p.vel.n, p.vel.h) * 0.05, 0.8), 1);
+        this.fx.trail(mesh.position);
       }
     });
     // Thrown caps.
@@ -940,6 +1025,7 @@ export class MissionView {
         c.rotation.set(t.landed ? 0 : Math.sin(t.life * 9) * 0.4, t.spin, 0);
       }
     });
+    this.syncEffects(dt, camera);
     // The splat mesh is in metres above datum; the scene's zero is the water.
     this.splatHolder.position.y = this.toScene(0, 0, 0, v).y;
     this.mudHolder.position.y = this.splatHolder.position.y;
@@ -965,6 +1051,107 @@ export class MissionView {
         r.scale.setScalar(s);
       }
     });
+  }
+
+  /**
+   * What the player's gull did this step, for the pictures (the controller hands these over before it clears them):
+   * dust and a few feathers on a hard landing or a hop, feathers on a bump, spray and rings on the water.
+   */
+  gullEvents(ev: GullEvents, g: Gull): void {
+    const at = this.toScene(g.pos.e, g.pos.n, g.pos.h - 0.17, this.fxv);
+    const water = this.toScene(0, 0, this.mission.world.waterLevel, this.fxw).y;
+    const hard = Math.min(1.5, Math.max(0, (g.lastImpact - 2) / 4));
+    if (ev.splash) this.fx.splash(at, water, 0.6 + hard * 0.4);
+    else if (ev.land && g.mode === Mode.Water) this.fx.ring(at, water, 0.3, 3);
+    else if (ev.land && hard > 0.15) this.fx.dust(at, hard, this.onMud(g.pos.e, g.pos.n, g.pos.h) ? 0x6b5d49 : undefined);
+    if (ev.hop) {
+      this.fx.dust(at, 0.6);
+      this.fx.feathers(at, 0.4, true);
+    }
+    if (ev.bonk) this.fx.feathers(this.toScene(g.pos.e, g.pos.n, g.pos.h, this.fxv), 1, true);
+    if (ev.flap && g.mode === Mode.Water) this.fx.ring(at, water, 0.25, 2.2, 0.9, 0.4);
+  }
+
+  /** Is (e, n, h) on the Boat Float's mud? */
+  private onMud(e: number, n: number, h: number): boolean {
+    const mh = this.mud?.heightAt(e, n);
+    return mh !== undefined && Math.abs(h - 0.17 - mh) < 0.3;
+  }
+
+  /** The steady effects: fresh splats spreading, steam and smoke, the gull's wake and prints, wind streaks. */
+  private syncEffects(dt: number, camera: THREE.Camera): void {
+    const m = this.mission;
+    const fx = this.fx;
+    for (const f of this.fresh) {
+      if (f.t > 1.4) continue;
+      f.t += dt;
+      this.layFresh(f);
+    }
+    // Steam off the tea and the samovar, smoke from the field kitchen: a puff every quarter second, near enough to see.
+    this.steamT += dt;
+    if (this.steamT > 0.25) {
+      this.steamT = Math.min(this.steamT - 0.25, 0.25);
+      for (const [p, o] of this.props) {
+        if (!o.visible) continue;
+        const src = STEAM[p.kind];
+        if (!src || (p.kind === 'mug' && p.data?.spilled)) continue;
+        const [x, y, z, size, smoke] = src;
+        this.fxv.set(x, y, z).applyEuler(o.rotation).add(o.position);
+        if (camera.position.distanceToSquared(this.fxv) > 70 * 70) continue;
+        const w = m.world.wind(p.pos.e, p.pos.n, p.pos.h + y);
+        fx.steam(this.fxv, size, smoke, { x: w.e, z: -w.n });
+      }
+    }
+    // The gull: a wake and rings afloat, prints on the mud, streaks in a dive or a gale.
+    const g = m.gull;
+    if (g) {
+      const flat = Math.hypot(g.vel.e, g.vel.n);
+      const water = this.toScene(0, 0, m.world.waterLevel, this.fxw).y;
+      this.wakeT += dt;
+      if (g.mode === Mode.Water) {
+        const every = flat > 0.3 ? 0.22 : 2.4;
+        if (this.wakeT > every) {
+          this.wakeT = 0;
+          const at = this.toScene(g.pos.e - (g.vel.e / Math.max(flat, 0.01)) * 0.25 * Math.min(1, flat), g.pos.n - (g.vel.n / Math.max(flat, 0.01)) * 0.25 * Math.min(1, flat), g.pos.h, this.fxv);
+          fx.ring(at, water, flat > 0.3 ? 0.18 : 0.22, flat > 0.3 ? 2.2 : 2.8, flat > 0.3 ? 1.4 : 1.8, flat > 0.3 ? 0.4 : 0.3);
+        }
+      } else if (g.mode === Mode.Ground && this.mud && flat > 0.2) {
+        const st = this.gullStride;
+        if (!(Math.hypot(g.pos.e - st.e, g.pos.n - st.n) < 0.11)) {
+          st.e = g.pos.e;
+          st.n = g.pos.n;
+          st.side = -st.side;
+          const mh = this.mud.heightAt(g.pos.e, g.pos.n);
+          if (mh !== undefined && Math.abs(g.pos.h - 0.17 - mh) < 0.3) this.mud.print(g.pos.e, g.pos.n, mh, g.yaw, st.side * 0.35, 0.42);
+        }
+      }
+      if (g.mode === Mode.Air) {
+        const speed = Math.hypot(g.vel.e, g.vel.n, g.vel.h);
+        const dive = g.airState === 'dive' ? Math.max(0, Math.min(1, (speed - 11) / 12)) : 0;
+        const ws = m.world.windSpec?.speed ?? 0;
+        const gale = Math.max(0, Math.min(1, (ws - 9) / 8)) * 0.7;
+        const amount = Math.max(dive, gale);
+        if (amount > 0.02) {
+          // The air past the gull: the wind less its own motion (scene axes).
+          const w = g.wind;
+          this.fxw.set(w.e - g.vel.e, w.h - g.vel.h, -(w.n - g.vel.n));
+          fx.wind(camera, amount, this.fxw, dt);
+        }
+      }
+    }
+    fx.update(dt, camera);
+    // Lamplight: each lamp prop's lantern (4.0 m up its post), the ground under it.
+    const lit = Math.max(0, Math.min(1, this.lampLight));
+    this.lamps.level = lit;
+    lampGlassMaterial().emissiveIntensity = 0.15 + 2.6 * lit;
+    if (lit > 0.02) {
+      let k = 0;
+      for (const [p, o] of this.props) {
+        if (p.kind !== 'lamp' || !o.visible) continue;
+        this.lamps.set(k++, o.position.x, o.position.y + 3.97, o.position.z, o.position.y, 4.5);
+      }
+    }
+    this.lamps.update(camera);
   }
 
   /** Footprints behind anyone walking on the mud: one each stride, left and right in turn. */
@@ -1112,6 +1299,8 @@ export class MissionView {
     this.group.removeFromParent();
     // Geometries, this mission's own materials and its canvas textures (name plates, banners); shared ones stay.
     this.mud?.dispose();
+    this.fx.dispose();
+    this.lamps.dispose();
     disposeObject(this.group);
     this.poopGeo.dispose();
   }

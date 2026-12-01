@@ -4,6 +4,7 @@ import { ANNEX_A } from '../../src/gull/game/m3';
 import { PropShop, boatLookOf, buildArtProp, buildBoat, propTexts } from '../../src/gull/view/props';
 import { MudFlat } from '../../src/gull/view/mud';
 import { gullGeometry } from '../../src/gull/view/gullModel';
+import { Effects, LampGlows } from '../../src/gull/view/effects';
 
 /** Every mesh under an object, its geometry's bounds in the object's frame. */
 function meshesOf(o: THREE.Object3D): THREE.Mesh[] {
@@ -102,5 +103,65 @@ describe('the player gull reads', () => {
     for (const s of hero.shell!) shell += s;
     expect(shell).toBeGreaterThan(500);
     expect(gullGeometry('flock').shell).toBeUndefined();
+  });
+});
+
+describe('effects', () => {
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+  camera.position.set(0, 2, 6);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+
+  it('every effect lives a while, then is gone, and nothing is drawn when idle', () => {
+    const fx = new Effects();
+    const at = new THREE.Vector3();
+    fx.splash(at, 0, 1);
+    fx.dust(at, 1);
+    fx.feathers(at, 1);
+    fx.burst(at, new THREE.Vector3(0, 0, 1), 0.12);
+    fx.steam(at, 0.05);
+    fx.trail(at);
+    fx.wind(camera, 1, new THREE.Vector3(0, 0, 20), 0.5);
+    fx.update(1 / 60, camera);
+    expect(fx.puffs.live).toBeGreaterThan(10);
+    expect(fx.bits.live).toBeGreaterThan(5);
+    expect(fx.rings.live).toBe(2);
+    expect(fx.streaks.live).toBeGreaterThan(5);
+    for (const m of [fx.puffs, fx.bits, fx.rings, fx.streaks]) expect(m.mesh.visible).toBe(true);
+    for (let i = 0; i < 60 * 4; i++) fx.update(1 / 60, camera);
+    for (const m of [fx.puffs, fx.bits, fx.rings, fx.streaks]) {
+      expect(m.live).toBe(0);
+      expect(m.mesh.visible).toBe(false);
+    }
+    const arr = fx.puffs.mesh.instanceMatrix.array as Float32Array;
+    for (let i = 0; i < arr.length; i++) expect(Number.isFinite(arr[i]!)).toBe(true);
+    fx.dispose();
+  });
+
+  it('reduced motion: fewer, and no wind streaks', () => {
+    const loud = new Effects();
+    const quiet = new Effects();
+    quiet.quiet = true;
+    for (const fx of [loud, quiet]) {
+      fx.dust(new THREE.Vector3(), 1);
+      fx.feathers(new THREE.Vector3(), 1);
+      fx.wind(camera, 1, new THREE.Vector3(0, 0, 20), 0.5);
+      fx.trail(new THREE.Vector3());
+      fx.update(1 / 60, camera);
+    }
+    expect(quiet.puffs.live).toBeLessThan(loud.puffs.live * 0.6);
+    expect(quiet.bits.live).toBeLessThan(loud.bits.live);
+    expect(quiet.streaks.live).toBe(0);
+  });
+
+  it('lamplight shows only when it is dark', () => {
+    const lamps = new LampGlows(4);
+    lamps.set(0, 0, 4, 0, 0);
+    lamps.update(camera);
+    expect(lamps.group.children.every((c) => !c.visible)).toBe(true);
+    lamps.level = 1;
+    lamps.update(camera);
+    expect(lamps.group.children.every((c) => c.visible)).toBe(true);
+    lamps.dispose();
   });
 });
