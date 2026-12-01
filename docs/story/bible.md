@@ -118,6 +118,21 @@ BST. Tides are estimates from the moon (new 8 June; springs 9 to 11 June; spring
 
 **Backlog D1, settled: move File 2 to 18.30**, keeping 10.55 as the hour the parade was *called*. The tide floats the *Dorothy May*, and the garrison has stood for seven and a half hours, the funniest fact in the file. Code: `M2_CONDITIONS.startTime` `1967-06-07T17:30:00Z`, `hwTime` about `18:20Z` (estimate).
 
+## Wind by file
+
+Decided with the owner, 1 December 2026. The wind is part of each level's character and grows through the campaign: gusts from File 4, a gale only in the finale. "Random" means varied and surprising, never unfair: gusts come from a seed, so a retry meets the same air and the tests can fly it, and a player can always see a gust coming (flags, the water, the trees, the sound, a wind mark on the HUD).
+
+| File | Wind | Gusts | What it is for |
+| --- | --- | --- | --- |
+| 1 | 9 knots, south-west | Slight | Learning to fly; drift you barely notice |
+| 2 | 7 knots, west-south-west | Slight | Drops that must be accurate |
+| 3 | 4 knots, hazy and nearly still | None to speak of | The tide is the hazard; a rest for the hands |
+| 4 | 16 to 18 knots, westerly, at dusk | Marked; lift on the College hill and a lee under it | The level that teaches kiting: hang over the quay and watch the hatch |
+| 5 | 6 to 8 knots in mist, swinging through the morning | Light, but the direction shifts | Mid-river on the ferry; a shift of wind is a beat |
+| 6 | 22 knots rising to a gale of 34 as the file goes on | Strong | Everything learnt, in weather: hard work upwind to the river mouth, fast downwind, drops that carry |
+
+Builders: a level sets its wind with `world.setWind` (`src/gull/game/flight/wind.ts`). A wind that shifts or rises during a level (Files 5 and 6) needs that call to change the wind smoothly without restarting the gusts; add that when File 5 is built.
+
 ## Never
 
 - Death, injury or cruelty. Failure is "Compromised"; the skipper is detained with his flask and a draughts board.
