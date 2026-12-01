@@ -16,6 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import { Rng } from './rng';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
+import { COMMON_REMARKS as REMARK, fill, line } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
@@ -836,7 +837,7 @@ export abstract class Mission implements GullHost, GuardHost {
       return;
     }
     if (it.isMission) {
-      this.sayOnce(`eat_paper_${it.kind}`, 'Mother', `Do NOT eat the ${it.name.toLowerCase()}, Scrumpy.`, 3);
+      this.sayOnce(`eat_paper_${it.kind}`, 'Mother', fill(line('common.eat_paper'), { item: it.name.toLowerCase() }), 3);
       return;
     }
     this.eatingItem = it;
@@ -881,7 +882,7 @@ export abstract class Mission implements GullHost, GuardHost {
       const l = Math.hypot(dir.e, dir.n, dir.h) || 1;
       it.drop(v3((dir.e / l) * 2, (dir.n / l) * 2, (dir.h / l) * 2 + 2));
       this.toast(`Dropped: ${it.name}`, 'bad');
-      if (it.isMission) this.say('Mother', 'You’ve dropped it! Get it back before he does.', 4);
+      if (it.isMission) this.say('Mother', line('common.dropped'), 4);
     }
   }
 
@@ -913,7 +914,7 @@ export abstract class Mission implements GullHost, GuardHost {
         this.thrown.splice(i, 1);
         this.sfx('bonk', this.gull.pos, 2, 0.8);
         this.knockGull(from, t.vel, 5);
-        this.sayOnce('cap_hit', 'Mother', 'He threw his cap at you! Low and slow is how they get you — climb away.', 4.5);
+        this.sayOnce('cap_hit', 'Mother', line('common.cap_hit'), 4.5);
         continue;
       }
       const hit = this.world.raycast(from, to);
@@ -1259,7 +1260,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.stats.carryingSeen = true;
       this.stats.cleanEscape = false;
     }
-    if (this.stats.spotted === 1) this.say('Mother', `${g.name} has seen you! Break line of sight — over the rooftops — and he’ll search where he last saw you.`, 5.5);
+    if (this.stats.spotted === 1) this.say('Mother', fill(line('common.spotted'), { who: g.name }), 5.5);
     this.raiseAlert('spotted', HEAT.spotted);
     // His whistle carries: the next man is on edge, and looks.
     this.emitNoise(g.headPosition(), 32, 'whistle', g);
@@ -1270,7 +1271,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (prev === GuardState.Alert && now === GuardState.Search) {
       this.banner('LINE OF SIGHT BROKEN', 'warn', 2);
       this.sfx('lost', undefined, -4);
-      this.sayOnce('lost_1', 'Mother', 'He’s lost you. He’ll search where he last saw you, then go back to his routine.', 5);
+      this.sayOnce('lost_1', 'Mother', line('common.lost'), 5);
     } else if (prev === GuardState.Search && now === GuardState.Return) this.toast(`${g.name} gave up the search`, 'good');
     else if (now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted)) {
       this.banner('SUSPICIOUS', 'warn', 1.2);
@@ -1285,13 +1286,13 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const o of this.guards) if (!o.civilian && o.guardedItem === g.guardedItem) o.discoveredTheft = true;
     if (!first) return;
     this.banner('THEFT DISCOVERED', 'warn', 2.5);
-    this.say('Mother', `${g.name} has noticed it’s gone. He’ll be jumpy for a while — any gull near him will draw his eye.`, 5);
+    this.say('Mother', fill(line('common.theft'), { who: g.name }), 5);
     this.raiseAlert('theft', HEAT.theft);
   }
 
   onItemRecovered(_g: Guard): void {
     this.stats.recoveredByGuard++;
-    this.say('Mother', 'He’s put it back where it was. Regroup, and try again.', 4);
+    this.say('Mother', line('common.recovered'), 4);
     this.raiseAlert('recovered', HEAT.recovered);
   }
 
@@ -1299,8 +1300,8 @@ export abstract class Mission implements GullHost, GuardHost {
     if (g.civilian) return;
     if (kind === 'tea' && n === 1) this.raiseAlert('tea', HEAT.tea);
     else this.raiseAlert('hit', HEAT.hit[Math.min(n, HEAT.hit.length) - 1]!);
-    if (n === 2) this.sayOnce('hit_twice', 'Mother', 'Once is bad luck. Twice is a pattern, and he has noticed.', 4);
-    else if (n === 3) this.sayOnce('hit_thrice', 'Mother', 'Three times is a hobby, Scrumpy. He knows it is you.', 4);
+    if (n === 2) this.sayOnce('hit_twice', 'Mother', line('common.hit_twice'), 4);
+    else if (n === 3) this.sayOnce('hit_thrice', 'Mother', line('common.hit_thrice'), 4);
   }
 
   // ------------------------------------------------------------------ gull callbacks (GullHost)
@@ -1345,7 +1346,7 @@ export abstract class Mission implements GullHost, GuardHost {
       if (this.eatingItem === it) this.eatingItem = undefined;
       it.drop(v3(0, 0, 2));
       this.toast(`Crashed! Dropped: ${it.name}`, 'bad');
-    } else if (this.stats.tumbles === 1) this.say('Mother', 'Steady. Brake with S before you touch down, or hold R and let the wings do the work.', 4.5);
+    } else if (this.stats.tumbles === 1) this.say('Mother', line('common.tumble'), 4.5);
   }
 
   onPayloadEmpty(): void {
@@ -1353,7 +1354,7 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   onOutOfBounds(): void {
-    this.say('Mother', 'That’s outside the operational area, Scrumpy. Come back to the harbour.', 3.5);
+    this.say('Mother', line('common.out_of_bounds'), 3.5);
   }
 
   /** G: signal. */
@@ -1517,19 +1518,19 @@ export abstract class Mission implements GullHost, GuardHost {
   private baseRemarks(): string[] {
     const r: string[] = [];
     const s = this.stats;
-    if (this.outcome === 'compromised') r.push('The operation is recorded as Compromised. The operative is recorded as present, uninjured and unrepentant.');
-    else if (s.spotted === 0 && s.questions === 0) r.push('The operative was at all times indistinguishable from an ordinary gull. The Committee can offer no higher praise.');
-    else if (s.spotted === 0) r.push('The operative was never identified, though a gull was thought of, once or twice, in a tone the Committee does not care for.');
-    else if (s.spotted >= 3) r.push(`The operative was observed on ${s.spotted} occasions. The Committee reminds all ranks that the ‘S’ in ‘Section G’ does not stand for ‘Seen’.`);
+    if (this.outcome === 'compromised') r.push(REMARK.compromised.text);
+    else if (s.spotted === 0 && s.questions === 0) r.push(REMARK.ghost.text);
+    else if (s.spotted === 0) r.push(REMARK.wondered.text);
+    else if (s.spotted >= 3) r.push(fill(REMARK.seen.text, { n: s.spotted }));
     const chips = s.food.filter((f) => f.kind === 'chip').length;
     const pasties = s.food.filter((f) => f.kind === 'pasty').length;
-    if (pasties > 0) r.push('The pasty was, by all accounts, excellent.');
-    if (chips >= 3) r.push(`${chips} chips were requisitioned. Quartermaster queries whether all were strictly operational.`);
-    else if (chips > 0) r.push('One chip was requisitioned in accordance with Standing Order 4 (Morale).');
-    if (!s.food.length) r.push('No food was secured. The operative is reminded that lunch is not optional.');
-    if (s.teaHits > 0) r.push(`${s.teaHits} mug(s) of tea, Soviet issue, were lost in the course of operations. No regret is recorded.`);
-    if (s.tumbles >= 3) r.push('Landings were described by an observer as ‘enthusiastic’. Further practice is recommended.');
-    if (s.knocked > 0) r.push(`The operative was struck by enemy headwear ${s.knocked} time(s). A claim for injury will not be entertained.`);
+    if (pasties > 0) r.push(REMARK.pasty.text);
+    if (chips >= 3) r.push(fill(REMARK.chips.text, { n: chips }));
+    else if (chips > 0) r.push(REMARK.lunch.text);
+    if (!s.food.length) r.push(REMARK.noFood.text);
+    if (s.teaHits > 0) r.push(fill(REMARK.tea.text, { n: s.teaHits }));
+    if (s.tumbles >= 3) r.push(REMARK.landings.text);
+    if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));
     return r;
   }
 

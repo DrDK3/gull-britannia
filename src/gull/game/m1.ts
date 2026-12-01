@@ -20,6 +20,7 @@ import type { Perch } from './gull';
 import type { Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
+import { M1_STORY, bark, guardLines, line, objectiveText, perch, pool, remark } from './story';
 import { v3, type World } from './world';
 
 const PI = Math.PI;
@@ -69,6 +70,11 @@ export const M1 = {
   sentryArea: { eMin: -335, eMax: -299, nMin: 22, nMax: 90 },
 };
 
+/** File 1's words (story/m1.ts): perches, objectives and Private Borovsky's lines, by name. */
+const P = (id: string) => perch('m1', id);
+const O = (id: string) => objectiveText('m1', id);
+const B = (key: string) => bark('m1', 'borovsky', key);
+
 export class Mission1 extends Mission {
   sentry!: Guard;
   dispatch!: Item;
@@ -108,7 +114,7 @@ export class Mission1 extends Mission {
 
   protected setup(): void {
     this.id = 'm1';
-    this.title = 'A Chip Off the Old Block';
+    this.title = M1_STORY.title;
     this.parTime = 300;
     const W = this.world;
     const wl = W.waterLevel;
@@ -119,17 +125,17 @@ export class Mission1 extends Mission {
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
 
     // Perches.
-    this.addPerch('nest', nest, 'The Nest', 'Resistance stash. Bring food here, then {interact}.');
-    this.stationPerch = this.addPerch('station', v3(M1.stationRoof.e, M1.stationRoof.n, this.top(M1.stationRoof)), 'Station roof', 'Bayard’s Cove lies south along the river.');
-    this.addPerch('church', v3(M1.churchRoof.e, M1.churchRoof.n, this.top(M1.churchRoof)), 'St Saviour’s roof', 'The old town at a glance.');
-    this.gutterPerch = this.addPerch('gutter', v3(M1.customGutter.e, M1.customGutter.n, this.top(M1.customGutter)), 'Custom House gutter', 'Right above the dispatch. A calm sentry never looks this high.');
-    this.addPerch('chimney', this.world.highestNear(M1.customChimney.e, M1.customChimney.n, 1), 'Custom House chimney', 'Watch his routine from here.');
-    this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 1.5), 'Fort parapet', 'Out of his way. His round turns back at the bakery corner.');
+    this.addPerch('nest', nest, P('nest').name, P('nest').hint);
+    this.stationPerch = this.addPerch('station', v3(M1.stationRoof.e, M1.stationRoof.n, this.top(M1.stationRoof)), P('station').name, P('station').hint);
+    this.addPerch('church', v3(M1.churchRoof.e, M1.churchRoof.n, this.top(M1.churchRoof)), P('church').name, P('church').hint);
+    this.gutterPerch = this.addPerch('gutter', v3(M1.customGutter.e, M1.customGutter.n, this.top(M1.customGutter)), P('gutter').name, P('gutter').hint);
+    this.addPerch('chimney', this.world.highestNear(M1.customChimney.e, M1.customChimney.n, 1), P('chimney').name, P('chimney').hint);
+    this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 1.5), P('fort').name, P('fort').hint);
 
     // The quay lamp: a cast-iron post with a lantern, on the quay's edge.
     const lampBase = this.g(M1.coveLamp);
     this.addProp({ id: 'lamp', kind: 'lamp', pos: v3(M1.coveLamp.e, M1.coveLamp.n, lampBase), yaw: 0, solids: [{ solid: this.cyl(M1.coveLamp.e, M1.coveLamp.n, 0.12, lampBase, lampBase + 3.9), dh0: 0, dh1: 3.9 }] });
-    this.lampPerch = this.addPerch('lamp', v3(M1.coveLamp.e, M1.coveLamp.n, lampBase + 4.25), 'Quay lamp', 'Clear line to the sentry and his tea.');
+    this.lampPerch = this.addPerch('lamp', v3(M1.coveLamp.e, M1.coveLamp.n, lampBase + 4.25), P('lamp').name, P('lamp').hint);
 
     // The Brixham Lass, a Brixham trawler moored off the cove: her mast is a perch nobody looks at.
     const bx = M1.brixham;
@@ -145,7 +151,7 @@ export class Mission1 extends Mission {
         { solid: this.cyl(bx.e + Math.sin(bx.yaw) * 1.2, bx.n + Math.cos(bx.yaw) * 1.2, 0.1, wl + 1.0, wl + 7.4), dh0: 1.0, dh1: 7.4 },
       ],
     });
-    this.addPerch('brixham:mast', v3(bx.e + Math.sin(bx.yaw) * 1.2, bx.n + Math.cos(bx.yaw) * 1.2, wl + 7.5), 'Mast of the Brixham Lass', 'Out on the water. Nobody looks at a gull on a mast.');
+    this.addPerch('brixham:mast', v3(bx.e + Math.sin(bx.yaw) * 1.2, bx.n + Math.cos(bx.yaw) * 1.2, wl + 7.5), P('brixham:mast').name, P('brixham:mast').hint);
 
     // The Dorothy May in the Boat Float, the lobster pot on her afterdeck.
     const dm = M1.dorothy;
@@ -164,7 +170,7 @@ export class Mission1 extends Mission {
     });
     const potAt = v3(dm.e - Math.sin(dm.yaw) * 3, dm.n - Math.cos(dm.yaw) * 3, wl + deck);
     this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: potAt, yaw: dm.yaw, float: deck });
-    this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9), 'Dorothy May’s wheelhouse', 'The drop. The pot is on her afterdeck.');
+    this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9), P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
 
     // Drop points.
     this.stash = this.addDrop('stash', v3(nest.e, nest.n, nest.h + 0.05), 'the nest stash', ['food'], 'nest', 1.8);
@@ -214,29 +220,30 @@ export class Mission1 extends Mission {
     const teaSpot = { e: M1.post.e - 0.3, n: M1.post.n - 1.3 };
     const toTable = (from: { e: number; n: number }) => Math.atan2(tb.e - from.e, tb.n - from.n);
     s.routine = [
-      { ...M1.post, yaw: WEST, wait: 4, anim: 'idle', say: 'All quiet. As ordered.', label: 'post', watch: true },
-      { ...teaSpot, yaw: toTable(teaSpot), wait: 4, anim: 'sip', say: 'Ahh. Tea.', label: 'tea', watch: true },
-      { ...M1.river, yaw: EAST, wait: 5, anim: 'idle', say: 'Boats. Water. More boats.', label: 'river wall', tell: { before: 1.6, say: 'Hm. The table.', anim: 'stretch' } },
+      { ...M1.post, yaw: WEST, wait: 4, anim: 'idle', say: B('post'), label: 'post', watch: true },
+      { ...teaSpot, yaw: toTable(teaSpot), wait: 4, anim: 'sip', say: B('tea'), label: 'tea', watch: true },
+      { ...M1.river, yaw: EAST, wait: 5, anim: 'idle', say: B('river'), label: 'river wall', tell: { before: 1.6, say: B('tellRiver'), anim: 'stretch' } },
       { ...M1.river, yaw: toTable(M1.river), wait: 2.5, anim: 'idle', label: 'looks back', watch: true },
       { ...M1.post, yaw: WEST, wait: 2, anim: 'idle', label: 'post', watch: true },
-      { ...M1.corner, yaw: SOUTH + 0.25, wait: 3, anim: 'idle', say: 'Beautiful. Like Odessa, but wetter.', label: 'fort side', tell: { before: 1.5, say: 'Back to it.', anim: 'stretch' } },
+      { ...M1.corner, yaw: SOUTH + 0.25, wait: 3, anim: 'idle', say: B('corner'), label: 'fort side', tell: { before: 1.5, say: B('tellCorner'), anim: 'stretch' } },
       { ...M1.corner, yaw: toTable(M1.corner), wait: 2.5, anim: 'idle', label: 'looks back', watch: true },
     ];
     s.routineText = s.routineLabels().join(' · ');
     s.postStep = 0;
     s.distractions = {
       uniform: [
-        { anim: 'outrage', wait: 2.2, say: 'My tunic! My BEST tunic!' },
-        { e: M1.pump.e + 0.9, n: M1.pump.n - 0.3, speed: 1.5, yaw: WEST, anim: 'scrub', wait: 11, busy: true, say: 'Scrub. Scrub. Disgraceful bird.' },
-        { anim: 'idle', wait: 1.6, say: '…It is still there. It is STILL THERE.' },
+        { anim: 'outrage', wait: 2.2, say: B('tunic') },
+        { e: M1.pump.e + 0.9, n: M1.pump.n - 0.3, speed: 1.5, yaw: WEST, anim: 'scrub', wait: 11, busy: true, say: B('scrub') },
+        { anim: 'idle', wait: 1.6, say: B('stillThere') },
       ],
       tea: [
-        { anim: 'outrage', wait: 2, say: 'My TEA! It went in my TEA!' },
+        { anim: 'outrage', wait: 2, say: B('teaHit') },
         { ...M1.laneFoot, speed: 1.45 },
-        { e: M1.kitchen.e + 1.2, n: M1.kitchen.n - 0.6, speed: 1.2, yaw: WEST, anim: 'idle', wait: 7.5, busy: true, say: 'Comrade Cook! More tea. A gull has… never mind.' },
-        { anim: 'sip', yaw: WEST, wait: 3, busy: true, say: 'Better.' },
+        { e: M1.kitchen.e + 1.2, n: M1.kitchen.n - 0.6, speed: 1.2, yaw: WEST, anim: 'idle', wait: 7.5, busy: true, say: B('kitchen') },
+        { anim: 'sip', yaw: WEST, wait: 3, busy: true, say: B('better') },
       ],
     };
+    s.lines = { ...s.lines, ...guardLines(pool('m1', 'borovsky')) };
     this.sentry = this.addGuard(s);
     s.guardedItem = this.dispatch;
     // Everyone else on the cove, the courier's clock and what the alert ladder does: m1watch.ts.
@@ -251,17 +258,17 @@ export class Mission1 extends Mission {
     this.mugTarget = this.addTarget({ kind: 'tea', radius: 0.6, pos: () => this.mug.pos, guard: s, active: () => this.mug.visible !== false && !this.teaSpilled });
 
     // Objectives.
-    this.addObjective('takeoff', 'Take off from the nest');
-    this.addObjective('perch', 'Land on the station roof', this.stationPerch.pos, false, 'hidden');
-    this.addObjective('scout', 'Optional: scout the sentry on Bayard’s Cove', undefined, true, 'hidden');
-    this.addObjective('lunch', 'Lunch: snatch a chip or the pasty, then eat it or stash it at the nest', undefined, false, 'hidden');
-    this.addObjective('dispatch', 'Steal the courier’s dispatch from the table outside the Custom House', () => this.dispatch.pos, false, 'hidden');
-    this.addObjective('deliver', 'Deliver the dispatch to the lobster pot aboard the Dorothy May', this.pot.pos, false, 'hidden');
+    this.addObjective('takeoff', O('takeoff'));
+    this.addObjective('perch', O('perch'), this.stationPerch.pos, false, 'hidden');
+    this.addObjective('scout', O('scout'), undefined, true, 'hidden');
+    this.addObjective('lunch', O('lunch'), undefined, false, 'hidden');
+    this.addObjective('dispatch', O('dispatch'), () => this.dispatch.pos, false, 'hidden');
+    this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
   }
 
   protected override onStart(): void {
     this.music('mission');
-    this.say('Mother', 'Afternoon, Scrumpy. Mother here. You’re on the nest. Take off when ready.', 6);
+    this.say('Mother', line('m1.start'), 6);
   }
 
   protected override tick(dt: number): void {
@@ -271,9 +278,9 @@ export class Mission1 extends Mission {
       this.completeObjective('takeoff');
       this.setObjective('perch', 'active');
       this.stationPerch.highlight = true;
-      this.say('Mother', 'Airborne. The station roof is north of you, by the Boat Float. Follow the marker and land on it.', 8);
+      this.say('Mother', line('m1.takeoff'), 8);
     }
-    if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayOnce('perch_hint', 'Mother', 'The station is the little building on the Embankment, by the Boat Float. Follow the marker, and come in slowly.', 6);
+    if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayOnce('perch_hint', 'Mother', line('m1.perch_hint'), 6);
     // The tea mug: in hand while he sips, spilled after a hit, refilled when he is back.
     const s = this.sentry;
     const sipping = s.anim === 'sip' && s.state === GuardState.Routine;
@@ -302,28 +309,28 @@ export class Mission1 extends Mission {
     // Scouting is taught where it can work: within sight and range of the sentry.
     if (this.objectiveState('scout') === 'active' && !s.tagged && !this.hasSaid('scout_now')) {
       const d = Math.hypot(s.pos.e - g.pos.e, s.pos.n - g.pos.n, s.pos.h - g.pos.h);
-      if (d < 120 && this.lineOfSight(g.eye(), s.headPosition())) this.sayOnce('scout_now', 'Mother', 'There’s the sentry. Keep him in the middle of your view until he is tagged.', 6);
+      if (d < 120 && this.lineOfSight(g.eye(), s.headPosition())) this.sayOnce('scout_now', 'Mother', line('m1.scout_now'), 6);
     }
     // Narrate the distraction window once per kind.
     if (s.state === GuardState.Distracted) {
       const k = s.distractionKind();
       if (k !== this.distractionSaid) {
         this.distractionSaid = k;
-        if (k === 'tea') this.say('Mother', 'Ha! Into the tea. He’s off up the lane for a refill — the table’s unwatched. Go!', 5);
-        else if (k === 'uniform') this.say('Mother', 'Direct hit. He’s gone to scrub his tunic at the pump. The table’s yours.', 5);
+        if (k === 'tea') this.say('Mother', line('m1.tea'), 5);
+        else if (k === 'uniform') this.say('Mother', line('m1.tunic'), 5);
       }
     } else this.distractionSaid = '';
     // The beak-slot dilemma.
     if (this.beak?.isMission && this.objectiveState('lunch') === 'active') {
       const food = this.nearestItem(6);
-      if (food?.isFood) this.sayOnce('dilemma', 'Mother', 'One beak, Scrumpy. Set the dispatch down if you must — but somewhere he won’t find it — or come back for lunch later.', 6.5);
+      if (food?.isFood) this.sayOnce('dilemma', 'Mother', line('m1.dilemma'), 6.5);
     }
     // The clerk eats; the cook stirs.
     this.clerk.phase += dt;
     if (this.clerk.anim === 'flail' && (this.clerk.speech?.t ?? 0) <= 0.4) this.clerk.anim = 'sit';
     this.cook.phase += dt;
     if (this.delivered && this.lunchDone && !this.completed) {
-      this.say('Mother', 'Dispatch received and lunch accounted for. Come home, Scrumpy. Splendid work.', 5);
+      this.say('Mother', line('m1.complete'), 5);
       this.completeMission(3);
     }
   }
@@ -335,41 +342,41 @@ export class Mission1 extends Mission {
       this.setObjective('scout', 'active');
       this.setObjective('lunch', 'active');
       this.setObjective('dispatch', 'active');
-      this.say('Mother', 'Good landing. Bayard’s Cove is south along the river, past the ferry slip. Find a roof with a view and scout the sentry.', 7);
+      this.say('Mother', line('m1.perched'), 7);
       this.after(9, () => {
-        this.say('Mother', 'Regulations: no operative works on an empty stomach. The clerk on the Embankment bench has chips.', 6);
-        this.say('Mother', 'The bakery in the cove has a pasty cooling on its sill. Tastier. Riskier.', 5);
+        this.say('Mother', line('m1.perched', 1), 6);
+        this.say('Mother', line('m1.perched', 2), 5);
       });
-    } else if (p === this.gutterPerch) this.sayOnce('gutter', 'Mother', 'Lovely spot. A calm sentry won’t look up this high — but a suspicious one will. Wait for his back.', 5);
-    else if (p === this.lampPerch) this.sayOnce('lamp', 'Mother', 'From here you can see his tea on the barrel. He is very attached to that tea.', 5);
+    } else if (p === this.gutterPerch) this.sayOnce('gutter', 'Mother', line('m1.gutter'), 5);
+    else if (p === this.lampPerch) this.sayOnce('lamp', 'Mother', line('m1.lamp'), 5);
   }
 
   protected override onTagged(g: Guard): void {
     if (g === this.sentry) {
       this.completeObjective('scout');
-      this.say('Mother', 'Private Borovsky. A creature of habit. He looks away at the river wall and at the fort side. Note also: he loves his tea.', 7);
+      this.say('Mother', line('m1.tagged'), 7);
     }
   }
 
   protected override onItemGrabbed(it: Item): void {
     if (it.kind === 'chip') {
       this.clerk.anim = 'flail';
-      this.clerk.speech = { text: this.rng.pick(['Hey! Bird! Those are STATE chips!', 'Shoo! Shoo, you hooligan!', 'My lunch! My only joy!', 'Every day. Every single day.']), t: 3 };
+      this.clerk.speech = { text: this.rng.pick(pool('m1', 'clerk').alarmed), t: 3 };
       this.sfx('huh', this.clerk.pos, 0, 0.8);
     }
     if (it === this.dispatch && this.objectiveState('dispatch') === 'active') {
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
-      this.say('Mother', 'You have it! Now to the Boat Float — the lobster pot on the Dorothy May. Stay high, stay ordinary.', 6);
+      this.say('Mother', line('m1.got_dispatch'), 6);
     }
-    if (it === this.pasty) this.sayOnce('pasty', 'Mother', 'The pasty. Bold. Eat it, or take it home to the nest for the pantry.', 4.5);
+    if (it === this.pasty) this.sayOnce('pasty', 'Mother', line('m1.pasty'), 4.5);
   }
 
   protected override onFoodSecured(): void {
     if (!this.lunchDone) {
       this.lunchDone = true;
       this.completeObjective('lunch');
-      if (!this.delivered) this.say('Mother', 'Morale restored. Now: the dispatch.', 3.5);
+      if (!this.delivered) this.say('Mother', line('m1.lunch_done'), 3.5);
     }
   }
 
@@ -377,7 +384,7 @@ export class Mission1 extends Mission {
     if (it === this.dispatch) {
       this.delivered = true;
       this.completeObjective('deliver');
-      if (!this.lunchDone) this.say('Mother', 'Dispatch received. Now — lunch. Regulations, I’m afraid.', 5);
+      if (!this.lunchDone) this.say('Mother', line('m1.delivered_no_lunch'), 5);
     }
   }
 
@@ -405,15 +412,15 @@ export class Mission1 extends Mission {
 
   protected override remarks(): string[] {
     const r: string[] = [];
-    if (this.stats.guardHits > 0) r.push('Private Borovsky’s tunic has been submitted to the laundry under protest.');
-    if (this.stats.theftDiscovered) r.push('The theft was discovered on site. The sentry’s report describes ‘a large, insolent gull’. Section G considers this accurate.');
-    else r.push('The theft went unnoticed at the scene. The sentry’s report lists ‘nothing unusual, apart from the gulls’.');
-    if (this.stats.itemsSetDown > 0) r.push(`The dispatch was set down in the field on ${this.stats.itemsSetDown} occasion(s). This is noted without comment.`);
+    if (this.stats.guardHits > 0) r.push(remark('m1', 'Any hit on Borovsky.'));
+    if (this.stats.theftDiscovered) r.push(remark('m1', 'The theft was discovered at the scene.'));
+    else r.push(remark('m1', 'The theft was not discovered at the scene.'));
+    if (this.stats.itemsSetDown > 0) r.push(remark('m1', 'The dispatch was set down in the field.'));
     return r;
   }
 
   override debriefText(): string {
-    return 'DEBRIEF — The dispatch is a resupply manifest for the harbour. One line stands out: berth reserved at Sandquay for ‘S-197’, a submarine, arriving within the week. The Commandant will review the garrison on the Embankment beforehand, and the berthing orders will be on his lectern. Section G is assembling a flock.';
+    return M1_STORY.debrief.standard;
   }
 }
 

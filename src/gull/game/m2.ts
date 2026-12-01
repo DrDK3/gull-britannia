@@ -16,23 +16,26 @@ import type { GullProfile, Perch } from './gull';
 import type { Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
+import { M2_STORY, bark, barks, fill, guardLines, line, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
 const WEST = -PI / 2;
 
 /**
- * Wednesday 7 June 1967, 10.55 British Summer Time (09.55 UTC), the day before the new moon. The water level is
- * illustrative: with spring tides and high water in the early evening, the real river was probably near low water at
- * this hour and the Boat Float nearly dry, which would strand the Dorothy May (SOURCES.md; reports/backlog.md).
+ * Wednesday 7 June 1967, 18.30 British Summer Time (17.30 UTC), the day before the new moon. The parade was called for
+ * 10.55, but on a spring tide the river is near low water then and the Boat Float nearly dry, which would strand the
+ * Dorothy May and keep the Marshal's launch off the steps: so the story has the garrison on parade all day, waiting
+ * for the tide to serve (docs/story/bible.md). High water springs is in the early evening here; the time and height
+ * are plausible, not taken from a 1967 tide table (SOURCES.md).
  */
 export const M2_CONDITIONS: MissionConditions = {
-  startTime: '1967-06-07T09:55:00Z',
+  startTime: '1967-06-07T17:30:00Z',
   windKn: 7,
   windFromDeg: 250,
-  hwTime: '1967-06-07T09:10:00Z',
-  hwHeightM: 4.0,
-  lwHeightM: 1.9,
+  hwTime: '1967-06-07T18:20:00Z',
+  hwHeightM: 4.7,
+  lwHeightM: 0.6,
   sky: 'fair',
 };
 
@@ -79,6 +82,11 @@ const FILE = 1.6;
 const RANK = 1.8;
 const STILL: V3 = v3();
 
+/** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
+const P = (id: string) => perch('m2', id);
+const O = (id: string) => objectiveText('m2', id);
+const G = (key: string) => barks('m2', 'grushkov', key);
+
 export class Mission2 extends Mission {
   voronova!: Guard;
   kulik!: Guard;
@@ -116,7 +124,7 @@ export class Mission2 extends Mission {
 
   protected setup(): void {
     this.id = 'm2';
-    this.title = 'The Inspection';
+    this.title = M2_STORY.title;
     this.parTime = 360;
     const W = this.world;
     const wl = W.waterLevel;
@@ -146,15 +154,15 @@ export class Mission2 extends Mission {
     this.spawnGull(v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn) + 0.35), Math.atan2(S.e - M2.spawn.e, S.n - M2.spawn.n), BOMBER_PROFILE);
 
     // Perches.
-    this.addPerch('church', v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn)), 'St Saviour’s roof', 'The stand is east, on the Embankment. Hold {scout} to scout.');
-    this.roostPerch = this.addPerch('roost', v3(M2.roost.e, M2.roost.n, this.top(M2.roost)), 'Royal Castle Hotel roof', 'The Bomber Wing’s roost. {signal} calls them.');
-    this.addPerch('station', v3(M2.stationRoof.e, M2.stationRoof.n, this.top(M2.stationRoof)), 'Station roof', 'Close to the parade route.');
-    this.addPerch('canopy', v3(S.e, S.n, deck + 3.16), 'Stand canopy', 'Directly over the lectern. Very bold.');
+    this.addPerch('church', v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn)), P('church').name, P('church').hint);
+    this.roostPerch = this.addPerch('roost', v3(M2.roost.e, M2.roost.n, this.top(M2.roost)), P('roost').name, P('roost').hint);
+    this.addPerch('station', v3(M2.stationRoof.e, M2.stationRoof.n, this.top(M2.stationRoof)), P('station').name, P('station').hint);
+    this.addPerch('canopy', v3(S.e, S.n, deck + 3.16), P('canopy').name, P('canopy').hint);
     // A mooring pile in the river behind the stand: a clear view of the lectern, and nobody on parade looks that way.
     const pile = M2.pile;
     const pileTop = 4.6;
     this.addProp({ id: 'pile', kind: 'pile', pos: v3(pile.e, pile.n, W.cellTop(pile.e, pile.n)), yaw: 0, data: { top: pileTop }, solids: [{ solid: this.cyl(pile.e, pile.n, 0.22, -6, pileTop), dh0: 0, dh1: 0 }] });
-    this.addPerch('pile', v3(pile.e, pile.n, pileTop), 'Mooring pile', 'Behind the stand, across the water. Scout Voronova from here.');
+    this.addPerch('pile', v3(pile.e, pile.n, pileTop), P('pile').name, P('pile').hint);
 
     // The Dorothy May in the Boat Float, again.
     const dm = M2.dorothy;
@@ -173,7 +181,7 @@ export class Mission2 extends Mission {
     });
     const potAt = v3(dm.e - Math.sin(dm.yaw) * 3, dm.n - Math.cos(dm.yaw) * 3, wl + deckH);
     this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: potAt, yaw: dm.yaw, float: deckH });
-    this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deckH + 1.9), 'Dorothy May’s wheelhouse', 'The drop. The pot is on her afterdeck.');
+    this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deckH + 1.9), P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
     this.pot = this.addDrop('dorothy:pot', v3(potAt.e, potAt.n, potAt.h + 0.3), 'the lobster pot on the Dorothy May', ['document'], 'lobster_pot', 2.6);
 
     // The Order on the lectern; refreshments for the visiting Marshal.
@@ -203,19 +211,14 @@ export class Mission2 extends Mission {
       { ...M2.voronova, yaw: -2.36, wait: 4, anim: 'read' },
       { ...M2.voronova, yaw: -0.94, wait: 5, anim: 'idle' },
     ];
-    v.lines = {
-      suspicious: ['Comrade gull. I see you.', 'Hm. That one is watching us.', 'Stay where you are, bird.'],
-      alert: ['Guards! That gull!', 'Seize it! The gull!', 'It is THAT gull!'],
-      search: ['It went over there.', 'Search the roofs.', 'Find it.'],
-      return: ['…Carry on.', 'As you were.', 'Nothing. For now.'],
-      lost: ['Gone again.', 'Clever bird.'],
-      theft: ['The Order! The ORDER is gone!', 'Colonel — the Inspection Order!'],
-      recover: ['Who dropped this?', 'Papers belong on the lectern.'],
-    };
+    // Only her own kinds of line, as before.
+    v.lines = guardLines(pool('m2', 'voronova'));
     this.voronova = this.addGuard(v);
     v.guardedItem = this.document;
     this.kulik = this.standSentry('kulik', 'Pte. Kulik', M2.kulik, 0, WEST);
+    this.kulik.lines = { ...this.kulik.lines, ...guardLines(pool('m2', 'kulik')) };
     this.osipov = this.standSentry('osipov', 'Pte. Osipov', M2.osipov, PI, PI / 2);
+    this.osipov.lines = { ...this.osipov.lines, ...guardLines(pool('m2', 'osipov')) };
 
     // The parade: twelve men, three files, four ranks.
     for (let r = 0; r < 4; r++) {
@@ -247,12 +250,12 @@ export class Mission2 extends Mission {
       this.allies.push(new AllyGull(names[i]!, v3(at.e, at.n, this.top(at) + 0.25), slots[i]!, this.rng));
     });
 
-    this.addObjective('scout', 'Scout the stand: tag Lt Voronova at the lectern (a mooring pile behind the stand has a clear view)', v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
-    this.addObjective('signal', 'Signal the Bomber Wing from the Royal Castle Hotel roof', this.roostPerch.pos, false, 'hidden');
-    this.addObjective('strike', 'Lead the flock over the formation as it passes the stand, and release', () => this.anchor(), false, 'hidden');
-    this.addObjective('document', 'Take the Inspection Order from the lectern', () => this.document.pos, false, 'hidden');
-    this.addObjective('deliver', 'Deliver the Order to the lobster pot on the Dorothy May', this.pot.pos, false, 'hidden');
-    this.addObjective('bun', 'Optional: liberate a saffron bun from the refreshment table', undefined, true);
+    this.addObjective('scout', O('scout'), v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
+    this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
+    this.addObjective('strike', O('strike'), () => this.anchor(), false, 'hidden');
+    this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
+    this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+    this.addObjective('bun', O('bun'), undefined, true);
   }
 
   /**
@@ -320,9 +323,9 @@ export class Mission2 extends Mission {
 
   protected override onStart(): void {
     this.music('mission');
-    this.say('Mother', 'Bomber lead, Mother. You’re on St Saviour’s roof. The reviewing stand is east of here, on the Embankment by the river.', 7);
-    this.say('Mother', 'Scout it first. There’s a mooring pile in the river behind it with a clear view of the lectern.', 6);
-    this.say2(this.grushkov, 'Magnificent. The finest garrison in Devon.');
+    this.say('Mother', line('m2.start'), 7);
+    this.say('Mother', line('m2.start', 1), 6);
+    this.say2(this.grushkov, G('calm')[0]!);
   }
 
   protected override tick(dt: number): void {
@@ -357,8 +360,8 @@ export class Mission2 extends Mission {
       for (const a of this.allies) a.breakOff(this.anchor());
       if (this.chaosTimer <= 0) {
         if (this.passHits === 0 && this.objectiveState('strike') === 'active') {
-          this.say('Mother', 'The Wing dropped on nothing in particular. They’re going home to reload — signal again from the roost, and bring them over the parade.', 6);
-          this.setObjective('signal', 'active', 'Signal the Bomber Wing again from the hotel roof');
+          this.say('Mother', line('m2.miss'), 6);
+          this.setObjective('signal', 'active', O('signal_again'));
         } else this.formationHolds(false);
       }
     }
@@ -366,11 +369,11 @@ export class Mission2 extends Mission {
     // Theft discovered: the Commandant loses what composure he had.
     if (this.voronova.discoveredTheft && !this.theftAnnounced) {
       this.theftAnnounced = true;
-      this.say2(this.grushkov, 'The ORDER! A GULL has the ORDER!', 4);
+      this.say2(this.grushkov, G('theft')[0]!, 4);
       this.pose2(this.grushkov, 'outrage', 6);
     }
     if (this.delivered && !this.completed) {
-      this.say('Mother', 'The Order is aboard the Dorothy May. The skipper sends his compliments. Bring the Wing home, Bomber lead.', 5);
+      this.say('Mother', line('m2.delivered'), 5);
       this.completeMission(3);
     }
   }
@@ -409,13 +412,13 @@ export class Mission2 extends Mission {
     this.chaosTimer -= dt;
     if (this.speechT > 4.5) {
       this.speechT = 0;
-      this.say2(this.grushkov, this.rng.pick(['WHO AUTHORISED THE GULLS?!', 'This will be in my report. MY report!', 'Stop them! No — do not shoot, it is a PARADE!', 'Marshal, I assure you, this is not typical!', 'Somebody fetch a NET!']));
+      this.say2(this.grushkov, this.rng.pick(G('alarmed')));
     }
     if (this.chaosTimer <= 0) {
       for (const mm of this.marchers) mm.reform();
       this.pose2(this.grushkov, 'attention');
       this.pose2(this.general, 'attention');
-      this.say2(this.grushkov, 'Re-form! RE-FORM! As if nothing happened!');
+      this.say2(this.grushkov, G('afterwards')[0]!);
       this.reformTimer = 6;
     }
   }
@@ -427,46 +430,46 @@ export class Mission2 extends Mission {
     this.sfx('flock', undefined, -2);
     const c = this.anchor();
     for (const mm of this.marchers) mm.startChaos(c, M2.chaosArea);
-    this.say2(this.grushkov, 'WHO AUTHORISED THE GULLS?!', 4);
+    this.say2(this.grushkov, G('alarmed')[0]!, 4);
     this.pose2(this.grushkov, 'outrage', 6, 'flail');
     this.pose2(this.general, 'shoo', 8);
     this.speechT = 0;
     const S = M2.stand;
     this.voronova.distractions['chaos'] = [
-      { e: S.e - 0.6, n: S.n + S.l / 2 - 1.2, speed: 1.6, yaw: -0.6, anim: 'point', wait: 13, busy: true, say: 'Back in line! BACK IN LINE!' },
-      { anim: 'point', yaw: -0.9, wait: 9, busy: true, say: 'Form up! FORM UP!' },
+      { e: S.e - 0.6, n: S.n + S.l / 2 - 1.2, speed: 1.6, yaw: -0.6, anim: 'point', wait: 13, busy: true, say: bark('m2', 'voronova', 'chaos') },
+      { anim: 'point', yaw: -0.9, wait: 9, busy: true, say: bark('m2', 'voronova', 'chaos2') },
     ];
     this.voronova.startDistraction('chaos');
     for (const g of [this.kulik, this.osipov]) {
-      g.distractions['chaos'] = [{ e: c.e + this.rng.range(-3, 3), n: c.n + this.rng.range(-4, 4), speed: 2.3, anim: 'shoo', wait: 20, busy: true, say: 'Shoo! SHOO!' }];
+      g.distractions['chaos'] = [{ e: c.e + this.rng.range(-3, 3), n: c.n + this.rng.range(-4, 4), speed: 2.3, anim: 'shoo', wait: 20, busy: true, say: bark('m2', g.id === 'kulik' ? 'kulik' : 'osipov', 'chaos') }];
       g.startDistraction('chaos');
     }
     if (this.objectiveState('strike') === 'active') {
       this.completeObjective('strike');
       if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
-      this.say('Mother', 'The formation’s broken! Voronova has left the lectern — take the Order, now!', 6);
+      this.say('Mother', line('m2.broken'), 6);
     }
   }
 
   private formationHolds(solo: boolean): void {
     if (this.objectiveState('strike') !== 'active') return;
-    this.say2(this.grushkov, 'Steady! Eyes FRONT! It is only birds!');
+    this.say2(this.grushkov, G('afterwards')[1]!);
     for (const g of [this.voronova, this.kulik, this.osipov]) g.alarmTimer = Math.max(g.alarmTimer, 15);
-    if (solo) this.say('Mother', 'Good hits, but not in front of the stand — the formation held. Time it for when they pass the Commandant.', 5.5);
-    else this.say('Mother', 'The formation held. The Wing is going back to reload — signal again from the roost, and drop as they pass the stand.', 6);
-    if (this.objectiveState('signal') === 'done') this.setObjective('signal', 'active', 'Signal the Bomber Wing again from the hotel roof');
+    if (solo) this.say('Mother', line('m2.held_elsewhere'), 5.5);
+    else this.say('Mother', line('m2.held'), 6);
+    if (this.objectiveState('signal') === 'done') this.setObjective('signal', 'active', O('signal_again'));
   }
 
   protected override onSignal(): boolean {
     const g = this.gull;
     if (Math.hypot(g.pos.e - this.roostPerch.pos.e, g.pos.n - this.roostPerch.pos.n, g.pos.h - this.roostPerch.pos.h) > 26) {
-      this.toast('The Wing roosts on the Royal Castle Hotel — signal from there', 'warn');
+      this.toast(toast('m2', 'notRoost'), 'warn');
       this.sfx('squawk', undefined, -2);
       return true;
     }
     const ready = this.allies.filter((a) => a.isReady());
     if (!ready.length) {
-      this.toast('The Wing is still reloading', 'warn');
+      this.toast(toast('m2', 'reloading'), 'warn');
       this.sfx('squawk', undefined, -2);
       return true;
     }
@@ -474,11 +477,11 @@ export class Mission2 extends Mission {
     this.flockOut = true;
     this.releaseTime = -100;
     this.sfx('flock', undefined, 0);
-    this.toast(`BOMBER WING: ${ready.length} gulls on your wing`, 'good');
+    this.toast(fill(toast('m2', 'wing'), { n: ready.length }), 'good');
     if (this.objectiveState('signal') !== 'done') {
       this.completeObjective('signal');
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
-      this.say('Mother', 'The Wing is with you, in a tight box. Fly along the column, not across it, and release as they pass the stand — they drop when you drop.', 7);
+      this.say('Mother', line('m2.signalled'), 7);
     }
     return true;
   }
@@ -509,8 +512,8 @@ export class Mission2 extends Mission {
     if (g === this.voronova && this.objectiveState('scout') === 'active') {
       this.completeObjective('scout');
       this.setObjective('signal', 'active');
-      this.say('Mother', 'Voronova. She’ll not leave that lectern unless something truly dreadful happens to the parade.', 6);
-      this.say('Mother', 'The Wing is on the Royal Castle Hotel roof, across the Boat Float. Signal them from there.', 6);
+      this.say('Mother', line('m2.tagged_voronova'), 6);
+      this.say('Mother', line('m2.tagged_voronova', 1), 6);
     }
   }
 
@@ -519,7 +522,7 @@ export class Mission2 extends Mission {
       this.completeObjective('document');
       this.setObjective('deliver', 'active');
       if (this.objectiveState('strike') === 'active') this.setObjective('strike', 'done');
-      this.say('Mother', 'You have the Order! To the Boat Float, Bomber lead — the Dorothy May. Stay over the rooftops.', 6);
+      this.say('Mother', line('m2.got_order'), 6);
     }
   }
 
@@ -557,16 +560,15 @@ export class Mission2 extends Mission {
   protected override remarks(): string[] {
     const r: string[] = [];
     if (this.brokenCount > 0) {
-      r.push('The Marshal’s greatcoat has been forwarded to Moscow for analysis.');
-      r.push('Colonel Grushkov has requested ‘anti-gull measures’. Section G is not aware of any that work.');
+      for (const c of M2_STORY.committee) if (c.when === 'The formation was broken.') r.push(c.text);
     }
-    if (this.brokenCount > 1) r.push(`The formation was broken ${this.brokenCount} times. The Committee notes this exceeds requirements, and approves.`);
-    if (this.stats.flockHits >= 12) r.push('Mrs Wimbush asks that her contribution be recorded. It is so recorded.');
+    if (this.brokenCount > 1) r.push(remark('m2', 'The formation was broken more than once.'));
+    if (this.stats.flockHits >= 12) r.push(remark('m2', 'Twelve or more hits by the Wing.'));
     return r;
   }
 
   override debriefText(): string {
-    return 'DEBRIEF — The Inspection Order confirms it: S-197 berths at Sandquay for forty-eight hours of resupply, forward hatch open while stores go aboard. And on Saturday the Kommandatura begins Operation PRIBOI, a sweep of every Resistance hideout along the Dart. Grushkov has doubled the patrols and closed the shops on the Embankment. He has also ordered nets.';
+    return M2_STORY.debrief.standard;
   }
 
   // ------------------------------------------------------------------ test helpers

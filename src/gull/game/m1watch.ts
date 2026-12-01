@@ -24,6 +24,7 @@ import { Guard, GuardState, type RoutineStep } from './guard';
 import { ItemState, type Item } from './items';
 import type { M1 } from './m1';
 import type { Mission, Npc, Prop, StealthDirector } from './mission';
+import { M1_STORY, bark, guardLines, line, pool, remark } from './story';
 import { v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -103,17 +104,12 @@ export class M1Watch implements StealthDirector {
     b.groundOverride = () => doorH;
     b.area = { eMin: door.e - 0.6, eMax: door.e + 2.6, nMin: sill.n - 2.2, nMax: door.n + 2 };
     b.routine = [
-      { ...door, yaw: 2.4, wait: 6, anim: 'idle', label: 'at her door', watch: true, say: 'Cooling nicely.' },
-      { ...oven, yaw: WEST, wait: 7, anim: 'idle', label: 'at the oven', tell: { before: 1.5, say: 'Now. Those pasties.' } },
+      { ...door, yaw: 2.4, wait: 6, anim: 'idle', label: 'at her door', watch: true, say: bark('m1', 'pascoe', 'door') },
+      { ...oven, yaw: WEST, wait: 7, anim: 'idle', label: 'at the oven', tell: { before: 1.5, say: bark('m1', 'pascoe', 'tellOven') } },
     ];
     b.routineText = b.routineLabels().join(' · ');
-    b.lines = {
-      suspicious: ['Shoo!', 'Get away from that sill.', 'I can see you, bird.'],
-      alert: ['THIEF! My pasty!', 'Private! That gull has my pasty!', 'Stop that bird!'],
-      search: ['Where did it go?', 'It went over the roofs.'],
-      return: ['Gulls. Worse than the soldiers.', 'Every day. Every single day.'],
-      lost: ['Gone. And my pasty with it.'],
-    };
+    // Only her own kinds of line, as before: a baker has no whistle.
+    b.lines = guardLines(pool('m1', 'pascoe'));
     this.baker = m.addGuard(b);
     b.guardedItem = m.pasty;
     m.pasty.watched = true;
@@ -129,6 +125,7 @@ export class M1Watch implements StealthDirector {
     c.area = P.sentryArea;
     c.routine = [{ ...rest, yaw: Math.atan2(k.e - rest.e, k.n - rest.n), wait: 8, anim: 'sip', label: 'off duty, with tea' }];
     c.routineText = c.routineLabels().join(' · ');
+    c.lines = { ...c.lines, ...guardLines(pool('m1', 'dunayev')) };
     this.corporal = m.addGuard(c);
 
     // The courier, at his lunch beside the kitchen.
@@ -176,9 +173,9 @@ export class M1Watch implements StealthDirector {
     const toTable = Math.atan2(T.e - L.e, T.n - L.n);
     return [
       { ...L, yaw: toTable, wait: 6, anim: 'idle', label: 'watches the table', watch: true },
-      { ...L, yaw: EAST, wait: 5, anim: 'idle', label: 'the river', tell: { before: 1.3, say: 'Hm.' } },
+      { ...L, yaw: EAST, wait: 5, anim: 'idle', label: 'the river', tell: { before: 1.3, say: bark('m1', 'dunayev', 'tellRiver') } },
       { ...L, yaw: toTable, wait: 3, anim: 'look_up', label: 'the roofs', watch: true },
-      { e: L.e - 2, n: L.n + 2, yaw: 0, wait: 4, anim: 'idle', label: 'the pump', tell: { before: 1.3, say: 'Still nothing.' } },
+      { e: L.e - 2, n: L.n + 2, yaw: 0, wait: 4, anim: 'idle', label: 'the pump', tell: { before: 1.3, say: bark('m1', 'dunayev', 'tellPump') } },
     ];
   }
 
@@ -187,27 +184,27 @@ export class M1Watch implements StealthDirector {
   onAlertLevel(level: AlertLevelId, prev: AlertLevelId): void {
     const m = this.m;
     if (level <= prev) return;
-    if (level >= AlertLevel.Suspicious) m.sayOnce('alert_1', 'Mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.', 5.5);
+    if (level >= AlertLevel.Suspicious) m.sayOnce('alert_1', 'Mother', line('m1.alert_suspicious'), 5.5);
     if (level >= AlertLevel.Searching && !this.posted) {
       this.posted = true;
       const c = this.corporal;
       c.offDuty = false;
       c.guardedItem = m.dispatch;
       c.vigilance = level;
-      c.say('Coming, coming.', 2.5);
+      c.say(bark('m1', 'dunayev', 'posted'), 2.5);
       c.setRoutine(this.watchRoutine());
-      m.say('Mother', 'They have called out the corporal. Two pairs of eyes on that table. Wait for both to turn.', 5.5);
+      m.say('Mother', line('m1.corporal'), 5.5);
     }
     if (level >= AlertLevel.Alarmed && !this.coverOrdered) {
       this.coverOrdered = true;
-      m.say('Mother', 'He means to weigh the dispatch down with his mug. The first pull will only knock it off, and not quietly.', 6);
+      m.say('Mother', line('m1.cover'), 6);
     }
   }
 
   onAlertTop(): void {
     if (this.courierPhase !== 'lunch') return;
     this.courierRecalled = true;
-    this.m.say('Mother', 'They have sent for the courier. If the dispatch is on that table when he arrives, it leaves with him.', 6);
+    this.m.say('Mother', line('m1.courier_recalled'), 6);
     this.startReturn(COURIER_RUN);
   }
 
@@ -249,7 +246,7 @@ export class M1Watch implements StealthDirector {
         yaw: WEST,
         anim: 'idle',
         wait: 1.6,
-        say: 'Nobody touches the dispatch.',
+        say: bark('m1', 'borovsky', 'cover'),
         then: () => {
           if (d.state === ItemState.Placed) {
             d.covered = true;
@@ -293,7 +290,7 @@ export class M1Watch implements StealthDirector {
     this.courierPhase = 'returning';
     this.path = [this.at.laneFoot, this.tableStand()];
     this.courier.anim = 'idle';
-    this.courier.speech = { text: speed > COURIER_WALK ? 'My dispatch!' : 'Back to work.', t: 3 };
+    this.courier.speech = { text: bark('m1', 'utkin', speed > COURIER_WALK ? 'recalled' : 'back'), t: 3 };
     if (m.deadline) m.deadline.at = Math.min(m.deadline.at, m.elapsed + this.courierEta);
   }
 
@@ -307,12 +304,12 @@ export class M1Watch implements StealthDirector {
         const left = COURIER_BACK - m.elapsed;
         if (!this.warned && left <= COURIER_WARNING) {
           this.warned = true;
-          c.speech = { text: 'The bill, Comrade Cook.', t: 3.5 };
+          c.speech = { text: bark('m1', 'utkin', 'bill'), t: 3.5 };
           // Only worth saying while there is still a dispatch to lose.
-          if (d.state === ItemState.Placed) m.say('Mother', 'The courier has asked for his bill. Two minutes, Scrumpy, and that dispatch is back in his satchel.', 6);
+          if (d.state === ItemState.Placed) m.say('Mother', line('m1.courier_bill'), 6);
         }
         if (left <= this.walkTime()) {
-          if (d.state === ItemState.Placed) m.say('Mother', 'He is walking back down the lane. Now, or not at all.', 4.5);
+          if (d.state === ItemState.Placed) m.say('Mother', line('m1.courier_walking'), 4.5);
           this.startReturn(COURIER_WALK);
         }
         break;
@@ -347,12 +344,12 @@ export class M1Watch implements StealthDirector {
           this.courierPhase = 'leaving';
           this.leaveTimer = 0;
           this.path = [this.at.laneFoot, { e: this.at.pump.e + 1.5, n: this.at.pump.n + 14 }];
-          c.speech = { text: 'One dispatch. Present and correct.', t: 3.5 };
-          m.say('Mother', 'He has it. That is that. Come home, Scrumpy. We shall discuss it when you have eaten.', 5.5);
+          c.speech = { text: bark('m1', 'utkin', 'collected'), t: 3.5 };
+          m.say('Mother', line('m1.compromised'), 5.5);
           m.compromise(4.5);
         } else if (d.state !== ItemState.CarriedByGuard && !m.stats.theftDiscovered) {
           // Gone, and nobody has told him. He tells everybody.
-          c.speech = { text: 'Where is my dispatch? BOROVSKY!', t: 4 };
+          c.speech = { text: bark('m1', 'utkin', 'missing'), t: 4 };
           c.anim = 'outrage';
           m.emitNoise(v3(c.pos.e, c.pos.n, c.pos.h + 1.6), 30, 'shout');
           m.onTheftDiscovered(m.sentry);
@@ -385,15 +382,14 @@ export class M1Watch implements StealthDirector {
   // ------------------------------------------------------------------ the review, when it went wrong
 
   compromisedDebrief(): string {
-    return this.courierRecalled
-      ? 'DEBRIEF. The garrison sent for the courier, and the courier came. The dispatch left Bayard’s Cove in his satchel at a run. Section G has learned what was in it: nothing, because nobody read it. Mother has asked the Committee for a second attempt. The Committee has asked what became of the first.'
-      : 'DEBRIEF. The courier finished his lunch, as couriers do, and collected his dispatch at half past one. It has gone up the river with him. Section G notes that the operative was given ten minutes and a table with nobody at it for a good part of them. Mother has asked for a second attempt, and for a watch.';
+    const d = M1_STORY.debrief;
+    return this.courierRecalled ? d.alt![0]!.text : d.compromised;
   }
 
   compromisedRemarks(): string[] {
     const r: string[] = [];
-    r.push(this.courierRecalled ? 'The alarm was raised to its fullest extent. The Committee could hear it from here.' : 'The dispatch was not taken. The courier’s lunch was, by all accounts, unhurried.');
-    r.push('No blame attaches to the gull. A good deal attaches to the operative.');
+    r.push(remark('m1', this.courierRecalled ? 'Compromised because the alarm topped out.' : 'Compromised by the clock.'));
+    r.push(remark('m1', 'Compromised, either way.'));
     return r;
   }
 
