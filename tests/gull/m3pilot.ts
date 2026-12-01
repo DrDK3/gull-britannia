@@ -229,8 +229,12 @@ export interface Flight {
   m: Mission3;
 }
 
+/** Called with each flight's mission before it starts (a test can attach a narrator here). */
+export const flightHooks: { onBegin?: (m: Mission3) => void } = {};
+
 export function begin(seed = 7): Flight {
   const m = new Mission3(realTown(M3_WATER), seed).init();
+  flightHooks.onBegin?.(m);
   m.start();
   return { p: new FloatPilot(m), m };
 }

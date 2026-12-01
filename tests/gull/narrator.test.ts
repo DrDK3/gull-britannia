@@ -11,18 +11,20 @@ import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { M2, Mission2 } from '../../src/gull/game/m2';
+import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import type { Mission } from '../../src/gull/game/mission';
 import { AFTER_URGENT, GAP, NOT_YET, Narrator, coverage, emptyMemory, type NarratorMemory } from '../../src/gull/game/narrator';
 import { REACTIVE } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { compromisedByAlarm, flightHooks, teaRoute, unseenRoute, type Flight } from './m1pilot';
+import { flightHooks as m3Hooks, inCompany, underTheWall } from './m3pilot';
 import { m1World } from './m1world';
 import { realTown } from './realtown';
 
 const DT = 1 / 60;
 
 interface Stage {
-  file?: 'm1' | 'm2';
+  file?: 'm1' | 'm2' | 'm3';
   /** Use the real, baked town (for places the stand-in does not have, such as Kingswear). */
   real?: boolean;
   memory?: Partial<NarratorMemory>;
@@ -38,12 +40,13 @@ interface Stage {
 
 /** Run a mission with a narrator: eight quiet seconds for the opening lines, the scene, then up to `seconds` more. */
 function run(o: Stage): Narrator {
-  const world = o.real ? realTown() : m1World();
-  const m: Mission = o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
+  const world = o.file === 'm3' ? realTown(M3_WATER) : o.real ? realTown() : m1World();
+  const m: Mission = o.file === 'm3' ? new Mission3(world).init() : o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
   const n = new Narrator(m, { ...emptyMemory(), ...o.memory, heard: [...(o.memory?.heard ?? [])] }).attach();
   for (const id of ['idle_nest', ...(o.mute ?? [])]) n.markPlayed(id);
   m.start();
-  for (let i = 0; i < 8 * 60; i++) {
+  // File 3 opens with four lines of Mother's (the start, then the tower at 16 s): let them be heard first.
+  for (let i = 0; i < (o.file === 'm3' ? 40 : 8) * 60; i++) {
     m.step(DT, NO_CONTROLS);
     m.takeEvents();
   }
@@ -103,6 +106,27 @@ const SCENES: Record<string, Stage> = {
   chip_third: { stage: (m) => m.stats.food.push(food('chip'), food('chip'), food('chip')) },
   crust: { stage: (m) => m.stats.food.push(food('crust')) },
   fishhead: { stage: (m) => m.stats.food.push(food('fishhead')) },
+  // File 3: a lugworm off the Boat Float's mud, taken and eaten as a player does it.
+  mud_worm: {
+    file: 'm3',
+    stage: (m) => {
+      const w = m.items.find((x) => x.kind === 'worm')!;
+      m.gull.spawn(v3(w.pos.e, w.pos.n + 0.5, w.pos.h + 0.3), Math.PI);
+      m.interact();
+      m.eat();
+    },
+  },
+  // File 3: Borovsky has netted the gull and let it go; it stands near him on the quay afterwards.
+  borovsky_after: {
+    file: 'm3',
+    stage: (m) => {
+      const b = m.guards.find((x) => x.id === 'borovsky_net')!;
+      const r = (m as Mission3).netMan.reachPoint();
+      stand(m, v3(r.e, r.n, m.world.groundAt(r.e, r.n) + 0.3));
+      void b;
+    },
+    seconds: 12,
+  },
   pantry_first: { stage: (m) => m.stats.food.push(food('chip', 'stashed')) },
   pantry_third: { memory: { heard: ['pantry_first'], counts: { stashes: 2 } }, stage: (m) => m.stats.food.push(food('chip', 'stashed')) },
   pasty_unseen: { stage: (m) => m.stats.food.push(food('pasty')) },
@@ -286,6 +310,29 @@ describe('a run with the narrator plays as a run without it', () => {
       expect(outcome(told)).toEqual(outcome(quiet));
       // And it was not silent, except where the alarm never let it get a word in.
       if (route !== compromisedByAlarm) expect(told.n!.said.length, told.n!.said.map((s) => s.id).join()).toBeGreaterThan(0);
+    });
+  }
+
+  for (const [name, route] of [
+    ['File 3 under the wall', underTheWall],
+    ['File 3 in company', inCompany],
+  ] as const) {
+    it(name, () => {
+      const go = (narrate: boolean) => {
+        let n: Narrator | undefined;
+        m3Hooks.onBegin = narrate ? (m) => (n = new Narrator(m).attach()) : undefined;
+        try {
+          const f = route();
+          return { f, n };
+        } finally {
+          m3Hooks.onBegin = undefined;
+        }
+      };
+      const quiet = go(false);
+      const told = go(true);
+      expect(told.f.p.results).toEqual(quiet.f.p.results);
+      expect(told.f.m.gull.pos).toEqual(quiet.f.m.gull.pos);
+      expect(told.f.p.t).toEqual(quiet.f.p.t);
     });
   }
 

@@ -726,7 +726,8 @@ export class M3Watch implements StealthDirector {
   }
 
   compromisedRemarks(): string[] {
-    const r: string[] = [remark('m3', 'Always.')];
+    // (The standing 'Always.' remarks are the end of the file's: awards.ts.)
+    const r: string[] = [];
     if (this.m.readByTower) r.push(remark('m3', 'The ring was read.'));
     return r;
   }
