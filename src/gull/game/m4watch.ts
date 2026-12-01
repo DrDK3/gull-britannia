@@ -342,6 +342,8 @@ export class M4Watch implements StealthDirector {
     // Each rung hurries the stores by a crate, and the men below are on edge.
     this.pendingSkips += level - prev;
     if (level >= AlertLevel.Searching) this.borovsky.say(pool('m4', 'borovsky').suspicious[5]!, 3);
+    // The warning before Lockdown: one more incident, and the hatches are shut with whatever is inside.
+    if (level >= AlertLevel.Alarmed) this.m.toast('They are ready to shut the hatches. One more fuss and they will.', 'bad');
   }
 
   /** Lockdown: "Close the hatch! Close everything!" */

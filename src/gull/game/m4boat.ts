@@ -110,7 +110,7 @@ export const SPOT = {
   set: { a: -2.95, c: -0.82 },
   officeDoor: { a: -4.1, c: -0.25 },
   wheel: { a: -5.3, c: -1.27, h: FLOOR + 0.97 },
-  log: { a: -2.55, c: -1.18, h: FLOOR + 0.77 },
+  log: { a: -2.55, c: -1.3, h: FLOOR + 0.77 },
   periscope: { a: -8, c: 0.35 },
   captain: { a: -8.7, c: -0.35 },
   chartTable: { a: -12.6, c: -0.55 },

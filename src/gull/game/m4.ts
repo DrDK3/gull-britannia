@@ -27,7 +27,7 @@
  */
 import { HEAT } from './alert';
 import { windOf } from './flight/wind';
-import { Guard, GuardState } from './guard';
+import { Guard, GuardState, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { buildEnclosure } from './enclosure';
@@ -69,6 +69,8 @@ export const GOLUBEV_EARS = 2;
 export const EYES_SHUT = 1.6;
 /** The captain's lead: how near him the men take it, and for how long (m, s); a noise this recent voids it (s). */
 export const LEAD = { range: 10, time: 10, afterNoise: 3 } as const;
+/** Questions within this many seconds of the last are one incident on the alert ladder (s). */
+export const QUESTION_SPELL = 4;
 /** Feet this far above the plates are overhead, where nobody looks (m). */
 export const OVERHEAD = 1.15;
 
@@ -149,6 +151,7 @@ export class Mission4 extends Mission {
   private readonly leadUntil = new Map<Guard, number>();
   private readonly beatsPlayed = new Set<string>();
   private footT = 0;
+  private lastQuestion = -100;
   private wingT = 0;
   private wheelWas: number = ItemState.Placed;
   private heavyOn = false;
@@ -217,7 +220,7 @@ export class Mission4 extends Mission {
     this.potato = this.addItem('potato', this.inside(SPOT.potato, SPOT.potato.h), 0.6, 'tube three');
     this.crust = this.addItem('crust', this.inside(SPOT.crust, SPOT.crust.h), 1.1, 'the galley');
     const log = this.inside(SPOT.log, SPOT.log.h);
-    this.logTarget = this.addTarget({ kind: 'thing', radius: 0.3, pos: () => log, active: () => !this.logSpoiled, owner: { id: 'log' } });
+    this.logTarget = this.addTarget({ kind: 'thing', radius: 0.4, pos: () => log, active: () => !this.logSpoiled, owner: { id: 'log' } });
 
     // Old Nelson on the bridge's rail, reading the stencils.
     const nr = this.inside(SPOT.bridgeRail, BRIDGE + 1.05 + 0.25);
@@ -629,6 +632,20 @@ export class Mission4 extends Mission {
     this.wheel.take();
     this.beat('m4.delivered');
     this.watch.onWheelHome();
+  }
+
+  /**
+   * One incident, one rung. In a steel tube one man's whistle reaches every man aboard, and each would wonder aloud:
+   * the questions that follow within a few seconds of the first are counted, but the ladder takes only the first.
+   */
+  override onGuardState(g: Guard, prev: GuardStateId, now: GuardStateId): void {
+    const question = !g.civilian && now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted);
+    if (question && this.elapsed - this.lastQuestion < QUESTION_SPELL) {
+      this.stats.questions++;
+      return;
+    }
+    if (question) this.lastQuestion = this.elapsed;
+    super.onGuardState(g, prev, now);
   }
 
   override onGuardAlert(g: Guard): void {
