@@ -56,7 +56,6 @@ export const emptyMemory = (): NarratorMemory => ({ heard: [], last: {}, counts:
  * listed here (tests/gull/narrator.test.ts).
  */
 export const NOT_YET: Record<string, string> = {
-  plates: 'File 4: the submarine’s deck plates are not built.',
   dog_food: 'File 5: the dog is not built.',
   night_high: 'File 6: no operation after dark is built.',
   last_look: 'File 6 is not built.',
@@ -362,6 +361,9 @@ export class Narrator {
     // A Wing hit on the Marshal (Mission 2 counts them).
     const marshal = (m as unknown as { marshalHits?: { wing: number } }).marshalHits;
     if (marshal && marshal.wing > 0) out.push('marshal_wing');
+    // handoff: m4. File 4's deck plates: the crew heard the gull's feet (Mission4 counts them).
+    const plates = (m as unknown as { platesHeard?: number }).platesHeard;
+    if (plates && plates > 0) out.push('plates');
     return out;
   }
 }

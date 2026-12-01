@@ -217,6 +217,19 @@ const { check, finish } = tally();
   check('File 3: Form 7G has a File 3 page with its citations', page3 && rv.entries.includes('m3.under_the_wall') && rv.entries.includes('m3.not_on_the_list'), rv.entries.join(', '));
   await scan('Form 7G, File 3 on file');
 
+  // File 4's briefing, with its full dossier open.
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.frozen = false;
+    g.toTitle();
+    g.showBriefing('m4');
+  });
+  check('File 4: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 4: the briefing is Das Boot, Das Gull, at Sandquay', /Das Boot, Das Gull/.test(await page.textContent('body')) && /SANDQUAY/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 4 briefing, full dossier');
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());

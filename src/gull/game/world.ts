@@ -102,6 +102,35 @@ export interface CylSolid {
 
 export type Solid = BoxSolid | CylSolid;
 
+/**
+ * A roofed space inside the world (a submarine's compartment, a shed): an upright box, long along the compass heading
+ * `yaw`, from its floor `h0` to its ceiling `h1`. Its walls, floor and roof are ordinary solids (enclosure.ts builds
+ * them); the room itself only says what is true inside: the air is still, and it is dry even below the water outside
+ * (the floor may lie under the waterline, as a hull's does). The view keeps its camera inside a room with `view` set.
+ */
+export interface Room {
+  id: string;
+  name: string;
+  e: number;
+  n: number;
+  yaw: number;
+  halfLen: number;
+  halfWid: number;
+  h0: number;
+  h1: number;
+  view?: boolean;
+}
+
+/** Is (e, n, h) inside the room (with `margin` metres of slack above and below)? */
+export function inRoom(r: Room, e: number, n: number, h: number, margin = 0): boolean {
+  if (h < r.h0 - margin || h > r.h1 + margin) return false;
+  const de = e - r.e;
+  const dn = n - r.n;
+  const along = de * Math.sin(r.yaw) + dn * Math.cos(r.yaw);
+  const across = de * Math.cos(r.yaw) - dn * Math.sin(r.yaw);
+  return Math.abs(along) <= r.halfLen && Math.abs(across) <= r.halfWid;
+}
+
 export interface Contact {
   /** Outward normal of the surface touched. */
   normal: V3;
@@ -121,6 +150,8 @@ export class World {
   readonly grids: Grid[];
   waterLevel: number;
   readonly solids: Solid[] = [];
+  /** Roofed spaces: still air, and dry below the waterline (Room). */
+  readonly rooms: Room[] = [];
   /** Ground where no grid reaches (m ODN), e.g. SailSim's terrain function. */
   private readonly beyond: (e: number, n: number) => number;
   /** Where the play area ends (soft limit, handled by the gull). */
@@ -168,7 +199,7 @@ export class World {
 
   /** The air's velocity at a point (m/s; h is up), `ahead` seconds from now. Zero in still air. */
   wind(e: number, n: number, h: number, ahead = 0): V3 {
-    if (!this.windField) return { e: 0, n: 0, h: 0 };
+    if (!this.windField || (this.rooms.length && this.roomAt(e, n, h))) return { e: 0, n: 0, h: 0 };
     const w = this.windField.at(e, n, h, ahead);
     const m = this.windEdge;
     if (m > 0) {
@@ -185,6 +216,22 @@ export class World {
   /** The gusts alone at (e, n), `ahead` seconds from now: the factor on the day's speed (1 in still or steady air). */
   gustFactor(e: number, n: number, ahead = 0): number {
     return this.windField ? this.windField.gustFactor(e, n, ahead) : 1;
+  }
+
+  addRoom(r: Room): Room {
+    this.rooms.push(r);
+    return r;
+  }
+
+  /** The room (e, n, h) is in, if any: the first that holds it, `margin` metres of slack above and below. */
+  roomAt(e: number, n: number, h: number, margin = 0.3): Room | undefined {
+    for (const r of this.rooms) if (inRoom(r, e, n, h, margin)) return r;
+    return undefined;
+  }
+
+  /** The water at (e, n, h): its level, or −Infinity inside a room, which is dry whatever the river outside does. */
+  private waterAt(e: number, n: number, h: number): number {
+    return this.rooms.length && this.roomAt(e, n, h) ? -Infinity : this.waterLevel;
   }
 
   /** Move the world's own clock on (the gusts). A mission calls this once a step. */
@@ -337,7 +384,7 @@ export class World {
         }
       }
       // Floors and water.
-      const water = this.waterLevel;
+      const water = this.waterAt(pos.e, pos.n, pos.h);
       if (support > -Infinity && pos.h - r < support) {
         const n = this.floorNormal(pos.e, pos.n);
         pos.h = support + r;
@@ -375,8 +422,9 @@ export class World {
     for (const s of this.solids) {
       if (insideSolid2d(s, p.e, p.n) && s.h1 <= feet + step && s.h1 > best) best = s.h1;
     }
-    if (this.waterLevel > best) {
-      best = this.waterLevel;
+    const wl = this.waterAt(p.e, p.n, p.h);
+    if (wl > best) {
+      best = wl;
       water = true;
     }
     return { h: best, water };
@@ -408,8 +456,9 @@ export class World {
         if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
       }
       const top = this.cellTop(p.e, p.n);
-      if (p.h <= top && top >= this.waterLevel) return { point: { ...p, h: top }, normal: this.floorNormal(p.e, p.n), water: false };
-      if (p.h <= this.waterLevel) return { point: { ...p, h: this.waterLevel }, normal: v3(0, 0, 1), water: true };
+      const wl = this.waterAt(p.e, p.n, p.h);
+      if (p.h <= top && top >= wl) return { point: { ...p, h: top }, normal: this.floorNormal(p.e, p.n), water: false };
+      if (p.h <= wl) return { point: { ...p, h: wl }, normal: v3(0, 0, 1), water: true };
       prev = p;
     }
     return undefined;
@@ -466,6 +515,12 @@ function collideSolid(s: Solid, p: V3, r: number, step: number): { pos: V3; cont
     return { pos: { ...p, h }, contact: { normal: v3(0, 0, 1), floor: true, water: false } };
   }
   if (q.inside) {
+    // Up into it from underneath (a roof, a deckhead, a pipe overhead): back down, when that is the shorter way out.
+    if (p.h < s.h0) {
+      const below = p.h + r - s.h0;
+      const side = s.kind === 'cyl' ? s.r - Math.hypot(p.e - s.e, p.n - s.n) : sideDepth(s, p);
+      if (below < side + r) return { pos: { ...p, h: s.h0 - r - 1e-4 }, contact: { normal: v3(0, 0, -1), floor: false, water: false } };
+    }
     // Inside: out the nearest way sideways (rare: only at speed).
     if (s.kind === 'cyl') {
       const de = p.e - s.e || 1e-3;
@@ -500,6 +555,15 @@ function collideSolid(s: Solid, p: V3, r: number, step: number): { pos: V3; cont
   const k = (r - d + 1e-4) / Math.max(d, 1e-6);
   const pos = { e: p.e + (p.e - q.e) * k, n: p.n + (p.n - q.n) * k, h: p.h };
   return { pos, contact: { normal: norm(v3(p.e - q.e, p.n - q.n, 0)), floor: false, water: false } };
+}
+
+/** How far a point inside a box's footprint is from its nearest side (m). */
+function sideDepth(s: BoxSolid, p: V3): number {
+  const c = Math.cos(-s.yaw);
+  const sn = Math.sin(-s.yaw);
+  const x = (p.e - s.e) * c - (p.n - s.n) * sn;
+  const y = (p.e - s.e) * sn + (p.n - s.n) * c;
+  return Math.min(s.hx - Math.abs(x), s.hy - Math.abs(y));
 }
 
 /** Does the segment a→b pass through the solid? (Sampled: the segments here are short.) */

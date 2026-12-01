@@ -13,6 +13,7 @@ import { Cast, capTop, lookFor, type Figure, type FigureLook, type FigurePose } 
 import { GullFlock, PLAYER_BILL, type GullAnim } from './gullModel';
 import { AllyState, type Marcher } from '../game/parade';
 import { STAND } from '../game/ambient';
+import { M4_PROPS, buildM4Prop, syncM4Prop } from './m4props';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -117,7 +118,7 @@ const AMBIENT_MAX = 16;
 /** Beyond this (m from the camera) another gull is a speck: not posed, not drawn. */
 const FLOCK_RANGE = 450;
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04 };
+const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05 };
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
@@ -141,6 +142,8 @@ const SPLAT_GEO = shared(new THREE.SphereGeometry(1, 8, 4));
 const SPLAT_BLOBS = 400;
 
 function buildProp(p: Prop): THREE.Object3D {
+  // File 4's boat, jetty and stores (m4props.ts).
+  if (M4_PROPS.has(p.kind)) return buildM4Prop(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -435,6 +438,20 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       for (const x of [-1, 1]) for (const z of [-0.025, 0, 0.025]) add(g, new THREE.BoxGeometry(0.05, 0.008, 0.008), MAT.crab, x * 0.07, 0.01, z, false).rotation.z = x * 0.5;
       break;
     }
+    case 'wheel': {
+      // A cipher machine's wheel: a brass disc with its letters' teeth, on its spindle.
+      const d = add(g, new THREE.CylinderGeometry(0.065, 0.065, 0.03, 26), MAT.tinGold, 0, 0.065, 0, false);
+      d.rotation.z = Math.PI / 2;
+      for (let i = 0; i < 13; i++) {
+        const a = (i / 13) * Math.PI * 2;
+        add(g, new THREE.BoxGeometry(0.032, 0.012, 0.012), MAT.tinGold, 0, 0.065 + Math.cos(a) * 0.07, Math.sin(a) * 0.07, false).rotation.x = a;
+      }
+      add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), MAT.iron, 0, 0.065, 0, false).rotation.z = Math.PI / 2;
+      break;
+    }
+    case 'potato':
+      add(g, new THREE.SphereGeometry(0.045, 9, 6), MAT.crust, 0, 0.035, 0, false).scale.set(1.3, 0.8, 1);
+      break;
     case 'sandwich':
       add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.006, 0, false);
       add(g, new THREE.BoxGeometry(0.098, 0.008, 0.098), M(0xc98a8a, 0.6), 0, 0.016, 0, false);
@@ -744,7 +761,8 @@ export class MissionView {
       } else if (p.kind === 'lobster_pot') {
         const lid = o.getObjectByName('lid');
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
-      } else if (p.kind === 'peg') {
+      } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
+      else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;
         if (peg) peg.rotation.z = pulls >= 2 ? 1.4 : pulls === 1 ? 0.35 : 0;

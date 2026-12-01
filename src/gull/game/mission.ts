@@ -67,7 +67,8 @@ export interface DropPoint {
 }
 
 export interface PoopTarget {
-  kind: 'guard' | 'tea' | 'soldier' | 'officer' | 'stand';
+  /** 'thing': something to spoil that is nobody's tunic (File 4's bearing log). */
+  kind: 'guard' | 'tea' | 'soldier' | 'officer' | 'stand' | 'thing';
   radius: number;
   pos: () => V3;
   /** How it is moving (m/s), if it is: a falling drop is tested against where it will be. */
