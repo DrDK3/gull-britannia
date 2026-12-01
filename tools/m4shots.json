@@ -1,27 +1,107 @@
 [
   {
-    "eval": "const g = window.__gull.game; g.startOperation('m4'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, at(a, c, h) { return { e: -222 - c, n: 1169.5 - a, h }; }, stand(a, c, h, yaw, pitch) { g.setCamera('chase'); const p = this.at(a, c, h); g.mission.gull.spawn({ e: p.e, n: p.n, h: h + 0.32 }, yaw, pitch ?? -0.1); this.run(30); return 'stood'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const p = m.perches.find((x) => x.id === id).pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = m.perches.find((x) => x.id === id); this.run(40); return id; }, cam(p, t) { g.view.freeCamera(p, t); } }; S.m.gull.pitch = -0.25; S.run(120); 'opening'",
+    "eval": "window.__gull.game.showBriefing('m4'); 'briefing'",
+    "wait": 2500,
+    "shot": "01_briefing"
+  },
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('m4'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, at(a, c, h) { return { e: -222 - c, n: 1169.5 - a, h }; }, stand(a, c, h, yaw, pitch) { g.setCamera('chase'); const p = this.at(a, c, h); g.mission.gull.spawn({ e: p.e, n: p.n, h: h + 0.32 }, yaw, pitch ?? -0.1); this.run(30); return 'stood'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const p = m.perches.find((x) => x.id === id).pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = m.perches.find((x) => x.id === id); this.run(40); return id; }, look(id, e, n) { const p = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(e - p.e, n - p.n); }, cam(p, t) { g.view.freeCamera(p, t); } }; S.m.gull.pitch = -0.2; S.run(120); 'opening'",
     "wait": 3000,
     "shot": "02_opening_chase"
   },
   {
-    "eval": "S.cam([-212, 1205, 14], [-222, 1172, 3]); 'outside'",
+    "eval": "S.cam([-206, 1206, 16], [-222, 1170, 3]); 'outside'",
     "wait": 3000,
-    "shot": "05_submarine"
+    "shot": "03_submarine"
   },
   {
-    "eval": "S.cam([-243, 1150, 9], [-222, 1168, 4]); 'outside2'",
+    "eval": "S.cam([-243, 1150, 8], [-222, 1168, 4]); 'jetty'",
     "wait": 3000,
-    "shot": "06_submarine_jetty"
+    "shot": "04_submarine_jetty"
   },
   {
-    "eval": "S.stand(14.5, 0.9, 1.35, Math.PI, -0.05)",
+    "eval": "S.perch('roof', S.look('roof', -222, 1160), -0.25)",
     "wait": 3000,
-    "shot": "20_torpedo_room"
+    "shot": "05_perch_roof"
+  },
+  {
+    "eval": "S.perch('lamp', S.look('lamp', -222, 1151), -0.45)",
+    "wait": 3000,
+    "shot": "06_perch_lamp"
+  },
+  {
+    "eval": "S.perch('crates', S.look('crates', -222, 1151), -0.25)",
+    "wait": 3000,
+    "shot": "07_perch_crates"
+  },
+  {
+    "eval": "S.perch('bridge', Math.PI, -0.3)",
+    "wait": 3000,
+    "shot": "08_perch_bridge"
+  },
+  {
+    "eval": "S.perch('bow', 0, -0.2)",
+    "wait": 3000,
+    "shot": "09_perch_bow"
+  },
+  {
+    "eval": "S.perch('ramp', 0, -0.1)",
+    "wait": 3000,
+    "shot": "10_perch_ramp"
+  },
+  {
+    "eval": "S.perch('pipes', 0, -0.35)",
+    "wait": 3000,
+    "shot": "11_perch_pipes_torpedo_room"
+  },
+  {
+    "eval": "S.perch('hammock', Math.PI / 2, -0.3)",
+    "wait": 3000,
+    "shot": "12_perch_hammock_crew_space"
   },
   {
     "eval": "S.perch('pipes:office', Math.PI / 2 + 0.4, -0.45)",
     "wait": 3000,
-    "shot": "21_office"
+    "shot": "13_perch_pipes_wireless_office"
+  },
+  {
+    "eval": "S.stand(14.5, 0.9, 1.46, Math.PI, -0.05)",
+    "wait": 3000,
+    "shot": "14_inside_torpedo_room"
+  },
+  {
+    "eval": "S.stand(2.6, -0.4, 1.46, 0.3, -0.1)",
+    "wait": 3000,
+    "shot": "15_inside_wardroom"
+  },
+  {
+    "eval": "S.stand(-7.0, 0.6, 1.46, 0, 0.0)",
+    "wait": 3000,
+    "shot": "16_inside_control_room"
+  },
+  {
+    "eval": "S.stand(-15.0, 0.3, 1.46, 0.4, -0.1)",
+    "wait": 3000,
+    "shot": "17_inside_galley"
+  },
+  {
+    "eval": "S.m.watch.borovsky.tagged = true; for (const c of S.m.watch.chain) c.tagged = true; S.perch('lamp', S.look('lamp', -222, 1158), -0.5); 'cast'",
+    "wait": 3000,
+    "shot": "18_cast_at_work"
+  },
+  {
+    "eval": "S.m.watch.crates = 5; S.run(60 * 22); for (let i = 0; i < 60 * 50 && !S.m.watch.marshalArrived; i++) S.run(1); S.run(60 * 4); S.cam([-236, 1158, 9], [-222.5, 1152.5, 5]); 'piece ' + S.m.watch.marshalArrived",
+    "wait": 3500,
+    "shot": "19_set_piece_the_marshal"
+  },
+  {
+    "eval": "const m = S.m; m.beak = m.wheel; m.wheel.hold(); const r = m.roof.pos; m.gull.spawn({ e: r.e, n: r.n, h: r.h + 0.3 }, 0); S.run(10); m.interact(); for (let i = 0; i < 60 * 90 && S.g.state.screen !== 'results'; i++) S.run(1); S.g.frozen = false; S.g.state.screen",
+    "wait": 4000,
+    "shot": "20_end_of_file"
+  },
+  {
+    "click": "text=Skip to the review",
+    "wait": 2500,
+    "shot": "21_review"
   }
 ]
