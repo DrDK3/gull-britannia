@@ -36,6 +36,15 @@ const HOP_IMPACT = 9;
 const WALL_SCRAPE = 0.985;
 export const DROP_IMPACT = 15;
 const CEILING = 150;
+/** Kiting: the fastest it moves up or down on the view (m/s), and the most sink it can spill lift into (m/s). */
+const KITE_VERTICAL = 2;
+/** How fast a braking gull rises while it still has flying speed: the flare (m/s). */
+const FLARE_CLIMB = 1.2;
+const KITE_SPILL = 5;
+/** How long the long call lasts (s). */
+const CALL_TIME = 1.3;
+/** How far the landing assist reaches for a spot the view rests on (m). */
+const LAND_ASSIST_REACH = 18;
 
 /** Flapping for height gives this much of a full flap's thrust. */
 const FLAP_HEIGHT_THRUST = 0.9;
@@ -235,6 +244,8 @@ export class Gull {
   airState: AirState = 'ground';
   /** Hanging in a headwind on the brake, without a wingbeat. */
   kiting = false;
+  /** The long call: seconds left of it (head thrown back, bill open), 0 when quiet. */
+  callTimer = 0;
   events: GullEvents = noEvents();
 
   private payloadTimer = 0;
@@ -252,6 +263,8 @@ export class Gull {
   private launchTimer = 0;
   /** A hop and a flutter after a hard arrival. */
   private flutterTimer = 0;
+  private callCooldown = 0;
+  private callPending = false;
   /** Whether `wind` is the wind of the last step aloft (false after a change of mode). */
   private windSet = false;
   private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined };
@@ -334,6 +347,13 @@ export class Gull {
   step(dt: number, c: GullControls, world: World, host: GullHost): void {
     const ctl = this.controlsEnabled ? c : NO_CONTROLS;
     this.events = noEvents();
+    this.callTimer = Math.max(0, this.callTimer - dt);
+    this.callCooldown = Math.max(0, this.callCooldown - dt);
+    if (this.callPending) {
+      this.callPending = false;
+      this.events.call = true;
+      this.events.longCall = true;
+    }
     this.timeInMode += dt;
     this.landCooldown = Math.max(0, this.landCooldown - dt);
     this.recoverAssist = Math.max(0, this.recoverAssist - dt);
@@ -470,11 +490,16 @@ export class Gull {
     const turn = (c.right ? 1 : 0) - (c.left ? 1 : 0);
     this.yaw = wrapAngle(this.yaw + turn * P.bankYawRate * dt);
 
-    // Landing assist: glide onto a perch in view.
+    // Landing assist: glide onto a perch in view, or onto any flat spot the view rests on (a ledge, a rail, a deck).
     if (this.landingAssist) {
       const p = host.findPerch(this.pos, this.lookDir(), 18, 42);
       if (p) {
         this.startSnap(p);
+        return;
+      }
+      const spot = this.landingSpot(world);
+      if (spot) {
+        this.startSnapTo(spot);
         return;
       }
     }
@@ -499,7 +524,7 @@ export class Gull {
     const f = this.flatDir();
     const headwind = -(w.e * f.e + w.n * f.n);
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
-    if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn);
+    if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
     else va = this.flyAir(dt, va, fwdIn, liftIn, world);
 
     this.airSpeed = len(va);
@@ -607,7 +632,7 @@ export class Gull {
    * The wings spread as an air brake: a fast stop over the ground and a gentle, parachute sink; flapping as well
    * hovers. Facing into a wind it can hang in, the gull flies just fast enough to stay put: it kites.
    */
-  private brakeAir(dt: number, va: V3, headwind: number, c: GullControls, liftIn: boolean): V3 {
+  private brakeAir(dt: number, va: V3, headwind: number, c: GullControls, liftIn: boolean, w: V3): V3 {
     const P = this.profile;
     // How fast through the air: slow, or the headwind's speed if that is more (it holds the gull over one spot).
     const vb = Math.max(BRAKE_SPEED, Math.min(headwind, P.maxSpeed * 0.6));
@@ -626,8 +651,17 @@ export class Gull {
     const flying = Math.max(0, Math.min(1, (vb - BRAKE_SPEED) / (P.stallSpeed * 1.1 - BRAKE_SPEED)));
     let sinkTo = P.brakeSink + (glideSink(P, Math.max(vb, P.stallSpeed)) - P.brakeSink) * flying;
     if (c.land) sinkTo = Math.max(sinkTo, P.brakeSink);
-    let up = -sinkTo;
+    // The flare: while it still has flying speed, the spread wings lift it as they stop it (speed into a little
+    // height), so a gull that brakes just short of a ledge rises onto it rather than sinking into its face.
+    const flare = Math.max(0, Math.min(1, (hs - P.stallSpeed) / 3));
+    let up = -sinkTo + (FLARE_CLIMB + sinkTo) * flare;
     if (liftIn) up += P.flapLift * P.climbFactor;
+    // Kiting, it holds its height in rising air by spilling what it does not need (wings part-folded, legs down):
+    // level with the view level, up or down gently as the view tilts, never climbing faster than the air lifts it.
+    if (this.kiting) {
+      const want = Math.max(-KITE_VERTICAL, Math.min(KITE_VERTICAL, this.pitch * 4));
+      up = Math.max(-KITE_SPILL, Math.min(-sinkTo, want - w.h));
+    }
     const h = va.h + Math.max(-9 * dt, Math.min(9 * dt, up - va.h));
     this.roll *= Math.exp(-6 * dt);
     this.turnRate = (turned - psi) / Math.max(dt, 1e-4);
@@ -811,8 +845,29 @@ export class Gull {
   }
 
   startSnap(p: Perch): void {
+    this.startSnapTo(p.pos, p);
+  }
+
+  /**
+   * Where the view rests on something to stand on, within reach of the landing assist: a flat top (not water, not a
+   * wall) with room for the gull, no higher than a hop above it. Undefined if there is none.
+   */
+  landingSpot(world: World): V3 | undefined {
+    const eye = this.eye();
+    const hit = world.raycast(eye, add(eye, scale(this.lookDir(), LAND_ASSIST_REACH)));
+    if (!hit || hit.water || hit.normal.h < 0.75 || hit.point.h > this.pos.h + 1) return undefined;
+    const at = v3(hit.point.e, hit.point.n, world.supportUnder(v3(hit.point.e, hit.point.n, hit.point.h + RADIUS + 0.1), RADIUS).h);
+    if (!Number.isFinite(at.h) || Math.abs(at.h - hit.point.h) > 0.5) return undefined;
+    // Room to stand: nothing taller than a step within the gull's own width.
+    const r = world.collideSphere(v3(at.e, at.n, at.h + RADIUS + 0.03), RADIUS);
+    if (r.contacts.some((k) => !k.floor)) return undefined;
+    return at;
+  }
+
+  /** Glide in to land at a point (on its top surface), on a perch if it is one. */
+  startSnapTo(at: V3, p?: Perch): void {
     const from = { ...this.pos };
-    const to = v3(p.pos.e, p.pos.n, p.pos.h + RADIUS + 0.03);
+    const to = v3(at.e, at.n, at.h + RADIUS + 0.03);
     const d = dist(from, to);
     const mid = scale(add(from, to), 0.5);
     const ctrl = add(add(mid, v3(0, 0, Math.min(2.5, Math.max(0.3, d * 0.12)))), scale(this.flyDir, Math.min(d * 0.2, 3)));
@@ -832,9 +887,28 @@ export class Gull {
     if (s.t >= 1) {
       this.pos = { ...s.to };
       this.land(false, host);
-      this.perch = s.perch;
-      if (s.perch) host.onPerched(s.perch);
+      if (s.perch) {
+        this.perch = s.perch;
+        host.onPerched(s.perch);
+      }
     }
+  }
+
+  /** Calling now (the model throws its head back). */
+  get calling(): boolean {
+    return this.callTimer > 0;
+  }
+
+  /**
+   * The long call ({call}): head back, the whole harbour hears it. Not while tumbling, nor again until the last one
+   * is done. The next step reports it (`events.call`, `events.longCall`), and the mission answers.
+   */
+  call(): boolean {
+    if (!this.controlsEnabled || this.mode === Mode.Tumble || this.callCooldown > 0) return false;
+    this.callTimer = CALL_TIME;
+    this.callCooldown = CALL_TIME + 0.3;
+    this.callPending = true;
+    return true;
   }
 
   refillPayload(): void {

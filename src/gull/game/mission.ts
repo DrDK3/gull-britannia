@@ -1372,6 +1372,10 @@ export abstract class Mission implements GullHost, GuardHost {
       case 'signal':
         this.signal();
         break;
+      case 'call':
+        // handoff: flight. The gull gives the call; its event next step reaches longCall (see step).
+        if (this.running) this.gull.call();
+        break;
       default:
         if (this.running) this.onPress(action);
     }
