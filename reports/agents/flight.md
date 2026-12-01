@@ -160,6 +160,11 @@ How tests fly (no assertion changed anywhere):
 - The browser suite's autopilot (`missions.e2e.cjs`'s `suite()`) was run in Node against the baked town with the real
   missions: every check passes except three that read `world.groundAt`, which the Node stand-in cannot supply (they
   fail the same way on the old code). The browser suites themselves were left to CI (see below).
+- CI on the branch, merged with main at `19eef72` (the story merge came in cleanly; 176 unit tests pass): type check,
+  lint, tests, build, and the browser suites **missions, onboarding, gate and layout pass**. The **a11y** job printed
+  every check as PASS, "no page errors" included, and was then cancelled by the job's 30-minute limit 20 s later, in
+  teardown (each axe scan takes about 2.5 minutes there; main's own a11y job took 27.5 minutes on the same morning).
+  That limit wants raising, or the scans splitting; it is not a flight failure.
 - No screenshots: nothing in the view was changed. The bank (`roll`) is new to the picture, as are kiting and the
   hop; they should be looked at in the browser.
 
