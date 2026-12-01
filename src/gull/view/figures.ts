@@ -539,12 +539,21 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     const palm: Ring[] = [
       [0.918, 0.022, 0.03, hx, 0],
       [0.87, 0.02, 0.046, hx, -0.004],
-      [0.81, 0.019, 0.045, hx, -0.006],
-      [0.765, 0.015, 0.038, hx + 0.003, -0.012],
-      [0.738, 0.008, 0.022, hx + 0.006, -0.018],
+      [0.826, 0.018, 0.044, hx + 0.001, -0.006],
+      [0.81, 0.012, 0.036, hx + 0.002, -0.006],
     ];
     const skinOrGlove = L.goggles ? 0x5a4630 : L.skin;
     b.add(fit(tube('y', palm, { seg: 7 })), skinOrGlove, handBone);
+    // Fingers, not a mitten: four, a little curled towards the palm, the middle one longest.
+    for (const [dz, len, r] of [
+      [-0.03, 0.074, 0.0085],
+      [-0.0095, 0.082, 0.0088],
+      [0.011, 0.076, 0.0085],
+      [0.03, 0.058, 0.0075],
+    ] as const) {
+      const z = -0.006 + dz;
+      b.add(fit(tube('y', [[0.832, r, r, hx + 0.001, z], [0.832 - len * 0.55, r * 0.95, r * 0.95, hx + 0.005, z], [0.832 - len, r * 0.75, r * 0.8, hx + 0.012, z]], { seg: 5 })), skinOrGlove, handBone);
+    }
     b.add(fit(tube('y', [[0.892, 0.012, 0.014, hx - 0.004, -0.04], [0.85, 0.011, 0.013, hx - 0.008, -0.058], [0.818, 0.007, 0.009, hx - 0.01, -0.066]], { seg: 5 })), skinOrGlove, handBone);
   }
 
@@ -670,9 +679,14 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   } else if (L.right === 'towel') {
     // A tea towel, gripped by a corner.
     const [gx, gy, gz] = GRIP;
-    const g = new THREE.PlaneGeometry(0.3, 0.46, 3, 12);
+    const g = new THREE.PlaneGeometry(0.3, 0.46, 6, 23);
     const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getY(i) * 9 + p.getX(i) * 5) * 0.018);
+    // Cloth hanging from a corner: soft folds that open towards the free edge, and a curl at the hem.
+    for (let i = 0; i < p.count; i++) {
+      const down = (0.23 - p.getY(i)) / 0.46;
+      p.setZ(i, Math.sin(p.getX(i) * 31 + down * 2) * 0.012 * (0.4 + down) + Math.sin(down * 5.5) * 0.02 + (down > 0.9 ? (down - 0.9) * 0.4 : 0));
+      p.setX(i, p.getX(i) * (0.75 + 0.3 * down));
+    }
     g.computeVertexNormals();
     const back = flip(g.clone());
     for (const side of [g, back]) b.add(place(side, gx + 0.02, gy - 0.2, gz - 0.02, 0, Math.PI / 2 + 0.25, 0), 0xf3f0e6, 'propR', { paint: (_x, y) => (y < gy - 0.33 && y > gy - 0.375 ? PAL.red : undefined) });

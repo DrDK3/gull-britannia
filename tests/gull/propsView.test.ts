@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { ANNEX_A } from '../../src/gull/game/m3';
+import { PropShop, boatLookOf, buildArtProp, buildBoat, propTexts } from '../../src/gull/view/props';
+import { MudFlat } from '../../src/gull/view/mud';
+import { gullGeometry } from '../../src/gull/view/gullModel';
+
+/** Every mesh under an object, its geometry's bounds in the object's frame. */
+function meshesOf(o: THREE.Object3D): THREE.Mesh[] {
+  const out: THREE.Mesh[] = [];
+  o.updateMatrixWorld(true);
+  o.traverse((c) => {
+    if ((c as THREE.Mesh).isMesh) out.push(c as THREE.Mesh);
+  });
+  return out;
+}
+
+function finite(g: THREE.BufferGeometry): boolean {
+  for (const name of ['position', 'normal', 'color', 'uv']) {
+    const a = g.getAttribute(name);
+    if (!a) return false;
+    const arr = a.array as Float32Array;
+    for (let i = 0; i < arr.length; i++) if (!Number.isFinite(arr[i]!)) return false;
+  }
+  return true;
+}
+
+describe('props', () => {
+  const shop = new PropShop(propTexts(ANNEX_A.map((b, i) => ({ kind: b.kind, data: { name: b.name, colour: b.colour, aground: true, list: i + 1 } }))));
+
+  it('a boat is one mesh, well formed, the size of the solids its mission gives it', () => {
+    for (const [i, b] of ANNEX_A.entries()) {
+      const p = { kind: b.kind, pos: { h: 0 }, data: { name: b.name, colour: b.colour, aground: true, list: i + 1 } };
+      const boat = buildArtProp(p, shop)!;
+      const meshes = meshesOf(boat);
+      expect(meshes).toHaveLength(1);
+      const g = meshes[0]!.geometry;
+      expect(finite(g)).toBe(true);
+      const box = new THREE.Box3().setFromObject(boat);
+      // Within the hull's solid (1.7 m either side, 5 m fore and aft), give or take fenders, the boom and a masthead
+      // swung out by the heel (the box is of the heeled bounds, a little large).
+      expect(box.max.x).toBeLessThan(2.6);
+      expect(box.min.x).toBeGreaterThan(-2.6);
+      expect(box.min.z).toBeGreaterThan(-5.6);
+      expect(box.max.z).toBeLessThan(6.0);
+      // The deck where people stand, the wheelhouse roof where the gull does.
+      const ray = new THREE.Raycaster(new THREE.Vector3(0, 10, -1.5), new THREE.Vector3(0, -1, 0));
+      const roof = ray.intersectObject(boat, true)[0]!.point.y;
+      const deck = b.kind === 'trawler' ? 1.0 : 0.95;
+      expect(Math.abs(roof - (deck + 1.9))).toBeLessThan(0.08);
+      ray.set(new THREE.Vector3(0.3, 10, 1.0), new THREE.Vector3(0, -1, 0));
+      const onDeck = ray.intersectObject(boat, true)[0]!.point.y;
+      expect(Math.abs(onDeck - deck)).toBeLessThan(0.2);
+    }
+  });
+
+  it('a boat on the mud lies over on her bilge; afloat she is upright', () => {
+    const b = ANNEX_A[8]!;
+    const look = boatLookOf({ kind: 'crabber', data: { name: b.name, colour: b.colour, aground: true, list: 9 } });
+    expect(look.dorothy).toBe(true);
+    const aground = buildBoat(look, shop);
+    const afloat = buildBoat({ ...look, aground: false }, shop);
+    expect(Math.abs(aground.getObjectByName('heel')!.rotation.z)).toBeGreaterThan(0.03);
+    expect(afloat.getObjectByName('heel')!.rotation.z).toBe(0);
+  });
+
+  it('the shop works without a page (no names drawn, a white texel for everything)', () => {
+    expect(shop.material.map).toBeNull();
+    expect(PropShop.WHITE[0]).toBeGreaterThan(0.9);
+    expect(propTexts([{ kind: 'crabber', data: { name: 'DOROTHY MAY' } }])).toContain('DOROTHY MAY');
+  });
+});
+
+describe('mud', () => {
+  it('covers the floor of the basin and not its walls, and takes footprints', () => {
+    const top = (e: number, n: number) => (e < -336 || e > -295 || n < 370 || n > 418 ? 3.2 : -1.1);
+    const mud = new MudFlat(top);
+    const pos = mud.mesh.geometry.getAttribute('position');
+    expect(pos.count).toBeGreaterThan(1500);
+    for (let i = 0; i < pos.count; i++) {
+      const e = pos.getX(i);
+      const n = -pos.getZ(i);
+      expect(e).toBeGreaterThanOrEqual(-337);
+      expect(e).toBeLessThanOrEqual(-294);
+      expect(n).toBeGreaterThanOrEqual(369);
+      expect(n).toBeLessThanOrEqual(419);
+      expect(pos.getY(i)).toBeLessThan(-0.9);
+    }
+    expect(mud.heightAt(-315, 392)).toBeCloseTo(-1.05, 1);
+    expect(mud.heightAt(-500, 392)).toBeUndefined();
+    for (let k = 0; k < 200; k++) mud.print(-315 + k * 0.1, 392, -1.05, 0, k % 2 ? 1 : -1);
+    expect(mud.prints.count).toBe(160);
+    mud.dispose();
+  });
+});
+
+describe('the player gull reads', () => {
+  it('has an outline shell, marked for the outline material, and the flock has none', () => {
+    const hero = gullGeometry('hero');
+    expect(hero.shell).toBeDefined();
+    let shell = 0;
+    for (const s of hero.shell!) shell += s;
+    expect(shell).toBeGreaterThan(500);
+    expect(gullGeometry('flock').shell).toBeUndefined();
+  });
+});

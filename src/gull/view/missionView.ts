@@ -13,6 +13,8 @@ import { Cast, capTop, lookFor, type Figure, type FigureLook, type FigurePose } 
 import { GullFlock, PLAYER_BILL, type GullAnim } from './gullModel';
 import { AllyState, type Marcher } from '../game/parade';
 import { STAND } from '../game/ambient';
+import { Mesher, PropShop, buildArtItem, buildArtProp, buildCrate, propTexts } from './props';
+import { MudFlat } from './mud';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -121,6 +123,10 @@ const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
+/** The crabber two gulls follow in File 1 (the mission moves it; it is not one of its props). */
+const WAKE_BOAT = { id: 'wake-boat', kind: 'crabber', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'KINGFISHER', colour: 0x2f5d4a } };
+/** A stride on the mud (m): a footprint is pressed each time someone has gone this far. */
+const STRIDE = 0.36;
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Beyond this (m from the camera) a person is not posed or drawn. */
@@ -508,6 +514,13 @@ export class MissionView {
   /** Splats on the ground and roofs: one instanced mesh, four blobs a splat, in metres above datum. */
   private readonly splatMesh: THREE.InstancedMesh;
   private readonly splatHolder = new THREE.Group();
+  /** The props' one material and texture. */
+  private readonly shop: PropShop;
+  /** The Boat Float's mud at low water (File 3), in metres above datum like the splats. */
+  private readonly mudHolder = new THREE.Group();
+  private readonly mud?: MudFlat;
+  /** Where each person last pressed a footprint into the mud, and with which foot. */
+  private readonly strides = new Map<object, { e: number; n: number; side: number }>();
   private splatNext = 0;
   private readonly marker: THREE.Mesh;
   private readonly perchRings: THREE.Mesh[] = [];
@@ -519,13 +532,22 @@ export class MissionView {
 
   constructor(readonly mission: Mission, private readonly toScene: ToScene) {
     this.group.name = 'mission';
+    // One material and one small texture (names, planking) for every prop that props.ts builds.
+    const track0 = (mission as unknown as { watch?: { wake?: { pos?: V3 } } }).watch?.wake;
+    this.shop = new PropShop(propTexts(track0?.pos ? [...mission.props, WAKE_BOAT] : mission.props));
+    this.group.add(this.mudHolder);
+    // At low water the Boat Float is mud (File 3): drawn as such, over the town's own ground.
+    if (mission.props.some((p) => p.data?.aground === true)) {
+      this.mud = new MudFlat((e, n) => mission.world.cellTop(e, n));
+      this.mudHolder.add(this.mud.mesh);
+    }
     for (const p of mission.props) {
-      const o = buildProp(p);
+      const o = buildArtProp(p, this.shop) ?? buildProp(p);
       this.props.set(p, o);
       this.group.add(o);
     }
     for (const it of mission.items) {
-      const obj = buildItem(it.kind);
+      const obj = buildArtItem(it.kind, this.shop) ?? buildItem(it.kind);
       let glint: THREE.Mesh | undefined;
       if (it.isMission) {
         glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
@@ -554,8 +576,10 @@ export class MissionView {
       this.figures.set(n, this.cast.figures[k++]!);
       // Somebody sitting where the mission has put nothing to sit on gets a crate.
       if (n.anim === 'sit' && !mission.props.some((p) => p.kind === 'bench' && Math.hypot(p.pos.e - n.pos.e, p.pos.n - n.pos.n) < 1.2)) {
-        const crate = add(this.group, new THREE.BoxGeometry(0.46, 0.46, 0.42), MAT.wood);
-        this.toScene(n.pos.e - Math.sin(n.yaw) * 0.06, n.pos.n - Math.cos(n.yaw) * 0.06, n.pos.h + 0.23, crate.position);
+        const cm = new Mesher();
+        buildCrate(cm);
+        const crate = add(this.group, cm.build(), this.shop.material);
+        this.toScene(n.pos.e - Math.sin(n.yaw) * 0.06, n.pos.n - Math.cos(n.yaw) * 0.06, n.pos.h, crate.position);
         crate.rotation.y = -n.yaw;
       }
     }
@@ -576,7 +600,7 @@ export class MissionView {
     this.group.add(this.wornMesh);
     const track = (mission as unknown as { watch?: { wake?: { pos?: V3; vel?: V3 } } }).watch?.wake;
     if (track?.pos) {
-      const obj = buildProp({ id: 'wake-boat', kind: 'crabber', pos: track.pos, yaw: 0, data: { name: 'KINGFISHER', colour: 0x2f5d4a } });
+      const obj = buildArtProp({ ...WAKE_BOAT, pos: track.pos }, this.shop)!;
       this.group.add(obj);
       this.wakeBoat = { obj, track: track as { pos: V3; vel?: V3 }, yaw: 0 };
     }
@@ -865,6 +889,7 @@ export class MissionView {
       f.pose(pos, this.yawAt(mm, mm.yaw, alpha), P, dt);
     }
     this.cast.commit();
+    if (this.mud) this.tread();
     // What they are wearing of ours: on each cap, wherever it now is.
     let w = 0;
     for (const splat of this.worn) {
@@ -917,6 +942,7 @@ export class MissionView {
     });
     // The splat mesh is in metres above datum; the scene's zero is the water.
     this.splatHolder.position.y = this.toScene(0, 0, 0, v).y;
+    this.mudHolder.position.y = this.splatHolder.position.y;
     // The objective's marker and highlighted perches.
     const target = m.running ? m.currentTarget() : undefined;
     this.marker.visible = !!target;
@@ -939,6 +965,28 @@ export class MissionView {
         r.scale.setScalar(s);
       }
     });
+  }
+
+  /** Footprints behind anyone walking on the mud: one each stride, left and right in turn. */
+  private tread(): void {
+    const mud = this.mud!;
+    const walk = (o: { pos: V3 }, yaw: number) => {
+      const h = mud.heightAt(o.pos.e, o.pos.n);
+      // On the mud (not on a boat's deck, the steps or the pontoon).
+      if (h === undefined || Math.abs(o.pos.h - h) > 0.35) return;
+      const s = this.strides.get(o);
+      if (!s) {
+        this.strides.set(o, { e: o.pos.e, n: o.pos.n, side: 1 });
+        return;
+      }
+      if (Math.hypot(o.pos.e - s.e, o.pos.n - s.n) < STRIDE) return;
+      s.e = o.pos.e;
+      s.n = o.pos.n;
+      s.side = -s.side;
+      mud.print(o.pos.e, o.pos.n, h, yaw, s.side);
+    };
+    for (const g of this.mission.guards) walk(g, g.bodyYaw);
+    for (const n of this.mission.npcs) walk(n, n.yaw);
   }
 
   /** Turn rate (rad/s) and speed (m/s) of something from its last two steps; zero when it has no history. */
@@ -1063,6 +1111,7 @@ export class MissionView {
     this.flock.dispose();
     this.group.removeFromParent();
     // Geometries, this mission's own materials and its canvas textures (name plates, banners); shared ones stay.
+    this.mud?.dispose();
     disposeObject(this.group);
     this.poopGeo.dispose();
   }

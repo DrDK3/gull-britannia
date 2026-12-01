@@ -15,6 +15,9 @@ import * as THREE from 'three';
 import { Cast, LOOKS, type FigurePose } from '../gull/view/figures';
 import { GullFlock, GullModel, type GullAnim } from '../gull/view/gullModel';
 import { PAL } from '../gull/view/palette';
+import { PropShop, boatTexts, buildArtProp, buildBoat, propTexts, type BoatLook } from '../gull/view/props';
+import { ANNEX_A } from '../gull/game/m3';
+import { BOAT_FLOAT_MUD, MudFlat } from '../gull/view/mud';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -312,6 +315,80 @@ function castSubject(arg: string): Subject {
   return { object, centre: new THREE.Vector3(0, 0.95, 0), radius: (who.length * gap) / 2 + 0.3, size: [who.length * gap + 0.3, 2.2], overhead: seats * 2 };
 }
 
+// ------------------------------------------------------------------ props
+
+/** One of File 3's boats by name (dorothy, wendy, …: the start of her name), on the mud (pose mud) or afloat. */
+function boatSubject(arg: string, pose: string): Subject {
+  const want = (arg || 'dorothy').toUpperCase().replace(/_/g, ' ');
+  const i = Math.max(0, ANNEX_A.findIndex((b) => b.name.startsWith(want)));
+  const b = ANNEX_A[i]!;
+  const look: BoatLook = { name: b.name, colour: b.colour, trawler: b.kind === 'trawler', aground: pose === 'mud', list: i + 1, dorothy: b.name === 'DOROTHY MAY' };
+  const shop = new PropShop(boatTexts(look));
+  const object = new THREE.Group();
+  const boat = buildBoat(look, shop);
+  // On the mud as File 3 has her: her waterline 0.35 m above it. Afloat: at the water.
+  boat.position.y = look.aground ? 0.35 : 0;
+  object.add(boat);
+  return { object, centre: new THREE.Vector3(0, 1.6, 0), radius: 5.6 };
+}
+
+/** How each prop is framed in the studio: centre height and radius (m). */
+const PROP_FRAME: Record<string, [number, number]> = {
+  nest: [0.1, 0.6], lamp: [2.2, 2.4], lobster_pot: [0.2, 0.5], bench: [0.45, 1.05], newspaper: [0.02, 0.3], sill: [0, 0.65], table: [0.5, 0.95],
+  chair: [0.45, 0.6], pump: [0.7, 0.9], field_kitchen: [1.0, 1.8], barrel: [0.5, 0.6], mug: [0.06, 0.12], stand: [2.4, 8.5], lectern: [0.65, 0.8],
+  refreshments: [0.7, 0.95], pile: [2.3, 2.5], bollard: [0.3, 0.4], case: [0.2, 0.35], ledge: [0.7, 1.7], crate: [0.23, 0.4],
+};
+
+/** One of the missions' props (props.ts): prop:<kind>. The mug: pose 'spilled'; the pot: pose 'open'. */
+function propSubject(kind: string, pose: string): Subject {
+  const p = { kind, pos: { h: 0 }, data: { top: kind === 'ledge' ? 1.4 : 4.6, w: 4, l: 12, deck: 1.6 } };
+  const shop = new PropShop(propTexts([p]));
+  const object = new THREE.Group();
+  const made = buildArtProp(p, shop);
+  if (made) {
+    // The sill is a ledge on a wall: lift it off the floor.
+    if (kind === 'sill') made.position.y = 0.3;
+    object.add(made);
+    const mug = made.getObjectByName('mug');
+    if (mug && pose === 'spilled') mug.rotation.z = Math.PI / 2;
+    const lid = made.getObjectByName('lid');
+    if (lid && pose === 'open') lid.rotation.x = -1.9;
+  }
+  const [cy, r] = PROP_FRAME[kind] ?? [0.5, 1];
+  return { object, centre: new THREE.Vector3(0, cy, 0), radius: r };
+}
+
+/**
+ * The Boat Float's floor at low water, with File 3's boats on it as the mission lays them out (mud:<n> for the first
+ * n of the list; 4 by default), and a line of footprints. The basin is a stand-in: a flat floor inside its walls.
+ */
+function mudSubject(arg: string): Subject {
+  const a = BOAT_FLOAT_MUD;
+  const floor = -1.15;
+  const top = (e: number, n: number) => (e < a.eMin + 1.5 || e > a.eMax - 1.5 || n < a.nMin + 1.5 || n > a.nMax - 1.5 ? 3 : floor + 0.04 * Math.sin(e * 0.3) * Math.cos(n * 0.21));
+  const mud = new MudFlat(top);
+  const object = new THREE.Group();
+  const ce = (a.eMin + a.eMax) / 2;
+  const cn = (a.nMin + a.nMax) / 2;
+  // Studio ground is at y = 0: the basin's floor goes there.
+  const holder = new THREE.Group();
+  holder.position.set(-ce, -floor + 0.2, cn);
+  holder.add(mud.mesh);
+  object.add(holder);
+  const count = Number(arg) || 4;
+  const looks = ANNEX_A.slice(0, count).map((b, i) => ({ b, look: { name: b.name, colour: b.colour, trawler: b.kind === 'trawler', aground: true, list: i + 1, dorothy: b.name === 'DOROTHY MAY' } as BoatLook }));
+  const shop = new PropShop(looks.flatMap((x) => boatTexts(x.look)));
+  for (const { b, look } of looks) {
+    const boat = buildBoat(look, shop);
+    boat.position.set(b.e, floor + 0.35, -b.n);
+    boat.rotation.y = -b.yaw;
+    holder.add(boat);
+  }
+  // Someone has walked across it.
+  for (let k = 0; k < 24; k++) mud.print(-300 - k * 0.36, 386 + Math.sin(k * 0.2) * 0.6, floor + 0.05, -Math.PI / 2, k % 2 ? 1 : -1);
+  return { object, centre: new THREE.Vector3(0, 0, 0), radius: 22, overhead: 1 };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -321,6 +398,9 @@ export const SUBJECTS: Record<string, Maker> = {
   cast: (_pose, _t, arg) => castSubject(arg),
   flock: () => flockSubject(),
   viewbill: () => viewBillSubject(),
+  boat: (pose, _t, arg) => boatSubject(arg, pose),
+  mud: (_pose, _t, arg) => mudSubject(arg),
+  prop: (pose, _t, arg) => propSubject(arg, pose),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
@@ -343,5 +423,11 @@ export const SHEETS: Record<string, string> = {
   'gull-views': 'gull|glide|three;gull|glide|side;gull|glide|front;gull|glide|top;gull|glide|rear;gull|glide|below;gull|stand|side;gull|stand|three;gull|stand|front;gull|stand|rear;gull|glide|chase;gull|glide|far',
   'gull-air': 'gull|glide;gull|flap@0.25;gull|flap@0.45;gull|flap@0.65;gull|flap@0.8;gull|flap@0.95;gull|bank;gull|brake;gull|dive;gull|tumble',
   'gull-ground': 'gull|stand;gull|walk@0.1;gull|walk@0.35;gull|look;gull|shuffle;gull|preen;gull|stretch;gull|float;gull|eat;gull|call;gull|turn',
+  // Does the player's gull read? Glide and flap from the chase camera and at 30 m against a white house, the gale's grey
+  // sky, green hills and dark water.
+  'gull-read': 'gull|glide|chase|white;gull|glide|chase|gale;gull|glide|chase|hill;gull|glide|chase|sea;gull|flap@0.3|far|white;gull|glide|far|gale;gull|bank|far|hill;gull|stand|three|white',
+  'props-1': 'prop:table|x|three;prop:chair|x|three;prop:mug|x|close;prop:barrel|x|three;prop:field_kitchen|x|three;prop:pump|x|three;prop:sill|x|three;prop:bench|x|three;prop:bench|x|rear;prop:newspaper|x|top;prop:lamp|x|three;prop:nest|x|three',
+  'props-2': 'prop:stand|x|three;prop:stand|x|side;prop:lectern|x|three;prop:refreshments|x|three;prop:pile|x|three;prop:lobster_pot|x|three;prop:lobster_pot|open|three;prop:bollard|x|three;prop:case|x|three;prop:ledge|x|three',
+  boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };
