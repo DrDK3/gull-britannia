@@ -289,7 +289,7 @@ export function outWithTheStores(f: Flight): boolean {
 
 /** Paddle along her port side, under the casing's edge, to beyond her bow; then off, low and slow, to Mrs Wimbush. */
 export function homeWithTheWheel(f: Flight): boolean {
-  const { m, p } = f;
+  const { p } = f;
   if (!p.walkTo(36, -3.4, 40, false, 0.8)) return fail(p, 'paddle to the bow');
   p.note('beyond the bow');
   return flyHome(f);
