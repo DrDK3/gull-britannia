@@ -283,7 +283,7 @@ export class Mission3 extends Mission {
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
-    this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 1.8);
+    this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);
 
     // Twelve boats on the mud, in the order of the list.
     ANNEX_A.forEach((b, i) => this.addBoat(b, i));

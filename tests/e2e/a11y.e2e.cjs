@@ -103,6 +103,14 @@ const { check, finish } = tally();
   check('complete: the review names the approach, files the operation and offers File 2', rv.outcome === 'complete' && /Approach: Ghost/.test(rv.approach) && rv.done.includes('m1') && /Proceed to File 2/.test(rv.buttons[0] ?? ''), `${rv.approach} | ${rv.buttons.join(' / ')}`);
   await scan('review');
 
+  // File 3's briefing, with its full dossier open (one scan for both: each scan is slow on CI).
+  await page.evaluate(() => window.__gull.game.showBriefing('m3'));
+  check('File 3: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 3: the briefing is Low Tide, at low water', /Low Tide/.test(await page.textContent('body')) && /LOW WATER/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 3 briefing, full dossier');
+
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());

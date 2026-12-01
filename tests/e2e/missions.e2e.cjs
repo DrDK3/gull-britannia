@@ -199,6 +199,58 @@ function suite() {
   }
   check('m2: the performance review', screen === 'results' && game.state.results.lines.some((l) => l[0].startsWith('Formation broken') && l[1] === 400), game.state.results && game.state.results.total);
 
+  // ---------------------------------------------------------------- File 3, Low Tide
+  game.startOperation('m3');
+  game.begin('keys');
+  m = game.mission;
+  const W3 = game.world;
+  check('m3: spring low water, the Boat Float dry', game.waterLevel() < -2 && !W3.isWater(-314.5, 392) && W3.isWater(-252, 384), game.waterLevel().toFixed(2));
+  check('m3: starts on the nest', m.gull.mode === 0 && m.gull.pos.h > 15, m.gull.pos.h.toFixed(1));
+  check('m3: twelve boats aground on the list', m.props.filter((p) => p.data && p.data.aground).length === 12);
+  // Everybody stands on what is drawn: the search party on the mud, the Colonel on the pontoon.
+  const dun = m.watch.corporal;
+  check('m3: the search party is on the mud, not under it', Math.abs(dun.pos.h - W3.cellTop(dun.pos.e, dun.pos.n)) < 1.3, `${dun.pos.h.toFixed(2)} / ${W3.cellTop(dun.pos.e, dun.pos.n).toFixed(2)}`);
+  const gk = m.npcs.find((n) => n.id === 'grushkov');
+  check('m3: the Colonel stands on the pontoon', Math.abs(gk.pos.h - W3.cellTop(gk.pos.e, gk.pos.n)) < 0.2, gk.pos.h.toFixed(2));
+  // Tag the tower from the nest.
+  const eye3 = m.sorokin.headPosition();
+  m.gull.yaw = Math.atan2(eye3.e - m.gull.pos.e, eye3.n - m.gull.pos.n);
+  m.gull.pitch = Math.atan2(eye3.h - m.gull.eye().h, Math.hypot(eye3.e - m.gull.pos.e, eye3.n - m.gull.pos.n));
+  check('m3: tags Sgt Sorokin on the tower from the nest', until(3, () => m.sorokin.tagged, { scout: true }));
+  check('m3: takes off', until(3, () => m.objectiveState('takeoff') === 'done', { flap: true }));
+  // To the river under the Embankment wall, out of the glass's reach, and down onto the ledge.
+  const ledge = m.perches.find((p) => p.id === 'wall').pos;
+  check('m3: flies to the river under the Embankment wall', flyTo({ e: -258, n: 372, h: 3 }, 6, 60));
+  check('m3: lands on the ledge', flyTo({ e: ledge.e, n: ledge.n, h: ledge.h }, 1.2, 30, true) || m.gull.perch?.id === 'wall', `${m.gull.pos.e.toFixed(1)},${m.gull.pos.n.toFixed(1)},${m.gull.pos.h.toFixed(1)}`);
+  m.gull.spawn({ e: ledge.e, n: ledge.n, h: ledge.h + 0.3 }, -Math.PI / 2);
+  check('m3: the ledge is out of the tower’s reach', !m.spotter.inRange(m.gull.pos));
+  // When the glass is off the Boat Float and the search is elsewhere, onto the wheelhouse.
+  const away = () => !m.sorokin.watchingNow && m.sorokin.windowTimeLeft > 12 && m.watch.party.every((p) => Math.hypot(p.pos.e - m.potAt.e, p.pos.n - m.potAt.n) > 15);
+  check('m3: the glass moves off the Boat Float', until(200, away));
+  const wh = m.wheelhouseTop;
+  m.gull.spawn({ e: wh.e, n: wh.n, h: wh.h + 0.3 }, Math.PI);
+  m.gull.perch = m.perches.find((p) => p.id === 'dorothy:wheelhouse');
+  check('m3: the skipper lifts the lid for a gull on his wheelhouse', until(3, () => m.lidOpen));
+  m.gull.spawn({ e: m.potAt.e, n: m.potAt.n + 0.7, h: m.potAt.h + 0.4 }, Math.PI);
+  step(5);
+  m.interact();
+  check('m3: takes the tin', m.beak === m.tin, m.prompt());
+  m.gull.takeOff(m);
+  const nest3 = m.home.pos;
+  check('m3: flies the tin home over the river', flyTo({ e: -258, n: 400, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
+  flyTo({ e: nest3.e, n: nest3.n, h: nest3.h }, 1.5, 20, true);
+  m.interact();
+  check('m3: delivers it to the nest', m.delivered, m.prompt());
+  check('m3: never read by the tower', !m.readByTower && m.stats.spotted === 0, `read ${m.readByTower}, spotted ${m.stats.spotted}`);
+  screen = '';
+  for (let i = 0; i < 120 * 60 && screen !== 'results'; i++) {
+    game.step(DT);
+    screen = game.state.screen;
+  }
+  const r3 = game.state.results;
+  check('m3: boat nine: the set piece, then the review', screen === 'results' && m.watch.pieceDone() && r3.outcome === 'complete', r3 && `${r3.grade} ${r3.total}`);
+  check('m3: the tin is home and the review says so', r3 && r3.lines.some((l) => l[0].startsWith('The tin brought home') && l[1] === 500) && r3.lines.some((l) => l[0].startsWith('Stealth: never') && l[1] === 300));
+
   // ---------------------------------------------------------------- restart
   game.startOperation('m1');
   game.begin('keys');
