@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { BILL_GRIP, GULL_RIG, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PAL } from './palette';
-import { RigBatch, RigPose, rigMaterial, type RigGeometry } from './rig';
+import { RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
+import { VIEWPORT } from '../../render/materialFx';
 
 export type { GullAnim, GullIdle } from './gullRig';
 
@@ -66,7 +67,7 @@ export class GullModel {
 
   constructor() {
     this.root.name = 'player-gull';
-    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], rigMaterial(), 'player-gull-mesh');
+    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], outlinedRigMaterial(VIEWPORT.uViewportH), 'player-gull-mesh');
     this.root.add(this.batch.mesh);
     // Drawn once at rest, so that it is never a collapsed mesh if shown before the first pose.
     this.rig.reset();
