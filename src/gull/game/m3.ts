@@ -28,13 +28,13 @@ import { M3Watch } from './m3watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type Prop } from './mission';
 import { NetMan, netAt, type NetZone } from './nets';
 import { APPROACHES, type Approach } from './scoring';
+import { windOf } from './flight/wind';
 import { Spotter, type SweepPoint } from './spotter';
 import { M3_STORY, beat, fill, guardLines, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
 import { dist, dist2d, v3, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
 const PI = Math.PI;
-const EAST = PI / 2;
 const WEST = -PI / 2;
 
 /**
@@ -71,21 +71,22 @@ export interface BoatSpot {
  *
  * The town's own small boats lie stern-to along every wall of the Boat Float (src/render/boatfloat.ts), so the twelve
  * on the list lie in three rows across the middle of the basin, four abreast: the south row from the steps westward,
- * up the west side, the north row eastward, the Dorothy May, and the rest.
+ * up the west side, the north row eastward, the Dorothy May, and the rest. Each lies with her stern away from the
+ * Dorothy May's row, where the search party stands to read her name.
  */
 export const ANNEX_A: BoatSpot[] = [
   { e: -304, n: 381.5, yaw: 0, name: 'BOY ARTHUR', kind: 'crabber', colour: 0x2f4a6b },
-  { e: -311, n: 381.5, yaw: PI, name: 'TWO SISTERS', kind: 'crabber', colour: 0x3b5d3a },
-  { e: -318, n: 381.5, yaw: PI, name: 'SEAFLOWER', kind: 'crabber', colour: 0x5a2f2a },
+  { e: -311, n: 381.5, yaw: 0, name: 'TWO SISTERS', kind: 'crabber', colour: 0x3b5d3a },
+  { e: -318, n: 381.5, yaw: 0, name: 'SEAFLOWER', kind: 'crabber', colour: 0x5a2f2a },
   { e: -325, n: 381.5, yaw: 0, name: 'LADY MARGARET', kind: 'crabber', colour: 0x2c3e57 },
   { e: -325, n: 392, yaw: PI, name: 'FAIR MORNING', kind: 'crabber', colour: 0x6b5a2a },
-  { e: -325, n: 402.5, yaw: 0, name: 'BESSIE', kind: 'crabber', colour: 0x2f5d4a },
-  { e: -318, n: 402.5, yaw: 0, name: 'ELSIE', kind: 'crabber', colour: 0x7a5a2a },
-  { e: -311, n: 402.5, yaw: 0, name: 'WENDY ANN', kind: 'trawler', colour: 0x2a4a5a },
+  { e: -325, n: 402.5, yaw: PI, name: 'BESSIE', kind: 'crabber', colour: 0x2f5d4a },
+  { e: -318, n: 402.5, yaw: PI, name: 'ELSIE', kind: 'crabber', colour: 0x7a5a2a },
+  { e: -311, n: 402.5, yaw: PI, name: 'WENDY ANN', kind: 'trawler', colour: 0x2a4a5a },
   { e: -318, n: 392, yaw: 0.05, name: 'DOROTHY MAY', kind: 'crabber', colour: 0x7a2424 },
   { e: -311, n: 392, yaw: PI, name: 'SILVER SPRAY', kind: 'crabber', colour: 0x4a4a52 },
   { e: -304, n: 402.5, yaw: PI, name: 'OUR DADDY', kind: 'crabber', colour: 0x2f4a6b },
-  { e: -304, n: 392, yaw: 0, name: 'HOPE', kind: 'crabber', colour: 0x5d3a5a },
+  { e: -304, n: 392, yaw: PI, name: 'HOPE', kind: 'crabber', colour: 0x5d3a5a },
 ];
 /** The Dorothy May's place on the list (from 1). */
 export const DOROTHY = 9;
@@ -122,7 +123,7 @@ export const M3 = {
   ledge: { e: -267.5, n: 386.5 },
   /** The Embankment rail, where Borovsky walks, and the river beyond the wall (where paper floats). */
   rail: { e: -270.6 },
-  river: { e: -256, n: 384 },
+  river: { e: -252, n: 384 },
   /** The passenger ferry pontoon: the Colonel, a photographer, and a bollard. */
   grushkov: { e: -246.4, n: 344.2 },
   photographer: { e: -246.4, n: 338.6 },
@@ -258,6 +259,9 @@ export class Mission3 extends Mission {
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
+    // A near calm at low water: 4 kn from the south-south-east, too light to kite in (the gull cannot hang still and
+    // watch the glass from the air); drops barely drift. Hazy and still is what makes the Boat Float smell.
+    world.setWind(windOf(M3_CONDITIONS, seed));
   }
 
   private g(p: { e: number; n: number }): number {

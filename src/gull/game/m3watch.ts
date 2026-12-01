@@ -133,6 +133,7 @@ export class M3Watch implements StealthDirector {
   private nextCall = 0;
   private walkPath: { e: number; n: number }[] = [];
   private stuck = 0;
+  private readonly drowned = new Set<Item>();
 
   constructor(private readonly m: Mission3) {
     this.setup();
@@ -242,9 +243,11 @@ export class M3Watch implements StealthDirector {
     const knot = (e: number, n: number, k: number, reach: number) => {
       for (let i = 0; i < k; i++) f.addBeggar(v3(e, n, mud(e, n)), reach, mud);
     };
-    knot(-309.6, 393.2, 3, 2.2);
-    knot(-306.4, 401.2, 3, 2.4);
-    knot(-326.2, 385.4, 2, 2);
+    // In the gap beside the Dorothy May, the strip of mud the tower's glass reaches between the hulls.
+    knot(-313.6, 392.6, 3, 1.2);
+    // Between the north row and the wall, and in the dead ground of the west rows.
+    knot(-307.5, 410.5, 3, 2);
+    knot(-321.5, 386.5, 2, 1.2);
     const rail = M3.rail.e + 0.9;
     f.addLoafer(v3(rail, 352, W.cellTop(rail, 352)), 0.3, true);
     f.addLoafer(v3(rail, 355.5, W.cellTop(rail, 355.5)), 2.6, true);
@@ -280,11 +283,11 @@ export class M3Watch implements StealthDirector {
     const E = M3.edge;
     const toBollard = Math.atan2(B.e - S.e, B.n - S.n);
     const walk = (a: { e: number; n: number }, b: { e: number; n: number }) => Math.hypot(a.e - b.e, a.n - b.n) / 1.8;
-    const rest = 7 + 10 + 3 + walk(P, S) + walk(S, E) + walk(E, S) + walk(S, P);
+    const rest = 7 + 12 + 3 + walk(P, S) + walk(S, E) + walk(E, S) + walk(S, P);
     return [
       { ...P, yaw: WEST, wait: CYCLE - rest, anim: 'read', label: 'reads the list', watch: true },
       { ...S, yaw: toBollard, wait: 7, anim: 'read', label: 'writes on the bollard', watch: true },
-      { ...E, yaw: WEST, wait: 10, anim: 'point', label: 'calls the next boat', tell: { before: 1.6, say: 'Proceed.' } },
+      { ...E, yaw: WEST, wait: 12, anim: 'point', label: 'calls the next boat', tell: { before: 1.6, say: 'Proceed.' } },
       { ...S, yaw: toBollard, wait: 3, anim: 'idle', label: 'takes up the list', watch: true },
     ];
   }
@@ -303,7 +306,8 @@ export class M3Watch implements StealthDirector {
     };
     switch (role) {
       case 0: {
-        const astern = at(-6.2, 0.4);
+        // On her starboard quarter, in the gap between the hulls (the rows lie too close to stand astern).
+        const astern = at(-4.2, 2.6);
         const side = at(0, -2.7);
         return [
           { ...astern, yaw: face(astern), wait: 7, anim: 'read', label: `boat ${k}: name of vessel`, say: dl('calm') },
@@ -327,10 +331,10 @@ export class M3Watch implements StealthDirector {
         ];
       }
       default: {
-        const stbd = at(1, 2.7);
+        const stbd = at(2.6, 2.7);
         return [
           { ...stbd, yaw: face(stbd), wait: 7, anim: 'scrub', label: `boat ${k}: starboard side` },
-          { ...at(-3, 2.7), yaw: face(at(-3, 2.7)), wait: 5, anim: 'look_around', label: 'knocks on the hull' },
+          { ...at(0.6, 2.7), yaw: face(at(0.6, 2.7)), wait: 5, anim: 'look_around', label: 'knocks on the hull' },
         ];
       }
     }
@@ -408,9 +412,10 @@ export class M3Watch implements StealthDirector {
       if (!this.wingFree) a.pos = { ...a.roost };
       else a.update(dt, m.gull, () => undefined);
     }
-    // The list: where it is in the river, she does not call it a theft. She sends for the carbon instead.
+    // The list in the river: she does not call it a theft (if she has not already), and sends for the carbon.
     const L = this.list;
-    if (L.state === ItemState.Loose && L.onWater && !this.voronova.discoveredTheft) {
+    if (L.state === ItemState.Loose && L.onWater && !this.drowned.has(L)) {
+      this.drowned.add(L);
       this.voronova.discoveredTheft = true;
       this.listDrowned++;
       m.beatOnce('m3.list_gone');

@@ -152,12 +152,14 @@ export class FloatPilot extends Pilot {
         break;
       }
       const t = to();
-      this.lookAt(v3(t.e, t.n, t.h + 0.3));
+      // Over it, not into it: a touch on the bollard is a hop, and a hop is heard.
+      this.lookAt(v3(t.e, t.n, t.h + 1.4));
       const d = Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h);
-      this.step(g.mode === Mode.Air ? { back: g.speed() > clamp(1.5 + d, 4, 9) } : {});
+      // At flying speed all the way through: a gull that stalls by the bollard lands beside her.
+      this.step(g.mode === Mode.Air ? { back: g.speed() > clamp(2 + d, 8.5, 12) } : {});
     }
-    for (let i = 0; i < 1.2 * 60; i++) {
-      this.look(away, -0.2);
+    for (let i = 0; i < 0.9 * 60; i++) {
+      this.look(away, -0.05);
       this.step();
     }
     return got;
@@ -204,6 +206,12 @@ export class FloatPilot extends Pilot {
   glass(): string {
     const s = this.m.sorokin;
     return `${s.routineLabels()[s.routineStep] ?? '?'} (${s.stepTimeLeft.toFixed(1)} s; ${s.watchingNow ? 'watching' : 'away'}, ${s.windowTimeLeft.toFixed(1)} s)`;
+  }
+
+  /** No searcher within 15 m of the Dorothy May's pot: nobody close enough to see the tin come out. */
+  partyAway(): boolean {
+    const m = this.m;
+    return m.watch.party.every((g) => Math.hypot(g.pos.e - m.potAt.e, g.pos.n - m.potAt.n) > 15);
   }
 
   /** The glass is off the Boat Float, and stays off for at least `need` seconds. */
@@ -262,7 +270,7 @@ function fromTheLedge(f: Flight, need = 16): void {
   const ledge = perch(m, 'wall');
   const on = p.settleOn(ledge, 30);
   p.note(`on the ledge: ${on}; glass ${p.glass()}`);
-  const ok = p.wait(160, () => p.glassAway(need));
+  const ok = p.wait(420, () => p.glassAway(need) && p.partyAway());
   p.note(`window: ${ok}; glass ${p.glass()}; boat ${m.watch.boat}`);
   const landed = p.dashToBoat();
   p.note(`on the wheelhouse: ${landed}; glass ${p.glass()}`);
@@ -289,16 +297,16 @@ export function inCompany(seed = 7): Flight {
   const f = begin(seed);
   const { p, m } = f;
   opening(f);
-  const knot = v3(-309.6, 393.2, m.world.groundAt(-309.6, 393.2));
-  // Over the roofs to the west of the Boat Float (dead ground for the tower), then in low, while the glass is away.
-  p.cruiseTo(v3(-326, 372, 8), 6, 40, 22);
-  p.wait(80, () => p.glassAway(8));
+  const knot = v3(-312.6, 392.6, m.world.cellTop(-312.6, 392.6));
+  // Round to the north of the Boat Float, over the wall's small boats, and wait for the glass to be away.
+  p.cruiseTo(v3(-314.5, 420, 9), 4, 40, 18);
+  p.wait(80, () => p.glassAway(10));
   p.note(`going down to the knot; glass ${p.glass()}`);
-  // Down onto the mud in the middle of the knot: low and slow, then the brake.
-  p.cruiseTo(v3(knot.e - 4, knot.n, knot.h + 2), 2, 20, knot.h + 2.5);
-  for (let i = 0; i < 6 * 60 && p.g.mode !== Mode.Ground; i++) {
-    p.lookAt(v3(knot.e, knot.n, knot.h));
-    p.step({ back: true });
+  // Down the gap between the Dorothy May and the Silver Spray, low and slow, then the brake.
+  p.cruiseTo(v3(-314.5, 410, 3), 2, 15, 3);
+  for (let i = 0; i < 8 * 60 && p.g.mode !== Mode.Ground; i++) {
+    p.lookAt(v3(-314.5, knot.n, knot.h));
+    p.step({ back: p.g.speed() > 4 });
   }
   // Walk the last metres into the middle of them.
   for (let i = 0; i < 4 * 60 && Math.hypot(knot.e - p.g.pos.e, knot.n - p.g.pos.n) > 0.6; i++) {
@@ -308,7 +316,11 @@ export function inCompany(seed = 7): Flight {
   p.note(`in the knot: ${p.g.mode === Mode.Ground}; company ${m.company}; glass ${p.glass()}`);
   // Stay there while the glass comes over and goes again.
   const passed = m.spotter.passedOver;
-  p.wait(70, () => m.spotter.passedOver > passed && p.glassAway(12), m.wheelhouseTop);
+  // A searcher within 15 m of the pot would see the tin come out: wait among the gulls until they have moved on.
+  const partyAway = () => p.partyAway();
+  p.wait(70, () => m.spotter.passedOver > passed, m.wheelhouseTop);
+  p.wait(420, () => partyAway() && p.glassAway(12), m.wheelhouseTop);
+  p.note(`party away: ${partyAway()}; boat ${m.watch.boat}`);
   p.note(`passed over: ${m.spotter.passedOver - passed}; read ${m.readByTower}; glass ${p.glass()}`);
   p.takeOff();
   const landed = p.settleOn(m.wheelhousePerch, 15);
@@ -346,10 +358,13 @@ export function theList(seed = 7): Flight {
   const L = m.watch.list;
   // Up over the river, and down onto the bollard from above on the brake: not a wingbeat within her hearing.
   p.takeOff();
-  p.cruiseTo(v3(-272, L.pos.n, L.pos.h + 6), 2, 10, L.pos.h + 6);
+  // Round over the quay north of the steps and out over the basin, to come back at the bollard from the west.
+  p.cruiseTo(v3(-281, 401, 7), 3, 10, 7);
+  p.cruiseTo(v3(-303, 392, 7.5), 3, 10, 7.5);
   const got = p.glideSnatch(/Snatch annex a/, () => L.pos, Math.PI / 2);
   p.note(`list: ${got && m.beak === L}; spotted ${m.stats.spotted}; questions ${m.stats.questions}`);
   p.cruiseTo(v3(M3.river.e, M3.river.n, 4), 2, 15, 3);
+  p.note(`over the river: ${m.world.isWater(p.g.pos.e, p.g.pos.n)} at ${p.g.pos.e.toFixed(1)},${p.g.pos.n.toFixed(1)},${p.g.pos.h.toFixed(1)}; beak ${m.beak?.kind}; prompt ${m.prompt()}`);
   p.pressWhen(/into the river/, () => v3(M3.river.e + 4, M3.river.n, 4), 6);
   p.wait(5, () => m.watch.listDrowned > 0);
   p.note(`drowned: ${m.watch.listDrowned}; spotted ${m.stats.spotted}; theft ${m.stats.theftDiscovered}`);
@@ -375,10 +390,12 @@ export function theGlint(seed = 7): Flight {
   p.note(`lid: ${got}`);
   p.climbOut(0, lid.pos.h + 12, 5);
   const roof = m.nets.find((z) => z.id === 'station')!;
-  const over = v3(roof.e - 2, roof.n, m.world.cellTop(roof.e - 2, roof.n) + 3);
+  const over = v3(roof.e - 4, roof.n - 1, m.world.cellTop(roof.e - 4, roof.n - 1) + 3);
   p.cruiseTo(over, 1.5, 20, over.h);
   m.interact();
-  p.note(`dropped the lid: ${m.beak === undefined}`);
+  p.wait(3, () => m.sardineLid.vel.h === 0 && m.sardineLid.vel.e === 0);
+  const lp = m.sardineLid.pos;
+  p.note(`dropped the lid: ${m.beak === undefined} at ${lp.e.toFixed(1)},${lp.n.toFixed(1)},${lp.h.toFixed(1)}; in range ${m.spotter.inRange(lp)}; seen ${m.world.lineOfSight(m.spotter.eye, v3(lp.e, lp.n, lp.h + 0.05))}`);
   p.cruiseTo(v3(-258, 372, 3), 4, 20, 3);
   const ledge = perch(m, 'wall');
   p.settleOn(ledge, 30);
