@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, place, rail } from '../vessels';
-import { ensign } from '../traffic';
+import { ensign, lettering } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
-import { K67, rds1967 } from './ferries1967';
+import { K67, nameOnHull, rds1967 } from './ferries1967';
 
 /**
  * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
@@ -22,7 +22,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
  * no people, no smoke, rust down her sides. `sheds`: the Totnes Castle as the sailing school's accommodation ship, a
  * big pale two-storey timber shed over her midships and after deck, a funnel stump, no bridge.
  */
-export function paddler1967(length: number, beamOver: number, sheds: boolean): THREE.Group {
+export function paddler1967(length: number, beamOver: number, sheds: boolean, name = ''): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   const hb = Math.min(5.3, beamOver * 0.62);
@@ -79,6 +79,16 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean): T
   }
   for (const s of [-1, 1]) lifebuoy(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s);
   g.add(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'));
+  // Her name in an arc of letters on each paddle box's face: drawn straight across it, black on white.
+  for (const s of [-1, 1]) {
+    const m = lettering(name, 3.2, 0.42, '#1a1a1a', '700 150px Georgia, serif');
+    if (!m) break;
+    m.position.set(s * (outer + 0.04), axle + R * 0.55, 0);
+    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(m);
+  }
+  // And on her bows.
+  nameOnHull(g, h, name, -L * 0.36, { width: 3.4, height: 0.36, drop: 0.45 });
   return g;
 }
 
@@ -155,22 +165,22 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   return g;
 }
 
-function modelOf(kind: LyingKind, length: number, beam: number, seed: number): THREE.Group {
+function modelOf(kind: LyingKind, length: number, beam: number, seed: number, name: string): THREE.Group {
   switch (kind) {
     case 'duke': {
       // File 5's model of her, with her name; its y = 0 is her waterline.
       return buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE' } });
     }
     case 'paddler-laid-up':
-      return paddler1967(length, beam, false);
+      return paddler1967(length, beam, false, 'KINGSWEAR CASTLE');
     case 'paddler-sheds':
-      return paddler1967(length, beam, true);
+      return paddler1967(length, beam, true, 'TOTNES CASTLE');
     case 'coaster':
       return coaster1967(length, beam);
     case 'tanker':
       return tanker1967(length, beam);
     case 'river-boat':
-      return rds1967(length, beam, seed, false);
+      return rds1967(length, beam, seed, false, name);
   }
 }
 
@@ -182,7 +192,7 @@ export class Lying1967 {
   constructor() {
     this.group.name = 'lying-1967';
     FIXED_AFLOAT_1967.forEach((b, i) => {
-      const m = modelOf(b.kind, b.length, b.beam, 17 + i * 5);
+      const m = modelOf(b.kind, b.length, b.beam, 17 + i * 5, b.id.toUpperCase());
       m.name = `lying:${b.id}`;
       m.position.set(b.e, 0, -b.n);
       m.rotation.y = -b.heading;

@@ -1083,7 +1083,7 @@ const LABEL_RANGE_M = 900;
 export interface VesselModels {
   readonly key: string;
   model(kind: VesselKind, length: number, beam: number, seed: number): THREE.Group | undefined;
-  tug(): THREE.Group;
+  tug(seed?: number): THREE.Group;
   sync?(body: THREE.Object3D, s: VesselState, slipAhead: boolean, dt: number): void;
   ownCables?: readonly VesselKind[];
 }
@@ -1182,7 +1182,7 @@ export class TrafficView {
     root.add(body);
     let tug: THREE.Group | undefined;
     if (s.kind === 'tug-float') {
-      tug = alt ? instance(`${alt.key}:tug`, () => alt.tug()) : instance('tug', tugModel);
+      tug = alt ? instance(`${alt.key}:tug:${seed % 2}`, () => alt.tug(seed)) : instance('tug', tugModel);
       this.group.add(tug);
     }
     let label: THREE.Sprite | undefined;

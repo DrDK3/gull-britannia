@@ -38,13 +38,27 @@ export const K67 = {
   tarred: 0x26241f,
 };
 
+/**
+ * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `y` below the sheer there. With
+ * no canvas (tests) nothing is drawn.
+ */
+export function nameOnHull(g: THREE.Group, h: { half(z: number): number; sheer(z: number): number }, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string } ): void {
+  for (const s of [-1, 1]) {
+    const m = lettering(name, opts.width, opts.height ?? 0.4, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
+    if (!m) return;
+    m.position.set(s * (h.half(z) + 0.03), h.sheer(z) - (opts.drop ?? 0.4), z);
+    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(m);
+  }
+}
+
 // ------------------------------------------------------------------ the Lower Ferry
 
 /**
  * Hauley IV or V (1965, 1966, from Philip & Son): a diesel workboat, black hull, red boot-topping, a buff strake at
  * the gunwale, a small buff wheelhouse, car tyres for fenders. No radar, no hi-vis band (docs/1967/afloat.md).
  */
-export function tug1967(): THREE.Group {
+export function tug1967(seed = 0): THREE.Group {
   const g = new THREE.Group();
   g.name = 'tug';
   const kit = new Kit();
@@ -73,6 +87,8 @@ export function tug1967(): THREE.Group {
   kit.box(1.2, 0.12, 1.2, VMAT.paint, K67.buff, 0, h.deck(2) + 0.06, 2);
   addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
   g.add(kit.build('tug-hull'));
+  // Her name on her bows: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
+  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.3, { width: 2.2, height: 0.3, drop: 0.32 });
   navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
   g.add(wake(B));
   return g;
@@ -276,6 +292,8 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
   for (let i = 0; i < 3; i++) addPerson(kit, (i - 1) * 0.7, h.deck(-L * 0.38), -L * 0.36 + (i % 2) * 0.5, Math.PI, seed + 30 + i);
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
   g.add(kit.build('passenger-ferry'));
+  // Her name on her bows: one of British Railways' two Gilberts.
+  nameOnHull(g, h, seed % 2 ? 'HUMPHREY GILBERT' : 'ADRIAN GILBERT', -L * 0.3, { width: 4.2, height: 0.42, drop: 0.42 });
   navLights(g, { length: L, beam, mastY: sy + 4.4, mastZ: wz, sideY: sy + 2.6 });
   g.add(wake(beam));
   return g;
@@ -319,7 +337,7 @@ function pennantMaterial(): THREE.Material {
  * white awning on a pipe frame; a varnished wheelhouse forward on a raised platform; tall ventilators; no funnel;
  * the R·D·S pennant at the masthead and a Red Ensign aft; tyres along her side for the quays.
  */
-export function rds1967(length: number, beam: number, seed: number, people = true): THREE.Group {
+export function rds1967(length: number, beam: number, seed: number, people = true, name = length >= 29 ? 'CARDIFF CASTLE' : ''): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   const big = length >= 24;
@@ -368,6 +386,8 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   }
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
   g.add(kit.build(big ? 'river-cruiser' : 'river-boat'));
+  // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
+  if (name) nameOnHull(g, h, name, -L * 0.32, { width: Math.min(6, L * 0.22), height: 0.5, drop: 0.5, colour: '#1a1a1a' });
   // The pennant at the masthead, flying aft.
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());
   pen.position.set(0, mastTop, wz + 0.3);
@@ -398,7 +418,7 @@ export const FERRIES_1967: VesselModels = {
         return undefined;
     }
   },
-  tug: tug1967,
+  tug: (seed?: number) => tug1967(seed),
   sync(body, s, slipAhead, dt) {
     if (s.kind === 'floating-bridge') syncBridge(body, s, slipAhead, dt);
   },
