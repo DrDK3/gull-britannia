@@ -76,9 +76,8 @@ New studio subjects: `boat:<name>` (pose `mud`), `mud:<n>`, `prop:<kind>` (mug `
 
 Typecheck, lint, `npm test` (318 tests after the merge; `tests/gull/propsView.test.ts` is new: boats one mesh and
 within their solids, deck and roof heights, the heel, the shop without a page, mud coverage and prints, the gull's
-shell, effects live and die and go quiet, lamplight only in the dark). CI on 96cdba0: unit tests and build, keyboard,
-missions, layout and onboarding green; a11y, gate and settings were still running when this was written (a11y takes
-about 50 minutes).
+shell, effects live and die and go quiet, lamplight only in the dark). CI on 741a731 (run 46849822172): unit tests and build, keyboard, missions, gate, layout, onboarding and settings
+green; the accessibility suite (about 50 minutes) was still running and was not waited for.
 
 ## Left over, and found
 
