@@ -1,0 +1,12 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin('keys'); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); return p.map(Math.round).join(); }, info(label) { const r = g.view.renderer; return new Promise((res) => { requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { const c = r.info.render.calls, t = r.info.render.triangles; r.info.autoReset = true; res(label + ' calls ' + c + ' triangles ' + t); }); })); }); } }; 'ok'"
+ },
+ { "eval": "S.start('free', 'breeze'); S.run(60); 1", "wait": 2000 },
+ { "eval": "S.g.frozen=false; S.camG(-338, 430, 2.2, -340, 300, 1.5)", "wait": 5000 },
+ { "eval": "S.info('01')" },
+ { "eval": "S.cam([-250, 250, 60], [-450, 380, 5])", "wait": 5000 },
+ { "eval": "S.info('05')" },
+ { "eval": "S.cam([-40, 140, 25], [40, 60, 5])", "wait": 5000 },
+ { "eval": "S.info('06')" }
+]

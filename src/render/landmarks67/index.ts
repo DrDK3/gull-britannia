@@ -1,0 +1,271 @@
+import * as THREE from 'three';
+import { Kit, facingDir, landmarkFor, longAxisDeg } from '../landmarks';
+import type { RailwayFeatures } from '../../sim/env/railway';
+import { buildBandstand } from './bandstand';
+import { BUTTERWALK, buildButterwalk } from './butterwalk';
+import { Front, ccw } from './front';
+import { buildBookingOffice, buildKingswearRailway } from './kingswear';
+import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
+
+/**
+ * Gull Britannia: the places by which anyone would know this is Dartmouth and Kingswear in June 1967
+ * (docs/1967/landmarks.md), drawn as themselves on the data's footprints: the Butterwalk, the bandstand, Kingswear's
+ * booking office, signal box, nameboards and the Paignton unit at the platform, and the lettering that states the
+ * place and the year in the world (station names, the Custom House's board and date, the borough's ferry boards,
+ * a harbour notice). The Royal Castle Hotel's and the Custom Houses' details are drawn with the town's buildings
+ * (landmark looks in src/render/landmarks.ts, details in ./details.ts).
+ *
+ * Cost: one merged mesh of vertex-coloured geometry, one mesh of lettering (one texture), and the unit's two meshes.
+ * Nothing animates. Visual only: the gull meets what the collision bake reads from this picture.
+ */
+
+/** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof'];
+
+export interface Landmarks67Input {
+  buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
+  railway?: RailwayFeatures;
+  ferries?: readonly { name: string; route: [number, number][] }[];
+  /** Ground (m ODN) at (e, n). */
+  ground: (e: number, n: number) => number;
+  /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
+  train?: boolean;
+}
+
+export interface Landmarks67 {
+  group: THREE.Group;
+  /** Counts for tests and the report. */
+  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[] };
+}
+
+/** A board on two posts standing on the ground at (e, n), its face looking along `faceDeg`. */
+const boards: { text: string; e: number; n: number; h: number }[] = [];
+
+function standingBoard(kit: Kit, signs: Placed[], e: number, n: number, faceDeg: number, ground: number, spec: SignSpec, lift = 1.0): void {
+  boards.push({ text: spec.lines[0]!.text, e: Math.round(e * 10) / 10, n: Math.round(n * 10) / 10, h: Math.round(ground * 10) / 10 });
+  const t = (faceDeg * Math.PI) / 180;
+  // The wall a→b runs to the right of the face's direction, so the board's outward side is `faceDeg`.
+  const ue = -Math.cos(t);
+  const un = Math.sin(t);
+  const hw = spec.w / 2;
+  const F = new Front([e - ue * hw, n - un * hw], [e + ue * hw, n + un * hw]);
+  // The posts stand just beyond the board's ends, so they hide no lettering on either face.
+  for (const u of [-0.06, spec.w + 0.06]) F.box(kit, u, ground - 0.2, -0.09, 0.1, lift + spec.h + 0.2, 0.1, 0x2a2a2a);
+  F.box(kit, hw, ground + lift - 0.05, -0.09, spec.w + 0.1, spec.h + 0.1, 0.008, 0x2a2a2a);
+  signs.push({ spec, m: F.m(hw, ground + lift + spec.h / 2, -0.09), twoSided: true });
+}
+
+/** Whether (e, n) is inside the ring or within `margin` of its edge. */
+function insideOrNear(r: readonly (readonly [number, number])[], e: number, n: number, margin: number): boolean {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ax, ay] = r[i]!;
+    const [bx, by] = r[j]!;
+    if (ay > n !== by > n && e < ((bx - ax) * (n - ay)) / (by - ay) + ax) inside = !inside;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const l2 = dx * dx + dy * dy || 1;
+    const u = Math.max(0, Math.min(1, ((e - ax) * dx + (n - ay) * dy) / l2));
+    if (Math.hypot(ax + dx * u - e, ay + dy * u - n) < margin) return true;
+  }
+  return inside;
+}
+
+/** Walk from a ferry route's end away from the water until the ground is above `level` (m ODN); undefined if never. */
+function slipHead(route: [number, number][], atStart: boolean, ground: (e: number, n: number) => number, level = 3.2): [number, number, number] | undefined {
+  const p = atStart ? route[0]! : route[route.length - 1]!;
+  const q = atStart ? route[1]! : route[route.length - 2]!;
+  const len = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1;
+  const de = (p[0] - q[0]) / len;
+  const dn = (p[1] - q[1]) / len;
+  for (let d = 0; d < 60; d += 1) {
+    const e = p[0] + de * d;
+    const n = p[1] + dn * d;
+    if (ground(e, n) >= level) return [e, n, (Math.atan2(-de, -dn) * 180) / Math.PI];
+  }
+  return undefined;
+}
+
+export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
+  const kit = new Kit();
+  const signs: Placed[] = [];
+  const group = new THREE.Group();
+  group.name = 'landmarks67';
+  boards.length = 0;
+  const byId = new Map<string, (typeof input.buildings)[number]>();
+  for (const b of input.buildings) {
+    const id = landmarkFor(b.r)?.id;
+    if (id && !byId.has(id)) byId.set(id, b);
+  }
+  const modelled: string[] = [];
+
+  // The Butterwalk, on its four footprints.
+  const bw = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4'].map((id) => byId.get(id));
+  if (bw.every(Boolean)) {
+    buildButterwalk(kit, bw.map((b) => ccw(b!.r)), signs);
+    modelled.push('butterwalk');
+  }
+  // The bandstand.
+  const bs = byId.get('bandstand');
+  if (bs) {
+    const r = bs.r;
+    const c: [number, number] = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+    buildBandstand(kit, c, Math.max(bs.b, input.ground(c[0], c[1])));
+    modelled.push('bandstand');
+  }
+  // Kingswear: the booking office, the platform's boards, the signal box, the unit.
+  const bo = byId.get('kingswear-booking-office');
+  if (bo) {
+    const c = bo.r.reduce((a, p) => [a[0] + p[0] / bo.r.length, a[1] + p[1] / bo.r.length], [0, 0]);
+    buildBookingOffice(kit, bo.r, Math.max(bo.b, input.ground(c[0]!, c[1]!)), bo.t, signs);
+    modelled.push('kingswear-booking-office');
+  }
+  if (input.railway) {
+    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
+    if (k.train) group.add(k.train);
+    modelled.push('kingswear-railway');
+  }
+
+  // ---- Lettering on buildings drawn elsewhere.
+  // The former Dartmouth station (src/render/station.ts's frame): BRITISH RAILWAYS on the river side's frieze, and
+  // DARTMOUTH on the landward canopy's valance.
+  const stn = byId.get('dartmouth-station');
+  if (stn) {
+    const r = ccw(stn.r);
+    const ce = r.reduce((a, p) => a + p[0], 0) / r.length;
+    const cn = r.reduce((a, p) => a + p[1], 0) / r.length;
+    const t = (longAxisDeg(r) * Math.PI) / 180;
+    const W = (() => {
+      const across = r.map(([e, n]) => (e - ce) * Math.cos(t) - (n - cn) * Math.sin(t));
+      return Math.max(...across) - Math.min(...across);
+    })();
+    const g = input.ground(ce, cn);
+    const top = g + 0.45 + 3.2;
+    const frame = new THREE.Matrix4().compose(new THREE.Vector3(ce, g, -cn), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t), new THREE.Vector3(1, 1, 1));
+    const place = (x: number, y: number, yaw: number) => frame.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y - g, 0));
+    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'BRITISH  RAILWAYS', size: 1 }], w: 6.4, h: 0.5 }, m: place(W / 2 + 0.12, top - 0.55, Math.PI / 2) });
+    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'DARTMOUTH', size: 1 }], w: 4.2, h: 0.36 }, m: place(-(W / 2 + 2.47), top - 0.73, -Math.PI / 2) });
+  }
+  // Bayard's Cove: the Custom House's board, and 1739 painted under the Old Custom House's hood.
+  const ch = byId.get('custom-house');
+  if (ch) {
+    const [a, b] = facingDir(ccw(ch.r), 90);
+    const F = new Front(a, b);
+    const base = ch.b;
+    signs.push({ spec: { lines: [{ text: 'H.M. CUSTOMS AND EXCISE', size: 1, font: 'serif' }], fg: '#f1eee4', bg: '#1e2a3a', edge: true, w: 3.4, h: 0.42 }, m: F.m(F.length / 2, base + 2.75, 0.1) });
+  }
+  const och = byId.get('old-custom-house');
+  if (och) {
+    const [a, b] = facingDir(ccw(och.r), 90);
+    const F = new Front(a, b);
+    signs.push({ spec: { lines: [{ text: '1739', size: 1, font: 'serif' }], fg: '#1d1f22', w: 0.8, h: 0.26 }, m: F.m(F.length / 2, och.b + 0.1 + 2.73, 0.11) });
+  }
+  // The Newcomen engine house: its plaque on the side to the gardens.
+  const nw = byId.get('newcomen-engine');
+  if (nw) {
+    const [a, b] = facingDir(ccw(nw.r), 200, 70);
+    const F = new Front(a, b);
+    signs.push({ spec: { lines: [{ text: 'NEWCOMEN MEMORIAL ENGINE', size: 1, font: 'serif' }, { text: 'ERECTED HERE 1963', size: 0.8, font: 'serif', bold: false }], fg: '#e8dcb0', bg: '#30332f', edge: true, w: 2.2, h: 0.6 }, m: F.m(F.length / 2, nw.b + 2.6, 0.04) });
+  }
+  // The ferries' boards at the heads of the slips, and the borough's name (Dartmouth was a borough until 1974; the
+  // Lower Ferry was the council's from 1946; the Higher Ferry Philip & Son's). Wording and tolls are assumptions (A).
+  const ferry = (name: string) => input.ferries?.find((f) => f.name === name);
+  // A board stands near a slip's head on open ground: the nearest spot (inland first, then to the side named, then
+  // the other) that is above high water and on the slip's level, its ends 0.8 m clear of every building's footprint.
+  const clear = (e: number, n: number, margin: number) => {
+    for (const b of input.buildings) {
+      const r = b.r;
+      if (Math.abs(r[0]![0] - e) > 80 || Math.abs(r[0]![1] - n) > 80) continue;
+      if (insideOrNear(r, e, n, margin)) return false;
+    }
+    return true;
+  };
+  const board = (head: [number, number, number] | undefined, sideSign: 1 | -1, spec: SignSpec) => {
+    if (!head) return;
+    const [e0, n0, face] = head;
+    const t = (face * Math.PI) / 180;
+    const s = t + Math.PI / 2;
+    const g0 = input.ground(e0, n0);
+    // A second, looser pass for a slip squeezed between buildings (the Dartmouth side of the Lower Ferry).
+    for (const [margin, rise] of [[0.8, 1.5], [0.25, 2.5]] as const) {
+      for (let d = 0; d <= 24; d += 1) {
+        for (const k of [4, 6, 3, 8, 10, 2, -2, -4, -6, -8, -10, 0]) {
+          const e = e0 - Math.sin(t) * d + Math.sin(s) * k * sideSign;
+          const n = n0 - Math.cos(t) * d + Math.cos(s) * k * sideSign;
+          const g = input.ground(e, n);
+          if (g < 1.0 || Math.abs(g - g0) > rise || !clear(e, n, margin + spec.w / 2)) continue;
+          standingBoard(kit, signs, e, n, face, g, spec);
+          return;
+        }
+      }
+    }
+  };
+  const lower = ferry('Dartmouth Lower Ferry');
+  if (lower) {
+    board(slipHead(lower.route, true, input.ground), 1, {
+      ...STYLE.borough,
+      lines: [
+        { text: 'BOROUGH OF DARTMOUTH', size: 1.1, font: 'serif' },
+        { text: 'LOWER FERRY', size: 1.3, font: 'serif' },
+        { text: 'MOTOR CAR 2s 6d   ·   MOTOR CYCLE 1s', size: 0.8, bold: false },
+        { text: 'FOOT PASSENGERS 3d', size: 0.8, bold: false },
+        { text: 'BY ORDER  ·  TOWN CLERK', size: 0.6, bold: false },
+      ],
+      w: 2.4,
+      h: 1.5,
+    });
+    board(slipHead(lower.route, false, input.ground), -1, {
+      ...STYLE.borough,
+      lines: [
+        { text: 'DARTMOUTH BOROUGH COUNCIL', size: 1, font: 'serif' },
+        { text: 'LOWER FERRY', size: 1.3, font: 'serif' },
+        { text: 'VEHICLES WAIT HERE', size: 0.8, bold: false },
+      ],
+      w: 2.4,
+      h: 1.1,
+    });
+  }
+  const higher = ferry('Dartmouth Higher Ferry');
+  if (higher) {
+    board(slipHead(higher.route, true, input.ground, 2.6), 1, {
+      ...STYLE.notice,
+      lines: [
+        { text: 'DARTMOUTH FLOATING BRIDGE', size: 1, font: 'serif' },
+        { text: 'PHILIP & SON LTD', size: 0.8, font: 'serif', bold: false },
+        { text: 'TOLLS PAYABLE ON BOARD', size: 0.8, bold: false },
+      ],
+      w: 2.4,
+      h: 1.0,
+    });
+  }
+  // A harbour notice on the South Embankment, by the passenger ferry's landing (from the quay's edge).
+  const pass = ferry('Dartmouth Pedestrian Ferry');
+  if (pass) {
+    board(slipHead(pass.route, false, input.ground, 1.0), 1, {
+      ...STYLE.notice,
+      lines: [
+        { text: 'NOTICE', size: 1.3, font: 'serif' },
+        { text: 'NO VESSEL TO LIE AT THESE STEPS', size: 0.8, bold: false },
+        { text: 'LONGER THAN IS NEEDFUL', size: 0.8, bold: false },
+        { text: 'BY ORDER  ·  HARBOUR MASTER', size: 0.7, bold: false },
+      ],
+      w: 1.6,
+      h: 1.1,
+    });
+  }
+
+  const mesh = kit.mesh('landmarks67');
+  group.add(mesh);
+  const lettering = buildSigns(signs);
+  group.add(lettering);
+  let triangles = mesh.geometry.getAttribute('position').count / 3 + lettering.geometry.getAttribute('position').count / 3;
+  group.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && m !== mesh && m !== lettering) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
+  });
+  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0) };
+  group.userData.stats = stats;
+  return { group, stats };
+}
+
+export { BUTTERWALK };
