@@ -32,6 +32,7 @@ import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
 import type { Mission, MissionConditions, MissionEvent, ObjectiveState, Results } from '../game/mission';
 import { conditionsFor, createMission } from '../game/operations';
+import { PlaceWatch } from '../game/places';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
@@ -111,6 +112,8 @@ export interface HudState {
    * name, where it comes from relative to the view (rad; 0 ahead, positive from the right), and a gust on its way.
    */
   wind?: { kn: number; word: string; sheltered?: boolean; fromRel: number; gustIn?: number; gustKn?: number };
+  /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
+  place?: { id: string; name: string; town?: string };
 }
 
 /** The wind mark is shown above this (knots), and always in free flight. */
@@ -226,6 +229,9 @@ export class GullGame {
   readonly messages = new MessageBus();
   /** Decides what to teach, one verb at a time (rebuilt with each mission). */
   coach?: Coach;
+  /** Names the place under the gull (game/places.ts), on the mission's clock. */
+  private places = new PlaceWatch();
+  private placeT = 0;
   /** Mother notices: the reactive moments, the voices, the file's own beats (rebuilt with each mission). */
   narrator?: Narrator;
   /** What the narrator remembers across operations (saved under a versioned key). */
@@ -566,6 +572,8 @@ export class GullGame {
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);
+    this.places = new PlaceWatch();
+    this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
@@ -1427,6 +1435,9 @@ export class GullGame {
       const r = readWind(world, g.pos, g.vel, g.yaw);
       if (r) wind = { kn: r.kn, word: r.word, sheltered: r.sheltered, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
     }
+    // Where the gull is, by name. The name follows the mission's clock, so it holds still while the game does.
+    const where = this.places.step(g.pos.e, g.pos.n, world.isWater(g.pos.e, g.pos.n), Math.max(0, m.elapsed - this.placeT));
+    this.placeT = m.elapsed;
     // A gust coming is heard as well as seen: a swelling rush as the cue goes up.
     const gusting = wind?.gustIn !== undefined;
     if (gusting && !this.gustCued && this.st.gate === 'flying') this.audio.play('gust', undefined, -10);
@@ -1453,6 +1464,7 @@ export class GullGame {
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
         noticers,
         wind,
+        place: { id: where.id, name: where.name, town: where.town },
       },
       objectives: m.objectives.filter((o) => o.state !== 'hidden').map((o) => ({ id: o.id, text: tokenise(o.text), state: o.state, optional: o.optional })),
       score: m.liveScore(),
