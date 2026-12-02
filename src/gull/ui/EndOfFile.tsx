@@ -18,7 +18,7 @@ import { fmtTime } from '../game/mission';
 import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
-import { ShareRow } from './Share';
+import { FeedbackLink, ShareRow } from './Share';
 
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
 
@@ -224,6 +224,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           ) : (
             r.debrief && <p className="gb-debrief">{r.debrief}</p>
           )}
+          <FeedbackLink where="review" />
         </>
       }
       foot={

@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import * as THREE from 'three';
 import { createRoot } from 'react-dom/client';
+import { track, trackPageView } from './gull/app/analytics';
+import { watchGame } from './gull/app/analyticsWatch';
+import { GOATCOUNTER_CODE } from './gull/app/config';
 import { frontDoor, readDevice, rememberTried } from './gull/app/device';
 import { GullGame } from './gull/app/game';
 import { App } from './gull/ui/App';
@@ -14,6 +17,8 @@ function startGame(): void {
   const game = new GullGame();
   // Test and debugging hooks (types in src/gull/app/hooks.d.ts).
   window.__gull = { game, THREE };
+  // Counting is off unless the owner set a GoatCounter code (config.ts): then nothing watches the game at all.
+  if (GOATCOUNTER_CODE) watchGame(game);
   root.render(
     <StrictMode>
       <App game={game} />
@@ -21,12 +26,16 @@ function startGame(): void {
   );
 }
 
+trackPageView();
 // A phone, or a window too narrow for the game, is shown the landing page first (device.ts).
 if (frontDoor(readDevice()) === 'landing') {
+  track('mobile-landing');
   root.render(
     <StrictMode>
       <Landing
+        onEvent={(name) => track(name)}
         onTry={() => {
+          track('try-anyway');
           rememberTried();
           startGame();
         }}

@@ -4,16 +4,20 @@
 //      it passes axe; "Copy the link" puts the game's address on the clipboard; "Try anyway" then loads the town.
 //  l2. The review, lost and won, copies a line of text and saves a 1200×630 PNG card with the right words on it;
 //      Form 7G saves the whole file; both pass axe with the share row on them.
+//  l3. With no GoatCounter code and no feedback address set (the default), nothing leaves the page: every request in
+//      l1 and l2 went to the game's own address; no feedback link is shown; the privacy note says nothing is counted.
 //
 // SHOTS=<dir> keeps the landing page's first screen and the saved cards there.
 //
 //   node tests/e2e/launch.e2e.cjs <url>
 const fs = require('fs');
-const { launch, openGame, tally, waitFor, waitGate, waitScreen, clickNow, drawn, scanner, sheetIs } = require('./lib.cjs');
+const { launch, tally, waitFor, waitGate, waitScreen, clickNow, drawn, scanner, sheetIs } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
 let saved = 0;
+/** Every request any page made, for l3. */
+const everything = [];
 
 (async () => {
   const browser = await launch();
@@ -26,7 +30,10 @@ let saved = 0;
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const requests = [];
-    page.on('request', (r) => requests.push(r.url()));
+    page.on('request', (r) => {
+      requests.push(r.url());
+      everything.push(r.url());
+    });
     const geo = () => requests.filter((u) => /\/geo\//.test(new URL(u).pathname));
     await page.goto(url);
     const shown = await waitFor(page, () => !!document.querySelector('[data-landing]'), null, 20000);
@@ -63,7 +70,13 @@ let saved = 0;
 
   // ------------------------------------------------------------------ l2. sharing a result
   {
-    const { page, errors } = await openGame(browser, url, { width: 1280, height: 720 });
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    context.on('request', (r) => everything.push(r.url()));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(url);
+    await waitFor(page, () => ['title', 'error'].includes(window.__gull?.game.state.screen), null, 360000, 250);
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
     const scan = scanner(page, check, 'l2.');
     await drawn(page, 2);
@@ -124,8 +137,23 @@ let saved = 0;
     check('l2. Form 7G: "Save the whole file" downloads a 1200×630 PNG of the campaign', card.png && card.w === 1200 && card.h === 630 && /Operative SCRUMPY/.test(card.texts) && /File 1: /.test(card.texts) && /File 6: /.test(card.texts), `${card.name} ${card.w}×${card.h}: ${card.texts.slice(0, 200)}`);
     await scan('Form 7G with the share row');
     check('l2. no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+
+    // ---------------------------------------------------------------- l3. nothing sent
+    await clickNow(page, 'Close the file');
+    await clickNow(page, 'Title screen');
+    await waitScreen(page, 'title');
+    const feedback = await page.evaluate(() => document.querySelectorAll('[data-feedback]').length);
+    await clickNow(page, 'Credits, licences and privacy');
+    const privacy = await waitFor(page, () => document.querySelector('[data-privacy]')?.getAttribute('data-privacy'), null, 10000);
+    check('l3. no feedback link is shown, and the privacy note says nothing is counted', feedback === 0 && privacy === 'none', `feedback links ${feedback}, privacy ${privacy}`);
+    await scanner(page, check, 'l3.')('credits and privacy');
     await page.context().close();
   }
+
+  const origin = new URL(url).origin;
+  const away = everything.filter((u) => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:'));
+  check('l3. with no code set, nothing leaves the page: every request went to the game’s own address', away.length === 0 && everything.length > 20, away.slice(0, 5).join(', ') || `${everything.length} requests, all to ${origin}`);
+  check('l3. nothing went to GoatCounter', !everything.some((u) => /goatcounter/i.test(u)));
 
   await browser.close();
   process.exit(finish());

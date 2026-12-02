@@ -3,7 +3,22 @@
  * forms), on the review; "Save the whole file" on Form 7G. What happened is said in a status line beside them.
  */
 import { useState } from 'react';
+import { track } from '../app/analytics';
+import { FEEDBACK_URL } from '../app/config';
 import { saveCard, type CardSubject } from './cardCanvas';
+
+/** "Send feedback", where the owner has given somewhere to send it (config.ts); otherwise nothing at all. */
+export function FeedbackLink({ where, className = 'gb-fine gb-feedback' }: { where: string; className?: string }) {
+  if (!FEEDBACK_URL) return null;
+  return (
+    <p className={className}>
+      <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" data-feedback onClick={() => track('feedback-opened', { file: where })}>
+        Send feedback
+      </a>{' '}
+      (opens in a new tab). Section G reads everything. Eventually.
+    </p>
+  );
+}
 
 type Said = { kind: 'ok' | 'fail'; text: string; fallback?: string };
 
