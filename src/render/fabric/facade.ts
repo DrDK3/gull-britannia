@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BUMP_GLSL, bumpBlock } from '../bump';
+import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 
 /**
@@ -153,8 +153,12 @@ const S = STOREY.toFixed(2);
 const B = BAY.toFixed(2);
 
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
-export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.MeshStandardMaterial {
+export function facadeMaterial(uniforms: { uNight: { value: number } }, low = false): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, envMapIntensity: 0.35 });
+  // On a software renderer (detail 'low') the smaller ornaments are left out (quoins, string courses, rustication,
+  // a gable's chimney breast, glazing bars of six-pane sashes, soot streaks, door panels): a shorter program to
+  // compile at load and less to draw each frame.
+  if (low) mat.defines = { ...(mat.defines ?? {}), FAB_LOW: '' };
   const atlas = tradeAtlas();
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = uniforms.uNight;
@@ -199,22 +203,28 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
-          // Slates: each course's lower edge stands proud of the next; joints staggered course to course.
-          ${bumpBlock('fract(vBWorld.y * 4.2) * 0.7 + 0.25 * step(0.9, fract(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(vBWorld.y * 4.2) * 0.5)) + 0.15 * bNoise(vBWorld.xz * 9.0)', 1.0, 25, 220)}
-        } else if (vWall.z > 0.0) {
-          float fin = floor(vFace.x + 0.5);
-          if (fin > 1.5 && fin < 2.5) {
-            // Rubble: each stone proud of its mortar.
-            ${bumpBlock('bNoise(vec2(vWall.x * 2.6, vWall.y * 3.6)) * 0.8 + bNoise(vWall.xy * 11.0) * 0.3', 1.2, 15, 120)}
-          } else if (fin > 0.5 && fin < 1.5) {
-            // Roughcast: a coarse grain.
-            ${bumpBlock('bNoise(vWall.xy * 19.0) * 0.6 + bNoise(vWall.xy * 41.0) * 0.4', 0.9, 10, 90)}
-          } else {
-            // Render: a little unevenness.
-            ${bumpBlock('bNoise(vWall.xy * 7.0) * 0.6 + bNoise(vWall.xy * 23.0) * 0.4', 0.5, 15, 140)}
+        {
+          // One bump for every surface (one tilt in the program, not four: the compile time on a software renderer
+          // grows with each copy). Slates: each course's lower edge proud of the next, joints staggered. Rubble:
+          // each stone proud of its mortar. Roughcast: a coarse grain. Render: a little unevenness.
+          float bumpH = 0.0;
+          vec3 bumpK = vec3(0.0, 15.0, 140.0);
+          if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
+            bumpH = fract(vBWorld.y * 4.2) * 0.7 + 0.25 * step(0.9, fract(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(vBWorld.y * 4.2) * 0.5)) + 0.15 * bNoise(vBWorld.xz * 9.0);
+            bumpK = vec3(1.0, 25.0, 220.0);
+          } else if (vWall.z > 0.0) {
+            float fin = floor(vFace.x + 0.5);
+            bool rub = fin > 1.5 && fin < 2.5;
+            bool rough = fin > 0.5 && fin < 1.5;
+            vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
+            bumpH = bNoise(vWall.xy * bf.x) * 0.7 + bNoise(vWall.xy * bf.y) * 0.35;
+            bumpK = rub ? vec3(1.2, 15.0, 120.0) : rough ? vec3(0.9, 10.0, 90.0) : vec3(0.5, 15.0, 140.0);
           }
-        }`,
+          vec2 bumpD = vec2(dFdx(bumpH), dFdy(bumpH));
+          float bumpS = bumpK.x * bumpFade(bumpK.y, bumpK.z);
+          if (bumpS > 0.0) normal = bumpTilt(-vViewPosition, normal, bumpD * bumpS, faceDirection);
+        }
+`,
       )
       .replace(
         '#include <color_fragment>',
@@ -269,6 +279,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
             // Painted render and stucco: brush and patch variation.
             diffuseColor.rgb = base * (0.95 + 0.08 * bNoise(vec2(vWall.x, storeyY) * 1.3));
           }
+          float uMid = vWall.x - ((wallLen < ${B} ? (${B} - wallLen) / 2.0 : -mod(wallLen, ${B}) / 2.0) + wallLen * 0.5);
+#ifndef FAB_LOW
           // Stucco: ground floor blocked out as ashlar (rustic), string courses at each floor, quoins at the corners.
           if (hasBit(flags, ${FLAG.rustic.toFixed(1)}) && storeyY > 0.0 && storeyY < ${S}) {
             vec3 c = courses(vec2(vWall.x, storeyY), 1.2, 0.35, 0.05);
@@ -287,12 +299,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
             diffuseColor.rgb = mix(diffuseColor.rgb, base * vec3(1.1, 1.09, 1.05), q * step(-0.2, storeyY));
           }
           // Gable end: a chimney breast up the middle (a shallow pier catching the light differently).
-          float uMid = vWall.x - ((wallLen < ${B} ? (${B} - wallLen) / 2.0 : -mod(wallLen, ${B}) / 2.0) + wallLen * 0.5);
           if (hasBit(flags, ${FLAG.gable.toFixed(1)}) && wallLen > 3.0) {
             float breast = aaBox(uMid, -0.6, 0.6, wx);
             float edgeL = aaBox(uMid, -0.66, -0.56, wx) + aaBox(uMid, 0.56, 0.66, wx);
             diffuseColor.rgb *= (1.0 + 0.05 * breast) * (1.0 - 0.12 * edgeL * (1.0 - farY));
           }
+#endif
+
           // ---------------------------------------------------------------- openings
           float cu = vWall.x / ${B};
           float bay = floor(cu);
@@ -347,21 +360,27 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
               float mu = (r.x + r.y) * 0.5;
               float mv = r.z + (r.w - r.z) * 0.52;
               float bars = max(aaBox(fu, mu - 0.008, mu + 0.008, wu), aaBox(fv, mv - 0.012, mv + 0.012, wv));
+#ifndef FAB_LOW
               if (hasBit(flags, ${FLAG.sixPane.toFixed(1)})) {
                 float third = (r.y - r.x) / 3.0;
                 bars = max(bars, max(aaBox(fu, r.x + third - 0.006, r.x + third + 0.006, wu), aaBox(fu, r.y - third - 0.006, r.y - third + 0.006, wu)));
                 bars = max(bars, max(aaBox(fv, r.z + (mv - r.z) * 0.5 - 0.007, r.z + (mv - r.z) * 0.5 + 0.007, wv), aaBox(fv, mv + (r.w - mv) * 0.5 - 0.007, mv + (r.w - mv) * 0.5 + 0.007, wv)));
               }
+#endif
+
               glass *= 1.0 - mix(bars, 0.12, far);
               // A sill under the window, a little wider, and its shadow on the wall below.
               sillBand = aaBox(fu, r.x - 0.025, r.y + 0.025, wu) * aaBox(fv, r.z - 0.035, r.z, wv) * ok * (1.0 - far);
               float shadowBelow = aaBox(fu, r.x - 0.02, r.y + 0.02, wu) * aaBox(fv, r.z - 0.06, r.z - 0.035, wv) * ok * (1.0 - far);
               diffuseColor.rgb *= 1.0 - 0.35 * shadowBelow;
+#ifndef FAB_LOW
               // Weathering: rain and soot streak the wall under each sill.
               if (hasBit(flags, ${FLAG.sooty.toFixed(1)}) && fin < 1.5) {
                 float under = aaBox(fu, r.x + 0.02, r.y - 0.02, wu) * smoothstep(r.z - 0.5, r.z - 0.04, fv) * step(fv, r.z - 0.035);
                 diffuseColor.rgb *= 1.0 - 0.1 * under * ok * (0.6 + 0.4 * bNoise(vec2(vWall.x * 9.0, 1.0)));
               }
+#endif
+
             }
             float frameA = max(inWin - glass, 0.0);
             // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the
@@ -440,6 +459,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
                 diffuseColor.rgb = mix(diffuseColor.rgb, ink, a * fascia);
               }
             }
+
             glass = max(glass, glassShop * (1.0 - door));
             frame = max(frame, 0.0) * (1.0 - frameShop);
             // The shop's glass is lit later in the evening.
@@ -462,10 +482,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }): THREE.M
           diffuseColor.rgb *= 0.74 + 0.26 * smoothstep(vGround.x - 0.1, vGround.x + 1.4, storeyY);
           float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
           vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.12, 0.03, 0.03) : doorHash < 0.8 ? vec3(0.03, 0.05, 0.12) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
+#ifndef FAB_LOW
           // Panels: two tall over two short, as moulded lines.
           float panel = aaBox(fu, 0.4, 0.48, wu) + aaBox(fu, 0.52, 0.6, wu);
           panel *= aaBox(storeyY, 0.15, 0.85, wy) + aaBox(storeyY, 1.0, 1.85, wy);
           doorCol *= 1.0 - 0.25 * clamp(panel, 0.0, 1.0) * (1.0 - far);
+#endif
+
           // The glass: dark rooms behind it and the sky in it, more of the sky at a glancing view (Fresnel) and in
           // the upper panes; set back in the wall, so the reveal shades its top.
           vec3 viewDir = normalize(cameraPosition - vBWorld);

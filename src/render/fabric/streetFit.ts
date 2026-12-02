@@ -130,7 +130,7 @@ export function wallFace(s: Surfaces, p0: P2, p1: P2, party = false): WallFace {
   if (party || len < MIN_FACE_M) return { street: false, g0, g1 };
   const hs: number[] = [];
   let probes = 0;
-  for (let q = 0.5; q < len; q += 1) {
+  for (let q = 0.5; q < len; q += 1.5) {
     probes++;
     for (const d of PROBE_M) {
       const h = s.surfaceAt(p0[0] + ue * q + oe * d, p0[1] + un * q + on * d);
@@ -159,7 +159,7 @@ export function faceProfile(s: Surfaces, p0: P2, p1: P2, tol = 0.3): [number, nu
     const qq = Math.min(Math.max(q, Math.min(FACE_IN_M, len / 2)), len - Math.min(FACE_IN_M, len / 2));
     return [q / len, faceGround(s, p0[0] + ue * qq + un * FACE_OUT_M, p0[1] + un * qq - ue * FACE_OUT_M)];
   };
-  const n = Math.max(1, Math.round(len));
+  const n = Math.max(1, Math.round(len / 1.5));
   const pts: [number, number][] = [];
   for (let k = 0; k <= n; k++) pts.push(at((len * k) / n));
   if (pts.length <= 2) return pts;

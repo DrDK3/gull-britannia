@@ -889,7 +889,7 @@ export class DartScene {
       for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i), i);
       flatTop(pts, () => b.t);
     });
-    const mat = facadeMaterial(this.buildingUniforms);
+    const mat = facadeMaterial(this.buildingUniforms, this.input.detail === 'low');
     for (const t of tiles.values()) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
