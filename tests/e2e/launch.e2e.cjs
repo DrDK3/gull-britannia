@@ -15,7 +15,7 @@
 //
 //   node tests/e2e/launch.e2e.cjs <url>
 const fs = require('fs');
-const { launch, tally, waitFor, waitGate, waitScreen, clickNow, drawn, scanner, sheetIs } = require('./lib.cjs');
+const { launch, tally, waitFor, waitGate, waitScreen, clickNow, drawn, still, scanner, sheetIs } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -85,8 +85,11 @@ const everything = [];
     const scan = scanner(page, check, 'l2.');
     await drawn(page, 2);
     /** Save a card with the button, and read what was downloaded: its size, from the PNG's header, and its texts. */
-    const save = async (label) => {
-      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), clickNow(page, label)]);
+    // The picture is held still meanwhile: on CI a frame of the town holds the page's main thread for seconds, and the
+    // card is drawn on that thread.
+    const save = (label) => still(page, () => saveNow(label));
+    const saveNow = async (label) => {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), clickNow(page, label)]);
       const file = await dl.path();
       const png = fs.readFileSync(file);
       if (process.env.SHOTS) fs.copyFileSync(file, `${process.env.SHOTS}/card_${++saved}_${dl.suggestedFilename()}`);
