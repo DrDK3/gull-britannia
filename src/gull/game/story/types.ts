@@ -150,8 +150,8 @@ export interface Intercept {
   body: string[];
   /** A note added by another hand. */
   footnote?: string;
-  /** Bodies that replace this one in particular cases. */
-  alt?: { when: string; body: string[] }[];
+  /** Bodies that replace this one in particular cases; with a footnote of their own when the main one would not fit. */
+  alt?: { when: string; body: string[]; footnote?: string }[];
 }
 
 /** A remark by the Committee on the performance review. */
@@ -190,6 +190,8 @@ export interface FileStory {
   toasts?: Record<string, string>;
   barks: BarkPool[];
   debrief: Debrief;
+  /** The line under a Compromised review's grade: the operation lost, the operative not, and what will come round again. */
+  lost: string;
   intercept: Intercept;
   committee: CommitteeRemark[];
   personnel: PersonnelEntry[];

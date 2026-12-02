@@ -386,18 +386,24 @@ export function downTheTower(f: Flight): boolean {
 
 /**
  * Lockdown: in with the stores and the wheel taken as before, then straight out along the passage at a walk (the
- * plates ring, and everybody aboard hears it) and seen twice over: the hatches are shut with the gull inside.
+ * plates ring, and everybody aboard hears it) and seen over and over: the hatches are shut with the gull inside. With
+ * one incident one rung (alert.ts), the whole crew seeing it at once is one rung: so up and down the passage, until
+ * they are sure enough often enough.
  */
 export function noisyWalk(f: Flight): boolean {
   const { m, p } = f;
   if (!inWithTheStores(f) || !takeTheWheel(f)) return false;
-  for (const [a, c] of [
+  const legs = [
     [-2.3, 0],
     [4.4, 0],
     [12.2, 0.15],
     [17.6, 0],
-  ] as const)
-    if (!p.walkTo(a, c, 20, false, 0.3) || m.inBucket) break;
+  ] as const;
+  for (let pass = 0; pass < 6 && !m.inBucket; pass++) {
+    const way = pass % 2 ? [...legs].reverse() : legs;
+    for (const [a, c] of way) if (!p.walkTo(a, c, 20, false, 0.3) || m.inBucket) break;
+    p.note(`pass ${pass + 1}: alert ${m.alert.name}, ${m.alert.incidents} incidents, spotted ${m.stats.spotted}`);
+  }
   return m.inBucket;
 }
 

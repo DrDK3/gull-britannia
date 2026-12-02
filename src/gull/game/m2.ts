@@ -129,6 +129,7 @@ export class Mission2 extends Mission {
 
   protected setup(): void {
     this.id = 'm2';
+    this.alarmedBeat = 'm2.alarmed';
     this.title = M2_STORY.title;
     this.parTime = 360;
     const W = this.world;
@@ -568,7 +569,7 @@ export class Mission2 extends Mission {
     const fh = this.stats.flockHits;
     return [
       ['Formation broken before the Marshal', this.brokenCount > 0 ? 400 : 0],
-      ['Inspection Order delivered to the Dorothy May', this.delivered ? 500 : 0],
+      ['The Inspection Order brought to the Dorothy May', this.delivered ? 500 : 0],
       [`Bomber Wing: ${fh} hits on the parade`, fh * 15],
     ];
   }

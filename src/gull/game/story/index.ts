@@ -29,6 +29,10 @@ export function beat(id: string): RadioBeat {
   return b;
 }
 
+export function hasBeat(id: string): boolean {
+  return BEATS.has(id);
+}
+
 /** The text of the `n`th line of a beat. */
 export function line(id: string, n = 0): string {
   const l = beat(id).lines[n];

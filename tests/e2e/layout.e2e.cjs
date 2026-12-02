@@ -31,7 +31,10 @@ function stage() {
   m.gull.perch = m.gutterPerch;
   m.sentry.tagged = true;
   // The garrison is searching, and the courier is due in under a minute.
-  m.raiseAlert('script', 55);
+  // Two separate incidents: one incident climbs one rung at most (alert.ts), so the first is closed by hand.
+  m.raiseAlert('script', 20);
+  m.alert.incident = undefined;
+  m.raiseAlert('script', 35);
   m.deadline.at = m.elapsed + 50;
   for (let i = 0; i < 30; i++) g.step(1 / 60);
   m.toast('Snatched: The clerk’s chips', 'food');

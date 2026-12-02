@@ -39,7 +39,7 @@ export const M1_STORY: FileStory = {
     { id: 'scout', text: 'Optional: scout the sentry on Bayard’s Cove', optional: true },
     { id: 'lunch', text: 'Lunch: snatch a chip or the pasty, then eat it or stash it at the nest' },
     { id: 'dispatch', text: 'Take the courier’s dispatch from the table outside the Custom House' },
-    { id: 'deliver', text: 'Deliver the dispatch to the lobster pot aboard the Dorothy May' },
+    { id: 'deliver', text: 'Deliver the dispatch to the lobster pot on the Dorothy May' },
     { id: 'mackerel', text: 'Optional: see what the friend has left in the pot', optional: true },
   ],
 
@@ -106,7 +106,14 @@ export const M1_STORY: FileStory = {
     // The alert ladder and the courier's clock (m1watch.ts).
     { id: 'm1.alert_suspicious', when: 'The ladder first reaches “suspicious”.', lines: [say('mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.')] },
     { id: 'm1.corporal', when: 'The ladder reaches “searching”: the corporal is posted.', lines: [say('mother', 'They’ve called out the corporal. Two pairs of eyes on that table. Wait for both to turn.', 'urgent')] },
-    { id: 'm1.cover', when: 'The ladder reaches “alarmed”: the sentry will weigh the dispatch down.', lines: [say('mother', 'He means to weigh the dispatch down with his mug. The first pull will only knock it off, and not quietly.')] },
+    {
+      id: 'm1.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): a warning; and the sentry will weigh the dispatch down.',
+      lines: [
+        say('mother', 'They are alarmed, Scrumpy. One more fuss and they send for the courier, lunch or no lunch.', 'urgent'),
+        say('mother', 'He means to weigh the dispatch down with his mug. The first pull will only knock it off, and not quietly.'),
+      ],
+    },
     { id: 'm1.courier_recalled', when: 'The ladder tops out: the courier is sent for.', lines: [say('mother', 'They have sent for the courier. If the dispatch is on that table when he arrives, it leaves with him.', 'urgent')] },
     { id: 'm1.courier_bill', when: 'Two minutes before the courier is due, the dispatch still on the table.', lines: [say('mother', 'The courier has asked for his bill. Two minutes, Scrumpy, and that dispatch is back in his satchel.', 'urgent')] },
     { id: 'm1.courier_walking', when: 'The courier sets off down the lane, the dispatch still on the table.', lines: [say('mother', 'He’s walking back down the lane. Now, or not at all.', 'urgent')] },
@@ -220,6 +227,7 @@ export const M1_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and the dispatch will be on that table again tomorrow.',
   debrief: {
     standard:
       'DEBRIEF. The dispatch is a resupply manifest: paraffin, potatoes, whitewash, four hundred yards of netting, and one line in a different hand. Sandquay, berth reserved, S-197. A submarine, Scrumpy. In the Dart. A Marshal inspects the garrison on Wednesday, and her berthing orders will be on the Commandant’s lectern. The friend at the pot sent a mackerel and no message, which is his way. Mother has sent for the Wing.',
@@ -239,8 +247,16 @@ export const M1_STORY: FileStory = {
     body: ['13.31 Tea.', '13.34 Tea compromised by gull.', '13.35 Proceeded to field kitchen for replacement tea, per Standing Order on Morale.', '13.41 Returned to post. Table present. Dispatch absent. Gulls present (several).', '13.42 Questioned gulls. No answer.', 'RECOMMENDATION: Fewer gulls.'],
     footnote: 'Minute by Lt Voronova: ‘Several’ is not a number. See me.',
     alt: [
-      { when: 'The dispatch was taken unseen, with no distraction.', body: ['13.20 to 13.29 Nothing to report.', '13.30 Courier returned. Table present. Dispatch absent.', '13.31 Nothing unusual, apart from the gulls.', 'RECOMMENDATION: None. Perhaps fewer gulls.'] },
-      { when: 'The gull was seen with the dispatch.', body: ['13.34 Gull on table. Large. Insolent.', '13.34 Gull left table. Dispatch left with gull.', '13.35 Pursued gull on foot. Gull pursued a different course.', '13.40 Threw cap. Cap is in the river.', 'RECOMMENDATION: Fewer gulls. A new cap.'] },
+      {
+        when: 'The dispatch was taken unseen, with no distraction.',
+        body: ['13.20 to 13.29 Nothing to report.', '13.30 Courier returned. Table present. Dispatch absent.', '13.31 Nothing unusual, apart from the gulls.', 'RECOMMENDATION: None. Perhaps fewer gulls.'],
+        footnote: 'Minute by Lt Voronova: A dispatch absent is unusual. The gulls are not. See me.',
+      },
+      {
+        when: 'The gull was seen with the dispatch.',
+        body: ['13.34 Gull on table. Large. Insolent.', '13.34 Gull left table. Dispatch left with gull.', '13.35 Pursued gull on foot. Gull pursued a different course.', '13.40 Threw cap. Cap is in the river.', 'RECOMMENDATION: Fewer gulls. A new cap.'],
+        footnote: 'Minute by Lt Voronova: The cap is to be recovered at the private’s expense. See me.',
+      },
       { when: 'Compromised: the courier took the dispatch.', body: ['13.30 Courier returned. Dispatch present. Dispatch handed over, signed for, in ink.', '13.31 Gulls present (several). Gulls not given anything.', 'RECOMMENDATION: None. A good day.'] },
     ],
   },

@@ -274,6 +274,7 @@ export class Mission3 extends Mission {
 
   protected setup(): void {
     this.id = 'm3';
+    this.alarmedBeat = 'm3.alarmed';
     this.title = M3_STORY.title;
     this.parTime = 420;
     const W = this.world;
@@ -825,6 +826,11 @@ export class Mission3 extends Mission {
   /** The words of a toast with a count in it ("Search: boat 6 of 9"). */
   listToast(n: number): string {
     return fill(toast('m3', 'list'), { n });
+  }
+
+  /** The HUD's clock slot, worded as every file's is: what happens at that time, then the count. */
+  clockLabel(n: number): string {
+    return fill(toast('m3', 'clock'), { n });
   }
 }
 

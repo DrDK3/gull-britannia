@@ -6,7 +6,7 @@
  * is queued in `events` for the controller to drain each frame. DOM-free.
  */
 import type { ActionId } from './actions';
-import { ALERT_LEVEL_NAMES, AlertLadder, HEAT, type AlertIncident, type AlertLevelId } from './alert';
+import { ALERT_LEVEL_NAMES, AlertLadder, AlertLevel, HEAT, type AlertIncident, type AlertLevelId } from './alert';
 import { AmbientFlock, type AmbientGull } from './ambient';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
@@ -16,7 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import { Rng } from './rng';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
-import { COMMON_REMARKS as REMARK, beat, fill, tagOf, type Priority } from './story';
+import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
@@ -1307,9 +1307,28 @@ export abstract class Mission implements GullHost, GuardHost {
     if (now > prev) {
       this.banner(`ALERT: ${ALERT_LEVEL_NAMES[now].toUpperCase()}`, now >= 2 ? 'bad' : 'warn', 2.2);
       this.sfx('alert', undefined, -8);
+      // The last rung before the top: Mother warns, once a climb (alert.ts: one incident, one rung).
+      // Its other lines (what the level does about it) are said the first time only.
+      const id = this.alarmedBeat;
+      if (now === AlertLevel.Alarmed && !this.alert.toppedOut && id && hasBeat(id)) {
+        this.sayLine(id);
+        for (let i = 1; i < beat(id).lines.length; i++) this.sayLineOnce(`${id}:${i}`, id, i);
+      }
     } else this.toast(`Alert: ${ALERT_LEVEL_NAMES[now]}`, 'info');
     this.onAlertLevel(now, prev);
   }
+
+  /**
+   * The story beat with Mother's warning, said when the ladder reaches "alarmed", the last rung before the top
+   * (alert.ts: one incident, one rung). Each file sets its own in `setup` (`'m1.alarmed'`).
+   */
+  protected alarmedBeat: string | undefined;
+
+  /**
+   * The review reminds an operative who ate nothing that lunch is not optional. Not at supper or breakfast, and not in
+   * File 6, where eating nothing is an objective: those files turn it off in `setup`.
+   */
+  protected lunchExpected = true;
 
   /**
    * Someone made a sound at `at` that carries `radius` metres: every guard in earshot (but not `source`) hears it
@@ -1352,8 +1371,12 @@ export abstract class Mission implements GullHost, GuardHost {
       return;
     }
     this.stats.spotted++;
-    this.banner('SPOTTED', 'bad', 2);
-    this.sfx('alert', undefined, -4);
+    // One incident, one rung (alert.ts): a second man sure of it in the same few seconds is counted, and whistles,
+    // but the player has already been told.
+    if (!this.alert.hasHad('spotted', this.elapsed)) {
+      this.banner('SPOTTED', 'bad', 2);
+      this.sfx('alert', undefined, -4);
+    }
     if (this.beak?.isMission) {
       this.stats.carryingSeen = true;
       this.stats.cleanEscape = false;
@@ -1372,7 +1395,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.sayLineOnce('lost_1', 'common.lost');
     } else if (prev === GuardState.Search && now === GuardState.Return) this.toast(`${g.name} gave up the search`, 'good');
     else if (now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted)) {
-      this.banner('SUSPICIOUS', 'warn', 1.2);
+      if (!this.alert.hasHad('question', this.elapsed) && !this.alert.hasHad('spotted', this.elapsed)) this.banner('SUSPICIOUS', 'warn', 1.2);
       this.stats.questions++;
       this.raiseAlert('question', HEAT.question);
     }
@@ -1625,7 +1648,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (pasties > 0) r.push(REMARK.pasty.text);
     if (chips >= 3) r.push(fill(REMARK.chips.text, { n: chips }));
     else if (chips > 0) r.push(REMARK.lunch.text);
-    if (!s.food.length) r.push(REMARK.noFood.text);
+    if (!s.food.length && this.lunchExpected) r.push(REMARK.noFood.text);
     if (s.teaHits > 0) r.push(fill(REMARK.tea.text, { n: s.teaHits }));
     if (s.tumbles >= 3) r.push(REMARK.landings.text);
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));

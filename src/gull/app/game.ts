@@ -471,6 +471,8 @@ export class GullGame {
     // (Doing it here as well made the sky's environment map twice, about a second on a software renderer.)
     if (!this.world) return;
     this.world.waterLevel = this.waterLevel();
+    // The scene measures from the new day's water at once, not from the next frame drawn (F-9, F-10).
+    this.view?.setWaterLevel(this.world.waterLevel);
     this.view?.setWeather(this.sceneWeather());
   }
 
@@ -1213,6 +1215,8 @@ export class GullGame {
     const env = this.conditions?.env;
     const t = this.time;
     const wl = world.waterLevel;
+    // Everything placed this frame measures from this frame's water (F-10: the first frame of a file at another tide).
+    v.setWaterLevel(wl);
     const playing = this.st.screen === 'playing';
     let pose: GullPose | undefined;
     // Between the last two steps, by how far the frame clock is into the next one. When something else is stepping the

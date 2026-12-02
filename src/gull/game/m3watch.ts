@@ -396,7 +396,7 @@ export class M3Watch implements StealthDirector {
     const at = m.elapsed + this.etaNine();
     // The town's clock when they get there: 13.05 plus the operation's time.
     const mins = 5 + Math.round(at / 60);
-    m.deadline = { label: m.listToast(Math.min(this.boat, DOROTHY)), clock: `13.${String(mins).padStart(2, '0')}`, at };
+    m.deadline = { label: m.clockLabel(Math.min(this.boat, DOROTHY)), clock: `13.${String(mins).padStart(2, '0')}`, at };
   }
 
   // ------------------------------------------------------------------ each step

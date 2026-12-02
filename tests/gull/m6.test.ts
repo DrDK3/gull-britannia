@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { INCIDENT_SPELL } from '../../src/gull/game/alert';
 import { BRIEFINGS, OPERATIONS } from '../../src/gull/app/briefings';
 import { RULES, fileRecord } from '../../src/gull/game/awards';
 import { Chronicle } from '../../src/gull/game/chronicle';
@@ -193,9 +194,12 @@ describe('File 6: lockdown from the start', () => {
   });
 
   it('three sightings close together are Lockdown: Compromised, but the file goes on to the ring', () => {
+    // Each its own incident (alert.ts: one incident, one rung), a spell apart: as File 6's own rule spaces sightings.
     const m = mission();
     m.bump();
+    run(m, INCIDENT_SPELL + 0.1);
     m.bump();
+    run(m, INCIDENT_SPELL + 0.1);
     expect(m.lostTo).toBeUndefined();
     m.bump();
     expect(m.lostTo).toBe('lockdown');

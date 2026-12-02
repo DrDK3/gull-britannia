@@ -38,7 +38,7 @@ export const M4_STORY: FileStory = {
     { id: 'wheel', text: 'Take a wheel from the cipher machine' },
     { id: 'deliver', text: 'Bring the wheel to Mrs Wimbush on the hotel roof before the hatch shuts' },
     { id: 'log', text: 'Optional: spoil the bearing log', optional: true },
-    { id: 'supper', text: 'Optional: supper from the galley', optional: true },
+    { id: 'supper', text: 'Optional: take supper from the galley', optional: true },
     { id: 'unseen', text: 'Optional: leave without the crew admitting to a bird', optional: true },
   ],
 
@@ -50,7 +50,7 @@ export const M4_STORY: FileStory = {
     crates: { name: 'Crate stack', hint: 'Watch the man at the hatch. He turns to take each crate.' },
   },
 
-  toasts: { crates: 'Crates left: %n%', heavy: 'Heavy. Walk it, or hop' },
+  toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop' },
 
   radio: [
     {
@@ -113,6 +113,11 @@ export const M4_STORY: FileStory = {
       id: 'm4.compromised',
       when: 'The hatch shuts with the wheel aboard, or Lockdown: the gull is put out on the quay in a bucket.',
       lines: [say('mother', 'They’ve put you out on the quay in a bucket. The wheel stayed aboard. Come home.'), say('mother', 'The Committee will want the bucket accounted for.')],
+    },
+    {
+      id: 'm4.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one incident away.',
+      lines: [say('mother', 'They are ready to shut the hatches, Scrumpy. One more fuss and they will, with whatever is inside.', 'urgent')],
     },
   ],
 
@@ -177,6 +182,7 @@ export const M4_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and S-197 has another night of stores to take aboard.',
   debrief: {
     standard:
       'DEBRIEF. The wheel came home on Mrs Wimbush, who wishes it known that she did not flap. Without it S-197 cannot encipher what Michman Golubev hears. The Marshal asked a private a question tonight and was told the truth, and Private Borovsky has been given leave, which is now in the Colonel’s in-tray. The Colonel has blamed the Adjutant’s gulls. The Adjutant has written to us. This morning there was a note in the Dorothy May’s pot, which nobody but Section G has ever used, addressed in a neat hand to the Dorothy May, both of her.',
@@ -201,6 +207,11 @@ export const M4_STORY: FileStory = {
       {
         when: 'The alarm was not pulled.',
         body: ['21.10 Stores embarking. 24 crates.', '21.20 No bird.', '21.24 No bird (second occasion).', '21.30 Marshal aboard. Inspection satisfactory. Marshal spoke to sentry.', '21.40 Cipher wheel not found. Searched. Not found.', 'Captain’s order: the wheel is not to be logged as missing until it has been missing for longer.'],
+      },
+      {
+        when: 'Compromised: the hatch shut with the wheel aboard, and the gull put out on the quay.',
+        body: ['21.10 Stores embarking. 24 crates.', '21.20 No bird.', '21.26 Hatch shut. Bird found below. Put ashore in a potato bucket.', '21.40 Cipher wheel present. Counted twice.', 'Captain’s order: the bird is not to be logged.'],
+        footnote: 'Note in another hand (Michman Golubev): The wheel was not where I left it. Wheels do not walk. I have asked.',
       },
     ],
   },

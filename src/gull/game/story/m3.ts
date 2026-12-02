@@ -36,10 +36,10 @@ export const M3_STORY: FileStory = {
     { id: 'takeoff', text: 'Take off from the nest' },
     { id: 'scout', text: 'Optional: read the list on Lt Voronova’s clipboard (tag her)', optional: true },
     { id: 'boat', text: 'Reach the Dorothy May without being read' },
-    { id: 'tin', text: 'Take the tin from the Dorothy May’s pot' },
+    { id: 'tin', text: 'Take the tin from the lobster pot on the Dorothy May' },
     { id: 'home', text: 'Bring the tin home to the nest before the search reaches boat nine' },
     { id: 'wing', text: 'Optional: free the Wing from the net on the hotel roof', optional: true },
-    { id: 'lunch', text: 'Optional: lunch on the mud', optional: true },
+    { id: 'lunch', text: 'Optional: find lunch on the mud', optional: true },
   ],
 
   perches: {
@@ -51,14 +51,14 @@ export const M3_STORY: FileStory = {
     pontoon: { name: 'Ferry pontoon', hint: 'The Colonel, being photographed.' },
   },
 
-  toasts: { list: 'Search: boat %n% of 9', read: 'READ: the ring has been seen', carbon: 'The list is in the river. They have sent for the carbon' },
+  toasts: { list: 'Search: boat %n% of 9', clock: 'Search reaches the Dorothy May (boat %n% of 9)', read: 'READ: the ring has been seen', carbon: 'The list is in the river. They have sent for the carbon' },
 
   radio: [
     {
       id: 'm3.start',
       when: 'The player takes control on the nest.',
       lines: [
-        say('mother', 'Low water, Scrumpy. Every boat in the Boat Float is sitting on the mud, and the Kommandatura is reading them off a list.'),
+        say('mother', 'Afternoon, Scrumpy. Low water. Every boat in the Boat Float is on the mud, and the Kommandatura is reading them off a list.'),
         say('mother', 'The Dorothy May is on it. In her pot there’s a tin. In the tin is everything we have ever sent her. Fetch it.'),
       ],
     },
@@ -121,6 +121,11 @@ export const M3_STORY: FileStory = {
       id: 'm3.compromised',
       when: 'The party reaches boat nine with the tin still aboard, or Lockdown.',
       lines: [say('mother', 'They have the tin. Come home, Scrumpy. There’s nothing in it they can use.', 'urgent'), say('mother', 'There is one thing in it they can’t use either. Come home.')],
+    },
+    {
+      id: 'm3.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one incident away.',
+      lines: [say('mother', 'They are alarmed, Scrumpy. One more fuss and the party goes straight to the Dorothy May, list or no list.', 'urgent')],
     },
   ],
 
@@ -208,6 +213,7 @@ export const M3_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and the tide goes out again tonight.',
   debrief: {
     standard:
       'DEBRIEF. The tin came home. It holds every dispatch since 1965, every page of tide table, and a photograph that is not Section G property; it has been returned to its owner. The skipper is at the College, with his flask. OTLIV searched thirty-one premises and found nothing, because there was nothing to find. Their list was Section G’s asset register, typed by Mother in April for the Committee. The Kommandatura has taken two bearings on her wireless this week. S-197, which carries the set that would take the third, berths at Sandquay tomorrow evening. A wheel is a thing one can exchange.',

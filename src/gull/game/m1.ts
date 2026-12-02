@@ -114,6 +114,7 @@ export class Mission1 extends Mission {
 
   protected setup(): void {
     this.id = 'm1';
+    this.alarmedBeat = 'm1.alarmed';
     this.title = M1_STORY.title;
     this.parTime = 300;
     const W = this.world;
@@ -407,7 +408,7 @@ export class Mission1 extends Mission {
   }
 
   protected override resultLines(): [string, number][] {
-    return [['Dispatch delivered to the Dorothy May', this.delivered ? 500 : 0]];
+    return [['The dispatch brought to the Dorothy May', this.delivered ? 500 : 0]];
   }
 
   protected override remarks(): string[] {

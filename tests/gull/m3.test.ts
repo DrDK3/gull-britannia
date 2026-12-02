@@ -17,6 +17,7 @@ import { netAt } from '../../src/gull/game/nets';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M3_STORY, line } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
+import { climbTo } from './climb';
 import { realTown } from './realtown';
 
 const DT = 1 / 60;
@@ -178,7 +179,8 @@ describe('File 3: the tower’s glass', () => {
       levels.push(m.alert.level);
       // The glass looks away, and comes back.
       m.spotter.hold(v3(-370, 392, 17), 1, 'the hotel roof');
-      run(m, 1.2);
+      // Long enough that each read is a separate incident (alert.ts: one incident, one rung).
+      run(m, 2.2);
     }
     expect(m.spotter.reads).toBe(4);
     expect(levels).toEqual([1, 2, 3, 3]);
@@ -291,13 +293,13 @@ describe('File 3: the list and its clock', () => {
     expect(calls[7]![1]).toBeLessThan(570);
   });
 
-  it('shows the clock once she is tagged: "Search: boat 1 of 9", and the time they reach her', () => {
+  it('shows the clock once she is tagged: "Search reaches the Dorothy May (boat 1 of 9)", and the time they reach her', () => {
     const m = mission();
     expect(m.deadline).toBeUndefined();
     m.watch.voronova.tagged = true;
     (m as unknown as { onTagged(g: unknown): void }).onTagged(m.watch.voronova);
     run(m, 0.1);
-    expect(m.deadline?.label).toBe('Search: boat 1 of 9');
+    expect(m.deadline?.label).toBe('Search reaches the Dorothy May (boat 1 of 9)');
     expect(m.deadline?.clock).toMatch(/^13\.1[3-5]$/);
     expect(m.deadlineLeft!).toBeGreaterThan(500);
   });
@@ -308,7 +310,7 @@ describe('File 3: the list and its clock', () => {
     expect(m.watch.pendingSkips).toBe(1);
     run(m, 60, {}, () => m.watch.boat > 1);
     expect(m.watch.boat).toBe(3);
-    m.raiseAlert('script', 100);
+    climbTo(m, 4);
     expect(m.watch.lockdown).toBe(true);
     expect(m.watch.boat).toBe(DOROTHY);
     expect(m.watch.pieceArmed).toBe(true);

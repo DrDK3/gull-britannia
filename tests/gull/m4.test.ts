@@ -186,6 +186,10 @@ describe('File 4: the stores are the clock', () => {
     expect(m.bucket.visible).toBe(true);
     expect(m.wheel.state).toBe(ItemState.Placed);
     expect(m.computeResults().debrief).toMatch(/potato bucket/);
+    // The deck log says what happened: the wheel is present, the bird put ashore (it used to say the wheel was gone).
+    const rec = fileRecord(m, new Chronicle(m).facts, m.computeResults())!;
+    expect(rec.intercept.body.join(' ')).toMatch(/potato bucket.*Cipher wheel present/);
+    expect(rec.intercept.footnote).not.toMatch(/It walked/);
   });
 
   it('Borovsky has his back to the hatch for five seconds of each twenty, and then the men below have theirs to the ramp', () => {

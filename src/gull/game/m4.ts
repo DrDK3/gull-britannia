@@ -201,6 +201,8 @@ export class Mission4 extends Mission {
 
   protected setup(): void {
     this.id = 'm4';
+    this.alarmedBeat = 'm4.alarmed';
+    this.lunchExpected = false;
     this.title = M4_STORY.title;
     this.parTime = 420;
     const W = this.world;
@@ -801,6 +803,11 @@ export class Mission4 extends Mission {
   /** "Crates left: 12". */
   cratesToast(n: number): string {
     return fill(toast('m4', 'crates'), { n });
+  }
+
+  /** The HUD's clock slot, worded as every file's is: what happens at that time, then the count. */
+  clockLabel(n: number): string {
+    return fill(toast('m4', 'clock'), { n });
   }
 
   /** Tests: straight past the opening. */

@@ -219,7 +219,7 @@ export class M4Watch implements StealthDirector {
     this.stores = m.addProp({ id: 'stores', kind: 'stores', pos: v3(st.e, st.n, DECK), yaw: FRAME.yaw, data: { n: this.crates }, solids: [{ solid: this.storesSolid, dh0: 0, dh1: 0 }] });
     this.carried = m.addProp({ id: 'crate', kind: 'crate', pos: v3(pe.e, pe.n, DECK + 1), yaw: FRAME.yaw, visible: false });
     this.syncStores();
-    m.deadline = { label: m.cratesToast(this.crates), clock: '21.26', at: 480 };
+    m.deadline = { label: m.clockLabel(this.crates), clock: '21.26', at: 480 };
   }
 
   /** The stack's height for the crates left (m): layers of six, half a metre each. */
@@ -342,7 +342,7 @@ export class M4Watch implements StealthDirector {
     const at = m.elapsed + this.etaShut();
     // The fiction's clock runs at twice the operation's: 21.10 at the start, the hatch shut at about 21.26.
     const mins = 10 + Math.round((at * 2) / 60);
-    m.deadline = { label: m.cratesToast(this.crates), clock: `21.${String(Math.min(mins, 59)).padStart(2, '0')}`, at };
+    m.deadline = { label: m.clockLabel(this.crates), clock: `21.${String(Math.min(mins, 59)).padStart(2, '0')}`, at };
   }
 
   // ------------------------------------------------------------------ the alert ladder
@@ -352,8 +352,8 @@ export class M4Watch implements StealthDirector {
     // Each rung hurries the stores by a crate, and the men below are on edge.
     this.pendingSkips += level - prev;
     if (level >= AlertLevel.Searching) this.borovsky.say(pool('m4', 'borovsky').suspicious[5]!, 3);
-    // The warning before Lockdown: one more incident, and the hatches are shut with whatever is inside.
-    if (level >= AlertLevel.Alarmed) this.m.toast('They are ready to shut the hatches. One more fuss and they will.', 'bad');
+    // The warning before Lockdown (one more incident, and the hatches are shut with whatever is inside) is Mother's:
+    // the base mission says `m4.alarmed`.
   }
 
   /** Lockdown: "Close the hatch! Close everything!" */

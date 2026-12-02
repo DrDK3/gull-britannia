@@ -121,7 +121,7 @@ describe('Mission 1 on Bayard’s Cove', () => {
     expect(r).toBeDefined();
     expect(r!.stats.spotted).toBe(0);
     const line = (s: string) => r!.lines.find((l) => l[0].startsWith(s))?.[1];
-    expect(line('Dispatch delivered')).toBe(500);
+    expect(line('The dispatch brought')).toBe(500);
     expect(line('Stealth')).toBe(300);
     expect(line('Clean escape')).toBe(200);
     // Unseen, unsuspected and no hits: the approach the review rates highest (scoring.ts), and the top grade.

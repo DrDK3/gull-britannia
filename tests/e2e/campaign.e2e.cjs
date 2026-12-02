@@ -1,0 +1,184 @@
+// End-to-end: the campaign, from a fresh profile to the end, in one page load (and one reload).
+//
+//  a. A fresh profile offers File 1 only.
+//  b. Each file in turn, entered from the button the player would press (the title's File 1, then each review's
+//     "Proceed to File N"), through its briefing and the Ready gate, and ended for the test through the game's hooks
+//     (the missions suite flies them): its intercept, debrief (and, in File 6, Afterwards) and review, in that order;
+//     the review files it, offers the next file first, and Form 7G gains that file's page.
+//  c. A Compromised end (each file that can be lost is lost once first) unlocks nothing: every sheet offers "Try again" first, nothing is filed, and
+//     "Try again" starts the file over.
+//  d. File 6 offers no next file, and the title screen then says the campaign is complete, with every file open.
+//  e. Progress survives a reload. "Unlock all operations" (Settings, Assists) opens every file on a fresh profile.
+//
+//   node tests/e2e/campaign.e2e.cjs <url>
+const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, sheet, sheetIs } = require('./lib.cjs');
+
+const url = process.argv[2] || 'http://127.0.0.1:4173/';
+const { check, finish } = tally();
+const TITLES = ['A Chip Off the Old Block', 'The Inspection', 'Low Tide', 'Das Boot, Das Gull', 'The Dachshund Exchange', 'The Last Ferry'];
+// File 2 cannot be lost in play, so it is not lost here.
+const LOSE_FIRST = new Set([1, 3, 4, 5, 6]);
+
+/** The title screen's file buttons: which are open. */
+const fileButtons = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter((b) => /^File \d:/.test(b.textContent.trim()))
+      .map((b) => ({ n: +b.textContent.trim().slice(5, 6), open: !b.disabled })),
+  );
+
+/** End the operation as a success, for the test: what each file counts as done, then step until the review comes. */
+const win = (page, n) =>
+  page.evaluate((file) => {
+    const g = window.__gull.game;
+    g.frozen = true;
+    const m = g.mission;
+    m.skipTutorial?.();
+    m.delivered = true;
+    if (file === 1) m.lunchDone = true;
+    if (file === 3) m.homeEarly = true;
+    if (file === 6) {
+      m.warrantAt = 1;
+      m.givenAt = 2;
+      m.keyAt = 3;
+      m.chainAt = 4;
+      m.atCastle = true;
+      m.ringAt = m.elapsed;
+    }
+    if (file !== 1) m.completeMission(0.2);
+    for (let i = 0; i < 900 && g.state.screen !== 'results'; i++) g.step(1 / 60);
+    return g.state.screen;
+  }, n);
+
+const lose = (page) =>
+  page.evaluate(() => {
+    const g = window.__gull.game;
+    g.frozen = true;
+    g.mission.compromise(0.2);
+    for (let i = 0; i < 900 && g.state.screen !== 'results'; i++) g.step(1 / 60);
+    return g.state.screen;
+  });
+
+/** Through the end of a file, one sheet at a time; returns the kinds seen, in order, and the review. */
+async function throughTheEnd(page, n) {
+  const steps = [
+    ['intercept', 'On to the debrief'],
+    ['debrief', n === 6 ? 'Afterwards' : 'On to the review'],
+  ];
+  if (n === 6) steps.push(['epilogue', 'On to the review']);
+  steps.push(['review', null]);
+  const order = [];
+  const firsts = [];
+  for (const [kind, next] of steps) {
+    const ok = await sheetIs(page, kind);
+    const s = await sheet(page);
+    order.push(ok ? s.kind : `not ${kind} (${s.kind})`);
+    firsts.push(s.buttons[0] ?? '');
+    if (next) await clickNow(page, next, 30000);
+  }
+  return { order: order.join(' > '), firsts, review: await sheet(page) };
+}
+
+(async () => {
+  const t0 = Date.now();
+  const browser = await launch();
+  const { page, errors } = await openGame(browser, url, { width: 640, height: 360 });
+  await drawn(page, 1);
+
+  // a. A fresh profile.
+  let files = await fileButtons(page);
+  check('a. a fresh profile lists the six files and opens only File 1', files.length === 6 && files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
+  check('a. nothing is on file, and the campaign is not complete', !(await page.$('[data-campaign-complete]')) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0);
+
+  // b, c. The six files in turn.
+  await clickNow(page, `File 1: ${TITLES[0]}`);
+  for (let n = 1; n <= 6; n++) {
+    const id = `m${n}`;
+    check(`b. File ${n}: its briefing comes up`, (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === id);
+    await clickNow(page, 'Begin operation');
+    await waitGate(page, 'ready', 60000);
+    await clickNow(page, 'Keyboard only');
+    check(`b. File ${n}: flying`, await waitGate(page, 'flying', 30000));
+
+    if (LOSE_FIRST.has(n)) {
+      check(`c. File ${n}, Compromised: the end of the file comes up`, (await lose(page)) === 'results');
+      const end = await throughTheEnd(page, n);
+      const lostWant = n === 6 ? 'intercept > debrief > epilogue > review' : 'intercept > debrief > review';
+      check(`c. File ${n}, Compromised: ${lostWant.replace(/ > /g, ', ')}, in order`, end.order === lostWant, end.order);
+      check(`c. File ${n}, Compromised: every sheet offers "Try again" first`, end.firsts.every((b) => b === 'Try again'), end.firsts.join(' | '));
+      const rv = end.review;
+      check(`c. File ${n}, Compromised: nothing filed, nothing unlocked, no next file offered`, rv.outcome === 'compromised' && !rv.done.includes(id) && !rv.buttons.some((b) => /Proceed/.test(b)) && rv.entries.length === 0, `done ${rv.done}; ${rv.buttons.join(' | ')}`);
+      await clickNow(page, 'Try again');
+      check(`c. File ${n}: "Try again" starts it over, flying`, await waitGate(page, 'flying', 60000));
+    }
+
+    check(`b. File ${n}: the end of the file comes up`, (await win(page, n)) === 'results');
+    const end = await throughTheEnd(page, n);
+    const want = n === 6 ? 'intercept > debrief > epilogue > review' : 'intercept > debrief > review';
+    check(`b. File ${n}: ${want.replace(/ > /g, ', ')}, in that order`, end.order === want, end.order);
+    const rv = end.review;
+    check(`b. File ${n}: the review files it`, rv.outcome === 'complete' && rv.done.includes(id) && JSON.parse(rv.stored ?? '{}').done?.includes(id), `done ${rv.done}`);
+    if (n < 6) check(`b. File ${n}: the review offers File ${n + 1} first`, rv.buttons[0] === `Proceed to File ${n + 1}: ${TITLES[n]}` && rv.focus === rv.buttons[0], rv.buttons.join(' | '));
+    else check('d. File 6: the last file offers no next file', !rv.buttons.some((b) => /Proceed/.test(b)) && rv.buttons[0] === 'Back to the files', rv.buttons.join(' | '));
+    await clickNow(page, 'Form 7G');
+    await sheetIs(page, 'form');
+    const pages = await page.evaluate(() => [...document.querySelectorAll('[data-file]')].map((e) => e.getAttribute('data-file')));
+    check(`b. File ${n}: Form 7G has a page a file, ${n} now`, pages.join() === Array.from({ length: n }, (_, i) => `m${i + 1}`).join(), pages.join());
+    await clickNow(page, 'Close the file');
+    await sheetIs(page, 'review');
+    if (n < 6) await clickNow(page, `Proceed to File ${n + 1}`);
+  }
+
+  // d. The campaign complete.
+  await page.evaluate(() => {
+    window.__gull.game.frozen = false;
+  });
+  await clickNow(page, 'Back to the files');
+  await waitScreen(page, 'title');
+  files = await fileButtons(page);
+  check('d. the title screen says the campaign is complete', !!(await page.$('[data-campaign-complete]')));
+  check('d. every file is open', files.length === 6 && files.every((f) => f.open), JSON.stringify(files));
+
+  // e. Progress survives a reload.
+  await page.reload({ waitUntil: 'commit', timeout: 120000 });
+  await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
+  files = await fileButtons(page);
+  const kept = await page.evaluate(() => ({ done: window.__gull.game.state.saved.done, pages: Object.keys(JSON.parse(localStorage.getItem('gull-britannia.personnel.v1') ?? '{}').files ?? {}) }));
+  check('e. after a reload: six files done, all open, the campaign complete', kept.done.length === 6 && files.every((f) => f.open) && !!(await page.$('[data-campaign-complete]')), JSON.stringify(kept));
+  await clickNow(page, 'Form 7G');
+  await sheetIs(page, 'form');
+  const pages = await page.evaluate(() => document.querySelectorAll('[data-file]').length);
+  check('e. after a reload: Form 7G still has six pages', pages === 6, `${pages}`);
+  await clickNow(page, 'Close the file');
+
+  // e. "Unlock all operations", on a fresh profile.
+  await page.evaluate(() => {
+    localStorage.removeItem('gull-britannia.progress');
+    localStorage.removeItem('gull-britannia.personnel.v1');
+  });
+  await page.reload({ waitUntil: 'commit', timeout: 120000 });
+  await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
+  files = await fileButtons(page);
+  check('e. progress cleared: File 1 alone again', files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
+  await clickNow(page, 'Settings');
+  await clickNow(page, 'Assists');
+  const box = page.locator('label:has-text("Unlock all operations") input');
+  check('e. the setting "Unlock all operations" is there, and off', (await box.count()) === 1 && !(await box.isChecked()));
+  await box.check();
+  await clickNow(page, 'Back');
+  files = await fileButtons(page);
+  check('e. "Unlock all operations" opens every file, with nothing on file', files.length === 6 && files.every((f) => f.open) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0, JSON.stringify(files));
+  await clickNow(page, 'Settings');
+  await page.locator('label:has-text("Unlock all operations") input').uncheck();
+  await clickNow(page, 'Back');
+  files = await fileButtons(page);
+  check('e. and turned off again, File 1 alone', files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
+
+  check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+  console.log(`     (the suite: ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  await browser.close();
+  process.exit(finish());
+})().catch((e) => {
+  console.log(`FAIL the suite stopped: ${e.message}`);
+  process.exit(1);
+});

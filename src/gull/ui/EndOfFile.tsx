@@ -178,7 +178,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               </span>
             </span>
           </div>
-          {lost && <p className="gb-approach">The operation was lost. The operative was not. Nothing is filed, and the dispatch will be on that table again tomorrow.</p>}
+          {/* handoff: qa. Each file's own line (story/mN.ts `lost`): File 1's dispatch and table were shown for every file. */}
+          {lost && <p className="gb-approach">{STORY[r.missionId as keyof typeof STORY]?.lost ?? 'The operation was lost. The operative was not. Nothing is filed.'}</p>}
           {!lost && r.approach && (
             <p className="gb-approach" data-approach={r.approach.id}>
               <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
