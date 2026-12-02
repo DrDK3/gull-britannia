@@ -39,6 +39,7 @@ import { RoadNetwork } from './roads';
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
+import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -556,6 +557,8 @@ export class DartScene {
     // in Dartmouth), the hidden building or wall is left out. Drawn, two surfaces in one place take turns to show as
     // the view moves (owner, 11 Nov 2026: "flickering on BRNC").
     const cover = buildingCover(f.buildings);
+    const roadNet = this.roadNet;
+    const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => this.groundAt(e, n) };
     f.buildings.forEach((bData, idx) => {
       const ring = bData.r;
       if (ring.length < 3) return;
@@ -646,12 +649,19 @@ export class DartScene {
       // Roof: from the data (gable along the ridge bearing, hip, flat), else the older rule (hip on small simple
       // footprints).
       const shape = b.s ?? (!landmark && pts.length <= 8 && Math.abs(area) / 2 <= 400 && b.t - b.b >= 3.5 && b.c !== 'garage' ? 'h' : 'f');
-      const eaves = b.s ? (b.e ?? b.t) : b.t;
-      const wallH = eaves - b.b;
+      const eaves0 = b.s ? (b.e ?? b.t) : b.t;
       // Storeys from the data's floor count when there is one: the window grid is scaled to them.
-      const storeyScale = b.f ? STOREY_M / Math.max(2.4, wallH / b.f) : 1;
+      const storeyScale = b.f ? STOREY_M / Math.max(2.4, (eaves0 - b.b) / b.f) : 1;
+      // How the building meets its street (src/render/fabric/streetFit.ts): storeys counted from the pavement at its
+      // street front, the house raised where its front would otherwise have its eaves at the pavement, walls down to
+      // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
+      const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts));
+      if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
+      const eaves = eaves0 + fit.lift;
+      const datum = fit.datum;
+      const foot = fit.foot;
 
-      const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean) => {
+      const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean, edge = -1) => {
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
         if (cover.wallHidden(idx, p0, p1, Math.max(top0, top1))) return;
@@ -659,19 +669,47 @@ export class DartScene {
         const nz = (p1[0] - p0[0]) / len;
         const u0 = len < WINDOW_BAY_M ? (WINDOW_BAY_M - len) / 2 : -(len % WINDOW_BAY_M) / 2;
         const flag = windows ? winFlag : 0;
-        // The ground along the wall (above the base): no window is drawn that would start below it.
-        const g0 = Math.max(0, this.groundAt(p0[0], p0[1]) - b.b) * storeyScale;
-        const g1 = Math.max(0, this.groundAt(p1[0], p1[1]) - b.b) * storeyScale;
-        const quad: [number, number, number, number, number, number][] = [
-          [p0[0], b.b, -p0[1], u0, 0, g0], [p1[0], b.b, -p1[1], u0 + len, 0, g1], [p1[0], top1, -p1[1], u0 + len, top1 - b.b, g1],
-          [p0[0], b.b, -p0[1], u0, 0, g0], [p1[0], top1, -p1[1], u0 + len, top1 - b.b, g1], [p0[0], top0, -p0[1], u0, top0 - b.b, g0],
-        ];
-        for (const [x, y, z, u, h, g] of quad) {
-          T.pos.push(x, y, z);
-          T.nor.push(nx, 0, nz);
-          T.col.push(...wall);
-          T.wall.push(u, h * storeyScale, wallH * storeyScale, flag);
-          T.gnd.push(g);
+        const street = edge >= 0 && fit.faces[edge]?.street ? 1 : 0;
+        // The ground the wall faces along its length (relative to the datum, in storey units): the wall is drawn in
+        // pieces between the profile's points, so no window is drawn that the ground would cut and doors stand on it.
+        const profile: [number, number][] = windows ? faceProfile(surfaces, p0, p1) : [[0, foot], [1, foot]];
+        // Front doors (src/render/fabric/streetFit.ts doorBays): where the ground lets one stand, about every other
+        // bay on a street face and one in seven elsewhere, and always one on the main street front. A bit per bay
+        // (bit k for the k-th bay from the wall's start; the shader reads bit bay + 1).
+        let doors = 0;
+        if (windows) {
+          const ok = doorBays(profile, len, datum, eaves);
+          const first = Math.floor(u0 / WINDOW_BAY_M);
+          const odds = street ? 0.45 : 0.14;
+          let chosen = ok.filter((k) => hash01(idx * 131 + edge, k) < odds);
+          if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(idx, edge) * ok.length)]!];
+          for (const k of chosen) if (k + first + 1 >= 0 && k + first + 1 < 23) doors += 2 ** (k + first + 1);
+        }
+        const zTop = Math.max(0.5, eaves - datum) * storeyScale;
+        for (let k = 1; k < profile.length; k++) {
+          const [fa, ga] = profile[k - 1]!;
+          const [fb, gb] = profile[k]!;
+          const qa: [number, number] = [p0[0] + (p1[0] - p0[0]) * fa, p0[1] + (p1[1] - p0[1]) * fa];
+          const qb: [number, number] = [p0[0] + (p1[0] - p0[0]) * fb, p0[1] + (p1[1] - p0[1]) * fb];
+          const ta = top0 + (top1 - top0) * fa;
+          const tb = top0 + (top1 - top0) * fb;
+          const ua = u0 + len * fa;
+          const ub = u0 + len * fb;
+          const gA = (ga - datum) * storeyScale;
+          const gB = (gb - datum) * storeyScale;
+          // The ground's slope along the wall (storey units per m along it), so a window's whole width is tested.
+          const slope = ub - ua > 1e-6 ? (gB - gA) / (ub - ua) : 0;
+          const quad: [number, number, number, number, number][] = [
+            [qa[0], foot, qa[1], ua, gA], [qb[0], foot, qb[1], ub, gB], [qb[0], tb, qb[1], ub, gB],
+            [qa[0], foot, qa[1], ua, gA], [qb[0], tb, qb[1], ub, gB], [qa[0], ta, qa[1], ua, gA],
+          ];
+          for (const [x, y, z, u, g] of quad) {
+            T.pos.push(x, y, -z);
+            T.nor.push(nx, 0, nz);
+            T.col.push(...wall);
+            T.wall.push(u, (y - datum) * storeyScale, zTop, flag);
+            T.gnd.push(g, slope, doors);
+          }
         }
       };
       const tri = (a: number[], b2: number[], c: number[], colour = roof) => {
@@ -689,7 +727,7 @@ export class DartScene {
           T.nor.push(nrm.x, nrm.y, nrm.z);
           T.col.push(...colour);
           T.wall.push(0, 0, 0, 0);
-          T.gnd.push(0);
+          T.gnd.push(0, 0, 0);
         }
       };
       const flatTop = (poly: [number, number][], height: (p: [number, number]) => number) => {
@@ -722,7 +760,7 @@ export class DartScene {
             T.nor.push(0, 0.2, 0);
             T.col.push(...wall);
             T.wall.push(0, 0, 0, 0);
-            T.gnd.push(0);
+            T.gnd.push(0, 0, 0);
           }
         }
         tri([c[0]![0], top, -c[0]![1]], [c[1]![0], top, -c[1]![1]], [c[2]![0], top, -c[2]![1]], lin(0x3a3633));
@@ -742,7 +780,7 @@ export class DartScene {
         const outer = simplifyRing(pts);
         let inner: [number, number][] | undefined;
         for (const d of [6, 4, 2.5]) if ((inner = insetRingAdaptive(outer, d))) break;
-        for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, eavesP, eavesP, !party(i));
+        for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, eavesP, eavesP, !party(i), i);
         if (look.parapet === 'cornice-balustrade') corniceBalustrade(kit, pts as [number, number][], eavesP, 0xe6e0d0);
         if (inner) {
           flatTop(pts as [number, number][], () => eavesP - 0.05);
@@ -788,7 +826,7 @@ export class DartScene {
           for (let i = 0; i < aug.length; i++) {
             const a = aug[i]!;
             const c = aug[(i + 1) % aug.length]!;
-            emitWall(a.p, c.p, h(a.p), h(c.p), !party(a.edge));
+            emitWall(a.p, c.p, h(a.p), h(c.p), !party(a.edge), a.edge);
           }
           for (const side of [-1, 1]) {
             const poly = aug.filter((x) => x.ridge || Math.sign(vOf(x.p) - vMid) === side).map((x) => x.p);
@@ -824,7 +862,7 @@ export class DartScene {
           const at: [number, number] = span > 1.5 ? [r0[0] + along[0] * 0.8, r0[1] + along[1] * 0.8] : r0;
           chimney(at, along, top + rise - 0.8, top + rise + 1.0);
         }
-        for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, top, top, !party(i));
+        for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, top, top, !party(i), i);
         for (let i = 0; i < pts.length; i++) {
           const p0 = pts[i]!;
           const p1 = pts[(i + 1) % pts.length]!;
@@ -839,7 +877,7 @@ export class DartScene {
         }
         return;
       }
-      for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i));
+      for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i), i);
       flatTop(pts, () => b.t);
     });
     const mat = buildingMaterial(this.buildingUniforms);
@@ -849,7 +887,7 @@ export class DartScene {
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(t.nor, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(t.col, 3));
       geo.setAttribute('aWall', new THREE.Float32BufferAttribute(t.wall, 4));
-      geo.setAttribute('aGround', new THREE.Float32BufferAttribute(t.gnd, 1));
+      geo.setAttribute('aGround', new THREE.Float32BufferAttribute(t.gnd, 3));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -1345,7 +1383,7 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = uniforms.uNight;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute float aGround;\nvarying vec4 vWall;\nvarying float vGround;\nvarying vec3 vBWorld;\nvarying vec3 vBNormal;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute vec3 aGround;\nvarying vec4 vWall;\nvarying vec3 vGround;\nvarying vec3 vBWorld;\nvarying vec3 vBNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvGround = aGround;\nvBWorld = transformed;\nvBNormal = objectNormal;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -1353,7 +1391,7 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
         `#include <common>
         uniform float uNight;
         varying vec4 vWall;
-        varying float vGround;
+        varying vec3 vGround;
         varying vec3 vBWorld;
         varying vec3 vBNormal;
         float bHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -1405,7 +1443,8 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
           float wu = max(fwidth(cu), 1e-4);
           float wv = max(fwidth(cv), 1e-4);
           float far = smoothstep(0.1, 0.3, max(wu, wv));
-          float seed = fract(vWall.w) * 61.0;
+          // Quantised: a hash of an interpolated value would differ pixel to pixel (speckled doors).
+          float seed = floor(fract(vWall.w) * 100.0 + 0.5) * 0.61;
           // Tall sash windows with thick white frames (the photographs): about 1.1 m wide and 1.9 m tall.
           vec4 r = vec4(0.32, 0.68, 0.17, 0.85);
           float fw = 0.045;
@@ -1413,12 +1452,16 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
           else if (wstyle > 2.5 && wstyle < 3.5) { r = vec4(0.47, 0.53, 0.35, 0.72); fw = 0.0; }
           else if (wstyle > 3.5 && wstyle < 4.5) { r = vec4(0.3, 0.7, 0.3, 0.8); fw = 0.03; }
           else if (wstyle > 4.5 && wstyle < 5.5) { r = vec4(0.06, 0.94, 0.12, 0.92); fw = 0.015; }
-          bool shopFloor = shopStyle && storey < 0.5;
+          bool shopFloor = shopStyle && abs(storey) < 0.5;
           if (shopFloor) { r = vec4(0.08, 0.92, 0.08, 0.66); fw = 0.02; }
           // Whole windows only, starting at least 0.4 m above the ground along the wall (hillside walls).
-          float sill = (storey + 0.3) * ${STOREY_M.toFixed(1)};
-          float lowest = shopFloor ? 0.2 : 0.7;
-          float ok = step(lowest, vWall.y) * step(vWall.y, vWall.z - 0.5) * step(vGround + (shopFloor ? 0.0 : 0.4), sill);
+          // Storeys are counted from the building's datum (its street's pavement: src/render/fabric/streetFit.ts);
+          // vGround is the ground the wall faces (x, relative to the datum) and its slope along the wall (y). A window
+          // is drawn whole or not at all: its sill clear of the ground at both its edges, its head under the eaves.
+          float sill = (storey + r.z) * ${STOREY_M.toFixed(1)};
+          float gL = vGround.x + vGround.y * ((bay + r.x) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
+          float gR = vGround.x + vGround.y * ((bay + r.y) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
+          float ok = step(vWall.y, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${STOREY_M.toFixed(1)}, vWall.z - 0.25);
           float outerA = (r.y - r.x) * (r.w - r.z);
           float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fw, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
           float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
@@ -1435,10 +1478,22 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
           float frame = max(inWin - glass, 0.0);
           // A door on some ground-floor bays where the ground is level (painted: blue, green, red, black).
           float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
-          float door = (wstyle < 1.5 || wstyle > 3.5 && wstyle < 4.5) ? step(doorHash, 0.16) * step(storey, 0.5) * step(abs(vGround), 0.35) * mix(aaBox(fu, 0.36, 0.64, wu) * aaBox(fv, -1.0, 0.72, wv), 0.2, far) * step(vWall.y, vWall.z - 0.5) : 0.0;
-          inWin *= 1.0 - door;
-          glass *= 1.0 - door;
-          frame *= 1.0 - door;
+          // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the door
+          // from the ground floor's floor (the datum, y = 0) up, and stone steps from the ground at its middle up to it.
+          float gD = vGround.x + vGround.y * ((bay + 0.5) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
+          float doorBit = mod(floor((vGround.z + 0.5) / exp2(bay + 1.0)), 2.0);
+          float doorBay = (wstyle < 1.5 || wstyle > 3.5 && wstyle < 4.5) ? step(0.5, doorBit) * step(-0.5, bay) : 0.0;
+          float doorH = 0.72 * ${STOREY_M.toFixed(1)};
+          float doorBox = aaBox(fu, 0.36, 0.64, wu) * aaBox(vWall.y, 0.0, doorH, wv * ${STOREY_M.toFixed(1)});
+          float door = doorBay * mix(doorBox, 0.2 * step(vWall.y, doorH) * step(0.0, vWall.y), far);
+          float steps = doorBay * aaBox(fu, 0.33, 0.67, wu) * step(gD - 0.05, vWall.y) * step(vWall.y, 0.0);
+          // The ground-floor window of a door's bay gives way to the door, its fanlight and its surround.
+          float doorStorey = doorBay * step(abs(storey), 0.5) * step(-0.3, vWall.y);
+          float fan = doorStorey * aaBox(fu, 0.37, 0.63, wu) * aaBox(vWall.y, doorH + 0.06, doorH + 0.38, wv * ${STOREY_M.toFixed(1)});
+          float surround = doorStorey * aaBox(fu, 0.33, 0.67, wu) * aaBox(vWall.y, 0.0, doorH + 0.44, wv * ${STOREY_M.toFixed(1)});
+          inWin = mix(inWin * (1.0 - doorStorey), surround, doorStorey * (1.0 - far));
+          glass = mix(glass * (1.0 - doorStorey), fan, doorStorey * (1.0 - far));
+          frame = max(inWin - glass - door, 0.0);
           vec3 stoneCol = vec3(0.62, 0.6, 0.55);
           vec3 frameCol = wstyle > 3.5 && wstyle < 4.5 ? stoneCol : (wstyle > 4.5 && wstyle < 5.5 ? vec3(0.18, 0.19, 0.2) : vec3(0.92, 0.92, 0.9));
           // A front hung with slate above the ground floor: grey slates in narrow courses.
@@ -1495,6 +1550,7 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
           vec3 glassCol = mix(vec3(0.03, 0.035, 0.042), skyIn * 0.85, 0.1 + 0.6 * fres);
           glassCol *= 1.0 - 0.35 * aaBox(fv, r.w - fw * 1.4 - 0.05, r.w - fw * 1.4, wv) * (1.0 - far);
           diffuseColor.rgb = mix(diffuseColor.rgb, doorCol, door);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.38) * (0.8 + 0.2 * step(0.2, fract(vWall.y / 0.17))), steps * (1.0 - far));
           // Navy-painted surrounds about the upper windows (a band about 15 cm wide, E).
           if (navy && !shopFloor) {
             float sur = aaBox(fu, r.x - 0.05, r.y + 0.05, wu) * aaBox(fv, r.z - 0.055, r.w + 0.055, wv);
@@ -1517,7 +1573,7 @@ function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshSt
         } else if (vWall.z > 0.0) {
           // Walls: the render's texture, darker towards the foot (splash and shade).
           diffuseColor.rgb *= 0.94 + 0.08 * bHash(floor(vBWorld.xz * 6.0 + vBWorld.y * 3.0));
-          diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(max(vGround, 0.0) - 0.1, max(vGround, 0.0) + 1.6, vWall.y);
+          diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(vGround.x - 0.1, vGround.x + 1.6, vWall.y);
         }`,
       );
   };
