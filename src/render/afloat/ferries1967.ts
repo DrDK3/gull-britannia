@@ -381,13 +381,13 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   kit.box(2 * aw + 0.2, 0.04, a1 - a0 + 0.3, VMAT.canvas, K67.awning, 0, top + 0.02, (a0 + a1) / 2);
   // Tyres along her sides for the quay wall, lifebuoys.
   for (const s of [-1, 1]) {
-    for (let z = -L * 0.3; z < L * 0.4; z += 2.6) kit.add(new THREE.TorusGeometry(0.3, 0.11, 6, 12), VMAT.rubber, undefined, place(s * (h.half(z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
+    for (let z = -L * 0.12; z < L * 0.4; z += 2.6) kit.add(new THREE.TorusGeometry(0.3, 0.11, 6, 12), VMAT.rubber, undefined, place(s * (h.half(z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
     lifebuoy(kit, s * (h.deckHalf(fz) - 0.05), fy + 1.0, fz + fl / 2 + 0.2, s);
   }
   ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
   g.add(kit.build(big ? 'river-cruiser' : 'river-boat'));
   // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
-  if (name) nameOnHull(g, h, name, -L * 0.32, { width: Math.min(6, L * 0.22), height: 0.5, drop: 0.5, colour: '#1a1a1a' });
+  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.45, drop: 0.35, colour: '#1a1a1a' });
   // The pennant at the masthead, flying aft.
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());
   pen.position.set(0, mastTop, wz + 0.3);
