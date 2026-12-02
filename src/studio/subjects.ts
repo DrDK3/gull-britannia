@@ -19,6 +19,11 @@ import { PropShop, boatTexts, buildArtProp, buildBoat, lampGlassMaterial, propTe
 import { ANNEX_A } from '../gull/game/m3';
 import { BOAT_FLOAT_MUD, MudFlat } from '../gull/view/mud';
 import { Effects, LampGlows } from '../gull/view/effects';
+import { M4_PROPS, buildM4Prop, syncM4Prop } from '../gull/view/m4props';
+import { M5_PROPS, buildM5Prop, syncM5Prop } from '../gull/view/m5props';
+import { buildM6Prop, syncM6Prop } from '../gull/view/m6props';
+import { PLANK as M4PLANK } from '../gull/game/m4boat';
+import type { Prop } from '../gull/game/mission';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -487,6 +492,49 @@ function fxSubject(kind: string, t: number): Subject {
   };
 }
 
+// ------------------------------------------------------------------ the set pieces of Files 4 to 6
+
+/**
+ * A set piece of Files 4 to 6 (m4props.ts, m5props.ts, m6props.ts): set:<kind>, with the data its file gives it.
+ * Poses: `night` (lamps lit, as at the end of File 6), `under_way` (S-197 in File 6, no inside), `hatch_shut`,
+ * `samovar` (knocked over), `turn` (paddles and wheels turned a little), `up` (the boom raised).
+ */
+function setSubject(kind: string, pose: string): Subject {
+  const data: Record<string, unknown> = { hatch: pose !== 'hatch_shut', bridge: true, samovar: pose === 'samovar', lever: false, wheel: true, len: 60, wid: 6, plank: M4PLANK, n: 24 };
+  if (kind === 'submarine' && pose === 'under_way') data['under_way'] = true;
+  if (kind === 'floating_bridge') Object.assign(data, { paddle: pose === 'turn' ? 0.7 : 0, rampK: true, rampD: false, splats: [] });
+  if (kind === 'paddle_steamer') data['name'] = 'KINGSWEAR CASTLE';
+  if (kind === 'launch') data['name'] = 'THE DARTMOUTH BELLE';
+  if (kind === 'boom') Object.assign(data, { len: 60, up: pose === 'up' ? 1 : 0.6 });
+  if (kind === 'searchlight') Object.assign(data, { on: true, yaw: 0, pitch: -0.12, lo: -0.16, hi: -0.08, len: 140, half: 0.035 });
+  if (kind === 'jetty_rail') data['len'] = 10;
+  const p = { id: kind, kind, pos: { e: 0, n: 0, h: 0 }, yaw: 0, data } as unknown as Prop;
+  const object = new THREE.Group();
+  const made = M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
+  object.add(made);
+  const lit = pose === 'night' ? 1 : 0;
+  const sync = (dt: number, camera: THREE.Camera) => {
+    if (M4_PROPS.has(kind)) syncM4Prop(made, p, dt);
+    else if (M5_PROPS.has(kind)) syncM5Prop(made, p, dt);
+    else syncM6Prop(made, p, dt, lit, camera);
+  };
+  object.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(made);
+  const centre = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(0.5, box.getSize(new THREE.Vector3()).length() / 2);
+  let done = false;
+  return {
+    object,
+    centre,
+    radius,
+    beforeDraw(camera) {
+      if (!done) for (let i = 0; i < 90; i++) sync(1 / 30, camera);
+      done = true;
+      sync(0, camera);
+    },
+  };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -500,6 +548,7 @@ export const SUBJECTS: Record<string, Maker> = {
   mud: (_pose, _t, arg) => mudSubject(arg),
   prop: (pose, _t, arg) => propSubject(arg, pose),
   fx: (_pose, t, arg) => fxSubject(arg, t),
+  set: (pose, _t, arg) => setSubject(arg, pose),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {

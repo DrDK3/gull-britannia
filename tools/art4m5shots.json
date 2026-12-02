@@ -1,0 +1,79 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.startOperation('m5'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, w: g.mission.watch, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, until(t) { this.run(Math.max(0, Math.round((t - g.mission.elapsed) * 60))); this.refresh(); return g.mission.elapsed; }, onDeck(x, c, yaw, pitch) { g.setCamera('chase'); const p = this.w.at(x, c, 0); g.mission.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.32 }, yaw, pitch ?? -0.15); this.run(40); return 'stood'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const pp = m.perches.find((x) => x.id === id); m.gull.spawn({ e: pp.pos.e, n: pp.pos.n, h: pp.pos.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = pp; this.run(40); return id; }, toward(id, p) { const q = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(p.e - q.e, p.n - q.n); }, ferry(x, c, up) { return this.w.at(x ?? 0, c ?? 0, up ?? 0); }, cam(p, t) { g.view.freeCamera(p, t); }, refresh() { g.view.setWeather(g.sceneWeather()); } }; S.m.gull.pitch = -0.2; S.run(150); S.refresh();  S.calls = function () { const r = this.g.view.renderer; return new Promise((res) => { let a = 0; requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { a = r.info.render.calls; requestAnimationFrame(() => { const c = r.info.render.calls - a; r.info.autoReset = true; res(c); }); }); })); }); }; 'opening'",
+  "wait": 3000,
+  "shot": "m5_opening_mist"
+ },
+ {
+  "eval": "S.perch('inn', S.toward('inn', S.ferry()), -0.2)",
+  "wait": 3000,
+  "shot": "m5_perch_inn"
+ },
+ {
+  "eval": "S.m.interact(); S.run(10); S.until(155); S.perch('tower', S.toward('tower', S.m.circle.pos), -0.55)",
+  "wait": 3000,
+  "shot": "m5_perch_tower"
+ },
+ {
+  "eval": "S.perch('paddlebox', S.toward('paddlebox', S.ferry(8, 0)), -0.35)",
+  "wait": 3000,
+  "shot": "m5_perch_paddlebox"
+ },
+ {
+  "eval": "const c = S.m.circle.pos; S.m.gull.spawn({ e: c.e, n: c.n, h: c.h + 0.32 }, 0); S.run(20); S.m.interact(); S.run(30); S.onDeck(-1.5, 1.4, S.toward('paddlebox', S.ferry(-12, 0)), -0.2); S.run(60 * 3); const v = S.w.voronova.pos; const k = S.ferry(-7, 4.5, 6.5); const c2 = S.m.circle.pos; S.cam([k.e, k.n, k.h], [(v.e + c2.e) / 2, (v.n + c2.n) / 2, v.h + 0.8]); 'set piece ' + S.m.exchanged",
+  "wait": 3000,
+  "shot": "m5_exchange"
+ },
+ {
+  "eval": "S.onDeck(-7, 4.5, S.toward('paddlebox', S.ferry(14, -2)), -0.12); 'aboard'",
+  "wait": 9000,
+  "shot": "m5_ferry_mid_river"
+ },
+ {
+  "eval": "S.calls().then((c) => 'm5_ferry_mid_river calls ' + c)"
+ },
+ {
+  "eval": "const f = S.ferry(0, 0, 0); const k = S.ferry(-30, 26, 10); S.cam([k.e, k.n, k.h], [f.e, f.n, f.h + 1.5]); 'ferry from off'",
+  "wait": 4000,
+  "shot": "m5_ferry_from_off"
+ },
+ {
+  "eval": "for (const g of [S.w.voronova, S.w.krull]) g.tagged = true; const f = S.ferry(2, 0, 0); const k = S.ferry(-16, 9, 9); S.cam([k.e, k.n, k.h], [f.e, f.n, f.h + 1]); 'cast'",
+  "wait": 3000,
+  "shot": "m5_cast_at_work"
+ },
+ {
+  "eval": "S.until(177); const d = S.w.krull.pos; const k = S.ferry(3, 4.5, 3); S.cam([k.e, k.n, k.h], [d.e, d.n, d.h + 1.3]); 'padre ' + S.w.dog.doing"
+ },
+ {
+  "eval": "S.until(260); const d = S.w.dog.pos; S.cam([d.e + 1.8, d.n - 1.6, d.h + 0.9], [d.e, d.n, d.h + 0.2]); 'dog ' + S.w.dog.doing"
+ },
+ {
+  "eval": "S.until(395); S.perch('gate', S.toward('gate', S.ferry(10, 0)), -0.25)",
+  "wait": 3000,
+  "shot": "m5_perch_gate"
+ },
+ {
+  "eval": "for (let i = 0; i < 60 * 40 && !S.w.gateHold; i++) S.run(1); S.run(60); const d = S.w.dog.pos; const b = S.w.borovsky.pos; S.cam([d.e - 3.5, d.n - 4.5, d.h + 2.2], [(d.e + b.e) / 2, (d.n + b.n) / 2, d.h + 0.6]); 'gate ' + S.w.gateHold"
+ },
+ {
+  "eval": "S.perch('halt', S.toward('halt', S.w.dog.pos), -0.3)",
+  "wait": 3000,
+  "shot": "m5_perch_halt"
+ },
+ {
+  "eval": "const p = S.m.perches.find((x) => x.id === 'halt').pos; S.cam([p.e + 9, p.n - 10, p.h + 3], [p.e - 1, p.n + 2, p.h + 1]); 'halt'",
+  "wait": 4000,
+  "shot": "m5_halt"
+ },
+ {
+  "eval": "S.until(632); const p = S.m.perches.find((x) => x.id === 'halt').pos; S.cam([p.e + 22, p.n - 26, p.h + 7], [p.e - 2, p.n + 4, p.h]); 'train ' + S.w.trainIn",
+  "wait": 4000,
+  "shot": "m5_the_0705"
+ },
+ {
+  "eval": "const t = S.m.props.find((p) => p.kind === 'dmu').pos; S.cam([t.e + 12, t.n - 14, t.h + 4], [t.e, t.n, t.h + 2]); 'train close'",
+  "wait": 4000,
+  "shot": "m5_train_close"
+ }
+]

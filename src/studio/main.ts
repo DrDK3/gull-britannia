@@ -174,6 +174,17 @@ function aim(view: string, s: Subject, aspect: number): void {
   let d = fit;
   wall.position.set(c.x, 15, c.z + 3.5);
   wall.rotation.y = 0;
+  if (view.startsWith('at:')) {
+    // A camera placed by hand (the set pieces): at:x,y,z,tx,ty,tz[,fov], in the subject's frame.
+    const [x = 0, y = 0, z = 0, tx = 0, ty = 0, tz = 0, fov = 70] = view.slice(3).split(',').map(Number);
+    camera.fov = fov;
+    camera.position.set(x, y, z);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(tx, ty, tz);
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    return;
+  }
   switch (view) {
     case 'front':
       dir.set(0, 0.08, -1);
