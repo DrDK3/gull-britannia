@@ -2,12 +2,18 @@
 //
 //  l1. On a phone (390×844, touch), the landing page comes up and nothing under geo/ is fetched until "Try anyway";
 //      it passes axe; "Copy the link" puts the game's address on the clipboard; "Try anyway" then loads the town.
+//  l2. The review, lost and won, copies a line of text and saves a 1200×630 PNG card with the right words on it;
+//      Form 7G saves the whole file; both pass axe with the share row on them.
+//
+// SHOTS=<dir> keeps the landing page's first screen and the saved cards there.
 //
 //   node tests/e2e/launch.e2e.cjs <url>
-const { launch, tally, waitFor, scanner } = require('./lib.cjs');
+const fs = require('fs');
+const { launch, openGame, tally, waitFor, waitGate, waitScreen, clickNow, drawn, scanner, sheetIs } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
+let saved = 0;
 
 (async () => {
   const browser = await launch();
@@ -53,6 +59,72 @@ const { check, finish } = tally();
     check('l1. phone: "Try anyway" starts the game, and only then the town is fetched', loading && fetched && geo().length > 0, `${geo().length} geo requests`);
     check('l1. phone: no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
     await context.close();
+  }
+
+  // ------------------------------------------------------------------ l2. sharing a result
+  {
+    const { page, errors } = await openGame(browser, url, { width: 1280, height: 720 });
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(url).origin });
+    const scan = scanner(page, check, 'l2.');
+    await drawn(page, 2);
+    /** Save a card with the button, and read what was downloaded: its size, from the PNG's header, and its texts. */
+    const save = async (label) => {
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), clickNow(page, label)]);
+      const file = await dl.path();
+      const png = fs.readFileSync(file);
+      if (process.env.SHOTS) fs.copyFileSync(file, `${process.env.SHOTS}/card_${++saved}_${dl.suggestedFilename()}`);
+      const card = await waitFor(page, () => window.__gull.lastCard, null, 10000);
+      return { name: dl.suggestedFilename(), png: png.slice(1, 4).toString() === 'PNG', w: png.readUInt32BE(16), h: png.readUInt32BE(20), bytes: png.length, texts: card ? card.texts.join(' | ') : '' };
+    };
+    const end = async (won) => {
+      await page.evaluate((w) => {
+        const g = window.__gull.game;
+        g.frozen = true;
+        const m = g.mission;
+        if (w) {
+          m.skipTutorial();
+          m.delivered = true;
+          m.lunchDone = true;
+        } else m.compromise(0.2);
+        for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60);
+      }, won);
+      await waitScreen(page, 'results', 15000);
+      await clickNow(page, 'Skip to the review');
+      await sheetIs(page, 'review');
+    };
+
+    await page.evaluate(() => {
+      const g = window.__gull.game;
+      g.startOperation('m1');
+      g.begin('keys');
+    });
+    await waitGate(page, 'flying');
+    await end(false);
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await clickNow(page, 'Copy result');
+    let clip = await waitFor(page, () => navigator.clipboard.readText(), null, 5000);
+    check('l2. compromised: "Copy result" puts a dry line on the clipboard', /^Form G\/17b\. File 1: .+\. Compromised at \d+:\d\d\. The operative was not\. Nothing filed\. https:\/\/\S+$/.test(clip || ''), clip);
+    let card = await save('Save card');
+    check('l2. compromised: "Save card" downloads a 1200×630 PNG saying NOT FILED', card.png && card.w === 1200 && card.h === 630 && /NOT FILED/.test(card.texts) && /Compromised/.test(card.texts), `${card.name} ${card.w}×${card.h} ${card.bytes} B: ${card.texts.slice(0, 160)}`);
+    await clickNow(page, 'Try again');
+    await waitGate(page, 'flying');
+    await end(true);
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await clickNow(page, 'Copy result');
+    clip = await waitFor(page, () => navigator.clipboard.readText(), null, 5000);
+    check('l2. complete: "Copy result" gives the file, approach and grade, time, best citation and link', /^Form G\/17b\. File 1: [^.]+\. Ghost, [A-D]\+?, in \d+:\d\d\. Cited: [^.]+\. https:\/\/\S+gull-britannia\/$/.test(clip || '') && !/[!\u{1F300}-\u{1FAFF}]/u.test(clip), clip);
+    const said = await page.textContent('.gb-share-said');
+    check('l2. the copy is confirmed in words', /Copied/.test(said ?? ''), said);
+    card = await save('Save card');
+    check('l2. complete: "Save card" downloads a 1200×630 PNG with the file, grade, approach, a citation and Mother’s note', card.png && card.w === 1200 && card.h === 630 && card.bytes > 20000 && /File 1/.test(card.texts) && /Approach: Ghost/.test(card.texts) && /CITATION/.test(card.texts) && /drdk3\.github\.io\/gull-britannia/.test(card.texts) && card.name === 'gull-britannia-file-1-' + card.name.slice(22), `${card.name} ${card.w}×${card.h} ${card.bytes} B: ${card.texts.slice(0, 200)}`);
+    await scan('review with the share row');
+    await clickNow(page, 'Form 7G');
+    await sheetIs(page, 'form');
+    card = await save('Save the whole file');
+    check('l2. Form 7G: "Save the whole file" downloads a 1200×630 PNG of the campaign', card.png && card.w === 1200 && card.h === 630 && /Operative SCRUMPY/.test(card.texts) && /File 1: /.test(card.texts) && /File 6: /.test(card.texts), `${card.name} ${card.w}×${card.h}: ${card.texts.slice(0, 200)}`);
+    await scan('Form 7G with the share row');
+    check('l2. no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+    await page.context().close();
   }
 
   await browser.close();

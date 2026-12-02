@@ -8,13 +8,17 @@
  * And Form 7G, the operative's personnel file: from the review and from the title menu.
  */
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
+import { SITE_URL } from '../app/config';
+import { campaignResult, cardFileName, fileName, shareResult, shareText } from '../app/share';
 import type { GameState, GullGame } from '../app/game';
 import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime } from '../game/mission';
 import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
+import { ShareRow } from './Share';
 
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
 
@@ -153,6 +157,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
   const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
+  const share = shareResult(r, rec, SITE_URL);
   return (
     <Sheet
       key="review"
@@ -179,6 +184,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
             </p>
           )}
+          {/* launch: the way out. A line for the clipboard and a card to save, won or lost. */}
+          <ShareRow text={shareText(share)} card={() => ({ kind: 'file', result: share })} fileName={cardFileName(fileName(share))} onShared={(w) => track(w === 'copied' ? 'share-copied' : 'card-saved', { file: r.missionId })} />
           <table>
             <tbody>
               {r.lines.map(([label, pts], i) => (
@@ -333,9 +340,12 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
         </>
       }
       foot={
-        <button className="gb-primary" data-autofocus onClick={onClose}>
-          Close the file
-        </button>
+        <>
+          <button className="gb-primary" data-autofocus onClick={onClose}>
+            Close the file
+          </button>
+          {played.length > 0 && <ShareRow card={() => ({ kind: 'campaign', result: campaignResult(f, st.saved.best, st.saved.done, SITE_URL) })} fileName={cardFileName('Form 7G')} saveLabel="Save the whole file" onShared={() => track('card-saved', { file: 'form7g' })} />}
+        </>
       }
     />
   );
