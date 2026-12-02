@@ -1,0 +1,308 @@
+import * as THREE from 'three';
+
+/**
+ * Small geometry kit for the 1967 street (vehicles, furniture): parts with a role (which fixes their colour, or lets
+ * the instance's paint show), profile extrusions in a vehicle's side view, struts, and the merge into one
+ * non-indexed geometry with `color` and `aPaint` (1 where the instance colour shows) that every street mesh shares.
+ *
+ * Frame: x across (centred, +x to the right of travel), y up from the ground, z along with the nose at -z. Side
+ * profiles are written as [z from the nose, y] pairs.
+ */
+
+export type Role =
+  | 'body'
+  | 'glass'
+  | 'tyre'
+  | 'trim'
+  | 'light'
+  | 'tail'
+  | 'chrome'
+  | 'plate'
+  | 'cream'
+  | 'wood'
+  | 'canvas'
+  | 'black'
+  | 'load'
+  | 'white'
+  | 'flash'
+  | 'seat'
+  | 'amber';
+
+/** Fixed colours (sRGB hex) for every role but the body, which takes the instance's paint. */
+export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
+  glass: 0x1d242b,
+  tyre: 0x161616,
+  trim: 0x2b2d30,
+  light: 0xefede4,
+  tail: 0x9c1d1a,
+  chrome: 0xc9ccd0,
+  plate: 0x111214,
+  cream: 0xe6dcbc,
+  wood: 0xa8743c,
+  canvas: 0x6f6b52,
+  black: 0x1b1c1e,
+  load: 0x26231f,
+  white: 0xf2f0ea,
+  flash: 0x6a1f24,
+  seat: 0x5a3a2a,
+  amber: 0xf2a32c,
+};
+
+export interface Part {
+  geo: THREE.BufferGeometry;
+  role: Role;
+  /** A fixed colour instead of the role's (furniture). */
+  colour?: number;
+}
+
+/** Collects the parts of one model, with the helpers to place them by distance from the nose. */
+export class Kit {
+  readonly parts: Part[] = [];
+  constructor(
+    /** Length (m): z from the nose runs 0…L. */
+    readonly L: number,
+    readonly W: number,
+    /** The plain version for distance: fewer segments, no small details. */
+    readonly far = false,
+  ) {}
+
+  /** Scene z of a distance from the nose. */
+  z(fromNose: number): number {
+    return fromNose - this.L / 2;
+  }
+
+  add(role: Role, geo: THREE.BufferGeometry, colour?: number): void {
+    this.parts.push({ geo, role, colour });
+  }
+
+  box(role: Role, w: number, h: number, l: number, x: number, y: number, zNose: number, colour?: number): void {
+    this.add(role, new THREE.BoxGeometry(w, h, l).translate(x, y, this.z(zNose)), colour);
+  }
+
+  /** A box both sides at ±x. */
+  pair(role: Role, w: number, h: number, l: number, x: number, y: number, zNose: number, colour?: number): void {
+    this.box(role, w, h, l, -x, y, zNose, colour);
+    this.box(role, w, h, l, x, y, zNose, colour);
+  }
+
+  /** A cylinder along an axis. */
+  cyl(role: Role, r0: number, r1: number, len: number, axis: 'x' | 'y' | 'z', x: number, y: number, zNose: number, seg = 8, colour?: number): void {
+    const g = new THREE.CylinderGeometry(r0, r1, len, this.far ? Math.max(4, Math.round(seg / 2)) : seg, 1);
+    if (axis === 'x') g.rotateZ(Math.PI / 2);
+    if (axis === 'z') g.rotateX(Math.PI / 2);
+    this.add(role, g.translate(x, y, this.z(zNose)), colour);
+  }
+
+  sphere(role: Role, r: number, sx: number, sy: number, sz: number, x: number, y: number, zNose: number, seg = 8, colour?: number): void {
+    const s = this.far ? Math.max(4, Math.round(seg / 2)) : seg;
+    this.add(role, new THREE.SphereGeometry(r, s, Math.max(2, Math.round(s / 2))).scale(sx, sy, sz).translate(x, y, this.z(zNose)), colour);
+  }
+
+  /** A thin bar from (z0, y0) to (z1, y1) in the side view, `w` across at x, `t` thick. */
+  strut(role: Role, z0: number, y0: number, z1: number, y1: number, w: number, t: number, x: number, colour?: number): void {
+    const dz = z1 - z0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dz, dy);
+    const g = new THREE.BoxGeometry(w, len, t).rotateX(Math.atan2(dz, dy)).translate(x, (y0 + y1) / 2, this.z((z0 + z1) / 2));
+    this.add(role, g, colour);
+  }
+
+  /** A side profile extruded across `width`, centred at x (default 0). */
+  profile(role: Role, shape: THREE.Shape, width: number, bevel = 0, x = 0, colour?: number): void {
+    this.add(role, extrudeSide(shape, width, this.L, this.far ? Math.min(bevel, 0.03) : bevel, this.far ? 2 : 5, this.far ? 1 : 2).translate(x, 0, 0), colour);
+  }
+
+  /** A wheel at (x, z) of radius r: tyre and, near, a chrome hubcap on the outside face. */
+  wheel(zNose: number, r: number, x: number, width: number, hub = true): void {
+    this.cyl('tyre', r, r, width, 'x', x, r, zNose, 12);
+    if (hub && !this.far) this.cyl('chrome', r * 0.55, r * 0.55, 0.02, 'x', x + Math.sign(x) * (width / 2 + 0.005), r, zNose, 10);
+  }
+
+  /** Both wheels of an axle. */
+  axle(zNose: number, r: number, track: number, width: number, hub = true): void {
+    this.wheel(zNose, r, -track / 2, width, hub);
+    this.wheel(zNose, r, track / 2, width, hub);
+  }
+
+  /**
+   * A black number plate with silver characters, facing forward (front) or back: the characters are a row of small
+   * blocks (legible as a plate at any distance the game sees it from; no real mark is spelt).
+   */
+  plate(zNose: number, y: number, front: boolean, w = 0.52, h = 0.11, chars = 6): void {
+    const dz = front ? -0.012 : 0.012;
+    this.box('plate', w, h, 0.02, 0, y, zNose);
+    if (this.far) return;
+    const cw = (w - 0.06) / (chars + 1);
+    for (let i = 0; i < chars; i++) {
+      // A gap between the letters and the numbers, as on a plate.
+      const gap = i >= chars / 2 ? cw : 0;
+      this.box('chrome', cw * 0.62, h * 0.62, 0.012, -w / 2 + 0.03 + cw * (i + 0.5) + gap, y, zNose + dz);
+    }
+  }
+
+  /** Round headlamps both sides: a chrome rim and the glass. */
+  headlamps(zNose: number, y: number, x: number, r = 0.09): void {
+    for (const s of [-1, 1]) {
+      this.cyl('chrome', r * 1.12, r * 1.12, 0.06, 'z', s * x, y, zNose + 0.03, 10);
+      this.cyl('light', r, r, 0.02, 'z', s * x, y, zNose - 0.005, 10);
+    }
+  }
+
+  /** A chrome bumper across the front or back with two over-riders and short returns round the corners. */
+  bumper(zNose: number, y: number, width: number, front: boolean, role: Role = 'chrome'): void {
+    const dir = front ? 1 : -1;
+    this.box(role, width, 0.1, 0.08, 0, y, zNose);
+    if (this.far) return;
+    this.pair(role, 0.05, 0.1, 0.22, width / 2 - 0.02, y, zNose + dir * 0.1);
+    this.pair(role, 0.06, 0.2, 0.1, width * 0.28, y + 0.04, zNose - dir * 0.03);
+  }
+}
+
+/** A closed shape from (z, y) points: straight edges, or `crown` (m) to bow the near-level ones (roofs, bonnets). */
+export function polyShape(pts: readonly (readonly [number, number])[], crown = 0): THREE.Shape {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0]![0], pts[0]![1]);
+  for (let i = 1; i <= pts.length; i++) {
+    const [z, y] = pts[i % pts.length]!;
+    const [pz, py] = pts[i - 1]!;
+    if (crown > 0 && Math.abs(y - py) < 0.12 && Math.abs(z - pz) > 0.2) s.quadraticCurveTo((pz + z) / 2, Math.max(py, y) + crown, z, y);
+    else s.lineTo(z, y);
+  }
+  return s;
+}
+
+/** The part of a closed polygon at or above height c (for a roof over a glass cabin). */
+export function clipAbove(pts: readonly (readonly [number, number])[], c: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % pts.length]!;
+    const ain = a[1] >= c;
+    const bin = b[1] >= c;
+    if (ain) out.push([a[0], a[1]]);
+    if (ain !== bin) {
+      const t = (c - a[1]) / (b[1] - a[1]);
+      out.push([a[0] + (b[0] - a[0]) * t, c]);
+    }
+  }
+  return out;
+}
+
+/**
+ * A vehicle body's side shape: the nose rounded from `noseY` up to the top line, along the top line (smoothed),
+ * down the tail, and back along the sill at `sill` with a wheel arch of radius `arch` over each axle.
+ */
+export function bodyShape(top: readonly (readonly [number, number])[], L: number, axles: readonly number[], arch: number, sill: number, opts: { noseY?: number; tailY?: number; smooth?: boolean; archY?: number; start?: number } = {}): THREE.Shape {
+  const smooth = opts.smooth ?? true;
+  const noseY = opts.noseY ?? sill + 0.2;
+  const tailY = opts.tailY ?? sill + 0.2;
+  const archY = opts.archY ?? sill + 0.05;
+  const z0 = opts.start ?? 0;
+  const s = new THREE.Shape();
+  s.moveTo(z0 + 0.1, sill);
+  if (smooth) {
+    s.quadraticCurveTo(z0, sill + 0.03, z0, noseY);
+    s.quadraticCurveTo(z0, top[0]![1], top[0]![0], top[0]![1]);
+  } else {
+    s.lineTo(z0, sill);
+    s.lineTo(z0, noseY);
+    s.lineTo(top[0]![0], top[0]![1]);
+  }
+  for (let i = 1; i < top.length; i++) {
+    const [z, y] = top[i]!;
+    const [pz, py] = top[i - 1]!;
+    if (smooth) s.quadraticCurveTo((pz + z) / 2, Math.max(py, y) + 0.015, z, y);
+    else s.lineTo(z, y);
+  }
+  const last = top[top.length - 1]!;
+  if (smooth) {
+    s.quadraticCurveTo(L, last[1] - 0.03, L, tailY);
+    s.quadraticCurveTo(L, sill + 0.02, L - 0.1, sill);
+  } else {
+    s.lineTo(L, last[1]);
+    s.lineTo(L, sill);
+  }
+  for (const a of [...axles].sort((p, q) => q - p)) {
+    s.lineTo(a + arch, sill);
+    s.absarc(a, archY, arch, 0, Math.PI, false);
+  }
+  s.lineTo(z0 + 0.1, sill);
+  return s;
+}
+
+/** A side shape extruded across `width`, turned into the vehicle's frame (centred across, nose at -L/2). */
+export function extrudeSide(shape: THREE.Shape, width: number, L: number, bevel: number, curveSegments = 5, bevelSegments = 2): THREE.BufferGeometry {
+  const depth = Math.max(0.01, width - 2 * bevel);
+  // The bevel is set inside the outline (bevelOffset), so the profile is the surface: arches and noses stay where drawn.
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments, curveSegments });
+  g.applyMatrix4(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
+  g.translate(depth / 2, 0, -L / 2);
+  return g;
+}
+
+/**
+ * Parts merged into one non-indexed geometry with `position`, `normal`, `color` (the role's colour; white where the
+ * paint shows) and `aPaint` (1 on the body).
+ */
+export function mergeParts(parts: readonly Part[], paintWhite = true): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const paint: number[] = [];
+  const c = new THREE.Color();
+  for (const p of parts) {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+    if (!g.getAttribute('normal')) g.computeVertexNormals();
+    const hex = p.colour ?? (p.role === 'body' ? 0xffffff : ROLE_COLOUR[p.role]);
+    c.setHex(paintWhite || p.role !== 'body' ? hex : 0xbfbfbf, THREE.SRGBColorSpace);
+    const ps = g.getAttribute('position');
+    const ns = g.getAttribute('normal');
+    const isPaint = p.role === 'body' && p.colour === undefined ? 1 : 0;
+    for (let i = 0; i < ps.count; i++) {
+      pos.push(ps.getX(i), ps.getY(i), ps.getZ(i));
+      nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
+      col.push(c.r, c.g, c.b);
+      paint.push(isPaint);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 1));
+  out.computeBoundingSphere();
+  out.computeBoundingBox();
+  return out;
+}
+
+/** Bake a transform into a geometry's copy (for placing parts of fixed furniture). */
+export function placed(geo: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
+  return geo.clone().applyMatrix4(m);
+}
+
+/**
+ * A material for the street's vertex-coloured models whose instance (or batch) colour shows only where `aPaint` is
+ * 1: the body takes the paint, the chrome, glass, tyres and plates keep their own colours.
+ */
+export function paintMaterial(opts: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15, ...opts });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'attribute float aPaint;\n' + shader.vertexShader.replace(
+      '#include <color_vertex>',
+      [
+        'vColor = vec4(1.0);',
+        '#ifdef USE_COLOR',
+        'vColor.rgb *= color.rgb;',
+        '#endif',
+        '#ifdef USE_INSTANCING_COLOR',
+        'vColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aPaint);',
+        '#endif',
+        '#ifdef USE_BATCHING_COLOR',
+        'vColor.rgb *= mix(vec3(1.0), getBatchingColor(getIndirectIndex(gl_DrawID)).rgb, aPaint);',
+        '#endif',
+      ].join('\n'),
+    );
+  };
+  m.customProgramCacheKey = () => 'period-paint-v1';
+  return m;
+}

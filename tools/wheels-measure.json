@@ -1,0 +1,33 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); return p.map(Math.round).join(); }, info() { const r = g.view.renderer; return new Promise((res) => { requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { const a = r.info.render.calls, t = r.info.render.triangles; requestAnimationFrame(() => { const c = r.info.render.calls - a, tt = r.info.render.triangles - t; r.info.autoReset = true; res(JSON.stringify({ calls: c, triangles: tt })); }); }); })); }); } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-338, 430, 2.2, -340, 300, 1.5)",
+  "wait": 6000,
+  "shot": "01_embankment_street"
+ },
+ {
+  "eval": "S.info().then((x) => '01_embankment_street ' + x)"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "05_town_roofs_oblique"
+ },
+ {
+  "eval": "S.info().then((x) => '05_town_roofs_oblique ' + x)"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-352, 330, 1.8, -350, 290, 1)",
+  "wait": 6000,
+  "shot": "15_embankment_cars_close"
+ },
+ {
+  "eval": "S.info().then((x) => '15_embankment_cars_close ' + x)"
+ }
+]
