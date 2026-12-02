@@ -363,6 +363,55 @@ function suite() {
   check('m5: the review', screen === 'results' && r5.outcome === 'complete', r5 && `${r5.grade} ${r5.total}`);
   check('m5: the review counts the film and the exchange', r5 && r5.lines.some((l) => l[0].startsWith('The film brought') && l[1] === 500) && r5.lines.some((l) => l[0].startsWith('The exchange made')));
 
+  // ---------------------------------------------------------------- File 6, The Last Ferry
+  game.startOperation('m6');
+  game.begin('keys');
+  m = game.mission;
+  const W6 = game.world;
+  check('m6: after sunset on the ebb, 22 knots rising, lockdown from the start', Math.abs(game.waterLevel() - 1.79) < 0.15 && W6.windSpec && Math.abs(W6.windSpec.speed / 0.5144 - 22) < 0.5 && m.alert.name === 'searching', `${game.waterLevel().toFixed(2)} ${m.alert.name}`);
+  check('m6: the play area reaches the harbour mouth', W6.bounds.eMax >= 620 && W6.bounds.nMin <= -800, JSON.stringify(W6.bounds));
+  check('m6: starts on the nest, the Royal Castle Hotel, with the Wing roosting', m.gull.mode === 0 && m.gull.pos.h > 15 && m.wing.length === 4, m.gull.pos.h.toFixed(1));
+  check('m6: dark enough for lamps; the 1967 ferries are the mission’s', m.darkness() > 0.5 && ['pavilion', 'launch', 'boom', 'winch', 'searchlight', 'submarine'].every((k) => m.props.some((p) => p.kind === k)) && m.hiddenVessels.includes('Dartmouth Pedestrian Ferry'));
+  check('m6: the queue stands on the jetty, the College on its terrace', [m.borovsky, m.dunayev, m.kulik].every((g) => Math.abs(g.pos.h - W6.cellTop(g.pos.e, g.pos.n)) < 0.4) && [m.grushkov, m.voronova].every((g) => Math.abs(g.pos.h - 72.6) < 0.1), `${m.borovsky.pos.h.toFixed(2)} ${m.grushkov.pos.h.toFixed(2)}`);
+  check('m6: the Colonel dozes', until(60, () => m.asleep));
+  const tray6 = m.warrant.pos;
+  m.gull.spawn({ e: tray6.e, n: tray6.n - 0.9, h: 72.92 }, 0);
+  step(5);
+  m.interact();
+  step(10);
+  m.interact();
+  step(2);
+  check('m6: two pulls at the in-tray: the warrant', m.beak === m.warrant && m.warrantHow === 'doze', m.prompt());
+  check('m6: the queue lines up: the corporal reads a ticket, Borovsky turns to the river', until(60, () => m.dunayev.offDuty && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 1.5));
+  const rail6 = m.perches.find((p) => p.id === 'pontoon').pos;
+  m.gull.spawn({ e: rail6.e, n: rail6.n, h: rail6.h + 0.32 }, Math.PI);
+  check('m6: on the rail, he faces the gull', until(10, () => m.borovskyFacing()), m.prompt());
+  m.interact();
+  check('m6: into his hand, and he goes aboard', m.givenAt > 0 && until(20, () => m.onFerryNow.includes(m.borovsky)));
+  check('m6: Mother’s broadcast at 22.30; S-197 slips, her searchlight lit', until(400, () => m.boatUnderWay && m.light.on && m.hasPlayed('m6.broadcast')), `${m.elapsed.toFixed(0)} s`);
+  m.moonSide = true;
+  const nB = m.boatYaw;
+  check('m6: she turns with the channel', until(120, () => Math.abs(m.boatYaw - nB) > 0.1), m.boatYaw.toFixed(2));
+  check('m6: Mrs Wimbush brings the key to the castle', until(200, () => m.keyAt > 0), m.wimbushState);
+  check('m6: the boom comes up and S-197 stops on it', until(90, () => m.chainAt > 0) && m.boomUp, m.s.toFixed(0));
+  check('m6: the last ferry goes at 22.45 with Mother aboard', until(40, () => m.ferryGone) && m.onFerryNow.includes(m.mother));
+  check('m6: the ring is asked for', until(30, () => m.objectiveState('ring') === 'active'));
+  const pot6 = m.pot.pos;
+  m.gull.spawn({ e: pot6.e, n: pot6.n, h: pot6.h + 0.6 }, 0);
+  step(10);
+  m.interact();
+  check('m6: the ring in the pot', m.ringAt > 0, m.prompt());
+  screen = '';
+  for (let i = 0; i < 90 * 60 && screen !== 'results'; i++) {
+    game.step(DT);
+    screen = game.state.screen;
+  }
+  const r6 = game.state.results;
+  check('m6: the review', screen === 'results' && r6.outcome === 'complete', r6 && `${r6.grade} ${r6.total} ${r6.outcome}`);
+  check('m6: the review counts the warrant, the key and the boom', r6 && ['Into Borovsky', 'The key to the castle', 'S-197 met the boom'].every((k) => r6.lines.some((l) => l[0].startsWith(k))));
+  const rec6 = game.state.record;
+  check('m6: the file has its epilogue and its Form 7G entries', rec6 && rec6.file === 'm6' && rec6.undecided.length === 0 && rec6.awarded.some((a) => a.id === 'm6.on_time'), rec6 && rec6.awarded.map((a) => a.id).join(' '));
+
   // ---------------------------------------------------------------- restart
   game.startOperation('m1');
   game.begin('keys');

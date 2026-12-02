@@ -39,13 +39,14 @@ function makeMats() {
     deck: M(0x8a7a62, 0.9),
     iron: M(0x2b2d30, 0.5, { metalness: 0.4 }),
     rust: M(0x5e3a26, 0.85, { metalness: 0.2 }),
-    float: M(0x2a2a2c, 0.5),
+    float: M(0xb9b3a3, 0.6),
+    floatBand: M(0xe9e4d6, 0.5, { emissive: 0xfff1c8, emissiveIntensity: 0 }),
     window: M(0x2d3c46, 0.2, { emissive: 0xffc477, emissiveIntensity: 0 }),
     lampOn: new THREE.MeshBasicMaterial({ color: 0xfff1c8 }),
     red: new THREE.MeshBasicMaterial({ color: 0xd8382c }),
     greenLight: new THREE.MeshBasicMaterial({ color: 0x3ed87a }),
     whiteLight: new THREE.MeshBasicMaterial({ color: 0xfff6e0 }),
-    beam: new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true }),
+    beam: new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: true }),
     moon: new THREE.MeshBasicMaterial({ color: 0xf3efd8, fog: false, depthWrite: false }),
     moonDark: new THREE.MeshBasicMaterial({ color: 0x9aa3b4, fog: false, depthWrite: false, transparent: true, opacity: 0.25 }),
   };
@@ -234,6 +235,9 @@ function buildBoom(g: THREE.Group, p: Prop): void {
     const z = -len / 2 + (len * i) / n;
     const f = cyl(chain, 0.55, 0.55, 1.6, T.float, 0, 0.1, z, 12);
     f.rotation.z = Math.PI / 2;
+    // A pale band round each float: the boom reads across dark water.
+    const band = cyl(chain, 0.57, 0.57, 0.3, T.floatBand, 0, 0.1, z, 12);
+    band.rotation.z = Math.PI / 2;
     box(chain, 0.15, 0.4, 0.15, T.rust, 0, 0.55, z);
   }
   // The chain itself: big links in a sag between the floats.
@@ -357,7 +361,7 @@ function buildBeam(g: THREE.Group): void {
   m.frustumCulled = false;
   beam.add(m);
   // A bright core along the middle, and the lamp's face.
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 6, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, fog: true }));
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 6, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   core.name = 'core';
   core.renderOrder = 6;
   core.frustumCulled = false;
@@ -423,6 +427,7 @@ export function syncM6Prop(o: THREE.Object3D, p: Prop, dt: number, lit: number, 
   T.wallIn.emissiveIntensity = 0.55 * lit;
   T.glass.emissiveIntensity = 0.4 * lit;
   T.window.emissiveIntensity = 1.6 * lit;
+  T.floatBand.emissiveIntensity = 0.25 * lit;
   if (p.kind === 'boom') {
     const ch = o.getObjectByName('chain');
     const up = (d['up'] as number) ?? 0;

@@ -69,14 +69,14 @@ import type { Lesson } from './coach';
 const PI = Math.PI;
 
 /**
- * Friday 16 June 1967, 22.05 British Summer Time. The sky is set an hour earlier than the fiction's clock and runs at
- * twice the operation's pace (`skyRate`), so the file opens just after sunset and goes into a deep dusk: at the story's
+ * Friday 16 June 1967, 22.05 British Summer Time. The sky is set an hour earlier than the fiction's clock and runs a
+ * little faster than the operation's (`skyRate`), so the file opens just before sunset and goes into the dusk: at the story's
  * own hour the town would be too dark to fly in (File 4 did the same). The tide: high water at about 20.10 BST (an
  * estimate from the moon, not a 1967 table: SOURCES.md), so the boat sails on the ebb. A north-north-westerly gale
  * coming down the valley: 22 knots at the start, rising.
  */
 export const M6_CONDITIONS: MissionConditions = {
-  startTime: '1967-06-16T20:08:00Z',
+  startTime: '1967-06-16T20:04:00Z',
   windKn: 22,
   windFromDeg: 335,
   hwTime: '1967-06-16T19:10:00Z',
@@ -89,7 +89,7 @@ export const M6_GUST = 0.32;
 /** The water at the start (m ODN), from M6_CONDITIONS' tide (tested). */
 export const M6_WATER = 1.77;
 /** The sky's clock against the operation's. */
-export const M6_SKY_RATE = 2;
+export const M6_SKY_RATE = 1.6;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
@@ -455,8 +455,8 @@ export class Mission6 extends Mission {
     this.addProp({ id: 'queue-rail', kind: 'jetty_rail', pos: v3(-256, railN, rh), yaw: PI / 2, data: { len: 14 }, solids: [{ solid: this.box(-256, railN, 0, 7, 0.06, rh, rh + 1.0, 'rail'), dh0: 0, dh1: 0 }] });
     this.addPerch('pontoon', v3(-255.5, railN, rh + 1.0), P('pontoon').name, P('pontoon').hint);
     // The gate across the arm, and lamps.
-    this.addProp({ id: 'ferry-gate', kind: 'ferry_gate', pos: v3(-252.6, 350.2, rh), yaw: PI / 2 });
-    this.addProp({ id: 'gate-lamp', kind: 'lamp', pos: v3(-252.2, 352.0, rh), yaw: 0 });
+    this.addProp({ id: 'ferry-gate', kind: 'ferry_gate', pos: v3(-250.2, 350.2, rh), yaw: PI / 2 });
+    this.addProp({ id: 'gate-lamp', kind: 'lamp', pos: v3(-249.9, 352.0, rh), yaw: 0 });
     this.addProp({ id: 'jetty-lamp', kind: 'lamp', pos: v3(-247.5, 344.5, W.cellTop(-247.5, 344.5)), yaw: 0 });
   }
 
@@ -563,6 +563,8 @@ export class Mission6 extends Mission {
     const mid = { e: (BOOM.a.e + BOOM.b.e) / 2, n: (BOOM.a.n + BOOM.b.n) / 2 };
     const yaw = Math.atan2(BOOM.b.e - BOOM.a.e, BOOM.b.n - BOOM.a.n);
     this.boomProp = this.addProp({ id: 'boom', kind: 'boom', pos: v3(mid.e, mid.n, wl), yaw, data: { len: Math.hypot(BOOM.b.e - BOOM.a.e, BOOM.b.n - BOOM.a.n), up: 0 } });
+    // A lamp where the boom comes ashore under the castle.
+    this.addProp({ id: 'boom-lamp', kind: 'lamp', pos: v3(BOOM.a.e - 3, BOOM.a.n + 2, W.groundAt(BOOM.a.e - 3, BOOM.a.n + 2)), yaw: 0 });
     // Perches: the castle's seaward wall by the winch, St Petrox's tower.
     const ct = W.highestNear(M6.castle.e, M6.castle.n, 6);
     this.addPerch('castle', ct, P('castle').name, P('castle').hint);
@@ -719,7 +721,7 @@ export class Mission6 extends Mission {
       { viewRange: 10, fovDeg: 100 },
     );
     this.borovsky.groundOverride = onJetty;
-    const dp = { e: -252.9, n: 351.6 };
+    const dp = { e: -250.7, n: 351.6 };
     this.dunayev = mk(
       'corporal',
       'Cpl. Dunayev',
@@ -734,7 +736,7 @@ export class Mission6 extends Mission {
     );
     this.dunayev.groundOverride = onJetty;
     this.dunayev.distractions['ticket'] = [];
-    const kp = { e: -251.4, n: 348.6 };
+    const kp = { e: -249.6, n: 348.6 };
     this.kulik = mk(
       'kulik',
       'Pte. Kulik',
@@ -924,6 +926,7 @@ export class Mission6 extends Mission {
 
   override conspicuousnessFor(g: Guard, d: number): Conspicuousness {
     if (g === this.voronova || g === this.borovsky || g === this.sorokin) return { value: 0, reason: JUST_A_GULL };
+    if (g === this.orderly && !this.gull.isAirborne() && this.beak !== this.warrant) return { value: 0, reason: JUST_A_GULL };
     if (g === this.grushkov && this.asleep) return { value: 0, reason: 'asleep' };
     if (this.beak === this.warrant) return { value: 1, reason: 'a paper in its beak' };
     if (this.gull.isAirborne()) {
@@ -1047,7 +1050,7 @@ export class Mission6 extends Mission {
     const j = { e: -247.5, n: 349.6 };
     b.distractions['board'] = [
       { anim: 'outrage', wait: 2.2 },
-      { e: -253.6, n: 350.2, speed: 1.4 },
+      { e: -251.4, n: 350.2, speed: 1.4 },
       { yaw: PI / 2, anim: 'read', wait: 3.0, busy: true },
       { e: j.e, n: j.n, speed: 1.6, then: () => this.boardBorovsky() },
       { anim: 'idle', wait: 9999, busy: true },
@@ -1385,17 +1388,18 @@ export class Mission6 extends Mission {
     const L = this.light;
     L.pos = this.lampPos();
     L.heading = this.boatYaw;
-    const lit = this.elapsed >= T_SLIP - 10 && this.chainAt < 0 && this.s < S197_TRACK.length - 5;
+    // Lit from just before she slips until she is out of the harbour; after the boom it stays on the boom.
+    const lit = this.elapsed >= T_SLIP - 10 && this.s < S197_TRACK.length - 5;
     const g = this.gull;
     const targets: LightTarget[] = [];
     const gullIn = dist2d(g.pos, L.pos) <= L.seen;
-    if (gullIn) targets.push({ id: 'gull', pos: g.pos });
+    if (gullIn && this.chainAt < 0) targets.push({ id: 'gull', pos: g.pos });
     if (this.wimbushState === 'going' || this.wimbushState === 'held') targets.push({ id: 'wimbush', pos: this.wimbush.pos });
     const found = L.update(dt, lit, targets);
     void found;
     // The gull in the light (within its sight): seen.
     // (Among the Wing, while it holds on them, the gull is one gull of five.)
-    if (gullIn && L.busyWith !== 'the Wing' && L.lights(g.pos, L.seen)) this.regarded('in the searchlight');
+    if (gullIn && this.chainAt < 0 && L.busyWith !== 'the Wing' && L.lights(g.pos, L.seen)) this.regarded('in the searchlight');
     const bp = this.beamProp;
     bp.pos = { ...L.pos };
     bp.yaw = L.yaw;
