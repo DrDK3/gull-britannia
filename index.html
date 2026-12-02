@@ -3,9 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Gull Britannia: a seagull espionage game over Dartmouth, Devon, 1967." />
-    <title>Gull Britannia</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 14 Q9 8 16 15 Q23 8 30 14 Q23 11 16 19 Q9 11 2 14Z' fill='%23f3f3ee' stroke='%23222' stroke-width='1'/%3E%3C/svg%3E" />
+    <meta name="description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967. A free stealth comedy in the browser, deadly serious about lunch." />
+    <title>Gull Britannia: a seagull stealth comedy, Dartmouth 1967</title>
+    <!-- The canonical address and the link preview are absolute (crawlers require it); everything the page loads is relative. -->
+    <link rel="canonical" href="https://drdk3.github.io/gull-britannia/" />
+    <meta name="theme-color" content="#17324d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gull Britannia" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:url" content="https://drdk3.github.io/gull-britannia/" />
+    <meta property="og:title" content="Gull Britannia" />
+    <meta property="og:description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967. Six files. Free, in the browser, and deadly serious about lunch." />
+    <meta property="og:image" content="https://drdk3.github.io/gull-britannia/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A herring gull glides over the river towards the painted houses of Dartmouth, under the title Gull Britannia." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gull Britannia" />
+    <meta name="twitter:description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967. Free, in the browser." />
+    <meta name="twitter:image" content="https://drdk3.github.io/gull-britannia/og.jpg" />
+    <meta name="twitter:image:alt" content="A herring gull glides over the river towards the painted houses of Dartmouth, under the title Gull Britannia." />
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="icons/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
   </head>
   <body>
     <!-- Shown until the game's own loading screen takes over; styles are inline so it appears with the first bytes. -->
@@ -22,12 +44,17 @@
         <div class="boot-card" role="status">
           <div class="boot-stamp">Section G · Most secret</div>
           <h1>Gull Britannia</h1>
-          <p>Opening the file…</p>
-          <div style="height:6px;margin:14px 0 10px;background:#d8cfb8"><i style="display:block;width:2%;height:100%;background:#a3261b"></i></div>
+          <p class="boot-js">Opening the file…</p>
+          <div class="boot-js" style="height:6px;margin:14px 0 10px;background:#d8cfb8"><i style="display:block;width:2%;height:100%;background:#a3261b"></i></div>
+          <noscript>
+            <style>.boot-js{display:none}</style>
+            <p>A herring gull spies for the Resistance over occupied Dartmouth, 1967.</p>
+            <p style="margin-top:12px">The game is written in JavaScript and draws the town with WebGL, so it needs JavaScript turned on for this page. Turn it on and reload, ideally on a computer with a keyboard.</p>
+            <p style="margin-top:12px"><a href="press/" style="color:#1d1c19">The press page</a> has pictures, the facts and the credits, and needs no JavaScript.</p>
+          </noscript>
         </div>
       </div>
     </div>
-    <noscript>Gull Britannia needs JavaScript and WebGL.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>
