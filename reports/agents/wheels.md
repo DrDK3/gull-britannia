@@ -77,6 +77,11 @@ Branch `agent/wheels`. Research in `docs/1967/wheels.md`. Pictures in `docs/scre
   - Both picture sets were checked by eye.
 - **Collision bake.** I baked locally with build, bake, build, then ran `npm run e2e -- --only missions.e2e`: **111 of 111 passed.** The baked grids were then restored and are **not committed**.
 
+- **CI.** Run 46977030575 (commit f29d7d4) went green on its second attempt: type check, lint, tests, build and all 12 browser suites passed.
+  - On the first attempt, the `launch` suite timed out waiting for the "Save card" download. The same suite passed locally, 33 of 33.
+  - The `agent/landmarks` branch shows the same two CI timeouts: the launch download and the campaign `page.reload`.
+  - These look like CI load. If they recur on main, the suite's 90 s download wait may need room.
+
 ## Collision: a bake is needed on main
 
 - `parked-buses` (the bus park and the bus at the stop) and `street-furniture` (kiosks, pillar boxes, lamps, columns, poles, signs, benches and bins) are baked. They are solid, and you can perch on them.
