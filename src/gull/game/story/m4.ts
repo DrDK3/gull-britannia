@@ -208,6 +208,11 @@ export const M4_STORY: FileStory = {
         when: 'The alarm was not pulled.',
         body: ['21.10 Stores embarking. 24 crates.', '21.20 No bird.', '21.24 No bird (second occasion).', '21.30 Marshal aboard. Inspection satisfactory. Marshal spoke to sentry.', '21.40 Cipher wheel not found. Searched. Not found.', 'Captain’s order: the wheel is not to be logged as missing until it has been missing for longer.'],
       },
+      {
+        when: 'Compromised: the hatch shut with the wheel aboard, and the gull put out on the quay.',
+        body: ['21.10 Stores embarking. 24 crates.', '21.20 No bird.', '21.26 Hatch shut. Bird found below. Put ashore in a potato bucket.', '21.40 Cipher wheel present. Counted twice.', 'Captain’s order: the bird is not to be logged.'],
+        footnote: 'Note in another hand (Michman Golubev): The wheel was not where I left it. Wheels do not walk. I have asked.',
+      },
     ],
   },
 

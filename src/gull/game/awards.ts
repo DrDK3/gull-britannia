@@ -117,7 +117,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
   m4: {
     awards: Object.fromEntries(STORY.m4.personnel.map((p) => [p.id, earned4(p.id)])),
     // The deck log as written: the main body has the alarm in it; without the lever, the inspection instead.
-    intercept: (m) => ((m as Mission4).alarmPulled ? undefined : 0),
+    // Compromised: the hatch shut with the wheel aboard, and the log says so (it used to say the wheel was missing).
+    intercept: (m, _f, r) => (r.outcome === 'compromised' ? 1 : (m as Mission4).alarmPulled ? undefined : 0),
     // The mission's own review carries the Committee's remarks for File 4 (Mission4.remarks).
     remarks: () => ({ first: [], last: [] }),
   },
@@ -176,7 +177,10 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
   const lost = r.outcome === 'compromised';
   const alt = rules?.intercept?.(m, facts, r);
   const i = story.intercept;
-  const body = alt !== undefined && i.alt?.[alt] ? i.alt[alt]!.body : i.body;
+  const chosen = alt !== undefined ? i.alt?.[alt] : undefined;
+  const body = chosen ? chosen.body : i.body;
+  // The minute in another hand answers the report above it: an alternative body may bring its own (F-8).
+  const footnote = chosen?.footnote ?? i.footnote;
   const awarded: PersonnelEntry[] = [];
   const undecided: string[] = [];
   for (const p of story.personnel) {
@@ -192,7 +196,7 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
     title: story.title,
     number: story.number,
     outcome: r.outcome,
-    intercept: { heading: i.heading, body, footnote: i.footnote },
+    intercept: { heading: i.heading, body, footnote },
     debrief: r.debrief,
     remarks: rules?.remarks?.(m, facts, r) ?? { first: [], last: [] },
     awarded,

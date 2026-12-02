@@ -217,6 +217,7 @@ export const M5_STORY: FileStory = {
       {
         when: 'The film went on the train.',
         body: ['06.40 Ferry departed.', '06.44 Wheel received. Prisoner released, on the Marshal’s instruction.', '07.05 Diplomatic post despatched to Rostock, intact.', 'The courier was not detained. I record that I would have. Lt I. P. Voronova'],
+        footnote: 'Attached, a note to Rostock from Kptlt Krull: Post delivered. Dog well. The dog wishes it recorded that the gull was rude.',
       },
     ],
   },

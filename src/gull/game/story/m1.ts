@@ -247,8 +247,16 @@ export const M1_STORY: FileStory = {
     body: ['13.31 Tea.', '13.34 Tea compromised by gull.', '13.35 Proceeded to field kitchen for replacement tea, per Standing Order on Morale.', '13.41 Returned to post. Table present. Dispatch absent. Gulls present (several).', '13.42 Questioned gulls. No answer.', 'RECOMMENDATION: Fewer gulls.'],
     footnote: 'Minute by Lt Voronova: ‘Several’ is not a number. See me.',
     alt: [
-      { when: 'The dispatch was taken unseen, with no distraction.', body: ['13.20 to 13.29 Nothing to report.', '13.30 Courier returned. Table present. Dispatch absent.', '13.31 Nothing unusual, apart from the gulls.', 'RECOMMENDATION: None. Perhaps fewer gulls.'] },
-      { when: 'The gull was seen with the dispatch.', body: ['13.34 Gull on table. Large. Insolent.', '13.34 Gull left table. Dispatch left with gull.', '13.35 Pursued gull on foot. Gull pursued a different course.', '13.40 Threw cap. Cap is in the river.', 'RECOMMENDATION: Fewer gulls. A new cap.'] },
+      {
+        when: 'The dispatch was taken unseen, with no distraction.',
+        body: ['13.20 to 13.29 Nothing to report.', '13.30 Courier returned. Table present. Dispatch absent.', '13.31 Nothing unusual, apart from the gulls.', 'RECOMMENDATION: None. Perhaps fewer gulls.'],
+        footnote: 'Minute by Lt Voronova: A dispatch absent is unusual. The gulls are not. See me.',
+      },
+      {
+        when: 'The gull was seen with the dispatch.',
+        body: ['13.34 Gull on table. Large. Insolent.', '13.34 Gull left table. Dispatch left with gull.', '13.35 Pursued gull on foot. Gull pursued a different course.', '13.40 Threw cap. Cap is in the river.', 'RECOMMENDATION: Fewer gulls. A new cap.'],
+        footnote: 'Minute by Lt Voronova: The cap is to be recovered at the private’s expense. See me.',
+      },
       { when: 'Compromised: the courier took the dispatch.', body: ['13.30 Courier returned. Dispatch present. Dispatch handed over, signed for, in ink.', '13.31 Gulls present (several). Gulls not given anything.', 'RECOMMENDATION: None. A good day.'] },
     ],
   },

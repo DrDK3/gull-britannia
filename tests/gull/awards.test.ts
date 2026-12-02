@@ -54,6 +54,9 @@ describe('the end of a file', () => {
     expect(f.p.results!.outcome).toBe('complete');
     expect(rec.intercept.body).toEqual(M1_STORY.intercept.alt![0]!.body);
     expect(rec.intercept.heading).toBe(M1_STORY.intercept.heading);
+    // F-8: the minute answers this report, not the one with "several" gulls in it.
+    expect(rec.intercept.footnote).toBe(M1_STORY.intercept.alt![0]!.footnote);
+    expect(rec.intercept.footnote).not.toMatch(/Several/);
     expect(ids(rec)).toEqual(expect.arrayContaining(['m1.ghost', 'm1.before_pudding']));
     expect(ids(rec)).not.toContain('m1.tea_leaf');
     expect(rec.remarks.first).toEqual([M1_STORY.committee[0]!.text]);
