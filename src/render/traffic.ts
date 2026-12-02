@@ -1294,6 +1294,8 @@ export class TrafficView {
     }
     const drift = wind ? new THREE.Vector3(-Math.sin(wind.fromDir) * wind.speed * 0.25, 0, Math.cos(wind.fromDir) * wind.speed * 0.25) : new THREE.Vector3();
     this.smoke.update(dt, funnel, steamer?.moving ? 3 : 0.6, true, drift);
+    // Gull Britannia: the cables of a cable ferry that is not drawn now (a mission draws its own) are hidden too.
+    for (const [id, rods] of this.cableRods) for (const r of rods) r.visible = this.entries.get(id)?.seen === stamp;
     for (const [id, e] of this.entries) {
       if (e.seen === stamp) continue;
       // Gone (a marina boat that has arrived, a seasonal ferry off service): remove it.

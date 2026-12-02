@@ -100,6 +100,7 @@ export class Mission5 extends Mission {
   ferry!: Platform;
   ferryProp!: Prop;
   netProp!: Prop;
+  dogProp!: Prop;
   wheel!: Item;
   film!: Item;
   pasty!: Item;
@@ -218,6 +219,7 @@ export class Mission5 extends Mission {
     this.watch = new M5Watch(this);
     this.director = this.watch;
     this.film = this.addItem('film', this.watch.dog.collar(), 0, 'the dog’s collar');
+    this.dogProp = this.addProp({ id: 'oberst', kind: 'dachshund', pos: { ...this.watch.dog.pos }, yaw: this.watch.dog.yaw, data: { moving: true, doing: 'heel', phase: 0, bark: 0, t: 0 } });
     this.film.untidied = true;
     this.film.watched = true;
     this.film.locked = true;
@@ -649,6 +651,10 @@ export class Mission5 extends Mission {
     // Carrying food near him, not near enough to lure him: the narrator has a word.
     const d = this.dogDistance();
     this.dogFood = !!this.beak?.isFood && d < 15 && d > NOSE.beak;
+    // His picture.
+    this.dogProp.pos = { ...dog.pos };
+    this.dogProp.yaw = dog.yaw;
+    this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving };
     // The canister rides on the collar until it is taken.
     if (this.film.state === ItemState.Placed) {
       this.film.pos = dog.collar();

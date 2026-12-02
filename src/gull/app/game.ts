@@ -482,7 +482,10 @@ export class GullGame {
 
   private sceneWeather() {
     const sun = sunPosition(this.epochMs(), RDYC_ORIGIN.lat, RDYC_ORIGIN.lon);
-    return { sky: (this.conditions?.env.sky ?? presetSky('fair')).at(this.time), sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg };
+    const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
+    // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
+    const vis = this.mission?.visibility();
+    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg };
   }
 
   // ------------------------------------------------------------------ screens
@@ -1271,7 +1274,7 @@ export class GullGame {
       puffs: this.puffs,
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();

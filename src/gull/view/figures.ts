@@ -190,6 +190,10 @@ export const LOOKS: Record<string, FigureLook> = {
   rating2: { ...CIVILIAN, id: 'rating2', height: 1.79, girth: 0.9, coat: 'blouse', coatColour: 0xdcdad2, coatDark: 0xc4c2ba, legColour: 0x1d2333, hat: 'none', hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.3, moustache: 0, rolledSleeves: true },
   mess: { ...CIVILIAN, id: 'mess', height: 1.7, girth: 1.05, coat: 'blouse', coatColour: 0xe0ded6, coatDark: 0xc6c4bc, legColour: 0x1d2333, hat: 'none', hair: PAL.hairDark, skin: PAL.skin, brows: 0.2, moustache: 1, rolledSleeves: true },
   helm: { ...CIVILIAN, id: 'helm', height: 1.76, girth: 1.0, coatColour: 0x1f2a44, coatDark: 0x182136, legColour: 0x1d2333, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.4, moustache: 0 },
+  // File 5. Pte Kulik on the ferry's tower ladder: young, thin, his net for paragraph six.
+  kulik: { ...SOLDIER, id: 'kulik', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, right: 'net' },
+  // Pte Osipov: thirty-seven days to go, and it shows: round-shouldered, a mug of tea, a moustache he is proud of.
+  osipov: { ...SOLDIER, id: 'osipov', height: 1.81, girth: 1.02, shoulders: 0.95, belly: 0.3, hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.02 },
   baker: { ...CIVILIAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hat: 'scarf', coatColour: 0x6f8bb0, coatDark: 0x587499, legColour: 0x4a5f80, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, moustache: 0, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
