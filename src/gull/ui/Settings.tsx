@@ -133,6 +133,9 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label className="gb-check">
               <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker
             </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.periodColour} onChange={(e) => set({ periodColour: e.target.checked })} /> Period colour (the look of 1967 colour film)
+            </label>
           </>
         )}
         {tab === 'sound' && (

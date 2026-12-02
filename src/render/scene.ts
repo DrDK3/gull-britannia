@@ -110,11 +110,13 @@ interface HorizonKit {
 }
 const horizonKits = new Map<string, HorizonKit>();
 
-export function readHorizon(renderer: THREE.WebGLRenderer, env: THREE.Texture): Promise<Float32Array> | null {
+// Gull Britannia: `displayMap` (optional) is GLSL defining vec3 displayMap(vec3 linear, float exposure), the page's own
+// tone curve and grade (src/gull/view/finish.ts), so the haze matches the sky as it is shown; ACES otherwise.
+export function readHorizon(renderer: THREE.WebGLRenderer, env: THREE.Texture, displayMap?: string): Promise<Float32Array> | null {
   const hgt = (env.image as { height?: number } | undefined)?.height;
   if (!hgt) return null;
   const maxMip = Math.log2(hgt) - 2;
-  const key = `${hgt}`;
+  const key = `${hgt}|${displayMap ?? ''}`;
   let kit = horizonKits.get(key);
   if (kit) {
     kit.mat.uniforms.envMap!.value = env;
@@ -142,10 +144,11 @@ export function readHorizon(renderer: THREE.WebGLRenderer, env: THREE.Texture): 
         color = ACESOutputMat * (a / b);
         return clamp(color, 0.0, 1.0);
       }
+      ${displayMap ?? ''}
       void main() {
         float az = (floor(vUv.x * 16.0) + 0.5) / 16.0 * 6.2831853;
         vec3 c = textureCubeUV(envMap, normalize(vec3(sin(az), 0.05, -cos(az))), 0.3).rgb;
-        gl_FragColor = sRGBTransferOETF(vec4(aces(c), 1.0));
+        gl_FragColor = sRGBTransferOETF(vec4(${displayMap ? 'displayMap(c, uExposure)' : 'aces(c)'}, 1.0));
       }`,
     depthTest: false,
     depthWrite: false,

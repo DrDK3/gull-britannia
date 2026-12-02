@@ -1,0 +1,57 @@
+[
+ {
+  "eval": "\nwindow.M = {\n  g: window.__gull.game,\n  hud(on) { let s = document.getElementById('lt-hud'); if (!s) { s = document.createElement('style'); s.id = 'lt-hud'; document.head.appendChild(s); } s.textContent = on ? '' : 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}'; return on; },\n  go(id) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation(id); g.begin('keys'); g.mission.skipTutorial && g.mission.skipTutorial(); g.frozen = true; for (let i = 0; i < 120; i++) g.step(1 / 60); return id; },\n  free(w) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); return 'free'; },\n  gr(e, n) { return this.g.world.groundAt(e, n); },\n  cam(p, t) { this.g.view.freeCamera(p, t); return p.join(); },\n  camG(e, n, dh, te, tn, tdh) { const p = [e, n, this.gr(e, n) + dh], t = [te, tn, this.gr(te, tn) + tdh]; this.g.view.freeCamera(p, t); return p.map(Math.round).join(); },\n  mask(name) {\n    const v = this.g.view, cam = v.camera, w = this.g.world; cam.updateMatrixWorld(); cam.updateProjectionMatrix();\n    const wl = v.waterLevel, pi = cam.projectionMatrixInverse.elements, mw = cam.matrixWorld.elements, c = cam.position;\n    const ap = (m, x, y, z, q) => [m[0]*x+m[4]*y+m[8]*z+m[12]*q, m[1]*x+m[5]*y+m[9]*z+m[13]*q, m[2]*x+m[6]*y+m[10]*z+m[14]*q, m[3]*x+m[7]*y+m[11]*z+m[15]*q];\n    const C = 48, R = 27; let out = '';\n    for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {\n      const x = ((i + 0.5) / C) * 2 - 1, y = 1 - ((j + 0.5) / R) * 2;\n      let p = ap(pi, x, y, 0.5, 1); p = [p[0]/p[3], p[1]/p[3], p[2]/p[3]]; p = ap(mw, p[0], p[1], p[2], 1);\n      let dx = p[0]-c.x, dy = p[1]-c.y, dz = p[2]-c.z; const L = Math.hypot(dx, dy, dz); dx/=L; dy/=L; dz/=L;\n      let k = 'S', t = 0.3;\n      while (t < 4000) { const e = c.x + dx*t, n = -(c.z + dz*t), h = c.y + dy*t + wl; const top = w.cellTop(e, n);\n        if (Number.isFinite(top) && top > wl && h < top) { k = 'L'; break; }\n        if (h < wl) { k = 'W'; break; }\n        t += Math.max(0.25, t * 0.01); }\n      if (t >= 4000) k = dy < 0 ? 'W' : (dy < 0.05 ? 'F' : 'S');\n      out += k;\n    }\n    const i = v.renderer.info.render;\n    return { name, mask: out, calls: i.calls, tris: i.triangles, wl: +wl.toFixed(2), exp: +v.renderer.toneMappingExposure.toFixed(3) };\n  },\n};\n'ok'\n"
+ },
+ {
+  "eval": "M.free('breeze'); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.camG(-338, 430, 2.2, -340, 300, 1.5)",
+  "wait": 8000,
+  "shot": "01_embankment_street"
+ },
+ {
+  "eval": "M.mask('01_embankment_street')"
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.cam([-345, 368, 16], [-400, 392, 2])",
+  "wait": 8000,
+  "shot": "02_boat_float"
+ },
+ {
+  "eval": "M.mask('02_boat_float')"
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 8000,
+  "shot": "05_town_roofs_oblique"
+ },
+ {
+  "eval": "M.mask('05_town_roofs_oblique')"
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.cam([-170, 20, 14], [-150, 80, 2])",
+  "wait": 8000,
+  "shot": "08_lower_ferry"
+ },
+ {
+  "eval": "M.mask('08_lower_ferry')"
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.cam([-190, 520, 10], [-120, 760, 2])",
+  "wait": 8000,
+  "shot": "11_trots_midriver"
+ },
+ {
+  "eval": "M.mask('11_trots_midriver')"
+ },
+ {
+  "eval": "M.g.frozen=false; M.hud(false); M.cam([-230, 20, 10], [-290, 60, 3])",
+  "wait": 8000,
+  "shot": "16_bayards_cove"
+ },
+ {
+  "eval": "M.mask('16_bayards_cove')"
+ }
+]
