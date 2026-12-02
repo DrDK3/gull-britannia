@@ -1,0 +1,12 @@
+[
+  { "eval": "window.F = { g: window.__gull.game, go(id) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation(id); g.begin('keys'); g.frozen = true; for (let i = 0; i < 180; i++) g.step(1 / 60); return id; }, who(id) { const m = this.g.mission; return [...m.guards, ...m.npcs, ...m.marchers].find((x) => x.id === id); }, frame(id, ang, d, up, look) { const g = this.g; const t = this.who(id); if (!t) return 'no ' + id; const p = t.pos; g.frozen = true; for (let i = 0; i < 30; i++) g.step(1 / 60); g.view.freeCamera([p.e + Math.sin(ang) * d, p.n + Math.cos(ang) * d, p.h + up], [p.e, p.n, p.h + (look ?? 1)]); return id + ' ' + JSON.stringify(p); } }; 'ready'" },
+  { "eval": "F.go('m1'); F.frame('borovsky', 2.6, 6, 2.0)", "wait": 2500, "shot": "m1_borovsky" },
+  { "eval": "F.frame('cook', 2.6, 6, 2.0)", "wait": 2500, "shot": "m1_cook" },
+  { "eval": "F.go('m2'); F.frame('marcher-1-1', -1.6, 10, 2.5)", "wait": 2500, "shot": "m2_parade" },
+  { "eval": "F.frame('grushkov', -1.4, 6, 1.6)", "wait": 2500, "shot": "m2_stand" },
+  { "eval": "F.go('m3'); F.frame('voronova', 2.2, 6, 2.0)", "wait": 2500, "shot": "m3_cast" },
+  { "eval": "F.go('m4'); F.frame('chain3', 1.2, 8, 2.5)", "wait": 2500, "shot": "m4_cast" },
+  { "eval": "F.go('m5'); F.frame('skipper', 2.0, 6, 2.0)", "wait": 2500, "shot": "m5_cast" },
+  { "eval": "F.go('m6'); F.frame('mother', 1.0, 8, 2.4)", "wait": 2500, "shot": "m6_queue" },
+  { "eval": "F.frame('crew1', 1.5, 9, 3)", "wait": 2500, "shot": "m6_crew" }
+]

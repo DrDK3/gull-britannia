@@ -75,6 +75,22 @@ export const PAL = {
   oilskinDark: 0xc4931a,
   seaBoot: 0x23262b,
   jersey: 0x24304a,
+  // 1967 (docs/1967/cast.md): the navy's dark blue, a fisherman's barked canvas smock, a raincoat, a young woman's
+  // mustard coat, a striped vest's blue, the white collar liner of the ranks.
+  navy: 0x1c2336,
+  navyDark: 0x141a28,
+  navyCollar: 0x2d4f8c,
+  smock: 0x8a5b38,
+  smockDark: 0x6c4429,
+  mac: 0xb3a07a,
+  macDark: 0x968360,
+  mustard: 0xc8902e,
+  vestBlue: 0x23336b,
+  collarLiner: 0xf4f2ea,
+  brassBand: 0xe0bd55,
+  drumShell: 0xece8dc,
+  leather: 0x5a3d26,
+  leatherDark: 0x3f2a1a,
 
   // Props.
   wood: 0x8a6842,
