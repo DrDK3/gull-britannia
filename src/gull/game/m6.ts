@@ -310,7 +310,9 @@ export class Mission6 extends Mission {
     this.id = 'm6';
     this.title = M6_STORY.title;
     this.parTime = 840;
-    this.hiddenVessels = ['Dartmouth Pedestrian Ferry', 'Dartmouth Lower Ferry', 'Dartmouth Higher Ferry', 'Dartmouth Castle Ferry'];
+    // The scenery's own ferries are today's: the mission draws 1967's last ferry, and the river boats that berth at the
+    // Town Jetty by day are laid up for the night.
+    this.hiddenVessels = ['Dartmouth Pedestrian Ferry', 'Dartmouth Lower Ferry', 'Dartmouth Higher Ferry', 'Dartmouth Castle Ferry', 'Totnes to Dartmouth Ferry', 'Greenway Ferry', 'Noss on Dart / Dartmouth Ferry', 'Dartmouth / Dittisham Ferry'];
     const W = this.world;
     this.light = new Searchlight({
       lineOfSight: (a, b) => W.lineOfSight(a, b),
@@ -353,9 +355,11 @@ export class Mission6 extends Mission {
     this.director = this.directorFor();
 
     // Objectives, in the story's order.
-    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? this.warrant.pos : undefined));
-    this.addObjective('given', O('given'), () => this.borovsky.pos, false, 'hidden');
-    this.addObjective('key', O('key'), () => this.wimbush.pos, false, 'hidden');
+    // (Each marker gives way when the gull is close: the prompt and the people take over.)
+    const away = (p: V3, r: number) => (dist(this.gull.pos, p) > r ? p : undefined);
+    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? away(this.warrant.pos, 12) : undefined));
+    this.addObjective('given', O('given'), () => away(this.borovsky.pos, 10), false, 'hidden');
+    this.addObjective('key', O('key'), () => away(this.wimbush.pos, 25), false, 'hidden');
     this.addObjective('chain', O('chain'), v3(M6.castle.e, M6.castle.n, 24), false, 'hidden');
     this.addObjective('ring', O('ring'), this.pot.pos, false, 'hidden');
     this.addObjective('chip', O('chip'), () => (this.chip.state === ItemState.Placed ? this.chip.pos : undefined), true, 'hidden');
