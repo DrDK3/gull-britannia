@@ -88,8 +88,20 @@ const everything = [];
     // The picture is held still meanwhile: on CI a frame of the town holds the page's main thread for seconds, and the
     // card is drawn on that thread.
     const save = (label) => still(page, () => saveNow(label));
+    // If no download comes the click is made again (twice at most), and the log says what the page showed.
     const saveNow = async (label) => {
-      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), clickNow(page, label)]);
+      let dl = null;
+      for (let attempt = 1; !dl; attempt++) {
+        const coming = page.waitForEvent('download', { timeout: 60000 }).catch(() => null);
+        await clickNow(page, label);
+        dl = await coming;
+        if (dl) break;
+        const seen = await page
+          .evaluate(() => ({ said: document.querySelector('.gb-share-said')?.textContent ?? '', busy: !!document.querySelector('[data-save-card]')?.disabled, last: window.__gull.lastCard?.name ?? '', visible: document.visibilityState, focus: document.hasFocus() }))
+          .catch(() => 'the page did not answer');
+        console.log(`note: no download ${attempt} after "${label}": ${JSON.stringify(seen)}`);
+        if (attempt >= 3) throw new Error(`"${label}" downloaded nothing in three tries`);
+      }
       const file = await dl.path();
       const png = fs.readFileSync(file);
       if (process.env.SHOTS) fs.copyFileSync(file, `${process.env.SHOTS}/card_${++saved}_${dl.suggestedFilename()}`);
