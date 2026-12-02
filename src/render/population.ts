@@ -367,7 +367,7 @@ export class StreetLife {
       for (const w of this.plan.wires) for (let i = 1; i < w.length; i++) pos.push(w[i - 1]![0], w[i - 1]![2], -w[i - 1]![1], w[i]![0], w[i]![2], -w[i]![1]);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x262626 }));
+      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x3c3c3c, transparent: true, opacity: 0.75 }));
       lines.name = 'wires';
       this.fixed.add(lines);
     }

@@ -102,7 +102,8 @@ describe('the planned street', () => {
 });
 
 describe('the ferries in 1967', () => {
-  it('has cars waiting at both ends of both vehicle ferries, noses to the slip', () => {
+  it('has cars waiting at the Higher Ferry both sides and the Lower Ferry in Dartmouth, noses to the slip', () => {
+    expect(FERRY_QUEUES.length).toBe(3);
     const world = realTown();
     const plan = planStreet(roads.roads, (e, n) => world.groundAt(e, n), createRng(99), cars);
     for (const q of FERRY_QUEUES) {

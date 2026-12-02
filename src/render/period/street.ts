@@ -103,7 +103,6 @@ export const LISTED: readonly Placement<FurnitureId>[] = [
  */
 export const FERRY_QUEUES: readonly { why: string; line: readonly [number, number][]; gap: number; count: number }[] = [
   { why: 'Lower Ferry, Dartmouth (the float and tug)', line: [[-325, 107], [-318, 103], [-301, 104], [-295, 103]], gap: 8, count: 4 },
-  { why: 'Lower Ferry, Kingswear (by the Square)', line: [[13, 17], [25, 20], [26, 21], [25, 38]], gap: 2, count: 3 },
   { why: 'Higher Ferry, Dartmouth (Coombe Road)', line: [[-249, 941], [-246, 943], [-224, 975]], gap: 9, count: 5 },
   { why: 'Higher Ferry, Kingswear (Bridge Road)', line: [[16, 1392], [19, 1380], [23, 1364], [24, 1351], [24, 1342], [21, 1333], [-7, 1292]], gap: 9, count: 6 },
 ];
@@ -335,8 +334,8 @@ export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: nu
         const a = poles[i - 1]!;
         const b = poles[i]!;
         if (Math.hypot(b.e - a.e, b.n - a.n) > 45) continue;
-        // Four wires from the crossarms (8.5 m and 7.9 m, insulators 0.3 and 0.6 m out), sagging 0.5 m.
-        for (const [h, x] of [[8.6, -0.6], [8.6, 0.6], [8.0, -0.3], [8.0, 0.3]] as const) {
+        // Two wires from the ends of the crossarm (8.6 m, 0.6 m out), sagging 0.5 m: more read as a plank at a distance.
+        for (const [h, x] of [[8.6, -0.6], [8.6, 0.6]] as const) {
           const wire: [number, number, number][] = [];
           const ax = { e: a.e + Math.cos(a.yaw) * x, n: a.n - Math.sin(a.yaw) * x };
           const bx = { e: b.e + Math.cos(b.yaw) * x, n: b.n - Math.sin(b.yaw) * x };
