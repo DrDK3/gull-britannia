@@ -31,6 +31,8 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 | F-6 | **Pre-compiling shaders during the briefing is unmeasured.** It was added to remove the hitch at the first frame of a mission; no before-and-after timing was taken on real hardware. | Profile File 1's first second on a laptop with integrated graphics. | S |
 | F-7 | **The setup script of the cloud environment is unproven.** It runs `npm ci` when a session starts; it has not yet been through a fresh session. | Start a new cloud session on the `gull-britannia` environment. | — |
 | F-8 | **The intercept's handwritten minute does not always match the report above it.** After an unseen run File 1's report says "apart from the gulls", but Lt Voronova's minute still answers the other version: "'Several' is not a number." | File 1, unseen route, the intercept screen. | S |
+| F-9 | **A box floats in the air above the field-kitchen lane in File 1.** It is there before and after the art rounds and is not a mission prop. | File 1, look up the lane from the Custom House towards the field kitchen: a brown crate hangs at roof height. | S |
+| F-10 | **For about the first ten seconds of File 3 the river's water is drawn over the dry Boat Float**, seen from the steps. It is in the vendored water code. | File 3, at the start, from the Boat Float steps. | S–M |
 
 ## Dartmouth in 1967: known to be wrong, not yet fixed
 
