@@ -40,6 +40,8 @@ import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdy
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
+import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets } from './fabric/facade';
+import { Roofscape } from './fabric/roofscape';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -532,27 +534,20 @@ export class DartScene {
    * and painted-render wall colours like those of the Dartmouth and Kingswear waterfronts.
    */
   private buildBuildings(f: DartFeatures): void {
-    const tiles = new Map<string, { pos: number[]; nor: number[]; col: number[]; wall: number[]; gnd: number[] }>();
+    const tiles = new Map<string, { pos: number[]; nor: number[]; col: number[]; wall: number[]; gnd: number[]; face: number[] }>();
     // Colours are sRGB (painted render, stone; slate and tile roofs), converted to linear for lighting.
     const lin = (hex: number) => {
       const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
       return [c.r, c.g, c.b];
     };
-    // Off-white and pastel render, ochre, sandstone and grey stone; mostly slate roofs, some clay tile.
-    // Scaled to a painted wall's albedo (about 0.5–0.7): the sun, sky and environment light together would
-    // otherwise drive pale render to white.
-    // Matched to the owner's photographs of both waterfronts (photo round): many white and cream fronts, and
-    // strong painted colours among them (cornflower and navy blue, teal, sage green, pink, ochre, brick red,
-    // grey); slate roofs mid to dark grey (sky light turns a darker or bluer slate navy), a few clay tile.
-    const wallPalette = [
-      0xf1efe7, 0xe9e4d6, 0xf3f0ea, 0xe4dcc8, 0xddc394, 0xd9a5a8, 0x7f9fc4, 0x46607e, 0x7fb1b0, 0x9fbf9f,
-      0xe2c46a, 0xb2584a, 0x9aa2a8, 0xe8e3d8, 0xc7b79b, 0xf0ece0,
-    ].map((h) => lin(h).map((c) => c * 0.74));
-    const roofPalette = [0x4a4743, 0x55514c, 0x403f3d, 0x5d5852, 0x8a4c38, 0x4f4a45].map(lin);
+    // Gull Britannia: the 1967 palette and finishes (src/render/fabric/facade.ts, docs/1967/fabric.md): mostly
+    // off-white, cream and grey render, bare rubble, slate-hanging and weathered slate, in place of today's pastels.
     const v = new THREE.Vector3();
     const w = new THREE.Vector3();
     const DEG = Math.PI / 180;
     const kit = new Kit();
+    // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
+    const roofscape = new Roofscape(this.input.detail === 'low');
     // Where the data's outlines overlap (23 pairs: the College Chapel lies wholly inside BRNC's; arcades and annexes
     // in Dartmouth), the hidden building or wall is left out. Drawn, two surfaces in one place take turns to show as
     // the view moves (owner, 11 Nov 2026: "flickering on BRNC").
@@ -572,7 +567,7 @@ export class DartScene {
       const cn = ring.reduce((a, p) => a + p[1], 0) / ring.length;
       const key = `${Math.floor(cx / 800)},${Math.floor(cn / 800)}`;
       let t = tiles.get(key);
-      if (!t) tiles.set(key, (t = { pos: [], nor: [], col: [], wall: [], gnd: [] }));
+      if (!t) tiles.set(key, (t = { pos: [], nor: [], col: [], wall: [], gnd: [], face: [] }));
       const T = t;
       // Landmarks as themselves (src/render/landmarks.ts); churches and chapels in stone with tall windows; the
       // marina buildings at Noss; shopfronts on the named buildings of the town streets.
@@ -592,13 +587,12 @@ export class DartScene {
       const shop = !spec && !church && !chapel && !!b.n && town && b.b < 8 && (b.c === null || b.c === 'retail' || b.c === 'commercial');
       const look: Look | undefined = spec ?? (noss ? NOSS.look : church || chapel ? { walls: 0x8a8378, roof: 0x3d4148, win: WIN.tall, shape: 'g' } : undefined);
       const landmark = !!look;
-      const wall = look ? lin(look.walls).map((c) => c * 0.72) : wallPalette[(idx * 7919) % wallPalette.length]!;
-      const roof = look ? lin(look.roof) : roofPalette[(idx * 104729) % roofPalette.length]!;
+      // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
+      const choice = look ? undefined : facadeFor(idx, { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage' });
+      const wall = look ? (lin(look.walls).map((c) => c * 0.72) as [number, number, number]) : choice!.wall;
+      const roof = look ? lin(look.roof) : choice!.roof;
       // Windows (the integer part is the style, src/render/landmarks.ts WIN; the fraction seeds which are lit).
-      // About one town house in eight has its front hung with slate above the ground floor (the photographs, E: the
-      // share); never a shop, a garage or a building of one storey.
-      const slateHung = !look && town && !shop && b.c !== 'garage' && b.t - b.b >= 6 && (idx * 2654435761) % 1000 < 125;
-      const style = look ? look.win : b.c === 'garage' ? WIN.none : shop ? WIN.shopfront : slateHung ? WIN.slateHung : WIN.sash;
+      const style = look ? look.win : b.c === 'garage' ? WIN.none : WIN.sash;
       const winFlag = style === WIN.none ? 0 : style + ((idx * 37) % 97) / 100;
       // Roof overrides: a gable along the long axis (churches, chapels: low walls, steep roof, the data's top
       // kept for a tower), flat (castles, modern buildings), or slopes round a flat top (BRNC's ranges).
@@ -661,6 +655,14 @@ export class DartScene {
       const datum = fit.datum;
       const foot = fit.foot;
 
+      // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
+      // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(idx, 41) < 0.5));
+      const trade = shopFront ? 1 + Math.floor(hash01(idx, 43) * TRADES.length) : 0;
+      // Dressings (quoins, string courses, a rusticated ground floor) on the street fronts, or on every wall of a
+      // building without one.
+      const dressings = FLAG.quoins | FLAG.strings | FLAG.rustic;
+      const gableEdges = new Set<number>();
       const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean, edge = -1) => {
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
@@ -668,8 +670,28 @@ export class DartScene {
         const nx = (p1[1] - p0[1]) / len;
         const nz = (p1[0] - p0[0]) / len;
         const u0 = len < WINDOW_BAY_M ? (WINDOW_BAY_M - len) / 2 : -(len % WINDOW_BAY_M) / 2;
-        const flag = windows ? winFlag : 0;
         const street = edge >= 0 && fit.faces[edge]?.street ? 1 : 0;
+        // Each wall's finish: the front's on street faces (and on all walls of a building without one); an exposed
+        // party wall or a gable end in the building's side finish (bare rubble, slate-hanging or its render).
+        const gable = !street && (!windows || gableEdges.has(edge));
+        let colour = wall;
+        let finish: number = FINISH.paint;
+        let flags = 0;
+        let wallStyle = winFlag;
+        if (choice) {
+          const side = gable || (!street && fit.main >= 0 && hash01(idx, 50 + edge) < 0.35);
+          colour = side ? choice.side.wall : choice.wall;
+          finish = side ? choice.side.finish : choice.finish;
+          if (!street && finish === FINISH.stucco) finish = FINISH.paint;
+          flags = choice.flags & ~(street || fit.main < 0 ? 0 : dressings);
+          if (gable) flags = (flags & ~dressings) | FLAG.gable;
+          if (street) flags |= FLAG.street;
+          if (shopFront && street && winFlag > 0) wallStyle = WIN.shopfront + (winFlag % 1);
+        } else if (!windows && !look) {
+          finish = FINISH.rubble;
+        }
+        const flag = windows ? wallStyle : 0;
+        const tradeHere = street && shopFront ? trade : 0;
         // The ground the wall faces along its length (relative to the datum, in storey units): the wall is drawn in
         // pieces between the profile's points, so no window is drawn that the ground would cut and doors stand on it.
         const profile: [number, number][] = windows ? faceProfile(surfaces, p0, p1) : [[0, foot], [1, foot]];
@@ -706,9 +728,10 @@ export class DartScene {
           for (const [x, y, z, u, g] of quad) {
             T.pos.push(x, y, -z);
             T.nor.push(nx, 0, nz);
-            T.col.push(...wall);
+            T.col.push(...colour);
             T.wall.push(u, (y - datum) * storeyScale, zTop, flag);
             T.gnd.push(g, slope, doors);
+            T.face.push(finish, flags, len, tradeHere);
           }
         }
       };
@@ -728,6 +751,7 @@ export class DartScene {
           T.col.push(...colour);
           T.wall.push(0, 0, 0, 0);
           T.gnd.push(0, 0, 0);
+          T.face.push(0, 0, 0, 0);
         }
       };
       const flatTop = (poly: [number, number][], height: (p: [number, number]) => number) => {
@@ -737,39 +761,12 @@ export class DartScene {
           tri([p0[0], height(p0), -p0[1]], [p1[0], height(p1), -p1[1]], [p2[0], height(p2), -p2[1]]);
         }
       };
-      /** A chimney stack (render or stone, E): a box on the roof with a cap. */
+      /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
+      let stacks = 0;
+      const stackColour = choice && choice.finish !== FINISH.rubble && hash01(idx, 60) < 0.6 ? choice.wall : STONE;
       const chimney = (p: [number, number], along: [number, number], foot: number, top: number) => {
-        const [ax, an] = along;
-        const [px, pn] = [an, -ax];
-        const hw = 0.3;
-        const hd = 0.5;
-        const c = [
-          [p[0] - ax * hw - px * hd, p[1] - an * hw - pn * hd], [p[0] + ax * hw - px * hd, p[1] + an * hw - pn * hd],
-          [p[0] + ax * hw + px * hd, p[1] + an * hw + pn * hd], [p[0] - ax * hw + px * hd, p[1] - an * hw + pn * hd],
-        ] as [number, number][];
-        for (let i = 0; i < 4; i++) {
-          const q0 = c[i]!;
-          const q1 = c[(i + 1) % 4]!;
-          const a0 = [q0[0], foot, -q0[1]];
-          const a1 = [q1[0], foot, -q1[1]];
-          const b0 = [q0[0], top, -q0[1]];
-          const b1 = [q1[0], top, -q1[1]];
-          // Side faces, both windings (cheap and always visible).
-          for (const [x, y, z] of [a0, a1, b1, a0, b1, b0, a0, b1, a1, a0, b0, b1]) {
-            T.pos.push(x!, y!, z!);
-            T.nor.push(0, 0.2, 0);
-            T.col.push(...wall);
-            T.wall.push(0, 0, 0, 0);
-            T.gnd.push(0, 0, 0);
-          }
-        }
-        tri([c[0]![0], top, -c[0]![1]], [c[1]![0], top, -c[1]![1]], [c[2]![0], top, -c[2]![1]], lin(0x3a3633));
-        tri([c[0]![0], top, -c[0]![1]], [c[2]![0], top, -c[2]![1]], [c[3]![0], top, -c[3]![1]], lin(0x3a3633));
-        // Clay pots along the stack (two, terracotta; the photographs show them on most stacks).
-        for (const f of [-0.45, 0.45]) {
-          const q: [number, number] = [p[0] + px * hd * f, p[1] + pn * hd * f];
-          kit.box(q[0], top, q[1], 0.22, 0.42, 0.22, 0, 0xa45a3c);
-        }
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(idx, 61 + stacks), stackColour, idx * 7 + stacks);
+        stacks++;
       };
 
       if (look?.shape === 'p') {
@@ -823,6 +820,7 @@ export class DartScene {
         }
         const ridgePts = aug.filter((x) => x.ridge);
         if (ridgePts.length === 2) {
+          for (const x of ridgePts) gableEdges.add(x.edge);
           for (let i = 0; i < aug.length; i++) {
             const a = aug[i]!;
             const c = aug[(i + 1) % aug.length]!;
@@ -836,6 +834,7 @@ export class DartScene {
           const along: [number, number] = [Math.sin(d), Math.cos(d)];
           const [r0, r1] = [ridgePts[0]!, ridgePts[1]!];
           const span = Math.hypot(r1.p[0] - r0.p[0], r1.p[1] - r0.p[1]);
+          if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
             const ends = [r0, r1].filter((x, k) => party(x.edge) || (!flags.includes('1') && k === idx % 2));
             for (const x of ends) {
@@ -863,6 +862,12 @@ export class DartScene {
           chimney(at, along, top + rise - 0.8, top + rise + 1.0);
         }
         for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, top, top, !party(i), i);
+        if (!b.s) {
+          const ends = pts.map((q) => ridge.at(q));
+          let best: [[number, number], [number, number]] = [ends[0]!, ends[0]!];
+          for (const a of ends) for (const c of ends) if (Math.hypot(a[0] - c[0], a[1] - c[1]) > Math.hypot(best[0][0] - best[1][0], best[0][1] - best[1][1])) best = [a, c];
+          roofscape.ridge(best[0], best[1], top + rise);
+        }
         for (let i = 0; i < pts.length; i++) {
           const p0 = pts[i]!;
           const p1 = pts[(i + 1) % pts.length]!;
@@ -880,7 +885,7 @@ export class DartScene {
       for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i), i);
       flatTop(pts, () => b.t);
     });
-    const mat = buildingMaterial(this.buildingUniforms);
+    const mat = facadeMaterial(this.buildingUniforms);
     for (const t of tiles.values()) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3));
@@ -888,6 +893,7 @@ export class DartScene {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(t.col, 3));
       geo.setAttribute('aWall', new THREE.Float32BufferAttribute(t.wall, 4));
       geo.setAttribute('aGround', new THREE.Float32BufferAttribute(t.gnd, 3));
+      geo.setAttribute('aFace', new THREE.Float32BufferAttribute(t.face, 4));
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = mesh.receiveShadow = true;
@@ -895,6 +901,7 @@ export class DartScene {
       this.fixed.add(mesh);
     }
     if (kit.pos.length) this.fixed.add(kit.mesh('landmark-details'));
+    this.fixed.add(roofscape.group());
     // The Royal Dart Yacht Club as itself, with its terrace and sea wall; its ensign flies from the flagstaff's gaff
     // and its burgee at the masthead.
     if (f.buildings.some((b) => landmarkFor(b.r)?.id === 'rdyc')) {
@@ -1372,212 +1379,6 @@ function hipRidge(pts: [number, number][]): { halfWidth: number; at: (p: [number
       return [ox + u * ax, oy + u * ay];
     },
   };
-}
-
-/**
- * Walls and roofs with vertex colours, plus windows drawn per fragment from each wall's (u along the wall,
- * height above the base) coordinates: a grid of bays and storeys, dark glass by day, some lit warm at night.
- */
-function buildingMaterial(uniforms: { uNight: { value: number } }): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4 });
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uNight = uniforms.uNight;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute vec3 aGround;\nvarying vec4 vWall;\nvarying vec3 vGround;\nvarying vec3 vBWorld;\nvarying vec3 vBNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvGround = aGround;\nvBWorld = transformed;\nvBNormal = objectNormal;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        uniform float uNight;
-        varying vec4 vWall;
-        varying vec3 vGround;
-        varying vec3 vBWorld;
-        varying vec3 vBNormal;
-        float bHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        // 1 inside [a, b], 0 outside, its edges smoothed over the pixel's footprint w (in the same units as x).
-        float aaBox(float x, float a, float b, float w) { return clamp(min(x - a, b - x) / w + 0.5, 0.0, 1.0); }
-        float bNoise(vec2 p) {
-          vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-          return mix(mix(bHash(i), bHash(i + vec2(1.0, 0.0)), u.x), mix(bHash(i + vec2(0.0, 1.0)), bHash(i + vec2(1.0, 1.0)), u.x), u.y);
-        }
-        ${BUMP_GLSL}`,
-      )
-      .replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-        if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
-          // Slates: each course's lower edge stands proud of the next; joints staggered course to course.
-          ${bumpBlock('fract(vBWorld.y * 4.2) * 0.7 + 0.25 * step(0.9, fract(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(vBWorld.y * 4.2) * 0.5)) + 0.15 * bNoise(vBWorld.xz * 9.0)', 1.0, 25, 220)}
-        } else if (vWall.z > 0.0) {
-          // Rough render (or stone) on the walls.
-          ${bumpBlock('bNoise(vWall.xy * 7.0) * 0.6 + bNoise(vWall.xy * 23.0) * 0.4', 0.6, 15, 160)}
-        }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float winLit = 0.0;
-        if (vWall.w > 0.5) {
-          // Window style (src/render/landmarks.ts WIN): 1 sash, 2 tall (churches), 3 slits (castles),
-          // 4 brick with stone bands (BRNC), 5 glazed (modern), 6 shopfront on the ground floor, 7 sash windows on a
-          // front hung with slate above the ground floor, 8 sash windows in navy surrounds over wide windows under a
-          // navy fascia (the Royal Castle Hotel), 9 and 10 half-timbered fronts over shops: dark timbers on white, or
-          // white timbers on a coloured front.
-          float wstyle = floor(vWall.w);
-          bool slateFront = wstyle > 6.5 && wstyle < 7.5;
-          bool navy = wstyle > 7.5 && wstyle < 8.5;
-          bool timbered = wstyle > 8.5;
-          vec3 timberCol = wstyle > 9.5 ? vec3(0.93, 0.92, 0.9) : vec3(0.07, 0.07, 0.08);
-          bool shopStyle = (wstyle > 5.5 && wstyle < 6.5) || navy || timbered;
-          if (slateFront || navy || timbered) wstyle = 1.0;
-          float cu = vWall.x / ${WINDOW_BAY_M.toFixed(1)};
-          float cv = vWall.y / ${STOREY_M.toFixed(1)};
-          float bay = floor(cu);
-          float storey = floor(cv);
-          float fu = fract(cu);
-          float fv = fract(cv);
-          // The pattern's size on screen (one pixel's footprint, in bays and storeys): edges are smoothed over it, and
-          // where a window is only a few pixels across the pattern gives way to its average colour, so the windows of a
-          // distant town do not shimmer as the view moves (owner, 11 Nov 2026).
-          float wu = max(fwidth(cu), 1e-4);
-          float wv = max(fwidth(cv), 1e-4);
-          float far = smoothstep(0.1, 0.3, max(wu, wv));
-          // Quantised: a hash of an interpolated value would differ pixel to pixel (speckled doors).
-          float seed = floor(fract(vWall.w) * 100.0 + 0.5) * 0.61;
-          // Tall sash windows with thick white frames (the photographs): about 1.1 m wide and 1.9 m tall.
-          vec4 r = vec4(0.32, 0.68, 0.17, 0.85);
-          float fw = 0.045;
-          if (wstyle > 1.5 && wstyle < 2.5) { r = vec4(0.4, 0.6, 0.12, 0.92); fw = 0.025; }
-          else if (wstyle > 2.5 && wstyle < 3.5) { r = vec4(0.47, 0.53, 0.35, 0.72); fw = 0.0; }
-          else if (wstyle > 3.5 && wstyle < 4.5) { r = vec4(0.3, 0.7, 0.3, 0.8); fw = 0.03; }
-          else if (wstyle > 4.5 && wstyle < 5.5) { r = vec4(0.06, 0.94, 0.12, 0.92); fw = 0.015; }
-          bool shopFloor = shopStyle && abs(storey) < 0.5;
-          if (shopFloor) { r = vec4(0.08, 0.92, 0.08, 0.66); fw = 0.02; }
-          // Whole windows only, starting at least 0.4 m above the ground along the wall (hillside walls).
-          // Storeys are counted from the building's datum (its street's pavement: src/render/fabric/streetFit.ts);
-          // vGround is the ground the wall faces (x, relative to the datum) and its slope along the wall (y). A window
-          // is drawn whole or not at all: its sill clear of the ground at both its edges, its head under the eaves.
-          float sill = (storey + r.z) * ${STOREY_M.toFixed(1)};
-          float gL = vGround.x + vGround.y * ((bay + r.x) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
-          float gR = vGround.x + vGround.y * ((bay + r.y) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
-          float ok = step(vWall.y, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${STOREY_M.toFixed(1)}, vWall.z - 0.25);
-          float outerA = (r.y - r.x) * (r.w - r.z);
-          float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fw, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
-          float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
-          float innerP = fw > 0.0 ? aaBox(fu, r.x + fw, r.y - fw, wu) * aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv) : outerP;
-          float inWin = mix(outerP, outerA, far) * ok;
-          float glass = mix(innerP, innerA, far) * ok;
-          // Sashes: a glazing bar up the middle and the meeting rail across (the bars thin to their share far off).
-          if (wstyle < 1.5) {
-            float mu = (r.x + r.y) * 0.5;
-            float mv = r.z + (r.w - r.z) * 0.52;
-            float bars = max(aaBox(fu, mu - 0.009, mu + 0.009, wu), aaBox(fv, mv - 0.013, mv + 0.013, wv));
-            glass *= 1.0 - mix(bars, 0.1, far);
-          }
-          float frame = max(inWin - glass, 0.0);
-          // A door on some ground-floor bays where the ground is level (painted: blue, green, red, black).
-          float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
-          // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the door
-          // from the ground floor's floor (the datum, y = 0) up, and stone steps from the ground at its middle up to it.
-          float gD = vGround.x + vGround.y * ((bay + 0.5) * ${WINDOW_BAY_M.toFixed(1)} - vWall.x);
-          float doorBit = mod(floor((vGround.z + 0.5) / exp2(bay + 1.0)), 2.0);
-          float doorBay = (wstyle < 1.5 || wstyle > 3.5 && wstyle < 4.5) ? step(0.5, doorBit) * step(-0.5, bay) : 0.0;
-          float doorH = 0.72 * ${STOREY_M.toFixed(1)};
-          float doorBox = aaBox(fu, 0.36, 0.64, wu) * aaBox(vWall.y, 0.0, doorH, wv * ${STOREY_M.toFixed(1)});
-          float door = doorBay * mix(doorBox, 0.2 * step(vWall.y, doorH) * step(0.0, vWall.y), far);
-          float steps = doorBay * aaBox(fu, 0.33, 0.67, wu) * step(gD - 0.05, vWall.y) * step(vWall.y, 0.0);
-          // The ground-floor window of a door's bay gives way to the door, its fanlight and its surround.
-          float doorStorey = doorBay * step(abs(storey), 0.5) * step(-0.3, vWall.y);
-          float fan = doorStorey * aaBox(fu, 0.37, 0.63, wu) * aaBox(vWall.y, doorH + 0.06, doorH + 0.38, wv * ${STOREY_M.toFixed(1)});
-          float surround = doorStorey * aaBox(fu, 0.33, 0.67, wu) * aaBox(vWall.y, 0.0, doorH + 0.44, wv * ${STOREY_M.toFixed(1)});
-          inWin = mix(inWin * (1.0 - doorStorey), surround, doorStorey * (1.0 - far));
-          glass = mix(glass * (1.0 - doorStorey), fan, doorStorey * (1.0 - far));
-          frame = max(inWin - glass - door, 0.0);
-          vec3 stoneCol = vec3(0.62, 0.6, 0.55);
-          vec3 frameCol = wstyle > 3.5 && wstyle < 4.5 ? stoneCol : (wstyle > 4.5 && wstyle < 5.5 ? vec3(0.18, 0.19, 0.2) : vec3(0.92, 0.92, 0.9));
-          // A front hung with slate above the ground floor: grey slates in narrow courses.
-          if (slateFront && vWall.y > ${STOREY_M.toFixed(1)} - 0.1) {
-            float course = fract(vWall.y / 0.2);
-            float line = mix(smoothstep(0.0, 0.12 + fwidth(vWall.y / 0.2), course), 0.8, smoothstep(0.15, 0.5, fwidth(vWall.y / 0.2)));
-            diffuseColor.rgb = vec3(0.1, 0.11, 0.12) * (0.78 + 0.22 * line) * (0.9 + 0.2 * bHash(vec2(floor(vWall.x / 0.3), floor(vWall.y / 0.2))));
-          }
-          // Half-timbering above the ground floor: posts about every 0.9 m, a rail at each floor and under the sills,
-          // and braces crossing every third panel; at a distance, the timbers' share of the colour.
-          if (timbered && vWall.y > ${STOREY_M.toFixed(1)} - 0.1) {
-            float su = vWall.x / 0.9;
-            float tu = fract(su);
-            float swu = max(fwidth(su), 1e-4);
-            float post = 1.0 - aaBox(tu, 0.08, 0.92, swu);
-            float rails = (1.0 - aaBox(fv, 0.04, 0.96, wv)) + aaBox(fv, 0.12, 0.16, wv);
-            float panel = floor(su);
-            float sv = fract(cv);
-            float d = mod(panel, 3.0) < 0.5 ? abs(tu - sv) : (mod(panel, 3.0) < 1.5 ? abs(tu - (1.0 - sv)) : 1.0);
-            float brace = 1.0 - smoothstep(0.05, 0.05 + 2.0 * swu, d * 0.9);
-            float timber = clamp(post + rails + brace, 0.0, 1.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, timberCol, mix(timber, 0.32, max(far, smoothstep(0.08, 0.2, swu))));
-          }
-          // BRNC: stone string courses at each floor and a stone band at the eaves.
-          if (wstyle > 3.5 && wstyle < 4.5) {
-            float band = (1.0 - step(0.07, fv)) + step(vWall.z - 0.6, vWall.y);
-            diffuseColor.rgb = mix(diffuseColor.rgb, stoneCol, clamp(band, 0.0, 1.0) * step(0.5, vWall.y));
-          }
-          // Shopfront: a painted fascia board over the window, in one of a few colours.
-          if (shopFloor) {
-            float fascia = aaBox(fv, 0.72, 0.9, wv);
-            vec3 board = mix(vec3(0.12, 0.2, 0.32), vec3(0.45, 0.12, 0.12), step(0.5, fract(seed * 7.3)));
-            board = mix(board, vec3(0.16, 0.28, 0.2), step(0.75, fract(seed * 3.7)));
-            if (navy) board = vec3(0.05, 0.08, 0.2);
-            diffuseColor.rgb = mix(diffuseColor.rgb, board, fascia);
-          }
-          // Under the eaves the wall is in the roof's shade; along the top a board (fascia, and bargeboards up a
-          // gable's slope), white on most painted houses and dark on the rest (E).
-          float underEaves = vWall.z - vWall.y;
-          if (wstyle < 1.5 || wstyle > 4.5) {
-            diffuseColor.rgb *= 1.0 - 0.18 * (1.0 - smoothstep(0.25, 0.9, underEaves));
-            float boardW = max(fwidth(vWall.y), 1e-3);
-            float board = smoothstep(0.24 + boardW, 0.24 - boardW, underEaves);
-            diffuseColor.rgb = mix(diffuseColor.rgb, fract(seed * 5.1) < 0.65 ? vec3(0.86, 0.86, 0.84) : vec3(0.1, 0.1, 0.11), board);
-          }
-          vec3 doorCol = mix(vec3(0.09, 0.16, 0.3), vec3(0.32, 0.07, 0.07), step(0.5, fract(doorHash * 13.0)));
-          doorCol = mix(doorCol, vec3(0.08, 0.2, 0.12), step(0.7, fract(doorHash * 29.0)));
-          // The glass: dark rooms behind it and the sky in it, more of the sky at a glancing view (Fresnel) and in
-          // the upper panes; set back in the wall, so the reveal shades its top (E: about 15 cm).
-          vec3 viewDir = normalize(cameraPosition - vBWorld);
-          float cosv = abs(dot(viewDir, normalize(vBNormal)));
-          float fres = 0.04 + 0.96 * pow(1.0 - cosv, 5.0);
-          vec3 skyIn = mix(vec3(0.3, 0.37, 0.45), vec3(0.55, 0.63, 0.72), clamp((fv - r.z) / max(r.w - r.z, 0.01), 0.0, 1.0));
-          vec3 glassCol = mix(vec3(0.03, 0.035, 0.042), skyIn * 0.85, 0.1 + 0.6 * fres);
-          glassCol *= 1.0 - 0.35 * aaBox(fv, r.w - fw * 1.4 - 0.05, r.w - fw * 1.4, wv) * (1.0 - far);
-          diffuseColor.rgb = mix(diffuseColor.rgb, doorCol, door);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.38) * (0.8 + 0.2 * step(0.2, fract(vWall.y / 0.17))), steps * (1.0 - far));
-          // Navy-painted surrounds about the upper windows (a band about 15 cm wide, E).
-          if (navy && !shopFloor) {
-            float sur = aaBox(fu, r.x - 0.05, r.y + 0.05, wu) * aaBox(fv, r.z - 0.055, r.w + 0.055, wv);
-            float surA = (r.y - r.x + 0.1) * (r.w - r.z + 0.11);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.08, 0.2), max(mix(sur, surA, far) * ok - inWin, 0.0));
-          }
-          diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, frame);
-          diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
-          winLit = glass * step(shopFloor ? 0.2 : 0.6, fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453));
-        }`,
-      )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * 1.6 * winLit * uNight;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
-          // Roofs: courses of slates or tiles (lines across the slope) and a little weathering.
-          float course = fract(vBWorld.y * 4.2);
-          diffuseColor.rgb *= 0.86 + 0.14 * smoothstep(0.0, 0.12, course) + 0.06 * (bHash(floor(vBWorld.xz * 2.5)) - 0.5);
-        } else if (vWall.z > 0.0) {
-          // Walls: the render's texture, darker towards the foot (splash and shade).
-          diffuseColor.rgb *= 0.94 + 0.08 * bHash(floor(vBWorld.xz * 6.0 + vBWorld.y * 3.0));
-          diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(vGround.x - 0.1, vGround.x + 1.6, vWall.y);
-        }`,
-      );
-  };
-  return mat;
 }
 
 /** The drape image's RGBA pixels (rows north to south), or undefined outside a browser. */
