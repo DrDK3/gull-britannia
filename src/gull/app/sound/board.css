@@ -83,7 +83,8 @@ html.sb-page #root {
   background: #fff;
 }
 
-.sb button[aria-pressed='true'] {
+.sb button[aria-pressed='true'],
+.sb button[aria-pressed='true']:hover:not(:disabled) {
   background: #1d1c19;
   color: #f5f3ec;
 }
