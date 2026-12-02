@@ -117,6 +117,8 @@ const drawn = (page, n = 2) =>
  * it is not. Nothing in the game changes: its frame loop is simply not asked for the next frame until the scan is done.
  */
 async function still(page, fn) {
+  // A page without the game (the phone landing page, the press page) has no picture to hold.
+  if (!(await page.evaluate(() => !!window.__gull))) return fn();
   await page.evaluate(() => {
     const g = window.__gull.game;
     cancelAnimationFrame(g.raf);
