@@ -12,7 +12,9 @@
  *   t      animation time (s), or the phase of a cycle (0…1) for flap and walk
  *   view   front | back | side | side2 | three | rear | top | below | chase | ten (10 m away) | far (30 m away) | close |
  *          face (a person's head and shoulders)
- *   bg     ground: neutral (default) | white (a whitewashed wall behind, to check the gull reads) | slate | water
+ *   bg     ground: neutral (default) | white (a whitewashed wall behind, to check the gull reads) | slate | water |
+ *          gale (the gale's grey sky and dim sun) | hill (green hills behind) | sea (dark water behind) | mud
+ *          (a sheet's cell may set its own as a fourth field: show|pose@t|view|bg)
  *   sheet  a named contact sheet (see SHEETS: gull-views, gull-air, gull-ground, gull-flap, gestures-1 to -3), or cells written out as
  *          show|pose@t|view separated by semicolons: sheet=gull|glide|three;gull|flap@0.3|side
  *   cols   columns in a sheet
@@ -24,6 +26,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RIG_WRAP } from '../gull/view/rig';
+import { VIEWPORT } from '../render/materialFx';
 import { SHEETS, makeSubject, type Subject } from './subjects';
 
 declare global {
@@ -37,6 +40,8 @@ interface Cell {
   pose: string;
   t: number;
   view: string;
+  /** This cell's ground and backdrop (else the page's bg). */
+  bg?: string;
   label?: string;
 }
 
@@ -53,9 +58,9 @@ function parseCells(): { cells: Cell[]; cols: number } {
     .map((c) => c.trim())
     .filter(Boolean)
     .map((c) => {
-      const [show = 'gull', poseT = '', v = view] = c.split('|');
+      const [show = 'gull', poseT = '', v = view, bg] = c.split('|');
       const [pose = '', tt] = poseT.split('@');
-      return { show, pose, t: tt === undefined ? NaN : Number(tt), view: q.get('view') ?? v };
+      return { show, pose, t: tt === undefined ? NaN : Number(tt), view: q.get('view') ?? v, bg: bg || undefined };
     });
   const cols = Number(q.get('cols')) || Math.ceil(Math.sqrt(cells.length * 1.6));
   return { cells, cols };
@@ -81,6 +86,8 @@ scene.background = SKY;
 // at 0.46 and the sky itself as an environment map at 0.49. By default the environment map is stood in for by more
 // hemisphere light (matched by eye to light=game), which keeps this page quick; light=game builds the real one.
 const GAME_LIGHT = q.get('light') === 'game';
+const HEMI = new THREE.HemisphereLight(new THREE.Color(0.72, 0.83, 1.0), new THREE.Color(0.56, 0.62, 0.7), 2.7);
+const HEMI_FAIR = HEMI.intensity;
 const sunDir = new THREE.Vector3(-0.42, 0.78, -0.46).normalize();
 const sun = new THREE.DirectionalLight(new THREE.Color(1, 0.95, 0.88), 2.41);
 sun.castShadow = true;
@@ -113,12 +120,16 @@ if (GAME_LIGHT) {
   scene.environmentIntensity = 0.49;
   pmrem.dispose();
 } else {
-  scene.add(new THREE.HemisphereLight(new THREE.Color(0.72, 0.83, 1.0), new THREE.Color(0.56, 0.62, 0.7), 2.7));
+  scene.add(HEMI);
   // The models' own share of sky light (rig.ts) is set for the game's dimmer hemisphere light: scale it to this one.
   RIG_WRAP.value *= 0.46 / 2.7;
 }
 
-const GROUNDS: Record<string, number> = { neutral: 0x8f958c, white: 0xb9b5aa, slate: 0x56606a, water: 0x4d7c84 };
+const GROUNDS: Record<string, number> = { neutral: 0x8f958c, white: 0xb9b5aa, slate: 0x56606a, water: 0x4d7c84, gale: 0x6f746f, hill: 0x56703f, sea: 0x24383e, mud: 0x6b5d49, dusk: 0x5f6266 };
+/** Backdrops behind the model (the wall): a whitewashed house, green hills, dark water seen from above. */
+const WALLS: Record<string, number> = { white: 0xf1efe8, hill: 0x47643a, sea: 0x1f3338 };
+/** The sky: the fair day's, or the gale's flat grey (gullScene.ts, overcast). */
+const SKIES: Record<string, number> = { gale: 0xb9bcbd, dusk: 0x232a3b };
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: GROUNDS[BG] ?? GROUNDS.neutral, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
@@ -131,8 +142,21 @@ grid.position.y = 0.002;
 scene.add(grid);
 const wall = new THREE.Mesh(new THREE.BoxGeometry(60, 30, 0.4), new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.9 }));
 wall.receiveShadow = true;
-wall.visible = BG === 'white';
+wall.visible = BG in WALLS;
 scene.add(wall);
+const wallMat = wall.material as THREE.MeshStandardMaterial;
+const groundMat = ground.material as THREE.MeshStandardMaterial;
+const SUN_FAIR = sun.intensity;
+/** Dress the stage for a cell: its ground, backdrop and sky. */
+function dress(bg: string): void {
+  groundMat.color.setHex(GROUNDS[bg] ?? GROUNDS.neutral!);
+  wall.visible = bg in WALLS;
+  if (wall.visible) wallMat.color.setHex(WALLS[bg]!);
+  (scene.background as THREE.Color).setHex(SKIES[bg] ?? 0xaebfca);
+  // Under the gale's cloud the sun is a third of itself.
+  sun.intensity = bg === 'gale' ? SUN_FAIR * 0.3 : bg === 'dusk' ? SUN_FAIR * 0.04 : SUN_FAIR;
+  HEMI.intensity = bg === 'dusk' ? HEMI_FAIR * 0.12 : HEMI_FAIR;
+}
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);
 const holder = new THREE.Group();
@@ -248,6 +272,8 @@ let clock = 0;
 function draw(dt: number): void {
   const w = stage.clientWidth;
   const h = stage.clientHeight;
+  // The size of a pixel, for the player's gull's outline (as the game's scene sets it).
+  VIEWPORT.uViewportH.value = Math.floor(h / rows);
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, w, h);
   renderer.clear();
@@ -258,6 +284,7 @@ function draw(dt: number): void {
   const t0 = performance.now();
   cells.forEach((c, i) => {
     const s = subjects[i]!;
+    dress(c.bg ?? BG);
     if (dt > 0) s.advance?.(dt);
     for (const o of subjects) o.object.visible = o === s;
     const x = (i % cols) * cw;
@@ -290,7 +317,7 @@ function draw(dt: number): void {
   });
   const ms = performance.now() - t0;
   // Each cell also draws the ground, the grid and (if shown) the wall, in the picture and in the shadow map.
-  const base = cells.length * (2 + (wall.visible ? 1 : 0));
+  const base = cells.reduce((n, c) => n + 2 + ((c.bg ?? BG) in WALLS ? 1 : 0), 0);
   const own = Math.max(0, info.calls - base);
   stats.textContent = `draw calls ${info.calls} (stage ${base}, models ${own}, shadow pass included) · triangles ${info.triangles} · ${ms.toFixed(0)} ms`;
   window.__studio = { calls: own, triangles: info.triangles, ms, cells: cells.length, ready: true };

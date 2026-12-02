@@ -15,6 +15,10 @@ import * as THREE from 'three';
 import { Cast, LOOKS, type FigurePose } from '../gull/view/figures';
 import { GullFlock, GullModel, type GullAnim } from '../gull/view/gullModel';
 import { PAL } from '../gull/view/palette';
+import { PropShop, boatTexts, buildArtProp, buildBoat, lampGlassMaterial, propTexts, type BoatLook } from '../gull/view/props';
+import { ANNEX_A } from '../gull/game/m3';
+import { BOAT_FLOAT_MUD, MudFlat } from '../gull/view/mud';
+import { Effects, LampGlows } from '../gull/view/effects';
 
 export interface Subject {
   object: THREE.Object3D;
@@ -312,6 +316,177 @@ function castSubject(arg: string): Subject {
   return { object, centre: new THREE.Vector3(0, 0.95, 0), radius: (who.length * gap) / 2 + 0.3, size: [who.length * gap + 0.3, 2.2], overhead: seats * 2 };
 }
 
+// ------------------------------------------------------------------ props
+
+/** One of File 3's boats by name (dorothy, wendy, …: the start of her name), on the mud (pose mud) or afloat. */
+function boatSubject(arg: string, pose: string): Subject {
+  const want = (arg || 'dorothy').toUpperCase().replace(/_/g, ' ');
+  const i = Math.max(0, ANNEX_A.findIndex((b) => b.name.startsWith(want)));
+  const b = ANNEX_A[i]!;
+  const look: BoatLook = { name: b.name, colour: b.colour, trawler: b.kind === 'trawler', aground: pose === 'mud', list: i + 1, dorothy: b.name === 'DOROTHY MAY' };
+  const shop = new PropShop(boatTexts(look));
+  const object = new THREE.Group();
+  const boat = buildBoat(look, shop);
+  // On the mud as File 3 has her: her waterline 0.35 m above it. Afloat: at the water.
+  boat.position.y = look.aground ? 0.35 : 0;
+  object.add(boat);
+  return { object, centre: new THREE.Vector3(0, 1.6, 0), radius: 5.6 };
+}
+
+/** How each prop is framed in the studio: centre height and radius (m). */
+const PROP_FRAME: Record<string, [number, number]> = {
+  nest: [0.1, 0.6], lamp: [2.2, 2.4], lobster_pot: [0.2, 0.5], bench: [0.45, 1.05], newspaper: [0.02, 0.3], sill: [0, 0.65], table: [0.5, 0.95],
+  chair: [0.45, 0.6], pump: [0.7, 0.9], field_kitchen: [1.0, 1.8], barrel: [0.5, 0.6], mug: [0.06, 0.12], stand: [2.4, 8.5], lectern: [0.65, 0.8],
+  refreshments: [0.7, 0.95], pile: [2.3, 2.5], bollard: [0.3, 0.4], case: [0.2, 0.35], ledge: [0.7, 1.7], crate: [0.23, 0.4],
+};
+
+/** One of the missions' props (props.ts): prop:<kind>. The mug: pose 'spilled'; the pot: pose 'open'. */
+function propSubject(kind: string, pose: string): Subject {
+  const p = { kind, pos: { h: 0 }, data: { top: kind === 'ledge' ? 1.4 : 4.6, w: 4, l: 12, deck: 1.6 } };
+  const shop = new PropShop(propTexts([p]));
+  const object = new THREE.Group();
+  const made = buildArtProp(p, shop);
+  if (made) {
+    // The sill is a ledge on a wall: lift it off the floor.
+    if (kind === 'sill') made.position.y = 0.3;
+    object.add(made);
+    const mug = made.getObjectByName('mug');
+    if (mug && pose === 'spilled') mug.rotation.z = Math.PI / 2;
+    const lid = made.getObjectByName('lid');
+    if (lid && pose === 'open') lid.rotation.x = -1.9;
+  }
+  if (kind === 'lamp') {
+    // Lit (pose lit): its glass glowing, a halo and a pool of light (missionView.ts lampLight).
+    const lit = pose === 'lit' ? 1 : 0;
+    lampGlassMaterial().emissiveIntensity = 0.15 + 2.6 * lit;
+    const glow = new LampGlows(1);
+    glow.level = lit;
+    glow.set(0, 0, 3.97, 0, 0, 4.5);
+    object.add(glow.group);
+    const [cy, r] = PROP_FRAME.lamp!;
+    return { object, centre: new THREE.Vector3(0, cy, 0), radius: r, beforeDraw: (camera) => glow.update(camera) };
+  }
+  const [cy, r] = PROP_FRAME[kind] ?? [0.5, 1];
+  return { object, centre: new THREE.Vector3(0, cy, 0), radius: r };
+}
+
+/**
+ * The Boat Float's floor at low water, with File 3's boats on it as the mission lays them out (mud:<n> for the first
+ * n of the list; 4 by default), and a line of footprints. The basin is a stand-in: a flat floor inside its walls.
+ */
+function mudSubject(arg: string): Subject {
+  const a = BOAT_FLOAT_MUD;
+  const floor = -1.15;
+  const top = (e: number, n: number) => (e < a.eMin + 1.5 || e > a.eMax - 1.5 || n < a.nMin + 1.5 || n > a.nMax - 1.5 ? 3 : floor + 0.04 * Math.sin(e * 0.3) * Math.cos(n * 0.21));
+  const mud = new MudFlat(top);
+  const object = new THREE.Group();
+  const ce = (a.eMin + a.eMax) / 2;
+  const cn = (a.nMin + a.nMax) / 2;
+  // Studio ground is at y = 0: the basin's floor goes there.
+  const holder = new THREE.Group();
+  holder.position.set(-ce, -floor + 0.2, cn);
+  holder.add(mud.mesh);
+  object.add(holder);
+  const count = Number(arg) || 4;
+  const looks = ANNEX_A.slice(0, count).map((b, i) => ({ b, look: { name: b.name, colour: b.colour, trawler: b.kind === 'trawler', aground: true, list: i + 1, dorothy: b.name === 'DOROTHY MAY' } as BoatLook }));
+  const shop = new PropShop(looks.flatMap((x) => boatTexts(x.look)));
+  for (const { b, look } of looks) {
+    const boat = buildBoat(look, shop);
+    boat.position.set(b.e, floor + 0.35, -b.n);
+    boat.rotation.y = -b.yaw;
+    holder.add(boat);
+  }
+  // Someone has walked across it.
+  for (let k = 0; k < 24; k++) mud.print(-300 - k * 0.36, 386 + Math.sin(k * 0.2) * 0.6, floor + 0.05, -Math.PI / 2, k % 2 ? 1 : -1);
+  return { object, centre: new THREE.Vector3(0, 0, 0), radius: 22, overhead: 1 };
+}
+
+// ------------------------------------------------------------------ effects
+
+/**
+ * An effect, run for `t` seconds (default a moment after it starts) and stopped there: fx:splash, fx:dust,
+ * fx:feathers, fx:burst (a splat on a wall), fx:steam (a mug of tea), fx:smoke, fx:wake, fx:trail (a falling drop),
+ * fx:streaks (a dive in a gale, seen from the chase camera). With the gull for scale where it helps.
+ */
+function fxSubject(kind: string, t: number): Subject {
+  const fx = new Effects();
+  const object = new THREE.Group();
+  object.add(fx.group);
+  const at = new THREE.Vector3(0, 0, 0);
+  const run = Number.isFinite(t) ? t : ({ splash: 0.18, dust: 0.25, feathers: 0.5, burst: 0.12, steam: 2.5, smoke: 3, wake: 3, trail: 0.4, streaks: 0.6, rings: 0.8 } as Record<string, number>)[kind] ?? 0.3;
+  let done = false;
+  const dt = 1 / 60;
+  let centre = new THREE.Vector3(0, 0.3, 0);
+  let radius = 0.8;
+  if (kind === 'burst') {
+    // A splat on a whitewashed wall facing the camera.
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.1), new THREE.MeshStandardMaterial({ color: 0xd8d4c8 }));
+    wall.position.set(0, 0.8, -0.07);
+    object.add(wall);
+    centre = new THREE.Vector3(0, 0.8, 0);
+    radius = 0.45;
+  }
+  if (kind === 'steam' || kind === 'smoke') {
+    centre = new THREE.Vector3(0, kind === 'smoke' ? 1.2 : 0.4, 0);
+    radius = kind === 'smoke' ? 1.6 : 0.5;
+  }
+  if (kind === 'streaks') {
+    const g = gullSubject('dive', NaN);
+    object.add(g.object);
+    centre = g.centre;
+    radius = g.radius;
+  }
+  if (kind === 'wake' || kind === 'splash' || kind === 'rings') radius = 1.6;
+  const step = (camera: THREE.Camera, k: number) => {
+    const time = k * dt;
+    switch (kind) {
+      case 'splash':
+        if (k === 0) fx.splash(at, 0, 1);
+        break;
+      case 'rings':
+        if (k % 20 === 0) fx.ring(at.set(Math.sin(k) * 0.5, 0, Math.cos(k) * 0.5), 0, 0.2, 2.5);
+        break;
+      case 'dust':
+        if (k === 0) fx.dust(at, 1);
+        break;
+      case 'feathers':
+        if (k === 0) fx.feathers(at.set(0, 0.4, 0), 1, true);
+        break;
+      case 'burst':
+        if (k === 0) fx.burst(at.set(0, 0.8, 0), new THREE.Vector3(0, 0, 1), 0.12);
+        break;
+      case 'steam':
+        if (k % 15 === 0) fx.steam(at.set(0, 0.14, 0), 0.05);
+        break;
+      case 'smoke':
+        if (k % 15 === 0) fx.steam(at.set(0, 0.2, 0), 0.14, true, { x: 1.5, z: 0 });
+        break;
+      case 'wake':
+        if (k % 13 === 0) fx.ring(at.set(0, 0, 1.2 - time * 0.6), 0, 0.18, 2.2, 1.4, 0.4);
+        break;
+      case 'trail':
+        fx.trail(at.set(0, 1.2 - time * time * 4.9, 0));
+        break;
+      case 'streaks':
+        fx.wind(camera, 1, new THREE.Vector3(0, 6, 18), dt);
+        break;
+    }
+    fx.update(dt, camera);
+  };
+  return {
+    object,
+    centre,
+    radius,
+    beforeDraw(camera) {
+      if (done) return;
+      done = true;
+      camera.updateMatrixWorld();
+      const steps = Math.max(1, Math.round(run * 60));
+      for (let k = 0; k < steps; k++) step(camera, k);
+    },
+  };
+}
+
 // ------------------------------------------------------------------ registry
 
 type Maker = (pose: string, t: number, arg: string) => Subject;
@@ -321,6 +496,10 @@ export const SUBJECTS: Record<string, Maker> = {
   cast: (_pose, _t, arg) => castSubject(arg),
   flock: () => flockSubject(),
   viewbill: () => viewBillSubject(),
+  boat: (pose, _t, arg) => boatSubject(arg, pose),
+  mud: (_pose, _t, arg) => mudSubject(arg),
+  prop: (pose, _t, arg) => propSubject(arg, pose),
+  fx: (_pose, t, arg) => fxSubject(arg, t),
 };
 
 export function makeSubject(show: string, pose: string, t: number): Subject {
@@ -343,5 +522,13 @@ export const SHEETS: Record<string, string> = {
   'gull-views': 'gull|glide|three;gull|glide|side;gull|glide|front;gull|glide|top;gull|glide|rear;gull|glide|below;gull|stand|side;gull|stand|three;gull|stand|front;gull|stand|rear;gull|glide|chase;gull|glide|far',
   'gull-air': 'gull|glide;gull|flap@0.25;gull|flap@0.45;gull|flap@0.65;gull|flap@0.8;gull|flap@0.95;gull|bank;gull|brake;gull|dive;gull|tumble',
   'gull-ground': 'gull|stand;gull|walk@0.1;gull|walk@0.35;gull|look;gull|shuffle;gull|preen;gull|stretch;gull|float;gull|eat;gull|call;gull|turn',
+  // Does the player's gull read? Glide and flap from the chase camera and at 30 m against a white house, the gale's grey
+  // sky, green hills and dark water.
+  'gull-read': 'gull|glide|chase|white;gull|glide|chase|gale;gull|glide|chase|hill;gull|glide|chase|sea;gull|flap@0.3|far|white;gull|glide|far|gale;gull|bank|far|hill;gull|stand|three|white',
+  'props-1': 'prop:table|x|three;prop:chair|x|three;prop:mug|x|close;prop:barrel|x|three;prop:field_kitchen|x|three;prop:pump|x|three;prop:sill|x|three;prop:bench|x|three;prop:bench|x|rear;prop:newspaper|x|top;prop:lamp|x|three;prop:nest|x|three',
+  'props-2': 'prop:stand|x|three;prop:stand|x|side;prop:lectern|x|three;prop:refreshments|x|three;prop:pile|x|three;prop:lobster_pot|x|three;prop:lobster_pot|open|three;prop:bollard|x|three;prop:case|x|three;prop:ledge|x|three',
+  lamplight: 'prop:lamp|x|three;prop:lamp|lit|three|dusk;prop:lamp|lit|ten|dusk',
+  effects: 'fx:splash|x|three|water;fx:rings|x|top|water;fx:wake|x|three|water;fx:dust|x|three;fx:feathers|x|three;fx:burst|x|back;fx:steam|x|side|white;fx:smoke|x|side;fx:trail|x|side;fx:streaks|x|chase|gale',
+  boats: 'boat:dorothy|mud|three|mud;boat:dorothy|mud|rear|mud;boat:dorothy|mud|side|mud;boat:wendy|mud|three|mud;boat:lady|mud|front|mud;boat:dorothy|float|close|water',
   'gull-flap': 'gull|flap@0.05;gull|flap@0.15;gull|flap@0.25;gull|flap@0.35;gull|flap@0.45;gull|flap@0.55;gull|flap@0.65;gull|flap@0.75;gull|flap@0.85;gull|flap@0.95',
 };

@@ -150,6 +150,8 @@ export interface RigGeometry<B extends string = string> {
   skinIndex: Uint16Array;
   skinWeight: Float32Array;
   index: Uint32Array;
+  /** 1 for a vertex of the outline shell (see RigBuilder.outline), 0 otherwise; absent when there is no shell. */
+  shell?: Float32Array;
 }
 
 export interface AddOptions {
@@ -173,6 +175,7 @@ export class RigBuilder<B extends string = string> {
   private readonly sw: number[] = [];
   private readonly idx: number[] = [];
   private readonly outlined: boolean[] = [];
+  private readonly shellOf: number[] = [];
   private readonly so: SkinOut = { a: 0, b: 0, w: 0 };
 
   constructor(readonly def: RigDef<B>) {}
@@ -229,6 +232,7 @@ export class RigBuilder<B extends string = string> {
         this.sw.push(1 - so.w, so.w, 0, 0);
       }
       this.outlined.push(!opts.noOutline);
+      this.shellOf.push(0);
     };
     C.setHex(colour ?? 0xffffff, THREE.SRGBColorSpace);
     const r0 = C.r;
@@ -286,6 +290,7 @@ export class RigBuilder<B extends string = string> {
         this.sw.push(this.sw[i * 4 + k]!);
       }
       this.outlined.push(false);
+      this.shellOf.push(1);
       map[i] = v;
       return v;
     };
@@ -312,6 +317,7 @@ export class RigBuilder<B extends string = string> {
       skinIndex: new Uint16Array(this.si),
       skinWeight: new Float32Array(this.sw),
       index: new Uint32Array(this.idx),
+      shell: this.shellOf.some((x) => x > 0) ? new Float32Array(this.shellOf) : undefined,
     };
   }
 }
@@ -359,6 +365,47 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
   return m;
 }
 
+/**
+ * The outline shell's width on screen: `px` drawing-buffer pixels whatever the distance, but never thinner than the
+ * shell is built (a few millimetres, close to) nor wider than `maxM` metres (so that a far gull is not a blot).
+ * `viewportH` is the drawing buffer's height; the game's scene keeps it current (materialFx VIEWPORT).
+ */
+export const RIG_SHELL = { px: { value: 1.25 }, maxM: { value: 0.08 } };
+
+let OUTLINED: THREE.MeshStandardMaterial | undefined;
+/**
+ * The rig material for a model with an outline shell (RigBuilder.outline): the shell's vertices are pushed out
+ * further, in view space, so that its rim is a steady line on screen at any distance (the player's gull against a
+ * white house, a grey sky or the glare off the water). Everything else is as rigMaterial. Shared.
+ */
+export function outlinedRigMaterial(viewportH: { value: number }): THREE.MeshStandardMaterial {
+  if (OUTLINED) return OUTLINED;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
+  const base = rigMaterial().onBeforeCompile;
+  m.onBeforeCompile = (shader, r) => {
+    base.call(m, shader, r);
+    shader.uniforms.uShellPx = RIG_SHELL.px;
+    shader.uniforms.uShellMax = RIG_SHELL.maxM;
+    shader.uniforms.uShellViewH = viewportH;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float shell;\nuniform float uShellPx;\nuniform float uShellMax;\nuniform float uShellViewH;')
+      .replace(
+        '#include <project_vertex>',
+        /* glsl */ `#include <project_vertex>
+	if ( shell > 0.5 ) {
+		// The shell's normals point inwards (it is the model turned inside out): out is the other way.
+		float depth = max( 0.05, -mvPosition.z );
+		float w = min( uShellMax, uShellPx * 2.0 * depth / ( projectionMatrix[ 1 ][ 1 ] * max( 1.0, uShellViewH ) ) );
+		mvPosition.xyz -= normalize( transformedNormal ) * w;
+		gl_Position = projectionMatrix * mvPosition;
+	}`,
+      );
+  };
+  m.customProgramCacheKey = () => 'rig-wrap-2-shell';
+  OUTLINED = shared(m);
+  return m;
+}
+
 export interface BatchSlot {
   /** First bone of this model in the batch. */
   bone: number;
@@ -391,6 +438,7 @@ export class RigBatch {
     const skinIndex = new Uint16Array(verts * 4);
     const skinWeight = new Float32Array(verts * 4);
     const index = verts > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
+    const shell = models.some((m) => m.geo.shell) ? new Float32Array(verts) : undefined;
     let v = 0;
     let ix = 0;
     let bone = 0;
@@ -402,6 +450,7 @@ export class RigBatch {
         normal.set(g.normal, v * 3);
         color.set(g.color, v * 3);
         skinWeight.set(g.skinWeight, v * 4);
+        if (shell && g.shell) shell.set(g.shell, v);
         for (let i = 0; i < g.skinIndex.length; i++) skinIndex[v * 4 + i] = g.skinIndex[i]! + bone;
         for (let i = 0; i < g.index.length; i++) index[ix + i] = g.index[i]! + v;
         this.slots.push({ bone, count: g.def.count });
@@ -416,6 +465,7 @@ export class RigBatch {
     geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
+    if (shell) geo.setAttribute('shell', new THREE.BufferAttribute(shell, 1));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.triangles = indices / 3;
     this.skeleton = new DirectSkeleton(Math.max(1, bones));

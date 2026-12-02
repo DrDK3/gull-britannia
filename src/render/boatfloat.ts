@@ -89,6 +89,8 @@ interface Slot {
   e: number;
   n: number;
   heading: number;
+  // Gull Britannia: how far she lies over on her bilge when the tide has left her (rad, either way).
+  heel: number;
   bed: number;
   obj: THREE.Object3D;
 }
@@ -188,7 +190,7 @@ export class Boatfloat {
           obj.position.set(be, 0, -bn);
           obj.rotation.y = -heading;
           this.floating.add(obj);
-          this.slots.push({ e: be, n: bn, heading, bed, obj });
+          this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012) });
           k++;
         }
       }
@@ -203,7 +205,12 @@ export class Boatfloat {
 
   /** The tide (m ODN): the boats float on it, or lie on the mud when it has gone. */
   update(waterLevel: number): void {
-    for (const s of this.slots) s.obj.position.y = Math.max(0, s.bed + 0.25 - waterLevel);
+    for (const s of this.slots) {
+      const dry = s.bed + 0.25 - waterLevel;
+      s.obj.position.y = Math.max(0, dry);
+      // Gull Britannia: on the mud a boat lies a little over on her bilge (afloat she is upright).
+      s.obj.rotation.z = dry > 0 ? Math.min(1, dry / 0.4) * s.heel : 0;
+    }
   }
 
   get boats(): number {

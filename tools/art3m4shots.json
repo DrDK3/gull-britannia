@@ -1,0 +1,10 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.startOperation('m4'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, cam(p, t) { g.view.freeCamera(p, t); }, calls() { const r = g.view.renderer; return new Promise((res) => { let a = 0; requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { a = r.info.render.calls; requestAnimationFrame(() => { const c = r.info.render.calls - a; r.info.autoReset = true; res(c); }); }); })); }); } }; S.m.gull.pitch = -0.2; S.run(120); S.cam([-243, 1150, 8], [-222, 1168, 4]); 'jetty'",
+  "wait": 9000,
+  "shot": "m4_jetty"
+ },
+ {
+  "eval": "S.calls().then((c) => 'File 4 jetty calls ' + c)"
+ }
+]

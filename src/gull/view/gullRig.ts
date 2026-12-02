@@ -128,11 +128,11 @@ const PRIMARY_BANDS: readonly (readonly Band[])[] = [
   [[0.86, G], [1, W]],
   [[0.87, G], [1, W]],
   [[0.88, G], [1, W]],
-  [[0.76, G], [0.9, K], [1, W]],
-  [[0.62, G], [0.91, K], [1, W]],
-  [[0.5, G], [0.92, K], [1, W]],
-  [[0.4, G], [0.93, K], [1, W]],
-  [[0.3, G], [0.7, K], [0.81, W], [0.94, K], [1, W]],
+  [[0.7, G], [0.9, K], [1, W]],
+  [[0.54, G], [0.91, K], [1, W]],
+  [[0.42, G], [0.92, K], [1, W]],
+  [[0.32, G], [0.93, K], [1, W]],
+  [[0.22, G], [0.7, K], [0.81, W], [0.94, K], [1, W]],
   [[0.2, K], [0.64, K], [0.83, W], [0.95, K], [1, W]],
 ];
 const SECONDARY_BANDS: readonly Band[] = [[0.88, G], [1, W]];
@@ -287,7 +287,6 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       rings.push([x, half, thick, front + half, SHOULDER[1] + 0.002, thick * 0.55]);
     }
     b.add(fit(tube('x', rings, { seg: hero ? 10 : 8 })), PAL.mantle, wingSkin, {
-      noOutline: true,
       paint: (x, _y, z, _nx, ny) => {
         const ax = Math.abs(x);
         if (ny < -0.25) return ax > 0.5 ? 0x4a4d55 : PAL.wingUnder;

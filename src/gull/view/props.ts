@@ -1,0 +1,1235 @@
+/**
+ * The missions' props, modelled in code: each is one merged, vertex-coloured mesh (one draw call), and every prop of
+ * a mission shares one material whose small texture (`PropShop`) carries the boats' painted names, the seams of
+ * their planking and a white texel for everything else. Built once when a mission starts.
+ *
+ * Model frame, as missionView.ts: x to starboard (east at yaw 0), y up from the prop's `pos.h`, z aft (south): a
+ * prop's front faces −z (north at yaw 0). A prop's shape must keep the footprint and height of the solids its
+ * mission gives it (the gull stands on those, not on this).
+ */
+import * as THREE from 'three';
+import { Kit, VMAT, hull, type HullSpec } from '../../render/vessels';
+import { PAL } from './palette';
+import { ball, box, post, rod, slab, tube } from './shapes';
+import { shared } from '../../render/dispose';
+
+// ------------------------------------------------------------------ the shop: one material, one small texture
+
+const ATLAS = 1024;
+/** The planking strip: the top of the atlas, a seam every PLANK metres down from the sheer. */
+const STRIP = 128;
+const PLANK = 0.16;
+/** How far below the sheer the strip reaches (m). */
+const STRIP_DEPTH = 3.2;
+/** Text cells: two columns of 512 × 64 under the strip. */
+const CELL_W = 512;
+const CELL_H = 64;
+const WHITE_PX: readonly [number, number] = [1008, 1008];
+
+/** One prop material for a mission, and the texture of names and seams it uses. */
+export class PropShop {
+  readonly material: THREE.MeshStandardMaterial;
+  private readonly cells = new Map<string, readonly [number, number, number, number]>();
+  private readonly canvas?: HTMLCanvasElement;
+  /** The uv of a plain white texel: everything that is not lettering or planking. */
+  static readonly WHITE: readonly [number, number] = [(WHITE_PX[0] + 0.5) / ATLAS, 1 - (WHITE_PX[1] + 0.5) / ATLAS];
+
+  constructor(texts: readonly string[]) {
+    let map: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas');
+      c.width = c.height = ATLAS;
+      const x = c.getContext('2d');
+      if (x) {
+        this.canvas = c;
+        x.clearRect(0, 0, ATLAS, ATLAS);
+        // The strip: pale with a dark seam every plank, darker and greener towards the bottom (weed and wet).
+        const pxPerM = STRIP / STRIP_DEPTH;
+        x.fillStyle = '#ffffff';
+        x.fillRect(0, 0, ATLAS, STRIP);
+        for (let d = PLANK; d < STRIP_DEPTH; d += PLANK) {
+          const y = Math.round(d * pxPerM);
+          x.fillStyle = 'rgba(40, 30, 20, 0.42)';
+          x.fillRect(0, y, ATLAS, 1);
+          x.fillStyle = 'rgba(255, 255, 255, 0.5)';
+          x.fillRect(0, y + 1, ATLAS, 1);
+        }
+        // Weathering: a few faint streaks down from the scuppers.
+        for (let i = 0; i < 26; i++) {
+          const sx = ((i * 397) % ATLAS) + 0.5;
+          const g = x.createLinearGradient(0, 0, 0, STRIP * 0.55);
+          g.addColorStop(0, 'rgba(70, 50, 30, 0.22)');
+          g.addColorStop(1, 'rgba(70, 50, 30, 0)');
+          x.fillStyle = g;
+          x.fillRect(sx, 2, 2 + (i % 3), STRIP * 0.55);
+        }
+        x.fillStyle = '#ffffff';
+        x.fillRect(WHITE_PX[0] - 8, WHITE_PX[1] - 8, 16, 16);
+        // Names: painted letters (alpha) in a cell each, cream with a thin dark edge.
+        // A short text (a name) takes half a row; a long one (a banner) a whole row.
+        let slot = 0;
+        for (const t of new Set(texts)) {
+          if (!t) continue;
+          const wide = t.length > 18;
+          if (wide && slot % 2) slot++;
+          const cw = wide ? ATLAS : CELL_W;
+          const cx = (slot % 2) * CELL_W;
+          const cy = STRIP + Math.floor(slot / 2) * CELL_H;
+          if (cy + CELL_H > WHITE_PX[1] - 8) break;
+          slot += wide ? 2 : 1;
+          x.font = `bold ${CELL_H * 0.66}px Georgia, 'Times New Roman', serif`;
+          x.textAlign = 'center';
+          x.textBaseline = 'middle';
+          const w = Math.min(cw - 12, x.measureText(t).width);
+          x.save();
+          x.translate(cx + cw / 2, cy + CELL_H / 2 + 2);
+          x.scale(w / Math.max(1, x.measureText(t).width), 1);
+          x.lineWidth = 4;
+          x.strokeStyle = 'rgba(20, 20, 20, 1)';
+          if (!wide) x.strokeText(t, 0, 0);
+          x.fillStyle = wide ? '#f4e2a0' : '#f3ecd2';
+          x.fillText(t, 0, 0);
+          x.restore();
+          // The cell's used width, so that a short name is not stretched.
+          const u0 = (cx + cw / 2 - w / 2 - 4) / ATLAS;
+          const u1 = (cx + cw / 2 + w / 2 + 4) / ATLAS;
+          this.cells.set(t, [u0, 1 - (cy + CELL_H) / ATLAS, u1, 1 - cy / ATLAS]);
+        }
+        map = new THREE.CanvasTexture(c);
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = 4;
+      }
+    }
+    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, map, alphaTest: map ? 0.5 : 0, roughness: 0.8, metalness: 0 });
+    this.material.name = 'props';
+  }
+
+  /** Where a text is in the texture (u0, v0, u1, v1), and its width over its height. */
+  text(t: string): { uv: readonly [number, number, number, number]; aspect: number } | undefined {
+    const c = this.cells.get(t);
+    if (!c) return undefined;
+    return { uv: c, aspect: ((c[2] - c[0]) * ATLAS) / CELL_H };
+  }
+
+  /** The uv of the planking `d` metres below the sheer, `along` metres from the bow. */
+  static plank(d: number, along: number): [number, number] {
+    const v = Math.min(STRIP_DEPTH - 0.01, Math.max(0.01, d)) / STRIP_DEPTH;
+    return [(((along * 37) % ATLAS) + ATLAS) % ATLAS / ATLAS, 1 - (v * STRIP) / ATLAS];
+  }
+
+  dispose(): void {
+    this.material.map?.dispose();
+    this.material.dispose();
+  }
+}
+
+// ------------------------------------------------------------------ the mesher: parts into one geometry
+
+const COL = new THREE.Color();
+const V = new THREE.Vector3();
+const NV = new THREE.Vector3();
+const NM = new THREE.Matrix3();
+
+type UvFn = ((x: number, y: number, z: number, nx: number, ny: number, nz: number) => readonly [number, number]) | 'own';
+
+/** Collects coloured parts (positions, normals, colours, uvs) and merges them into one geometry. */
+export class Mesher {
+  private readonly pos: number[] = [];
+  private readonly nor: number[] = [];
+  private readonly col: number[] = [];
+  private readonly uv: number[] = [];
+
+  /**
+   * Add a part: its geometry (consumed), a colour (null to keep its own `color` attribute, already linear), where it
+   * goes, and a uv for each vertex (the white texel if none). `flat` facets it.
+   */
+  add(geo: THREE.BufferGeometry, colour: number | null, m?: THREE.Matrix4, opts: { uv?: UvFn; flat?: boolean } = {}): this {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    if (opts.flat || !g.getAttribute('normal')) g.computeVertexNormals();
+    const p = g.getAttribute('position');
+    const n = g.getAttribute('normal');
+    const own = colour === null ? g.getAttribute('color') : undefined;
+    const ownUv = opts.uv === 'own' ? g.getAttribute('uv') : undefined;
+    if (colour !== null) COL.setHex(colour, THREE.SRGBColorSpace);
+    if (m) NM.getNormalMatrix(m);
+    const [wu, wv] = PropShop.WHITE;
+    for (let i = 0; i < p.count; i++) {
+      V.set(p.getX(i), p.getY(i), p.getZ(i));
+      NV.set(n.getX(i), n.getY(i), n.getZ(i));
+      if (m) {
+        V.applyMatrix4(m);
+        NV.applyMatrix3(NM).normalize();
+      }
+      this.pos.push(V.x, V.y, V.z);
+      this.nor.push(NV.x, NV.y, NV.z);
+      if (own) this.col.push(own.getX(i), own.getY(i), own.getZ(i));
+      else this.col.push(COL.r, COL.g, COL.b);
+      if (ownUv) this.uv.push(ownUv.getX(i), ownUv.getY(i));
+      else if (opts.uv && opts.uv !== 'own') {
+        const [u, v] = opts.uv(V.x, V.y, V.z, NV.x, NV.y, NV.z);
+        this.uv.push(u, v);
+      } else this.uv.push(wu, wv);
+    }
+    if (g !== geo) g.dispose();
+    geo.dispose();
+    return this;
+  }
+
+  /** A box, turned (x, y, z order) and placed. */
+  box(colour: number, w: number, h: number, d: number, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): this {
+    return this.add(box(w, h, d, x, y, z, rx, ry, rz), colour, undefined, { flat: true });
+  }
+
+  /** A cylinder standing from y0 to y1 at (x, z). */
+  post(colour: number, r0: number, r1: number, y0: number, y1: number, x = 0, z = 0, seg = 8): this {
+    return this.add(post(r0, r1, y0, y1, x, z, seg), colour);
+  }
+
+  /** A rod between two points. */
+  rod(colour: number, r: number, a: readonly [number, number, number], b: readonly [number, number, number], seg = 6, r1 = r): this {
+    return this.add(rod(r, a, b, seg, r1), colour);
+  }
+
+  /**
+   * A flat plate of text from the shop: centred at `at`, facing `normal` (horizontal), `h` high; its width follows
+   * the text. Nothing if the shop has no such text.
+   */
+  text(shop: PropShop, t: string, h: number, at: readonly [number, number, number], yaw: number, tilt = 0): this {
+    const c = shop.text(t);
+    if (!c) return this;
+    const w = h * c.aspect;
+    const g = new THREE.PlaneGeometry(w, h);
+    const uvs = g.getAttribute('uv');
+    // PlaneGeometry's uvs run 0..1 over the plate: map them into the cell.
+    for (let i = 0; i < uvs.count; i++) uvs.setXY(i, c.uv[0] + (c.uv[2] - c.uv[0]) * uvs.getX(i), c.uv[1] + (c.uv[3] - c.uv[1]) * uvs.getY(i));
+    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tilt, yaw, 0, 'YXZ')).setPosition(at[0], at[1], at[2]);
+    return this.add(g, 0xffffff, m, { uv: 'own' });
+  }
+
+  get vertices(): number {
+    return this.pos.length / 3;
+  }
+
+  build(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+/**
+ * Lettering painted on a hull's side: a strip that follows the planking (found by casting rays at the shell),
+ * centred at `zc` along the boat, its middle `yAt(z)` high, `h` tall, on side ±1. Reads bow-wards on starboard and
+ * aft-wards on port, as a name does seen from either side.
+ */
+function hullText(m: Mesher, shop: PropShop, shell: THREE.Object3D[], t: string, h: number, side: number, zc: number, yAt: (z: number) => number): void {
+  const c = shop.text(t);
+  if (!c) return;
+  const w = h * c.aspect;
+  const segs = 8;
+  const ray = new THREE.Raycaster();
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const out = (z: number, y: number) => {
+    ray.set(V.set(side * 4, y, z), NV.set(-side, 0, 0));
+    const hit = ray.intersectObjects(shell, false)[0];
+    return hit ? hit.point.x + side * 0.014 : undefined;
+  };
+  for (let k = 0; k <= segs; k++) {
+    const f = k / segs;
+    // u runs left to right as seen: towards the bow (−z) on starboard, aft on port.
+    const z = zc + (side > 0 ? 1 - 2 * f : 2 * f - 1) * (w / 2);
+    const y = yAt(z);
+    const xb = out(z, y - h / 2);
+    const xt = out(z, y + h / 2);
+    if (xb === undefined || xt === undefined) return;
+    pos.push(xb, y - h / 2, z, xt, y + h / 2, z);
+    const u = c.uv[0] + (c.uv[2] - c.uv[0]) * f;
+    uv.push(u, c.uv[1], u, c.uv[3]);
+  }
+  const idx: number[] = [];
+  for (let k = 0; k < segs; k++) {
+    const a = k * 2;
+    // Facing outboard (+x on starboard).
+    if (side > 0) idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    else idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  m.add(g, 0xffffff, undefined, { uv: 'own' });
+}
+
+const M4 = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
+
+/** A mesh of the shop's material, casting and taking shadows. */
+function meshOf(m: Mesher, shop: PropShop, name: string): THREE.Mesh {
+  const mesh = new THREE.Mesh(m.build(), shop.material);
+  mesh.name = name;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ------------------------------------------------------------------ boats
+
+export interface BoatLook {
+  name: string;
+  colour: number;
+  /** Trawler: the larger boat with gallows, a tall mast and a mizzen. */
+  trawler: boolean;
+  /** Lying on the mud (a little over on her bilge), not afloat. */
+  aground: boolean;
+  /** Her place on the list (the registration number, which way she lies over). */
+  list: number;
+  /** The Dorothy May: her pot is a prop of its own, so the afterdeck is kept clear for it. */
+  dorothy: boolean;
+}
+
+/** How far a boat lies over on the mud (rad), and which way. */
+export const AGROUND_HEEL = 0.085;
+
+/** Fishing registration: the port's letters and a number (Dartmouth's were DH). Invented numbers. */
+const reg = (b: BoatLook) => `DH ${(b.dorothy ? 9 : 3 + ((b.list * 7) % 61)).toString()}`;
+
+/** The texts a boat needs from the shop. */
+export function boatTexts(b: Pick<BoatLook, 'name' | 'list' | 'dorothy'>): string[] {
+  return [b.name, 'DARTMOUTH', reg(b as BoatLook)];
+}
+
+/**
+ * A Devon crabber or a small motor trawler, about 10 m: a round-bilged wooden hull with sheer, planked and painted,
+ * her name on both bows and across the transom; a wheelhouse forward of midships with its windows and door; a mast,
+ * a pot hauler, tyres for fenders, pots and a dan buoy on deck. The trawler adds gallows with their trawl doors, a
+ * tall mast through the wheelhouse roof and a mizzen. The deck is at 0.95 m (1.0 for a trawler), the wheelhouse roof
+ * 1.9 m above it, as the missions' solids have them.
+ */
+export function buildBoat(look: BoatLook, shop: PropShop): THREE.Object3D {
+  const big = look.trawler;
+  const L = big ? 9.6 : 10;
+  const beam = big ? 3.3 : 3.3;
+  const deckAt = big ? 1.0 : 0.95;
+  const bulwark = 0.38;
+  const camber = 0.06;
+  const spec: HullSpec = {
+    length: L,
+    beam,
+    freeboard: deckAt + bulwark - camber,
+    draft: 1.05,
+    sheerBow: 0.62,
+    sheerStern: 0.16,
+    stemRake: 0.7,
+    entry: 0.44,
+    transom: big ? 0.66 : 0.58,
+    transomRake: 0.3,
+    deadrise: 0.4,
+    flare: 0.12,
+    bulwark,
+    camber,
+    bootTop: 0.1,
+    stripe: [0.05, 0.15],
+    colours: { bottom: PAL.bottom, boot: 0xe9e3cf, topsides: look.colour, stripe: 0xe9e3cf, deck: 0x8f7a5c, bulwarkInside: 0xd8d1bd },
+    stations: 30,
+    sections: 12,
+  };
+  const kit = new Kit();
+  const h = hull(kit, spec, VMAT.paint);
+  const built = kit.build('hull');
+  const m = new Mesher();
+  // The hull, its seams following the sheer down the topsides (and on the bulwarks' inside).
+  for (const c of built.children) {
+    const mesh = c as THREE.Mesh;
+    m.add(mesh.geometry, null, undefined, {
+      uv: (x, y, z, _nx, ny) => (Math.abs(ny) < 0.75 && y < h.sheer(z) + 0.01 && Math.abs(x) > 0.2 ? PropShop.plank(h.sheer(z) - y, z + L / 2) : PropShop.WHITE),
+    });
+  }
+  const deck = (z: number) => h.deck(z) - camber * 0.6;
+  // Capping rail and rubbing strake, following the sheer.
+  for (const side of [-1, 1]) {
+    const cap = h.sheerLine(side, 0.05, 0.02, 0.985).map((p) => p.add(V.set(0, 0.025, 0)).clone());
+    m.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cap), 40, 0.05, 5, false), PAL.woodPale);
+    const strake = h.sheerLine(side, -0.03, 0.03, 0.98).map((p) => p.clone().add(V.set(0, -0.26, 0)));
+    m.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strake), 40, 0.045, 5, false), 0x3b2a1c);
+  }
+  // The rudder, hung on the transom.
+  m.box(PAL.bottom, 0.08, 1.0, 0.7, 0, -0.55, L / 2 + 0.1);
+  m.box(0x2a2a2a, 0.06, 0.1, 0.9, 0, -0.08, L / 2 + 0.1);
+
+  // Names: on both bows, a little below the sheer and lying on the planking; registration near the stem; name and
+  // port across the transom.
+  const shell = built.children as THREE.Mesh[];
+  for (const side of [-1, 1]) {
+    hullText(m, shop, shell, look.name, 0.3, side, -L / 2 + 2.6, (z) => h.sheer(z) - 0.33);
+    hullText(m, shop, shell, reg(look), 0.3, side, -L / 2 + 1.15, (z) => h.sheer(z) - 0.42);
+  }
+  const zT = L / 2;
+  const ray = new THREE.Raycaster();
+  const sternAt = (y: number) => {
+    ray.set(V.set(0, y, zT + 4), NV.set(0, 0, -1));
+    return ray.intersectObjects(shell, false)[0]?.point.z ?? zT;
+  };
+  m.text(shop, look.name, 0.2, [0, h.sheer(L / 2) - 0.3, sternAt(h.sheer(L / 2) - 0.3) + 0.015], 0, -0.1);
+  m.text(shop, 'DARTMOUTH', 0.12, [0, h.sheer(L / 2) - 0.52, sternAt(h.sheer(L / 2) - 0.52) + 0.015], 0, -0.1);
+
+  // Fenders: old tyres on short ropes, three a side.
+  for (const side of [-1, 1]) {
+    for (const z of [-0.85, 1.35, 3.35]) {
+      const hz = h.half(z) + 0.11;
+      const y = h.sheer(z) - 0.42;
+      m.add(new THREE.TorusGeometry(0.2, 0.075, 6, 12), PAL.tyre, M4(side * hz, y, z, 0, Math.PI / 2 + side * 0.15, 0));
+      m.rod(PAL.rope, 0.012, [side * (hz - 0.05), y + 0.2, z], [side * (h.half(z) - 0.04), h.sheer(z) + 0.04, z], 4);
+    }
+  }
+
+  // The wheelhouse: forward of midships, varnished below and white above, windows all round, a door aft, a canvas
+  // roof with an overhang, and a stovepipe.
+  const wz = -1.5;
+  const d0 = deck(wz);
+  const roof = deckAt + 1.9;
+  const ww = 1.7;
+  const wl = 1.9;
+  const hh = roof - d0 - 0.07;
+  m.box(0x7b5332, ww, 0.5, wl, 0, d0 + 0.25, wz);
+  m.box(PAL.hullWhite, ww - 0.04, hh - 0.5, wl - 0.04, 0, d0 + 0.5 + (hh - 0.5) / 2, wz);
+  const glass = 0x26323b;
+  const sill = d0 + 0.95;
+  const top = roof - 0.2;
+  const gh = top - sill;
+  // Front: three panes, raked a little.
+  for (const x of [-0.55, 0, 0.55]) m.box(glass, 0.46, gh, 0.03, x, sill + gh / 2, wz - wl / 2 + 0.005);
+  m.box(PAL.woodDark, ww + 0.02, 0.06, 0.05, 0, sill - 0.02, wz - wl / 2);
+  // Sides: two panes each, and a drop window.
+  for (const side of [-1, 1]) {
+    for (const z of [-0.45, 0.25]) m.box(glass, 0.03, gh * 0.85, 0.55, side * (ww / 2 + 0.005), sill + gh * 0.45, wz + z);
+    m.box(PAL.woodDark, 0.05, 0.06, wl + 0.02, side * (ww / 2), sill - 0.02, wz);
+  }
+  // Door aft, with a window; a lifebuoy beside it.
+  m.box(0x6a4529, 0.62, hh - 0.12, 0.03, 0.4, d0 + (hh - 0.12) / 2 + 0.02, wz + wl / 2 + 0.01);
+  m.box(glass, 0.36, 0.32, 0.02, 0.4, d0 + hh - 0.45, wz + wl / 2 + 0.03);
+  {
+    const g = new THREE.TorusGeometry(0.22, 0.055, 6, 16);
+    const p = g.getAttribute('position');
+    const c = new Float32Array(p.count * 3);
+    const o = new THREE.Color().setHex(0xd8451b, THREE.SRGBColorSpace);
+    const w = new THREE.Color().setHex(0xf2f0e6, THREE.SRGBColorSpace);
+    for (let i = 0; i < p.count; i++) {
+      const band = Math.abs(Math.sin(2 * Math.atan2(p.getY(i), p.getX(i)))) > 0.88 ? w : o;
+      c.set([band.r, band.g, band.b], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    m.add(g, null, M4(-0.38, d0 + hh * 0.6, wz + wl / 2 + 0.07));
+  }
+  // Roof: canvas over boards, a rim, an overhang forward (a peak over the windows).
+  m.box(0xb8b29c, ww + 0.18, 0.07, wl + 0.25, 0, roof - 0.035, wz - 0.05);
+  m.box(PAL.woodDark, ww + 0.2, 0.05, 0.05, 0, roof - 0.07, wz - wl / 2 - 0.17);
+  m.post(0x1d1d1f, 0.06, 0.06, roof, roof + 0.55, 0.45, wz + 0.6, 8);
+  m.post(0x1d1d1f, 0.09, 0.07, roof + 0.55, roof + 0.62, 0.45, wz + 0.6, 8);
+  // Masthead light on the roof's fore edge (white) and a horn.
+  m.box(0xf6f1d6, 0.1, 0.14, 0.1, -0.5, roof + 0.07, wz - wl / 2 + 0.15);
+
+  // The mast and its rigging.
+  if (big) {
+    // Through the wheelhouse roof (her mast is a perch: its top at 7.6 m), a crosstree, a derrick, stays.
+    const mz = -1.2;
+    const mTop = deckAt + 6.6;
+    m.post(PAL.wood, 0.1, 0.07, roof, mTop - 0.05, 0, mz, 8);
+    m.post(PAL.woodDark, 0.09, 0.09, mTop - 0.05, mTop, 0, mz, 8);
+    m.box(PAL.woodDark, 1.3, 0.07, 0.08, 0, mTop - 1.6, mz);
+    m.box(0xf6f1d6, 0.1, 0.16, 0.1, 0, mTop - 1.0, mz - 0.1);
+    m.rod(0x2a2a2a, 0.01, [0, mTop - 0.3, mz], [0, h.sheer(-L / 2) + 0.05, -L / 2 + 0.25], 3);
+    for (const side of [-1, 1]) m.rod(0x2a2a2a, 0.008, [side * 0.6, mTop - 1.6, mz], [side * (h.half(0) - 0.05), h.sheer(0), 0.3], 3);
+    m.rod(PAL.woodPale, 0.05, [0, deck(-3.2) + 0.9, -3.0], [0, roof + 2.0, mz - 0.1], 6);
+    // Mizzen aft, its sail furled on the boom.
+    const zz = 3.6;
+    m.post(PAL.wood, 0.07, 0.05, deck(zz), deck(zz) + 3.4, 0, zz, 8);
+    m.rod(PAL.woodPale, 0.045, [0, deck(zz) + 1.15, zz], [0, deck(zz) + 1.1, L / 2 + 0.6], 6);
+    m.add(tube('z', [[zz + 0.1, 0.08, 0.1], [zz + 0.8, 0.12, 0.15], [L / 2 - 0.2, 0.1, 0.12], [L / 2 + 0.5, 0.05, 0.06]], { seg: 7, smooth: 2 }).translate(0, deck(zz) + 1.28, 0), 0x9a4a2c);
+    // Gallows on the starboard side, fore and aft, with a trawl door hung on each.
+    for (const gz of [-3.0, 2.2]) {
+      const gx = h.half(gz) - 0.15;
+      const gy = deck(gz);
+      m.rod(0x2e3033, 0.05, [gx - 0.4, gy, gz], [gx - 0.2, gy + 1.5, gz], 6);
+      m.rod(0x2e3033, 0.05, [gx + 0.05, h.sheer(gz), gz], [gx + 0.25, gy + 1.5, gz], 6);
+      m.rod(0x2e3033, 0.05, [gx - 0.2, gy + 1.5, gz], [gx + 0.25, gy + 1.5, gz], 6);
+      m.box(0x4a3a2a, 0.08, 0.7, 1.4, gx + 0.38, gy + 0.85, gz, 0, 0, -0.08);
+      m.box(0x2e3033, 0.1, 0.08, 1.4, gx + 0.38, gy + 0.52, gz, 0, 0, -0.08);
+    }
+    // The trawl winch forward of the wheelhouse, and the net heaped aft.
+    m.add(new THREE.CylinderGeometry(0.24, 0.24, 1.1, 12).rotateZ(Math.PI / 2), 0x2f4b3d, M4(0, deck(-2.95) + 0.35, -2.95));
+    m.box(0x2f4b3d, 1.4, 0.18, 0.5, 0, deck(-2.95) + 0.09, -2.95);
+    m.add(ball(0.75, 0, 0, 0, 1.1, 0.42, 1.3, 10), PAL.net, M4(-0.6, deck(1.6) + 0.12, 1.6));
+    m.add(ball(0.14, 0, 0, 0, 1, 1, 1, 8), 0xd9772b, M4(-0.2, deck(1.6) + 0.42, 1.3));
+    m.add(ball(0.12, 0, 0, 0, 1, 1, 1, 8), 0xd9772b, M4(-1.0, deck(1.6) + 0.35, 2.0));
+  } else {
+    // A short mast forward with a crosstree and its light, a steadying sail rolled on its boom, a derrick for the
+    // pots, and the hauler at the starboard rail.
+    const mz = -3.2;
+    const mb = deck(mz);
+    const mTop = deckAt + 4.5;
+    m.post(PAL.wood, 0.075, 0.05, mb, mTop, 0, mz, 8);
+    m.box(PAL.woodDark, 0.9, 0.06, 0.07, 0, mTop - 0.9, mz);
+    m.box(0xf6f1d6, 0.09, 0.14, 0.09, 0, mTop - 0.55, mz - 0.08);
+    m.rod(0x2a2a2a, 0.008, [0, mTop - 0.15, mz], [0, h.sheer(-L / 2) + 0.05, -L / 2 + 0.25], 3);
+    m.rod(0x2a2a2a, 0.008, [0, mTop - 0.2, mz], [0, roof, wz - 0.2], 3);
+    for (const side of [-1, 1]) m.rod(0x2a2a2a, 0.007, [side * 0.42, mTop - 0.9, mz], [side * (h.half(mz) - 0.05), h.sheer(mz), mz + 0.4], 3);
+    m.rod(PAL.woodPale, 0.04, [0, mb + 0.9, mz + 0.1], [0, mb + 2.4, mz + 1.15], 6);
+    const hx = h.half(-0.3) - 0.35;
+    m.post(0x2e3033, 0.07, 0.06, deck(-0.3), deck(-0.3) + 0.85, hx, -0.3, 8);
+    m.add(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14), 0x8a8f8f, M4(hx, deck(-0.3) + 0.92, -0.3, 0, 0, Math.PI / 2));
+    m.rod(0x2e3033, 0.035, [hx, deck(-0.3) + 0.85, -0.3], [hx + 0.55, deck(-0.3) + 1.35, -0.45], 5);
+    m.add(new THREE.TorusGeometry(0.07, 0.02, 5, 10), 0x2e3033, M4(hx + 0.58, deck(-0.3) + 1.28, -0.45, 0, Math.PI / 2, 0));
+  }
+
+  // Deck gear: pots stacked aft (not on the Dorothy May's afterdeck, where her own pot is), fish boxes, a coil of
+  // rope, and a dan buoy with its flag against the wheelhouse.
+  const pot = (x: number, y: number, z: number, ry: number) => {
+    m.box(0x4a3424, 0.62, 0.05, 0.46, x, y + 0.025, z, 0, ry, 0);
+    const arch = new THREE.CylinderGeometry(0.23, 0.23, 0.6, 10, 1, false, 0, Math.PI);
+    arch.rotateZ(Math.PI / 2);
+    arch.rotateY(ry);
+    m.add(arch, PAL.withy, M4(x, y + 0.05, z));
+    m.add(new THREE.TorusGeometry(0.07, 0.02, 4, 8).rotateX(Math.PI / 2), 0x5a4128, M4(x, y + 0.28, z));
+  };
+  if (!look.dorothy) {
+    const pz = big ? 3.0 : 3.1;
+    pot(-0.55, deck(pz), pz, 0.1);
+    pot(0.15, deck(pz), pz + 0.15, -0.08);
+    pot(-0.25, deck(pz) + 0.3, pz + 0.05, 0.25);
+  } else {
+    pot(-0.85, deck(3.9), 3.9, 0.2);
+  }
+  if (!big) {
+    m.box(0x9c7b52, 0.55, 0.26, 0.38, -0.95, deck(1.3) + 0.13, 1.3, 0, 0.3, 0);
+    m.box(0x8a6b45, 0.55, 0.26, 0.38, -0.9, deck(1.3) + 0.39, 1.35, 0, 0.1, 0);
+  }
+  m.add(new THREE.TorusGeometry(0.22, 0.06, 5, 14).rotateX(Math.PI / 2), PAL.rope, M4(0.9, deck(1.8) + 0.06, 1.8));
+  m.add(new THREE.TorusGeometry(0.15, 0.055, 5, 12).rotateX(Math.PI / 2), PAL.rope, M4(0.9, deck(1.8) + 0.15, 1.8));
+  // Dan buoy: a pole through a cork float, a black flag.
+  const dz = wz + wl / 2 + 0.25;
+  const dx = -ww / 2 + 0.15;
+  m.rod(PAL.woodPale, 0.025, [dx, deck(dz), dz], [dx - 0.25, deck(dz) + 3.0, dz + 0.3], 5);
+  m.add(ball(0.17, 0, 0, 0, 1, 1.3, 1, 8), 0xd9772b, M4(dx - 0.05, deck(dz) + 0.6, dz + 0.06));
+  m.add(slab([[0, 0], [0.42, 0.05], [0.42, 0.3], [0, 0.32]], 0.01), 0x161616, M4(dx - 0.25, deck(dz) + 2.75, dz + 0.3, Math.PI / 2, 0.4, 0));
+
+  const g = new THREE.Group();
+  g.name = `boat:${look.name}`;
+  const body = new THREE.Group();
+  body.name = 'heel';
+  // A boat on the mud lies over on her bilge: about the deck line, so that her deck and wheelhouse roof stay where
+  // the gull stands on them.
+  if (look.aground) {
+    body.position.y = deckAt;
+    body.rotation.z = (look.list % 2 ? 1 : -1) * AGROUND_HEEL;
+    const inner = meshOf(m, shop, 'boat');
+    inner.position.y = -deckAt;
+    body.add(inner);
+  } else body.add(meshOf(m, shop, 'boat'));
+  g.add(body);
+  return g;
+}
+
+// ------------------------------------------------------------------ the other props (Files 1 to 3)
+
+const lathe = (profile: readonly (readonly [number, number])[], seg = 12) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), seg);
+
+/** A soft colour change across a part: each face painted by its centre's height. */
+const banded = (geo: THREE.BufferGeometry, pick: (y: number) => number): THREE.BufferGeometry => {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  if (g !== geo) geo.dispose();
+  const p = g.getAttribute('position');
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    COL.setHex(pick((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3), THREE.SRGBColorSpace);
+    for (let k = 0; k < 3; k++) c.set([COL.r, COL.g, COL.b], (i + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  return g;
+};
+
+/** The garrison's badge (invented): a brass lozenge with a teal pip, facing +z, `s` across. */
+function badge(m: Mesher, x: number, y: number, z: number, s: number, ry = 0): void {
+  m.add(new THREE.CylinderGeometry(s / 2, s / 2, 0.02, 4).rotateX(Math.PI / 2), PAL.brass, M4(x, y, z, 0, ry, 0), { flat: true });
+  m.add(new THREE.CylinderGeometry(s * 0.17, s * 0.17, 0.03, 10).rotateX(Math.PI / 2), PAL.badgePip, M4(x, y, z, 0, ry, 0));
+}
+
+/** File 1's nest on a flat roof: a ring of sticks, wrack and rope, a lining of grass, and the Resistance's pantry. */
+function buildNest(m: Mesher): void {
+  m.add(new THREE.CylinderGeometry(0.42, 0.36, 0.07, 14), PAL.straw, M4(0, 0.035, 0));
+  m.add(new THREE.TorusGeometry(0.4, 0.12, 6, 16).rotateX(Math.PI / 2).scale(1, 0.75, 1), 0x9a8350, M4(0, 0.1, 0));
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 + (i % 3) * 0.2;
+    const r = 0.4 + ((i * 7) % 5) * 0.025;
+    const len = 0.28 + ((i * 11) % 4) * 0.05;
+    const t = a + Math.PI / 2 + ((i % 2) * 2 - 1) * 0.5;
+    const cx = Math.cos(a) * r;
+    const cz = Math.sin(a) * r;
+    m.rod(i % 4 === 0 ? 0x5a6b3a : PAL.withy, 0.012, [cx - Math.cos(t) * len * 0.5, 0.1 + (i % 3) * 0.04, cz - Math.sin(t) * len * 0.5], [cx + Math.cos(t) * len * 0.5, 0.14 + ((i + 1) % 3) * 0.03, cz + Math.sin(t) * len * 0.5], 4);
+  }
+  m.rod(0x2f5d7a, 0.015, [-0.3, 0.18, 0.3], [0.25, 0.16, 0.38], 5);
+  // The pantry: a tin of sardines (opened) and a crust.
+  m.box(0xb9bcbf, 0.11, 0.025, 0.07, 0.17, 0.085, 0.04, 0, 0.4, 0);
+  m.box(0xd8c79a, 0.1, 0.004, 0.06, 0.12, 0.13, 0.1, 0.9, 0.4, 0);
+  m.box(PAL.crust, 0.08, 0.03, 0.05, -0.14, 0.09, -0.08, 0, 1.1, 0);
+}
+
+/** The quay lamp: a Victorian cast-iron post on a fluted base, a ladder bar, a four-sided lantern under a cap. */
+function buildLamp(m: Mesher, glass: Mesher): void {
+  const I = 0x263a33;
+  m.add(lathe([[0.2, 0], [0.2, 0.08], [0.17, 0.12], [0.15, 0.42], [0.11, 0.5], [0.09, 0.56], [0.075, 0.62]], 12), I);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    m.rod(I, 0.018, [Math.cos(a) * 0.158, 0.13, Math.sin(a) * 0.158], [Math.cos(a) * 0.14, 0.42, Math.sin(a) * 0.14], 4);
+  }
+  m.add(lathe([[0.07, 0.6], [0.06, 1.2], [0.055, 3.3], [0.075, 3.38], [0.06, 3.45], [0.06, 3.62]], 10), I);
+  // The ladder bar, for the lamplighter.
+  m.rod(I, 0.025, [-0.34, 3.55, 0], [0.34, 3.55, 0], 6);
+  for (const x of [-0.34, 0.34]) m.add(new THREE.SphereGeometry(0.035, 6, 4), I, M4(x, 3.55, 0));
+  // Lantern: a collar, four panes between corner posts, a cap and a finial; its top is the perch at 4.25 m.
+  m.add(lathe([[0.06, 3.62], [0.15, 3.78], [0.17, 3.82]], 4).rotateY(Math.PI / 4), I, undefined, { flat: true });
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    m.rod(I, 0.014, [Math.cos(a) * 0.17, 3.82, Math.sin(a) * 0.17], [Math.cos(a) * 0.2, 4.1, Math.sin(a) * 0.2], 4);
+  }
+  glass.add(lathe([[0.155, 3.83], [0.185, 4.09]], 4).rotateY(Math.PI / 4), PAL.glass, undefined, { flat: true });
+  m.add(lathe([[0.22, 4.09], [0.23, 4.12], [0.15, 4.19], [0.05, 4.22], [0.03, 4.25], [0.0, 4.25]], 4).rotateY(Math.PI / 4), I, undefined, { flat: true });
+}
+
+/** The Dorothy May's pot, a Devon parlour pot: slatted base, withy hoops netted over, a hatch on top (the 'lid'). */
+function buildLobsterPot(m: Mesher, lid: Mesher): void {
+  for (const z of [-0.22, -0.07, 0.08, 0.22]) m.box(0x5a4028, 0.76, 0.04, 0.1, 0, 0.02, z);
+  for (const x of [-0.36, 0.36]) m.box(0x4a3424, 0.05, 0.06, 0.56, x, 0.04, 0);
+  // Hoops across, battens along, and the netting between: tarred twine.
+  for (const x of [-0.34, -0.12, 0.12, 0.34]) {
+    const hoop = new THREE.TorusGeometry(0.27, 0.014, 4, 14, Math.PI);
+    hoop.rotateY(Math.PI / 2);
+    m.add(hoop, PAL.withy, M4(x, 0.06, 0));
+  }
+  for (let k = 1; k < 6; k++) {
+    const a = (k / 6) * Math.PI;
+    const y = 0.06 + Math.sin(a) * 0.27;
+    const z = Math.cos(a) * 0.27;
+    m.rod(k === 3 ? PAL.withy : PAL.net, k === 3 ? 0.012 : 0.006, [-0.36, y, z], [0.36, y, z], 3);
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = -0.32 + i * 0.08;
+    for (let k = 0; k < 6; k++) {
+      const a0 = (k / 6) * Math.PI;
+      const a1 = ((k + 1) / 6) * Math.PI;
+      m.rod(PAL.net, 0.004, [x, 0.06 + Math.sin(a0) * 0.27, Math.cos(a0) * 0.27], [x + 0.04, 0.06 + Math.sin(a1) * 0.27, Math.cos(a1) * 0.27], 3);
+    }
+  }
+  // The eye (the parlour's funnel) at one end, and the bait line.
+  m.add(new THREE.TorusGeometry(0.1, 0.02, 4, 10), PAL.rope, M4(-0.36, 0.2, 0, 0, Math.PI / 2, 0));
+  m.add(new THREE.ConeGeometry(0.1, 0.22, 8, 1, true).rotateZ(-Math.PI / 2), PAL.net, M4(-0.26, 0.2, 0));
+  // The hatch, hinged along its back edge (the view swings it open).
+  lid.box(0x4a3424, 0.3, 0.025, 0.3, 0, 0, 0.15);
+  lid.box(0x3a2a1c, 0.32, 0.03, 0.04, 0, 0.005, 0.02);
+  lid.rod(PAL.rope, 0.01, [0.1, 0.02, 0.28], [-0.1, 0.02, 0.28], 4);
+}
+
+/** The Embankment bench: cast-iron ends with arms, oak slats with gaps (the clerk shows through from behind). */
+function buildBench(m: Mesher): void {
+  const I = 0x24372e;
+  const L = 1.8;
+  for (const x of [-L / 2 + 0.05, L / 2 - 0.05]) {
+    // A scrolled end in profile: front leg, back leg rising into the back, an arm.
+    m.rod(I, 0.03, [x, 0, -0.2], [x, 0.44, -0.18], 5);
+    m.rod(I, 0.03, [x, 0, 0.22], [x, 0.44, 0.17], 5);
+    m.rod(I, 0.028, [x, 0.44, 0.17], [x, 0.86, 0.29], 5);
+    m.rod(I, 0.026, [x, 0.44, -0.22], [x, 0.44, 0.2], 5);
+    m.rod(I, 0.026, [x, 0.64, -0.22], [x, 0.64, 0.2], 5);
+    m.rod(I, 0.024, [x, 0.44, -0.2], [x, 0.64, -0.22], 5);
+    m.add(new THREE.SphereGeometry(0.035, 6, 4), I, M4(x, 0.64, -0.24));
+    m.add(new THREE.TorusGeometry(0.06, 0.016, 4, 10, Math.PI * 1.5), I, M4(x, 0.06, -0.24, 0, Math.PI / 2, 0));
+  }
+  // Seat: four slats; back: three, with gaps.
+  for (let i = 0; i < 4; i++) m.box(0x9a7347, L, 0.035, 0.085, 0, 0.462, -0.17 + i * 0.11);
+  for (let i = 0; i < 3; i++) {
+    const y = 0.56 + i * 0.12;
+    m.box(0x9a7347, L - 0.04, 0.075, 0.03, 0, y, 0.205 + (y - 0.44) * 0.27, -0.25, 0, 0);
+  }
+  // A brass plate on the back rail: in memory of somebody.
+  m.box(PAL.brass, 0.18, 0.04, 0.01, 0, 0.8, 0.27 - 0.1, -0.25, 0, 0);
+}
+
+/** The clerk's chips: a sheet of newspaper opened round them, printed in columns. */
+function buildChipPaper(m: Mesher): void {
+  // A crumple: the corners lifted.
+  const lift = (x: number, z: number) => 0.004 + (x * x + z * z) * 0.35;
+  const sheet = new THREE.PlaneGeometry(0.48, 0.42, 6, 6).rotateX(-Math.PI / 2);
+  const p = sheet.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setY(i, lift(p.getX(i), p.getZ(i)));
+  sheet.computeVertexNormals();
+  m.add(sheet, PAL.newsprint);
+  const under = sheet.clone();
+  m.add(flipped(under), 0xc9c5b8);
+  // Columns of print, and a headline.
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 6; r++) {
+      const x = -0.165 + c * 0.11;
+      const z = -0.17 + r * 0.028 + (c % 2) * 0.17;
+      if (z > 0.17) continue;
+      m.box(0x77746c, 0.09, 0.001, 0.01, x, lift(x, z) + 0.002, z);
+    }
+  }
+  m.box(PAL.ink, 0.3, 0.001, 0.03, 0, lift(0, 0.18) + 0.003, 0.18);
+}
+
+/** The same sheet seen from its other side. */
+function flipped(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ix = g.index;
+  if (ix) for (let i = 0; i < ix.count; i += 3) {
+    const b = ix.getX(i + 1);
+    ix.setX(i + 1, ix.getX(i + 2));
+    ix.setX(i + 2, b);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** The bakery's windowsill: a stone sill on corbels, a checked cloth, a cooling rack for the pasty. */
+function buildSill(m: Mesher): void {
+  m.box(0xe8e4d8, 1.1, 0.08, 0.42, 0, -0.04, 0);
+  m.box(0xd9d4c6, 1.14, 0.02, 0.44, 0, -0.085, 0.005);
+  for (const x of [-0.42, 0.42]) m.box(0xd9d4c6, 0.1, 0.16, 0.14, x, -0.16, 0.1);
+  // A blue-and-white checked cloth, the rack on it (the pasty lies on the rack).
+  const cloth = new THREE.PlaneGeometry(0.5, 0.34, 6, 4).rotateX(-Math.PI / 2);
+  m.add(
+    banded(cloth, () => 0xffffff),
+    null,
+    M4(0, 0.002, 0),
+  );
+  for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) if ((i + k) % 2 === 0) m.box(0x3d6fb0, 0.083, 0.002, 0.085, -0.208 + i * 0.083, 0.004, -0.128 + k * 0.085);
+  for (let i = 0; i < 5; i++) m.rod(PAL.steel, 0.004, [-0.15 + i * 0.075, 0.012, -0.11], [-0.15 + i * 0.075, 0.012, 0.11], 3);
+  for (const z of [-0.11, 0.11]) m.rod(PAL.steel, 0.004, [-0.17, 0.012, z], [0.17, 0.012, z], 3);
+}
+
+/** The courier's table: a folding field desk with a field telephone, an in-tray, a stamp and its pad, an inkwell. */
+function buildTable(m: Mesher): void {
+  const W = 0.9;
+  const D = 1.3;
+  m.box(0x8a6542, W, 0.04, D, 0, 0.76, 0);
+  m.box(0x6e4f33, W - 0.08, 0.06, D - 0.08, 0, 0.71, 0);
+  // Folding legs in an X at each end.
+  for (const z of [-D / 2 + 0.12, D / 2 - 0.12]) {
+    m.rod(0x5a4028, 0.022, [-W / 2 + 0.06, 0, z], [W / 2 - 0.06, 0.7, z], 5);
+    m.rod(0x5a4028, 0.022, [W / 2 - 0.06, 0, z], [-W / 2 + 0.06, 0.7, z], 5);
+  }
+  m.rod(0x5a4028, 0.018, [0, 0.35, -D / 2 + 0.12], [0, 0.35, D / 2 - 0.12], 5);
+  // On it (the dispatch lies in the middle, a little north): a field telephone in its case, an in-tray of forms,
+  // a rubber stamp on its pad, an inkwell and pen.
+  const t = 0.78;
+  m.box(0x4a3a26, 0.2, 0.12, 0.26, -0.28, t + 0.06, 0.4);
+  m.box(0x1d1d1f, 0.04, 0.05, 0.2, -0.3, t + 0.145, 0.4);
+  m.add(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 8).rotateX(Math.PI / 2), 0x1d1d1f, M4(-0.3, t + 0.16, 0.3));
+  m.add(new THREE.CylinderGeometry(0.02, 0.02, 0.05, 8).rotateX(Math.PI / 2), 0x1d1d1f, M4(-0.3, t + 0.16, 0.5));
+  m.box(0x3a3a3a, 0.02, 0.06, 0.02, -0.18, t + 0.09, 0.46);
+  m.box(0x5b6b4c, 0.26, 0.05, 0.34, 0.26, t + 0.025, 0.42);
+  for (let i = 0; i < 4; i++) m.box(i % 2 ? PAL.paper : 0xe6dcc0, 0.22, 0.006, 0.3, 0.26 + (i % 2) * 0.006, t + 0.03 + i * 0.007, 0.42 + (i % 3) * 0.004);
+  m.box(0x2b3a6b, 0.12, 0.012, 0.08, 0.28, t + 0.006, -0.42);
+  m.post(0x5a3819, 0.018, 0.016, t + 0.012, t + 0.07, 0.25, -0.42, 6);
+  m.add(new THREE.SphereGeometry(0.03, 8, 5), 0x5a3819, M4(0.25, t + 0.08, -0.42));
+  m.post(0x223, 0.03, 0.026, t, t + 0.05, -0.3, -0.45, 8);
+  m.rod(0x7a2a2a, 0.006, [-0.3, t + 0.05, -0.45], [-0.36, t + 0.15, -0.5], 4);
+}
+
+/** A folding wooden chair. */
+function buildChair(m: Mesher): void {
+  m.box(0x8a6542, 0.42, 0.035, 0.4, 0, 0.45, 0);
+  for (const x of [-0.18, 0.18]) {
+    m.rod(0x6e4f33, 0.018, [x, 0, -0.18], [x, 0.44, 0.15], 5);
+    m.rod(0x6e4f33, 0.018, [x, 0, 0.18], [x, 0.92, 0.2], 5);
+  }
+  for (const y of [0.7, 0.86]) m.box(0x8a6542, 0.4, 0.07, 0.025, 0, y, 0.19 + (y - 0.45) * 0.02);
+}
+
+/** The village pump: a green cast-iron column with a lion-less cap, a spout, a long handle, a stone trough. */
+function buildPump(m: Mesher): void {
+  const G = 0x2d4a3a;
+  m.add(lathe([[0.19, 0], [0.19, 0.08], [0.15, 0.12], [0.15, 1.05], [0.17, 1.1], [0.17, 1.16], [0.12, 1.2], [0.13, 1.25], [0.04, 1.38], [0.03, 1.45], [0, 1.45]], 12), G);
+  for (const y of [0.35, 0.75]) m.add(new THREE.TorusGeometry(0.152, 0.012, 4, 14).rotateX(Math.PI / 2), G, M4(0, y, 0));
+  m.add(tube('z', [[0, 0.04, 0.04], [-0.2, 0.035, 0.035, 0, -0.03], [-0.3, 0.03, 0.03, 0, -0.1]], { seg: 8, smooth: 2 }), G, M4(0, 0.86, -0.12));
+  m.rod(PAL.iron, 0.02, [0, 1.12, 0.1], [0, 1.32, 0.75], 6);
+  m.add(new THREE.SphereGeometry(0.03, 6, 4), PAL.iron, M4(0, 1.33, 0.77));
+  m.box(0x8f8a7e, 0.5, 0.18, 0.36, 0, 0.09, -0.42);
+  m.box(0x5b6670, 0.42, 0.02, 0.28, 0, 0.17, -0.42);
+}
+
+/**
+ * The field kitchen: a two-wheeled trailer with a cauldron under a hinged lid and a smaller tea boiler, each over
+ * its firebox, a chimney, a drawbar on its prop leg, and a ladle on a hook. Its long side lies along x.
+ */
+function buildFieldKitchen(m: Mesher): void {
+  const O = 0x55593a;
+  const OD = 0x44472e;
+  // Chassis and body.
+  m.box(OD, 2.1, 0.12, 0.9, 0, 0.55, 0);
+  m.box(O, 2.0, 0.55, 1.2, 0, 0.88, 0);
+  m.box(OD, 2.04, 0.05, 1.24, 0, 1.17, 0);
+  // Firebox doors on the front.
+  for (const x of [-0.5, 0.45]) {
+    m.box(0x2b2c2e, 0.32, 0.22, 0.02, x, 0.8, -0.61);
+    m.box(PAL.iron, 0.05, 0.03, 0.03, x + 0.1, 0.8, -0.63);
+  }
+  // The cauldron (porridge, soup, tea) with its domed lid, and the tea boiler.
+  m.add(lathe([[0.42, 1.15], [0.42, 1.32], [0.44, 1.35], [0.38, 1.42], [0.22, 1.48], [0.06, 1.5], [0.06, 1.55], [0, 1.56]], 16), 0x6a6e4a, M4(-0.45, 0, 0));
+  m.box(PAL.iron, 0.05, 0.12, 0.05, -0.45, 1.55, 0);
+  m.add(lathe([[0.26, 1.15], [0.26, 1.34], [0.27, 1.36], [0.12, 1.43], [0, 1.45]], 14), 0x6a6e4a, M4(0.45, 0, 0));
+  m.post(0x8a8f8f, 0.025, 0.025, 1.0, 1.0 + 0.001, 0.45, -0.62, 6);
+  m.rod(PAL.steel, 0.02, [0.62, 0.95, -0.6], [0.62, 0.95, -0.7], 6);
+  // Chimney with its cap (smoke and steam rise from here: see effects).
+  m.post(0x2b2c2e, 0.07, 0.07, 1.17, 2.4, 0.85, 0.35, 10);
+  m.add(new THREE.ConeGeometry(0.16, 0.12, 10), 0x2b2c2e, M4(0.85, 2.48, 0.35));
+  // Wheels at either end of the long side.
+  for (const z of [-0.62, 0.62]) {
+    m.add(new THREE.TorusGeometry(0.34, 0.07, 6, 18), PAL.tyre, M4(0, 0.34, z));
+    m.add(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 14).rotateX(Math.PI / 2), OD, M4(0, 0.34, z));
+    m.add(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8).rotateX(Math.PI / 2), PAL.iron, M4(0, 0.34, z + Math.sign(z) * 0.04));
+  }
+  // Drawbar and prop leg, off the end.
+  m.rod(OD, 0.04, [-1.0, 0.55, 0], [-1.45, 0.55, 0], 6);
+  m.add(new THREE.TorusGeometry(0.06, 0.018, 4, 10).rotateX(Math.PI / 2), OD, M4(-1.5, 0.55, 0));
+  m.rod(OD, 0.03, [-1.3, 0.55, 0], [-1.3, 0, 0], 6);
+  // A ladle on a hook, an enamel bucket by the wheel, a step.
+  m.rod(PAL.steel, 0.012, [0.0, 1.12, -0.62], [0.0, 0.82, -0.66], 4);
+  m.add(new THREE.SphereGeometry(0.05, 8, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), PAL.steel, M4(0.0, 0.8, -0.66));
+  m.add(lathe([[0.11, 0], [0.13, 0.22], [0.12, 0.22], [0.1, 0.01]], 12), PAL.enamel, M4(0.65, 0, -0.85));
+  m.box(PAL.woodDark, 0.4, 0.04, 0.22, -0.1, 0.32, -0.72);
+  // A stencilled number on the side (an army's number, nobody's crest).
+  m.box(0xd8d3bd, 0.3, 0.06, 0.005, 0.0, 0.98, 0.605);
+}
+
+/** Borovsky's barrel: bellied staves and four iron hoops. */
+function buildBarrel(m: Mesher): void {
+  const prof: [number, number][] = [];
+  for (let i = 0; i <= 8; i++) {
+    const y = (i / 8) * 0.9;
+    prof.push([0.26 + 0.04 * Math.sin((i / 8) * Math.PI), y]);
+  }
+  const body = lathe(prof, 16);
+  // Staves: alternate faces a shade apart.
+  const g = body.toNonIndexed();
+  body.dispose();
+  const p = g.getAttribute('position');
+  const c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const a = Math.atan2((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3);
+    COL.setHex(Math.floor(((a + Math.PI) / (Math.PI * 2)) * 16) % 2 ? 0x6e4b2c : 0x7b5633, THREE.SRGBColorSpace);
+    for (let k = 0; k < 3; k++) c.set([COL.r, COL.g, COL.b], (i + k) * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  m.add(g, null);
+  m.add(new THREE.CylinderGeometry(0.255, 0.255, 0.02, 16), 0x5a3c22, M4(0, 0.885, 0));
+  for (const [y, r] of [
+    [0.08, 0.28],
+    [0.26, 0.296],
+    [0.64, 0.296],
+    [0.82, 0.28],
+  ] as const)
+    m.add(new THREE.TorusGeometry(r, 0.012, 4, 20).rotateX(Math.PI / 2), PAL.iron, M4(0, y, 0));
+}
+
+/** An enamel mug, white with a blue rim, tea in it. */
+function buildMug(m: Mesher): void {
+  m.add(lathe([[0.052, 0], [0.056, 0.004], [0.058, 0.118], [0.061, 0.12], [0.055, 0.12], [0.052, 0.012]], 14), PAL.enamel);
+  m.add(new THREE.TorusGeometry(0.059, 0.005, 4, 14).rotateX(Math.PI / 2), PAL.enamelRim, M4(0, 0.12, 0));
+  m.add(new THREE.CylinderGeometry(0.053, 0.053, 0.004, 14), PAL.tea, M4(0, 0.098, 0));
+  m.add(new THREE.TorusGeometry(0.032, 0.008, 5, 10, Math.PI * 1.2).rotateZ(-Math.PI * 0.6), PAL.enamel, M4(0.06, 0.062, 0));
+  m.add(new THREE.CircleGeometry(0.012, 6).rotateX(-Math.PI / 2), 0x2b2b2b, M4(-0.03, 0.0985, 0.02));
+}
+
+/**
+ * The reviewing stand: a deck on trestles skirted in pleated red, steps at the north end, a canopy on four posts
+ * with a striped valance and strings of bunting, the garrison's badge, and two banners facing the road (west).
+ */
+function buildStand(m: Mesher, shop: PropShop, w: number, l: number, deck: number): void {
+  m.box(0x8a6542, w, 0.1, l, 0, deck - 0.05, 0);
+  for (let z = -l / 2 + 0.6; z < l / 2; z += 1.2) m.box(PAL.woodDark, w - 0.1, 0.04, 0.08, 0, deck + 0.002, z);
+  // The skirt: pleated cloth all round, a darker fold every 0.3 m, a gold fringe.
+  const skirt = (len: number, along: 'x' | 'z', at: number, face: number) => {
+    const n = Math.round(len / 0.15);
+    for (let i = 0; i < n; i++) {
+      const u = -len / 2 + (i + 0.5) * (len / n);
+      const c = i % 2 ? 0xa3261b : 0x8c1f16;
+      const out = i % 2 ? 0.0 : 0.015;
+      if (along === 'z') m.box(c, 0.02, deck - 0.1, len / n, at + face * out, (deck - 0.1) / 2, u);
+      else m.box(c, len / n, deck - 0.1, 0.02, u, (deck - 0.1) / 2, at + face * out);
+    }
+    if (along === 'z') m.box(PAL.gold, 0.03, 0.05, len, at + face * 0.02, deck - 0.12, 0);
+    else m.box(PAL.gold, len, 0.05, 0.03, 0, deck - 0.12, at + face * 0.02);
+  };
+  skirt(l, 'z', -w / 2 - 0.02, -1);
+  skirt(l, 'z', w / 2 + 0.02, 1);
+  skirt(w, 'x', -l / 2 - 0.02, -1);
+  skirt(w, 'x', l / 2 + 0.02, 1);
+  badge(m, -w / 2 - 0.06, deck * 0.6, 0, 0.7, -Math.PI / 2);
+  // Steps at the north end, east side, with a rail.
+  for (let i = 0; i < 4; i++) {
+    const hh = (deck / 4) * (i + 1);
+    m.box(0x6e4f33, 1.3, 0.06, 0.38, w / 2 - 0.9, hh - 0.03, -l / 2 - 0.2 - (3 - i) * 0.38);
+    m.box(0x5a4028, 1.3, hh - 0.06, 0.04, w / 2 - 0.9, (hh - 0.06) / 2, -l / 2 - 0.2 - (3 - i) * 0.38 - 0.17);
+  }
+  m.rod(PAL.woodDark, 0.025, [w / 2 - 0.25, deck + 0.9, -l / 2], [w / 2 - 0.25, 0.9, -l / 2 - 1.7], 5);
+  m.rod(PAL.woodDark, 0.025, [w / 2 - 0.25, 0, -l / 2 - 1.7], [w / 2 - 0.25, 0.9, -l / 2 - 1.7], 5);
+  // The canopy: four posts, a canvas roof (flat on top: the gull stands on it), a valance in red and cream.
+  for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) for (const z of [-l / 2 + 0.2, l / 2 - 0.2]) {
+    m.post(0x5a4028, 0.08, 0.07, deck, deck + 3.0, x, z, 8);
+    m.add(new THREE.SphereGeometry(0.1, 8, 5), PAL.gold, M4(x, deck + 3.2, z));
+  }
+  m.box(0xd8d0b0, w + 0.6, 0.12, l + 0.6, 0, deck + 3.1, 0);
+  const vw = w + 0.62;
+  const vl = l + 0.62;
+  const valance = (len: number, along: 'x' | 'z', at: number) => {
+    const n = Math.round(len / 0.4);
+    for (let i = 0; i < n; i++) {
+      const u = -len / 2 + (i + 0.5) * (len / n);
+      const c = i % 2 ? 0xf1e7bf : 0xa3261b;
+      // A scallop: a strip with a rounded foot.
+      if (along === 'z') {
+        m.box(c, 0.02, 0.3, len / n, at, deck + 2.9, u);
+        m.add(new THREE.CylinderGeometry(len / n / 2, len / n / 2, 0.02, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), c, M4(at, deck + 2.75, u, 0, 0, 0));
+      } else {
+        m.box(c, len / n, 0.3, 0.02, u, deck + 2.9, at);
+        m.add(new THREE.CylinderGeometry(len / n / 2, len / n / 2, 0.02, 8, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI), c, M4(u, deck + 2.75, at));
+      }
+    }
+  };
+  valance(vl, 'z', -vw / 2);
+  valance(vl, 'z', vw / 2);
+  valance(vw, 'x', -vl / 2);
+  valance(vw, 'x', vl / 2);
+  // Bunting: strings of pennants from the canopy's corners down to the ground at each end, and along the front.
+  const FLAGS = [0xa3261b, 0xe2c35a, 0x1f8f8a, 0xf1e7bf];
+  const bunting = (a: readonly [number, number, number], b: readonly [number, number, number], sag: number) => {
+    const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.38));
+    const pt = (t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+    for (let i = 0; i < n; i++) {
+      const p0 = pt(i / n);
+      const p1 = pt((i + 1) / n);
+      m.rod(0x3b3a38, 0.006, p0, p1, 3);
+      if (i === n - 1) continue;
+      const q = pt((i + 0.5) / n);
+      const dx = p1[0] - p0[0];
+      const dz = p1[2] - p0[2];
+      const len = Math.hypot(dx, dz) || 1;
+      const tri = new THREE.BufferGeometry();
+      const hw = 0.11;
+      tri.setAttribute('position', new THREE.Float32BufferAttribute([q[0] - (dx / len) * hw, q[1], q[2] - (dz / len) * hw, q[0] + (dx / len) * hw, q[1], q[2] + (dz / len) * hw, q[0], q[1] - 0.24, q[2]], 3));
+      tri.computeVertexNormals();
+      m.add(tri, FLAGS[i % FLAGS.length]!);
+      const back = new THREE.BufferGeometry();
+      back.setAttribute('position', new THREE.Float32BufferAttribute([q[0] + (dx / len) * hw, q[1], q[2] + (dz / len) * hw, q[0] - (dx / len) * hw, q[1], q[2] - (dz / len) * hw, q[0], q[1] - 0.24, q[2]], 3));
+      back.computeVertexNormals();
+      m.add(back, FLAGS[i % FLAGS.length]!);
+    }
+  };
+  const top = deck + 2.98;
+  bunting([-w / 2 + 0.2, top, -l / 2 + 0.2], [-w / 2 + 0.2, top, l / 2 - 0.2], 0.5);
+  bunting([-w / 2 + 0.2, top, -l / 2 + 0.2], [-w / 2 - 1.5, 0.05, -l / 2 - 1.5], 0.3);
+  bunting([-w / 2 + 0.2, top, l / 2 - 0.2], [-w / 2 - 1.5, 0.05, l / 2 + 1.5], 0.3);
+  m.post(0x5a4028, 0.03, 0.03, 0, 0.6, -w / 2 - 1.5, -l / 2 - 1.5, 5);
+  m.post(0x5a4028, 0.03, 0.03, 0, 0.6, -w / 2 - 1.5, l / 2 + 1.5, 5);
+  // Banners facing the road: red cloth, gold letters. (The texts come from the shop.)
+  const banner = (t: string, y: number, len: number, hh: number, x: number) => {
+    m.box(0x9c1f17, 0.02, hh, len, x, y, 0);
+    m.box(PAL.gold, 0.025, 0.025, len, x - 0.002, y + hh / 2 - 0.02, 0);
+    m.box(PAL.gold, 0.025, 0.025, len, x - 0.002, y - hh / 2 + 0.02, 0);
+    m.text(shop, t, hh * 0.72, [x - 0.016, y, 0], -Math.PI / 2);
+  };
+  banner(STAND_TEXTS[0], deck + 2.36, l - 0.5, 0.44, -w / 2 + 0.1);
+  banner(STAND_TEXTS[1], deck * 0.55, l * 0.75, 0.42, -w / 2 - 0.06);
+}
+
+/** The banners on the reviewing stand. */
+const STAND_TEXTS = ['INSPECTION OF THE DARTMOUTH GARRISON', 'СЛАВА СОВЕТСКОЙ АРМИИ!'] as const;
+
+/** The lectern: a panelled stand with a sloped desk, the badge on its front, a microphone and a glass of water. */
+function buildLectern(m: Mesher): void {
+  const C = 0x5a3c25;
+  m.box(C, 0.7, 0.05, 0.5, 0, 0.025, 0);
+  m.add(lathe([[0.3, 0], [0.24, 0.1], [0.24, 0.95], [0.3, 1.0]], 4).rotateY(Math.PI / 4).scale(1.0, 1, 0.65), C, M4(0, 0.05, 0), { flat: true });
+  m.box(0x6e4a2e, 0.72, 0.05, 0.56, 0, 1.08, 0.02, -0.18, 0, 0);
+  m.box(0x4a3020, 0.72, 0.03, 0.04, 0, 1.06, -0.26, -0.18, 0, 0);
+  for (const x of [-0.18, 0.18]) m.box(0x4f3421, 0.2, 0.6, 0.01, x, 0.55, -0.21);
+  badge(m, 0, 0.72, -0.235, 0.24, Math.PI);
+  // The microphone on a gooseneck (front left), a glass of water (front right).
+  m.rod(0x2b2b2b, 0.008, [-0.28, 1.1, 0.1], [-0.25, 1.32, -0.06], 4);
+  m.add(new THREE.CapsuleGeometry(0.025, 0.05, 3, 8).rotateX(0.9), 0x8a8f8f, M4(-0.24, 1.34, -0.09));
+  m.add(lathe([[0.03, 0], [0.034, 0.11], [0.031, 0.11], [0.027, 0.005]], 10), 0xcfe3e8, M4(0.28, 1.1, -0.12));
+}
+
+/**
+ * The Marshal's refreshments: a trestle table under a white cloth to the ground, a samovar, tea in glasses in
+ * their holders, and a vase of carnations. (The buns are the mission's.)
+ */
+function buildRefreshments(m: Mesher): void {
+  m.box(0xf3f1e8, 1.0, 0.03, 1.4, 0, 0.83, 0);
+  // The cloth hangs to near the ground in folds.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 9; i++) m.box(i % 2 ? 0xf3f1e8 : 0xe6e3d8, 0.02, 0.72, 1.4 / 9, side * (0.5 + (i % 2) * 0.012), 0.46, -0.7 + (i + 0.5) * (1.4 / 9));
+    for (let i = 0; i < 6; i++) m.box(i % 2 ? 0xf3f1e8 : 0xe6e3d8, 1.0 / 6, 0.72, 0.02, -0.5 + (i + 0.5) * (1.0 / 6), 0.46, side * (0.7 + (i % 2) * 0.012));
+  }
+  // The samovar: urn, chimney, crown, tap, on a tray.
+  const B = 0xb48f3c;
+  m.add(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 16), 0xb8b8b0, M4(0.1, 0.85, -0.45));
+  m.add(lathe([[0.07, 0], [0.08, 0.05], [0.06, 0.08], [0.15, 0.13], [0.17, 0.25], [0.15, 0.36], [0.07, 0.4], [0.05, 0.44], [0.06, 0.46], [0.03, 0.5], [0.0, 0.5]], 14), B, M4(0.1, 0.85, -0.45));
+  for (const z of [-0.18, 0.18]) m.add(new THREE.TorusGeometry(0.04, 0.01, 4, 8), 0x2b2b2b, M4(0.1, 1.17, -0.45 + z * 0.95, 0, Math.PI / 2, 0));
+  m.rod(B, 0.012, [0.1 - 0.17, 0.98, -0.45], [0.1 - 0.25, 0.96, -0.45], 5);
+  m.add(new THREE.CylinderGeometry(0.06, 0.05, 0.08, 10), PAL.enamel, M4(0.1, 1.4, -0.45));
+  // Tea in glasses in holders.
+  for (const [x, z] of [
+    [-0.25, -0.35],
+    [-0.3, -0.15],
+    [-0.12, -0.12],
+  ] as const) {
+    m.add(lathe([[0.028, 0], [0.03, 0.06], [0.031, 0.1], [0.028, 0.1], [0.026, 0.005]], 10), 0xd9c9a0, M4(x, 0.845, z));
+    m.add(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 10), 0x7a4722, M4(x, 0.875, z));
+    m.add(new THREE.TorusGeometry(0.02, 0.005, 4, 8, Math.PI), 0xc9a23e, M4(x + 0.035, 0.89, z, 0, 0, -Math.PI / 2));
+  }
+  // The flowers: red carnations in a glass vase.
+  m.add(lathe([[0.03, 0], [0.045, 0.06], [0.03, 0.16], [0.035, 0.18]], 10), 0xcfe3e8, M4(-0.3, 0.845, 0.5));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    m.rod(0x3f6f3a, 0.004, [-0.3, 0.99, 0.5], [-0.3 + Math.cos(a) * 0.06, 1.1 + (i % 2) * 0.03, 0.5 + Math.sin(a) * 0.06], 3);
+    m.add(new THREE.SphereGeometry(0.03, 6, 4), 0xc8282e, M4(-0.3 + Math.cos(a) * 0.065, 1.11 + (i % 2) * 0.03, 0.5 + Math.sin(a) * 0.065));
+  }
+  // A plate for the buns.
+  m.add(new THREE.CylinderGeometry(0.2, 0.17, 0.015, 16), PAL.enamel, M4(-0.02, 0.85, 0.0));
+}
+
+/** A mooring pile in the river: timber, an iron band, weed and barnacles where the tide covers it, and the gulls' marks. */
+function buildPile(m: Mesher, len: number, mean: number): void {
+  // `mean`: the height of mean tide above the pile's foot (weed below, wood above).
+  m.add(
+    banded(new THREE.CylinderGeometry(0.2, 0.24, len, 10, Math.max(2, Math.round(len / 0.5))), (y) => {
+      const h = y + len / 2;
+      return h < mean - 0.8 ? 0x2f3a22 : h < mean ? 0x4a4a30 : h > len - 0.35 ? 0xe9e6dc : 0x5a4733;
+    }),
+    null,
+    M4(0, len / 2, 0),
+  );
+  m.add(new THREE.CylinderGeometry(0.215, 0.215, 0.08, 10), PAL.iron, M4(0, len - 0.5, 0));
+  m.add(new THREE.TorusGeometry(0.13, 0.025, 4, 10), PAL.iron, M4(0.25, len - 0.9, 0, 0, Math.PI / 2, 0));
+  m.add(new THREE.CylinderGeometry(0.19, 0.2, 0.04, 10), 0xd9d4c4, M4(0, len - 0.01, 0));
+}
+
+/** A bollard: a cast-iron cannon-mouth shape on a plinth. */
+function buildBollard(m: Mesher): void {
+  m.add(lathe([[0.2, 0], [0.19, 0.1], [0.16, 0.42], [0.18, 0.48], [0.23, 0.52], [0.23, 0.56], [0.19, 0.6], [0, 0.6]], 14), PAL.iron);
+}
+
+/** The photographer's camera case: leather, stitched edges, brass corners and catches, a strap. */
+function buildCase(m: Mesher): void {
+  m.box(0x5a3a24, 0.5, 0.34, 0.36, 0, 0.17, 0);
+  m.box(0x4a2e1c, 0.51, 0.04, 0.37, 0, 0.34, 0);
+  for (const x of [-0.24, 0.24]) for (const z of [-0.17, 0.17]) m.box(PAL.brass, 0.03, 0.36, 0.03, x, 0.18, z);
+  for (const x of [-0.12, 0.12]) m.box(PAL.brass, 0.05, 0.04, 0.012, x, 0.3, -0.185);
+  m.add(new THREE.TorusGeometry(0.12, 0.012, 4, 12, Math.PI), 0x3a2416, M4(0, 0.36, 0));
+}
+
+/** A step let into the Embankment wall: dressed granite blocks, weed below, a mooring ring above. */
+function buildLedge(m: Mesher, h: number): void {
+  // Weed up to about a metre below its top (the tide's mark), granite above, in courses.
+  const weed = Math.max(0, h - 1.2);
+  if (weed > 0) m.box(0x4a5236, 2.3, weed, 2.2, 0, weed / 2, 0);
+  m.box(0x8a8478, 2.3, h - weed, 2.2, 0, weed + (h - weed) / 2, 0);
+  for (let y = 0.45; y < h; y += 0.45) m.box(y < weed ? 0x3a4229 : 0x6f6a60, 2.32, 0.02, 2.22, 0, y, 0);
+  m.box(0x9a948a, 2.34, 0.08, 2.24, 0, h - 0.04, 0);
+  m.add(new THREE.TorusGeometry(0.12, 0.022, 4, 10), PAL.iron, M4(-1.1, h + 0.55, 0, 0, Math.PI / 2, 0));
+}
+
+/** A plain wooden crate (the courier sits on one at his lunch): planked, battened, stencilled. */
+export function buildCrate(m: Mesher, w = 0.46, h = 0.46, d = 0.42): void {
+  for (let i = 0; i < 3; i++) {
+    const y = (h / 3) * (i + 0.5);
+    m.box(i % 2 ? 0x9c7b52 : 0x8f6f48, w, h / 3 - 0.01, d, 0, y, 0);
+  }
+  for (const x of [-w / 2 + 0.03, w / 2 - 0.03]) for (const z of [-d / 2 - 0.004, d / 2 + 0.004]) m.box(0x6e5234, 0.05, h, 0.012, x, h / 2, z);
+  m.box(0x8f6f48, w, 0.02, d, 0, h - 0.01, 0);
+  m.box(0x2b2b2b, w * 0.5, 0.06, 0.004, 0, h * 0.55, -d / 2 - 0.012);
+}
+
+/** One of this file's props in a group: the main mesh, and any parts the view moves by name ('mug', 'lid'). */
+function propGroup(shop: PropShop, name: string, make: (m: Mesher) => void, parts: Record<string, { at: readonly [number, number, number]; make: (m: Mesher) => void }> = {}): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+  const m = new Mesher();
+  make(m);
+  if (m.vertices) g.add(meshOf(m, shop, name));
+  for (const [part, p] of Object.entries(parts)) {
+    const pm = new Mesher();
+    p.make(pm);
+    const holder = new THREE.Group();
+    holder.name = part;
+    holder.position.set(p.at[0], p.at[1], p.at[2]);
+    holder.add(meshOf(pm, shop, part));
+    g.add(holder);
+  }
+  return g;
+}
+
+/** The quay lamp's glass: its own material, so that dusk can light it. Shared. */
+let LAMP_GLASS: THREE.MeshStandardMaterial | undefined;
+export function lampGlassMaterial(): THREE.MeshStandardMaterial {
+  return (LAMP_GLASS ??= shared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0, emissive: 0xffc070, emissiveIntensity: 0.15 })));
+}
+
+// ------------------------------------------------------------------ what this file draws
+
+/** The prop kinds built here (the rest are missionView.ts's own, or File 4's). */
+export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge']);
+
+/** Every text the mission's props will want painted, for the shop. */
+export function propTexts(props: readonly { kind: string; data?: Record<string, unknown> }[]): string[] {
+  const out: string[] = [];
+  for (const p of props) {
+    if (p.kind === 'crabber' || p.kind === 'trawler') out.push(...boatTexts(boatLookOf(p)));
+    if (p.kind === 'stand') out.push(...STAND_TEXTS);
+  }
+  return out;
+}
+
+/** A boat prop's look from its data (and the wake boat, which has no list number). */
+export function boatLookOf(p: { id?: string; kind: string; data?: Record<string, unknown> }, i = 0): BoatLook {
+  const name = String(p.data?.name ?? '');
+  return {
+    name,
+    colour: (p.data?.colour as number) ?? 0x2f4a6b,
+    trawler: p.kind === 'trawler',
+    aground: p.data?.aground === true,
+    list: (p.data?.list as number) ?? 1 + ([...name].reduce((a, ch) => a + ch.charCodeAt(0), i) % 40),
+    dorothy: name === 'DOROTHY MAY',
+  };
+}
+
+/** Build one of this file's props, or undefined for a kind it does not draw. */
+export function buildArtProp(p: { id?: string; kind: string; data?: Record<string, unknown>; pos: { h: number } }, shop: PropShop): THREE.Object3D | undefined {
+  const num = (k: string, d: number) => (typeof p.data?.[k] === 'number' ? (p.data[k] as number) : d);
+  const one = (make: (m: Mesher) => void) => propGroup(shop, p.kind, make);
+  switch (p.kind) {
+    case 'crabber':
+    case 'trawler':
+      return buildBoat(boatLookOf(p), shop);
+    case 'nest':
+      return one(buildNest);
+    case 'lamp': {
+      const g = new THREE.Group();
+      g.name = 'lamp';
+      const m = new Mesher();
+      const glass = new Mesher();
+      buildLamp(m, glass);
+      g.add(meshOf(m, shop, 'lamp'));
+      const gm = new THREE.Mesh(glass.build(), lampGlassMaterial());
+      gm.name = 'lamp-glass';
+      g.add(gm);
+      return g;
+    }
+    case 'lobster_pot':
+      return propGroup(shop, 'lobster_pot', (m) => buildLobsterPot(m, new Mesher()), { lid: { at: [0, 0.34, -0.16], make: (l) => buildLobsterPot(new Mesher(), l) } });
+    case 'bench':
+      return one(buildBench);
+    case 'newspaper':
+      return one(buildChipPaper);
+    case 'sill':
+      return one(buildSill);
+    case 'table':
+      return one(buildTable);
+    case 'chair':
+      return one(buildChair);
+    case 'pump':
+      return one(buildPump);
+    case 'field_kitchen':
+      return one(buildFieldKitchen);
+    case 'barrel':
+      return one(buildBarrel);
+    case 'mug':
+      return propGroup(shop, 'mug-prop', () => {}, { mug: { at: [0, 0, 0], make: buildMug } });
+    case 'stand':
+      return one((m) => buildStand(m, shop, num('w', 4), num('l', 12), num('deck', 1.6)));
+    case 'lectern':
+      return one(buildLectern);
+    case 'refreshments':
+      return one(buildRefreshments);
+    case 'pile': {
+      const len = Math.max(1, num('top', 4.6) - p.pos.h);
+      return one((m) => buildPile(m, len, Math.max(0.5, 2.0 - p.pos.h)));
+    }
+    case 'bollard':
+      return one(buildBollard);
+    case 'case':
+      return one(buildCase);
+    case 'ledge':
+      return one((m) => buildLedge(m, Math.max(0.5, num('top', 1.4) - p.pos.h)));
+    default:
+      return undefined;
+  }
+}
+
+// ------------------------------------------------------------------ the things a gull can pick up
+
+/** The items props.ts draws (the rest are missionView.ts's own, or File 4's). */
+export const ART_ITEMS = new Set(['chip', 'pasty', 'bun', 'crust', 'dispatch', 'document']);
+
+/** One item, one mesh, as large as the game's own (missionView.ts GRIP_AHEAD is measured from these). */
+export function buildArtItem(kind: string, shop: PropShop): THREE.Object3D | undefined {
+  if (!ART_ITEMS.has(kind)) return undefined;
+  const m = new Mesher();
+  switch (kind) {
+    case 'chip':
+      // A proper chip: thick, a little bent, golden with brown ends.
+      m.add(tube('x', [[-0.055, 0.011, 0.012], [-0.03, 0.013, 0.013, 0, 0.002], [0.03, 0.013, 0.013, 0, 0.002], [0.055, 0.011, 0.012]], { seg: 4, sq: 4 }), PAL.chip, M4(0, 0.013, 0, 0, 0.3, 0.06));
+      m.box(PAL.chipDark, 0.004, 0.02, 0.02, -0.056, 0.013, 0, 0, 0.3, 0.06);
+      break;
+    case 'pasty': {
+      // A Cornish pasty: a half-moon of pastry, crimped along its top.
+      const body = new THREE.SphereGeometry(0.1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 0.6);
+      m.add(banded(body, (y) => (y > 0.045 ? 0xc0823d : PAL.pasty)), null);
+      for (let i = 0; i <= 10; i++) {
+        const x = -0.085 + i * 0.017;
+        const y = 0.055 * Math.sqrt(Math.max(0, 1 - (x / 0.1) ** 2)) + 0.004;
+        m.add(new THREE.SphereGeometry(0.012, 5, 3).scale(1, 0.8, 1.4), PAL.crust, M4(x, y, 0, 0, i % 2 ? 0.5 : -0.5, 0));
+      }
+      break;
+    }
+    case 'bun':
+      // A saffron bun: yellow, glazed, with currants.
+      m.add(new THREE.SphereGeometry(0.06, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.62, 1), 0xd99a2b);
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2.4;
+        const r = 0.015 + (i % 3) * 0.013;
+        m.add(new THREE.SphereGeometry(0.006, 4, 3), 0x2a1810, M4(Math.cos(a) * r, 0.034 - r * 0.25, Math.sin(a) * r));
+      }
+      break;
+    case 'crust':
+      m.box(PAL.crust, 0.09, 0.03, 0.06, 0, 0.015, 0, 0, 0.5, 0);
+      m.box(0xe8d4a8, 0.08, 0.004, 0.05, 0, 0.031, 0, 0, 0.5, 0);
+      break;
+    case 'dispatch':
+      // A manila envelope, its flap, a red wax seal, red tape, and the stamp of a department.
+      m.box(PAL.manila, 0.24, 0.012, 0.16, 0, 0.006, 0);
+      m.add(new THREE.CylinderGeometry(0.12, 0.12, 0.003, 3, 1).scale(1, 1, 0.42), 0xc6a76c, M4(0, 0.0135, -0.03, 0, Math.PI, 0));
+      m.add(new THREE.CylinderGeometry(0.022, 0.024, 0.008, 10), PAL.wax, M4(0, 0.016, 0.0));
+      m.box(PAL.red, 0.242, 0.013, 0.02, 0, 0.0065, -0.055);
+      m.box(0x8a2a22, 0.06, 0.002, 0.02, 0.07, 0.0135, 0.05);
+      break;
+    case 'document':
+      // The Inspection Order: a blue-grey board folder with a red lozenge and a white label, tied with tape.
+      m.box(0x5c6b7a, 0.26, 0.022, 0.19, 0, 0.011, 0);
+      m.add(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 4), PAL.red, M4(0, 0.024, 0.02), { flat: true });
+      m.box(PAL.paper, 0.1, 0.002, 0.03, 0, 0.0232, -0.05);
+      m.box(PAL.canvas, 0.012, 0.025, 0.192, 0.08, 0.012, 0);
+      break;
+  }
+  const g = new THREE.Group();
+  g.name = `item:${kind}`;
+  const mesh = meshOf(m, shop, kind);
+  mesh.castShadow = false;
+  g.add(mesh);
+  return g;
+}
