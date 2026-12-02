@@ -35,7 +35,7 @@ import { Mission, type DropPoint, type GradeBand, type MissionConditions, type M
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
 import { M5_STORY, beat, objectiveText, perch, tagOf, type CastId } from './story';
-import { dist, dist2d, v3, type Platform, type Solid, type V3, type World } from './world';
+import { dist, dist2d, insideSolid2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
 const PI = Math.PI;
@@ -827,13 +827,21 @@ export class Mission5 extends Mission {
     const w = this.watch;
     return out.filter((e) => {
       if (e.type !== 'splat' || e.guard) return true;
-      const pl = this.world.platformAt(e.at.e, e.at.n, e.at.h, 0.15);
-      if (pl !== this.ferry) return true;
+      if (!this.onFerrySolid(e.at)) return true;
       const l = ferryLocal(w.s, e.at);
       this.splats.push({ x: l.x, c: l.c, up: e.at.h - w.deck });
       if (this.splats.length > 40) this.splats.shift();
       return false;
     });
+  }
+
+  /** A point on or against one of the ferry's solids (a splat on her deck, her tower or a box). */
+  onFerrySolid(p: V3): boolean {
+    for (const sd of this.ferry.solids) {
+      if (p.h < sd.h0 - 0.05 || p.h > sd.h1 + 0.15) continue;
+      for (const [de, dn] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]] as const) if (insideSolid2d(sd, p.e + de, p.n + dn)) return true;
+    }
+    return false;
   }
 
   // ------------------------------------------------------------------ one incident, one rung (as File 4)
