@@ -1,7 +1,14 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, gaitRate, peopleMesh, peopleTime, setMotion, statureScale } from './people';
+import { ACT, LOOKS, gaitRate, optionOf, peopleMesh, peopleTime, setMotion, statureScale } from './people';
 import { createRng } from '../sim/math/rng';
+// Gull Britannia: the street of 1967 (src/render/period/).
+import { Fleet } from './period/fleet';
+import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
+import { mergeParts, paintMaterial } from './period/geom';
+import { clearOfMissions, FERRY_QUEUES, ferryQueue, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
+import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
  * Street life: the roads and footways (OSM via Overture, public/geo/roads.json) drawn on the ground, cars
@@ -29,10 +36,23 @@ export const TOWNS = [
 ] as const;
 const inTown = (e: number, n: number) => TOWNS.some((t) => e >= t.eMin && e <= t.eMax && n >= t.nMin && n <= t.nMax);
 
-const CAR_COLOURS = [0xf2f2f0, 0xb9bcc0, 0x1d1f22, 0x24324a, 0x8e1c1c, 0x5c6066, 0x2f4a35, 0x6b7f99, 0xd9d2c4];
-// Gull Britannia: 1960s British paint (Old English White, Almond Green, Tartan Red, Smoke Grey, Connaught Green…).
-const CAR_COLOURS_1967 = [0xece4cf, 0x9fb59a, 0x8a2320, 0x6d7470, 0x274634, 0x1d1f22, 0xc9b98f, 0x3c4e6b, 0xb8c4c9, 0x6a2a2e];
-const SHIRT_COLOURS = [0x2c4f7c, 0xc0392b, 0xf1f1ee, 0x2d6a4f, 0xe5a823, 0x3b3b3b, 0x8e6fb5, 0xd35d6e, 0x5c8fa8, 0xb07d48];
+// Gull Britannia: the cars of 1967 by their share of the street (docs/1967/wheels.md §3), each in its period paints
+// (src/render/period/vehicles.ts); the townspeople by look: men in jackets, women, shirtsleeves and children, uniforms.
+const CAR_MIX = VEHICLES.filter((v) => v.kind === 'car').map((v) => ({ id: v.id, weight: v.weight }));
+const LOOK_SHARE = [0.34, 0.38, 0.22, 0.06];
+
+function pick<T extends string>(rng: { next(): number }, items: readonly { id: T; weight: number }[]): T {
+  const total = items.reduce((a, b) => a + b.weight, 0);
+  let r = rng.next() * total;
+  for (const it of items) {
+    r -= it.weight;
+    if (r <= 0) return it.id;
+  }
+  return items[items.length - 1]!.id;
+}
+const pickOf = (rng: { next(): number }, list: readonly number[]) => list[Math.floor(rng.next() * list.length)]!;
+const pickLook = (rng: { next(): number }) => Number(pick(rng, LOOK_SHARE.map((w, i) => ({ id: String(i), weight: w }))));
+const paintFor = (rng: { next(): number }, id: VehicleId) => pickOf(rng, VEHICLE[id].paints);
 
 interface Seg {
   c: string;
@@ -169,22 +189,25 @@ export function splitWalkable(pts: readonly [number, number][], keepOut: (e: num
   return out;
 }
 
-/** Moving and parked cars and people. Seeded, so a screenshot is the same each time. */
+/** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
 export class StreetLife {
   readonly fixed = new THREE.Group();
   readonly floating = new THREE.Group();
   private readonly segs: Seg[];
-  private readonly drive: number[];
+  private drive: number[];
   private readonly walk: number[];
   private readonly byNode = new Map<string, number[]>();
   private readonly cars: Mover[] = [];
   private readonly walkers: Mover[] = [];
-  private readonly carMesh: THREE.InstancedMesh;
-  private readonly parkedMesh: THREE.InstancedMesh;
+  // Gull Britannia: every vehicle, moving or parked, in one batch (src/render/period/fleet.ts); the first
+  // `cars.length` instances move.
+  private readonly fleet: Fleet;
+  private readonly parkedCount: number;
   private readonly walkerMesh: THREE.InstancedMesh;
   private readonly walkerMeshes: THREE.InstancedMesh[];
+  private readonly walkerSlot: [number, number][] = [];
   private readonly sv = new THREE.Vector3(1, 1, 1);
-  private counts0: { activities: Record<string, number> } = { activities: {} };
+  private counts0: { activities: Record<string, number>; furniture: number; buses: number } = { activities: {}, furniture: 0, buses: 0 };
   private readonly standMeshes: THREE.InstancedMesh[] = [];
   private readonly rng;
   private readonly m = new THREE.Matrix4();
@@ -193,6 +216,9 @@ export class StreetLife {
   private readonly sc = new THREE.Vector3(1, 1, 1);
   private lastTime?: number;
   private daylight = 1;
+  private readonly lastLod = new THREE.Vector3(Infinity, 0, 0);
+  /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
+  readonly plan: StreetPlan;
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -211,6 +237,21 @@ export class StreetLife {
       }
       if (WALK.has(s.c) || (PAVEMENT.has(s.c) && inTown(s.pts[0]![0], s.pts[0]![1]))) this.walk.push(i);
     });
+    // Moving traffic keeps off the ferry approaches, where the waiting cars stand in its lane.
+    const waiting = FERRY_QUEUES.flatMap((q) => ferryQueue(q));
+    const queued = (i: number) => {
+      const s = this.segs[i]!;
+      for (let x = 0; x <= s.len; x += 2) {
+        const p = along(s, x);
+        if (waiting.some((c) => Math.hypot(c.e - p.e, c.n - p.n) < 3)) return true;
+      }
+      return false;
+    };
+    const offQueue = new Set(this.drive.filter(queued));
+    if (offQueue.size) {
+      this.drive = this.drive.filter((i) => !offQueue.has(i));
+      for (const [k, list] of this.byNode) this.byNode.set(k, list.filter((i) => !offQueue.has(i)));
+    }
     // Walking routes that enter a keep-out are walked only up to it (the walkers turn round there).
     if (o.keepOut) {
       const keepOut = o.keepOut;
@@ -231,67 +272,136 @@ export class StreetLife {
         }
       }
     }
-    // Moving cars, more on the main roads and in the towns.
+    const stand = (e: number, n: number) => this.heightAt(e, n);
+    // Gull Britannia: the street of June 1967 (docs/1967/wheels.md). Sparse traffic in the period mix: mostly cars,
+    // some vans, a lorry, a milk float and a bus; parked cars along the town streets and nose to the river on the
+    // Embankments; the bus park; kiosks, lamps, signs and poles.
     const carWeight = (i: number) => {
       const s = this.segs[i]!;
       const town = inTown(s.pts[0]![0], s.pts[0]![1]) ? 3 : 1;
       return s.len * town * (s.c === 'p' ? 3 : s.c === 's' || s.c === 't' ? 2 : 1);
     };
-    const era = o.era === '1967';
-    const palette = era ? CAR_COLOURS_1967 : CAR_COLOURS;
-    const nCars = Math.round((low ? 50 : 130) * (era ? 0.45 : 1));
+    const nCars = low ? 22 : 58;
+    const moving: { id: VehicleId; weight: number }[] = [...CAR_MIX, { id: 'minorvan', weight: 4 }, { id: 'bedford', weight: 4 }, { id: 'thames', weight: 3 }, { id: 'flatbed', weight: 2 }, { id: 'coal', weight: 1 }, { id: 'float', weight: 1 }];
+    const movingIds: VehicleId[] = [];
+    for (let k = 0; k < nCars; k++) movingIds.push(k === 0 ? 'single' : k === 1 && !low ? 'decker' : pick(this.rng, moving));
     for (let k = 0; k < nCars; k++) {
-      const seg = this.pick(this.drive, carWeight);
+      // The buses keep to the main roads.
+      const bus = movingIds[k] === 'single' || movingIds[k] === 'decker';
+      const pool = bus ? this.drive.filter((i) => ['p', 's', 't'].includes(this.segs[i]!.c)) : this.drive;
+      const seg = this.pick(pool.length ? pool : this.drive, carWeight);
       const s = this.segs[seg]!;
-      this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0 });
+      this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()) * (bus ? 0.7 : 1), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0 });
     }
-    const carGeo = carGeometry();
-    const carMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.3 });
-    this.carMesh = new THREE.InstancedMesh(carGeo, carMat, this.cars.length);
-    this.carMesh.name = 'cars';
-    this.cars.forEach((_, i) => this.carMesh.setColorAt(i, new THREE.Color(palette[Math.floor(this.rng.next() * palette.length)]!)));
-    // Parked cars: along the town streets, on the left kerb, about one space in two taken.
-    const parked: THREE.Matrix4[] = [];
+    // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
+    const kerb: { e: number; n: number; yaw: number }[] = [];
     for (const i of this.drive) {
       const s = this.segs[i]!;
       if (!(s.c === 'r' || s.c === 'l' || s.c === 'u') || !inTown(s.pts[0]![0], s.pts[0]![1])) continue;
-      for (let x = 4; x < s.len - 4; x += 6) {
+      for (let x = 4; x < s.len - 4; x += 5.5) {
         if (this.rng.next() < 0.5) continue;
         const p = along(s, x);
-        const side = ROAD_WIDTH[s.c]! / 2 - 0.9;
+        const side = ROAD_WIDTH[s.c]! / 2 - 0.85;
         const e = p.e - p.dn * side;
         const n = p.n + p.de * side;
-        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(p.de, p.dn));
-        parked.push(new THREE.Matrix4().compose(new THREE.Vector3(e, (o.surfaceAt?.(e, n) ?? o.groundAt(e, n)) + 0.05, -n), this.q.clone(), this.sc));
+        if (!clearOfMissions(e, n, 2)) continue;
+        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn) });
       }
     }
-    const maxParked = Math.round((low ? 200 : 600) * (era ? 0.4 : 1));
-    while (parked.length > maxParked) parked.splice(Math.floor(this.rng.next() * parked.length), 1);
-    // Parked cars as saloons, for a mix with the hatchbacks on the move.
-    this.parkedMesh = new THREE.InstancedMesh(carGeometry(1), carMat, Math.max(1, parked.length));
-    this.parkedMesh.name = 'parked-cars';
-    parked.forEach((mm, i) => {
-      this.parkedMesh.setMatrixAt(i, mm);
-      this.parkedMesh.setColorAt(i, new THREE.Color(palette[Math.floor(this.rng.next() * palette.length)]!));
+    const maxKerb = low ? 60 : 170;
+    while (kerb.length > maxKerb) kerb.splice(Math.floor(this.rng.next() * kerb.length), 1);
+    this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), this.rng, CAR_MIX, low);
+    const mix = parkedMix(CAR_MIX);
+    const parked: Placement<VehicleId>[] = [...kerb.map((k) => ({ id: pick(this.rng, mix), ...k })), ...this.plan.parked];
+    this.parkedCount = parked.length;
+    const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id)])];
+    this.fleet = new Fleet(ids, movingIds.length + parked.length, low);
+    this.fleet.mesh.name = 'cars';
+    for (const id of movingIds) this.fleet.add(id, paintFor(this.rng, id));
+    for (const p of parked) {
+      const i = this.fleet.add(p.id, p.paint ?? paintFor(this.rng, p.id));
+      this.q.setFromEuler(new THREE.Euler(0, -p.yaw, p.lean ?? 0, 'YXZ'));
+      this.m.compose(this.v.set(p.e, stand(p.e, p.n) + 0.02, -p.n), this.q, this.sc);
+      this.fleet.set(i, this.m);
+    }
+    // The buses on the bus park and at the stop: solid, so baked into the collision world (a roof to land on).
+    if (this.plan.buses.length) {
+      const geos = this.plan.buses.map((b) => {
+        const body = VEHICLE[b.id].paints[0]!;
+        const g = mergeParts(vehicleParts(b.id, low).map((p) => (p.role === 'body' ? { ...p, colour: body } : p)));
+        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -b.yaw);
+        return g.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(b.e, stand(b.e, b.n) + 0.02, -b.n), this.q, this.sc));
+      });
+      const buses = new THREE.Mesh(mergeGeometries(geos)!, paintMaterial());
+      buses.name = 'parked-buses';
+      buses.castShadow = !low;
+      buses.receiveShadow = true;
+      this.fixed.add(buses);
+    }
+    // The furniture, merged (one draw); the placards' bills (one more, textured); the telegraph wires (lines).
+    const furn = this.plan.furniture.map((f) => {
+      this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -f.yaw);
+      return furnitureGeometry(f.id, low).clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, stand(f.e, f.n), -f.n), this.q, this.sc));
     });
-    this.parkedMesh.count = parked.length;
-    // Walkers on the footways and the town pavements: three looks (skin, hair, trousers), shirts in the
-    // instance colour, heights 1.55-1.80 m, striding at their own pace (the shader animates the gait).
+    if (furn.length) {
+      const mesh = new THREE.Mesh(mergeGeometries(furn)!, paintMaterial({ roughness: 0.6, metalness: 0.1 }));
+      mesh.name = 'street-furniture';
+      mesh.castShadow = !low;
+      mesh.receiveShadow = true;
+      this.fixed.add(mesh);
+    }
+    const tex = placardTexture();
+    const bills = this.plan.furniture.filter((f) => f.id === 'placard');
+    if (tex && bills.length) {
+      const geos = bills.map((f, i) => {
+        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -f.yaw);
+        return placardSheet(i % HEADLINES.length).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, stand(f.e, f.n), -f.n), this.q, this.sc));
+      });
+      const mesh = new THREE.Mesh(mergeGeometries(geos)!, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+      mesh.name = 'placards';
+      mesh.receiveShadow = true;
+      this.fixed.add(mesh);
+    }
+    if (this.plan.wires.length) {
+      const pos: number[] = [];
+      for (const w of this.plan.wires) for (let i = 1; i < w.length; i++) pos.push(w[i - 1]![0], w[i - 1]![2], -w[i - 1]![1], w[i]![0], w[i]![2], -w[i]![1]);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x3c3c3c, transparent: true, opacity: 0.75 }));
+      lines.name = 'wires';
+      this.fixed.add(lines);
+    }
+    this.counts0.furniture = this.plan.furniture.length;
+    this.counts0.buses = this.plan.buses.length;
+    // Walkers on the footways and the town pavements, in the four looks of 1967 (src/render/people.ts LOOKS): men in
+    // jackets, women in knee-length skirts, younger people and children in shirtsleeves and jumpers, now and then a
+    // uniform. Heights 1.55-1.80 m (children smaller), striding at their own pace (the shader animates the gait).
     const nWalk = low ? 120 : 320;
     const walkWeight = (i: number) => this.segs[i]!.len * (inTown(this.segs[i]!.pts[0]![0], this.segs[i]!.pts[0]![1]) ? 6 : 1);
+    const looks = LOOKS.length;
+    const lookOf: number[] = [];
+    const seedOf: number[] = [];
     for (let k = 0; k < nWalk && this.walk.length; k++) {
       const seg = this.pick(this.walk, walkWeight);
       const s = this.segs[seg]!;
       const pave = PAVEMENT.has(s.c) ? ROAD_WIDTH[s.c]! / 2 + 0.7 : 0.3;
-      this.walkers.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: 1.1 + 0.5 * this.rng.next(), side: (this.rng.next() < 0.5 ? 1 : -1) * pave, phase: this.rng.next() * 6.28, scale: statureScale(this.rng.next()) });
+      const look = pickLook(this.rng);
+      const seed = this.rng.next();
+      const child = look === 2 && optionOf(seed) === 3;
+      this.walkers.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: 1.1 + 0.5 * this.rng.next(), side: (this.rng.next() < 0.5 ? 1 : -1) * pave, phase: this.rng.next() * 6.28, scale: statureScale(this.rng.next()) * (child ? 0.72 : 1) });
+      lookOf.push(look);
+      seedOf.push(seed);
     }
-    const looks = 3;
-    this.walkerMeshes = Array.from({ length: looks }, (_, v) => peopleMesh(Math.ceil(this.walkers.length / looks), v, 'walkers'));
+    const perLook = Array.from({ length: looks }, (_, v) => lookOf.filter((l) => l === v).length);
+    this.walkerMeshes = Array.from({ length: looks }, (_, v) => peopleMesh(perLook[v]!, v, 'walkers'));
+    const used = new Array<number>(looks).fill(0);
     this.walkers.forEach((w, i) => {
-      const mesh = this.walkerMeshes[i % looks]!;
-      const j = Math.floor(i / looks);
-      mesh.setColorAt(j, new THREE.Color(SHIRT_COLOURS[Math.floor(this.rng.next() * SHIRT_COLOURS.length)]!));
-      setMotion(mesh, j, w.phase, gaitRate(w.v, w.scale), ACT.walk, this.rng.next());
+      const look = lookOf[i]!;
+      const mesh = this.walkerMeshes[look]!;
+      const j = used[look]!++;
+      this.walkerSlot.push([look, j]);
+      mesh.setColorAt(j, new THREE.Color(pickOf(this.rng, LOOKS[look]!.clothes)));
+      setMotion(mesh, j, w.phase, gaitRate(w.v, w.scale), ACT.walk, seedOf[i]!);
     });
     this.walkerMesh = this.walkerMeshes[0]!;
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
@@ -301,16 +411,22 @@ export class StreetLife {
     for (const floating of [false, true]) {
       const list = placed.people.filter((x) => x.floating === floating);
       if (!list.length) continue;
-      const meshes = Array.from({ length: looks }, (_, v) => peopleMesh(Math.ceil(list.length / looks), v + 1, floating ? 'people-on-pontoons' : 'people-on-quays'));
+      const lk = list.map(() => pickLook(this.rng));
+      const meshes = Array.from({ length: looks }, (_, v) => peopleMesh(lk.filter((l) => l === v).length, v + looks, floating ? 'people-on-pontoons' : 'people-on-quays'));
+      const usedS = new Array<number>(looks).fill(0);
       list.forEach((x, i) => {
-        const mesh = meshes[i % looks]!;
-        const j = Math.floor(i / looks);
+        const look = lk[i]!;
+        const mesh = meshes[look]!;
+        const j = usedS[look]!++;
+        const seed = this.rng.next();
+        const sc = x.scale * (look === 2 && optionOf(seed) === 3 ? 0.72 : 1);
         this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -x.facing);
-        mesh.setMatrixAt(j, new THREE.Matrix4().compose(new THREE.Vector3(x.e, x.y, -x.n), this.q.clone(), new THREE.Vector3(x.scale, x.scale, x.scale)));
-        mesh.setColorAt(j, new THREE.Color(SHIRT_COLOURS[Math.floor(this.rng.next() * SHIRT_COLOURS.length)]!));
-        setMotion(mesh, j, 0, 0, x.act, this.rng.next());
+        mesh.setMatrixAt(j, new THREE.Matrix4().compose(new THREE.Vector3(x.e, x.y, -x.n), this.q.clone(), new THREE.Vector3(sc, sc, sc)));
+        mesh.setColorAt(j, new THREE.Color(pickOf(this.rng, LOOKS[look]!.clothes)));
+        setMotion(mesh, j, 0, 0, x.act, seed);
       });
       for (const m of meshes) {
+        if (!m.count) continue;
         (floating ? this.floating : this.fixed).add(m);
         this.standMeshes.push(m);
       }
@@ -325,11 +441,15 @@ export class StreetLife {
       bench.receiveShadow = true;
       this.fixed.add(bench);
     }
-    this.counts0 = { activities: placed.activities };
-    for (const mesh of [this.carMesh, this.parkedMesh, ...this.walkerMeshes]) {
+    this.counts0.activities = placed.activities;
+    this.fleet.mesh.castShadow = !low;
+    this.fleet.mesh.receiveShadow = true;
+    this.fleet.mesh.frustumCulled = false;
+    this.fixed.add(this.fleet.mesh);
+    for (const mesh of this.walkerMeshes) {
       mesh.frustumCulled = false;
-      mesh.castShadow = !low && !this.walkerMeshes.includes(mesh);
-      this.fixed.add(mesh);
+      mesh.castShadow = false;
+      if (mesh.count) this.fixed.add(mesh);
     }
   }
 
@@ -349,7 +469,7 @@ export class StreetLife {
     this.daylight = day;
   }
 
-  /** Move the cars and walkers on by the frame's time (s); far ones are not drawn. */
+  /** Move the cars and walkers on by the frame's time (s); far ones are not drawn, near ones in detail. */
   update(time: number, camera: THREE.Camera): void {
     const dt = this.lastTime === undefined ? 0 : Math.max(0, Math.min(0.25, time - this.lastTime));
     this.lastTime = time;
@@ -357,17 +477,40 @@ export class StreetLife {
     const activeCars = Math.round(this.cars.length * (0.25 + 0.75 * this.daylight));
     this.cars.forEach((c, i) => {
       this.advance(c, dt, true);
-      this.place(this.carMesh, i, c, 0.05, i < activeCars, cam, 1500);
+      const at = this.at(c);
+      if (i >= activeCars || at.far(cam, 1500)) {
+        this.fleet.hide(i);
+        return;
+      }
+      this.q.setFromAxisAngle(this.v.set(0, 1, 0), -Math.atan2(at.de, at.dn));
+      this.m.compose(this.v.set(at.e, this.heightAt(at.e, at.n) + 0.02, -at.n), this.q, this.sv.set(1, 1, 1));
+      this.fleet.set(i, this.m);
     });
-    this.carMesh.instanceMatrix.needsUpdate = true;
+    this.fleet.lod(cam, 0, this.cars.length);
+    // The parked ones: their detail only when the camera has moved a few metres.
+    if (this.lastLod.distanceToSquared(cam) > 16) {
+      this.lastLod.copy(cam);
+      this.fleet.lod(cam, this.cars.length, this.fleet.count);
+    }
     const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * this.daylight));
-    const looks = this.walkerMeshes.length;
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
-      this.place(this.walkerMeshes[i % looks]!, Math.floor(i / looks), w, 0, i < activeWalk, cam, 450, w.scale);
+      const [look, j] = this.walkerSlot[i]!;
+      this.place(this.walkerMeshes[look]!, j, w, 0, i < activeWalk, cam, 450, w.scale);
     });
     for (const m of this.walkerMeshes) m.instanceMatrix.needsUpdate = true;
     peopleTime.value = time;
+  }
+
+  /** Where a mover is: its point, kept to the left of travel, and its heading. */
+  private at(x: Mover): { e: number; n: number; de: number; dn: number; far: (cam: THREE.Vector3, range: number) => boolean } {
+    const seg = this.segs[x.seg]!;
+    const p = along(seg, x.s);
+    const de = p.de * x.dir;
+    const dn = p.dn * x.dir;
+    const e = p.e - dn * x.side;
+    const n = p.n + de * x.side;
+    return { e, n, de, dn, far: (cam, range) => (e - cam.x) ** 2 + (-n - cam.z) ** 2 > range * range };
   }
 
   /** On along the segment; at its end, on to a connected road (cars) or back the way they came (walkers). */
@@ -423,8 +566,8 @@ export class StreetLife {
     return this.o.surfaceAt?.(e, n) ?? this.o.groundAt(e, n);
   }
 
-  get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number> } {
-    return { cars: this.cars.length, parked: this.parkedMesh.count, walkers: this.walkers.length, standing: this.standMeshes.reduce((a, m) => a + m.count, 0), activities: this.counts0.activities };
+  get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; furniture: number; buses: number } {
+    return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.standMeshes.reduce((a, m) => a + m.count, 0), activities: this.counts0.activities, furniture: this.counts0.furniture, buses: this.counts0.buses };
   }
 }
 
