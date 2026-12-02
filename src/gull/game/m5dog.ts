@@ -221,7 +221,7 @@ export class Dog {
   /** The nearest food on the ground within his nose and his reach (at his own level, where he can walk). */
   private groundFood(ctx: DogContext): Item | undefined {
     let best: Item | undefined;
-    let bd = NOSE.ground;
+    let bd: number = NOSE.ground;
     for (const it of ctx.items) {
       if (!it.isFood || it.locked) continue;
       const lying = it.state === ItemState.Loose ? !it.onWater && !it.vel.e && !it.vel.n && !it.vel.h : it.state === ItemState.Placed && it === this.food;
