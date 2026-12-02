@@ -49,14 +49,14 @@ vec3 RRTAndODTFit( vec3 v ) {
  */
 export const GRADE = {
   /** Saturation: 1 leaves colour as it is. */
-  saturation: 1.14,
+  saturation: 1.2,
   /** Blue's share pulled deeper and purer (skies, water, painted doors), 0 … 1. */
   blue: 0.35,
   /** Warmth of the highlights and coolness of the shade (multipliers on R and B at the extremes). */
-  warm: 0.045,
+  warm: 0.05,
   cool: 0.035,
   /** Mid-tone contrast about the middle grey of the display (0 = none). */
-  contrast: 0.1,
+  contrast: 0.16,
 } as const;
 
 /** GLSL: the period grade, display-linear RGB in and out (before the sRGB encoding). */

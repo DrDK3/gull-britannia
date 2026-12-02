@@ -36,13 +36,13 @@ const NEAR_FIRST = 0.05;
 const NEAR = 0.25;
 const BLEND_S = 0.6;
 const SUN_COLOUR = new THREE.Color();
-const SKY_CLEAR = new THREE.Color(0.78, 0.87, 1.0);
+const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
 const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
 const SKY_TWILIGHT = new THREE.Color(0.56, 0.68, 1.0);
 const BOUNCE = new THREE.Color(0.46, 0.4, 0.3);
 const BOUNCE_DIM = new THREE.Color(0.24, 0.25, 0.26);
 /** The light a full day gives the eye (sun × 0.55 + sky): the exposure opens up as it falls (light, F-11). */
-const DAY_KEY = 3.5 * 0.55 + 0.46;
+const DAY_KEY = 3.9 * 0.55 + 0.4;
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -336,7 +336,8 @@ export class GullScene {
     u['rayleigh']!.value = 1.7 - 0.9 * cloud;
     const sunVis = day * (1 - 0.75 * cloud - 0.2 * lowCloud) * Math.min(1, Math.max(0, elev / 4));
     const warm = Math.min(1, Math.max(0, (12 - elev) / 12));
-    this.sunIntensity = 3.5 * Math.max(0, sunVis);
+    // Light (agent light): a stronger sun against a little less sky by day, so sun and shade separate (it was 3.5).
+    this.sunIntensity = 3.9 * Math.max(0, sunVis);
     // Light (agent light): a golden sun low in the sky, a little warmer than before all day.
     this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.94 - 0.27 * warm, 0.84 - 0.48 * warm));
     // The sky's light: blue from a clear sky (shade is blue in a colour photograph), grey from cloud, the deep blue of
@@ -348,7 +349,7 @@ export class GullScene {
     // A twilight fill: with the sun low the whole bright sky lights the shaded side of the town (every roof in shade at
     // dusk faces it), and this is what lets the player read roofs and streets once the sun has gone behind the hill.
     const twilight = low * smooth(-7, 1, elev);
-    this.hemi.intensity = (0.04 + 0.42 * day) * (1 + 0.5 * cloud) + 0.32 * twilight;
+    this.hemi.intensity = (0.04 + 0.36 * day) * (1 + 0.6 * cloud) + 0.32 * twilight;
     // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk
     // is still darker than day but the town can be read (backlog F-11). The sky is held back by about as much, so it
     // does not wash out above a town that has been brightened.
