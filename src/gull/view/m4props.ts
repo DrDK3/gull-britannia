@@ -4,532 +4,1613 @@
  * (src/gull/game/m4boat.ts), in her own frame: x across to starboard, −z along towards the bow, y up from the water
  * she was built round (M4_WATER).
  *
- * Outside she is a Type VII-like boat in tired grey with a red boot-topping, slatted casing, a conning tower with
- * its number, a deck gun and the jumping wires. Inside, each compartment is a room seen from within (its walls drawn
- * on their inner faces, so from outside the hull hides them), lamplit by its own glow rather than by lights: cream
- * paint, deck plates, a round hatch in each bulkhead, the pipe run to port, and the fittings in their places.
+ * Outside (round 4 of the art): a Type VII-like hull lofted through real sections, the saddle tanks bulging at the
+ * waterline and stepping up to a slatted casing whose sides are pierced with limber holes; red below the water, a
+ * black boot-topping, tired grey above, rust running from every hole. Draught marks at stem and stern. A conning tower
+ * with a flared foot, the bridge's coaming with its spray lip, a rail round the aft platform and its gun, periscope
+ * standards, the direction-finder's loop, the jumping wires, the deck gun on its pedestal, bollards, and her lines to
+ * the jetty. One painted mesh (one texture); the hatch lids move.
+ *
+ * Inside: steel rooms, each compartment's walls, deckhead and plates on their inner faces (from outside the hull
+ * hides them), cream paint on riveted plates with a grey dado, a frame every 1.2 m with knees at the deckhead, the
+ * pipe run to port with its flanges and hangers, more pipes and cables to starboard with their valves, gauges where
+ * men read them, and caged lamps whose pools of light are baked into the paint. One lamplit mesh.
+ *
+ * Looking down the loading hatch or the tower's shaft from outside shows the boat, not the river: a stencil mask over
+ * each opening keeps the water's surface out (as SailSim's boats do).
  */
 import * as THREE from 'three';
 import type { Prop } from '../game/mission';
-import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, LENGTH, M4_WATER, PIPES, RAMP, SHAFT, SPOT, TOWER } from '../game/m4boat';
+import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, M4_WATER, PIPES, RAMP, SHAFT, SPOT, TOWER } from '../game/m4boat';
+import { Mesher } from './props';
+import { Atlas, bake, cellGrid, handwheel, hash, lampLitMaterial, letter, meshOf, paintedMaterial, quad, sagging, steps, waterMask, whiteTexel, type Bulb } from './art4';
+import { RIG_LAMP } from './rig';
+import { flip } from './shapes';
+import { shared, sharedAll } from '../../render/dispose';
 
-const M = (color: number, rough = 0.75, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
-/** Lamplit: a warm glow of its own, so that a room lit by bulbs reads as lit whatever the sun is doing. */
-const LIT = (color: number, glow = 0.32, rough = 0.8) => {
-  const c = new THREE.Color(color);
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, emissive: c.clone().multiply(new THREE.Color(1, 0.86, 0.62)), emissiveIntensity: glow });
+type P3 = readonly [number, number, number];
+const W = M4_WATER;
+/** Her frame to the prop's: a along (bow at −z), c across (starboard at +x), h in m ODN. */
+const P = (a: number, c: number, h: number): P3 => [c, h - W, -a];
+const L = (a: number, c: number, h: number) => new THREE.Vector3(c, h - W, -a);
+const Y = (h: number) => h - W;
+
+// ------------------------------------------------------------------ colours
+
+const C = {
+  grey: 0x66706d,
+  greyDark: 0x3c4442,
+  greyLight: 0x7f8986,
+  iron: 0x2b2d30,
+  black: 0x121314,
+  rope: 0xb59a68,
+  ropeWet: 0x8a7550,
+  brass: 0xc49a3c,
+  copper: 0xb8743c,
+  wood: 0x7a5a3a,
+  woodDark: 0x4e3a26,
+  cream: 0xe6dfc6,
+  creamDark: 0xc9c1a4,
+  green: 0xa9bba6,
+  red: 0xa3261b,
+  white: 0xffffff,
+  canvas: 0xbcb08a,
+  leather: 0x7c3324,
+  pipeRed: 0x8c2b22,
+  pipeWhite: 0xd8d6cc,
+  pipeGreen: 0x4e6e52,
+  pipeBlue: 0x51647a,
+  stove: 0x262626,
+  steel: 0x9ea3a6,
+  potato: 0x9a7a4a,
+  onion: 0xc9a46a,
+  dog: 0x6a3a1e,
+  dogDark: 0x3a2010,
+  bulb: 0xffffff,
 };
 
-/** Her frame to the prop's: a along (bow at −z), c across (starboard at +x), h in m ODN. */
-const L = (a: number, c: number, h: number) => new THREE.Vector3(c, h - M4_WATER, -a);
+// ------------------------------------------------------------------ the hull's shape
 
-function put(parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], p: THREE.Vector3, shadow = true): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.copy(p);
-  m.castShadow = shadow;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
-}
+/** One side's section amidships, from the keel up to the casing's edge: (c, h above the water). */
+const SECTION: readonly (readonly [number, number])[] = [
+  [0.0, -2.5],
+  [0.95, -2.38],
+  [1.85, -2.0],
+  [2.62, -1.38],
+  [3.0, -0.7],
+  [3.08, -0.15],
+  [3.085, 0.03],
+  [3.08, 0.22],
+  [3.0, 0.62],
+  [2.82, 1.02],
+  [2.52, 1.42],
+  [2.18, 1.7],
+  [1.95, 1.77],
+  [1.86, 1.78],
+  [1.86, 1.96],
+  [1.82, 2.1],
+];
+/** Where along the girth each point of the section is (0 at the keel, 1 at the casing's edge): the skin's v. */
+const GIRTH: number[] = (() => {
+  const d = [0];
+  for (let i = 1; i < SECTION.length; i++) d.push(d[i - 1]! + Math.hypot(SECTION[i]![0] - SECTION[i - 1]![0], SECTION[i]![1] - SECTION[i - 1]![1]));
+  return d.map((x) => x / d[d.length - 1]!);
+})();
+const BOW = 33.4;
+const STERN = -33.5;
+const DECK_Y = Y(DECK);
+const ss = (e0: number, e1: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
 
-/** A box from a0 to a1, c0 to c1, h0 to h1 in her frame. */
-function block(parent: THREE.Object3D, a0: number, a1: number, c0: number, c1: number, h0: number, h1: number, mat: THREE.Material | THREE.Material[], shadow = true): THREE.Mesh {
-  return put(parent, new THREE.BoxGeometry(Math.abs(c1 - c0), Math.abs(h1 - h0), Math.abs(a1 - a0)), mat, L((a0 + a1) / 2, (c0 + c1) / 2, (h0 + h1) / 2), shadow);
-}
-
-function canvasTex(w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, repeat?: [number, number]): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) {
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(repeat[0], repeat[1]);
+/** The saddle tanks' breadth as a share of amidships. */
+function tankScale(a: number): number {
+  if (a >= 0) {
+    if (a < 20) return 1;
+    if (a < 27) return 1 - 0.32 * ss(20, 27, a);
+    const t = Math.min(1, (a - 27) / (BOW - 27));
+    return Math.max(0.015, 0.68 * Math.sqrt(1 - t * t));
   }
-  t.anisotropy = 4;
-  return t;
+  if (a > -20) return 1;
+  if (a > -27) return 1 - 0.34 * ss(-20, -27, a);
+  const t = Math.min(1, (-27 - a) / (-27 - STERN));
+  return Math.max(0.2, 0.66 * Math.sqrt(1 - t * t * 0.92));
 }
 
-/** Words painted or stencilled on a plate. */
-function sign(text: string, w: number, h: number, bg: string, fg: string, font = 'bold 40px Georgia, serif', glow = 0): THREE.Mesh {
-  const tex = canvasTex(512, Math.round((512 * h) / w), (x) => {
-    x.fillStyle = bg;
-    x.fillRect(0, 0, 512, 512);
-    x.fillStyle = fg;
-    x.font = font;
-    x.textAlign = 'center';
-    x.textBaseline = 'middle';
-    x.fillText(text, 256, (256 * h) / w);
-  });
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, transparent: bg === 'transparent', emissive: new THREE.Color(0xffffff), emissiveMap: glow ? tex : null, emissiveIntensity: glow });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+/** The casing's half breadth (m). */
+export function deckHalf(a: number): number {
+  if (a > 26) {
+    const t = Math.min(1, (a - 26) / (BOW - 26));
+    return Math.max(0.04, 1.82 * Math.sqrt(1 - t * t));
+  }
+  if (a < -26) return 1.82 - 1.27 * Math.pow(Math.min(1, (-26 - a) / (-26 - STERN)), 1.5);
+  return 1.82;
 }
 
-// ------------------------------------------------------------------ materials
+/** The casing's height above the water (m): level with the jetty, stepping down at the bow and the stern as the solids do. */
+export function deckY(a: number): number {
+  let y = DECK_Y;
+  y -= 0.25 * ss(29.7, 30.1, a);
+  y += 0.2 * ss(32.4, BOW, a);
+  y -= 0.35 * ss(-27.7, -28.1, a);
+  return y;
+}
 
-let mats: ReturnType<typeof makeMats> | undefined;
-function makeMats() {
-  const slats = canvasTex(64, 64, (x) => {
-    x.fillStyle = '#5d554a';
-    x.fillRect(0, 0, 64, 64);
-    x.fillStyle = '#3a342d';
-    for (let i = 0; i < 64; i += 8) x.fillRect(0, i, 64, 2);
-  }, [6, 60]);
-  const plate = canvasTex(64, 64, (x) => {
-    x.fillStyle = '#6e7273';
-    x.fillRect(0, 0, 64, 64);
-    x.strokeStyle = '#8c9092';
-    x.lineWidth = 3;
-    for (let i = 0; i < 64; i += 16)
-      for (let j = 0; j < 64; j += 16) {
-        x.beginPath();
-        x.moveTo(i + 3, j + 5);
-        x.lineTo(i + 11, j + 11);
-        x.stroke();
+/** Her bottom rises to the forefoot and to the stern. */
+function depthScale(a: number): number {
+  if (a > 24) return 1 - 0.62 * ss(24, BOW, a);
+  if (a < -24) return 1 - 0.55 * ss(-24, STERN, a);
+  return 1;
+}
+
+/** One side's section at `a`: (c, y) from the keel to the casing's edge. */
+function sectionAt(a: number): [number, number][] {
+  const st = tankScale(a);
+  const dh = deckHalf(a) / 1.82;
+  const dy = deckY(a) - DECK_Y;
+  const dep = depthScale(a);
+  const out: [number, number][] = [];
+  for (let i = 0; i < SECTION.length; i++) {
+    const [c, y] = SECTION[i]!;
+    let cc = i <= 10 ? c * st : c * dh;
+    const yy = i >= 11 ? y + dy : y < 0 ? y * dep : y;
+    if (i >= 6) cc = Math.min(cc, out[i - 1]![0]);
+    out.push([cc, yy]);
+  }
+  for (let i = 10; i >= 0; i--) out[i]![1] = Math.min(out[i]![1], out[i + 1]![1] - 0.03);
+  return out;
+}
+
+// ------------------------------------------------------------------ the skin: her paint, as one texture
+
+const SKIN_W = 2048;
+const SKIN_H = 1024;
+/** Rows of the skin: her sides (keel at the foot), the casing's deck, the tower, the bridge's grating. */
+const SIDE = { x: 0, y: 0, w: SKIN_W, h: 384 };
+const DECKR = { x: 0, y: 384, w: SKIN_W, h: 160 };
+const TOWERR = { x: 0, y: 560, w: SKIN_W, h: 256 };
+const TOWER_V = 3.65;
+
+/** The conning tower's plan (c, a), inset or outset by `d`: a square back, straight sides, a rounded front. */
+function towerOutline(d: number): [number, number][] {
+  const w = TOWER.half + d;
+  const a0 = TOWER.a0 - d;
+  const a1 = TOWER.a1 + d;
+  const pts: [number, number][] = [
+    [-w, a0],
+    [w, a0],
+    [w, a1 - 1.6],
+  ];
+  const k = 8;
+  for (let i = 1; i <= k; i++) {
+    const t = i / k;
+    // Quadratic from (w, a1-1.6) through control (w, a1) to (0, a1+0.4+d*0.5).
+    const p0: [number, number] = [w, a1 - 1.6];
+    const p1: [number, number] = [w, a1];
+    const p2: [number, number] = [0, a1 + 0.4 + d * 0.5];
+    pts.push([(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]]);
+  }
+  for (let i = k - 1; i >= 0; i--) {
+    const q = pts[3 + i - 1] ?? [w, a1 - 1.6];
+    pts.push([-q[0], q[1]]);
+  }
+  return pts;
+}
+/** The tower's perimeter: cumulative length at each point of its outline (the skin's u runs round it). */
+function perimeter(pts: readonly (readonly [number, number])[]): number[] {
+  const d = [0];
+  for (let i = 1; i <= pts.length; i++) {
+    const p = pts[i % pts.length]!;
+    const q = pts[i - 1]!;
+    d.push(d[i - 1]! + Math.hypot(p[0] - q[0], p[1] - q[1]));
+  }
+  return d;
+}
+
+let SKIN: Atlas | undefined;
+function skin(): Atlas {
+  if (SKIN) return SKIN;
+  const a = new Atlas(SKIN_W, SKIN_H);
+  const pxA = SKIN_W / (BOW - STERN);
+  // Where a height of her side falls in the girth (amidships).
+  const vOf = (y: number) => {
+    for (let i = 1; i < SECTION.length; i++) {
+      const y0 = SECTION[i - 1]![1];
+      const y1 = SECTION[i]![1];
+      if (y <= y1) return GIRTH[i - 1]! + ((GIRTH[i]! - GIRTH[i - 1]!) * (y - y0)) / Math.max(1e-6, y1 - y0);
+    }
+    return 1;
+  };
+  const rowOf = (v: number) => SIDE.h * (1 - v);
+  a.region('side', SIDE.x, SIDE.y, SIDE.w, SIDE.h, (c, w) => {
+    // Grey above, a black boot-topping at the waterline, red below; the casing's side a shade darker.
+    const band = (v0: number, v1: number, col: string) => {
+      c.fillStyle = col;
+      c.fillRect(0, rowOf(v1), w, rowOf(v0) - rowOf(v1));
+    };
+    band(0, vOf(-0.15), '#5c2a22');
+    band(vOf(-0.15), vOf(0.22), '#1c1f20');
+    band(vOf(0.22), 1, '#78827f');
+    band(GIRTH[13]!, GIRTH[15]!, '#667069');
+    // Patches of paint of slightly different ages.
+    for (let i = 0; i < 160; i++) {
+      const x = hash(i) * w;
+      const y = rowOf(vOf(0.22)) * hash(i + 400);
+      c.fillStyle = `rgba(${hash(i + 7) > 0.5 ? '255,255,255' : '20,24,24'}, ${0.03 + 0.04 * hash(i + 9)})`;
+      c.fillRect(x, y, 20 + 60 * hash(i + 3), 8 + 30 * hash(i + 5));
+    }
+    // Plate seams: a strake line along her and a butt every 2.4 m.
+    c.fillStyle = 'rgba(0,0,0,0.18)';
+    for (const y of [0.62, 1.02, -0.7]) c.fillRect(0, rowOf(vOf(y)), w, 1.5);
+    for (let x = 0; x < w; x += 2.4 * pxA) c.fillRect(x, rowOf(vOf(1.42)), 1.5, rowOf(vOf(-0.7)) - rowOf(vOf(1.42)));
+    // A green scum line at the water, and the waterline's wet darkening.
+    c.fillStyle = 'rgba(60,80,40,0.35)';
+    c.fillRect(0, rowOf(vOf(0.07)), w, 3);
+    // The limber holes along the casing's side, in groups, and the free-flooding slots in the tanks' shoulders.
+    const holes = (y0: number, y1: number, len: number, gap: number, from: number, to: number, group: number) => {
+      const r0 = rowOf(y1);
+      const r1 = rowOf(y0);
+      for (let x = from * pxA, k = 0; x < to * pxA; k++) {
+        const hw = len * pxA;
+        c.fillStyle = '#0d0f0f';
+        c.beginPath();
+        const rr = Math.min(hw, r1 - r0) / 2;
+        c.roundRect(x, r0, hw, r1 - r0, rr);
+        c.fill();
+        // Rust running down from it.
+        const g = c.createLinearGradient(0, r1, 0, r1 + 40 + 60 * hash(k + 31));
+        g.addColorStop(0, 'rgba(120,62,28,0.55)');
+        g.addColorStop(1, 'rgba(120,62,28,0)');
+        c.fillStyle = g;
+        c.fillRect(x + hw * (0.2 + 0.5 * hash(k)), r1, 1.5 + 2 * hash(k + 3), 40 + 60 * hash(k + 31));
+        x += hw + gap * pxA + ((k + 1) % group === 0 ? gap * 3 * pxA : 0);
       }
-    x.fillStyle = '#4a4d4f';
-    x.fillRect(0, 62, 64, 2);
-    x.fillRect(62, 0, 2, 64);
-  }, [2, 10]);
-  const limber = canvasTex(256, 32, (x) => {
-    x.fillStyle = '#3b4341';
-    x.fillRect(0, 0, 256, 32);
-    x.fillStyle = '#121515';
-    for (let i = 6; i < 256; i += 22) x.fillRect(i, 10, 14, 12);
-  }, [24, 1]);
-  return {
-    hull: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.25 }),
-    grey: M(0x5d6663, 0.6, { metalness: 0.2 }),
-    greyDark: M(0x2c3231, 0.55, { metalness: 0.3 }),
-    casing: new THREE.MeshStandardMaterial({ map: slats, roughness: 0.9 }),
-    limber: new THREE.MeshStandardMaterial({ map: limber, roughness: 0.7, metalness: 0.2 }),
-    black: M(0x0b0c0c, 0.9),
-    iron: M(0x2b2d30, 0.5, { metalness: 0.5 }),
-    brass: M(0xc49a3c, 0.35, { metalness: 0.8 }),
-    wood: M(0x7a5a3a),
-    timber: M(0x5e4a36, 0.95),
-    pile: M(0x3e3226, 0.95),
-    rope: M(0xb59a68),
-    wall: LIT(0xd9d3b9, 0.3),
-    wallGreen: LIT(0x9fb3a0, 0.3),
-    deckhead: LIT(0xd2cbb0, 0.5),
-    plates: new THREE.MeshStandardMaterial({ map: plate, roughness: 0.55, metalness: 0.35, emissive: new THREE.Color(0x3a3024), emissiveIntensity: 0.6 }),
-    pipeRed: LIT(0x8c2b22, 0.25, 0.5),
-    pipeWhite: LIT(0xd8d6cc, 0.25, 0.5),
-    pipeGreen: LIT(0x4e6e52, 0.25, 0.5),
-    litWood: LIT(0x8a6844, 0.3),
-    litDark: LIT(0x4a3a2a, 0.3),
-    canvas: LIT(0xb9ad86, 0.3, 0.95),
-    cushion: LIT(0x9c2a24, 0.35),
-    machine: LIT(0x3b3f3a, 0.25, 0.5),
-    set: LIT(0x5b6157, 0.25, 0.5),
-    dial: new THREE.MeshStandardMaterial({ color: 0xf2e6c0, emissive: new THREE.Color(0xffd890), emissiveIntensity: 0.55 }),
-    bulb: new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: new THREE.Color(0xffd27a), emissiveIntensity: 2.4 }),
-    lantern: new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: new THREE.Color(0xffc260), emissiveIntensity: 3 }),
+    };
+    const m = (L: number) => (L + 33.5) / 67;
+    void m;
+    holes(GIRTH[13]! + 0.012, GIRTH[14]! - 0.008, 0.26, 0.16, 7, 60, 6);
+    holes(vOf(1.22), vOf(1.31), 0.5, 0.7, 12, 55, 4);
+    // Long streaks from the casing down the shoulders.
+    for (let i = 0; i < 90; i++) {
+      const x = hash(i + 50) * w;
+      const top = rowOf(GIRTH[13]!);
+      const len = 30 + 90 * hash(i + 70);
+      const g = c.createLinearGradient(0, top, 0, top + len);
+      g.addColorStop(0, `rgba(110,58,26,${0.25 + 0.3 * hash(i + 90)})`);
+      g.addColorStop(1, 'rgba(110,58,26,0)');
+      c.fillStyle = g;
+      c.fillRect(x, top, 2 + 3 * hash(i + 11), len);
+    }
+    // Draught marks at both ends (decimetres, white): read at the bow on starboard and the stern on port alike.
+    c.font = 'bold 22px Arial, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (const [u, y, t] of [
+      [0.988, 0.62, '44'],
+      [0.988, 0.28, '46'],
+      [0.988, -0.06, '48'],
+      [0.012, 0.62, '44'],
+      [0.012, 0.28, '46'],
+      [0.012, -0.06, '48'],
+      [0.03, 0.62, '44'],
+      [0.97, 0.62, '44'],
+    ] as const) {
+      c.fillStyle = '#f2efe4';
+      c.fillText(t, u * w, rowOf(vOf(y)));
+      c.fillRect(u * w + 14, rowOf(vOf(y)) - 1, 8, 2);
+    }
+  });
+  a.region('deck', DECKR.x, DECKR.y, DECKR.w, DECKR.h, (c, w, h) => {
+    // Fore-and-aft planks, weathered grey, with a dark gap between and butts staggered along.
+    c.fillStyle = '#7d766a';
+    c.fillRect(0, 0, w, h);
+    const n = 26;
+    for (let j = 0; j < n; j++) {
+      const y = (j * h) / n;
+      for (let x = -((j * 97) % 160); x < w; x += 160) {
+        const v = 0.85 + 0.25 * hash(j * 31 + x);
+        c.fillStyle = `rgb(${Math.round(132 * v)},${Math.round(124 * v)},${Math.round(110 * v)})`;
+        c.fillRect(x + 1, y + 1, 158, h / n - 2);
+      }
+      c.fillStyle = '#26221d';
+      c.fillRect(0, y, w, 1.2);
+    }
+    for (let i = 0; i < 60; i++) {
+      c.fillStyle = 'rgba(40,30,20,0.18)';
+      c.fillRect(hash(i + 3) * w, hash(i + 5) * h, 30 + 80 * hash(i), 3);
+    }
+  });
+  const out = towerOutline(0);
+  const per = perimeter(out);
+  const total = per[per.length - 1]!;
+  a.region('tower', TOWERR.x, TOWERR.y, TOWERR.w, TOWERR.h, (c, w, h) => {
+    c.fillStyle = '#79837f';
+    c.fillRect(0, 0, w, h);
+    const vy = (y: number) => h * (1 - y / TOWER_V);
+    // Plate seams and a row of drain holes at the coaming's foot; rust from them and from the spray lip.
+    c.fillStyle = 'rgba(0,0,0,0.2)';
+    for (const y of [0.55, 1.6, 2.6]) c.fillRect(0, vy(y), w, 1.5);
+    for (let x = 0; x < w; x += (1.3 / total) * w) c.fillRect(x, vy(2.6), 1.5, vy(0) - vy(2.6));
+    for (let x = 6, k = 0; x < w; x += (0.45 / total) * w, k++) {
+      c.fillStyle = '#121414';
+      c.beginPath();
+      c.ellipse(x, vy(2.68), 4, 3, 0, 0, Math.PI * 2);
+      c.fill();
+      const len = 30 + 70 * hash(k + 5);
+      const g = c.createLinearGradient(0, vy(2.68), 0, vy(2.68) + len);
+      g.addColorStop(0, 'rgba(115,60,26,0.5)');
+      g.addColorStop(1, 'rgba(115,60,26,0)');
+      c.fillStyle = g;
+      c.fillRect(x - 1, vy(2.68), 2 + 2 * hash(k), len);
+    }
+    for (let i = 0; i < 70; i++) {
+      const len = 20 + 60 * hash(i + 200);
+      const g = c.createLinearGradient(0, vy(3.6), 0, vy(3.6) + len);
+      g.addColorStop(0, 'rgba(105,55,25,0.45)');
+      g.addColorStop(1, 'rgba(105,55,25,0)');
+      c.fillStyle = g;
+      c.fillRect(hash(i + 300) * w, vy(3.6), 2, len);
+    }
+    // Her number on both sides of the tower, in cream, a little worn.
+    for (const side of [1, -1]) {
+      // The middle of each straight side of the outline: starboard runs from point 1 to 2, port from the last back to 0.
+      const u = side > 0 ? (per[1]! + per[2]!) / 2 / total : (per[out.length - 1]! + per[out.length]!) / 2 / total;
+      c.save();
+      c.translate(u * w, vy(1.55));
+      c.font = 'bold 120px Georgia, serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.scale(0.82, 0.8);
+      c.fillStyle = '#e6e1d0';
+      c.fillText('С-197', 0, 0);
+      c.restore();
+    }
+  });
+  a.region('grating', 0, 830, 256, 180, (c, w, h) => {
+    c.fillStyle = '#3b3630';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#7a6d5b';
+    for (let x = 0; x < w; x += 9) c.fillRect(x, 0, 6, h);
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    for (let y = 0; y < h; y += 30) c.fillRect(0, y, w, 3);
+  });
+  // Stencils on the casing's planks (1.7 m across by 0.2 m): the planks run fore and aft, so across the plate.
+  const stencil = (text: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
+    for (let x = 0, k = 0; x < w; x += 42, k++) {
+      const v = 0.85 + 0.25 * hash(k + 501);
+      c.fillStyle = `rgb(${Math.round(112 * v)},${Math.round(104 * v)},${Math.round(92 * v)})`;
+      c.fillRect(x + 1, 0, 40, h);
+      c.fillStyle = '#26221d';
+      c.fillRect(x, 0, 1.5, h);
+    }
+    letter(c, w, h, text, null, 'rgba(232,228,214,0.82)', 'bold 46px Arial, sans-serif');
+  };
+  a.region('stencil1', 270, 830, 512, 60, stencil('TORPEDOLUKE'));
+  a.region('stencil2', 270, 900, 512, 60, stencil('NICHT BETRETEN'));
+  whiteTexel(a);
+  SKIN = a;
+  return a;
+}
+
+// ------------------------------------------------------------------ the inside's paint
+
+let INNER: Atlas | undefined;
+function inner(): Atlas {
+  if (INNER) return INNER;
+  const a = new Atlas(1024, 1024);
+  a.region('plate', 0, 0, 128, 128, (c, w, h) => {
+    c.fillStyle = '#7a7e7f';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#9da1a2';
+    c.lineWidth = 4;
+    for (let i = 0; i < w; i += 21)
+      for (let j = 0; j < h; j += 21) {
+        c.beginPath();
+        const flip = ((i + j) / 21) % 2;
+        c.moveTo(i + 4, j + (flip ? 14 : 4));
+        c.lineTo(i + 14, j + (flip ? 4 : 14));
+        c.stroke();
+      }
+    c.fillStyle = '#3e4142';
+    c.fillRect(0, 0, w, 3);
+    c.fillRect(0, 0, 3, h);
+    c.fillStyle = 'rgba(60,40,20,0.15)';
+    c.fillRect(0, 0, w, h);
+  });
+  const wall = (fill: string, dado: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
+    // 1.2 m along by 2.6 m up: the plates, a seam at mid height, rivets down the frame's line, a grey dado.
+    c.fillStyle = fill;
+    c.fillRect(0, 0, w, h);
+    const vy = (m: number) => h * (1 - m / 2.6);
+    c.fillStyle = dado;
+    c.fillRect(0, vy(0.45), w, h - vy(0.45));
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    c.fillRect(0, vy(0.45), w, 2);
+    c.fillStyle = 'rgba(0,0,0,0.16)';
+    c.fillRect(0, vy(1.35), w, 2);
+    c.fillRect(w / 2, vy(2.6), 2, vy(1.35) - vy(2.6));
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let y = 6; y < h; y += 13) {
+      c.beginPath();
+      c.arc(9, y, 2.4, 0, Math.PI * 2);
+      c.fill();
+    }
+    for (let x = 6; x < w; x += 13) {
+      c.beginPath();
+      c.arc(x, vy(1.35) - 6, 2.2, 0, Math.PI * 2);
+      c.fill();
+    }
+    // Grime towards the plates, and a weep of rust here and there.
+    const g = c.createLinearGradient(0, vy(0.9), 0, h);
+    g.addColorStop(0, 'rgba(40,30,20,0)');
+    g.addColorStop(1, 'rgba(40,30,20,0.3)');
+    c.fillStyle = g;
+    c.fillRect(0, vy(0.9), w, h - vy(0.9));
+    for (let i = 0; i < 3; i++) {
+      const x = 30 + hash(i + 17) * (w - 60);
+      const gg = c.createLinearGradient(0, vy(1.35), 0, vy(0.6));
+      gg.addColorStop(0, 'rgba(120,70,30,0.35)');
+      gg.addColorStop(1, 'rgba(120,70,30,0)');
+      c.fillStyle = gg;
+      c.fillRect(x, vy(1.35), 3, vy(0.6) - vy(1.35));
+    }
+  };
+  a.region('wall', 128, 0, 192, 416, wall('#e3dcc2', '#7d7b70'));
+  a.region('wallG', 320, 0, 192, 416, wall('#b5c4ae', '#6c7468'));
+  a.region('head', 512, 0, 192, 256, (c, w, h) => {
+    c.fillStyle = '#e0d8bd';
+    c.fillRect(0, 0, w, h);
+    // Cork lagging: a fine speckle, and the seam of the frame.
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = `rgba(120,95,60,${0.15 + 0.2 * hash(i)})`;
+      c.fillRect(hash(i + 1) * w, hash(i + 2) * h, 2, 2);
+    }
+    c.fillStyle = 'rgba(0,0,0,0.18)';
+    c.fillRect(0, 0, 3, h);
+  });
+  a.region('bulk', 704, 0, 192, 160, (c, w, h) => {
+    c.fillStyle = '#d6ceb2';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#7d7b70';
+    c.fillRect(0, h * (1 - 0.45 / 2.6), w, h);
+    c.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let x = 8; x < w; x += 12) {
+      c.beginPath();
+      c.arc(x, h * 0.5, 2, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillRect(0, h * 0.5 + 6, w, 2);
+  });
+  const dial = (red: boolean) => (c: CanvasRenderingContext2D, w: number) => {
+    const r = w / 2;
+    c.fillStyle = '#1d1d1b';
+    c.fillRect(0, 0, w, w);
+    c.fillStyle = '#f2ead0';
+    c.beginPath();
+    c.arc(r, r, r * 0.86, 0, Math.PI * 2);
+    c.fill();
+    if (red) {
+      c.strokeStyle = '#b02a1e';
+      c.lineWidth = r * 0.12;
+      c.beginPath();
+      c.arc(r, r, r * 0.68, -0.3, 0.7);
+      c.stroke();
+    }
+    c.strokeStyle = '#1d1d1b';
+    c.lineWidth = 2;
+    for (let k = 0; k <= 10; k++) {
+      const t = Math.PI * 0.75 + (k / 10) * Math.PI * 1.5;
+      c.beginPath();
+      c.moveTo(r + Math.cos(t) * r * 0.62, r + Math.sin(t) * r * 0.62);
+      c.lineTo(r + Math.cos(t) * r * 0.8, r + Math.sin(t) * r * 0.8);
+      c.stroke();
+    }
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(r, r);
+    const t = Math.PI * (red ? 1.6 : 1.1);
+    c.lineTo(r + Math.cos(t) * r * 0.7, r + Math.sin(t) * r * 0.7);
+    c.stroke();
+  };
+  a.region('dial', 896, 0, 128, 128, dial(false));
+  a.region('dial2', 896, 128, 128, 128, dial(true));
+  a.region('canvas', 704, 160, 128, 96, (c, w, h) => {
+    c.fillStyle = '#bcb08a';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(0,0,0,0.08)';
+    for (let x = 0; x < w; x += 3) c.fillRect(x, 0, 1, h);
+    for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1);
+  });
+  a.region('crate', 0, 420, 256, 160, (c, w, h) => {
+    c.fillStyle = '#9a7a52';
+    c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += h / 4) {
+      c.fillStyle = 'rgba(40,25,10,0.5)';
+      c.fillRect(0, y, w, 2);
+    }
+    c.fillStyle = 'rgba(60,40,20,0.45)';
+    c.fillRect(0, 0, 10, h);
+    c.fillRect(w - 10, 0, 10, h);
+    letter(c, w, h, 'ПРОВИАНТ', null, 'rgba(25,25,25,0.85)', 'bold 34px Arial, sans-serif');
+  });
+  a.region('chart', 256, 420, 256, 160, (c, w, h) => {
+    c.fillStyle = '#eee9d6';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#bcd3d8';
+    c.beginPath();
+    c.moveTo(0, h * 0.3);
+    for (let x = 0; x <= w; x += 16) c.lineTo(x, h * (0.3 + 0.2 * Math.sin(x * 0.05) + 0.1 * hash(x)));
+    c.lineTo(w, h);
+    c.lineTo(0, h);
+    c.fill();
+    c.strokeStyle = 'rgba(60,60,60,0.5)';
+    c.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x, h);
+      c.stroke();
+    }
+    c.strokeStyle = '#a3261b';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(30, h * 0.8);
+    c.lineTo(140, h * 0.55);
+    c.lineTo(220, h * 0.62);
+    c.stroke();
+  });
+  a.region('books', 512, 420, 256, 64, (c, w, h) => {
+    let x = 0;
+    for (let i = 0; x < w; i++) {
+      const bw = 8 + 10 * hash(i);
+      const cols = ['#6b2a22', '#2b3d5a', '#4a5a32', '#7a6a42', '#3b2b20', '#8a7a62'];
+      c.fillStyle = cols[i % cols.length]!;
+      c.fillRect(x, h * (0.1 * hash(i + 9)), bw - 1, h);
+      x += bw;
+    }
+  });
+  a.region('smoking', 0, 600, 512, 56, (c, w, h) => letter(c, w, h, 'RAUCHEN VERBOTEN', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
+  a.region('escape', 0, 660, 512, 56, (c, w, h) => letter(c, w, h, 'NOTAUSSTIEG', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
+  a.region('heads', 0, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ГАЛЬЮН', '#e3dcc2', '#1d1d1d', 'bold 40px Arial, sans-serif'));
+  a.region('alarm', 256, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ALARM', '#d9bf3c', '#151515', 'bold 42px Arial, sans-serif'));
+  a.region('tubes', 512, 600, 256, 56, (c, w, h) => letter(c, w, h, 'ROHR 1   ROHR 2', '#e3dcc2', '#1d1d1d', 'bold 34px Arial, sans-serif'));
+  a.region('planks', 0, 780, 512, 128, (c, w, h) => {
+    // The jetty's deck: planks across it, weathered, a dark gap between each, nails at the joists.
+    c.fillStyle = '#231c15';
+    c.fillRect(0, 0, w, h);
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const v = 0.75 + 0.3 * hash(i + 41);
+      c.fillStyle = `rgb(${Math.round(110 * v)},${Math.round(88 * v)},${Math.round(64 * v)})`;
+      c.fillRect((i * w) / n, 0, w / n - 3, h);
+      c.fillStyle = 'rgba(20,15,10,0.6)';
+      for (const y of [h * 0.15, h * 0.85]) c.fillRect((i * w) / n + w / n / 2 - 2, y, 3, 3);
+    }
+    for (let i = 0; i < 40; i++) {
+      c.fillStyle = 'rgba(40,30,20,0.25)';
+      c.fillRect(hash(i) * w, hash(i + 3) * h, 2, 20 + 40 * hash(i + 5));
+    }
+  });
+  whiteTexel(a);
+  INNER = a;
+  return a;
+}
+
+let MATS: ReturnType<typeof makeMats> | undefined;
+function makeMats() {
+  const skinTex = skin().texture();
+  const innerTex = inner().texture();
+  if (skinTex) shared(skinTex);
+  if (innerTex) shared(innerTex);
+  const outside = paintedMaterial(skinTex, 0.7, 0.05);
+  outside.name = 's197';
+  const lit = lampLitMaterial(innerTex, 0xffd7a0, 0.62, 0.72);
+  lit.name = 's197-inside';
+  const props = paintedMaterial(innerTex, 0.85, 0.05);
+  props.name = 'm4-props';
+  return sharedAll({
+    outside,
+    lit,
+    props,
     glow: new THREE.MeshBasicMaterial({ color: 0xffb860, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }),
     pool: new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending }),
-    tea: M(0x6b3d1c, 0.15),
-    potato: LIT(0x9a7a4a, 0.25),
-    onion: LIT(0xc9a46a, 0.25),
-    dog: LIT(0x6a3a1e, 0.3),
-    dogDark: LIT(0x3a2010, 0.3),
-    red: M(0xa3261b, 0.6),
-    galv: M(0x9ea3a6, 0.4, { metalness: 0.7 }),
-  };
+    lantern: new THREE.MeshStandardMaterial({ color: 0xfff1c4, emissive: new THREE.Color(0xffc260), emissiveIntensity: 3 }),
+    tea: new THREE.MeshStandardMaterial({ color: 0x6b3d1c, roughness: 0.12, emissive: new THREE.Color(0x3a2010), emissiveIntensity: 0.6 }),
+  });
 }
 function MAT() {
-  return (mats ??= makeMats());
+  return (MATS ??= makeMats());
 }
 
-// ------------------------------------------------------------------ the hull
+// ------------------------------------------------------------------ outside
 
-/** Half-breadth and half-depth of the hull at `a` (a sharp bow, a long run aft). */
-function section(a: number): { w: number; d: number } {
-  const t = a / (LENGTH / 2);
-  const k = t > 0 ? Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), 0.55) : Math.pow(Math.max(0, 1 - Math.pow(-t, 3)), 0.5);
-  return { w: Math.max(0.15, 3.05 * k), d: Math.max(0.3, 2.2 * k) };
+/** Her hull, both sides, lofted through the sections, with the skin's u along her and v round the girth. */
+function hullSides(m: Mesher, sk: Atlas): void {
+  const as = steps(STERN, BOW, 0.5, [29.7, 29.9, 30.1, -27.7, -27.9, -28.1, 32.4, 32.9, 33.1, 33.3]);
+  const secs = as.map((a) => sectionAt(a));
+  for (const side of [1, -1]) {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    const n = SECTION.length;
+    as.forEach((a, i) => {
+      const u = side > 0 ? (a - STERN) / (BOW - STERN) : (BOW - a) / (BOW - STERN);
+      for (let j = 0; j < n; j++) {
+        const [c, y] = secs[i]![j]!;
+        pos.push(side * c, y, -a);
+        uv.push(...sk.uv('side', u, GIRTH[j]!));
+      }
+    });
+    for (let i = 0; i + 1 < as.length; i++)
+      for (let j = 0; j + 1 < n; j++) {
+        const p = i * n + j;
+        const q = p + n;
+        // Outward on each side (the stations run towards the bow, −z; the points up the girth).
+        if (side > 0) idx.push(p, q, p + 1, q, q + 1, p + 1);
+        else idx.push(p, p + 1, q, q, p + 1, q + 1);
+      }
+    // Close the ends: a fan to the centreline at the stern's last section and the bow's.
+    for (const end of [0, as.length - 1]) {
+      const base = pos.length / 3;
+      const a = as[end]!;
+      const s = secs[end]!;
+      pos.push(0, (s[0]![1] + s[n - 1]![1]) / 2, -a);
+      uv.push(...sk.uv('side', side > 0 ? (a - STERN) / (BOW - STERN) : (BOW - a) / (BOW - STERN), 0.5));
+      for (let j = 0; j + 1 < n; j++) {
+        const p = end * n + j;
+        const fwd = end > 0;
+        if ((side > 0) !== fwd) idx.push(base, p, p + 1);
+        else idx.push(base, p + 1, p);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    m.add(g, C.white, undefined, { uv: 'own' });
+  }
 }
 
-function hullGeometry(): THREE.BufferGeometry {
-  const rings = 72;
-  const seg = 28;
-  const pos: number[] = [];
-  const col: number[] = [];
-  const idx: number[] = [];
-  const grey = new THREE.Color(0x5e6865);
-  const greyLow = new THREE.Color(0x4a5350);
-  const boot = new THREE.Color(0x5a2420);
-  const below = new THREE.Color(0x3a2421);
-  const cy = -0.2;
-  for (let i = 0; i <= rings; i++) {
-    const a = -LENGTH / 2 + (LENGTH * i) / rings;
-    const s = section(a);
-    for (let j = 0; j <= seg; j++) {
-      const th = (j / seg) * Math.PI * 2;
-      const x = Math.cos(th) * s.w;
-      const y = cy + Math.sin(th) * s.d;
-      pos.push(x, y, -a);
-      const c = y < -0.12 ? below : y < 0.22 ? boot : y < 1.1 ? greyLow : grey;
-      col.push(c.r, c.g, c.b);
+/** The casing's slatted deck, with the loading hatch left open. */
+function casingDeck(m: Mesher, sk: Atlas): void {
+  const as = steps(STERN + 0.2, BOW - 0.15, 0.5, [HATCH.a0, HATCH.a1, 29.7, 29.9, 30.1, -27.7, -27.9, -28.1]);
+  for (let i = 0; i + 1 < as.length; i++) {
+    const a0 = as[i]!;
+    const a1 = as[i + 1]!;
+    const w0 = deckHalf(a0);
+    const w1 = deckHalf(a1);
+    const y0 = deckY(a0) + 0.005;
+    const y1 = deckY(a1) + 0.005;
+    const inHatch = (a0 + a1) / 2 > HATCH.a0 && (a0 + a1) / 2 < HATCH.a1;
+    const strips: [number, number][] = inHatch
+      ? [
+          [-1, HATCH.c0],
+          [HATCH.c1, 1],
+        ]
+      : [[-1, 1]];
+    for (const [s0, s1] of strips) {
+      // s is −1..1 of the breadth, or a hatch edge in metres (inside the breadth everywhere it matters).
+      const c00 = s0 === -1 ? -w0 : s0;
+      const c01 = s0 === -1 ? -w1 : s0;
+      const c10 = s1 === 1 ? w0 : s1;
+      const c11 = s1 === 1 ? w1 : s1;
+      const u0 = (a0 - STERN) / (BOW - STERN);
+      const u1 = (a1 - STERN) / (BOW - STERN);
+      const v = (c: number) => (c + 1.82) / 3.64;
+      const g = new THREE.BufferGeometry();
+      const P0: P3 = [c00, y0, -a0];
+      const P1: P3 = [c10, y0, -a0];
+      const P2: P3 = [c11, y1, -a1];
+      const P3_: P3 = [c01, y1, -a1];
+      g.setAttribute('position', new THREE.Float32BufferAttribute([...P0, ...P1, ...P2, ...P0, ...P2, ...P3_], 3));
+      const t0 = sk.uv('deck', u0, v(c00));
+      const t1 = sk.uv('deck', u0, v(c10));
+      const t2 = sk.uv('deck', u1, v(c11));
+      const t3 = sk.uv('deck', u1, v(c01));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([...t0, ...t1, ...t2, ...t0, ...t2, ...t3], 2));
+      g.computeVertexNormals();
+      m.add(g, C.white, undefined, { uv: 'own' });
     }
   }
-  for (let i = 0; i < rings; i++)
-    for (let j = 0; j < seg; j++) {
-      const p = i * (seg + 1) + j;
-      const q = p + seg + 1;
-      idx.push(p, q, p + 1, q, q + 1, p + 1);
+  // The casing's edge: a thin rubbing bar along each side, and stencils by the hatch.
+  for (const side of [-1, 1]) {
+    for (let a = STERN + 0.6; a < BOW - 1; a += 1) {
+      const b = Math.min(a + 1, BOW - 1);
+      m.rod(C.greyDark, 0.035, [side * deckHalf(a), deckY(a) - 0.02, -a], [side * deckHalf(b), deckY(b) - 0.02, -b], 5);
     }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  }
+  quad(m, C.white, P(HATCH.a0 - 0.9, -0.85, DECK + 0.012), P(HATCH.a0 - 0.9, 0.85, DECK + 0.012), P(HATCH.a0 - 0.7, 0.85, DECK + 0.012), P(HATCH.a0 - 0.7, -0.85, DECK + 0.012), [0, 1, 0], sk, 'stencil1');
+  quad(m, C.white, P(-24.3, -0.85, DECK + 0.012), P(-24.3, 0.85, DECK + 0.012), P(-24.1, 0.85, DECK + 0.012), P(-24.1, -0.85, DECK + 0.012), [0, 1, 0], sk, 'stencil2');
 }
 
-/** A plan shape (x across, y along with +y towards the bow) as an upright prism from h0 to h1. */
-function prism(parent: THREE.Object3D, shape: THREE.Shape, h0: number, h1: number, mat: THREE.Material): THREE.Mesh {
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: h1 - h0, bevelEnabled: false, curveSegments: 16 });
-  // Extruded along +z: stand it up (z → y), with the shape's +y towards the bow (−z).
-  geo.rotateX(-Math.PI / 2);
-  return put(parent, geo, mat, new THREE.Vector3(0, h0 - M4_WATER, 0));
+/** A ring of the tower's outline at height y (outset d), as points (x, y, z) in the prop's frame. */
+function towerRing(d: number, h: number): P3[] {
+  return towerOutline(d).map(([c, a]) => P(a, c, h));
 }
 
-/** The conning tower's plan: a rounded front, straight sides, a square back (y is along her, +y forward). */
-function towerShape(inset = 0): THREE.Shape {
-  const w = TOWER.half - inset;
-  const a0 = TOWER.a0 + inset;
-  const a1 = TOWER.a1 - inset;
-  const s = new THREE.Shape();
-  s.moveTo(-w, a0);
-  s.lineTo(w, a0);
-  s.lineTo(w, a1 - 1.6);
-  s.quadraticCurveTo(w, a1, 0, a1 + 0.4 - inset * 0.5);
-  s.quadraticCurveTo(-w, a1, -w, a1 - 1.6);
-  s.closePath();
-  return s;
-}
-
-function buildOutside(g: THREE.Group, p: Prop): void {
-  const T = MAT();
-  put(g, hullGeometry(), T.hull, new THREE.Vector3());
-  // The casing: slatted deck, flat sides with limber holes, tapering to bow and stern.
-  const cas = new THREE.Shape();
-  cas.moveTo(-1.8, -29);
-  cas.lineTo(1.8, -29);
-  cas.lineTo(1.8, 27);
-  cas.quadraticCurveTo(1.5, 31.5, 0, 33.2);
-  cas.quadraticCurveTo(-1.5, 31.5, -1.8, 27);
-  cas.lineTo(-1.8, -29);
+/** The conning tower: flared foot, body, coaming with a spray lip (no coaming across the open aft platform). */
+function conningTower(m: Mesher, sk: Atlas): void {
+  const out0 = towerOutline(0);
+  const per = perimeter(out0);
+  const total = per[per.length - 1]!;
+  // Rings: (outset, height, v), outside up and over the lip and down the inside of the coaming.
+  const rings: [number, number][] = [
+    [0.16, DECK],
+    [0.05, DECK + 0.45],
+    [0, DECK + 0.8],
+    [0, BRIDGE],
+    [0, BRIDGE + 0.95],
+    [0.1, BRIDGE + 1.0],
+    [0.12, BRIDGE + 1.05],
+    [-0.08, BRIDGE + 1.05],
+    [-0.08, BRIDGE],
+  ];
+  const n = out0.length;
+  for (let r = 0; r + 1 < rings.length; r++) {
+    const A = towerRing(rings[r]![0], rings[r]![1]);
+    const B = towerRing(rings[r + 1]![0], rings[r + 1]![1]);
+    const vA = Math.min(1, (rings[r]![1] - DECK) / TOWER_V);
+    const vB = Math.min(1, (rings[r + 1]![1] - DECK) / TOWER_V);
+    const coaming = rings[r]![1] >= BRIDGE - 1e-3;
+    for (let i = 0; i < n; i++) {
+      // The aft edge (point 0 to 1) has no coaming: the platform there is open behind a rail.
+      if (i === 0 && coaming) continue;
+      const j = (i + 1) % n;
+      const u0 = per[i]! / total;
+      const u1 = per[i + 1]! / total;
+      // Outward: away from the tower's middle. The inner faces (the last two rings) face in.
+      const mid: P3 = [(A[i]![0] + A[j]![0]) / 2, 0, (A[i]![2] + A[j]![2]) / 2];
+      const ctr = P((TOWER.a0 + TOWER.a1) / 2, 0, DECK);
+      const nOut: [number, number, number] = [mid[0] - ctr[0], 0, mid[2] - ctr[2]];
+      const inward = r >= 7;
+      const top = r === 6;
+      const nrm: P3 = top ? [0, 1, 0] : inward ? [-nOut[0], 0, -nOut[2]] : nOut;
+      quad(m, C.white, A[i]!, A[j]!, B[j]!, B[i]!, nrm, sk, 'tower', [u0, vA, u1, vB]);
+    }
+  }
+  // The roof of the body: the bridge's floor, a grating round the shaft.
+  const fl = towerOutline(-0.08);
+  const shape = new THREE.Shape(fl.map(([c, a]) => new THREE.Vector2(c, a)));
   const hole = new THREE.Path();
-  hole.moveTo(HATCH.c0, HATCH.a0);
-  hole.lineTo(HATCH.c0, HATCH.a1);
-  hole.lineTo(HATCH.c1, HATCH.a1);
-  hole.lineTo(HATCH.c1, HATCH.a0);
+  hole.moveTo(SHAFT.c0, SHAFT.a0);
+  hole.lineTo(SHAFT.c1, SHAFT.a0);
+  hole.lineTo(SHAFT.c1, SHAFT.a1);
+  hole.lineTo(SHAFT.c0, SHAFT.a1);
   hole.closePath();
-  cas.holes.push(hole);
-  prism(g, cas, DECK - 0.1, DECK, T.casing);
-  for (const side of [-1, 1]) {
-    const strip = put(g, new THREE.PlaneGeometry(56, 0.55), T.limber, L(-1, side * 1.81, DECK - 0.38));
-    strip.rotation.y = side * (Math.PI / 2);
-    block(g, -29, 27, side * 1.8 - 0.02, side * 1.8 + 0.02, DECK - 0.75, DECK - 0.1, T.grey);
+  shape.holes.push(hole);
+  const floor = new THREE.ShapeGeometry(shape, 6);
+  const fuv = floor.getAttribute('uv');
+  for (let i = 0; i < fuv.count; i++) {
+    const [u, v] = sk.uv('grating', (fuv.getX(i) + 1.5) / 3, (fuv.getY(i) - TOWER.a0) / 9);
+    fuv.setXY(i, u, v);
   }
-  // The open loading hatch: a dark well, the coaming, and the lid stood up on its hinge (shut: lying over it).
-  block(g, HATCH.a0 - 0.08, HATCH.a1 + 0.08, HATCH.c0 - 0.08, HATCH.c0, DECK, DECK + 0.25, T.greyDark);
-  block(g, HATCH.a0 - 0.08, HATCH.a1 + 0.08, HATCH.c1, HATCH.c1 + 0.08, DECK, DECK + 0.25, T.greyDark);
-  block(g, HATCH.a0 - 0.08, HATCH.a0, HATCH.c0, HATCH.c1, DECK, DECK + 0.25, T.greyDark);
-  block(g, HATCH.a1, HATCH.a1 + 0.08, HATCH.c0, HATCH.c1, DECK, DECK + 0.25, T.greyDark);
-  const hinge = new THREE.Group();
-  hinge.name = 'hatchLid';
-  hinge.position.copy(L(HATCH.a1 + 0.04, 0, DECK + 0.25));
-  put(hinge, new THREE.BoxGeometry(HATCH.c1 - HATCH.c0 + 0.2, 0.08, HATCH.a1 - HATCH.a0 + 0.2), T.grey, new THREE.Vector3(0, 0, (HATCH.a1 - HATCH.a0) / 2 + 0.1));
-  g.add(hinge);
-  // The conning tower: its body, the bridge's coaming, the hatch to the shaft, the periscope standards, the number.
-  prism(g, towerShape(), DECK, BRIDGE, T.grey);
-  const coam = towerShape();
-  const inner = towerShape(0.1);
-  coam.holes.push(new THREE.Path(inner.getPoints(24)));
-  prism(g, coam, BRIDGE, BRIDGE + 1.05, T.grey);
-  block(g, TOWER.a0 + 0.1, TOWER.a1 - 0.2, -TOWER.half + 0.1, TOWER.half - 0.1, BRIDGE - 0.02, BRIDGE + 0.01, T.casing);
-  put(g, new THREE.BoxGeometry(SHAFT.c1 - SHAFT.c0, 0.02, SHAFT.a1 - SHAFT.a0), T.black, L((SHAFT.a0 + SHAFT.a1) / 2, 0, BRIDGE + 0.03), false);
-  const bl = new THREE.Group();
-  bl.name = 'bridgeLid';
-  bl.position.copy(L(SHAFT.a0 - 0.02, 0, BRIDGE + 0.05));
-  put(bl, new THREE.CylinderGeometry(0.62, 0.62, 0.07, 18), T.grey, new THREE.Vector3(0, 0, -0.65));
-  g.add(bl);
-  bl.rotation.x = -1.35;
-  for (const [a, r, h] of [
-    [-12.4, 0.22, 2.4],
-    [-11.9, 0.14, 3.2],
-    [-13.1, 0.12, 2.8],
-  ] as const) put(g, new THREE.CylinderGeometry(r * 0.8, r, h, 12), T.greyDark, L(a, 0, BRIDGE + h / 2));
-  for (const side of [-1, 1]) {
-    const num = sign('С-197', 3.2, 0.9, 'transparent', '#e9e4d4', 'bold 150px Georgia, serif');
-    num.position.copy(L(-10.5, side * (TOWER.half + 0.02), DECK + 1.6));
-    num.rotation.y = side * (Math.PI / 2);
-    g.add(num);
+  // Shape (c, a) to the frame: x = c, z = −a, at the bridge's floor.
+  floor.rotateX(-Math.PI / 2);
+  floor.translate(0, Y(BRIDGE) + 0.01, 0);
+  m.add(floor, C.white, undefined, { uv: 'own' });
+  // The shaft's coaming, and a rim round the base of the tower.
+  for (const [a0, a1, c0, c1] of [
+    [SHAFT.a0 - 0.06, SHAFT.a1 + 0.06, SHAFT.c0 - 0.06, SHAFT.c0],
+    [SHAFT.a0 - 0.06, SHAFT.a1 + 0.06, SHAFT.c1, SHAFT.c1 + 0.06],
+    [SHAFT.a0 - 0.06, SHAFT.a0, SHAFT.c0, SHAFT.c1],
+    [SHAFT.a1, SHAFT.a1 + 0.06, SHAFT.c0, SHAFT.c1],
+  ] as const)
+    m.box(C.greyDark, c1 - c0, 0.14, a1 - a0, (c0 + c1) / 2, Y(BRIDGE) + 0.07, -(a0 + a1) / 2);
+  // The aft platform's rail: stanchions and two rails across the open back and round its corners.
+  const ra = TOWER.a0 + 0.06;
+  for (let c = -TOWER.half; c <= TOWER.half + 0.01; c += TOWER.half / 2) m.rod(C.greyDark, 0.022, P(ra, c, BRIDGE + 0.02), P(ra, c, BRIDGE + 1.05), 5);
+  for (const h of [0.55, 1.05]) m.rod(C.greyDark, 0.02, P(ra, -TOWER.half, BRIDGE + h), P(ra, TOWER.half, BRIDGE + h), 5);
+  // The platform's gun: a light anti-aircraft piece on a pedestal, shield and all, trained aft and cocked up.
+  const ga = TOWER.a0 + 1.1;
+  m.post(C.greyDark, 0.16, 0.12, Y(BRIDGE), Y(BRIDGE) + 0.85, 0, -ga, 10);
+  m.box(C.grey, 0.7, 0.55, 0.06, 0, Y(BRIDGE) + 1.05, -ga - 0.05, -0.15);
+  m.box(C.greyDark, 0.22, 0.2, 0.5, 0, Y(BRIDGE) + 0.98, -ga + 0.05);
+  m.rod(C.black, 0.035, [0, Y(BRIDGE) + 1.02, -ga + 0.2], [0, Y(BRIDGE) + 1.55, -ga + 1.35], 6);
+  // Periscope standards: a faired column with the two periscopes, one raised.
+  const pa = -12.25;
+  m.add(new THREE.CylinderGeometry(0.22, 0.3, 1.6, 12).scale(1, 1, 1.9).translate(0, Y(BRIDGE) + 0.8, -pa), C.grey);
+  m.post(C.greyDark, 0.09, 0.08, Y(BRIDGE) + 1.6, Y(BRIDGE) + 3.5, 0, -(pa + 0.22), 10);
+  m.box(C.greyDark, 0.16, 0.34, 0.2, 0, Y(BRIDGE) + 3.55, -(pa + 0.22));
+  m.box(C.black, 0.1, 0.12, 0.02, 0, Y(BRIDGE) + 3.6, -(pa + 0.22) - 0.105);
+  m.post(C.greyDark, 0.07, 0.065, Y(BRIDGE) + 1.6, Y(BRIDGE) + 2.4, 0, -(pa - 0.24), 10);
+  m.add(new THREE.SphereGeometry(0.085, 8, 6).translate(0, Y(BRIDGE) + 2.42, -(pa - 0.24)), C.greyDark);
+  // The direction-finder's loop on the bridge, to port; the binocular pedestal at the front; a compass.
+  const df = P(-7.6, -0.95, BRIDGE);
+  m.post(C.greyDark, 0.04, 0.035, df[1], df[1] + 1.4, df[0], df[2], 6);
+  m.add(new THREE.TorusGeometry(0.3, 0.025, 6, 20).rotateY(Math.PI / 2).translate(df[0], df[1] + 1.72, df[2]), C.greyDark);
+  const bp = P(TOWER.a1 - 0.55, 0, BRIDGE);
+  m.post(C.greyDark, 0.09, 0.07, bp[1], bp[1] + 1.15, bp[0], bp[2], 8);
+  m.box(C.black, 0.28, 0.12, 0.18, bp[0], bp[1] + 1.2, bp[2]);
+  m.post(C.brass, 0.12, 0.1, bp[1], bp[1] + 0.95, -0.5, bp[2] - 0.6, 10);
+  m.add(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(-0.5, bp[1] + 0.95, bp[2] - 0.6), C.brass);
+  // Footholds up the tower's side, and handrails by them.
+  for (const side of [-1, 1])
+    for (let k = 0; k < 6; k++) {
+      const h = DECK + 0.35 + k * 0.38;
+      m.box(C.greyDark, 0.06, 0.04, 0.32, side * (TOWER.half + 0.05), Y(h), -(TOWER.a0 + 2.4));
+    }
+  // The bridge lamp's bracket (the lamp itself glows: it is in the lamplit mesh).
+  m.rod(C.greyDark, 0.02, P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.05), P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.17), 5);
+  // The ensign staff at the stern.
+  m.post(C.wood, 0.04, 0.03, deckY(-28.6), deckY(-28.6) + 2.3, 0, 28.6, 6);
+}
+
+/** The deck gun on its pedestal forward of the tower, trained fore and aft, a tampion in its muzzle. */
+function deckGun(m: Mesher): void {
+  const z = 3;
+  const y = DECK_Y;
+  m.post(C.greyDark, 0.5, 0.44, y, y + 0.12, 0, z, 18);
+  m.post(C.grey, 0.32, 0.26, y + 0.12, y + 0.62, 0, z, 14);
+  m.post(C.greyDark, 0.36, 0.36, y + 0.62, y + 0.72, 0, z, 14);
+  // The cradle and its trunnions, the barrel, the recoil cylinders above it, the breech behind.
+  m.box(C.grey, 0.55, 0.36, 0.95, 0, y + 0.95, z);
+  for (const s of [-1, 1]) m.box(C.grey, 0.12, 0.42, 0.42, s * 0.32, y + 0.88, z);
+  m.add(new THREE.CylinderGeometry(0.075, 0.1, 3.4, 12).rotateX(Math.PI / 2).translate(0, y + 1.0, z - 2.0), C.greyDark);
+  m.add(new THREE.CylinderGeometry(0.095, 0.095, 0.25, 12).rotateX(Math.PI / 2).translate(0, y + 1.0, z - 3.6), C.greyDark);
+  m.add(new THREE.CircleGeometry(0.07, 10).rotateY(Math.PI).translate(0, y + 1.0, z - 3.73), C.red);
+  for (const s of [-1, 1]) m.add(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 8).rotateX(Math.PI / 2).translate(s * 0.13, y + 1.17, z - 0.75), C.grey);
+  m.box(C.greyDark, 0.3, 0.3, 0.38, 0, y + 1.0, z + 0.62);
+  // The layers' handwheels and seats.
+  for (const s of [-1, 1]) {
+    m.add(new THREE.TorusGeometry(0.13, 0.015, 4, 14).rotateY(Math.PI / 2).translate(s * 0.42, y + 0.9, z + 0.15), C.greyDark);
+    m.box(C.greyDark, 0.25, 0.05, 0.22, s * 0.55, y + 0.62, z + 0.45);
   }
-  // The deck gun, forward of the tower, trained fore and aft.
-  put(g, new THREE.CylinderGeometry(0.4, 0.5, 0.7, 16), T.greyDark, L(-3, 0, DECK + 0.35));
-  put(g, new THREE.BoxGeometry(0.9, 0.55, 1.1), T.grey, L(-3, 0, DECK + 0.95));
-  const barrel = put(g, new THREE.CylinderGeometry(0.075, 0.09, 3.6, 12), T.greyDark, L(-1.1, 0, DECK + 1.0));
-  barrel.rotation.x = Math.PI / 2;
-  // The jumping wires, bow to bridge and bridge to stern; stanchions by the tower.
-  const wire = (from: THREE.Vector3, to: THREE.Vector3) => {
-    const len = from.distanceTo(to);
-    const m = put(g, new THREE.CylinderGeometry(0.018, 0.018, len, 5), T.iron, from.clone().lerp(to, 0.5), false);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
-  };
-  wire(L(33, 0, DECK + 0.2), L(TOWER.a1, 0, BRIDGE + 1.6));
-  wire(L(TOWER.a0, 0, BRIDGE + 1.2), L(-31, 0, DECK + 0.2));
-  put(g, new THREE.CylinderGeometry(0.05, 0.05, 1.2, 6), T.iron, L(TOWER.a1 + 0.1, 0, BRIDGE + 1.4));
-  for (let a = -24; a <= 22; a += 2.2)
-    for (const side of [-1, 1]) if (a < TOWER.a0 - 0.5 || a > TOWER.a1 + 0.5) put(g, new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5), T.iron, L(a, side * 1.72, DECK + 0.45), false);
-  // The ensign staff at the stern, and a lamp on the bridge for the evening.
-  put(g, new THREE.CylinderGeometry(0.03, 0.04, 2.2, 6), T.wood, L(-28.5, 0, DECK + 1.1));
-  const lamp = put(g, new THREE.SphereGeometry(0.12, 10, 8), T.lantern, L(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25), false);
-  lamp.name = 'bridgeLamp';
-  void p;
+}
+
+/** Bollards along the casing, the jumping wires with their insulators, stanchions, and the net-cutter at the stem. */
+function casingFittings(m: Mesher, moored: boolean): void {
+  for (const a of [27, 24, -20, -27]) {
+    const y = deckY(a);
+    for (const s of [-1, 1]) {
+      const c = s * (deckHalf(a) - 0.35);
+      m.post(C.iron, 0.11, 0.1, y, y + 0.28, c, -a - 0.22, 10);
+      m.post(C.iron, 0.11, 0.1, y, y + 0.28, c, -a + 0.22, 10);
+      m.box(C.iron, 0.18, 0.06, 0.6, c, y + 0.03, -a);
+    }
+  }
+  // Jumping wires: the stem head to the tower's front, the tower's back to the ensign staff; insulators in each.
+  const stem: P3 = [0, deckY(BOW - 0.6) + 1.05, -(BOW - 0.6)];
+  const twrF: P3 = P(TOWER.a1 - 0.2, 0, BRIDGE + 2.2);
+  const twrA: P3 = P(TOWER.a0 + 0.2, 0, BRIDGE + 1.7);
+  const aft: P3 = [0, deckY(-28.6) + 2.2, 28.6];
+  for (const [p, q] of [
+    [stem, twrF],
+    [twrA, aft],
+  ] as const) {
+    m.rod(C.iron, 0.014, p, q, 4);
+    for (const t of [0.25, 0.7]) m.add(new THREE.SphereGeometry(0.06, 6, 4).scale(1, 1, 2.2).translate(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t), C.cream);
+  }
+  // A post at the tower's front for the wire, and the net-cutter at the stem: a saw-toothed plate.
+  m.rod(C.greyDark, 0.04, P(TOWER.a1 - 0.2, 0, BRIDGE + 1.05), twrF, 6);
+  m.add(
+    new THREE.ExtrudeGeometry(
+      new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.6, 0), new THREE.Vector2(1.5, 0.15), new THREE.Vector2(1.3, 0.12), new THREE.Vector2(1.1, 0.42), new THREE.Vector2(0.9, 0.38), new THREE.Vector2(0.6, 0.85), new THREE.Vector2(0.2, 1.05), new THREE.Vector2(0, 1.05)]),
+      { depth: 0.05, bevelEnabled: false },
+    )
+      .rotateY(Math.PI / 2)
+      .translate(-0.025, deckY(BOW - 1.6), -(BOW - 1.65)),
+    C.greyDark,
+  );
+  // Stanchions and a wire along the casing's edges, the gap at the gangplank left clear.
+  for (const side of [-1, 1]) {
+    let prev: P3 | undefined;
+    for (let a = -24.2; a <= 24; a += 2.2) {
+      const near = (a > TOWER.a0 - 0.6 && a < TOWER.a1 + 0.6) || (side > 0 && a > 11.6 && a < 16.2) || (a > -4.2 && a < -1.6);
+      if (near) {
+        prev = undefined;
+        continue;
+      }
+      const c = side * (deckHalf(a) - 0.06);
+      const top: P3 = [c, DECK_Y + 0.85, -a];
+      m.rod(C.greyDark, 0.02, [c, DECK_Y, -a], top, 5);
+      if (prev) sagging(m, C.iron, 0.01, prev, top, 0.05, 3, 4);
+      prev = top;
+    }
+  }
+  if (!moored) return;
+  // Her lines to the jetty's bollards: bow and stern lines and two springs, sagging and wet at the bight.
+  const jc = 5.85;
+  for (const [a, ja] of [
+    [27, 26.5],
+    [24, 17.5],
+    [-20, -9.5],
+    [-27, -27.5],
+  ] as const) {
+    const y = deckY(a);
+    const from: P3 = [deckHalf(a) - 0.35, y + 0.22, -a];
+    const to: P3 = [jc, DECK_Y + 0.4, -ja];
+    sagging(m, C.rope, 0.03, from, to, 0.55 + Math.abs(a - ja) * 0.02, 10, 6);
+  }
+}
+
+/** Everything outside in one geometry. */
+function buildOutside(moored: boolean): THREE.BufferGeometry {
+  const sk = skin();
+  const m = new Mesher();
+  hullSides(m, sk);
+  casingDeck(m, sk);
+  conningTower(m, sk);
+  deckGun(m);
+  casingFittings(m, moored);
+  // The open loading hatch's coaming.
+  for (const [a0, a1, c0, c1] of [
+    [HATCH.a0 - 0.08, HATCH.a1 + 0.08, HATCH.c0 - 0.08, HATCH.c0],
+    [HATCH.a0 - 0.08, HATCH.a1 + 0.08, HATCH.c1, HATCH.c1 + 0.08],
+    [HATCH.a0 - 0.08, HATCH.a0, HATCH.c0, HATCH.c1],
+    [HATCH.a1, HATCH.a1 + 0.08, HATCH.c0, HATCH.c1],
+  ] as const)
+    m.box(C.greyDark, c1 - c0, 0.25, a1 - a0, (c0 + c1) / 2, DECK_Y + 0.125, -(a0 + a1) / 2);
+  return m.build();
 }
 
 // ------------------------------------------------------------------ inside
 
-function buildInside(g: THREE.Group): void {
-  const T = MAT();
+const WALL_TILE = 1.2;
+const frac = (x: number, p: number) => ((x % p) + p) % p;
+
+/** Where the lamps are: under the deckhead every 2.6 m, a little to starboard of the passage. */
+function bulbs(): Bulb[] {
+  const out: Bulb[] = [];
+  for (const k of COMPARTMENTS) for (let a = k.a0 + 1.2; a < k.a1 - 0.6; a += 2.6) out.push({ x: 0.55, y: Y(CEIL) - 0.16, z: -a, r: 1.7, k: 1.05 });
+  return out;
+}
+
+/** A crate: planks, battens and a stencil on two faces (`crate` region). */
+function crateBox(m: Mesher, ia: Atlas, w: number, h: number, d: number, at: P3, ry = 0): void {
+  const g = ia.mapInto(new THREE.BoxGeometry(w, h, d), 'crate');
+  if (ry) g.rotateY(ry);
+  g.translate(at[0], at[1], at[2]);
+  m.add(g, C.white, undefined, { uv: 'own', flat: true });
+}
+
+/** A gauge on a wall: bezel and face, facing `n` (x or z). */
+function gauge(m: Mesher, ia: Atlas, at: P3, r: number, n: 'x+' | 'x-' | 'z+' | 'z-', red = false): void {
+  const face = ia.mapInto(new THREE.CircleGeometry(r, 16), red ? 'dial2' : 'dial');
+  const rim = new THREE.TorusGeometry(r, r * 0.14, 4, 16);
+  const back = new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.05, 14).rotateX(Math.PI / 2).translate(0, 0, -0.03);
+  const turn = (g: THREE.BufferGeometry) => {
+    if (n === 'x+') g.rotateY(Math.PI / 2);
+    else if (n === 'x-') g.rotateY(-Math.PI / 2);
+    else if (n === 'z-') g.rotateY(Math.PI);
+    return g.translate(at[0], at[1], at[2]);
+  };
+  m.add(turn(face), C.white, undefined, { uv: 'own' });
+  m.add(turn(rim), red ? C.brass : C.iron);
+  m.add(turn(back), C.iron);
+}
+
+/** A painted plate of words on a wall (a region of the inside's atlas), facing `n`. */
+function plate(m: Mesher, ia: Atlas, region: string, at: P3, w: number, h: number, n: 'x+' | 'x-' | 'z+' | 'z-'): void {
+  const g = ia.mapInto(new THREE.PlaneGeometry(w, h), region);
+  if (n === 'x+') g.rotateY(Math.PI / 2);
+  else if (n === 'x-') g.rotateY(-Math.PI / 2);
+  else if (n === 'z-') g.rotateY(Math.PI);
+  g.translate(at[0], at[1], at[2]);
+  m.add(g, C.white, undefined, { uv: 'own' });
+}
+
+function buildInside(m: Mesher, ia: Atlas): void {
   const w = INSIDE;
+  const fy = Y(FLOOR);
+  const cy = Y(CEIL);
   const hh = CEIL - FLOOR;
-  for (const [i, k] of COMPARTMENTS.entries()) {
-    const len = k.a1 - k.a0;
-    // A room seen from inside: walls, deckhead and plates on the inner faces; the ends are the bulkheads, drawn apart.
-    const geo = new THREE.BoxGeometry(2 * w, hh, len);
-    const wall = k.id === 'control' || k.id === 'wireless' ? T.wallGreen : T.wall;
-    const inv = new THREE.MeshBasicMaterial({ visible: false });
-    const mats = [wall, wall, T.deckhead, T.plates, inv, inv].map((mm) => {
-      const c = mm.clone();
-      c.side = THREE.BackSide;
-      return c;
-    });
-    const room = put(g, geo, mats, L((k.a0 + k.a1) / 2, 0, FLOOR + hh / 2), false);
-    room.name = `room:${k.id}`;
-    // Plates repeat along the room.
-    // Lamps under the deckhead, a metre and a half apart, in wire cages.
-    for (let a = k.a0 + 1.2; a < k.a1 - 0.6; a += 2.6) {
-      put(g, new THREE.SphereGeometry(0.07, 8, 6), T.bulb, L(a, 0.55, CEIL - 0.1), false);
-      put(g, new THREE.CylinderGeometry(0.09, 0.09, 0.1, 8, 1, true), T.iron, L(a, 0.55, CEIL - 0.06), false);
+  const inHatch = (a: number, c: number) => a > HATCH.a0 && a < HATCH.a1 && c > HATCH.c0 && c < HATCH.c1;
+  const inShaft = (a: number, c: number) => a > SHAFT.a0 && a < SHAFT.a1 && c > SHAFT.c0 && c < SHAFT.c1;
+  for (const k of COMPARTMENTS) {
+    const green = k.id === 'control' || k.id === 'wireless';
+    const region = green ? 'wallG' : 'wall';
+    const A = steps(k.a0, k.a1, 0.4);
+    // The walls, in cells (for the baked light), the tile 1.2 m along.
+    const H = steps(FLOOR, CEIL, 0.65);
+    const wallUv = (a0: number, a1: number, h0: number, h1: number) => {
+      const u0 = frac(a0, WALL_TILE) / WALL_TILE;
+      return [u0, (h0 - FLOOR) / hh, u0 + (a1 - a0) / WALL_TILE, (h1 - FLOOR) / hh] as const;
+    };
+    cellGrid(m, C.white, A, H, (a, h) => P(a, w, h), [-1, 0, 0], ia, region, wallUv);
+    cellGrid(m, C.white, A, H, (a, h) => P(a, -w, h), [1, 0, 0], ia, region, wallUv);
+    // The plates and the deckhead (holes for the hatch and the shaft).
+    const Ah = steps(k.a0, k.a1, 0.4, [HATCH.a0, HATCH.a1, SHAFT.a0, SHAFT.a1]);
+    const Cf = steps(-w, w, 0.4);
+    const Cc = steps(-w, w, 0.4, [HATCH.c0, HATCH.c1, SHAFT.c0, SHAFT.c1]);
+    cellGrid(m, C.white, A, Cf, (a, c) => P(a, c, FLOOR), [0, 1, 0], ia, 'plate');
+    cellGrid(
+      m,
+      C.white,
+      Ah,
+      Cc,
+      (a, c) => P(a, c, CEIL),
+      [0, -1, 0],
+      ia,
+      'head',
+      (a0, a1, c0, c1) => {
+        const u0 = frac(a0, WALL_TILE) / WALL_TILE;
+        return [u0, (c0 + w) / (2 * w), u0 + (a1 - a0) / WALL_TILE, (c1 + w) / (2 * w)];
+      },
+      (a, c) => inHatch(a, c) || inShaft(a, c),
+    );
+    // Frames: a rib up each side every 1.2 m, a beam across the deckhead, a knee in each upper corner.
+    for (let a = Math.ceil(k.a0 / WALL_TILE) * WALL_TILE; a < k.a1; a += WALL_TILE) {
+      if (a - k.a0 < 0.25 || k.a1 - a < 0.25) continue;
+      for (const s of [-1, 1]) {
+        m.box(C.creamDark, 0.07, hh - 0.45, 0.09, s * (w - 0.035), fy + 0.45 + (hh - 0.45) / 2, -a);
+        m.box(C.creamDark, 0.06, 0.42, 0.09, s * (w - 0.17), cy - 0.17, -a, 0, 0, s * (Math.PI / 4));
+      }
+      if (!inHatch(a, 0) && !inShaft(a, 0)) m.box(C.creamDark, 2 * w, 0.1, 0.09, 0, cy - 0.05, -a);
     }
-    // The bulkhead at its after end (the first room's is her after end): a round hatch in it, a stencil by some.
+    // The lamps: a fitting on the deckhead, the bulb, and a wire cage round it.
+    for (let a = k.a0 + 1.2; a < k.a1 - 0.6; a += 2.6) {
+      const x = 0.55;
+      m.post(C.iron, 0.07, 0.07, cy - 0.06, cy, x, -a, 10);
+      m.add(new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.25, 1).translate(x, cy - 0.15, -a), 0xffffff);
+      for (let q = 0; q < 4; q++) {
+        const t = (q / 4) * Math.PI * 2;
+        m.rod(C.iron, 0.006, [x + Math.cos(t) * 0.07, cy - 0.06, -a + Math.sin(t) * 0.07], [x + Math.cos(t) * 0.075, cy - 0.24, -a + Math.sin(t) * 0.075], 3);
+      }
+      m.add(new THREE.TorusGeometry(0.075, 0.007, 3, 12).rotateX(Math.PI / 2).translate(x, cy - 0.16, -a), C.iron);
+      m.add(new THREE.TorusGeometry(0.075, 0.007, 3, 12).rotateX(Math.PI / 2).translate(x, cy - 0.24, -a), C.iron);
+    }
+  }
+  // Bulkheads: a round door in each, the pipe run's gap, rivets and a sill; the after end has neither.
+  for (const [i, k] of COMPARTMENTS.entries()) {
     const sh = new THREE.Shape();
-    sh.moveTo(-w, FLOOR - M4_WATER);
-    sh.lineTo(w, FLOOR - M4_WATER);
-    sh.lineTo(w, CEIL - M4_WATER);
-    sh.lineTo(-w, CEIL - M4_WATER);
+    sh.moveTo(-w, fy);
+    sh.lineTo(w, fy);
+    sh.lineTo(w, cy);
+    sh.lineTo(-w, cy);
     sh.closePath();
     if (i > 0) {
       const door = new THREE.Path();
-      door.absellipse(0, FLOOR + 0.92 - M4_WATER, 0.5, 0.64, 0, Math.PI * 2, false, 0);
+      door.absellipse(0, fy + 0.92, 0.5, 0.64, 0, Math.PI * 2, false, 0);
       sh.holes.push(door);
       const gap = new THREE.Path();
-      gap.moveTo(PIPES.c0 - 0.05, PIPES.bottom - M4_WATER);
-      gap.lineTo(PIPES.c0 - 0.05, CEIL - M4_WATER - 0.02);
-      gap.lineTo(PIPES.c1 + 0.05, CEIL - M4_WATER - 0.02);
-      gap.lineTo(PIPES.c1 + 0.05, PIPES.bottom - M4_WATER);
+      gap.moveTo(PIPES.c0 - 0.05, Y(PIPES.bottom));
+      gap.lineTo(PIPES.c0 - 0.05, cy - 0.02);
+      gap.lineTo(PIPES.c1 + 0.05, cy - 0.02);
+      gap.lineTo(PIPES.c1 + 0.05, Y(PIPES.bottom));
       gap.closePath();
       sh.holes.push(gap);
     }
-    const bh = new THREE.Mesh(new THREE.ShapeGeometry(sh, 24), new THREE.MeshStandardMaterial({ color: 0xbfb79c, roughness: 0.8, side: THREE.DoubleSide, emissive: new THREE.Color(0x5a4a30), emissiveIntensity: 0.35 }));
-    bh.position.set(0, 0, -k.a0);
-    g.add(bh);
+    for (const face of [1, -1]) {
+      const g = new THREE.ShapeGeometry(sh, 24);
+      const uv = g.getAttribute('uv');
+      for (let q = 0; q < uv.count; q++) {
+        const [u, v] = ia.uv('bulk', (uv.getX(q) + w) / (2 * w), (uv.getY(q) - fy) / hh);
+        uv.setXY(q, u, v);
+      }
+      if (face < 0) flip(g);
+      g.translate(0, 0, -k.a0 + face * 0.01);
+      m.add(g, C.white, undefined, { uv: 'own' });
+    }
     if (i > 0) {
-      const ring = put(g, new THREE.TorusGeometry(0.57, 0.06, 6, 24), T.iron, L(k.a0, 0, FLOOR + 0.92), false);
-      ring.scale.set(1, 1.25, 1);
+      // The door's frame, its sill, the dogs round it and the hinge.
+      for (const face of [1, -1]) {
+        m.add(new THREE.TorusGeometry(0.57, 0.06, 6, 24).scale(1, 1.22, 1).translate(0, fy + 0.92, -k.a0 + face * 0.04), C.iron);
+        for (let d = 0; d < 6; d++) {
+          const t = (d / 6) * Math.PI * 2 + 0.3;
+          m.box(C.iron, 0.05, 0.12, 0.05, Math.cos(t) * 0.64, fy + 0.92 + Math.sin(t) * 0.78, -k.a0 + face * 0.08, 0, 0, t);
+        }
+      }
+      m.box(C.creamDark, 0.12, 0.6, 0.12, 0.62, fy + 0.92, -k.a0 - 0.06);
     }
   }
-  // The forward end: the bulkhead with the four tube doors (tube three open on the potatoes, four on the onions).
-  const fwd = put(g, new THREE.PlaneGeometry(2 * w, hh), new THREE.MeshStandardMaterial({ color: 0xbfb79c, roughness: 0.8, side: THREE.DoubleSide, emissive: new THREE.Color(0x5a4a30), emissiveIntensity: 0.35 }), L(24, 0, FLOOR + hh / 2), false);
-  void fwd;
+  // The forward end: four tube doors, two shut and two open (tube three on the potatoes, four on the onions).
+  const fwd = 24;
+  const sh = new THREE.Shape();
+  sh.moveTo(-w, fy);
+  sh.lineTo(w, fy);
+  sh.lineTo(w, cy);
+  sh.lineTo(-w, cy);
+  sh.closePath();
+  for (const [c, h] of [
+    [-0.55, FLOOR + 0.55],
+    [0.55, FLOOR + 0.55],
+  ] as const) {
+    const ph = new THREE.Path();
+    ph.absellipse(c, Y(h), 0.3, 0.3, 0, Math.PI * 2, false, 0);
+    sh.holes.push(ph);
+  }
+  const fg = new THREE.ShapeGeometry(sh, 20);
+  const fuv = fg.getAttribute('uv');
+  for (let q = 0; q < fuv.count; q++) {
+    const [u, v] = ia.uv('bulk', (fuv.getX(q) + w) / (2 * w), (fuv.getY(q) - fy) / hh);
+    fuv.setXY(q, u, v);
+  }
+  fg.translate(0, 0, -fwd);
+  m.add(fg, C.white, undefined, { uv: 'own' });
   for (const [c, h, open] of [
     [-0.55, FLOOR + 0.55, 'potato'],
     [0.55, FLOOR + 0.55, 'onion'],
     [-0.55, FLOOR + 1.6, ''],
     [0.55, FLOOR + 1.6, ''],
   ] as const) {
-    const d = put(g, new THREE.CylinderGeometry(0.36, 0.36, 0.08, 20), T.brass, L(23.96, c, h), false);
-    d.rotation.x = Math.PI / 2;
+    const y = Y(h);
+    m.add(new THREE.TorusGeometry(0.36, 0.05, 6, 24).translate(c, y, -fwd + 0.03), C.brass);
+    for (let d = 0; d < 8; d++) {
+      const t = (d / 8) * Math.PI * 2;
+      m.box(C.brass, 0.05, 0.05, 0.06, c + Math.cos(t) * 0.42, y + Math.sin(t) * 0.42, -fwd + 0.05);
+    }
     if (open) {
-      put(g, new THREE.CircleGeometry(0.3, 18), T.black, L(23.9, c, h), false);
-      const door = put(g, new THREE.CylinderGeometry(0.36, 0.36, 0.06, 20), T.brass, L(23.6, c + (c < 0 ? -0.36 : 0.36), h), false);
-      door.rotation.z = Math.PI / 2;
-      for (let i = 0; i < 7; i++) put(g, new THREE.SphereGeometry(0.07, 7, 5), open === 'potato' ? T.potato : T.onion, L(23.5 + (i % 3) * 0.12, c - 0.15 + (i % 2) * 0.18, FLOOR + 0.58 + Math.floor(i / 3) * 0.08), false);
+      // The mouth: a dark tube going on forward, and the door swung open on its hinge.
+      m.add(flip(new THREE.CylinderGeometry(0.3, 0.3, 0.5, 16, 1, true).rotateX(Math.PI / 2).translate(c, y, -fwd - 0.25)), 0x2a2620);
+      m.add(new THREE.CircleGeometry(0.3, 16).translate(c, y, -fwd - 0.5), C.black);
+      const sx = c < 0 ? -1 : 1;
+      m.add(new THREE.CylinderGeometry(0.36, 0.36, 0.08, 20).rotateZ(Math.PI / 2).translate(c + sx * 0.4, y, -fwd + 0.4), C.brass);
+      m.box(C.iron, 0.04, 0.12, 0.12, c + sx * 0.4, y, -fwd + 0.05);
+      for (let q = 0; q < 9; q++) m.add(new THREE.SphereGeometry(0.07, 7, 5).scale(1, 0.85, 1.1).translate(c - 0.16 + (q % 3) * 0.14, y - 0.18 + Math.floor(q / 3) * 0.06, -fwd + 0.12 + (q % 2) * 0.12), open === 'potato' ? C.potato : C.onion);
+    } else {
+      m.add(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 20).rotateX(Math.PI / 2).translate(c, y, -fwd + 0.05), C.brass);
+      handwheel(m, C.brass, 0.14, [c, y, -fwd + 0.12], 'z', 4);
+      gauge(m, ia, [c + (c < 0 ? -0.5 : 0.5), y + 0.2, -fwd + 0.03], 0.07, 'z+');
     }
   }
-  // The pipe run to port: three pipes side by side, the gull's road; more pipes and cables along the deckhead.
+  plate(m, ia, 'tubes', [0, Y(FLOOR + 2.25), -fwd + 0.02], 1.4, 0.2, 'z+');
+  // Under tube three: a crate of potatoes as high as the tube's lip (the game's `tube3`).
+  const t3 = FITTINGS.find((f) => f.id === 'tube3')!;
+  crateBox(m, ia, t3.c1 - t3.c0, t3.top - FLOOR, t3.a1 - t3.a0, P((t3.a0 + t3.a1) / 2, (t3.c0 + t3.c1) / 2, (FLOOR + t3.top) / 2));
+  // The torpedo loading rail overhead, with its chain hoist.
+  m.box(C.iron, 0.12, 0.16, 11.5, 0.2, cy - 0.08, -(12 + 11.5 / 2 + 0.2));
+  m.box(C.iron, 0.18, 0.22, 0.3, 0.2, cy - 0.25, -22.5);
+  for (let q = 0; q < 8; q++) m.add(new THREE.TorusGeometry(0.03, 0.008, 3, 6).rotateY(q % 2 ? Math.PI / 2 : 0).translate(0.2, cy - 0.4 - q * 0.06, -22.5), C.iron);
+  m.add(new THREE.TorusGeometry(0.06, 0.012, 4, 8).translate(0.2, cy - 0.92, -22.5), C.iron);
+  // The escape trunk over the torpedo room, by its stencil.
+  m.post(C.iron, 0.34, 0.34, cy - 0.2, cy + 0.01, 0.8, -21, 16);
+  m.add(new THREE.TorusGeometry(0.34, 0.03, 4, 18).rotateX(Math.PI / 2).translate(0.8, cy - 0.2, -21), C.iron);
+
+  // The pipe run to port (the gull's road): three pipes with flanges, and hangers to the deckhead.
   const runLen = PIPES.a1 - PIPES.a0;
-  for (const [c, mat] of [
-    [PIPES.c0 + 0.11, MAT().pipeRed],
-    [(PIPES.c0 + PIPES.c1) / 2, MAT().pipeWhite],
-    [PIPES.c1 - 0.11, MAT().pipeGreen],
+  const runMid = (PIPES.a0 + PIPES.a1) / 2;
+  const py = Y(PIPES.top) - 0.1;
+  for (const [c, col] of [
+    [PIPES.c0 + 0.11, C.pipeRed],
+    [(PIPES.c0 + PIPES.c1) / 2, C.pipeWhite],
+    [PIPES.c1 - 0.11, C.pipeGreen],
   ] as const) {
-    const p = put(g, new THREE.CylinderGeometry(0.1, 0.1, runLen, 10), mat, L((PIPES.a0 + PIPES.a1) / 2, c, PIPES.top - 0.1), false);
-    p.rotation.x = Math.PI / 2;
+    m.add(new THREE.CylinderGeometry(0.1, 0.1, runLen, 10).rotateX(Math.PI / 2).translate(c, py, -runMid), col);
+    for (let a = PIPES.a0 + 1.0; a < PIPES.a1; a += 2.4) m.add(new THREE.CylinderGeometry(0.125, 0.125, 0.05, 10).rotateX(Math.PI / 2).translate(c, py, -a), col);
   }
-  for (const c of [0.9, 1.25, -0.2]) {
-    const p = put(g, new THREE.CylinderGeometry(0.04, 0.04, runLen, 6), T.iron, L((PIPES.a0 + PIPES.a1) / 2, c, CEIL - 0.12), false);
-    p.rotation.x = Math.PI / 2;
+  for (let a = Math.ceil(PIPES.a0 / WALL_TILE) * WALL_TILE; a < PIPES.a1; a += WALL_TILE) {
+    m.rod(C.iron, 0.012, [PIPES.c0 + 0.02, py + 0.1, -a], [PIPES.c0 + 0.02, cy, -a], 4);
+    m.rod(C.iron, 0.012, [PIPES.c1 - 0.02, py + 0.1, -a], [PIPES.c1 - 0.02, cy, -a], 4);
   }
-  // The ramp of planks and crates up to the hatch.
-  for (const r of RAMP) block(g, r.a0, Math.min(r.a0 + 0.3, r.a1), r.c0, r.c1, r.top - 0.36, r.top, (r.a0 * 10) % 2 < 1 ? T.litWood : T.litDark);
-  // The fittings.
-  const look: Record<string, THREE.Material> = { stowed: T.litWood, tube3: T.litDark, hammock: T.canvas, hammock2: T.canvas, messTable: T.litWood, bench: T.litDark, desk: T.litDark, set: T.set, cipherTable: T.litWood, machine: T.machine, chart: T.litWood, counter: T.litWood, stove: T.machine };
-  for (const f of FITTINGS) {
-    if (f.id === 'pipes') continue;
-    const m = block(g, f.a0, f.a1, f.c0, f.c1, f.h0 ?? FLOOR, f.top, look[f.id] ?? T.litWood);
-    m.name = `fit:${f.id}`;
+  // Under the run, valves now and then: a body on the green pipe and a red wheel facing the passage.
+  for (let a = -18.2; a < 23; a += 4.8) {
+    m.add(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 8).translate(PIPES.c1 - 0.11, py - 0.2, -a), C.pipeGreen);
+    handwheel(m, C.red, 0.1, [PIPES.c1 + 0.02, py - 0.3, -a], 'x', 4);
   }
-  // A man asleep in the second hammock; a cushion on the bench and Oberst on it.
-  const h2 = FITTINGS.find((f) => f.id === 'hammock2')!;
-  put(g, new THREE.CapsuleGeometry(0.2, 1.1, 4, 8), T.canvas, L((h2.a0 + h2.a1) / 2, 1.2, h2.top + 0.15), false).rotation.x = Math.PI / 2;
-  put(g, new THREE.BoxGeometry(0.55, 0.12, 0.9), T.cushion, L(SPOT.cushion.a, SPOT.cushion.c, FLOOR + 0.51), false);
-  const dog = new THREE.Group();
-  dog.position.copy(L(SPOT.cushion.a, SPOT.cushion.c, FLOOR + 0.6));
-  put(dog, new THREE.CapsuleGeometry(0.1, 0.42, 4, 8), T.dog, new THREE.Vector3(0, 0.02, 0), false).rotation.x = Math.PI / 2;
-  put(dog, new THREE.SphereGeometry(0.09, 10, 8), T.dog, new THREE.Vector3(0.02, 0.03, -0.32), false).scale.set(1, 0.85, 1.4);
-  for (const s of [-1, 1]) put(dog, new THREE.BoxGeometry(0.03, 0.12, 0.08), T.dogDark, new THREE.Vector3(s * 0.08, 0.0, -0.3), false);
-  put(dog, new THREE.CylinderGeometry(0.015, 0.025, 0.22, 5), T.dog, new THREE.Vector3(0.05, 0.0, 0.3), false).rotation.x = 1.2;
-  g.add(dog);
-  // The wireless office: the set's dials, its loop, the bearing log; the cipher machine's three wheels.
-  for (let i = 0; i < 4; i++) {
-    const d = put(g, new THREE.CircleGeometry(0.06, 14), T.dial, L(-3.35 + i * 0.28, -1.39, FLOOR + 1.12), false);
-    d.rotation.y = Math.PI / 2;
+  // To starboard, high: three smaller pipes and a cable tray, with valves at intervals; a bilge line low to port.
+  const all0 = COMPARTMENTS[0]!.a0;
+  const all1 = 24;
+  const allMid = (all0 + all1) / 2;
+  const allLen = all1 - all0 - 0.1;
+  for (const [c, y, r, col] of [
+    [1.47, cy - 0.16, 0.045, C.pipeWhite],
+    [1.35, cy - 0.3, 0.035, C.pipeBlue],
+    [1.5, cy - 0.38, 0.05, C.copper],
+    [-1.52, fy + 0.3, 0.06, C.pipeGreen],
+  ] as const)
+    m.add(new THREE.CylinderGeometry(r, r, allLen, 8).rotateX(Math.PI / 2).translate(c, y, -allMid), col);
+  m.box(C.iron, 0.3, 0.03, allLen, 0.95, cy - 0.14, -allMid);
+  for (const c of [0.88, 0.95, 1.02]) m.add(new THREE.CylinderGeometry(0.018, 0.018, allLen, 5).rotateX(Math.PI / 2).translate(c, cy - 0.11, -allMid), C.black);
+  for (let a = -19; a < 23.5; a += 3.6) {
+    m.add(new THREE.CylinderGeometry(0.07, 0.07, 0.16, 8).rotateZ(Math.PI / 2).translate(1.38, cy - 0.38, -a), C.brass);
+    handwheel(m, C.red, 0.09, [1.27, cy - 0.38, -a], 'x', 4);
   }
-  put(g, new THREE.TorusGeometry(0.28, 0.025, 6, 20), T.brass, L(-2.9, -1.3, CEIL - 0.45), false).rotation.y = Math.PI / 2;
-  const log = put(g, new THREE.BoxGeometry(0.26, 0.04, 0.34), M(0x2c3a5a, 0.8), L(SPOT.log.a, SPOT.log.c, SPOT.log.h + 0.02), false);
-  log.name = 'log';
-  put(g, new THREE.BoxGeometry(0.24, 0.005, 0.32), M(0xe8e1cc), L(SPOT.log.a, SPOT.log.c, SPOT.log.h + 0.045), false);
+
+  // ---- the torpedo room: the stores stowed so far, the firing panel, a reload torpedo's cradle along the deckhead.
+  const st = FITTINGS.find((f) => f.id === 'stowed')!;
+  const sw = (st.c1 - st.c0) / 2;
+  const sl = (st.a1 - st.a0) / 2;
+  for (let layer = 0; layer < 2; layer++)
+    for (let q = 0; q < 4; q++) {
+      const a = st.a0 + sl / 2 + (q % 2) * sl;
+      const c = st.c0 + sw / 2 + Math.floor(q / 2) * sw;
+      crateBox(m, ia, sw - 0.03, 0.48, sl - 0.03, P(a, c, FLOOR + 0.25 + layer * 0.5), ((q + layer) % 2) * Math.PI);
+    }
+  m.box(0x4a4f49, 0.08, 0.6, 0.9, w - 0.04, fy + 1.4, -19.6);
+  for (let q = 0; q < 4; q++) gauge(m, ia, [w - 0.09, fy + 1.55 - Math.floor(q / 2) * 0.24, -19.35 - (q % 2) * 0.48], 0.07, 'x-', q === 0);
+  plate(m, ia, 'escape', [w - 0.01, fy + 1.55, -21], 1.2, 0.2, 'x-');
+
+  // ---- the crew space: hammocks slung on hooks, a sleeper in the second, lockers below, the mess table.
+  for (const id of ['hammock', 'hammock2']) {
+    const f = FITTINGS.find((x) => x.id === id)!;
+    const cc = (f.c0 + f.c1) / 2;
+    const rings: [number, number, number][] = [];
+    for (let s = 0; s <= 8; s++) {
+      const t = s / 8;
+      const a = f.a0 + (f.a1 - f.a0) * t;
+      rings.push([a, Math.sin(t * Math.PI) * 0.33 + 0.05, (1 - Math.sin(t * Math.PI)) * 0.1]);
+    }
+    for (let s = 0; s + 1 < rings.length; s++) {
+      const [a0, w0, d0] = rings[s]!;
+      const [a1, w1, d1] = rings[s + 1]!;
+      const y0 = Y(f.top) - 0.05 + d0;
+      const y1 = Y(f.top) - 0.05 + d1;
+      quad(m, C.white, [cc - w0, y0 + 0.06, -a0], [cc + w0, y0 + 0.06, -a0], [cc + w1, y1 + 0.06, -a1], [cc - w1, y1 + 0.06, -a1], [0, 1, 0], ia, 'canvas');
+      quad(m, C.white, [cc - w0, y0 + 0.04, -a0], [cc + w0, y0 + 0.04, -a0], [cc + w1, y1 + 0.04, -a1], [cc - w1, y1 + 0.04, -a1], [0, -1, 0], ia, 'canvas');
+    }
+    for (const end of [f.a0, f.a1]) {
+      const out = end === f.a0 ? end - 0.5 : end + 0.5;
+      m.rod(C.rope, 0.012, [cc, Y(f.top) + 0.1, -end], [cc + 0.1, cy - 0.05, -out], 4);
+      m.add(new THREE.TorusGeometry(0.03, 0.008, 3, 8).translate(cc + 0.1, cy - 0.06, -out), C.iron);
+    }
+    if (id === 'hammock2') {
+      // Asleep: a long shape under a grey blanket, a head on a rolled jacket, an arm over the side.
+      m.add(new THREE.CapsuleGeometry(0.17, 1.05, 4, 8).rotateX(Math.PI / 2).scale(1, 0.75, 1).translate(cc, Y(f.top) + 0.15, -(f.a0 + f.a1) / 2 - 0.1), 0x6b6d70);
+      m.add(new THREE.SphereGeometry(0.11, 10, 8).translate(cc, Y(f.top) + 0.22, -(f.a1 - 0.25)), 0xe4b594);
+      m.add(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).translate(cc, Y(f.top) + 0.24, -(f.a1 - 0.27)), 0x2e2620);
+      m.rod(0x24304a, 0.035, [cc - 0.2, Y(f.top) + 0.15, -(f.a0 + 0.9)], [cc - 0.35, Y(f.top) - 0.25, -(f.a0 + 1.0)], 6);
+    }
+  }
+  for (let a = 4.4; a < 11.6; a += 0.6) {
+    m.box(0x5f6a5c, 0.16, 0.95, 0.58, w - 0.09, fy + 0.475, -(a + 0.3));
+    m.box(C.iron, 0.02, 0.06, 0.05, w - 0.18, fy + 0.7, -(a + 0.48));
+  }
+  const mt = FITTINGS.find((f) => f.id === 'messTable')!;
+  const mtc = (mt.c0 + mt.c1) / 2;
+  m.box(C.wood, mt.c1 - mt.c0, 0.05, mt.a1 - mt.a0, mtc, Y(mt.top) - 0.025, -(mt.a0 + mt.a1) / 2);
+  for (const s of [-1, 1]) m.box(C.woodDark, 0.04, 0.05, mt.a1 - mt.a0, mtc + s * ((mt.c1 - mt.c0) / 2 - 0.02), Y(mt.top) + 0.02, -(mt.a0 + mt.a1) / 2);
+  for (const [da, dc] of [
+    [0.1, 0.08],
+    [0.1, -0.08],
+    [-0.1, 0.08],
+    [-0.1, -0.08],
+  ] as const)
+    m.box(C.woodDark, 0.06, mt.top - FLOOR - 0.05, 0.06, mtc + dc * 4, fy + (mt.top - FLOOR - 0.05) / 2, -((mt.a0 + mt.a1) / 2 + da * 8));
+  for (const [da, dc] of [
+    [7.8, -1.2],
+    [8.7, -0.9],
+  ] as const) {
+    m.post(0xf0eee6, 0.045, 0.04, Y(mt.top), Y(mt.top) + 0.1, dc, -da, 10);
+    m.add(new THREE.TorusGeometry(0.045, 0.006, 3, 10).rotateX(Math.PI / 2).translate(dc, Y(mt.top) + 0.1, -da), 0x27408a);
+  }
+  m.box(0xece5d0, 0.22, 0.004, 0.3, -1.05, Y(mt.top) + 0.003, -8.3, 0, 0.2);
+  m.box(C.brass, 0.06, 0.15, 0.04, -0.8, Y(mt.top) + 0.075, -9.1);
+  gauge(m, ia, [w - 0.03, fy + 1.75, -6.0], 0.1, 'x-');
+
+  // ---- the wardroom: the bench and its cushion (the dog on it), a shelf of books, a curtain, a clock.
+  const bn = FITTINGS.find((f) => f.id === 'bench')!;
+  m.box(C.leather, bn.c1 - bn.c0, 0.12, bn.a1 - bn.a0, (bn.c0 + bn.c1) / 2, Y(bn.top) - 0.06, -(bn.a0 + bn.a1) / 2);
+  m.box(C.woodDark, bn.c1 - bn.c0 - 0.04, bn.top - FLOOR - 0.12, bn.a1 - bn.a0 - 0.04, (bn.c0 + bn.c1) / 2, fy + (bn.top - FLOOR - 0.12) / 2, -(bn.a0 + bn.a1) / 2);
+  m.box(C.leather, 0.12, 0.55, bn.a1 - bn.a0, -w + 0.08, Y(bn.top) + 0.3, -(bn.a0 + bn.a1) / 2);
+  m.box(C.leather, 0.55, 0.12, 0.9, SPOT.cushion.c, Y(bn.top) + 0.06, -SPOT.cushion.a);
+  m.box(C.wood, 0.22, 0.03, 2.4, -w + 0.12, fy + 1.55, 0);
+  plate(m, ia, 'books', [-w + 0.05, fy + 1.66, 0], 2.3, 0.2, 'x+');
+  m.box(C.wood, 0.22, 0.03, 2.4, -w + 0.12, fy + 1.78, 0);
+  for (let q = 0; q < 5; q++) m.box(0x3d5a3f, 0.05, 1.5, 0.12, -0.45 + (q % 2) * 0.05, fy + 1.0 + 0.6, -(3.4 + q * 0.12));
+  m.rod(C.brass, 0.012, [-0.45, cy - 0.12, -3.2], [-0.45, cy - 0.12, -4.0], 4);
+  gauge(m, ia, [0.9, fy + 1.9, -3.97], 0.12, 'z+');
+  // Oberst asleep on the cushion.
+  const dx = SPOT.cushion.c;
+  const dz = -SPOT.cushion.a;
+  const dy = Y(bn.top) + 0.21;
+  m.add(new THREE.CapsuleGeometry(0.1, 0.42, 4, 8).rotateX(Math.PI / 2).translate(dx, dy, dz), C.dog);
+  m.add(new THREE.SphereGeometry(0.09, 10, 8).scale(1, 0.85, 1.4).translate(dx + 0.02, dy + 0.01, dz - 0.32), C.dog);
+  for (const s of [-1, 1]) m.box(C.dogDark, 0.03, 0.12, 0.08, dx + s * 0.08, dy - 0.02, dz - 0.3);
+  m.rod(C.dog, 0.02, [dx + 0.05, dy, dz + 0.26], [dx + 0.16, dy - 0.06, dz + 0.4], 5);
+
+  // ---- the wireless office: the set (receivers stacked, dials and knobs), the desk, the cipher table and machine.
+  const dk = FITTINGS.find((f) => f.id === 'desk')!;
+  m.box(C.woodDark, dk.c1 - dk.c0, 0.05, dk.a1 - dk.a0, (dk.c0 + dk.c1) / 2, Y(dk.top) - 0.025, -(dk.a0 + dk.a1) / 2);
+  m.box(0x3a2c1f, dk.c1 - dk.c0 - 0.08, dk.top - FLOOR - 0.05, 0.05, (dk.c0 + dk.c1) / 2, fy + (dk.top - FLOOR - 0.05) / 2, -(dk.a0 + 0.05));
+  m.box(0x3a2c1f, dk.c1 - dk.c0 - 0.08, dk.top - FLOOR - 0.05, 0.05, (dk.c0 + dk.c1) / 2, fy + (dk.top - FLOOR - 0.05) / 2, -(dk.a1 - 0.05));
+  const set = FITTINGS.find((f) => f.id === 'set')!;
+  for (let q = 0; q < 3; q++) {
+    const y0 = Y(dk.top) + q * 0.22;
+    m.box(0x55604f, set.c1 - set.c0, 0.21, set.a1 - set.a0, (set.c0 + set.c1) / 2, y0 + 0.105, -(set.a0 + set.a1) / 2);
+    for (let d = 0; d < 4; d++) {
+      gauge(m, ia, [set.c1 + 0.005, y0 + 0.12, -(set.a0 + 0.18 + d * 0.28)], 0.045, 'x+');
+      m.add(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 8).rotateZ(Math.PI / 2).translate(set.c1 + 0.015, y0 + 0.04, -(set.a0 + 0.3 + d * 0.28)), C.black);
+    }
+  }
+  m.add(new THREE.TorusGeometry(0.28, 0.025, 6, 20).rotateY(Math.PI / 2).translate(-1.3, cy - 0.45, 2.9), C.brass);
+  m.rod(C.black, 0.012, [set.c1, Y(dk.top) + 0.5, -2.6], [-1.0, Y(dk.top) + 0.05, -2.8], 4);
+  m.add(new THREE.TorusGeometry(0.07, 0.015, 4, 10).rotateY(Math.PI / 2).translate(-1.05, Y(dk.top) + 0.12, -3.2), C.black);
+  const log = FITTINGS.find((f) => f.id === 'desk')!;
+  void log;
+  const ct = FITTINGS.find((f) => f.id === 'cipherTable')!;
+  m.box(C.wood, ct.c1 - ct.c0, 0.05, ct.a1 - ct.a0, (ct.c0 + ct.c1) / 2, Y(ct.top) - 0.025, -(ct.a0 + ct.a1) / 2);
+  for (const da of [0.08, ct.a1 - ct.a0 - 0.08]) m.box(C.woodDark, ct.c1 - ct.c0 - 0.1, ct.top - FLOOR - 0.05, 0.05, (ct.c0 + ct.c1) / 2, fy + (ct.top - FLOOR - 0.05) / 2, -(ct.a0 + da));
   const mc = FITTINGS.find((f) => f.id === 'machine')!;
-  put(g, new THREE.BoxGeometry(0.3, 0.04, 0.12), M(0x1a1a1a), L((mc.a0 + mc.a1) / 2 + 0.1, (mc.c0 + mc.c1) / 2 + 0.22, FLOOR + 0.77), false);
-  for (let i = 0; i < 3; i++) {
-    const wh = put(g, new THREE.CylinderGeometry(0.06, 0.06, 0.025, 16), T.brass, L(SPOT.wheel.a + (i - 1) * 0.07, SPOT.wheel.c, mc.top + 0.06), false);
-    wh.rotation.z = Math.PI / 2;
-    if (i === 1) wh.name = 'machineWheel';
+  m.box(0x3a2c1f, mc.c1 - mc.c0, mc.top - ct.top - 0.04, mc.a1 - mc.a0, (mc.c0 + mc.c1) / 2, Y(ct.top) + (mc.top - ct.top - 0.04) / 2, -(mc.a0 + mc.a1) / 2);
+  m.box(0x1a1a1a, mc.c1 - mc.c0 - 0.04, 0.04, mc.a1 - mc.a0 - 0.04, (mc.c0 + mc.c1) / 2, Y(mc.top) - 0.02, -(mc.a0 + mc.a1) / 2);
+  for (let q = 0; q < 26; q++) m.add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 6).translate(mc.c0 + 0.04 + (q % 9) * 0.03, Y(mc.top) + 0.006, -(mc.a0 + 0.06 + Math.floor(q / 9) * 0.05)), 0xeeeeee);
+  for (const da of [-0.07, 0.07]) m.add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 16).rotateZ(Math.PI / 2).translate(SPOT.wheel.c, Y(mc.top) + 0.06, -(SPOT.wheel.a + da)), C.brass);
+  m.box(0xece5d0, 0.24, 0.005, 0.32, SPOT.log.c, Y(SPOT.log.h) + 0.045, -SPOT.log.a);
+  m.box(0x2c3a5a, 0.26, 0.04, 0.34, SPOT.log.c, Y(SPOT.log.h) + 0.02, -SPOT.log.a);
+
+  // ---- the control room: periscope, ladder up the shaft, chart table, the planes' wheels, the gauge board.
+  const ps = P(-8, SPOT.periscope.c, FLOOR);
+  m.post(C.iron, 0.17, 0.15, fy, cy, ps[0], ps[2], 14);
+  m.post(C.iron, 0.28, 0.28, fy, fy + 0.08, ps[0], ps[2], 14);
+  m.box(C.iron, 0.3, 0.3, 0.22, ps[0], fy + 1.6, ps[2] - 0.12);
+  m.box(C.black, 0.16, 0.08, 0.04, ps[0], fy + 1.66, ps[2] - 0.24);
+  for (const s of [-1, 1]) m.rod(C.iron, 0.025, [ps[0] + s * 0.15, fy + 1.55, ps[2] - 0.12], [ps[0] + s * 0.42, fy + 1.55, ps[2] - 0.12], 6);
+  for (const c of [-0.25, 0.25]) m.box(C.steel, 0.04, BRIDGE - FLOOR, 0.04, c, Y((FLOOR + BRIDGE) / 2), -SPOT.ladder.a);
+  for (let h = FLOOR + 0.3; h < BRIDGE; h += 0.32) m.box(C.steel, 0.5, 0.03, 0.03, 0, Y(h), -SPOT.ladder.a);
+  // The shaft: a steel tube from the deckhead up to the bridge (seen from inside), and the hatchway's well.
+  m.add(flip(new THREE.CylinderGeometry(0.7, 0.7, BRIDGE - CEIL, 18, 3, true)).translate(0, Y((CEIL + BRIDGE) / 2), -(SHAFT.a0 + SHAFT.a1) / 2), C.creamDark);
+  for (const [n, a0, a1, c0, c1] of [
+    [[1, 0, 0], HATCH.a0, HATCH.a1, HATCH.c0, HATCH.c0],
+    [[-1, 0, 0], HATCH.a0, HATCH.a1, HATCH.c1, HATCH.c1],
+    [[0, 0, -1], HATCH.a0, HATCH.a0, HATCH.c0, HATCH.c1],
+    [[0, 0, 1], HATCH.a1, HATCH.a1, HATCH.c0, HATCH.c1],
+  ] as const)
+    quad(m, C.creamDark, P(a0, c0, CEIL), P(a1, c1, CEIL), P(a1, c1, DECK), P(a0, c0, DECK), n as unknown as P3);
+  const ch = FITTINGS.find((f) => f.id === 'chart')!;
+  m.box(C.wood, ch.c1 - ch.c0, ch.top - FLOOR - 0.05, ch.a1 - ch.a0, (ch.c0 + ch.c1) / 2, fy + (ch.top - FLOOR - 0.05) / 2, -(ch.a0 + ch.a1) / 2);
+  m.add(ia.mapInto(new THREE.PlaneGeometry(ch.a1 - ch.a0 - 0.08, ch.c1 - ch.c0 - 0.08), 'chart').rotateX(-Math.PI / 2).rotateY(Math.PI / 2).translate((ch.c0 + ch.c1) / 2, Y(ch.top) + 0.003, -(ch.a0 + ch.a1) / 2), C.white, undefined, { uv: 'own' });
+  m.rod(C.steel, 0.006, [-1.2, Y(ch.top) + 0.01, 13.0], [-1.0, Y(ch.top) + 0.01, 12.85], 3);
+  m.rod(C.brass, 0.01, [-1.5, Y(ch.top) + 0.02, 13.3], [-1.5, Y(ch.top) + 0.5, 13.3], 4);
+  m.add(new THREE.ConeGeometry(0.1, 0.12, 10, 1, true).translate(-1.4, Y(ch.top) + 0.5, 13.3), C.pipeGreen);
+  // The planes: two big wheels facing inboard on a pedestal, their depth gauges above.
+  for (const [a, r] of [
+    [-13.5, 0.32],
+    [-12.85, 0.32],
+  ] as const) {
+    m.box(C.iron, 0.25, 1.0, 0.25, w - 0.2, fy + 0.5, -a);
+    handwheel(m, C.iron, r, [w - 0.36, fy + 1.0, -a], 'x', 6);
+    gauge(m, ia, [w - 0.06, fy + 1.75, -a], 0.17, 'x-', a > -13);
   }
-  // The control room: periscope, ladder up the shaft, gauges, and the lever marked ALARM.
-  put(g, new THREE.CylinderGeometry(0.15, 0.17, CEIL - FLOOR, 14), T.iron, L(SPOT.periscope.a, SPOT.periscope.c, (FLOOR + CEIL) / 2));
-  put(g, new THREE.BoxGeometry(0.28, 0.3, 0.2), T.iron, L(SPOT.periscope.a, SPOT.periscope.c, FLOOR + 1.6));
-  for (const c of [-0.25, 0.25]) put(g, new THREE.BoxGeometry(0.04, BRIDGE - FLOOR, 0.04), T.iron, L(SPOT.ladder.a, c, (FLOOR + BRIDGE) / 2), false);
-  for (let h = FLOOR + 0.3; h < BRIDGE; h += 0.32) put(g, new THREE.BoxGeometry(0.5, 0.03, 0.03), T.iron, L(SPOT.ladder.a, 0, h), false);
-  for (let i = 0; i < 6; i++) {
-    const d = put(g, new THREE.CircleGeometry(0.09, 16), T.dial, L(-13.2 + i * 0.55, 1.59, FLOOR + 1.5 + (i % 2) * 0.25), false);
-    d.rotation.y = -Math.PI / 2;
-  }
+  // The gauge board along the starboard wall.
+  m.box(0x4a5446, 0.06, 1.0, 3.2, w - 0.04, fy + 1.65, 10.4);
+  for (let q = 0; q < 10; q++) gauge(m, ia, [w - 0.08, fy + 1.4 + (q % 2) * 0.4, -(9.0 + Math.floor(q / 2) * 0.62)], q % 3 === 0 ? 0.13 : 0.09, 'x-', q % 4 === 1);
+  // The lever marked ALARM (its handle moves: separate), its base and its sign.
   const lv = SPOT.lever;
-  put(g, new THREE.BoxGeometry(0.08, 0.3, 0.2), T.red, L(lv.a, lv.c - 0.04, lv.h), false);
-  const handle = new THREE.Group();
-  handle.name = 'lever';
-  handle.position.copy(L(lv.a, lv.c - 0.12, lv.h + 0.05));
-  put(handle, new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), T.iron, new THREE.Vector3(0, 0.16, 0), false);
-  put(handle, new THREE.SphereGeometry(0.045, 8, 6), T.red, new THREE.Vector3(0, 0.33, 0), false);
-  g.add(handle);
-  const alarm = sign('ALARM', 0.42, 0.13, '#c9b23a', '#151515', 'bold 70px Arial, sans-serif', 0.4);
-  alarm.position.copy(L(lv.a, 1.59, lv.h + 0.32));
-  alarm.rotation.y = -Math.PI / 2;
-  g.add(alarm);
-  // The galley's samovar (knocked over: on its side, the tea across the plates).
+  m.box(C.red, 0.08, 0.3, 0.2, lv.c - 0.04, Y(lv.h), -lv.a);
+  plate(m, ia, 'alarm', [w - 0.01, Y(lv.h) + 0.32, -lv.a], 0.42, 0.13, 'x-');
+
+  // ---- the galley: the counter with its cupboards and pots, the range with its rail and kettle, the flue.
+  const co = FITTINGS.find((f) => f.id === 'counter')!;
+  m.box(0x6b5a44, co.c1 - co.c0, co.top - FLOOR - 0.05, co.a1 - co.a0, (co.c0 + co.c1) / 2, fy + (co.top - FLOOR - 0.05) / 2, -(co.a0 + co.a1) / 2);
+  m.box(C.steel, co.c1 - co.c0 + 0.02, 0.05, co.a1 - co.a0 + 0.02, (co.c0 + co.c1) / 2, Y(co.top) - 0.025, -(co.a0 + co.a1) / 2);
+  for (let a = co.a0 + 0.45; a < co.a1 - 0.2; a += 0.9) m.box(C.woodDark, 0.02, 0.55, 0.8, co.c1 + 0.005, fy + 0.45, -a);
+  for (const [a, r, h] of [
+    [-18.9, 0.14, 0.18],
+    [-16.1, 0.11, 0.14],
+  ] as const)
+    m.post(C.steel, r, r * 0.95, Y(co.top), Y(co.top) + h, -1.3, -a, 12);
+  m.box(0xd0a060, 0.12, 0.1, 0.32, -1.25, Y(co.top) + 0.05, 16.6);
+  for (let q = 0; q < 4; q++) {
+    m.rod(C.iron, 0.006, [-1.0 - q * 0.12, cy - 0.02, 17.6 + q * 0.3], [-1.0 - q * 0.12, cy - 0.3, 17.6 + q * 0.3], 3);
+    m.post(C.steel, 0.07 + q * 0.01, 0.07 + q * 0.01, cy - 0.45, cy - 0.3, -1.0 - q * 0.12, 17.6 + q * 0.3, 10);
+  }
+  const sv = FITTINGS.find((f) => f.id === 'stove')!;
+  m.box(C.stove, sv.c1 - sv.c0, sv.top - FLOOR, sv.a1 - sv.a0, (sv.c0 + sv.c1) / 2, fy + (sv.top - FLOOR) / 2, -(sv.a0 + sv.a1) / 2);
+  m.rod(C.steel, 0.015, [sv.c0 - 0.06, Y(sv.top) - 0.1, -sv.a0], [sv.c0 - 0.06, Y(sv.top) - 0.1, -sv.a1], 5);
+  for (let q = 0; q < 2; q++) m.box(0x3a3a3a, 0.05, 0.3, 0.6, sv.c0 - 0.005, fy + 0.4, -(sv.a0 + 0.5 + q * 1.0));
+  m.post(C.stove, 0.13, 0.13, Y(sv.top), Y(sv.top) + 0.12, 1.25, 18.4, 12);
+  m.post(C.steel, 0.11, 0.09, Y(sv.top), Y(sv.top) + 0.18, 1.3, 17.5, 12);
+  m.rod(C.steel, 0.012, [1.3, Y(sv.top) + 0.18, 17.5], [1.18, Y(sv.top) + 0.12, 17.38], 4);
+  m.post(C.stove, 0.08, 0.08, Y(sv.top), cy, 1.45, 18.8, 8);
+  gauge(m, ia, [-w + 0.03, fy + 1.7, 15.2], 0.08, 'x+');
+  plate(m, ia, 'heads', [w - 0.01, fy + 1.6, 15.2], 0.6, 0.16, 'x-');
+  plate(m, ia, 'smoking', [w - 0.01, fy + 1.55, -SPOT.stencilSmoking.a], 1.2, 0.2, 'x-');
+
+  // ---- the hatch's ramp: planks laid over a stair of crates.
+  // Each step is a stack of crates down to the plates, two abreast, so that it is a heap and not a stair in the air.
+  for (const [k, r] of RAMP.entries()) {
+    const len = Math.min(0.3, r.a1 - r.a0);
+    const half = (r.c1 - r.c0) / 2;
+    for (let q = 0; q <= k; q++)
+      for (const s of [0, 1]) crateBox(m, ia, half - 0.04, 0.34, len - 0.02, P(r.a0 + len / 2, r.c0 + half / 2 + s * half, FLOOR + 0.18 + q * 0.36 - 0.02), (k + q + s) % 2 ? Math.PI : 0);
+    m.box(k % 2 ? C.wood : C.woodDark, r.c1 - r.c0, 0.04, len, (r.c0 + r.c1) / 2, Y(r.top) - 0.02, -(r.a0 + len / 2));
+  }
+}
+
+/** The bulbs, glowing: bright vertex colours in the lamplit material (which glows in proportion to its colour). */
+function glowBulbs(m: Mesher, inside: boolean): void {
+  if (inside)
+    for (const b of bulbs()) {
+      const g = new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.25, 1).translate(b.x, b.y + 0.01, b.z);
+      const col = new Float32Array(g.getAttribute('position').count * 3).fill(4);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      m.add(g, null);
+    }
+  // The bridge lamp (lit at dusk as in the old drawing; small and steady).
+  const g = new THREE.SphereGeometry(0.12, 10, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25));
+  const col = new Float32Array(g.getAttribute('position').count * 3);
+  for (let i = 0; i < col.length; i += 3) col.set([5, 4.2, 2.6], i);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  m.add(g, null);
+}
+
+/** The moving parts inside: the samovar (and its tea), the lever, the machine's wheel. */
+function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>): void {
   const sam = new THREE.Group();
   sam.name = 'samovar';
   sam.position.copy(L(SPOT.samovar.a, SPOT.samovar.c, SPOT.samovar.h));
-  put(sam, new THREE.CylinderGeometry(0.15, 0.17, 0.42, 16), T.brass, new THREE.Vector3(0, 0.21, 0), false);
-  put(sam, new THREE.SphereGeometry(0.11, 12, 8), T.brass, new THREE.Vector3(0, 0.46, 0), false);
-  put(sam, new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6), T.brass, new THREE.Vector3(0.18, 0.12, 0), false).rotation.z = Math.PI / 2;
+  const sm = new Mesher();
+  sm.post(C.brass, 0.17, 0.15, 0, 0.42, 0, 0, 16);
+  sm.post(C.brass, 0.1, 0.12, -0.0, 0.06, 0, 0, 12);
+  sm.add(new THREE.SphereGeometry(0.11, 12, 8).translate(0, 0.46, 0), C.brass);
+  sm.post(C.black, 0.03, 0.03, 0.5, 0.6, 0, 0, 8);
+  sm.add(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6).rotateZ(Math.PI / 2).translate(0.18, 0.12, 0), C.brass);
+  for (const s of [-1, 1]) sm.add(new THREE.TorusGeometry(0.05, 0.012, 4, 8, Math.PI).rotateY(Math.PI / 2).translate(0, 0.32, s * 0.17), C.black);
+  sam.add(meshOf(sm.build(), T.lit, 'samovar-body'));
   g.add(sam);
-  const puddle = put(g, new THREE.CircleGeometry(0.9, 20), T.tea, L(SPOT.samovar.a, -0.4, FLOOR + 0.012), false);
-  puddle.rotation.x = -Math.PI / 2;
-  puddle.scale.set(1.4, 0.8, 1);
-  puddle.name = 'tea';
-  puddle.visible = false;
-  // German stencils (her builders') and a Russian one (her owners').
-  for (const [text, at, bg] of [
-    ['RAUCHEN VERBOTEN', SPOT.stencilSmoking, '#d9d3b9'],
-    ['NOTAUSSTIEG', SPOT.stencilEscape, '#d9d3b9'],
-  ] as const) {
-    const s = sign(text, 1.2, 0.2, bg, '#1d1d1d', 'bold 48px Arial, sans-serif', 0.25);
-    s.position.copy(L(at.a, at.c - 0.01, FLOOR + 1.55));
-    s.rotation.y = -Math.PI / 2;
-    g.add(s);
+  const tea = meshOf(new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2), T.tea, 'tea', false);
+  tea.position.copy(L(SPOT.samovar.a, -0.4, FLOOR + 0.012));
+  tea.scale.set(1.4, 1, 0.8);
+  tea.visible = false;
+  g.add(tea);
+  const lv = SPOT.lever;
+  const handle = new THREE.Group();
+  handle.name = 'lever';
+  handle.position.copy(L(lv.a, lv.c - 0.12, lv.h + 0.05));
+  const hm = new Mesher();
+  hm.post(C.iron, 0.02, 0.02, 0, 0.32, 0, 0, 6);
+  hm.add(new THREE.SphereGeometry(0.045, 8, 6).translate(0, 0.33, 0), C.red);
+  handle.add(meshOf(hm.build(), T.lit, 'lever-handle', false));
+  g.add(handle);
+  const wm = new Mesher();
+  wm.add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 16).rotateZ(Math.PI / 2), C.brass);
+  const wheel = meshOf(wm.build(), T.lit, 'machineWheel', false);
+  const mc = FITTINGS.find((f) => f.id === 'machine')!;
+  wheel.position.copy(L(SPOT.wheel.a, SPOT.wheel.c, mc.top + 0.06));
+  g.add(wheel);
+}
+
+function buildSubmarine(g: THREE.Group, p: Prop): void {
+  const T = MAT();
+  const underWay = !!p.data?.['under_way'];
+  g.add(meshOf(buildOutside(!underWay), T.outside, 'hull'));
+  // The hatch lids, on their hinges.
+  const sk = skin();
+  const hinge = new THREE.Group();
+  hinge.name = 'hatchLid';
+  hinge.position.copy(L(HATCH.a1 + 0.04, 0, DECK + 0.25));
+  const lm = new Mesher();
+  const lw = HATCH.c1 - HATCH.c0 + 0.2;
+  const ll = HATCH.a1 - HATCH.a0 + 0.2;
+  lm.add(sk.mapInto(new THREE.BoxGeometry(lw, 0.08, ll), 'deck', 0.27, 0.3, 0.31, 0.7).translate(0, 0, ll / 2), C.white, undefined, { uv: 'own', flat: true });
+  lm.box(C.greyDark, lw, 0.1, 0.06, 0, -0.04, 0.03);
+  lm.box(C.greyDark, 0.08, 0.14, ll, -lw / 2 + 0.06, -0.02, ll / 2);
+  lm.box(C.greyDark, 0.08, 0.14, ll, lw / 2 - 0.06, -0.02, ll / 2);
+  hinge.add(meshOf(lm.build(), T.outside, 'hatch-lid'));
+  g.add(hinge);
+  const bl = new THREE.Group();
+  bl.name = 'bridgeLid';
+  bl.position.copy(L(SHAFT.a0 - 0.02, 0, BRIDGE + 0.05));
+  const bm = new Mesher();
+  bm.post(C.grey, 0.62, 0.62, -0.035, 0.035, 0, -0.65, 18);
+  handwheel(bm, C.greyDark, 0.2, [0, -0.08, -0.65], 'y', 4);
+  bl.add(meshOf(bm.build(), T.outside, 'bridge-lid'));
+  bl.rotation.x = -1.35;
+  g.add(bl);
+  // The lamplit inside (and the bulbs, and the bridge lamp).
+  const lit = new Mesher();
+  if (!underWay) {
+    buildInside(lit, inner());
   }
-  const ru = sign('ГАЛЬЮН', 0.6, 0.16, '#d9d3b9', '#1d1d1d', 'bold 48px Arial, sans-serif', 0.25);
-  ru.position.copy(L(-15.2, 1.59, FLOOR + 1.6));
-  ru.rotation.y = -Math.PI / 2;
-  g.add(ru);
+  glowBulbs(lit, !underWay);
+  const geo = lit.build();
+  if (!underWay) bake(geo, bulbs(), 0.48);
+  const im = meshOf(geo, T.lit, 'inside', false);
+  g.add(im);
+  if (!underWay) movingParts(g, T);
+  // Keep the river out of the open hatch and the tower's shaft.
+  g.add(waterMask(HATCH.c0, HATCH.c1, -HATCH.a1, -HATCH.a0, DECK_Y + 0.02));
+  g.add(waterMask(SHAFT.c0, SHAFT.c1, -SHAFT.a1, -SHAFT.a0, Y(BRIDGE) + 0.02));
 }
 
 // ------------------------------------------------------------------ the jetty and the rest
 
 function buildJetty(g: THREE.Group, p: Prop): void {
   const T = MAT();
+  const ia = inner();
   const len = (p.data?.len as number) ?? 60;
   const wid = (p.data?.wid as number) ?? 6;
-  // Origin: the deck's middle, at deck height. Same axes as the boat's.
-  const deck = put(g, new THREE.BoxGeometry(wid, 0.3, len), T.timber, new THREE.Vector3(0, -0.15, 0));
-  deck.name = 'deck';
-  for (let z = -len / 2 + 1; z <= len / 2 - 1; z += 4)
-    for (const x of [-wid / 2 + 0.3, wid / 2 - 0.3]) put(g, new THREE.CylinderGeometry(0.2, 0.22, 4.5, 8), T.pile, new THREE.Vector3(x, -2.5, z));
-  for (let z = -len / 2 + 3; z < len / 2; z += 9) put(g, new THREE.CylinderGeometry(0.16, 0.2, 0.45, 10), T.iron, new THREE.Vector3(-wid / 2 + 0.35, 0.22, z));
-  // The fuel line along its outer edge, and a rail.
-  const fl = put(g, new THREE.CylinderGeometry(0.09, 0.09, len, 8), M(0x2d2d2d, 0.6), new THREE.Vector3(wid / 2 - 0.4, 0.12, 0));
-  fl.rotation.x = Math.PI / 2;
+  const m = new Mesher();
+  // Origin: the deck's middle, at deck height. Same axes as the boat's. Planks across, on joists and piles.
+  const zs = steps(-len / 2, len / 2, 2.0);
+  // (u runs along the jetty, so that the planks lie across it.)
+  for (let i = 0; i + 1 < zs.length; i++) quad(m, C.white, [-wid / 2, 0, zs[i]!], [-wid / 2, 0, zs[i + 1]!], [wid / 2, 0, zs[i + 1]!], [wid / 2, 0, zs[i]!], [0, 1, 0], ia, 'planks', [0, 0, 1, 1]);
+  for (const s of [-1, 1]) m.box(C.woodDark, 0.25, 0.3, len, s * (wid / 2 - 0.12), -0.16, 0);
+  m.box(C.woodDark, wid, 0.28, len, 0, -0.45, 0);
+  for (let z = -len / 2 + 1; z <= len / 2 - 1; z += 4) {
+    for (const x of [-wid / 2 + 0.3, wid / 2 - 0.3]) m.post(0x3e3226, 0.22, 0.2, -4.8, 0, x, z, 8);
+    m.box(C.woodDark, wid, 0.22, 0.25, 0, -0.42, z);
+    // Cross-bracing between the piles, and the green of the tide on them.
+    m.rod(C.woodDark, 0.06, [-wid / 2 + 0.3, -0.6, z], [wid / 2 - 0.3, -2.4, z], 5);
+    for (const x of [-wid / 2 + 0.3, wid / 2 - 0.3]) m.post(0x33452f, 0.235, 0.235, -2.6, -1.6, x, z, 8);
+  }
+  // Fender piles along the boat's side.
+  for (let z = -len / 2 + 3; z < len / 2; z += 3) m.post(0x4a3a2a, 0.13, 0.13, -3.2, 0.5, -wid / 2 - 0.12, z, 7);
+  m.box(C.woodDark, 0.18, 0.2, len, -wid / 2 - 0.12, 0.35, 0);
+  // Bollards, the fuel line along its outer edge on chocks, a ladder down to the water.
+  for (let z = -len / 2 + 3; z < len / 2; z += 9) {
+    m.post(C.iron, 0.18, 0.16, 0, 0.42, -wid / 2 + 0.35, z, 12);
+    m.post(C.iron, 0.22, 0.22, 0.42, 0.48, -wid / 2 + 0.35, z, 12);
+  }
+  m.add(new THREE.CylinderGeometry(0.09, 0.09, len, 8).rotateX(Math.PI / 2).translate(wid / 2 - 0.4, 0.14, 0), 0x2d2d2d);
+  for (let z = -len / 2 + 2; z < len / 2; z += 5) m.box(C.woodDark, 0.3, 0.06, 0.12, wid / 2 - 0.4, 0.03, z);
+  for (let q = 0; q < 8; q++) m.box(C.iron, 0.5, 0.04, 0.04, -wid / 2 - 0.05, -0.3 - q * 0.32, len / 2 - 6);
+  for (const dz of [-0.25, 0.25]) m.box(C.iron, 0.05, 2.7, 0.05, -wid / 2 - 0.05, -1.35, len / 2 - 6 + dz);
   // The plank to S-197's casing (in her frame; the jetty's middle is at its own along and across).
   const pl = p.data?.plank as { a0: number; a1: number; c0: number; c1: number } | undefined;
   if (pl) {
-    const midA = -(len / 2) + (len / 2 - 0.5) + 0.5;
-    void midA;
     const ja = -0.5;
     const jc = (5.5 + 11.5) / 2;
-    const b = put(g, new THREE.BoxGeometry(pl.c1 - pl.c0, 0.1, pl.a1 - pl.a0), T.wood, new THREE.Vector3((pl.c0 + pl.c1) / 2 - jc, -0.05, -((pl.a0 + pl.a1) / 2 - ja)));
-    b.name = 'plank';
-    for (const s of [-1, 1]) put(g, new THREE.BoxGeometry(pl.c1 - pl.c0, 0.04, 0.04), T.rope, new THREE.Vector3((pl.c0 + pl.c1) / 2 - jc, 0.85, -((pl.a0 + pl.a1) / 2 - ja) + s * 0.55), false);
+    const cx = (pl.c0 + pl.c1) / 2 - jc;
+    const cz = -((pl.a0 + pl.a1) / 2 - ja);
+    m.box(C.wood, pl.c1 - pl.c0, 0.1, pl.a1 - pl.a0, cx, -0.05, cz);
+    for (let q = -2; q <= 2; q++) m.box(C.woodDark, 0.04, 0.03, pl.a1 - pl.a0, cx + q * 0.7, 0.01, cz);
+    for (const s of [-1, 1]) {
+      m.rod(C.rope, 0.02, [pl.c0 - jc, 0.85, cz + s * 0.55], [pl.c1 - jc, 0.85, cz + s * 0.55], 4);
+      for (const x of [pl.c0 - jc + 0.1, cx, pl.c1 - jc - 0.1]) m.rod(C.iron, 0.02, [x, 0, cz + s * 0.55], [x, 0.85, cz + s * 0.55], 4);
+    }
   }
+  g.add(meshOf(m.build(), T.props, 'deck'));
 }
 
 function buildLamp(g: THREE.Group): void {
   const T = MAT();
-  put(g, new THREE.CylinderGeometry(0.1, 0.14, 4.2, 8), T.iron, new THREE.Vector3(0, 2.1, 0));
-  put(g, new THREE.BoxGeometry(0.6, 0.05, 0.05), T.iron, new THREE.Vector3(0.25, 4.15, 0));
-  put(g, new THREE.BoxGeometry(0.3, 0.38, 0.3), T.lantern, new THREE.Vector3(0.5, 3.92, 0), false);
-  put(g, new THREE.ConeGeometry(0.26, 0.2, 4), T.iron, new THREE.Vector3(0.5, 4.2, 0)).rotation.y = Math.PI / 4;
-  const halo = put(g, new THREE.SphereGeometry(0.8, 16, 12), T.glow, new THREE.Vector3(0.5, 3.92, 0), false);
+  const m = new Mesher();
+  m.post(C.iron, 0.16, 0.12, 0, 0.5, 0, 0, 10);
+  m.post(C.iron, 0.1, 0.08, 0.5, 4.2, 0, 0, 8);
+  m.rod(C.iron, 0.025, [0, 4.15, 0], [0.55, 4.15, 0], 5);
+  m.rod(C.iron, 0.02, [0, 3.7, 0], [0.4, 4.12, 0], 5);
+  m.add(new THREE.ConeGeometry(0.26, 0.2, 4).rotateY(Math.PI / 4).translate(0.5, 4.2, 0), C.iron);
+  for (const [x, z] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ] as const)
+    m.rod(C.iron, 0.012, [0.5 + x * 0.15, 3.73, z * 0.15], [0.5 + x * 0.15, 4.11, z * 0.15], 3);
+  m.box(C.iron, 0.34, 0.04, 0.34, 0.5, 3.72, 0);
+  g.add(meshOf(m.build(), T.props, 'lamp-post'));
+  const glass = meshOf(new THREE.BoxGeometry(0.28, 0.36, 0.28).translate(0.5, 3.92, 0), T.lantern, 'lantern', false);
+  g.add(glass);
+  const halo = meshOf(new THREE.SphereGeometry(0.8, 16, 12).translate(0.5, 3.92, 0), T.glow, 'halo', false);
   halo.renderOrder = 6;
-  const pool = put(g, new THREE.CircleGeometry(3.2, 32), T.pool, new THREE.Vector3(0.5, 0.03, 0), false);
-  pool.rotation.x = -Math.PI / 2;
+  g.add(halo);
+  const pool = meshOf(new THREE.CircleGeometry(3.2, 32).rotateX(-Math.PI / 2).translate(0.5, 0.03, 0), T.pool, 'pool', false);
   pool.renderOrder = 5;
+  g.add(pool);
 }
 
-function crate(T: ReturnType<typeof MAT>): THREE.Group {
-  const c = new THREE.Group();
-  put(c, new THREE.BoxGeometry(0.7, 0.48, 0.5), T.wood, new THREE.Vector3(0, 0.24, 0));
-  for (const y of [0.06, 0.42]) put(c, new THREE.BoxGeometry(0.72, 0.05, 0.52), M(0x5a4228), new THREE.Vector3(0, y, 0), false);
-  return c;
+/** One crate's geometry (planks and battens, the stencil), its foot at y = 0: 0.7 × 0.48 × 0.5. */
+let CRATE_GEO: THREE.BufferGeometry | undefined;
+export function m4CrateGeometry(): THREE.BufferGeometry {
+  if (CRATE_GEO) return CRATE_GEO;
+  const m = new Mesher();
+  crateBox(m, inner(), 0.7, 0.48, 0.5, [0, 0.24, 0]);
+  for (const y of [0.05, 0.43]) m.box(0x5a4228, 0.72, 0.05, 0.52, 0, y, 0);
+  CRATE_GEO = shared(m.build());
+  return CRATE_GEO;
+}
+export function m4PropsMaterial(): THREE.Material {
+  return MAT().props;
 }
 
 function buildStores(g: THREE.Group): void {
-  const T = MAT();
+  // Twenty-four crates as one instanced mesh: the stack shrinks as they go.
+  const mesh = new THREE.InstancedMesh(m4CrateGeometry(), MAT().props, 24);
+  mesh.name = 'stack';
+  mesh.castShadow = mesh.receiveShadow = true;
+  const mm = new THREE.Matrix4();
   for (let i = 0; i < 24; i++) {
-    const c = crate(T);
     const layer = Math.floor(i / 6);
     const k = i % 6;
-    c.position.set(-0.75 + (k % 3) * 0.75, layer * 0.5, -0.27 + Math.floor(k / 3) * 0.54);
-    c.name = `crate${i}`;
-    g.add(c);
+    mm.makeRotationY(((i * 7) % 3) * 0.04 - 0.04).setPosition(-0.75 + (k % 3) * 0.75, layer * 0.5, -0.27 + Math.floor(k / 3) * 0.54);
+    mesh.setMatrixAt(i, mm);
   }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  g.add(mesh);
 }
 
 function buildBucket(g: THREE.Group): void {
-  const T = MAT();
-  put(g, new THREE.CylinderGeometry(0.32, 0.24, 0.5, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0x9ea3a6, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide }), new THREE.Vector3(0, 0.25, 0));
-  put(g, new THREE.CircleGeometry(0.24, 16), T.galv, new THREE.Vector3(0, 0.02, 0)).rotation.x = -Math.PI / 2;
-  put(g, new THREE.TorusGeometry(0.32, 0.012, 4, 20, Math.PI), T.iron, new THREE.Vector3(0, 0.5, 0));
-  for (let i = 0; i < 5; i++) put(g, new THREE.SphereGeometry(0.08, 7, 5), T.potato, new THREE.Vector3(Math.cos(i * 1.3) * 0.12, 0.1, Math.sin(i * 1.3) * 0.12), false);
+  const m = new Mesher();
+  m.add(new THREE.CylinderGeometry(0.32, 0.24, 0.5, 16, 1, true).translate(0, 0.25, 0), C.steel);
+  m.add(new THREE.CylinderGeometry(0.31, 0.23, 0.5, 16, 1, true).scale(-1, 1, 1).translate(0, 0.25, 0), 0x7d8285);
+  m.add(new THREE.CircleGeometry(0.24, 16).rotateX(-Math.PI / 2).translate(0, 0.02, 0), C.steel);
+  m.add(new THREE.TorusGeometry(0.32, 0.012, 4, 20, Math.PI).translate(0, 0.5, 0), C.iron);
+  for (let i = 0; i < 5; i++) m.add(new THREE.SphereGeometry(0.08, 7, 5).translate(Math.cos(i * 1.3) * 0.12, 0.1, Math.sin(i * 1.3) * 0.12), C.potato);
+  g.add(meshOf(m.build(), MAT().props, 'bucket'));
 }
 
 /** The kinds this file draws. */
@@ -539,9 +1620,8 @@ export function buildM4Prop(p: Prop): THREE.Group {
   const g = new THREE.Group();
   switch (p.kind) {
     case 'submarine':
-      buildOutside(g, p);
       // handoff: m6. Under way (File 6) nobody goes below: her inside is not drawn.
-      if (!p.data?.['under_way']) buildInside(g);
+      buildSubmarine(g, p);
       break;
     case 'fuel_jetty':
       buildJetty(g, p);
@@ -552,9 +1632,12 @@ export function buildM4Prop(p: Prop): THREE.Group {
     case 'stores':
       buildStores(g);
       break;
-    case 'crate':
-      g.add(crate(MAT()));
+    case 'crate': {
+      const c = new THREE.Mesh(m4CrateGeometry(), MAT().props);
+      c.castShadow = c.receiveShadow = true;
+      g.add(c);
       break;
+    }
     case 'bucket':
       buildBucket(g);
       break;
@@ -562,7 +1645,10 @@ export function buildM4Prop(p: Prop): THREE.Group {
   return g;
 }
 
-/** What changes as the file goes on: the hatches, the samovar, the lever, the wheel, the stores. */
+const BOX = new THREE.Matrix4();
+const BOX2 = new THREE.Matrix4();
+
+/** What changes as the file goes on: the hatches, the samovar, the lever, the wheel, the stores; the crew's lamplight. */
 export function syncM4Prop(o: THREE.Object3D, p: Prop, dt: number): void {
   const d = p.data ?? {};
   if (p.kind === 'submarine') {
@@ -578,11 +1664,17 @@ export function syncM4Prop(o: THREE.Object3D, p: Prop, dt: number): void {
     if (lever) lever.rotation.x = d['lever'] ? 2.4 : 0.3;
     const wh = o.getObjectByName('machineWheel');
     if (wh) wh.visible = d['wheel'] !== false;
+    // The people below are lit by her lamps (rig.ts RIG_LAMP): a box round her rooms, in the world.
+    if (!d['under_way'] && o.parent) {
+      o.updateWorldMatrix(true, false);
+      BOX2.makeScale(INSIDE + 0.1, (BRIDGE - FLOOR) / 2 + 0.2, (24 + 20) / 2 + 0.2).setPosition(0, Y((FLOOR + BRIDGE) / 2), -2);
+      BOX.multiplyMatrices(o.matrixWorld, BOX2).invert();
+      RIG_LAMP.box.value.copy(BOX);
+      RIG_LAMP.colour.value.set(1.0, 0.8, 0.55).multiplyScalar(0.75);
+    }
   } else if (p.kind === 'stores') {
     const n = (d['n'] as number) ?? 24;
-    for (let i = 0; i < 24; i++) {
-      const c = o.getObjectByName(`crate${i}`);
-      if (c) c.visible = i < n;
-    }
+    const st = o.getObjectByName('stack') as THREE.InstancedMesh | undefined;
+    if (st) st.count = Math.max(0, Math.min(24, n));
   }
 }

@@ -344,6 +344,13 @@ class DirectSkeleton extends THREE.Skeleton {
  */
 export const RIG_WRAP = { value: 0.5 };
 
+/**
+ * Lamplight for rigged models inside a lit room that has no light source of its own (S-197's compartments): within
+ * `box` (a world-to-unit-box matrix: inside is |x|, |y|, |z| < 1) a model takes `colour` as extra diffuse light, so
+ * the crew are lit like the rooms they stand in. Black (the default) is off. The mission view resets it.
+ */
+export const RIG_LAMP = { box: { value: new THREE.Matrix4() }, colour: { value: new THREE.Vector3() } };
+
 /** One material for every rigged model: vertex colours, matt. Shared; never disposed with a batch. */
 let RIG_MATERIAL: THREE.MeshStandardMaterial | undefined;
 export function rigMaterial(): THREE.MeshStandardMaterial {
@@ -351,16 +358,28 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uRigWrap = RIG_WRAP;
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRigWrap;').replace(
+    shader.uniforms.uRigLampBox = RIG_LAMP.box;
+    shader.uniforms.uRigLamp = RIG_LAMP.colour;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRigWorld;')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRigWrap;\nuniform mat4 uRigLampBox;\nuniform vec3 uRigLamp;\nvarying vec3 vRigWorld;').replace(
       '#include <lights_fragment_end>',
       /* glsl */ `#include <lights_fragment_end>
 #if ( NUM_HEMI_LIGHTS > 0 )
 	float rigDown = 0.5 - 0.5 * dot( normal, hemisphereLights[ 0 ].direction );
 	reflectedLight.indirectDiffuse += hemisphereLights[ 0 ].skyColor * uRigWrap * mix( 0.3, 1.0, rigDown ) * BRDF_Lambert( material.diffuseColor );
-#endif`,
+#endif
+	if ( uRigLamp.x + uRigLamp.y + uRigLamp.z > 0.0 ) {
+		vec3 rigBox = ( uRigLampBox * vec4( vRigWorld, 1.0 ) ).xyz;
+		float rigIn = step( max( abs( rigBox.x ), max( abs( rigBox.y ), abs( rigBox.z ) ) ), 1.0 );
+		// From above (the lamps are under the deckhead), wrapping round.
+		float rigUp = 0.55 + 0.45 * normal.y;
+		reflectedLight.indirectDiffuse += uRigLamp * rigIn * rigUp * material.diffuseColor;
+	}`,
     );
   };
-  m.customProgramCacheKey = () => 'rig-wrap-2';
+  m.customProgramCacheKey = () => 'rig-wrap-3';
   RIG_MATERIAL = shared(m);
   return m;
 }
