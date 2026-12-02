@@ -4,7 +4,7 @@
  * The three routes flown with the player's inputs are in m1pilot.test.ts.
  */
 import { describe, expect, it } from 'vitest';
-import { ALERT_RUNGS, AlertLadder, AlertLevel, HEAT } from '../../src/gull/game/alert';
+import { ALERT_RUNGS, ALERT_TOP, AlertLadder, AlertLevel, HEAT } from '../../src/gull/game/alert';
 import { BENEATH_NOTICE, conspicuousness, type GullFacts } from '../../src/gull/game/conspicuous';
 import { CALM_GAZE_DEG, GuardState, VIGILANCE_GAZE_DEG, WARY_GAZE_DEG } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
@@ -15,6 +15,8 @@ import { M2, Mission2 } from '../../src/gull/game/m2';
 import type { Mission, Results } from '../../src/gull/game/mission';
 import { APPROACHES, ORDNANCE_CAP, approachOf, hitPoints, ordnanceScore } from '../../src/gull/game/scoring';
 import { dist, v3, type V3, type World } from '../../src/gull/game/world';
+import { STORY, line } from '../../src/gull/game/story';
+import { climbTo } from './climb';
 import { m1World } from './m1world';
 import { realTown } from './realtown';
 
@@ -119,7 +121,8 @@ function m1Unseen(): Results {
 
 /**
  * The review's farm: hit the sentry, and keep hitting him, a drop every two and a half seconds for as long as the
- * operation lasts (eleven at most); then down to the table for the dispatch, if it is still there.
+ * operation lasts (sixteen at most: with one incident one rung, it lasts about 34 s); then down to the table for the
+ * dispatch, if it is still there.
  */
 function m1Spam(): { r: Results; m: Mission1 } {
   const m = m1();
@@ -127,7 +130,7 @@ function m1Spam(): { r: Results; m: Mission1 } {
   s.jumpToStep(2);
   run(m, 0.5);
   farAway(m);
-  for (let i = 0; i < 11 && m.running && !m.completed; i++) {
+  for (let i = 0; i < 16 && m.running && !m.completed; i++) {
     bomb(m, s, 12);
     run(m, 2.5);
   }
@@ -449,11 +452,12 @@ describe('Ambient gulls, and "just a gull" as a system', () => {
 
 describe('The alert ladder', () => {
   it('climbs with incidents, cools by no more than a rung, and remembers', () => {
+    // Incidents a spell apart (each its own mistake: alert.ts, one incident, one rung).
     const a = new AlertLadder();
     expect(a.name).toBe('calm');
-    a.raise('question', HEAT.question);
+    a.raise('question', HEAT.question, 0);
     expect(a.level).toBe(AlertLevel.Suspicious);
-    a.raise('spotted', HEAT.spotted);
+    a.raise('spotted', HEAT.spotted, 10);
     expect(a.level).toBe(AlertLevel.Searching);
     expect(a.peak).toBe(AlertLevel.Searching);
     // A guard still stirred up: nothing cools.
@@ -464,14 +468,85 @@ describe('The alert ladder', () => {
     expect(a.level).toBe(AlertLevel.Suspicious);
     expect(a.heat).toBe(ALERT_RUNGS[1]);
     expect(a.peakName).toBe('searching');
-    a.raise('spotted', HEAT.spotted);
-    a.raise('spotted', HEAT.spotted);
+    a.raise('spotted', HEAT.spotted, 500);
+    a.raise('spotted', HEAT.spotted, 510);
     expect(a.level).toBe(AlertLevel.Alarmed);
     expect(a.toppedOut).toBe(false);
-    a.raise('spotted', HEAT.spotted);
+    a.raise('spotted', HEAT.spotted, 520);
     expect(a.toppedOut).toBe(true);
     expect(a.log.length).toBe(5);
+    expect(a.incidents).toBe(5);
     expect(a.seconds[1]!).toBeGreaterThan(100);
+  });
+
+  it('one incident, one rung: however many raise it in the spell, the ladder climbs one rung at most', () => {
+    const a = new AlertLadder();
+    // Three men see the same gull, and a fourth wonders, within the spell: one incident, one rung.
+    for (const [k, t] of [['spotted', 0], ['spotted', 0.5], ['question', 1], ['spotted', 3.9]] as const) a.raise(k, HEAT[k], t);
+    expect(a.incidents).toBe(1);
+    expect(a.level).toBe(AlertLevel.Suspicious);
+    expect(a.heat).toBe(ALERT_RUNGS[2] - 1);
+    expect(a.log.length).toBe(4);
+    expect(a.incident!.kinds).toEqual(['spotted', 'question']);
+    expect(a.hasHad('spotted', 2)).toBe(true);
+    expect(a.hasHad('spotted', 4.1)).toBe(false);
+    // The spell is fixed from the first raise: one more just after it is a new incident, and the next rung.
+    a.raise('hit', HEAT.hit[0], 4);
+    expect(a.incidents).toBe(2);
+    expect(a.level).toBe(AlertLevel.Searching);
+    // From "searching" an incident can reach "alarmed", never the top, whatever is raised in it.
+    a.raise('spotted', 100, 9);
+    a.raise('spotted', 100, 12);
+    expect(a.level).toBe(AlertLevel.Alarmed);
+    expect(a.toppedOut).toBe(false);
+    expect(a.heat).toBe(ALERT_TOP - 1);
+    // Only a separate mistake made on "alarmed" tops it out.
+    a.raise('call', HEAT.call, 13.1);
+    expect(a.toppedOut).toBe(true);
+    expect(a.incidents).toBe(4);
+  });
+
+  it('one incident, one rung, in a mission: two men see the gull at once; one banner, one rung, both counted', () => {
+    const m = m1();
+    farAway(m);
+    run(m, 1);
+    m.takeEvents();
+    m.onGuardAlert(m.sentry);
+    m.onGuardAlert(m.watch.corporal);
+    const ev = m.takeEvents();
+    expect(m.stats.spotted).toBe(2);
+    expect(m.alert.incidents).toBe(1);
+    expect(m.alert.level).toBe(AlertLevel.Suspicious);
+    expect(ev.filter((e) => e.type === 'banner' && e.text === 'SPOTTED').length).toBe(1);
+    expect(ev.filter((e) => e.type === 'banner' && e.text.startsWith('ALERT')).length).toBe(1);
+    // A question from a soldier in the same spell is counted, and adds no banner and no rung.
+    const q = m.stats.questions;
+    m.onGuardState(m.sentry, GuardState.Routine, GuardState.Suspicious);
+    expect(m.stats.questions).toBe(q + 1);
+    expect(m.takeEvents().some((e) => e.type === 'banner')).toBe(false);
+    expect(m.alert.level).toBe(AlertLevel.Suspicious);
+    // Once the spell is over, the next is a new incident and the next rung.
+    run(m, 4.1);
+    m.onGuardAlert(m.sentry);
+    expect(m.alert.incidents).toBe(2);
+    expect(m.alert.level).toBe(AlertLevel.Searching);
+  });
+
+  it('Mother warns at "alarmed", the last rung before the top, in every file that has a top', () => {
+    const m = m1();
+    farAway(m);
+    const said: string[] = [];
+    climbTo(m, AlertLevel.Searching);
+    m.takeEvents();
+    climbTo(m, AlertLevel.Alarmed, false);
+    for (const e of m.takeEvents()) if (e.type === 'radio') said.push(e.text);
+    expect(said).toContain(line('m1.alarmed'));
+    expect(m.alert.toppedOut).toBe(false);
+    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] as const) {
+      const b = STORY[f].radio.find((r) => r.id === `${f}.alarmed`);
+      expect(b, f).toBeDefined();
+      expect(b!.lines[0]!.speaker).toBe('mother');
+    }
   });
 
   it('Mission 1, suspicious: the sentry looks higher, and checks the sky before he moves on', () => {
@@ -509,7 +584,7 @@ describe('The alert ladder', () => {
     expect(c.offDuty).toBe(true);
     expect(c.watches(table)).toBe(false);
     expect(Math.hypot(c.pos.e - M1.kitchen.e, c.pos.n - M1.kitchen.n)).toBeLessThan(4);
-    m.raiseAlert('script', 50);
+    climbTo(m, AlertLevel.Searching);
     expect(m.alert.level).toBe(AlertLevel.Searching);
     expect(m.watch.posted).toBe(true);
     expect(c.offDuty).toBe(false);
@@ -538,7 +613,7 @@ describe('The alert ladder', () => {
     const m = m1();
     const s = m.sentry;
     farAway(m);
-    m.raiseAlert('script', 80);
+    climbTo(m, AlertLevel.Alarmed);
     expect(m.alert.level).toBe(AlertLevel.Alarmed);
     expect(run(m, 60, {}, () => m.dispatch.covered)).toBe(true);
     expect(m.watch.weight.visible).toBe(true);
@@ -563,7 +638,7 @@ describe('The alert ladder', () => {
     run(m, 5);
     expect(m.watch.courierPhase).toBe('lunch');
     expect(m.deadlineLeft).toBeGreaterThan(500);
-    m.raiseAlert('script', 100);
+    climbTo(m, 4);
     expect(m.alert.toppedOut).toBe(true);
     expect(m.watch.courierRecalled).toBe(true);
     expect(m.watch.courierPhase).toBe('returning');
@@ -588,7 +663,7 @@ describe('The alert ladder', () => {
     m.interact();
     expect(m.beak).toBe(m.dispatch);
     farAway(m);
-    m.raiseAlert('script', 100);
+    climbTo(m, 4);
     run(m, 25);
     expect(m.watch.courierPhase).toBe('at_table');
     expect(m.outcome).toBe('complete');
@@ -627,7 +702,7 @@ describe('People hear each other, and the gull', () => {
     const s = m.sentry;
     const c = m.watch.corporal;
     farAway(m);
-    m.raiseAlert('script', 50);
+    climbTo(m, AlertLevel.Searching);
     run(m, 25, {}, () => c.state === GuardState.Routine);
     const questions = m.stats.questions;
     // The sentry is hit for the third time: he knows, and whistles.

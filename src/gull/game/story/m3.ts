@@ -122,6 +122,11 @@ export const M3_STORY: FileStory = {
       when: 'The party reaches boat nine with the tin still aboard, or Lockdown.',
       lines: [say('mother', 'They have the tin. Come home, Scrumpy. There’s nothing in it they can use.', 'urgent'), say('mother', 'There is one thing in it they can’t use either. Come home.')],
     },
+    {
+      id: 'm3.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one incident away.',
+      lines: [say('mother', 'They are alarmed, Scrumpy. One more fuss and the party goes straight to the Dorothy May, list or no list.', 'urgent')],
+    },
   ],
 
   barks: [

@@ -114,6 +114,7 @@ export class Mission1 extends Mission {
 
   protected setup(): void {
     this.id = 'm1';
+    this.alarmedBeat = 'm1.alarmed';
     this.title = M1_STORY.title;
     this.parTime = 300;
     const W = this.world;

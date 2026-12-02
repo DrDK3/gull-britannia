@@ -114,6 +114,11 @@ export const M4_STORY: FileStory = {
       when: 'The hatch shuts with the wheel aboard, or Lockdown: the gull is put out on the quay in a bucket.',
       lines: [say('mother', 'They’ve put you out on the quay in a bucket. The wheel stayed aboard. Come home.'), say('mother', 'The Committee will want the bucket accounted for.')],
     },
+    {
+      id: 'm4.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one incident away.',
+      lines: [say('mother', 'They are ready to shut the hatches, Scrumpy. One more fuss and they will, with whatever is inside.', 'urgent')],
+    },
   ],
 
   barks: [

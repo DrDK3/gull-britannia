@@ -106,7 +106,14 @@ export const M1_STORY: FileStory = {
     // The alert ladder and the courier's clock (m1watch.ts).
     { id: 'm1.alert_suspicious', when: 'The ladder first reaches “suspicious”.', lines: [say('mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.')] },
     { id: 'm1.corporal', when: 'The ladder reaches “searching”: the corporal is posted.', lines: [say('mother', 'They’ve called out the corporal. Two pairs of eyes on that table. Wait for both to turn.', 'urgent')] },
-    { id: 'm1.cover', when: 'The ladder reaches “alarmed”: the sentry will weigh the dispatch down.', lines: [say('mother', 'He means to weigh the dispatch down with his mug. The first pull will only knock it off, and not quietly.')] },
+    {
+      id: 'm1.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): a warning; and the sentry will weigh the dispatch down.',
+      lines: [
+        say('mother', 'They are alarmed, Scrumpy. One more fuss and they send for the courier, lunch or no lunch.', 'urgent'),
+        say('mother', 'He means to weigh the dispatch down with his mug. The first pull will only knock it off, and not quietly.'),
+      ],
+    },
     { id: 'm1.courier_recalled', when: 'The ladder tops out: the courier is sent for.', lines: [say('mother', 'They have sent for the courier. If the dispatch is on that table when he arrives, it leaves with him.', 'urgent')] },
     { id: 'm1.courier_bill', when: 'Two minutes before the courier is due, the dispatch still on the table.', lines: [say('mother', 'The courier has asked for his bill. Two minutes, Scrumpy, and that dispatch is back in his satchel.', 'urgent')] },
     { id: 'm1.courier_walking', when: 'The courier sets off down the lane, the dispatch still on the table.', lines: [say('mother', 'He’s walking back down the lane. Now, or not at all.', 'urgent')] },

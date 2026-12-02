@@ -114,10 +114,11 @@ describe('File 3, flown by a pilot with the player’s inputs only, on the real 
     const r = p.results;
     expect(r, story(f)).toBeDefined();
     expect(r!.outcome).toBe('compromised');
-    expect(f.reads.length, story(f)).toBe(4);
+    // One incident, one rung (alert.ts): a read after the ladder has cooled climbs one rung, not back to its own; five.
+    expect(f.reads.length, story(f)).toBe(5);
     expect(m.watch.lockdown).toBe(true);
     expect(m.alert.peak).toBe(3);
-    // Four reads take two sweeps of the glass or so; the review well before the clock's 9.7 minutes.
+    // Five reads take a few sweeps of the glass; the review well before the clock's 9.7 minutes.
     expect(f.reads[3]! - f.reads[0]!).toBeGreaterThan(40);
     expect(r!.time).toBeLessThan(300);
     expect(r!.remarks.some((x) => /wireless ring has been identified/.test(x))).toBe(true);

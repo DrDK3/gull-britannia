@@ -135,6 +135,11 @@ export const M2_STORY: FileStory = {
       when: 'Not yet built. Lockdown: Voronova takes the Order indoors.',
       lines: [say('mother', 'She’s taken the Order indoors under her arm. Break off, Bomber lead.', 'urgent'), say('mother', 'Mrs Wimbush is following it to a window. I did not ask her to. One doesn’t.')],
     },
+    {
+      id: 'm2.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission).',
+      lines: [say('mother', 'Every man on that Embankment is looking up, Bomber lead. One more fuss and they will be looking at you.', 'urgent')],
+    },
   ],
 
   barks: [

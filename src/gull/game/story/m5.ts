@@ -111,6 +111,11 @@ export const M5_STORY: FileStory = {
       when: 'Netted, the exchange broken, the film gone on the train, or Lockdown.',
       lines: [say('mother', 'That’s that. The Marshal has let the skipper go regardless. He wanted his tea.'), say('mother', 'Come home, Scrumpy.')],
     },
+    {
+      id: 'm5.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one incident away.',
+      lines: [say('mother', 'The Adjutant is closing her protocol. One more fuss and the dog goes into Krull’s arms for good.', 'urgent')],
+    },
   ],
 
   barks: [

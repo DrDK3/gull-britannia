@@ -17,6 +17,7 @@ import { netAt } from '../../src/gull/game/nets';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M3_STORY, line } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
+import { climbTo } from './climb';
 import { realTown } from './realtown';
 
 const DT = 1 / 60;
@@ -178,7 +179,8 @@ describe('File 3: the tower’s glass', () => {
       levels.push(m.alert.level);
       // The glass looks away, and comes back.
       m.spotter.hold(v3(-370, 392, 17), 1, 'the hotel roof');
-      run(m, 1.2);
+      // Long enough that each read is a separate incident (alert.ts: one incident, one rung).
+      run(m, 2.2);
     }
     expect(m.spotter.reads).toBe(4);
     expect(levels).toEqual([1, 2, 3, 3]);
@@ -308,7 +310,7 @@ describe('File 3: the list and its clock', () => {
     expect(m.watch.pendingSkips).toBe(1);
     run(m, 60, {}, () => m.watch.boat > 1);
     expect(m.watch.boat).toBe(3);
-    m.raiseAlert('script', 100);
+    climbTo(m, 4);
     expect(m.watch.lockdown).toBe(true);
     expect(m.watch.boat).toBe(DOROTHY);
     expect(m.watch.pieceArmed).toBe(true);

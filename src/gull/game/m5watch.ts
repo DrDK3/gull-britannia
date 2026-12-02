@@ -524,8 +524,7 @@ export class M5Watch implements StealthDirector {
   onAlertLevel(level: AlertLevelId, prev: AlertLevelId): void {
     if (level <= prev) return;
     if (level >= AlertLevel.Searching) this.voronova.say(pool('m5', 'voronova').alarmed[2]!, 3);
-    // The warning before Lockdown.
-    if (level >= AlertLevel.Alarmed) this.m.toast('The Adjutant is closing her protocol. One more fuss and the dog goes into Krull’s arms for good.', 'bad');
+    // The warning before Lockdown is Mother's: the base mission says `m5.alarmed`.
   }
 
   /** Lockdown: the dog in Krull's arms until the train, and the protocol is off. */

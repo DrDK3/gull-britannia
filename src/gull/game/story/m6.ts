@@ -127,6 +127,11 @@ export const M6_STORY: FileStory = {
       when: 'The ferry leaves without Borovsky, or the key never reaches the castle.',
       lines: [say('mother', 'Never mind. The Marshal will see to the boy, and the boom was only ever a gesture.'), say('mother', 'Leave the ring in the pot. Thank you, Scrumpy.')],
     },
+    {
+      id: 'm6.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one sighting away.',
+      lines: [say('mother', 'They are alarmed, Scrumpy. One more sighting and the garrison shuts everything. Go low and go quiet. It passes.', 'urgent')],
+    },
   ],
 
   barks: [

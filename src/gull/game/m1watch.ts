@@ -195,10 +195,8 @@ export class M1Watch implements StealthDirector {
       c.setRoutine(this.watchRoutine());
       m.sayLine('m1.corporal');
     }
-    if (level >= AlertLevel.Alarmed && !this.coverOrdered) {
-      this.coverOrdered = true;
-      m.sayLine('m1.cover');
-    }
+    // Mother says so with her warning (the base mission's `m1.alarmed`).
+    if (level >= AlertLevel.Alarmed && !this.coverOrdered) this.coverOrdered = true;
   }
 
   onAlertTop(): void {

@@ -308,6 +308,7 @@ export class Mission6 extends Mission {
 
   protected setup(): void {
     this.id = 'm6';
+    this.alarmedBeat = 'm6.alarmed';
     this.title = M6_STORY.title;
     this.parTime = 840;
     // The scenery's own ferries are today's: the mission draws 1967's last ferry, and the river boats that berth at the
@@ -1703,10 +1704,7 @@ export class Mission6 extends Mission {
 
   private directorFor(): StealthDirector {
     return {
-      onAlertLevel: (level, prev) => {
-        if (level <= prev) return;
-        if (level >= 3) this.toast('Alarmed. One more sighting and the garrison shuts everything. Go low, go quiet: it passes.', 'bad');
-      },
+      // The warning at "alarmed" is Mother's: the base mission says `m6.alarmed`.
       onAlertTop: () => {
         this.sayAloud('voronova', pool('m6', 'voronova').alarmed[0]!, 3);
         this.lost('lockdown');
