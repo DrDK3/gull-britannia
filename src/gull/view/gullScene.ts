@@ -21,6 +21,7 @@ import type { DartScene, DartUpdate } from '../../render/dart';
 import { daylight } from '../../sim/env/sun';
 import { FOG, FOG_DENSITY, FOG_DENSITY_DART, FOG_OVERCAST, NIGHT, SKY_GAIN, readHorizon, sunVector, type SceneWeather } from '../../render/scene';
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
+import type { Room } from '../game/world';
 
 export type GullCamera = 'chase' | 'first' | 'scenic' | 'orbit' | 'free';
 export const GULL_CAMERAS: GullCamera[] = ['chase', 'first', 'scenic', 'orbit'];
@@ -52,6 +53,8 @@ export interface GullPose {
   tumbling: boolean;
   /** Wingmen on the wing: the chase camera pulls back so they are in view. */
   wide?: boolean;
+  /** The room the gull is in (a submarine's compartment, world.ts Room): the chase camera stays inside it. */
+  room?: Room;
 }
 
 export interface GullSceneEnv {
@@ -397,6 +400,9 @@ export class GullScene {
       this.lastPuffs = env.puffs;
       this.water.setPuffsNE(env.puffs ?? []);
     }
+    // Inside a room the river is outside the walls: its surface (which may lie above the floor) is not drawn.
+    const indoors = !!g?.room && this.mode !== 'free';
+    this.water.mesh.visible = this.water.farMesh.visible = !indoors;
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(g?.n ?? 0, g?.e ?? 0), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
     if (this.graphics.atmosphere && this.horizon) this.updateFogColour();
@@ -423,6 +429,24 @@ export class GullScene {
     } else this.renderer.render(this.scene, this.camera);
   }
 
+  private roomId = '';
+
+  /** Bring a point (scene coordinates) inside a room's walls, floor and deckhead, with a little room to spare. */
+  private clampToRoom(p: THREE.Vector3, r: Room): void {
+    const e = p.x;
+    const n = -p.z;
+    const h = p.y + this.waterLevel;
+    const s = Math.sin(r.yaw);
+    const k = Math.cos(r.yaw);
+    const de = e - r.e;
+    const dn = n - r.n;
+    const m = 0.3;
+    const a = Math.max(-r.halfLen + m, Math.min(r.halfLen - m, de * s + dn * k));
+    const c = Math.max(-r.halfWid + m, Math.min(r.halfWid - m, de * k - dn * s));
+    const hh = Math.max(r.h0 + 0.5, Math.min(r.h1 - 0.25, h));
+    p.set(r.e + a * s + c * k, hh - this.waterLevel, -(r.n + a * k - c * s));
+  }
+
   private updateCamera(g: GullPose, env: GullSceneEnv): void {
     const dt = env.frameDt;
     const reduced = this.reducedMotion || this.systemReduced;
@@ -443,8 +467,13 @@ export class GullScene {
       // Over the shoulder while scouting: a little to the right.
       if (scout) target.add(new THREE.Vector3(Math.cos(g.yaw), 0, Math.sin(g.yaw)).multiplyScalar(0.35));
       const desired = target.clone().addScaledVector(look, -distance).add(new THREE.Vector3(0, 0.45 + distance * 0.1, 0));
+      // In a room: keep the camera inside its walls (they are solids the height grid knows nothing of), a little wider.
+      if (g.room) {
+        this.clampToRoom(desired, g.room);
+        wantFov += 8;
+      }
       // Keep the camera out of roofs and hills.
-      if (env.groundAt) {
+      else if (env.groundAt) {
         const surface = (p: THREE.Vector3) => env.groundAt!(p.x, -p.z) - this.waterLevel;
         // A roof slope or a bank rising behind the gull (perched on a gutter, say): ride up over it, keeping the
         // distance. Pulling in instead would put the camera inside the gull.
@@ -463,7 +492,9 @@ export class GullScene {
         }
       }
       // Firm but not rigid: the camera trails a little behind turns (and jumps there when far off, as at the start).
-      const k = this.blend || this.camera.position.distanceTo(desired) > 25 ? 1 : 1 - Math.exp(-14 * dt);
+      const roomId = g.room?.id ?? '';
+      const k = this.blend || roomId !== this.roomId || this.camera.position.distanceTo(desired) > 25 ? 1 : 1 - Math.exp(-14 * dt);
+      this.roomId = roomId;
       this.camera.position.lerp(desired, k);
       const aim = target.clone().addScaledVector(look, 8);
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);

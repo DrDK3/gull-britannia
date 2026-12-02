@@ -1,0 +1,530 @@
+/**
+ * Mission 4's people and its clock: the stores, the crew below, the Marshal on the casing.
+ *
+ * - The clock is the stores. Twenty-four crates come along the jetty by a chain of six soldiers; Pte Borovsky, the
+ *   casing watch, takes each at the end of the plank (his back to the hatch: the window), walks it to the hatch, counts
+ *   it aloud and hands it down. About twenty seconds a crate, eight minutes in all. When the last is down the hatch is
+ *   shut for the inspection: if the wheel is still aboard then, the operation is Compromised.
+ * - Each rung the alert ladder climbs hurries the stores: two crates at the next hand-down. At the top (Lockdown) the
+ *   hatches are shut at once.
+ * - Below, two ratings take each crate off the ramp and stow it in the tubes (in step with Borovsky, so that when he
+ *   has his back to the hatch they have theirs to it); Golubev listens at his set with his eyes shut and goes to the
+ *   control room to report a bearing; the captain at his periscope and his chart; Kptlt Krull reads the valves'
+ *   labels; the helmsman; the cook; a man at the mess table writing home.
+ * - The samovar knocked over: everybody below goes aft to the galley for twenty seconds, Golubev included.
+ * - The lever marked ALARM: everybody below goes up on deck, in vests, for thirty seconds.
+ * - The Marshal and Col. Grushkov come along the pontoon with four crates to go; on the casing the Marshal asks
+ *   Borovsky whether he is happy (always). If the crew are on deck in their vests just then, he salutes them.
+ *
+ * DOM-free.
+ */
+import { AlertLevel, type AlertLevelId } from './alert';
+import { Guard, GuardState, type DistractionStep, type RoutineStep } from './guard';
+import { ItemState } from './items';
+import type { Mission4 } from './m4';
+import { CHAIN, DECK, FLOOR, FRAME, PLANK, SPOT, STORES, JETTY } from './m4boat';
+import type { Npc, Prop, StealthDirector } from './mission';
+import { GENERIC_BARKS, M4_STORY, guardLines, pool, remark } from './story';
+import { v3, type BoxSolid, type V3 } from './world';
+
+/** Crates to go down, and about how long each takes (s). */
+export const CRATES = 24;
+export const CYCLE = 20;
+/** How long the crew stay on deck for the alarm, and aft for the tea (s). */
+export const ON_DECK = 30;
+export const TEA_TIME = 20;
+/** The Marshal sets off with this many crates to go; his question takes this long (s). */
+export const MARSHAL_AT = 4;
+export const PIECE_TIME = 16;
+/** Borovsky's round: takes the crate at the plank, hands it down, watches the hatch. */
+const TAKES = 0;
+const HANDS = 1;
+const WATCHES = 2;
+
+const NUMBERS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two', 'Twenty-three', 'Twenty-four'];
+
+/** A point in the boat's frame as a routine step. */
+const at = (p: { a: number; c: number }) => FRAME.at(p.a, p.c);
+/** Facing along (da) and across (dc) the boat. */
+const face = (da: number, dc: number) => FRAME.heading(da, dc);
+const BOW = face(1, 0);
+const AFT = face(-1, 0);
+const PORT = face(0, -1);
+const STBD = face(0, 1);
+
+export class M4Watch implements StealthDirector {
+  borovsky!: Guard;
+  chain: Guard[] = [];
+  /** Everybody below (the captain, Golubev and Krull among them). */
+  crew: Guard[] = [];
+  chaikin!: Guard;
+  golubev!: Guard;
+  krull!: Guard;
+  ratings: Guard[] = [];
+  /** Men up on deck (the alarm), and their places there. */
+  readonly onDeck = new Set<Guard>();
+  marshal!: Npc;
+  grushkov!: Npc;
+  /** The stores: crates still to go down, handed down so far, hurried by the ladder. */
+  crates = CRATES;
+  handed = 0;
+  pendingSkips = 0;
+  lastHandDown = 0;
+  /** The hatch is shut (the last crate, or Lockdown); Lockdown. */
+  hatchShut = false;
+  lockdown = false;
+  /** The Marshal: on his way; on the casing; his question; the vests. */
+  marshalSet = false;
+  marshalArrived = false;
+  pieceStarted = false;
+  pieceT = 0;
+  vestsPlayed = false;
+  /** The tea and the alarm, while they last. */
+  teaLeft = 0;
+  alarmLeft = 0;
+  /** The stacked stores on the jetty, and the crate Borovsky is carrying. */
+  stores!: Prop;
+  carried!: Prop;
+  private storesSolid!: BoxSolid;
+  private arrived = -1;
+  private marshalPath: V3[] = [];
+  private grushkovPath: V3[] = [];
+  private ratingRound: RoutineStep[][] = [];
+
+  constructor(private readonly m: Mission4) {
+    this.setup();
+  }
+
+  // ------------------------------------------------------------------ the cast
+
+  private setup(): void {
+    const m = this.m;
+    // Pte Borovsky, the casing watch: the plank's end, the hatch, the hatch again with his mug.
+    const b = new Guard('borovsky', 'Pte. Borovsky', m, m.rng);
+    b.label = 'the casing watch';
+    b.viewRange = 10;
+    b.fovDeg = 110;
+    b.walkSpeed = 1.8;
+    b.canThrow = false;
+    // The wind is in his ears and he is counting: only a thing right at his boots is heard as such.
+    b.hearing = 1.2;
+    b.groundOverride = () => DECK;
+    const pe = at(SPOT.plankEnd);
+    const hs = at(SPOT.hatchSide);
+    b.area = { eMin: Math.min(pe.e, hs.e) - 3, eMax: Math.max(pe.e, hs.e) + 3, nMin: Math.min(pe.n, hs.n) - 3, nMax: Math.max(pe.n, hs.n) + 3 };
+    b.routine = [
+      { ...pe, yaw: STBD, wait: 2.4, anim: 'idle', label: 'takes a crate at the plank, his back to the hatch' },
+      { ...hs, yaw: PORT, wait: 3, anim: 'point', label: 'counts it, and hands it down' },
+      { ...hs, yaw: PORT, wait: 9.2, anim: 'sip', label: 'watches the hatch, with his tea', tell: { before: 1.5, say: 'Next one.' } },
+    ];
+    b.routineText = b.routineLabels().join(' · ');
+    b.lines = { ...b.lines, ...guardLines(pool('m4', 'borovsky')) };
+    this.borovsky = m.addGuard(b);
+    // A gull in the hatch is in his charge: the hatchway is a cordon to him (the crew judge for themselves).
+    const hatch = at(SPOT.hatch);
+    m.restricted.push({ e: hatch.e, n: hatch.n, h: FLOOR, radius: 1.15, height: DECK + 1.2 - FLOOR, label: 'the hatch' });
+
+    // The stores chain: six soldiers along the jetty, turning together to take and pass.
+    CHAIN.forEach((p, i) => {
+      const s = new Guard(`chain${i + 1}`, i === 5 ? 'Pte. Osipov' : `Pte. ${['Lapin', 'Kulik', 'Belov', 'Titov', 'Zotov'][i]}`, m, m.rng);
+      s.label = 'the stores chain';
+      s.viewRange = 9;
+      s.fovDeg = 90;
+      s.canThrow = false;
+      s.groundOverride = () => DECK;
+      const q = at(p);
+      s.area = { eMin: q.e - 2, eMax: q.e + 2, nMin: q.n - 2, nMax: q.n + 2 };
+      s.routine = [
+        { ...q, yaw: AFT, wait: 10, anim: 'idle', label: 'takes a crate from behind' },
+        { ...q, yaw: BOW, wait: 10, anim: 'point', label: 'passes it on' },
+      ];
+      s.routineText = s.routineLabels().join(' · ');
+      s.lines = { ...s.lines, ...guardLines(GENERIC_BARKS.garrison) };
+      this.chain.push(m.addGuard(s));
+    });
+
+    // Below.
+    const crew = (id: string, name: string, label: string, steps: RoutineStep[], lines = guardLines(GENERIC_BARKS.crew)) => {
+      const g = new Guard(id, name, m, m.rng);
+      g.style = 'sailor';
+      g.label = label;
+      g.viewRange = 7;
+      g.fovDeg = 110;
+      g.walkSpeed = 1.8;
+      g.canThrow = false;
+      // Below, what a man hears is the steel's business (Mission4.steel): only a thing brushing past him is heard as such.
+      g.hearing = 1;
+      g.groundOverride = () => (this.onDeck.has(g) ? DECK : FLOOR);
+      const lo = FRAME.at(-20, -1.6);
+      const hi = FRAME.at(24, 1.6);
+      g.area = { eMin: Math.min(lo.e, hi.e), eMax: Math.max(lo.e, hi.e), nMin: Math.min(lo.n, hi.n), nMax: Math.max(lo.n, hi.n) };
+      g.routine = steps;
+      g.routineText = g.routineLabels().join(' · ');
+      g.lines = { ...g.lines, ...lines };
+      this.crew.push(m.addGuard(g));
+      return g;
+    };
+    this.chaikin = crew('chaikin', 'Capt. Chaikin', 'the captain', [
+      { ...at(SPOT.captain), yaw: BOW, wait: 16, anim: 'look_around', label: 'at the periscope, his eyes to it' },
+      { ...at(SPOT.chartTable), yaw: PORT, wait: 9, anim: 'read', label: 'at the chart table' },
+    ], guardLines(pool('m4', 'chaikin')));
+    this.chaikin.style = 'officer';
+    const door = at(SPOT.officeDoor);
+    this.golubev = crew('golubev', 'Michman Golubev', 'the wireless operator', [
+      { ...at(SPOT.set), yaw: PORT, wait: 32, anim: 'read', label: 'listens at his set, eyes shut' },
+      { ...door, yaw: AFT, wait: 0.05, label: 'out of the office' },
+      { ...at({ a: -11.0, c: -0.4 }), yaw: AFT, wait: 8, anim: 'point', label: 'reports a bearing to the captain', say: pool('m4', 'golubev').calm[1] },
+      { ...door, yaw: BOW, wait: 0.05, label: 'back to his set' },
+    ], guardLines(pool('m4', 'golubev')));
+    this.krull = crew('krull', 'Kptlt Krull', 'the German liaison', [
+      { ...at(SPOT.valves), yaw: STBD, wait: 18, anim: 'read', label: 'reads a valve’s label' },
+      { ...at(SPOT.wardroomDoor), yaw: AFT, wait: 4, anim: 'point', label: 'tells the passage what it says', say: pool('m4', 'krull').calm[1] },
+      { ...at(SPOT.gauge), yaw: STBD, wait: 8, anim: 'read', label: 'reads a gauge for the captain' },
+    ], guardLines(pool('m4', 'krull')));
+    this.krull.style = 'officer';
+    // The two at the tubes: off the ramp, round it to starboard, into the tubes (and back when Borovsky hands down).
+    const via = at({ a: 19.9, c: 1.2 });
+    for (const [i, tube] of [SPOT.tubes, SPOT.tubes2].entries()) {
+      const foot = at({ a: SPOT.rampFoot.a, c: SPOT.rampFoot.c + (i ? -0.55 : 0.45) });
+      const round: RoutineStep[] = [
+        { ...foot, yaw: BOW, wait: 4, anim: 'idle', label: 'takes the crate off the ramp', watch: true },
+        { ...via, yaw: BOW, wait: 0.05, label: 'forward' },
+        { ...at(tube), yaw: BOW, wait: 60, anim: 'scrub', label: 'stows it in the tubes, his back to the ramp' },
+      ];
+      this.ratingRound.push(round);
+      this.ratings.push(crew(`rating${i + 1}`, i ? 'Matros Pavlov' : 'Matros Kotov', 'the forward torpedo room', round));
+    }
+    crew('mess', 'Matros Ilyin', 'the crew space', [
+      { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 20, anim: 'read', label: 'writes home at the mess table' },
+      { ...at({ a: 8.4, c: -0.3 }), yaw: PORT, wait: 6, anim: 'stretch', label: 'reads it back to himself' },
+    ]);
+    crew('helm', 'Starshina Sokol', 'the control room', [
+      { ...at(SPOT.helm), yaw: STBD, wait: 14, anim: 'idle', label: 'at the planes' },
+      { ...at({ a: -13.2, c: 0.5 }), yaw: AFT, wait: 5, anim: 'look_around', label: 'looks aft, into the galley' },
+    ]);
+    crew('cook', 'Kok Zhukov', 'the galley', [
+      { ...at(SPOT.stove), yaw: STBD, wait: 13, anim: 'scrub', label: 'at the stove, his back to the samovar', tell: { before: 1.2, say: 'Tea.' } },
+      { ...at({ a: -17.3, c: -0.35 }), yaw: PORT, wait: 5, anim: 'sip', label: 'pours tea at the samovar' },
+    ]);
+
+    // The Marshal and the Colonel, at the College until they set off.
+    const C = { e: -752, n: 1009 };
+    this.marshal = { id: 'general', style: 'officer', pos: v3(C.e, C.n, m.world.groundAt(C.e, C.n)), yaw: 0, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    this.grushkov = { id: 'grushkov', style: 'officer', pos: v3(C.e + 1, C.n, m.world.groundAt(C.e, C.n)), yaw: 0, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    m.npcs.push(this.marshal, this.grushkov);
+
+    // The stores on the jetty, and the crate in Borovsky's arms.
+    const st = at(STORES);
+    this.storesSolid = FRAME.box(STORES.a - 1.1, STORES.a + 1.1, STORES.c - 1.1, STORES.c + 1.1, DECK, DECK + this.stackHeight(), 'stores');
+    this.stores = m.addProp({ id: 'stores', kind: 'stores', pos: v3(st.e, st.n, DECK), yaw: FRAME.yaw, data: { n: this.crates }, solids: [{ solid: this.storesSolid, dh0: 0, dh1: 0 }] });
+    this.carried = m.addProp({ id: 'crate', kind: 'crate', pos: v3(pe.e, pe.n, DECK + 1), yaw: FRAME.yaw, visible: false });
+    this.syncStores();
+    m.deadline = { label: m.cratesToast(this.crates), clock: '21.26', at: 480 };
+  }
+
+  /** The stack's height for the crates left (m): layers of six, half a metre each. */
+  private stackHeight(): number {
+    return 0.5 * Math.ceil(Math.max(this.crates - 1, 0) / 6);
+  }
+
+  private syncStores(): void {
+    const h = this.stackHeight();
+    this.storesSolid.h1 = DECK + Math.max(h, 0.01);
+    this.stores.data = { n: Math.max(this.crates - 1, 0) };
+    const p = this.m.perches.find((x) => x.id === 'crates');
+    if (p) p.pos.h = DECK + h;
+  }
+
+  /** The captain has his eyes to the periscope: he sees nothing else. */
+  atPeriscope(): boolean {
+    const c = this.chaikin;
+    return c.state === GuardState.Routine && c.routine[c.routineStep]?.anim === 'look_around' && c.routineStep === 0 && c.atStep && c.routine.length === 2;
+  }
+
+  /** Golubev is at his set with his headphones on: eyes shut, ears wide open. */
+  golubevListening(): boolean {
+    const g = this.golubev;
+    return g.state === GuardState.Routine && g.routineStep === 0 && g.atStep;
+  }
+
+  // ------------------------------------------------------------------ each step
+
+  tick(dt: number): void {
+    this.tickStores();
+    this.tickCarried();
+    this.tickMarshal(dt);
+    if (this.teaLeft > 0) this.teaLeft -= dt;
+    if (this.alarmLeft > 0) this.alarmLeft -= dt;
+    this.updateDeadline();
+  }
+
+  /** Borovsky's round: what he does on arriving at each step. */
+  private tickStores(): void {
+    const b = this.borovsky;
+    if (b.routineStep < 0 || !b.atStep || b.routineStep === this.arrived) return;
+    this.arrived = b.routineStep;
+    if (this.hatchShut) return;
+    if (this.arrived === HANDS) {
+      b.say(`${NUMBERS[Math.min(this.handed, NUMBERS.length - 1)]}.`, 2);
+      // The ratings below go to the ramp's foot to take it.
+      this.crew.forEach((c) => {
+        const i = this.ratings.indexOf(c);
+        if (i >= 0 && (c.state === GuardState.Routine || c.state === GuardState.Return)) c.setRoutine(this.ratingRound[i]!);
+      });
+    } else if (this.arrived === WATCHES) this.handDown();
+  }
+
+  /** A crate (or two, when they are hurried) goes down the hatch. */
+  private handDown(): void {
+    const m = this.m;
+    const n = Math.min(1 + this.pendingSkips, this.crates);
+    if (this.pendingSkips > 0) this.borovsky.say('Two at once. They say hurry.', 2.6);
+    this.pendingSkips = 0;
+    this.crates -= n;
+    this.handed += n;
+    this.lastHandDown = m.elapsed;
+    this.syncStores();
+    if ([16, 12, 8, 2, 1].includes(this.crates)) m.toast(m.cratesToast(this.crates), 'info');
+    if (this.crates <= MARSHAL_AT) {
+      m.beatOnce('m4.crates_low');
+      this.setOff();
+    }
+    if (this.crates <= 0) this.shut(false);
+  }
+
+  /** The crate in Borovsky's arms, from the plank to the hatch. */
+  private tickCarried(): void {
+    const b = this.borovsky;
+    const carrying = !this.hatchShut && b.state === GuardState.Routine && (b.routineStep === HANDS || (b.routineStep === TAKES && b.atStep));
+    this.carried.visible = carrying;
+    if (carrying) {
+      const h = b.handPosition();
+      this.carried.pos = v3(h.e, h.n, h.h - 0.15);
+      this.carried.yaw = b.bodyYaw;
+    }
+  }
+
+  /**
+   * The hatch is shut: the last crate is down, or Lockdown. If the wheel is still aboard, the operation is lost; a gull
+   * still inside is put out on the quay in a potato bucket.
+   */
+  private shut(lockdown: boolean): void {
+    const m = this.m;
+    if (this.hatchShut) return;
+    this.hatchShut = true;
+    m.shutHatch('hatch');
+    if (lockdown) m.shutHatch('bridge');
+    this.borovsky.say(pool('m4', 'borovsky').afterwards[0]!, 3);
+    this.carried.visible = false;
+    if (m.delivered || !m.wheelAboard()) return;
+    // Wherever the gull is, the crew find it and put it out on the quay in a potato bucket (no harm done).
+    m.putInBucket();
+    m.after(1.5, () => m.beat('m4.compromised'));
+    m.compromise(6);
+  }
+
+  // ------------------------------------------------------------------ the HUD's clock
+
+  /** Seconds until the hatch is shut, as it stands. */
+  etaShut(): number {
+    if (this.hatchShut) return 0;
+    const next = Math.max(CYCLE - (this.m.elapsed - this.lastHandDown), 1);
+    const first = this.handed === 0 ? Math.max(8 - this.m.elapsed, 1) : next;
+    return first + Math.max(this.crates - 1 - this.pendingSkips, 0) * CYCLE;
+  }
+
+  private updateDeadline(): void {
+    const m = this.m;
+    if (this.hatchShut) {
+      m.deadline = undefined;
+      return;
+    }
+    const at = m.elapsed + this.etaShut();
+    // The fiction's clock runs at twice the operation's: 21.10 at the start, the hatch shut at about 21.26.
+    const mins = 10 + Math.round((at * 2) / 60);
+    m.deadline = { label: m.cratesToast(this.crates), clock: `21.${String(Math.min(mins, 59)).padStart(2, '0')}`, at };
+  }
+
+  // ------------------------------------------------------------------ the alert ladder
+
+  onAlertLevel(level: AlertLevelId, prev: AlertLevelId): void {
+    if (level <= prev || this.hatchShut) return;
+    // Each rung hurries the stores by a crate, and the men below are on edge.
+    this.pendingSkips += level - prev;
+    if (level >= AlertLevel.Searching) this.borovsky.say(pool('m4', 'borovsky').suspicious[5]!, 3);
+    // The warning before Lockdown: one more incident, and the hatches are shut with whatever is inside.
+    if (level >= AlertLevel.Alarmed) this.m.toast('They are ready to shut the hatches. One more fuss and they will.', 'bad');
+  }
+
+  /** Lockdown: "Close the hatch! Close everything!" */
+  onAlertTop(): void {
+    this.lockdown = true;
+    this.golubev.say(pool('m4', 'golubev').alarmed[5]!, 3);
+    this.shut(true);
+  }
+
+  // ------------------------------------------------------------------ the samovar and the lever
+
+  /** Tea across the plates: everybody below goes aft to see to it, Golubev included. */
+  teaOnThePlates(): void {
+    // They mop together: each stays until twenty seconds after the last of them has got there.
+    const going = this.crew.filter((c) => !this.onDeck.has(c) && c.state !== GuardState.Alert);
+    const spots = going.map((_, i) => at({ a: -16.2 - (i % 4) * 0.7, c: i % 2 ? 0.5 : -0.2 }));
+    const walks = going.map((c, i) => Math.hypot(spots[i]!.e - c.pos.e, spots[i]!.n - c.pos.n) / (c.walkSpeed * 1.3));
+    const last = Math.max(0, ...walks);
+    this.teaLeft = last + TEA_TIME;
+    going.forEach((c, i) => {
+      c.distractions['tea'] = [
+        { e: spots[i]!.e, n: spots[i]!.n, speed: 1.3 },
+        { yaw: FRAME.heading(-1, i % 2 ? -0.5 : 0.5), anim: 'scrub', wait: TEA_TIME + last - walks[i]!, busy: true, say: c === this.chaikin ? pool('m4', 'chaikin').calm[2] : undefined },
+      ];
+      c.startDistraction('tea');
+    });
+  }
+
+  /** The lever marked ALARM: the klaxon, and everybody below up on deck in their vests. */
+  alarm(): void {
+    const m = this.m;
+    this.alarmLeft = ON_DECK + 8;
+    m.sfx('alert', undefined, 2, 0.6);
+    m.after(0.8, () => m.sfx('alert', undefined, 2, 0.6));
+    m.after(1.6, () => m.sfx('alert', undefined, 2, 0.6));
+    const foot = at(SPOT.ladder);
+    const out = at({ a: -5.4, c: 0 });
+    this.crew.forEach((c, i) => {
+      if (c.state === GuardState.Alert) return;
+      const spot = at({ a: -4.6 + Math.floor(i / 2) * 2.2, c: i % 2 ? 1.0 : -1.0 });
+      const steps: DistractionStep[] = [
+        { e: foot.e, n: foot.n, speed: 1.6, say: i === 1 ? GENERIC_BARKS.crew.alarmed[2] : undefined },
+        {
+          wait: 0.2,
+          then: () => {
+            this.onDeck.add(c);
+            c.pos = v3(out.e, out.n, DECK);
+          },
+        },
+        { e: spot.e, n: spot.n, speed: 1.2 },
+        { yaw: STBD, anim: 'attention', wait: ON_DECK, busy: true },
+        { e: out.e, n: out.n, speed: 1.2 },
+        {
+          wait: 0.2,
+          then: () => {
+            this.onDeck.delete(c);
+            c.pos = v3(foot.e, foot.n, FLOOR);
+          },
+        },
+      ];
+      c.distractions['vests'] = steps;
+      c.startDistraction('vests');
+    });
+  }
+
+  // ------------------------------------------------------------------ the Marshal
+
+  /** He sets off down the pontoon (from the marina's finger), with the Colonel a pace behind. */
+  private setOff(): void {
+    if (this.marshalSet) return;
+    this.marshalSet = true;
+    const W = this.m.world;
+    const stand = (e: number, n: number) => v3(e, n, Math.max(W.supportUnder(v3(e, n, DECK + 0.5), 0.05, 0.01).h, W.waterLevel));
+    const pts = [
+      { e: -245.6, n: 1186.8 },
+      { e: -235.9, n: 1165.6 },
+      { e: -233.4, n: 1165.6 },
+      at({ a: PLANK.a0 + 0.6, c: JETTY.c0 + 1.5 }),
+      at({ a: PLANK.a0 + 0.6, c: PLANK.c0 + 0.1 }),
+      at({ a: SPOT.hatchSide.a - 1.5, c: 1.0 }),
+    ];
+    this.marshalPath = pts.map((p) => stand(p.e, p.n));
+    this.grushkovPath = pts.map((p, i) => (i === pts.length - 1 ? stand(at({ a: SPOT.hatchSide.a - 2.9, c: 1.2 }).e, at({ a: SPOT.hatchSide.a - 2.9, c: 1.2 }).n) : stand(p.e, p.n)));
+    this.marshal.pos = { ...this.marshalPath[0]! };
+    this.grushkov.pos = stand(-247.6, 1190.6);
+    this.grushkov.speech = { text: pool('m4', 'grushkov').calm[0]!, t: 4 };
+  }
+
+  /** The wheel is home: the Marshal comes now (they were going to). */
+  onWheelHome(): void {
+    this.setOff();
+  }
+
+  private walk(n: Npc, path: V3[], dt: number, speed: number): boolean {
+    const to = path[0];
+    if (!to) {
+      n.moving = false;
+      return true;
+    }
+    const de = to.e - n.pos.e;
+    const dn = to.n - n.pos.n;
+    const d = Math.hypot(de, dn);
+    if (d < 0.15) {
+      path.shift();
+      return path.length === 0;
+    }
+    const s = Math.min(d, speed * dt);
+    const k = s / d;
+    n.pos = v3(n.pos.e + de * k, n.pos.n + dn * k, n.pos.h + (to.h - n.pos.h) * k);
+    n.yaw = Math.atan2(de, dn);
+    n.moving = true;
+    n.anim = 'idle';
+    n.phase += dt * speed * 3.6;
+    return false;
+  }
+
+  private tickMarshal(dt: number): void {
+    const m = this.m;
+    if (!this.marshalSet) return;
+    const there = this.walk(this.marshal, this.marshalPath, dt, 1.3);
+    this.walk(this.grushkov, this.grushkovPath, dt, 1.3);
+    if (there && !this.marshalArrived) this.arrive();
+    if (!this.pieceStarted) return;
+    const t0 = this.pieceT;
+    this.pieceT += dt;
+    const passed = (s: number) => t0 < s && this.pieceT >= s;
+    const b = this.borovsky;
+    this.marshal.yaw = Math.atan2(b.pos.e - this.marshal.pos.e, b.pos.n - this.marshal.pos.n);
+    this.grushkov.yaw = this.marshal.yaw;
+    if (passed(9)) this.grushkov.anim = 'outrage';
+    if (passed(12)) this.grushkov.anim = 'salute';
+    // Thirty men in vests on the casing as he arrives (the lever, pulled after 21.25): he salutes them.
+    if (this.onDeck.size > 0 && !this.vestsPlayed && m.alarmPulled && this.pieceT > 2) {
+      this.vestsPlayed = true;
+      this.marshal.anim = 'salute';
+      m.after(4, () => m.beat('m4.vests'));
+    }
+  }
+
+  private arrive(): void {
+    const m = this.m;
+    this.marshalArrived = true;
+    this.pieceStarted = true;
+    this.pieceT = 0;
+    this.marshal.anim = 'idle';
+    // Borovsky stands to attention for him: the stores wait.
+    const b = this.borovsky;
+    b.distractions['marshal'] = [{ yaw: Math.atan2(this.marshal.pos.e - b.pos.e, this.marshal.pos.n - b.pos.n), anim: 'attention', wait: PIECE_TIME, busy: true }];
+    b.startDistraction('marshal');
+    this.arrived = -1;
+    m.beat('m4.marshal');
+  }
+
+  pieceDone(): boolean {
+    return this.pieceStarted && this.pieceT >= PIECE_TIME;
+  }
+
+  /** The wheel is still on its machine (for the view). */
+  get wheelInPlace(): boolean {
+    return this.m.wheel.state === ItemState.Placed;
+  }
+
+  // ------------------------------------------------------------------ the review, when it went wrong
+
+  compromisedDebrief(): string {
+    return M4_STORY.debrief.compromised;
+  }
+
+  compromisedRemarks(): string[] {
+    const r: string[] = [remark('m4', 'Always.')];
+    if (this.m.inBucket) r.push(remark('m4', 'Compromised.'));
+    return r;
+  }
+}

@@ -17,7 +17,7 @@ Branch `agent/ux-2` (main merged in after File 3's story follow-up). All six ste
 
 ## Decisions
 
-1. **The gale is flyable through the flight model, minimally** (`gull.ts`, marked `handoff: ux-2`): into a headwind above `kiteWind` the speed a wingbeat can add to rises by 0.6 per m/s of headwind beyond it (birds fly faster into wind); nothing changes in a breeze, and no existing test moved. Kiting's cap rose from 0.6 to 0.8 of top speed, so a gale can be hung in over open water.
+1. **The gale is shaped through the flight model, minimally** (`gull.ts`, marked `handoff: ux-2`): the speed a wingbeat can add to follows `flapLimit`, a curve of the local headwind (see below); nothing changes in a breeze, and no existing test moved. Kiting's cap rose from 0.6 to 0.8 of top speed, so a gale can be hung in over open water.
 2. **The play area's edge slackens the wind** (`world.windEdge`, set only by free flight's weather, 220 m): the part blowing out of the area fades, so a gull left to the weather is not carried off the map. `setWind` resets it, so the missions are untouched.
 3. **The wind's name is the day's, the number is local** ("Wind 15 kn · Gale" in the lee). A gust cue needs the wind at the gull to rise by 12% and at least 1.2 m/s, so there is none in the lee of a roof, and none in the calm.
 4. **Flags show the gull's air** in every operation with a wind (at 8 m above the water); the title screen keeps SailSim's.
@@ -25,18 +25,35 @@ Branch `agent/ux-2` (main merged in after File 3's story follow-up). All six ste
 6. **The new screens' accessibility checks are a suite of their own** (`settings.e2e.cjs`), because the accessibility suite is near its time limit on CI; one page load visits every new screen.
 7. **The pale gull in the gale** (coordinator's note): not fixed. The chase camera is already 4.2 m behind; what is missing is contrast (the model's white against white walls under a grey sky), which belongs to the model: darker wing tips or a faint rim. Left for the model engineer.
 
-## Measured in the gale (unit tests on the baked town, `tests/gull/weather.test.ts`)
+## Measured in the gale (unit tests, `tests/gull/weather.test.ts`)
 
-- Upwind, low over the water and flapping: 100 m made good in 13.9 s (7.2 m/s over the ground), then braked onto the Embankment in 2.2 s, no tumble. At 40 m up, flapping upwind still makes about 4.5 m/s while climbing.
-- Downwind, flapping: 42 m/s over the ground after 5 s.
-- Hands off from free flight's start: glides down onto the water within 20 s, about 280 m downwind, and floats there.
-- Flapping downwind for 150 s with no steering, view level or 9° up: at most 4 m past the edge of the play area (test limit 30 m); the edge turns it back.
-- Kiting head to wind over open water at 15 m: hangs within 6 m for 5 s with gusts of ±28%.
-- Gust cue: more than three cues in 90 s; at least three in four come true along the gull's actual (wandering) path.
+Retuned at the owner's request (the first tuning made 7.2 m/s upwind, too easy). The headwind help in `gull.ts` is now a
+curve of the headwind where the gull is (`flapLimit`): nothing to 5 m/s, most (+3.6 m/s on the flap limit) at 11, +0.9
+from 13.2 on, and flapping hard always holds the gull to within 1 m/s of the headwind. Made good upwind, flapping hard
+with the view level, over flat ground at a fixed height (lab, gusts as in free flight):
+
+| | 3 m | 5 m | 8 m | 15 m | 30 m | 45 m | 60 m |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Gale, 34 kn | 6.4 | 4.0 | 2.2 | 0.5 | −0.2 | −0.2 | −0.3 |
+| File 4, 17 kn | 12.5 | 12.3 | 11.9 | 11.4 | 10.3 | 8.2 | 6.6 |
+| Breeze, 14 kn (unchanged within 0.2) | 13.0 | 12.8 | 12.5 | 12.1 | 11.6 | 11.3 | 10.9 |
+
+- Upwind low: about 4 m/s at 5 m (mean 4.2 over 3, 5 and 8 m); lower is better, the air being slower near the water.
+- Upwind high: a standstill, slipping back at 0.2–0.3 m/s at 30 m and above.
+- Upwind in the lee: 5 m up, 8 to 50 m downwind of a 14 m wall, 6.0 m/s against 4.1 m/s in the open (the help follows
+  the air the gull is in, so the wind field's lee does the rest).
+- 17 knots: 6.6 m/s at 60 m, the worst case; 10 m/s or more below 30 m.
+- The 100 m upwind flight on the baked town (low over the river, then braking onto the Embankment): 23.2 s (was 13.9 s),
+  no tumble.
+- Unchanged: downwind flapping 42 m/s over the ground; hands off, it glides onto the water within 20 s, about 280 m
+  downwind; flapping downwind 150 s unsteered, at most 4 m past the edge of the play area; kiting over open water at
+  15 m holds within 6 m for 5 s (the brake is not touched by the curve).
+- The Gale's card now says: "Grey, wild and loud. Upwind only low over the water or in the lee: up high you stand
+  still. Home fast." The kiting lesson needed no change.
 
 ## Tests
 
-- Unit: 266 tests in 29 files pass after the merge. Mine: `weather.test.ts` 10, `coachair.test.ts` 4, `assists.test.ts` 4, `cameraLean.test.ts` 2, `input.test.ts` +3 (pad polling, trackpad steering, the new settings).
+- Unit: 271 tests in 29 files pass after the merge (five gale-band tests added with the retuning). Mine: `weather.test.ts` 10, `coachair.test.ts` 4, `assists.test.ts` 4, `cameraLean.test.ts` 2, `input.test.ts` +3 (pad polling, trackpad steering, the new settings).
 - Browser, run here against `dist/` on port 5350: `layout` 28 of 28 (the wind mark measured at three sizes, staged with a gust), `onboarding` 44 of 44, **new** `keyboard` 13 of 13 (File 1 from the title through take-off, steering and the landing on the station roof with real key events: Enter, Tab, Space, arrows, W, R; 8 s of game time), **new** `settings` 22 of 22 (axe on the weather choice, six settings tabs, the remapping screen with a clash and two pause-menu tabs: no serious or critical violation; tab keys, clash warnings, Escape, saving, reset, HUD and subtitle sizes). `a11y`, `missions` and `gate` were left to CI.
 - `npm run typecheck`, `npm run lint`, `npm run build`: clean.
 - CI on `6be53b4` (run 46725415681): type check, lint, tests, build and all seven browser suites (a11y, gate, keyboard, layout, missions, onboarding, settings) pass. The settings suite first failed on CI because Playwright's own clicks stall after an axe scan; it now clicks from inside the page, as the other suites do.
@@ -63,5 +80,4 @@ Branch `agent/ux-2` (main merged in after File 3's story follow-up). All six ste
 
 ## For the owner
 
-- Whether the headwind speed-up (0.6) makes the gale too easy upwind: 7 m/s low over the water feels like work without being a wall.
-- The default camera lean (50%).
+- Decided: the camera lean stays at 50%; the gale retuned as above. Nothing else outstanding from this round.

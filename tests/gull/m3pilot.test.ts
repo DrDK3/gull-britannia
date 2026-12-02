@@ -102,16 +102,25 @@ describe('File 3, flown by a pilot with the player’s inputs only, on the real 
     expect(m.stats.spotted).toBe(0);
   });
 
-  it('Compromised, read: the ring is seen from the tower; three boats skipped, and boat nine comes early', () => {
+  it('a single read is a warning, not the end: the loud run still brings the tin home', () => {
+    const f = loudRoute();
+    expect(f.m.spotter.reads, story(f)).toBe(1);
+    expect(f.p.results!.outcome).toBe('complete');
+  });
+
+  it('Compromised by reads: look after look on the mast, a rung each, until Lockdown brings them to boat nine', () => {
     const f = compromisedByReading();
     const { p, m } = f;
     const r = p.results;
     expect(r, story(f)).toBeDefined();
     expect(r!.outcome).toBe('compromised');
-    expect(m.readByTower).toBe(true);
-    expect(m.stats.spotted).toBeGreaterThanOrEqual(1);
+    expect(f.reads.length, story(f)).toBe(4);
+    expect(m.watch.lockdown).toBe(true);
     expect(m.alert.peak).toBe(3);
-    expect(r!.time).toBeLessThan(450);
+    // Four reads take two sweeps of the glass or so; the review well before the clock's 9.7 minutes.
+    expect(f.reads[3]! - f.reads[0]!).toBeGreaterThan(40);
+    expect(r!.time).toBeLessThan(300);
     expect(r!.remarks.some((x) => /wireless ring has been identified/.test(x))).toBe(true);
+    console.log(`Compromised by reads: reads at ${f.reads.map((t) => t.toFixed(0)).join(', ')} s; review at ${r!.time.toFixed(0)} s`);
   });
 });

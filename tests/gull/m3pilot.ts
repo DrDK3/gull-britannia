@@ -445,22 +445,34 @@ export function compromisedByClock(seed = 7): Flight {
   return f;
 }
 
-/** Compromised, read: stand on the Wendy Ann's mast in his glass until the ring is read, then wait on the nest. */
-export function compromisedByReading(seed = 7): Flight {
+/**
+ * Compromised, read: stand on the Wendy Ann's mast in his glass, look after look, until the reads bring Lockdown (one
+ * rung each), then wait on the nest. `reads` records when each read came.
+ */
+export function compromisedByReading(seed = 7): Flight & { reads: number[] } {
   const f = begin(seed);
   const { p, m } = f;
+  const reads: number[] = [];
   opening(f);
   const mast = perch(m, 'mast');
   p.cruiseTo(v3(mast.pos.e - 12, mast.pos.n, mast.pos.h + 6), 4, 40, mast.pos.h + 8);
   p.settleOn(mast, 20);
-  p.wait(70, () => m.readByTower);
-  p.note(`read: ${m.readByTower}; alert ${m.alert.name}; skips ${m.watch.pendingSkips}`);
+  let n = 0;
+  p.wait(400, () => {
+    if (m.spotter.reads > n) {
+      n = m.spotter.reads;
+      reads.push(m.elapsed);
+      p.note(`read ${n}: alert ${m.alert.name}, boat ${m.watch.boat}, skips ${m.watch.pendingSkips}`);
+    }
+    return m.watch.lockdown || m.watch.pieceArmed;
+  });
+  p.note(`boat nine (Lockdown ${m.watch.lockdown}) after ${reads.length} reads`);
   p.takeOff();
   const nest = m.nestPerch;
   p.cruiseTo(v3(nest.pos.e, nest.pos.n + 8, nest.pos.h + 6), 4, 40, nest.pos.h + 8);
   p.settleOn(nest, 20);
   for (let i = 0; i < 600 * 60 && !p.results; i++) p.step();
-  return f;
+  return { ...f, reads };
 }
 
 /** Loud: stand on the Wendy Ann's mast until the ring is read, then take the tin anyway and bring it home. */

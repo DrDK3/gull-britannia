@@ -15,7 +15,7 @@ import { ANNEX_A, DOROTHY, M3, M3_CONDITIONS, M3_WATER, Mission3 } from '../../s
 import { CARBON_TIME, CYCLE, MOB_TIME } from '../../src/gull/game/m3watch';
 import { netAt } from '../../src/gull/game/nets';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
-import { M3_STORY } from '../../src/gull/game/story';
+import { M3_STORY, line } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 
@@ -73,7 +73,7 @@ describe('File 3: registered', () => {
   });
 
   it('comes third on the title screen, after File 2, with its briefing from the story', () => {
-    expect(OPERATIONS.map((o) => o.id)).toEqual(['m1', 'm2', 'm3']);
+    expect(OPERATIONS.map((o) => o.id).slice(0, 3)).toEqual(['m1', 'm2', 'm3']);
     expect(OPERATIONS[2]!.playable).toBe(true);
     expect(BRIEFINGS['m3']!.short).toBe(M3_STORY.briefing.brief);
     expect(BRIEFINGS['m3']!.orders.length).toBe(4);
@@ -143,20 +143,49 @@ describe('File 3: the Boat Float at low water', () => {
 });
 
 describe('File 3: the tower’s glass', () => {
-  it('reads a gull standing in it in two and a half seconds, and that is the alarm', () => {
+  it('reads a gull standing in it in two and a half seconds: one rung, one boat, and a warning', () => {
     const m = mission();
     standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
     glassOn(m, MIDDLE, 6);
     run(m, 2.3);
     expect(m.readByTower).toBe(false);
     expect(m.spotter.progress).toBeGreaterThan(2);
-    run(m, 0.4);
+    const said: string[] = [];
+    for (let i = 0; i < 0.4 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      for (const e of m.takeEvents()) if (e.type === 'radio') said.push(`${e.priority}: ${e.text}`);
+    }
     expect(m.readByTower).toBe(true);
-    expect(m.alert.level).toBe(3);
-    expect(m.alert.heat).toBeGreaterThanOrEqual(ALERT_RUNGS[3]);
+    expect(m.spotter.reads).toBe(1);
+    expect(m.alert.level).toBe(1);
+    expect(m.watch.pendingSkips).toBe(1);
     expect(m.stats.spotted).toBe(1);
-    // Three rungs at once: three boats skipped at her next call.
-    expect(m.watch.pendingSkips).toBe(3);
+    // Mother says so at once, urgently; his label says what he has done.
+    expect(said).toContain(`urgent: ${line('m3.read')}`);
+    expect(m.sorokin.telling).toBe('has read a ringed gull');
+    // Standing on through the rest of the same look is not read twice.
+    run(m, 3);
+    expect(m.spotter.reads).toBe(1);
+  });
+
+  it('reads it again on every look it stands for: a rung each, and at the fourth, Lockdown', () => {
+    const m = mission();
+    standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
+    const levels: number[] = [];
+    for (let k = 0; k < 4; k++) {
+      glassOn(m, MIDDLE, 3);
+      run(m, 2.8);
+      levels.push(m.alert.level);
+      // The glass looks away, and comes back.
+      m.spotter.hold(v3(-370, 392, 17), 1, 'the hotel roof');
+      run(m, 1.2);
+    }
+    expect(m.spotter.reads).toBe(4);
+    expect(levels).toEqual([1, 2, 3, 3]);
+    expect(m.alert.toppedOut).toBe(true);
+    expect(m.watch.lockdown).toBe(true);
+    expect(m.watch.boat).toBe(DOROTHY);
+    expect(m.sorokin.telling).toBe('has read a ringed gull 4 times');
   });
 
   it('cannot read a leg in flight', () => {

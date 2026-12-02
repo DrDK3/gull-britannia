@@ -45,6 +45,11 @@ const KITE_SPILL = 5;
 const CALL_TIME = 1.3;
 /** How far the landing assist reaches for a spot the view rests on (m). */
 const LAND_ASSIST_REACH = 18;
+/** Under a roof: how much clear air overhead (m) a take-off needs, else {flap} hops; and a plain hop's rise (m). */
+const ROOF_CLEAR = 2.6;
+const HOP_SKIP = 0.55;
+/** A tiptoe's pace, as a share of the walk. */
+const TIPTOE = 0.6;
 
 /** Flapping for height gives this much of a full flap's thrust. */
 const FLAP_HEIGHT_THRUST = 0.9;
@@ -59,11 +64,36 @@ const MIN_SINK_FRACTION = 0.76;
 /** How hard a slow gull flutters upwards flapping for height (m/s², at a standstill). */
 const FLUTTER_ACCEL = 14;
 /**
- * handoff: ux-2. Into a strong headwind a gull flies faster through the air (folded wings, harder strokes): the speed
- * a wingbeat can still add to rises by this much per m/s of headwind beyond `kiteWind`. Nothing in a breeze; in a gale
- * low over the water it is what lets a gull make ground upwind.
+ * handoff: ux-2. Into a headwind a gull flies faster through the air (folded wings, harder strokes), up to a point; in a
+ * gale it is battered, and its best goes down again. HEADWIND_HELP is what a wingbeat can add to `flapMaxSpeed` (m/s)
+ * at a headwind (m/s, where the gull is), joined by straight lines: nothing to 5 m/s, most at 11 (a fresh breeze at
+ * height is comfortable), less beyond. However strong the headwind, flapping hard holds the gull to within
+ * HEADWIND_FLOOR of it: in a gale at height it stands still or slips back slowly; low down, where the air is slower,
+ * it makes ground; in the lee, more.
  */
-const HEADWIND_SPEEDUP = 0.6;
+const HEADWIND_HELP: readonly (readonly [number, number])[] = [
+  [5, 0],
+  [11, 3.6],
+  [13.2, 0.9],
+];
+const HEADWIND_FLOOR = -1;
+
+/** The speed through the air a wingbeat can still add to, in this headwind (m/s). */
+export function flapLimit(base: number, headwind: number): number {
+  const k = HEADWIND_HELP;
+  let help = 0;
+  if (headwind >= k[k.length - 1]![0]) help = k[k.length - 1]![1];
+  else
+    for (let i = 1; i < k.length; i++) {
+      const [x0, y0] = k[i - 1]!;
+      const [x1, y1] = k[i]!;
+      if (headwind < x1) {
+        help = headwind <= x0 ? (i === 1 ? 0 : y0) : y0 + ((y1 - y0) * (headwind - x0)) / (x1 - x0);
+        break;
+      }
+    }
+  return Math.max(base + help, headwind + HEADWIND_FLOOR);
+}
 
 /**
  * What the wings are doing, for the model and the HUD: 'glide', 'soar' (gliding and going up: rising air), 'flap',
@@ -204,9 +234,12 @@ export interface GullEvents {
   /** The long call began this step (`call` and `longCall` are the same; the mission answers either). */
   call?: boolean;
   longCall?: boolean;
+  /** A hop under a roof began (Gull.hop), and one came down on something. */
+  jump?: boolean;
+  hopLanded?: boolean;
 }
 
-const noEvents = (): GullEvents => ({ flap: false, land: false, splash: false, bonk: false, skim: false, poop: false, hop: false, call: false, longCall: false });
+const noEvents = (): GullEvents => ({ flap: false, land: false, splash: false, bonk: false, skim: false, poop: false, hop: false, call: false, longCall: false, jump: false, hopLanded: false });
 
 export class Gull {
   profile: GullProfile = { ...STANDARD_PROFILE };
@@ -252,6 +285,12 @@ export class Gull {
   kiting = false;
   /** The long call: seconds left of it (head thrown back, bill open), 0 when quiet. */
   callTimer = 0;
+  /** Hopping under a roof (see jump), and for how long; the highest a hop can rise (m): less with a heavy load. */
+  hopping = false;
+  hopTime = 0;
+  hopReach = 2.3;
+  /** Walking on tiptoe ({land} held on the ground): slow, and quieter on a floor that rings. */
+  tiptoe = false;
   events: GullEvents = noEvents();
 
   private payloadTimer = 0;
@@ -346,6 +385,8 @@ export class Gull {
 
   setMode(m: ModeId): void {
     this.windSet = false;
+    this.hopping = false;
+    this.tiptoe = false;
     this.mode = m;
     this.timeInMode = 0;
   }
@@ -418,14 +459,38 @@ export class Gull {
     if (dl > 1) dir = scale(dir, 1 / dl);
     let spd = this.profile.walkSpeed * (onWater ? 0.6 : 1) * (c.dive ? 1.6 : 1);
     if (this.eatingTimer > 0) spd *= 0.4;
-    const accel = 18;
-    this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
-    this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
+    // handoff: m4. Walking with {land} held is a tiptoe: slow and quiet (File 4's deck plates hear the rest).
+    this.tiptoe = !onWater && c.land;
+    if (this.tiptoe) spd *= TIPTOE;
+    const accel = this.hopping ? 6 : 18;
+    // A hop carries on in the air as it began; the keys only nudge it.
+    if (!this.hopping || (dl > 0.1 && this.vel.h < 0.5)) {
+      this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
+      this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
+    }
     if (onWater) this.vel.h = (world.waterLevel + 0.12 + Math.sin(this.timeInMode * 2) * 0.04 - this.pos.h) * 6;
     else this.vel.h -= GRAVITY * dt;
     const res = this.move(dt, world);
     if (dl > 0.1) this.walkPhase += dt * (onWater ? 6 : 13);
     if (this.perch && dist(this.pos, this.perch.pos) > 1.5) this.perch = undefined;
+    if (this.hopping) {
+      // handoff: m4. A hop under a roof: up and down on the feet, never a take-off; it lands on whatever it meets.
+      this.hopTime += dt;
+      const floor = res.contacts.some((k) => k.floor && k.normal.h > 0.6);
+      if (floor && this.vel.h <= 0.01 && this.hopTime > 0.08) {
+        this.hopping = false;
+        this.vel.h = 0;
+        this.offFloor = 0;
+        this.events.land = true;
+        this.events.hopLanded = true;
+        this.perch = host.perchAt(this.pos);
+        host.onLanded(false);
+      } else if (this.hopTime > 2.5) {
+        this.hopping = false;
+        this.startFall();
+      }
+      return;
+    }
     if (onWater) {
       if (this.pos.h > world.waterLevel + 0.9) {
         this.startFall();
@@ -452,16 +517,62 @@ export class Gull {
     // Take off on flap, a moment after landing; a flap held from before the landing must be pressed again.
     if (!c.flap) this.flapBlocked = false;
     if (c.flap && !this.flapBlocked && this.timeInMode > 0.2) {
-      this.takeOff(host);
+      // handoff: m4. Under a roof (in a room of the world, with the deckhead just overhead) {flap} is a hop (jump).
+      if (!onWater && this.roofed(world)) {
+        this.jump(world);
+        return;
+      }
+      // handoff: m4. In a room, out through a hatch or up a shaft: straight up, not away along the floor.
+      this.takeOff(host, !!world.rooms.length && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h));
       return;
     }
   }
 
-  takeOff(host?: GullHost): void {
+  /** In a room of the world with something solid within a body's height overhead: no room to take off. */
+  roofed(world: World): boolean {
+    if (!world.rooms.length || !world.roomAt(this.pos.e, this.pos.n, this.pos.h)) return false;
+    const hit = world.raycast(this.pos, add(this.pos, v3(0, 0, ROOF_CLEAR)));
+    return !!hit && !hit.water;
+  }
+
+  /**
+   * A hop: up off the feet and on, a little ahead. If there is something to stand on just ahead and above (a table,
+   * a bunk, a pipe run), the hop is just high enough to land on it; else it is a short skip. `hopReach` limits how
+   * high (a heavy thing in the beak keeps it low). The flap is held: it must be let go before the next.
+   */
+  private jump(world: World): void {
     const f = this.flatDir();
-    // A leap and a hard downstroke: up and away into the air at about take-off speed.
-    this.flyDir = norm(add(f, v3(0, 0, 0.75)));
-    this.airSpeed = this.profile.takeoffSpeed;
+    const feet = this.pos.h - RADIUS;
+    let rise = HOP_SKIP;
+    let edge = 0;
+    for (const d of [0.55, 0.85, 1.15]) {
+      const top = world.supportUnder(v3(this.pos.e + f.e * d, this.pos.n + f.n * d, feet + this.hopReach + RADIUS), RADIUS, 0.05).h;
+      if (Number.isFinite(top) && top > feet + 0.2 && top - feet + 0.12 > rise) {
+        rise = Math.min(this.hopReach, top - feet + 0.12);
+        if (!edge) edge = d;
+      }
+    }
+    // Up to the step the feet can climb (world.STEP), plus a little: it lands on the top as it passes over the edge.
+    // A skip under a low deckhead (on a pipe run) keeps its head down and goes further along instead.
+    const over = world.raycast(this.pos, add(this.pos, v3(0, 0, 1.5)));
+    const headroom = over ? over.point.h - (this.pos.h + RADIUS) : 1.5;
+    const low = rise <= HOP_SKIP && headroom < 0.5;
+    const vUp = low ? Math.sqrt(2 * GRAVITY * Math.max(0.02, headroom - 0.08)) : Math.sqrt(2 * GRAVITY * Math.max(0.2, rise - 0.3));
+    // Onto a ledge: up first, and over its edge at the top of the hop (a pipe overhead has nothing under it to land on).
+    const fwd = edge ? Math.max(0.35, Math.min(1.4, (edge - 0.1) / (vUp / GRAVITY))) : Math.max(Math.hypot(this.vel.e, this.vel.n), low ? 1.4 : 0.9);
+    this.vel = v3(f.e * fwd, f.n * fwd, vUp);
+    this.hopping = true;
+    this.hopTime = 0;
+    this.flapBlocked = true;
+    this.perch = undefined;
+    this.events.jump = true;
+  }
+
+  takeOff(host?: GullHost, straightUp = false): void {
+    const f = this.flatDir();
+    // A leap and a hard downstroke: up and away into the air at about take-off speed (or, out of a hatch, up).
+    this.flyDir = straightUp ? norm(add(scale(f, 0.15), v3(0, 0, 1))) : norm(add(f, v3(0, 0, 0.75)));
+    this.airSpeed = straightUp ? this.profile.takeoffSpeed * 0.7 : this.profile.takeoffSpeed;
     this.sink = -this.flyDir.h * this.airSpeed;
     this.gamma = Math.asin(this.flyDir.h);
     this.roll = 0;
@@ -534,6 +645,18 @@ export class Gull {
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
     if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
     else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind);
+    // handoff: m4. In a room (a hull, a shaft, a hatchway) flapping for height is a flutter, up, not along; and the
+    // brake is a parachute, straight down.
+    const indoors = (liftIn || this.braking) && world.rooms.length > 0 && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h);
+    if (indoors && liftIn) {
+      const k = 1 - Math.exp(-6 * dt);
+      const up = P.flapLift * P.climbFactor * 1.2;
+      const along = fwdIn ? 1.2 : 0;
+      va = v3(va.e + (f.e * along - va.e) * k, va.n + (f.n * along - va.n) * k, va.h + (up - va.h) * k);
+    } else if (indoors) {
+      const k = 1 - Math.exp(-6 * dt);
+      va = v3(va.e * (1 - k), va.n * (1 - k), va.h);
+    }
 
     this.airSpeed = len(va);
     this.flyDir = this.airSpeed > 1e-6 ? scale(va, 1 / this.airSpeed) : this.flatDir();
@@ -560,7 +683,7 @@ export class Gull {
    */
   private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World, headwind = 0): V3 {
     const P = this.profile;
-    const flapMax = P.flapMaxSpeed + HEADWIND_SPEEDUP * Math.max(0, headwind - P.kiteWind);
+    const flapMax = flapLimit(P.flapMaxSpeed, headwind);
     let V = len(va);
     let gamma = V > 0.3 ? Math.asin(Math.max(-1, Math.min(1, va.h / V))) : this.gamma;
     let psi = Math.hypot(va.e, va.n) > 0.3 ? Math.atan2(va.e, va.n) : this.yaw;

@@ -179,6 +179,17 @@ export const LOOKS: Record<string, FigureLook> = {
   photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
   // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.
   borovsky_net: { ...SOLDIER, id: 'borovsky_net', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, right: 'net' },
+  // File 4. Capt. 3rd Rank Chaikin of S-197: a naval officer's navy tunic and peaked cap, grey at the temples.
+  chaikin: { ...OFFICER, id: 'chaikin', height: 1.76, girth: 1.0, coatColour: 0x1d2333, coatDark: 0x151a27, legColour: 0x161b28, boards: PAL.boardOfficer, band: 0x1d2333, hair: PAL.hairGrey, skin: PAL.skinPale, brows: 0.3, moustache: 0, crossStrap: false, face: 0.98 },
+  // Michman Golubev, wireless: a navy jersey, no cap, spectacles for the log.
+  golubev: { ...CIVILIAN, id: 'golubev', height: 1.7, girth: 0.9, coatColour: 0x1f2a44, coatDark: 0x182136, legColour: 0x1a2132, hat: 'none', hair: PAL.hairBrown, skin: PAL.skinPale, brows: -0.2, moustache: 0, glasses: true },
+  // Kptlt Krull of the Volksmarine: a grey-blue tunic, peaked cap, spectacles, and an air of having read the manual.
+  krull: { ...OFFICER, id: 'krull', height: 1.83, girth: 0.88, coatColour: 0x3b4658, coatDark: 0x2f394a, legColour: 0x2a3242, boards: 0xc9c9c9, band: 0x2a3242, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.1, moustache: 0, crossStrap: false, glasses: true },
+  // The crew below: off-white vests (it is warm in there), navy trousers, no caps.
+  rating1: { ...CIVILIAN, id: 'rating1', height: 1.74, girth: 0.95, coat: 'blouse', coatColour: 0xe4e2da, coatDark: 0xc9c7bf, legColour: 0x1d2333, hat: 'none', hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: 0, moustache: 0, rolledSleeves: true },
+  rating2: { ...CIVILIAN, id: 'rating2', height: 1.79, girth: 0.9, coat: 'blouse', coatColour: 0xdcdad2, coatDark: 0xc4c2ba, legColour: 0x1d2333, hat: 'none', hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.3, moustache: 0, rolledSleeves: true },
+  mess: { ...CIVILIAN, id: 'mess', height: 1.7, girth: 1.05, coat: 'blouse', coatColour: 0xe0ded6, coatDark: 0xc6c4bc, legColour: 0x1d2333, hat: 'none', hair: PAL.hairDark, skin: PAL.skin, brows: 0.2, moustache: 1, rolledSleeves: true },
+  helm: { ...CIVILIAN, id: 'helm', height: 1.76, girth: 1.0, coatColour: 0x1f2a44, coatDark: 0x182136, legColour: 0x1d2333, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.4, moustache: 0 },
   baker: { ...CIVILIAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hat: 'scarf', coatColour: 0x6f8bb0, coatDark: 0x587499, legColour: 0x4a5f80, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, moustache: 0, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
