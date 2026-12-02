@@ -1,0 +1,323 @@
+/**
+ * How a building meets its street (owner, 2 Dec 2026: "houses are below street level").
+ *
+ * The data gives each building one base (`b`, its lowest ground) and heights from it, and the roads cut and fill the
+ * hillside to a level carriageway. Counted from the base, a house on the downhill side of a street showed the street
+ * a window at kerb height, its eaves at the pavement and no door. Real Dartmouth houses there have their front door
+ * and ground floor on the street and more floors below, behind.
+ *
+ * So each building gets a floor datum: the pavement level at its longest street face (a face with a road or
+ * pavement within a few metres of it along most of its length); without one, its base as before. Every wall's
+ * storeys are counted from that datum (so floors line up round the corners and run below it at the back), and each
+ * wall is told the ground it faces at its ends, sampled just outside it: no window is drawn that the ground would
+ * cut, doors stand on the ground, and what lies below the datum and above the ground is a plain basement or
+ * retaining wall. Where a street face would have its eaves less than MIN_FRONT_M above the pavement, the building
+ * is raised by the shortfall (at most MAX_LIFT_M; a deeper shortfall is a building truly below its road, left as it
+ * is), unless a mission perches on it. Walls reach down to the lowest ground round them, so none floats.
+ *
+ * Pure geometry: used by the renderer (src/render/dart.ts) and measured by tests/fabric/streetFit.test.ts.
+ */
+
+export type P2 = readonly [number, number];
+
+/** Eaves at least this far above the pavement on a street face (m): a ground floor with its door, and the board. */
+export const MIN_FRONT_M = 2.9;
+/** A building is raised by at most this (m); a deeper shortfall is a building truly below its road (E). */
+export const MAX_LIFT_M = 3.5;
+/** The storey height the facades are drawn with (m) (src/render/dart.ts STOREY_M). */
+export const STOREY = 2.8;
+/** Probes for a street outside a wall: these distances out (m), every metre along it. */
+const PROBE_M = [1.0, 2.6] as const;
+/** A wall is a street face when a road or pavement lies outside it along this share of its length. */
+const STREET_SHARE = 0.5;
+/** Walls shorter than this are never street faces (m). */
+const MIN_FACE_M = 2.5;
+/** The ground a wall faces is read this far outside it (m), and this far in from its ends. */
+const FACE_OUT_M = 0.8;
+const FACE_IN_M = 0.4;
+
+/**
+ * Mission perches on buildings (src/gull/game: m1–m6, free.ts): their roofs keep their heights. Any building whose
+ * outline holds one of these points, or lies within 3 m of it, is never raised.
+ */
+export const PERCHED: readonly P2[] = [
+  [-396, 346], [-325, 60], [-320.6, 59], [-270.5, 955.75], [-290, 388.5], [-267.9, 386.5], [-330, 298], [-302, 187],
+  [-305.5, 1150], [-363, 390], [-372, 390], [-375.2, 390.1], [-277, 372], [-312.8, 40.2], [-290, -8.2],
+];
+
+export interface FitBuilding {
+  /** Outline, counter-clockwise in (e, n). */
+  ring: readonly P2[];
+  /** Base, eaves and top (m ODN). */
+  b: number;
+  eaves: number;
+  t: number;
+  /** Party walls: a flag per edge of `ring` (no street face on a party wall). */
+  party?: (i: number) => boolean;
+}
+
+export interface Surfaces {
+  /** A road's or pavement's surface (m ODN) at a point, or undefined off the roads. */
+  surfaceAt(e: number, n: number): number | undefined;
+  /** The ground as drawn (m ODN). */
+  groundAt(e: number, n: number): number;
+}
+
+export interface WallFace {
+  /** A street face: a road or pavement outside it along most of its length. */
+  street: boolean;
+  /** The pavement's level along it (m ODN; median), on a street face. */
+  level?: number;
+  /** The pavement's highest point along it (m ODN), on a street face. */
+  high?: number;
+  /** The ground it faces at its two ends (m ODN): the road or pavement there, else the ground. */
+  g0: number;
+  g1: number;
+}
+
+export interface Fit {
+  /** Storeys are counted from here (m ODN): the street's pavement at the main street face, else the base. */
+  datum: number;
+  /** The building is raised by this (m): eaves and top. */
+  lift: number;
+  /** The walls start here (m ODN): the lowest ground round them, or the base if lower. */
+  foot: number;
+  /** Per edge of the ring. */
+  faces: WallFace[];
+  /** The edge whose pavement set the datum, or -1. */
+  main: number;
+}
+
+/** The ground a point outside a building stands on: a road or pavement there, else the ground. */
+export const faceGround = (s: Surfaces, e: number, n: number): number => s.surfaceAt(e, n) ?? s.groundAt(e, n);
+
+function inside(ring: readonly P2[], x: number, y: number): boolean {
+  let c = false;
+  for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xk, yk] = ring[k]!;
+    if (yi > y !== yk > y && x < ((xk - xi) * (y - yi)) / (yk - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+function nearRing(ring: readonly P2[], x: number, y: number, d: number): boolean {
+  if (inside(ring, x, y)) return true;
+  for (let i = 0; i < ring.length; i++) {
+    const [ax, ay] = ring[i]!;
+    const [bx, by] = ring[(i + 1) % ring.length]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    if (Math.hypot(x - (ax + dx * t), y - (ay + dy * t)) < d) return true;
+  }
+  return false;
+}
+
+/** Does a mission perch on this outline? */
+export const perched = (ring: readonly P2[]): boolean => PERCHED.some(([e, n]) => nearRing(ring, e, n, 3));
+
+/** The face of the wall from p0 to p1 (ring counter-clockwise, so the outside is on the right). */
+export function wallFace(s: Surfaces, p0: P2, p1: P2, party = false): WallFace {
+  const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  const ue = len > 0 ? (p1[0] - p0[0]) / len : 0;
+  const un = len > 0 ? (p1[1] - p0[1]) / len : 0;
+  const oe = un;
+  const on = -ue;
+  const inset = Math.min(FACE_IN_M, len / 2);
+  const g0 = faceGround(s, p0[0] + ue * inset + oe * FACE_OUT_M, p0[1] + un * inset + on * FACE_OUT_M);
+  const g1 = faceGround(s, p1[0] - ue * inset + oe * FACE_OUT_M, p1[1] - un * inset + on * FACE_OUT_M);
+  if (party || len < MIN_FACE_M) return { street: false, g0, g1 };
+  const hs: number[] = [];
+  let probes = 0;
+  for (let q = 0.5; q < len; q += 1.5) {
+    probes++;
+    for (const d of PROBE_M) {
+      const h = s.surfaceAt(p0[0] + ue * q + oe * d, p0[1] + un * q + on * d);
+      if (h !== undefined) {
+        hs.push(h);
+        break;
+      }
+    }
+  }
+  if (hs.length < Math.max(2, probes * STREET_SHARE)) return { street: false, g0, g1 };
+  hs.sort((a, b) => a - b);
+  return { street: true, level: hs[hs.length >> 1]!, high: hs[hs.length - 1]!, g0, g1 };
+}
+
+/**
+ * The ground a wall faces along its length, as few points as keep it within `tol` m of the samples (every metre,
+ * read just outside the wall): [fraction along the wall, ground (m ODN)], from 0 to 1. The renderer draws the wall
+ * in pieces between these points, so the ground it believes is there follows a hump or a step in the street.
+ */
+export function faceProfile(s: Surfaces, p0: P2, p1: P2, tol = 0.3): [number, number][] {
+  const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  if (len < 1e-6) return [[0, faceGround(s, p0[0], p0[1])], [1, faceGround(s, p1[0], p1[1])]];
+  const ue = (p1[0] - p0[0]) / len;
+  const un = (p1[1] - p0[1]) / len;
+  const at = (q: number): [number, number] => {
+    const qq = Math.min(Math.max(q, Math.min(FACE_IN_M, len / 2)), len - Math.min(FACE_IN_M, len / 2));
+    return [q / len, faceGround(s, p0[0] + ue * qq + un * FACE_OUT_M, p0[1] + un * qq - ue * FACE_OUT_M)];
+  };
+  const n = Math.max(1, Math.round(len / 1.5));
+  const pts: [number, number][] = [];
+  for (let k = 0; k <= n; k++) pts.push(at((len * k) / n));
+  if (pts.length <= 2) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const split = (a: number, b: number) => {
+    let worst = -1;
+    let dmax = tol;
+    for (let k = a + 1; k < b; k++) {
+      const f = (pts[k]![0] - pts[a]![0]) / (pts[b]![0] - pts[a]![0]);
+      const d = Math.abs(pts[k]![1] - (pts[a]![1] + (pts[b]![1] - pts[a]![1]) * f));
+      if (d > dmax) {
+        dmax = d;
+        worst = k;
+      }
+    }
+    if (worst < 0) return;
+    keep[worst] = 1;
+    split(a, worst);
+    split(worst, b);
+  };
+  split(0, pts.length - 1);
+  return pts.filter((_, k) => keep[k]);
+}
+
+/** Width of a window bay along a wall (m) (src/render/dart.ts WINDOW_BAY_M). */
+export const BAY = 3.0;
+
+/** Where the bays along a wall start (m): whole bays centred on the wall. */
+export const bayOrigin = (len: number): number => (len < BAY ? (BAY - len) / 2 : -(len % BAY) / 2);
+
+/**
+ * The bays of a wall that may have a front door: the ground under the door (read from the wall's face profile, at its
+ * middle and its two jambs) is level within 0.3 m and from just above to 0.65 m below the ground floor (the datum),
+ * so the door stands on it with a step or two; and the wall rises at least 2.4 m above the datum. Bays are indexed
+ * from the one holding the wall's start (index 0 is the bay at u = floor(u0 / BAY)), as the shader counts them.
+ */
+export function doorBays(profile: readonly (readonly [number, number])[], len: number, datum: number, eaves: number): number[] {
+  if (eaves - datum < 2.4 || len < 1.2) return [];
+  const u0 = bayOrigin(len);
+  const first = Math.floor(u0 / BAY);
+  const out: number[] = [];
+  for (let j = first; (j + 0.5) * BAY < u0 + len; j++) {
+    const uc = (j + 0.5) * BAY;
+    if (uc - 0.5 < u0 || uc + 0.5 > u0 + len) continue;
+    const gs = [-0.45, 0, 0.45].map((d) => profileAt(profile, (uc + d - u0) / len));
+    const hi = Math.max(...gs);
+    const lo = Math.min(...gs);
+    if (hi - lo > 0.3) continue;
+    const below = datum - hi;
+    if (below >= -0.05 && below <= 0.65) out.push(j - first);
+  }
+  return out;
+}
+
+/** A fixed hash of integers to [0, 1) (no Math.random: the same town every time). */
+export function hash01(a: number, b: number): number {
+  let h = (Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x9e3779b9, 0x165667b1)) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Fit one building to its street (see the file's comment). `fixed` keeps its heights (a landmark, a perch). */
+export function fitBuilding(bd: FitBuilding, s: Surfaces, fixed = false): Fit {
+  const ring = bd.ring;
+  const faces: WallFace[] = [];
+  let main = -1;
+  let mainLen = 0;
+  let foot = bd.b;
+  for (let i = 0; i < ring.length; i++) {
+    const p0 = ring[i]!;
+    const p1 = ring[(i + 1) % ring.length]!;
+    const f = wallFace(s, p0, p1, bd.party?.(i) ?? false);
+    faces.push(f);
+    foot = Math.min(foot, f.g0 - 0.3, f.g1 - 0.3);
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    if (f.street && len > mainLen) {
+      main = i;
+      mainLen = len;
+    }
+  }
+  if (main < 0) return { datum: bd.b, lift: 0, foot, faces, main };
+  // The ground floor's floor is the pavement's level, but never below the base nor so high that the street front
+  // would have less than one storey and the shortfall could not be made good.
+  let datum = Math.max(bd.b, faces[main]!.level!);
+  // Every street face keeps its eaves a storey above its pavement, at the pavement's highest point.
+  const high = Math.max(datum, ...faces.filter((f) => f.street).map((f) => f.high!));
+  const short = high + MIN_FRONT_M - bd.eaves;
+  let lift = 0;
+  if (short > 0) {
+    if (short <= MAX_LIFT_M && !fixed) lift = short;
+    else datum = Math.max(bd.b, Math.min(datum, bd.eaves - MIN_FRONT_M));
+  }
+  return { datum, lift, foot, faces, main };
+}
+
+// ------------------------------------------------------------------------------------------------- measurement
+
+/** A profile from faceProfile as a function of the fraction along the wall (linear between its points). */
+export function profileAt(p: readonly (readonly [number, number])[], f: number): number {
+  for (let k = 1; k < p.length; k++) {
+    if (f <= p[k]![0] || k === p.length - 1) {
+      const [f0, g0] = p[k - 1]!;
+      const [f1, g1] = p[k]!;
+      return g0 + ((g1 - g0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0 || 1))));
+    }
+  }
+  return p[0]![1];
+}
+
+/** The facade as the renderer draws it, reduced to what the street-fit test measures. */
+export interface Drawn {
+  /** Storeys counted from here (m ODN). */
+  datum: number;
+  /** Storey height as drawn (m). */
+  storey: number;
+  /** Eaves (m ODN). */
+  eaves: number;
+  /** The ground the renderer believes the wall stands on, at a fraction along it (m ODN). */
+  ground: (f: number) => number;
+  /** The renderer tests the ground across a window's whole width (1.1 m), not just under the pixel. */
+  wholeWindows?: boolean;
+  /** The bays given a door (doorBays), when the renderer chooses them; else the old rule (ground near the datum). */
+  doors?: number;
+  /** The height in a storey (as a fraction) at which the renderer tests a sill against the ground (default SILL_F). */
+  checkF?: number;
+}
+
+/** Sill and head of the window rows, as fractions of a storey (src/render/dart.ts: sash r.z, r.w). */
+const SILL_F = 0.17;
+const HEAD_F = 0.85;
+
+/**
+ * Along a street face: the lowest sill the renderer draws, less the pavement level there (m), at worst along the
+ * wall; and whether a door can stand on the pavement. The renderer draws a row of windows at storey k when its sill
+ * is at least 0.4 m above the ground it believes is there (interpolated between its ends) and its head below the
+ * eaves; a door only where that ground is within 0.6 m below a floor.
+ */
+export function measureFace(d: Drawn, p0: P2, p1: P2, s: Surfaces): { sillAbove: number; eavesAbove: number; door: boolean } {
+  const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  const ue = (p1[0] - p0[0]) / len;
+  const un = (p1[1] - p0[1]) / len;
+  let sillAbove = Infinity;
+  let eavesAbove = Infinity;
+  let door = false;
+  for (let q = 0.5; q < len; q += 1) {
+    const believed = d.wholeWindows ? Math.max(d.ground(Math.max(0, q - 0.6) / len), d.ground(Math.min(len, q + 0.6) / len)) : d.ground(q / len);
+    const e = p0[0] + ue * q + un * 1.0;
+    const n = p0[1] + un * q - ue * 1.0;
+    const street = s.surfaceAt(e, n);
+    if (street === undefined) continue;
+    eavesAbove = Math.min(eavesAbove, d.eaves - street);
+    const k0 = Math.ceil((believed + 0.4 - d.datum) / d.storey - (d.checkF ?? SILL_F));
+    const sill = d.datum + (k0 + SILL_F) * d.storey;
+    if (d.datum + (k0 + HEAD_F) * d.storey < d.eaves - 0.3) sillAbove = Math.min(sillAbove, sill - street);
+    // A door is drawn in the ground floor (storey 0) where the ground there is just below its threshold.
+    if (d.datum - street >= -0.05 && d.datum - street <= 0.6 && d.datum + 2.1 < d.eaves) door = true;
+  }
+  return { sillAbove, eavesAbove, door: d.doors !== undefined ? d.doors > 0 : door };
+}

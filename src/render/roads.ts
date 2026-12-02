@@ -41,8 +41,15 @@ export interface GroundGrid {
   ny: number;
 }
 
-/** Marking flags (bits of aKind.z): centre line, edge lines, double yellows, kerbed (a gutter). */
-const MARK = { centre: 1, edge: 2, yellow: 4, kerbed: 8 } as const;
+/** Marking flags (bits of aKind.z): centre line, edge lines, double yellows, kerbed (a gutter), granite setts, in a town. */
+const MARK = { centre: 1, edge: 2, yellow: 4, kerbed: 8, setts: 16, town: 32 } as const;
+
+// Gull Britannia: the streets as in 1967 (docs/1967/fabric.md, "Streets"). Yellow lines date from 1958 and the 1964
+// regulations; in a small town in 1967 they ran on a few busy stretches only, not on every street (E: which ones).
+// Centre lines on the through roads only. Granite setts at Bayard's Cove and the old street behind it (E).
+const YELLOW_STREETS = new Set(['The Quay', 'Duke Street', 'Fairfax Place', 'Hauley Road', 'Victoria Road']);
+const SETT_STREETS = new Set(["Bayard's Cove", 'Bayards Cove']);
+const isSetts = (name: string, c: string) => SETT_STREETS.has(name) || (name === 'Lower Street' && c !== 's');
 /** Surface kinds (aKind.x). */
 const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5 } as const;
 
@@ -161,10 +168,14 @@ export class RoadNetwork {
       const town = inTown(e0, n0);
       p.carved = carved;
       if (town && !path) p.pave = S.pavement[r.c] ?? 0;
+      const name = r.n ?? '';
+      const setts = !path && isSetts(name, r.c);
       if (p.pave > 0) p.flags |= MARK.kerbed;
-      if (!path && (r.c === 'p' || r.c === 's' || r.c === 't')) p.flags |= MARK.centre;
+      if (town) p.flags |= MARK.town;
+      if (setts) p.flags |= MARK.setts;
+      else if (!path && (r.c === 'p' || r.c === 's')) p.flags |= MARK.centre;
       if (!path && !town && (r.c === 'p' || r.c === 's')) p.flags |= MARK.edge;
-      if (!path && town && (r.c === 'p' || r.c === 's' || r.c === 't')) p.flags |= MARK.yellow;
+      if (!path && !setts && town && YELLOW_STREETS.has(name)) p.flags |= MARK.yellow;
       if (!path && !town && r.c === 'v') p.w = 1.5;
       if (path && !town) p.w = 0.6;
       const raw = new Float64Array(N);
@@ -436,20 +447,33 @@ export class RoadNetwork {
             float w = vRoad.z;
             vec2 xz = vRoadWorld.xz;
             if (kind < 0.5) {
-              // Asphalt: fine aggregate (faded out where it would be smaller than a pixel), broad mottling,
-              // darker patches of newer surfacing, polished wheel tracks.
-              float fine = 1.0 - smoothstep(0.02, 0.06, length(fwidth(xz)));
-              float grain = (rHash(floor(xz * 22.0)) - 0.5) * fine;
-              float mottle = rNoise(xz * 0.35) - 0.5;
-              diffuseColor.rgb *= 1.0 + 0.16 * grain + 0.22 * mottle;
-              float patched = step(0.86, rHash(floor(vec2(s / 7.0, (v + 9.0) / 2.6))));
-              diffuseColor.rgb *= 1.0 - 0.18 * patched;
-              float track = smoothstep(0.35, 0.0, abs(abs(v) - w * 0.5)) * step(1.6, w);
-              diffuseColor.rgb *= 1.0 + 0.12 * track;
-              // Markings, worn a little, clear of junctions.
-              float m = vKind.y;
               // Rounded: interpolated, a constant 13 can arrive as 12.99999 and flip the bits pixel by pixel.
               float flags = floor(vKind.z + 0.5);
+              float fine = 1.0 - smoothstep(0.02, 0.06, length(fwidth(xz)));
+              if (hasFlag(flags, 16.0)) {
+                // Granite setts, about 0.22 by 0.13 m, in courses across the street, worn smooth; dark joints.
+                vec2 g = vec2(v / 0.22, s / 0.13);
+                float row = floor(g.y);
+                float gx = g.x + 0.5 * mod(row, 2.0);
+                vec2 f = fract(vec2(gx, g.y));
+                float fineS = 1.0 - smoothstep(0.25, 0.6, max(fwidth(g.y), fwidth(g.x)));
+                float joint = max(smoothstep(0.86, 0.95, f.x), smoothstep(0.82, 0.93, f.y));
+                float tone = 0.8 + 0.4 * rHash(vec2(floor(gx), row));
+                vec3 granite = vec3(0.2, 0.19, 0.17) * mix(vec3(1.0), vec3(1.06, 1.0, 0.94), step(0.7, rHash(vec2(row, floor(gx)))));
+                diffuseColor.rgb = mix(granite * 0.95, granite * tone * (1.0 - 0.5 * joint), fineS);
+              } else {
+                // Asphalt (tar-macadam): fine aggregate (faded out where it would be smaller than a pixel), gentle
+                // mottling, a few darker patches of newer surfacing, polished wheel tracks.
+                float grain = (rHash(floor(xz * 22.0)) - 0.5) * fine;
+                float mottle = rNoise(xz * 0.35) - 0.5;
+                diffuseColor.rgb *= 1.0 + 0.14 * grain + 0.1 * mottle;
+                float patched = step(0.9, rHash(floor(vec2(s / 7.0, (v + 9.0) / 2.6))));
+                diffuseColor.rgb *= 1.0 - 0.1 * patched;
+                float track = smoothstep(0.35, 0.0, abs(abs(v) - w * 0.5)) * step(1.6, w);
+                diffuseColor.rgb *= 1.0 + 0.1 * track;
+              }
+              // Markings, worn a little, clear of junctions.
+              float m = vKind.y;
               float wear = 0.75 + 0.25 * rNoise(xz * 3.0);
               vec3 white = vec3(0.82, 0.82, 0.78);
               vec3 yellow = vec3(0.85, 0.66, 0.12);
@@ -465,18 +489,42 @@ export class RoadNetwork {
                 float yl = max(aaLine(abs(v), w - 0.2, 0.04), aaLine(abs(v), w - 0.36, 0.04));
                 diffuseColor.rgb = mix(diffuseColor.rgb, yellow, yl * m * wear);
               }
-              // A gutter: darker along a kerb.
-              if (hasFlag(flags, 8.0)) diffuseColor.rgb *= 1.0 - 0.18 * smoothstep(w - 0.35, w, abs(v));
+              // A gutter: darker along a kerb, with a cast-iron gully grating every 24 m or so on each side.
+              if (hasFlag(flags, 8.0)) {
+                diffuseColor.rgb *= 1.0 - 0.18 * smoothstep(w - 0.35, w, abs(v));
+                float gs = mod(s + 12.0 * step(0.0, v), 24.0);
+                float inG = step(gs, 0.7) * step(w - 0.45, abs(v)) * step(abs(v), w - 0.06);
+                float bars = 0.55 + 0.45 * step(0.5, fract((abs(v) - w) / 0.065));
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.034, 0.033) * mix(0.8, bars, fine), inG * m);
+              }
+              // Manhole covers in the town streets: square cast iron in a frame, not on every stretch.
+              if (hasFlag(flags, 32.0) && w > 1.5) {
+                float cell = floor(s / 31.0);
+                float cs = cell * 31.0 + 9.0 + 12.0 * rHash(vec2(cell, 5.0));
+                float cvv = (rHash(vec2(cell, 7.0)) - 0.5) * (w - 1.0);
+                float d = max(abs(s - cs), abs(v - cvv));
+                float there = step(0.45, rHash(vec2(cell, 9.0)));
+                float cover = 1.0 - smoothstep(0.33, 0.36, d);
+                float rim = smoothstep(0.26, 0.29, d) * cover;
+                float tread = 0.8 + 0.2 * step(0.5, fract((s + v) * 9.0)) * fine;
+                diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.06, 0.058, 0.055) * tread, vec3(0.11, 0.105, 0.1), rim), cover * there);
+              }
             } else if (kind < 1.5) {
               // Granite kerb stones, 0.9 m long.
               diffuseColor.rgb *= 0.92 + 0.12 * rHash(vec2(floor(s / 0.9), 3.0));
               diffuseColor.rgb *= 1.0 - 0.35 * step(0.96, fract(s / 0.9));
             } else if (kind < 2.5) {
-              // Paving flags, 0.6 m square, with joints.
-              vec2 g = vec2(s / 0.6, (abs(v) - w) / 0.6);
+              // Concrete paving flags, 600 by 450 mm in staggered courses, thin joints; here and there a flag
+              // replaced by a patch of tarmac (E: the common sizes of the period).
+              vec2 g = vec2(s / 0.6, (abs(v) - w) / 0.45);
+              float row = floor(g.y);
+              g.x += 0.5 * mod(row, 2.0);
               vec2 f = fract(g);
-              float joint = max(step(0.95, f.x), step(0.95, f.y));
-              diffuseColor.rgb *= (0.9 + 0.14 * rHash(floor(g) + vec2(7.0, 3.0))) * (1.0 - 0.3 * joint);
+              float fineP = 1.0 - smoothstep(0.2, 0.5, max(fwidth(g.x), fwidth(g.y)));
+              float joint = max(smoothstep(0.94, 0.985, f.x), smoothstep(0.93, 0.98, f.y)) * fineP;
+              float h = rHash(floor(g) + vec2(7.0, 3.0));
+              diffuseColor.rgb *= (0.93 + 0.1 * h * fineP) * (1.0 - 0.28 * joint);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.058), step(0.975, h) * fineP);
             } else if (kind < 3.5) {
               // An earth and grass bank.
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
