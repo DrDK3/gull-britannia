@@ -1,0 +1,95 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.startOperation('m4'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, at(a, c, h) { return { e: -222 - c, n: 1169.5 - a, h }; }, stand(a, c, h, yaw, pitch) { g.setCamera('chase'); const p = this.at(a, c, h); g.mission.gull.spawn({ e: p.e, n: p.n, h: h + 0.32 }, yaw, pitch ?? -0.1); this.run(30); return 'stood'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const p = m.perches.find((x) => x.id === id).pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = m.perches.find((x) => x.id === id); this.run(40); return id; }, look(id, e, n) { const p = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(e - p.e, n - p.n); }, cam(p, t) { g.view.freeCamera(p, t); } }; S.m.gull.pitch = -0.2; S.run(120);  S.calls = function () { const r = this.g.view.renderer; return new Promise((res) => { let a = 0; requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { a = r.info.render.calls; requestAnimationFrame(() => { const c = r.info.render.calls - a; r.info.autoReset = true; res(c); }); }); })); }); }; 'opening'",
+  "wait": 3000,
+  "shot": "m4_opening"
+ },
+ {
+  "eval": "S.cam([-206, 1206, 16], [-222, 1170, 3]); 'outside'",
+  "wait": 4000,
+  "shot": "m4_submarine"
+ },
+ {
+  "eval": "S.cam([-232, 1176, 6], [-222, 1166, 2.6]); 'quarter'",
+  "wait": 4000,
+  "shot": "m4_quarter"
+ },
+ {
+  "eval": "S.cam([-243, 1150, 8], [-222, 1168, 4]); 'jetty'",
+  "wait": 9000,
+  "shot": "m4_jetty"
+ },
+ {
+  "eval": "S.calls().then((c) => 'm4_jetty calls ' + c)"
+ },
+ {
+  "eval": "S.cam([-219.5, 1149.4, 7.2], [-222, 1151, 0.5]); 'down the hatch'",
+  "wait": 4000,
+  "shot": "m4_down_the_hatch"
+ },
+ {
+  "eval": "S.cam([-216, 1158, 9.5], [-222, 1160.5, 5.5]); 'tower'",
+  "wait": 4000,
+  "shot": "m4_tower"
+ },
+ {
+  "eval": "S.perch('bridge', Math.PI, -0.3)",
+  "wait": 3000,
+  "shot": "m4_perch_bridge"
+ },
+ {
+  "eval": "S.perch('bow', 0, -0.2)",
+  "wait": 3000,
+  "shot": "m4_perch_bow"
+ },
+ {
+  "eval": "S.perch('ramp', 0, -0.1)",
+  "wait": 3000,
+  "shot": "m4_perch_ramp"
+ },
+ {
+  "eval": "S.perch('pipes', 0, -0.35)",
+  "wait": 3000,
+  "shot": "m4_pipes_torpedo_room"
+ },
+ {
+  "eval": "S.perch('hammock', Math.PI / 2, -0.3)",
+  "wait": 3000,
+  "shot": "m4_hammock_crew_space"
+ },
+ {
+  "eval": "S.perch('pipes:office', Math.PI / 2 + 0.4, -0.45)",
+  "wait": 3000,
+  "shot": "m4_wireless_office"
+ },
+ {
+  "eval": "S.stand(14.5, 0.9, 1.46, Math.PI, -0.05)",
+  "wait": 3000,
+  "shot": "m4_torpedo_room"
+ },
+ {
+  "eval": "S.stand(2.6, -0.4, 1.46, 0.3, -0.1)",
+  "wait": 3000,
+  "shot": "m4_wardroom"
+ },
+ {
+  "eval": "S.stand(-7.0, 0.6, 1.46, 0, 0.0)",
+  "wait": 3000,
+  "shot": "m4_control_room"
+ },
+ {
+  "eval": "S.stand(-15.0, 0.3, 1.46, 0.4, -0.1)",
+  "wait": 3000,
+  "shot": "m4_galley"
+ },
+ {
+  "eval": "S.m.watch.borovsky.tagged = true; for (const c of S.m.watch.chain) c.tagged = true; S.perch('lamp', S.look('lamp', -222, 1158), -0.5); 'cast'",
+  "wait": 3000,
+  "shot": "m4_chain"
+ },
+ {
+  "eval": "S.run(60 * 7); S.cam([-236, 1158, 9], [-222.5, 1152.5, 5]); 'chain later'",
+  "wait": 4000,
+  "shot": "m4_chain_close"
+ }
+]

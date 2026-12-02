@@ -1,5 +1,95 @@
 # Art: report
 
+# Round 4: the set pieces of Files 4, 5 and 6
+
+Branch `agent/art-4`, `origin/main` merged (up to date at the start and at the end).
+
+## What changed
+
+1. **S-197** (`m4props.ts`). A hull lofted through real Type VII-like sections: saddle tanks bulging at the
+   waterline, shoulders up to a casing with limber holes, a slatted deck, red below the water, a black boot-topping,
+   grey above, rust running from every hole, draught marks at stem and stern, stencils on the planks (TORPEDOLUKE,
+   NICHT BETRETEN). Conning tower with a flared foot, coaming with spray lip and drain holes, the number, an open aft
+   platform with rail and light gun, periscope standards (one raised), the direction-finder's loop, binocular pedestal,
+   compass, footholds; deck gun on its pedestal (cradle, recoil cylinders, tampion); bollards, jumping wires with
+   insulators, net-cutter, stanchions, and four lines to the jetty (not drawn under way in File 6). All one painted mesh
+   on a 2048 × 1024 skin. **Inside**: one lamplit mesh, walls of riveted plates with a dado, a frame every 1.2 m with
+   knees, deckhead lagging, chequer plates, bulkheads with framed doors and dogs, the pipe run with flanges, hangers and
+   valves, a starboard bundle with valves, cable tray, caged lamps whose pools are baked into the vertex colours,
+   gauges where men read them (gauge board, planes' wheels, firing panel, tube doors), hammocks with a sleeper, lockers,
+   the mess table, bench, books, the wireless sets, the cipher machine, chart table, galley range and pots, torpedo
+   rail and hoist, escape trunk, and the ramp as a heap of crates. **The crew are lit like the rooms**: `RIG_LAMP` in
+   `rig.ts` adds lamplight to rigged models inside a box round her rooms (set by File 4 only, reset by the view).
+   **Looking down the hatch (or the tower's shaft) shows the ramp**, not the river: a stencil water mask over each
+   opening, as SailSim's boats do. **The crates travel down the chain**: from the guards' routines alone, each man of
+   the chain holds a crate (a new `carry` gesture) while facing the boat and hands it on in the last second of his
+   turn; Borovsky holds his in both hands. The jetty is planked with joists, bracing, fender piles, bollards, the fuel
+   line and a ladder; the stores are one instanced mesh.
+2. **File 5** (`m5props.ts`, `mistLayer.ts`). The floating bridge white over mid-green with a red-oxide bottom:
+   curved paddle-box casings with her name and an advertisement, wheels showing below them, the two-storey tower with
+   glazed wheelhouse, fare board, ladder, horn, navigation lights and a Red Ensign, gallows at each end with the ramps'
+   chains following the ramps, steel ramps, lattice gates, rails and lifebelts, the guide cables rising out of the
+   river. Paddle wash and a wake while she moves (the effects pools). Britannia Halt: a timber platform on trestles,
+   white palings, a shelter, a bench, the nameboard (BR Western Region brown). The 07.05: a three-car Class 116 in plain
+   green, doors to every bay, cab ends with route indicator and small yellow panel, buffers, bogies, exhausts, marker
+   lamps. The steamer, staff car and Kingswear gate rebuilt the same way. Mist: two drifting sheets on the water, warmer
+   and brighter to the east, as thick as `Mist.thickness()`.
+3. **File 6** (`m6props.ts`). The College wing in Flemish-bond brick over a rusticated Portland-stone ground floor,
+   arched arcade, stone pilasters, quoins, window surrounds with keystones and cornices, a balustraded terrace and
+   parapet, slate roof; inside, warm walls, rails, desks, his wing chair, bookcases. The searchlight: a finned drum on a
+   yoke on its pedestal, a glow round the glass, and a cone of light (with a brighter core) whose every ray is cut where
+   it meets the water, with a lit patch there; rewritten in place each frame. The boom: banded barrel floats, a heavy
+   sagging chain, a red lamp with a halo on every third float, water splashing off it as it comes up. The winch under
+   a lean-to with its chain to the water. The last ferry lofted, lit windows, masthead, side and stern lights with
+   halos. A moon path on the water at night.
+4. **Shared** (`art4.ts`): a painted atlas with named regions, a lamplit material that glows by its own colour, light
+   baked into vertex colours, sagging ropes, lattices, lifebelts, handwheels, cell grids, the water mask.
+
+## Draw calls (all passes of a frame, Smooth, 960 × 540, same camera; `origin/main` before, this branch after)
+
+| View | Before | After |
+| --- | --- | --- |
+| File 4, the jetty at dusk (`m4_jetty`) | 672 | **339** |
+| File 5, the ferry mid-river, gull aboard (`m5_ferry_mid_river`) | 617 | **381** |
+| File 6, the searchlight (`m6_searchlight`) | 538 | **414** |
+
+Studio: S-197 outside and in 13 calls with shadows (81,700 triangles); the ferry 16; the train 3; the College 15.
+
+## Screenshots (`docs/screenshots/art4/`, all looked at)
+
+Game pairs, before above and after below, from `tools/art4m4shots.json`, `art4m5shots.json`, `art4m6shots.json`
+(the files' own scripts, cameras unchanged): `game_m4_*` (outside, quarter, jetty, down the hatch, bridge, bow, ramp,
+every compartment, the chain), `game_m5_*` (opening mist, perches, exchange, ferry mid-river and from off, cast,
+halt, the 07.05), `game_m6_*` (the College by night and wide, roof, ferry rail, searchlight and its lamp, S-197 aft,
+St Petrox, castle, the chain and close, last ferry, ending). Studio: `studio_*` (submarine outside, tower, hatch,
+compartments; ferry; halt; train; College by day and night; beam and lamp; boom; launch). New studio subject:
+`show=set:<kind>` (poses `night`, `under_way`, `hatch_shut`, `samovar`, `turn`, `up`) and a hand-placed camera
+`view=at:x,y,z,tx,ty,tz[,fov]`. The File 4 game pictures were taken before a last lightening of S-197's paint and
+the jetty's plank gaps (darker than now).
+
+## Verified
+
+Typecheck, lint, `npm test` (411 tests; `tests/gull/setPiecesView.test.ts` is new: S-197 within her solids, casing at
+the jetty's height, the hatch open onto the ramp, the crew's lamp box only in File 4; the jetty one mesh, the stack
+shrinking; the ferry's deck, boxes and tower roof where the game has them, wheels and chains moving; the halt and a
+three-car train; the beam cut at the water with its patch; boom, wing, ferry and moon building and syncing).
+
+## Interfaces and hand-offs
+
+- Nothing in `src/gull/game/`. `figures.ts` has a new gesture `carry`. `rig.ts` exports `RIG_LAMP`.
+- `MissionView`: draws File 4's chain crates, the ferries' wash, the boom's drips and the mist layer from mission
+  state it already had (`watch.chain`, `watch.borovsky`, `watch.crates`, `watch.carried`, `mist.thickness()`).
+
+## Left over
+
+- The skipper, the courier's crate and File 1's wake boat were modelled in rounds 2 and 3; nothing further was done.
+- The College wing's back and the far side of S-197's interior frames are plain; the halt has no level-crossing gates
+  or keeper's house; no low deckhouse on the ferry (it is not in her solids).
+- The train is flat-fronted (the Class 116's front has a little curve); the halt shot from its perch shows the
+  platform from above only.
+- The moon's path does not shimmer (a fixed texture); the town's lit windows are SailSim's own (`uNight`), untouched.
+- Only software rendering was seen; the mist sheets add two layers of transparent overdraw in File 5.
+
 # Round 3: the gull against anything, File 3's mud and boats, the props, effects, lamplight
 
 Branch `agent/art-3`, merged with `origin/main` at 005fa6c (File 4, the second interface round, the softened read).

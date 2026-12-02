@@ -1086,6 +1086,16 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       headPitch = 0.22;
       break;
     }
+    case 'carry':
+      // A crate held in front at the waist, both hands under it, leaning back a little against its weight.
+      pose.rot('spine', -0.08, 0, 0);
+      for (let i = 0; i < 2; i++) {
+        arm(pose, i, 0.42, 0.2, 0.1);
+        fore(pose, i, 1.2, -0.15);
+        hand(pose, i, 0.2);
+      }
+      headPitch -= 0.1;
+      break;
     case 'point':
       pose.rot('spine', -0.1, 0, 0);
       arm(pose, 1, 1.45 + Math.sin(t * 8) * 0.07, 0.06, 0);
