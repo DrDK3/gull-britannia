@@ -1452,3 +1452,43 @@ body,
   color: var(--paper);
   font-weight: 700;
 }
+
+/* ---------------------------------------------------------------- launch: sharing a result (Share.tsx) */
+
+.gb-share {
+  margin: 0 0 12px;
+}
+
+.gb-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gb-share-said {
+  margin: 6px 0 0;
+  min-height: 1.45em;
+}
+
+.gb-share-text {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  background: #fbf7ec;
+  border: 1px dashed #8d846d;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+/* In Form 7G's foot the row sits beside "Close the file", and says what it did under both. */
+.gb-sheet-foot .gb-share {
+  margin: 0;
+  flex: 1 1 auto;
+}
+
+.gb-sheet-foot .gb-share-said:empty {
+  display: none;
+}
+
+.gb-form7g .gb-sheet-foot {
+  align-items: flex-start;
+}

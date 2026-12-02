@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gull Britannia: press kit and fact sheet</title>
+    <meta name="description" content="Press kit for Gull Britannia, a free seagull stealth comedy in the browser: the pitch, the facts, eight screenshots, the controls and the credits." />
+    <link rel="canonical" href="https://drdk3.github.io/gull-britannia/press/" />
+    <meta name="theme-color" content="#17324d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gull Britannia" />
+    <meta property="og:title" content="Gull Britannia: press kit" />
+    <meta property="og:description" content="A herring gull spies for the Resistance over occupied Dartmouth, 1967. Six files. Free, in the browser." />
+    <meta property="og:url" content="https://drdk3.github.io/gull-britannia/press/" />
+    <meta property="og:image" content="https://drdk3.github.io/gull-britannia/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <!-- A static page: no script, no 3D, nothing fetched from anyone else. Every path is relative. -->
+    <style>
+      :root {
+        --paper: #efe8d6;
+        --edge: #c9bea3;
+        --ink: #1d1c19;
+        --faint: #4f4a3e;
+        --stamp: #a3261b;
+        --night: #0d1216;
+        --type: 'Courier New', Courier, 'Liberation Mono', monospace;
+      }
+      html { background: var(--night); }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: var(--type);
+        font-size: 17px;
+        line-height: 1.55;
+        background: radial-gradient(circle at 50% 0%, #2a3b47, var(--night) 60%) no-repeat;
+      }
+      a { color: var(--stamp); }
+      a:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+      .skip { position: absolute; left: -9999px; }
+      .skip:focus { left: 16px; top: 16px; background: var(--paper); padding: 8px 12px; z-index: 2; }
+      main {
+        box-sizing: border-box;
+        max-width: 980px;
+        margin: 24px auto;
+        padding: 32px 40px 28px;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+      }
+      @media (max-width: 1012px) { main { margin: 16px; padding: 24px 20px; } }
+      .stamp {
+        display: inline-block;
+        color: var(--stamp);
+        border: 2px solid var(--stamp);
+        padding: 2px 10px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        transform: rotate(-2deg);
+      }
+      h1 { font-size: 2.4rem; line-height: 1.1; margin: 14px 0 6px; letter-spacing: 0.03em; }
+      h2 {
+        font-size: 1.1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin: 34px 0 10px;
+        padding-top: 14px;
+        border-top: 2px dashed #8d846d;
+      }
+      .tag { font-style: italic; margin: 0 0 16px; }
+      .pitch { font-size: 1.15rem; }
+      .play {
+        display: inline-block;
+        margin: 6px 12px 6px 0;
+        padding: 12px 18px;
+        background: var(--ink);
+        color: var(--paper);
+        font-weight: bold;
+        text-decoration: none;
+      }
+      .play.secondary { background: #fbf7ec; color: var(--ink); border: 1px solid #6f6754; }
+      .hero { display: block; width: 100%; height: auto; margin: 18px 0 6px; border: 1px solid var(--edge); }
+      dl.facts { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 6px 18px; margin: 0; }
+      dl.facts dt { font-weight: bold; }
+      dl.facts dd { margin: 0; }
+      @media (max-width: 600px) { dl.facts { grid-template-columns: 1fr; } dl.facts dd { margin-bottom: 8px; } }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+      th { font-size: 1rem; }
+      kbd { font-family: var(--type); background: #fbf7ec; border: 1px solid #8d846d; padding: 0 5px; font-weight: bold; }
+      .shots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+      .shots figure { margin: 0; }
+      .shots img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--edge); background: #1d2830; }
+      .shots figcaption { margin-top: 4px; }
+      .fine { color: var(--faint); }
+      footer { margin-top: 30px; border-top: 1px solid var(--edge); padding-top: 12px; }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#facts">Skip to the fact sheet</a>
+    <main>
+      <div class="stamp">Section G · Press office</div>
+      <h1>Gull Britannia</h1>
+      <p class="tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
+      <p class="pitch">
+        Gull Britannia is a free seagull stealth comedy that plays in the browser: you are Operative SCRUMPY, a herring gull of the Resistance, over a real and solid Dartmouth in an alternate June 1967 under a slapstick occupation. Nobody suspects a gull, so you steal a dispatch from a sentry at his tea, break up a parade, rob a submarine and see the garrison off on the last ferry, and afterwards both sides do the paperwork.
+      </p>
+      <p>
+        <a class="play" href="../">Play it now (free, in the browser)</a>
+        <a class="play secondary" href="../og.jpg">The link-preview image (1200×630)</a>
+      </p>
+      <img class="hero" src="../og.jpg" width="1200" height="630" alt="A herring gull glides over the river towards the painted houses of Dartmouth, under the title Gull Britannia." />
+
+      <h2 id="facts">Fact sheet</h2>
+      <dl class="facts">
+        <dt>Title</dt>
+        <dd>Gull Britannia</dd>
+        <dt>Genre</dt>
+        <dd>Stealth comedy. Single player. You fly, perch, walk, swim, snatch, eat and, where it helps, bomb.</dd>
+        <dt>Price</dt>
+        <dd>Free. No adverts, no account, no purchases, no cookies.</dd>
+        <dt>Plays on</dt>
+        <dd>A computer with a web browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). Keyboard and mouse, keyboard alone, a trackpad, or a controller. Phones are shown a page that offers to send the link to a computer.</dd>
+        <dt>Content</dt>
+        <dd>Six files (missions), each with its own day, tide, weather, people and approaches, plus free flight over the harbour in calm, breeze or gale.</dd>
+        <dt>How long</dt>
+        <dd>Each file takes 5 to 15 minutes (the par times are 5, 6, 7, 7, 9 and 14 minutes). The campaign is about an hour at par; most people will take one and a half to two hours the first time, with retries. Every file can be played again for a better grade and more citations.</dd>
+        <dt>Download</dt>
+        <dd>About 4 MB. It opens in about ten seconds on a computer without a graphics card, and faster with one.</dd>
+        <dt>Accessibility</dt>
+        <dd>Every control can be remapped. Keyboard-only and trackpad modes. Reduced motion. Larger HUD and text, subtitle backgrounds, assists for landing and aiming. Every objective can be done with the keyboard alone. Text on the HUD is at least 16 px on a solid plate.</dd>
+        <dt>Language</dt>
+        <dd>British English.</dd>
+        <dt>Made by</dt>
+        <dd>One person directing AI coding agents (Anthropic’s Claude, through Claude Code). The scenery is the River Dart from SailSim, the same author’s open-data sailing simulator, taken back to 1967. Everything else (the gulls, people, props, sounds and music) is made in code.</dd>
+        <dt>Built with</dt>
+        <dd>TypeScript, three.js, React and Vite. Source code under the MIT licence: <a href="https://github.com/DrDK3/gull-britannia">github.com/DrDK3/gull-britannia</a>.</dd>
+        <dt>Version</dt>
+        <dd>3.0, December 2026: the complete six-file campaign.</dd>
+      </dl>
+
+      <h2 id="shots">Screenshots</h2>
+      <p class="fine">Taken from the game in a browser. Free to use when writing about the game. Each opens at 960×540.</p>
+      <ul class="shots">
+        <li><figure><a href="../shots/01_over_dartmouth.jpg"><img src="../shots/01_over_dartmouth.jpg" width="960" height="540" loading="lazy" alt="The gull glides over the river towards Dartmouth's painted terraces." /></a><figcaption>Over the river, towards the town.</figcaption></figure></li>
+        <li><figure><a href="../shots/02_the_inspection.jpg"><img src="../shots/02_the_inspection.jpg" width="960" height="540" loading="lazy" alt="The red reviewing stand on the Embankment, officers on it, a column of soldiers approaching." /></a><figcaption>File 2, The Inspection: the reviewing stand on the Embankment.</figcaption></figure></li>
+        <li><figure><a href="../shots/03_low_tide.jpg"><img src="../shots/03_low_tide.jpg" width="960" height="540" loading="lazy" alt="The Boat Float at low tide, boats on the mud, two officers with tagged routines labelled." /></a><figcaption>File 3, Low Tide: the Boat Float on the mud, the searchers' routines read.</figcaption></figure></li>
+        <li><figure><a href="../shots/04_das_boot_das_gull.jpg"><img src="../shots/04_das_boot_das_gull.jpg" width="960" height="540" loading="lazy" alt="A submarine alongside a jetty at dusk." /></a><figcaption>File 4, Das Boot, Das Gull: S-197 alongside at Sandquay.</figcaption></figure></li>
+        <li><figure><a href="../shots/05_below_decks.jpg"><img src="../shots/05_below_decks.jpg" width="960" height="540" loading="lazy" alt="Inside the submarine's control room, an officer standing by the periscope." /></a><figcaption>File 4: below decks, where a gull is very conspicuous.</figcaption></figure></li>
+        <li><figure><a href="../shots/06_the_dachshund_exchange.jpg"><img src="../shots/06_the_dachshund_exchange.jpg" width="960" height="540" loading="lazy" alt="The gull aboard the floating bridge mid-river in mist, a soldier and a dachshund on deck." /></a><figcaption>File 5, The Dachshund Exchange: the floating bridge, the courier and his dog.</figcaption></figure></li>
+        <li><figure><a href="../shots/07_the_last_ferry.jpg"><img src="../shots/07_the_last_ferry.jpg" width="960" height="540" loading="lazy" alt="The naval college at night, a lit window, the gull on the sill." /></a><figcaption>File 6, The Last Ferry: the College by night.</figcaption></figure></li>
+        <li><figure><a href="../shots/08_the_intercept.jpg"><img src="../shots/08_the_intercept.jpg" width="960" height="540" loading="lazy" alt="An intercepted deck log typed in carbon: 21.24, No bird (second occasion)." /></a><figcaption>Afterwards: the other side's paperwork, intercepted.</figcaption></figure></li>
+      </ul>
+
+      <h2 id="controls">Controls</h2>
+      <p>The defaults; every one can be changed in Settings, and the game names the current binding wherever it asks for something.</p>
+      <table>
+        <thead><tr><th scope="col">To</th><th scope="col">Keyboard and mouse</th></tr></thead>
+        <tbody>
+          <tr><td>Steer (the gull flies where you look)</td><td>Mouse, or the arrow keys</td></tr>
+          <tr><td>Flap for speed / brake</td><td><kbd>W</kbd> / <kbd>S</kbd></td></tr>
+          <tr><td>Flap for height, or take off</td><td><kbd>Space</kbd></td></tr>
+          <tr><td>Bank left / right</td><td><kbd>A</kbd> / <kbd>D</kbd></td></tr>
+          <tr><td>Dive</td><td><kbd>Shift</kbd></td></tr>
+          <tr><td>Land on what you are looking at</td><td><kbd>R</kbd></td></tr>
+          <tr><td>Scout (hold, to read a guard’s routine)</td><td><kbd>T</kbd> or right mouse</td></tr>
+          <tr><td>Poop</td><td><kbd>Q</kbd> or left mouse</td></tr>
+          <tr><td>Snatch, set down, deliver</td><td><kbd>E</kbd></td></tr>
+          <tr><td>Eat</td><td><kbd>F</kbd></td></tr>
+          <tr><td>Signal the flock / the long call</td><td><kbd>G</kbd> / <kbd>Y</kbd></td></tr>
+          <tr><td>Camera / pause / controls / radio log / repeat</td><td><kbd>C</kbd> / <kbd>Esc</kbd> / <kbd>H</kbd> / <kbd>L</kbd> / <kbd>V</kbd></td></tr>
+        </tbody>
+      </table>
+      <p class="fine">A controller in the standard mapping works too, and a trackpad mode steers by pointing.</p>
+
+      <h2 id="how">How it was made</h2>
+      <p>
+        One person wrote the brief and made the decisions; AI coding agents wrote the code, the story and the tests, several at a time, each on its own branch, each checked by type checks, unit tests and browser tests on every push. The game’s logic is deterministic and tested without a browser: a pilot flies each file with the player’s own inputs, no teleports. The town is real open data: the buildings, quays and hills of Dartmouth and Kingswear, with what came after 1967 taken out.
+      </p>
+
+      <h2 id="credits">Credits and licences</h2>
+      <ul>
+        <li>An original parody. The characters, the occupation and the operations are invented. The satire is aimed at bureaucracy on both sides.</li>
+        <li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Open Database Licence 1.0, via Overture Maps Foundation; Microsoft ML Building Footprints, ODbL.</li>
+        <li>Terrain © Environment Agency copyright and/or database right 2015. All rights reserved. Open Government Licence v3.0, via Tilezen terrain tiles.</li>
+        <li>Contains modified Copernicus Sentinel data 2025.</li>
+        <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
+        <li>The scenery engine: <a href="https://drdk3.github.io/SailSim/">SailSim</a>’s River Dart.</li>
+        <li>Code: MIT licence. Sources, and what was changed for 1967: SOURCES.md in the repository.</li>
+      </ul>
+      <p>
+        <b>Privacy.</b> The game keeps progress and settings in the player’s own browser. It sets no cookies and fetches nothing from anyone else. If the copy you are playing counts visits, it says so in its credits; it does so without cookies or identifiers.
+      </p>
+
+      <footer>
+        <p><a href="../">Play Gull Britannia</a> · <a href="itch-io.md">Notes for an itch.io listing</a> · <a href="https://github.com/DrDK3/gull-britannia">Source code</a></p>
+        <p class="fine">Section G regrets that it cannot comment on operational matters, the bins, or the Chairman’s sandwich.</p>
+      </footer>
+    </main>
+  </body>
+</html>

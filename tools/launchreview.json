@@ -1,0 +1,10 @@
+[
+  {
+    "eval": "const g = window.__gull.game; window.press = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.includes(t)).click(); g.startOperation('m1'); g.begin('keys'); g.frozen = true; const m = g.mission; m.skipTutorial(); m.delivered = true; m.lunchDone = true; for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60); g.state.screen",
+    "wait": 1500
+  },
+  { "eval": "press('Skip to the review')", "wait": 1500 },
+  { "eval": "press('Save card')", "wait": 3000, "shot": "review_share_row" },
+  { "eval": "press('Form 7G')", "wait": 1500 },
+  { "eval": "press('Save the whole file')", "wait": 3000, "shot": "form7g_share_row" }
+]

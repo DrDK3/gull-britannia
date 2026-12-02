@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import { fmtTime } from '../game/mission';
@@ -8,6 +9,7 @@ import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { SettingsTabs } from './Settings';
+import { FeedbackLink } from './Share';
 import { ControlsList, Keys } from './keys';
 
 export function App({ game }: { game: GullGame }) {
@@ -158,8 +160,16 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
           </button>
           <button onClick={() => setView('controls')}>Controls</button>
-          <button onClick={() => setView('settings')}>Settings</button>
-          <button onClick={() => setView('credits')}>Credits and licences</button>
+          <button
+            onClick={() => {
+              track('settings-opened', { file: 'title' });
+              setView('settings');
+            }}
+          >
+            Settings
+          </button>
+          <button onClick={() => setView('credits')}>Credits, licences and privacy</button>
+          <FeedbackLink where="title" />
           <p className="gb-fine gb-credits">
             Map data © OpenStreetMap contributors (ODbL). Terrain © Environment Agency (OGL v3). Contains modified Copernicus Sentinel data 2025. An original parody; any resemblance to real gulls is regrettable.
           </p>
@@ -346,6 +356,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
             {tab === 'log' && <RadioLog game={game} />}
             {tab === 'settings' && <SettingsTabs game={game} st={st} inPause />}
           </div>
+          <FeedbackLink where="pause" />
         </>
       )}
       {confirm && (
