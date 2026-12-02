@@ -1,7 +1,7 @@
 {
   "name": "gull-britannia",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Gull Britannia: a seagull stealth game in Dartmouth, 1967, on the SailSim River Dart engine",
   "type": "module",
   "scripts": {

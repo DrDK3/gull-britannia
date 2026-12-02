@@ -117,3 +117,10 @@ The game removes and adds features (above), so the map as shown is a derivative 
 - English Heritage: Bayard's Cove Fort history — https://www.english-heritage.org.uk/visit/places/bayards-cove-fort/history/
 - Historic England: The Old Custom House, Bayards Cove — https://historicengland.org.uk/listing/the-list/list-entry/1197571
 - SailSim, the River Dart sailing simulator (scenery, data pipeline and attributions) — https://drdk3.github.io/SailSim/
+
+## The launch kit's pictures (release 3.0)
+
+The link preview (`public/og.jpg`), the screenshots in `public/shots/` and on the press page, and the result cards are
+all made from the game itself (`tools/ogshot.json`, `tools/make-og.cjs`, `src/gull/app/card.ts`). The favicon set in
+`public/icons/` is drawn for this game (`favicon.svg`, rasterised by `tools/make-icons.cjs`). No outside art. The cards
+use the bundled Cedarville Cursive (OFL, above) and the system's Courier.

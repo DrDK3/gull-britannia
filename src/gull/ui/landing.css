@@ -1,0 +1,158 @@
+/*
+ * The landing page for phones and narrow windows (Landing.tsx): one column of typewritten paper over the night
+ * harbour's colour, every text 16 px or more, every control 44 px tall or more. It scrolls; the game's own pages do not.
+ */
+.gb-landing {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: radial-gradient(circle at 50% 0%, #2a3b47, #0b1014 70%) fixed;
+  color: var(--ink);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.gb-landing-page {
+  box-sizing: border-box;
+  max-width: 640px;
+  margin: 16px auto;
+  padding: 24px 20px 20px;
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 672px) {
+  .gb-landing-page {
+    margin: 16px;
+  }
+}
+
+.gb-landing-stamp {
+  display: inline-block;
+  color: var(--stamp);
+  border: 2px solid var(--stamp);
+  padding: 2px 8px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  transform: rotate(-2deg);
+  font-size: 16px;
+}
+
+.gb-landing h1 {
+  font-size: 2rem;
+  line-height: 1.1;
+  margin: 12px 0 8px;
+  letter-spacing: 0.03em;
+}
+
+.gb-landing h2 {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  margin: 0 0 8px;
+}
+
+.gb-landing p {
+  margin: 0 0 12px;
+}
+
+.gb-landing-tag {
+  font-style: italic;
+}
+
+.gb-landing-pics {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0;
+  display: grid;
+  gap: 14px;
+}
+
+.gb-landing-pics figure {
+  margin: 0;
+}
+
+.gb-landing-pics img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #1d2830;
+  border: 1px solid var(--paper-edge);
+}
+
+.gb-landing-pics figcaption {
+  margin-top: 4px;
+}
+
+.gb-landing-send,
+.gb-landing-try {
+  border-top: 2px dashed #8d846d;
+  padding-top: 16px;
+  margin-top: 18px;
+}
+
+.gb-landing-url {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.gb-landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gb-landing button,
+.gb-landing-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--ink);
+  background: #fbf7ec;
+  border: 1px solid #6f6754;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gb-landing button.gb-landing-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.gb-landing button:focus-visible,
+.gb-landing a:focus-visible {
+  outline: 3px solid var(--stamp);
+  outline-offset: 2px;
+}
+
+.gb-landing a {
+  color: var(--stamp);
+}
+
+.gb-landing a.gb-landing-button {
+  color: var(--ink);
+}
+
+.gb-landing-status {
+  min-height: 1.5em;
+  margin-top: 8px;
+}
+
+.gb-landing-foot {
+  border-top: 1px solid var(--paper-edge);
+  margin-top: 18px;
+  padding-top: 12px;
+}
+
+.gb-landing-foot p {
+  margin-bottom: 6px;
+}

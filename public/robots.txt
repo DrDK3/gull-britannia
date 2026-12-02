@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://drdk3.github.io/gull-britannia/sitemap.xml

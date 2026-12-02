@@ -1,0 +1,7 @@
+[
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('free','breeze'); g.begin('keys'); g.frozen = true; const st=document.createElement('style'); st.textContent='main > :not(.gb-canvas){display:none !important}'; document.head.appendChild(st); window.S = { g, m: g.mission, run(n){ for (let i=0;i<n;i++) g.step(1/60);} }; g.view.chaseDist = 2.3; const m=S.m; m.gull.spawn({e:-120,n:215,h:38}, -Math.PI/2 + 0.12, -0.1); m.gull.takeOff(); S.run(40); 'og'",
+    "wait": 5000,
+    "shot": "og_base"
+  }
+]
