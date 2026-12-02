@@ -6,6 +6,10 @@
 //      Form 7G saves the whole file; both pass axe with the share row on them.
 //  l3. With no GoatCounter code and no feedback address set (the default), nothing leaves the page: every request in
 //      l1 and l2 went to the game's own address; no feedback link is shown; the privacy note says nothing is counted.
+//  l4. The press page works with script off, at 1280 and 390 wide: eight screenshots and the og image load, every path
+//      is relative, no text under 16 px, and it passes axe.
+//  l5. In a 960×600 iframe on another site (as itch.io embeds a game): the game loads, storage works, "Click to fly"
+//      captures the mouse, and full screen works when the frame allows it.
 //
 // SHOTS=<dir> keeps the landing page's first screen and the saved cards there.
 //
@@ -154,6 +158,95 @@ const everything = [];
   const away = everything.filter((u) => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('blob:'));
   check('l3. with no code set, nothing leaves the page: every request went to the game’s own address', away.length === 0 && everything.length > 20, away.slice(0, 5).join(', ') || `${everything.length} requests, all to ${origin}`);
   check('l3. nothing went to GoatCounter', !everything.some((u) => /goatcounter/i.test(u)));
+
+  // ------------------------------------------------------------------ l4. the press page
+  for (const width of [1280, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 }, javaScriptEnabled: false });
+    const page = await context.newPage();
+    const bad = [];
+    page.on('response', (r) => r.status() >= 400 && bad.push(`${r.status()} ${r.url()}`));
+    const res = await page.goto(new URL('press/', url).href);
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    // Lazy pictures below the fold: scroll them in.
+    await page.evaluate(() => document.querySelectorAll('img').forEach((i) => i.setAttribute('loading', 'eager')));
+    await page.waitForLoadState('networkidle').catch(() => undefined);
+    const info = await page.evaluate(() => ({
+      title: document.title,
+      h1: document.querySelector('h1')?.textContent,
+      scripts: document.scripts.length,
+      shots: [...document.querySelectorAll('.shots img')].map((i) => i.complete && i.naturalWidth > 0),
+      og: !!document.querySelector('img.hero')?.naturalWidth,
+      absolute: [...document.querySelectorAll('img[src], link[href]:not([rel=canonical])')].map((e) => e.getAttribute('src') ?? e.getAttribute('href')).filter((s) => /^(\/|https?:)/.test(s)),
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      small: [...document.querySelectorAll('p, li, dd, dt, td, th, figcaption, a')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).length,
+    }));
+    check(`l4. press page at ${width}: loads with no script, the pitch, eight screenshots and the og image, all relative`, res?.ok() && info.h1 === 'Gull Britannia' && info.scripts === 0 && info.shots.length === 8 && info.shots.every(Boolean) && info.og && info.absolute.length === 0 && bad.length === 0, JSON.stringify({ ...info, bad }).slice(0, 400));
+    check(`l4. press page at ${width}: no sideways scrolling, no text under 16 px`, !info.overflowX && info.small === 0, `overflow ${info.overflowX}, small ${info.small}`);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/press_${width}.png`, fullPage: true });
+    await context.close();
+  }
+  {
+    // axe needs script: the same page with it on.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const page = await context.newPage();
+    await page.goto(new URL('press/', url).href);
+    await scanner(page, check, 'l4.')('press page');
+    await context.close();
+  }
+
+  // ------------------------------------------------------------------ l5. inside an iframe (as itch.io embeds a game)
+  {
+    const context = await browser.newContext({ viewport: { width: 1100, height: 760 } });
+    const host = 'http://embedder.test/';
+    await context.route(host, (r) =>
+      r.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><title>Host</title><body style="margin:0;background:#222"><iframe id="g" src="${url}" width="960" height="600" allow="autoplay; fullscreen *; gamepad" allowfullscreen style="border:0"></iframe>`,
+      }),
+    );
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(host);
+    const frame = await (await page.waitForSelector('#g')).contentFrame();
+    const ready = await waitFor(frame, () => ['title', 'error'].includes(window.__gull?.game.state.screen) && window.__gull.game.state.screen, null, 360000, 250);
+    check('l5. iframe 960×600 on another site: the game loads to the title (not the phone page)', ready === 'title', String(ready));
+    const stored = await frame.evaluate(() => {
+      try {
+        localStorage.setItem('gull-britannia.iframe-probe', '1');
+        return localStorage.getItem('gull-britannia.iframe-probe') === '1';
+      } catch {
+        return false;
+      }
+    });
+    check('l5. iframe: the browser’s storage works there (progress is kept, per embedding site)', stored);
+    await frame.evaluate(() => {
+      const g = window.__gull.game;
+      g.startOperation('m1');
+    });
+    await waitFor(frame, () => window.__gull.game.state.gate === 'ready', null, 30000);
+    const at = await frame.evaluate(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => /Click/.test(x.textContent));
+      const r = b.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.mouse.click(at.x, at.y);
+    const locked = await waitFor(frame, () => (document.pointerLockElement ? 'locked' : window.__gull.game.state.captureRefused > 0 ? 'refused' : ''), null, 20000);
+    const flying = await waitFor(frame, () => window.__gull.game.state.gate === 'flying', null, 10000);
+    check('l5. iframe: "Click to fly" captures the mouse and flies', locked === 'locked' && flying, `pointer lock: ${locked || 'no answer'}`);
+    await page.keyboard.press('Escape');
+    await waitFor(frame, () => window.__gull.game.state.gate === 'paused', null, 10000);
+    const full = await frame.evaluate(async () => {
+      await window.__gull.game.toggleFullscreen();
+      await new Promise((r) => setTimeout(r, 500));
+      const on = !!document.fullscreenElement;
+      if (on) await document.exitFullscreen().catch(() => undefined);
+      return on;
+    });
+    check('l5. iframe with allowfullscreen: full screen works', full);
+    check('l5. iframe: no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+    await context.close();
+  }
 
   await browser.close();
   process.exit(finish());
