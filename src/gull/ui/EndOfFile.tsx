@@ -1,6 +1,7 @@
 /**
  * The end of a file, one screen at a time: the intercept (the other side's memorandum about what just happened, as a
- * typed carbon copy), Mother's debrief, then the performance review, then the next file. Every screen can be skipped,
+ * typed carbon copy), Mother's debrief, (after the last file, an epilogue with the credits over the river), then the
+ * performance review, then the next file. Every screen can be skipped,
  * and "Try again" is on every one of them: a retry is never more than one action away. A Compromised run goes the same
  * way with its own debrief, and offers "Try again" first.
  *
@@ -12,9 +13,10 @@ import type { GameState, GullGame } from '../app/game';
 import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime } from '../game/mission';
 import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
+import { Credits } from './Credits';
 import { useDialog } from './dialog';
 
-type Step = 'intercept' | 'debrief' | 'review';
+type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
 
 /** A card that takes the screen, described by its body so that a screen reader reads it on opening. */
 function Sheet({ label, className = '', onClose, body, foot }: { label: string; className?: string; onClose?: () => void; body: ReactNode; foot: ReactNode }) {
@@ -37,7 +39,8 @@ function Sheet({ label, className = '', onClose, body, foot }: { label: string; 
 export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const r = st.results;
   const rec = st.record;
-  const steps: Step[] = rec ? ['intercept', 'debrief', 'review'] : ['review'];
+  const story = rec ? STORY[rec.file] : undefined;
+  const steps: Step[] = rec ? (story?.epilogue ? ['intercept', 'debrief', 'epilogue', 'review'] : ['intercept', 'debrief', 'review']) : ['review'];
   const [at, setAt] = useState(0);
   const [form, setForm] = useState(false);
   if (!r) return null;
@@ -111,7 +114,34 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
             <div className="gb-stamp">{lost ? 'Debrief · compromised' : 'Debrief'}</div>
             <h2>{rec.title}</h2>
             <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
-            <p className="gb-signed">MOTHER, for the Committee</p>
+            <p className="gb-signed">{story?.signs ?? 'MOTHER, for the Committee'}</p>
+          </>
+        }
+        foot={onward(story?.epilogue ? 'Afterwards' : 'On to the review')}
+      />
+    );
+  }
+
+  if (step === 'epilogue' && rec && story?.epilogue) {
+    const e = story.epilogue;
+    return (
+      <Sheet
+        key="epilogue"
+        label={`Afterwards: ${rec.title}`}
+        className="gb-dossier gb-epilogue"
+        onClose={review}
+        body={
+          <>
+            <div className="gb-stamp">Afterwards</div>
+            <h2>{rec.title}</h2>
+            {(lost ? e.compromised : e.standard).map((l, k) => (
+              <p key={k} className="gb-debrief" data-epilogue-line>
+                {l}
+              </p>
+            ))}
+            <p className="gb-signed">{e.signed}</p>
+            <hr />
+            <Credits />
           </>
         }
         foot={onward('On to the review')}
@@ -295,7 +325,7 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
                 </dl>
                 <p className="gb-hand">
                   <span className="gb-sr">Mother’s note, by hand: </span>
-                  {s.mothersNote} <span className="gb-hand-sig">M.</span>
+                  {s.mothersNote} <span className="gb-hand-sig">{s.signs ?? 'M.'}</span>
                 </p>
               </section>
             );

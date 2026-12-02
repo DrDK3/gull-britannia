@@ -15,6 +15,7 @@ import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
 import { FLOOR } from '../../src/gull/game/m4boat';
 import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
+import { M6_WATER, Mission6 } from '../../src/gull/game/m6';
 import type { Mission } from '../../src/gull/game/mission';
 import { AFTER_URGENT, GAP, NOT_YET, Narrator, coverage, emptyMemory, type NarratorMemory } from '../../src/gull/game/narrator';
 import { REACTIVE } from '../../src/gull/game/story';
@@ -27,7 +28,7 @@ import { realTown } from './realtown';
 const DT = 1 / 60;
 
 interface Stage {
-  file?: 'm1' | 'm2' | 'm3' | 'm4' | 'm5';
+  file?: 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6';
   /** Use the real, baked town (for places the stand-in does not have, such as Kingswear). */
   real?: boolean;
   memory?: Partial<NarratorMemory>;
@@ -43,13 +44,13 @@ interface Stage {
 
 /** Run a mission with a narrator: eight quiet seconds for the opening lines, the scene, then up to `seconds` more. */
 function run(o: Stage): Narrator {
-  const world = o.file === 'm3' ? realTown(M3_WATER) : o.file === 'm4' ? realTown(M4_WATER) : o.file === 'm5' ? realTown(M5_WATER) : o.real ? realTown() : m1World();
-  const m: Mission = o.file === 'm5' ? new Mission5(world).init() : o.file === 'm4' ? new Mission4(world).init() : o.file === 'm3' ? new Mission3(world).init() : o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
+  const world = o.file === 'm3' ? realTown(M3_WATER) : o.file === 'm4' ? realTown(M4_WATER) : o.file === 'm5' ? realTown(M5_WATER) : o.file === 'm6' ? realTown(M6_WATER) : o.real ? realTown() : m1World();
+  const m: Mission = o.file === 'm6' ? new Mission6(world).init() : o.file === 'm5' ? new Mission5(world).init() : o.file === 'm4' ? new Mission4(world).init() : o.file === 'm3' ? new Mission3(world).init() : o.file === 'm2' ? new Mission2(world).init() : new Mission1(world).init();
   const n = new Narrator(m, { ...emptyMemory(), ...o.memory, heard: [...(o.memory?.heard ?? [])] }).attach();
   for (const id of ['idle_nest', ...(o.mute ?? [])]) n.markPlayed(id);
   m.start();
   // File 3 opens with four lines of Mother's (the start, then the tower at 16 s): let them be heard first.
-  for (let i = 0; i < (o.file === 'm3' || o.file === 'm4' || o.file === 'm5' ? 40 : 8) * 60; i++) {
+  for (let i = 0; i < (o.file === 'm3' || o.file === 'm4' || o.file === 'm5' || o.file === 'm6' ? 40 : 8) * 60; i++) {
     m.step(DT, NO_CONTROLS);
     m.takeEvents();
   }
@@ -223,6 +224,23 @@ const SCENES: Record<string, Stage> = {
       stand(m, v3(d.e - 11 * Math.sin(m5.watch.krull.bodyYaw), d.n - 11 * Math.cos(m5.watch.krull.bodyYaw), d.h + 0.32));
       m5.pasty.hold();
       m5.beak = m5.pasty;
+    },
+    seconds: 12,
+  },
+  // File 6: high over the river after dark, against the sky.
+  night_high: {
+    file: 'm6',
+    mute: ['high'],
+    each: (m) => fly(m, v3(-150, 300, m.world.waterLevel + 55), v3(0, 8, 0)),
+    seconds: 14,
+  },
+  // File 6: back on the nest, settled, before the ring.
+  last_look: {
+    file: 'm6',
+    stage: (m) => {
+      const nest = m.perches.find((p) => p.id === 'nest')!;
+      stand(m, v3(nest.pos.e, nest.pos.n, nest.pos.h + 0.32));
+      m.gull.perch = nest;
     },
     seconds: 12,
   },

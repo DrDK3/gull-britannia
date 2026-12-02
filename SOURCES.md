@@ -60,6 +60,15 @@ Kept although not of 1967, until its replacement is built: the river boats' pont
 
 **Time, tide and light.** Each operation has its own day (`MissionConditions` in `src/gull/game/`). Mission 1 is 13.20 BST on Saturday 3 June 1967; Mission 2 is 18.30 BST on Wednesday 7 June 1967 (the parade was called for 10.55; the story keeps the garrison waiting for the tide). The sun's position is computed for the date and place (SailSim's solar model). The moon was in its last quarter about 30 May and new on 8 June, so 3 June was near neaps: Mission 1's tide is a neap curve (high water about 14.35 BST, 4.0 m above chart datum; low water 1.9 m). **Unverified**: the real times and heights, which need a 1967 tide table. Mission 2 is set near a spring high water in the early evening (high water about 19.20 BST, 4.7 m), so that the Boat Float has water in it; at the 10.55 first planned, a spring tide would have left it nearly dry.
 
+**File 6 (The Last Ferry).** Friday 16 June 1967, 22.05 BST in the fiction. The sky is set about an hour earlier
+(20.04 UTC, running at 1.6 times the play's clock) so that the town is still readable: at the story's own hour the sun
+is well below the horizon. The tide is an estimate from the moon (full about 22 June: springs building), not a 1967
+table: high water about 20.10 BST, 4.6 m above chart datum, so S-197 sails on the ebb. The wartime boom across the
+harbour mouth (castle to the Kingswear shore) is plausible but **unverified**; its line in the game is invented. The
+Commandant's wing at the College (the pavilion with the two offices) is a mission prop, not the College's real plan.
+The passenger ferry's route is the Dartmouth Pedestrian Ferry's in features.json; the launch is drawn after the
+1960s ferries of that service in general, not a particular boat.
+
 ## Unverified: check before relying on these
 
 - Pre-decimal currency, in use until February 1971. Not yet used on screen.

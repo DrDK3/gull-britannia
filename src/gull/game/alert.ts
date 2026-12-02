@@ -84,9 +84,12 @@ export class AlertLadder {
     return Math.max(0, Math.min(1, (this.heat - lo) / (hi - lo)));
   }
 
-  /** The heat below which it will not cool: one rung under the peak. */
+  /** handoff: m6. Heat it never cools below, whatever the peak (File 6 starts at "searching" and stays there). */
+  minimum = 0;
+
+  /** The heat below which it will not cool: one rung under the peak (and never below `minimum`). */
   get floor(): number {
-    return ALERT_RUNGS[Math.max(this.peak - 1, 0)]!;
+    return Math.max(ALERT_RUNGS[Math.max(this.peak - 1, 0)]!, this.minimum);
   }
 
   /** An incident. Returns the level after it. */

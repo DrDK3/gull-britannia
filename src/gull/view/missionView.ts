@@ -19,6 +19,7 @@ import { Effects, LampGlows } from './effects';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
 import { M4_PROPS, buildM4Prop, syncM4Prop } from './m4props';
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
+import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -178,6 +179,8 @@ function buildProp(p: Prop): THREE.Object3D {
   if (M4_PROPS.has(p.kind)) return buildM4Prop(p);
   // File 5's ferry, dog, steamer, train and the rest (m5props.ts).
   if (M5_PROPS.has(p.kind)) return buildM5Prop(p);
+  // File 6's College wing, ferry, boom, beam and moon (m6props.ts).
+  if (M6_PROPS.has(p.kind)) return buildM6Prop(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -483,6 +486,12 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), MAT.iron, 0, 0.065, 0, false).rotation.z = Math.PI / 2;
       break;
     }
+    case 'warrant':
+      // File 6: a leave warrant, folded once, the Marshal's red stamp on it.
+      add(g, new THREE.BoxGeometry(0.2, 0.01, 0.14), MAT.paper, 0, 0.005, 0, false);
+      add(g, new THREE.CylinderGeometry(0.025, 0.025, 0.012, 12), MAT.red, 0.05, 0.008, 0.02, false);
+      add(g, new THREE.BoxGeometry(0.14, 0.012, 0.006), M(0x3a3a40), -0.02, 0.008, -0.04, false);
+      break;
     case 'film':
       // File 5: the week's post to Rostock, a brass canister on a dachshund's collar.
       add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.07, 10), MAT.tinGold, 0, 0, 0, false).rotation.z = Math.PI / 2;
@@ -588,7 +597,7 @@ export class MissionView {
    * Whoever sets a mission at dusk sets this (File 4).
    */
   lampLight = 0;
-  readonly lamps = new LampGlows(8);
+  readonly lamps = new LampGlows(16);
   /** Reduced motion: the effects go quiet (the controller sets this). */
   set reducedMotion(v: boolean) {
     this.fx.quiet = v || this.systemQuiet;
@@ -882,6 +891,7 @@ export class MissionView {
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
       else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt);
+      else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;

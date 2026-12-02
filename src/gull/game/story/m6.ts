@@ -239,4 +239,18 @@ export const M6_STORY: FileStory = {
   pot: 'Two mackerel, side by side. No note.',
   mothersNote: 'Satisfactory. More than satisfactory. Dorothy May Yeo.',
   garrisonNote: 'Him. (Lt Voronova: “Leave him alone.”)',
+
+  // The closing screen (docs/story/missions/m6.md, Ending): what happened next, and less of it when Compromised.
+  epilogue: {
+    standard: [
+      'The last ferry’s lights cross to Kingswear. Aboard: Private Borovsky, with a warrant and his mug; the skipper at the wheel; a woman with one suitcase.',
+      'The last train leaves Kingswear at 22.48 with a Marshal in it. He has inspected the district.',
+      'On the pontoon Lieutenant Voronova writes one line, and closes the file.',
+      'Mr Widger offers a chip. He does not minute it.',
+      'The wireless was not handed in at midnight. There was nobody at it.',
+    ],
+    compromised: ['The last ferry’s lights cross to Kingswear: the skipper at the wheel, and a woman with one suitcase.', 'Lieutenant Voronova closes the file.'],
+    signed: 'D.M.Y.',
+  },
+  signs: 'D.M.Y.',
 };

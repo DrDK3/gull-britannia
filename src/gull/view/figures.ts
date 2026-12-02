@@ -101,9 +101,9 @@ export interface FigureLook {
   goggles?: boolean;
   apron?: boolean;
   /** In the right hand (shown when asked, the mug; the others always). */
-  right?: 'mug' | 'towel' | 'ladle' | 'flask' | 'net';
+  right?: 'mug' | 'towel' | 'ladle' | 'flask' | 'net' | 'teapot';
   /** In the left hand. */
-  left?: 'clipboard' | 'newspaper' | 'binoculars' | 'camera';
+  left?: 'clipboard' | 'newspaper' | 'binoculars' | 'camera' | 'suitcase';
 }
 
 const SOLDIER: FigureLook = {
@@ -194,6 +194,17 @@ export const LOOKS: Record<string, FigureLook> = {
   kulik: { ...SOLDIER, id: 'kulik', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, right: 'net' },
   // Pte Osipov: thirty-seven days to go, and it shows: round-shouldered, a mug of tea, a moustache he is proud of.
   osipov: { ...SOLDIER, id: 'osipov', height: 1.81, girth: 1.02, shoulders: 0.95, belly: 0.3, hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.02 },
+  // File 6. Mother, for once in the scene: a woman going on holiday, in a good coat and hat, with one suitcase.
+  mother: { ...CIVILIAN, id: 'mother', height: 1.66, girth: 0.9, shoulders: 0.9, belly: 0.1, coat: 'greatcoat', legs: 'longskirt', hat: 'scarf', coatColour: 0x3f4a5c, coatDark: 0x313a49, legColour: 0x2c3340, skin: PAL.skinPale, hair: PAL.hairGrey, brows: 0.3, moustache: 0, face: 0.96, left: 'suitcase' },
+  // Mr Pinhay, custodian of Dartmouth Castle since 1940: an old man in a cap and a brown coat, greased to the elbow.
+  pinhay: { ...CIVILIAN, id: 'pinhay', height: 1.68, girth: 1.0, shoulders: 0.96, belly: 0.3, coatColour: 0x5a4a32, coatDark: 0x45391f, legColour: 0x3a3a3e, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.2, moustache: 2, face: 1.02, rolledSleeves: true },
+  // The Colonel's orderly, Pte Lagutin, in a white mess jacket, with the teapot.
+  orderly: { ...SOLDIER, id: 'orderly', height: 1.73, girth: 0.92, coat: 'whites', coatColour: PAL.whites, coatDark: 0xdad7cc, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.3, moustache: 0, right: 'teapot' },
+  // The last ferry's queue: a fisherman, a couple going home, a man with his paper, a woman with her shopping.
+  passenger0: { ...CIVILIAN, id: 'passenger0', coatColour: 0x4a5560, coatDark: 0x3a434c, hat: 'flat', hair: PAL.hairDark, brows: 0, moustache: 0 },
+  passenger2: { ...CIVILIAN, id: 'passenger2', height: 1.62, coat: 'blouse', legs: 'longskirt', hat: 'none', coatColour: 0x7a5a6a, coatDark: 0x624654, legColour: 0x3d3a44, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.3, moustache: 0 },
+  passenger3: { ...CIVILIAN, id: 'passenger3', glasses: true, left: 'newspaper', hair: PAL.hairGrey, moustache: 1 },
+  passenger4: { ...CIVILIAN, id: 'passenger4', height: 1.6, coat: 'greatcoat', legs: 'longskirt', hat: 'scarf', coatColour: 0x6b4f3a, coatDark: 0x553e2d, legColour: 0x3a3330, hair: PAL.hairGrey, brows: 0.2, moustache: 0 },
   baker: { ...CIVILIAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hat: 'scarf', coatColour: 0x6f8bb0, coatDark: 0x587499, legColour: 0x4a5f80, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, moustache: 0, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
@@ -716,6 +727,12 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(post(0.014, 0.012, gy - 0.5, gy + 0.95, gx, gz - 0.02, 6), PAL.rifleWood, 'propR');
     b.add(place(new THREE.TorusGeometry(0.13, 0.008, 4, 14), gx, gy + 1.03, gz - 0.02, Math.PI / 2, 0, 0.35), PAL.steel, 'propR');
     b.add(place(new THREE.ConeGeometry(0.125, 0.3, 10, 1, true), gx + 0.04, gy + 0.88, gz - 0.02, Math.PI, 0, 0.35), 0xc9c4a8, 'propR');
+  } else if (L.right === 'teapot') {
+    // A brown teapot, held by its handle: body, lid, spout.
+    const [gx, gy, gz] = GRIP;
+    b.add(ball(0.08, gx, gy - 0.1, gz - 0.02, 1, 0.8, 1, 10), 0x5a3420, 'propR');
+    b.add(ball(0.03, gx, gy - 0.03, gz - 0.02, 1, 0.5, 1, 8), 0x5a3420, 'propR');
+    b.add(post(0.012, 0.018, gy - 0.12, gy - 0.04, gx, gz - 0.12, 6), 0x5a3420, 'propR');
   } else if (L.right === 'ladle') {
     const [gx, gy, gz] = GRIP;
     b.add(post(0.008, 0.008, gy - 0.4, gy + 0.05, gx, gz - 0.015, 5), PAL.steel, 'propR');
@@ -742,6 +759,13 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(box(0.11, 0.12, 0.16, x, gy + 0.02, gz - 0.05), 0x1e1f22, 'propL', { flat: true });
     b.add(place(post(0.03, 0.03, 0, 0.04, 0, 0, 10), x, gy + 0.02, gz - 0.13, Math.PI / 2, 0, 0), 0x6a6e75, 'propL');
     b.add(box(0.04, 0.03, 0.05, x, gy + 0.095, gz - 0.06), 0x3a3d42, 'propL', { flat: true });
+  } else if (L.left === 'suitcase') {
+    // One suitcase, brown, strapped, by its handle at her side.
+    const [gx, gy, gz] = GRIP;
+    const x = -gx - 0.02;
+    b.add(box(0.13, 0.36, 0.5, x, gy - 0.22, gz - 0.02), 0x6b4a2a, 'propL', { flat: true });
+    b.add(box(0.135, 0.03, 0.51, x, gy - 0.12, gz - 0.02), 0x3d2a18, 'propL', { flat: true });
+    b.add(box(0.03, 0.03, 0.1, x, gy + 0.0, gz - 0.02), 0x3d2a18, 'propL', { flat: true });
   } else if (L.left === 'newspaper') {
     // A newspaper, open: two pages meeting in a shallow fold, held up between the hands.
     const [gx, gy, gz] = GRIP;

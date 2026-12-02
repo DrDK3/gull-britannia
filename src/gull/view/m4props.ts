@@ -540,7 +540,8 @@ export function buildM4Prop(p: Prop): THREE.Group {
   switch (p.kind) {
     case 'submarine':
       buildOutside(g, p);
-      buildInside(g);
+      // handoff: m6. Under way (File 6) nobody goes below: her inside is not drawn.
+      if (!p.data?.['under_way']) buildInside(g);
       break;
     case 'fuel_jetty':
       buildJetty(g, p);

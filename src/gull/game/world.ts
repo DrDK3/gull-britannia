@@ -143,6 +143,11 @@ export interface Platform {
   solids: Solid[];
   delta: V3;
   vel: V3;
+  /**
+   * handoff: m6. How far it turned in this step (compass, clockwise, rad) and about which point (where that point was
+   * before the step's move): a boat under way follows the river round. Undefined while it has not turned.
+   */
+  turn?: { e: number; n: number; yaw: number };
 }
 
 export interface Contact {
@@ -271,6 +276,7 @@ export class World {
     for (const p of this.platforms) {
       p.delta = v3();
       p.vel = v3();
+      p.turn = undefined;
     }
   }
 
@@ -297,6 +303,45 @@ export class World {
     }
     p.delta = add(p.delta, d);
     p.vel = dt > 0 ? scale(p.delta, 1 / dt) : v3();
+  }
+
+  /**
+   * handoff: m6. Turn a platform by `dyaw` (compass, clockwise, rad) about the point `about` in this step: every solid
+   * goes round with it. Call it before `movePlatform` in the same step (the turn is about where it was).
+   */
+  turnPlatform(p: Platform, about: { e: number; n: number }, dyaw: number): void {
+    if (!dyaw) return;
+    const c = Math.cos(dyaw);
+    const s = Math.sin(dyaw);
+    for (const sd of p.solids) {
+      const de = sd.e - about.e;
+      const dn = sd.n - about.n;
+      sd.e = about.e + de * c + dn * s;
+      sd.n = about.n - de * s + dn * c;
+      // A box's yaw is anticlockwise from east: a clockwise turn takes it back.
+      if (sd.kind === 'box') sd.yaw -= dyaw;
+    }
+    p.turn = { e: about.e, n: about.n, yaw: (p.turn?.yaw ?? 0) + dyaw };
+  }
+
+  /** handoff: m6. The platform moved or turned in this step. */
+  platformMoved(p: Platform): boolean {
+    return !!(p.delta.e || p.delta.n || p.delta.h || p.turn);
+  }
+
+  /** handoff: m6. Where a point resting on the platform is after this step's turn and move. */
+  carried(p: Platform, pos: V3): V3 {
+    let e = pos.e;
+    let n = pos.n;
+    if (p.turn) {
+      const c = Math.cos(p.turn.yaw);
+      const s = Math.sin(p.turn.yaw);
+      const de = e - p.turn.e;
+      const dn = n - p.turn.n;
+      e = p.turn.e + de * c + dn * s;
+      n = p.turn.n - de * s + dn * c;
+    }
+    return v3(e + p.delta.e, n + p.delta.n, pos.h + p.delta.h);
   }
 
   /** The platform a solid belongs to, if any. */

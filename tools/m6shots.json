@@ -1,0 +1,112 @@
+[
+  {
+    "eval": "window.__gull.game.showBriefing('m6'); 'briefing'",
+    "wait": 2500,
+    "shot": "01_briefing"
+  },
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('m6'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, until(t) { this.run(Math.max(0, Math.round((t - g.mission.elapsed) * 60))); this.refresh(); return g.mission.elapsed; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const pp = m.perches.find((x) => x.id === id); m.gull.spawn({ e: pp.pos.e, n: pp.pos.n, h: pp.pos.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = pp; this.run(40); return id; }, toward(id, p) { const q = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(p.e - q.e, p.n - q.n); }, cam(p, t) { g.view.freeCamera(p, t); }, refresh() { g.view.setWeather(g.sceneWeather()); } }; S.m.gull.pitch = -0.1; S.run(200); S.refresh(); 'opening'",
+    "wait": 3000,
+    "shot": "02_opening"
+  },
+  {
+    "eval": "S.perch('nest', S.toward('nest', { e: -150, n: 250 }), -0.15)",
+    "wait": 3000,
+    "shot": "03_perch_nest"
+  },
+  {
+    "eval": "S.perch('window', S.toward('window', S.m.warrant.pos), -0.2)",
+    "wait": 3000,
+    "shot": "04_perch_window"
+  },
+  {
+    "eval": "const p = S.m.warrant.pos; S.cam([p.e - 3, p.n - 15, p.h + 2.5], [p.e + 1, p.n + 2, p.h + 0.6]); 'college by night'",
+    "wait": 3000,
+    "shot": "05_the_college_by_night"
+  },
+  {
+    "eval": "S.perch('voronova', S.toward('voronova', S.m.voronova.pos), -0.25)",
+    "wait": 3000,
+    "shot": "06_perch_voronova"
+  },
+  {
+    "eval": "S.perch('pavilion:roof', S.toward('pavilion:roof', { e: -250, n: 800 }), -0.2)",
+    "wait": 3000,
+    "shot": "07_perch_college_roof"
+  },
+  {
+    "eval": "S.perch('pontoon', S.toward('pontoon', S.m.borovsky.pos) + 0.6, -0.2)",
+    "wait": 3000,
+    "shot": "08_perch_pontoon"
+  },
+  {
+    "eval": "const b = S.m.borovsky.pos; S.cam([b.e - 3, b.n + 9, b.h + 3.5], [b.e + 2, b.n - 1, b.h + 1.2]); 'queue'",
+    "wait": 3000,
+    "shot": "09_the_queue"
+  },
+  {
+    "eval": "S.perch('dorothy:wheelhouse', S.toward('dorothy:wheelhouse', S.m.borovsky.pos), -0.15)",
+    "wait": 3000,
+    "shot": "10_perch_dorothy_may"
+  },
+  {
+    "eval": "const m = S.m; for (let i = 0; i < 60 * 60 && !(m.asleep && m.grushkov.stepTimeLeft > 10); i++) S.run(1); const t = m.warrant.pos; m.gull.spawn({ e: t.e, n: t.n - 0.9, h: 72.92 }, 0); S.run(5); m.interact(); S.run(10); m.interact(); S.run(10); for (let i = 0; i < 60 * 60 && !(m.dunayev.offDuty && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 1.5); i++) S.run(1); const r = m.perches.find((x) => x.id === 'pontoon'); m.gull.spawn({ e: r.pos.e, n: r.pos.n, h: r.pos.h + 0.3 }, Math.PI); for (let i = 0; i < 60 * 10 && !m.borovskyFacing(); i++) S.run(1); m.interact(); S.run(60 * 12); S.perch('ferry:rail', S.toward('ferry:rail', m.borovsky.pos), -0.2); 'warrant ' + m.warrantHow + ' given ' + m.givenAt.toFixed(0) + ' blessed ' + m.blessed + ' spotted ' + m.stats.spotted",
+    "wait": 3000,
+    "shot": "11_perch_ferry_rail"
+  },
+  {
+    "eval": "S.until(379); S.perch('office', S.toward('office', { e: -200, n: 100 }), -0.15)",
+    "wait": 3000,
+    "shot": "12_perch_harbour_office"
+  },
+  {
+    "eval": "S.until(383); S.m.moonSide = true; S.until(462); const l = S.m.lampPos(); const y = S.m.boatYaw; S.cam([l.e - Math.sin(y) * 40 - Math.cos(y) * 18, l.n - Math.cos(y) * 40 + Math.sin(y) * 18, l.h + 16], [l.e + Math.sin(y) * 80, l.n + Math.cos(y) * 80, l.h - 4]); 'searchlight ' + S.m.light.on",
+    "wait": 3000,
+    "shot": "13_the_searchlight"
+  },
+  {
+    "eval": "S.perch('s197:aft', S.m.boatYaw, -0.1)",
+    "wait": 3000,
+    "shot": "14_perch_s197_aft_casing"
+  },
+  {
+    "eval": "S.until(540); S.perch('petrox', S.toward('petrox', S.m.boomPoint), -0.25)",
+    "wait": 3000,
+    "shot": "15_perch_st_petrox"
+  },
+  {
+    "eval": "S.until(560); S.perch('castle', S.toward('castle', S.m.boomPoint), -0.25)",
+    "wait": 3000,
+    "shot": "16_perch_castle"
+  },
+  {
+    "eval": "for (let i = 0; i < 60 * 60 && S.m.chainAt < 0; i++) S.run(1); S.run(150); S.refresh(); const b = S.m.boomPoint; S.cam([b.e + 30, b.n - 48, b.h + 9], [b.e - 14, b.n + 18, b.h + 2]); 'chain ' + S.m.chainAt.toFixed(0) + ' ' + S.m.outcome",
+    "wait": 3000,
+    "shot": "17_the_chain"
+  },
+  {
+    "eval": "S.until(640); const f = S.m.onFerry(0, 0, 1); const y = 2.46 + Math.PI / 2; S.cam([f.e + Math.sin(y) * 20, f.n + Math.cos(y) * 20, f.h + 4], [f.e, f.n, f.h + 0.5]); 'ferry ' + S.m.fs.toFixed(0)",
+    "wait": 3000,
+    "shot": "18_the_last_ferry"
+  },
+  {
+    "eval": "const m = S.m; for (let i = 0; i < 60 * 30 && m.objectiveState('ring') !== 'active'; i++) S.run(1); const p = m.pot.pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.6 }, 0); S.run(10); m.interact(); for (let i = 0; i < 60 * 90 && S.g.state.screen !== 'results'; i++) S.run(1); S.g.frozen = false; S.g.state.screen + ' ring ' + m.ringAt.toFixed(0) + ' ' + m.outcome",
+    "wait": 4000,
+    "shot": "19_end_of_file_intercept"
+  },
+  {
+    "click": "text=On to the debrief",
+    "wait": 2500,
+    "shot": "20_debrief"
+  },
+  {
+    "click": "text=Afterwards",
+    "wait": 2500,
+    "shot": "21_afterwards"
+  },
+  {
+    "click": "text=On to the review",
+    "wait": 2500,
+    "shot": "22_review"
+  }
+]

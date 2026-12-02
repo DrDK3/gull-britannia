@@ -659,14 +659,16 @@ export abstract class Mission implements GullHost, GuardHost {
   protected carryOnPlatforms(): void {
     const W = this.world;
     if (!W.platforms.length) return;
-    const moved = W.platforms.filter((p) => p.delta.e || p.delta.n || p.delta.h);
+    // handoff: m6. A platform that turned carries what rests on it round as well (World.carried).
+    const moved = W.platforms.filter((p) => W.platformMoved(p));
     if (!moved.length) return;
     const shift = (pos: V3, slack: number): void => {
       const pl = W.platformAt(pos.e, pos.n, pos.h, slack);
       if (!pl || !moved.includes(pl)) return;
-      pos.e += pl.delta.e;
-      pos.n += pl.delta.n;
-      pos.h += pl.delta.h;
+      const to = W.carried(pl, pos);
+      pos.e = to.e;
+      pos.n = to.n;
+      pos.h = to.h;
     };
     for (const p of this.perches) shift(p.pos, 0.12);
     for (const d of this.drops) shift(d.pos, 0.45);
@@ -687,6 +689,17 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** handoff: m5. The visibility the scene should draw now (m), when the mission has weather of its own (mist). */
   visibility(): number | undefined {
+    return undefined;
+  }
+
+  /**
+   * handoff: m6. How fast the sky's clock runs against the operation's (1: together). A file that goes from dusk into
+   * dark can let the light go a little faster than the play.
+   */
+  skyRate = 1;
+
+  /** handoff: m6. How dark it is for lamps and lit windows, 0 (day) to 1 (night); undefined leaves them unlit. */
+  darkness(): number | undefined {
     return undefined;
   }
 

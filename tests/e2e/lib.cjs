@@ -155,11 +155,11 @@ const sheet = (page) =>
     const g = window.__gull.game;
     const card = document.querySelector('.gb-overlay [role="dialog"]');
     const buttons = [...(card?.querySelectorAll('.gb-sheet-foot button') ?? [])].map((b) => b.textContent.trim());
-    const kind = card?.classList.contains('gb-carbon') ? 'intercept' : card?.classList.contains('gb-results') ? 'review' : card?.classList.contains('gb-form7g') ? 'form' : /Debrief/.test(card?.querySelector('.gb-stamp')?.textContent ?? '') ? 'debrief' : 'other';
+    const kind = card?.classList.contains('gb-carbon') ? 'intercept' : card?.classList.contains('gb-results') ? 'review' : card?.classList.contains('gb-form7g') ? 'form' : card?.classList.contains('gb-epilogue') ? 'epilogue' : /Debrief/.test(card?.querySelector('.gb-stamp')?.textContent ?? '') ? 'debrief' : 'other';
     return { kind, screen: g.state.screen, outcome: g.state.results?.outcome, buttons, focus: document.activeElement?.textContent?.trim() ?? '', done: g.state.saved.done, best: Object.keys(g.state.saved.best), stamp: card?.querySelector('.gb-stamp')?.textContent ?? '', approach: document.querySelector('.gb-approach')?.textContent ?? '', stored: localStorage.getItem('gull-britannia.progress'), entries: [...document.querySelectorAll('[data-entry]')].map((e) => e.getAttribute('data-entry')) };
   });
 
-/** Wait for a sheet of this kind: 'intercept', 'debrief', 'review' or 'form' (Form 7G). */
+/** Wait for a sheet of this kind: 'intercept', 'debrief', 'epilogue' (File 6), 'review' or 'form' (Form 7G). */
 const sheetIs = (page, kind) =>
   waitFor(
     page,
@@ -169,6 +169,7 @@ const sheetIs = (page, kind) =>
       if (k === 'intercept') return c.classList.contains('gb-carbon');
       if (k === 'review') return c.classList.contains('gb-results');
       if (k === 'form') return c.classList.contains('gb-form7g');
+      if (k === 'epilogue') return c.classList.contains('gb-epilogue');
       return /Debrief/.test(c.querySelector('.gb-stamp')?.textContent ?? '');
     },
     kind,

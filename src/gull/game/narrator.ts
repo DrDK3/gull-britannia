@@ -56,8 +56,6 @@ export const emptyMemory = (): NarratorMemory => ({ heard: [], last: {}, counts:
  * listed here (tests/gull/narrator.test.ts).
  */
 export const NOT_YET: Record<string, string> = {
-  night_high: 'File 6: no operation after dark is built.',
-  last_look: 'File 6 is not built.',
   clerk_hit: 'Mr Widger is not a target: a drop passes through him.',
   officer_hit: 'Colonel Grushkov is not a target: a drop passes through him.',
   hobby: 'Superseded: the base mission already says ‘three times is a hobby’ on the third hit on any guard (common.hit_thrice).',
@@ -365,6 +363,12 @@ export class Narrator {
     if (plates && plates > 0) out.push('plates');
     // handoff: m5. File 5's dog: food carried near him, not near enough to lure him (Mission5.dogFood).
     if ((m as unknown as { dogFood?: boolean }).dogFood) out.push('dog_food');
+    // handoff: m6. File 6, after dark: flying high against the sky; and back on the nest before the ring is left.
+    if (this.file === 'm6') {
+      if (g.mode === Mode.Air && g.pos.h - m.world.waterLevel > 40) out.push('night_high');
+      const ring = (m as unknown as { ringAt?: number }).ringAt ?? -1;
+      if (settled && g.perch?.id === 'nest' && ring < 0 && m.elapsed > 30) out.push('last_look');
+    }
     return out;
   }
 }
