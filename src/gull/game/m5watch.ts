@@ -39,8 +39,10 @@ export const SERVICE = { gather: 18, bark: 27, lift: 18, amen: 72 } as const;
 export const GATE_TIME = 22;
 export const COAT_TIME = 15;
 
-/** Britannia Halt: the platform beside the line, where Krull waits; the line through it (from features.json). */
-export const HALT = { e: 14.7, n: 1347.4, wait: { e: 14.2, n: 1346.4 } };
+/** Britannia Halt: the platform beside the line by the level crossing, where Krull waits; the line through it (from features.json). */
+export const HALT = { e: 30.9, n: 1314.4, wait: { e: 30.4, n: 1314.0 } };
+/** The line's heading by the halt (rad, compass). */
+export const HALT_YAW = Math.atan2(20.6 - 39.4, 1332.8 - 1307.2);
 export const LINE: readonly (readonly [number, number])[] = [
   [134.0, 1151.1],
   [108.4, 1196.5],
@@ -54,7 +56,7 @@ export const LINE: readonly (readonly [number, number])[] = [
   [-77.2, 1498.1],
 ];
 /** Where along the line (m from its south end) the train stops, with its middle by the platform. */
-export const TRAIN_STOP = lineDistTo(12.6, 1346.0);
+export const TRAIN_STOP = lineDistTo(33, 1315.9);
 
 /** The fiction's time at mission time `t`, as "06.44". */
 export function clockAt(t: number): string {
@@ -383,8 +385,8 @@ export class M5Watch implements StealthDirector {
         { ...p(BERTH_K + 17, 0.6), yaw: AHEAD, wait: 0.05, label: 'off the ferry' },
         { ...p(BERTH_K + RAMP_END + 1, 0.2), yaw: AHEAD, wait: 0.05, label: 'up the slip' },
         { ...p(BERTH_K + 31.5, -1.2), yaw: AHEAD, wait: 0.3, label: 'papers at the gate' },
-        { e: 16, n: 1330, yaw: 0, wait: 0.05, label: 'to the halt' },
-        { e: 15, n: 1341, yaw: 0, wait: 0.05, label: 'to the halt' },
+        { e: 16, n: 1321, yaw: 0, wait: 0.05, label: 'to the halt' },
+        { e: 26, n: 1320.5, yaw: 0, wait: 0.05, label: 'to the halt' },
         { ...HALT.wait, yaw: ROUTE.heading(0, -1), wait: 9999, anim: 'idle', label: 'waits for the 07.05' },
       ];
       k.setRoutine(steps);
@@ -401,7 +403,7 @@ export class M5Watch implements StealthDirector {
       k.distractions['papers'] = [{ yaw: ASTERN, anim: 'read', wait: GATE_TIME, busy: true, say: pool('m5', 'krull').calm[2] }];
       k.startDistraction('papers');
       const b = this.borovsky;
-      if (this.dog.doing === 'heel' && b.state !== GuardState.Alert) {
+      if ((this.dog.doing === 'heel' || this.dog.doing === 'pull' || this.dog.doing === 'food') && b.state !== GuardState.Alert) {
         b.distractions['dog'] = [{ e: this.dog.pos.e + 0.5, n: this.dog.pos.n, speed: 1.2 }, { anim: 'idle', wait: GATE_TIME - 2, busy: true, say: pool('m5', 'borovsky').alarmed[0] }];
         b.startDistraction('dog');
         this.dog.hold('held');

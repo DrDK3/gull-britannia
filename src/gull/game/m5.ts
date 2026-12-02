@@ -29,7 +29,7 @@ import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { NOSE } from './m5dog';
 import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, TOWER, T_MID1, ferryLocal, onCarDeck, onFerry } from './m5ferry';
-import { HALT, M5Watch, T_TRAIN, clockAt } from './m5watch';
+import { HALT, HALT_YAW, M5Watch, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Prop } from './mission';
 import { AllyGull } from './parade';
@@ -275,12 +275,13 @@ export class Mission5 extends Mission {
       solids: [
         box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
         box(0, 0, 7.2, 3.2, 0.2, 3.6, 'paddles'),
-        box(-9, 0, 2.6, 5, 1.6, 3.8, 'saloon'),
+        box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
         { solid: this.cyl(funnel.e, funnel.n, 0.75, wl + 1.6, wl + 8.6, 'funnel'), dh0: 1.6, dh1: 8.6 },
       ],
     });
-    const top = fw(0, -5.5);
-    this.addPerch('steamer:box', v3(top.e, top.n, wl + 3.6), P('steamer').name, P('steamer').hint);
+    // Her saloon's roof, aft: the whole crossing in view over her paddle box.
+    const top = fw(-9, -1.5);
+    this.addPerch('steamer:box', v3(top.e, top.n, wl + 3.9), P('steamer').name, P('steamer').hint);
   }
 
   /** Spots on the steamer's paddle boxes where the congregation waits. */
@@ -306,7 +307,7 @@ export class Mission5 extends Mission {
     this.addProp({ id: 'gate', kind: 'ferry_gate', pos: v3(post.e, post.n, ph), yaw: AHEAD, solids: [{ solid: this.cyl(post.e, post.n, 0.14, ph, ph + 1.7, 'gatepost'), dh0: 0, dh1: 0 }] });
     this.addPerch('gate', v3(post.e, post.n, ph + 1.7), 'The Kingswear gate post', 'Borovsky’s gate. He feeds gulls here when nobody is looking.');
     // Britannia Halt: a short platform by the line, a lamp, a nameboard.
-    const hy = Math.atan2(-57.4, 93.3);
+    const hy = HALT_YAW;
     const hh = Math.max(g(HALT.wait), g({ e: HALT.e, n: HALT.n })) + 0.25;
     this.addProp({ id: 'halt', kind: 'halt', pos: v3(HALT.e, HALT.n, hh), yaw: hy, solids: [{ solid: this.box(HALT.e, HALT.n, -hy, 1.3, 8, hh - 1.2, hh, 'platform'), dh0: 0, dh1: 0 }] });
     const lamp = { e: HALT.e + Math.sin(hy) * 5 + Math.cos(hy) * 0.9, n: HALT.n + Math.cos(hy) * 5 - Math.sin(hy) * 0.9 };
@@ -374,7 +375,7 @@ export class Mission5 extends Mission {
       const k = (Math.abs(l.x) - HALF_LEN) / (RAMP_END - HALF_LEN);
       return w.deck + (land - w.deck) * k;
     }
-    const hy = Math.atan2(-57.4, 93.3);
+    const hy = HALT_YAW;
     const de = e - HALT.e;
     const dn = n - HALT.n;
     const along = de * Math.sin(hy) + dn * Math.cos(hy);
@@ -799,7 +800,7 @@ export class Mission5 extends Mission {
       }
       this.completeObjective('film');
       this.setObjective('deliver', 'active');
-      if (this.filmHow === 'borovsky') this.beat('m5.borovsky_hold');
+      if (this.filmHow === 'borovsky') this.beatOnce('m5.borovsky_hold');
       this.beatOnce('m5.got_film');
     }
   }

@@ -1,0 +1,343 @@
+/**
+ * File 5, flown and walked by a pilot with the player's inputs only (pilot.ts): the view turned as a mouse turns it,
+ * the control flags the keys hold, and E and the drop pressed through the mission's own entry points. Nothing is
+ * placed: not the gull, not the ferry, not the dog.
+ *
+ * What the pilot reads is what the game shows: the HUD's clock (mid-river), where the ferry and the dog are, the dog
+ * sitting still for his collar (eating, held, let off the lead, in Krull's arms), and the prompt. Everything is flown
+ * on the real, baked town at the Higher Ferry.
+ */
+import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
+import { ItemState } from '../../src/gull/game/items';
+import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
+import { CIRCLE, ferryLocal } from '../../src/gull/game/m5ferry';
+import type { Results } from '../../src/gull/game/mission';
+import { v3, type V3 } from '../../src/gull/game/world';
+import { Pilot } from './pilot';
+import { realTown } from './realtown';
+
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+export class FerryPilot extends Pilot {
+  declare readonly m: Mission5;
+  log: string[] = [];
+  results: Results | undefined;
+
+  note(s: string): void {
+    const g = this.g.pos;
+    this.log.push(`${this.m.elapsed.toFixed(1)}s (${g.e.toFixed(1)},${g.n.toFixed(1)},${g.h.toFixed(2)}) ${this.g.modeName()} ${s}`);
+  }
+
+  override step(c: Partial<GullControls> = {}, poop = false): void {
+    const q = this.m.stats.questions;
+    const sp = this.m.stats.spotted;
+    super.step(c, poop);
+    if (this.m.stats.questions > q || this.m.stats.spotted > sp) {
+      const who = this.m.guards.filter((g) => g.state === 1 || g.state === 3).map((g) => `${g.id} ${g.stateName}`);
+      this.note(`${this.m.stats.spotted > sp ? 'SPOTTED' : 'question'} by ${who.join(', ')}; ${this.m.conspicuousReason}`);
+    }
+    for (const e of this.m.takeEvents()) if (e.type === 'finished') this.results = e.results;
+  }
+
+  /** Wait (looking at something, if given) until `until`, or the time is up. */
+  wait(seconds: number, until: () => boolean, look?: () => V3): boolean {
+    for (let i = 0; i < seconds * 60; i++) {
+      if (until()) return true;
+      if (look) this.lookAt(look());
+      this.step();
+    }
+    return until();
+  }
+
+  /** Press E when the prompt offers what is wanted. */
+  press(want: RegExp): boolean {
+    if (!want.test(this.m.prompt())) return false;
+    this.m.interact();
+    this.step();
+    return true;
+  }
+
+  /** Cruise towards a moving point at its height (plus `above`), until within `radius` in plan. */
+  chase(to: () => V3, above: number, radius: number, seconds: number): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      const t = to();
+      const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
+      if (flat < radius && g.mode === Mode.Air) return true;
+      const dh = Math.max(t.h + above, this.clearance((t.e - g.pos.e) / Math.max(flat, 1e-3), (t.n - g.pos.n) / Math.max(flat, 1e-3), Math.min(flat, 30)) + 2.5) - g.pos.h;
+      this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45));
+      const c: Partial<GullControls> = {};
+      if (g.mode !== Mode.Air) c.flap = i % 20 < 10;
+      else {
+        c.forward = g.airSpeed < 12.5;
+        c.flap = dh > 1 && g.airSpeed < 15;
+      }
+      this.step(c);
+    }
+    return false;
+  }
+
+  /** Come down onto a perch that may be moving: the landing assist with the view on it. */
+  settleOn(p: Perch, seconds = 25): boolean {
+    const g = this.g;
+    if (!this.chase(() => p.pos, 5, 14, seconds)) return false;
+    for (let i = 0; i < 15 * 60; i++) {
+      if (g.perch === p && g.mode === Mode.Ground) return true;
+      this.lookAt(p.pos);
+      if (g.mode === Mode.Air) this.step({ land: true });
+      else if (g.mode === Mode.Snap) this.step();
+      else this.step({ flap: i % 30 < 10 });
+    }
+    return g.perch === p;
+  }
+
+  /** Come down onto a spot (on the ferry's deck, say): the landing assist with the view on it. */
+  settleAt(spot: () => V3, seconds = 25): boolean {
+    const g = this.g;
+    if (!this.chase(spot, 5, 8, seconds)) return false;
+    for (let i = 0; i < 15 * 60; i++) {
+      const s = spot();
+      if (g.mode === Mode.Ground && Math.hypot(s.e - g.pos.e, s.n - g.pos.n) < 1.0) return true;
+      this.lookAt(s);
+      if (g.mode === Mode.Air) this.step({ land: true, back: Math.hypot(s.e - g.pos.e, s.n - g.pos.n) < 3 });
+      else if (g.mode === Mode.Snap) this.step();
+      else if (Math.hypot(s.e - g.pos.e, s.n - g.pos.n) < 4) return this.walkTo(spot, 0.6, 8);
+      else this.step({ flap: i % 30 < 10 });
+    }
+    return false;
+  }
+
+  /** Walk to a point (that may be moving with the deck). */
+  walkTo(spot: () => V3, near: number, seconds: number): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      const s = spot();
+      const d = Math.hypot(s.e - g.pos.e, s.n - g.pos.n);
+      if (d < near && g.mode === Mode.Ground) return true;
+      const want = Math.atan2(s.e - g.pos.e, s.n - g.pos.n);
+      this.look(want, -0.2);
+      this.step({ forward: g.mode === Mode.Ground && Math.abs(wrap(want - g.yaw)) < 0.6 });
+    }
+    return false;
+  }
+
+  /** Hang over a point, braking, and let a drop go when the marker says it is on target. */
+  dropOn(target: () => V3, above: number, seconds: number): boolean {
+    const g = this.g;
+    const hits = this.m.stats.hits;
+    if (!this.chase(target, above, 6, seconds)) return false;
+    for (let i = 0; i < seconds * 60; i++) {
+      if (this.m.stats.hits > hits) return true;
+      const t = target();
+      const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
+      const dh = t.h + above - g.pos.h;
+      this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 6)), -0.4, 0.4));
+      const pred = this.m.dropPrediction();
+      this.step({ back: flat < 4, forward: flat > 6 && g.airSpeed < 9, flap: dh > 1 || g.airSpeed < 4 }, !!pred?.onTarget && i % 30 === 0);
+    }
+    return this.m.stats.hits > hits;
+  }
+
+  /** Over the Dorothy May's pot, braking down to it, and E. */
+  deliver(seconds = 120): boolean {
+    const m = this.m;
+    const pot = m.pot.pos;
+    if (!this.chase(() => pot, 7, 3, seconds)) return false;
+    for (let i = 0; i < 20 * 60; i++) {
+      if (m.delivered) return true;
+      const g = this.g;
+      const flat = Math.hypot(pot.e - g.pos.e, pot.n - g.pos.n);
+      this.look(Math.atan2(pot.e - g.pos.e, pot.n - g.pos.n), -0.6);
+      if (m.dropInRange(m.beak!) && this.press(/pot/)) continue;
+      this.step({ back: true, forward: flat > 2, flap: g.pos.h < pot.h + 1.5 });
+    }
+    return m.delivered;
+  }
+}
+
+export interface Flight {
+  m: Mission5;
+  p: FerryPilot;
+}
+
+export function fresh(seed = 1967): Flight {
+  const m = new Mission5(realTown(M5_WATER), seed).init();
+  m.start();
+  return { m, p: new FerryPilot(m) };
+}
+
+export const perch = (m: Mission5, id: string) => m.perches.find((x) => x.id === id)!;
+
+export function fail(p: FerryPilot, why: string): false {
+  p.note(`FAILED: ${why}`);
+  return false;
+}
+
+/** The wheel from Mrs Wimbush (beside the gull on the roof at the start). */
+export function takeTheWheel(f: Flight): boolean {
+  const { m, p } = f;
+  p.wait(2, () => /wheel/.test(m.prompt()), () => m.wheel.pos);
+  if (!p.press(/Take the wheel/)) return fail(p, `no prompt for the wheel: ${m.prompt()}`);
+  return m.beak === m.wheel || fail(p, 'the wheel not in the beak');
+}
+
+/** Onto the ferry: down on her starboard paddle box, to ride her out to mid-river (the HUD's clock). */
+export function boardTheFerry(f: Flight, at = 'paddlebox:stbd'): boolean {
+  const { m, p } = f;
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, at), 60)) return fail(p, `could not land on ${at}`);
+  p.note('aboard');
+  return p.wait(30, () => p.g.riding === m.ferry) || fail(p, 'not riding her');
+}
+
+/**
+ * The exchange: wait for mid-river, hop down to the chalk circle, set the wheel in it, and straight out of it again
+ * across the deck to starboard.
+ */
+export function theExchange(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!p.wait(400, () => m.midRiver())) return fail(p, 'never mid-river');
+  // Down off the box and across the deck to the circle.
+  if (!p.settleAt(() => m.circle.pos, 30)) return fail(p, 'could not reach the circle');
+  if (!p.walkTo(() => m.circle.pos, 0.6, 6)) return fail(p, 'not in the circle');
+  if (!p.press(/chalk circle/)) return fail(p, `no prompt at the circle: ${m.prompt()}`);
+  p.note('wheel in the circle');
+  // Out, smartly: inboard and aft, away from the paddle box.
+  if (!p.walkTo(() => w.at(CIRCLE.x - 1.5, CIRCLE.c + 3), 0.5, 5)) return fail(p, 'could not walk out');
+  return (m.objectiveState('released') === 'done' && !m.kulikNetted) || fail(p, 'the skipper not released');
+}
+
+/** Away to the Dorothy May with the film. */
+export function home(f: Flight): boolean {
+  const { m, p } = f;
+  if (m.beak !== m.film) return fail(p, 'no film in the beak');
+  if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off with the film');
+  // Wide of the ferry and her party, low along the river where the mist is thickest, then down the river.
+  const w = m.watch;
+  const ferry = w.at(0, 0, 0);
+  const away = (to: { e: number; n: number }) => Math.hypot(to.e - ferry.e, to.n - ferry.n);
+  for (const wp of [v3(55, 1240, m.world.waterLevel + 6), v3(-60, 900, m.world.waterLevel + 8), v3(-200, 600, m.world.waterLevel + 10)]) {
+    if (away(wp) < 45 || Math.hypot(wp.e - p.g.pos.e, wp.n - p.g.pos.n) < 20) continue;
+    if (!p.chase(() => wp, 0, 12, 120)) return fail(p, `lost on the way home at ${wp.e},${wp.n}`);
+  }
+  if (!p.deliver(150)) return fail(p, 'not delivered');
+  return true;
+}
+
+/** Wait for the review. */
+export function review(f: Flight, seconds = 60): boolean {
+  const { p } = f;
+  return p.wait(seconds, () => !!p.results) || fail(p, 'no review');
+}
+
+/** Approach 2 (quiet, kind): ride to Kingswear, wait on Borovsky's gate post; when he holds the dog, take the film. */
+export function borovskysGate(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!takeTheWheel(f) || !boardTheFerry(f) || !theExchange(f)) return false;
+  // Back up onto the starboard paddle box and ride on to Kingswear.
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'paddlebox:stbd'), 30)) return fail(p, 'not back on the box');
+  if (!p.wait(300, () => m.watch.s > 380)) return fail(p, 'she never reached Kingswear');
+  // To the gate post: Borovsky's.
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'gate'), 40)) return fail(p, 'not on the gate post');
+  p.note('on the gate post');
+  // The dog sits, held, while Krull finds his papers.
+  if (!p.wait(120, () => w.dog.doing === 'held' && w.krull.isBusy(), () => w.dog.pos)) return fail(p, 'Borovsky never held the dog');
+  if (!p.settleAt(() => w.dog.collar(), 15)) {
+    if (!p.walkTo(() => w.dog.collar(), 1.0, 8)) return fail(p, 'could not reach the dog');
+  }
+  if (!p.wait(6, () => /film/.test(m.prompt()), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
+  if (!p.press(/film/)) return fail(p, 'could not take the film');
+  p.note(`film taken (${m.filmHow})`);
+  return home(f);
+}
+
+/** Approach 3 (distraction): a drop on Krull's coat; while he cleans it the dog is off the lead. */
+export function krullsCoat(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!takeTheWheel(f) || !boardTheFerry(f) || !theExchange(f)) return false;
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.dropOn(() => w.krull.headPosition(), 9, 60)) return fail(p, 'never hit Krull');
+  p.note('Krull hit');
+  if (!p.wait(6, () => w.dog.doing === 'loose')) return fail(p, 'the dog not let off');
+  if (!p.settleAt(() => w.dog.collar(), 15)) return fail(p, 'could not land by the dog');
+  if (!p.wait(10, () => /film/.test(m.prompt()) || (p.walkTo(() => w.dog.collar(), 1.0, 0.1) && false), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
+  if (!p.press(/film/)) return fail(p, 'could not take the film');
+  p.note(`film taken (${m.filmHow})`);
+  return home(f);
+}
+
+/** Approach 4 (loud): leave the Padre to it; when Krull picks the dog up, take the film from his arms. */
+export function thePadre(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!takeTheWheel(f) || !boardTheFerry(f) || !theExchange(f)) return false;
+  if (!p.wait(80, () => w.dog.doing === 'carried', () => w.krull.headPosition())) return fail(p, 'Krull never picked the dog up');
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  // At his shoulder, braking, and E.
+  for (let i = 0; i < 20 * 60 && m.beak !== m.film; i++) {
+    const c = w.dog.collar();
+    const g = p.g;
+    const flat = Math.hypot(c.e - g.pos.e, c.n - g.pos.n);
+    p.lookAt(c);
+    if (m.film.isGrabbable() && Math.hypot(flat, c.h - g.pos.h) < 2.4) {
+      m.interact();
+      p.step();
+      continue;
+    }
+    p.step({ back: flat < 5, forward: flat > 5 && g.airSpeed < 8, flap: c.h + 0.6 > g.pos.h });
+  }
+  if (m.beak !== m.film) return fail(p, 'could not snatch the film');
+  p.note(`film taken (${m.filmHow})`);
+  return home(f);
+}
+
+/** Approach 1 (quiet): Mrs Pascoe's pasty first, left on the starboard paddle box; then the wheel; then lunch for the dog. */
+export function thePasty(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'sill'), 150)) return fail(p, 'not at the sill');
+  if (!p.wait(3, () => /pasty/i.test(m.prompt()))) return fail(p, `no pasty prompt: ${m.prompt()}`);
+  m.interact();
+  p.step();
+  if (m.beak !== m.pasty) return fail(p, 'no pasty');
+  p.note('pasty');
+  // Up the river to the ferry, and leave it on the starboard paddle box, out of the dog's reach.
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'paddlebox:stbd'), 150)) return fail(p, 'not on the paddle box');
+  m.interact();
+  p.step();
+  if (m.beak) return fail(p, 'could not set the pasty down');
+  p.wait(1, () => false);
+  // The wheel from Mrs Wimbush, and back.
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'inn'), 60)) return fail(p, 'not back on the inn roof');
+  if (!p.walkTo(() => m.wheel.pos, 0.6, 5)) return fail(p, 'not at the wheel');
+  if (!takeTheWheel(f) || !boardTheFerry(f, 'paddlebox') || !theExchange(f)) return false;
+  // The pasty off the box, and down by the dog: he goes for it; while he eats, the film.
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!p.settleOn(perch(m, 'paddlebox:stbd'), 30)) return fail(p, 'not back on the box');
+  if (!p.wait(3, () => m.pasty.isGrabbable() && /pasty/i.test(m.prompt()))) return fail(p, `the pasty not there: ${m.prompt()} ${m.pasty.state}`);
+  m.interact();
+  p.step();
+  if (m.beak !== m.pasty) return fail(p, 'pasty not retaken');
+  const l = ferryLocal(w.s, w.dog.pos);
+  if (!p.settleAt(() => w.at(l.x - 3, 1), 15)) return fail(p, 'not down by the dog');
+  m.interact();
+  p.step();
+  if (!p.wait(15, () => w.dog.doing === 'eat')) return fail(p, `the dog did not eat: ${w.dog.doing}`);
+  p.note('the dog eats');
+  if (!p.walkTo(() => w.dog.collar(), 1.0, 8)) return fail(p, 'not at the collar');
+  if (!p.wait(4, () => /film/.test(m.prompt()), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
+  if (!p.press(/film/)) return fail(p, 'could not take the film');
+  p.note(`film taken (${m.filmHow})`);
+  return home(f);
+}
+
+export { ItemState, v3 };

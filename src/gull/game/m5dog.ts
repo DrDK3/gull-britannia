@@ -78,6 +78,10 @@ export class Dog {
   smelling = 0;
   private barkCd = 0;
   private sniffT = 0;
+  /** Food he could not get at (a wall, the water in the way): he gives it up for a while. */
+  private readonly given = new Map<Item, number>();
+  private stuck = 0;
+  private clock = 0;
   private looseAt: V3 = v3();
 
   constructor(pos: V3) {
@@ -134,6 +138,7 @@ export class Dog {
   /** One step. */
   update(dt: number, ctx: DogContext): DogEvents {
     const ev: DogEvents = {};
+    this.clock += dt;
     this.barkT = Math.max(0, this.barkT - dt);
     this.barkCd = Math.max(0, this.barkCd - dt);
     this.moving = false;
@@ -170,6 +175,12 @@ export class Dog {
       }
       this.walk(dt, ground.pos, PULL, 0.3, ctx);
       this.wantBark(ev, ground.pos);
+      // No way through to it: after a while he gives it up (and his master is not dragged for ever).
+      this.stuck = this.moving ? 0 : this.stuck + dt;
+      if (this.stuck > 2.5) {
+        this.given.set(ground, this.clock + 30);
+        this.stuck = 0;
+      }
     } else if (ctx.beakFood && dist(this.nose(), ctx.gull) < NOSE.beak) {
       // Food in the beak: he follows it as far as he can walk, and barks at it.
       if (this.smelling === 0) ev.smelt = true;
@@ -223,7 +234,7 @@ export class Dog {
     let best: Item | undefined;
     let bd: number = NOSE.ground;
     for (const it of ctx.items) {
-      if (!it.isFood || it.locked) continue;
+      if (!it.isFood || it.locked || (this.given.get(it) ?? -1) > this.clock) continue;
       const lying = it.state === ItemState.Loose ? !it.onWater && !it.vel.e && !it.vel.n && !it.vel.h : it.state === ItemState.Placed && it === this.food;
       if (!lying) continue;
       if (Math.abs(it.pos.h - this.pos.h) > REACH) continue;

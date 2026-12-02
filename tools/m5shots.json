@@ -1,0 +1,57 @@
+[
+  {
+    "eval": "window.__gull.game.showBriefing('m5'); 'briefing'",
+    "wait": 2500,
+    "shot": "01_briefing"
+  },
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('m5'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, w: g.mission.watch, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, until(t) { this.run(Math.max(0, Math.round((t - g.mission.elapsed) * 60))); return g.mission.elapsed; }, onDeck(x, c, yaw, pitch) { g.setCamera('chase'); const p = this.w.at(x, c, 0); g.mission.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.32 }, yaw, pitch ?? -0.15); this.run(40); return 'stood'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const pp = m.perches.find((x) => x.id === id); m.gull.spawn({ e: pp.pos.e, n: pp.pos.n, h: pp.pos.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = pp; this.run(40); return id; }, look(id, e, n) { const p = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(e - p.e, n - p.n); }, toFerry(id) { const p = g.mission.perches.find((x) => x.id === id).pos; const f = this.w.at(0, 0, 0); return Math.atan2(f.e - p.e, f.n - p.n); }, cam(p, t) { g.view.freeCamera(p, t); }, refresh() { g.view.setWeather(g.sceneWeather()); } }; S.m.gull.pitch = -0.2; S.run(120); S.refresh(); 'opening'",
+    "wait": 3000,
+    "shot": "02_opening_mist"
+  },
+  {
+    "eval": "S.perch('inn', S.toFerry('inn'), -0.2)",
+    "wait": 3000,
+    "shot": "03_perch_inn"
+  },
+  {
+    "eval": "S.until(150); S.refresh(); S.perch('tower', S.w.voronova ? Math.atan2(S.w.voronova.pos.e - S.m.perches.find((x) => x.id === 'tower').pos.e, S.w.voronova.pos.n - S.m.perches.find((x) => x.id === 'tower').pos.n) : 0, -0.45)",
+    "wait": 3000,
+    "shot": "04_perch_tower"
+  },
+  {
+    "eval": "S.perch('paddlebox', Math.atan2(S.m.circle.pos.e - S.m.perches.find((x) => x.id === 'paddlebox').pos.e, S.m.circle.pos.n - S.m.perches.find((x) => x.id === 'paddlebox').pos.n) + 0.6, -0.4)",
+    "wait": 3000,
+    "shot": "05_perch_paddlebox"
+  },
+  {
+    "eval": "const f = S.w.at(0, 0, 0); S.cam([f.e - 30, f.n - 22, 14], [f.e, f.n, 3]); 'ferry'",
+    "wait": 3000,
+    "shot": "06_ferry_mid_river"
+  },
+  {
+    "eval": "const d = S.w.dog.pos; S.cam([d.e + 2.2, d.n - 1.6, d.h + 1.1], [d.e, d.n, d.h + 0.2]); 'dog'",
+    "wait": 3000,
+    "shot": "07_the_dog"
+  },
+  {
+    "eval": "S.perch('steamer:box', S.toFerry('steamer:box'), -0.2)",
+    "wait": 3000,
+    "shot": "08_perch_steamer"
+  },
+  {
+    "eval": "S.perch('gate', Math.PI * 1.15, -0.2)",
+    "wait": 3000,
+    "shot": "09_perch_gate"
+  },
+  {
+    "eval": "S.perch('halt', -2.2, -0.3)",
+    "wait": 3000,
+    "shot": "10_perch_halt"
+  },
+  {
+    "eval": "S.perch('sill', -1.2, -0.15)",
+    "wait": 3000,
+    "shot": "11_perch_sill"
+  }
+]
