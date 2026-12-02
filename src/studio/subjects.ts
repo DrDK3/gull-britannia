@@ -512,6 +512,12 @@ function setSubject(kind: string, pose: string): Subject {
   const object = new THREE.Group();
   const made = M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
   object.add(made);
+  // Afloat things sit with their keels above the studio's ground (which stands in for the water's surface):
+  // `lift` raises them so that what is below the waterline (S-197's rooms) is not cut by it.
+  if (kind === 'submarine' && pose !== 'water') made.position.y = 2.6;
+  if (kind === 'floating_bridge') made.position.y = 1.0;
+  if (kind === 'halt') made.position.y = 1.2;
+  if (kind === 'searchlight') made.position.y = 6.4;
   const lit = pose === 'night' ? 1 : 0;
   const sync = (dt: number, camera: THREE.Camera) => {
     if (M4_PROPS.has(kind)) syncM4Prop(made, p, dt);

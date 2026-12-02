@@ -231,8 +231,8 @@ function skin(): Atlas {
     };
     band(0, vOf(-0.15), '#5c2a22');
     band(vOf(-0.15), vOf(0.22), '#1c1f20');
-    band(vOf(0.22), 1, '#6a7471');
-    band(GIRTH[13]!, GIRTH[15]!, '#5a6360');
+    band(vOf(0.22), 1, '#78827f');
+    band(GIRTH[13]!, GIRTH[15]!, '#667069');
     // Patches of paint of slightly different ages.
     for (let i = 0; i < 160; i++) {
       const x = hash(i) * w;
@@ -270,7 +270,7 @@ function skin(): Atlas {
     const m = (L: number) => (L + 33.5) / 67;
     void m;
     holes(GIRTH[13]! + 0.012, GIRTH[14]! - 0.008, 0.26, 0.16, 7, 60, 6);
-    holes(vOf(1.18), vOf(1.36), 0.62, 0.55, 12, 55, 4);
+    holes(vOf(1.22), vOf(1.31), 0.5, 0.7, 12, 55, 4);
     // Long streaks from the casing down the shoulders.
     for (let i = 0; i < 90; i++) {
       const x = hash(i + 50) * w;
@@ -303,14 +303,14 @@ function skin(): Atlas {
   });
   a.region('deck', DECKR.x, DECKR.y, DECKR.w, DECKR.h, (c, w, h) => {
     // Fore-and-aft planks, weathered grey, with a dark gap between and butts staggered along.
-    c.fillStyle = '#6d665c';
+    c.fillStyle = '#7d766a';
     c.fillRect(0, 0, w, h);
     const n = 26;
     for (let j = 0; j < n; j++) {
       const y = (j * h) / n;
       for (let x = -((j * 97) % 160); x < w; x += 160) {
         const v = 0.85 + 0.25 * hash(j * 31 + x);
-        c.fillStyle = `rgb(${Math.round(112 * v)},${Math.round(104 * v)},${Math.round(92 * v)})`;
+        c.fillStyle = `rgb(${Math.round(132 * v)},${Math.round(124 * v)},${Math.round(110 * v)})`;
         c.fillRect(x + 1, y + 1, 158, h / n - 2);
       }
       c.fillStyle = '#26221d';
@@ -325,7 +325,7 @@ function skin(): Atlas {
   const per = perimeter(out);
   const total = per[per.length - 1]!;
   a.region('tower', TOWERR.x, TOWERR.y, TOWERR.w, TOWERR.h, (c, w, h) => {
-    c.fillStyle = '#6c7673';
+    c.fillStyle = '#79837f';
     c.fillRect(0, 0, w, h);
     const vy = (y: number) => h * (1 - y / TOWER_V);
     // Plate seams and a row of drain holes at the coaming's foot; rust from them and from the spray lip.
@@ -375,8 +375,19 @@ function skin(): Atlas {
     c.fillStyle = 'rgba(0,0,0,0.5)';
     for (let y = 0; y < h; y += 30) c.fillRect(0, y, w, 3);
   });
-  a.region('stencil1', 270, 830, 512, 60, (c, w, h) => letter(c, w, h, 'TORPEDOLUKE', '#5a6360', '#e4e0d2', 'bold 44px Arial, sans-serif'));
-  a.region('stencil2', 270, 900, 512, 60, (c, w, h) => letter(c, w, h, 'NICHT BETRETEN', '#6a7471', '#e4e0d2', 'bold 44px Arial, sans-serif'));
+  // Stencils on the casing's planks (1.7 m across by 0.2 m): the planks run fore and aft, so across the plate.
+  const stencil = (text: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
+    for (let x = 0, k = 0; x < w; x += 42, k++) {
+      const v = 0.85 + 0.25 * hash(k + 501);
+      c.fillStyle = `rgb(${Math.round(112 * v)},${Math.round(104 * v)},${Math.round(92 * v)})`;
+      c.fillRect(x + 1, 0, 40, h);
+      c.fillStyle = '#26221d';
+      c.fillRect(x, 0, 1.5, h);
+    }
+    letter(c, w, h, text, null, 'rgba(232,228,214,0.82)', 'bold 46px Arial, sans-serif');
+  };
+  a.region('stencil1', 270, 830, 512, 60, stencil('TORPEDOLUKE'));
+  a.region('stencil2', 270, 900, 512, 60, stencil('NICHT BETRETEN'));
   whiteTexel(a);
   SKIN = a;
   return a;
@@ -565,7 +576,9 @@ function inner(): Atlas {
   a.region('alarm', 256, 720, 256, 56, (c, w, h) => letter(c, w, h, 'ALARM', '#d9bf3c', '#151515', 'bold 42px Arial, sans-serif'));
   a.region('tubes', 512, 600, 256, 56, (c, w, h) => letter(c, w, h, 'ROHR 1   ROHR 2', '#e3dcc2', '#1d1d1d', 'bold 34px Arial, sans-serif'));
   a.region('planks', 0, 780, 512, 128, (c, w, h) => {
-    // The jetty's deck: planks across it, weathered, a gap between each, nails at the joists.
+    // The jetty's deck: planks across it, weathered, a dark gap between each, nails at the joists.
+    c.fillStyle = '#231c15';
+    c.fillRect(0, 0, w, h);
     const n = 12;
     for (let i = 0; i < n; i++) {
       const v = 0.75 + 0.3 * hash(i + 41);
@@ -590,7 +603,7 @@ function makeMats() {
   const innerTex = inner().texture();
   if (skinTex) shared(skinTex);
   if (innerTex) shared(innerTex);
-  const outside = paintedMaterial(skinTex, 0.68, 0.18);
+  const outside = paintedMaterial(skinTex, 0.7, 0.05);
   outside.name = 's197';
   const lit = lampLitMaterial(innerTex, 0xffd7a0, 0.62, 0.72);
   lit.name = 's197-inside';
@@ -708,8 +721,8 @@ function casingDeck(m: Mesher, sk: Atlas): void {
       m.rod(C.greyDark, 0.035, [side * deckHalf(a), deckY(a) - 0.02, -a], [side * deckHalf(b), deckY(b) - 0.02, -b], 5);
     }
   }
-  quad(m, C.white, P(HATCH.a0 - 1.4, -0.9, DECK + 0.012), P(HATCH.a0 - 1.4, 0.9, DECK + 0.012), P(HATCH.a0 - 0.6, 0.9, DECK + 0.012), P(HATCH.a0 - 0.6, -0.9, DECK + 0.012), [0, 1, 0], sk, 'stencil1');
-  quad(m, C.white, P(-24.6, -0.9, DECK + 0.012), P(-24.6, 0.9, DECK + 0.012), P(-23.8, 0.9, DECK + 0.012), P(-23.8, -0.9, DECK + 0.012), [0, 1, 0], sk, 'stencil2');
+  quad(m, C.white, P(HATCH.a0 - 0.9, -0.85, DECK + 0.012), P(HATCH.a0 - 0.9, 0.85, DECK + 0.012), P(HATCH.a0 - 0.7, 0.85, DECK + 0.012), P(HATCH.a0 - 0.7, -0.85, DECK + 0.012), [0, 1, 0], sk, 'stencil1');
+  quad(m, C.white, P(-24.3, -0.85, DECK + 0.012), P(-24.3, 0.85, DECK + 0.012), P(-24.1, 0.85, DECK + 0.012), P(-24.1, -0.85, DECK + 0.012), [0, 1, 0], sk, 'stencil2');
 }
 
 /** A ring of the tower's outline at height y (outset d), as points (x, y, z) in the prop's frame. */

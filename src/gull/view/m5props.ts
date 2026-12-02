@@ -235,6 +235,8 @@ function atlas(): Atlas {
     c.fill();
   });
   a.region('planks', 0, 820, 512, 128, (c, w, h) => {
+    c.fillStyle = '#231c15';
+    c.fillRect(0, 0, w, h);
     const n = 14;
     for (let i = 0; i < n; i++) {
       const v = 0.72 + 0.3 * hash(i + 41);
@@ -394,7 +396,7 @@ function paddleBox(m: Mesher, at: Atlas, p: { x0: number; x1: number; c0: number
   // Her name on the outboard face, and an advertisement on the inboard face.
   const co = side > 0 ? p.c1 + 0.01 : p.c0 - 0.01;
   const ci = side > 0 ? p.c0 - 0.01 : p.c1 + 0.01;
-  const along = side > 0 ? [p.x1 - 0.4, p.x0 + 0.4] : [p.x0 + 0.4, p.x1 - 0.4];
+  const along = side > 0 ? [p.x0 + 0.4, p.x1 - 0.4] : [p.x1 - 0.4, p.x0 + 0.4];
   quad(m, C.white, F(along[0]!, co, 0.95), F(along[1]!, co, 0.95), F(along[1]!, co, 1.45), F(along[0]!, co, 1.45), [side, 0, 0], at, 'name');
   quad(m, C.white, F(along[1]!, ci, 0.6), F(along[0]!, ci, 0.6), F(along[0]!, ci, 1.65), F(along[1]!, ci, 1.65), [-side, 0, 0], at, 'ad');
 }

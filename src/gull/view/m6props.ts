@@ -115,6 +115,15 @@ function atlas(): Atlas {
   });
   a.region('name', 0, 256, 512, 48, (c, w, h) => letter(c, w, h, 'KINGSWEAR CASTLE', '#e8e6de', '#1e2a33', 'bold 32px Georgia, serif'));
   // A soft round light for the searchlight's patch and the floats' halos (alpha in the colour: drawn additively).
+  // A black margin round the soft light and the moon's path, so that their mipmaps do not pick up the white texel.
+  a.region('pad', 760, 0, 144, 144, (c, w, h) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, w, h);
+  });
+  a.region('pad2', 0, 312, 272, 528, (c, w, h) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, w, h);
+  });
   a.region('soft', 768, 0, 128, 128, (c, w, h) => {
     const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     g.addColorStop(0, 'rgba(255,255,255,1)');
@@ -238,9 +247,15 @@ function buildPavilion(g: THREE.Group): void {
   tiled(ext, at, 'rustic', 2.4, L.terrace.a0, L.terrace.a1, c0, c1, -1.5, F - 0.25, C.white, ['top', 'a0']);
   span(ext, C.stone, L.terrace.a0, L.terrace.a1 + 0.1, c0 - 0.05, c1 + 0.05, F - 0.25, F);
   for (let c = c0 + 1.25; c < c1 - 0.5; c += 2.5) {
-    span(ext, 0x1d1a17, L.terrace.a1 - 0.02, L.terrace.a1 + 0.02, c - 0.65, c + 0.65, 0.2, F - 0.9);
-    const arch = new THREE.CylinderGeometry(0.65, 0.65, 0.04, 14, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(0);
-    ext.add(arch.translate(c, F - 0.9, -(L.terrace.a1 + 0.0)), 0x1d1a17);
+    // An arched opening into the dark under the terrace.
+    const sh = new THREE.Shape();
+    sh.moveTo(c - 0.65, 0.2);
+    sh.lineTo(c + 0.65, 0.2);
+    sh.lineTo(c + 0.65, F - 1.0);
+    sh.absarc(c, F - 1.0, 0.65, 0, Math.PI, false);
+    sh.closePath();
+    ext.add(new THREE.ShapeGeometry(sh, 10).rotateY(Math.PI).translate(2 * c, 0, -(L.terrace.a1 + 0.012)), 0x1d1a17);
+    ext.add(new THREE.TorusGeometry(0.72, 0.07, 4, 12, Math.PI).translate(c, F - 1.0, -(L.terrace.a1 + 0.03)), C.stoneDark);
     span(ext, C.stoneDark, L.terrace.a1 + 0.02, L.terrace.a1 + 0.08, c - 0.12, c + 0.12, F - 0.4, F - 0.18);
   }
   // The balustrade: a stone rail on turned balusters, a pedestal every few metres, gaps at the ends for the steps.

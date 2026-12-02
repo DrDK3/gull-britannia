@@ -19,6 +19,8 @@ import { Effects, LampGlows } from './effects';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
 import { M4_PROPS, buildM4Prop, m4CrateGeometry, m4PropsMaterial, syncM4Prop } from './m4props';
 import { RIG_LAMP } from './rig';
+import { MistLayer } from './mistLayer';
+import { PAL } from './palette';
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 
@@ -563,6 +565,14 @@ export class MissionView {
   private readonly afloat: Uint8Array;
   private readonly sv = new THREE.Vector3();
   private readonly sv2 = new THREE.Vector3();
+  /** The ferries' wash and wake, the boom's drips: a clock, a count, where each ferry was, how far up the boom was. */
+  private washT = 0;
+  private washN = 0;
+  private boomUp = 0;
+  private readonly lastAt = new Map<Prop, THREE.Vector3>();
+  /** File 5's mist on the water (mistLayer.ts), drawn while the mission has mist. */
+  private mistLayer?: MistLayer;
+  private mistOf?: { thickness(): number };
   /** File 4's stores chain, drawn passing crates: the men, Borovsky, where each holds a crate, the crates in hand. */
   private stores?: { chain: Guard[]; borovsky?: Guard; watch: { crates: number; hatchShut: boolean }; carried?: Prop; hold: Map<Guard, THREE.Vector3>; mesh: THREE.InstancedMesh };
   private readonly cones = new Map<Guard, THREE.Mesh>();
@@ -674,6 +684,12 @@ export class MissionView {
       }
     }
     for (const mm of mission.marchers) this.marchFigs.set(mm, this.cast.figures[k++]!);
+    const mist = (mission as unknown as { mist?: { thickness?: () => number } }).mist;
+    if (mist && typeof mist.thickness === 'function') {
+      this.mistOf = mist as { thickness(): number };
+      this.mistLayer = new MistLayer();
+      this.group.add(this.mistLayer.mesh);
+    }
     // The people below decks are lit by S-197's lamps only while File 4 says so (m4props.ts sets it each frame).
     RIG_LAMP.colour.value.set(0, 0, 0);
     const w4 = (mission as unknown as { watch?: { chain?: Guard[]; borovsky?: Guard; crates?: number; hatchShut?: boolean; carried?: Prop } }).watch;
@@ -1243,7 +1259,9 @@ export class MissionView {
         }
       }
     }
+    this.washAndDrips(dt);
     fx.update(dt, camera);
+    this.mistLayer?.update(camera, this.mistOf?.thickness() ?? 0, dt, fx.quiet);
     // Lamplight: each lamp prop's lantern (4.0 m up its post), the ground under it.
     const lit = Math.max(0, Math.min(1, this.lampLight));
     this.lamps.level = lit;
@@ -1256,6 +1274,65 @@ export class MissionView {
       }
     }
     this.lamps.update(camera);
+  }
+
+  /**
+   * The ferries' paddle wash and wake (File 5's floating bridge, File 6's launch) while they move, and the water
+   * running off File 6's boom as it comes up.
+   */
+  private washAndDrips(dt: number): void {
+    this.washT += dt;
+    if (this.washT < 0.15) return;
+    const step = this.washT;
+    this.washT = 0;
+    const fx = this.fx;
+    const water = this.toScene(0, 0, this.mission.world.waterLevel, this.fxw).y;
+    for (const [p, o] of this.props) {
+      if (!o.visible) continue;
+      if (p.kind === 'floating_bridge' || p.kind === 'launch') {
+        let last = this.lastAt.get(p);
+        if (!last) this.lastAt.set(p, (last = o.position.clone()));
+        const dx = o.position.x - last.x;
+        const dz = o.position.z - last.z;
+        last.copy(o.position);
+        const speed = Math.hypot(dx, dz) / step;
+        if (speed < 0.15 || speed > 30) continue;
+        const ux = dx / (speed * step);
+        const uz = dz / (speed * step);
+        this.washN++;
+        if (p.kind === 'floating_bridge') {
+          // At each wheel the floats beat the water: white water spreading aft of the boxes.
+          for (const side of [-1, 1]) {
+            const cx = side * 6.1;
+            const ax = Math.cos(o.rotation.y) * cx;
+            const az = -Math.sin(o.rotation.y) * cx;
+            this.fxv.set(o.position.x + ax - ux * 2.6, water, o.position.z + az - uz * 2.6);
+            fx.dust(this.fxv, 0.55, PAL.foam);
+            if (this.washN % 3 === 0) fx.ring(this.fxv, water, 0.8, 4.5, 2.6, 0.35);
+          }
+        }
+        // A wake astern: rings spreading behind her as she goes.
+        if (this.washN % (p.kind === 'launch' ? 2 : 3) === 0) {
+          const back = p.kind === 'launch' ? 8.6 : 21.5;
+          this.fxv.set(o.position.x - ux * back, water, o.position.z - uz * back);
+          fx.ring(this.fxv, water, p.kind === 'launch' ? 0.9 : 1.6, p.kind === 'launch' ? 4 : 6, 3, 0.4);
+        }
+      } else if (p.kind === 'boom') {
+        const up = (p.data?.['up'] as number) ?? 0;
+        const was = this.boomUp;
+        this.boomUp = up;
+        if (up <= was + 1e-4 || up < 0.05 || up > 0.98) continue;
+        // Water running off the chain and the floats as the boom comes up out of the river.
+        const len = (p.data?.['len'] as number) ?? 200;
+        for (let k = 0; k < 3; k++) {
+          this.washN++;
+          const z = ((((this.washN * 0.618034) % 1) + 1) % 1 - 0.5) * len;
+          this.fxv.set(0, 0, z).applyEuler(o.rotation).add(o.position);
+          this.fxv.y = water;
+          fx.splash(this.fxv, water, 0.28);
+        }
+      }
+    }
   }
 
   /** Footprints behind anyone walking on the mud: one each stride, left and right in turn. */
@@ -1399,6 +1476,7 @@ export class MissionView {
 
   dispose(): void {
     RIG_LAMP.colour.value.set(0, 0, 0);
+    this.mistLayer?.dispose();
     this.cast.dispose();
     this.flock.dispose();
     this.group.removeFromParent();
