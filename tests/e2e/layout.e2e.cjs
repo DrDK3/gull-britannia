@@ -136,6 +136,9 @@ function measure() {
     const clear = gate.x + pad < gate.card.x || gate.x - pad > gate.card.x + gate.card.w || gate.y + pad < gate.card.y || gate.y - pad > gate.card.y + gate.card.h;
     const onScreen = !gate.behind && gate.x > 0 && gate.x < gate.width && gate.y > 0 && gate.y < gate.height;
     check(`i. ${at}: at the Ready gate the gull is on screen and the card is clear of it`, onScreen && clear && gate.goInView, `gull at ${Math.round(gate.x)},${Math.round(gate.y)}; card ${Math.round(gate.card.x)},${Math.round(gate.card.y)} ${Math.round(gate.card.w)}×${Math.round(gate.card.h)}`);
+    // The card names the town and the year, over the town itself.
+    const dateline = await page.evaluate(() => document.querySelector('.gb-ready-dateline')?.textContent ?? '');
+    check(`i. ${at}: the Ready card says where and when`, /DARTMOUTH/.test(dateline) && /1967/.test(dateline), dateline);
 
     await page.evaluate(() => window.__gull.game.begin('keys'));
     await waitGate(page, 'flying');

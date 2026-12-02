@@ -45,7 +45,7 @@ import { captureHeights, type CaptureArea } from '../view/heightCapture';
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
-import { BRIEFINGS, OPERATIONS, type Briefing } from './briefings';
+import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
@@ -167,6 +167,8 @@ export interface GameState {
   fps: number;
   operation?: string;
   operationTitle?: string;
+  /** Where and when the operation is set, as its dossier heads it: shown again at the Ready gate, over the town itself. */
+  dateline?: string;
   briefing?: Briefing;
   objectives: { id: string; text: string; state: string; optional: boolean }[];
   score: number;
@@ -581,7 +583,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, results: undefined, msg: this.messages.view, overlays: [] });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [] });
     this.publishHud(m);
   }
 

@@ -293,6 +293,8 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
     <div className="gb-ready">
       <div ref={ref} className="gb-plate gb-ready-card" role="dialog" aria-label="Ready to fly">
         <div className="gb-ready-title">{st.operationTitle}</div>
+        {/* Where and when, as the dossier heads it: the town is named over the town itself. */}
+        {st.dateline && <div className="gb-ready-dateline">{st.dateline}</div>}
         {order && (
           <div className="gb-ready-order">
             <Keys text={order} label={game.label} />

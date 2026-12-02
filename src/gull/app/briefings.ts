@@ -27,6 +27,9 @@ function fromStory(f: FileStory): Briefing {
   return { file: b.file, dateline: b.dateline, short: b.brief, orders: b.orders, full: b.dossier, signed: b.signed };
 }
 
+/** Free flight has no dossier; the Ready gate still says where and when. */
+export const FREE_DATELINE = 'DARTMOUTH, DEVON · JUNE 1967';
+
 export const BRIEFINGS: Record<string, Briefing> = {
   m1: fromStory(M1_STORY),
   m2: fromStory(M2_STORY),
