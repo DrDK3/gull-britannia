@@ -51,6 +51,14 @@ const MODERN_FIXED_AT: readonly { what: string; e: number; n: number; r: number 
   ).map(([e, n]) => ({ what: 'Dart Marina arm', e, n, r: 3 })),
   // Noss: the yard's modern fixed pier north of the marina.
   { what: 'Noss pier', e: -266, n: 1989, r: 15 },
+  // Noss on Dart Marina's fixed walkways (2023), out in 4-9 m of water, by their centres.
+  ...(
+    [
+      [-302, 2208], [-316, 2146.7], [-322, 2078], [-292.5, 2158], [-288, 2150.5], [-290.5, 2084.5], [-268, 2176], [-281.7, 2114.7], [-255, 2170.3],
+    ] as const
+  ).map(([e, n]) => ({ what: 'Noss marina walkway', e, n, r: 4 })),
+  // The walkway left in mid-river off the North Embankment, in 8-10 m of water: today's deep-water stage's.
+  { what: 'mid-river walkway', e: -174.5, n: 569, r: 6 },
 ];
 
 /** Floating stages kept for 1967: none (the station pontoon and the Kingswear landing are drawn as their own). */

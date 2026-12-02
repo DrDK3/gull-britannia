@@ -110,6 +110,13 @@ describe('the river afloat in 1967', () => {
     for (const name of ['Riverboat Pontoon', 'Low Water Landing']) expect(f.piers.some((p) => p.name === name), name).toBe(false);
   });
 
+  it('leaves no fixed walkway standing out in deep water but Sandquay’s two (File 4 uses them)', () => {
+    const f = data1967(R.data).features!;
+    const deep = f.piers.filter((p) => !p.floating && 'line' in p && Math.max(...p.line.map(([e, n]) => ground(e, n))) < -1);
+    expect(deep.length).toBe(2);
+    for (const p of deep) expect('line' in p && p.line.some(([e, n]) => Math.hypot(e + 282, n - 1169) < 2)).toBe(true);
+  });
+
   it('keeps the walkway File 4’s Marshal uses at Sandquay', () => {
     const f = data1967(R.data).features!;
     const t = f.piers.find((p) => 'line' in p && p.line.some(([e, n]) => Math.hypot(e + 246, n - 1187) < 2));

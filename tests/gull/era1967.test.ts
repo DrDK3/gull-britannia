@@ -35,8 +35,9 @@ describe('the River Dart taken back to 1967', () => {
   it('keeps the fixed jetties, steps and slips, less today’s (src/gull/view/river1967.ts)', () => {
     const fixed = (f: DartFeatures) => f.piers.filter((p) => !p.floating);
     // Dart Marina's front walkway and the pier File 4 uses stay; its other arms, the Low Water Landing on its legs,
-    // Kingswear's T-head approach and passenger pier, and Noss's modern pier go.
-    expect(fixed(today).length - fixed(then).length).toBe(16);
+    // Kingswear's T-head approach and passenger pier, Noss's modern pier and its marina's walkways, and the walkway
+    // left in mid-river off the North Embankment go.
+    expect(fixed(today).length - fixed(then).length).toBe(26);
     expect(fixed(then).some((p) => p.name === 'Town Jetty')).toBe(true);
   });
 
