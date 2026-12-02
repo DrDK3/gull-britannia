@@ -1,6 +1,6 @@
 /**
  * Briefing dossiers. Short, dry and deadly serious about very silly things. The words are the story's
- * (src/gull/game/story/m1.ts, m2.ts, m3.ts, m4.ts); this file shapes them for the briefing card.
+ * (src/gull/game/story/m1.ts to m5.ts); this file shapes them for the briefing card.
  *
  * Each has three parts:
  *  - `short`: what the player must know before flying. With `orders` it comes to about 80 words, and it is all that
@@ -10,7 +10,7 @@
  * Paragraphs are separated by a blank line. Name actions as `{action}` (actions.ts), never keys.
  */
 
-import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, type FileStory } from '../game/story';
+import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, type FileStory } from '../game/story';
 
 export interface Briefing {
   file: string;
@@ -32,6 +32,7 @@ export const BRIEFINGS: Record<string, Briefing> = {
   m2: fromStory(M2_STORY),
   m3: fromStory(M3_STORY),
   m4: fromStory(M4_STORY),
+  m5: fromStory(M5_STORY),
 };
 
 /** The words a player sees before choosing to read on: the short text and the orders. */
@@ -52,4 +53,5 @@ export const OPERATIONS: OperationInfo[] = [
   { id: 'm2', title: M2_STORY.title, blurb: M2_STORY.blurb, playable: true },
   { id: 'm3', title: M3_STORY.title, blurb: M3_STORY.blurb, playable: true },
   { id: 'm4', title: M4_STORY.title, blurb: M4_STORY.blurb, playable: true },
+  { id: 'm5', title: M5_STORY.title, blurb: M5_STORY.blurb, playable: true },
 ];
