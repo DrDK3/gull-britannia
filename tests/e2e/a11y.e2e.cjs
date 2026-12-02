@@ -1,6 +1,6 @@
 // End-to-end: accessibility of the screens a player reads and operates, checked with axe-core.
 //
-//  h. No serious or critical violation on the title, settings, controls, Form 7G, briefing, Ready gate, pause (each
+//  h. No serious or critical violation on the title, settings, controls, Form 7G, briefing (Files 1 to 5), Ready gate, pause (each
 //     page), and the end of a file: intercept, debrief and review, lost and won.
 //  And the end of a file in order: a finished File 1 shows the intercept, the debrief and the review, one at a time,
 //  with "Try again" on each; Form 7G then lists a citation, from the review and from the title menu.
@@ -228,6 +228,18 @@ const { check, finish } = tally();
   await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('File 4 briefing, full dossier');
+
+  // File 5's briefing, with its full dossier open.
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.toTitle();
+    g.showBriefing('m5');
+  });
+  check('File 5: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 5: the briefing is The Dachshund Exchange, at the Higher Ferry', /The Dachshund Exchange/.test(await page.textContent('body')) && /HIGHER FERRY/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 5 briefing, full dossier');
 
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();

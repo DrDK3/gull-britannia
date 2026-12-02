@@ -307,6 +307,62 @@ function suite() {
   check('m4: the Marshal asks his question, then the review', screen === 'results' && m.watch.pieceDone() && r4.outcome === 'complete', r4 && `${r4.grade} ${r4.total}`);
   check('m4: the review counts the wheel', r4 && r4.lines.some((l) => l[0].startsWith('The wheel brought') && l[1] === 500));
 
+  // ---------------------------------------------------------------- File 5, The Dachshund Exchange
+  game.startOperation('m5');
+  game.begin('keys');
+  m = game.mission;
+  const W5 = game.world;
+  const w5 = m.watch;
+  check('m5: dawn, the tide on the make, seven knots, mist', Math.abs(game.waterLevel() - 2.12) < 0.15 && W5.windSpec && Math.abs(W5.windSpec.speed / 0.5144 - 7) < 0.5 && m.visibility() >= 250 && m.visibility() <= 710, `${game.waterLevel().toFixed(2)} ${m.visibility().toFixed(0)} m`);
+  check('m5: starts on the Floating Bridge’s roof beside Mrs Wimbush and the wheel', m.gull.mode === 0 && m.gull.pos.h > 9 && Math.hypot(m.wheel.pos.e - m.gull.pos.e, m.wheel.pos.n - m.gull.pos.n) < 2, m.gull.pos.h.toFixed(1));
+  check('m5: the 1967 ferry, the dog, the steamer and the halt are the mission’s; the scenery’s ferry is left out', ['floating_bridge', 'dachshund', 'paddle_steamer', 'halt', 'dmu'].every((k) => m.props.some((p) => p.kind === k)) && m.hiddenVessels.includes('Dartmouth Higher Ferry'));
+  check('m5: the party stands on her deck', [w5.voronova, w5.dunayev, w5.osipov, w5.krull].every((g) => Math.abs(g.pos.h - w5.deck) < 0.05), w5.deck.toFixed(2));
+  check('m5: Borovsky stands at the Kingswear gate, above the water', w5.borovsky.pos.h > game.waterLevel() + 0.3, w5.borovsky.pos.h.toFixed(2));
+  m.interact();
+  step(2);
+  check('m5: takes the wheel from Mrs Wimbush', m.beak === m.wheel, m.prompt());
+  check('m5: she leaves the slip on time', until(60, () => w5.s > 5), w5.s.toFixed(1));
+  // Onto her deck (the pilot tests fly it; here the gull is put there), and she carries it.
+  const deck5 = w5.at(-6, 2.5, 0);
+  m.gull.spawn({ e: deck5.e, n: deck5.n, h: deck5.h + 0.32 }, 0);
+  step(30);
+  const n0 = m.gull.pos.n;
+  step(300);
+  check('m5: aboard, she carries the gull', m.gull.riding === m.ferry && m.gull.pos.n - n0 > 3 && m.gull.mode === 0, `${(m.gull.pos.n - n0).toFixed(1)} m`);
+  check('m5: mid-river by the clock', until(200, () => m.midRiver()), w5.s.toFixed(1));
+  const c5 = m.circle.pos;
+  m.gull.spawn({ e: c5.e, n: c5.n, h: c5.h + 0.32 }, 0);
+  step(20);
+  m.interact();
+  step(2);
+  check('m5: the wheel into the chalk circle', m.exchanged, m.prompt());
+  const out5 = w5.at(-2, 1.5, 0);
+  m.gull.spawn({ e: out5.e, n: out5.n, h: out5.h + 0.32 }, 0);
+  step(10);
+  check('m5: out of the circle: the skipper freed, no net', m.objectiveState('released') === 'done' && !m.kulikNetted);
+  check('m5: the Padre’s service, and Krull picks the dog up', until(60, () => w5.dog.doing === 'carried'));
+  check('m5: she lands at Kingswear, and Krull goes ashore to the gate; Borovsky holds the dog', until(400, () => w5.gateHold && w5.krull.isBusy()), `${w5.krullPhase} ${w5.dog.doing}`);
+  const col = w5.dog.collar();
+  m.gull.spawn({ e: col.e - 0.8, n: col.n, h: w5.dog.pos.h + 0.32 }, Math.PI / 2);
+  step(5);
+  m.interact();
+  step(2);
+  check('m5: takes the film from the collar under Borovsky’s hand', m.beak === m.film && m.filmHow === 'borovsky', m.prompt());
+  const pot5 = m.pot.pos;
+  m.gull.spawn({ e: pot5.e, n: pot5.n, h: pot5.h + 1.2 }, 0);
+  m.gull.takeOff();
+  step(10, { back: true });
+  m.interact();
+  check('m5: delivers the film to the Dorothy May’s pot', m.delivered, m.prompt());
+  screen = '';
+  for (let i = 0; i < 90 * 60 && screen !== 'results'; i++) {
+    game.step(DT);
+    screen = game.state.screen;
+  }
+  const r5 = game.state.results;
+  check('m5: the review', screen === 'results' && r5.outcome === 'complete', r5 && `${r5.grade} ${r5.total}`);
+  check('m5: the review counts the film and the exchange', r5 && r5.lines.some((l) => l[0].startsWith('The film brought') && l[1] === 500) && r5.lines.some((l) => l[0].startsWith('The exchange made')));
+
   // ---------------------------------------------------------------- restart
   game.startOperation('m1');
   game.begin('keys');
