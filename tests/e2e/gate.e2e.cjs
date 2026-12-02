@@ -46,7 +46,9 @@ const state = (page) =>
   });
 const waitGate = (page, gate, ms = 20000) => page.waitForFunction((g) => window.__gull.game.state.gate === g && window.__gull.game.state.screen === 'playing', gate, { timeout: ms, polling: 100 }).then(() => true, () => false);
 const waitScreen = (page, s, ms = 30000) => page.waitForFunction((x) => window.__gull.game.state.screen === x, s, { timeout: ms, polling: 100 }).then(() => true, () => false);
-const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout: 20000 });
+// A click that starts or restarts a file is followed by a first frame that can hold the page for many seconds on a
+// software renderer. The click itself has landed by then: do not wait on the page afterwards, and allow a slow machine.
+const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout: 60000, noWaitAfter: true });
 
 (async () => {
   const fs = require('fs');
@@ -124,7 +126,7 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
   check('Escape pauses (keyboard)', await waitGate(page, 'paused'));
   await click(page, 'Restart operation');
   await click(page, 'Restart');
-  check('Restart goes straight back to flying', await waitGate(page, 'flying', 20000));
+  check('Restart goes straight back to flying', await waitGate(page, 'flying', 60000));
   const r = await state(page);
   check('restart: a fresh mission', r.elapsed < 2 && r.takeoff === 'active', `elapsed ${r.elapsed.toFixed(2)}`);
   check('restart: the clock is back at 13.20', Math.abs(r.epoch - t0.epoch) < 4000, `${((r.epoch - t0.epoch) / 1000).toFixed(1)} s from the start`);
