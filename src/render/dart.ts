@@ -1,4 +1,6 @@
 import { buildBayardsCoveFort } from './bayards';
+// handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
+import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -55,7 +57,8 @@ const LABEL_RANGE_M = 1600;
 /** OSM buildings that are moored ships (drawn as ships; their outlines are solid in the race, sim/env/structures). */
 const MOORED_SHIPS = new Set(['Hindostan']);
 /** Landmarks drawn by their own modules, not from the plain footprint. */
-const MODELLED = new Set(['rdyc', 'bayards-fort', 'royal-dart-hotel', 'royal-dart-wing', 'dartmouth-station']);
+// handoff: (landmarks) the 1967 landmarks drawn by src/render/landmarks67/ (the Butterwalk, the bandstand, Kingswear's booking office).
+const MODELLED = new Set(['rdyc', 'bayards-fort', 'royal-dart-hotel', 'royal-dart-wing', 'dartmouth-station', ...MODELLED_67]);
 
 export interface DartSceneInput {
   manifest: ManifestFull;
@@ -876,6 +879,10 @@ export class DartScene {
     // Bayard's Cove Fort as itself (src/render/bayards.ts).
     if (f.buildings.some((b) => landmarkFor(b.r)?.id === 'bayards-fort')) {
       this.fixed.add(buildBayardsCoveFort());
+    }
+    // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
+    if (this.input.era === '1967') {
+      this.fixed.add(buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground: (e, n) => this.groundAt(e, n), train: true }).group);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.
