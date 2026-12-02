@@ -270,7 +270,10 @@ void main() {
   // Gull Britannia: calmer close in under the quays and banks (their lee, and the chop's fetch cut short there).
   strength *= mix(0.4, 1.0, smoothstep(2.0, 30.0, inWater));
   float rippleLost;
-  vec2 g = ripples(vWorld.xz, pdx, pdy, strength, rippleLost);
+  // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
+  // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
+  // up into streaks radiating from the camera.
+  vec2 g = ripples(vPlanar, pdx, pdy, strength, rippleLost);
   n = normalize(n + vec3(-g.x, 0.0, -g.y));
   lostVar += rippleLost;
   // Roughness (GGX alpha) from the slopes the pixel cannot show.
@@ -350,7 +353,7 @@ void main() {
   float near = exp(-dist / 450.0);
   float cover = clamp((sqrt(f.b) - 0.02) * 5.0, 0.0, 0.9);
   float crest = smoothstep(0.85, 0.15, jac) * smoothstep(0.0, 0.5, h / max(f.r * 0.5, 0.02));
-  float breakup = noise(vWorld.xz * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(vWorld.xz * 1.7) * 0.4;
+  float breakup = noise(vPlanar * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(vPlanar * 1.7) * 0.4;
   float streaks = noise(vec2(dot(vWorld.xz, uComp[4].xy) * 0.08, dot(vWorld.xz, vec2(-uComp[4].y, uComp[4].x)) * 1.2));
   // Waves long enough to carry white horses (E: from about 6 m, all from 12 m): Start Bay's sea and the surf. The
   // river's chop (1-5 m long) breaks in flecks, so its crests only whiten, at most a third (E); at full strength
@@ -366,10 +369,10 @@ void main() {
   float crestTop = smoothstep(0.2, 0.7, h / max(f.r * 0.5, 0.02));
   // Cells about 5 m across drift with the waves; a share of them (the cover) breaks, each for a few seconds in
   // every fifteen or so, as a patch longer across the wave than along it, brightest on the crests.
-  vec2 hp = vWorld.xz * 0.2 - uComp[4].xy * uTime * 1.1;
+  vec2 hp = vPlanar * 0.2 - uComp[4].xy * uTime * 1.1;
   // How many cells one pixel spans: where a patch would be only a few pixels across it twinkles as the waves
   // move, so the patches fade out there and a soft, even whitening of the same cover takes their place.
-  float cellsPerPx = length(fwidth(vWorld.xz * 0.2));
+  float cellsPerPx = length(fwidth(vPlanar * 0.2));
   float resolved = 1.0 - smoothstep(0.05, 0.14, cellsPerPx);
   vec2 cellId = floor(hp);
   float r = fract(sin(dot(cellId, vec2(127.1, 311.7))) * 43758.5453);
@@ -380,7 +383,7 @@ void main() {
   vec2 inCell = fract(hp) - 0.5;
   vec2 along = uComp[4].xy;
   // Broken white water, not a smooth blob: the patch's edge and inside torn by fine noise.
-  float lace = noise(vWorld.xz * 1.6 + uComp[4].xy * uTime * 0.4);
+  float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
   float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
   float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.

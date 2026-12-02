@@ -345,12 +345,15 @@ export class GullScene {
     const low = 1 - smooth(2, 20, elev);
     this.hemi.color.copy(SKY_CLEAR).lerp(SKY_GREY, Math.min(1, cloud * 1.2)).lerp(SKY_TWILIGHT, low * clear * 0.8);
     this.hemi.groundColor.copy(BOUNCE_DIM).lerp(BOUNCE, Math.min(1, sunVis));
-    this.hemi.intensity = (0.04 + 0.42 * day) * (1 + 0.5 * cloud);
+    // A twilight fill: with the sun low the whole bright sky lights the shaded side of the town (every roof in shade at
+    // dusk faces it), and this is what lets the player read roofs and streets once the sun has gone behind the hill.
+    const twilight = low * smooth(-7, 1, elev);
+    this.hemi.intensity = (0.04 + 0.42 * day) * (1 + 0.5 * cloud) + 0.32 * twilight;
     // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk
     // is still darker than day but the town can be read (backlog F-11). The sky is held back by about as much, so it
     // does not wash out above a town that has been brightened.
-    const key = this.sunIntensity * 0.55 + this.hemi.intensity;
-    const adapt = Math.min(1.9, Math.max(1, Math.pow(DAY_KEY / Math.max(key, 0.05), 0.45)));
+    const key = this.sunIntensity * 0.55 + this.hemi.intensity - 0.32 * twilight;
+    const adapt = Math.min(2.1, Math.max(1, Math.pow(DAY_KEY / Math.max(key, 0.05), 0.55)));
     this.renderer.toneMappingExposure = 0.9 * adapt;
     this.skyGain = SKY_GAIN * Math.pow(adapt, -0.75);
     u['uSkyGain']!.value = this.skyGain;
