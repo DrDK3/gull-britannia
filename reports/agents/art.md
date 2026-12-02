@@ -1,5 +1,95 @@
 # Art: report
 
+# Round 3: the gull against anything, File 3's mud and boats, the props, effects, lamplight
+
+Branch `agent/art-3`, merged with `origin/main` at 005fa6c (File 4, the second interface round, the softened read).
+
+## What changed
+
+1. **The player's gull reads against anything** (`rig.ts`, `gullModel.ts`, `gullRig.ts`). The dark outline shell is
+   now held at a steady width on screen (about 1.25 drawing-buffer pixels at any distance, never wider than 8 cm),
+   in a material of the player's gull's own (`outlinedRigMaterial`, no new draw call); it now runs round the wing's
+   leading edge too, and the black of the outer primaries reaches further in. Checked in the studio against a white
+   house, the gale's grey sky, green hills and dark water, and in the game in a gale.
+2. **File 3** (`mud.ts`, `props.ts`). The Boat Float at low water is mud: ripple marks faded out where they would
+   alias, a channel winding from the arch, puddles that hold the sky at a low angle, weed and clumps at the wall
+   foot, banks up to the walls, footprints behind anyone walking on it (the gull's too). Scenery only: no bake. The
+   crabbers and trawlers are lofted wooden hulls (SailSim's `hull()`) with sheer, planking seams, a capping rail and
+   rubbing strake, names painted on both bows and the transom with DARTMOUTH and a registration, a wheelhouse with
+   windows, door and lifebuoy, mast and rigging, a pot hauler, tyres for fenders, pots, fish boxes, a dan buoy; the
+   trawlers add gallows with doors, a winch, a net and a mizzen. On the mud they lie over on their bilges about the
+   deck line (so deck and wheelhouse roof stay where the solids are); the town's own small boats do too
+   (`boatfloat.ts`, vendored, two marked lines). One mesh a boat. The Dorothy May keeps her afterdeck clear for her pot.
+3. **Props of Files 1 and 2** (`props.ts`): nest, lamp, lobster pot (netting, hoops, hinged hatch), bench (cast-iron
+   ends, slatted back: the clerk shows through), chip paper, sill with cloth and rack, field table with telephone,
+   in-tray, stamp and inkwell, chair, pump, the field kitchen (cauldron, tea boiler, chimney, wheels, drawbar, ladle,
+   bucket), barrel with staves, enamel mug, the stand (pleated skirt, steps and rail, valance, bunting, badge, both
+   banners painted in the shared texture), lectern with microphone and water, refreshments with a samovar, tea glasses
+   and carnations, the pile with its weed line, bollard, case, ledge, and the courier's crate; and the main items
+   (chips, pasty, saffron bun, crust, dispatch, Inspection Order). **The bench, the sill and the chair were drawn at
+   right angles to their solids before; they now lie as the game has them.** Every prop keeps its solid's footprint
+   and height (a test checks the boats). People have fingers; the tea towel hangs in folds.
+4. **Effects** (`effects.ts`): pooled, instanced, nothing allocated once built; one draw call a kind while something
+   of it is alive, none when idle. A splat bursts white, spreads in a fifth of a second and runs down a wall; a falling
+   drop leaves a short trail; feathers on a bump or a hop; dust on a hard landing (mud-coloured on the mud); spray,
+   droplets and rings on a splash; rings and a wake afloat; steam off the tea and the samovar, smoke from the field
+   kitchen; wind streaks at the edge of the picture in a dive or a gale. Under reduced motion: fewer, slower, no
+   streaks.
+5. **Light**: shadows already reach the gull, people and props on every preset (`sunlight.ts` sets up every scene
+   material); the new props cast and take them. `LampGlows`: a halo and a warm pool for each lamp, with no light
+   source, `MissionView.lampLight` 0 by day to 1 at night (it also lights the lamp's glass). **File 4 does not use it:**
+   it arrived with its own lantern glow and pool (`m4props.ts`), which I left alone.
+
+## Draw calls (all passes of a frame, Smooth, 960 × 540, same camera, `origin/main` before and this branch after)
+
+| View | Before | After |
+| --- | --- | --- |
+| File 3 from the Boat Float steps | 635 | **515** |
+| File 3 from the hotel roof | 913 | **789** |
+| File 2, the parade passing the stand | 592 | **572** |
+| File 4, the jetty at dusk | 666 | 666 (none of its props are mine) |
+
+People and gulls stay at their round-2 cost. A prop is one mesh (two for the mug and the pot, whose parts move);
+all props of a mission share one material and one 1024² texture (`PropShop`: names, planking seams, white).
+
+## Screenshots (`docs/screenshots/art3/`, all looked at)
+
+Game pairs, before above and after below: `game_m3_steps`, `game_m3_roost`, `game_m3_dorothy_close`, `game_m1_tea`,
+`game_m1_table`, `game_m1_bench_from_behind`, `game_m1_sill`, `game_m1_kitchen`, `game_m1_lamp`, `game_m2_parade`,
+`game_m2_stand_close`, `game_m2_pile`, `game_gale_town`, `game_gale_water`, `game_m4_jetty` (unchanged, a check).
+Studio: `gull_reads_studio` (before and after), `studio_boats`, `studio_mud`, `studio_props1`, `studio_props2`,
+`studio_fx`, `studio_lamp`, `studio_hands`. Scripts: `tools/art3shots.json`, `tools/art3m4shots.json`.
+
+New studio subjects: `boat:<name>` (pose `mud`), `mud:<n>`, `prop:<kind>` (mug `spilled`, pot `open`, lamp `lit`),
+`fx:<kind>`, sheets `boats`, `props-1`, `props-2`, `effects`, `lamplight`, `gull-read`; per-cell backgrounds
+(`show|pose@t|view|bg`, with `gale`, `hill`, `sea`, `mud`, `dusk`).
+
+## Interfaces and hand-offs
+
+- `game.ts`, three lines marked `// handoff: art`: `missionView.gullEvents(ev, gull)` before the gull's events are
+  cleared; `missionView.reducedMotion` set when a mission starts and when the settings change.
+- `MissionView`: `fx` (Effects), `lamps` (LampGlows), `lampLight`, `reducedMotion`, `gullEvents`. File 4's kinds
+  (`M4_PROPS`) always go to `m4props.ts` first.
+- Nothing in `src/gull/game/`.
+
+## Verified
+
+Typecheck, lint, `npm test` (318 tests after the merge; `tests/gull/propsView.test.ts` is new: boats one mesh and
+within their solids, deck and roof heights, the heel, the shop without a page, mud coverage and prints, the gull's
+shell, effects live and die and go quiet, lamplight only in the dark). CI on 96cdba0: unit tests and build, keyboard,
+missions, layout and onboarding green; a11y, gate and settings were still running when this was written (a11y takes
+about 50 minutes).
+
+## Left over, and found
+
+- Before ~10 s after File 3 starts, SailSim's water draws over the Boat Float from the steps (the sea field fills
+  over the first frames); it then clears. Vendored `water.ts`; not touched.
+- A box floats above the field kitchen lane in File 1 (before and after alike): not a mission prop.
+- Effects seen only in the studio: the game's screenshot scripts freeze the game, so short-lived effects are not
+  caught in game pictures. Not seen on a real GPU.
+- The skipper look (oilskins), the wake boat's collision, weathering on the other props, and a File 4 use of
+  `LampGlows` (if wanted) are not done.
+
 Branch `agent/art`. Round 1 was the studio page and the gull; round 2 is the people. The props, the effects and the
 shadow work (steps 3 to 5 of the brief) are not started.
 
