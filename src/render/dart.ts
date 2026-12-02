@@ -42,6 +42,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
+import { yardMask, type YardMask } from './fabric/yards';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -397,7 +398,10 @@ export class DartScene {
       tex.needsUpdate = true;
       // The satellite colours already contain sunlight: scale the albedo down so the scene's lights don't double it.
       material = new THREE.MeshStandardMaterial({ map: tex, color: 0x8a8a8a, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
-      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask);
+      // Gull Britannia: paved yards about the town's houses in place of the picture's grey smudges (fabric/yards.ts).
+      const towns = { e0: Math.min(...TOWNS.map((t) => t.eMin)), n0: Math.min(...TOWNS.map((t) => t.nMin)), e1: Math.max(...TOWNS.map((t) => t.eMax)), n1: Math.max(...TOWNS.map((t) => t.nMax)) };
+      const yard = this.features ? yardMask(this.features.buildings.map((b) => b.r), towns) : undefined;
+      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask, yard);
       this.terrainMaterial = material;
     } else {
       material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
@@ -1401,10 +1405,12 @@ function drapePixels(img: TexImageSource): Uint8ClampedArray | undefined {
  * rock where the slope is steep (the cliffs at the entrance), and mud and shingle below high water, which the
  * picture taken at an unknown tide shows as water or weed. Illustrative (E).
  */
-function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
+function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: YardMask): void {
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uMask = { value: mask?.texture ?? null };
     shader.uniforms.uMaskBox = { value: mask?.box ?? new THREE.Vector4(0, 0, 0, 0) };
+    shader.uniforms.uYard = { value: yard?.texture ?? null };
+    shader.uniforms.uYardBox = { value: yard?.box ?? new THREE.Vector4(0, 0, 0, 0) };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = transformed;\nvUpright = objectNormal.y;');
@@ -1416,6 +1422,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         varying float vUpright;
         uniform sampler2D uMask;
         uniform vec4 uMaskBox;
+        uniform sampler2D uYard;
+        uniform vec4 uYardBox;
         float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float tNoise(vec2 p) {
           vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -1468,7 +1476,24 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         float mud = smoothstep(2.6, 1.6, vGround.y) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
         vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
         shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
+        // Gull Britannia: yards, passages and forecourts about the town's houses, paved in stone flags or tarred,
+        // where the picture is not green (gardens and trees keep its colours). Level ground only, above the tide.
+        if (uYardBox.z > 0.0) {
+          vec2 yuv = (vec2(vGround.x, -vGround.z) - uYardBox.xy) / uYardBox.zw;
+          float inBox = step(0.0, yuv.x) * step(yuv.x, 1.0) * step(0.0, yuv.y) * step(yuv.y, 1.0);
+          float green = smoothstep(0.01, 0.05, px.g - max(px.r, px.b)) * smoothstep(0.03, 0.08, psat);
+          float yard = texture2D(uYard, yuv).r * inBox * (1.0 - green) * smoothstep(0.86, 0.95, vUpright) * (1.0 - tidal);
+          vec2 yp = vec2(vGround.x, -vGround.z);
+          float fineY = 1.0 - smoothstep(0.08, 0.2, length(fwidth(yp)));
+          vec2 fg = fract(yp / vec2(0.6, 0.45));
+          float joint = max(smoothstep(0.93, 0.98, fg.x), smoothstep(0.92, 0.97, fg.y)) * fineY;
+          float tar = step(0.55, tNoise(yp * 0.07 + 11.0));
+          vec3 flags = vec3(0.15, 0.145, 0.135) * (0.9 + 0.15 * tHash(floor(yp / vec2(0.6, 0.45))) * fineY) * (1.0 - 0.3 * joint);
+          vec3 tarmac = vec3(0.075, 0.074, 0.072) * (0.92 + 0.12 * tHash(floor(yp * 18.0)) * fineY);
+          vec3 paved = mix(flags, tarmac, tar) * (0.88 + 0.24 * tn);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * paved, yard * 0.9);
+        }`,
       );
   };
 }
