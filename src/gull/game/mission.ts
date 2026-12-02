@@ -1306,7 +1306,7 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const g of this.guards) if (!g.civilian) g.vigilance = now;
     if (now > prev) {
       this.banner(`ALERT: ${ALERT_LEVEL_NAMES[now].toUpperCase()}`, now >= 2 ? 'bad' : 'warn', 2.2);
-      this.sfx('alert', undefined, -8);
+      // handoff: (sound) each rung's own cue, up and down, is played by the soundscape (soundscape.ts SoundWatch).
       // The last rung before the top: Mother warns, once a climb (alert.ts: one incident, one rung).
       // Its other lines (what the level does about it) are said the first time only.
       const id = this.alarmedBeat;

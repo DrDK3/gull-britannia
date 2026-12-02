@@ -1,0 +1,387 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { LADDER, LOOPS, RECIPES, distanceGain, recipeEnd } from '../../src/gull/app/sound/recipes';
+import { TRACKS, TRACK_NAMES, barNotes, beatSeconds, noteRecipe } from '../../src/gull/app/sound/score';
+import { SCAPE_BEDS, SoundWatch, WATCH_CUES, airCutoff, bedsFor, surfaceUnder, type SceneState, type SoundSubject } from '../../src/gull/game/soundscape';
+import { v3 } from '../../src/gull/game/world';
+
+const ROOT = join(__dirname, '../../src/gull');
+
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : [];
+  });
+}
+
+/** Every sound name the game's code asks for by a literal: sfx, sound, play, loop and music calls. */
+function askedFor(): { oneShots: Map<string, string>; loops: Map<string, string>; music: Map<string, string> } {
+  const oneShots = new Map<string, string>();
+  const loops = new Map<string, string>();
+  const music = new Map<string, string>();
+  for (const f of files(ROOT)) {
+    const src = readFileSync(f, 'utf8');
+    const where = f.slice(ROOT.length + 1);
+    // The first argument of each call, and every quoted name in it (so `water ? 'plop' : 'splat'` gives both).
+    const names = (fn: string, into: Map<string, string>) => {
+      for (const m of src.matchAll(new RegExp(`\\b${fn}\\(\\s*([^,()]*(?:\\([^()]*\\)[^,()]*)*)`, 'g'))) for (const q of m[1]!.matchAll(/'([a-z0-9_]+)'/g)) into.set(q[1]!, where);
+    };
+    names('(?:sfx|sound|play)', oneShots);
+    names('loop', loops);
+    names('music', music);
+  }
+  return { oneShots, loops, music };
+}
+
+describe('the sound inventory', () => {
+  it('finds the names the game asks for', () => {
+    const { oneShots, music } = askedFor();
+    // A sanity check of the scan itself: the gull's own and the missions' names are found.
+    expect([...oneShots.keys()]).toEqual(expect.arrayContaining(['flap', 'land', 'squawk', 'whistle', 'bark', 'tea', 'gust']));
+    expect([...music.keys()]).toEqual(expect.arrayContaining(['title', 'mission', 'chase']));
+  });
+
+  it('has a recipe for every one-shot the game asks for (none silent)', () => {
+    const { oneShots } = askedFor();
+    const missing = [...oneShots].filter(([n]) => !RECIPES[n]).map(([n, f]) => `${n} (${f})`);
+    expect(missing).toEqual([]);
+  });
+
+  it('has a recipe for every cue and bed the soundscape makes, and every bed’s scattered sounds', () => {
+    expect(WATCH_CUES.filter((n) => !RECIPES[n])).toEqual([]);
+    expect(LADDER.filter((n) => !RECIPES[n])).toEqual([]);
+    expect(SCAPE_BEDS.filter((n) => !LOOPS[n])).toEqual([]);
+    const { loops } = askedFor();
+    expect([...loops.keys()].filter((n) => !LOOPS[n])).toEqual([]);
+    for (const [name, l] of Object.entries(LOOPS)) for (const e of l.events ?? []) expect(RECIPES[e.name], `${name} → ${e.name}`).toBeDefined();
+    for (const [name, r] of Object.entries(RECIPES)) for (const l of r.layers) if (l.src === 'ref') expect(RECIPES[l.name], `${name} → ${l.name}`).toBeDefined();
+  });
+
+  it('has music for every track the game asks for ("mission" and "chase" are the file’s own bed)', () => {
+    const { music } = askedFor();
+    const missing = [...music.keys()].filter((n) => n !== 'mission' && n !== 'chase' && !TRACKS[n]);
+    expect(missing).toEqual([]);
+    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free', 'title', 'results', 'epilogue']) expect(TRACKS[f], f).toBeDefined();
+  });
+
+  it('keeps every one-shot inside its stated length, and its layers at a sensible level', () => {
+    for (const [name, r] of Object.entries(RECIPES)) {
+      expect(recipeEnd(r), name).toBeLessThanOrEqual(r.len + 1e-9);
+      expect(r.len, name).toBeLessThanOrEqual(3.5);
+      // The peaks of the layers sounding at once, at most: a bound on the level before the limiter.
+      let most = 0;
+      for (let t = 0; t <= r.len; t += 0.002) {
+        let sum = 0;
+        for (const l of r.layers) if (l.src !== 'ref' && t >= (l.at ?? 0) && t <= (l.at ?? 0) + l.a + (l.hold ?? 0) + l.d) sum += l.peak;
+        most = Math.max(most, sum);
+      }
+      expect(most, name).toBeLessThan(1);
+    }
+  });
+
+  it('keeps every bed’s layers well under a one-shot', () => {
+    for (const [name, l] of Object.entries(LOOPS)) {
+      const sum = l.layers.reduce((s, x) => s + Math.max(x.gain, x.gainTone ?? 0), 0);
+      expect(sum, name).toBeLessThanOrEqual(0.4);
+    }
+  });
+
+  it('gives every captioned sound a short caption without key letters or exclamation marks', () => {
+    for (const r of Object.values(RECIPES)) if (r.caption) expect(r.caption).toMatch(/^[A-Z][a-z ,:-]+$/);
+  });
+
+  it('falls away with distance from a full level within the reference distance', () => {
+    expect(distanceGain(5, 8)).toBe(1);
+    expect(distanceGain(16, 8)).toBeCloseTo(Math.pow(0.5, 1.2));
+    expect(distanceGain(400, 8)).toBeLessThan(0.01);
+    // A fog signal carries across the river.
+    expect(distanceGain(800, RECIPES['fog_signal']!.ref)).toBeGreaterThan(0.4);
+  });
+});
+
+// ------------------------------------------------------------------ the beds
+
+const scene = (over: Partial<SceneState> = {}): SceneState => ({
+  file: 'm1',
+  airborne: true,
+  airSpeed: 10,
+  diving: false,
+  height: 20,
+  windKn: 8,
+  waterNear: 0.5,
+  indoors: 'no',
+  mist: 0,
+  dark: 0,
+  alert: 0,
+  walkers: 0,
+  over: false,
+  sources: [],
+  ...over,
+});
+const gainOf = (beds: ReturnType<typeof bedsFor>, name: string) => beds.filter((b) => b.name === name).reduce((s, b) => s + b.gain, 0);
+
+describe('the soundscape', () => {
+  it('laps over the river and murmurs over the town', () => {
+    const river = bedsFor(scene({ waterNear: 1 }));
+    const town = bedsFor(scene({ waterNear: 0 }));
+    expect(gainOf(river, 'bed_water')).toBeGreaterThan(0.5);
+    expect(gainOf(river, 'bed_town')).toBe(0);
+    expect(gainOf(town, 'bed_town')).toBeGreaterThan(0.5);
+    expect(gainOf(town, 'bed_water')).toBe(0);
+  });
+
+  it('lets the ground fall away as the gull climbs', () => {
+    expect(gainOf(bedsFor(scene({ height: 150 })), 'bed_water')).toBeLessThan(gainOf(bedsFor(scene({ height: 5 })), 'bed_water') * 0.3);
+  });
+
+  it('follows the wind speed, and the airspeed and the dive', () => {
+    const calm = bedsFor(scene({ windKn: 2 })).find((b) => b.name === 'bed_wind')!;
+    const gale = bedsFor(scene({ windKn: 34 })).find((b) => b.name === 'bed_wind')!;
+    expect(gale.gain).toBeGreaterThan(calm.gain * 2);
+    expect(gale.tone!).toBeGreaterThan(calm.tone!);
+    const slow = bedsFor(scene({ airSpeed: 6 })).find((b) => b.name === 'bed_air')!;
+    const dive = bedsFor(scene({ airSpeed: 22, diving: true })).find((b) => b.name === 'bed_air')!;
+    expect(dive.gain).toBeGreaterThan(slow.gain);
+    expect(dive.tone!).toBeGreaterThan(slow.tone!);
+    expect(bedsFor(scene({ airborne: false })).some((b) => b.name === 'bed_air')).toBe(false);
+  });
+
+  it('puts a gale in the rigging and a howl over the river, and only then', () => {
+    expect(gainOf(bedsFor(scene({ windKn: 10 })), 'bed_rigging')).toBe(0);
+    expect(gainOf(bedsFor(scene({ windKn: 32 })), 'bed_rigging')).toBeGreaterThan(0.3);
+    expect(gainOf(bedsFor(scene({ windKn: 32 })), 'bed_gale')).toBeGreaterThan(0.5);
+  });
+
+  it('is quieter below decks: the hull hums, the weather is shut out, the air is muffled', () => {
+    const below = bedsFor(scene({ file: 'm4', indoors: 'steel' }));
+    expect(gainOf(below, 'bed_hull')).toBeGreaterThan(0.5);
+    expect(gainOf(below, 'bed_wind')).toBeLessThan(gainOf(bedsFor(scene({ file: 'm4' })), 'bed_wind') * 0.2);
+    expect(airCutoff(scene({ indoors: 'steel' }))).toBeLessThan(1000);
+  });
+
+  it('muffles everything in the mist and sounds a fog signal', () => {
+    expect(airCutoff(scene({ mist: 0.8 }))).toBeLessThan(airCutoff(scene()) / 3);
+    expect(gainOf(bedsFor(scene({ file: 'm5', mist: 0.8 })), 'bed_fog')).toBeGreaterThan(0.5);
+    expect(gainOf(bedsFor(scene({ file: 'm5', mist: 0 })), 'bed_fog')).toBe(0);
+  });
+
+  it('has File 3’s mud and search, low over the Boat Float', () => {
+    const low = bedsFor(scene({ file: 'm3', height: 2 }));
+    expect(gainOf(low, 'bed_mud')).toBeGreaterThan(0.3);
+    expect(gainOf(low, 'bed_search')).toBeGreaterThan(0.3);
+    expect(gainOf(bedsFor(scene({ file: 'm1', height: 2 })), 'bed_mud')).toBe(0);
+  });
+
+  it('places the set pieces where they are, and runs them with their speed', () => {
+    const at = v3(10, 20, 0);
+    const src = (kind: string, speed: number, data: Record<string, unknown> = {}) => ({ kind, id: kind, pos: at, speed, visible: true, data });
+    const beds = bedsFor(scene({ sources: [src('submarine', 0), src('floating_bridge', 1.1), src('dmu', 0), src('launch', 2), src('searchlight', 0, { on: true }), src('boom', 0)] }));
+    const by = (n: string) => beds.find((b) => b.name === n)!;
+    for (const n of ['src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy']) expect(by(n).at, n).toEqual(at);
+    expect(by('src_paddles').tone).toBeCloseTo(1);
+    expect(by('src_diesel').tone).toBe(0);
+    expect(beds.some((b) => b.name === 'src_boom')).toBe(false);
+    expect(bedsFor(scene({ sources: [src('searchlight', 0, { on: false })] })).some((b) => b.name === 'src_motor')).toBe(false);
+    expect(bedsFor(scene({ sources: [{ ...src('dmu', 0), visible: false }] })).some((b) => b.name === 'src_diesel')).toBe(false);
+  });
+
+  it('falls nearly silent at the end, on purpose', () => {
+    const live = bedsFor(scene({ windKn: 30 }));
+    const end = bedsFor(scene({ windKn: 30, over: true }));
+    const total = (b: typeof live) => b.reduce((s, x) => s + x.gain, 0);
+    expect(total(end)).toBeLessThan(total(live) * 0.3);
+    expect(end.some((b) => b.name === 'bed_gulls')).toBe(false);
+  });
+});
+
+// ------------------------------------------------------------------ watching the game
+
+/** A mission-shaped stand-in: a quay at 3 m ODN west of e = 0, water (0.5 m) east, a 12 m roof at e < −50. */
+function subject(over: Partial<SoundSubject> = {}): SoundSubject & { gull: SoundSubject['gull']; alert: { level: number; toppedOut: boolean } } {
+  const ground = (e: number) => (e < -50 ? 12 : e < 0 ? 3 : -4);
+  return {
+    id: 'm1',
+    completed: false,
+    gull: { pos: v3(-10, 0, 3), vel: v3(), mode: 1, airSpeed: 10, diving: false, walkPhase: 0, wind: v3(3, 0, 0) },
+    world: {
+      waterLevel: 0.5,
+      rooms: [],
+      isWater: (e) => e >= 0,
+      groundAt: (e) => (e < -50 ? 3 : ground(e)),
+      surfaceAt: (e) => ({ h: Math.max(ground(e), 0.5), water: e >= 0 }),
+      windSpec: { speed: 5 },
+    },
+    guards: [],
+    props: [],
+    alert: { level: 0, toppedOut: false },
+    darkness: () => undefined,
+    visibility: () => undefined,
+    ...over,
+  };
+}
+
+describe('the sound watch', () => {
+  it('gives each rung of the ladder its own cue, up and down', () => {
+    const w = new SoundWatch();
+    const m = subject();
+    const names: string[] = [];
+    for (const level of [0, 1, 2, 3, 2, 1, 0]) {
+      m.alert.level = level;
+      names.push(...w.step(m, 0.1).cues.map((c) => c.name).filter((n) => n.startsWith('rung')));
+    }
+    expect(names).toEqual(['rung_up_1', 'rung_up_2', 'rung_up_3', 'rung_down_2', 'rung_down_1', 'rung_down_0']);
+    m.alert.toppedOut = true;
+    expect(w.step(m, 0.1).cues.map((c) => c.name)).toContain('rung_top');
+  });
+
+  it('hears the gull’s feet on what it stands on', () => {
+    const at = (e: number, h: number) => {
+      const m = subject();
+      m.gull.mode = 0;
+      m.gull.pos = v3(e, 0, h);
+      return surfaceUnder(m);
+    };
+    expect(at(-60, 12)).toBe('roof');
+    expect(at(-10, 3)).toBe('quay');
+    const mud = subject({ world: { ...subject().world, surfaceAt: () => ({ h: 0.9, water: false }), groundAt: () => 0.9 } });
+    mud.gull.pos = v3(-5, 0, 0.9);
+    expect(surfaceUnder(mud)).toBe('mud');
+    const hull = subject({ id: 'm4', world: { ...subject().world, rooms: [{ id: 'mess', name: 'the mess', e: -10, n: 0, yaw: 0, halfLen: 5, halfWid: 2, h0: 2, h1: 5 }] } });
+    hull.gull.pos = v3(-10, 0, 3);
+    expect(surfaceUnder(hull)).toBe('steel');
+    // Walking: a step each half cycle, named for the surface.
+    const w = new SoundWatch();
+    const m = subject();
+    m.gull.mode = 0;
+    m.gull.vel = v3(1, 0, 0);
+    const steps: string[] = [];
+    for (let i = 0; i < 20; i++) {
+      m.gull.walkPhase += 0.1 * 13;
+      steps.push(...w.step(m, 0.1).cues.map((c) => c.name).filter((n) => n.startsWith('step')));
+    }
+    expect(steps.length).toBeGreaterThan(5);
+    expect(new Set(steps)).toEqual(new Set(['step_quay']));
+  });
+
+  it('hears crates landing, the hatch, a train come in and go, a ferry leave, and the light let go', () => {
+    const w = new SoundWatch();
+    const stores = { id: 'stores', kind: 'stores', pos: v3(0, 0, 1), data: { n: 24 } as Record<string, unknown> };
+    const sub = { id: 's197', kind: 'submarine', pos: v3(0, 0, 0), data: { hatch: true } as Record<string, unknown> };
+    const train = { id: 'dmu', kind: 'dmu', pos: v3(0, 0, 5), data: {} as Record<string, unknown> };
+    const halt = { id: 'halt', kind: 'halt', pos: v3(0, 50, 5), data: {} };
+    const ferry = { id: 'launch', kind: 'launch', pos: v3(100, 0, 0), data: {} as Record<string, unknown> };
+    const light = { busyWith: '' };
+    const m = subject({ props: [stores, sub, train, halt, ferry], light });
+    const run = (n = 1): string[] => {
+      const out: string[] = [];
+      for (let i = 0; i < n; i++) out.push(...w.step(m, 0.1).cues.map((c) => c.name));
+      return out;
+    };
+    run();
+    // The train running in, and the ferry at her berth.
+    const heard: string[] = [];
+    for (let i = 0; i < 30; i++) {
+      train.pos = v3(train.pos.e + (i < 20 ? 0.8 : 0), 0, 5);
+      heard.push(...run());
+    }
+    expect(heard).toContain('train_brakes');
+    expect(heard).toContain('station_bell');
+    for (let i = 0; i < 10; i++) {
+      train.pos = v3(train.pos.e + 0.8, 0, 5);
+      ferry.pos = v3(ferry.pos.e, ferry.pos.n + 0.2, 0);
+      heard.push(...run());
+    }
+    expect(heard.filter((n) => n === 'train_horn').length).toBeGreaterThanOrEqual(1);
+    expect(heard).toContain('ferry_signal');
+    stores.data = { n: 23 };
+    expect(run()).toEqual(expect.arrayContaining(['crate_land']));
+    sub.data = { hatch: false };
+    expect(run()).toContain('hatch');
+    light.busyWith = 'gull';
+    run();
+    light.busyWith = '';
+    expect(run()).toContain('light_lost');
+  });
+
+  it('describes the scene: water about, mist, below decks, walkers', () => {
+    const w = new SoundWatch();
+    const m = subject({ visibility: () => 200, guards: [{ pos: v3(-5, 0, 3), moving: true, civilian: false }, { pos: v3(-5, 0, 3), moving: true, civilian: true }] });
+    m.gull.pos = v3(5, 0, 2);
+    const s = w.step(m, 0.1).scene;
+    expect(s.waterNear).toBeGreaterThan(0.5);
+    expect(s.mist).toBeCloseTo(0.8);
+    expect(s.walkers).toBe(1);
+    expect(s.indoors).toBe('no');
+  });
+
+  it('is deterministic: the same game gives the same sound', () => {
+    const run = () => {
+      const w = new SoundWatch();
+      const m = subject();
+      const out: string[] = [];
+      for (let i = 0; i < 30; i++) {
+        m.alert.level = Math.floor(i / 8) % 3;
+        m.gull.mode = 0;
+        m.gull.vel = v3(1, 0, 0);
+        m.gull.walkPhase += 1.3;
+        const r = w.step(m, 0.1);
+        out.push(JSON.stringify(r.cues), JSON.stringify(bedsFor(r.scene)));
+      }
+      return out.join('|');
+    };
+    expect(run()).toBe(run());
+  });
+});
+
+// ------------------------------------------------------------------ the music
+
+describe('the music', () => {
+  it('loops: bar n and bar n + its length are the same notes', () => {
+    for (const name of TRACK_NAMES) {
+      const t = TRACKS[name]!;
+      for (const bar of [0, 3, t.bars - 1]) expect(barNotes(name, bar + t.bars), `${name} ${bar}`).toEqual(barNotes(name, bar));
+    }
+  });
+
+  it('is the same every time (seeded), and different from file to file', () => {
+    expect(barNotes('title', 2)).toEqual(barNotes('title', 2));
+    expect(JSON.stringify(barNotes('m3', 1))).not.toBe(JSON.stringify(barNotes('m6', 1)));
+  });
+
+  it('keeps every note inside its bar (no note cut at the loop)', () => {
+    for (const name of TRACK_NAMES) {
+      for (let bar = 0; bar < TRACKS[name]!.bars; bar++) {
+        for (const n of barNotes(name, bar, 3)) {
+          expect(n.beat, `${name} ${bar}`).toBeGreaterThanOrEqual(0);
+          expect(n.beat, `${name} ${bar}`).toBeLessThan(4);
+          expect(n.beat + n.dur, `${name} ${bar} ${n.inst}`).toBeLessThanOrEqual(4.6);
+          expect(n.vel).toBeGreaterThan(0);
+          expect(n.vel).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('adds a layer for each rung of tension', () => {
+    const counts = [0, 1, 2, 3].map((k) => barNotes('m4', 0, k).length);
+    for (let k = 1; k < 4; k++) expect(counts[k]!).toBeGreaterThan(counts[k - 1]!);
+  });
+
+  it('makes every note a recipe that ends within its stated length', () => {
+    for (const name of TRACK_NAMES) {
+      const spb = beatSeconds(name);
+      for (let bar = 0; bar < 8; bar++) for (const n of barNotes(name, bar, 3)) {
+        const r = noteRecipe(n, spb);
+        expect(recipeEnd(r), `${name} ${n.inst}`).toBeLessThanOrEqual(r.len + 1e-9);
+      }
+    }
+  });
+
+  it('writes melodies in the key, from the chords (no borrowed tune)', () => {
+    // Every melody note of the title is in B-flat major.
+    const scale = [0, 2, 4, 5, 7, 9, 11];
+    for (let bar = 0; bar < 16; bar++) for (const n of barNotes('title', bar).filter((x) => x.inst === 'cornet')) expect(scale).toContain((((n.midi - 58) % 12) + 12) % 12);
+  });
+});
+

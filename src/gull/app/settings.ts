@@ -30,6 +30,8 @@ export interface Settings {
   /** The radio line (the subtitles): its size, and what it sits on. */
   subtitleSize: number;
   subtitleBg: SubtitleBg;
+  /** handoff: (sound) What is heard, written in the feed ("[Train horn]"): off unless asked for. */
+  soundCaptions: boolean;
   /**
    * Assists. None of them lowers the grade. Game speed slows the whole game (70 to 100%): the same inputs in each
    * simulated second give the same outcome. Auto-land: braking near something to stand on lands there. Sticky scout:
@@ -59,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
   textScale: 1,
   subtitleSize: 1,
   subtitleBg: 'plate',
+  soundCaptions: false,
   gameSpeed: 1,
   autoLand: false,
   stickyScout: false,

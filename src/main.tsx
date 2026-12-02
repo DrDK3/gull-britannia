@@ -26,9 +26,12 @@ function startGame(): void {
   );
 }
 
-trackPageView();
-// A phone, or a window too narrow for the game, is shown the landing page first (device.ts).
-if (frontDoor(readDevice()) === 'landing') {
+// handoff: (sound) `?soundboard`: every sound on its own, none of the town loaded (src/gull/app/sound/board.tsx).
+if (new URLSearchParams(location.search).has('soundboard')) {
+  void import('./gull/app/sound/board').then((b) => b.mountBoard(root));
+} else if (frontDoor(readDevice()) === 'landing') {
+  trackPageView();
+  // A phone, or a window too narrow for the game, is shown the landing page first (device.ts).
   track('mobile-landing');
   root.render(
     <StrictMode>
@@ -43,5 +46,6 @@ if (frontDoor(readDevice()) === 'landing') {
     </StrictMode>,
   );
 } else {
+  trackPageView();
   startGame();
 }
