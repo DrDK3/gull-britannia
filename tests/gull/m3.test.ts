@@ -293,13 +293,13 @@ describe('File 3: the list and its clock', () => {
     expect(calls[7]![1]).toBeLessThan(570);
   });
 
-  it('shows the clock once she is tagged: "Search: boat 1 of 9", and the time they reach her', () => {
+  it('shows the clock once she is tagged: "Search reaches the Dorothy May (boat 1 of 9)", and the time they reach her', () => {
     const m = mission();
     expect(m.deadline).toBeUndefined();
     m.watch.voronova.tagged = true;
     (m as unknown as { onTagged(g: unknown): void }).onTagged(m.watch.voronova);
     run(m, 0.1);
-    expect(m.deadline?.label).toBe('Search: boat 1 of 9');
+    expect(m.deadline?.label).toBe('Search reaches the Dorothy May (boat 1 of 9)');
     expect(m.deadline?.clock).toMatch(/^13\.1[3-5]$/);
     expect(m.deadlineLeft!).toBeGreaterThan(500);
   });

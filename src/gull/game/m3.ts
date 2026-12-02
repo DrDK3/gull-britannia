@@ -827,6 +827,11 @@ export class Mission3 extends Mission {
   listToast(n: number): string {
     return fill(toast('m3', 'list'), { n });
   }
+
+  /** The HUD's clock slot, worded as every file's is: what happens at that time, then the count. */
+  clockLabel(n: number): string {
+    return fill(toast('m3', 'clock'), { n });
+  }
 }
 
 /** A guard the gull could tag from here: untagged, in range and in plain sight. */

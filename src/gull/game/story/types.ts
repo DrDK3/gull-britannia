@@ -190,6 +190,8 @@ export interface FileStory {
   toasts?: Record<string, string>;
   barks: BarkPool[];
   debrief: Debrief;
+  /** The line under a Compromised review's grade: the operation lost, the operative not, and what will come round again. */
+  lost: string;
   intercept: Intercept;
   committee: CommitteeRemark[];
   personnel: PersonnelEntry[];

@@ -118,7 +118,7 @@ describe('Mission 2 on the South Embankment', () => {
     expect(r).toBeDefined();
     const line = (s: string) => r!.lines.find((l) => l[0].startsWith(s))?.[1];
     expect(line('Formation broken')).toBe(400);
-    expect(line('Inspection Order delivered')).toBe(500);
+    expect(line('The Inspection Order brought')).toBe(500);
     expect(line('Bomber Wing')).toBe(4 * 15);
     // After the chaos the parade re-forms.
     const m2 = mission();

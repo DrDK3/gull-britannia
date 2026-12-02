@@ -34,7 +34,7 @@ export const M2_STORY: FileStory = {
   },
 
   objectives: [
-    { id: 'scout', text: 'Scout the stand: tag Lt Voronova at the lectern (a mooring pile behind the stand has a clear view)' },
+    { id: 'scout', text: 'Scout the stand: tag Lt Voronova at the lectern' },
     { id: 'signal', text: 'Signal the Bomber Wing from the Royal Castle Hotel roof' },
     { id: 'signal_again', text: 'Signal the Bomber Wing again from the hotel roof' },
     { id: 'strike', text: 'Lead the Wing over the column as it passes the stand, and release' },
@@ -264,6 +264,7 @@ export const M2_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and there will be another parade. There always is.',
   debrief: {
     standard:
       'DEBRIEF. The Inspection Order confirms it. S-197 berths at Sandquay on Sunday’s evening tide for forty-eight hours’ resupply, her forward hatch open while stores go aboard. And on Saturday, at the lowest water of the month, the Kommandatura begins Operation OTLIV, the Ebb: a search of every boat on the Dart while none of them can float away, from a list of premises at Annex A, ‘as supplied by Finance Section’. Mother would like to know who supplied Finance Section. The Colonel has ordered nets.',

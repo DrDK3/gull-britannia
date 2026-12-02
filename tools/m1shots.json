@@ -1,0 +1,32 @@
+[
+  {
+    "eval": "window.__gull.game.showBriefing('m1'); 'briefing'",
+    "wait": 2500,
+    "shot": "01_briefing"
+  },
+  {
+    "eval": "const g = window.__gull.game; g.startOperation('m1'); g.begin('keys'); g.frozen = true; window.S = { g, m: g.mission, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const pp = m.perches.find((x) => x.id === id); m.gull.spawn({ e: pp.pos.e, n: pp.pos.n, h: pp.pos.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = pp; this.run(40); return id; }, toward(id, p) { const q = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(p.e - q.e, p.n - q.n); } }; S.run(180); 'opening'",
+    "wait": 3000,
+    "shot": "02_opening_nest"
+  },
+  {
+    "eval": "S.m.skipTutorial(); S.perch('gutter', S.toward('gutter', S.m.sentry.pos), -0.45)",
+    "wait": 3000,
+    "shot": "03_perch_gutter"
+  },
+  {
+    "eval": "S.m.delivered = true; S.m.lunchDone = true; for (let i = 0; i < 900 && S.g.state.screen !== 'results'; i++) S.g.step(1 / 60); S.g.state.screen",
+    "wait": 2500,
+    "shot": "04_intercept"
+  },
+  {
+    "click": "text=On to the debrief",
+    "wait": 2000,
+    "shot": "05_debrief"
+  },
+  {
+    "click": "text=On to the review",
+    "wait": 2000,
+    "shot": "06_review"
+  }
+]

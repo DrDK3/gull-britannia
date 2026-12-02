@@ -36,8 +36,8 @@ export const M5_STORY: FileStory = {
     { id: 'circle', text: 'Set the wheel in the chalk circle on the ferry, mid-river' },
     { id: 'released', text: 'See the skipper freed' },
     { id: 'film', text: 'Take the film from the dog’s collar before the 07.05' },
-    { id: 'deliver', text: 'Deliver the film to the Dorothy May’s pot' },
-    { id: 'pasty', text: 'Optional: a pasty from Mrs Pascoe', optional: true },
+    { id: 'deliver', text: 'Deliver the film to the lobster pot on the Dorothy May' },
+    { id: 'pasty', text: 'Optional: accept a pasty from Mrs Pascoe', optional: true },
     { id: 'service', text: 'Optional: let the Padre finish the service', optional: true },
   ],
 
@@ -50,7 +50,7 @@ export const M5_STORY: FileStory = {
     sill: { name: 'Mrs Pascoe’s sill', hint: 'Baking since six.' },
   },
 
-  toasts: { train: 'Britannia Halt: 07.05', circle: 'Out of the circle' },
+  toasts: { train: 'Britannia Halt: 07.05', clock: 'Train leaves Britannia Halt', circle: 'Out of the circle' },
 
   radio: [
     {
@@ -193,6 +193,7 @@ export const M5_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and the ferry crosses again in twenty minutes.',
   debrief: {
     standard:
       'DEBRIEF. Mr Tozer is home, and the tide was on the make. The film was not Kommandatura business. It was ours: the Committee’s minutes for April, Item 7, Economies. Section G to be wound up as uneconomic; its assets listed for disposal. That list is Annex A. Mr Widger takes the Committee’s minutes and files for Finance, and he filed a carbon with Finance, as he files everything. Nobody sold us. We were minuted. The Committee meets on Friday to dissolve Section G. S-197 sails on Friday evening with the Kommandatura’s Dartmouth file. And Borovsky’s leave is still in the Colonel’s in-tray.',

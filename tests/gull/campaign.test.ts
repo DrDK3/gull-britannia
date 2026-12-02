@@ -71,6 +71,9 @@ describe('The campaign, as a chain', () => {
     expect(asked.size, id).toBeGreaterThan(3);
     for (const must of [`${id}.compromised`, `${id}.alarmed`]) expect(hasBeat(must), must).toBe(true);
     expect(src.includes(`'${id}.alarmed'`), `${id} says its warning`).toBe(true);
+    // A Compromised review reads the same way in every file, and about this file (it once said File 1's in all six).
+    expect(STORY[id].lost).toMatch(/^The operation was lost\. The operative was not\. Nothing is filed/);
+    expect(FILES.filter((f) => STORY[f].lost === STORY[id].lost)).toEqual([id]);
     expect(STORY[id].radio.some((r) => r.id.startsWith(`${id}.start`)) || src.includes(`'${id}.start'`), `${id} start`).toBe(true);
   });
 

@@ -408,7 +408,7 @@ export class Mission1 extends Mission {
   }
 
   protected override resultLines(): [string, number][] {
-    return [['Dispatch delivered to the Dorothy May', this.delivered ? 500 : 0]];
+    return [['The dispatch brought to the Dorothy May', this.delivered ? 500 : 0]];
   }
 
   protected override remarks(): string[] {

@@ -37,9 +37,9 @@ export const M6_STORY: FileStory = {
     { id: 'given', text: 'Put the warrant into Borovsky’s hand before the 22.45 leaves' },
     { id: 'key', text: 'Keep the searchlight off Mrs Wimbush until the key reaches the castle' },
     { id: 'chain', text: 'Be at Dartmouth Castle when the boat meets the chain' },
-    { id: 'ring', text: 'Leave the ring in the Dorothy May’s pot' },
+    { id: 'ring', text: 'Leave the ring in the lobster pot on the Dorothy May' },
     { id: 'chip', text: 'Optional: accept a chip from Mr Widger', optional: true },
-    { id: 'blessing', text: 'Optional: the Padre’s blessing, on the ferry rail', optional: true },
+    { id: 'blessing', text: 'Optional: receive the Padre’s blessing on the ferry rail', optional: true },
     { id: 'fasting', text: 'Optional: eat nothing. Lunch is not served after dark', optional: true },
   ],
 
@@ -53,7 +53,7 @@ export const M6_STORY: FileStory = {
     'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'The pot is on her afterdeck. The last drop.' },
   },
 
-  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197: %n% m to the mouth', lit: 'In the light' },
+  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light' },
 
   radio: [
     {
@@ -201,6 +201,7 @@ export const M6_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed. Section G has no tomorrow; the operative has another go.',
   debrief: {
     standard:
       'DEBRIEF. Private Borovsky crossed on the last ferry with his warrant in his hand and his mug in his kitbag. S-197 met the boom at the harbour mouth at walking pace and stopped, gently; she will be towed back to Sandquay on Monday, and the Dartmouth file is in a bag of wet paper. The Marshal took the train. Section G was dissolved at ten o’clock by minute, and its wireless was not handed in, because by midnight there was nobody at the wireless. The skipper was at the wheel of the last ferry. He said good evening. She sat down.',

@@ -39,7 +39,7 @@ export const M1_STORY: FileStory = {
     { id: 'scout', text: 'Optional: scout the sentry on Bayard’s Cove', optional: true },
     { id: 'lunch', text: 'Lunch: snatch a chip or the pasty, then eat it or stash it at the nest' },
     { id: 'dispatch', text: 'Take the courier’s dispatch from the table outside the Custom House' },
-    { id: 'deliver', text: 'Deliver the dispatch to the lobster pot aboard the Dorothy May' },
+    { id: 'deliver', text: 'Deliver the dispatch to the lobster pot on the Dorothy May' },
     { id: 'mackerel', text: 'Optional: see what the friend has left in the pot', optional: true },
   ],
 
@@ -227,6 +227,7 @@ export const M1_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and the dispatch will be on that table again tomorrow.',
   debrief: {
     standard:
       'DEBRIEF. The dispatch is a resupply manifest: paraffin, potatoes, whitewash, four hundred yards of netting, and one line in a different hand. Sandquay, berth reserved, S-197. A submarine, Scrumpy. In the Dart. A Marshal inspects the garrison on Wednesday, and her berthing orders will be on the Commandant’s lectern. The friend at the pot sent a mackerel and no message, which is his way. Mother has sent for the Wing.',

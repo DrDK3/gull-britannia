@@ -516,7 +516,7 @@ export class M5Watch implements StealthDirector {
       else m.deadline = { label: 'Mid-river ends', clock: clockAt(m.midEnd), at: m.midEnd };
       return;
     }
-    m.deadline = { label: M5_STORY.toasts!['train']!.split(':')[0]!, clock: '07.05', at: T_TRAIN };
+    m.deadline = { label: M5_STORY.toasts!['clock']!, clock: '07.05', at: T_TRAIN };
   }
 
   // ------------------------------------------------------------------ the alert ladder

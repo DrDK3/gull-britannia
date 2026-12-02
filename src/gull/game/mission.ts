@@ -1325,6 +1325,12 @@ export abstract class Mission implements GullHost, GuardHost {
   protected alarmedBeat: string | undefined;
 
   /**
+   * The review reminds an operative who ate nothing that lunch is not optional. Not at supper or breakfast, and not in
+   * File 6, where eating nothing is an objective: those files turn it off in `setup`.
+   */
+  protected lunchExpected = true;
+
+  /**
    * Someone made a sound at `at` that carries `radius` metres: every guard in earshot (but not `source`) hears it
    * (Guard.hearNoise). Returns how many it reached.
    */
@@ -1642,7 +1648,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (pasties > 0) r.push(REMARK.pasty.text);
     if (chips >= 3) r.push(fill(REMARK.chips.text, { n: chips }));
     else if (chips > 0) r.push(REMARK.lunch.text);
-    if (!s.food.length) r.push(REMARK.noFood.text);
+    if (!s.food.length && this.lunchExpected) r.push(REMARK.noFood.text);
     if (s.teaHits > 0) r.push(fill(REMARK.tea.text, { n: s.teaHits }));
     if (s.tumbles >= 3) r.push(REMARK.landings.text);
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));

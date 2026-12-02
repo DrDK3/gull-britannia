@@ -38,7 +38,7 @@ export const M4_STORY: FileStory = {
     { id: 'wheel', text: 'Take a wheel from the cipher machine' },
     { id: 'deliver', text: 'Bring the wheel to Mrs Wimbush on the hotel roof before the hatch shuts' },
     { id: 'log', text: 'Optional: spoil the bearing log', optional: true },
-    { id: 'supper', text: 'Optional: supper from the galley', optional: true },
+    { id: 'supper', text: 'Optional: take supper from the galley', optional: true },
     { id: 'unseen', text: 'Optional: leave without the crew admitting to a bird', optional: true },
   ],
 
@@ -50,7 +50,7 @@ export const M4_STORY: FileStory = {
     crates: { name: 'Crate stack', hint: 'Watch the man at the hatch. He turns to take each crate.' },
   },
 
-  toasts: { crates: 'Crates left: %n%', heavy: 'Heavy. Walk it, or hop' },
+  toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop' },
 
   radio: [
     {
@@ -182,6 +182,7 @@ export const M4_STORY: FileStory = {
     },
   ],
 
+  lost: 'The operation was lost. The operative was not. Nothing is filed, and S-197 has another night of stores to take aboard.',
   debrief: {
     standard:
       'DEBRIEF. The wheel came home on Mrs Wimbush, who wishes it known that she did not flap. Without it S-197 cannot encipher what Michman Golubev hears. The Marshal asked a private a question tonight and was told the truth, and Private Borovsky has been given leave, which is now in the Colonel’s in-tray. The Colonel has blamed the Adjutant’s gulls. The Adjutant has written to us. This morning there was a note in the Dorothy May’s pot, which nobody but Section G has ever used, addressed in a neat hand to the Dorothy May, both of her.',

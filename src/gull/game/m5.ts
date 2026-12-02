@@ -195,6 +195,7 @@ export class Mission5 extends Mission {
   protected setup(): void {
     this.id = 'm5';
     this.alarmedBeat = 'm5.alarmed';
+    this.lunchExpected = false;
     this.title = M5_STORY.title;
     this.parTime = 540;
     this.hiddenVessels = ['Dartmouth Higher Ferry'];
