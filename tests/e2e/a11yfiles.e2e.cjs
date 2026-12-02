@@ -91,7 +91,8 @@ const { check, finish } = tally();
   });
   check('File 5: its briefing comes up', await waitScreen(page, 'briefing', 15000));
   check('File 5: the briefing is The Dachshund Exchange, at the Higher Ferry', /The Dachshund Exchange/.test(await page.textContent('body')) && /HIGHER FERRY/.test(await page.textContent('body')));
-  await clickNow(page, 'Read full dossier');
+  // The dossier stays open from File 4's briefing: open it only if it is shut.
+  if (!(await page.$('.gb-brief-full'))) await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('File 5 briefing, full dossier');
 
