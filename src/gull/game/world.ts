@@ -131,6 +131,20 @@ export function inRoom(r: Room, e: number, n: number, h: number, margin = 0): bo
   return Math.abs(along) <= r.halfLen && Math.abs(across) <= r.halfWid;
 }
 
+/**
+ * handoff: m5. Something that moves and can be stood on (a ferry): a set of the world's solids that travel together.
+ * A platform only translates; it never turns (a cable ferry keeps her heading both ways). The mission moves it with
+ * `movePlatform` once a step, before the gull's step; `delta` is how far it went in this step (zero after `tick` until
+ * it is moved) and `vel` how fast. What stands on it is carried: the gull by itself (Gull.riding), perches, drop
+ * points, items and roosting gulls by the mission (Mission.carryOnPlatforms), people by the mission that put them there.
+ */
+export interface Platform {
+  id: string;
+  solids: Solid[];
+  delta: V3;
+  vel: V3;
+}
+
 export interface Contact {
   /** Outward normal of the surface touched. */
   normal: V3;
@@ -152,6 +166,9 @@ export class World {
   readonly solids: Solid[] = [];
   /** Roofed spaces: still air, and dry below the waterline (Room). */
   readonly rooms: Room[] = [];
+  /** handoff: m5. Things that move and can be stood on (Platform), and which platform each of their solids is in. */
+  readonly platforms: Platform[] = [];
+  private readonly rideOf = new Map<Solid, Platform>();
   /** Ground where no grid reaches (m ODN), e.g. SailSim's terrain function. */
   private readonly beyond: (e: number, n: number) => number;
   /** Where the play area ends (soft limit, handled by the gull). */
@@ -186,9 +203,22 @@ export class World {
     this.windField = spec && spec.speed > 0 ? new WindField((e, n) => Math.max(this.cellTop(e, n), this.waterLevel), spec) : undefined;
   }
 
-  /** The wind as it was set (speed at 10 m in m/s, where from, gustiness), or undefined in still air. */
+  /** The wind as it is now (speed at 10 m in m/s, where from, gustiness), or undefined in still air. */
   get windSpec(): Readonly<Required<WindSpec>> | undefined {
     return this.windField?.spec;
+  }
+
+  /**
+   * handoff: m5. Change the wind smoothly during a level, over `over` seconds: where it comes from (the shorter way
+   * round), and how hard. The gusts carry on as they were (the same seed and clock), so nothing jumps; the HUD's wind
+   * mark and gust cue read the new wind as it comes. Without a wind set, this sets one at once.
+   */
+  shiftWind(to: { speed?: number; fromDeg?: number }, over = 0): void {
+    if (!this.windField) {
+      if ((to.speed ?? 0) > 0) this.setWind({ speed: to.speed!, fromDeg: to.fromDeg ?? 0 });
+      return;
+    }
+    this.windField.shift(to, over);
   }
 
   /**
@@ -234,9 +264,72 @@ export class World {
     return this.rooms.length && this.roomAt(e, n, h) ? -Infinity : this.waterLevel;
   }
 
-  /** Move the world's own clock on (the gusts). A mission calls this once a step. */
+  /** Move the world's own clock on (the gusts, a shift of wind). A mission calls this once a step. */
   tick(dt: number): void {
-    if (this.windField) this.windField.time += dt;
+    if (this.windField) this.windField.advance(dt);
+    // handoff: m5. A platform has not moved in this step until the mission moves it.
+    for (const p of this.platforms) {
+      p.delta = v3();
+      p.vel = v3();
+    }
+  }
+
+  // ------------------------------------------------------------------ things that move (handoff: m5)
+
+  /** Make these solids one platform (adding any that are not yet in the world). */
+  addPlatform(id: string, solids: Solid[]): Platform {
+    const p: Platform = { id, solids: [...solids], delta: v3(), vel: v3() };
+    for (const s of p.solids) {
+      if (!this.solids.includes(s)) this.addSolid(s);
+      this.rideOf.set(s, p);
+    }
+    this.platforms.push(p);
+    return p;
+  }
+
+  /** Move a platform by `d` in this step of `dt` seconds: every solid of it goes with it. */
+  movePlatform(p: Platform, d: V3, dt: number): void {
+    for (const s of p.solids) {
+      s.e += d.e;
+      s.n += d.n;
+      s.h0 += d.h;
+      s.h1 += d.h;
+    }
+    p.delta = add(p.delta, d);
+    p.vel = dt > 0 ? scale(p.delta, 1 / dt) : v3();
+  }
+
+  /** The platform a solid belongs to, if any. */
+  platformOf(s: Solid): Platform | undefined {
+    return this.rideOf.get(s);
+  }
+
+  /**
+   * The platform whose top a thing at (e, n) with its base at `h` rests on: the top of one of its solids within
+   * `slack` metres of `h`, under the point or within `reach` of it. Undefined if it rests on anything else.
+   */
+  platformAt(e: number, n: number, h: number, slack = 0.3, reach = 0): Platform | undefined {
+    if (!this.platforms.length) return undefined;
+    let best: Platform | undefined;
+    let top = -Infinity;
+    for (const p of this.platforms) {
+      for (const s of p.solids) {
+        if (Math.abs(s.h1 - h) > slack || s.h1 <= top) continue;
+        const inside = insideSolid2d(s, e, n) || (reach > 0 && [[reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([de, dn]) => insideSolid2d(s, e + de!, n + dn!)));
+        if (!inside) continue;
+        best = p;
+        top = s.h1;
+      }
+    }
+    return best;
+  }
+
+  /** The platform a sphere of radius `r` centred at `p` is standing on, if any. */
+  platformUnder(p: V3, r: number): Platform | undefined {
+    if (!this.platforms.length) return undefined;
+    const support = this.supportUnder(p, r);
+    if (support.water) return undefined;
+    return this.platformAt(p.e, p.n, support.h, 0.05, r * 0.6);
   }
 
   /** The highest top within `r` of (e, n): where to put a perch on a narrow wall or a ridge. */
@@ -445,14 +538,25 @@ export class World {
     return true;
   }
 
-  /** First point on the segment a→b inside the scenery, a solid or the water, or undefined. */
-  raycast(a: V3, b: V3): { point: V3; normal: V3; water: boolean; solid?: Solid } | undefined {
+  /**
+   * First point on the segment a→b inside the scenery, a solid or the water, or undefined. handoff: m5. With `ahead`
+   * (s), a platform's solids are tested where they will be by then, and a point on one is given where that spot of
+   * it is now (a drop that will land on a moving deck is marked on the deck).
+   */
+  raycast(a: V3, b: V3, ahead = 0): { point: V3; normal: V3; water: boolean; solid?: Solid } | undefined {
     const d = dist(a, b);
     const steps = Math.max(1, Math.ceil(d / 0.2));
     let prev = a;
     for (let i = 1; i <= steps; i++) {
       const p = lerp3(a, b, i / steps);
       for (const s of this.solids) {
+        const pl = ahead > 0 ? this.rideOf.get(s) : undefined;
+        if (pl && (pl.vel.e || pl.vel.n || pl.vel.h)) {
+          const back = scale(pl.vel, -ahead);
+          const q = add(p, back);
+          if (segmentHitsSolid(s, add(prev, back), q)) return { point: { ...q, h: Math.min(q.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
+          continue;
+        }
         if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
       }
       const top = this.cellTop(p.e, p.n);

@@ -127,6 +127,14 @@ export class GameAudio {
   }
 
   private readonly voices: Record<string, Voice> = {
+    // handoff: m5. A dachshund's bark: two short yaps, a falling square-ish tone through a nasal band.
+    bark: (ctx, out, t, r) => {
+      for (const dt of [0, 0.17]) {
+        const f = this.filter('bandpass', 1100 * r, 2.5, env(ctx, out, t + dt, 0.005, 0.09, 0.7));
+        osc(ctx, 'sawtooth', 620 * r, 380 * r, t + dt, 0.1, f);
+        this.noiseSrc(t + dt, 0.05, this.filter('bandpass', 1800, 1.5, env(ctx, out, t + dt, 0.003, 0.05, 0.2)));
+      }
+    },
     flap: (ctx, out, t, r) => {
       const f = this.filter('bandpass', 700 * r, 1.2, env(ctx, out, t, 0.01, 0.12, 0.5));
       this.noiseSrc(t, 0.14, f);

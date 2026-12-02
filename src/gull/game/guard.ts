@@ -109,6 +109,8 @@ export interface GuardHost {
   knockGull(from: V3, dir: V3, strength: number): void;
   spawnThrown(g: Guard, from: V3): void;
   sound(name: string, at?: V3, gain?: number): void;
+  /** handoff: m5. How far anybody can make out a gull along a line from `a` to `b` (mist); unlimited if absent. */
+  sightLimit?(a: V3, b: V3): number;
 }
 
 const LINES: Record<string, string[]> = {
@@ -380,9 +382,30 @@ export class Guard {
     return Math.min(up, 90);
   }
 
-  /** How far he sees now (m): further when on edge. */
+  /** How far he sees now (m): further when on edge; handoff: m5. never further than the mist allows at his eyes. */
   get viewRangeNow(): number {
-    return this.viewRange * (this.alarmTimer > 0 ? 1.25 : 1);
+    const r = this.viewRange * (this.alarmTimer > 0 ? 1.25 : 1);
+    if (!this.host.sightLimit) return r;
+    const eye = this.headPosition();
+    return Math.min(r, this.host.sightLimit(eye, eye));
+  }
+
+  /**
+   * handoff: m5. He is carried by something that moves (a ferry's deck): he, the steps of his round and of his errand,
+   * where he searches and the bounds of it all move by `d` (m).
+   */
+  carry(d: V3): void {
+    const mv = (p: { e?: number; n?: number; h?: number }) => {
+      if (p.e !== undefined) p.e += d.e;
+      if (p.n !== undefined) p.n += d.n;
+    };
+    this.pos = v3(this.pos.e + d.e, this.pos.n + d.n, this.pos.h + d.h);
+    for (const st of this.routine) mv(st);
+    for (const st of this.distSteps) mv(st);
+    for (const steps of Object.values(this.distractions)) if (steps !== this.distSteps) for (const st of steps) mv(st);
+    mv(this.searchPos);
+    mv(this.glanceAt);
+    this.area = { eMin: this.area.eMin + d.e, eMax: this.area.eMax + d.e, nMin: this.area.nMin + d.n, nMax: this.area.nMax + d.n };
   }
 
   /** His cone now: range (m), width (degrees, whole angle), the compass yaw it points along and its ceiling. */
@@ -473,7 +496,8 @@ export class Guard {
     const dn = p.n - eye.n;
     const dh = p.h - eye.h;
     const flat = Math.hypot(de, dn);
-    if (Math.hypot(flat, dh) >= this.viewRangeNow) return false;
+    const range = this.host.sightLimit ? Math.min(this.viewRange * (this.alarmTimer > 0 ? 1.25 : 1), this.host.sightLimit(eye, p)) : this.viewRangeNow;
+    if (Math.hypot(flat, dh) >= range) return false;
     const hang = flat > 0.05 ? (Math.abs(wrap(Math.atan2(de, dn) - this.facingYaw())) * 180) / Math.PI : 0;
     const vang = (Math.atan2(dh, Math.max(flat, 0.01)) * 180) / Math.PI;
     return hang < this.fovDeg * 0.5 && vang < this.gazeLimitDeg && vang > GAZE_FLOOR_DEG;
@@ -933,7 +957,7 @@ export class Guard {
     };
     // Loose papers get tidied away.
     for (const it of this.host.items) {
-      if (!it.isMission || it.state !== ItemState.Loose || it.onWater) continue;
+      if (!it.isMission || it.state !== ItemState.Loose || it.onWater || it.untidied) continue;
       if (dist(eye, it.pos) > 16 || !inView(it.pos)) continue;
       if (!this.host.lineOfSight(eye, v3(it.pos.e, it.pos.n, it.pos.h + 0.2))) continue;
       this.recoverItem = it;

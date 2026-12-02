@@ -104,6 +104,8 @@ export interface DartUpdate {
    * the one the physics collides with. Without it (tests), boats lie head to the stream or `windFromDir`.
    */
   mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number };
+  // Gull Britannia: vessels a mission draws itself (by service name, e.g. File 5's Higher Ferry): left out here.
+  hideVessels?: readonly string[];
 }
 
 
@@ -1235,7 +1237,9 @@ export class DartScene {
     // Steam trains: smoke drifts downwind (about 3 m/s, E).
     this.railway?.update(u.epochMs, u.time, { e: -Math.sin(u.windFromDir) * 3, n: -Math.cos(u.windFromDir) * 3 });
     if (this.features) {
-      const states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs);
+      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs);
+      // Gull Britannia: a mission's own vessels are not drawn twice.
+      if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
       this.traffic.update(states, u.time, u.camera, u.showLabels, u.windSpeed !== undefined ? { fromDir: u.windFromDir, speed: u.windSpeed, at: u.windAt } : undefined, u.waterLevel);
     }
     // Lights: flash groups within the period (e.g. Fl G 5s: one 0.5 s flash every 5 s).

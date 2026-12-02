@@ -18,6 +18,7 @@ import { MudFlat } from './mud';
 import { Effects, LampGlows } from './effects';
 import { Mode, type Gull, type GullEvents } from '../game/gull';
 import { M4_PROPS, buildM4Prop, syncM4Prop } from './m4props';
+import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -175,6 +176,8 @@ const freshSplat = (): FreshSplat => ({ base: 0, t: 9, r0: 0, steep: 0, centre: 
 function buildProp(p: Prop): THREE.Object3D {
   // File 4's boat, jetty and stores (m4props.ts).
   if (M4_PROPS.has(p.kind)) return buildM4Prop(p);
+  // File 5's ferry, dog, steamer, train and the rest (m5props.ts).
+  if (M5_PROPS.has(p.kind)) return buildM5Prop(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -480,6 +483,10 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), MAT.iron, 0, 0.065, 0, false).rotation.z = Math.PI / 2;
       break;
     }
+    case 'film':
+      // File 5: the week's post to Rostock, a brass canister on a dachshund's collar.
+      add(g, new THREE.CylinderGeometry(0.022, 0.022, 0.07, 10), MAT.tinGold, 0, 0, 0, false).rotation.z = Math.PI / 2;
+      break;
     case 'potato':
       add(g, new THREE.SphereGeometry(0.045, 9, 6), MAT.crust, 0, 0.035, 0, false).scale.set(1.3, 0.8, 1);
       break;
@@ -826,6 +833,7 @@ export class MissionView {
     for (const p of m.poops) keep(p);
     for (const t of m.thrown) keep(t);
     for (const it of m.items) if (it.state === ItemState.Loose) keep(it, it.yaw);
+    for (const p of m.props) if (p.data?.['moving']) keep(p, p.yaw);
   }
 
   /** A thing's position `alpha` of the way from before the last step to now (scene coordinates). */
@@ -859,8 +867,12 @@ export class MissionView {
     const v = new THREE.Vector3();
     PLAYER_BILL.holding = !!m.beak;
     for (const [p, o] of this.props) {
-      this.toScene(p.pos.e, p.pos.n, p.pos.h, o.position);
-      o.rotation.y = -p.yaw;
+      // handoff: m5. A prop that moves (File 5's ferry, dog and train) is drawn between steps, as people are.
+      if (p.data?.['moving']) {
+        this.at(p, alpha, o.position);
+        o.rotation.y = -this.yawAt(p, p.yaw, alpha);
+      } else this.toScene(p.pos.e, p.pos.n, p.pos.h, o.position);
+      if (!p.data?.['moving']) o.rotation.y = -p.yaw;
       o.visible = p.visible !== false;
       if (p.kind === 'mug') {
         const mug = o.getObjectByName('mug');
@@ -869,6 +881,7 @@ export class MissionView {
         const lid = o.getObjectByName('lid');
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
+      else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;
@@ -954,7 +967,8 @@ export class MissionView {
           // The glass looks down from its tower: its cone tilts with it.
           cone.rotation.x = glass ? g.headPitch : 0;
           (cone.material as THREE.MeshBasicMaterial).color.set(CONE_COLOURS[g.state] ?? 0xffffff);
-          const r = g.viewRange * (g.alarmTimer > 0 ? 1.25 : 1);
+          // handoff: m5. The cone is as long as he sees now (mist shortens it).
+          const r = g.viewRangeNow;
           cone.scale.setScalar(r / g.viewRange);
         }
       } else if (near) {

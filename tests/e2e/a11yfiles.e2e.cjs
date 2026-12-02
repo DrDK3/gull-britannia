@@ -1,7 +1,7 @@
-// End-to-end: accessibility, part 3 of 3: Files 3 and 4, checked with axe-core, in one page load.
+// End-to-end: accessibility, part 3 of 3: Files 3, 4 and 5, checked with axe-core, in one page load.
 //
 //  h. No serious or critical violation on File 3's briefing (full dossier open), its intercept and Form 7G with its
-//     page, and on File 4's briefing (full dossier open).
+//     page, and on the briefings of Files 4 and 5 (full dossier open).
 //  And File 3's end in order: the intercept is the OTLIV return, then the debrief and the review, which files it and
 //  enters its citations on Form 7G.
 //
@@ -82,6 +82,18 @@ const { check, finish } = tally();
   await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('File 4 briefing, full dossier');
+
+  // File 5's briefing, with its full dossier open.
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.toTitle();
+    g.showBriefing('m5');
+  });
+  check('File 5: its briefing comes up', await waitScreen(page, 'briefing', 15000));
+  check('File 5: the briefing is The Dachshund Exchange, at the Higher Ferry', /The Dachshund Exchange/.test(await page.textContent('body')) && /HIGHER FERRY/.test(await page.textContent('body')));
+  await clickNow(page, 'Read full dossier');
+  await shown('.gb-brief-full');
+  await scan('File 5 briefing, full dossier');
 
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
