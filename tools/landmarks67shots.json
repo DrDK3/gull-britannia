@@ -1,0 +1,79 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin('keys'); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); return p.map(Math.round).join(); }, info(label) { const r = g.view.renderer; return new Promise((res) => { requestAnimationFrame(() => requestAnimationFrame(() => { r.info.autoReset = false; r.info.reset(); requestAnimationFrame(() => { const c = r.info.render.calls, t = r.info.render.triangles; r.info.autoReset = true; res(label + ' calls ' + c + ' triangles ' + t); }); })); }); } }; 'ok'"
+ },
+ {
+  "eval": "S.start('free', 'breeze'); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-358, 414.5, 4.0], [-388, 421, 7])",
+  "wait": 6000
+ },
+ {
+  "shot": "L01_butterwalk_street"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-362, 396, 22], [-382, 424, 9])",
+  "wait": 6000
+ },
+ {
+  "shot": "L02_butterwalk_gull"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-318, 384, 5], [-372, 392, 10])",
+  "wait": 6000
+ },
+ {
+  "shot": "L03_royal_castle_quay"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-325, 370, 28], [-375, 392, 12])",
+  "wait": 6000
+ },
+ {
+  "shot": "L04_royal_castle_gull"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-309, 40, 5.5], [-324, 58, 9])",
+  "wait": 6000
+ },
+ {
+  "shot": "L05_custom_house_quay"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-298, 44, 22], [-322, 55, 11])",
+  "wait": 6000
+ },
+ {
+  "shot": "L06_custom_house_gull"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-10, 100, 14], [40, 80, 6])",
+  "wait": 6000
+ },
+ {
+  "shot": "L07_kingswear_station"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([5, 140, 30], [60, 95, 5])",
+  "wait": 6000
+ },
+ {
+  "shot": "L08_kingswear_gull"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-320, 430, 12], [-330, 462, 5])",
+  "wait": 6000
+ },
+ {
+  "shot": "L09_bandstand_newcomen"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-250, 355, 12], [-276, 371, 4])",
+  "wait": 6000
+ },
+ {
+  "shot": "L10_dartmouth_station"
+ }
+]

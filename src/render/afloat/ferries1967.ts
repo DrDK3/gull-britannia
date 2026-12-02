@@ -1,0 +1,426 @@
+import * as THREE from 'three';
+import { FERRY_RAMPS, type VesselKind, type VesselState } from '../../sim/env/traffic';
+import type { DeckLayout } from '../deckLoad';
+import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail } from '../vessels';
+import { addPerson, bench, deckHalfOver, ensign, lettering, wake, type VesselModels } from '../traffic';
+import { buildM5Prop } from '../../gull/view/m5props';
+import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
+
+/**
+ * The river's ferries and passenger boats as they were in June 1967 (docs/1967/afloat.md), drawn in place of
+ * today's by the same traffic (src/render/traffic.ts, through `VesselModels`):
+ * - the Higher Ferry is floating bridge No. 7, the one model File 5 draws (src/gull/view/m5props.ts);
+ * - the Lower Ferry is a tug of the Hauley IV or V type and a numbered float of about six cars, white posts and
+ *   rails, a timber deck, no chevrons, no boards, no radar;
+ * - the passenger ferry is one of British Railways' two Gilberts: a long, low, black wooden launch with a saloon,
+ *   a small wheelhouse and a buff funnel with a black top;
+ * - the Steamboat Company's boats are white, with an open deck, a varnished wheelhouse, no funnel, and the
+ *   company's R·D·S pennant.
+ * Model frame as traffic.ts: x starboard, y up (0 the waterline), bow towards -z. Colours from the reference;
+ * those it marks as assumptions stay assumptions.
+ */
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export const K67 = {
+  black: 0x1c1d1f,
+  bootRed: 0x7a2a20,
+  antifouling: 0x6b1d1d,
+  buff: 0xc9a96e,
+  buffHouse: 0xd8b56a,
+  white: 0xeeece4,
+  hullWhite: 0xf2f1ec,
+  varnish: 0x8a5a32,
+  timberDeck: 0x7a6a52,
+  scrubbed: 0xb59d78,
+  awning: 0xefeee8,
+  red: 0xc8102e,
+  tarred: 0x26241f,
+};
+
+/**
+ * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `y` below the sheer there. With
+ * no canvas (tests) nothing is drawn.
+ */
+export function nameOnHull(g: THREE.Group, h: { half(z: number): number; sheer(z: number): number }, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string } ): void {
+  for (const s of [-1, 1]) {
+    const m = lettering(name, opts.width, opts.height ?? 0.4, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
+    if (!m) return;
+    m.position.set(s * (h.half(z) + 0.03), h.sheer(z) - (opts.drop ?? 0.4), z);
+    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(m);
+  }
+}
+
+// ------------------------------------------------------------------ the Lower Ferry
+
+/**
+ * Hauley IV or V (1965, 1966, from Philip & Son): a diesel workboat, black hull, red boot-topping, a buff strake at
+ * the gunwale, a small buff wheelhouse, car tyres for fenders. No radar, no hi-vis band (docs/1967/afloat.md).
+ */
+export function tug1967(seed = 0): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'tug';
+  const kit = new Kit();
+  const L = 9.5;
+  const B = 3.6;
+  const h = hull(kit, {
+    length: L, beam: B, freeboard: 1.0, draft: 1.2, sheerBow: 0.45, sheerStern: 0.12, stemRake: 0.5, entry: 0.42, transom: 0.62,
+    flare: 0.12, bulwark: 0.5, colours: { bottom: K67.antifouling, boot: K67.bootRed, topsides: K67.black, deck: 0x55524c, bulwarkInside: K67.buff }, bootTop: 0.16,
+  });
+  // The buff strake along the gunwale, a rope fender round the bow, tyres down the sides.
+  for (const s of [-1, 1]) kit.tube(h.sheerLine(s, -0.06, 0.03, 1).map((p) => p.setY(p.y - 0.12)), 0.09, VMAT.paint, K67.buff);
+  kit.tube([...h.sheerLine(-1, -0.15, 0, 0.12).reverse(), ...h.sheerLine(1, -0.15, 0, 0.12)].map((p) => p.setY(p.y - 0.35)), 0.26, VMAT.paint, 0x6b5a40);
+  for (const s of [-1, 1]) for (const z of [-1.8, -0.2, 1.4, 3.0]) kit.add(new THREE.TorusGeometry(0.32, 0.12, 6, 12), VMAT.rubber, undefined, place(s * (h.half(z) + 0.12), 0.5, z, Math.PI / 2));
+  // The wheelhouse: small, buff, windows all round, a dark roof; a short signal mast with no radar.
+  const wz = -0.8;
+  const wy = h.deck(wz);
+  cabin(kit, { z: wz, y: wy, length: 2.4, width: 2.1, height: 1.9, rFront: 0.3, rBack: 0.2, rake: 0.1, colour: K67.buffHouse, windows: [0.5, 0.88], front: [0.45, 0.9], roof: { overhang: 0.12, thickness: 0.08, colour: 0x3a3631 } });
+  kit.rod(V(0, wy + 1.98, wz + 0.4), V(0, wy + 3.6, wz + 0.4), 0.04, VMAT.paint, K67.varnish, 6);
+  lifebuoy(kit, -1.06, wy + 0.8, wz + 0.5, -1);
+  lifebuoy(kit, 1.06, wy + 0.8, wz + 0.5, 1);
+  // Exhaust pipe, towing bitts, a hatch.
+  const sz = 1.05;
+  kit.rod(V(0.6, h.deck(sz), sz), V(0.6, h.deck(sz) + 2.0, sz), 0.1, VMAT.paint, K67.black, 8);
+  for (const x of [-0.7, 0.7]) kit.rod(V(x, h.deck(3), 3), V(x, h.deck(3) + 0.55, 3), 0.11, VMAT.paint, K67.black);
+  kit.rod(V(-0.7, h.deck(3) + 0.42, 3), V(0.7, h.deck(3) + 0.42, 3), 0.06, VMAT.paint, K67.black);
+  kit.box(1.2, 0.12, 1.2, VMAT.paint, K67.buff, 0, h.deck(2) + 0.06, 2);
+  addPerson(kit, 0.4, wy, wz + 0.2, 0, 11);
+  g.add(kit.build('tug-hull'));
+  // Her name on her bows: Hauley IV (1965) or Hauley V (1966), the two that ran the floats in 1967.
+  nameOnHull(g, h, seed % 2 ? 'HAULEY V' : 'HAULEY IV', -L * 0.3, { width: 2.2, height: 0.3, drop: 0.32 });
+  navLights(g, { length: L, beam: B, mastY: wy + 3.6, mastZ: wz + 0.4, sideY: wy + 1.5, ram: true, role: 'towing-alongside' });
+  g.add(wake(B));
+  return g;
+}
+
+/**
+ * A Lower Ferry float of the 1960s: a low steel pontoon with black sides and a timber deck, cars two abreast in
+ * three rows (about six aboard), white tubular rails along narrow walkways, and at each end a ramp hung on chains
+ * from four white posts, with lattice gates. Lettered DARTMOUTH FERRY FLOAT II along her sides.
+ */
+export function float1967(length: number, beam: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const h = hull(kit, {
+    length, beam, freeboard: 0.8, draft: 0.85, pontoon: true, camber: 0.03,
+    colours: { bottom: 0x3a1414, boot: K67.black, topsides: K67.black, deck: K67.timberDeck },
+  });
+  const deckY = h.deck(0);
+  const deckL = length - 2.5;
+  const walk = 1.0;
+  // Planking across the car deck (a darker seam every 0.9 m), the walkways, white rails, a timber rubbing strake.
+  for (let z = -deckL / 2 + 0.45; z < deckL / 2; z += 0.9) kit.box(beam - 2 * walk - 0.2, 0.012, 0.05, VMAT.paint, 0x564a3a, 0, deckY + 0.006, z);
+  for (const s of [-1, 1]) {
+    kit.box(walk, 0.06, deckL, VMAT.paint, 0x8a7a60, s * (beam / 2 - walk / 2 - 0.05), deckY + 0.03, 0);
+    rail(kit, [V(s * (beam / 2 - walk - 0.05), deckY, -deckL / 2 + 1.6), V(s * (beam / 2 - walk - 0.05), deckY, deckL / 2 - 1.6)], 0.95, { spacing: 1.8, colour: K67.white, material: VMAT.paint, r: 0.04 });
+    rail(kit, [V(s * (beam / 2 - 0.1), deckY, -deckL / 2 + 0.5), V(s * (beam / 2 - 0.1), deckY, deckL / 2 - 0.5)], 1.0, { spacing: 1.8, colour: K67.white, material: VMAT.paint, r: 0.04 });
+    kit.box(0.14, 0.2, length - 1.5, VMAT.paint, 0x4a3c2c, s * (beam / 2 + 0.05), deckY - 0.35, 0);
+    // Tyres along her sides.
+    for (let z = -deckL / 2 + 2; z < deckL / 2 - 1; z += 3.2) kit.add(new THREE.TorusGeometry(0.3, 0.11, 6, 12), VMAT.rubber, undefined, place(s * (beam / 2 + 0.14), deckY - 0.45, z, Math.PI / 2));
+    lifebuoy(kit, s * (beam / 2 - 0.08), deckY + 0.72, 0, s);
+  }
+  // At each end: four white posts (two each side of the ramp), a beam across their heads, a lattice gate across the
+  // car deck (open while she loads: TrafficView shows it only while the ramp is up).
+  const half = beam / 2 - walk - 0.12;
+  for (const e of [-1, 1]) {
+    const z = e * (deckL / 2 - 0.4);
+    for (const s of [-1, 1]) for (const dz of [-0.35, 0.35]) kit.box(0.18, 3.2, 0.18, VMAT.paint, K67.white, s * half, deckY + 1.6, z + dz);
+    kit.box(2 * half + 0.3, 0.2, 0.9, VMAT.paint, K67.white, 0, deckY + 3.2, z);
+    for (const s of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 10), VMAT.paint, 0x2b2e33, place(s * (half - 0.4), deckY + 3.0, z).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)));
+    const bar = new THREE.Group();
+    bar.name = e < 0 ? 'barrier-bow' : 'barrier-stern';
+    const bk = new Kit();
+    const gz = e * (deckL / 2 - 0.9);
+    bk.tube([V(-half + 0.1, deckY + 1.1, gz), V(half - 0.1, deckY + 1.1, gz)], 0.035, VMAT.paint, K67.white);
+    bk.tube([V(-half + 0.1, deckY + 0.1, gz), V(half - 0.1, deckY + 0.1, gz)], 0.03, VMAT.paint, K67.white);
+    // The lattice: diagonals one way and the other.
+    for (let x = -half + 0.1; x < half - 0.6; x += 0.6) {
+      bk.rod(V(x, deckY + 0.1, gz), V(x + 0.6, deckY + 1.1, gz), 0.015, VMAT.paint, K67.white, 4);
+      bk.rod(V(x + 0.6, deckY + 0.1, gz), V(x, deckY + 1.1, gz), 0.015, VMAT.paint, K67.white, 4);
+    }
+    bar.add(bk.build('gate'));
+    g.add(bar);
+  }
+  g.add(kit.build('float'));
+  // Her name along both sides, white on black.
+  for (const s of [-1, 1]) {
+    const name = lettering('DARTMOUTH FERRY FLOAT II', Math.min(length * 0.6, 14), 0.42, '#eeece4', '700 120px Georgia, serif');
+    if (name) {
+      name.position.set(s * (beam / 2 + 0.02), deckY - 0.12, 0);
+      name.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+      g.add(name);
+    }
+  }
+  // Cars two abreast in three rows, foot passengers on the walkways (src/render/deckLoad.ts).
+  const layout: DeckLayout = {
+    deckY: deckY + 0.02,
+    deckL,
+    lanes: [-1, 1].map((s) => ({ x: s * 1.45, z: [-1, 0, 1].map((k) => k * 5.6) })),
+    walks: [-1, 1].map((s) => ({ x: s * (beam / 2 - walk / 2 - 0.05), y: 0.06 })),
+  };
+  g.userData.deckLayout = layout;
+  // The ramps, hinged at her ends: timber-planked steel, no hazard paint, and the chains up to the posts' beam.
+  const R = FERRY_RAMPS['tug-float']!;
+  const plate = R.reach - 0.05;
+  for (const end of [-1, 1]) {
+    const pivot = new THREE.Group();
+    pivot.name = end < 0 ? 'ramp-bow' : 'ramp-stern';
+    pivot.position.set(0, deckY, end * (length / 2 - R.hinge));
+    const rk = new Kit();
+    const w = 2 * half - 0.3;
+    rk.box(w, 0.16, plate, VMAT.paint, 0x5e5446, 0, 0, (end * plate) / 2);
+    for (let k = 0; k < 5; k++) rk.box(w, 0.04, 0.08, VMAT.paint, 0x3a3631, 0, 0.09, end * (0.4 + k * 0.7));
+    for (const s of [-1, 1]) {
+      rk.box(0.12, 0.3, plate, VMAT.paint, K67.black, s * (w / 2 + 0.06), 0.1, (end * plate) / 2);
+      // A chain from the ramp's lip up towards the gallows beam (it swings with the ramp: a fair likeness).
+      rk.rod(V(s * (w / 2 - 0.3), 0.15, end * (plate - 0.2)), V(s * (w / 2 - 0.3), 2.9, end * 0.2), 0.03, VMAT.paint, 0x2b2e33, 4);
+    }
+    pivot.add(rk.build('ramp'));
+    g.add(pivot);
+  }
+  navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
+  return g;
+}
+
+// ------------------------------------------------------------------ the Higher Ferry
+
+/** No. 7's model is File 5's, with y = 0 her deck: here lifted so that y = 0 is her waterline. */
+export function bridge1967(): THREE.Group {
+  const g = new THREE.Group();
+  const no7 = buildM5Prop({ kind: 'floating_bridge', data: {} } as Parameters<typeof buildM5Prop>[0]);
+  no7.name = 'no7';
+  no7.position.y = FREEBOARD;
+  // Names the traffic view would read as its own ramps and lights: kept apart (the sync below moves them).
+  no7.traverse((o) => {
+    if (o.name === 'ramp-k' || o.name === 'ramp-d' || o.name === 'ramp-body' || o.name === 'lights') o.name = `no7:${o.name}`;
+    // The chalk circle is File 5's alone.
+    if (o instanceof THREE.Mesh && o.geometry instanceof THREE.RingGeometry) o.visible = false;
+  });
+  g.add(no7);
+  g.add(wake(12));
+  // Cars in three lanes between the paddle boxes and the tower (her deck is clear of both there), passengers by
+  // the kerbs: 18 cars when full, as she carried (Simplon).
+  const deckL = 2 * HALF_LEN - 1;
+  const slots = [-17.5, -12.5, -7.5, 7.5, 12.5, 17.5];
+  const layout: DeckLayout = {
+    deckY: FREEBOARD + 0.02,
+    deckL,
+    lanes: [-2.0, 0.4, 2.8].map((x) => ({ x, z: slots })),
+    walks: [{ x: 4.3, y: 0 }, { x: -3.5, y: 0 }],
+  };
+  g.userData.deckLayout = layout;
+  g.userData.no7 = true;
+  return g;
+}
+
+const UPV = new THREE.Vector3(0, 1, 0);
+const A = new THREE.Vector3();
+const B2 = new THREE.Vector3();
+const Q = new THREE.Quaternion();
+
+/** No. 7 under way and at her slips: paddles turning with her way, the prow towards the slip lowered on its chains. */
+function syncBridge(body: THREE.Object3D, s: VesselState, slipAhead: boolean, dt: number): void {
+  const no7 = body.getObjectByName('no7');
+  if (!no7) return;
+  const ud = no7.userData as { turn?: number };
+  // Her paddles turn with her way through the water (wheel radius 1.7 m), forwards or astern.
+  ud.turn = (ud.turn ?? 0) + (slipAhead ? 1 : -1) * (s.sog * dt) / 1.7;
+  for (const c of no7.children) if (c.name === 'wheel') c.rotation.x = -ud.turn;
+  const down = (s.ramp ?? 1) < 0.5;
+  for (const [n, end] of [
+    ['no7:ramp-k', 1],
+    ['no7:ramp-d', -1],
+  ] as const) {
+    const r = no7.getObjectByName(n);
+    if (!r) continue;
+    // ramp-k is at her model's bow (-z): lowered when the slip is ahead; ramp-d when it is astern.
+    const lower = down && (end > 0) === slipAhead;
+    const target = (lower ? -0.22 : 0.18) * end;
+    r.rotation.x = dt > 0 ? r.rotation.x + (target - r.rotation.x) * Math.min(1, dt * 1.5) : target;
+    const id = n.slice(4);
+    const len = RAMP_END - HALF_LEN;
+    for (const sd of [-1, 1]) {
+      const ch = no7.getObjectByName(`chain:${id}:${sd}`);
+      if (!ch) continue;
+      B2.set(sd * (RAMP_HALF - 0.2), 0.15, -end * (len - 0.3)).applyEuler(r.rotation).add(r.position);
+      A.set(sd * (RAMP_HALF - 0.2), 5.95, -end * (HALF_LEN - 0.6));
+      ch.position.copy(B2);
+      const dist = A.distanceTo(B2);
+      Q.setFromUnitVectors(UPV, A.sub(B2).normalize());
+      ch.quaternion.copy(Q);
+      ch.scale.set(1, dist, 1);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ passenger boats
+
+/**
+ * Adrian Gilbert or Humphrey Gilbert (1957, Blackmore of Bideford; 17.6 m by 4.1 m, 128 passengers): a long, low
+ * wooden launch, black, an open well at the bow, a low saloon over two-thirds of her length with square windows,
+ * a small wheelhouse at its fore end, a short broad buff funnel with a black top, an open cockpit aft. Colours are
+ * the reference's assumption (BR's ship livery before 1965).
+ */
+export function gilbert1967(length: number, beam: number, seed: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const h = hull(kit, {
+    length, beam, freeboard: 1.1, draft: 1.3, sheerBow: 0.45, sheerStern: 0.15, stemRake: 0.6, entry: 0.4, transom: 0.55, transomRake: -0.4, sternRise: 0.3,
+    flare: 0.06, bulwark: 0.35, colours: { bottom: K67.antifouling, boot: K67.bootRed, topsides: K67.black, deck: K67.scrubbed, bulwarkInside: K67.white, stripe: K67.buff },
+    bootTop: 0.12, stripe: [0.08, 0.0],
+  });
+  const L = length;
+  // The saloon: low, cream, ten square windows a side, from the bow well to the cockpit.
+  const sz = 0.02 * L;
+  const sl = 0.62 * L;
+  const sy = h.deck(sz);
+  cabin(kit, { z: sz, y: sy, length: sl, width: beam - 0.9, height: 1.75, rFront: 0.6, rBack: 0.3, rake: 0.1, colour: 0xe9e4d6, windows: [0.42, 0.82], roof: { overhang: 0.12, thickness: 0.09, colour: 0x8f8a80 } });
+  // The wheelhouse at the saloon's fore end, a little higher, varnished, a lifebuoy either side.
+  const wz = sz - sl / 2 + 1.1;
+  cabin(kit, { z: wz, y: sy + 1.84, length: 1.6, width: 1.9, height: 1.25, rFront: 0.3, rBack: 0.15, rake: 0.1, colour: K67.varnish, windows: [0.35, 0.9], front: [0.3, 0.92], roof: { overhang: 0.1, thickness: 0.07, colour: K67.white } });
+  for (const s of [-1, 1]) lifebuoy(kit, s * 0.98, sy + 2.4, wz + 0.2, s);
+  // The funnel behind the wheelhouse: short and broad, buff, a black top.
+  const fz = wz + 1.8;
+  kit.add(new THREE.CylinderGeometry(0.42, 0.46, 1.0, 14), VMAT.paint, K67.buff, place(0, sy + 1.84 + 0.5, fz));
+  kit.add(new THREE.CylinderGeometry(0.43, 0.43, 0.35, 14), VMAT.paint, K67.black, place(0, sy + 1.84 + 1.17, fz));
+  kit.rod(V(0, sy + 3.1, wz), V(0, sy + 4.4, wz), 0.035, VMAT.paint, K67.varnish, 6);
+  // Passengers in the open well forward and the cockpit aft, benches along the cockpit's sides.
+  const az = sz + sl / 2 + (L / 2 - (sz + sl / 2)) / 2;
+  const al = L / 2 - (sz + sl / 2) - 0.8;
+  for (const s of [-1, 1]) bench(kit, s * (deckHalfOver(h, az - al / 2, az + al / 2) - 0.3), h.deck(az), az, al, -s, 2, seed + 10 + s);
+  for (let i = 0; i < 3; i++) addPerson(kit, (i - 1) * 0.7, h.deck(-L * 0.38), -L * 0.36 + (i % 2) * 0.5, Math.PI, seed + 30 + i);
+  ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
+  g.add(kit.build('passenger-ferry'));
+  // Her name on her bows: one of British Railways' two Gilberts.
+  nameOnHull(g, h, seed % 2 ? 'HUMPHREY GILBERT' : 'ADRIAN GILBERT', -L * 0.3, { width: 4.2, height: 0.42, drop: 0.42 });
+  navLights(g, { length: L, beam, mastY: sy + 4.4, mastZ: wz, sideY: sy + 2.6 });
+  g.add(wake(beam));
+  return g;
+}
+
+let pennantMat: THREE.MeshStandardMaterial | undefined;
+/** The Steamboat Company's pennant: red, swallow-tailed, R·D·S in white. */
+function pennantMaterial(): THREE.Material {
+  if (pennantMat) return pennantMat;
+  pennantMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide, transparent: true, alphaTest: 0.4 });
+  if (typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = 192;
+    c.height = 48;
+    const x = c.getContext('2d');
+    if (x) {
+      x.fillStyle = '#c8102e';
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo(192, 4);
+      x.lineTo(150, 24);
+      x.lineTo(192, 44);
+      x.lineTo(0, 48);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#ffffff';
+      x.font = '700 30px Georgia, serif';
+      x.textBaseline = 'middle';
+      x.fillText('R·D·S', 12, 25);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      pennantMat.map = t;
+    }
+  }
+  return pennantMat;
+}
+
+/**
+ * A River Dart Steamboat Company motor vessel of the 1960s (Cardiff Castle 1964, Dartmouth Castle 1948 and the
+ * rest): white hull and cabin sides, a black rubbing band, red boot-topping; an open main deck of benches under a
+ * white awning on a pipe frame; a varnished wheelhouse forward on a raised platform; tall ventilators; no funnel;
+ * the R·D·S pennant at the masthead and a Red Ensign aft; tyres along her side for the quays.
+ */
+export function rds1967(length: number, beam: number, seed: number, people = true, name = length >= 29 ? 'CARDIFF CASTLE' : ''): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const big = length >= 24;
+  const h = hull(kit, {
+    length, beam, freeboard: big ? 1.3 : 1.1, draft: big ? 1.4 : 1.1, sheerBow: big ? 0.6 : 0.45, sheerStern: 0.2, stemRake: big ? 1.0 : 0.7, entry: 0.4, transom: 0.6, transomRake: -0.5, sternRise: 0.25,
+    flare: 0.08, bulwark: 0.95, colours: { bottom: K67.antifouling, boot: 0x8a2a1f, topsides: K67.hullWhite, deck: K67.scrubbed, bulwarkInside: K67.hullWhite, stripe: 0x1a1a1a },
+    bootTop: 0.2, stripe: [0.28, 0.16],
+  });
+  const L = length;
+  // A low forward saloon (the bar and the shelter in rain), white sides, varnished windows' frames read as dark.
+  const fz = -0.25 * L;
+  const fl = 0.22 * L;
+  const fy = h.deck(fz);
+  cabin(kit, { z: fz, y: fy, length: fl, width: beam - 1.2, height: 1.9, rFront: 0.9, rBack: 0.2, rake: 0.15, colour: K67.hullWhite, windows: [0.4, 0.85], front: [0.38, 0.88], roof: { overhang: 0.1, thickness: 0.1, colour: 0xd8d4c8 } });
+  // The varnished wheelhouse on the saloon's roof (her flying bridge), windows all round.
+  const wz = fz - fl * 0.18;
+  const wy = fy + 2.0;
+  cabin(kit, { z: wz, y: wy, length: big ? 2.4 : 1.9, width: big ? 2.4 : 2.0, height: 1.7, rFront: 0.4, rBack: 0.2, rake: 0.1, colour: K67.varnish, windows: [0.35, 0.9], front: [0.32, 0.92], roof: { overhang: 0.12, thickness: 0.08, colour: K67.white } });
+  rail(kit, [V(-(beam - 1.4) / 2, wy, fz + fl / 2 - 0.2), V((beam - 1.4) / 2, wy, fz + fl / 2 - 0.2)], 0.9, { spacing: 1.0, colour: K67.white, material: VMAT.paint, r: 0.03 });
+  // The mast on the wheelhouse with the pennant.
+  const mastTop = wy + 1.8 + 3.2;
+  kit.rod(V(0, wy + 1.8, wz + 0.3), V(0, mastTop, wz + 0.3), 0.05, VMAT.paint, K67.varnish, 6);
+  // Ventilators: tall cowls either side abaft the saloon.
+  for (const s of [-1, 1]) {
+    const vz = fz + fl / 2 + 0.9;
+    kit.rod(V(s * 0.9, h.deck(vz), vz), V(s * 0.9, h.deck(vz) + 2.0, vz), 0.14, VMAT.paint, K67.white, 10);
+    kit.add(new THREE.TorusGeometry(0.22, 0.12, 6, 10, Math.PI), VMAT.paint, K67.white, place(s * 0.9, h.deck(vz) + 2.05, vz - 0.12, 0, 0, 0).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)));
+  }
+  // The open deck aft: benches across her, an awning on a pipe frame over most of it.
+  const a0 = fz + fl / 2 + 2.0;
+  const a1 = L / 2 - 1.5;
+  const ay = h.deck((a0 + a1) / 2);
+  const aw = deckHalfOver(h, a0, a1) - 0.3;
+  for (let z = a0 + 0.6, k = 0; z < a1 - 0.4; z += 1.3, k++) {
+    kit.box(2 * aw - 0.8, 0.06, 0.4, VMAT.paint, K67.varnish, 0, ay + 0.45, z);
+    kit.box(2 * aw - 0.8, 0.4, 0.06, VMAT.paint, K67.varnish, 0, ay + 0.7, z + 0.2);
+    if (people) for (let i = 0; i < 3; i++) if ((seed + k * 3 + i) % 3 === 0) addPerson(kit, -aw + 0.9 + i * ((2 * aw - 1.8) / 2), ay, z, 0, seed + k * 7 + i, true);
+  }
+  const top = ay + 2.3;
+  for (const s of [-1, 1]) for (let z = a0; z <= a1 + 0.01; z += (a1 - a0) / 3) kit.rod(V(s * aw, h.sheer(z), z), V(s * aw, top, z), 0.03, VMAT.paint, K67.white, 5);
+  kit.box(2 * aw + 0.2, 0.04, a1 - a0 + 0.3, VMAT.canvas, K67.awning, 0, top + 0.02, (a0 + a1) / 2);
+  // Tyres along her sides for the quay wall, lifebuoys.
+  for (const s of [-1, 1]) {
+    for (let z = -L * 0.12; z < L * 0.4; z += 2.6) kit.add(new THREE.TorusGeometry(0.3, 0.11, 6, 12), VMAT.rubber, undefined, place(s * (h.half(z) + 0.12), h.sheer(z) - 0.6, z, Math.PI / 2));
+    lifebuoy(kit, s * (h.deckHalf(fz) - 0.05), fy + 1.0, fz + fl / 2 + 0.2, s);
+  }
+  ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
+  g.add(kit.build(big ? 'river-cruiser' : 'river-boat'));
+  // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
+  if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.45, drop: 0.35, colour: '#1a1a1a' });
+  // The pennant at the masthead, flying aft.
+  const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());
+  pen.position.set(0, mastTop, wz + 0.3);
+  pen.rotation.y = -Math.PI / 2;
+  pen.name = 'rds-pennant';
+  g.add(pen);
+  navLights(g, { length: L, beam, mastY: mastTop - 0.3, mastZ: wz + 0.3, sideY: wy + 1.0 });
+  g.add(wake(beam));
+  return g;
+}
+
+// ------------------------------------------------------------------ the set
+
+/** The river's boats of June 1967 for TrafficView.models. */
+export const FERRIES_1967: VesselModels = {
+  key: '1967',
+  model(kind: VesselKind, length: number, beam: number, seed: number) {
+    switch (kind) {
+      case 'tug-float':
+        return float1967(length, beam);
+      case 'floating-bridge':
+        return bridge1967();
+      case 'passenger-ferry':
+        return gilbert1967(length, beam, seed);
+      case 'river-cruiser':
+        return rds1967(length, beam, seed);
+      default:
+        return undefined;
+    }
+  },
+  tug: (seed?: number) => tug1967(seed),
+  sync(body, s, slipAhead, dt) {
+    if (s.kind === 'floating-bridge') syncBridge(body, s, slipAhead, dt);
+  },
+  ownCables: ['floating-bridge'],
+};

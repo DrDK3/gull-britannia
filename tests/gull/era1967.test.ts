@@ -26,15 +26,19 @@ describe('the River Dart taken back to 1967', () => {
     expect(then.ferries.some((f) => f.name.includes('Noss'))).toBe(false);
   });
 
-  it('keeps no modern pontoon but the river boats’ landing (until the station pontoon is built)', () => {
+  it('keeps no modern pontoon: only the railway’s station pontoons of 1928 float', () => {
     const floating = then.piers.filter((p) => p.floating);
-    expect(floating.map((p) => p.name)).toEqual(['Riverboat Pontoon']);
+    expect(floating.map((p) => p.name)).toEqual(['Dartmouth station pontoon', 'Kingswear station pontoon']);
     expect(today.piers.filter((p) => p.floating).length).toBeGreaterThan(40);
   });
 
-  it('keeps every fixed pier, Dart Marina’s (a marina since 1965) among them', () => {
-    const fixed = (f: DartFeatures) => f.piers.filter((p) => !p.floating).length;
-    expect(fixed(then)).toBe(fixed(today));
+  it('keeps the fixed jetties, steps and slips, less today’s (src/gull/view/river1967.ts)', () => {
+    const fixed = (f: DartFeatures) => f.piers.filter((p) => !p.floating);
+    // Dart Marina's front walkway and the pier File 4 uses stay; its other arms, the Low Water Landing on its legs,
+    // Kingswear's T-head approach and passenger pier, Noss's modern pier and its marina's walkways, and the walkway
+    // left in mid-river off the North Embankment go.
+    expect(fixed(today).length - fixed(then).length).toBe(26);
+    expect(fixed(then).some((p) => p.name === 'Town Jetty')).toBe(true);
   });
 
   it('thins the moorings and leaves everything else alone', () => {

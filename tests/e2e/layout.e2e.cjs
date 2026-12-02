@@ -142,6 +142,8 @@ function measure() {
     const readout = await page.evaluate(() => document.querySelector('.gb-readout')?.textContent ?? '');
     const height = +(/Height\s*(\d+)\s*m/.exec(readout)?.[1] ?? -1);
     check(`i. ${at}: on the nest the readout gives the roof's height, not zero`, height >= 10 && height <= 25, readout);
+    const place = await page.evaluate(() => document.querySelector('.gb-place')?.textContent ?? '');
+    check(`i. ${at}: the HUD names where the gull is, and the town`, /Dartmouth/.test(place) && !/[{}]/.test(place), place);
 
     // ---------------------------------------------------------------- g. the busiest state
     await page.evaluate(stage);

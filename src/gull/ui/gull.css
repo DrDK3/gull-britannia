@@ -811,6 +811,19 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* Where the gull is: the place's name, and its town. One line, so the plate keeps its height as names change. */
+.gb-place {
+  margin-top: 0.15em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24em;
+}
+
+.gb-place-town {
+  color: var(--hud-ink);
+}
+
 .gb-debug {
   padding: 0.2em 0.6em;
 }

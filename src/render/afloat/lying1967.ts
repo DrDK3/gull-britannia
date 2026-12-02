@@ -1,0 +1,211 @@
+import * as THREE from 'three';
+import { Kit, VMAT, cabin, hull, lifebuoy, place, rail } from '../vessels';
+import { ensign, lettering } from '../traffic';
+import { buildM5Prop } from '../../gull/view/m5props';
+import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
+import { K67, nameOnHull, rds1967 } from './ferries1967';
+
+/**
+ * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
+ * docs/1967/afloat.md): the Duke of Devonshire off Kingswear (File 5's model), the Totnes Castle with her sailing
+ * school's sheds, the Kingswear Castle laid up in Old Mill Creek, a coaster on the buoys, a small tanker at Sandquay,
+ * and two of the Steamboat Company's white boats against Town Jetty. Each is one model, built once; a mission that
+ * draws one of them itself hides ours by name (Mission.hiddenVessels).
+ * Model frame: x starboard, y up (0 the waterline), bow towards -z; placed at (e, n), turned by her heading.
+ */
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/**
+ * A Dart paddler of 1923–24 (34.7 m, 5.3 m in the hull, 8.5 m over the boxes): black hull with a white band at the
+ * deck edge, white paddle-box faces with black slots, black saloon sides, a buff funnel with a black top. Laid up:
+ * no people, no smoke, rust down her sides. `sheds`: the Totnes Castle as the sailing school's accommodation ship, a
+ * big pale two-storey timber shed over her midships and after deck, a funnel stump, no bridge.
+ */
+export function paddler1967(length: number, beamOver: number, sheds: boolean, name = ''): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const hb = Math.min(5.3, beamOver * 0.62);
+  const h = hull(kit, {
+    length, beam: hb, freeboard: 1.2, draft: 1.2, sheerBow: 0.75, sheerStern: 0.35, stemRake: 0.35, entry: 0.42, transom: 0.6, transomRake: 0.3, flare: 0.04, bulwark: 0.8,
+    colours: { bottom: K67.antifouling, boot: 0x3a2a22, topsides: K67.black, deck: 0x6e6252, bulwarkInside: 0xd9d4c6, stripe: 0xd9d4c6 },
+    bootTop: 0.15, stripe: [0.1, 0.0],
+  });
+  const L = length;
+  const deck = h.deck(0);
+  // Rust down her sides from the scuppers.
+  for (const s of [-1, 1]) for (let z = -L * 0.38; z < L * 0.4; z += 2.9) kit.box(0.02, 0.7, 0.18, VMAT.paint, 0x6a3a22, s * (h.half(z) + 0.01), h.sheer(z) - 0.75, z);
+  // The paddle boxes: half-discs outboard either side, white faces with black slots, sponsons fore and aft.
+  const R = 1.9;
+  const axle = 0.75;
+  const outer = beamOver / 2;
+  const boxW = outer - hb / 2 + 0.1;
+  for (const side of [-1, 1]) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-R, 0);
+    shape.absarc(0, 0, R, Math.PI, 0, true);
+    shape.lineTo(-R, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: boxW, bevelEnabled: false, curveSegments: 14 });
+    geo.rotateY(Math.PI / 2);
+    kit.add(geo, VMAT.paint, 0xd9d4c6, place(side > 0 ? hb / 2 - 0.1 : -outer, axle, 0));
+    const xo = side * (outer + 0.01);
+    for (let k = 1; k <= 7; k++) {
+      const a = (k / 8) * Math.PI;
+      kit.rod(V(xo, axle + Math.sin(a) * 0.45, Math.cos(a) * 0.45), V(xo, axle + Math.sin(a) * (R - 0.2), Math.cos(a) * (R - 0.2)), 0.08, VMAT.paint, 0x1a1a1a, 4);
+    }
+    for (const z of [-R - 1.2, R + 1.2]) kit.box(boxW, 0.12, 2.4, VMAT.paint, 0x6e6252, side * (hb / 2 + boxW / 2 - 0.1), deck, z);
+  }
+  if (sheds) {
+    // The school's shed: two storeys of pale boarding over midships and aft, small windows, a felt roof.
+    cabin(kit, { z: L * 0.08, y: deck, length: L * 0.55, width: hb - 0.5, height: 2.4, rFront: 0.05, rBack: 0.05, colour: 0xddd6c2, windows: [0.45, 0.75], roof: { overhang: 0.2, thickness: 0.1, colour: 0x3b3a36 } });
+    cabin(kit, { z: L * 0.12, y: deck + 2.5, length: L * 0.4, width: hb - 0.7, height: 2.1, rFront: 0.05, rBack: 0.05, colour: 0xddd6c2, windows: [0.4, 0.75], roof: { overhang: 0.25, thickness: 0.1, colour: 0x3b3a36 } });
+    kit.add(new THREE.CylinderGeometry(0.55, 0.6, 1.4, 14), VMAT.paint, 0xd2ae62, place(0, deck + 0.7, -L * 0.17));
+    // A gangway ladder over her side and washing on a line: lived in.
+    kit.rod(V(hb / 2, deck + 0.9, -L * 0.3), V(hb / 2 + 1.2, 0.2, -L * 0.3 + 0.8), 0.05, VMAT.paint, 0x6e6252, 4);
+    kit.rod(V(-0.8, deck + 1.9, -L * 0.42), V(-0.8, deck + 1.9, -L * 0.25), 0.01, VMAT.paint, 0xdddddd, 3);
+    for (let k = 0; k < 4; k++) kit.box(0.02, 0.5, 0.5, VMAT.canvas, [0xe8e4da, 0x6b7f99, 0xe8e4da, 0xa33a2a][k]!, -0.8, deck + 1.62, -L * 0.4 + k * 0.6);
+  } else {
+    // Black saloons fore and aft, the bridge across the boxes, the tall raked buff funnel with a black top, a mast.
+    for (const [z, l] of [[-L * 0.2, L * 0.26], [L * 0.19, L * 0.24]] as const) cabin(kit, { z, y: deck, length: l, width: hb - 0.9, height: 2.0, rFront: 0.4, rBack: 0.4, colour: 0x2a2624, windows: [0.4, 0.85], roof: { overhang: 0.2, thickness: 0.1, colour: 0xb9b2a2 } });
+    const by = axle + R + 0.08;
+    kit.box(beamOver, 0.12, 1.4, VMAT.paint, 0x6e6252, 0, by, 0.1);
+    rail(kit, [V(-outer, by, -0.6), V(outer, by, -0.6)], 1.0, { spacing: 1.0, colour: 0xd9d4c6 });
+    const rake = (6 * Math.PI) / 180;
+    kit.add(new THREE.CylinderGeometry(0.58, 0.62, 6.4, 16), VMAT.paint, 0xd2ae62, place(0, deck + 3.4, -2.0, 0, -rake));
+    kit.add(new THREE.CylinderGeometry(0.58, 0.58, 0.9, 16), VMAT.paint, 0x1a1a1a, place(0, deck + 6.9, -2.4, 0, -rake));
+    kit.rod(V(0, deck + 2.1, -L * 0.27), V(0, deck + 8.2, -L * 0.27), 0.08, VMAT.paint, 0x8a6a48, 6);
+    // A tarpaulin over the forward hatch, green with weather.
+    kit.box(2.2, 0.3, 2.6, VMAT.canvas, 0x4a5640, 0, h.deck(-L * 0.38) + 0.15, -L * 0.38);
+  }
+  for (const s of [-1, 1]) lifebuoy(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s);
+  g.add(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'));
+  // Her name in an arc of letters on each paddle box's face: drawn straight across it, black on white.
+  for (const s of [-1, 1]) {
+    const m = lettering(name, 3.2, 0.42, '#1a1a1a', '700 150px Georgia, serif');
+    if (!m) break;
+    m.position.set(s * (outer + 0.04), axle + R * 0.55, 0);
+    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    g.add(m);
+  }
+  // And on her bows.
+  nameOnHull(g, h, name, -L * 0.36, { width: 3.4, height: 0.36, drop: 0.45 });
+  return g;
+}
+
+/**
+ * A North Sea coaster of the 1950s–60s, about 49 m by 8 m, loaded with timber for Totnes: raised forecastle, a long
+ * well deck with two hatches, a mast with derricks between them, the bridge and engine room aft with a short funnel.
+ * Black hull, red bottom, white bridge, buff funnel with a black top (the reference's look; her flag not drawn).
+ */
+export function coaster1967(length: number, beam: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const h = hull(kit, {
+    length, beam, freeboard: 1.3, draft: 3.0, sheerBow: 1.6, sheerStern: 0.9, stemRake: 1.6, entry: 0.32, transom: 0.7, transomRake: -0.8, sternRise: 0.15,
+    flare: 0.06, bulwark: 0.9, colours: { bottom: 0x7a2420, boot: 0x7a2420, topsides: K67.black, deck: 0x6b5a48, bulwarkInside: 0x3a3836, stripe: 0xeeece4 },
+    bootTop: 0.4, stripe: [0.1, 0.0], stations: 30, sections: 12,
+  });
+  const L = length;
+  // The forecastle: a raised deck forward with a windlass.
+  kit.box(beam * 0.78, 1.1, L * 0.12, VMAT.paint, K67.black, 0, h.deck(-L * 0.42) + 0.55, -L * 0.42);
+  kit.box(1.4, 0.5, 0.8, VMAT.paint, 0x3a3836, 0, h.deck(-L * 0.42) + 1.35, -L * 0.42);
+  // Two hatches with tarpaulins, deck timber stacked on them, the mast and derricks between.
+  for (const z of [-L * 0.22, L * 0.04]) {
+    kit.box(beam - 2.4, 0.9, L * 0.17, VMAT.paint, 0x3e4a3a, 0, h.deck(z) + 0.45, z);
+    kit.box(beam - 2.8, 0.8, L * 0.15, VMAT.paint, 0xb89a6a, 0, h.deck(z) + 1.3, z);
+  }
+  const mz = -L * 0.09;
+  kit.rod(V(0, h.deck(mz), mz), V(0, h.deck(mz) + 11, mz), 0.18, VMAT.paint, 0xd8c9a0, 8);
+  for (const d of [-1, 1]) kit.rod(V(0, h.deck(mz) + 1.5, mz), V(0, h.deck(mz) + 7.5, mz + d * 5.5), 0.1, VMAT.paint, 0xd8c9a0, 6);
+  // The bridge and engine room aft: white, two decks, a short funnel, a mast on the bridge.
+  const bz = L * 0.33;
+  const by = h.deck(bz);
+  cabin(kit, { z: bz, y: by, length: L * 0.22, width: beam - 1.0, height: 2.3, rFront: 0.2, rBack: 0.2, colour: 0xeeece4, windows: [0.45, 0.8], roof: { overhang: 0.2, thickness: 0.12, colour: 0xd8d4c8 } });
+  cabin(kit, { z: bz - L * 0.04, y: by + 2.42, length: L * 0.09, width: beam - 1.8, height: 2.0, rFront: 0.15, rBack: 0.15, colour: 0xeeece4, windows: [0.4, 0.85], front: [0.35, 0.88], roof: { overhang: 0.3, thickness: 0.1, colour: 0xd8d4c8 } });
+  kit.add(new THREE.CylinderGeometry(0.75, 0.85, 2.6, 14), VMAT.paint, K67.buff, place(0, by + 3.7, bz + L * 0.06));
+  kit.add(new THREE.CylinderGeometry(0.76, 0.76, 0.6, 14), VMAT.paint, 0x1a1a1a, place(0, by + 5.3, bz + L * 0.06));
+  kit.rod(V(0, by + 4.5, bz - L * 0.04), V(0, by + 8.5, bz - L * 0.04), 0.07, VMAT.paint, 0xeeece4, 6);
+  for (const s of [-1, 1]) lifebuoy(kit, s * (beam / 2 - 0.6), by + 3.2, bz - L * 0.02, s);
+  ensign(g, kit, 0, h.sheer(L / 2 - 0.4), L / 2 - 0.5);
+  g.add(kit.build('coaster'));
+  return g;
+}
+
+/**
+ * A small coastal tanker with fuel for the College, about 40 m by 7.5 m: a low hull, the deck trunk and its pipework
+ * and catwalk forward, the bridge and funnel aft. Black hull, white bridge, a buff funnel (her company's band not drawn).
+ */
+export function tanker1967(length: number, beam: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const h = hull(kit, {
+    length, beam, freeboard: 0.9, draft: 2.6, sheerBow: 1.1, sheerStern: 0.5, stemRake: 1.3, entry: 0.32, transom: 0.7, transomRake: -0.7, sternRise: 0.15,
+    flare: 0.05, bulwark: 0.3, colours: { bottom: 0x7a2420, boot: 0x7a2420, topsides: K67.black, deck: 0x5a3a2a, bulwarkInside: 0x3a3836 },
+    bootTop: 0.3, stations: 30, sections: 12,
+  });
+  const L = length;
+  // The trunk along her middle, the pipes along it, the catwalk above, the valves.
+  const t0 = -L * 0.36;
+  const t1 = L * 0.18;
+  kit.box(beam * 0.55, 0.7, t1 - t0, VMAT.paint, 0x5a3a2a, 0, h.deck(0) + 0.35, (t0 + t1) / 2);
+  for (const x of [-1.6, -1.3, 1.3]) kit.rod(V(x, h.deck(0) + 0.25, t0), V(x, h.deck(0) + 0.25, t1), 0.08, VMAT.paint, 0x2b2b2b, 5);
+  kit.box(0.9, 0.06, t1 - t0, VMAT.paint, 0x6b6560, 0, h.deck(0) + 2.0, (t0 + t1) / 2);
+  for (let z = t0; z <= t1; z += 3) kit.rod(V(0, h.deck(0) + 0.7, z), V(0, h.deck(0) + 2.0, z), 0.05, VMAT.paint, 0x6b6560, 4);
+  for (let z = t0 + 2; z < t1; z += 4.5) kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.25, 8), VMAT.paint, 0xb0402a, place(-1.3, h.deck(0) + 0.9, z));
+  // Bridge and funnel aft, a short mast forward.
+  const bz = L * 0.34;
+  const by = h.deck(bz);
+  cabin(kit, { z: bz, y: by, length: L * 0.2, width: beam - 1.0, height: 2.2, rFront: 0.2, rBack: 0.2, colour: 0xeeece4, windows: [0.45, 0.8], roof: { overhang: 0.2, thickness: 0.1, colour: 0xd8d4c8 } });
+  cabin(kit, { z: bz - L * 0.04, y: by + 2.3, length: L * 0.08, width: beam - 1.8, height: 1.9, rFront: 0.15, rBack: 0.15, colour: 0xeeece4, windows: [0.4, 0.85], front: [0.35, 0.88], roof: { overhang: 0.25, thickness: 0.1, colour: 0xd8d4c8 } });
+  kit.add(new THREE.CylinderGeometry(0.6, 0.7, 2.2, 14), VMAT.paint, K67.buff, place(0, by + 3.4, bz + L * 0.06));
+  kit.add(new THREE.CylinderGeometry(0.61, 0.61, 0.5, 14), VMAT.paint, 0x1a1a1a, place(0, by + 4.75, bz + L * 0.06));
+  kit.rod(V(0, h.deck(-L * 0.4), -L * 0.4), V(0, h.deck(-L * 0.4) + 6, -L * 0.4), 0.08, VMAT.paint, 0xeeece4, 6);
+  ensign(g, kit, 0, h.sheer(L / 2 - 0.4), L / 2 - 0.5);
+  g.add(kit.build('tanker'));
+  return g;
+}
+
+function modelOf(kind: LyingKind, length: number, beam: number, seed: number, name: string): THREE.Group {
+  switch (kind) {
+    case 'duke': {
+      // File 5's model of her, with her name; its y = 0 is her waterline.
+      return buildM5Prop({ id: 'duke', kind: 'paddle_steamer', pos: { e: 0, n: 0, h: 0 }, yaw: 0, data: { name: 'DUKE OF DEVONSHIRE' } });
+    }
+    case 'paddler-laid-up':
+      return paddler1967(length, beam, false, 'KINGSWEAR CASTLE');
+    case 'paddler-sheds':
+      return paddler1967(length, beam, true, 'TOTNES CASTLE');
+    case 'coaster':
+      return coaster1967(length, beam);
+    case 'tanker':
+      return tanker1967(length, beam);
+    case 'river-boat':
+      return rds1967(length, beam, seed, false, name);
+  }
+}
+
+/** The vessels lying still, each by her name (FIXED_AFLOAT_1967), for the scene's floating group. */
+export class Lying1967 {
+  readonly group = new THREE.Group();
+  private readonly byName = new Map<string, THREE.Object3D>();
+
+  constructor() {
+    this.group.name = 'lying-1967';
+    FIXED_AFLOAT_1967.forEach((b, i) => {
+      const m = modelOf(b.kind, b.length, b.beam, 17 + i * 5, b.id.toUpperCase());
+      m.name = `lying:${b.id}`;
+      m.position.set(b.e, 0, -b.n);
+      m.rotation.y = -b.heading;
+      m.traverse((o) => {
+        if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+      });
+      this.group.add(m);
+      this.byName.set(b.name, m);
+    });
+  }
+
+  /** Hide those a mission draws itself (or does not want), by name: the Duke in File 5, the river boats at night. */
+  hide(names: readonly string[] | undefined): void {
+    for (const [n, m] of this.byName) m.visible = !names?.includes(n);
+  }
+}

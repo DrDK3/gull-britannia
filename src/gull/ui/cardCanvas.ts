@@ -64,7 +64,9 @@ export async function drawCard(subject: CardSubject): Promise<{ canvas: HTMLCanv
   const canvas = document.createElement('canvas');
   canvas.width = CARD_W;
   canvas.height = CARD_H;
-  const ctx = canvas.getContext('2d');
+  // Drawn in memory, not on the graphics card: the card is read straight back as a picture, and on a slow graphics
+  // card that reading would wait behind the town's frames (a minute, on a software renderer).
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('This browser cannot draw the card.');
   const measure: Measure = (t, f) => {
     ctx.font = css(f);

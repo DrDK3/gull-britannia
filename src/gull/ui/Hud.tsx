@@ -91,8 +91,8 @@ export function Speaker({ name }: { name: string }) {
 /**
  * The HUD in play. Every box has a fixed slot in one grid, so no two can meet (gull.css, "the HUD"):
  *
- *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed; under it
- *                 the wind mark, when the wind matters
+ *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed, and the
+ *                 name of the place it is over; under it the wind mark, when the wind matters
  *   top centre    the watch: the operation's clock and the alert ladder; under it the stamp (one alert or banner)
  *   top right     orders, and under them the feed of small events (three at most)
  *   bottom        the prompt (one instruction), and under it the radio (one line)
@@ -140,6 +140,13 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
             <div className="gb-readout">
               Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
             </div>
+            {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
+            {h.place && (
+              <div className="gb-place" data-place={h.place.id}>
+                <span aria-hidden="true">⌖</span> <b>{h.place.name}</b>
+                {h.place.town && <span className="gb-place-town"> · {h.place.town}</span>}
+              </div>
+            )}
           </div>
           {h.wind && <WindMark w={h.wind} />}
           {st.debug && (

@@ -136,6 +136,36 @@ async function still(page, fn) {
 }
 
 /**
+ * Reload the page. The picture is stopped first: on a software renderer a frame holds the page's main thread for
+ * seconds, and a navigation waits its turn behind it. If a reload does not go through it is tried again, and the
+ * log says how long the page took to answer, so a failure tells something.
+ */
+async function reload(page, ms = 120000) {
+  for (let attempt = 1; ; attempt++) {
+    const t0 = Date.now();
+    const stopped = await Promise.race([
+      page
+        .evaluate(() => {
+          const g = window.__gull?.game;
+          if (g) cancelAnimationFrame(g.raf);
+          return true;
+        })
+        .catch(() => false),
+      new Promise((r) => setTimeout(() => r(false), 30000)),
+    ]);
+    const answered = Date.now() - t0;
+    try {
+      await page.reload({ waitUntil: 'commit', timeout: ms });
+      if (attempt > 1) console.log(`note: the reload went through on try ${attempt}`);
+      return;
+    } catch (e) {
+      console.log(`note: reload ${attempt} did not go through in ${ms} ms (the page ${stopped ? `stopped its picture in ${answered} ms` : 'did not answer in 30 s'}): ${String(e.message).split('\n')[0]}`);
+      if (attempt >= 3) throw e;
+    }
+  }
+}
+
+/**
  * An axe-core scan as a check: "<prefix> <name>: no serious or critical violation" (prefix "h." by default), the
  * picture held still while it runs.
  * `check` is the suite's tally.
@@ -178,4 +208,4 @@ const sheetIs = (page, kind) =>
     15000,
   );
 
-module.exports = { launch, openGame, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, scanner, sheet, sheetIs };
+module.exports = { launch, openGame, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };

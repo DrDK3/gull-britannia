@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, place } from './vessels';
 import { vaneYaw, windexGeometry } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
+// Gull Britannia: the moored fleet of June 1967 (src/render/afloat/fleet1967.ts).
+import { MAST_TOP_1967, VARIANTS_1967, burgeeGeometry } from './afloat/fleet1967';
 
 /**
  * Boats lying still: in the marinas, alongside the river's pontoons and on the trot moorings. Hundreds of
@@ -156,14 +158,20 @@ export class BerthedFleet {
   /** Each vane's wind (where it comes from, rad; speed, m/s), read at most every VANE_READ_S. */
   private vaneWind: { fromDir: number; speed: number }[] = [];
   private vaneReadAt = -Infinity;
+  /** Gull Britannia: the variants drawn (today's or 1967's) and where their mastheads are. */
+  private readonly variants: typeof VARIANTS;
+  private readonly mastTop: { y: number; z: number };
 
   /**
    * @param capacity most boats at once; `nearRange` (m): detailed models within it (fewer on a software
    * renderer), plain ones out to `farRange`.
    */
-  constructor(capacity: number, private readonly nearRange = 420, private readonly farRange = 3000) {
+  constructor(capacity: number, private readonly nearRange = 420, private readonly farRange = 3000, era?: '1967') {
     this.group.name = 'berthed-boats';
-    for (const [vi, v] of VARIANTS.entries()) {
+    // Gull Britannia: in 1967 the period's wooden boats, a burgee at the masthead instead of a windex.
+    this.variants = era === '1967' ? VARIANTS_1967 : VARIANTS;
+    this.mastTop = era === '1967' ? MAST_TOP_1967 : MAST_TOP;
+    for (const [vi, v] of this.variants.entries()) {
       const g = v.make();
       const meshes: THREE.InstancedMesh[] = [];
       for (const c of g.children) {
@@ -189,7 +197,7 @@ export class BerthedFleet {
       return im;
     };
     this.far = { yacht: farMesh('yacht'), motor: farMesh('motor') };
-    this.vanes = new THREE.InstancedMesh(windexGeometry(), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6, side: THREE.DoubleSide }), capacity);
+    this.vanes = new THREE.InstancedMesh(era === '1967' ? burgeeGeometry() : windexGeometry(), new THREE.MeshStandardMaterial({ color: era === '1967' ? 0xa3202a : 0x1a1a1a, roughness: 0.6, side: THREE.DoubleSide }), capacity);
     this.vanes.count = 0;
     this.vanes.frustumCulled = false;
     this.vanes.name = 'berthed-vanes';
@@ -243,7 +251,7 @@ export class BerthedFleet {
     const top = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
     const mv = new THREE.Matrix4();
-    const variantsOf = { yacht: VARIANTS.flatMap((v, i) => (v.kind === 'yacht' ? [i] : [])), motor: VARIANTS.flatMap((v, i) => (v.kind === 'motor' ? [i] : [])) };
+    const variantsOf = { yacht: this.variants.flatMap((v, i) => (v.kind === 'yacht' ? [i] : [])), motor: this.variants.flatMap((v, i) => (v.kind === 'motor' ? [i] : [])) };
     const r2 = this.nearRange * this.nearRange;
     const f2 = this.farRange * this.farRange;
     for (const s of this.slots) {
@@ -264,7 +272,7 @@ export class BerthedFleet {
         for (const im of this.near[v]!) im.setMatrixAt(counts[v]!, m);
         counts[v]!++;
         if (s.kind === 'yacht') {
-          top.set(0, MAST_TOP.y, MAST_TOP.z).applyMatrix4(m);
+          top.set(0, this.mastTop.y, this.mastTop.z).applyMatrix4(m);
           this.vanes.setMatrixAt(vaneCount++, mv.compose(top, qv, one));
           tops.push({ x: top.x, y: top.y, z: top.z, n: s.n, e: s.e });
         }
