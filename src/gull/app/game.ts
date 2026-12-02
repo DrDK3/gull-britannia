@@ -56,7 +56,9 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 const DT = STEP;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
-export const PLAY_BOUNDS = { eMin: -1150, eMax: 550, nMin: -750, nMax: 1350 };
+// handoff: m6. To the harbour mouth: past Dartmouth Castle to the edge of the baked town (e 600) and a little beyond it
+// over the water (the scene's own terrain), and down to n −820, so that File 6's boom and the castle can be flown round.
+export const PLAY_BOUNDS = { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 };
 /** Collision grids: 2 m over the play area, 0.5 m over the old town and the quays. */
 export const CAPTURE_AREAS: CaptureArea[] = [
   { e0: -1200, n0: -800, e1: 600, n1: 1400, cell: 2, ss: 2 },
@@ -477,7 +479,8 @@ export class GullGame {
   }
 
   epochMs(): number {
-    return this.startEpoch + this.time * 1000;
+    // handoff: m6. A file at dusk may let its sky run faster than the operation's clock (Mission.skyRate).
+    return this.startEpoch + this.time * 1000 * (this.mission?.skyRate ?? 1);
   }
 
   private sceneWeather() {
@@ -1227,6 +1230,8 @@ export class GullGame {
       const at = v.toScene(pose.e, pose.n, grounded ? pose.h - 0.13 : floating ? wl + 0.06 : pose.h);
       const flatSpeed = Math.hypot(g.vel.e, g.vel.n);
       this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.flapping, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
+      // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
+      if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();

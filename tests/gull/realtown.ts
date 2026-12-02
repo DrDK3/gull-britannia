@@ -39,5 +39,5 @@ function grids(): Grid[] {
 
 /** A fresh world on the baked town (missions add their own solids to it), at Mission 1's water level. */
 export function realTown(waterLevel = WATER): World {
-  return new World({ grids: grids(), waterLevel, bounds: { eMin: -1150, eMax: 550, nMin: -750, nMax: 1350 } });
+  return new World({ grids: grids(), waterLevel, bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 } });
 }

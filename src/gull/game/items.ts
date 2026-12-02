@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -33,6 +33,8 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   potato: { name: 'Potato', food: 10, bonus: 15, bonusName: 'Soviet Navy potato', heldScale: 0.8 },
   // File 5: the week's post to Rostock, on microfilm, in a brass canister on a dachshund's collar.
   film: { name: 'Microfilm canister', mission: true, shiny: true, heldScale: 0.9 },
+  // File 6: Private Borovsky's leave warrant, signed by the Marshal, from the Colonel's in-tray.
+  warrant: { name: 'Leave warrant', mission: true, heldScale: 0.5 },
 };
 
 export class Item {

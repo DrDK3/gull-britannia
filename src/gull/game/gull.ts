@@ -413,8 +413,11 @@ export class Gull {
     this.scouting = ctl.scout && this.mode !== Mode.Tumble;
     // handoff: m5. Standing on something that has moved this step (a ferry's deck), the gull goes with it.
     if (this.mode === Mode.Ground && this.riding) {
-      const d = this.riding.delta;
-      if (d.e || d.n || d.h) this.pos = add(this.pos, d);
+      // handoff: m6. And round with it, if it turned (a boat following the river).
+      if (world.platformMoved(this.riding)) {
+        this.pos = world.carried(this.riding, this.pos);
+        if (this.riding.turn) this.yaw += this.riding.turn.yaw;
+      }
     }
     switch (this.mode) {
       case Mode.Ground:
@@ -1022,9 +1025,9 @@ export class Gull {
     // handoff: m5. Coming in to land on something that moves: the spot moves on with it, and the glide follows.
     if (world?.platforms.length) {
       const pl = world.platformAt(s.to.e, s.to.n, s.to.h - RADIUS - 0.03, 0.12);
-      if (pl && (pl.delta.e || pl.delta.n || pl.delta.h)) {
-        s.to = add(s.to, pl.delta);
-        s.ctrl = add(s.ctrl, pl.delta);
+      if (pl && world.platformMoved(pl)) {
+        s.to = world.carried(pl, s.to);
+        s.ctrl = world.carried(pl, s.ctrl);
       }
     }
     s.t = Math.min(1, s.t + dt / s.dur);

@@ -46,7 +46,7 @@ export const OFFENCE_NOTE = 0.45;
 export const ODD_SUSPICION_CAP = 60;
 
 /** 'glass': binoculars at the eyes (a spotter, spotter.ts); 'flail': up to the knee in mud, or worse. */
-export type GuardAnim = 'idle' | 'sip' | 'outrage' | 'scrub' | 'shoo' | 'look_up' | 'look_around' | 'point' | 'throw' | 'salute' | 'march' | 'read' | 'attention' | 'stretch' | 'glass' | 'flail';
+export type GuardAnim = 'idle' | 'sip' | 'outrage' | 'scrub' | 'shoo' | 'look_up' | 'look_around' | 'point' | 'throw' | 'salute' | 'march' | 'read' | 'attention' | 'stretch' | 'glass' | 'flail' | 'sit';
 
 /** A sound a person makes that others may hear. */
 export type NoiseKind = 'shout' | 'whistle' | 'call' | 'clatter';
