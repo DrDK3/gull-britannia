@@ -87,7 +87,8 @@ export const PERIOD_PAINT = {
 } as const;
 
 const P = PERIOD_PAINT;
-const CAR_PAINTS = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.ermineWhite, P.goodwoodGreen, P.ambassadorBlue, P.beige, P.black, P.pearlGrey, P.primrose, P.maroon];
+/** The paints a private car wears. */
+export const CAR_PAINTS: readonly number[] = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.ermineWhite, P.goodwoodGreen, P.ambassadorBlue, P.beige, P.black, P.pearlGrey, P.primrose, P.maroon];
 
 const info = (id: VehicleId, name: string, kind: VehicleKind, L: number, W: number, H: number, weight: number, paints: readonly number[] = CAR_PAINTS): VehicleInfo => ({ id, name, kind, L, W, H, weight, paints });
 
