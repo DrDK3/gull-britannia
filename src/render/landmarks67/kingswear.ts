@@ -190,7 +190,7 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     const n = q.p.n + q.rn * w;
     const y = platformTop(s);
     const F = new Front([e - Math.sin(q.h) * 2.9, n - Math.cos(q.h) * 2.9], [e + Math.sin(q.h) * 2.9, n + Math.cos(q.h) * 2.9]);
-    for (const u of [0.5, 5.3]) F.box(kit, u, y, 0, 0.12, 2.65, 0.12, C.post);
+    for (const u of [0.04, 5.76]) F.box(kit, u, y, 0, 0.12, 2.65, 0.12, C.post); // at the ends, clear of the lettering
     F.box(kit, 2.9, y + 1.62, 0, 5.6, 1.04, 0.008, C.trim);
     signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 5.4, h: 0.88 }, m: F.m(2.9, y + 2.14, 0), twoSided: true });
   }
