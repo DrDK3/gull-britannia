@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Kit as LKit } from './landmarks';
-import { Kit, VMAT, hull, outboard, place } from './vessels';
+import { Kit, VMAT, hull, place } from './vessels';
 import type { QuayWall } from '../sim/env/quays';
 import { BANK_ODN, hullSamples, hullsOverlap } from '../gull/view/river1967';
 
@@ -9,8 +9,8 @@ import { BANK_ODN, hullSamples, hullsOverlap } from '../gull/view/river1967';
  * 'The Boat Float', as quoted in search results: reclaimed land on its north, west and south sides, the Embankment of
  * about 1889 its east side; docs/SOURCES.md V14). As the owner's photographs of 12 Nov 2026 show it: stone walls
  * green with weed below high water, iron ladders down them, black railings along the top, the arch under the
- * Embankment that lets the tide in and out, and the basin full of small boats - launches and dinghies under blue and
- * grey covers - lying close along the walls, afloat at high water and on the mud at low.
+ * Embankment that lets the tide in and out, and the basin full of small boats - launches and dinghies under canvas
+ * covers (Gull Britannia: 1967's wooden boats) - lying close along the walls, afloat at high water and on the mud at low.
  *
  * The walls are the town's quay walls inside the basin (src/sim/env/quays.ts); the boats, the railing, the ladders
  * and the arch are added here. Where the arch is (its north-east corner) is judged from the photographs, and the
@@ -104,36 +104,38 @@ const SMALL_BOATS: { length: number; beam: number; kind: 'launch' | 'dinghy' | '
   { length: 3.2, beam: 1.4, kind: 'dinghy' },
   { length: 6.0, beam: 2.3, kind: 'cuddy' },
 ];
-const COVERS = [0x2a4f8a, 0x3a6cb0, 0x59646d, 0x1f3550, 0x8a2f2f];
+// Gull Britannia: 1967's canvas: buff, tan and dark green (docs/1967/afloat.md); no blue plastic covers.
+const COVERS = [0xc9b98f, 0x9c8a62, 0x3b4a3a, 0xb7a57a, 0x5a5440];
+/** Gull Britannia: painted and varnished wooden hulls of the 1960s: white, varnish, dark green, red-brown, dark blue. */
+const HULLS = [0xeeece4, 0x8a5a32, 0x3b5d3a, 0xeeece4, 0x6b2a20, 0x1f3550, 0x8a5a32];
 
-/**
- * Gull Britannia: the middle of the basin, where the Dorothy May lies in every file (src/gull/game/m1.ts) and File 3
- * lays its twelve boats in three rows (src/gull/game/m3.ts ANNEX_A): no wall boat reaches into it.
- */
 const KEEP_CLEAR = [{ id: 'middle', e: -314.5, n: 392, heading: Math.PI / 2, length: 30, beam: 31 }];
 
-/** A small boat lying in the basin: an open launch with an outboard and a cover, a dinghy, or a small cuddy cruiser. */
+/** A small boat lying in the basin: an open launch under a cover, a clinker dinghy, or a small cuddy launch. */
 function smallBoat(i: number): THREE.Group {
+  // Gull Britannia: wooden boats of 1967, round-bilged and painted or varnished, with the lands of clinker planking
+  // on the dinghies and launches, canvas covers, a varnished cuddy (no glass-fibre, no blue covers).
   const spec = SMALL_BOATS[i % SMALL_BOATS.length]!;
   const kit = new Kit();
-  const hullColour = i % 5 === 3 ? 0x2b5e8f : i % 7 === 5 ? 0x9b2b2b : 0xf2f1ec;
+  const hullColour = HULLS[i % HULLS.length]!;
   const h = hull(kit, {
-    length: spec.length, beam: spec.beam, freeboard: 0.55, draft: 0.3, sheerBow: 0.18, stemRake: 0.35, entry: 0.42, transom: 0.85, deadrise: 0.3, chine: true,
-    colours: { bottom: 0x7a2420, boot: 0x1d1f22, topsides: hullColour, deck: 0xd9d6cc }, stations: 12, sections: 6,
-  }, VMAT.gloss);
+    length: spec.length, beam: spec.beam, freeboard: 0.55, draft: 0.35, sheerBow: 0.2, sheerStern: 0.06, stemRake: 0.25, entry: 0.42, transom: 0.7, deadrise: 0.35,
+    colours: { bottom: 0x7a2420, boot: 0x1d1f22, topsides: hullColour, deck: 0xb59d78, stripe: 0xb08a5a }, stripe: [0.08, 0], stations: 12, sections: 6,
+  });
   const cover = COVERS[i % COVERS.length]!;
   const L = spec.length;
+  if (spec.kind !== 'cuddy') for (const sd of [-1, 1]) for (const y of [0.18, 0.34]) kit.box(0.02, 0.02, L * 0.8, VMAT.paint, 0x3a2a1a, sd * (spec.beam / 2 - 0.06), y, 0);
   if (spec.kind === 'dinghy') {
     for (const z of [-0.3, 0.6]) kit.box(spec.beam - 0.35, 0.05, 0.25, VMAT.paint, 0xb08a5a, 0, h.deck(z) + 0.25, z);
+    for (const sd of [-1, 1]) kit.box(0.06, 0.04, 2.2, VMAT.paint, 0xb08a5a, sd * 0.25, h.deck(0) + 0.32, 0.1);
   } else if (spec.kind === 'launch') {
-    // A cover over the open boat, a little peaked, and the outboard tilted up on the transom.
+    // A canvas cover over the open boat, a little peaked; a small inboard's exhaust at the transom.
     kit.add(new THREE.CapsuleGeometry(spec.beam * 0.44, L * 0.5, 2, 8).rotateX(Math.PI / 2).scale(1, 0.3, 1), VMAT.canvas, cover, place(0, h.deck(0) + 0.1, 0.1));
-    outboard(kit, 0, h.deck(L / 2), L / 2 - 0.1);
+    kit.box(0.12, 0.12, 0.2, VMAT.paint, 0x2b2b2b, 0.3, h.deck(L / 2) - 0.25, L / 2 - 0.05);
   } else {
-    kit.box(spec.beam - 0.6, 0.6, L * 0.35, VMAT.gloss, 0xf2f1ec, 0, h.deck(-0.4) + 0.3, -0.4);
-    kit.box(spec.beam - 0.7, 0.22, L * 0.25, VMAT.glass, undefined, 0, h.deck(-0.4) + 0.55, -0.6);
+    kit.box(spec.beam - 0.6, 0.6, L * 0.35, VMAT.paint, 0x8a5a32, 0, h.deck(-0.4) + 0.3, -0.4);
+    kit.box(spec.beam - 0.5, 0.06, L * 0.37, VMAT.paint, 0xe9e4d6, 0, h.deck(-0.4) + 0.62, -0.4);
     kit.add(new THREE.CapsuleGeometry(spec.beam * 0.38, L * 0.22, 2, 8).rotateX(Math.PI / 2).scale(1, 0.3, 1), VMAT.canvas, cover, place(0, h.deck(1) + 0.08, L * 0.28));
-    outboard(kit, 0, h.deck(L / 2), L / 2 - 0.1);
   }
   const g = new THREE.Group();
   g.add(kit.build('boatfloat-boat'));

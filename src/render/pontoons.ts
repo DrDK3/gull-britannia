@@ -350,6 +350,22 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
   inst(fixed, new THREE.CylinderGeometry(0.2, 0.22, 1, 8), pileMat, guidePiles, 'pontoon-piles');
   inst(floating, new THREE.TorusGeometry(0.26, 0.04, 6, 14).rotateX(Math.PI / 2), steelMat, hoops, 'pontoon-hoops');
   inst(fixed, new THREE.CylinderGeometry(0.15, 0.17, 1, 8), pileMat, jettyPiles, 'jetty-piles');
+  // Gull Britannia: weed on the piles, green-brown from their feet up to about half-tide-and-a-bit (1 m ODN; E).
+  const WEED_TOP = 1.0;
+  const weed: THREE.Matrix4[] = [];
+  const P = new THREE.Vector3();
+  const S = new THREE.Vector3();
+  const Qn = new THREE.Quaternion();
+  for (const [list, r] of [[guidePiles, 0.235], [jettyPiles, 0.185]] as const) {
+    for (const m of list) {
+      m.decompose(P, Qn, S);
+      const foot = P.y - S.y / 2;
+      const top = Math.min(WEED_TOP, P.y + S.y / 2);
+      if (top - foot < 0.2) continue;
+      weed.push(new THREE.Matrix4().compose(new THREE.Vector3(P.x, (foot + top) / 2, P.z), Qn, new THREE.Vector3(r, top - foot, r)));
+    }
+  }
+  inst(fixed, new THREE.CylinderGeometry(1, 1.05, 1, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0x4a5a3a, roughness: 1 }), weed, 'pile-weed');
   for (const g of gangways) fixed.add(g.mesh);
 
   let lastLevel = NaN;

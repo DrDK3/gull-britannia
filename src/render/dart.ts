@@ -959,6 +959,12 @@ export class DartScene {
     const buoys = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }), count);
     buoys.name = 'moorings';
     buoys.frustumCulled = false;
+    // handoff: (afloat) 1967's mooring buoys, painted black, red or white (docs/1967/afloat.md, an assumption).
+    if (this.input.era === '1967') {
+      const pick = [0x1c1d1f, 0xeeece4, 0xa3202a, 0x1c1d1f, 0xeeece4];
+      const c = new THREE.Color();
+      for (let i = 0; i < count; i++) buoys.setColorAt(i, c.setHex(pick[(i * 7 + (i >> 2)) % pick.length]!));
+    }
     this.floating.add(buoys);
     return buoys;
   }
@@ -1087,7 +1093,9 @@ export class DartScene {
         g.add(yellow, black, c1, c2);
         top = 2.95;
       } else {
-        const hex = colour === 'green' ? 0x1f8f3a : colour === 'yellow' ? 0xf2c21b : 0xc0282d;
+        // handoff: (afloat) before 1977 the UK's starboard-hand buoys were black, not green (docs/1967/afloat.md; an
+        // assumption until a 1960s chart 2253 is seen).
+        const hex = colour === 'green' ? (this.input.era === '1967' ? 0x1b1d20 : 0x1f8f3a) : colour === 'yellow' ? 0xf2c21b : 0xc0282d;
         const body = shape === 'cone'
           ? new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 16), mat(hex))
           : shape === 'can'

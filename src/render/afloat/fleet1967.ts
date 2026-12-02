@@ -41,6 +41,13 @@ function dinghy(kit: Kit, z: number, colour: number): void {
   kit.rod(V(0, 0.4, z - 1.4), V(0, 0.3, z - 3.2), 0.012, VMAT.paint, 0xc9b98f, 3);
 }
 
+/** A small Red Ensign on a staff at her stern, hanging aft (its canton a dark corner at this size). */
+function ensignAft(kit: Kit, y: number, z: number): void {
+  kit.rod(V(0, y, z), V(0, y + 1.0, z + 0.25), 0.015, VMAT.paint, SPAR, 4);
+  kit.box(0.015, 0.32, 0.55, VMAT.canvas, 0xc8102e, 0, y + 0.78, z + 0.55);
+  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0x1f2a5a, 0, y + 0.86, z + 0.42);
+}
+
 /** The rig at rest: a varnished mast, boom with the furled main under its cover, forestay and shrouds, a bowsprit. */
 function rig(kit: Kit, deckY: number, mz: number, cover: number, opts: { bowsprit?: boolean; stemZ: number; stemY: number; sternZ: number; sternY: number; half: number }): void {
   const top = MAST_TOP_1967.y;
@@ -76,6 +83,7 @@ function cutter(topsides: number, bottom: number, cover: number, tender?: number
   kit.box(1.2, 0.18, 1.4, VMAT.paint, MAHOGANY, 0, h.deck(L * 0.28) + 0.09, L * 0.28);
   kit.rod(V(0, h.deck(L * 0.36) + 0.3, L * 0.36), V(0, h.deck(L * 0.36) + 0.4, L * 0.22), 0.03, VMAT.paint, SPAR, 4);
   rig(kit, h.deck(-0.17 * L), -0.14 * L, cover, { bowsprit: true, stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L) });
+  ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.3);
   if (tender !== undefined) dinghy(kit, L / 2 + 3.2, tender);
   return kit.build('cutter-1967');
 }
@@ -97,6 +105,7 @@ function sloop(topsides: number, bottom: number, cover: number, roof: number, te
   kit.box(0.08, 1.2, 0.5, VMAT.paint, bottom, 0, -0.1, L / 2 + 0.35);
   kit.rod(V(0, h.sheer(L / 2) + 0.1, L / 2 + 0.3), V(0, h.deck(L * 0.3) + 0.45, L * 0.3), 0.03, VMAT.paint, SPAR, 4);
   rig(kit, h.deck(-0.17 * L), -0.14 * L, cover, { stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L) });
+  ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.5);
   if (tender !== undefined) dinghy(kit, L / 2 + 3.0, tender);
   return kit.build('sloop-1967');
 }
@@ -117,6 +126,7 @@ function launch(topsides: number, tender?: number): THREE.Group {
   // Cockpit seats and a short mast for her lights.
   kit.box(beam - 0.9, 0.35, 0.5, VMAT.paint, MAHOGANY, 0, h.deck(L * 0.36) + 0.18, L * 0.36);
   kit.rod(V(0, cy + 1.16, cz - cl * 0.2), V(0, cy + 2.4, cz - cl * 0.2), 0.03, VMAT.paint, SPAR, 4);
+  ensignAft(kit, h.sheer(L / 2 - 0.2), L / 2 - 0.2);
   if (tender !== undefined) dinghy(kit, L / 2 + 3.0, tender);
   return kit.build('launch-1967');
 }
@@ -139,6 +149,7 @@ function motorSailer(topsides: number): THREE.Group {
   kit.add(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 5), VMAT.paint, SPAR, place(0, md + 1.2, mz + 1.6, 0, Math.PI / 2));
   kit.add(new THREE.CapsuleGeometry(0.17, 2.6, 2, 6).scale(0.85, 1, 1.2), VMAT.canvas, 0xa0522d, place(0, md + 1.4, mz + 1.55, 0, Math.PI / 2));
   kit.rod(V(0, h.sheer(-L / 2 + 0.2), -L / 2 + 0.3), V(0, md + 6.6, mz), 0.012, VMAT.paint, RIGGING, 3);
+  ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.3);
   return kit.build('motor-sailer-1967');
 }
 
