@@ -109,7 +109,7 @@ export interface HudState {
    * The wind mark, when the wind matters (above 6 knots, and always in free flight): its speed at the gull (knots), its
    * name, where it comes from relative to the view (rad; 0 ahead, positive from the right), and a gust on its way.
    */
-  wind?: { kn: number; word: string; fromRel: number; gustIn?: number; gustKn?: number };
+  wind?: { kn: number; word: string; sheltered?: boolean; fromRel: number; gustIn?: number; gustKn?: number };
 }
 
 /** The wind mark is shown above this (knots), and always in free flight. */
@@ -1422,7 +1422,7 @@ export class GullGame {
     const spec = world.windSpec;
     if (spec && (m.id === 'free' || spec.speed / KNOT > WIND_MARK_KN)) {
       const r = readWind(world, g.pos, g.vel, g.yaw);
-      if (r) wind = { kn: r.kn, word: r.word, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
+      if (r) wind = { kn: r.kn, word: r.word, sheltered: r.sheltered, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
     }
     // A gust coming is heard as well as seen: a swelling rush as the cue goes up.
     const gusting = wind?.gustIn !== undefined;

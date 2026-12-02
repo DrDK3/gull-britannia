@@ -33,7 +33,9 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
   const kn = Math.round(w.kn);
   const side = windSide(w.fromRel);
   const gust = w.gustIn !== undefined;
-  const say = `Wind ${kn} knots, ${w.word.toLowerCase()}, ${side.toLowerCase()}${gust ? `. Gust in ${Math.max(1, Math.round(w.gustIn!))} seconds` : ''}`;
+  // In a lee the day's name would contradict the number beside it, so the plate says where the gull is instead.
+  const word = w.sheltered ? 'Sheltered' : w.word;
+  const say = `Wind ${kn} knots, ${word.toLowerCase()}, ${side.toLowerCase()}${gust ? `. Gust in ${Math.max(1, Math.round(w.gustIn!))} seconds` : ''}`;
   return (
     <div className={`gb-plate gb-wind ${gust ? 'gb-wind-gusting' : ''}`} data-hud="wind" role="img" aria-label={say}>
       <span className="gb-wind-dial" aria-hidden="true">
@@ -41,7 +43,7 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
       </span>
       <span className="gb-wind-text">
         <span>
-          Wind <b>{kn}</b> kn · {w.word}
+          Wind <b>{kn}</b> kn · {word}
         </span>
         <span className="gb-wind-side">{side}</span>
         {gust && (

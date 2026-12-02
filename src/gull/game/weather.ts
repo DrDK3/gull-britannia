@@ -59,6 +59,11 @@ export interface WindReading {
   fromDeg: number;
   /** The day's wind named on the Beaufort scale: "Light air", "Moderate breeze", "Gale". */
   word: string;
+  /**
+   * The gull is in a lee: the wind here is under half the day's, on a day with wind worth the name. The HUD then says
+   * so instead of naming the day's wind beside a number that contradicts it ("7 kn · Fresh breeze").
+   */
+  sheltered: boolean;
   /** A gust is coming: in how many seconds, and how strong it will be (knots, at the gull). */
   gust?: { inS: number; kn: number };
 }
@@ -92,6 +97,10 @@ export function windSide(fromRel: number): string {
   return `From the ${side}`;
 }
 
+/** A lee worth telling the player about: the day blows at least this hard (knots), and here it is under this share. */
+const SHELTER_DAY_KN = 7;
+const SHELTER_SHARE = 0.5;
+
 /** How far ahead the gust cue looks (s), and in what steps. */
 export const GUST_LOOK = 3;
 const LOOK_STEP = 0.25;
@@ -115,7 +124,8 @@ export function readWind(world: World, pos: V3, vel: V3, viewYaw: number): WindR
   const fromDeg = (((fromRad * 180) / Math.PI) % 360 + 360) % 360;
   const fromRel = Math.atan2(Math.sin(fromRad - viewYaw), Math.cos(fromRad - viewYaw));
   // The name is the day's (a gale is a gale, even in a lull or up where it blows harder); the number is here and now.
-  const reading: WindReading = { kn, fromRel, fromDeg, word: beaufortWord(spec.speed / KNOT) };
+  const dayKn = spec.speed / KNOT;
+  const reading: WindReading = { kn, fromRel, fromDeg, word: beaufortWord(dayKn), sheltered: dayKn >= SHELTER_DAY_KN && kn < dayKn * SHELTER_SHARE };
   const g = gustAhead(world, pos, vel);
   if (g) reading.gust = { inS: g.inS, kn: g.speed / KNOT };
   return reading;

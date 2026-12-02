@@ -236,6 +236,22 @@ describe('reading the wind', () => {
     expect(readWind(realTown(), v3(0, 0, 10), v3(), 0)).toBeUndefined();
   });
 
+  it('says "sheltered" in a lee, where the number would contradict the day’s name, and not in the open', () => {
+    // Behind a 14 m wall in the gale, 3 m up: the wind is a fraction of the day's.
+    const w = gridWorld(400, (_e, n) => (n < -70 && n > -76 ? 14 : 0));
+    setWind(w, WEATHERS.gale.windKn * KN, 180, 0, 3);
+    const lee = readWind(w, v3(0, -64, 3), v3(), 0)!;
+    expect(lee.kn).toBeLessThan(WEATHERS.gale.windKn / 2);
+    expect(lee.sheltered).toBe(true);
+    expect(lee.word).toBe('Gale');
+    // Well above the wall, and far upwind of it: the day's wind, by name.
+    expect(readWind(w, v3(0, -64, 60), v3(), 0)!.sheltered).toBe(false);
+    expect(readWind(w, v3(0, -160, 3), v3(), 0)!.sheltered).toBe(false);
+    // On a calm day there is nothing to shelter from.
+    setWind(w, WEATHERS.calm.windKn * KN, 180, 0, 3);
+    expect(readWind(w, v3(0, -64, 3), v3(), 0)!.sheltered).toBe(false);
+  });
+
   it('warns of a gust a second or more before it reaches the gull, and the gust comes', () => {
     const m = gale();
     const p = new Pilot(m);
