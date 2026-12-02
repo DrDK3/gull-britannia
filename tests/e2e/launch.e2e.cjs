@@ -197,20 +197,30 @@ const everything = [];
   // ------------------------------------------------------------------ l5. inside an iframe (as itch.io embeds a game)
   {
     const context = await browser.newContext({ viewport: { width: 1100, height: 760 } });
-    const host = 'http://embedder.test/';
-    await context.route(host, (r) =>
-      r.fulfill({
-        contentType: 'text/html',
-        body: `<!doctype html><title>Host</title><body style="margin:0;background:#222"><iframe id="g" src="${url}" width="960" height="600" allow="autoplay; fullscreen *; gamepad" allowfullscreen style="border:0"></iframe>`,
-      }),
-    );
+    // The host is a real page of this server at another origin (localhost against 127.0.0.1, or the reverse) with the
+    // frame put into it. (A page fulfilled by the test, or a public origin, cannot frame a local server: Chromium blocks
+    // it as local network access.)
+    const u = new URL(url);
+    const host = `${u.protocol}//${u.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${u.port || 80}/press/`;
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(host);
+    await page.evaluate((src) => {
+      document.body.innerHTML = '';
+      const f = document.createElement('iframe');
+      f.id = 'g';
+      f.width = '960';
+      f.height = '600';
+      f.allow = 'autoplay; fullscreen *; gamepad';
+      f.allowFullscreen = true;
+      f.style.border = '0';
+      f.src = src;
+      document.body.append(f);
+    }, url);
     const frame = await (await page.waitForSelector('#g')).contentFrame();
     const ready = await waitFor(frame, () => ['title', 'error'].includes(window.__gull?.game.state.screen) && window.__gull.game.state.screen, null, 360000, 250);
-    check('l5. iframe 960×600 on another site: the game loads to the title (not the phone page)', ready === 'title', String(ready));
+    check('l5. iframe 960×600 on another origin: the game loads to the title (not the phone page)', ready === 'title', String(ready));
     const stored = await frame.evaluate(() => {
       try {
         localStorage.setItem('gull-britannia.iframe-probe', '1');
