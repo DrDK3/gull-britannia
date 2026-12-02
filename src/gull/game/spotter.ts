@@ -5,7 +5,8 @@
  * - His glass is a narrow cone (`widthDeg` across, `range` long) that sweeps a fixed path of points: it pans from one
  *   to the next and holds on each for a while (a chimney, a gutter, a boat).
  * - A moving glass reads nothing, and neither does it read a gull in the air or afloat: legs are read on a gull that
- *   is standing. A gull standing in the glass for `readTime` seconds is read.
+ *   is standing. A gull standing in the glass for `readTime` seconds is read; once a look (it can be read again when
+ *   the glass comes back to it, or it comes back into the glass).
  * - Gulls standing within `companyRadius` of it are read first, `readTime` each: in a crowd it takes longer, and the
  *   glass may move on first.
  * - Anything shiny lying where he can see it, near the glass, takes his eye: he holds the glass on it for
@@ -86,8 +87,11 @@ export class Spotter {
   need = 0;
   /** Standing gulls near Scrumpy, in the glass with it. */
   company = 0;
-  /** Latched once the gull has been read. */
+  /** The gull has been read at least once; how many times; and it has been read on this look already (it is not read
+   * again until the glass has left it, or it has left the glass). */
   read = false;
+  reads = 0;
+  private readThisLook = false;
   /** Ever stood in the glass; ever passed over among others. */
   everInGlass = false;
   passedOver = 0;
@@ -268,10 +272,11 @@ export class Spotter {
     const standing = g.mode === Mode.Ground;
     // A glass that is moving reads nothing, nor one up at a commotion in the air; and nobody reads a leg in flight or
     // afloat.
-    const reading = this.inGlass && standing && !this.panning && this.holding?.why !== 'commotion' && !this.read;
+    const reading = this.inGlass && standing && !this.panning && this.holding?.why !== 'commotion';
     this.standingInGlass = this.inGlass && standing;
     if (!reading) {
-      if (this.progress >= this.readTime && this.company > 0 && !this.read) {
+      this.readThisLook = false;
+      if (this.progress >= this.readTime && this.company > 0) {
         this.passedOver++;
         this.events.push({ kind: 'passed_over', company: this.company });
       }
@@ -279,6 +284,7 @@ export class Spotter {
       if (!this.standingInGlass) this.company = 0;
       return;
     }
+    if (this.readThisLook) return;
     let company = 0;
     for (const a of this.host.ambient) if (!a.airborne && Math.hypot(a.pos.e - p.e, a.pos.n - p.n) <= this.companyRadius) company++;
     this.company = company;
@@ -290,7 +296,9 @@ export class Spotter {
     this.progress += dt;
     if (this.progress >= this.need) {
       this.read = true;
-      this.progress = this.need;
+      this.reads++;
+      this.readThisLook = true;
+      this.progress = 0;
       this.events.push({ kind: 'read' });
     }
   }

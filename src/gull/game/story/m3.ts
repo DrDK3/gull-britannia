@@ -84,6 +84,7 @@ export const M3_STORY: FileStory = {
     },
     { id: 'm3.in_glass', when: 'The gull is held in Sorokin’s glass for the first time (not yet read).', lines: [say('mother', 'He has you in the glass. Move, or be somebody else’s legs.', 'urgent')] },
     { id: 'm3.read', when: 'The gull is read: the ring is seen.', lines: [say('mother', 'He’s read the ring. They know which gull. Get under the wall.', 'urgent')] },
+    { id: 'm3.read_again', when: 'The gull is read again.', lines: [say('mother', 'Read again. Every time he reads it, they skip a boat. Read often enough and they stop counting.', 'urgent')] },
     { id: 'm3.list_gone', when: 'Annex A dropped in the river.', lines: [say('mother', 'The list is in the Dart. They’ve sent for the carbon. There is always a carbon.')] },
     { id: 'm3.glint', when: 'The sardine-tin lid holds Sorokin’s glass.', lines: [say('mother', 'He’s found something shiny. Sorokin means magpie. I’m told it isn’t a coincidence.')] },
     {

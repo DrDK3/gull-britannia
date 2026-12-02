@@ -19,7 +19,7 @@
  * town. At this water the Boat Float is dry: its bed (about −1.25 m) is ground, and so is the foot of the Embankment
  * wall on the river side.
  */
-import { HEAT } from './alert';
+import { ALERT_RUNGS, ALERT_TOP } from './alert';
 import { Guard, GuardState } from './guard';
 import type { Perch } from './gull';
 import { Mode } from './gull';
@@ -562,6 +562,8 @@ export class Mission3 extends Mission {
     const so = this.sorokin;
     s.update(dt);
     s.syncGuard(so);
+    // His label says when he has read a gull, so that the player knows what it cost.
+    if (!s.holding && s.reads > 0) so.telling = s.reads === 1 ? 'has read a ringed gull' : `has read a ringed gull ${s.reads} times`;
     for (const e of s.events) {
       if (e.kind === 'in_glass') {
         this.inGlassEver = true;
@@ -593,9 +595,12 @@ export class Mission3 extends Mission {
     }
   }
 
-  /** Sorokin has read the ring: straight to the alarm. */
+  /**
+   * Sorokin has read the ring. It costs what any rung costs: the alert ladder up one rung (so one boat skipped at her
+   * next call). The first time is a warning, said at once; only reads again and again climb to alarmed and Lockdown.
+   */
   private onRead(): void {
-    if (this.readByTower) return;
+    const first = !this.readByTower;
     this.readByTower = true;
     this.stats.spotted++;
     if (this.beak?.isMission) {
@@ -606,11 +611,16 @@ export class Mission3 extends Mission {
     this.banner('READ', 'bad', 2.4);
     this.sfx('alert', undefined, -2);
     this.sorokin.say(pool('m3', 'sorokin').alarmed[0]!, 3.5);
-    this.beatOnce('m3.read');
-    // Straight to "alarmed".
-    const want = 80 - this.alert.heat;
-    if (want > 0) this.raiseAlert('spotted', want);
-    else this.raiseAlert('spotted', HEAT.spotted);
+    if (first) this.beatOnce('m3.read');
+    else this.beat('m3.read_again');
+    // One rung up the ladder; and the garrison remembers a ring: the k-th read takes it to rung k at least, however
+    // much it has cooled since (the fourth is over the top: Lockdown).
+    const rung = Math.max(this.alert.level + 1, this.spotter.reads);
+    const next = rung <= 3 ? ALERT_RUNGS[rung]! : ALERT_TOP;
+    // A read costs one boat at her next call, however many rungs it lifts the ladder.
+    const skips = this.watch.pendingSkips;
+    this.raiseAlert('spotted', Math.max(next - this.alert.heat, 1));
+    if (!this.watch.pieceArmed) this.watch.pendingSkips = skips + 1;
     // The shout carries down: everybody on the Boat Float is on edge, looking higher and further, for a while.
     for (const gd of this.guards) if (gd !== this.sorokin && !gd.civilian && !gd.offDuty) gd.alarmTimer = Math.max(gd.alarmTimer, 25);
   }
