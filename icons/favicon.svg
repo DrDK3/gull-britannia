@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Gull Britannia</title>
+  <rect width="32" height="32" rx="6" fill="#17324d"/>
+  <path d="M3.5 15.5 Q9.5 7.5 16 15 Q22.5 7.5 28.5 15.5" fill="none" stroke="#f7f5ee" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="16" cy="17.2" rx="2.6" ry="3.4" fill="#f7f5ee"/>
+  <path d="M14.8 20.2 L16 24 L17.2 20.2 Z" fill="#f2c230"/>
+</svg>
