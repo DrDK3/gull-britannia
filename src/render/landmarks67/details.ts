@@ -72,15 +72,7 @@ export function royalCastleDetails(kit: Kit, base: number, top: number, ring: [n
     kit.add(new THREE.CylinderGeometry(0.05, 0.08, 5.5, 6).translate(0, 2.75, 0), new THREE.Matrix4().makeTranslation(e, parapet + 1.2, -n), WHITE);
     kit.add(new THREE.SphereGeometry(0.12, 6, 4), new THREE.Matrix4().makeTranslation(e, parapet + 6.75, -n), 0xc9a646);
   }
-  // Two rendered stacks on the roof at the back (west), clear of the flat top where the gulls roost (E).
-  const [wa, wb] = facingDir(ring, 270, 60);
-  const W = new Front(wa, wb);
-  for (const f of [0.25, 0.75]) {
-    const u = W.length * f;
-    W.box(kit, u, parapet - 0.5, -1.2, 1.6, 4.4, 0.8, STUCCO);
-    W.box(kit, u, parapet + 3.9, -1.2, 1.75, 0.15, 0.95, 0x9b9892);
-    for (const du of [-0.45, 0, 0.45]) W.box(kit, u + du, parapet + 4.05, -1.2, 0.24, 0.5, 0.24, 0xa45a3c);
-  }
+  // No stacks on the roof: File 3 drapes its net over the whole of it (src/gull/game/m3.ts hotelNet), and gulls roost there.
 }
 
 /** The Old Custom House, No. 4 Bayard's Cove (BLB 1197571): pediment over the centre bays, door hood, front stacks. */
