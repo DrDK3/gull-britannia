@@ -15,7 +15,7 @@ import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
 import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
 import { TRACKS, barNotes, beatSeconds, noteRecipe, type Note } from './sound/score';
-import { Synth, type LoopHandle } from './sound/synth';
+import { Synth, masterChain, type LoopHandle } from './sound/synth';
 
 const dB = (g: number) => Math.pow(10, g / 20);
 
@@ -51,7 +51,7 @@ export class GameAudio {
   private voices: Voice[] = [];
   private beds = new Map<string, ActiveBed>();
   /** Beds a mission asked for itself (the 'loop' event), on top of the soundscape's. */
-  private manual = new Map<string, number>();
+  private manual = new Map<string, { gain: number; tone?: number }>();
   private scene: Bed[] = [];
   private track = '';
   /** The operation now ('m1' …), for the music's bed. */
@@ -78,17 +78,8 @@ export class GameAudio {
       const ctx = new AC();
       this.ctx = ctx;
       this.synth = new Synth(ctx, Math.random);
-      // The limiter: a fast compressor with a hard knee near the top, after 4 dB of headroom.
-      const limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -6;
-      limiter.knee.value = 3;
-      limiter.ratio.value = 20;
-      limiter.attack.value = 0.002;
-      limiter.release.value = 0.2;
-      limiter.connect(ctx.destination);
-      const headroom = ctx.createGain();
-      headroom.gain.value = dB(-4);
-      headroom.connect(limiter);
+      // Headroom and a limiter (synth.ts masterChain), so nothing can clip.
+      const headroom = masterChain(ctx);
       this.master = ctx.createGain();
       this.master.connect(headroom);
       this.fxBus = ctx.createGain();
@@ -207,9 +198,9 @@ export class GameAudio {
 
   // ------------------------------------------------------------------ beds
 
-  /** A bed a mission asks for itself (the 'loop' event): on or off, at a level in dB. */
-  loop(name: string, on: boolean, gainDb = 0): void {
-    if (on) this.manual.set(name, dB(gainDb));
+  /** A bed a mission (the 'loop' event) or the sound board asks for itself: on or off, at a level in dB, a tone. */
+  loop(name: string, on: boolean, gainDb = 0, tone?: number): void {
+    if (on) this.manual.set(name, { gain: dB(gainDb), tone });
     else this.manual.delete(name);
     this.applyBeds();
   }
@@ -226,7 +217,7 @@ export class GameAudio {
     if (!ctx || !this.synth) return;
     const t = ctx.currentTime;
     const want: { key: string; bed: Bed; g: number; pan: number }[] = [];
-    for (const b of [...this.scene, ...[...this.manual].map(([name, gain]) => ({ name, gain }) as Bed)]) {
+    for (const b of [...this.scene, ...[...this.manual].map(([name, b]) => ({ name, ...b }) as Bed)]) {
       const r = LOOPS[b.name];
       if (!r) continue;
       let g = b.gain;

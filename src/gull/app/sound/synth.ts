@@ -16,6 +16,27 @@ export function seeded(seed: number): () => number {
   };
 }
 
+/**
+ * The end of the mix: 5 dB of headroom, a limiter (a fast compressor, hard above −6 dBFS) and a trim into `out`. Returns
+ * the node to feed. The game and the measuring tool both use it, so what is measured is what is heard.
+ */
+export function masterChain(ctx: BaseAudioContext, out: AudioNode = ctx.destination): GainNode {
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6;
+  limiter.knee.value = 3;
+  limiter.ratio.value = 20;
+  limiter.attack.value = 0.002;
+  limiter.release.value = 0.2;
+  // The compressor adds its own make-up gain; a trim after it keeps the peak under −1 dBFS with room to spare.
+  const trim = ctx.createGain();
+  trim.gain.value = Math.pow(10, -2.5 / 20);
+  limiter.connect(trim).connect(out);
+  const headroom = ctx.createGain();
+  headroom.gain.value = Math.pow(10, -5 / 20);
+  headroom.connect(limiter);
+  return headroom;
+}
+
 export interface LoopHandle {
   name: string;
   /** The bed's level (the soundscape's gain times distance), and its pan. */
@@ -189,8 +210,13 @@ export class Synth {
       pan = ctx.createStereoPanner();
       level.connect(pan).connect(out);
     } else level.connect(out);
-    const all: AudioNode[] = [level, ...(pan ? [pan] : [])];
-    const sources: AudioScheduledSourceNode[] = [];
+    // A silent clock, so that a bed of scattered one-shots alone still has a source to end on when it is stopped.
+    const clock = ctx.createConstantSource();
+    clock.offset.value = 0;
+    clock.connect(level);
+    clock.start(t);
+    const all: AudioNode[] = [level, clock, ...(pan ? [pan] : [])];
+    const sources: AudioScheduledSourceNode[] = [clock];
     const toned: { l: (typeof r.layers)[number]; g: GainNode; f?: BiquadFilterNode; o?: OscillatorNode[] }[] = [];
     for (const l of r.layers) {
       const g = ctx.createGain();

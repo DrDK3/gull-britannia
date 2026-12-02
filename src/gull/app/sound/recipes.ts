@@ -175,7 +175,7 @@ export const RECIPES: Record<string, Recipe> = {
   stomp: { group: 'people', note: 'A boot stamped.', len: 0.08, layers: [hiss(0.002, 0.06, 0.4, lp(600))] },
   boot: { group: 'people', note: 'A soldier’s boot on the street.', len: 0.1, ref: 12, layers: [hiss(0.002, 0.06, 0.2, lp(700)), tone('sine', [[0, 110], [0.06, 70]], 0.002, 0.06, 0.12)] },
   boot_steel: { group: 'file4', note: 'A sea boot on a steel deck.', len: 0.3, ref: 12, layers: [hiss(0.002, 0.05, 0.18, lp(900)), tone('sine', 820, 0.002, 0.25, 0.04), tone('sine', 1310, 0.002, 0.2, 0.03)] },
-  tell: { group: 'people', note: 'A man’s tell: he is about to turn. A small clearing of the throat.', len: 0.3, layers: [hiss(0.02, 0.1, 0.12, bp(500, 3)), tone('sawtooth', [[0, 120], [0.16, 105]], 0.03, 0.18, 0.12, { at: 0.06, filter: bp(700, 4) })] },
+  tell: { group: 'people', note: 'A man’s tell: he is about to turn. A small clearing of the throat.', len: 0.3, layers: [hiss(0.02, 0.1, 0.25, bp(500, 3)), tone('sawtooth', [[0, 120], [0.16, 105]], 0.03, 0.18, 0.25, { at: 0.06, filter: bp(700, 4) })] },
   bark: { group: 'file5', note: 'Oberst the dachshund: two short yaps.', len: 0.3, ref: 20, caption: 'Dog barks', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
 
   // ---- the mission's own cues
@@ -201,13 +201,13 @@ export const RECIPES: Record<string, Recipe> = {
   halyard: { group: 'world', note: 'A halyard slapping a mast.', len: 0.25, ref: 25, layers: [tone('triangle', [[0, 1450], [0.2, 1380]], 0.001, 0.2, 0.08), hiss(0.001, 0.03, 0.14, bp(3000, 2))] },
   gale_rise: { group: 'world', note: 'The wind gets up another notch: a long rising howl.', len: 3.2, caption: 'The wind rises', layers: [hiss(1.4, 1.6, 0.28, bp(250, 1.5, 900), { color: 'brown', hold: 0.2 }), tone('sine', [[0, 340], [2.5, 520]], 1.2, 1.8, 0.03, { vib: { hz: 0.7, depth: 20 } })] },
   drip: { group: 'file4', note: 'A drip in the bilge.', len: 0.16, ref: 10, layers: [tone('sine', [[0, 1400], [0.06, 2600]], 0.002, 0.12, 0.12)] },
-  creak: { group: 'world', note: 'Timber or hull creaking.', len: 0.6, ref: 15, layers: [tone('sawtooth', [[0, 95], [0.5, 120]], 0.08, 0.45, 0.07, { filter: bp(600, 5), vib: { hz: 23, depth: 12 } })] },
+  creak: { group: 'world', note: 'Timber or hull creaking.', len: 0.6, ref: 15, layers: [tone('sawtooth', [[0, 95], [0.5, 120]], 0.08, 0.45, 0.22, { filter: bp(600, 5), vib: { hz: 23, depth: 12 } })] },
   mud_pop: { group: 'file3', note: 'A bubble of mud popping.', len: 0.1, ref: 8, layers: [tone('sine', [[0, 300], [0.05, 700]], 0.004, 0.06, 0.1), hiss(0.002, 0.04, 0.05, lp(800))] },
   tap: { group: 'file3', note: 'A hammer on a boat on the hard, some way off.', len: 0.12, ref: 30, layers: [tone('triangle', [[0, 900], [0.08, 820]], 0.001, 0.09, 0.1), hiss(0.001, 0.02, 0.1, bp(2500))] },
 
   // ---- File 4: S-197
   crate_land: { group: 'file4', note: 'A crate set down on steel.', len: 0.5, ref: 15, layers: [tone('sine', [[0, 120], [0.2, 55]], 0.003, 0.25, 0.45), hiss(0.002, 0.12, 0.3, lp(1200)), tone('sine', 640, 0.002, 0.4, 0.04)] },
-  winch: { group: 'file4', note: 'A hand winch: a ratchet, clicking.', len: 0.9, ref: 20, layers: [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66].map((at) => hiss(0.001, 0.025, 0.2, bp(3400, 3), { at })) },
+  winch: { group: 'file4', note: 'A hand winch: a ratchet, clicking.', len: 0.9, ref: 20, layers: [0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66].map((at) => hiss(0.001, 0.025, 0.4, bp(3400, 3), { at })) },
   hatch: { group: 'file4', note: 'A steel hatch swung shut: a deep clang.', len: 1.5, ref: 25, caption: 'Hatch slams', layers: [tone('sine', [[0, 110], [0.3, 60]], 0.003, 0.35, 0.35), ...bell(310, 0, 1.4, 0.12), hiss(0.002, 0.1, 0.3, lp(1500))] },
   pump: { group: 'file4', note: 'A bilge pump, some way aft.', len: 0.7, ref: 20, layers: [tone('square', [[0, 55], [0.6, 50]], 0.08, 0.5, 0.06, { filter: lp(300) }), hiss(0.1, 0.4, 0.05, bp(400, 2))] },
 
@@ -237,16 +237,16 @@ export const LOOPS: Record<string, LoopRecipe> = {
     group: 'world',
     note: 'Water lapping at the quays and hulls.',
     layers: [
-      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 420, q: 0.5 }, gain: 0.32, lfo: { hz: 0.23, depth: 0.55, on: 'gain' } },
-      { src: 'noise', filter: { type: 'bandpass', f: 900, q: 0.8 }, gain: 0.025, lfo: { hz: 0.37, depth: 0.8, on: 'gain' } },
+      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 420, q: 0.5 }, gain: 0.128, lfo: { hz: 0.23, depth: 0.55, on: 'gain' } },
+      { src: 'noise', filter: { type: 'bandpass', f: 900, q: 0.8 }, gain: 0.01, lfo: { hz: 0.37, depth: 0.8, on: 'gain' } },
     ],
   },
   bed_town: {
     group: 'world',
     note: 'The town below: a low murmur of streets, now and then a door or a voice.',
     layers: [
-      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 260, q: 0.6 }, gain: 0.18 },
-      { src: 'noise', filter: { type: 'bandpass', f: 520, q: 3 }, gain: 0.012, lfo: { hz: 0.9, depth: 0.7, on: 'gain' } },
+      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 260, q: 0.6 }, gain: 0.144 },
+      { src: 'noise', filter: { type: 'bandpass', f: 520, q: 3 }, gain: 0.0096, lfo: { hz: 0.9, depth: 0.7, on: 'gain' } },
     ],
     events: [{ name: 'boot', every: [0.9, 3.5], gainDb: -14, rate: [0.9, 1.1] }],
   },
@@ -261,7 +261,7 @@ export const LOOPS: Record<string, LoopRecipe> = {
   bed_air: {
     group: 'gull',
     note: 'Air past the gull: rises with airspeed and in the dive (tone 0 to 1).',
-    layers: [{ src: 'noise', filter: { type: 'bandpass', f: 350, q: 0.6, fTone: 1750 }, gain: 0.02, gainTone: 0.26 }],
+    layers: [{ src: 'noise', filter: { type: 'bandpass', f: 350, q: 0.6, fTone: 1750 }, gain: 0.014, gainTone: 0.182 }],
   },
   bed_rigging: {
     group: 'world',
@@ -285,9 +285,9 @@ export const LOOPS: Record<string, LoopRecipe> = {
     group: 'file4',
     note: 'Below decks: the hull’s hum, drips, a distant pump.',
     layers: [
-      { src: 'osc', wave: 'sawtooth', f: 50, detune: 8, filter: { type: 'lowpass', f: 160, q: 1 }, gain: 0.07 },
-      { src: 'osc', wave: 'sine', f: 100, gain: 0.03 },
-      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 200 }, gain: 0.12 },
+      { src: 'osc', wave: 'sawtooth', f: 50, detune: 8, filter: { type: 'lowpass', f: 160, q: 1 }, gain: 0.035 },
+      { src: 'osc', wave: 'sine', f: 100, gain: 0.015 },
+      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 200 }, gain: 0.06 },
     ],
     events: [
       { name: 'drip', every: [1.2, 4], gainDb: -6, rate: [0.8, 1.3] },
@@ -344,9 +344,9 @@ export const LOOPS: Record<string, LoopRecipe> = {
     note: 'S-197’s diesel generator, ticking over alongside (tone: under way).',
     ref: 25,
     layers: [
-      { src: 'osc', wave: 'sawtooth', f: 37, fTone: 1.4, detune: 12, filter: { type: 'lowpass', f: 180, q: 1.5, fTone: 300 }, gain: 0.08, gainTone: 0.11 },
-      { src: 'osc', wave: 'square', f: 74, fTone: 1.4, filter: { type: 'lowpass', f: 240, q: 1 }, gain: 0.015, lfo: { hz: 6.2, depth: 0.6, on: 'gain' } },
-      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 260 }, gain: 0.05, gainTone: 0.12 },
+      { src: 'osc', wave: 'sawtooth', f: 37, fTone: 1.4, detune: 12, filter: { type: 'lowpass', f: 180, q: 1.5, fTone: 300 }, gain: 0.04, gainTone: 0.055 },
+      { src: 'osc', wave: 'square', f: 74, fTone: 1.4, filter: { type: 'lowpass', f: 240, q: 1 }, gain: 0.0075, lfo: { hz: 6.2, depth: 0.6, on: 'gain' } },
+      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 260 }, gain: 0.025, gainTone: 0.06 },
     ],
   },
   src_paddles: {
@@ -354,8 +354,8 @@ export const LOOPS: Record<string, LoopRecipe> = {
     note: 'The floating bridge’s paddles churning, her engine beating (tone: moving).',
     ref: 30,
     layers: [
-      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 500, q: 0.8 }, gain: 0.02, gainTone: 0.16, lfo: { hz: 1.6, depth: 0.7, on: 'gain' } },
-      { src: 'osc', wave: 'sawtooth', f: 45, fTone: 1.3, detune: 10, filter: { type: 'lowpass', f: 160, q: 1.2 }, gain: 0.04, gainTone: 0.08, lfo: { hz: 3.2, depth: 0.5, on: 'gain' } },
+      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 500, q: 0.8 }, gain: 0.012, gainTone: 0.096, lfo: { hz: 1.6, depth: 0.7, on: 'gain' } },
+      { src: 'osc', wave: 'sawtooth', f: 45, fTone: 1.3, detune: 10, filter: { type: 'lowpass', f: 160, q: 1.2 }, gain: 0.024, gainTone: 0.048, lfo: { hz: 3.2, depth: 0.5, on: 'gain' } },
     ],
     events: [{ name: 'chain', every: [5, 11], gainDb: -8, rate: [0.9, 1.1] }],
   },
@@ -364,9 +364,9 @@ export const LOOPS: Record<string, LoopRecipe> = {
     note: 'A two-car diesel unit idling, then pulling (tone: speed).',
     ref: 45,
     layers: [
-      { src: 'osc', wave: 'sawtooth', f: 42, fTone: 2.0, detune: 15, filter: { type: 'lowpass', f: 220, q: 1.5, fTone: 600 }, gain: 0.08, gainTone: 0.12 },
-      { src: 'osc', wave: 'square', f: 84, fTone: 2.0, filter: { type: 'lowpass', f: 300, q: 1 }, gain: 0.012, gainTone: 0.03, lfo: { hz: 7, depth: 0.5, on: 'gain' } },
-      { src: 'noise', filter: { type: 'bandpass', f: 1600, q: 0.8 }, gain: 0.005, gainTone: 0.05 },
+      { src: 'osc', wave: 'sawtooth', f: 42, fTone: 2.0, detune: 15, filter: { type: 'lowpass', f: 220, q: 1.5, fTone: 600 }, gain: 0.04, gainTone: 0.06 },
+      { src: 'osc', wave: 'square', f: 84, fTone: 2.0, filter: { type: 'lowpass', f: 300, q: 1 }, gain: 0.006, gainTone: 0.015, lfo: { hz: 7, depth: 0.5, on: 'gain' } },
+      { src: 'noise', filter: { type: 'bandpass', f: 1600, q: 0.8 }, gain: 0.0025, gainTone: 0.025 },
     ],
   },
   src_launch: {
@@ -374,8 +374,8 @@ export const LOOPS: Record<string, LoopRecipe> = {
     note: 'The last ferry’s engine (tone: under way).',
     ref: 30,
     layers: [
-      { src: 'osc', wave: 'sawtooth', f: 55, fTone: 1.6, detune: 10, filter: { type: 'lowpass', f: 240, q: 1.3, fTone: 480 }, gain: 0.07, gainTone: 0.1, lfo: { hz: 9, depth: 0.35, on: 'gain' } },
-      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 700, q: 0.8 }, gain: 0.0, gainTone: 0.12 },
+      { src: 'osc', wave: 'sawtooth', f: 55, fTone: 1.6, detune: 10, filter: { type: 'lowpass', f: 240, q: 1.3, fTone: 480 }, gain: 0.0385, gainTone: 0.055, lfo: { hz: 9, depth: 0.35, on: 'gain' } },
+      { src: 'noise', color: 'brown', filter: { type: 'bandpass', f: 700, q: 0.8 }, gain: 0.0, gainTone: 0.066 },
     ],
   },
   src_motor: {
