@@ -169,6 +169,7 @@ const sheetIs = (page, kind) =>
       if (k === 'intercept') return c.classList.contains('gb-carbon');
       if (k === 'review') return c.classList.contains('gb-results');
       if (k === 'form') return c.classList.contains('gb-form7g');
+      if (k === 'epilogue') return c.classList.contains('gb-epilogue');
       return /Debrief/.test(c.querySelector('.gb-stamp')?.textContent ?? '');
     },
     kind,

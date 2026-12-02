@@ -19,7 +19,7 @@
  *
  * DOM-free and deterministic.
  */
-import { HEAT } from './alert';
+import { HEAT, type AlertIncident } from './alert';
 import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { Frame } from './enclosure';
 import { KNOT, windOf } from './flight/wind';
@@ -98,6 +98,8 @@ export const WIND_STEPS = [
 ] as const;
 /** How long the Wing over the bridge holds the light (s): they mob it, and he cannot take it off them. */
 export const WING_HOLD = 40;
+/** What an incident adds to the ladder in File 6 (it starts at 50: three sightings make Lockdown). */
+export const HEAT_6 = { spotted: 17, question: 9 };
 /** Questions within this many seconds of the last are one incident on the alert ladder (s). */
 export const QUESTION_SPELL = 4;
 /** The light: a second sighting this soon after the first is the same one (s). */
@@ -1044,6 +1046,7 @@ export class Mission6 extends Mission {
     this.givenAt = this.elapsed;
     this.completeObjective('given');
     this.beatOnce('m6.given');
+    this.nextSteps();
     const b = this.borovsky;
     b.carrying = undefined;
     // Through the gate (stamped), along the arm and aboard.
@@ -1059,6 +1062,13 @@ export class Mission6 extends Mission {
     b.offDuty = true;
     this.dunayev.distractions['stamp'] = [{ yaw: PI / 2, anim: 'read', wait: 4, busy: true }];
     this.dunayev.startDistraction('stamp');
+  }
+
+  /** What to do next, once the warrant is home: Mrs Wimbush at the Harbour Office, and the castle. */
+  private nextSteps(): void {
+    if (this.objectiveState('key') === 'hidden') this.setObjective('key', 'active');
+    if (this.objectiveState('chain') === 'hidden') this.setObjective('chain', 'active');
+    if (this.wimbushState === 'waiting') this.after(9, () => this.toast('Mrs Wimbush waits on the Harbour Office roof with the key, for Mother’s broadcast at 22.30.', 'info'));
   }
 
   /** Borovsky steps aboard the ferry. */
@@ -1269,7 +1279,11 @@ export class Mission6 extends Mission {
     const t = this.elapsed;
     const gk = this.grushkov;
     // Asleep: on his doze step, not distracted.
+    const was = this.asleep;
     this.asleep = !this.grushkovGone && gk.state === GuardState.Routine && gk.routineStep === 1 && gk.atStep;
+    // When his head drops, and the gull is about the College with the warrant still in the tray: say so.
+    if (this.asleep && !was && this.warrantAt < 0 && this.warrant.state === ItemState.Placed && this.nearOffice(40) && !this.warrantHow) this.toast('The Colonel’s head drops. Now.', 'good');
+    if (!this.asleep && was && this.warrantAt < 0 && this.nearOffice(40) && !this.warrantHow) this.toast('He wakes.', 'warn');
     gk.offDuty = this.asleep || this.grushkovGone;
     if (this.asleep) gk.headPitch = -0.55;
     this.pavilionProp.data!['doze'] = this.asleep ? 1 : 0;
@@ -1443,7 +1457,7 @@ export class Mission6 extends Mission {
     if (this.wimbushState === 'waiting') {
       if (t >= T_BROADCAST + 6) {
         this.wimbushState = 'going';
-        this.setObjective('key', 'active');
+        this.nextSteps();
         this.beatOnce('m6.wimbush');
         this.wimbushStop = 0;
         this.wimbushLeg = 0;
@@ -1648,6 +1662,16 @@ export class Mission6 extends Mission {
   }
 
   // ------------------------------------------------------------------ one incident, one rung (as Files 4 and 5)
+
+  /**
+   * The ladder starts high in File 6 (lockdown from the start), so each incident is worth less: a sighting moves it a
+   * little over a third of the way to the top, a question about half that. Three sightings close together are
+   * Lockdown; a quiet spell brings it back to "searching".
+   */
+  override raiseAlert(kind: AlertIncident, add: number): void {
+    const k = kind === 'spotted' || kind === 'theft' ? HEAT_6.spotted : kind === 'question' ? HEAT_6.question : add;
+    super.raiseAlert(kind, Math.min(add, k));
+  }
 
   override onGuardState(g: Guard, prev: GuardStateId, now: GuardStateId): void {
     const question = !g.civilian && now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted);

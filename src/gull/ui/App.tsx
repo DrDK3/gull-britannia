@@ -48,7 +48,7 @@ export function App({ game }: { game: GullGame }) {
         </div>
       )}
       {st.screen === 'title' && <Title game={game} st={st} />}
-      {st.screen === 'briefing' && <BriefingCard game={game} st={st} />}
+      {st.screen === 'briefing' && <BriefingCard key={st.operation} game={game} st={st} />}
       {st.screen === 'results' && st.results && <EndOfFile key={`${st.results.missionId}:${st.results.time}`} game={game} st={st} />}
       {st.screen === 'loading' && <Loading st={st} />}
       {st.screen === 'error' && <ErrorCard st={st} />}

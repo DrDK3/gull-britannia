@@ -181,8 +181,10 @@ describe('File 6: the clocks and the gale', () => {
 });
 
 describe('File 6: lockdown from the start', () => {
-  it('starts at "searching", and cools no lower', () => {
+  it('starts at "searching", and cools no lower; each rung is narrow: two sightings are "alarmed"', () => {
     const m = mission();
+    expect(m.alert.name).toBe('searching');
+    m.bump();
     expect(m.alert.name).toBe('searching');
     m.bump();
     expect(m.alert.name).toBe('alarmed');
@@ -190,9 +192,11 @@ describe('File 6: lockdown from the start', () => {
     expect(m.alert.name).toBe('searching');
   });
 
-  it('two sightings close together are Lockdown: Compromised, but the file goes on to the ring', () => {
+  it('three sightings close together are Lockdown: Compromised, but the file goes on to the ring', () => {
     const m = mission();
     m.bump();
+    m.bump();
+    expect(m.lostTo).toBeUndefined();
     m.bump();
     expect(m.lostTo).toBe('lockdown');
     expect(m.outcome).toBe('compromised');
