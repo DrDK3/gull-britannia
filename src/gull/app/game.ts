@@ -43,6 +43,7 @@ import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose }
 import { captureHeights, type CaptureArea } from '../view/heightCapture';
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
+import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile } from './input';
 import { placeBox, type Box } from './labels';
@@ -201,6 +202,7 @@ export class GullGame {
   missionView?: MissionView;
   readonly model = new GullModel();
   readonly audio = new GameAudio();
+  private readonly sound = new SoundDriver(this.audio); // handoff: (sound)
   settings: Settings = loadSettings();
   /** Seconds since the current operation's clock started (or since the title scene's did). */
   time = 0;
@@ -631,7 +633,7 @@ export class GullGame {
     }
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
-    this.audio.music('results');
+    this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
     this.messages.clear(true);
     this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [] });
   }
@@ -993,6 +995,7 @@ export class GullGame {
 
   private applySettings(s: Settings): void {
     this.audio.setVolumes(s.master, s.music, s.effects);
+    this.audio.onCaption = s.soundCaptions ? (text) => this.messages.toast(`[${text}]`, 'info') : undefined; // handoff: (sound) sound captions.
     const v = this.view;
     if (!v) return;
     v.reducedMotion = s.reducedMotion;
@@ -1244,10 +1247,10 @@ export class GullGame {
           (this.dropRing.material as THREE.MeshBasicMaterial).color.set(pred.onTarget ? 0xff5040 : 0xffffff);
         }
       }
-      // The rush of air: the gull's own speed through it aloft, and the weather about it on the ground or the water.
-      const here = world.windSpec ? Math.hypot(g.wind.e, g.wind.n) : 0;
-      this.audio.setWind(playing && this.st.gate === 'flying' ? (g.isAirborne() ? Math.max(g.airSpeed, here) : here * 0.8) : 0);
+      // handoff: (sound) the wind and the rush of air are the soundscape's beds now (sound/driver.ts), not setWind.
+      this.audio.listenerYaw = pose.yaw; // handoff: (sound) left and right follow the view.
     }
+    this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
     const cam = v.camera.position;
     this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };
     const wind = env?.wind(t, pose?.n ?? 260, pose?.e ?? -300);

@@ -172,6 +172,10 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label className="gb-check">
               <input type="checkbox" checked={s.reducedMotion} onChange={(e) => set({ reducedMotion: e.target.checked })} /> Reduced motion
             </label>
+            {/* handoff: (sound) sound captions: what is heard, said in the feed ("[Train horn]"). */}
+            <label className="gb-check">
+              <input type="checkbox" checked={s.soundCaptions} onChange={(e) => set({ soundCaptions: e.target.checked })} /> Sound captions (what you hear, written in the feed)
+            </label>
           </>
         )}
         {tab === 'assists' && (

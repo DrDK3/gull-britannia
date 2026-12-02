@@ -1306,7 +1306,7 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const g of this.guards) if (!g.civilian) g.vigilance = now;
     if (now > prev) {
       this.banner(`ALERT: ${ALERT_LEVEL_NAMES[now].toUpperCase()}`, now >= 2 ? 'bad' : 'warn', 2.2);
-      this.sfx('alert', undefined, -8);
+      // handoff: (sound) each rung's own cue, up and down, is played by the soundscape (soundscape.ts SoundWatch).
     } else this.toast(`Alert: ${ALERT_LEVEL_NAMES[now]}`, 'info');
     this.onAlertLevel(now, prev);
   }
