@@ -1,0 +1,355 @@
+import type { FurnitureId } from './furniture';
+import type { VehicleId } from './vehicles';
+
+/**
+ * Where the 1967 street's fixed things stand (docs/1967/wheels.md): the listed kiosks and lamp posts at their
+ * listing positions, furniture beside named roads, the Embankments' nose-to-the-river parking, the Western National
+ * bus park in Mayor's Avenue and a bus at a stop. Pure: positions from the road data and a ground function, so it
+ * can be tested without drawing. Frame: metres east (e) and north (n) of the Royal Dart Yacht Club; yaw is a
+ * compass bearing (0 north, clockwise) of the thing's front (a vehicle's nose).
+ */
+
+export interface Placement<T extends string> {
+  id: T;
+  e: number;
+  n: number;
+  yaw: number;
+  /** A vehicle's paint (sRGB hex), where it is not the catalogue's. */
+  paint?: number;
+  /** Lean about the long axis (rad): a bicycle against a wall. */
+  lean?: number;
+}
+
+export interface RoadLine {
+  c: string;
+  l: [number, number][];
+  n?: string;
+}
+
+/**
+ * Places the missions use (src/gull/game/m1.ts … m6route.ts, parade.ts), each with a radius (m) kept clear of
+ * parked vehicles and furniture: the parade's road and stand, the fish quay and steps by the Boat Float, the
+ * station pontoon, Bayard's Cove's tables and kitchen, Sandquay, the inn, the castle and Kingswear's slip and station.
+ */
+export const KEEP_CLEAR: readonly { e: number; n: number; r: number; why: string }[] = [
+  { e: -286, n: 306, r: 58, why: 'File 2: the parade route (n 258-354), the stand and the chaos area' },
+  { e: -268, n: 372, r: 30, why: 'File 3: fish quay, steps, station roof net, pontoon; File 6 pontoon' },
+  { e: -314, n: 58, r: 28, why: "File 1: Bayard's Cove tables, kitchen, pump, barrel, fort end" },
+  { e: -302, n: 187, r: 8, why: "File 6: the harbour office" },
+  { e: -280, n: 1160, r: 40, why: 'File 4: Sandquay roof and boats' },
+  { e: -270.5, n: 955.75, r: 12, why: 'File 5: the inn' },
+  { e: 546, n: -691, r: 25, why: 'File 6: the castle and its winch' },
+  { e: 513.4, n: -646.9, r: 12, why: "File 6: St Petrox" },
+  { e: -23.6, n: 80, r: 14, why: 'File 6: Kingswear slip' },
+  { e: 67, n: 92, r: 14, why: 'File 6: Kingswear station' },
+];
+
+export const clearOfMissions = (e: number, n: number, margin = 0): boolean => KEEP_CLEAR.every((k) => Math.hypot(e - k.e, n - k.n) > k.r + margin);
+
+/** Compass bearing of a direction (de, dn). */
+const bearing = (de: number, dn: number) => Math.atan2(de, dn);
+
+/** A point beside a road: at fraction `f` along the named road's longest line, `off` metres to its left (+) or right (-). */
+export function besideRoad(roads: readonly RoadLine[], name: string, f: number, off: number, near?: { e: number; n: number }): { e: number; n: number; yaw: number } | undefined {
+  let best: RoadLine | undefined;
+  let bestScore = Infinity;
+  for (const r of roads) {
+    if (r.n !== name || r.l.length < 2) continue;
+    let len = 0;
+    for (let i = 1; i < r.l.length; i++) len += Math.hypot(r.l[i]![0] - r.l[i - 1]![0], r.l[i]![1] - r.l[i - 1]![1]);
+    const score = near ? Math.min(...r.l.map((p) => Math.hypot(p[0] - near.e, p[1] - near.n))) : -len;
+    if (score < bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  if (!best) return undefined;
+  const pts = best.l;
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  const s = cum[cum.length - 1]! * Math.max(0, Math.min(1, f));
+  let i = 1;
+  while (i < pts.length - 1 && cum[i]! < s) i++;
+  const a = pts[i - 1]!;
+  const b = pts[i]!;
+  const l = cum[i]! - cum[i - 1]! || 1;
+  const t = (s - cum[i - 1]!) / l;
+  const de = (b[0] - a[0]) / l;
+  const dn = (b[1] - a[1]) / l;
+  // Left of travel is (-dn, de).
+  return { e: a[0] + (b[0] - a[0]) * t - dn * off, n: a[1] + (b[1] - a[1]) * t + de * off, yaw: bearing(de, dn) };
+}
+
+/** The listed street furniture, at the listing NGRs converted to the game's frame (docs/1967/wheels.md §6). */
+export const LISTED: readonly Placement<FurnitureId>[] = [
+  // Two adjacent K6 kiosks about 2 m north of the Boat Float (Royal Avenue Gardens), doors to the Float.
+  { id: 'k6', e: -334.2, n: 423.2, yaw: Math.PI },
+  { id: 'k6', e: -333.2, n: 423.2, yaw: Math.PI },
+  { id: 'k6', e: -745.1, n: 299.0, yaw: Math.PI },
+  { id: 'k6', e: -277.1, n: 123.3, yaw: -Math.PI / 2 },
+  { id: 'k6', e: 480.5, n: -663.1, yaw: 0 },
+  { id: 'k6', e: 13.8, n: 38.8, yaw: Math.PI },
+  // The Boat Float's two lamp posts: 1 m west of its steps, and 1 m south of it.
+  { id: 'lampFloat', e: -342.1, n: 391.0, yaw: 0 },
+  { id: 'lampFloat', e: -305.4, n: 361.8, yaw: Math.PI / 2 },
+  // The Bayard's type on Bayard's Hill, 0.4 m east of the Newcomen Road embankment (not the two "reset" on the Cove c. 1975).
+  { id: 'lampBayard', e: -338.1, n: 78.0, yaw: 0 },
+];
+
+/**
+ * The vehicle ferries' approaches, where cars wait in the left lane for the next crossing (docs/1967/wheels.md §5):
+ * each a line along the road (from roads.json) ending at the top of the slip, the gap left before it (the ramp and
+ * the ferry's loading space) and how many wait. Moving traffic keeps off these lines (src/render/population.ts).
+ */
+export const FERRY_QUEUES: readonly { why: string; line: readonly [number, number][]; gap: number; count: number }[] = [
+  { why: 'Lower Ferry, Dartmouth (the float and tug)', line: [[-325, 107], [-318, 103], [-301, 104], [-295, 103]], gap: 8, count: 4 },
+  { why: 'Lower Ferry, Kingswear (by the Square)', line: [[13, 17], [25, 20], [26, 21], [25, 38]], gap: 2, count: 3 },
+  { why: 'Higher Ferry, Dartmouth (Coombe Road)', line: [[-249, 941], [-246, 943], [-224, 975]], gap: 9, count: 5 },
+  { why: 'Higher Ferry, Kingswear (Bridge Road)', line: [[16, 1392], [19, 1380], [23, 1364], [24, 1351], [24, 1342], [21, 1333], [-7, 1292]], gap: 9, count: 6 },
+];
+
+/** Where the cars wait on a ferry approach: back from the slip every 5.2 m, 1.5 m left of the line, noses to the slip. */
+export function ferryQueue(q: (typeof FERRY_QUEUES)[number]): { e: number; n: number; yaw: number }[] {
+  const one = [{ c: 'p', l: q.line as [number, number][], n: 'x' }];
+  let len = 0;
+  for (let i = 1; i < q.line.length; i++) len += Math.hypot(q.line[i]![0] - q.line[i - 1]![0], q.line[i]![1] - q.line[i - 1]![1]);
+  const out: { e: number; n: number; yaw: number }[] = [];
+  for (let k = 0; k < q.count; k++) {
+    const s = len - q.gap - 2.2 - k * 5.2;
+    if (s < 2) break;
+    out.push(besideRoad(one, 'x', s / len, 1.5)!);
+  }
+  return out;
+}
+
+export interface StreetPlan {
+  furniture: Placement<FurnitureId>[];
+  /** Parked vehicles (cars, vans, a lorry, bicycles, a pram, a hand cart), standing still. */
+  parked: Placement<VehicleId>[];
+  /** Buses standing on the bus park and at a stop: solid (the gull may land on their roofs). */
+  buses: Placement<VehicleId>[];
+  /** Telegraph wires: polylines (e, n, h in m ODN) between the poles. */
+  wires: [number, number, number][][];
+}
+
+/** A seeded random source (the street's own rng). */
+export interface Rand {
+  next(): number;
+}
+
+const pickWeighted = <T extends string>(rng: Rand, items: readonly { id: T; weight: number }[]): T => {
+  const total = items.reduce((a, b) => a + b.weight, 0);
+  let r = rng.next() * total;
+  for (const it of items) {
+    r -= it.weight;
+    if (r <= 0) return it.id;
+  }
+  return items[items.length - 1]!.id;
+};
+
+/**
+ * Nose-to-the-river bays along a road's river side (the Embankments, the Boat Float's south side): every `pitch` m
+ * between fractions f0 and f1, where the quay is dry to the cars' noses (ground no lower than the road's by 0.8 m).
+ * The river side is whichever side's ground 14 m off is lower.
+ */
+export function riverBays(road: RoadLine, f0: number, f1: number, pitch: number, depth: number, ground: (e: number, n: number) => number, halfWidth = 3): { e: number; n: number; yaw: number }[] {
+  const out: { e: number; n: number; yaw: number }[] = [];
+  const roads = [road];
+  const name = road.n ?? '';
+  const named = { ...road, n: name };
+  roads[0] = named;
+  let len = 0;
+  for (let i = 1; i < road.l.length; i++) len += Math.hypot(road.l[i]![0] - road.l[i - 1]![0], road.l[i]![1] - road.l[i - 1]![1]);
+  for (let s = f0 * len; s <= f1 * len; s += pitch) {
+    const c = besideRoad(roads, name, s / len, 0)!;
+    const l14 = besideRoad(roads, name, s / len, 14)!;
+    const r14 = besideRoad(roads, name, s / len, -14)!;
+    const side = ground(l14.e, l14.n) < ground(r14.e, r14.n) ? 1 : -1;
+    const kerb = halfWidth + 0.5;
+    const mid = besideRoad(roads, name, s / len, side * (kerb + depth / 2))!;
+    const nose = besideRoad(roads, name, s / len, side * (kerb + depth))!;
+    const road0 = ground(c.e, c.n);
+    if (ground(nose.e, nose.n) < road0 - 0.8 || ground(mid.e, mid.n) < road0 - 0.8) continue;
+    // Facing the river: the left of travel is bearing +90°.
+    out.push({ e: mid.e, n: mid.n, yaw: c.yaw + (side > 0 ? -Math.PI / 2 : Math.PI / 2) });
+  }
+  return out;
+}
+
+/** The mix of parked cars and vans (weights from the reference; the vans fewer). */
+export function parkedMix(cars: readonly { id: VehicleId; weight: number }[]): { id: VehicleId; weight: number }[] {
+  return [...cars, { id: 'minorvan', weight: 2 }, { id: 'bedford', weight: 3 }, { id: 'thames', weight: 2 }];
+}
+
+/**
+ * The fixed street: listed furniture, furniture beside named roads, the bus park and the stop, the Embankments'
+ * parking and a few things leaning on walls. `ground` is the height (m ODN) where a thing stands.
+ */
+export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: number) => number, rng: Rand, cars: readonly { id: VehicleId; weight: number }[], low = false): StreetPlan {
+  const furniture: Placement<FurnitureId>[] = [...LISTED];
+  const parked: Placement<VehicleId>[] = [];
+  const buses: Placement<VehicleId>[] = [];
+  const wires: [number, number, number][][] = [];
+  // A vehicle goes where there is room (2.2 m from the next; a bicycle only needs its own spot).
+  const park = (p: Placement<VehicleId>) => {
+    if (p.id === 'bicycle' || parked.every((q) => q.id === 'bicycle' || Math.hypot(q.e - p.e, q.n - p.n) > 2.2)) parked.push(p);
+  };
+  const add = (id: FurnitureId, p: { e: number; n: number; yaw: number } | undefined, turn = 0) => {
+    if (p && clearOfMissions(p.e, p.n, 1)) furniture.push({ id, e: p.e, n: p.n, yaw: p.yaw + turn });
+  };
+  const named = (n: string) => roads.filter((r) => r.n === n && r.l.length >= 2);
+
+  // The Embankments' lamp columns on the river side, every 30 m, and litter baskets and benches between them.
+  for (const r of [...named('South Embankment'), ...named('North Embankment')]) {
+    let len = 0;
+    for (let i = 1; i < r.l.length; i++) len += Math.hypot(r.l[i]![0] - r.l[i - 1]![0], r.l[i]![1] - r.l[i - 1]![1]);
+    const one = [{ ...r, n: 'x' }];
+    for (let s = 6; s < len - 4; s += 30) {
+      const l = besideRoad(one, 'x', s / len, 3.6)!;
+      const rr = besideRoad(one, 'x', s / len, -3.6)!;
+      const l14 = besideRoad(one, 'x', s / len, 14)!;
+      const r14 = besideRoad(one, 'x', s / len, -14)!;
+      const river = ground(l14.e, l14.n) < ground(r14.e, r14.n) ? l : rr;
+      // The swan neck reaches over the road: its front (-z, the yaw) towards the road.
+      const towardRoad = river === l ? Math.PI / 2 : -Math.PI / 2;
+      add('column', river, towardRoad);
+      if (s + 15 < len - 4) {
+        const b = besideRoad(one, 'x', (s + 15) / len, river === l ? 3.8 : -3.8)!;
+        add('bin', b, towardRoad);
+      }
+    }
+  }
+
+  // Pillar and lamp boxes, a Belisha crossing over The Quay by the Boat Float, signs of both generations,
+  // fingerposts, a bus stop and newsagents' placards (positions assumed: docs/1967/wheels.md).
+  add('pillar', { e: -322.0, n: 425.6, yaw: Math.PI });
+  add('pillar', besideRoad(roads, 'Victoria Road', 0.5, 4.0, { e: -560, n: 352 }));
+  add('pillar', besideRoad(roads, 'Fore Street', 0.5, 4.0, { e: 60, n: 75 }));
+  add('lampbox', besideRoad(roads, 'Clarence Hill', 0.4, 3.4, { e: -560, n: 520 }));
+  add('lampbox', besideRoad(roads, 'Higher Street', 0.5, 3.4, { e: 100, n: 100 }));
+  add('belisha', { e: -322.0, n: 351.4, yaw: 0 });
+  add('belisha', { e: -322.0, n: 359.6, yaw: Math.PI });
+  add('signNew', besideRoad(roads, "Mayor's Avenue", 0.3, 4.0, { e: -340, n: 555 }));
+  add('signNew', besideRoad(roads, 'Victoria Road', 0.2, 4.0, { e: -900, n: 260 }));
+  add('signOld', besideRoad(roads, 'Duke Street', 0.6, -3.8, { e: -400, n: 412 }));
+  add('signOld', besideRoad(roads, 'Clarence Hill', 0.8, -3.4, { e: -480, n: 560 }));
+  add('signOld', besideRoad(roads, 'Fore Street', 0.2, -3.6, { e: 30, n: 50 }));
+  add('fingerpost', besideRoad(roads, 'Victoria Road', 0.05, 4.2, { e: -1050, n: 175 }));
+  add('fingerpost', besideRoad(roads, 'Fore Street', 0.9, 3.6, { e: 150, n: 134 }));
+  add('placard', besideRoad(roads, 'Duke Street', 0.35, 3.6, { e: -400, n: 412 }));
+  add('placard', besideRoad(roads, 'Fairfax Place', 0.5, -3.6, { e: -348, n: 300 }));
+  add('placard', besideRoad(roads, 'Fore Street', 0.5, -3.6, { e: 60, n: 75 }));
+
+  // A Western National single-decker at the stop on the North Embankment's town side, the flag beside it.
+  const stop = besideRoad(roads, 'North Embankment', 0.36, -2.2, { e: -273, n: 450 });
+  if (stop && clearOfMissions(stop.e, stop.n, 6)) {
+    buses.push({ id: 'single', e: stop.e, n: stop.n, yaw: stop.yaw });
+    const flag = besideRoad(roads, 'North Embankment', 0.36 - 7 / 260, -3.8, { e: -273, n: 450 });
+    add('busstop', flag, Math.PI / 2);
+  }
+
+  // The bus park on Mayor's Avenue (the Marks & Spencer site, docs/1967/wheels.md §5): buses side by side, noses out
+  // to the road. The plot's south-east edge runs from (-388.7, 537.9) to (-364.2, 547.1).
+  const b0 = { e: -388.7, n: 537.9 };
+  const ub = { e: 24.5 / 26.2, n: 9.2 / 26.2 };
+  const inward = { e: -0.47, n: 0.88 };
+  const busPark: VehicleId[] = ['decker', 'single', 'decker', 'single', 'coach'];
+  busPark.forEach((id, i) => {
+    const along = 3.5 + i * 4.2;
+    const depth = id === 'decker' ? 5.2 : 5.6;
+    buses.push({ id, e: b0.e + ub.e * along + inward.e * depth, n: b0.n + ub.n * along + inward.n * depth, yaw: bearing(-inward.e, -inward.n) });
+  });
+
+  // The Embankments' parking: nose to the river where the quay is wide enough; the Boat Float's south side.
+  const mix = parkedMix(cars);
+  const bayRoads: [string, number, number][] = [
+    ['South Embankment', 0, 1],
+    ['North Embankment', 0, 1],
+  ];
+  for (const [name, f0, f1] of bayRoads) {
+    for (const r of named(name)) {
+      for (const b of riverBays(r, f0, f1, 2.7, 4.2, ground)) {
+        if (!clearOfMissions(b.e, b.n, 3) || rng.next() < (low ? 0.6 : 0.3)) continue;
+        park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw });
+      }
+    }
+  }
+  // The Boat Float's south side: cars nose to the basin between The Quay and its rail, clear of the listed lamp.
+  for (let e = -336; e <= -312; e += 2.7) {
+    if (rng.next() < (low ? 0.5 : 0.25) || !clearOfMissions(e, 363.6, 3)) continue;
+    park({ id: pickWeighted(rng, mix), e, n: 363.6, yaw: 0 });
+  }
+  // Cars waiting for the ferries (a seeded mix; a van at the back of the longer queues).
+  for (const q of FERRY_QUEUES) {
+    ferryQueue(q).forEach((p, k) => {
+      if (!clearOfMissions(p.e, p.n, 2)) return;
+      const id: VehicleId = q.count > 4 && k === q.count - 1 ? 'bedford' : pickWeighted(rng, mix);
+      park({ id, e: p.e, n: p.n, yaw: p.yaw });
+    });
+  }
+  // A flatbed loading on the North Embankment, a coal lorry by Hawke's warehouses in Mayor's Avenue, a milk float.
+  const lorry = besideRoad(roads, 'North Embankment', 0.8, 2.6, { e: -252, n: 560 });
+  if (lorry && clearOfMissions(lorry.e, lorry.n, 4)) park({ id: 'flatbed', e: lorry.e, n: lorry.n, yaw: lorry.yaw });
+  const coal = besideRoad(roads, "Mayor's Avenue", 0.55, 2.4, { e: -342, n: 554 });
+  if (coal) park({ id: 'coal', e: coal.e, n: coal.n, yaw: coal.yaw });
+  const float = besideRoad(roads, 'Clarence Street', 0.3, 1.9, { e: -350, n: 630 });
+  if (float) park({ id: 'float', e: float.e, n: float.n, yaw: float.yaw });
+  // Two-wheelers and a pram and a hand cart, on the pavements.
+  const small: [VehicleId, string, number, number, { e: number; n: number }, number?][] = [
+    ['bicycle', 'Duke Street', 0.2, 3.3, { e: -400, n: 412 }, 0.25],
+    ['bicycle', 'Duke Street', 0.24, 3.3, { e: -400, n: 412 }, -0.25],
+    ['bicycle', 'Fairfax Place', 0.3, -3.3, { e: -348, n: 300 }, 0.22],
+    ['bicycle', 'Fore Street', 0.4, 3.3, { e: 60, n: 75 }, 0.22],
+    ['bicycle', 'Victoria Road', 0.5, 3.3, { e: -560, n: 352 }, -0.22],
+    ['combo', "Mayor's Avenue", 0.75, 2.2, { e: -300, n: 600 }],
+    ['scooter', 'Victoria Road', 0.6, 2.2, { e: -470, n: 390 }],
+    ['pram', 'Fairfax Place', 0.7, -3.0, { e: -348, n: 300 }],
+    ['handcart', 'The Quay', 0.6, -3.4, { e: -350, n: 395 }],
+  ];
+  for (const [id, road, f, off, near, lean] of small) {
+    const p = besideRoad(roads, road, f, off, near);
+    if (p && clearOfMissions(p.e, p.n, 1)) park({ id, e: p.e, n: p.n, yaw: p.yaw, lean });
+  }
+
+  // Telegraph poles up the hill streets, every 35 m on one side, and the wires between them.
+  for (const [name, near] of [
+    ['Clarence Hill', { e: -560, n: 520 }],
+    ['Ridge Hill', { e: -430, n: 680 }],
+    ['Higher Street', { e: 100, n: 100 }],
+    ['Church Hill', { e: 140, n: -10 }],
+    ['Beacon Road', { e: 200, n: -50 }],
+  ] as const) {
+    const lines = roads.filter((r) => r.n === name && r.l.length >= 2);
+    for (const r of lines) {
+      if (Math.min(...r.l.map((p) => Math.hypot(p[0] - near.e, p[1] - near.n))) > 220) continue;
+      const one = [{ ...r, n: 'x' }];
+      let len = 0;
+      for (let i = 1; i < r.l.length; i++) len += Math.hypot(r.l[i]![0] - r.l[i - 1]![0], r.l[i]![1] - r.l[i - 1]![1]);
+      const poles: { e: number; n: number; yaw: number }[] = [];
+      for (let s = 4; s <= len - 2; s += 35) {
+        const p = besideRoad(one, 'x', s / len, 3.2);
+        if (p && clearOfMissions(p.e, p.n, 2)) poles.push(p);
+      }
+      poles.forEach((p) => add('pole', p));
+      for (let i = 1; i < poles.length; i++) {
+        const a = poles[i - 1]!;
+        const b = poles[i]!;
+        if (Math.hypot(b.e - a.e, b.n - a.n) > 45) continue;
+        // Four wires from the crossarms (8.5 m and 7.9 m, insulators 0.3 and 0.6 m out), sagging 0.5 m.
+        for (const [h, x] of [[8.6, -0.6], [8.6, 0.6], [8.0, -0.3], [8.0, 0.3]] as const) {
+          const wire: [number, number, number][] = [];
+          const ax = { e: a.e + Math.cos(a.yaw) * x, n: a.n - Math.sin(a.yaw) * x };
+          const bx = { e: b.e + Math.cos(b.yaw) * x, n: b.n - Math.sin(b.yaw) * x };
+          const ga = ground(a.e, a.n) + h;
+          const gb = ground(b.e, b.n) + h;
+          for (let k = 0; k <= 6; k++) {
+            const t = k / 6;
+            wire.push([ax.e + (bx.e - ax.e) * t, ax.n + (bx.n - ax.n) * t, ga + (gb - ga) * t - 0.5 * 4 * t * (1 - t)]);
+          }
+          wires.push(wire);
+        }
+      }
+    }
+  }
+  return { furniture, parked, buses, wires };
+}

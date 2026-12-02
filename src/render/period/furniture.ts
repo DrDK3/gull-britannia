@@ -95,7 +95,7 @@ function k6(k: Kit): void {
   }
   k.box('body', s + 0.02, 0.14, s + 0.02, 0, 2.15, k.L / 2, red);
   // The domed roof.
-  k.add('body', new THREE.SphereGeometry(0.62, k.far ? 8 : 14, k.far ? 3 : 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.36, 1).translate(0, 2.22, k.z(k.L / 2)), red);
+  k.add('body', new THREE.SphereGeometry(0.5, k.far ? 8 : 14, k.far ? 3 : 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 1).translate(0, 2.22, k.z(k.L / 2)), red);
 }
 
 function pillar(k: Kit): void {

@@ -119,7 +119,7 @@ export const VEHICLES: readonly VehicleInfo[] = [
   info('scooter', 'Scooter', 'small', 1.8, 0.7, 1.1, 1, [P.islandBlue, P.cream, P.limeGreen]),
   info('bicycle', 'Bicycle', 'small', 1.8, 0.55, 1.0, 0, [P.black, P.maroon, P.goodwoodGreen]),
   info('pram', 'Pram', 'small', 1.1, 0.55, 1.0, 0, [P.trafalgarBlue, P.maroon, P.cream]),
-  info('handcart', 'Hand cart', 'small', 2.0, 0.9, 0.9, 0, [P.goodwoodGreen, P.tartanRed]),
+  info('handcart', 'Hand cart', 'small', 2.3, 0.9, 0.9, 0, [P.goodwoodGreen, P.tartanRed]),
 ];
 
 export const VEHICLE: Record<VehicleId, VehicleInfo> = Object.fromEntries(VEHICLES.map((v) => [v.id, v])) as Record<VehicleId, VehicleInfo>;
