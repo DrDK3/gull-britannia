@@ -578,6 +578,8 @@ export class MissionView {
   private readonly cones = new Map<Guard, THREE.Mesh>();
   private readonly poops: THREE.Mesh[] = [];
   private readonly caps: THREE.Object3D[] = [];
+  /** Crates under people sitting where the mission put nothing to sit on, and where each stands (e, n, h). */
+  private readonly seats: { crate: THREE.Object3D; e: number; n: number; h: number }[] = [];
   /** Splats on people's caps: one instanced mesh, placed on each cap every frame. */
   private readonly worn: WornSplat[] = [];
   private readonly wornMesh: THREE.InstancedMesh;
@@ -679,7 +681,9 @@ export class MissionView {
         const cm = new Mesher();
         buildCrate(cm);
         const crate = add(this.group, cm.build(), this.shop.material);
-        this.toScene(n.pos.e - Math.sin(n.yaw) * 0.06, n.pos.n - Math.cos(n.yaw) * 0.06, n.pos.h, crate.position);
+        // handoff: qa (F-9). Placed each frame in sync(), as every prop is: placed here, it took the scene's water
+        // level from the last frame drawn, which after a file at another tide put it metres up in the air.
+        this.seats.push({ crate, e: n.pos.e - Math.sin(n.yaw) * 0.06, n: n.pos.n - Math.cos(n.yaw) * 0.06, h: n.pos.h });
         crate.rotation.y = -n.yaw;
       }
     }
@@ -946,6 +950,7 @@ export class MissionView {
     const m = this.mission;
     const v = new THREE.Vector3();
     PLAYER_BILL.holding = !!m.beak;
+    for (const s of this.seats) this.toScene(s.e, s.n, s.h, s.crate.position);
     for (const [p, o] of this.props) {
       // handoff: m5. A prop that moves (File 5's ferry, dog and train) is drawn between steps, as people are.
       if (p.data?.['moving']) {
