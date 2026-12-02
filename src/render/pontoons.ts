@@ -21,6 +21,58 @@ export interface PontoonPier {
    * the ground's), its width, and its style (side rails, or a white lattice truss as at Kingswear).
    */
   gangway?: { shore: [number, number]; pontoon: [number, number]; shoreY?: number; width?: number; style?: GangwayStyle };
+  /** Gull Britannia: a roof over the deck (the railway's station pontoons of 1967), its eaves this high (m). */
+  roof?: { height: number };
+}
+
+/**
+ * Gull Britannia: a pitched roof over a floating pontoon's line (posts at the corners and every 4 m down both sides,
+ * a valance under the eaves, two roof planes meeting at a ridge 1.2 m above the eaves), at the deck's level `deck`.
+ */
+function roofOver(line: [number, number][], half: number, deck: number, height: number, roofs: THREE.BufferGeometry[], posts: THREE.BufferGeometry[]): void {
+  for (let i = 0; i + 1 < line.length; i++) {
+    const a = line[i]!;
+    const b = line[i + 1]!;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (L < 2) continue;
+    const ue = (b[0] - a[0]) / L;
+    const un = (b[1] - a[1]) / L;
+    const eaves = deck + height;
+    const ridge = eaves + 1.2;
+    const over = 0.5;
+    const w = half + over;
+    // Roof planes: a quad each side, from the eaves to the ridge, a little past each end.
+    const pos: number[] = [];
+    const P = (along: number, across: number, y: number) => {
+      const e = a[0] + ue * along + un * across;
+      const n = a[1] + un * along - ue * across;
+      return [e, y, -n];
+    };
+    for (const s of [-1, 1]) {
+      const q0 = P(-0.4, s * w, eaves - 0.1);
+      const q1 = P(L + 0.4, s * w, eaves - 0.1);
+      const q2 = P(L + 0.4, 0, ridge);
+      const q3 = P(-0.4, 0, ridge);
+      pos.push(...q0, ...q1, ...q2, ...q0, ...q2, ...q3);
+    }
+    // Gable ends, under the ridge.
+    for (const at of [-0.4, L + 0.4]) pos.push(...P(at, -w, eaves - 0.1), ...P(at, w, eaves - 0.1), ...P(at, 0, ridge));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+    g.computeVertexNormals();
+    roofs.push(g);
+    // Posts and the valance (white): a board along each side under the eaves.
+    const yaw = -Math.atan2(ue, un);
+    for (const s of [-1, 1]) {
+      for (let d = 0.3; d <= L - 0.3 + 1e-6; d += Math.max(2, (L - 0.6) / Math.max(1, Math.round((L - 0.6) / 4)))) {
+        const [x, , z] = P(d, s * (half - 0.25), 0);
+        posts.push(new THREE.BoxGeometry(0.16, height, 0.16).translate(x!, deck + height / 2, z!));
+      }
+      const [x0, , z0] = P(L / 2, s * (half - 0.2), 0);
+      posts.push(new THREE.BoxGeometry(0.06, 0.35, L + 0.6).rotateY(yaw).translate(x0!, eaves - 0.25, z0!));
+    }
+  }
 }
 
 /** Heights (m): floating pontoon deck top above the water, fixed jetty deck top (ODN), pile tops (ODN). */
@@ -85,7 +137,35 @@ function cleatGeometry(): THREE.BufferGeometry {
 }
 
 /** How a gangway is drawn: side rails (the marinas'), or a white lattice truss (Kingswear's passenger pier). */
-export type GangwayStyle = 'rails' | 'truss';
+export type GangwayStyle = 'rails' | 'truss' | 'girder';
+
+/**
+ * Gull Britannia: the railway's steel pontoon bridge of 1928 (John Lysaght & Co.; Wikipedia, Dartmouth railway
+ * station): wide enough for a vehicle, a plate girder each side, painted (dark green, E), a timber deck between, a
+ * low handrail on each girder. Built along +z, 1 m long, as `makeGangway` does.
+ */
+function girderGangway(width: number): THREE.Group {
+  const mesh = new THREE.Group();
+  mesh.name = 'gangway';
+  const paint = new THREE.MeshStandardMaterial({ color: 0x34433a, roughness: 0.7 });
+  const tread = new THREE.MeshStandardMaterial({ color: 0x6b5a44, roughness: 0.92 });
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, 1).translate(0, 0, 0.5), tread);
+  deck.name = 'gangway-deck';
+  mesh.add(deck);
+  const parts: THREE.BufferGeometry[] = [];
+  for (const s of [-1, 1]) {
+    // The web of the girder, its top and bottom flanges, and a handrail on stanchions above it.
+    parts.push(new THREE.BoxGeometry(0.12, 1.0, 1).translate((s * width) / 2, 0.3, 0.5));
+    parts.push(new THREE.BoxGeometry(0.32, 0.06, 1).translate((s * width) / 2, 0.82, 0.5));
+    parts.push(new THREE.BoxGeometry(0.32, 0.06, 1).translate((s * width) / 2, -0.2, 0.5));
+    parts.push(new THREE.BoxGeometry(0.05, 0.05, 1).translate((s * width) / 2, 1.3, 0.5));
+  }
+  const girders = new THREE.Mesh(mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)))!, paint);
+  girders.name = 'gangway-girder';
+  girders.castShadow = true;
+  mesh.add(girders);
+  return mesh;
+}
 
 export interface Gangway {
   mesh: THREE.Group;
@@ -112,10 +192,17 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
   fixed.name = 'pontoons-fixed';
   const tex = plankTexture();
   const deckMat = new THREE.MeshStandardMaterial({ color: tex ? 0xffffff : 0x8a7f70, map: tex ?? null, roughness: 0.92 });
-  const floatMat = new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.7 });
-  const fenderMat = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.8 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xa8adb2, roughness: 0.45, metalness: 0.6 });
-  const pileMat = new THREE.MeshStandardMaterial({ color: 0x4f4a42, roughness: 0.95 });
+  // Gull Britannia: as in 1967 (docs/1967/afloat.md): tarred timber sides, a timber rubbing strake, black iron
+  // cleats and rings, timber piles and rails; no steel railings, no plastic floats.
+  const floatMat = new THREE.MeshStandardMaterial({ color: 0x1f1d1a, roughness: 0.85 });
+  const fenderMat = new THREE.MeshStandardMaterial({ color: 0x5a4a35, roughness: 0.9 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.6, metalness: 0.3 });
+  const pileMat = new THREE.MeshStandardMaterial({ color: 0x3e352b, roughness: 0.95 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x5b4a38, roughness: 0.9 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c6163, roughness: 0.8, side: THREE.DoubleSide });
+  const paintMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.75 });
+  const roofs: THREE.BufferGeometry[] = [];
+  const posts: THREE.BufferGeometry[] = [];
   const decks: THREE.BufferGeometry[] = [];
   const floats: THREE.BufferGeometry[] = [];
   const fenders: THREE.BufferGeometry[] = [];
@@ -197,6 +284,9 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
       if (p.floating) {
         const g = p.gangway ? namedGangway(p.gangway, groundAt) : gangwayFor(p.line, half, groundAt);
         if (g) gangways.push(g);
+        // Gull Britannia: a roof over the railway's station pontoons (1967): timber posts painted white, a white
+        // valance, a pitched roof of corrugated iron (docs/1967/afloat.md; colours E).
+        if (p.roof) roofOver(p.line, half, PONTOON.floatDeck, p.roof.height, roofs, posts);
       }
     } else if (p.poly && p.poly.length >= 3) {
       const shape = new THREE.Shape(p.poly.map(([e, n]) => new THREE.Vector2(e, n)));
@@ -244,7 +334,9 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
   add(floating, fenders, fenderMat, 'pontoon-fenders');
   add(fixed, jettyDecks, deckMat, 'jetty-decks');
   add(fixed, beams, pileMat, 'jetty-beams');
-  add(fixed, rails, steelMat, 'jetty-rails');
+  add(fixed, rails, railMat, 'jetty-rails');
+  add(floating, roofs, roofMat, 'pontoon-roofs');
+  add(floating, posts, paintMat, 'pontoon-roof-posts');
   const inst = (group: THREE.Group, geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[], name: string) => {
     if (!list.length) return;
     const im = new THREE.InstancedMesh(geo, mat, list.length);
@@ -255,7 +347,7 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
     group.add(im);
   };
   inst(floating, cleatGeometry(), steelMat, cleats, 'pontoon-cleats');
-  inst(fixed, new THREE.CylinderGeometry(0.17, 0.17, 1, 10), steelMat, guidePiles, 'pontoon-piles');
+  inst(fixed, new THREE.CylinderGeometry(0.2, 0.22, 1, 8), pileMat, guidePiles, 'pontoon-piles');
   inst(floating, new THREE.TorusGeometry(0.26, 0.04, 6, 14).rotateX(Math.PI / 2), steelMat, hoops, 'pontoon-hoops');
   inst(fixed, new THREE.CylinderGeometry(0.15, 0.17, 1, 8), pileMat, jettyPiles, 'jetty-piles');
   for (const g of gangways) fixed.add(g.mesh);
@@ -361,6 +453,7 @@ function trussGangway(span: number, width: number): THREE.Group {
 /** A gangway (1.1 m wide or less, with side rails; or a white truss) from a pontoon end to a point on the bank. */
 function makeGangway(from: { e: number; n: number }, to: { e: number; n: number; y: number }, width = 1.1, style: GangwayStyle = 'rails'): Gangway {
   if (style === 'truss') return { mesh: trussGangway(Math.max(2, Math.hypot(to.e - from.e, to.n - from.n)), width), from, to };
+  if (style === 'girder') return { mesh: girderGangway(width), from, to };
   const mesh = new THREE.Group();
   mesh.name = 'gangway';
   const steel = new THREE.MeshStandardMaterial({ color: 0x9ea4aa, roughness: 0.5, metalness: 0.6 });

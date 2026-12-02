@@ -19,6 +19,7 @@
  * wrong for 1967: reports/Dartmouth and the Dart in 1967.md, SOURCES.md and reports/backlog.md.
  */
 import type { DartData, DartFeatures } from '../../app/geoLoader';
+import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
 export const MODERN_BUILDINGS = new Set([
@@ -54,14 +55,6 @@ export const MODERN_BUILDINGS = new Set([
  */
 const MODERN_AT: readonly { name: string; e: number; n: number; r: number }[] = [{ name: 'Spar', e: -1928, n: -32, r: 60 }];
 
-/**
- * Floating stages that stay. The river boats' pontoon is not of 1967 (they lay against the quay wall by the station
- * pontoon then), but SailSim's river boat still calls there: it goes when the station pontoon is built
- * (reports/backlog.md).
- */
-const KEEP_FLOATING = new Set(['Riverboat Pontoon']);
-
-const MODERN_FERRIES = new Set(['Noss on Dart / Dartmouth Ferry']);
 
 /** Share of the moored boats kept (by a fixed hash, so the same boats every time). */
 export const MOORINGS_KEPT = 0.42;
@@ -82,7 +75,8 @@ function hash01(i: number): number {
 }
 
 export function features1967(f: DartFeatures): DartFeatures {
-  const piers = f.piers.filter((p) => !p.floating || (!!p.name && KEEP_FLOATING.has(p.name)));
+  // The piers, landings and ferries of 1967: src/gull/view/river1967.ts.
+  const piers = piers1967(f.piers);
   const modern = (b: DartFeatures['buildings'][number]) => {
     if (!b.n) return false;
     if (MODERN_BUILDINGS.has(b.n)) return true;
@@ -99,11 +93,24 @@ export function features1967(f: DartFeatures): DartFeatures {
     piers,
     marinas: [],
     moorings,
-    ferries: f.ferries.filter((x) => !MODERN_FERRIES.has(x.name)),
+    ferries: ferries1967(f.ferries),
   };
 }
 
-/** The data set as of 1967 (a shallow copy: grids and images are shared). */
+/**
+ * The data set as of 1967 (a shallow copy: grids and images are shared). With the ground, the moored boats that
+ * would lie through a pier, a quay, the bank or another boat are left off their moorings (river1967.ts).
+ */
 export function data1967(d: DartData): DartData {
-  return d.features ? { ...d, features: features1967(d.features) } : d;
+  if (!d.features) return d;
+  const f = features1967(d.features);
+  const geo = d.geo;
+  if (!geo) return { ...d, features: f };
+  const moorings = clearMoorings(
+    f.moorings,
+    { piers: f.piers, ground: (e, n) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) },
+    (n, e) => geo.streamPattern(n, e).tidal,
+    FIXED_AFLOAT_1967,
+  );
+  return { ...d, features: { ...f, moorings } };
 }

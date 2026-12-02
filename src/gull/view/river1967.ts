@@ -1,0 +1,378 @@
+/**
+ * The river afloat in June 1967 (docs/1967/afloat.md; reports/Dartmouth and the Dart in 1967.md): which piers stood,
+ * where the moored boats lie, and the check that no boat is drawn through a pier, a quay, the bank or another boat.
+ *
+ * - Piers. Of today's map only the fixed jetties, steps and slips stand, less the stages that are today's: the
+ *   river boats' mid-river stage (the boats lay at the quay wall), the Low Water Landing on its legs, Kingswear's
+ *   floating T-head between Darthaven and Hoodown and its approach, and Sandquay's long modern walkways (the 1965
+ *   marina was smaller: its slip jetties stay, and the walk File 4's Marshal uses). The 1967 landings are added
+ *   as structures of their own (src/render/afloat/landings1967.ts): the covered station pontoon at Dartmouth on
+ *   its jetty and 1928 bridge, and the railway's pontoon at Kingswear.
+ * - Moored boats. Every boat as drawn (on a trot between her buoys, or on a swinging mooring lying to the ebb or the
+ *   flood) is an oriented box; a boat that would cross a pier, a quay or the bank (ground above high water), or
+ *   another boat already kept, is left off her mooring (`clearMoorings`). Deterministic: the same data gives the same
+ *   boats.
+ *
+ * Pure geometry: no three.js, no DOM.
+ */
+import type { DartFeatures } from '../../app/geoLoader';
+import { isTrotArea, trotHeading } from '../../sim/env/trots';
+
+type Pier = DartFeatures['piers'][number];
+type Mooring = DartFeatures['moorings'][number];
+
+/** Ground above this (m ODN) is the bank or a quay's top: a hull there is through it (about MHWS at Dartmouth, E). */
+export const BANK_ODN = 2.3;
+
+/** A hull as an oriented box: centre (e, n), bow bearing (rad, compass), length and beam (m). */
+export interface Footprint {
+  id: string;
+  e: number;
+  n: number;
+  heading: number;
+  length: number;
+  beam: number;
+}
+
+/** Fixed jetties of today's map that were not there in 1967, by a point on them (e, n) and a radius (m). */
+const MODERN_FIXED_AT: readonly { what: string; e: number; n: number; r: number }[] = [
+  // Kingswear: the floating T-head's fixed approach between Darthaven and Hoodown.
+  { what: 'Kingswear T-head approach', e: 214, n: 358, r: 12 },
+  // The North Embankment's Low Water Landing on its legs, and the dinghy rack on it.
+  { what: 'Low Water Landing', e: -205, n: 731, r: 30 },
+  { what: 'Low Water Landing', e: -192, n: 715, r: 30 },
+  { what: 'Low Water Landing rack', e: -169, n: 701, r: 20 },
+  // Sandquay: the 1965 marina was smaller than today's (its 110 berths are of 1994-97). Its front walkway and the
+  // T-shaped pier File 4's Marshal walks (M4.pontoon) stay; today's other arms and heads go (by their centres).
+  ...(
+    [
+      [-285.5, 1223], [-267, 1232.3], [-251.5, 1137], [-251.3, 1086.8], [-211.3, 1071.7], [-222, 1107.7], [-222.5, 1068], [-235, 1102], [-238, 1142.7],
+    ] as const
+  ).map(([e, n]) => ({ what: 'Dart Marina arm', e, n, r: 3 })),
+  // Noss: the yard's modern fixed pier north of the marina.
+  { what: 'Noss pier', e: -266, n: 1989, r: 15 },
+];
+
+/** Floating stages kept for 1967: none (the station pontoon and the Kingswear landing are drawn as their own). */
+export const KEEP_FLOATING_1967: ReadonlySet<string> = new Set();
+
+function pierCentre(p: Pier): [number, number] {
+  const pts = 'line' in p ? p.line : p.poly;
+  let e = 0;
+  let n = 0;
+  for (const q of pts) {
+    e += q[0];
+    n += q[1];
+  }
+  return [e / pts.length, n / pts.length];
+}
+
+/** Whether a pier of today's map stood in June 1967. */
+export function pierStood1967(p: Pier): boolean {
+  if (p.floating) return !!p.name && KEEP_FLOATING_1967.has(p.name);
+  const [e, n] = pierCentre(p);
+  return !MODERN_FIXED_AT.some((m) => Math.hypot(e - m.e, n - m.n) < m.r);
+}
+
+// ------------------------------------------------------------------ the landings of 1967
+
+/** A pier of 1967 drawn by src/render/pontoons.ts: a roof over its deck, and its bridge's style. */
+export type Pier1967 = Pier & {
+  roof?: { height: number };
+  gangway?: { shore: [number, number]; pontoon: [number, number]; shoreY?: number; width?: number; style?: 'girder' };
+};
+
+const BRG = (deg: number) => [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180)] as const;
+
+/**
+ * Dartmouth station's covered pontoon (1928 arrangement, removed in 1986): a roofed timber pontoon 21.3 m by 9.1 m
+ * along the river, reached from the quay by a steel bridge wide enough for a vehicle (Wikipedia, Dartmouth railway
+ * station; Smart, Harbour Papers IV; docs/1967/afloat.md). Its place, off the quay opposite the station's jetty
+ * (Town Jetty's western arm, 4 m by 23 m, which is the old station jetty), and the bridge's length are estimates
+ * (E): the quay edge is today's, so the pontoon lies off today's quay front.
+ */
+export const STATION_PONTOON = (() => {
+  const [ue, un] = BRG(7);
+  const c: [number, number] = [-227, 349.5];
+  const half = 21.3 / 2;
+  const line: [number, number][] = [
+    [c[0] - ue * half, c[1] - un * half],
+    [c[0] + ue * half, c[1] + un * half],
+  ];
+  // The bridge lands on the pontoon's west side (the shore side), from the quay.
+  const pontoon: [number, number] = [c[0] - un * (9.1 / 2 - 0.4), c[1] + ue * (9.1 / 2 - 0.4)];
+  return { centre: c, line, width: 9.1, bridge: { shore: [-243.6, 351] as [number, number], pontoon } };
+})();
+
+/**
+ * The railway's pontoon at Kingswear (1928 bridge; docs/1967/afloat.md): drawn on the pattern of Dartmouth's, a
+ * smaller roofed pontoon on today's landing stage line, its bridge from the railway hotel's loggia (E).
+ */
+export const KINGSWEAR_PONTOON = {
+  line: [[-27.85, 69.95], [-15.4, 88.4]] as [number, number][],
+  width: 7,
+  bridge: { shore: [5.75, 61.15] as [number, number], pontoon: [-18.2, 77.2] as [number, number], shoreY: 3.0 },
+};
+
+const near = (a: readonly [number, number], b: readonly [number, number], tol = 1.5) => Math.hypot(a[0] - b[0], a[1] - b[1]) < tol;
+/** Today's Kingswear passenger pier (OpenStreetMap's outline and centre line): replaced by the 1967 pontoon. */
+const isKingswearPassengerPier = (p: Pier) => {
+  const pts = 'line' in p ? p.line : p.poly;
+  return !p.floating && pts.some((q) => near(q, [-23.6, 80])) && pts.some((q) => near(q, [5.75, 61.15]));
+};
+
+/** The piers of June 1967: today's that stood, and the two railway pontoons. */
+export function piers1967(piers: readonly Pier[]): Pier[] {
+  const kept = piers.filter((p) => pierStood1967(p) && !isKingswearPassengerPier(p));
+  const station: Pier1967 = {
+    name: 'Dartmouth station pontoon',
+    floating: true,
+    line: STATION_PONTOON.line,
+    width: STATION_PONTOON.width,
+    roof: { height: 3.1 },
+    gangway: { shore: STATION_PONTOON.bridge.shore, pontoon: STATION_PONTOON.bridge.pontoon, width: 4, style: 'girder' },
+  };
+  const kingswear: Pier1967 = {
+    name: 'Kingswear station pontoon',
+    floating: true,
+    line: KINGSWEAR_PONTOON.line,
+    width: KINGSWEAR_PONTOON.width,
+    roof: { height: 2.9 },
+    gangway: { shore: KINGSWEAR_PONTOON.bridge.shore, pontoon: KINGSWEAR_PONTOON.bridge.pontoon, shoreY: KINGSWEAR_PONTOON.bridge.shoreY, width: 3.2, style: 'girder' },
+  };
+  return [...kept, station, kingswear];
+}
+
+type Ferry = DartFeatures['ferries'][number];
+
+/**
+ * Services of today that did not run in 1967 (reports/Dartmouth and the Dart in 1967.md): the Noss ferry serves the
+ * 2023 marina; no source has the Castle Ferry, or Dartmouth–Dittisham and Dartmouth–Greenway boats apart from the
+ * Steamboat Company's Totnes boats (which called at Dittisham).
+ */
+export const MODERN_FERRIES: ReadonlySet<string> = new Set(['Noss on Dart / Dartmouth Ferry', 'Dartmouth Castle Ferry', 'Dartmouth / Dittisham Ferry', 'Greenway Ferry']);
+
+/**
+ * The ferries of 1967 on today's routes, with their Dartmouth ends where they landed then: the passenger ferry at the
+ * station pontoon's river face, the Totnes boat at the quay north of it (the river boats lay alongside by the
+ * station, bows up-river: kingswearcastle.org, early 1960s). Timetables and vessels: src/sim/env/traffic.ts.
+ */
+export function ferries1967(ferries: readonly Ferry[]): Ferry[] {
+  const [ue, un] = BRG(7);
+  const c = STATION_PONTOON.centre;
+  const off = STATION_PONTOON.width / 2 + 3;
+  const pontoonFace: [number, number] = [c[0] + un * off, c[1] - ue * off];
+  return ferries
+    .filter((x) => !MODERN_FERRIES.has(x.name))
+    .map((x) => {
+      const end = x.route[x.route.length - 1]!;
+      if (!near(end, [-243.3, 348.8])) return x;
+      if (x.name === 'Dartmouth Pedestrian Ferry') return { ...x, route: [...x.route.slice(0, -1), pontoonFace] };
+      if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), [-238.5, 378] as [number, number]] };
+      return x;
+    });
+}
+
+// ------------------------------------------------------------------ geometry
+
+const corners = (f: Footprint): [number, number][] => {
+  const ae = Math.sin(f.heading);
+  const an = Math.cos(f.heading);
+  const ce = an;
+  const cn = -ae;
+  const l = f.length / 2;
+  const b = f.beam / 2;
+  return [
+    [f.e + ae * l + ce * b, f.n + an * l + cn * b],
+    [f.e + ae * l - ce * b, f.n + an * l - cn * b],
+    [f.e - ae * l - ce * b, f.n - an * l - cn * b],
+    [f.e - ae * l + ce * b, f.n - an * l + cn * b],
+  ];
+};
+
+/** Two convex polygons ([e, n] rings) overlap (separating axes). */
+function polysOverlap(a: readonly [number, number][], b: readonly [number, number][]): boolean {
+  for (const poly of [a, b]) {
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i]!;
+      const q = poly[(i + 1) % poly.length]!;
+      const ax = -(q[1] - p[1]);
+      const ay = q[0] - p[0];
+      let a0 = Infinity;
+      let a1 = -Infinity;
+      for (const v of a) {
+        const d = v[0] * ax + v[1] * ay;
+        a0 = Math.min(a0, d);
+        a1 = Math.max(a1, d);
+      }
+      let b0 = Infinity;
+      let b1 = -Infinity;
+      for (const v of b) {
+        const d = v[0] * ax + v[1] * ay;
+        b0 = Math.min(b0, d);
+        b1 = Math.max(b1, d);
+      }
+      if (a1 <= b0 || b1 <= a0) return false;
+    }
+  }
+  return true;
+}
+
+/** Two hulls overlap. */
+export function hullsOverlap(a: Footprint, b: Footprint): boolean {
+  if (Math.hypot(a.e - b.e, a.n - b.n) > (a.length + b.length) / 2 + 1) return false;
+  return polysOverlap(corners(a), corners(b));
+}
+
+function pointInRing(ring: readonly (readonly [number, number])[], e: number, n: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i]!;
+    const [xj, yj] = ring[j]!;
+    if (yi > n !== yj > n && e < ((xj - xi) * (n - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+function segDist(e: number, n: number, a: readonly [number, number], b: readonly [number, number]): number {
+  const de = b[0] - a[0];
+  const dn = b[1] - a[1];
+  const l2 = de * de + dn * dn;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / l2)) : 0;
+  return Math.hypot(e - (a[0] + de * t), n - (a[1] + dn * t));
+}
+
+/** Sample points over a hull: every metre or so along and across, edges included. */
+export function hullSamples(f: Footprint): [number, number][] {
+  const out: [number, number][] = [];
+  const nl = Math.max(2, Math.ceil(f.length));
+  const nb = Math.max(2, Math.ceil(f.beam));
+  const ae = Math.sin(f.heading);
+  const an = Math.cos(f.heading);
+  for (let i = 0; i <= nl; i++) {
+    const a = (i / nl - 0.5) * f.length;
+    // Taper the ends, as a hull does (the box's corners are water).
+    const half = (f.beam / 2) * (Math.abs(a) > f.length * 0.35 ? 0.55 : 1);
+    for (let j = 0; j <= nb; j++) {
+      const c = (j / nb - 0.5) * 2 * half;
+      out.push([f.e + ae * a + an * c, f.n + an * a - ae * c]);
+    }
+  }
+  return out;
+}
+
+/** Whether a point lies on a pier's deck (its outline, or within half its width of its centre line). */
+export function onPier(p: Pier, e: number, n: number, pad = 0): boolean {
+  if ('line' in p) {
+    for (let k = 1; k < p.line.length; k++) if (segDist(e, n, p.line[k - 1]!, p.line[k]!) < p.width / 2 + pad) return true;
+    return false;
+  }
+  if (pointInRing(p.poly, e, n)) return true;
+  if (pad > 0) for (let k = 0; k < p.poly.length; k++) if (segDist(e, n, p.poly[k]!, p.poly[(k + 1) % p.poly.length]!) < pad) return true;
+  return false;
+}
+
+/** An obstacle afloat or ashore that a hull must not cross. */
+export interface Obstacles {
+  piers: readonly Pier[];
+  /** Ground (m ODN) as drawn: above BANK_ODN is the bank or a quay. */
+  ground?: (e: number, n: number) => number;
+  /** Other solid outlines ([e, n] rings): a submarine, a structure. */
+  rings?: readonly (readonly [number, number][])[];
+}
+
+/** What a hull goes through, or undefined. */
+export function hullClash(f: Footprint, o: Obstacles): string | undefined {
+  const pts = hullSamples(f);
+  const near = o.piers.filter((p) => {
+    const [ce, cn] = pierCentre(p);
+    const pts2 = 'line' in p ? p.line : p.poly;
+    let r = 0;
+    for (const q of pts2) r = Math.max(r, Math.hypot(q[0] - ce, q[1] - cn));
+    return Math.hypot(ce - f.e, cn - f.n) < r + f.length;
+  });
+  for (const p of near) if (pts.some(([e, n]) => onPier(p, e, n, 0.2))) return `pier ${p.name ?? `at ${pierCentre(p).map(Math.round).join(', ')}`}`;
+  for (const r of o.rings ?? []) if (pts.some(([e, n]) => pointInRing(r, e, n))) return 'structure';
+  if (o.ground && pts.some(([e, n]) => o.ground!(e, n) > BANK_ODN)) return 'bank or quay';
+  return undefined;
+}
+
+// ------------------------------------------------------------------ the moored boats
+
+/** Beam of a moored boat of length l (m), as drawn (E): about a third of her length. */
+export function mooredBeam(l: number): number {
+  return 0.3 * l + 0.5;
+}
+
+/**
+ * Where a moored boat lies (src/render/dart.ts updateMoorings without the simulation's pose): on a trot, centred on
+ * her mooring along the row; on a swinging mooring, head to the stream with her bow a chain's length (2 m) from her
+ * buoy. `ebb`: the ebb's direction there (unit, n and e); both the ebb and the flood pose are returned.
+ */
+export function mooredPoses(m: Mooring, ebb: { n: number; e: number } | undefined): Footprint[] {
+  const beam = mooredBeam(m.l);
+  const trot = trotHeading(m.a);
+  const id = `mooring ${m.e.toFixed(1)},${m.n.toFixed(1)}`;
+  if (trot !== undefined) return [{ id, e: m.e, n: m.n, heading: trot, length: m.l, beam }];
+  const dirs = ebb && Math.hypot(ebb.n, ebb.e) > 1e-6 ? [Math.atan2(-ebb.e, -ebb.n), Math.atan2(ebb.e, ebb.n)] : [0, Math.PI];
+  return dirs.map((bowTo) => {
+    const back = m.l * 0.5 + 2;
+    return { id, e: m.e - Math.sin(bowTo) * back, n: m.n - Math.cos(bowTo) * back, heading: bowTo, length: m.l, beam };
+  });
+}
+
+/** A boat lying still somewhere other than a mooring, as drawn (for the check). */
+export interface LyingBoat extends Footprint {
+  what: string;
+}
+
+/** Every clash between the boats and the obstacles and between the boats: `[what, with]`. */
+export function afloatClashes(boats: readonly (readonly Footprint[])[], o: Obstacles): [string, string][] {
+  const out: [string, string][] = [];
+  boats.forEach((poses, i) => {
+    for (const f of poses) {
+      const c = hullClash(f, o);
+      if (c) {
+        out.push([f.id, c]);
+        break;
+      }
+    }
+    for (let j = 0; j < i; j++) if (posesClash(poses, boats[j]!)) out.push([poses[0]!.id, boats[j]![0]!.id]);
+  });
+  return out;
+}
+
+/**
+ * Two boats' poses overlap. Two boats swinging to the same stream lie the same way at once (ebb pose with ebb pose,
+ * flood with flood); a boat with one pose (on a trot, or fixed) is checked against every pose of the other.
+ */
+export function posesClash(a: readonly Footprint[], b: readonly Footprint[]): boolean {
+  if (a.length === b.length && a.length > 1) return a.some((f, k) => hullsOverlap(f, b[k]!));
+  return a.some((f) => b.some((g) => hullsOverlap(f, g)));
+}
+
+// ------------------------------------------------------------------ what lies still on the river in 1967
+
+/** Vessels lying still that are not on the moorings (laid-up steamers, the coaster, the tanker): outlines. */
+export const FIXED_AFLOAT_1967: readonly LyingBoat[] = [];
+
+/** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */
+export const STRUCTURES_1967: readonly { name: string; ring: [number, number][] }[] = [];
+
+/**
+ * The moorings whose boats lie clear: of the piers, the quays and the bank, the fixed boats and structures, and the
+ * moorings kept before them (on trots, the rows were laid 16 m apart: every other boat on a crowded row goes).
+ */
+export function clearMoorings(moorings: readonly Mooring[], o: Obstacles, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined, fixed: readonly Footprint[] = []): Mooring[] {
+  const kept: Mooring[] = [];
+  const keptPoses: Footprint[][] = [];
+  for (const m of moorings) {
+    const poses = mooredPoses(m, isTrotArea(m.a) ? undefined : ebbAt(m.n, m.e));
+    if (poses.some((f) => hullClash(f, o))) continue;
+    if (poses.some((f) => fixed.some((g) => hullsOverlap(f, g)))) continue;
+    if (keptPoses.some((q) => posesClash(poses, q))) continue;
+    kept.push(m);
+    keptPoses.push(poses);
+  }
+  return kept;
+}

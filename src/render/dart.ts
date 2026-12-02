@@ -909,7 +909,8 @@ export class DartScene {
       const cn = r.reduce((a, p) => a + p[1], 0) / r.length;
       this.fixed.add(buildStation(r, this.groundAt(ce, cn)));
     }
-    for (const b of namedBerths()) this.floating.add(b);
+    // handoff: (afloat) the college's grey training boats are of today; in 1967 the river's own vessels are drawn by src/render/afloat/.
+    if (this.input.era !== '1967') for (const b of namedBerths()) this.floating.add(b);
   }
 
   /** 0 by day … 1 at night: lights some windows (src/render/scene.ts passes the sun's daylight). */
@@ -1237,7 +1238,7 @@ export class DartScene {
     // Steam trains: smoke drifts downwind (about 3 m/s, E).
     this.railway?.update(u.epochMs, u.time, { e: -Math.sin(u.windFromDir) * 3, n: -Math.cos(u.windFromDir) * 3 });
     if (this.features) {
-      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs);
+      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs, this.features.piers); // handoff: (afloat) the river boats lie alongside their landings, not across them
       // Gull Britannia: a mission's own vessels are not drawn twice.
       if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
       this.traffic.update(states, u.time, u.camera, u.showLabels, u.windSpeed !== undefined ? { fromDir: u.windFromDir, speed: u.windSpeed, at: u.windAt } : undefined, u.waterLevel);

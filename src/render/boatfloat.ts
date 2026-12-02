@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit as LKit } from './landmarks';
 import { Kit, VMAT, hull, outboard, place } from './vessels';
 import type { QuayWall } from '../sim/env/quays';
+import { BANK_ODN, hullSamples, hullsOverlap } from '../gull/view/river1967';
 
 /**
  * The Boatfloat, Dartmouth: the walled basin behind the South Embankment where small boats lie (Historic England
@@ -93,6 +94,8 @@ interface Slot {
   heel: number;
   bed: number;
   obj: THREE.Object3D;
+  length: number;
+  beam: number;
 }
 
 const SMALL_BOATS: { length: number; beam: number; kind: 'launch' | 'dinghy' | 'cuddy' }[] = [
@@ -102,6 +105,12 @@ const SMALL_BOATS: { length: number; beam: number; kind: 'launch' | 'dinghy' | '
   { length: 6.0, beam: 2.3, kind: 'cuddy' },
 ];
 const COVERS = [0x2a4f8a, 0x3a6cb0, 0x59646d, 0x1f3550, 0x8a2f2f];
+
+/**
+ * Gull Britannia: the middle of the basin, where the Dorothy May lies in every file (src/gull/game/m1.ts) and File 3
+ * lays its twelve boats in three rows (src/gull/game/m3.ts ANNEX_A): no wall boat reaches into it.
+ */
+const KEEP_CLEAR = [{ id: 'middle', e: -314.5, n: 392, heading: Math.PI / 2, length: 30, beam: 31 }];
 
 /** A small boat lying in the basin: an open launch with an outboard and a cover, a dinghy, or a small cuddy cruiser. */
 function smallBoat(i: number): THREE.Group {
@@ -183,14 +192,19 @@ export class Boatfloat {
           const bn = n0 + un * d + rn * (spec.length / 2 + 0.9);
           const bed = ground(be, bn);
           if (!inBox(be, bn) || bed > 1.6) continue;
-          if (this.slots.some((s) => Math.hypot(s.e - be, s.n - bn) < 2.2)) continue;
-          const obj = smallBoat(k);
           // Bow out from the wall: the models' bows point along -z (north at heading 0).
           const heading = Math.atan2(re, rn) + (((k * 37) % 11) - 5) * 0.02;
+          // Gull Britannia: clear of the boats already laid (hull outlines, with a hand's breadth between), of the
+          // walls and of the Dorothy May's row in the middle (owner, 2 Dec 2026: "boats are merged").
+          const fp = { id: '', e: be, n: bn, heading, length: spec.length, beam: spec.beam + 0.3 };
+          if (this.slots.some((s) => hullsOverlap(fp, { id: '', e: s.e, n: s.n, heading: s.heading, length: s.length, beam: s.beam + 0.3 }))) continue;
+          if (hullSamples(fp).some(([e, n]) => ground(e, n) > BANK_ODN)) continue;
+          if (KEEP_CLEAR.some((c) => hullsOverlap(fp, c))) continue;
+          const obj = smallBoat(k);
           obj.position.set(be, 0, -bn);
           obj.rotation.y = -heading;
           this.floating.add(obj);
-          this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012) });
+          this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012), length: spec.length, beam: spec.beam });
           k++;
         }
       }
@@ -215,6 +229,11 @@ export class Boatfloat {
 
   get boats(): number {
     return this.slots.length;
+  }
+
+  /** Gull Britannia: each boat's outline (centre, bow bearing, length, beam), for the overlap check (tests/gull/afloat.test.ts). */
+  footprints(): { id: string; e: number; n: number; heading: number; length: number; beam: number }[] {
+    return this.slots.map((s, i) => ({ id: `boat float #${i}`, e: s.e, n: s.n, heading: s.heading, length: s.length, beam: s.beam }));
   }
 }
 
