@@ -198,7 +198,8 @@ export class Mission5 extends Mission {
     this.lunchExpected = false;
     this.title = M5_STORY.title;
     this.parTime = 540;
-    this.hiddenVessels = ['Dartmouth Higher Ferry'];
+    // handoff: (afloat) the scenery's own Duke of Devonshire too (src/render/afloat/lying1967.ts): the mission draws her.
+    this.hiddenVessels = ['Dartmouth Higher Ferry', 'PS Duke of Devonshire'];
     const W = this.world;
 
     // Mrs Wimbush on the Floating Bridge's roof with the wheel, and the gull beside her, facing the ferry.

@@ -314,7 +314,7 @@ export class Mission6 extends Mission {
     this.parTime = 840;
     // The scenery's own ferries are today's: the mission draws 1967's last ferry, and the river boats that berth at the
     // Town Jetty by day are laid up for the night.
-    this.hiddenVessels = ['Dartmouth Pedestrian Ferry', 'Dartmouth Lower Ferry', 'Dartmouth Higher Ferry', 'Dartmouth Castle Ferry', 'Totnes to Dartmouth Ferry', 'Greenway Ferry', 'Noss on Dart / Dartmouth Ferry', 'Dartmouth / Dittisham Ferry'];
+    this.hiddenVessels = ['Dartmouth Pedestrian Ferry', 'Dartmouth Lower Ferry', 'Dartmouth Higher Ferry', 'Dartmouth Castle Ferry', 'Totnes to Dartmouth Ferry', 'Greenway Ferry', 'Noss on Dart / Dartmouth Ferry', 'Dartmouth / Dittisham Ferry', 'MV Dartmouth Castle', 'MV Berry Castle']; // handoff: (afloat) the white boats lying at Town Jetty by day (src/render/afloat/lying1967.ts)
     const W = this.world;
     this.light = new Searchlight({
       lineOfSight: (a, b) => W.lineOfSight(a, b),
