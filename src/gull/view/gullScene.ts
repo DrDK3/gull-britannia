@@ -344,6 +344,15 @@ export class GullScene {
     this.clouds.setFogColour(fog.color);
   }
 
+  /**
+   * handoff: qa (F-10). The water level `toScene` measures from, set before anything is placed for a frame. `render`
+   * sets it too, but only after the mission's people and props have been placed with the last frame's: the first
+   * frame of a file at another tide (File 3 after the title) put the Boat Float's mud and boats under the water.
+   */
+  setWaterLevel(wl: number): void {
+    this.waterLevel = wl;
+  }
+
   /** Game position (m ODN height) to scene coordinates. */
   toScene(e: number, n: number, h: number, out = new THREE.Vector3()): THREE.Vector3 {
     return out.set(e, h - this.waterLevel, -n);
