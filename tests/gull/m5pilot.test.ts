@@ -50,6 +50,9 @@ describe('File 5, flown', () => {
     expect(f.m.filmHow).toBe('pasty');
     expect(f.m.earned()).toContain('m5.pastry');
     expect(f.m.pastyTaken).toBe(true);
+    // Quiet: unseen, at most a question from the escort as it leaves.
+    expect(r.stats.spotted, f.p.log.join('\n')).toBe(0);
+    expect(['Ghost', 'Shadow']).toContain(r.approach?.title);
   });
 
   it('is lost by staying in the circle: paragraph six', () => {

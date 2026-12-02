@@ -409,7 +409,8 @@ export class Mission5 extends Mission {
 
   /** The gull is at the dog's collar (and the film is still on it). */
   atCollar(): boolean {
-    return this.film.state === ItemState.Placed && dist(this.gull.pos, this.film.pos) < AT_COLLAR;
+    // (A gull beside a dog on the move is only beside a dog: the collar is a matter only while it is in reach.)
+    return this.film.state === ItemState.Placed && !this.film.locked && dist(this.gull.pos, this.film.pos) < AT_COLLAR;
   }
 
   get exchanged(): boolean {

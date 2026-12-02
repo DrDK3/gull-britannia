@@ -213,11 +213,24 @@ export function theExchange(f: Flight): boolean {
 export function home(f: Flight): boolean {
   const { m, p } = f;
   if (m.beak !== m.film) return fail(p, 'no film in the beak');
+  // Facing away from her party before the first wingbeat.
+  if (p.g.mode === Mode.Ground) {
+    const out = m.watch.at(70, 0, 0);
+    for (let i = 0; i < 40; i++) {
+      p.lookAt(v3(out.e, out.n, p.g.pos.h));
+      p.step();
+    }
+  }
   if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off with the film');
   // Wide of the ferry and her party, low along the river where the mist is thickest, then down the river.
   const w = m.watch;
   const ferry = w.at(0, 0, 0);
   const away = (to: { e: number; n: number }) => Math.hypot(to.e - ferry.e, to.n - ferry.n);
+  // Off her bow first if aboard (her party is amidships), low over the water.
+  if (Math.hypot(p.g.pos.e - ferry.e, p.g.pos.n - ferry.n) < 30) {
+    const ahead = w.at(70, 0, 0);
+    if (!p.chase(() => v3(ahead.e, ahead.n, m.world.waterLevel + 4), 0, 12, 60)) return fail(p, 'not off her bow');
+  }
   for (const wp of [v3(55, 1240, m.world.waterLevel + 6), v3(-60, 900, m.world.waterLevel + 8), v3(-200, 600, m.world.waterLevel + 10)]) {
     if (away(wp) < 45 || Math.hypot(wp.e - p.g.pos.e, wp.n - p.g.pos.n) < 20) continue;
     if (!p.chase(() => wp, 0, 12, 120)) return fail(p, `lost on the way home at ${wp.e},${wp.n}`);
@@ -327,16 +340,24 @@ export function thePasty(f: Flight): boolean {
   m.interact();
   p.step();
   if (m.beak !== m.pasty) return fail(p, 'pasty not retaken');
-  // Off the box onto the deck, and towards the dog until he has smelt it and comes; then set it down for him.
-  if (!p.walkTo(() => w.at(0, 2.5), 0.6, 8)) return fail(p, 'not down off the box');
-  if (!p.walkTo(() => w.dog.pos, 3.0, 20)) return fail(p, 'not near the dog');
-  p.wait(4, () => w.dog.doing === 'pull' && Math.hypot(w.dog.pos.e - p.g.pos.e, w.dog.pos.n - p.g.pos.n) < 1.6, () => w.dog.pos);
+  // Off the box onto the deck and forward along the starboard rail, away from the party at the circle (the dog's
+  // master stands forward): the dog smells it and drags Krull to the rail; set it down there for him.
+  if (!p.walkTo(() => w.at(1, 4.4), 0.6, 8)) return fail(p, 'not down off the box');
+  if (!p.walkTo(() => w.at(16, 4.4), 0.6, 12)) return fail(p, 'not forward along the rail');
+  p.wait(10, () => w.dog.doing === 'pull' && Math.hypot(w.dog.pos.e - p.g.pos.e, w.dog.pos.n - p.g.pos.n) < 1.6, () => w.dog.pos);
   m.interact();
   p.step();
   if (m.beak) return fail(p, 'the pasty not set down');
   if (!p.wait(15, () => w.dog.doing === 'eat')) return fail(p, `the dog did not eat: ${w.dog.doing}`);
   p.note('the dog eats');
-  if (!p.walkTo(() => w.dog.collar(), 1.0, 8)) return fail(p, 'not at the collar');
+  // Round to his far side from Krull (whose eyes are on the dog, and whose ears are close), and the film.
+  const far = () => {
+    const c = w.dog.collar();
+    const k = w.krull.pos;
+    const d = Math.hypot(c.e - k.e, c.n - k.n) || 1;
+    return v3(c.e + ((c.e - k.e) / d) * 0.7, c.n + ((c.n - k.n) / d) * 0.7, c.h);
+  };
+  if (!p.walkTo(far, 0.5, 8)) return fail(p, 'not at the collar');
   if (!p.wait(4, () => /film/.test(m.prompt()), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
   if (!p.press(/film/)) return fail(p, 'could not take the film');
   p.note(`film taken (${m.filmHow})`);
