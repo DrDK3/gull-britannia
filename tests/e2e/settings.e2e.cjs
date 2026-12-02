@@ -13,10 +13,8 @@
 // A suite of its own (its own machine on CI): the accessibility suite is near its time limit.
 //
 //   node tests/e2e/settings.e2e.cjs <url>
-const axe = require('@axe-core/playwright');
-const { launch, openGame, tally, waitGate, waitFor, clickNow, drawn } = require('./lib.cjs');
+const { launch, openGame, tally, waitGate, waitFor, clickNow, drawn, scanner } = require('./lib.cjs');
 
-const AxeBuilder = axe.AxeBuilder || axe.default || axe;
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
 const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
@@ -29,11 +27,7 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
     localStorage.removeItem('gull-britannia.bindings');
     window.__gull.game.view.setDynamicScale(0.3);
   });
-  const scan = async (name) => {
-    const r = await new AxeBuilder({ page }).analyze();
-    const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
-    check(`axe. ${name}: no serious or critical violation`, bad.length === 0, bad.length ? bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`).join(' | ') : `${r.passes.length} rules passed`);
-  };
+  const scan = scanner(page, check, 'axe.');
   const shown = (sel) => waitFor(page, (s) => !!document.querySelector(s), sel, 15000);
   // Clicked and focused from inside the page: Playwright's own waits stop answering once axe has opened its page
   // beside this one (lib.cjs, waitFor).
