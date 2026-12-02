@@ -1,4 +1,5 @@
 import { RiverTraffic, type VesselState } from './traffic';
+import type { PierFeature } from './marinas';
 
 /**
  * Ferry routes from the geodata (OSM routes; vessel sizes and timetables there are estimates, E). Since the
@@ -22,9 +23,12 @@ export type FerryState = VesselState;
 
 const plain = new WeakMap<readonly FerryRoute[], RiverTraffic>();
 
-/** Ferry positions at a real time (no stream: no crabbing; no marina boats). */
-export function ferryStates(ferries: readonly FerryRoute[], epochMs: number): FerryState[] {
+/**
+ * Ferry positions at a real time (no stream: no crabbing; no marina boats). Gull Britannia: with `piers`, the river
+ * boats lie alongside their landings instead of across them (src/sim/env/landings.ts).
+ */
+export function ferryStates(ferries: readonly FerryRoute[], epochMs: number, piers?: readonly PierFeature[]): FerryState[] {
   let t = plain.get(ferries);
-  if (!t) plain.set(ferries, (t = new RiverTraffic(ferries)));
+  if (!t) plain.set(ferries, (t = new RiverTraffic(ferries, piers ? { piers } : {})));
   return t.states(epochMs);
 }

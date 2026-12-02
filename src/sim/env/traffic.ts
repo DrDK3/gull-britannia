@@ -41,7 +41,8 @@ export interface VesselPart {
  */
 export const FERRY_RAMPS: Partial<Record<VesselKind, { hinge: number; reach: number; width: number }>> = {
   'tug-float': { hinge: 1.05, reach: 3.65, width: 8.3 },
-  'floating-bridge': { hinge: 1.2, reach: 4.6, width: 14.8 },
+  // Gull Britannia: No. 7's prows, as File 5 draws and collides with them (src/gull/game/m5ferry.ts: 4.5 m, 8.4 m wide).
+  'floating-bridge': { hinge: 0, reach: 4.5, width: 8.4 },
 };
 
 export interface VesselState {
@@ -234,24 +235,28 @@ const LOWER_REFIT: [number, number] = [Date.UTC(2026, 9, 29), Date.UTC(2026, 11,
 /** Service details by OSM route name. End A is the route's first point. */
 const SERVICES: Record<string, ServiceSpec> = {
   'Dartmouth Lower Ferry': {
-    kind: 'tug-float', label: 'Lower Ferry (tug and float)', length: 33, beam: 11, ram: true,
+    // Gull Britannia: as in June 1967: the tugs Hauley IV (1965) and V (1966) with floats of about six cars (Simplon; docs/1967/afloat.md).
+    kind: 'tug-float', label: 'Lower Ferry (Hauley IV or V and her float)', length: 25, beam: 10, ram: true,
     vMax: 2.0, accel: 0.1, decel: 0.12, dwell: [70, 200],
     // A = Dartmouth (west), B = Kingswear (east): Dartmouth 07:10–22:55, Kingswear 07:00–22:45 (Sundays from 08:10 / 08:00).
     hours: (wd) => ({ a: [wd === 0 ? 8 * 60 + 10 : 7 * 60 + 10, 22 * 60 + 55], b: [wd === 0 ? 8 * 60 : 7 * 60, 22 * 60 + 45] }),
     units: (ms, m) => (ms >= LOWER_REFIT[0] && ms <= LOWER_REFIT[1] ? 1 : m >= 8 * 60 && m <= 20 * 60 ? 2 : 1),
-    notes: 'Floats of 8 cars worked by the tugs Hauley IV-VI (F1), lashed alongside (F3); float and tug sizes, speed and loading times estimated (E); timetable and refit from the operator (S).',
+    notes: 'In 1967 the Borough Council\'s floats of about six cars, worked by the tugs Hauley IV and V from Philip & Son (Simplon), lashed alongside; float and tug sizes, speed and loading times estimated (E); timetable of today (E for 1967).',
   },
   'Dartmouth Higher Ferry': {
-    kind: 'floating-bridge', label: 'Higher Ferry (cable ferry)', length: 52, beam: 18, ram: true,
-    vMax: 2.5, accel: 0.08, decel: 0.1, dwell: [90, 210], cable: true,
+    // Gull Britannia: the floating bridge No. 7 of 1960 (Philip & Son), paddle-driven on her guide cables, 18 cars,
+    // about 42 m by 12 m (reports/Dartmouth and the Dart in 1967.md). Her speed is File 5's (src/gull/game/m5ferry.ts).
+    kind: 'floating-bridge', label: 'Higher Ferry (floating bridge No. 7)', length: 42, beam: 12, ram: true,
+    vMax: 1.15, accel: 0.05, decel: 0.05, dwell: [90, 210], cable: true,
     hours: () => ({ a: [6 * 60 + 30, 22 * 60 + 45], b: [6 * 60 + 35, 22 * 60 + 50] }),
-    notes: 'A double-ended cable ferry carrying up to 36 cars, in service since June 2009 (Wikipedia, via search, 4 Nov 2026; Pendennis, F5); she hauls herself across on her two cables (F6), about a 3-minute crossing (operator, S). Size from the capacity, hours and loading times estimated (E).',
+    notes: 'The floating bridge No. 7 (1960, Philip & Son): a pontoon hauled across on her guide cables by a paddle wheel each side, 18 cars, about 42 m by 12 m (Simplon; Wikipedia; size by subtraction from the 2009 ferry). Hours of today, crossing speed as File 5 (E).',
   },
   'Dartmouth Pedestrian Ferry': {
-    kind: 'passenger-ferry', label: 'Passenger ferry Dartmouth–Kingswear', length: 18, beam: 5.2, ram: false,
-    vMax: 2.8, accel: 0.25, decel: 0.3, interval: 7.5,
-    hours: () => ({ a: [7 * 60 + 30, 23 * 60], b: [7 * 60 + 34, 23 * 60] }),
-    notes: 'Drawn as the Dartmouth Princess (18 m, 156 passengers, F7) in the operator\'s river-boat livery: dark blue hull, white boot top and superstructure (her sister the Dittisham Princess, F7b; her own shade not published, E); beam, timetable and speed estimated (E).',
+    // Gull Britannia: British Railways' Adrian Gilbert and Humphrey Gilbert (1957), 17.6 m by 4.1 m (Wikipedia).
+    kind: 'passenger-ferry', label: 'Passenger ferry (British Railways)', length: 17.6, beam: 4.1, ram: false,
+    vMax: 2.8, accel: 0.25, decel: 0.3, interval: 15,
+    hours: () => ({ a: [7 * 60 + 30, 23 * 60], b: [7 * 60 + 37, 23 * 60] }),
+    notes: 'The Adrian Gilbert or the Humphrey Gilbert (1957, Blackmore of Bideford): 55 ft wooden motor launches, 17.6 m by 4.1 m, 128 passengers, run by British Railways from the station pontoon to Kingswear station (Wikipedia; Smart). Timetable and speed estimated (E).',
   },
   'Dartmouth Castle Ferry': {
     kind: 'launch', label: 'Castle Ferry', length: 10, beam: 3.5, ram: false,
@@ -278,10 +283,11 @@ const SERVICES: Record<string, ServiceSpec> = {
     notes: 'Timetable estimated (E).',
   },
   'Totnes to Dartmouth Ferry': {
-    kind: 'river-cruiser', label: 'MV Cardiff Castle (Totnes river boat)', length: 30.5, beam: 6.4, ram: false,
+    // Gull Britannia: the River Dart Steamboat Co.'s white motor vessel of 1964, open-decked (her deckhouse is of 1977).
+    kind: 'river-cruiser', label: 'MV Cardiff Castle (River Dart Steamboat Co.)', length: 30.5, beam: 6.4, ram: false,
     vMax: 2.9, accel: 0.15, decel: 0.2, interval: 90,
     hours: (_wd, month) => (month >= 3 && month <= 9 ? { a: [10 * 60, 16 * 60], b: [11 * 60, 17 * 60] } : null),
-    notes: 'The MV Cardiff Castle (1964, Bolson of Poole; 100 ft by 21 ft, 30.5 m by 6.4 m; 400 passengers on three decks; now mainly on the Totnes service: F8, F15). Seasonal; timetable estimated (E).',
+    notes: 'The MV Cardiff Castle (1964, Bolson of Poole; 100 ft by 21 ft, 30.5 m by 6.4 m; 400 passengers), in 1967 the River Dart Steamboat Co.\'s: white hull and cabin sides, an open main deck, a varnished wheelhouse on a flying bridge, no funnel (Wikipedia; reports/Dartmouth and the Dart in 1967.md). Seasonal; timetable estimated (E).',
   },
 };
 
@@ -565,6 +571,9 @@ export function steamerSailings(date: string, weekday: number, month: number): {
   const after = (m: number, dd: number, [fm, fd]: [number, number]) => m > fm || (m === fm && dd >= fd);
   const before = (m: number, dd: number, [tm, td]: [number, number]) => m < tm || (m === tm && dd <= td);
   const special = P.specials.find((x) => x.date === date);
+  // Gull Britannia: she lay idle in Old Mill Creek from September 1965 until her tow away in August 1967, and sailed
+  // again on the Dart only from 1985 (reports/Dartmouth and the Dart in 1967.md): no sailings before then.
+  if (date < '1985-01-01') return [];
   const inSeason = after(month, d, P.season.from) && before(month, d, P.season.to) && weekday !== P.noSailingWeekday;
   if (!inSeason && !special) return [];
   const out: { dep: number; to: 'cruise' | 'totnes'; back?: number }[] = inSeason ? P.departures.map((dep) => ({ dep, to: 'cruise' as const })) : [];

@@ -30,6 +30,9 @@ import { RailwayView } from './railway';
 import { dartBerths, type RiverTraffic } from '../sim/env/traffic';
 import { makeLabel } from './labels';
 import { TrafficView, minehunterModel, navyTrainingBoatModel, shipOnFootprint } from './traffic';
+// handoff: (afloat) the river's ferries and the vessels lying still in June 1967.
+import { FERRIES_1967 } from './afloat/ferries1967';
+import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
@@ -138,6 +141,8 @@ export class DartScene {
   private readonly berths: readonly Berth[] = [];
   private readonly buoys?: THREE.InstancedMesh;
   private readonly traffic = new TrafficView();
+  /** handoff: (afloat) the vessels lying still in 1967 (src/render/afloat/lying1967.ts). */
+  private lying?: Lying1967;
   private readonly markLights: { mesh: THREE.Mesh; period: number; flashes: number }[] = [];
   private lastMooringUpdate = -Infinity;
   private readonly features?: DartFeatures;
@@ -226,7 +231,7 @@ export class DartScene {
       this.buildPiers(f);
       this.berths = dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo: input.geo });
       const low = input.detail === 'low';
-      this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000);
+      this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000, input.era); // handoff: (afloat) 1967's wooden boats
       this.floating.add(this.boats.group);
       this.buoys = this.buildMoorings(f);
       const month = new Date().getUTCMonth();
@@ -909,7 +914,8 @@ export class DartScene {
       const cn = r.reduce((a, p) => a + p[1], 0) / r.length;
       this.fixed.add(buildStation(r, this.groundAt(ce, cn)));
     }
-    for (const b of namedBerths()) this.floating.add(b);
+    // handoff: (afloat) the college's grey training boats are of today; in 1967 the river's own vessels are drawn by src/render/afloat/.
+    if (this.input.era !== '1967') for (const b of namedBerths()) this.floating.add(b);
   }
 
   /** 0 by day … 1 at night: lights some windows (src/render/scene.ts passes the sun's daylight). */
@@ -953,6 +959,12 @@ export class DartScene {
     const buoys = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }), count);
     buoys.name = 'moorings';
     buoys.frustumCulled = false;
+    // handoff: (afloat) 1967's mooring buoys, painted black, red or white (docs/1967/afloat.md, an assumption).
+    if (this.input.era === '1967') {
+      const pick = [0x1c1d1f, 0xeeece4, 0xa3202a, 0x1c1d1f, 0xeeece4];
+      const c = new THREE.Color();
+      for (let i = 0; i < count; i++) buoys.setColorAt(i, c.setHex(pick[(i * 7 + (i >> 2)) % pick.length]!));
+    }
     this.floating.add(buoys);
     return buoys;
   }
@@ -995,6 +1007,13 @@ export class DartScene {
   private buildFerries(f: DartFeatures): void {
     this.floating.add(this.traffic.group);
     this.traffic.ground = (e, n) => this.groundAt(e, n);
+    // handoff: (afloat) in 1967 the ferries of the day (No. 7, the Hauleys' floats, the Gilberts, the white river boats),
+    // and the steamers, the coaster and the tanker lying still (src/render/afloat/).
+    if (this.input.era === '1967') {
+      this.traffic.models = FERRIES_1967;
+      this.lying = new Lying1967();
+      this.floating.add(this.lying.group);
+    }
     // The Higher Ferry's two cables, slip to slip, drawn with the ferry (src/render/traffic.ts).
     this.traffic.setCables(
       f.ferries.filter((x) => /Higher Ferry/.test(x.name) && x.route.length >= 2).map((fr) => ({ name: fr.name, a: fr.route[0]! as [number, number], b: fr.route[fr.route.length - 1]! as [number, number] })),
@@ -1074,7 +1093,9 @@ export class DartScene {
         g.add(yellow, black, c1, c2);
         top = 2.95;
       } else {
-        const hex = colour === 'green' ? 0x1f8f3a : colour === 'yellow' ? 0xf2c21b : 0xc0282d;
+        // handoff: (afloat) before 1977 the UK's starboard-hand buoys were black, not green (docs/1967/afloat.md; an
+        // assumption until a 1960s chart 2253 is seen).
+        const hex = colour === 'green' ? (this.input.era === '1967' ? 0x1b1d20 : 0x1f8f3a) : colour === 'yellow' ? 0xf2c21b : 0xc0282d;
         const body = shape === 'cone'
           ? new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.2, 16), mat(hex))
           : shape === 'can'
@@ -1237,9 +1258,10 @@ export class DartScene {
     // Steam trains: smoke drifts downwind (about 3 m/s, E).
     this.railway?.update(u.epochMs, u.time, { e: -Math.sin(u.windFromDir) * 3, n: -Math.cos(u.windFromDir) * 3 });
     if (this.features) {
-      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs);
+      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs, this.features.piers); // handoff: (afloat) the river boats lie alongside their landings, not across them
       // Gull Britannia: a mission's own vessels are not drawn twice.
       if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
+      this.lying?.hide(u.hideVessels); // handoff: (afloat) those a mission draws itself
       this.traffic.update(states, u.time, u.camera, u.showLabels, u.windSpeed !== undefined ? { fromDir: u.windFromDir, speed: u.windSpeed, at: u.windAt } : undefined, u.waterLevel);
     }
     // Lights: flash groups within the period (e.g. Fl G 5s: one 0.5 s flash every 5 s).

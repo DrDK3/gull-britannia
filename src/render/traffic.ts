@@ -1075,8 +1075,26 @@ interface Entry {
 
 const LABEL_RANGE_M = 900;
 
+/**
+ * Gull Britannia: another fleet's models for the same services (the river of June 1967, src/render/afloat/): each
+ * kind's model, or undefined for the usual one; the Lower Ferry's tug; and what moves on a model beyond its ramps
+ * (No. 7's paddles and chains). `ownCables`: her model draws her guide cables itself.
+ */
+export interface VesselModels {
+  readonly key: string;
+  model(kind: VesselKind, length: number, beam: number, seed: number): THREE.Group | undefined;
+  tug(seed?: number): THREE.Group;
+  sync?(body: THREE.Object3D, s: VesselState, slipAhead: boolean, dt: number): void;
+  ownCables?: readonly VesselKind[];
+}
+
+/** Gull Britannia: the kit's small helpers, for the river of 1967 (src/render/afloat/). */
+export { addPerson, bench, deckHalfOver, ensign, lettering, wake };
+
 export class TrafficView {
   readonly group = new THREE.Group();
+  /** Gull Britannia: the fleet to draw instead of today's, where it has a model (src/render/afloat/). */
+  models?: VesselModels;
   private readonly entries = new Map<string, Entry>();
   private day = 1;
   /** The paddle steamer's coal smoke. */
@@ -1156,13 +1174,15 @@ export class TrafficView {
     const seed = [...s.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     // The Noss ferry as herself, NORAGH PHILIP of NOSS (the owner's photograph, 5 Nov 2026); the rest by kind.
     const noss = s.label === 'Noss ferry';
+    // Gull Britannia: another fleet's model where it has one (this.models).
+    const alt = this.models;
     const body = noss
       ? instance(`noss-ferry:${s.length}:${s.beam}`, () => nossFerryModel(s.length, s.beam))
-      : instance(`${s.kind}:${s.length}:${s.beam}:${seed % MODEL_VARIANTS}`, () => makeModel(s.kind, s.length, s.beam, seed % MODEL_VARIANTS));
+      : instance(`${alt ? `${alt.key}:` : ''}${s.kind}:${s.length}:${s.beam}:${seed % MODEL_VARIANTS}`, () => alt?.model(s.kind, s.length, s.beam, seed % MODEL_VARIANTS) ?? makeModel(s.kind, s.length, s.beam, seed % MODEL_VARIANTS));
     root.add(body);
     let tug: THREE.Group | undefined;
     if (s.kind === 'tug-float') {
-      tug = instance('tug', tugModel);
+      tug = alt ? instance(`${alt.key}:tug:${seed % 2}`, () => alt.tug(seed)) : instance('tug', tugModel);
       this.group.add(tug);
     }
     let label: THREE.Sprite | undefined;
@@ -1235,8 +1255,12 @@ export class TrafficView {
       if (s.kind === 'floating-bridge') {
         const r = this.cableRoutes.get(s.name);
         hdg = r ? Math.atan2(r.b[0] - r.a[0], r.b[1] - r.a[1]) : ((s.heading % Math.PI) + Math.PI) % Math.PI;
-        this.updateCables(s, waterLevel);
+        // Gull Britannia: unless her model draws its own (this.models).
+        if (!this.models?.ownCables?.includes(s.kind)) this.updateCables(s, waterLevel);
       }
+      // Gull Britannia: what else moves on her model (No. 7's paddles, ramps and chains); the slip is ahead when her
+      // heading points the way her model's bow does.
+      this.models?.sync?.(e.body, s, Math.cos(s.heading - hdg) > 0, this.lastTime === undefined ? 0 : Math.min(0.25, Math.max(0, time - this.lastTime)));
       e.root.rotation.set(0.01 * Math.sin(time * 0.9 + s.n), -hdg, 0.012 * Math.sin(time * 1.1 + s.e));
       for (const r of e.ramps) {
         // Down onto the slip (tilted below the deck) when loading; raised for the crossing.

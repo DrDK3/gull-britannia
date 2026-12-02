@@ -2,23 +2,26 @@
  * SailSim's River Dart as it is today, taken back to June 1967 (Gull Britannia's alternative 1967). The land, the
  * town, the quays and the river are the same; what came later is taken out:
  *
- * - Darthaven Marina (about 1975) and Noss on Dart Marina (2023) with their berths, and the visitor and service
- *   pontoons out in the river. Fixed jetties, steps and slips stay. Dart Marina at Sandquay stays: Philip & Son's yard
- *   there became a marina in 1965 (smaller than today's; its fixed piers are kept as they are).
+ * - Darthaven Marina (about 1975) and Noss on Dart Marina (2023) with their berths, and every floating pontoon of
+ *   today. The river's piers are those of 1967 (src/gull/view/river1967.ts): the railway's covered station pontoons
+ *   at Dartmouth and Kingswear on their girder bridges; no mid-river stage, no Low Water Landing; Dart Marina at
+ *   Sandquay (a marina from 1965) reduced to its front walkway. Fixed jetties, steps and slips stay.
  * - Buildings put up after 1967 that stand out: the supermarkets, filling station, leisure centre and park-and-ride
  *   out at Townstal; the apartment blocks on the North Embankment and at Kingswear; the arts centre; the lifeboat
  *   station (2007); the toilet block and pumping station by Coronation Park; the tourist office (1993) and the
  *   Marks & Spencer block (1995-96, on what was the bus park) off Mayor's Avenue; the harbour authority's depot at
  *   Hoodown (the authority dates from 1975).
  * - The college's moored training ship Hindostan (the former HMS Cromer, commissioned in 1992).
- * - The Noss on Dart ferry (it serves the marina).
- * - Most of the yachts on the trots: fewer, smaller boats then. (The models are SailSim's; shapes are modern.)
+ * - The ferries that serve today's marinas and landings (Noss, the Castle Ferry, Dittisham, Greenway).
+ * - Most of the yachts on the trots: fewer boats then, and none lying through a pier, the bank, a vessel lying still
+ *   or another boat (clearMoorings). They are drawn as the period's wooden boats (src/render/afloat/fleet1967.ts).
  *
  * The superyacht on the ship buoys, the marina's lettering and the heritage steam train are left out in
  * src/render/dart.ts (`era: '1967'`), and the street's cars get a period palette there. Sources, and what is still
  * wrong for 1967: reports/Dartmouth and the Dart in 1967.md, SOURCES.md and reports/backlog.md.
  */
 import type { DartData, DartFeatures } from '../../app/geoLoader';
+import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
 export const MODERN_BUILDINGS = new Set([
@@ -54,14 +57,6 @@ export const MODERN_BUILDINGS = new Set([
  */
 const MODERN_AT: readonly { name: string; e: number; n: number; r: number }[] = [{ name: 'Spar', e: -1928, n: -32, r: 60 }];
 
-/**
- * Floating stages that stay. The river boats' pontoon is not of 1967 (they lay against the quay wall by the station
- * pontoon then), but SailSim's river boat still calls there: it goes when the station pontoon is built
- * (reports/backlog.md).
- */
-const KEEP_FLOATING = new Set(['Riverboat Pontoon']);
-
-const MODERN_FERRIES = new Set(['Noss on Dart / Dartmouth Ferry']);
 
 /** Share of the moored boats kept (by a fixed hash, so the same boats every time). */
 export const MOORINGS_KEPT = 0.42;
@@ -82,7 +77,8 @@ function hash01(i: number): number {
 }
 
 export function features1967(f: DartFeatures): DartFeatures {
-  const piers = f.piers.filter((p) => !p.floating || (!!p.name && KEEP_FLOATING.has(p.name)));
+  // The piers, landings and ferries of 1967: src/gull/view/river1967.ts.
+  const piers = piers1967(f.piers);
   const modern = (b: DartFeatures['buildings'][number]) => {
     if (!b.n) return false;
     if (MODERN_BUILDINGS.has(b.n)) return true;
@@ -99,11 +95,24 @@ export function features1967(f: DartFeatures): DartFeatures {
     piers,
     marinas: [],
     moorings,
-    ferries: f.ferries.filter((x) => !MODERN_FERRIES.has(x.name)),
+    ferries: ferries1967(f.ferries),
   };
 }
 
-/** The data set as of 1967 (a shallow copy: grids and images are shared). */
+/**
+ * The data set as of 1967 (a shallow copy: grids and images are shared). With the ground, the moored boats that
+ * would lie through a pier, a quay, the bank or another boat are left off their moorings (river1967.ts).
+ */
 export function data1967(d: DartData): DartData {
-  return d.features ? { ...d, features: features1967(d.features) } : d;
+  if (!d.features) return d;
+  const f = features1967(d.features);
+  const geo = d.geo;
+  if (!geo) return { ...d, features: f };
+  const moorings = clearMoorings(
+    f.moorings,
+    { piers: f.piers, ground: (e, n) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) },
+    (n, e) => geo.streamPattern(n, e).tidal,
+    FIXED_AFLOAT_1967,
+  );
+  return { ...d, features: { ...f, moorings } };
 }
