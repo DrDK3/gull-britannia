@@ -110,4 +110,69 @@ const drawn = (page, n = 2) =>
     n,
   );
 
-module.exports = { launch, openGame, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn };
+/**
+ * Run `fn` with the game's picture held still: no frame is drawn until it returns. On CI's software renderer a frame of
+ * the town holds the page's main thread for many seconds, and an axe scan makes many round trips to the page, each
+ * waiting for the frame in hand to finish: a scan took two minutes while the town was being drawn, and seconds while
+ * it is not. Nothing in the game changes: its frame loop is simply not asked for the next frame until the scan is done.
+ */
+async function still(page, fn) {
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    cancelAnimationFrame(g.raf);
+  });
+  try {
+    return await fn();
+  } finally {
+    await page.evaluate(() => {
+      const g = window.__gull.game;
+      cancelAnimationFrame(g.raf);
+      g.lastFrame = performance.now();
+      g.raf = requestAnimationFrame(g.frame);
+    });
+  }
+}
+
+/**
+ * An axe-core scan as a check: "<prefix> <name>: no serious or critical violation" (prefix "h." by default), the
+ * picture held still while it runs.
+ * `check` is the suite's tally.
+ */
+function scanner(page, check, prefix = 'h.') {
+  const axe = require('@axe-core/playwright');
+  const AxeBuilder = axe.AxeBuilder || axe.default || axe;
+  return async (name) => {
+    const r = await still(page, () => new AxeBuilder({ page }).analyze());
+    const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+    const minor = r.violations.length - bad.length;
+    check(`${prefix} ${name}: no serious or critical violation`, bad.length === 0, bad.length ? bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`).join(' | ') : `${r.passes.length} rules passed${minor ? `, ${minor} lesser: ${r.violations.map((v) => v.id).join(', ')}` : ''}`);
+  };
+}
+
+/** The end of a file as the player sees it: which sheet is up, its buttons and focus, and what has been filed. */
+const sheet = (page) =>
+  page.evaluate(() => {
+    const g = window.__gull.game;
+    const card = document.querySelector('.gb-overlay [role="dialog"]');
+    const buttons = [...(card?.querySelectorAll('.gb-sheet-foot button') ?? [])].map((b) => b.textContent.trim());
+    const kind = card?.classList.contains('gb-carbon') ? 'intercept' : card?.classList.contains('gb-results') ? 'review' : card?.classList.contains('gb-form7g') ? 'form' : /Debrief/.test(card?.querySelector('.gb-stamp')?.textContent ?? '') ? 'debrief' : 'other';
+    return { kind, screen: g.state.screen, outcome: g.state.results?.outcome, buttons, focus: document.activeElement?.textContent?.trim() ?? '', done: g.state.saved.done, best: Object.keys(g.state.saved.best), stamp: card?.querySelector('.gb-stamp')?.textContent ?? '', approach: document.querySelector('.gb-approach')?.textContent ?? '', stored: localStorage.getItem('gull-britannia.progress'), entries: [...document.querySelectorAll('[data-entry]')].map((e) => e.getAttribute('data-entry')) };
+  });
+
+/** Wait for a sheet of this kind: 'intercept', 'debrief', 'review' or 'form' (Form 7G). */
+const sheetIs = (page, kind) =>
+  waitFor(
+    page,
+    (k) => {
+      const c = document.querySelector('.gb-overlay [role="dialog"]');
+      if (!c) return false;
+      if (k === 'intercept') return c.classList.contains('gb-carbon');
+      if (k === 'review') return c.classList.contains('gb-results');
+      if (k === 'form') return c.classList.contains('gb-form7g');
+      return /Debrief/.test(c.querySelector('.gb-stamp')?.textContent ?? '');
+    },
+    kind,
+    15000,
+  );
+
+module.exports = { launch, openGame, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, scanner, sheet, sheetIs };

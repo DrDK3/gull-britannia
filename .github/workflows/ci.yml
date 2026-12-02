@@ -56,10 +56,10 @@ jobs:
     name: Browser suite (${{ matrix.suite }})
     needs: check
     runs-on: ubuntu-latest
-    # The accessibility suite is the long one: every screen change waits for frames on a software renderer (about 2.5
-    # minutes each on CI), and with File 3's end of the file it takes about 50 minutes.
-    # handoff: m3. Raised from 50 so that it finishes; splitting the suite would be the better fix.
-    timeout-minutes: 75
+    # Every suite takes under 10 minutes (the longest, gate, about 8). The accessibility checks are in three suites
+    # (a11y, a11yends, a11yfiles) and each axe scan holds the picture still (tests/e2e/lib.cjs, still): a scan of a
+    # page with the town being drawn took about two minutes on CI. Keep each suite under about 15 minutes.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
