@@ -96,17 +96,17 @@ about two minutes each, because every round trip axe makes to the page waited fo
   Form 7G from the review and from the title) and `a11yfiles` (Files 3 and 4). Every check keeps its name; each suite
   adds its own "no page errors". `settings` uses the same scanner.
 
-| Suite | Checks before | Checks after | Minutes on CI before (main) | After (agent/ux-2, eb32af6) |
+| Suite | Checks before | Checks after | Minutes on CI before (main) | After (agent/ux-2, fbc101c) |
 | --- | --- | --- | --- | --- |
-| a11y | 53 | 13 | 49.0 | 6.0 |
-| a11yends | (in a11y) | 27 | | 5.7 |
-| a11yfiles | (in a11y) | 15 | | 6.0 |
-| settings | 22 | 22 | 11.4 | 7.4 |
-| gate | | unchanged | 7.5 | 7.8 |
+| a11y | 53 | 13 | 49.0 (ba47e00; still running past 30 on 005fa6c) | 7.5 |
+| a11yends | (in a11y) | 27 | | 5.1 |
+| a11yfiles | (in a11y) | 15 | | 6.8 |
+| settings | 22 | 22 | 11.4 | 6.7 |
+| gate | 28 | 28 | 7.5 | 5.9 |
 | missions | 74 | 74 | 4.8 | 1.8 |
-| onboarding | 44 | 44 | 3.6 | 3.2 |
-| layout | 28 | 28 | 2.4 | 2.6 |
-| keyboard | 13 | 13 | 1.8 | 1.8 |
+| onboarding | 44 | 44 | 3.6 | 3.6 |
+| layout | 28 | 28 | 2.4 | 2.1 |
+| keyboard | 13 | 13 | 1.8 | 2.1 |
 
 The accessibility checks: 53 before, 55 after (the same 53, and two more "no page errors"). The browser jobs' limit is
 back to 30 minutes.
