@@ -11,7 +11,7 @@
 //  e. Progress survives a reload. "Unlock all operations" (Settings, Assists) opens every file on a fresh profile.
 //
 //   node tests/e2e/campaign.e2e.cjs <url>
-const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, sheet, sheetIs } = require('./lib.cjs');
+const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, sheet, sheetIs, reload } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -140,7 +140,7 @@ async function throughTheEnd(page, n) {
   check('d. every file is open', files.length === 6 && files.every((f) => f.open), JSON.stringify(files));
 
   // e. Progress survives a reload.
-  await page.reload({ waitUntil: 'commit', timeout: 120000 });
+  await reload(page);
   await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
   files = await fileButtons(page);
   const kept = await page.evaluate(() => ({ done: window.__gull.game.state.saved.done, pages: Object.keys(JSON.parse(localStorage.getItem('gull-britannia.personnel.v1') ?? '{}').files ?? {}) }));
@@ -156,7 +156,7 @@ async function throughTheEnd(page, n) {
     localStorage.removeItem('gull-britannia.progress');
     localStorage.removeItem('gull-britannia.personnel.v1');
   });
-  await page.reload({ waitUntil: 'commit', timeout: 120000 });
+  await reload(page);
   await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
   files = await fileButtons(page);
   check('e. progress cleared: File 1 alone again', files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
