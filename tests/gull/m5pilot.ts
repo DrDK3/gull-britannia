@@ -10,7 +10,7 @@
 import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
-import { CIRCLE, ferryLocal } from '../../src/gull/game/m5ferry';
+import { CIRCLE } from '../../src/gull/game/m5ferry';
 import type { Results } from '../../src/gull/game/mission';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { Pilot } from './pilot';
@@ -95,7 +95,7 @@ export class FerryPilot extends Pilot {
   /** Come down onto a spot (on the ferry's deck, say): the landing assist with the view on it. */
   settleAt(spot: () => V3, seconds = 25): boolean {
     const g = this.g;
-    if (!this.chase(spot, 5, 8, seconds)) return false;
+    if (!this.chase(spot, 4, 3, seconds)) return false;
     for (let i = 0; i < 15 * 60; i++) {
       const s = spot();
       if (g.mode === Mode.Ground && Math.hypot(s.e - g.pos.e, s.n - g.pos.n) < 1.0) return true;
@@ -122,19 +122,19 @@ export class FerryPilot extends Pilot {
     return false;
   }
 
-  /** Hang over a point, braking, and let a drop go when the marker says it is on target. */
+  /** Hang over a (moving) point, braking with a wingbeat to hold the height, and let a drop go when the marker is on it. */
   dropOn(target: () => V3, above: number, seconds: number): boolean {
     const g = this.g;
     const hits = this.m.stats.hits;
-    if (!this.chase(target, above, 6, seconds)) return false;
+    if (!this.chase(target, above, 12, seconds)) return false;
     for (let i = 0; i < seconds * 60; i++) {
       if (this.m.stats.hits > hits) return true;
       const t = target();
       const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
       const dh = t.h + above - g.pos.h;
-      this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 6)), -0.4, 0.4));
+      this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.35, 0.35));
       const pred = this.m.dropPrediction();
-      this.step({ back: flat < 4, forward: flat > 6 && g.airSpeed < 9, flap: dh > 1 || g.airSpeed < 4 }, !!pred?.onTarget && i % 30 === 0);
+      this.step({ forward: flat > 14 && g.airSpeed < 10, back: flat < 12, flap: dh > 1 }, !!pred?.onTarget);
     }
     return this.m.stats.hits > hits;
   }
@@ -262,7 +262,7 @@ export function krullsCoat(f: Flight): boolean {
   const w = m.watch;
   if (!takeTheWheel(f) || !boardTheFerry(f) || !theExchange(f)) return false;
   if (!p.takeOff()) return fail(p, 'no take-off');
-  if (!p.dropOn(() => w.krull.headPosition(), 9, 60)) return fail(p, 'never hit Krull');
+  if (!p.dropOn(() => w.krull.headPosition(), 7, 60)) return fail(p, 'never hit Krull');
   p.note('Krull hit');
   if (!p.wait(6, () => w.dog.doing === 'loose')) return fail(p, 'the dog not let off');
   if (!p.settleAt(() => w.dog.collar(), 15)) return fail(p, 'could not land by the dog');
@@ -327,10 +327,13 @@ export function thePasty(f: Flight): boolean {
   m.interact();
   p.step();
   if (m.beak !== m.pasty) return fail(p, 'pasty not retaken');
-  const l = ferryLocal(w.s, w.dog.pos);
-  if (!p.settleAt(() => w.at(l.x - 3, 1), 15)) return fail(p, 'not down by the dog');
+  // Off the box onto the deck, and towards the dog until he has smelt it and comes; then set it down for him.
+  if (!p.walkTo(() => w.at(0, 2.5), 0.6, 8)) return fail(p, 'not down off the box');
+  if (!p.walkTo(() => w.dog.pos, 3.0, 20)) return fail(p, 'not near the dog');
+  p.wait(4, () => w.dog.doing === 'pull' && Math.hypot(w.dog.pos.e - p.g.pos.e, w.dog.pos.n - p.g.pos.n) < 1.6, () => w.dog.pos);
   m.interact();
   p.step();
+  if (m.beak) return fail(p, 'the pasty not set down');
   if (!p.wait(15, () => w.dog.doing === 'eat')) return fail(p, `the dog did not eat: ${w.dog.doing}`);
   p.note('the dog eats');
   if (!p.walkTo(() => w.dog.collar(), 1.0, 8)) return fail(p, 'not at the collar');
