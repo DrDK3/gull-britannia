@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
+import { CAR_PAINTS } from './period/vehicles'; // Gull Britannia: the paints of the 1960s for cars on a deck.
 import { buildLights, colregsLights, type LightRole } from './navLights';
 import { sharedAll } from './dispose';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -702,7 +703,8 @@ export function outboard(kit: Kit, x: number, y: number, z: number, colour = 0x1
 
 // ------------------------------------------------------------------ cars and people
 
-export const CAR_COLOURS = [0xd9dadb, 0x1c1d1f, 0x8a8f96, 0x2a4f8a, 0x9b1c1c, 0xf2f2f2, 0x3b5d3b, 0x5a5f66, 0x6d2a2a, 0xb6b9bd];
+// Gull Britannia: cars on a ferry's deck wear the paints of the 1960s (period/vehicles.ts), not today's silvers.
+export const CAR_COLOURS: readonly number[] = CAR_PAINTS;
 
 /** A car on a deck at (x, y, z) heading along -z (src/render/carShape.ts): hatchback, saloon, SUV or van. */
 export function car(kit: Kit, x: number, y: number, z: number, seed: number, light = false): void {

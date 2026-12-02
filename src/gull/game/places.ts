@@ -47,7 +47,8 @@ export const PLACES: readonly Place[] = [
   P('butterwalk', 'The Butterwalk', 'dartmouth', 16, [-383, 423]),
   P('market', 'The Pannier Market', 'dartmouth', 26, [-476, 404]),
   P('guildhall', 'The Guildhall', 'dartmouth', 18, [-645, 313]),
-  P('newcomen-engine', 'The Newcomen Engine', 'dartmouth', 13, [-361, 471]),
+  // Set up in 1963 for the tercentenary of Newcomen's birth, and so named (src/render/landmarks67/names.ts).
+  P('newcomen-engine', 'The Newcomen Memorial Engine', 'dartmouth', 13, [-361, 471]),
   P('bandstand', 'The Bandstand', 'dartmouth', 11, [-306, 452]),
   P('foss-street', 'Foss Street', 'dartmouth', 10, [-446, 428], [-446, 500]),
   P('higher-street', 'Higher Street', 'dartmouth', 20, [-376, 268]),

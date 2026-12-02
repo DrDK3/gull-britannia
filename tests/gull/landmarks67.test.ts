@@ -1,0 +1,72 @@
+/** The 1967 landmarks (src/render/landmarks67), built without a browser on the real map data. */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { DartFeatures } from '../../src/app/geoLoader';
+import { features1967 } from '../../src/gull/view/era1967';
+import { landmarkFor } from '../../src/render/landmarks';
+import { CUSTOM_CHIMNEY } from '../../src/render/landmarks67/details';
+import { MODELLED_67, buildLandmarks67 } from '../../src/render/landmarks67';
+import { packSlots } from '../../src/render/landmarks67/signs';
+
+const f = features1967(JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures);
+// The test has no terrain: the quays stand at 3.5 m, the river below 1 m.
+const ground = (e: number, n: number) => (f.buildings.some((b) => Math.hypot(b.r[0]![0] - e, b.r[0]![1] - n) < 40) ? 3.5 : 0);
+
+describe('the 1967 landmarks', () => {
+  it('finds each modelled place on exactly one footprint', () => {
+    for (const id of MODELLED_67.filter((x) => x !== 'kingswear-shed-roof')) {
+      const hits = f.buildings.filter((b) => landmarkFor(b.r)?.id === id);
+      expect(hits.length, id).toBe(1);
+    }
+  });
+
+  it('builds without a document: the Butterwalk, the bandstand, Kingswear, and lettering', () => {
+    const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: true });
+    expect(lm.stats.modelled).toEqual(expect.arrayContaining(['butterwalk', 'bandstand', 'kingswear-booking-office', 'kingswear-railway']));
+    expect(lm.stats.signs).toBeGreaterThanOrEqual(10);
+    // Cheap: well under 25 000 triangles, in a handful of meshes.
+    expect(lm.stats.triangles).toBeLessThan(25000);
+    let meshes = 0;
+    lm.group.traverse((o) => {
+      if ((o as { isMesh?: boolean }).isMesh) meshes += 1;
+    });
+    expect(meshes).toBeLessThanOrEqual(6);
+  });
+
+  it('stands no ferry board inside a building', () => {
+    const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: false });
+    const inside = (r: readonly (readonly [number, number])[], e: number, n: number) => {
+      let c = false;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+        const [ax, ay] = r[i]!;
+        const [bx, by] = r[j]!;
+        if (ay > n !== by > n && e < ((bx - ax) * (n - ay)) / (by - ay) + ax) c = !c;
+      }
+      return c;
+    };
+    expect(lm.stats.boards.length).toBeGreaterThanOrEqual(3);
+    for (const b of lm.stats.boards) expect(f.buildings.some((x) => inside(x.r, b.e, b.n)), b.text).toBe(false);
+  });
+
+  it('keeps the Custom House chimney where File 1 perches on it', () => {
+    expect(CUSTOM_CHIMNEY).toEqual([-325, 60]);
+    const ch = f.buildings.find((b) => landmarkFor(b.r)?.id === 'custom-house');
+    expect(ch).toBeDefined();
+  });
+
+  it('packs the lettering into the atlas without overlap', () => {
+    // Sizes in metres (the atlas draws 96 px a metre, 2048 px wide).
+    const sizes = Array.from({ length: 14 }, (_, i) => ({ w: 1 + i * 0.6, h: 0.4 + (i % 4) * 0.3 }));
+    const { slots, height } = packSlots(sizes);
+    for (let i = 0; i < slots.length; i += 1) {
+      const a = slots[i]!;
+      expect(a.x + a.w).toBeLessThanOrEqual(2048);
+      expect(a.y + a.h).toBeLessThanOrEqual(height);
+      for (let j = 0; j < i; j += 1) {
+        const b = slots[j]!;
+        const apart = a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+});

@@ -11,7 +11,7 @@ import type { PontoonPier } from './pontoons';
  *    brackets and a frieze, three sash windows across the top floor, rendered chimney stacks;
  *  - on its river front the wide splayed bay (Historic England: "a wide splayed two-storey bay with cast-iron
  *    balcony with tented roof on thin iron columns"): a solid ground floor on a granite plinth with a navy base,
- *    the ROYAL DART BARS sign on a navy fascia; above it a first-floor balcony and a second-floor balcony with a
+ *    the ROYAL DART HOTEL sign (Gull Britannia: its 1967 name; today ROYAL DART BARS) on a navy fascia; above it a first-floor balcony and a second-floor balcony with a
  *    white cast-iron balustrade, French windows behind, thin white columns, and a grey tented canopy over them;
  *  - the rear range, lower, up the slope behind;
  *  - the north wing: white, its first floor of large windows over an open loggia on white columns where the
@@ -139,11 +139,11 @@ function materials(): Record<Key, THREE.MeshStandardMaterial> {
     stone: tex(stoneTex(), 0xb4b3ae, 0x9d9a92, { roughness: 0.95 }),
     coping: m(0xb5afa3, { roughness: 0.9 }),
     paving: m(0x9d988e, { roughness: 0.9 }),
-    // The zinc roof of the refurbishment and the grey tented canopy.
-    lead: m(0x8a8884, { roughness: 0.6, metalness: 0.05, envMapIntensity: 0.15 }),
+    // Gull Britannia: slate in 1967 (the zinc is the recent conversion's), and the grey tented canopy.
+    lead: m(0x5d5a55, { roughness: 0.6, metalness: 0.05, envMapIntensity: 0.15 }),
     pot: m(0xa65a3a),
-    sign: tex(signTex('royal-dart-sign', 'ROYAL DART BARS', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
-    name: tex(signTex('royal-dart-name', 'THE ROYAL DART', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
+    sign: tex(signTex('royal-dart-sign', 'ROYAL DART HOTEL', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
+    name: tex(signTex('royal-dart-name', 'ROYAL DART HOTEL', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
     steel: m(0x2c3036, { roughness: 0.6 }),
     navy: m(0x1d2b45, { roughness: 0.6 }),
   };

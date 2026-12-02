@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+// Gull Britannia: details of the 1967 landmarks that keep the building shader (docs/1967/landmarks.md).
+import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -37,7 +39,9 @@ export type Extra =
   /** A paved terrace at `floorM` (m ODN) out from the wall a→b, with a rail along its edge and tables with parasols. */
   | { kind: 'terrace'; a: [number, number]; b: [number, number]; floorM: number; depth: number; tables: number }
   /** A clock face (radius m) centred at `at`, `y` (m ODN), facing the bearing `facingDeg`: dark dial, gilt ring and hands. */
-  | { kind: 'clock'; at: [number, number]; y: number; radius: number; facingDeg: number };
+  | { kind: 'clock'; at: [number, number]; y: number; radius: number; facingDeg: number }
+  /** Gull Britannia: anything else, built straight into the kit (src/render/landmarks67/details.ts). */
+  | { kind: 'kit'; build: (kit: Kit) => void };
 
 export interface Look {
   /** sRGB colours. */
@@ -264,7 +268,11 @@ export const LANDMARKS: LandmarkSpec[] = [
       // 0.6 m along the front from each corner and 0.4 m in from its face (E).
       const at = (p: [number, number], s: number): [number, number] => [p[0] + ue * 0.6 * s - un * 0.4, p[1] + un * 0.6 * s + ue * 0.4];
       const eaves = top - 2.9;
-      return [at(a, 1), at(b, -1)].map((p): Extra => ({ kind: 'tower', at: p, w: 1.5, d: 1.5, bearingDeg: brg, fromM: base, toM: eaves + 0.3, top: 'battlements', walls: 0xf4f3ee, dressing: 0xeceae2 }));
+      return [
+        ...[at(a, 1), at(b, -1)].map((p): Extra => ({ kind: 'tower', at: p, w: 1.5, d: 1.5, bearingDeg: brg, fromM: base, toM: eaves + 0.3, top: 'battlements', walls: 0xf4f3ee, dressing: 0xeceae2 })),
+        // Gull Britannia: the bows, machicolation, flagstaffs and stacks (src/render/landmarks67/details.ts).
+        { kind: 'kit', build: (kit) => royalCastleDetails(kit, base, top, ring) },
+      ];
     },
     source: "The Royal Castle Hotel, the Quay, Dartmouth, facing the Boatfloat: a white front of four storeys, its sash windows in navy-painted surrounds, ROYAL CASTLE HOTEL in gold letters between the upper floors, a castellated parapet with turrets at the corners, a slate roof with dormers and a chimney behind it, wide windows under a navy fascia on the ground floor (picture by Mike White, 2008, Geograph 940043, CC BY-SA 2.0, docs/SOURCES.md V2; the owner's photographs of the Quay). The lettering is drawn by src/render/royalCastle.ts. Heights, the turrets' size and the letter size E.",
   },
@@ -471,7 +479,76 @@ export const LANDMARKS: LandmarkSpec[] = [
       win: WIN.none,
       source: "Sandquay: the dark green timber sheds at the water's edge behind the Hindostan's berth (the owner's photograph, 5 Nov 2026). Colours E.",
     }),
+  ),  // ---- Gull Britannia: the 1967 landmarks (docs/1967/landmarks.md). The Butterwalk, the bandstand and Kingswear's
+  // booking office are drawn by src/render/landmarks67/ (MODELLED_67); these looks only match their footprints.
+  ...([[-392.6, 422.5], [-386.0, 424.3], [-379.4, 422.5], [-374.9, 428.5]] as [number, number][]).map(
+    (at, i): LandmarkSpec => ({
+      id: `butterwalk-${i + 1}`,
+      at,
+      walls: 0xe7dcc0,
+      roof: SLATE,
+      win: WIN.none,
+      source: "The Butterwalk, 6–12 Duke Street (1635 and 1640; Grade I, BLB 1197516): drawn by src/render/landmarks67/butterwalk.ts. That these four footprints are its four houses is judged from Duke Street's line and the listing's place (docs/1967/landmarks.md §1).",
+    }),
   ),
+  {
+    id: 'bandstand',
+    at: [-305.8, 451.8],
+    walls: 0x2f4637,
+    roof: LEAD,
+    win: WIN.none,
+    source: 'The bandstand, Royal Avenue Gardens (late C19; Grade II, BLB 1197506): drawn by src/render/landmarks67/bandstand.ts.',
+  },
+  {
+    id: 'kingswear-booking-office',
+    at: [36.9, 70.6],
+    walls: 0xd9ccaa,
+    roof: 0x8d8c86,
+    win: WIN.none,
+    source: 'Kingswear station (1864; BLB 1308783): the booking office, drawn by src/render/landmarks67/kingswear.ts.',
+  },
+  {
+    id: 'kingswear-shed-roof',
+    at: [30, 80],
+    walls: 0x6e2b22,
+    roof: 0x5d6166,
+    win: WIN.none,
+    source: "The data's flat roof over Kingswear's platform road: the train shed itself is drawn by src/render/railway.ts, so this is not drawn (it would fill the shed).",
+  },
+  {
+    id: 'old-custom-house',
+    at: [-320.8, 49.5],
+    // Painted Flemish-bond brick (A: cream), white sashes, a slate roof; three storeys in 1967 (a storey added c. 1930).
+    walls: 0xe9dfc5,
+    roof: SLATE,
+    win: WIN.sash,
+    extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => oldCustomHouseDetails(kit, base, top, ring, 13.0) }],
+    source: "The Old Custom House, 4 Bayard's Cove (built 1737–39, 'the date 1739 is painted below' the door hood; Grade II, BLB 1197571): painted Flemish-bond brick, a 1:3:1 front with a pediment over the centre, a segmental hood on shaped brackets, brick stacks. Footprint matched by the listing's place and its 12.5 m front (docs/1967/landmarks.md §7). Colour A.",
+  },
+  {
+    id: 'custom-house',
+    at: [-324.0, 57.8],
+    walls: 0xd8cfbb,
+    roof: SLATE,
+    win: WIN.sash,
+    extras: (base, top, ring) => {
+      const [a, b] = facingDir(ring, 90);
+      return [
+        { kind: 'bay', a, b, f: 0.55, width: 2.4, depth: 0.7, fromM: base + 2.9, toM: base + 8.2, walls: 0xd8cfbb, frame: 0xf2eee4 },
+        { kind: 'kit', build: (kit) => customHouseDetails(kit, base, top, ring) },
+      ];
+    },
+    source: `The Custom House, 3 Bayard's Cove (probably C18, front rebuilt c. 1930; Grade II, BLB 1208079): three storeys, a canted bay through the first and second floors, a wide door to the left, painted brick, the H.M. CUSTOMS AND EXCISE board (drawn by src/render/landmarks67/index.ts), a stack at the north end where File 1's chimney perch is (−325, 60). Colour A.`,
+  },
+  {
+    id: 'newcomen-engine',
+    at: [-360.9, 471.0],
+    walls: 0x8a8378,
+    roof: SLATE,
+    win: WIN.tall,
+    shape: 'g',
+    source: "The Newcomen memorial engine's house, Royal Avenue Gardens (the engine re-erected there in 1963; Parks and Gardens UK, Wikipedia, via search). Its look is an assumption: grey rubble under slate, tall windows (docs/1967/landmarks.md §12).",
+  },
 ];
 
 /** Footprints in the building data that are not there (src/sim/env/notBuildings.ts): not drawn, not solid. */
@@ -782,6 +859,10 @@ function ringAround(c: [number, number], w: number, d: number, bearingDeg: numbe
 
 /** Build the extras of one landmark into the kit. */
 export function buildExtra(kit: Kit, x: Extra): void {
+  if (x.kind === 'kit') {
+    x.build(kit);
+    return;
+  }
   if (x.kind === 'tower') {
     const h = x.toM - x.fromM;
     if (x.top === 'battlements') {

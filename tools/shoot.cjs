@@ -13,6 +13,7 @@
 //
 // By default it waits for the game's title screen first; add NOWAIT=1 for pages that are not the game (a studio page).
 // Size: W and H (default 1280×720). QUERY is appended to the URL ("?debug", "?quality=high").
+// TITLE_MS is how long to wait for the title screen (default 360000).
 //
 // Under software rendering one frame of the full town takes about a second at 1280×720, so a shot can take a minute
 // or two. Use W=640 H=360 while iterating. To pose a scene, step the game from "eval" with game.frozen = true
@@ -59,7 +60,8 @@ fs.mkdirSync(out, { recursive: true });
     }
   }
   if (!process.env.NOWAIT) {
-    await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 360000, polling: 250 });
+    // TITLE_MS: how long to wait for the title screen (six minutes; more when the machine is shared).
+    await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: +(process.env.TITLE_MS || 360000), polling: 250 });
     log('ready:', await page.evaluate(() => window.__gull.game.state.screen));
   }
   let failed = 0;

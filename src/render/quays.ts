@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { QuayWall } from '../sim/env/quays';
-import { stoneTex } from './rdyc';
 
 /** Below this (m ODN) the stone is wet and weedy (about mean high water, E). */
 const WEED_ODN = 2.0;
@@ -13,7 +12,8 @@ const COPING_T = 0.3;
 /**
  * The towns' quay walls (src/sim/env/quays.ts) in rubble stone, as the owner's photographs show them along both
  * waterfronts: grey-brown stone, dark with weed below high water, and a course of lighter coping stones on top.
- * One mesh; the stone is the yacht club's sea-wall texture, 2.4 by 1.2 m a repeat.
+ * One mesh. Gull Britannia: the stone is drawn per fragment as coursed slate-stone rubble (long, thin, grey and
+ * brown stones with dark joints), the coping as dressed granite blocks; uv is in metres (u along, v up).
  */
 export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
   const pos: number[] = [];
@@ -30,6 +30,29 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
   };
   const tone = (y: number) => (y < WEED_ODN ? [0.5, 0.52, 0.42] : [1, 1, 1]);
   const coping = [1.35, 1.32, 1.25];
+  // Gull Britannia: the quay furniture of 1967 (docs/1967/fabric.md, "Streets"): cast-iron bollards on the coping,
+  // mooring rings let into the face, and iron ladders down to the water. Painted black, rusting (E: spacing).
+  const IRON = [0.13, 0.13, 0.14];
+  /** A box centred at (e, n), from y0 up h, half-sizes hu along (ue, un) and hv across. */
+  const box = (e: number, n: number, y0: number, ue: number, un: number, hu: number, hv: number, h: number, c: number[]) => {
+    const ve = un;
+    const vn = -ue;
+    const at = (a: number, b: number, y: number) => [e + ue * a + ve * b, y, -(n + un * a + vn * b)];
+    const z = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    const cs = [c, c, c, c];
+    const y1 = y0 + h;
+    quad(at(-hu, -hv, y0), at(hu, -hv, y0), at(hu, -hv, y1), at(-hu, -hv, y1), [ve, 0, -vn].map((x) => -x), z, cs);
+    quad(at(hu, hv, y0), at(-hu, hv, y0), at(-hu, hv, y1), at(hu, hv, y1), [ve, 0, -vn], z, cs);
+    quad(at(hu, -hv, y0), at(hu, hv, y0), at(hu, hv, y1), at(hu, -hv, y1), [ue, 0, -un], z, cs);
+    quad(at(-hu, hv, y0), at(-hu, -hv, y0), at(-hu, -hv, y1), at(-hu, hv, y1), [-ue, 0, un], z, cs);
+    quad(at(-hu, -hv, y1), at(hu, -hv, y1), at(hu, hv, y1), at(-hu, hv, y1), [0, 1, 0], z, cs);
+  };
+  /** Positions every `step` m along the wall's whole length, offset by `first`, that fall in [s0, s0 + len). */
+  const every = (s0: number, len: number, step: number, first: number) => {
+    const out: number[] = [];
+    for (let x = Math.ceil((s0 - first) / step) * step + first; x < s0 + len; x += step) if (x >= s0) out.push(x - s0);
+    return out;
+  };
   for (const w of walls) {
     let s = 0;
     for (let k = 1; k < w.line.length; k++) {
@@ -47,7 +70,7 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
       // The face in two bands, weedy below high water and clean above.
       for (const [y0, y1] of [[FOOT_ODN, WEED_ODN], [WEED_ODN, top]] as [number, number][]) {
         if (y1 <= y0) continue;
-        quad([ae, y0, -an], [be, y0, -bn], [be, y1, -bn], [ae, y1, -an], n3, [[s / 2.4, y0 / 1.2], [(s + len) / 2.4, y0 / 1.2], [(s + len) / 2.4, y1 / 1.2], [s / 2.4, y1 / 1.2]], [tone(y0), tone(y0), tone(y0), tone(y0)]);
+        quad([ae, y0, -an], [be, y0, -bn], [be, y1, -bn], [ae, y1, -an], n3, [[s, y0], [s + len, y0], [s + len, y1], [s, y1]], [tone(y0), tone(y0), tone(y0), tone(y0)]);
       }
       // Coping: its outer face, then its top, reaching back over the filled quay.
       const oe = ne * 0.05;
@@ -55,19 +78,87 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
       const ie = -ne * COPING_W;
       const inn = -nn * COPING_W;
       const yT = top + COPING_T;
-      quad([ae + oe, top, -(an + on)], [be + oe, top, -(bn + on)], [be + oe, yT, -(bn + on)], [ae + oe, yT, -(an + on)], n3, [[s / 1.2, 0], [(s + len) / 1.2, 0], [(s + len) / 1.2, 0.25], [s / 1.2, 0.25]], [coping, coping, coping, coping]);
-      quad([ae + oe, yT, -(an + on)], [be + oe, yT, -(bn + on)], [be + ie, yT, -(bn + inn)], [ae + ie, yT, -(an + inn)], [0, 1, 0], [[s / 1.2, 0.25], [(s + len) / 1.2, 0.25], [(s + len) / 1.2, 0.6], [s / 1.2, 0.6]], [coping, coping, coping, coping]);
+      quad([ae + oe, top, -(an + on)], [be + oe, top, -(bn + on)], [be + oe, yT, -(bn + on)], [ae + oe, yT, -(an + on)], n3, [[s, 100], [s + len, 100], [s + len, 100.3], [s, 100.3]], [coping, coping, coping, coping]);
+      quad([ae + oe, yT, -(an + on)], [be + oe, yT, -(bn + on)], [be + ie, yT, -(bn + inn)], [ae + ie, yT, -(an + inn)], [0, 1, 0], [[s, 100.3], [s + len, 100.3], [s + len, 101.2], [s, 101.2]], [coping, coping, coping, coping]);
+      // Bollards on the coping every 16 m, rings in the face every 8 m, a ladder every 48 m.
+      for (const d of every(s, len, 16, 6)) {
+        const e = ae + ue * d - ne * 0.5;
+        const n = an + un * d - nn * 0.5;
+        box(e, n, yT, ue, un, 0.13, 0.13, 0.5, IRON);
+        box(e, n, yT + 0.5, ue, un, 0.18, 0.18, 0.08, IRON);
+      }
+      for (const d of every(s, len, 8, 2)) {
+        const e = ae + ue * d + ne * 0.04;
+        const n = an + un * d + nn * 0.04;
+        const y = top - 0.55;
+        box(e, n, y, ue, un, 0.03, 0.03, 0.12, IRON);
+        box(e - ue * 0.11, n - un * 0.11, y - 0.24, ue, un, 0.02, 0.025, 0.24, IRON);
+        box(e + ue * 0.11, n + un * 0.11, y - 0.24, ue, un, 0.02, 0.025, 0.24, IRON);
+        box(e, n, y - 0.26, ue, un, 0.13, 0.025, 0.04, IRON);
+      }
+      for (const d of every(s, len, 48, 20)) {
+        if (d < 0.6 || d > len - 0.6) continue;
+        const e = ae + ue * d + ne * 0.08;
+        const n = an + un * d + nn * 0.08;
+        const foot = Math.max(FOOT_ODN + 2, -1.5);
+        for (const side of [-0.22, 0.22]) box(e + ue * side, n + un * side, foot, ue, un, 0.025, 0.03, top + 0.6 - foot, IRON);
+        for (let y = foot + 0.3; y < top; y += 0.3) box(e, n, y, ue, un, 0.22, 0.02, 0.03, IRON);
+      }
       s += len;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aQuv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeBoundingSphere();
-  const tex = stoneTex();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xb5aea4 : 0x6c6258, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide }));
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7a736a, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aQuv;\nvarying vec2 vQuv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvQuv = aQuv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 vQuv;
+        float qHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          vec2 q = vQuv;
+          float fw = max(fwidth(q.x), fwidth(q.y));
+          float fine = 1.0 - smoothstep(0.08, 0.25, fw);
+          if (q.y > 99.0) {
+            // Dressed granite coping blocks, 1.2 m long, paler, with thin joints.
+            float bx = q.x / 1.2;
+            float joint = smoothstep(0.965, 0.99, fract(bx)) * fine;
+            diffuseColor.rgb *= vec3(1.1, 1.08, 1.04) * (0.92 + 0.12 * qHash(vec2(floor(bx), 2.0))) * (1.0 - 0.35 * joint);
+          } else {
+            // Coursed rubble of local slate-stone: thin courses 0.1 to 0.22 m high, stones 0.2 to 0.6 m long with
+            // wavering joints, each its own grey-brown; dark recessed mortar; darker and greener towards the foot.
+            float wob = 0.03 * sin(q.x * 3.1 + floor(q.y / 0.16) * 1.7) + 0.02 * sin(q.x * 7.3);
+            float yy = q.y + wob;
+            float row = floor(yy / 0.16);
+            float y = fract(yy / 0.16);
+            float len = 0.2 + 0.4 * qHash(vec2(row, 3.0));
+            float x = q.x / len + qHash(vec2(row, 5.0)) * 7.0 + 0.15 * sin(q.y * 9.0);
+            float stone = floor(x);
+            float fx = fract(x);
+            float t = qHash(vec2(stone, row));
+            vec3 tint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), step(0.6, qHash(vec2(row, stone + 9.0))));
+            float thin = 0.78 + 0.12 * qHash(vec2(row, stone + 4.0));
+            float joint = max(smoothstep(0.88, 0.96, fx), smoothstep(thin, thin + 0.1, y)) * fine;
+            float tone = mix(1.0, 0.84 + 0.3 * t, fine);
+            diffuseColor.rgb *= tint * tone * (1.0 - 0.6 * joint) * (0.96 + 0.08 * qHash(floor(q * 12.0)) * fine);
+          }
+        }`,
+      );
+  };
+  const m = new THREE.Mesh(g, mat);
   m.name = 'quay-walls';
   m.castShadow = m.receiveShadow = true;
   return m;
