@@ -104,7 +104,7 @@ const { check, finish } = tally();
   });
   check('File 6: its briefing comes up', await waitScreen(page, 'briefing', 15000));
   check('File 6: the briefing is The Last Ferry, at 22.05', /The Last Ferry/.test(await page.textContent('body')) && /22\.05 HRS/.test(await page.textContent('body')));
-  await clickNow(page, 'Read full dossier');
+  if (!(await page.$('.gb-brief-full'))) await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('File 6 briefing, full dossier');
 
