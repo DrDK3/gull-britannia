@@ -81,3 +81,32 @@ with the view level, over flat ground at a fixed height (lab, gusts as in free f
 ## For the owner
 
 - Decided: the camera lean stays at 50%; the gale retuned as above. Nothing else outstanding from this round.
+
+## Browser suites on CI: the accessibility suite split
+
+The accessibility suite had grown to 49 minutes on CI (main, ba47e00). The time was almost all in the axe scans:
+about two minutes each, because every round trip axe makes to the page waited for the frame of the town in hand
+(locally a scan is 4 to 6 s). Two test-only changes, nothing in the game:
+
+- `tests/e2e/lib.cjs`: `still(page, fn)` asks the game's frame loop for no frame until `fn` is done; `scanner(page,
+  check)` runs an axe scan that way and reports it as the same check as before ("h. <name>: no serious or critical
+  violation"); `sheet` and `sheetIs` are shared by the suites that read the end of a file.
+- The suite is in three, each one page load, each building at most the one operation it needs: `a11y` (title,
+  settings, controls, Form 7G, File 1's briefing, Ready gate, pause pages, restart), `a11yends` (File 1 lost and won,
+  Form 7G from the review and from the title) and `a11yfiles` (Files 3 and 4). Every check keeps its name; each suite
+  adds its own "no page errors". `settings` uses the same scanner.
+
+| Suite | Checks before | Checks after | Minutes on CI before (main) | After (agent/ux-2, eb32af6) |
+| --- | --- | --- | --- | --- |
+| a11y | 53 | 13 | 49.0 | 6.0 |
+| a11yends | (in a11y) | 27 | | 5.7 |
+| a11yfiles | (in a11y) | 15 | | 6.0 |
+| settings | 22 | 22 | 11.4 | 7.4 |
+| gate | | unchanged | 7.5 | 7.8 |
+| missions | 74 | 74 | 4.8 | 1.8 |
+| onboarding | 44 | 44 | 3.6 | 3.2 |
+| layout | 28 | 28 | 2.4 | 2.6 |
+| keyboard | 13 | 13 | 1.8 | 1.8 |
+
+The accessibility checks: 53 before, 55 after (the same 53, and two more "no page errors"). The browser jobs' limit is
+back to 30 minutes.

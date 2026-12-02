@@ -23,7 +23,7 @@ TypeScript 6, three.js 0.186, React 19, Vite 8, Vitest 5, Playwright, ESLint 10.
 | `npm run lint` | ESLint, including the purity rules for `src/gull/game/` |
 | `npm test` | Vitest: game logic on a stand-in town, about 5 s |
 | `npm run build` | Type check, then the static site into `dist/` |
-| `npm run e2e` | Serves `dist/` and runs every browser suite in `tests/e2e/` (half an hour here; add `-- --only layout` for one) |
+| `npm run e2e` | Serves `dist/` and runs every browser suite in `tests/e2e/` (about half an hour here, one after another; add `-- --only layout` for one) |
 | `npm run bake:collision` | Rebuilds the collision grids; needed after any change to fixed scenery (build, bake, build) |
 | `node tools/shoot.cjs <url> <outdir> <steps.json>` | Screenshots with real input; read its header |
 | `node tools/measure-load.cjs <url> 3` | Load time to the title screen |
@@ -51,7 +51,7 @@ The simulation runs at a fixed 60 Hz; the view draws between steps. A mission qu
 
 - **Chromium.** This Playwright has no browser of its own here; the tools fall back to `/opt/pw-browsers/chromium`. Never run `playwright install`.
 - **Software rendering is slow.** A frame of the full town takes about a second at 1280×720; a screenshot can take a minute or two. Iterate at `W=640 H=360`. The machine has four cores and other agents share them: do not run two browsers at once, and prefer unit tests.
-- **CI is your second machine.** Every pushed branch runs type check, lint, tests and build, then each browser suite as its own job on GitHub (about 15 minutes in all). Check it with `gh api "repos/DrDK3/gull-britannia/actions/runs?branch=<branch>&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"'`. `gh` GraphQL commands (`gh pr`, `gh issue`) do not work here; use `gh api`.
+- **CI is your second machine.** Every pushed branch runs type check, lint, tests and build, then each browser suite as its own job on GitHub, side by side: about 10 minutes in all, no suite over 8. Keep each suite under 15 minutes (the job's limit is 30); a suite that grows past that is split, and an axe scan goes through `scanner()` in `tests/e2e/lib.cjs`, which holds the picture still. Check it with `gh api "repos/DrDK3/gull-britannia/actions/runs?branch=<branch>&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"'`. `gh` GraphQL commands (`gh pr`, `gh issue`) do not work here; use `gh api`.
 - **Nothing may animate on the loading screen.** A moving bar took the load from 9 s to 17 s on a software renderer.
 - **Fixed scenery changed? Bake.** The gull collides with baked grids in `public/geo/collision-*`. If buildings, quays or trees move, run build, `bake:collision`, build, and re-check perches.
 - **Messages run on the frame clock.** When a script steps the game (`game.frozen = true`), toasts and radio lines do not advance.
