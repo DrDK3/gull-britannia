@@ -41,9 +41,10 @@ export const M6 = {
   hotel: { e: -375.2, n: 390.1 },
   /**
    * The Commandant's wing at the College: a two-storey pavilion on the terrace below the main building (a mission prop;
-   * the brief's "lit first-floor window on the south front" is unverified). Its east face looks down at the river.
+   * the brief's "lit first-floor window on the south front" is unverified). Its front faces south, in the lee of the
+   * north-westerly, over the harbour.
    */
-  pavilion: { e: -742, n: 1006, yaw: Math.PI / 2 },
+  pavilion: { e: -745, n: 1008, yaw: Math.PI },
   /** The passenger ferry's pontoon at the end of the Town Jetty, its gate, and the queue between. */
   pontoon: { e: -246.5, n: 346.5 },
   gate: { e: -251.5, n: 318 },
@@ -249,11 +250,11 @@ export const WIMBUSH_STOPS: readonly { e: number; n: number }[] = [
   { e: 549, n: -687 },
 ];
 /** Her speed between stops (m/s), out in the open and on the moon side; how long she stops at each (s). */
-export const WIMBUSH_SPEED = 10.5;
+export const WIMBUSH_SPEED = 9.6;
 export const WIMBUSH_MOON_SPEED = 9;
 export const WIMBUSH_STOP = 2.5;
 /** After the light has held her, she stays down this long (s). */
-export const WIMBUSH_HIDE = 9;
+export const WIMBUSH_HIDE = 28;
 
 /** The last train's line through Kingswear station (from features.json), south-west to north-east. */
 export const STATION_LINE = new Track([

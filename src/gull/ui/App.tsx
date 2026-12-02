@@ -4,6 +4,7 @@ import type { GameState, GullGame, PauseTab } from '../app/game';
 import { fmtTime } from '../game/mission';
 import { WEATHERS, WEATHER_IDS } from '../game/weather';
 import { useDialog } from './dialog';
+import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { SettingsTabs } from './Settings';
@@ -128,6 +129,11 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       {view === 'menu' && (
         <>
           <h2 className="gb-h">Operations</h2>
+          {done.includes('m6') && (
+            <p className="gb-fine gb-complete" data-campaign-complete>
+              The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
+            </p>
+          )}
           {ops.map((o, i) => {
             const best = st.saved.best[o.id];
             const open = unlocked(i);
@@ -213,35 +219,6 @@ function WeatherChoice({ game, st, onBack }: { game: GullGame; st: GameState; on
       </div>
       <button onClick={onBack}>Back</button>
     </>
-  );
-}
-
-function Credits() {
-  return (
-    <div className="gb-credits-full">
-      <h2 className="gb-h">Credits and licences</h2>
-      <p>Gull Britannia is an original parody. The characters, the occupation and the operations are invented. The gulls, people, props, sounds and music are made in code. The game's code is released under the MIT licence.</p>
-      <p>
-        The scenery is the River Dart from{' '}
-        <a href="https://drdk3.github.io/SailSim/" target="_blank" rel="noreferrer">
-          SailSim
-        </a>
-        , built from open data and taken back to 1967:
-      </p>
-      <ul>
-        <li>
-          Map data ©{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            OpenStreetMap
-          </a>{' '}
-          contributors, Open Database Licence (ODbL) 1.0, via Overture Maps Foundation; Microsoft ML Building Footprints, ODbL.
-        </li>
-        <li>Terrain © Environment Agency copyright and/or database right 2015. All rights reserved. Open Government Licence v3.0, via Tilezen terrain tiles.</li>
-        <li>Contains modified Copernicus Sentinel data 2025.</li>
-        <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
-      </ul>
-      <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
-    </div>
   );
 }
 

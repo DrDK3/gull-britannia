@@ -23,6 +23,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export interface LightHost {
   lineOfSight(a: V3, b: V3): boolean;
   groundAt(e: number, n: number): number;
+  /** The castle side of the channel (the Dartmouth bank): never swept low. */
+  castleSide(e: number, n: number): boolean;
   readonly waterLevel: number;
 }
 
@@ -43,11 +45,13 @@ export class Searchlight {
   sweep = 50;
   period = 30;
   /** How far it lights (m), and how far a gull in it is seen (m). */
-  reach = 900;
+  reach = 600;
   seen = 250;
   /** It stops on what it finds this long (s); a hit on the glass blinds it this long (s). */
   stopFor = 4;
   blindFor = 15;
+  /** After the blindness, how long it reaches only half as far (s). */
+  dimFor = 30;
   /** The moon side: below this height above the water (m), or this close over the ground (m), on the castle side. */
   moonHeight = 10;
   moonGround = 4;
@@ -64,6 +68,7 @@ export class Searchlight {
   private sweepT = 0;
   private t = 0;
   private blindUntil = -1;
+  private dimUntil = -1;
   /** What it has stopped on, and until when. */
   private stopped: { target: LightTarget; until: number } | undefined;
   /** Something the mission holds it on: a point, until when, and what it is. */
@@ -95,10 +100,16 @@ export class Searchlight {
     return this.pass % 3 === 2;
   }
 
-  /** Blind it (a hit on the glass). */
+  /** Blind it (a hit on the glass). For a while after, it reaches half as far: he is cleaning it as he goes. */
   blind(): void {
     this.blindUntil = this.t + this.blindFor;
+    this.dimUntil = this.blindUntil + this.dimFor;
     this.stopped = undefined;
+  }
+
+  /** How far it reaches now (m): half as far while the glass is being cleaned. */
+  get reachNow(): number {
+    return this.t < this.dimUntil ? this.reach / 2 : this.reach;
   }
 
   /** Hold the beam on something (the Wing over the bridge) for `seconds`. */
@@ -114,19 +125,16 @@ export class Searchlight {
   }
 
   /**
-   * On the moon side: the castle side of the channel (to starboard of the boat's heading, from the lamp), and either
-   * low over the water or close over the ground there.
+   * On the moon side: the castle side of the channel (the host says which that is), and either low over the water or
+   * close over the ground there.
    */
   moonSide(p: V3): boolean {
-    const de = p.e - this.pos.e;
-    const dn = p.n - this.pos.n;
-    const right = de * Math.cos(this.heading) - dn * Math.sin(this.heading);
-    if (right <= 0) return false;
+    if (!this.host.castleSide(p.e, p.n)) return false;
     return p.h < this.host.waterLevel + this.moonHeight || p.h - this.host.groundAt(p.e, p.n) < this.moonGround;
   }
 
   /** Is the point in the beam as it points now (and lit: on, in reach, in sight)? */
-  lights(p: V3, reach = this.reach): boolean {
+  lights(p: V3, reach = this.reachNow): boolean {
     if (!this.on) return false;
     const de = p.e - this.pos.e;
     const dn = p.n - this.pos.n;

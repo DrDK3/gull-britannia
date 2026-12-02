@@ -23,7 +23,7 @@ import { HEAT } from './alert';
 import { JUST_A_GULL, type Conspicuousness } from './conspicuous';
 import { Frame } from './enclosure';
 import { KNOT, windOf } from './flight/wind';
-import { Guard, GuardState, type GuardStateId, type RoutineStep } from './guard';
+import { Guard, GuardState, type GuardStateId, type NoiseKind, type RoutineStep } from './guard';
 import { Mode, RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { BRIDGE as M4_BRIDGE, DECK as M4_DECK, M4_WATER, TOWER as M4_TOWER } from './m4boat';
@@ -94,8 +94,10 @@ export const M6_SKY_RATE = 2;
 export const WIND_STEPS = [
   { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
   { at: T_BROADCAST - 30, kn: 34, over: 150, say: 'Gale, thirty-four knots. Downriver is with it. Mind your drops: they carry.' },
-  { at: T_CHAIN + 25, kn: 25, over: 90, say: 'The wind is easing. It usually does, afterwards.' },
+  { at: T_CHAIN + 25, kn: 20, over: 90, say: 'The wind is easing. It usually does, afterwards.' },
 ] as const;
+/** How long the Wing over the bridge holds the light (s): they mob it, and he cannot take it off them. */
+export const WING_HOLD = 40;
 /** Questions within this many seconds of the last are one incident on the alert ladder (s). */
 export const QUESTION_SPELL = 4;
 /** The light: a second sighting this soon after the first is the same one (s). */
@@ -142,7 +144,7 @@ const P = (id: string) => perch('m6', id);
 const O = (id: string) => objectiveText('m6', id);
 
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
-const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', borovsky: 'borovsky', kulik: 'kulik', dunayev: 'corporal', grushkov: 'grushkov', marshal: 'general', sorokin: 'sorokin', chaikin: 'chaikin', golubev: 'golubev', pinhay: 'pinhay', clerk: 'clerk', utkin: 'utkin' };
+const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', borovsky: 'borovsky', kulik: 'kulik', dunayev: 'corporal', grushkov: 'grushkov', marshal: 'general', sorokin: 'sorokin', chaikin: 'chaikin', golubev: 'golubev', pinhay: 'pinhay', clerk: 'clerk', utkin: 'courier' };
 /** Lines heard over Mother's open set, wherever the gull is: the ferry's, the boat's, the train's. */
 const OVERHEARD = new Set(['m6.chain', 'm6.ferry', 'm6.marshal', 'm6.golubev']);
 
@@ -185,6 +187,7 @@ export class Mission6 extends Mission {
   pinhay!: Npc;
   marshal!: Npc;
   pascoe!: Npc;
+  utkin!: Npc;
   passengers: Npc[] = [];
   crew: Npc[] = [];
   wimbush!: AllyGull;
@@ -243,6 +246,8 @@ export class Mission6 extends Mission {
   private finishAt = -1;
   private splats: { x: number; c: number; up: number }[] = [];
   private clockFlip = 0;
+  private overBridge = 0;
+  private wingMob = -1;
 
   /** File 6's lessons: no new verbs; each earlier lesson again, briefly, where it is needed, and the light. */
   readonly lessons: Lesson[] = [
@@ -305,7 +310,15 @@ export class Mission6 extends Mission {
     this.parTime = 840;
     this.hiddenVessels = ['Dartmouth Pedestrian Ferry', 'Dartmouth Lower Ferry', 'Dartmouth Higher Ferry', 'Dartmouth Castle Ferry'];
     const W = this.world;
-    this.light = new Searchlight({ lineOfSight: (a, b) => W.lineOfSight(a, b), groundAt: (e, n) => W.cellTop(e, n), get waterLevel() { return W.waterLevel; } });
+    this.light = new Searchlight({
+      lineOfSight: (a, b) => W.lineOfSight(a, b),
+      groundAt: (e, n) => W.cellTop(e, n),
+      // The castle side: the Dartmouth bank, to the right of the channel going down it.
+      castleSide: (e, n) => S197_TRACK.locate(e, n).off > 0,
+      get waterLevel() {
+        return W.waterLevel;
+      },
+    });
 
     // The nest: the Royal Castle Hotel's roof, where the file starts and the Wing roost.
     const roof = W.highestNear(M6.hotel.e, M6.hotel.n, 1.5);
@@ -388,6 +401,8 @@ export class Mission6 extends Mission {
     B(a0 - 0.2, a1 + 0.2, c0 - 0.2, c1 + 0.2, PAV_CEIL, PAV_ROOF, 'roof');
     B(L.desk.a0, L.desk.a1, L.desk.c0, L.desk.c1, F, L.desk.top, 'desk');
     B(L.desk2.a0, L.desk2.a1, L.desk2.c0, L.desk2.c1, F, L.desk2.top, 'desk');
+    // (Desks, the balustrade and the furniture do not hide a gull from a man looking over them.)
+    for (const sd of solids) if (sd.tag === 'desk' || sd.tag === 'balustrade') sd.sight = false;
     const mid = PAV.at(0, 0);
     this.pavilionProp = this.addProp({ id: 'pavilion', kind: 'pavilion', pos: v3(mid.e, mid.n, PAV_BASE), yaw: PAV.yaw, data: { floor: F - PAV_BASE, lit: 1, doze: 0 }, solids: solids.map((s) => ({ solid: s, dh0: 0, dh1: 0 })) });
     for (const r of [PAV.room('office', 'the Colonel’s office', a0 + w, a1 - w, L.office.c0, L.office.c1, F, PAV_CEIL), PAV.room('adjutant', 'the Adjutant’s office', a0 + w, a1 - w, L.adjutant.c0, L.adjutant.c1, F, PAV_CEIL)]) W.addRoom(r);
@@ -396,11 +411,11 @@ export class Mission6 extends Mission {
       const p = PAV.at(a, c);
       return v3(p.e, p.n, h);
     };
-    // Perches: on the roof's front edge over each window (out of the Colonel's sight and the orderly's way), and the
-    // balustrade's far end, where the river is in view.
-    this.addPerch('window', at(2.85, 5.6, PAV_ROOF), P('window').name, P('window').hint);
-    this.addPerch('voronova', at(2.85, -4.0, PAV_ROOF), P('voronova').name, P('voronova').hint);
-    this.addPerch('pavilion:rail', at(5.5, 7.6, L.rail.top), 'The terrace balustrade', 'The river and the whole harbour below. The orderly’s tea comes this way.');
+    // Perches: the terrace's far corner by the Colonel's window (out of his sight through it, and of the orderly's
+    // way), the balustrade in front of the Adjutant's window, and the roof over both.
+    this.addPerch('window', at(5.0, 7.4, F), P('window').name, P('window').hint);
+    this.addPerch('voronova', at(5.5, -4.0, L.rail.top), P('voronova').name, P('voronova').hint);
+    this.addPerch('pavilion:roof', at(2.95, -1.0, PAV_ROOF), 'The Commandant’s roof', 'Over the terrace. The orderly brings the tea along below you.');
     // The warrant, in the in-tray under a paperweight (File 1's cover).
     const tray = at(L.tray.a, L.tray.c, L.desk.top + 0.04);
     this.warrant = this.addItem('warrant', tray, PAV.yaw, 'the Colonel’s in-tray');
@@ -653,18 +668,19 @@ export class Mission6 extends Mission {
     );
     this.voronova.groundOverride = this.pavGround;
     // The orderly with the Colonel's tea: from the College's door, along the terrace, in at his window, and back.
-    const door = at(4.3, -11.5);
-    const win = at(4.0, (L.window.c0 + L.window.c1) / 2);
-    const inside = at(2.2, (L.window.c0 + L.window.c1) / 2 - 0.2);
+    // (From the main building, to the west: the College's own lee.)
+    const door = at(4.3, 11.5);
+    const win = at(3.3, L.window.c1 - 0.05);
+    const inside = at(2.2, (L.window.c0 + L.window.c1) / 2 - 0.3);
     this.orderly = mk(
       'orderly',
       'Pte. Lagutin',
       'the orderly',
       [
-        { e: door.e, n: door.n, yaw: PAV.heading(0, -1), wait: ORDERLY.wait, anim: 'idle', label: 'waits at the College door for the tea', tell: { before: 1.5, say: 'Tea. Colonel’s. Hot.' } },
+        { e: door.e, n: door.n, yaw: PAV.heading(0, 1), wait: ORDERLY.wait, anim: 'idle', label: 'waits at the College door with the Colonel’s tea', tell: { before: 1.5, say: 'Tea. Colonel’s. Hot.' } },
         { e: win.e, n: win.n, yaw: PAV.heading(-1, 0), wait: 0.5, label: 'along the terrace with the tea' },
         { e: inside.e, n: inside.n, yaw: PAV.heading(-1, 0.4), wait: ORDERLY.pour, anim: 'idle', label: 'pours the Colonel’s tea', say: 'Your tea, Comrade Colonel.' },
-        { e: win.e, n: win.n, yaw: PAV.heading(0, -1), wait: 0.3, label: 'back along the terrace' },
+        { e: win.e, n: win.n, yaw: PAV.heading(0, 1), wait: 0.3, label: 'back along the terrace' },
       ],
       { calm: ['Tea. Colonel’s. Hot.', 'Milk. No milk. Lemon. No lemon.', 'Mind the gull. Mind the tea.'], suspicious: ['Gull. Near the tea.', 'Shoo. This is the Colonel’s.'], alarmed: ['The tea! A gull in the tea!'] },
       { viewRange: 12, fovDeg: 100, walkSpeed: 1.25 },
@@ -677,15 +693,15 @@ export class Mission6 extends Mission {
       { e: door.e, n: door.n, speed: 1.6 },
       { anim: 'idle', wait: 24, busy: true, say: 'Another pot. Yes, Colonel. At once, Colonel.' },
     ];
-    const outside = at(4.6, -6);
+    const outside = at(4.6, 9.5);
     this.grushkov.distractions['shout'] = [
       { e: win.e, n: win.n, speed: 1.4, say: 'TEA! In my TEA?!' },
       { e: outside.e, n: outside.n, speed: 1.4 },
-      { yaw: PAV.heading(0, -1), anim: 'outrage', wait: 20, busy: true, say: 'Lagutin! LAGUTIN! A fresh pot! And a CLEAN one!' },
+      { yaw: PAV.heading(0, 1), anim: 'outrage', wait: 20, busy: true, say: 'Lagutin! LAGUTIN! A fresh pot! And a CLEAN one!' },
       { e: ch.e, n: ch.n, speed: 1.2 },
     ];
     for (const g of [this.grushkov, this.voronova, this.orderly]) this.addGuard(half(g));
-    this.addTarget({ kind: 'tea', radius: 0.5, pos: () => this.orderly.handPosition(), guard: this.orderly, active: () => this.orderly.state === GuardState.Routine && this.orderly.routineStep !== 0, owner: { id: 'teapot' } });
+    this.addTarget({ kind: 'tea', radius: 0.5, pos: () => this.orderly.handPosition(), guard: this.orderly, active: () => this.orderly.state === GuardState.Routine, owner: { id: 'teapot' } });
 
     // The queue at the pontoon gate: Borovsky at its head, Cpl. Dunayev on the gate, Pte Kulik beside him.
     const jh = W.cellTop(-255.5, 350.5);
@@ -771,7 +787,10 @@ export class Mission6 extends Mission {
     this.marshal = { id: 'general', style: 'officer', pos: v3(tp.e, tp.n, W.groundAt(tp.e, tp.n) - 4), yaw: tp.yaw, anim: 'sit', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     const pz = W.groundAt(M6.pascoe.e, M6.pascoe.n);
     this.pascoe = { id: 'baker', style: 'civilian', pos: v3(M6.pascoe.e, M6.pascoe.n, pz), yaw: 2.4, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
-    this.npcs.push(this.widger, this.pinhay, this.marshal, this.pascoe);
+    // L/Cpl Utkin, the courier, at his field kitchen on the South Embankment: lunch, at this hour.
+    const uk = { e: -279.5, n: 296 };
+    this.utkin = { id: 'courier', style: 'soldier', pos: v3(uk.e, uk.n, W.groundAt(uk.e, uk.n)), yaw: PI / 2, anim: 'sip', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    this.npcs.push(this.widger, this.pinhay, this.marshal, this.pascoe, this.utkin);
     void F;
   }
 
@@ -888,11 +907,14 @@ export class Mission6 extends Mission {
    */
   override noteworthiness(g: Guard, d: number): number {
     if (g === this.voronova || g === this.borovsky || g === this.sorokin) return 0;
+    // The orderly minds the Colonel's tea, and a gull with papers: a gull standing about is a gull.
+    if (g === this.orderly && !this.gull.isAirborne() && this.beak !== this.warrant) return 0;
     if (g === this.grushkov) {
       if (this.asleep) return 0;
       if (this.beak === this.warrant) return 1.4;
       if (this.inOffice()) return 1.0;
-      return this.gull.isAirborne() ? 0.3 : 0;
+      // Out of the window a gull is weather.
+      return 0;
     }
     const base = super.noteworthiness(g, d);
     if (this.beak === this.warrant) return Math.max(base, 1.4);
@@ -931,6 +953,17 @@ export class Mission6 extends Mission {
       return;
     }
     super.interact();
+  }
+
+  override prompt(): string {
+    if (!this.running) return '';
+    const g = this.gull;
+    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'On the rail in front of him: wait until he faces you';
+    if (!this.beak && this.objectiveState('ring') === 'active' && dist2d(g.pos, this.pot.pos) < this.pot.radius && g.pos.h - this.pot.pos.h < 6) return '{interact} Leave the ring in the pot';
+    if (this.warrantAt < 0 && this.voronovaErrand < 0 && !this.voronovaGone && dist(g.pos, this.perchOf('voronova').pos) < 3.5) return '{signal} Call at the Adjutant’s window';
+    if (!this.moonSide && (this.wimbushState === 'going' || this.wimbushState === 'hiding') && dist(g.pos, this.wimbush.pos) < 30) return '{signal} Mrs Wimbush: take the moon side';
+    if (this.elapsed > T_BROADCAST - 60 && !this.wingSignalled && dist2d(g.pos, this.perchOf('nest').pos) < 25 && g.mode === Mode.Ground) return '{signal} The Wing: follow me';
+    return super.prompt();
   }
 
   /** {signal}: the Wing at the nest; Mrs Wimbush to the moon side; the Adjutant at her window. */
@@ -993,7 +1026,7 @@ export class Mission6 extends Mission {
     if (w.state !== ItemState.Taken) return;
     const L = PAV_PLAN;
     const p = PAV.at(L.body.a1 + 0.35, (L.window2.c0 + L.window2.c1) / 2 + 0.95);
-    w.pos = v3(p.e, p.n, PAV_FLOOR + 0.25);
+    w.pos = v3(p.e, p.n, PAV_FLOOR + 0.9);
     w.home.pos = { ...w.pos };
     w.state = ItemState.Placed;
     w.covered = false;
@@ -1088,10 +1121,12 @@ export class Mission6 extends Mission {
       this.light.blind();
       this.beatOnce('m6.glass');
       this.toast('The searchlight is blind for fifteen seconds.', 'good');
-    } else if (id === 'teapot' && !this.teaHit) {
+    } else if ((id === 'teapot' || t.guard === this.orderly) && !this.teaHit) {
+      // In the pot, or on the orderly's white jacket: either way the tea is spoilt and he goes back for another.
       this.teaHit = true;
+      if (this.orderly.state !== GuardState.Alert && this.orderly.distractionKind() !== 'tea') this.orderly.startDistraction('tea');
       // The Colonel goes after the orderly to shout.
-      if (this.grushkov.state === GuardState.Routine && !this.grushkovGone) this.grushkov.startDistraction('shout');
+      if (this.grushkov.state !== GuardState.Alert && !this.grushkovGone) this.grushkov.startDistraction('shout');
     }
   }
 
@@ -1106,6 +1141,12 @@ export class Mission6 extends Mission {
     if (this.asleep) g.say('Hm? …Wind.', 2);
     const pw = this.props.find((p) => p.id === 'paperweight');
     if (pw) pw.pos = v3(pw.pos.e + 0.25, pw.pos.n - 0.15, pw.pos.h);
+  }
+
+  /** The paperweight going over in the Colonel's office is heard by the Colonel alone (onItemUncovered), and he is asleep. */
+  override emitNoise(at: V3, radius: number, kind: NoiseKind, source?: Guard): number {
+    if (kind === 'clatter' && dist2d(at, PAV.at(0, 4)) < 8) return super.emitNoise(at, 0, kind, source);
+    return super.emitNoise(at, radius, kind, source);
   }
 
   // ------------------------------------------------------------------ each step
@@ -1187,6 +1228,13 @@ export class Mission6 extends Mission {
     if (g.isAirborne() && t > 8) this.beatOnce('m6.dark');
     if (this.beak === this.warrant && dist2d(g.pos, M6.pontoon) < 40) this.beatOnce('m6.queue');
     if (dist2d(g.pos, M6.castle) < 100 && this.wimbushState !== 'waiting') this.beatOnce('m6.nelson');
+    if (this.beak === this.warrant && dist(g.pos, this.utkin.pos) < 25) this.beatOnce('m6.utkin');
+    // Mother's last broadcast, at 22.30 whatever has been done: the third bearing, and her resignation.
+    if (t >= T_BROADCAST && !this.hasPlayed('m6.broadcast')) {
+      this.beatOnce('m6.broadcast');
+      this.after(7, () => this.beatOnce('m6.golubev'));
+      this.after(13, () => this.beatOnce('m6.resign'));
+    }
     // The Padre's blessing: perched on the ferry's rail while Borovsky is aboard, before she goes.
     if (!this.blessed && g.perch?.id === 'ferry:rail' && g.mode === Mode.Ground && this.ferryRiders.includes(this.borovsky) && t < T_FERRY) {
       this.blessed = true;
@@ -1273,15 +1321,36 @@ export class Mission6 extends Mission {
   /** The Wing: following the gull once signalled; over S-197's bridge they hold the light. */
   private tickWing(dt: number): void {
     const g = this.gull;
-    for (const w of this.wing) w.update(dt, g, () => undefined);
+    if (this.wingMob > 0) {
+      // Mobbing the bridge: wheeling round and over the lamp, wherever the boat goes.
+      const lamp = this.lampPos();
+      this.wing.forEach((w, i) => {
+        const a = this.elapsed * 1.3 + (i * PI) / 2;
+        const to = v3(lamp.e + Math.cos(a) * 7, lamp.n + Math.sin(a) * 7, lamp.h + 4 + Math.sin(a * 2) * 1.5);
+        w.vel = v3((to.e - w.pos.e) * 3, (to.n - w.pos.n) * 3, (to.h - w.pos.h) * 3);
+        w.pos = v3(w.pos.e + w.vel.e * dt, w.pos.n + w.vel.n * dt, w.pos.h + w.vel.h * dt);
+        w.yaw = Math.atan2(w.vel.e, w.vel.n);
+        w.flapping = true;
+        w.flapPhase += dt * 3.6;
+      });
+      if (this.elapsed >= this.wingMob) {
+        this.wingMob = -1;
+        for (const w of this.wing) w.breakOff(this.lampPos());
+      }
+    } else for (const w of this.wing) w.update(dt, g, () => undefined);
     if (this.wingPass || this.s <= 0) return;
     const lamp = this.lampPos();
-    const over = dist2d(g.pos, lamp) < 18 && g.pos.h > lamp.h - 1 && g.pos.h < lamp.h + 22 && g.isAirborne();
-    if (!over) return;
+    const over = dist2d(g.pos, lamp) < 12 && g.pos.h > lamp.h + 1 && g.pos.h < lamp.h + 22 && g.isAirborne();
+    if (!over) {
+      this.overBridge = 0;
+      return;
+    }
     const following = this.wing.some((w) => w.state === AllyState.Follow);
-    // Unsignalled, the Wing come anyway when Mrs Wimbush is in the light.
+    // Unsignalled, the Wing come anyway when Mrs Wimbush is in the light and the gull hangs over the bridge a while
+    // (not a quick pass with a drop for the glass).
     const needed = this.wimbushState === 'held' || this.light.busyWith === 'wimbush';
-    if (!following && !needed) return;
+    this.overBridge += dt;
+    if (!following && !(needed && this.overBridge >= 3)) return;
     this.wingPass = true;
     if (!following) {
       this.unsignalled = true;
@@ -1304,12 +1373,11 @@ export class Mission6 extends Mission {
       }
       return v3(e / this.wing.length, n / this.wing.length, h / this.wing.length);
     };
-    this.light.hold(centre, 22, 'the Wing');
+    this.light.hold(centre, WING_HOLD, 'the Wing');
     this.sayAloud('sorokin', pool('m6', 'sorokin').alarmed[2]!, 3);
     this.regarded('the Wing over the bridge', true);
-    this.after(8, () => {
-      for (const w of this.wing) w.breakOff(lamp);
-    });
+    // They stay over the bridge, mobbing it, then go home.
+    this.wingMob = this.elapsed + WING_HOLD;
   }
 
   /** The searchlight: lit once she slips; it finds the gull, Mrs Wimbush, the Wing. */
@@ -1326,7 +1394,8 @@ export class Mission6 extends Mission {
     const found = L.update(dt, lit, targets);
     void found;
     // The gull in the light (within its sight): seen.
-    if (gullIn && L.lights(g.pos, L.seen)) this.regarded('in the searchlight');
+    // (Among the Wing, while it holds on them, the gull is one gull of five.)
+    if (gullIn && L.busyWith !== 'the Wing' && L.lights(g.pos, L.seen)) this.regarded('in the searchlight');
     const bp = this.beamProp;
     bp.pos = { ...L.pos };
     bp.yaw = L.yaw;
@@ -1349,8 +1418,8 @@ export class Mission6 extends Mission {
         this.stats.carryingSeen = true;
         this.stats.cleanEscape = false;
       }
-      // A sighting in the light is a rung's worth only with the Wing about: alone, it is the Sergeant wondering.
-      this.raiseAlert('spotted', loud ? HEAT.spotted : HEAT.question);
+      // A sighting in the light is the Sergeant wondering: less than a rung (two in a minute make one).
+      this.raiseAlert('spotted', HEAT.question);
     }
     this.sfx('spotted', this.gull.pos, -2);
     this.toast(`${M6_STORY.toasts!['lit']!}: ${why}. Get low.`, 'bad');
@@ -1392,7 +1461,7 @@ export class Mission6 extends Mission {
         this.wimbushState = 'held';
         this.heldCount++;
         this.beatOnce('m6.lit');
-        if (this.heldCount > 1) this.toast('Mrs Wimbush is in the light again. She is losing time.', 'bad');
+        this.toast(this.heldCount > 1 ? 'Mrs Wimbush is in the light again. She has gone to ground: more time lost.' : 'Mrs Wimbush is in the light. She has gone to ground, and is losing time.', 'bad');
         // She drops to whatever is under her.
         w.pos = v3(w.pos.e, w.pos.n, Math.max(W.cellTop(w.pos.e, w.pos.n), W.waterLevel) + 0.25);
         w.flapping = false;

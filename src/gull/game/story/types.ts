@@ -201,6 +201,10 @@ export interface FileStory {
   mothersNote: string;
   /** How the Kommandatura's own file describes the gull after this. */
   garrisonNote: string;
+  /** The last file's closing screen, after the debrief (File 6): what happened next, briefly; less when Compromised. */
+  epilogue?: { standard: string[]; compromised: string[]; signed: string };
+  /** How Mother signs this file's debrief and her note, if not "for the Committee" (File 6: her initials). */
+  signs?: string;
 }
 
 /** Something the player did that nobody asked for, and that somebody noticed. */
