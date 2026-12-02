@@ -64,7 +64,14 @@ the facade program's compile and a heavier building pass, and I could not get a 
 bump tilt in place of four, and at detail 'low' a `FAB_LOW` define leaves the small ornaments out of the program.
 Worth measuring again on a quiet machine before merging.
 
-Unit tests: 489 before, 494 after (49 files). Type check and lint clean.
+Unit tests: 489 before, 494 after (49 files). Type check and lint clean. With a local bake (build, bake, build;
+grids not committed) `npm run e2e -- --only missions.e2e` passed 111 of 111. CI on `eff94f5` passed every job;
+on `f3a996c` the launch and campaign suites first timed out (a page reload and a download waiting past 90 to
+120 s) and passed on a re-run: a slower page on CI's software renderer makes those waits tighter.
+
+Pictures: `docs/screenshots/1967/fabric/` (software default, detail 'low') and `docs/screenshots/1967/fabric/high/`
+(`?quality=high`): the 16 survey views and five close-ups (c1, c2 hill streets; c3 Bayard's Cove; c4 the
+Embankment's wall; c5 The Quay).
 
 ## Interfaces and files
 
