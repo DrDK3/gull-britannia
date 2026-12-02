@@ -373,9 +373,10 @@ export class GameAudio {
   }
 
   /** Counts for tests and the sound board: one-shots sounding, beds playing, nodes alive and the most at once. */
-  stats(): { voices: number; beds: number; nodes: number; peakNodes: number } {
+  stats(): { voices: number; beds: number; nodes: number; peakNodes: number; bedNames: string[]; track: string } {
     const now = this.ctx?.currentTime ?? 0;
-    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: this.synth?.alive ?? 0, peakNodes: this.synth?.peakAlive ?? 0 };
+    const bedNames = [...this.beds].map(([k, a]) => `${k} ${a.level.toFixed(3)}`);
+    return { voices: this.voices.filter((v) => v.end > now).length, beds: this.beds.size, nodes: this.synth?.alive ?? 0, peakNodes: this.synth?.peakAlive ?? 0, bedNames, track: this.track };
   }
 
   stopAll(): void {

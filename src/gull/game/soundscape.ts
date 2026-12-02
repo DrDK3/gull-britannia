@@ -335,7 +335,8 @@ export class SoundWatch {
       airSpeed: g.airSpeed,
       diving: g.diving,
       height: g.pos.h - w.waterLevel,
-      windKn: Math.hypot(g.wind.e, g.wind.n) / KNOT,
+      // The wind where the gull is, but the weather is heard in a lee too (the gale over the roofs).
+      windKn: Math.max(Math.hypot(g.wind.e, g.wind.n), 0.7 * ws) / KNOT,
       waterNear: water / 10,
       indoors: room ? (m.id === 'm4' ? 'steel' : 'room') : 'no',
       mist: vis === undefined ? 0 : clamp01(1 - vis / 1000),
