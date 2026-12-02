@@ -2,17 +2,19 @@
  * SailSim's River Dart as it is today, taken back to June 1967 (Gull Britannia's alternative 1967). The land, the
  * town, the quays and the river are the same; what came later is taken out:
  *
- * - Darthaven Marina (about 1975) and Noss on Dart Marina (2023) with their berths, and the visitor and service
- *   pontoons out in the river. Fixed jetties, steps and slips stay. Dart Marina at Sandquay stays: Philip & Son's yard
- *   there became a marina in 1965 (smaller than today's; its fixed piers are kept as they are).
+ * - Darthaven Marina (about 1975) and Noss on Dart Marina (2023) with their berths, and every floating pontoon of
+ *   today. The river's piers are those of 1967 (src/gull/view/river1967.ts): the railway's covered station pontoons
+ *   at Dartmouth and Kingswear on their girder bridges; no mid-river stage, no Low Water Landing; Dart Marina at
+ *   Sandquay (a marina from 1965) reduced to its front walkway. Fixed jetties, steps and slips stay.
  * - Buildings put up after 1967 that stand out: the supermarkets, filling station, leisure centre and park-and-ride
  *   out at Townstal; the apartment blocks on the North Embankment and at Kingswear; the arts centre; the lifeboat
  *   station (2007); the toilet block and pumping station by Coronation Park; the tourist office (1993) and the
  *   Marks & Spencer block (1995-96, on what was the bus park) off Mayor's Avenue; the harbour authority's depot at
  *   Hoodown (the authority dates from 1975).
  * - The college's moored training ship Hindostan (the former HMS Cromer, commissioned in 1992).
- * - The Noss on Dart ferry (it serves the marina).
- * - Most of the yachts on the trots: fewer, smaller boats then. (The models are SailSim's; shapes are modern.)
+ * - The ferries that serve today's marinas and landings (Noss, the Castle Ferry, Dittisham, Greenway).
+ * - Most of the yachts on the trots: fewer boats then, and none lying through a pier, the bank, a vessel lying still
+ *   or another boat (clearMoorings). They are drawn as the period's wooden boats (src/render/afloat/fleet1967.ts).
  *
  * The superyacht on the ship buoys, the marina's lettering and the heritage steam train are left out in
  * src/render/dart.ts (`era: '1967'`), and the street's cars get a period palette there. Sources, and what is still
