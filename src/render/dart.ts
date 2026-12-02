@@ -57,8 +57,9 @@ const LABEL_RANGE_M = 1600;
 /** OSM buildings that are moored ships (drawn as ships; their outlines are solid in the race, sim/env/structures). */
 const MOORED_SHIPS = new Set(['Hindostan']);
 /** Landmarks drawn by their own modules, not from the plain footprint. */
-// handoff: (landmarks) the 1967 landmarks drawn by src/render/landmarks67/ (the Butterwalk, the bandstand, Kingswear's booking office).
-const MODELLED = new Set(['rdyc', 'bayards-fort', 'royal-dart-hotel', 'royal-dart-wing', 'dartmouth-station', ...MODELLED_67]);
+const MODELLED = new Set(['rdyc', 'bayards-fort', 'royal-dart-hotel', 'royal-dart-wing', 'dartmouth-station']);
+// handoff: (landmarks) in 1967, src/render/landmarks67/ draws these (the Butterwalk, the bandstand, Kingswear's booking office).
+const MODELLED_1967 = new Set(MODELLED_67);
 
 export interface DartSceneInput {
   manifest: ManifestFull;
@@ -578,7 +579,7 @@ export class DartScene {
       // marina buildings at Noss; shopfronts on the named buildings of the town streets.
       // The yacht club (src/render/rdyc.ts), Bayard's Cove Fort and the Royal Dart with its wing
       // (src/render/royalDart.ts) are modelled as themselves, added after the loop.
-      if (spec && MODELLED.has(spec.id)) return;
+      if (spec && (MODELLED.has(spec.id) || (this.input.era === '1967' && MODELLED_1967.has(spec.id)))) return; // handoff: (landmarks)
       // The Hindostan is a moored ship that OSM maps as a building: drawn as a ship below (buildShips).
       if (MOORED_SHIPS.has(b.n ?? '')) return;
       // Footprints in the river that are not buildings (src/render/landmarks.ts NOT_BUILDINGS).
