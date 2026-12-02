@@ -250,6 +250,13 @@ Embankments and by the Boat Float), 4 buses on the bus park and 1 at a stop, 3 l
 and bicycles against walls. *Assumption:* the nose-to-the-river parking on the Embankments is the familiar
 post-war seaside pattern; no dated 1960s Dartmouth photograph of it was opened in this pass.
 
+Cars waiting for the vehicle ferries (*assumption*, **medium**: both ferries carried cars in 1967, the Higher Ferry
+as a cable-hauled floating bridge and the Lower Ferry as a float pushed by a tug, and a summer queue on each
+approach is the ordinary thing): four on the Lower Ferry Slip in Dartmouth, five on Coombe Road at the Higher Ferry
+and six on Bridge Road at its Kingswear end, in the left lane with their noses to the slip and a van at the back of
+the longer queues. Kingswear's Lower Ferry queue is left out: the road data runs its approach under a building
+there. Moving traffic keeps off the queues.
+
 ## 10. Not reached
 
 - `www.sct61.org.uk` (the bus photograph index) is outside this session's network allowance.
