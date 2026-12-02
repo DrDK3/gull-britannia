@@ -79,6 +79,20 @@ describe('the river afloat in 1967', () => {
     expect([...found]).toEqual([]);
   });
 
+  it('keeps the ferries’ and river boats’ tracks clear of the vessels lying still', () => {
+    const f = data1967(R.data).features!;
+    const found = new Set<string>();
+    for (let t = Date.parse('1967-06-03T06:00:00Z'); t < Date.parse('1967-06-03T20:00:00Z'); t += 20_000) {
+      for (const s of ferryStates(f.ferries, t, f.piers)) {
+        for (const p of s.parts) {
+          const fp: Footprint = { id: s.id, e: p.e, n: p.n, heading: p.heading, length: p.length, beam: p.beam };
+          for (const b of FIXED_AFLOAT_1967) if (hullsOverlap(fp, b)) found.add(`${s.label} / ${b.name}`);
+        }
+      }
+    }
+    expect([...found]).toEqual([]);
+  });
+
   it('has the Dorothy May where File 1 and File 3 both lay her', () => {
     const d = ANNEX_A.find((b) => b.name === 'DOROTHY MAY')!;
     expect(Math.hypot(d.e - DOROTHY.e, d.n - DOROTHY.n)).toBeLessThan(0.5);

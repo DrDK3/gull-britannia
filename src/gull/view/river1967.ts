@@ -353,8 +353,41 @@ export function posesClash(a: readonly Footprint[], b: readonly Footprint[]): bo
 
 // ------------------------------------------------------------------ what lies still on the river in 1967
 
-/** Vessels lying still that are not on the moorings (laid-up steamers, the coaster, the tanker): outlines. */
-export const FIXED_AFLOAT_1967: readonly LyingBoat[] = [];
+/** What a vessel lying still is, for the picture (src/render/afloat/lying1967.ts). */
+export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat';
+
+const deg = (d: number) => (d * Math.PI) / 180;
+
+/** A point along Town Jetty's river face (its southern arm, south to north), `off` m out from it. */
+function alongQuay(t: number, off: number): { e: number; n: number; heading: number } {
+  const a = [-248.1, 283.2];
+  const b = [-243.3, 348.8];
+  const L = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!);
+  const ue = (b[0]! - a[0]!) / L;
+  const un = (b[1]! - a[1]!) / L;
+  return { e: a[0]! + ue * t + un * off, n: a[1]! + un * t - ue * off, heading: Math.atan2(ue, un) };
+}
+
+/**
+ * Vessels lying still in June 1967 that are not on the yacht moorings (docs/1967/afloat.md). Positions are estimates
+ * (E) where the sources give a reach and not a berth:
+ * - PS Duke of Devonshire, the sailing-school ship, on the Kingswear side just below the Higher Ferry, where File 5
+ *   lays her (src/gull/game/m5.ts M5.steamer; File 5 draws her itself and hides this one).
+ * - PS Totnes Castle, the accommodation ship with sheds on her deck, mid-river off the North Embankment (E).
+ * - PS Kingswear Castle, laid up in Old Mill Creek and waiting for her tow (E: in the creek's channel).
+ * - A Dutch or German coaster of about 160 ft on the ship buoys MS3 and MS4, for Totnes with timber (E).
+ * - A small coastal tanker alongside at Sandquay with the College's fuel (E: on the marina's front, clear of S-197).
+ * - Two of the Steamboat Company's white motor vessels alongside the quay by the station, bows up-river.
+ */
+export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: string })[] = [
+  { id: 'Duke of Devonshire', what: 'paddle steamer', kind: 'duke', name: 'PS Duke of Devonshire', e: 22, n: 1236, heading: deg(18), length: 52, beam: 14 },
+  { id: 'Totnes Castle', what: 'paddle steamer', kind: 'paddler-sheds', name: 'PS Totnes Castle', e: -150, n: 820, heading: deg(350), length: 34.7, beam: 8.5 },
+  { id: 'Kingswear Castle', what: 'paddle steamer', kind: 'paddler-laid-up', name: 'PS Kingswear Castle', e: -760, n: 1405, heading: deg(100), length: 34.7, beam: 8.5 },
+  { id: 'coaster', what: 'coaster', kind: 'coaster', name: 'a coaster on the buoys', e: -96, n: 530, heading: deg(10.7), length: 49, beam: 8 },
+  { id: 'tanker', what: 'tanker', kind: 'tanker', name: 'a coastal tanker at Sandquay', e: -234.7, n: 1082.1, heading: deg(155.6), length: 40, beam: 7.5 },
+  { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(35, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
+  { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(10.3, 0.6 + 5 / 2), length: 20, beam: 5 },
+];
 
 /** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */
 export const STRUCTURES_1967: readonly { name: string; ring: [number, number][] }[] = [];
