@@ -43,8 +43,8 @@ crosses the tiling threshold (30,000 triangles, 200 m). A 36 m banner costs a ca
 - `tests/e2e/budget.e2e.cjs` (in `npm run e2e`, its own CI job): s05, s08, m1 and m6 on Performance and Balanced at
   480×270, caps about 10% above the figures now, a floor on what the view draws, three cascades on Balanced, no page
   or shader errors. 311 s here. 30 of 30 checks pass locally. It loads with `?play`: a window under 560 px now gets
-  the landing page and the game never starts, which is why it timed out on CI before (fixed in the last pushes; the
-  CI run on the final commit was not in when this was written).
+  the landing page and the game never starts, which is why it timed out on CI at first. It passes on CI on the
+  final commit (913cfe8).
 - `node tools/budget.cjs <url> <out.json> [balanced|performance] [views|survey|missions|all]`: per pass and per group
   calls and triangles, cascade membership, programs, memory, culling, and the game's JavaScript per frame.
   `SHOTS=<dir>` takes pictures with the HUD hidden. `tools/budget-table.cjs a.json [b.json]` prints the tables, and
