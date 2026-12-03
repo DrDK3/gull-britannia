@@ -18,15 +18,15 @@ const { check, finish } = tally();
 
 /** Caps per preset and view: draw calls and triangles per frame, all passes. */
 const CAPS = {
-  balanced: {
-    s05_town_roofs_oblique: { calls: 900, tris: 6.5e6 },
-    s08_lower_ferry: { calls: 900, tris: 6.5e6 },
-    m1_opening: { calls: 1400, tris: 9e6 },
-  },
   performance: {
     s05_town_roofs_oblique: { calls: 500, tris: 4e6 },
     s08_lower_ferry: { calls: 760, tris: 4.6e6 },
     m1_opening: { calls: 650, tris: 4.6e6 },
+  },
+  balanced: {
+    s05_town_roofs_oblique: { calls: 900, tris: 6.5e6 },
+    s08_lower_ferry: { calls: 900, tris: 6.5e6 },
+    m1_opening: { calls: 1400, tris: 9e6 },
   },
 };
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */
@@ -42,11 +42,17 @@ async function openAt(browser, query) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   watchShaders(page, errors);
+  const said = [];
+  page.on('console', (m) => said.length < 20 && m.type() !== 'debug' && said.push(`${m.type()}: ${m.text().slice(0, 160)}`));
   const t0 = Date.now();
   await page.goto(url + query);
-  const screen = await waitFor(page, () => ['title', 'error'].includes(window.__gull?.game.state.screen) && window.__gull.game.state.screen, null, 600000, 500);
+  const screen = await waitFor(page, () => ['title', 'error'].includes(window.__gull?.game.state.screen) && window.__gull.game.state.screen, null, 420000, 500);
   console.log(`${query || '(default)'}: ${screen || 'no title'} after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  if (screen !== 'title') throw new Error(`the game did not reach its title screen (${screen || 'timed out'})`);
+  if (screen !== 'title') {
+    const at = await page.evaluate(() => ({ screen: window.__gull?.game.state.screen, text: document.body.innerText.slice(0, 300) })).catch((e) => e.message);
+    console.log('where it stopped:', JSON.stringify(at), '\nconsole:', said.join('\n  '), '\nerrors:', errors.join(' | '));
+    throw new Error(`the game did not reach its title screen (${screen || 'timed out'})`);
+  }
   return { page, errors };
 }
 
