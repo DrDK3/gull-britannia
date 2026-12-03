@@ -84,6 +84,20 @@ export class FloatPilot extends Pilot {
   }
 
   /** Wait where it is, looking at something, until `until` (or the time is up). */
+  /** Land on open ground near a spot (the view on it, {land} held), and stand there. */
+  landAt(spot: V3, seconds = 20, near = 5): boolean {
+    const g = this.g;
+    for (let i = 0; i < seconds * 60; i++) {
+      const flat = Math.hypot(spot.e - g.pos.e, spot.n - g.pos.n);
+      if (g.mode === Mode.Ground && flat < near) return true;
+      this.lookAt(spot);
+      if (g.mode !== Mode.Air) this.step(g.mode === Mode.Snap ? {} : { flap: i % 20 < 10 });
+      else if (flat > 14) this.step({ forward: g.airSpeed < 10, flap: spot.h + 3 - g.pos.h > 1 });
+      else this.step({ land: true });
+    }
+    return g.mode === Mode.Ground;
+  }
+
   wait(seconds: number, until: () => boolean, at?: V3): boolean {
     for (let i = 0; i < seconds * 60; i++) {
       if (until()) return true;
@@ -302,8 +316,12 @@ export function inCompany(seed = 7): Flight {
   const { p, m } = f;
   opening(f);
   const knot = v3(-312.6, 392.6, m.world.cellTop(-312.6, 392.6));
-  // Round to the north of the Boat Float, over the wall's small boats, and wait for the glass to be away.
+  // Round to the north of the Boat Float, over the wall's small boats, and wait for the glass to be away: on the
+  // Gardens' grass, at a spot chosen for the way down (west of the shelter by the Boat Float's north wall, south-west
+  // of the bandstand, open ground from there to the gap). Left to glide on and stand where it stopped, the gull's
+  // low line down passed a metre from the shelter's wall, or into it, as the day's wind had it.
   p.cruiseTo(v3(-314.5, 420, 9), 4, 40, 18);
+  p.landAt(v3(-318, 440, m.world.cellTop(-318, 440)));
   p.wait(80, () => p.glassAway(10));
   p.note(`going down to the knot; glass ${p.glass()}`);
   // Down the gap between the Dorothy May and the Silver Spray, low and slow, then the brake.

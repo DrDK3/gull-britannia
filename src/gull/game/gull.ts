@@ -300,6 +300,9 @@ export class Gull {
   private tumbleTimer = 0;
   private offFloor = 0;
   private landCooldown = 0;
+  /** The perch the gull last stepped or fell off, and for how long it will not be drawn back to it (s). */
+  private leftPerch?: Perch;
+  private leftPerchT = 0;
   private recoverAssist = 0;
   /** Flap held since before the gull landed: it must be released before it takes off again. */
   private flapBlocked = false;
@@ -390,6 +393,8 @@ export class Gull {
     this.windSet = false;
     this.hopping = false;
     this.tiptoe = false;
+    // Down again (on anything): the perch it stepped off may have it back.
+    if (m !== Mode.Air) this.leftPerchT = 0;
     this.mode = m;
     this.timeInMode = 0;
   }
@@ -408,6 +413,7 @@ export class Gull {
     }
     this.timeInMode += dt;
     this.landCooldown = Math.max(0, this.landCooldown - dt);
+    this.leftPerchT = Math.max(0, this.leftPerchT - dt);
     this.recoverAssist = Math.max(0, this.recoverAssist - dt);
     this.poopCooldown = Math.max(0, this.poopCooldown - dt);
     this.scouting = ctl.scout && this.mode !== Mode.Tumble;
@@ -602,6 +608,9 @@ export class Gull {
     this.flyDir = norm(add(this.flatDir(), v3(0, 0, -0.15)));
     this.airSpeed = Math.max(hs, 4.5);
     this.sink = -this.flyDir.h * this.airSpeed;
+    // A gull that walks off its perch means to leave it: the slow fall that follows must not settle it back there.
+    this.leftPerch = this.perch;
+    this.leftPerchT = this.perch ? 1.5 : 0;
     this.perch = undefined;
     this.landCooldown = 0.25;
     this.setMode(Mode.Air);
@@ -637,7 +646,7 @@ export class Gull {
     // A slow hover down near a perch settles onto it (not while climbing away).
     if (this.airSpeed < 5 && this.landCooldown <= 0 && !liftIn && (this.braking || this.sink > 0.5)) {
       const near = host.findPerch(this.pos, this.lookDir(), 1.8, 180);
-      if (near) {
+      if (near && !(near === this.leftPerch && this.leftPerchT > 0)) {
         this.startSnap(near);
         return;
       }
