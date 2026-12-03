@@ -76,7 +76,8 @@ Branch `agent/layout`. Research and sources: `docs/1967/layout.md`. Pictures: `d
 
   The worst rise is +1.1%, at yard k2. Triangles are within the noise (for example 3.38M vs 3.37M). The layout is
   one mesh with no texture, built once at load. At detail low it leaves out the sleepers and the hedge tops.
-- **CI**: 27780bc (items 1–2) passed. The run for 68c96ed (item 3) was still running when this note was written.
+- **CI**: 27780bc (items 1–2) passed. f14133d (everything, with this report) passed every job; Pages publish is
+  skipped on branches.
 
 ## For the owner to decide
 
