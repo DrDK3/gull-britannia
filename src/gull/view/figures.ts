@@ -303,7 +303,7 @@ export const LOOKS: Record<string, FigureLook> = {
   passenger3: { ...CIVILIAN, id: 'passenger3', coatColour: PAL.suit, coatDark: PAL.suitDark, legColour: PAL.suitDark, hat: 'trilby', glasses: true, left: 'newspaper', hair: PAL.hairGrey, moustache: 1 },
   passenger4: { ...TOWNSWOMAN, id: 'passenger4', height: 1.6, hem: 0.5, coatColour: 0x6b4f3a, coatDark: 0x553e2d, legColour: 0x3a3330, band: 0x5f7a5a, hair: PAL.hairGrey, left: 'basket' },
   // Mrs Pascoe, the baker: a check nylon overall, a white apron, a headscarf, rolled sleeves, a tea towel, and no patience with gulls.
-  baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', band: 0xe3d6b4, coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
+  baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', band: 0xb8483a, coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
@@ -752,7 +752,7 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       return g;
     };
     const ys = [low, 0.64, 0.8, 0.95, 1.035].filter((y, i) => i === 0 || y > low + 0.04);
-    b.add(sheet(ys, (y) => w * (1.05 + (1.0 - Math.min(1, y)) * 0.3)), PAL.apron, skirtSkin(0.7));
+    b.add(sheet(ys, (y) => w * (1.05 + (1.0 - Math.min(1, y)) * 0.3)), PAL.apron, skirtSkin(skirtRings.length ? Math.max(0.4, 1 - sLow) : 0.7));
     b.add(sheet([1.035, 1.12, 1.22, 1.33], () => w * 0.62), PAL.apron, torsoSkin);
     b.add(sheet([1.02, 1.05], () => w * 1.12), 0xe2ded2, torsoSkin);
   }
