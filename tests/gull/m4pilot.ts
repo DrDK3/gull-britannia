@@ -106,7 +106,7 @@ export class BoatPilot extends Pilot {
   }
 
   /** Walk on its feet to a point in the boat's frame (turning the view to it), on tiptoe if asked. */
-  walkTo(a: number, c: number, seconds: number, tiptoe = false, near = 0.25): boolean {
+  walkTo(a: number, c: number, seconds: number, tiptoe = false, near = 0.25, exact = false): boolean {
     const g = this.g;
     for (let i = 0; i < seconds * 60; i++) {
       const l = this.local;
@@ -114,7 +114,8 @@ export class BoatPilot extends Pilot {
       if (d < near) return true;
       const want = FRAME.heading(a - l.a, c - l.c);
       this.look(want, -0.15);
-      const ahead = Math.abs(wrap(want - g.yaw)) < 0.5;
+      // `exact`: to stand on a spot, not near it, the last steps are taken only once the gull faces it (or it circles).
+      const ahead = Math.abs(wrap(want - g.yaw)) < (exact && d < 0.8 ? 0.1 : 0.5);
       this.step({ forward: ahead, land: tiptoe });
     }
     return false;
@@ -375,10 +376,19 @@ export function downTheTower(f: Flight): boolean {
   p.note(`at the foot of the ladder, h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
   p.wait(3, () => m.denials > 0);
   p.note(`the captain has declined ${m.denials} time(s)`);
-  // Aft of the shaft, then a hop to port up onto the pipe run.
-  if (!p.walkTo(-9.6, 0.2, 4, true, 0.25)) return fail(p, 'out from under the shaft');
-  p.hopToward(FRAME.heading(0, -1));
-  if (!m.overhead()) return fail(p, `onto the pipes: h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
+  // Aft of the shaft, then a hop to port up onto the pipe run. The rise wants room: a hop tops out about 1.7 m up,
+  // and the pipes' edge must be met near the top of it (from 0.55 to 1 m off), so the gull stands 0.75 m from it. Where
+  // it came down the shaft must not decide that (it did: a roof raised across the town moved the wind, the landing
+  // on the bridge by half a second, and the foot of the ladder by 0.8 m). A hop that falls short is tried again.
+  let up = false;
+  for (const c of [0.5, 0.65, 0.4]) {
+    if (!p.walkTo(-9.6, c, 6, true, 0.08, true)) return fail(p, 'out from under the shaft');
+    p.hopToward(FRAME.heading(0, -1));
+    up = m.overhead();
+    if (up) break;
+    p.note(`a hop from c ${c} fell short`);
+  }
+  if (!up) return fail(p, `onto the pipes: h ${(p.g.pos.h - 0.3 - FLOOR).toFixed(2)}`);
   p.note('on the pipes');
   if (!p.alongPipes(-4.6, 20)) return fail(p, 'forward to the office');
   return takeTheWheel(f) && outWithTheStores(f) && homeWithTheWheel(f);

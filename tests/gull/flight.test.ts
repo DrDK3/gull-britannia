@@ -139,6 +139,29 @@ describe('gull flight', () => {
     expect(run(g, w, host, 3, { back: true }, () => g.mode === Mode.Ground && g.perch === perch)).toBe(true);
   });
 
+  it('walks off a low perch and comes down below it, not back onto it', () => {
+    const w = testWorld();
+    const host = new TestHost();
+    // A sill a metre and a half above the quay with a perch on it (as a window frame over a terrace), and a breeze
+    // on the gull's beak as it steps off eastwards: the fall makes little way over the ground, so it stays within
+    // reach of the perch.
+    w.setWind({ speed: 4.5, fromDeg: 90, gust: 0 });
+    w.addSolid({ kind: 'box', e: -20, n: 0, yaw: 0, hx: 0.4, hy: 0.4, h0: 2, h1: 3.5 });
+    const perch: Perch = { id: 'sill', name: 'Sill', hint: '', pos: v3(-20, 0, 3.8) };
+    host.perches.push(perch);
+    const g = new Gull();
+    airborne(g, v3(-26, 0, 6), Math.PI / 2, -0.4, 7);
+    expect(run(g, w, host, 4, { land: true }, () => g.mode === Mode.Ground && g.perch === perch)).toBe(true);
+    // Forward off the edge, and nothing else: a slow fall, within reach of the perch all the way down.
+    expect(run(g, w, host, 2, { forward: true }, () => g.mode === Mode.Air)).toBe(true);
+    expect(run(g, w, host, 3, {}, () => g.mode === Mode.Ground)).toBe(true);
+    expect(g.pos.h).toBeLessThan(2.6);
+    expect(g.perch).toBeUndefined();
+    // It can still be asked back: a slow hover beside the perch settles onto it, once the fall is over.
+    airborne(g, v3(-20.4, 0.5, 4.7), 0, -0.5, 2);
+    expect(run(g, w, host, 3, { back: true }, () => g.mode === Mode.Ground && g.perch === perch)).toBe(true);
+  });
+
   it('a poop keeps the gull’s momentum', () => {
     const w = testWorld();
     const host = new TestHost();
