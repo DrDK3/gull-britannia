@@ -10,7 +10,7 @@
 // software renderer as on a graphics card. About four minutes here.
 //
 //   node tests/e2e/budget.e2e.cjs <url>
-const { launch, openGame, tally } = require('./lib.cjs');
+const { launch, tally, waitFor, watchShaders } = require('./lib.cjs');
 const { prepare, measure, totals } = require('../../tools/budget/views.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
@@ -32,12 +32,30 @@ const CAPS = {
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */
 const FLOOR = { calls: 150, tris: 1e6 };
 
+/**
+ * The game at its title screen, asked from here (lib's waitFor) rather than with waitForFunction, whose timers inside
+ * the page are starved while a software renderer draws the town at Balanced.
+ */
+async function open(browser, query) {
+  const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  watchShaders(page, errors);
+  const t0 = Date.now();
+  await page.goto(url + query);
+  const screen = await waitFor(page, () => ['title', 'error'].includes(window.__gull?.game.state.screen) && window.__gull.game.state.screen, null, 600000, 500);
+  console.log(`${query || '(default)'}: ${screen || 'no title'} after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (screen !== 'title') throw new Error(`the game did not reach its title screen (${screen || 'timed out'})`);
+  return { page, errors };
+}
+
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : String(n));
 
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
-    const { page, errors } = await openGame(browser, url, { width: 480, height: 270 }, preset === 'balanced' ? '?quality=high' : '');
+    const { page, errors } = await open(browser, preset === 'balanced' ? '?quality=high' : '');
     await prepare(page, preset);
     for (const [name, cap] of Object.entries(views)) {
       const r = await measure(page, name);
