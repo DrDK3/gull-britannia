@@ -535,6 +535,7 @@ export class GullScene {
     if (drawn && !(stream && Math.hypot(stream.n, stream.e) > 0.02)) stream = drawn;
     if (stream) this.water.setCurrent(stream);
     const frame = this.waterFrame++;
+    this.updateMoonPath(frame);
     if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 15))) {
       waterSkyline(camE, camN, env.waterLevel, env.groundAt, this.skylineBuf);
       this.water.setSkyline(this.skylineBuf);
@@ -574,6 +575,29 @@ export class GullScene {
     }
     marks.sort((a, b) => a.d - b.d);
     this.water.setTideMarks(marks);
+  }
+
+  private moonPath?: THREE.Mesh | null;
+  private readonly moonAt = new THREE.Vector3();
+
+  /**
+   * Gull Britannia (agent water, round 2): File 6's moon lays its path on the water through the water's own highlight; the
+   * textured strip the mission drew (m6props.ts 'moonpath', whose glitter cells read as pale blocks) is hidden.
+   */
+  private updateMoonPath(frame: number): void {
+    if (this.moonPath === undefined || (this.moonPath === null && frame % 60 === 0)) {
+      this.moonPath = (this.game.getObjectByName('moonpath') as THREE.Mesh | undefined) ?? null;
+    }
+    const path = this.moonPath;
+    if (!path || !path.parent || !path.parent.visible || !this.game.getObjectById(path.id)) {
+      if (path && !this.game.getObjectById(path.id)) this.moonPath = null;
+      this.water.setMoon(null);
+      return;
+    }
+    const lit = path.visible ? ((path.material as THREE.MeshBasicMaterial).opacity ?? 0) / 0.55 : 0;
+    path.visible = false;
+    path.parent.getWorldPosition(this.moonAt).sub(this.camera.position);
+    this.water.setMoon(this.moonAt, Math.min(1, lit));
   }
 
   private roomId = '';

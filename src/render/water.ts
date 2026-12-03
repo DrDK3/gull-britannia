@@ -155,6 +155,9 @@ uniform float uSkylineOn;
 uniform vec3 uLandWood;
 uniform vec3 uLandTown;
 uniform float uNight;
+// Round 2: the moon's glitter path (File 6): its direction and strength (0 = none).
+uniform vec3 uMoonDir;
+uniform float uMoon;
 // Wakes of moving vessels: (x, z, heading x, heading z), (speed m/s, length, beam, 0); count in uWakeCount.
 uniform vec4 uWakeA[${N_WAKE}];
 uniform vec4 uWakeB[${N_WAKE}];
@@ -376,7 +379,8 @@ void main() {
     float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
     float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
     wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
-    wakeCalm += spd * (1.0 - age) * (1.0 - age) * (wash * 0.85 + arm * 0.35) * smoothstep(0.2, 0.7, noise(vec2(astern * 0.05, float(i) + across * 0.04)));
+    // Round 2: the calm lane lasts about 90 m at most, so it never reads as a ruled line down the river.
+    wakeCalm += spd * (1.0 - smoothstep(0.0, min(wakeL, 90.0), astern)) * (wash * 0.85 + arm * 0.35) * smoothstep(0.2, 0.7, noise(vec2(astern * 0.05, float(i) + across * 0.04)));
   }
   // The stream's mark: a little V of broken water trailing downstream from each moored boat, buoy and pile, longer and
   // whiter as the stream runs harder (at mid-tide), none at slack water.
@@ -500,7 +504,10 @@ void main() {
   if (onBed) {
     float path = max(depthHere, 0.0) * (1.0 + 2.0 * (1.0 - facing));
     float seeBed = exp(-path / 2.0);
-    body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(0.5, 4.0, depthHere)) * 0.5);
+    // Round 2: olive to khaki over the bed in the first few metres of depth and along the shore, clearing to the
+    // river's own dark green further out (it was a bright turquoise there on Balanced).
+    float shallowK = max(1.0 - smoothstep(0.5, 4.0, depthHere), 0.7 * (1.0 - smoothstep(3.0, 30.0, inWater)));
+    body = mix(body, uShallowBank * uLight, shallowK * 0.65);
     // Gull Britannia (agent water): the bed is not one colour: grey-brown mud, paler sand and shell in patches and
     // bars, dark weed in the shallows (sizes and colours for the eye).
     float bn = noise(vPlanar * 0.07) * 0.6 + noise(vPlanar * 0.29 + 5.3) * 0.4;
@@ -517,7 +524,7 @@ void main() {
   float crestLift = smoothstep(0.2, 0.9, h / max(f.r * 0.5, 0.02)) * steep;
   float towardSun = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.0);
   // Gull Britannia (agent water): weaker, and towards the sun only while it shines (it lit the dusk and night river teal).
-  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6;
+  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6 * (onBed ? smoothstep(1.0, 5.0, depthHere) : 1.0);
   // In a puff the surface is rougher, so it reflects less sky and reads darker; the edge of a puff is darker
   // still, as sailors see a gust line coming (strengths chosen for the eye, E).
   float edge = smoothstep(0.15, 0.45, puff) * (1.0 - smoothstep(0.55, 0.9, puff));
@@ -540,6 +547,18 @@ void main() {
   float spec = D * Fs * NdotL / (4.0 * max(facing, 0.05));
   // Gull Britannia (agent water): stronger, so a low sun lays a real glitter path down the river (it was a faint sheen).
   col += uSunColor * (1.0 - exp(-spec * 0.3)) * 1.8 * uGlint;
+  // Gull Britannia (agent water, round 2): the moon's path, the same highlight off the moon, a little rougher so it
+  // breaks into a shimmering column of glints (it was a textured strip laid on the water: m6props.ts).
+  if (uMoon > 0.01) {
+    vec3 Lm = normalize(uMoonDir);
+    vec3 Hm = normalize(Lm + viewDir);
+    float NdotHm = max(dot(n, Hm), 0.0);
+    float am = max(rough, 0.06);
+    float a2m = am * am;
+    float ddm = NdotHm * NdotHm * (a2m - 1.0) + 1.0;
+    float specM = a2m / (3.14159 * ddm * ddm) * Fs * max(dot(n, Lm), 0.0) / (4.0 * max(facing, 0.05));
+    col += vec3(0.85, 0.9, 1.0) * (1.0 - exp(-specM * 0.25)) * 0.9 * uMoon;
+  }
   // Whitecaps: foam on compressed crests, as much as the modelled cover, broken up and streaked downwind.
   // A few per cent cover already reads as a sea of white horses, so the cover is mapped for the eye: none in a
   // light air, scattered white horses at about 10 kn, frequent ones from 15 kn, many at 20 kn and more
@@ -725,7 +744,7 @@ export class Water {
         envMap: { value: null },
         // The estuary's green-teal (the owner's photographs from above, and the satellite picture's water).
         uDeep: { value: new THREE.Color(0x0f3a36) },
-        uShallow: { value: new THREE.Color(0x2a6c62) },
+        uShallow: { value: new THREE.Color(0x2b6555) }, // Gull Britannia (agent water, round 2): a little greener
         uShallowBank: { value: new THREE.Color(0x46502f) }, // Gull Britannia (agent water, round 2): olive to khaki over the mud, not turquoise
         uSky: { value: new THREE.Color(0x6a9ccf) },
         uHorizon: { value: new THREE.Color(0xc9dbe6) },
@@ -753,6 +772,8 @@ export class Water {
         uLandWood: { value: new THREE.Color(0.022, 0.05, 0.024) },
         uLandTown: { value: new THREE.Color(0.17, 0.16, 0.14) },
         uNight: { value: 0 },
+        uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
+        uMoon: { value: 0 },
         uWakeA: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
         uWakeB: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
         uWakeCount: { value: 0 },
@@ -963,6 +984,13 @@ export class Water {
     this.skylineData.set(data.subarray(0, this.skylineData.length));
     this.skylineTex.needsUpdate = true;
     u.uSkylineOn!.value = 1;
+  }
+
+  /** Gull Britannia (agent water, round 2): the moon's direction (world, from the camera) and how bright its path is (0 none). */
+  setMoon(dir: THREE.Vector3 | null, strength = 0): void {
+    const u = this.material.uniforms;
+    if (dir) (u.uMoonDir!.value as THREE.Vector3).copy(dir).normalize();
+    u.uMoon!.value = dir ? strength : 0;
   }
 
   /** Gull Britannia (agent water): how dark it is for the shore's lit windows in the water (0 day … 1 night). */
