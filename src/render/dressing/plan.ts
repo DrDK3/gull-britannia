@@ -1,4 +1,9 @@
+import { inShopStreets } from '../fabric/facade';
+import { hash01 } from '../fabric/streetFit';
+import { WIN, landmarkFor } from '../landmarks';
 import { KEEP_CLEAR, type RoadLine } from '../period/street';
+import { notAShop } from './civic';
+import { faceById } from './texts';
 
 /**
  * Gull Britannia: where the set-dressing stands (docs/1967/dressing.md). Pure: positions from the town's footprints,
@@ -62,6 +67,11 @@ export interface Footprint {
   b: number;
   t: number;
   n?: string | null;
+  /** Roof shape, ridge bearing (deg), eaves (m ODN) and class, as the map data gives them (the window bays follow them). */
+  s?: string | null;
+  d?: number | null;
+  e?: number | null;
+  c?: string | null;
 }
 
 export interface PlanInput {
@@ -87,6 +97,9 @@ interface Indexed {
   n1: number;
   b: number;
   t: number;
+  /** The footprint as given, and its index (the facade's hashes use it). */
+  src: Footprint;
+  idx: number;
 }
 
 /** The footprints and roads with their boxes, for fast look-ups near a point. */
@@ -96,10 +109,10 @@ export class Town {
   /** Footways and steps (classes f and x), about 1.5 m wide. */
   readonly paths: { a: readonly [number, number]; b: readonly [number, number] }[] = [];
   constructor(readonly input: PlanInput) {
-    this.fp = input.buildings.map((b) => {
+    this.fp = input.buildings.map((b, i) => {
       const es = b.r.map((p) => p[0]);
       const ns = b.r.map((p) => p[1]);
-      return { ring: b.r, e0: Math.min(...es), e1: Math.max(...es), n0: Math.min(...ns), n1: Math.max(...ns), b: b.b, t: b.t };
+      return { ring: b.r, e0: Math.min(...es), e1: Math.max(...es), n0: Math.min(...ns), n1: Math.max(...ns), b: b.b, t: b.t, src: b, idx: i };
     });
     this.segs = [];
     for (const r of input.roads) {
@@ -199,6 +212,9 @@ export interface Wall {
   /** The footprint's base and top (m ODN). */
   base: number;
   top: number;
+  /** The footprint and the edge of its counter-clockwise ring the wall is. */
+  fp: Indexed;
+  edge: number;
 }
 
 /**
@@ -206,11 +222,12 @@ export interface Wall {
  * `reach`. The spot along it is the anchor's foot, kept `width`/2 + 0.3 m from the corners. `facing` (deg) keeps only
  * walls whose outward bearing is within 60° of it.
  */
-export function wallSpot(town: Town, e: number, n: number, width: number, reach = 10, facing?: number): Wall | undefined {
+export function wallSpot(town: Town, e: number, n: number, width: number, reach = 10, facing?: number, on?: string): Wall | undefined {
   let best: Wall | undefined;
   let bestD = reach;
   for (const f of town.fp) {
     if (e < f.e0 - reach || e > f.e1 + reach || n < f.n0 - reach || n > f.n1 + reach) continue;
+    if (on !== undefined && f.src.n !== on) continue;
     const ring = ccwRing(f.ring);
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i]!;
@@ -231,7 +248,7 @@ export function wallSpot(town: Town, e: number, n: number, width: number, reach 
       const d = Math.hypot(a[0] + ue * u - e, a[1] + un * u - n);
       if (d < bestD) {
         bestD = d;
-        best = { a, b, u, len, oe, on, base: f.b, top: f.t };
+        best = { a, b, u, len, oe, on, base: f.b, top: f.t, fp: f, edge: i };
       }
     }
   }
@@ -251,6 +268,104 @@ export function onWall(w: Wall, u: number, out: number): { e: number; n: number;
   return { e: w.a[0] + ue * u + w.oe * out, n: w.a[1] + un * u + w.on * out, yaw: Math.atan2(w.oe, w.on) };
 }
 
+// ------------------------------------------------------------------------------------------- windows and doors
+
+/** The facade's window bay (src/render/dart.ts WINDOW_BAY_M): windows and doors sit in the middle of each bay. */
+export const BAY_M = 3.0;
+/** The two towns (src/render/population.ts TOWNS), where named buildings get shopfronts. */
+const TOWN_BOXES = [
+  { eMin: -720, eMax: -180, nMin: -40, nMax: 1000 },
+  { eMin: -60, eMax: 420, nMin: -220, nMax: 420 },
+] as const;
+
+/**
+ * Whether src/render/dart.ts may give the building a plate-glass shopfront on a street face (its `shop` and
+ * `shopFront` rules, without the street test: a wall piece keeps off every face of such a building).
+ */
+export function mayHaveShopfront(f: Footprint, idx: number): boolean {
+  if (notAShop(f.n) || f.c === 'garage' || landmarkFor(f.r)) return false;
+  const ce = f.r.reduce((a, p) => a + p[0], 0) / f.r.length;
+  const cn = f.r.reduce((a, p) => a + p[1], 0) / f.r.length;
+  const town = TOWN_BOXES.some((t) => ce >= t.eMin && ce <= t.eMax && cn >= t.nMin && cn <= t.nMax);
+  const named = !!f.n && town && f.b < 8 && (f.c == null || f.c === 'retail' || f.c === 'commercial');
+  return named || (inShopStreets(ce, cn) && f.b < 7 && hash01(idx, 41) < 0.5);
+}
+
+/** The left edge of a window within its bay (fraction), by the facade's window style; 0 for glass across the bay. */
+function windowEdge(style: number): number {
+  if (style === WIN.tall) return 0.4;
+  if (style === WIN.slit) return 0.47;
+  if (style === WIN.glazed || style === WIN.shopfront || style >= WIN.navySash) return 0;
+  // Sashes (0.5 less at most 0.2 of the bay), brick and stone, slate-hung.
+  return 0.3;
+}
+
+/**
+ * Where the facade shader draws windows and doors along edge `edge` of the footprint's counter-clockwise ring:
+ * spans in metres from the edge's start, every storey assumed glazed (src/render/fabric/facade.ts, "openings").
+ */
+export function openings(f: Footprint, idx: number, edge: number): [number, number][] {
+  const pts = ccwRing(f.r);
+  const a = pts[edge]!;
+  const b = pts[(edge + 1) % pts.length]!;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (mayHaveShopfront(f, idx)) return [[0, len]];
+  const look = landmarkFor(f.r);
+  const rx = windowEdge(look ? look.win : WIN.sash);
+  if (rx === 0) return [[0, len]];
+  // The wall is drawn in pieces: a gable end is split where the ridge meets it (dart.ts, the gable roof).
+  const cuts = [0, len];
+  if (!look && f.s === 'g' && f.d != null && (f.e ?? f.t) < f.t) {
+    const d = (f.d * Math.PI) / 180;
+    const vOf = (q: readonly [number, number]) => q[0] * Math.cos(d) - q[1] * Math.sin(d);
+    const vs = pts.map(vOf);
+    const vMid = (Math.min(...vs) + Math.max(...vs)) / 2;
+    let ridge = 0;
+    let at: number | undefined;
+    for (let i = 0; i < pts.length; i++) {
+      const p = vOf(pts[i]!) - vMid;
+      const q = vOf(pts[(i + 1) % pts.length]!) - vMid;
+      if (Math.abs(p) < 1e-6) ridge++;
+      if (p * q < 0) {
+        ridge++;
+        if (i === edge) at = (p / (p - q)) * len;
+      }
+    }
+    if (ridge === 2 && at !== undefined) cuts.splice(1, 0, at);
+  }
+  const spans: [number, number][] = [];
+  for (let k = 1; k < cuts.length; k++) {
+    const s0 = cuts[k - 1]!;
+    const L = cuts[k]! - s0;
+    const u0 = L < BAY_M ? (BAY_M - L) / 2 : -(L % BAY_M) / 2;
+    for (let bay = Math.floor(u0 / BAY_M) - 1; bay * BAY_M < u0 + L; bay++) {
+      const lo = s0 + (bay + rx) * BAY_M - u0;
+      const hi = s0 + (bay + 1 - rx) * BAY_M - u0;
+      if (hi > s0 && lo < s0 + L) spans.push([Math.max(lo, s0), Math.min(hi, s0 + L)]);
+    }
+  }
+  return spans;
+}
+
+/** The point along the wall nearest `u` (within `reach`) where a piece `width` wide covers no window or door. */
+export function blankAt(w: Wall, width: number, reach = 4, taken: readonly [number, number][] = []): number | undefined {
+  const spans = [...openings(w.fp.src, w.fp.idx, w.edge), ...taken];
+  const half = width / 2 + 0.05;
+  const fits = (x: number) => x - half >= 0.3 && x + half <= w.len - 0.3 && spans.every(([lo, hi]) => x + half <= lo || x - half >= hi);
+  for (let d = 0; d <= reach; d += 0.05) {
+    if (fits(w.u + d)) return w.u + d;
+    if (fits(w.u - d)) return w.u - d;
+  }
+  return undefined;
+}
+
+/** The width (m) a wall piece covers on its wall: its face, a case's frame, a flag's bracket. */
+export function wallWidth(kind: PieceKind, face?: string): number {
+  if (kind === 'wallflag') return 0.3;
+  const w = face ? faceById(face).w : (WALL_WIDTH[kind] ?? 1);
+  return w + (kind === 'case' ? 0.16 : 0.04);
+}
+
 // --------------------------------------------------------------------------------------------------- the plan
 
 /** What was asked for and could not be placed (the report and the tests list these). */
@@ -268,7 +383,7 @@ export interface DressingPlan {
 const DEG = Math.PI / 180;
 
 /** Wall pieces: anchor (a street point by the wall), the face, the kind, height above the ground at the wall's foot. */
-type WallAsk = [kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number, v?: number];
+type WallAsk = [kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number, v?: number, on?: string];
 /** Ground pieces: anchor, kind, face, a bearing (deg) for the front, or 'road' to face the nearest carriageway. */
 type GroundAsk = [kind: PieceKind, e: number, n: number, yawDeg: number | 'road' | 'away', face?: string, v?: number];
 
@@ -289,31 +404,31 @@ const ON_WALLS: readonly WallAsk[] = [
   ['case', 'order-market', -463, 392.5, 1.55, 160],
   ['poster', 'poster-seen', -458, 395, 1.5, 160],
   ['poster', 'poster-queue', -545, 372, 1.5],
+  ['poster', 'poster-crumbs', -532, 372, 1.5],
+  ['enamel', 'enamel-billeted', -600, 332, 2.6],
+  ['enamel', 'enamel-cycles', -612, 340, 2.6],
   ['poster', 'poster-feed', -520, 368, 1.5],
   ['enamel', 'enamel-tobacco', -500, 368, 2.7],
   // Duke Street, Foss Street and the Butterwalk's neighbours.
-  ['poster', 'poster-crumbs', -415, 412, 1.5],
   ['poster', 'poster-feed', -432, 404, 1.5],
   ['enamel', 'enamel-tea', -428, 418, 2.7],
-  ['poster', 'poster-lights', -452, 444, 1.5],
   ['poster', 'poster-carbon', -449, 430, 1.5],
-  ['enamel', 'enamel-cycles', -459, 465, 2.6],
   ['poster', 'regatta', -462, 476, 1.5],
   // Lower Street, Smith Street, Fairfax Place.
   ['poster', 'poster-seen', -348, 165, 1.5],
   ['enamel', 'enamel-stamps', -345, 152, 2.6],
   ['poster', 'jumble', -352, 182, 1.5],
-  ['poster', 'poster-ration', -362, 245, 1.5],
-  ['enamel', 'enamel-billeted', -363, 300, 2.6],
   // The Lower Ferry, Dartmouth: Order No. 117 on the house by the slip.
   ['case', 'order-ferry', -303.5, 103.6, 1.55],
   ['poster', 'poster-feed', -311, 103, 1.5],
   // Mayor's Avenue and the Cinema (its front faces 134°).
-  ['wallboard', 'cinema-name', -433.6, 514.6, 5.2, 134],
-  ['poster', 'film-tea', -432.9, 513.4, 1.35, 134],
-  ['poster', 'film-carbon', -434.6, 515.3, 1.35, 134],
-  ['poster', 'film-ferry', -432.8, 521.5, 1.35, 44],
-  ['poster', 'cinema-times', -435.8, 524.7, 1.4, 44],
+  ['wallboard', 'cinema-name', -433.6, 514.6, 2.85, 134, undefined, 'The Cinema'],
+  ['poster', 'film-tea', -432.9, 513.4, 1.35, 134, undefined, 'The Cinema'],
+  ['poster', 'film-carbon', -434.6, 515.3, 1.35, 134, undefined, 'The Cinema'],
+  ['poster', 'film-ferry', -432.8, 521.5, 1.35, 44, undefined, 'The Cinema'],
+  ['poster', 'cinema-times', -435.8, 524.7, 1.4, 44, undefined, 'The Cinema'],
+  // Lights out, on the Cinema's side wall (Mayor's Avenue).
+  ['poster', 'poster-lights', -446, 520, 1.5, 223, undefined, 'The Cinema'],
   // Kingswear: the booking office's road side, the square.
   ['case', 'order-kingswear', 36, 66, 1.55, 148],
   ['poster', 'railway-fares', 31, 62.5, 1.5, 148],
@@ -329,13 +444,16 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['barrier', -291, 108, 180],
   ['speaker', -287, 108.5, 180],
   ['flag', -299, 94.5, 0],
-  // The Lower Ferry, Kingswear (the slip is a mission area: the box stands back along the road).
-  ['sentry', 2, 78, 'road'],
+  // The Lower Ferry, Kingswear (the slip is a mission area): the box on the quay across the road from the slip, at
+  // the quay's level (3.7 m), the barrier on the road's edge.
+  // (The boxes outside the town's fine collision grid stand at the centre of a 2 m cell of the harbour grid, so the
+  // baked column is the box: src/gull/view/collisionData.ts.)
+  ['sentry', 15, 75, 'road'],
   ['barrier', 11, 79, 'road'],
   ['flag', 4, 81, 0],
   ['board', 6, 76, 'road', 'railway-ferry'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
-  ['sentry', -268, 736, 'road'],
+  ['sentry', -265, 739, 'road'],
   ['barrier', -262, 726, 'road'],
   ['board', -271, 729, 'road', 'order-antigull'],
   ['speaker', -266, 744, 0],
@@ -444,22 +562,34 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
 
   // A wall piece goes on the wall nearest its anchor that is open to the street there (not a party wall) and stands
   // higher than the piece; failing that, on the nearest such wall from points 3 and 6 m round the anchor.
-  const wallPiece = (kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number): Piece | undefined => {
+  const taken = new Map<string, { lo: number; hi: number; h0: number; h1: number }[]>();
+  const wallPiece = (kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number, on?: string): Piece | undefined => {
     const tries: [number, number][] = [[e, n]];
-    for (const r of [3, 6]) for (let k = 0; k < 8; k++) tries.push([e + Math.sin((k * Math.PI) / 4) * r, n + Math.cos((k * Math.PI) / 4) * r]);
+    for (const r of [3, 6, 9, 12, 15]) for (let k = 0; k < 8; k++) tries.push([e + Math.sin((k * Math.PI) / 4) * r, n + Math.cos((k * Math.PI) / 4) * r]);
     for (const [x, y] of tries) {
-      const w = wallSpot(town, x, y, WALL_WIDTH[kind] ?? 1, 8, facing);
+      const width = wallWidth(kind, face);
+      const w = wallSpot(town, x, y, width, 8, facing, on);
       if (!w) continue;
-      const foot = onWall(w, w.u, 0.6);
+      // On blank wall between the windows and doors, never on glass.
+      // A name board goes in the band between the ground floor's windows and the first floor's (lift 2.85 m), as a
+      // fascia: it may cross the bays. Everything else on a pier, clear of what is already on that wall.
+      const key = `${w.fp.idx}:${w.edge}`;
+      const tall = face ? faceById(face).h : 1;
+      const g0 = input.stand(onWall(w, w.u, 0.6).e, onWall(w, w.u, 0.6).n);
+      const here = (taken.get(key) ?? []).filter((t) => t.h1 > g0 + lift - tall / 2 - 0.1 && t.h0 < g0 + lift + tall / 2 + 0.1).map((t) => [t.lo, t.hi] as [number, number]);
+      const u = kind === 'wallboard' ? w.u : blankAt(w, width, 4, here);
+      if (u === undefined) continue;
+      const foot = onWall(w, u, 0.6);
       const g = input.stand(foot.e, foot.n);
-      const p = onWall(w, w.u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.06);
+      const p = onWall(w, u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.06);
       if (!clearOfFiles(p.e, p.n, 1) || town.inBuilding(foot.e, foot.n, 0) || g + lift + 0.8 > w.top - 0.8 || g < w.base - 2 || g < DRY) continue;
+      taken.set(key, [...(taken.get(key) ?? []), { lo: u - width / 2 - 0.1, hi: u + width / 2 + 0.1, h0: g + lift - tall / 2, h1: g + lift + tall / 2 }]);
       return { kind, e: p.e, n: p.n, yaw: p.yaw, h: g + lift, face };
     }
     return undefined;
   };
-  for (const [kind, face, e, n, lift, facing, v] of ON_WALLS) {
-    const p = wallPiece(kind, face, e, n, lift, facing);
+  for (const [kind, face, e, n, lift, facing, v, on] of ON_WALLS) {
+    const p = wallPiece(kind, face, e, n, lift, facing, on);
     if (p) pieces.push(v === undefined ? p : { ...p, v });
     else miss(`${kind} ${face}: no open wall`, e, n);
   }

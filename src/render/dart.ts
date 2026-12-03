@@ -39,7 +39,8 @@ import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
-import { buildDressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
+import { buildDressing, type Dressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
+import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on the Guildhall, the inns, cottages
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import { quayMesh } from './quays';
@@ -177,6 +178,7 @@ export class DartScene {
   private readonly burgees: ClubBurgee[] = [];
   /** The main-stream ship buoys and the superyacht on them (src/render/mosaique.ts). */
   private shipBuoys?: ShipBuoysView;
+  private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
   /** The Kingswear light (src/render/kingswearLight.ts), and the daylight (0 night … 1 day) its light follows. */
   private kingswearLight?: KingswearLightView;
   /** Bayard's Cove light (src/render/kingswearLight.ts). */
@@ -637,7 +639,7 @@ export class DartScene {
       const cn0 = ring.reduce((a, p) => a + p[1], 0) / ring.length;
       const noss = !spec && Math.hypot(ce0 - NOSS.centre[0], cn0 - NOSS.centre[1]) < NOSS.radius && b.b < 8;
       const town = TOWNS.some((t) => ce0 >= t.eMin && ce0 <= t.eMax && cn0 >= t.nMin && cn0 <= t.nMax);
-      const shop = !spec && !church && !chapel && !!b.n && town && b.b < 8 && (b.c === null || b.c === 'retail' || b.c === 'commercial');
+      const shop = !spec && !church && !chapel && !!b.n && town && b.b < 8 && (b.c === null || b.c === 'retail' || b.c === 'commercial') && !notAShop(b.n); // Gull Britannia: civic buildings and inns are not shops
       const look: Look | undefined = spec ?? (noss ? NOSS.look : church || chapel ? { walls: 0x8a8378, roof: 0x3d4148, win: WIN.tall, shape: 'g' } : undefined);
       const landmark = !!look;
       // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
@@ -710,7 +712,7 @@ export class DartScene {
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
       // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
-      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(idx, 41) < 0.5));
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(idx, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
       const trade = shopFront ? 1 + Math.floor(hash01(idx, 43) * TRADES.length) : 0;
       // Dressings (quoins, string courses, a rusticated ground floor) on the street fronts, or on every wall of a
       // building without one.
@@ -988,7 +990,8 @@ export class DartScene {
         }).group,
       );
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
-      this.fixed.add(buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' }).group);
+      this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
+      this.fixed.add(this.dressing.group, this.dressing.solid);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.
@@ -1348,6 +1351,7 @@ export class DartScene {
     const wind = { fromDir: u.windFromDir, speed: u.windSpeed ?? 5 };
     for (const en of this.ensigns) en.update(u.epochMs, trueWindAt(u.windAt, en.at.n, en.at.e, wind), u.time);
     for (const b of this.burgees) b.update(u.epochMs, trueWindAt(u.windAt, b.at.n, b.at.e, wind), u.time);
+    this.dressing?.update(u.time, (e, n) => trueWindAt(u.windAt, n, e, wind)); // Gull Britannia: the garrison's flags
     if (this.shipBuoys) {
       const at = this.shipBuoys.flagsAt;
       this.shipBuoys.update(u.epochMs, trueWindAt(u.windAt, at.n, at.e, wind), u.time, u.camera);

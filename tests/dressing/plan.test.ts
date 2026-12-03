@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createMission } from '../../src/gull/game/operations';
-import { buildDressing } from '../../src/render/dressing/build';
-import { DRY, ROOF_SLOGAN, Town, WALL_KINDS, clearOfFiles, deckchairRings, planDressing, ringDistance } from '../../src/render/dressing/plan';
+import { SENTRY_ROOF_W, buildDressing } from '../../src/render/dressing/build';
+import { DRY, ROOF_SLOGAN, Town, WALL_KINDS, ccwRing, clearOfFiles, deckchairRings, mayHaveShopfront, openings, planDressing, ringDistance, segDistance, wallWidth } from '../../src/render/dressing/plan';
 import { faceById } from '../../src/render/dressing/texts';
 import { KEEP_CLEAR } from '../../src/render/period/street';
 import { realTownData } from '../fabric/realData';
@@ -75,6 +75,39 @@ describe('where the dressing stands (the real town)', () => {
     }
   });
 
+  it('pastes nothing on glass: every case, bill, plate and flag bracket sits between the windows and doors', () => {
+    for (const p of plan.pieces.filter((x) => WALL_KINDS.has(x.kind) && x.kind !== 'banner' && x.kind !== 'wallboard')) {
+      const where = `${p.kind} ${p.face} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
+      // The wall it is on: the edge nearest it, facing its way.
+      let best: { d: number; idx: number; edge: number; u: number; len: number } | undefined;
+      t.features.buildings.forEach((b, idx) => {
+        const r = ccwRing(b.r);
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i]!;
+          const c = r[(i + 1) % r.length]!;
+          const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          const ue = (c[0] - a[0]) / len;
+          const un = (c[1] - a[1]) / len;
+          if (Math.abs(Math.atan2(un, -ue) - p.yaw) % (2 * Math.PI) > 0.01 && Math.abs(Math.abs(Math.atan2(un, -ue) - p.yaw) - 2 * Math.PI) > 0.01) continue;
+          const d = segDistance(a, c, p.e, p.n);
+          if (!best || d < best.d) best = { d, idx, edge: i, u: (p.e - a[0]) * ue + (p.n - a[1]) * un, len };
+        }
+      });
+      expect(best && best.d < 0.2, where).toBe(true);
+      const half = wallWidth(p.kind, p.face) / 2;
+      const b = t.features.buildings[best!.idx]!;
+      expect(mayHaveShopfront(b, best!.idx), `${where} is on a shopfront`).toBe(false);
+      for (const [lo, hi] of openings(b, best!.idx, best!.edge)) expect(best!.u + half <= lo + 0.01 || best!.u - half >= hi - 0.01, `${where} covers a window at ${lo.toFixed(2)}–${hi.toFixed(2)} m`).toBe(true);
+    }
+  });
+
+  it('puts every cinema bill on the Cinema', () => {
+    const cinema = t.features.buildings.find((b) => b.n === 'The Cinema')!;
+    const bills = plan.pieces.filter((p) => p.face?.startsWith('film-') || p.face?.startsWith('cinema-'));
+    expect(bills.length).toBe(5);
+    for (const p of bills) expect(ringDistance(cinema.r, p.e, p.n), p.face).toBeLessThan(0.2);
+  });
+
   it('keeps clear of every file’s set pieces, guards, perches and items', () => {
     const marks = setPieces();
     expect(marks.length).toBeGreaterThan(100);
@@ -111,6 +144,51 @@ describe('where the dressing stands (the real town)', () => {
     }
   });
 
+  it('gives each sentry box a flat roof a gull can land on, clear of walls and of every file', () => {
+    const marks = setPieces();
+    const boxes = plan.pieces.filter((p) => p.kind === 'sentry');
+    expect(boxes.length).toBe(3);
+    for (const p of boxes) {
+      const where = `sentry box at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
+      // The ground under the box's four corners is level (within 0.4 m), so the lid is level too.
+      const half = SENTRY_ROOF_W / 2;
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => stand(p.e + x! * half, p.n + y! * half));
+      expect(Math.max(...corners) - Math.min(...corners), where).toBeLessThan(0.4);
+      // Out of reach of a wall: no footprint within 1 m of the lid's edge; on the street's or the quay's level.
+      expect(town.inBuilding(p.e, p.n, half + 1), where).toBe(false);
+      expect(p.h, where).toBeGreaterThan(2.0);
+      for (const m of marks) expect(Math.hypot(m.e - p.e, m.n - p.n) - half, `${where} and ${m.what}`).toBeGreaterThan(1.5);
+    }
+  });
+
+  it('keeps every barrier, boom and pole off the roads the vehicles drive and the routes the guards walk', () => {
+    // Each guard's round, as the segments he walks between its points.
+    const routes: [readonly [number, number], readonly [number, number], string][] = [];
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+      for (const g of createMission(id, realTown()).guards) {
+        const pts: [number, number][] = [[g.pos.e, g.pos.n], ...g.routine.filter((s) => s.e !== undefined && s.n !== undefined).map((s) => [s.e!, s.n!] as [number, number])];
+        for (let i = 1; i < pts.length; i++) routes.push([pts[i - 1]!, pts[i]!, `${id} ${g.name}`]);
+        if (pts.length > 2) routes.push([pts[pts.length - 1]!, pts[0]!, `${id} ${g.name}`]);
+      }
+    }
+    const spots: [number, number, string][] = [];
+    for (const p of plan.pieces) {
+      if (p.kind === 'barrier') {
+        // The post, and the boom's tip: raised at 80°, 5 m long, leaning 0.9 m back from the post's front (the road).
+        spots.push([p.e, p.n, 'barrier post'], [p.e - Math.sin(p.yaw) * 0.9, p.n - Math.cos(p.yaw) * 0.9, 'barrier boom']);
+      } else if (p.kind === 'speaker') spots.push([p.e, p.n, 'loudspeaker pole']);
+      else if (p.kind === 'gateway') {
+        for (const sgn of [-1, 1]) spots.push([p.e + (Math.cos(p.yaw) * sgn * p.v!) / 2, p.n - (Math.sin(p.yaw) * sgn * p.v!) / 2, 'gateway pole']);
+      }
+    }
+    expect(spots.length).toBe(2 * 3 + 4 + 2);
+    for (const [e, n, what] of spots) {
+      const where = `${what} at (${e.toFixed(1)}, ${n.toFixed(1)})`;
+      expect(town.onCarriageway(e, n, 0.2), where).toBe(false);
+      for (const [a, b, who] of routes) expect(segDistance(a, b, e, n), `${where} is on ${who}'s round`).toBeGreaterThan(1.5);
+    }
+  });
+
   it('is drawing only: the collision bake skips its group', () => {
     const src = readFileSync(fileURLToPath(new URL('../../src/gull/view/heightCapture.ts', import.meta.url)), 'utf8');
     expect(src).toMatch(/const SKIP = new Set\([^)]*'dressing'/);
@@ -121,7 +199,12 @@ describe('where the dressing stands (the real town)', () => {
     expect(d.stats.triangles).toBeLessThan(60_000);
     const low = buildDressing({ buildings: t.features.buildings, roads: t.roads.roads, ground: t.groundAt, surfaceAt: (e, n) => t.net.surfaceAt(e, n), low: true });
     expect(low.stats.triangles).toBeLessThan(d.stats.triangles);
-    // Two draw calls: the things and their painted faces.
-    expect(d.group.children.length).toBe(2);
+    // Three draw calls: the things, their painted faces and the flags' cloth; and one more for the solid group,
+    // which the bake keeps (the sentry boxes, barriers and poles).
+    expect(d.group.children.length).toBe(3);
+    expect(d.solid.name).toBe('dressing-solid');
+    expect(d.solid.children.length).toBe(1);
+    expect(src).not.toMatch(/const SKIP = new Set\([^)]*'dressing-solid'/);
+    expect(d.stats.solidTriangles).toBeGreaterThan(0);
   });
 });
