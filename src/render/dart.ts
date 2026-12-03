@@ -1,6 +1,8 @@
 import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
+import { buildLayout67 } from './layout67'; // handoff: (layout)
+import { treelessAt } from './layout67/plan'; // handoff: (layout)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -290,7 +292,10 @@ export class DartScene {
         drape: input.manifest.drape,
         groundAt: (e, n) => this.groundAt(e, n),
         buildings: f?.buildings.map((b) => b.r),
-        onRoad: roads ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined : (e, n) => rdycPlatformAt(e, n) !== undefined,
+        // handoff: (layout) in 1967, no garden trees on the yards and fields of src/render/layout67/plan.ts.
+        onRoad: roads
+          ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
+          : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         towns: TOWNS,
         bare: this.coastBare,
       });
@@ -938,6 +943,8 @@ export class DartScene {
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
       this.fixed.add(buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground: (e, n) => this.groundAt(e, n), train: true }).group);
+      // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
+      this.fixed.add(buildLayout67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.

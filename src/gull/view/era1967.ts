@@ -21,6 +21,9 @@
  * wrong for 1967: reports/Dartmouth and the Dart in 1967.md, SOURCES.md and reports/backlog.md.
  */
 import type { DartData, DartFeatures } from '../../app/geoLoader';
+import type { RoadsData } from '../../render/population';
+import { drape1967 } from '../../render/layout67/ground';
+import { clearedAt } from '../../render/layout67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
@@ -76,15 +79,51 @@ function hash01(i: number): number {
   return x - Math.floor(x);
 }
 
+/** Railway stations that were not there in 1967: Greenway Halt opened in 2012 (backlog E-13). */
+export const MODERN_STATIONS = new Set(['Greenway Halt']);
+
+/**
+ * Whether a building of today's data was not there in June 1967: by name, by name and place, or by area (ground that
+ * was something else then: src/render/layout67/plan.ts AREAS, docs/1967/layout.md).
+ */
+export function modernBuilding(b: DartFeatures['buildings'][number]): boolean {
+  const [e, n] = centre(b.r as [number, number][]);
+  if (clearedAt(e, n, 'buildings')) return true;
+  if (!b.n) return false;
+  if (MODERN_BUILDINGS.has(b.n)) return true;
+  return MODERN_AT.some((m) => m.name === b.n && Math.hypot(e - m.e, n - m.n) < m.r);
+}
+
+/** Classes of road a cleared area may take away: never the through roads (primary, secondary, tertiary). */
+const MINOR = new Set(['u', 'r', 'l', 'v', 'w', 'f', 'x']);
+
+/**
+ * Whether a road of today's data was not there in June 1967: a minor road lying mostly (three quarters of its length)
+ * inside a cleared area (src/render/layout67/plan.ts AREAS).
+ */
+export function modernRoad(r: RoadsData['roads'][number]): boolean {
+  if (!MINOR.has(r.c) || r.l.length < 2) return false;
+  let total = 0;
+  let cleared = 0;
+  for (let i = 1; i < r.l.length; i++) {
+    const [ae, an] = r.l[i - 1]!;
+    const [be, bn] = r.l[i]!;
+    const len = Math.hypot(be - ae, bn - an);
+    total += len;
+    if (clearedAt((ae + be) / 2, (an + bn) / 2, 'roads')) cleared += len;
+  }
+  return total > 0 && cleared >= 0.75 * total;
+}
+
+/** The roads of 1967. */
+export function roads1967(d: RoadsData): RoadsData {
+  return { ...d, roads: d.roads.filter((r) => !modernRoad(r)) };
+}
+
 export function features1967(f: DartFeatures): DartFeatures {
   // The piers, landings and ferries of 1967: src/gull/view/river1967.ts.
   const piers = piers1967(f.piers);
-  const modern = (b: DartFeatures['buildings'][number]) => {
-    if (!b.n) return false;
-    if (MODERN_BUILDINGS.has(b.n)) return true;
-    const [e, n] = centre(b.r as [number, number][]);
-    return MODERN_AT.some((m) => m.name === b.n && Math.hypot(e - m.e, n - m.n) < m.r);
-  };
+  const modern = modernBuilding;
   const moorings = f.moorings.filter((m, i) => {
     const keep = m.k === 'motor' ? MOORINGS_KEPT * 0.4 : MOORINGS_KEPT;
     return hash01(i) < keep;
@@ -96,6 +135,7 @@ export function features1967(f: DartFeatures): DartFeatures {
     marinas: [],
     moorings,
     ferries: ferries1967(f.ferries),
+    railway: f.railway && { ...f.railway, stations: f.railway.stations.filter((s) => !MODERN_STATIONS.has(s.name)) },
   };
 }
 
@@ -103,7 +143,13 @@ export function features1967(f: DartFeatures): DartFeatures {
  * The data set as of 1967 (a shallow copy: grids and images are shared). With the ground, the moored boats that
  * would lie through a pier, a quay, the bank or another boat are left off their moorings (river1967.ts).
  */
-export function data1967(d: DartData): DartData {
+export function data1967(d0: DartData): DartData {
+  // The roads, and the ground's colour, of 1967 (src/render/layout67/).
+  const d: DartData = {
+    ...d0,
+    roads: d0.roads && roads1967(d0.roads),
+    drape: d0.drape && d0.manifest ? drape1967(d0.drape, d0.manifest.drape) : d0.drape,
+  };
   if (!d.features) return d;
   const f = features1967(d.features);
   const geo = d.geo;

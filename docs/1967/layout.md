@@ -52,6 +52,20 @@ map, sidings not proven in place in 1967); low for wagons.*
   1967: "that lovely jetty was not finished yet" (DHRG, *River Dart Pilotage*, via the verified report).
 - **Assumed.** That the sidings and turntable were still laid in June 1967 (two years after goods traffic ended;
   lifting dates not found), rusty and weedy; a few idle wagons; yard lamps of the usual Western Region kind.
+- **As built** (`src/render/layout67/plan.ts`, `index.ts`, `ground.ts`). Today's LiDAR puts the yard's level ground at
+  3.5–4 m ODN, in a band 30–70 m wide under the bank below Lower Contour Road, so the sidings stay on that band
+  (the sheet's ink is coarser than the tracks' spacing; the number of roads and their exact lines are assumed):
+  a wharf siding (118, 160) to (190, 252) with a buffer stop; a turntable road to a 65 ft (19.8 m) pit at (232, 244);
+  three carriage and yard sidings fanning north-north-east to about (288, 306), each with a buffer stop; three idle
+  opens and a van; five lamps. About 330 m of siding in one merged mesh (one draw call). The area `kingswear-yard`
+  removes the 10 marina-era footprints whose centres lie inside it (sheds, the office, the boatyard buildings), and
+  its minor service roads, and repaints the drape as cinders. Garden trees are no longer planted on it. Kept: the
+  station, its terrace, the Lower Contour Road terraces, the landmarks agent's signal box and DMU, OpenStreetMap's
+  running line and platform road.
+- **Pictures** (`docs/screenshots/1967/layout/k1–k3_*`, 640 × 360, before / after / after at `?quality=high`).
+  Draw calls after, default preset: 406, 449 and 401 at the three views (before: 421 and 444 at the first two; the
+  counters move by a few calls between runs as the shadow cascades and culling settle, so the yard's single mesh is
+  within the noise). `?quality=high`: 1156, 1200, 1151.
 
 ## 2. Mayor's Avenue and the North Embankment (E-11, E-12, E-7)
 
