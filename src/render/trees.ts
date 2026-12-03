@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { flagMotionReduced } from './flagMotion';
 import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
 import { broadleafShape, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
+import { buildTownGreen, type TownGreen } from './green/townGreen';
 
 /**
  * Woodland and hedgerow trees, where the satellite image (the terrain drape, Sentinel-2, 10 m) shows them: a
@@ -76,6 +77,8 @@ export class Woodland {
   /** Building footprints on a 4 m grid, no margin (garden trees grow right up to the houses). */
   private readonly footprint = new Set<number>();
   private frames = 0;
+  /** Gull Britannia: what else grows (src/render/green/townGreen.ts). */
+  readonly green: TownGreen;
   /** How many trees there are in the chunks built so far (for tests and the report). */
   count = 0;
 
@@ -98,6 +101,9 @@ export class Woodland {
       for (let i = Math.floor(e0 / 4); i <= Math.floor(e1 / 4); i++) for (let j = Math.floor(n0 / 4); j <= Math.floor(n1 / 4); j++) this.footprint.add(cellKey(i, j));
       for (let i = Math.floor(e0 / 24) - 1; i <= Math.floor(e1 / 24) + 1; i++) for (let j = Math.floor(n0 / 24) - 1; j <= Math.floor(n1 / 24) + 1; j++) this.settled.add(cellKey(i, j));
     }
+    // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
+    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n));
+    this.group.add(this.green.group);
   }
 
   /** The drape's pixel (sRGB 0–255) at (e, n), or undefined off the picture. */

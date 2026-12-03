@@ -15,7 +15,7 @@ import { TreeKind } from './treeKinds';
  * motion is reduced (`uSway` 0).
  */
 
-const BARK = 0x3b3127;
+const BARK = 0x2c241c;
 
 function hash(x: number, y: number, k: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453;

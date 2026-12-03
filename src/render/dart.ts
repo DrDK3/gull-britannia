@@ -36,6 +36,7 @@ import { TrafficView, minehunterModel, navyTrainingBoatModel, shipOnFootprint } 
 import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
+import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import { quayMesh } from './quays';
@@ -1525,6 +1526,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: Y
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * paved, yard * 0.9);
         }`,
       );
+    greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };
 }
 
