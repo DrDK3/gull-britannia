@@ -25,7 +25,7 @@ export const M6_STORY: FileStory = {
     dossier:
       'Operative SCRUMPY,\n\n' +
       'The Committee met on Tuesday and resolved, under Item 1, to dissolve Section G with effect from ten o’clock this evening. I am to hand in the wireless at midnight. I have until then.\n\n' +
-      'Private Borovsky’s leave was signed by the Marshal on Sunday. It has been in the Colonel’s in-tray since, under a paperweight. Borovsky has bought a ticket for the last ferry, 22.45 to Kingswear, for the last train. Without the warrant the corporal at the gate will not let him through. It wants to be in his hand, not on the pontoon: he will want to have been given it.\n\n' +
+      'Private Borovsky’s leave was signed by the Marshal on Sunday. It has been in the Colonel’s in-tray since, under a paperweight. Borovsky has bought a ticket for the last ferry, 22.45 to Kingswear, for the last train. Without the warrant the corporal at the gate will not let him through. Their sergeant-major is back from his course and on the pontoon. He will not stop you. I should not count on more. It wants to be in his hand, not on the pontoon: he will want to have been given it.\n\n' +
       'S-197 slips from Sandquay at half past ten with the Kommandatura’s file on Dartmouth: OTLIV’s returns, Annex A, everything the Adjutant has written about you. Once she is past the castle it goes to people who are not bored and not fond of tea. In 1940 a boom was laid across the harbour mouth from the castle. Mr Pinhay, the custodian, has greased it every Friday since. He has the winch. The key was handed in to the Harbour Office in 1945. Mrs Wimbush has offered to carry it. There is a searchlight on S-197’s bridge, and a sergeant behind it who reads legs.\n\n' +
       'At half past ten I shall send one message. It will tell Mr Pinhay what he has waited twenty-seven years to hear, and it will give Michman Golubev his third bearing. I shan’t be here to mind.\n\n' +
       'Any gull flying after dark is to be regarded. Fly low.',
@@ -75,6 +75,25 @@ export const M6_STORY: FileStory = {
       when: 'The warrant set down in Borovsky’s hand.',
       lines: [aloud('borovsky', '…It is signed. By the Marshal. Mama. MAMA.'), aloud('dunayev', 'Warrant. Stamped. Signed. Marshal. …Go on, then.'), say('mother', 'Delivered. On time, for once. Somebody tell the courier.')],
     },
+    {
+      id: 'm6.filin',
+      when: 'A first pass within 35 m of the Starshina on the pontoon.',
+      lines: [say('mother', 'Their sergeant-major is back from Exeter, and on the pontoon. He will have been told about you. He doesn’t look it.', 'flavour')],
+    },
+    {
+      id: 'm6.salute',
+      when: 'Straight after the warrant is given: the Starshina salutes something on the rail.',
+      lines: [aloud('filin', 'Section. …As you were.'), say('mother', 'I’m told a sergeant-major on the pontoon has saluted a gull. I shan’t ask which.', 'flavour')],
+    },
+    {
+      id: 'm6.verse',
+      when: 'Twenty seconds after the warrant is given, at the gate.',
+      lines: [
+        aloud('dunayev', 'Kulik. Verse forty-one. …Permitted.', 'flavour'),
+        aloud('kulik', 'Oh, the ferry’s at the pontoon, and Borovsky’s going home…', 'flavour'),
+        aloud('filin', 'Not that one, Kulik. …Go on, then.', 'flavour'),
+      ],
+    },
     { id: 'm6.utkin', when: 'Passing the courier at the field kitchen with the warrant.', lines: [aloud('utkin', 'Is that… my round? A bird is doing my round?')] },
     {
       id: 'm6.wimbush',
@@ -108,6 +127,7 @@ export const M6_STORY: FileStory = {
       lines: [aloud('pinhay', 'Greased every Friday since 1940. Nobody asked. Nobody said stop.'), aloud('pinhay', 'Key thirty-one. Give it here, bird. Gently.')],
     },
     { id: 'm6.chain', when: 'S-197 meets the boom and stops.', lines: [aloud('chaikin', 'Log it: vessel paused.'), say('mother', 'That’s that, then.')] },
+    { id: 'm6.passed', when: 'Eight seconds after the boat meets the chain: Gristle amends the report he wrote in File 1.', lines: [say('gristle', 'That’s the chain. Passed, that. Not ‘just’. Don’t make me say it twice.', 'flavour')] },
     { id: 'm6.marshal', when: 'The last train leaves Kingswear.', lines: [aloud('marshal', 'I have inspected the district. There is nothing here to occupy.'), aloud('grushkov', 'Marshal! Somewhere inland, perhaps? With an opera?')] },
     {
       id: 'm6.ferry',
@@ -154,7 +174,7 @@ export const M6_STORY: FileStory = {
     {
       who: 'dunayev',
       role: 'guard',
-      calm: ['Name. Purpose. Ticket.', 'Ticket. Yes. Warrant. No. Stand aside.', 'Last ferry. Twenty-two forty-five. Correct.', 'Borovsky. Stand aside. Rules.', 'Madam. Ticket. Thank you. Suitcase. Heavy. Noted.', 'Queue. Single file. Thank you.'],
+      calm: ['Starshina. Back. Correct.', 'Name. Purpose. Ticket.', 'Ticket. Yes. Warrant. No. Stand aside.', 'Last ferry. Twenty-two forty-five. Correct.', 'Borovsky. Stand aside. Rules.', 'Madam. Ticket. Thank you. Suitcase. Heavy. Noted.', 'Queue. Single file. Thank you.'],
       suspicious: ['Gull. Rail. One.', 'Gull. At night. Regarded.', 'The boat nine gull. Here.', 'It has paper. Again.', 'Hm. It is waiting for something.', 'Not on the list. Never on the list.'],
       alarmed: ['Halt! Gull! In the dark!', 'Paper in gull! Again!', 'Kulik! The gate!', 'After it! No. Stay. Gate.', 'Light! Somebody light the pontoon!', 'Stop! …Hm.'],
       afterwards: ['Warrant. Stamped. Signed. Marshal. …Go on, then.', 'Gate closed. Ferry gone. Correct.', 'Gull, one. Regarded. Noted.', 'Borovsky. Write. That is an order.', 'Third stripe. Not this month.', 'Name. Purpose. Ticket. Nobody left.'],
@@ -182,6 +202,46 @@ export const M6_STORY: FileStory = {
       suspicious: ['Was that a gull at my window?', 'Lieutenant, your gulls are at my window.', 'Is it late? It is late.'],
       alarmed: ['My in-tray! A GULL in my in-tray!', 'WHO AUTHORISED THE BOOM?!', 'Stop that ferry! …No. Let it go. The Marshal is watching.'],
       afterwards: ['Wind. It was wind. Write that down.', 'Somewhere inland. With an opera.', 'I have always liked gulls. Write that also.'],
+    },
+    {
+      // On the pontoon behind the gate, back from Exeter. He calls the gull “he” now.
+      who: 'filin',
+      role: 'npc',
+      calm: [
+        'Back from Exeter. Initiative, Advanced. I passed it at breakfast.',
+        'The Colonel asked my opinion today. Twenty-two years. I said: inland.',
+        'Borovsky. Stand up straight. You are going home, not to an inspection.',
+        'Last ferry. Last train. The section, present. Mostly.',
+      ],
+      suspicious: ['There he is.', 'He has a paper. Of course he has a paper.', 'Corporal. Do not see that. That is an order.'],
+      alarmed: ['Stand fast. Let him through.', 'Nobody move. He knows what he is doing. Somebody should.', 'Kulik. Hands down. He is delivering.'],
+      afterwards: ['Good drill, that. Do not tell the Colonel I said so.', 'Thirtieth of thirty-one. Up one. I shall have it framed.', 'Twenty-two years. One good parade, one good bird. That will do.'],
+    },
+    {
+      // The Colonel's orderly, with the tea (game id orderly). His kinds of guard line are the mission's, as before.
+      who: 'lapin',
+      role: 'npc',
+      calm: [
+        'Colonel’s orderly. Tea, at the window. A holiday camp, with a view.',
+        'We are posted inland, the Colonel says. With an opera. Three meals. As on the poster.',
+        'Milk, no milk. Lemon, no lemon. The Colonel is a man of decisions.',
+      ],
+      suspicious: ['Evening, our feathered friend. Not the tea.', 'You again. I knew you would come to the farewell.', 'A gull at the Colonel’s window. I shall mention it after the opera.'],
+      alarmed: ['The tea! Not the Colonel’s tea!', 'Colonel! A gull in the in-tray! …I said nothing.', 'Bird in the College! Somebody fetch the Starshina!'],
+      afterwards: ['Best summer of my life. Do not tell the management.', 'Postcard home: going inland. Will miss the gulls. One in particular.', 'Verse forty-one, Colonel? …No, Colonel.'],
+    },
+    {
+      // At the ferry side of the gate (game id kulik).
+      who: 'kulik',
+      role: 'npc',
+      calm: [
+        'The Starshina is back. Lapin pours tea. Borovsky is going home. I am still on a gate.',
+        'If the lady has a ticket, she goes. That is the rule. I think.',
+        'The last ferry. I have never seen a last anything.',
+      ],
+      suspicious: ['A gull. With a paper. At night. Is that usual?', 'Do I stop it? Nobody said stop it.', 'The Starshina says leave it. I am leaving it.'],
+      alarmed: ['It is going for Borovsky! Is that good?', 'Starshina! The bird! …Yes, Starshina. Hands down.', 'Halt! …Sorry. As you were.'],
+      afterwards: ['Borovsky got his paper. I nearly cried. I did not nearly.', 'I shall mention the gull in my letter. Just once.', 'Thirty-first to thirtieth. My mother will be so proud.'],
     },
     {
       who: 'pinhay',
@@ -238,9 +298,11 @@ export const M6_STORY: FileStory = {
     { id: 'm6.unsignalled', kind: 'citation', title: 'Unsignalled', text: 'The Wing followed without being asked. Gristle has said nothing about it. Neither has the operative.', when: 'The Wing came without a signal.' },
     { id: 'm6.fasting', kind: 'citation', title: 'Standing Order 4 (Waived)', text: 'Did not eat. The only irregularity on file. Allowed to stand.', when: 'Nothing eaten.' },
     { id: 'm6.chip', kind: 'citation', title: 'State Chip', text: 'Accepted a chip from Mr Widger, freely given. The first.', when: 'The chip taken.' },
+    { id: 'm6.saluted', kind: 'citation', title: 'Saluted', text: 'Was saluted by a sergeant-major of the Soviet Army on a public pontoon. Gulls do not return salutes. He did not.', when: 'The warrant given into Borovsky’s hand, in the Starshina’s sight.' },
     { id: 'm6.regarded', kind: 'reprimand', title: 'Regarded', text: 'Was regarded after dark on more than three occasions.', when: 'Spotted more than three times.' },
   ],
 
+  sectionOrders: 'Part II Orders, 17.6.67. Pte Borovsky: to Odessa, on leave, by order of the Marshal. Pte Lapin: Colonel’s orderly; to accompany the Colonel inland (opera). Cpl. Dunayev: third stripe, not this month. Pte Osipov: thirty-four days. Pte Kulik: to sit down. Starshina Filin: section commended. District Return: thirtieth of thirty-one (Kommandatura staff thirty-first: one submarine, stopped).',
   borovskyFile: 'Last seen on the passenger ferry, with a ticket, a warrant, his mug, and a gull on the rail.',
   pot: 'Two mackerel, side by side. No note.',
   mothersNote: 'Satisfactory. More than satisfactory. Dorothy May Yeo.',
@@ -251,7 +313,7 @@ export const M6_STORY: FileStory = {
     standard: [
       'The last ferry’s lights cross to Kingswear. Aboard: Private Borovsky, with a warrant and his mug; the skipper at the wheel; a woman with one suitcase.',
       'The last train leaves Kingswear at 22.48 with a Marshal in it. He has inspected the district.',
-      'On the pontoon Lieutenant Voronova writes one line, and closes the file.',
+      'On the pontoon Lieutenant Voronova writes one line, and closes the file. Beside her a sergeant-major salutes something on the rail, and does not say what.',
       'Mr Widger offers a chip. He does not minute it.',
       'The wireless was not handed in at midnight. There was nobody at it.',
     ],

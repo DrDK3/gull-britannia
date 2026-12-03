@@ -81,7 +81,8 @@ describe('File 3: registered', () => {
   });
 
   it('asks the story for every one of its beats, and the story has them all', () => {
-    const src = ['m3.ts', 'm3watch.ts'].map((f) => readFileSync(join(ROOT, 'src/gull/game', f), 'utf8')).join('\n');
+    // handoff: (squad) No. 4 Section's beats are played by beats.ts.
+    const src = ['m3.ts', 'm3watch.ts', 'beats.ts'].map((f) => readFileSync(join(ROOT, 'src/gull/game', f), 'utf8')).join('\n');
     for (const b of M3_STORY.radio) expect(src.includes(`'${b.id}'`), b.id).toBe(true);
     const m = mission();
     expect(m.objectives.map((o) => o.id)).toEqual(M3_STORY.objectives.map((o) => o.id));

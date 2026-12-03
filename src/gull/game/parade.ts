@@ -2,7 +2,9 @@
  * Mission 2's parade and flock. DOM-free.
  *
  * Marcher: a soldier on parade. Marches in formation, eyes front (a soldier on parade does not look up). Flinches
- * when hit; scatters when the formation breaks; then shuffles back into line.
+ * when hit; scatters when the formation breaks; then shuffles back into line, and, once there, re-forms in No. 4
+ * Section's own style: a salute that runs down the ranks and back, a beat out of step (the Marshal laughs; the
+ * Colonel claims it). That is a pose only: nothing in play reads it, and it draws on no generator.
  *
  * AllyGull: a gull of the Bomber Wing. Roosts until signalled, then flies in a box on the player's wing, releases on
  * the leader's release (each gull as it comes over its own mark), circles the target once and returns to the roost to
@@ -35,6 +37,8 @@ export class Marcher {
   private flinch = 0;
   private chaosTarget: V3 = v3();
   private chaosTimer = 0;
+  /** Seconds since the order to re-form (the style is timed from it). handoff: (squad) No. 4 Section's re-form. */
+  private reformT = 0;
 
   constructor(
     readonly id: string,
@@ -75,6 +79,7 @@ export class Marcher {
 
   reform(): void {
     this.state = MarchState.Reform;
+    this.reformT = 0;
   }
 
   update(dt: number, area: { eMin: number; eMax: number; nMin: number; nMax: number }): void {
@@ -127,6 +132,7 @@ export class Marcher {
         break;
       }
       case MarchState.Reform: {
+        this.reformT += dt;
         const de = this.target.e - this.pos.e;
         const dn = this.target.n - this.pos.n;
         if (Math.hypot(de, dn) > 0.15) {
@@ -136,7 +142,9 @@ export class Marcher {
           this.anim = 'idle';
         } else {
           this.yaw = lerpAngle(this.yaw, this.heading, 1 - Math.exp(-6 * dt));
-          this.anim = 'attention';
+          // In their own style: a salute rippling back from the front rank, the files a little out of step.
+          const w = (this.reformT * 2 - this.slot.y * 0.55 - this.slot.x * 0.3) % 2.4;
+          this.anim = this.reformT > 1.5 && w > 0 && w < 0.7 ? 'salute' : 'attention';
         }
         break;
       }

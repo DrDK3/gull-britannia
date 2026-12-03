@@ -60,6 +60,7 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm1.seen': (m) => m.stats.spotted >= 3,
       'm1.paper': (_m, f) => f.paperBites.includes('dispatch'),
       'm1.hobby': (m) => (guard(m, 'borovsky')?.hitsTaken ?? 0) >= 3,
+      'm1.passed_out': (m) => m.stats.tumbles === 0,
     },
     intercept: (m, f, r) => {
       if (r.outcome === 'compromised') return 2;
@@ -85,6 +86,7 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm2.fresh_tea': null,
       'm2.glory_to': null,
       'm2.reform': (m) => num(m, 'brokenCount') >= 2,
+      'm2.own_style': (m) => num(m, 'brokenCount') >= 1,
       'm2.embankment': (_m, f) => (f.said[line('m2.miss')] ?? 0) > 0,
       'm2.counted': (m) => (guard(m, 'voronova')?.spottedEvents ?? 0) >= 2,
     },
@@ -94,6 +96,7 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       last: only(
         r.outcome === 'complete' && f.scrambles > 0 && committee('m2', 'The Wing was signalled.'),
         r.outcome === 'complete' && num(m, 'brokenCount') === 0 && committee('m2', 'The Order was taken without a strike.'),
+        r.outcome === 'complete' && num(m, 'brokenCount') > 0 && committee('m2', 'The parade re-formed after a break.'),
         committee('m2', 'Always, last.'),
       ),
     }),
@@ -108,6 +111,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm3.wing_out': earned3('m3.wing_out'),
       'm3.let_go': earned3('m3.let_go'),
       'm3.read': earned3('m3.read'),
+      // Private Lapin's speech on the mud, heard to the end (Gristle's review is its last line, on the radio).
+      'm3.morale': (_m, f) => (f.said[line('m3.pep_talk', 7)] ?? 0) > 0,
     },
     // The OTLIV return as Grushkov files it: nil recovered, or, if the tin went up to the College, one tin.
     intercept: (m, _f, r) => (r.outcome === 'compromised' || (m as Mission3).watch?.tinTaken ? 0 : undefined),
@@ -115,7 +120,11 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
     remarks: () => ({ first: STORY.m3.committee.filter((c) => c.when === 'Always.').map((c) => c.text), last: [] }),
   },
   m4: {
-    awards: Object.fromEntries(STORY.m4.personnel.map((p) => [p.id, earned4(p.id)])),
+    awards: {
+      ...Object.fromEntries(STORY.m4.personnel.map((p) => [p.id, earned4(p.id)])),
+      // No. 4 Section's stores chain: aboard, and not one of them saw the gull.
+      'm4.chain': (m) => m.objectiveState('aboard') === 'done' && m.guards.filter((g) => /^chain[0-9]$/.test(g.id)).every((g) => g.spottedEvents === 0),
+    },
     // The deck log as written: the main body has the alarm in it; without the lever, the inspection instead.
     // Compromised: the hatch shut with the wheel aboard, and the log says so (it used to say the wheel was missing).
     intercept: (m, _f, r) => (r.outcome === 'compromised' ? 1 : (m as Mission4).alarmPulled ? undefined : 0),
@@ -123,14 +132,21 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
     remarks: () => ({ first: [], last: [] }),
   },
   m5: {
-    awards: Object.fromEntries(STORY.m5.personnel.map((p) => [p.id, earned5(p.id)])),
+    awards: {
+      ...Object.fromEntries(STORY.m5.personnel.map((p) => [p.id, earned5(p.id)])),
+      'm5.not_my_side': (m) => (guard(m, 'osipov')?.spottedEvents ?? 1) === 0,
+    },
     // The Adjutant's record: as written, or, when the file was lost (the post went to Rostock intact), the short one.
     intercept: (m, _f, r) => (r.outcome === 'compromised' || (m as Mission5).lostTo ? 0 : undefined),
     // The mission's own review carries the Committee's remarks for File 5 (Mission5.remarks).
     remarks: () => ({ first: [], last: [] }),
   },
   m6: {
-    awards: Object.fromEntries(STORY.m6.personnel.map((p) => [p.id, earned6(p.id)])),
+    awards: {
+      ...Object.fromEntries(STORY.m6.personnel.map((p) => [p.id, earned6(p.id)])),
+      // The warrant into Borovsky's hand, with the Starshina on the pontoon (beat m6.salute).
+      'm6.saluted': (m) => m.objectiveState('given') === 'done',
+    },
     // The Adjutant's last memorandum: as written, or, when the file went (the boat sailed with it), the short one.
     intercept: (m, _f, r) => (r.outcome === 'compromised' || (m as Mission6).lostTo ? 0 : undefined),
     // The mission's own review carries the Committee's remarks for File 6 (Mission6.remarks).

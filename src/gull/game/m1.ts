@@ -210,6 +210,14 @@ export class Mission1 extends Mission {
     this.addProp({ id: 'kitchen', kind: 'field_kitchen', pos: v3(k.e, k.n, kh), yaw: EAST, solids: [{ solid: this.box(k.e, k.n, 0, 0.8, 1.1, kh, kh + 1.5), dh0: 0, dh1: 1.5 }] });
     this.cook = { id: 'cook', style: 'cook', pos: v3(k.e - 1.4, k.n + 0.2, kh), yaw: EAST, anim: 'stir', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.cook);
+    // handoff: (squad) No. 4 Section in the lane: Pte Lapin whitewashing the kitchen's stones, the Starshina off duty
+    // with a mug, watching him do it. Seen and heard only (story/m1.ts pools, beats.ts); nothing in play reads them.
+    const lp = { e: -325.0, n: 73.6 };
+    const fp = { e: -326.6, n: 72.4 };
+    this.npcs.push(
+      { id: 'lapin', style: 'soldier', pos: v3(lp.e, lp.n, this.g(lp)), yaw: EAST, anim: 'scrub', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+      { id: 'filin', style: 'soldier', pos: v3(fp.e, fp.n, this.g(fp)), yaw: Math.atan2(lp.e - fp.e, lp.n - fp.n), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false },
+    );
 
     // Private Borovsky.
     const s = new Guard('borovsky', 'Pte. Borovsky', this, this.rng);
@@ -330,6 +338,7 @@ export class Mission1 extends Mission {
     this.clerk.phase += dt;
     if (this.clerk.anim === 'flail' && (this.clerk.speech?.t ?? 0) <= 0.4) this.clerk.anim = 'sit';
     this.cook.phase += dt;
+    for (const n of this.npcs) if (n.id === 'lapin' || n.id === 'filin') n.phase += dt; // handoff: (squad)
     if (this.delivered && this.lunchDone && !this.completed) {
       this.sayLine('m1.complete');
       this.completeMission(3);

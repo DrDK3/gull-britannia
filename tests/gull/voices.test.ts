@@ -1,14 +1,16 @@
 /**
  * Voices in the scene (voices.ts) and a file's own beats (beats.ts): who speaks, in whose words, and when.
  */
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BEATS_NOT_YET } from '../../src/gull/game/beats';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { Mission2 } from '../../src/gull/game/m2';
+import { MarchState } from '../../src/gull/game/parade';
 import type { Mission, MissionEvent } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
-import { M1_STORY, M2_STORY, line, pool, tagOf } from '../../src/gull/game/story';
+import { M1_STORY, M2_STORY, STORY, FILE_IDS, line, pool, tagOf } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { flightHooks, unseenRoute } from './m1pilot';
 import { m1World } from './m1world';
@@ -140,5 +142,76 @@ describe('the file’s own beats', () => {
       expect(why.length).toBeGreaterThan(10);
     }
     expect(tagOf('gristle')).toBe('Gristle');
+  });
+});
+
+describe('No. 4 Section', () => {
+  it('File 1: Private Lapin whitewashing in the lane and the Starshina with his mug, each in his own words', () => {
+    const m = new Mission1(m1World()).init();
+    const n = new Narrator(m).attach();
+    m.start();
+    const lapin = m.npcs.find((x) => x.id === 'lapin')!;
+    const filin = m.npcs.find((x) => x.id === 'filin')!;
+    expect(lapin.anim).toBe('scrub');
+    stand(m, v3(lapin.pos.e + 2, lapin.pos.n + 3, lapin.pos.h + 1));
+    const ev = steps(m, 600);
+    const said = (who: string) => n.voices.said.filter((s) => s.who === who);
+    expect(said('lapin').length).toBeGreaterThan(0);
+    for (const s of said('lapin')) expect(Object.values(pool('m1', 'lapin')).flat()).toContain(s.text);
+    for (const s of said('filin')) expect(Object.values(pool('m1', 'filin')).flat()).toContain(s.text);
+    // Mother names the section once, near them.
+    expect(radios(ev).filter((r) => r.text === line('m1.section'))).toHaveLength(1);
+    expect(filin.speech === undefined || typeof filin.speech.text === 'string').toBe(true);
+  });
+
+  it('File 2: near the column, the song goes verse by verse, call and answer, until the Starshina stops it', () => {
+    const m = new Mission2(m1World()).init();
+    const n = new Narrator(m).attach();
+    m.start();
+    const lapin = m.marchers.find((x) => x.id === 'marcher-2-1')!;
+    const heard = new Set<string>();
+    steps(m, 200, () => {
+      const p = lapin.pos;
+      m.gull.pos.e = p.e + 6;
+      m.gull.pos.n = p.n + 6;
+      m.gull.pos.h = p.h + 8;
+      for (const mm of m.marchers) if (mm.speech) heard.add(`${mm.id}: ${mm.speech.text}`);
+    });
+    expect(n.beats.played).toContain('m2.song');
+    const song = STORY.m2.radio.find((b) => b.id === 'm2.song')!.lines;
+    expect(heard.has(`marcher-2-1: ${song[0]!.text}`)).toBe(true);
+    // The answer is the chorus: said by the men without names.
+    expect([...heard].some((h) => h.endsWith(song[1]!.text) && !h.startsWith('marcher-2-1') && !h.startsWith('marcher-1-'))).toBe(true);
+    expect(heard.has(`marcher-1-2: ${song[12]!.text}`)).toBe(true);
+  });
+
+  it('File 2: after a break the section re-forms in its own style, a line at a time, and salutes in a wave', () => {
+    const m = new Mission2(m1World()).init();
+    const n = new Narrator(m).attach();
+    m.start();
+    steps(m, 1);
+    for (const mm of m.marchers) mm.reform();
+    const lapin = m.marchers.find((x) => x.id === 'marcher-2-1')!;
+    const lines = STORY.m2.radio.find((b) => b.id === 'm2.re_formed')!.lines;
+    let one = false;
+    let saluted = false;
+    steps(m, 20, () => {
+      if (lapin.speech?.text === lines[1]!.text) one = true;
+      if (m.marchers.some((x) => x.state === MarchState.Reform && x.anim === 'salute')) saluted = true;
+    });
+    expect(n.beats.played).toContain('m2.re_formed');
+    expect(one).toBe(true);
+    expect(saluted).toBe(true);
+  });
+
+  it('every beat of every file is played by something in the game, or listed as not yet with a reason', () => {
+    const dir = new URL('../../src/gull/game/', import.meta.url);
+    const src = readdirSync(dir)
+      .filter((f) => f.endsWith('.ts'))
+      .map((f) => readFileSync(new URL(f, dir), 'utf8'))
+      .join('\n');
+    for (const f of FILE_IDS) {
+      for (const b of STORY[f].radio) expect(src.includes(`'${b.id}'`) || b.id in BEATS_NOT_YET, b.id).toBe(true);
+    }
   });
 });

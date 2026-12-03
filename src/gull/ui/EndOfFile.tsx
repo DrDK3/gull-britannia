@@ -331,6 +331,11 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
                     <dt>Described by the Kommandatura as</dt>
                     <dd>{s.garrisonNote}</dd>
                   </div>
+                  {/* handoff: (squad) No. 4 Section's orders for the day after the file. */}
+                  <div>
+                    <dt>No. 4 Section, Part II Orders, extract</dt>
+                    <dd>{s.sectionOrders}</dd>
+                  </div>
                 </dl>
                 <p className="gb-hand">
                   <span className="gb-sr">Mother’s note, by hand: </span>

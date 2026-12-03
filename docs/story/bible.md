@@ -86,12 +86,46 @@ He begins by taking a paper from Borovsky's table for a chip, and ends by puttin
 **The Clerk**, Mr Leonard Widger, Clerk (Grade III), of the Kommandatura's Finance Section, who takes the Committee's minutes on Tuesdays. *Wants* one lunch, uninterrupted. *Flaw*: cannot leave a paper unfiled. Robbed (1); loses his bench (2); learns what his carbons did (5); leaves one minute unfiled and offers the gull a chip (6). Aggrieved, precise, counting.
 - "Hey. Bird. Those are STATE chips!" · "I shall minute this." · "I filed it. I file everything. It’s what I’m for."
 
+**Starshina Mikhail Andreyevich Filin**, sergeant-major of No. 4 Section, 44; twenty-two years' service, grey moustache, a mug off duty and a map case on. The only competent soldier in Dartmouth, which is a lonely position. *Wants* one parade on which No. 4 Section looks like what it is on paper; then his pension, and a garden. *Flaw*: tells officers the truth in a voice they take for agreement, and lets them find out at their own speed. Off duty in the lane, watching the bird anyway (1); re-forms a broken parade in a style not in the drill book, which the Colonel claims (2); tells the Colonel about the mud in front of a camera and is charged with anticipating the Colonel (3); sent to Exeter on a course in Initiative (4); passes it on the first morning, so it is extended (5); back for the last ferry, asked his opinion for the first time ("inland"), and salutes something on the rail (6). Quiet, level, final; never shouts and has never needed to. Calls the gull "the bird", then "he". No exclamation marks.
+- "Saturday. I am off duty. I am watching you anyway." · "Section. Re-form. In your own time. Smartly." · "Good drill, that. Do not tell the Colonel I said so."
+
+**Pte Aleksandr (Sasha) Lapin**, 19, of Kaluga. Went into an office to ask about a holiday camp and came out with a uniform: the forms were very similar. *Wants* a good time on a reasonable rota, and a postcard of himself at the seaside. *Flaw*: cannot take anything seriously, including being in charge, which keeps happening. Whitewashes a kerb on a charge he finds restful (1); leads the marching song into its forty-first verse (2); gives the search party a speech so stirring that Kulik sinks during it (3); is holding the clipboard when the Starshina is sent away, and so runs the stores chain (4); made the Colonel's orderly, and posted inland with him, to an opera (6). A holiday-maker's patter: the garrison is "the camp", officers "the management", the gull "our feathered friend". Never cheeky to the Starshina.
+- "Sea air, three meals and a uniform. Everything on the poster was true." · "Section! In the absence of the Starshina, I have the clipboard." · "Verse forty-one, gentlemen. From the top."
+
+**Pte Kulik**, the youngest, asleep on his feet; and **Pte Osipov**, the oldest, forty-one days from demobilisation and counting down, who has found that not seeing things is less paperwork. The rest of No. 4 Section. Kulik corrects himself half-way through a sentence ("I've got it. I haven't got it."); Osipov keeps rules for survival ("Write: wind. Always write wind.").
+
+
+## The awkward squad
+
+Both sides field an awkward squad that comes good by the wrong road. Section G's is the operative and the Wing; the garrison's is **No. 4 Section**, the worst in the South-Western District: thirty-first of thirty-one on the District Return, every week, by a distance. It is the section the gull robs, dodges and bombs in every file, and it is good company: a competent sergeant-major, a private who leads by accident, a corporal with a checklist, a sentry who believes everything is his fault, a boy asleep on his feet and an old soldier counting the days. Above them the Colonel claims whatever goes right and blames the wind for the rest.
+
+The rule for the squad: **laugh with them**. Nobody in No. 4 Section is stupid; they are bored, kind, fond of tea and badly led, and when they come good it is in their own style and by accident. The Starshina is never the butt; he is the straight man, and the only one who sees the bird for what it is. Lapin is never cheeky to him. The Colonel's vanity is the target, not his men, and never Russians as people. The squad's comedy is period: the drill square, the forms, Part II Orders, a song that has outlived its verses. Nothing in it comes from a film or programme: no character, name, line, catchphrase, scene or prop.
+
+Section G's own squad gets one new strand. **Gristle was Scrumpy's drill instructor**, on the roof of the Royal Castle Hotel, and his report on File 1 reads, in full: "Just." Scrumpy attested by eating the recruiting notice in the chandlery window (OPERATIVES WANTED · LIGHT DUTIES · CHIPS), which the Committee accepted as a signature.
+
+| File | No. 4 Section | Where the player meets it |
+| --- | --- | --- |
+| 1 | Lapin whitewashing the kitchen's stones on a charge; the Starshina off duty with a mug, watching | In the lane by the field kitchen (bubbles); Mother names the section; Gristle's verdicts on the first flight, perch, chip and hit; Borovsky reports to the Starshina in the intercept |
+| 2 | In the column: Dunayev front left, the Starshina, Lapin. The marching song, a verse every twenty seconds; after a break, the re-form "in your own time", one line at a time, with a salute that runs down the ranks like a wave | Near the column; after any break. The Colonel claims the design; the Committee "recognises the procedure" |
+| 3 | The Starshina at the Colonel's elbow on the pontoon ("Waders, and in pairs"; the Colonel orders ankle boots); Lapin's speech to the search party; Kulik sinks during it | On the pontoon and on the mud. The intercept records the Starshina "charged with anticipating the Colonel" |
+| 4 | The Starshina at Exeter on a course in Initiative; Lapin holds the clipboard, and the chain runs itself, singing verse forty-one | On the quay; the deck log notes "No sergeant visible. Singing." |
+| 5 | The section pushes the staff car aboard the ferry with the Marshal in it | Mother's account; the intercept's "staff car embarked" line |
+| 6 | The Starshina back, at the gate; asked his opinion for the first time; salutes the warrant into Borovsky's hand. Lapin goes inland as the Colonel's orderly. The section rises to thirtieth of thirty-one | On the pontoon; Form 7G's Part II Orders |
+
+Every file's Form 7G ends with an extract of **No. 4 Section's Part II Orders** for the day after (`sectionOrders`): who is on a charge, who is on a course, and the District Return.
 
 ## Running gags and callbacks
 
 | Gag | Set up | Paid off |
 | --- | --- | --- |
 | Standing Order 4 (Lunch) | 1 | 6: he misses lunch for the warrant; Mother files it as "the only irregularity" |
+| No. 4 Section, thirty-first of thirty-one on the District Return | 1: Part II Orders | 6: thirtieth; the Kommandatura staff thirty-first ("one submarine, stopped") |
+| "Charged with anticipating the Colonel" | 3: the Starshina, about the mud | 4: a course in Initiative at Exeter. 5: passed on the first morning, so extended. 6: asked his opinion; says "inland" |
+| The holiday camp | 1: Lapin went in to ask about one | 6: the Colonel's orderly, posted inland to an opera, which is nearly a holiday |
+| The marching song, verse forty-one | 2: "It has evolved." | 4: the chain sings it. 6: the gate sings it, and the Starshina lets it go ("Go on, then.") |
+| Gristle, drill instructor: "Passed out. Just." | 1 | 6: "Passed, that. Not 'just'." |
+| "One true thing" | 2: the Marshal asks the ranks; Kulik and Osipov each answer | 4: Borovsky says he is not happy |
+| Scrumpy attested by eating the recruiting notice | 1: the personnel file | Order 2: do not eat the documents |
 | Order 2: do not eat the documents | 1 | 6: "That one especially." |
 | The ring, £11 4s. | 1 | 3: Sorokin hunts a ringed leg. 6: left in the pot; the Committee minutes the saving |
 | The hand and the mackerel | 1 | 3: an empty pot. 5: Voronova's note in it. 6: two of everything |
@@ -141,3 +175,5 @@ Builders: a level sets its wind with `world.setWind` (`src/gull/game/flight/wind
 - An exclamation mark from Mother, the Committee, the Wing or the skipper; a key name; a radio line over 140 characters.
 - Scrumpy speaking or winking at the player. A joke explained.
 - Cyrillic except on a sign, stencil or banner, and then correct.
+- Anything taken from a film or television programme: a character, a name, a line, a catchphrase or a near-quote, a scene, a prop. The awkward squad is a type, as old as the drill square; No. 4 Section is ours.
+- A joke that leaves a soldier smaller than he was. No. 4 Section is laughed with; the Colonel's vanity, and paper, are the targets. Nothing bawdy, no innuendo, no drink.
