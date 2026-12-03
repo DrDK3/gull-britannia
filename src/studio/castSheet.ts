@@ -207,8 +207,8 @@ function draw(): void {
     camera.aspect = w / h;
     const span = n * 1.25;
     const d = Math.max(30, span / 2 / Math.tan(((camera.fov / 2) * Math.PI) / 180) / camera.aspect + 2);
-    camera.position.set(0, 9, d);
-    camera.lookAt(0, 0.9, 0);
+    camera.position.set(0, 6, d);
+    camera.lookAt(0, -1.2, 0);
     camera.updateProjectionMatrix();
     sun.target.position.set(0, 0, 0);
     sun.position.copy(sunDir).multiplyScalar(60);

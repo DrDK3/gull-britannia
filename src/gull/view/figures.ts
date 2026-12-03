@@ -301,9 +301,9 @@ export const LOOKS: Record<string, FigureLook> = {
   passenger0: { ...CIVILIAN, id: 'passenger0', coat: 'overcoat', hem: 0.55, coatColour: PAL.mac, coatDark: PAL.macDark, hat: 'flat', hair: PAL.hairDark, brows: 0, moustache: 0 },
   passenger2: { ...TOWNSWOMAN, id: 'passenger2', height: 1.64, girth: 0.86, coat: 'blouse', legs: 'skirt', hemline: 0.6, hat: 'none', coatColour: PAL.mustard, coatDark: 0x9a6a1c, legColour: PAL.mustard, shirt: 0xf1e7bf, shoe: 0x1c1a1a, hair: PAL.hairBrown, brows: 0.3 },
   passenger3: { ...CIVILIAN, id: 'passenger3', coatColour: PAL.suit, coatDark: PAL.suitDark, legColour: PAL.suitDark, hat: 'trilby', glasses: true, left: 'newspaper', hair: PAL.hairGrey, moustache: 1 },
-  passenger4: { ...TOWNSWOMAN, id: 'passenger4', height: 1.6, hem: 0.5, coatColour: 0x6b4f3a, coatDark: 0x553e2d, legColour: 0x3a3330, hair: PAL.hairGrey, left: 'basket' },
+  passenger4: { ...TOWNSWOMAN, id: 'passenger4', height: 1.6, hem: 0.5, coatColour: 0x6b4f3a, coatDark: 0x553e2d, legColour: 0x3a3330, band: 0x5f7a5a, hair: PAL.hairGrey, left: 'basket' },
   // Mrs Pascoe, the baker: a check nylon overall, a white apron, a headscarf, rolled sleeves, a tea towel, and no patience with gulls.
-  baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
+  baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', band: 0xe3d6b4, coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
@@ -456,7 +456,11 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       ];
       b.add(fit(tube('y', rings, { seg: 8, sq: 2.4, open: 'end' })), L.legColour, legSkin);
       // An officer's piped seam.
-      if (L.piping !== undefined) b.add(fit(place(box(0.008, 0.62, 0.022), 0.185 * Gl, 0.55, 0.004, 0, 0, 0.05)), L.piping, legSkin, { flat: true });
+      if (L.piping !== undefined) {
+        const top = 0.097 + 0.083 * Gl;
+        const bottom = 0.097 + 0.066;
+        b.add(fit(place(box(0.008, 0.6, 0.022), (top + bottom) / 2 + 0.002, 0.56, 0.004, 0, 0, -Math.atan2(top - bottom, 0.6))), L.piping, legSkin, { flat: true });
+      }
       if (L.seaBoots) {
         // Rubber sea boots to just under the knee, the tops turned down.
         const shaft: Ring[] = [
@@ -692,35 +696,47 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   const sLow = L.hemline ?? (L.legs === 'skirt' ? 0.5 : 0.42);
   const sRx = (L.legs === 'skirt' ? 0.19 : 0.22) * G;
   const sRz = (L.legs === 'skirt' ? 0.14 : 0.165) * G;
-  if (skirt) {
-    const rings: Ring[] = [
+  const skirtRings: Ring[] = [];
+  if (skirt && long) {
+    // Under a long coat only what shows below its hem is drawn, a little inside it.
+    if (sLow < hem - 0.02) {
+      const c = at(hem + 0.001);
+      skirtRings.push([sLow, Math.min(sRx, c.rx * 0.95), Math.min(sRz, c.rz * 0.95), 0, 0.004], [hem + 0.04, c.rx * 0.94, c.rz * 0.94, 0, c.cz]);
+    }
+  } else if (skirt) {
+    skirtRings.push(
       [sLow, sRx, sRz, 0, 0.004],
       [(sLow + 1.0) / 2, Math.max(sRx, 0.2 * G), Math.max(sRz, 0.15 * G), 0, 0.002],
       [0.93, 0.176 * G, 0.13 * G + B * 0.02, 0, -B * 0.014],
       [1.02, 0.15 * G + B * 0.012, 0.106 * G + B * 0.038, 0, -B * 0.03],
-    ];
-    b.add(tube('y', rings, { seg: 12, sq: 2.3, open: 'both' }), L.legColour, skirtSkin(Math.max(0.4, 1 - sLow)));
+    );
   }
+  if (skirtRings.length) b.add(tube('y', skirtRings, { seg: 12, sq: 2.3, open: 'both' }), L.legColour, skirtSkin(Math.max(0.4, 1 - sLow)));
   if (L.apron) {
     // An apron: a skirt of it, a waistband, a bib, lying on the front of whatever is under it.
-    const low = skirt ? sLow + 0.05 : 0.56;
+    const low = skirtRings.length ? sLow + 0.05 : 0.56;
     const w = 0.15 * G;
     const under = (x: number, y: number) => {
-      if (y >= 0.98 || !skirt) return frontAt(x, Math.max(y, hem + 0.001));
-      // The skirt's own front (its rings are in the block above).
-      const f = (y - sLow) / (1 - sLow);
-      const rx = sRx + (0.165 * G - sRx) * f;
-      const rz = sRz + (0.13 * G - sRz) * f + B * 0.02 * f;
-      return 0.004 - rz * Math.pow(1 - Math.pow(Math.min(0.999, Math.abs(x) / rx), 2.3), 1 / 2.3);
+      if (y >= 0.98 || !skirtRings.length) return frontAt(x, Math.max(y, hem + 0.001));
+      // The skirt's own front (its rings are in the block above; the tube is straight between them).
+      let i = 1;
+      while (i < skirtRings.length - 1 && skirtRings[i]![0] < y) i++;
+      const p = skirtRings[i - 1]!;
+      const q = skirtRings[i]!;
+      const f = Math.max(0, Math.min(1, (y - p[0]) / (q[0] - p[0])));
+      const rx = p[1] + (q[1] - p[1]) * f;
+      const rz = p[2] + (q[2] - p[2]) * f;
+      const cz = p[4]! + (q[4]! - p[4]!) * f;
+      return cz - rz * Math.pow(1 - Math.pow(Math.min(0.999, Math.abs(x) / rx), 2.3), 1 / 2.3);
     };
     const sheet = (ys: number[], half: (y: number) => number) => {
       const pts: number[] = [];
       const idx: number[] = [];
-      const cols = 5;
+      const cols = 9;
       ys.forEach((y, r) => {
         for (let c = 0; c < cols; c++) {
           const x = (c / (cols - 1) - 0.5) * 2 * half(y);
-          pts.push(x, y, under(x, y) - 0.009);
+          pts.push(x, y, under(x, y) - 0.011);
         }
         if (r === 0) return;
         for (let c = 0; c < cols - 1; c++) {
@@ -854,7 +870,10 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     return place(slab(pts, t), 0, y, cz, tip);
   };
   const goggles = (y: number, z: number) => {
-    for (const s of [-1, 1]) hat(ball(0.026, s * 0.034, y, z, 1, 0.8, 0.5, 8), 0x2c2d31);
+    for (const s of [-1, 1]) {
+      hat(ball(0.026, s * 0.034, y, z, 1, 0.8, 0.5, 8), 0x2c2d31);
+      hat(ball(0.019, s * 0.034, y, z - 0.008, 1, 0.8, 0.4, 8), 0xa9bcc2);
+    }
   };
   if (L.hat === 'sidecap') {
     // A side cap: a folded boat of cloth, worn a little to the right and forward.
@@ -907,12 +926,12 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     for (const s of [-1, 1]) hat(place(box(0.022, 0.1, 0.03), s * 0.07 * F, 1.6, -0.035, 0, 0, s * 0.35), scarf, { flat: true });
     hat(ball(0.02, 0, 1.548, -0.07, 1.3, 0.8, 0.9, 6), scarf);
   } else if (L.hat === 'helmet') {
-    // A despatch rider's leather helmet: a padded dome, ear flaps, the goggles on its brow.
-    hat(tube('y', [[1.66, 0.094 * F, 0.104, 0, 0.006], [1.72, 0.095 * F, 0.106, 0, 0.004], [1.77, 0.08 * F, 0.09, 0, 0.004], [1.8, 0.04, 0.046, 0, 0.004], [1.808, 0.01, 0.012, 0, 0.004]], { seg: 10, open: 'start' }), PAL.leather, {
-      paint: (_x, y) => (y < 1.69 ? PAL.leatherDark : undefined),
-    });
-    for (const s of [-1, 1]) hat(box(0.022, 0.1, 0.075, s * 0.09 * F, 1.63, 0.012), PAL.leather, { flat: true });
-    goggles(1.725, -0.1);
+    // A despatch rider's black padded helmet: ridges over the dome, ear pieces, the goggles on its brow.
+    hat(tube('y', [[1.69, 0.1 * F, 0.11, 0, 0.008], [1.73, 0.101 * F, 0.112, 0, 0.006], [1.775, 0.086 * F, 0.097, 0, 0.006], [1.808, 0.046, 0.052, 0, 0.006], [1.818, 0.012, 0.014, 0, 0.006]], { seg: 10, open: 'start' }), 0x24211f);
+    for (const x of [-0.032, 0, 0.032]) hat(place(box(0.016, 0.03, 0.2), x * F, 1.795 - Math.abs(x) * 0.4, 0.006, 0, 0, 0), 0x34302c, { flat: true });
+    for (const s of [-1, 1]) hat(box(0.026, 0.08, 0.08, s * 0.095 * F, 1.655, 0.012), 0x24211f, { flat: true });
+    goggles(1.74, -0.11);
+    hat(tube('y', [[1.728, 0.103 * F, 0.114, 0, 0.007], [1.75, 0.103 * F, 0.114, 0, 0.007]], { seg: 10, open: 'both' }), PAL.leather);
   } else if (L.hat === 'trilby') {
     // A trilby: a pinched crown, a dark band, the brim turned down at the front.
     const felt = 0x55544c;
