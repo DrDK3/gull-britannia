@@ -57,7 +57,7 @@ if (uGroundBox.z > 0.0) {
 #ifdef GROUND_FINE
       float fine = 1.0 - smoothstep(0.04, 0.14, mpp);
       // Tar and chippings.
-      tarC *= 1.0 + (tHash(floor(gp * 24.0)) - 0.5) * 0.24 * fine;
+      tarC *= 1.0 + (tNoise(gp * 31.0) + tNoise(gp * 13.0 + 3.7) - 1.0) * 0.22 * fine;
       tarC *= 0.86 + 0.28 * tNoise(gp * 0.45);
       vec2 pc = floor(q / vec2(4.2, 2.7));
       vec2 pf = fract(q / vec2(4.2, 2.7));
@@ -99,10 +99,10 @@ if (uGroundBox.z > 0.0) {
       vec3 slipC = flagC * 0.85 * (0.85 + 0.25 * tNoise(gp * 1.7)) * (1.0 - 0.3 * rib);
       flagC = mix(flagsC, slipC, slope);
       // Gravel or cinders: stones and grit near to, ash and puddles further.
-      float stone = tHash(floor(gp * 30.0));
+      float stone = 0.6 * tNoise(gp * 26.0) + 0.4 * tNoise(gp * 9.0 + 1.3);
       looseC *= (1.0 + (stone - 0.5) * 0.45 * fine) * (0.8 + 0.4 * tNoise(gp * 0.7));
-      looseC = mix(looseC, vec3(0.3, 0.14, 0.07), step(0.93, stone) * cind * fine * 0.6);
-      looseC = mix(looseC, looseC * 0.55, smoothstep(0.7, 0.85, tNoise(gp * 0.23 + 9.0)));
+      looseC = mix(looseC, vec3(0.3, 0.14, 0.07), smoothstep(0.78, 0.86, stone) * cind * fine * 0.5);
+      looseC = mix(looseC, looseC * 0.75, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
       gBumpH = gc.g * sin(sf.x * 3.1416) * sin(sf.y * 3.1416) * 0.45 * fine - (gc.b * fj * 0.3) + gc.a * stone * 0.25 * fine;
 #else
       tarC *= 0.86 + 0.28 * tn;

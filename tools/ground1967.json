@@ -22,7 +22,7 @@
   "shot": "06_kingswear_station"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-296, 425, 0.35, -305, 380, 0)",
+  "eval": "S.g.frozen=false; S.camG(-318, 437, 0.35, -330, 405, 0)",
   "wait": 5000,
   "shot": "a1_boatfloat_eye"
  },
@@ -37,7 +37,7 @@
   "shot": "a3_boatfloat_50"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-283, 240, 0.35, -283, 200, 0)",
+  "eval": "S.g.frozen=false; S.camG(-274, 232, 0.35, -277, 180, 0)",
   "wait": 5000,
   "shot": "b1_embankment_eye"
  },
@@ -67,7 +67,7 @@
   "shot": "c3_kwstation_50"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-285, 130, 6, -300, 100, 0)",
+  "eval": "S.g.frozen=false; S.camG(-318, 112, 6, -285, 100, 0)",
   "wait": 5000,
   "shot": "d1_lowerferry_dm"
  },
