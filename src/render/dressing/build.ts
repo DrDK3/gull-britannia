@@ -1,0 +1,557 @@
+import * as THREE from 'three';
+import { Kit } from '../landmarks';
+import type { RoadLine } from '../period/street';
+import { paintAtlas, type Slot } from './atlas';
+import { planDressing, type Piece } from './plan';
+import { FACES, faceById, type Face } from './texts';
+
+/**
+ * Gull Britannia: the set-dressing of June 1967 (docs/1967/dressing.md): the Kommandatura's paperwork, banners, flags,
+ * empty sentry boxes and raised barriers; the borough's, the harbour's, the parish's and the railway's notices; chalk
+ * boards, enamel plates, film bills, deckchairs, crab pots, milk on the step; a slogan on a roof for the gulls.
+ *
+ * Cost: one merged mesh of vertex-coloured geometry and one mesh of painted faces on one canvas atlas, both built
+ * once. Nothing animates (the flags are cut with a still ripple), so there is nothing to hold still under reduced
+ * motion. Drawing only: the group is named `dressing`, which the collision bake skips (src/gull/view/heightCapture.ts).
+ */
+
+export interface DressingInput {
+  buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
+  roads: readonly RoadLine[];
+  /** The ground (m ODN), and a road's surface where there is one. */
+  ground: (e: number, n: number) => number;
+  surfaceAt?: (e: number, n: number) => number | undefined;
+  /** The lower preset: leave out the smallest clutter and the boxes' contents. */
+  low?: boolean;
+}
+
+export interface Dressing {
+  group: THREE.Group;
+  stats: { pieces: number; faces: number; triangles: number; missed: number; atlas: number };
+}
+
+const C = {
+  red: 0xb8281c,
+  white: 0xf2efe8,
+  brass: 0xd8b44a,
+  iron: 0x23262a,
+  green: 0x2a3b30,
+  wood: 0x6e5236,
+  woodLight: 0x9a7a52,
+  grey: 0x6f757a,
+  pole: 0xe6e3da,
+  navy: 0x22324a,
+  canvasBlue: 0x2a62c4,
+  canvasGreen: 0x2f9a52,
+  wicker: 0xb08a4e,
+  rope: 0x8a1c14,
+  bottle: 0xf4f4f0,
+  cap: 0xb9bec2,
+  coal: 0x2b2a28,
+  sack: 0x3a352e,
+  withy: 0x8a6a3a,
+  net: 0x3d4a3a,
+  buoy: 0xe0662a,
+  paper: 0xe9e4d6,
+  mug: 0xf0ede4,
+};
+
+const DEG = Math.PI / 180;
+
+/** A placed face: its quad's four corners (world), in the order bottom-left, bottom-right, top-right, top-left as read. */
+interface Quad {
+  face: string;
+  c: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+}
+
+class Builder {
+  readonly kit = new Kit();
+  readonly quads: Quad[] = [];
+  constructor(readonly low: boolean) {}
+
+  /** The frame of a piece: local x to the right of its front, y up, -z out of its front. */
+  frame(p: Piece, y = p.h): THREE.Matrix4 {
+    return new THREE.Matrix4().compose(new THREE.Vector3(p.e, y, -p.n), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -p.yaw), new THREE.Vector3(1, 1, 1));
+  }
+
+  box(m: THREE.Matrix4, w: number, h: number, d: number, x: number, y: number, z: number, hex: number, rot?: THREE.Euler): void {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(rot));
+    g.translate(x, y, z);
+    this.kit.add(g, m, hex);
+  }
+
+  cyl(m: THREE.Matrix4, r0: number, r1: number, h: number, x: number, y: number, z: number, hex: number, seg = 6, rot?: THREE.Euler): void {
+    const g = new THREE.CylinderGeometry(r1, r0, h, seg);
+    if (rot) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(rot));
+    g.translate(x, y, z);
+    this.kit.add(g, m, hex);
+  }
+
+  sphere(m: THREE.Matrix4, r: number, sx: number, sy: number, sz: number, x: number, y: number, z: number, hex: number, seg = 6, half = false): void {
+    const g = new THREE.SphereGeometry(r, seg, Math.max(3, seg / 2), 0, Math.PI * 2, 0, half ? Math.PI / 2 : Math.PI).scale(sx, sy, sz).translate(x, y, z);
+    this.kit.add(g, m, hex);
+  }
+
+  /** A face on the local plane z = `z`, facing -z (the front), centred at (x, y), w × h. Two-sided adds a mirrored back. */
+  face(m: THREE.Matrix4, id: string, w: number, h: number, x: number, y: number, z: number, twoSided = false, back = 0): void {
+    const corner = (cx: number, cy: number, cz: number) => new THREE.Vector3(cx, cy, cz).applyMatrix4(m);
+    // Seen from the front (looking along +z), the reader's right is -x.
+    this.quads.push({ face: id, c: [corner(x + w / 2, y - h / 2, z), corner(x - w / 2, y - h / 2, z), corner(x - w / 2, y + h / 2, z), corner(x + w / 2, y + h / 2, z)] });
+    if (twoSided) this.quads.push({ face: id, c: [corner(x - w / 2, y - h / 2, z + back), corner(x + w / 2, y - h / 2, z + back), corner(x + w / 2, y + h / 2, z + back), corner(x - w / 2, y + h / 2, z + back)] });
+  }
+
+  /** A face on four world corners (bottom-left, bottom-right, top-right, top-left as read from its front). */
+  faceAt(id: string, c: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3], twoSided = false): void {
+    this.quads.push({ face: id, c });
+    if (twoSided) this.quads.push({ face: id, c: [c[1].clone(), c[0].clone(), c[3].clone(), c[2].clone()] });
+  }
+
+  // ------------------------------------------------------------------------------------------------ the pieces
+
+  wallFace(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    if (p.kind === 'case') {
+      // A green-painted notice case with a little hood: the order behind glass.
+      this.box(m, f.w + 0.14, f.h + 0.14, 0.09, 0, 0, 0.035, C.green);
+      this.box(m, f.w + 0.24, 0.05, 0.16, 0, f.h / 2 + 0.1, 0.0, C.green);
+      this.face(m, f.id, f.w, f.h, 0, 0, -0.015);
+    } else if (p.kind === 'enamel') {
+      this.box(m, f.w, f.h, 0.02, 0, 0, 0.01, 0xe9e6dc);
+      this.face(m, f.id, f.w, f.h, 0, 0, -0.002);
+    } else if (p.kind === 'wallboard') {
+      this.box(m, f.w + 0.12, f.h + 0.12, 0.06, 0, 0, 0.0, 0x15171a);
+      this.face(m, f.id, f.w, f.h, 0, 0, -0.032);
+    } else {
+      // A bill pasted on the wall.
+      this.face(m, f.id, f.w, f.h, 0, 0, 0);
+    }
+  }
+
+  banner(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    // A brass rod along the top with finials, the cloth hanging from it a hand off the wall.
+    this.cyl(m, 0.04, 0.04, f.w + 0.3, 0, 0.02, 0.0, C.brass, 6, new THREE.Euler(0, 0, Math.PI / 2));
+    for (const s of [-1, 1]) this.sphere(m, 0.08, 1, 1, 1, s * (f.w / 2 + 0.18), 0.02, 0, C.brass, 6);
+    this.box(m, f.w, f.h, 0.02, 0, -f.h / 2, 0.02, 0x7d1a12);
+    this.face(m, f.id, f.w, f.h, 0, -f.h / 2, 0.005);
+  }
+
+  gateway(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    const half = (p.v ?? f.w + 0.4) / 2;
+    // High enough for a lorry to pass under.
+    const bottom = 4.4;
+    for (const s of [-1, 1]) {
+      this.cyl(m, 0.07, 0.05, bottom + f.h + 0.8, s * half, (bottom + f.h + 0.8) / 2, 0, C.pole, 6);
+      this.sphere(m, 0.09, 1, 1, 1, s * half, bottom + f.h + 0.85, 0, C.brass);
+      // The cords from the cloth's corners to the poles.
+      this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom + f.h, 0, C.iron);
+      this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom, 0, C.iron);
+    }
+    this.box(m, f.w, f.h, 0.02, 0, bottom + f.h / 2, 0, 0x7d1a12);
+    this.face(m, f.id, f.w, f.h, 0, bottom + f.h / 2, -0.012, true, 0.024);
+  }
+
+  wallflag(p: Piece): void {
+    const m = this.frame(p);
+    // A staff out from the wall at 35° above the horizontal, the flag hanging from it.
+    const L = 2.4;
+    const a = 35 * DEG;
+    this.cyl(m, 0.035, 0.03, L, 0, Math.sin(a) * (L / 2), -Math.cos(a) * (L / 2), C.pole, 6, new THREE.Euler(a - Math.PI / 2, 0, 0));
+    this.box(m, 0.16, 0.24, 0.05, 0, 0, 0.0, C.iron);
+    this.sphere(m, 0.06, 1, 1, 1, 0, Math.sin(a) * L, -Math.cos(a) * L, C.brass);
+    const along = (t: number) => new THREE.Vector3(0, Math.sin(a) * t, -Math.cos(a) * t);
+    const flagW = 1.5;
+    const flagH = 1.0;
+    const t0 = 0.75;
+    const t1 = t0 + flagW;
+    const pts = [along(t0).add(new THREE.Vector3(0, -flagH, 0)), along(t1).add(new THREE.Vector3(0, -flagH, 0)), along(t1), along(t0)].map((v) => v.applyMatrix4(m)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    this.faceAt('flag', pts, true);
+  }
+
+  flag(p: Piece, height = 6): void {
+    const m = this.frame(p);
+    this.cyl(m, 0.06, 0.04, height, 0, height / 2, 0, C.pole, 6);
+    this.sphere(m, 0.08, 1, 1, 1, 0, height + 0.06, 0, C.brass);
+    if (p.h < 10) this.cyl(m, 0.25, 0.25, 0.3, 0, 0.15, 0, 0x8d8d88, 8);
+    // The flag streams to the north-east (the files' winds are mostly from the south-west), in four still folds.
+    const dir = 45 * DEG - p.yaw;
+    const w = 1.8;
+    const h = 1.2;
+    const top = height - 0.15;
+    const ue = Math.sin(dir);
+    const uz = -Math.cos(dir);
+    const ne = Math.cos(dir);
+    const nz = Math.sin(dir);
+    const folds = 4;
+    const pt = (t: number, y: number) => {
+      const s = (t * w) / folds;
+      const off = (t % 2 === 0 ? 0 : 0.09) * (t > 0 ? 1 : 0);
+      return new THREE.Vector3(ue * s + ne * off, y, uz * s + nz * off).applyMatrix4(m);
+    };
+    for (let i = 0; i < folds; i++) {
+      // Each fold samples its share of the flag (the atlas slot is split by u in buildFaces via a sub-face id).
+      this.quads.push({ face: `flag#${i}/${folds}`, c: [pt(i, top - h), pt(i + 1, top - h), pt(i + 1, top), pt(i, top)] });
+      this.quads.push({ face: `flag#${i}/${folds}/r`, c: [pt(i + 1, top - h), pt(i, top - h), pt(i, top), pt(i + 1, top)] });
+    }
+  }
+
+  board(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    const lift = f.h > 0.8 ? 0.9 : 1.1;
+    for (const s of [-1, 1]) this.box(m, 0.08, lift + f.h + 0.15, 0.08, s * (f.w / 2 + 0.07), (lift + f.h + 0.15) / 2, 0, f.style === 'parish' ? C.wood : C.iron);
+    this.box(m, f.w + 0.08, f.h + 0.08, 0.04, 0, lift + f.h / 2, 0, f.style === 'parish' ? C.wood : 0x2a2a2a);
+    this.face(m, f.id, f.w, f.h, 0, lift + f.h / 2, -0.022, true, 0.044);
+    if (f.style === 'parish') {
+      // The parish board's little roof.
+      this.box(m, f.w + 0.4, 0.05, 0.36, 0, lift + f.h + 0.2, 0, C.wood, new THREE.Euler(0.0, 0, 0));
+    }
+  }
+
+  lowsign(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    this.box(m, 0.05, 0.45, 0.05, 0, 0.225, 0.03, C.iron);
+    this.box(m, f.w + 0.04, f.h + 0.04, 0.03, 0, 0.3 + f.h / 2, 0.0, 0x1d1f22);
+    this.face(m, f.id, f.w, f.h, 0, 0.3 + f.h / 2, -0.017, true, 0.034);
+  }
+
+  aboard(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    const tilt = 0.2;
+    const H = f.h + 0.12;
+    for (const s of [-1, 1]) {
+      const rot = new THREE.Euler(-s * tilt, 0, 0);
+      const zc = s * Math.sin(tilt) * (H / 2);
+      this.box(m, f.w + 0.08, H, 0.03, 0, (Math.cos(tilt) * H) / 2, zc, C.wood, rot);
+      // The face, on the outside of each leaf.
+      const out = s * 0.017;
+      const local = new THREE.Matrix4().makeTranslation(0, (Math.cos(tilt) * H) / 2, zc).multiply(new THREE.Matrix4().makeRotationX(-s * tilt)).multiply(new THREE.Matrix4().makeTranslation(0, 0, out));
+      const mm = m.clone().multiply(local);
+      if (s < 0) this.face(mm, f.id, f.w, f.h, 0, 0, 0);
+      else this.face(mm.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), f.id, f.w, f.h, 0, 0, 0);
+    }
+  }
+
+  sentry(p: Piece): void {
+    const m = this.frame(p);
+    const W = 1.1;
+    const H = 2.3;
+    // Three walls of vertical slats in red and white, open to the front; a floor; a roof of two slopes.
+    this.box(m, W + 0.1, 0.08, W + 0.1, 0, 0.04, 0, C.wood);
+    const slat = W / 6;
+    for (let i = 0; i < 6; i++) {
+      const hex = i % 2 ? C.white : C.red;
+      const x = -W / 2 + slat * (i + 0.5);
+      this.box(m, slat, H, 0.05, x, H / 2, W / 2, hex);
+      this.box(m, 0.05, H, slat, -W / 2, H / 2, -W / 2 + slat * (i + 0.5), hex);
+      this.box(m, 0.05, H, slat, W / 2, H / 2, -W / 2 + slat * (i + 0.5), hex);
+    }
+    for (const s of [-1, 1]) {
+      this.box(m, W / 2 + 0.25, 0.06, W + 0.35, (s * (W / 2 + 0.25)) / 2 * Math.cos(0.5), H + 0.22, 0, C.red, new THREE.Euler(0, 0, -s * 0.5));
+    }
+    this.box(m, W + 0.1, 0.12, 0.08, 0, H - 0.06, -W / 2, C.white);
+    // The card on the front post: PEREREV / AT TEA.
+    this.box(m, 0.006, 0.4, 0.006, -W / 2 + 0.25, 1.95, -W / 2 - 0.04, C.iron);
+    this.face(m, 'card-tea', 0.42, 0.3, -W / 2 + 0.25, 1.6, -W / 2 - 0.05, true, 0.01);
+    // The checkpoint board on its post beside the box.
+    this.box(m, 0.07, 2.0, 0.07, W / 2 + 0.75, 1.0, -0.2, C.iron);
+    this.box(m, 1.14, 0.84, 0.03, W / 2 + 0.75, 1.75, -0.2, 0xf5f2ea);
+    this.face(m, 'checkpoint', 1.1, 0.8, W / 2 + 0.75, 1.75, -0.22, true, 0.04);
+    if (!this.low) {
+      // Inside: a shelf with a mug, a stool with the newspaper folded on it.
+      this.box(m, W - 0.1, 0.03, 0.22, 0, 1.15, W / 2 - 0.14, C.woodLight);
+      this.cyl(m, 0.045, 0.045, 0.1, 0.18, 1.22, W / 2 - 0.14, C.mug, 8);
+      this.cyl(m, 0.047, 0.047, 0.012, 0.18, 1.265, W / 2 - 0.14, C.red, 8);
+      this.box(m, 0.36, 0.45, 0.36, -0.2, 0.3, 0.12, C.woodLight);
+      this.box(m, 0.3, 0.02, 0.4, -0.2, 0.535, 0.12, C.paper, new THREE.Euler(0, 0.3, 0));
+      this.bike(m, W / 2 + 0.08, 0, 0.1, Math.PI / 2, 0.18, true);
+    }
+  }
+
+  /** A bicycle in a frame `m` at (x, z), turned by `turn` (rad about y), leaning by `lean`. */
+  bike(m: THREE.Matrix4, x: number, y: number, z: number, turn: number, lean = 0, plain = false, plate?: string): void {
+    const local = m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeRotationZ(lean));
+    const frame = plain ? 0x1d2a20 : 0x1c1c1c;
+    for (const s of [-1, 1]) {
+      const g = new THREE.TorusGeometry(0.33, 0.022, 4, 12).translate(s * 0.55, 0.35, 0);
+      this.kit.add(g, local, 0x151515);
+    }
+    const strut = (x0: number, y0: number, x1: number, y1: number, r = 0.018) => {
+      const len = Math.hypot(x1 - x0, y1 - y0);
+      const g = new THREE.CylinderGeometry(r, r, len, 5).rotateZ(Math.atan2(x0 - x1, y1 - y0)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
+      this.kit.add(g, local, frame);
+    };
+    strut(-0.55, 0.35, -0.12, 0.38);
+    strut(-0.12, 0.38, -0.22, 0.85);
+    strut(-0.22, 0.82, 0.38, 0.84);
+    strut(-0.12, 0.38, 0.38, 0.8);
+    strut(0.55, 0.35, 0.4, 0.98);
+    strut(-0.55, 0.35, -0.22, 0.82);
+    this.box(local, 0.24, 0.05, 0.1, -0.24, 0.9, 0, 0x2a1d14);
+    this.box(local, 0.05, 0.03, 0.5, 0.4, 1.0, 0, frame);
+    if (plate) {
+      // The baker's bicycle: a big basket over a small front wheel, and the plate in the frame.
+      this.box(local, 0.5, 0.3, 0.45, 0.62, 0.78, 0, C.wicker);
+      this.box(local, 0.44, 0.12, 0.01, 0.1, 0.6, 0, 0xf3f0e6);
+      this.face(local.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), plate, 0.42, 0.12, 0, 0.6, -0.008, true, 0.016);
+    }
+  }
+
+  barrier(p: Piece): void {
+    const m = this.frame(p);
+    // The post and its housing, the counterweight behind, the boom raised: it points up, a little towards the road.
+    for (let i = 0; i < 4; i++) this.box(m, 0.18, 0.28, 0.18, 0, 0.14 + i * 0.28, 0, i % 2 ? C.white : C.red);
+    this.box(m, 0.28, 0.32, 0.34, 0, 1.25, 0, C.iron);
+    const a = 80 * DEG;
+    const seg = 0.5;
+    for (let i = 0; i < 10; i++) {
+      const t = (i + 0.5) * seg;
+      this.box(m, 0.09, seg, 0.09, 0.2, 1.3 + Math.sin(a) * t, -Math.cos(a) * t, i % 2 ? C.white : C.red, new THREE.Euler(-(Math.PI / 2 - a), 0, 0));
+    }
+    this.box(m, 0.18, 0.18, 0.3, 0.2, 1.22, 0.35, C.iron);
+    // The plate on the post (both sides).
+    this.box(m, 0.72, 0.44, 0.02, -0.0, 0.62, -0.11, 0xf5f2ea);
+    this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.024);
+  }
+
+  speaker(p: Piece): void {
+    const m = this.frame(p);
+    this.cyl(m, 0.08, 0.06, 6.5, 0, 3.25, 0, 0x4f5a50, 6);
+    this.box(m, 0.9, 0.06, 0.06, 0, 6.1, 0, 0x4f5a50);
+    this.box(m, 0.24, 0.32, 0.16, 0, 2.4, -0.1, 0x4f5a50);
+    for (const s of [-1, 1]) {
+      // Two horns, one each way along the street, tipped down a little.
+      const g = new THREE.CylinderGeometry(0.06, 0.26, 0.6, 8, 1, true).rotateZ((s * Math.PI) / 2).rotateZ(-s * 0.18).translate(s * 0.6, 6.0, 0);
+      this.kit.add(g, m, 0x8a9088);
+      this.kit.add(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 8).rotateZ(Math.PI / 2).translate(s * 0.26, 6.05, 0), m, 0x3a3f3a);
+    }
+  }
+
+  queue(p: Piece): void {
+    const m = this.frame(p);
+    // The sign at the head; five posts and a rope along the wall towards the notice case.
+    this.box(m, 0.06, 2.0, 0.06, 0, 1.0, 0, C.iron);
+    this.box(m, 0.94, 0.64, 0.03, 0, 1.75, 0, 0xf5f2ea);
+    this.face(m, 'queue', 0.9, 0.6, 0, 1.75, -0.017, true, 0.034);
+    const n = 5;
+    for (let i = 1; i <= n; i++) {
+      const x = -i * 1.1;
+      this.cyl(m, 0.025, 0.025, 0.9, x, 0.45, 0, C.brass, 6);
+      this.cyl(m, 0.12, 0.12, 0.04, x, 0.02, 0, C.iron, 8);
+      if (i > 0) this.box(m, 1.1, 0.025, 0.025, x + 0.55, 0.82, 0, C.rope);
+    }
+  }
+
+  deckchair(p: Piece): void {
+    const m = this.frame(p);
+    const colour = [C.red, C.canvasBlue, C.canvasGreen][p.v ?? 0]!;
+    // The frame: two side rails from the front foot up to the back, the back legs, the front bar.
+    const rail = new THREE.Euler(-0.95, 0, 0);
+    for (const s of [-1, 1]) {
+      this.box(m, 0.03, 1.15, 0.04, s * 0.29, 0.48, 0.05, C.woodLight, rail);
+      this.box(m, 0.03, 0.75, 0.04, s * 0.29, 0.33, 0.25, C.woodLight, new THREE.Euler(0.55, 0, 0));
+    }
+    this.box(m, 0.6, 0.03, 0.03, 0, 0.36, -0.3, C.woodLight);
+    // The canvas sling in stripes: colour, white, colour, white, colour.
+    for (let i = 0; i < 5; i++) {
+      this.box(m, 0.11, 1.0, 0.012, -0.22 + i * 0.11, 0.6, 0.08, i % 2 ? C.white : colour, new THREE.Euler(-0.9, 0, 0));
+    }
+  }
+
+  bottles(p: Piece): void {
+    const m = this.frame(p);
+    for (const x of [-0.06, 0.06]) {
+      this.cyl(m, 0.035, 0.03, 0.2, x, 0.1, 0, C.bottle, 6);
+      this.cyl(m, 0.022, 0.022, 0.025, x, 0.212, 0, C.cap, 6);
+    }
+  }
+
+  crabpots(p: Piece): void {
+    const m = this.frame(p);
+    // Withy pots, domed, a mouth on top: two rows, three high in places; a buoy and a coil of rope.
+    const spots: [number, number, number][] = [[-0.7, 0, 0], [0, 0, 0], [0.7, 0, 0], [-0.35, 0.42, 0], [0.35, 0.42, 0], [0, 0.84, 0], [-0.7, 0, 0.7], [0, 0, 0.7]];
+    for (const [x, y, z] of spots) {
+      this.sphere(m, 0.32, 1, 1.25, 1, x, y, z, C.withy, 8, true);
+      this.cyl(m, 0.09, 0.09, 0.05, x, y + 0.4, z, 0x3a2a1a, 6);
+    }
+    this.sphere(m, 0.2, 1, 1, 1, 1.25, 0.2, 0.2, C.buoy, 8);
+    this.kit.add(new THREE.TorusGeometry(0.22, 0.05, 4, 10).rotateX(Math.PI / 2).translate(1.2, 0.05, 0.75), m, 0x8b7a55);
+  }
+
+  nets(p: Piece): void {
+    const m = this.frame(p);
+    // A net drying over a rail between two posts, its corks along the top, and a heap at the foot.
+    for (const s of [-1, 1]) this.box(m, 0.08, 1.6, 0.08, s * 0.9, 0.8, 0, C.wood);
+    this.box(m, 1.9, 0.06, 0.06, 0, 1.6, 0, C.wood);
+    this.box(m, 1.7, 1.25, 0.04, 0, 0.95, -0.03, C.net);
+    this.box(m, 1.7, 1.0, 0.04, 0, 1.0, 0.05, C.net, new THREE.Euler(0.15, 0, 0));
+    for (let i = 0; i < 7; i++) this.box(m, 0.08, 0.06, 0.12, -0.75 + i * 0.25, 1.55, 0, 0xc8a46a);
+    this.sphere(m, 0.5, 1.2, 0.35, 0.8, 0.2, 0.0, -0.5, C.net, 7, true);
+  }
+
+  coal(p: Piece): void {
+    const m = this.frame(p);
+    for (const [x, z, y] of [[-0.45, 0, 0], [0, 0, 0], [0.45, 0, 0], [-0.22, 0.05, 0.42], [0.22, 0.05, 0.42], [0.0, 0.45, 0]] as [number, number, number][]) {
+      this.sphere(m, 0.3, 0.9, 0.85, 0.7, x, 0.25 + y, z, C.sack, 6);
+    }
+    this.sphere(m, 0.35, 1.4, 0.4, 1, 1.0, 0.0, 0.1, C.coal, 6, true);
+  }
+
+  roof(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p, p.h + 0.06).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+    // Lying on the roof, its letters' tops away from the reader, who faces along the piece's bearing.
+    const c = (x: number, y: number) => new THREE.Vector3(x, y, 0).applyMatrix4(m);
+    this.faceAt(f.id, [c(-f.w / 2, -f.h / 2), c(f.w / 2, -f.h / 2), c(f.w / 2, f.h / 2), c(-f.w / 2, f.h / 2)]);
+  }
+
+  piece(p: Piece): void {
+    switch (p.kind) {
+      case 'case':
+      case 'poster':
+      case 'enamel':
+      case 'wallboard':
+        return this.wallFace(p);
+      case 'banner':
+        return this.banner(p);
+      case 'wallflag':
+        return this.wallflag(p);
+      case 'gateway':
+        return this.gateway(p);
+      case 'flag':
+        return this.flag(p, p.v ?? 6);
+      case 'board':
+        return this.board(p);
+      case 'lowsign':
+        return this.lowsign(p);
+      case 'aboard':
+        return this.aboard(p);
+      case 'sentry':
+        return this.sentry(p);
+      case 'barrier':
+        return this.barrier(p);
+      case 'speaker':
+        return this.speaker(p);
+      case 'queue':
+        return this.queue(p);
+      case 'deckchair':
+        return this.deckchair(p);
+      case 'bottles':
+        return this.bottles(p);
+      case 'crabpots':
+        return this.crabpots(p);
+      case 'nets':
+        return this.nets(p);
+      case 'coal':
+        return this.coal(p);
+      case 'bike':
+        return this.bike(this.frame(p), 0, 0, 0.3, 0, 0, false, 'bike-plate');
+      case 'roof':
+        return this.roof(p);
+    }
+  }
+}
+
+/** The painted faces as one mesh on the atlas. A face id `flag#i/n` takes the i-th of n vertical strips of the flag. */
+function facesMesh(quads: readonly Quad[], slots: Map<string, Slot> | undefined, height: number, map: THREE.Texture | null): THREE.Mesh {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  const nrm = new THREE.Vector3();
+  for (const q of quads) {
+    const [base, part] = q.face.split('#') as [string, string | undefined];
+    const sl = slots?.get(base);
+    let u0 = 0;
+    let u1 = 0;
+    let v0 = 0;
+    let v1 = 0;
+    if (sl) {
+      u0 = sl.x / 2048;
+      u1 = (sl.x + sl.w) / 2048;
+      v1 = 1 - sl.y / height;
+      v0 = 1 - (sl.y + sl.h) / height;
+      if (part) {
+        const [si, sn, rev] = part.split('/');
+        const du = (u1 - u0) / Number(sn);
+        u0 = u0 + du * Number(si);
+        u1 = u0 + du;
+        // A strip seen from the back keeps its texels where they are on the cloth.
+        if (rev) [u0, u1] = [u1, u0];
+      }
+      // Half a texel in, so a slot never samples its neighbour.
+      const hu = (u1 > u0 ? 0.5 : -0.5) / 2048;
+      const hv = 0.5 / height;
+      u0 += hu;
+      u1 -= hu;
+      v0 += hv;
+      v1 -= hv;
+    }
+    const [a, b, c, d] = q.c;
+    e1.subVectors(b, a);
+    e2.subVectors(d, a);
+    nrm.crossVectors(e1, e2).normalize();
+    const verts: [THREE.Vector3, number, number][] = [
+      [a, u0, v0],
+      [b, u1, v0],
+      [c, u1, v1],
+      [a, u0, v0],
+      [c, u1, v1],
+      [d, u0, v1],
+    ];
+    for (const [v, uu, vv] of verts) {
+      pos.push(v.x, v.y, v.z);
+      nor.push(nrm.x, nrm.y, nrm.z);
+      uv.push(uu, vv);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeBoundingSphere();
+  const mat = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.75, envMapIntensity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'dressing-faces';
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function buildDressing(input: DressingInput): Dressing {
+  const stand = (e: number, n: number) => Math.max(input.ground(e, n), input.surfaceAt?.(e, n) ?? -Infinity);
+  const plan = planDressing({ buildings: input.buildings, roads: input.roads, stand });
+  const low = input.low ?? false;
+  const b = new Builder(low);
+  const pieces = plan.pieces.filter((p) => !(low && (p.fine || p.kind === 'bottles')));
+  for (const p of pieces) b.piece(p);
+
+  const used = new Set<string>(b.quads.map((q) => q.face.split('#')[0]!));
+  const faces: Face[] = FACES.filter((f) => used.has(f.id));
+  const atlas = paintAtlas(faces);
+  let map: THREE.Texture | null = null;
+  if (atlas) {
+    map = new THREE.CanvasTexture(atlas.canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    map.generateMipmaps = true;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+  }
+  const group = new THREE.Group();
+  group.name = 'dressing';
+  const solid = b.kit.mesh('dressing-things');
+  group.add(solid);
+  const lettering = facesMesh(b.quads, atlas?.slots, atlas?.height ?? 2048, map);
+  group.add(lettering);
+  const triangles = Math.round(solid.geometry.getAttribute('position').count / 3 + lettering.geometry.getAttribute('position').count / 3);
+  const stats = { pieces: pieces.length, faces: b.quads.length, triangles, missed: plan.missed.length, atlas: atlas?.height ?? 0 };
+  group.userData.stats = stats;
+  return { group, stats };
+}
