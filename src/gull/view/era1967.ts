@@ -89,9 +89,11 @@ export const MODERN_STATIONS = new Set(['Greenway Halt']);
  * Whether a building of today's data was not there in June 1967: by name, by name and place, or by area (ground that
  * was something else then: src/render/layout67/plan.ts AREAS, docs/1967/layout.md).
  */
-export function modernBuilding(b: DartFeatures['buildings'][number]): boolean {
+export function modernBuilding(b: DartFeatures['buildings'][number], numbering = false): boolean {
   const [e, n] = centre(b.r as [number, number][]);
-  if (clearedAt(e, n, 'buildings')) return true;
+  const area = clearedAt(e, n, 'buildings');
+  // For the numbering, an area marked keepNumbers removes nothing (features1967).
+  if (area && !(numbering && area.keepNumbers)) return true;
   if (!b.n) return false;
   if (MODERN_BUILDINGS.has(b.n)) return true;
   return MODERN_AT.some((m) => m.name === b.n && Math.hypot(e - m.e, n - m.n) < m.r);
@@ -127,7 +129,16 @@ export function roads1967(d: RoadsData): RoadsData {
 export function features1967(f: DartFeatures): DartFeatures {
   // The piers, landings and ferries of 1967: src/gull/view/river1967.ts.
   const piers = piers1967(f.piers);
-  const modern = modernBuilding;
+  // Each building carries a number (k) that seeds its front, shop and chimneys (src/render/dart.ts). It is the place
+  // the building had in the list when the town's looks were settled, so a building taken out since (an area marked
+  // keepNumbers) leaves a gap in the numbers and every other house as it was.
+  const kept: DartFeatures['buildings'] = [];
+  let numbered = 0;
+  for (const b of f.buildings) {
+    if (modernBuilding(b, true)) continue;
+    const k = numbered++;
+    if (!modernBuilding(b)) kept.push({ ...b, k });
+  }
   const moorings = f.moorings.filter((m, i) => {
     const keep = m.k === 'motor' ? MOORINGS_KEPT * 0.4 : MOORINGS_KEPT;
     return hash01(i) < keep;
@@ -137,8 +148,8 @@ export function features1967(f: DartFeatures): DartFeatures {
     // Today's buildings that stood in 1967, then those of 1967 that today's data lacks (appended, so indices hold).
     // Sandquay's hotel, sheds and engine house of 1967 after them (src/render/sandquay67/plan.ts).
     buildings: [
-      ...f.buildings.filter((b) => !modern(b)),
-      ...[...BUILDINGS_1967, ...SANDQUAY_BUILDINGS].map(({ r, b, e, t, s, d, n, c }) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c })),
+      ...kept,
+      ...[...BUILDINGS_1967, ...SANDQUAY_BUILDINGS].map(({ r, b, e, t, s, d, n, c }, i) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c, k: numbered + i })),
     ],
     piers,
     marinas: [],

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { M4 } from '../../src/gull/game/m4';
-import { modernBuilding, roads1967 } from '../../src/gull/view/era1967';
+import { features1967, modernBuilding, roads1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { AREAS, inside } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
@@ -26,6 +26,35 @@ function toSegment(e: number, n: number, a: readonly [number, number], b: readon
 }
 
 describe('Sandquay in 1967', () => {
+  it('leaves every other building its number, so the town keeps its fronts, shops and chimneys', () => {
+    // A building's look is seeded by its number (src/render/dart.ts). The two buildings taken out here leave a gap;
+    // were the rest renumbered, 2,171 houses would change their chimneys and the baked roofs under the perches.
+    const area = AREAS.find((a) => a.id === 'sandquay')!;
+    const was = new Map<unknown, number>();
+    let n = 0;
+    for (const b of today.buildings) {
+      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r))) continue;
+      was.set(b.r, n++);
+    }
+    // The numbers were settled at this count. A new rule that removes a building must not lower it: mark the area
+    // keepNumbers (src/render/layout67/plan.ts), or have modernBuilding(b, true) pass the building over.
+    expect(n).toBe(5315);
+    expect(today.buildings.filter((b) => !modernBuilding(b, true)).length).toBe(5315);
+    const f = features1967(today);
+    const seen = new Set<number>();
+    let moved = 0;
+    f.buildings.forEach((b, i) => {
+      expect(b.k).toBeDefined();
+      expect(seen.has(b.k!)).toBe(false);
+      seen.add(b.k!);
+      if (was.has(b.r)) expect(b.k).toBe(was.get(b.r));
+      if (b.k !== i) moved++;
+    });
+    expect(f.buildings.length).toBe(5313 + f.buildings.filter((b) => !was.has(b.r)).length);
+    // Every building listed after the two removed ones sits one or two places up the list, with its number unchanged.
+    expect(moved).toBeGreaterThan(2000);
+  });
+
   it('takes away today’s terrace and the block beside it, and nothing else', () => {
     const area = AREAS.find((a) => a.id === 'sandquay')!;
     const gone = today.buildings.filter((b) => inside(area.ring, ...centre(b.r)));

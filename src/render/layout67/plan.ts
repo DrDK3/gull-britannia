@@ -31,6 +31,12 @@ export interface Area {
   buildings?: boolean;
   /** Remove today's minor roads that lie mostly inside (default true). */
   roads?: boolean;
+  /**
+   * An area drawn after the town's looks were settled: the buildings it removes still take their number, so every
+   * other house keeps its front, its shop and its chimneys (src/gull/view/era1967.ts features1967). Set it on any
+   * area added from now on.
+   */
+  keepNumbers?: boolean;
 }
 
 export const AREAS: readonly Area[] = [
@@ -156,6 +162,7 @@ export const AREAS: readonly Area[] = [
     source: 'dartmarina.com/history (full page); Devon Historic Coastal and Market Towns Survey; OS 1:10,560 sheet, about 1960 (NLS tiles); docs/1967/sandquay.md',
     confidence: 'medium',
     roads: false,
+    keepNumbers: true,
   },
 ];
 

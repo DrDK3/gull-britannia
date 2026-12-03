@@ -72,6 +72,8 @@ export interface Footprint {
   d?: number | null;
   e?: number | null;
   c?: string | null;
+  /** The number that seeds the building's look (src/render/dart.ts); its place in the list if absent. */
+  k?: number | null;
 }
 
 export interface PlanInput {
@@ -112,7 +114,7 @@ export class Town {
     this.fp = input.buildings.map((b, i) => {
       const es = b.r.map((p) => p[0]);
       const ns = b.r.map((p) => p[1]);
-      return { ring: b.r, e0: Math.min(...es), e1: Math.max(...es), n0: Math.min(...ns), n1: Math.max(...ns), b: b.b, t: b.t, src: b, idx: i };
+      return { ring: b.r, e0: Math.min(...es), e1: Math.max(...es), n0: Math.min(...ns), n1: Math.max(...ns), b: b.b, t: b.t, src: b, idx: b.k ?? i };
     });
     this.segs = [];
     for (const r of input.roads) {
