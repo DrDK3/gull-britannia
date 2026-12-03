@@ -151,14 +151,17 @@ export function broadleafShape(near: boolean, close = false): THREE.BufferGeomet
   const centre = new THREE.Vector3(0, 0.62, 0);
   if (near) {
     const fork = new THREE.Vector3(0, 0.36, 0);
-    // Gull Britannia (agent trees): a rounder trunk (seven sides, smooth normals) that flares into its roots at the
-    // ground, and four-sided limbs: a six-sided prism showed at 5 m.
-    const foot = new THREE.Vector3(0, 0.08, 0);
-    b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.085, 0.046, 7);
-    b.limb(foot, fork, 0.046, 0.034, 7);
+    if (close) {
+      // Gull Britannia (agent trees): close to, a rounder trunk (seven sides, smooth normals) that flares into its
+      // roots at the ground, and four-sided limbs (a five-sided prism showed at 5 m). The near form keeps the old,
+      // cheaper ones: there are thousands of them, and from 50 m the difference is under a pixel.
+      const foot = new THREE.Vector3(0, 0.08, 0);
+      b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.085, 0.046, 7);
+      b.limb(foot, fork, 0.046, 0.034, 7);
+    } else b.limb(new THREE.Vector3(0, -0.05, 0), fork, 0.045, 0.034, 5);
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.4;
-      b.limb(fork, new THREE.Vector3(Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2), 0.03, 0.012, 4);
+      b.limb(fork, new THREE.Vector3(Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2), 0.03, 0.012, close ? 4 : 3);
     }
     const lobes: Lobe[] = [];
     for (let k = 0; k < 5; k++) {
@@ -192,12 +195,12 @@ export function broadleafShape(near: boolean, close = false): THREE.BufferGeomet
 export function coniferShape(near: boolean, close = false): THREE.BufferGeometry {
   const b = new Builder();
   const centre = new THREE.Vector3(0, 0.78, 0);
-  if (near) {
-    // Gull Britannia (agent trees): a rounder trunk flaring into its roots.
+  if (close) {
+    // Gull Britannia (agent trees): close to, a rounder trunk flaring into its roots.
     const foot = new THREE.Vector3(0, 0.07, 0);
     b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.07, 0.038, 6);
     b.limb(foot, new THREE.Vector3(0, 0.84, 0), 0.038, 0.02, 6);
-  } else b.limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.84, 0), 0.04, 0.02, 3);
+  } else b.limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.84, 0), 0.04, 0.02, near ? 5 : 3);
   const lobes: Lobe[] = near
     ? [
         { c: [0.2, 0.7, 0.05], r: 0.2, sy: 0.5 },

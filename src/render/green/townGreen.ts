@@ -126,19 +126,52 @@ function sheepShape(): THREE.BufferGeometry {
  * bank on a side slope never shows its foot.
  */
 function hedgeShape(): THREE.BufferGeometry {
-  // A box cut in four along x whose top is drawn in to `top` of its width (a bank's or a hedge's battered sides).
-  const battered = (w: number, h: number, d: number, y0: number, top: number) => {
-    const g = new THREE.BoxGeometry(w, h, d, 4, 1, 1).translate(0.5, y0 + h / 2, 0);
-    const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 + h / 2) p.setZ(i, p.getZ(i) * top);
-    g.computeVertexNormals();
-    return g;
+  // A prism along x (-0.03…1.03, cut in four) over a convex cross-section of (z, y) points, one colour per side; no
+  // floor (it is under the ground), the ends closed.
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  const prism = (section: [number, number][], colours: number[]) => {
+    const xs = [-0.03, 0.235, 0.5, 0.765, 1.03];
+    for (let k = 0; k < section.length - 1; k++) {
+      const [z0, y0] = section[k]!;
+      const [z1, y1] = section[k + 1]!;
+      // Outward normal of the side from (z0, y0) to (z1, y1), the section running clockwise seen from +x.
+      const len = Math.hypot(z1 - z0, y1 - y0);
+      const nz = (y1 - y0) / len;
+      const ny = -(z1 - z0) / len;
+      c.setHex(colours[k]!, THREE.SRGBColorSpace);
+      for (let i = 0; i < 4; i++) {
+        const xa = xs[i]!;
+        const xb = xs[i + 1]!;
+        for (const [x, z, y] of [[xa, z0, y0], [xb, z1, y1], [xa, z1, y1], [xa, z0, y0], [xb, z0, y0], [xb, z1, y1]] as const) {
+          pos.push(x, y, z);
+          nor.push(0, ny, nz);
+          col.push(c.r, c.g, c.b);
+        }
+      }
+    }
+    c.setHex(colours[colours.length - 1]!, THREE.SRGBColorSpace);
+    for (const [x, sx] of [[xs[0]!, -1], [xs[4]!, 1]] as const) {
+      for (let k = 1; k < section.length - 1; k++) {
+        const tri = sx > 0 ? [section[0]!, section[k + 1]!, section[k]!] : [section[0]!, section[k]!, section[k + 1]!];
+        for (const [z, y] of tri) {
+          pos.push(x, y, z);
+          nor.push(sx, 0, 0);
+          col.push(c.r, c.g, c.b);
+        }
+      }
+    }
   };
-  return merge([
-    [battered(1.06, 1.15, 2.6, -0.55, 0.6), 0x56603a],
-    [battered(1.05, 1.25, 1.5, 0.5, 0.86), 0x2e4120],
-    [battered(1.04, 0.32, 1.25, 1.72, 0.6), 0x3a5228],
-  ]);
+  // The bank, battered, from half a metre below the ground; the hedge on it, rounded over the top.
+  prism([[1.3, -0.55], [0.78, 0.6], [-0.78, 0.6], [-1.3, -0.55]], [0x56603a, 0x5e6a40, 0x56603a, 0x4e5834]);
+  prism([[0.75, 0.5], [0.66, 1.72], [0.38, 2.04], [-0.38, 2.04], [-0.66, 1.72], [-0.75, 0.5]], [0x2e4120, 0x3a5228, 0x3e562a, 0x3a5228, 0x2e4120, 0x2a3a1c]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
 }
 
 function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number) => number): THREE.InstancedMesh {

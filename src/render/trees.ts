@@ -101,7 +101,7 @@ export class Woodland {
    * shader). It casts no shadow of its own: the near form, the same clumps, still casts each tree's.
    */
   private readonly closeMaterial = treeMaterial(this.uniforms, true);
-  private close?: { broad: THREE.InstancedMesh; conifer: THREE.InstancedMesh; at: THREE.Vector3 };
+  private readonly close: { broad: THREE.InstancedMesh; conifer: THREE.InstancedMesh; at: THREE.Vector3; filled: boolean };
   private readonly depthMaterial = treeDepthMaterial(this.uniforms);
   private readonly geo = { broadNear: broadleafShape(true), broadFar: broadleafShape(false), coniferNear: coniferShape(true), coniferFar: coniferShape(false) };
   private readonly built = new Set<Chunk>();
@@ -138,6 +138,22 @@ export class Woodland {
     // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
     this.green = buildTownGreen(input, (e, n) => this.pixel(e, n));
     this.group.add(this.green.group);
+    // Gull Britannia (agent trees): the close form, made now (empty, hidden) so the loading screen compiles its shader.
+    const make = (geo: THREE.BufferGeometry) => {
+      // The sprays reach past the clumps (they are spread in the vertex shader): room for them in the culling.
+      geo.boundingSphere!.radius *= 1.3;
+      const m = new THREE.InstancedMesh(geo, this.closeMaterial, Woodland.CLOSE_MAX);
+      m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(Woodland.CLOSE_MAX), 1));
+      m.setColorAt(0, new THREE.Color(1, 1, 1));
+      m.count = 0;
+      m.visible = false;
+      m.receiveShadow = true;
+      m.castShadow = false;
+      m.name = 'woodland-close';
+      this.group.add(m);
+      return m;
+    };
+    this.close = { broad: make(broadleafShape(true, true)), conifer: make(coniferShape(true, true)), at: new THREE.Vector3(), filled: false };
   }
 
   /** The drape's pixel (sRGB 0–255) at (e, n), or undefined off the picture. */
@@ -332,24 +348,9 @@ export class Woodland {
    */
   private updateClose(camera: THREE.Camera): void {
     const eye = this.group.worldToLocal(camera.position.clone());
-    if (this.close && this.close.at.distanceToSquared(eye) < 16) return;
-    if (!this.close) {
-      const make = (geo: THREE.BufferGeometry) => {
-        // The sprays reach past the clumps (they are spread in the vertex shader): room for them in the culling.
-        geo.boundingSphere!.radius *= 1.3;
-        const m = new THREE.InstancedMesh(geo, this.closeMaterial, Woodland.CLOSE_MAX);
-        m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(Woodland.CLOSE_MAX), 1));
-        m.setColorAt(0, new THREE.Color(1, 1, 1));
-        m.count = 0;
-        m.receiveShadow = true;
-        m.castShadow = false;
-        m.name = 'woodland-close';
-        this.group.add(m);
-        return m;
-      };
-      this.close = { broad: make(broadleafShape(true, true)), conifer: make(coniferShape(true, true)), at: new THREE.Vector3() };
-    }
     const cl = this.close;
+    if (cl.filled && cl.at.distanceToSquared(eye) < 16) return;
+    cl.filled = true;
     cl.at.copy(eye);
     // A little wider on the CPU than the shader's sphere, so a tree on its edge is never left out of both.
     const r = CLOSE_M + 2;

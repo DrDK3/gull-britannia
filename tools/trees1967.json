@@ -27,7 +27,7 @@
   "shot": "t4_avenue_gardens"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-440, 275, 6, -510, 287, 4)",
+  "eval": "S.g.frozen=false; S.camG(-455, 300, 6, -500, 286, 4)",
   "wait": 7000,
   "shot": "t5_hill_street"
  },
