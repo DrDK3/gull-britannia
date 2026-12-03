@@ -438,6 +438,7 @@ function suite() {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  require('./lib.cjs').watchShaders(page, errors);
   await page.goto(url);
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 360000, polling: 1000 });
   const screen = await page.evaluate(() => window.__gull.game.state.screen);

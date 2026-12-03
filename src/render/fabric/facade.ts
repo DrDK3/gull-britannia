@@ -250,15 +250,18 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float dist = length(cameraPosition - vBWorld);
           float detail = 1.0 - smoothstep(90.0, 260.0, dist);
           if (fin > 1.5 && fin < 2.5) {
-            // Coursed rubble: stones about 0.45 by 0.24 m, each its own tone, lighter mortar.
-            // Irregular: each course its own height scale and stone length, the joints wavering.
-            float rowK = floor(storeyY / 0.24);
+            // Local shale rubble: thin stones, about 0.34 by 0.14 m, laid roughly to courses, close in tone, in a
+            // lighter lime mortar. (At 0.45 by 0.24 m with a wide range of tones it read as toy blocks from the air.)
+            // Irregular: each course its own stone length, the joints wavering.
+            float rowK = floor(storeyY / 0.14);
             float stretch = 0.6 + 0.8 * bHash(vec2(rowK, seed + 3.0));
-            vec2 rp = vec2(vWall.x * stretch + 0.35 * bNoise(vec2(storeyY * 4.0, vWall.x * 0.5)), storeyY + 0.05 * bNoise(vec2(vWall.x * 3.0, 7.0)));
-            vec3 c = courses(rp, 0.42, 0.24, 0.09);
+            vec2 rp = vec2(vWall.x * stretch + 0.3 * bNoise(vec2(storeyY * 6.0, vWall.x * 0.5)), storeyY + 0.04 * bNoise(vec2(vWall.x * 3.0, 7.0)));
+            vec3 c = courses(rp, 0.34, 0.14, 0.12);
             float tone = bHash(c.yz + seed);
-            vec3 stone = base * (0.84 + 0.28 * tone) * mix(vec3(1.0), vec3(1.05, 1.0, 0.92), step(0.72, bHash(c.zy)));
-            diffuseColor.rgb = mix(stone, base * 1.12, c.x * 0.5);
+            // Broad weathering over several stones carries more of the variation than any one stone does.
+            float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
+            vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
+            diffuseColor.rgb = mix(stone, base * 1.14, c.x * 0.45);
           } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && storeyY > ${S} - 0.05)) {
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.

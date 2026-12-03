@@ -14,6 +14,22 @@ async function launch() {
   }
 }
 
+/**
+ * A shader that does not compile leaves its meshes undrawn (a town with no houses) and nothing else fails: the page
+ * only warns. The first such warning counts as a page error. A good build gives none.
+ */
+function watchShaders(page, errors) {
+  let seen = false;
+  page.on('console', (m) => {
+    if (seen) return;
+    const t = m.text();
+    if (/Shader Error|program not valid|VALIDATE_STATUS false/i.test(t)) {
+      seen = true;
+      errors.push(`a shader did not compile: ${t.slice(0, 200)}`);
+    }
+  });
+}
+
 /** Open the game and wait for its title screen. */
 async function openGame(browser, url, viewport = { width: 800, height: 450 }, query = '') {
   // In a context of its own (axe opens a second page beside the one it checks, which the default context forbids).
@@ -21,6 +37,7 @@ async function openGame(browser, url, viewport = { width: 800, height: 450 }, qu
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  watchShaders(page, errors);
   const t0 = Date.now();
   await page.goto(url + query);
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 360000, polling: 100 });
@@ -208,4 +225,4 @@ const sheetIs = (page, kind) =>
     15000,
   );
 
-module.exports = { launch, openGame, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };
+module.exports = { launch, openGame, watchShaders, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };

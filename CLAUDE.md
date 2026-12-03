@@ -57,6 +57,9 @@ The simulation runs at a fixed 60 Hz; the view draws between steps. A mission qu
 - **Messages run on the frame clock.** When a script steps the game (`game.frozen = true`), toasts and radio lines do not advance.
 - **The camera collides with the height grid.** Check any new perch from the chase camera, not just in a test.
 - **Vendored code has its own lint rules** (`src/sim` must stay pure).
+- **A shader that does not compile fails silently.** Its meshes are simply not drawn (a town with no houses) and the page only warns "program not valid". GLSL ES 3 reserves ordinary words (`patch`, `sample`, `filter`, `input`, `output`, `common`, `active`): do not name a variable so. Look at a picture after any shader edit; the browser suites now fail on that warning (`watchShaders` in `tests/e2e/lib.cjs`).
+- **The built game is served at the root.** `npx vite preview --port <yours>` and open `http://127.0.0.1:<port>/`. Under `/gull-britannia/` the page loads but its scripts do not, and it sits on "Opening the file…" for ever.
+- **After a bake, run `npm test` again.** The wind reads the baked roofs, so the scripted flights in `tests/gull/m*pilot.ts` shift with them.
 
 ## Working in parallel
 

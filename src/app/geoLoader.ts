@@ -85,7 +85,8 @@ export interface DartData {
   manifest?: ManifestFull;
   geo?: DartGeo;
   features?: DartFeatures;
-  drape?: ImageBitmap | HTMLImageElement;
+  // handoff: (layout) a canvas too: Gull Britannia repaints the 1967 ground over it (src/render/layout67/ground.ts).
+  drape?: ImageBitmap | HTMLImageElement | HTMLCanvasElement;
   /** Town ground (m ODN), row-major from the south-west, when the data has it. */
   town?: { spec: TownGridSpec; values: Float32Array };
   minimapUrl?: string;

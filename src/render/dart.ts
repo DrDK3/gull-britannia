@@ -1,6 +1,8 @@
 import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
+import { buildLayout67 } from './layout67'; // handoff: (layout)
+import { treelessAt } from './layout67/plan'; // handoff: (layout)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -162,6 +164,8 @@ export class DartScene {
   private readonly maskDistance?: (e: number, n: number) => number;
   // Gull Britannia: public, so the game can make the trees solid.
   readonly woodland?: Woodland;
+  // Gull Britannia: the 1967 roofscape, kept so that its aerials can follow the light.
+  private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
   private pontoons?: Pontoons;
@@ -291,7 +295,10 @@ export class DartScene {
         drape: input.manifest.drape,
         groundAt: (e, n) => this.groundAt(e, n),
         buildings: f?.buildings.map((b) => b.r),
-        onRoad: roads ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined : (e, n) => rdycPlatformAt(e, n) !== undefined,
+        // handoff: (layout) in 1967, no garden trees on the yards and fields of src/render/layout67/plan.ts.
+        onRoad: roads
+          ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
+          : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         towns: TOWNS,
         bare: this.coastBare,
       });
@@ -562,6 +569,7 @@ export class DartScene {
     const kit = new Kit();
     // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
     const roofscape = new Roofscape(this.input.detail === 'low');
+    this.roofscape = roofscape;
     // Where the data's outlines overlap (23 pairs: the College Chapel lies wholly inside BRNC's; arcades and annexes
     // in Dartmouth), the hidden building or wall is left out. Drawn, two surfaces in one place take turns to show as
     // the view moves (owner, 11 Nov 2026: "flickering on BRNC").
@@ -939,6 +947,15 @@ export class DartScene {
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
       this.fixed.add(buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground: (e, n) => this.groundAt(e, n), train: true }).group);
+      // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
+      this.fixed.add(
+        buildLayout67({
+          ground: (e, n) => this.groundAt(e, n),
+          detail: this.input.detail,
+          free: (e, n) => this.roadNet?.surfaceAt(e, n) === undefined,
+          buildings: this.input.features?.buildings.map((b) => b.r),
+        }).group,
+      );
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.
@@ -990,6 +1007,8 @@ export class DartScene {
     this.daylight = day;
     const x = Math.min(1, Math.max(0, (0.55 - day) / 0.4));
     this.buildingUniforms.uNight.value = x * x * (3 - 2 * x);
+    // Gull Britannia: the aerials' unlit lines go dark with the town.
+    this.roofscape?.setNight(x * x * (3 - 2 * x));
     this.club?.setNight(x * x * (3 - 2 * x));
     this.royalDart?.setNight(x * x * (3 - 2 * x));
   }

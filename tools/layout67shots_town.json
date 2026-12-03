@@ -1,0 +1,25 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, info() { const r = g.view.renderer.info.render; return r.calls + ' calls ' + r.triangles + ' tris'; } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-950, 420, 210], [-950, 575, 110])",
+  "wait": 6000,
+  "shot": "t1_mountboone"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-540, 600, 160], [-850, 620, 80])",
+  "wait": 6000,
+  "shot": "t2_valley"
+ },
+ {
+  "eval": "S.info()"
+ }
+]
