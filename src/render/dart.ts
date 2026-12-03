@@ -52,6 +52,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
+import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
 import { WHARF_RAILS } from './ground67/areas';
@@ -315,10 +316,17 @@ export class DartScene {
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         towns: TOWNS,
         bare: this.coastBare,
+        blocks: input.detail !== 'low', // Gull Britannia (agent budget): blocks only with the cascades (src/render/trees.ts)
       });
       this.fixed.add(this.woodland.group);
     }
+    // Gull Britannia (agent budget): the merged whole-town meshes cut into tiles, so that each pass (the view, each
+    // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
+    this.tiled = tileLargeMeshes(this.fixed);
   }
+
+  /** Gull Britannia (agent budget): the meshes cut into tiles (name → tiles), for the budget tool. */
+  readonly tiled: Record<string, number>;
 
   // ------------------------------------------------------------------ terrain
 
@@ -1298,13 +1306,10 @@ export class DartScene {
   /** MS1–MS5 and Mosaique on MS1–MS2, with their labels (positions: src/sim/env/shipBuoys.ts, estimates). */
   private buildShipBuoys(): void {
     // Gull Britannia: in 1967 the ship buoys are tarred black drums (yellow is today's paint; a coaster lies on two of them).
-    this.shipBuoys = new ShipBuoysView(this.input.era === '1967' ? 0x232527 : undefined);
+    // Gull Britannia: no superyacht in 1967 (the buoys stay); she is not built at all (agent budget).
+    this.shipBuoys = new ShipBuoysView(this.input.era === '1967' ? 0x232527 : undefined, this.input.era !== '1967');
     this.floating.add(this.shipBuoys.group);
-    // Gull Britannia: no superyacht in 1967 (the buoys stay).
     if (this.input.era === '1967') {
-      this.shipBuoys.yacht.visible = false;
-      const lines = this.shipBuoys.group.getObjectByName('mosaique-lines');
-      if (lines) lines.visible = false;
       for (const b of SHIP_BUOYS) {
         const lab = makeLabel(`${b.id} ship buoy`, '#ffe9a8');
         lab.position.set(b.e, 4, -b.n);

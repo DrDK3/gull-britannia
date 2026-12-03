@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Batches } from './batch'; // Gull Britannia (agent budget)
 import { Kit as LKit } from './landmarks';
 import { Kit, VMAT, hull, place } from './vessels';
 import type { QuayWall } from '../sim/env/quays';
@@ -151,6 +152,7 @@ export class Boatfloat {
   readonly fixed = new THREE.Group();
   readonly floating = new THREE.Group();
   private readonly slots: Slot[] = [];
+  private readonly batches: Batches;
 
   constructor(walls: readonly QuayWall[], riverWalls: readonly QuayWall[], ground: (e: number, n: number) => number) {
     this.fixed.name = 'boatfloat';
@@ -205,12 +207,16 @@ export class Boatfloat {
           const obj = smallBoat(k);
           obj.position.set(be, 0, -bn);
           obj.rotation.y = -heading;
-          this.floating.add(obj);
+          // Gull Britannia (agent budget): drawn through one batch per material (below), not added one by one.
           this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012), length: spec.length, beam: spec.beam });
           k++;
         }
       }
     }
+    // Gull Britannia (agent budget): the boats in a batch per material, two draw calls instead of one or two each.
+    this.batches = new Batches(this.slots.map((s) => s.obj), 'boatfloat-boats');
+    this.floating.add(this.batches.group);
+    this.placeBoats();
     this.fixed.add(kit.mesh('boatfloat-rails'));
     // The arch: on the river wall and on the basin's, a dark opening under a ring of lighter stone.
     for (const [which, at] of [['river', BOATFLOAT_ARCH.river], ['basin', BOATFLOAT_ARCH.basin]] as const) {
@@ -221,12 +227,26 @@ export class Boatfloat {
 
   /** The tide (m ODN): the boats float on it, or lie on the mud when it has gone. */
   update(waterLevel: number): void {
+    // Gull Britannia (agent budget): only when the tide has moved (the batches are placed again then).
+    if (Math.abs(waterLevel - this.level) < 1e-4) return;
+    this.level = waterLevel;
     for (const s of this.slots) {
       const dry = s.bed + 0.25 - waterLevel;
       s.obj.position.y = Math.max(0, dry);
       // Gull Britannia: on the mud a boat lies a little over on her bilge (afloat she is upright).
       s.obj.rotation.z = dry > 0 ? Math.min(1, dry / 0.4) * s.heel : 0;
     }
+    this.placeBoats();
+  }
+
+  private level = NaN;
+
+  private placeBoats(): void {
+    this.slots.forEach((s, i) => {
+      s.obj.updateMatrix();
+      this.batches.place(i, s.obj.matrix);
+    });
+    this.batches.finish();
   }
 
   get boats(): number {

@@ -283,6 +283,8 @@ export class GullScene {
     this.applyPixelRatio();
     this.water.setDetail(g.water);
     this.reflection.quality = g.water === 'high' ? g.reflections : 'off';
+    // Casters seen only in the water's mirror keep their shadows while it is drawn (src/render/shadowCull.ts).
+    this.sun.mirrored = this.reflection.quality !== 'off';
     this.water.setReflection(this.reflection.quality === 'off' ? null : this.reflection.target.texture, this.reflection.matrix);
     this.applyWeather();
   }

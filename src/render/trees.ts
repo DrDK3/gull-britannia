@@ -32,6 +32,11 @@ export interface WoodlandInput {
   towns?: readonly { eMin: number; eMax: number; nMin: number; nMax: number }[];
   /** Bare ground where no tree grows: the cliffs' rock and the open coast (src/sim/env/coastRocks.ts). */
   bare?: (e: number, n: number) => boolean;
+  /**
+   * Gull Britannia (agent budget): near chunks in blocks (default true). Worth it with three shadow cascades, which then
+   * draw only the blocks whose shadows they need; with one map round the gull (Performance) it only adds draw calls.
+   */
+  blocks?: boolean;
 }
 
 const CHUNK = 400;
@@ -57,7 +62,28 @@ interface Chunk {
   ce: number;
   cn: number;
   trees: TreeList;
-  meshes?: { near: boolean; broad: THREE.InstancedMesh; conifer: THREE.InstancedMesh };
+  // Gull Britannia (agent budget): a list (a near chunk is drawn in blocks).
+  meshes?: { near: boolean; list: THREE.InstancedMesh[] };
+}
+
+/** Gull Britannia (agent budget): side of the blocks a near chunk is drawn in (m). */
+const BLOCK_M = 200;
+
+/** A chunk's trees in blocks of BLOCK_M a side: [broadleaf, conifer] lists per block. */
+function blocks(c: Chunk): [Float32Array, Float32Array][] {
+  const per = Math.ceil(CHUNK / BLOCK_M);
+  const split = (list: Float32Array) => {
+    const out: number[][] = Array.from({ length: per * per }, () => []);
+    for (let o = 0; o < list.length; o += STRIDE) {
+      const i = Math.min(per - 1, Math.max(0, Math.floor((list[o]! - c.ce) / BLOCK_M)));
+      const j = Math.min(per - 1, Math.max(0, Math.floor((list[o + 1]! - c.cn) / BLOCK_M)));
+      for (let k = 0; k < STRIDE; k++) out[j * per + i]!.push(list[o + k]!);
+    }
+    return out.map((a) => Float32Array.from(a));
+  };
+  const b = split(c.trees.broad);
+  const f = split(c.trees.conifer);
+  return b.map((x, k) => [x, f[k]!]);
 }
 
 const STRIDE = 7;
@@ -266,12 +292,15 @@ export class Woodland {
       if (c.meshes && c.meshes.near === near) continue;
       if (c.meshes) this.dropMeshes(c);
       if (!c.trees.broad.length && !c.trees.conifer.length) continue;
-      c.meshes = {
-        near,
-        broad: this.mesh(c.trees.broad, near ? this.geo.broadNear : this.geo.broadFar, false),
-        conifer: this.mesh(c.trees.conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true),
-      };
-      this.group.add(c.meshes.broad, c.meshes.conifer);
+      // Gull Britannia (agent budget): a near chunk in blocks of BLOCK_M a side, each its own mesh, so the view and each
+      // shadow cascade draw only the blocks they see (the same trees); no mesh for an empty list.
+      const list: THREE.InstancedMesh[] = [];
+      for (const [broad, conifer] of near && this.input.blocks !== false ? blocks(c) : [[c.trees.broad, c.trees.conifer] as const]) {
+        if (broad.length) list.push(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar, false));
+        if (conifer.length) list.push(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true));
+      }
+      c.meshes = { near, list };
+      if (list.length) this.group.add(...list);
       this.built.add(c);
     }
     for (const c of [...this.built]) {
@@ -309,11 +338,11 @@ export class Woodland {
 
   private dropMeshes(c: Chunk): void {
     if (!c.meshes) return;
-    this.group.remove(c.meshes.broad, c.meshes.conifer);
-    c.meshes.broad.geometry.dispose();
-    c.meshes.conifer.geometry.dispose();
-    c.meshes.broad.dispose();
-    c.meshes.conifer.dispose();
+    for (const m of c.meshes.list) {
+      this.group.remove(m);
+      m.geometry.dispose();
+      m.dispose();
+    }
     c.meshes = undefined;
   }
 }

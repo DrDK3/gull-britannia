@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSM } from 'three/addons/csm/CSM.js';
+import { shadowCullFrame } from './shadowCull';
 
 /**
  * The sun: its direct light and shadows. On a real graphics card, cascaded shadow maps (three cascades out to
@@ -60,6 +61,13 @@ export class SunLight {
   // Gull Britannia: the single shadow map's half-size (m) and lead along the view.
   private shadowHalf = 10;
   private readonly ahead = new THREE.Vector3();
+  /**
+   * Gull Britannia (agent budget): whether the water mirrors the town (reflection.ts), so that casters seen only in the
+   * mirror keep their shadows (shadowCull.ts). On unless the view says the reflections are off.
+   */
+  mirrored = true;
+  private readonly lightDir = new THREE.Vector3();
+  private readonly cullMaps: { shadow: THREE.LightShadow; near: number; far: number }[] = [];
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -132,6 +140,10 @@ export class SunLight {
       if (this.ahead.lengthSq() > 1e-6) this.ahead.normalize().multiplyScalar(half * 0.35);
       this.single.target.position.copy(focus).add(this.ahead);
       this.single.position.copy(this.single.target.position).addScaledVector(this.direction, 60 + 2 * half);
+      // Gull Britannia (agent budget): only casters whose shadow can fall in the view (shadowCull.ts).
+      this.camera.updateMatrixWorld();
+      if (!this.cullMaps.length) this.cullMaps.push({ shadow: this.single.shadow, near: 0, far: Infinity });
+      shadowCullFrame(this.camera, this.lightDir.copy(this.direction).negate(), this.cullMaps, this.mirrored);
       return;
     }
     this.camera.updateMatrixWorld();
@@ -139,7 +151,28 @@ export class SunLight {
     (this.csm as unknown as { _getExtendedBreaks(t: THREE.Vector2[]): void })._getExtendedBreaks(this.uniforms.CSM_cascades.value);
     this.uniforms.cameraNear.value = this.camera.near;
     this.uniforms.shadowFar.value = Math.min(this.camera.far, MAX_FAR);
+    this.cullCascades();
     this.prepare(this.scene);
+  }
+
+  /**
+   * Gull Britannia (agent budget): the depths each cascade's map is read between, as CSMShader reads them (the cascade's
+   * breaks widened by its fade margin, 0.25 × edge² of the shadow distance either side halved; the last reads on to the
+   * end), with 3% more either way, for the caster culling (shadowCull.ts).
+   */
+  private cullCascades(): void {
+    const csm = this.csm!;
+    const span = this.uniforms.shadowFar.value - this.uniforms.cameraNear.value;
+    const breaks = this.uniforms.CSM_cascades.value;
+    for (let i = 0; i < csm.lights.length; i++) {
+      const x = breaks[i]?.x ?? 0;
+      const y = breaks[i]?.y ?? 1;
+      const m = (this.cullMaps[i] ??= { shadow: csm.lights[i]!.shadow, near: 0, far: Infinity });
+      m.shadow = csm.lights[i]!.shadow;
+      m.near = Math.max(0, (x - 0.125 * x * x) * span * 0.97);
+      m.far = i === csm.lights.length - 1 ? Infinity : (y + 0.125 * y * y) * span * 1.03;
+    }
+    shadowCullFrame(this.camera, this.lightDir.copy(csm.lightDirection).normalize(), this.cullMaps, this.mirrored);
   }
 
   /** Set up any new lit material in `root` for the cascades now (the graphics check's probes, before drawing). */

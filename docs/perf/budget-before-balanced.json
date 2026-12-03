@@ -1,0 +1,11206 @@
+{
+ "preset": "balanced",
+ "url": "http://127.0.0.1:5457/",
+ "when": "2026-12-03T10:01:28.577Z",
+ "views": {
+  "s01_embankment_street": {
+   "passes": {
+    "shadow0": {
+     "calls": 109,
+     "tris": 1522087,
+     "indices": 4566261,
+     "objects": 109
+    },
+    "shadow1": {
+     "calls": 220,
+     "tris": 2536071,
+     "indices": 7608213,
+     "objects": 222
+    },
+    "shadow2": {
+     "calls": 455,
+     "tris": 3843174,
+     "indices": 11529522,
+     "objects": 457
+    },
+    "main": {
+     "calls": 568,
+     "tris": 3385849,
+     "indices": 10210375,
+     "objects": 581
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 27648
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 64512
+     },
+     "shadow2": {
+      "calls": 50,
+      "tris": 460800
+     },
+     "main": {
+      "calls": 50,
+      "tris": 460800
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 12,
+      "tris": 30720
+     },
+     "shadow1": {
+      "calls": 38,
+      "tris": 97280
+     },
+     "shadow2": {
+      "calls": 77,
+      "tris": 177032
+     },
+     "main": {
+      "calls": 38,
+      "tris": 90584
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 27175
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 38115
+     },
+     "shadow2": {
+      "calls": 23,
+      "tris": 57900
+     },
+     "main": {
+      "calls": 21,
+      "tris": 49896
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     },
+     "main": {
+      "calls": 4,
+      "tris": 573
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 4,
+      "tris": 14246
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 10,
+      "tris": 28544
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 109970,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 187972,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 224854,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80546,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 576596
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1138716
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1138716
+     },
+     "main": {
+      "calls": 8,
+      "tris": 642396
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 6,
+      "tris": 66490
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 128466
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 131272
+     },
+     "main": {
+      "calls": 8,
+      "tris": 77714
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "main": {
+      "calls": 12,
+      "tris": 22582
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 28,
+      "tris": 78466,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow1": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow2": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "main": {
+      "calls": 28,
+      "tris": 15486
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "main": {
+      "calls": 15,
+      "tris": 6192
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "main": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "main": {
+      "calls": 11,
+      "tris": 4174
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 19,
+      "tris": 162918
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 16620
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 55790
+     },
+     "main": {
+      "calls": 34,
+      "tris": 99192
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     },
+     "main": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow1": {
+      "calls": 7,
+      "tris": 107640
+     },
+     "shadow2": {
+      "calls": 59,
+      "tris": 745440
+     },
+     "main": {
+      "calls": 34,
+      "tris": 349170
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 6,
+      "tris": 11022
+     },
+     "shadow2": {
+      "calls": 58,
+      "tris": 82346
+     },
+     "main": {
+      "calls": 32,
+      "tris": 37708
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "main": {
+      "calls": 6,
+      "tris": 22593
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "main": {
+      "calls": 65,
+      "tris": 30930
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 27,
+      "tris": 46826,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/ground67-rails": {
+     "main": {
+      "calls": 1,
+      "tris": 840
+     }
+    },
+    "dart-fixed/club-ensign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/club-burgee": {
+     "main": {
+      "calls": 2,
+      "tris": 136
+     }
+    },
+    "dart-fixed/dyc-sign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-floating/mark": {
+     "main": {
+      "calls": 16,
+      "tris": 1408
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 36,
+      "tris": 80372
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "game/~RingGeometry": {
+     "main": {
+      "calls": 2,
+      "tris": 112
+     }
+    }
+   },
+   "info": {
+    "programs": 103,
+    "memory": {
+     "geometries": 989,
+     "textures": 69
+    },
+    "geometries": 1590,
+    "geometryMB": 210.9,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1220,
+    "casters": 768,
+    "drawnMain": 581
+   },
+   "cpu": {
+    "frameMs": 28.3,
+    "jsOutsideRenderMs": 6.2,
+    "renderCallMs": 22.1,
+    "parts": {
+     "missionView.sync": 0,
+     "water.updateField": 0.7,
+     "sun.update": 0.6,
+     "water.update": 0,
+     "dart.update": 3.3,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "s02_boat_float": {
+   "passes": {
+    "shadow0": {
+     "calls": 104,
+     "tris": 1770237,
+     "indices": 5310711,
+     "objects": 104
+    },
+    "shadow1": {
+     "calls": 175,
+     "tris": 2180828,
+     "indices": 6542484,
+     "objects": 175
+    },
+    "shadow2": {
+     "calls": 473,
+     "tris": 4169071,
+     "indices": 12507213,
+     "objects": 475
+    },
+    "main": {
+     "calls": 317,
+     "tris": 3322383,
+     "indices": 10019977,
+     "objects": 331
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 18432
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 73728
+     },
+     "shadow2": {
+      "calls": 60,
+      "tris": 552960
+     },
+     "main": {
+      "calls": 54,
+      "tris": 464480
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 17,
+      "tris": 43520
+     },
+     "shadow1": {
+      "calls": 28,
+      "tris": 71680
+     },
+     "shadow2": {
+      "calls": 66,
+      "tris": 162480
+     },
+     "main": {
+      "calls": 18,
+      "tris": 43920
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 30605
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 36056
+     },
+     "shadow2": {
+      "calls": 26,
+      "tris": 50067
+     },
+     "main": {
+      "calls": 22,
+      "tris": 42392
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 5,
+      "tris": 28200
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 165690,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 196450,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 232652,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 49448,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 724740
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 828516
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1138716
+     },
+     "main": {
+      "calls": 8,
+      "tris": 667588
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 89426
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 100040
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 131272
+     },
+     "main": {
+      "calls": 7,
+      "tris": 82472
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 30090
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 162570
+     },
+     "shadow2": {
+      "calls": 66,
+      "tris": 970860
+     },
+     "main": {
+      "calls": 33,
+      "tris": 537030
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 3498
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 18392
+     },
+     "shadow2": {
+      "calls": 63,
+      "tris": 96338
+     },
+     "main": {
+      "calls": 32,
+      "tris": 50534
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 20560,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 18,
+      "tris": 15466
+     },
+     "shadow1": {
+      "calls": 31,
+      "tris": 29191
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 8,
+      "tris": 6459
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 3,
+      "tris": 154152
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 21420
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 27,
+      "tris": 41590,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 40,
+      "tris": 76856
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 103,
+    "memory": {
+     "geometries": 1016,
+     "textures": 69
+    },
+    "geometries": 1590,
+    "geometryMB": 210.9,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1220,
+    "casters": 768,
+    "drawnMain": 331
+   },
+   "cpu": {
+    "frameMs": 24,
+    "jsOutsideRenderMs": 5.2,
+    "renderCallMs": 18.8,
+    "parts": {
+     "missionView.sync": 0.1,
+     "water.updateField": 0,
+     "sun.update": 0.8,
+     "water.update": 0,
+     "dart.update": 2.1,
+     "view.updateWaterMarks": 0.1
+    }
+   }
+  },
+  "s05_town_roofs_oblique": {
+   "passes": {
+    "shadow0": {
+     "calls": 113,
+     "tris": 1921439,
+     "indices": 5764317,
+     "objects": 113
+    },
+    "shadow1": {
+     "calls": 208,
+     "tris": 2585375,
+     "indices": 7756125,
+     "objects": 208
+    },
+    "shadow2": {
+     "calls": 479,
+     "tris": 4528330,
+     "indices": 13584990,
+     "objects": 481
+    },
+    "main": {
+     "calls": 454,
+     "tris": 3654208,
+     "indices": 11015452,
+     "objects": 465
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 27648
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 73728
+     },
+     "shadow2": {
+      "calls": 63,
+      "tris": 580608
+     },
+     "main": {
+      "calls": 62,
+      "tris": 529912
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 13,
+      "tris": 119808
+     },
+     "shadow1": {
+      "calls": 34,
+      "tris": 313344
+     },
+     "shadow2": {
+      "calls": 69,
+      "tris": 607344
+     },
+     "main": {
+      "calls": 25,
+      "tris": 218160
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 30049
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 37910
+     },
+     "shadow2": {
+      "calls": 25,
+      "tris": 50044
+     },
+     "main": {
+      "calls": 26,
+      "tris": 43448
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 144054,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 196744,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 239776,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 82308,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 802948
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 872508
+     },
+     "shadow2": {
+      "calls": 13,
+      "tris": 1003356
+     },
+     "main": {
+      "calls": 8,
+      "tris": 667588
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 82472
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 107970
+     },
+     "shadow2": {
+      "calls": 13,
+      "tris": 122122
+     },
+     "main": {
+      "calls": 8,
+      "tris": 83204
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 30090
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 211650
+     },
+     "shadow2": {
+      "calls": 65,
+      "tris": 993240
+     },
+     "main": {
+      "calls": 33,
+      "tris": 535350
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 1188
+     },
+     "shadow1": {
+      "calls": 12,
+      "tris": 20042
+     },
+     "shadow2": {
+      "calls": 63,
+      "tris": 97702
+     },
+     "main": {
+      "calls": 33,
+      "tris": 52448
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 19,
+      "tris": 19289
+     },
+     "shadow1": {
+      "calls": 29,
+      "tris": 29077
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 9,
+      "tris": 6461
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 5065
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 21420
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 3,
+      "tris": 154152
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "main": {
+      "calls": 91,
+      "tris": 42588
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 43,
+      "tris": 79904
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 103,
+    "memory": {
+     "geometries": 1026,
+     "textures": 69
+    },
+    "geometries": 1590,
+    "geometryMB": 210.9,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1220,
+    "casters": 768,
+    "drawnMain": 465
+   },
+   "cpu": {
+    "frameMs": 17.1,
+    "jsOutsideRenderMs": 4,
+    "renderCallMs": 13.1,
+    "parts": {
+     "missionView.sync": 0,
+     "water.updateField": 0,
+     "sun.update": 0.8,
+     "water.update": 0,
+     "dart.update": 2.5,
+     "view.updateWaterMarks": 0.1
+    }
+   }
+  },
+  "s06_kingswear_station": {
+   "passes": {
+    "shadow0": {
+     "calls": 119,
+     "tris": 1867298,
+     "indices": 5601894,
+     "objects": 121
+    },
+    "shadow1": {
+     "calls": 235,
+     "tris": 2968872,
+     "indices": 8906616,
+     "objects": 237
+    },
+    "shadow2": {
+     "calls": 422,
+     "tris": 4191736,
+     "indices": 12575208,
+     "objects": 424
+    },
+    "main": {
+     "calls": 417,
+     "tris": 3421521,
+     "indices": 10317391,
+     "objects": 430
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 27648
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 82944
+     },
+     "shadow2": {
+      "calls": 44,
+      "tris": 405504
+     },
+     "main": {
+      "calls": 42,
+      "tris": 361504
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 14,
+      "tris": 129024
+     },
+     "shadow1": {
+      "calls": 39,
+      "tris": 308016
+     },
+     "shadow2": {
+      "calls": 72,
+      "tris": 586440
+     },
+     "main": {
+      "calls": 25,
+      "tris": 187560
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 26272
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 24938
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 26548
+     },
+     "shadow2": {
+      "calls": 22,
+      "tris": 41756
+     },
+     "main": {
+      "calls": 15,
+      "tris": 28181
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow0": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "main": {
+      "calls": 15,
+      "tris": 6192
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "main": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "main": {
+      "calls": 11,
+      "tris": 4174
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 4,
+      "tris": 14246
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 38,
+      "tris": 165594
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 21060
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 64930
+     },
+     "main": {
+      "calls": 36,
+      "tris": 112816
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 25982,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 88638,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 209324,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 28744,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2880
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 876456
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1404172
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1404172
+     },
+     "main": {
+      "calls": 8,
+      "tris": 940940
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 79910
+     },
+     "shadow1": {
+      "calls": 12,
+      "tris": 131394
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 146400
+     },
+     "main": {
+      "calls": 8,
+      "tris": 93818
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9180
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 143460
+     },
+     "shadow2": {
+      "calls": 50,
+      "tris": 511140
+     },
+     "main": {
+      "calls": 25,
+      "tris": 245580
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 9,
+      "tris": 25524,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "main": {
+      "calls": 6,
+      "tris": 22593
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 18,
+      "tris": 69172,
+      "unculled": 12
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "main": {
+      "calls": 4,
+      "tris": 10083
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow1": {
+      "calls": 4,
+      "tris": 412
+     },
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     },
+     "main": {
+      "calls": 5,
+      "tris": 424
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 16500
+     },
+     "shadow2": {
+      "calls": 48,
+      "tris": 57002
+     },
+     "main": {
+      "calls": 24,
+      "tris": 26180
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow1": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow2": {
+      "calls": 31,
+      "tris": 29191
+     }
+    },
+    "dart-fixed/daymark": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 304
+     },
+     "main": {
+      "calls": 1,
+      "tris": 304
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/ground67-rails": {
+     "main": {
+      "calls": 1,
+      "tris": 840
+     }
+    },
+    "dart-fixed/club-ensign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/club-burgee": {
+     "main": {
+      "calls": 2,
+      "tris": 136
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-floating/mark": {
+     "main": {
+      "calls": 20,
+      "tris": 1584
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 23,
+      "tris": 56414
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 104,
+    "memory": {
+     "geometries": 1128,
+     "textures": 69
+    },
+    "geometries": 1596,
+    "geometryMB": 210.9,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1226,
+    "casters": 774,
+    "drawnMain": 430
+   },
+   "cpu": {
+    "frameMs": 18.2,
+    "jsOutsideRenderMs": 2.2,
+    "renderCallMs": 16,
+    "parts": {
+     "missionView.sync": 0.1,
+     "water.updateField": 0,
+     "sun.update": 0.6,
+     "water.update": 0,
+     "dart.update": 1,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "s08_lower_ferry": {
+   "passes": {
+    "shadow0": {
+     "calls": 157,
+     "tris": 1671399,
+     "indices": 5014197,
+     "objects": 159
+    },
+    "shadow1": {
+     "calls": 229,
+     "tris": 2787048,
+     "indices": 8361144,
+     "objects": 231
+    },
+    "shadow2": {
+     "calls": 497,
+     "tris": 4781416,
+     "indices": 14344248,
+     "objects": 499
+    },
+    "main": {
+     "calls": 717,
+     "tris": 4117622,
+     "indices": 12405694,
+     "objects": 724
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 14,
+      "tris": 129024
+     },
+     "shadow1": {
+      "calls": 39,
+      "tris": 359424
+     },
+     "shadow2": {
+      "calls": 88,
+      "tris": 687900
+     },
+     "main": {
+      "calls": 52,
+      "tris": 398964
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 24938
+     },
+     "shadow1": {
+      "calls": 6,
+      "tris": 27387
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 46538
+     },
+     "main": {
+      "calls": 37,
+      "tris": 54257
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow0": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 4,
+      "tris": 14246
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 10,
+      "tris": 28544
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 66,
+      "tris": 172462
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow2": {
+      "calls": 6,
+      "tris": 30110
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 69290,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 185802,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 227296,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 102234,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 623784
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 1124804
+     },
+     "shadow2": {
+      "calls": 15,
+      "tris": 1411880
+     },
+     "main": {
+      "calls": 7,
+      "tris": 582424
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 72102
+     },
+     "shadow1": {
+      "calls": 12,
+      "tris": 117242
+     },
+     "shadow2": {
+      "calls": 15,
+      "tris": 152012
+     },
+     "main": {
+      "calls": 5,
+      "tris": 50020
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "main": {
+      "calls": 6,
+      "tris": 22593
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "main": {
+      "calls": 2,
+      "tris": 4
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 17,
+      "tris": 69170,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 18,
+      "tris": 15466
+     },
+     "shadow1": {
+      "calls": 28,
+      "tris": 25674
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 50,
+      "tris": 37338
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 73728
+     },
+     "shadow2": {
+      "calls": 51,
+      "tris": 470016
+     },
+     "main": {
+      "calls": 105,
+      "tris": 806134
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow1": {
+      "calls": 4,
+      "tris": 412
+     },
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 125550
+     },
+     "shadow2": {
+      "calls": 68,
+      "tris": 855870
+     },
+     "main": {
+      "calls": 37,
+      "tris": 473160
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 7,
+      "tris": 10230
+     },
+     "shadow2": {
+      "calls": 65,
+      "tris": 87076
+     },
+     "main": {
+      "calls": 38,
+      "tris": 47674
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/ship-buoys": {
+     "main": {
+      "calls": 10,
+      "tris": 7580
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "main": {
+      "calls": 91,
+      "tris": 42588
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/ground67-rails": {
+     "main": {
+      "calls": 1,
+      "tris": 840
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 65,
+      "tris": 98822
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "game/~RingGeometry": {
+     "main": {
+      "calls": 2,
+      "tris": 112
+     }
+    }
+   },
+   "info": {
+    "programs": 105,
+    "memory": {
+     "geometries": 1288,
+     "textures": 69
+    },
+    "geometries": 1604,
+    "geometryMB": 211,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1234,
+    "casters": 782,
+    "drawnMain": 724
+   },
+   "cpu": {
+    "frameMs": 20.3,
+    "jsOutsideRenderMs": 2.9,
+    "renderCallMs": 17.4,
+    "parts": {
+     "missionView.sync": 0.1,
+     "water.updateField": 0.3,
+     "sun.update": 0.6,
+     "water.update": 0,
+     "dart.update": 1.2,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "s11_trots_midriver": {
+   "passes": {
+    "shadow0": {
+     "calls": 85,
+     "tris": 1580903,
+     "indices": 4742709,
+     "objects": 85
+    },
+    "shadow1": {
+     "calls": 181,
+     "tris": 2276043,
+     "indices": 6828129,
+     "objects": 181
+    },
+    "shadow2": {
+     "calls": 472,
+     "tris": 4029878,
+     "indices": 12089634,
+     "objects": 474
+    },
+    "main": {
+     "calls": 435,
+     "tris": 3419274,
+     "indices": 10310650,
+     "objects": 442
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 12,
+      "tris": 30720
+     },
+     "shadow1": {
+      "calls": 40,
+      "tris": 98080
+     },
+     "shadow2": {
+      "calls": 72,
+      "tris": 156522
+     },
+     "main": {
+      "calls": 36,
+      "tris": 75522
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 20961
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 36552
+     },
+     "shadow2": {
+      "calls": 27,
+      "tris": 51748
+     },
+     "main": {
+      "calls": 32,
+      "tris": 48184
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 5,
+      "tris": 28200
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 72904,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 127844,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 225938,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 33644,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 713084
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 978728
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1178008
+     },
+     "main": {
+      "calls": 6,
+      "tris": 557044
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 79178
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 109922
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 131394
+     },
+     "main": {
+      "calls": 5,
+      "tris": 38796
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9930
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 131460
+     },
+     "shadow2": {
+      "calls": 64,
+      "tris": 891750
+     },
+     "main": {
+      "calls": 30,
+      "tris": 399630
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 10208
+     },
+     "shadow1": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 19,
+      "tris": 17915
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow1": {
+      "calls": 10,
+      "tris": 92160
+     },
+     "shadow2": {
+      "calls": 51,
+      "tris": 470016
+     },
+     "main": {
+      "calls": 94,
+      "tris": 717542
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 9,
+      "tris": 15092
+     },
+     "shadow2": {
+      "calls": 62,
+      "tris": 90574
+     },
+     "main": {
+      "calls": 29,
+      "tris": 32560
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 9,
+      "tris": 157378
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 21210
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-floating/ship-buoys": {
+     "main": {
+      "calls": 4,
+      "tris": 3032
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 33,
+      "tris": 114496,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 56,
+      "tris": 87506
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 105,
+    "memory": {
+     "geometries": 1296,
+     "textures": 69
+    },
+    "geometries": 1602,
+    "geometryMB": 211,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1232,
+    "casters": 780,
+    "drawnMain": 442
+   },
+   "cpu": {
+    "frameMs": 25.3,
+    "jsOutsideRenderMs": 5,
+    "renderCallMs": 20.3,
+    "parts": {
+     "missionView.sync": 0.1,
+     "water.updateField": 0.9,
+     "sun.update": 0.8,
+     "water.update": 0,
+     "dart.update": 1.9,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "s15_embankment_cars_close": {
+   "passes": {
+    "shadow0": {
+     "calls": 109,
+     "tris": 1498899,
+     "indices": 4496697,
+     "objects": 109
+    },
+    "shadow1": {
+     "calls": 222,
+     "tris": 2493965,
+     "indices": 7481895,
+     "objects": 224
+    },
+    "shadow2": {
+     "calls": 452,
+     "tris": 3794501,
+     "indices": 11383503,
+     "objects": 454
+    },
+    "main": {
+     "calls": 443,
+     "tris": 3336683,
+     "indices": 10062877,
+     "objects": 456
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 27648
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 64512
+     },
+     "shadow2": {
+      "calls": 46,
+      "tris": 423936
+     },
+     "main": {
+      "calls": 48,
+      "tris": 442368
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 14,
+      "tris": 35840
+     },
+     "shadow1": {
+      "calls": 39,
+      "tris": 99840
+     },
+     "shadow2": {
+      "calls": 74,
+      "tris": 169352
+     },
+     "main": {
+      "calls": 35,
+      "tris": 85136
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 24938
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 38115
+     },
+     "shadow2": {
+      "calls": 25,
+      "tris": 58459
+     },
+     "main": {
+      "calls": 20,
+      "tris": 40873
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     },
+     "main": {
+      "calls": 4,
+      "tris": 573
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     },
+     "main": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 104186,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 186238,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 242000,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 58214,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 576596
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 1065960
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "main": {
+      "calls": 9,
+      "tris": 730568
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 50020
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 125904
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "main": {
+      "calls": 8,
+      "tris": 70150
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "main": {
+      "calls": 12,
+      "tris": 22582
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 28,
+      "tris": 78466,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 18,
+      "tris": 15466
+     },
+     "shadow1": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow2": {
+      "calls": 31,
+      "tris": 29191
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "main": {
+      "calls": 15,
+      "tris": 6192
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "main": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "main": {
+      "calls": 10,
+      "tris": 3982
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 3,
+      "tris": 154152
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 16620
+     },
+     "shadow2": {
+      "calls": 12,
+      "tris": 58350
+     },
+     "main": {
+      "calls": 34,
+      "tris": 99192
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow1": {
+      "calls": 9,
+      "tris": 139410
+     },
+     "shadow2": {
+      "calls": 61,
+      "tris": 770550
+     },
+     "main": {
+      "calls": 34,
+      "tris": 349050
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 6,
+      "tris": 11638
+     },
+     "shadow2": {
+      "calls": 58,
+      "tris": 84260
+     },
+     "main": {
+      "calls": 32,
+      "tris": 36982
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "main": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/club-ensign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/club-burgee": {
+     "main": {
+      "calls": 2,
+      "tris": 136
+     }
+    },
+    "dart-fixed/dyc-sign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-floating/mark": {
+     "main": {
+      "calls": 16,
+      "tris": 1408
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 35,
+      "tris": 80134
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 105,
+    "memory": {
+     "geometries": 1300,
+     "textures": 69
+    },
+    "geometries": 1602,
+    "geometryMB": 211,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1232,
+    "casters": 780,
+    "drawnMain": 456
+   },
+   "cpu": {
+    "frameMs": 20.1,
+    "jsOutsideRenderMs": 5.8,
+    "renderCallMs": 14.3,
+    "parts": {
+     "missionView.sync": 0,
+     "water.updateField": 0.2,
+     "sun.update": 0.4,
+     "water.update": 0,
+     "dart.update": 1.3,
+     "view.updateWaterMarks": 3.2
+    }
+   }
+  },
+  "s16_bayards_cove": {
+   "passes": {
+    "shadow0": {
+     "calls": 102,
+     "tris": 1378509,
+     "indices": 4135527,
+     "objects": 102
+    },
+    "shadow1": {
+     "calls": 232,
+     "tris": 2815405,
+     "indices": 8446215,
+     "objects": 234
+    },
+    "shadow2": {
+     "calls": 483,
+     "tris": 4827435,
+     "indices": 14482305,
+     "objects": 485
+    },
+    "main": {
+     "calls": 474,
+     "tris": 3788161,
+     "indices": 11417311,
+     "objects": 485
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 27648
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 101376
+     },
+     "shadow2": {
+      "calls": 58,
+      "tris": 534528
+     },
+     "main": {
+      "calls": 64,
+      "tris": 548344
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 12,
+      "tris": 110592
+     },
+     "shadow1": {
+      "calls": 35,
+      "tris": 322560
+     },
+     "shadow2": {
+      "calls": 72,
+      "tris": 634992
+     },
+     "main": {
+      "calls": 28,
+      "tris": 245808
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 23084
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 37910
+     },
+     "shadow2": {
+      "calls": 25,
+      "tris": 49889
+     },
+     "main": {
+      "calls": 27,
+      "tris": 48020
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 65546,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 179712,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 225984,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 129880,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2880
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 436160
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 1125744
+     },
+     "shadow2": {
+      "calls": 15,
+      "tris": 1376160
+     },
+     "main": {
+      "calls": 8,
+      "tris": 661008
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 50020
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 121634
+     },
+     "shadow2": {
+      "calls": 15,
+      "tris": 148718
+     },
+     "main": {
+      "calls": 8,
+      "tris": 72590
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 11289
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 21780,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 16,
+      "tris": 69168,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 18,
+      "tris": 15466
+     },
+     "shadow1": {
+      "calls": 28,
+      "tris": 25674
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 11,
+      "tris": 12586
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 3,
+      "tris": 154152
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 16620
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 21420
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 142800
+     },
+     "shadow2": {
+      "calls": 66,
+      "tris": 928800
+     },
+     "main": {
+      "calls": 36,
+      "tris": 570240
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 9,
+      "tris": 17578
+     },
+     "shadow2": {
+      "calls": 64,
+      "tris": 94226
+     },
+     "main": {
+      "calls": 35,
+      "tris": 55748
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "main": {
+      "calls": 91,
+      "tris": 42588
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 30,
+      "tris": 37585,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/dyc-sign": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 45,
+      "tris": 85672
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 105,
+    "memory": {
+     "geometries": 1298,
+     "textures": 69
+    },
+    "geometries": 1606,
+    "geometryMB": 211,
+    "textures": 67,
+    "textureMB": 48
+   },
+   "cull": {
+    "submitted": 1236,
+    "casters": 784,
+    "drawnMain": 485
+   },
+   "cpu": {
+    "frameMs": 18.8,
+    "jsOutsideRenderMs": 3.3,
+    "renderCallMs": 15.5,
+    "parts": {
+     "missionView.sync": 0.1,
+     "water.updateField": 0.4,
+     "sun.update": 0.6,
+     "water.update": 0,
+     "dart.update": 1.7,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "m1_opening": {
+   "passes": {
+    "reflection": {
+     "calls": 614,
+     "tris": 3851655,
+     "indices": 11607793,
+     "objects": 622
+    },
+    "shadow0": {
+     "calls": 113,
+     "tris": 1750046,
+     "indices": 5250138,
+     "objects": 113
+    },
+    "shadow1": {
+     "calls": 263,
+     "tris": 2911017,
+     "indices": 8733051,
+     "objects": 265
+    },
+    "shadow2": {
+     "calls": 514,
+     "tris": 4610827,
+     "indices": 13832481,
+     "objects": 516
+    },
+    "main": {
+     "calls": 612,
+     "tris": 3909901,
+     "indices": 11782531,
+     "objects": 621
+    }
+   },
+   "groups": {
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "reflection": {
+      "calls": 10,
+      "tris": 37239
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/lying-1967": {
+     "reflection": {
+      "calls": 38,
+      "tris": 29711
+     },
+     "shadow0": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow1": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 34,
+      "tris": 29703
+     }
+    },
+    "dart-floating/ship-buoys": {
+     "reflection": {
+      "calls": 8,
+      "tris": 6064
+     },
+     "main": {
+      "calls": 8,
+      "tris": 6064
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "reflection": {
+      "calls": 91,
+      "tris": 42588
+     },
+     "main": {
+      "calls": 91,
+      "tris": 42588
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "reflection": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     },
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "reflection": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     },
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "reflection": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-fixed/railway": {
+     "reflection": {
+      "calls": 21,
+      "tris": 167386
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 1564
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 21,
+      "tris": 167386
+     }
+    },
+    "game/mission": {
+     "reflection": {
+      "calls": 13,
+      "tris": 74145,
+      "unculled": 4
+     },
+     "shadow0": {
+      "calls": 9,
+      "tris": 81228,
+      "unculled": 2
+     },
+     "shadow1": {
+      "calls": 19,
+      "tris": 93369,
+      "unculled": 2
+     },
+     "shadow2": {
+      "calls": 19,
+      "tris": 93369,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 14,
+      "tris": 74801,
+      "unculled": 4
+     }
+    },
+    "game/player-gull": {
+     "reflection": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "Mesh": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/terrain": {
+     "reflection": {
+      "calls": 95,
+      "tris": 732470
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 73728
+     },
+     "shadow2": {
+      "calls": 56,
+      "tris": 516096
+     },
+     "main": {
+      "calls": 95,
+      "tris": 732470
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "reflection": {
+      "calls": 45,
+      "tris": 338532
+     },
+     "shadow0": {
+      "calls": 18,
+      "tris": 165888
+     },
+     "shadow1": {
+      "calls": 37,
+      "tris": 340992
+     },
+     "shadow2": {
+      "calls": 88,
+      "tris": 687900
+     },
+     "main": {
+      "calls": 44,
+      "tris": 329316
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "reflection": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "reflection": {
+      "calls": 5,
+      "tris": 4614
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "reflection": {
+      "calls": 32,
+      "tris": 44816
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 27175
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 36410
+     },
+     "shadow2": {
+      "calls": 22,
+      "tris": 45128
+     },
+     "main": {
+      "calls": 32,
+      "tris": 44816
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "reflection": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "reflection": {
+      "calls": 2,
+      "tris": 409126
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "reflection": {
+      "calls": 2,
+      "tris": 9368
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "reflection": {
+      "calls": 8,
+      "tris": 28436
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-floating/pontoons": {
+     "reflection": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/moorings": {
+     "reflection": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "reflection": {
+      "calls": 1,
+      "tris": 80
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "reflection": {
+      "calls": 55,
+      "tris": 88202
+     },
+     "main": {
+      "calls": 55,
+      "tris": 88202
+     }
+    },
+    "dart-fixed/cars": {
+     "reflection": {
+      "calls": 1,
+      "tris": 81160,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 115408,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 195796,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 230904,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80172,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/placards": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "reflection": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "reflection": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "reflection": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "reflection": {
+      "calls": 1,
+      "tris": 96
+     },
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "reflection": {
+      "calls": 36,
+      "tris": 42152
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 15972
+     },
+     "shadow2": {
+      "calls": 64,
+      "tris": 88704
+     },
+     "main": {
+      "calls": 36,
+      "tris": 42152
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "reflection": {
+      "calls": 38,
+      "tris": 439470
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 21600
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 155430
+     },
+     "shadow2": {
+      "calls": 66,
+      "tris": 885660
+     },
+     "main": {
+      "calls": 38,
+      "tris": 439470
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "reflection": {
+      "calls": 7,
+      "tris": 70028
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 67466
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "main": {
+      "calls": 7,
+      "tris": 70028
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "reflection": {
+      "calls": 8,
+      "tris": 577724
+     },
+     "shadow0": {
+      "calls": 9,
+      "tris": 606300
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "main": {
+      "calls": 8,
+      "tris": 577724
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "reflection": {
+      "calls": 7,
+      "tris": 90460
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "clouds": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "reflection": {
+      "calls": 1,
+      "tris": 0
+     },
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow2": {
+      "calls": 6,
+      "tris": 30110
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    }
+   },
+   "info": {
+    "programs": 115,
+    "memory": {
+     "geometries": 1324,
+     "textures": 72
+    },
+    "geometries": 1639,
+    "geometryMB": 216,
+    "textures": 68,
+    "textureMB": 53.3
+   },
+   "cull": {
+    "submitted": 1265,
+    "casters": 803,
+    "drawnMain": 621
+   },
+   "cpu": {
+    "frameMs": 46.1,
+    "jsOutsideRenderMs": 5.1,
+    "renderCallMs": 41,
+    "parts": {
+     "missionView.sync": 2.1,
+     "water.updateField": 0,
+     "sun.update": 0.8,
+     "water.update": 0,
+     "dart.update": 1.4,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "m2_opening": {
+   "passes": {
+    "reflection": {
+     "calls": 645,
+     "tris": 3449892,
+     "indices": 10402504,
+     "objects": 656
+    },
+    "shadow0": {
+     "calls": 203,
+     "tris": 2245070,
+     "indices": 6735210,
+     "objects": 205
+    },
+    "shadow1": {
+     "calls": 277,
+     "tris": 2937946,
+     "indices": 8813838,
+     "objects": 279
+    },
+    "shadow2": {
+     "calls": 456,
+     "tris": 3378293,
+     "indices": 10134879,
+     "objects": 458
+    },
+    "main": {
+     "calls": 645,
+     "tris": 3515904,
+     "indices": 10600540,
+     "objects": 658
+    }
+   },
+   "groups": {
+    "dart-fixed/railway": {
+     "reflection": {
+      "calls": 68,
+      "tris": 172458
+     },
+     "shadow0": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 68,
+      "tris": 172458
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "reflection": {
+      "calls": 24,
+      "tris": 76546,
+      "unculled": 12
+     },
+     "shadow0": {
+      "calls": 20,
+      "tris": 28546,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 20,
+      "tris": 28546,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 20,
+      "tris": 28546,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 24,
+      "tris": 76546,
+      "unculled": 12
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "reflection": {
+      "calls": 12,
+      "tris": 22582
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "main": {
+      "calls": 12,
+      "tris": 22582
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "reflection": {
+      "calls": 6,
+      "tris": 22593
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "main": {
+      "calls": 6,
+      "tris": 22593
+     }
+    },
+    "dart-floating/ship-buoys": {
+     "reflection": {
+      "calls": 6,
+      "tris": 4548
+     },
+     "main": {
+      "calls": 6,
+      "tris": 4548
+     }
+    },
+    "dart-floating/lying-1967": {
+     "reflection": {
+      "calls": 31,
+      "tris": 19423
+     },
+     "shadow0": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow1": {
+      "calls": 23,
+      "tris": 25618
+     },
+     "shadow2": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "main": {
+      "calls": 31,
+      "tris": 19423
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "reflection": {
+      "calls": 10,
+      "tris": 37239
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     },
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "reflection": {
+      "calls": 51,
+      "tris": 24486
+     },
+     "main": {
+      "calls": 51,
+      "tris": 24486
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "reflection": {
+      "calls": 27,
+      "tris": 41590,
+      "unculled": 39
+     },
+     "main": {
+      "calls": 27,
+      "tris": 41590,
+      "unculled": 39
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "reflection": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     },
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 6,
+      "tris": 35888,
+      "unculled": 6
+     }
+    },
+    "game/player-gull": {
+     "reflection": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "game/mission": {
+     "reflection": {
+      "calls": 14,
+      "tris": 127807,
+      "unculled": 4
+     },
+     "shadow0": {
+      "calls": 9,
+      "tris": 127235,
+      "unculled": 2
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 127235,
+      "unculled": 2
+     },
+     "shadow2": {
+      "calls": 9,
+      "tris": 127235,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 14,
+      "tris": 127807,
+      "unculled": 4
+     }
+    },
+    "Mesh": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/terrain": {
+     "reflection": {
+      "calls": 58,
+      "tris": 483392
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 46080
+     },
+     "shadow1": {
+      "calls": 15,
+      "tris": 138240
+     },
+     "shadow2": {
+      "calls": 59,
+      "tris": 511784
+     },
+     "main": {
+      "calls": 58,
+      "tris": 483392
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "reflection": {
+      "calls": 32,
+      "tris": 102412
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 14910
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 23650
+     },
+     "shadow2": {
+      "calls": 15,
+      "tris": 71380
+     },
+     "main": {
+      "calls": 32,
+      "tris": 102412
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "reflection": {
+      "calls": 44,
+      "tris": 92552
+     },
+     "shadow0": {
+      "calls": 24,
+      "tris": 61440
+     },
+     "shadow1": {
+      "calls": 45,
+      "tris": 104040
+     },
+     "shadow2": {
+      "calls": 77,
+      "tris": 167018
+     },
+     "main": {
+      "calls": 43,
+      "tris": 89992
+     }
+    },
+    "dart-fixed/ground67-rails": {
+     "reflection": {
+      "calls": 1,
+      "tris": 840
+     },
+     "main": {
+      "calls": 1,
+      "tris": 840
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "reflection": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "reflection": {
+      "calls": 5,
+      "tris": 4614
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "reflection": {
+      "calls": 18,
+      "tris": 28825
+     },
+     "shadow0": {
+      "calls": 9,
+      "tris": 36430
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 37723
+     },
+     "shadow2": {
+      "calls": 20,
+      "tris": 32087
+     },
+     "main": {
+      "calls": 18,
+      "tris": 28825
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "reflection": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "reflection": {
+      "calls": 2,
+      "tris": 409126
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "reflection": {
+      "calls": 15,
+      "tris": 6192
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 6038
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "main": {
+      "calls": 15,
+      "tris": 6192
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "reflection": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "main": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/club-ensign": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/club-burgee": {
+     "reflection": {
+      "calls": 2,
+      "tris": 136
+     },
+     "main": {
+      "calls": 2,
+      "tris": 136
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "reflection": {
+      "calls": 11,
+      "tris": 4174
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "main": {
+      "calls": 11,
+      "tris": 4174
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "reflection": {
+      "calls": 4,
+      "tris": 14246
+     },
+     "shadow0": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 4,
+      "tris": 14246
+     }
+    },
+    "dart-fixed/layout67": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dyc-sign": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-floating/pontoons": {
+     "reflection": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "reflection": {
+      "calls": 10,
+      "tris": 28544
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 10,
+      "tris": 28544
+     }
+    },
+    "dart-floating/moorings": {
+     "reflection": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "reflection": {
+      "calls": 1,
+      "tris": 80
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-floating/mark": {
+     "reflection": {
+      "calls": 18,
+      "tris": 1520
+     },
+     "main": {
+      "calls": 18,
+      "tris": 1520
+     }
+    },
+    "dart-fixed/islets": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/daymark": {
+     "reflection": {
+      "calls": 1,
+      "tris": 304
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 304
+     },
+     "main": {
+      "calls": 1,
+      "tris": 304
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "reflection": {
+      "calls": 5,
+      "tris": 424
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 412
+     },
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     },
+     "main": {
+      "calls": 5,
+      "tris": 424
+     }
+    },
+    "dart-fixed/roads": {
+     "reflection": {
+      "calls": 33,
+      "tris": 64144
+     },
+     "main": {
+      "calls": 33,
+      "tris": 64144
+     }
+    },
+    "dart-fixed/cars": {
+     "reflection": {
+      "calls": 1,
+      "tris": 72090,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 134986,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 202356,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 189272,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 74180,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/placards": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "reflection": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "reflection": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "reflection": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "reflection": {
+      "calls": 1,
+      "tris": 96
+     },
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "reflection": {
+      "calls": 38,
+      "tris": 448320
+     },
+     "shadow0": {
+      "calls": 6,
+      "tris": 105030
+     },
+     "shadow1": {
+      "calls": 17,
+      "tris": 269910
+     },
+     "shadow2": {
+      "calls": 51,
+      "tris": 547470
+     },
+     "main": {
+      "calls": 38,
+      "tris": 448320
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "reflection": {
+      "calls": 37,
+      "tris": 47432
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 10736
+     },
+     "shadow1": {
+      "calls": 16,
+      "tris": 26884
+     },
+     "shadow2": {
+      "calls": 49,
+      "tris": 58168
+     },
+     "main": {
+      "calls": 36,
+      "tris": 46112
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "reflection": {
+      "calls": 7,
+      "tris": 528280
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 816860
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 777004
+     },
+     "main": {
+      "calls": 7,
+      "tris": 528280
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "reflection": {
+      "calls": 7,
+      "tris": 63074
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 110654
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 92232
+     },
+     "main": {
+      "calls": 7,
+      "tris": 63074
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "reflection": {
+      "calls": 5,
+      "tris": 84468
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "clouds": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "reflection": {
+      "calls": 1,
+      "tris": 0
+     },
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    }
+   },
+   "info": {
+    "programs": 118,
+    "memory": {
+     "geometries": 1314,
+     "textures": 73
+    },
+    "geometries": 1626,
+    "geometryMB": 219.8,
+    "textures": 68,
+    "textureMB": 53.3
+   },
+   "cull": {
+    "submitted": 1249,
+    "casters": 793,
+    "drawnMain": 658
+   },
+   "cpu": {
+    "frameMs": 39.9,
+    "jsOutsideRenderMs": 7.6,
+    "renderCallMs": 32.3,
+    "parts": {
+     "missionView.sync": 0.8,
+     "water.updateField": 3.5,
+     "sun.update": 0.6,
+     "water.update": 0,
+     "dart.update": 2,
+     "view.updateWaterMarks": 0.1
+    }
+   }
+  },
+  "m3_opening": {
+   "passes": {
+    "reflection": {
+     "calls": 648,
+     "tris": 4157952,
+     "indices": 12526684,
+     "objects": 649
+    },
+    "shadow0": {
+     "calls": 135,
+     "tris": 1785858,
+     "indices": 5357574,
+     "objects": 135
+    },
+    "shadow1": {
+     "calls": 278,
+     "tris": 3013958,
+     "indices": 9041874,
+     "objects": 278
+    },
+    "shadow2": {
+     "calls": 505,
+     "tris": 4639877,
+     "indices": 13919631,
+     "objects": 507
+    },
+    "main": {
+     "calls": 646,
+     "tris": 4141453,
+     "indices": 12477187,
+     "objects": 647
+    }
+   },
+   "groups": {
+    "dart-floating/traffic/vessel-launch": {
+     "reflection": {
+      "calls": 5,
+      "tris": 22345
+     },
+     "main": {
+      "calls": 5,
+      "tris": 22345
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "reflection": {
+      "calls": 10,
+      "tris": 37239
+     },
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/lying-1967": {
+     "reflection": {
+      "calls": 22,
+      "tris": 21852
+     },
+     "shadow0": {
+      "calls": 21,
+      "tris": 19403
+     },
+     "shadow1": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "shadow2": {
+      "calls": 40,
+      "tris": 37318
+     },
+     "main": {
+      "calls": 22,
+      "tris": 21852
+     }
+    },
+    "dart-floating/ship-buoys": {
+     "reflection": {
+      "calls": 6,
+      "tris": 4548
+     },
+     "main": {
+      "calls": 6,
+      "tris": 4548
+     }
+    },
+    "dart-floating/boatfloat-boats": {
+     "reflection": {
+      "calls": 91,
+      "tris": 42588
+     },
+     "main": {
+      "calls": 91,
+      "tris": 42588
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "reflection": {
+      "calls": 1,
+      "tris": 22473
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "reflection": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     },
+     "main": {
+      "calls": 30,
+      "tris": 42821,
+      "unculled": 39
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "reflection": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     },
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "reflection": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-fixed/railway": {
+     "reflection": {
+      "calls": 9,
+      "tris": 157378
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 9,
+      "tris": 157378
+     }
+    },
+    "game/mission": {
+     "reflection": {
+      "calls": 64,
+      "tris": 173873,
+      "unculled": 5
+     },
+     "shadow0": {
+      "calls": 32,
+      "tris": 176163,
+      "unculled": 2
+     },
+     "shadow1": {
+      "calls": 32,
+      "tris": 176163,
+      "unculled": 2
+     },
+     "shadow2": {
+      "calls": 32,
+      "tris": 176163,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 65,
+      "tris": 174529,
+      "unculled": 5
+     }
+    },
+    "game/player-gull": {
+     "reflection": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "Mesh": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/terrain": {
+     "reflection": {
+      "calls": 98,
+      "tris": 760798
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 18432
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 73728
+     },
+     "shadow2": {
+      "calls": 61,
+      "tris": 562176
+     },
+     "main": {
+      "calls": 98,
+      "tris": 760798
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "reflection": {
+      "calls": 43,
+      "tris": 333156
+     },
+     "shadow0": {
+      "calls": 13,
+      "tris": 119808
+     },
+     "shadow1": {
+      "calls": 42,
+      "tris": 387072
+     },
+     "shadow2": {
+      "calls": 80,
+      "tris": 622740
+     },
+     "main": {
+      "calls": 43,
+      "tris": 333156
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "reflection": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 2,
+      "tris": 27708
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "reflection": {
+      "calls": 5,
+      "tris": 4614
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "main": {
+      "calls": 5,
+      "tris": 4614
+     }
+    },
+    "dart-fixed/buildings": {
+     "reflection": {
+      "calls": 36,
+      "tris": 58186
+     },
+     "shadow0": {
+      "calls": 6,
+      "tris": 27387
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 37910
+     },
+     "shadow2": {
+      "calls": 23,
+      "tris": 47565
+     },
+     "main": {
+      "calls": 36,
+      "tris": 58186
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "reflection": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "reflection": {
+      "calls": 2,
+      "tris": 409126
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "reflection": {
+      "calls": 2,
+      "tris": 9368
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "reflection": {
+      "calls": 8,
+      "tris": 28436
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 8,
+      "tris": 28436
+     }
+    },
+    "dart-floating/pontoons": {
+     "reflection": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "main": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/moorings": {
+     "reflection": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "reflection": {
+      "calls": 1,
+      "tris": 80
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "reflection": {
+      "calls": 62,
+      "tris": 99734
+     },
+     "main": {
+      "calls": 62,
+      "tris": 99734
+     }
+    },
+    "dart-fixed/cars": {
+     "reflection": {
+      "calls": 1,
+      "tris": 93372,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 122742,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 186968,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 232400,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 92740,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/placards": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "reflection": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "reflection": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "reflection": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/benches": {
+     "reflection": {
+      "calls": 1,
+      "tris": 96
+     },
+     "main": {
+      "calls": 1,
+      "tris": 96
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "reflection": {
+      "calls": 35,
+      "tris": 494160
+     },
+     "shadow1": {
+      "calls": 9,
+      "tris": 139710
+     },
+     "shadow2": {
+      "calls": 61,
+      "tris": 886830
+     },
+     "main": {
+      "calls": 34,
+      "tris": 468120
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "reflection": {
+      "calls": 34,
+      "tris": 43230
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 13508
+     },
+     "shadow2": {
+      "calls": 58,
+      "tris": 86482
+     },
+     "main": {
+      "calls": 33,
+      "tris": 40480
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "reflection": {
+      "calls": 8,
+      "tris": 636192
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 567948
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1091528
+     },
+     "main": {
+      "calls": 8,
+      "tris": 636192
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "reflection": {
+      "calls": 7,
+      "tris": 76860
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 67466
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 128710
+     },
+     "main": {
+      "calls": 5,
+      "tris": 43798
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "reflection": {
+      "calls": 7,
+      "tris": 90460
+     },
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "clouds": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "reflection": {
+      "calls": 1,
+      "tris": 0
+     },
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow1": {
+      "calls": 7,
+      "tris": 5639
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 10470
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 29800
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    }
+   },
+   "info": {
+    "programs": 126,
+    "memory": {
+     "geometries": 1357,
+     "textures": 79
+    },
+    "geometries": 1700,
+    "geometryMB": 226.4,
+    "textures": 72,
+    "textureMB": 53.4
+   },
+   "cull": {
+    "submitted": 1300,
+    "casters": 820,
+    "drawnMain": 647
+   },
+   "cpu": {
+    "frameMs": 39.2,
+    "jsOutsideRenderMs": 4.5,
+    "renderCallMs": 34.7,
+    "parts": {
+     "missionView.sync": 0.6,
+     "water.updateField": 0,
+     "sun.update": 0.7,
+     "water.update": 0,
+     "dart.update": 2.1,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "m4_opening": {
+   "passes": {
+    "shadow0": {
+     "calls": 150,
+     "tris": 2008809,
+     "indices": 6026427,
+     "objects": 151
+    },
+    "shadow1": {
+     "calls": 221,
+     "tris": 2614435,
+     "indices": 7843305,
+     "objects": 222
+    },
+    "shadow2": {
+     "calls": 450,
+     "tris": 3595038,
+     "indices": 10785114,
+     "objects": 452
+    },
+    "main": {
+     "calls": 457,
+     "tris": 3381623,
+     "indices": 10197697,
+     "objects": 472
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "game/mission": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 119275,
+      "unculled": 3
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 119275,
+      "unculled": 3
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 119275,
+      "unculled": 3
+     },
+     "main": {
+      "calls": 36,
+      "tris": 165021,
+      "unculled": 5
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 18,
+      "tris": 165888
+     },
+     "shadow1": {
+      "calls": 29,
+      "tris": 267264
+     },
+     "shadow2": {
+      "calls": 60,
+      "tris": 533784
+     },
+     "main": {
+      "calls": 82,
+      "tris": 651558
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 29,
+      "tris": 63152
+     },
+     "shadow1": {
+      "calls": 45,
+      "tris": 93096
+     },
+     "shadow2": {
+      "calls": 67,
+      "tris": 143650
+     },
+     "main": {
+      "calls": 37,
+      "tris": 70162
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 26272
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 26272
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 22461
+     },
+     "shadow1": {
+      "calls": 15,
+      "tris": 25316
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 45302
+     },
+     "main": {
+      "calls": 30,
+      "tris": 46271
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 28200
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 28200
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 5,
+      "tris": 28200
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 13680
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 20890
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 46990
+     },
+     "main": {
+      "calls": 22,
+      "tris": 61904
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 9334,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 16690,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 202734,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 5526,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2880
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2880
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 763280
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 1064080
+     },
+     "shadow2": {
+      "calls": 12,
+      "tris": 999408
+     },
+     "main": {
+      "calls": 7,
+      "tris": 570956
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 63440
+     },
+     "shadow1": {
+      "calls": 12,
+      "tris": 99674
+     },
+     "shadow2": {
+      "calls": 12,
+      "tris": 99674
+     },
+     "main": {
+      "calls": 7,
+      "tris": 51484
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 13,
+      "tris": 136800
+     },
+     "shadow1": {
+      "calls": 23,
+      "tris": 238680
+     },
+     "shadow2": {
+      "calls": 50,
+      "tris": 538800
+     },
+     "main": {
+      "calls": 37,
+      "tris": 364170
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow0": {
+      "calls": 11,
+      "tris": 15136
+     },
+     "shadow1": {
+      "calls": 20,
+      "tris": 26532
+     },
+     "shadow2": {
+      "calls": 48,
+      "tris": 59818
+     },
+     "main": {
+      "calls": 36,
+      "tris": 39006
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 22,
+      "tris": 29506,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 5185
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 11456
+     },
+     "shadow2": {
+      "calls": 32,
+      "tris": 30859
+     },
+     "main": {
+      "calls": 4,
+      "tris": 5185
+     }
+    },
+    "dart-fixed/daymark": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 304
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 304
+     },
+     "main": {
+      "calls": 1,
+      "tris": 304
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 9,
+      "tris": 159732
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 37235
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 27,
+      "tris": 50537,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-floating/mark": {
+     "main": {
+      "calls": 8,
+      "tris": 352
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 47,
+      "tris": 60412
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 123,
+    "memory": {
+     "geometries": 1318,
+     "textures": 79
+    },
+    "geometries": 1667,
+    "geometryMB": 224.1,
+    "textures": 70,
+    "textureMB": 69.3
+   },
+   "cull": {
+    "submitted": 1280,
+    "casters": 803,
+    "drawnMain": 472
+   },
+   "cpu": {
+    "frameMs": 21.3,
+    "jsOutsideRenderMs": 3.2,
+    "renderCallMs": 18.1,
+    "parts": {
+     "missionView.sync": 0.4,
+     "water.updateField": 0.8,
+     "sun.update": 0.7,
+     "water.update": 0,
+     "dart.update": 0.9,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "m5_opening": {
+   "passes": {
+    "reflection": {
+     "calls": 428,
+     "tris": 3299356,
+     "indices": 9950896,
+     "objects": 438
+    },
+    "shadow0": {
+     "calls": 156,
+     "tris": 2106263,
+     "indices": 6318789,
+     "objects": 156
+    },
+    "shadow1": {
+     "calls": 256,
+     "tris": 3142567,
+     "indices": 9427701,
+     "objects": 256
+    },
+    "shadow2": {
+     "calls": 559,
+     "tris": 4517871,
+     "indices": 13553613,
+     "objects": 560
+    },
+    "main": {
+     "calls": 443,
+     "tris": 3338381,
+     "indices": 10067971,
+     "objects": 453
+    }
+   },
+   "groups": {
+    "dart-floating/lying-1967": {
+     "reflection": {
+      "calls": 1,
+      "tris": 3403
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 9788
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 13725
+     },
+     "shadow2": {
+      "calls": 39,
+      "tris": 35650
+     },
+     "main": {
+      "calls": 1,
+      "tris": 3403
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "reflection": {
+      "calls": 30,
+      "tris": 117386,
+      "unculled": 39
+     },
+     "main": {
+      "calls": 30,
+      "tris": 117386,
+      "unculled": 39
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "reflection": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     },
+     "shadow0": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "reflection": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 13094,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-fixed/railway": {
+     "reflection": {
+      "calls": 5,
+      "tris": 157302
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 5,
+      "tris": 157302
+     }
+    },
+    "game/mission": {
+     "reflection": {
+      "calls": 43,
+      "tris": 109700,
+      "unculled": 5
+     },
+     "shadow0": {
+      "calls": 31,
+      "tris": 106384,
+      "unculled": 2
+     },
+     "shadow1": {
+      "calls": 34,
+      "tris": 114131,
+      "unculled": 2
+     },
+     "shadow2": {
+      "calls": 35,
+      "tris": 114455,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 59,
+      "tris": 109992,
+      "unculled": 5
+     }
+    },
+    "game/player-gull": {
+     "reflection": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "Mesh": {
+     "reflection": {
+      "calls": 1,
+      "tris": 12
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/terrain": {
+     "reflection": {
+      "calls": 83,
+      "tris": 635886
+     },
+     "shadow0": {
+      "calls": 12,
+      "tris": 110592
+     },
+     "shadow1": {
+      "calls": 25,
+      "tris": 230400
+     },
+     "shadow2": {
+      "calls": 62,
+      "tris": 571392
+     },
+     "main": {
+      "calls": 83,
+      "tris": 635886
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "reflection": {
+      "calls": 8,
+      "tris": 30232
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 21060
+     },
+     "main": {
+      "calls": 8,
+      "tris": 30232
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "reflection": {
+      "calls": 30,
+      "tris": 58938
+     },
+     "shadow0": {
+      "calls": 22,
+      "tris": 56320
+     },
+     "shadow1": {
+      "calls": 42,
+      "tris": 98736
+     },
+     "shadow2": {
+      "calls": 81,
+      "tris": 179562
+     },
+     "main": {
+      "calls": 30,
+      "tris": 58938
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "reflection": {
+      "calls": 1,
+      "tris": 26272
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 26272
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/buildings": {
+     "reflection": {
+      "calls": 30,
+      "tris": 44750
+     },
+     "shadow0": {
+      "calls": 8,
+      "tris": 32995
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 40791
+     },
+     "shadow2": {
+      "calls": 27,
+      "tris": 50961
+     },
+     "main": {
+      "calls": 29,
+      "tris": 44049
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "reflection": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "reflection": {
+      "calls": 2,
+      "tris": 409126
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "reflection": {
+      "calls": 2,
+      "tris": 9368
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 9330
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "reflection": {
+      "calls": 5,
+      "tris": 28200
+     },
+     "shadow0": {
+      "calls": 5,
+      "tris": 28200
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 28424
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 5,
+      "tris": 28200
+     }
+    },
+    "dart-floating/moorings": {
+     "reflection": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "reflection": {
+      "calls": 1,
+      "tris": 80
+     },
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/islets": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/roads": {
+     "reflection": {
+      "calls": 48,
+      "tris": 60722
+     },
+     "main": {
+      "calls": 48,
+      "tris": 60722
+     }
+    },
+    "dart-fixed/cars": {
+     "reflection": {
+      "calls": 1,
+      "tris": 18562,
+      "unculled": 1
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 36278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 138320,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 237584,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 18562,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "reflection": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/walkers": {
+     "reflection": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "reflection": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "reflection": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "reflection": {
+      "calls": 35,
+      "tris": 33462
+     },
+     "shadow0": {
+      "calls": 7,
+      "tris": 14146
+     },
+     "shadow1": {
+      "calls": 25,
+      "tris": 45012
+     },
+     "shadow2": {
+      "calls": 83,
+      "tris": 114950
+     },
+     "main": {
+      "calls": 34,
+      "tris": 30294
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "reflection": {
+      "calls": 36,
+      "tris": 319050
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 159510
+     },
+     "shadow1": {
+      "calls": 27,
+      "tris": 492120
+     },
+     "shadow2": {
+      "calls": 84,
+      "tris": 1136760
+     },
+     "main": {
+      "calls": 35,
+      "tris": 293850
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "reflection": {
+      "calls": 7,
+      "tris": 62342
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 90646
+     },
+     "shadow1": {
+      "calls": 13,
+      "tris": 127124
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 127856
+     },
+     "main": {
+      "calls": 7,
+      "tris": 62342
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "reflection": {
+      "calls": 7,
+      "tris": 636380
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 861040
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1189476
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1189476
+     },
+     "main": {
+      "calls": 7,
+      "tris": 636380
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "reflection": {
+      "calls": 5,
+      "tris": 84468
+     },
+     "shadow0": {
+      "calls": 1,
+      "tris": 2880
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 5,
+      "tris": 84468
+     }
+    },
+    "clouds": {
+     "reflection": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/wires": {
+     "reflection": {
+      "calls": 1,
+      "tris": 0
+     },
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    }
+   },
+   "info": {
+    "programs": 128,
+    "memory": {
+     "geometries": 1361,
+     "textures": 82
+    },
+    "geometries": 1685,
+    "geometryMB": 219.1,
+    "textures": 70,
+    "textureMB": 59
+   },
+   "cull": {
+    "submitted": 1304,
+    "casters": 828,
+    "drawnMain": 453
+   },
+   "cpu": {
+    "frameMs": 32.1,
+    "jsOutsideRenderMs": 3.1,
+    "renderCallMs": 29,
+    "parts": {
+     "missionView.sync": 0.4,
+     "water.updateField": 0,
+     "sun.update": 0.5,
+     "water.update": 0,
+     "dart.update": 1,
+     "view.updateWaterMarks": 0
+    }
+   }
+  },
+  "m6_opening": {
+   "passes": {
+    "shadow0": {
+     "calls": 239,
+     "tris": 2381854,
+     "indices": 7145562,
+     "objects": 241
+    },
+    "shadow1": {
+     "calls": 347,
+     "tris": 3228021,
+     "indices": 9684063,
+     "objects": 349
+    },
+    "shadow2": {
+     "calls": 547,
+     "tris": 4624449,
+     "indices": 13873347,
+     "objects": 549
+    },
+    "main": {
+     "calls": 427,
+     "tris": 3697358,
+     "indices": 11144902,
+     "objects": 440
+    }
+   },
+   "groups": {
+    "game/player-gull": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 6278,
+      "unculled": 1
+     }
+    },
+    "game/mission": {
+     "shadow0": {
+      "calls": 24,
+      "tris": 152871,
+      "unculled": 2
+     },
+     "shadow1": {
+      "calls": 32,
+      "tris": 172890,
+      "unculled": 2
+     },
+     "shadow2": {
+      "calls": 33,
+      "tris": 173202,
+      "unculled": 2
+     },
+     "main": {
+      "calls": 33,
+      "tris": 153801,
+      "unculled": 6
+     }
+    },
+    "dart-fixed/terrain": {
+     "shadow0": {
+      "calls": 16,
+      "tris": 147456
+     },
+     "shadow1": {
+      "calls": 25,
+      "tris": 230400
+     },
+     "shadow2": {
+      "calls": 61,
+      "tris": 562176
+     },
+     "main": {
+      "calls": 70,
+      "tris": 570456
+     }
+    },
+    "dart-fixed/terrain-town": {
+     "shadow0": {
+      "calls": 33,
+      "tris": 77784
+     },
+     "shadow1": {
+      "calls": 58,
+      "tris": 132928
+     },
+     "shadow2": {
+      "calls": 88,
+      "tris": 193018
+     },
+     "main": {
+      "calls": 25,
+      "tris": 58600
+     }
+    },
+    "dart-fixed/quay-walls": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 27708
+     },
+     "main": {
+      "calls": 1,
+      "tris": 26272
+     }
+    },
+    "dart-fixed/boatfloat": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 4416
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 4416
+     }
+    },
+    "dart-fixed/buildings": {
+     "shadow0": {
+      "calls": 9,
+      "tris": 38109
+     },
+     "shadow1": {
+      "calls": 12,
+      "tris": 38928
+     },
+     "shadow2": {
+      "calls": 27,
+      "tris": 51028
+     },
+     "main": {
+      "calls": 26,
+      "tris": 41878
+     }
+    },
+    "dart-fixed/landmark-details": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 56730
+     },
+     "main": {
+      "calls": 1,
+      "tris": 56730
+     }
+    },
+    "dart-fixed/roofscape": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 409126
+     },
+     "main": {
+      "calls": 2,
+      "tris": 409126
+     }
+    },
+    "dart-fixed/rdyc-club": {
+     "shadow0": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow1": {
+      "calls": 11,
+      "tris": 6060
+     },
+     "shadow2": {
+      "calls": 11,
+      "tris": 6060
+     }
+    },
+    "dart-fixed/rdyc-pines": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 2528
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 2528
+     }
+    },
+    "dart-fixed/royal-dart": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 4016
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 4016
+     }
+    },
+    "dart-fixed/landmarks67": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 14208
+     },
+     "main": {
+      "calls": 2,
+      "tris": 9368
+     }
+    },
+    "dart-fixed/layout67": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24456
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24456
+     }
+    },
+    "dart-fixed/dartmouth-station": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2188
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2188
+     }
+    },
+    "dart-fixed/pontoons-fixed": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 28520
+     },
+     "main": {
+      "calls": 5,
+      "tris": 28200
+     }
+    },
+    "dart-fixed/railway": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow1": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 1976
+     },
+     "main": {
+      "calls": 7,
+      "tris": 154228
+     }
+    },
+    "dart-fixed/coast-rocks": {
+     "shadow0": {
+      "calls": 8,
+      "tris": 33310
+     },
+     "shadow1": {
+      "calls": 8,
+      "tris": 36690
+     },
+     "shadow2": {
+      "calls": 8,
+      "tris": 36820
+     }
+    },
+    "dart-fixed/islets": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 2614
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 2614
+     }
+    },
+    "dart-fixed/kingswear-light": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 412
+     },
+     "shadow1": {
+      "calls": 4,
+      "tris": 412
+     },
+     "shadow2": {
+      "calls": 4,
+      "tris": 412
+     }
+    },
+    "dart-fixed/parked-buses": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 12252
+     },
+     "main": {
+      "calls": 1,
+      "tris": 12252
+     }
+    },
+    "dart-fixed/street-furniture": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 24082
+     },
+     "main": {
+      "calls": 1,
+      "tris": 24082
+     }
+    },
+    "dart-fixed/cars": {
+     "shadow0": {
+      "calls": 1,
+      "tris": 178332,
+      "unculled": 1
+     },
+     "shadow1": {
+      "calls": 1,
+      "tris": 204398,
+      "unculled": 1
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 229162,
+      "unculled": 1
+     },
+     "main": {
+      "calls": 1,
+      "tris": 40240,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/woodland/green": {
+     "shadow0": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow1": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "shadow2": {
+      "calls": 2,
+      "tris": 4840
+     },
+     "main": {
+      "calls": 7,
+      "tris": 90460
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 718536
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1138716
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1138716
+     },
+     "main": {
+      "calls": 7,
+      "tris": 543696
+     }
+    },
+    "dart-fixed/woodland/inst122": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 90158
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 131272
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 131272
+     },
+     "main": {
+      "calls": 6,
+      "tris": 67344
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "shadow0": {
+      "calls": 12,
+      "tris": 194850
+     },
+     "shadow1": {
+      "calls": 23,
+      "tris": 346230
+     },
+     "shadow2": {
+      "calls": 83,
+      "tris": 1229160
+     },
+     "main": {
+      "calls": 41,
+      "tris": 719790
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow0": {
+      "calls": 11,
+      "tris": 20086
+     },
+     "shadow1": {
+      "calls": 22,
+      "tris": 36916
+     },
+     "shadow2": {
+      "calls": 80,
+      "tris": 119878
+     },
+     "main": {
+      "calls": 41,
+      "tris": 65384
+     }
+    },
+    "dart-floating/pontoons": {
+     "shadow0": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow1": {
+      "calls": 7,
+      "tris": 1692
+     },
+     "shadow2": {
+      "calls": 7,
+      "tris": 1692
+     }
+    },
+    "dart-floating/traffic/vessel-floating-bridge": {
+     "shadow0": {
+      "calls": 4,
+      "tris": 16688,
+      "unculled": 4
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 28116,
+      "unculled": 4
+     },
+     "main": {
+      "calls": 17,
+      "tris": 47318,
+      "unculled": 6
+     }
+    },
+    "dart-floating/traffic/vessel-passenger-ferry": {
+     "shadow0": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow1": {
+      "calls": 5,
+      "tris": 22591
+     },
+     "shadow2": {
+      "calls": 5,
+      "tris": 22591
+     }
+    },
+    "dart-floating/traffic/tug": {
+     "shadow0": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow1": {
+      "calls": 10,
+      "tris": 22578
+     },
+     "shadow2": {
+      "calls": 10,
+      "tris": 22578
+     }
+    },
+    "dart-floating/traffic/vessel-tug-float": {
+     "shadow0": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow1": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "shadow2": {
+      "calls": 24,
+      "tris": 30466,
+      "unculled": 8
+     },
+     "main": {
+      "calls": 12,
+      "tris": 61094,
+      "unculled": 12
+     }
+    },
+    "dart-floating/lying-1967": {
+     "shadow0": {
+      "calls": 3,
+      "tris": 3937
+     },
+     "shadow1": {
+      "calls": 21,
+      "tris": 20184
+     },
+     "shadow2": {
+      "calls": 22,
+      "tris": 21852
+     },
+     "main": {
+      "calls": 11,
+      "tris": 9976
+     }
+    },
+    "dart-fixed/bayards-cove-fort": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 192
+     },
+     "shadow2": {
+      "calls": 1,
+      "tris": 192
+     }
+    },
+    "dart-fixed/daymark": {
+     "shadow1": {
+      "calls": 1,
+      "tris": 304
+     }
+    },
+    "dart-fixed/bayards-cove-light": {
+     "shadow1": {
+      "calls": 3,
+      "tris": 120
+     },
+     "shadow2": {
+      "calls": 3,
+      "tris": 120
+     }
+    },
+    "dart-floating/traffic/vessel-launch": {
+     "main": {
+      "calls": 6,
+      "tris": 22347
+     }
+    },
+    "dart-floating/traffic/vessel-river-cruiser": {
+     "main": {
+      "calls": 10,
+      "tris": 37239
+     }
+    },
+    "dart-floating/berthed-boats": {
+     "main": {
+      "calls": 27,
+      "tris": 41590,
+      "unculled": 39
+     }
+    },
+    "Mesh": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-floating/moorings": {
+     "main": {
+      "calls": 1,
+      "tris": 39200,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/slipways": {
+     "main": {
+      "calls": 1,
+      "tris": 80
+     }
+    },
+    "dart-fixed/roads": {
+     "main": {
+      "calls": 46,
+      "tris": 76102
+     }
+    },
+    "dart-fixed/placards": {
+     "main": {
+      "calls": 1,
+      "tris": 12
+     }
+    },
+    "dart-fixed/walkers": {
+     "main": {
+      "calls": 4,
+      "tris": 171248,
+      "unculled": 4
+     }
+    },
+    "dart-fixed/people-on-quays": {
+     "main": {
+      "calls": 4,
+      "tris": 17409,
+      "unculled": 4
+     }
+    },
+    "dart-floating/people-on-pontoons": {
+     "main": {
+      "calls": 2,
+      "tris": 1030,
+      "unculled": 2
+     }
+    },
+    "water": {
+     "main": {
+      "calls": 1,
+      "tris": 67800,
+      "unculled": 1
+     }
+    },
+    "water-far": {
+     "main": {
+      "calls": 1,
+      "tris": 2,
+      "unculled": 1
+     }
+    },
+    "clouds": {
+     "main": {
+      "calls": 1,
+      "tris": 2256,
+      "unculled": 1
+     }
+    },
+    "dart-fixed/royal-castle-lettering": {
+     "main": {
+      "calls": 1,
+      "tris": 2
+     }
+    },
+    "dart-fixed/wires": {
+     "main": {
+      "calls": 1,
+      "tris": 0
+     }
+    }
+   },
+   "info": {
+    "programs": 128,
+    "memory": {
+     "geometries": 1359,
+     "textures": 85
+    },
+    "geometries": 1697,
+    "geometryMB": 230,
+    "textures": 71,
+    "textureMB": 74.7
+   },
+   "cull": {
+    "submitted": 1288,
+    "casters": 815,
+    "drawnMain": 440
+   },
+   "cpu": {
+    "frameMs": 37.6,
+    "jsOutsideRenderMs": 12.8,
+    "renderCallMs": 24.8,
+    "parts": {
+     "missionView.sync": 0.8,
+     "water.updateField": 6.7,
+     "sun.update": 3,
+     "water.update": 0,
+     "dart.update": 1.4,
+     "view.updateWaterMarks": 0
+    }
+   }
+  }
+ },
+ "shaderErrors": 0
+}
