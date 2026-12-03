@@ -250,3 +250,39 @@ export function planHedges(g: Ground, box: { e0: number; e1: number; n0: number;
   }
   return out;
 }
+
+/** Where a hedgebank's length is bent along and tilted across to lie on the ground (hedgeFit). */
+export interface HedgeFit {
+  /** Ground at each end (m ODN). */
+  h0: number;
+  h1: number;
+  /** Ground above (+) or below the straight line between the ends, at a quarter, half and three quarters (m). */
+  bend: [number, number, number];
+  /** The ground's rise across the length, to its right (the -n side of an eastward length), metres per metre. */
+  cross: number;
+}
+
+/** Bends at these fractions of a length (the hedge's shape is cut into four along its length to take them). */
+export const HEDGE_BENDS = [0.25, 0.5, 0.75] as const;
+
+/**
+ * How a straight length of hedgebank lies on the ground: its ends on the ground, the ground's rise or fall between
+ * them (so it does not bridge a hollow or bury itself in a hump), and the ground's slope across it (so the bank sits on
+ * a side slope instead of hanging off it). The bank is sheared to follow, never rotated: it stays upright, and two
+ * lengths meet at the same height at their shared end, with no step. Pure.
+ */
+export function hedgeFit(seg: HedgeSegment, groundAt: (e: number, n: number) => number): HedgeFit {
+  const [e0, n0, e1, n1] = seg;
+  const h0 = groundAt(e0, n0);
+  const h1 = groundAt(e1, n1);
+  const bend = HEDGE_BENDS.map((t) => groundAt(e0 + (e1 - e0) * t, n0 + (n1 - n0) * t) - (h0 + (h1 - h0) * t)) as [number, number, number];
+  const len = Math.hypot(e1 - e0, n1 - n0) || 1;
+  // Right of the direction of travel, horizontally.
+  const re = (n1 - n0) / len;
+  const rn = -(e1 - e0) / len;
+  const me = (e0 + e1) / 2;
+  const mn = (n0 + n1) / 2;
+  const d = 1.4;
+  const cross = Math.max(-0.9, Math.min(0.9, (groundAt(me + re * d, mn + rn * d) - groundAt(me - re * d, mn - rn * d)) / (2 * d)));
+  return { h0, h1, bend, cross };
+}

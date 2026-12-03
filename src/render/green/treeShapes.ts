@@ -15,7 +15,7 @@ import { TreeKind } from './treeKinds';
  * motion is reduced (`uSway` 0).
  */
 
-const BARK = 0x2c241c;
+const BARK = 0x30241a;
 
 function hash(x: number, y: number, k: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453;
@@ -34,6 +34,43 @@ class Builder {
   nor: number[] = [];
   col: number[] = [];
   part: number[] = [];
+  /** Gull Britannia (agent trees): leaf sprays (close form only): corner (u, v), half size, seed; zero elsewhere. */
+  card: number[] = [];
+
+  /**
+   * Leaf sprays over a clump (the close form): small camera-facing cards on its surface, each cut into a ragged spray
+   * of leaves in the fragment shader. All four corners of a card sit at its centre (so the morph and sway move it as
+   * the clump), and the vertex shader spreads them in view space; lit as the clump's surface there.
+   */
+  sprays(l: Lobe, li: number, crownCentre: THREE.Vector3, count: number, size: number): void {
+    const own = new THREE.Vector3(...l.c);
+    const tone = 0.82 + 0.36 * hash(li, 3, 9);
+    for (let k = 0; k < count; k++) {
+      // Spread over the sphere (a Fibonacci spiral), turned a little per clump.
+      const y = 1 - (2 * (k + 0.5)) / count;
+      const rr = Math.sqrt(1 - y * y);
+      const a = k * 2.39996 + li * 1.7;
+      const dir = new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr);
+      const v = own.clone().add(dir.clone().multiplyScalar(l.r * (0.62 + 0.22 * hash(k, li, 4))));
+      v.y = own.y + (v.y - own.y) * (l.sy ?? 0.88);
+      // None buried in the middle of the crown, where the clumps hide them.
+      const fromCrown = v.clone().sub(crownCentre);
+      if (fromCrown.length() < 0.16) continue;
+      const crownDir = fromCrown.clone().normalize();
+      const n = dir.clone().multiplyScalar(0.35).add(crownDir.clone().multiplyScalar(0.65)).normalize();
+      const up = 0.5 + 0.5 * n.y;
+      const outer = Math.min(1, fromCrown.length() / 0.45);
+      const shade = (0.32 + 0.44 * up + 0.2 * outer) * tone;
+      const warm = up - 0.5;
+      const c: [number, number, number] = [shade * (1 + 0.08 * warm), shade, shade * (1 - 0.16 * warm)];
+      const half = size * l.r * (0.85 + 0.3 * hash(k, li, 6));
+      const seed = hash(k, li, 8) * 50;
+      for (const [cu, cv] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) {
+        this.card.push(cu, cv, half, seed);
+        this.push(v, n, c, 1);
+      }
+    }
+  }
 
   /** A clump of leaves: an icosahedron, roughened, its normals part its own and part the crown's (soft clumps). */
   lobe(l: Lobe, li: number, crownCentre: THREE.Vector3, far = false): void {
@@ -90,6 +127,7 @@ class Builder {
     this.nor.push(n.x, n.y, n.z);
     this.col.push(c[0], c[1], c[2]);
     this.part.push(part);
+    if (this.card.length < this.part.length * 4) this.card.push(0, 0, 0, 0);
   }
 
   geometry(): THREE.BufferGeometry {
@@ -98,6 +136,7 @@ class Builder {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.part, 1));
+    if (this.card.some((x) => x !== 0)) g.setAttribute('aCard', new THREE.Float32BufferAttribute(this.card, 4));
     g.computeBoundingSphere();
     return g;
   }
@@ -107,15 +146,19 @@ class Builder {
  * A unit broadleaf: a trunk that forks into main limbs, and a crown of clustered clumps (a ring of five low
  * clumps and three above) rather than one ball. Far: three coarser clumps over the same outline.
  */
-export function broadleafShape(near: boolean): THREE.BufferGeometry {
+export function broadleafShape(near: boolean, close = false): THREE.BufferGeometry {
   const b = new Builder();
   const centre = new THREE.Vector3(0, 0.62, 0);
   if (near) {
     const fork = new THREE.Vector3(0, 0.36, 0);
-    b.limb(new THREE.Vector3(0, -0.05, 0), fork, 0.045, 0.034, 5);
+    // Gull Britannia (agent trees): a rounder trunk (seven sides, smooth normals) that flares into its roots at the
+    // ground, and four-sided limbs: a six-sided prism showed at 5 m.
+    const foot = new THREE.Vector3(0, 0.08, 0);
+    b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.085, 0.046, 7);
+    b.limb(foot, fork, 0.046, 0.034, 7);
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + 0.4;
-      b.limb(fork, new THREE.Vector3(Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2), 0.03, 0.012, 3);
+      b.limb(fork, new THREE.Vector3(Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2), 0.03, 0.012, 4);
     }
     const lobes: Lobe[] = [];
     for (let k = 0; k < 5; k++) {
@@ -127,6 +170,8 @@ export function broadleafShape(near: boolean): THREE.BufferGeometry {
       lobes.push({ c: [Math.sin(a) * 0.13, 0.72, Math.cos(a) * 0.13], r: 0.24, sy: 0.9 });
     }
     lobes.forEach((l, i) => b.lobe(l, i, centre));
+    // Gull Britannia (agent trees): the close form is the near form with leaf sprays over its clumps.
+    if (close) lobes.forEach((l, i) => b.sprays(l, i, centre, 12, 0.5));
   } else {
     // The same outline in three clumps (the trunk is under a pixel by then).
     const lobes: Lobe[] = [
@@ -144,10 +189,15 @@ export function broadleafShape(near: boolean): THREE.BufferGeometry {
  * A unit conifer: a bare trunk and a crown of flattened clumps high up (a Scots or Monterey pine). The yew and
  * cypress kind stretches the same clumps down into a dark column (in the shader). Far: fewer clumps.
  */
-export function coniferShape(near: boolean): THREE.BufferGeometry {
+export function coniferShape(near: boolean, close = false): THREE.BufferGeometry {
   const b = new Builder();
   const centre = new THREE.Vector3(0, 0.78, 0);
-  b.limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.84, 0), 0.04, 0.02, near ? 5 : 3);
+  if (near) {
+    // Gull Britannia (agent trees): a rounder trunk flaring into its roots.
+    const foot = new THREE.Vector3(0, 0.07, 0);
+    b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.07, 0.038, 6);
+    b.limb(foot, new THREE.Vector3(0, 0.84, 0), 0.038, 0.02, 6);
+  } else b.limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.84, 0), 0.04, 0.02, 3);
   const lobes: Lobe[] = near
     ? [
         { c: [0.2, 0.7, 0.05], r: 0.2, sy: 0.5 },
@@ -161,6 +211,7 @@ export function coniferShape(near: boolean): THREE.BufferGeometry {
         { c: [-0.08, 0.84, -0.06], r: 0.22, sy: 0.6 },
       ];
   lobes.forEach((l, i) => b.lobe(l, i, centre, !near));
+  if (near && close) lobes.forEach((l, i) => b.sprays(l, i, centre, 10, 0.5));
   if (near) {
     for (let k = 0; k < 2; k++) {
       const a = k * Math.PI + 0.7;
@@ -209,6 +260,7 @@ const MORPH = /* glsl */ `
       } else p *= vec3(0.6, 0.3, 0.6);
     }
     transformed = p;
+    treeRest = p;
     // Sway: the crown's top moves most; each tree in its own time.
     float lift = aPart * max(p.y - 0.25, 0.0);
     float sw = uSway * lift * lift;
@@ -218,23 +270,88 @@ const MORPH = /* glsl */ `
 `;
 
 function vertexHead(src: string): string {
-  return src.replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aPart;\nuniform float uTime;\nuniform float uSway;');
+  return src.replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aPart;\nuniform float uTime;\nuniform float uSway;\nvec3 treeRest;');
 }
 
 export interface TreeUniforms {
   uTime: { value: number };
   uSway: { value: number };
+  /**
+   * Gull Britannia (agent trees): the close form's sphere, (x, y, z, radius²) in the woodland's frame; radius² 0 when
+   * there is none. Trees whose foot is inside it are drawn by the close form, the rest by the near and far forms.
+   */
+  uClose: { value: THREE.Vector4 };
 }
 
-/** Leaves and bark: vertex colours, clumps of light and shade (noise in the tree's own frame), and the morph. */
-export function treeMaterial(u: TreeUniforms): THREE.MeshStandardMaterial {
+/** How far the close form reaches (m from the eye to a tree's foot), and where its leaf sprays are full grown. */
+export const CLOSE_M = 60;
+export const CLOSE_FULL_M = 36;
+
+/**
+ * Noise for the leaves and bark, without `sin` (a hash of large numbers through `sin` differs from one graphics card
+ * to another): value noise over a multiply-and-fract hash.
+ */
+const LEAF_NOISE = /* glsl */ `
+  float lHash(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+  float lNoise(vec3 p) {
+    vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(lHash(i), lHash(i + vec3(1, 0, 0)), f.x), mix(lHash(i + vec3(0, 1, 0)), lHash(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(lHash(i + vec3(0, 0, 1)), lHash(i + vec3(1, 0, 1)), f.x), mix(lHash(i + vec3(0, 1, 1)), lHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+  }
+`;
+
+/**
+ * Leaves and bark: vertex colours, clumps of light and shade (noise in the tree's own frame), and the morph.
+ *
+ * Gull Britannia (agent trees): close to (under about 100 m) the crown is broken up in the fragment shader so it reads
+ * as foliage, not facets: leaf-sized light and shade and a bumped normal in metres (`vLeafW`, the tree's rested
+ * place in the world, so the pattern sways with the leaves), the rim of the crown eaten into ragged leaf sprays where
+ * the surface turns away from the eye (so the outline against sky or water is leaves, not straight edges), and the
+ * sun through the edge of the crown when it is behind the tree. Bark gets furrows running up the trunk. All of it
+ * fades out with distance, where the far shapes and the drape take over.
+ */
+export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
+  // The close form (leaf sprays) is its own program; the near and far forms step aside for it.
+  if (close) m.defines = { TREE_CLOSE: '' };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = u.uTime;
     shader.uniforms.uSway = u.uSway;
+    shader.uniforms.uClose = u.uClose;
     shader.vertexShader = vertexHead(shader.vertexShader)
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying float vPart;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + instanceMatrix[3].xyz * 0.37;\nvPart = aPart;\n${MORPH}`)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;\nvarying vec3 vLeafW;\nvarying float vPart;\nuniform vec4 uClose;\nvarying vec4 vCard;\n#ifdef TREE_CLOSE\nattribute vec4 aCard;\n#endif')
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        #ifdef TREE_CLOSE
+        // Leaf sprays: the card's corners spread in view space, growing in from nothing as the tree comes near.
+        vCard = aCard;
+        vec3 dc = instanceMatrix[3].xyz - uClose.xyz;
+        if (dot(dc, dc) >= uClose.w) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        else if (aCard.z > 0.0) {
+          float grow = 1.0 - smoothstep(${CLOSE_FULL_M.toFixed(1)}, ${(CLOSE_M - 6).toFixed(1)}, length(mvPosition.xyz));
+          mvPosition.xy += aCard.xy * aCard.z * length(instanceMatrix[0].xyz) * grow;
+          gl_Position = projectionMatrix * mvPosition;
+          // The card's centre is inside its clump, in the crown's own shadow: read the shadow at the clump's surface.
+          transformed += objectNormal * 0.24;
+        }
+        #else
+        // The trees inside the close form's sphere are drawn by it: these step aside (degenerate, outside the clip).
+        vCard = vec4(0.0);
+        if (uClose.w > 0.0) {
+          vec3 dc = instanceMatrix[3].xyz - uClose.xyz;
+          if (dot(dc, dc) < uClose.w) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        }
+        #endif`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + mod(instanceMatrix[3].xyz, 89.0) * 0.37;\nvPart = aPart;\n${MORPH}\nvLeafW = (instanceMatrix * vec4(treeRest, 1.0)).xyz;`,
+      )
       // Bark keeps its own colour; leaves take the kind's tint.
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.xyz = mix(color.xyz, vColor.xyz, aPart);');
     shader.fragmentShader = shader.fragmentShader
@@ -242,17 +359,80 @@ export function treeMaterial(u: TreeUniforms): THREE.MeshStandardMaterial {
         '#include <common>',
         `#include <common>
         varying vec3 vLeaf;
+        varying vec3 vLeafW;
         varying float vPart;
-        float lHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float lNoise(vec3 p) {
-          vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(lHash(i), lHash(i + vec3(1, 0, 0)), f.x), mix(lHash(i + vec3(0, 1, 0)), lHash(i + vec3(1, 1, 0)), f.x), f.y),
-                     mix(mix(lHash(i + vec3(0, 0, 1)), lHash(i + vec3(1, 0, 1)), f.x), mix(lHash(i + vec3(0, 1, 1)), lHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }
+        varying vec4 vCard;
+        ${LEAF_NOISE}
         ${BUMP_GLSL}`,
       )
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35), vPart);')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35', 1.6, 15, 450)}`);
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float leafDist = length(vViewPosition);
+        // Close: leaf sprays about 30 cm across, and finer; and bark furrowed up the trunk.
+        float leafNear = 1.0 - smoothstep(25.0, 110.0, leafDist);
+        vec3 leafP = vLeafW * 3.3;
+        float leafFine = leafNear > 0.0 ? lNoise(leafP) * 0.62 + lNoise(leafP * 2.9 + 7.1) * 0.38 : 0.5;
+        if (vCard.z > 0.0) {
+          // A leaf spray: a ragged round of leaves. The leaves are small discs on two staggered grids, each a little
+          // off its cell's centre and its own size and shade; thinner towards the spray's edge.
+          float cr = length(vCard.xy);
+          if (cr > 0.6 + 0.4 * lNoise(vec3(vCard.xy * 2.3, vCard.w))) discard;
+          float leafA = 0.0;
+          float leafS = 0.0;
+          for (int g = 0; g < 3; g++) {
+            float fg = float(g);
+            vec2 q = vCard.xy * 5.0 + vec2(fg * 0.37 + vCard.w, fg * 0.61);
+            vec2 cell = floor(q);
+            float h = lHash(vec3(cell, vCard.w + fg * 7.0));
+            vec2 f = fract(q) - 0.5 - (vec2(h, fract(h * 13.7)) - 0.5) * 0.36;
+            // A leaf: a pointed oval at its own angle and size.
+            float an = h * 6.2832;
+            vec2 r = vec2(cos(an) * f.x + sin(an) * f.y, cos(an) * f.y - sin(an) * f.x);
+            float sz = 0.8 + 0.45 * fract(h * 7.1) - 0.25 * cr;
+            float d = length(r / (vec2(0.45, 0.22) * sz)) + 0.3 * abs(r.x) / sz;
+            if (d < 1.0 && 1.0 - d > leafA) { leafA = 1.0 - d; leafS = fract(h * 3.3); }
+          }
+          if (leafA <= 0.0) discard;
+          leafFine = 0.16 + 0.46 * leafS + 0.1 * leafA;
+        }
+        float barkH = lNoise(vec3(vLeafW.x * 11.0, vLeafW.y * 1.3, vLeafW.z * 11.0));
+        diffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35), vPart);
+        diffuseColor.rgb *= mix(mix(1.0, 0.7 + 0.55 * barkH, leafNear), mix(1.0, 0.62 + 0.72 * leafFine * leafFine, leafNear), vPart);`,
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        vec3 leafV = normalize(vViewPosition);
+        // A spray's leaves face every way; turned half towards the eye they light as foliage, without the grazing
+        // sheen a card on the crown's rim would otherwise catch from the sky.
+        if (vCard.z > 0.0) normal = normalize(normal + leafV * 0.9);
+        vec3 leafN = normal;
+        // The crown's rim (its normals lean to the crown's own roundness) eaten into leaf sprays; none far off.
+        if (vPart > 0.5 && vCard.z <= 0.0) {
+          float rim = 1.0 - abs(dot(leafN, leafV));
+          float eat = (1.0 - smoothstep(70.0, 170.0, leafDist)) * (rim - 0.42) * 1.7;
+          if (eat > 0.0 && lNoise(vLeafW * 2.4) * 0.55 + leafFine * 0.45 < eat) discard;
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        ${bumpBlock('lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35', 1.6, 15, 450)}
+        ${bumpBlock('mix(barkH * 0.6, leafFine * 0.9, vPart) * step(vCard.z, 0.0)', 0.6, 6, 70)}`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        // The sun through the leaves at the crown's edge, when it is behind the tree.
+        {
+          float back = max(0.0, -dot(directionalLights[0].direction, leafV));
+          float edge = 1.0 - abs(dot(leafN, leafV));
+          reflectedLight.indirectDiffuse += vPart * diffuseColor.rgb * RECIPROCAL_PI * directionalLights[0].color * back * back * (0.2 + 0.8 * edge) * 0.6;
+        }
+        #endif`,
+      );
   };
   return m;
 }

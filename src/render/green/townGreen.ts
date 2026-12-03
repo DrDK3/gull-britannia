@@ -3,7 +3,7 @@ import type { WoodlandInput } from '../trees';
 import { BANDSTAND } from '../landmarks67/bandstand';
 import { setGreenMask } from './ground';
 import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
-import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
+import { hedgeFit, planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
 
 /**
  * The green that is drawn but not solid: flower beds and Cordyline palms in the Royal Avenue Gardens, sheds and
@@ -120,38 +120,43 @@ function sheepShape(): THREE.BufferGeometry {
 
 // Geraniums, marigolds, begonias, lobelia and alyssum, salvias: the bedding of a municipal garden (E).
 /**
- * A unit length of Devon hedgebank along +x (0…1, stretched to each length): a grassy earth bank about 0.8 m high
- * and 2.4 m across, the hedge on top to about 2 m (hazel, hawthorn, blackthorn; E).
+ * A unit length of Devon hedgebank along +x (0…1, stretched to each length): a grassy earth bank about 0.6 m high
+ * with sloping sides, 2.6 m across at the foot, the hedge on top to about 2 m (hazel, hawthorn, blackthorn; E). Cut
+ * in four along its length so it can bend with the ground (hedgeFit), and reaching half a metre below the ground so a
+ * bank on a side slope never shows its foot.
  */
 function hedgeShape(): THREE.BufferGeometry {
-  const bank = new THREE.BoxGeometry(1.08, 0.85, 2.4).translate(0.5, 0.42 - 0.3, 0);
-  const hedge = new THREE.BoxGeometry(1.06, 1.25, 1.4).translate(0.5, 0.55 + 0.62, 0);
-  const top = new THREE.BoxGeometry(1.04, 0.3, 1.0).translate(0.5, 1.8 + 0.15, 0);
+  // A box cut in four along x whose top is drawn in to `top` of its width (a bank's or a hedge's battered sides).
+  const battered = (w: number, h: number, d: number, y0: number, top: number) => {
+    const g = new THREE.BoxGeometry(w, h, d, 4, 1, 1).translate(0.5, y0 + h / 2, 0);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > y0 + h / 2) p.setZ(i, p.getZ(i) * top);
+    g.computeVertexNormals();
+    return g;
+  };
   return merge([
-    [bank, 0x56603a],
-    [hedge, 0x2e4120],
-    [top, 0x3a5228],
+    [battered(1.06, 1.15, 2.6, -0.55, 0.6), 0x56603a],
+    [battered(1.05, 1.25, 1.5, 0.5, 0.86), 0x2e4120],
+    [battered(1.04, 0.32, 1.25, 1.72, 0.6), 0x3a5228],
   ]);
 }
 
 function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number) => number): THREE.InstancedMesh {
   const m = new THREE.InstancedMesh(hedgeShape(), speckled(false), Math.max(1, segs.length));
   m.count = segs.length;
+  const bends = new Float32Array(Math.max(1, segs.length) * 4);
   const mx = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const X = new THREE.Vector3(1, 0, 0);
-  const d = new THREE.Vector3();
-  segs.forEach(([e0, n0, e1, n1], k) => {
-    a.set(e0, ground(e0, n0), -n0);
-    b.set(e1, ground(e1, n1), -n1);
-    d.subVectors(b, a);
-    const len = d.length();
-    q.setFromUnitVectors(X, d.normalize());
-    mx.compose(a, q, new THREE.Vector3(len, 1, 1));
+  segs.forEach((seg, k) => {
+    const [e0, n0, e1, n1] = seg;
+    const f = hedgeFit(seg, ground);
+    const len = Math.hypot(e1 - e0, n1 - n0) || 1;
+    // Sheared, not rotated: x runs from one end to the other (rising with the ground), y stays upright, z is level
+    // across, +z to the right (the shader tilts it to the side slope and bends it along: the shape's x is 0…1).
+    mx.set(e1 - e0, 0, (n1 - n0) / len, e0, f.h1 - f.h0, 1, 0, f.h0, -(n1 - n0), 0, (e1 - e0) / len, -n0, 0, 0, 0, 1);
     m.setMatrixAt(k, mx);
+    bends.set([f.bend[0], f.bend[1], f.bend[2], f.cross], k * 4);
   });
+  m.geometry.setAttribute('aBend', new THREE.InstancedBufferAttribute(bends, 4));
   m.instanceMatrix.needsUpdate = true;
   m.computeBoundingSphere();
   m.receiveShadow = true;
@@ -175,8 +180,20 @@ function speckled(bed: boolean): THREE.MeshStandardMaterial {
 function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
   shader.uniforms.uBed = { value: this.userData.bed as number };
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(position, 1.0)).xyz;');
+    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;\nattribute vec4 aBend;')
+    // A hedgebank's bends along its length and its tilt across (hedgeMesh; zero on a bed): piecewise between the
+    // ends and the three bends, and the side slope times how far across.
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      {
+        float hx = clamp(position.x, 0.0, 1.0) * 4.0;
+        float b0 = hx < 1.0 ? 0.0 : hx < 2.0 ? aBend.x : hx < 3.0 ? aBend.y : aBend.z;
+        float b1 = hx < 1.0 ? aBend.x : hx < 2.0 ? aBend.y : hx < 3.0 ? aBend.z : 0.0;
+        transformed.y += mix(b0, b1, fract(min(hx, 3.999))) + position.z * aBend.w;
+      }
+      vHg = (instanceMatrix * vec4(transformed, 1.0)).xyz;`,
+    );
   shader.fragmentShader = shader.fragmentShader
     .replace(
       '#include <common>',
@@ -223,6 +240,8 @@ function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, spots: readon
 export interface TownGreen {
   group: THREE.Group;
   counts: { beds: number; palms: number; sheds: number; lines: number; cattle: number; sheep: number; hedges: number };
+  /** The hedgebanks' lengths (for tools that pose a camera on one). */
+  hedges: readonly HedgeSegment[];
 }
 
 /** Builds the mask (handed to the ground's shader) and the drawn-only green. */
@@ -269,6 +288,8 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const tint = (hex: number, v: number, spread = 0.2) => c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(1 - spread / 2 + spread * v).clone();
   const G = input.groundAt;
   const beds = instanced(bedShape(), speckled(true), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
+  // The beds share the hedges' shader: no bends.
+  beds.geometry.setAttribute('aBend', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, rag.beds.length) * 4), 4));
   const palms = instanced(palmShape(), mat, rag.palms, G, () => new THREE.Color(1, 1, 1), (s) => 0.85 + 0.4 * s.v);
   const sheds = instanced(shedShape(), mat, gardens.sheds, G, (s) => tint(s.v < 0.55 ? 0x4d3a2a : s.v < 0.8 ? 0x4a5e40 : 0x7a7466, s.v));
   const lines = instanced(washingShape(), mat, gardens.lines, G, () => new THREE.Color(1, 1, 1), undefined, 0);
@@ -284,5 +305,6 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   return {
     group,
     counts: { beds: rag.beds.length, palms: rag.palms.length, sheds: gardens.sheds.length, lines: gardens.lines.length, cattle: cattle.length, sheep: sheep.length, hedges: hedges.length },
+    hedges,
   };
 }

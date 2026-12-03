@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
 import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
-import { broadleafShape, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
+import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
 
 /**
@@ -92,8 +92,16 @@ export class Woodland {
   readonly group = new THREE.Group();
   private readonly chunks = new Map<string, Chunk>();
   // Gull Britannia: kinds of tree, clustered crowns, a gentle sway (src/render/green/treeShapes.ts).
-  private readonly uniforms: TreeUniforms = { uTime: { value: 0 }, uSway: { value: 0 } };
+  private readonly uniforms: TreeUniforms = { uTime: { value: 0 }, uSway: { value: 0 }, uClose: { value: new THREE.Vector4(0, 0, 0, 0) } };
   private readonly material = treeMaterial(this.uniforms);
+  /**
+   * Gull Britannia (agent trees): the close form, for the trees within CLOSE_M of the eye: the near shape with leaf
+   * sprays over its clumps, so a crown seen from a few metres reads as leaves, not facets. Two meshes (broadleaf,
+   * conifer) refilled as the eye moves; the near and far forms skip the trees inside its sphere (in their vertex
+   * shader). It casts no shadow of its own: the near form, the same clumps, still casts each tree's.
+   */
+  private readonly closeMaterial = treeMaterial(this.uniforms, true);
+  private close?: { broad: THREE.InstancedMesh; conifer: THREE.InstancedMesh; at: THREE.Vector3 };
   private readonly depthMaterial = treeDepthMaterial(this.uniforms);
   private readonly geo = { broadNear: broadleafShape(true), broadFar: broadleafShape(false), coniferNear: coniferShape(true), coniferFar: coniferShape(false) };
   private readonly built = new Set<Chunk>();
@@ -219,6 +227,22 @@ export class Woodland {
     return { broad: Float32Array.from(broad), conifer: Float32Array.from(con) };
   }
 
+  /** Gull Britannia: one tree of a list (at offset o) into instance k of a mesh: its place, its kind, its tint. */
+  private place(m: THREE.InstancedMesh, kinds: Float32Array, k: number, list: Float32Array, o: number, conifer: boolean): void {
+    const mat = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const c = new THREE.Color();
+    q.setFromAxisAngle(Y, list[o + 5]!);
+    mat.compose(new THREE.Vector3(list[o]!, list[o + 2]!, -list[o + 1]!), q, new THREE.Vector3(list[o + 3]!, list[o + 4]!, list[o + 3]!));
+    m.setMatrixAt(k, mat);
+    const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer }, this.density(list[o]!, list[o + 1]!));
+    kinds[k] = kind;
+    const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
+    c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
+    c.setRGB(c.r * tr, c.g * tg, c.b * tb);
+    m.setColorAt(k, c);
+  }
+
   private mesh(list: Float32Array, geo: THREE.BufferGeometry, conifer: boolean): THREE.InstancedMesh {
     const count = list.length / STRIDE;
     // Gull Britannia: each tree's kind (from the plan, unchanged) reshapes it in the shader; its tint is the
@@ -227,21 +251,7 @@ export class Woodland {
     m.customDepthMaterial = this.depthMaterial;
     m.count = count;
     const kinds = new Float32Array(Math.max(1, count));
-    const mat = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const c = new THREE.Color();
-    for (let k = 0; k < count; k++) {
-      const o = k * STRIDE;
-      q.setFromAxisAngle(Y, list[o + 5]!);
-      mat.compose(new THREE.Vector3(list[o]!, list[o + 2]!, -list[o + 1]!), q, new THREE.Vector3(list[o + 3]!, list[o + 4]!, list[o + 3]!));
-      m.setMatrixAt(k, mat);
-      const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer }, this.density(list[o]!, list[o + 1]!));
-      kinds[k] = kind;
-      const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
-      c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
-      c.setRGB(c.r * tr, c.g * tg, c.b * tb);
-      m.setColorAt(k, c);
-    }
+    for (let k = 0; k < count; k++) this.place(m, kinds, k, list, k * STRIDE, conifer);
     m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(kinds, 1));
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -309,6 +319,67 @@ export class Woodland {
         this.built.delete(c);
       }
     }
+    this.updateClose(camera);
+  }
+
+  /** Gull Britannia (agent trees): most trees the close form holds per family (its meshes' size). */
+  private static readonly CLOSE_MAX = 400;
+
+  /**
+   * Gull Britannia (agent trees): refill the close form when the eye has moved a few metres: every tree whose foot is
+   * within CLOSE_M of the eye. The sphere handed to the shaders is the same one, so each tree is drawn by exactly one
+   * form (both test the same numbers on the graphics card).
+   */
+  private updateClose(camera: THREE.Camera): void {
+    const eye = this.group.worldToLocal(camera.position.clone());
+    if (this.close && this.close.at.distanceToSquared(eye) < 16) return;
+    if (!this.close) {
+      const make = (geo: THREE.BufferGeometry) => {
+        // The sprays reach past the clumps (they are spread in the vertex shader): room for them in the culling.
+        geo.boundingSphere!.radius *= 1.3;
+        const m = new THREE.InstancedMesh(geo, this.closeMaterial, Woodland.CLOSE_MAX);
+        m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(Woodland.CLOSE_MAX), 1));
+        m.setColorAt(0, new THREE.Color(1, 1, 1));
+        m.count = 0;
+        m.receiveShadow = true;
+        m.castShadow = false;
+        m.name = 'woodland-close';
+        this.group.add(m);
+        return m;
+      };
+      this.close = { broad: make(broadleafShape(true, true)), conifer: make(coniferShape(true, true)), at: new THREE.Vector3() };
+    }
+    const cl = this.close;
+    cl.at.copy(eye);
+    // A little wider on the CPU than the shader's sphere, so a tree on its edge is never left out of both.
+    const r = CLOSE_M + 2;
+    const fill = (m: THREE.InstancedMesh, conifer: boolean) => {
+      const kinds = (m.geometry.getAttribute('aKind') as THREE.InstancedBufferAttribute).array as Float32Array;
+      let k = 0;
+      for (const c of this.chunks.values()) {
+        if (!c.meshes?.near || Math.abs(c.ce + CHUNK / 2 - eye.x) > CHUNK / 2 + r || Math.abs(c.cn + CHUNK / 2 + eye.z) > CHUNK / 2 + r) continue;
+        const list = conifer ? c.trees.conifer : c.trees.broad;
+        for (let o = 0; o < list.length && k < Woodland.CLOSE_MAX; o += STRIDE) {
+          const dx = list[o]! - eye.x;
+          const dy = list[o + 2]! - eye.y;
+          const dz = -list[o + 1]! - eye.z;
+          if (dx * dx + dy * dy + dz * dz > r * r) continue;
+          this.place(m, kinds, k++, list, o, conifer);
+        }
+      }
+      m.count = k;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.geometry.getAttribute('aKind').needsUpdate = true;
+      m.computeBoundingSphere();
+      m.visible = k > 0;
+    };
+    fill(cl.broad, false);
+    fill(cl.conifer, true);
+    // The near and far forms leave the inside of this sphere to the close form (none if it is full, so nothing is lost).
+    const full = cl.broad.count >= Woodland.CLOSE_MAX || cl.conifer.count >= Woodland.CLOSE_MAX;
+    this.uniforms.uClose.value.set(eye.x, eye.y, eye.z, full ? 0 : CLOSE_M * CLOSE_M);
+    if (full) cl.broad.visible = cl.conifer.visible = false;
   }
 
   // Gull Britannia: the trees in a box (planted as update() would plant them), so the game can make them solid.
