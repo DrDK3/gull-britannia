@@ -66,22 +66,32 @@ function washingShape(): THREE.BufferGeometry {
   return merge(parts);
 }
 
-/** A Cordyline (the 'Torbay palm'): a pale stem, forked once, each branch ending in a burst of sword leaves. */
+/**
+ * A Cordyline (the 'Torbay palm'): a pale stem, forked once, each branch ending in a dense burst of sword leaves,
+ * the old ones hanging in a brown skirt below the green (agent trees: it was a dozen sticks a head, and read as a
+ * bare twig from a gull's height).
+ */
 function palmShape(): THREE.BufferGeometry {
-  const parts: Part[] = [[new THREE.CylinderGeometry(0.1, 0.16, 3.2, 5).translate(0, 1.6, 0), 0x8a7a64]];
+  const parts: Part[] = [[new THREE.CylinderGeometry(0.1, 0.17, 3.2, 6).translate(0, 1.6, 0), 0x8a7a64]];
   const heads: [number, number, number][] = [[0.55, 4.0, 0.1], [-0.4, 4.4, -0.25]];
+  const up = new THREE.Vector3(0, 1, 0);
   for (const [x, y, z] of heads) {
-    const branch = new THREE.CylinderGeometry(0.06, 0.09, 1.2, 4);
+    const branch = new THREE.CylinderGeometry(0.07, 0.1, 1.2, 5);
     const dir = new THREE.Vector3(x, y - 3.1, z).normalize();
-    branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)).translate(x / 2, 3.1 + (y - 3.1) / 2, z / 2);
+    branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir)).translate(x / 2, 3.1 + (y - 3.1) / 2, z / 2);
     parts.push([branch, 0x8a7a64]);
-    for (let k = 0; k < 12; k++) {
+    // The skirt of dead leaves under the head.
+    parts.push([new THREE.CylinderGeometry(0.2, 0.32, 0.55, 7, 1, true).translate(x, y - 0.38, z), 0x6e5a3a, 0.9]);
+    for (let k = 0; k < 26; k++) {
       const a = k * 2.39996;
-      const up = k < 4 ? 1.1 : k < 8 ? 0.35 : -0.35;
-      const d = new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize();
-      const blade = new THREE.ConeGeometry(0.07, 1.0, 3).translate(0, 0.5, 0);
-      blade.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(x, y, z);
-      parts.push([blade, k < 8 ? 0x4f6a2c : 0x6d6a34, k < 4 ? 1.1 : 0.9]);
+      // Upright in the middle, spreading, then arching over and down at the outside.
+      const t = k / 26;
+      const rise = 1.25 - 1.9 * t;
+      const d = new THREE.Vector3(Math.cos(a), rise, Math.sin(a)).normalize();
+      const len = 0.85 + 0.35 * ((k * 7) % 5) / 5;
+      const blade = new THREE.ConeGeometry(0.075, len, 3).scale(1, 1, 0.35).translate(0, len / 2, 0);
+      blade.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d)).translate(x, y, z);
+      parts.push([blade, t < 0.75 ? 0x4f6a2c : 0x6d6a34, t < 0.3 ? 1.12 : t < 0.75 ? 0.95 : 0.85]);
     }
   }
   return merge(parts);

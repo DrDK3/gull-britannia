@@ -13,6 +13,8 @@ const VIEWS = {
   s11_trots_midriver: { free: true, cam: [[-190, 520, 10], [-120, 760, 2]] },
   s15_embankment_cars_close: { free: true, camG: [-345, 334, 1.8, -345, 290, 1] },
   s16_bayards_cove: { free: true, cam: [[-230, 20, 10], [-290, 60, 3]] },
+  // Agent trees: a broadleaf from 8 m at eye level (the close form, tools/trees1967.json t1); not in the e2e caps.
+  t1_crown_close: { free: true, cam: [[391.9, -133.9, 12.7], [391.9, -119, 12.7]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   m3_opening: { op: 'm3' },

@@ -15,7 +15,7 @@ import { TreeKind } from './treeKinds';
  * motion is reduced (`uSway` 0).
  */
 
-const BARK = 0x30241a;
+const BARK = 0x2a2018;
 
 function hash(x: number, y: number, k: number): number {
   const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453;
@@ -397,7 +397,7 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
             if (d < 1.0 && 1.0 - d > leafA) { leafA = 1.0 - d; leafS = fract(h * 3.3); }
           }
           if (leafA <= 0.0) discard;
-          leafFine = 0.16 + 0.46 * leafS + 0.1 * leafA;
+          leafFine = 0.2 + 0.46 * leafS + 0.12 * leafA;
         }
         float barkH = lNoise(vec3(vLeafW.x * 11.0, vLeafW.y * 1.3, vLeafW.z * 11.0));
         diffuseColor.rgb *= mix(1.0, 0.66 + 0.48 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35), vPart);

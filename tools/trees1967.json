@@ -47,12 +47,12 @@
   "shot": "t8_hanging_woods"
  },
  {
-  "eval": "S.g.frozen=false; S.at('1967-06-03T20:55:00Z'); S.cam([-270, 520, 14], [-330, 465, 3])",
+  "eval": "S.g.frozen=false; S.at('1967-06-03T20:05:00Z'); S.cam([-270, 520, 14], [-330, 465, 3])",
   "wait": 9000,
   "shot": "t9_dusk_gardens"
  },
  {
-  "eval": "S.g.frozen=false; S.at('1967-06-03T20:55:00Z'); S.camA(391.9, -150.9, 12.7, 391.9, -119, 12.7)",
+  "eval": "S.g.frozen=false; S.at('1967-06-03T20:05:00Z'); S.camA(391.9, -150.9, 12.7, 391.9, -119, 12.7)",
   "wait": 9000,
   "shot": "t10_dusk_crown"
  },
