@@ -32,6 +32,14 @@ const out = path.resolve(process.argv[3] || path.join(__dirname, '../docs/screen
   const res = await press.goto(new URL('press/', url).href).catch(() => null);
   if (res && res.ok()) {
     await press.waitForLoadState('networkidle');
+    // The screenshots on the page load lazily, and a whole-page shot does not wait for them: ask for each one and
+    // wait until it is decoded, or the picture shows empty frames.
+    await press.evaluate(async () => {
+      const imgs = [...document.images];
+      for (const img of imgs) img.loading = 'eager';
+      await Promise.all(imgs.map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+      await Promise.all(imgs.map((img) => img.decode().catch(() => {})));
+    });
     await press.screenshot({ path: path.join(out, 'press_1280.png'), fullPage: true });
     await press.setViewportSize({ width: 390, height: 844 });
     await press.screenshot({ path: path.join(out, 'press_390.png'), fullPage: true });
