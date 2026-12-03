@@ -26,6 +26,14 @@ const BED_MAX = 12;
 /** Wind-ripple trains drawn per pixel: all of them with detailed water, the first few (coarser) with simple. */
 const N_RIP = 13;
 const G = 9.81;
+// Gull Britannia: how many vessels' wakes and moored things' stream marks the shader draws (nearest the camera).
+export const N_WAKE = 6;
+export const N_TIDE = 16;
+/** Gull Britannia: compass directions in the skyline the water reflects (setSkyline). */
+export const SKYLINE_N = 64;
+/** Gull Britannia: the skyline texture's scales: elevation as a tangent up to this, distance (m) as sqrt up to this. */
+export const SKYLINE_TAN_MAX = 0.6;
+export const SKYLINE_DIST_MAX = 3600;
 
 /** The sea's wave trains and sea-state field (GLSL), shared with everything that lies on the surface (foam). */
 export const SEA_COMMON = /* glsl */ `
@@ -136,6 +144,24 @@ uniform sampler2D uReflect;  // the scene mirrored in the water (reflection.ts),
 uniform mat4 uReflectMatrix; // world → its projective texture coordinates
 uniform float uReflectOn;    // 0 … 1: how calm the wind leaves the water (setWind); 0 = not drawn this frame
 #endif
+// Gull Britannia: the river read from the air (agent water). The wind's speed, for its gust patches; how fast the
+// large patterns drift (1, or less under reduced motion); the far shore's skyline as seen in the water from the
+// camera's place (setSkyline: per compass direction, the skyline's elevation, how built up the shore is, its
+// distance), the colours of wooded and built shore in this light, and how dark it is (the shore's lit windows).
+uniform float uWindSpeed;
+uniform float uDrift;
+uniform sampler2D uSkyline;
+uniform float uSkylineOn;
+uniform vec3 uLandWood;
+uniform vec3 uLandTown;
+uniform float uNight;
+// Wakes of moving vessels: (x, z, heading x, heading z), (speed m/s, length, beam, 0); count in uWakeCount.
+uniform vec4 uWakeA[${N_WAKE}];
+uniform vec4 uWakeB[${N_WAKE}];
+uniform float uWakeCount;
+// The stream's mark behind moored boats, buoys and piles: (x, z, size m, strength 0 … 1); count in uTideCount.
+uniform vec4 uTide[${N_TIDE}];
+uniform float uTideCount;
 varying vec3 vWorld;
 varying vec2 vPlanar;
 
@@ -165,11 +191,15 @@ vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, out float lostVar) {
   // to place, so the few plane waves never line up into the lattice that read as a repeating texture from the air.
   vec2 warp = vec2(noise(xz * 0.033), noise(xz * 0.029 + 17.3)) - 0.5;
   float mixA = noise(xz * 0.021 + 41.7);
+  // Gull Britannia (agent water): a train fades earlier, and also as the pixel's whole footprint grows, not only along
+  // the train: the trains running across the line of sight kept their crests to the horizon and drew straight rows
+  // converging on it, like a tiled texture. What they lose goes into the roughness, so the far water still sparkles.
+  float foot = 0.35 * max(length(dx), length(dy));
   for (int i = 0; i < NR; i++) {
     if (float(i) >= uRipCount) break;
     vec4 a = uRipA[i];
     float slope = strength * a.w;
-    float vis = 1.0 - smoothstep(a.z * 0.2, a.z * 0.7, reach(a.xy, dx, dy));
+    float vis = 1.0 - smoothstep(a.z * 0.12, a.z * 0.45, max(reach(a.xy, dx, dy), foot));
     lostVar += 0.5 * slope * slope * (1.0 - vis);
     // A train finer than the pixel costs nothing more.
     if (vis <= 0.0) continue;
@@ -236,18 +266,26 @@ void main() {
   float jac = 1.0;
   float h = 0.0;
   float lostVar = 0.0;
+  // Gull Britannia (agent water): as the ripples (above), the chop's trains fade earlier and with the whole footprint.
+  float footG = 0.35 * max(length(pdx), length(pdy));
+  // Gull Britannia (agent water): each train's slope waxes and wanes from place to place (tens of metres), so a strong
+  // breeze's chop does not lie in long, even rows across the whole river. The displacement (and heightAt) is unchanged.
+  float gmA = noise(vPlanar * 0.027 + 3.7);
+  float gmB = noise(vPlanar * 0.019 + 21.1);
   for (int i = 0; i < ${N_COMP}; i++) {
     float lambda = uComp[i].z;
-    float fade = 1.0 - smoothstep(lambda * 0.15, lambda * 0.5, reach(uComp[i].xy, pdx, pdy));
+    float fade = 1.0 - smoothstep(lambda * 0.1, lambda * 0.4, max(reach(uComp[i].xy, pdx, pdy), footG));
     float ph = phaseOf(i, vPlanar);
     float k = 6.2831853 / lambda;
     float wa = k * amp[i];
     float qi = min(q / (k * max(amp[i], 1e-4) * ${N_COMP}.0), 1.0);
     float c = cos(ph);
     float s = sin(ph);
-    n.x -= uComp[i].x * wa * c * fade;
-    n.z -= uComp[i].y * wa * c * fade;
-    n.y -= qi * wa * s * fade;
+    float gm = i == 0 || i == 3 || i == 5 ? gmA : (i == 1 || i == 6 ? 1.0 - gmA : (i == 2 || i == 7 ? gmB : 1.0 - gmB));
+    float gv = mix(0.35, 1.65, gm) * fade;
+    n.x -= uComp[i].x * wa * c * gv;
+    n.z -= uComp[i].y * wa * c * gv;
+    n.y -= qi * wa * s * gv;
     jac -= qi * wa * s * ${N_COMP}.0 * 0.5 * fade;
     h += amp[i] * s;
     lostVar += 0.5 * wa * wa * (1.0 - fade);
@@ -265,10 +303,90 @@ void main() {
   float steep = smoothstep(0.02, 0.08, f.a);
   // Ripples grow with the wind (uRipple), in the puffs and on a steep sea; broad, slow patches of stronger and
   // weaker ripple (the wind's own streaks) keep the surface from looking uniform.
-  float patches = 0.75 + 0.5 * noise(vWorld.xz * 0.025 + uWindTo * uTime * 0.04);
-  float strength = uRipple * patches * (1.0 + 0.9 * puff + 0.6 * steep);
+  // Gull Britannia (agent water): structure the eye can read from the air, at every distance. Gust patches, a
+  // hundred metres and more across, drawn out along the wind and running down it at about half its speed: rougher and
+  // darker. Slicks: long, meandering lanes drawn out along the stream (the tide lines, where the surface film
+  // gathers) and drifting with it: smooth, so they mirror the sky and read bright; fewer as the wind gets up. Both are
+  // the contour and the hollows of slow noise, so nothing repeats.
+  vec2 wperp = vec2(-uWindTo.y, uWindTo.x);
+  vec2 gq = vPlanar - uWindTo * uTime * (0.4 + 0.45 * uWindSpeed) * uDrift;
+  gq = vec2(dot(gq, uWindTo) * 0.55, dot(gq, wperp));
+  float gust = smoothstep(0.3, 0.8, noise(gq * 0.0072) * 0.65 + noise(gq * 0.019 + 7.1) * 0.35);
+  float streamSp = length(uCurrent);
+  vec2 sdir = streamSp > 0.08 ? uCurrent / streamSp : uWindTo;
+  vec2 sq = vPlanar - uCurrent * uTime * uDrift;
+  float lane = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.006, dot(sq, sdir) * 0.0013));
+  float laneW = 0.07 + fwidth(lane);
+  float slick = (1.0 - smoothstep(0.0, laneW, abs(lane - 0.5))) * (0.07 / laneW);
+#ifdef WATER_HIGH
+  float lane2 = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.021 + 3.3, dot(sq, sdir) * 0.0035));
+  float lane2W = 0.04 + fwidth(lane2);
+  slick = max(slick, 0.7 * (1.0 - smoothstep(0.0, lane2W, abs(lane2 - 0.55))) * (0.04 / lane2W));
+#endif
+  float windK = clamp(uWindSpeed / 9.0, 0.0, 1.0);
+  slick *= (1.0 - 0.7 * gust) * (1.0 - 0.5 * windK * windK) * smoothstep(4.0, 25.0, inWater);
+  float strength = uRipple * mix(0.5, 1.5, gust) * (1.0 + 0.9 * puff + 0.6 * steep) * (1.0 - 0.85 * slick);
   // Gull Britannia: calmer close in under the quays and banks (their lee, and the chop's fetch cut short there).
   strength *= mix(0.4, 1.0, smoothstep(2.0, 30.0, inWater));
+#ifdef WATER_HIGH
+  // Gull Britannia (agent water): and calmer for a long way downwind of the shore (the lee of the bank, the town and
+  // the hills): the mask read 50 and 160 m upwind.
+  if (uMaskBox.z > 0.0) {
+    vec2 up1 = (vec2(vPlanar.x, -vPlanar.y) - vec2(uWindTo.x, -uWindTo.y) * 50.0 - uMaskBox.xy) / uMaskBox.zw;
+    vec2 up2 = (vec2(vPlanar.x, -vPlanar.y) - vec2(uWindTo.x, -uWindTo.y) * 160.0 - uMaskBox.xy) / uMaskBox.zw;
+    float w1 = texture2D(uMask, clamp(up1, 0.0, 1.0)).r * 255.0 - 128.0;
+    float w2 = texture2D(uMask, clamp(up2, 0.0, 1.0)).r * 255.0 - 128.0;
+    strength *= 1.0 - 0.45 * (1.0 - smoothstep(-8.0, 8.0, w1)) - 0.25 * (1.0 - smoothstep(-8.0, 8.0, w2));
+  }
+#endif
+  // Gull Britannia (agent water): wakes. Behind a vessel under way, the churned wash astern (white close to her, then a
+  // long smooth lane, as wakes read from the air), the two arms of the Kelvin wedge at 19.5° either side, and the
+  // bow wave round her hull; they fade over a distance that grows with her speed. Cheap: a few lines per vessel, for
+  // the few nearest the camera (setWakes).
+  float wakeFoam = 0.0;
+  float wakeCalm = 0.0;
+  for (int i = 0; i < ${N_WAKE}; i++) {
+    if (float(i) >= uWakeCount) break;
+    vec4 wa = uWakeA[i];
+    vec4 wb = uWakeB[i];
+    vec2 d = vPlanar - wa.xy;
+    float fore = dot(d, wa.zw);
+    float astern = -fore - wb.y * 0.5;
+    // The old wake meanders a little (the stream and the wind work on it), so it is not a ruled line.
+    float across = abs(dot(d, vec2(-wa.w, wa.z)) + (noise(vec2(astern * 0.02, float(i) * 3.1)) - 0.5) * 0.12 * max(astern, 0.0));
+    float wakeL = 50.0 + wb.x * 40.0;
+    if (astern > wakeL || fore > wb.y * 0.5 + 6.0 || across > 0.36 * max(astern, 0.0) + wb.z + 6.0) continue;
+    float spd = clamp(wb.x / 3.5, 0.0, 1.0);
+    float behind = step(0.0, astern);
+    float age = clamp(astern / wakeL, 0.0, 1.0);
+    float armW = 0.5 + 0.12 * wb.z + 0.035 * max(astern, 0.0);
+    float arm = exp(-pow((across - 0.354 * max(astern, 0.0) - 0.5 * wb.z) / armW, 2.0)) * smoothstep(-wb.y * 0.6, 0.0, astern + wb.y * 0.4);
+    float washW = 0.55 * wb.z + 0.11 * max(astern, 0.0);
+    float wash = exp(-pow(across / washW, 2.0)) * behind;
+    // Round the hull: an ellipse a little larger than her, white at the bow and along her sides.
+    float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
+    float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
+    wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
+    wakeCalm += spd * (1.0 - age) * (1.0 - age) * (wash * 0.85 + arm * 0.35) * (0.6 + 0.4 * noise(vec2(astern * 0.06, float(i))));
+  }
+  // The stream's mark: a little V of broken water trailing downstream from each moored boat, buoy and pile, longer and
+  // whiter as the stream runs harder (at mid-tide), none at slack water.
+  float tideMark = 0.0;
+  vec2 sperp = vec2(-sdir.y, sdir.x);
+  for (int i = 0; i < ${N_TIDE}; i++) {
+    if (float(i) >= uTideCount) break;
+    vec4 tm = uTide[i];
+    vec2 d = vPlanar - tm.xy;
+    float al = dot(d, sdir);
+    float ac = abs(dot(d, sperp));
+    float tl = tm.z * (3.0 + 5.0 * tm.w);
+    if (al < -tm.z || al > tl || ac > tm.z + 0.3 * max(al, 0.0)) continue;
+    float v = exp(-pow((ac - 0.2 * max(al, 0.0) - 0.3 * tm.z) / (0.2 * tm.z + 0.05 * max(al, 0.0)), 2.0));
+    float c = exp(-pow(ac / (0.35 * tm.z + 0.06 * max(al, 0.0)), 2.0)) * smoothstep(-0.6 * tm.z, 0.0, al);
+    tideMark += tm.w * (1.0 - smoothstep(0.0, tl, al)) * (0.7 * v + 0.6 * c);
+  }
+  tideMark = min(tideMark, 1.0);
+  strength *= (1.0 - 0.75 * min(wakeCalm, 1.0)) * (1.0 + 0.6 * tideMark);
   float rippleLost;
   // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
   // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
@@ -291,8 +409,51 @@ void main() {
   float facingEff = clamp(facing + mix(0.3, 0.9, smoothstep(0.25, 0.8, f.r)) * lostSlope, 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(1.0 - facingEff, 5.0);
   vec3 rdir = reflect(-viewDir, n);
+  // Gull Britannia (agent water): the far shore in the water. The ray reflected off the ripples (before the tilt
+  // above, which is for the sky) is compared with the skyline seen from the camera's place at the water: below it,
+  // the water mirrors the hills, the woods and the town, softened by the roughness and wavering with the ripples,
+  // hazed with their distance. At dusk and night the built shore's lit windows draw long, wavering streaks.
+  vec3 rr = normalize(rdir);
   rdir.y += 1.1 * lostSlope;
   vec3 skyCol = skyLight(normalize(rdir), rough);
+  vec3 shoreLights = vec3(0.0);
+  if (uSkylineOn > 0.0) {
+    float az = atan(rr.x, -rr.z) * 0.15915494;
+    vec4 sk = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.5));
+    float tanEl = rr.y / max(length(rr.xz), 1e-3);
+    float skyTan = sk.r * ${SKYLINE_TAN_MAX.toFixed(2)};
+    // Ripples spread a reflection up and down: from the air the dark of a wooded bank reaches far out over the water
+    // below it (slope spreads for the eye, E).
+    float soft = 0.006 + 0.1 * rough;
+    float spreadUp = 0.012 + 0.7 * rough + 1.1 * lostSlope;
+    float land = (1.0 - smoothstep(skyTan - soft, skyTan + spreadUp, tanEl)) * smoothstep(0.004, 0.02, sk.r);
+    float shoreD = sk.b * sk.b * ${SKYLINE_DIST_MAX.toFixed(1)};
+    vec3 lc = mix(uLandWood, uLandTown, sk.g);
+    // A hill is darker at its foot (the trees' shade, the wet foreshore) than at its crest against the sky.
+    lc *= mix(0.7, 1.1, smoothstep(0.0, max(skyTan, 0.01), tanEl));
+    lc = mix(lc, uFogColor, 1.0 - exp(-pow(uFogDensity * shoreD, 2.0)));
+    skyCol = mix(skyCol, lc, land);
+    if (uNight > 0.01 && sk.g > 0.05) {
+      // The waterfront's windows and lamps, from the water's edge to about 14 m up, seen from the mirrored camera.
+      float camH = max(cameraPosition.y, 0.5);
+      float c0 = camH / shoreD;
+      float c1 = (camH + 14.0) / shoreD;
+      // One light in every few metres along the shore, some lit; each a streak drawn out towards the eye by the waves.
+      // Each streak wavers sideways with the ripples and breaks into glints along its length.
+      float wob = noise(vPlanar * vec2(0.35, 0.35) + vec2(uTime * 0.3, -uTime * 0.2) * uDrift) - 0.5;
+      float colU = az * 6.2831853 * shoreD / 5.0 + wob * 0.9;
+      float cid = floor(colU);
+      float on = step(0.5, hash(vec2(cid, 3.7))) * (0.4 + 0.6 * hash(vec2(cid, 9.1)));
+      float colShape = 1.0 - smoothstep(0.04, 0.16, abs(fract(colU) - 0.5));
+      float spread = min(0.004 + 0.8 * rough + 1.0 * lostSlope, 0.08);
+      float band = smoothstep(c0 - 0.002, c0 + 0.002, tanEl) * exp(-max(tanEl - c1, 0.0) / spread) * (1.0 - smoothstep(c1 + 2.0 * spread, c1 + 4.0 * spread, tanEl));
+      float glints = smoothstep(0.3, 0.75, noise(vec2(cid * 7.3, length(vPlanar - cameraPosition.xz) * 0.9 - uTime * 0.8 * uDrift)));
+      // Too fine for the pixel (far off): an even glow of the same light.
+      float fine = clamp(fwidth(colU) * 0.8, 0.0, 1.0);
+      float streak = mix(on * colShape * (0.35 + 0.65 * glints), 0.12, fine);
+      shoreLights = vec3(1.0, 0.7, 0.36) * (1.6 * uNight * sk.g * band * streak);
+    }
+  }
 #ifdef PLANAR_REFLECT
   // Calm water mirrors the shore, the boats and the sky; the waves' slope shifts the picture (more for nearer
   // water) so it wobbles and breaks up, and wind ripples, a puff, a swell or roughness the pixel cannot resolve
@@ -300,18 +461,28 @@ void main() {
   if (uReflectOn > 0.0) {
     vec4 rp = uReflectMatrix * vec4(vPlanar.x, 0.0, vPlanar.y, 1.0);
     vec2 ruv = rp.xy / rp.w + n.xz * (0.9 / (1.0 + dist * 0.04));
-    vec3 mirror = texture2D(uReflect, clamp(ruv, vec2(0.001), vec2(0.999))).rgb;
+    // Gull Britannia (agent water): the mirror is blurred by the roughness (its mipmaps) instead of fading out, so a
+    // breeze softens the reflection of the hills, the town and the boats as it does on a real river rather than
+    // removing it; at dusk and night the blur is drawn out up and down the picture, so lights become long streaks.
+    float lod = clamp(log2(1.0 + 60.0 * rough + 40.0 * lostSlope), 0.0, 5.0);
+    vec2 ruvC = clamp(ruv, vec2(0.001), vec2(0.999));
+    vec3 mirror = textureLod(uReflect, ruvC, lod).rgb;
+    if (uNight > 0.05) {
+      float sv = 0.004 + 0.12 * rough + 0.08 * lostSlope;
+      mirror = mirror * 0.4 + 0.2 * (textureLod(uReflect, clamp(ruv + vec2(0.0, sv), 0.001, 0.999), lod).rgb + textureLod(uReflect, clamp(ruv - vec2(0.0, sv), 0.001, 0.999), lod).rgb + textureLod(uReflect, clamp(ruv + vec2(0.0, 2.2 * sv), 0.001, 0.999), lod).rgb);
+    }
     #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
     mirror = ACESFilmicToneMapping(mirror);
     #elif defined(TONE_MAPPING)
     mirror = toneMapping(mirror);
     #endif
-    float calm = uReflectOn * (1.0 - smoothstep(0.2, 0.45, strength)) * (1.0 - smoothstep(0.12, 0.5, f.r)) * (1.0 - smoothstep(0.05, 0.22, rough));
+    float calm = uReflectOn * (1.0 - smoothstep(0.12, 0.5, f.r)) * mix(1.0, 0.7, smoothstep(0.25, 0.6, strength));
     // Off the picture's edge (looking down past its bottom) there is nothing to show.
     calm *= smoothstep(0.0, 0.04, ruv.y) * smoothstep(1.0, 0.96, ruv.y);
     skyCol = mix(skyCol, mirror, calm);
   }
 #endif
+  skyCol = skyCol * (1.0 - 0.3 * uNight) + shoreLights;
   vec3 body = mix(uDeep, uShallow, pow(1.0 - facing, 2.0) * 0.5) * uLight;
   // Shallows along the banks: lighter and greener over the bed (as the photographs from above show), fading
   // out over the first 40 m (E). Where the bed is known, through the water's depth instead: the bed shows less
@@ -319,20 +490,33 @@ void main() {
   // glancing view; the shallows' greener water over it.
   if (onBed) {
     float path = max(depthHere, 0.0) * (1.0 + 2.0 * (1.0 - facing));
-    float seeBed = exp(-path / 1.5);
+    float seeBed = exp(-path / 2.0);
     body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(0.5, 5.0, depthHere)) * 0.45);
-    body = mix(body, uBedColour * uLight, seeBed * 0.7);
+    // Gull Britannia (agent water): the bed is not one colour: grey-brown mud, paler sand and shell in patches and
+    // bars, dark weed in the shallows (sizes and colours for the eye).
+    float bn = noise(vPlanar * 0.07) * 0.6 + noise(vPlanar * 0.29 + 5.3) * 0.4;
+    vec3 bedC = mix(uBedColour * vec3(0.72, 0.7, 0.66), uBedColour * vec3(1.45, 1.38, 1.15), smoothstep(0.42, 0.72, bn));
+    bedC = mix(bedC, vec3(0.05, 0.075, 0.03), 0.8 * smoothstep(0.58, 0.78, noise(vPlanar * 0.045 + 11.0)) * smoothstep(0.3, 1.2, depthHere));
+    body = mix(body, bedC * uLight, seeBed * 0.8);
   } else {
     body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(4.0, 40.0, inWater)) * 0.55);
   }
+  // Gull Britannia (agent water): the light inside the water comes from the sun and the sky above it: duller under
+  // cloud, at dusk and at night than by day (it glowed teal at dusk and night).
+  body *= (0.6 + 0.4 * smoothstep(0.05, 0.6, uGlint)) * (1.0 - 0.45 * uNight);
   // Light through the thin crest of a steep wave, most when looking towards the sun through it.
   float crestLift = smoothstep(0.2, 0.9, h / max(f.r * 0.5, 0.02)) * steep;
   float towardSun = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.0);
-  body += uShallow * uLight * (0.45 + 0.8 * towardSun) * crestLift;
+  // Gull Britannia (agent water): weaker, and towards the sun only while it shines (it lit the dusk and night river teal).
+  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6;
   // In a puff the surface is rougher, so it reflects less sky and reads darker; the edge of a puff is darker
   // still, as sailors see a gust line coming (strengths chosen for the eye, E).
   float edge = smoothstep(0.15, 0.45, puff) * (1.0 - smoothstep(0.55, 0.9, puff));
   vec3 col = mix(body, skyCol, fres * (1.0 - 0.6 * puff));
+  // Gull Britannia (agent water): a slick is a mirror: it shows the sky (or the shore) more than the water round it.
+  col = mix(col, skyCol, 0.5 * slick * (1.0 - fres));
+  // A gust patch is rougher: it mirrors less and reads darker, as sailors see one coming.
+  col *= 1.0 - 0.14 * gust * smoothstep(4.0, 25.0, inWater);
   col *= 1.0 - 0.3 * puff - 0.08 * edge;
   // The sun's glint: a microfacet (GGX) highlight. Fine ripples the pixel cannot show widen it into the long
   // glitter path a low sun lays across the water.
@@ -345,7 +529,8 @@ void main() {
   float D = a2 / (3.14159 * dd * dd);
   float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(H, viewDir), 0.0), 5.0);
   float spec = D * Fs * NdotL / (4.0 * max(facing, 0.05));
-  col += uSunColor * (1.0 - exp(-spec * 0.12)) * 1.5 * uGlint;
+  // Gull Britannia (agent water): stronger, so a low sun lays a real glitter path down the river (it was a faint sheen).
+  col += uSunColor * (1.0 - exp(-spec * 0.3)) * 1.8 * uGlint;
   // Whitecaps: foam on compressed crests, as much as the modelled cover, broken up and streaked downwind.
   // A few per cent cover already reads as a sea of white horses, so the cover is mapped for the eye: none in a
   // light air, scattered white horses at about 10 kn, frequent ones from 15 kn, many at 20 kn and more
@@ -386,6 +571,7 @@ void main() {
   float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
   float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
   float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
+  horse *= 1.0 - 0.9 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
   float farWhite = cover * 0.22 * smoothstep(0.3, 0.8, noise(vWorld.xz * 0.03 + uComp[4].xy * uTime * 0.02));
   foam = max(foam, longWaves * mix(farWhite, horse * (0.55 + 0.45 * near) / max(0.3 + 0.7 * near, 1e-3), resolved));
@@ -396,7 +582,23 @@ void main() {
     float lap = noise(vPlanar * 1.4 + vec2(uTime * 0.35, -uTime * 0.2)) + 0.35 * sin(uTime * 1.2 + dot(vPlanar, vec2(0.21, 0.17)));
     foam = max(foam, wash * smoothstep(0.45, 0.95, lap));
   }
-  col = mix(col, vec3(0.92, 0.95, 0.96) * (0.35 + 0.65 * uLight), foam * (0.3 + 0.7 * near));
+  // Gull Britannia (agent water): the water's edge, on its own side. A thin broken line of foam and scum where the water
+  // meets a quay, a slip or a beach (at the quays the mask's outline, on a shelving shore the tide's line over the
+  // bed), lapping slowly; and a darker margin, the wall's shade and the stirred-up water, for a few metres out.
+  float lapT = uTime * uDrift;
+  float atWall = 1.0 - smoothstep(0.4, 1.8, inWater);
+  float atBeach = onBed ? (1.0 - smoothstep(0.0, 0.1, depthHere)) * smoothstep(-0.05, 0.0, depthHere) : 0.0;
+  float edgeLine = max(atWall, atBeach);
+  float lapN = noise(vPlanar * 0.8 + vec2(lapT * 0.25, -lapT * 0.18)) * 0.7 + 0.3 * (0.5 + 0.5 * sin(lapT * 0.8 + dot(vPlanar, vec2(0.13, 0.19))));
+  foam = max(foam, edgeLine * smoothstep(0.3, 0.7, lapN) * (0.35 + 0.25 * near));
+  col *= 1.0 - 0.22 * (1.0 - smoothstep(0.5, 5.0, inWater));
+  // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
+  float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
+  foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.55, 1.0, churn));
+  foam = max(foam, tideMark * 0.3 * churn);
+  // The calm lane a wake leaves mirrors the sky a little more.
+  col = mix(col, skyCol, 0.2 * min(wakeCalm, 1.0) * fres);
+  col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
   float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
@@ -462,7 +664,19 @@ export class Water {
   private refL = 0;
   private refDir = NaN;
 
+  // Gull Britannia (agent water): the skyline the water reflects (setSkyline), one texel per compass direction.
+  private readonly skylineData = new Uint8Array(SKYLINE_N * 4);
+  private readonly skylineTex: THREE.DataTexture;
+  /** The water's own sky colour at the horizon (setSky), before the haze's colour is mixed in (setFogColour). */
+  private readonly horizonBase = new THREE.Color();
+
   constructor(sunDir: THREE.Vector3, fogColor: THREE.Color, fogDensity: number) {
+    this.skylineTex = new THREE.DataTexture(this.skylineData, SKYLINE_N, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.skylineTex.magFilter = THREE.LinearFilter;
+    this.skylineTex.minFilter = THREE.LinearFilter;
+    this.skylineTex.wrapS = THREE.RepeatWrapping;
+    this.skylineTex.wrapT = THREE.ClampToEdgeWrapping;
+    this.skylineTex.needsUpdate = true;
     this.fieldTex = new THREE.DataTexture(this.fieldData, FIELD_N, FIELD_N, THREE.RGBAFormat, THREE.FloatType);
     this.fieldTex.magFilter = THREE.LinearFilter;
     this.fieldTex.minFilter = THREE.LinearFilter;
@@ -508,6 +722,19 @@ export class Water {
         uReflectOn: { value: 0 },
         // Estuary mud and sand seen through a little water (E).
         uBedColour: { value: new THREE.Color(0x6a6440) },
+        // Gull Britannia (agent water): see the fragment shader's declarations.
+        uWindSpeed: { value: 5 },
+        uDrift: { value: 1 },
+        uSkyline: { value: this.skylineTex },
+        uSkylineOn: { value: 0 },
+        uLandWood: { value: new THREE.Color(0.022, 0.05, 0.024) },
+        uLandTown: { value: new THREE.Color(0.17, 0.16, 0.14) },
+        uNight: { value: 0 },
+        uWakeA: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
+        uWakeB: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
+        uWakeCount: { value: 0 },
+        uTide: { value: Array.from({ length: N_TIDE }, () => new THREE.Vector4()) },
+        uTideCount: { value: 0 },
       },
       defines: { WATER_HIGH: 1 },
       // Not drawn where a boat's deck mask marked the stencil (inside the hulls: squibModel.ts).
@@ -682,6 +909,79 @@ export class Water {
   /** The haze's colour (changes as the camera turns when the atmosphere follows the sky). */
   setFogColour(c: THREE.Color): void {
     (this.material.uniforms.uFogColor!.value as THREE.Color).copy(c);
+    this.mixHorizon(c);
+  }
+
+  /**
+   * Gull Britannia (agent water): the sky the water mirrors at the horizon takes the haze's colour there (the sky as
+   * drawn, in the direction the camera looks): golden towards a low sun, deep blue at dusk the other way, dark at
+   * night. It was a fixed pale blue, which made the river glow at dusk and night.
+   */
+  private mixHorizon(fog: THREE.Color): void {
+    (this.material.uniforms.uHorizon!.value as THREE.Color).copy(this.horizonBase).lerp(fog, 0.6);
+  }
+
+  /** Gull Britannia (agent water): the large patterns drift slowly (reduced motion) or at their natural pace. */
+  setReducedMotion(on: boolean): void {
+    this.material.uniforms.uDrift!.value = on ? 0.3 : 1;
+  }
+
+  /**
+   * Gull Britannia (agent water): the skyline the water mirrors, seen from the camera's place at the water (see
+   * src/gull/view/waterSkyline.ts): SKYLINE_N texels from north clockwise, (elevation's tangent / SKYLINE_TAN_MAX,
+   * how built up the far shore is, sqrt(its distance / SKYLINE_DIST_MAX), unused) in 0 … 255. Null: none.
+   */
+  setSkyline(data: Uint8Array | null): void {
+    const u = this.material.uniforms;
+    if (!data) {
+      u.uSkylineOn!.value = 0;
+      return;
+    }
+    this.skylineData.set(data.subarray(0, this.skylineData.length));
+    this.skylineTex.needsUpdate = true;
+    u.uSkylineOn!.value = 1;
+  }
+
+  /** Gull Britannia (agent water): how dark it is for the shore's lit windows in the water (0 day … 1 night). */
+  setNight(night: number): void {
+    this.material.uniforms.uNight!.value = night;
+  }
+
+  /**
+   * Gull Britannia (agent water): vessels under way, nearest first (Three.js x, z; heading as a unit xz vector; speed
+   * m/s; length and beam m). Up to N_WAKE are drawn.
+   */
+  setWakes(list: readonly { x: number; z: number; hx: number; hz: number; speed: number; length: number; beam: number }[]): void {
+    const u = this.material.uniforms;
+    const A = u.uWakeA!.value as THREE.Vector4[];
+    const B = u.uWakeB!.value as THREE.Vector4[];
+    const n = Math.min(N_WAKE, list.length);
+    for (let i = 0; i < n; i++) {
+      const w = list[i]!;
+      A[i]!.set(w.x, w.z, w.hx, w.hz);
+      B[i]!.set(w.speed, w.length, w.beam, 0);
+    }
+    u.uWakeCount!.value = n;
+  }
+
+  /**
+   * Gull Britannia (agent water): moored boats, buoys and piles in the stream (Three.js x, z; size m; strength 0 … 1,
+   * from the stream's speed there). Up to N_TIDE are drawn; the stream's direction is the one at the camera.
+   */
+  setTideMarks(list: readonly { x: number; z: number; size: number; strength: number }[]): void {
+    const u = this.material.uniforms;
+    const T = u.uTide!.value as THREE.Vector4[];
+    const n = Math.min(N_TIDE, list.length);
+    for (let i = 0; i < n; i++) {
+      const t = list[i]!;
+      T[i]!.set(t.x, t.z, t.size, t.strength);
+    }
+    u.uTideCount!.value = n;
+  }
+
+  /** Gull Britannia (agent water): the stream at the camera (n, e m/s), when no sea state supplies it. */
+  setCurrent(c: { n: number; e: number }): void {
+    (this.material.uniforms.uCurrent!.value as THREE.Vector2).set(c.e, -c.n);
   }
 
   setFog(density: number): void {
@@ -702,9 +1002,14 @@ export class Water {
     // Colours are linear here; the output's sRGB encoding lifts dark values, so night needs a low floor.
     const light = 0.012 + 0.988 * o.day * o.day;
     (u.uSky!.value as THREE.Color).setHex(0x75a0c4).lerp(new THREE.Color(0x6f777c), o.cloud).multiplyScalar(light);
-    (u.uHorizon!.value as THREE.Color).setHex(0xc9dbe6).lerp(new THREE.Color(0x8e979c), o.cloud).multiplyScalar(light);
+    this.horizonBase.setHex(0xc9dbe6).lerp(new THREE.Color(0x8e979c), o.cloud).multiplyScalar(light);
+    this.mixHorizon(o.fogColor);
     u.uGlint!.value = o.glint;
     u.uLight!.value = light * (1 - 0.3 * o.cloud);
+    // Gull Britannia (agent water): the shore the water mirrors, wooded and built, in this light (display colours, E).
+    const shoreLight = light * (1 - 0.35 * o.cloud);
+    (u.uLandWood!.value as THREE.Color).setRGB(0.022, 0.05, 0.024).multiplyScalar(shoreLight);
+    (u.uLandTown!.value as THREE.Color).setRGB(0.17, 0.16, 0.14).multiplyScalar(shoreLight);
   }
 
   /** The light on the water (0 at night … 1 in full daylight): foam and spray are lit alike. */
@@ -747,6 +1052,7 @@ export class Water {
   setWind(twsMs: number, twdFrom: number): void {
     const s = Math.min(1, twsMs / 10);
     this.material.uniforms.uRipple!.value = 0.15 + 0.5 * s;
+    this.material.uniforms.uWindSpeed!.value = twsMs; // Gull Britannia (agent water): its gust patches
     // Reflections: clear in a light air, broken by a sailing breeze, gone by about 14 kn (E, for the eye).
     const r = 0.15 + 0.5 * s;
     const t = Math.min(1, Math.max(0, (r - 0.33) / (0.5 - 0.33)));

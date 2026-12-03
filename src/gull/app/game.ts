@@ -1299,6 +1299,7 @@ export class GullGame {
       windSpeed,
       windAt,
       puffs: this.puffs,
+      tideRate: env?.waterLevel ? (env.waterLevel(t + 60) - env.waterLevel(t - 60)) / 120 : undefined, // handoff: (water) the drawn stream follows the tide
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
       dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,

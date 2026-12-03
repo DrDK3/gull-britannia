@@ -40,8 +40,9 @@ export class PlanarReflection {
   constructor() {
     this.target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true, stencilBuffer: false });
     this.target.texture.name = 'water-reflection';
-    this.target.texture.generateMipmaps = false;
-    this.target.texture.minFilter = THREE.LinearFilter;
+    // Gull Britannia (agent water): mipmapped, so the water can blur the reflection by its roughness (water.ts).
+    this.target.texture.generateMipmaps = true;
+    this.target.texture.minFilter = THREE.LinearMipmapLinearFilter;
     this.target.texture.magFilter = THREE.LinearFilter;
   }
 
