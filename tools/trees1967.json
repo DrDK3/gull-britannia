@@ -1,0 +1,64 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, w() { const d = g.view.dart; if (d && d.woodland) for (let i = 0; i < 16; i++) d.woodland.update(g.view.camera, 99); }, cam(p, t) { g.view.freeCamera(p, t); this.w(); return p.join(); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); this.w(); return p.map(Math.round).join(); }, camA(e, n, h, te, tn, th) { const p=[e, n, Math.max(h, this.gr(e, n) + 2)], t=[te, tn, th]; g.view.freeCamera(p, t); this.w(); return p.map(Math.round).join(); }, at(iso) { g.startEpoch = Date.parse(iso) - g.time * 1000; return iso; } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); S.at('1967-06-03T12:20:00Z'); let st = document.createElement('style'); st.textContent = 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}'; document.head.appendChild(st); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.camA(391.9, -133.9, 12.7, 391.9, -119, 12.7)",
+  "wait": 7000,
+  "shot": "t1_crown_8m"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camA(391.9, -150.9, 12.7, 391.9, -119, 12.7)",
+  "wait": 7000,
+  "shot": "t2_crown_25m"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camA(392.5, -125, 0, 391.5, -118, 17)",
+  "wait": 7000,
+  "shot": "t3_crown_below"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-270, 520, 14], [-330, 465, 3])",
+  "wait": 7000,
+  "shot": "t4_avenue_gardens"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-455, 300, 6, -500, 286, 4)",
+  "wait": 7000,
+  "shot": "t5_hill_street"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-447, 313, 12, -500, 305, 5)",
+  "wait": 7000,
+  "shot": "t6_hill_gardens_gull"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-532, -92, 3, -522, -70, 0)",
+  "wait": 7000,
+  "shot": "t7_hedgebank_steep"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-170, 640, 12], [60, 760, 25])",
+  "wait": 7000,
+  "shot": "t8_hanging_woods"
+ },
+ {
+  "eval": "S.g.frozen=false; S.at('1967-06-03T20:05:00Z'); S.cam([-270, 520, 14], [-330, 465, 3])",
+  "wait": 9000,
+  "shot": "t9_dusk_gardens"
+ },
+ {
+  "eval": "S.g.frozen=false; S.at('1967-06-03T20:05:00Z'); S.camA(391.9, -150.9, 12.7, 391.9, -119, 12.7)",
+  "wait": 9000,
+  "shot": "t10_dusk_crown"
+ },
+ {
+  "eval": "S.g.frozen=false; S.at('1967-06-03T22:50:00Z'); S.cam([-270, 520, 14], [-330, 465, 3])",
+  "wait": 9000,
+  "shot": "t11_night_gardens"
+ }
+]

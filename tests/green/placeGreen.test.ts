@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildGreenMask, cellHash, inRing, LAWNS, maskAt, type MaskBox } from '../../src/render/green/greenMask';
-import { isField, nearLine, planAvenueGardens, planGardens, planHedges, planHerds, type Ground } from '../../src/render/green/placeGreen';
+import { HEDGE_BENDS, hedgeFit, isField, nearLine, planAvenueGardens, planGardens, planHedges, planHerds, type Ground } from '../../src/render/green/placeGreen';
 import { BANDSTAND } from '../../src/render/landmarks67/bandstand';
 
 /** A stand-in landscape: green fields everywhere, a dark hedge along n = 105 and e = 205, one house at the origin. */
@@ -107,5 +107,23 @@ describe('placing the green', () => {
       expect(g.town(e0, n0)).toBe(false);
     }
     expect(nearLine([[0, 0], [10, 0]], 5, 3)).toBeCloseTo(3);
+  });
+
+  it('lays a hedgebank on the ground: ends on it, bent with it along, tilted with it across', () => {
+    // A valley side falling to the south (1 in 2) with a hollow across it at e = 5.
+    const ground = (e: number, n: number) => 20 + 0.5 * n - 1.5 * Math.exp(-((e - 5) ** 2) / 4);
+    const f = hedgeFit([0, 0, 10, 0], ground);
+    expect(f.h0).toBeCloseTo(ground(0, 0));
+    expect(f.h1).toBeCloseTo(ground(10, 0));
+    // The hollow is under the middle of the length: the bank dips into it instead of bridging it.
+    expect(f.bend[1]).toBeCloseTo(ground(5, 0) - (f.h0 + f.h1) / 2);
+    expect(f.bend[1]).toBeLessThan(-1);
+    // Travelling east, the right is south, downhill: the ground falls to the right, 1 in 2.
+    expect(f.cross).toBeCloseTo(-0.5, 2);
+    // Two lengths meet at the same height at their shared end (no step), whatever the slope.
+    const a = hedgeFit([0, 0, 10, 10], ground);
+    const b = hedgeFit([10, 10, 20, 10], ground);
+    expect(a.h1).toBeCloseTo(b.h0);
+    expect(HEDGE_BENDS).toEqual([0.25, 0.5, 0.75]);
   });
 });
