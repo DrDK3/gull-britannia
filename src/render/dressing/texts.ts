@@ -228,14 +228,15 @@ export const BANNERS: readonly Face[] = [
     id: 'banner-kingswear',
     voice: 'garrison',
     style: 'banner',
-    w: 9,
-    h: 1.7,
+    w: 7.2,
+    h: 2.4,
     ppm: 64,
     flight: true,
     emblem: 'lozenge',
     lines: [
-      { text: 'WELCOME TO THE SOUTH-WESTERN DISTRICT', size: 1.2, font: 'condensed' },
-      { text: 'ДОБРО ПОЖАЛОВАТЬ', size: 0.8, font: 'condensed' },
+      { text: 'ДОБРО ПОЖАЛОВАТЬ', size: 0.75, font: 'condensed' },
+      { text: 'WELCOME TO THE', size: 1, font: 'condensed' },
+      { text: 'SOUTH-WESTERN DISTRICT', size: 1, font: 'condensed' },
     ],
   },
 ];
@@ -521,7 +522,7 @@ export const BRITISH: readonly Face[] = [
     lines: [
       { text: 'DARTMOUTH', size: 0.8, font: 'serif' },
       { text: 'ROYAL REGATTA', size: 1.1, font: 'serif', fg: GOLD },
-      { text: '29, 30, 31 AUGUST', size: 0.8, font: 'serif' },
+      { text: '24, 25, 26 AUGUST', size: 0.8, font: 'serif' },
       { text: 'Rowing · Sailing · Fireworks', size: 0.5, font: 'serif', bold: false },
       { text: 'Subject to permit', size: 0.45, font: 'serif', bold: false },
       { text: '(Form 12, in triplicate)', size: 0.45, font: 'serif', bold: false },

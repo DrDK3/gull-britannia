@@ -19,6 +19,8 @@ export type PieceKind =
   | 'wallboard'
   | 'banner'
   | 'wallflag'
+  // A banner strung between two poles over a path (h is the ground).
+  | 'gateway'
   // On the ground.
   | 'board'
   | 'lowsign'
@@ -91,6 +93,8 @@ interface Indexed {
 export class Town {
   readonly fp: Indexed[];
   readonly segs: { a: readonly [number, number]; b: readonly [number, number]; half: number; name: string }[];
+  /** Footways and steps (classes f and x), about 1.5 m wide. */
+  readonly paths: { a: readonly [number, number]; b: readonly [number, number] }[] = [];
   constructor(readonly input: PlanInput) {
     this.fp = input.buildings.map((b) => {
       const es = b.r.map((p) => p[0]);
@@ -100,7 +104,10 @@ export class Town {
     this.segs = [];
     for (const r of input.roads) {
       const w = ROAD_WIDTH[r.c];
-      if (w === undefined) continue;
+      if (w === undefined) {
+        if (r.c === 'f' || r.c === 'x') for (let i = 1; i < r.l.length; i++) this.paths.push({ a: r.l[i - 1]!, b: r.l[i]! });
+        continue;
+      }
       for (let i = 1; i < r.l.length; i++) this.segs.push({ a: r.l[i - 1]!, b: r.l[i]!, half: w / 2, name: r.n ?? '' });
     }
   }
@@ -120,6 +127,11 @@ export class Town {
       if (segDistance(s.a, s.b, e, n) < s.half + margin) return true;
     }
     return false;
+  }
+
+  /** On a footway, or within `margin` of its edge (0.75 m from its line). */
+  onPath(e: number, n: number, margin = 0): boolean {
+    return this.paths.some((p) => segDistance(p.a, p.b, e, n) < 0.75 + margin);
   }
 
   dry(e: number, n: number): boolean {
@@ -319,7 +331,7 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['flag', -299, 94.5, 0],
   // The Lower Ferry, Kingswear (the slip is a mission area: the box stands back along the road).
   ['sentry', 2, 78, 'road'],
-  ['barrier', 3.5, 67, 'road'],
+  ['barrier', 10, 72, 'road'],
   ['flag', 4, 81, 0],
   ['board', 6, 76, 'road', 'railway-ferry'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
@@ -375,9 +387,10 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
   { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
   // The South Embankment, seen from the river.
   { face: 'banner-embankment', e: -292, n: 200, facing: 77, top: 11.4, width: 13 },
-  // Kingswear: the Royal Dart's wing over the square, seen from the ferry.
-  { face: 'banner-kingswear', e: 17.5, n: 68.5, facing: 326, top: 8.6, width: 9 },
 ];
+
+/** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 302°). */
+const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 2, n: 70, facing: 302, width: 8 }];
 
 /** Flags on the College's parapet either side of the tower, and over the Guildhall. */
 const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
@@ -439,7 +452,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
       if (!w) continue;
       const foot = onWall(w, w.u, 0.6);
       const g = input.stand(foot.e, foot.n);
-      const p = onWall(w, w.u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.03);
+      const p = onWall(w, w.u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.06);
       if (!clearOfFiles(p.e, p.n, 1) || town.inBuilding(foot.e, foot.n, 0) || g + lift + 0.8 > w.top - 0.8 || g < w.base - 2 || g < DRY) continue;
       return { kind, e: p.e, n: p.n, yaw: p.yaw, h: g + lift, face };
     }
@@ -463,6 +476,15 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
       continue;
     }
     pieces.push({ kind: 'banner', e: p.e, n: p.n, yaw: p.yaw, h: b.top, face: b.face, v: b.v });
+  }
+
+  for (const gt of GATEWAYS) {
+    const re = Math.cos(gt.facing * DEG);
+    const rn = -Math.sin(gt.facing * DEG);
+    const poles = [-1, 1].map((s) => ({ e: gt.e + (re * s * gt.width) / 2, n: gt.n + (rn * s * gt.width) / 2 }));
+    if (poles.every((q) => town.dry(q.e, q.n) && !town.inBuilding(q.e, q.n, 0.4) && !town.onCarriageway(q.e, q.n, 0.2) && clearOfFiles(q.e, q.n, 2))) {
+      pieces.push({ kind: 'gateway', e: gt.e, n: gt.n, yaw: gt.facing * DEG, h: Math.min(...poles.map((q) => input.stand(q.e, q.n))), face: gt.face, v: gt.width });
+    } else miss(`gateway ${gt.face}: no room`, gt.e, gt.n);
   }
 
   for (const p of POLES) pieces.push({ kind: 'flag', e: p.e, n: p.n, yaw: 141 * DEG, h: p.base, v: p.height });
@@ -496,8 +518,9 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
     else miss('milk: no step', e, n);
   }
 
-  for (const c of deckchairRings(bandstand, [8.5, 11], 120, 330)) {
-    if (town.inBuilding(c.e, c.n, 0.6) || town.onCarriageway(c.e, c.n, 0.6) || !town.dry(c.e, c.n) || !clearOfFiles(c.e, c.n, 2)) continue;
+  // Three rings, all the way round but for the bandstand's steps (south-west).
+  for (const c of deckchairRings(bandstand, [7.5, 10, 12.5], 250, 560)) {
+    if (town.inBuilding(c.e, c.n, 0.6) || town.onCarriageway(c.e, c.n, 0.6) || town.onPath(c.e, c.n, 0.4) || !town.dry(c.e, c.n) || !clearOfFiles(c.e, c.n, 2)) continue;
     pieces.push({ kind: 'deckchair', e: c.e, n: c.n, yaw: c.yaw, h: input.stand(c.e, c.n), v: c.v });
   }
 

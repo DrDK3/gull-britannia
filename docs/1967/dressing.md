@@ -84,7 +84,7 @@ shouts once (HALT!).
 - `grass` (borough, 0.62 × 0.26 m): “KEEP OFF THE GRASS”
 - `deckchairs` (borough, 1 × 0.7 m): “DECK CHAIRS” / “6d a session” / “Tickets from the attendant” / “BOROUGH OF DARTMOUTH”
 - `dog-licence` (poster, 0.56 × 0.78 m): “BOROUGH OF DARTMOUTH” / “DOG” / “LICENCES” / “are now due. 7s. 6d.” / “At the Guildhall, 10 till 4.”
-- `regatta` (poster, 0.66 × 0.9 m): “DARTMOUTH” / “ROYAL REGATTA” / “29, 30, 31 AUGUST” / “Rowing · Sailing · Fireworks” / “Subject to permit” / “(Form 12, in triplicate)”
+- `regatta` (poster, 0.66 × 0.9 m): “DARTMOUTH” / “ROYAL REGATTA” / “24, 25, 26 AUGUST” / “Rowing · Sailing · Fireworks” / “Subject to permit” / “(Form 12, in triplicate)”
 
 ### harbour
 

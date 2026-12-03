@@ -31,8 +31,8 @@ export interface Dressing {
 }
 
 const C = {
-  red: 0xa3261b,
-  white: 0xefece4,
+  red: 0xb8281c,
+  white: 0xf2efe8,
   brass: 0xd8b44a,
   iron: 0x23262a,
   green: 0x2a3b30,
@@ -41,8 +41,8 @@ const C = {
   grey: 0x6f757a,
   pole: 0xe6e3da,
   navy: 0x22324a,
-  canvasBlue: 0x2f5f9e,
-  canvasGreen: 0x2f7a4a,
+  canvasBlue: 0x2a62c4,
+  canvasGreen: 0x2f9a52,
   wicker: 0xb08a4e,
   rope: 0x8a1c14,
   bottle: 0xf4f4f0,
@@ -137,6 +137,22 @@ class Builder {
     for (const s of [-1, 1]) this.sphere(m, 0.08, 1, 1, 1, s * (f.w / 2 + 0.18), 0.02, 0, C.brass, 6);
     this.box(m, f.w, f.h, 0.02, 0, -f.h / 2, 0.02, 0x7d1a12);
     this.face(m, f.id, f.w, f.h, 0, -f.h / 2, 0.005);
+  }
+
+  gateway(p: Piece): void {
+    const f = faceById(p.face!);
+    const m = this.frame(p);
+    const half = (p.v ?? f.w + 0.4) / 2;
+    const bottom = 3.2;
+    for (const s of [-1, 1]) {
+      this.cyl(m, 0.07, 0.05, bottom + f.h + 0.8, s * half, (bottom + f.h + 0.8) / 2, 0, C.pole, 6);
+      this.sphere(m, 0.09, 1, 1, 1, s * half, bottom + f.h + 0.85, 0, C.brass);
+      // The cords from the cloth's corners to the poles.
+      this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom + f.h, 0, C.iron);
+      this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom, 0, C.iron);
+    }
+    this.box(m, f.w, f.h, 0.02, 0, bottom + f.h / 2, 0, 0x7d1a12);
+    this.face(m, f.id, f.w, f.h, 0, bottom + f.h / 2, -0.012, true, 0.024);
   }
 
   wallflag(p: Piece): void {
@@ -406,6 +422,8 @@ class Builder {
         return this.banner(p);
       case 'wallflag':
         return this.wallflag(p);
+      case 'gateway':
+        return this.gateway(p);
       case 'flag':
         return this.flag(p, p.v ?? 6);
       case 'board':
