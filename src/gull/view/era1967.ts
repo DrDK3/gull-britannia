@@ -23,7 +23,7 @@
 import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
-import { BUILDINGS_1967, clearedAt } from '../../render/layout67/plan';
+import { BUILDINGS_1967, clearedAt, modernByName } from '../../render/layout67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
@@ -100,10 +100,11 @@ export function modernBuilding(b: DartFeatures['buildings'][number]): boolean {
 const MINOR = new Set(['u', 'r', 'l', 'v', 'w', 'f', 'x']);
 
 /**
- * Whether a road of today's data was not there in June 1967: a minor road lying mostly (three quarters of its length)
- * inside a cleared area (src/render/layout67/plan.ts AREAS).
+ * Whether a road of today's data was not there in June 1967: one named in src/render/layout67/plan.ts MODERN_ROADS, or a
+ * minor road lying mostly (three quarters of its length) inside a cleared area (AREAS there).
  */
 export function modernRoad(r: RoadsData['roads'][number]): boolean {
+  if (r.l.length >= 2 && modernByName(r.n, r.l)) return true;
   if (!MINOR.has(r.c) || r.l.length < 2) return false;
   let total = 0;
   let cleared = 0;

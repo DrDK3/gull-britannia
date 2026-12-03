@@ -944,7 +944,14 @@ export class DartScene {
     if (this.input.era === '1967') {
       this.fixed.add(buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground: (e, n) => this.groundAt(e, n), train: true }).group);
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
-      this.fixed.add(buildLayout67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
+      this.fixed.add(
+        buildLayout67({
+          ground: (e, n) => this.groundAt(e, n),
+          detail: this.input.detail,
+          free: (e, n) => this.roadNet?.surfaceAt(e, n) === undefined,
+          buildings: this.input.features?.buildings.map((b) => b.r),
+        }).group,
+      );
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.

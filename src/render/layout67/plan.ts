@@ -98,7 +98,54 @@ export const AREAS: readonly Area[] = [
     buildings: false,
     roads: false,
   },
+  {
+    id: 'mount-boone',
+    // Townstal: the estate of Mount Boone Way and Redwalls Meadow between Townstal Road's old houses and College Way.
+    // The c. 1960 sheet has fields here (no building between about e -1140 and -770 north of n 528). West of e -1135
+    // and south of n 528 the evidence is mixed, so those houses stay.
+    ring: [
+      [-1135, 536],
+      [-1040, 531],
+      [-975, 531],
+      [-940, 527],
+      [-860, 528],
+      [-790, 532],
+      [-762, 536],
+      [-762, 602],
+      [-900, 600],
+      [-1000, 598],
+      [-1135, 592],
+    ],
+    ground: 'field',
+    was: 'fields of Townstal Farm, hedged; the estate followed College Way (1969): Mount Boone Way about 1974, Redwalls Meadow about 1980',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); EPC construction-age bands for the two roads (search snippets, 1967-75 and 1976-82)',
+    confidence: 'medium',
+  },
 ];
+
+/** Hedgebanks inside the field areas, between fields (assumed: fields of a few acres, as on the sheet round Townstal). */
+export const FIELD_HEDGES: readonly (readonly Pt[])[] = [
+  [[-1030, 531], [-1022, 596]],
+  [[-905, 528], [-890, 600]],
+  [[-1022, 566], [-905, 562]],
+];
+
+/**
+ * Roads that were not there in June 1967, by name (and, where the name also covers an older road, by place): College
+ * Way's new line across the valley from Townstal (opened 1969; its east end by Coronation Park is older and stays),
+ * and the estate roads of the Mount Boone area.
+ */
+export const MODERN_ROADS: readonly { name: string; eMax?: number; source: string }[] = [
+  { name: 'College Way', eMax: -490, source: 'not on the c. 1960 sheet across the valley; opened 1969 (verified report)' },
+  { name: 'Mount Boone Way', source: 'not on the c. 1960 sheet; EPC bands from 1967-75' },
+  { name: 'Redwalls Meadow', source: 'not on the c. 1960 sheet; EPC bands from 1976-82' },
+];
+
+/** Whether a named road (its polyline) is one of MODERN_ROADS. */
+export function modernByName(name: string | undefined | null, line: readonly Pt[]): boolean {
+  if (!name) return false;
+  return MODERN_ROADS.some((m) => m.name === name && (m.eMax === undefined || line.every((p) => p[0] <= m.eMax!)));
+}
 
 /** A building of June 1967 that today's data does not have, in the data's own form (src/app/geoLoader.ts). */
 export interface Building67 {

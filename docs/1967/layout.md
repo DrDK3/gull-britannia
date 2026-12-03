@@ -99,4 +99,44 @@ from the c. 1960 sheet).*
   the default preset: 363 vs 379, 335 vs 343, 331 vs 345. The new buildings join the town's merged tiles, so they
   add no draw calls; the triangles are within ±5% (3.15M vs 3.16M; 3.22M vs 3.38M; 3.11M vs 3.11M).
 
-(Continued as the work proceeds.)
+## 3. Sandquay and the Higher Ferry (E-10)
+
+Not built in this pass (the lead's order put the roads and housing first). What is known: the Dart Marina hotel of
+1965 (cream, three storeys, red roof) stood by the Higher Ferry's Dartmouth slip; the boatyard sheds at Sandquay were
+pink and yellow, with a chimney. The File 4 ground at Sandquay (KEEP_CLEAR, r 40 m round (−280, 1160)) must not move.
+
+## 4. Roads built after June 1967 (E-6)
+
+*Confidence: high for College Way's line across the valley (absent from the c. 1960 sheet; opened 1969); medium for
+the estate roads (absent from the sheet; EPC age bands).*
+
+- **College Way**: the 695 m line from Townstal Road (−1170, 584) across the valley to (−495, 729) goes (by name,
+  where every point lies west of e −490). Its east end, past Coronation Park to the North Embankment, is drawn on
+  the sheet as an older road and stays.
+- **Mount Boone Way** and **Redwalls Meadow** go by name.
+- How: `MODERN_ROADS` in `plan.ts`, applied by `modernRoad` in `src/gull/view/era1967.ts`. The road network carves
+  the town's ground from the roads at load, so a removed road leaves no cut in the drawn ground; the 8 m terrain
+  model is today's survey, so a deep cutting or embankment of the road would still show in the hills (none is
+  visible from the air at Townstal). Street furniture is placed beside named roads, so none stands beside these.
+- **Not removed** (no date found): Townstal Pathfields, Britannia Avenue, Nelson Road, Ivatt Road, Seymour Drive,
+  Churchfields, Hermitage Road, Mill Crescent, Archway Drive (EPC bands 1976–82 and 1991–95 on parts, but the
+  sheet's coverage of its north end is unclear).
+
+## 5. Housing built after June 1967
+
+- **The Mount Boone estate** (area `mount-boone`, field ground, medium confidence): 53 footprints between Townstal
+  Road's older houses and College Way's line, e −1135 to −762, n 527 to 602. The c. 1960 sheet has fields there
+  (Townstal Farm); EPC bands for Mount Boone Way and Redwalls Meadow are 1967–75 and 1976–82. The ground is
+  repainted as June grazing, with Devon hedgebanks round the area and three between fields (the internal lines are
+  assumed). No garden trees on it. Kept beside it: Townstal Road's older houses (−1161, 522), (−1088, 511),
+  (−1019, 503), (−953, 511), (−780, 515) and the farm at (−1164, 615) (tested).
+- **Left for want of evidence**: the Townstal industrial estate (1972 and later; its outline not traced here), the
+  Milton Lane schools (1974; not traced), Archway Drive, Seymour Drive, Churchfields, Hermitage Road and Mill
+  Crescent, Ivatt Road; the houses west of e −1135 and south of n 528 next to the estate, where the sheet's ink is
+  mixed.
+- **Pictures** `t1_mountboone`, `t2_valley`. Draw calls after vs before: 391 vs 405, 262 vs 260. Triangles 3.38M vs
+  3.37M, 3.31M vs 3.30M (the hedgebanks are inside the layout's one mesh; a test caps that mesh at 60,000 triangles).
+
+## 6. Noss (E-9)
+
+Not attempted.

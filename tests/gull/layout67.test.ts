@@ -100,7 +100,8 @@ describe('layout 1967: Kingswear goods yard', () => {
   it('takes away the car park lanes on the yard and no through road', () => {
     const gone = roadsToday.roads.filter(modernRoad);
     expect(gone.length).toBeGreaterThan(0);
-    for (const r of gone) expect(['p', 's', 't']).not.toContain(r.c);
+    // No through road goes by area; only College Way's 1969 line goes, by name.
+    for (const r of gone) if (r.n !== 'College Way') expect(['p', 's', 't'], r.n).not.toContain(r.c);
     const kept = roads1967(roadsToday).roads;
     expect(kept.some((r) => r.n === 'Lower Contour Road')).toBe(true);
     expect(kept.length + gone.length).toBe(roadsToday.roads.length);
@@ -161,5 +162,40 @@ describe('layout 1967: Mayor\'s Avenue and the North Embankment', () => {
       expect(a.buildings).toBe(false);
       expect(a.roads).toBe(false);
     }
+  });
+});
+
+describe('layout 1967: College Way and the Mount Boone estate', () => {
+  it('takes away College Way across the valley and the estate roads, keeping its older east end and Townstal Road', () => {
+    const gone = roadsToday.roads.filter(modernRoad);
+    const cw = roadsToday.roads.filter((r) => r.n === 'College Way');
+    const cwGone = cw.filter((r) => gone.includes(r));
+    expect(cwGone.length).toBe(1);
+    expect(Math.min(...cwGone[0]!.l.map((p) => p[0]))).toBeLessThan(-1100);
+    expect(cw.filter((r) => !gone.includes(r)).every((r) => r.l.some((p) => p[0] > -500))).toBe(true);
+    for (const name of ['Mount Boone Way', 'Redwalls Meadow']) {
+      expect(roadsToday.roads.filter((r) => r.n === name).every((r) => gone.includes(r)), name).toBe(true);
+    }
+    const kept = roads1967(roadsToday).roads;
+    for (const name of ['Townstal Road', 'Clarence Hill', 'Townstal Pathfields']) expect(kept.some((r) => r.n === name), name).toBe(true);
+  });
+
+  it('returns the estate to fields and keeps the houses the c. 1960 sheet shows beside it', () => {
+    const area = AREAS.find((a) => a.id === 'mount-boone')!;
+    const gone = today.buildings.filter((b) => inside(area.ring, ...centre(b.r)));
+    expect(gone.length).toBeGreaterThan(50);
+    for (const b of gone) expect(modernBuilding(b)).toBe(true);
+    const kept = realTownData().features.buildings;
+    // Townstal Road's older houses south of the estate, and Townstal's farm buildings west of it.
+    for (const [e, n] of [[-1161, 522.2], [-1088.2, 510.6], [-1018.6, 503.2], [-953.1, 511.3], [-779.8, 514.6], [-1163.8, 614.5]] as const) {
+      expect(kept.some((b) => Math.hypot(centre(b.r)[0] - e, centre(b.r)[1] - n) < 1), `(${e}, ${n})`).toBe(true);
+    }
+  });
+
+  it('draws hedgebanks round the fields, off the roads and buildings', () => {
+    const t = realTownData();
+    const y = buildLayout67({ ground: t.groundAt, detail: 'high', free: (e, n) => t.net.surfaceAt(e, n) === undefined, buildings: t.features.buildings.map((b) => b.r) });
+    expect(y.stats.hedgeM).toBeGreaterThan(300);
+    expect(y.stats.triangles).toBeLessThan(60000);
   });
 });

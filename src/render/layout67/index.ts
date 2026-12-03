@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { Kit } from '../landmarks';
-import { LAMPS, SIDINGS, TURNTABLE, WAGONS, along, lineLength, type Pt } from './plan';
+import { AREAS, FIELD_HEDGES, inside, LAMPS, SIDINGS, TURNTABLE, WAGONS, along, lineLength, type Pt } from './plan';
 
 /**
  * Gull Britannia: what stood in June 1967 where today's map has something else (docs/1967/layout.md), drawn from
  * ./plan.ts. Kingswear's goods yard: the sidings on cinders, buffer stops, the turntable's pit and its bridge, a few
- * idle wagons and the yard lamps.
+ * idle wagons and the yard lamps. Devon hedgebanks round the ground that was fields.
  *
  * Cost: one merged vertex-coloured mesh (one draw call, plus its shadow pass). Built once at load. At detail 'low' the
  * sleepers are left out (a darker strip on the ballast stands for them). Visual only: the gull meets what the
@@ -16,11 +16,15 @@ export interface Layout67Input {
   /** Ground (m ODN) at (e, n), as the picture draws it. */
   ground: (e: number, n: number) => number;
   detail?: 'high' | 'low';
+  /** Whether a hedgebank may stand at (e, n): not on a road or in a building (default: anywhere). */
+  free?: (e: number, n: number) => boolean;
+  /** Today's (1967-filtered) building footprints: hedgebanks keep 1.5 m off them. */
+  buildings?: readonly (readonly Pt[])[];
 }
 
 export interface Layout67 {
   group: THREE.Group;
-  stats: { triangles: number; sidingsM: number; wagons: number };
+  stats: { triangles: number; sidingsM: number; wagons: number; hedgeM: number };
 }
 
 const C = {
@@ -40,6 +44,9 @@ const C = {
   vanRoof: 0x5d5a55,
   lampPost: 0x2b2b2b,
   lantern: 0xd8d2b8,
+  bank: 0x5b5a3a,
+  hedge: 0x34421f,
+  hedgeLight: 0x46552a,
 };
 
 const GAUGE = 1.435;
@@ -175,6 +182,33 @@ function turntable(kit: Kit, ground: (e: number, n: number) => number, low: bool
   }
 }
 
+/**
+ * Devon hedgebanks round a field area's ring: an earth bank about 1.2 m high and 2 m wide at the foot, a hedge of
+ * thorn and hazel on top, in 3 m pieces following the ground; left out where a road or a building is.
+ */
+function hedgebanks(kit: Kit, ring: readonly Pt[], ground: (e: number, n: number) => number, free: (e: number, n: number) => boolean, low: boolean, closed = true): number {
+  const step = 3;
+  let laid = 0;
+  for (let i = 0; i < (closed ? ring.length : ring.length - 1); i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const line: readonly Pt[] = [a, b];
+    const len = lineLength(line);
+    for (let x = 0; x < len - 0.5; x += step) {
+      const l = Math.min(step, len - x);
+      const p = along(line, x + l / 2);
+      if (!free(p.e, p.n)) continue;
+      const g = ground(p.e, p.n);
+      const bd = deg(p.de, p.dn);
+      kit.box(p.e, g - 0.4, p.n, 2.0, 1.6, l + 0.3, bd, C.bank);
+      kit.box(p.e, g + 1.2, p.n, 1.3, low ? 1.2 : 1.0, l + 0.2, bd, (i + Math.floor(x / step)) % 3 ? C.hedge : C.hedgeLight);
+      if (!low) kit.box(p.e, g + 2.2, p.n, 0.9, 0.35, l * 0.8, bd, C.hedgeLight);
+      laid += l;
+    }
+  }
+  return laid;
+}
+
 export function buildLayout67(input: Layout67Input): Layout67 {
   const { ground } = input;
   const low = input.detail === 'low';
@@ -201,9 +235,26 @@ export function buildLayout67(input: Layout67Input): Layout67 {
     wagons++;
   });
   for (const [e, n] of LAMPS) lamp(kit, e, n, ground(e, n));
+  let hedgeM = 0;
+  for (const a of AREAS) {
+    if (a.ground !== 'field') continue;
+    const xs = a.ring.map((p) => p[0]);
+    const ys = a.ring.map((p) => p[1]);
+    const [e0, e1, n0, n1] = [Math.min(...xs) - 30, Math.max(...xs) + 30, Math.min(...ys) - 30, Math.max(...ys) + 30];
+    const near = (input.buildings ?? []).filter((r) => r.some(([e, n]) => e > e0 && e < e1 && n > n0 && n < n1));
+    const inBuilding = (e: number, n: number) =>
+      near.some((r) => inside(r, e, n) || inside(r, e + 1.5, n) || inside(r, e - 1.5, n) || inside(r, e, n + 1.5) || inside(r, e, n - 1.5));
+    const off = (e: number, n: number) => !input.free || [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([de, dn]) => input.free!(e + de!, n + dn!));
+    const free = (e: number, n: number) => off(e, n) && !inBuilding(e, n);
+    hedgeM += hedgebanks(kit, a.ring, ground, free, low);
+    for (const h of FIELD_HEDGES) {
+      const mid = along(h, lineLength(h) / 2);
+      if (inside(a.ring, mid.e, mid.n)) hedgeM += hedgebanks(kit, h, ground, free, low, false);
+    }
+  }
   const group = new THREE.Group();
   group.name = 'layout67';
   const mesh = kit.mesh('layout67');
   group.add(mesh);
-  return { group, stats: { triangles: kit.pos.length / 9, sidingsM: Math.round(sidingsM), wagons } };
+  return { group, stats: { triangles: kit.pos.length / 9, sidingsM: Math.round(sidingsM), wagons, hedgeM: Math.round(hedgeM) } };
 }
