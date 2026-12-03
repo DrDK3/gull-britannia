@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { flagFlutter, flagSwing, type FlagWind } from '../flagMotion';
 import { Kit } from '../landmarks';
+import { flagDroop, flagYaw } from '../vane';
 import type { RoadLine } from '../period/street';
 import { paintAtlas, type Slot } from './atlas';
 import { planDressing, type Piece } from './plan';
@@ -10,9 +12,11 @@ import { FACES, faceById, type Face } from './texts';
  * empty sentry boxes and raised barriers; the borough's, the harbour's, the parish's and the railway's notices; chalk
  * boards, enamel plates, film bills, deckchairs, crab pots, milk on the step; a slogan on a roof for the gulls.
  *
- * Cost: one merged mesh of vertex-coloured geometry and one mesh of painted faces on one canvas atlas, both built
- * once. Nothing animates (the flags are cut with a still ripple), so there is nothing to hold still under reduced
- * motion. Drawing only: the group is named `dressing`, which the collision bake skips (src/gull/view/heightCapture.ts).
+ * Cost: one merged mesh of vertex-coloured geometry, one mesh of painted faces on one canvas atlas, both built once,
+ * and the flags' cloth, moved each frame with the wind (reduced motion keeps their direction and cuts the flutter, as
+ * the club's flags do). Two groups: `dressing` is drawing only and the collision bake skips it
+ * (src/gull/view/heightCapture.ts); `dressing-solid` holds what a gull can stand on: the sentry boxes, the barriers,
+ * the loudspeaker poles and the poles of the Kingswear welcome, which the bake keeps.
  */
 
 export interface DressingInput {
@@ -26,9 +30,17 @@ export interface DressingInput {
 }
 
 export interface Dressing {
+  /** Drawing only (the collision bake skips it). */
   group: THREE.Group;
-  stats: { pieces: number; faces: number; triangles: number; missed: number; atlas: number };
+  /** The sentry boxes, barriers, loudspeaker poles and gateway poles: solid, baked into the collision grids. */
+  solid: THREE.Group;
+  /** Each frame: fly the flags in the true wind where each one is, at `time` (s). */
+  update(time: number, wind: (e: number, n: number) => FlagWind): void;
+  stats: { pieces: number; faces: number; triangles: number; missed: number; atlas: number; solidTriangles: number };
 }
+
+/** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
+export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker']);
 
 const C = {
   red: 0xb8281c,
@@ -58,15 +70,127 @@ const C = {
 
 const DEG = Math.PI / 180;
 
+/** The sentry box: its width (m, square on plan), its walls' height and its flat lid's thickness. */
+export const SENTRY_W = 1.1;
+export const SENTRY_H = 2.3;
+export const SENTRY_LID = 0.1;
+/** The lid's top above the ground the box stands on (m), and its width: the perch. */
+export const SENTRY_ROOF = SENTRY_H + SENTRY_LID;
+export const SENTRY_ROOF_W = SENTRY_W + 0.36;
+
 /** A placed face: its quad's four corners (world), in the order bottom-left, bottom-right, top-right, top-left as read. */
 interface Quad {
   face: string;
   c: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
 }
 
+/** A garrison flag's cloth: on a staff (free to turn with the wind), or hanging from a staff out of a wall. */
+type Cloth =
+  | { kind: 'free'; pivot: THREE.Vector3; w: number; h: number; phase: number; e: number; n: number }
+  | { kind: 'wall'; m: THREE.Matrix4; a: number; t0: number; w: number; h: number; phase: number; e: number; n: number };
+
+/** The cloth's grid: columns along the fly, rows down the hoist. */
+const FLY_SEG = 8;
+const HOIST_SEG = 3;
+
+/**
+ * The flags' cloth as one mesh on the atlas, moved on the CPU each frame like the club's flags
+ * (src/render/flagMotion.ts): a flag on a staff flies downwind where it stands, drooping in a calm and swinging as it
+ * flutters; one hanging from a wall staff only ripples. Reduced motion keeps the direction and cuts the flutter.
+ */
+class Flags {
+  readonly mesh: THREE.Mesh;
+  private readonly pos: THREE.BufferAttribute;
+  private readonly v = new THREE.Vector3();
+
+  constructor(readonly cloths: readonly Cloth[], slot: Slot | undefined, height: number, map: THREE.Texture | null) {
+    const per = (FLY_SEG + 1) * (HOIST_SEG + 1);
+    const pos = new Float32Array(cloths.length * per * 3);
+    const uv = new Float32Array(cloths.length * per * 2);
+    const index: number[] = [];
+    let u0 = 0;
+    let u1 = 0;
+    let v0 = 0;
+    let v1 = 0;
+    if (slot) {
+      u0 = (slot.x + 0.5) / 2048;
+      u1 = (slot.x + slot.w - 0.5) / 2048;
+      v1 = 1 - (slot.y + 0.5) / height;
+      v0 = 1 - (slot.y + slot.h - 0.5) / height;
+    }
+    cloths.forEach((_, k) => {
+      for (let j = 0; j <= HOIST_SEG; j++)
+        for (let i = 0; i <= FLY_SEG; i++) {
+          const q = k * per + j * (FLY_SEG + 1) + i;
+          uv[q * 2] = u0 + ((u1 - u0) * i) / FLY_SEG;
+          uv[q * 2 + 1] = v1 - ((v1 - v0) * j) / HOIST_SEG;
+          if (i < FLY_SEG && j < HOIST_SEG) {
+            const a = q;
+            const b = q + 1;
+            const c = q + FLY_SEG + 1;
+            const d = c + 1;
+            index.push(a, c, b, b, c, d);
+          }
+        }
+    });
+    const geo = new THREE.BufferGeometry();
+    this.pos = new THREE.BufferAttribute(pos, 3);
+    this.pos.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', this.pos);
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(index);
+    const mat = new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : C.red, side: THREE.DoubleSide, roughness: 0.9, alphaTest: 0.5 });
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.name = 'dressing-flags';
+    this.mesh.castShadow = true;
+    // The cloth moves within a few metres of its staff: never culled by a stale bounding sphere.
+    this.mesh.frustumCulled = false;
+    this.update(0, () => ({ fromDir: (225 * Math.PI) / 180, speed: 5 }));
+  }
+
+  /** Fly each flag in the true wind where it is (`wind`: from rad, compass; speed m/s) at `time` (s). */
+  update(time: number, wind: (e: number, n: number) => FlagWind): void {
+    const per = (FLY_SEG + 1) * (HOIST_SEG + 1);
+    this.cloths.forEach((c, k) => {
+      const wd = wind(c.e, c.n);
+      const { amp, freq } = flagFlutter(wd.speed);
+      for (let j = 0; j <= HOIST_SEG; j++)
+        for (let i = 0; i <= FLY_SEG; i++) {
+          const f = i / FLY_SEG;
+          const g = j / HOIST_SEG;
+          const q = k * per + j * (FLY_SEG + 1) + i;
+          if (c.kind === 'free') {
+            const { yaw, aws } = flagYaw(wd.fromDir, wd.speed, 0, 0);
+            const turn = yaw + flagSwing(aws, time, c.phase, 0.1);
+            const droop = flagDroop(aws);
+            const x = f * c.w;
+            const y = -g * c.h;
+            const wave = 0.2 * amp * f * Math.sin(f * 6 - time * freq * 2 * Math.PI + c.phase) + 0.07 * amp * f * Math.sin(f * 11 - time * freq * 2.9 + y * 3);
+            // Drooped in the flag's plane, the ripple across it, then turned about the staff (+x turned by
+            // rotation.y = a points along (cos a, -sin a) in x, z).
+            const lx = x * Math.cos(droop);
+            const ly = y - x * Math.sin(droop);
+            this.v.set(lx * Math.cos(turn) + wave * Math.sin(turn), ly, -lx * Math.sin(turn) + wave * Math.cos(turn)).add(c.pivot);
+          } else {
+            // Hanging from the wall staff along its length: the lower edge sways most.
+            const t = c.t0 + f * c.w;
+            const sway = 0.25 * amp * g * Math.sin(f * 4 + g * 2 - time * freq * 2 * Math.PI + c.phase);
+            this.v.set(sway, Math.sin(c.a) * t - g * c.h, -Math.cos(c.a) * t).applyMatrix4(c.m);
+          }
+          this.pos.setXYZ(q, this.v.x, this.v.y, this.v.z);
+        }
+    });
+    this.pos.needsUpdate = true;
+    this.mesh.geometry.computeVertexNormals();
+  }
+}
+
 class Builder {
-  readonly kit = new Kit();
+  kit = new Kit();
+  readonly things = this.kit;
+  readonly solidKit = new Kit();
   readonly quads: Quad[] = [];
+  readonly cloths: Cloth[] = [];
   constructor(readonly low: boolean) {}
 
   /** The frame of a piece: local x to the right of its front, y up, -z out of its front. */
@@ -146,8 +270,11 @@ class Builder {
     // High enough for a lorry to pass under.
     const bottom = 4.4;
     for (const s of [-1, 1]) {
+      // The poles are solid (a perch); the cloth and its cords are drawing only.
+      this.kit = this.solidKit;
       this.cyl(m, 0.07, 0.05, bottom + f.h + 0.8, s * half, (bottom + f.h + 0.8) / 2, 0, C.pole, 6);
       this.sphere(m, 0.09, 1, 1, 1, s * half, bottom + f.h + 0.85, 0, C.brass);
+      this.kit = this.things;
       // The cords from the cloth's corners to the poles.
       this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom + f.h, 0, C.iron);
       this.box(m, half - f.w / 2, 0.02, 0.02, s * (f.w / 2 + (half - f.w / 2) / 2), bottom, 0, C.iron);
@@ -164,13 +291,8 @@ class Builder {
     this.cyl(m, 0.035, 0.03, L, 0, Math.sin(a) * (L / 2), -Math.cos(a) * (L / 2), C.pole, 6, new THREE.Euler(a - Math.PI / 2, 0, 0));
     this.box(m, 0.16, 0.24, 0.05, 0, 0, 0.0, C.iron);
     this.sphere(m, 0.06, 1, 1, 1, 0, Math.sin(a) * L, -Math.cos(a) * L, C.brass);
-    const along = (t: number) => new THREE.Vector3(0, Math.sin(a) * t, -Math.cos(a) * t);
-    const flagW = 1.5;
-    const flagH = 1.0;
-    const t0 = 0.75;
-    const t1 = t0 + flagW;
-    const pts = [along(t0).add(new THREE.Vector3(0, -flagH, 0)), along(t1).add(new THREE.Vector3(0, -flagH, 0)), along(t1), along(t0)].map((v) => v.applyMatrix4(m)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-    this.faceAt('flag', pts, true);
+    // The cloth hangs from the staff along its length and ripples in the wind (Flags).
+    this.cloths.push({ kind: 'wall', m, a, t0: 0.75, w: 1.5, h: 1.0, phase: p.e * 0.37 + p.n * 0.11, e: p.e, n: p.n });
   }
 
   flag(p: Piece, height = 6): void {
@@ -178,26 +300,8 @@ class Builder {
     this.cyl(m, 0.06, 0.04, height, 0, height / 2, 0, C.pole, 6);
     this.sphere(m, 0.08, 1, 1, 1, 0, height + 0.06, 0, C.brass);
     if (p.h < 10) this.cyl(m, 0.25, 0.25, 0.3, 0, 0.15, 0, 0x8d8d88, 8);
-    // The flag streams to the north-east (the files' winds are mostly from the south-west), in four still folds.
-    const dir = 45 * DEG - p.yaw;
-    const w = 1.8;
-    const h = 1.2;
-    const top = height - 0.15;
-    const ue = Math.sin(dir);
-    const uz = -Math.cos(dir);
-    const ne = Math.cos(dir);
-    const nz = Math.sin(dir);
-    const folds = 4;
-    const pt = (t: number, y: number) => {
-      const s = (t * w) / folds;
-      const off = (t % 2 === 0 ? 0 : 0.09) * (t > 0 ? 1 : 0);
-      return new THREE.Vector3(ue * s + ne * off, y, uz * s + nz * off).applyMatrix4(m);
-    };
-    for (let i = 0; i < folds; i++) {
-      // Each fold samples its share of the flag (the atlas slot is split by u in buildFaces via a sub-face id).
-      this.quads.push({ face: `flag#${i}/${folds}`, c: [pt(i, top - h), pt(i + 1, top - h), pt(i + 1, top), pt(i, top)] });
-      this.quads.push({ face: `flag#${i}/${folds}/r`, c: [pt(i + 1, top - h), pt(i, top - h), pt(i, top), pt(i + 1, top)] });
-    }
+    // The flag flies downwind from the top of the staff (Flags).
+    this.cloths.push({ kind: 'free', pivot: new THREE.Vector3(0, height - 0.15, 0).applyMatrix4(m), w: 1.8, h: 1.2, phase: p.e * 0.37 + p.n * 0.11, e: p.e, n: p.n });
   }
 
   board(p: Piece): void {
@@ -241,8 +345,8 @@ class Builder {
 
   sentry(p: Piece): void {
     const m = this.frame(p);
-    const W = 1.1;
-    const H = 2.3;
+    const W = SENTRY_W;
+    const H = SENTRY_H;
     // Three walls of vertical slats in red and white, open to the front; a floor; a roof of two slopes.
     this.box(m, W + 0.1, 0.08, W + 0.1, 0, 0.04, 0, C.wood);
     const slat = W / 6;
@@ -253,9 +357,9 @@ class Builder {
       this.box(m, 0.05, H, slat, -W / 2, H / 2, -W / 2 + slat * (i + 0.5), hex);
       this.box(m, 0.05, H, slat, W / 2, H / 2, -W / 2 + slat * (i + 0.5), hex);
     }
-    for (const s of [-1, 1]) {
-      this.box(m, W / 2 + 0.25, 0.06, W + 0.35, (s * (W / 2 + 0.25)) / 2 * Math.cos(0.5), H + 0.22, 0, C.red, new THREE.Euler(0, 0, -s * 0.5));
-    }
+    // A flat lid with a white fascia: a perch (it is in the solid group the collision bake keeps).
+    this.box(m, W + 0.36, 0.1, W + 0.36, 0, H + SENTRY_LID / 2, 0, C.red);
+    this.box(m, W + 0.38, 0.06, W + 0.38, 0, H + 0.03, 0, C.white);
     this.box(m, W + 0.1, 0.12, 0.08, 0, H - 0.06, -W / 2, C.white);
     // The card on the front post: PEREREV / AT TEA.
     this.box(m, 0.006, 0.4, 0.006, -W / 2 + 0.25, 1.95, -W / 2 - 0.04, C.iron);
@@ -306,16 +410,17 @@ class Builder {
 
   barrier(p: Piece): void {
     const m = this.frame(p);
-    // The post and its housing, the counterweight behind, the boom raised: it points up, a little towards the road.
+    // The post and its housing, the boom raised: it points up, leaning a little back from the road (never over it),
+    // the counterweight on the road side.
     for (let i = 0; i < 4; i++) this.box(m, 0.18, 0.28, 0.18, 0, 0.14 + i * 0.28, 0, i % 2 ? C.white : C.red);
     this.box(m, 0.28, 0.32, 0.34, 0, 1.25, 0, C.iron);
     const a = 80 * DEG;
     const seg = 0.5;
     for (let i = 0; i < 10; i++) {
       const t = (i + 0.5) * seg;
-      this.box(m, 0.09, seg, 0.09, 0.2, 1.3 + Math.sin(a) * t, -Math.cos(a) * t, i % 2 ? C.white : C.red, new THREE.Euler(-(Math.PI / 2 - a), 0, 0));
+      this.box(m, 0.09, seg, 0.09, 0.2, 1.3 + Math.sin(a) * t, Math.cos(a) * t, i % 2 ? C.white : C.red, new THREE.Euler(Math.PI / 2 - a, 0, 0));
     }
-    this.box(m, 0.18, 0.18, 0.3, 0.2, 1.22, 0.35, C.iron);
+    this.box(m, 0.18, 0.18, 0.3, 0.2, 1.22, -0.35, C.iron);
     // The plate on the post (both sides).
     this.box(m, 0.72, 0.44, 0.02, -0.0, 0.62, -0.11, 0xf5f2ea);
     this.face(m, 'barrier-hours', 0.7, 0.42, 0, 0.62, -0.122, true, 0.024);
@@ -413,6 +518,12 @@ class Builder {
   }
 
   piece(p: Piece): void {
+    this.kit = SOLID_KINDS.has(p.kind) ? this.solidKit : this.things;
+    this.place(p);
+    this.kit = this.things;
+  }
+
+  private place(p: Piece): void {
     switch (p.kind) {
       case 'case':
       case 'poster':
@@ -534,6 +645,7 @@ export function buildDressing(input: DressingInput): Dressing {
   for (const p of pieces) b.piece(p);
 
   const used = new Set<string>(b.quads.map((q) => q.face.split('#')[0]!));
+  if (b.cloths.length) used.add('flag');
   const faces: Face[] = FACES.filter((f) => used.has(f.id));
   const atlas = paintAtlas(faces);
   let map: THREE.Texture | null = null;
@@ -546,12 +658,20 @@ export function buildDressing(input: DressingInput): Dressing {
   }
   const group = new THREE.Group();
   group.name = 'dressing';
-  const solid = b.kit.mesh('dressing-things');
-  group.add(solid);
+  const things = b.things.mesh('dressing-things');
+  group.add(things);
   const lettering = facesMesh(b.quads, atlas?.slots, atlas?.height ?? 2048, map);
   group.add(lettering);
-  const triangles = Math.round(solid.geometry.getAttribute('position').count / 3 + lettering.geometry.getAttribute('position').count / 3);
-  const stats = { pieces: pieces.length, faces: b.quads.length, triangles, missed: plan.missed.length, atlas: atlas?.height ?? 0 };
+  const flags = new Flags(b.cloths, atlas?.slots.get('flag'), atlas?.height ?? 2048, map);
+  group.add(flags.mesh);
+  const solid = new THREE.Group();
+  solid.name = 'dressing-solid';
+  const solidMesh = b.solidKit.mesh('dressing-solid-things');
+  solid.add(solidMesh);
+  const tris = (m: THREE.Mesh) => (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
+  const solidTriangles = Math.round(tris(solidMesh));
+  const triangles = Math.round(tris(things) + tris(lettering) + tris(flags.mesh)) + solidTriangles;
+  const stats = { pieces: pieces.length, faces: b.quads.length, triangles, missed: plan.missed.length, atlas: atlas?.height ?? 0, solidTriangles };
   group.userData.stats = stats;
-  return { group, stats };
+  return { group, solid, update: (time, wind) => flags.update(time, wind), stats };
 }
