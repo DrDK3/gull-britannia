@@ -443,3 +443,7 @@ This list is made from the story data itself: base `4872589` against HEAD, every
 - lapin sample · **lapin**: Verse forty-one, gentlemen. From the top.
 - personnel-file: Attested: The following week, by eating the notice in the chandlery window (OPERATIVES WANTED · LIGHT DUTIES · CHIPS). This was taken as acceptance.
 - personnel-file: Basic training: The roof of the Royal Castle Hotel, under Gristle. Passed out. Gristle’s report, in full: ‘Just.’
+
+## CI
+
+Run 47209592359 on `6e457d5`: success. The typecheck, lint, test and build job and all 13 browser suites passed (a11y, a11yends, a11yfiles, budget, campaign, gate, keyboard, launch, layout, missions, onboarding, settings, sound).
