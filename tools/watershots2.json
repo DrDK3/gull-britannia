@@ -1,0 +1,55 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.dynRes.frame = () => undefined; window.M = { g, hud(on) { let s = document.getElementById('lt-hud'); if (!s) { s = document.createElement('style'); s.id = 'lt-hud'; document.head.appendChild(s); } s.textContent = on ? '' : 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}'; return on; }, go(id) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation(id); g.begin('keys'); g.mission.skipTutorial && g.mission.skipTutorial(); g.frozen = true; for (let i = 0; i < 120; i++) g.step(1 / 60); return id; }, free(w) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); return 'free'; }, cam(p, t) { this.g.view.freeCamera(p, t); this.g.view.water.resetField(); return p.join(); }, info(name) { const i = this.g.view.renderer.info.render; const u = this.g.view.water.material.uniforms; return { name, calls: i.calls, tris: i.triangles, preset: this.g.view.graphics.preset, light: +u.uLight.value.toFixed(3), night: +u.uNight.value.toFixed(3), wakes: u.uWakeCount.value, wind: +u.uWindSpeed.value.toFixed(1) }; } }; const p = new URLSearchParams(location.search).get('preset'); if (p) g.setGraphicsPreset(p); 'ok ' + g.view.graphics.preset"
+ },
+ {
+  "eval": "M.hud(false); M.go('m5'); M.g.frozen = false; M.cam([-170, 450, 30], [-150, 800, 0])",
+  "wait": 7000,
+  "shot": "w09_m5_mist"
+ },
+ {
+  "eval": "M.go('m6'); M.g.frozen = false; M.cam([-120, 300, 22], [-360, 330, 0])",
+  "wait": 7000,
+  "shot": "w10_m6_night"
+ },
+ {
+  "eval": "M.info('w10')"
+ },
+ {
+  "eval": "M.free('breeze'); M.hud(false); M.g.frozen = false; 1",
+  "wait": 3000
+ },
+ {
+  "eval": "M.cam([-170, 600, 35], [-120, 100, 0])",
+  "wait": 6000,
+  "shot": "w01_mid_upsun"
+ },
+ {
+  "eval": "M.cam([-170, 300, 35], [-150, 900, 0])",
+  "wait": 6000,
+  "shot": "w02_mid_downsun"
+ },
+ {
+  "eval": "M.cam([-250, 500, 60], [-100, 200, 0])",
+  "wait": 6000,
+  "shot": "w05_high60"
+ },
+ {
+  "eval": "M.cam([190, 180, 28], [90, 280, 2])",
+  "wait": 6000,
+  "shot": "w12_kingswear_shore"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "w13_town_float"
+ },
+ {
+  "eval": "M.free('gale'); M.g.frozen = false; M.cam([-170, 450, 25], [-140, 700, 0])",
+  "wait": 7000,
+  "shot": "w11_gale"
+ },
+ {
+  "eval": "M.info('w11')"
+ }
+]

@@ -487,7 +487,12 @@ export class GullScene {
     // Inside a room the river is outside the walls: its surface (which may lie above the floor) is not drawn.
     const indoors = !!g?.room && this.mode !== 'free';
     this.water.mesh.visible = this.water.farMesh.visible = !indoors;
-    if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(g?.n ?? 0, g?.e ?? 0), env.current ?? { n: 0, e: 0 });
+    // Gull Britannia (agent water, round 2): the waves' lengths follow the sea where the picture is: at the gull, or at a
+    // free camera (the survey views and screenshots looked at Start Bay with the river's short chop).
+    const free = this.mode === 'free' || !g;
+    const seaN = free ? -this.camera.position.z : g.n;
+    const seaE = free ? this.camera.position.x : g.e;
+    if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(seaN, seaE), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
     if (this.graphics.atmosphere && this.horizon) this.updateFogColour();
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
@@ -535,6 +540,7 @@ export class GullScene {
     if (drawn && !(stream && Math.hypot(stream.n, stream.e) > 0.02)) stream = drawn;
     if (stream) this.water.setCurrent(stream);
     const frame = this.waterFrame++;
+    this.updateMoonPath(frame);
     if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 15))) {
       waterSkyline(camE, camN, env.waterLevel, env.groundAt, this.skylineBuf);
       this.water.setSkyline(this.skylineBuf);
@@ -574,6 +580,36 @@ export class GullScene {
     }
     marks.sort((a, b) => a.d - b.d);
     this.water.setTideMarks(marks);
+  }
+
+  private moonPath?: THREE.Mesh | null;
+  private readonly moonAt = new THREE.Vector3();
+  private moonKids = -1;
+
+  /**
+   * Gull Britannia (agent water, round 2): File 6's moon lays its path on the water through the water's own highlight; the
+   * textured strip the mission drew (m6props.ts 'moonpath', whose glitter cells read as pale blocks) is hidden.
+   */
+  private updateMoonPath(frame: number): void {
+    // Look again when the mission's props change (a new mission adds or removes children), and now and then.
+    let kids = 0;
+    for (const c of this.game.children) kids += 1 + c.children.length;
+    if (this.moonPath === undefined || (this.moonPath === null && (frame % 60 === 0 || kids !== this.moonKids))) {
+      this.moonPath = (this.game.getObjectByName('moonpath') as THREE.Mesh | undefined) ?? null;
+    }
+    this.moonKids = kids;
+    const path = this.moonPath;
+    let attached = false;
+    for (let o = path?.parent; o; o = o.parent) if (o === this.game) attached = true;
+    if (path && !attached) this.moonPath = null;
+    if (!path || !attached || !path.parent!.visible || this.camera.position.y > 400) {
+      this.water.setMoon(null);
+      return;
+    }
+    const lit = ((path.material as THREE.MeshBasicMaterial).opacity ?? 0) / 0.55;
+    path.visible = false;
+    path.parent!.getWorldPosition(this.moonAt).sub(this.camera.position);
+    this.water.setMoon(this.moonAt, Math.min(1, lit));
   }
 
   private roomId = '';

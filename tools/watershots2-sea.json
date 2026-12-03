@@ -1,0 +1,15 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.dynRes.frame = () => undefined; window.M = { g, hud(on) { let s = document.getElementById('lt-hud'); if (!s) { s = document.createElement('style'); s.id = 'lt-hud'; document.head.appendChild(s); } s.textContent = on ? '' : 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}'; return on; }, free(w) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); return 'free'; }, cam(p, t) { this.g.view.freeCamera(p, t); this.g.view.water.resetField(); return p.join(); } }; const p = new URLSearchParams(location.search).get('preset'); if (p) g.setGraphicsPreset(p); 'ok ' + g.view.graphics.preset"
+ },
+ {
+  "eval": "M.free('gale'); M.hud(false); M.g.frozen = false; M.cam([1200, -2000, 40], [1300, -2900, 0])",
+  "wait": 7000,
+  "shot": "w14_gale_sea"
+ },
+ {
+  "eval": "M.cam([1300, -2400, 15], [1450, -2650, 0])",
+  "wait": 6000,
+  "shot": "w15_gale_sea_near"
+ }
+]
