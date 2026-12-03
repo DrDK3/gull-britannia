@@ -259,8 +259,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             vec3 c = courses(rp, 0.34, 0.14, 0.12);
             float tone = bHash(c.yz + seed);
             // Broad weathering over several stones carries more of the variation than any one stone does.
-            float patch = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
-            vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (patch - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
+            float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
+            vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
             diffuseColor.rgb = mix(stone, base * 1.14, c.x * 0.45);
           } else if (fin > 2.5 && fin < 3.5 || (fin > 5.5 && storeyY > ${S} - 0.05)) {
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.

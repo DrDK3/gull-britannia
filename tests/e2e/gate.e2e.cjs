@@ -18,6 +18,7 @@ async function openGame(browser, query = '') {
   const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  require('./lib.cjs').watchShaders(page, errors);
   const t0 = Date.now();
   await page.goto(url + query);
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 360000, polling: 100 });
