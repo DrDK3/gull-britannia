@@ -347,7 +347,7 @@ export class Woodland {
    * form (both test the same numbers on the graphics card).
    */
   private updateClose(camera: THREE.Camera): void {
-    const eye = this.group.worldToLocal(camera.position.clone());
+    const eye = this.group.worldToLocal(camera.getWorldPosition(new THREE.Vector3()));
     const cl = this.close;
     if (cl.filled && cl.at.distanceToSquared(eye) < 16) return;
     cl.filled = true;
