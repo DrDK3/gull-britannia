@@ -53,6 +53,7 @@ light, cast, green, ground, water, dressing, budget). Pictures from sixteen fixe
 | E-5 | No train at Kingswear | A green three-car Class 116 unit at the platform; the terminus, signal box and goods yard |
 | E-6 | College Way and the Mount Boone estate | Removed; the ground is fields with hedgebanks. The road's cutting is still in the terrain model |
 | E-8 | Darthaven's ground, cleared | British Railways' goods yard: sidings, a turntable pit, wagons, yard lamps, the railway wharf and its wall |
+| E-10 | Sandquay as today, reduced to its front walkway | The marina's yard (`src/render/sandquay67/`, `docs/1967/sandquay.md`): today's terrace gone; a cream three-storey hotel with a red hipped roof and a flat-roofed wing (File 4's roof), long grey and cream sheds, pink and yellow gabled sheds, the engine house and its chimney, two slipways, the hard with yachts laid up, a gangway to the walkway. The hotel's place and the wing are inferred and guessed; the Boatel behind the North Embankment is still a guess |
 | E-11 | The Dartmouth Clinic | The Cinema, on its footprint |
 | E-12 | Bare ground on the Marks & Spencer plot | Western National's bus park with green buses and a coach |
 | E-13 | Greenway Halt in the railway data | Left out |
@@ -66,8 +67,7 @@ light, cast, green, ground, water, dressing, budget). Pictures from sixteen fixe
 | # | What is drawn | What stood there in June 1967 | Size |
 | --- | --- | --- | --- |
 | E-7 | Today's Embankment | Up to 6 m narrower and lower. Not attempted | L |
-| E-9 | Noss, cleared of the marina's lettering and walkways | Philip & Son's working shipyard | M |
-| E-10 | Sandquay as today, reduced to its front walkway; the Boatel behind the North Embankment is a guess | A smaller marina of 1965, a cream three-storey hotel with a red roof, pink and yellow sheds, a masonry chimney. File 4 is set here | M |
+| E-9 | Noss as a yard from the river (`src/render/sandquay67/`): two corrugated sheds, a building slip with a hull in red lead, sheerlegs, two cranes, the jetty. Places mostly guessed; not solid (outside the fine grids) | Philip & Son's working shipyard: the sheds' and slips' real places and heights, the southern slips, a ship alongside for repair (belongs with the boats afloat, as it follows the tide) | S |
 | E-15 | Unverified: the real tide for each file; every buoy and light; the old Kingswear lighthouse | Needs a 1967 tide table, a chart and the 1960s Ordnance Survey sheets (the National Library of Scotland's viewer sits behind a CAPTCHA) | Owner or a library visit |
 | E-16 | The Townstal industrial estate, the Milton Lane schools, Archway Drive and other estates with no date (listed in `docs/1967/layout.md` §5) | Mostly fields; each needs a date before it is removed | M |
 | E-17 | Forms taken on trust: the Boatel, the Cinema's front, the goods yard's sidings, the garage on Townstal Road, No. 7's colours (white over green; one card of the mid-1960s suggests grey over red oxide), the Gilberts' livery | A check against dated photographs | Owner or a library visit |

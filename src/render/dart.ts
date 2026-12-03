@@ -3,6 +3,7 @@ import { buildBayardsCoveFort } from './bayards';
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { treelessAt } from './layout67/plan'; // handoff: (layout)
+import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -990,6 +991,8 @@ export class DartScene {
           buildings: this.input.features?.buildings.map((b) => b.r),
         }).group,
       );
+      // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
+      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
       this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
       this.fixed.add(this.dressing.group, this.dressing.solid);

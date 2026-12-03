@@ -1,0 +1,77 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, info() { const r = g.view.renderer.info.render; return r.calls + ' calls ' + r.triangles + ' tris'; }, perch(id, yaw, pitch) { g.setCamera('chase'); const m = g.mission; const p = m.perches.find((x) => x.id === id).pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, pitch ?? -0.12); m.gull.perch = m.perches.find((x) => x.id === id); this.run(40); return id + ' ' + [p.e, p.n, p.h].map((v) => v.toFixed(2)).join(); }, look(id, e, n) { const p = g.mission.perches.find((x) => x.id === id).pos; return Math.atan2(e - p.e, n - p.n); } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-150, 1080, 22], [-260, 1160, 2])",
+  "wait": 6000,
+  "shot": "s1_river_survey"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-200, 1150, 5], [-300, 1180, 6])",
+  "wait": 6000,
+  "shot": "s2_river_low"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-170, 1060, 70], [-300, 1170, 0])",
+  "wait": 6000,
+  "shot": "s3_air_oblique"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-340, 1990, 14], [-235, 2055, 5])",
+  "wait": 6000,
+  "shot": "s4_noss_river"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-390, 1930, 70], [-220, 2070, 0])",
+  "wait": 6000,
+  "shot": "s5_noss_air"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.start(\"m4\"); S.m.gull.pitch = -0.2; S.g.setCamera('chase'); S.run(120); 'm4'",
+  "wait": 4000,
+  "shot": "m1_opening_chase"
+ },
+ {
+  "eval": "S.info()"
+ },
+ {
+  "eval": "S.perch('roof', S.look('roof', -222, 1160), -0.25)",
+  "wait": 3000,
+  "shot": "m2_perch_roof"
+ },
+ {
+  "eval": "S.perch('roof', S.look('roof', -330, 1110), -0.2)",
+  "wait": 3000,
+  "shot": "m3_perch_roof_back"
+ },
+ {
+  "eval": "S.perch('lamp', S.look('lamp', -300, 1150), -0.3)",
+  "wait": 3000,
+  "shot": "m4_perch_lamp_shore"
+ },
+ {
+  "eval": "S.perch('crates', S.look('crates', -300, 1190), -0.2)",
+  "wait": 3000,
+  "shot": "m5_perch_crates_shore"
+ }
+]

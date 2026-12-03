@@ -24,6 +24,7 @@ import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, modernByName } from '../../render/layout67/plan';
+import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
@@ -134,7 +135,11 @@ export function features1967(f: DartFeatures): DartFeatures {
   return {
     ...f,
     // Today's buildings that stood in 1967, then those of 1967 that today's data lacks (appended, so indices hold).
-    buildings: [...f.buildings.filter((b) => !modern(b)), ...BUILDINGS_1967.map(({ r, b, e, t, s, d, n, c }) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c }))],
+    // Sandquay's hotel, sheds and engine house of 1967 after them (src/render/sandquay67/plan.ts).
+    buildings: [
+      ...f.buildings.filter((b) => !modern(b)),
+      ...[...BUILDINGS_1967, ...SANDQUAY_BUILDINGS].map(({ r, b, e, t, s, d, n, c }) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c })),
+    ],
     piers,
     marinas: [],
     moorings,
