@@ -134,32 +134,8 @@ function hedgeShape(): THREE.BufferGeometry {
   ]);
 }
 
-/** Leaves and grass in lumps of light and shade (noise in the world's frame), so a hedge is not a painted box. */
-function hedgeMaterial(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vHg;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(position, 1.0)).xyz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vHg;
-        float hHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float hNoise(vec3 p) {
-          vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(hHash(i), hHash(i + vec3(1, 0, 0)), f.x), mix(hHash(i + vec3(0, 1, 0)), hHash(i + vec3(1, 1, 0)), f.x), f.y),
-                     mix(mix(hHash(i + vec3(0, 0, 1)), hHash(i + vec3(1, 0, 1)), f.x), mix(hHash(i + vec3(0, 1, 1)), hHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }`,
-      )
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.6 + 0.65 * (hNoise(vHg * 1.4) * 0.6 + hNoise(vHg * 4.0) * 0.4);');
-  };
-  return m;
-}
-
 function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number) => number): THREE.InstancedMesh {
-  const m = new THREE.InstancedMesh(hedgeShape(), hedgeMaterial(), Math.max(1, segs.length));
+  const m = new THREE.InstancedMesh(hedgeShape(), speckled(false), Math.max(1, segs.length));
   m.count = segs.length;
   const mx = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -184,24 +160,45 @@ function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number)
 
 const BED_COLOURS = [0xb8382c, 0xd0a838, 0xc06088, 0x7878b8, 0xe0dccc, 0xc86a30];
 
-/** Bedding plants: the bed's colour speckled with leaf green, so it reads as flowers, not paint. */
-function bedMaterial(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBed;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBed = (instanceMatrix * vec4(position, 1.0)).xyz;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBed;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float bf = fract(sin(dot(floor(vBed.xz * 11.0), vec2(127.1, 311.7))) * 43758.5453);
-        float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));`,
-      );
-  };
+/**
+ * One shader for the hedges and the flower beds (one program to compile, not two): leaves and grass in lumps of
+ * light and shade (noise in the world's frame), so a hedge is not a painted box; on a bed (`bed` 1) the flowers'
+ * colour speckled with leaf green, so it reads as bedding, not paint.
+ */
+function speckled(bed: boolean): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: bed ? 0.85 : 0.95, metalness: 0 });
+  m.userData.bed = bed ? 1 : 0;
+  m.onBeforeCompile = speckleCompile;
   return m;
+}
+
+function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
+  shader.uniforms.uBed = { value: this.userData.bed as number };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(position, 1.0)).xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec3 vHg;
+      uniform float uBed;
+      float hHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float hNoise(vec3 p) {
+        vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hHash(i), hHash(i + vec3(1, 0, 0)), f.x), mix(hHash(i + vec3(0, 1, 0)), hHash(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hHash(i + vec3(0, 0, 1)), hHash(i + vec3(1, 0, 1)), f.x), mix(hHash(i + vec3(0, 1, 1)), hHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      if (uBed > 0.5) {
+        float bf = hHash(floor(vHg * 11.0) * vec3(1.0, 0.0, 1.0));
+        float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));
+      } else diffuseColor.rgb *= 0.6 + 0.65 * (hNoise(vHg * 1.4) * 0.6 + hNoise(vHg * 4.0) * 0.4);`,
+    );
 }
 
 function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, spots: readonly Spot[], ground: (e: number, n: number) => number, colour: (s: Spot) => THREE.Color, scale: (s: Spot) => number = () => 1, sink = 0.05): THREE.InstancedMesh {
@@ -271,7 +268,7 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   const c = new THREE.Color();
   const tint = (hex: number, v: number, spread = 0.2) => c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(1 - spread / 2 + spread * v).clone();
   const G = input.groundAt;
-  const beds = instanced(bedShape(), bedMaterial(), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
+  const beds = instanced(bedShape(), speckled(true), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
   const palms = instanced(palmShape(), mat, rag.palms, G, () => new THREE.Color(1, 1, 1), (s) => 0.85 + 0.4 * s.v);
   const sheds = instanced(shedShape(), mat, gardens.sheds, G, (s) => tint(s.v < 0.55 ? 0x4d3a2a : s.v < 0.8 ? 0x4a5e40 : 0x7a7466, s.v));
   const lines = instanced(washingShape(), mat, gardens.lines, G, () => new THREE.Color(1, 1, 1), undefined, 0);

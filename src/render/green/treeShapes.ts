@@ -42,11 +42,11 @@ class Builder {
     const p = ico.getAttribute('position');
     const own = new THREE.Vector3(...l.c);
     // Lower and inner clumps are darker (leaves shade each other); clumps vary a little in tone.
-    const tone = 0.88 + 0.24 * hash(li, 3, 9);
+    const tone = 0.82 + 0.36 * hash(li, 3, 9);
     for (let i = 0; i < p.count; i++) {
       const v = new THREE.Vector3().fromBufferAttribute(p, i);
       const local = v.clone().normalize();
-      const bump = 1 + 0.28 * (hash(Math.round(v.x * 60) + li * 7, Math.round(v.y * 60), Math.round(v.z * 60)) - 0.5);
+      const bump = 1 + 0.42 * (hash(Math.round(v.x * 60) + li * 7, Math.round(v.y * 60), Math.round(v.z * 60)) - 0.5);
       v.multiplyScalar(bump);
       v.y *= l.sy ?? 0.88;
       v.add(own);
@@ -54,8 +54,10 @@ class Builder {
       const n = local.multiplyScalar(0.3).add(crownDir.multiplyScalar(0.7)).normalize();
       const up = 0.5 + 0.5 * n.y;
       const outer = Math.min(1, v.clone().sub(crownCentre).length() / 0.45);
-      const shade = (0.4 + 0.34 * up + 0.18 * outer) * tone;
-      this.push(v, n, [shade, shade, shade], 1);
+      const shade = (0.32 + 0.44 * up + 0.2 * outer) * tone;
+      // Sunlit tops a little yellower, the shaded underside a little bluer (leaves lit through and in shade).
+      const warm = up - 0.5;
+      this.push(v, n, [shade * (1 + 0.08 * warm), shade, shade * (1 - 0.16 * warm)], 1);
     }
   }
 
@@ -176,6 +178,9 @@ const MORPH = /* glsl */ `
   {
     float k = aKind;
     vec3 p = transformed;
+    // No two crowns quite alike: each a little wider one way than the other (the drawn crown only).
+    float ph = dot(instanceMatrix[3].xz, vec2(0.071, 0.113));
+    if (aPart > 0.5) p.xz *= 0.9 + 0.2 * vec2(fract(ph * 13.13), fract(ph * 7.77));
     if (k < 0.5) {
       // Oak: broad and domed, the crown a little lower and wider.
       if (aPart > 0.5) { p.xz *= 1.06; p.y = 0.6 + (p.y - 0.6) * 0.86; }
@@ -205,7 +210,6 @@ const MORPH = /* glsl */ `
     }
     transformed = p;
     // Sway: the crown's top moves most; each tree in its own time.
-    float ph = dot(instanceMatrix[3].xz, vec2(0.071, 0.113));
     float lift = aPart * max(p.y - 0.25, 0.0);
     float sw = uSway * lift * lift;
     transformed.x += sw * (sin(uTime * 1.31 + ph) * 0.028 + sin(uTime * 2.9 + ph * 2.0) * 0.009);

@@ -45,7 +45,7 @@ const PAINT = /* glsl */ `
     // Lawns: mown in stripes along the gardens.
     float lawn = gm.r * smoothstep(0.84, 0.92, vUpright) * smoothstep(2.4, 3.0, vGround.y);
     float mow = step(0.5, fract(dot(gp, vec2(0.62, 0.78)) / 7.0));
-    vec3 lawnCol = mix(vec3(0.075, 0.14, 0.035), vec3(0.095, 0.17, 0.045), mow * gfine) * (0.9 + 0.2 * tn);
+    vec3 lawnCol = mix(vec3(0.085, 0.165, 0.04), vec3(0.105, 0.195, 0.05), mow * gfine) * (0.9 + 0.2 * tn);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * lawnCol, lawn * 0.92);
     // Vegetable plots: rows along e or n, a grass margin.
     float plot = gm.g * level * (1.0 - gm.r);
@@ -64,7 +64,7 @@ const PAINT = /* glsl */ `
     // Fields and hedgebanks: outside the towns, on open, gentle ground above the shore. The picture shows the
     // real hedges as dark lines a pixel wide between the fields: a pixel darker than the four around it is a
     // hedge, drawn as a narrow, lumpy, dark bank; the field's own colour says what is in it.
-    float open = (1.0 - gm.b) * level * smoothstep(5.0, 11.0, vGround.y) * smoothstep(0.035, 0.06, pl) * (1.0 - smoothstep(0.26, 0.34, pl));
+    float open = (1.0 - gm.b) * smoothstep(0.72, 0.85, vUpright) * (1.0 - tidal) * smoothstep(5.0, 11.0, vGround.y) * smoothstep(0.035, 0.06, pl) * (1.0 - smoothstep(0.26, 0.34, pl));
     #ifdef USE_MAP
     if (open > 0.01) {
       vec2 tx = 1.0 / vec2(textureSize(map, 0));
