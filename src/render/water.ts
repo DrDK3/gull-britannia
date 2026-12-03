@@ -351,8 +351,9 @@ void main() {
     vec4 wb = uWakeB[i];
     vec2 d = vPlanar - wa.xy;
     float fore = dot(d, wa.zw);
-    float across = abs(dot(d, vec2(-wa.w, wa.z)));
     float astern = -fore - wb.y * 0.5;
+    // The old wake meanders a little (the stream and the wind work on it), so it is not a ruled line.
+    float across = abs(dot(d, vec2(-wa.w, wa.z)) + (noise(vec2(astern * 0.02, float(i) * 3.1)) - 0.5) * 0.12 * max(astern, 0.0));
     float wakeL = 50.0 + wb.x * 40.0;
     if (astern > wakeL || fore > wb.y * 0.5 + 6.0 || across > 0.36 * max(astern, 0.0) + wb.z + 6.0) continue;
     float spd = clamp(wb.x / 3.5, 0.0, 1.0);
@@ -360,13 +361,13 @@ void main() {
     float age = clamp(astern / wakeL, 0.0, 1.0);
     float armW = 0.5 + 0.12 * wb.z + 0.035 * max(astern, 0.0);
     float arm = exp(-pow((across - 0.354 * max(astern, 0.0) - 0.5 * wb.z) / armW, 2.0)) * smoothstep(-wb.y * 0.6, 0.0, astern + wb.y * 0.4);
-    float washW = 0.55 * wb.z + 0.07 * max(astern, 0.0);
+    float washW = 0.55 * wb.z + 0.11 * max(astern, 0.0);
     float wash = exp(-pow(across / washW, 2.0)) * behind;
     // Round the hull: an ellipse a little larger than her, white at the bow and along her sides.
     float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
     float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
     wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
-    wakeCalm += spd * (1.0 - age) * (wash * 0.85 + arm * 0.35);
+    wakeCalm += spd * (1.0 - age) * (1.0 - age) * (wash * 0.85 + arm * 0.35) * (0.6 + 0.4 * noise(vec2(astern * 0.06, float(i))));
   }
   // The stream's mark: a little V of broken water trailing downstream from each moored boat, buoy and pile, longer and
   // whiter as the stream runs harder (at mid-tide), none at slack water.
@@ -570,7 +571,7 @@ void main() {
   float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
   float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
   float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
-  horse *= 1.0 - 0.7 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
+  horse *= 1.0 - 0.9 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
   float farWhite = cover * 0.22 * smoothstep(0.3, 0.8, noise(vWorld.xz * 0.03 + uComp[4].xy * uTime * 0.02));
   foam = max(foam, longWaves * mix(farWhite, horse * (0.55 + 0.45 * near) / max(0.3 + 0.7 * near, 1e-3), resolved));
@@ -594,7 +595,7 @@ void main() {
   // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
   float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
   foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.55, 1.0, churn));
-  foam = max(foam, tideMark * 0.55 * churn);
+  foam = max(foam, tideMark * 0.3 * churn);
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.2 * min(wakeCalm, 1.0) * fres);
   col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
