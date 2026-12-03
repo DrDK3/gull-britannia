@@ -161,8 +161,8 @@ Pictures at 960×540, before and after: `docs/screenshots/1967/dressing/round2/`
 | Piece | Position | Ground | Top |
 | --- | --- | --- | --- |
 | Sentry box, Lower Ferry (Dartmouth), faces 0° | (-298.6, 97.5) | 2.22 | lid 4.62 |
-| Sentry box, Kingswear quay, faces 262° | (14.5, 75.0) | 3.96 | lid 6.36 |
-| Sentry box, North Embankment, faces 142° | (-265.0, 738.5) | 3.17 | lid 5.57 |
+| Sentry box, Kingswear quay, faces 262° | (15.0, 75.0) | 3.96 | lid 6.36 |
+| Sentry box, North Embankment, faces 142° | (-265.0, 739.0) | 3.17 | lid 5.57 |
 | Barrier | (-291.0, 108.0) | 2.41 | boom 8.63 |
 | Barrier | (11.0, 79.0) | 3.73 | boom 9.95 |
 | Barrier | (-264.4, 729.2) | 3.47 | boom 9.70 |

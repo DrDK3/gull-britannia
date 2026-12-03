@@ -446,12 +446,14 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['flag', -299, 94.5, 0],
   // The Lower Ferry, Kingswear (the slip is a mission area): the box on the quay across the road from the slip, at
   // the quay's level (3.7 m), the barrier on the road's edge.
-  ['sentry', 14.5, 75, 'road'],
+  // (The boxes outside the town's fine collision grid stand at the centre of a 2 m cell of the harbour grid, so the
+  // baked column is the box: src/gull/view/collisionData.ts.)
+  ['sentry', 15, 75, 'road'],
   ['barrier', 11, 79, 'road'],
   ['flag', 4, 81, 0],
   ['board', 6, 76, 'road', 'railway-ferry'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
-  ['sentry', -265, 738.5, 'road'],
+  ['sentry', -265, 739, 'road'],
   ['barrier', -262, 726, 'road'],
   ['board', -271, 729, 'road', 'order-antigull'],
   ['speaker', -266, 744, 0],
