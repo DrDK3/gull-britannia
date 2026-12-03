@@ -8,5 +8,7 @@
   { "eval": "F.go('m4'); F.frame('chain3', 1.2, 8, 2.5)", "wait": 2500, "shot": "m4_cast" },
   { "eval": "F.go('m5'); F.frame('skipper', 2.0, 6, 2.0)", "wait": 2500, "shot": "m5_cast" },
   { "eval": "F.go('m6'); F.frame('mother', 1.0, 8, 2.4)", "wait": 2500, "shot": "m6_queue" },
-  { "eval": "F.frame('crew1', 1.5, 9, 3)", "wait": 2500, "shot": "m6_crew" }
+  { "eval": "F.frame('crew1', 1.5, 9, 3)", "wait": 2500, "shot": "m6_crew" },
+  { "eval": "F.frame('corporal', 2.4, 6, 2.0)", "wait": 2500, "shot": "m6_gate" },
+  { "eval": "F.go('m2'); F.frame('marcher-0-1', 0.0, 9, 4.5)", "wait": 2500, "shot": "m2_band" }
 ]
