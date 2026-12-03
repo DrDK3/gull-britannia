@@ -1,32 +1,32 @@
 {
  "preset": "balanced",
  "url": "http://127.0.0.1:5457/",
- "when": "2026-12-03T08:30:15.267Z",
+ "when": "2026-12-03T10:01:28.577Z",
  "views": {
   "s01_embankment_street": {
    "passes": {
     "shadow0": {
      "calls": 109,
-     "tris": 1401305,
-     "indices": 4203915,
+     "tris": 1522087,
+     "indices": 4566261,
      "objects": 109
     },
     "shadow1": {
      "calls": 220,
-     "tris": 2364881,
-     "indices": 7094643,
+     "tris": 2536071,
+     "indices": 7608213,
      "objects": 222
     },
     "shadow2": {
      "calls": 455,
-     "tris": 3929026,
-     "indices": 11787078,
+     "tris": 3843174,
+     "indices": 11529522,
      "objects": 457
     },
     "main": {
      "calls": 568,
-     "tris": 3688621,
-     "indices": 11118691,
+     "tris": 3385849,
+     "indices": 10210375,
      "objects": 581
     }
    },
@@ -34,19 +34,23 @@
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -318,19 +322,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 109970
+      "tris": 109970,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 187972
+      "tris": 187972,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 224854
+      "tris": 224854,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 80546
+      "tris": 80546,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -353,74 +361,38 @@
     },
     "dart-fixed/woodland/inst188": {
      "shadow0": {
-      "calls": 6,
-      "tris": 448944
+      "calls": 7,
+      "tris": 576596
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 959176
+      "calls": 14,
+      "tris": 1138716
      },
      "shadow2": {
-      "calls": 13,
-      "tris": 1240988
+      "calls": 14,
+      "tris": 1138716
      },
      "main": {
-      "calls": 10,
-      "tris": 977788
+      "calls": 8,
+      "tris": 642396
      }
     },
     "dart-fixed/woodland/inst122": {
      "shadow0": {
-      "calls": 5,
-      "tris": 50020
+      "calls": 6,
+      "tris": 66490
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 103700
-     },
-     "shadow2": {
       "calls": 13,
-      "tris": 131150
-     },
-     "main": {
-      "calls": 10,
-      "tris": 103212
-     }
-    },
-    "dart-fixed/woodland/inst30": {
-     "shadow0": {
-      "calls": 1,
-      "tris": 20370
-     },
-     "shadow1": {
-      "calls": 10,
-      "tris": 136290
+      "tris": 128466
      },
      "shadow2": {
-      "calls": 60,
-      "tris": 729120
+      "calls": 14,
+      "tris": 131272
      },
      "main": {
-      "calls": 32,
-      "tris": 295650
-     }
-    },
-    "dart-fixed/woodland/inst22": {
-     "shadow0": {
-      "calls": 1,
-      "tris": 2970
-     },
-     "shadow1": {
       "calls": 8,
-      "tris": 15488
-     },
-     "shadow2": {
-      "calls": 59,
-      "tris": 82368
-     },
-     "main": {
-      "calls": 30,
-      "tris": 33110
+      "tris": 77714
      }
     },
     "dart-floating/pontoons": {
@@ -444,19 +416,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/tug": {
@@ -480,19 +456,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 28,
-      "tris": 78466
+      "tris": 78466,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -597,6 +577,34 @@
       "tris": 120
      }
     },
+    "dart-fixed/woodland/inst30": {
+     "shadow1": {
+      "calls": 7,
+      "tris": 107640
+     },
+     "shadow2": {
+      "calls": 59,
+      "tris": 745440
+     },
+     "main": {
+      "calls": 34,
+      "tris": 349170
+     }
+    },
+    "dart-fixed/woodland/inst22": {
+     "shadow1": {
+      "calls": 6,
+      "tris": 11022
+     },
+     "shadow2": {
+      "calls": 58,
+      "tris": 82346
+     },
+     "main": {
+      "calls": 32,
+      "tris": 37708
+     }
+    },
     "dart-floating/traffic/vessel-passenger-ferry": {
      "shadow1": {
       "calls": 5,
@@ -626,7 +634,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 27,
-      "tris": 46826
+      "tris": 46826,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -662,7 +671,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -692,19 +702,22 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -716,19 +729,22 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -756,27 +772,27 @@
      "geometries": 989,
      "textures": 69
     },
-    "geometries": 1568,
-    "geometryMB": 210.8,
+    "geometries": 1590,
+    "geometryMB": 210.9,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1198,
-    "casters": 746,
+    "submitted": 1220,
+    "casters": 768,
     "drawnMain": 581
    },
    "cpu": {
-    "frameMs": 16.9,
-    "jsOutsideRenderMs": 4.7,
-    "renderCallMs": 12.2,
+    "frameMs": 28.3,
+    "jsOutsideRenderMs": 6.2,
+    "renderCallMs": 22.1,
     "parts": {
-     "missionView.sync": 0.1,
-     "water.updateField": 1,
+     "missionView.sync": 0,
+     "water.updateField": 0.7,
      "sun.update": 0.6,
      "water.update": 0,
-     "dart.update": 2.1,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 3.3,
+     "view.updateWaterMarks": 0
     }
    }
   },
@@ -795,35 +811,39 @@
      "objects": 175
     },
     "shadow2": {
-     "calls": 459,
-     "tris": 4025923,
-     "indices": 12077769,
-     "objects": 461
+     "calls": 473,
+     "tris": 4169071,
+     "indices": 12507213,
+     "objects": 475
     },
     "main": {
-     "calls": 308,
-     "tris": 3235505,
-     "indices": 9759343,
-     "objects": 322
+     "calls": 317,
+     "tris": 3322383,
+     "indices": 10019977,
+     "objects": 331
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -1059,19 +1079,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 165690
+      "tris": 165690,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 196450
+      "tris": 196450,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 232652
+      "tris": 232652,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 49448
+      "tris": 49448,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -1138,12 +1162,12 @@
       "tris": 162570
      },
      "shadow2": {
-      "calls": 59,
-      "tris": 838800
+      "calls": 66,
+      "tris": 970860
      },
      "main": {
-      "calls": 28,
-      "tris": 455520
+      "calls": 33,
+      "tris": 537030
      }
     },
     "dart-fixed/woodland/inst22": {
@@ -1156,12 +1180,12 @@
       "tris": 18392
      },
      "shadow2": {
-      "calls": 56,
-      "tris": 85250
+      "calls": 63,
+      "tris": 96338
      },
      "main": {
-      "calls": 28,
-      "tris": 45166
+      "calls": 32,
+      "tris": 50534
      }
     },
     "dart-floating/pontoons": {
@@ -1181,37 +1205,45 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 10,
-      "tris": 20560
+      "tris": 20560,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -1327,7 +1359,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 27,
-      "tris": 41590
+      "tris": 41590,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -1339,7 +1372,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -1363,37 +1397,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -1412,30 +1452,30 @@
    "info": {
     "programs": 103,
     "memory": {
-     "geometries": 1002,
+     "geometries": 1016,
      "textures": 69
     },
-    "geometries": 1574,
+    "geometries": 1590,
     "geometryMB": 210.9,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1204,
-    "casters": 752,
-    "drawnMain": 322
+    "submitted": 1220,
+    "casters": 768,
+    "drawnMain": 331
    },
    "cpu": {
-    "frameMs": 34.8,
-    "jsOutsideRenderMs": 6.7,
-    "renderCallMs": 28.1,
+    "frameMs": 24,
+    "jsOutsideRenderMs": 5.2,
+    "renderCallMs": 18.8,
     "parts": {
-     "missionView.sync": 0,
-     "water.updateField": 0.9,
-     "sun.update": 1.7,
+     "missionView.sync": 0.1,
+     "water.updateField": 0,
+     "sun.update": 0.8,
      "water.update": 0,
-     "dart.update": 2.9,
-     "view.updateWaterMarks": 0
+     "dart.update": 2.1,
+     "view.updateWaterMarks": 0.1
     }
    }
   },
@@ -1449,40 +1489,44 @@
     },
     "shadow1": {
      "calls": 208,
-     "tris": 2706635,
-     "indices": 8119905,
+     "tris": 2585375,
+     "indices": 7756125,
      "objects": 208
     },
     "shadow2": {
-     "calls": 465,
-     "tris": 4506442,
-     "indices": 13519326,
-     "objects": 467
+     "calls": 479,
+     "tris": 4528330,
+     "indices": 13584990,
+     "objects": 481
     },
     "main": {
-     "calls": 444,
-     "tris": 3565636,
-     "indices": 10749736,
-     "objects": 455
+     "calls": 454,
+     "tris": 3654208,
+     "indices": 11015452,
+     "objects": 465
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -1736,19 +1780,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 144054
+      "tris": 144054,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 196744
+      "tris": 196744,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 239776
+      "tris": 239776,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 82308
+      "tris": 82308,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -1775,12 +1823,12 @@
       "tris": 802948
      },
      "shadow1": {
-      "calls": 12,
-      "tris": 1007868
+      "calls": 11,
+      "tris": 872508
      },
      "shadow2": {
-      "calls": 14,
-      "tris": 1138716
+      "calls": 13,
+      "tris": 1003356
      },
      "main": {
       "calls": 8,
@@ -1793,12 +1841,12 @@
       "tris": 82472
      },
      "shadow1": {
-      "calls": 12,
-      "tris": 117120
+      "calls": 11,
+      "tris": 107970
      },
      "shadow2": {
-      "calls": 14,
-      "tris": 131272
+      "calls": 13,
+      "tris": 122122
      },
      "main": {
       "calls": 8,
@@ -1811,16 +1859,16 @@
       "tris": 30090
      },
      "shadow1": {
-      "calls": 12,
-      "tris": 190050
+      "calls": 13,
+      "tris": 211650
      },
      "shadow2": {
-      "calls": 57,
-      "tris": 839580
+      "calls": 65,
+      "tris": 993240
      },
      "main": {
-      "calls": 28,
-      "tris": 453840
+      "calls": 33,
+      "tris": 535350
      }
     },
     "dart-fixed/woodland/inst22": {
@@ -1829,16 +1877,16 @@
       "tris": 1188
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 18392
+      "calls": 12,
+      "tris": 20042
      },
      "shadow2": {
-      "calls": 55,
-      "tris": 84964
+      "calls": 63,
+      "tris": 97702
      },
      "main": {
-      "calls": 28,
-      "tris": 45386
+      "calls": 33,
+      "tris": 52448
      }
     },
     "dart-floating/pontoons": {
@@ -1862,19 +1910,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/tug": {
@@ -1894,19 +1946,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -2026,7 +2082,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -2038,7 +2095,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -2062,19 +2120,22 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -2086,19 +2147,22 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -2117,29 +2181,29 @@
    "info": {
     "programs": 103,
     "memory": {
-     "geometries": 1012,
+     "geometries": 1026,
      "textures": 69
     },
-    "geometries": 1574,
+    "geometries": 1590,
     "geometryMB": 210.9,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1204,
-    "casters": 752,
-    "drawnMain": 455
+    "submitted": 1220,
+    "casters": 768,
+    "drawnMain": 465
    },
    "cpu": {
-    "frameMs": 26,
-    "jsOutsideRenderMs": 6.5,
-    "renderCallMs": 19.5,
+    "frameMs": 17.1,
+    "jsOutsideRenderMs": 4,
+    "renderCallMs": 13.1,
     "parts": {
-     "missionView.sync": 0.1,
-     "water.updateField": 2,
+     "missionView.sync": 0,
+     "water.updateField": 0,
      "sun.update": 0.8,
      "water.update": 0,
-     "dart.update": 2.3,
+     "dart.update": 2.5,
      "view.updateWaterMarks": 0.1
     }
    }
@@ -2159,35 +2223,39 @@
      "objects": 237
     },
     "shadow2": {
-     "calls": 420,
-     "tris": 4180548,
-     "indices": 12541644,
-     "objects": 422
+     "calls": 422,
+     "tris": 4191736,
+     "indices": 12575208,
+     "objects": 424
     },
     "main": {
-     "calls": 415,
-     "tris": 3410333,
-     "indices": 10283827,
-     "objects": 428
+     "calls": 417,
+     "tris": 3421521,
+     "indices": 10317391,
+     "objects": 430
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -2481,19 +2549,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 25982
+      "tris": 25982,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 88638
+      "tris": 88638,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 209324
+      "tris": 209324,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 28744
+      "tris": 28744,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -2560,12 +2632,12 @@
       "tris": 143460
      },
      "shadow2": {
-      "calls": 49,
-      "tris": 501360
+      "calls": 50,
+      "tris": 511140
      },
      "main": {
-      "calls": 24,
-      "tris": 235800
+      "calls": 25,
+      "tris": 245580
      }
     },
     "dart-floating/pontoons": {
@@ -2589,19 +2661,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 9,
-      "tris": 25524
+      "tris": 25524,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-passenger-ferry": {
@@ -2625,19 +2701,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 18,
-      "tris": 69172
+      "tris": 69172,
+      "unculled": 12
      }
     },
     "dart-floating/traffic/tug": {
@@ -2728,12 +2808,12 @@
       "tris": 16500
      },
      "shadow2": {
-      "calls": 47,
-      "tris": 55594
+      "calls": 48,
+      "tris": 57002
      },
      "main": {
-      "calls": 23,
-      "tris": 24772
+      "calls": 24,
+      "tris": 26180
      }
     },
     "dart-floating/lying-1967": {
@@ -2759,7 +2839,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -2789,7 +2870,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -2819,37 +2901,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -2862,29 +2950,29 @@
    "info": {
     "programs": 104,
     "memory": {
-     "geometries": 1114,
+     "geometries": 1128,
      "textures": 69
     },
-    "geometries": 1580,
+    "geometries": 1596,
     "geometryMB": 210.9,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1210,
-    "casters": 758,
-    "drawnMain": 428
+    "submitted": 1226,
+    "casters": 774,
+    "drawnMain": 430
    },
    "cpu": {
-    "frameMs": 15.2,
-    "jsOutsideRenderMs": 2.5,
-    "renderCallMs": 12.7,
+    "frameMs": 18.2,
+    "jsOutsideRenderMs": 2.2,
+    "renderCallMs": 16,
     "parts": {
-     "missionView.sync": 0,
+     "missionView.sync": 0.1,
      "water.updateField": 0,
-     "sun.update": 0.5,
+     "sun.update": 0.6,
      "water.update": 0,
-     "dart.update": 1.3,
+     "dart.update": 1,
      "view.updateWaterMarks": 0
     }
    }
@@ -2899,40 +2987,44 @@
     },
     "shadow1": {
      "calls": 229,
-     "tris": 2897192,
-     "indices": 8691576,
+     "tris": 2787048,
+     "indices": 8361144,
      "objects": 231
     },
     "shadow2": {
-     "calls": 489,
-     "tris": 4687322,
-     "indices": 14061966,
-     "objects": 491
+     "calls": 497,
+     "tris": 4781416,
+     "indices": 14344248,
+     "objects": 499
     },
     "main": {
-     "calls": 709,
-     "tris": 4184250,
-     "indices": 12605578,
-     "objects": 716
+     "calls": 717,
+     "tris": 4117622,
+     "indices": 12405694,
+     "objects": 724
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain-town": {
@@ -3270,19 +3362,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 69290
+      "tris": 69290,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 185802
+      "tris": 185802,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 227296
+      "tris": 227296,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 102234
+      "tris": 102234,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -3310,15 +3406,15 @@
      },
      "shadow1": {
       "calls": 13,
-      "tris": 1240988
+      "tris": 1124804
      },
      "shadow2": {
-      "calls": 14,
-      "tris": 1404172
+      "calls": 15,
+      "tris": 1411880
      },
      "main": {
-      "calls": 8,
-      "tris": 745608
+      "calls": 7,
+      "tris": 582424
      }
     },
     "dart-fixed/woodland/inst122": {
@@ -3327,16 +3423,16 @@
       "tris": 72102
      },
      "shadow1": {
-      "calls": 13,
-      "tris": 132492
+      "calls": 12,
+      "tris": 117242
      },
      "shadow2": {
-      "calls": 14,
-      "tris": 146400
+      "calls": 15,
+      "tris": 152012
      },
      "main": {
-      "calls": 6,
-      "tris": 65270
+      "calls": 5,
+      "tris": 50020
      }
     },
     "dart-floating/pontoons": {
@@ -3360,19 +3456,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-passenger-ferry": {
@@ -3414,19 +3514,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 17,
-      "tris": 69170
+      "tris": 69170,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -3474,29 +3578,29 @@
     "dart-fixed/woodland/inst30": {
      "shadow1": {
       "calls": 8,
-      "tris": 107010
+      "tris": 125550
      },
      "shadow2": {
-      "calls": 65,
-      "tris": 780090
+      "calls": 68,
+      "tris": 855870
      },
      "main": {
-      "calls": 32,
-      "tris": 370110
+      "calls": 37,
+      "tris": 473160
      }
     },
     "dart-fixed/woodland/inst22": {
      "shadow1": {
-      "calls": 6,
-      "tris": 7480
+      "calls": 7,
+      "tris": 10230
      },
      "shadow2": {
-      "calls": 62,
-      "tris": 82082
+      "calls": 65,
+      "tris": 87076
      },
      "main": {
-      "calls": 33,
-      "tris": 38918
+      "calls": 38,
+      "tris": 47674
      }
     },
     "dart-floating/traffic/vessel-river-cruiser": {
@@ -3530,7 +3634,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -3548,7 +3653,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -3572,19 +3678,22 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -3596,19 +3705,22 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -3633,30 +3745,30 @@
    "info": {
     "programs": 105,
     "memory": {
-     "geometries": 1274,
+     "geometries": 1288,
      "textures": 69
     },
-    "geometries": 1580,
-    "geometryMB": 210.9,
+    "geometries": 1604,
+    "geometryMB": 211,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1210,
-    "casters": 758,
-    "drawnMain": 716
+    "submitted": 1234,
+    "casters": 782,
+    "drawnMain": 724
    },
    "cpu": {
-    "frameMs": 28.5,
-    "jsOutsideRenderMs": 4,
-    "renderCallMs": 24.5,
+    "frameMs": 20.3,
+    "jsOutsideRenderMs": 2.9,
+    "renderCallMs": 17.4,
     "parts": {
      "missionView.sync": 0.1,
-     "water.updateField": 0.4,
-     "sun.update": 0.5,
+     "water.updateField": 0.3,
+     "sun.update": 0.6,
      "water.update": 0,
-     "dart.update": 2.3,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 1.2,
+     "view.updateWaterMarks": 0
     }
    }
   },
@@ -3675,35 +3787,39 @@
      "objects": 181
     },
     "shadow2": {
-     "calls": 466,
-     "tris": 3968248,
-     "indices": 11904744,
-     "objects": 468
+     "calls": 472,
+     "tris": 4029878,
+     "indices": 12089634,
+     "objects": 474
     },
     "main": {
-     "calls": 429,
-     "tris": 3357644,
-     "indices": 10125760,
-     "objects": 436
+     "calls": 435,
+     "tris": 3419274,
+     "indices": 10310650,
+     "objects": 442
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain-town": {
@@ -3927,19 +4043,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 72904
+      "tris": 72904,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 127844
+      "tris": 127844,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 225938
+      "tris": 225938,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 33644
+      "tris": 33644,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -4006,12 +4126,12 @@
       "tris": 131460
      },
      "shadow2": {
-      "calls": 61,
-      "tris": 834630
+      "calls": 64,
+      "tris": 891750
      },
      "main": {
-      "calls": 27,
-      "tris": 342510
+      "calls": 30,
+      "tris": 399630
      }
     },
     "dart-floating/pontoons": {
@@ -4031,37 +4151,45 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -4102,12 +4230,12 @@
       "tris": 15092
      },
      "shadow2": {
-      "calls": 59,
-      "tris": 86064
+      "calls": 62,
+      "tris": 90574
      },
      "main": {
-      "calls": 26,
-      "tris": 28050
+      "calls": 29,
+      "tris": 32560
      }
     },
     "dart-fixed/rdyc-club": {
@@ -4199,7 +4327,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 33,
-      "tris": 114496
+      "tris": 114496,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -4211,7 +4340,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -4235,37 +4365,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -4278,29 +4414,29 @@
    "info": {
     "programs": 105,
     "memory": {
-     "geometries": 1284,
+     "geometries": 1296,
      "textures": 69
     },
-    "geometries": 1586,
-    "geometryMB": 210.9,
+    "geometries": 1602,
+    "geometryMB": 211,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1216,
-    "casters": 764,
-    "drawnMain": 436
+    "submitted": 1232,
+    "casters": 780,
+    "drawnMain": 442
    },
    "cpu": {
-    "frameMs": 27.3,
-    "jsOutsideRenderMs": 6.8,
-    "renderCallMs": 20.5,
+    "frameMs": 25.3,
+    "jsOutsideRenderMs": 5,
+    "renderCallMs": 20.3,
     "parts": {
-     "missionView.sync": 0,
-     "water.updateField": 1.2,
-     "sun.update": 1.2,
+     "missionView.sync": 0.1,
+     "water.updateField": 0.9,
+     "sun.update": 0.8,
      "water.update": 0,
-     "dart.update": 3.2,
+     "dart.update": 1.9,
      "view.updateWaterMarks": 0
     }
    }
@@ -4315,40 +4451,44 @@
     },
     "shadow1": {
      "calls": 222,
-     "tris": 2297941,
-     "indices": 6893823,
+     "tris": 2493965,
+     "indices": 7481895,
      "objects": 224
     },
     "shadow2": {
-     "calls": 448,
-     "tris": 3849601,
-     "indices": 11548803,
-     "objects": 450
+     "calls": 452,
+     "tris": 3794501,
+     "indices": 11383503,
+     "objects": 454
     },
     "main": {
-     "calls": 439,
-     "tris": 3120879,
-     "indices": 9415465,
-     "objects": 452
+     "calls": 443,
+     "tris": 3336683,
+     "indices": 10062877,
+     "objects": 456
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -4630,19 +4770,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 104186
+      "tris": 104186,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 186238
+      "tris": 186238,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 242000
+      "tris": 242000,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 58214
+      "tris": 58214,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -4669,16 +4813,16 @@
       "tris": 576596
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 853896
+      "calls": 13,
+      "tris": 1065960
      },
      "shadow2": {
       "calls": 14,
-      "tris": 1178008
+      "tris": 1091528
      },
      "main": {
-      "calls": 7,
-      "tris": 518504
+      "calls": 9,
+      "tris": 730568
      }
     },
     "dart-fixed/woodland/inst122": {
@@ -4687,16 +4831,16 @@
       "tris": 50020
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 104188
+      "calls": 13,
+      "tris": 125904
      },
      "shadow2": {
       "calls": 14,
-      "tris": 131394
+      "tris": 128710
      },
      "main": {
-      "calls": 6,
-      "tris": 48434
+      "calls": 8,
+      "tris": 70150
      }
     },
     "dart-floating/pontoons": {
@@ -4720,19 +4864,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/tug": {
@@ -4756,19 +4904,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 28,
-      "tris": 78466
+      "tris": 78466,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -4861,30 +5013,30 @@
     },
     "dart-fixed/woodland/inst30": {
      "shadow1": {
-      "calls": 11,
-      "tris": 173250
+      "calls": 9,
+      "tris": 139410
      },
      "shadow2": {
-      "calls": 59,
-      "tris": 739170
+      "calls": 61,
+      "tris": 770550
      },
      "main": {
       "calls": 34,
-      "tris": 365310
+      "tris": 349050
      }
     },
     "dart-fixed/woodland/inst22": {
      "shadow1": {
-      "calls": 8,
-      "tris": 15554
+      "calls": 6,
+      "tris": 11638
      },
      "shadow2": {
-      "calls": 56,
-      "tris": 81576
+      "calls": 58,
+      "tris": 84260
      },
      "main": {
       "calls": 32,
-      "tris": 38698
+      "tris": 36982
      }
     },
     "dart-floating/traffic/vessel-passenger-ferry": {
@@ -4910,7 +5062,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -4940,7 +5093,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -4970,37 +5124,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -5013,30 +5173,30 @@
    "info": {
     "programs": 105,
     "memory": {
-     "geometries": 1284,
+     "geometries": 1300,
      "textures": 69
     },
-    "geometries": 1586,
-    "geometryMB": 210.9,
+    "geometries": 1602,
+    "geometryMB": 211,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1216,
-    "casters": 764,
-    "drawnMain": 452
+    "submitted": 1232,
+    "casters": 780,
+    "drawnMain": 456
    },
    "cpu": {
-    "frameMs": 26,
-    "jsOutsideRenderMs": 6.8,
-    "renderCallMs": 19.2,
+    "frameMs": 20.1,
+    "jsOutsideRenderMs": 5.8,
+    "renderCallMs": 14.3,
     "parts": {
      "missionView.sync": 0,
-     "water.updateField": 0.5,
-     "sun.update": 0.6,
+     "water.updateField": 0.2,
+     "sun.update": 0.4,
      "water.update": 0,
-     "dart.update": 1.5,
-     "view.updateWaterMarks": 2.9
+     "dart.update": 1.3,
+     "view.updateWaterMarks": 3.2
     }
    }
   },
@@ -5055,35 +5215,39 @@
      "objects": 234
     },
     "shadow2": {
-     "calls": 475,
-     "tris": 4761079,
-     "indices": 14283237,
-     "objects": 477
+     "calls": 483,
+     "tris": 4827435,
+     "indices": 14482305,
+     "objects": 485
     },
     "main": {
-     "calls": 466,
-     "tris": 3721805,
-     "indices": 11218243,
-     "objects": 477
+     "calls": 474,
+     "tris": 3788161,
+     "indices": 11417311,
+     "objects": 485
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "dart-fixed/terrain": {
@@ -5347,19 +5511,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 65546
+      "tris": 65546,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 179712
+      "tris": 179712,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 225984
+      "tris": 225984,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 129880
+      "tris": 129880,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -5437,19 +5605,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/tug": {
@@ -5469,19 +5641,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 16,
-      "tris": 21780
+      "tris": 21780,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 16,
-      "tris": 69168
+      "tris": 69168,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -5566,12 +5742,12 @@
       "tris": 142800
      },
      "shadow2": {
-      "calls": 62,
-      "tris": 867570
+      "calls": 66,
+      "tris": 928800
      },
      "main": {
-      "calls": 32,
-      "tris": 509010
+      "calls": 36,
+      "tris": 570240
      }
     },
     "dart-fixed/woodland/inst22": {
@@ -5580,12 +5756,12 @@
       "tris": 17578
      },
      "shadow2": {
-      "calls": 60,
-      "tris": 89100
+      "calls": 64,
+      "tris": 94226
      },
      "main": {
-      "calls": 31,
-      "tris": 50622
+      "calls": 35,
+      "tris": 55748
      }
     },
     "dart-floating/traffic/vessel-passenger-ferry": {
@@ -5631,7 +5807,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 30,
-      "tris": 37585
+      "tris": 37585,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -5649,7 +5826,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -5673,19 +5851,22 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -5697,19 +5878,22 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -5728,64 +5912,64 @@
    "info": {
     "programs": 105,
     "memory": {
-     "geometries": 1286,
+     "geometries": 1298,
      "textures": 69
     },
-    "geometries": 1592,
+    "geometries": 1606,
     "geometryMB": 211,
     "textures": 67,
     "textureMB": 48
    },
    "cull": {
-    "submitted": 1222,
-    "casters": 770,
-    "drawnMain": 477
+    "submitted": 1236,
+    "casters": 784,
+    "drawnMain": 485
    },
    "cpu": {
-    "frameMs": 21.4,
-    "jsOutsideRenderMs": 2.5,
-    "renderCallMs": 18.9,
+    "frameMs": 18.8,
+    "jsOutsideRenderMs": 3.3,
+    "renderCallMs": 15.5,
     "parts": {
      "missionView.sync": 0.1,
-     "water.updateField": 0,
-     "sun.update": 0.7,
+     "water.updateField": 0.4,
+     "sun.update": 0.6,
      "water.update": 0,
-     "dart.update": 1.2,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 1.7,
+     "view.updateWaterMarks": 0
     }
    }
   },
   "m1_opening": {
    "passes": {
     "reflection": {
-     "calls": 608,
-     "tris": 3799661,
-     "indices": 11451811,
-     "objects": 616
+     "calls": 614,
+     "tris": 3851655,
+     "indices": 11607793,
+     "objects": 622
     },
     "shadow0": {
      "calls": 113,
-     "tris": 1607776,
-     "indices": 4823328,
+     "tris": 1750046,
+     "indices": 5250138,
      "objects": 113
     },
     "shadow1": {
      "calls": 263,
-     "tris": 2815357,
-     "indices": 8446071,
+     "tris": 2911017,
+     "indices": 8733051,
      "objects": 265
     },
     "shadow2": {
-     "calls": 510,
-     "tris": 4823083,
-     "indices": 14469249,
-     "objects": 512
+     "calls": 514,
+     "tris": 4610827,
+     "indices": 13832481,
+     "objects": 516
     },
     "main": {
-     "calls": 606,
-     "tris": 3857907,
-     "indices": 11626549,
-     "objects": 615
+     "calls": 612,
+     "tris": 3909901,
+     "indices": 11782531,
+     "objects": 621
     }
    },
    "groups": {
@@ -5848,55 +6032,67 @@
     "dart-floating/berthed-boats": {
      "reflection": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      },
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
      "reflection": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      },
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "reflection": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      },
      "shadow0": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-fixed/railway": {
@@ -5924,45 +6120,55 @@
     "game/mission": {
      "reflection": {
       "calls": 13,
-      "tris": 74145
+      "tris": 74145,
+      "unculled": 4
      },
      "shadow0": {
       "calls": 9,
-      "tris": 81228
+      "tris": 81228,
+      "unculled": 2
      },
      "shadow1": {
       "calls": 19,
-      "tris": 93369
+      "tris": 93369,
+      "unculled": 2
      },
      "shadow2": {
       "calls": 19,
-      "tris": 93369
+      "tris": 93369,
+      "unculled": 2
      },
      "main": {
       "calls": 14,
-      "tris": 74801
+      "tris": 74801,
+      "unculled": 4
      }
     },
     "game/player-gull": {
      "reflection": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "Mesh": {
@@ -6238,11 +6444,13 @@
     "dart-floating/moorings": {
      "reflection": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -6268,23 +6476,28 @@
     "dart-fixed/cars": {
      "reflection": {
       "calls": 1,
-      "tris": 81160
+      "tris": 81160,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 115408
+      "tris": 115408,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 195796
+      "tris": 195796,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 230904
+      "tris": 230904,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 80172
+      "tris": 80172,
+      "unculled": 1
      }
     },
     "dart-fixed/parked-buses": {
@@ -6344,31 +6557,37 @@
     "dart-fixed/walkers": {
      "reflection": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "reflection": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "reflection": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      },
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -6383,90 +6602,86 @@
     },
     "dart-fixed/woodland/inst22": {
      "reflection": {
-      "calls": 34,
-      "tris": 38016
-     },
-     "shadow0": {
-      "calls": 1,
-      "tris": 2970
+      "calls": 36,
+      "tris": 42152
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 18942
+      "calls": 9,
+      "tris": 15972
      },
      "shadow2": {
-      "calls": 61,
-      "tris": 82060
+      "calls": 64,
+      "tris": 88704
      },
      "main": {
-      "calls": 34,
-      "tris": 38016
+      "calls": 36,
+      "tris": 42152
      }
     },
     "dart-fixed/woodland/inst30": {
      "reflection": {
-      "calls": 36,
-      "tris": 388620
+      "calls": 38,
+      "tris": 439470
      },
      "shadow0": {
-      "calls": 3,
-      "tris": 46050
+      "calls": 1,
+      "tris": 21600
      },
      "shadow1": {
-      "calls": 11,
-      "tris": 171030
+      "calls": 9,
+      "tris": 155430
      },
      "shadow2": {
-      "calls": 63,
-      "tris": 799920
+      "calls": 66,
+      "tris": 885660
      },
      "main": {
-      "calls": 36,
-      "tris": 388620
+      "calls": 38,
+      "tris": 439470
      }
     },
     "dart-fixed/woodland/inst122": {
      "reflection": {
-      "calls": 6,
-      "tris": 68320
+      "calls": 7,
+      "tris": 70028
      },
      "shadow0": {
-      "calls": 6,
-      "tris": 50996
+      "calls": 7,
+      "tris": 67466
      },
      "shadow1": {
-      "calls": 12,
-      "tris": 112240
+      "calls": 14,
+      "tris": 128710
      },
      "shadow2": {
-      "calls": 15,
-      "tris": 148718
+      "calls": 14,
+      "tris": 128710
      },
      "main": {
-      "calls": 6,
-      "tris": 68320
+      "calls": 7,
+      "tris": 70028
      }
     },
     "dart-fixed/woodland/inst188": {
      "reflection": {
-      "calls": 7,
-      "tris": 582424
+      "calls": 8,
+      "tris": 577724
      },
      "shadow0": {
-      "calls": 7,
-      "tris": 453080
+      "calls": 9,
+      "tris": 606300
      },
      "shadow1": {
-      "calls": 12,
-      "tris": 993768
+      "calls": 14,
+      "tris": 1091528
      },
      "shadow2": {
-      "calls": 15,
-      "tris": 1376160
+      "calls": 14,
+      "tris": 1091528
      },
      "main": {
-      "calls": 7,
-      "tris": 582424
+      "calls": 8,
+      "tris": 577724
      }
     },
     "dart-fixed/woodland/green": {
@@ -6494,11 +6709,13 @@
     "clouds": {
      "reflection": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -6624,42 +6841,44 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     }
    },
    "info": {
     "programs": 115,
     "memory": {
-     "geometries": 1312,
+     "geometries": 1324,
      "textures": 72
     },
-    "geometries": 1625,
+    "geometries": 1639,
     "geometryMB": 216,
     "textures": 68,
     "textureMB": 53.3
    },
    "cull": {
-    "submitted": 1251,
-    "casters": 789,
-    "drawnMain": 615
+    "submitted": 1265,
+    "casters": 803,
+    "drawnMain": 621
    },
    "cpu": {
-    "frameMs": 28.4,
-    "jsOutsideRenderMs": 4.3,
-    "renderCallMs": 24.1,
+    "frameMs": 46.1,
+    "jsOutsideRenderMs": 5.1,
+    "renderCallMs": 41,
     "parts": {
-     "missionView.sync": 0.6,
+     "missionView.sync": 2.1,
      "water.updateField": 0,
-     "sun.update": 0.5,
+     "sun.update": 0.8,
      "water.update": 0,
-     "dart.update": 2.3,
+     "dart.update": 1.4,
      "view.updateWaterMarks": 0
     }
    }
@@ -6667,10 +6886,10 @@
   "m2_opening": {
    "passes": {
     "reflection": {
-     "calls": 643,
-     "tris": 3438704,
-     "indices": 10368940,
-     "objects": 654
+     "calls": 645,
+     "tris": 3449892,
+     "indices": 10402504,
+     "objects": 656
     },
     "shadow0": {
      "calls": 203,
@@ -6685,16 +6904,16 @@
      "objects": 279
     },
     "shadow2": {
-     "calls": 454,
-     "tris": 3367105,
-     "indices": 10101315,
-     "objects": 456
+     "calls": 456,
+     "tris": 3378293,
+     "indices": 10134879,
+     "objects": 458
     },
     "main": {
-     "calls": 643,
-     "tris": 3504716,
-     "indices": 10566976,
-     "objects": 656
+     "calls": 645,
+     "tris": 3515904,
+     "indices": 10600540,
+     "objects": 658
     }
    },
    "groups": {
@@ -6723,23 +6942,28 @@
     "dart-floating/traffic/vessel-tug-float": {
      "reflection": {
       "calls": 24,
-      "tris": 76546
+      "tris": 76546,
+      "unculled": 12
      },
      "shadow0": {
       "calls": 20,
-      "tris": 28546
+      "tris": 28546,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 20,
-      "tris": 28546
+      "tris": 28546,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 20,
-      "tris": 28546
+      "tris": 28546,
+      "unculled": 8
      },
      "main": {
       "calls": 24,
-      "tris": 76546
+      "tris": 76546,
+      "unculled": 12
      }
     },
     "dart-floating/traffic/tug": {
@@ -6853,77 +7077,94 @@
     "dart-floating/berthed-boats": {
      "reflection": {
       "calls": 27,
-      "tris": 41590
+      "tris": 41590,
+      "unculled": 39
      },
      "main": {
       "calls": 27,
-      "tris": 41590
+      "tris": 41590,
+      "unculled": 39
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
      "reflection": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      },
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 6,
-      "tris": 35888
+      "tris": 35888,
+      "unculled": 6
      }
     },
     "game/player-gull": {
      "reflection": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "game/mission": {
      "reflection": {
       "calls": 14,
-      "tris": 127807
+      "tris": 127807,
+      "unculled": 4
      },
      "shadow0": {
       "calls": 9,
-      "tris": 127235
+      "tris": 127235,
+      "unculled": 2
      },
      "shadow1": {
       "calls": 9,
-      "tris": 127235
+      "tris": 127235,
+      "unculled": 2
      },
      "shadow2": {
       "calls": 9,
-      "tris": 127235
+      "tris": 127235,
+      "unculled": 2
      },
      "main": {
       "calls": 14,
-      "tris": 127807
+      "tris": 127807,
+      "unculled": 4
      }
     },
     "Mesh": {
@@ -7331,11 +7572,13 @@
     "dart-floating/moorings": {
      "reflection": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -7425,23 +7668,28 @@
     "dart-fixed/cars": {
      "reflection": {
       "calls": 1,
-      "tris": 72090
+      "tris": 72090,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 134986
+      "tris": 134986,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 202356
+      "tris": 202356,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 189272
+      "tris": 189272,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 74180
+      "tris": 74180,
+      "unculled": 1
      }
     },
     "dart-fixed/street-furniture": {
@@ -7479,31 +7727,37 @@
     "dart-fixed/walkers": {
      "reflection": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "reflection": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "reflection": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      },
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -7518,8 +7772,8 @@
     },
     "dart-fixed/woodland/inst30": {
      "reflection": {
-      "calls": 37,
-      "tris": 438540
+      "calls": 38,
+      "tris": 448320
      },
      "shadow0": {
       "calls": 6,
@@ -7530,18 +7784,18 @@
       "tris": 269910
      },
      "shadow2": {
-      "calls": 50,
-      "tris": 537690
+      "calls": 51,
+      "tris": 547470
      },
      "main": {
-      "calls": 37,
-      "tris": 438540
+      "calls": 38,
+      "tris": 448320
      }
     },
     "dart-fixed/woodland/inst22": {
      "reflection": {
-      "calls": 36,
-      "tris": 46024
+      "calls": 37,
+      "tris": 47432
      },
      "shadow0": {
       "calls": 5,
@@ -7552,12 +7806,12 @@
       "tris": 26884
      },
      "shadow2": {
-      "calls": 48,
-      "tris": 56760
+      "calls": 49,
+      "tris": 58168
      },
      "main": {
-      "calls": 35,
-      "tris": 44704
+      "calls": 36,
+      "tris": 46112
      }
     },
     "dart-fixed/woodland/inst188": {
@@ -7629,11 +7883,13 @@
     "clouds": {
      "reflection": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -7683,42 +7939,44 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     }
    },
    "info": {
     "programs": 118,
     "memory": {
-     "geometries": 1302,
+     "geometries": 1314,
      "textures": 73
     },
-    "geometries": 1614,
-    "geometryMB": 219.7,
+    "geometries": 1626,
+    "geometryMB": 219.8,
     "textures": 68,
     "textureMB": 53.3
    },
    "cull": {
-    "submitted": 1237,
-    "casters": 781,
-    "drawnMain": 656
+    "submitted": 1249,
+    "casters": 793,
+    "drawnMain": 658
    },
    "cpu": {
-    "frameMs": 47,
-    "jsOutsideRenderMs": 7.1,
-    "renderCallMs": 39.9,
+    "frameMs": 39.9,
+    "jsOutsideRenderMs": 7.6,
+    "renderCallMs": 32.3,
     "parts": {
-     "missionView.sync": 0.5,
-     "water.updateField": 0.8,
+     "missionView.sync": 0.8,
+     "water.updateField": 3.5,
      "sun.update": 0.6,
      "water.update": 0,
-     "dart.update": 3.8,
+     "dart.update": 2,
      "view.updateWaterMarks": 0.1
     }
    }
@@ -7726,10 +7984,10 @@
   "m3_opening": {
    "passes": {
     "reflection": {
-     "calls": 646,
-     "tris": 4138310,
-     "indices": 12467758,
-     "objects": 647
+     "calls": 648,
+     "tris": 4157952,
+     "indices": 12526684,
+     "objects": 649
     },
     "shadow0": {
      "calls": 135,
@@ -7744,16 +8002,16 @@
      "objects": 278
     },
     "shadow2": {
-     "calls": 503,
-     "tris": 4620235,
-     "indices": 13860705,
-     "objects": 505
+     "calls": 505,
+     "tris": 4639877,
+     "indices": 13919631,
+     "objects": 507
     },
     "main": {
-     "calls": 644,
-     "tris": 4121811,
-     "indices": 12418261,
-     "objects": 645
+     "calls": 646,
+     "tris": 4141453,
+     "indices": 12477187,
+     "objects": 647
     }
    },
    "groups": {
@@ -7840,55 +8098,67 @@
     "dart-floating/berthed-boats": {
      "reflection": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      },
      "main": {
       "calls": 30,
-      "tris": 42821
+      "tris": 42821,
+      "unculled": 39
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
      "reflection": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      },
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "reflection": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      },
      "shadow0": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-fixed/railway": {
@@ -7912,45 +8182,55 @@
     "game/mission": {
      "reflection": {
       "calls": 64,
-      "tris": 173873
+      "tris": 173873,
+      "unculled": 5
      },
      "shadow0": {
       "calls": 32,
-      "tris": 176163
+      "tris": 176163,
+      "unculled": 2
      },
      "shadow1": {
       "calls": 32,
-      "tris": 176163
+      "tris": 176163,
+      "unculled": 2
      },
      "shadow2": {
       "calls": 32,
-      "tris": 176163
+      "tris": 176163,
+      "unculled": 2
      },
      "main": {
       "calls": 65,
-      "tris": 174529
+      "tris": 174529,
+      "unculled": 5
      }
     },
     "game/player-gull": {
      "reflection": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "Mesh": {
@@ -8230,11 +8510,13 @@
     "dart-floating/moorings": {
      "reflection": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -8260,23 +8542,28 @@
     "dart-fixed/cars": {
      "reflection": {
       "calls": 1,
-      "tris": 93372
+      "tris": 93372,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 122742
+      "tris": 122742,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 186968
+      "tris": 186968,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 232400
+      "tris": 232400,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 92740
+      "tris": 92740,
+      "unculled": 1
      }
     },
     "dart-fixed/parked-buses": {
@@ -8336,31 +8623,37 @@
     "dart-fixed/walkers": {
      "reflection": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "reflection": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "reflection": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      },
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/benches": {
@@ -8375,38 +8668,38 @@
     },
     "dart-fixed/woodland/inst30": {
      "reflection": {
-      "calls": 34,
-      "tris": 475860
+      "calls": 35,
+      "tris": 494160
      },
      "shadow1": {
       "calls": 9,
       "tris": 139710
      },
      "shadow2": {
-      "calls": 60,
-      "tris": 868530
+      "calls": 61,
+      "tris": 886830
      },
      "main": {
-      "calls": 33,
-      "tris": 449820
+      "calls": 34,
+      "tris": 468120
      }
     },
     "dart-fixed/woodland/inst22": {
      "reflection": {
-      "calls": 33,
-      "tris": 41888
+      "calls": 34,
+      "tris": 43230
      },
      "shadow1": {
       "calls": 8,
       "tris": 13508
      },
      "shadow2": {
-      "calls": 57,
-      "tris": 85140
+      "calls": 58,
+      "tris": 86482
      },
      "main": {
-      "calls": 32,
-      "tris": 39138
+      "calls": 33,
+      "tris": 40480
      }
     },
     "dart-fixed/woodland/inst188": {
@@ -8478,11 +8771,13 @@
     "clouds": {
      "reflection": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -8598,43 +8893,45 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     }
    },
    "info": {
     "programs": 126,
     "memory": {
-     "geometries": 1347,
+     "geometries": 1357,
      "textures": 79
     },
-    "geometries": 1688,
+    "geometries": 1700,
     "geometryMB": 226.4,
     "textures": 72,
     "textureMB": 53.4
    },
    "cull": {
-    "submitted": 1288,
-    "casters": 808,
-    "drawnMain": 645
+    "submitted": 1300,
+    "casters": 820,
+    "drawnMain": 647
    },
    "cpu": {
-    "frameMs": 28,
-    "jsOutsideRenderMs": 4,
-    "renderCallMs": 24,
+    "frameMs": 39.2,
+    "jsOutsideRenderMs": 4.5,
+    "renderCallMs": 34.7,
     "parts": {
-     "missionView.sync": 0.5,
-     "water.updateField": 0.7,
-     "sun.update": 0.5,
+     "missionView.sync": 0.6,
+     "water.updateField": 0,
+     "sun.update": 0.7,
      "water.update": 0,
-     "dart.update": 1.5,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 2.1,
+     "view.updateWaterMarks": 0
     }
    }
   },
@@ -8647,59 +8944,67 @@
      "objects": 151
     },
     "shadow1": {
-     "calls": 219,
-     "tris": 2603247,
-     "indices": 7809741,
-     "objects": 220
+     "calls": 221,
+     "tris": 2614435,
+     "indices": 7843305,
+     "objects": 222
     },
     "shadow2": {
-     "calls": 435,
-     "tris": 3555232,
-     "indices": 10665696,
-     "objects": 437
+     "calls": 450,
+     "tris": 3595038,
+     "indices": 10785114,
+     "objects": 452
     },
     "main": {
-     "calls": 445,
-     "tris": 3347833,
-     "indices": 10096327,
-     "objects": 460
+     "calls": 457,
+     "tris": 3381623,
+     "indices": 10197697,
+     "objects": 472
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "game/mission": {
      "shadow0": {
       "calls": 10,
-      "tris": 119275
+      "tris": 119275,
+      "unculled": 3
      },
      "shadow1": {
       "calls": 10,
-      "tris": 119275
+      "tris": 119275,
+      "unculled": 3
      },
      "shadow2": {
       "calls": 10,
-      "tris": 119275
+      "tris": 119275,
+      "unculled": 3
      },
      "main": {
       "calls": 36,
-      "tris": 165021
+      "tris": 165021,
+      "unculled": 5
      }
     },
     "dart-fixed/terrain": {
@@ -8921,19 +9226,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 9334
+      "tris": 9334,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 16690
+      "tris": 16690,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 202734
+      "tris": 202734,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 5526
+      "tris": 5526,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -8996,16 +9305,16 @@
       "tris": 136800
      },
      "shadow1": {
-      "calls": 22,
-      "tris": 228900
+      "calls": 23,
+      "tris": 238680
      },
      "shadow2": {
-      "calls": 42,
-      "tris": 502800
+      "calls": 50,
+      "tris": 538800
      },
      "main": {
-      "calls": 31,
-      "tris": 333570
+      "calls": 37,
+      "tris": 364170
      }
     },
     "dart-fixed/woodland/inst22": {
@@ -9014,52 +9323,60 @@
       "tris": 15136
      },
      "shadow1": {
-      "calls": 19,
-      "tris": 25124
+      "calls": 20,
+      "tris": 26532
      },
      "shadow2": {
-      "calls": 41,
-      "tris": 56012
+      "calls": 48,
+      "tris": 59818
      },
      "main": {
-      "calls": 30,
-      "tris": 35816
+      "calls": 36,
+      "tris": 39006
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 22,
-      "tris": 29506
+      "tris": 29506,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -9185,7 +9502,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 27,
-      "tris": 50537
+      "tris": 50537,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -9197,7 +9515,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -9221,37 +9540,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -9264,64 +9589,64 @@
    "info": {
     "programs": 123,
     "memory": {
-     "geometries": 1296,
+     "geometries": 1318,
      "textures": 79
     },
-    "geometries": 1627,
-    "geometryMB": 223.9,
+    "geometries": 1667,
+    "geometryMB": 224.1,
     "textures": 70,
     "textureMB": 69.3
    },
    "cull": {
-    "submitted": 1240,
-    "casters": 763,
-    "drawnMain": 460
+    "submitted": 1280,
+    "casters": 803,
+    "drawnMain": 472
    },
    "cpu": {
-    "frameMs": 23.9,
-    "jsOutsideRenderMs": 8,
-    "renderCallMs": 15.9,
+    "frameMs": 21.3,
+    "jsOutsideRenderMs": 3.2,
+    "renderCallMs": 18.1,
     "parts": {
-     "missionView.sync": 0.3,
-     "water.updateField": 4.2,
+     "missionView.sync": 0.4,
+     "water.updateField": 0.8,
      "sun.update": 0.7,
      "water.update": 0,
-     "dart.update": 1,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 0.9,
+     "view.updateWaterMarks": 0
     }
    }
   },
   "m5_opening": {
    "passes": {
     "reflection": {
-     "calls": 412,
-     "tris": 3316426,
-     "indices": 10002106,
-     "objects": 422
+     "calls": 428,
+     "tris": 3299356,
+     "indices": 9950896,
+     "objects": 438
     },
     "shadow0": {
      "calls": 156,
-     "tris": 2060351,
-     "indices": 6181053,
+     "tris": 2106263,
+     "indices": 6318789,
      "objects": 156
     },
     "shadow1": {
-     "calls": 255,
-     "tris": 2995241,
-     "indices": 8985723,
-     "objects": 255
+     "calls": 256,
+     "tris": 3142567,
+     "indices": 9427701,
+     "objects": 256
     },
     "shadow2": {
-     "calls": 541,
-     "tris": 4267437,
-     "indices": 12802311,
-     "objects": 542
+     "calls": 559,
+     "tris": 4517871,
+     "indices": 13553613,
+     "objects": 560
     },
     "main": {
-     "calls": 427,
-     "tris": 3355451,
-     "indices": 10119181,
-     "objects": 437
+     "calls": 443,
+     "tris": 3338381,
+     "indices": 10067971,
+     "objects": 453
     }
    },
    "groups": {
@@ -9350,55 +9675,67 @@
     "dart-floating/berthed-boats": {
      "reflection": {
       "calls": 30,
-      "tris": 117386
+      "tris": 117386,
+      "unculled": 39
      },
      "main": {
       "calls": 30,
-      "tris": 117386
+      "tris": 117386,
+      "unculled": 39
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
      "reflection": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      },
      "shadow0": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-tug-float": {
      "reflection": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      },
      "shadow0": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 8,
-      "tris": 13094
+      "tris": 13094,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-fixed/railway": {
@@ -9418,45 +9755,55 @@
     "game/mission": {
      "reflection": {
       "calls": 43,
-      "tris": 109700
+      "tris": 109700,
+      "unculled": 5
      },
      "shadow0": {
       "calls": 31,
-      "tris": 106384
+      "tris": 106384,
+      "unculled": 2
      },
      "shadow1": {
       "calls": 34,
-      "tris": 114131
+      "tris": 114131,
+      "unculled": 2
      },
      "shadow2": {
       "calls": 35,
-      "tris": 114455
+      "tris": 114455,
+      "unculled": 2
      },
      "main": {
       "calls": 59,
-      "tris": 109992
+      "tris": 109992,
+      "unculled": 5
      }
     },
     "game/player-gull": {
      "reflection": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "Mesh": {
@@ -9684,11 +10031,13 @@
     "dart-floating/moorings": {
      "reflection": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -9728,23 +10077,28 @@
     "dart-fixed/cars": {
      "reflection": {
       "calls": 1,
-      "tris": 18562
+      "tris": 18562,
+      "unculled": 1
      },
      "shadow0": {
       "calls": 1,
-      "tris": 36278
+      "tris": 36278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 138320
+      "tris": 138320,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 237584
+      "tris": 237584,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 18562
+      "tris": 18562,
+      "unculled": 1
      }
     },
     "dart-fixed/street-furniture": {
@@ -9772,119 +10126,125 @@
     "dart-fixed/walkers": {
      "reflection": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "reflection": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      },
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "reflection": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      },
      "main": {
       "calls": 2,
-      "tris": 1030
-     }
-    },
-    "dart-fixed/woodland/inst30": {
-     "reflection": {
-      "calls": 27,
-      "tris": 273120
-     },
-     "shadow0": {
-      "calls": 10,
-      "tris": 165930
-     },
-     "shadow1": {
-      "calls": 27,
-      "tris": 487890
-     },
-     "shadow2": {
-      "calls": 75,
-      "tris": 1032750
-     },
-     "main": {
-      "calls": 26,
-      "tris": 247920
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "dart-fixed/woodland/inst22": {
      "reflection": {
-      "calls": 26,
-      "tris": 28622
+      "calls": 35,
+      "tris": 33462
      },
      "shadow0": {
-      "calls": 8,
-      "tris": 16808
+      "calls": 7,
+      "tris": 14146
      },
      "shadow1": {
       "calls": 25,
-      "tris": 48906
+      "tris": 45012
      },
      "shadow2": {
-      "calls": 74,
-      "tris": 108174
+      "calls": 83,
+      "tris": 114950
      },
      "main": {
-      "calls": 25,
-      "tris": 25454
+      "calls": 34,
+      "tris": 30294
      }
     },
-    "dart-fixed/woodland/inst188": {
+    "dart-fixed/woodland/inst30": {
      "reflection": {
-      "calls": 8,
-      "tris": 698608
+      "calls": 36,
+      "tris": 319050
      },
      "shadow0": {
       "calls": 10,
-      "tris": 820808
+      "tris": 159510
      },
      "shadow1": {
-      "calls": 13,
-      "tris": 1064080
+      "calls": 27,
+      "tris": 492120
      },
      "shadow2": {
-      "calls": 14,
-      "tris": 1071788
+      "calls": 84,
+      "tris": 1136760
      },
      "main": {
-      "calls": 8,
-      "tris": 698608
+      "calls": 35,
+      "tris": 293850
      }
     },
     "dart-fixed/woodland/inst122": {
      "reflection": {
-      "calls": 8,
-      "tris": 67954
+      "calls": 7,
+      "tris": 62342
      },
      "shadow0": {
-      "calls": 9,
-      "tris": 75884
+      "calls": 10,
+      "tris": 90646
      },
      "shadow1": {
       "calls": 13,
-      "tris": 105530
+      "tris": 127124
      },
      "shadow2": {
       "calls": 14,
-      "tris": 105896
+      "tris": 127856
      },
      "main": {
-      "calls": 8,
-      "tris": 67954
+      "calls": 7,
+      "tris": 62342
+     }
+    },
+    "dart-fixed/woodland/inst188": {
+     "reflection": {
+      "calls": 7,
+      "tris": 636380
+     },
+     "shadow0": {
+      "calls": 10,
+      "tris": 861040
+     },
+     "shadow1": {
+      "calls": 14,
+      "tris": 1189476
+     },
+     "shadow2": {
+      "calls": 14,
+      "tris": 1189476
+     },
+     "main": {
+      "calls": 7,
+      "tris": 636380
      }
     },
     "dart-fixed/woodland/green": {
@@ -9912,11 +10272,13 @@
     "clouds": {
      "reflection": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/wires": {
@@ -10020,40 +10382,42 @@
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     }
    },
    "info": {
     "programs": 128,
     "memory": {
-     "geometries": 1333,
+     "geometries": 1361,
      "textures": 82
     },
-    "geometries": 1645,
-    "geometryMB": 219,
+    "geometries": 1685,
+    "geometryMB": 219.1,
     "textures": 70,
     "textureMB": 59
    },
    "cull": {
-    "submitted": 1264,
-    "casters": 788,
-    "drawnMain": 437
+    "submitted": 1304,
+    "casters": 828,
+    "drawnMain": 453
    },
    "cpu": {
-    "frameMs": 35.4,
-    "jsOutsideRenderMs": 5,
-    "renderCallMs": 30.4,
+    "frameMs": 32.1,
+    "jsOutsideRenderMs": 3.1,
+    "renderCallMs": 29,
     "parts": {
-     "missionView.sync": 0.5,
-     "water.updateField": 1.7,
-     "sun.update": 0.7,
+     "missionView.sync": 0.4,
+     "water.updateField": 0,
+     "sun.update": 0.5,
      "water.update": 0,
      "dart.update": 1,
      "view.updateWaterMarks": 0
@@ -10075,53 +10439,61 @@
      "objects": 349
     },
     "shadow2": {
-     "calls": 533,
-     "tris": 4462061,
-     "indices": 13386183,
-     "objects": 535
+     "calls": 547,
+     "tris": 4624449,
+     "indices": 13873347,
+     "objects": 549
     },
     "main": {
-     "calls": 409,
-     "tris": 3521414,
-     "indices": 10617070,
-     "objects": 422
+     "calls": 427,
+     "tris": 3697358,
+     "indices": 11144902,
+     "objects": 440
     }
    },
    "groups": {
     "game/player-gull": {
      "shadow0": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 6278
+      "tris": 6278,
+      "unculled": 1
      }
     },
     "game/mission": {
      "shadow0": {
       "calls": 24,
-      "tris": 152871
+      "tris": 152871,
+      "unculled": 2
      },
      "shadow1": {
       "calls": 32,
-      "tris": 172890
+      "tris": 172890,
+      "unculled": 2
      },
      "shadow2": {
       "calls": 33,
-      "tris": 173202
+      "tris": 173202,
+      "unculled": 2
      },
      "main": {
       "calls": 33,
-      "tris": 153801
+      "tris": 153801,
+      "unculled": 6
      }
     },
     "dart-fixed/terrain": {
@@ -10455,19 +10827,23 @@
     "dart-fixed/cars": {
      "shadow0": {
       "calls": 1,
-      "tris": 178332
+      "tris": 178332,
+      "unculled": 1
      },
      "shadow1": {
       "calls": 1,
-      "tris": 204398
+      "tris": 204398,
+      "unculled": 1
      },
      "shadow2": {
       "calls": 1,
-      "tris": 229162
+      "tris": 229162,
+      "unculled": 1
      },
      "main": {
       "calls": 1,
-      "tris": 40240
+      "tris": 40240,
+      "unculled": 1
      }
     },
     "dart-fixed/woodland/green": {
@@ -10534,12 +10910,12 @@
       "tris": 346230
      },
      "shadow2": {
-      "calls": 76,
-      "tris": 1080060
+      "calls": 83,
+      "tris": 1229160
      },
      "main": {
-      "calls": 32,
-      "tris": 558300
+      "calls": 41,
+      "tris": 719790
      }
     },
     "dart-fixed/woodland/inst22": {
@@ -10552,12 +10928,12 @@
       "tris": 36916
      },
      "shadow2": {
-      "calls": 73,
-      "tris": 106590
+      "calls": 80,
+      "tris": 119878
      },
      "main": {
-      "calls": 32,
-      "tris": 50930
+      "calls": 41,
+      "tris": 65384
      }
     },
     "dart-floating/pontoons": {
@@ -10577,19 +10953,23 @@
     "dart-floating/traffic/vessel-floating-bridge": {
      "shadow0": {
       "calls": 4,
-      "tris": 16688
+      "tris": 16688,
+      "unculled": 4
      },
      "shadow1": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "shadow2": {
       "calls": 14,
-      "tris": 28116
+      "tris": 28116,
+      "unculled": 4
      },
      "main": {
       "calls": 17,
-      "tris": 47318
+      "tris": 47318,
+      "unculled": 6
      }
     },
     "dart-floating/traffic/vessel-passenger-ferry": {
@@ -10623,19 +11003,23 @@
     "dart-floating/traffic/vessel-tug-float": {
      "shadow0": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow1": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "shadow2": {
       "calls": 24,
-      "tris": 30466
+      "tris": 30466,
+      "unculled": 8
      },
      "main": {
       "calls": 12,
-      "tris": 61094
+      "tris": 61094,
+      "unculled": 12
      }
     },
     "dart-floating/lying-1967": {
@@ -10697,7 +11081,8 @@
     "dart-floating/berthed-boats": {
      "main": {
       "calls": 27,
-      "tris": 41590
+      "tris": 41590,
+      "unculled": 39
      }
     },
     "Mesh": {
@@ -10709,7 +11094,8 @@
     "dart-floating/moorings": {
      "main": {
       "calls": 1,
-      "tris": 39200
+      "tris": 39200,
+      "unculled": 1
      }
     },
     "dart-fixed/slipways": {
@@ -10733,37 +11119,43 @@
     "dart-fixed/walkers": {
      "main": {
       "calls": 4,
-      "tris": 171248
+      "tris": 171248,
+      "unculled": 4
      }
     },
     "dart-fixed/people-on-quays": {
      "main": {
       "calls": 4,
-      "tris": 17409
+      "tris": 17409,
+      "unculled": 4
      }
     },
     "dart-floating/people-on-pontoons": {
      "main": {
       "calls": 2,
-      "tris": 1030
+      "tris": 1030,
+      "unculled": 2
      }
     },
     "water": {
      "main": {
       "calls": 1,
-      "tris": 67800
+      "tris": 67800,
+      "unculled": 1
      }
     },
     "water-far": {
      "main": {
       "calls": 1,
-      "tris": 2
+      "tris": 2,
+      "unculled": 1
      }
     },
     "clouds": {
      "main": {
       "calls": 1,
-      "tris": 2256
+      "tris": 2256,
+      "unculled": 1
      }
     },
     "dart-fixed/royal-castle-lettering": {
@@ -10782,30 +11174,30 @@
    "info": {
     "programs": 128,
     "memory": {
-     "geometries": 1331,
+     "geometries": 1359,
      "textures": 85
     },
-    "geometries": 1669,
-    "geometryMB": 229.9,
+    "geometries": 1697,
+    "geometryMB": 230,
     "textures": 71,
     "textureMB": 74.7
    },
    "cull": {
-    "submitted": 1260,
-    "casters": 787,
-    "drawnMain": 422
+    "submitted": 1288,
+    "casters": 815,
+    "drawnMain": 440
    },
    "cpu": {
-    "frameMs": 38.5,
-    "jsOutsideRenderMs": 7.9,
-    "renderCallMs": 30.6,
+    "frameMs": 37.6,
+    "jsOutsideRenderMs": 12.8,
+    "renderCallMs": 24.8,
     "parts": {
      "missionView.sync": 0.8,
-     "water.updateField": 1.6,
-     "sun.update": 0.8,
+     "water.updateField": 6.7,
+     "sun.update": 3,
      "water.update": 0,
-     "dart.update": 1.5,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 1.4,
+     "view.updateWaterMarks": 0
     }
    }
   }
