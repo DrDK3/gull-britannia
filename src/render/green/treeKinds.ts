@@ -64,7 +64,7 @@ export function treeKind(t: PlannedTree, wood: number): TreeKind {
 
 /** Each kind's leaf colour (sRGB hex), before the per-tree variation: olive oak, dark elm, lighter ash. */
 export const KIND_LEAF: readonly number[] = [
-  0x405327, // oak
+  0x3c4e26, // oak
   0x34492a, // elm
   0x4d6229, // sycamore, ash
   0x53692c, // garden tree (apple, cherry, lime)

@@ -6,11 +6,10 @@ import * as THREE from 'three';
  *
  *  - Lawns (the Royal Avenue Gardens, Coronation Park): close-mown, fresh green, mower stripes near to.
  *  - Vegetable plots behind the houses: red-brown Devon soil in rows of green.
- *  - Fields outside the towns, on gentle open ground (not wood, rock, roads or the foreshore): the hedges where
- *    the satellite picture shows them (its dark lines between fields), drawn as narrow dark hedgebanks; green
- *    fields as grazed pasture, pale straw ones as June hay lying in windrows, red-brown ones as ploughed Devon
- *    soil. The picture is of 2025, so these are today's hedges: in the South Hams a good many 1967 hedges have
- *    since been grubbed out, not added (docs/1967/green.md). The rows' directions are a hash (E).
+ *  - Fields outside the towns, on gentle open ground (not wood, rock, roads or the foreshore): green fields as
+ *    grazed pasture, pale straw ones as June hay lying in windrows, red-brown ones as ploughed Devon soil, and a
+ *    shade along the picture's dark hedge lines, where townGreen.ts draws the hedgebanks themselves. The rows'
+ *    directions are a hash (E). docs/1967/green.md.
  *
  * The mask (src/render/green/greenMask.ts) is set once it is built; until then nothing is painted.
  */
@@ -84,7 +83,7 @@ const PAINT = /* glsl */ `
       float soil = smoothstep(0.08, 0.16, px.r - px.g) * (1.0 - smoothstep(0.1, 0.16, pl));
       float grass = 1.0 - max(straw, soil);
       // Pasture: grazed, a little greener than the dry summer picture, tussocky near to.
-      col = mix(col, diffuse * vec3(0.068, 0.12, 0.034) * (0.82 + 0.36 * tn), grass * 0.28);
+      col = mix(col, diffuse * vec3(0.068, 0.12, 0.034) * (0.82 + 0.36 * tn), grass * 0.45);
       // Pale, straw-coloured fields: June hay, cut and lying in windrows on the pale stubble.
       float row = smoothstep(0.22, 0.0, abs(fract(along / 4.6) - 0.5) - 0.1) * gfine;
       col = mix(col, diffuse * mix(vec3(0.15, 0.155, 0.07), vec3(0.2, 0.17, 0.08), row + 0.3 * (1.0 - gfine)) * (0.9 + 0.2 * tn), straw * 0.6);
