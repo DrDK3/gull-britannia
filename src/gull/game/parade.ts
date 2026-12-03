@@ -37,7 +37,7 @@ export class Marcher {
   private flinch = 0;
   private chaosTarget: V3 = v3();
   private chaosTimer = 0;
-  /** Seconds since the order to re-form (the style is timed from it). */
+  /** Seconds since the order to re-form (the style is timed from it). handoff: (squad) No. 4 Section's re-form. */
   private reformT = 0;
 
   constructor(

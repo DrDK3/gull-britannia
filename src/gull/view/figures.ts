@@ -316,7 +316,7 @@ export const LOOKS: Record<string, FigureLook> = {
 };
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
-/** The men of File 2's column who have names (No. 4 Section; cast.ts gameIds), and File 4's chain's first man. */
+/** The men of File 2's column who have names (No. 4 Section; cast.ts gameIds), and File 4's chain (Lapin, Kulik, Osipov). handoff: (squad). */
 const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2': 'filin_parade', 'marcher-2-1': 'lapin_parade', chain1: 'lapin', chain2: 'kulik_chain', chain6: 'osipov' };
 
 /** The look for a person of the game: by name if they have one of their own, else by style (varied a little by id). */
