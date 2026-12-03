@@ -1,0 +1,292 @@
+/**
+ * Gull Britannia: Sandquay and Noss as they stood in June 1967 (docs/1967/sandquay.md), as data. Pure (no three.js, no
+ * DOM), so the removals, the new buildings and File 4's ground can be tested against the real town without a browser.
+ *
+ * - Sandquay: Philip & Son's old yard, a yacht marina since 1965, with the 19-bedroom hotel of June 1961 (cream, three
+ *   storeys, a red roof), pink and yellow sheds, long single-storey sheds, an engine house and its tall chimney at the
+ *   north end, two slipways and a hard for laid-up boats, all on the yard's level ground behind a stone quay. Today's
+ *   terrace of houses (2003-06) and the hotel's later block go.
+ * - Noss: Philip & Son's working yard: building sheds, a slipway with a hull on it, sheerlegs and a crane at the water,
+ *   the jetty at Higher Noss Point, all in corrugated iron and steel. Seen from the river and the air, never walked.
+ *
+ * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club. At Sandquay most positions are given in
+ * the yard's own frame, `sq(s, c)`: s metres along the road (north-north-west) and c metres out from it towards the
+ * river, from the south-west corner of today's terrace. Each form carries how sure we are of it: 'verified' (a source
+ * says so), 'inferred' (read from the c. 1960 Ordnance Survey sheet or reasoned from a source), 'guessed'.
+ */
+
+export type Pt = readonly [number, number];
+export type Ring = readonly Pt[];
+export type Confidence = 'verified' | 'inferred' | 'guessed';
+
+// ------------------------------------------------------------------ Sandquay's frame
+
+/** The south-west corner of today's terrace (features.json), the origin of the yard's frame. */
+const ORIGIN: Pt = [-295, 1109.2];
+/** Along the road (bearing about 334°) and out towards the river (about 64°), unit vectors (e, n). */
+const ALONG: Pt = (() => {
+  const de = -339.1 - -295;
+  const dn = 1201.2 - 1109.2;
+  const l = Math.hypot(de, dn);
+  return [de / l, dn / l];
+})();
+const OUT: Pt = [ALONG[1], -ALONG[0]];
+/** Bearings (deg, clockwise from north) of the yard's two axes. */
+export const SQ_ALONG_DEG = ((Math.atan2(ALONG[0], ALONG[1]) * 180) / Math.PI + 360) % 360;
+export const SQ_OUT_DEG = (SQ_ALONG_DEG + 90) % 360;
+
+/** A point in the yard's frame: s m along the road from the origin, c m out towards the river. */
+export function sq(s: number, c: number): [number, number] {
+  return [ORIGIN[0] + s * ALONG[0] + c * OUT[0], ORIGIN[1] + s * ALONG[1] + c * OUT[1]];
+}
+
+/** The yard's frame coordinates (s, c) of a point (e, n). */
+export function sqOf(e: number, n: number): [number, number] {
+  const de = e - ORIGIN[0];
+  const dn = n - ORIGIN[1];
+  return [de * ALONG[0] + dn * ALONG[1], de * OUT[0] + dn * OUT[1]];
+}
+
+/** A rectangle in the yard's frame, as a ring (e, n). */
+export function sqRect(s0: number, s1: number, c0: number, c1: number): [number, number][] {
+  return [sq(s0, c0), sq(s1, c0), sq(s1, c1), sq(s0, c1)];
+}
+
+/** The quay's face (c) along the yard: about 22.5 m out from the road, straight, as the c. 1960 sheet draws it. */
+export const SQ_QUAY_C = 22.5;
+/** The yard's level ground: from the road's edge to the quay, between these s (and round the north end). */
+export const SQ_YARD = { s0: -17, s1: 104, c0: -0.5, north: 110 } as const;
+
+/** The yard's outline (e, n), counter-clockwise: road side, the north end's rounded corner, the quay, the south end. */
+export function yardRing(): [number, number][] {
+  const { s0, s1, c0, north } = SQ_YARD;
+  return [sq(s0, c0), sq(s1, c0), sq(north, 4), sq(north, 16), sq(s1, SQ_QUAY_C), sq(s0, SQ_QUAY_C)].reverse();
+}
+
+// ------------------------------------------------------------------ Buildings (in the data's own form)
+
+/** A building in the data's form (src/app/geoLoader.ts), with its look (src/render/landmarks.ts) and its source. */
+export interface Building67 {
+  id: string;
+  r: [number, number][];
+  /** Base, eaves and top (m ODN); roof 'g' gabled along `d` (compass degrees), 'h' hipped, 'f' flat. */
+  b: number;
+  e?: number;
+  t: number;
+  s: 'g' | 'h' | 'f';
+  d?: number;
+  n: string | null;
+  c: string | null;
+  look: { walls: number; roof: number; win: 'none' | 'sash' | 'glazed' | 'tall' };
+  source: string;
+  confidence: Confidence;
+}
+
+const CREAM = 0xe9dfc0;
+const RED_TILE = 0xa04a34;
+const PINK = 0xd99d92;
+const YELLOW = 0xd9bf6a;
+const SHED_GREY = 0x8f918c;
+const SHED_CREAM = 0xd8cfb2;
+const IRON_GREY = 0x6d7275;
+const RUBBLE = 0x857b6c;
+const SLATE = 0x4a4743;
+
+/**
+ * The hotel: the long cream range of the postcard, three storeys under a red hipped roof, on the river side of the
+ * road where the c. 1960 sheet has the yard's long range of offices and workshops (the hotel was made out of them);
+ * and at its north end a flat-roofed wing (File 4: Mrs Wimbush waits on it, M4.roof at (-305.5, 1150), 10.5 m).
+ */
+export const HOTEL = { s0: -17, s1: 24, wing: 58, c0: 0.3, c1: 13, base: 3.7, eaves: 12.6, top: 15.9, wingTop: 10.5 } as const;
+
+export const SANDQUAY_BUILDINGS: readonly Building67[] = [
+  {
+    id: 'hotel',
+    r: sqRect(HOTEL.s0, HOTEL.s1, HOTEL.c0, HOTEL.c1),
+    b: HOTEL.base,
+    e: HOTEL.eaves,
+    t: HOTEL.top,
+    s: 'h',
+    n: null,
+    c: null,
+    look: { walls: CREAM, roof: RED_TILE, win: 'sash' },
+    source:
+      'The hotel of June 1961, 19 bedrooms, made from the yard\'s offices and workshops (dartmarina.com/history; Devon survey); "a long three-storey cream building with a red roof" (Simplon postcard, via the research report). Its place along the road is inferred from the c. 1960 sheet and File 4; today\'s hotel stands further south by the ferry, and the 1961 one may have been there',
+    confidence: 'inferred',
+  },
+  {
+    id: 'hotel-wing',
+    r: sqRect(HOTEL.s1, HOTEL.wing, HOTEL.c0, HOTEL.c1),
+    b: HOTEL.base,
+    t: HOTEL.wingTop,
+    s: 'f',
+    n: null,
+    c: null,
+    look: { walls: CREAM, roof: 0x8d8a80, win: 'glazed' },
+    source: 'A flat-roofed wing of the 1961 conversion, two storeys: guessed, so that File 4 has its flat roof (M4.roof, 10.5 m)',
+    confidence: 'guessed',
+  },
+  {
+    id: 'long-shed-grey',
+    r: sqRect(58.6, 79.5, 0.3, 6.6),
+    b: 3.3,
+    e: 6.0,
+    t: 7.5,
+    s: 'g',
+    d: SQ_ALONG_DEG,
+    n: null,
+    c: 'industrial',
+    look: { walls: SHED_GREY, roof: IRON_GREY, win: 'none' },
+    source: '"long grey and cream single-storey sheds" (Simplon postcard, via the research report); the service buildings of the conversion (Devon survey). Place inferred',
+    confidence: 'inferred',
+  },
+  {
+    id: 'long-shed-cream',
+    r: sqRect(80, 100.5, 0.3, 6.6),
+    b: 3.2,
+    e: 5.8,
+    t: 7.3,
+    s: 'g',
+    d: SQ_ALONG_DEG,
+    n: null,
+    c: 'industrial',
+    look: { walls: SHED_CREAM, roof: IRON_GREY, win: 'none' },
+    source: 'As the grey shed (Simplon postcard, via the research report). Place inferred',
+    confidence: 'inferred',
+  },
+  {
+    id: 'pink-shed',
+    r: sqRect(77, 89, 8.2, 20.5),
+    b: 3.2,
+    e: 6.8,
+    t: 10.2,
+    s: 'g',
+    d: SQ_OUT_DEG,
+    n: null,
+    c: 'industrial',
+    look: { walls: PINK, roof: IRON_GREY, win: 'none' },
+    source: 'A pink gabled shed lettered "…T MARINA" in red (Simplon postcard, via the research report); its gable to the river and its place are guessed',
+    confidence: 'guessed',
+  },
+  {
+    id: 'yellow-shed',
+    r: sqRect(91, 101.5, 8.2, 18.5),
+    b: 3.1,
+    e: 6.2,
+    t: 9.2,
+    s: 'g',
+    d: SQ_OUT_DEG,
+    n: null,
+    c: 'industrial',
+    look: { walls: YELLOW, roof: IRON_GREY, win: 'none' },
+    source: 'A yellow gabled shed (Simplon postcard, via the research report); place guessed',
+    confidence: 'guessed',
+  },
+  {
+    id: 'engine-house',
+    r: sqRect(101.6, 108.4, 0.3, 8),
+    b: 3.0,
+    e: 6.6,
+    t: 9.0,
+    s: 'g',
+    d: SQ_ALONG_DEG,
+    n: null,
+    c: 'industrial',
+    look: { walls: RUBBLE, roof: SLATE, win: 'tall' },
+    source: '"a tall masonry chimney beside a stone-and-brick engine house at the north end" (Simplon postcard, via the research report)',
+    confidence: 'verified',
+  },
+];
+
+/** The chimney beside the engine house: square, tapering, brick on a stone base (m ODN). */
+export const CHIMNEY = { at: sq(105, 10.4), base: 3.0, top: 25, foot: 2.3, head: 1.5 } as const;
+
+/** Two slipways from the yard into the river (yacht slips with a winch's rails), and a cradle with a boat on one. */
+export const SLIPS: readonly { s: number; width: number; c0: number; c1: number; rails: boolean }[] = [
+  { s: 70, width: 5.5, c0: SQ_QUAY_C - 0.2, c1: 35.4, rails: true },
+  { s: 84, width: 6.5, c0: SQ_QUAY_C - 0.2, c1: 35.4, rails: false },
+];
+
+/** Laid-up yachts on the hard, on cradles (s, c, heading off the frame's out axis in degrees, length m). */
+export const LAID_UP: readonly { s: number; c: number; turn: number; length: number; variant: number }[] = [
+  { s: 61.5, c: 14.5, turn: 0, length: 9.5, variant: 0 },
+  { s: 65.4, c: 13.8, turn: 4, length: 8.4, variant: 1 },
+  { s: 74.5, c: 13.6, turn: -3, length: 9.0, variant: 2 },
+  { s: 70, c: 29.5, turn: 0, length: 8.0, variant: 1 },
+];
+
+/** The gangway from the quay to the marina's walkway, where File 4's Marshal sets out (M4.pontoon[0]). */
+export const GANGWAY = { s: 49.2, c0: SQ_QUAY_C - 0.3, c1: 36.1, width: 1.8 } as const;
+
+/** Bollards along the quay (s), and lamp standards on it (s, c). */
+export const BOLLARDS: readonly number[] = [-12, -2, 8, 18, 30, 42, 56];
+export const QUAY_LAMPS: readonly Pt[] = [
+  [4, 21.2],
+  [36, 21.2],
+];
+
+/** Dinghies upturned on the quay in front of the hotel (s, c, bearing off the along axis, length). */
+export const DINGHIES: readonly { s: number; c: number; turn: number; length: number; colour: number }[] = [
+  { s: 12, c: 17.2, turn: 8, length: 3.2, colour: 0xe8e4d8 },
+  { s: 15.5, c: 17.6, turn: -5, length: 2.9, colour: 0x2f4f6f },
+  { s: 52, c: 16.8, turn: 80, length: 3.4, colour: 0xc65a3a },
+];
+
+/** Where today's buildings go: the terrace of 2003-06 and the hotel's later block between it and the road (by centre). */
+export const SANDQUAY_AREA: Ring = [sq(-24, -1.0), sq(115, -1.0), sq(115, 45), sq(-24, 45)];
+
+// ------------------------------------------------------------------ Noss
+
+/**
+ * Philip & Son's yard at Noss, from the c. 1960 sheet: the works' big sheds between the railway and the river at the
+ * north end (e -240..-150, n 2010..2130) and the jetty at Higher Noss Point. The sheet's "Slips" by Lower Noss Point
+ * (n 1690-1810) lie on a wooded slope in today's ground and are not drawn. Kept from today's data: the brick
+ * shipbuilding hall (noss-philip-hall, src/render/landmarks.ts) and its neighbours.
+ */
+export interface NossShed {
+  id: string;
+  /** Centre (e, n), size along and across its ridge (m), the ridge's bearing (deg). */
+  at: Pt;
+  len: number;
+  wid: number;
+  bearing: number;
+  /** Ground level under it and its eaves and ridge (m ODN). */
+  base: number;
+  eaves: number;
+  ridge: number;
+  walls: number;
+  roof: number;
+  confidence: Confidence;
+}
+
+/**
+ * Sheds in corrugated iron on the works' level ground (3.5-6 m) between the railway and the river: the machine shop
+ * and the plate shed. Footprints after the c. 1960 sheet's large building there (inferred), heights guessed. The brick
+ * shipbuilding hall and its neighbours are today's data, kept.
+ */
+export const NOSS_SHEDS: readonly NossShed[] = [
+  { id: 'machine-shop', at: [-222, 2063], len: 46, wid: 17, bearing: 152, base: 4.2, eaves: 11, ridge: 15, walls: 0x7e8282, roof: 0x5f6466, confidence: 'inferred' },
+  { id: 'plate-shed', at: [-196, 2048], len: 30, wid: 15, bearing: 152, base: 4.6, eaves: 10, ridge: 13.5, walls: 0x8c8a82, roof: 0x666a6b, confidence: 'inferred' },
+];
+
+/**
+ * The building slip at the north end, between the works and the river (the apprentice's memoir: ships "built in the
+ * open, on inclined slipways", mostly at the north end), about 1 in 9 into the river: guessed in place.
+ */
+export const NOSS_SLIPS: readonly { from: Pt; to: Pt; width: number; hull: boolean }[] = [{ from: [-231, 2105], to: [-288, 2097], width: 12, hull: true }];
+
+/** A hull on the slip, plated and in red lead (unsourced for June 1967, plausible: research report). */
+export const NOSS_HULL = { length: 36, beam: 8.2, depth: 4.0 } as const;
+
+/** Sheerlegs at the water's edge by the works (the apprentice's memoir: a 100-ton fixed sheerlegs), and cranes. */
+export const SHEERLEGS = { foot: [-254, 2036] as Pt, toward: [-290, 2032] as Pt, height: 28 } as const;
+export const NOSS_CRANES: readonly { at: Pt; height: number; jib: number; bearing: number }[] = [
+  { at: [-236, 2092], height: 22, jib: 22, bearing: 290 },
+  { at: [-262, 2070], height: 16, jib: 16, bearing: 250 },
+];
+
+/** The jetty at Higher Noss Point (the sheet's "Jetty"): timber on piles. */
+export const NOSS_JETTY: readonly Pt[] = [
+  [-262, 2045],
+  [-272, 2140],
+];
