@@ -67,7 +67,7 @@
   "shot": "c3_kwstation_50"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-318, 112, 6, -285, 100, 0)",
+  "eval": "S.g.frozen=false; S.cam([-280, 120, 12], [-300, 100, 2])",
   "wait": 5000,
   "shot": "d1_lowerferry_dm"
  },

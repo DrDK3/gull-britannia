@@ -561,7 +561,8 @@ export class RoadNetwork {
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
             } else if (kind < 4.5) {
               // A path: gravel or paving, worn lighter down the middle.
-              diffuseColor.rgb *= (0.9 + 0.2 * (rHash(floor(xz * 14.0)) - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
+              // Gull Britannia: grit as smooth noise, not 7 cm squares that show as blocks near to (agent ground).
+              diffuseColor.rgb *= (0.9 + 0.2 * (rNoise(xz * 17.0) * 0.6 + rNoise(xz * 5.0) * 0.4 - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
             } else {
               // A stone retaining wall: courses of rubble.
               vec2 g = vec2(s / 0.7, vRoadWorld.y / 0.28);

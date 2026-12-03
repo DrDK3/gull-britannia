@@ -34,18 +34,30 @@ const LOWER_KW: Pt = [15.5, 40.6];
 const HIGHER_DM: Pt = [-223.7, 975.0];
 const HIGHER_KW: Pt = [-6.6, 1292.3];
 
-/** Kingswear: the top of the railway wharf's edge (from the town ground: where it reaches 3.6 m ODN). */
-const WHARF_EDGE: Pt[] = [
-  [18, 108],
-  [36, 120],
-  [46, 130],
-  [62, 140],
-  [78, 150],
-  [98, 160],
-  [117, 170],
-  [132, 180],
-  [141, 190],
-];
+/**
+ * Kingswear: the railway wharf's wall, along today's shore at about 1 m ODN (a metre out into the water), its top at the
+ * wharf's level. The land is on the left going along it (north-east to south-west), as src/sim/env/quays.ts wants. A
+ * solid thing: the quay rule draws it and fills the ground level behind it, and the collision bake reads it.
+ */
+export const KINGSWEAR_WHARF_WALL = {
+  line: [
+    [147.4, 210.8],
+    [138.4, 200.8],
+    [127.4, 190.8],
+    [118.4, 180.8],
+    [99.4, 170.8],
+    [78.4, 160.8],
+    [58.4, 150.8],
+    [47.4, 140.8],
+    [33.4, 130.8],
+    [21.4, 120.8],
+    [12.4, 110.8],
+  ] as [number, number][],
+  top: 4.0,
+};
+
+/** The wharf's edge: setts along the top of the wall, behind its coping. */
+const WHARF_EDGE: Pt[] = KINGSWEAR_WHARF_WALL.line;
 
 /** The wharf road: one line of rails set flush in the quay, to the goods yard's wharf siding (layout67/plan.ts). */
 export const WHARF_RAILS: Pt[][] = [
@@ -138,7 +150,7 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     was: "the railway's wharf: cinders and ash between the rails, idle since freight ended on 4 May 1964",
     confidence: 'medium',
   },
-  { id: 'kingswear-wharf-edge', line: WHARF_EDGE, width: 4.5, surface: 'setts', was: 'the wharf edge: granite setts along the river', confidence: 'low' },
+  { id: 'kingswear-wharf-edge', line: WHARF_EDGE, width: 6, surface: 'setts', was: 'the wharf edge: granite setts along the river', confidence: 'low' },
   { id: 'kingswear-wharf-road', line: WHARF_RAILS[0], width: 3.4, surface: 'setts', was: 'the wharf road: rails set flush in setts, so carts could cross', confidence: 'low' },
   slip('lower-ferry-dartmouth-slip', LOWER_DM, LOWER_KW, 16, 14, 8),
   slip('lower-ferry-kingswear-slip', LOWER_KW, LOWER_DM, 16, 14, 8),

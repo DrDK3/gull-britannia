@@ -74,6 +74,8 @@ export const RANGE_M = 4;
 export const YARD_M = 4;
 /** Setts along a quay wall's top, to this distance from its face (m; the coping covers the first 0.9 m). */
 export const QUAY_SETTS_M = 2.2;
+/** Behind a quay wall, ground up to about 1 in 3 is still paved (it falls to the coping or rises to a road). */
+export const QUAY_SLOPE = 0.33;
 /** The level made ground behind a quay wall, to this distance (m). */
 export const QUAY_TAR_M = 16;
 /** The low old town by the river, on the ground made from it: below this height (m ODN). */
@@ -254,9 +256,11 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
             if (e > b[0] - R && e < b[2] + R && n > b[1] - R && n < b[3] + R) lawn = Math.max(lawn, -ringSdf(inp.lawns[q]!, e, n));
           }
           const base = Math.max(above, level, lawn);
-          if (base < R) {
-            const setts = Math.max(base, dQ[k]! - QUAY_SETTS_M);
-            const quay = Math.max(base, dQ[k]! - QUAY_TAR_M);
+          if (Math.max(above, lawn) < R) {
+            const setts = Math.max(above, (gr - QUAY_SLOPE) * 25, lawn, dQ[k]! - QUAY_SETTS_M);
+            // Behind a quay wall the made ground may fall a little to the coping (or to a raised road): paved too.
+            const quayBase = Math.max(above, (gr - QUAY_SLOPE) * 25, lawn);
+            const quay = Math.max(quayBase, dQ[k]! - QUAY_TAR_M);
             const low = Math.max(base, (h - LOW_TOWN_ODN) * 3, Math.min(dB[k]! - LOW_NEAR_HOUSE_M, dR[k]! - LOW_NEAR_ROAD_M));
             const town = Math.min(quay, low);
             const front = Math.max(town, dB[k]! - FRONT_FLAGS_M);
