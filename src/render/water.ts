@@ -380,7 +380,7 @@ void main() {
     float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
     wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
     // Round 2: the calm lane lasts about 90 m at most, so it never reads as a ruled line down the river.
-    wakeCalm += spd * (1.0 - smoothstep(0.0, min(wakeL, 90.0), astern)) * (wash * 0.85 + arm * 0.35) * smoothstep(0.2, 0.7, noise(vec2(astern * 0.05, float(i) + across * 0.04)));
+    wakeCalm += spd * (1.0 - smoothstep(0.0, min(wakeL, 60.0), astern)) * (wash * 0.85 + arm * 0.35) * smoothstep(0.3, 0.75, noise(vec2(astern * 0.09, float(i) + across * 0.08)));
   }
   // The stream's mark: a little V of broken water trailing downstream from each moored boat, buoy and pile, longer and
   // whiter as the stream runs harder (at mid-tide), none at slack water.
@@ -399,7 +399,7 @@ void main() {
     tideMark += tm.w * (1.0 - smoothstep(0.0, tl, al)) * (0.7 * v + 0.6 * c);
   }
   tideMark = min(tideMark, 1.0);
-  strength *= (1.0 - 0.5 * min(wakeCalm, 1.0)) * (1.0 + 0.6 * tideMark);
+  strength *= (1.0 - 0.35 * min(wakeCalm, 1.0)) * (1.0 + 0.6 * tideMark);
   float rippleLost;
   // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
   // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
@@ -576,9 +576,10 @@ void main() {
   // by slow noise and two octaves are summed, so the streaks are long, thin, wandering and soft, with no grid.
   vec2 stA = uComp[4].xy;
   vec2 stP = vec2(-stA.y, stA.x);
-  vec2 stq = vec2(dot(vPlanar, stA) * 0.05, dot(vPlanar, stP) * 0.6 + 2.5 * noise(vPlanar * 0.04 + 1.3));
+  // Each streak runs some 10 to 30 m, wanders at two scales, and they come in drifts with clear water between.
+  vec2 stq = vec2(dot(vPlanar, stA) * 0.1, dot(vPlanar, stP) * 0.6 + 2.5 * noise(vPlanar * 0.04 + 1.3) + 1.2 * noise(vPlanar * 0.15 + 6.1));
   float streaks = noise(stq) * 0.6 + noise(stq * vec2(2.3, 2.9) + 4.1) * 0.4;
-  streaks *= 1.0 - smoothstep(0.3, 1.2, length(fwidth(stq)));
+  streaks *= (1.0 - smoothstep(0.3, 1.2, length(fwidth(stq)))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, noise(vPlanar * 0.012 + 3.7)));
   // Waves long enough to carry white horses (E: from about 6 m, all from 12 m): Start Bay's sea and the surf. The
   // river's chop (1-5 m long) breaks in flecks, so its crests only whiten, at most a third (E); at full strength
   // they read as scattered white blobs and spots (owner, 5 Nov 2026: "like a disco ball reflection").
@@ -607,9 +608,10 @@ void main() {
     float thr = mix(0.86, 0.5, sqrt(clamp(cover * 1.1, 0.0, 1.0)));
     float patchW = smoothstep(thr, thr + 0.1, big);
     // Torn inside and at the edge: fine lace streaked downwind.
-    float lace = noise(vec2(dot(vPlanar, along) * 0.5, dot(vPlanar, acrossW) * 1.6) + along * uTime * 0.4);
+    vec2 lq = vPlanar + 1.5 * (vec2(noise(vPlanar * 0.3 + 2.7), noise(vPlanar * 0.3 + 8.1)) - 0.5);
+    float lace = noise(vec2(dot(lq, along) * 0.5, dot(lq, acrossW) * 1.6) + along * uTime * 0.4);
     float fresh = 0.6 + 0.4 * smoothstep(thr + 0.05, thr + 0.2, big);
-    horse = patchW * fresh * (0.4 + 0.6 * crestTop) * smoothstep(0.25, 0.65, lace * 0.65 + breakup * 0.35);
+    horse = patchW * fresh * (0.4 + 0.6 * crestTop) * smoothstep(0.15, 0.75, lace * 0.65 + breakup * 0.35);
   }
   horse *= 1.0 - 0.9 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
