@@ -434,7 +434,9 @@ export class RoadNetwork {
             // A bank from the road's edge down to the ground beside it, where the road stands above it (a carved
             // road has the ground at its level).
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, BANK, KIND.bank, side, (k) => p.h[k]! - foot(k) > 0.12);
+            // Gull Britannia: in the towns such a bank is a battered stone wall (the Boat Float's mouth, the quays), not
+            // an earth bank (agent ground).
+            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => p.h[k]! - foot(k) > 0.12);
           }
         }
       }

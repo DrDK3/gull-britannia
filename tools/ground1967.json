@@ -67,12 +67,12 @@
   "shot": "c3_kwstation_50"
  },
  {
-  "eval": "S.g.frozen=false; S.cam([-280, 120, 12], [-300, 100, 2])",
+  "eval": "S.g.frozen=false; S.cam([-262, 96, 7], [-295, 103, 2])",
   "wait": 5000,
   "shot": "d1_lowerferry_dm"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(30, 55, 10, 0, 30, 0)",
+  "eval": "S.g.frozen=false; S.cam([-16, 52, 7], [15, 40, 2])",
   "wait": 5000,
   "shot": "d2_lowerferry_kw"
  },
@@ -87,7 +87,7 @@
   "shot": "e2_market_30"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-205, 995, 12, -240, 970, 0)",
+  "eval": "S.g.frozen=false; S.cam([-203, 1002, 8], [-226, 972, 2])",
   "wait": 5000,
   "shot": "f1_higherferry"
  },

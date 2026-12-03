@@ -46,7 +46,7 @@ distance crosses zero, so the line follows the outline to a fraction of a cell a
 | Rule (in order; later wins) | Surface | Confidence |
 | --- | --- | --- |
 | Within 2.2 m of a quay wall's face (the coping covers the first 0.9 m), above 2.4 m ODN, level | Granite setts | Low (E) |
-| Within 16 m of a quay wall, above 2.4 m ODN, level, not a lawn | Tar and chippings | Medium (made ground behind quays was surfaced) |
+| Within 16 m of a quay wall, above 2.4 m ODN, no steeper than about 1 in 3 (the made ground falls to the coping or rises to a raised road), not a lawn | Tar and chippings | Medium (made ground behind quays was surfaced) |
 | The low old town (below 8 m ODN), within 6 m of a house or 4 m of a road's edge, level, not a lawn (whatever the picture's colour: 2025's street trees and planters are not 1967's) | Tar and chippings; paving flags within 2.2 m of a house front | Medium (E for the materials) |
 | Elsewhere in the towns, within 4 m of a house, level, where the picture is not green (a garden keeps its colours) | Yards: flags or tar by 12 m plot (the fabric agent's rule, `src/render/fabric/yards.ts`, now built into the mask) | As fabric |
 | Hand-drawn places (`src/render/ground67/areas.ts`), painted down to 1 m ODN (their quay walls hide the bank below) | See below | See below |
@@ -61,6 +61,13 @@ Hand-drawn places:
 | The Market Square and the Pannier Market court, (−501 to −459, 389–425) | Setts | Low |
 | Kingswear wharf, from the train shed's river side to the goods yard | Cinders, with a 4.5 m band of setts along the wharf edge and a 3.4 m band of setts round the wharf road's rails | Medium (railway ground), low (the layout of the road and the setts) |
 | The four ferry slips (Lower and Higher, both banks), along each crossing from 16–18 m up the shore to 14–16 m into the water, 8–9 m wide | Concrete, ribbed, weed-dark below 2 m ODN | Medium |
+
+**Kingswear's wharf wall.** Today's shore there is a sloping bank (the marina's); the wharf of the six-inch sheet was
+"a straight wharf with sidings along it" (`docs/1967/layout.md`). A quay wall now stands along today's shore at about
+1 m ODN (a metre out into the water), from (147, 211) to (12, 111), top 4.0 m ODN, added to the town's quay walls
+(`src/app/geoLoader.ts`, `townQuays`), so it is drawn like the others (rubble, coping, bollards, rings, ladders) and
+the ground is filled level to its top for 8 m behind. Its line follows today's shore, not the old sheet (low
+confidence in the exact line; medium that there was a wall).
 
 **Kingswear's wharf** is also a layout area (`src/render/layout67/plan.ts`, `kingswear-wharf`): today's car park lanes,
 small buildings and garden trees go, and the picture under it is repainted as cinders. One line of rails is set flush

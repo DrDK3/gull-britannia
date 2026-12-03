@@ -102,6 +102,21 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     confidence: 'medium',
   },
   {
+    id: 'boat-float-east',
+    // The basin's east side under the Embankment, where the ground falls to its bed: pitched granite down to the mud
+    // (fabric.md has a ramp on the east side; the rest of the side is drawn as this revetment, E).
+    line: [
+      [-296.5, 362],
+      [-295, 395],
+      [-293.5, 426],
+    ],
+    width: 7,
+    wet: true,
+    surface: 'setts',
+    was: "the Boat Float's east side: pitched granite falling to the basin's bed, with the ramp",
+    confidence: 'low',
+  },
+  {
     id: 'bayards-cove-quay',
     // Between the street and the quay wall.
     ring: [
