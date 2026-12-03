@@ -99,3 +99,18 @@ after, on both presets: `docs/screenshots/1967/sandquay/{before,after,before-hig
 4. Whether the afloat agent should add a ship alongside at Noss. It must follow the tide, so it cannot be fixed
    scenery.
 5. Whether a bake should be run on `main` when this merges. It is needed for the yard to be solid.
+
+## Lead's note on the merge (3 December 2026)
+
+- **Baked and committed** on the merged tree. `npm run bake:diff -- e020721` (the commit before the merge): the
+  town's fine grid has no changed cell; the harbour grid has 787 changed cells in 23 squares, all at Sandquay
+  (e −360…−280, n 1020…1200). `npm test` after the bake: 632 of 632.
+- **One fault found and put right before the bake was kept.** The two buildings the new area removes stood at places
+  3211 and 3245 of 5404 in today's list, and `src/render/dart.ts` seeded each house's front, shop and chimneys from
+  its place in the list. Removing them moved 2,171 later houses up one or two places: different chimneys, and 518
+  changed cells in the town grid round Bayard's Cove, where File 1's perches are. Each building now carries its own
+  number (`k`, set in `features1967`), and an area marked `keepNumbers` removes buildings without renumbering the
+  rest. `tests/gull/sandquay67.test.ts` pins the count (5,315); `npm run bake:diff` shows where a bake changed the
+  grids.
+- **Seen from the chase camera** on the higher preset, after the bake: File 4's opening, the roof (both ways), the
+  lamp and the crates; File 1's chimney and gutter. No shader warning in the log.
