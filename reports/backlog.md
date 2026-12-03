@@ -35,32 +35,53 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 | F-10 | ~~For about the first ten seconds of File 3 the river's water is drawn over the dry Boat Float.~~ **Fixed in `c050d7f` (agent/qa).** Not the vendored water: the first frame of a file placed the mission's mud, boats and people with the previous file's water level, 3.6 m low, under the water plane (a first frame lasts about ten seconds on a software renderer). The scene's water level is now set before anything is placed each frame. | File 3, at the start, from the Boat Float steps. | Done |
 | F-11 | **File 4 opens on a black roof under a pale sky.** At dusk the town's roofs and trees are almost black (the roof under the gull averages 7 of 255) while the sky and water are still bright; the slate's courses show as a striped pattern. It is the first thing seen in File 4. A twilight fill on the hemisphere light was tried on 2 December 2026 and is not the lever: +0.22 gave 9 of 255 and +0.7 gave 15. The roofs' own material, the exposure at dusk (`toneMappingExposure` falls to about 0.77) and the environment map are the places to look. Check File 6's opening and night with the same change. | File 4 → Begin operation: look down at the roof. `tools/campaignshots.json` opens it; unfreeze the game before the shot. | S–M |
 
-## Dartmouth in 1967: known to be wrong, not yet fixed
+## Dartmouth in 1967
 
-Sources for each: `reports/Dartmouth and the Dart in 1967.md`.
+Sources: `reports/Dartmouth and the Dart in 1967.md`, and the notes each agent kept in `docs/1967/`. What each agent
+built, with its own list of what is still wrong, is in `reports/agents/` (fabric, afloat, wheels, layout, landmarks,
+light, cast, green, ground, water, dressing, budget). Pictures from sixteen fixed viewpoints, before and after, are in
+`docs/screenshots/1967/`.
+
+### Put right in December 2026
+
+| # | What was drawn | What is drawn now |
+| --- | --- | --- |
+| E-1 | The 2009 Higher Ferry | Floating bridge No. 7 of 1960, paddle wheels turning, in every file |
+| E-2 | A modern passenger launch and a dark blue river boat | British Railways' *Adrian Gilbert* and *Humphrey Gilbert*; the white river boats, *Cardiff Castle* running to Totnes; the Lower Ferry as a float with the tugs *Hauley IV* and *V* |
+| E-3 | No paddle steamers | *Kingswear Castle* laid up in Old Mill Creek, *Totnes Castle* with the sailing school's shed, *Duke of Devonshire* off Kingswear |
+| E-4 | The river boats' modern pontoon | A covered timber station pontoon at Dartmouth and a smaller one at Kingswear, each on a plate-girder bridge; no mid-river pontoon |
+| E-5 | No train at Kingswear | A green three-car Class 116 unit at the platform; the terminus, signal box and goods yard |
+| E-6 | College Way and the Mount Boone estate | Removed; the ground is fields with hedgebanks. The road's cutting is still in the terrain model |
+| E-8 | Darthaven's ground, cleared | British Railways' goods yard: sidings, a turntable pit, wagons, yard lamps, the railway wharf and its wall |
+| E-11 | The Dartmouth Clinic | The Cinema, on its footprint |
+| E-12 | Bare ground on the Marks & Spencer plot | Western National's bus park with green buses and a coach |
+| E-13 | Greenway Halt in the railway data | Left out |
+| E-14 | Modern cars, yachts, street furniture and pedestrians | 27 period vehicles, a wooden moored fleet, K6 kiosks, pillar boxes, street lamps and poles, old and new road signs, townspeople and the garrison in 1967 dress |
+| — | Houses sunk below their streets; flat, modern fronts | Houses stand on their streets; sashes, panelled doors, period shopfronts and lettering, slate and chimneys; the Butterwalk, the bandstand, the Custom Houses, the hotels |
+| — | Today's quays and open ground | Quays in setts and tar, ferry slips, flags along house fronts, clean path edges |
+| — | Nothing said which year or whose town it was | Kommandatura orders, banners and checkpoints; borough, harbour, parish and railway notices; old-money prices; the regatta's dates |
+
+### Still wrong
 
 | # | What is drawn | What stood there in June 1967 | Size |
 | --- | --- | --- | --- |
-| E-1 | The 2009 Higher Ferry (cable ferry) | A paddle-driven floating bridge, Philip & Son's No. 7 of 1960 | M |
-| E-2 | A modern passenger launch and a dark blue river boat | British Railways' passenger ferry; five white-hulled river boats of the River Dart Steamboat Co. | M |
-| E-3 | No paddle steamers | Three lay idle: *Kingswear Castle* in Old Mill Creek, *Totnes Castle* with sailing-school sheds on deck, *Duke of Devonshire* below the Higher Ferry | M |
-| E-4 | The river boats' modern pontoon off the North Embankment (kept so that the river boat has somewhere to call) | A roofed pontoon of about 1889 at the Embankment "station", reached by a steel bridge of 1928; river boats against the quay wall beside it | M |
-| E-5 | No train at Kingswear (the heritage steam train is now left out) | A three-car Class 116 diesel unit in plain green with small yellow warning panels | M |
-| E-6 | College Way on the hillside | Not built until 1969. There is no way yet to remove a road: the roads are drawn from one mask | M |
-| E-7 | Today's Embankment | Up to 6 m narrower and lower | L |
-| E-8 | Darthaven's ground at Kingswear, cleared of the marina | British Railways' idle goods yard and sidings, a ship-sized timber jetty | M |
-| E-9 | Noss, cleared of the marina's lettering | Philip & Son's working shipyard | M |
-| E-10 | Dart Marina's piers as they are today | A smaller marina of 1965, a cream three-storey hotel with a red roof, pink and yellow sheds, a masonry chimney | M |
-| E-11 | The Dartmouth Clinic (1990), left standing | "The Cinema" on Mayor's Avenue at Zion Place | S–M |
-| E-12 | Bare ground where the filling station and the Marks & Spencer block were removed | A 1960s garage on Townstal Road; Western National's bus park with green buses | S each |
-| E-13 | Greenway Halt (2012) in the railway data | Nothing. It lies outside the playable area | S |
-| E-14 | Modern cars, yachts, street furniture and pedestrians (SailSim's models; the cars are repainted) | 1960s shapes | L |
-| E-15 | Unverified: the real tide for either mission; every buoy and light; the old Kingswear lighthouse | Needs a 1967 tide table, a chart and the 1960s Ordnance Survey sheets (the National Library of Scotland's viewer sits behind a CAPTCHA) | Owner or a library visit |
+| E-7 | Today's Embankment | Up to 6 m narrower and lower. Not attempted | L |
+| E-9 | Noss, cleared of the marina's lettering and walkways | Philip & Son's working shipyard | M |
+| E-10 | Sandquay as today, reduced to its front walkway; the Boatel behind the North Embankment is a guess | A smaller marina of 1965, a cream three-storey hotel with a red roof, pink and yellow sheds, a masonry chimney. File 4 is set here | M |
+| E-15 | Unverified: the real tide for each file; every buoy and light; the old Kingswear lighthouse | Needs a 1967 tide table, a chart and the 1960s Ordnance Survey sheets (the National Library of Scotland's viewer sits behind a CAPTCHA) | Owner or a library visit |
+| E-16 | The Townstal industrial estate, the Milton Lane schools, Archway Drive and other estates with no date (listed in `docs/1967/layout.md` §5) | Mostly fields; each needs a date before it is removed | M |
+| E-17 | Forms taken on trust: the Boatel, the Cinema's front, the goods yard's sidings, the garage on Townstal Road, No. 7's colours (white over green; one card of the mid-1960s suggests grey over red oxide), the Gilberts' livery | A check against dated photographs | Owner or a library visit |
+| E-18 | Trees are faceted close to; hedgebanks are stepped where the ground is steep; hedges follow today's field edges | Rounder crowns near the camera; banks that follow the slope; 1967's hedges traced from the Ordnance Survey | M |
+| E-19 | Lettering on buses and number plates is too small to read in play; the Lower Ferry's flag is a line when seen edge on; deckchairs read as stripes from 20 to 30 m | — | S each |
+| E-20 | Setts and flags are laid running north on the Dartmouth side and north-east at Kingswear | Courses along each quay | S |
+| E-21 | The barrier arms and gateway poles outside the town's fine collision grid are not solid | — | S |
+| E-22 | *Duke of Devonshire* is File 5's simple model: no bridge, boats or davits | Built up like the other two paddlers | S |
+| E-23 | **Nothing has been seen on a real graphics card.** Every picture was taken on a software renderer. Frame rate, shadow quality and whether the surface shaders band on a card with weak `sin` precision are unknown | Open the live game with `?debug`, fly to the Boat Float, note the frame rate | Owner |
 
 ## Performance
 
 | # | What | Measure | Size |
 | --- | --- | --- | --- |
 | P-1 | **Loading is still nine to ten seconds on a software renderer**: about 4.6 s building the scene and 3.5 s compiling shaders. Baking the collision grids took about two seconds off. Anything that animates during the load costs dearly there: a moving loading bar took the load from 9 s to 17 s. | `node tools/measure-load.cjs <url> 3` | M |
-| P-3 | **No budget in CI.** Load time is measured by hand. A regression of several seconds went unnoticed for three commits. A check that fails above, say, twice the usual time on the CI machine would have caught it. | — | S |
+| P-3 | **Load time has no cap in CI.** Draw calls and triangles now do: the `budget` browser suite fails when a fixed view costs about a tenth more than it did (`docs/perf/budget-after.md`). Load time is still read by hand; the `gate` suite prints it in its log (about 12 s on the CI machine, 7 to 21 s between runs). A check that fails above, say, twice the usual time would catch a regression of several seconds. | `node tools/measure-load.cjs <url> 3` | S |
 | P-2 | **Characters cost about 2,000 draw calls** in Mission 2: each figure is many small meshes (engine review R1). | `?debug` in File 2 | M |
