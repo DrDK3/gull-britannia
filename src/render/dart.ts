@@ -50,7 +50,9 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
-import { yardMask, type YardMask } from './fabric/yards';
+// Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
+import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
+import { WHARF_RAILS } from './ground67/areas';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -189,6 +191,8 @@ export class DartScene {
   private lightLetters = false;
   /** The terrain's material (the satellite picture with its detail), for the cliff tops to share. */
   private terrainMaterial?: THREE.Material;
+  /** Gull Britannia: the picture's pixels, read once (for the ground's mask and the woods). */
+  private drapePx?: Uint8ClampedArray;
   /** Where the rocky coast's faces and tops lie, and the open coast: no trees there (src/sim/env/coastRocks.ts). */
   private coastBare?: (e: number, n: number) => boolean;
   /** The yacht club (src/render/rdyc.ts). */
@@ -294,7 +298,7 @@ export class DartScene {
       this.fixed.add(this.street.fixed);
       this.floating.add(this.street.floating);
     }
-    const pixels = input.drape ? drapePixels(input.drape) : undefined;
+    const pixels = this.drapePx ?? (input.drape ? drapePixels(input.drape) : undefined); // Gull Britannia: read once
     if (pixels) {
       const roads = this.roadNet;
       this.woodland = new Woodland({
@@ -422,10 +426,22 @@ export class DartScene {
       tex.needsUpdate = true;
       // The satellite colours already contain sunlight: scale the albedo down so the scene's lights don't double it.
       material = new THREE.MeshStandardMaterial({ map: tex, color: 0x8a8a8a, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
-      // Gull Britannia: paved yards about the town's houses in place of the picture's grey smudges (fabric/yards.ts).
-      const towns = { e0: Math.min(...TOWNS.map((t) => t.eMin)), n0: Math.min(...TOWNS.map((t) => t.nMin)), e1: Math.max(...TOWNS.map((t) => t.eMax)), n1: Math.max(...TOWNS.map((t) => t.nMax)) };
-      const yard = this.features ? yardMask(this.features.buildings.map((b) => b.r), towns) : undefined;
-      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask, yard);
+      // Gull Britannia: the towns' open ground of 1967 in place of the picture's olive and grey smudges: tarred quays,
+      // setts, flags, slips, yards and the railway's wharf (src/render/ground67/; it takes over fabric/yards.ts).
+      const drape = this.input.manifest.drape;
+      const pixels = (this.drapePx = drapePixels(this.input.drape));
+      const town = this.input.town;
+      if (this.features && this.input.era === '1967') {
+        startTownGround({
+          buildings: this.features.buildings.map((b) => b.r),
+          quays: this.input.quays ?? [],
+          roads: this.input.roads,
+          town: town && { spec: town.spec, values: town.values },
+          drape: pixels ? { pixels, spec: drape } : undefined,
+        });
+      }
+      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask, this.input.detail !== 'low');
+      if (this.features && this.input.era === '1967') this.fixed.add(flushRails(WHARF_RAILS, (e, n) => this.groundAt(e, n)));
       this.terrainMaterial = material;
     } else {
       material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
@@ -1463,12 +1479,14 @@ function drapePixels(img: TexImageSource): Uint8ClampedArray | undefined {
  * rock where the slope is steep (the cliffs at the entrance), and mud and shingle below high water, which the
  * picture taken at an unknown tide shows as water or weed. Illustrative (E).
  */
-function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: YardMask): void {
+function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = true): void {
+  // Gull Britannia: the ground's fine pattern only at 'high' scenery detail (src/render/ground67/paint.ts).
+  if (fine) m.defines = { ...m.defines, GROUND_FINE: '' };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uMask = { value: mask?.texture ?? null };
     shader.uniforms.uMaskBox = { value: mask?.box ?? new THREE.Vector4(0, 0, 0, 0) };
-    shader.uniforms.uYard = { value: yard?.texture ?? null };
-    shader.uniforms.uYardBox = { value: yard?.box ?? new THREE.Vector4(0, 0, 0, 0) };
+    shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: set when the mask is built (ground67)
+    shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = transformed;\nvUpright = objectNormal.y;');
@@ -1480,8 +1498,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: Y
         varying float vUpright;
         uniform sampler2D uMask;
         uniform vec4 uMaskBox;
-        uniform sampler2D uYard;
-        uniform vec4 uYardBox;
+        ${GROUND_HEAD}
         float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float tNoise(vec2 p) {
           vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -1492,8 +1509,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: Y
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        // Grass tussocks and bare rock where it is steep.
-        ${bumpBlock('tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5', 1.2, 30, 260)}`,
+        // Grass tussocks and bare rock where it is steep. Gull Britannia: flat where it is paved, setts domed (ground67).
+        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) + gBumpH', 1.2, 30, 260)}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -1535,23 +1552,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: Y
         vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
         shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
-        // Gull Britannia: yards, passages and forecourts about the town's houses, paved in stone flags or tarred,
-        // where the picture is not green (gardens and trees keep its colours). Level ground only, above the tide.
-        if (uYardBox.z > 0.0) {
-          vec2 yuv = (vec2(vGround.x, -vGround.z) - uYardBox.xy) / uYardBox.zw;
-          float inBox = step(0.0, yuv.x) * step(yuv.x, 1.0) * step(0.0, yuv.y) * step(yuv.y, 1.0);
-          float green = smoothstep(0.01, 0.05, px.g - max(px.r, px.b)) * smoothstep(0.03, 0.08, psat);
-          float yard = texture2D(uYard, yuv).r * inBox * (1.0 - green) * smoothstep(0.86, 0.95, vUpright) * (1.0 - tidal);
-          vec2 yp = vec2(vGround.x, -vGround.z);
-          float fineY = 1.0 - smoothstep(0.08, 0.2, length(fwidth(yp)));
-          vec2 fg = fract(yp / vec2(0.6, 0.45));
-          float joint = max(smoothstep(0.93, 0.98, fg.x), smoothstep(0.92, 0.97, fg.y)) * fineY;
-          float tar = step(0.55, tNoise(yp * 0.07 + 11.0));
-          vec3 flags = vec3(0.15, 0.145, 0.135) * (0.9 + 0.15 * tHash(floor(yp / vec2(0.6, 0.45))) * fineY) * (1.0 - 0.3 * joint);
-          vec3 tarmac = vec3(0.075, 0.074, 0.072) * (0.92 + 0.12 * tHash(floor(yp * 18.0)) * fineY);
-          vec3 paved = mix(flags, tarmac, tar) * (0.88 + 0.24 * tn);
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * paved, yard * 0.9);
-        }`,
+        // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
+        ${GROUND_PAINT}`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };
