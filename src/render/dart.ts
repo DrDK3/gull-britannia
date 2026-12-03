@@ -1291,7 +1291,8 @@ export class DartScene {
 
   /** MS1–MS5 and Mosaique on MS1–MS2, with their labels (positions: src/sim/env/shipBuoys.ts, estimates). */
   private buildShipBuoys(): void {
-    this.shipBuoys = new ShipBuoysView();
+    // Gull Britannia: in 1967 the ship buoys are tarred black drums (yellow is today's paint; a coaster lies on two of them).
+    this.shipBuoys = new ShipBuoysView(this.input.era === '1967' ? 0x232527 : undefined);
     this.floating.add(this.shipBuoys.group);
     // Gull Britannia: no superyacht in 1967 (the buoys stay).
     if (this.input.era === '1967') {
