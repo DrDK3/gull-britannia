@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { BUMP_GLSL, bumpBlock } from './bump';
+// Gull Britannia: the trees are drawn by kind (oak, elm, sycamore, garden tree, shrub, pine, yew) from the same
+// plan; shapes, kinds and the swaying material live in src/render/green/.
+import { flagMotionReduced } from './flagMotion';
+import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
+import { broadleafShape, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
+import { buildTownGreen, type TownGreen } from './green/townGreen';
 
 /**
  * Woodland and hedgerow trees, where the satellite image (the terrain drape, Sentinel-2, 10 m) shows them: a
@@ -42,98 +47,6 @@ function hash(x: number, y: number, k: number): number {
   return s - Math.floor(s);
 }
 
-/**
- * A unit tree (height 1, crown 1 across): trunk and a crown. Near trees have a crown of several overlapping
- * lobes (a cloud of foliage rather than a ball), far ones a single lumpy ball. Normals point out from the
- * crown's centre, so the crown shades softly as a whole; it is darker towards its underside where the leaves
- * shade each other.
- */
-function broadleaf(detail: number): THREE.BufferGeometry {
-  const centre = new THREE.Vector3(0, 0.62, 0);
-  // Lobes: centre (x, y, z) and radius; one ball when far.
-  const lobes: [number, number, number, number][] = detail >= 1
-    ? [[0, 0.62, 0, 0.34], [0.2, 0.56, 0.07, 0.27], [-0.18, 0.58, 0.11, 0.26], [0.04, 0.55, -0.21, 0.27], [-0.1, 0.78, -0.06, 0.24], [0.12, 0.76, 0.12, 0.22]]
-    : [[0, 0.62, 0, 0.5]];
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const leaf = new THREE.Color().setHex(0x42552c, THREE.SRGBColorSpace);
-  lobes.forEach(([lx, ly, lz, r], li) => {
-    const ico = new THREE.IcosahedronGeometry(r, 0);
-    const g = ico.index ? ico.toNonIndexed() : ico;
-    const p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      const v = new THREE.Vector3().fromBufferAttribute(p, i);
-      const bump = 1 + 0.25 * (hash(Math.round(v.x * 50) + li * 7, Math.round(v.y * 50), Math.round(v.z * 50)) - 0.5);
-      v.multiplyScalar(bump).multiply(new THREE.Vector3(1, detail >= 1 ? 0.9 : 0.8, 1));
-      v.add(new THREE.Vector3(lx, ly - (detail >= 1 ? 0 : 0.02), lz));
-      const dir = v.clone().sub(centre).normalize();
-      // Lobes vary a little in tone (sunlit and shaded clumps).
-      const tone = 0.9 + 0.2 * hash(li, 3, 9);
-      const shade = (0.6 + 0.4 * (0.5 + 0.5 * dir.y)) * tone;
-      pos.push(v.x, v.y, v.z);
-      nor.push(dir.x, dir.y * 1.2, dir.z);
-      col.push(leaf.r * shade, leaf.g * shade, leaf.b * shade);
-    }
-  });
-  const trunk = new THREE.CylinderGeometry(0.035, 0.05, 0.42, 5).translate(0, 0.21, 0).toNonIndexed();
-  const bark = new THREE.Color().setHex(0x45372a, THREE.SRGBColorSpace);
-  const tp = trunk.getAttribute('position');
-  const tn = trunk.getAttribute('normal');
-  for (let i = 0; i < tp.count; i++) {
-    pos.push(tp.getX(i), tp.getY(i), tp.getZ(i));
-    nor.push(tn.getX(i), tn.getY(i), tn.getZ(i));
-    col.push(bark.r, bark.g, bark.b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const nv = new THREE.Float32BufferAttribute(nor, 3);
-  for (let k = 0; k < nv.count; k++) {
-    const n = new THREE.Vector3().fromBufferAttribute(nv, k).normalize();
-    nv.setXYZ(k, n.x, n.y, n.z);
-  }
-  g.setAttribute('normal', nv);
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
-}
-
-function conifer(sides: number): THREE.BufferGeometry {
-  const crown = new THREE.ConeGeometry(0.42, 0.85, sides);
-  crown.translate(0, 0.58, 0);
-  const lower = new THREE.ConeGeometry(0.5, 0.5, sides);
-  lower.translate(0, 0.38, 0);
-  const trunk = new THREE.CylinderGeometry(0.03, 0.045, 0.3, 5);
-  trunk.translate(0, 0.15, 0);
-  return coloured([
-    [crown, 0x2a4529],
-    [lower, 0x2d4a2b],
-    [trunk, 0x4a3a2a],
-  ]);
-}
-
-function coloured(parts: [THREE.BufferGeometry, number][]): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const col: number[] = [];
-  const c = new THREE.Color();
-  for (const [g0, hex] of parts) {
-    const g = g0.index ? g0.toNonIndexed() : g0;
-    c.setHex(hex, THREE.SRGBColorSpace);
-    const p = g.getAttribute('position');
-    const n = g.getAttribute('normal');
-    for (let i = 0; i < p.count; i++) {
-      pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      nor.push(n.getX(i), n.getY(i), n.getZ(i));
-      col.push(c.r, c.g, c.b);
-    }
-  }
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return out;
-}
-
 interface TreeList {
   broad: Float32Array; // e, n, y, crown, height, yaw, tint
   conifer: Float32Array;
@@ -152,8 +65,11 @@ const STRIDE = 7;
 export class Woodland {
   readonly group = new THREE.Group();
   private readonly chunks = new Map<string, Chunk>();
-  private readonly material = leafMaterial();
-  private readonly geo = { broadNear: broadleaf(1), broadFar: broadleaf(0), coniferNear: conifer(8), coniferFar: conifer(5) };
+  // Gull Britannia: kinds of tree, clustered crowns, a gentle sway (src/render/green/treeShapes.ts).
+  private readonly uniforms: TreeUniforms = { uTime: { value: 0 }, uSway: { value: 0 } };
+  private readonly material = treeMaterial(this.uniforms);
+  private readonly depthMaterial = treeDepthMaterial(this.uniforms);
+  private readonly geo = { broadNear: broadleafShape(true), broadFar: broadleafShape(false), coniferNear: coniferShape(true), coniferFar: coniferShape(false) };
   private readonly built = new Set<Chunk>();
   private readonly occupied: Set<number>;
   /** 24 m cells with a building within about one cell: gardens there, not woods. */
@@ -161,6 +77,8 @@ export class Woodland {
   /** Building footprints on a 4 m grid, no margin (garden trees grow right up to the houses). */
   private readonly footprint = new Set<number>();
   private frames = 0;
+  /** Gull Britannia: what else grows (src/render/green/townGreen.ts). */
+  readonly green: TownGreen;
   /** How many trees there are in the chunks built so far (for tests and the report). */
   count = 0;
 
@@ -183,6 +101,9 @@ export class Woodland {
       for (let i = Math.floor(e0 / 4); i <= Math.floor(e1 / 4); i++) for (let j = Math.floor(n0 / 4); j <= Math.floor(n1 / 4); j++) this.footprint.add(cellKey(i, j));
       for (let i = Math.floor(e0 / 24) - 1; i <= Math.floor(e1 / 24) + 1; i++) for (let j = Math.floor(n0 / 24) - 1; j <= Math.floor(n1 / 24) + 1; j++) this.settled.add(cellKey(i, j));
     }
+    // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
+    this.green = buildTownGreen(input, (e, n) => this.pixel(e, n));
+    this.group.add(this.green.group);
   }
 
   /** The drape's pixel (sRGB 0–255) at (e, n), or undefined off the picture. */
@@ -272,10 +193,14 @@ export class Woodland {
     return { broad: Float32Array.from(broad), conifer: Float32Array.from(con) };
   }
 
-  private mesh(list: Float32Array, geo: THREE.BufferGeometry): THREE.InstancedMesh {
+  private mesh(list: Float32Array, geo: THREE.BufferGeometry, conifer: boolean): THREE.InstancedMesh {
     const count = list.length / STRIDE;
-    const m = new THREE.InstancedMesh(geo, this.material, Math.max(1, count));
+    // Gull Britannia: each tree's kind (from the plan, unchanged) reshapes it in the shader; its tint is the
+    // kind's leaf colour times its own variation (src/render/green/treeKinds.ts).
+    const m = new THREE.InstancedMesh(geo.clone(), this.material, Math.max(1, count));
+    m.customDepthMaterial = this.depthMaterial;
     m.count = count;
+    const kinds = new Float32Array(Math.max(1, count));
     const mat = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const c = new THREE.Color();
@@ -284,13 +209,14 @@ export class Woodland {
       q.setFromAxisAngle(Y, list[o + 5]!);
       mat.compose(new THREE.Vector3(list[o]!, list[o + 2]!, -list[o + 1]!), q, new THREE.Vector3(list[o + 3]!, list[o + 4]!, list[o + 3]!));
       m.setMatrixAt(k, mat);
-      // Greens from dark oak and holm oak to lighter ash and birch, a few yellowing (the photographs' woods
-      // are olive, not emerald).
-      const t = list[o + 6]!;
-      c.setRGB(0.74 + 0.4 * t, 0.8 + 0.3 * t, 0.78 + 0.02 * t);
-      if (t > 0.94) c.setRGB(1.2, 1.06, 0.6);
+      const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer }, this.density(list[o]!, list[o + 1]!));
+      kinds[k] = kind;
+      const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
+      c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
+      c.setRGB(c.r * tr, c.g * tg, c.b * tb);
       m.setColorAt(k, c);
     }
+    m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(kinds, 1));
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.frustumCulled = true;
@@ -303,7 +229,10 @@ export class Woodland {
    * Build, coarsen and drop chunks around the camera: every few frames (whether or not the simulation is
    * running), nearest first, a few new chunks at a time so no frame stalls.
    */
-  update(camera: THREE.Camera, maxNew = 3): void {
+  update(camera: THREE.Camera, maxNew = 3, time?: number, windSpeed?: number): void {
+    // Gull Britannia: the leaves sway with the wind (m/s), still under reduced motion.
+    if (time !== undefined) this.uniforms.uTime.value = time;
+    this.uniforms.uSway.value = flagMotionReduced() || time === undefined ? 0 : Math.min(1.6, 0.35 + (windSpeed ?? 5) / 9);
     if (this.frames++ % 8 !== 0) return;
     const cx = camera.position.x;
     const cn = -camera.position.z;
@@ -339,8 +268,8 @@ export class Woodland {
       if (!c.trees.broad.length && !c.trees.conifer.length) continue;
       c.meshes = {
         near,
-        broad: this.mesh(c.trees.broad, near ? this.geo.broadNear : this.geo.broadFar),
-        conifer: this.mesh(c.trees.conifer, near ? this.geo.coniferNear : this.geo.coniferFar),
+        broad: this.mesh(c.trees.broad, near ? this.geo.broadNear : this.geo.broadFar, false),
+        conifer: this.mesh(c.trees.conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true),
       };
       this.group.add(c.meshes.broad, c.meshes.conifer);
       this.built.add(c);
@@ -381,6 +310,8 @@ export class Woodland {
   private dropMeshes(c: Chunk): void {
     if (!c.meshes) return;
     this.group.remove(c.meshes.broad, c.meshes.conifer);
+    c.meshes.broad.geometry.dispose();
+    c.meshes.conifer.geometry.dispose();
     c.meshes.broad.dispose();
     c.meshes.conifer.dispose();
     c.meshes = undefined;
@@ -389,29 +320,4 @@ export class Woodland {
 
 const Y = new THREE.Vector3(0, 1, 0);
 
-/** Foliage: clumps of light and shade over each crown (noise in the tree's own frame, offset per tree). */
-function leafMaterial(): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.35 });
-  m.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLeaf;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLeaf = position * vec3(7.0, 9.0, 7.0) + instanceMatrix[3].xyz * 0.37;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vLeaf;
-        float lHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-        float lNoise(vec3 p) {
-          vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-          return mix(mix(mix(lHash(i), lHash(i + vec3(1, 0, 0)), f.x), mix(lHash(i + vec3(0, 1, 0)), lHash(i + vec3(1, 1, 0)), f.x), f.y),
-                     mix(mix(lHash(i + vec3(0, 0, 1)), lHash(i + vec3(1, 0, 1)), f.x), mix(lHash(i + vec3(0, 1, 1)), lHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-        }
-        ${BUMP_GLSL}`,
-      )
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.62 + 0.5 * (lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35);')
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${bumpBlock('lNoise(vLeaf) * 0.65 + lNoise(vLeaf * 2.7) * 0.35', 1.6, 15, 450)}`);
-  };
-  return m;
-}
 const cellKey = (i: number, j: number) => i * 100003 + j;

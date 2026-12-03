@@ -1,0 +1,288 @@
+import * as THREE from 'three';
+import type { WoodlandInput } from '../trees';
+import { BANDSTAND } from '../landmarks67/bandstand';
+import { setGreenMask } from './ground';
+import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
+import { planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
+
+/**
+ * The green that is drawn but not solid: flower beds and Cordyline palms in the Royal Avenue Gardens, sheds and
+ * washing lines in the back gardens, South Devon cattle and sheep in the fields; and the ground's green mask
+ * (lawns, vegetable plots, where the towns are) for the terrain's shader. All instanced: seven draw calls in all. And the hedgebanks where the picture shows them.
+ * It lives under the woodland's group, which the collision capture leaves out (src/gull/view/heightCapture.ts):
+ * none of it is solid and none of it affects play. Shapes and colours are illustrative (E): docs/1967/green.md.
+ */
+
+type Part = [THREE.BufferGeometry, number, number?];
+
+/** Merge parts (geometry, sRGB colour, optional shade) into one vertex-coloured, non-indexed geometry. */
+function merge(parts: Part[]): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const c = new THREE.Color();
+  for (const [g0, hex, shade] of parts) {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(shade ?? 1);
+    const p = g.getAttribute('position');
+    const n = g.getAttribute('normal');
+    for (let i = 0; i < p.count; i++) {
+      pos.push(p.getX(i), p.getY(i), p.getZ(i));
+      nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+
+const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
+
+/** A garden shed: tarred or green-painted boards, a felted pent roof, a door. Front faces +x. */
+function shedShape(): THREE.BufferGeometry {
+  const roof = new THREE.BoxGeometry(2.0, 0.07, 2.7).rotateZ(0.12).translate(0, 2.0, 0);
+  return merge([
+    [box(1.8, 1.85, 2.4), 0xffffff],
+    [roof, 0x2b2a28],
+    [box(0.04, 1.6, 0.75, 0.91, 0, 0.4), 0x3a3026],
+    [box(0.04, 0.45, 0.6, 0.91, 1.0, -0.6), 0x5a646a],
+  ]);
+}
+
+/** A washing line: two posts 6 m apart, the line, and a wash of sheets, shirts and towels in whites and pastels. */
+function washingShape(): THREE.BufferGeometry {
+  const parts: Part[] = [
+    [box(0.07, 1.95, 0.07, -3, 0, 0), 0x6b5e4e],
+    [box(0.07, 1.95, 0.07, 3, 0, 0), 0x6b5e4e],
+    [box(6, 0.02, 0.02, 0, 1.86, 0), 0xd8d4c8],
+  ];
+  const wash: [number, number, number, number][] = [
+    [-2.2, 1.3, 0.9, 0xf2f0e8], [-1.0, 0.55, 0.6, 0xa8c4dc], [-0.2, 0.7, 0.75, 0xf0e8d0], [0.7, 0.5, 0.5, 0xe2a8b0], [1.5, 0.9, 1.0, 0xf6f4ee], [2.5, 0.45, 0.55, 0xc8d8a8],
+  ];
+  for (const [x, w, h, hex] of wash) parts.push([box(w, h, 0.015, x, 1.85 - h, 0), hex]);
+  return merge(parts);
+}
+
+/** A Cordyline (the 'Torbay palm'): a pale stem, forked once, each branch ending in a burst of sword leaves. */
+function palmShape(): THREE.BufferGeometry {
+  const parts: Part[] = [[new THREE.CylinderGeometry(0.1, 0.16, 3.2, 5).translate(0, 1.6, 0), 0x8a7a64]];
+  const heads: [number, number, number][] = [[0.55, 4.0, 0.1], [-0.4, 4.4, -0.25]];
+  for (const [x, y, z] of heads) {
+    const branch = new THREE.CylinderGeometry(0.06, 0.09, 1.2, 4);
+    const dir = new THREE.Vector3(x, y - 3.1, z).normalize();
+    branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)).translate(x / 2, 3.1 + (y - 3.1) / 2, z / 2);
+    parts.push([branch, 0x8a7a64]);
+    for (let k = 0; k < 12; k++) {
+      const a = k * 2.39996;
+      const up = k < 4 ? 1.1 : k < 8 ? 0.35 : -0.35;
+      const d = new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize();
+      const blade = new THREE.ConeGeometry(0.07, 1.0, 3).translate(0, 0.5, 0);
+      blade.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d)).translate(x, y, z);
+      parts.push([blade, k < 8 ? 0x4f6a2c : 0x6d6a34, k < 4 ? 1.1 : 0.9]);
+    }
+  }
+  return merge(parts);
+}
+
+/** A flower bed: an oval of colour (the instance's) raised a little in an edging of dark earth. */
+function bedShape(): THREE.BufferGeometry {
+  const earth = new THREE.CylinderGeometry(1, 1.05, 0.22, 14).scale(0.9, 1, 2.2).translate(0, 0.11, 0);
+  const flowers = new THREE.CylinderGeometry(0.8, 0.9, 0.16, 14).scale(0.9, 1, 2.2).translate(0, 0.27, 0);
+  return merge([
+    [earth, 0x4a3424, 0.7],
+    [flowers, 0xffffff],
+  ]);
+}
+
+/** A South Devon bullock, head down grazing. Faces +x. */
+function cowShape(): THREE.BufferGeometry {
+  const parts: Part[] = [
+    [box(1.9, 0.75, 0.72, 0, 0.62, 0), 0xffffff],
+    [box(0.5, 0.42, 0.42, 1.1, 0.35, 0), 0xffffff, 0.92],
+    [box(0.25, 0.3, 0.3, 1.38, 0.18, 0), 0xffffff, 0.8],
+  ];
+  for (const [x, z] of [[0.7, 0.24], [0.7, -0.24], [-0.7, 0.24], [-0.7, -0.24]]) parts.push([box(0.14, 0.64, 0.14, x!, 0, z!), 0x3b2a1e]);
+  return merge(parts);
+}
+
+/** A ewe: a cream fleece, a pale face, dark legs. Faces +x. */
+function sheepShape(): THREE.BufferGeometry {
+  const parts: Part[] = [
+    [box(1.0, 0.5, 0.58, 0, 0.38, 0), 0xffffff],
+    [box(0.28, 0.3, 0.24, 0.6, 0.3, 0), 0xd9d0bd, 0.9],
+  ];
+  for (const [x, z] of [[0.33, 0.16], [0.33, -0.16], [-0.33, 0.16], [-0.33, -0.16]]) parts.push([box(0.08, 0.4, 0.08, x!, 0, z!), 0x2e2a26]);
+  return merge(parts);
+}
+
+// Geraniums, marigolds, begonias, lobelia and alyssum, salvias: the bedding of a municipal garden (E).
+/**
+ * A unit length of Devon hedgebank along +x (0…1, stretched to each length): a grassy earth bank about 0.8 m high
+ * and 2.4 m across, the hedge on top to about 2 m (hazel, hawthorn, blackthorn; E).
+ */
+function hedgeShape(): THREE.BufferGeometry {
+  const bank = new THREE.BoxGeometry(1.08, 0.85, 2.4).translate(0.5, 0.42 - 0.3, 0);
+  const hedge = new THREE.BoxGeometry(1.06, 1.25, 1.4).translate(0.5, 0.55 + 0.62, 0);
+  const top = new THREE.BoxGeometry(1.04, 0.3, 1.0).translate(0.5, 1.8 + 0.15, 0);
+  return merge([
+    [bank, 0x56603a],
+    [hedge, 0x2e4120],
+    [top, 0x3a5228],
+  ]);
+}
+
+function hedgeMesh(segs: readonly HedgeSegment[], ground: (e: number, n: number) => number): THREE.InstancedMesh {
+  const m = new THREE.InstancedMesh(hedgeShape(), speckled(false), Math.max(1, segs.length));
+  m.count = segs.length;
+  const mx = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const X = new THREE.Vector3(1, 0, 0);
+  const d = new THREE.Vector3();
+  segs.forEach(([e0, n0, e1, n1], k) => {
+    a.set(e0, ground(e0, n0), -n0);
+    b.set(e1, ground(e1, n1), -n1);
+    d.subVectors(b, a);
+    const len = d.length();
+    q.setFromUnitVectors(X, d.normalize());
+    mx.compose(a, q, new THREE.Vector3(len, 1, 1));
+    m.setMatrixAt(k, mx);
+  });
+  m.instanceMatrix.needsUpdate = true;
+  m.computeBoundingSphere();
+  m.receiveShadow = true;
+  return m;
+}
+
+const BED_COLOURS = [0xb8382c, 0xd0a838, 0xc06088, 0x7878b8, 0xe0dccc, 0xc86a30];
+
+/**
+ * One shader for the hedges and the flower beds (one program to compile, not two): leaves and grass in lumps of
+ * light and shade (noise in the world's frame), so a hedge is not a painted box; on a bed (`bed` 1) the flowers'
+ * colour speckled with leaf green, so it reads as bedding, not paint.
+ */
+function speckled(bed: boolean): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: bed ? 0.85 : 0.95, metalness: 0 });
+  m.userData.bed = bed ? 1 : 0;
+  m.onBeforeCompile = speckleCompile;
+  return m;
+}
+
+function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParametersWithUniforms): void {
+  shader.uniforms.uBed = { value: this.userData.bed as number };
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vHg;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHg = (instanceMatrix * vec4(position, 1.0)).xyz;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+      varying vec3 vHg;
+      uniform float uBed;
+      float hHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float hNoise(vec3 p) {
+        vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(hHash(i), hHash(i + vec3(1, 0, 0)), f.x), mix(hHash(i + vec3(0, 1, 0)), hHash(i + vec3(1, 1, 0)), f.x), f.y),
+                   mix(mix(hHash(i + vec3(0, 0, 1)), hHash(i + vec3(1, 0, 1)), f.x), mix(hHash(i + vec3(0, 1, 1)), hHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      if (uBed > 0.5) {
+        float bf = hHash(floor(vHg * 11.0) * vec3(1.0, 0.0, 1.0));
+        float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));
+      } else diffuseColor.rgb *= 0.6 + 0.65 * (hNoise(vHg * 1.4) * 0.6 + hNoise(vHg * 4.0) * 0.4);`,
+    );
+}
+
+function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, spots: readonly Spot[], ground: (e: number, n: number) => number, colour: (s: Spot) => THREE.Color, scale: (s: Spot) => number = () => 1, sink = 0.05): THREE.InstancedMesh {
+  const m = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
+  m.count = spots.length;
+  const q = new THREE.Quaternion();
+  const mx = new THREE.Matrix4();
+  const Y = new THREE.Vector3(0, 1, 0);
+  spots.forEach((s, k) => {
+    q.setFromAxisAngle(Y, s.yaw);
+    const sc = scale(s);
+    mx.compose(new THREE.Vector3(s.e, ground(s.e, s.n) - sink, -s.n), q, new THREE.Vector3(sc, sc, sc));
+    m.setMatrixAt(k, mx);
+    m.setColorAt(k, colour(s));
+  });
+  m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  m.computeBoundingSphere();
+  return m;
+}
+
+export interface TownGreen {
+  group: THREE.Group;
+  counts: { beds: number; palms: number; sheds: number; lines: number; cattle: number; sheep: number; hedges: number };
+}
+
+/** Builds the mask (handed to the ground's shader) and the drawn-only green. */
+export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: number) => [number, number, number] | undefined): TownGreen {
+  const group = new THREE.Group();
+  group.name = 'green';
+  const buildings = input.buildings ?? [];
+  const mask = buildGreenMask({ buildings, onRoad: input.onRoad, groundAt: input.groundAt, greenAt: (e, n) => {
+    const p = pixel(e, n);
+    return !!p && p[1] > p[0] * 1.02 && p[1] > p[2] * 1.02;
+  } });
+  setGreenMask(mask, GREEN_BOX.nx, GREEN_BOX.ny, new THREE.Vector4(GREEN_BOX.e0, GREEN_BOX.n0, GREEN_BOX.nx * GREEN_BOX.cell, GREEN_BOX.ny * GREEN_BOX.cell));
+
+  const foot = new Set<number>();
+  for (const ring of buildings) {
+    let a = Infinity;
+    let b = -Infinity;
+    let c = Infinity;
+    let d = -Infinity;
+    for (const [e, n] of ring) {
+      a = Math.min(a, e);
+      b = Math.max(b, e);
+      c = Math.min(c, n);
+      d = Math.max(d, n);
+    }
+    for (let i = Math.floor(a / 4); i <= Math.floor(b / 4); i++) for (let j = Math.floor(c / 4); j <= Math.floor(d / 4); j++) foot.add(i * 100003 + j);
+  }
+  const g: Ground = {
+    groundAt: input.groundAt,
+    pixel,
+    onRoad: input.onRoad,
+    bare: input.bare,
+    town: (e, n) => maskAt(mask, e, n, 2) > 0,
+    built: (e, n) => foot.has(Math.floor(e / 4) * 100003 + Math.floor(n / 4)),
+  };
+  const area = { e0: GREEN_BOX.e0, e1: GREEN_BOX.e0 + GREEN_BOX.nx * GREEN_BOX.cell, n0: GREEN_BOX.n0, n1: GREEN_BOX.n0 + GREEN_BOX.ny * GREEN_BOX.cell };
+  const herds = planHerds(g, area);
+  const hedges = planHedges(g, area);
+  const gardens = planGardens(g, area);
+  const rag = planAvenueGardens(BANDSTAND.at);
+
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+  const c = new THREE.Color();
+  const tint = (hex: number, v: number, spread = 0.2) => c.setHex(hex, THREE.SRGBColorSpace).multiplyScalar(1 - spread / 2 + spread * v).clone();
+  const G = input.groundAt;
+  const beds = instanced(bedShape(), speckled(true), rag.beds, G, (s) => tint(BED_COLOURS[Math.floor(s.v * BED_COLOURS.length)]!, 0.5, 0), undefined, 0.02);
+  const palms = instanced(palmShape(), mat, rag.palms, G, () => new THREE.Color(1, 1, 1), (s) => 0.85 + 0.4 * s.v);
+  const sheds = instanced(shedShape(), mat, gardens.sheds, G, (s) => tint(s.v < 0.55 ? 0x4d3a2a : s.v < 0.8 ? 0x4a5e40 : 0x7a7466, s.v));
+  const lines = instanced(washingShape(), mat, gardens.lines, G, () => new THREE.Color(1, 1, 1), undefined, 0);
+  const cattle = herds.filter((h) => h.kind === 'cattle').flatMap((h) => h.animals);
+  const sheep = herds.filter((h) => h.kind === 'sheep').flatMap((h) => h.animals);
+  // South Devons, light red-gold, a darker Devon Red now and then.
+  const cows = instanced(cowShape(), mat, cattle, G, (s) => tint(s.v < 0.8 ? 0xa0623a : 0x6e3524, s.v), (s) => 0.9 + 0.2 * s.v);
+  const ewes = instanced(sheepShape(), mat, sheep, G, (s) => tint(0xe4dfcf, s.v, 0.12), (s) => 0.9 + 0.2 * s.v);
+  sheds.castShadow = sheds.receiveShadow = true;
+  palms.castShadow = true;
+  const banks = hedgeMesh(hedges, G);
+  for (const m of [beds, palms, sheds, lines, cows, ewes, banks]) if (m.count) group.add(m);
+  return {
+    group,
+    counts: { beds: rag.beds.length, palms: rag.palms.length, sheds: gardens.sheds.length, lines: gardens.lines.length, cattle: cattle.length, sheep: sheep.length, hedges: hedges.length },
+  };
+}

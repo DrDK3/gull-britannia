@@ -1,0 +1,79 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); this.w(); return p.join(); }, w() { const d = g.view.dart; if (d && d.woodland) for (let i = 0; i < 16; i++) d.woodland.update(g.view.camera, 99); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); this.w(); return p.map(Math.round).join(); } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-270, 520, 14], [-330, 465, 3])",
+  "wait": 6000,
+  "shot": "g1_avenue_gardens"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-170, 640, 12], [60, 760, 25])",
+  "wait": 6000,
+  "shot": "g2_wooded_bank"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "g3_town_roofs"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-250, 780, 30], [-340, 850, 3])",
+  "wait": 6000,
+  "shot": "g4_coronation_park"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-480, 200, 30, -800, 350, 10)",
+  "wait": 6000,
+  "shot": "g5_above_town"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-190, 520, 10], [-120, 760, 2])",
+  "wait": 6000,
+  "shot": "g6_trots"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-100, 0, 120], [400, 300, 60])",
+  "wait": 6000,
+  "shot": "g7_kingswear_fields"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-520, 470, 14, -600, 520, 4)",
+  "wait": 6000,
+  "shot": "c1_gardens_close"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-60, 820, 14], [60, 860, 20])",
+  "wait": 6000,
+  "shot": "c2_wood_edge"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-1000, 600, 25, -1150, 650, 5)",
+  "wait": 6000,
+  "shot": "c3_fields"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-560, -380, 6, -640, -430, 4)",
+  "wait": 6000,
+  "shot": "f0_hedge_close"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(150, 1350, 60, 500, 1700, 5)",
+  "wait": 6000,
+  "shot": "f1_east_fields"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-500, -250, 50, -850, -450, 5)",
+  "wait": 6000,
+  "shot": "f2_south_fields"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-700, -350, 15, -760, -420, 0)",
+  "wait": 6000,
+  "shot": "f3_field_close"
+ }
+]

@@ -38,6 +38,7 @@ import { TrafficView, minehunterModel, navyTrainingBoatModel, shipOnFootprint } 
 import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
+import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import { quayMesh } from './quays';
@@ -1358,7 +1359,7 @@ export class DartScene {
     this.labels.visible = u.showLabels;
     for (const l of this.labels.children) l.visible = u.showLabels && l.position.distanceTo(cam) < LABEL_RANGE_M;
 
-    this.woodland?.update(u.camera);
+    this.woodland?.update(u.camera, 3, u.time, u.windSpeed); // Gull Britannia: time and wind, for the sway
     this.street?.update(u.time, u.camera);
     if (u.showLabels) this.declutter(u.camera);
   }
@@ -1552,6 +1553,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, yard?: Y
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * paved, yard * 0.9);
         }`,
       );
+    greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };
 }
 
