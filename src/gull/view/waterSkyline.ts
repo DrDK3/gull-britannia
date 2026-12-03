@@ -70,3 +70,14 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
   }
   return out;
 }
+
+/**
+ * The stream the picture shows when the game has none: up the river on the flood, down it
+ * on the ebb, strongest at mid-tide (about 0.9 m/s at a spring tide's fastest rise, E). The Dart's reach by the towns
+ * runs a little west of north.
+ */
+export function drawnStream(tideRate: number): { n: number; e: number } {
+  const k = Math.max(-1, Math.min(1, tideRate / 2.8e-4));
+  const s = 0.9 * k;
+  return { n: 0.997 * s, e: -0.08 * s };
+}

@@ -324,7 +324,7 @@ void main() {
   slick = max(slick, 0.7 * (1.0 - smoothstep(0.0, lane2W, abs(lane2 - 0.55))) * (0.04 / lane2W));
 #endif
   float windK = clamp(uWindSpeed / 9.0, 0.0, 1.0);
-  slick *= (1.0 - 0.75 * gust) * (1.0 - 0.7 * windK * windK) * smoothstep(4.0, 25.0, inWater);
+  slick *= (1.0 - 0.7 * gust) * (1.0 - 0.5 * windK * windK) * smoothstep(4.0, 25.0, inWater);
   float strength = uRipple * mix(0.5, 1.5, gust) * (1.0 + 0.9 * puff + 0.6 * steep) * (1.0 - 0.85 * slick);
   // Gull Britannia: calmer close in under the quays and banks (their lee, and the chop's fetch cut short there).
   strength *= mix(0.4, 1.0, smoothstep(2.0, 30.0, inWater));
@@ -513,7 +513,9 @@ void main() {
   float edge = smoothstep(0.15, 0.45, puff) * (1.0 - smoothstep(0.55, 0.9, puff));
   vec3 col = mix(body, skyCol, fres * (1.0 - 0.6 * puff));
   // Gull Britannia (agent water): a slick is a mirror: it shows the sky (or the shore) more than the water round it.
-  col = mix(col, skyCol, 0.45 * slick * (1.0 - fres));
+  col = mix(col, skyCol, 0.5 * slick * (1.0 - fres));
+  // A gust patch is rougher: it mirrors less and reads darker, as sailors see one coming.
+  col *= 1.0 - 0.14 * gust * smoothstep(4.0, 25.0, inWater);
   col *= 1.0 - 0.3 * puff - 0.08 * edge;
   // The sun's glint: a microfacet (GGX) highlight. Fine ripples the pixel cannot show widen it into the long
   // glitter path a low sun lays across the water.
@@ -526,7 +528,8 @@ void main() {
   float D = a2 / (3.14159 * dd * dd);
   float Fs = 0.02 + 0.98 * pow(1.0 - max(dot(H, viewDir), 0.0), 5.0);
   float spec = D * Fs * NdotL / (4.0 * max(facing, 0.05));
-  col += uSunColor * (1.0 - exp(-spec * 0.12)) * 1.5 * uGlint;
+  // Gull Britannia (agent water): stronger, so a low sun lays a real glitter path down the river (it was a faint sheen).
+  col += uSunColor * (1.0 - exp(-spec * 0.3)) * 1.8 * uGlint;
   // Whitecaps: foam on compressed crests, as much as the modelled cover, broken up and streaked downwind.
   // A few per cent cover already reads as a sea of white horses, so the cover is mapped for the eye: none in a
   // light air, scattered white horses at about 10 kn, frequent ones from 15 kn, many at 20 kn and more
@@ -567,6 +570,7 @@ void main() {
   float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
   float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
   float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
+  horse *= 1.0 - 0.7 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
   float farWhite = cover * 0.22 * smoothstep(0.3, 0.8, noise(vWorld.xz * 0.03 + uComp[4].xy * uTime * 0.02));
   foam = max(foam, longWaves * mix(farWhite, horse * (0.55 + 0.45 * near) / max(0.3 + 0.7 * near, 1e-3), resolved));

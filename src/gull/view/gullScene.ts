@@ -12,7 +12,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
 import { SKYLINE_N, Water, type SeaSample } from '../../render/water';
-import { waterSkyline } from './waterSkyline';
+import { drawnStream, waterSkyline } from './waterSkyline';
 import { PlanarReflection } from '../../render/reflection';
 import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
@@ -87,7 +87,13 @@ export interface GullSceneEnv {
   groundAt?: (e: number, n: number) => number;
   /** Gusts on the water (cat's paws): north, east, radius (m), strength 0 to 1. Up to 16. */
   puffs?: readonly { n: number; e: number; radius: number; strength: number }[];
+  /**
+   * Gull Britannia (agent water): how fast the tide is rising (m/s, falling below 0). Where the game has no stream, the
+   * water's slicks and moored boats' marks are drawn running with the flood or the ebb it implies (drawing only).
+   */
+  tideRate?: number;
 }
+
 
 export class GullScene {
   readonly renderer: THREE.WebGLRenderer;
@@ -524,7 +530,9 @@ export class GullScene {
     const camE = c.x;
     const camN = -c.z;
     this.water.setReducedMotion(this.reducedMotion || this.systemReduced);
-    const stream = env.current ?? env.dart?.stream(camN, camE);
+    let stream = env.current ?? env.dart?.stream(camN, camE);
+    const drawn = env.tideRate !== undefined ? drawnStream(env.tideRate) : undefined;
+    if (drawn && !(stream && Math.hypot(stream.n, stream.e) > 0.02)) stream = drawn;
     if (stream) this.water.setCurrent(stream);
     const frame = this.waterFrame++;
     if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 15))) {
@@ -556,7 +564,8 @@ export class GullScene {
     for (const m of dart.mooringSpots) {
       const d = Math.hypot(m.e - fe, m.n - fn);
       if (d > 450) continue;
-      const s = env.dart.stream(m.n, m.e);
+      let s = env.dart.stream(m.n, m.e);
+      if (drawn && !(Math.hypot(s.n, s.e) > 0.02)) s = drawn;
       const sp = Math.hypot(s.n, s.e);
       if (sp < 0.05) continue;
       // The boat lies downstream of her buoy: the mark streams from her stern.

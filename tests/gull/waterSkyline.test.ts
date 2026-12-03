@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waterSkyline } from '../../src/gull/view/waterSkyline';
+import { drawnStream, waterSkyline } from '../../src/gull/view/waterSkyline';
 import { SKYLINE_DIST_MAX, SKYLINE_N, SKYLINE_TAN_MAX } from '../../src/render/water';
 
 /** A river 400 m wide running north–south (e from -200 to 200), banks rising at 1 in 4 to 100 m. */
@@ -43,5 +43,14 @@ describe('the skyline the water mirrors', () => {
     const d = waterSkyline(-150, 700, 0, ground);
     expect(texel(d, 270).built).toBe(1);
     expect(texel(d, 90).built).toBe(0);
+  });
+});
+
+describe('the stream the picture shows', () => {
+  it('runs up the river on the flood, down it on the ebb, none at the turn', () => {
+    expect(drawnStream(2e-4).n).toBeGreaterThan(0.5);
+    expect(drawnStream(-2e-4).n).toBeLessThan(-0.5);
+    expect(Math.hypot(drawnStream(0).n, drawnStream(0).e)).toBe(0);
+    expect(Math.hypot(drawnStream(1).n, drawnStream(1).e)).toBeLessThan(0.91);
   });
 });
