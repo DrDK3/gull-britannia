@@ -42,7 +42,7 @@ describe('tiles (budget)', () => {
     it(`cuts a town-wide mesh into tiles with the same triangles and flags (${indexed ? 'indexed' : 'not indexed'})`, () => {
       const m = town(1200, 400, indexed);
       const before = triangles(m);
-      const t = tileMesh(m);
+      const t = tileMesh(m, 600, 100);
       expect(t).not.toBe(m);
       expect(t.children.length).toBeGreaterThan(9);
       expect(triangles(t)).toEqual(before);
@@ -50,7 +50,7 @@ describe('tiles (budget)', () => {
         expect(c.material).toBe(m.material);
         expect(c.castShadow && c.receiveShadow).toBe(true);
         expect(c.name).toBe('town');
-        expect(c.geometry.boundingSphere!.radius).toBeLessThan(250);
+        expect(c.geometry.boundingSphere!.radius).toBeLessThan(500);
       }
     });
   }
@@ -58,10 +58,10 @@ describe('tiles (budget)', () => {
   it('leaves small meshes, transparent ones and shared geometry alone, and keeps each in its place', () => {
     const root = new THREE.Group();
     const small = town(100, 400);
-    const big = town(1500);
-    const glass = town(1500);
+    const big = town(1500, 3000);
+    const glass = town(1500, 3000);
     (glass.material as THREE.Material).transparent = true;
-    const shared = town(1500);
+    const shared = town(1500, 3000);
     const twin = new THREE.Mesh(shared.geometry, shared.material);
     root.add(small, big, glass, shared, twin);
     const cut = tileLargeMeshes(root);

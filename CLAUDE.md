@@ -27,6 +27,7 @@ TypeScript 6, three.js 0.186, React 19, Vite 8, Vitest 5, Playwright, ESLint 10.
 | `npm run bake:collision` | Rebuilds the collision grids; needed after any change to fixed scenery (build, bake, build) |
 | `node tools/shoot.cjs <url> <outdir> <steps.json>` | Screenshots with real input; read its header |
 | `node tools/measure-load.cjs <url> 3` | Load time to the title screen |
+| `node tools/budget.cjs <url> <out.json> balanced s05_town_roofs_oblique` | A frame's draw calls and triangles per pass and per scene group at fixed views (`performance` for the other preset; views in `tools/budget/views.cjs`); `tools/budget-table.cjs` compares two runs. The `budget` e2e suite caps them: read docs/perf/budget-after.md before raising a cap |
 
 **A change is not done because it compiles.** Run type check, lint and tests; for anything visible, look at a screenshot of it. Report what you ran and what you saw, including what failed.
 

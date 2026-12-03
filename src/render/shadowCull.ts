@@ -21,12 +21,16 @@ const SIDE_SLACK = 0.06;
 const PAD_M = 1.5;
 
 interface Slice {
+  /** Which cascade (0 nearest; 0 for a single map). */
+  index: number;
   /** View depth (m) the map is read between (Infinity for the last cascade). */
   near: number;
   far: number;
 }
 
 const slices = new WeakMap<THREE.Frustum, Slice>();
+/** Objects that cast only into some cascades (bit i: cascade i), and whether they are drawn in the view at all. */
+const only = new WeakMap<THREE.Object3D, { cascades: number; shadowOnly: boolean }>();
 const byCamera = new WeakMap<THREE.Camera, Slice>();
 const planes = [new THREE.Plane(), new THREE.Plane(), new THREE.Plane(), new THREE.Plane()];
 const camPos = new THREE.Vector3();
@@ -89,8 +93,14 @@ function patch(proto: Culls): void {
   const base = proto.intersectsFrustum;
   proto.intersectsFrustum = function (this: THREE.Object3D, f: THREE.Frustum): boolean {
     if (!base.call(this, f)) return false;
-    if (!enabled || !ready) return true;
+    const o = only.get(this);
     const s = slices.get(f);
+    if (o) {
+      // Turned off, or not a shadow map (the view, the reflection): drawn as before, the stand-ins not at all.
+      if (!s || !enabled) return !o.shadowOnly;
+      if (!(o.cascades & (1 << s.index))) return false;
+    }
+    if (!enabled || !ready) return true;
     return s === undefined || reaches(this, s);
   };
 }
@@ -154,8 +164,6 @@ function install(): void {
  */
 export function shadowCullFrame(camera: THREE.PerspectiveCamera, lightDir: THREE.Vector3, maps: { shadow: THREE.LightShadow; near: number; far: number }[], mirror: boolean): void {
   install();
-  ready = lightDir.y < -0.05;
-  if (!ready) return;
   light.copy(lightDir);
   mirrored = mirror;
   camPos.setFromMatrixPosition(camera.matrixWorld);
@@ -164,17 +172,29 @@ export function shadowCullFrame(camera: THREE.PerspectiveCamera, lightDir: THREE
   viewFrustum.setFromProjectionMatrix(pv);
   // The first four of three.js's frustum planes are the sides (then far and near).
   for (let i = 0; i < 4; i++) planes[i]!.copy(viewFrustum.planes[i]!);
-  for (const m of maps) {
+  maps.forEach((m, index) => {
     const f = m.shadow.getFrustum();
     let s = slices.get(f);
     if (!s) {
-      s = { near: 0, far: Infinity };
+      s = { index, near: 0, far: Infinity };
       slices.set(f, s);
     }
+    s.index = index;
     s.near = m.near;
     s.far = m.far;
     byCamera.set(m.shadow.camera, s);
-  }
+  });
+  ready = lightDir.y < -0.05;
+}
+
+/**
+ * Cast `o` only into the cascades in `cascades` (bit i: cascade i; a single shadow map is cascade 0). `shadowOnly`:
+ * not drawn in the view or the reflection at all, only into those maps (a coarser stand-in for a detailed mesh's
+ * shadow far off). Needs `frustumCulled` (the default).
+ */
+export function castOnlyInto(o: THREE.Object3D, cascades: number, shadowOnly = false): void {
+  install();
+  only.set(o, { cascades, shadowOnly });
 }
 
 /** Off: every caster in a shadow camera's box is drawn (for comparing pictures). */

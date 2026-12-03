@@ -2,6 +2,7 @@ import * as THREE from 'three';
 // Gull Britannia: the trees are drawn by kind (oak, elm, sycamore, garden tree, shrub, pine, yew) from the same
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
+import { castOnlyInto } from './shadowCull'; // Gull Britannia (agent budget)
 import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
 import { broadleafShape, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
@@ -214,6 +215,26 @@ export class Woodland {
     return { broad: Float32Array.from(broad), conifer: Float32Array.from(con) };
   }
 
+  /**
+   * Gull Britannia (agent budget): a near mesh casts its detailed shadow into the two nearer cascades only; in the far
+   * cascade (from about 400 m, where a shadow map's texel is over a metre, coarser than the clumps of a crown) a
+   * stand-in with the far shape, on the same instances, casts instead and is not drawn in the view.
+   */
+  private withStandIn(m: THREE.InstancedMesh, far: THREE.BufferGeometry | false): THREE.InstancedMesh[] {
+    if (!far) return [m];
+    const p = new THREE.InstancedMesh(far.clone(), this.material, Math.max(1, m.count));
+    p.instanceMatrix = m.instanceMatrix;
+    p.count = m.count;
+    p.geometry.setAttribute('aKind', m.geometry.getAttribute('aKind'));
+    p.customDepthMaterial = this.depthMaterial;
+    p.castShadow = true;
+    p.receiveShadow = false;
+    p.computeBoundingSphere();
+    castOnlyInto(m, 0b011);
+    castOnlyInto(p, 0b100, true);
+    return [m, p];
+  }
+
   private mesh(list: Float32Array, geo: THREE.BufferGeometry, conifer: boolean): THREE.InstancedMesh {
     const count = list.length / STRIDE;
     // Gull Britannia: each tree's kind (from the plan, unchanged) reshapes it in the shader; its tint is the
@@ -291,8 +312,8 @@ export class Woodland {
       // shadow cascade draw only the blocks they see (the same trees); no mesh for an empty list.
       const list: THREE.InstancedMesh[] = [];
       for (const [broad, conifer] of near ? blocks(c) : [[c.trees.broad, c.trees.conifer] as const]) {
-        if (broad.length) list.push(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar, false));
-        if (conifer.length) list.push(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true));
+        if (broad.length) list.push(...this.withStandIn(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar, false), near && this.geo.broadFar));
+        if (conifer.length) list.push(...this.withStandIn(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true), near && this.geo.coniferFar));
       }
       c.meshes = { near, list };
       if (list.length) this.group.add(...list);

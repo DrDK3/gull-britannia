@@ -4,19 +4,23 @@ import * as THREE from 'three';
  * Gull Britannia (agent budget): a mesh merged over the whole town (the roofscape's 400,000 triangles, the landmarks'
  * details, the street furniture, the 1967 layout, the quay walls…) is one object to three.js, so it is drawn whole
  * in every pass that sees any part of it: the view, each of the three shadow cascades and the water's reflection.
- * Cut into tiles of a couple of hundred metres (by each triangle's centre), each tile is culled on its own and only
+ * Cut into tiles (by each triangle's centre; small in the dense town, big outside it), each tile is culled on its own and only
  * the tiles a pass can see are drawn. The triangles, their order within a tile, the material and every flag are the
  * same, so the picture is the same; a pass that sees the whole town draws a few more calls.
  */
 
-/** Tile size (m): small enough for the shadow cascades to leave most tiles out, big enough to keep calls few. */
-export const TILE_M = 220;
-/** Meshes are cut if they reach further than this from their centre (m) and have at least this many triangles. */
-const MIN_RADIUS_M = 260;
-const MIN_TRIANGLES = 3000;
+/**
+ * Tiles: at most this many triangles each, unless already this small (m). Small enough for the shadow cascades and the
+ * view to leave most of a town-wide mesh out, big enough to keep the calls few.
+ */
+export const MAX_TILE_TRIANGLES = 30000;
+export const MIN_TILE_M = 150;
+/** Meshes are cut if they reach further than this from their centre (m) and have more triangles than a tile holds. */
+const MIN_RADIUS_M = 200;
+const MIN_TRIANGLES = MAX_TILE_TRIANGLES;
 
 /** Split `mesh` into tiles; returns the mesh itself when it is not worth it (or cannot be split safely). */
-export function tileMesh(mesh: THREE.Mesh, size = TILE_M): THREE.Object3D {
+export function tileMesh(mesh: THREE.Mesh, maxTris = MAX_TILE_TRIANGLES, minSize = MIN_TILE_M): THREE.Object3D {
   const geo = mesh.geometry;
   const pos = geo.getAttribute('position') as THREE.BufferAttribute | undefined;
   // Transparent surfaces are sorted by distance as whole objects: cutting them could change what blends over what.
@@ -25,8 +29,10 @@ export function tileMesh(mesh: THREE.Mesh, size = TILE_M): THREE.Object3D {
   const index = geo.index;
   const tri = (index ? index.count : pos.count) / 3;
   const vert = (t: number, k: number) => (index ? index.getX(t * 3 + k) : t * 3 + k);
-  // Bucket each triangle by its centre (local x and z: the scene's east and south).
-  const buckets = new Map<string, number[]>();
+  // Each triangle's centre (local x and z: the scene's east and south).
+  const cx = new Float32Array(tri);
+  const cz = new Float32Array(tri);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let t = 0; t < tri; t++) {
     let x = 0;
     let z = 0;
@@ -35,12 +41,33 @@ export function tileMesh(mesh: THREE.Mesh, size = TILE_M): THREE.Object3D {
       x += pos.getX(v);
       z += pos.getZ(v);
     }
-    const key = `${Math.floor(x / 3 / size)},${Math.floor(z / 3 / size)}`;
-    let b = buckets.get(key);
-    if (!b) buckets.set(key, (b = []));
-    b.push(t);
+    cx[t] = x / 3;
+    cz[t] = z / 3;
+    x0 = Math.min(x0, cx[t]!);
+    x1 = Math.max(x1, cx[t]!);
+    z0 = Math.min(z0, cz[t]!);
+    z1 = Math.max(z1, cz[t]!);
   }
-  if (buckets.size < 2) return mesh;
+  // A quadtree: a square is cut in four while it holds more than maxTris triangles and is bigger than minSize, so the
+  // dense town is in small tiles and the sparse outskirts in big ones (few tiles, few calls). Order is kept.
+  const buckets: number[][] = [];
+  const all: number[] = [];
+  for (let t = 0; t < tri; t++) all.push(t);
+  const split = (list: number[], ax: number, az: number, side: number) => {
+    if (list.length <= maxTris || side <= minSize) {
+      if (list.length) buckets.push(list);
+      return;
+    }
+    const h = side / 2;
+    const q: number[][] = [[], [], [], []];
+    for (const t of list) q[(cx[t]! >= ax + h ? 1 : 0) + (cz[t]! >= az + h ? 2 : 0)]!.push(t);
+    split(q[0]!, ax, az, h);
+    split(q[1]!, ax + h, az, h);
+    split(q[2]!, ax, az + h, h);
+    split(q[3]!, ax + h, az + h, h);
+  };
+  split(all, x0, z0, Math.max(x1 - x0, z1 - z0) * 1.0001 + 1e-3);
+  if (buckets.length < 2) return mesh;
   const group = new THREE.Group();
   group.name = mesh.name;
   group.position.copy(mesh.position);
@@ -49,7 +76,7 @@ export function tileMesh(mesh: THREE.Mesh, size = TILE_M): THREE.Object3D {
   group.visible = mesh.visible;
   group.userData = { ...mesh.userData, tiledFrom: mesh.name };
   const names = Object.keys(geo.attributes);
-  for (const tris of buckets.values()) {
+  for (const tris of buckets) {
     const g = new THREE.BufferGeometry();
     if (index) {
       // Keep the vertices the tile uses, in their first-use order, and an index into them.

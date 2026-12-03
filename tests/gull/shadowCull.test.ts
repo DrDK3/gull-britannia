@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { setShadowCull, shadowCullFrame } from '../../src/render/shadowCull';
+import { castOnlyInto, setShadowCull, shadowCullFrame } from '../../src/render/shadowCull';
 
 /** A camera 20 m up at the origin looking north (−z), and the sun from the south-west at 38°. */
 function setup(mirror = false) {
@@ -82,5 +82,28 @@ describe('shadow caster culling (budget)', () => {
     // …and kept with it only if the mirrored view reaches it (it does not here: the mirror shows what is in front).
     shadowCullFrame(camera, down, [{ shadow, near: 0, far: Infinity }], true);
     expect(behind.intersectsFrustum(shadow.getFrustum())).toBe(false);
+  });
+
+  it('casts a mesh only into the cascades it is given, and keeps a stand-in out of the view', () => {
+    const camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.3, 25000);
+    camera.position.set(0, 20, 0);
+    camera.lookAt(0, 0, -100);
+    camera.updateMatrixWorld();
+    const maps = [0, 1, 2].map((i) => ({ shadow: new THREE.DirectionalLight().shadow, near: [0, 180, 400][i]!, far: [200, 420, Infinity][i]! }));
+    shadowCullFrame(camera, new THREE.Vector3(0.3, -0.8, 0.3).normalize(), maps, false);
+    const f = maps.map((m) => wide(m.shadow.getFrustum()));
+    const main = wide(new THREE.Frustum());
+    const detailed = box(0, 1, -50, 400);
+    const standIn = box(0, 1, -50, 400);
+    castOnlyInto(detailed, 0b011);
+    castOnlyInto(standIn, 0b100, true);
+    expect(f.map((x) => detailed.intersectsFrustum(x))).toEqual([true, true, false]);
+    expect(f.map((x) => standIn.intersectsFrustum(x))).toEqual([false, false, true]);
+    expect(detailed.intersectsFrustum(main)).toBe(true);
+    expect(standIn.intersectsFrustum(main)).toBe(false);
+    setShadowCull(false);
+    expect(f.map((x) => detailed.intersectsFrustum(x))).toEqual([true, true, true]);
+    expect(standIn.intersectsFrustum(f[2]!)).toBe(false);
+    setShadowCull(true);
   });
 });
