@@ -33,7 +33,8 @@ export function topLayer(): HTMLElement | undefined {
 
 /** The card's controls, in the tab order of the page. */
 function controls(top: HTMLElement): HTMLElement[] {
-  return [...top.querySelectorAll(FOCUSABLE)].filter((el): el is HTMLElement => shown(el) && !(el as HTMLButtonElement).disabled && !el.closest('fieldset:disabled'));
+  // Not the ones taken out of the tab order (a tab list's other tabs: left and right reach them).
+  return [...top.querySelectorAll(FOCUSABLE)].filter((el): el is HTMLElement => shown(el) && (el as HTMLElement).tabIndex >= 0 && !(el as HTMLButtonElement).disabled && !el.closest('fieldset:disabled'));
 }
 
 /** The control a keyboard player gets when the card opens: its [data-autofocus] control, else its first. */
@@ -81,20 +82,36 @@ function scrollerOf(el: HTMLElement, top: HTMLElement): HTMLElement | undefined 
  * nearest the edge nearest it), so that moving that way meets it next and scrolls it into view.
  */
 function seen(el: HTMLElement, top: HTMLElement): Rect {
-  const r = rect(el);
+  const r = rect(area(el));
   const s = scrollerOf(el, top);
   if (!s) return r;
   const v = rect(s);
   const SQUEEZE = 0.001;
   if (r.top >= v.bottom - 1) {
-    const y = v.bottom - 1 + (r.top - v.bottom) * SQUEEZE;
+    const y = v.bottom + 0.5 + (r.top - v.bottom) * SQUEEZE;
     return { left: r.left, right: r.right, top: y, bottom: y + 0.5 };
   }
   if (r.bottom <= v.top + 1) {
-    const y = v.top + 1 - (v.top - r.bottom) * SQUEEZE;
+    const y = v.top - 0.5 - (v.top - r.bottom) * SQUEEZE;
     return { left: r.left, right: r.right, top: y - 0.5, bottom: y };
   }
   return r;
+}
+
+/**
+ * The area a control takes on the card, as the eye reads it: a checkbox or slider with its label (the whole line),
+ * and the one tab of a tab list that takes the focus as the whole list (the others are reached with left and right).
+ */
+function area(el: HTMLElement): HTMLElement {
+  if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) {
+    const label = el.closest('label');
+    if (label) return label;
+  }
+  if (el.getAttribute('role') === 'tab') {
+    const list = el.closest<HTMLElement>('[role="tablist"]');
+    if (list && [...list.querySelectorAll<HTMLElement>('[role="tab"]')].some((t) => t.tabIndex < 0)) return list;
+  }
+  return el;
 }
 
 export class PadMenus implements PadMenuDriver {
@@ -164,6 +181,8 @@ export class PadMenus implements PadMenuDriver {
     const el = this.keepFocus();
     // The first press with the focus off the card only brings it back.
     if (!el) return;
+    // Measured from where the focus can be seen (a card opens with its first control perhaps scrolled out of sight).
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
     // A part that scrolls and takes the focus only for the keyboard's sake (a sheet's body) is not a stop: the right
     // stick scrolls it. A control scrolled out of sight in another part counts as at that part's edge, so it can be
     // reached, and is scrolled into view when it is.

@@ -139,6 +139,7 @@ const RIGHT = 15;
   const focusTo = async (re, dir, max = 14) => {
     for (let i = 0; i <= max; i++) {
       const f = await focus();
+      if (process.env.PADDEBUG) console.log(`  focus: ${f.name}`);
       if (re.test(f.name)) return f;
       if (i < max) await tap(dir);
     }
@@ -284,11 +285,12 @@ const RIGHT = 15;
   check('p6. the review', await sheetIs(page, 'review'));
   f = await ok('p6. review');
   check('p6. review: Proceed to File 2 has the focus', /Proceed to File 2/.test(f.name), f.name);
-  check('p6. the D-pad reaches Save card', !!(await focusTo(/^Save card$/, UP, 20)));
+  check('p6. the D-pad reaches Save card (up to the share row, then right)', !!(await focusTo(/^Copy result$/, UP, 4)) && !!(await focusTo(/^Save card$/, RIGHT, 2)));
   await tap(A);
   check('p6. A saves the share card', await waitFor(page, () => !!window.__gull.lastCard, null, 60000));
   await ok('p6. card saved');
-  check('p6. the D-pad reaches Form 7G', !!(await focusTo(/^Form 7G$/, DOWN, 20)));
+  await tap(DOWN);
+  check('p6. the D-pad reaches Form 7G (down to the foot, then along it)', !!(await focusTo(/^Form 7G$/, RIGHT, 4)) || !!(await focusTo(/^Form 7G$/, LEFT, 4)));
   await tap(A);
   check('p6. A opens Form 7G', await sheetIs(page, 'form'));
   await ok('p6. Form 7G');
