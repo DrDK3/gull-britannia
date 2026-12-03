@@ -273,16 +273,16 @@ export const NOSS_SHEDS: readonly NossShed[] = [
  * The building slip at the north end, between the works and the river (the apprentice's memoir: ships "built in the
  * open, on inclined slipways", mostly at the north end), about 1 in 9 into the river: guessed in place.
  */
-export const NOSS_SLIPS: readonly { from: Pt; to: Pt; width: number; hull: boolean }[] = [{ from: [-231, 2105], to: [-288, 2097], width: 12, hull: true }];
+export const NOSS_SLIPS: readonly { from: Pt; to: Pt; width: number; hull: boolean }[] = [{ from: [-222, 2021], to: [-284, 2011], width: 12, hull: true }];
 
 /** A hull on the slip, plated and in red lead (unsourced for June 1967, plausible: research report). */
 export const NOSS_HULL = { length: 36, beam: 8.2, depth: 4.0 } as const;
 
 /** Sheerlegs at the water's edge by the works (the apprentice's memoir: a 100-ton fixed sheerlegs), and cranes. */
-export const SHEERLEGS = { foot: [-254, 2036] as Pt, toward: [-290, 2032] as Pt, height: 28 } as const;
+export const SHEERLEGS = { foot: [-257, 2062] as Pt, toward: [-290, 2066] as Pt, height: 28 } as const;
 export const NOSS_CRANES: readonly { at: Pt; height: number; jib: number; bearing: number }[] = [
   { at: [-236, 2092], height: 22, jib: 22, bearing: 290 },
-  { at: [-262, 2070], height: 16, jib: 16, bearing: 250 },
+  { at: [-236, 2032], height: 20, jib: 20, bearing: 235 },
 ];
 
 /** The jetty at Higher Noss Point (the sheet's "Jetty"): timber on piles. */

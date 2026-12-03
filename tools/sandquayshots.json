@@ -31,7 +31,7 @@
   "eval": "S.info()"
  },
  {
-  "eval": "S.g.frozen=false; S.cam([-420, 1860, 14], [-200, 1990, 4])",
+  "eval": "S.g.frozen=false; S.cam([-340, 1990, 14], [-235, 2055, 5])",
   "wait": 6000,
   "shot": "s4_noss_river"
  },
@@ -39,7 +39,7 @@
   "eval": "S.info()"
  },
  {
-  "eval": "S.g.frozen=false; S.cam([-430, 1700, 90], [-200, 1950, 0])",
+  "eval": "S.g.frozen=false; S.cam([-390, 1930, 70], [-220, 2070, 0])",
   "wait": 6000,
   "shot": "s5_noss_air"
  },

@@ -15,7 +15,7 @@ const VIEWS = {
   s16_bayards_cove: { free: true, cam: [[-230, 20, 10], [-290, 60, 3]] },
   // Sandquay and Noss (reports/agents/sandquay.md): the survey's view of Dart Marina, and Noss from the river.
   s10_dart_marina: { free: true, cam: [[-150, 1080, 22], [-260, 1160, 2]] },
-  s17_noss_river: { free: true, cam: [[-420, 1860, 14], [-200, 1990, 4]] },
+  s17_noss_river: { free: true, cam: [[-340, 1990, 14], [-235, 2055, 5]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   m3_opening: { op: 'm3' },
