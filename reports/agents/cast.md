@@ -58,8 +58,8 @@ cost barely moved, no plainer version was made for the Performance preset; it dr
 
 ## How it was verified
 
-- `npm run typecheck`, `npm run lint`: clean. `npm test`: 52 files, 526 tests passed before the merge of `origin/main`;
-  after the merge the lead reports five route tests failing on the rebaked grids (not mine; not chased).
+- After merging `origin/main` at 80db5bd: `npm run typecheck`, `npm run lint` clean; `npm test` 54 files, 537 tests
+  passed (195 s).
   `tests/gull/figuresView.test.ts` (7 tests) passes after every change.
 - New tests: every person in every file gets a look from `LOOKS`; anyone the story names has a look of their own (not
   a generic soldier or townsman); garrison people wear boards unless in whites, vests or sailors' dress; the File 6
@@ -75,7 +75,9 @@ cost barely moved, no plainer version was made for the Performance preset; it dr
   time I took the high set.
 - Some before/after in-town pictures do not frame much: File 2's parade shot is through the Embankment railing, File
   6's crew are not yet on the casing at the file's start (`m6_crew` is empty water), and File 4's chain is far. Extra
-  frames (`m2_band`, `m6_gate`) were added for the after set only.
+  frames (`m2_band`, `m6_gate`) were added for the after set only. `m2_band` looks along the column from behind,
+  so the band at its head is small; the sheet shows them better. The in-town pictures were taken before the
+  80db5bd merge (it changes no figure code).
 - At night the khaki ranks are dark: only faces, the buckle and the collar liner show. That is honest for khaki; if the
   owner wants them easier to see, a paler belt or webbing would do it.
 - Headscarves read a little like coloured hair at the sheet's distance.
