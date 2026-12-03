@@ -4,7 +4,7 @@
 //  h. No serious or critical violation on the title, settings, controls, Form 7G, briefing, Ready gate, pause (each
 //     page) and the restart confirmation.
 //
-// The ends of files are in a11yends.e2e.cjs, Files 3 and 4 in a11yfiles.e2e.cjs (each suite is its own CI job). Each
+// The ends of files are in a11yends.e2e.cjs, Files 3 to 5 in a11yfiles.e2e.cjs, File 6 in a11ylast.e2e.cjs (each suite is its own CI job). Each
 // scan holds the picture still (lib.cjs, still): with the town being drawn, a scan took two minutes on CI.
 //
 //   node tests/e2e/a11y.e2e.cjs <url>

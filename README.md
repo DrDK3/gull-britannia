@@ -114,7 +114,7 @@ npm run e2e -- --only launch    # one suite
 | `gate` | The Click to fly card, pause, resume, restart, each file's own day |
 | `missions` | The autopilot flies every file over the real town with the player's controls |
 | `onboarding`, `keyboard`, `layout`, `settings` | The first minute of File 1; File 1 with real key events alone; the HUD at three sizes; the settings tabs and rebinding |
-| `a11y`, `a11yends`, `a11yfiles` | axe-core scans of every menu, briefing, end-of-file screen and Form 7G |
+| `a11y`, `a11yends`, `a11yfiles`, `a11ylast` | axe-core scans of every menu, briefing, end-of-file screen and Form 7G |
 | `launch` | The phone landing page at 390×844 (nothing under `geo/` before "Try anyway"); Copy result and Save card (PNG size and words); nothing leaves the page with counting off; the press page; the game inside an iframe |
 
 CI (`.github/workflows/ci.yml`) runs the type check, lint, unit tests and build on every push, then each browser suite as its own job, and deploys `main` to GitHub Pages. The suites use headless Chromium with software WebGL (`CHROMIUM_PATH`, or `/opt/pw-browsers/chromium`).
