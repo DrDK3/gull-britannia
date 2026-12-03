@@ -331,7 +331,7 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['flag', -299, 94.5, 0],
   // The Lower Ferry, Kingswear (the slip is a mission area: the box stands back along the road).
   ['sentry', 2, 78, 'road'],
-  ['barrier', 10, 72, 'road'],
+  ['barrier', 11, 79, 'road'],
   ['flag', 4, 81, 0],
   ['board', 6, 76, 'road', 'railway-ferry'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
@@ -389,8 +389,8 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
   { face: 'banner-embankment', e: -292, n: 200, facing: 77, top: 11.4, width: 13 },
 ];
 
-/** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 302°). */
-const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 2, n: 70, facing: 302, width: 8 }];
+/** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */
+const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 7.5, n: 69, facing: 285, width: 8 }];
 
 /** Flags on the College's parapet either side of the tower, and over the Guildhall. */
 const POLES: readonly { e: number; n: number; base: number; height: number }[] = [

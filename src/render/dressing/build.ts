@@ -143,7 +143,8 @@ class Builder {
     const f = faceById(p.face!);
     const m = this.frame(p);
     const half = (p.v ?? f.w + 0.4) / 2;
-    const bottom = 3.2;
+    // High enough for a lorry to pass under.
+    const bottom = 4.4;
     for (const s of [-1, 1]) {
       this.cyl(m, 0.07, 0.05, bottom + f.h + 0.8, s * half, (bottom + f.h + 0.8) / 2, 0, C.pole, 6);
       this.sphere(m, 0.09, 1, 1, 1, s * half, bottom + f.h + 0.85, 0, C.brass);

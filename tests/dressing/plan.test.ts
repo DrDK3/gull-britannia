@@ -46,6 +46,17 @@ describe('where the dressing stands (the real town)', () => {
       const where = `${p.kind} ${p.face ?? ''} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
       expect(town.inBuilding(p.e, p.n, 0), where).toBe(false);
       expect(stand(p.e, p.n), where).toBeGreaterThanOrEqual(DRY);
+      if (p.kind === 'gateway') {
+        // Strung over the way up from the slip, high enough for a lorry: its two poles stand off the road.
+        for (const sgn of [-1, 1]) {
+          const e = p.e + (Math.cos(p.yaw) * sgn * p.v!) / 2;
+          const n = p.n - (Math.sin(p.yaw) * sgn * p.v!) / 2;
+          expect(town.inBuilding(e, n, 0.4), where).toBe(false);
+          expect(town.onCarriageway(e, n, 0.2), where).toBe(false);
+          expect(stand(e, n), where).toBeGreaterThanOrEqual(DRY);
+        }
+        continue;
+      }
       if (!WALL_KINDS.has(p.kind) && p.kind !== 'bottles') {
         expect(town.inBuilding(p.e, p.n, 0.4), where).toBe(false);
         expect(town.onCarriageway(p.e, p.n, 0.2), where).toBe(false);
