@@ -268,6 +268,10 @@ void main() {
   float lostVar = 0.0;
   // Gull Britannia (agent water): as the ripples (above), the chop's trains fade earlier and with the whole footprint.
   float footG = 0.35 * max(length(pdx), length(pdy));
+  // Gull Britannia (agent water): each train's slope waxes and wanes from place to place (tens of metres), so a strong
+  // breeze's chop does not lie in long, even rows across the whole river. The displacement (and heightAt) is unchanged.
+  float gmA = noise(vPlanar * 0.027 + 3.7);
+  float gmB = noise(vPlanar * 0.019 + 21.1);
   for (int i = 0; i < ${N_COMP}; i++) {
     float lambda = uComp[i].z;
     float fade = 1.0 - smoothstep(lambda * 0.1, lambda * 0.4, max(reach(uComp[i].xy, pdx, pdy), footG));
@@ -277,9 +281,11 @@ void main() {
     float qi = min(q / (k * max(amp[i], 1e-4) * ${N_COMP}.0), 1.0);
     float c = cos(ph);
     float s = sin(ph);
-    n.x -= uComp[i].x * wa * c * fade;
-    n.z -= uComp[i].y * wa * c * fade;
-    n.y -= qi * wa * s * fade;
+    float gm = i == 0 || i == 3 || i == 5 ? gmA : (i == 1 || i == 6 ? 1.0 - gmA : (i == 2 || i == 7 ? gmB : 1.0 - gmB));
+    float gv = mix(0.35, 1.65, gm) * fade;
+    n.x -= uComp[i].x * wa * c * gv;
+    n.z -= uComp[i].y * wa * c * gv;
+    n.y -= qi * wa * s * gv;
     jac -= qi * wa * s * ${N_COMP}.0 * 0.5 * fade;
     h += amp[i] * s;
     lostVar += 0.5 * wa * wa * (1.0 - fade);
@@ -309,9 +315,9 @@ void main() {
   float streamSp = length(uCurrent);
   vec2 sdir = streamSp > 0.08 ? uCurrent / streamSp : uWindTo;
   vec2 sq = vPlanar - uCurrent * uTime * uDrift;
-  float lane = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.0085, dot(sq, sdir) * 0.0016));
-  float laneW = 0.05 + fwidth(lane);
-  float slick = (1.0 - smoothstep(0.0, laneW, abs(lane - 0.5))) * (0.05 / laneW);
+  float lane = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.006, dot(sq, sdir) * 0.0013));
+  float laneW = 0.07 + fwidth(lane);
+  float slick = (1.0 - smoothstep(0.0, laneW, abs(lane - 0.5))) * (0.07 / laneW);
 #ifdef WATER_HIGH
   float lane2 = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.021 + 3.3, dot(sq, sdir) * 0.0035));
   float lane2W = 0.04 + fwidth(lane2);
@@ -415,8 +421,11 @@ void main() {
     vec4 sk = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.5));
     float tanEl = rr.y / max(length(rr.xz), 1e-3);
     float skyTan = sk.r * ${SKYLINE_TAN_MAX.toFixed(2)};
-    float soft = 0.006 + 0.35 * rough + 0.6 * lostSlope;
-    float land = (1.0 - smoothstep(skyTan - soft, skyTan + soft, tanEl)) * smoothstep(0.004, 0.02, sk.r);
+    // Ripples spread a reflection up and down: from the air the dark of a wooded bank reaches far out over the water
+    // below it (slope spreads for the eye, E).
+    float soft = 0.006 + 0.1 * rough;
+    float spreadUp = 0.012 + 0.7 * rough + 1.1 * lostSlope;
+    float land = (1.0 - smoothstep(skyTan - soft, skyTan + spreadUp, tanEl)) * smoothstep(0.004, 0.02, sk.r);
     float shoreD = sk.b * sk.b * ${SKYLINE_DIST_MAX.toFixed(1)};
     vec3 lc = mix(uLandWood, uLandTown, sk.g);
     // A hill is darker at its foot (the trees' shade, the wet foreshore) than at its crest against the sky.
@@ -429,16 +438,19 @@ void main() {
       float c0 = camH / shoreD;
       float c1 = (camH + 14.0) / shoreD;
       // One light in every few metres along the shore, some lit; each a streak drawn out towards the eye by the waves.
-      float colU = az * 6.2831853 * shoreD / 4.5;
+      // Each streak wavers sideways with the ripples and breaks into glints along its length.
+      float wob = noise(vPlanar * vec2(0.35, 0.35) + vec2(uTime * 0.3, -uTime * 0.2) * uDrift) - 0.5;
+      float colU = az * 6.2831853 * shoreD / 5.0 + wob * 0.9;
       float cid = floor(colU);
-      float on = step(0.45, hash(vec2(cid, 3.7))) * (0.5 + 0.5 * hash(vec2(cid, 9.1)));
-      float colShape = 1.0 - smoothstep(0.12, 0.42, abs(fract(colU) - 0.5));
-      float spread = 0.004 + 1.2 * rough + 1.5 * lostSlope;
+      float on = step(0.5, hash(vec2(cid, 3.7))) * (0.4 + 0.6 * hash(vec2(cid, 9.1)));
+      float colShape = 1.0 - smoothstep(0.04, 0.16, abs(fract(colU) - 0.5));
+      float spread = min(0.004 + 0.8 * rough + 1.0 * lostSlope, 0.08);
       float band = smoothstep(c0 - 0.002, c0 + 0.002, tanEl) * exp(-max(tanEl - c1, 0.0) / spread) * (1.0 - smoothstep(c1 + 2.0 * spread, c1 + 4.0 * spread, tanEl));
+      float glints = smoothstep(0.3, 0.75, noise(vec2(cid * 7.3, length(vPlanar - cameraPosition.xz) * 0.9 - uTime * 0.8 * uDrift)));
       // Too fine for the pixel (far off): an even glow of the same light.
       float fine = clamp(fwidth(colU) * 0.8, 0.0, 1.0);
-      float streak = mix(on * colShape, 0.22, fine);
-      shoreLights = vec3(1.0, 0.72, 0.38) * (2.2 * uNight * sk.g * band * streak);
+      float streak = mix(on * colShape * (0.35 + 0.65 * glints), 0.12, fine);
+      shoreLights = vec3(1.0, 0.7, 0.36) * (1.6 * uNight * sk.g * band * streak);
     }
   }
 #ifdef PLANAR_REFLECT
@@ -469,7 +481,7 @@ void main() {
     skyCol = mix(skyCol, mirror, calm);
   }
 #endif
-  skyCol += shoreLights;
+  skyCol = skyCol * (1.0 - 0.3 * uNight) + shoreLights;
   vec3 body = mix(uDeep, uShallow, pow(1.0 - facing, 2.0) * 0.5) * uLight;
   // Shallows along the banks: lighter and greener over the bed (as the photographs from above show), fading
   // out over the first 40 m (E). Where the bed is known, through the water's depth instead: the bed shows less
@@ -477,7 +489,7 @@ void main() {
   // glancing view; the shallows' greener water over it.
   if (onBed) {
     float path = max(depthHere, 0.0) * (1.0 + 2.0 * (1.0 - facing));
-    float seeBed = exp(-path / 1.7);
+    float seeBed = exp(-path / 2.0);
     body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(0.5, 5.0, depthHere)) * 0.45);
     // Gull Britannia (agent water): the bed is not one colour: grey-brown mud, paler sand and shell in patches and
     // bars, dark weed in the shallows (sizes and colours for the eye).
@@ -488,14 +500,20 @@ void main() {
   } else {
     body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(4.0, 40.0, inWater)) * 0.55);
   }
+  // Gull Britannia (agent water): the light inside the water comes from the sun and the sky above it: duller under
+  // cloud, at dusk and at night than by day (it glowed teal at dusk and night).
+  body *= (0.6 + 0.4 * smoothstep(0.05, 0.6, uGlint)) * (1.0 - 0.45 * uNight);
   // Light through the thin crest of a steep wave, most when looking towards the sun through it.
   float crestLift = smoothstep(0.2, 0.9, h / max(f.r * 0.5, 0.02)) * steep;
   float towardSun = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.0);
-  body += uShallow * uLight * (0.45 + 0.8 * towardSun) * crestLift;
+  // Gull Britannia (agent water): weaker, and towards the sun only while it shines (it lit the dusk and night river teal).
+  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6;
   // In a puff the surface is rougher, so it reflects less sky and reads darker; the edge of a puff is darker
   // still, as sailors see a gust line coming (strengths chosen for the eye, E).
   float edge = smoothstep(0.15, 0.45, puff) * (1.0 - smoothstep(0.55, 0.9, puff));
   vec3 col = mix(body, skyCol, fres * (1.0 - 0.6 * puff));
+  // Gull Britannia (agent water): a slick is a mirror: it shows the sky (or the shore) more than the water round it.
+  col = mix(col, skyCol, 0.45 * slick * (1.0 - fres));
   col *= 1.0 - 0.3 * puff - 0.08 * edge;
   // The sun's glint: a microfacet (GGX) highlight. Fine ripples the pixel cannot show widen it into the long
   // glitter path a low sun lays across the water.
@@ -575,7 +593,7 @@ void main() {
   foam = max(foam, tideMark * 0.55 * churn);
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.2 * min(wakeCalm, 1.0) * fres);
-  col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight), foam * (0.3 + 0.7 * near));
+  col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
   float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
