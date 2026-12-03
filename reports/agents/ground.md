@@ -26,7 +26,6 @@ The lead should run build, `bake:collision`, build, and re-check perches near fo
 
 ## What a player now sees
 
-(filled in below)
 - **The Boat Float**: tarred quay and roadway all round the basin to the streets, granite setts along the top of the
   walls the quay rule finds, the east side under the Embankment as pitched granite down to the bed. The 4 m zig-zag
   edges of the footpaths there (and everywhere) are gone: the paths' edges are straight.
@@ -78,7 +77,7 @@ The lead should run build, `bake:collision`, build, and re-check perches near fo
 
 ## Verified
 
-- `npm run typecheck`, `npm run lint`, `npm test`: pass (60 files, 585 tests before the last area; `tests/ground/`
+- `npm run typecheck`, `npm run lint`, `npm test`: pass on the final commit (60 files, 585 tests; `tests/ground/`
   15 tests: distances, the byte code, each rule on a stand-in harbour, edges falling between cells at the right
   place, hand places overriding, the slips below the tide, the real areas in the grid, the wharf rails on the cleared
   wharf, the picture's greenness, the whole mask from plain data). CI on the branch: green after the first push.
