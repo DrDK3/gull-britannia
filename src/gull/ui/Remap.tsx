@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GullGame } from '../app/game';
+import type { GullGame, PadListener } from '../app/game';
 import { actionGroups, SLOTS, type Device } from '../app/input';
+import { ListenGuard, type ListenOutcome } from '../app/padMenu';
 import { ACTIONS, type ActionId, type ActionInfo } from '../game/actions';
 
 const TABLE: Record<string, ActionInfo> = ACTIONS;
@@ -27,6 +28,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * waits for the next key, mouse button or pad button. A clash with another action is allowed and warned of, on the
  * row, in words. Escape cancels a wait and always pauses; the steering is set by the way of flying chosen at the Ready
  * gate. Reset puts every default back.
+ *
+ * With a gamepad: A on a binding starts the wait (that press is never taken as the binding); the next button pressed
+ * is the binding; a tap of the cancel button (B) leaves it as it was, and holding it gives it that button itself
+ * (ListenGuard, app/padMenu.ts). The screen says so in words. The cards' own choose and go back are Enter and Escape
+ * on the keyboard, always; on the pad they can be changed here, never to the D-pad.
  */
 export function Remap({ game, rev }: { game: GullGame; rev: number }) {
   const im = game.input;
@@ -76,19 +82,34 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('mousedown', onMouse, true);
     window.addEventListener('contextmenu', noMenu, true);
-    if (waiting.device === 'pad') game.padCapture = give;
+    // The pad: a tap of its cancel button leaves the binding as it was, a hold binds it, any other button binds. While
+    // a keyboard binding waits, the pad's other buttons are refused with a reason (rebind says why).
+    const guard = new ListenGuard(im.pad.cancel ?? []);
+    const decide = (o: ListenOutcome | undefined) => {
+      if (!o) return;
+      if ('bind' in o) give(o.bind);
+      else {
+        setWaiting(undefined);
+        setNote({ text: 'Left as it was.', bad: false });
+      }
+    };
+    const listener: PadListener = { down: (c) => decide(guard.down(c)), up: (c) => decide(guard.up(c)), tick: (dt) => decide(guard.tick(dt)) };
+    game.padListen = listener;
     return () => {
       window.removeEventListener('keydown', onKey, true);
       window.removeEventListener('mousedown', onMouse, true);
       window.removeEventListener('contextmenu', noMenu, true);
-      if (game.padCapture === give) game.padCapture = undefined;
+      if (game.padListen === listener) game.padListen = undefined;
     };
   }, [waiting, game, im]);
 
   const slotButton = (id: ActionId, device: Device, slot: number) => {
     const codes = (device === 'pad' ? im.pad[id] : im.keys[id]) ?? [];
     const code = codes[slot];
-    const fixed = device === 'keys' && code !== undefined && FIXED[id] === code;
+    // The cards' choose and go back are always Enter and Escape on the keyboard.
+    const menuKeys = device === 'keys' && TABLE[id]!.kind === 'menu';
+    const fixed = device === 'keys' && code !== undefined && (FIXED[id] === code || menuKeys);
+    if (menuKeys && !code) return <span className="gb-remap-none" />;
     const on = waiting?.id === id && waiting.device === device && waiting.slot === slot;
     const name = code ? sided(code, im.codeLabel(code)) : 'none';
     const shown = on ? (device === 'pad' ? 'Press a button…' : 'Press a key…') : code ? name : '—';
@@ -102,7 +123,7 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
         disabled={fixed}
         aria-pressed={on}
         aria-label={`${cap(TABLE[id]!.verb)}, ${which}: ${name}${fixed ? ', always' : ''}. ${on ? 'Waiting.' : 'Change.'}`}
-        title={fixed ? 'Escape always pauses' : undefined}
+        title={fixed ? (menuKeys ? 'Always, on the cards' : 'Escape always pauses') : undefined}
         onClick={() => {
           setNote(undefined);
           setWaiting(on ? undefined : { id, device, slot });
@@ -113,13 +134,22 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
     );
   };
 
+  const cancel = <kbd className="gb-key">{im.label('cancel', 'pad')}</kbd>;
   return (
     <div className="gb-remap" data-rev={rev}>
-      <p className="gb-fine">Choose a binding, then press the key, mouse button or controller button for it. Escape leaves it as it was; Delete clears it.</p>
+      <p className="gb-fine">
+        Choose a binding, then press the key, mouse button or controller button for it. Escape leaves it as it was; Delete clears it. On a controller, a tap of {cancel} leaves it as it was; hold {cancel} down to give it that button.
+      </p>
       <div className="gb-remap-status" role="status" aria-live="polite">
         {waiting ? (
-          <b>
+          <b data-remap-waiting={waiting.device}>
             {waiting.device === 'pad' ? 'Press a button on the controller' : 'Press a key or a mouse button'} for “{TABLE[waiting.id]!.verb}”.
+            {waiting.device === 'pad' && (
+              <>
+                {' '}
+                Tap {cancel} to leave it as it was, or hold {cancel} to use it.
+              </>
+            )}
           </b>
         ) : note ? (
           <span className={note.bad ? 'gb-remap-warn' : ''}>

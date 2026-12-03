@@ -9,12 +9,15 @@
  *  - press:   one event; sent to Mission.press(id).
  *  - app:     handled by the application (camera, pause, help), never by a mission.
  *  - axis:    the view (mouse, arrow keys or a stick).
+ *  - menu:    the cards and menus (choose, go back), never in flight. On the keyboard these are always Enter and
+ *             Escape (the browser's own); on a gamepad they can be remapped. They share buttons with flight actions
+ *             without clashing, since the two are never live at the same time.
  *
  * `keys` are the default bindings: KeyboardEvent.code values, or Mouse0 (left), Mouse2 (right), MouseMove, Arrows.
  * Add to this table; do not rename or remove ids (saved bindings and mission text refer to them).
  */
 export interface ActionInfo {
-  kind: 'control' | 'trigger' | 'press' | 'app' | 'axis';
+  kind: 'control' | 'trigger' | 'press' | 'app' | 'axis' | 'menu';
   /** What it does, as a short verb phrase for a prompt: "take off", "scout". */
   verb: string;
   keys: readonly string[];
@@ -40,6 +43,8 @@ export const ACTIONS = {
   help: { kind: 'app', verb: 'show controls', keys: ['KeyH', 'F1'] },
   log: { kind: 'app', verb: 'read the radio log', keys: ['KeyL'] },
   repeat: { kind: 'app', verb: 'hear the last message again', keys: ['KeyV'] },
+  accept: { kind: 'menu', verb: 'choose', keys: ['Enter'] },
+  cancel: { kind: 'menu', verb: 'go back', keys: ['Escape'] },
 } as const satisfies Record<string, ActionInfo>;
 
 export type ActionId = keyof typeof ACTIONS;

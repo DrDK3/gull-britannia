@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { actionGroups } from '../app/input';
+import { createContext, useContext, type ReactNode } from 'react';
+import { MENU_MOVE_LABEL, MENU_SCROLL_LABEL, actionGroups } from '../app/input';
 import type { GullGame } from '../app/game';
-import { ACTIONS, isAction, type ActionId, type ActionInfo } from '../game/actions';
+import { ACTIONS, defaultLabel, isAction, type ActionId, type ActionInfo } from '../game/actions';
 
 const TABLE: Record<string, ActionInfo> = ACTIONS;
 
@@ -67,5 +67,35 @@ export function ControlsList({ game }: { game: GullGame }) {
         </section>
       ))}
     </div>
+  );
+}
+
+/** Whether the pad was used last, and its labels (App provides it): the cards show the pad's prompts then. */
+export const PadContext = createContext<{ show: boolean; rev?: number; label: (id: ActionId) => string }>({ show: false, label: defaultLabel });
+
+/**
+ * The pad's prompts on a card, when the pad was used last: choose, go back (where Escape would), move and, on a page
+ * of settings, that left and right change a value. Labels come from the bindings, so a remapped pad shows its own.
+ */
+export function PadHints({ back = true, adjust = false }: { back?: boolean; adjust?: boolean }) {
+  const { show, label } = useContext(PadContext);
+  if (!show) return null;
+  return (
+    <p className="gb-padhints" data-pad-hints>
+      <span>
+        <kbd className="gb-key">{label('accept')}</kbd> {ACTIONS.accept.verb}
+      </span>
+      {back && (
+        <span>
+          <kbd className="gb-key">{label('cancel')}</kbd> {ACTIONS.cancel.verb}
+        </span>
+      )}
+      <span>
+        <kbd className="gb-key">{MENU_MOVE_LABEL}</kbd> move{adjust ? '; left and right change a setting' : ''}
+      </span>
+      <span>
+        <kbd className="gb-key">{MENU_SCROLL_LABEL}</kbd> scroll
+      </span>
+    </p>
   );
 }

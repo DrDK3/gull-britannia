@@ -180,13 +180,55 @@ body,
   background: #fff;
 }
 
+/*
+ * The focus ring, for the keyboard and the gamepad alike: 4 px of stamp red (6:1 against the paper) outside the
+ * control, with a gap of paper between, so it reads round the dark primary button too. The gamepad moves the focus with
+ * element.focus(); while it is the device in use (.gb-pad) the ring shows on any focus, whatever the browser's
+ * focus-visible heuristic decides. A part of a card that scrolls and takes the focus gets the ring inside its edge.
+ */
 .gb-card button:focus-visible,
 .gb-card select:focus-visible,
 .gb-card input:focus-visible,
 .gb-card a:focus-visible,
-.gb-card summary:focus-visible {
-  outline: 3px solid var(--stamp);
+.gb-card summary:focus-visible,
+.gb-pad .gb-card :is(button, select, input, a, summary):focus {
+  outline: 4px solid var(--stamp);
   outline-offset: 2px;
+}
+
+.gb-card [tabindex='0']:not(button, a, input, select):focus-visible,
+.gb-pad .gb-card [tabindex='0']:not(button, a, input, select):focus {
+  outline: 4px solid var(--stamp);
+  outline-offset: -4px;
+}
+
+/* The gamepad's prompts on a card (shown only while the pad is in use): on paper, ink at full strength. */
+.gb-padhints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  flex-basis: 100%;
+  margin: 12px 0 0;
+  padding: 6px 0 2px;
+  border-top: 1px dashed var(--paper-edge);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1em;
+}
+
+.gb-card > .gb-padhints {
+  position: sticky;
+  bottom: 0;
+}
+
+.gb-sheet > .gb-padhints {
+  position: static;
+  margin: 0;
+  padding: 6px 32px 14px;
+}
+
+.gb-sheet-foot .gb-padhints {
+  background: transparent;
 }
 
 .gb-card button.gb-primary {
@@ -1312,9 +1354,22 @@ body,
   background: rgba(255, 255, 255, 0.12);
 }
 
-.gb-ready button:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* White on the dark plate (over 12:1), and apart from the yellow of the fly button it rings. */
+.gb-ready button:focus-visible,
+.gb-pad .gb-ready button:focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.gb-ready .gb-padhints {
+  justify-content: center;
+  border-top-color: var(--plate-edge);
+  background: transparent;
+  color: var(--hud-ink);
+}
+
+.gb-ready .gb-padhints .gb-key {
+  background: transparent;
 }
 
 .gb-ready button.gb-go {

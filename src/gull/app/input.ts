@@ -8,6 +8,8 @@
  *   press    once: the controller calls mission.press(id)
  *   app      once: the controller's own handler for that id, if it has one (pause, camera, log…)
  *   axis     the view: mouse, arrow keys, the pointer's position (trackpad) or a stick
+ *   menu     the cards (choose, go back): Enter and Escape on the keyboard, always; remappable on a gamepad. They may
+ *            share a button with a flight action without a clash: menus and flight are never live together
  *
  * Codes are KeyboardEvent.code values, Mouse0…Mouse2, and Pad0…Pad16 for a gamepad in the standard mapping. Bindings
  * can be changed, are checked for clashes, and are saved with a version number. A control can be set to toggle
@@ -55,7 +57,18 @@ export const PAD_DEFAULTS: Record<string, string[]> = {
   land: ['Pad13'],
   repeat: ['Pad14'],
   camera: ['Pad15'],
+  accept: ['Pad0'],
+  cancel: ['Pad1'],
 };
+
+/**
+ * On the cards, a gamepad moves the focus with the D-pad or the left stick and scrolls a long sheet with the right
+ * stick. These are fixed (not in the remapping screen); prompts name them through these labels, never in their text.
+ */
+export const MENU_MOVE_LABEL = 'D-pad';
+export const MENU_SCROLL_LABEL = 'Right stick';
+/** Pad buttons that move the focus on the cards, so no menu action may be given one. */
+const PAD_DPAD = /^Pad1[2-5]$/;
 
 const PAD_LABELS: Record<string, string> = {
   Pad0: 'A',
@@ -84,6 +97,8 @@ const RESERVED = /^(Escape|Tab|F5|F11|F12|Meta(Left|Right)|ContextMenu|Arrow(Up|
 const FIXED: Record<string, string[]> = { pause: ['Escape'] };
 
 export const isPad = (code: string) => code.startsWith('Pad');
+/** Flight and the cards are never live together: a code shared across the two is not a clash. */
+const context = (id: string) => (TABLE[id]?.kind === 'menu' ? 'menu' : 'play');
 export const isMouse = (code: string) => code.startsWith('Mouse');
 
 /** Up to this many bindings for an action on each device. */
@@ -127,8 +142,11 @@ export class InputMap {
     const ok = s?.v === BINDINGS_VERSION;
     for (const id of ACTION_IDS) {
       const axis = TABLE[id]!.kind === 'axis';
-      this.keys[id] = (!axis && ok && codeList(s?.keys?.[id])) || d.keys[id]!;
-      this.pad[id] = (!axis && ok && codeList(s?.pad?.[id])) || d.pad[id]!;
+      const menu = TABLE[id]!.kind === 'menu';
+      this.keys[id] = (!axis && !menu && ok && codeList(s?.keys?.[id])) || d.keys[id]!;
+      const pad = !axis && ok ? codeList(s?.pad?.[id]) : undefined;
+      // A menu action always keeps a button, and never a D-pad one (the D-pad moves the focus).
+      this.pad[id] = (pad && !(menu && (!pad.length || pad.some((c) => PAD_DPAD.test(c)))) && pad) || d.pad[id]!;
       for (const code of FIXED[id] ?? []) if (!this.keys[id]!.includes(code)) this.keys[id] = [code, ...this.keys[id]!];
     }
     this.toggle = {};
@@ -173,7 +191,8 @@ export class InputMap {
     if (this.down.has(code)) return [];
     this.down.add(code);
     this.device = isPad(code) ? 'pad' : 'keys';
-    const actions = this.actionsOn(code);
+    // The cards' own actions (choose, go back) are not fired by a press in play: the cards read them by name.
+    const actions = this.actionsOn(code).filter((id) => TABLE[id]!.kind !== 'menu');
     for (const id of actions) {
       if (TABLE[id]!.kind !== 'control') continue;
       if (this.toggle[id] || (this.profile === 'trackpad' && isMouse(code))) {
@@ -262,6 +281,8 @@ export class InputMap {
   bind(id: string, device: Device, slot: number, code: string): { ok: boolean; reason?: string; sharedWith: string[] } {
     const info = TABLE[id];
     if (!info || info.kind === 'axis') return { ok: false, reason: 'Steering is set by the way you choose to fly.', sharedWith: [] };
+    if (info.kind === 'menu' && device === 'keys') return { ok: false, reason: 'On the keyboard, Enter and Escape always do this.', sharedWith: [] };
+    if (info.kind === 'menu' && PAD_DPAD.test(code)) return { ok: false, reason: 'The D-pad moves between choices on the cards.', sharedWith: [] };
     if (isPad(code) !== (device === 'pad')) return { ok: false, reason: device === 'pad' ? 'Press a button on the controller.' : 'Press a key or a mouse button.', sharedWith: [] };
     if (!InputMap.bindable(code) && !(FIXED[id] ?? []).includes(code)) return { ok: false, reason: `${this.codeLabel(code)} is kept for the browser or the game.`, sharedWith: [] };
     const list = device === 'pad' ? this.pad[id]! : this.keys[id]!;
@@ -273,7 +294,7 @@ export class InputMap {
     list[s] = code;
     this.index();
     this.releaseAll();
-    return { ok: true, sharedWith: this.actionsOn(code).filter((a) => a !== id) };
+    return { ok: true, sharedWith: this.actionsOn(code).filter((a) => a !== id && context(a) === context(id)) };
   }
 
   /** Remove the binding in a slot (never the last way to pause). */
@@ -281,6 +302,8 @@ export class InputMap {
     const list = device === 'pad' ? this.pad[id] : this.keys[id];
     if (!list || slot >= list.length) return false;
     if (device === 'keys' && (FIXED[id] ?? []).includes(list[slot]!)) return false;
+    // The cards' choose and go back: fixed on the keyboard, and never left without a button on the pad.
+    if (TABLE[id]?.kind === 'menu' && (device === 'keys' || list.length <= 1)) return false;
     list.splice(slot, 1);
     this.index();
     return true;
@@ -293,17 +316,22 @@ export class InputMap {
     this.latched.delete(id);
   }
 
-  /** Codes that more than one action is bound to, on either device. */
+  /** Codes that more than one action is bound to, on either device, among flight actions or among menu actions. */
   conflicts(): { code: string; label: string; actions: ActionId[] }[] {
     const out: { code: string; label: string; actions: ActionId[] }[] = [];
-    for (const [code, actions] of this.byCode) if (actions.length > 1) out.push({ code, label: this.codeLabel(code), actions: actions as ActionId[] });
+    for (const [code, actions] of this.byCode) {
+      for (const ctx of ['play', 'menu']) {
+        const same = actions.filter((a) => context(a) === ctx);
+        if (same.length > 1) out.push({ code, label: this.codeLabel(code), actions: same as ActionId[] });
+      }
+    }
     return out;
   }
 
-  /** The other actions that share a binding with this one. */
+  /** The other actions that share a binding with this one (a menu action and a flight action never clash). */
   clashes(id: string): ActionId[] {
     const out = new Set<string>();
-    for (const code of [...(this.keys[id] ?? []), ...(this.pad[id] ?? [])]) for (const other of this.actionsOn(code)) if (other !== id) out.add(other);
+    for (const code of [...(this.keys[id] ?? []), ...(this.pad[id] ?? [])]) for (const other of this.actionsOn(code)) if (other !== id && context(other) === context(id)) out.add(other);
     return [...out] as ActionId[];
   }
 }
@@ -394,15 +422,18 @@ export function actionGroups(): { title: string; ids: ActionId[] }[] {
   const flight: ActionId[] = [];
   const act: ActionId[] = [];
   const app: ActionId[] = [];
+  const menu: ActionId[] = [];
   for (const id of ACTION_IDS) {
     const kind = TABLE[id]!.kind;
     if (kind === 'axis' || kind === 'control') flight.push(id);
     else if (kind === 'app') app.push(id);
+    else if (kind === 'menu') menu.push(id);
     else act.push(id);
   }
   return [
     { title: 'Flight', ids: flight },
     { title: 'Actions', ids: act },
     { title: 'Interface', ids: app },
+    { title: 'Menus', ids: menu },
   ];
 }

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
+import type { ActionId } from '../game/actions';
 import { fmtTime } from '../game/mission';
 import { WEATHERS, WEATHER_IDS } from '../game/weather';
 import { useDialog } from './dialog';
@@ -10,7 +11,8 @@ import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { SettingsTabs } from './Settings';
 import { FeedbackLink } from './Share';
-import { ControlsList, Keys } from './keys';
+import { ControlsList, Keys, PadContext, PadHints } from './keys';
+import { PadMenus } from './padNav';
 
 export function App({ game }: { game: GullGame }) {
   const host = useRef<HTMLDivElement>(null);
@@ -24,19 +26,33 @@ export function App({ game }: { game: GullGame }) {
     el.dataset.attached = '1';
     void game.attach(el);
   }, [game]);
+  // The gamepad on the cards: nothing polls until a pad is connected (game.ts); this only answers when it does.
+  useEffect(() => {
+    const menus = new PadMenus(game);
+    game.padMenu = menus;
+    return () => {
+      menus.dispose();
+      if (game.padMenu === menus) game.padMenu = undefined;
+    };
+  }, [game]);
+  const pad = st.device === 'pad';
+  const rev = st.bindingsRev;
+  // A new value whenever the bindings change (rev), so that a remapped pad's labels are drawn again.
+  const padHints = useMemo(() => ({ show: pad, rev, label: (id: ActionId) => game.input.label(id, 'pad') }), [pad, rev, game]);
   const playing = st.screen === 'playing';
   const s = st.settings;
   // The player's sizes and subtitle background reach the HUD and the cards through custom properties and classes.
   const scale = { '--hud-scale': s.hudScale, '--text-scale': s.textScale, '--sub-scale': s.subtitleSize } as CSSProperties;
   return (
-    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''}`} style={scale}>
+    <PadContext.Provider value={padHints}>
+    <main className={`gb-root gb-sub-${s.subtitleBg} ${s.reducedMotion ? 'gb-reduced' : ''} ${pad ? 'gb-pad' : ''}`} style={scale}>
       <div ref={host} className="gb-canvas" />
       {/* At the Ready gate there is the scene and one card: the HUD comes up with control. */}
       {playing && st.gate !== 'ready' && <Hud game={game} st={st} />}
       {playing && st.gate === 'ready' && !st.contextLost && <ReadyGate game={game} st={st} />}
       {playing && st.gate === 'paused' && !st.contextLost && <PauseMenu game={game} st={st} />}
       {playing && st.contextLost && (
-        <div className="gb-overlay" role="alert">
+        <div className="gb-overlay" role="alert" data-pad-layer>
           <div className="gb-card">
             <div className="gb-stamp">Signal lost</div>
             <h2>The picture has gone</h2>
@@ -55,17 +71,19 @@ export function App({ game }: { game: GullGame }) {
       {st.screen === 'loading' && <Loading st={st} />}
       {st.screen === 'error' && <ErrorCard st={st} />}
     </main>
+    </PadContext.Provider>
   );
 }
 
 /** A card that takes the screen: a dialog for assistive technology, with the keyboard kept inside it. */
-function Card({ label, className = '', overlay = '', onClose, children }: { label: string; className?: string; overlay?: string; onClose?: () => void; children: ReactNode }) {
+function Card({ label, className = '', overlay = '', onClose, adjust = false, children }: { label: string; className?: string; overlay?: string; onClose?: () => void; adjust?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref, onClose);
   return (
     <div className={`gb-overlay ${overlay}`}>
       <div ref={ref} className={`gb-card ${className}`} role="dialog" aria-modal="true" aria-label={label}>
         {children}
+        <PadHints back={!!onClose} adjust={adjust} />
       </div>
     </div>
   );
@@ -124,7 +142,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
-    <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" onClose={view === 'menu' ? undefined : () => setView('menu')}>
+    <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
       <div className="gb-stamp">Section G · Most secret</div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
@@ -291,7 +309,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   const order = st.objectives.find((o) => o.state === 'active' && !o.optional)?.text;
   return (
     <div className="gb-ready">
-      <div ref={ref} className="gb-plate gb-ready-card" role="dialog" aria-label="Ready to fly">
+      <div ref={ref} className="gb-plate gb-ready-card" role="dialog" aria-label="Ready to fly" data-pad-ready>
         <div className="gb-ready-title">{st.operationTitle}</div>
         {/* Where and when, as the dossier heads it: the town is named over the town itself. */}
         {st.dateline && <div className="gb-ready-dateline">{st.dateline}</div>}
@@ -300,15 +318,16 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             <Keys text={order} label={game.label} />
           </div>
         )}
-        <button className="gb-go" data-autofocus onClick={() => game.begin('mouse')}>
+        <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
           {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
         </button>
-        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : 'The mouse steers. Esc pauses. On a controller, press A.'}</div>
+        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : `The mouse steers. ${game.input.label('pause', 'keys')} pauses. On a controller, press ${game.input.label('accept', 'pad')}.`}</div>
         <div className="gb-ready-row">
           <button onClick={() => game.begin('keys')}>Keyboard only (arrow keys look)</button>
           <button onClick={() => game.begin('trackpad')}>Trackpad (point to steer, tap to act)</button>
           <button onClick={() => void game.toggleFullscreen()}>Full screen</button>
         </div>
+        <PadHints back={false} />
       </div>
     </div>
   );
@@ -330,7 +349,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
   const what = st.operation === 'free' ? 'free flight' : 'operation';
   const tab = st.pauseTab;
   return (
-    <Card label="Paused" className="gb-menu gb-pause" onClose={() => (confirm ? setConfirm(undefined) : game.toReady())}>
+    <Card label="Paused" className="gb-menu gb-pause" adjust={!confirm && tab === 'settings'} onClose={() => (confirm ? setConfirm(undefined) : game.toReady())}>
       <div className="gb-stamp">Paused</div>
       <h2>{st.operationTitle}</h2>
       {!confirm && (
