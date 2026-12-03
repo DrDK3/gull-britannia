@@ -107,8 +107,8 @@ after 10.96, 11.75, 11.42, 10.06 s (mean 11.05). No measurable change (the water
 Raw output: `docs/screenshots/1967/water/numbers.txt`.
 
 Unit tests: 545 of 545 (56 files; four new, in `tests/gull/waterSkyline.test.ts`). Type check, lint and build pass. No
-`program not valid` or shader errors in any run (five rounds of ten views at both presets). The browser suites were
-not run locally (CI runs them on the branch).
+`program not valid` or shader errors in any run (five rounds of ten views at both presets). The branch's CI (run 47041510428 at 5ed5632)
+passed: type check, lint, tests, build and every browser suite, which now fail on a shader that does not compile.
 
 ## Files
 
