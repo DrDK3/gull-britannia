@@ -50,6 +50,8 @@ Load to title (`tools/measure-load.cjs`, 3 runs each, medians, served back to ba
 beyond the noise. The green's own build (mask, plans, meshes) measured 85 ms in the browser. Nothing animates on the
 loading screen.
 
+CI on the branch (run 47042682866): type check, lint, tests, build and all thirteen browser suites passed.
+
 Tests: `npm run typecheck` clean, `npm run lint` clean, `npm test` 58 files, 566 tests passed (13 new in
 `tests/green/`: tree kinds, shapes, the mask, herds, gardens, beds and palms, hedges).
 
