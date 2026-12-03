@@ -11,9 +11,7 @@ reflection is drawn. Free flight's survey views are in a breeze, which turns it 
 Balanced's water and reflections. Performance is the software renderer's default: one shadow map round the gull and no
 reflection.
 
-The raw figures are in `budget-before-balanced.json` and `budget-before-performance.json`, beside this file. The
-Performance figures were read before the tool planted the woods ahead of the frame; on Balanced that made no material
-difference (s01: 1,352 calls and 11.38 M triangles without it, 1,352 and 11.29 M with it).
+The raw figures are in `budget-before-balanced.json` and `budget-before-performance.json`, beside this file.
 
 ### balanced
 
@@ -76,26 +74,26 @@ Game JavaScript per frame outside renderer.render (mean, software renderer): 5.1
 
 | view | calls | triangles | main calls / tris | shadow calls / tris | programs | submitted / drawn in view |
 |---|---|---|---|---|---|---|
-| s01_embankment_street | 583 | 3.81 M | 543 / 3.27 M | 40 / 535 k | 57 | 1198 / 581 |
-| s02_boat_float | 323 | 3.34 M | 282 / 2.80 M | 41 / 535 k | 57 | 1204 / 321 |
-| s05_town_roofs_oblique | 460 | 3.69 M | 415 / 3.12 M | 45 / 569 k | 57 | 1204 / 454 |
-| s06_kingswear_station | 440 | 3.60 M | 400 / 3.03 M | 40 / 562 k | 58 | 1210 / 428 |
-| s08_lower_ferry | 721 | 4.31 M | 681 / 3.75 M | 40 / 562 k | 59 | 1210 / 716 |
-| s11_trots_midriver | 437 | 3.41 M | 397 / 2.88 M | 40 / 535 k | 59 | 1216 / 435 |
-| s15_embankment_cars_close | 451 | 3.23 M | 411 / 2.70 M | 40 / 535 k | 59 | 1216 / 452 |
-| s16_bayards_cove | 477 | 3.81 M | 437 / 3.25 M | 40 / 562 k | 59 | 1222 / 476 |
-| m1_opening | 613 | 4.35 M | 578 / 3.44 M | 35 / 902 k | 62 | 1251 / 615 |
-| m2_opening | 665 | 4.51 M | 618 / 3.56 M | 47 / 953 k | 61 | 1231 / 656 |
-| m3_opening | 653 | 4.57 M | 613 / 3.65 M | 40 / 927 k | 67 | 1286 / 642 |
-| m4_opening | 461 | 3.81 M | 419 / 2.96 M | 42 / 849 k | 69 | 1238 / 459 |
-| m5_opening | 437 | 3.82 M | 398 / 2.89 M | 39 / 932 k | 70 | 1262 / 436 |
-| m6_opening | 427 | 3.89 M | 381 / 3.09 M | 46 / 802 k | 72 | 1258 / 419 |
+| s01_embankment_street | 583 | 3.51 M | 543 / 2.97 M | 40 / 535 k | 57 | 1220 / 581 |
+| s02_boat_float | 332 | 3.42 M | 291 / 2.89 M | 41 / 535 k | 57 | 1220 / 330 |
+| s05_town_roofs_oblique | 470 | 3.77 M | 425 / 3.20 M | 45 / 569 k | 57 | 1220 / 464 |
+| s06_kingswear_station | 442 | 3.61 M | 402 / 3.05 M | 40 / 562 k | 58 | 1226 / 430 |
+| s08_lower_ferry | 729 | 4.25 M | 689 / 3.69 M | 40 / 562 k | 59 | 1234 / 724 |
+| s11_trots_midriver | 443 | 3.48 M | 403 / 2.94 M | 40 / 535 k | 59 | 1232 / 441 |
+| s15_embankment_cars_close | 455 | 3.45 M | 415 / 2.91 M | 40 / 535 k | 59 | 1232 / 456 |
+| s16_bayards_cove | 485 | 3.88 M | 445 / 3.31 M | 40 / 562 k | 59 | 1236 / 484 |
+| m1_opening | 619 | 4.40 M | 584 / 3.50 M | 35 / 902 k | 62 | 1265 / 621 |
+| m2_opening | 667 | 4.07 M | 620 / 3.11 M | 47 / 953 k | 61 | 1249 / 658 |
+| m3_opening | 657 | 4.62 M | 617 / 3.69 M | 40 / 927 k | 67 | 1300 / 646 |
+| m4_opening | 473 | 3.85 M | 431 / 3.00 M | 42 / 849 k | 69 | 1280 / 471 |
+| m5_opening | 453 | 3.81 M | 414 / 2.87 M | 39 / 932 k | 70 | 1304 / 452 |
+| m6_opening | 447 | 4.08 M | 401 / 3.27 M | 46 / 802 k | 72 | 1288 / 439 |
 
 Per group, mean over the 14 views above (calls / triangles, by pass):
 
 | group | calls | triangles | main | shadow |
 |---|---|---|---|---|
-| dart-fixed/woodland | 85 | 1.40 M | 81 / 1.28 M | 4 / 122 k |
+| dart-fixed/woodland | 92 | 1.40 M | 89 / 1.28 M | 4 / 122 k |
 | dart-fixed/roofscape | 2 | 637 k | 1 / 319 k | 1 / 319 k |
 | dart-fixed/terrain | 72 | 584 k | 72 / 583 k | 0 / 658 |
 | dart-fixed/terrain-town | 38 | 182 k | 34 / 163 k | 4 / 19 k |
@@ -111,5 +109,5 @@ Per group, mean over the 14 views above (calls / triangles, by pass):
 | dart-fixed/quay-walls | 3 | 53 k | 2 / 27 k | 1 / 26 k |
 | dart-floating/moorings | 1 | 39 k | 1 / 39 k | – |
 
-Memory (first view): geometry 190.1 MB in 1568 geometries; textures 41.7 MB in 65.
-Game JavaScript per frame outside renderer.render (mean, software renderer): 8.7 ms.
+Memory (first view): geometry 190.3 MB in 1590 geometries; textures 41.7 MB in 65.
+Game JavaScript per frame outside renderer.render (mean, software renderer): 4.5 ms.

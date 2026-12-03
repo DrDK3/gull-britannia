@@ -1,7 +1,7 @@
 {
  "preset": "performance",
  "url": "http://127.0.0.1:5457/",
- "when": "2026-12-03T08:38:40.825Z",
+ "when": "2026-12-03T11:30:53.023Z",
  "views": {
   "s01_embankment_street": {
    "passes": {
@@ -13,8 +13,8 @@
     },
     "main": {
      "calls": 543,
-     "tris": 3272725,
-     "indices": 9818991,
+     "tris": 2969953,
+     "indices": 8910675,
      "objects": 581
     }
    },
@@ -137,8 +137,8 @@
       "tris": 6204
      },
      "main": {
-      "calls": 10,
-      "tris": 977788
+      "calls": 8,
+      "tris": 642396
      }
     },
     "dart-floating/pontoons": {
@@ -369,20 +369,20 @@
     },
     "dart-fixed/woodland/inst122": {
      "main": {
-      "calls": 10,
-      "tris": 103212
+      "calls": 8,
+      "tris": 77714
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 30,
-      "tris": 33110
+      "calls": 32,
+      "tris": 37708
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 32,
-      "tris": 295650
+      "calls": 34,
+      "tris": 349170
      }
     },
     "water": {
@@ -428,29 +428,29 @@
    "info": {
     "programs": 57,
     "memory": {
-     "geometries": 812,
+     "geometries": 806,
      "textures": 58
     },
-    "geometries": 1568,
-    "geometryMB": 190.1,
+    "geometries": 1590,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1198,
-    "casters": 743,
+    "submitted": 1220,
+    "casters": 765,
     "drawnMain": 581
    },
    "cpu": {
-    "frameMs": 11.8,
-    "jsOutsideRenderMs": 2.7,
-    "renderCallMs": 9.1,
+    "frameMs": 17,
+    "jsOutsideRenderMs": 7.7,
+    "renderCallMs": 9.3,
     "parts": {
-     "missionView.sync": 0.1,
-     "water.updateField": 0.7,
+     "missionView.sync": 0,
+     "water.updateField": 4,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1.1,
+     "dart.update": 2.5,
      "view.updateWaterMarks": 0
     }
    }
@@ -464,10 +464,10 @@
      "objects": 41
     },
     "main": {
-     "calls": 282,
-     "tris": 2802341,
-     "indices": 8407839,
-     "objects": 321
+     "calls": 291,
+     "tris": 2889219,
+     "indices": 8668473,
+     "objects": 330
     }
    },
    "groups": {
@@ -739,14 +739,14 @@
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 28,
-      "tris": 45166
+      "calls": 32,
+      "tris": 50534
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 28,
-      "tris": 455520
+      "calls": 33,
+      "tris": 537030
      }
     },
     "water": {
@@ -786,30 +786,30 @@
    "info": {
     "programs": 57,
     "memory": {
-     "geometries": 831,
+     "geometries": 840,
      "textures": 58
     },
-    "geometries": 1574,
-    "geometryMB": 190.2,
+    "geometries": 1590,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1204,
-    "casters": 749,
-    "drawnMain": 321
+    "submitted": 1220,
+    "casters": 765,
+    "drawnMain": 330
    },
    "cpu": {
-    "frameMs": 10.2,
-    "jsOutsideRenderMs": 4,
-    "renderCallMs": 6.2,
+    "frameMs": 19.5,
+    "jsOutsideRenderMs": 6.7,
+    "renderCallMs": 12.8,
     "parts": {
-     "missionView.sync": 0.4,
-     "water.updateField": 0.8,
+     "missionView.sync": 0,
+     "water.updateField": 0.9,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 2.1,
-     "view.updateWaterMarks": 0
+     "dart.update": 4.1,
+     "view.updateWaterMarks": 0.1
     }
    }
   },
@@ -822,10 +822,10 @@
      "objects": 45
     },
     "main": {
-     "calls": 415,
-     "tris": 3116351,
-     "indices": 9349869,
-     "objects": 454
+     "calls": 425,
+     "tris": 3204923,
+     "indices": 9615585,
+     "objects": 464
     }
    },
    "groups": {
@@ -1119,14 +1119,14 @@
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 28,
-      "tris": 45386
+      "calls": 33,
+      "tris": 52448
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 28,
-      "tris": 453840
+      "calls": 33,
+      "tris": 535350
      }
     },
     "water": {
@@ -1166,30 +1166,30 @@
    "info": {
     "programs": 57,
     "memory": {
-     "geometries": 840,
+     "geometries": 850,
      "textures": 58
     },
-    "geometries": 1574,
+    "geometries": 1590,
     "geometryMB": 190.2,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1204,
-    "casters": 749,
-    "drawnMain": 454
+    "submitted": 1220,
+    "casters": 765,
+    "drawnMain": 464
    },
    "cpu": {
-    "frameMs": 20.1,
-    "jsOutsideRenderMs": 4.1,
-    "renderCallMs": 16,
+    "frameMs": 21.6,
+    "jsOutsideRenderMs": 6.3,
+    "renderCallMs": 15.3,
     "parts": {
      "missionView.sync": 0.1,
-     "water.updateField": 0.9,
-     "sun.update": 0.1,
+     "water.updateField": 0.5,
+     "sun.update": 0,
      "water.update": 0,
-     "dart.update": 2.1,
-     "view.updateWaterMarks": 0
+     "dart.update": 1.2,
+     "view.updateWaterMarks": 0.1
     }
    }
   },
@@ -1202,10 +1202,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 400,
-     "tris": 3034002,
-     "indices": 9102822,
-     "objects": 428
+     "calls": 402,
+     "tris": 3045190,
+     "indices": 9136386,
+     "objects": 430
     }
    },
    "groups": {
@@ -1529,14 +1529,14 @@
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 23,
-      "tris": 24772
+      "calls": 24,
+      "tris": 26180
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 24,
-      "tris": 235800
+      "calls": 25,
+      "tris": 245580
      }
     },
     "water": {
@@ -1570,30 +1570,30 @@
    "info": {
     "programs": 58,
     "memory": {
-     "geometries": 964,
+     "geometries": 974,
      "textures": 58
     },
-    "geometries": 1580,
-    "geometryMB": 190.2,
+    "geometries": 1596,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1210,
-    "casters": 755,
-    "drawnMain": 428
+    "submitted": 1226,
+    "casters": 771,
+    "drawnMain": 430
    },
    "cpu": {
-    "frameMs": 32.6,
-    "jsOutsideRenderMs": 11.2,
-    "renderCallMs": 21.4,
+    "frameMs": 10.5,
+    "jsOutsideRenderMs": 2.4,
+    "renderCallMs": 8.1,
     "parts": {
-     "missionView.sync": 0.5,
+     "missionView.sync": 0.1,
      "water.updateField": 0,
-     "sun.update": 0.2,
+     "sun.update": 0,
      "water.update": 0,
-     "dart.update": 5.8,
-     "view.updateWaterMarks": 0.2
+     "dart.update": 1,
+     "view.updateWaterMarks": 0
     }
    }
   },
@@ -1606,10 +1606,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 681,
-     "tris": 3753155,
-     "indices": 11260281,
-     "objects": 716
+     "calls": 689,
+     "tris": 3686527,
+     "indices": 11060397,
+     "objects": 724
     }
    },
    "groups": {
@@ -1727,8 +1727,8 @@
       "tris": 6204
      },
      "main": {
-      "calls": 8,
-      "tris": 745608
+      "calls": 7,
+      "tris": 582424
      }
     },
     "dart-floating/pontoons": {
@@ -1917,20 +1917,20 @@
     },
     "dart-fixed/woodland/inst122": {
      "main": {
-      "calls": 6,
-      "tris": 65270
+      "calls": 5,
+      "tris": 50020
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 33,
-      "tris": 38918
+      "calls": 38,
+      "tris": 47674
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 32,
-      "tris": 370110
+      "calls": 37,
+      "tris": 473160
      }
     },
     "water": {
@@ -1982,29 +1982,29 @@
    "info": {
     "programs": 59,
     "memory": {
-     "geometries": 1228,
+     "geometries": 1240,
      "textures": 64
     },
-    "geometries": 1580,
-    "geometryMB": 190.2,
+    "geometries": 1604,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1210,
-    "casters": 755,
-    "drawnMain": 716
+    "submitted": 1234,
+    "casters": 779,
+    "drawnMain": 724
    },
    "cpu": {
-    "frameMs": 13.1,
-    "jsOutsideRenderMs": 3.1,
-    "renderCallMs": 10,
+    "frameMs": 9.1,
+    "jsOutsideRenderMs": 1.7,
+    "renderCallMs": 7.4,
     "parts": {
      "missionView.sync": 0,
-     "water.updateField": 0.3,
+     "water.updateField": 0.2,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1,
+     "dart.update": 0.9,
      "view.updateWaterMarks": 0
     }
    }
@@ -2018,10 +2018,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 397,
-     "tris": 2879372,
-     "indices": 8638932,
-     "objects": 435
+     "calls": 403,
+     "tris": 2941002,
+     "indices": 8823822,
+     "objects": 441
     }
    },
    "groups": {
@@ -2289,14 +2289,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 27,
-      "tris": 342510
+      "calls": 30,
+      "tris": 399630
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 26,
-      "tris": 28050
+      "calls": 29,
+      "tris": 32560
      }
     },
     "water": {
@@ -2330,29 +2330,29 @@
    "info": {
     "programs": 59,
     "memory": {
-     "geometries": 1252,
+     "geometries": 1261,
      "textures": 64
     },
-    "geometries": 1586,
-    "geometryMB": 190.2,
+    "geometries": 1602,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1216,
-    "casters": 761,
-    "drawnMain": 435
+    "submitted": 1232,
+    "casters": 777,
+    "drawnMain": 441
    },
    "cpu": {
-    "frameMs": 9.8,
-    "jsOutsideRenderMs": 2.1,
-    "renderCallMs": 7.7,
+    "frameMs": 8.9,
+    "jsOutsideRenderMs": 2.4,
+    "renderCallMs": 6.5,
     "parts": {
-     "missionView.sync": 0.1,
-     "water.updateField": 0.5,
+     "missionView.sync": 0,
+     "water.updateField": 0.8,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 0.9,
+     "dart.update": 0.8,
      "view.updateWaterMarks": 0.1
     }
    }
@@ -2366,10 +2366,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 411,
-     "tris": 2695002,
-     "indices": 8085822,
-     "objects": 452
+     "calls": 415,
+     "tris": 2910806,
+     "indices": 8733234,
+     "objects": 456
     }
    },
    "groups": {
@@ -2491,8 +2491,8 @@
       "tris": 6204
      },
      "main": {
-      "calls": 7,
-      "tris": 518504
+      "calls": 9,
+      "tris": 730568
      }
     },
     "dart-floating/pontoons": {
@@ -2693,20 +2693,20 @@
     },
     "dart-fixed/woodland/inst122": {
      "main": {
-      "calls": 6,
-      "tris": 48434
+      "calls": 8,
+      "tris": 70150
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
       "calls": 32,
-      "tris": 38698
+      "tris": 36982
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
       "calls": 34,
-      "tris": 365310
+      "tris": 349050
      }
     },
     "water": {
@@ -2746,30 +2746,30 @@
    "info": {
     "programs": 59,
     "memory": {
-     "geometries": 1260,
+     "geometries": 1272,
      "textures": 64
     },
-    "geometries": 1586,
-    "geometryMB": 190.2,
+    "geometries": 1602,
+    "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1216,
-    "casters": 761,
-    "drawnMain": 452
+    "submitted": 1232,
+    "casters": 777,
+    "drawnMain": 456
    },
    "cpu": {
-    "frameMs": 13.2,
-    "jsOutsideRenderMs": 3.6,
-    "renderCallMs": 9.6,
+    "frameMs": 14.2,
+    "jsOutsideRenderMs": 5.3,
+    "renderCallMs": 8.9,
     "parts": {
-     "missionView.sync": 0,
-     "water.updateField": 0.9,
+     "missionView.sync": 0.1,
+     "water.updateField": 0.4,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1.1,
-     "view.updateWaterMarks": 0
+     "dart.update": 2.3,
+     "view.updateWaterMarks": 1.9
     }
    }
   },
@@ -2782,10 +2782,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 437,
-     "tris": 3248012,
-     "indices": 9744852,
-     "objects": 476
+     "calls": 445,
+     "tris": 3314368,
+     "indices": 9943920,
+     "objects": 484
     }
    },
    "groups": {
@@ -3081,14 +3081,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 32,
-      "tris": 509010
+      "calls": 36,
+      "tris": 570240
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 31,
-      "tris": 50622
+      "calls": 35,
+      "tris": 55748
      }
     },
     "water": {
@@ -3128,29 +3128,29 @@
    "info": {
     "programs": 59,
     "memory": {
-     "geometries": 1252,
+     "geometries": 1266,
      "textures": 64
     },
-    "geometries": 1592,
+    "geometries": 1606,
     "geometryMB": 190.3,
     "textures": 65,
     "textureMB": 41.7
    },
    "cull": {
-    "submitted": 1222,
-    "casters": 767,
-    "drawnMain": 476
+    "submitted": 1236,
+    "casters": 781,
+    "drawnMain": 484
    },
    "cpu": {
-    "frameMs": 74.7,
-    "jsOutsideRenderMs": 43.4,
-    "renderCallMs": 31.3,
+    "frameMs": 19.2,
+    "jsOutsideRenderMs": 5.5,
+    "renderCallMs": 13.7,
     "parts": {
-     "missionView.sync": 0.1,
+     "missionView.sync": 0,
      "water.updateField": 0,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 40.8,
+     "dart.update": 4.7,
      "view.updateWaterMarks": 0
     }
    }
@@ -3164,10 +3164,10 @@
      "objects": 35
     },
     "main": {
-     "calls": 578,
-     "tris": 3444352,
-     "indices": 10333872,
-     "objects": 615
+     "calls": 584,
+     "tris": 3496346,
+     "indices": 10489854,
+     "objects": 621
     }
    },
    "groups": {
@@ -3291,8 +3291,8 @@
       "tris": 275232
      },
      "main": {
-      "calls": 7,
-      "tris": 582424
+      "calls": 8,
+      "tris": 577724
      }
     },
     "dart-fixed/woodland/inst122": {
@@ -3301,8 +3301,8 @@
       "tris": 32452
      },
      "main": {
-      "calls": 6,
-      "tris": 68320
+      "calls": 7,
+      "tris": 70028
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
@@ -3469,14 +3469,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 36,
-      "tris": 388620
+      "calls": 38,
+      "tris": 439470
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 34,
-      "tris": 38016
+      "calls": 36,
+      "tris": 42152
      }
     },
     "water": {
@@ -3516,29 +3516,29 @@
    "info": {
     "programs": 62,
     "memory": {
-     "geometries": 1273,
+     "geometries": 1285,
      "textures": 67
     },
-    "geometries": 1625,
-    "geometryMB": 195.3,
+    "geometries": 1639,
+    "geometryMB": 195.4,
     "textures": 66,
     "textureMB": 47.1
    },
    "cull": {
-    "submitted": 1251,
-    "casters": 786,
-    "drawnMain": 615
+    "submitted": 1265,
+    "casters": 800,
+    "drawnMain": 621
    },
    "cpu": {
-    "frameMs": 20.6,
-    "jsOutsideRenderMs": 3.1,
-    "renderCallMs": 17.5,
+    "frameMs": 9.2,
+    "jsOutsideRenderMs": 2.1,
+    "renderCallMs": 7.1,
     "parts": {
-     "missionView.sync": 0.9,
+     "missionView.sync": 0.4,
      "water.updateField": 0,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1.5,
+     "dart.update": 0.9,
      "view.updateWaterMarks": 0
     }
    }
@@ -3552,10 +3552,10 @@
      "objects": 47
     },
     "main": {
-     "calls": 618,
-     "tris": 3555926,
-     "indices": 10668594,
-     "objects": 656
+     "calls": 620,
+     "tris": 3112922,
+     "indices": 9339582,
+     "objects": 658
     }
    },
    "groups": {
@@ -3699,8 +3699,8 @@
       "tris": 275232
      },
      "main": {
-      "calls": 10,
-      "tris": 1021592
+      "calls": 7,
+      "tris": 528280
      }
     },
     "dart-fixed/woodland/inst122": {
@@ -3709,8 +3709,8 @@
       "tris": 32452
      },
      "main": {
-      "calls": 10,
-      "tris": 111386
+      "calls": 7,
+      "tris": 63074
      }
     },
     "dart-floating/pontoons": {
@@ -3947,14 +3947,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 34,
-      "tris": 359820
+      "calls": 38,
+      "tris": 448320
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 32,
-      "tris": 35992
+      "calls": 36,
+      "tris": 46112
      }
     },
     "water": {
@@ -3988,30 +3988,30 @@
    "info": {
     "programs": 61,
     "memory": {
-     "geometries": 1289,
+     "geometries": 1301,
      "textures": 68
     },
-    "geometries": 1608,
+    "geometries": 1626,
     "geometryMB": 199.1,
     "textures": 66,
     "textureMB": 47.1
    },
    "cull": {
-    "submitted": 1231,
-    "casters": 772,
-    "drawnMain": 656
+    "submitted": 1249,
+    "casters": 790,
+    "drawnMain": 658
    },
    "cpu": {
-    "frameMs": 12.9,
-    "jsOutsideRenderMs": 2.9,
-    "renderCallMs": 10,
+    "frameMs": 12.5,
+    "jsOutsideRenderMs": 4.7,
+    "renderCallMs": 7.8,
     "parts": {
-     "missionView.sync": 0.7,
-     "water.updateField": 0.9,
-     "sun.update": 0.1,
+     "missionView.sync": 0.5,
+     "water.updateField": 0.7,
+     "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1,
-     "view.updateWaterMarks": 0
+     "dart.update": 2.1,
+     "view.updateWaterMarks": 0.8
     }
    }
   },
@@ -4024,10 +4024,10 @@
      "objects": 40
     },
     "main": {
-     "calls": 613,
-     "tris": 3646692,
-     "indices": 10940892,
-     "objects": 642
+     "calls": 617,
+     "tris": 3690048,
+     "indices": 11070960,
+     "objects": 646
     }
    },
    "groups": {
@@ -4345,14 +4345,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 32,
-      "tris": 427800
+      "calls": 34,
+      "tris": 468120
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 31,
-      "tris": 37444
+      "calls": 33,
+      "tris": 40480
      }
     },
     "water": {
@@ -4392,30 +4392,30 @@
    "info": {
     "programs": 67,
     "memory": {
-     "geometries": 1323,
+     "geometries": 1343,
      "textures": 74
     },
-    "geometries": 1686,
+    "geometries": 1700,
     "geometryMB": 205.7,
     "textures": 70,
     "textureMB": 47.1
    },
    "cull": {
-    "submitted": 1286,
-    "casters": 803,
-    "drawnMain": 642
+    "submitted": 1300,
+    "casters": 817,
+    "drawnMain": 646
    },
    "cpu": {
-    "frameMs": 25.5,
-    "jsOutsideRenderMs": 6.8,
-    "renderCallMs": 18.7,
+    "frameMs": 17,
+    "jsOutsideRenderMs": 5.2,
+    "renderCallMs": 11.8,
     "parts": {
-     "missionView.sync": 1.1,
-     "water.updateField": 2.7,
+     "missionView.sync": 0.8,
+     "water.updateField": 1.2,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1.8,
-     "view.updateWaterMarks": 0.2
+     "dart.update": 1.3,
+     "view.updateWaterMarks": 0
     }
    }
   },
@@ -4428,10 +4428,10 @@
      "objects": 43
     },
     "main": {
-     "calls": 419,
-     "tris": 2962008,
-     "indices": 8886840,
-     "objects": 459
+     "calls": 431,
+     "tris": 2995798,
+     "indices": 8988210,
+     "objects": 471
     }
    },
    "groups": {
@@ -4707,14 +4707,14 @@
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 30,
-      "tris": 35816
+      "calls": 36,
+      "tris": 39006
      }
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 31,
-      "tris": 333570
+      "calls": 37,
+      "tris": 364170
      }
     },
     "water": {
@@ -4748,30 +4748,30 @@
    "info": {
     "programs": 69,
     "memory": {
-     "geometries": 1262,
+     "geometries": 1286,
      "textures": 74
     },
-    "geometries": 1625,
-    "geometryMB": 203.2,
+    "geometries": 1667,
+    "geometryMB": 203.4,
     "textures": 68,
     "textureMB": 63.1
    },
    "cull": {
-    "submitted": 1238,
-    "casters": 758,
-    "drawnMain": 459
+    "submitted": 1280,
+    "casters": 800,
+    "drawnMain": 471
    },
    "cpu": {
-    "frameMs": 44.1,
-    "jsOutsideRenderMs": 27.6,
-    "renderCallMs": 16.5,
+    "frameMs": 11.1,
+    "jsOutsideRenderMs": 2.8,
+    "renderCallMs": 8.3,
     "parts": {
-     "missionView.sync": 0.6,
-     "water.updateField": 1.1,
+     "missionView.sync": 0.4,
+     "water.updateField": 1,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 25.1,
-     "view.updateWaterMarks": 0.1
+     "dart.update": 0.9,
+     "view.updateWaterMarks": 0.2
     }
    }
   },
@@ -4784,10 +4784,10 @@
      "objects": 39
     },
     "main": {
-     "calls": 398,
-     "tris": 2891769,
-     "indices": 8676123,
-     "objects": 436
+     "calls": 414,
+     "tris": 2874699,
+     "indices": 8624913,
+     "objects": 452
     }
    },
    "groups": {
@@ -4911,8 +4911,8 @@
       "tris": 278616
      },
      "main": {
-      "calls": 8,
-      "tris": 698608
+      "calls": 7,
+      "tris": 636380
      }
     },
     "dart-fixed/woodland/inst122": {
@@ -4921,8 +4921,8 @@
       "tris": 33428
      },
      "main": {
-      "calls": 8,
-      "tris": 67954
+      "calls": 7,
+      "tris": 62342
      }
     },
     "dart-floating/traffic/vessel-floating-bridge": {
@@ -5045,16 +5045,16 @@
       "unculled": 3
      }
     },
-    "dart-fixed/woodland/inst30": {
-     "main": {
-      "calls": 26,
-      "tris": 247920
-     }
-    },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 25,
-      "tris": 25454
+      "calls": 34,
+      "tris": 30294
+     }
+    },
+    "dart-fixed/woodland/inst30": {
+     "main": {
+      "calls": 35,
+      "tris": 293850
      }
     },
     "water": {
@@ -5088,30 +5088,30 @@
    "info": {
     "programs": 70,
     "memory": {
-     "geometries": 1281,
+     "geometries": 1309,
      "textures": 76
     },
-    "geometries": 1643,
-    "geometryMB": 198.3,
+    "geometries": 1685,
+    "geometryMB": 198.5,
     "textures": 68,
     "textureMB": 52.7
    },
    "cull": {
-    "submitted": 1262,
-    "casters": 783,
-    "drawnMain": 436
+    "submitted": 1304,
+    "casters": 825,
+    "drawnMain": 452
    },
    "cpu": {
-    "frameMs": 11.3,
-    "jsOutsideRenderMs": 3.1,
-    "renderCallMs": 8.2,
+    "frameMs": 13.3,
+    "jsOutsideRenderMs": 2.2,
+    "renderCallMs": 11.1,
     "parts": {
-     "missionView.sync": 0.6,
-     "water.updateField": 0.9,
+     "missionView.sync": 0.4,
+     "water.updateField": 0.1,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 0.9,
-     "view.updateWaterMarks": 0
+     "dart.update": 1.1,
+     "view.updateWaterMarks": 0.1
     }
    }
   },
@@ -5124,10 +5124,10 @@
      "objects": 46
     },
     "main": {
-     "calls": 381,
-     "tris": 3085642,
-     "indices": 9257742,
-     "objects": 419
+     "calls": 401,
+     "tris": 3274338,
+     "indices": 9823830,
+     "objects": 439
     }
    },
    "groups": {
@@ -5411,14 +5411,14 @@
     },
     "dart-fixed/woodland/inst30": {
      "main": {
-      "calls": 31,
-      "tris": 546780
+      "calls": 41,
+      "tris": 719790
      }
     },
     "dart-fixed/woodland/inst22": {
      "main": {
-      "calls": 31,
-      "tris": 49698
+      "calls": 41,
+      "tris": 65384
      }
     },
     "water": {
@@ -5458,29 +5458,29 @@
    "info": {
     "programs": 72,
     "memory": {
-     "geometries": 1276,
+     "geometries": 1310,
      "textures": 80
     },
-    "geometries": 1667,
-    "geometryMB": 209.3,
+    "geometries": 1697,
+    "geometryMB": 209.4,
     "textures": 69,
     "textureMB": 68.4
    },
    "cull": {
-    "submitted": 1258,
-    "casters": 782,
-    "drawnMain": 419
+    "submitted": 1288,
+    "casters": 812,
+    "drawnMain": 439
    },
    "cpu": {
-    "frameMs": 16.6,
-    "jsOutsideRenderMs": 4.6,
-    "renderCallMs": 12,
+    "frameMs": 20.5,
+    "jsOutsideRenderMs": 8.7,
+    "renderCallMs": 11.8,
     "parts": {
-     "missionView.sync": 0.7,
-     "water.updateField": 1.9,
+     "missionView.sync": 2,
+     "water.updateField": 2.1,
      "sun.update": 0,
      "water.update": 0,
-     "dart.update": 1.4,
+     "dart.update": 1.7,
      "view.updateWaterMarks": 0
     }
    }

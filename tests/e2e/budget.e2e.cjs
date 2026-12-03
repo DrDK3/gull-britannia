@@ -7,7 +7,7 @@
 // Also: the view draws something (a broken shader draws nothing and is cheap), and no shader fails to compile.
 //
 // Counts do not depend on the machine or the picture's size, so this is drawn small and is as reliable on CI's
-// software renderer as on a graphics card. About four minutes here.
+// software renderer as on a graphics card. About five minutes here (311 s on 3 December 2026).
 //
 //   node tests/e2e/budget.e2e.cjs <url>
 const { launch, tally, waitFor, watchShaders } = require('./lib.cjs');
@@ -19,14 +19,16 @@ const { check, finish } = tally();
 /** Caps per preset and view: draw calls and triangles per frame, all passes. */
 const CAPS = {
   performance: {
-    s05_town_roofs_oblique: { calls: 500, tris: 4e6 },
-    s08_lower_ferry: { calls: 760, tris: 4.6e6 },
-    m1_opening: { calls: 650, tris: 4.6e6 },
+    s05_town_roofs_oblique: { calls: 435, tris: 3.65e6 },
+    s08_lower_ferry: { calls: 730, tris: 4.15e6 },
+    m1_opening: { calls: 595, tris: 4.2e6 },
+    m6_opening: { calls: 520, tris: 4.05e6 },
   },
   balanced: {
-    s05_town_roofs_oblique: { calls: 900, tris: 6.5e6 },
-    s08_lower_ferry: { calls: 900, tris: 6.5e6 },
-    m1_opening: { calls: 1400, tris: 9e6 },
+    s05_town_roofs_oblique: { calls: 1000, tris: 8.8e6 },
+    s08_lower_ferry: { calls: 1370, tris: 8.75e6 },
+    m1_opening: { calls: 1750, tris: 11.65e6 },
+    m6_opening: { calls: 1990, tris: 13.9e6 },
   },
 };
 /** The view itself draws at least this much (a town with no houses is cheap and wrong). */

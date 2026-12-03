@@ -1,0 +1,16 @@
+m1_opening.png                       mean 0.003/0.002/0.002  max 1/1/1  >24: 0 px (0%)
+m2_opening.png                       mean 0.005/0.002/0  max 1/1/1  >24: 0 px (0%)
+m3_opening.png                       mean 0/0/0  max 0/0/0  >24: 0 px (0%)
+m4_opening.png                       mean 0.009/0.007/0.006  max 8/8/4  >24: 0 px (0%)
+m5_opening.png                       mean 0/0/0  max 6/4/4  >24: 0 px (0%)
+m6_opening.png                       mean 0.009/0.006/0.003  max 1/1/1  >24: 0 px (0%)
+s01_embankment_street.png            mean 0.001/0.001/0  max 4/9/1  >24: 0 px (0%)
+s02_boat_float.png                   mean 0.001/0.001/0  max 1/1/1  >24: 0 px (0%)
+s05_town_roofs_oblique.png           mean 0.001/0.001/0.001  max 13/6/7  >24: 0 px (0%)
+s06_kingswear_station.png            mean 0.001/0.001/0  max 1/1/1  >24: 0 px (0%)
+s08_lower_ferry.png                  mean 0.004/0.002/0.003  max 1/1/1  >24: 0 px (0%)
+s11_trots_midriver.png               mean 0.007/0.002/0.003  max 5/10/1  >24: 0 px (0%)
+s15_embankment_cars_close.png        mean 0/0/0  max 0/0/0  >24: 0 px (0%)
+s16_bayards_cove.png                 mean 0.002/0.001/0.001  max 1/1/1  >24: 0 px (0%)
+
+[exited with code 0]
