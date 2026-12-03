@@ -229,7 +229,7 @@ export const M1_STORY: FileStory = {
       calm: [
         'Saturday. I am off duty. I am watching you anyway.',
         'I am off duty. He is not. That is the arrangement.',
-        'Lapin. The kerb. Not the cat.',
+        'Lapin. The kerb. Not the motorcycle.',
         'Thirty-first of thirty-one in the District. We are consistent.',
         'Whitewash for a Marshal. In my day we whitewashed the coal.',
       ],
@@ -364,7 +364,7 @@ export const M1_STORY: FileStory = {
   ],
 
   borovskyFile: 'Reassigned to latrine duty, South Embankment, pending enquiry into ‘the gull matter’.',
-  sectionOrders: 'Pte Lapin: kerbs, Bayard’s Cove, whitewashed; also one step and one cat (not ordered). Pte Borovsky: to latrines, pending enquiry. District Return: thirty-first of thirty-one.',
+  sectionOrders: 'Pte Lapin: kerbs, Bayard’s Cove, whitewashed; also one step and one motorcycle (the courier’s; not ordered). Pte Borovsky: to latrines, pending enquiry. District Return: thirty-first of thirty-one.',
   pot: 'One mackerel, whole. No note.',
   mothersNote: '‘Adequate’ struck out. ‘Satisfactory.’',
   garrisonNote: 'A large, insolent gull.',

@@ -121,7 +121,7 @@ This list is made from the story data itself: base `4872589` against HEAD, every
 - pool calm · **dunayev**: Starshina. Off duty. Watching anyway. Correct.
 - pool calm · **filin**: Saturday. I am off duty. I am watching you anyway.
 - pool calm · **filin**: I am off duty. He is not. That is the arrangement.
-- pool calm · **filin**: Lapin. The kerb. Not the cat.
+- pool calm · **filin**: Lapin. The kerb. Not the motorcycle.
 - pool calm · **filin**: Thirty-first of thirty-one in the District. We are consistent.
 - pool calm · **filin**: Whitewash for a Marshal. In my day we whitewashed the coal.
 - pool suspicious · **filin**: Hm. That is not a gull. That is a gull with ideas.
@@ -150,7 +150,7 @@ This list is made from the story data itself: base `4872589` against HEAD, every
 - intercept: 13.43 Reported to Starshina Filin (off duty). Starshina said: ‘Write it down, then.’
 - intercept alt[1]: 13.36 Starshina Filin (off duty) observed the pursuit. Declined to join it.
 - citation m1.passed_out "Passed Out": Completed basic training under Gristle without once landing on his face. Gristle’s report reads, in full: ‘Just.’
-- sectionOrders: Pte Lapin: kerbs, Bayard’s Cove, whitewashed; also one step and one cat (not ordered). Pte Borovsky: to latrines, pending enquiry. District Return: thirty-first of thirty-one.
+- sectionOrders: Pte Lapin: kerbs, Bayard’s Cove, whitewashed; also one step and one motorcycle (the courier’s; not ordered). Pte Borovsky: to latrines, pending enquiry. District Return: thirty-first of thirty-one.
 
 ### m2
 
@@ -365,7 +365,7 @@ This list is made from the story data itself: base `4872589` against HEAD, every
 
 - beat m6.filin · **mother**: Their sergeant-major is back from Exeter, and on the pontoon. He will have been told about you. He doesn’t look it.
 - beat m6.salute (bubble) · **filin**: Section. …As you were.
-- beat m6.salute · **mother**: I’m told a sergeant-major on the pontoon has saluted a gull. I shan’t ask which.
+- beat m6.salute · **mother**: I’m told a sergeant-major on the pontoon has saluted a gull. I shan’t ask which gull.
 - beat m6.verse (bubble) · **dunayev**: Kulik. Verse forty-one. …Permitted.
 - beat m6.verse (bubble) · **kulik**: Oh, the ferry’s at the pontoon, and Borovsky’s going home…
 - beat m6.verse (bubble) · **filin**: Not that one, Kulik. …Go on, then.

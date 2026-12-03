@@ -83,7 +83,7 @@ export const M6_STORY: FileStory = {
     {
       id: 'm6.salute',
       when: 'Straight after the warrant is given: the Starshina salutes something on the rail.',
-      lines: [aloud('filin', 'Section. …As you were.'), say('mother', 'I’m told a sergeant-major on the pontoon has saluted a gull. I shan’t ask which.', 'flavour')],
+      lines: [aloud('filin', 'Section. …As you were.'), say('mother', 'I’m told a sergeant-major on the pontoon has saluted a gull. I shan’t ask which gull.', 'flavour')],
     },
     {
       id: 'm6.verse',
