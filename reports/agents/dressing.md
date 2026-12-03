@@ -134,3 +134,39 @@ None of these is in the collision grids now, so the gull flies through them:
 | Deckchairs | rings of radius 7.5 to 12.5 m round the bandstand (−305.8, 451.8) |
 
 The sentry box roofs would make good perches.
+
+## Round 2 (after the merge at 0aa087f)
+
+Pictures at 960×540, before and after: `docs/screenshots/1967/dressing/round2/`. No `program not valid` or `Shader Error` appeared in either shoot log. Type check and lint are clean (the only lint error was in a scratch file, now deleted), and `npm test` passes 607/607. The dressing suites are 22 tests across three files.
+
+1. **Nothing on glass.** `plan.ts` now models where the facade shader draws windows and doors (`openings`): sash windows in the middle of each 3 m bay, gable ends split at the ridge, landmark window styles, and a whole wall blocked if `dart.ts` may give the building a shopfront (`mayHaveShopfront`). Cases, bills, plates and flag brackets go on the nearest blank pier, without overlapping each other. Five anchors in the shopping streets had no pier within reach: three moved to Victoria Road, one to the Cinema's side wall, and the fifth (a ration poster) is dropped. A test checks every wall piece against the window model and fails if one sits on a shopfront. Pictures: `guildhall_case_after.jpg`, `market_case_after.jpg`. The Cinema's name board sits as a fascia in the band between the ground floor and first floor windows, so it does cross bays.
+2. **No shopfronts on civic buildings or public houses.** `src/render/dressing/civic.ts` `notAShop(name)` covers the Guildhall, clubs, inns, arms, hotels, the ten named public houses, cottages, courts, offices, stores, castles and the Newcomen Engine. Shops whose names merely contain one of those words stay shops ("Compass Office Shop", "Castle Tea Room"). It is applied to both `shop` and `shopFront` in `dart.ts` (two lines marked `// Gull Britannia:`). This is shader only, so no bake is needed. No names are painted on these buildings. Pictures: `guildhall_before/after.jpg` (the HAIRDRESSER shopfront has gone; plain sashes now), and `market_inn_before/after.jpg` (Market House Inn: the NEWSAGENT front has gone).
+3. **Flags fly with the wind.** The garrison's flags on staffs (the College, the Lower Ferry and Kingswear) are one CPU-moved mesh, `dressing-flags`, built like the club's flags. Each flies downwind in the true wind where it stands, droops in a calm, and swings and ripples as it flutters. The Guildhall's wall flag ripples on its fixed staff. Reduced motion keeps the direction and cuts the flutter, using `flagMotion.ts`, as the other flags do. Banners are unchanged. In `dart.ts`, a field and one line in `update()` are marked `// Gull Britannia:`.
+4. **Solid sentry boxes and barriers.** These now go in a sibling group, `dressing-solid`, which is not in SKIP:
+   - the three sentry boxes, which now have flat lids, 1.46 m square;
+   - the barriers, whose booms now lean back from the road;
+   - the loudspeaker poles;
+   - the Kingswear gateway's two poles (its cloth and cords stay in `dressing`).
+
+   Everything else stays in `dressing`. I did not bake and committed no grids. The Kingswear box is now on the quay across the road from the slip, at 3.96 m (it was at 1.6 m). The North Embankment box moved 4 m to keep clear of the cottage wall. Tests check that:
+   - each lid is level (the ground under its corners varies by less than 0.4 m), no wall is within 1 m of the lid, and the box stands above 2.0 m;
+   - each box keeps more than 1.5 m (in fact more than 12 m) from every guard, perch, item and drop of every file;
+   - no barrier post, boom tip, loudspeaker pole or gateway pole stands on a carriageway or within 1.5 m of any guard's round.
+
+   Cost: about 3.5k triangles (high preset) and 1 more draw call; the flags add 1 more. In total the dressing now draws 4 calls where it drew 2.
+5. **Cinema bills.** All five go on The Cinema, a test checks it, and the name board sits as a fascia. TEA FOR FORTY and THE THIRD CARBON are on the 134° front; NIGHT FERRY and the times are on the 44° face; lights out is on the side wall. Pictures: `cinema_front_after.jpg`, `cinema_side_after.jpg`.
+
+**Perches to check from the chase camera after the bake** (m east, m north; heights in m ODN):
+
+| Piece | Position | Ground | Top |
+| --- | --- | --- | --- |
+| Sentry box, Lower Ferry (Dartmouth), faces 0° | (-298.6, 97.5) | 2.22 | lid 4.62 |
+| Sentry box, Kingswear quay, faces 262° | (14.5, 75.0) | 3.96 | lid 6.36 |
+| Sentry box, North Embankment, faces 142° | (-265.0, 738.5) | 3.17 | lid 5.57 |
+| Barrier | (-291.0, 108.0) | 2.41 | boom 8.63 |
+| Barrier | (11.0, 79.0) | 3.73 | boom 9.95 |
+| Barrier | (-264.4, 729.2) | 3.47 | boom 9.70 |
+| Loudspeaker poles | (-287.0, 108.5), (-266.0, 744.0), (-292.0, 232.0), (-478.2, 400.0) | | ground + 6.5 |
+| Kingswear gateway poles | (6.5, 65.1) and (8.5, 72.9) | 3.28 | 11.0 |
+
+**Still to do or decide.** Seen edge-on, the Lower Ferry flag is a thin red line, because it is flying across the camera. I did not take a picture of a gull on a box lid: that needs the bake first.
