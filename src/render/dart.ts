@@ -3,6 +3,7 @@ import { buildBayardsCoveFort } from './bayards';
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { treelessAt } from './layout67/plan'; // handoff: (layout)
+import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -614,6 +615,9 @@ export class DartScene {
       const ring = bData.r;
       if (ring.length < 3) return;
       if (cover.inside(idx)) return;
+      // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
+      // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).
+      const num = bData.k ?? idx;
       // A landmark may correct the data's heights where photographs show them wrong (src/render/landmarks.ts).
       const spec = landmarkFor(ring);
       const hSpec = spec?.heights;
@@ -644,12 +648,12 @@ export class DartScene {
       const look: Look | undefined = spec ?? (noss ? NOSS.look : church || chapel ? { walls: 0x8a8378, roof: 0x3d4148, win: WIN.tall, shape: 'g' } : undefined);
       const landmark = !!look;
       // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
-      const choice = look ? undefined : facadeFor(idx, { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage' });
+      const choice = look ? undefined : facadeFor(num, { storeys: (b.t - b.b) / STOREY_M, shop, garage: b.c === 'garage' });
       const wall = look ? (lin(look.walls).map((c) => c * 0.72) as [number, number, number]) : choice!.wall;
       const roof = look ? lin(look.roof) : choice!.roof;
       // Windows (the integer part is the style, src/render/landmarks.ts WIN; the fraction seeds which are lit).
       const style = look ? look.win : b.c === 'garage' ? WIN.none : WIN.sash;
-      const winFlag = style === WIN.none ? 0 : style + ((idx * 37) % 97) / 100;
+      const winFlag = style === WIN.none ? 0 : style + ((num * 37) % 97) / 100;
       // Roof overrides: a gable along the long axis (churches, chapels: low walls, steep roof, the data's top
       // kept for a tower), flat (castles, modern buildings), or slopes round a flat top (BRNC's ranges).
       const ccwRing = (() => {
@@ -713,8 +717,8 @@ export class DartScene {
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
       // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
-      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(idx, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
-      const trade = shopFront ? 1 + Math.floor(hash01(idx, 43) * TRADES.length) : 0;
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
+      const trade = shopFront ? 1 + Math.floor(hash01(num, 43) * TRADES.length) : 0;
       // Dressings (quoins, string courses, a rusticated ground floor) on the street fronts, or on every wall of a
       // building without one.
       const dressings = FLAG.quoins | FLAG.strings | FLAG.rustic;
@@ -735,7 +739,7 @@ export class DartScene {
         let flags = 0;
         let wallStyle = winFlag;
         if (choice) {
-          const side = gable || (!street && fit.main >= 0 && hash01(idx, 50 + edge) < 0.35);
+          const side = gable || (!street && fit.main >= 0 && hash01(num, 50 + edge) < 0.35);
           colour = side ? choice.side.wall : choice.wall;
           finish = side ? choice.side.finish : choice.finish;
           if (!street && finish === FINISH.stucco) finish = FINISH.paint;
@@ -759,8 +763,8 @@ export class DartScene {
           const ok = doorBays(profile, len, datum, eaves);
           const first = Math.floor(u0 / WINDOW_BAY_M);
           const odds = street ? 0.45 : 0.14;
-          let chosen = ok.filter((k) => hash01(idx * 131 + edge, k) < odds);
-          if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(idx, edge) * ok.length)]!];
+          let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
+          if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];
           for (const k of chosen) if (k + first + 1 >= 0 && k + first + 1 < 23) doors += 2 ** (k + first + 1);
         }
         const zTop = Math.max(0.5, eaves - datum) * storeyScale;
@@ -819,9 +823,9 @@ export class DartScene {
       };
       /** A chimney stack (render or stone, E), with its cap, flashing, pots and perhaps an aerial. */
       let stacks = 0;
-      const stackColour = choice && choice.finish !== FINISH.rubble && hash01(idx, 60) < 0.6 ? choice.wall : STONE;
+      const stackColour = choice && choice.finish !== FINISH.rubble && hash01(num, 60) < 0.6 ? choice.wall : STONE;
       const chimney = (p: [number, number], along: [number, number], foot: number, top: number) => {
-        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(idx, 61 + stacks), stackColour, idx * 7 + stacks);
+        roofscape.stack(p, along, foot, top, 0.3, 0.45 + 0.2 * hash01(num, 61 + stacks), stackColour, num * 7 + stacks);
         stacks++;
       };
 
@@ -892,7 +896,7 @@ export class DartScene {
           const span = Math.hypot(r1.p[0] - r0.p[0], r1.p[1] - r0.p[1]);
           if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
-            const ends = [r0, r1].filter((x, k) => party(x.edge) || (!flags.includes('1') && k === idx % 2));
+            const ends = [r0, r1].filter((x, k) => party(x.edge) || (!flags.includes('1') && k === num % 2));
             for (const x of ends) {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
@@ -990,6 +994,8 @@ export class DartScene {
           buildings: this.input.features?.buildings.map((b) => b.r),
         }).group,
       );
+      // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
+      this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
       this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
       this.fixed.add(this.dressing.group, this.dressing.solid);

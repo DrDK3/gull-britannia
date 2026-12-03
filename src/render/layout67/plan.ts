@@ -11,6 +11,8 @@
  * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club.
  */
 
+import { SANDQUAY_AREA } from '../sandquay67/plan'; // Gull Britannia: (sandquay)
+
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
 
@@ -29,6 +31,12 @@ export interface Area {
   buildings?: boolean;
   /** Remove today's minor roads that lie mostly inside (default true). */
   roads?: boolean;
+  /**
+   * An area drawn after the town's looks were settled: the buildings it removes still take their number, so every
+   * other house keeps its front, its shop and its chimneys (src/gull/view/era1967.ts features1967). Set it on any
+   * area added from now on.
+   */
+  keepNumbers?: boolean;
 }
 
 export const AREAS: readonly Area[] = [
@@ -143,6 +151,18 @@ export const AREAS: readonly Area[] = [
     was: "the railway's wharf, from the station to the goods yard: coal for ships' bunkers and for Torquay gas works was landed here; closed to freight on 4 May 1964",
     source: 'Wikipedia, Kingswear railway station (wharf, goods shed on the river side of the train shed, sidings on reclaimed land); Wikipedia, Dartmouth and Torbay Railway (the coal wharf); docs/1967/ground.md',
     confidence: 'medium',
+  },
+  {
+    // handoff: (sandquay) Sandquay's yard (src/render/sandquay67/): today's terrace of houses (2003-06) and the hotel's
+    // later block between it and the road go; the yard's own ground, hotel and sheds are drawn there instead.
+    id: 'sandquay',
+    ring: SANDQUAY_AREA,
+    ground: 'tarmac',
+    was: "Dart Marina, Philip & Son's old yard made a yacht marina (1965): the hotel of 1961, sheds, slipways and a hard for laid-up boats",
+    source: 'dartmarina.com/history (full page); Devon Historic Coastal and Market Towns Survey; OS 1:10,560 sheet, about 1960 (NLS tiles); docs/1967/sandquay.md',
+    confidence: 'medium',
+    roads: false,
+    keepNumbers: true,
   },
 ];
 

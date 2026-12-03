@@ -16,7 +16,7 @@ export interface DartFeatures {
    * f flat), eaves height (m ODN) and ridge bearing (deg) for pitched roofs, party walls (a 0/1 flag per edge),
    * floors (when the data has them). Older data has none of the roof fields (flat roofs).
    */
-  buildings: { b: number; t: number; r: [number, number][]; n: string | null; c: string | null; s?: 'g' | 'h' | 'f'; e?: number; d?: number; w?: string; f?: number }[];
+  buildings: { b: number; t: number; r: [number, number][]; n: string | null; c: string | null; s?: 'g' | 'h' | 'f'; e?: number; d?: number; w?: string; f?: number; k?: number }[]; // Gull Britannia: k, the number that seeds the building's look (its place in the list if absent)
   /** Piers: a centre line and width, or an outline; a floating one may name its gangway (shore and pontoon ends, e, n). */
   piers: ({ name: string | null; floating: boolean; gangway?: { shore: [number, number]; pontoon: [number, number] } } & ({ line: [number, number][]; width: number } | { poly: [number, number][] }))[];
   mooringAreas: { name: string; ring: [number, number][] }[];

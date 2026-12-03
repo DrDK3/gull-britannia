@@ -25,6 +25,7 @@ TypeScript 6, three.js 0.186, React 19, Vite 8, Vitest 5, Playwright, ESLint 10.
 | `npm run build` | Type check, then the static site into `dist/` |
 | `npm run e2e` | Serves `dist/` and runs every browser suite in `tests/e2e/` (about half an hour here, one after another; add `-- --only layout` for one) |
 | `npm run bake:collision` | Rebuilds the collision grids; needed after any change to fixed scenery (build, bake, build) |
+| `npm run bake:diff` | Where the bake changed the grids since the last commit, by 20 m square (`-- main` for another ref). Expect changes only where you worked |
 | `node tools/shoot.cjs <url> <outdir> <steps.json>` | Screenshots with real input; read its header |
 | `node tools/measure-load.cjs <url> 3` | Load time to the title screen |
 | `node tools/budget.cjs <url> <out.json> balanced s05_town_roofs_oblique` | A frame's draw calls and triangles per pass and per scene group at fixed views (`performance` for the other preset; views in `tools/budget/views.cjs`); `tools/budget-table.cjs` compares two runs. The `budget` e2e suite caps them: read docs/perf/budget-after.md before raising a cap |
@@ -52,7 +53,7 @@ The simulation runs at a fixed 60 Hz; the view draws between steps. A mission qu
 
 - **Chromium.** This Playwright has no browser of its own here; the tools fall back to `/opt/pw-browsers/chromium`. Never run `playwright install`.
 - **Software rendering is slow.** A frame of the full town takes about a second at 1280×720; a screenshot can take a minute or two. Iterate at `W=640 H=360`. The machine has four cores and other agents share them: do not run two browsers at once, and prefer unit tests.
-- **CI is your second machine.** Every pushed branch runs type check, lint, tests and build, then each browser suite as its own job on GitHub, side by side: about 10 minutes in all, no suite over 8. Keep each suite under 15 minutes (the job's limit is 30); a suite that grows past that is split, and an axe scan goes through `scanner()` in `tests/e2e/lib.cjs`, which holds the picture still. Check it with `gh api "repos/DrDK3/gull-britannia/actions/runs?branch=<branch>&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"'`. `gh` GraphQL commands (`gh pr`, `gh issue`) do not work here; use `gh api`.
+- **CI is your second machine.** Every pushed branch runs type check, lint, tests and build, then each browser suite as its own job on GitHub, side by side: about 15 minutes in all. Most suites take 2 to 8 minutes; the four accessibility suites (`a11y`, `a11yends`, `a11yfiles`, `a11ylast`) take 5 to 14, and the same suite can take 6 on one machine and 14 on the next. Keep each suite under 15 minutes (the job's limit is 30), and build at most one file in a suite; a suite that grows past that is split, and an axe scan goes through `scanner()` in `tests/e2e/lib.cjs`, which holds the picture still. Check it with `gh api "repos/DrDK3/gull-britannia/actions/runs?branch=<branch>&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"'`. `gh` GraphQL commands (`gh pr`, `gh issue`) do not work here; use `gh api`.
 - **Nothing may animate on the loading screen.** A moving bar took the load from 9 s to 17 s on a software renderer.
 - **Fixed scenery changed? Bake.** The gull collides with baked grids in `public/geo/collision-*`. If buildings, quays or trees move, run build, `bake:collision`, build, and re-check perches.
 - **Messages run on the frame clock.** When a script steps the game (`game.frozen = true`), toasts and radio lines do not advance.
@@ -60,6 +61,7 @@ The simulation runs at a fixed 60 Hz; the view draws between steps. A mission qu
 - **Vendored code has its own lint rules** (`src/sim` must stay pure).
 - **A shader that does not compile fails silently.** Its meshes are simply not drawn (a town with no houses) and the page only warns "program not valid". GLSL ES 3 reserves ordinary words (`patch`, `sample`, `filter`, `input`, `output`, `common`, `active`): do not name a variable so. Look at a picture after any shader edit; the browser suites now fail on that warning (`watchShaders` in `tests/e2e/lib.cjs`).
 - **The built game is served at the root.** `npx vite preview --port <yours>` and open `http://127.0.0.1:<port>/`. Under `/gull-britannia/` the page loads but its scripts do not, and it sits on "Opening the file…" for ever.
+- **A building's look is seeded by its number.** Fronts, shops and chimneys come from `k` (set in `features1967`), and the baked roofs under the perches follow the chimneys. A new rule that takes one of today's buildings out must not renumber the rest: mark its area `keepNumbers` (`src/render/layout67/plan.ts`). `tests/gull/sandquay67.test.ts` pins the count; after a bake, run `npm run bake:diff` and expect changes only where you worked.
 - **After a bake, run `npm test` again.** The wind reads the baked roofs, so the scripted flights in `tests/gull/m*pilot.ts` shift with them.
 
 ## Working in parallel

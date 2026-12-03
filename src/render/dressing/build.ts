@@ -20,7 +20,7 @@ import { FACES, faceById, type Face } from './texts';
  */
 
 export interface DressingInput {
-  buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
+  buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null; k?: number }[];
   roads: readonly RoadLine[];
   /** The ground (m ODN), and a road's surface where there is one. */
   ground: (e: number, n: number) => number;

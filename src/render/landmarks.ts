@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 // Gull Britannia: details of the 1967 landmarks that keep the building shader (docs/1967/landmarks.md).
 import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
+import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (sandquay)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -413,16 +414,13 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'dart-marina-hotel',
     at: [-289, 1033],
-    walls: 0xf4f4f0,
+    // Gull Britannia: (sandquay) in 1967 not today's white hotel front with its balconies (the refurbishment of
+    // 1994-97): a plain rendered building of the old yard by the ferry, sash windows, flat roof (docs/1967/sandquay.md).
+    walls: 0xcfcbc0,
     roof: 0x585d63,
-    win: WIN.glazed,
+    win: WIN.sash,
     shape: 'f',
-    // On the river (east) front.
-    extras: (base, top, ring) => {
-      const [a, b] = facing(ring, 45, 135);
-      return [{ kind: 'balconies', a, b, floorsM: [base + 3.2, base + 6.2].filter((y) => y < top - 1), depth: 1.6 }];
-    },
-    source: 'Dart Marina Hotel, Sandquay (Overture place 50.35719, -3.57733; its building is the nearest footprint): rooms with river views, some with balconies (venue listing, via search). White walls and balcony fronts E.',
+    source: 'Dart Marina Hotel, Sandquay (Overture place 50.35719, -3.57733; its building is the nearest footprint): rooms with river views, some with balconies (venue listing, via search). Gull Britannia: drawn as of 1967, without the balconies, its use then not known.',
   },
   // ---- Noss on Dart (the former Philip & Son shipyard): the owner's photographs of 5 Nov 2026 (P5).
   {
@@ -549,6 +547,18 @@ export const LANDMARKS: LandmarkSpec[] = [
     shape: 'g',
     source: "The Newcomen memorial engine's house, Royal Avenue Gardens (the engine re-erected there in 1963; Parks and Gardens UK, Wikipedia, via search). Its look is an assumption: grey rubble under slate, tall windows (docs/1967/landmarks.md §12).",
   },
+  // Gull Britannia: (sandquay) Sandquay in 1967: the hotel of 1961 and its wing, the sheds and the engine house, which
+  // src/gull/view/era1967.ts adds from src/render/sandquay67/plan.ts (their sources and confidence are there).
+  ...SANDQUAY_BUILDINGS.map(
+    (b): LandmarkSpec => ({
+      id: `sandquay67-${b.id}`,
+      at: [b.r.reduce((a, p) => a + p[0], 0) / b.r.length, b.r.reduce((a, p) => a + p[1], 0) / b.r.length],
+      walls: b.look.walls,
+      roof: b.look.roof,
+      win: WIN[b.look.win],
+      source: b.source,
+    }),
+  ),
 ];
 
 /** Footprints in the building data that are not there (src/sim/env/notBuildings.ts): not drawn, not solid. */
