@@ -23,7 +23,7 @@
 import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
-import { clearedAt } from '../../render/layout67/plan';
+import { BUILDINGS_1967, clearedAt } from '../../render/layout67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
@@ -49,6 +49,8 @@ export const MODERN_BUILDINGS = new Set([
   'The Flavel',
   'Dartmouth Tourist Information Centre',
   'Marks & Spencer',
+  // Built about 1990 where The Cinema stood (src/render/layout67/plan.ts BUILDINGS_1967 puts it back).
+  'Dartmouth Clinic',
   'Hoodown Depot - Dart Harbour and Navigation Authority',
   // A ship that OpenStreetMap maps as a building (src/render/dart.ts draws her from it).
   'Hindostan',
@@ -130,7 +132,8 @@ export function features1967(f: DartFeatures): DartFeatures {
   });
   return {
     ...f,
-    buildings: f.buildings.filter((b) => !modern(b)),
+    // Today's buildings that stood in 1967, then those of 1967 that today's data lacks (appended, so indices hold).
+    buildings: [...f.buildings.filter((b) => !modern(b)), ...BUILDINGS_1967.map(({ r, b, e, t, s, d, n, c }) => ({ r: r.map((p) => [p[0], p[1]] as [number, number]), b, e, t, s, d, n, c }))],
     piers,
     marinas: [],
     moorings,

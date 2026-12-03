@@ -4,7 +4,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { modernBuilding, modernRoad, roads1967 } from '../../src/gull/view/era1967';
 import { buildLayout67 } from '../../src/render/layout67';
 import { repaintDrape } from '../../src/render/layout67/ground';
-import { AREAS, LAMPS, SIDINGS, TURNTABLE, WAGONS, along, inside, lineLength, type Pt } from '../../src/render/layout67/plan';
+import { AREAS, BUILDINGS_1967, LAMPS, SIDINGS, TURNTABLE, WAGONS, along, inside, lineLength, type Pt } from '../../src/render/layout67/plan';
 import { KEEP_CLEAR } from '../../src/render/period/street';
 import type { RoadsData } from '../../src/render/population';
 import { realTownData } from '../fabric/realData';
@@ -125,5 +125,41 @@ describe('layout 1967: Kingswear goods yard', () => {
     expect(y.stats.triangles).toBeLessThan(40000);
     const low = buildLayout67({ ground: () => 4, detail: 'low' });
     expect(low.stats.triangles).toBeLessThan(y.stats.triangles);
+  });
+});
+
+describe('layout 1967: Mayor\'s Avenue and the North Embankment', () => {
+  const ids = new Set(BUILDINGS_1967.map((b) => b.id));
+  const isNew = (b: DartFeatures['buildings'][number]) => BUILDINGS_1967.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1] && x.t === b.t);
+
+  it('puts The Cinema back where the clinic stands, and the works on the North Embankment', () => {
+    const f = realTownData().features.buildings;
+    expect(f.some((b) => b.n === 'Dartmouth Clinic')).toBe(false);
+    expect(f.some((b) => b.n === 'The Cinema')).toBe(true);
+    expect(f.filter(isNew).length).toBe(ids.size);
+    expect(f.some((b) => b.n === 'Marks & Spencer' || b.n === 'Vavasour House')).toBe(false);
+  });
+
+  it('overlaps no building it keeps, and stays off the missions’ ground', () => {
+    const kept = realTownData().features.buildings.filter((b) => !isNew(b));
+    for (const nb of BUILDINGS_1967) {
+      const pts: Pt[] = [...nb.r, [centre(nb.r)[0], centre(nb.r)[1]]];
+      for (const b of kept) {
+        const [ce, cn] = centre(b.r);
+        if (Math.hypot(ce - centre(nb.r)[0], cn - centre(nb.r)[1]) > 60) continue;
+        for (const [e, n] of pts) expect(inside(b.r, e, n), `${nb.id}: (${e}, ${n}) inside (${ce.toFixed(0)}, ${cn.toFixed(0)})`).toBe(false);
+        for (const [e, n] of b.r) expect(inside(nb.r, e, n), `${nb.id} holds a corner of (${ce.toFixed(0)}, ${cn.toFixed(0)})`).toBe(false);
+      }
+      for (const [e, n] of pts) for (const k of KEEP_CLEAR) expect(Math.hypot(e - k.e, n - k.n), `${nb.id} in ${k.why}`).toBeGreaterThan(k.r);
+    }
+  });
+
+  it('keeps the bus park and the works yards tarred, and removes nothing by area there', () => {
+    for (const id of ['bus-park', 'north-embankment-works']) {
+      const a = AREAS.find((x) => x.id === id)!;
+      expect(a.ground).toBe('tarmac');
+      expect(a.buildings).toBe(false);
+      expect(a.roads).toBe(false);
+    }
   });
 });

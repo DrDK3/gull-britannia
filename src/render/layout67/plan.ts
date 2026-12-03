@@ -61,6 +61,145 @@ export const AREAS: readonly Area[] = [
     source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); Wikipedia, Kingswear railway station; Wikipedia, Dartmouth Steam Railway (land sold for the marina after 30 December 1972)',
     confidence: 'high',
   },
+  {
+    id: 'bus-park',
+    // The Marks & Spencer plot off Mayor's Avenue (its building goes by name, src/gull/view/era1967.ts). The buses on it
+    // are the wheels agent's (src/render/period/street.ts).
+    ring: [
+      [-404.3, 567.2],
+      [-388.7, 537.9],
+      [-384.8, 537.0],
+      [-364.2, 547.1],
+      [-362.3, 555.8],
+      [-374.7, 580.9],
+    ],
+    ground: 'tarmac',
+    was: "the bus park: the depot's building was lost in the 1940s and the ground stayed a bus park until the supermarket of 1995-96",
+    source: 'Devon Historic Environment Record (excavation of the former bus depot site, 1995); DHRG via the verified report',
+    confidence: 'medium',
+    buildings: false,
+    roads: false,
+  },
+  {
+    id: 'north-embankment-works',
+    // Behind the North Embankment between Coombe Mill's lane and the Ship in Dock: today's flats (Mayflower Court, Lee
+    // Court, Vavasour House, Sails, Kings Quay House) go by name; their ground was yards between low works buildings.
+    ring: [
+      [-296, 620],
+      [-262, 616],
+      [-254, 640],
+      [-253, 718],
+      [-292, 718],
+    ],
+    ground: 'tarmac',
+    was: 'yards of the old gasworks site and the paint works (1930-61), with low sheds and the Boatel of the 1960s',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); DHRG via the verified report',
+    confidence: 'medium',
+    buildings: false,
+    roads: false,
+  },
+];
+
+/** A building of June 1967 that today's data does not have, in the data's own form (src/app/geoLoader.ts). */
+export interface Building67 {
+  id: string;
+  r: [number, number][];
+  /** Base, eaves and top (m ODN); roof 'g' gabled along `d` (compass degrees) or 'f' flat. */
+  b: number;
+  e?: number;
+  t: number;
+  s: 'g' | 'f';
+  d?: number;
+  n: string | null;
+  c: string | null;
+  source: string;
+  confidence: 'high' | 'medium' | 'low';
+}
+
+/**
+ * Buildings that stood in June 1967 on ground today's buildings took later (their footprints from the c. 1960 six-inch
+ * sheet, fitted inside the space today's removed buildings leave, so nothing kept is overlapped). Heights assumed.
+ */
+export const BUILDINGS_1967: readonly Building67[] = [
+  {
+    id: 'cinema',
+    // Zion Place, where the clinic of about 1990 stands (its footprint: the sheet shows a building of the same extent).
+    r: [[-436.2, 511.9], [-430.9, 517.4], [-439.9, 526.0], [-438.8, 527.2], [-444.7, 532.8], [-448.4, 528.9], [-448.9, 529.4], [-453.5, 524.7], [-442.1, 513.9], [-440.3, 515.8]],
+    b: 2.6,
+    e: 9.5,
+    t: 13,
+    s: 'g',
+    d: 315,
+    n: 'The Cinema',
+    c: 'cinema',
+    source: 'OS six-inch sheet about 1960; the cinema at Zion Place, demolished 1987 (DHRG via the verified report)',
+    confidence: 'medium',
+  },
+  {
+    id: 'paint-works',
+    // The block on the sheet at about (-289 to -259, 679-717), less the corner where a building today's data keeps stands.
+    r: [[-273, 678.5], [-258.5, 678.5], [-258.5, 705.5], [-273, 705.5]],
+    b: 2.9,
+    e: 7.5,
+    t: 10.5,
+    s: 'g',
+    d: 0,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960; the paint works of 1930-61, empty or let by 1967 (assumed)',
+    confidence: 'medium',
+  },
+  {
+    id: 'paint-works-north',
+    r: [[-288.5, 706.5], [-258.5, 707], [-257.5, 714.5], [-288.5, 713.8]],
+    b: 2.9,
+    e: 6.5,
+    t: 9,
+    s: 'g',
+    d: 90,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
+  {
+    id: 'boatel',
+    // Lee Court's footprint (its west wall drawn in off its neighbour's): on the sheet, a building of about that extent on the old gasworks site.
+    r: [[-272.8, 653.2], [-270.4, 651.5], [-259.9, 647.0], [-257.1, 652.6], [-256.3, 668.9], [-272.6, 670.6]],
+    b: 3.0,
+    t: 9.2,
+    s: 'f',
+    n: null,
+    c: null,
+    source: 'OS six-inch sheet about 1960; the Boatel on the gasworks site in the 1960s (DHRG via the verified report); its form assumed',
+    confidence: 'low',
+  },
+  {
+    id: 'works-shed',
+    // Mayflower Court's footprint, lower: sheds along the Embankment on the sheet.
+    r: [[-269.9, 627.4], [-259.9, 647.0], [-270.4, 651.5], [-280.0, 633.0], [-283.7, 628.4], [-275.0, 620.7]],
+    b: 2.8,
+    t: 7.6,
+    s: 'f',
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
+  {
+    id: 'embankment-store',
+    // The long, narrow building against the Embankment on the sheet (today's community greenhouse).
+    r: [[-266.4, 596.1], [-269.3, 596.6], [-275.6, 569.8], [-272.4, 569.1]],
+    b: 2.9,
+    e: 5.8,
+    t: 7.4,
+    s: 'g',
+    d: 13,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
 ];
 
 /** Whether (e, n) is inside the ring (even-odd). */

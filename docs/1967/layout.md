@@ -81,5 +81,22 @@ from the c. 1960 sheet).*
   (−262, 560–600) and another at about (−285 to −265, 520–545).
 - **The bus park.** The Devon survey: "In 1995 an archaeological excavation of the site of the former bus depot was
   undertaken prior to its redevelopment as a supermarket and flats". The wheels agent's buses stand on that plot.
+- **As built** (`BUILDINGS_1967` and `AREAS` in `src/render/layout67/plan.ts`; the buildings go into the 1967 data as
+  ordinary footprints, so the town's renderer draws them and the collision bake reads them):
+  - **The Cinema** on the clinic's footprint (the clinic is removed by name): gabled along 315°, eaves 9.5 m, ridge
+    13 m ODN (assumed; a plain auditorium). Confidence medium.
+  - **The bus park**: the Marks & Spencer plot repainted as tarmac; the buses are the wheels agent's. Medium.
+  - **The North Embankment**: the paint works as two gabled blocks (−273 to −258, 678–706; −288 to −257, 706–714),
+    the corner where a building the data keeps stands (−278, 684) left out; a flat-roofed two-storey building on
+    Lee Court's footprint for the Boatel (form assumed, low confidence); a flat-roofed shed on Mayflower Court's
+    footprint; a long gabled store on the community greenhouse's footprint. The yards between are tarmac (area
+    `north-embankment-works`), and no garden trees are planted on them. Medium.
+  - **Left out for want of evidence**: the building the sheet shows at about (−289 to −268, 529–554), where the
+    toilet block and the pumping station are today (both removed by name; the ground stays as it is); Kings Quay
+    House's site (−309, 641), which may have held a small building on the sheet; E-7 (not attempted).
+  - The gazetteer (`src/gull/game/places.ts`) gains *The bus park*, *The Cinema* and, at Kingswear, *The goods yard*.
+- **Pictures** `m1_embankment`, `m2_mayors`, `m3_cinema` (before / after / after high). Draw calls after vs before at
+  the default preset: 363 vs 379, 335 vs 343, 331 vs 345. The new buildings join the town's merged tiles, so they
+  add no draw calls; the triangles are within ±5% (3.15M vs 3.16M; 3.22M vs 3.38M; 3.11M vs 3.11M).
 
 (Continued as the work proceeds.)
