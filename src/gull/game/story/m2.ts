@@ -26,7 +26,7 @@ export const M2_STORY: FileStory = {
     dossier:
       'Operative SCRUMPY,\n\n' +
       'The dispatch you recovered names a submarine, S-197, due to berth in the Dart. Her berthing orders are bound into the Commandant’s Inspection Order, which lies on the lectern of the reviewing stand on the South Embankment while Colonel Grushkov shows his garrison to Marshal of the Soviet Union Lebedev.\n\n' +
-      'The parade was called for 10.55. The Marshal comes by launch, and the launch could not come alongside until the tide served. The Kommandatura has since discovered tide tables. The garrison has been standing on the Embankment for seven and a half hours.\n\n' +
+      'The parade was called for 10.55. The Marshal comes by launch, and the launch could not come alongside until the tide served. The Kommandatura has since discovered tide tables. The garrison has been standing on the Embankment for seven and a half hours. The column is No. 4 Section, with the band. It has been singing for some of that time.\n\n' +
       'The lectern is watched by the Adjutant, Lieutenant Voronova, who misses nothing. Except, we hope, a sky full of gulls.\n\n' +
       'For this operation you are attached to the Bomber Wing: four veterans of ’44 on the roof of the Royal Castle Hotel. Signal them, lead them over the parade as it passes the stand, and break the formation. In the confusion take the Order, and bring it to the Dorothy May. They will follow you. They have never followed anyone.\n\n' +
       'As bomber lead you carry a larger payload and turn a little wider. Plan your run. There may be more than one way to empty a lectern; watch before you commit.',
@@ -71,6 +71,31 @@ export const M2_STORY: FileStory = {
       id: 'm2.marshal_seen',
       when: 'Not yet wired. First clear line to the stand within 150 m.',
       lines: [say('mother', 'The old gentleman in the greatcoat is the Marshal. Dartmouth is his twelfth garrison this month. He would like his tea.', 'flavour')],
+    },
+    {
+      id: 'm2.section',
+      when: 'A first pass within 60 m of the column while it marches.',
+      lines: [say('mother', 'The column is No. 4 Section, and the band. Seven and a half hours on their feet. I’m told they have started singing.', 'flavour')],
+    },
+    {
+      id: 'm2.song',
+      when: 'Ten seconds after m2.section, then a verse every twenty seconds while the column marches and the gull is within 60 m: Lapin calls, the section answers. After verse forty-one, the Starshina.',
+      lines: [
+        aloud('lapin', 'Oh, we marched up the Embankment, and we marched it down again…', 'flavour'),
+        aloud('garrison', '…and again, and again, and AGAIN.', 'flavour'),
+        aloud('lapin', 'Oh, the Marshal took a launch, and the launch sat in the mud…', 'flavour'),
+        aloud('garrison', '…and the tide table’s in the office!', 'flavour'),
+        aloud('lapin', 'Oh, my feet are in a letter that I’m writing to Mama…', 'flavour'),
+        aloud('garrison', '…and she won’t believe the feet!', 'flavour'),
+        aloud('lapin', 'Oh, there’s buns upon the platform, there are twelve and none for us…', 'flavour'),
+        aloud('garrison', '…and Kulik counted three times!', 'flavour'),
+        aloud('lapin', 'Oh, the gulls are on the hotel, and the gulls are looking down…', 'flavour'),
+        aloud('garrison', '…and we are looking front!', 'flavour'),
+        aloud('lapin', 'Verse forty-one!', 'flavour'),
+        aloud('garrison', 'Not verse forty-one!', 'flavour'),
+        aloud('filin', 'Lapin. That is not the song.', 'flavour'),
+        aloud('lapin', 'It is now, Comrade Starshina. It has evolved.', 'flavour'),
+      ],
     },
     {
       id: 'm2.tagged_voronova',
@@ -119,6 +144,21 @@ export const M2_STORY: FileStory = {
       id: 'm2.marshal_hit',
       when: 'Not yet built. The first hit on the Marshal’s greatcoat.',
       lines: [say('mother', 'That was the Marshal’s greatcoat.'), say('mother', 'He is laughing. Only the Adjutant has noticed.', 'flavour'), aloud('marshal', 'Ha.')],
+    },
+    {
+      id: 'm2.reform',
+      when: 'The parade re-forms after a break: the section, in its own time and its own style, a line every second and a half. The Marshal laughs; the Colonel claims it.',
+      lines: [
+        aloud('filin', 'Section. Re-form. In your own time.'),
+        aloud('lapin', 'One!'),
+        aloud('dunayev', 'Two. Correct.'),
+        aloud('lapin', 'Two and a half!'),
+        aloud('garrison', 'THREE!'),
+        aloud('filin', 'Smartly.'),
+        aloud('marshal', 'Ha.'),
+        aloud('grushkov', 'My design! I designed that! Write it DOWN!'),
+        say('mother', 'The parade has re-formed in a style I don’t recognise. The Colonel is claiming it.', 'flavour'),
+      ],
     },
     { id: 'm2.got_order', when: 'The Order is in the beak.', lines: [say('mother', 'You have the Order. To the Boat Float, Bomber lead, the Dorothy May. Over the rooftops, not along the road.')] },
     { id: 'm2.bun', when: 'Not yet wired. A saffron bun taken from the Marshal’s table.', lines: [say('mother', 'A saffron bun, from the Marshal’s own table. I didn’t see it and neither did you.', 'flavour')] },
@@ -193,6 +233,7 @@ export const M2_STORY: FileStory = {
         'Osipov. Psst. Is he here yet? …He is? Since when?',
         'I was promised the seaside. This is the seaside. I see.',
         'If I sleep with my eyes open, is it sleeping?',
+        'The Marshal asked me one true thing. I said I was asleep. He said: so was I.',
       ],
       suspicious: [
         'Lieutenant? There is a bird. …There are many birds. Sorry.',
@@ -216,6 +257,7 @@ export const M2_STORY: FileStory = {
         'Kulik. Lock your knees and you fall over. Unlock them.',
         'Forty-one days. Then it is somebody else’s gull.',
         'Do not look at the buns. They can tell.',
+        'One true thing, the Marshal said. I said: forty-one days. He said: forty, by tonight.',
       ],
       suspicious: [
         'Bird at two o’clock. Not my arc.',
@@ -230,6 +272,43 @@ export const M2_STORY: FileStory = {
       extra: { chaos: ['Shoo! SHOO!'] },
     },
     {
+      // On parade as the right marker of the second rank (marcher-1-2), the only man in step.
+      who: 'filin',
+      role: 'npc',
+      calm: [
+        'Seven hours forty. Nobody has fainted. I am almost proud.',
+        'Dress by the right. The right is me. Look at me.',
+        'One true thing, the Marshal said. I said: tide tables, harbour office. He thanked me.',
+        'Lapin. Not that verse.',
+      ],
+      suspicious: ['That bird again. Saturday’s bird.', 'Eyes front. The gull is not on parade. Yet.', 'Steady. Nobody look up. Looking up is how it starts.'],
+      alarmed: ['Section, stand fast. …Or do not. Use your judgement.', 'Not the rifles, gentlemen. Hands. Hands are washable.', 'It is weather. Stand in it.'],
+      afterwards: ['That is not in the drill book. It should be.', 'The Colonel designed it, apparently. I shall let him.', 'Seven hours of drill, and the best of it was the last minute.'],
+    },
+    {
+      // In the middle of the column (marcher-2-1), leading the marching song somewhere it was never meant to go.
+      who: 'lapin',
+      role: 'npc',
+      calm: [
+        'Seven hours on the Embankment. Best seats in the house.',
+        'The Marshal asked me one true thing. I said I came for the holiday camp. He wrote it down.',
+        'Middle rank. Out of the wind, out of the management’s eye.',
+        'Verse forty-one, gentlemen, on the turn.',
+      ],
+      suspicious: ['Our feathered friend from Saturday. Hello again.', 'Four more on the hotel roof. Looking.', 'Starshina, the sky is taking an interest.'],
+      alarmed: ['Hats on! Hats ON!', 'Seven hours for THIS! …Worth it!', 'Every man for himself! Politely!'],
+      afterwards: ['Best parade I have ever been on.', 'Postcard home: inspected by a Marshal, then by gulls. Gulls more thorough.', 'We re-formed in our own style. The management says it is his style.'],
+    },
+    {
+      // Second rank, left (marcher-1-0): the checklist, on parade.
+      who: 'dunayev',
+      role: 'npc',
+      calm: ['Rank two. File one. Me. Correct.', 'One true thing, the Marshal said. I said: third stripe. He said: not like this.', 'Seven hours. Feet, two. Complaints, none. Written.'],
+      suspicious: ['Gull. Over the stand. One.', 'Gulls. Hotel roof. Four. Five.', 'The Saturday gull. Here. Noted.'],
+      alarmed: ['Rank two! Hold! …Rank two has gone!', 'Gulls! Many! Noted!', 'Formation! Where is formation!'],
+      afterwards: ['Re-formed. Unusual. Correct, though.', 'Third stripe by August. If nothing else happens.', 'Write: formation, broken. Formation, better.'],
+    },
+    {
       who: 'grushkov',
       role: 'npc',
       calm: ['Magnificent. The finest garrison in Devon.', 'Marshal, observe the kerbs. Whitewashed. Twice.', 'Shoulders BACK. The Marshal is looking at your shoulders.', 'A small speech. Eleven pages.'],
@@ -241,7 +320,7 @@ export const M2_STORY: FileStory = {
     {
       who: 'marshal',
       role: 'npc',
-      calm: ['Good. Yes. Very straight.', 'How long have they stood? …Sit them down, Colonel.', 'The tea is good. Who made it? Promote him.'],
+      calm: ['Good. Yes. Very straight.', 'How long have they stood? …Sit them down, Colonel.', 'The tea is good. Who made it? Promote him.', 'Tell me one true thing, soldier. Any one.'],
       suspicious: ['There is a gull on your stand, Colonel.', 'It has an intelligent face. More than some.', 'Let it be. It has come to be inspected.'],
       alarmed: ['Ha.', 'My coat. …It is an old coat.', 'In the war we had crows. Crows are worse.'],
       afterwards: ['I was a private once. I also blamed birds.', 'Do not punish them, Colonel. Feed them.', 'I should like to see the river now.'],
@@ -280,6 +359,7 @@ export const M2_STORY: FileStory = {
       '2. I request (a) nets, (b) an owl, (c) that the men stop feeding them, (d) that the legs of every gull be examined for rings.',
       '3. I note that the Colonel has approved (a), refused (b) as superstition and (d) as impractical, and is himself feeding them as I write.',
       '4. The Marshal laughed. I record it because nobody else will.',
+      '5. No. 4 Section then re-formed in a manner not laid down in the drill book. The Colonel states that he designed it. He did not.',
       'Lt I. P. Voronova',
     ],
     footnote: 'By hand of Lance-Corporal Utkin. Received three days late (lunch).',
@@ -304,6 +384,7 @@ export const M2_STORY: FileStory = {
     { when: 'Twelve or more hits by the Wing.', text: 'Mrs Wimbush asks that her contribution be recorded. It is so recorded.' },
     { when: 'The Wing was signalled.', text: 'The Committee observes that four additional gulls were fed from Section funds, and asks whether three would have served.' },
     { when: 'The Order was taken without a strike.', text: 'No strike was called. The Committee welcomes the saving in buns.' },
+    { when: 'The parade re-formed after a break.', text: 'The Committee notes that the garrison re-formed in a style of its own, and that its Colonel has claimed the design. The Committee recognises the procedure.' },
     { when: 'Always, last.', text: 'The Committee notes that the garrison stood for seven and a half hours for want of a tide table, price sixpence. It draws no conclusion.' },
   ],
 
@@ -316,10 +397,12 @@ export const M2_STORY: FileStory = {
     { id: 'm2.fresh_tea', kind: 'citation', title: 'Fresh Tea', text: 'Caused the Adjutant to leave her post on a point of catering.', when: 'The Order taken during the samovar errand.' },
     { id: 'm2.glory_to', kind: 'citation', title: 'Glory To', text: 'Lowered a banner onto a platform party.', when: 'The Order taken while the banner is down.' },
     { id: 'm2.reform', kind: 'citation', title: 'RE-FORM', text: 'Broke the formation twice. Once was required.', when: 'Formation broken twice.' },
+    { id: 'm2.own_style', kind: 'citation', title: 'In Their Own Style', text: 'Broke a formation, which re-formed in a style not laid down. Colonel Grushkov has claimed the design.', when: 'The formation broken and re-formed.' },
     { id: 'm2.embankment', kind: 'reprimand', title: 'The Embankment, Bombed', text: 'Led a strike on a public promenade. The promenade had done nothing.', when: 'A Wing pass with no hits.' },
     { id: 'm2.counted', kind: 'reprimand', title: 'Counted', text: 'The Adjutant has this operative’s description. It is every gull’s description. Even so.', when: 'Spotted by Voronova twice or more.' },
   ],
 
+  sectionOrders: 'No. 4 Section: re-formed before the Marshal (‘Ha.’), in a style since claimed by the Commandant. Pte Lapin: verse forty-one, prohibited. District Return: thirty-first of thirty-one.',
   borovskyFile: 'Appointed to the new Anti-Gull Section (strength: one man, one net) on grounds of experience.',
   pot: 'Two mackerel, and a page of the tide table: ‘Tide was wrong for parades. Could have told them. R. Tozer’.',
   mothersNote: 'Leads well. The Wing follow him, which they have never done for anyone. I do not ask why.',

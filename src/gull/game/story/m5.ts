@@ -27,6 +27,7 @@ export const M5_STORY: FileStory = {
       'On Monday morning there was a typed note in the Dorothy May’s pot, addressed to the Dorothy May, both of her. Nobody but Section G has ever used that pot. The Adjutant is better at her job than her Colonel deserves.\n\n' +
       'She proposes an exchange: Mr Tozer for the wheel you took from S-197, on the Higher Ferry’s first crossing this morning, before the public is allowed aboard, mid-river. Her protocol runs to eleven paragraphs. The wheel is to be placed in a chalk circle beside the port paddle box. The prisoner then steps out of it. Paragraph six provides that the courier, which is to say you, is then to be detained, by a Private Kulik with a net on the ladder of the control tower. Be out of the circle smartly.\n\n' +
       'Kapitänleutnant Krull, of the East German Volksmarine, is crossing to catch the 07.05 from Britannia Halt with his dachshund, Oberst. The dog carries the week’s post to Rostock in a canister on his collar, on microfilm. A dog cannot look up. A dog can smell lunch at some distance. Mrs Pascoe bakes from six.\n\n' +
+      'The Colonel’s staff car will be aboard, with the Marshal in it. It has not started since March. It has been pushed.\n\n' +
       'The film is to come to the Dorothy May’s pot, which, I find, is ours again.',
     signed: 'MOTHER, for the Committee',
   },
@@ -78,6 +79,14 @@ export const M5_STORY: FileStory = {
       id: 'm5.padre',
       when: 'The ferry mid-river.',
       lines: [say('padre', 'Dearly beloved. We are gathered here on a car ferry.'), say('gristle', 'Not now, Padre.', 'flavour'), say('padre', 'Especially now.', 'flavour')],
+    },
+    {
+      id: 'm5.staff_car',
+      when: 'A first pass within 50 m of the staff car on the ferry, or ninety seconds in.',
+      lines: [
+        say('mother', 'The Colonel’s staff car is aboard. It was pushed there, by No. 4 Section, with the Marshal in it. He has asked to be pushed again.', 'flavour'),
+        say('mother', 'Their sergeant-major passed his course on the first morning. It has been extended until Friday. Initiative was not expected.', 'flavour'),
+      ],
     },
     { id: 'm5.marshal', when: 'First pass over the Dartmouth slip.', lines: [aloud('marshal', 'Keep your word, Lieutenant. I want my tea.'), say('mother', 'The Marshal is in the staff car. It hasn’t started. He seems content.', 'flavour')] },
     {
@@ -138,7 +147,15 @@ export const M5_STORY: FileStory = {
     {
       who: 'dunayev',
       role: 'guard',
-      calm: ['Prisoner. One. Flask. One.', 'Circle. Chalk. Correct.', 'Mr Tozer. Stand in the circle. Thank you.', 'Six minutes forty. Then Kingswear. Then breakfast.', 'Mist. Visibility, poor. Noted.', 'The paddles are loud. I do not like loud.'],
+      calm: [
+        'Prisoner. One. Flask. One.',
+        'Circle. Chalk. Correct.',
+        'Mr Tozer. Stand in the circle. Thank you.',
+        'Six minutes forty. Then Kingswear. Then breakfast.',
+        'Mist. Visibility, poor. Noted.',
+        'The paddles are loud. I do not like loud.',
+        'Starshina. Course. Passed. First morning. Extended. Correct.',
+      ],
       suspicious: ['Gull. Paddle box. One.', 'That gull. The boat nine gull.', 'It is looking at the prisoner. Or the flask.', 'Kulik. Ready. Not yet. Ready.', 'Not on the protocol. Watched anyway.', 'Hm. It knows where the circle is.'],
       alarmed: ['Halt! Gull! Halt!', 'The dog! It is at the dog!', 'Kulik! Now! No, now!', 'Gates! Shut the gates!', 'It has the canister! The canister!', 'After it! Mind the paddles!'],
       afterwards: ['Exchange complete. Gull, not detained. Noted.', 'Gone. Into the mist. Noted.', 'There will be a form. About the dog.', 'Breakfast. Late. Noted.', 'Prisoner released. Flask also released.', 'Kulik. Fold the net. Properly.'],
@@ -149,6 +166,8 @@ export const M5_STORY: FileStory = {
       role: 'guard',
       calm: [
         'Thirty-seven days. Then it is somebody else’s ferry.',
+        'The Starshina passed Initiative before lunch. They have extended it, for initiative.',
+        'We pushed the staff car aboard. The Marshal waved. Lapin bowed. Nobody started it.',
         'A ferry with paddles. I have guarded worse. A cheese depot.',
         'Stand still and nothing is your fault. Even on a ferry.',
         'The dog is the only one here with sense. He is asleep.',
@@ -158,6 +177,21 @@ export const M5_STORY: FileStory = {
       suspicious: ['Gull, port side. Not my side.', 'I see it. I am choosing not to have seen it.', 'It is only looking at the dog. Dogs are looked at.', 'Hm. That one again. Good morning.', 'Steady, Kulik. It is a gull, not a general.', 'Report a gull on a ferry and you fill in two forms.'],
       alarmed: ['Now it is my side. Halt!', 'The dog! Somebody hold the dog!', 'Shoo! By order! Which order? An order!', 'Not over the side! Nobody over the side!', 'After it! At a regulation pace!', 'Kulik, the net! The NET!'],
       afterwards: ['Nothing happened. Agreed? Agreed.', 'Write: wind. And mist. Write mist.', 'Thirty-seven days. Still thirty-seven.', 'The bird kept its word. Better than some.', 'The Lieutenant will want it in triplicate.', 'A good turn, that. Do not write that down.'],
+    },
+    {
+      // On the control tower's ladder with the net for paragraph six (game id kulik). His kinds of guard line are as
+      // before; these are what he says in earshot.
+      who: 'kulik',
+      role: 'npc',
+      calm: [
+        'We pushed the car aboard. Six of us. The Marshal waved.',
+        'Is pushing it off also us?',
+        'The net is for paragraph six. I have read paragraph six. Twice.',
+        'No Starshina, no Lapin. Just me and a net. And Osipov.',
+      ],
+      suspicious: ['Is that the courier? It is a gull. Is the courier a gull?', 'Not yet. Paragraph six. Not yet.', 'It looked at the net. I looked at the net. We understand each other.'],
+      alarmed: ['Paragraph six! Is it six yet?', 'Got it! …Not got it!', 'The dog! Somebody mind the dog!'],
+      afterwards: ['I didn’t net it. On instruction. I was relieved.', 'Was that my fault? The Marshal says not.', 'I shall write to my mother about the ferry. Not the net.'],
     },
     {
       who: 'krull',
@@ -205,6 +239,7 @@ export const M5_STORY: FileStory = {
     id: 'm5.intercept',
     heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RECORD OF AN EXCHANGE · 13.6.67',
     body: [
+      '06.31 Staff car embarked, by No. 4 Section, by hand, the Marshal in it. Engine not used.',
       '06.40 Ferry departed. Present: the Adjutant, Cpl. Dunayev, Pte Osipov, Pte Kulik (net), Kptlt Krull (and dog), the prisoner (and flask).',
       '06.43 Courier arrived. A gull. As anticipated.',
       '06.44 Wheel received. Prisoner released.',
@@ -216,7 +251,7 @@ export const M5_STORY: FileStory = {
     alt: [
       {
         when: 'The film went on the train.',
-        body: ['06.40 Ferry departed.', '06.44 Wheel received. Prisoner released, on the Marshal’s instruction.', '07.05 Diplomatic post despatched to Rostock, intact.', 'The courier was not detained. I record that I would have. Lt I. P. Voronova'],
+        body: ['06.31 Staff car embarked, by hand. Engine not used.', '06.40 Ferry departed.', '06.44 Wheel received. Prisoner released, on the Marshal’s instruction.', '07.05 Diplomatic post despatched to Rostock, intact.', 'The courier was not detained. I record that I would have. Lt I. P. Voronova'],
         footnote: 'Attached, a note to Rostock from Kptlt Krull: Post delivered. Dog well. The dog wishes it recorded that the gull was rude.',
       },
     ],
@@ -235,9 +270,11 @@ export const M5_STORY: FileStory = {
     { id: 'm5.good_dog', kind: 'citation', title: 'Good Dog', text: 'Took the film from a collar held by a Soviet private, who saw nothing.', when: 'The film taken while Borovsky held the dog.' },
     { id: 'm5.amen', kind: 'citation', title: 'Amen', text: 'Allowed the Padre to finish. The Committee was not consulted and has a view.', when: 'The service finished.' },
     { id: 'm5.word', kind: 'citation', title: 'Kept to the Protocol', text: 'Kept to every paragraph that concerned it. The Adjutant has recorded this. So, now, have we.', when: 'The exchange made before the film was touched.' },
+    { id: 'm5.not_my_side', kind: 'citation', title: 'Not My Side', text: 'Worked a ferry guarded by Private Osipov, who chose not to have seen it. Recorded here as a citation, and there as nothing.', when: 'Never seen by Osipov.' },
     { id: 'm5.netted', kind: 'reprimand', title: 'Netted', text: 'Was detained under paragraph six for three seconds. Paragraph six was mentioned in the dossier.', when: 'Netted by Kulik.' },
   ],
 
+  sectionOrders: 'Staff car embarked on the Higher Ferry by hand (Pte Lapin, Pte Kulik and others); engine not used. Starshina Filin: course passed on the first morning; extended to Friday. Pte Kulik: paragraph six not carried out, on instruction. District Return: thirty-first of thirty-one.',
   borovskyFile: 'Posted to the Kingswear ferry gate. Observed feeding a gull a crust. Denies it. The gull also denies it.',
   pot: 'A roll of microfilm, and the tide table for June with the morning tides ringed in pencil.',
   mothersNote: 'Kept his word, which is more than the Committee did. Reuben is home.',

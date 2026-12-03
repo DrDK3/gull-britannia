@@ -295,7 +295,7 @@ export const LOOKS: Record<string, FigureLook> = {
   mother: { ...TOWNSWOMAN, id: 'mother', height: 1.66, coat: 'overcoat', hem: 0.5, hemline: 0.42, hat: 'felt', band: 0x2a3348, coatColour: 0x8a8580, coatDark: 0x6e6964, legColour: 0x3a3f4c, shoe: 0x241a14, hair: PAL.hairGrey, brows: 0.3, face: 0.96, left: 'suitcase' },
   // Mr Pinhay, custodian of Dartmouth Castle since 1940: an old man in a cap and a brown dust coat, greased to the elbow.
   pinhay: { ...CIVILIAN, id: 'pinhay', height: 1.68, girth: 1.0, shoulders: 0.96, belly: 0.3, coat: 'overcoat', hem: 0.6, coatColour: 0x6a5434, coatDark: 0x4d3c22, legColour: 0x3a3a3e, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.2, moustache: 2, face: 1.02, rolledSleeves: true, pipe: true },
-  // The Colonel's orderly, Pte Lagutin, in a white mess jacket, with the teapot.
+  // The Colonel's orderly, Pte Lapin of No. 4 Section, in a white mess jacket, with the teapot.
   orderly: { ...SOLDIER, id: 'orderly', height: 1.73, girth: 0.92, coat: 'whites', coatColour: PAL.whites, coatDark: 0xdad7cc, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.3, moustache: 0, right: 'teapot' },
   // The last ferry's queue: a man in his raincoat, a young woman in a short coat, a man with his paper, a woman with her shopping.
   passenger0: { ...CIVILIAN, id: 'passenger0', coat: 'overcoat', hem: 0.55, coatColour: PAL.mac, coatDark: PAL.macDark, hat: 'flat', hair: PAL.hairDark, brows: 0, moustache: 0 },
@@ -303,14 +303,23 @@ export const LOOKS: Record<string, FigureLook> = {
   passenger3: { ...CIVILIAN, id: 'passenger3', coatColour: PAL.suit, coatDark: PAL.suitDark, legColour: PAL.suitDark, hat: 'trilby', glasses: true, left: 'newspaper', hair: PAL.hairGrey, moustache: 1 },
   passenger4: { ...TOWNSWOMAN, id: 'passenger4', height: 1.6, hem: 0.5, coatColour: 0x6b4f3a, coatDark: 0x553e2d, legColour: 0x3a3330, band: 0x5f7a5a, hair: PAL.hairGrey, left: 'basket' },
   // Mrs Pascoe, the baker: a check nylon overall, a white apron, a headscarf, rolled sleeves, a tea towel, and no patience with gulls.
+  // No. 4 Section (story/cast.ts). Starshina Filin: grey at the temples, a heavy moustache, stripes and a map case, and
+  // a mug of tea (he is off duty); on parade (File 2) with a rifle like the rest, and without the mug.
+  filin: { ...SOLDIER, id: 'filin', height: 1.78, girth: 1.08, shoulders: 1.06, belly: 0.25, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.8, moustache: 2, face: 1.04, chevron: true, mapCase: true, right: 'mug' },
+  filin_parade: { ...SOLDIER, id: 'filin_parade', height: 1.78, girth: 1.08, shoulders: 1.06, belly: 0.25, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.8, moustache: 2, face: 1.04, chevron: true, rifle: true, right: undefined },
+  // Pte Lapin: nineteen, fair, cheerful, his cap on the back of his head; on parade with a rifle.
+  lapin: { ...SOLDIER, id: 'lapin', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.45, right: undefined },
+  lapin_parade: { ...SOLDIER, id: 'lapin_parade', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.3, rifle: true, right: undefined },
   baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', band: 0xb8483a, coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
+/** The men of File 2's column who have names (No. 4 Section; cast.ts gameIds), and File 4's chain's first man. */
+const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2': 'filin_parade', 'marcher-2-1': 'lapin_parade', chain1: 'lapin' };
 
 /** The look for a person of the game: by name if they have one of their own, else by style (varied a little by id). */
 export function lookFor(id: string, style: string): FigureLook {
-  const named = LOOKS[id];
+  const named = LOOKS[id] ?? LOOKS[SQUAD[id] ?? ''];
   if (named) return named;
   if (id.startsWith('marcher')) {
     // The front rank of File 2's column (marcher-0-0 to -0-2, m2.ts) is the band.

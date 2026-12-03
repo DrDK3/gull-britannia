@@ -25,7 +25,7 @@ export const M4_STORY: FileStory = {
     dossier:
       'Operative SCRUMPY,\n\n' +
       'S-197 is an elderly submarine of German build, taken in 1945 and still labelled in German, which is why a Kapitänleutnant of the Volksmarine travels with her to read the valves. She came up the Dart on this evening’s flood and lies at the fuel berth at Sandquay, below the College, for forty-eight hours’ stores.\n\n' +
-      'Her forward hatch is open while the stores go down: twenty-four crates, passed hand to hand by a chain of six men. When the last crate is down the hatch is shut, because the Marshal inspects the boat at half past nine.\n\n' +
+      'Her forward hatch is open while the stores go down: twenty-four crates, passed hand to hand by a chain of six men of No. 4 Section. Their sergeant-major has been sent on a course by the Colonel, so the chain is supervising itself. When the last crate is down the hatch is shut, because the Marshal inspects the boat at half past nine.\n\n' +
       'In her wireless office, to port of the passage, is Michman Golubev, who has taken two bearings on my wireless this week. A third would find me. Beside him is the cipher machine. Without one of its wheels she cannot send what he hears, and a wheel is a thing one can exchange. I mention it.\n\n' +
       'Inside, the deck plates ring. Submariners look down, because they bark their shins; the pipes overhead are quiet. The captain is superstitious about birds below decks, and has been known to decide that one is not there.\n\n' +
       'Mrs Wimbush will wait on the roof of the hotel at Sandquay. She lifts. You will find she has views on how.',
@@ -70,6 +70,21 @@ export const M4_STORY: FileStory = {
         aloud('borovsky', 'Nine. Ten. Dear Mama, today I guard a boat that goes under the water. I am on the part that does not.'),
       ],
     },
+    {
+      id: 'm4.section',
+      when: 'A first pass within 30 m of the stores chain.',
+      lines: [say('mother', 'Their sergeant-major is in Exeter, on a course in Initiative, for telling the Colonel about the mud. The chain is running itself.', 'flavour')],
+    },
+    {
+      id: 'm4.clipboard',
+      when: 'Straight after m4.section, in the chain, a line every two seconds or so: who is in charge.',
+      lines: [
+        aloud('lapin', 'Section! In the absence of the Starshina, I have the clipboard.'),
+        aloud('kulik', 'Who gave you the clipboard?'),
+        aloud('lapin', 'The clipboard and I found each other.'),
+        aloud('osipov', 'He has the clipboard. Pass the crate.'),
+      ],
+    },
     { id: 'm4.aboard', when: 'First time inside the hull.', lines: [say('mother', 'You’re aboard. From here you’re on your own. Standing Order 23. I wrote it for submarines. I never thought I’d use it.')] },
     { id: 'm4.steel', when: 'First time walking on the deck plates near a sailor.', lines: [say('mother', 'They can hear your feet on that plate. The pipes are quieter. So are the hammocks.')] },
     { id: 'm4.nelson', when: 'Inside, near a German stencil.', lines: [say('nelson', 'I read German. That one says: Smoking, Forbidden. Or: Fish, Thursday.', 'flavour')] },
@@ -93,6 +108,7 @@ export const M4_STORY: FileStory = {
     { id: 'm4.samovar', when: 'The samovar knocked over.', lines: [say('mother', 'Tea, on the deck plates. Everyone has gone aft to look at it. Tea does that to people.', 'urgent')] },
     { id: 'm4.alarm', when: 'The lever marked ALARM pulled.', lines: [aloud('crew', 'Which lever? Not THAT lever!'), say('mother', 'That was the alarm. They are all going up on deck. In their vests.', 'urgent')] },
     { id: 'm4.crates_low', when: 'Four crates left.', lines: [say('mother', 'Four crates left, Scrumpy.', 'urgent')] },
+    { id: 'm4.verse', when: 'Straight after Mother’s four crates: the chain, unsupervised, by lamplight.', lines: [aloud('lapin', 'Four to go, gentlemen. Verse forty-one!', 'flavour'), aloud('garrison', 'Not verse forty-one!', 'flavour')] },
     {
       id: 'm4.marshal',
       when: '21.25, always: the Marshal reaches the casing and stops by the sentry.',
@@ -150,11 +166,44 @@ export const M4_STORY: FileStory = {
     {
       who: 'borovsky',
       role: 'guard',
-      calm: ['Nine. Ten. Eleven.', 'Dear Mama, today I guard a boat that goes under the water. I am on the part that does not.', 'Twelve. Thirteen. That one clinks.', 'A submarine. In a river. In Devon. I write it and they think I drink.', 'Fourteen. Mind the hatch.', 'Nineteen months. Now eighteen. I crossed one off.'],
+      calm: ['Nine. Ten. Eleven.', 'Dear Mama, today I guard a boat that goes under the water. I am on the part that does not.', 'Twelve. Thirteen. That one clinks.', 'A submarine. In a river. In Devon. I write it and they think I drink.', 'Fourteen. Mind the hatch.', 'Nineteen months. Now eighteen. I crossed one off.', 'The Starshina is in Exeter. Lapin has a clipboard. God help the Navy.'],
       suspicious: ['Is that… no. Please no. Not on a submarine.', 'Shoo. This is a military vessel. I think.', 'You. Here. Of course here.', 'I do not see you. You know I do not see you.', 'Go home, bird. I will go home also. One day.', 'Do not go down the hatch. Do NOT go down the hatch.'],
       alarmed: ['Bird! Down the hatch! Sorry! Bird!', 'Corporal, it… there is no corporal. Captain!', 'It went in! It went IN!', 'Stop! Not into the Navy!', 'It has a wheel! Why does it have a wheel?', 'Captain, I did not see it! I saw it!'],
       afterwards: ['Twenty-four. All down. Also a gull.', 'Dear Mama. A Marshal spoke to me.', 'Leave. He said leave. I heard it.', 'The Colonel will remember. Will the Colonel remember?', 'I told the truth. It felt strange.', 'Somewhere a gull has a wheel. Good luck to it.'],
       extra: { counting: ['Nine.', 'Ten.', 'Eleven.', 'Twenty. Twenty-one.'], happy: ['No, Comrade Marshal.'] },
+    },
+    {
+      // The stores chain's first man (game id chain1), holding the clipboard. His kinds of guard line are the generic
+      // ones, as before (the seeded generator is untouched); these are what he says in earshot.
+      who: 'lapin',
+      role: 'npc',
+      calm: [
+        'Crate. Pass. Crate. Pass. I am a natural leader.',
+        'Loading a submarine by lamplight. They will never believe this in Kaluga.',
+        'The Starshina is on a course in Initiative. I am practising it for him.',
+        'Gentlemen, a crate a minute and we are in bed by midnight.',
+      ],
+      suspicious: ['A gull on the Navy. The Navy’s problem, gentlemen.', 'Our feathered friend. Good evening.', 'Kulik, if you see a gull, you did not.'],
+      alarmed: ['Man the crates!', 'Gull below decks! Not our deck!', 'Keep passing! Panic in an orderly chain!'],
+      afterwards: ['Twenty-four crates. None dropped. Nobody in charge. A triumph.', 'Postcard home: in charge today. Nobody noticed, including me.', 'When the Starshina asks, it was teamwork.'],
+    },
+    {
+      // The chain's second man (game id chain2).
+      who: 'kulik',
+      role: 'npc',
+      calm: ['Who made Lapin in charge? …The clipboard did.', 'If I drop one, is it a court martial or just a form?', 'Crate. Crate. Is this the last crate? It is never the last crate.'],
+      suspicious: ['Lapin? A gull. On the boat. Is that allowed?', 'It looked at me. I passed it a crate. I did not pass it a crate.', 'Are gulls on the list? There is no list. There is a clipboard.'],
+      alarmed: ['It went in! Into the Navy!', 'Lapin! What do we do? You have the clipboard!', 'Shoo! Gently! It is a submarine!'],
+      afterwards: ['Was that my fault? It was the Navy’s fault.', 'I shall not mention the submarine in my letter.', 'Nobody was in charge, and it went quite well. Is that allowed?'],
+    },
+    {
+      // The chain's last man, at the hatch end (game id chain6).
+      who: 'osipov',
+      role: 'npc',
+      calm: ['Thirty-seven days. Sunday does not count.', 'Pass the crate. Ask nothing. Second rule.', 'No Starshina, and Lapin in charge. I have guarded worse. Once.'],
+      suspicious: ['Gull on the casing. The Navy’s arc.', 'I see it. I am choosing to have seen a crate.', 'Hm. It has a plan. Lapin has a clipboard. An even match.'],
+      alarmed: ['Now it is our arc! Keep passing!', 'Not on the crates! Those are potatoes!', 'After it! No. Stay in the chain. Chain first.'],
+      afterwards: ['Nothing happened. Agreed? Agreed.', 'Write: Navy. Always write Navy.', 'A good chain. Nobody shouted. You notice it, without a Starshina.'],
     },
     {
       who: 'krull',
@@ -195,6 +244,7 @@ export const M4_STORY: FileStory = {
     heading: 'S-197 · DECK LOG (FAIR COPY) · 11.6.67',
     body: [
       '21.10 Stores embarking. 24 crates.',
+      '21.12 Shore party (army) passing crates. No sergeant visible. Singing.',
       '21.20 No bird.',
       '21.24 No bird (second occasion).',
       '21.27 Alarm. Cause: lever.',
@@ -206,7 +256,7 @@ export const M4_STORY: FileStory = {
     alt: [
       {
         when: 'The alarm was not pulled.',
-        body: ['21.10 Stores embarking. 24 crates.', '21.20 No bird.', '21.24 No bird (second occasion).', '21.30 Marshal aboard. Inspection satisfactory. Marshal spoke to sentry.', '21.40 Cipher wheel not found. Searched. Not found.', 'Captain’s order: the wheel is not to be logged as missing until it has been missing for longer.'],
+        body: ['21.10 Stores embarking. 24 crates.', '21.12 Shore party (army) passing crates. No sergeant visible. Singing.', '21.20 No bird.', '21.24 No bird (second occasion).', '21.30 Marshal aboard. Inspection satisfactory. Marshal spoke to sentry.', '21.40 Cipher wheel not found. Searched. Not found.', 'Captain’s order: the wheel is not to be logged as missing until it has been missing for longer.'],
       },
       {
         when: 'Compromised: the hatch shut with the wheel aboard, and the gull put out on the quay.',
@@ -230,10 +280,12 @@ export const M4_STORY: FileStory = {
     { id: 'm4.vests', kind: 'citation', title: 'Informally Dressed', text: 'Caused a ship’s company to parade in its vests before a Marshal.', when: 'The alarm pulled after 21.25.' },
     { id: 'm4.did_not_flap', kind: 'citation', title: 'Did Not Flap', text: 'Walked a heavy wheel out of a submarine. Mrs Wimbush approves, which is rare.', when: 'The wheel carried out without flying.' },
     { id: 'm4.supper', kind: 'citation', title: 'Ship’s Biscuit', text: 'Took supper aboard a Soviet submarine. The Committee asks what it was.', when: 'Food from the galley.' },
+    { id: 'm4.chain', kind: 'citation', title: 'Through the Chain', text: 'Went aboard past a stores chain that was supervising itself. Nobody was in charge. Several were.', when: 'Aboard without any man of the stores chain seeing the gull.' },
     { id: 'm4.heard', kind: 'reprimand', title: 'Heard', text: 'Was heard on the deck plates by a man with his eyes shut.', when: 'Heard by Golubev.' },
     { id: 'm4.bucket', kind: 'reprimand', title: 'Bucket', text: 'Left a submarine in a bucket. The bucket has not been returned.', when: 'Compromised.' },
   ],
 
+  sectionOrders: 'Starshina Filin: on course (Initiative), Exeter. Pte Lapin: found in charge of the stores chain; no order traced, none required. Crates embarked: 24. Dropped: none. District Return: thirty-first of thirty-one.',
   borovskyFile: 'Asked by the Marshal whether he was happy. Said no. Given leave by order of the Marshal. Leave warrant in the Commandant’s in-tray.',
   pot: 'A typed note, in an envelope, addressed to the Dorothy May (both).',
   mothersNote: 'Did not flap. Neither did I, at the time.',

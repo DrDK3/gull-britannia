@@ -27,7 +27,9 @@ export type CastId =
   | 'wimbush'
   | 'nelson'
   | 'padre'
-  // The garrison
+  // The garrison (No. 4 Section: filin, lapin, dunayev, borovsky, kulik, osipov)
+  | 'filin'
+  | 'lapin'
   | 'borovsky'
   | 'dunayev'
   | 'voronova'
@@ -197,6 +199,8 @@ export interface FileStory {
   personnel: PersonnelEntry[];
   /** The line this file adds to Private Borovsky's record. */
   borovskyFile: string;
+  /** No. 4 Section's Part II Orders for the day after: where the garrison's awkward squad has got to (Form 7G). */
+  sectionOrders: string;
   /** What the skipper leaves in the lobster pot. */
   pot: string;
   /** What Mother adds, by hand, to the operative's file. */

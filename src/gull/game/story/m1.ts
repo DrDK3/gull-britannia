@@ -26,6 +26,7 @@ export const M1_STORY: FileStory = {
       'Operative SCRUMPY (herring gull, adult, unbanded),\n\n' +
       'Each day at one o’clock Lance-Corporal Utkin, despatch rider to the Kommandatura, leaves his dispatch on a table outside the old Custom House on Bayard’s Cove. Standing orders forbid a dispatch where food is served, so it stays there, under guard, while he lunches at the field kitchen up the lane. He is back at half past one. He takes his lunch seriously.\n\n' +
       'The table is watched by one sentry, Private G. Borovsky: punctual, homesick, and devoted to his tea. A corporal drinks his own tea by the kitchen, off duty, and would rather stay so. Mrs Pascoe, the baker, minds her sill.\n\n' +
+      'Both men belong to No. 4 Section, the worst in the District, which is whitewashing the lane under the eye of its sergeant-major. He is off duty too. He is also the one soldier in Dartmouth who would notice you. Let him enjoy his Saturday.\n\n' +
       'You will first demonstrate flight, perching and the acquisition of lunch, in that order. You will then take the dispatch to the lobster pot aboard the crabber DOROTHY MAY in the Boat Float, where a friend will collect it. You will not meet the friend. Nobody has.\n\n' +
       'There are two ways to do this. Wait above him until his back is turned, or give him a reason to leave. The Committee has no preference, provided the result is the same.\n\n' +
       'The garrison is whitewashing its kerbs. Find out for whom.\n\n' +
@@ -57,6 +58,11 @@ export const M1_STORY: FileStory = {
 
   radio: [
     { id: 'm1.start', when: 'The player takes control on the nest.', lines: [say('mother', 'Afternoon, Scrumpy. Mother here. You’re on the nest. Take off when ready.')] },
+    {
+      id: 'm1.gristle_up',
+      when: 'Six seconds after the first take-off. Gristle grades the new boy from a chimney all afternoon; his verdicts are gull talk, shown as subtitles.',
+      lines: [say('gristle', 'Airborne. Untidy. Airborne, though.', 'flavour')],
+    },
     { id: 'm1.takeoff', when: 'First time airborne.', lines: [say('mother', 'Airborne. The station roof is north of you, by the Boat Float. Follow the marker and land on it.')] },
     { id: 'm1.perch_hint', when: 'Forty seconds and not yet on the station roof.', lines: [say('mother', 'The station is the low building on the Embankment, by the Boat Float. Follow the marker, and come in slowly.')] },
     {
@@ -73,7 +79,9 @@ export const M1_STORY: FileStory = {
         say('mother', 'Mrs Pascoe in the cove has a pasty cooling on her sill. Tastier. She has a voice like a ship’s siren. Riskier.'),
       ],
     },
+    { id: 'm1.gristle_down', when: 'Twenty-five seconds after landing on the station roof, once Mother has done.', lines: [say('gristle', 'On the roof. Feet first. You’d be surprised how many don’t.', 'flavour')] },
     { id: 'm1.food_is_ammunition', when: 'Not yet wired. The first food eaten.', lines: [say('mother', 'Noted. What goes in comes out, Scrumpy. Lunch is also ammunition. {poop} when the moment arrives.')] },
+    { id: 'm1.gristle_fed', when: 'Eight seconds after the first food is eaten.', lines: [say('gristle', 'Swallowed it whole. Nobody taught you that. Nobody had to.', 'flavour')] },
     { id: 'm1.lunch_done', when: 'Lunch secured, the dispatch not yet delivered.', lines: [say('mother', 'Morale restored. Now, the dispatch.')] },
     { id: 'm1.pasty', when: 'The pasty is in the beak.', lines: [say('mother', 'The pasty. Bold. Eat it, or take it home to the nest for the pantry.')] },
     { id: 'm1.courier', when: 'Not yet wired. First arrival within 120 m of the cove.', lines: [say('mother', 'The courier is Lance-Corporal Utkin. He lunches by the field kitchen up the lane, slowly, facing the bakery.', 'flavour')] },
@@ -84,6 +92,15 @@ export const M1_STORY: FileStory = {
       when: 'Not yet wired. Twenty seconds after the tag, or a first pass over the field kitchen, where the cook is painting the kerb.',
       lines: [say('mother', 'They’re whitewashing the kerbs. A Marshal is coming on Wednesday. Nobody whitewashes for a colonel.', 'flavour')],
     },
+    {
+      id: 'm1.section',
+      when: 'A first pass within 30 m of the Starshina in the lane, or forty-five seconds after the sentry is tagged.',
+      lines: [
+        say('mother', 'Borovsky belongs to No. 4 Section, the worst in the District. Their sergeant-major is up the lane. He is the one to watch.'),
+        say('mother', 'He is off duty. The private with the whitewash is on a charge. He appears to be enjoying it.', 'flavour'),
+      ],
+    },
+    { id: 'm1.gristle_hit', when: 'Five seconds after the first hit on Borovsky or in his tea.', lines: [say('gristle', 'On him from a height. Sloppy release. Hit him, mind.', 'flavour')] },
     { id: 'm1.gutter', when: 'Perched on the Custom House gutter.', lines: [say('mother', 'Lovely spot. A calm sentry won’t look up this high. A suspicious one will. Wait for his back.')] },
     { id: 'm1.lamp', when: 'Perched on the quay lamp.', lines: [say('mother', 'From here you can see his mug on the barrel. He is very attached to that mug.')] },
     { id: 'm1.tea', when: 'Borovsky leaves for the field kitchen after a hit in his tea.', lines: [say('mother', 'Into the tea. He’s gone up the lane for another. The table is unwatched. Go.', 'urgent')] },
@@ -103,6 +120,7 @@ export const M1_STORY: FileStory = {
       lines: [say('mother', 'That hand belongs to a friend. The mackerel is yours.'), say('mother', 'He doesn’t write. He leaves fish.', 'flavour')],
     },
     { id: 'm1.complete', when: 'The dispatch delivered and lunch done.', lines: [say('mother', 'Dispatch received and lunch accounted for. Come home, Scrumpy. That was satisfactory.')] },
+    { id: 'm1.gristle_passed', when: 'After Mother’s last line: the end of basic training.', lines: [say('gristle', 'Passed out. Just. Hotel roof, Wednesday. Bring nothing. Say less.', 'flavour')] },
     // The alert ladder and the courier's clock (m1watch.ts).
     { id: 'm1.alert_suspicious', when: 'The ladder first reaches “suspicious”.', lines: [say('mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.')] },
     { id: 'm1.corporal', when: 'The ladder reaches “searching”: the corporal is posted.', lines: [say('mother', 'They’ve called out the corporal. Two pairs of eyes on that table. Wait for both to turn.', 'urgent')] },
@@ -133,6 +151,7 @@ export const M1_STORY: FileStory = {
         'On the wireless: ‘Silence Is Golden’. In this town? With these birds?',
         'Dear Mama. The tea here is weak, but there is a great deal of it.',
         'Nineteen months. Then home. I have a calendar.',
+        'Lapin paints the kerb. I watch the table. The Starshina watches us. Order.',
       ],
       suspicious: ['Hm? You again.', 'That gull is looking at my tea.', 'Shoo. Go and be a bird somewhere else.', 'Why this roof? There are other roofs.', 'I am watching you. Also the table. Mostly the table.', 'In Odessa the gulls at least pretend.'],
       alarmed: ['Stoy! Halt, bird!', 'The dispatch! Put it DOWN!', 'Thief! Feathered thief!', 'Come back! That is signed for!', 'Corporal! A gull has the papers!', 'I will be on latrines for this! LATRINES!'],
@@ -168,7 +187,15 @@ export const M1_STORY: FileStory = {
     {
       who: 'dunayev',
       role: 'guard',
-      calm: ['Off duty. Tea. Nobody speak to me.', 'Table. River. Roofs. Pump. Table.', 'Nothing. Good. Nothing is correct.', 'Borovsky. Your collar.', 'A gull. A gull is not on the list.', 'Third stripe by August. If nothing happens.'],
+      calm: [
+        'Off duty. Tea. Nobody speak to me.',
+        'Table. River. Roofs. Pump. Table.',
+        'Nothing. Good. Nothing is correct.',
+        'Borovsky. Your collar.',
+        'A gull. A gull is not on the list.',
+        'Third stripe by August. If nothing happens.',
+        'Starshina. Off duty. Watching anyway. Correct.',
+      ],
       suspicious: ['Roof. Gull. One.', 'That one. Again. Two.', 'Borovsky. Your gull is looking at your table.', 'Hm. Not on the list. Yet.', 'Stay. Stay where I can count you.', 'Gulls do not loiter. That one loiters.'],
       alarmed: ['Halt! Gull! Halt!', 'Borovsky! The table!', 'Papers. Gull. Papers in gull!', 'Roofs! It goes to the roofs!', 'Stop! In the name of… stop!', 'After it! Report later!'],
       afterwards: ['Gone. Write it. Gull, one, grey.', 'Back to post. All of you.', 'Nothing happened. I will write that something happened.', 'My tea is cold. Everyone’s tea is cold.', 'Table. River. Roofs. Pump. Again.', 'There will be a form. I will fill it. Properly.'],
@@ -193,6 +220,37 @@ export const M1_STORY: FileStory = {
         search: ['Where did it go?', 'It went over the roofs, the article.'],
         lost: ['Gone. And my pasty with it.'],
       },
+    },
+    {
+      // Off duty in the lane by the field kitchen, supervising a defaulter. He sees everything and does nothing: it is
+      // Saturday, and it is Corporal Dunayev's table.
+      who: 'filin',
+      role: 'npc',
+      calm: [
+        'Saturday. I am off duty. I am watching you anyway.',
+        'I am off duty. He is not. That is the arrangement.',
+        'Lapin. The kerb. Not the cat.',
+        'Thirty-first of thirty-one in the District. We are consistent.',
+        'Whitewash for a Marshal. In my day we whitewashed the coal.',
+      ],
+      suspicious: ['Hm. That is not a gull. That is a gull with ideas.', 'That bird is counting the sentry. I know counting when I see it.', 'Not my table. Corporal Dunayev’s table.'],
+      alarmed: ['Not my table. Not my gull. Not my Saturday.', 'Do not run, Borovsky. You will only arrive tired.', 'Off duty. I am still off duty.'],
+      afterwards: ['Write it down properly, Corporal. Spell “gull”.', 'It knew his round. I have privates who do not know his round.', 'I do not like ideas in a gull.'],
+    },
+    {
+      // Whitewashing the kerb on a charge (whistling on parade), and finding it restful.
+      who: 'lapin',
+      role: 'npc',
+      calm: [
+        'Whitewash the kerb. Then the step. Then, I expect, the sea.',
+        'Sea air, three meals and a uniform. Everything on the poster was true.',
+        'I went in to ask about a holiday camp. The forms were very similar.',
+        'Charged with whistling on parade. Sentenced to whitewash. Very restful.',
+        'Afternoon, our feathered friend. Mind the paint.',
+      ],
+      suspicious: ['Interested in the kerb? Everybody is, this week.', 'You are looking at Borovsky’s tea. We all look at Borovsky’s tea.', 'Starshina, a gull is taking an interest.'],
+      alarmed: ['Run, Borovsky! …Not that way. Any way.', 'Starshina! A gull is doing something! Shall I paint it?', 'Excitement! On a Saturday!'],
+      afterwards: ['Best afternoon since I joined.', 'Postcard home: weather fine, gulls lively, Borovsky in trouble.', 'Painted the kerb, the step and some of the Corporal. A full day.'],
     },
     {
       who: 'clerk',
@@ -244,7 +302,15 @@ export const M1_STORY: FileStory = {
   intercept: {
     id: 'm1.intercept',
     heading: 'KOMMANDATURA DARTMOUTH · INCIDENT REPORT · Pte G. Borovsky · 3.6.67',
-    body: ['13.31 Tea.', '13.34 Tea compromised by gull.', '13.35 Proceeded to field kitchen for replacement tea, per Standing Order on Morale.', '13.41 Returned to post. Table present. Dispatch absent. Gulls present (several).', '13.42 Questioned gulls. No answer.', 'RECOMMENDATION: Fewer gulls.'],
+    body: [
+      '13.31 Tea.',
+      '13.34 Tea compromised by gull.',
+      '13.35 Proceeded to field kitchen for replacement tea, per Standing Order on Morale.',
+      '13.41 Returned to post. Table present. Dispatch absent. Gulls present (several).',
+      '13.42 Questioned gulls. No answer.',
+      '13.43 Reported to Starshina Filin (off duty). Starshina said: ‘Write it down, then.’',
+      'RECOMMENDATION: Fewer gulls.',
+    ],
     footnote: 'Minute by Lt Voronova: ‘Several’ is not a number. See me.',
     alt: [
       {
@@ -254,7 +320,14 @@ export const M1_STORY: FileStory = {
       },
       {
         when: 'The gull was seen with the dispatch.',
-        body: ['13.34 Gull on table. Large. Insolent.', '13.34 Gull left table. Dispatch left with gull.', '13.35 Pursued gull on foot. Gull pursued a different course.', '13.40 Threw cap. Cap is in the river.', 'RECOMMENDATION: Fewer gulls. A new cap.'],
+        body: [
+          '13.34 Gull on table. Large. Insolent.',
+          '13.34 Gull left table. Dispatch left with gull.',
+          '13.35 Pursued gull on foot. Gull pursued a different course.',
+          '13.36 Starshina Filin (off duty) observed the pursuit. Declined to join it.',
+          '13.40 Threw cap. Cap is in the river.',
+          'RECOMMENDATION: Fewer gulls. A new cap.',
+        ],
         footnote: 'Minute by Lt Voronova: The cap is to be recovered at the private’s expense. See me.',
       },
       { when: 'Compromised: the courier took the dispatch.', body: ['13.30 Courier returned. Dispatch present. Dispatch handed over, signed for, in ink.', '13.31 Gulls present (several). Gulls not given anything.', 'RECOMMENDATION: None. A good day.'] },
@@ -284,12 +357,14 @@ export const M1_STORY: FileStory = {
     { id: 'm1.before_pudding', kind: 'citation', title: 'Before Pudding', text: 'Completed the theft before the courier asked for his bill.', when: 'The dispatch taken before the two-minute warning.' },
     { id: 'm1.long_drop', kind: 'citation', title: 'Long Drop', text: 'A hit from twenty-five yards up. Mother does not ask how.', when: 'A hit from 25 m or more.' },
     { id: 'm1.fish_received', kind: 'citation', title: 'Fish, Received', text: 'Accepted one mackerel from a friend. No message. None expected.', when: 'The mackerel taken from the pot.' },
+    { id: 'm1.passed_out', kind: 'citation', title: 'Passed Out', text: 'Completed basic training under Gristle without once landing on his face. Gristle’s report reads, in full: ‘Just.’', when: 'No tumble in the file.' },
     { id: 'm1.seen', kind: 'reprimand', title: 'Seen', text: 'Seen, three times. An operative is at all times a gull. Not that gull.', when: 'Spotted three times or more.' },
     { id: 'm1.paper', kind: 'reprimand', title: 'Paper', text: 'Attempted to eat the dispatch. Standing Order 2 exists because of this operative.', when: 'Tried to eat the dispatch.' },
     { id: 'm1.hobby', kind: 'reprimand', title: 'Hobby', text: 'Three hits on one private. Once is tradecraft.', when: 'Three or more hits on Borovsky.' },
   ],
 
   borovskyFile: 'Reassigned to latrine duty, South Embankment, pending enquiry into ‘the gull matter’.',
+  sectionOrders: 'Pte Lapin: kerbs, Bayard’s Cove, whitewashed; also one step and one cat (not ordered). Pte Borovsky: to latrines, pending enquiry. District Return: thirty-first of thirty-one.',
   pot: 'One mackerel, whole. No note.',
   mothersNote: '‘Adequate’ struck out. ‘Satisfactory.’',
   garrisonNote: 'A large, insolent gull.',

@@ -25,7 +25,7 @@ export const M3_STORY: FileStory = {
     dossier:
       'Operative SCRUMPY,\n\n' +
       'Low water today is the lowest of the month. The Boat Float has dried, and every boat in it is sitting on the mud where she cannot be moved. The Kommandatura has chosen this hour for Operation OTLIV, the Ebb: a search of every vessel on the Dart, taken in the order of a list of premises at Annex A of the Inspection Order.\n\n' +
-      'The search party is led by Corporal Dunayev, whom you met on Saturday. The list is on Lieutenant Voronova’s clipboard at the top of the Boat Float steps. The Dorothy May is ninth. At their rate of working that is about ten minutes.\n\n' +
+      'The search party is led by Corporal Dunayev, whom you met on Saturday, with three privates of No. 4 Section. Their sergeant-major, who knows mud, is on the ferry pontoon with the Colonel and a photographer. The list is on Lieutenant Voronova’s clipboard at the top of the Boat Float steps. The Dorothy May is ninth. At their rate of working that is about ten minutes.\n\n' +
       'In the Dorothy May’s pot, under the bait, is a tobacco tin. It holds every dispatch Section G has placed there since 1965, which is careless of somebody. It is to come home to the nest. Nobody searches a gull’s nest. It is not on the list.\n\n' +
       'The Adjutant has been given her nets. The roofs of the hotel and the station are netted, and the Wing with them. A Sergeant Sorokin is on St Saviour’s tower with binoculars, looking at the legs of gulls. You have a ring on one of yours. It is Section G property, on loan, and he must not read it. He cannot read a leg in flight.\n\n' +
       'The skipper of the Dorothy May will be aboard. He will not leave her. You are not to ask him to.',
@@ -82,6 +82,29 @@ export const M3_STORY: FileStory = {
       when: 'Voronova tagged: the list is read.',
       lines: [say('mother', 'Voronova. Annex A on her clipboard. They’re taking the boats in order.'), say('mother', 'The Dorothy May is ninth. At their rate that’s about ten minutes. Less if they’re nervous.')],
     },
+    {
+      id: 'm3.boots',
+      when: 'A first pass within 40 m of the Colonel on the pontoon, or two and a half minutes in. The Starshina is right about the mud, in front of a camera.',
+      lines: [
+        aloud('filin', 'Comrade Colonel. Waders, and in pairs. The mud at boat seven takes a man to the knee.'),
+        aloud('grushkov', 'Ankle boots! It is MY operation! And smile, Starshina. The photograph!'),
+        say('mother', 'Their sergeant-major has told the Colonel about the mud, in front of a camera. I don’t think that will be forgiven.', 'flavour'),
+      ],
+    },
+    {
+      id: 'm3.pep_talk',
+      when: 'A first pass within 45 m of the search party: Private Lapin addresses the men, a line every two seconds or so. Gristle, under the net, reviews it.',
+      lines: [
+        aloud('lapin', 'Gentlemen. No. 4 Section. Thirty-first of thirty-one.'),
+        aloud('lapin', 'Nobody expects anything of us. That is our great advantage.'),
+        aloud('lapin', 'Somewhere out there is a boat with nothing in it. We shall find it.'),
+        aloud('osipov', 'All thirty-one have nothing in them.'),
+        aloud('lapin', 'Then we cannot fail!'),
+        aloud('kulik', 'I’m sinking. Is that part of it?'),
+        aloud('dunayev', 'Boat four. Next.'),
+        say('gristle', 'Lovely speech. I’d follow him into the mud. He’s in it.', 'flavour'),
+      ],
+    },
     { id: 'm3.in_glass', when: 'The gull is held in Sorokin’s glass for the first time (not yet read).', lines: [say('mother', 'He has you in the glass. Move, or be somebody else’s legs.', 'urgent')] },
     { id: 'm3.read', when: 'The gull is read: the ring is seen.', lines: [say('mother', 'He’s read the ring. They know which gull. Get under the wall.', 'urgent')] },
     { id: 'm3.read_again', when: 'The gull is read again.', lines: [say('mother', 'Read again. Every time he reads it, they skip a boat. Read often enough and they stop counting.', 'urgent')] },
@@ -101,6 +124,7 @@ export const M3_STORY: FileStory = {
     { id: 'm3.boat', when: 'Landed on the Dorothy May.', lines: [aloud('skipper', 'Afternoon. You’ll be wanting the tin.'), say('mother', 'That’s him. Don’t stop to talk.')] },
     { id: 'm3.got_tin', when: 'The tin is in the beak.', lines: [say('mother', 'Home, Scrumpy. The nest. Nobody searches a gull’s nest. It isn’t on the list.')] },
     { id: 'm3.boat_seven', when: 'The search party reaches boat seven.', lines: [say('mother', 'They’re at boat seven.')] },
+    { id: 'm3.knee', when: 'Straight after Mother’s line at boat seven.', lines: [aloud('lapin', 'He did say. The Starshina did say.'), aloud('dunayev', 'Knee. Noted.')] },
     { id: 'm3.boat_eight', when: 'The search party reaches boat eight.', lines: [say('mother', 'Boat eight.', 'urgent')] },
     {
       id: 'm3.taken',
@@ -153,7 +177,15 @@ export const M3_STORY: FileStory = {
     {
       who: 'dunayev',
       role: 'guard',
-      calm: ['Boat four. Lockers, two. Hull, sound. Next.', 'Boat five. Nets, one. Fish, several. Next.', 'Kulik. The mud is not a bed.', 'Name of vessel. Name of master. Next.', 'Mud. Mud. Mud. Boat.', 'Sergeant on the tower. Gulls on the roofs. Corporal on the mud. Correct.'],
+      calm: [
+        'Boat four. Lockers, two. Hull, sound. Next.',
+        'Boat five. Nets, one. Fish, several. Next.',
+        'Kulik. The mud is not a bed.',
+        'Name of vessel. Name of master. Next.',
+        'Mud. Mud. Mud. Boat.',
+        'Sergeant on the tower. Gulls on the roofs. Corporal on the mud. Correct.',
+        'Starshina says waders. Colonel says boots. Boots. Correct.',
+      ],
       suspicious: ['Gull. On boat nine. Again.', 'That gull is following the list.', 'Kulik. Is that the same gull?', 'Not on the list. Watched anyway.', 'Hm. It is too interested in boats.', 'Stay. I am counting you too.'],
       alarmed: ['Halt! Gull! On the mud!', 'It has something! A tin!', 'Kulik! Cut it off! Not like that!', 'After it! Lift your feet! LIFT!', 'Stop! I am stuck! Go round me!', 'The tin! Lieutenant, a tin!'],
       afterwards: ['Mud to the knee. Writing it down.', 'Boat nine. Gull, one. Tin, unaccounted.', 'Next boat. Nobody speak to me.', 'There will be a form about the mud.', 'Gone. Noted. Next.', 'Kulik, pull. No. PULL.'],
@@ -177,6 +209,37 @@ export const M3_STORY: FileStory = {
         netted: ['…You. It is you.'],
         release: ['Go. I did not see you. I see nothing. It is my speciality.'],
       },
+    },
+    {
+      // On the ferry pontoon beside the Colonel, in the photograph, right about the mud.
+      who: 'filin',
+      role: 'npc',
+      calm: [
+        'Waders, and in pairs. I said so in writing. Nobody reads writing.',
+        'Spring low. The mud at boat seven is a metre deep. I have measured it with a corporal.',
+        'Smile for the photograph, Starshina, he says. I am smiling.',
+      ],
+      suspicious: ['That bird. Saturday’s bird. Wednesday’s bird.', 'It is following the list. It can read. I have privates who cannot.', 'The ringed one. Sorokin is right, for once.'],
+      alarmed: ['Do not run on the mud, Kulik. Walk. Then sink slowly.', 'Pairs. I said pairs.', 'Stand still, Corporal. The mud will do the rest.'],
+      afterwards: ['Charged with anticipating the Colonel. Twenty-two years, and a new one.', 'One fisherman. He came quietly, with a flask. He was the best of us.', 'That bird knew where it was going. That makes two of us. One is on a charge.'],
+    },
+    {
+      // In the search party (game id lapin). His alarms are the generic ones, as before; these are his own.
+      who: 'lapin',
+      role: 'npc',
+      calm: ['Boat four, gentlemen. Treasure, possibly.', 'A search of the boats! At the seaside! I could weep.', 'Mud to the knee. Like the brochure said: bracing.', 'Kulik, you are not sinking. You are settling.'],
+      suspicious: ['Our feathered friend is supervising.', 'There is a gull on boat nine. It got there first.', 'Corporal, a gull is reading the list. Shall I stop it? I will not stop it.'],
+      alarmed: ['After it! Up to the knees, gentlemen!', 'The tin! It has a tin! I want a tin!', 'Excitement! On a Saturday! Again!'],
+      afterwards: ['Thirty-one boats searched, nothing found. A perfect day.', 'Postcard home: searched the harbour. Harbour innocent.', 'The Starshina said waders. Nobody listens to the Starshina. Except us.'],
+    },
+    {
+      // In the search party (game id osipov), thirty-eight days to go.
+      who: 'osipov',
+      role: 'npc',
+      calm: ['Thirty-eight days. Then it is somebody else’s mud.', 'I have searched worse. A cheese depot. In the dark.', 'Stand still on mud and nothing is your fault. Also, you sink.'],
+      suspicious: ['Gull on the wall. Not my boat.', 'I see it. I have decided it is a crab.', 'It has a plan. The Colonel has a photographer.'],
+      alarmed: ['Now it is my boat! Halt!', 'Kulik! Give me your hand! Not that one!', 'After it! At a regulation depth!'],
+      afterwards: ['Nothing happened. Agreed? Agreed.', 'Write: mud. Always write mud.', 'I pulled Kulik out. That is my war.'],
     },
     {
       who: 'voronova',
@@ -206,7 +269,7 @@ export const M3_STORY: FileStory = {
     {
       who: 'kulik',
       role: 'npc',
-      calm: ['The mud has my boot. The mud may keep my boot.', 'Corporal, how do you know which boat is a boat?', 'I have never searched a boat. I have searched a bun.'],
+      calm: ['The mud has my boot. The mud may keep my boot.', 'Corporal, how do you know which boat is a boat?', 'I have never searched a boat. I have searched a bun.', 'Lapin gave a speech. I sank during it. It was still good.'],
       suspicious: ['A gull. On the boat. Corporal?', 'Is it allowed to be on the boat?', 'It is looking at the list as well.'],
       alarmed: ['I’m stuck! I’m stuck and it’s escaping!', 'Shoo! From the mud!', 'Corporal! Which way is out!'],
       afterwards: ['Both boots, Corporal. I have both boots.', 'Was that my fault? It was the mud’s fault.', 'I shall not mention the mud in my letter.'],
@@ -229,13 +292,21 @@ export const M3_STORY: FileStory = {
       'Subversive material recovered: nil.',
       'Persons detained: 1 (fisherman, elderly, came voluntarily, brought own flask).',
       'Crabs: 1 (escaped).',
+      'Morale: high (Pte Lapin addressed the men). Pte Kulik recovered from the mud by Pte Osipov.',
+      'Disciplinary: 1 (Starshina M. A. Filin, for anticipating the Colonel).',
       'Assessment: a complete success. Col. A. I. Grushkov.',
     ],
     footnote: 'Minute by Lt Voronova: Annex A is typed on a machine with a broken lower-case e. It is not one of ours. Whose is it?',
     alt: [
       {
         when: 'The tin was taken.',
-        body: ['Premises searched: 31.', 'Subversive material recovered: 1 tin (dispatches, 1965 to date; tide tables; a photograph).', 'Persons detained: 1 (fisherman, elderly, came voluntarily, brought own flask).', 'Assessment: a complete success. Col. A. I. Grushkov.'],
+        body: [
+          'Premises searched: 31.',
+          'Subversive material recovered: 1 tin (dispatches, 1965 to date; tide tables; a photograph).',
+          'Persons detained: 1 (fisherman, elderly, came voluntarily, brought own flask).',
+          'Disciplinary: 1 (Starshina M. A. Filin, for anticipating the Colonel).',
+          'Assessment: a complete success. Col. A. I. Grushkov.',
+        ],
       },
     ],
   },
@@ -256,9 +327,11 @@ export const M3_STORY: FileStory = {
     { id: 'm3.not_on_the_list', kind: 'citation', title: 'Not on the List', text: 'Brought the tin home before boat eight.', when: 'The tin at the nest before the party reached boat eight.' },
     { id: 'm3.wing_out', kind: 'citation', title: 'Release', text: 'Freed the Bomber Wing from a net. The Wing has not said thank you. Nor will it.', when: 'The Wing freed.' },
     { id: 'm3.let_go', kind: 'citation', title: 'Let Go', text: 'Was caught by Private Borovsky, and released by him. The citation is his. It is filed here for want of anywhere else.', when: 'Netted by Borovsky.' },
+    { id: 'm3.morale', kind: 'citation', title: 'Morale (Theirs)', text: 'Was present at a speech to a search party. The speech was well received. The search was not.', when: 'Private Lapin’s speech on the mud overheard.' },
     { id: 'm3.read', kind: 'reprimand', title: 'Read', text: 'Allowed a ring to be read. The ring is Section G property. So, for the purposes of this file, is the leg.', when: 'Read by Sorokin.' },
   ],
 
+  sectionOrders: 'Starshina Filin: charged with anticipating the Colonel; to a course in Initiative, Exeter, three days, by bus. Pte Kulik: recovered from the mud by Pte Osipov. District Return: thirty-first of thirty-one.',
   borovskyFile: 'Commended for netting one gull. Reprimanded for releasing it. Requested transfer to Odessa. Refused: Odessa also has gulls.',
   pot: 'Nothing. The pot went up to the College with the boat’s papers.',
   mothersNote: 'Steady under observation. The skipper’s name is Reuben Tozer. I have written it down here because it ought to be written down somewhere.',
