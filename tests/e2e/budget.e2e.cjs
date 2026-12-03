@@ -36,7 +36,7 @@ const FLOOR = { calls: 150, tris: 1e6 };
  * The game at its title screen, asked from here (lib's waitFor) rather than with waitForFunction, whose timers inside
  * the page are starved while a software renderer draws the town at Balanced.
  */
-async function open(browser, query) {
+async function openAt(browser, query) {
   const context = await browser.newContext({ viewport: { width: 480, height: 270 } });
   const page = await context.newPage();
   const errors = [];
@@ -55,7 +55,7 @@ const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : String(n));
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
-    const { page, errors } = await open(browser, preset === 'balanced' ? '?quality=high' : '');
+    const { page, errors } = await openAt(browser, preset === 'balanced' ? '?quality=high' : '');
     await prepare(page, preset);
     for (const [name, cap] of Object.entries(views)) {
       const r = await measure(page, name);
