@@ -13,7 +13,9 @@ import { World, type Grid } from '../../src/gull/game/world';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { WATER } from './m1world';
 
-const GEO = fileURLToPath(new URL('../../public/geo/', import.meta.url));
+/** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
+ * only holds on one bake is too finely balanced, since every change of roofs changes the wind's lee. */
+const GEO = process.env.GULL_GEO_DIR ?? fileURLToPath(new URL('../../public/geo/', import.meta.url));
 
 interface Manifest {
   scale: number;
