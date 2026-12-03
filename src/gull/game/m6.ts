@@ -684,7 +684,7 @@ export class Mission6 extends Mission {
     const inside = at(2.2, (L.window.c0 + L.window.c1) / 2 - 0.3);
     this.orderly = mk(
       'orderly',
-      'Pte. Lagutin',
+      'Pte. Lapin', // handoff: (squad) the orderly is Pte Lapin of No. 4 Section
       'the orderly',
       [
         { e: door.e, n: door.n, yaw: PAV.heading(0, 1), wait: ORDERLY.wait, anim: 'idle', label: 'waits at the College door with the Colonel’s tea', tell: { before: 1.5, say: 'Tea. Colonel’s. Hot.' } },
@@ -707,7 +707,7 @@ export class Mission6 extends Mission {
     this.grushkov.distractions['shout'] = [
       { e: win.e, n: win.n, speed: 1.4, say: 'TEA! In my TEA?!' },
       { e: outside.e, n: outside.n, speed: 1.4 },
-      { yaw: PAV.heading(0, 1), anim: 'outrage', wait: 20, busy: true, say: 'Lagutin! LAGUTIN! A fresh pot! And a CLEAN one!' },
+      { yaw: PAV.heading(0, 1), anim: 'outrage', wait: 20, busy: true, say: 'Lapin! LAPIN! A fresh pot! And a CLEAN one!' },
       { e: ch.e, n: ch.n, speed: 1.2 },
     ];
     for (const g of [this.grushkov, this.voronova, this.orderly]) this.addGuard(half(g));
@@ -788,6 +788,8 @@ export class Mission6 extends Mission {
     const mq = { e: -265.2, n: 350.6 };
     this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, jh), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.mother);
+    // handoff: (squad) Starshina Filin on the pontoon by the gate, at attention (beats.ts gives him his salute).
+    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(-252.6, 352.4, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     // Mr Widger on the Embankment with his chips and the minute book; Mr Pinhay at the winch; the Marshal on the train.
     const wg = W.groundAt(M6.widger.e, M6.widger.n);
     this.widger = { id: 'clerk', style: 'civilian', pos: v3(M6.widger.e, M6.widger.n, wg), yaw: towards(M6.widger, M6.pontoon), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };

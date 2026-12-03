@@ -240,7 +240,7 @@ export class FileBeats {
     for (const e of h) if (e.kind === 'grab' && e.item.kind === 'bun') this.play('m2.bun');
     this.song(t);
     // The re-form after a break: No. 4 Section, in its own time and its own style (parade.ts draws the style).
-    if (m.marchers.some((x) => x.state === MarchState.Reform)) this.sequence('m2.reform', 1.5);
+    if (m.marchers.some((x) => x.state === MarchState.Reform)) this.sequence('m2.re_formed', 1.5);
   }
 
   /** How near the gull the nearest man of the column is (m). */

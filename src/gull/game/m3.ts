@@ -347,6 +347,9 @@ export class Mission3 extends Mission {
     const gr = M3.grushkov;
     this.grushkov = { id: 'grushkov', style: 'officer', pos: v3(gr.e, gr.n, this.g(gr)), yaw: PI, anim: 'salute', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.grushkov);
+    // handoff: (squad) Starshina Filin at the Colonel's elbow, at attention, saying very little. Seen and heard only.
+    const fl = { e: gr.e + 1.2, n: gr.n + 0.1 };
+    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(fl.e, fl.n, this.g(fl)), yaw: PI, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     const cc = M3.cameraCase;
     const cch = this.g(cc);
     this.addProp({ id: 'camera-case', kind: 'case', pos: v3(cc.e, cc.n, cch), yaw: 0.3, solids: [{ solid: this.box(cc.e, cc.n, 0, 0.25, 0.18, cch, cch + 0.36), dh0: 0, dh1: 0 }] });

@@ -89,6 +89,7 @@ function everyText(): Text[] {
     add(`${f}.borovskyFile`, s.borovskyFile);
     add(`${f}.pot`, s.pot);
     add(`${f}.garrisonNote`, s.garrisonNote);
+    add(`${f}.sectionOrders`, s.sectionOrders);
   }
   for (const b of COMMON_RADIO) b.lines.forEach((l, i) => add(`${b.id}[${i}]`, l.text, l.speaker));
   for (const [k, r] of Object.entries(COMMON_REMARKS)) add(`common.remark.${k}`, r.text, 'committee');
@@ -195,7 +196,7 @@ describe('the story', () => {
       expect(s.committee.length, f).toBeGreaterThanOrEqual(3);
       expect(s.personnel.filter((p) => p.kind === 'citation').length, f).toBeGreaterThanOrEqual(5);
       expect(s.personnel.filter((p) => p.kind === 'reprimand').length, f).toBeGreaterThanOrEqual(1);
-      for (const k of ['borovskyFile', 'pot', 'mothersNote', 'garrisonNote'] as const) expect(s[k].length, `${f}.${k}`).toBeGreaterThan(3);
+      for (const k of ['borovskyFile', 'pot', 'mothersNote', 'garrisonNote', 'sectionOrders'] as const) expect(s[k].length, `${f}.${k}`).toBeGreaterThan(3);
     }
   });
 

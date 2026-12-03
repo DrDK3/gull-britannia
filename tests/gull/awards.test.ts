@@ -8,7 +8,9 @@ import { NOT_DECIDED, RULES, emptyFile7G, enterOnFile, fileRecord, readFile7G, t
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { Mission2 } from '../../src/gull/game/m2';
 import { Narrator } from '../../src/gull/game/narrator';
-import { M1_STORY, M2_STORY, STORY } from '../../src/gull/game/story';
+import { M1_STORY, M2_STORY, STORY, line } from '../../src/gull/game/story';
+import { Chronicle } from '../../src/gull/game/chronicle';
+import type { Mission } from '../../src/gull/game/mission';
 import { compromisedByClock, flightHooks, teaRoute, unseenRoute, type Flight } from './m1pilot';
 import * as F3 from './m3pilot';
 import { m1World } from './m1world';
@@ -162,5 +164,46 @@ describe('Form 7G', () => {
     expect(readFile7G({ version: 2, files: {} })).toBeUndefined();
     expect(readFile7G('junk')).toBeUndefined();
     expect(readFile7G(null)).toBeUndefined();
+  });
+});
+
+describe('No. 4 Section on file', () => {
+  const rule = (f: 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6', id: string) => RULES[f]!.awards[id]!;
+  const fake = (o: object) => o as unknown as Mission;
+  const facts = () => new Chronicle(new Mission2(m1World()).init()).facts;
+
+  it('Passed Out: File 1 with no tumble; the Committee recognises the re-form; Lapin’s speech overheard', () => {
+    expect(rule('m1', 'm1.passed_out')(fake({ stats: { tumbles: 0 } }), facts())).toBe(true);
+    expect(rule('m1', 'm1.passed_out')(fake({ stats: { tumbles: 1 } }), facts())).toBe(false);
+    const f = facts();
+    expect(rule('m3', 'm3.morale')(fake({}), f)).toBe(false);
+    f.said[line('m3.pep_talk', 7)] = 1;
+    expect(rule('m3', 'm3.morale')(fake({}), f)).toBe(true);
+  });
+
+  it('File 2: a break earns In Their Own Style, and the Committee recognises the procedure', () => {
+    const m = new Mission2(m1World()).init();
+    const n = new Narrator(m).attach();
+    m.start();
+    const r = { ...m.computeResults(), outcome: 'complete' as const };
+    const remark = M2_STORY.committee.find((c) => c.when === 'The parade re-formed after a break.')!.text;
+    let rec = fileRecord(m, n.chronicle.facts, r)!;
+    expect(ids(rec)).not.toContain('m2.own_style');
+    expect(rec.remarks.last).not.toContain(remark);
+    m.brokenCount = 1;
+    rec = fileRecord(m, n.chronicle.facts, r)!;
+    expect(ids(rec)).toContain('m2.own_style');
+    expect(ids(rec)).not.toContain('m2.reform');
+    expect(rec.remarks.last).toContain(remark);
+  });
+
+  it('Files 4 to 6: through the chain unseen; never seen by Osipov; saluted on the pontoon', () => {
+    const chain = (seen: number) => fake({ objectiveState: (id: string) => (id === 'aboard' ? 'done' : 'active'), guards: [{ id: 'chain1', spottedEvents: 0 }, { id: 'chain6', spottedEvents: seen }, { id: 'golubev', spottedEvents: 3 }] });
+    expect(rule('m4', 'm4.chain')(chain(0), facts())).toBe(true);
+    expect(rule('m4', 'm4.chain')(chain(1), facts())).toBe(false);
+    expect(rule('m5', 'm5.not_my_side')(fake({ guards: [{ id: 'osipov', spottedEvents: 0 }] }), facts())).toBe(true);
+    expect(rule('m5', 'm5.not_my_side')(fake({ guards: [{ id: 'osipov', spottedEvents: 2 }] }), facts())).toBe(false);
+    expect(rule('m6', 'm6.saluted')(fake({ objectiveState: (id: string) => (id === 'given' ? 'done' : 'hidden') }), facts())).toBe(true);
+    expect(rule('m6', 'm6.saluted')(fake({ objectiveState: () => 'failed' }), facts())).toBe(false);
   });
 });

@@ -72,8 +72,11 @@ export class Voices {
       const pool = this.poolFor(mm.id);
       if (pool && !mm.speech && near(mm.pos)) who.push({ kind: 'marcher', who: mm, pool });
     }
-    if (!who.length) return;
-    const s = who[Math.floor(this.rng.next() * who.length)]!;
+    // The Starshina says very little: with others in earshot, he is in the running one time in four.
+    const quiet = who.length > 1 && this.rng.next() >= 0.25;
+    const talkers = quiet ? who.filter((x) => castFor(x.who.id) !== 'filin') : who;
+    if (!talkers.length) return;
+    const s = talkers[Math.floor(this.rng.next() * talkers.length)]!;
     const tier = this.tierFor(s, chaos);
     const lines = s.pool[tier];
     const recent = this.recent.get(s.who.id) ?? [];

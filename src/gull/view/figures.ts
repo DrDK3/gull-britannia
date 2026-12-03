@@ -288,6 +288,8 @@ export const LOOKS: Record<string, FigureLook> = {
   crew3: { ...RATING, id: 'crew3', height: 1.77, girth: 0.94, hair: PAL.hairBrown, brows: 0.1, capBack: 0.25 },
   // File 5. Pte Kulik on the ferry's tower ladder: young, thin, a cap too big for him, his net for paragraph six.
   kulik: { ...SOLDIER, id: 'kulik', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, right: 'net' },
+  // Kulik on File 4's stores chain: his own face, and no net (the chain passes crates).
+  kulik_chain: { ...SOLDIER, id: 'kulik_chain', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92 },
   // Pte Osipov: thirty-seven days to go, and it shows: round-shouldered, sleeves rolled, cap pushed back, a mug of tea.
   osipov: { ...SOLDIER, id: 'osipov', height: 1.81, girth: 1.02, shoulders: 0.95, belly: 0.3, hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.02, rolledSleeves: true, capBack: 0.4 },
   // File 6. Mother, for once in the scene: a woman going on holiday, in a good grey tweed coat and a navy felt hat, with
@@ -315,7 +317,7 @@ export const LOOKS: Record<string, FigureLook> = {
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
 /** The men of File 2's column who have names (No. 4 Section; cast.ts gameIds), and File 4's chain's first man. */
-const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2': 'filin_parade', 'marcher-2-1': 'lapin_parade', chain1: 'lapin' };
+const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2': 'filin_parade', 'marcher-2-1': 'lapin_parade', chain1: 'lapin', chain2: 'kulik_chain', chain6: 'osipov' };
 
 /** The look for a person of the game: by name if they have one of their own, else by style (varied a little by id). */
 export function lookFor(id: string, style: string): FigureLook {

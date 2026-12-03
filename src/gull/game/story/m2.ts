@@ -146,7 +146,7 @@ export const M2_STORY: FileStory = {
       lines: [say('mother', 'That was the Marshal’s greatcoat.'), say('mother', 'He is laughing. Only the Adjutant has noticed.', 'flavour'), aloud('marshal', 'Ha.')],
     },
     {
-      id: 'm2.reform',
+      id: 'm2.re_formed',
       when: 'The parade re-forms after a break: the section, in its own time and its own style, a line every second and a half. The Marshal laughs; the Colonel claims it.',
       lines: [
         aloud('filin', 'Section. Re-form. In your own time.'),
