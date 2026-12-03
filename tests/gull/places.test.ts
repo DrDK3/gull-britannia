@@ -48,6 +48,9 @@ describe('the gazetteer of 1967', () => {
     expect(placeAt(60, 88)?.id).toBe('kingswear-station');
     expect(placeAt(535, -670)?.id).toBe('dartmouth-castle');
     expect(placeAt(960, -661)?.id).toBe('kingswear-castle');
+    expect(placeAt(240, 262)?.id).toBe('goods-yard');
+    expect(placeAt(-382, 558)?.id).toBe('bus-park');
+    expect(placeAt(-443, 522)?.id).toBe('cinema');
     // The middle of the river off the Embankment has no name of its own.
     expect(placeAt(-130, 230)).toBeUndefined();
   });

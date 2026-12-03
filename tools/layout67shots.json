@@ -1,0 +1,12 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, info() { const r = g.view.renderer.info.render; return r.calls + ' calls ' + r.triangles + ' tris'; } }; \"ok\""
+ },
+ { "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1", "wait": 2000 },
+ { "eval": "S.g.frozen=false; S.cam([150, 150, 32], [250, 285, 4])", "wait": 6000, "shot": "k1_yard_gull", "eval2": "" },
+ { "eval": "S.info()" },
+ { "eval": "S.g.frozen=false; S.cam([30, 250, 10], [230, 265, 4])", "wait": 6000, "shot": "k2_yard_river" },
+ { "eval": "S.info()" },
+ { "eval": "S.g.frozen=false; S.cam([120, 170, 90], [230, 265, 0])", "wait": 6000, "shot": "k3_yard_above" },
+ { "eval": "S.info()" }
+]

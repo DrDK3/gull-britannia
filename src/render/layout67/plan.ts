@@ -1,0 +1,339 @@
+/**
+ * Gull Britannia: the plan of June 1967 (docs/1967/layout.md), as data. Pure (no three.js, no DOM), so the removals,
+ * the new ground and the new structures can be tested against the real town without a browser.
+ *
+ * - `AREAS`: ground that was something else in 1967. Today's buildings whose centre lies inside go, today's minor roads
+ *   that lie mostly inside go, and the ground is repainted (src/render/layout67/ground.ts). Each carries its source
+ *   and a confidence.
+ * - `SIDINGS`, `TURNTABLE`, `WAGONS`, `LAMPS`: Kingswear's goods yard as on the Ordnance Survey six-inch sheet of about
+ *   1960, idle in June 1967 (goods traffic withdrawn 14 June 1965).
+ *
+ * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club.
+ */
+
+export type Pt = readonly [number, number];
+export type Ring = readonly Pt[];
+
+/** How the cleared ground is painted: railway ballast and cinders, a field, a tarred yard, a garden or rough grass. */
+export type GroundKind = 'ballast' | 'field' | 'tarmac' | 'grass';
+
+export interface Area {
+  id: string;
+  ring: Ring;
+  ground: GroundKind;
+  /** What stood there in June 1967, briefly. */
+  was: string;
+  source: string;
+  confidence: 'high' | 'medium' | 'low';
+  /** Remove today's buildings whose centre is inside (default true). */
+  buildings?: boolean;
+  /** Remove today's minor roads that lie mostly inside (default true). */
+  roads?: boolean;
+}
+
+export const AREAS: readonly Area[] = [
+  {
+    id: 'kingswear-yard',
+    // East of the running line from the station to Waterhead Creek, and the wharf strip west of it as far as the
+    // groynes. Today: Darthaven Marina's car park, hard standing and boatyard sheds.
+    // Its east edge is the foot of the bank below Lower Contour Road (the ground climbs from 4 m to 9 m and more).
+    ring: [
+      [110, 150],
+      [160, 152],
+      [200, 190],
+      [232, 212],
+      [256, 232],
+      [272, 262],
+      [300, 290],
+      [330, 318],
+      [345, 335],
+      [345, 345],
+      [262, 345],
+      [232, 370],
+      [214, 340],
+      [200, 290],
+      [180, 262],
+      [140, 215],
+      [105, 185],
+    ],
+    ground: 'ballast',
+    was: "British Railways' goods yard and carriage sidings, idle since goods traffic ended on 14 June 1965; the wharf closed to freight on 4 May 1964",
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); Wikipedia, Kingswear railway station; Wikipedia, Dartmouth Steam Railway (land sold for the marina after 30 December 1972)',
+    confidence: 'high',
+  },
+  {
+    id: 'bus-park',
+    // The Marks & Spencer plot off Mayor's Avenue (its building goes by name, src/gull/view/era1967.ts). The buses on it
+    // are the wheels agent's (src/render/period/street.ts).
+    ring: [
+      [-404.3, 567.2],
+      [-388.7, 537.9],
+      [-384.8, 537.0],
+      [-364.2, 547.1],
+      [-362.3, 555.8],
+      [-374.7, 580.9],
+    ],
+    ground: 'tarmac',
+    was: "the bus park: the depot's building was lost in the 1940s and the ground stayed a bus park until the supermarket of 1995-96",
+    source: 'Devon Historic Environment Record (excavation of the former bus depot site, 1995); DHRG via the verified report',
+    confidence: 'medium',
+    buildings: false,
+    roads: false,
+  },
+  {
+    id: 'north-embankment-works',
+    // Behind the North Embankment between Coombe Mill's lane and the Ship in Dock: today's flats (Mayflower Court, Lee
+    // Court, Vavasour House, Sails, Kings Quay House) go by name; their ground was yards between low works buildings.
+    ring: [
+      [-296, 620],
+      [-262, 616],
+      [-254, 640],
+      [-253, 718],
+      [-292, 718],
+    ],
+    ground: 'tarmac',
+    was: 'yards of the old gasworks site and the paint works (1930-61), with low sheds and the Boatel of the 1960s',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); DHRG via the verified report',
+    confidence: 'medium',
+    buildings: false,
+    roads: false,
+  },
+  {
+    id: 'mount-boone',
+    // Townstal: the estate of Mount Boone Way and Redwalls Meadow between Townstal Road's old houses and College Way.
+    // The c. 1960 sheet has fields here (no building between about e -1140 and -770 north of n 528). West of e -1135
+    // and south of n 528 the evidence is mixed, so those houses stay.
+    ring: [
+      [-1135, 536],
+      [-1040, 531],
+      [-975, 531],
+      [-940, 527],
+      [-860, 528],
+      [-790, 532],
+      [-762, 536],
+      [-762, 602],
+      [-900, 600],
+      [-1000, 598],
+      [-1135, 592],
+    ],
+    ground: 'field',
+    was: 'fields of Townstal Farm, hedged; the estate followed College Way (1969): Mount Boone Way about 1974, Redwalls Meadow about 1980',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); EPC construction-age bands for the two roads (search snippets, 1967-75 and 1976-82)',
+    confidence: 'medium',
+  },
+];
+
+/** Hedgebanks inside the field areas, between fields (assumed: fields of a few acres, as on the sheet round Townstal). */
+export const FIELD_HEDGES: readonly (readonly Pt[])[] = [
+  [[-1030, 531], [-1022, 596]],
+  [[-905, 528], [-890, 600]],
+  [[-1022, 566], [-905, 562]],
+];
+
+/**
+ * Roads that were not there in June 1967, by name (and, where the name also covers an older road, by place): College
+ * Way's new line across the valley from Townstal (opened 1969; its east end by Coronation Park is older and stays),
+ * and the estate roads of the Mount Boone area.
+ */
+export const MODERN_ROADS: readonly { name: string; eMax?: number; source: string }[] = [
+  { name: 'College Way', eMax: -490, source: 'not on the c. 1960 sheet across the valley; opened 1969 (verified report)' },
+  { name: 'Mount Boone Way', source: 'not on the c. 1960 sheet; EPC bands from 1967-75' },
+  { name: 'Redwalls Meadow', source: 'not on the c. 1960 sheet; EPC bands from 1976-82' },
+];
+
+/** Whether a named road (its polyline) is one of MODERN_ROADS. */
+export function modernByName(name: string | undefined | null, line: readonly Pt[]): boolean {
+  if (!name) return false;
+  return MODERN_ROADS.some((m) => m.name === name && (m.eMax === undefined || line.every((p) => p[0] <= m.eMax!)));
+}
+
+/** A building of June 1967 that today's data does not have, in the data's own form (src/app/geoLoader.ts). */
+export interface Building67 {
+  id: string;
+  r: [number, number][];
+  /** Base, eaves and top (m ODN); roof 'g' gabled along `d` (compass degrees) or 'f' flat. */
+  b: number;
+  e?: number;
+  t: number;
+  s: 'g' | 'f';
+  d?: number;
+  n: string | null;
+  c: string | null;
+  source: string;
+  confidence: 'high' | 'medium' | 'low';
+}
+
+/**
+ * Buildings that stood in June 1967 on ground today's buildings took later (their footprints from the c. 1960 six-inch
+ * sheet, fitted inside the space today's removed buildings leave, so nothing kept is overlapped). Heights assumed.
+ */
+export const BUILDINGS_1967: readonly Building67[] = [
+  {
+    id: 'cinema',
+    // Zion Place, where the clinic of about 1990 stands (its footprint: the sheet shows a building of the same extent).
+    r: [[-436.2, 511.9], [-430.9, 517.4], [-439.9, 526.0], [-438.8, 527.2], [-444.7, 532.8], [-448.4, 528.9], [-448.9, 529.4], [-453.5, 524.7], [-442.1, 513.9], [-440.3, 515.8]],
+    b: 2.6,
+    e: 9.5,
+    t: 13,
+    s: 'g',
+    d: 315,
+    n: 'The Cinema',
+    c: 'cinema',
+    source: 'OS six-inch sheet about 1960; the cinema at Zion Place, demolished 1987 (DHRG via the verified report)',
+    confidence: 'medium',
+  },
+  {
+    id: 'paint-works',
+    // The block on the sheet at about (-289 to -259, 679-717), less the corner where a building today's data keeps stands.
+    r: [[-273, 678.5], [-258.5, 678.5], [-258.5, 705.5], [-273, 705.5]],
+    b: 2.9,
+    e: 7.5,
+    t: 10.5,
+    s: 'g',
+    d: 0,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960; the paint works of 1930-61, empty or let by 1967 (assumed)',
+    confidence: 'medium',
+  },
+  {
+    id: 'paint-works-north',
+    r: [[-288.5, 706.5], [-258.5, 707], [-257.5, 714.5], [-288.5, 713.8]],
+    b: 2.9,
+    e: 6.5,
+    t: 9,
+    s: 'g',
+    d: 90,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
+  {
+    id: 'boatel',
+    // Lee Court's footprint (its west wall drawn in off its neighbour's): on the sheet, a building of about that extent on the old gasworks site.
+    r: [[-272.8, 653.2], [-270.4, 651.5], [-259.9, 647.0], [-257.1, 652.6], [-256.3, 668.9], [-272.6, 670.6]],
+    b: 3.0,
+    t: 9.2,
+    s: 'f',
+    n: null,
+    c: null,
+    source: 'OS six-inch sheet about 1960; the Boatel on the gasworks site in the 1960s (DHRG via the verified report); its form assumed',
+    confidence: 'low',
+  },
+  {
+    id: 'works-shed',
+    // Mayflower Court's footprint, lower: sheds along the Embankment on the sheet.
+    r: [[-269.9, 627.4], [-259.9, 647.0], [-270.4, 651.5], [-280.0, 633.0], [-283.7, 628.4], [-275.0, 620.7]],
+    b: 2.8,
+    t: 7.6,
+    s: 'f',
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
+  {
+    id: 'embankment-store',
+    // The long, narrow building against the Embankment on the sheet (today's community greenhouse).
+    r: [[-266.4, 596.1], [-269.3, 596.6], [-275.6, 569.8], [-272.4, 569.1]],
+    b: 2.9,
+    e: 5.8,
+    t: 7.4,
+    s: 'g',
+    d: 13,
+    n: null,
+    c: 'industrial',
+    source: 'OS six-inch sheet about 1960',
+    confidence: 'medium',
+  },
+];
+
+/** Whether (e, n) is inside the ring (even-odd). */
+export function inside(ring: Ring, e: number, n: number): boolean {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[i]!;
+    const [bx, by] = ring[j]!;
+    if (ay > n !== by > n && e < ((bx - ax) * (n - ay)) / (by - ay) + ax) c = !c;
+  }
+  return c;
+}
+
+/** Whether (e, n) lies on 1967 ground with no garden trees: a yard, a field (its hedges are drawn), a tarred plot. */
+export function treelessAt(e: number, n: number): boolean {
+  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n));
+}
+
+/** The area (if any) whose ring holds (e, n) and that clears buildings / roads. */
+export function clearedAt(e: number, n: number, what: 'buildings' | 'roads'): Area | undefined {
+  return AREAS.find((a) => a[what] !== false && inside(a.ring, e, n));
+}
+
+// ------------------------------------------------------------------ Kingswear's goods yard
+
+export interface Siding {
+  id: string;
+  line: readonly Pt[];
+  /** A buffer stop at the line's last point. */
+  buffer: boolean;
+}
+
+/**
+ * After the six-inch sheet of about 1960 (registered to the game's frame within a few metres): a wharf siding along
+ * the river west of the running line, a turntable road, and a fan of sidings north-north-east towards Waterhead Creek,
+ * laid on the level ground today's LiDAR shows (3.5-4 m above datum; the sheet's ink is coarser than the tracks'
+ * spacing, so the number of roads and their exact lines are assumed). The running line and the platform road are
+ * OpenStreetMap's (src/render/railway.ts); these are the lines that are not there today.
+ */
+export const SIDINGS: readonly Siding[] = [
+  { id: 'wharf', line: [[118, 160], [150, 190], [176, 224], [190, 252]], buffer: true },
+  // Each leaves the eastern running line, or another siding, at its first point.
+  { id: 'turntable-road', line: [[198, 207], [225, 237]], buffer: false },
+  { id: 'carriage-1', line: [[220, 254], [240, 276], [256, 296], [264, 308]], buffer: true },
+  { id: 'carriage-2', line: [[232, 267], [254, 284], [274, 302]], buffer: true },
+  { id: 'yard-1', line: [[244, 279], [266, 286], [288, 306]], buffer: true },
+];
+
+/** The turntable's pit: about 20 m across on the sheet; 65 ft (19.8 m) assumed (the yard turned the express engines). */
+export const TURNTABLE = { e: 232, n: 244, r: 9.9 };
+
+/** Idle wagons left on the sidings (assumed: a few wooden-bodied opens and a van, rusting). Distance along the siding (m). */
+export const WAGONS: readonly { siding: string; s: number; kind: 'open' | 'van' }[] = [
+  { siding: 'yard-1', s: 20, kind: 'open' },
+  { siding: 'yard-1', s: 26.4, kind: 'open' },
+  { siding: 'yard-1', s: 32.8, kind: 'van' },
+  { siding: 'wharf', s: 60, kind: 'open' },
+];
+
+/** Yard lamps: tall posts with a lantern (Western Region pattern, assumed). */
+export const LAMPS: readonly Pt[] = [
+  [200, 210],
+  [226, 230],
+  [262, 280],
+  [252, 304],
+  [140, 186],
+];
+
+/** A point and unit direction at distance s along a line. */
+export function along(line: readonly Pt[], s: number): { e: number; n: number; de: number; dn: number } {
+  let rest = Math.max(0, s);
+  for (let i = 1; i < line.length; i++) {
+    const [ae, an] = line[i - 1]!;
+    const [be, bn] = line[i]!;
+    const l = Math.hypot(be - ae, bn - an) || 1;
+    if (rest <= l || i === line.length - 1) {
+      const f = Math.min(rest, l) / l;
+      return { e: ae + (be - ae) * f, n: an + (bn - an) * f, de: (be - ae) / l, dn: (bn - an) / l };
+    }
+    rest -= l;
+  }
+  const p = line[0]!;
+  return { e: p[0], n: p[1], de: 0, dn: 1 };
+}
+
+export function lineLength(line: readonly Pt[]): number {
+  let s = 0;
+  for (let i = 1; i < line.length; i++) s += Math.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]);
+  return s;
+}
