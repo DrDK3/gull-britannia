@@ -69,6 +69,34 @@ function setValue(el: HTMLInputElement | HTMLSelectElement, value: string, event
 
 const scrollable = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY);
 
+/** The part of the card that scrolls round a control, if any (the card itself may be it). */
+function scrollerOf(el: HTMLElement, top: HTMLElement): HTMLElement | undefined {
+  for (let at = el.parentElement; at; at = at === top ? null : at.parentElement) if (scrollable(at)) return at;
+  return undefined;
+}
+
+/**
+ * Where a control is, for moving between controls: where it is on screen if it can be seen; if it is scrolled out of
+ * sight in a part of the card that scrolls, a thin strip at that part's near edge, still in their order (the one
+ * nearest the edge nearest it), so that moving that way meets it next and scrolls it into view.
+ */
+function seen(el: HTMLElement, top: HTMLElement): Rect {
+  const r = rect(el);
+  const s = scrollerOf(el, top);
+  if (!s) return r;
+  const v = rect(s);
+  const SQUEEZE = 0.001;
+  if (r.top >= v.bottom - 1) {
+    const y = v.bottom - 1 + (r.top - v.bottom) * SQUEEZE;
+    return { left: r.left, right: r.right, top: y, bottom: y + 0.5 };
+  }
+  if (r.bottom <= v.top + 1) {
+    const y = v.top + 1 - (v.top - r.bottom) * SQUEEZE;
+    return { left: r.left, right: r.right, top: y - 0.5, bottom: y };
+  }
+  return r;
+}
+
 export class PadMenus implements PadMenuDriver {
   private readonly timer = new RepeatTimer();
   private held: Dir | undefined;
@@ -126,8 +154,8 @@ export class PadMenus implements PadMenuDriver {
   private focus(el: HTMLElement): void {
     // focusVisible: the ring shows for a focus moved by the pad (Chromium and Firefox; the gb-pad class does it too).
     el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-    const reduced = this.game.settings.reducedMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    // At once, never smoothly: nothing moves for reduced motion, and a smooth scroll lags behind a slow frame.
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
   }
 
   private move(dir: Dir): void {
@@ -136,7 +164,10 @@ export class PadMenus implements PadMenuDriver {
     const el = this.keepFocus();
     // The first press with the focus off the card only brings it back.
     if (!el) return;
-    const items = controls(top);
+    // A part that scrolls and takes the focus only for the keyboard's sake (a sheet's body) is not a stop: the right
+    // stick scrolls it. A control scrolled out of sight in another part counts as at that part's edge, so it can be
+    // reached, and is scrolled into view when it is.
+    const items = controls(top).filter((x) => controlKind(x) !== 'scroller');
     const at = items.indexOf(el);
     if (at >= 0) {
       const kind = controlKind(el);
@@ -162,7 +193,7 @@ export class PadMenus implements PadMenuDriver {
         return;
       }
     }
-    const j = moveFocus(at, items.map(rect), dir);
+    const j = moveFocus(at, items.map((x) => seen(x, top)), dir);
     if (j >= 0 && items[j] !== el) this.focus(items[j]!);
   }
 
