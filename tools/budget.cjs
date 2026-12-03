@@ -64,7 +64,7 @@ function printView(name, r, top) {
     if (m.type() === 'error') log('[console]', t.slice(0, 200));
   });
   page.on('pageerror', (e) => log('[pageerror]', e.message));
-  await page.goto(url + (preset === 'balanced' ? '?quality=high' : ''));
+  await page.goto(url + (preset === 'balanced' ? '?play&quality=high' : '?play'));
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: +(process.env.TITLE_MS || 900000), polling: 250 });
   log('title');
   await prepare(page, preset);
