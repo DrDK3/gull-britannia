@@ -308,7 +308,8 @@ const RIGHT = 15;
   await waitFor(page, () => !!document.querySelector('.gb-settings'), null, 15000);
   await ok('p7. settings from the title');
   // To the Controls tab, then down to flap's controller binding.
-  await focusTo(/^(Controls|Camera and comfort|Display|Sound|Accessibility|Assists)$/, UP, 4);
+  // From Back (the foot), down wraps round to the first control: the chosen settings tab.
+  check('p7. down from Back wraps round to the settings’ tabs', !!(await focusTo(/^(Controls|Camera and comfort|Display|Sound|Accessibility|Assists)$/, DOWN, 2)));
   check('p7. the Controls tab', await toTab('controls'));
   // Down into the table, right to the controller's column, then down that column to flap.
   const inTable = !!(await focusTo(/^[a-z]+:(keys|pad):\d$/, DOWN, 12));
