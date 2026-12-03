@@ -1,0 +1,184 @@
+import type { GroundArea, Pt } from './mask';
+
+/**
+ * Gull Britannia: the town's ground drawn by hand where the rules of ./mask.ts are not enough (docs/1967/ground.md).
+ * Positions in the game's metres (e east, n north of the Royal Dart Yacht Club); a later area wins over an earlier one.
+ * Only ground above the tide is painted, except where an area is `wet` (a slip). Surfaces are typical of a Devon
+ * harbour town of the period, not surveyed (E), unless a source is given.
+ */
+
+/** A ferry slip: a concrete band from `land` m up the shore to `water` m out along the crossing, `w` m wide. */
+function slip(id: string, end: Pt, toward: Pt, land: number, water: number, w: number): GroundArea {
+  const de = toward[0] - end[0];
+  const dn = toward[1] - end[1];
+  const l = Math.hypot(de, dn) || 1;
+  const ue = de / l;
+  const un = dn / l;
+  return {
+    id,
+    surface: 'flags',
+    line: [
+      [end[0] - ue * land, end[1] - un * land],
+      [end[0] + ue * water, end[1] + un * water],
+    ],
+    width: w,
+    wet: true,
+    was: 'a concrete ferry slip, ribbed across for grip, weed-dark below high water',
+    confidence: 'medium',
+  };
+}
+
+/** The ferries' ends (public/geo/features.json routes). */
+const LOWER_DM: Pt = [-294.8, 103.1];
+const LOWER_KW: Pt = [15.5, 40.6];
+const HIGHER_DM: Pt = [-223.7, 975.0];
+const HIGHER_KW: Pt = [-6.6, 1292.3];
+
+/**
+ * Kingswear: the railway wharf's wall, along today's shore at about 1 m ODN (a metre out into the water), its top at the
+ * wharf's level. The land is on the left going along it (north-east to south-west), as src/sim/env/quays.ts wants. A
+ * solid thing: the quay rule draws it and fills the ground level behind it, and the collision bake reads it.
+ */
+export const KINGSWEAR_WHARF_WALL = {
+  line: [
+    [147.4, 210.8],
+    [138.4, 200.8],
+    [127.4, 190.8],
+    [118.4, 180.8],
+    [99.4, 170.8],
+    [78.4, 160.8],
+    [58.4, 150.8],
+    [47.4, 140.8],
+    [33.4, 130.8],
+    [21.4, 120.8],
+    [12.4, 110.8],
+  ] as [number, number][],
+  top: 4.0,
+};
+
+/** The wharf's edge: setts along the top of the wall, behind its coping. */
+const WHARF_EDGE: Pt[] = KINGSWEAR_WHARF_WALL.line;
+
+/** The wharf road: one line of rails set flush in the quay, to the goods yard's wharf siding (layout67/plan.ts). */
+export const WHARF_RAILS: Pt[][] = [
+  [
+    [30, 107],
+    [52, 123],
+    [76, 139],
+    [100, 153],
+    [118, 160],
+  ],
+];
+
+export const GROUND_AREAS: readonly GroundArea[] = [
+  {
+    id: 'new-ground',
+    // Mayor's Avenue car park, north-west of the Royal Avenue Gardens.
+    ring: [
+      [-400, 488],
+      [-374, 474],
+      [-289, 531],
+      [-292, 560],
+      [-340, 566],
+      [-398, 548],
+    ],
+    surface: 'tar',
+    was: 'the New Ground: open tarred ground used as the car park (the c. 1960 OS sheet labels it New Ground)',
+    confidence: 'medium',
+  },
+  {
+    id: 'boat-float-quays',
+    // All round the basin to the streets about it, short of the Royal Avenue Gardens' lawn.
+    ring: [
+      [-354, 352],
+      [-298, 349],
+      [-289, 432.5],
+      [-299, 434],
+      [-307, 443.5],
+      [-356, 446.5],
+    ],
+    surface: 'tar',
+    was: 'the Boat Float: tarred quay and roadway right up to the coping on every side, with parked cars and the bus stops',
+    confidence: 'medium',
+  },
+  {
+    id: 'boat-float-east',
+    // The basin's east side under the Embankment, where the ground falls to its bed: pitched granite down to the mud
+    // (fabric.md has a ramp on the east side; the rest of the side is drawn as this revetment, E).
+    line: [
+      [-296.5, 362],
+      [-295, 395],
+      [-293.5, 426],
+    ],
+    width: 7,
+    wet: true,
+    surface: 'setts',
+    was: "the Boat Float's east side: pitched granite falling to the basin's bed, with the ramp",
+    confidence: 'low',
+  },
+  {
+    id: 'bayards-cove-quay',
+    // Between the street and the quay wall.
+    ring: [
+      [-318, 96],
+      [-299, 101],
+      [-291, 76],
+      [-292, 40],
+      [-297, 24],
+      [-311, 28],
+    ],
+    surface: 'setts',
+    was: "Bayard's Cove: the old cobbled quayside (granite setts; fabric.md)",
+    confidence: 'high',
+  },
+  {
+    id: 'market-court',
+    // The Pannier Market's court and the square about the market house (buildings stand on their own footprints).
+    ring: [
+      [-501, 391],
+      [-460, 389],
+      [-459, 423],
+      [-500, 425],
+    ],
+    surface: 'setts',
+    was: 'the Market Square and the Pannier Market court, set with granite setts (E; the court is a listed cobbled court)',
+    confidence: 'low',
+  },
+  {
+    id: 'kingswear-wharf',
+    // From the train shed's river side to the goods yard: today's landscaped car park.
+    ring: [
+      [4, 100],
+      [46, 89],
+      [104, 127],
+      [128, 147],
+      [150, 170],
+      [166, 204],
+      [148, 214],
+      [120, 182],
+      [88, 166],
+      [58, 150],
+      [28, 128],
+      [6, 113],
+    ],
+    surface: 'loose',
+    was: "the railway's wharf: cinders and ash between the rails, idle since freight ended on 4 May 1964",
+    confidence: 'medium',
+  },
+  { id: 'kingswear-wharf-edge', line: WHARF_EDGE, width: 6, surface: 'setts', was: 'the wharf edge: granite setts along the river', confidence: 'low' },
+  { id: 'kingswear-wharf-road', line: WHARF_RAILS[0], width: 3.4, surface: 'setts', was: 'the wharf road: rails set flush in setts, so carts could cross', confidence: 'low' },
+  slip('lower-ferry-dartmouth-slip', LOWER_DM, LOWER_KW, 16, 14, 8),
+  slip('lower-ferry-kingswear-slip', LOWER_KW, LOWER_DM, 16, 14, 8),
+  slip('higher-ferry-dartmouth-slip', HIGHER_DM, HIGHER_KW, 18, 16, 9),
+  slip('higher-ferry-kingswear-slip', HIGHER_KW, HIGHER_DM, 18, 16, 9),
+];
+
+/** Boxes where the automatic rules apply: the two towns (src/render/population.ts TOWNS) and Sandquay. */
+export const AUTO_BOXES = [
+  { eMin: -720, eMax: -180, nMin: -40, nMax: 1000 },
+  { eMin: -60, eMax: 420, nMin: -220, nMax: 420 },
+  { eMin: -360, eMax: -180, nMin: 1000, nMax: 1200 },
+] as const;
+
+/** The mask's extent and cell (m): both towns, Sandquay and the Higher Ferry's Kingswear slip. */
+export const GROUND_GRID = { e0: -720, n0: -220, cell: 2, nx: 570, ny: 770 } as const;

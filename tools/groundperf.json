@@ -1,0 +1,37 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.dynRes.frame = () => undefined; window.P = { g, start(w) { g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); g.view.setDynamicScale(1); return 'free'; }, gr(e, n) { return g.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); this.w(); return p.join(); }, w() { const d = g.view.dart; if (d && d.woodland) for (let i = 0; i < 16; i++) d.woodland.update(g.view.camera, 99); }, camG(e, n, dh, te, tn, tdh) { const p = [e, n, this.gr(e, n) + dh], t = [te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); this.w(); return p.map(Math.round).join(); }, count(name, ms) { return new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else { const i = g.view.renderer.info.render; res({ perf: name, frames: n, calls: i.calls, tris: i.triangles, preset: g.view.graphics.preset }); } }; requestAnimationFrame(f); }); } }; 'ok'"
+ },
+ {
+  "eval": "if (new URLSearchParams(location.search).get('preset')) P.g.setGraphicsPreset(new URLSearchParams(location.search).get('preset')); P.start('breeze'); 1",
+  "wait": 3000
+ },
+ {
+  "eval": "P.camG(-338, 430, 2.2, -340, 300, 1.5)",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('01', 4000)"
+ },
+ {
+  "eval": "P.cam([-345, 368, 16], [-400, 392, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('02', 4000)"
+ },
+ {
+  "eval": "P.cam([-40, 140, 25], [40, 60, 5])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('06', 4000)"
+ },
+ {
+  "eval": "P.cam([-170, 20, 14], [-150, 80, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('08', 4000)"
+ }
+]

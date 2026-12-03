@@ -4,6 +4,7 @@ import { DartGeo, type DartManifest } from '../sim/geo/dart';
 import { GRID_PACKING, decodeGridPlanes, isGzip } from '../sim/geo/pack';
 import type { RoadsData } from '../render/population';
 import { rdycForeshore, rdycPlatformAt } from '../render/rdyc';
+import { KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
 import { layPads } from './pads';
 
@@ -260,5 +261,7 @@ export function townQuays(town: TownGrid, f: DartFeatures): QuayWall[] {
     .flatMap((r) => [r.route[0]!, r.route[r.route.length - 1]!]);
   const rocks = (f.landmarks ?? []).filter((l) => /castle$|st petrox/i.test(l.name) && !/hotel/i.test(l.name)).map((l) => [l.e, l.n] as const);
   const club = (e: number, n: number) => [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(([de, dn]) => rdycPlatformAt(e + de!, n + dn!) !== undefined);
-  return quayWalls(town, f.buildings.map((b) => b.r), (e, n) => club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
+  const walls = quayWalls(town, f.buildings.map((b) => b.r), (e, n) => club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
+  // Gull Britannia: Kingswear's railway wharf had a wall in 1967 (src/render/ground67/areas.ts; agent ground).
+  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }];
 }
