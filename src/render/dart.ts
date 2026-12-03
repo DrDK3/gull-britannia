@@ -316,6 +316,7 @@ export class DartScene {
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         towns: TOWNS,
         bare: this.coastBare,
+        blocks: input.detail !== 'low', // Gull Britannia (agent budget): blocks only with the cascades (src/render/trees.ts)
       });
       this.fixed.add(this.woodland.group);
     }

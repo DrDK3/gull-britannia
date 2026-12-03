@@ -32,6 +32,11 @@ export interface WoodlandInput {
   towns?: readonly { eMin: number; eMax: number; nMin: number; nMax: number }[];
   /** Bare ground where no tree grows: the cliffs' rock and the open coast (src/sim/env/coastRocks.ts). */
   bare?: (e: number, n: number) => boolean;
+  /**
+   * Gull Britannia (agent budget): near chunks in blocks (default true). Worth it with three shadow cascades, which then
+   * draw only the blocks whose shadows they need; with one map round the gull (Performance) it only adds draw calls.
+   */
+  blocks?: boolean;
 }
 
 const CHUNK = 400;
@@ -290,7 +295,7 @@ export class Woodland {
       // Gull Britannia (agent budget): a near chunk in blocks of BLOCK_M a side, each its own mesh, so the view and each
       // shadow cascade draw only the blocks they see (the same trees); no mesh for an empty list.
       const list: THREE.InstancedMesh[] = [];
-      for (const [broad, conifer] of near ? blocks(c) : [[c.trees.broad, c.trees.conifer] as const]) {
+      for (const [broad, conifer] of near && this.input.blocks !== false ? blocks(c) : [[c.trees.broad, c.trees.conifer] as const]) {
         if (broad.length) list.push(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar, false));
         if (conifer.length) list.push(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true));
       }
