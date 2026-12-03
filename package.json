@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "node tests/e2e/run.cjs",
-    "bake:collision": "tsx tools/bake-collision.ts"
+    "bake:collision": "tsx tools/bake-collision.ts",
+    "bake:diff": "tsx tools/grid-diff.ts"
   },
   "dependencies": {
     "react": "19.2.9",
