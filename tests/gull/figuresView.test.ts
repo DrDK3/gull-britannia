@@ -6,6 +6,11 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Cast, FIG_RIG, LOOKS, figureGeometry, lookFor, newFigureState, poseFigure, type FigurePose } from '../../src/gull/view/figures';
 import { RigPose } from '../../src/gull/view/rig';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { OPERATION_IDS, createMission } from '../../src/gull/game/operations';
+import { castFor } from '../../src/gull/game/story';
+import { realTown } from './realtown';
 
 /** Every `anim` the game sets: guard.ts (GuardAnim), parade.ts, m1.ts, m1watch.ts, m2.ts. */
 const ANIMS = ['idle', 'sip', 'outrage', 'scrub', 'shoo', 'look_up', 'look_around', 'point', 'throw', 'salute', 'march', 'read', 'attention', 'stretch', 'sit', 'flail', 'stir', 'glass'];
@@ -87,6 +92,45 @@ describe('the people as drawn', () => {
     expect(lookFor('kulik', 'soldier').coat).toBe('tunic');
     expect(lookFor('stranger', 'civilian').id).toBe('civilian');
     expect(lookFor('nobody', 'no-such-style').coat).toBe('tunic');
+  });
+
+  it('dresses every person every file puts on screen, and the named ones apart from the rank and file', () => {
+    const generic = new Set(['soldier', 'soldier2', 'soldier3', 'marcher', 'marcher2', 'marcher3', 'civilian', 'sailor', 'officer']);
+    let parade = 0;
+    for (const id of OPERATION_IDS) {
+      const m = createMission(id, realTown(), 1);
+      const people: [string, string][] = [...m.guards.map((g) => [g.id, g.style] as [string, string]), ...m.npcs.map((n) => [n.id, n.style] as [string, string]), ...m.marchers.map((x) => [x.id, 'marcher'] as [string, string])];
+      for (const [pid, style] of people) {
+        const look = lookFor(pid, style);
+        expect(LOOKS[look.id], `${id} ${pid}`).toBe(look);
+        // Anyone the story names (CAST gameIds, or its own id) has a look of their own.
+        const cast = castFor(pid);
+        if (cast && cast !== 'garrison' && cast !== 'crew') expect(generic.has(look.id), `${id} ${pid} → ${look.id}`).toBe(false);
+        // Nobody in the town wears a uniform's shoulder boards, and nobody in the garrison goes without.
+        if (style === 'soldier' || style === 'officer') expect(look.boards !== undefined || look.coat === 'whites' || look.coat === 'jersey' || look.coat === 'blouse' || look.coat === 'flanelka', `${pid}`).toBe(true);
+        if (id === 'm2') parade += figureGeometry(look).index.length / 3;
+      }
+      // S-197's crew on the casing (File 6) are sailors, not fishermen.
+      if (id === 'm6') expect(lookFor('crew0', 'sailor').coat).toBe('flanelka');
+    }
+    // The cost: File 2's parade (nineteen people) was 45,500 triangles before the 1967 dress; at most 15 % more.
+    expect(parade).toBeLessThan(45500 * 1.15);
+    // The band leads the column.
+    expect(lookFor('marcher-0-0', 'marcher').instrument).toBe('sidedrum');
+    expect(lookFor('marcher-0-2', 'marcher').instrument).toBe('bassdrum');
+  });
+
+  it('draws the same person every time: no chance in the clothes', () => {
+    const src = readFileSync(join(__dirname, '../../src/gull/view/figures.ts'), 'utf8');
+    expect(src).not.toMatch(/Math\.random|Date\.now|performance\.now/);
+    const a = new Cast([LOOKS.grushkov!, LOOKS.crew2!, LOOKS.baker!]);
+    const b = new Cast([LOOKS.grushkov!, LOOKS.crew2!, LOOKS.baker!]);
+    const ca = a.mesh.geometry.getAttribute('color').array;
+    const cb = b.mesh.geometry.getAttribute('color').array;
+    expect(Array.from(ca)).toEqual(Array.from(cb));
+    expect(lookFor('marcher-3-1', 'marcher')).toBe(lookFor('marcher-3-1', 'marcher'));
+    a.dispose();
+    b.dispose();
   });
 
   it('sits down, and holds out a hand for what is carried', () => {
