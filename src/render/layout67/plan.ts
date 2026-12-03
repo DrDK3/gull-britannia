@@ -121,6 +121,29 @@ export const AREAS: readonly Area[] = [
     source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles); EPC construction-age bands for the two roads (search snippets, 1967-75 and 1976-82)',
     confidence: 'medium',
   },
+  {
+    // handoff: (ground) the wharf between the train shed and the river, south-west of the goods yard: today's
+    // landscaped car park (its lanes, beds, garden trees and small buildings go). Painted by src/render/ground67/.
+    id: 'kingswear-wharf',
+    ring: [
+      [4, 100],
+      [46, 89],
+      [104, 127],
+      [128, 147],
+      [150, 170],
+      [166, 204],
+      [148, 214],
+      [120, 182],
+      [88, 166],
+      [58, 150],
+      [28, 128],
+      [6, 113],
+    ],
+    ground: 'ballast',
+    was: "the railway's wharf, from the station to the goods yard: coal for ships' bunkers and for Torquay gas works was landed here; closed to freight on 4 May 1964",
+    source: 'Wikipedia, Kingswear railway station (wharf, goods shed on the river side of the train shed, sidings on reclaimed land); Wikipedia, Dartmouth and Torbay Railway (the coal wharf); docs/1967/ground.md',
+    confidence: 'medium',
+  },
 ];
 
 /** Hedgebanks inside the field areas, between fields (assumed: fields of a few acres, as on the sheet round Townstal). */

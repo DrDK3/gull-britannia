@@ -158,3 +158,87 @@ Nothing in `src/gull/game/` changed. `src/render/boatWater.ts` is not drawn in G
 `docs/screenshots/1967/water/{performance,balanced}/{before,after}/w01…w10.jpg`, 640×360: mid-river up-sun and
 down-sun, across to Kingswear, the Boat Float, 60 m up, the Lower Ferry, File 3 at low water, File 4 at dusk, File 5
 in mist, File 6 at night. Balanced = `?quality=high` with the Balanced preset (water high, reflections low).
+
+## Round 2
+
+The lead's notes on round 1: ruled lines along the river, white horses as blocks (File 6, night), and turquoise
+shallows with a white fringe along the Kingswear shore and in the Boat Float.
+
+### What changed
+
+- **Slicks** (`src/render/water.ts`). The across-stream coordinate now wanders at three scales (about 400 m, 120 m
+  and 90 m, up to ±35 m). Each lane's width (5 to 13 % of the noise period) and its presence change along the
+  stream, so a lane widens, fades, breaks and comes back. Lanes are broader and fainter (colour mix 0.5 → 0.35,
+  capped at 1). The second lane (high water only) works the same way.
+- **Wakes.** Length is now `min(50 + 30·sog, 160)` m. The wake's centre line meanders at two scales. The churned wash
+  widens astern (0.55·beam + 0.14·astern). The calm lane behind a vessel fades out within 60 m and is broken by noise
+  along its length. It calms the waves less than before (0.35, was 0.75) and is barely tinted (0.1, was 0.2).
+- **White horses** no longer use cells. White water is now the high ground of three octaves of slow noise laid in the
+  waves' frame. It is stretched downwind, drifts with the waves, and its threshold is set by the modelled cover. Torn
+  downwind lace, on warped coordinates, breaks up the inside and edges of each patch. A patch too small to draw gives
+  way to an even far whitening. All of it is dimmed at night. The crests' foam break-up uses two octaves turned off
+  the world's axes (37° and −61°) and bent by slow noise. Wind streaks are 10 to 30 m long, wander at two scales and
+  come in drifts with clear water between; they fade where a pixel spans too much.
+- **The File 6 "white horse blocks" were not the water.** Hiding the mission's props removed them. They are the moon's
+  path in `src/gull/view/m6props.ts` ('moonpath'), a textured glitter strip laid on the water whose cells read as pale
+  rectangles. `gullScene.updateMoonPath` (a marked edit) now hides that strip and passes the moon's direction and
+  brightness to `Water.setMoon(dir, strength)`. The water then draws the moon's path with its own highlight: GGX off
+  the moon, a little rougher, in a cool colour, and only while the moon is up. The strip is found when a file loads,
+  or within 60 frames otherwise. **Handoff for the m6props owner:** `buildMoon` could stop building the strip; until
+  then it is built and hidden.
+- **Shallows.** The bank colour is olive (0x46502f), the bed grey-brown (0x5a523c) and the shallow body 0x2b6555. The
+  bed's sand factor is much lower. Water under 0.5 to 4 m, and within 3 to 30 m of the edge, is pulled towards the
+  olive bank colour. Sun on the crests is held back where the bed shows. The edge foam is a thin, broken line (at most
+  0.4), and the wash is narrower and fainter.
+- **Free camera's sea** (`gullScene.ts`, marked). In the free camera the waves' lengths now follow the sea where the
+  camera is, not where the gull was left. Survey views and screenshots of Start Bay had been showing the river's
+  short chop.
+- **Shot lists** `tools/watershots2.json` (w01, w02, w05, w09, w10, w11, w12, w13) and `tools/watershots2-sea.json`
+  (w14, w15: a gale in Start Bay). `cam()` refills the sea field at once: it fills 96 cells a frame, and a software
+  frame takes a second. Without the refill, a picture taken after a jump shows the sea from the place before; this
+  is why m5 shot straight after the gale had shown the gale's streaks. The files now run first, and the gale runs
+  last.
+
+### Checked
+
+- **Ruled lines** (w01, w02, w05, w09). The slick lanes are broad, soft and wandering, and break up within a few
+  hundred metres. None reads as a straight line longer than a boat. A soft, broad band remains up-sun in w01 and w09 on
+  Balanced only, where the planar reflection runs. It did not change when the wake's calm lane was shortened and
+  weakened, so it is not the wake. It lies towards the sun, so it is most likely the sun's glitter path down a calm
+  reach. It is soft-edged now, but worth a look on a real card.
+- **White horses.** At night (w10), the moon strip's blocks are gone and the lit-window streaks remain. The mission's
+  moon at that bearing sits behind the camera, so no path shows in that view. In a gale in Start Bay (w14, w15:
+  Hs 1.85 m, 50 m waves, 6.6 % whitecaps), the patches are irregular, torn and streaked downwind, and no grid shows
+  near or far. On the river in a gale (w11) there are only flecks and short streaks: the river's chop is 1 to 5 m
+  long and carries no white horses (owner, 5 Nov: "disco ball").
+- **Shallows** (w12 Kingswear shore, w13 Boat Float). The water is olive-green and darkens to the river's green with
+  depth. The white fringe is now a thin, broken line.
+- No `program not valid` or shader errors in any run (6 rounds; both presets each time).
+- Type check, lint and build pass. Unit tests: 557 of 557.
+
+### Cost
+
+- No pass or mesh was added. Draw calls, before and after (`renderer.info`, 640×360):
+
+  | View | Performance | Balanced |
+  | --- | --- | --- |
+  | w10 | 483 → 480 | 1373 → 1368 |
+  | w11 | 467 → 467 | 1210 → 1220 |
+
+  The moon strip is one draw call less. w11 on Balanced is within the spread between runs (1210 to 1216 for the same
+  build).
+- The new fragment work on Performance is about ten value noises a pixel. The white horses and the moon have early
+  exits, so they cost nothing on the river by day.
+- The frame rate cannot be measured here: SwiftShader takes 1 to 6 s a frame, and the machine is shared. Time it on a
+  real card.
+
+### Pictures
+
+`docs/screenshots/1967/water/round2/{performance,balanced}/{before,after}/`, 640×360. "Before" is round 1 as merged
+(c4d19ac); "after" is this branch.
+
+- w01 up-sun, w02 down-sun, w05 60 m up, w09 File 5 in mist, w10 File 6 at night.
+- w12 the Kingswear shore and w13 the Boat Float (the shallows).
+- w11 a gale on the river; w14 and w15 a gale in Start Bay (white horses by day). Their "before" shows the
+  river's chop, because round 1's free camera took the waves from where the gull was. That is the camera fix above;
+  round 1's horse cells would have shown at sea in play.

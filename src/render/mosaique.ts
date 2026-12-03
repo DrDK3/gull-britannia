@@ -117,14 +117,17 @@ function nameTexture(text: string): THREE.Texture | undefined {
   return t;
 }
 
-/** One ship buoy: a yellow drum with a rubber fender round its top and a mooring ring on it. */
-function buoyModel(b: ShipBuoy): THREE.Group {
+/**
+ * One ship buoy: a yellow drum with a rubber fender round its top and a mooring ring on it.
+ * Gull Britannia: `paint` is the drum's colour (yellow is today's; in 1967 a ship's mooring buoy was a tarred black drum).
+ */
+function buoyModel(b: ShipBuoy, paint: number = YELLOW): THREE.Group {
   const kit = new Kit();
   const r = SHIP_BUOY_SIZE.diameter / 2;
   const h = SHIP_BUOY_SIZE.freeboard + SHIP_BUOY_SIZE.draft;
-  kit.add(new THREE.CylinderGeometry(r, r * 0.96, h, 28), VMAT.paint, YELLOW, place(0, SHIP_BUOY_SIZE.freeboard - h / 2, 0));
+  kit.add(new THREE.CylinderGeometry(r, r * 0.96, h, 28), VMAT.paint, paint, place(0, SHIP_BUOY_SIZE.freeboard - h / 2, 0));
   // A slightly domed top plate, the fender round its edge and the ring.
-  kit.add(new THREE.CylinderGeometry(r * 0.82, r, 0.18, 28), VMAT.paint, YELLOW, place(0, SHIP_BUOY_SIZE.freeboard + 0.09, 0));
+  kit.add(new THREE.CylinderGeometry(r * 0.82, r, 0.18, 28), VMAT.paint, paint, place(0, SHIP_BUOY_SIZE.freeboard + 0.09, 0));
   kit.add(new THREE.TorusGeometry(r, 0.13, 8, 32).rotateX(Math.PI / 2), VMAT.rubber, undefined, place(0, SHIP_BUOY_SIZE.freeboard - 0.05, 0));
   kit.add(new THREE.TorusGeometry(r, 0.11, 8, 32).rotateX(Math.PI / 2), VMAT.rubber, undefined, place(0, 0.25, 0));
   kit.add(new THREE.TorusGeometry(0.28, 0.06, 8, 16), VMAT.paint, 0x3a3d40, place(0, SHIP_BUOY_SIZE.freeboard + 0.42, 0));
@@ -533,9 +536,10 @@ export class ShipBuoysView {
   private readonly heading: number;
   private day = 1;
 
-  constructor() {
+  // Gull Britannia: the buoys' paint can be given (1967: tarred black).
+  constructor(buoyPaint?: number) {
     this.group.name = 'ship-buoys';
-    for (const b of SHIP_BUOYS) this.group.add(buoyModel(b));
+    for (const b of SHIP_BUOYS) this.group.add(buoyModel(b, buoyPaint));
     const berth = mooredBerth();
     this.heading = berth.heading;
     const m = yachtModel();

@@ -74,6 +74,10 @@ interface Profile {
   flags: number;
 }
 
+/** Gull Britannia: footpaths lower the town ground this far beyond their edges (m), to this far under them (m). */
+export const PATH_CLEAR = 2.6;
+export const PATH_UNDER = 0.06;
+
 const gauss = (x: number, s: number) => Math.exp(-(x * x) / (2 * s * s));
 
 /** Height priority by class (m): main roads over side streets over service roads and car parks. */
@@ -213,7 +217,9 @@ export class RoadNetwork {
         // A road riding on the ground stays above it; a carved one may cut a little into a crest.
         // Where two roads overlap (junctions, a street over a car park), the more important lies a little higher,
         // so the surfaces never fight for the same depth.
-        p.h[k] = (p.carved ? sm : Math.max(sm, raw[k]!)) + (path ? 0.04 : 0.02) + (CLASS_LIFT[r.c] ?? 0);
+        // Gull Britannia: a footpath is never smoothed below the ground at its middle (with carve() lowering the ground
+        // beside it, the ground's 4 m triangles no longer rise through it in steps; agent ground).
+        p.h[k] = (p.carved && !path ? sm : Math.max(sm, raw[k]!)) + (path ? 0.04 : 0.02) + (CLASS_LIFT[r.c] ?? 0);
         const clear = clearOfJunction(p.e[k]!, p.n[k]!);
         p.mark[k] = len < 12 ? 0 : Math.min(1, Math.max(0, (clear - S.junctionClear) / 3));
         p.kerb[k] = p.pave > 0 && clear > 1 ? 1 : 0;
@@ -312,6 +318,31 @@ export class RoadNetwork {
         }
       }
     }
+    // Gull Britannia: footpaths (not carved above) lower the ground within a grid cell of their edges to just under
+    // their surface, so the 4 m ground's triangles do not cut their edges into steps (agent ground).
+    for (const p of this.profiles) {
+      if (!p.carved || p.c !== 'f') continue;
+      const R = p.w + PATH_CLEAR;
+      for (let k = 0; k < p.h.length; k++) {
+        const e = p.e[k]!;
+        const n = p.n[k]!;
+        const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
+        const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
+        const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
+        const j1 = Math.min(t.ny - 1, Math.ceil((n + R - t.n0) / t.cell - 0.5));
+        for (let j = j0; j <= j1; j++) {
+          const gn = t.n0 + (j + 0.5) * t.cell;
+          for (let i = i0; i <= i1; i++) {
+            const ge = t.e0 + (i + 0.5) * t.cell;
+            const ve = ge - e;
+            const vn = gn - n;
+            if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) > S.step || Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) > R) continue;
+            const v = j * t.nx + i;
+            out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
+          }
+        }
+      }
+    }
     return out;
   }
 
@@ -403,7 +434,9 @@ export class RoadNetwork {
             // A bank from the road's edge down to the ground beside it, where the road stands above it (a carved
             // road has the ground at its level).
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
-            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, BANK, KIND.bank, side, (k) => p.h[k]! - foot(k) > 0.12);
+            // Gull Britannia: in the towns such a bank is a battered stone wall (the Boat Float's mouth, the quays), not
+            // an earth bank (agent ground).
+            strip(p, k0, k1, edge, edge, (k) => Math.min(foot(k), p.h[k]!) - 0.3, h, town ? WALL : BANK, town ? KIND.wall : KIND.bank, side, (k) => p.h[k]! - foot(k) > 0.12);
           }
         }
       }
@@ -530,7 +563,8 @@ export class RoadNetwork {
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
             } else if (kind < 4.5) {
               // A path: gravel or paving, worn lighter down the middle.
-              diffuseColor.rgb *= (0.9 + 0.2 * (rHash(floor(xz * 14.0)) - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
+              // Gull Britannia: grit as smooth noise, not 7 cm squares that show as blocks near to (agent ground).
+              diffuseColor.rgb *= (0.9 + 0.2 * (rNoise(xz * 17.0) * 0.6 + rNoise(xz * 5.0) * 0.4 - 0.5)) * (1.0 + 0.1 * smoothstep(w, 0.0, abs(v)));
             } else {
               // A stone retaining wall: courses of rubble.
               vec2 g = vec2(s / 0.7, vRoadWorld.y / 0.28);

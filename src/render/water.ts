@@ -155,6 +155,9 @@ uniform float uSkylineOn;
 uniform vec3 uLandWood;
 uniform vec3 uLandTown;
 uniform float uNight;
+// Round 2: the moon's glitter path (File 6): its direction and strength (0 = none).
+uniform vec3 uMoonDir;
+uniform float uMoon;
 // Wakes of moving vessels: (x, z, heading x, heading z), (speed m/s, length, beam, 0); count in uWakeCount.
 uniform vec4 uWakeA[${N_WAKE}];
 uniform vec4 uWakeB[${N_WAKE}];
@@ -315,14 +318,23 @@ void main() {
   float streamSp = length(uCurrent);
   vec2 sdir = streamSp > 0.08 ? uCurrent / streamSp : uWindTo;
   vec2 sq = vPlanar - uCurrent * uTime * uDrift;
-  float lane = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.006, dot(sq, sdir) * 0.0013));
-  float laneW = 0.07 + fwidth(lane);
-  float slick = (1.0 - smoothstep(0.0, laneW, abs(lane - 0.5))) * (0.07 / laneW);
+  // Gull Britannia (agent water, round 2): a tide line wanders, widens, breaks and rejoins. The across-stream
+  // coordinate is bent by slow noise of the along-stream one (about 60 m over 400 m, and 15 m over 120 m) and by the
+  // place itself; each lane's width and strength vary along it, so none reads as a ruled line.
+  float sa = dot(sq, vec2(-sdir.y, sdir.x));
+  float sb = dot(sq, sdir);
+  sa += 70.0 * (noise(vec2(sb * 0.0025, 1.7)) - 0.5) + 22.0 * (noise(vec2(sb * 0.0085, 4.2)) - 0.5) + 12.0 * (noise(sq * 0.011 + 8.8) - 0.5);
+  float lane = noise(vec2(sa * 0.005, sb * 0.0019));
+  float laneW = mix(0.05, 0.13, noise(vec2(sb * 0.006, sa * 0.003) + 2.2)) + fwidth(lane);
+  float laneOn = smoothstep(0.3, 0.62, noise(vec2(sb * 0.0055, sa * 0.004) + 9.4));
+  float slick = (1.0 - smoothstep(0.0, laneW, abs(lane - 0.5))) * (0.07 / laneW) * laneOn;
 #ifdef WATER_HIGH
-  float lane2 = noise(vec2(dot(sq, vec2(-sdir.y, sdir.x)) * 0.021 + 3.3, dot(sq, sdir) * 0.0035));
-  float lane2W = 0.04 + fwidth(lane2);
-  slick = max(slick, 0.7 * (1.0 - smoothstep(0.0, lane2W, abs(lane2 - 0.55))) * (0.04 / lane2W));
+  float lane2 = noise(vec2(sa * 0.013 + 3.3, sb * 0.004));
+  float lane2W = mix(0.04, 0.1, noise(vec2(sb * 0.011, 5.5))) + fwidth(lane2);
+  float lane2On = smoothstep(0.35, 0.65, noise(vec2(sb * 0.009, sa * 0.006) + 13.1));
+  slick = max(slick, 0.6 * (1.0 - smoothstep(0.0, lane2W, abs(lane2 - 0.55))) * (0.05 / lane2W) * lane2On);
 #endif
+  slick = min(slick, 1.0);
   float windK = clamp(uWindSpeed / 9.0, 0.0, 1.0);
   slick *= (1.0 - 0.7 * gust) * (1.0 - 0.5 * windK * windK) * smoothstep(4.0, 25.0, inWater);
   float strength = uRipple * mix(0.5, 1.5, gust) * (1.0 + 0.9 * puff + 0.6 * steep) * (1.0 - 0.85 * slick);
@@ -353,21 +365,22 @@ void main() {
     float fore = dot(d, wa.zw);
     float astern = -fore - wb.y * 0.5;
     // The old wake meanders a little (the stream and the wind work on it), so it is not a ruled line.
-    float across = abs(dot(d, vec2(-wa.w, wa.z)) + (noise(vec2(astern * 0.02, float(i) * 3.1)) - 0.5) * 0.12 * max(astern, 0.0));
-    float wakeL = 50.0 + wb.x * 40.0;
+    float across = abs(dot(d, vec2(-wa.w, wa.z)) + ((noise(vec2(astern * 0.02, float(i) * 3.1)) - 0.5) * 0.16 + (noise(vec2(astern * 0.07, float(i) * 5.3)) - 0.5) * 0.05) * max(astern, 0.0));
+    float wakeL = min(50.0 + wb.x * 30.0, 160.0);
     if (astern > wakeL || fore > wb.y * 0.5 + 6.0 || across > 0.36 * max(astern, 0.0) + wb.z + 6.0) continue;
     float spd = clamp(wb.x / 3.5, 0.0, 1.0);
     float behind = step(0.0, astern);
     float age = clamp(astern / wakeL, 0.0, 1.0);
     float armW = 0.5 + 0.12 * wb.z + 0.035 * max(astern, 0.0);
     float arm = exp(-pow((across - 0.354 * max(astern, 0.0) - 0.5 * wb.z) / armW, 2.0)) * smoothstep(-wb.y * 0.6, 0.0, astern + wb.y * 0.4);
-    float washW = 0.55 * wb.z + 0.11 * max(astern, 0.0);
+    float washW = 0.55 * wb.z + 0.14 * max(astern, 0.0);
     float wash = exp(-pow(across / washW, 2.0)) * behind;
     // Round the hull: an ellipse a little larger than her, white at the bow and along her sides.
     float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
     float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
     wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
-    wakeCalm += spd * (1.0 - age) * (1.0 - age) * (wash * 0.85 + arm * 0.35) * (0.6 + 0.4 * noise(vec2(astern * 0.06, float(i))));
+    // Round 2: the calm lane lasts about 90 m at most, so it never reads as a ruled line down the river.
+    wakeCalm += spd * (1.0 - smoothstep(0.0, min(wakeL, 60.0), astern)) * (wash * 0.85 + arm * 0.35) * smoothstep(0.3, 0.75, noise(vec2(astern * 0.09, float(i) + across * 0.08)));
   }
   // The stream's mark: a little V of broken water trailing downstream from each moored boat, buoy and pile, longer and
   // whiter as the stream runs harder (at mid-tide), none at slack water.
@@ -386,7 +399,7 @@ void main() {
     tideMark += tm.w * (1.0 - smoothstep(0.0, tl, al)) * (0.7 * v + 0.6 * c);
   }
   tideMark = min(tideMark, 1.0);
-  strength *= (1.0 - 0.75 * min(wakeCalm, 1.0)) * (1.0 + 0.6 * tideMark);
+  strength *= (1.0 - 0.35 * min(wakeCalm, 1.0)) * (1.0 + 0.6 * tideMark);
   float rippleLost;
   // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
   // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
@@ -491,13 +504,16 @@ void main() {
   if (onBed) {
     float path = max(depthHere, 0.0) * (1.0 + 2.0 * (1.0 - facing));
     float seeBed = exp(-path / 2.0);
-    body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(0.5, 5.0, depthHere)) * 0.45);
+    // Round 2: olive to khaki over the bed in the first few metres of depth and along the shore, clearing to the
+    // river's own dark green further out (it was a bright turquoise there on Balanced).
+    float shallowK = max(1.0 - smoothstep(0.5, 4.0, depthHere), 0.7 * (1.0 - smoothstep(3.0, 30.0, inWater)));
+    body = mix(body, uShallowBank * uLight, shallowK * 0.65);
     // Gull Britannia (agent water): the bed is not one colour: grey-brown mud, paler sand and shell in patches and
     // bars, dark weed in the shallows (sizes and colours for the eye).
     float bn = noise(vPlanar * 0.07) * 0.6 + noise(vPlanar * 0.29 + 5.3) * 0.4;
-    vec3 bedC = mix(uBedColour * vec3(0.72, 0.7, 0.66), uBedColour * vec3(1.45, 1.38, 1.15), smoothstep(0.42, 0.72, bn));
+    vec3 bedC = mix(uBedColour * vec3(0.72, 0.7, 0.66), uBedColour * vec3(1.2, 1.15, 1.02), smoothstep(0.42, 0.72, bn));
     bedC = mix(bedC, vec3(0.05, 0.075, 0.03), 0.8 * smoothstep(0.58, 0.78, noise(vPlanar * 0.045 + 11.0)) * smoothstep(0.3, 1.2, depthHere));
-    body = mix(body, bedC * uLight, seeBed * 0.8);
+    body = mix(body, bedC * uLight, seeBed * 0.7);
   } else {
     body = mix(body, uShallowBank * uLight, (1.0 - smoothstep(4.0, 40.0, inWater)) * 0.55);
   }
@@ -508,13 +524,13 @@ void main() {
   float crestLift = smoothstep(0.2, 0.9, h / max(f.r * 0.5, 0.02)) * steep;
   float towardSun = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.0);
   // Gull Britannia (agent water): weaker, and towards the sun only while it shines (it lit the dusk and night river teal).
-  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6;
+  body += uShallow * uLight * (0.25 + 0.6 * towardSun * uGlint) * crestLift * 0.6 * (onBed ? smoothstep(1.0, 5.0, depthHere) : 1.0);
   // In a puff the surface is rougher, so it reflects less sky and reads darker; the edge of a puff is darker
   // still, as sailors see a gust line coming (strengths chosen for the eye, E).
   float edge = smoothstep(0.15, 0.45, puff) * (1.0 - smoothstep(0.55, 0.9, puff));
   vec3 col = mix(body, skyCol, fres * (1.0 - 0.6 * puff));
   // Gull Britannia (agent water): a slick is a mirror: it shows the sky (or the shore) more than the water round it.
-  col = mix(col, skyCol, 0.5 * slick * (1.0 - fres));
+  col = mix(col, skyCol, 0.35 * slick * (1.0 - fres));
   // A gust patch is rougher: it mirrors less and reads darker, as sailors see one coming.
   col *= 1.0 - 0.14 * gust * smoothstep(4.0, 25.0, inWater);
   col *= 1.0 - 0.3 * puff - 0.08 * edge;
@@ -531,6 +547,18 @@ void main() {
   float spec = D * Fs * NdotL / (4.0 * max(facing, 0.05));
   // Gull Britannia (agent water): stronger, so a low sun lays a real glitter path down the river (it was a faint sheen).
   col += uSunColor * (1.0 - exp(-spec * 0.3)) * 1.8 * uGlint;
+  // Gull Britannia (agent water, round 2): the moon's path, the same highlight off the moon, a little rougher so it
+  // breaks into a shimmering column of glints (it was a textured strip laid on the water: m6props.ts).
+  if (uMoon > 0.01) {
+    vec3 Lm = normalize(uMoonDir);
+    vec3 Hm = normalize(Lm + viewDir);
+    float NdotHm = max(dot(n, Hm), 0.0);
+    float am = max(rough, 0.06);
+    float a2m = am * am;
+    float ddm = NdotHm * NdotHm * (a2m - 1.0) + 1.0;
+    float specM = a2m / (3.14159 * ddm * ddm) * Fs * max(dot(n, Lm), 0.0) / (4.0 * max(facing, 0.05));
+    col += vec3(0.85, 0.9, 1.0) * (1.0 - exp(-specM * 0.25)) * 0.9 * uMoon;
+  }
   // Whitecaps: foam on compressed crests, as much as the modelled cover, broken up and streaked downwind.
   // A few per cent cover already reads as a sea of white horses, so the cover is mapped for the eye: none in a
   // light air, scattered white horses at about 10 kn, frequent ones from 15 kn, many at 20 kn and more
@@ -538,66 +566,82 @@ void main() {
   float near = exp(-dist / 450.0);
   float cover = clamp((sqrt(f.b) - 0.02) * 5.0, 0.0, 0.9);
   float crest = smoothstep(0.85, 0.15, jac) * smoothstep(0.0, 0.5, h / max(f.r * 0.5, 0.02));
-  float breakup = noise(vPlanar * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(vPlanar * 1.7) * 0.4;
-  float streaks = noise(vec2(dot(vWorld.xz, uComp[4].xy) * 0.08, dot(vWorld.xz, vec2(-uComp[4].y, uComp[4].x)) * 1.2));
+  // Gull Britannia (agent water, round 2): the foam's break-up was value noise on the world's own axes, and its square
+  // cells, cut by a threshold, drew pale rectangles over a choppy river (File 6's opening). The two octaves are now
+  // turned off the axes (by 37° and -61°) and bent by slow noise, so the crests' foam tears into shapes with no grid.
+  vec2 bw = vPlanar + 3.0 * (vec2(noise(vPlanar * 0.07 + 5.1), noise(vPlanar * 0.07 + 9.7)) - 0.5);
+  float breakup = noise(mat2(0.799, 0.602, -0.602, 0.799) * bw * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(mat2(0.485, -0.875, 0.875, 0.485) * bw * 1.7) * 0.4;
+  // Gull Britannia (agent water, round 2): the wind's foam streaks were one value noise stretched 15 to 1, whose cells,
+  // cut by a threshold, drew pale rectangles (File 6 opened on a field of them). Now the across-wind coordinate is bent
+  // by slow noise and two octaves are summed, so the streaks are long, thin, wandering and soft, with no grid.
+  vec2 stA = uComp[4].xy;
+  vec2 stP = vec2(-stA.y, stA.x);
+  // Each streak runs some 10 to 30 m, wanders at two scales, and they come in drifts with clear water between.
+  vec2 stq = vec2(dot(vPlanar, stA) * 0.1, dot(vPlanar, stP) * 0.6 + 2.5 * noise(vPlanar * 0.04 + 1.3) + 1.2 * noise(vPlanar * 0.15 + 6.1));
+  float streaks = noise(stq) * 0.6 + noise(stq * vec2(2.3, 2.9) + 4.1) * 0.4;
+  streaks *= (1.0 - smoothstep(0.3, 1.2, length(fwidth(stq)))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, noise(vPlanar * 0.012 + 3.7)));
   // Waves long enough to carry white horses (E: from about 6 m, all from 12 m): Start Bay's sea and the surf. The
   // river's chop (1-5 m long) breaks in flecks, so its crests only whiten, at most a third (E); at full strength
   // they read as scattered white blobs and spots (owner, 5 Nov 2026: "like a disco ball reflection").
   float longWaves = smoothstep(6.0, 12.0, f.g);
   float crestWhite = min(cover * 2.5, mix(0.35, 1.0, longWaves));
-  float foam = clamp(crest * crestWhite * smoothstep(0.3, 0.7, breakup) + cover * 0.25 * smoothstep(0.62, 0.9, streaks) * steep, 0.0, 1.0);
+  float foam = clamp(crest * crestWhite * (1.0 - 0.6 * uNight) * smoothstep(0.35, 0.75, breakup) + cover * 0.25 * (1.0 - 0.7 * uNight) * smoothstep(0.6, 0.8, streaks) * steep, 0.0, 1.0);
   // White horses: the tops of crests that break, scattered over the sea as often as the cover says, each patch
   // a few metres across, drifting with the waves and coming and going over a few seconds (E: sizes and timing
   // for the eye). The sea folds too rarely in this wave model for the crest test above to show them alone.
   // Only where the waves are long enough to carry a patch that size (longWaves, above): drawn on the river's
   // chop as 5 m patches they were bigger than the waves themselves.
   float crestTop = smoothstep(0.2, 0.7, h / max(f.r * 0.5, 0.02));
-  // Cells about 5 m across drift with the waves; a share of them (the cover) breaks, each for a few seconds in
-  // every fifteen or so, as a patch longer across the wave than along it, brightest on the crests.
-  vec2 hp = vPlanar * 0.2 - uComp[4].xy * uTime * 1.1;
-  // How many cells one pixel spans: where a patch would be only a few pixels across it twinkles as the waves
-  // move, so the patches fade out there and a soft, even whitening of the same cover takes their place.
-  float cellsPerPx = length(fwidth(vPlanar * 0.2));
-  float resolved = 1.0 - smoothstep(0.05, 0.14, cellsPerPx);
-  vec2 cellId = floor(hp);
-  float r = fract(sin(dot(cellId, vec2(127.1, 311.7))) * 43758.5453);
-  float phase = fract(r * 7.13 + uTime * 0.07);
-  // The crest breaks over about a second, and its foam thins and fades over the next few.
-  float alive = smoothstep(0.0, 0.08, phase) * (1.0 - smoothstep(0.14, 0.45, phase));
-  float fresh = mix(1.0, 0.5, smoothstep(0.06, 0.3, phase));
-  vec2 inCell = fract(hp) - 0.5;
+  // Gull Britannia (agent water, round 2): no cells. The white water is the high ground of slow noise laid in the
+  // waves' frame, drawn out downwind (streaks) and narrower across it, at two scales (patches of 3 to 12 m and torn
+  // lace inside them), drifting with the waves and changing over a few seconds; the share above the threshold is the
+  // cover. Soft-edged and broken; where a patch would be only a few pixels across it gives way to an even whitening.
   vec2 along = uComp[4].xy;
-  // Broken white water, not a smooth blob: the patch's edge and inside torn by fine noise.
-  float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
-  float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
-  float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
+  vec2 acrossW = vec2(-along.y, along.x);
+  vec2 hq = vPlanar - along * uTime * 1.1;
+  vec2 hu = vec2(dot(hq, along) * 0.09, dot(hq, acrossW) * 0.2);
+  float cellsPerPx = length(fwidth(hu));
+  float resolved = 1.0 - smoothstep(0.08, 0.25, cellsPerPx);
+  float horse = 0.0;
+  if (longWaves * cover > 0.002 && resolved > 0.0) {
+    float big = noise(hu + vec2(0.0, uTime * 0.05)) * 0.55 + noise(hu * 2.3 + vec2(7.1, -uTime * 0.12)) * 0.3 + noise(hu * 0.43 + 3.3) * 0.15;
+    float thr = mix(0.86, 0.5, sqrt(clamp(cover * 1.1, 0.0, 1.0)));
+    float patchW = smoothstep(thr, thr + 0.1, big);
+    // Torn inside and at the edge: fine lace streaked downwind.
+    vec2 lq = vPlanar + 1.5 * (vec2(noise(vPlanar * 0.3 + 2.7), noise(vPlanar * 0.3 + 8.1)) - 0.5);
+    float lace = noise(vec2(dot(lq, along) * 0.5, dot(lq, acrossW) * 1.6) + along * uTime * 0.4);
+    float fresh = 0.6 + 0.4 * smoothstep(thr + 0.05, thr + 0.2, big);
+    horse = patchW * fresh * (0.4 + 0.6 * crestTop) * smoothstep(0.15, 0.75, lace * 0.65 + breakup * 0.35);
+  }
   horse *= 1.0 - 0.9 * uNight; // Gull Britannia (agent water): no glaring white patches on a dark river
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
-  float farWhite = cover * 0.22 * smoothstep(0.3, 0.8, noise(vWorld.xz * 0.03 + uComp[4].xy * uTime * 0.02));
+  float farWhite = cover * 0.22 * (1.0 - 0.7 * uNight) * smoothstep(0.3, 0.8, noise(vWorld.xz * 0.03 + uComp[4].xy * uTime * 0.02));
   foam = max(foam, longWaves * mix(farWhite, horse * (0.55 + 0.45 * near) / max(0.3 + 0.7 * near, 1e-3), resolved));
   // The wash at the water's edge: a thin, broken line of foam where waves run up the shore (none on a calm
   // river: it grows with the wave height).
   if (onBed) {
-    float wash = (1.0 - smoothstep(0.02, 0.15 + 1.5 * f.r, depthHere)) * step(-0.05, depthHere) * smoothstep(0.03, 0.25, f.r);
+    // Gull Britannia (agent water, round 2): a narrower, fainter wash (it read as a white fringe round the shallows).
+    float wash = (1.0 - smoothstep(0.02, 0.12 + 0.6 * f.r, depthHere)) * step(-0.05, depthHere) * smoothstep(0.03, 0.25, f.r);
     float lap = noise(vPlanar * 1.4 + vec2(uTime * 0.35, -uTime * 0.2)) + 0.35 * sin(uTime * 1.2 + dot(vPlanar, vec2(0.21, 0.17)));
-    foam = max(foam, wash * smoothstep(0.45, 0.95, lap));
+    foam = max(foam, wash * smoothstep(0.55, 0.95, lap) * 0.7);
   }
   // Gull Britannia (agent water): the water's edge, on its own side. A thin broken line of foam and scum where the water
   // meets a quay, a slip or a beach (at the quays the mask's outline, on a shelving shore the tide's line over the
   // bed), lapping slowly; and a darker margin, the wall's shade and the stirred-up water, for a few metres out.
   float lapT = uTime * uDrift;
-  float atWall = 1.0 - smoothstep(0.4, 1.8, inWater);
+  float atWall = 1.0 - smoothstep(0.2, 0.9, inWater);
   float atBeach = onBed ? (1.0 - smoothstep(0.0, 0.1, depthHere)) * smoothstep(-0.05, 0.0, depthHere) : 0.0;
   float edgeLine = max(atWall, atBeach);
   float lapN = noise(vPlanar * 0.8 + vec2(lapT * 0.25, -lapT * 0.18)) * 0.7 + 0.3 * (0.5 + 0.5 * sin(lapT * 0.8 + dot(vPlanar, vec2(0.13, 0.19))));
-  foam = max(foam, edgeLine * smoothstep(0.3, 0.7, lapN) * (0.35 + 0.25 * near));
+  // Round 2: thinner and more broken, so it reads as scum at the edge, not a white fringe.
+  foam = max(foam, edgeLine * smoothstep(0.45, 0.8, lapN) * (0.22 + 0.18 * near));
   col *= 1.0 - 0.22 * (1.0 - smoothstep(0.5, 5.0, inWater));
   // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
   float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
   foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.55, 1.0, churn));
   foam = max(foam, tideMark * 0.3 * churn);
   // The calm lane a wake leaves mirrors the sky a little more.
-  col = mix(col, skyCol, 0.2 * min(wakeCalm, 1.0) * fres);
+  col = mix(col, skyCol, 0.1 * min(wakeCalm, 1.0) * fres);
   col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
   float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
@@ -702,8 +746,8 @@ export class Water {
         envMap: { value: null },
         // The estuary's green-teal (the owner's photographs from above, and the satellite picture's water).
         uDeep: { value: new THREE.Color(0x0f3a36) },
-        uShallow: { value: new THREE.Color(0x2a6c62) },
-        uShallowBank: { value: new THREE.Color(0x3d8273) },
+        uShallow: { value: new THREE.Color(0x2b6555) }, // Gull Britannia (agent water, round 2): a little greener
+        uShallowBank: { value: new THREE.Color(0x46502f) }, // Gull Britannia (agent water, round 2): olive to khaki over the mud, not turquoise
         uSky: { value: new THREE.Color(0x6a9ccf) },
         uHorizon: { value: new THREE.Color(0xc9dbe6) },
         uFogColor: { value: fogColor.clone() },
@@ -721,7 +765,7 @@ export class Water {
         uReflectMatrix: { value: new THREE.Matrix4() },
         uReflectOn: { value: 0 },
         // Estuary mud and sand seen through a little water (E).
-        uBedColour: { value: new THREE.Color(0x6a6440) },
+        uBedColour: { value: new THREE.Color(0x5a523c) }, // Gull Britannia (agent water, round 2): grey-brown mud and shingle
         // Gull Britannia (agent water): see the fragment shader's declarations.
         uWindSpeed: { value: 5 },
         uDrift: { value: 1 },
@@ -730,6 +774,8 @@ export class Water {
         uLandWood: { value: new THREE.Color(0.022, 0.05, 0.024) },
         uLandTown: { value: new THREE.Color(0.17, 0.16, 0.14) },
         uNight: { value: 0 },
+        uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
+        uMoon: { value: 0 },
         uWakeA: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
         uWakeB: { value: Array.from({ length: N_WAKE }, () => new THREE.Vector4()) },
         uWakeCount: { value: 0 },
@@ -940,6 +986,13 @@ export class Water {
     this.skylineData.set(data.subarray(0, this.skylineData.length));
     this.skylineTex.needsUpdate = true;
     u.uSkylineOn!.value = 1;
+  }
+
+  /** Gull Britannia (agent water, round 2): the moon's direction (world, from the camera) and how bright its path is (0 none). */
+  setMoon(dir: THREE.Vector3 | null, strength = 0): void {
+    const u = this.material.uniforms;
+    if (dir) (u.uMoonDir!.value as THREE.Vector3).copy(dir).normalize();
+    u.uMoon!.value = dir ? strength : 0;
   }
 
   /** Gull Britannia (agent water): how dark it is for the shore's lit windows in the water (0 day … 1 night). */

@@ -1,0 +1,99 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); }, start(id, w) { g.startOperation(id, w); g.begin(\"keys\"); g.frozen = true; this.m = g.mission; this.m.skipTutorial && this.m.skipTutorial(); return id; }, gr(e, n) { return this.m.world.groundAt(e, n); }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, camG(e, n, dh, te, tn, tdh) { const p=[e, n, this.gr(e, n) + dh], t=[te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); return p.map(Math.round).join(); } }; \"ok\""
+ },
+ {
+  "eval": "S.start(\"free\", \"breeze\"); S.run(60); 1",
+  "wait": 2000
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-338, 430, 2.2, -340, 300, 1.5)",
+  "wait": 5000,
+  "shot": "01_embankment_street"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-345, 368, 16], [-400, 392, 2])",
+  "wait": 5000,
+  "shot": "02_boat_float"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-40, 140, 25], [40, 60, 5])",
+  "wait": 5000,
+  "shot": "06_kingswear_station"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-318, 437, 0.35, -330, 405, 0)",
+  "wait": 5000,
+  "shot": "a1_boatfloat_eye"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-285, 440, 10, -320, 390, 0)",
+  "wait": 5000,
+  "shot": "a2_boatfloat_10"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-250, 470, 50, -330, 380, 0)",
+  "wait": 5000,
+  "shot": "a3_boatfloat_50"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-274, 232, 0.35, -277, 180, 0)",
+  "wait": 5000,
+  "shot": "b1_embankment_eye"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-268, 285, 10, -290, 200, 0)",
+  "wait": 5000,
+  "shot": "b2_embankment_10"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-220, 300, 50, -300, 180, 0)",
+  "wait": 5000,
+  "shot": "b3_embankment_50"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(70, 122, 0.35, 110, 160, 0)",
+  "wait": 5000,
+  "shot": "c1_kwstation_eye"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(40, 110, 10, 110, 170, 0)",
+  "wait": 5000,
+  "shot": "c2_kwstation_10"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(10, 80, 50, 110, 170, 0)",
+  "wait": 5000,
+  "shot": "c3_kwstation_50"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-262, 96, 7], [-295, 103, 2])",
+  "wait": 5000,
+  "shot": "d1_lowerferry_dm"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-16, 52, 7], [15, 40, 2])",
+  "wait": 5000,
+  "shot": "d2_lowerferry_kw"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-468, 392, 0.35, -490, 420, 0)",
+  "wait": 5000,
+  "shot": "e1_market_eye"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-445, 375, 30, -485, 415, 0)",
+  "wait": 5000,
+  "shot": "e2_market_30"
+ },
+ {
+  "eval": "S.g.frozen=false; S.cam([-203, 1002, 8], [-226, 972, 2])",
+  "wait": 5000,
+  "shot": "f1_higherferry"
+ },
+ {
+  "eval": "S.g.frozen=false; S.camG(-320, 495, 12, -370, 545, 0)",
+  "wait": 5000,
+  "shot": "g1_newground"
+ }
+]
