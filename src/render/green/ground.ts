@@ -79,19 +79,20 @@ const PAINT = /* glsl */ `
       vec2 dir = vec2(cos(ang), sin(ang));
       float along = dot(gp, dir);
       vec3 col = diffuseColor.rgb;
-      float straw = smoothstep(0.0, 0.06, px.r - px.g * 0.92) * (1.0 - smoothstep(0.08, 0.16, px.r - px.g));
+      // The picture was taken in a dry July: most of its straw fields were green in June. Hay on a few of them.
+      float straw = smoothstep(0.02, 0.08, px.r - px.g * 0.92) * (1.0 - smoothstep(0.08, 0.16, px.r - px.g)) * step(tHash(fc + 19.0), 0.4);
       float soil = smoothstep(0.08, 0.16, px.r - px.g) * (1.0 - smoothstep(0.1, 0.16, pl));
       float grass = 1.0 - max(straw, soil);
-      // Pasture: grazed, a little greener than the dry summer picture, tussocky near to.
-      col = mix(col, diffuse * vec3(0.068, 0.12, 0.034) * (0.82 + 0.36 * tn), grass * 0.45);
+      // Pasture: grazed, a little greener than the dry summer picture (its own colour, tinted), mottled near to.
+      col = mix(col, col * vec3(0.92, 1.1, 0.8) * (0.9 + 0.2 * tn), grass * 0.8);
       // Pale, straw-coloured fields: June hay, cut and lying in windrows on the pale stubble.
       float row = smoothstep(0.22, 0.0, abs(fract(along / 4.6) - 0.5) - 0.1) * gfine;
-      col = mix(col, diffuse * mix(vec3(0.15, 0.155, 0.07), vec3(0.2, 0.17, 0.08), row + 0.3 * (1.0 - gfine)) * (0.9 + 0.2 * tn), straw * 0.6);
+      col = mix(col, diffuse * mix(vec3(0.15, 0.165, 0.065), vec3(0.2, 0.18, 0.075), row + 0.3 * (1.0 - gfine)) * (0.9 + 0.2 * tn), straw * 0.55);
       // Red-brown fields: ploughed Devon soil in furrows.
       float furrow = 0.88 + 0.18 * step(0.5, fract(along / 1.1)) * gfine;
       col = mix(col, diffuse * vec3(0.2, 0.085, 0.05) * (0.85 + 0.25 * tn) * furrow, soil * 0.7);
       // A darker band where the picture's hedges are (the hedgebanks themselves are drawn: townGreen.ts).
-      col *= 1.0 - 0.25 * smoothstep(0.03, 0.08, dark);
+      col *= 1.0 - 0.12 * smoothstep(0.03, 0.08, dark);
       diffuseColor.rgb = mix(diffuseColor.rgb, col, open);
     }
     #endif
