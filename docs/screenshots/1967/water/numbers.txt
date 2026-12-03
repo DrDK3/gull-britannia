@@ -1,0 +1,46 @@
+== load before r1
+run 1: {"title":10578,"data":1306,"scene":5919,"collision":5919,"shaders":10577}
+run 2: {"title":11764,"data":1322,"scene":6248,"collision":6248,"shaders":11764}
+median: {"title":11764,"data":1322,"scene":6248,"collision":6248,"shaders":11764}
+== perf low before r1
+62.1s eval {"perf":"08_lower_ferry","frames":7,"seconds":23.7,"fps":0.295,"calls":720,"tris":4007672,"preset":"performance","quality":"low"}
+97.6s eval {"perf":"09_higher_ferry","frames":8,"seconds":20.7,"fps":0.387,"calls":335,"tris":2777620,"preset":"performance","quality":"low"}
+126.6s eval {"perf":"11_trots_midriver","frames":5,"seconds":23,"fps":0.217,"calls":444,"tris":3304339,"preset":"performance","quality":"low"}
+155.9s eval {"perf":"12_riverboat_pontoon","frames":4,"seconds":23.3,"fps":0.172,"calls":441,"tris":3493878,"preset":"performance","quality":"low"}
+== perf bal before r1
+115.7s eval {"perf":"08_lower_ferry","frames":3,"seconds":25.3,"fps":0.119,"calls":1575,"tris":12338778,"preset":"balanced","quality":"high"}
+143.0s eval {"perf":"09_higher_ferry","frames":5,"seconds":21.3,"fps":0.235,"calls":952,"tris":7937472,"preset":"balanced","quality":"high"}
+170.3s eval {"perf":"11_trots_midriver","frames":4,"seconds":21.2,"fps":0.188,"calls":1150,"tris":10364939,"preset":"balanced","quality":"high"}
+203.1s eval {"perf":"12_riverboat_pontoon","frames":4,"seconds":26.9,"fps":0.149,"calls":1202,"tris":11982868,"preset":"balanced","quality":"high"}
+== load after r1
+run 1: {"title":10963,"data":977,"scene":5789,"collision":7260,"shaders":10963}
+run 2: {"title":11747,"data":1105,"scene":5699,"collision":5699,"shaders":11747}
+median: {"title":11747,"data":1105,"scene":5789,"collision":7260,"shaders":11747}
+== perf low after r1
+80.3s eval {"perf":"08_lower_ferry","frames":4,"seconds":24.5,"fps":0.163,"calls":721,"tris":4006450,"preset":"performance","quality":"low"}
+118.9s eval {"perf":"09_higher_ferry","frames":8,"seconds":21.6,"fps":0.37,"calls":335,"tris":2777620,"preset":"performance","quality":"low"}
+147.5s eval {"perf":"11_trots_midriver","frames":7,"seconds":22.6,"fps":0.309,"calls":445,"tris":3303709,"preset":"performance","quality":"low"}
+176.4s eval {"perf":"12_riverboat_pontoon","frames":6,"seconds":22.9,"fps":0.262,"calls":445,"tris":3570678,"preset":"performance","quality":"low"}
+== perf bal after r1
+76.4s eval {"perf":"08_lower_ferry","frames":5,"seconds":27.1,"fps":0.184,"calls":1574,"tris":12327880,"preset":"balanced","quality":"high"}
+103.0s eval {"perf":"09_higher_ferry","frames":3,"seconds":20.6,"fps":0.146,"calls":952,"tris":7930858,"preset":"balanced","quality":"high"}
+133.0s eval {"perf":"11_trots_midriver","frames":4,"seconds":24,"fps":0.167,"calls":1150,"tris":10353283,"preset":"balanced","quality":"high"}
+161.5s eval {"perf":"12_riverboat_pontoon","frames":4,"seconds":22.5,"fps":0.178,"calls":1198,"tris":11605346,"preset":"balanced","quality":"high"}
+== load before r2
+run 1: {"title":11009,"data":1210,"scene":5891,"collision":7188,"shaders":11008}
+run 2: {"title":10737,"data":1223,"scene":5830,"collision":7249,"shaders":10737}
+median: {"title":11009,"data":1223,"scene":5891,"collision":7249,"shaders":11008}
+== perf low before r2
+52.5s eval {"perf":"08_lower_ferry","frames":7,"seconds":22.7,"fps":0.308,"calls":720,"tris":4007672,"preset":"performance","quality":"low"}
+89.5s eval {"perf":"09_higher_ferry","frames":11,"seconds":22.2,"fps":0.495,"calls":335,"tris":2777620,"preset":"performance","quality":"low"}
+117.0s eval {"perf":"11_trots_midriver","frames":7,"seconds":21.5,"fps":0.326,"calls":448,"tris":3332459,"preset":"performance","quality":"low"}
+146.6s eval {"perf":"12_riverboat_pontoon","frames":7,"seconds":23.6,"fps":0.297,"calls":444,"tris":3571308,"preset":"performance","quality":"low"}
+== load after r2
+run 1: {"title":11419,"data":1209,"scene":6270,"collision":7695,"shaders":11419}
+run 2: {"title":10055,"data":1234,"scene":6066,"collision":6128,"shaders":10054}
+median: {"title":11419,"data":1234,"scene":6270,"collision":7695,"shaders":11419}
+== perf low after r2
+55.0s eval {"perf":"08_lower_ferry","frames":6,"seconds":21,"fps":0.285,"calls":720,"tris":4006448,"preset":"performance","quality":"low"}
+92.4s eval {"perf":"09_higher_ferry","frames":10,"seconds":21.6,"fps":0.464,"calls":336,"tris":2777622,"preset":"performance","quality":"low"}
+120.2s eval {"perf":"11_trots_midriver","frames":7,"seconds":21.7,"fps":0.322,"calls":445,"tris":3303709,"preset":"performance","quality":"low"}
+148.1s eval {"perf":"12_riverboat_pontoon","frames":6,"seconds":21.9,"fps":0.274,"calls":445,"tris":3570678,"preset":"performance","quality":"low"}
