@@ -57,6 +57,9 @@ export class SunLight {
   /** Shared by every set-up material's shader: updated once a frame. */
   private readonly uniforms = { CSM_cascades: { value: [] as THREE.Vector2[] }, cameraNear: { value: 0.1 }, shadowFar: { value: MAX_FAR } };
   private readonly direction = new THREE.Vector3(0, 1, 0);
+  // Gull Britannia: the single shadow map's half-size (m) and lead along the view.
+  private shadowHalf = 10;
+  private readonly ahead = new THREE.Vector3();
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -108,8 +111,27 @@ export class SunLight {
   /** Each frame, before drawing: move the shadows with the view (and the boat). */
   update(focus: THREE.Vector3): void {
     if (this.single) {
-      this.single.target.position.copy(focus);
-      this.single.position.copy(focus).addScaledVector(this.direction, 60);
+      // Gull Britannia (agent light): the one shadow map grows with the camera's height, so from a roof or a street the
+      // gull and the people, lamps and walls round it are grounded, and from the air the houses below still cast
+      // (10 m a side's half at the ground, up to 40 m from 85 m up), led a little ahead along the view.
+      const half = Math.min(40, 10 + 0.35 * Math.max(0, this.camera.position.y));
+      const sc = this.single.shadow.camera;
+      if (Math.abs(half / this.shadowHalf - 1) > 0.06) {
+        this.shadowHalf = half;
+        sc.left = -half;
+        sc.right = half;
+        sc.top = half * 1.2;
+        sc.bottom = -half * 0.4;
+        sc.far = 150 + 6 * half;
+        sc.updateProjectionMatrix();
+        // Shadow acne scales with the texel: 1 cm at the smallest map, 4 cm at the largest.
+        this.single.shadow.normalBias = 0.02 * (half / 10);
+      }
+      this.camera.getWorldDirection(this.ahead);
+      this.ahead.y = 0;
+      if (this.ahead.lengthSq() > 1e-6) this.ahead.normalize().multiplyScalar(half * 0.35);
+      this.single.target.position.copy(focus).add(this.ahead);
+      this.single.position.copy(this.single.target.position).addScaledVector(this.direction, 60 + 2 * half);
       return;
     }
     this.camera.updateMatrixWorld();

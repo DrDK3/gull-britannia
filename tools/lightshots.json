@@ -1,0 +1,125 @@
+[
+ {
+  "eval": "\nwindow.M = {\n  g: window.__gull.game,\n  hud(on) { let s = document.getElementById('lt-hud'); if (!s) { s = document.createElement('style'); s.id = 'lt-hud'; document.head.appendChild(s); } s.textContent = on ? '' : 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}'; return on; },\n  go(id) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation(id); g.begin('keys'); g.mission.skipTutorial && g.mission.skipTutorial(); g.frozen = true; for (let i = 0; i < 120; i++) g.step(1 / 60); return id; },\n  free(w) { const g = this.g; g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); return 'free'; },\n  gr(e, n) { return this.g.world.groundAt(e, n); },\n  cam(p, t) { this.g.view.freeCamera(p, t); return p.join(); },\n  camG(e, n, dh, te, tn, tdh) { const p = [e, n, this.gr(e, n) + dh], t = [te, tn, this.gr(te, tn) + tdh]; this.g.view.freeCamera(p, t); return p.map(Math.round).join(); },\n  mask(name) {\n    const v = this.g.view, cam = v.camera, w = this.g.world; cam.updateMatrixWorld(); cam.updateProjectionMatrix();\n    const wl = v.waterLevel, pi = cam.projectionMatrixInverse.elements, mw = cam.matrixWorld.elements, c = cam.position;\n    const ap = (m, x, y, z, q) => [m[0]*x+m[4]*y+m[8]*z+m[12]*q, m[1]*x+m[5]*y+m[9]*z+m[13]*q, m[2]*x+m[6]*y+m[10]*z+m[14]*q, m[3]*x+m[7]*y+m[11]*z+m[15]*q];\n    const C = 48, R = 27; let out = '';\n    for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) {\n      const x = ((i + 0.5) / C) * 2 - 1, y = 1 - ((j + 0.5) / R) * 2;\n      let p = ap(pi, x, y, 0.5, 1); p = [p[0]/p[3], p[1]/p[3], p[2]/p[3]]; p = ap(mw, p[0], p[1], p[2], 1);\n      let dx = p[0]-c.x, dy = p[1]-c.y, dz = p[2]-c.z; const L = Math.hypot(dx, dy, dz); dx/=L; dy/=L; dz/=L;\n      let k = 'S', t = 0.3;\n      while (t < 4000) { const e = c.x + dx*t, n = -(c.z + dz*t), h = c.y + dy*t + wl; const top = w.cellTop(e, n);\n        if (Number.isFinite(top) && top > wl && h < top) { k = 'L'; break; }\n        if (h < wl) { k = 'W'; break; }\n        t += Math.max(0.25, t * 0.01); }\n      if (t >= 4000) k = dy < 0 ? 'W' : (dy < 0.05 ? 'F' : 'S');\n      out += k;\n    }\n    const i = v.renderer.info.render;\n    return { name, mask: out, calls: i.calls, tris: i.triangles, wl: +wl.toFixed(2), exp: +v.renderer.toneMappingExposure.toFixed(3) };\n  },\n};\n'ok'\n"
+ },
+ {
+  "eval": "M.hud(true); M.go('m1'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m1_opening"
+ },
+ {
+  "eval": "M.mask('m1_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m1_town"
+ },
+ {
+  "eval": "M.mask('m1_town')"
+ },
+ {
+  "eval": "M.hud(true); M.go('m2'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m2_opening"
+ },
+ {
+  "eval": "M.mask('m2_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m2_town"
+ },
+ {
+  "eval": "M.mask('m2_town')"
+ },
+ {
+  "eval": "M.hud(true); M.go('m3'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m3_opening"
+ },
+ {
+  "eval": "M.mask('m3_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m3_town"
+ },
+ {
+  "eval": "M.mask('m3_town')"
+ },
+ {
+  "eval": "M.hud(true); M.go('m4'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m4_opening"
+ },
+ {
+  "eval": "M.mask('m4_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m4_town"
+ },
+ {
+  "eval": "M.mask('m4_town')"
+ },
+ {
+  "eval": "M.hud(true); M.go('m5'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m5_opening"
+ },
+ {
+  "eval": "M.mask('m5_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m5_town"
+ },
+ {
+  "eval": "M.mask('m5_town')"
+ },
+ {
+  "eval": "M.hud(true); M.go('m6'); M.g.frozen = false; 1",
+  "wait": 5000
+ },
+ {
+  "eval": "M.g.frozen = true; M.hud(false); 1",
+  "wait": 2500,
+  "shot": "m6_opening"
+ },
+ {
+  "eval": "M.mask('m6_opening')"
+ },
+ {
+  "eval": "M.cam([-250, 250, 60], [-450, 380, 5])",
+  "wait": 6000,
+  "shot": "m6_town"
+ },
+ {
+  "eval": "M.mask('m6_town')"
+ }
+]

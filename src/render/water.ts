@@ -161,6 +161,10 @@ uniform float uRipCount;
 vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, out float lostVar) {
   vec2 g = vec2(0.0);
   lostVar = 0.0;
+  // Gull Britannia: the trains' fronts bent by a slow warp (about 2 m over 30 m) and their strengths varied from place
+  // to place, so the few plane waves never line up into the lattice that read as a repeating texture from the air.
+  vec2 warp = vec2(noise(xz * 0.033), noise(xz * 0.029 + 17.3)) - 0.5;
+  float mixA = noise(xz * 0.021 + 41.7);
   for (int i = 0; i < NR; i++) {
     if (float(i) >= uRipCount) break;
     vec4 a = uRipA[i];
@@ -170,8 +174,9 @@ vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, out float lostVar) {
     // A train finer than the pixel costs nothing more.
     if (vis <= 0.0) continue;
     vec4 b = uRipB[i];
-    float ph = b.x * dot(a.xy, xz) - b.y * uTime + b.z;
-    g += a.xy * slope * cos(ph) * vis;
+    float ph = b.x * dot(a.xy, xz + warp * (2.0 + 2.0 * fract(float(i) * 0.618))) - b.y * uTime + b.z;
+    float vary = mix(0.45, 1.55, fract(float(i) * 0.618) < 0.5 ? mixA : 1.0 - mixA);
+    g += a.xy * slope * vary * cos(ph) * vis;
   }
   return g;
 }
@@ -182,7 +187,9 @@ vec3 skyLight(vec3 r, float rough) {
   vec3 grad = mix(uHorizon, uSky, clamp(r.y * 2.0, 0.0, 1.0));
 #ifdef SKY_ENV
   vec3 env = textureCubeUV(envMap, normalize(vec3(r.x, max(r.y, 0.015), r.z)), max(rough, 0.12)).rgb;
-  #ifdef TONE_MAPPING
+  #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
+  env = ACESFilmicToneMapping(env); // Gull Britannia: the grade is applied once, at the end
+  #elif defined(TONE_MAPPING)
   env = toneMapping(env);
   #endif
   // The sky's own colours (golden at sunset, pale at the horizon) tempered by the water's usual sky tones, so
@@ -260,8 +267,13 @@ void main() {
   // weaker ripple (the wind's own streaks) keep the surface from looking uniform.
   float patches = 0.75 + 0.5 * noise(vWorld.xz * 0.025 + uWindTo * uTime * 0.04);
   float strength = uRipple * patches * (1.0 + 0.9 * puff + 0.6 * steep);
+  // Gull Britannia: calmer close in under the quays and banks (their lee, and the chop's fetch cut short there).
+  strength *= mix(0.4, 1.0, smoothstep(2.0, 30.0, inWater));
   float rippleLost;
-  vec2 g = ripples(vWorld.xz, pdx, pdy, strength, rippleLost);
+  // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
+  // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
+  // up into streaks radiating from the camera.
+  vec2 g = ripples(vPlanar, pdx, pdy, strength, rippleLost);
   n = normalize(n + vec3(-g.x, 0.0, -g.y));
   lostVar += rippleLost;
   // Roughness (GGX alpha) from the slopes the pixel cannot show.
@@ -274,7 +286,9 @@ void main() {
   // horizon (owner, 17 Nov 2026: "ensure the graphic quality for the sea matches the quality of the river").
   // The amounts are for the eye (E).
   float lostSlope = sqrt(lostVar);
-  float facingEff = clamp(facing + 0.9 * lostSlope, 0.0, 1.0);
+  // Gull Britannia: on a small sea (the river's chop) the tilt counts for less, so the far river still mirrors the
+  // pale sky at a glancing view, with a proper Fresnel rise towards the horizon; Start Bay's sea keeps its own.
+  float facingEff = clamp(facing + mix(0.3, 0.9, smoothstep(0.25, 0.8, f.r)) * lostSlope, 0.0, 1.0);
   float fres = 0.02 + 0.98 * pow(1.0 - facingEff, 5.0);
   vec3 rdir = reflect(-viewDir, n);
   rdir.y += 1.1 * lostSlope;
@@ -287,7 +301,9 @@ void main() {
     vec4 rp = uReflectMatrix * vec4(vPlanar.x, 0.0, vPlanar.y, 1.0);
     vec2 ruv = rp.xy / rp.w + n.xz * (0.9 / (1.0 + dist * 0.04));
     vec3 mirror = texture2D(uReflect, clamp(ruv, vec2(0.001), vec2(0.999))).rgb;
-    #ifdef TONE_MAPPING
+    #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
+    mirror = ACESFilmicToneMapping(mirror);
+    #elif defined(TONE_MAPPING)
     mirror = toneMapping(mirror);
     #endif
     float calm = uReflectOn * (1.0 - smoothstep(0.2, 0.45, strength)) * (1.0 - smoothstep(0.12, 0.5, f.r)) * (1.0 - smoothstep(0.05, 0.22, rough));
@@ -337,7 +353,7 @@ void main() {
   float near = exp(-dist / 450.0);
   float cover = clamp((sqrt(f.b) - 0.02) * 5.0, 0.0, 0.9);
   float crest = smoothstep(0.85, 0.15, jac) * smoothstep(0.0, 0.5, h / max(f.r * 0.5, 0.02));
-  float breakup = noise(vWorld.xz * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(vWorld.xz * 1.7) * 0.4;
+  float breakup = noise(vPlanar * 0.35 + uComp[4].xy * uTime * 0.6) * 0.6 + noise(vPlanar * 1.7) * 0.4;
   float streaks = noise(vec2(dot(vWorld.xz, uComp[4].xy) * 0.08, dot(vWorld.xz, vec2(-uComp[4].y, uComp[4].x)) * 1.2));
   // Waves long enough to carry white horses (E: from about 6 m, all from 12 m): Start Bay's sea and the surf. The
   // river's chop (1-5 m long) breaks in flecks, so its crests only whiten, at most a third (E); at full strength
@@ -353,10 +369,10 @@ void main() {
   float crestTop = smoothstep(0.2, 0.7, h / max(f.r * 0.5, 0.02));
   // Cells about 5 m across drift with the waves; a share of them (the cover) breaks, each for a few seconds in
   // every fifteen or so, as a patch longer across the wave than along it, brightest on the crests.
-  vec2 hp = vWorld.xz * 0.2 - uComp[4].xy * uTime * 1.1;
+  vec2 hp = vPlanar * 0.2 - uComp[4].xy * uTime * 1.1;
   // How many cells one pixel spans: where a patch would be only a few pixels across it twinkles as the waves
   // move, so the patches fade out there and a soft, even whitening of the same cover takes their place.
-  float cellsPerPx = length(fwidth(vWorld.xz * 0.2));
+  float cellsPerPx = length(fwidth(vPlanar * 0.2));
   float resolved = 1.0 - smoothstep(0.05, 0.14, cellsPerPx);
   vec2 cellId = floor(hp);
   float r = fract(sin(dot(cellId, vec2(127.1, 311.7))) * 43758.5453);
@@ -367,7 +383,7 @@ void main() {
   vec2 inCell = fract(hp) - 0.5;
   vec2 along = uComp[4].xy;
   // Broken white water, not a smooth blob: the patch's edge and inside torn by fine noise.
-  float lace = noise(vWorld.xz * 1.6 + uComp[4].xy * uTime * 0.4);
+  float lace = noise(vPlanar * 1.6 + uComp[4].xy * uTime * 0.4);
   float blob = 1.0 - smoothstep(0.12, 0.3, length(vec2(dot(inCell, along) * 2.0, dot(inCell, vec2(-along.y, along.x)))) + 0.12 * (lace - 0.5));
   float horse = step(r, cover * 0.9) * alive * fresh * blob * (0.35 + 0.65 * crestTop) * smoothstep(0.25, 0.6, lace * 0.6 + breakup * 0.4);
   // Far off: the white horses as a faint, slowly varying whitening (their mean cover), with no single patch.
@@ -383,6 +399,9 @@ void main() {
   col = mix(col, vec3(0.92, 0.95, 0.96) * (0.35 + 0.65 * uLight), foam * (0.3 + 0.7 * near));
   float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
+  #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
+  gl_FragColor.rgb = periodGrade(gl_FragColor.rgb); // Gull Britannia: the period colour (src/gull/view/finish.ts)
+  #endif
   #include <colorspace_fragment>
 }
 `;
@@ -557,6 +576,18 @@ export class Water {
     this.setRipples();
     this.setEnv(want ? this.env : null, true);
     this.setReflection(this.reflectTex);
+    this.material.needsUpdate = true;
+  }
+
+  /**
+   * Gull Britannia: the page's period colour (src/gull/view/finish.ts), which supplies periodGrade() through the tone
+   * mapping chunk: the water is not tone mapped as a whole, so it applies the grade itself.
+   */
+  setGrade(on: boolean): void {
+    const d = this.material.defines as Record<string, unknown>;
+    if (!!d.PERIOD_GRADE === on) return;
+    if (on) d.PERIOD_GRADE = 1;
+    else delete d.PERIOD_GRADE;
     this.material.needsUpdate = true;
   }
 

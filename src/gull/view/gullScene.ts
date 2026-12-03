@@ -22,6 +22,10 @@ import { daylight } from '../../sim/env/sun';
 import { FOG, FOG_DENSITY, FOG_DENSITY_DART, FOG_OVERCAST, NIGHT, SKY_GAIN, readHorizon, sunVector, type SceneWeather } from '../../render/scene';
 import { setFlagMotionReduced, type WindAt } from '../../render/flagMotion';
 import type { Room } from '../game/world';
+import { displayMapGlsl, installFinish, toneMappingFor } from './finish';
+
+// The tone curve, the period colour and the wet line live in three.js's shader chunks: patched before anything compiles.
+installFinish();
 
 export type GullCamera = 'chase' | 'first' | 'scenic' | 'orbit' | 'free';
 export const GULL_CAMERAS: GullCamera[] = ['chase', 'first', 'scenic', 'orbit'];
@@ -32,6 +36,17 @@ const NEAR_FIRST = 0.05;
 const NEAR = 0.25;
 const BLEND_S = 0.6;
 const SUN_COLOUR = new THREE.Color();
+const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
+const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
+const SKY_TWILIGHT = new THREE.Color(0.56, 0.68, 1.0);
+const BOUNCE = new THREE.Color(0.46, 0.4, 0.3);
+const BOUNCE_DIM = new THREE.Color(0.24, 0.25, 0.26);
+/** The light a full day gives the eye (sun × 0.55 + sky): the exposure opens up as it falls (light, F-11). */
+const DAY_KEY = 3.9 * 0.55 + 0.4;
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
 /** What the scene shows of the gull this frame (interpolated by the caller). */
 export interface GullPose {
@@ -103,6 +118,18 @@ export class GullScene {
   private fogMix = { overcast: 0, night: 0 };
   private sunIntensity = 2.2;
   private waterLevel = 0;
+  /** The sky's brightness as drawn now (scene.ts SKY_GAIN, lowered at dusk as the exposure opens), and as baked in the light map. */
+  private skyGain = SKY_GAIN;
+  private envGain = SKY_GAIN;
+  private envScale = 1;
+  /** The period colour (settings.ts): the grade in the tone mapping, or the curve alone. */
+  private periodColour = true;
+  /**
+   * How dark the operation says it is (Mission.darkness, 0 … 1; game.ts sets it): lit windows, lamps and ships' lights
+   * come on with it as well as with the sky.
+   */
+  lampLight = 0;
+  private lampFor = -1;
   private lastPuffs?: GullSceneEnv['puffs'];
   private dart?: DartScene;
   private lastWind = { tws: -1, twd: -1 };
@@ -133,7 +160,7 @@ export class GullScene {
     this.graphics = loadGraphics(rendererName(this.renderer));
     this.renderer.setPixelRatio(pixelRatioFor(this.graphics, window.devicePixelRatio));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMapping = toneMappingFor(this.periodColour);
     this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -178,6 +205,7 @@ export class GullScene {
     this.water = new Water(this.sunDir, FOG, FOG_DENSITY);
     this.scene.add(this.water.mesh, this.water.farMesh);
     this.water.setDetail(this.graphics.water);
+    this.water.setGrade(this.periodColour);
     this.rebuildEnvironment();
     this.scene.add(this.game);
     this.applyGraphics(this.graphics);
@@ -252,6 +280,18 @@ export class GullScene {
     this.applyWeather();
   }
 
+  /** The period colour on or off (settings.ts): every program is rebuilt with the other tone mapping (a pause). */
+  setPeriodColour(on: boolean): void {
+    if (on === this.periodColour) return;
+    this.periodColour = on;
+    this.renderer.toneMapping = toneMappingFor(on);
+    this.water.setGrade(on);
+    this.horizon = null;
+    this.envFor = { el: NaN, cloud: NaN };
+    this.applyWeather();
+    if (!this.weather) this.rebuildEnvironment();
+  }
+
   private rebuildEnvironment(): void {
     const skyScene = new THREE.Scene();
     skyScene.add(this.skyMesh.clone());
@@ -260,12 +300,14 @@ export class GullScene {
     if (disc) disc.value = 0;
     const old = this.envMap;
     this.envMap = this.pmrem.fromScene(skyScene, 0.02).texture;
+    this.envGain = this.skyGain;
+    this.scene.environmentIntensity = this.envScale / this.envGain;
     if (disc) disc.value = shown;
     this.scene.environment = this.envMap;
     this.water.setEnv(this.envMap);
     old?.dispose();
     const gen = ++this.horizonGen;
-    readHorizon(this.renderer, this.envMap)
+    readHorizon(this.renderer, this.envMap, displayMapGlsl(this.periodColour))
       ?.then((h) => {
         if (gen !== this.horizonGen) return;
         this.horizon = h;
@@ -274,7 +316,7 @@ export class GullScene {
       .catch(() => undefined);
   }
 
-  /** Sky, light, haze and rain for the weather and the time of day (SailSim's, unchanged). */
+  /** Sky, light, haze and rain for the weather and the time of day (SailSim's, relit by agent light: see finish.ts). */
   private applyWeather(): void {
     const fog = this.scene.fog as THREE.FogExp2;
     const w = this.weather;
@@ -285,32 +327,54 @@ export class GullScene {
     }
     const DEG = Math.PI / 180;
     const { cloud, lowCloud, visibilityM, rainMmH } = w.sky;
-    const day = daylight(w.sunElevationDeg);
-    this.dart?.setDaylight(day);
-    sunVector(w.sunElevationDeg * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
+    const elev = w.sunElevationDeg;
+    const day = daylight(elev);
+    sunVector(elev * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
     const u = this.skyMesh.material.uniforms;
     u['sunPosition']!.value.copy(this.sunDir);
     u['turbidity']!.value = 2.2 + 6 * Math.min(1, 6000 / Math.max(visibilityM, 500)) + 4 * cloud;
     u['rayleigh']!.value = 1.7 - 0.9 * cloud;
-    const sunVis = day * (1 - 0.75 * cloud - 0.2 * lowCloud) * Math.min(1, Math.max(0, w.sunElevationDeg / 4));
-    const warm = Math.min(1, Math.max(0, (12 - w.sunElevationDeg) / 12));
-    this.sunIntensity = 3.5 * Math.max(0, sunVis);
-    this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.95 - 0.25 * warm, 0.88 - 0.45 * warm));
-    this.hemi.intensity = (0.03 + 0.35 * day) * (1 + 0.6 * cloud);
-    this.hemi.color.setRGB(0.97 - 0.3 * cloud, 0.96 - 0.3 * cloud, 0.93 - 0.26 * cloud);
-    this.hemi.groundColor.setRGB(0.3, 0.29, 0.2);
-    this.scene.environmentIntensity = ((0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day) / SKY_GAIN;
+    const sunVis = day * (1 - 0.75 * cloud - 0.2 * lowCloud) * Math.min(1, Math.max(0, elev / 4));
+    const warm = Math.min(1, Math.max(0, (12 - elev) / 12));
+    // Light (agent light): a stronger sun against a little less sky by day, so sun and shade separate (it was 3.5).
+    this.sunIntensity = 3.9 * Math.max(0, sunVis);
+    // Light (agent light): a golden sun low in the sky, a little warmer than before all day.
+    this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.94 - 0.27 * warm, 0.84 - 0.48 * warm));
+    // The sky's light: blue from a clear sky (shade is blue in a colour photograph), grey from cloud, the deep blue of
+    // the twilight half of the sky when the sun is low; from below, the sunlit ground's warm bounce, dimmer with no sun.
+    const clear = 1 - Math.min(1, cloud);
+    const low = 1 - smooth(2, 20, elev);
+    this.hemi.color.copy(SKY_CLEAR).lerp(SKY_GREY, Math.min(1, cloud * 1.2)).lerp(SKY_TWILIGHT, low * clear * 0.8);
+    this.hemi.groundColor.copy(BOUNCE_DIM).lerp(BOUNCE, Math.min(1, sunVis));
+    // A twilight fill: with the sun low the whole bright sky lights the shaded side of the town (every roof in shade at
+    // dusk faces it), and this is what lets the player read roofs and streets once the sun has gone behind the hill.
+    const twilight = low * smooth(-7, 1, elev);
+    this.hemi.intensity = (0.04 + 0.36 * day) * (1 + 0.6 * cloud) + 0.32 * twilight;
+    // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk
+    // is still darker than day but the town can be read (backlog F-11). The sky is held back by about as much, so it
+    // does not wash out above a town that has been brightened.
+    const key = this.sunIntensity * 0.55 + this.hemi.intensity - 0.32 * twilight;
+    const adapt = Math.min(2.1, Math.max(1, Math.pow(DAY_KEY / Math.max(key, 0.05), 0.55)));
+    this.renderer.toneMappingExposure = 0.9 * adapt;
+    this.skyGain = SKY_GAIN * Math.pow(adapt, -0.75);
+    u['uSkyGain']!.value = this.skyGain;
+    this.envScale = (0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day;
+    this.scene.environmentIntensity = this.envScale / this.envGain;
+    // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
+    const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight)));
+    this.lampFor = this.lampLight;
+    this.dart?.setDaylight(lampDay);
     const density = Math.max(this.baseFogDensity, 1.978 / Math.max(visibilityM, 50));
     fog.density = density;
     this.fogMix = { overcast: Math.min(1, cloud * 0.9 + (visibilityM < 3000 ? 0.3 : 0)), night: 1 - (0.03 + 0.97 * day) };
     this.updateFogColour();
-    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day, glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
+    // The water's colours are set for the display (not tone mapped): its light follows the adapted eye too.
+    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day: Math.min(1, day * Math.sqrt(adapt)), glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
     this.clouds.set(cloud, lowCloud, day, this.sunDir, fog.color, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), SUN_COLOUR, warm);
     this.rain.setRate(rainMmH);
-    this.renderer.toneMappingExposure = 0.9 * (0.75 + 0.25 * day);
-    if (!(Math.abs(w.sunElevationDeg - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15)) {
+    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08) {
       this.rebuildEnvironment();
-      this.envFor = { el: w.sunElevationDeg, cloud };
+      this.envFor = { el: elev, cloud };
     }
   }
 
@@ -400,6 +464,7 @@ export class GullScene {
   render(g: GullPose | undefined, env: GullSceneEnv): void {
     if (this.lost) return;
     this.waterLevel = env.waterLevel;
+    if (Math.abs(this.lampLight - this.lampFor) > 0.02) this.applyWeather();
     if (Math.abs(env.windSpeed - this.lastWind.tws) > 0.3 || Math.abs(env.windFromDir - this.lastWind.twd) > 0.05) {
       this.water.setWind(env.windSpeed, env.windFromDir);
       this.lastWind = { tws: env.windSpeed, twd: env.windFromDir };

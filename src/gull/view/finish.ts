@@ -1,0 +1,148 @@
+import * as THREE from 'three';
+
+/**
+ * How the picture is finished (agent light): the tone curve, the period colour, and the wet line at the water's edge.
+ * All three are folded into the shaders every lit material already runs, so they cost a few instructions a pixel and
+ * no pass of their own (nothing here draws the screen a second time). Visual only.
+ *
+ * The tone curve. three.js's ACES filmic curve (the Hill fit of the RRT and ODT) has a deep toe: a surface at 1% of
+ * white comes out at 3 of 255, so a slate roof in shade at dusk read as black under a bright sky (backlog F-11). Our
+ * fit keeps ACES from about a quarter of white upwards (within a level or two of 255, so a day looks as it did) and
+ * lifts the toe to a gentler slope, as a colour negative's long toe holds detail in shadow: 1% of white is now 15 of
+ * 255, 2% is 25. It replaces three.js's RRTAndODTFit, so ACESFilmicToneMapping means "ACES with a softer toe" in this
+ * page; the matrices round it (ACES's handling of saturated colour) are kept.
+ *
+ * The period colour (CustomToneMapping: the curve, then the grade). The reference, in words: a colour postcard or a
+ * slide of an English harbour town in the nineteen-sixties. Colours a little richer than life, painted fronts and
+ * boats especially; blue skies and water a deeper, purer blue; warm, slightly creamy highlights where the sun falls;
+ * shade a touch cooler; blacks that are dense but not crushed, as a print's are. No grain, no vignette, no flicker:
+ * nothing in it moves. It is applied in display space after the curve, the same on every preset. The setting
+ * "Period colour" (settings.ts) turns it off, leaving the curve alone.
+ */
+
+/** The curve's constants: f(x) = x (A x + B) / (x (x + D) + E), on ACES's input (after its matrix and exposure / 0.6). */
+export const TONE = { A: 1.00151, B: 0.20191, D: 0.49911, E: 0.45221 } as const;
+
+/** The curve, in JavaScript (tests): ACES-like above a quarter of white, toe slope B / E ≈ 0.45 at black. */
+export function toneCurve(x: number): number {
+  return (x * (TONE.A * x + TONE.B)) / (x * (x + TONE.D) + TONE.E);
+}
+
+/** three.js's own RRTAndODTFit, for comparison (tests). */
+export function acesFit(x: number): number {
+  return (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081);
+}
+
+const f = (x: number) => x.toFixed(5);
+
+/** GLSL: the curve, under three.js's name for the one it replaces. */
+export const TONE_CURVE_GLSL = /* glsl */ `
+vec3 RRTAndODTFit( vec3 v ) {
+	// Gull Britannia (finish.ts): ACES's shoulder, a softer toe.
+	v = max( v, 0.0 );
+	return v * ( ${f(TONE.A)} * v + ${f(TONE.B)} ) / ( v * ( v + ${f(TONE.D)} ) + ${f(TONE.E)} );
+}`;
+
+/**
+ * The grade's strengths (display-linear values in, out). Kept small: each is a few per cent, and the sum of them is
+ * what reads as "1967 colour film" rather than any one.
+ */
+export const GRADE = {
+  /** Saturation: 1 leaves colour as it is. */
+  saturation: 1.2,
+  /** Blue's share pulled deeper and purer (skies, water, painted doors), 0 … 1. */
+  blue: 0.35,
+  /** Warmth of the highlights and coolness of the shade (multipliers on R and B at the extremes). */
+  warm: 0.05,
+  cool: 0.035,
+  /** Mid-tone contrast about the middle grey of the display (0 = none). */
+  contrast: 0.16,
+} as const;
+
+/** GLSL: the period grade, display-linear RGB in and out (before the sRGB encoding). */
+export const GRADE_GLSL = /* glsl */ `
+vec3 periodGrade( vec3 c ) {
+	c = clamp( c, 0.0, 1.0 );
+	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+	// Richer colour, least in the deepest shade and the brightest highlights (no neon whites, no muddy blacks).
+	float sat = 1.0 + ${f(GRADE.saturation - 1)} * smoothstep( 0.0, 0.06, l ) * ( 1.0 - smoothstep( 0.75, 1.0, l ) );
+	c = max( vec3( l ) + ( c - l ) * sat, 0.0 );
+	// Blues deeper and purer: where blue leads, a little of the green and red goes out of it.
+	float blueLead = clamp( ( c.b - max( c.r, c.g ) ) * 5.0, 0.0, 1.0 ) * ${f(GRADE.blue)};
+	c *= mix( vec3( 1.0 ), vec3( 0.9, 0.95, 1.03 ), blueLead );
+	// In the display's perceptual terms (about the square root of linear): a gentle S about the middle, warm light and
+	// cool shade.
+	vec3 p = sqrt( c );
+	float pl = sqrt( max( l, 0.0 ) );
+	p += ${f(GRADE.contrast)} * p * ( 1.0 - p ) * ( p - 0.5 ) * 4.0;
+	float hi = smoothstep( 0.45, 0.95, pl );
+	float lo = 1.0 - smoothstep( 0.1, 0.5, pl );
+	p *= vec3( 1.0 + ${f(GRADE.warm)} * hi - ${f(GRADE.cool)} * 0.6 * lo, 1.0, 1.0 - ${f(GRADE.warm)} * 1.4 * hi + ${f(GRADE.cool)} * lo );
+	return clamp( p * p, 0.0, 1.0 );
+}`;
+
+const CUSTOM_STUB = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+
+/**
+ * The wet line: everything at the water's edge (quay walls, slips, hulls, piles, the mud at File 3's low water) is
+ * darker and glossier in a band from just below the surface to about 0.4 m above it, so the town sits in the water
+ * and not on it. The scene always draws the water's surface at y = 0 (gullScene.ts), so no uniform is needed: the
+ * fragment's world height comes from the view position and the camera's. In three.js's standard material only.
+ */
+export const WETLINE_GLSL = /* glsl */ `
+#ifndef NO_WETLINE
+{
+	// Gull Britannia (finish.ts): the wet line at the water's edge (y = 0 is the surface).
+	// World = transpose(view rotation) × view position + camera: the second column of the view matrix gives height.
+	float wetY = cameraPosition.y - dot( viewMatrix[ 1 ].xyz, vViewPosition );
+	// Walls and hulls wet higher (the lap of the water) than a level surface (a slip, the mud, a road just above a
+	// spring tide), which is wet only at the very edge.
+	float wetTop = 0.42;
+	#ifndef FLAT_SHADED
+	wetTop = mix( 0.42, 0.12, smoothstep( 0.6, 0.9, abs( dot( viewMatrix[ 1 ].xyz, normalize( vNormal ) ) ) ) );
+	#endif
+	float wet = smoothstep( wetTop, 0.04, wetY ) * smoothstep( -0.6, -0.05, wetY );
+	diffuseColor.rgb *= 1.0 - 0.32 * wet;
+	roughnessFactor = mix( roughnessFactor, min( roughnessFactor, 0.35 ), wet );
+}
+#endif`;
+
+let installed = false;
+
+/** Patch three.js's shader chunks (once, before anything is compiled). */
+export function installFinish(): void {
+  if (installed) return;
+  installed = true;
+  const C = THREE.ShaderChunk as unknown as Record<string, string>;
+  const tm = C.tonemapping_pars_fragment!;
+  const fit = /vec3 RRTAndODTFit\( vec3 v \) \{[\s\S]*?\n\}/;
+  if (!fit.test(tm) || !tm.includes(CUSTOM_STUB)) throw new Error('finish.ts: three.js tone mapping chunk changed');
+  C.tonemapping_pars_fragment = tm
+    .replace(fit, TONE_CURVE_GLSL.trim())
+    .replace(CUSTOM_STUB, `${GRADE_GLSL}\nvec3 CustomToneMapping( vec3 color ) { return periodGrade( ACESFilmicToneMapping( color ) ); }`);
+  C.roughnessmap_fragment = `${C.roughnessmap_fragment}\n${WETLINE_GLSL}`;
+}
+
+/** The renderer's tone mapping for the period-colour setting: the graded curve, or the curve alone. */
+export function toneMappingFor(periodColour: boolean): THREE.ToneMapping {
+  return periodColour ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping;
+}
+
+/**
+ * GLSL for scene.ts's horizon reader (the haze's colour is read from the sky as it is shown): `displayMap(c, exposure)`
+ * maps linear light to display-linear exactly as the renderer will.
+ */
+export function displayMapGlsl(periodColour: boolean): string {
+  return /* glsl */ `
+${TONE_CURVE_GLSL}
+${GRADE_GLSL}
+vec3 displayMap( vec3 color, float exposure ) {
+	const mat3 ACESInputMat = mat3( vec3( 0.59719, 0.07600, 0.02840 ), vec3( 0.35458, 0.90834, 0.13383 ), vec3( 0.04823, 0.01566, 0.83777 ) );
+	const mat3 ACESOutputMat = mat3( vec3( 1.60475, -0.10208, -0.00327 ), vec3( -0.53108, 1.10813, -0.07276 ), vec3( -0.07367, -0.00605, 1.07602 ) );
+	color *= exposure / 0.6;
+	color = ACESOutputMat * RRTAndODTFit( ACESInputMat * color );
+	color = clamp( color, 0.0, 1.0 );
+	${periodColour ? 'color = periodGrade( color );' : ''}
+	return color;
+}`;
+}

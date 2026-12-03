@@ -40,6 +40,8 @@ export interface Settings {
   gameSpeed: number;
   autoLand: boolean;
   stickyScout: boolean;
+  /** The period colour: the picture graded as a colour photograph of 1967 (view/finish.ts); off, the plain tone curve. */
+  periodColour: boolean;
 }
 
 /** The radio line's background: the HUD's dark plate, a fully opaque one, or paper (dark text on light). */
@@ -65,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gameSpeed: 1,
   autoLand: false,
   stickyScout: false,
+  periodColour: true,
 };
 
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */

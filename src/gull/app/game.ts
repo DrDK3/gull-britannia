@@ -1014,6 +1014,7 @@ export class GullGame {
     if (this.missionView) this.missionView.reducedMotion = s.reducedMotion; // handoff: art.
     v.cameraLean = s.cameraLean;
     v.baseFov = s.fov;
+    v.setPeriodColour(s.periodColour); // handoff: (light) the period colour setting.
   }
 
   /** The held controls for this step: every control action that is down sets the GullControls field of its name. */
@@ -1249,6 +1250,7 @@ export class GullGame {
       this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.flapping, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
+      v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();
