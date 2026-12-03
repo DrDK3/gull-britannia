@@ -1278,6 +1278,10 @@ body,
   text-transform: uppercase;
 }
 
+.gb-ready-dateline {
+  letter-spacing: 0.06em;
+}
+
 .gb-ready-order {
   margin: 0.2em 0 0.6em;
 }
