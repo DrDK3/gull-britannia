@@ -17,7 +17,7 @@
   "shot": "02_boat_float"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-440, 300, 2.5, -560, 310, 2)",
+  "eval": "S.g.frozen=false; S.camG(-447, 313, 2.5, -500, 313, 2)",
   "wait": 6000,
   "shot": "03_hill_street_a"
  },
@@ -77,7 +77,7 @@
   "shot": "14_yacht_club_pontoons"
  },
  {
-  "eval": "S.g.frozen=false; S.camG(-352, 330, 1.8, -350, 290, 1)",
+  "eval": "S.g.frozen=false; S.camG(-345, 334, 1.8, -345, 290, 1)",
   "wait": 6000,
   "shot": "15_embankment_cars_close"
  },

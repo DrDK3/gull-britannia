@@ -161,6 +161,8 @@ export class DartScene {
   private readonly maskDistance?: (e: number, n: number) => number;
   // Gull Britannia: public, so the game can make the trees solid.
   readonly woodland?: Woodland;
+  // Gull Britannia: the 1967 roofscape, kept so that its aerials can follow the light.
+  private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
   private pontoons?: Pontoons;
@@ -561,6 +563,7 @@ export class DartScene {
     const kit = new Kit();
     // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
     const roofscape = new Roofscape(this.input.detail === 'low');
+    this.roofscape = roofscape;
     // Where the data's outlines overlap (23 pairs: the College Chapel lies wholly inside BRNC's; arcades and annexes
     // in Dartmouth), the hidden building or wall is left out. Drawn, two surfaces in one place take turns to show as
     // the view moves (owner, 11 Nov 2026: "flickering on BRNC").
@@ -989,6 +992,8 @@ export class DartScene {
     this.daylight = day;
     const x = Math.min(1, Math.max(0, (0.55 - day) / 0.4));
     this.buildingUniforms.uNight.value = x * x * (3 - 2 * x);
+    // Gull Britannia: the aerials' unlit lines go dark with the town.
+    this.roofscape?.setNight(x * x * (3 - 2 * x));
     this.club?.setNight(x * x * (3 - 2 * x));
     this.royalDart?.setNight(x * x * (3 - 2 * x));
   }

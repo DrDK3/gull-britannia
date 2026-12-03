@@ -28,11 +28,15 @@ const RIDGE = lin(0x5d5148, 0.8);
 const BBC_DEG = 300;
 const ITV_DEG = 285;
 
+/** Weathered aluminium tube against the sky, by day. */
+const AERIAL = 0x55585c;
+
 export class Roofscape {
   readonly pos: number[] = [];
   readonly nor: number[] = [];
   readonly col: number[] = [];
   readonly lines: number[] = [];
+  private aerialMaterial?: THREE.LineBasicMaterial;
   /** Aerials and the pots' count follow the detail: fewer on a software renderer. */
   constructor(private readonly low = false) {}
 
@@ -224,10 +228,19 @@ export class Roofscape {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.lines, 3));
       geo.computeBoundingSphere();
-      const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0x55585c }));
+      this.aerialMaterial = new THREE.LineBasicMaterial({ color: AERIAL });
+      const lines = new THREE.LineSegments(geo, this.aerialMaterial);
       lines.name = 'roofscape-aerials';
       g.add(lines);
     }
     return g;
+  }
+
+  /**
+   * The aerials are drawn as unlit lines, so they do not darken with the light on their own: at dusk and at night,
+   * when the eye's exposure rises, they stood out white over the whole town. `night` is 0 by day and 1 in the dark.
+   */
+  setNight(night: number): void {
+    this.aerialMaterial?.color.setHex(AERIAL).multiplyScalar(1 - 0.85 * Math.min(1, Math.max(0, night)));
   }
 }
