@@ -380,6 +380,9 @@ export function downTheTower(f: Flight): boolean {
   // and the pipes' edge must be met near the top of it (from 0.55 to 1 m off), so the gull stands 0.75 m from it. Where
   // it came down the shaft must not decide that (it did: a roof raised across the town moved the wind, the landing
   // on the bridge by half a second, and the foot of the ladder by 0.8 m). A hop that falls short is tried again.
+  // handoff: (sandquay) Sandquay's 1967 yard upwind moved the landing again (to c 1.0, and the hop from there fell
+  // short): first to the middle of the passage under the shaft, where the gull came down before, then aft.
+  if (!p.walkTo(-11.3, 0.2, 4, true, 0.08, true)) return fail(p, 'to the middle under the shaft');
   let up = false;
   for (const c of [0.5, 0.65, 0.4]) {
     if (!p.walkTo(-9.6, c, 6, true, 0.08, true)) return fail(p, 'out from under the shaft');

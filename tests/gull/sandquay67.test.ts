@@ -1,0 +1,149 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { DartFeatures } from '../../src/app/geoLoader';
+import { M4 } from '../../src/gull/game/m4';
+import { modernBuilding, roads1967 } from '../../src/gull/view/era1967';
+import { landmarkFor } from '../../src/render/landmarks';
+import { AREAS, inside } from '../../src/render/layout67/plan';
+import type { RoadsData } from '../../src/render/population';
+import { buildSandquay67 } from '../../src/render/sandquay67';
+import { CHIMNEY, GANGWAY, HOTEL, NOSS_CRANES, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
+import { realTownData } from '../fabric/realData';
+
+const GEO = new URL('../../public/geo/', import.meta.url);
+const today = JSON.parse(readFileSync(new URL('features.json', GEO), 'utf8')) as DartFeatures;
+const roadsToday = JSON.parse(readFileSync(new URL('roads.json', GEO), 'utf8')) as RoadsData;
+const centre = (r: readonly (readonly [number, number])[]) => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length] as const;
+const isNew = (b: DartFeatures['buildings'][number]) => SANDQUAY_BUILDINGS.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1] && x.t === b.t);
+
+/** Distance from (e, n) to the segment a-b. */
+function toSegment(e: number, n: number, a: readonly [number, number], b: readonly [number, number]): number {
+  const [ae, an] = a;
+  const [be, bn] = b;
+  const l2 = (be - ae) ** 2 + (bn - an) ** 2 || 1;
+  const u = Math.max(0, Math.min(1, ((e - ae) * (be - ae) + (n - an) * (bn - an)) / l2));
+  return Math.hypot(ae + (be - ae) * u - e, an + (bn - an) * u - n);
+}
+
+describe('Sandquay in 1967', () => {
+  it('takes away today’s terrace and the block beside it, and nothing else', () => {
+    const area = AREAS.find((a) => a.id === 'sandquay')!;
+    const gone = today.buildings.filter((b) => inside(area.ring, ...centre(b.r)));
+    // The terrace of 2003-06 (the long block by the road) and the block between it and the ferry's buildings.
+    expect(gone.length).toBe(2);
+    for (const b of gone) expect(modernBuilding(b)).toBe(true);
+    // The buildings by the ferry, the house by the road and the college's boathouses stay.
+    const kept = realTownData().features.buildings;
+    for (const [e, n] of [[-279.8, 1088.3], [-290.0, 1033.0], [-340.3, 1164.8], [-386.0, 1261.6]] as const) {
+      expect(kept.some((b) => inside(b.r, e, n)), `(${e}, ${n})`).toBe(true);
+    }
+  });
+
+  it('adds the hotel, its wing, the sheds and the engine house, each with its 1967 look', () => {
+    const f = realTownData().features.buildings;
+    expect(f.filter(isNew).length).toBe(SANDQUAY_BUILDINGS.length);
+    for (const b of SANDQUAY_BUILDINGS) {
+      const spec = landmarkFor(b.r);
+      expect(spec?.id, b.id).toBe(`sandquay67-${b.id}`);
+      expect(spec?.walls).toBe(b.look.walls);
+      expect(['verified', 'inferred', 'guessed']).toContain(b.confidence);
+    }
+    // The hotel is cream under a red roof, three storeys (3 m or more each) to its eaves.
+    const hotel = SANDQUAY_BUILDINGS.find((b) => b.id === 'hotel')!;
+    expect((hotel.e! - hotel.b) / 3).toBeGreaterThanOrEqual(2.9);
+    expect(hotel.s).toBe('h');
+  });
+
+  it('overlaps no building it keeps, and stands off the roads it keeps', () => {
+    const kept = realTownData().features.buildings.filter((b) => !isNew(b));
+    const roads = roads1967(roadsToday).roads.filter((r) => r.c !== 'f' && r.c !== 'x');
+    for (const nb of SANDQUAY_BUILDINGS) {
+      const pts = [...nb.r, centre(nb.r)];
+      for (const b of kept) {
+        const [ce, cn] = centre(b.r);
+        if (Math.hypot(ce - centre(nb.r)[0], cn - centre(nb.r)[1]) > 80) continue;
+        for (const [e, n] of pts) expect(inside(b.r, e, n), `${nb.id}: (${e.toFixed(1)}, ${n.toFixed(1)}) inside (${ce.toFixed(0)}, ${cn.toFixed(0)})`).toBe(false);
+        for (const [e, n] of b.r) expect(inside(nb.r, e, n), `${nb.id} holds a corner of (${ce.toFixed(0)}, ${cn.toFixed(0)})`).toBe(false);
+      }
+      for (const [e, n] of pts) {
+        for (const r of roads) {
+          for (let i = 1; i < r.l.length; i++) {
+            expect(toSegment(e, n, r.l[i - 1]!, r.l[i]!), `${nb.id} on ${r.n ?? r.c}`).toBeGreaterThan(2.5);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps File 4’s roof: Mrs Wimbush’s point is on the flat wing, well in from its edges, at 10.5 m', () => {
+    const wing = SANDQUAY_BUILDINGS.find((b) => b.id === 'hotel-wing')!;
+    expect(inside(wing.r, M4.roof.e, M4.roof.n)).toBe(true);
+    expect(wing.s).toBe('f');
+    expect(wing.t).toBeCloseTo(10.5, 5);
+    const [s, c] = sqOf(M4.roof.e, M4.roof.n);
+    // More than 1.2 m (the roof's search radius) plus a parapet's width from every edge and from the taller block.
+    expect(s - HOTEL.s1).toBeGreaterThan(5);
+    expect(HOTEL.wing - s).toBeGreaterThan(5);
+    expect(c - HOTEL.c0).toBeGreaterThan(3);
+    expect(HOTEL.c1 - c).toBeGreaterThan(3);
+    // The loafer "on the hotel's roof" is on the hotel.
+    const hotel = SANDQUAY_BUILDINGS.find((b) => b.id === 'hotel')!;
+    const onRoof = M4.loafers.filter((p) => inside(hotel.r, p.e, p.n) || inside(wing.r, p.e, p.n));
+    expect(onRoof.length).toBe(1);
+  });
+
+  it('meets the marina’s walkway where the Marshal sets out, and keeps the slips short of it', () => {
+    const [ge, gn] = sq(GANGWAY.s, GANGWAY.c1);
+    expect(Math.hypot(ge - M4.pontoon[0]!.e, gn - M4.pontoon[0]!.n)).toBeLessThan(3);
+    const walkway = today.piers.find((p) => p.line && p.line.length > 6 && p.line.some(([e, n]) => Math.hypot(e + 282.1, n - 1168.5) < 0.5))!;
+    expect(walkway).toBeDefined();
+    const line = walkway.line!;
+    const near = (e: number, n: number) => Math.min(...line.slice(1).map((b, i) => toSegment(e, n, line[i]!, b)));
+    for (const sl of SLIPS) {
+      for (const side of [-1, 1]) {
+        const [e, n] = sq(sl.s + (side * sl.width) / 2, sl.c1);
+        expect(near(e, n), `slip at s ${sl.s}`).toBeGreaterThan(1.5);
+      }
+      expect(sl.c0).toBeLessThanOrEqual(SQ_QUAY_C);
+    }
+    // The yard's quay stands clear of the walkway along its length.
+    for (const [e, n] of yardRing()) expect(near(e, n)).toBeGreaterThan(8);
+    // The chimney stands on the yard.
+    expect(inside(yardRing(), CHIMNEY.at[0], CHIMNEY.at[1])).toBe(true);
+  });
+
+  it('stays clear of the submarine’s berth', () => {
+    // S-197 lies at about (-222, 1151..1188) with her jetty east of the walkway: nothing of the yard comes within 40 m.
+    for (const [e, n] of yardRing()) expect(Math.hypot(e + 222, n - 1169.5)).toBeGreaterThan(40);
+  });
+
+  it('builds without a document, within its budget', () => {
+    const y = buildSandquay67({ ground: () => 3.8, detail: 'high' });
+    expect(y.stats.meshes).toBeLessThanOrEqual(10);
+    expect(y.stats.triangles).toBeLessThan(120000);
+    const low = buildSandquay67({ ground: () => 3.8, detail: 'low' });
+    expect(low.stats.triangles).toBeLessThan(y.stats.triangles);
+  });
+});
+
+describe('Noss in 1967', () => {
+  it('puts the sheds, the slip and the cranes on open ground, overlapping nothing kept', () => {
+    const kept = realTownData().features.buildings;
+    const pts: [number, number][] = [];
+    for (const s of NOSS_SHEDS) {
+      const t = (s.bearing * Math.PI) / 180;
+      for (const [a, c] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5], [0, 0]] as const) {
+        pts.push([s.at[0] + Math.sin(t) * a * s.len + Math.cos(t) * c * s.wid, s.at[1] + Math.cos(t) * a * s.len - Math.sin(t) * c * s.wid]);
+      }
+    }
+    for (const sl of NOSS_SLIPS) {
+      for (let f = 0; f <= 1; f += 0.1) {
+        const e = sl.from[0] + (sl.to[0] - sl.from[0]) * f;
+        const n = sl.from[1] + (sl.to[1] - sl.from[1]) * f;
+        pts.push([e, n + sl.width / 2], [e, n - sl.width / 2]);
+      }
+    }
+    for (const c of NOSS_CRANES) pts.push([c.at[0], c.at[1]]);
+    for (const [e, n] of pts) for (const b of kept) expect(inside(b.r, e, n), `(${e.toFixed(1)}, ${n.toFixed(1)})`).toBe(false);
+  });
+});
