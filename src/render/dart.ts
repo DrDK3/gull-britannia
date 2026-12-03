@@ -1331,7 +1331,7 @@ export class DartScene {
     this.labels.visible = u.showLabels;
     for (const l of this.labels.children) l.visible = u.showLabels && l.position.distanceTo(cam) < LABEL_RANGE_M;
 
-    this.woodland?.update(u.camera);
+    this.woodland?.update(u.camera, 3, u.time, u.windSpeed); // Gull Britannia: time and wind, for the sway
     this.street?.update(u.time, u.camera);
     if (u.showLabels) this.declutter(u.camera);
   }
