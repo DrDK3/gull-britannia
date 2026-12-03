@@ -175,6 +175,13 @@ export class DartScene {
   /** Bayard's Cove light (src/render/kingswearLight.ts). */
   private bayardsLight?: BayardsLightView;
   private daylight = 1;
+  // Gull Britannia (agent water): what lies in the stream, read by the water for its wakes and stream marks.
+  /** The vessels as drawn this frame (positions, headings, speeds). */
+  vesselsNow: readonly ReturnType<typeof ferryStates>[number][] = [];
+  /** The moorings (buoy positions and their boats' lengths). */
+  get mooringSpots(): readonly { n: number; e: number; l: number }[] {
+    return this.features?.moorings ?? [];
+  }
   /** Letters by lights for players who cannot tell red from green. */
   private lightLetters = false;
   /** The terrain's material (the satellite picture with its detail), for the cliff tops to share. */
@@ -1323,6 +1330,7 @@ export class DartScene {
       let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs, this.features.piers); // handoff: (afloat) the river boats lie alongside their landings, not across them
       // Gull Britannia: a mission's own vessels are not drawn twice.
       if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
+      this.vesselsNow = states; // Gull Britannia (agent water): for the water's wakes
       this.lying?.hide(u.hideVessels); // handoff: (afloat) those a mission draws itself
       this.traffic.update(states, u.time, u.camera, u.showLabels, u.windSpeed !== undefined ? { fromDir: u.windFromDir, speed: u.windSpeed, at: u.windAt } : undefined, u.waterLevel);
     }

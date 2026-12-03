@@ -11,7 +11,8 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
-import { Water, type SeaSample } from '../../render/water';
+import { SKYLINE_N, Water, type SeaSample } from '../../render/water';
+import { waterSkyline } from './waterSkyline';
 import { PlanarReflection } from '../../render/reflection';
 import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
@@ -364,6 +365,9 @@ export class GullScene {
     const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight)));
     this.lampFor = this.lampLight;
     this.dart?.setDaylight(lampDay);
+    // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).
+    const nx = Math.min(1, Math.max(0, (0.55 - lampDay) / 0.4));
+    this.water.setNight(nx * nx * (3 - 2 * nx));
     const density = Math.max(this.baseFogDensity, 1.978 / Math.max(visibilityM, 50));
     fog.density = density;
     this.fogMix = { overcast: Math.min(1, cloud * 0.9 + (visibilityM < 3000 ? 0.3 : 0)), night: 1 - (0.03 + 0.97 * day) };
@@ -493,6 +497,7 @@ export class GullScene {
       this.dart.update({ ...env.dart, windAt: env.dart.windAt ?? env.windAt, camera: this.camera, time: env.time });
       this.water.setWaterLevel(env.dart.waterLevel);
     }
+    this.updateWaterMarks(env); // Gull Britannia (agent water)
     this.game.position.y = 0;
     const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel], (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
     this.water.reflectionDrawn(drawn);
@@ -501,6 +506,65 @@ export class GullScene {
       this.post ??= new PostPipeline(this.renderer, this.scene, this.camera);
       this.post.render(env.frameDt);
     } else this.renderer.render(this.scene, this.camera);
+  }
+
+  // Gull Britannia (agent water): what the river's surface shows of its surroundings (src/render/water.ts).
+  private waterFrame = 0;
+  private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
+  private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4);
+  private readonly waterFwd = new THREE.Vector3();
+
+  /**
+   * The stream at the camera (the waves and the slicks run with it), the skyline the water mirrors (when the camera has
+   * moved, or every half-second or so), the wakes of the vessels under way nearest the view and the stream's marks
+   * behind the moored boats there.
+   */
+  private updateWaterMarks(env: GullSceneEnv): void {
+    const c = this.camera.position;
+    const camE = c.x;
+    const camN = -c.z;
+    this.water.setReducedMotion(this.reducedMotion || this.systemReduced);
+    const stream = env.current ?? env.dart?.stream(camN, camE);
+    if (stream) this.water.setCurrent(stream);
+    const frame = this.waterFrame++;
+    if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 15))) {
+      waterSkyline(camE, camN, env.waterLevel, env.groundAt, this.skylineBuf);
+      this.water.setSkyline(this.skylineBuf);
+      this.skylineAt.copy(c);
+    }
+    const dart = this.dart;
+    if (!dart || !env.dart) {
+      this.water.setWakes([]);
+      this.water.setTideMarks([]);
+      return;
+    }
+    // Where the camera looks, about 60 m ahead on the water: the marks nearest that are the ones seen.
+    const f = this.camera.getWorldDirection(this.waterFwd);
+    const fl = Math.hypot(f.x, f.z) || 1;
+    const fe = camE + (f.x / fl) * 60;
+    const fn = camN - (f.z / fl) * 60;
+    const wakes = [];
+    for (const v of dart.vesselsNow) {
+      if (!v.moving || !(v.sog > 0.3)) continue;
+      const d = Math.hypot(v.e - fe, v.n - fn);
+      if (d < 1500) wakes.push({ d, x: v.e, z: -v.n, hx: Math.sin(v.heading), hz: -Math.cos(v.heading), speed: v.sog, length: v.length, beam: v.beam });
+    }
+    wakes.sort((a, b) => a.d - b.d);
+    this.water.setWakes(wakes);
+    if (frame % 30 !== 0) return;
+    const marks = [];
+    for (const m of dart.mooringSpots) {
+      const d = Math.hypot(m.e - fe, m.n - fn);
+      if (d > 450) continue;
+      const s = env.dart.stream(m.n, m.e);
+      const sp = Math.hypot(s.n, s.e);
+      if (sp < 0.05) continue;
+      // The boat lies downstream of her buoy: the mark streams from her stern.
+      const back = m.l + 2;
+      marks.push({ d, x: m.e + (s.e / sp) * back, z: -(m.n + (s.n / sp) * back), size: Math.max(1.2, m.l * 0.35), strength: Math.min(1, sp / 0.7) });
+    }
+    marks.sort((a, b) => a.d - b.d);
+    this.water.setTideMarks(marks);
   }
 
   private roomId = '';
