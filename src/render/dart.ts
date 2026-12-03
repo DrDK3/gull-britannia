@@ -39,6 +39,7 @@ import { FERRIES_1967 } from './afloat/ferries1967';
 import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
+import { buildDressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import { quayMesh } from './quays';
@@ -963,6 +964,8 @@ export class DartScene {
           buildings: this.input.features?.buildings.map((b) => b.r),
         }).group,
       );
+      // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
+      this.fixed.add(buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' }).group);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
     // Gull Britannia: no marina lettering in 1967.

@@ -1,0 +1,506 @@
+import { KEEP_CLEAR, type RoadLine } from '../period/street';
+
+/**
+ * Gull Britannia: where the set-dressing stands (docs/1967/dressing.md). Pure: positions from the town's footprints,
+ * roads and ground, so the tests can check every piece against the buildings, the carriageways, the water and the
+ * six files' set pieces without a browser.
+ *
+ * Each piece is asked for near an anchor (picked by eye from the data) and placed by a rule: a thing that stands on
+ * the ground goes to the nearest dry, open spot off the carriageway and outside every footprint; a thing on a wall
+ * goes onto the nearest wall that faces the anchor. Frame: metres east (e) and north (n) of the Royal Dart Yacht Club;
+ * `yaw` is the compass bearing (rad, 0 north, clockwise) the piece's front faces; heights are m ODN.
+ */
+
+export type PieceKind =
+  // On a wall: a notice case, a pasted bill, an enamel plate, a board high on a front, a banner (h is its top), a flag on a bracket.
+  | 'case'
+  | 'poster'
+  | 'enamel'
+  | 'wallboard'
+  | 'banner'
+  | 'wallflag'
+  // On the ground.
+  | 'board'
+  | 'lowsign'
+  | 'aboard'
+  | 'flag'
+  | 'sentry'
+  | 'barrier'
+  | 'speaker'
+  | 'queue'
+  | 'deckchair'
+  | 'bottles'
+  | 'crabpots'
+  | 'nets'
+  | 'coal'
+  | 'bike'
+  // On a flat roof (h is the roof).
+  | 'roof';
+
+export const WALL_KINDS: ReadonlySet<PieceKind> = new Set(['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag']);
+
+export interface Piece {
+  kind: PieceKind;
+  e: number;
+  n: number;
+  /** Compass bearing (rad) of the piece's front: out of the wall for a wall piece. */
+  yaw: number;
+  /** Height (m ODN): the ground it stands on; the centre of a wall piece; the top of a banner; the roof. */
+  h: number;
+  /** The face it shows (texts.ts), if any. */
+  face?: string;
+  /** A variant (a deckchair's stripes, a poster's tilt). */
+  v?: number;
+  /** Only on the higher preset (small clutter). */
+  fine?: boolean;
+}
+
+export interface Footprint {
+  r: readonly (readonly [number, number])[];
+  b: number;
+  t: number;
+  n?: string | null;
+}
+
+export interface PlanInput {
+  buildings: readonly Footprint[];
+  roads: readonly RoadLine[];
+  /** Height (m ODN) a thing stands on at (e, n): the ground, or a road's surface where there is one. */
+  stand: (e: number, n: number) => number;
+}
+
+/** Carriageway widths by road class (as src/render/population.ts ROAD_WIDTH); footways (f, x) are not carriageways. */
+const ROAD_WIDTH: Record<string, number> = { p: 6.5, s: 6, t: 5.5, u: 4.5, r: 4.5, l: 4, v: 3, w: 4 };
+
+/** Below this (m ODN) the town grid is the river's bed or the foreshore. */
+export const DRY = 1.2;
+
+// ------------------------------------------------------------------------------------------------ tests of a spot
+
+interface Indexed {
+  ring: readonly (readonly [number, number])[];
+  e0: number;
+  e1: number;
+  n0: number;
+  n1: number;
+  b: number;
+  t: number;
+}
+
+/** The footprints and roads with their boxes, for fast look-ups near a point. */
+export class Town {
+  readonly fp: Indexed[];
+  readonly segs: { a: readonly [number, number]; b: readonly [number, number]; half: number; name: string }[];
+  constructor(readonly input: PlanInput) {
+    this.fp = input.buildings.map((b) => {
+      const es = b.r.map((p) => p[0]);
+      const ns = b.r.map((p) => p[1]);
+      return { ring: b.r, e0: Math.min(...es), e1: Math.max(...es), n0: Math.min(...ns), n1: Math.max(...ns), b: b.b, t: b.t };
+    });
+    this.segs = [];
+    for (const r of input.roads) {
+      const w = ROAD_WIDTH[r.c];
+      if (w === undefined) continue;
+      for (let i = 1; i < r.l.length; i++) this.segs.push({ a: r.l[i - 1]!, b: r.l[i]!, half: w / 2, name: r.n ?? '' });
+    }
+  }
+
+  /** Inside a footprint, or within `margin` of one. */
+  inBuilding(e: number, n: number, margin = 0): boolean {
+    for (const f of this.fp) {
+      if (e < f.e0 - margin || e > f.e1 + margin || n < f.n0 - margin || n > f.n1 + margin) continue;
+      if (inRing(f.ring, e, n) || (margin > 0 && ringDistance(f.ring, e, n) < margin)) return true;
+    }
+    return false;
+  }
+
+  /** On a carriageway, or within `margin` of its edge. */
+  onCarriageway(e: number, n: number, margin = 0): boolean {
+    for (const s of this.segs) {
+      if (segDistance(s.a, s.b, e, n) < s.half + margin) return true;
+    }
+    return false;
+  }
+
+  dry(e: number, n: number): boolean {
+    return this.input.stand(e, n) >= DRY;
+  }
+}
+
+export function inRing(r: readonly (readonly [number, number])[], e: number, n: number): boolean {
+  let c = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ax, ay] = r[i]!;
+    const [bx, by] = r[j]!;
+    if (ay > n !== by > n && e < ((bx - ax) * (n - ay)) / (by - ay) + ax) c = !c;
+  }
+  return c;
+}
+
+export function segDistance(a: readonly [number, number], b: readonly [number, number], e: number, n: number): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const u = Math.max(0, Math.min(1, ((e - a[0]) * dx + (n - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(a[0] + dx * u - e, a[1] + dy * u - n);
+}
+
+export function ringDistance(r: readonly (readonly [number, number])[], e: number, n: number): number {
+  let d = Infinity;
+  for (let i = 0; i < r.length; i++) d = Math.min(d, segDistance(r[i]!, r[(i + 1) % r.length]!, e, n));
+  return d;
+}
+
+/** Clear of the files' set pieces (the street plan's mission areas), by `margin` metres. */
+export const clearOfFiles = (e: number, n: number, margin = 2): boolean => KEEP_CLEAR.every((k) => Math.hypot(e - k.e, n - k.n) > k.r + margin);
+
+// ----------------------------------------------------------------------------------------------- finding a spot
+
+/** The nearest spot (a spiral of 0.5 m steps out to `reach`) that is dry, open, off the carriageway and clear of the files. */
+export function groundSpot(town: Town, e: number, n: number, room = 0.6, reach = 8): { e: number; n: number } | undefined {
+  // On the anchor's own level: not down a quay wall or up a bank.
+  const level = town.input.stand(e, n);
+  const ok = (x: number, y: number) =>
+    town.dry(x, y) && Math.abs(town.input.stand(x, y) - level) < 1.2 && !town.inBuilding(x, y, room) && !town.onCarriageway(x, y, room * 0.5 + 0.2) && clearOfFiles(x, y, 2 + room);
+  if (ok(e, n)) return { e, n };
+  for (let r = 0.5; r <= reach; r += 0.5) {
+    const steps = Math.max(8, Math.round((2 * Math.PI * r) / 0.5));
+    for (let k = 0; k < steps; k++) {
+      const a = (k / steps) * Math.PI * 2;
+      const x = e + Math.sin(a) * r;
+      const y = n + Math.cos(a) * r;
+      if (ok(x, y)) return { e: x, n: y };
+    }
+  }
+  return undefined;
+}
+
+export interface Wall {
+  /** The wall's ends, counter-clockwise round its footprint (so outward is the right of a→b). */
+  a: readonly [number, number];
+  b: readonly [number, number];
+  /** Distance along the wall of the spot. */
+  u: number;
+  len: number;
+  /** Outward unit normal. */
+  oe: number;
+  on: number;
+  /** The footprint's base and top (m ODN). */
+  base: number;
+  top: number;
+}
+
+/**
+ * The wall nearest the anchor that faces it (the anchor is on its outer side), at least `width` + 0.6 m long, within
+ * `reach`. The spot along it is the anchor's foot, kept `width`/2 + 0.3 m from the corners. `facing` (deg) keeps only
+ * walls whose outward bearing is within 60° of it.
+ */
+export function wallSpot(town: Town, e: number, n: number, width: number, reach = 10, facing?: number): Wall | undefined {
+  let best: Wall | undefined;
+  let bestD = reach;
+  for (const f of town.fp) {
+    if (e < f.e0 - reach || e > f.e1 + reach || n < f.n0 - reach || n > f.n1 + reach) continue;
+    const ring = ccwRing(f.ring);
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i]!;
+      const b = ring[(i + 1) % ring.length]!;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < width + 0.6) continue;
+      const ue = (b[0] - a[0]) / len;
+      const un = (b[1] - a[1]) / len;
+      const oe = un;
+      const on = -ue;
+      if (facing !== undefined) {
+        const az = (Math.atan2(oe, on) * 180) / Math.PI;
+        if (Math.abs(((az - facing + 540) % 360) - 180) > 60) continue;
+      }
+      const v = (e - a[0]) * oe + (n - a[1]) * on;
+      if (v < -0.2) continue;
+      const u = Math.max(width / 2 + 0.3, Math.min(len - width / 2 - 0.3, (e - a[0]) * ue + (n - a[1]) * un));
+      const d = Math.hypot(a[0] + ue * u - e, a[1] + un * u - n);
+      if (d < bestD) {
+        bestD = d;
+        best = { a, b, u, len, oe, on, base: f.b, top: f.t };
+      }
+    }
+  }
+  return best;
+}
+
+export function ccwRing(r: readonly (readonly [number, number])[]): (readonly [number, number])[] {
+  let a2 = 0;
+  for (let i = 0; i < r.length; i++) a2 += r[i]![0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * r[i]![1];
+  return a2 >= 0 ? [...r] : [...r].reverse();
+}
+
+/** A point on a wall: `u` along, `out` metres outward. */
+export function onWall(w: Wall, u: number, out: number): { e: number; n: number; yaw: number } {
+  const ue = (w.b[0] - w.a[0]) / w.len;
+  const un = (w.b[1] - w.a[1]) / w.len;
+  return { e: w.a[0] + ue * u + w.oe * out, n: w.a[1] + un * u + w.on * out, yaw: Math.atan2(w.oe, w.on) };
+}
+
+// --------------------------------------------------------------------------------------------------- the plan
+
+/** What was asked for and could not be placed (the report and the tests list these). */
+export interface Missed {
+  why: string;
+  e: number;
+  n: number;
+}
+
+export interface DressingPlan {
+  pieces: Piece[];
+  missed: Missed[];
+}
+
+const DEG = Math.PI / 180;
+
+/** Wall pieces: anchor (a street point by the wall), the face, the kind, height above the ground at the wall's foot. */
+type WallAsk = [kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number, v?: number];
+/** Ground pieces: anchor, kind, face, a bearing (deg) for the front, or 'road' to face the nearest carriageway. */
+type GroundAsk = [kind: PieceKind, e: number, n: number, yawDeg: number | 'road' | 'away', face?: string, v?: number];
+
+/** Width (m) of a wall piece, for fitting it on a wall. */
+const WALL_WIDTH: Partial<Record<PieceKind, number>> = { case: 1.4, poster: 0.7, enamel: 1.0, wallflag: 0.5 };
+
+/**
+ * Posters, plates and cases on the town's walls: in the shopping streets, at the Guildhall and the Market, at the
+ * ferries and the stations. Anchors are street points beside the wall wanted.
+ */
+const ON_WALLS: readonly WallAsk[] = [
+  // The Guildhall, Victoria Road (its front faces 340°).
+  ['case', 'order-guildhall', -641, 324.5, 1.55, 340],
+  ['poster', 'dog-licence', -652, 320.6, 1.5, 340],
+  ['poster', 'poster-ration', -654.5, 319.7, 1.5, 340],
+  ['wallflag', 'flag', -647.4, 322, 5.2, 340],
+  // The Market and Victoria Road.
+  ['case', 'order-market', -463, 392.5, 1.55, 160],
+  ['poster', 'poster-seen', -458, 395, 1.5, 160],
+  ['poster', 'poster-queue', -545, 372, 1.5],
+  ['poster', 'poster-feed', -520, 368, 1.5],
+  ['enamel', 'enamel-tobacco', -500, 368, 2.7],
+  // Duke Street, Foss Street and the Butterwalk's neighbours.
+  ['poster', 'poster-crumbs', -415, 412, 1.5],
+  ['poster', 'poster-feed', -432, 404, 1.5],
+  ['enamel', 'enamel-tea', -428, 418, 2.7],
+  ['poster', 'poster-lights', -452, 444, 1.5],
+  ['poster', 'poster-carbon', -449, 430, 1.5],
+  ['enamel', 'enamel-cycles', -459, 465, 2.6],
+  ['poster', 'regatta', -462, 476, 1.5],
+  // Lower Street, Smith Street, Fairfax Place.
+  ['poster', 'poster-seen', -348, 165, 1.5],
+  ['enamel', 'enamel-stamps', -345, 152, 2.6],
+  ['poster', 'jumble', -352, 182, 1.5],
+  ['poster', 'poster-ration', -362, 245, 1.5],
+  ['enamel', 'enamel-billeted', -363, 300, 2.6],
+  // The Lower Ferry, Dartmouth: Order No. 117 on the house by the slip.
+  ['case', 'order-ferry', -303.5, 103.6, 1.55],
+  ['poster', 'poster-feed', -311, 103, 1.5],
+  // Mayor's Avenue and the Cinema (its front faces 134°).
+  ['wallboard', 'cinema-name', -433.6, 514.6, 5.2, 134],
+  ['poster', 'film-tea', -432.9, 513.4, 1.35, 134],
+  ['poster', 'film-carbon', -434.6, 515.3, 1.35, 134],
+  ['poster', 'film-ferry', -432.8, 521.5, 1.35, 44],
+  ['poster', 'cinema-times', -435.8, 524.7, 1.4, 44],
+  // Kingswear: the booking office's road side, the square.
+  ['case', 'order-kingswear', 36, 66, 1.55, 148],
+  ['poster', 'railway-fares', 31, 62.5, 1.5, 148],
+  ['poster', 'poster-seen', 46, 47, 1.5],
+  ['enamel', 'enamel-ices', 44, 56, 2.6],
+  ['poster', 'jumble', 60, 60, 1.5],
+];
+
+/** Things standing on the ground. */
+const ON_GROUND: readonly GroundAsk[] = [
+  // The Lower Ferry, Dartmouth: the box beside the slip, the barrier on its north side, a loudspeaker, a flag.
+  ['sentry', -298.6, 97.5, 0],
+  ['barrier', -291, 108, 180],
+  ['speaker', -287, 108.5, 180],
+  ['flag', -299, 94.5, 0],
+  // The Lower Ferry, Kingswear (the slip is a mission area: the box stands back along the road).
+  ['sentry', 2, 78, 'road'],
+  ['barrier', 3.5, 67, 'road'],
+  ['flag', 4, 81, 0],
+  ['board', 6, 76, 'road', 'railway-ferry'],
+  // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
+  ['sentry', -268, 736, 'road'],
+  ['barrier', -262, 726, 'road'],
+  ['board', -271, 729, 'road', 'order-antigull'],
+  ['speaker', -266, 744, 0],
+  // A loudspeaker on the South Embankment (clear of the parade) and one in the Market square.
+  ['speaker', -292, 232, 90],
+  ['speaker', -476, 402, 0],
+  // The tea-coupon queue outside the Guildhall: the sign at its head, posts and rope along the wall.
+  ['queue', -636.4, 325.4, 340, 'queue'],
+  // The South Embankment: the Harbour Master, the tide tables, crab pots and nets by the steps.
+  ['board', -289, 205, 90, 'harbour-speed'],
+  ['board', -290, 223, 90, 'tide-tables'],
+  ['crabpots', -287.5, 214, 90],
+  ['nets', -287.5, 218, 90],
+  ['aboard', -293, 240, 'road', 'chalk-trips'],
+  // The North Embankment, by the river boats: trips and ices.
+  ['aboard', -262, 470, 'road', 'chalk-ices'],
+  ['aboard', -258, 520, 'road', 'chalk-mackerel'],
+  // Royal Avenue Gardens: the byelaws by the path, KEEP OFF THE GRASS, the deckchair board.
+  ['board', -330, 446, 200, 'gardens-byelaws'],
+  ['lowsign', -322, 470, 180, 'grass'],
+  ['lowsign', -290, 490, 270, 'grass'],
+  ['lowsign', -345, 470, 135, 'grass'],
+  ['board', -318, 455, 150, 'deckchairs'],
+  // Chalk boards outside shops (prices in shillings and pence).
+  ['aboard', -404, 414, 'road', 'chalk-teas'],
+  ['aboard', -291, 162, 'road', 'chalk-crab'],
+  ['aboard', -455, 386, 'road', 'chalk-chips'],
+  ['aboard', 42, 60, 'road', 'chalk-teas'],
+  // Kingswear: the parish board by St Thomas's.
+  ['board', 56, 61, 'road', 'parish'],
+  // Coal sacks by the coal lorry in Mayor's Avenue; a baker's bicycle in Foss Street; milk on doorsteps.
+  ['coal', -340, 560, 'road'],
+  ['bike', -456, 438, 'road'],
+];
+
+/** Doorsteps that get milk: street points by terraces (two bottles at the wall's foot). */
+const MILK: readonly [number, number][] = [
+  [-345, 160], [-350, 190], [-366, 225], [-371, 262], [-372, 300], [-440, 470], [-452, 458],
+  [-600, 330], [-618, 345], [60, 70], [30, 40], [-480, 380],
+];
+
+/** The banners: on the College's river front, the Guildhall, the South Embankment, Kingswear's hotel wing. */
+const BANNERS: readonly { face: string; e: number; n: number; facing: number; top: number; width: number; v?: number }[] = [
+  // The College's front (azimuth 141°) is 150 m long, from (-693, 949) to (-577, 1044); the tower is at its middle.
+  { face: 'banner-college', e: -650, n: 984, facing: 141, top: 69.2, width: 36 },
+  { face: 'banner-tea', e: -664, n: 973, facing: 141, top: 69.2, width: 3.4 },
+  { face: 'banner-tea', e: -606, n: 1020, facing: 141, top: 69.2, width: 3.4 },
+  // The Guildhall's front on Victoria Road.
+  { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
+  // The South Embankment, seen from the river.
+  { face: 'banner-embankment', e: -292, n: 200, facing: 77, top: 11.4, width: 13 },
+  // Kingswear: the Royal Dart's wing over the square, seen from the ferry.
+  { face: 'banner-kingswear', e: 17.5, n: 68.5, facing: 326, top: 8.6, width: 9 },
+];
+
+/** Flags on the College's parapet either side of the tower, and over the Guildhall. */
+const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
+  { e: -648, n: 993, base: 73, height: 7 },
+  { e: -630, n: 1008, base: 73, height: 7 },
+];
+
+/** The deckchairs: rings round the bandstand on the gardens' lawn, facing it, in the borough's three stripes. */
+export function deckchairRings(at: readonly [number, number], radii: readonly number[], from: number, to: number): { e: number; n: number; yaw: number; v: number }[] {
+  const out: { e: number; n: number; yaw: number; v: number }[] = [];
+  radii.forEach((r, ri) => {
+    const step = 1.25 / r;
+    for (let a = from * DEG, k = 0; a <= to * DEG; a += step, k++) {
+      const e = at[0] + Math.sin(a) * r;
+      const n = at[1] + Math.cos(a) * r;
+      // A gap now and then (a chair taken home, or folded), from the place: the same every time.
+      const hash = Math.abs(Math.sin(e * 12.9898 + n * 78.233) * 43758.5453) % 1;
+      if (hash < 0.16) continue;
+      out.push({ e, n, yaw: a + Math.PI + (hash - 0.5) * 0.5, v: (k + ri) % 3 });
+    }
+  });
+  return out;
+}
+
+/** The roof slogan: on the Boatel's flat roof, North Embankment (layout67's 'boatel', top 9.2 m), read from the river. */
+export const ROOF_SLOGAN = { e: -264.5, n: 659, h: 9.2, yawDeg: 270 };
+
+export function planDressing(input: PlanInput, bandstand: readonly [number, number] = [-305.8, 451.8]): DressingPlan {
+  const town = new Town(input);
+  const pieces: Piece[] = [];
+  const missed: Missed[] = [];
+  const miss = (why: string, e: number, n: number) => missed.push({ why, e, n });
+
+  const faceRoad = (e: number, n: number): number => {
+    let best = Infinity;
+    let yaw = 0;
+    for (const s of town.segs) {
+      const dx = s.b[0] - s.a[0];
+      const dy = s.b[1] - s.a[1];
+      const u = Math.max(0, Math.min(1, ((e - s.a[0]) * dx + (n - s.a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      const pe = s.a[0] + dx * u;
+      const pn = s.a[1] + dy * u;
+      const d = Math.hypot(pe - e, pn - n);
+      if (d < best) {
+        best = d;
+        yaw = Math.atan2(pe - e, pn - n);
+      }
+    }
+    return yaw;
+  };
+
+  // A wall piece goes on the wall nearest its anchor that is open to the street there (not a party wall) and stands
+  // higher than the piece; failing that, on the nearest such wall from points 3 and 6 m round the anchor.
+  const wallPiece = (kind: PieceKind, face: string, e: number, n: number, lift: number, facing?: number): Piece | undefined => {
+    const tries: [number, number][] = [[e, n]];
+    for (const r of [3, 6]) for (let k = 0; k < 8; k++) tries.push([e + Math.sin((k * Math.PI) / 4) * r, n + Math.cos((k * Math.PI) / 4) * r]);
+    for (const [x, y] of tries) {
+      const w = wallSpot(town, x, y, WALL_WIDTH[kind] ?? 1, 8, facing);
+      if (!w) continue;
+      const foot = onWall(w, w.u, 0.6);
+      const g = input.stand(foot.e, foot.n);
+      const p = onWall(w, w.u, kind === 'case' ? 0.08 : kind === 'wallflag' ? 0.05 : 0.03);
+      if (!clearOfFiles(p.e, p.n, 1) || town.inBuilding(foot.e, foot.n, 0) || g + lift + 0.8 > w.top - 0.8 || g < w.base - 2 || g < DRY) continue;
+      return { kind, e: p.e, n: p.n, yaw: p.yaw, h: g + lift, face };
+    }
+    return undefined;
+  };
+  for (const [kind, face, e, n, lift, facing, v] of ON_WALLS) {
+    const p = wallPiece(kind, face, e, n, lift, facing);
+    if (p) pieces.push(v === undefined ? p : { ...p, v });
+    else miss(`${kind} ${face}: no open wall`, e, n);
+  }
+
+  for (const b of BANNERS) {
+    const w = wallSpot(town, b.e, b.n, b.width, 12, b.facing);
+    if (!w) {
+      miss(`banner ${b.face}: no wall`, b.e, b.n);
+      continue;
+    }
+    const p = onWall(w, w.u, 0.12);
+    if (b.top > w.top - 0.3) {
+      miss(`banner ${b.face}: wall too low`, b.e, b.n);
+      continue;
+    }
+    pieces.push({ kind: 'banner', e: p.e, n: p.n, yaw: p.yaw, h: b.top, face: b.face, v: b.v });
+  }
+
+  for (const p of POLES) pieces.push({ kind: 'flag', e: p.e, n: p.n, yaw: 141 * DEG, h: p.base, v: p.height });
+
+  for (const [kind, e, n, yawDeg, face, v] of ON_GROUND) {
+    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : 0.5;
+    const s = groundSpot(town, e, n, room);
+    if (!s) {
+      miss(`${kind}${face ? ' ' + face : ''}: no room`, e, n);
+      continue;
+    }
+    const yaw = yawDeg === 'road' ? faceRoad(s.e, s.n) : yawDeg === 'away' ? faceRoad(s.e, s.n) + Math.PI : yawDeg * DEG;
+    pieces.push({ kind, e: s.e, n: s.n, yaw, h: input.stand(s.e, s.n), face, v, fine: kind === 'coal' || kind === 'bike' || kind === 'nets' });
+  }
+
+  for (const [e, n] of MILK) {
+    // On a step at the foot of an open wall, off the carriageway: the anchor, or points 2 and 4 m round it.
+    let placed: Piece | undefined;
+    const tries: [number, number][] = [[e, n]];
+    for (const r of [2, 4]) for (let k = 0; k < 8; k++) tries.push([e + Math.sin((k * Math.PI) / 4) * r, n + Math.cos((k * Math.PI) / 4) * r]);
+    for (const [x, y] of tries) {
+      const w = wallSpot(town, x, y, 0.6, 5);
+      if (!w) continue;
+      const p = onWall(w, w.u, 0.25);
+      const foot = onWall(w, w.u, 0.6);
+      if (town.inBuilding(p.e, p.n, 0) || town.inBuilding(foot.e, foot.n, 0) || town.onCarriageway(p.e, p.n, 0) || !town.dry(p.e, p.n) || !clearOfFiles(p.e, p.n, 2)) continue;
+      placed = { kind: 'bottles', e: p.e, n: p.n, yaw: p.yaw, h: input.stand(p.e, p.n), fine: true };
+      break;
+    }
+    if (placed) pieces.push(placed);
+    else miss('milk: no step', e, n);
+  }
+
+  for (const c of deckchairRings(bandstand, [8.5, 11], 120, 330)) {
+    if (town.inBuilding(c.e, c.n, 0.6) || town.onCarriageway(c.e, c.n, 0.6) || !town.dry(c.e, c.n) || !clearOfFiles(c.e, c.n, 2)) continue;
+    pieces.push({ kind: 'deckchair', e: c.e, n: c.n, yaw: c.yaw, h: input.stand(c.e, c.n), v: c.v });
+  }
+
+  pieces.push({ kind: 'roof', e: ROOF_SLOGAN.e, n: ROOF_SLOGAN.n, yaw: ROOF_SLOGAN.yawDeg * DEG, h: ROOF_SLOGAN.h, face: 'roof-gulls' });
+  return { pieces, missed };
+}

@@ -25,7 +25,7 @@ export interface CaptureArea {
 
 /** Objects that move, or are not solid, by name (src/render/population.ts and friends). */
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland']);
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing']); // handoff: (dressing) the set-dressing is drawing only
 
 const OFFSET = 100;
 const SCALE = 1000;

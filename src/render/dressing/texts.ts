@@ -228,7 +228,7 @@ export const BANNERS: readonly Face[] = [
     id: 'banner-kingswear',
     voice: 'garrison',
     style: 'banner',
-    w: 11,
+    w: 9,
     h: 1.7,
     ppm: 64,
     flight: true,
