@@ -37,7 +37,7 @@ Code: `src/render/dressing/` (`texts.ts` every word, `plan.ts` where things stan
 | The Guildhall, Victoria Road | A banner along the front, Order No. 114 in a case, the tea-coupon queue (sign, posts and rope), a flag, the dog licence bill | Street, low flight |
 | The Market | Notice to Traders, posters | Street |
 | Lower Ferry, Dartmouth | Sentry box, raised barrier, Order No. 117, loudspeaker pole, flag | Street, ferry, air |
-| Lower Ferry, Kingswear | Sentry box, raised barrier, the welcome banner on the hotel's wing wall, flag | River, air |
+| Lower Ferry, Kingswear | Sentry box, raised barrier, the welcome banner strung on two poles over the way up from the slip (lorry height), flag, TO THE FERRY | River, air |
 | North Embankment, north end | Sentry box, barrier, the Anti-Gull Section's notice, loudspeaker | Street, air |
 | South Embankment | The ORDER · PUNCTUALITY · TEA banner, the Harbour Master's notice, tide tables, the regatta bill, a crab-pot stack | River, street |
 | Royal Avenue Gardens | Deckchairs in rings round the bandstand (a pattern from the air), the byelaws board, KEEP OFF THE GRASS, the deckchair board | Air, street |
@@ -63,7 +63,7 @@ shouts once (HALT!).
 - `banner-tea` (banner, 3.4 × 10 m, read in flight): “МИР” / “ТРУД” / “ЧАЙ” / “PEACE · LABOUR · TEA”
 - `banner-guildhall` (banner, 15 × 1.8 m, read in flight): “FRATERNAL ASSISTANCE · NOW IN ITS FIFTH YEAR” / “БРАТСКАЯ ПОМОЩЬ”
 - `banner-embankment` (banner, 13 × 1.9 m, read in flight): “ORDER · PUNCTUALITY · TEA” / “ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ”
-- `banner-kingswear` (banner, 11 × 1.7 m, read in flight): “WELCOME TO THE SOUTH-WESTERN DISTRICT” / “ДОБРО ПОЖАЛОВАТЬ”
+- `banner-kingswear` (banner, 7.2 × 2.4 m, read in flight): “ДОБРО ПОЖАЛОВАТЬ” / “WELCOME TO THE” / “SOUTH-WESTERN DISTRICT”
 - `flag` (flag, 1.8 × 1.2 m): (no words: the lozenge alone)
 - `checkpoint` (checkpoint, 1.1 × 0.8 m): “КПП” / “CHECKPOINT” / “HALT! PERMITS, PLEASE.”
 - `card-tea` (card, 0.42 × 0.3 m): “ПЕРЕРЫВ” / “AT TEA”
