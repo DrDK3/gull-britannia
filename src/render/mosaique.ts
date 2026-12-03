@@ -529,19 +529,25 @@ function yachtModel(): YachtParts {
 export class ShipBuoysView {
   readonly group = new THREE.Group();
   readonly yacht: THREE.Group;
-  private readonly ensign: WavingFlag;
+  private readonly ensign?: WavingFlag;
   /** The club's burgee at her masthead. */
-  readonly burgee: Burgee;
-  private readonly lights: THREE.Group;
+  readonly burgee?: Burgee;
+  private readonly lights?: THREE.Group;
   private readonly heading: number;
   private day = 1;
 
-  // Gull Britannia: the buoys' paint can be given (1967: tarred black).
-  constructor(buoyPaint?: number) {
+  // Gull Britannia: the buoys' paint can be given (1967: tarred black). Without the yacht (1967), only the buoys are
+  // built: her model, tender, lines, flags and lights are not made at all (they were built and hidden: load time and
+  // memory for nothing; agent budget).
+  constructor(buoyPaint?: number, withYacht = true) {
     this.group.name = 'ship-buoys';
     for (const b of SHIP_BUOYS) this.group.add(buoyModel(b, buoyPaint));
     const berth = mooredBerth();
     this.heading = berth.heading;
+    if (!withYacht) {
+      this.yacht = new THREE.Group();
+      return;
+    }
     const m = yachtModel();
     this.yacht = m.group;
     this.yacht.position.set(berth.e, 0, -berth.n);
@@ -596,6 +602,7 @@ export class ShipBuoysView {
    * no way of her own), flown at colours; the light at night.
    */
   update(epochMs: number, wind: FlagWind, time: number, camera?: THREE.Camera): void {
+    if (!this.ensign || !this.burgee || !this.lights) return; // Gull Britannia: no yacht (1967)
     const { yaw, aws } = flagYaw(wind.fromDir, wind.speed, this.heading, 0);
     const up = coloursFlying(epochMs, RDYC_ORIGIN.lat, RDYC_ORIGIN.lon);
     this.ensign.pivot.visible = up;
