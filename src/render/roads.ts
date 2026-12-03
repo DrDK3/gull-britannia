@@ -557,7 +557,11 @@ export class RoadNetwork {
               float joint = max(smoothstep(0.94, 0.985, f.x), smoothstep(0.93, 0.98, f.y)) * fineP;
               float h = rHash(floor(g) + vec2(7.0, 3.0));
               diffuseColor.rgb *= (0.93 + 0.1 * h * fineP) * (1.0 - 0.28 * joint);
-              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.06, 0.058), step(0.975, h) * fineP);
+              // Gull Britannia: the tarmac patch is weathered grey with its aggregate showing, and sits inside the flag's
+              // joints. As dark as the carriageway and hard-edged, it read as a hole in the pavement or a stray shadow.
+              float tarFlag = step(0.975, h) * fineP * (1.0 - joint);
+              vec3 tarGrey = vec3(0.135, 0.132, 0.125) * (0.9 + 0.2 * rHash(floor(xz * 22.0)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, tarGrey, tarFlag);
             } else if (kind < 3.5) {
               // An earth and grass bank.
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
