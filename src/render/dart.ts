@@ -50,6 +50,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
+import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
 import { WHARF_RAILS } from './ground67/areas';
@@ -315,7 +316,13 @@ export class DartScene {
       });
       this.fixed.add(this.woodland.group);
     }
+    // Gull Britannia (agent budget): the merged whole-town meshes cut into tiles, so that each pass (the view, each
+    // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
+    this.tiled = tileLargeMeshes(this.fixed);
   }
+
+  /** Gull Britannia (agent budget): the meshes cut into tiles (name → tiles), for the budget tool. */
+  readonly tiled: Record<string, number>;
 
   // ------------------------------------------------------------------ terrain
 

@@ -4,7 +4,7 @@
 //   node tools/budget.cjs <url> <out.json> [preset] [views]
 //
 //   preset   balanced (default; loads with ?quality=high and applies Balanced's water and reflections) or performance
-//   views    comma-separated names from VIEWS below, or "survey", "missions", "all" (default "all")
+//   views    comma-separated names from tools/budget/views.cjs, or "survey", "missions", "all" (default "all")
 //
 //   SHOTS=<dir>  also save a picture of each view (held still: same instant, same size, for tools/budget-compare.cjs)
 //   W, H         picture size (default 640×360: counts do not depend on it)
@@ -16,23 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 
-/** The views: survey ones (tools/survey1967.json) in free flight, and each operation's opening (chase camera). */
-const VIEWS = {
-  s01_embankment_street: { free: true, camG: [-338, 430, 2.2, -340, 300, 1.5] },
-  s02_boat_float: { free: true, cam: [[-345, 368, 16], [-400, 392, 2]] },
-  s05_town_roofs_oblique: { free: true, cam: [[-250, 250, 60], [-450, 380, 5]] },
-  s06_kingswear_station: { free: true, cam: [[-40, 140, 25], [40, 60, 5]] },
-  s08_lower_ferry: { free: true, cam: [[-170, 20, 14], [-150, 80, 2]] },
-  s11_trots_midriver: { free: true, cam: [[-190, 520, 10], [-120, 760, 2]] },
-  s15_embankment_cars_close: { free: true, camG: [-345, 334, 1.8, -345, 290, 1] },
-  s16_bayards_cove: { free: true, cam: [[-230, 20, 10], [-290, 60, 3]] },
-  m1_opening: { op: 'm1' },
-  m2_opening: { op: 'm2' },
-  m3_opening: { op: 'm3' },
-  m4_opening: { op: 'm4' },
-  m5_opening: { op: 'm5' },
-  m6_opening: { op: 'm6' },
-};
+const { VIEWS, prepare, place } = require('./budget/views.cjs');
 
 async function launch() {
   const exe = process.env.CHROMIUM_PATH || (fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined);
@@ -43,42 +27,6 @@ async function launch() {
     if (!exe) throw e;
     return chromium.launch({ args: [...args, '--headless=new'], executablePath: exe });
   }
-}
-
-/** Set up the page's helpers (once): starting an operation or free flight held still, and placing the camera. */
-const SETUP = `(() => {
-  const g = window.__gull.game;
-  window.__bv = {
-    g,
-    started: null,
-    start(id, w) {
-      g.frozen = false; g.toTitle(); g.startOperation(id, w); g.begin('keys');
-      g.mission.skipTutorial && g.mission.skipTutorial();
-      g.frozen = true;
-      for (let i = 0; i < (id === 'free' ? 60 : 120); i++) g.step(1 / 60);
-      this.started = id;
-      return id;
-    },
-    gr(e, n) { return g.mission.world.groundAt(e, n); },
-    cam(p, t) { g.view.freeCamera(p, t); return p.join(); },
-    camG(e, n, dh, te, tn, tdh) { const p = [e, n, this.gr(e, n) + dh], t = [te, tn, this.gr(te, tn) + tdh]; g.view.freeCamera(p, t); return p.map(Math.round).join(); },
-    chase() { g.view.setMode ? g.view.setMode('chase') : (g.view.mode = 'chase'); return g.view.mode; },
-  };
-  return true;
-})()`;
-
-/** Place a view; returns once drawn a few times (the chase camera settles, the shadows follow). */
-async function place(page, v) {
-  if (v.free) {
-    const started = await page.evaluate(() => window.__bv.started);
-    if (started !== 'free') await page.evaluate(() => window.__bv.start('free', 'breeze'));
-    if (v.cam) await page.evaluate(([p, t]) => window.__bv.cam(p, t), v.cam);
-    else await page.evaluate((a) => window.__bv.camG(...a), v.camG);
-  } else {
-    await page.evaluate((id) => window.__bv.start(id), v.op);
-  }
-  // Two frames to settle (cascades re-split, materials set up), then the measured one.
-  for (let i = 0; i < 2; i++) await page.evaluate(() => window.__budget.frame().then(() => 1));
 }
 
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
@@ -119,10 +67,7 @@ function printView(name, r, top) {
   await page.goto(url + (preset === 'balanced' ? '?quality=high' : ''));
   await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: +(process.env.TITLE_MS || 900000), polling: 250 });
   log('title');
-  await page.evaluate(fs.readFileSync(path.join(__dirname, 'budget/probe.js'), 'utf8'));
-  await page.evaluate(SETUP);
-  await page.evaluate((p) => window.__budget.apply(p), preset);
-  await page.evaluate(() => window.__budget.hold());
+  await prepare(page, preset);
   if (shots) await page.addStyleTag({ content: 'body *{visibility:hidden!important} .gb-canvas, .gb-canvas *{visibility:visible!important}' });
   const out = { preset, url, when: new Date().toISOString(), views: {} };
   for (const name of sel) {

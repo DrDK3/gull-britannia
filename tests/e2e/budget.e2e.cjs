@@ -1,0 +1,62 @@
+// End-to-end: the frame budget. At fixed views, on Balanced (cascaded shadows, the water's reflection) and on
+// Performance, a frame's draw calls and triangles (all passes together: the view, the shadow maps, the reflection)
+// stay under caps set about 10% above what the scenery cost when they were set (docs/perf/budget-after.md). A change
+// that blows the budget fails here; read where the cost went with tools/budget.cjs, and either win it back or, if
+// the cost is worth it, raise the cap here with a line in the report saying why.
+//
+// Also: the view draws something (a broken shader draws nothing and is cheap), and no shader fails to compile.
+//
+// Counts do not depend on the machine or the picture's size, so this is drawn small and is as reliable on CI's
+// software renderer as on a graphics card. About four minutes here.
+//
+//   node tests/e2e/budget.e2e.cjs <url>
+const { launch, openGame, tally } = require('./lib.cjs');
+const { prepare, measure, totals } = require('../../tools/budget/views.cjs');
+
+const url = process.argv[2] || 'http://127.0.0.1:4173/';
+const { check, finish } = tally();
+
+/** Caps per preset and view: draw calls and triangles per frame, all passes. */
+const CAPS = {
+  balanced: {
+    s05_town_roofs_oblique: { calls: 900, tris: 6.5e6 },
+    s08_lower_ferry: { calls: 900, tris: 6.5e6 },
+    m1_opening: { calls: 1400, tris: 9e6 },
+  },
+  performance: {
+    s05_town_roofs_oblique: { calls: 500, tris: 4e6 },
+    s08_lower_ferry: { calls: 760, tris: 4.6e6 },
+    m1_opening: { calls: 650, tris: 4.6e6 },
+  },
+};
+/** The view itself draws at least this much (a town with no houses is cheap and wrong). */
+const FLOOR = { calls: 150, tris: 1e6 };
+
+const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : String(n));
+
+(async () => {
+  const browser = await launch();
+  for (const [preset, views] of Object.entries(CAPS)) {
+    const { page, errors } = await openGame(browser, url, { width: 480, height: 270 }, preset === 'balanced' ? '?quality=high' : '');
+    await prepare(page, preset);
+    for (const [name, cap] of Object.entries(views)) {
+      const r = await measure(page, name);
+      const t = totals(r);
+      const passes = Object.entries(r.passes)
+        .map(([p, x]) => `${p} ${x.calls}/${fmt(x.tris)}`)
+        .join(', ');
+      check(`${preset} ${name}: draw calls within ${cap.calls}`, t.calls <= cap.calls, `${t.calls}: ${passes}`);
+      check(`${preset} ${name}: triangles within ${fmt(cap.tris)}`, t.tris <= cap.tris, fmt(t.tris));
+      const main = r.passes.main ?? { calls: 0, tris: 0 };
+      check(`${preset} ${name}: the view draws the town`, main.calls >= FLOOR.calls && main.tris >= FLOOR.tris, `${main.calls} calls, ${fmt(main.tris)}`);
+      if (preset === 'balanced') check(`${preset} ${name}: three shadow cascades drawn`, ['shadow0', 'shadow1', 'shadow2'].every((p) => r.passes[p]?.calls > 0), Object.keys(r.passes).join(' '));
+    }
+    check(`${preset}: no page or shader errors`, errors.length === 0, errors.join(' | ').slice(0, 300));
+    await page.context().close();
+  }
+  await browser.close();
+  process.exit(finish());
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
