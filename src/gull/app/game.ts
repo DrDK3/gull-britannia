@@ -102,6 +102,8 @@ export interface HudState {
   alert: { level: number; name: string; progress: number };
   /** The clock from the fiction, while it runs: "Courier back", "13.30", and the seconds left. */
   deadline?: { label: string; clock: string; left: number };
+  /** handoff: (parade) The mission's live cue (Mission.cue): File 2's column at the stand, or how soon it will be. */
+  cue?: { text: string; live: boolean };
   /**
    * Who is taking an interest: where each is from the way the gull looks (rad; 0 ahead, positive to the right) and how
    * strongly (0 to 1). Strongest first; people in nearly the same direction are shown as one.
@@ -1530,6 +1532,7 @@ export class GullGame {
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
+        cue: m.cue(), // handoff: (parade)
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },

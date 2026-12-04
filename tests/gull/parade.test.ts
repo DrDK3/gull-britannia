@@ -144,4 +144,35 @@ describe('File 2: where and when a strike counts', () => {
     hitFour(c);
     expect(c.brokenCount).toBe(0);
   });
+
+  it('the HUD cue is live exactly while a strike counts, and its countdown is right', () => {
+    const m = mission();
+    // Nothing to cue until the Wing is to be signalled.
+    expect(m.cue()).toBeUndefined();
+    m.gull.spawn(v3(m.roostPerch.pos.e, m.roostPerch.pos.n, m.roostPerch.pos.h + 0.35), Math.PI / 2);
+    m.signal();
+    expect(m.objectiveState('strike')).toBe('active');
+    let promised: number | undefined;
+    let whistles = 0;
+    let opened = 0;
+    let was = m.inZone();
+    for (let i = 0; i < 160 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      const cue = m.cue()!;
+      expect(cue).toBeDefined();
+      expect(cue.live).toBe(m.inZone());
+      expect(cue.live).toBe(m.strikeCounts() && m.inZone());
+      if (cue.live && !was) {
+        opened++;
+        // It opens when the countdown said it would (to the step of the forecast).
+        expect(Math.abs(promised! - m.elapsed)).toBeLessThan(0.15);
+      }
+      if (!cue.live) promised = m.elapsed + m.zoneForecast(true);
+      expect(cue.text).toMatch(/\d+ s$/);
+      whistles += m.takeEvents().filter((e) => e.type === 'sfx' && e.name === 'whistle').length;
+      was = cue.live;
+    }
+    expect(opened).toBeGreaterThanOrEqual(2);
+    expect(whistles).toBe(opened);
+  });
 });

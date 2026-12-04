@@ -249,9 +249,19 @@ export class AllyGull {
    * bombed), and its drop then falls just as the leader's did.
    */
   release(vel: V3, closing: number, along: readonly number[]): void {
-    if (this.state !== AllyState.Follow || this.dropsLeft < along.length) return;
+    if (!this.canRelease(along.length)) return;
     this.dropsLeft -= along.length;
-    for (const a of along) this.releaseQueue.push({ t: Math.max(0, (this.slot.z + a) / Math.max(closing, 3)), vel });
+    for (const a of along) this.releaseQueue.push({ t: this.releaseDelay(a, closing), vel });
+  }
+
+  /** Whether it would answer a release of `n` drops now. */
+  canRelease(n: number): boolean {
+    return this.state === AllyState.Follow && this.dropsLeft >= n;
+  }
+
+  /** How long after the leader's release it lets go of the drop meant to land `along` metres past the leader's mark. */
+  releaseDelay(along: number, closing: number): number {
+    return Math.max(0, (this.slot.z + along) / Math.max(closing, 3));
   }
 
   slotPosition(leader: Gull): V3 {

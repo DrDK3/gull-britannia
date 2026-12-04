@@ -12,13 +12,14 @@
 import { windOf } from './flight/wind';
 import { WakeTrack } from './ambient';
 import { Guard, GuardState } from './guard';
-import type { GullProfile, Perch } from './gull';
+import { Mode, type GullProfile, type Perch } from './gull';
 import type { Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
 import { Rng } from './rng';
 import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
-import { v3, type V3, type World } from './world';
+import { dropStep } from './flight/drop';
+import { add, v3, type V3, type World } from './world';
 
 const PI = Math.PI;
 const WEST = -PI / 2;
@@ -92,11 +93,62 @@ const RANK = 1.8;
 const STILL: V3 = v3();
 /** The halt at each end of the beat (s), with an about turn halfway through it. */
 const TURN_TIME = 3;
+/** From the front rank to the rear (m). */
+const COLUMN_LENGTH = 3 * RANK;
+
+/** Where the head of the column is, which way it marches (+1 north), and the halt at the end of a beat. */
+interface Column {
+  anchorN: number;
+  dir: number;
+  turnTimer: number;
+}
+
+/**
+ * The column's march for `dt` seconds: up the road, a halt at the end of the beat, an about turn halfway through the
+ * halt, and back. Returns true on the step of the about turn. At an about turn every man turns where he stands, so the
+ * rear rank becomes the head: nobody moves (Mission2.updateParade swaps the slots). (The column used to march through
+ * itself to its old order, some men at a run.)
+ */
+function stepColumn(c: Column, dt: number): boolean {
+  if (c.turnTimer > 0) {
+    const was = c.turnTimer;
+    c.turnTimer -= dt;
+    if (was > TURN_TIME / 2 && c.turnTimer <= TURN_TIME / 2) {
+      c.anchorN -= c.dir * COLUMN_LENGTH;
+      c.dir = -c.dir;
+      return true;
+    }
+    return false;
+  }
+  c.anchorN += c.dir * M2.speed * dt;
+  if (c.anchorN > M2.routeNorth || c.anchorN < M2.routeSouth) {
+    c.anchorN = Math.max(M2.routeSouth, Math.min(M2.routeNorth, c.anchorN));
+    c.turnTimer = TURN_TIME;
+  }
+  return false;
+}
 /**
  * How long after the column leaves the zone a hit still counts (s): the longest a released drop of the Wing's takes
  * to land (a wingman's delay and the fall), so that a pass released between the lines is never judged outside them.
  */
 export const ZONE_GRACE = 2.5;
+/** The Wing's drops, along the leader's track from the leader's mark (m): the rear pair lay the near two, the front pair
+ * the far two (spawnPoop). */
+const REAR_PAIR = [-RANK, 0] as const;
+const FRONT_PAIR = [RANK, 2 * RANK] as const;
+/** The step of the Wing's landing prediction (s): as the leader's (Gull.predictDrop). */
+const PREDICT_DT = 0.06;
+
+/** Where one of the Wing's drops would land (Mission2.wingPrediction). */
+export interface WingMark {
+  point: V3;
+  /** It would land on a man of the column. */
+  onTarget: boolean;
+  /** Which wingman (index in `allies`), and how far past the leader's mark along the track it is meant to land (m). */
+  ally: number;
+  along: number;
+}
+
 /** A pass is over this long after the leader's last release (s), once every drop of the Wing's has landed. */
 const PASS_OVER = 3;
 
@@ -117,7 +169,8 @@ export class Mission2 extends Mission {
   deckTop = 0;
   anchorN = 342;
   dir = -1;
-  private turnTimer = 0;
+  /** The halt at the end of the beat (s left). */
+  turnTimer = 0;
   private hitTimes: number[] = [];
   chaosTimer = 0;
   brokenCount = 0;
@@ -136,6 +189,7 @@ export class Mission2 extends Mission {
   private reformWait = 0;
   /** When the column was last in the zone (mission seconds). */
   private zoneSeenT = -100;
+  private wasInZone = false;
   /** Hits on the Marshal's greatcoat: the leader's own, and the Wing's. */
   readonly marshalHits = { leader: 0, wing: 0 };
   private seed = 1967;
@@ -372,18 +426,28 @@ export class Mission2 extends Mission {
   }
 
   /**
-   * An about turn at the end of the beat: every man turns about where he stands, so the rear rank is now the front
-   * and the files change sides. Nobody moves: his slot is swapped end for end, and the head of the column is now the
-   * old rear rank. (The column used to march through itself to its old order, some men at a run.)
+   * The HUD's watch line while the strike is to be made (and while the Wing is to be signalled, so that the player can
+   * time it): the column between the white lines and for how many seconds more, or how soon it will be. Nothing while
+   * the parade is broken or re-forming.
    */
-  private aboutTurn(): void {
-    const length = 3 * RANK;
-    this.anchorN -= this.dir * length;
-    this.dir = -this.dir;
-    for (const mm of this.marchers) {
-      mm.slot.x = -mm.slot.x;
-      mm.slot.y = length - mm.slot.y;
+  override cue(): { text: string; live: boolean } | undefined {
+    if (!this.running || this.completed || this.chaosTimer > 0 || this.reformTimer > 0) return undefined;
+    if (this.objectiveState('strike') !== 'active' && this.objectiveState('signal') !== 'active') return undefined;
+    const live = this.inZone();
+    const s = Math.max(1, Math.ceil(this.zoneForecast(!live)));
+    return { text: fill(toast('m2', live ? 'cueLive' : 'cueDue'), { s }), live };
+  }
+
+  /** Seconds until the middle of the column is (`inside` true) or is no longer (false) between the white lines. */
+  zoneForecast(inside: boolean): number {
+    const c = { anchorN: this.anchorN, dir: this.dir, turnTimer: this.turnTimer };
+    const step = 0.1;
+    for (let t = 0; t < 200; t += step) {
+      const mid = c.anchorN - c.dir * 1.5 * RANK;
+      if ((mid >= M2.zoneSouth && mid <= M2.zoneNorth) === inside) return t;
+      stepColumn(c, step);
     }
+    return 200;
   }
 
   private say2(n: Npc, text: string, t = 3.5): void {
@@ -405,7 +469,11 @@ export class Mission2 extends Mission {
 
   protected override tick(dt: number): void {
     this.updateParade(dt);
-    if (this.inZone()) this.zoneSeenT = this.elapsed;
+    const inZone = this.inZone();
+    // The moment: a whistle from the saluting base as the column comes between the white lines, while it matters.
+    if (inZone && !this.wasInZone && (this.objectiveState('strike') === 'active' || this.objectiveState('signal') === 'active')) this.sfx('whistle', undefined, -6);
+    this.wasInZone = inZone;
+    if (inZone) this.zoneSeenT = this.elapsed;
     this.updateChaos(dt);
     this.speechT += dt;
     for (const mm of this.marchers) mm.update(dt, M2.chaosArea);
@@ -464,16 +532,11 @@ export class Mission2 extends Mission {
     if (this.chaosTimer > 0) return;
     if (this.reformTimer > 0) {
       // Halted while the section re-forms; then by the left, quick march.
-    } else if (this.turnTimer > 0) {
-      const was = this.turnTimer;
-      this.turnTimer -= dt;
+    } else if (stepColumn(this, dt)) {
       // Halfway through the halt, an about turn: each man turns where he stands, and the rear rank leads off.
-      if (was > TURN_TIME / 2 && this.turnTimer <= TURN_TIME / 2) this.aboutTurn();
-    } else {
-      this.anchorN += this.dir * M2.speed * dt;
-      if (this.anchorN > M2.routeNorth || this.anchorN < M2.routeSouth) {
-        this.anchorN = Math.max(M2.routeSouth, Math.min(M2.routeNorth, this.anchorN));
-        this.turnTimer = TURN_TIME;
+      for (const mm of this.marchers) {
+        mm.slot.x = -mm.slot.x;
+        mm.slot.y = COLUMN_LENGTH - mm.slot.y;
       }
     }
     const heading = this.dir > 0 ? 0 : PI;
@@ -593,10 +656,67 @@ export class Mission2 extends Mission {
       // The Wing lays a box around the leader's mark: on each side of the leader's track, one drop a rank short of
       // the mark, one level with it and two beyond. The rear pair take the near two, the front pair the far two, each
       // letting go as it comes over its own mark; so the box lands the same whichever way the column is marching.
-      const mv = this.marchVelocity();
-      const closing = Math.hypot(vel.e - mv.e, vel.n - mv.n);
-      for (const a of this.allies) a.release(vel, closing, a.slot.z > RANK * 1.5 ? [-RANK, 0] : [RANK, 2 * RANK]);
+      const closing = this.closing(vel);
+      for (const a of this.allies) a.release(vel, closing, this.alongFor(a));
     }
+  }
+
+  /** The speed of a drop released with velocity `vel` over the column (m/s): what the Wing times its drops by. */
+  private closing(vel: V3): number {
+    const mv = this.marchVelocity();
+    return Math.hypot(vel.e - mv.e, vel.n - mv.n);
+  }
+
+  /** Where along the leader's track (m past the leader's mark) a wingman's two drops are laid: see spawnPoop. */
+  private alongFor(a: AllyGull): readonly number[] {
+    return a.slot.z > RANK * 1.5 ? REAR_PAIR : FRONT_PAIR;
+  }
+
+  /**
+   * Where each of the Wing's drops would land if the leader released now, and whether it would hit a man (M2-1): the
+   * release's own sums (spawnPoop, AllyGull.release), each wingman carried along at the leader's velocity until it
+   * lets go, and the drop falling as drops fall (dropStep), against what will be where by then. Empty unless the
+   * Wing is on the wing with a load and the leader in the air with a drop to give. Reads only: changes nothing.
+   */
+  wingPrediction(): WingMark[] {
+    const out: WingMark[] = [];
+    const g = this.gull;
+    if (!this.flockOut || g.mode !== Mode.Air || g.payload <= 0) return out;
+    // The leader's drop leaves as Gull.poop sends it.
+    const vel = add(g.vel, v3(0, 0, -1));
+    const closing = this.closing(vel);
+    this.allies.forEach((a, i) => {
+      const along = this.alongFor(a);
+      if (!a.canRelease(along.length)) return;
+      const slot = a.slotPosition(g);
+      for (const d of along) {
+        const t = a.releaseDelay(d, closing);
+        // On the leader's wing it flies the leader's velocity, closing on its slot (AllyGull.update, gain 3).
+        const k = Math.exp(-3 * t);
+        const from = v3(slot.e + (a.pos.e - slot.e) * k + g.vel.e * t, slot.n + (a.pos.n - slot.n) * k + g.vel.n * t, slot.h + (a.pos.h - slot.h) * k + g.vel.h * t - 0.25);
+        const land = this.fall(from, vel, t);
+        if (land) out.push({ ...land, ally: i, along: d });
+      }
+    });
+    return out;
+  }
+
+  /** Where a drop let go at `from` with velocity `vel`, `t0` seconds from now, comes down (as Gull.predictDrop). */
+  private fall(from: V3, vel: V3, t0: number): { point: V3; onTarget: boolean } | undefined {
+    const W = this.world;
+    let p = from;
+    let v = vel;
+    for (let i = 0; i < 4.8 / PREDICT_DT; i++) {
+      const ahead = t0 + (i + 0.5) * PREDICT_DT;
+      const next = dropStep(W, p, v, PREDICT_DT, ahead);
+      const hit = this.poopTargetAt(p, next.p, ahead);
+      if (hit) return { point: hit.pos, onTarget: true };
+      const ground = W.raycast(p, next.p);
+      if (ground) return { point: ground.point, onTarget: false };
+      p = next.p;
+      v = next.v;
+    }
+    return undefined;
   }
 
   protected override onTargetHit(t: PoopTarget, p: Poop): void {
