@@ -1,0 +1,40 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.open = (id) => { const g = S.g; g.startOperation(id); g.begin('keys'); g.frozen = true; S.run(30); g.setCamera('chase'); g.frozen = false; return id; };\nS.approach = (back, up) => { const g = S.g; g.frozen = true; const m = g.mission; const t = m.currentTarget ? m.currentTarget() : null; if (!t) return 'no target'; const yaw = m.gull.yaw; const e = t.e - Math.sin(yaw) * back, n = t.n - Math.cos(yaw) * back; const hh = Math.max(m.world.groundAt(e, n), m.world.waterLevel, t.h) + up; const y2 = Math.atan2(t.e - e, t.n - n); m.gull.spawn({ e, n, h: hh }, y2, -0.3); m.gull.setMode(1); m.gull.airSpeed = 10; m.gull.flyDir = { e: Math.sin(y2), n: Math.cos(y2), h: 0 }; m.gull.vel = { e: 10 * Math.sin(y2), n: 10 * Math.cos(y2), h: 0 }; g.frozen = false; return [t.e, t.n, t.h, e, n, hh].map(x => Math.round(x)); }; 'ok'"
+ },
+ {
+  "eval": "S.open('m2')",
+  "wait": 16000,
+  "shot": "r5_01_m2_opening"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; g.frozen = true; const ro = m.roostPerch.pos; m.gull.spawn({ e: ro.e, n: ro.n, h: ro.h + 0.35 }, Math.PI / 2); S.run(10); m.signal(); m.setParade(300, -1); S.run(60); const lineE = m.marchers[1].pos.e; const hh = m.world.groundAt(lineE, 230) + 16; m.gull.spawn({ e: lineE + 4, n: 225, h: hh }, 0, -0.35); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: 0, n: 1, h: 0 }; m.gull.vel = { e: 0, n: 11, h: 0 }; S.run(90); g.frozen = false; return [lineE, m.allies.map(a => a.state)]; })()",
+  "wait": 16000,
+  "shot": "r5_02_m2_wing_over_parade"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "eval": "S.open('m3')",
+  "wait": 16000,
+  "shot": "r5_03_m3_opening"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; g.frozen = true; m.skipTutorial && m.skipTutorial(); const l = m.perches.find(p => p.id === 'wall').pos; m.gull.spawn({ e: l.e, n: l.n, h: l.h + 0.3 }, -Math.PI / 2, -0.2); S.run(30); g.frozen = false; return [l.e, l.n, l.h]; })()",
+  "wait": 16000,
+  "shot": "r5_04_m3_low_tide_ledge"
+ },
+ {
+  "eval": "S.hud()"
+ }
+]
