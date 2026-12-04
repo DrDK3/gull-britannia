@@ -74,7 +74,7 @@ Branch `agent/terraces`. Status: drawing done and pictured; waiting on CI's budg
 - Steps between neighbours' eaves: 417 under 0.5 m, 280 0.5-1, 88 1-1.5, 16 1.5-2, 12 2-2.8, none 2.8 or more.
 - Of the brief's worst: k 2579 (Crowthers Hill) split, fall 17 m; k 3873 (Kingswear) split into 20; k 2000 split
   into 12; k 2584 split (fall only 2 m by my measure); k 3494 left whole (a dressing anchor within 25 m).
-- `npm run typecheck`, `npm run lint` clean; `npm test` 646 passed (635 before + 11 new; 68 files).
+- `npm run typecheck`, `npm run lint` clean; `npm test` 647 passed (635 before + 12 new; 68 files).
 
 ## Pictures (`docs/screenshots/1967/terraces/{before,after}/`, 960x540, `?quality=high`)
 
@@ -121,7 +121,10 @@ None is within 3 m of a perch (test). Within 40 m of a perch, item or guard's ro
 
 ## Still to do / still wrong
 
-- Budget: waiting on CI's `budget` suite (houses add walls, roof planes and about one stack each).
+- Budget: measured locally with `tools/budget.cjs` at `s05_town_roofs_oblique`, balanced preset, before and after
+  (same machine): 911 -> 932 draw calls (cap 1000), 8.07M -> 8.17M triangles (cap 8.8M); buildings 137.5k -> 152.9k
+  triangles, roofscape (stacks, pots, aerials) 758k -> 835k; geometry 212 -> 222 MB. No cap raised. The other
+  capped views are left to CI's `budget` suite (see the end of this report for its result).
 - A terrace whose street is level along it but falls across it keeps its tall back wall (E-24), by design.
 - Houses of one terrace now each take their own facade colour; a few red-brick or red-tiled ones stand out.
 - The steep pieces (14 outlines) and turned ones (279, mostly not terraces at all) are left whole.
