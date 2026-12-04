@@ -1316,6 +1316,8 @@ export class GullGame {
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.
+      // handoff: (parade) File 2's Wing's box goes with the drop marker.
+      if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();
