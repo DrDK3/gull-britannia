@@ -40,7 +40,7 @@ At the end of each file: the other side's intercepted account of what you did, M
 
 ## Controls
 
-The defaults. Every action can be rebound in Settings (keyboard, mouse or controller), and every prompt names the current binding.
+The defaults. Every action can be rebound in Settings (keyboard, mouse or controller), and every prompt names the current binding. With a controller alone the menus work too: the D-pad or left stick moves between controls, A chooses, B goes back, the right stick scrolls.
 
 | To | Keys and mouse |
 | --- | --- |
@@ -115,6 +115,7 @@ npm run e2e -- --only launch    # one suite
 | `missions` | The autopilot flies every file over the real town with the player's controls |
 | `onboarding`, `keyboard`, `layout`, `settings` | The first minute of File 1; File 1 with real key events alone; the HUD at three sizes; the settings tabs and rebinding |
 | `a11y`, `a11yends`, `a11yfiles`, `a11ylast` | axe-core scans of every menu, briefing, end-of-file screen and Form 7G |
+| `padmenus` | The whole of File 1's screens with a fake controller alone: title, briefing, settings, remapping, the end-of-file sheets; no key or mouse event is sent |
 | `launch` | The phone landing page at 390×844 (nothing under `geo/` before "Try anyway"); Copy result and Save card (PNG size and words); nothing leaves the page with counting off; the press page; the game inside an iframe |
 
 CI (`.github/workflows/ci.yml`) runs the type check, lint, unit tests and build on every push, then each browser suite as its own job, and deploys `main` to GitHub Pages. The suites use headless Chromium with software WebGL (`CHROMIUM_PATH`, or `/opt/pw-browsers/chromium`).
