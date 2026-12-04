@@ -99,3 +99,12 @@ What I would do next for "the place": something with more area that cannot be co
 2. Should the call carry from anywhere after the first signal? The roof stays the set piece for the first signal.
 3. The widened zone (286 to 326 on the column's middle) and the 2.5 s grace make the strike more forgiving.
 4. The proposal above.
+
+## Lead's note on the merge (4 December 2026)
+
+- **Lines read.** All six new or changed lines are in the house voice and under 140 characters; none names a key.
+- **The cue's unit.** Under the capitals transform the live cue read "22 S". Its words are now written in capitals (`cueLive`) and the transform is gone, so the unit stays a small s.
+- **The place.** The agent's own finding was that the kerb stones are lost among the road's paint from flying height. I added a pair of 4.6 m posts at each line with a string of thirteen red and white pennants over the road (`buildParadeLines`, about 340 triangles more) and widened the lines to 0.6 m. Seen on the default preset from 14 m up, from the south and from the north: each string reads as a red and white bar across the road, a gate at each end of the stretch. No shader warning.
+- **The agent's questions, on the defaults I have taken** (the owner may overrule any of them): the Wing comes round without limit; the call carries from anywhere after the first signal from the roof; the wider zone and the 2.5 s grace stay. The second route ("The Band") waits for the owner.
+- `npm test` on the merge: 682 of 682 (the terraces' tests are in since the agent branched).
+
