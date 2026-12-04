@@ -101,6 +101,23 @@ fault.)
   gull is not in the picture** (only the white landing ring on the roof): the chase camera was close against the roof.
 - Mother and the coach repeat in free flight: "Wind enough to kite…" was on screen in five of the twelve shots.
 
+### Files 2 and 3 (run 5)
+
+- `r5_01_m2_opening`: File 2 opens on a dark slate ridge by St Saviour's. A speech bubble, "Magnificent. The finest
+  garrison in Devon.", hangs in the middle of the sky with no tail and no speaker in view (seen again in `r5_04`;
+  they are anchored to a person each frame, so on a slow machine this may be a first-frame artefact: check on a card).
+  At the right edge a red van appears to sit in the eaves of the roof (`r5_01b_van_in_roof_crop`): the slate plane cuts
+  through its body.
+- `r5_02_m2_wing_over_parade` and `r5_02b_parade_crop`: over the South Embankment at 10 m, the Wing signalled ("4 gulls
+  on your wing"). The parade is about a dozen soldiers in two small knots on a wide, empty road, and a little stand
+  with a striped awning. **For the set piece of the campaign it is thin**: no band, no crowd lining the road (one
+  passer-by), no flags along the route, and none of the four Wing gulls is in the frame with the leader.
+- `r5_03_m3_opening`: File 3 opens on the same roof, the same nest and the same view as File 1. The low tide that the
+  file is named for cannot be seen from it.
+- `r5_04_m3_low_tide_ledge`: on the ledge under the Embankment wall at low water. Half the frame is a flat, even
+  dark-grey plane (the mud): no sheen, puddles, weed, chains, or boats on their sides in view. The gull stands on a
+  thin white line. Another unattributed bubble: "Gentlemen. No. 4 Section. Thirty-first of thirty-one."
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 See the Numbers section.

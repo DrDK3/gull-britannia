@@ -134,4 +134,33 @@ runs.run1b = [
   { eval: 'S.hud()' },
 ];
 
+// The higher preset (QUERY=?quality=high): File 1's people close to, and the same places as above.
+const WH = 26000;
+const near = (who, dist, cam, dh = 0) => `(() => { const g = S.g; const m = g.mission; g.frozen = true; const p = m.${who}.pos; const yaw = ${who === 'clerk' ? 'Math.PI' : '0.6'}; const e = p.e - Math.sin(yaw) * ${dist}, n = p.n - Math.cos(yaw) * ${dist}; const hh = m.world.groundAt(e, n); m.gull.spawn({ e, n, h: hh + 0.05 + ${dh} }, Math.atan2(p.e - e, p.n - n), 0.12); m.gull.setMode(0); g.setCamera('${cam}'); S.run(20); g.frozen = false; return [p.e, p.n, p.h, e, n, hh].map(x => +x.toFixed(1)); })()`;
+runs.runH1 = [
+  { eval: h },
+  { eval: "S.g.startOperation('m1'); S.g.begin('keys'); S.g.frozen = true; S.g.mission.skipTutorial(); S.run(30); 1" },
+  { eval: fly(-330, 250, 32, Math.PI, -0.2), wait: WH, shot: 'h1_01_south_to_cove-high' },
+  { eval: near('clerk', 1.4, 'first'), wait: WH, shot: 'h1_02_clerk_face_first-high' },
+  { eval: near('sentry', 2.5, 'chase'), wait: WH, shot: 'h1_03_sentry_close_chase-high' },
+  { eval: 'S.hud()' },
+  { eval: `(() => { const m = S.g.mission; S.g.frozen = true; const p = m.dispatch.pos; m.gull.spawn({ e: p.e + 0.9, n: p.n, h: p.h - 0.4 }, -Math.PI / 2, -0.3); m.gull.setMode(0); S.g.setCamera('chase'); S.run(20); S.g.frozen = false; return [p.e, p.n, p.h]; })()`, wait: WH, shot: 'h1_04_table_chase-high' },
+];
+runs.runH2 = [
+  { eval: h }, { eval: freeHelp }, freeStart,
+  { eval: 'S.air(-250, 400, 14, -306, 452)', wait: WH, shot: 'h2_01_embankment_air-high' },
+  { eval: 'S.air(-300, 340, 16, -330, 410)', wait: WH, shot: 'h2_02_boatfloat_air-high' },
+  { eval: 'S.ground(-312, 86, -305, 40)', wait: WH, shot: 'h2_03_bayards_cove_ground-high' },
+  { eval: 'S.air(-40, 40, 12, 120, 140)', wait: WH, shot: 'h2_04_kingswear_station_air-high' },
+  { eval: 'S.air(-150, 900, 14, -100, 1150)', wait: WH, shot: 'h2_05_higher_ferry_air-high' },
+];
+// Free flight on the pavement, with the first-person camera set well before the shot.
+runs.run7 = [
+  { eval: h }, { eval: freeHelp }, freeStart,
+  { eval: "S.g.setCamera('first'); S.ground(-276, 438, -306, 452)", wait: 30000, shot: 'r7_01_embankment_bandstand_ground' },
+  { eval: 'S.ground(-327, 412, -305, 450)', wait: W8, shot: 'r7_02_boatfloat_north_ground' },
+  { eval: 'S.ground(60, 70, 130, 120)', wait: W8, shot: 'r7_03_kingswear_platform_ground' },
+  { eval: 'S.ground(-225, 990, -150, 1040)', wait: W8, shot: 'r7_04_higher_ferry_slip_ground' },
+];
+
 for (const [k, v] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
