@@ -7,8 +7,8 @@
  * Colonel claims it). That is a pose only: nothing in play reads it, and it draws on no generator.
  *
  * AllyGull: a gull of the Bomber Wing. Roosts until signalled, then flies in a box on the player's wing, releases on
- * the leader's release (each gull as it comes over its own mark), circles the target once and returns to the roost to
- * reload.
+ * the leader's release (each gull as it comes over its own mark). After a pass that failed it comes round and re-forms
+ * on the leader with a fresh load; after one that worked it circles the target once and returns to the roost to reload.
  */
 import type { Gull } from './gull';
 import { Rng } from './rng';
@@ -193,6 +193,11 @@ export class Marcher {
   }
 }
 
+/** A wingman's load for one pass: two drops on each of two releases. */
+const LOAD = 4;
+/** How long the Wing circles over the target after a pass that failed before it re-forms on the leader (s). */
+export const REJOIN_AFTER = 2.5;
+
 export const AllyState = { Roost: 0, Follow: 1, Circle: 2, Return: 3 } as const;
 export type AllyStateId = (typeof AllyState)[keyof typeof AllyState];
 
@@ -208,6 +213,7 @@ export class AllyGull {
   private circleT = 0;
   private readonly releaseQueue: { t: number; vel: V3 }[] = [];
   private dropsLeft = 0;
+  private rejoin = false;
   private t: number;
 
   constructor(
@@ -232,7 +238,7 @@ export class AllyGull {
 
   scramble(): void {
     this.state = AllyState.Follow;
-    this.dropsLeft = 4;
+    this.dropsLeft = LOAD;
     this.vel = v3(0, 0, 4);
   }
 
@@ -256,12 +262,38 @@ export class AllyGull {
     return add(add(leader.pos, scale(right, this.slot.x)), v3(-f.e * this.slot.z, -f.n * this.slot.z, this.slot.y));
   }
 
+  /** After a pass that did the job (or when it is no longer wanted): circle the target once, then home to reload. */
   breakOff(centre: V3): void {
     if (this.state === AllyState.Follow) {
       this.state = AllyState.Circle;
       this.circleCentre = { ...centre };
       this.circleT = 0;
+      this.rejoin = false;
     }
+  }
+
+  /**
+   * After a pass that did not break the formation: a short turn over the target, and back onto the leader's wing with
+   * a fresh load (M2-2: it used to go home to reload, and the leader had to fly back to the roof to signal again).
+   */
+  comeRound(centre: V3): void {
+    if (this.state !== AllyState.Follow) return;
+    this.state = AllyState.Circle;
+    this.circleCentre = { ...centre };
+    this.circleT = 0;
+    this.rejoin = true;
+    this.releaseQueue.length = 0;
+    this.dropsLeft = LOAD;
+  }
+
+  /** Coming round to re-form on the leader. */
+  get comingRound(): boolean {
+    return this.state === AllyState.Circle && this.rejoin;
+  }
+
+  /** The drops this gull will let go of on the leader's release, as distances along the track (m), or none. */
+  get pending(): number {
+    return this.releaseQueue.length;
   }
 
   /** Snap into the box (tests). */
@@ -295,7 +327,8 @@ export class AllyGull {
         this.circleT += dt;
         const a = this.circleT * 0.9 + this.slot.x;
         desired = add(this.circleCentre, v3(Math.cos(a) * 14, Math.sin(a) * 14, 22 + this.slot.y * 2));
-        if (this.circleT > 6) this.state = AllyState.Return;
+        if (this.rejoin && this.circleT > REJOIN_AFTER) this.state = AllyState.Follow;
+        else if (this.circleT > 6) this.state = AllyState.Return;
         break;
       }
       case AllyState.Return:

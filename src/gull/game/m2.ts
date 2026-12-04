@@ -97,6 +97,8 @@ const TURN_TIME = 3;
  * to land (a wingman's delay and the fall), so that a pass released between the lines is never judged outside them.
  */
 export const ZONE_GRACE = 2.5;
+/** A pass is over this long after the leader's last release (s), once every drop of the Wing's has landed. */
+const PASS_OVER = 3;
 
 /** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
 const P = (id: string) => perch('m2', id);
@@ -125,6 +127,10 @@ export class Mission2 extends Mission {
   private speechT = 0;
   private theftAnnounced = false;
   private passHits = 0;
+  /** Mother has already said how this pass went (enough hits, in the wrong place). */
+  private passJudged = false;
+  /** The Wing has been signalled once from the roof: the call carries from anywhere now. */
+  private wingCalled = false;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
   private reformTimer = 0;
   private reformWait = 0;
@@ -426,15 +432,19 @@ export class Mission2 extends Mission {
       if (this.strikeCounts()) this.breakFormation();
       else this.formationHolds(true);
     }
-    // The flock breaks off after its pass.
-    if (this.flockOut && this.releaseTime > 0 && now - this.releaseTime > 3) {
-      this.flockOut = false;
-      for (const a of this.allies) a.breakOff(this.anchor());
-      if (this.chaosTimer <= 0) {
-        if (this.passHits === 0 && this.objectiveState('strike') === 'active') {
-          this.sayLine('m2.miss');
-          this.setObjective('signal', 'active', O('signal_again'));
-        } else this.formationHolds(false);
+    // After its pass: if the formation broke (or the strike is no longer wanted) the Wing circles and goes home;
+    // otherwise it comes round and re-forms on the leader for another go (M2-2).
+    if (this.flockOut && this.releaseTime > 0 && now - this.releaseTime > PASS_OVER && this.allies.every((a) => a.pending === 0) && !this.poops.some((p) => p.fromFlock)) {
+      this.releaseTime = -100;
+      if (this.chaosTimer > 0 || this.objectiveState('strike') !== 'active') {
+        this.flockOut = false;
+        for (const a of this.allies) a.breakOff(this.anchor());
+      } else {
+        if (!this.passJudged) {
+          if (this.passHits === 0) this.sayLine('m2.miss');
+          else this.formationHolds(false);
+        }
+        for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
@@ -531,18 +541,24 @@ export class Mission2 extends Mission {
 
   private formationHolds(solo: boolean): void {
     if (this.objectiveState('strike') !== 'active') return;
+    this.passJudged = true;
     this.say2(this.grushkov, G('afterwards')[1]!);
     for (const g of [this.voronova, this.kulik, this.osipov]) g.alarmTimer = Math.max(g.alarmTimer, 15);
     if (solo) this.sayLine('m2.held_elsewhere');
     else this.sayLine('m2.held');
-    if (this.objectiveState('signal') === 'done') this.setObjective('signal', 'active', O('signal_again'));
   }
 
   protected override onSignal(): boolean {
     const g = this.gull;
-    if (Math.hypot(g.pos.e - this.roostPerch.pos.e, g.pos.n - this.roostPerch.pos.n, g.pos.h - this.roostPerch.pos.h) > 26) {
+    // The first signal is given from the hotel roof, where they can see it. After that they know the voice, and the
+    // call carries from anywhere.
+    if (!this.wingCalled && Math.hypot(g.pos.e - this.roostPerch.pos.e, g.pos.n - this.roostPerch.pos.n, g.pos.h - this.roostPerch.pos.h) > 26) {
       this.toast(toast('m2', 'notRoost'), 'warn');
       this.sfx('squawk', undefined, -2);
+      return true;
+    }
+    if (this.allies.some((a) => a.state === AllyState.Follow || a.comingRound)) {
+      this.toast(toast('m2', 'withYou'), 'warn');
       return true;
     }
     const ready = this.allies.filter((a) => a.isReady());
@@ -552,6 +568,7 @@ export class Mission2 extends Mission {
       return true;
     }
     for (const a of ready) a.scramble();
+    this.wingCalled = true;
     this.flockOut = true;
     this.releaseTime = -100;
     this.sfx('flock', undefined, 0);
@@ -560,6 +577,7 @@ export class Mission2 extends Mission {
       this.completeObjective('signal');
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
       this.sayLine('m2.signalled');
+      this.sayLine('m2.signalled', 1);
     }
     return true;
   }
@@ -567,7 +585,10 @@ export class Mission2 extends Mission {
   override spawnPoop(pos: V3, vel: V3, fromFlock = false): void {
     super.spawnPoop(pos, vel, fromFlock);
     if (!fromFlock && this.flockOut) {
-      if (this.releaseTime < 0) this.passHits = 0;
+      if (this.releaseTime < 0) {
+        this.passHits = 0;
+        this.passJudged = false;
+      }
       this.releaseTime = this.elapsed;
       // The Wing lays a box around the leader's mark: on each side of the leader's track, one drop a rank short of
       // the mark, one level with it and two beyond. The rear pair take the near two, the front pair the far two, each
