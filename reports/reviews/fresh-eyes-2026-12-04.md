@@ -121,7 +121,8 @@ fault.)
 ### Files 4 to 6 (run 6)
 
 - `r6_01_m4_dusk_opening`: File 4, "21.26", dusk at Sandquay. The sky is a bright blue with sunlit clouds; only the
-  roof is darker. It does not read as dusk. S-197, the reason for the file, is not identifiable from the opening: a
+  roof is darker. That is fair for 21.26 in June (sunset is about 21.30), but nothing warm, low or long in the light
+  tells a stranger it is evening. S-197, the reason for the file, is not identifiable from the opening: a
   long thin jetty with a box on it and the yellow marker. The flat roof in the foreground crawls with a fine noisy
   check (also on the slate in `r5_01`, `r6_02`, and the red roof in `r6_03`).
 - `r6_02_m5_opening`: File 5, 06.44, mist. Floating bridge No. 7 with its cabin, ramps and the black staff car aboard:
@@ -129,8 +130,8 @@ fault.)
   grey speckle that dominates the lower half of the frame.
 - `r6_03_m5_approach`: over the hotel's red hipped roof towards the ferry. The roof's texture is a dense, noisy red
   speckle; the approach road beyond has broad modern white lane markings in sweeping curves.
-- `r6_04_m6_night_opening`: File 6, 22.45. Lit windows across the town: good. The sky at the top of the frame is still
-  a mid-blue. The flat roof at the gull's feet is speckled with warm tan dots in a grid, which reads as noise. The
+- `r6_04_m6_night_opening`: File 6, 22.45. Lit windows across the town: good. The mid-blue sky is right for late June
+  twilight. The flat roof at the gull's feet is speckled with warm tan dots in a grid, which reads as noise. The
   file opens with "ALERT: SEARCHING" already on the clock plate, and the first order is 724 m away.
 - `r6_05_m6_approach`: the Colonel's block and the College lit at night: atmospheric. The ground between is a dark,
   noisy speckle. Coach and Mother say the same thing at once, in two plates ("After dark, fly low. Against the water
@@ -149,6 +150,20 @@ fault.)
   again." in a bubble, the dispatch a pale square on the table. The guard shooing, close to: a smooth vinyl-toy
   figure with mitten hands and a peaked cap (crop checked). It reads, and it is a different art style from the
   textured, semi-real town behind him.
+
+### The higher preset, free flight (run H2)
+
+- `h2_01_embankment_air-high`: **the lump on the North Embankment is there on the higher preset too**, beside the
+  Boat Float's arch, with the pale band in the water along the wall. The parked period cars along the Embankment are
+  a pleasure.
+- `h2_02_boatfloat_air-high`: chimney stacks are plain orange-red boxes, large and flat-faced at 10 m; the slate
+  roof carries round pale blotches like spotlights (the weathering pattern), seen too on the nest roof in `r1_04`.
+- `h2_03_bayards_cove_ground-high`: eye height on Bayard's Cove: setts, the river wall, colour-washed fronts with TV
+  aerials and red pots. The nearest tree is a trunk with a few big flat polygon leaves. A good picture with no one in
+  it.
+- `h2_04_kingswear_station_air-high`: the Lower Ferry float under tow, Kingswear behind it: the Royal Dart Hotel, a
+  red-brick block, palms. The float's wake is a broad pale smear. One of the better views.
+- (h2_05, the river at the Higher Ferry, not kept: water and moored yachts, nothing new.)
 
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
