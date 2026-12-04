@@ -1540,16 +1540,28 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
       m.box(WHITE, 0.32, 0.16, 0.9, x, y + 0.08, z);
     }
   }
-  // The lines across the road (raised a touch so that they do not flicker on it), and the posts.
+  // The lines across the road (raised a touch so that they do not flicker on it), and at each a pair of tall posts
+  // with a string of red and white pennants between them over the road: from flying height the kerb stones are lost
+  // among the road's own white paint, and the two strings read as the gates of the stretch (lead, 4 Dec 2026).
+  const POST_M = 4.6;
+  const PENNANTS = 13;
   for (const n of [M2.zoneSouth, M2.zoneNorth]) {
     for (let k = -3; k <= 3; k++) {
       const [x, y, z] = at(e0 + k * 0.95, n);
-      m.box(WHITE, 0.95, 0.04, 0.35, x, y + 0.02, z);
+      m.box(WHITE, 0.95, 0.04, 0.6, x, y + 0.02, z);
     }
+    const tops: [number, number][] = [];
     for (const side of [-1, 1]) {
       const [x, y, z] = at(e0 + side * (half + 0.45), n);
-      m.post(WHITE, 0.06, 0.06, y, y + 2.5, x, z);
-      m.box(RED, 0.03, 0.5, 0.8, x, y + 2.2, z + (n === M2.zoneSouth ? -0.42 : 0.42));
+      m.post(WHITE, 0.07, 0.07, y, y + POST_M, x, z);
+      m.box(RED, 0.03, 0.5, 0.8, x, y + POST_M - 0.3, z + (n === M2.zoneSouth ? -0.42 : 0.42));
+      tops.push([x, y + POST_M - 0.7]);
+    }
+    const [[xa, ya], [xb, yb]] = tops as [[number, number], [number, number]];
+    for (let k = 0; k < PENNANTS; k++) {
+      const t = (k + 0.5) / PENNANTS;
+      const sag = 0.8 * (1 - (2 * t - 1) * (2 * t - 1));
+      m.box(k % 2 ? WHITE : RED, 0.36, 0.44, 0.03, xa + (xb - xa) * t, ya + (yb - ya) * t - sag - 0.22, -n);
     }
   }
 }

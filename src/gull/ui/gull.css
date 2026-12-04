@@ -986,7 +986,8 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* A mission's cue (File 2's column at the stand): bold and capitals while it is the moment. */
+/* A mission's cue (File 2's column at the stand): bold while it is the moment (its words come in capitals, so that
+   the unit after the number stays a small s). */
 .gb-cue {
   font-variant-numeric: tabular-nums;
 }
@@ -994,7 +995,6 @@ body,
 .gb-cue-live {
   font-weight: 800;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .gb-urgent {

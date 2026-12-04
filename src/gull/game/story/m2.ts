@@ -58,7 +58,7 @@ export const M2_STORY: FileStory = {
     wing: 'BOMBER WING: %n% gulls on your wing',
     // The HUD's watch plate while the strike is to be made (Mission2.cue): the column in front of the stand, between
     // the white lines, and for how many seconds more; or how soon it will be.
-    cueLive: 'Column at the stand · %s% s',
+    cueLive: 'COLUMN AT THE STAND · %s% s',
     cueDue: 'Column at the stand in %s% s',
   },
 
