@@ -179,3 +179,31 @@ describe('terraces of the real town', () => {
     for (const p of onWalls) for (const s of split) expect(ringDistance(s.ring, p.e, p.n)).toBeGreaterThan(1);
   });
 });
+
+describe('the houses of one terrace', () => {
+  it('share the terrace\'s walling and roof; only a painted front\'s colour is a house\'s own', async () => {
+    const { facadeFor, terraceFacadeFor, FINISH } = await import('../../src/render/fabric/facade');
+    const o = { storeys: 2, shop: false, garage: false };
+    let painted = 0;
+    let varied = 0;
+    for (let parent = 0; parent < 400; parent++) {
+      const base = facadeFor(parent, o);
+      expect(terraceFacadeFor(parent, parent, o)).toEqual(base);
+      const colours = new Set<string>();
+      for (let i = 1; i < 8; i++) {
+        const h = terraceFacadeFor(parent, 1_000_000 + parent * 64 + i, o);
+        expect(h.finish).toBe(base.finish);
+        expect(h.roof).toEqual(base.roof);
+        expect(h.flags).toBe(base.flags);
+        if (base.finish === FINISH.rubble || base.finish === FINISH.brick || base.finish === FINISH.slateAbove) expect(h.wall).toEqual(base.wall);
+        colours.add(h.wall.join());
+      }
+      if (base.finish === FINISH.paint) {
+        painted++;
+        if (colours.size > 1) varied++;
+      }
+    }
+    expect(painted).toBeGreaterThan(100);
+    expect(varied / painted).toBeGreaterThan(0.9);
+  });
+});

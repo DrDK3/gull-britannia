@@ -122,6 +122,30 @@ export function facadeFor(idx: number, o: { storeys: number; shop: boolean; gara
   return { wall, roof, finish, flags, side };
 }
 
+/**
+ * Gull Britannia: a house of a terrace that is drawn from one outline (terrace.ts). A terrace was built at one time,
+ * so its houses share the terrace's walling, roof and dressings (the outline's own number); only a painted front's
+ * colour is the house's own, taken from the paints of that finish. Without this a slate terrace had one roof of red
+ * tile in it and one front of brick (lead, 4 Dec 2026).
+ */
+export function terraceFacadeFor(parent: number, own: number, o: { storeys: number; shop: boolean; garage: boolean }): FacadeChoice {
+  const base = facadeFor(parent, o);
+  if (own === parent || base.finish === FINISH.rubble || base.finish === FINISH.brick) return base;
+  const paints = WALLS.filter((x) => x.finish === base.finish);
+  if (paints.length < 2) return base;
+  let pick = hash01(own, 1) * paints.reduce((a, x) => a + x.w, 0);
+  let w = paints[0]!;
+  for (const x of paints) {
+    pick -= x.w;
+    if (pick < 0) {
+      w = x;
+      break;
+    }
+  }
+  const wall = lin(w.hex, ALBEDO);
+  return { ...base, wall, side: base.side.wall === base.wall ? { ...base.side, wall } : base.side };
+}
+
 /** The fascia lettering: one word per row, white on transparent, rows of 64 px in a 1024 px texture. */
 function tradeAtlas(): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
