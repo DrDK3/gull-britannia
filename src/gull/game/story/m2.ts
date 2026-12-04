@@ -36,7 +36,6 @@ export const M2_STORY: FileStory = {
   objectives: [
     { id: 'scout', text: 'Scout the stand: tag Lt Voronova at the lectern' },
     { id: 'signal', text: 'Signal the Bomber Wing from the Royal Castle Hotel roof' },
-    { id: 'signal_again', text: 'Signal the Bomber Wing again from the hotel roof' },
     { id: 'strike', text: 'Lead the Wing over the column as it passes the stand, and release' },
     { id: 'document', text: 'Take the Inspection Order from the lectern' },
     { id: 'deliver', text: 'Deliver the Order to the lobster pot on the Dorothy May' },
@@ -55,7 +54,12 @@ export const M2_STORY: FileStory = {
   toasts: {
     notRoost: 'The Wing roosts on the Royal Castle Hotel. Signal from there',
     reloading: 'The Wing is still reloading',
+    withYou: 'The Wing is with you already',
     wing: 'BOMBER WING: %n% gulls on your wing',
+    // The HUD's watch plate while the strike is to be made (Mission2.cue): the column in front of the stand, between
+    // the white lines, and for how many seconds more; or how soon it will be.
+    cueLive: 'Column at the stand · %s% s',
+    cueDue: 'Column at the stand in %s% s',
   },
 
   radio: [
@@ -119,19 +123,19 @@ export const M2_STORY: FileStory = {
         say('padre', 'For what they are about to receive.', 'flavour'),
       ],
     },
-    { id: 'm2.signalled', when: 'The Wing is signalled for the first time.', lines: [say('mother', 'They’re up, in a tight box behind you. Fly along the column as it passes the stand. They drop when you drop.')] },
+    { id: 'm2.signalled', when: 'The Wing is signalled for the first time.', lines: [say('mother', 'They’re up, in a tight box behind you. Fly along the column as it passes the stand. They drop when you drop.'), say('mother', 'The marks on the road are where theirs will land. Put them on the column, between the white lines.')] },
     { id: 'm2.signalled_noise', when: 'Not yet wired. Just after the first signal.', lines: [say('mother', 'Mrs Wimbush is making a noise. I take it for agreement.', 'flavour')] },
     { id: 'm2.formed', when: 'Not yet wired. The Wing has closed up behind the leader.', lines: [say('gristle', 'Formed up. Try to hit Russia this time, Padre.', 'flavour'), say('padre', 'I aim, my son. Providence disposes.', 'flavour')] },
     {
       id: 'm2.miss',
       when: 'A pass with no hits on the column.',
-      lines: [say('mother', 'The Wing has bombed the Embankment. The Embankment was not the target. They’ve gone to reload. Signal again from the roof.'), say('gristle', 'Missed the entire army. Takes skill, that.', 'flavour')],
+      lines: [say('mother', 'The Wing has bombed the Embankment. The Embankment was not the target. They’re coming round. Go again.'), say('gristle', 'Missed the entire army. Takes skill, that.', 'flavour')],
     },
-    { id: 'm2.held_elsewhere', when: 'Enough hits, but not in front of the stand.', lines: [say('mother', 'Good hits, wrong place. They only break in front of the stand, where the Colonel can see it happen.')] },
+    { id: 'm2.held_elsewhere', when: 'Enough hits, but not in front of the stand.', lines: [say('mother', 'Good hits, wrong place. They only break between the white lines, where the Colonel can see it happen.')] },
     {
       id: 'm2.held',
       when: 'A pass with too few hits; the formation holds.',
-      lines: [say('mother', 'The formation held. The Wing is going back to reload. Signal again from the roof, and drop as they pass the stand.'), say('padre', 'Back to the roof, chaps. Loaves and fishes.', 'flavour')],
+      lines: [say('mother', 'The formation held. The Wing is coming round. Go again while the column is between the white lines.'), say('padre', 'Round again, chaps. Loaves and fishes.', 'flavour')],
     },
     {
       id: 'm2.broken',

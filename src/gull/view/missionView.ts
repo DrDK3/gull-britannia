@@ -12,6 +12,7 @@ import { disposeObject, shared, sharedAll } from '../../render/dispose';
 import { Cast, capTop, lookFor, type Figure, type FigureLook, type FigurePose } from './figures';
 import { GullFlock, PLAYER_BILL, type GullAnim } from './gullModel';
 import { AllyState, type Marcher } from '../game/parade';
+import { M2, type WingMark } from '../game/m2';
 import { STAND } from '../game/ambient';
 import { Mesher, PropShop, buildArtItem, buildArtProp, buildCrate, lampGlassMaterial, propTexts } from './props';
 import { MudFlat } from './mud';
@@ -626,6 +627,16 @@ export class MissionView {
   private readonly poopGeo = new THREE.SphereGeometry(0.07, 8, 4);
   private readonly capGeo: THREE.Object3D;
   private t = 0;
+  /**
+   * File 2: the Wing's box on the ground (M2-1), drawn while the controller allows the drop marker. Each of the Wing's
+   * drops is a square mark where it would land if the leader released now: a hollow white square on a dark edge, or,
+   * where it would hit a man, a filled red one (shape as well as colour). Drawn between steps like everything else
+   * here, and never animated.
+   */
+  showWingBox = true;
+  private wingBox?: WingBoxView;
+  /** File 2's white lines, kerb stones and saluting-base markers (metres above datum, placed by the water level). */
+  private paradeLines?: THREE.Mesh;
   /** Where each moving thing was before the last game step, to draw between steps. */
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
@@ -756,6 +767,17 @@ export class MissionView {
       this.perchRings.push(r);
       this.group.add(r);
     }
+    // File 2: the stretch of road in front of the stand where a strike counts, and the Wing's box.
+    if (mission.id === 'm2') {
+      const lines = new Mesher();
+      buildParadeLines(lines, (e, n) => mission.world.groundAt(e, n));
+      this.paradeLines = add(this.group, lines.build(), this.shop.material, 0, 0, 0, false);
+      this.paradeLines.name = 'parade-lines';
+    }
+    if (typeof (mission as unknown as Partial<WingPredictor>).wingPrediction === 'function') {
+      this.wingBox = new WingBoxView(mission as unknown as WingPredictor);
+      this.group.add(this.wingBox.group);
+    }
   }
 
   /** Splats arrive as mission events. */
@@ -881,6 +903,7 @@ export class MissionView {
     for (const t of m.thrown) keep(t);
     for (const it of m.items) if (it.state === ItemState.Loose) keep(it, it.yaw);
     for (const p of m.props) if (p.data?.['moving']) keep(p, p.yaw);
+    this.wingBox?.snapshot();
   }
 
   /** A thing's position `alpha` of the way from before the last step to now (scene coordinates). */
@@ -1166,6 +1189,8 @@ export class MissionView {
       this.marker.visible = d > 6;
       (this.marker.material as THREE.MeshBasicMaterial).opacity = Math.min(0.8, (d - 6) / 20 + 0.25);
     }
+    if (this.paradeLines) this.paradeLines.position.y = this.splatHolder.position.y;
+    this.wingBox?.sync(alpha, this.showWingBox && m.running, this.toScene);
     const hl = m.perches.filter((p) => p.highlight);
     this.perchRings.forEach((r, i) => {
       const p = hl[i];
@@ -1491,5 +1516,135 @@ export class MissionView {
     this.lamps.dispose();
     disposeObject(this.group);
     this.poopGeo.dispose();
+  }
+}
+
+// ------------------------------------------------------------------ File 2: the parade ground and the Wing's box
+
+/**
+ * The saluting base on the Embankment road (File 2): whitewashed kerb stones along both sides of the road between the
+ * white lines (M2.zoneSouth to zoneNorth, where the middle of the column must be for a strike to count), a white line
+ * across the road at each end, and a white post with a red pennant at each corner. In metres above datum (the caller
+ * lifts it to the scene's water level), one mesh, about 1,300 triangles.
+ */
+function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): void {
+  const WHITE = 0xf2efe6;
+  const RED = 0xb3261e;
+  const half = 3.3;
+  const e0 = M2.paradeE;
+  const at = (e: number, n: number) => [e, ground(e, n), -n] as const;
+  // Kerb stones, a little apart, along each side.
+  for (const side of [-1, 1]) {
+    for (let n = M2.zoneSouth + 0.5; n < M2.zoneNorth; n += 1.25) {
+      const [x, y, z] = at(e0 + side * half, n);
+      m.box(WHITE, 0.32, 0.16, 0.9, x, y + 0.08, z);
+    }
+  }
+  // The lines across the road (raised a touch so that they do not flicker on it), and the posts.
+  for (const n of [M2.zoneSouth, M2.zoneNorth]) {
+    for (let k = -3; k <= 3; k++) {
+      const [x, y, z] = at(e0 + k * 0.95, n);
+      m.box(WHITE, 0.95, 0.04, 0.35, x, y + 0.02, z);
+    }
+    for (const side of [-1, 1]) {
+      const [x, y, z] = at(e0 + side * (half + 0.45), n);
+      m.post(WHITE, 0.06, 0.06, y, y + 2.5, x, z);
+      m.box(RED, 0.03, 0.5, 0.8, x, y + 2.2, z + (n === M2.zoneSouth ? -0.42 : 0.42));
+    }
+  }
+}
+
+/** What File 2's mission offers the view (Mission2.wingPrediction). */
+interface WingPredictor {
+  readonly elapsed: number;
+  readonly gull: { pos: V3; vel: V3 };
+  wingPrediction(): WingMark[];
+}
+
+const WING_MARKS = 8;
+
+/**
+ * The Wing's box: three instanced meshes of eight square marks (a dark edge under every mark, a hollow white square for
+ * a drop that will land on the road, a filled red one for a drop that will hit a man). The mission's prediction is
+ * taken before each game step and after it, and the marks drawn between the two.
+ */
+class WingBoxView {
+  readonly group = new THREE.Group();
+  private readonly edge: THREE.InstancedMesh;
+  private readonly hollow: THREE.InstancedMesh;
+  private readonly filled: THREE.InstancedMesh;
+  private prev: WingMark[] = [];
+  private cur: WingMark[] = [];
+  private curAt = NaN;
+  private readonly m4 = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  private readonly s = new THREE.Vector3();
+  private readonly p = new THREE.Vector3();
+  private readonly e = new THREE.Euler();
+
+  constructor(private readonly mission: WingPredictor) {
+    this.group.name = 'wing-box';
+    const mat = (color: number, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    // RingGeometry with four segments is a square on its corner; the marks are turned a quarter more to sit square.
+    const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2).rotateY(Math.PI / 4);
+    this.edge = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.44, 0.8, 4)), mat(0x14110d, 0.55), WING_MARKS);
+    this.hollow = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.52, 0.72, 4)), mat(0xffffff, 0.9), WING_MARKS);
+    this.filled = new THREE.InstancedMesh(flat(new THREE.CircleGeometry(0.72, 4)), mat(0xff5040, 0.9), WING_MARKS);
+    for (const [k, im] of [this.edge, this.hollow, this.filled].entries()) {
+      im.count = 0;
+      im.frustumCulled = false;
+      im.renderOrder = 5 + k;
+      this.group.add(im);
+    }
+  }
+
+  /** Just before a game step: what the prediction is now becomes "before". */
+  snapshot(): void {
+    this.refresh();
+    this.prev = this.cur;
+  }
+
+  private refresh(): void {
+    const t = this.mission.elapsed;
+    if (t === this.curAt) return;
+    this.curAt = t;
+    this.cur = this.mission.wingPrediction();
+  }
+
+  sync(alpha: number, show: boolean, toScene: ToScene): void {
+    this.refresh();
+    const marks = show ? this.cur : [];
+    const prev = this.prev.length === marks.length && alpha < 1 ? this.prev : undefined;
+    const g = this.mission.gull.pos;
+    // Square with the leader's track, as the box is laid.
+    const v = this.mission.gull.vel;
+    this.e.set(0, -Math.atan2(v.e, v.n), 0);
+    let ne = 0;
+    let nh = 0;
+    let nf = 0;
+    marks.forEach((k, i) => {
+      const was = prev?.[i];
+      const a = was && was.ally === k.ally && was.along === k.along ? alpha : 1;
+      const from = a < 1 ? was!.point : k.point;
+      const e = from.e + (k.point.e - from.e) * a;
+      const n = from.n + (k.point.n - from.n) * a;
+      const h = from.h + (k.point.h - from.h) * a;
+      toScene(e, n, h + 0.06, this.p);
+      // As the leader's ring: larger with distance, so that it reads from the chase camera at flying height.
+      const d = Math.hypot(e - g.e, n - g.n, h - g.h);
+      this.s.setScalar(Math.max(1, d / 12));
+      this.q.setFromEuler(this.e);
+      this.m4.compose(this.p, this.q, this.s);
+      this.edge.setMatrixAt(ne++, this.m4);
+      if (k.onTarget) this.filled.setMatrixAt(nf++, this.m4);
+      else this.hollow.setMatrixAt(nh++, this.m4);
+    });
+    this.edge.count = ne;
+    this.hollow.count = nh;
+    this.filled.count = nf;
+    for (const im of [this.edge, this.hollow, this.filled]) {
+      im.instanceMatrix.needsUpdate = true;
+      im.visible = im.count > 0;
+    }
   }
 }

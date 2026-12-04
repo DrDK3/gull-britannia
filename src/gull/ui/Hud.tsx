@@ -93,7 +93,7 @@ export function Speaker({ name }: { name: string }) {
  *
  *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed, and the
  *                 name of the place it is over; under it the wind mark, when the wind matters
- *   top centre    the watch: the operation's clock and the alert ladder; under it the stamp (one alert or banner)
+ *   top centre    the watch: the operation's clock, a mission's cue and the alert ladder; under it the stamp (one alert or banner)
  *   top right     orders, and under them the feed of small events (three at most)
  *   bottom        the prompt (one instruction), and under it the radio (one line)
  *   the ring      round the middle of the view: who is noticing the gull, by direction and strength, and the way to
@@ -156,8 +156,16 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-mid">
-          {(h.deadline || rung) && (
+          {(h.deadline || rung || h.cue) && (
             <div className="gb-plate gb-watch" data-hud="watch">
+              {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
+                  and the words carry it as well as the colour. */}
+              {h.cue && (
+                <div className={`gb-cue ${h.cue.live ? 'gb-good gb-cue-live' : ''}`} data-live={h.cue.live}>
+                  <span aria-hidden="true">{h.cue.live ? '▶ ' : '○ '}</span>
+                  {h.cue.text}
+                </div>
+              )}
               {h.deadline && (
                 <div className={`gb-clock ${urgent ? 'gb-urgent gb-bad' : ''}`}>
                   {urgent && <span aria-hidden="true">! </span>}

@@ -1505,6 +1505,14 @@ export abstract class Mission implements GullHost, GuardHost {
 
   protected onPress(_action: ActionId): void {}
 
+  /**
+   * handoff: (parade) A line for the HUD's watch plate while it holds, and whether it is the moment itself (shown as
+   * such): File 2's column at the stand. None by default.
+   */
+  cue(): { text: string; live: boolean } | undefined {
+    return undefined;
+  }
+
   signal(): void {
     if (!this.running) return;
     if (!this.onSignal()) this.longCall();
