@@ -1,0 +1,73 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.g.startOperation('m1'); 1",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})"
+ },
+ {
+  "click": "button:has-text(\"Keyboard only\")",
+  "wait": 3000
+ },
+ {
+  "down": "Space"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() === 'steer'\", 4)"
+ },
+ {
+  "eval": "S.until(\"m.gull.pos.h > m.stationPerch.pos.h + 12\", 6)"
+ },
+ {
+  "up": "Space"
+ },
+ {
+  "down": "ArrowRight"
+ },
+ {
+  "eval": "S.until(\"(() => { const t = m.currentTarget(); const d = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n) - m.gull.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.1; })()\", 4)"
+ },
+ {
+  "up": "ArrowRight"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() === 'flap'\", 3)"
+ },
+ {
+  "eval": "S.g.frozen=false; 1",
+  "wait": 12000,
+  "shot": "r1b_01_prompt3_flap"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "down": "KeyW"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() === 'land'\", 6)"
+ },
+ {
+  "up": "KeyW"
+ },
+ {
+  "eval": "S.g.frozen=false; 1",
+  "wait": 12000,
+  "shot": "r1b_02_prompt4_land"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "eval": "(() => { const m = S.g.mission; S.g.frozen = true; const p = m.stationPerch.pos; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.35 }, Math.PI, -0.2); m.gull.setMode(0); m.gull.perch = m.stationPerch; S.run(240); S.g.frozen = false; return [m.gull.perch && m.gull.perch.id, m.objectiveState(\"perch\")]; })()",
+  "wait": 14000,
+  "shot": "r1b_03_station_roof"
+ },
+ {
+  "eval": "S.hud()"
+ }
+]

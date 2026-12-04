@@ -37,6 +37,30 @@ renderer; `-high` in a name means `?quality=high`). Steps files that took them: 
   dark green plane with regular parallel ripples, no reflection of the hills. The radio's first line stayed up long
   after the take-off; "Airborne" came some seconds after the gull was airborne.
 
+### File 1 at its key moments (run 2, posed: the gull placed, the rest as the player sees it)
+
+(The radio box in these shows Mother's first line throughout: an artefact of posing with the clock stepped, not a
+fault.)
+
+- `r2_01_south_to_cove`: over the Embankment at 31 m heading south. Reads as a hillside town of slate roofs; good.
+  But on the right a wide modern road with dashed centre lines curves past a row of identical pale three-storey
+  blocks that read as 1960s–70s council flats, with a modern white hatchback.
+- `r2_02_gutter_sentry`: on the Custom House gutter, the place the story calls "right above the table". The default
+  view looks east over the river: Borovsky is not in the picture, nor is the table. Bayard's Cove below is a flat,
+  even grey plane with a lamp, one gull and the *Brixham Lass*. No people, no setts readable at this distance.
+- `r2_03_dispatch_taken`: on the quay by the table. Close to, the Custom House has a lettered "H.M. CUSTOMS AND
+  EXCISE" board and panelled green doors (good). The setts are a regular brick-grid texture that reads as modern
+  block paving. A guard stands in the left foreground: chunky, low-poly, peaked cap, toothbrush moustache. The
+  dispatch is not visible in the gull's bill at this size (gull about 30 px). The prompt offers "E Set down
+  courier's dispatch", not where to take it. **The orders panel keeps Lunch as the active order (yellow ▸, 19 m)
+  with the dispatch in the bill; the marker leads to the chips, not the boat.**
+- `r2_04_wheelhouse`: on the *Dorothy May*. The Boat Float's dinghies are plain hull shapes with flat tops; they sit
+  on a water plane with no contact ring, wake or reflection. A red kiosk on the far quay (good).
+- `r2_05_intercept`, `r2_06_debrief`, `r2_07_review`: the best-made screens in the game. Two faults: the debrief's
+  foot has both "On to the review" and "Skip to the review", which do the same thing (`EndOfFile.tsx` `onward()`
+  when there is no epilogue); at 960×540 the review's four buttons wrap to two rows and the sticky foot hides all
+  but two lines of the score.
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 See the Numbers section.
