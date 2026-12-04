@@ -81,6 +81,26 @@ fault.)
   gables behind read. The junction in front is far wider and emptier than Duke Street and the Quay were. No people.
 - Free flight has the town's vehicles but, in these six views, not one pedestrian.
 
+### Free flight, batch B (run 4)
+
+- `r4_01_bayards_cove_ground`: at the water's edge below Bayard's Cove, looking down river along Southtown. The best
+  view in the set: colour-washed houses stepping up a wooded hill, plainly Dartmouth. The foreshore under them is a
+  uniform grey band with a sawtooth outline; no weed line, no steps, no boats drawn up.
+- `r4_02_bayards_cove_air`: Bayard's Cove from 13 m. A K6 kiosk and a striped barrier pole say "occupied town" in a
+  small way. The quay is a blank pale plane. **Pale blotches show through the water along the quay's foot** (also in
+  `r3_02b` and `r4_04`): the foreshore under shallow water reads as white stains.
+- `r4_03_kingswear_station_ground`: the spot chosen was water, so this is what a swimming gull sees by the Royal Dart
+  Hotel: the water at eye level is a blurred grey-brown smear with no ripple or reflection, against a flat cream wall
+  and a ribbed blue wall. A gull spends real time on the water (Mother has a line for it); this is its worst view.
+- `r4_04_kingswear_station_air`: Kingswear from 15 m: the Royal Dart Hotel, the covered pontoon, the Lower Ferry
+  float with a car and a figure. Reads. The station's canopy and the train are hidden behind the hotel from here.
+- `r4_05_higher_ferry_ground`: swimming off the Higher Ferry slip: ripples, a river boat, moored yachts as white
+  dashes, a hill of identical round tree crowns. Acceptable.
+- `r4_06_higher_ferry_air`: at 20 m over the slip the frame is half filled by a flat salmon-red plane (a roof) with
+  blotchy texture, and the road beside it carries large white arrows and hatching: a modern ferry-queue layout. **The
+  gull is not in the picture** (only the white landing ring on the roof): the chase camera was close against the roof.
+- Mother and the coach repeat in free flight: "Wind enough to kite…" was on screen in five of the twelve shots.
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 See the Numbers section.
