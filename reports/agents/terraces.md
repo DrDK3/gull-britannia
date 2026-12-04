@@ -1,6 +1,6 @@
 # Terraces agent: hillside terraces that step down the hill (backlog E-25)
 
-Branch `agent/terraces`. Status: drawing done and pictured; waiting on CI's budget suite (see the end).
+Branch `agent/terraces`. Status: done. CI run 47239304092 (commit 42d2546, the drawing change) passed: type check, lint, tests, build and every browser suite, budget included. Later commits touch only tests, pictures and this report.
 
 ## What changed
 
@@ -124,7 +124,7 @@ None is within 3 m of a perch (test). Within 40 m of a perch, item or guard's ro
 - Budget: measured locally with `tools/budget.cjs` at `s05_town_roofs_oblique`, balanced preset, before and after
   (same machine): 911 -> 932 draw calls (cap 1000), 8.07M -> 8.17M triangles (cap 8.8M); buildings 137.5k -> 152.9k
   triangles, roofscape (stacks, pots, aerials) 758k -> 835k; geometry 212 -> 222 MB. No cap raised. The other
-  capped views are left to CI's `budget` suite (see the end of this report for its result).
+  capped views: CI's `budget` suite passed on run 47239304092 (the jobs list API returned 502, so I have the run's conclusion, not each suite's figures).
 - A terrace whose street is level along it but falls across it keeps its tall back wall (E-24), by design.
 - Houses of one terrace now each take their own facade colour; a few red-brick or red-tiled ones stand out.
 - The steep pieces (14 outlines) and turned ones (279, mostly not terraces at all) are left whole.
