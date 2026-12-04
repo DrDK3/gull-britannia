@@ -510,6 +510,10 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
 ];
 
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */
+// handoff: (terraces) the points the wall pieces and banners are hung from, so src/render/fabric/terrace.ts leaves
+// the outlines they dress whole (a terrace cut into houses would move their windows and wall heights).
+export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS.map((a) => [a[2], a[3]] as const), ...BANNERS.map((b) => [b.e, b.n] as const)];
+
 const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 7.5, n: 69, facing: 285, width: 8 }];
 
 /** Flags on the College's parapet either side of the tower, and over the Guildhall. */

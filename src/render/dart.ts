@@ -2,7 +2,10 @@ import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
-import { treelessAt } from './layout67/plan'; // handoff: (layout)
+import { BUILDINGS_1967, treelessAt } from './layout67/plan'; // handoff: (layout)
+import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
+import { planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
+import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
@@ -589,6 +592,28 @@ export class DartScene {
    * added here is illustrative, not data: windows drawn by the material (some lit after dark), chimney stacks,
    * and painted-render wall colours like those of the Dartmouth and Kingswear waterfronts.
    */
+  /**
+   * Gull Britannia: (terraces, E-25) the houses a hillside terrace is drawn as, or undefined to draw the outline
+   * whole (src/render/fabric/terrace.ts). The parent's eaves are taken as streetFit would raise them.
+   */
+  private terraceOf(bData: DartFeatures['buildings'][number], num: number, surfaces: Surfaces, given: readonly { r: readonly (readonly [number, number])[] }[]): Terrace | undefined {
+    const ring = bData.r;
+    let area = 0;
+    for (let i = 0; i < ring.length; i++) area += ring[i]![0] * ring[(i + 1) % ring.length]![1] - ring[(i + 1) % ring.length]![0] * ring[i]![1];
+    const ccw = area >= 0;
+    const pts = ccw ? ring : [...ring].reverse();
+    const flags = bData.w ? (ccw ? [...bData.w] : [...bData.w].reverse().slice(1).concat([...bData.w].reverse()[0]!)) : [];
+    const eaves0 = bData.s ? (bData.e ?? bData.t) : bData.t;
+    const lift = fitBuilding({ ring: pts, b: bData.b, eaves: eaves0, t: bData.t, party: (i) => flags[i] === '1' }, surfaces).lift;
+    const t = planTerrace({ ...bData, k: num }, surfaces, {
+      landmark: (q) => !!landmarkFor(q) || notABuilding(q),
+      anchors: WALL_ANCHORS,
+      given: (b) => given.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1]),
+      eaves: eaves0 + lift,
+    });
+    return typeof t === 'string' ? undefined : t;
+  }
+
   private buildBuildings(f: DartFeatures): void {
     const tiles = new Map<string, { pos: number[]; nor: number[]; col: number[]; wall: number[]; gnd: number[]; face: number[] }>();
     // Colours are sRGB (painted render, stone; slate and tile roofs), converted to linear for lighting.
@@ -611,13 +636,24 @@ export class DartScene {
     const cover = buildingCover(f.buildings);
     const roadNet = this.roadNet;
     const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => this.groundAt(e, n) };
+    // Gull Britannia: (terraces, E-25) a terrace mapped as one long outline on a hill is drawn as houses that step down
+    // with the street (src/render/fabric/terrace.ts), each with its own number, base, eaves and gable, the ridge along
+    // the terrace. The list of buildings is not changed: the houses are drawn in their parent's place.
+    type Job = { bData: (typeof f.buildings)[number]; idx: number; num: number; house?: House; terrace?: Terrace };
+    const jobs: Job[] = [];
+    const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     f.buildings.forEach((bData, idx) => {
-      const ring = bData.r;
-      if (ring.length < 3) return;
-      if (cover.inside(idx)) return;
       // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
       // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).
       const num = bData.k ?? idx;
+      const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;
+      if (!terrace) jobs.push({ bData, idx, num });
+      else for (const house of terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
+    });
+    jobs.forEach(({ bData, idx, num, house, terrace }) => {
+      const ring = bData.r;
+      if (ring.length < 3) return;
+      if (cover.inside(idx)) return;
       // A landmark may correct the data's heights where photographs show them wrong (src/render/landmarks.ts).
       const spec = landmarkFor(ring);
       const hSpec = spec?.heights;
@@ -727,6 +763,12 @@ export class DartScene {
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
         if (cover.wallHidden(idx, p0, p1, Math.max(top0, top1))) return;
+        // Gull Britannia: (terraces) a party wall between two houses of a terrace: nothing on the lower side of it, and
+        // on the taller side only what shows above the neighbour's roof.
+        const next = house && edge >= 0 ? house.next[edge] : undefined;
+        if (next === 'hidden') return;
+        const below = typeof next === 'number' ? terrace!.houses[next]! : undefined;
+        const bottom = (q: [number, number], top: number) => (below ? Math.min(roofAt(below, q), top) : foot);
         const nx = (p1[1] - p0[1]) / len;
         const nz = (p1[0] - p0[0]) / len;
         const u0 = len < WINDOW_BAY_M ? (WINDOW_BAY_M - len) / 2 : -(len % WINDOW_BAY_M) / 2;
@@ -781,9 +823,12 @@ export class DartScene {
           const gB = (gb - datum) * storeyScale;
           // The ground's slope along the wall (storey units per m along it), so a window's whole width is tested.
           const slope = ub - ua > 1e-6 ? (gB - gA) / (ub - ua) : 0;
+          const fa0 = bottom(qa, ta);
+          const fb0 = bottom(qb, tb);
+          if (below && fa0 >= ta - 0.01 && fb0 >= tb - 0.01) continue;
           const quad: [number, number, number, number, number][] = [
-            [qa[0], foot, qa[1], ua, gA], [qb[0], foot, qb[1], ub, gB], [qb[0], tb, qb[1], ub, gB],
-            [qa[0], foot, qa[1], ua, gA], [qb[0], tb, qb[1], ub, gB], [qa[0], ta, qa[1], ua, gA],
+            [qa[0], fa0, qa[1], ua, gA], [qb[0], fb0, qb[1], ub, gB], [qb[0], tb, qb[1], ub, gB],
+            [qa[0], fa0, qa[1], ua, gA], [qb[0], tb, qb[1], ub, gB], [qa[0], ta, qa[1], ua, gA],
           ];
           for (const [x, y, z, u, g] of quad) {
             T.pos.push(x, y, -z);
@@ -896,7 +941,8 @@ export class DartScene {
           const span = Math.hypot(r1.p[0] - r0.p[0], r1.p[1] - r0.p[1]);
           if (!landmark || look?.shape === 'g') roofscape.ridge(r0.p, r1.p, b.t);
           if (span > 3 && !landmark) {
-            const ends = [r0, r1].filter((x, k) => party(x.edge) || (!flags.includes('1') && k === num % 2));
+            // Gull Britannia: (terraces) one stack on each party wall, on the taller house (src/render/fabric/terrace.ts).
+            const ends = [r0, r1].filter((x, k) => (house ? house.stack[x.edge] : party(x.edge) || (!flags.includes('1') && k === num % 2)));
             for (const x of ends) {
               const other = x === r0 ? r1 : r0;
               const inward: [number, number] = [(other.p[0] - x.p[0]) / span, (other.p[1] - x.p[1]) / span];
