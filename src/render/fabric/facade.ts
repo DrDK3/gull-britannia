@@ -213,7 +213,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             bumpH = fract(vBWorld.y * 4.2) * 0.7 + 0.25 * step(0.9, fract(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(vBWorld.y * 4.2) * 0.5)) + 0.15 * bNoise(vBWorld.xz * 9.0);
             bumpK = vec3(1.0, 25.0, 220.0);
           } else if (vWall.z > 0.0) {
-            float fin = floor(vFace.x + 0.5);
+            float fin = vWall.y < -2.0 * ${S} ? 2.0 : floor(vFace.x + 0.5); // Gull Britannia: the retaining wall under a house (below)
             bool rub = fin > 1.5 && fin < 2.5;
             bool rough = fin > 0.5 && fin < 1.5;
             vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
@@ -238,6 +238,15 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           // Quantised: a hash of an interpolated value would differ pixel to pixel.
           float seed = floor(fract(vWall.w) * 100.0 + 0.5);
           float storeyY = vWall.y;
+          // Gull Britannia: more than two floors below the ground floor, a wall is no longer the house but what it
+          // stands on: a retaining wall of local rubble with no windows. On a steep street a house's wall is carried
+          // down to the lowest ground round it (streetFit.ts); with windows all the way down, a house above Crowthers
+          // Hill read as a seven-storey block.
+          bool underWall = storeyY < -2.0 * ${S};
+          if (underWall) {
+            fin = 2.0;
+            diffuseColor.rgb = vec3(0.152, 0.136, 0.113) * (0.9 + 0.2 * fract(seed * 0.13));
+          }
           float cv = storeyY / ${S};
           float storey = floor(cv);
           float fv = fract(cv);
@@ -351,7 +360,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float sill = (storey + r.z) * ${S};
             float gL = vGround.x + vGround.y * ((bay + r.x) * ${B} - vWall.x);
             float gR = vGround.x + vGround.y * ((bay + r.y) * ${B} - vWall.x);
-            float ok = gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
+            float ok = (underWall ? 0.0 : 1.0) * gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
             float outerA = (r.y - r.x) * (r.w - r.z);
             float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fw, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
             float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
