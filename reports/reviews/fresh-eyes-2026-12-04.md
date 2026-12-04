@@ -165,6 +165,21 @@ fault.)
   red-brick block, palms. The float's wake is a broad pale smear. One of the better views.
 - (h2_05, the river at the Higher Ferry, not kept: water and moored yachts, nothing new.)
 
+### On the pavement (run 7, first person, default preset)
+
+- `r7_01_embankment_bandstand_ground`: on the North Embankment road, looking at the bandstand. Deckchairs in stripes,
+  flower beds, palms, the bandstand's dome: the right furniture for a resort in 1967. The lower half of the frame is
+  an untextured grey road and the first-person bill is a smooth yellow cone (a banana). No one is in the gardens, on
+  the deckchairs or on the pavement on a June afternoon.
+- `r7_02_boatfloat_north_ground`: swimming in the Boat Float (the point was water). The best close view in the set:
+  clinker-free but well-shaped hulls with sheer and rubbing strakes, real reflections in the water, the stone wall and
+  railings. One boat's cabin is a plain tan box.
+- `r7_03_kingswear_platform_ground`: at (60, 70), which the HUD calls Kingswear Station, the gull stands on a roof or
+  bank 8 m up. **Large dark blue-black triangles lie across the road and the pavement** in front of a long, plain
+  white wall of identical windows. I cannot tell from the picture whether they are a roof seen edge-on, shadow, or
+  broken ground; whichever, they look broken. The station is not in view from the place named for it.
+- (r7_04 not kept: the river again.)
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 | Measure | Value |
