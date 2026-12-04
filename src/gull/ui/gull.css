@@ -216,14 +216,32 @@ body,
   font-size: 1em;
 }
 
+/*
+ * On a card that scrolls as a whole (the title, the pause menu), the prompts sit on a plate of their own under the card,
+ * which is made shorter to leave them room: they never cover the control that has the focus.
+ */
 .gb-card > .gb-padhints {
-  position: sticky;
-  bottom: 0;
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  justify-content: center;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--paper-edge);
+  z-index: 11;
 }
 
-/* A control scrolled into view stops clear of the prompts' strip, and its ring clear of the edge. */
+.gb-pad .gb-overlay {
+  padding-bottom: calc(16px + 3.7rem);
+}
+
 .gb-pad .gb-card {
-  scroll-padding-block: 12px 7.5em;
+  max-height: calc(100vh - 32px - 3.7rem);
+  scroll-padding-block: 12px;
 }
 
 .gb-pad .gb-sheet-body,
@@ -233,8 +251,15 @@ body,
 
 .gb-sheet > .gb-padhints {
   position: static;
+  transform: none;
+  width: auto;
+  max-width: none;
+  justify-content: flex-start;
   margin: 0;
   padding: 6px 32px 14px;
+  border: 0;
+  border-top: 1px dashed var(--paper-edge);
+  z-index: auto;
 }
 
 .gb-sheet-foot .gb-padhints {

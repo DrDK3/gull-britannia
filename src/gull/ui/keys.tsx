@@ -91,7 +91,7 @@ export function PadHints({ back = true, adjust = false }: { back?: boolean; adju
         </span>
       )}
       <span>
-        <kbd className="gb-key">{MENU_MOVE_LABEL}</kbd> move{adjust ? '; left and right change a setting' : ''}
+        <kbd className="gb-key">{MENU_MOVE_LABEL}</kbd> {adjust ? 'move, and change a setting' : 'move'}
       </span>
       <span>
         <kbd className="gb-key">{MENU_SCROLL_LABEL}</kbd> scroll
