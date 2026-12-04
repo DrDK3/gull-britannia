@@ -118,6 +118,63 @@ fault.)
   dark-grey plane (the mud): no sheen, puddles, weed, chains, or boats on their sides in view. The gull stands on a
   thin white line. Another unattributed bubble: "Gentlemen. No. 4 Section. Thirty-first of thirty-one."
 
+### Files 4 to 6 (run 6)
+
+- `r6_01_m4_dusk_opening`: File 4, "21.26", dusk at Sandquay. The sky is a bright blue with sunlit clouds; only the
+  roof is darker. It does not read as dusk. S-197, the reason for the file, is not identifiable from the opening: a
+  long thin jetty with a box on it and the yellow marker. The flat roof in the foreground crawls with a fine noisy
+  check (also on the slate in `r5_01`, `r6_02`, and the red roof in `r6_03`).
+- `r6_02_m5_opening`: File 5, 06.44, mist. Floating bridge No. 7 with its cabin, ramps and the black staff car aboard:
+  the most period-true thing in the set, and the mist suits it. The roof ridge in the foreground is a coarse black and
+  grey speckle that dominates the lower half of the frame.
+- `r6_03_m5_approach`: over the hotel's red hipped roof towards the ferry. The roof's texture is a dense, noisy red
+  speckle; the approach road beyond has broad modern white lane markings in sweeping curves.
+- `r6_04_m6_night_opening`: File 6, 22.45. Lit windows across the town: good. The sky at the top of the frame is still
+  a mid-blue. The flat roof at the gull's feet is speckled with warm tan dots in a grid, which reads as noise. The
+  file opens with "ALERT: SEARCHING" already on the clock plate, and the first order is 724 m away.
+- `r6_05_m6_approach`: the Colonel's block and the College lit at night: atmospheric. The ground between is a dark,
+  noisy speckle. Coach and Mother say the same thing at once, in two plates ("After dark, fly low. Against the water
+  you are nothing…" / "Against the sky you are a shape. Against the water you are nothing. Be nothing.").
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
-See the Numbers section.
+| Measure | Value |
+| --- | --- |
+| Hands off, view level | 7.2 m/s (26 km/h), sinking 0.72 m/s, 10:1 |
+| Best glide | 11.4:1 at 10.5 m/s, view 5° down |
+| Stall speed / cruise the HUD names / flap top speed / dive top | 6.2 / 13 / 18.3 / 32 m/s |
+| 180° turn at 13 m/s, flapping | 2.2–2.4 s, radius 11 m, 65° bank, ends at 18 m/s |
+| 180° turn gliding from 8 / 13 / 20 / 28 m/s | 1.9 / 2.1 / 2.35 / 2.4 s; radius 4 / 6.5 / 12 / 17.5 m |
+| Climb flapping for height / flapping for speed, view 20° up | 4.1 / 5.9 m/s |
+| Stall (pulled up hard, no flap) | recovers 0.8 s after levelling, loses 9.4 m |
+| Brake 15 → 4.5 m/s | 1.1 s, 10 m |
+| Take-off, still air | 3.2 m after 1 s, 5.9 m after 2 s |
+| Swoop, 45° dive 2 s then zoom | loses 29 m, regains 21 m (73%) |
+| Crossing the river at the Lower Ferry (about 310 m) | 43 s hands off, 24 s at the HUD's cruise, 17 s flapping flat out |
+| Nest to Bayard's Cove (about 240 m) | 33 s hands off, 18 s at cruise, 13 s flapping |
+
+File 1 flown by the scripted player (`tests/gull/m1pilot.ts`, scratch logger, deleted): the unseen route takes
+115 s on the real town (gutter at 43 s, a 7 s window at the river wall, snatched at 62 s, delivered at 101 s, chip at
+111 s); the tea route 96 s, **with two tumbles on the real town and none on the stand-in**. The courier's clock is
+600 s. A stranger has five times what an expert needs, which is right for a first file.
+
+Judgement. The numbers are a faithful herring gull and a sensible point mass. Against arcade birds (the eagle in
+*Assassin's Creed*, the birds of *Flock!* and *Aery*, the gull in *Untitled Goose Game*'s cousin genre) the gap is the
+resting state: let go and this gull slows to 26 km/h, a whisker above its stall, and sinks; to hold height the
+player must keep a second key down, and speed and height are on two different flap keys (W and Space) while look is
+on the mouse. Arcade birds hold a comfortable cruise hands off and give one "flap" verb. The turn (2.2 s for 180°)
+is real-bird slow; arcade birds turn in about 1–1.5 s at cruise. A stall costs 9 m, which near the roofs of a town is
+a tumble. The model is good; the defaults ask a lot of a stranger's left hand. 17 actions have keys in play (look,
+W, S, A, D, Space, Shift, R, T, Q, E, F, G, Y, C, and the app keys).
+
+### The first minute, counted
+
+| Measure | Value |
+| --- | --- |
+| Clicks from the title to flying | 3 (File 1, Begin operation, Click to fly or Keyboard only) |
+| Time from Begin operation to the Ready gate | 1.1 s here (shots log); load to the title 20–30 s on this shared machine |
+| Words before the player may act | title card about 120 (most of it the five locked files); briefing 87 (full dossier 260 more); Ready gate 41 |
+| Plates on screen at the first second of play | 7 (status, wind, courier clock, orders, prompt, radio, V/L hints) |
+| Tutorial prompts in File 1 | take off, steer, flap, land, look, tag, snatch. Not taught by a prompt: poop, eat, brake, dive, the long call |
+| Briefings, short and orders | 87 to 93 words each file; full dossiers 224 to 279 words |
+| Radio lines | 276 in all; none over 140 characters; 12 over 120; longest 131 (`m4.start`) |
