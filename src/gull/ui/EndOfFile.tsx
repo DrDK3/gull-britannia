@@ -18,6 +18,7 @@ import { fmtTime } from '../game/mission';
 import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
+import { PadHints } from './keys';
 import { FeedbackLink, ShareRow } from './Share';
 
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
@@ -34,7 +35,10 @@ function Sheet({ label, className = '', onClose, body, foot }: { label: string; 
         <div className="gb-sheet-body" id={id} tabIndex={0} role="group" aria-label={label}>
           {body}
         </div>
-        <div className="gb-actions gb-sheet-foot">{foot}</div>
+        <div className="gb-actions gb-sheet-foot">
+          {foot}
+          <PadHints back={!!onClose} />
+        </div>
       </div>
     </div>
   );

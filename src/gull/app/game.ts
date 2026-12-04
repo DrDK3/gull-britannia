@@ -46,7 +46,7 @@ import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
-import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile } from './input';
+import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
@@ -177,6 +177,8 @@ export interface GameState {
   msg: MessageView;
   /** Goes up whenever the labels of bindings change, so that they are drawn again. */
   bindingsRev: number;
+  /** The device used last: the cards show the pad's prompts and focus ring when it is 'pad'. */
+  device: Device;
   /** Which page the pause menu opens on. */
   pauseTab: PauseTab;
   overlays: GuardOverlay[];
@@ -196,6 +198,21 @@ export interface GameState {
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
 const ACTION_TABLE: Record<string, ActionInfo> = ACTIONS;
+
+/** What waits for a pad button on the remapping screen. */
+export interface PadListener {
+  down(code: string): void;
+  up(code: string): void;
+  tick(dt: number): void;
+}
+
+/** The pad on the cards (ui/padNav.ts). */
+export interface PadMenuDriver {
+  /** A pad button went down while the gull is not flying (and the Menu button was not taken by the gate). */
+  press(code: string): void;
+  /** Once a poll while not flying: the pad as it is, the buttons down, and seconds since the last poll. */
+  poll(pad: PadLike, codes: readonly string[], dt: number): void;
+}
 
 export class GullGame {
   view?: GullScene;
@@ -284,8 +301,19 @@ export class GullGame {
   /** Gamepad buttons down at the last poll, and the sticks. */
   private readonly padDown = new Set<string>();
   private padLook = { x: 0, y: 0 };
-  /** The remapping screen is waiting for a pad button: the next one pressed goes here, not to the game. */
-  padCapture?: (code: string) => void;
+  /**
+   * A gamepad has been connected this visit (the gamepadconnected event). Until then nothing polls for one: no cost
+   * without a pad. When the poll last ran (ms), for its `dt`.
+   */
+  private padSeen = false;
+  private padPolledAt = 0;
+  /**
+   * The remapping screen is waiting for a pad button: buttons that go down (and up) from the next poll on go here, not
+   * to the game or the cards, with the time between polls (ui/Remap.tsx decides with padMenu.ts's ListenGuard).
+   */
+  padListen?: PadListener;
+  /** The cards and menus driven by the pad (ui/padNav.ts): handed the pad on every poll while the gull is not flying. */
+  padMenu?: PadMenuDriver;
   /** Trackpad profile: where the pointer is on the picture (fractions of the half-size from the middle; up positive). */
   private pointer?: { x: number; y: number };
   /** HUD elements pinned to things in the world (guards' labels, speech, ON TARGET): the UI registers them here. */
@@ -314,6 +342,7 @@ export class GullGame {
       tension: 0,
       msg: this.messages.view,
       bindingsRev: 0,
+      device: 'keys',
       pauseTab: 'orders',
       overlays: [],
       saved: loadProgress(),
@@ -662,7 +691,7 @@ export class GullGame {
     // Prompts name the arrow keys, and keys rather than mouse buttons, when the mouse is not in use.
     this.input.profile = mode;
     if (mode === 'pad') this.input.device = 'pad';
-    this.publish({ bindingsRev: this.st.bindingsRev + 1 });
+    this.publish({ bindingsRev: this.st.bindingsRev + 1, device: this.input.device });
     if (mode !== this.st.inputMode) this.publish({ inputMode: mode });
     if (mode !== 'mouse') {
       this.enterFlying();
@@ -843,6 +872,8 @@ export class GullGame {
       // Dispatch by kind (actions.ts): the map says which actions this key is bound to, and fires each once per press.
       this.pressed(code);
     });
+    // The pad is polled only once one has been connected (no cost without one).
+    window.addEventListener('gamepadconnected', () => this.padConnected());
     window.addEventListener('keyup', (ev) => {
       this.arrows.delete(ev.code);
       this.input.release(ev.code);
@@ -864,14 +895,26 @@ export class GullGame {
   private pressed(code: string): void {
     const was = this.input.device;
     for (const id of this.input.press(code)) this.fire(id);
-    if (this.input.device !== was) this.publish({ bindingsRev: this.st.bindingsRev + 1 });
+    if (this.input.device !== was) this.publish({ bindingsRev: this.st.bindingsRev + 1, device: this.input.device });
+  }
+
+  /** The device used last changed outside play (a key or a click on a card, a pad button): relabel the prompts. */
+  setDevice(d: Device): void {
+    if (this.input.device === d && this.st.device === d) return;
+    this.input.device = d;
+    this.publish({ bindingsRev: this.st.bindingsRev + 1, device: d });
   }
 
   /**
-   * Read the first gamepad (the Gamepad API is polled, once a frame). Its buttons are pressed and released through the
-   * input map like keys; A or Menu at the Ready gate takes control with the pad; Menu in the pause menu resumes.
+   * Read the first gamepad (the Gamepad API is polled, once a frame, and between frames by a timer while frames are
+   * slow or stopped), once one has been connected. In flight its buttons are pressed and released through the input
+   * map like keys. Otherwise: Menu at the Ready gate takes control with the pad, Menu in the pause menu resumes; the
+   * remapping screen takes the buttons while it waits for one; everything else goes to the cards (padMenu).
    */
-  private pollPad(): void {
+  private pollPad(now = performance.now()): void {
+    if (!this.padSeen) return;
+    const dt = Math.max(0, Math.min(0.25, (now - this.padPolledAt) / 1000));
+    this.padPolledAt = now;
     const list = typeof navigator !== 'undefined' && navigator.getGamepads ? [...navigator.getGamepads()] : [];
     const pad = list.find((p) => p?.connected && p.mapping === 'standard') ?? list.find((p) => p?.connected);
     if (!pad) {
@@ -882,37 +925,57 @@ export class GullGame {
     }
     const r = readPad(pad);
     const { down, up } = padChanges(this.padDown, r.codes);
+    // A wait that began during this poll (the A that pressed "change") takes only buttons pressed after it.
+    const listen = this.padListen;
     for (const c of up) {
       this.padDown.delete(c);
       this.input.release(c);
+      if (listen && this.padListen === listen) listen.up(c);
     }
     for (const c of down) {
       this.padDown.add(c);
-      this.padPressed(c);
+      if (listen && this.padListen === listen) {
+        this.setDevice('pad');
+        listen.down(c);
+      } else this.padPressed(c);
     }
-    this.padLook = { x: r.x, y: r.y };
-    if ((r.x || r.y) && this.input.device !== 'pad' && this.st.gate === 'flying') {
-      this.input.device = 'pad';
-      this.publish({ bindingsRev: this.st.bindingsRev + 1 });
-    }
+    if (listen && this.padListen === listen) listen.tick(dt);
+    const flying = this.st.screen === 'playing' && this.st.gate === 'flying';
+    this.padLook = flying ? { x: r.x, y: r.y } : { x: 0, y: 0 };
+    if ((r.x || r.y) && this.input.device !== 'pad' && flying) this.setDevice('pad');
+    if (!flying && !this.padListen && this.st.screen !== 'loading') this.padMenu?.poll(pad, r.codes, dt);
   }
 
   private padPressed(code: string): void {
-    if (this.padCapture) {
-      const give = this.padCapture;
-      this.padCapture = undefined;
-      give(code);
-      return;
-    }
-    if (this.st.screen !== 'playing') return;
     const on = this.input.actionsOn(code);
-    if (this.st.gate === 'flying') {
+    if (this.st.screen === 'playing' && this.st.gate === 'flying') {
       this.pressed(code);
       return;
     }
+    if (this.st.screen === 'loading') return;
     this.input.press(code);
-    if (this.st.gate === 'ready' && (code === 'Pad0' || on.includes('pause'))) this.begin('pad');
-    else if (this.st.gate === 'paused' && on.includes('pause')) this.resume();
+    this.setDevice('pad');
+    if (this.st.screen === 'playing' && !this.st.contextLost) {
+      if (this.st.gate === 'ready' && on.includes('pause')) return this.begin('pad');
+      if (this.st.gate === 'paused' && on.includes('pause')) return this.resume();
+    }
+    if (this.padMenu) this.padMenu.press(code);
+    else if (this.st.screen === 'playing' && this.st.gate === 'ready' && code === 'Pad0') this.begin('pad');
+  }
+
+  /**
+   * A gamepad was connected: from now on it is polled once a frame, and by a timer at about 30 Hz whenever no frame
+   * has polled it for a while (frames are slow on a software renderer, and stopped on the error card), so the cards
+   * answer the pad between frames. Never on the loading screen.
+   */
+  private padConnected(): void {
+    if (this.padSeen) return;
+    this.padSeen = true;
+    this.padPolledAt = performance.now();
+    window.setInterval(() => {
+      const now = performance.now();
+      if (this.st.screen !== 'loading' && now - this.padPolledAt > 30) this.pollPad(now);
+    }, 33);
   }
 
   // ------------------------------------------------------------------ remapping (Settings, Controls)

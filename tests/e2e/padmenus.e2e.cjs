@@ -1,0 +1,360 @@
+// End-to-end: the whole game with a gamepad alone. A fake pad in the standard mapping (navigator.getGamepads is
+// replaced in the page, and gamepadconnected is dispatched) drives every step; the suite sends no key and no mouse
+// event, and checks that none reached the page (a listener counts trusted keyboard, mouse and pointer events).
+//
+//  p1. No pad, no cost: before gamepadconnected nothing asks for a gamepad.
+//  p2. Title: the focus is on File 1 with a visible ring (3:1 or better against the card) and the pad's prompt line;
+//      the D-pad moves it, the credits open with A, scroll with the right stick and close with B.
+//  p3. File 1's briefing: A opens the full dossier, the right stick scrolls it, A on Begin goes to the Ready gate.
+//  p4. Ready gate: B does nothing there (as Escape); A takes control with the pad.
+//  p5. Pause (Menu) → the Settings page → a slider and a choice changed with left and right → B to the Ready gate
+//      → A flies again; Menu pauses and Menu resumes.
+//  p6. The end of File 1 (finished for the test, as a11yends does): intercept → debrief → review, each with A; the
+//      share card saved with A; Form 7G opened with A and closed with B; B on the review goes to the title, where
+//      File 2 is now open and the D-pad reaches it.
+//  p7. The remapping screen: A on a pad binding waits (that A is not taken); a tap of B leaves it as it was; another
+//      button binds; holding B binds B.
+//  p8. A real key press hands the prompts back to the keyboard (sent last, after every no-key check).
+//
+// At every step: an element has the focus, it is inside the card on top, it has a ring, and no key or mouse event
+// has been sent. Only File 1 is built.
+//
+//   node tests/e2e/padmenus.e2e.cjs <url>
+const { launch, watchShaders, tally, waitFor, waitScreen, waitGate, sheetIs, drawn } = require('./lib.cjs');
+
+const url = process.argv[2] || 'http://127.0.0.1:4173/';
+const { check, finish } = tally();
+
+const A = 0;
+const B = 1;
+const X = 2;
+const MENU = 9;
+const UP = 12;
+const DOWN = 13;
+const LEFT = 14;
+const RIGHT = 15;
+
+(async () => {
+  const t0 = Date.now();
+  const browser = await launch();
+  const context = await browser.newContext({ viewport: { width: 800, height: 450 } });
+  // The fake pad and the input counter, before the game's own scripts run.
+  await context.addInitScript(() => {
+    const pad = { id: 'Test pad (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+    window.__pad = pad;
+    window.__padAsked = 0;
+    navigator.getGamepads = () => {
+      window.__padAsked++;
+      return [pad, null, null, null];
+    };
+    window.__inputs = { keys: 0, mouse: 0, what: [] };
+    const count = (kind) => (e) => {
+      if (!e.isTrusted) return;
+      window.__inputs[kind]++;
+      window.__inputs.what.push(e.type);
+    };
+    for (const t of ['keydown', 'keyup', 'keypress']) window.addEventListener(t, count('keys'), true);
+    for (const t of ['mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup', 'wheel', 'contextmenu']) window.addEventListener(t, count('mouse'), true);
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  watchShaders(page, errors);
+  await page.goto(url);
+  await page.waitForFunction(() => ['title', 'error'].includes(window.__gull?.game.state.screen), null, { timeout: 360000, polling: 100 });
+  await drawn(page, 2);
+
+  // ------------------------------------------------------------------ helpers
+  const setButton = (i, on) =>
+    page.evaluate(
+      ([i, on]) => {
+        const b = window.__pad.buttons[i];
+        b.pressed = on;
+        b.value = on ? 1 : 0;
+        window.__pad.timestamp++;
+      },
+      [i, on],
+    );
+  const setAxis = (i, v) => page.evaluate(([i, v]) => (window.__pad.axes[i] = v), [i, v]);
+  /** Until the game has polled the pad once after now (the poll handles what it read before it returns). */
+  const polled = async () => {
+    const t = await page.evaluate(() => performance.now());
+    return waitFor(page, (at) => window.__gull.game.padPolledAt > at, t, 60000, 15);
+  };
+  const tap = async (i) => {
+    await setButton(i, true);
+    await polled();
+    await setButton(i, false);
+    await polled();
+  };
+  /** What has the focus, whether it is on the card on top with a ring, and what input has reached the page. */
+  const focus = () =>
+    page.evaluate(() => {
+      const shown = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      };
+      const top = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [data-pad-layer]')].filter(shown).pop();
+      const a = document.activeElement;
+      const cs = a ? getComputedStyle(a) : undefined;
+      const rgb = (c) => (c.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+      const lum = ([r, g, b]) => {
+        const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      // What the ring is seen against: the nearest background behind the control's parent that is not see-through.
+      let bg = [255, 255, 255];
+      for (let e = a?.parentElement; e; e = e.parentElement) {
+        const c = getComputedStyle(e).backgroundColor;
+        const alpha = (c.match(/[\d.]+/g) || [])[3];
+        if (c !== 'transparent' && !(alpha !== undefined && +alpha < 0.5)) {
+          bg = rgb(c);
+          break;
+        }
+      }
+      const ringContrast = cs ? (Math.max(lum(rgb(cs.outlineColor)), lum(bg)) + 0.05) / (Math.min(lum(rgb(cs.outlineColor)), lum(bg)) + 0.05) : 0;
+      const name = a ? a.getAttribute('data-remap') || a.getAttribute('aria-label') || a.closest('label')?.textContent?.trim() || a.textContent.trim() : '';
+      const g = window.__gull.game;
+      return {
+        name: name.replace(/\s+/g, ' ').slice(0, 80),
+        inTop: !!top && !!a && a !== top && a !== document.body && top.contains(a),
+        ring: !!cs && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 3,
+        ringContrast: +ringContrast.toFixed(2),
+        hints: !!top?.querySelector('[data-pad-hints]'),
+        hintText: top?.querySelector('[data-pad-hints]')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+        keys: window.__inputs.keys,
+        mouse: window.__inputs.mouse,
+        screen: g.state.screen,
+        gate: g.state.gate,
+        device: g.state.device,
+      };
+    });
+  /** The check made at every step: focus on the top card, visible, and nothing from the keyboard or mouse. */
+  const ok = async (step) => {
+    const f = await focus();
+    check(`${step}: the focus is on the card on top, with a ring, and no key or mouse event was sent`, f.inTop && f.ring && f.keys === 0 && f.mouse === 0, `${f.name} | inTop ${f.inTop} ring ${f.ring} (${f.ringContrast}:1) keys ${f.keys} mouse ${f.mouse}`);
+    return f;
+  };
+  /** Press a direction until the focus is on something whose name matches. */
+  const focusTo = async (re, dir, max = 14) => {
+    const trail = [];
+    for (let i = 0; i <= max; i++) {
+      const f = await focus();
+      trail.push(f.name.slice(0, 30));
+      if (re.test(f.name)) return f;
+      if (i < max) await tap(dir);
+    }
+    // Where the focus went instead, so that a failure on CI says something.
+    console.log(`  (looking for ${re} with button ${dir}, the focus went: ${trail.join(' > ')})`);
+    return false;
+  };
+  const state = (fn) => page.evaluate(fn);
+  const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
+  const tabNow = () => state(() => document.querySelector('.gb-settings')?.dataset.tab);
+  /** With the focus on a settings tab: left or right along the tabs until `id` is chosen. */
+  const toTab = async (id) => {
+    for (let i = 0; i < 8; i++) {
+      const now = await tabNow();
+      if (now === id) return true;
+      await tap(TABS.indexOf(now) < TABS.indexOf(id) ? RIGHT : LEFT);
+    }
+    return (await tabNow()) === id;
+  };
+
+  // ------------------------------------------------------------------ p1. no pad, no cost
+  const asked = await state(() => ({ asked: window.__padAsked, seen: window.__gull.game.padSeen }));
+  check('p1. before a pad is connected, nothing asks for one', asked.asked === 0 && asked.seen === false, JSON.stringify(asked));
+  await page.evaluate(() => window.dispatchEvent(new Event('gamepadconnected')));
+  await polled();
+  check('p1. once connected, the pad is polled', (await state(() => window.__padAsked)) > 0);
+
+  // ------------------------------------------------------------------ p2. the title
+  let f = await focus();
+  check('p2. title: File 1 has the focus when it opens', /File 1/.test(f.name), f.name);
+  await tap(DOWN);
+  f = await ok('p2. title, D-pad down');
+  check('p2. title: down moves on from File 1, and the pad was used last', !/File 1/.test(f.name) && f.device === 'pad', `${f.name} (${f.device})`);
+  check('p2. title: the pad’s prompt line names its buttons', f.hints && /A choose/.test(f.hintText) && /D-pad move/.test(f.hintText), f.hintText);
+  check('p2. title: the focus ring has 3:1 or more against the card', f.ringContrast >= 3, `${f.ringContrast}:1`);
+  await tap(UP);
+  f = await ok('p2. title, D-pad up');
+  check('p2. title: up comes back to File 1', /File 1/.test(f.name), f.name);
+  // Credits: A opens, the right stick scrolls, B closes.
+  check('p2. the D-pad reaches Credits', !!(await focusTo(/^Credits/, DOWN)));
+  await tap(A);
+  await ok('p2. credits');
+  const top0 = await state(() => document.querySelector('.gb-card').scrollTop);
+  await setAxis(3, 1);
+  for (let i = 0; i < 4; i++) await polled();
+  await setAxis(3, 0);
+  await polled();
+  const top1 = await state(() => document.querySelector('.gb-card').scrollTop);
+  check('p2. credits: the right stick scrolls the card', top1 > top0, `${top0} → ${top1}`);
+  await tap(B);
+  f = await ok('p2. credits closed with B');
+  check('p2. B goes back to the title’s menu', /Free flight|File|Credits|Operations/.test(f.name) && (await state(() => !!document.querySelector('.gb-menu') && !document.querySelector('.gb-credits-full'))), f.name);
+  check('p2. the D-pad reaches File 1 again', !!(await focusTo(/File 1/, UP)));
+  await tap(A);
+
+  // ------------------------------------------------------------------ p3. File 1's briefing
+  check('p3. A on File 1 opens its briefing', await waitScreen(page, 'briefing', 30000));
+  f = await ok('p3. briefing');
+  check('p3. briefing: Begin has the focus, and the prompt line is there', /Begin operation/.test(f.name) && f.hints, `${f.name} | ${f.hintText}`);
+  check('p3. briefing: the D-pad reaches Read full dossier', !!(await focusTo(/Read full dossier/, UP)));
+  await tap(A);
+  check('p3. A opens the full dossier', await waitFor(page, () => !!document.querySelector('.gb-brief-full'), null, 15000));
+  await ok('p3. full dossier');
+  const b0 = await state(() => document.querySelector('.gb-sheet-body').scrollTop);
+  await setAxis(3, 1);
+  for (let i = 0; i < 4; i++) await polled();
+  await setAxis(3, 0);
+  await polled();
+  const b1 = await state(() => document.querySelector('.gb-sheet-body').scrollTop);
+  check('p3. the right stick scrolls the dossier', b1 > b0, `${b0} → ${b1}`);
+  check('p3. the D-pad reaches Begin operation', !!(await focusTo(/Begin operation/, DOWN)));
+  await tap(A);
+
+  // ------------------------------------------------------------------ p4. the Ready gate
+  check('p4. A on Begin goes to the Ready gate', await waitGate(page, 'ready', 60000));
+  f = await ok('p4. Ready gate');
+  check('p4. Ready gate: the fly button has the focus, the prompt line has no Back', /Click to fly/.test(f.name) && f.hints && !/go back/.test(f.hintText), `${f.name} | ${f.hintText}`);
+  check('p4. Ready gate: the focus ring has 3:1 or more against the plate', f.ringContrast >= 3, `${f.ringContrast}:1`);
+  await tap(B);
+  check('p4. B at the Ready gate does nothing (as Escape)', (await state(() => window.__gull.game.state.gate)) === 'ready');
+  await tap(A);
+  check('p4. A takes control with the pad', await waitGate(page, 'flying', 20000));
+  check('p4. flying with the pad profile', (await state(() => window.__gull.game.state.inputMode)) === 'pad');
+
+  // ------------------------------------------------------------------ p5. pause, settings
+  await tap(MENU);
+  check('p5. Menu pauses', await waitGate(page, 'paused', 20000));
+  f = await ok('p5. pause menu');
+  check('p5. pause: Resume has the focus', /Resume/.test(f.name), f.name);
+  check('p5. the D-pad reaches the notebook’s tabs', !!(await focusTo(/^Orders$/, DOWN)));
+  await focusTo(/^Settings$/, RIGHT, 4);
+  check('p5. right along the tabs opens the Settings page', (await state(() => window.__gull.game.state.pauseTab)) === 'settings');
+  await ok('p5. Settings page');
+  // Down into the settings' own tabs, along them to Sound, down to the master volume, and right.
+  check('p5. the D-pad reaches the settings’ tabs', !!(await focusTo(/^(Controls|Camera and comfort|Display|Sound|Accessibility|Assists)$/, DOWN, 3)));
+  check('p5. left and right choose the Sound tab', await toTab('sound'));
+  check('p5. the D-pad reaches Master volume', !!(await focusTo(/^Master volume/, DOWN, 3)));
+  await ok('p5. a slider');
+  const vol0 = await state(() => window.__gull.game.state.settings.master);
+  await tap(RIGHT);
+  await tap(LEFT);
+  await tap(LEFT);
+  const vol1 = await state(() => window.__gull.game.state.settings.master);
+  check('p5. right then left twice moves the slider one step down', Math.abs(vol1 - Math.max(0, vol0 - 0.05)) < 1e-6, `${vol0} → ${vol1}`);
+  check('p5. up from the slider goes back to the tabs', !!(await focusTo(/^Sound$/, UP, 3)));
+  await tap(RIGHT);
+  check('p5. right chooses Accessibility', (await state(() => document.querySelector('.gb-settings')?.dataset.tab)) === 'access');
+  check('p5. the D-pad reaches Subtitle background', !!(await focusTo(/^Subtitle background/, DOWN, 5)));
+  await ok('p5. a choice');
+  const bg0 = await state(() => window.__gull.game.state.settings.subtitleBg);
+  await tap(RIGHT);
+  const bg1 = await state(() => window.__gull.game.state.settings.subtitleBg);
+  check('p5. right changes the subtitle background', bg0 !== bg1, `${bg0} → ${bg1}`);
+  await tap(A);
+  const bg2 = await state(() => window.__gull.game.state.settings.subtitleBg);
+  check('p5. A moves the choice on again', bg2 !== bg1, `${bg1} → ${bg2}`);
+  await tap(B);
+  check('p5. B in the pause menu goes back to the Ready gate (as Escape)', await waitGate(page, 'ready', 20000));
+  await ok('p5. Ready gate again');
+  await tap(A);
+  check('p5. A flies again', await waitGate(page, 'flying', 20000));
+  await tap(MENU);
+  await waitGate(page, 'paused', 20000);
+  await tap(MENU);
+  check('p5. Menu pauses and Menu resumes', await waitGate(page, 'flying', 20000));
+
+  // ------------------------------------------------------------------ p6. the end of the file
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.frozen = true;
+    const m = g.mission;
+    m.skipTutorial();
+    m.delivered = true;
+    m.lunchDone = true;
+    for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60);
+    g.frozen = false;
+  });
+  check('p6. the end of the file comes up', await waitScreen(page, 'results', 30000));
+  for (const kind of ['intercept', 'debrief']) {
+    check(`p6. the ${kind}`, await sheetIs(page, kind));
+    f = await ok(`p6. ${kind}`);
+    check(`p6. ${kind}: its way on has the focus, with the prompt line`, /On to the/.test(f.name) && f.hints && /go back/.test(f.hintText), `${f.name} | ${f.hintText}`);
+    await tap(A);
+  }
+  check('p6. the review', await sheetIs(page, 'review'));
+  f = await ok('p6. review');
+  check('p6. review: Proceed to File 2 has the focus', /Proceed to File 2/.test(f.name), f.name);
+  check('p6. the D-pad reaches Save card (up to the share row, then right)', !!(await focusTo(/^Copy result$/, UP, 4)) && !!(await focusTo(/^Save card$/, RIGHT, 2)));
+  await tap(A);
+  check('p6. A saves the share card', await waitFor(page, () => !!window.__gull.lastCard, null, 60000));
+  await ok('p6. card saved');
+  await tap(DOWN);
+  check('p6. the D-pad reaches Form 7G (down to the foot, then along it)', !!(await focusTo(/^Form 7G$/, RIGHT, 4)) || !!(await focusTo(/^Form 7G$/, LEFT, 4)));
+  await tap(A);
+  check('p6. A opens Form 7G', await sheetIs(page, 'form'));
+  await ok('p6. Form 7G');
+  await tap(B);
+  check('p6. B closes Form 7G, back to the review', await sheetIs(page, 'review'));
+  await ok('p6. review again');
+  await tap(B);
+  check('p6. B on the review goes to the title', await waitScreen(page, 'title', 30000));
+  await ok('p6. title after the file');
+  check('p6. the next file is open and the D-pad reaches it', !!(await focusTo(/File 2/, DOWN, 3)));
+
+  // ------------------------------------------------------------------ p7. remapping with the pad
+  check('p7. the D-pad reaches Settings', !!(await focusTo(/^Settings$/, DOWN, 12)));
+  await tap(A);
+  await waitFor(page, () => !!document.querySelector('.gb-settings'), null, 15000);
+  await ok('p7. settings from the title');
+  // To the Controls tab, then down to flap's controller binding.
+  // From Back (the foot), down wraps round to the first control: the chosen settings tab.
+  check('p7. down from Back wraps round to the settings’ tabs', !!(await focusTo(/^(Controls|Camera and comfort|Display|Sound|Accessibility|Assists)$/, DOWN, 2)));
+  check('p7. the Controls tab', await toTab('controls'));
+  // Down into the table, right to the controller's column, then down that column to flap.
+  const inTable = !!(await focusTo(/^[a-z]+:(keys|pad):\d$/, DOWN, 12));
+  const inPad = inTable && !!(await focusTo(/:pad:0$/, RIGHT, 3));
+  check('p7. the D-pad reaches flap’s controller binding, down the controller’s column', inPad && !!(await focusTo(/^flap:pad:0$/, DOWN, 8)), (await focus()).name);
+  await tap(A);
+  const waiting = await state(() => document.querySelector('[data-remap-waiting]')?.textContent ?? '');
+  check('p7. A starts the wait, and that A is not taken as the binding', /Press a button on the controller/.test(waiting) && (await state(() => window.__gull.game.input.pad.flap[0])) === 'Pad0', waiting);
+  check('p7. the screen says the rule for B in words', /Tap B to leave it as it was, or hold B to use it/.test(waiting), waiting);
+  await tap(B);
+  const left = await state(() => ({ waiting: !!document.querySelector('[data-remap-waiting]'), flap: window.__gull.game.input.pad.flap[0], status: document.querySelector('.gb-remap-status')?.textContent }));
+  check('p7. a tap of B leaves it as it was', !left.waiting && left.flap === 'Pad0' && /Left as it was/.test(left.status), JSON.stringify(left));
+  check('p7. B there did not close the settings', await state(() => !!document.querySelector('.gb-settings')));
+  await tap(A);
+  await tap(X);
+  check('p7. another button binds', (await state(() => window.__gull.game.input.pad.flap[0])) === 'Pad2');
+  await ok('p7. after binding');
+  await tap(A);
+  await setButton(B, true);
+  const held = await waitFor(page, () => window.__gull.game.input.pad.flap[0] === 'Pad1', null, 20000);
+  await setButton(B, false);
+  await polled();
+  check('p7. holding B binds B', !!held && (await state(() => window.__gull.game.input.pad.flap[0])) === 'Pad1');
+  check('p7. still on the settings after the hold', await state(() => !!document.querySelector('.gb-settings')));
+  // Put the defaults back, by pad: Reset to defaults.
+  check('p7. the D-pad reaches Reset to defaults', !!(await focusTo(/^Reset to defaults$/, DOWN, 40)));
+  await tap(A);
+  check('p7. A resets the bindings', (await state(() => window.__gull.game.input.pad.flap[0])) === 'Pad0');
+  await ok('p7. reset');
+  await tap(B);
+  check('p7. B leaves the settings for the title’s menu', await waitFor(page, () => !document.querySelector('.gb-settings') && !!document.querySelector('.gb-menu'), null, 15000));
+  await ok('p7. title');
+
+  // ------------------------------------------------------------------ p8. the keyboard again
+  const before = await focus();
+  check('p8. no key or mouse event in the whole walk', before.keys === 0 && before.mouse === 0, `keys ${before.keys}, mouse ${before.mouse}`);
+  await page.keyboard.press('Shift');
+  const after = await waitFor(page, () => window.__gull.game.state.device === 'keys' && !document.querySelector('[data-pad-hints]'), null, 15000);
+  check('p8. a key press hands the prompts back to the keyboard', !!after);
+
+  check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+  console.log(`(the walk took ${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  await browser.close();
+  process.exit(finish());
+})();
