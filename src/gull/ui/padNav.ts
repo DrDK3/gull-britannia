@@ -173,6 +173,10 @@ export class PadMenus implements PadMenuDriver {
     el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
     // At once, never smoothly: nothing moves for reduced motion, and a smooth scroll lags behind a slow frame.
     el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    // Again once the page has caught up: the first press of the pad brings up its prompts, which shortens the card.
+    setTimeout(() => {
+      if (document.activeElement === el) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    }, 60);
   }
 
   private move(dir: Dir): void {
