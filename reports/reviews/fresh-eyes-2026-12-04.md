@@ -61,6 +61,26 @@ fault.)
   when there is no epilogue); at 960×540 the review's four buttons wrap to two rows and the sticky foot hides all
   but two lines of the score.
 
+### Free flight, batch A (run 3, Breeze, first person on the ground, chase camera in the air)
+
+- `r3_01` (not kept): the first-person camera was still easing down from the title's flyover 16 s after the switch
+  (a frame is about a second here), so the "ground" shot came out as an aerial. An artefact of the slow renderer.
+- `r3_02_embankment_bandstand_air` and the crop `r3_02b_embankment_crop`: **on the North Embankment at about
+  (−255, 420) a pale, untextured, lumpy surface rises through the pavement and the road between the kerb and the river
+  wall**, and a pale skirt shows in the water along the wall's foot. Plain at roof height, in daylight, on the main
+  promenade. Otherwise: period cars and a blue lorry, bunting round the bandstand, lamps, a planted garden. No people.
+- `r3_03_boatfloat_ground`: eye height on The Quay. A road with double yellow lines, railings, a lamp, the hotel
+  front at right: fine. Close to the eye, a parked bicycle's wheels are bare black ten-sided hoops with no spokes,
+  and a boat in the Float reads as a tan slab hanging behind the railing. The first-person bill is a tall yellow
+  cone at the bottom of the frame (reads as a banana).
+- `r3_04_boatfloat_air`: the Boat Float's dinghies are one hull shape, repeated, nose to the wall all round; the
+  water is one flat dark green with no reflection or contact at the hulls.
+- `r3_05_butterwalk_ground`: by the Butterwalk at eye height. A dark wavy seam snakes across the road surface; the
+  road is a wide, plain grey area with no texture; no colonnade of granite pillars reads from here. No people.
+- `r3_06_butterwalk_air`: the Royal Castle Hotel is good (castellated, gilt lettering, bay windows) and the jettied
+  gables behind read. The junction in front is far wider and emptier than Duke Street and the Quay were. No people.
+- Free flight has the town's vehicles but, in these six views, not one pedestrian.
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 See the Numbers section.
