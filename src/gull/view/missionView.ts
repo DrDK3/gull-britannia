@@ -1548,8 +1548,8 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
     }
     for (const side of [-1, 1]) {
       const [x, y, z] = at(e0 + side * (half + 0.45), n);
-      m.post(WHITE, 0.05, 0.05, y, y + 1.9, x, z);
-      m.box(RED, 0.03, 0.34, 0.5, x, y + 1.68, z + (n === M2.zoneSouth ? -0.27 : 0.27));
+      m.post(WHITE, 0.06, 0.06, y, y + 2.5, x, z);
+      m.box(RED, 0.03, 0.5, 0.8, x, y + 2.2, z + (n === M2.zoneSouth ? -0.42 : 0.42));
     }
   }
 }
@@ -1587,9 +1587,9 @@ class WingBoxView {
     const mat = (color: number, opacity: number) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
     // RingGeometry with four segments is a square on its corner; the marks are turned a quarter more to sit square.
     const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2).rotateY(Math.PI / 4);
-    this.edge = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.36, 0.62, 4)), mat(0x14110d, 0.55), WING_MARKS);
-    this.hollow = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.42, 0.56, 4)), mat(0xffffff, 0.9), WING_MARKS);
-    this.filled = new THREE.InstancedMesh(flat(new THREE.CircleGeometry(0.56, 4)), mat(0xff5040, 0.9), WING_MARKS);
+    this.edge = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.44, 0.8, 4)), mat(0x14110d, 0.55), WING_MARKS);
+    this.hollow = new THREE.InstancedMesh(flat(new THREE.RingGeometry(0.52, 0.72, 4)), mat(0xffffff, 0.9), WING_MARKS);
+    this.filled = new THREE.InstancedMesh(flat(new THREE.CircleGeometry(0.72, 4)), mat(0xff5040, 0.9), WING_MARKS);
     for (const [k, im] of [this.edge, this.hollow, this.filled].entries()) {
       im.count = 0;
       im.frustumCulled = false;
