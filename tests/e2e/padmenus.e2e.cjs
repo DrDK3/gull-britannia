@@ -137,12 +137,15 @@ const RIGHT = 15;
   };
   /** Press a direction until the focus is on something whose name matches. */
   const focusTo = async (re, dir, max = 14) => {
+    const trail = [];
     for (let i = 0; i <= max; i++) {
       const f = await focus();
-      if (process.env.PADDEBUG) console.log(`  focus: ${f.name}`);
+      trail.push(f.name.slice(0, 30));
       if (re.test(f.name)) return f;
       if (i < max) await tap(dir);
     }
+    // Where the focus went instead, so that a failure on CI says something.
+    console.log(`  (looking for ${re} with button ${dir}, the focus went: ${trail.join(' > ')})`);
     return false;
   };
   const state = (fn) => page.evaluate(fn);

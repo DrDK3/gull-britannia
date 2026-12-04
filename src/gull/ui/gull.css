@@ -221,6 +221,16 @@ body,
   bottom: 0;
 }
 
+/* A control scrolled into view stops clear of the prompts' strip, and its ring clear of the edge. */
+.gb-pad .gb-card {
+  scroll-padding-block: 12px 7.5em;
+}
+
+.gb-pad .gb-sheet-body,
+.gb-pad .gb-sheet {
+  scroll-padding-block: 12px;
+}
+
 .gb-sheet > .gb-padhints {
   position: static;
   margin: 0;
