@@ -7,10 +7,12 @@ import { describe, expect, it } from 'vitest';
 import { landmarkFor } from '../../src/render/landmarks';
 import { BUILDINGS_1967 } from '../../src/render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
-import { WALL_ANCHORS } from '../../src/render/dressing/plan';
+import { WALL_ANCHORS, WALL_KINDS, planDressing, ringDistance } from '../../src/render/dressing/plan';
 import { PERCHED, fitBuilding, type P2, type Surfaces } from '../../src/render/fabric/streetFit';
 import { HOUSE_MAX_M, HOUSE_MIN_M, PERCH_MARGIN_M, planTerrace, ringArea, type Terrace, type TerraceSource } from '../../src/render/fabric/terrace';
 import { realTownData } from './realData';
+import { createMission } from '../../src/gull/game/operations';
+import { realTown } from '../gull/realtown';
 
 const GIVEN = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
 const given = (b: TerraceSource) => GIVEN.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1]);
@@ -145,7 +147,35 @@ describe('terraces of the real town', () => {
     }
   });
 
-  it('steps mostly under a storey between neighbours', () => {
-    expect(steps.filter((s) => s < 2.8).length / steps.length).toBeGreaterThan(0.95);
+  it('steps under a storey between neighbours', () => {
+    expect(steps.filter((s) => s < 2.8).length).toBe(steps.length);
+  });
+
+  it('splits nothing a mission perches on, and lists the split outlines within 40 m of a perch, item or round', () => {
+    const near: string[] = [];
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+      const m = createMission(id, realTown());
+      const pts: { what: string; e: number; n: number; perch: boolean }[] = [];
+      for (const p of m.perches) pts.push({ what: `${id} perch ${p.id}`, e: p.pos.e, n: p.pos.n, perch: true });
+      for (const g of m.guards) for (const r of g.routine) if (r.e !== undefined && r.n !== undefined) pts.push({ what: `${id} ${g.name}'s round`, e: r.e, n: r.n, perch: false });
+      for (const i of m.items) if (i.pos.e !== 0 || i.pos.n !== 0) pts.push({ what: `${id} item ${i.id}`, e: i.pos.e, n: i.pos.n, perch: false });
+      for (const d of m.drops) pts.push({ what: `${id} drop ${d.id}`, e: d.pos.e, n: d.pos.n, perch: false });
+      for (const s of split) {
+        for (const p of pts) {
+          const d = ringDistance(s.ring, p.e, p.n);
+          if (p.perch) expect(d, `${p.what} on split k ${s.k}`).toBeGreaterThan(3);
+          if (d < 40) near.push(`k ${s.k} at (${s.at.join(', ')}): ${p.what} ${d.toFixed(0)} m`);
+        }
+      }
+    }
+    console.log('split outlines near the files:', [...new Set(near)]);
+  });
+
+  it('hangs no dressing on a wall of a split outline (its windows and heights would have moved)', () => {
+    const stand = (e: number, n: number) => Math.max(T.groundAt(e, n), T.net.surfaceAt(e, n) ?? -Infinity);
+    const plan = planDressing({ buildings: T.features.buildings, roads: T.roads.roads, stand });
+    const onWalls = plan.pieces.filter((p) => WALL_KINDS.has(p.kind));
+    expect(onWalls.length).toBeGreaterThan(10);
+    for (const p of onWalls) for (const s of split) expect(ringDistance(s.ring, p.e, p.n)).toBeGreaterThan(1);
   });
 });
