@@ -16,6 +16,7 @@ import type { GullProfile, Perch } from './gull';
 import type { Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget } from './mission';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
+import { Rng } from './rng';
 import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { v3, type V3, type World } from './world';
 
@@ -65,10 +66,15 @@ export const M2 = {
   clerk: { e: -278.6, n: 318.5 },
   /** The parade marches up and down the Embankment road. */
   paradeE: -289.2,
-  routeSouth: 262,
-  routeNorth: 350,
-  zoneSouth: 288,
-  zoneNorth: 322,
+  /**
+   * Where the head of the column halts and turns about (m north). After the about turn the old rear rank leads, so
+   * the head sets off 5.4 m back: from 262 marching north, and from 350 marching south, as it always has.
+   */
+  routeSouth: 256.6,
+  routeNorth: 355.4,
+  /** Between these the column is in front of the stand (its middle, m north): the white lines on the road. */
+  zoneSouth: 286,
+  zoneNorth: 326,
   speed: 1.3,
   chaosArea: { eMin: -296, eMax: -283.6, nMin: 258, nMax: 354 },
   roost: { e: -372, n: 390 },
@@ -84,6 +90,13 @@ export const CHAOS_TIME = 32;
 const FILE = 1.6;
 const RANK = 1.8;
 const STILL: V3 = v3();
+/** The halt at each end of the beat (s), with an about turn halfway through it. */
+const TURN_TIME = 3;
+/**
+ * How long after the column leaves the zone a hit still counts (s): the longest a released drop of the Wing's takes
+ * to land (a wingman's delay and the fall), so that a pass released between the lines is never judged outside them.
+ */
+export const ZONE_GRACE = 2.5;
 
 /** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
 const P = (id: string) => perch('m2', id);
@@ -100,7 +113,7 @@ export class Mission2 extends Mission {
   pot!: DropPoint;
   roostPerch!: Perch;
   deckTop = 0;
-  anchorN = M2.routeNorth - 8;
+  anchorN = 342;
   dir = -1;
   private turnTimer = 0;
   private hitTimes: number[] = [];
@@ -114,11 +127,16 @@ export class Mission2 extends Mission {
   private passHits = 0;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
   private reformTimer = 0;
+  private reformWait = 0;
+  /** When the column was last in the zone (mission seconds). */
+  private zoneSeenT = -100;
   /** Hits on the Marshal's greatcoat: the leader's own, and the Wing's. */
   readonly marshalHits = { leader: 0, wing: 0 };
+  private seed = 1967;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
+    this.seed = seed;
     // handoff: flight. The day's wind blows over the town (flight/wind.ts).
     world.setWind(windOf(M2_CONDITIONS, seed));
   }
@@ -238,7 +256,10 @@ export class Mission2 extends Mission {
       for (let c = 0; c < 3; c++) {
         const slot = { x: (c - 1) * FILE, y: r * RANK };
         const n = this.anchorN - this.dir * slot.y;
-        const mm = new Marcher(`marcher-${r}-${c}`, slot, v3(M2.paradeE + slot.x, n, W.groundAt(M2.paradeE + slot.x, n)), this.rng, (e, nn) => W.groundAt(e, nn));
+        // Each man draws on a generator of his own (seeded from the mission's), so that how the section scatters does
+        // not depend on the order in which twelve men happen to reach their marks, nor shift everything else's draws.
+        const own = new Rng((this.seed * 7919 + r * 31 + c * 7 + 1) >>> 0);
+        const mm = new Marcher(`marcher-${r}-${c}`, slot, v3(M2.paradeE + slot.x, n, W.groundAt(M2.paradeE + slot.x, n)), own, (e, nn) => W.groundAt(e, nn));
         this.marchers.push(mm);
         const vel = () => (mm.state === MarchState.March ? this.marchVelocity() : STILL);
         this.addTarget({ kind: 'soldier', radius: 0.72, pos: () => v3(mm.pos.e, mm.pos.n, mm.pos.h + 1.7), vel, owner: mm });
@@ -321,11 +342,42 @@ export class Mission2 extends Mission {
 
   /** How the column is moving (m/s): what a falling drop has to lead. */
   marchVelocity(): V3 {
-    return this.chaosTimer > 0 || this.turnTimer > 0 ? STILL : v3(0, this.dir * M2.speed, 0);
+    return this.chaosTimer > 0 || this.turnTimer > 0 || this.reformTimer > 0 ? STILL : v3(0, this.dir * M2.speed, 0);
   }
 
+  /** The middle of the column (m north): the head, less half the length of the ranks behind it. */
+  columnN(): number {
+    return this.anchorN - this.dir * 1.5 * RANK;
+  }
+
+  /**
+   * The column is in front of the stand, between the white lines (M2.zoneSouth to zoneNorth, drawn on the road): a
+   * strike released now counts. It is the middle of the column that is tested, so that at least half the men are
+   * between the lines (M2-3: it used to be the head alone, and a column mostly in front of the stand could fail).
+   */
   inZone(): boolean {
-    return this.anchorN > M2.zoneSouth && this.anchorN < M2.zoneNorth;
+    const c = this.columnN();
+    return this.chaosTimer <= 0 && c >= M2.zoneSouth && c <= M2.zoneNorth;
+  }
+
+  /** Whether hits landing now count as in front of the stand: in the zone, or out of it for less than a drop's fall. */
+  strikeCounts(): boolean {
+    return this.inZone() || this.elapsed - this.zoneSeenT <= ZONE_GRACE;
+  }
+
+  /**
+   * An about turn at the end of the beat: every man turns about where he stands, so the rear rank is now the front
+   * and the files change sides. Nobody moves: his slot is swapped end for end, and the head of the column is now the
+   * old rear rank. (The column used to march through itself to its old order, some men at a run.)
+   */
+  private aboutTurn(): void {
+    const length = 3 * RANK;
+    this.anchorN -= this.dir * length;
+    this.dir = -this.dir;
+    for (const mm of this.marchers) {
+      mm.slot.x = -mm.slot.x;
+      mm.slot.y = length - mm.slot.y;
+    }
   }
 
   private say2(n: Npc, text: string, t = 3.5): void {
@@ -347,6 +399,7 @@ export class Mission2 extends Mission {
 
   protected override tick(dt: number): void {
     this.updateParade(dt);
+    if (this.inZone()) this.zoneSeenT = this.elapsed;
     this.updateChaos(dt);
     this.speechT += dt;
     for (const mm of this.marchers) mm.update(dt, M2.chaosArea);
@@ -360,7 +413,9 @@ export class Mission2 extends Mission {
     }
     for (const n of this.npcs) n.phase += dt;
     if (this.reformTimer > 0) {
-      this.reformTimer -= dt;
+      // The re-form's own six seconds start once every man is back on his mark (or after twenty, whatever happens).
+      this.reformWait += dt;
+      if (this.reformWait > 20 || this.marchers.every((mm) => Math.hypot(mm.pos.e - mm.target.e, mm.pos.n - mm.target.n) < 0.3)) this.reformTimer -= dt;
       if (this.reformTimer <= 0) for (const mm of this.marchers) if (mm.state === MarchState.Reform) mm.state = MarchState.March;
     }
     // Strike: enough hits on the formation, close together, in front of the stand.
@@ -368,7 +423,7 @@ export class Mission2 extends Mission {
     while (this.hitTimes.length && now - this.hitTimes[0]! > 4) this.hitTimes.shift();
     if (this.chaosTimer <= 0 && this.hitTimes.length >= HITS_TO_BREAK) {
       this.hitTimes = [];
-      if (this.inZone()) this.breakFormation();
+      if (this.strikeCounts()) this.breakFormation();
       else this.formationHolds(true);
     }
     // The flock breaks off after its pass.
@@ -397,14 +452,18 @@ export class Mission2 extends Mission {
 
   updateParade(dt: number): void {
     if (this.chaosTimer > 0) return;
-    if (this.turnTimer > 0) {
+    if (this.reformTimer > 0) {
+      // Halted while the section re-forms; then by the left, quick march.
+    } else if (this.turnTimer > 0) {
+      const was = this.turnTimer;
       this.turnTimer -= dt;
-      if (this.turnTimer <= 0) this.dir = -this.dir;
+      // Halfway through the halt, an about turn: each man turns where he stands, and the rear rank leads off.
+      if (was > TURN_TIME / 2 && this.turnTimer <= TURN_TIME / 2) this.aboutTurn();
     } else {
       this.anchorN += this.dir * M2.speed * dt;
       if (this.anchorN > M2.routeNorth || this.anchorN < M2.routeSouth) {
         this.anchorN = Math.max(M2.routeSouth, Math.min(M2.routeNorth, this.anchorN));
-        this.turnTimer = 3;
+        this.turnTimer = TURN_TIME;
       }
     }
     const heading = this.dir > 0 ? 0 : PI;
@@ -415,6 +474,7 @@ export class Mission2 extends Mission {
       const e = M2.paradeE + fn * mm.slot.x - fe * mm.slot.y;
       const n = this.anchorN - fe * mm.slot.x - fn * mm.slot.y;
       mm.target = v3(e, n, 0);
+      mm.targetVel = this.marchVelocity();
       mm.heading = heading;
       if (mm.state === MarchState.March || mm.state === MarchState.Halt) mm.state = this.turnTimer > 0 ? MarchState.Halt : MarchState.March;
     }
@@ -437,6 +497,7 @@ export class Mission2 extends Mission {
       this.pose2(this.general, 'attention');
       this.say2(this.grushkov, G('afterwards')[0]!);
       this.reformTimer = 6;
+      this.reformWait = 0;
     }
   }
 

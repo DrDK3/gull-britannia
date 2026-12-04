@@ -17,13 +17,25 @@ import { add, dist, lerpAngle, scale, sub, v3, type V3 } from './world';
 export const MarchState = { March: 0, Halt: 1, Chaos: 2, Reform: 3 } as const;
 export type MarchStateId = (typeof MarchState)[keyof typeof MarchState];
 
+const STILL: V3 = v3();
+/** The column's pace (m/s): the walk cycle is timed to it. */
+const MARCH_PACE = 1.3;
+/** On the march, how hard a man closes on his slot (1/s), the most he adds to the pace to do it (m/s), and the least
+ * of the pace he keeps when he is ahead of it (so that he never stops while the column marches). */
+const SLOT_GAIN = 1.5;
+const SLOT_CATCH_UP = 1.0;
+const MIN_PACE = 0.6;
+
 const CHAOS_LINES = ['My eyes!', 'Medic!', 'It’s in my HAT!', 'Air raid!', 'Not the greatcoat!', 'Mama!', 'Gulls! GULLS!', 'Which way is front?!'];
 
 export class Marcher {
   state: MarchStateId = MarchState.March;
   pos: V3;
-  /** Where his slot in the formation is now. */
+  /** Where his slot in the formation is now, and how it is moving (m/s): the column's pace, or still. */
   target: V3;
+  targetVel: V3 = v3();
+  /** How fast he moved over the last step (m/s, over the ground). */
+  speed = 0;
   heading = 0;
   yaw = 0;
   hits = 0;
@@ -42,7 +54,7 @@ export class Marcher {
 
   constructor(
     readonly id: string,
-    /** Offset in the formation: x across (right), y back (m). */
+    /** Offset in the formation: x across (right), y back (m). An about turn swaps it end for end (Mission2). */
     readonly slot: { x: number; y: number },
     pos: V3,
     private readonly rng: Rng,
@@ -90,6 +102,8 @@ export class Marcher {
     }
     this.flinch = Math.max(this.flinch - dt, 0);
     this.moving = false;
+    const e0 = this.pos.e;
+    const n0 = this.pos.n;
     this.running = false;
     const toward = (t: V3, spd: number) => {
       const de = t.e - this.pos.e;
@@ -104,10 +118,33 @@ export class Marcher {
     switch (this.state) {
       case MarchState.March:
       case MarchState.Halt: {
-        const d = Math.hypot(this.target.e - this.pos.e, this.target.n - this.pos.n);
-        if (d > 0.05) {
-          toward(this.target, Math.max(1.4, d * 2));
-          this.moving = this.state === MarchState.March || d > 0.3;
+        const de = this.target.e - this.pos.e;
+        const dn = this.target.n - this.pos.n;
+        const d = Math.hypot(de, dn);
+        const tv = this.state === MarchState.March ? this.targetVel : STILL;
+        const pace = Math.hypot(tv.e, tv.n);
+        if (pace > 0.01) {
+          // On the march: the column's own pace, and a gentle correction towards his slot. The part of the correction
+          // along the line of march is held so that he never stops nor breaks into a run (M2-4: he used to walk at
+          // 1.4 m/s until he was on his slot, then stand for a few steps).
+          const fe = tv.e / pace;
+          const fn = tv.n / pace;
+          let ce = de * SLOT_GAIN;
+          let cn = dn * SLOT_GAIN;
+          const c = Math.hypot(ce, cn);
+          if (c > SLOT_CATCH_UP) {
+            ce *= SLOT_CATCH_UP / c;
+            cn *= SLOT_CATCH_UP / c;
+          }
+          const along = Math.max(pace * MIN_PACE, Math.min(pace + SLOT_CATCH_UP, pace + ce * fe + cn * fn));
+          const across = ce * fn - cn * fe;
+          this.pos.e += (fe * along + fn * across) * dt;
+          this.pos.n += (fn * along - fe * across) * dt;
+          this.moving = true;
+        } else if (d > 0.05) {
+          // Halted: a few paces to his mark, if he is off it, then still.
+          toward(this.target, Math.min(1.4, Math.max(0.4, d * 2)));
+          this.moving = d > 0.3;
         }
         this.yaw = lerpAngle(this.yaw, this.heading, 1 - Math.exp(-6 * dt));
         this.anim = this.flinch > 0.6 ? 'flail' : this.moving && this.state === MarchState.March ? 'march' : 'attention';
@@ -150,7 +187,9 @@ export class Marcher {
       }
     }
     this.pos.h = this.ground(this.pos.e, this.pos.n);
-    if (this.moving) this.phase += dt * (this.running ? 9 : 6.5);
+    this.speed = Math.hypot(this.pos.e - e0, this.pos.n - n0) / Math.max(dt, 1e-6);
+    // The walk cycle keeps time with his feet: 6.5 a second at the column's pace.
+    if (this.moving) this.phase += dt * (this.running ? 9 : this.state === MarchState.March ? (6.5 * Math.min(this.speed, 2.6)) / MARCH_PACE : 6.5);
   }
 }
 
@@ -184,6 +223,11 @@ export class AllyGull {
 
   isReady(): boolean {
     return this.state === AllyState.Roost && this.reloadTimer <= 0;
+  }
+
+  /** Whether it has a drop left to give. */
+  loaded(): boolean {
+    return this.dropsLeft > 0;
   }
 
   scramble(): void {
