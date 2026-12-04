@@ -70,6 +70,8 @@ export interface Terrace {
   length: number;
   /** How far the staircase was let down to keep its high end within the parent (m). */
   shift: number;
+  /** The highest the eaves were meant to reach (m ODN): the parent's eaves, less half a roof on a flat-topped one. */
+  cap: number;
 }
 
 // ------------------------------------------------------------------------------------------------- thresholds
@@ -78,9 +80,7 @@ export interface Terrace {
 export const MIN_LENGTH_M = 14;
 export const MIN_ASPECT = 1.8;
 /** No deeper than this across (m): wider blocks are schools, hotels, sheds and flats, not terraces. */
-export const MAX_DEPTH_M = 16;
-/** Its area at least this share of its bounding rectangle's (irregular blocks are not terraces). */
-export const MIN_FILL = 0.7;
+export const MAX_DEPTH_M = 14;
 /** The ground falls at least this much (m) end to end along it (the fitted slope times the length). */
 export const MIN_FALL_M = 1.8;
 /** Houses are this wide (m), aiming at the middle; a house steps down at most about MAX_STEP_M from its neighbour. */
@@ -88,6 +88,8 @@ export const HOUSE_MIN_M = 4.5;
 export const HOUSE_MAX_M = 7;
 export const HOUSE_AIM_M = 5.5;
 export const MAX_STEP_M = 1.8;
+/** Neighbours' streets never differ by this much (m): such a terrace is left whole. */
+export const MAX_NEIGHBOUR_STEP_M = 2.8;
 /** No perch within this of the outline (m). */
 export const PERCH_MARGIN_M = 8;
 /** No dressing anchor within this of the outline (m): a wall piece may be hung up to about 23 m from its anchor. */
@@ -123,65 +125,128 @@ function distToRing(r: readonly P2[], e: number, n: number): number {
   return inside ? 0 : d;
 }
 
-/**
- * The outline's minimum-area bounding rectangle, with its long axis: `ax` the unit vector along it (e, n), `bearing`
- * its compass bearing (deg, 0–180), the extents along it [u0, u1] and across it [v0, v1] (v = ax rotated a quarter
- * turn clockwise, so +v is to the right of +u).
- */
-export function longBox(ring: readonly P2[]): { ax: P2; bearing: number; u0: number; u1: number; v0: number; v1: number } {
-  let best = { ax: [1, 0] as P2, u0: 0, u1: 0, v0: 0, v1: 0, area: Infinity };
-  for (let i = 0; i < ring.length; i++) {
-    const p = ring[i]!;
-    const q = ring[(i + 1) % ring.length]!;
-    const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (len < 1e-6) continue;
-    const ax: P2 = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (const [e, n] of ring) {
-      const u = e * ax[0] + n * ax[1];
-      const v = e * ax[1] - n * ax[0];
-      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
-    }
-    const a = (u1 - u0) * (v1 - v0);
-    if (a < best.area - 1e-9) best = { ax, u0, u1, v0, v1, area: a };
-  }
-  // Long axis along u.
-  if (best.v1 - best.v0 > best.u1 - best.u0) {
-    const ax: P2 = [-best.ax[1], best.ax[0]];
-    // v of the old frame is e*ax1 - n*ax0 = -u_new ... recompute directly.
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (const [e, n] of ring) {
-      const u = e * ax[0] + n * ax[1];
-      const v = e * ax[1] - n * ax[0];
-      u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
-    }
-    best = { ax, u0, u1, v0, v1, area: best.area };
-  }
-  const bearing = ((((Math.atan2(best.ax[0], best.ax[1]) * 180) / Math.PI) % 180) + 180) % 180;
-  return { ax: best.ax, bearing, u0: best.u0, u1: best.u1, v0: best.v0, v1: best.v1 };
+/** A centre line through a long, thin outline: from the middle of one end wall to the middle of the other. */
+export interface Spine {
+  pts: P2[];
+  /** Arc length at each point (m). */
+  s: number[];
+  L: number;
+  /** The point and unit tangent at arc length `at`. */
+  at(at: number): { p: P2; t: P2 };
+  /** Arc length of the nearest point on the spine. */
+  param(p: P2): number;
+  /** The two long sides of the ring (counter-clockwise), as runs of points: the first from end A to end B. */
+  chains: [P2[], P2[]];
 }
 
-/** Clip a ring to u in [lo, hi] (Sutherland–Hodgman against the slab's two sides). */
-function clipSlab(ring: readonly P2[], ax: P2, lo: number, hi: number): P2[] {
-  const uOf = (p: P2) => p[0] * ax[0] + p[1] * ax[1];
-  const half = (pts: P2[], keep: (u: number) => number): P2[] => {
+const lerp = (a: P2, b: P2, f: number): P2 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+
+function pathAt(pts: readonly P2[], f: number): P2 {
+  const lens: number[] = [0];
+  for (let i = 1; i < pts.length; i++) lens.push(lens[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  const want = f * lens[lens.length - 1]!;
+  for (let i = 1; i < pts.length; i++) if (want <= lens[i]! || i === pts.length - 1) return lerp(pts[i - 1]!, pts[i]!, (want - lens[i - 1]!) / (lens[i]! - lens[i - 1]! || 1));
+  return pts[0]!;
+}
+
+/**
+ * The spine of a counter-clockwise ring: its end walls are the shorter edge at each end of its longest diagonal; the
+ * long sides between them are walked together by fraction of their length, and the spine is the midpoints, smoothed.
+ * It follows a terrace round a bend. Undefined when the ring does not look like that.
+ */
+export function spineOf(ring: readonly P2[]): Spine | undefined {
+  const n = ring.length;
+  let A = 0;
+  let B = 0;
+  let dmax = -1;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const d = Math.hypot(ring[i]![0] - ring[j]![0], ring[i]![1] - ring[j]![1]);
+      if (d > dmax) [dmax, A, B] = [d, i, j];
+    }
+  const len = (i: number) => Math.hypot(ring[(i + 1) % n]![0] - ring[i]![0], ring[(i + 1) % n]![1] - ring[i]![1]);
+  // The end edge at a vertex: the shorter of its two edges (start index, in ring order).
+  const endAt = (v: number) => (len((v + n - 1) % n) < len(v) ? (v + n - 1) % n : v);
+  const ea = endAt(A);
+  const eb = endAt(B);
+  if (ea === eb) return undefined;
+  const run = (from: number, to: number): P2[] => {
     const out: P2[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i]!;
-      const b = pts[(i + 1) % pts.length]!;
-      const da = keep(uOf(a));
-      const db = keep(uOf(b));
-      if (da >= 0) out.push(a);
-      if ((da >= 0) !== (db >= 0) && da !== 0 && db !== 0) {
-        const f = da / (da - db);
-        out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
-      }
+    for (let i = from; ; i = (i + 1) % n) {
+      out.push(ring[i]!);
+      if (i === to) break;
     }
     return out;
   };
-  let pts = half([...ring], (u) => u - lo);
-  if (pts.length) pts = half(pts, (u) => hi - u);
-  // Drop repeated and collinear points.
+  const c1 = run((ea + 1) % n, eb);
+  const c2 = run((eb + 1) % n, ea);
+  if (c1.length < 2 || c2.length < 2) return undefined;
+  const K = 48;
+  let pts: P2[] = [];
+  for (let k = 0; k <= K; k++) pts.push(lerp(pathAt(c1, k / K), pathAt(c2, 1 - k / K), 0.5));
+  for (let pass = 0; pass < 3; pass++) pts = pts.map((p, k) => (k === 0 || k === K ? p : lerp(lerp(pts[k - 1]!, pts[k + 1]!, 0.5), p, 0.5)));
+  const s: number[] = [0];
+  for (let k = 1; k < pts.length; k++) s.push(s[k - 1]! + Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
+  const L = s[s.length - 1]!;
+  if (L < 1) return undefined;
+  const point = (at: number): P2 => {
+    const q = Math.max(0, Math.min(L, at));
+    for (let k = 1; k < pts.length; k++) if (q <= s[k]! || k === pts.length - 1) return lerp(pts[k - 1]!, pts[k]!, (q - s[k - 1]!) / (s[k]! - s[k - 1]! || 1));
+    return pts[0]!;
+  };
+  return {
+    pts,
+    s,
+    L,
+    chains: [c1, c2],
+    at(at) {
+      const p = point(at);
+      const a = point(at - 2);
+      const b = point(at + 2);
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return { p, t: [(b[0] - a[0]) / d, (b[1] - a[1]) / d] };
+    },
+    param(p) {
+      let best = 0;
+      let bd = Infinity;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1]!;
+        const b = pts[k]!;
+        const dx = b[0] - a[0];
+        const dy = b[1] - a[1];
+        const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        const d = Math.hypot(a[0] + dx * u - p[0], a[1] + dy * u - p[1]);
+        if (d < bd) [bd, best] = [d, s[k - 1]! + u * (s[k]! - s[k - 1]!)];
+      }
+      return best;
+    },
+  };
+}
+
+/** A cut across the terrace: the line through `c` square to `t`; h(p) is the signed distance along t. */
+interface Cut {
+  c: P2;
+  t: P2;
+  s: number;
+}
+const side = (k: Cut, p: P2): number => (p[0] - k.c[0]) * k.t[0] + (p[1] - k.c[1]) * k.t[1];
+
+/** Clip a ring to the half-plane keep(p) >= 0 (Sutherland–Hodgman). */
+function clipHalf(pts: readonly P2[], keep: (p: P2) => number): P2[] {
+  const out: P2[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i]!;
+    const b = pts[(i + 1) % pts.length]!;
+    const da = keep(a);
+    const db = keep(b);
+    if (da >= 0) out.push(a);
+    if ((da >= 0) !== (db >= 0) && da !== 0 && db !== 0) out.push(lerp(a, b, da / (da - db)));
+  }
+  return out;
+}
+
+/** Drop repeated and collinear points. */
+function tidy(pts: readonly P2[]): P2[] {
   const clean: P2[] = [];
   for (const p of pts) {
     const q = clean[clean.length - 1];
@@ -199,16 +264,20 @@ function clipSlab(ring: readonly P2[], ax: P2, lo: number, hi: number): P2[] {
   return out;
 }
 
-/** How many times the line u = c crosses the ring's edges. */
-function crossings(ring: readonly P2[], ax: P2, c: number): number {
-  let k = 0;
+/** Where a cut's line crosses the ring: the crossing points. */
+function crossingsOf(ring: readonly P2[], k: Cut): P2[] {
+  const out: P2[] = [];
   for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]![0] * ax[0] + ring[i]![1] * ax[1] - c;
-    const b = ring[(i + 1) % ring.length]![0] * ax[0] + ring[(i + 1) % ring.length]![1] * ax[1] - c;
-    if ((a > 0) !== (b > 0)) k++;
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const da = side(k, a);
+    const db = side(k, b);
+    if ((da > 0) !== (db > 0)) out.push(lerp(a, b, da / (da - db || 1)));
   }
-  return k;
+  return out;
 }
+
+const bearingOf = (t: P2): number => ((((Math.atan2(t[0], t[1]) * 180) / Math.PI) % 180) + 180) % 180;
 
 /** A least-squares line through (x, y) samples: its slope. */
 function slopeOf(xs: number[], ys: number[]): number {
@@ -222,6 +291,20 @@ function slopeOf(xs: number[], ys: number[]): number {
     sxx += (xs[i]! - mx) ** 2;
   }
   return sxx > 0 ? sxy / sxx : 0;
+}
+
+/** Weighted isotonic regression (pool adjacent violators): the nearest sequence rising (dir 1) or falling (-1). */
+export function monotone(ys: readonly number[], ws: readonly number[], dir: 1 | -1): number[] {
+  const blocks: { v: number; w: number; n: number }[] = [];
+  for (let i = 0; i < ys.length; i++) {
+    blocks.push({ v: ys[i]! * dir, w: ws[i]!, n: 1 });
+    while (blocks.length > 1 && blocks[blocks.length - 2]!.v > blocks[blocks.length - 1]!.v) {
+      const b = blocks.pop()!;
+      const a = blocks.pop()!;
+      blocks.push({ v: (a.v * a.w + b.v * b.w) / (a.w + b.w), w: a.w + b.w, n: a.n + b.n });
+    }
+  }
+  return blocks.flatMap((b) => Array<number>(b.n).fill(b.v * dir));
 }
 
 const median = (a: number[]): number => {
@@ -243,25 +326,31 @@ export interface TerraceOptions {
 }
 
 /** Why an outline is not split (for the tests and the report), or undefined when it is. */
-export type Refusal = 'small' | 'class' | 'named' | 'landmark' | 'perched' | 'anchor' | 'given' | 'shape' | 'deep' | 'irregular' | 'cuts' | 'level';
+export type Refusal = 'small' | 'class' | 'named' | 'landmark' | 'perched' | 'anchor' | 'given' | 'shape' | 'deep' | 'irregular' | 'cuts' | 'level' | 'steep';
 
-/** The ground along a long side of the outline, `out` m outside it: samples [u, ground, on a road]. */
-function sideSamples(ring: readonly P2[], ax: P2, box: ReturnType<typeof longBox>, side: -1 | 1, s: Surfaces, out = 1.2): { u: number; g: number; road: boolean }[] {
+/** The ground along a long side of the outline, `out` m outside it, every 1.5 m: [arc length on the spine, ground, on a road]. */
+function sideSamples(chain: readonly P2[], spine: Spine, s: Surfaces, out = 1.2): { u: number; g: number; road: boolean }[] {
   const res: { u: number; g: number; road: boolean }[] = [];
-  const vEdge = side > 0 ? box.v1 : box.v0;
-  // Sample on the rectangle's side (outline within MIN_FILL of it), moved out.
-  const vv = vEdge + side * out;
-  const step = 1.5;
-  for (let u = box.u0 + 0.75; u < box.u1 - 0.3; u += step) {
-    // Point from (u, v): e = u*ax0 + v*ax1, n = u*ax1 - v*ax0.
-    const e = u * ax[0] + vv * ax[1];
-    const n = u * ax[1] - vv * ax[0];
-    const road = s.surfaceAt(e, n) !== undefined;
-    res.push({ u, g: faceGround(s, e, n), road });
+  for (let i = 1; i < chain.length; i++) {
+    const a = chain[i - 1]!;
+    const b = chain[i]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 0.5) continue;
+    // Outward is to the right of a counter-clockwise ring's edge.
+    const oe = (b[1] - a[1]) / len;
+    const on = -(b[0] - a[0]) / len;
+    for (let q = 0.75; q < len - 0.3; q += 1.5) {
+      const p = lerp(a, b, q / len);
+      const e = p[0] + oe * out;
+      const n = p[1] + on * out;
+      res.push({ u: spine.param(p), g: faceGround(s, e, n), road: s.surfaceAt(e, n) !== undefined });
+    }
   }
-  void ring;
   return res;
 }
+
+/** Most the spine may turn, end to end (deg): a terrace round a bend, not a block round a corner. */
+export const MAX_TURN_DEG = 75;
 
 /** Decide whether a building is a terrace on a slope; if so, its houses. */
 export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions = {}): Terrace | Refusal {
@@ -271,21 +360,29 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const ccw = area2(bd.r) >= 0;
   const ring: P2[] = (ccw ? [...bd.r] : [...bd.r].reverse()) as P2[];
   const flags = bd.w ? (ccw ? [...bd.w] : [...bd.w].reverse().slice(1).concat([...bd.w].reverse()[0]!)) : [];
-  const box = longBox(ring);
-  const L = box.u1 - box.u0;
-  const W = box.v1 - box.v0;
+  const spine = spineOf(ring);
+  if (!spine) return 'shape';
+  const L = spine.L;
+  const A = ringArea(ring);
+  // Mean depth across.
+  const W = A / L;
   if (L < MIN_LENGTH_M) return 'small';
   if (L < MIN_ASPECT * W) return 'shape';
   if (W > MAX_DEPTH_M) return 'deep';
-  if (ringArea(ring) < MIN_FILL * L * W) return 'irregular';
+  // How far it turns: the tangents at 15% and 85% of its length (the ends' jogs left out).
+  const t0 = spine.at(0.15 * spine.L).t;
+  const t1 = spine.at(0.85 * spine.L).t;
+  const turn = Math.acos(Math.max(-1, Math.min(1, t0[0] * t1[0] + t0[1] * t1[1])));
+  if ((turn * 180) / Math.PI > MAX_TURN_DEG) return 'irregular';
   if (opt.landmark?.(ring)) return 'landmark';
   if (opt.given?.(bd)) return 'given';
   if (perched(ring) || perchNear(ring)) return 'perched';
   if (opt.anchors?.some(([e, n]) => distToRing(ring, e, n) < ANCHOR_MARGIN_M)) return 'anchor';
 
   // The fall: the ground along each long side fitted with a line; the street side (more road along it) leads.
-  const sides = ([-1, 1] as const).map((side) => sideSamples(ring, box.ax, box, side, s));
-  const roadShare = sides.map((ss) => ss.filter((x) => x.road).length / Math.max(1, ss.length));
+  const sides = spine.chains.map((c) => sideSamples(c, spine, s));
+  if (sides.some((ss) => ss.length < 3)) return 'shape';
+  const roadShare = sides.map((ss) => ss.filter((x) => x.road).length / ss.length);
   const slopes = sides.map((ss) => slopeOf(ss.map((x) => x.u), ss.map((x) => x.g)));
   const street = roadShare[0]! >= 0.3 || roadShare[1]! >= 0.3 ? (roadShare[1]! > roadShare[0]! ? 1 : 0) : -1;
   const slope = street >= 0 ? slopes[street]! : (slopes[0]! + slopes[1]!) / 2;
@@ -301,15 +398,39 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   let N = Math.max(Math.round(L / HOUSE_AIM_M), Math.ceil(fall / MAX_STEP_M));
   N = Math.min(nMax, Math.max(nMin, N, 2));
 
-  // The cuts, even along the rectangle; each must cross the outline exactly twice. A piece much smaller than the
-  // others (the outline tapers or jogs at an end) is merged into its neighbour.
-  let cuts: number[] = [];
-  for (let i = 1; i < N; i++) cuts.push(box.u0 + (L * i) / N);
-  if (cuts.some((c) => crossings(ring, box.ax, c) !== 2)) return 'cuts';
-  const pieces = (cs: number[]) => {
-    const bounds = [box.u0 - 1, ...cs, box.u1 + 1];
+  // The cuts, even along the spine and square to it; each must cross the outline exactly twice, not much deeper or
+  // shallower than the outline is on average. A piece much smaller than the others (the outline tapers or jogs at an
+  // end) is merged into its neighbour. The pieces must fill the outline exactly (no cut crosses another inside it).
+  // A cut that would cross a jog or a passage in the outline moves along by up to 1.5 m to clear it.
+  const fits = (k: Cut) => {
+    const x = crossingsOf(ring, k);
+    if (x.length !== 2) return false;
+    const across = Math.hypot(x[1]![0] - x[0]![0], x[1]![1] - x[0]![1]);
+    return across <= 1.6 * W + 1 && across >= 0.5 * W;
+  };
+  let cuts: Cut[] = [];
+  for (let i = 1; i < N; i++) {
+    let found: Cut | undefined;
+    for (const off of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+      const at = (L * i) / N + off;
+      const { p, t } = spine.at(at);
+      const k = { c: p, t, s: at };
+      if (fits(k)) {
+        found = k;
+        break;
+      }
+    }
+    if (!found) return 'cuts';
+    cuts.push(found);
+  }
+  const pieces = (cs: Cut[]) => {
     const out: P2[][] = [];
-    for (let i = 1; i < bounds.length; i++) out.push(clipSlab(ring, box.ax, bounds[i - 1]!, bounds[i]!));
+    for (let i = 0; i <= cs.length; i++) {
+      let r: P2[] = [...ring];
+      if (i > 0) r = clipHalf(r, (p) => side(cs[i - 1]!, p));
+      if (i < cs.length && r.length) r = clipHalf(r, (p) => -side(cs[i]!, p));
+      out.push(tidy(r));
+    }
     return out;
   };
   let rings = pieces(cuts);
@@ -318,17 +439,16 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
     const med = median(areas);
     const small = areas.findIndex((a) => a < 0.45 * med);
     if (small < 0 || cuts.length === 0) break;
-    // Merge with the smaller neighbour.
     const left = small > 0 ? areas[small - 1]! : Infinity;
     const right = small < areas.length - 1 ? areas[small + 1]! : Infinity;
-    cuts.splice(left <= right ? small - 1 : small, 1);
+    const drop = left <= right ? small - 1 : small;
+    cuts = cuts.filter((_, j) => j !== drop);
     rings = pieces(cuts);
   }
   if (rings.length < 2 || rings.some((r) => r.length < 3)) return 'cuts';
-  cuts = [...cuts];
+  if (Math.abs(rings.reduce((a, r) => a + ringArea(r), 0) - A) > 0.005 * A) return 'cuts';
 
   // Each house's edges: on a cut (a party wall between houses), else on one of the parent's edges (its flag kept).
-  const uOf = (p: P2) => p[0] * box.ax[0] + p[1] * box.ax[1];
   const parentEdge = (a: P2, b: P2): number => {
     const m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     let best = -1;
@@ -340,10 +460,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
       const dy = q[1] - p[1];
       const u = Math.max(0, Math.min(1, ((m[0] - p[0]) * dx + (m[1] - p[1]) * dy) / (dx * dx + dy * dy || 1)));
       const d = Math.hypot(p[0] + dx * u - m[0], p[1] + dy * u - m[1]);
-      if (d < bd2) {
-        bd2 = d;
-        best = i;
-      }
+      if (d < bd2) [bd2, best] = [d, i];
     }
     return best;
   };
@@ -352,76 +469,91 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const eaves0 = bd.s ? (bd.e ?? bd.t) : bd.t;
   const eavesP = opt.eaves ?? eaves0;
   const storeyH = bd.f ? Math.max(2.4, (eaves0 - bd.b) / bd.f) : STOREY;
-  const streetSide = street >= 0 ? (street === 1 ? 1 : -1) : 0;
+  const bounds = [0, ...cuts.map((k) => k.s), L];
   const houses = rings.map((r, i) => {
-    const cut: boolean[] = [];
+    const cut: number[] = [];
     const w: string[] = [];
     for (let j = 0; j < r.length; j++) {
       const a = r[j]!;
       const b = r[(j + 1) % r.length]!;
-      const ua = uOf(a);
-      const ub = uOf(b);
-      const onCut = cuts.some((c) => Math.abs(ua - c) < 1e-5 && Math.abs(ub - c) < 1e-5);
-      cut.push(onCut);
-      w.push(onCut ? '1' : flags[parentEdge(a, b)] === '1' ? '1' : '0');
+      const on = cuts.findIndex((k) => Math.abs(side(k, a)) < 1e-5 && Math.abs(side(k, b)) < 1e-5);
+      cut.push(on);
+      w.push(on >= 0 ? '1' : flags[parentEdge(a, b)] === '1' ? '1' : '0');
     }
     // The street level of this house: the ground at its street side (else both sides), 1.2 m out, median.
-    const lo = Math.min(...r.map(uOf));
-    const hi = Math.max(...r.map(uOf));
-    const pick = sides.flatMap((ss, k) => (streetSide === 0 || (k === 1 ? 1 : -1) === streetSide ? ss : [])).filter((x) => x.u >= lo - 0.2 && x.u <= hi + 0.2);
-    const level = pick.length ? median(pick.map((x) => x.g)) : median(r.map(([e, n]) => s.groundAt(e, n)));
+    const lo = bounds[i]!;
+    const hi = bounds[i + 1]!;
+    // On the street side, the road's own surface where the samples find it (not a garden below a wall).
+    const pick = sides.flatMap((ss, k) => (street < 0 || k === street ? ss : [])).filter((x) => x.u >= lo - 0.2 && x.u <= hi + 0.2);
+    const onRoad = pick.filter((x) => x.road);
+    const use = street >= 0 && onRoad.length ? onRoad : pick;
+    const raw = use.length ? median(use.map((x) => x.g)) : median(r.map(([e, n]) => s.groundAt(e, n)));
     let b = Infinity;
     for (let j = 0; j < r.length; j++) {
       const a = r[j]!;
       const c = r[(j + 1) % r.length]!;
       b = Math.min(b, s.groundAt(a[0], a[1]), s.groundAt((a[0] + c[0]) / 2, (a[1] + c[1]) / 2));
     }
-    return { i, ring: r, cut, w: w.join(''), level, b: Math.max(bd.b, Math.min(b, level)) };
+    return { i, ring: r, cut, w: w.join(''), raw, weight: Math.max(1, use.length), level: raw, b, d: bearingOf(spine.at((lo + hi) / 2).t) };
   });
+  // The street steps one way along a terrace: the houses' levels made monotone in the direction of the fall (pooled
+  // where a sample disagrees with its neighbours), so no house stands above the one uphill of it.
+  const mono = monotone(houses.map((h) => h.raw), houses.map((h) => h.weight), slope >= 0 ? 1 : -1);
+  for (const h of houses) {
+    h.level = mono[h.i]!;
+    h.b = Math.max(bd.b, Math.min(h.b, h.level));
+  }
+  // A step of a storey or more between neighbours: the street jumps (a wall, a flight of steps), or the houses would
+  // have to be narrower than houses are. Left whole.
+  for (let i = 1; i < houses.length; i++) if (Math.abs(houses[i]!.level - houses[i - 1]!.level) >= MAX_NEIGHBOUR_STEP_M) return 'steep';
   // The roof: the parent's rise when its ridge already runs along the terrace, else about 35° over half the depth (at
   // most the parent's own rise, when it has a pitched roof).
-  const along = bd.s === 'g' && bd.d !== undefined && Math.abs((((bd.d - box.bearing) % 180) + 270) % 180 - 90) < 20;
+  const last = spine.pts[spine.pts.length - 1]!;
+  const overall = bearingOf([last[0] - spine.pts[0]![0], last[1] - spine.pts[0]![1]]);
+  const along = bd.s === 'g' && bd.d !== undefined && Math.abs(((((bd.d - overall) % 180) + 270) % 180) - 90) < 20;
   const pitched = (bd.s === 'g' || bd.s === 'h') && bd.t > eaves0;
   const natural = Math.min(4, Math.max(1.5, 0.7 * (W / 2)));
   const rise = along && pitched ? Math.min(bd.t - eaves0, 0.9 * W) : pitched ? Math.min(natural, Math.max(1.5, bd.t - eaves0)) : natural;
   // No house's eaves above the parent's; on a flat-topped parent (the data's top is the roofs' mean), no ridge more
   // than half a roof above that top.
   const cap = pitched ? eavesP : eavesP - rise / 2;
-  // Every house shows the same storeys at its street: counted at the highest house, at least two, never taller there.
+  // Every house shows the same storeys at its street: counted at the highest house, at least two.
   const top = Math.max(...houses.map((h) => h.level));
   const storeys = Math.max(2, Math.round((cap - top) / storeyH));
   // Where the parent is lower than that at its high end, the whole staircase is let down together (so the steps
-  // stay) until the highest house's eaves meet the parent's: a front may then show a little under its storeys.
-  // Never so far that a front's eaves come within MIN_FRONT_M + 0.3 m of its pavement (streetFit would raise it).
+  // stay) until the highest house's eaves meet the cap; never so far that a front's eaves come within MIN_FRONT_M +
+  // 0.3 m of its pavement (streetFit would raise it again).
   const shift = Math.max(0, Math.min(top + storeys * storeyH - cap, storeys * storeyH - MIN_FRONT_M - 0.3));
   const out: House[] = houses.map((h) => {
     const e = h.level + storeys * storeyH - shift;
     const f = Math.max(1, (e - h.b) / storeyH);
-    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut, b: h.b, e, t: e + rise, d: box.bearing, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined) };
+    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined) };
   });
   // Party walls and stacks: on a cut, the taller house (the first on a tie) builds the wall above its neighbour's roof
   // and carries the stack; at the terrace's ends a gable on the parent's party wall has a stack, as has one end of a
-  // terrace standing alone.
+  // terrace standing alone. Cut j lies between houses j and j + 1.
   const anyParty = flags.includes('1');
   for (const h of out) {
+    const src = houses[h.i]!;
     for (let j = 0; j < h.ring.length; j++) {
       const a = h.ring[j]!;
       const b = h.ring[(j + 1) % h.ring.length]!;
-      if (h.cut[j]) {
-        const c = uOf(a);
-        const nb = out.find((o) => o !== h && Math.abs(Math.min(...o.ring.map(uOf)) - c) < 1e-5) ?? out.find((o) => o !== h && Math.abs(Math.max(...o.ring.map(uOf)) - c) < 1e-5);
-        if (!nb) continue;
+      const on = src.cut[j]!;
+      if (on >= 0) {
+        const nb = out[on === h.i ? h.i + 1 : on]!;
         const taller = h.e > nb.e + 0.05 || (Math.abs(h.e - nb.e) <= 0.05 && h.i < nb.i);
-        h.next[j] = taller && h.e > nb.e + 0.05 ? nb.i : 'hidden';
+        h.next[j] = h.e > nb.e + 0.05 ? nb.i : 'hidden';
         h.stack[j] = taller;
-      } else if (Math.abs(uOf(a) - uOf(b)) < 0.25 * Math.hypot(a[0] - b[0], a[1] - b[1])) {
-        // An end wall (across the terrace).
-        const end = h.i === 0 || h.i === out.length - 1;
-        if (end && (h.w[j] === '1' || (!anyParty && h.i === 0))) h.stack[j] = true;
+      } else if (h.i === 0 || h.i === out.length - 1) {
+        // An end wall: across the terrace (square to the spine where it meets it).
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const t = spine.at(spine.param(lerp(a, b, 0.5))).t;
+        const across = len > 0 && Math.abs(((b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1]) / len) < 0.5;
+        if (across && len > 2 && (h.w[j] === '1' || (!anyParty && h.i === 0))) h.stack[j] = true;
       }
     }
   }
-  return { houses: out, storeys, fall, length: L, shift };
+  return { houses: out, storeys, fall, length: L, shift, cap };
 }
 
 /** Within PERCH_MARGIN_M of a mission perch (src/render/fabric/streetFit.ts PERCHED). */

@@ -88,6 +88,7 @@ describe('terraces of the real town', () => {
   const split: { k: number; at: [number, number]; t: Terrace; ring: P2[] }[] = [];
   const why: Record<string, number> = {};
   const steps: number[] = [];
+  const big: { k: number; at: number[]; st: number; w: number }[] = [];
   T.features.buildings.forEach((b, idx) => {
     const ccw = (() => {
       let a = 0;
@@ -104,12 +105,17 @@ describe('terraces of the real town', () => {
     }
     const c = b.r.reduce((a, p) => [a[0] + p[0] / b.r.length, a[1] + p[1] / b.r.length], [0, 0]);
     split.push({ k: b.k ?? idx, at: [Math.round(c[0]!), Math.round(c[1]!)], t: r, ring });
-    for (let i = 1; i < r.houses.length; i++) steps.push(Math.abs(r.houses[i]!.e - r.houses[i - 1]!.e));
+    for (let i = 1; i < r.houses.length; i++) {
+      const st = Math.abs(r.houses[i]!.e - r.houses[i - 1]!.e);
+      steps.push(st);
+      if (st >= 2.8) big.push({ k: b.k ?? idx, at: [Math.round(c[0]!), Math.round(c[1]!)], st: +st.toFixed(1), w: +(r.length / r.houses.length).toFixed(1) });
+    }
   });
   const houses = split.reduce((a, s) => a + s.t.houses.length, 0);
   const hist = [0.5, 1, 1.5, 2, 2.8, 99].map((x, i, a) => [`<${x}`, steps.filter((s) => s < x && s >= (a[i - 1] ?? 0)).length]);
-  console.log('terraces:', { split: split.length, houses, refusals: why, shifted: split.filter((s) => s.t.shift > 0.05).length, grown: split.filter((s) => Math.max(...s.t.houses.map((h) => h.t)) > T.features.buildings.find((b) => b.k === s.k)!.t + 0.05).length, steps: Object.fromEntries(hist), worst: [...split].sort((a, b) => b.t.fall - a.t.fall).slice(0, 8).map((s) => ({ k: s.k, at: s.at, L: +s.t.length.toFixed(0), fall: +s.t.fall.toFixed(1), n: s.t.houses.length, storeys: s.t.storeys })) });
+  console.log('terraces:', { split: split.length, houses, refusals: why, shifted: split.filter((s) => s.t.shift > 0.05).length, grownBy: split.map((s) => Math.max(...s.t.houses.map((h) => h.e)) - s.t.cap).filter((x) => x > 0.05).map((x) => +x.toFixed(1)).sort((a, b) => b - a).slice(0, 12), steps: Object.fromEntries(hist), worst: [...split].sort((a, b) => b.t.fall - a.t.fall).slice(0, 8).map((s) => ({ k: s.k, at: s.at, L: +s.t.length.toFixed(0), fall: +s.t.fall.toFixed(1), n: s.t.houses.length, storeys: s.t.storeys })) });
   const near = split.filter((s) => PERCHED.some(([e, n]) => Math.hypot(e - s.at[0], n - s.at[1]) < 40 + s.t.length / 2));
+  console.log('steps of a storey or more:', big);
   console.log('split outlines near a perch:', near.map((s) => ({ k: s.k, at: s.at })));
 
   it('splits the hillside terraces', () => {
