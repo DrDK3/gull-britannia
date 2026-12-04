@@ -136,6 +136,20 @@ fault.)
   noisy speckle. Coach and Mother say the same thing at once, in two plates ("After dark, fly low. Against the water
   you are nothing…" / "Against the sky you are a shape. Against the water you are nothing. Be nothing.").
 
+### The higher preset, File 1 (run H1, `?quality=high`)
+
+- `h1_01_south_to_cove-high` against `r2_01`: hard to tell apart at 960×540. Edges are a little cleaner; the town,
+  the water and the trees are the same. The higher preset does not change what a stranger thinks of the look.
+- `h1_02_clerk_face_first-high`: eye height on the South Embankment by the clerk's bench. The clerk is below the
+  frame (the eye sits under his knee); what fills it is a wide, empty road, a white dashed centre line, one woman in
+  red on the pavement, and the bill.
+- `h1_03_sentry_close_chase-high`: in the lane at Bayard's Cove: a "FISH AND CHIPS" fascia in blue with lettering
+  (good). The lane is asphalt with a modern dashed white centre line.
+- `h1_04_table_chase-high`: the stealth read at its best: "? ALERT: SUSPICIOUS" banner, a "?" over the guard, "Hm? You
+  again." in a bubble, the dispatch a pale square on the table. The guard shooing, close to: a smooth vinyl-toy
+  figure with mitten hands and a peaked cap (crop checked). It reads, and it is a different art style from the
+  textured, semi-real town behind him.
+
 ### Flight figures (`npx tsx tests/gull/flightmetrics.ts`, 4 December)
 
 | Measure | Value |
