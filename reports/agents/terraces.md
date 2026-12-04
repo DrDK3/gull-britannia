@@ -133,3 +133,11 @@ None is within 3 m of a perch (test). Within 40 m of a perch, item or guard's ro
 
 - Whether the high end of a terrace may stand higher than the data's flat top where the data buried it (2579).
 - Whether every house in a terrace should vary in colour (now) or share the parent's front with small variations.
+
+## Lead's note on the merge (4 December 2026)
+
+- **The agent's two questions, decided.** (1) The top house of the Crowthers Hill terrace standing about a metre higher than the old slab's top is right: a house needs a ground floor on its street, and the slab was buried there. (2) Colours: the houses of one terrace now share the terrace's walling, roof and dressings (from the outline's own number) and only a painted front's colour is a house's own (`terraceFacadeFor` in `src/render/fabric/facade.ts`, with a test). Split, each house had taken a whole facade of its own, so a slate terrace had one roof of red tile in it and one front of brick.
+- **Rebaked by the lead.** `npm run bake:diff`: 14,545 cells of the town grid changed in 58 squares of 20 m and 4,555 of the harbour grid in 230, 19,100 in all, spread over the hills as expected. `npm test` after the bake: 671 of 671, the scripted flights of all six files among them.
+- **Seen by the lead** on the higher preset, after the bake (no shader warning): the three slab terraces at about (-1060, 220) as stepped rows of one walling each; Crowthers Hill; Southtown from the river (the house by the water is one grey-and-cream pair, not three colours); and the split outlines nearest the mission perches: the row behind File 1's roofs at (-364, 76), the row above Bayard's Cove at (-327, -38) and the row by File 5's inn at (-281, 999) all read as stepped terraces with doors on the street. The outline near File 5's halt could not be seen from my viewpoint (inside a tree).
+- The "after" pictures were retaken with the shared walling; three stray "before" pictures of Kingswear station were removed.
+
