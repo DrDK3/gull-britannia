@@ -117,7 +117,10 @@ const read = (page) =>
   check('Space took off from the nest', tookOff);
   check('the arrows and W flew to the station roof, and R landed on it', s.perched && (await page.evaluate(() => window.__gull.game.mission.objectiveState('perch'))) === 'done', `${t.toFixed(1)} s of game time`);
   check('no tumble on the way', s.tumbles === 0, `${s.tumbles}`);
-  check('the coach taught take off, steer, flap and land on the way, in that order', s.learned.slice(0, 4).join() === 'takeoff,steer,flap,land', `${s.learned.join()} (shown: ${lessons.join(' > ')})`);
+  // In steady flight, the default (steadywing), there is no flapping lesson: faster and climb come up only if wanted.
+  const toLand = s.learned.slice(0, s.learned.indexOf('land') + 1);
+  const taught = toLand.length > 2 && toLand.slice(0, 2).join() === 'takeoff,steer' && toLand.slice(2, -1).every((id) => id === 'faster' || id === 'climb');
+  check('the coach taught take off, steer and land on the way, in that order (faster or climb as they came up)', taught, `${s.learned.join()} (shown: ${lessons.join(' > ')})`);
   await page.evaluate(() => (window.__gull.game.frozen = false));
   const next = await waitFor(page, () => document.querySelector('[data-hud="prompt"]')?.dataset.prompt === 'look', null, 90000);
   check('on the roof, the next prompt is up: a closer look', !!next);
