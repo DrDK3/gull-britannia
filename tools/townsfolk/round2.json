@@ -28,7 +28,7 @@
   "shot": "a02_south_embankment_12m"
  },
  {
-  "eval": "S.eye(-270, 440, -257, 500, 1.7); S.g.view.quality || S.g.settings?.quality",
+  "eval": "S.eye(-276, 445, -252, 520, 1.7); S.g.view.quality || S.g.settings?.quality",
   "wait": 6000,
   "shot": "a03_north_embankment_eye"
  },

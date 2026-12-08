@@ -67,9 +67,9 @@ export const nearBusy = (e: number, n: number, r = BUSY_RADIUS): boolean => BUSY
 
 /** A riverside road whose river edge has people along it (name, near: to pick the right line). */
 const RAILS: readonly { road: string; near: { e: number; n: number }; pitch: number; fill: number }[] = [
-  // Round 2 (lead's review): a group at the Embankments' rail about every 6 to 8 m.
-  { road: 'South Embankment', near: { e: -290, n: 260 }, pitch: 7, fill: 0.95 },
-  { road: 'North Embankment', near: { e: -265, n: 470 }, pitch: 7, fill: 0.95 },
+  // Round 2 (lead's review): a group at the Embankments' rail about every 6 to 8 m (a slot every 5.5 m, some blocked).
+  { road: 'South Embankment', near: { e: -290, n: 260 }, pitch: 5.5, fill: 0.95 },
+  { road: 'North Embankment', near: { e: -265, n: 470 }, pitch: 5.5, fill: 0.95 },
   { road: 'The Quay', near: { e: -339, n: 377 }, pitch: 5.5, fill: 0.9 },
   { road: 'Lower Ferry Slip', near: { e: -310, n: 105 }, pitch: 5, fill: 0.9 },
   { road: "Bayard's Cove", near: { e: -300, n: 30 }, pitch: 6, fill: 0.85 },
@@ -94,11 +94,11 @@ const PAVEMENTS: readonly { road: string; near: { e: number; n: number }; pitch:
 /** Open places where people stand about in groups (centre, radius m, how many groups at most). */
 const SQUARES: readonly { why: string; e: number; n: number; r: number; groups: number }[] = [
   { why: 'the Boat Float quays', e: -322, n: 385, r: 34, groups: 14 },
-  { why: 'Royal Avenue Gardens', e: -312, n: 448, r: 26, groups: 10 },
+  { why: 'Royal Avenue Gardens', e: -312, n: 448, r: 26, groups: 18 },
   { why: "Bayard's Cove", e: -306, n: 52, r: 26, groups: 13 },
-  { why: 'the Lower Ferry slip', e: -303, n: 106, r: 14, groups: 5 },
-  { why: 'Kingswear station forecourt', e: 50, n: 88, r: 22, groups: 7 },
-  { why: 'Kingswear front', e: 18, n: 40, r: 18, groups: 6 },
+  { why: 'the Lower Ferry slip', e: -303, n: 106, r: 16, groups: 10 },
+  { why: 'Kingswear station forecourt', e: 50, n: 88, r: 22, groups: 11 },
+  { why: 'Kingswear front', e: 18, n: 40, r: 20, groups: 12 },
   { why: 'the South Embankment promenade', e: -284, n: 280, r: 40, groups: 10 },
   { why: 'the North Embankment by the river boats', e: -250, n: 400, r: 30, groups: 8 },
 ];
