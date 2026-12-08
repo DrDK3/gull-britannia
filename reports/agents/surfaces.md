@@ -134,13 +134,74 @@ By group:
 
 ## What is left
 
-- At the Embankment, a dark wedge shows below the Boat Float arch decal. It is probably the part of `boatfloat.ts`'s arch shape below the waterline (foot −2.5 m ODN), now visible because the skirt that hid it is gone. Raising its foot to about −0.5 m would fix it. That is in another agent's file.
+- The arch wedge and the Kingswear rectangle: see round 2 below.
 - The pale wash at the foot of the walls in `r3_02` and `r4_02` is the water shader's edge foam (`water.ts`), not ground.
-- Kingswear: a dark rectangle remains on the road in `r7_03`. It looks like the block's shadow, but this was not checked by picking.
-- Damp under chimneys on roofs; stains at quay steps; the Boat Float's mission mud.
+- Damp under chimneys on roofs; stains at quay steps.
 - The roofscape budget rise needs a check.
 
 ## For the owner to decide
 
 - **Closing 16 % of the driven road length to moving traffic** in the old town's lanes. This is where map roads run into buildings. The alternative is vans driving through house corners.
 - **Slates fade on grazing roofs.** Detail on roofs seen at a grazing angle now gives way to an even tone sooner than before, in exchange for no crawl.
+
+## Round 2 (the lead's follow-up, 8 Dec 2026)
+
+Commits `ece7fbb` (quay feet) and `f8a7640` (File 3's mud) on `agent/surfaces`, after merging `origin/main` (`5648f49`). Pictures are in `docs/screenshots/surfaces/{before,after}/` under the names below; "before" is the branch after the merge, "after" is these commits. All at 960×540, the performance preset (the software renderer's default). Steps: `tools/surfaces/mk2.cjs` writes `arch.json`, `walls.json` and `mud.json` for `tools/shoot.cjs`. Every run's log had 0 lines matching `not valid|Shader Error|useProgram`.
+
+### 1. The Boat Float arch (`arch_river_{mid,low}`, `arch_basin_{mid,low}`; tide held at 0.3 and −1.6 m ODN)
+
+What it was: drawn ground, not the arch decal. Three things in `snapToWalls` (`src/render/fabric/groundFit.ts`):
+- the grid points in front of the Embankment's face were drawn 6 cm in front of it, so each 4 m sliver from the quay top down to them stood partly proud of the face (pale and dark panels all along the foot at low water);
+- the point at (−266, 402), 4.5 m out at the corner of the face by the arch, was not within a cell of either segment, so the triangle from it up to the quay top rose in front of the arch (the slanted quad);
+- a building's outline there reaches past the face, and its snap won those points and drew them out in front.
+
+After: at both tides the arch, its ring and the wall read cleanly from the river. One small sliver (about 0.5 m) remains just left of the arch at −1.6 m, at the concave corner of the face. From the basin the arch was already clean; at −1.6 m the free game's basin floor (terrain, not File 3's mud) is dark and wet, and the pale flat strip under the east wall is `boat-float-east` in `ground67/areas.ts`, a hand-drawn pitched-granite revetment that has always been there; it reads flat. The decal in `boatfloat.ts` was not touched.
+
+### 2. Sawtooth at the foot of the quay walls (`wall_bayards_cove`, `wall_southtown`, `wall_south_embankment`, `wall_kingswear_front`; tide −1.0 m)
+
+What it was: the grid points along each face's river side stood 1 to 3 m above the bed a cell further out, and the water cut those 4 m triangles in a hard line. The rule now, for every quay wall in the data (Dartmouth's south wall from Warfleet to Bayard's Cove, the North and South Embankment, Kingswear's front):
+- **On the river's side, within one cell (4 m) of the face**, a point is drawn **just behind the face** (12 cm), no higher than the bed 8 m out from the face plus 0.3 m (`APRON_OUT_M`, `APRON_M`). The steep sliver to the top then lies wholly behind the wall, and the ground in front meets the face at the foot's height.
+- **Up to two cells out**, a river-side point is held to the same apron, and drawn behind the face too if it shares a cell with a point drawn at the top (corners; places where the face recedes).
+- **Made ground standing past the face** (a point in front of it at the quay's height, as at Bayard's Cove), and **a low point on the face's line** (within 2 m behind it but below the top, as along Kingswear's front), are drawn at the top just inside it.
+- On the river's side the quay face wins over a building's outline.
+- The terrain shader adds a **wet band** above the waterline, darker and greener towards the water, with a ragged top (noise at 1.2 m and 0.4 m), so the water's edge is not drawn against dry ground. Its bump is now nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle (the "dark blue rubble" look on exposed foreshore).
+
+After: the four walls are clean to the water. What remains is real ground: at Southtown the houses on the rocks stand on dark foreshore (in the data), and at Kingswear a bank at about −0.6 m ODN shows above a −1.0 m tide as a dark wet patch under the station road, smooth now rather than speckled.
+
+### 3. File 3's mud (`r5_04_m3_low_tide_ledge`, `m3_boat_float_20m`)
+
+`src/gull/view/mud.ts` (outside my list; marked `// handoff: (surfaces)`; program cache key `mud-2` → `mud-3`, no new material):
+- **Rills**: runnels drain across the floor to the gap under the arch, closer together as they gather towards it, broken here and there, dark and glossy (they catch the sky).
+- **Stones**: a pebble or a lump of rubble about one cell in 14 of 0.55 m, more under the walls, paler and rougher.
+- **Weed line**: the wrack's edge on the mud is ragged (noise), and less glossy.
+- **Wet sheen**: the whole floor is wet (roughness 0.66 dry, 0.34 damp, 0.08 in pools and rills); the sky term is strongest in pools and rills and at a low angle.
+- **Band-limited**: rills fade to their mean by their own `fwidth`, stones by the pixel's footprint against their cell, ripples as before.
+
+`r5_04` is the critic's own steps (`tools/critic/run5.json`); its view looks at the wall over the ledge and shows almost no mud, so the change there is the wall's foot (clean now). `m3_boat_float_20m` is new: the whole basin from (−287, 364, 20 m) to (−318, 397), with every DOM element hidden. Before and after are the same build apart from `mud.ts`. The rills read at 20 m; the stones are finer than a pixel there and show only near to.
+
+### 4. Confirmed in pictures
+
+- **The dark rectangle on the Kingswear road (`r7_03`) is ground, not shadow.** With every light's `castShadow` turned off it is still there (`after/r7_03_kingswear_rect_no_shadows.jpg`). A pick there hits `roads-tile` (the carriageway mesh, `src/render/roads.ts`), vertex colour 0.04: the road polygon's own tar, beside the terrain's lighter painted tar. Not fixed (not in my files); the fix is to match the two tars or end the road polygon at the station forecourt.
+- **The dark opening in the quay wall (`quay_08m_high`, x 890, y 240) was a hole, not steps or a culvert.** Rebuilding the round-1 `groundFit.ts` and `dart.ts`, a pick there hits `terrain-town`: slivers from the quay top at (−311.1, 73.9) down to foot points 6 cm in front of the face, pale on one side and dark on the other, which read as a box let into the wall. With round 2 the pick hits `quay-walls` and the wall is whole (`before/` and `after/quay_08m_opening.jpg`, the same tide).
+
+### Where drawn ground moves again (for the bake)
+
+Only drawing changes: `groundAt`, the grid's values and `public/geo/` are untouched; `bake:collision` was not run. On the real town, `snapToWalls` now moves 15,881 of 303,750 points (15,452 in round 1). Of those:
+- **941 are drawn lower**: the river-side feet of every quay wall, by 1.0 m on average and at most 3.9 m (Bayard's Cove's foot from about −0.6 to −1.8; the Embankment by the arch from 0.2 and 0.7 to −2.3 and −1.5).
+- **46 are drawn higher**, to the quay's top: points on a face's line, mostly 0.4 to 0.9 m ODN raised to 2.8 to 4.9 m, at Kingswear's front (98, 170), (106, 174), (90, 166), along Dartmouth's south wall (−206, −274) to (−6, −586), Kingswear's south quays around (162..346, −154..−130), and single points on the North Embankment (−274, 190..322) and at Sandquay.
+- Points move up to two cells (8 m) now, not 1.5.
+
+So a rebake would lower the baked ground along every quay foot on the river side by up to about 4 m, and raise those 46 points to the quay's top. `bake:diff` should show changes only in 20 m squares on quay lines.
+
+### Verification
+
+- `npm run typecheck` 0, `npm run lint` 0, `npm test` 0: 707 passed, 75 files (691 at the end of round 1). New tests in `tests/fabric/groundFit.test.ts`: the apron, the top past the face, the low point on the line; the real-town bound is now two cells.
+- `npm run build` 0. `npm run e2e` not run locally (CI).
+
+### What failed or is left
+
+- A first try at the foot (points 6 cm in front, apron only) made the wall's foot worse: tall pale and dark panels where the slivers had been short. Fixed by drawing the feet behind the face.
+- The small sliver left of the arch at −1.6 m (a concave corner of the face) remains.
+- The free game's Boat Float floor at low water is the terrain's foreshore, not File 3's mud: dark, glossy, with rills. It would look better with File 3's mud drawn whenever the basin is dry; that is a view decision outside my files.
+- The Kingswear road's tar mismatch (above) is not fixed.
+- The picks' world heights in round 2 were off by a constant in some runs (I did not find why); only their positions and relative heights were used.

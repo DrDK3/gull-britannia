@@ -252,7 +252,7 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
 	float puddle = smoothstep( 0.63, 0.67, hollow );
 	float pool = max( puddle, smoothstep( 0.55, 0.85, chan ) );
 	float damp = smoothstep( 0.5, 0.63, hollow ) * 0.6 + smoothstep( 0.2, 0.6, chan ) * 0.5;
-	// Gull Britannia: (surfaces, review of File 3) rills: runnels a hand's breadth wide draining the floor to the gap
+	// handoff: (surfaces) for the lead's review of File 3. Rills: runnels a hand's breadth wide draining the floor to the gap
 	// under the arch, closer together as they gather towards it, broken here and there; each fades to its mean where it
 	// would be finer than a pixel.
 	vec2 ad = mp - vec2( ${ARCH[0].toFixed(1)}, ${(-ARCH[1]).toFixed(1)} );
