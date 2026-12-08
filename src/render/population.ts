@@ -235,7 +235,9 @@ export class StreetLife {
   private readonly walkerLook: DrawnPerson[] = [];
   private readonly still: Still[] = [];
   private readonly crowdProps: CrowdProp[] = [];
-  private propsMesh?: THREE.Mesh;
+  /** The crowd's things: a group of its own, since the town's tiler may cut the merged mesh in it into tiles. */
+  private readonly propsGroup = new THREE.Group();
+  private propsMaterial?: THREE.Material;
   private cleared: readonly ClearArea[] = [];
   private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
@@ -469,7 +471,7 @@ export class StreetLife {
       if (w === undefined) {
         const s = this.segs[i]!;
         const mid = along(s, s.len / 2);
-        w = s.len * (nearBusy(mid.e, mid.n) ? 14 : inTown(s.pts[0]![0], s.pts[0]![1]) ? 4 : 1);
+        w = s.len * (nearBusy(mid.e, mid.n) ? 8 : inTown(s.pts[0]![0], s.pts[0]![1]) ? 4 : 1);
         segWeight.set(i, w);
       }
       return w;
@@ -627,21 +629,22 @@ export class StreetLife {
 
   /** Gull Britannia (agent townsfolk): the crowd's things (rods, buckets, dogs, cups...), merged, for those not cleared. */
   private buildProps(): void {
-    if (this.propsMesh) {
-      this.fixed.remove(this.propsMesh);
-      this.propsMesh.geometry.dispose();
+    for (const c of [...this.propsGroup.children]) {
+      this.propsGroup.remove(c);
+      (c as THREE.Mesh).geometry?.dispose();
+    }
+    if (!this.propsGroup.parent) {
+      this.propsGroup.name = 'crowd-things';
+      this.fixed.add(this.propsGroup);
     }
     const clearedGroups = new Set(this.still.filter((s) => s.cleared).map((s) => s.group));
     const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group)), this.o.detail === 'low');
-    if (!geo) {
-      this.propsMesh = undefined;
-      return;
-    }
-    const material = (this.propsMesh?.material as THREE.Material | undefined) ?? paintMaterial({ roughness: 0.75 });
-    this.propsMesh = new THREE.Mesh(geo, material);
-    this.propsMesh.name = 'crowd-things';
-    this.propsMesh.receiveShadow = true;
-    this.fixed.add(this.propsMesh);
+    if (!geo) return;
+    this.propsMaterial ??= paintMaterial({ roughness: 0.75 });
+    const mesh = new THREE.Mesh(geo, this.propsMaterial);
+    mesh.name = 'crowd-things';
+    mesh.receiveShadow = true;
+    this.propsGroup.add(mesh);
   }
 
   /**
@@ -709,7 +712,9 @@ export class StreetLife {
       this.fleet.lod(cam, this.cars.length, this.fleet.count);
     }
     // Gull Britannia (agent townsfolk): everyone drawn afresh each frame, near and far forms by distance.
-    const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * this.daylight));
+    // The daylight given is the lamps' (src/gull/view/gullScene.ts: at most 0.55 by day): full day from 0.5.
+    const day = Math.min(1, this.daylight / 0.5);
+    const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * day));
     this.people.begin();
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
@@ -720,7 +725,7 @@ export class StreetLife {
       if (d2 > 450 * 450) return;
       this.people.push(this.walkerLook[i]!, at.e, this.heightAt(at.e, at.n), -at.n, Math.atan2(at.de, at.dn), d2);
     });
-    const home = 1 - this.daylight;
+    const home = 1 - day;
     for (const x of this.still) {
       if (x.cleared || x.home < home) continue;
       const d2 = (x.e - cam.x) ** 2 + (-x.n - cam.z) ** 2;

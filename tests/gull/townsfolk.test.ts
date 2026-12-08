@@ -48,14 +48,12 @@ describe('the townspeople of a June Saturday', () => {
     for (const detail of ['high', 'low'] as const) {
       const life = lives[detail];
       const pts = life.peopleNow();
-      const nw = life.counts.walkers;
-      console.log(`${detail} walkers near: ${BUSY.map((b) => near(pts.slice(0, nw), b.e, b.n)).join(',')}`);
       const counts = BUSY.map((b) => near(pts, b.e, b.n));
       console.log(`${detail}: ${pts.length} people; ${BUSY.map((b, i) => `${b.name} ${BEFORE[detail][i]} -> ${counts[i]}`).join('; ')}; scenes ${JSON.stringify(life.counts.scenes)}`);
       const before = BEFORE[detail].reduce((a, b) => a + b, 0);
       const after = counts.reduce((a, b) => a + b, 0);
       expect(after / before).toBeGreaterThan(detail === 'high' ? 2.6 : 2.2);
-      expect(after / before).toBeLessThan(detail === 'high' ? 8 : 9);
+      expect(after / before).toBeLessThan(detail === 'high' ? 6 : 8);
       // Every busy place has people, and none is more than about 12 times as full as it was.
       counts.forEach((c, i) => {
         expect(c, BUSY[i]!.name).toBeGreaterThanOrEqual(detail === 'high' ? 12 : 5);
