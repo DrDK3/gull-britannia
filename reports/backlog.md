@@ -2,6 +2,28 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The fresh-eyes review of 4 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-04.md` (agent critic; 43 pictures in `docs/screenshots/review-1204/`) ranks what a stranger meets, in order. It is the plan for the rounds that follow. R-n is its rank.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| R-1 | The first minute: seven plates at the first second, the courier's clock running through the flying lessons, a 10 px marker with no distance, a pale gull on pale walls | S–M | Round started 8 December |
+| R-2 | The town is nearly empty: about three townspeople in twenty town views | M | |
+| R-3 | Flat grey quays and mud; roofs that crawl with a fine check and carry round pale blotches; plain box chimneys | M | Round started 8 December |
+| R-4 | Flight is hard work for a stranger: hands off the gull settles just above the stall and sinks; two flap keys; a 180° turn in 2.2 s | M | |
+| R-5 | Perches and openings face away from their subject; the chase camera can lose the gull | S each | |
+| R-6 | File 1's marker leads to lunch while the dispatch is in the bill | S | With R-1 |
+| R-7 | Terrain through the North Embankment beside the Boat Float's arch, about (−255, 420); pale blotches through the water along quay walls; dark triangles on the road at Kingswear (60, 70); a van in a roof's eaves by St Saviour's | S | With R-3 |
+| R-8 | The water: no reflection in open water, no contact at hulls or walls, a grey smear at a swimming gull's eye | M | |
+| R-9 | Story payoffs not on screen (the hand and the mackerel, sugar, samovar, banner); bubbles with no speaker in view; the coach and Mother saying the same thing at once | M | |
+| R-10 | The parade is thin: twelve men on an empty road, no band, crowd or flags | M | The proposal for a band is in `reports/agents/parade.md` |
+| R-11 | Today's road paint in 1967: lane arrows and hatching at the Higher Ferry, a centre line in the lane at Bayard's Cove | M–L | |
+| R-12 | File 3 opens on File 1's roof, where the low tide cannot be seen; File 4's dusk has no evening light | S each | |
+| R-13 | Crude props at the gull's eye: ten-sided bicycle wheels, flat-leaf trees, the first-person bill | M | |
+| R-14 | Two visual languages: typewriter paper menus against a dark sans-serif HUD; smooth figures against a textured town | M | |
+| R-15 | The title card and end sheets at 960×540; the debrief's two buttons that do the same thing | S | With R-1 |
+
 ## Needs the owner's decision
 
 | # | What | Detail | Size |
