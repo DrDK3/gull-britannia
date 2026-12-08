@@ -1,0 +1,34 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.hide = () => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; };\nS.cam = (e, n, h, te, tn, th) => { const g = S.g; g.frozen = true; g.view.freeCamera([e, n, h], [te, tn, th]); return [e, n, h, te, tn, th].map(x => +x.toFixed(1)); };\nS.at = (e, n, dh, te, tn, tdh) => { const w = S.g.mission.world; return S.cam(e, n, w.groundAt(e, n) + dh, te, tn, w.groundAt(te, tn) + (tdh || 0)); };\nS.open = (id, wx) => { const g = S.g; g.startOperation(id, wx); g.begin('keys'); g.frozen = true; S.run(30); return id; };\nS.only = (name, on) => { S.g.view.scene.traverse((o) => { if (o.name === name) o.visible = on; }); return name; }; 'ok'"
+ },
+ {
+  "eval": "S.open('free', 'breeze')"
+ },
+ {
+  "eval": "S.hide()"
+ },
+ {
+  "eval": "S.at(45, 58, 1.5, 80, 85, 1)",
+  "wait": 7000,
+  "shot": "kingswear_sq_kerb"
+ },
+ {
+  "eval": "S.at(20, 25, 40, 70, 85, 0)",
+  "wait": 7000,
+  "shot": "kingswear_sq_air40"
+ },
+ {
+  "eval": "S.at(-262, 140, 25, -315, 100, 0)",
+  "wait": 7000,
+  "shot": "lower_ferry_slip_air"
+ },
+ {
+  "eval": "S.at(-20, 70, 25, 25, 40, 0)",
+  "wait": 7000,
+  "shot": "kingswear_slip_air"
+ }
+]
