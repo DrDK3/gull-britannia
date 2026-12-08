@@ -192,7 +192,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   };
   const civilian = () => {
     const x = r();
-    return x < 0.36 ? LOOK.man : x < 0.78 ? LOOK.woman : LOOK.casual;
+    return x < 0.27 ? LOOK.man : x < 0.7 ? LOOK.woman : LOOK.casual;
   };
   /** Stand a person at (e, n) if there is room: returns them, or undefined. */
   /** The lowest a person may stand (set along the river so nobody stands on the face of a quay wall). */

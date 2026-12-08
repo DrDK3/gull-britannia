@@ -57,9 +57,9 @@ export interface Look {
 }
 
 export const LOOKS: readonly Look[] = [
-  { name: 'Man: jacket and tie', clothes: [0x2b3447, 0x3a3c40, 0x6b5a45, 0x7a7a74, 0x4f5a44, 0x23304a, 0xa88f64], options: ['trilby', 'flat cap', 'bare-headed'] },
+  { name: 'Man: jacket and tie', clothes: [0x2b3447, 0x3a3c40, 0x6b5a45, 0x7a7a74, 0x4f5a44, 0x23304a, 0xa88f64, 0xc8b896, 0xd6d2c4], options: ['trilby', 'flat cap', 'bare-headed'] },
   { name: 'Woman: knee-length dress or skirt', clothes: [0x8fb1cf, 0xd8775f, 0xe7dcc2, 0xc9a23a, 0x9cbf9a, 0x2b3447, 0x6a2a2e, 0xd99aa5, 0xa697c2, 0xb0302a], options: ['headscarf', 'set hair', 'set hair and handbag'] },
-  { name: 'Shirtsleeves or a jumper', clothes: [0xeeeeea, 0xbcd2e4, 0x26304a, 0x2f4a36, 0x5a2428, 0xb39b75, 0x8a8b86, 0x26304a], options: ['bare-headed', 'flat cap', 'school cap'] },
+  { name: 'Shirtsleeves or a jumper', clothes: [0xeeeeea, 0xbcd2e4, 0x26304a, 0x2f4a36, 0x5a2428, 0xb39b75, 0xe6dcc4, 0xd8e4ec, 0xf0d890], options: ['bare-headed', 'flat cap', 'school cap'] },
   { name: 'Uniform: constable, postman, cadet', clothes: [0x1d2433], options: ['custodian helmet', 'peaked cap', 'white-topped cap'] },
   // Gull Britannia (agent townsfolk): the garrison off duty, in the field shirt and side cap of the ranks (as
   // src/gull/view/figures.ts dresses them), breeches and boots: a cup of tea or an ice cream, not a rifle.
@@ -499,11 +499,11 @@ export class PeopleDraw {
     else this.farUsed++;
     const s = p.scale;
     // Round 2 (lead's review): the far form fills out with distance, so that from a gull's height at 60 to 120 m a
-    // person still reads as a person (about three pixels wide rather than one): up to 1.8 times as broad and 1.25
-    // times as tall at 150 m and beyond. Its clothes are a little lighter, to stand off the paving.
-    const far = near ? 0 : Math.min(1, Math.max(0, (Math.sqrt(d2) - this.nearRange) / (150 - this.nearRange)));
-    const wide = s * (1 + 0.8 * far);
-    const tall = s * (1 + 0.25 * far);
+    // person still reads as a person (about three pixels wide rather than one): up to twice as broad and 1.3
+    // times as tall at 120 m and beyond. Its clothes are a little lighter, to stand off the paving.
+    const far = near ? 0 : Math.min(1, Math.max(0, (Math.sqrt(d2) - this.nearRange) / (120 - this.nearRange)));
+    const wide = s * (1 + 1.0 * far);
+    const tall = s * (1 + 0.3 * far);
     const c = Math.cos(-yaw) * wide;
     const sn = Math.sin(-yaw) * wide;
     const m = mesh.instanceMatrix.array as Float32Array;
@@ -513,7 +513,7 @@ export class PeopleDraw {
     m[o + 8] = sn; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0;
     m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
     const col = mesh.instanceColor!.array as Float32Array;
-    const lift = near ? 0 : 0.18;
+    const lift = near ? 0 : 0.28;
     col[i * 3] = p.r + (1 - p.r) * lift; col[i * 3 + 1] = p.g + (1 - p.g) * lift; col[i * 3 + 2] = p.b + (1 - p.b) * lift;
     const mo = (mesh.geometry.getAttribute('iMotion') as THREE.InstancedBufferAttribute).array as Float32Array;
     mo[i * 4] = p.phase; mo[i * 4 + 1] = p.rate; mo[i * 4 + 2] = p.act; mo[i * 4 + 3] = p.seed;
