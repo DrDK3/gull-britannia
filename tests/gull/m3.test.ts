@@ -91,11 +91,11 @@ describe('File 3: registered', () => {
 });
 
 describe('File 3: the Boat Float at low water', () => {
-  it('is mud, and so is the foot of the Embankment wall; the river channel is water', () => {
+  it('is mud, and so is the bank under the Embankment wall by the ledge; the river channel is water', () => {
     const m = mission();
     const W = m.world;
     expect(W.waterLevel).toBeCloseTo(M3_WATER, 5);
-    for (const [e, n] of [[-318, 392], [-330, 380], [-300, 410], [-312, 389], [-264.5, 372]] as const) expect(W.isWater(e, n), `${e},${n}`).toBe(false);
+    for (const [e, n] of [[-318, 392], [-330, 380], [-300, 410], [-312, 389], [M3.crab.e, M3.crab.n], [-263, 386]] as const) expect(W.isWater(e, n), `${e},${n}`).toBe(false);
     expect(W.isWater(M3.river.e, M3.river.n)).toBe(true);
   });
 

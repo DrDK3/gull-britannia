@@ -16,8 +16,8 @@
  * the carbon); the glint, a sardine-tin lid on a roof he sweeps; and the Wing, let out of their net to mob the search.
  *
  * Positions are metres east and north of the RDYC; heights are m ODN, read from the world where things stand on the
- * town. At this water the Boat Float is dry: its bed (about −1.25 m) is ground, and so is the foot of the Embankment
- * wall on the river side.
+ * town. At this water the Boat Float is dry: its bed (about −1.25 m) is ground, and so is the bank at the foot of the
+ * Embankment wall on the river side, by the ledge.
  */
 import { ALERT_RUNGS, ALERT_TOP } from './alert';
 import { Guard, GuardState } from './guard';
@@ -137,7 +137,8 @@ export const M3 = {
     { e: -306.5, n: 401.6 },
     { e: -326.8, n: 389.6 },
   ],
-  crab: { e: -264.6, n: 372 },
+  /** (On the bank under the wall by the ledge: north and south of it the wall stands in the water.) */
+  crab: { e: -264.6, n: 382 },
   /** Where the College is, for a man fetching a carbon: up the hill and out of sight past the end of the quay. */
   college: { e: -372, n: 361 },
 };
@@ -404,7 +405,8 @@ export class Mission3 extends Mission {
     b.area = { eMin: -292, eMax: -268, nMin: 330, nMax: 392 };
     const r = M3.rail.e;
     b.routine = [
-      { e: r, n: 338, yaw: 0, wait: 4, anim: 'look_up', label: 'the rail, south', say: pool('m3', 'borovsky').calm[0] },
+      // (The quay's edge runs in to the west at this end: three and a half metres in from the rail's line keeps him on it.)
+      { e: r - 3.6, n: 338, yaw: 0, wait: 4, anim: 'look_up', label: 'the rail, south', say: pool('m3', 'borovsky').calm[0] },
       { e: r, n: 362, yaw: WEST, wait: 5, anim: 'look_up', label: 'the station’s net' },
       { e: r, n: 378, yaw: 0, wait: 4, anim: 'idle', label: 'the rail, north' },
       { e: -286.6, n: 387.2, yaw: WEST, wait: 5, anim: 'look_up', label: 'the steps', say: pool('m3', 'borovsky').calm[3] },

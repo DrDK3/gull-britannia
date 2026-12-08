@@ -205,3 +205,27 @@ So a rebake would lower the baked ground along every quay foot on the river side
 - The free game's Boat Float floor at low water is the terrain's foreshore, not File 3's mud: dark, glossy, with rills. It would look better with File 3's mud drawn whenever the basin is dry; that is a view decision outside my files.
 - The Kingswear road's tar mismatch (above) is not fixed.
 - The picks' world heights in round 2 were off by a constant in some runs (I did not find why); only their positions and relative heights were used.
+
+## Lead's note (8 December)
+
+Both rounds are merged on `lead/surfaces`, with `main` (the four payoffs) in. I baked the collision grids there.
+
+- **The bake.** `npm run bake:diff` against the last commit: 168,281 half-metre cells changed in the town grid, in 423
+  squares of 20 m, and 43,573 cells in the harbour grid. That is far more than "quay lines only": round 1's snap moves
+  the drawn ground beside every building in the town. In the forty squares with the most changed cells, the largest
+  moves are 2.6 m up and 4.9 m down on the hillside, at (−540, 300), and 5.5 m down at Bayard's Cove's quay foot, at
+  (−300, 20). The gull stands on what is drawn, so the grids follow it.
+- **What the bake broke, and the repair.** One test: File 3's crab lay at (−264.6, 372), on what had been the terrain
+  smeared down the Embankment's face. The wall now stands in the water there. A real bank is left under the wall from
+  about n 376 to 390, by the ledge, 0.9 m above File 3's water: the crab is at (−264.6, 382) on it, and the test reads
+  that bank. All 747 unit tests pass after the bake.
+- **Found on the way.** In File 3, Borovsky's first post on the Embankment rail, (−270.6, 338), was a metre off the
+  quay's edge, which runs in to the west at that end: he stood on the same smear, and would now have stood 2.5 m in the
+  air. He is 3.6 m further in. I scanned every guard, their rounds and errands and every bystander in all six files
+  for feet off the drawn ground: nobody else moved with the bake.
+- **My pictures** (`docs/screenshots/surfaces/lead/`, after the bake): the bank and the ledge from the river, the gull
+  standing on the bank from the chase camera, Borovsky on the quay, the gull on a hillside street beside a wall,
+  Kingswear's front and the Embankment's face from the air. No shader warnings in any run.
+- **Decided.** File 3's mud in the free game at low water, the Kingswear road's tar and the last sliver by the arch
+  go to the backlog (R-3, R-7). People who stand on bare ground within a few metres of a wall still take their height
+  from the terrain, not the drawn ground; on pavements and quays, where everyone in the files stands, the two agree.
