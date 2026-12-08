@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { PRESET_LABELS, type GraphicsPreset } from '../../render/graphics';
 import type { GameState, GullGame } from '../app/game';
 import type { Settings as S, SubtitleBg } from '../app/settings';
+import type { FlightStyle } from '../game/gull';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
 import { Remap } from './Remap';
 
@@ -19,6 +20,12 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number][0];
 let lastTab: SettingsTab = 'controls';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** The two ways to fly, as Section G's stores issue them. */
+export const FLIGHT_NAMES: [FlightStyle, string, string][] = [
+  ['steady', 'Standard issue', 'the gull keeps its own height and pace; you steer'],
+  ['natural', 'As nature intended', 'every wingbeat is yours, and so is every stall'],
+];
 
 const SUBTITLE_BG: [SubtitleBg, string][] = [
   ['plate', 'Dark plate'],
@@ -184,6 +191,14 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
         {tab === 'assists' && (
           <>
             <p className="gb-fine">Assists make the flying easier. None of them lowers your grade.</p>
+            <fieldset>
+              <legend>Flying</legend>
+              {FLIGHT_NAMES.map(([v, name, what]) => (
+                <label key={v} className="gb-check">
+                  <input type="radio" name="gb-flight" value={v} checked={s.flight === v} onChange={() => set({ flight: v })} /> {name}: {what}
+                </label>
+              ))}
+            </fieldset>
             <label>
               Game speed {pct(s.gameSpeed)} <input type="range" min={0.7} max={1} step={0.05} value={s.gameSpeed} aria-valuetext={pct(s.gameSpeed)} onChange={(e) => set({ gameSpeed: +e.target.value })} />
             </label>

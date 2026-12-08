@@ -76,12 +76,17 @@ export class NightPilot extends Pilot {
       const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
       if (flat < radius && g.mode === Mode.Air) return true;
       const dh = Math.max(t.h + above, this.clearance((t.e - g.pos.e) / Math.max(flat, 1e-3), (t.n - g.pos.n) / Math.max(flat, 1e-3), Math.min(flat, 30)) + 2.5) - g.pos.h;
-      this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45));
+      // On a long leg it sets its climb (in steady flight, a view a little further up or down than the climb it
+      // wants, gull.ts); close in it looks at the spot.
+      const pitch = clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45);
+      if (flat > 20) this.fly(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), pitch);
+      else this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), pitch);
       const c: Partial<GullControls> = {};
       if (g.mode !== Mode.Air) c.flap = i % 20 < 10;
       else {
         c.forward = g.airSpeed < cruise;
-        c.flap = dh > 1 && (cruise === Infinity || g.airSpeed < cruise + 2);
+        // (A steady gull holds its height between wingbeats rather than sinking: it needs them a little sooner.)
+        c.flap = dh > (g.flight === 'steady' ? 0.3 : 1) && (cruise === Infinity || g.airSpeed < cruise + 2);
       }
       this.step(c);
     }
@@ -368,12 +373,13 @@ export function intoHisHand(f: Flight): boolean {
   if (!p.landInto(perch(m, 'dorothy:wheelhouse'), 150)) return fail(p, 'not on the Dorothy May');
   p.note('waiting on the Dorothy May');
   // The corporal starts on a ticket (12 s, head down); Borovsky turns to the river in the middle of it.
-  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9 && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 5;
+  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9 && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 4;
   if (!p.wait(120, ready, () => m.borovsky.pos)) return fail(p, 'the queue never lined up');
   if (!p.takeOff()) return fail(p, 'no take-off');
   if (!p.settleOn(perch(m, 'pontoon'), 20, 2.5)) return fail(p, 'not on the rail');
   p.note('on the rail in front of him');
-  if (!p.wait(12, () => m.borovskyFacing(), () => m.borovsky.pos)) return fail(p, 'he never faced the gull');
+  // (As the prompt says when: a quick flight can be on the rail before he has turned from the queue.)
+  if (!p.wait(12, () => m.borovskyFacing() && /Into/.test(m.prompt()), () => m.borovsky.pos)) return fail(p, 'he never faced the gull');
   p.face(m.borovsky.pos, 0.2);
   m.interact();
   p.step();

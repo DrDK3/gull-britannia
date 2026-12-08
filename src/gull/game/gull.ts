@@ -16,6 +16,13 @@
  * - It lands on anything flat it meets slowly enough, marked as a perch or not. Too fast: a hop and a flutter. A hard
  *   impact is a tumble, never a death; a glancing wall is a slide.
  * - Landing assist glides onto a perch in view, or flares and settles onto whatever is below.
+ *
+ * Two styles of flight (`Gull.flight`, a setting the mission is given at its start):
+ * - 'steady', the default: the same bird doing its own flapping. Hands off, with the view near level, it holds its
+ *   height and a cruise of STEADY_CRUISE, flapping in bouts when it is slow and gliding when it is not; it banks
+ *   harder and turns more briskly, and it will not fly itself into a stall (only the brake takes its speed away).
+ *   {forward} still flaps hard for speed, {flap} climbs, the view still dives and zooms; the wind is the same wind.
+ * - 'natural': every wingbeat is the player's. Let go and it glides at its slowest sink.
  */
 import { World, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
@@ -63,6 +70,41 @@ const BRAKE_SPEED = 2.4;
 const MIN_SINK_FRACTION = 0.76;
 /** How hard a slow gull flutters upwards flapping for height (m/s², at a standstill). */
 const FLUTTER_ACCEL = 14;
+
+/** The two styles of flight (see the top of this file). */
+export type FlightStyle = 'steady' | 'natural';
+export const FLIGHT_STYLES: readonly FlightStyle[] = ['steady', 'natural'];
+export const DEFAULT_FLIGHT: FlightStyle = 'steady';
+
+/**
+ * Steady flight. The cruise it holds by itself (m/s), and how far either side of it before it starts or stops
+ * flapping: the gap makes bouts (a few wingbeats, a glide), as a cruising gull flies.
+ */
+export const STEADY_CRUISE = 11.5;
+const STEADY_BAND = 0.6;
+/** The thrust of its own wingbeat (m/s²): enough to hold a gentle climb at cruise, not a steep one. */
+const STEADY_THRUST = 3.5;
+/** The view this close to level (rad) means "hold this height"; beyond it the path follows the view, less this. */
+export const STEADY_LEVEL = 0.16;
+/** Holding height: how briskly it corrects (1/s), and the fastest it climbs or sinks through the air to do it (m/s). */
+const STEADY_HOLD_GAIN = 0.8;
+const STEADY_HOLD_RATE = 1.2;
+/** It will not slow below this in a climb without a wingbeat of the player's (m/s): the stall stays well away. */
+const STEADY_KEEP = 8.2;
+/** Its turn: the steepest bank (rad), the most lift the wings bear (g), how briskly the path follows the view (1/s),
+ * and the fastest the path turns (rad/s). A half turn at cruise in about 1.5 s. */
+const STEADY_BANK = 1.25;
+const STEADY_LOAD = 3.4;
+const STEADY_TURN_GAIN = 5;
+const STEADY_TURN_MAX = 2.9;
+/** The bank keys turn the view this much faster (the turn they ask for, the gull can now fly). */
+const STEADY_BANK_KEYS = 1.4;
+/** How loud its own cruising wingbeat is (a hard flap is 1). */
+const STEADY_NOISE = 0.25;
+/** Walked off an edge, knocked or out of a tumble: how long it flies as nature made it before it collects itself (s). */
+const STEADY_FALL = 1.5;
+/** Its path steeper down than this (rad), it glides: it does not flap downhill. */
+const STEADY_DOWNHILL = -0.35;
 /**
  * handoff: ux-2. Into a headwind a gull flies faster through the air (folded wings, harder strokes), up to a point; in a
  * gale it is battered, and its best goes down again. HEADWIND_HELP is what a wingbeat can add to `flapMaxSpeed` (m/s)
@@ -253,6 +295,10 @@ export class Gull {
   sink = 0;
   flyDir: V3 = v3(0, 1, 0);
   flapping = false;
+  /** Steady flight: the gull is flapping by itself (to hold its cruise or its height). Not the player's wingbeat. */
+  ownFlap = false;
+  /** The style of flight (see the top of this file). The mission sets it from the settings when it starts. */
+  flight: FlightStyle = DEFAULT_FLIGHT;
   braking = false;
   diving = false;
   landingAssist = false;
@@ -307,6 +353,10 @@ export class Gull {
   /** Flap held since before the gull landed: it must be released before it takes off again. */
   private flapBlocked = false;
   private flapHeld = false;
+  /** Flapping for height ({flap} held) in the air: the climb the coach teaches in steady flight. */
+  get climbing(): boolean {
+    return this.mode === Mode.Air && this.flapping && this.flapHeld;
+  }
   private prevYaw = 0;
   private boundTimer = 0;
   /** Just launched: the first wingbeats lift more. */
@@ -317,6 +367,14 @@ export class Gull {
   private callPending = false;
   /** Whether `wind` is the wind of the last step aloft (false after a change of mode). */
   private windSet = false;
+  /** Steady flight: the height it is holding (m), and whether it is holding one. */
+  private holdH = 0;
+  private holding = false;
+  /**
+   * In the air by a take-off (not by walking off an edge, nor out of a tumble): steady flight starts at once. Set by
+   * takeOff; a test that puts the gull straight into the air at speed sets it to fly steady from the first step.
+   */
+  launched = false;
   private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined };
 
   setProfile(p: Partial<GullProfile>): void {
@@ -352,6 +410,11 @@ export class Gull {
 
   speed(): number {
     return len(this.vel);
+  }
+
+  /** Wings beating, the player's or its own: what the model shows. */
+  get wingbeat(): boolean {
+    return this.flapping || this.ownFlap;
   }
 
   isAirborne(): boolean {
@@ -397,6 +460,9 @@ export class Gull {
     if (m !== Mode.Air) this.leftPerchT = 0;
     this.mode = m;
     this.timeInMode = 0;
+    this.holding = false;
+    this.ownFlap = false;
+    this.launched = false;
   }
 
   // ------------------------------------------------------------------ step
@@ -597,6 +663,7 @@ export class Gull {
     this.perch = undefined;
     this.landCooldown = 0.45;
     this.setMode(Mode.Air);
+    this.launched = true;
     this.launchTimer = 0.6;
     this.flapPhase = 0;
     this.events.flap = true;
@@ -628,7 +695,7 @@ export class Gull {
     this.flapping = fwdIn || liftIn;
     this.launchTimer = Math.max(0, this.launchTimer - dt);
     const turn = (c.right ? 1 : 0) - (c.left ? 1 : 0);
-    this.yaw = wrapAngle(this.yaw + turn * P.bankYawRate * dt);
+    this.yaw = wrapAngle(this.yaw + turn * P.bankYawRate * (this.flight === 'steady' ? STEADY_BANK_KEYS : 1) * dt);
 
     // Landing assist: glide onto a perch in view, or onto any flat spot the view rests on (a ledge, a rail, a deck).
     if (this.landingAssist) {
@@ -664,8 +731,11 @@ export class Gull {
     const f = this.flatDir();
     const headwind = -(w.e * f.e + w.n * f.n);
     this.kiting = c.back && !c.land && !liftIn && headwind >= P.kiteWind;
-    if (this.braking) va = this.brakeAir(dt, va, headwind, c, liftIn, w);
-    else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind);
+    if (this.braking) {
+      this.ownFlap = false;
+      this.holding = false;
+      va = this.brakeAir(dt, va, headwind, c, liftIn, w);
+    } else va = this.flyAir(dt, va, fwdIn, liftIn, world, headwind, canFlap);
     // handoff: m4. In a room (a hull, a shaft, a hatchway) flapping for height is a flutter, up, not along; and the
     // brake is a parachute, straight down.
     const indoors = (liftIn || this.braking) && world.rooms.length > 0 && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h);
@@ -694,6 +764,9 @@ export class Gull {
       const prev = this.flapPhase;
       this.flapPhase += dt * 4.2;
       if (Math.floor(this.flapPhase) !== Math.floor(prev) || prev === 0) this.events.flap = true;
+    } else if (this.ownFlap) {
+      // Its own cruising wingbeat: a little slower than a hard flap, and not a sound worth a cue.
+      this.flapPhase += dt * 3.6;
     } else this.flapPhase = 0;
   }
 
@@ -702,8 +775,13 @@ export class Gull {
    * turn there and uses its lift to bring its path to the view's pitch, as far as its speed allows. Speed comes from
    * height, from flapping, and from rising air, and goes in drag, in climbing and in hard turns.
    */
-  private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World, headwind = 0): V3 {
+  private flyAir(dt: number, va: V3, fwdIn: boolean, liftIn: boolean, world: World, headwind = 0, canFlap = true): V3 {
     const P = this.profile;
+    // (Not in a room of the world, a hull or a shaft: there is no cruising there, and its own wingbeat would ring.)
+    // Off balance (walked off an edge, knocked, out of a tumble) it flies as nature made it for STEADY_FALL first, so
+    // that a step down is a step down and a knock is a knock; then it collects itself.
+    const steady =
+      this.flight === 'steady' && (this.launched || this.timeInMode > STEADY_FALL) && !(world.rooms.length > 0 && world.roomAt(this.pos.e, this.pos.n, this.pos.h));
     const flapMax = flapLimit(P.flapMaxSpeed, headwind);
     let V = len(va);
     let gamma = V > 0.3 ? Math.asin(Math.max(-1, Math.min(1, va.h / V))) : this.gamma;
@@ -713,19 +791,43 @@ export class Gull {
     // Thrust: a full flap for speed, part of one for height; it fades out towards flapMaxSpeed.
     const fade = Math.max(0, Math.min(1, (flapMax + 1 - V) / 2));
     // (Both at once is flapping as hard as a gull can: the steepest climb.)
-    const thrust = (fwdIn && liftIn ? P.flapThrust * FLAP_BOTH_THRUST : fwdIn ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0) * fade;
+    let thrust = (fwdIn && liftIn ? P.flapThrust * FLAP_BOTH_THRUST : fwdIn ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0) * fade;
     const tuck = this.diving ? P.diveDragFactor : 1;
+
+    // Steady flight: its own wingbeat holds the cruise, in bouts (start below the band, stop above it). Not in a dive,
+    // not with something in the beak being eaten, and not when the player's wingbeat is doing the work.
+    if (steady && canFlap && !this.diving && !fwdIn && !liftIn) {
+      // (Nor going steeply down: the height gives it speed enough. A slow gull, below the stall, flaps all the same.)
+      if (V < STEADY_CRUISE - STEADY_BAND && (gamma > STEADY_DOWNHILL || V < P.stallSpeed)) this.ownFlap = true;
+      else if (gamma < STEADY_DOWNHILL && V >= P.stallSpeed) this.ownFlap = false;
+      else if (V > STEADY_CRUISE + STEADY_BAND) this.ownFlap = false;
+    } else this.ownFlap = false;
+    const ownThrust = this.ownFlap ? STEADY_THRUST * (P.flapThrust / STANDARD_PROFILE.flapThrust) : 0;
+    thrust = Math.max(thrust, ownThrust);
 
     // Where the path should point: the view's pitch, raised while flapping for height.
     const viewPitch = this.landingAssist ? Math.max(-0.45, Math.min(0, this.pitch)) : this.pitch;
     let gCmd = Math.max(-1.35, Math.min(1.25, viewPitch));
+    // Steady flight: the view near level holds the height it is at; beyond, the path follows the view less that margin,
+    // so that a glance at the roofs below is not a descent. The hold is gentle (STEADY_HOLD_RATE through the air): in
+    // rising or sinking air, a lee or a ridge, the gull still goes with the air, and works its way back.
+    const holdNow = steady && !this.diving && !liftIn && !this.landingAssist && Math.abs(viewPitch) < STEADY_LEVEL;
+    if (holdNow) {
+      if (!this.holding) this.holdH = this.pos.h;
+      const want = Math.max(-STEADY_HOLD_RATE, Math.min(STEADY_HOLD_RATE, STEADY_HOLD_GAIN * (this.holdH - this.pos.h)));
+      gCmd = Math.asin(Math.max(-0.5, Math.min(0.5, want / Math.max(V, 5))));
+    } else if (steady && !this.landingAssist) {
+      gCmd = Math.sign(gCmd) * Math.max(0, Math.abs(gCmd) - STEADY_LEVEL) * (1.35 / (1.35 - STEADY_LEVEL));
+    }
+    this.holding = holdNow;
     if (liftIn) gCmd = Math.min(1.25, gCmd + Math.atan2(P.flapLift * P.climbFactor, Math.max(V, 5)));
     // A gull does not fly itself into a stall. Flapping, it climbs no steeper than its power allows at its best glide
     // speed; with the view near level and no wingbeat, it noses down to keep its slowest-sink speed. Pull the view
-    // well up without a wingbeat and it zooms as it is told, and stalls at the top.
+    // well up without a wingbeat and it zooms as it is told, and stalls at the top. In steady flight it keeps a
+    // margin above the stall however the view is pulled up: only the brake takes its flying speed away.
     const powered = fwdIn || liftIn;
-    const protect = this.diving ? 0 : powered ? 1 : Math.max(0, Math.min(1, (0.35 - viewPitch) / 0.2));
-    const vKeep = powered ? P.bestGlideSpeed : P.bestGlideSpeed * MIN_SINK_FRACTION;
+    const protect = this.diving ? 0 : powered || steady ? 1 : Math.max(0, Math.min(1, (0.35 - viewPitch) / 0.2));
+    const vKeep = powered ? P.bestGlideSpeed : steady ? STEADY_KEEP : P.bestGlideSpeed * MIN_SINK_FRACTION;
     if (protect > 0 && V < vKeep) {
       const hold = Math.asin(Math.max(-0.9, Math.min(0.9, (thrust - dragAccel(P, V, 1, tuck)) / G)));
       const floor = hold - 0.08 * (vKeep - V);
@@ -739,8 +841,11 @@ export class Gull {
     // The turn: bank towards the view's heading, a bank that builds and unwinds at the roll rate.
     const err = wrapAngle(this.yaw - psi);
     const heavy = P.turnRate / STANDARD_PROFILE.turnRate;
-    const psiDotCmd = Math.max(-P.maxTurnRate, Math.min(P.maxTurnRate, P.turnRate * err));
-    const maxBank = P.maxBank * Math.min(1, heavy);
+    // Steady flight turns more briskly: a steeper bank, more lift, the path brought round faster.
+    const turnMax = steady ? STEADY_TURN_MAX * Math.min(1, heavy) : P.maxTurnRate;
+    const turnGain = steady ? STEADY_TURN_GAIN * heavy : P.turnRate;
+    const psiDotCmd = Math.max(-turnMax, Math.min(turnMax, turnGain * err));
+    const maxBank = (steady ? STEADY_BANK : P.maxBank) * Math.min(1, heavy);
     const phiCmd = Math.max(-maxBank, Math.min(maxBank, Math.atan((Vd * psiDotCmd * Math.cos(gamma)) / G)));
     const dPhi = (phiCmd - this.roll) * (1 - Math.exp(-ROLL_GAIN * dt));
     const rollRate = P.rollRate * Math.min(1, heavy);
@@ -749,8 +854,8 @@ export class Gull {
 
     // Lift: what the path asks for, up to what the speed gives (less with the wings tucked; more flapping).
     const nNeed = (G * Math.cos(gamma) + V * gDotCmd) / (G * Math.max(Math.cos(phi), 0.2));
-    let nMax = liftLimit(V, P.stallSpeed, P.maxLoad) * (this.diving ? 0.4 : 1);
-    if (liftIn || this.launchTimer > 0) nMax += 0.7;
+    let nMax = liftLimit(V, P.stallSpeed, steady ? Math.max(P.maxLoad, STEADY_LOAD) : P.maxLoad) * (this.diving ? 0.4 : 1);
+    if (liftIn || this.launchTimer > 0 || (this.ownFlap && V < P.stallSpeed)) nMax += 0.7;
     if (this.recoverAssist > 0) nMax = Math.max(nMax, 1);
     const n = Math.max(-0.5, Math.min(nMax, nNeed));
 
@@ -759,7 +864,7 @@ export class Gull {
     // Too slow to bank round: a pivot on the tail.
     const pivot = Math.max(-P.pivotRate, Math.min(P.pivotRate, P.turnRate * err));
     if (Math.abs(pivot) > Math.abs(psiDot)) psiDot = pivot;
-    psiDot = Math.max(-P.maxTurnRate, Math.min(P.maxTurnRate, psiDot));
+    psiDot = Math.max(-turnMax, Math.min(turnMax, psiDot));
     // A stall is a flutter, not a plunge: the path stops steepening at maxSink.
     if (!this.diving && V * Math.sin(gamma) < -P.maxSink && gDot < 0) gDot = 0;
 
@@ -774,6 +879,11 @@ export class Gull {
     // Too slow to fly on the wing, flapping for height is a flutter: hard downstrokes that lift the gull bodily, as off
     // a quay or up the face of a wall, while it gathers speed.
     const slow = Math.max(0, 1 - Math.hypot(out.e, out.n) / P.stallSpeed);
+    // (In steady flight its own wingbeat does the same, gentler: a slow gull flutters rather than drops.)
+    if (this.ownFlap && !liftIn && slow > 0) {
+      const want = -P.brakeSink;
+      if (out.h < want) out.h = Math.min(want, out.h + FLUTTER_ACCEL * Math.min(1, slow * 1.5) * dt);
+    }
     if (liftIn && slow > 0) {
       const want = P.flapLift * P.climbFactor * Math.min(1, slow * 1.5);
       if (out.h < want) out.h = Math.min(want, out.h + (FLUTTER_ACCEL + G) * Math.min(1, slow * 1.5) * dt);
@@ -834,11 +944,12 @@ export class Gull {
     } else if (this.diving) s = 'dive';
     else if (this.flapping) s = 'flap';
     else if (this.airSpeed < this.profile.stallSpeed) s = 'stall';
+    else if (this.ownFlap) s = 'flap';
     else if (this.vel.h > 0.3) s = 'soar';
     else s = 'glide';
     this.airState = s;
     // How loud: flapping is heard, gliding is not, and a fast dive hisses a little.
-    let noise = this.flapping ? 1 : 0;
+    let noise = this.flapping ? 1 : this.ownFlap ? STEADY_NOISE : 0;
     if (this.diving && this.airSpeed > 22) noise = Math.max(noise, Math.min(0.35, (this.airSpeed - 22) * 0.035));
     if (this.flutterTimer > 0) noise = Math.max(noise, 0.6);
     this.noise = noise;
@@ -1098,9 +1209,19 @@ export class Gull {
     this.boundTimer = Math.max(0, this.boundTimer - dt);
     const b = world.bounds;
     const p = this.pos;
-    if (p.e >= b.eMin && p.e <= b.eMax && p.n >= b.nMin && p.n <= b.nMax) return;
+    const inside = (e: number, n: number) => e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax;
     const ce = (b.eMin + b.eMax) / 2;
     const cn = (b.nMin + b.nMax) / 2;
+    // Fast over the ground (a gale behind it), the turn back is a wide one: it starts before the edge, a metre for
+    // every metre a second over 15, so that the gull comes round where a slower one would. (Only the turn: the radio
+    // waits for the edge itself.)
+    if (inside(p.e, p.n)) {
+      const gs = Math.hypot(this.vel.e, this.vel.n);
+      const lead = this.mode === Mode.Air ? Math.max(0, gs - 15) / Math.max(gs, 1) : 0;
+      if (lead <= 0 || inside(p.e + this.vel.e * lead, p.n + this.vel.n * lead)) return;
+      this.yaw = lerpAngle(this.yaw, Math.atan2(ce - p.e, cn - p.n), 1 - Math.exp(-1.6 * dt));
+      return;
+    }
     const target = Math.atan2(ce - p.e, cn - p.n);
     this.yaw = lerpAngle(this.yaw, target, 1 - Math.exp(-1.6 * dt));
     if (this.mode === Mode.Ground || this.mode === Mode.Water) {

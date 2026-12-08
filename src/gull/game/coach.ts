@@ -28,6 +28,8 @@ export interface CoachSense {
   turned: number;
   /** Time spent flapping, braking (or gliding in to land) and scouting. */
   flapped: number;
+  /** Time spent flapping for height ({flap} in the air). */
+  climbed: number;
   braked: number;
   scouted: number;
   /** Time in the air. */
@@ -99,7 +101,7 @@ export function tokenise(text: string): string {
     .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb: string, key: string) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
 }
 
-const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0 };
+const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0 };
 const RELAUNCH = 'Hold {flap} to take off.';
 /** Half-angle of "ahead" for the steering lesson (rad). */
 const AHEAD = 0.26;
@@ -109,6 +111,19 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function flatDistanceToPerch(m: Mission, id: string): number {
   const p = m.perches.find((x) => x.id === id);
   return p ? Math.hypot(p.pos.e - m.gull.pos.e, p.pos.n - m.gull.pos.n) : Infinity;
+}
+
+/** The gull flies itself (game/gull.ts FlightStyle). */
+const steady = (m: Mission) => m.gull.flight === 'steady';
+
+/** How far the current objective's marker is, flat, and how far above the gull. */
+function flatToTarget(m: Mission): number {
+  const t = m.currentTarget();
+  return t ? Math.hypot(t.e - m.gull.pos.e, t.n - m.gull.pos.n) : 0;
+}
+function aboveGull(m: Mission): number {
+  const t = m.currentTarget();
+  return t ? t.h - m.gull.pos.h : 0;
 }
 
 /** A guard the gull could tag from here: untagged, in range and in plain sight. */
@@ -180,7 +195,8 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'steer',
       air: true,
-      text: 'Steer with {look}, and face the yellow marker.',
+      // (In steady flight the gull keeps its own height and pace: steering is all there is to it.)
+      text: (m) => (steady(m) ? 'The gull flies itself. Steer with {look} to face the yellow marker.' : 'Steer with {look}, and face the yellow marker.'),
       nudge: 'Steer with {look} until the yellow marker, the station roof, is ahead.',
       // The gull starts out facing the marker: the lesson is to have turned the view and brought it back.
       done: (_m, s) => s.turned > 0.5 && s.onMarker > 0.4,
@@ -189,7 +205,28 @@ export const LESSONS: Record<string, Lesson[]> = {
       id: 'flap',
       air: true,
       text: 'Hold {forward} to flap towards it, and let go to glide.',
+      // Natural flight only: a steady gull flaps for itself. (Optional, so that in steady flight it is passed over; as
+      // nature intended, its `when` always holds and it is taught in turn.)
+      optional: true,
+      when: (m) => !steady(m) && m.inLessons(),
       done: (m, s) => s.flapped > 1 && m.gull.airSpeed > 10.5,
+    },
+    // Steady flight's two extras, each taught once, when it would help: a long way to go, and a roof above the gull.
+    {
+      id: 'faster',
+      optional: true,
+      air: true,
+      when: (m) => steady(m) && m.inLessons() && m.gull.mode === Mode.Air && flatToTarget(m) > 70,
+      text: 'Hold {forward} to fly faster.',
+      done: (m, s) => s.flapped > 0.8 && m.gull.airSpeed > 13,
+    },
+    {
+      id: 'climb',
+      optional: true,
+      air: true,
+      when: (m) => steady(m) && m.inLessons() && m.gull.mode === Mode.Air && aboveGull(m) > 3 && flatToTarget(m) < 90,
+      text: 'Hold {flap} to climb.',
+      done: (_m, s) => s.climbed > 0.5,
     },
     {
       id: 'land',
@@ -229,7 +266,8 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'tag',
       optional: true,
-      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170),
+      // handoff: (payoffs) not while the gull is at the banner's clove hitch, whose own prompt would be hidden by this.
+      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170) && !(m as { nearHitch?: () => boolean }).nearHitch?.(),
       text: 'Keep {scout} on Lt Voronova until she is tagged.',
       done: (m) => m.objectiveState('scout') === 'done',
     },
@@ -255,7 +293,8 @@ export const REMINDERS: Reminder[] = [
   {
     id: 'stall',
     text: 'Sinking: hold {forward} to flap.',
-    when: (m) => m.gull.mode === Mode.Air && m.gull.airSpeed < m.gull.profile.stallSpeed && !m.gull.braking && !m.gull.flapping,
+    // (Natural flight only: a steady gull is not let fall that slow, short of the brake.)
+    when: (m) => m.gull.flight === 'natural' && m.gull.mode === Mode.Air && m.gull.airSpeed < m.gull.profile.stallSpeed && !m.gull.braking && !m.gull.flapping,
     after: 1.5,
     times: 2,
   },
@@ -325,6 +364,7 @@ export class Coach {
       s.shown += dt;
       s.turned += dYaw + dPitch;
       if (g.mode === Mode.Air && g.flapping) s.flapped += dt;
+      if (g.climbing) s.climbed += dt;
       if (g.mode === Mode.Air && g.braking) s.braked += dt;
       if (g.scouting) s.scouted += dt;
       if (g.kiting) s.kited += dt;

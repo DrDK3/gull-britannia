@@ -6,6 +6,8 @@
  * pause menu.)
  */
 
+import { DEFAULT_FLIGHT, FLIGHT_STYLES, type FlightStyle } from '../game/gull';
+
 export const SETTINGS_VERSION = 2;
 
 export interface Settings {
@@ -40,6 +42,12 @@ export interface Settings {
   gameSpeed: number;
   autoLand: boolean;
   stickyScout: boolean;
+  /**
+   * How the gull flies (game/gull.ts): 'steady', the default, holds its own height and cruise and the player steers;
+   * 'natural' is the first releases' flight, every wingbeat the player's. Set on the gull when an operation is built.
+   * A save from before it was offered has none, and takes the default.
+   */
+  flight: FlightStyle;
   /** The period colour: the picture graded as a colour photograph of 1967 (view/finish.ts); off, the plain tone curve. */
   periodColour: boolean;
 }
@@ -67,6 +75,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gameSpeed: 1,
   autoLand: false,
   stickyScout: false,
+  flight: DEFAULT_FLIGHT,
   periodColour: true,
 };
 
@@ -85,7 +94,7 @@ export const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
 };
 
 /** The allowed values of each setting that is a choice of words. */
-const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { subtitleBg: SUBTITLE_BGS };
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = { subtitleBg: SUBTITLE_BGS, flight: FLIGHT_STYLES };
 
 const KEY = 'gull-britannia.settings.v2';
 const OLD_KEY = 'gull-britannia.settings';

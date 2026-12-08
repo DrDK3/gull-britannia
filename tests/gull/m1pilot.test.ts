@@ -8,7 +8,7 @@ import { GuardState } from '../../src/gull/game/guard';
 import { ItemState } from '../../src/gull/game/items';
 import { COURIER_BACK } from '../../src/gull/game/m1watch';
 import type { World } from '../../src/gull/game/world';
-import { compromisedByAlarm, compromisedByClock, teaRoute, unseenRoute, type Flight } from './m1pilot';
+import { compromisedByAlarm, compromisedByClock, flightHooks, teaRoute, unseenRoute, type Flight } from './m1pilot';
 import { m1World } from './m1world';
 import { realTown } from './realtown';
 
@@ -106,8 +106,17 @@ describe('Mission 1, flown by a pilot with the player’s inputs only', () => {
     expect(r!.debrief).toMatch(/half past one/);
   });
 
-  it('the same two routes on the real town (the baked collision grids)', () => {
-    expectUnseen(realTown());
-    expectTea(realTown());
+  it('the same two routes on the real town (the baked collision grids), without a tumble', () => {
+    expect(expectUnseen(realTown()).m.gull.flight).toBe('steady');
+    expect(expectTea(realTown()).m.stats.tumbles).toBe(0);
+  });
+
+  it('as nature intended (the first releases’ flight), the unseen route on the real town all the same', () => {
+    flightHooks.onBegin = (m) => void (m.gull.flight = 'natural');
+    try {
+      expect(expectUnseen(realTown()).m.gull.flight).toBe('natural');
+    } finally {
+      flightHooks.onBegin = undefined;
+    }
   });
 });

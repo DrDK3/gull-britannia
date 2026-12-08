@@ -2,7 +2,8 @@
 //
 //  a. Under ten seconds from clicking "File 1" to the moment the player's first input is possible.
 //  b. A briefing of about 80 words; the full dossier behind a button; Begin always in view.
-//  c. One prompt at a time, each up until the player has done the thing: take off, steer, flap, land, look, snatch.
+//  c. One prompt at a time, each up until the player has done the thing: take off, steer, land, look, snatch (in the
+//     default, steady flight: faster with W only when the roof is a long way off; natural flight teaches flap too).
 //     No controls panel on the HUD; the full list is in the pause menu. The opening is flown with the keyboard alone.
 //  d. Radio: one line at a time at reading speed; a log on L, the last line again on V.
 //  e. Text names actions and is drawn with the current binding: rebind a key and the prompt, and the key, change.
@@ -181,17 +182,24 @@ const stepUntil = (page, code, seconds) =>
   await page.keyboard.down('ArrowRight');
   r = await stepUntil(page, '(() => { const t = m.currentTarget(); const d = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n) - m.gull.yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < 0.1; })()', 3);
   await page.keyboard.up('ArrowRight');
-  const faced = await stepUntil(page, "g.coach.lessonId() === 'flap'", 2);
-  const flap = await waitPrompt(page, 'flap');
+  const faced = await stepUntil(page, "g.coach.lessonId() !== 'steer'", 2);
   h = await look();
-  check('keys: the right arrow brings the marker ahead, and the steering prompt goes', r.ok && faced.ok && flap && h.learned.includes('steer'), h.prompt);
-  check('c. next, one prompt: flap, with its key', h.prompts === 1 && h.keys.join() === 'W', h.promptText);
-  await page.keyboard.down('KeyW');
+  check('keys: the right arrow brings the marker ahead, and the steering prompt goes', r.ok && faced.ok && h.learned.includes('steer'), h.prompt);
+  // Steady flight (the default): no flapping lesson. A long way off, one prompt to go faster, with its key.
+  check('c. no lesson in flapping: the gull flies itself', !h.learned.includes('flap') && h.lesson !== 'flap', h.lesson);
+  if (h.lesson === 'faster') {
+    const faster = await waitPrompt(page, 'faster');
+    h = await look();
+    check('c. next, one prompt: faster, with its key', faster && h.prompts === 1 && h.keys.join() === 'W', h.promptText);
+    await page.keyboard.down('KeyW');
+    r = await stepUntil(page, "g.coach.learned().includes('faster')", 6);
+    await page.keyboard.up('KeyW');
+    check('keys: holding W flies faster, and the prompt goes', r.ok, `after ${r.t.toFixed(2)} s`);
+  }
   r = await stepUntil(page, "g.coach.lessonId() === 'land'", 6);
-  await page.keyboard.up('KeyW');
   const land = await waitPrompt(page, 'land');
   h = await look();
-  check('keys: holding W flaps for speed, and the prompt goes', r.ok && land && h.learned.includes('flap'), `after ${r.t.toFixed(2)} s`);
+  check('c. next, one prompt: to the roof', r.ok && land, `${h.lesson}: ${h.promptText}`);
   const far = await page.evaluate(() => Math.hypot(window.__gull.game.mission.stationPerch.pos.e - window.__gull.game.mission.gull.pos.e, window.__gull.game.mission.stationPerch.pos.n - window.__gull.game.mission.gull.pos.n));
   check('c. next: fly to the marker (the landing key is not named until the roof is close)', far < 25 ? h.keys.join() === 'R' : /yellow marker/.test(h.promptText) && h.keys.length === 0, `${h.promptText} at ${far.toFixed(0)} m`);
 
@@ -237,7 +245,7 @@ const stepUntil = (page, code, seconds) =>
   await stepUntil(page, "g.coach.lessonId() === 'look'", 1);
   const looking = await waitPrompt(page, 'look');
   h = await look();
-  check('c. on the roof, one prompt: look closer, with its key', looking && h.prompts === 1 && h.keys.join() === 'T' && h.learned.join() === 'takeoff,steer,flap,land', `${h.promptText} / learned ${h.learned.join()}`);
+  check('c. on the roof, one prompt: look closer, with its key', looking && h.prompts === 1 && h.keys.join() === 'T' && /^takeoff,steer,(faster,)?land$/.test(h.learned.join()), `${h.promptText} / learned ${h.learned.join()}`);
   check('e. the new orders on the HUD name no key', !/\[|right mouse|\bT\b/.test(h.orders), h.orders.slice(0, 120));
   await page.keyboard.down('KeyT');
   r = await stepUntil(page, "g.coach.learned().includes('look')", 3);

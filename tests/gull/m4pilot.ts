@@ -79,7 +79,7 @@ export class BoatPilot extends Pilot {
       const flat = Math.hypot(to.e - g.pos.e, to.n - g.pos.n);
       if (flat < radius && Math.abs(to.h - g.pos.h) < 3) return true;
       const dh = to.h - g.pos.h;
-      this.look(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45));
+      this.fly(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.5, 0.45));
       const c: Partial<GullControls> = {};
       if (g.mode !== Mode.Air) c.flap = i % 20 < 10;
       else {
@@ -344,9 +344,12 @@ export function theSamovar(f: Flight): boolean {
   if (p.g.pos.h < 7.4) return fail(p, `up the shaft: h ${p.g.pos.h.toFixed(2)}`);
   p.note('out of the bridge');
   for (let i = 0; i < 4 * 60; i++) {
-    p.look(Math.PI / 2, -0.15);
+    p.fly(Math.PI / 2, -0.15);
     p.step();
   }
+  // Wide of Borovsky on the jetty, east of him: the straight line home passes over his cap, close enough that one
+  // flight's turn in or the other's decided whether he made the gull out.
+  if (!p.cruiseTo(v3(-211, 1152, 6.5), 6, 20)) return fail(p, 'wide of the jetty');
   return flyHome(f);
 }
 
