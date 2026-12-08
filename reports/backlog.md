@@ -8,7 +8,7 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 
 | # | What | Size | State |
 | --- | --- | --- | --- |
-| R-1 | The first minute: seven plates at the first second, the courier's clock running through the flying lessons, a 10 px marker with no distance, a pale gull on pale walls | S–M | **Put right 8 December** (agent firstminute, `reports/agents/firstminute.md`): two plates at the first second, the clock from the end of the lessons, a pin with its distance, a wider rim and a contact shadow. Left: the gull on a pale quay is better, not solved (try a fill light on the hero gull); Bayard's Cove is not in the first sight (the old town hides it from the nest); the par time still counts the lessons |
+| R-1 | The first minute: seven plates at the first second, the courier's clock running through the flying lessons, a 10 px marker with no distance, a pale gull on pale walls | S–M | **Put right 8 December** (agent firstminute, `reports/agents/firstminute.md`): two plates at the first second, the clock from the end of the lessons, a pin with its distance, a wider rim and a contact shadow. Left: the gull on a pale quay is better, not solved (try a fill light on the hero gull); Bayard's Cove is not in the first sight (the old town hides it from the nest). The review's time and its par count from the end of the lessons (`Mission.timedFrom`) |
 | R-2 | The town is nearly empty: about three townspeople in twenty town views | M | |
 | R-3 | Flat grey quays and mud; roofs that crawl with a fine check and carry round pale blotches; plain box chimneys | M | Round started 8 December |
 | R-4 | Flight is hard work for a stranger: hands off the gull settles just above the stall and sinks; two flap keys; a 180° turn in 2.2 s | M | |

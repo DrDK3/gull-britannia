@@ -422,6 +422,8 @@ export class Mission1 extends Mission {
   private endLessons(ownWay: boolean): void {
     if (this.lessonsOver) return;
     this.lessonsOver = true;
+    // Learning to fly is not on the clock: the review's time, and its par, count from here.
+    this.timedFrom = this.elapsed;
     this.completeObjective('takeoff');
     if (ownWay) this.setObjective('perch', 'hidden');
     else this.completeObjective('perch');

@@ -250,6 +250,11 @@ export abstract class Mission implements GullHost, GuardHost {
   id = 'm0';
   title = 'Mission';
   parTime = 300;
+  /**
+   * When the operation's own clock started (mission seconds): 0, or the end of the file's lessons (File 1), which are
+   * not timed. The time on the review, and the par it is held to, count from here.
+   */
+  timedFrom = 0;
   readonly gull = new Gull();
   readonly rng: Rng;
   guards: Guard[] = [];
@@ -1637,6 +1642,7 @@ export abstract class Mission implements GullHost, GuardHost {
       if (ord.longPoints > 0) lines.push(['   Long-range drops', ord.longPoints]);
       if (ord.capped) lines.push(['   Over the allowance for one operation', ord.total - sum]);
     }
+    const taken = Math.max(this.elapsed - this.timedFrom, 0);
     const compromised = this.outcome === 'compromised';
     const done = this.primaryDone() && !compromised;
     const sp = this.stats.spotted;
@@ -1651,8 +1657,8 @@ export abstract class Mission implements GullHost, GuardHost {
     if (approach) lines.push([`Approach: ${approach.title}. ${approach.citation}`, approach.points]);
     if (this.stats.tagged > 0) lines.push([`Reconnaissance: ${this.stats.tagged} tagged`, 50 * this.stats.tagged]);
     if (done) {
-      const tb = this.elapsed <= this.parTime ? 150 : this.elapsed <= this.parTime * 1.5 ? 75 : 0;
-      lines.push([`Time ${fmtTime(this.elapsed)} (par ${fmtTime(this.parTime)})`, tb]);
+      const tb = taken <= this.parTime ? 150 : taken <= this.parTime * 1.5 ? 75 : 0;
+      lines.push([`Time ${fmtTime(taken)} (par ${fmtTime(this.parTime)})`, tb]);
     }
     const total = lines.reduce((a, l) => a + l[1], 0);
     let grade = 'D';
@@ -1676,7 +1682,7 @@ export abstract class Mission implements GullHost, GuardHost {
       grade,
       gradeTitle,
       remarks: compromised ? [...this.baseRemarks(), ...(this.director?.compromisedRemarks?.() ?? [])] : [...this.baseRemarks(), ...this.remarks()],
-      time: this.elapsed,
+      time: taken,
       stats: JSON.parse(JSON.stringify(this.stats)) as MissionStats,
       debrief: compromised ? (this.director?.compromisedDebrief?.() ?? this.debriefText()) : this.debriefText(),
       outcome: this.outcome,

@@ -344,6 +344,18 @@ describe('Mission 1 on Bayard’s Cove', () => {
     expect(m.watch.clockFrom).toBe(at);
   });
 
+  it('the review’s time and its par count from the end of the lessons', () => {
+    const m = mission();
+    run(m, 1, { flap: true });
+    run(m, 200);
+    m.skipTutorial();
+    run(m, 30);
+    expect(m.timedFrom).toBeGreaterThan(200);
+    const r = m.computeResults();
+    expect(r.time).toBeCloseTo(30, 0);
+    expect(r.time).toBeCloseTo(m.elapsed - m.timedFrom, 6);
+  });
+
   it('a chip taken before the station roof ends the lessons too, and the dispatch then counts', () => {
     const m = mission();
     run(m, 2, { flap: true }, () => m.objectiveState('takeoff') === 'done');

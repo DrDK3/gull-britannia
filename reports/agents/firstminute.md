@@ -165,3 +165,6 @@ roof with a view and scout the sentry." (122 characters.)
 
 Not seen by me in a picture: the own-way path in the browser (unit-tested only), and the marker at 1920×1080.
 
+Later the same day: **the review's time and its par count from the end of the lessons** (`Mission.timedFrom`, set in
+`Mission1.endLessons`; `Results.time` is the time from there). A stranger who spends four minutes learning to fly is
+no longer over par before the operation begins. One test in `tests/gull/m1.test.ts`.
