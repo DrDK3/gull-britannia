@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bedBehindQuays, snapToWalls } from '../../src/render/fabric/groundFit';
+import { APRON_M, bedBehindQuays, snapToWalls } from '../../src/render/fabric/groundFit';
 import { buildGroundMask, surfaceAt, type MaskGrid } from '../../src/render/ground67/mask';
 import { realTownData } from './realData';
 
@@ -21,7 +21,7 @@ describe('the ground drawn up to walls', () => {
     // Ground behind the house, level with what is inside: not moved.
     expect(snap.get(9 * spec.nx + 9)).toBeUndefined();
   });
-  it('draws the made ground at a quay\'s top just inside its face, and the bed just outside it', () => {
+  it('draws the made ground at a quay\'s top just inside its face, and the bed\'s foot just behind that', () => {
     // Quay face along e = 41 going north (land on the left: west), top 3 m; bed at -2 m east of it.
     const v = new Float32Array(spec.nx * spec.ny);
     for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) v[j * spec.nx + i] = at(i, j)[0] < 41 ? 3 : -2;
@@ -29,10 +29,38 @@ describe('the ground drawn up to walls', () => {
     const inside = snap.get(10 * spec.nx + 9)!; // (38, 42): 3 m behind the face
     const outside = snap.get(10 * spec.nx + 10)!; // (42, 42): 1 m in front of it
     expect(inside[0]).toBeCloseTo(40.94, 2);
-    expect(outside[0]).toBeCloseTo(41.06, 2);
+    // The steep sliver between them lies wholly behind the face.
+    expect(outside[0]).toBeCloseTo(40.88, 2);
     expect(snap.get(10 * spec.nx + 8)).toBeUndefined(); // 7 m behind: a cell away, not moved
   });
-  it('moves few of the real towns\' points, and none more than a cell and a half', () => {
+  it('lowers a raised point at a quay\'s foot to an apron just over the bed further out, and leaves the top alone', () => {
+    // As above, but the ground at the foot (42 m) stands at +1 m, a bank the bed 8 m out (-2 m) does not have.
+    const v = new Float32Array(spec.nx * spec.ny);
+    for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) { const e = at(i, j)[0]; v[j * spec.nx + i] = e < 41 ? 3 : e < 44 ? 1 : -2; }
+    const snap = snapToWalls(spec, v, [], [{ line: [[41, 0], [41, 80]], top: 3 }]);
+    const outside = snap.get(10 * spec.nx + 10)!;
+    expect(outside[2]).toBeCloseTo(-2 + APRON_M, 5);
+    expect(snap.get(10 * spec.nx + 9)![2]).toBeUndefined(); // the top: not lowered
+    // A foot already at the bed is not raised.
+    const flat = new Float32Array(spec.nx * spec.ny);
+    for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) flat[j * spec.nx + i] = at(i, j)[0] < 41 ? 3 : -2;
+    expect(snapToWalls(spec, flat, [], [{ line: [[41, 0], [41, 80]], top: 3 }]).get(10 * spec.nx + 10)![2]).toBeUndefined();
+  });
+  it('draws made ground that stands past the face, and a low point on the face\'s line, at the top just inside it', () => {
+    // Face along e = 41 with the top running on to 44: the point at 42 stands past the face at the top (3 m). Then a
+    // face along e = 42.3 with the point at 42 0.3 m behind it, on its line, at 1 m.
+    const past = new Float32Array(spec.nx * spec.ny);
+    for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) past[j * spec.nx + i] = at(i, j)[0] < 44 ? 3 : -2;
+    const a = snapToWalls(spec, past, [], [{ line: [[41, 0], [41, 80]], top: 3 }]).get(10 * spec.nx + 10)!;
+    expect(a[0]).toBeCloseTo(40.94, 2);
+    expect(a[2]).toBeUndefined();
+    const low = new Float32Array(spec.nx * spec.ny);
+    for (let j = 0; j < spec.ny; j++) for (let i = 0; i < spec.nx; i++) { const e = at(i, j)[0]; low[j * spec.nx + i] = e < 41 ? 3 : e < 44 ? 1 : -2; }
+    const b = snapToWalls(spec, low, [], [{ line: [[42.3, 0], [42.3, 80]], top: 3 }]).get(10 * spec.nx + 10)!;
+    expect(b[0]).toBeCloseTo(42.24, 2);
+    expect(b[2]).toBe(3);
+  });
+  it('moves few of the real towns\' points, and none more than two cells (a corner of a quay)', () => {
     const t = realTownData();
     const snap = snapToWalls(t.town.spec, t.town.values, t.features.buildings.map((b) => b.r), t.quays);
     let far = 0;
@@ -41,7 +69,7 @@ describe('the ground drawn up to walls', () => {
       const j = Math.floor(k / t.town.spec.nx);
       const pe = t.town.spec.e0 + (i + 0.5) * t.town.spec.cell;
       const pn = t.town.spec.n0 + (j + 0.5) * t.town.spec.cell;
-      if (Math.hypot(e - pe, n - pn) > t.town.spec.cell * 1.5 + 0.1) far++;
+      if (Math.hypot(e - pe, n - pn) > t.town.spec.cell * 2 + 0.2) far++;
     }
     expect(far).toBe(0);
     expect(snap.size).toBeGreaterThan(500);

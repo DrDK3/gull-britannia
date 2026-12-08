@@ -14,7 +14,8 @@
  * The heights are not changed (the town's ground, the roads and everything placed on them read the grid as it is).
  * Only where the ground is drawn moves: a grid point on the open side of such a wall, within a cell of it, is drawn
  * at the wall's foot, just outside it, and on a quay the point behind the wall at the quay's top is drawn just inside
- * it. The slope then falls inside the wall's thickness, where nobody sees it. Pure: no three.js, no DOM.
+ * it, and the point in front of it just behind that, no higher than an apron over the bed further out. The slope then
+ * falls inside the wall's thickness, where nobody sees it. Pure: no three.js, no DOM.
  */
 
 export interface TownGridSpec {
@@ -27,8 +28,21 @@ export interface TownGridSpec {
 
 /** Two points this far apart in height (m) across a wall: the outer one is drawn at the wall. */
 export const STEP_M = 0.5;
+/** At a quay wall's foot, on the river's side: the drawn ground no higher than the bed this far out (m) ... */
+export const APRON_OUT_M = 8;
+/** ... plus this (m): a low apron of mud along the wall's foot. */
+export const APRON_M = 0.3;
 /** How far outside (or inside) the wall's line a moved point is drawn (m). */
 const OFF_M = 0.06;
+/**
+ * A quay's foot on the river's side is drawn this far behind the face (m), below the top point drawn just inside it:
+ * the steep sliver between them then lies wholly behind the wall (drawn just outside, its lower half stood a few
+ * centimetres proud of the face, pale and dark panels along the foot), and the ground in front meets the face at the
+ * foot's height.
+ */
+const FOOT_BEHIND_M = 0.12;
+/** Taken off a river-side point's distance to a quay face, so that the face wins it over any building's wall. */
+const RIVER_FIRST_M = 100;
 
 type Ring = readonly (readonly [number, number])[];
 
@@ -65,14 +79,25 @@ function nearestOnRing(ring: Ring, e: number, n: number): [number, number, numbe
  * (j·nx + i) to its drawn (e, n). `values` are the grid's heights (m ODN); `buildings` the outlines drawn as
  * buildings; `quays` the quay faces with the land on the left going along each line and their tops (m ODN).
  */
-export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings: readonly Ring[], quays: readonly { line: Ring; top: number }[]): Map<number, [number, number]> {
+export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings: readonly Ring[], quays: readonly { line: Ring; top: number }[]): Map<number, [number, number, number?]> {
   const s = spec;
   const at = (i: number, j: number): [number, number] => [s.e0 + (i + 0.5) * s.cell, s.n0 + (j + 0.5) * s.cell];
   // For each point, the nearest wall it is moved to (its distance decides between two walls).
-  const moves = new Map<number, [number, number, number]>();
-  const put = (k: number, e: number, n: number, d: number) => {
+  const moves = new Map<number, [number, number, number, number?]>();
+  const put = (k: number, e: number, n: number, d: number, h?: number) => {
     const m = moves.get(k);
-    if (!m || d < m[2]) moves.set(k, [e, n, d]);
+    if (!m || d < m[2]) moves.set(k, [e, n, d, h]);
+  };
+  const aprons = new Map<number, number>();
+  /** Quay-top points moved to a face, and river-side points a cell to two cells out (to move if beside one). */
+  const tops = new Set<number>();
+  const raised = new Map<number, number>();
+  const far: [number, number, number, number][] = [];
+  const sample = (e: number, n: number) => {
+    const x = Math.max(0, Math.min(s.nx - 1.001, (e - s.e0) / s.cell - 0.5));
+    const y = Math.max(0, Math.min(s.ny - 1.001, (n - s.n0) / s.cell - 0.5));
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, k = j * s.nx + i;
+    return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + s.nx]! * (1 - fx) + values[k + s.nx + 1]! * fx) * fy;
   };
   for (const r of buildings) {
     if (r.length < 3) continue;
@@ -134,21 +159,63 @@ export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings:
           if (along < -0.5 || along > len + 0.5) continue;
           // + on the land (left of the line's direction).
           const left = -(pe - ae) * un + (pn - an) * ue;
-          if (Math.abs(left) >= s.cell || Math.abs(left) < 1e-3) continue;
+          if (Math.abs(left) < 1e-3) continue;
+          const land = left > 0;
+          // Within a cell of the face: moved to it. On the river's side, out to two cells (the next point, across a
+          // cell from one at the face, as at a corner or where the face recedes): held down to the apron too, and
+          // moved to the face if it shares a cell with a point drawn at the top (below).
+          const near = Math.abs(left) < s.cell;
+          if (!near && (land || Math.abs(left) >= s.cell * 2)) continue;
           const k = j * s.nx + i;
           const h = values[k]!;
-          const land = left > 0;
-          // Behind the face at the quay's top: drawn just inside it. In front of it and below the top: just outside.
-          if (land ? h < q.top - STEP_M : h > q.top - STEP_M) continue;
+          // At the quay's top behind the face: drawn just inside it. At the top but in front of it (the grid's made
+          // ground standing a metre or two past the face, as at Bayard's Cove): drawn just inside it too, or the
+          // slope from it to the foot was a wedge in front of the wall. In front of it and below the top: just behind
+          // it, a little further (FOOT_BEHIND_M).
+          const high = h >= q.top - STEP_M;
+          // Below the top but on the face's line (within half a cell behind it, as along Kingswear's front, where the
+          // grid's points lie on the wall at 1.6 to 2.4 m under a 4 m top): drawn at the top, just inside it.
+          const onLine = land && !high && Math.abs(left) < s.cell / 2;
+          if (land && !high && !onLine) continue;
+          if (!land && high && !near) continue;
+          const top = land || high;
           const t = Math.max(0, Math.min(len, along));
-          const side = land ? OFF_M : -OFF_M;
-          put(k, ae + ue * t - un * side, an + un * t + ue * side, Math.abs(left));
+          const side = top ? OFF_M : FOOT_BEHIND_M;
+          const fe = ae + ue * t;
+          const fn = an + un * t;
+          // In front of the face, its foot is drawn no higher than the bed two cells out, plus a low apron: the grid
+          // point at the face stood a metre or more above the bed beyond, a steep wedge of 4 m triangles along the wall.
+          const foot = top ? undefined : Math.min(h, sample(fe + un * APRON_OUT_M, fn - ue * APRON_OUT_M) + APRON_M);
+          // On the river's side the face wins over a building's wall (a building's outline can stand past the face,
+          // as by the Boat Float's arch, and drew the bed's points out in front of it).
+          const d = land ? Math.abs(left) : Math.abs(left) - RIVER_FIRST_M;
+          if (near) put(k, fe - un * side, fn + ue * side, d);
+          else far.push([k, fe - un * side, fn + ue * side, d]);
+          if (near && top) tops.add(k);
+          if (onLine) raised.set(k, Math.max(raised.get(k) ?? -Infinity, q.top));
+          if (foot !== undefined && foot < (aprons.get(k) ?? Infinity)) aprons.set(k, foot);
         }
       }
     }
   }
-  const out = new Map<number, [number, number]>();
-  for (const [k, [e, n]] of moves) out.set(k, [e, n]);
+  // A river-side point over a cell out, as by a corner, that shares a cell with a quay-top point: the
+  // triangle between them rose from it to the top in front of the face (a wedge in the Boat Float's arch). It is drawn
+  // behind the face as well.
+  for (const [k, e, n, d] of far) {
+    const i = k % s.nx;
+    const j = Math.floor(k / s.nx);
+    let by = false;
+    for (let dj = -1; dj <= 1 && !by; dj++) for (let di = -1; di <= 1; di++) if (tops.has((j + dj) * s.nx + i + di)) by = true;
+    if (by) put(k, e, n, d);
+  }
+  const out = new Map<number, [number, number, number?]>();
+  for (const [k, [e, n]] of moves) {
+    const h = aprons.get(k);
+    const r = raised.get(k);
+    if (r !== undefined && h === undefined) out.set(k, [e, n, r]);
+    else out.set(k, h === undefined || h >= values[k]! ? [e, n] : [e, n, h]);
+  }
+  for (const [k, h] of aprons) if (!moves.has(k) && h < values[k]!) out.set(k, [...at(k % s.nx, Math.floor(k / s.nx)), h]);
   return out;
 }
 
