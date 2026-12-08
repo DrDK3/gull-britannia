@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Serves a build on port 4206 and takes the camera views into <outdir>, one steps file after another, at 960×540.
+# Serves a build on port 4206 and takes the camera views into <outdir>, one steps file after another, at 960×540 (W and H to change it).
 #   tools/camera/run.sh <built dir> <outdir> [gates cases perches]
 set -u
 cd "$(dirname "$0")/../.."
@@ -14,7 +14,7 @@ pv=$!
 sleep 4
 for r in $runs; do
   for i in $(seq 1 200); do pgrep -f "chrome|chromium" > /dev/null || break; sleep 5; done
-  W=960 H=540 node tools/shoot.cjs http://127.0.0.1:4206/ "$out" "tools/camera/$r.json" > "$logs/$r.log" 2>&1
+  W=${W:-960} H=${H:-540} node tools/shoot.cjs http://127.0.0.1:4206/ "$out" "tools/camera/$r.json" > "$logs/$r.log" 2>&1
   echo "$r exit $?" >> "$logs/done"
 done
 kill $pv
