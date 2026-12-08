@@ -191,3 +191,29 @@ Looked at as a stranger would:
 - While stopping my own screenshot run I used `pkill -f tools/shoot.cjs`, which would also have stopped another
   agent's screenshot if one was running at that moment (one was waiting to start). If an agent reports a shot that
   died at about 21:00, that was me.
+
+## Lead's note at the merge (8 December)
+
+Merged on `lead/roads` over `main` b4f3528 (townsfolk's second round) with no conflict. `npm run typecheck` and
+`npm run lint` exit 0; `npm test` exit 0 on the committed grids (781) and again on my bake (83 files, 782 tests).
+
+- **The bake found a fault that was not the roads'.** The townspeople and the things they hold were not on the bake's
+  list of what is not solid (`src/gull/view/heightCapture.ts` knew the old names only), so the first bake froze about a
+  hundred of them into the grid: single cells 1 to 2 m high on the promenades, File 2's and File 3's ground among
+  them, unseen wherever a file clears its ground. `main`'s grids were not affected (they were baked before the
+  crowd). Put right before the second bake: `notSolid()` leaves out `townspeople*` and `crowd-things`, and a test in
+  `tests/gull/townsfolk.test.ts` holds every mesh the street adds to be named solid furniture or left out.
+- **My bake, against `main`:** 7,879 half-metre cells in 99 squares of the town grid, 1,465 cells of the harbour grid.
+  On mission ground: File 2's Embankment 63 cells, none up, 0.35 m down at most (kerb lines); File 3's quays 9 cells
+  (one bench, 0.9 m); the Higher Ferry slip, Sandquay and Kingswear's front nothing in the fine grid. The strip the
+  agent flagged in File 1's box (143 cells, 2.5 m down) is a metre of Newcomen Road's outer pavement, 7 m above the
+  lane on the road's own ledge, over the back yards of the Cove's houses: the road keeps 7 m of its width there and
+  nothing of File 1 stands on it. Kingswear's ledge above the station loses the same strip (2.5 m down in 16 cells
+  of the 2 m grid).
+- **Budget on my bake:** File 1's opening on the performance preset is 538 calls and 3.71 M triangles (cap 595 and
+  4.2 M): the agent's over-the-cap figure does not recur. The branch's CI runs the suite on both presets.
+- **My pictures** (`docs/screenshots/roads/lead/`, with the townspeople the agent did not have): Fairfax Place and
+  Duke Street read as narrow old-town streets with people on their pavements and nobody in the road; the zebra on the
+  Quay with people at it; the Higher Ferry approach one plain apron.
+- **Seen and not the roads':** on Kingswear's ledge the ground's painted setts break into a moiré at a glancing angle
+  on the performance preset (`kingswear_ledge.jpg`). Filed with R-7.
