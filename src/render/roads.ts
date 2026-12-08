@@ -512,7 +512,9 @@ export class RoadNetwork {
         buf = tiles.get(key) ?? { pos: [], col: [], road: [], kind: [], idx: [] };
         tiles.set(key, buf);
         if (path) {
-          strip(p, k0, k1, -p.w, p.w, h, h, town ? PATH_TOWN : GRAVEL, KIND.path);
+          // Gull Britannia (roads): not where it crosses a carriageway. Today's map draws a footway across the road at
+          // every crossing point; laid as a pale strip over the tar it read as a modern painted crossing.
+          strip(p, k0, k1, -p.w, p.w, h, h, town ? PATH_TOWN : GRAVEL, KIND.path, undefined, (k) => !this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, -p.w));
           continue;
         }
         // The carriageway, level across.
@@ -657,7 +659,7 @@ export class RoadNetwork {
                 float wide = step(1.6, w);
                 float track = smoothstep(0.32, 0.0, abs(lane - 0.75)) * wide;
                 float oil = smoothstep(0.32, 0.04, lane) * wide * (0.5 + 0.5 * rNoise(vec2(s * 0.6, v * 3.0)));
-                diffuseColor.rgb *= (1.0 + 0.09 * track) * (1.0 - 0.16 * oil);
+                diffuseColor.rgb *= (1.0 + 0.05 * track) * (1.0 - 0.12 * oil);
               }
               // Markings, worn, clear of junctions; none where a patch was laid over them. Gull Britannia (roads): the
               // centre line is 100 mm, about 3 m of line to 6 m of gap (docs/1967/fabric.md), worn patchy.
