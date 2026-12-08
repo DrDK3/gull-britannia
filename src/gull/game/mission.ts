@@ -1605,6 +1605,22 @@ export abstract class Mission implements GullHost, GuardHost {
     return undefined;
   }
 
+  /**
+   * handoff: (parade2) Where the file's music is played in the scene, if it is (File 2's band): the controller makes
+   * the brass louder near it. None by default: the music is everywhere, as before.
+   */
+  musicSource(): V3 | undefined {
+    return undefined;
+  }
+
+  /**
+   * handoff: (parade2) Whether the town has turned out for this file (File 2's crowd behind the rope), and whether it has
+   * gone wrong in front of them. None by default.
+   */
+  occasion(): { stirred: boolean } | undefined {
+    return undefined;
+  }
+
   signal(): void {
     if (!this.running) return;
     if (!this.onSignal()) this.longCall();

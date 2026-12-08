@@ -114,7 +114,8 @@ describe('the townspeople of a June Saturday', () => {
     const pts = life.peopleNow();
     expect(pts.length).toBeLessThan(all);
     // Nobody standing on the parade's road or the stand (walkers in it are not drawn, and turn back at its edge).
-    const still = (life as unknown as { still: { e: number; n: number; cleared: boolean }[] }).still.filter((s) => !s.cleared);
+    // handoff: (parade2) not the occasion's people (tests/gull/occasion.test.ts): they are drawn only while File 2 is played, behind its rope.
+    const still = (life as unknown as { still: { e: number; n: number; cleared: boolean; occasion?: string }[] }).still.filter((s) => !s.cleared && !s.occasion);
     expect(still.filter((s) => inAreas(m2, s.e, s.n)).length).toBe(0);
     const cam = new THREE.PerspectiveCamera();
     cam.position.set(-289, 20, -300);

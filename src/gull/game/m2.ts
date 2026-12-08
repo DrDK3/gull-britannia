@@ -130,6 +130,31 @@ export const SAMOVAR = {
   fill: 3.5,
 };
 
+/**
+ * The rest of the garrison on parade (fresh-eyes review R-10: "twelve men on an empty road"), drawn up since 10.55:
+ * the regimental band in the mouth of Raleigh Street, opposite the saluting base, playing the column past; and two
+ * companies lining the road on the promenade either side of the stand, in single rank, facing the road. They stand
+ * fast whatever happens: a drop on one of them is a hit, logged as one, and breaks nothing. Nobody of them is in the
+ * way of anything played (they are not solid, and see nothing); they draw on no generator.
+ */
+export const RANKS = {
+  /** The band's front rank: its middle (it faces east, its files 1.2 m apart, the second rank 1.4 m behind). */
+  band: { e: -294.4, n: 307.2, file: 1.2, rank: 1.4 },
+  /** The bandmaster, before the band. */
+  bandmaster: { e: -292.9, n: 307.2 },
+  /** The companies: on the promenade, facing west across the road, from n0 north, one man every `interval` m. */
+  companies: [
+    { e: -282.4, n0: 274.5, men: 10 },
+    { e: -282.4, n0: 323.5, men: 10 },
+  ],
+  interval: 1.5,
+};
+/**
+ * How long the band stops after the formation breaks (s): two bars of the file's march (score.ts m2, 112 to the
+ * minute), in which only the bass drum carries on. Then the bandmaster has them pick it up again.
+ */
+export const BAND_FALTER = 4.3;
+
 export const HITS_TO_BREAK = 4;
 export const CHAOS_TIME = 32;
 /** The parade's spacing (m): between files (across) and ranks (along). The Wing's box matches it. */
@@ -246,6 +271,13 @@ export class Mission2 extends Mission {
   samovar!: Prop;
   samovarTarget!: PoopTarget;
   samovarHits = 0;
+  /** The band (the bandmaster first) and the companies lining the road (RANKS): among `npcs`, drawn as everyone is. */
+  readonly band: Npc[] = [];
+  readonly ranks: Npc[] = [];
+  /** The band has stopped since the formation broke, all but the bass drum (s left; BAND_FALTER). */
+  bandFalter = 0;
+  /** Times the ranks have been hit (a line now and then, chosen by count, not by chance). */
+  private ranksHit = 0;
   private seed = 1967;
 
   constructor(world: World, seed = 1967) {
@@ -387,6 +419,7 @@ export class Mission2 extends Mission {
     this.kulik.lines = { ...this.kulik.lines, ...guardLines(pool('m2', 'kulik')) };
     this.osipov = this.standSentry('osipov', 'Pte. Osipov', M2.osipov, PI, PI / 2);
     this.osipov.lines = { ...this.osipov.lines, ...guardLines(pool('m2', 'osipov')) };
+    this.drawUpRanks();
 
     // The parade: twelve men, three files, four ranks.
     for (let r = 0; r < 4; r++) {
@@ -458,6 +491,71 @@ export class Mission2 extends Mission {
     f.addFollower(() => wake);
     f.addFollower(() => wake);
     this.director = { tick: (dt) => wake.update(dt, this.world.waterLevel) };
+  }
+
+  /**
+   * The band and the companies (RANKS). Each man is a person of the scene with a target on his cap and shoulders, so a
+   * drop lands on him and not on the road through him; the targets come after the column's, which keep first claim.
+   */
+  private drawUpRanks(): void {
+    const W = this.world;
+    const man = (id: string, e: number, n: number, yaw: number, anim: string, list: Npc[]): void => {
+      const p: Npc = { id, style: 'soldier', pos: v3(e, n, W.groundAt(e, n)), yaw, anim, headYaw: 0, headPitch: 0, phase: 0, moving: false };
+      this.npcs.push(p);
+      list.push(p);
+      this.addTarget({ kind: 'soldier', radius: 0.55, pos: () => v3(p.pos.e, p.pos.n, p.pos.h + 1.55), owner: p });
+    };
+    const B = RANKS.band;
+    const EAST = PI / 2;
+    man('bandmaster', RANKS.bandmaster.e, RANKS.bandmaster.n, EAST, 'play', this.band);
+    for (let r = 0; r < 2; r++) for (let f = 0; f < 4; f++) man(`band-${r * 4 + f}`, B.e - r * B.rank, B.n + (f - 1.5) * B.file, EAST, 'play', this.band);
+    RANKS.companies.forEach((c, k) => {
+      for (let i = 0; i < c.men; i++) man(`rank-${k}-${i}`, c.e, c.n0 + i * RANKS.interval, WEST, 'attention', this.ranks);
+    });
+  }
+
+  /** The town has turned out (src/render/period/crowd.ts OCCASION_M2); it stirs while the parade is in pieces. */
+  override occasion(): { stirred: boolean } {
+    return { stirred: this.chaosTimer > 0 };
+  }
+
+  /** Where the band's music comes from: the middle of the band, at head height (the controller's music follows it). */
+  override musicSource(): V3 | undefined {
+    const B = RANKS.band;
+    return v3(B.e - B.rank / 2, B.n, this.world.groundAt(B.e, B.n) + 1.6);
+  }
+
+  /** The band stops at the break, all but the bass drum; the bandmaster restarts it two bars on (BAND_FALTER). */
+  private tickBand(dt: number): void {
+    if (this.bandFalter <= 0) return;
+    this.bandFalter -= dt;
+    if (this.bandFalter > 0) return;
+    for (const p of this.band) if (!this.poseTimers.has(p)) p.anim = 'play';
+    this.say2(this.band[0]!, barks('m2', 'garrison', 'bandAgain')[0]!, 3);
+    this.sfx('band_resume', this.musicSource(), -4);
+  }
+
+  private bandStops(): void {
+    this.bandFalter = BAND_FALTER;
+    // The bass drum (band-5, the middle of the second rank) carries on; everyone else looks up.
+    for (const p of this.band) if (p.id !== 'band-5' && p.id !== 'bandmaster') p.anim = 'look_up';
+    this.band[0]!.anim = 'outrage';
+    this.say2(this.band[0]!, barks('m2', 'garrison', 'bandStops')[0]!, 3.5);
+    this.sfx('band_falter', this.musicSource(), 0);
+    // The companies stand fast. A man here and there turns his head to see, and back.
+    this.ranks.forEach((p, i) => {
+      if (i % 4 === 1) this.pose2(p, 'look_around', 2.5 + (i % 3) * 0.6);
+    });
+  }
+
+  /** A drop on a man who is standing fast: a flinch, back to attention (or to his instrument), and now and then a word. */
+  private onRanksHit(p: Npc): void {
+    const back = p.anim === 'play' || this.band.includes(p) ? 'play' : 'attention';
+    this.pose2(p, 'look_up', 1.4, this.band.includes(p) && this.bandFalter > 0 && p.id !== 'band-5' ? 'look_up' : back);
+    if (this.ranksHit++ % 3 === 0) {
+      const lines = barks('m2', 'garrison', 'alarmed');
+      this.say2(p, lines[Math.floor(this.ranksHit / 3) % lines.length]!, 3);
+    }
   }
 
   private standSentry(id: string, name: string, at: { e: number; n: number }, yaw1: number, yaw2: number): Guard {
@@ -563,6 +661,7 @@ export class Mission2 extends Mission {
       }
     }
     for (const n of this.npcs) n.phase += dt;
+    this.tickBand(dt);
     if (this.reformTimer > 0) {
       // The re-form's own six seconds start once every man is back on his mark (or after twenty, whatever happens).
       this.reformWait += dt;
@@ -663,6 +762,7 @@ export class Mission2 extends Mission {
     this.say2(this.grushkov, G('alarmed')[0]!, 4);
     this.pose2(this.grushkov, 'outrage', 6, 'flail');
     this.pose2(this.general, 'shoo', 8);
+    this.bandStops();
     this.speechT = 0;
     const S = M2.stand;
     this.voronova.distractions['chaos'] = [
@@ -984,6 +1084,11 @@ export class Mission2 extends Mission {
         this.say2(this.general, beat('m2.marshal_hit').lines[2]!.text, 3);
         this.voronova.say(bark('m2', 'voronova', 'marshal'), 4);
       }
+      return;
+    }
+    if (t.kind === 'soldier' && !(t.owner instanceof Marcher)) {
+      // One of the band or the companies, standing fast: a hit, and nothing breaks.
+      this.onRanksHit(t.owner as Npc);
       return;
     }
     if (t.kind === 'soldier') {

@@ -143,8 +143,10 @@ export interface FigureLook {
   pipe?: boolean;
   /** A wireless operator's headphones, round his neck. */
   headphones?: boolean;
-  /** The band: what he plays. */
-  instrument?: 'sidedrum' | 'bassdrum' | 'cornet';
+  /** The band: what he plays (the bandmaster carries a mace and beats time with it). */
+  instrument?: 'sidedrum' | 'bassdrum' | 'cornet' | 'tuba' | 'mace';
+  /** A bass drum's size, if not the column's (File 2's band has a big one, to be seen from the air). */
+  drum?: number;
 }
 
 const SOLDIER: FigureLook = {
@@ -241,6 +243,20 @@ export const LOOKS: Record<string, FigureLook> = {
   drummer: { ...SOLDIER, id: 'drummer', height: 1.72, girth: 0.95, hair: PAL.hairBrown, brows: -0.1, instrument: 'sidedrum', right: undefined },
   bugler: { ...SOLDIER, id: 'bugler', height: 1.76, girth: 0.9, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.2, instrument: 'cornet', right: undefined },
   bassdrum: { ...SOLDIER, id: 'bassdrum', height: 1.83, girth: 1.12, shoulders: 1.08, hair: PAL.hairDark, skin: PAL.skinRuddy, brows: -0.3, moustache: 1, instrument: 'bassdrum', right: undefined },
+  // File 2's regimental band (agent parade2), opposite the stand: peaked caps (a band dresses up), cornets, two tubas,
+  // side drums, the big drum, and the bandmaster with his mace. Heights and faces vary: no two alike in a rank.
+  band_cornet: { ...SOLDIER, id: 'band_cornet', hat: 'peaked', band: PAL.red, height: 1.74, girth: 0.96, hair: PAL.hairBrown, brows: 0.1, instrument: 'cornet', right: undefined },
+  band_cornet2: { ...SOLDIER, id: 'band_cornet2', hat: 'peaked', band: PAL.red, height: 1.68, girth: 1.08, hair: PAL.hairDark, skin: PAL.skinRuddy, moustache: 1, brows: -0.2, instrument: 'cornet', right: undefined },
+  band_cornet3: { ...SOLDIER, id: 'band_cornet3', hat: 'peaked', band: PAL.red, height: 1.8, girth: 0.9, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.4, instrument: 'cornet', right: undefined },
+  band_tuba: { ...SOLDIER, id: 'band_tuba', hat: 'peaked', band: PAL.red, height: 1.85, girth: 1.18, shoulders: 1.1, belly: 0.4, hair: PAL.hairDark, skin: PAL.skinRuddy, moustache: 2, brows: 0.5, face: 1.06, instrument: 'tuba', right: undefined },
+  band_tuba2: { ...SOLDIER, id: 'band_tuba2', hat: 'peaked', band: PAL.red, height: 1.77, girth: 1.1, shoulders: 1.04, hair: PAL.hairFair, brows: -0.4, instrument: 'tuba', right: undefined },
+  band_drum: { ...SOLDIER, id: 'band_drum', hat: 'peaked', band: PAL.red, height: 1.7, girth: 0.92, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.2, instrument: 'sidedrum', right: undefined },
+  band_drum2: { ...SOLDIER, id: 'band_drum2', hat: 'peaked', band: PAL.red, height: 1.66, girth: 1.0, hair: PAL.hairDark, brows: -0.1, face: 0.96, instrument: 'sidedrum', right: undefined },
+  band_bigdrum: { ...SOLDIER, id: 'band_bigdrum', hat: 'peaked', band: PAL.red, height: 1.88, girth: 1.22, shoulders: 1.12, belly: 0.5, hair: PAL.hairGrey, skin: PAL.skinRuddy, moustache: 2, brows: 0.6, face: 1.1, instrument: 'bassdrum', drum: 1.45, right: undefined },
+  bandmaster: { ...OFFICER, id: 'bandmaster', height: 1.73, girth: 1.05, belly: 0.3, hair: PAL.hairGrey, skin: PAL.skin, brows: 0.9, moustache: 2, face: 1.02, ribbons: 2, instrument: 'mace', right: undefined },
+  // The companies lining the road: two more faces among the column's three.
+  marcher4: { ...SOLDIER, id: 'marcher4', height: 1.83, girth: 1.0, shoulders: 1.05, hair: PAL.hairBrown, skin: PAL.skin, brows: 0.5, rifle: true, right: undefined },
+  marcher5: { ...SOLDIER, id: 'marcher5', height: 1.66, girth: 0.92, hair: PAL.hairFair, skin: PAL.skinRuddy, brows: -0.5, face: 0.95, rifle: true, right: undefined },
   officer: OFFICER,
   staff: STAFF,
   civilian: CIVILIAN,
@@ -316,6 +332,8 @@ export const LOOKS: Record<string, FigureLook> = {
 };
 
 const BAND: Record<string, string> = { 'marcher-0-0': 'drummer', 'marcher-0-1': 'bugler', 'marcher-0-2': 'bassdrum' };
+/** File 2's regimental band (m2.ts RANKS): the front rank south to north, then the second rank. handoff: (parade2). */
+const REGIMENTAL_BAND = ['band_cornet', 'band_tuba', 'band_tuba2', 'band_cornet2', 'band_drum', 'band_bigdrum', 'band_cornet3', 'band_drum2'];
 /** The men of File 2's column who have names (No. 4 Section; cast.ts gameIds), and File 4's chain (Lapin, Kulik, Osipov). handoff: (squad). */
 const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2': 'filin_parade', 'marcher-2-1': 'lapin_parade', chain1: 'lapin', chain2: 'kulik_chain', chain6: 'osipov' };
 
@@ -323,6 +341,13 @@ const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2'
 export function lookFor(id: string, style: string): FigureLook {
   const named = LOOKS[id] ?? LOOKS[SQUAD[id] ?? ''];
   if (named) return named;
+  if (id.startsWith('band-')) return LOOKS[REGIMENTAL_BAND[Number(id.slice(5)) % REGIMENTAL_BAND.length]!]!;
+  if (id.startsWith('rank-')) {
+    // The companies lining the road (m2.ts RANKS): five faces, never the same two side by side.
+    const i = Number(id.split('-')[2]) || 0;
+    const k = Number(id.split('-')[1]) || 0;
+    return LOOKS[['marcher', 'marcher4', 'marcher2', 'marcher5', 'marcher3'][(i * 3 + k * 2 + (i % 3 === 2 ? 1 : 0)) % 5]!]!;
+  }
   if (id.startsWith('marcher')) {
     // The front rank of File 2's column (marcher-0-0 to -0-2, m2.ts) is the band.
     const band = BAND[id];
@@ -1005,7 +1030,8 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(post(0.007, 0.006, gy - 0.02, gy + 0.3, -gx, gz - 0.02, 5), PAL.woodPale, 'propL');
   } else if (L.instrument === 'bassdrum') {
     // A bass drum on his chest: a broad white face, red hoops, a beater in the right hand.
-    const d = place(post(0.23, 0.23, -0.1, 0.1, 0, 0, 14), 0, 1.06, frontZ(1.12) - 0.12, 0, 0, Math.PI / 2);
+    const k = L.drum ?? 1;
+    const d = place(post(0.23 * k, 0.23 * k, -0.1 * k, 0.1 * k, 0, 0, 14), 0, 1.06 - (k - 1) * 0.12, frontZ(1.12) - 0.12 * k, 0, 0, Math.PI / 2);
     b.add(d, PAL.red, 'chest', { paint: (_x, _y, _z, nx) => (Math.abs(nx) > 0.7 ? PAL.drumShell : undefined) });
     const [gx, gy, gz] = GRIP;
     b.add(post(0.009, 0.008, gy - 0.02, gy + 0.3, gx, gz - 0.02, 5), PAL.woodPale, 'propR');
@@ -1016,6 +1042,19 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(place(post(0.012, 0.012, 0, 0.18, 0, 0, 6), gx, gy, gz - 0.02, -Math.PI / 2, 0, 0), PAL.brassBand, 'propR');
     b.add(box(0.04, 0.05, 0.12, gx, gy - 0.04, gz - 0.1), PAL.brassBand, 'propR', { flat: true });
     b.add(place(new THREE.ConeGeometry(0.05, 0.12, 10, 1, true), gx, gy, gz - 0.24, Math.PI / 2, 0, 0), PAL.brassBand, 'propR');
+  } else if (L.instrument === 'tuba') {
+    // A tuba held before the chest: the coiled body, and the bell up over the left shoulder (it shows from the air).
+    const z = frontZ(1.15) - 0.17;
+    b.add(post(0.12, 0.12, 0.92, 1.24, 0.02, z, 12), PAL.brassBand, 'chest');
+    b.add(place(new THREE.TorusGeometry(0.12, 0.035, 6, 12), 0.02, 1.0, z, 0, Math.PI / 2, 0), PAL.brassBand, 'chest');
+    b.add(post(0.05, 0.08, 1.24, 1.5, -0.1, z + 0.03, 10), PAL.brassBand, 'chest');
+    b.add(post(0.09, 0.21, 1.5, 1.66, -0.12, z + 0.03, 14), PAL.brassBand, 'chest');
+  } else if (L.instrument === 'mace') {
+    // The bandmaster's mace: a black staff with a silver ferrule and a gilt head.
+    const [gx, gy, gz] = GRIP;
+    b.add(post(0.013, 0.013, gy - 0.55, gy + 0.55, gx, gz - 0.02, 6), 0x1a1a1c, 'propR');
+    b.add(ball(0.055, gx, gy + 0.6, gz - 0.02, 1, 1.2, 1, 8), PAL.brassBand, 'propR');
+    b.add(post(0.017, 0.013, gy - 0.6, gy - 0.55, gx, gz - 0.02, 6), 0xc8c8cc, 'propR');
   }
   if (L.pipe) {
     // A briar pipe in the corner of his mouth.
@@ -1279,7 +1318,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       fore(pose, i, 0.95);
     }
   } else if (f.moving && anim !== 'march') gait(pose, f.phase, f.running ? 1 : 0, 1);
-  else stand(pose, t, seed, anim === 'attention' || anim === 'salute' || anim === 'march' ? 1 : 0);
+  else stand(pose, t, seed, anim === 'attention' || anim === 'salute' || anim === 'march' || anim === 'play' ? 1 : 0);
 
   // ---- what he is doing
   switch (anim) {
@@ -1287,6 +1326,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       if (!f.moving) headYaw += Math.sin(t * 0.37 + seed * 9) * 0.16;
       break;
     case 'attention':
+    case 'play':
       headPitch += 0.05;
       break;
     case 'march': {
@@ -1525,12 +1565,28 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       hand(pose, 1, 1.3, 1.4);
     }
   }
-  if (look.instrument && !f.running && (anim === 'march' || anim === 'attention' || anim === 'idle')) {
-    // The band plays as it marches (and holds its instruments at rest when it does not).
-    const beat = anim === 'march' ? Math.max(0, Math.sin(f.phase * 2)) : 0;
-    if (look.instrument === 'sidedrum') {
+  if (look.instrument && !f.running && (anim === 'march' || anim === 'attention' || anim === 'idle' || anim === 'play')) {
+    // The band plays as it marches (and holds its instruments at rest when it does not). Standing to play (File 2's
+    // band, 'play'), it keeps the march's time: 112 to the minute (sound/score.ts m2), a stroke a beat.
+    const playing = anim === 'march' || anim === 'play';
+    const beatPhase = anim === 'play' ? t * Math.PI * (112 / 60) : f.phase;
+    const beat = playing ? Math.max(0, Math.sin(beatPhase * 2)) : 0;
+    if (look.instrument === 'mace') {
+      // Beating time: the mace raised before him, up and down on the beat.
+      arm(pose, 1, playing ? 0.75 + beat * 0.35 : 0.1, 0.15, 0.3);
+      fore(pose, 1, playing ? 0.9 - beat * 0.3 : 0.3);
+      hand(pose, 1, 0.2);
+      holdLevel(pose, HAND_CHAIN_R, I.propR, playing ? -0.25 - beat * 0.25 : 0, 0, 0, 'XYZ');
+    } else if (look.instrument === 'tuba') {
       for (let i = 0; i < 2; i++) {
-        const b2 = anim === 'march' ? Math.max(0, Math.sin(f.phase * 2 + i * Math.PI)) : 0;
+        arm(pose, i, 0.55, 0.18, 0.45);
+        fore(pose, i, 1.35);
+        hand(pose, i, 0.3 + (i === 1 && playing ? beat * 0.25 : 0));
+      }
+      if (playing) headPitch -= 0.08;
+    } else if (look.instrument === 'sidedrum') {
+      for (let i = 0; i < 2; i++) {
+        const b2 = playing ? Math.max(0, Math.sin(beatPhase * 2 + i * Math.PI)) : 0;
         arm(pose, i, 0.5, 0.12, 0.55);
         fore(pose, i, 1.15 + b2 * 0.45);
         hand(pose, i, 0.5);
@@ -1541,7 +1597,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       arm(pose, 1, 0.55 + beat * 0.35, 0.4, 0.2);
       fore(pose, 1, 0.9 + beat * 0.3);
       hand(pose, 1, 0.4);
-    } else if (anim === 'march') {
+    } else if (playing) {
       // The cornet to his lips.
       arm(pose, 1, 0.95, 0.12, 0.42);
       fore(pose, 1, 2.0);
