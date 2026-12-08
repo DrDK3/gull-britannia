@@ -96,8 +96,13 @@ export function Speaker({ name }: { name: string }) {
  *   top centre    the watch: the operation's clock, a mission's cue and the alert ladder; under it the stamp (one alert or banner)
  *   top right     orders, and under them the feed of small events (three at most)
  *   bottom        the prompt (one instruction), and under it the radio (one line)
- *   the ring      round the middle of the view: who is noticing the gull, by direction and strength, and the way to
- *                 the objective's marker when that is out of view
+ *   the ring      round the middle of the view: who is noticing the gull, by direction and strength
+ *   the marker    a pin over the objective with its distance, or at the screen's edge pointing the way (game.ts
+ *                 placeMarker puts it in place every frame)
+ *
+ * During File 1's flying lessons (`hud.lessons`) only the prompt and the radio are up, and the orders once the gull is
+ * airborne: the gull's status, the wind and the courier's clock come in, with a fade (none under reduced motion), when
+ * the lessons end. An alert or a cue is shown whenever there is one.
  *
  * Boxes marked `data-hud` are the fixed ones: labels pinned to the world keep clear of them (game.ts placeAnchors), and
  * the layout test measures them.
@@ -108,47 +113,53 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const flying = st.gate === 'flying';
   const label = game.label;
   const active = st.objectives.filter((o) => o.state === 'active');
-  const order = active.find((o) => !o.optional);
+  // The order to act on: what is in the bill decides (Mission.currentOrder), else the first that is not optional.
+  const order = active.find((o) => o.current) ?? active.find((o) => !o.optional);
   const also = active.filter((o) => o !== order);
   const look = CONSPICUOUS[h.conspicuous.level] ?? CONSPICUOUS['just a gull']!;
   const rung = h.alert.level > 0 ? RUNGS[h.alert.level - 1] : undefined;
   const urgent = !!h.deadline && h.deadline.left < 60;
-  // The radio's own keys are named while the first lines of an operation are up; after that they are in the pause menu.
-  const radioHelp = game.messages.log.filter((l) => l.kind === 'radio').length <= 2;
-  // The ring: the pointer to the marker first, then whoever is noticing, each in a place of its own.
-  const angles = spread([...(h.offscreen !== undefined ? [h.offscreen] : []), ...h.noticers.map((n) => n.rel)]);
+  // The radio's own keys are named while the first lines are up (after File 1's lessons, the first lines after them);
+  // after that they are in the pause menu.
+  const radioHelp = h.radioHelp;
+  // A quiet first minute: in File 1's lessons, only the prompt and Mother, and the orders once airborne.
+  const quiet = !!h.lessons;
+  const showOrders = !h.lessons || h.lessons.orders;
+  // The ring: whoever is noticing, each in a place of its own.
+  const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
-  const first = h.offscreen !== undefined ? 1 : 0;
   return (
     <div className="gb-hudroot" aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
-          <div className="gb-plate gb-status" data-hud="status">
-            <div className="gb-beakrow">
-              <span className="gb-beak">{h.beak ? `Beak: ${h.beak}` : 'Beak: empty'}</span>
-              <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
-                {Array.from({ length: h.maxPayload }, (_, i) => (
-                  <i key={i} className={i < h.payload ? 'on' : ''} />
-                ))}
-              </span>
-            </div>
-            {/* How the gull looks to whoever thinks worst of it: the level, and the reason when there is one. */}
-            <div className={`gb-chip ${TONE_CLASS[look.tone]}`} data-level={h.conspicuous.level}>
-              <span aria-hidden="true">{look.sign}</span> {h.conspicuous.level.toUpperCase()}
-              {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
-            </div>
-            <div className="gb-readout">
-              Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
-            </div>
-            {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
-            {h.place && (
-              <div className="gb-place" data-place={h.place.id}>
-                <span aria-hidden="true">⌖</span> <b>{h.place.name}</b>
-                {h.place.town && <span className="gb-place-town"> · {h.place.town}</span>}
+          {!quiet && (
+            <div className="gb-plate gb-status gb-arrive" data-hud="status">
+              <div className="gb-beakrow">
+                <span className="gb-beak">{h.beak ? `Beak: ${h.beak}` : 'Beak: empty'}</span>
+                <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
+                  {Array.from({ length: h.maxPayload }, (_, i) => (
+                    <i key={i} className={i < h.payload ? 'on' : ''} />
+                  ))}
+                </span>
               </div>
-            )}
-          </div>
-          {h.wind && <WindMark w={h.wind} />}
+              {/* How the gull looks to whoever thinks worst of it: the level, and the reason when there is one. */}
+              <div className={`gb-chip ${TONE_CLASS[look.tone]}`} data-level={h.conspicuous.level}>
+                <span aria-hidden="true">{look.sign}</span> {h.conspicuous.level.toUpperCase()}
+                {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
+              </div>
+              <div className="gb-readout">
+                Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
+              </div>
+              {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
+              {h.place && (
+                <div className="gb-place" data-place={h.place.id}>
+                  <span aria-hidden="true">⌖</span> <b>{h.place.name}</b>
+                  {h.place.town && <span className="gb-place-town"> · {h.place.town}</span>}
+                </div>
+              )}
+            </div>
+          )}
+          {h.wind && !quiet && <WindMark w={h.wind} />}
           {st.debug && (
             <div className="gb-plate gb-debug" data-hud="debug">
               {st.cameraLabel} camera · {Math.round(st.fps)} fps · {h.mode} · heading {String(Math.round(h.heading) % 360).padStart(3, '0')}° · {Math.round(h.altitude)} m clear
@@ -156,8 +167,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-mid">
-          {(h.deadline || rung || h.cue) && (
-            <div className="gb-plate gb-watch" data-hud="watch">
+          {((h.deadline && !quiet) || rung || h.cue) && (
+            <div className="gb-plate gb-watch gb-arrive" data-hud="watch">
               {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
                   and the words carry it as well as the colour. */}
               {h.cue && (
@@ -166,7 +177,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   {h.cue.text}
                 </div>
               )}
-              {h.deadline && (
+              {h.deadline && !quiet && (
                 <div className={`gb-clock ${urgent ? 'gb-urgent gb-bad' : ''}`}>
                   {urgent && <span aria-hidden="true">! </span>}
                   {h.deadline.label} {h.deadline.clock} · <b>{fmtTime(h.deadline.left)}</b>
@@ -193,8 +204,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-right">
-          {st.objectives.length > 0 && (
-            <div className="gb-plate gb-orders" data-hud="orders">
+          {st.objectives.length > 0 && showOrders && (
+            <div className="gb-plate gb-orders gb-arrive" data-hud="orders">
               <div className="gb-orders-title">{st.operationTitle}</div>
               {m.order && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
@@ -242,18 +253,26 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       {flying && (
         <div className="gb-ring">
-          {/* The way to the marker when it is out of view. */}
-          {h.offscreen !== undefined && (
-            <div className="gb-mark gb-arrow" data-hud="arrow" style={at(angles[0]!)}>
-              <i style={{ transform: `rotate(${angles[0]}rad)` }} />
-            </div>
-          )}
           {/* Who is noticing: where from the gull's view, larger as the interest grows, "!" once he is sure. */}
           {h.noticers.map((n, i) => (
-            <div key={n.id} className={`gb-mark gb-noticer ${n.alert ? 'gb-bad' : 'gb-warn'} ${n.sees ? '' : 'gb-unseen'}`} data-hud="noticer" style={{ ...at(angles[first + i]!), fontSize: `${(1 + 0.5 * n.strength).toFixed(2)}em` }}>
+            <div key={n.id} className={`gb-mark gb-noticer ${n.alert ? 'gb-bad' : 'gb-warn'} ${n.sees ? '' : 'gb-unseen'}`} data-hud="noticer" style={{ ...at(angles[i]!), fontSize: `${(1 + 0.5 * n.strength).toFixed(2)}em` }}>
               {n.alert ? '!' : '?'}
             </div>
           ))}
+        </div>
+      )}
+      {/* The objective's marker: a pin with the distance on its plate, or at the edge, an arrow the way to it. Told by
+          its shape, a dark outline and the plate, not by its colour alone. */}
+      {flying && h.distance !== undefined && (
+        <div className="gb-marker" data-marker="" ref={(el) => game.setAnchor('marker', el)}>
+          <div className="gb-plate gb-marker-plate">{Math.round(h.distance)} m</div>
+          <svg className="gb-marker-pin" viewBox="0 0 24 34" aria-hidden="true">
+            <path d="M12 1.5C6.2 1.5 1.5 6.2 1.5 12c0 7.6 10.5 20.5 10.5 20.5S22.5 19.6 22.5 12C22.5 6.2 17.8 1.5 12 1.5z" />
+            <circle cx="12" cy="12" r="4.2" />
+          </svg>
+          <span className="gb-marker-arrow" aria-hidden="true">
+            <i />
+          </span>
         </div>
       )}
       {st.overlays.map((o) => {

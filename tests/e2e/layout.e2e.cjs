@@ -142,6 +142,11 @@ function measure() {
 
     await page.evaluate(() => window.__gull.game.begin('keys'));
     await waitGate(page, 'flying');
+    // File 1's lessons keep the gull's status off the screen (a quiet first minute); past them, it is there.
+    const quiet = await page.evaluate(() => !document.querySelector('[data-hud="status"]'));
+    check(`i. ${at}: in File 1's lessons the gull's status is not yet shown`, quiet);
+    await page.evaluate(() => window.__gull.game.mission.skipTutorial());
+    await waitFor(page, () => !!document.querySelector('.gb-readout'), null, 60000);
     const readout = await page.evaluate(() => document.querySelector('.gb-readout')?.textContent ?? '');
     const height = +(/Height\s*(\d+)\s*m/.exec(readout)?.[1] ?? -1);
     check(`i. ${at}: on the nest the readout gives the roof's height, not zero`, height >= 10 && height <= 25, readout);

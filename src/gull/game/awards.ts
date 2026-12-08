@@ -10,7 +10,7 @@
  */
 import type { RunFacts } from './chronicle';
 import type { Mission, Results } from './mission';
-import { COURIER_BACK, COURIER_WARNING } from './m1watch';
+import type { Mission1 } from './m1';
 import type { Mission3 } from './m3';
 import type { Mission4 } from './m4';
 import type { Mission5 } from './m5';
@@ -54,7 +54,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm1.standing_order_4': (_m, f) => f.firstFood !== undefined && (f.firstGrab['dispatch'] === undefined || f.firstFood < f.firstGrab['dispatch']!),
       'm1.lunch_on_the_wing': (_m, f) => f.lunchOnTheWing,
       'm1.bakers_dozen': (m, f) => f.pastySeen && m.stats.food.some((x) => x.kind === 'pasty'),
-      'm1.before_pudding': (_m, f) => f.firstGrab['dispatch'] !== undefined && f.firstGrab['dispatch']! < COURIER_BACK - COURIER_WARNING,
+      // Before his two-minute warning on his own clock, which starts when the lessons end (m1watch.ts).
+      'm1.before_pudding': (m, f) => f.firstGrab['dispatch'] !== undefined && f.firstGrab['dispatch']! < (m as Mission1).watch.billAt,
       'm1.long_drop': (m) => m.stats.longestFall >= 25,
       'm1.fish_received': null,
       'm1.seen': (m) => m.stats.spotted >= 3,

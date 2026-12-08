@@ -198,7 +198,8 @@ export const LESSONS: Record<string, Lesson[]> = {
       text: (m) => (flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
       nudge: 'Close to the roof, hold {land} and look at it.',
       patience: 45,
-      done: (m) => m.objectiveState('perch') === 'done',
+      // On the station roof, or the lessons ended by the gull's own road (Mission1.endLessons).
+      done: (m) => !m.inLessons(),
     },
     {
       id: 'look',

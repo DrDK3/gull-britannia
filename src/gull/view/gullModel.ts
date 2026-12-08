@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { BILL_GRIP, GULL_RIG, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PAL } from './palette';
-import { RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
+import { RIG_SHELL, RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
 import { VIEWPORT } from '../../render/materialFx';
 
 export type { GullAnim, GullIdle } from './gullRig';
@@ -39,6 +39,34 @@ export function gullGeometry(detail: 'hero' | 'flock'): RigGeometry<GullBone> {
  */
 export const PLAYER_BILL = { yaw: 0, pitch: 0, holding: false };
 
+/**
+ * How the player's gull is kept apart from what is behind it (fresh-eyes review, rank 1: pale on pale walls). The
+ * outline shell, the hero's alone, is drawn this many drawing-buffer pixels wide (rig.ts had 1.25), so a white gull has
+ * a dark edge against a pale wall or quay; and a soft, dark contact shadow lies on the roof, the ground or the water
+ * under it, darkest when it stands there and fading out by CONTACT_FADE metres up.
+ */
+export const GULL_RIM_PX = 2.2;
+export const CONTACT_FADE = 14;
+const CONTACT_ALPHA = 0.5;
+
+/** A soft round shadow: dark in the middle, nothing at the rim. Built once, without a canvas. */
+let CONTACT_TEX: THREE.DataTexture | undefined;
+function contactTexture(): THREE.DataTexture {
+  if (CONTACT_TEX) return CONTACT_TEX;
+  const n = 64;
+  const data = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const r = Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2;
+      const a = r >= 1 ? 0 : Math.pow(1 - r * r, 1.6);
+      data.set([0, 0, 0, Math.round(a * 255)], (y * n + x) * 4);
+    }
+  }
+  CONTACT_TEX = new THREE.DataTexture(data, n, n);
+  CONTACT_TEX.needsUpdate = true;
+  return CONTACT_TEX;
+}
+
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Is the watched gull calling? Any of: `calling: true`, a running `callTimer` or `call`, a `callState` that is not idle. */
@@ -64,11 +92,21 @@ export class GullModel {
   private callFor = 0;
   /** How loud the watched gull is just now (its `noise`, 0 if it has none): for effects; the model draws nothing from it. */
   noise = 0;
+  /** The soft shadow under the gull, and the surface it lies on (scene y; NaN when there is none to lie on). */
+  private readonly contact: THREE.Mesh;
+  private groundY = NaN;
 
   constructor() {
     this.root.name = 'player-gull';
     this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], outlinedRigMaterial(VIEWPORT.uViewportH), 'player-gull-mesh');
     this.root.add(this.batch.mesh);
+    RIG_SHELL.px.value = GULL_RIM_PX;
+    const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
+    this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);
+    this.contact.name = 'player-gull-contact';
+    this.contact.renderOrder = 2;
+    this.contact.visible = false;
+    this.root.add(this.contact);
     // Drawn once at rest, so that it is never a collapsed mesh if shown before the first pose.
     this.rig.reset();
     this.rig.solve();
@@ -111,6 +149,11 @@ export class GullModel {
     m.rotation.x = 0.1;
     this.beak = m;
     return m;
+  }
+
+  /** The surface under the gull this frame (scene y), for its contact shadow; NaN for none (call before `pose`). */
+  setGround(y: number): void {
+    this.groundY = y;
   }
 
   /** Place the gull: centre (scene coordinates), compass heading and pitch (rad). */
@@ -159,6 +202,16 @@ export class GullModel {
 
     this.root.position.copy(pos);
     this.root.rotation.set(0, -this.bodyYaw, 0);
+    // The contact shadow, on the surface below (the root turns only about the vertical, so straight down is −y).
+    const up = pos.y - this.groundY;
+    const near = Number.isFinite(up) && up > -0.5 && up < CONTACT_FADE;
+    this.contact.visible = near;
+    if (near) {
+      const f = Math.max(0, up) / CONTACT_FADE;
+      this.contact.position.set(0, -up + 0.03, 0);
+      this.contact.scale.setScalar(0.85 + 1.6 * f);
+      (this.contact.material as THREE.MeshBasicMaterial).opacity = CONTACT_ALPHA * (1 - f) * (1 - f);
+    }
     poseGull(this.rig, this.state, an, pitch, dt);
     this.rig.solve();
     this.rig.write(this.batch.matrices, 0);
@@ -168,6 +221,8 @@ export class GullModel {
   dispose(): void {
     this.batch.dispose();
     this.beak?.geometry.dispose();
+    this.contact.geometry.dispose();
+    (this.contact.material as THREE.Material).dispose();
   }
 }
 
