@@ -1,0 +1,62 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "(() => { S.g.startOperation(\"m1\"); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 6000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const hh = Math.max(w.groundAt(-300, 72), w.waterLevel) + 7; m.gull.spawn({ e: -300, n: 72, h: hh }, -2.2, -0.3); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(-2.2), n: Math.cos(-2.2), h: 0 }; m.gull.vel = { e: 11 * Math.sin(-2.2), n: 11 * Math.cos(-2.2), h: 0 }; g.setCamera('chase'); S.run(2); return +hh.toFixed(1); })()"
+ },
+ {
+  "eval": "(document.body.classList.add('gb-hud-paper'), 1)"
+ },
+ {
+  "eval": "(S.g.messages.radio(\"Mother\", \"The garrison’s sugar. Borovsky takes four lumps. He would notice three.\"), 1)"
+ },
+ {
+  "eval": "(S.g.messages.toast(\"Lunch secured\", \"food\"), 1)",
+  "wait": 4000,
+  "shot": "t1_paper_day"
+ },
+ {
+  "eval": "(() => { S.g.startOperation(\"m4\"); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 6000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+ },
+ {
+  "eval": "(S.g.messages.radio(\"Mother\", \"You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.\"), 1)",
+  "wait": 4000,
+  "shot": "t2_paper_dusk_m4"
+ },
+ {
+  "eval": "(() => { S.g.startOperation(\"m6\"); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 6000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+ },
+ {
+  "eval": "(S.g.messages.radio(\"Mother\", \"One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.\"), 1)"
+ },
+ {
+  "eval": "(S.g.messages.alert(\"Spotted\", \"bad\", 30), 1)",
+  "wait": 4000,
+  "shot": "t3_paper_night_m6"
+ }
+]

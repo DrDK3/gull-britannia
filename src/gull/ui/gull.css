@@ -1,25 +1,74 @@
 /*
- * Gull Britannia's interface. Two families:
- *  - cards (title, dossier, pause, review): typewritten paper;
- *  - the HUD in play: light text on solid dark plates, so it reads over white houses and sky alike.
- * Rules: every HUD text sits on a plate (contrast 4.5:1 or better whatever is behind it) and is at least 16 px on a
- * 1080-line screen (the HUD's base size follows the window's height).
+ * Gull Britannia's interface: one department's stationery, issued by Section G in 1967, from the loading screen to the
+ * end-of-file sheet. The style, in rules (reports/agents/interface.md has the reasons and the contrast table):
+ *
+ *  Type     One typewriter face for everything, cards and HUD alike: Courier Prime (SIL OFL, fonts/), regular and
+ *           bold, shipped with the game so it is the same on every machine. Mother's hand (Cedarville Cursive, SIL OFL)
+ *           only where someone has written by hand. No sans-serif anywhere. Figures are bold.
+ *  Material Two, and only two. Paper (--paper, ink type) for what is handed to the operative: every card, the Ready
+ *           gate, the HUD's stamp, the speech of the people in the town. Ink plates (--plate: the dossier's own ink,
+ *           solid, with paper-coloured type) for the instruments in flight, so they read over a white house at noon and
+ *           a dark harbour at night alike. Never a third.
+ *  Shapes   Square corners everywhere (a typed slip, a form). Plates are ruled like a form: a fine rule round the edge,
+ *           the main ones a second rule inside it (.gb-ruled). Field labels in capitals, letter-spaced (.gb-label:
+ *           BEAK, HEIGHT, WIND). Heads are capitals with a rule under them. Urgent things are stamped: a box of
+ *           3 px in the tone's colour, capitals, set at a slight angle (still; it never moves).
+ *  Colour   The tokens below and nothing else. On paper: --ink, --stamp, and the dark tones (--p-*). On a plate:
+ *           --hud-ink, --hud-soft, --accent, and the light tones. A tone is never the only sign: each has a mark too.
+ *  Keys     .gb-key: a typewriter key, square, ruled in the text's colour, heavier along the bottom; on paper it is
+ *           lighter paper, in flight the accent. The pad's glyphs are the same cap with the pad's label.
+ *  Focus    One ring: 4 px of stamp red outside the control, 2 px of paper between, on every card and the Ready gate.
+ *  Buttons  Paper, ruled in --rule; the one to press is inked (--ink, paper type). Square, 44 px tall or more.
+ *  Sizes    Every HUD text sits on a plate (contrast 4.5:1 or better whatever is behind it) and is at least 16 px on a
+ *           1080-line screen (the HUD's base size follows the window's height). Nothing in the HUD is set smaller.
  */
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/courier-prime-latin-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Courier Prime';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/courier-prime-latin-700.woff2') format('woff2');
+}
+
 :root {
+  /* paper */
   --paper: #efe8d6;
+  --paper-light: #fbf7ec;
   --paper-edge: #c9bea3;
+  --rule: #8d846d;
   --ink: #1d1c19;
+  --ink-soft: #4a4538;
   --stamp: #a3261b;
-  --plate: rgba(14, 17, 20, 0.88);
-  --plate-edge: rgba(255, 255, 255, 0.22);
-  --hud-ink: #f5f3ec;
-  --accent: #f0cf5e;
-  --good: #9df29d;
-  --food: #ffdc6a;
-  --warn: #ffc857;
-  --bad: #ff9a8f;
-  --info: #dfe9ff;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* the dark tones, for paper */
+  --p-good: #2d5e27;
+  --p-food: #6a4b00;
+  --p-warn: #7a4300;
+  --p-bad: var(--stamp);
+  --p-info: #2b2a63;
+  /* ink plates: the dossier's ink, with paper-coloured type */
+  --plate-solid: #1d1c19;
+  --plate: rgba(29, 28, 25, 0.94);
+  --plate-edge: rgba(239, 232, 214, 0.5);
+  --hud-ink: #efe8d6;
+  --hud-soft: #cdc4ad;
+  --accent: #ecc75f;
+  /* the light tones, for plates */
+  --good: #a9dc9c;
+  --food: #f3d27c;
+  --warn: #f5b862;
+  --bad: #f8a093;
+  --info: #c8d5e4;
+  --type: 'Courier Prime', 'Courier New', Courier, monospace;
+  --hand-type: 'Cedarville Cursive', 'Segoe Script', 'Bradley Hand', cursive;
+  font-family: var(--type);
 }
 
 html,
@@ -71,7 +120,7 @@ body,
 .gb-card {
   background: var(--paper);
   color: var(--ink);
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--type);
   font-size: calc(1rem * var(--text-scale, 1));
   line-height: 1.45;
   padding: 28px 32px;
@@ -96,8 +145,11 @@ body,
   margin: 6px 0 14px;
 }
 
+/* A head on a card: capitals, letter-spaced, with a rule under it, as a form heads its sections. */
 .gb-card .gb-h {
   margin: 18px 0 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--paper-edge);
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -162,8 +214,9 @@ body,
 .gb-card select {
   font: inherit;
   color: var(--ink);
-  background: #fbf7ec;
-  border: 1px solid #8d846d;
+  background: var(--paper-light);
+  border: 1px solid var(--rule);
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -295,7 +348,7 @@ body,
  */
 .gb-menu-files > button.gb-locked {
   opacity: 1;
-  color: #4a4538;
+  color: var(--ink-soft);
   background: #e6dfcb;
   border-style: dashed;
   min-height: 0;
@@ -587,7 +640,7 @@ body,
 
 .gb-carbon-foot,
 .gb-hand {
-  font-family: 'Cedarville Cursive', 'Segoe Script', 'Bradley Hand', cursive;
+  font-family: var(--hand-type);
   font-size: 1.2rem;
   line-height: 1.5;
   color: #1c3570;
@@ -690,14 +743,18 @@ body,
   }
 }
 
-/* Key caps: the label of an action's current binding, wherever text names an action. */
+/*
+ * Key caps: the label of an action's current binding, wherever text names an action, and the pad's buttons alike. A
+ * typewriter key: square, ruled in the text's colour, heavier along the bottom. On paper it is lighter paper; in flight
+ * it takes the accent (.gb-prompt) or the plate's ink.
+ */
 .gb-key {
   display: inline-block;
   min-width: 1.5em;
   padding: 0 0.4em;
   border: 1px solid currentColor;
   border-bottom-width: 3px;
-  border-radius: 0.3em;
+  border-radius: 2px;
   font: inherit;
   font-weight: 700;
   line-height: 1.3;
@@ -705,8 +762,9 @@ body,
   white-space: nowrap;
 }
 
-.gb-card .gb-key {
-  background: #fbf7ec;
+.gb-card .gb-key,
+.gb-ready-card .gb-key {
+  background: var(--paper-light);
 }
 
 /* Read aloud, not shown. */
@@ -736,7 +794,7 @@ body,
 .gb-brief-full {
   margin-top: 12px;
   padding-top: 4px;
-  border-top: 1px dashed #8d846d;
+  border-top: 1px dashed var(--rule);
 }
 
 /* The pause menu's pages. */
@@ -782,7 +840,7 @@ body,
   display: flex;
   gap: 12px;
   padding: 4px 0;
-  border-bottom: 1px dotted #8d846d;
+  border-bottom: 1px dotted var(--rule);
 }
 
 .gb-control-row dt {
@@ -914,11 +972,38 @@ body,
   gap: 0.5em;
 }
 
+/*
+ * An ink plate: the dossier's ink, nearly solid, with paper-coloured type and a fine paper rule round its edge. Square,
+ * like a typed slip. The main plates (.gb-ruled) have a second rule inside the first, as a form is ruled.
+ */
 .gb-plate {
   background: var(--plate);
   color: var(--hud-ink);
   border: 1px solid var(--plate-edge);
-  border-radius: 4px;
+  border-radius: 0;
+}
+
+.gb-ruled {
+  box-shadow:
+    inset 0 0 0 3px var(--plate-solid),
+    inset 0 0 0 4px rgba(239, 232, 214, 0.28);
+}
+
+/* A field's label on a plate: capitals, letter-spaced, in the plate's softer ink (BEAK, HEIGHT, WIND). */
+.gb-label {
+  color: var(--hud-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* A head on a plate: capitals with a rule under it. */
+.gb-plate-head {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--plate-edge);
+  padding-bottom: 0.15em;
+  margin-bottom: 0.3em;
 }
 
 .gb-good {
@@ -959,10 +1044,10 @@ body,
   gap: 0.3em;
 }
 
+/* The payload: a form's tick boxes, filled as the beak fills. */
 .gb-payload i {
   width: 0.75em;
   height: 0.75em;
-  border-radius: 50%;
   border: 1px solid var(--hud-ink);
 }
 
@@ -997,7 +1082,7 @@ body,
 }
 
 .gb-place-town {
-  color: var(--hud-ink);
+  color: var(--hud-soft);
 }
 
 .gb-debug {
@@ -1012,7 +1097,7 @@ body,
   display: flex;
   align-items: center;
   gap: 0.6em;
-  padding: 0.35em 0.8em 0.35em 0.45em;
+  padding: 0.4em 0.9em 0.4em 0.5em;
   max-width: 100%;
 }
 
@@ -1128,18 +1213,50 @@ body,
   background: currentColor;
 }
 
-/* The stamp. One alert or banner at a time. */
-.gb-stamp-hud {
+/*
+ * The stamp. One alert or banner at a time: the one thing in flight that is paper, stamped as the dossier is, in the
+ * dark tone of its kind (the stamp's red for the bad news, 6:1 or better on the paper). It is set at a slight angle and
+ * stays there: it fades in, and does not move.
+ */
+.gb-hudroot .gb-stamp-hud {
+  background: var(--paper);
+  color: var(--ink);
   font-size: 1.5em;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
-  border-width: 3px;
-  border-color: currentColor;
-  padding: 0.1em 0.7em;
+  text-transform: uppercase;
+  border: 3px solid currentColor;
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 3px currentColor;
+  padding: 0.15em 0.7em;
   /* One line where there is room; on a narrow window it wraps rather than squeeze the columns beside it. */
   max-width: 38vw;
   text-align: center;
+  /* (Turned, its box is a few pixels taller: the margin keeps it off the watch above.) */
+  margin-top: 0.3em;
+  transform: rotate(-1.5deg);
   animation: gb-fade 0.15s ease-out both;
+}
+
+.gb-hudroot .gb-stamp-hud.gb-good {
+  color: var(--p-good);
+}
+
+.gb-hudroot .gb-stamp-hud.gb-food {
+  color: var(--p-food);
+}
+
+.gb-hudroot .gb-stamp-hud.gb-warn {
+  color: var(--p-warn);
+}
+
+.gb-hudroot .gb-stamp-hud.gb-bad {
+  color: var(--p-bad);
+}
+
+.gb-hudroot .gb-stamp-hud.gb-info {
+  color: var(--p-info);
 }
 
 /* Top right: orders, and under them the feed. */
@@ -1149,9 +1266,11 @@ body,
 
 .gb-orders-title {
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  margin-bottom: 0.25em;
+  border-bottom: 1px solid var(--plate-edge);
+  padding-bottom: 0.15em;
+  margin-bottom: 0.3em;
 }
 
 .gb-order,
@@ -1241,9 +1360,12 @@ body,
   animation: gb-fade 0.25s ease-out both;
 }
 
+/* The speaker, as a transcript names one: in capitals. */
 .gb-radio-who {
   color: var(--accent);
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 /* The Bomber Wing, in gull: subtitles. A dashed edge and italic words as well as the label "(in gull)". */
@@ -1260,7 +1382,7 @@ body,
 .gb-radio-help {
   display: block;
   margin-top: 0.2em;
-  color: #c9d2da;
+  color: var(--hud-soft);
 }
 
 /* Labels pinned to things in the world: the controller positions them every frame (game.ts placeAnchors). */
@@ -1282,11 +1404,11 @@ body,
 }
 
 .gb-speech {
-  background: #fffcf0;
-  color: #1d1c19;
-  border: 1px solid #1d1c19;
+  background: var(--paper-light);
+  color: var(--ink);
+  border: 1px solid var(--ink);
   padding: 0.2em 0.6em;
-  border-radius: 0.6em;
+  border-radius: 0;
   max-width: 16em;
   text-align: center;
 }
@@ -1323,7 +1445,7 @@ body,
 
 .gb-meter {
   height: 0.3em;
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(239, 232, 214, 0.25);
   margin-top: 0.2em;
 }
 
@@ -1348,7 +1470,7 @@ body,
 
 .gb-routine span.on {
   background: var(--hud-ink);
-  color: #14171a;
+  color: var(--plate-solid);
   font-weight: 700;
 }
 
@@ -1361,7 +1483,7 @@ body,
   margin-top: 0.2em;
   padding: 0 0.3em;
   background: var(--accent);
-  color: #14171a;
+  color: var(--plate-solid);
   font-weight: 700;
 }
 
@@ -1429,7 +1551,7 @@ body,
   margin: 2px auto 0;
   border-left: 12px solid transparent;
   border-right: 12px solid transparent;
-  border-bottom: 22px solid #ffd34d;
+  border-bottom: 22px solid var(--accent);
   filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
 }
 
@@ -1472,13 +1594,13 @@ body,
 }
 
 .gb-marker-pin path {
-  fill: #ffd34d;
-  stroke: #14171a;
+  fill: var(--accent);
+  stroke: var(--plate-solid);
   stroke-width: 2.4;
 }
 
 .gb-marker-pin circle {
-  fill: #14171a;
+  fill: var(--plate-solid);
 }
 
 .gb-marker-arrow {
@@ -1500,7 +1622,7 @@ body,
   display: block;
   width: 100%;
   height: 100%;
-  background: #14171a;
+  background: var(--plate-solid);
   clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
 }
 
@@ -1509,8 +1631,33 @@ body,
   display: block;
   width: 100%;
   height: 100%;
-  background: #ffd34d;
+  background: var(--accent);
   clip-path: polygon(50% 13%, 87% 92%, 50% 66%, 13% 92%);
+}
+
+/*
+ * The paper plate, tried against the ink plate and not chosen (reports/agents/interface.md has the pictures): the same
+ * HUD on the dossier's paper with ink type. Not reachable from the game; a class on <body> turns it on, so that the
+ * choice can be looked at again in one line.
+ */
+body.gb-hud-paper .gb-hudroot {
+  --plate: rgba(239, 232, 214, 0.96);
+  --plate-solid: #efe8d6;
+  --plate-edge: rgba(29, 28, 25, 0.55);
+  --hud-ink: var(--ink);
+  --hud-soft: var(--ink-soft);
+  --accent: #6a4b00;
+  --good: var(--p-good);
+  --food: var(--p-food);
+  --warn: var(--p-warn);
+  --bad: var(--p-bad);
+  --info: var(--p-info);
+}
+
+body.gb-hud-paper .gb-ruled {
+  box-shadow:
+    inset 0 0 0 3px var(--plate-solid),
+    inset 0 0 0 4px rgba(29, 28, 25, 0.3);
 }
 
 /* Plates that come in when File 1's lessons end: a fade in place, nothing that slides (none at all, reduced motion). */
@@ -1537,12 +1684,35 @@ body,
   font-size: clamp(14px, 1.5vh, 24px);
 }
 
-/* Wide and short, so the three lesser buttons share one row and the view below the card stays open. */
+/*
+ * The Ready card: a slip of the dossier's paper, wide and short, so that the view below it stays open. The file's
+ * stamp and its title on one line, the dateline under a rule, the first order, then the one inked button to fly and the
+ * three lesser ones. Its buttons, keys and focus ring are the cards' own.
+ */
 .gb-ready-card {
   pointer-events: auto;
-  padding: 0.7em 1.4em 0.8em;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.55em 1.2em 0.7em;
   text-align: center;
-  max-width: 54em;
+  line-height: 1.35;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.gb-ready-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em 0.8em;
+}
+
+.gb-ready-card .gb-stamp {
+  font-size: max(14px, 0.875em);
+  padding: 0 0.5em;
 }
 
 .gb-ready-title {
@@ -1552,70 +1722,66 @@ body,
 }
 
 .gb-ready-dateline {
-  letter-spacing: 0.06em;
+  margin-top: 0.2em;
+  padding-top: 0.2em;
+  border-top: 1px solid var(--paper-edge);
+  letter-spacing: 0.03em;
 }
 
 .gb-ready-order {
-  margin: 0.2em 0 0.6em;
+  margin: 0.15em 0 0.45em;
 }
 
 .gb-ready-note {
-  margin: 0.4em 0;
+  margin: 0.35em 0;
 }
 
 .gb-ready-row {
   display: flex;
-  gap: 0.6em;
+  gap: 0.5em;
   justify-content: center;
   flex-wrap: wrap;
 }
 
 .gb-ready button {
   font: inherit;
-  color: var(--hud-ink);
-  background: transparent;
-  border: 1px solid var(--plate-edge);
-  border-radius: 4px;
-  padding: 0.5em 0.9em;
+  color: var(--ink);
+  background: var(--paper-light);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 0.4em 0.8em;
   min-height: 44px;
   cursor: pointer;
 }
 
 .gb-ready button:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: #fff;
 }
 
-/* White on the dark plate (over 12:1), and apart from the yellow of the fly button it rings. */
+/* The cards' ring: stamp red, 4 px, with paper between it and the control (6:1 on the paper). */
 .gb-ready button:focus-visible,
 .gb-pad .gb-ready button:focus {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+  outline: 4px solid var(--stamp);
+  outline-offset: 2px;
 }
 
 .gb-ready .gb-padhints {
   justify-content: center;
-  border-top-color: var(--plate-edge);
-  background: transparent;
-  color: var(--hud-ink);
-}
-
-.gb-ready .gb-padhints .gb-key {
-  background: transparent;
 }
 
 .gb-ready button.gb-go {
   display: block;
   width: 100%;
-  font-size: 1.3em;
+  font-size: 1.25em;
   font-weight: 700;
-  color: #14171a;
-  background: var(--accent);
-  border-color: var(--accent);
-  margin-top: 0.4em;
+  letter-spacing: 0.04em;
+  color: var(--paper);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 
 .gb-ready button.gb-go:hover {
-  background: #ffe07a;
+  background: #000;
 }
 
 @keyframes gb-fade {
@@ -1681,11 +1847,24 @@ body,
   background: var(--plate);
   color: var(--hud-ink);
   border-left: 4px solid var(--accent);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 .gb-subtitle-sample.gb-sub-plate {
-  background: rgb(14, 17, 20);
+  background: var(--plate-solid);
+}
+
+.gb-subtitle-sample b {
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gb-subtitle-sample.gb-sub-paper b {
+  color: var(--ink);
+}
+
+.gb-subtitle-sample.gb-sub-opaque b {
+  color: #fff;
 }
 
 /* Settings in tabs: six of them, wrapping onto two rows on a narrow card. */
@@ -1700,7 +1879,7 @@ body,
 }
 
 .gb-settings fieldset {
-  border: 1px solid #8d846d;
+  border: 1px solid var(--rule);
   margin: 10px 0;
   padding: 4px 10px;
 }
@@ -1725,7 +1904,7 @@ body,
 .gb-remap-table td {
   text-align: left;
   padding: 3px 4px;
-  border-bottom: 1px dotted #8d846d;
+  border-bottom: 1px dotted var(--rule);
   vertical-align: middle;
 }
 
@@ -1778,8 +1957,8 @@ body,
 .gb-share-text {
   margin: 4px 0 0;
   padding: 6px 8px;
-  background: #fbf7ec;
-  border: 1px dashed #8d846d;
+  background: var(--paper-light);
+  border: 1px dashed var(--rule);
   user-select: all;
   overflow-wrap: anywhere;
 }

@@ -9,7 +9,7 @@
   -webkit-overflow-scrolling: touch;
   background: radial-gradient(circle at 50% 0%, #2a3b47, #0b1014 70%) fixed;
   color: var(--ink);
-  font-family: 'Courier New', Courier, monospace;
+  font-family: var(--type);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -90,7 +90,7 @@
 
 .gb-landing-send,
 .gb-landing-try {
-  border-top: 2px dashed #8d846d;
+  border-top: 2px dashed var(--rule);
   padding-top: 16px;
   margin-top: 18px;
 }
@@ -117,8 +117,9 @@
   font: inherit;
   font-weight: bold;
   color: var(--ink);
-  background: #fbf7ec;
+  background: var(--paper-light);
   border: 1px solid #6f6754;
+  border-radius: 0;
   text-decoration: none;
   cursor: pointer;
 }
@@ -130,7 +131,7 @@
 
 .gb-landing button:focus-visible,
 .gb-landing a:focus-visible {
-  outline: 3px solid var(--stamp);
+  outline: 4px solid var(--stamp);
   outline-offset: 2px;
 }
 

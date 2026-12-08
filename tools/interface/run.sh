@@ -4,7 +4,7 @@
 url=$1
 out=$2
 shift 2
-names=${*:-menus gates day dusk watch ends subs landing}
+names=${*:-menus gates day dusk watch ends subs landing trial}
 cd "$(dirname "$0")/../.." || exit 1
 for n in $names; do
   for i in $(seq 1 200); do pgrep -f "chrome|chromium" >/dev/null || break; sleep 5; done

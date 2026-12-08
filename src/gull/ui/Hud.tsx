@@ -43,7 +43,7 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
       </span>
       <span className="gb-wind-text">
         <span>
-          Wind <b>{kn}</b> kn · {word}
+          <span className="gb-label">Wind</span> <b>{kn}</b> kn · {word}
         </span>
         <span className="gb-wind-side">{side}</span>
         {gust && (
@@ -133,9 +133,11 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && (
-            <div className="gb-plate gb-status gb-arrive" data-hud="status">
+            <div className="gb-plate gb-ruled gb-status gb-arrive" data-hud="status">
               <div className="gb-beakrow">
-                <span className="gb-beak">{h.beak ? `Beak: ${h.beak}` : 'Beak: empty'}</span>
+                <span className="gb-beak">
+                  <span className="gb-label">Beak:</span> {h.beak || 'empty'}
+                </span>
                 <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
                   {Array.from({ length: h.maxPayload }, (_, i) => (
                     <i key={i} className={i < h.payload ? 'on' : ''} />
@@ -148,7 +150,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                 {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
               </div>
               <div className="gb-readout">
-                Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
+                <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
               </div>
               {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
               {h.place && (
@@ -168,7 +170,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
         </div>
         <div className="gb-col-mid">
           {((h.deadline && !quiet) || rung || h.cue) && (
-            <div className="gb-plate gb-watch gb-arrive" data-hud="watch">
+            <div className="gb-plate gb-ruled gb-watch gb-arrive" data-hud="watch">
               {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
                   and the words carry it as well as the colour. */}
               {h.cue && (
@@ -205,7 +207,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
         </div>
         <div className="gb-col-right">
           {st.objectives.length > 0 && showOrders && (
-            <div className="gb-plate gb-orders gb-arrive" data-hud="orders">
+            <div className="gb-plate gb-ruled gb-orders gb-arrive" data-hud="orders">
               <div className="gb-orders-title">{st.operationTitle}</div>
               {m.order && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>

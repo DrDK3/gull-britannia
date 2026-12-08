@@ -85,9 +85,10 @@ The passenger ferry's route is the Dartmouth Pedestrian Ferry's in features.json
 
 ## Assets and attribution
 
-No third-party art or sound files are included. One font is:
+No third-party art or sound files are included. Two fonts are:
 
 - **Mother's handwriting** (her notes on Form 7G, and the minutes added to intercepted reports) is *Cedarville Cursive* by Kimberly Geswein, copyright 2010, under the SIL Open Font License 1.1. The font and its licence are in `src/gull/ui/fonts/`. Added on 1 December 2026 at the owner's request, so that the hand is the same on every machine.
+- **The typewriter** (every card, the Ready gate, the HUD in flight, the landing page and the result cards) is *Courier Prime* by Alan Dague-Greene for Quote-Unquote Apps, copyright 2015 The Courier Prime Project Authors, under the SIL Open Font License 1.1 (no Reserved Font Name). Taken from the `@fontsource/courier-prime` 5.3.1 package (its Latin subset, regular and bold), cut down with fontTools to the characters the game writes (Basic Latin, Latin-1, Œ œ, dashes, quotes, the bullet, the ellipsis, €, ™, the minus sign) and kept as woff2: 18.0 KB and 18.7 KB. The files and the licence (`OFL-Courier-Prime.txt`) are in `src/gull/ui/fonts/`. Added on 8 December 2026, so that the typewriter is the same on every machine (Courier New is missing on Android and most Linux).
 
 - **Gull, people, props and effects** are built in code from three.js primitives (`src/gull/view`).
 - **Sound and music** are synthesised in the browser with Web Audio from original note data (`src/gull/app/audio.ts`).
@@ -123,4 +124,4 @@ The game removes and adds features (above), so the map as shown is a derivative 
 The link preview (`public/og.jpg`), the screenshots in `public/shots/` and on the press page, and the result cards are
 all made from the game itself (`tools/ogshot.json`, `tools/make-og.cjs`, `src/gull/app/card.ts`). The favicon set in
 `public/icons/` is drawn for this game (`favicon.svg`, rasterised by `tools/make-icons.cjs`). No outside art. The cards
-use the bundled Cedarville Cursive (OFL, above) and the system's Courier.
+use the bundled Cedarville Cursive and Courier Prime (OFL, above).

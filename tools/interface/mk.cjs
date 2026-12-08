@@ -106,5 +106,39 @@ runs.subs = [
 
 runs.landing = [{ wait: 3000, shot: 'i17_landing_phone' }];
 
+// The paper plate, tried against the ink plate (body.gb-hud-paper in gull.css): noon over pale walls, dusk, night.
+const paper = "(document.body.classList.add('gb-hud-paper'), 1)";
+runs.trial = [
+  { eval: h },
+  { eval: start('m1') },
+  { eval: ready, wait: 6000 },
+  { eval: fly },
+  { eval: pose(-300, 72, 7, -2.2, -0.3) },
+  { eval: paper },
+  { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
+  { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 't1_paper_day' },
+  { eval: start('m4') },
+  { eval: ready, wait: 6000 },
+  { eval: fly },
+  { eval: say('Mother', 'You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.'), wait: 4000, shot: 't2_paper_dusk_m4' },
+  { eval: start('m6') },
+  { eval: ready, wait: 6000 },
+  { eval: fly },
+  { eval: say('Mother', 'One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.') },
+  { eval: stamp('Spotted', 'bad'), wait: 4000, shot: 't3_paper_night_m6' },
+];
+
+// Three views to show that the sizes hold: run with W=1920 H=1080 and with W=640 H=360 (file names carry no size).
+runs.sizes = [
+  { eval: h },
+  { eval: start('m1') },
+  { eval: ready, wait: 8000, shot: 's1_ready_m1' },
+  { eval: fly },
+  { eval: pose(-300, 72, 7, -2.2, -0.3) },
+  { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
+  { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 's2_hud_day' },
+  { eval: 'S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 's3_pause' },
+];
+
 for (const [name, steps] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${name}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log(Object.keys(runs).join(' '));
