@@ -248,7 +248,15 @@ export interface Perch {
   hint: string;
   pos: V3;
   highlight?: boolean;
+  /**
+   * What the perch is for (m ODN): the table under the gutter, the stand below the roof. A gull that settles here turns
+   * to look at it, once (Gull.faceSubject); the view follows. Without one it keeps looking the way it came.
+   */
+  look?: V3;
 }
+
+/** The furthest a gull turned to a perch's subject looks down or up (rad). */
+export const FACE_PITCH = { down: -0.75, up: 0.35 };
 
 /** What the gull asks of the mission it is in. */
 export interface GullHost {
@@ -337,6 +345,8 @@ export class Gull {
   hopReach = 2.3;
   /** Walking on tiptoe ({land} held on the ground): slow, and quieter on a floor that rings. */
   tiptoe = false;
+  /** How many times it has turned to look at what a perch is for (faceSubject): the view sweeps after it. */
+  faced = 0;
   /** handoff: m5. The platform the gull is standing on (a ferry's deck): it is carried with it. */
   riding: Platform | undefined;
   events: GullEvents = noEvents();
@@ -1062,8 +1072,27 @@ export class Gull {
     this.setMode(water ? Mode.Water : Mode.Ground);
     if (water) this.events.splash = true;
     else this.events.land = true;
+    const was = this.perch;
     if (host && !water) this.perch = host.perchAt(this.pos);
+    if (this.perch && this.perch !== was) this.faceSubject(this.perch);
     host?.onLanded(water);
+  }
+
+  /**
+   * Settled on a perch that is there to watch something: look at it (the view's heading and pitch; the body follows in
+   * the drawing). Once, on arrival: after that the player's look is the player's own.
+   */
+  faceSubject(p: Perch): void {
+    if (!p.look) return;
+    const e = this.eye();
+    const de = p.look.e - e.e;
+    const dn = p.look.n - e.n;
+    const flat = Math.hypot(de, dn);
+    if (flat < 0.5) return;
+    this.yaw = Math.atan2(de, dn);
+    this.prevYaw = this.yaw;
+    this.pitch = Math.max(FACE_PITCH.down, Math.min(FACE_PITCH.up, Math.atan2(p.look.h - e.h, flat)));
+    this.faced++;
   }
 
   private startTumble(pre: V3, n: V3, into: number, host: GullHost): void {
@@ -1161,6 +1190,7 @@ export class Gull {
       this.pos = { ...s.to };
       this.land(false, host);
       if (s.perch) {
+        if (this.perch !== s.perch) this.faceSubject(s.perch);
         this.perch = s.perch;
         host.onPerched(s.perch);
       }

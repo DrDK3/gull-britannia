@@ -1,0 +1,40 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.live = (n) => { const g = S.g; g.frozen = true; for (let i = 0; i < n; i++) { g.step(1/60); g.renderFrame(1/60); } return 1; }; 1"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m1'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; const p = m.perches.find((q) => q.id === 'gutter'); const fe = -320, fn = 120; const d = Math.hypot(p.pos.e - fe, p.pos.n - fn); const ue = (p.pos.e - fe) / d, un = (p.pos.n - fn) / d; const yaw = Math.atan2(ue, un); (() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: p.pos.e - ue * 7, n: p.pos.n - un * 7, h: p.pos.h + 2.5 }, yaw, -0.3); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 6; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 6 * Math.sin(yaw), n: 6 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); return 1; })(); m.gull.startSnap(p); for (let i = 0; i < 240 && m.gull.mode !== 0; i++) { g.step(1/60); g.renderFrame(1/60); } S.live(60); return [p.id, m.gull.mode, +m.gull.yaw.toFixed(2), +m.gull.pitch.toFixed(2)]; })()",
+  "wait": 6000,
+  "shot": "p_m1_gutter"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m2'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; const p = m.perches.find((q) => q.id === 'station'); const fe = -396, fn = 346; const d = Math.hypot(p.pos.e - fe, p.pos.n - fn); const ue = (p.pos.e - fe) / d, un = (p.pos.n - fn) / d; const yaw = Math.atan2(ue, un); (() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: p.pos.e - ue * 7, n: p.pos.n - un * 7, h: p.pos.h + 2.5 }, yaw, -0.3); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 6; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 6 * Math.sin(yaw), n: 6 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); return 1; })(); m.gull.startSnap(p); for (let i = 0; i < 240 && m.gull.mode !== 0; i++) { g.step(1/60); g.renderFrame(1/60); } S.live(60); return [p.id, m.gull.mode, +m.gull.yaw.toFixed(2), +m.gull.pitch.toFixed(2)]; })()",
+  "wait": 6000,
+  "shot": "p_m2_station"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m3'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; const p = m.perches.find((q) => q.id === 'wall'); const fe = -330, fn = 298; const d = Math.hypot(p.pos.e - fe, p.pos.n - fn); const ue = (p.pos.e - fe) / d, un = (p.pos.n - fn) / d; const yaw = Math.atan2(ue, un); (() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: p.pos.e - ue * 7, n: p.pos.n - un * 7, h: p.pos.h + 2.5 }, yaw, -0.3); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 6; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 6 * Math.sin(yaw), n: 6 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); return 1; })(); m.gull.startSnap(p); for (let i = 0; i < 240 && m.gull.mode !== 0; i++) { g.step(1/60); g.renderFrame(1/60); } S.live(60); return [p.id, m.gull.mode, +m.gull.yaw.toFixed(2), +m.gull.pitch.toFixed(2)]; })()",
+  "wait": 6000,
+  "shot": "p_m3_wall"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m4'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; const p = m.perches.find((q) => q.id === 'lamp'); const fe = -306, fn = 1150; const d = Math.hypot(p.pos.e - fe, p.pos.n - fn); const ue = (p.pos.e - fe) / d, un = (p.pos.n - fn) / d; const yaw = Math.atan2(ue, un); (() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: p.pos.e - ue * 7, n: p.pos.n - un * 7, h: p.pos.h + 2.5 }, yaw, -0.3); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 6; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 6 * Math.sin(yaw), n: 6 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); return 1; })(); m.gull.startSnap(p); for (let i = 0; i < 240 && m.gull.mode !== 0; i++) { g.step(1/60); g.renderFrame(1/60); } S.live(60); return [p.id, m.gull.mode, +m.gull.yaw.toFixed(2), +m.gull.pitch.toFixed(2)]; })()",
+  "wait": 6000,
+  "shot": "p_m4_lamp"
+ }
+]

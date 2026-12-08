@@ -192,6 +192,15 @@ export class Mission5 extends Mission {
     world.setWind(windOf(M5_CONDITIONS, seed, M5_GUST));
   }
 
+  /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+  protected override perchLooks(): Record<string, V3 | undefined> {
+    return {
+      // The whole crossing: the floating bridge at her berth on this side.
+      'steamer:box': this.propAt('ferry', 1.5),
+      'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
+    };
+  }
+
   protected setup(): void {
     this.id = 'm5';
     this.alarmedBeat = 'm5.alarmed';
@@ -207,6 +216,8 @@ export class Mission5 extends Mission {
     const toFerry = onFerry(BERTH_D, 0, 0);
     const look = Math.atan2(toFerry.e - roof.e, toFerry.n - roof.n);
     this.spawnGull(v3(roof.e - 0.6, roof.n - 0.8, roof.h + RADIUS + 0.03), look);
+    // The first sight: low behind the gull to the floating bridge at her berth, under the Ready card.
+    this.gateView = { toward: { e: toFerry.e, n: toFerry.n }, dist: 3, up: 1, pitchDeg: -0.5, side: -1.5 };
     this.addPerch('inn', roof, P('inn').name, P('inn').hint);
     this.wimbush = new AllyGull('Mrs Wimbush', v3(roof.e + 0.7, roof.n + 0.4, roof.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
     this.wimbush.yaw = look;

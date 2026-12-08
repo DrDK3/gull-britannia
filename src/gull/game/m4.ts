@@ -59,6 +59,8 @@ export const M4_CONDITIONS: MissionConditions = {
   hwHeightM: 4.9,
   lwHeightM: 0.4,
   sky: 'fair',
+  // The low gold of a June evening, and the windows lit (drawing only).
+  evening: 1,
 };
 /** How gusty File 4's wind is (flight/wind.ts): marked. */
 export const M4_GUST = 0.3;
@@ -199,6 +201,18 @@ export class Mission4 extends Mission {
     world.setWind(windOf(M4_CONDITIONS, seed, M4_GUST));
   }
 
+  /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+  protected override perchLooks(): Record<string, V3 | undefined> {
+    const hatch = this.chestOf('borovsky');
+    return {
+      // S-197's bridge, over the hotel's own roof.
+      roof: v3(-222, 1178.5, this.world.waterLevel + 6.5),
+      bow: hatch,
+      lamp: hatch,
+      crates: hatch,
+    };
+  }
+
   protected setup(): void {
     this.id = 'm4';
     this.alarmedBeat = 'm4.alarmed';
@@ -211,6 +225,8 @@ export class Mission4 extends Mission {
     const roofTop = W.highestNear(M4.roof.e, M4.roof.n, 1.2);
     const toBoat = FRAME.at(SPOT.hatch.a, SPOT.hatch.c);
     this.spawnGull(v3(roofTop.e - 1.2, roofTop.n + 0.4, roofTop.h + 0.35), Math.atan2(toBoat.e - roofTop.e, toBoat.n - roofTop.n));
+    // The first sight: low behind the gull on the hotel roof, S-197 alongside the jetty beyond it, under the Ready card.
+    this.gateView = { toward: { e: -222, n: 1165 }, dist: 3, up: 1, pitchDeg: -3, side: 1.5 };
     this.roof = this.addDrop('roof', v3(roofTop.e, roofTop.n, roofTop.h + 0.05), 'Mrs Wimbush', ['wheel', 'food'], 'nest', 2.4);
     this.roofPerch = this.addPerch('roof', roofTop, P('roof').name, P('roof').hint);
     this.wimbush = new AllyGull('Mrs Wimbush', v3(roofTop.e + 0.7, roofTop.n - 0.5, roofTop.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);

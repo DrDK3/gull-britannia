@@ -36,7 +36,7 @@ import { PlaceWatch } from '../game/places';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
-import { World, type V3 } from '../game/world';
+import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
 import { gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
@@ -235,6 +235,8 @@ export class GullGame {
   data?: DartData;
   world?: World;
   conditions?: BuiltConditions;
+  /** The operation's evening light (MissionConditions.evening), for the scene's weather. */
+  private evening = 0;
   mission?: Mission;
   missionView?: MissionView;
   readonly model = new GullModel();
@@ -514,6 +516,7 @@ export class GullGame {
   /** Start the clock of an operation's day and build its wind, tide and sky. */
   private applyConditions(c: MissionConditions): void {
     this.startEpoch = Date.parse(c.startTime);
+    this.evening = c.evening ?? 0; // handoff: (camera) File 4's evening light (gullScene.ts GullWeather).
     this.time = 0;
     this.conditions = buildConditions(
       {
@@ -549,7 +552,7 @@ export class GullGame {
     const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
-    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg };
+    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
   }
 
   // ------------------------------------------------------------------ screens
@@ -1302,11 +1305,9 @@ export class GullGame {
       tumbling: g.mode === Mode.Tumble,
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
       // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
-      gate: (() => {
-        const v = this.mission!.gateView;
-        if (!v || this.started || this.st.gate !== 'ready') return undefined;
-        return { yaw: Math.atan2(v.toward.e - g.pos.e, v.toward.n - g.pos.n), pitch: (v.pitchDeg * Math.PI) / 180, dist: v.dist, up: v.up };
-      })(),
+      gate: this.mission!.gateView && !this.started && this.st.gate === 'ready' ? this.mission!.gateView : undefined,
+      // The times it has turned to what a perch is for: the view follows (gullScene.ts).
+      faced: g.faced,
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
       room: (() => {
         const w = this.world;
@@ -1314,6 +1315,16 @@ export class GullGame {
         return r?.view ? r : undefined;
       })(),
     };
+  }
+
+  /**
+   * Whether a point is inside one of the mission's solids near the gull (within the chase camera's longest reach): the
+   * camera keeps out of a stand's canopy or a wheelhouse. Undefined when there are none near.
+   */
+  private solidsNear(solids: readonly Solid[], at: { e: number; n: number }): ((e: number, n: number, h: number) => boolean) | undefined {
+    const near = solids.filter((s) => Math.hypot(s.e - at.e, s.n - at.n) - (s.kind === 'cyl' ? s.r : Math.hypot(s.hx, s.hy)) < 42);
+    if (!near.length) return undefined;
+    return (e, n, h) => near.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n));
   }
 
   renderFrame(dt: number): void {
@@ -1401,6 +1412,7 @@ export class GullGame {
       tideRate: env?.waterLevel ? (env.waterLevel(t + 60) - env.waterLevel(t - 60)) / 120 : undefined, // handoff: (water) the drawn stream follows the tide
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
+      solidAt: pose ? this.solidsNear(world.solids, pose) : undefined,
       dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);

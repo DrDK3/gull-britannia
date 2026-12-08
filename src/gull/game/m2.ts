@@ -259,6 +259,17 @@ export class Mission2 extends Mission {
     return this.world.cellTop(p.e, p.n);
   }
 
+  /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+  protected override perchLooks(): Record<string, V3 | undefined> {
+    return {
+      station: this.chestOf('voronova'),
+      // Out over the parade's road from the top of the stand.
+      canopy: v3(M2.paradeE, 306, this.world.groundAt(M2.paradeE, 306) + 1),
+      pile: this.chestOf('voronova'),
+      'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
+    };
+  }
+
   protected setup(): void {
     this.id = 'm2';
     this.alarmedBeat = 'm2.alarmed';
@@ -295,6 +306,10 @@ export class Mission2 extends Mission {
     // The banner and its guy-rope (drawn by the view from `fall`, 0 hung to 1 down).
     this.bannerProp = this.addProp({ id: 'banner', kind: 'banner', pos: v3(S.e, S.n, ground), yaw: 0, data: { deck: S.deck, peg: W.groundAt(S.e + BANNER.peg.x, S.n - BANNER.peg.z) - ground, fall: 0 } });
     this.spawnGull(v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn) + 0.35), Math.atan2(S.e - M2.spawn.e, S.n - M2.spawn.n), BOMBER_PROFILE);
+    // The first sight (the Ready gate): low behind the gull on St Saviour's, looking up a little to the Royal Castle
+    // Hotel's roof, where the Wing waits, under the Ready card. The stand and the parade route are behind the Embankment's front from anywhere near the
+    // church (reports/agents/camera.md), so they are not in it.
+    this.gateView = { toward: { e: -303, n: 382 }, dist: 4, up: 1, pitchDeg: -10, side: 1.5 };
 
     // Perches.
     this.addPerch('church', v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn)), P('church').name, P('church').hint);
