@@ -165,6 +165,37 @@ function buildMackerel(m: Mesher): void {
   m.add(place(new THREE.TorusGeometry(0.03, 0.0025, 3, 10, 1.6), 0.1, 0.016, 0, Math.PI / 2, 0, -0.8), 0x3a4a50);
 }
 
+/**
+ * The field kitchen's sugar (File 1): an enamel bowl, white with a blue rim, heaped with lumps. Its foot at y 0.
+ */
+function buildSugar(m: Mesher): void {
+  const prof = [
+    [0.0, 0.0],
+    [0.045, 0.0],
+    [0.05, 0.008],
+    [0.068, 0.04],
+    [0.075, 0.062],
+    [0.07, 0.064],
+    [0.062, 0.042],
+    [0.0, 0.034],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  m.add(new THREE.LatheGeometry(prof, 14), PAL.enamel);
+  m.add(new THREE.TorusGeometry(0.073, 0.0045, 4, 16).rotateX(Math.PI / 2), PAL.enamelRim, new THREE.Matrix4().makeTranslation(0, 0.063, 0));
+  // The lumps, heaped above the rim: two layers, a little askew.
+  const lumps: [number, number, number, number][] = [
+    [-0.03, 0.05, -0.02, 0.3],
+    [0.02, 0.05, -0.03, -0.2],
+    [0.035, 0.05, 0.02, 0.5],
+    [-0.015, 0.05, 0.035, 0.1],
+    [-0.04, 0.05, 0.015, -0.4],
+    [0.0, 0.068, 0.0, 0.7],
+    [0.025, 0.07, -0.005, 0.2],
+    [-0.02, 0.07, 0.012, -0.3],
+    [0.005, 0.088, 0.01, 0.4],
+  ];
+  for (const [x, y, z, r] of lumps) m.add(new THREE.BoxGeometry(0.022, 0.018, 0.022), 0xf6f4ec, new THREE.Matrix4().makeRotationY(r).setPosition(x, y, z));
+}
+
 // ------------------------------------------------------------------ File 2: the banner and its guy-rope
 
 const RED = 0x9c1f17;
@@ -417,13 +448,14 @@ export function syncPayoffProp(o: THREE.Object3D, p: Prop, _dt: number, still: b
 }
 
 /** The kinds of item drawn here. */
-export const PAYOFF_ITEMS = new Set(['mackerel']);
+export const PAYOFF_ITEMS = new Set(['mackerel', 'sugar']);
 
 /** One of the payoffs' items, or undefined for any other kind. */
 export function buildPayoffItem(kind: string, shop: PropShop): THREE.Object3D | undefined {
   if (!PAYOFF_ITEMS.has(kind)) return undefined;
   const m = new Mesher();
   if (kind === 'mackerel') buildMackerel(m);
+  if (kind === 'sugar') buildSugar(m);
   const g = new THREE.Group();
   g.name = `item:${kind}`;
   const mesh = meshOf(m, shop, kind, false);

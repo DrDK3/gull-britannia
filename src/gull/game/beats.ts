@@ -54,7 +54,6 @@ const CHAIN = /^chain[0-9]$/;
 
 /** The beats in Files 1 and 2 that nothing plays yet, and why (the report lists them). */
 export const BEATS_NOT_YET: Record<string, string> = {
-  'm1.sugar': 'Needs the sugar opportunity at the field kitchen (Design C1.3).',
   'm2.tagged_grushkov': 'The Commandant is not a guard and cannot be tagged.',
   'm2.compromised': 'Needs a lockdown at the top of File 2’s alert ladder.',
 };

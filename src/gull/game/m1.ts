@@ -20,6 +20,7 @@ import type { Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
+import { APPROACHES, type Approach } from './scoring';
 import { M1_STORY, bark, guardLines, objectiveText, perch, pool, remark } from './story';
 import { v3, type V3, type World } from './world';
 
@@ -68,6 +69,19 @@ export const M1 = {
   bench: { e: -278.8, n: 310 },
   dorothy: { e: -318, n: 392, yaw: 0.05 },
   sentryArea: { eMin: -335, eMax: -299, nMin: 22, nMax: 90 },
+};
+
+/**
+ * The field kitchen's sugar (beats m1.sugar_seen and m1.sugar; Design C1.3): a bowl of lumps on the kitchen's top,
+ * between the cauldron and the tea boiler. Taken, Borovsky finds his tea unsweetened at the next sip, and goes up the
+ * lane to say so: a second way past the sentry, and a quieter one.
+ */
+export const SUGAR = {
+  /** From the kitchen's middle (m east, m north) and above its feet. */
+  at: { e: 0.3, n: -0.08, h: 1.2 },
+  /** Mother mentions it once, to an operative looking at it from within this range (m) and cone (°). */
+  seenRange: 16,
+  seenCone: 18,
 };
 
 /**
@@ -138,6 +152,9 @@ export class Mission1 extends Mission {
   cook!: Npc;
   mug!: Prop;
   mugTarget!: PoopTarget;
+  /** The field kitchen's sugar (SUGAR), and whether Borovsky has gone up the lane about it. */
+  sugar!: Item;
+  sugarSent = false;
   private teaSpilled = false;
   /** The baker, the corporal, the courier and his clock (m1watch.ts). */
   watch!: M1Watch;
@@ -275,6 +292,8 @@ export class Mission1 extends Mission {
     this.addProp({ id: 'kitchen', kind: 'field_kitchen', pos: v3(k.e, k.n, kh), yaw: EAST, solids: [{ solid: this.box(k.e, k.n, 0, 0.8, 1.1, kh, kh + 1.5), dh0: 0, dh1: 1.5 }] });
     this.cook = { id: 'cook', style: 'cook', pos: v3(k.e - 1.4, k.n + 0.2, kh), yaw: EAST, anim: 'stir', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.cook);
+    // The sugar, on the kitchen's top (SUGAR).
+    this.sugar = this.addItem('sugar', v3(k.e + SUGAR.at.e, k.n + SUGAR.at.n, kh + SUGAR.at.h), 0.3, 'the field kitchen');
     // handoff: (squad) No. 4 Section in the lane: Pte Lapin whitewashing the kitchen's stones, the Starshina off duty
     // with a mug, watching him do it. Seen and heard only (story/m1.ts pools, beats.ts); nothing in play reads them.
     const lp = { e: -325.0, n: 73.6 };
@@ -315,6 +334,14 @@ export class Mission1 extends Mission {
         { ...M1.laneFoot, speed: 1.45 },
         { e: M1.kitchen.e + 1.2, n: M1.kitchen.n - 0.6, speed: 1.2, yaw: WEST, anim: 'idle', wait: 7.5, busy: true, say: B('kitchen') },
         { anim: 'sip', yaw: WEST, wait: 3, busy: true, say: B('better') },
+      ],
+      // His tea without its sugar (tickSugar): up the lane to say so, and the cook's answer.
+      sugar: [
+        { anim: 'outrage', wait: 1.8, say: B('sugarGone') },
+        { ...M1.laneFoot, speed: 1.45 },
+        { e: M1.kitchen.e + 1.2, n: M1.kitchen.n - 0.6, speed: 1.2, yaw: WEST, anim: 'point', wait: 3.2, busy: true, say: B('sugarKitchen'), then: () => this.cookSays('afterwards', 0) },
+        { anim: 'outrage', yaw: WEST, wait: 4.5, busy: true },
+        { anim: 'sip', yaw: WEST, wait: 2.5, busy: true, say: B('sugarless') },
       ],
     };
     s.lines = { ...s.lines, ...guardLines(pool('m1', 'borovsky')) };
@@ -414,8 +441,10 @@ export class Mission1 extends Mission {
     this.clerk.phase += dt;
     if (this.clerk.anim === 'flail' && (this.clerk.speech?.t ?? 0) <= 0.4) this.clerk.anim = 'sit';
     this.cook.phase += dt;
+    if (this.cook.anim === 'flail' && (this.cook.speech?.t ?? 0) <= 0.4) this.cook.anim = 'stir';
     for (const n of this.npcs) if (n.id === 'lapin' || n.id === 'filin') n.phase += dt; // handoff: (squad)
     this.tickFriend();
+    this.tickSugar();
     if (this.delivered && this.lunchDone && !this.completed && this.friendHasBeen()) {
       this.sayLine('m1.complete');
       this.completeMission(2.5);
@@ -511,10 +540,58 @@ export class Mission1 extends Mission {
       this.sayLine('m1.got_dispatch');
     }
     if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
+    if (it === this.sugar && !this.sugarSent) {
+      this.cook.anim = 'flail';
+      this.cookSays('alarmed', 0);
+      this.sfx('huh', this.cook.pos, -2, 0.75);
+    }
     if (it === this.mackerel && this.objectiveState('mackerel') === 'active') {
       this.completeObjective('mackerel');
       this.sayLine('m1.mackerel', 1);
     }
+  }
+
+  // ------------------------------------------------------------------ the sugar (Design C1.3)
+
+  /** The cook says a line of his (story/m1.ts pools: calm, suspicious, alarmed, afterwards). */
+  private cookSays(kind: 'calm' | 'suspicious' | 'alarmed' | 'afterwards', n: number): void {
+    const lines = pool('m1', 'cook')[kind];
+    this.cook.speech = { text: lines[Math.min(n, lines.length - 1)]!, t: 3.2 };
+  }
+
+  /** The operative is looking at `p`, from within `range` metres and `cone` degrees of the view, with nothing between. */
+  private looksAt(p: V3, range: number, cone: number): boolean {
+    const eye = this.gull.eye();
+    const look = this.gull.lookDir();
+    const d = v3(p.e - eye.e, p.n - eye.n, p.h - eye.h);
+    const len = Math.hypot(d.e, d.n, d.h);
+    const ll = Math.hypot(look.e, look.n, look.h);
+    if (len > range || len < 0.01 || ll < 0.01) return false;
+    if ((d.e * look.e + d.n * look.n + d.h * look.h) / (len * ll) < Math.cos((cone * Math.PI) / 180)) return false;
+    // (To the top of the bowl's heap, over the kitchen's block.)
+    return this.lineOfSight(eye, v3(p.e, p.n, p.h + 0.4));
+  }
+
+  private tickSugar(): void {
+    const s = this.sentry;
+    const home = this.sugar.state === ItemState.Placed;
+    // Mother, once, to an operative looking at the bowl before the dispatch has moved.
+    if (home && !this.hasSaid('sugar_seen') && this.dispatch.state === ItemState.Placed && this.lessonsOver && this.looksAt(this.sugar.pos, SUGAR.seenRange, SUGAR.seenCone)) {
+      this.sayLineOnce('sugar_seen', 'm1.sugar_seen');
+    }
+    // His next sip, without it: up the lane to say so. Once.
+    if (this.sugarSent || home || !this.running || this.completed) return;
+    if (s.state !== GuardState.Routine || !s.atStep || s.routine[s.routineStep]?.label !== 'tea') return;
+    this.sugarSent = true;
+    s.startDistraction('sugar');
+    this.sayLine('m1.sugar');
+  }
+
+  /** Seen is a Hooligan; a diversion (his tea, his tunic, his sugar), a Saboteur; and so on (scoring.ts). */
+  override approach(): Approach {
+    const st = this.stats;
+    if (st.spotted === 0 && st.watcherHits === 0 && this.sugarSent) return APPROACHES.saboteur;
+    return super.approach();
   }
 
   protected override onFoodSecured(): void {

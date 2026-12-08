@@ -59,6 +59,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm1.long_drop': (m) => m.stats.longestFall >= 25,
       // The friend's mackerel, taken from the pot (beat m1.mackerel).
       'm1.fish_received': (_m, f) => f.firstGrab['mackerel'] !== undefined,
+      // Borovsky gone up the lane about the sugar (Design C1.3).
+      'm1.without': (m) => (m as unknown as { sugarSent?: boolean }).sugarSent === true,
       'm1.seen': (m) => m.stats.spotted >= 3,
       'm1.paper': (_m, f) => f.paperBites.includes('dispatch'),
       'm1.hobby': (m) => (guard(m, 'borovsky')?.hitsTaken ?? 0) >= 3,
