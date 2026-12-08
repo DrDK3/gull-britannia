@@ -877,12 +877,16 @@ export class DartScene {
         const flip = nrm.y < -1e-6;
         const verts = flip ? [a, c, b2] : [a, b2, c];
         if (flip) nrm.negate();
+        // Gull Britannia: (surfaces) a roof's triangle carries its ridge and eaves heights (its highest and lowest
+        // corners: every triangle of a pitched roof has a corner on the ridge) for the slates' weathering (facade.ts).
+        const ridgeY = Math.max(a[1]!, b2[1]!, c[1]!);
+        const eavesY = Math.min(a[1]!, b2[1]!, c[1]!);
         for (const q of verts) {
           T.pos.push(q[0]!, q[1]!, q[2]!);
           T.nor.push(nrm.x, nrm.y, nrm.z);
           T.col.push(...colour);
           T.wall.push(0, 0, 0, 0);
-          T.gnd.push(0, 0, 0);
+          T.gnd.push(ridgeY, eavesY, 1);
           T.face.push(0, 0, 0, 0);
         }
       };
@@ -1640,12 +1644,33 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * rockCol, rock * 0.85);
         // The foreshore (near tidal water only, not low ground inland): weed-dark rock and mud, wetter and darker
         // towards the water, with a little paler shingle.
-        float mud = smoothstep(2.6, 1.6, vGround.y) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
+        // Gull Britannia: (surfaces) its top edge broken by noise (it followed the 4 m ground's triangles as a sawtooth).
+        float mud = smoothstep(3.0, 2.1, vGround.y + 0.5 * (tNoise(vGround.xz * 0.45) - 0.5)) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
         vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
         shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
+        // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
+        // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
+        float wrack = smoothstep(0.3, 0.1, abs(vGround.y - 2.1 - 0.35 * (tNoise(vGround.xz * 0.3 + 4.0) - 0.5))) * smoothstep(0.35, 0.6, tNoise(vGround.xz * 1.2 + 8.0)) * mud;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.05, 0.045, 0.022) * (0.8 + 0.4 * tn), wrack * 0.45);
+        float rillN = 1.0 - abs(2.0 * tNoise(vGround.xz * vec2(0.35, 0.5) + 2.0) - 1.0);
+        float rillW = max(fwidth(rillN), 1e-3);
+        float rill = mix(0.05, smoothstep(0.93 - rillW, 0.97 + rillW, rillN), 1.0 - smoothstep(0.05, 0.2, rillW)) * smoothstep(1.2, 0.0, vGround.y) * mud;
+        diffuseColor.rgb *= 1.0 - 0.35 * rill;
+        vec2 stC = floor(vGround.xz / 0.45);
+        vec2 stF = fract(vGround.xz / 0.45) - 0.5;
+        float stK = 1.0 - smoothstep(0.08, 0.2, length(fwidth(vGround.xz)) / 0.45);
+        float stone = mix(0.07, step(0.88, tHash(stC + 31.0)) * (1.0 - smoothstep(0.16, 0.24, length(stF))), stK) * mud * (1.0 - wrack);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.16, 0.15, 0.13) * (0.7 + 0.6 * tHash(stC)), stone * 0.7);
+        float fsWet = mud * (0.6 + 0.4 * rill) * (1.0 - stone);
         // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
         ${GROUND_PAINT}`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        // Gull Britannia: (surfaces) wet mud has a sheen (gPaved: none where it is paved).
+        roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };

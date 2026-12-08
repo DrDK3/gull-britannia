@@ -61,6 +61,16 @@ describe('setts along a quay\'s top', () => {
     expect(surfaceAt(withTop, grid, 39, 40)).toBe('setts');
     expect(surfaceAt(withTop, grid, 43, 40)).toBeUndefined();
   });
+  it('are not laid on the foreshore in front of the face, where a hand-drawn quay reaches past it', () => {
+    const grid: MaskGrid = { e0: 0, n0: 0, cell: 2, nx: 40, ny: 40 };
+    const area = { id: 'q', ring: [[20, 10], [60, 10], [60, 70], [20, 70]] as [number, number][], surface: 'setts' as const, was: '', confidence: 'low' as const };
+    const base = { grid, buildings: [], roads: [], lawns: [], ground: () => 2.2, green: () => 0, towns: [], areas: [area] };
+    const without = buildGroundMask({ ...base, quays: [] });
+    const withQuay = buildGroundMask({ ...base, quays: [{ line: [[41, 0], [41, 80]], top: 3 }] });
+    expect(surfaceAt(without, grid, 45, 40)).toBe('setts');
+    expect(surfaceAt(withQuay, grid, 39, 40)).toBe('setts');
+    expect(surfaceAt(withQuay, grid, 45, 40)).toBeUndefined();
+  });
 });
 
 describe('the water\'s bed along a quay', () => {

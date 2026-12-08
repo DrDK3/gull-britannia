@@ -82,23 +82,34 @@ if (uGroundBox.z > 0.0) {
       float bars = 0.5 + 0.5 * step(0.5, fract((gp.x - dpos.x) / 0.075));
       tarC = mix(tarC, vec3(0.045, 0.044, 0.043) * mix(0.8, mix(bars, 1.6, min(frame, 1.0)), fine), gully * mid);
       tarC *= 1.0 + 0.1 * smoothstep(0.55, 0.85, tNoise(gp * 0.11 + 4.0));
-      // Granite setts, about 240 by 140 mm, in staggered courses; each stone its own grey; dark joints.
-      vec2 sg = vec2(q.x / 0.24, q.y / 0.14);
-      float row = floor(sg.y);
-      float sx = sg.x + 0.5 * mod(row, 2.0);
-      vec2 sf = fract(vec2(sx, sg.y));
+      // Granite setts, about 240 by 140 mm, in courses; each stone its own grey; dark joints. Gull Britannia:
+      // (surfaces) hand-laid, not block paving: each course its own stone length and break, the joints wavering, the
+      // stones' faces worn round; two wheel-polished lanes along the courses; tar patches where a sett was lifted.
+      // The stones' tones and joints fade to their mean as they near the pixel's size.
+      vec2 qw = q + vec2(0.03, 0.02) * (vec2(tNoise(q * 3.7), tNoise(q * 3.7 + 5.0)) - 0.5);
+      float row = floor(qw.y / 0.14);
+      float sx = qw.x / (0.24 * (0.8 + 0.4 * tHash(vec2(row, 3.0)))) + tHash(vec2(row, 9.0));
+      vec2 sf = fract(vec2(sx, qw.y / 0.14));
       vec2 sid = vec2(floor(sx), row);
-      float sj = max(smoothstep(0.84, 0.95, sf.x), smoothstep(0.78, 0.92, sf.y));
-      settsC *= mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, tHash(sid + 1.0))) * (0.78 + 0.36 * tHash(sid) * fine) * (0.9 + 0.2 * tNoise(gp * 0.6));
-      settsC *= 1.0 - 0.55 * sj * fine;
+      vec2 sfw = fwidth(vec2(sx, qw.y / 0.14));
+      float sFine = 1.0 - smoothstep(0.25, 0.55, max(sfw.x, sfw.y));
+      vec2 sc = abs(sf - 0.5) * 2.0;
+      float sj = mix(0.2, max(smoothstep(0.78, 0.97, sc.x), smoothstep(0.7, 0.95, sc.y)), sFine);
+      float lane = smoothstep(0.35, 0.15, abs(abs(fract(q.y / 6.5) - 0.5) - 0.2) / 0.35);
+      settsC *= mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, tHash(sid + 1.0)) * sFine) * (0.78 + 0.36 * mix(0.5, tHash(sid), sFine)) * (0.9 + 0.2 * tNoise(gp * 0.6));
+      settsC *= 1.0 + 0.08 * lane;
+      settsC *= 1.0 - 0.6 * sj * (1.0 - 0.4 * lane);
+      float tarPatch = smoothstep(0.8, 0.84, tNoise(gp * 0.9 + 21.0)) * smoothstep(0.45, 0.55, tNoise(gp * 2.3 + 2.0));
+      settsC = mix(settsC, vec3(0.1, 0.098, 0.094) * (0.9 + 0.2 * tNoise(gp * 2.0)), tarPatch * 0.7);
       // Flags, 900 by 600 mm in staggered courses, an odd one cracked or replaced in tar; or a slip's concrete, ribbed.
       vec2 fg = vec2(q.x / 0.6, q.y / 0.9);
       float frow = floor(fg.x);
       vec2 ff = fract(vec2(fg.x, fg.y + 0.5 * mod(frow, 2.0)));
       vec2 fid = vec2(frow, floor(fg.y + 0.5 * mod(frow, 2.0)));
-      float fj = max(smoothstep(0.95, 0.99, ff.x), smoothstep(0.965, 0.993, ff.y)) * fine;
+      // Gull Britannia: (surfaces) joints and each flag's tone fade to their means, not to nothing.
+      float fj = mix(0.035, max(smoothstep(0.95, 0.99, ff.x), smoothstep(0.965, 0.993, ff.y)), fine);
       float fh = tHash(fid + 7.0);
-      vec3 flagsC = flagC * (0.9 + 0.12 * fh * fine) * (1.0 - 0.35 * fj) * (0.9 + 0.2 * tNoise(gp * 0.5));
+      vec3 flagsC = flagC * (0.9 + 0.12 * mix(0.5, fh, fine)) * (1.0 - 0.35 * fj) * (0.9 + 0.2 * tNoise(gp * 0.5));
       flagsC = mix(flagsC, tarC, step(0.975, fh) * fine);
       float tanA = sqrt(max(1.0 - vUpright * vUpright, 0.0)) / max(vUpright, 0.2);
       float rib = smoothstep(0.75, 0.95, fract(vGround.y / (0.3 * max(tanA, 0.02)))) * fine;
@@ -109,7 +120,7 @@ if (uGroundBox.z > 0.0) {
       looseC *= (1.0 + (stone - 0.5) * 0.45 * fine) * (0.8 + 0.4 * tNoise(gp * 0.7));
       looseC = mix(looseC, vec3(0.3, 0.14, 0.07), smoothstep(0.78, 0.86, stone) * cind * fine * 0.5);
       looseC = mix(looseC, looseC * 0.75, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
-      gBumpH = gc.g * sin(sf.x * 3.1416) * sin(sf.y * 3.1416) * 0.45 * fine - (gc.b * fj * 0.3) + gc.a * stone * 0.25 * fine;
+      gBumpH = gc.g * sin(sf.x * 3.1416) * sin(sf.y * 3.1416) * 0.45 * sFine - (gc.b * fj * 0.3) + gc.a * stone * 0.25 * fine;
 #else
       tarC *= 0.86 + 0.28 * tn;
       settsC *= 0.86 + 0.28 * tn;

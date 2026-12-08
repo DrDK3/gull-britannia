@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { STONE } from './facade';
 import { hash01 } from './streetFit';
 
 /**
@@ -28,6 +29,84 @@ const RIDGE = lin(0x5d5148, 0.8);
 const BBC_DEG = 300;
 const ITV_DEG = 285;
 
+/** What a vertex of the stacks' mesh is, for the shading (aStack.x). */
+export const STACK_KIND = { other: 0, shaft: 1, brick: 2, cap: 3, lead: 4, pot: 5, stone: 6 } as const;
+
+/**
+ * Gull Britannia: (surfaces) the stacks' material: plain vertex colours, shaded per fragment by what each part is.
+ * The shaft: rendered, with faint lift lines, or brick in courses (the joints fade to their mean as they near the
+ * pixel's size); damp at its foot above the flashing, the shadow of the oversailing course under the cap, and soot
+ * darkening towards the top on the lee. The cap: its top flaunched in cement. The pots: a rolled rim catching the
+ * light, sooted from the mouth down. No extra triangles.
+ */
+function stackMaterial(): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.35 });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aStack;\nvarying vec3 vStack;\nvarying vec3 vSPos;\nvarying vec3 vSNrm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStack = aStack;\nvSPos = transformed;\nvSNrm = objectNormal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vStack;
+        varying vec3 vSPos;
+        varying vec3 vSNrm;
+        float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        {
+          float kind = floor(vStack.x + 0.5);
+          float y = vSPos.y;
+          float side = abs(vSNrm.y) < 0.5 ? 1.0 : 0.0;
+          vec2 tg = normalize(vec2(-vSNrm.z, vSNrm.x) + 1e-5);
+          float u = dot(vSPos.xz, tg);
+          if ((kind > 0.5 && kind < 2.5 || kind > 5.5) && side > 0.5) {
+            float fromTop = vStack.y - 0.12 - y;
+            float up = y - vStack.z;
+            if (kind > 1.5 && kind < 2.5) {
+              // Brick in courses of 75 mm, stretchers of 225 mm, staggered; lighter joints, each brick its own tone.
+              float r = y / 0.075;
+              float row = floor(r);
+              float x = u / 0.225 + 0.5 * mod(row, 2.0);
+              vec2 fw = max(fwidth(vec2(x, r)), vec2(1e-4));
+              float kk = (1.0 - smoothstep(0.25, 0.55, fw.x)) * (1.0 - smoothstep(0.25, 0.55, fw.y));
+              float j = max(1.0 - clamp((min(fract(r) - 0.13, 1.0 - fract(r)) / fw.y + 0.5), 0.0, 1.0), 1.0 - clamp((min(fract(x) - 0.04, 1.0 - fract(x)) / fw.x + 0.5), 0.0, 1.0));
+              j = mix(0.17, j, kk);
+              float t = mix(0.5, sHash(vec2(floor(x), row)), kk);
+              diffuseColor.rgb = mix(vec3(0.3, 0.11, 0.06) * (0.85 + 0.3 * t), vec3(0.38, 0.36, 0.32), j * 0.7);
+            } else if (kind < 1.5) {
+              // Render: faint lift lines every 0.6 m.
+              float r = y / 0.6;
+              float fwr = max(fwidth(r), 1e-4);
+              float line = (1.0 - clamp((min(fract(r) - 0.015, 1.0 - fract(r)) / fwr + 0.5), 0.0, 1.0));
+              diffuseColor.rgb *= 1.0 - 0.12 * mix(0.015, line, 1.0 - smoothstep(0.25, 0.55, fwr));
+            }
+            // Under the oversailing course, its shadow; damp just above the flashing; soot towards the top.
+            diffuseColor.rgb *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.06, fromTop));
+            diffuseColor.rgb *= 1.0 - 0.15 * (1.0 - smoothstep(0.55, 0.9, up));
+            float soot = smoothstep(0.9, 0.05, fromTop) * (0.55 + 0.45 * sHash(vec2(floor(u * 3.0), 1.0)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), soot * 0.55);
+          } else if (kind > 2.5 && kind < 3.5) {
+            if (side < 0.5) diffuseColor.rgb = vec3(0.3, 0.29, 0.27) * (0.8 + 0.25 * sHash(floor(vSPos.xz * 8.0)));
+            else diffuseColor.rgb *= 0.85;
+          } else if (kind > 4.5 && side > 0.5) {
+            // A pot: the rolled rim at its top, then soot from the mouth down a third of it.
+            float h = vStack.y - y;
+            float len = max(vStack.y - vStack.z, 0.1);
+            float rim = 1.0 - smoothstep(0.04, 0.09, h);
+            float band = smoothstep(0.09, 0.11, h) * (1.0 - smoothstep(0.13, 0.15, h));
+            diffuseColor.rgb *= 1.0 + 0.25 * rim - 0.35 * band;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.025, 0.022, 0.02), smoothstep(len * 0.4, 0.1, h) * 0.6 * (1.0 - rim));
+          }
+        }`,
+      );
+  };
+  return mat;
+}
+
 /** Weathered aluminium tube against the sky, by day. */
 const AERIAL = 0x55585c;
 
@@ -35,6 +114,9 @@ export class Roofscape {
   readonly pos: number[] = [];
   readonly nor: number[] = [];
   readonly col: number[] = [];
+  /** Gull Britannia: (surfaces) per vertex, what it is (STACK_KIND) and its stack's top and foot (m ODN), for the shading. */
+  readonly mark: number[] = [];
+  private kind: [number, number, number] = [0, 0, 0];
   readonly lines: number[] = [];
   private aerialMaterial?: THREE.LineBasicMaterial;
   /** Aerials and the pots' count follow the detail: fewer on a software renderer. */
@@ -58,6 +140,7 @@ export class Roofscape {
       this.pos.push(p[0]!, p[1]!, p[2]!);
       this.nor.push(n[0]!, n[1]!, n[2]!);
       this.col.push(colour[0], colour[1], colour[2]);
+      this.mark.push(...this.kind);
     }
   }
 
@@ -138,10 +221,15 @@ export class Roofscape {
   stack(at: readonly [number, number], along: readonly [number, number], foot: number, top: number, hu: number, hv: number, colour: RGB, seed: number, aerial = true): void {
     const [e, n] = at;
     const [ue, un] = along;
+    // A stone stack stays stone; of the rest, about one in three is bare brick (E).
+    const stone = colour === STONE;
+    this.kind = [stone ? STACK_KIND.stone : hash01(seed, 8) < 0.35 ? STACK_KIND.brick : STACK_KIND.shaft, top, foot];
     this.box(e, n, foot, ue, un, hu, hv, top - foot - 0.12, colour);
-    // The cap: an oversailing course.
+    // The cap: an oversailing course, flaunched on top (shading).
+    this.kind = [STACK_KIND.cap, top, foot];
     this.box(e, n, top - 0.12, ue, un, hu + 0.06, hv + 0.06, 0.12, CAP);
     // Flashing where the stack meets the slates.
+    this.kind = [STACK_KIND.lead, top, foot];
     this.box(e, n, foot + 0.52, ue, un, hu + 0.035, hv + 0.035, 0.07, LEAD);
     // Pots in a row across the stack (its long side): one per flue, one to four (E).
     const count = this.low ? 1 + Math.floor(hash01(seed, 1) * 2) : 1 + Math.floor(hash01(seed, 1) * 4);
@@ -154,8 +242,10 @@ export class Roofscape {
       const pe = e + (long ? ve : ue) * f;
       const pn = n + (long ? vn : un) * f;
       const h = 0.35 + 0.4 * hash01(seed, 10 + i) + (hash01(seed, 20 + i) < 0.15 ? 0.3 : 0);
+      this.kind = [STACK_KIND.pot, top + h, top];
       this.pot(pe, pn, top, 0.12 + 0.03 * hash01(seed, 30 + i), h, POTS[Math.floor(hash01(seed, 40 + i) * POTS.length)]!);
     }
+    this.kind = [0, 0, 0];
     // Two houses in three had a television by 1967 (E): an aerial lashed to the stack.
     if (aerial && !this.low && hash01(seed, 2) < 0.62) this.aerial(e, n, top, seed);
   }
@@ -218,8 +308,9 @@ export class Roofscape {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
       geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+      geo.setAttribute('aStack', new THREE.Float32BufferAttribute(this.mark, 3));
       geo.computeBoundingSphere();
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.35 }));
+      const mesh = new THREE.Mesh(geo, stackMaterial());
       mesh.name = 'roofscape-stacks';
       mesh.castShadow = mesh.receiveShadow = true;
       g.add(mesh);

@@ -133,13 +133,25 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
           float fw = max(fwidth(q.x), fwidth(q.y));
           float fine = 1.0 - smoothstep(0.08, 0.25, fw);
           if (q.y > 99.0) {
-            // Dressed granite coping blocks, 1.2 m long, paler, with thin joints.
+            // Dressed granite coping blocks, 1.2 m long, paler, with thin joints. Gull Britannia: (surfaces)
+            // each block its own grey, the outer arris worn round and darker, the joints fading to their
+            // mean with range; a rust stain round each bollard's foot and down the face under it (every 16 m from 6).
             float bx = q.x / 1.2;
-            float joint = smoothstep(0.965, 0.99, fract(bx)) * fine;
-            diffuseColor.rgb *= vec3(1.1, 1.08, 1.04) * (0.92 + 0.12 * qHash(vec2(floor(bx), 2.0))) * (1.0 - 0.35 * joint);
+            float blk = floor(bx);
+            float kB = 1.0 - smoothstep(0.02, 0.06, fw);
+            float joint = mix(0.03, smoothstep(0.965, 0.99, fract(bx)), kB);
+            float tone = mix(0.98, 0.92 + 0.12 * qHash(vec2(blk, 2.0)), 1.0 - smoothstep(0.3, 0.6, fw / 1.2));
+            float arris = 1.0 - smoothstep(0.0, 0.07, abs(q.y - 100.3));
+            diffuseColor.rgb *= vec3(1.1, 1.08, 1.04) * tone * (1.0 - 0.35 * joint) * (1.0 - 0.18 * arris);
+            float bd = q.x - (floor((q.x - 6.0) / 16.0 + 0.5) * 16.0 + 6.0);
+            float onTop = step(100.3, q.y);
+            float rust = onTop * (1.0 - smoothstep(0.12, 0.45, length(vec2(bd, q.y - 100.8)))) + (1.0 - onTop) * (1.0 - smoothstep(0.06, 0.2, abs(bd)));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.09, 0.04), rust * 0.35);
           } else {
             // Coursed rubble of local slate-stone: thin courses 0.1 to 0.22 m high, stones 0.2 to 0.6 m long with
             // wavering joints, each its own grey-brown; dark recessed mortar; darker and greener towards the foot.
+            // Gull Britannia: (surfaces) the joints and tones fade to their means by the pixel's footprint in the
+            // courses (they crawled from 15 m), and a rust streak runs down the face from each ladder (48 m from 20).
             float wob = 0.03 * sin(q.x * 3.1 + floor(q.y / 0.16) * 1.7) + 0.02 * sin(q.x * 7.3);
             float yy = q.y + wob;
             float row = floor(yy / 0.16);
@@ -148,12 +160,20 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
             float x = q.x / len + qHash(vec2(row, 5.0)) * 7.0 + 0.15 * sin(q.y * 9.0);
             float stone = floor(x);
             float fx = fract(x);
+            float kY = 1.0 - smoothstep(0.35, 0.7, fwidth(yy / 0.16));
+            float kX = 1.0 - smoothstep(0.35, 0.7, fwidth(x));
+            float k2 = kX * kY;
             float t = qHash(vec2(stone, row));
-            vec3 tint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), step(0.6, qHash(vec2(row, stone + 9.0))));
+            vec3 tint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), step(0.6, qHash(vec2(row, stone + 9.0))) * k2);
             float thin = 0.78 + 0.12 * qHash(vec2(row, stone + 4.0));
-            float joint = max(smoothstep(0.88, 0.96, fx), smoothstep(thin, thin + 0.1, y)) * fine;
-            float tone = mix(1.0, 0.84 + 0.3 * t, fine);
-            diffuseColor.rgb *= tint * tone * (1.0 - 0.6 * joint) * (0.96 + 0.08 * qHash(floor(q * 12.0)) * fine);
+            float joint = mix(0.22, max(smoothstep(0.88, 0.96, fx) * kX, smoothstep(thin, thin + 0.1, y)), kY);
+            float tone = mix(0.99, 0.84 + 0.3 * t, k2);
+            vec2 sp = q * 12.0;
+            float spK = (1.0 - smoothstep(0.25, 0.55, fwidth(sp.x))) * (1.0 - smoothstep(0.25, 0.55, fwidth(sp.y)));
+            diffuseColor.rgb *= tint * tone * (1.0 - 0.6 * joint) * (0.96 + 0.08 * mix(0.5, qHash(floor(sp)), spK)) / 0.92;
+            float ld = q.x - (floor((q.x - 20.0) / 48.0 + 0.5) * 48.0 + 20.0);
+            float streak = (1.0 - smoothstep(0.15, 0.5, abs(ld))) * (0.6 + 0.4 * sin(q.x * 23.0 + q.y * 0.7));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.08, 0.04), streak * 0.25);
           }
         }`,
       );

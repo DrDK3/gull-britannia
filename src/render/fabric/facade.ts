@@ -222,6 +222,18 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float j = mix(max(jx, jy), jw * (1.0 + h / l), far);
           return vec3(j, floor(x), row);
         }
+        // Gull Britannia: (surfaces) a roof's own frame from its flat normal: x along the courses (m, level, across the
+        // fall), y up the slope (m), z the slope's length per metre of height. Slates lie square to the ridge, whatever
+        // way the roof faces (they were laid on the world's diagonal).
+        vec3 roofFrame() {
+          vec3 rn = normalize(vBNormal);
+          float sinT = length(rn.xz);
+          vec2 dd = sinT > 0.05 ? rn.xz / sinT : vec2(0.0, 1.0);
+          float k = 1.0 / max(sinT, 0.3);
+          return vec3(dot(vBWorld.xz, vec2(-dd.y, dd.x)), vBWorld.y * k, k);
+        }
+        // How much of a pattern of period 1 in u survives the pixel's footprint: 1 near, 0 once a cell is under ~2 px.
+        float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
         ${BUMP_GLSL}`,
       )
       .replace(
@@ -234,7 +246,15 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float bumpH = 0.0;
           vec3 bumpK = vec3(0.0, 15.0, 140.0);
           if (vWall.w <= 0.0 && vWall.z <= 0.0 && vBNormal.y > 0.25) {
-            bumpH = fract(vBWorld.y * 4.2) * 0.7 + 0.25 * step(0.9, fract(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(vBWorld.y * 4.2) * 0.5)) + 0.15 * bNoise(vBWorld.xz * 9.0);
+            // Gull Britannia: (surfaces) each course's tail proud of the next, on the roof's own frame (roofFrame).
+            vec3 rf = roofFrame();
+            float rowF = rf.y / 0.25;
+            // Band-limited like the colour: the sawtooth's edges beat with the pixels (moire) once a course is a few
+            // pixels deep, so the relief fades to flat before that.
+            float colB = rf.x / 0.3 + 0.5 * mod(floor(rowF), 2.0);
+            float kRb = 1.0 - smoothstep(0.12, 0.3, fwidth(rowF));
+            float kCb = 1.0 - smoothstep(0.12, 0.3, fwidth(colB));
+            bumpH = mix(0.5, fract(rowF), kRb) * 0.7 + 0.25 * mix(0.1, step(0.9, fract(colB)), kRb * kCb) + 0.15 * bNoise(vec2(rf.x, rf.y) * 9.0) * kRb;
             bumpK = vec3(1.0, 25.0, 220.0);
           } else if (vWall.z > 0.0) {
             float fin = vWall.y < -2.0 * ${S} ? 2.0 : floor(vFace.x + 0.5); // Gull Britannia: the retaining wall under a house (below)
@@ -280,8 +300,6 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           float farY = smoothstep(0.03, 0.09, wy);
           // ---------------------------------------------------------------- the wall's finish
           vec3 base = diffuseColor.rgb;
-          float dist = length(cameraPosition - vBWorld);
-          float detail = 1.0 - smoothstep(90.0, 260.0, dist);
           if (fin > 1.5 && fin < 2.5) {
             // Local shale rubble: thin stones, about 0.34 by 0.14 m, laid roughly to courses, close in tone, in a
             // lighter lime mortar. (At 0.45 by 0.24 m with a wide range of tones it read as toy blocks from the air.)
@@ -290,7 +308,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float stretch = 0.6 + 0.8 * bHash(vec2(rowK, seed + 3.0));
             vec2 rp = vec2(vWall.x * stretch + 0.3 * bNoise(vec2(storeyY * 6.0, vWall.x * 0.5)), storeyY + 0.04 * bNoise(vec2(vWall.x * 3.0, 7.0)));
             vec3 c = courses(rp, 0.34, 0.14, 0.12);
-            float tone = bHash(c.yz + seed);
+            // Gull Britannia: (surfaces) each stone's tone fades to the mean once a stone is under a couple of pixels.
+            float tone = mix(0.5, bHash(c.yz + seed), keep(storeyY / 0.14) * keep(rp.x / 0.34));
             // Broad weathering over several stones carries more of the variation than any one stone does.
             float broad = bNoise(vec2(vWall.x, storeyY) * 0.7 + seed);
             vec3 stone = base * (0.9 + 0.12 * tone + 0.1 * (broad - 0.5)) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), step(0.8, bHash(c.zy)));
@@ -299,7 +318,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             // Slate-hanging: courses of 0.2 m, slates 0.3 m wide, staggered; grey with a few purple slates.
             // The course lines (each slate's lower edge casting a thin shadow) carry it; the side joints are faint.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.24, 0.13, 0.03);
-            float t = bHash(c.yz + 7.0);
+            float t = mix(0.5, bHash(c.yz + 7.0), keep(storeyY / 0.13) * keep(vWall.x / 0.24));
             vec3 sl = vec3(0.068, 0.067, 0.066) * (0.92 + 0.14 * t);
             sl = mix(sl, vec3(0.072, 0.064, 0.07), step(0.88, bHash(c.zy + 3.0)));
             float edge = smoothstep(0.0, 0.2, fract(storeyY / 0.13));
@@ -307,10 +326,13 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           } else if (fin > 3.5 && fin < 4.5) {
             // Flemish bond brick, 0.225 by 0.075 m with lighter joints.
             vec3 c = courses(vec2(vWall.x, storeyY), 0.225, 0.075, 0.13);
-            diffuseColor.rgb = mix(base * (0.85 + 0.3 * bHash(c.yz)), vec3(0.42, 0.4, 0.36), c.x * 0.6);
+            diffuseColor.rgb = mix(base * (0.85 + 0.3 * mix(0.5, bHash(c.yz), keep(storeyY / 0.075) * keep(vWall.x / 0.225))), vec3(0.42, 0.4, 0.36), c.x * 0.6);
           } else if (fin > 0.5 && fin < 1.5) {
-            // Roughcast: speckled.
-            diffuseColor.rgb = base * (0.92 + 0.16 * bHash(floor(vec2(vWall.x, storeyY) * 30.0)) * detail);
+            // Roughcast: speckled. Gull Britannia: (surfaces) faded to its mean by the pixel's footprint, not by range
+            // (the 33 mm speckle crawled from 10 m; at night it read as tan dots under the lamps).
+            vec2 rc = vec2(vWall.x, storeyY) * 30.0;
+            float rk = keep(rc.x) * keep(rc.y);
+            diffuseColor.rgb = base * (0.92 + 0.16 * mix(0.5, bHash(floor(rc)), rk));
           } else {
             // Painted render and stucco: brush and patch variation.
             diffuseColor.rgb = base * (0.95 + 0.08 * bNoise(vec2(vWall.x, storeyY) * 1.3));
@@ -549,18 +571,44 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
           winLit = glass * step(shopFloor ? 0.2 : 0.6, fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453));
         } else if (vBNormal.y > 0.25) {
-          // Roofs: slate courses, single slates of slightly different tone, a few replaced darker, yellow-grey lichen
-          // in patches, and the weathering greyer away from the eaves.
-          float rowY = vBWorld.y * 4.2;
-          float course = fract(rowY);
-          vec2 cell = vec2(floor(dot(vBWorld.xz, vec2(0.7071)) * 3.3 + floor(rowY) * 0.5), floor(rowY));
-          float fwR = fwidth(rowY);
-          float fine = 1.0 - smoothstep(0.2, 0.5, fwR);
-          float slate = bHash(cell);
-          diffuseColor.rgb *= 0.86 + 0.14 * mix(0.6, smoothstep(0.0, 0.12, course), fine) + (0.1 * (slate - 0.5) - 0.12 * step(0.96, slate)) * fine;
-          float lichen = smoothstep(0.62, 0.8, bNoise(vBWorld.xz * 0.6 + 3.0)) * (0.6 + 0.4 * bNoise(vBWorld.xz * 4.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.19, 0.11), lichen * 0.35);
-          diffuseColor.rgb *= 0.92 + 0.12 * bNoise(vBWorld.xz * 0.15);
+          // Gull Britannia: (surfaces) slate, on the roof's own frame: courses of 0.25 m up the slope, slates 0.3 m
+          // wide, staggered; each slate its own tone and the odd one replaced. Every pattern fades to its own mean as
+          // it nears the pixel's size (no crawl, no change of tone with range). Weathering, low in contrast: lichen
+          // in drifts along the courses, more towards the eaves; damp under the ridge; streaks down the fall.
+          vec3 rf = roofFrame();
+          float rowF = rf.y / 0.25;
+          float row = floor(rowF);
+          float colF = rf.x / 0.3 + 0.5 * mod(row, 2.0);
+          float fwR = max(fwidth(rowF), 1e-4);
+          float fwC = max(fwidth(colF), 1e-4);
+          // A flat roof (lead or felt) has no courses.
+          float pitched = smoothstep(0.995, 0.97, normalize(vBNormal).y);
+          float kR = (1.0 - smoothstep(0.15, 0.35, fwR)) * pitched;
+          float kC = (1.0 - smoothstep(0.15, 0.35, fwC)) * pitched;
+          float kS = kR * kC;
+          // The shadow under each course's tail (a tenth of the course) and the joints between slates (a twentieth).
+          float tail = mix(0.1, 1.0 - aaBox(fract(rowF), 0.0, 0.9, fwR), kR);
+          float joint = mix(0.05, 1.0 - aaBox(fract(colF), 0.025, 0.975, fwC), kS);
+          float slate = bHash(vec2(floor(colF), row));
+          float swap = step(0.985, bHash(vec2(floor(colF), row) + 17.0));
+          float shade = (1.0 - 0.3 * tail) * (1.0 - 0.22 * joint) * (1.0 + (0.09 * (slate - 0.5) - 0.1 * (swap - 0.015)) * kS);
+          diffuseColor.rgb *= shade / 0.958;
+          vec3 slateCol = diffuseColor.rgb;
+          // A replaced slate: bluer and cleaner than its neighbours.
+          diffuseColor.rgb = mix(diffuseColor.rgb, slateCol * vec3(0.86, 0.92, 1.04), swap * kS);
+          // Height below the ridge, along the slope (m); vGround.z marks a roof that carries its ridge and eaves.
+          float fromRidge = vGround.z > 0.5 ? (vGround.x - vBWorld.y) * rf.z : 4.0;
+          float toEaves = vGround.z > 0.5 ? (vBWorld.y - vGround.y) * rf.z : 4.0;
+          float drift = bNoise(vec2(rf.x * 0.35, rf.y * 1.4) + 3.0) * 0.7 + bNoise(vec2(rf.x * 1.1, rf.y * 4.0) + 9.0) * 0.3 * keep(rf.y * 4.0);
+          float lichen = smoothstep(0.6, 0.82, drift + 0.12 * (1.0 - smoothstep(0.5, 3.0, toEaves)));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.155, 0.1), lichen * 0.32);
+          float damp = (1.0 - smoothstep(0.15, 1.1, fromRidge)) * (0.6 + 0.4 * bNoise(vec2(rf.x * 0.8, 1.0)));
+          diffuseColor.rgb *= 1.0 - 0.18 * damp;
+#ifndef FAB_LOW
+          float streak = smoothstep(0.55, 0.85, bNoise(vec2(rf.x * 1.7, rf.y * 0.15) + 5.0)) * keep(rf.x * 1.7);
+          diffuseColor.rgb *= 1.0 - 0.08 * streak * smoothstep(0.3, 1.5, fromRidge);
+#endif
+          diffuseColor.rgb *= 0.93 + 0.1 * bNoise(vBWorld.xz * 0.15);
         }`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * 1.6 * winLit * uNight;');
