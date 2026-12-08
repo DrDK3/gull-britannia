@@ -250,3 +250,21 @@ paths and lawn and sitters in the chairs that face the camera.
 - The far form grows with distance (twice as broad at 120 m): a deliberate cheat for legibility. Keep it?
 - The performance preset now has the same standing crowd as balanced and fewer walkers. If a low-end machine
   struggles, the walkers are the knob (`nWalk` in population.ts), then `keep` in crowd.ts.
+
+## Lead's note at the merge of round 2 (8 December)
+
+Merged on `lead/townsfolk2` over `main` 11967c1 with no conflict: `npm run typecheck`, `npm run lint` exit 0; `npm test`
+exit 0 (83 files, 781 tests, with the lead's three for the water's skyline); the branch's CI run 48175687452 green,
+the budget suite with it.
+
+- **My own pictures** (`docs/screenshots/townsfolk/lead-r2/`, 960 by 540, the performance preset this machine picks):
+  from the chase camera in free flight at 10 m the South Embankment has a dozen people on its promenade and at its
+  rail in one view, the North Embankment has people by the parked cars and in the Gardens, and the Quay beside the
+  Boat Float is busy. It now reads as a town on a summer Saturday.
+- **Mission ground, measured in the page** at the start of each file: nobody of the town stands within 4 m of any
+  guard, person, item or marcher (the nearest: 4.8 m in File 1, 4.2 m in File 2, 7.8 m in File 3, 188 m in File 4,
+  7.7 m in File 5, 6.1 m in File 6; 775 to 850 townspeople in the scene). File 1's quay at Bayard's Cove and File 3's
+  quays round the Float are clear in the pictures.
+- **Still thin, as the agent says:** the Lower Ferry slip, Kingswear's front from the river, Duke Street. And one I
+  saw: a deckchair stands in a flower bed by the bandstand (a06).
+- The parade agent (R-10) builds File 2's crowd on this machinery.
