@@ -1,0 +1,27 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.open = (id) => { const g = S.g; g.startOperation(id); g.begin('keys'); g.frozen = true; S.run(30); g.setCamera('chase'); g.frozen = false; return id; }; 'ok'"
+ },
+ {
+  "eval": "S.open('m2')",
+  "wait": 16000,
+  "shot": "r5_01_m2_opening"
+ },
+ {
+  "eval": "S.open('m3')",
+  "wait": 2000
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; g.frozen = true; m.skipTutorial && m.skipTutorial(); const l = m.perches.find(p => p.id === 'wall').pos; m.gull.spawn({ e: l.e, n: l.n, h: l.h + 0.3 }, -Math.PI / 2, -0.2); S.run(30); g.frozen = false; return [l.e, l.n, l.h]; })()",
+  "wait": 16000,
+  "shot": "r5_04_m3_low_tide_ledge"
+ },
+ {
+  "eval": "S.open('m6')",
+  "wait": 16000,
+  "shot": "r6_04_m6_night_opening"
+ }
+]

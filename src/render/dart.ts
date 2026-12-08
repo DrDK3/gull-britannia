@@ -56,6 +56,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets, terraceFacadeFor } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
+import { snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
@@ -363,6 +364,12 @@ export class DartScene {
       const jj = Math.max(0, Math.min(j, t.ny - 1));
       return rdycForeshore(t.e0 + (ii + 0.5) * t.cell, t.n0 + (jj + 0.5) * t.cell, town.values[jj * t.nx + ii]!);
     };
+    // Gull Britannia: (surfaces) where a wall stands between two grid points at different heights (a house above a
+    // road cut into the hill, a quay wall), the point on the open side is drawn at the wall's foot, so the ground's
+    // slope falls inside the wall and not over the road or the river (src/render/fabric/groundFit.ts). Drawing only:
+    // the heights, and groundAt, are unchanged. At full detail only (the far levels are too coarse to show it).
+    const walls = this.features ? this.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : [];
+    const snap = snapToWalls(t, town.values, walls, this.input.quays ?? []);
     const C = 64;
     for (let j0 = 0; j0 < t.ny - 1; j0 += C) {
       for (let i0 = 0; i0 < t.nx - 1; i0 += C) {
@@ -388,10 +395,11 @@ export class DartScene {
             const e = t.e0 + (i + 0.5) * t.cell;
             const n = t.n0 + (j + 0.5) * t.cell;
             const h = z(i, j);
-            pos.set([e, h - drop, -n], k * 3);
+            const moved = step === 1 ? snap.get(Math.max(0, Math.min(j, t.ny - 1)) * t.nx + Math.max(0, Math.min(i, t.nx - 1))) : undefined; // Gull Britannia: (surfaces)
+            pos.set(moved ? [moved[0], h - drop, -moved[1]] : [e, h - drop, -n], k * 3);
             const nv = new THREE.Vector3(-(z(i + 1, j) - z(i - 1, j)) / (2 * t.cell), 1, (z(i, j + 1) - z(i, j - 1)) / (2 * t.cell)).normalize();
             nor.set([nv.x, nv.y, nv.z], k * 3);
-            uv.set([(e - d.e0) / width, (n - d.n0) / height], k * 2);
+            uv.set([((moved?.[0] ?? e) - d.e0) / width, ((moved?.[1] ?? n) - d.n0) / height], k * 2);
             return k++;
           };
           for (const j of js) for (const i of is) put(i, j, 0);

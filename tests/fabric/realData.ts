@@ -33,6 +33,10 @@ export interface RealTown {
   net: RoadNetwork;
   /** The ground as the picture draws it (m ODN): the carved 4 m town grid, else the 8 m grid. */
   groundAt(e: number, n: number): number;
+  /** The quay walls (src/sim/env/quays.ts), and the town grid after the quays' fill and the roads' cut. */
+  quays: ReturnType<typeof townQuays>;
+  town: { spec: { e0: number; n0: number; cell: number; nx: number; ny: number }; values: Float32Array };
+  geo: DartGeo;
 }
 
 let cached: RealTown | undefined;
@@ -68,6 +72,6 @@ export function realTownData(): RealTown {
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
   const carved = net.carve(filled);
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
-  cached = { features, roads, net, groundAt };
+  cached = { features, roads, net, groundAt, quays, town: { spec: t, values: carved }, geo };
   return cached;
 }
