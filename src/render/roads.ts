@@ -442,8 +442,10 @@ export class RoadNetwork {
     // same family as the ground's painted tar (src/render/ground67/paint.ts, tarC times the terrain's colour), so a
     // quay or yard with a road across it reads as one surface.
     const ASPHALT = lin(0x58564f);
-    const KERB = lin(0x9d9a92);
-    const PAVING = lin(0x948f86);
+    // Gull Britannia (roads): weathered concrete flags and granite kerbs, a step greyer (about 0.22 and 0.27 linear, were
+    // 0.29 and 0.34): from the air the pavements read as white ribbons beside the tar.
+    const KERB = lin(0x8e8b84);
+    const PAVING = lin(0x847f77);
     const GRAVEL = lin(0x8f8571);
     const PATH_TOWN = lin(0x8a857d);
     const BANK = lin(0x5d5a47);
