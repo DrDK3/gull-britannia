@@ -4,6 +4,8 @@ import { ferryQueues, fixedDeckAt, floatingDeckAt, standingSpots, walkKeepOut } 
 import { planDressing } from '../../src/render/dressing/plan';
 import { BUSY, FILE_GROUND, inAreas, missionGround } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
+import { peopleIdle } from '../../src/render/people';
+import { setFlagMotionReduced } from '../../src/render/flagMotion';
 import { realTownData } from '../fabric/realData';
 
 /**
@@ -44,24 +46,29 @@ const BEFORE: Record<'high' | 'low', number[]> = {
 describe('the townspeople of a June Saturday', () => {
   const lives = { high: town('high'), low: town('low') };
 
-  it('puts about three times as many people in the busy places as before, on both presets', () => {
+  // Round 2 (lead's review, after the first round's four times read as a quiet town): roughly double that again,
+  // and the lower preset (every software-rendered machine's) with the same standing crowd and fewer walkers. Both
+  // are measured against the balanced preset's count before this work.
+  it('fills the busy places: about eight times as many people as before, on both presets', () => {
+    const before = BEFORE.high.reduce((a, b) => a + b, 0);
+    const totals: Record<string, number> = {};
     for (const detail of ['high', 'low'] as const) {
       const life = lives[detail];
       const pts = life.peopleNow();
       const counts = BUSY.map((b) => near(pts, b.e, b.n));
       console.log(`${detail}: ${pts.length} people; ${BUSY.map((b, i) => `${b.name} ${BEFORE[detail][i]} -> ${counts[i]}`).join('; ')}; scenes ${JSON.stringify(life.counts.scenes)}`);
-      const before = BEFORE[detail].reduce((a, b) => a + b, 0);
       const after = counts.reduce((a, b) => a + b, 0);
-      expect(after / before).toBeGreaterThan(detail === 'high' ? 2.6 : 2.2);
-      expect(after / before).toBeLessThan(detail === 'high' ? 6 : 8);
-      // Every busy place has people, and none is more than about 12 times as full as it was.
+      totals[detail] = pts.length;
+      expect(after / before).toBeGreaterThan(detail === 'high' ? 6 : 5);
+      expect(after / before).toBeLessThan(12);
+      // Every busy place has a crowd, and none is more than about 25 times as full as it was.
       counts.forEach((c, i) => {
-        expect(c, BUSY[i]!.name).toBeGreaterThanOrEqual(detail === 'high' ? 12 : 5);
-        expect(c, BUSY[i]!.name).toBeLessThan(Math.max(12, BEFORE[detail][i]!) * 12);
+        expect(c, BUSY[i]!.name).toBeGreaterThanOrEqual(detail === 'high' ? 40 : 30);
+        expect(c, BUSY[i]!.name).toBeLessThan(Math.max(8, BEFORE.high[i]!) * 25);
       });
     }
-    // The lower preset has fewer.
-    expect(lives.low.peopleNow().length).toBeLessThan(lives.high.peopleNow().length * 0.6);
+    // The lower preset has fewer (its walkers).
+    expect(totals.low).toBeLessThan(totals.high!);
   });
 
   it('is the same each time (seeded)', () => {
@@ -130,5 +137,17 @@ describe('the townspeople of a June Saturday', () => {
     cam.position.set(20000, 15, -20000);
     life.update(0.2, cam);
     expect(life.counts.drawn).toEqual({ near: 0, far: 0 });
+  });
+
+  it('holds the idle movement still under reduced motion (walkers still walk)', () => {
+    const life = lives.low;
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(-300, 15, -420);
+    setFlagMotionReduced(true);
+    life.update(1, cam);
+    expect(peopleIdle.value).toBe(0);
+    setFlagMotionReduced(false);
+    life.update(1.1, cam);
+    expect(peopleIdle.value).toBe(1);
   });
 });

@@ -1,4 +1,4 @@
-import type { RoadLine } from './street';
+import { clearOfMissions, type RoadLine } from './street';
 
 /**
  * Gull Britannia (agent townsfolk): the seaside Saturday of June 1967 where a gull flies (fresh-eyes review R-2). The
@@ -66,14 +66,15 @@ export const BUSY_RADIUS = 75;
 export const nearBusy = (e: number, n: number, r = BUSY_RADIUS): boolean => BUSY.some((b) => Math.hypot(e - b.e, n - b.n) < r);
 
 /** A riverside road whose river edge has people along it (name, near: to pick the right line). */
-const RAILS: readonly { road: string; near: { e: number; n: number }; pitch: number }[] = [
-  { road: 'South Embankment', near: { e: -290, n: 260 }, pitch: 3.2 },
-  { road: 'North Embankment', near: { e: -265, n: 470 }, pitch: 3.6 },
-  { road: 'The Quay', near: { e: -339, n: 377 }, pitch: 3.0 },
-  { road: 'Lower Ferry Slip', near: { e: -310, n: 105 }, pitch: 3.0 },
-  { road: "Bayard's Cove", near: { e: -300, n: 30 }, pitch: 3.0 },
-  { road: 'Bayards Cove', near: { e: -305, n: 40 }, pitch: 3.0 },
-  { road: 'The Square', near: { e: 23, n: 29 }, pitch: 3.0 },
+const RAILS: readonly { road: string; near: { e: number; n: number }; pitch: number; fill: number }[] = [
+  // Round 2 (lead's review): a group at the Embankments' rail about every 6 to 8 m.
+  { road: 'South Embankment', near: { e: -290, n: 260 }, pitch: 7, fill: 0.95 },
+  { road: 'North Embankment', near: { e: -265, n: 470 }, pitch: 7, fill: 0.95 },
+  { road: 'The Quay', near: { e: -339, n: 377 }, pitch: 5.5, fill: 0.9 },
+  { road: 'Lower Ferry Slip', near: { e: -310, n: 105 }, pitch: 5, fill: 0.9 },
+  { road: "Bayard's Cove", near: { e: -300, n: 30 }, pitch: 6, fill: 0.85 },
+  { road: 'Bayards Cove', near: { e: -305, n: 40 }, pitch: 6, fill: 0.85 },
+  { road: 'The Square', near: { e: 23, n: 29 }, pitch: 6, fill: 0.85 },
 ];
 
 /** Shopping and front streets, whose pavements have people standing about (name, near). */
@@ -126,6 +127,8 @@ export interface CrowdInput {
 export interface CrowdPlan {
   people: CrowdPerson[];
   props: CrowdProp[];
+  /** Benches set at the Embankments' rail (facing the river), drawn with the quays' own. */
+  benches: { e: number; n: number; y: number; facing: number; group: number }[];
   /** How many of each scene were placed, for the report and the tests. */
   scenes: Record<string, number>;
 }
@@ -162,9 +165,11 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   const people: CrowdPerson[] = [];
   const props: CrowdProp[] = [];
   const scenes: Record<string, number> = {};
+  const benches: CrowdPlan['benches'] = [];
   const scene = (k: string) => (scenes[k] = (scenes[k] ?? 0) + 1);
-  // The share of each scene kept on the lower preset.
-  const keep = o.low ? 0.45 : 1;
+  // Round 2 (lead's review): the lower preset has the same standing crowd (it is the preset of every software-rendered
+  // machine, and people cost little drawn by PeopleDraw); it has fewer walkers instead (src/render/population.ts).
+  const keep = 1;
   let group = 0;
 
   // A spatial hash of the people placed, so nobody stands in anybody else.
@@ -207,7 +212,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
 
   // ---- the deckchairs round the bandstand: about half taken, now and then a child on the grass in front.
   for (const s of o.seats) {
-    if (r() > (o.low ? 0.18 : 0.26)) continue;
+    if (r() > 0.66) continue;
     // The sitter's hips are behind the chair's front bar: the person's origin a little back from the chair's.
     const [e, n] = off(s.e, s.n, s.yaw, -0.12, 0);
     people.push({ e, n, y: s.h, floating: false, facing: s.yaw, act: DO.lounge, look: r() < 0.55 ? LOOK.woman : r() < 0.6 ? LOOK.man : LOOK.casual, child: false, group });
@@ -231,7 +236,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
 
   // ---- fishermen at their pots and nets.
   for (const g of o.gear) {
-    for (let k = 0; k < (o.low ? 1 : 2); k++) {
+    for (let k = 0; k < 2; k++) {
       const a = r() * Math.PI * 2;
       const e = g.e + Math.sin(a) * 1.6;
       const n = g.n + Math.cos(a) * 1.6;
@@ -243,12 +248,12 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
 
   // ---- the river's edge: leaning on the rail, watching, crabbing children, a man fishing, the garrison with tea.
   let garrisonPairs = 0;
-  const maxGarrison = o.low ? 3 : 7;
+  const maxGarrison = 7;
   for (const rail of RAILS) {
     for (const line of lineOf(o.roads, rail.road, rail.near)) {
       const len = line.cum[line.cum.length - 1]!;
       for (let s = 1.5; s < len - 1; s += rail.pitch * (0.8 + 0.4 * r())) {
-        if (r() > keep * 0.24) continue;
+        if (r() > keep * rail.fill) continue;
         const c = pointAt(line, s);
         // The river side: whichever side's ground 14 m off is lower.
         const lg = o.ground(c.e - c.dn * 14, c.n + c.de * 14);
@@ -268,14 +273,47 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
         if (edge === undefined || edge < 2.5) continue;
         const d = edge - 0.6;
         floor = road0 - 0.3;
-        const e = c.e + out[0]! * d;
-        const n = c.n + out[1]! * d;
         const facing = Math.atan2(out[0]!, out[1]!);
         const along = Math.atan2(c.de, c.dn);
+        // At the rail, or a step or two along it where a parked car, a lamp or a bin is in the way.
+        const spot = [0, 1.5, -1.5, 3, -3]
+          .map((k) => [c.e + out[0]! * d + Math.sin(along) * k, c.n + out[1]! * d + Math.cos(along) * k] as const)
+          .find(([pe, pn]) => !crowded(pe, pn, 0.55) && (o.standAt(pe, pn, 0.35) ?? -Infinity) >= floor);
+        if (!spot) {
+          floor = -Infinity;
+          continue;
+        }
+        const [e, n] = spot;
         const x = r();
-        if (x < 0.4) {
+        // A bench just behind the rail, facing the river, with one or two on it (where there is room; if not, a leaner).
+        const bench = (): boolean => {
+          if (!clearOfMissions(e, n, 2)) return false;
+          const [be, bn] = off(e, n, facing, -0.35, 0);
+          const y = o.standAt(be, bn, 0.5);
+          if (y === undefined || y < floor || crowded(be, bn, 1.4)) return false;
+          benches.push({ e: be, n: bn, y, facing, group });
+          for (const side of r() < 0.6 ? [-0.38, 0.38] : [(r() - 0.5) * 0.6]) {
+            const [se, sn] = off(be, bn, facing, 0, side);
+            people.push({ e: se, n: sn, y, floating: false, facing, act: DO.sit, look: civilian(), child: false, group });
+            mark(se, sn);
+          }
+          scene('on a bench by the rail');
+          return true;
+        };
+        if (x < 0.15 && bench()) {
+          // (placed)
+        } else if (x < 0.24) {
           if (put(e, n, { facing: facing + (r() - 0.5) * 0.3, act: DO.lean, look: civilian(), child: false })) scene('leaning on the rail');
-        } else if (x < 0.58) {
+        } else if (x < 0.42) {
+          // A family at the rail: two leaning, a child between them looking through.
+          const [e2, n2] = [e + Math.sin(along) * 1.1, n + Math.cos(along) * 1.1];
+          const a = put(e, n, { facing, act: DO.lean, look: LOOK.man, child: false });
+          const b = a && put(e2, n2, { facing: facing - 0.1, act: DO.lean, look: LOOK.woman, child: false });
+          if (a && b) {
+            put((e + e2) / 2, (n + n2) / 2, { facing, act: DO.idle, look: LOOK.casual, child: true }, 0.25, 0.4);
+            scene('a family at the rail');
+          }
+        } else if (x < 0.6) {
           // A couple side by side.
           const [e2, n2] = [e + Math.sin(along) * 0.62, n + Math.cos(along) * 0.62];
           if (put(e, n, { facing, act: DO.lean, look: LOOK.man, child: false }) && put(e2, n2, { facing: facing + 0.1, act: r() < 0.5 ? DO.lean : DO.idle, look: LOOK.woman, child: false })) scene('a couple at the rail');
@@ -310,7 +348,13 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
             scene('garrison off duty');
           }
         } else {
-          if (put(e, n, { facing: facing + (r() - 0.5) * 0.8, act: DO.idle, look: civilian(), child: false })) scene('watching the river');
+          // Two watching the river, one talking.
+          const a = put(e, n, { facing: facing + (r() - 0.5) * 0.8, act: DO.idle, look: civilian(), child: false });
+          if (a) {
+            const [e2, n2] = off(e, n, facing, -0.3, r() < 0.5 ? 0.75 : -0.75);
+            put(e2, n2, { facing: facing + (r() - 0.5) * 1.2, act: DO.chat, look: civilian(), child: r() < 0.15 });
+            scene('watching the river');
+          }
         }
         floor = -Infinity;
         group++;
@@ -324,7 +368,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     for (const line of lineOf(o.roads, pave.road, pave.near)) {
       const len = line.cum[line.cum.length - 1]!;
       for (let s = 1; s < len - 1; s += pave.pitch * (0.7 + 0.6 * r())) {
-        if (r() > keep * 0.17) continue;
+        if (r() > keep * 0.42) continue;
         const c = pointAt(line, s);
         const side = r() < 0.5 ? 1 : -1;
         // On the pavement beyond the kerb: its middle where there is room, nearer the kerb or the wall where it is narrow
@@ -382,7 +426,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
 
   // ---- the open places: groups talking, children with a ball, people with cases at the station.
   for (const sq of SQUARES) {
-    const want = Math.round(sq.groups * keep * 0.32);
+    const want = Math.round(sq.groups * keep * 0.8);
     for (let k = 0, tries = 0; k < want && tries < want * 12; tries++) {
       const a = r() * Math.PI * 2;
       const d = Math.sqrt(r()) * sq.r;
@@ -436,7 +480,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
       k++;
     }
   }
-  return { people, props, scenes };
+  return { people, props, benches, scenes };
 }
 
 /** Cleared ground: circles (m) where nobody of the crowd stands or walks while an operation is played there. */
