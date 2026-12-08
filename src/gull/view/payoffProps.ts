@@ -199,7 +199,11 @@ export function buildPayoffItem(kind: string, shop: PropShop): THREE.Object3D | 
   g.name = `item:${kind}`;
   const mesh = meshOf(m, shop, kind, false);
   // Resting on what it lies on (the body is drawn about its middle).
-  if (kind === 'mackerel') mesh.position.y = 0.02;
+  // A good big one (about 37 cm), so it reads on the pot from the chase camera.
+  if (kind === 'mackerel') {
+    mesh.scale.setScalar(1.25);
+    mesh.position.y = 0.025;
+  }
   g.add(mesh);
   return g;
 }
