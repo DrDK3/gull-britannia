@@ -256,8 +256,9 @@ export class Mission6 extends Mission {
     {
       id: 'low',
       optional: true,
-      when: (m) => m.gull.isAirborne() && m.elapsed < 90,
-      text: 'After dark, fly low. Against the water you are nothing; against the sky you are regarded.',
+      // (Not above 40 m, where Mother says as much herself: story/reactive.ts, night_high.)
+      when: (m) => m.gull.isAirborne() && m.elapsed < 90 && m.gull.pos.h - m.world.waterLevel < 40,
+      text: 'After dark, fly low: a gull high over the roofs is looked at.',
       done: (_m, s) => s.shown > 9,
     },
     {
