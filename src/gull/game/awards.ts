@@ -85,7 +85,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm2.contribution': (m) => m.stats.flockHits >= 12,
       'm2.bun_fight': (_m, f) => f.takenInChaos.includes('bun'),
       'm2.eyes_front': (_m, f) => f.paperBeforeStrike,
-      'm2.fresh_tea': null,
+      // The Order taken while the Adjutant was off with the samovar for fresh tea (Design C2.2).
+      'm2.fresh_tea': (m) => (m as unknown as { orderTakenDuring?: string }).orderTakenDuring === 'samovar',
       // The Order taken while the Adjutant was under the banner, or looking at its rope (Design C2.3).
       'm2.glory_to': (m) => (m as unknown as { orderTakenDuring?: string }).orderTakenDuring === 'banner',
       'm2.reform': (m) => num(m, 'brokenCount') >= 2,
@@ -159,7 +160,6 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
 
 /** Personnel entries whose condition the game cannot decide yet, and why. */
 export const NOT_DECIDED: Record<string, string> = {
-  'm2.fresh_tea': 'The samovar errand (Design C2.2) is not built.',
 };
 
 /** The other side's account of the run, as the intercept screen sets it. */

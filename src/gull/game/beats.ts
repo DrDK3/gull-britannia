@@ -56,7 +56,6 @@ const CHAIN = /^chain[0-9]$/;
 export const BEATS_NOT_YET: Record<string, string> = {
   'm1.sugar': 'Needs the sugar opportunity at the field kitchen (Design C1.3).',
   'm2.tagged_grushkov': 'The Commandant is not a guard and cannot be tagged.',
-  'm2.samovar': 'Needs the samovar errand (Design C2.2).',
   'm2.compromised': 'Needs a lockdown at the top of File 2’s alert ladder.',
 };
 

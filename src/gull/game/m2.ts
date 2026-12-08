@@ -11,7 +11,7 @@
  */
 import { windOf } from './flight/wind';
 import { WakeTrack } from './ambient';
-import { Guard, GuardState } from './guard';
+import { Guard, GuardState, type DistractionStep } from './guard';
 import { Mode, type GullProfile, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
@@ -107,6 +107,27 @@ export const BANNER = {
   /** Mother mentions it once, to an operative looking at it from within this range (m) and this cone (°). */
   seenRange: 24,
   seenCone: 25,
+};
+
+/**
+ * The Marshal's samovar (beat m2.samovar; Design C2.2), on the refreshment table, and the errand a hit in it sends the
+ * Adjutant on: she will let nobody else touch it. In the table's frame (x east, z south, heights above the deck).
+ */
+export const SAMOVAR = {
+  at: { x: 0.1, y: 0.85, z: -0.45 },
+  /** The hit: a ball round the top of the urn (m). */
+  radius: 0.42,
+  top: 0.32,
+  /** Where she goes: the table's north end, the top and the foot of the steps, and the tea urn by the station. */
+  table: { e: -279.0, n: 302.35 },
+  stepsTop: { e: -279.2, n: 311.7 },
+  stepsFoot: { e: -279.2, n: 313.9 },
+  urn: { e: -279.4, n: 320.5 },
+  /** The steps (props.ts buildStand: the north end, east side): from the deck's edge to the pavement (m north). */
+  steps: { eMin: -279.95, eMax: -278.55, n0: 312.0, n1: 313.6 },
+  /** Her pace with it (a multiple of her walk), and how long the urn by the station keeps her. */
+  pace: 1.15,
+  fill: 3.5,
 };
 
 export const HITS_TO_BREAK = 4;
@@ -221,6 +242,10 @@ export class Mission2 extends Mission {
   bannerDownAt: number | undefined;
   /** What the Adjutant was about when the Order left the lectern: 'banner', 'samovar', 'chaos', or '' (nothing). */
   orderTakenDuring: string | undefined;
+  /** The samovar (SAMOVAR): the prop, its target, and where it is ('table', 'carried', or 'spoilt' between). */
+  samovar!: Prop;
+  samovarTarget!: PoopTarget;
+  samovarHits = 0;
   private seed = 1967;
 
   constructor(world: World, seed = 1967) {
@@ -264,7 +289,9 @@ export class Mission2 extends Mission {
       ],
     });
     this.addProp({ id: 'lectern', kind: 'lectern', pos: v3(M2.lectern.e, M2.lectern.n, deck), yaw: -PI / 2 });
-    this.addProp({ id: 'refreshments', kind: 'refreshments', pos: v3(M2.refreshments.e, M2.refreshments.n, deck), yaw: 0 });
+    // (samovar: the samovar is the mission's own prop, which she can carry off.)
+    this.addProp({ id: 'refreshments', kind: 'refreshments', pos: v3(M2.refreshments.e, M2.refreshments.n, deck), yaw: 0, data: { samovar: false } });
+    this.samovar = this.addProp({ id: 'samovar', kind: 'samovar', pos: this.samovarHome(deck), yaw: 0, data: { carried: false, fresh: true } });
     // The banner and its guy-rope (drawn by the view from `fall`, 0 hung to 1 down).
     this.bannerProp = this.addProp({ id: 'banner', kind: 'banner', pos: v3(S.e, S.n, ground), yaw: 0, data: { deck: S.deck, peg: W.groundAt(S.e + BANNER.peg.x, S.n - BANNER.peg.z) - ground, fall: 0 } });
     this.spawnGull(v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn) + 0.35), Math.atan2(S.e - M2.spawn.e, S.n - M2.spawn.n), BOMBER_PROFILE);
@@ -327,7 +354,8 @@ export class Mission2 extends Mission {
     v.viewRange = 28;
     v.fovDeg = 120;
     v.canThrow = false;
-    v.groundOverride = () => deck;
+    // On the deck; down the steps at its north end, and on the pavement, for the samovar's errand.
+    v.groundOverride = (e, n) => this.standGround(e, n, deck);
     v.area = { eMin: S.e - S.w / 2 + 0.3, eMax: S.e + S.w / 2 - 0.3, nMin: S.n - S.l / 2 + 0.4, nMax: S.n + S.l / 2 - 0.4 };
     v.routine = [
       { ...M2.voronova, yaw: WEST, wait: 9, anim: 'idle' },
@@ -338,6 +366,8 @@ export class Mission2 extends Mission {
     v.lines = guardLines(pool('m2', 'voronova'));
     this.voronova = this.addGuard(v);
     v.guardedItem = this.document;
+    v.distractions['tea'] = this.samovarErrand();
+    this.samovarTarget = this.addTarget({ kind: 'tea', radius: SAMOVAR.radius, pos: () => add(this.samovar.pos, v3(0, 0, SAMOVAR.top)), guard: v, active: () => this.samovar.data?.['carried'] !== true && !this.completed });
     this.kulik = this.standSentry('kulik', 'Pte. Kulik', M2.kulik, 0, WEST);
     this.kulik.lines = { ...this.kulik.lines, ...guardLines(pool('m2', 'kulik')) };
     this.osipov = this.standSentry('osipov', 'Pte. Osipov', M2.osipov, PI, PI / 2);
@@ -548,6 +578,7 @@ export class Mission2 extends Mission {
       }
     }
     this.tickBanner();
+    this.tickSamovar();
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
     // Theft discovered: the Commandant loses what composure he had.
     if (this.voronova.discoveredTheft && !this.theftAnnounced) {
@@ -858,11 +889,77 @@ export class Mission2 extends Mission {
   override approach(): Approach {
     const s = this.stats;
     if (s.spotted > 0) return APPROACHES.hooligan;
-    if (s.watcherHits > 0 || this.bannerDown) return APPROACHES.saboteur;
+    if (s.watcherHits > 0 || this.bannerDown || this.samovarHits > 0) return APPROACHES.saboteur;
     return super.approach();
   }
 
+  // ------------------------------------------------------------------ the samovar (Design C2.2)
+
+  /** The samovar on its table. */
+  private samovarHome(deck = this.deckTop): V3 {
+    const r = M2.refreshments;
+    return v3(r.e + SAMOVAR.at.x, r.n - SAMOVAR.at.z, deck + SAMOVAR.at.y);
+  }
+
+  /** Where the Adjutant's feet are: the deck on the stand, its steps at the north end, the pavement off it. */
+  standGround(e: number, n: number, deck: number): number {
+    const S = M2.stand;
+    if (Math.abs(e - S.e) <= S.w / 2 && Math.abs(n - S.n) <= S.l / 2) return deck;
+    const st = SAMOVAR.steps;
+    const ground = this.world.groundAt(e, n);
+    if (e >= st.eMin && e <= st.eMax && n > S.n + S.l / 2 && n < st.n1) return deck + (ground - deck) * Math.min(1, Math.max(0, (n - st.n0) / (st.n1 - st.n0)));
+    return ground;
+  }
+
+  /**
+   * The errand: to the table, the samovar picked up (nobody else is to touch it), along the deck and down the steps,
+   * to the urn by the station for fresh, and back the same way to set it down. Her back is to the lectern from the
+   * top of the steps out and in again: about ten seconds.
+   */
+  private samovarErrand(): DistractionStep[] {
+    const S = SAMOVAR;
+    const pace = S.pace;
+    return [
+      { e: S.table.e, n: S.table.n, speed: 1.3, yaw: PI, anim: 'outrage', wait: 1.0, busy: true, say: bark('m2', 'voronova', 'samovar'), then: () => this.carrySamovar(true) },
+      { e: S.stepsTop.e, n: S.stepsTop.n, speed: pace, wait: 0.05, busy: true },
+      { e: S.stepsFoot.e, n: S.stepsFoot.n, speed: pace * 0.7, wait: 0.05, busy: true },
+      { e: S.urn.e, n: S.urn.n, speed: pace, yaw: 0, anim: 'look_around', wait: S.fill, busy: true, then: () => (this.samovar.data = { ...this.samovar.data, fresh: true }) },
+      { e: S.stepsFoot.e, n: S.stepsFoot.n, speed: pace, wait: 0.05, busy: true },
+      { e: S.stepsTop.e, n: S.stepsTop.n, speed: pace * 0.7, wait: 0.05 },
+      { e: S.table.e, n: S.table.n, speed: pace, yaw: PI, anim: 'idle', wait: 0.8, then: () => this.carrySamovar(false) },
+    ];
+  }
+
+  private carrySamovar(on: boolean): void {
+    this.samovar.data = { ...this.samovar.data, carried: on, moving: on };
+    if (!on) {
+      this.samovar.pos = this.samovarHome();
+      this.samovar.yaw = 0;
+    }
+  }
+
+  private tickSamovar(): void {
+    const v = this.voronova;
+    // She does not put it down for anyone: if she is called away with it (an alarm), it goes back to the table.
+    if (this.samovar.data?.['carried'] === true && v.distractionKind() !== 'tea') this.carrySamovar(false);
+    if (this.samovar.data?.['carried'] !== true) return;
+    // Carried before her in both hands.
+    const fwd = v3(Math.sin(v.bodyYaw), Math.cos(v.bodyYaw), 0);
+    this.samovar.pos = v3(v.pos.e + fwd.e * 0.32, v.pos.n + fwd.n * 0.32, v.pos.h + 0.78);
+    this.samovar.yaw = v.bodyYaw;
+  }
+
   protected override onTargetHit(t: PoopTarget, p: Poop): void {
+    if (t === this.samovarTarget) {
+      this.samovar.data = { ...this.samovar.data, fresh: false };
+      if (!p.fromFlock) this.samovarHits++;
+      // Sent for fresh tea (Guard.onPooped: the first hit only; a second is a question).
+      if (this.voronova.distractionKind() === 'tea' && !this.hasSaid('samovar')) {
+        this.sayLineOnce('samovar', 'm2.samovar');
+        if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
+      }
+      return;
+    }
     if (t.owner === this.general) {
       // The Marshal laughs. Only the Adjutant notices (beat m2.marshal_hit).
       this.marshalHits[p.fromFlock ? 'wing' : 'leader']++;
@@ -893,7 +990,7 @@ export class Mission2 extends Mission {
   protected override onItemGrabbed(it: Item): void {
     if (it === this.document && this.orderTakenDuring === undefined) {
       const busy = this.voronova.distractionKind();
-      this.orderTakenDuring = busy === 'banner' || busy === 'samovar' ? busy : this.chaosTimer > 0 ? 'chaos' : '';
+      this.orderTakenDuring = busy === 'banner' ? 'banner' : busy === 'tea' ? 'samovar' : this.chaosTimer > 0 ? 'chaos' : '';
     }
     if (it === this.document && this.objectiveState('document') !== 'done') {
       this.completeObjective('document');

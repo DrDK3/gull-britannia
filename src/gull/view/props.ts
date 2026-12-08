@@ -966,24 +966,29 @@ function buildLectern(m: Mesher): void {
   m.add(lathe([[0.03, 0], [0.034, 0.11], [0.031, 0.11], [0.027, 0.005]], 10), 0xcfe3e8, M4(0.28, 1.1, -0.12));
 }
 
+/** The samovar: urn, chimney, crown, handles, tap, on a tray; its foot at (x, y, z). */
+export function buildSamovar(m: Mesher, x = 0, y = 0, z = 0): void {
+  const B = 0xb48f3c;
+  m.add(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 16), 0xb8b8b0, M4(x, y, z));
+  m.add(lathe([[0.07, 0], [0.08, 0.05], [0.06, 0.08], [0.15, 0.13], [0.17, 0.25], [0.15, 0.36], [0.07, 0.4], [0.05, 0.44], [0.06, 0.46], [0.03, 0.5], [0.0, 0.5]], 14), B, M4(x, y, z));
+  for (const dz of [-0.18, 0.18]) m.add(new THREE.TorusGeometry(0.04, 0.01, 4, 8), 0x2b2b2b, M4(x, y + 0.32, z + dz * 0.95, 0, Math.PI / 2, 0));
+  m.rod(B, 0.012, [x - 0.17, y + 0.13, z], [x - 0.25, y + 0.11, z], 5);
+  m.add(new THREE.CylinderGeometry(0.06, 0.05, 0.08, 10), PAL.enamel, M4(x, y + 0.55, z));
+}
+
 /**
  * The Marshal's refreshments: a trestle table under a white cloth to the ground, a samovar, tea in glasses in
  * their holders, and a vase of carnations. (The buns are the mission's.)
  */
-function buildRefreshments(m: Mesher): void {
+function buildRefreshments(m: Mesher, samovar = true): void {
   m.box(0xf3f1e8, 1.0, 0.03, 1.4, 0, 0.83, 0);
   // The cloth hangs to near the ground in folds.
   for (const side of [-1, 1]) {
     for (let i = 0; i < 9; i++) m.box(i % 2 ? 0xf3f1e8 : 0xe6e3d8, 0.02, 0.72, 1.4 / 9, side * (0.5 + (i % 2) * 0.012), 0.46, -0.7 + (i + 0.5) * (1.4 / 9));
     for (let i = 0; i < 6; i++) m.box(i % 2 ? 0xf3f1e8 : 0xe6e3d8, 1.0 / 6, 0.72, 0.02, -0.5 + (i + 0.5) * (1.0 / 6), 0.46, side * (0.7 + (i % 2) * 0.012));
   }
-  // The samovar: urn, chimney, crown, tap, on a tray.
-  const B = 0xb48f3c;
-  m.add(new THREE.CylinderGeometry(0.2, 0.2, 0.01, 16), 0xb8b8b0, M4(0.1, 0.85, -0.45));
-  m.add(lathe([[0.07, 0], [0.08, 0.05], [0.06, 0.08], [0.15, 0.13], [0.17, 0.25], [0.15, 0.36], [0.07, 0.4], [0.05, 0.44], [0.06, 0.46], [0.03, 0.5], [0.0, 0.5]], 14), B, M4(0.1, 0.85, -0.45));
-  for (const z of [-0.18, 0.18]) m.add(new THREE.TorusGeometry(0.04, 0.01, 4, 8), 0x2b2b2b, M4(0.1, 1.17, -0.45 + z * 0.95, 0, Math.PI / 2, 0));
-  m.rod(B, 0.012, [0.1 - 0.17, 0.98, -0.45], [0.1 - 0.25, 0.96, -0.45], 5);
-  m.add(new THREE.CylinderGeometry(0.06, 0.05, 0.08, 10), PAL.enamel, M4(0.1, 1.4, -0.45));
+  // handoff: (payoffs) File 2's samovar is a prop of its own (it can be carried off: payoffProps.ts), drawn by this.
+  if (samovar) buildSamovar(m, 0.1, 0.85, -0.45);
   // Tea in glasses in holders.
   for (const [x, z] of [
     [-0.25, -0.35],
@@ -1157,7 +1162,7 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
     case 'lectern':
       return one(buildLectern);
     case 'refreshments':
-      return one(buildRefreshments);
+      return one((m) => buildRefreshments(m, p.data?.['samovar'] !== false));
     case 'pile': {
       const len = Math.max(1, num('top', 4.6) - p.pos.h);
       return one((m) => buildPile(m, len, Math.max(0.5, 2.0 - p.pos.h)));

@@ -11,7 +11,7 @@ import { FRIEND } from '../game/m1';
 import { BANNER } from '../game/m2';
 import type { Prop } from '../game/mission';
 import { PAL } from './palette';
-import { Mesher, PropShop, STAND_TEXTS } from './props';
+import { Mesher, PropShop, STAND_TEXTS, buildSamovar } from './props';
 import { place, slab } from './shapes';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -386,6 +386,15 @@ export function buildPayoffProp(p: Prop, shop: PropShop): THREE.Object3D | undef
       return buildFriend(shop);
     case 'banner':
       return buildBanner(shop, p.data);
+    case 'samovar': {
+      // File 2's samovar, on the refreshment table or in the Adjutant's hands (the game moves the prop).
+      const g = new THREE.Group();
+      g.name = 'samovar';
+      const m = new Mesher();
+      buildSamovar(m);
+      g.add(meshOf(m, shop, 'samovar-mesh'));
+      return g;
+    }
     default:
       return undefined;
   }
@@ -399,6 +408,8 @@ export function syncPayoffProp(o: THREE.Object3D, p: Prop, _dt: number, still: b
       return true;
     case 'banner':
       syncBanner(o, p.data, still);
+      return true;
+    case 'samovar':
       return true;
     default:
       return false;

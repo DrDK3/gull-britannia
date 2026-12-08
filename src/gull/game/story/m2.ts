@@ -142,7 +142,7 @@ export const M2_STORY: FileStory = {
       when: 'The formation breaks in front of the stand.',
       lines: [say('mother', 'Formation broken. Voronova has left the lectern. The Order, Scrumpy. Now.', 'urgent'), say('nelson', 'England expects.', 'flavour'), say('wimbush', 'Lovely. Lovely.', 'flavour')],
     },
-    { id: 'm2.samovar', when: 'Not yet built (Design C2.2). A hit in the samovar; Voronova fetches fresh tea herself.', lines: [say('mother', 'In the samovar. She’s gone for fresh tea herself, as advertised. Ten seconds. The lectern.', 'urgent')] },
+    { id: 'm2.samovar', when: 'A first hit in the samovar on the refreshment table: Voronova carries it off for fresh tea herself (Design C2.2).', lines: [say('mother', 'In the samovar. She’s gone for fresh tea herself, as advertised. Ten seconds. The lectern.', 'urgent')] },
     { id: 'm2.banner_down', when: '{interact} at the clove hitch: the banner falls on the platform party, and Voronova leaves the lectern (Design C2.3).', lines: [say('mother', 'The banner’s come down on the platform party. Glory to somebody. The lectern is unattended.', 'urgent')] },
     {
       id: 'm2.marshal_hit',
@@ -398,7 +398,7 @@ export const M2_STORY: FileStory = {
     { id: 'm2.contribution', kind: 'citation', title: 'Mrs Wimbush’s Contribution', text: 'Led a strike in which the Wing scored twelve hits. Mrs Wimbush has asked for the wording.', when: 'Twelve or more hits by the Wing.' },
     { id: 'm2.bun_fight', kind: 'citation', title: 'Bun Fight', text: 'Liberated a saffron bun during a general engagement.', when: 'A bun taken while the formation is broken.' },
     { id: 'm2.eyes_front', kind: 'citation', title: 'Eyes Front', text: 'Took the Order without disturbing the parade.', when: 'The Order taken with no strike called.' },
-    { id: 'm2.fresh_tea', kind: 'citation', title: 'Fresh Tea', text: 'Caused the Adjutant to leave her post on a point of catering.', when: 'The Order taken during the samovar errand.' },
+    { id: 'm2.fresh_tea', kind: 'citation', title: 'Fresh Tea', text: 'Caused the Adjutant to leave her post on a point of catering.', when: 'The Order taken while Voronova is off with the samovar.' },
     { id: 'm2.glory_to', kind: 'citation', title: 'Glory To', text: 'Lowered a banner onto a platform party.', when: 'The Order taken while Voronova is under the banner or looking at its rope.' },
     { id: 'm2.reform', kind: 'citation', title: 'RE-FORM', text: 'Broke the formation twice. Once was required.', when: 'Formation broken twice.' },
     { id: 'm2.own_style', kind: 'citation', title: 'In Their Own Style', text: 'Broke a formation, which re-formed in a style not laid down. Colonel Grushkov has claimed the design.', when: 'The formation broken and re-formed.' },
