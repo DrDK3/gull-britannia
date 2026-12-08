@@ -7,7 +7,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfMissions, FERRY_QUEUES, ferryQueue, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
@@ -148,6 +148,9 @@ export interface StreetLifeOptions {
   seed?: number;
   /** Places nobody walks (a building's inside, the river side of a sea wall): walking routes stop at them. */
   keepOut?: (e: number, n: number) => boolean;
+  // handoff: (surfaces) the buildings' outlines, so that no parked vehicle stands in a house (src/render/period/street.ts).
+  /** Building outlines (e, n): a parked vehicle that overlaps one is slid along its kerb clear of it, or left out. */
+  buildings?: readonly (readonly (readonly [number, number])[])[];
 }
 
 const pathLength = (pts: readonly [number, number][]) => {
@@ -219,6 +222,8 @@ export class StreetLife {
   private readonly lastLod = new THREE.Vector3(Infinity, 0, 0);
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
+  /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
+  readonly vehiclesFitted = { moved: 0, dropped: 0 };
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -312,14 +317,32 @@ export class StreetLife {
     while (kerb.length > maxKerb) kerb.splice(Math.floor(this.rng.next() * kerb.length), 1);
     this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), this.rng, CAR_MIX, low);
     const mix = parkedMix(CAR_MIX);
-    const parked: Placement<VehicleId>[] = [...kerb.map((k) => ({ id: pick(this.rng, mix), ...k })), ...this.plan.parked];
+    const planned: Placement<VehicleId>[] = [...kerb.map((k) => ({ id: pick(this.rng, mix), ...k })), ...this.plan.parked];
+    // handoff: (surfaces) a vehicle that overlaps a building is slid along its kerb up to 3 m clear of it, or left
+    // out. The paints are drawn for every planned vehicle first, so the seeded stream after this is unchanged.
+    const moving0 = movingIds.map((id) => paintFor(this.rng, id));
+    const paints = planned.map((p) => p.paint ?? paintFor(this.rng, p.id));
+    const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
+    const parked: (Placement<VehicleId> & { paint: number })[] = [];
+    planned.forEach((p, k) => {
+      if (!clear || clear(p.e, p.n, p.yaw)) return void parked.push({ ...p, paint: paints[k]! });
+      for (const d of [1, -1, 2, -2, 3, -3]) {
+        const e = p.e + Math.sin(p.yaw) * d;
+        const n = p.n + Math.cos(p.yaw) * d;
+        if (clear(e, n, p.yaw) && !parked.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {
+          this.vehiclesFitted.moved++;
+          return void parked.push({ ...p, e, n, paint: paints[k]! });
+        }
+      }
+      this.vehiclesFitted.dropped++;
+    });
     this.parkedCount = parked.length;
     const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id)])];
     this.fleet = new Fleet(ids, movingIds.length + parked.length, low);
     this.fleet.mesh.name = 'cars';
-    for (const id of movingIds) this.fleet.add(id, paintFor(this.rng, id));
+    movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!));
     for (const p of parked) {
-      const i = this.fleet.add(p.id, p.paint ?? paintFor(this.rng, p.id));
+      const i = this.fleet.add(p.id, p.paint);
       this.q.setFromEuler(new THREE.Euler(0, -p.yaw, p.lean ?? 0, 'YXZ'));
       this.m.compose(this.v.set(p.e, stand(p.e, p.n) + 0.02, -p.n), this.q, this.sc);
       this.fleet.set(i, this.m);
