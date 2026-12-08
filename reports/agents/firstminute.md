@@ -142,3 +142,26 @@ No `// handoff:` markers were needed.
 - **The steering lesson's prompt** still says "face the yellow marker". It is still true.
 - **Not done:** an e2e check of the marker's placement, and pictures at 1920×1080. Other files' Ready gates were not
   photographed; their camera code is unchanged, and their card is the new, shorter one.
+
+## Lead's note, 8 December
+
+Merged on `lead/firstminute`. Read the code and every picture. Three changes of mine on top:
+
+- **The lessons also end by the gull's own road.** As delivered, a player who never landed on the station roof (a
+  returning player flying straight to the cove) stayed in the lessons for the whole file: no status plate, no clock,
+  the courier at lunch for ever, and the orders stuck on "Land on the station roof" (that last part is older than this
+  round). `Mission1.endLessons(ownWay)` now ends them on the station roof as before, or when the gull comes within
+  100 m of the courier's table (`OWN_WAY_M`), or takes anything in its bill. By its own road the station order is
+  withdrawn, not ticked, and Mother says one new line (`m1.own_way`), then Standing Order 4 as usual. The coach's
+  landing lesson ends with the lessons. Two tests in `tests/gull/m1.test.ts`; two scenes in `narrator.test.ts` that
+  place the gull at the cove now start with the lessons over (`briefed`).
+- **Bubbles to 60 m, not 40** (`BUBBLE_NEAR`). A figure at 60 m is about 14 px tall at 540 lines and still plainly the
+  speaker; the garrison's talk is half the comedy, and a gull scouting from a roof across the cove sits at 40 to 60 m.
+  The other two conditions (on screen, in sight of the camera) are what stop a line hanging over an empty roof.
+- Two doc comments in `game.ts` put back over their own functions.
+
+New line the player reads: Mother, "Never mind the station, then. Bayard’s Cove is just south of the ferry slip. Find a
+roof with a view and scout the sentry." (122 characters.)
+
+Not seen by me in a picture: the own-way path in the browser (unit-tested only), and the marker at 1920×1080.
+

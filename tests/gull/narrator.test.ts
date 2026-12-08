@@ -40,6 +40,11 @@ interface Stage {
   each?: (m: Mission, i: number) => void;
   controls?: Partial<GullControls>;
   seconds?: number;
+  /**
+   * File 1: the flying lessons are over, and Mother's orders for the cove heard, before the scene. For a scene that
+   * puts the gull at the cove, where a player arrives with them long said (the lessons end 100 m out: Mission1).
+   */
+  briefed?: boolean;
 }
 
 /** Run a mission with a narrator: eight quiet seconds for the opening lines, the scene, then up to `seconds` more. */
@@ -49,8 +54,9 @@ function run(o: Stage): Narrator {
   const n = new Narrator(m, { ...emptyMemory(), ...o.memory, heard: [...(o.memory?.heard ?? [])] }).attach();
   for (const id of ['idle_nest', ...(o.mute ?? [])]) n.markPlayed(id);
   m.start();
+  if (o.briefed) (m as Mission1).skipTutorial();
   // File 3 opens with four lines of Mother's (the start, then the tower at 16 s): let them be heard first.
-  for (let i = 0; i < (o.file === 'm3' || o.file === 'm4' || o.file === 'm5' || o.file === 'm6' ? 40 : 8) * 60; i++) {
+  for (let i = 0; i < (o.briefed ? 45 : o.file === 'm3' || o.file === 'm4' || o.file === 'm5' || o.file === 'm6' ? 40 : 8) * 60; i++) {
     m.step(DT, NO_CONTROLS);
     m.takeEvents();
   }
@@ -102,7 +108,7 @@ const SCENES: Record<string, Stage> = {
   },
   tumble_third: { memory: { heard: ['tumble_first'] }, stage: (m) => [0, 1, 2].forEach(() => m.onTumbled(0)) },
   high: { each: (m) => fly(m, v3(-250, 200, 90), v3(0, 8, 0)) },
-  fast_dive: { each: (m, i) => (i < 30 ? fly(m, v3(-314, 50, 20), v3(0, 0, -30)) : undefined), seconds: 25 },
+  fast_dive: { briefed: true, each: (m, i) => (i < 30 ? fly(m, v3(-314, 50, 20), v3(0, 0, -30)) : undefined), seconds: 25 },
   paddling: { each: (m) => ((m.gull.mode = Mode.Water), (m.gull.pos = v3(-250, 200, m.world.waterLevel + 0.1))), seconds: 40 },
   splashdown: { each: (m, i) => (i < 30 ? fly(m, v3(-250, 200, m.world.waterLevel + 3)) : i === 30 ? ((m.gull.mode = Mode.Water), (m.gull.vel = v3())) : undefined) },
   kingswear: { real: true, each: (m) => fly(m, v3(150, 200, 60), v3(0, 8, 0)) },
@@ -162,7 +168,7 @@ const SCENES: Record<string, Stage> = {
   among_friends: { stage: (m) => stand(m, m1(m).gutterPerch.pos), seconds: 20 },
   loiter: { stage: (m) => stand(m, m1(m).lampPerch.pos), seconds: 40 },
   // A moment over the table, then away to the nest before the sentry looks up (a stalled gull drops onto his table).
-  hover: { each: (m, i) => (i < 6 ? fly(m, v3(m1(m).dispatch.pos.e, m1(m).dispatch.pos.n, m1(m).dispatch.pos.h + 4.5), v3(2, 0, 0)) : i === 6 ? stand(m, m.perches.find((p) => p.id === 'nest')!.pos) : undefined), seconds: 25 },
+  hover: { briefed: true, each: (m, i) => (i < 6 ? fly(m, v3(m1(m).dispatch.pos.e, m1(m).dispatch.pos.n, m1(m).dispatch.pos.h + 4.5), v3(2, 0, 0)) : i === 6 ? stand(m, m.perches.find((p) => p.id === 'nest')!.pos) : undefined), seconds: 25 },
   cordon: { each: (m) => stand(m, v3(m1(m).dispatch.pos.e - 3, m1(m).dispatch.pos.n + 3, m1(m).dispatch.home.pos.h - 0.79)), seconds: 3 },
   gave_up: { stage: (m) => m1(m).sentry.enter(GuardState.Search), seconds: 30 },
   tea_twice: { each: (m, i) => (m.stats.hitsByTarget['tea:borovsky'] = i < 10 ? 1 : 2) },

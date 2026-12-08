@@ -71,6 +71,9 @@ export const M1 = {
 };
 
 /** File 1's words (story/m1.ts): perches, objectives and Private Borovsky's lines, by name. */
+/** A gull this near the courier's table (m, on the map) has found the cove by itself: its lessons end there. */
+const OWN_WAY_M = 100;
+
 const P = (id: string) => perch('m1', id);
 const O = (id: string) => objectiveText('m1', id);
 const B = (key: string) => bark('m1', 'borovsky', key);
@@ -83,6 +86,8 @@ export class Mission1 extends Mission {
   pot!: DropPoint;
   stash!: DropPoint;
   stationPerch!: Perch;
+  /** The flying lessons are over: on the station roof, or by the gull's own road (endLessons). */
+  private lessonsOver = false;
   gutterPerch!: Perch;
   lampPerch!: Perch;
   clerk!: Npc;
@@ -293,6 +298,8 @@ export class Mission1 extends Mission {
       this.sayLine('m1.takeoff');
     }
     if (this.objectiveState('perch') === 'active' && this.hintTimer > 40) this.sayLineOnce('perch_hint', 'm1.perch_hint');
+    // A gull that makes its own way to the cove has finished its lessons too: the orders, the HUD and the clock follow.
+    if (!this.lessonsOver && this.objectiveState('takeoff') === 'done' && Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < OWN_WAY_M) this.endLessons(true);
     // The tea mug: in hand while he sips, spilled after a hit, refilled when he is back.
     const s = this.sentry;
     const sipping = s.anim === 'sip' && s.state === GuardState.Routine;
@@ -349,20 +356,8 @@ export class Mission1 extends Mission {
   }
 
   protected override onPerchedHook(p: Perch): void {
-    if (p === this.stationPerch && this.objectiveState('perch') === 'active') {
-      this.completeObjective('perch');
-      this.stationPerch.highlight = false;
-      // The lessons are over: the courier's ten minutes start now, not while the operative learns to fly.
-      this.watch.startClock();
-      this.setObjective('scout', 'active');
-      this.setObjective('lunch', 'active');
-      this.setObjective('dispatch', 'active');
-      this.sayLine('m1.perched');
-      this.after(9, () => {
-        this.sayLine('m1.perched', 1);
-        this.sayLine('m1.perched', 2);
-      });
-    } else if (p === this.gutterPerch) this.sayLineOnce('gutter', 'm1.gutter');
+    if (p === this.stationPerch && this.objectiveState('perch') === 'active') this.endLessons(false);
+    else if (p === this.gutterPerch) this.sayLineOnce('gutter', 'm1.gutter');
     else if (p === this.lampPerch) this.sayLineOnce('lamp', 'm1.lamp');
   }
 
@@ -374,6 +369,8 @@ export class Mission1 extends Mission {
   }
 
   protected override onItemGrabbed(it: Item): void {
+    // Helped itself before the station roof: the lessons are over (and the dispatch, if it is that, counts).
+    if (!this.lessonsOver) this.endLessons(true);
     if (it.kind === 'chip') {
       this.clerk.anim = 'flail';
       this.clerk.speech = { text: this.rng.pick(pool('m1', 'clerk').alarmed), t: 3 };
@@ -410,17 +407,39 @@ export class Mission1 extends Mission {
     }
   }
 
-  /** The flying lessons: from the nest until the gull is on the station roof. */
+  /**
+   * The flying lessons: from the nest until the gull is on the station roof, or has shown it does not need them (at
+   * the cove, or with something in its bill).
+   */
   override inLessons(): boolean {
-    return this.objectiveState('perch') !== 'done';
+    return !this.lessonsOver;
+  }
+
+  /**
+   * The lessons are over: the orders for the cove, and the courier's ten minutes start now, not while the operative
+   * learns to fly. `ownWay` is a gull that never landed on the station roof: that order is withdrawn, not ticked.
+   */
+  private endLessons(ownWay: boolean): void {
+    if (this.lessonsOver) return;
+    this.lessonsOver = true;
+    this.completeObjective('takeoff');
+    if (ownWay) this.setObjective('perch', 'hidden');
+    else this.completeObjective('perch');
+    this.stationPerch.highlight = false;
+    this.watch.startClock();
+    this.setObjective('scout', 'active');
+    this.setObjective('lunch', 'active');
+    this.setObjective('dispatch', 'active');
+    this.sayLine(ownWay ? 'm1.own_way' : 'm1.perched');
+    this.after(9, () => {
+      this.sayLine('m1.perched', 1);
+      this.sayLine('m1.perched', 2);
+    });
   }
 
   /** Tests: skip the flying lesson (objectives as if perched on the station). Once only. */
   skipTutorial(): void {
-    if (!this.inLessons()) return;
-    this.completeObjective('takeoff');
-    this.setObjective('perch', 'active');
-    this.onPerchedHook(this.stationPerch);
+    this.endLessons(false);
   }
 
   override primaryDone(): boolean {

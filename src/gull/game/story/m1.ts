@@ -71,6 +71,11 @@ export const M1_STORY: FileStory = {
       lines: [say('gristle', 'That’s him. Her new boy. Doesn’t say much.', 'flavour'), say('wimbush', 'He has nice manners with a chip, dear. I watched.', 'flavour')],
     },
     {
+      id: 'm1.own_way',
+      when: 'The lessons ended without the station roof: within 100 m of the courier’s table, or something taken, before landing there. Then m1.perched’s second and third lines.',
+      lines: [say('mother', 'Never mind the station, then. Bayard’s Cove is just south of the ferry slip. Find a roof with a view and scout the sentry.')],
+    },
+    {
       id: 'm1.perched',
       when: 'Landed on the station roof. The second and third lines nine seconds later.',
       lines: [

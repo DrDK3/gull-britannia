@@ -128,7 +128,7 @@ export interface HudState {
 /** Within this of its target (m) the objective's marker is not drawn: the prompt and the people take over. */
 export const MARKER_NEAR = 6;
 /** A bark's bubble is drawn only for a speaker this near the gull (m), on screen and in plain sight of the camera. */
-export const BUBBLE_NEAR = 40;
+export const BUBBLE_NEAR = 60;
 
 /** The wind mark is shown above this (knots), and always in free flight. */
 export const WIND_MARK_KN = 6;
@@ -1427,11 +1427,6 @@ export class GullGame {
   }
 
   /**
-   * Pin each registered label to its place in the world, every frame (React draws their contents ten times a second),
-   * clear of the fixed HUD and of each other (labels.ts): the drop marker's label first, then people, nearest first.
-   * A label with nowhere near to go is hidden for the frame.
-   */
-  /**
    * Whether a bark's bubble may be drawn (fresh-eyes review, rank 15): the speaker within BUBBLE_NEAR of the gull, his
    * head on screen, and nothing solid between the camera and it. Otherwise a line floats over a roof with nobody under
    * it. His label (name, ! or ?) is not affected, nor the radio.
@@ -1446,6 +1441,11 @@ export class GullGame {
     return world.lineOfSight({ e: c.x, n: -c.z, h: c.y + world.waterLevel }, head);
   }
 
+  /**
+   * Pin each registered label to its place in the world, every frame (React draws their contents ten times a second),
+   * clear of the fixed HUD and of each other (labels.ts): the drop marker's label first, then people, nearest first.
+   * A label with nowhere near to go is hidden for the frame.
+   */
   private placeAnchors(m: Mission, alpha: number): void {
     if (!this.anchors.size) return;
     const v = this.view!;
@@ -1485,6 +1485,9 @@ export class GullGame {
     }
   }
 
+  /** The marker's size when last drawn as a pin (placeMarker). */
+  private pinSize: { w: number; h: number } | undefined;
+
   /**
    * The objective's marker (fresh-eyes review, rank 1): a pin standing over the target with its distance on a plate,
    * where the target is on screen; at the edge of the screen, an arrow the way to it with the distance, where it is
@@ -1492,9 +1495,6 @@ export class GullGame {
    * mark keeps clear of the fixed plates too. People's labels keep clear of either. Hidden within MARKER_NEAR of the target, where the prompt
    * and the people take over.
    */
-  /** The marker's size when last drawn as a pin (placeMarker). */
-  private pinSize: { w: number; h: number } | undefined;
-
   private placeMarker(m: Mission, el: HTMLElement, view: { w: number; h: number }, taken: Box[]): void {
     const t = m.running ? m.currentTarget() : undefined;
     const g = m.gull;

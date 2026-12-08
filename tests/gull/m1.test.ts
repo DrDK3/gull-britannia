@@ -320,6 +320,45 @@ describe('Mission 1 on Bayard’s Cove', () => {
     expect(rule(m, facts(at + COURIER_BACK - COURIER_WARNING + 1))).toBe(false);
   });
 
+  it('a gull that flies straight to the cove has finished its lessons: orders, clock and Mother follow', () => {
+    const m = mission();
+    run(m, 2, { flap: true }, () => m.objectiveState('takeoff') === 'done');
+    m.takeEvents();
+    expect(m.inLessons()).toBe(true);
+    // Never near the station roof: south along the Embankment to the cove.
+    expect(flyTo(m, v3(M1.table.e + 20, M1.table.n + 60, 24), 6, 60)).toBe(true);
+    expect(m.inLessons()).toBe(false);
+    expect(m.objectiveState('perch')).toBe('hidden');
+    expect(m.objectiveState('dispatch')).toBe('active');
+    expect(m.objectiveState('lunch')).toBe('active');
+    expect(m.watch.clockFrom).toBeGreaterThan(3);
+    expect(m.deadlineLeft).toBeGreaterThan(COURIER_BACK - 30);
+    const said = m.takeEvents().flatMap((e) => (e.type === 'radio' ? [e.text] : []));
+    expect(said.some((t) => t.startsWith('Never mind the station'))).toBe(true);
+    expect(said.some((t) => t.startsWith('Good landing'))).toBe(false);
+    // Landing on the station roof afterwards is just a landing.
+    const at = m.watch.clockFrom;
+    m.gull.spawn(v3(M1.stationRoof.e, M1.stationRoof.n, m.stationPerch.pos.h + 0.3), 0);
+    run(m, 1);
+    expect(m.objectiveState('perch')).toBe('hidden');
+    expect(m.watch.clockFrom).toBe(at);
+  });
+
+  it('a chip taken before the station roof ends the lessons too, and the dispatch then counts', () => {
+    const m = mission();
+    run(m, 2, { flap: true }, () => m.objectiveState('takeoff') === 'done');
+    const chip = m.chips[0]!;
+    m.gull.spawn(v3(chip.pos.e + 0.5, chip.pos.n, chip.pos.h + 0.3), -Math.PI / 2);
+    run(m, 0.3);
+    expect(m.inLessons()).toBe(true);
+    m.interact();
+    run(m, 0.1);
+    expect(m.beak?.kind).toBe('chip');
+    expect(m.inLessons()).toBe(false);
+    expect(m.deadline).toBeDefined();
+    expect(m.objectiveState('dispatch')).toBe('active');
+  });
+
   it('restart gives a fresh mission', () => {
     const a = mission();
     a.skipTutorial();
