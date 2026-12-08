@@ -46,6 +46,12 @@ const files = {
     { eval: helper },
     { eval: "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(312, -1); S.run(5); S.cam(-262, 330, 30, -288, 306, 3)", wait: 6000, shot: 'p09_overview' },
   ],
+  // Checks, not for the record: straight down on the route, to see who stands where against the kerbs as drawn.
+  e: [
+    { eval: helper },
+    { eval: "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(330, -1); S.run(5); S.cam(-288, 292, 32, -288, 293, 0)", wait: 6000, shot: 'e1_down_south' },
+    { eval: "S.cam(-286, 330, 32, -286, 331, 0)", wait: 6000, shot: 'e2_down_north' },
+  ],
 };
 
 for (const [k, steps] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
