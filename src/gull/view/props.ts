@@ -848,7 +848,7 @@ function buildMug(m: Mesher): void {
  * The reviewing stand: a deck on trestles skirted in pleated red, steps at the north end, a canopy on four posts
  * with a striped valance and strings of bunting, the garrison's badge, and two banners facing the road (west).
  */
-function buildStand(m: Mesher, shop: PropShop, w: number, l: number, deck: number): void {
+function buildStand(m: Mesher, shop: PropShop, w: number, l: number, deck: number, topBanner = true): void {
   m.box(0x8a6542, w, 0.1, l, 0, deck - 0.05, 0);
   for (let z = -l / 2 + 0.6; z < l / 2; z += 1.2) m.box(PAL.woodDark, w - 0.1, 0.04, 0.08, 0, deck + 0.002, z);
   // The skirt: pleated cloth all round, a darker fold every 0.3 m, a gold fringe.
@@ -942,12 +942,14 @@ function buildStand(m: Mesher, shop: PropShop, w: number, l: number, deck: numbe
     m.box(PAL.gold, 0.025, 0.025, len, x - 0.002, y - hh / 2 + 0.02, 0);
     m.text(shop, t, hh * 0.72, [x - 0.016, y, 0], -Math.PI / 2);
   };
-  banner(STAND_TEXTS[0], deck + 2.36, l - 0.5, 0.44, -w / 2 + 0.1);
-  banner(STAND_TEXTS[1], deck * 0.55, l * 0.75, 0.42, -w / 2 - 0.06);
+  // handoff: (payoffs) without its top banner (File 2's own 'banner' prop hangs there, and can come down: payoffProps.ts),
+  // the stand's skirt carries the Inspection's title instead of the slogan, which the hung banner carries.
+  if (topBanner) banner(STAND_TEXTS[0], deck + 2.36, l - 0.5, 0.44, -w / 2 + 0.1);
+  banner(STAND_TEXTS[topBanner ? 1 : 0], deck * 0.55, topBanner ? l * 0.75 : l - 0.5, 0.42, -w / 2 - 0.06);
 }
 
-/** The banners on the reviewing stand. */
-const STAND_TEXTS = ['INSPECTION OF THE DARTMOUTH GARRISON', 'СЛАВА СОВЕТСКОЙ АРМИИ!'] as const;
+/** The banners on the reviewing stand. (handoff: (payoffs) exported for File 2's banner, payoffProps.ts.) */
+export const STAND_TEXTS = ['INSPECTION OF THE DARTMOUTH GARRISON', 'СЛАВА СОВЕТСКОЙ АРМИИ!'] as const;
 
 /** The lectern: a panelled stand with a sloped desk, the badge on its front, a microphone and a glass of water. */
 function buildLectern(m: Mesher): void {
@@ -1151,7 +1153,7 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
     case 'mug':
       return propGroup(shop, 'mug-prop', () => {}, { mug: { at: [0, 0, 0], make: buildMug } });
     case 'stand':
-      return one((m) => buildStand(m, shop, num('w', 4), num('l', 12), num('deck', 1.6)));
+      return one((m) => buildStand(m, shop, num('w', 4), num('l', 12), num('deck', 1.6), p.data?.['topBanner'] !== false));
     case 'lectern':
       return one(buildLectern);
     case 'refreshments':

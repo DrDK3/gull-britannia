@@ -8,9 +8,10 @@
  */
 import * as THREE from 'three';
 import { FRIEND } from '../game/m1';
+import { BANNER } from '../game/m2';
 import type { Prop } from '../game/mission';
 import { PAL } from './palette';
-import { Mesher, type PropShop } from './props';
+import { Mesher, PropShop, STAND_TEXTS } from './props';
 import { place, slab } from './shapes';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -164,6 +165,218 @@ function buildMackerel(m: Mesher): void {
   m.add(place(new THREE.TorusGeometry(0.03, 0.0025, 3, 10, 1.6), 0.1, 0.016, 0, Math.PI / 2, 0, -0.8), 0x3a4a50);
 }
 
+// ------------------------------------------------------------------ File 2: the banner and its guy-rope
+
+const RED = 0x9c1f17;
+/** The banner's rows across its depth (0 its top edge, 1 its foot): gold hem, red, red, gold hem. */
+const ROWS = [0, 0.06, 0.94, 1] as const;
+/** Columns along its length. */
+const NU = 40;
+/** The lettering's columns, its rows, and its depth as a share of the banner's. */
+const NT = 32;
+const TEXT_DEPTH = 0.72;
+const TEXT_ROWS = [(1 - TEXT_DEPTH) / 2, 1 - (1 - TEXT_DEPTH) / 2] as const;
+const ROPE = 0xcbb98f;
+const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+/**
+ * Where a point of the banner is, `u` along it (0 the fixed north end, 1 the free south end), `v` across it (0 the
+ * top edge), `f` of the way down (0 hung, 1 down). Hung, it is a flat cloth under the canopy's front edge. Down, it
+ * hangs from its north corner and lies along a line across the deck, over the Adjutant's head and shoulders at about
+ * head height, its south end on the boards. On the way it falls as cloth: the free end first, billowing out a little.
+ */
+function bannerPoint(u: number, v: number, f: number, deck: number, out: THREE.Vector3): THREE.Vector3 {
+  const L = BANNER.len;
+  const top = deck + BANNER.top;
+  // Hung.
+  const rx = BANNER.x;
+  const ry = top - v * BANNER.depth;
+  const rz = -L / 2 + L * u;
+  // Down: along a line from the north corner, past the Adjutant (her place: x −0.65, z 0.9 of the stand) to the deck.
+  const end = { x: 0.05, z: 4.6 };
+  const cx = BANNER.x + (end.x - BANNER.x) * u;
+  const cz = -L / 2 + (end.z + L / 2) * u;
+  const head = deck + 1.85;
+  const cy = u < 0.3 ? top + (head - top) * smooth(u / 0.3) : u < 0.8 ? head - 0.06 * Math.sin(((u - 0.3) / 0.5) * Math.PI) : head + (deck + 0.03 - head) * smooth((u - 0.8) / 0.2);
+  // Across: near the fixed corner it still hangs (its depth downwards); along the heads it lies across them and sags.
+  const k = smooth(u / 0.18);
+  const dx = end.x - BANNER.x;
+  const dz = end.z + L / 2;
+  const dl = Math.hypot(dx, dz);
+  const w = (v - 0.5) * BANNER.depth;
+  const sag = 0.16 * (2 * Math.abs(v - 0.5)) ** 2;
+  const ax = cx + k * (dz / dl) * w;
+  const ay = cy - (1 - k) * v * BANNER.depth - k * sag;
+  const az = cz - k * (dx / dl) * w;
+  // The free end goes first; it swings out and down a little on its way.
+  const fu = smooth((f - 0.35 * (1 - u)) / 0.65);
+  const swing = Math.sin(Math.PI * fu) * u;
+  return out.set(rx + (ax - rx) * fu - 0.5 * swing, ry + (ay - ry) * fu - 0.35 * swing, rz + (az - rz) * fu);
+}
+
+/** A grid of the banner, `cols` columns by `rows`, its triangles facing west when hung (`front`), or east. */
+function bannerGrid(cols: number, rows: readonly number[], front: boolean): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const n = (cols + 1) * rows.length;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const idx: number[] = [];
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows.length - 1; j++) {
+      const a = i * rows.length + j;
+      const b = a + rows.length;
+      // Hung, u runs south (+z) and v down (−y): (a, a+1, b) faces −x, the road.
+      if (front) idx.push(a, a + 1, b, b, a + 1, b + 1);
+      else idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  g.setIndex(idx);
+  return g;
+}
+
+/** Vertex colours and uvs for a grid: by row (the cloth), or into the text's cell (the lettering). */
+function paintGrid(g: THREE.BufferGeometry, cols: number, rows: readonly number[], colour: (j: number) => number, uv?: (i: number, j: number) => [number, number]): void {
+  const n = (cols + 1) * rows.length;
+  const c = new Float32Array(n * 3);
+  const t = new Float32Array(n * 2);
+  const [wu, wv] = PropShop.WHITE;
+  for (let i = 0; i <= cols; i++) {
+    for (let j = 0; j < rows.length; j++) {
+      const k = i * rows.length + j;
+      COL.setHex(colour(j), THREE.SRGBColorSpace);
+      c.set([COL.r, COL.g, COL.b], k * 3);
+      t.set(uv ? uv(i, j) : [wu, wv], k * 2);
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(t, 2));
+}
+
+interface BannerParts {
+  deck: number;
+  /** The lettering's extent along the banner (u). */
+  t0: number;
+  t1: number;
+  /** The `fall` it is laid out for. */
+  shown: number;
+}
+
+/** The banner (front, back, lettering), the guy-rope, the peg and its hitch, and the rope run slack once it has gone. */
+function buildBanner(shop: PropShop, data: Record<string, unknown> | undefined): THREE.Object3D {
+  const deck = (data?.['deck'] as number) ?? 1.6;
+  const peg = (data?.['peg'] as number) ?? 0;
+  const g = new THREE.Group();
+  g.name = 'banner';
+  const hem = (j: number) => (j === 0 || j === ROWS.length - 1 ? PAL.gold : RED);
+  for (const front of [true, false]) {
+    const cloth = bannerGrid(NU, ROWS, front);
+    paintGrid(cloth, NU, ROWS, hem);
+    const mesh = new THREE.Mesh(cloth, shop.material);
+    mesh.name = front ? 'cloth' : 'cloth-back';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    g.add(mesh);
+  }
+  // The slogan, on the front, in gold letters (the shop's own lettering: the same cell the stand's skirt used).
+  const cell = shop.text(STAND_TEXTS[1]);
+  const parts: BannerParts = { deck, t0: 0.5, t1: 0.5, shown: -1 };
+  if (cell) {
+    const th = BANNER.depth * TEXT_DEPTH;
+    const tw = Math.min(BANNER.len - 0.6, th * cell.aspect);
+    parts.t0 = 0.5 - tw / BANNER.len / 2;
+    parts.t1 = 0.5 + tw / BANNER.len / 2;
+    const lg = bannerGrid(NT, TEXT_ROWS, true);
+    paintGrid(lg, NT, TEXT_ROWS, () => 0xffffff, (i, j) => [cell.uv[0] + (cell.uv[2] - cell.uv[0]) * (i / NT), j === 0 ? cell.uv[3] : cell.uv[1]]);
+    const lm = new THREE.Mesh(lg, shop.material);
+    lm.name = 'lettering';
+    lm.frustumCulled = false;
+    g.add(lm);
+  }
+  g.userData['banner'] = parts;
+  // The peg, the hitch on it, and the guy-rope (a unit rod, stretched each frame from the hitch to the corner).
+  const pm = new Mesher();
+  pm.post(0x2b2b2b, 0.022, 0.026, peg - 0.05, peg + BANNER.knot + 0.12, BANNER.peg.x, BANNER.peg.z, 6);
+  pm.add(new THREE.SphereGeometry(0.035, 6, 4), 0x2b2b2b, new THREE.Matrix4().makeTranslation(BANNER.peg.x, peg + BANNER.knot + 0.13, BANNER.peg.z));
+  for (const dy of [-0.02, 0.02]) pm.add(new THREE.TorusGeometry(0.034, 0.011, 5, 10), ROPE, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(BANNER.peg.x, peg + BANNER.knot + dy, BANNER.peg.z));
+  g.add(meshOf(pm, shop, 'peg'));
+  const rm = new Mesher();
+  rm.post(ROPE, 0.011, 0.011, 0, 1, 0, 0, 5);
+  const rope = meshOf(rm, shop, 'rope');
+  rope.position.set(BANNER.peg.x, peg + BANNER.knot, BANNER.peg.z);
+  g.add(rope);
+  // Run slack: a tail from the peg across the pavement.
+  const sm = new Mesher();
+  const k0: [number, number, number] = [BANNER.peg.x, peg + BANNER.knot, BANNER.peg.z];
+  const k1: [number, number, number] = [BANNER.peg.x + 0.15, peg + 0.03, BANNER.peg.z - 0.4];
+  const k2: [number, number, number] = [BANNER.peg.x + 0.55, peg + 0.03, BANNER.peg.z - 1.5];
+  sm.rod(ROPE, 0.011, k0, k1, 5).rod(ROPE, 0.011, k1, k2, 5);
+  const slack = meshOf(sm, shop, 'slack', false);
+  slack.visible = false;
+  g.add(slack);
+  return g;
+}
+
+const P0 = new THREE.Vector3();
+const PU = new THREE.Vector3();
+const PV = new THREE.Vector3();
+const NRM = new THREE.Vector3();
+
+/** Lay out one grid of the banner at `f`, over u0..u1 (`lift` metres off its face, for the lettering). */
+function layGrid(mesh: THREE.Mesh, cols: number, rows: readonly number[], u0: number, u1: number, f: number, deck: number, lift: number, flip: boolean): void {
+  const pos = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const nor = mesh.geometry.getAttribute('normal') as THREE.BufferAttribute;
+  const e = 0.004;
+  for (let i = 0; i <= cols; i++) {
+    const u = u0 + (u1 - u0) * (i / cols);
+    for (let j = 0; j < rows.length; j++) {
+      const v = rows[j]!;
+      bannerPoint(u, v, f, deck, P0);
+      bannerPoint(Math.min(1, u + e), v, f, deck, PU).sub(bannerPoint(Math.max(0, u - e), v, f, deck, W));
+      bannerPoint(u, Math.min(1, v + e), f, deck, PV).sub(bannerPoint(u, Math.max(0, v - e), f, deck, W));
+      // Hung, du is +z and dv is −y: du × dv is −x, the front.
+      NRM.crossVectors(PU, PV).normalize();
+      if (flip) NRM.negate();
+      const k = i * rows.length + j;
+      pos.setXYZ(k, P0.x + NRM.x * lift, P0.y + NRM.y * lift, P0.z + NRM.z * lift);
+      nor.setXYZ(k, NRM.x, NRM.y, NRM.z);
+    }
+  }
+  pos.needsUpdate = true;
+  nor.needsUpdate = true;
+  mesh.geometry.computeBoundingSphere();
+}
+
+/** Pose the banner from the game's `fall` (0 hung, 1 down); under reduced motion it is simply hung or down. */
+function syncBanner(o: THREE.Object3D, d: Record<string, unknown> | undefined, still: boolean): void {
+  const parts = o.userData['banner'] as BannerParts | undefined;
+  if (!parts) return;
+  let f = (d?.['fall'] as number) ?? 0;
+  if (still) f = f > 0 ? 1 : 0;
+  if (f === parts.shown) return;
+  parts.shown = f;
+  const cloth = o.getObjectByName('cloth') as THREE.Mesh | undefined;
+  const back = o.getObjectByName('cloth-back') as THREE.Mesh | undefined;
+  const letters = o.getObjectByName('lettering') as THREE.Mesh | undefined;
+  if (cloth) layGrid(cloth, NU, ROWS, 0, 1, f, parts.deck, 0, false);
+  if (back) layGrid(back, NU, ROWS, 0, 1, f, parts.deck, 0, true);
+  if (letters) layGrid(letters, NT, TEXT_ROWS, parts.t0, parts.t1, f, parts.deck, 0.012, false);
+  // The rope runs out through the hitch with the corner, and is gone in the first moment of the fall.
+  const rope = o.getObjectByName('rope');
+  const slack = o.getObjectByName('slack');
+  if (rope) {
+    rope.visible = f < 0.12;
+    if (rope.visible) {
+      bannerPoint(1, 0, f, parts.deck, V);
+      V.sub(rope.position);
+      const len = V.length();
+      rope.quaternion.setFromUnitVectors(UP, V.divideScalar(len));
+      rope.scale.set(1, len, 1);
+    }
+  }
+  if (slack) slack.visible = f > 0;
+}
+
 // ------------------------------------------------------------------ the builders, by kind
 
 /** The payoffs' props, or undefined for any other kind. */
@@ -171,6 +384,8 @@ export function buildPayoffProp(p: Prop, shop: PropShop): THREE.Object3D | undef
   switch (p.kind) {
     case 'friend':
       return buildFriend(shop);
+    case 'banner':
+      return buildBanner(shop, p.data);
     default:
       return undefined;
   }
@@ -181,6 +396,9 @@ export function syncPayoffProp(o: THREE.Object3D, p: Prop, _dt: number, still: b
   switch (p.kind) {
     case 'friend':
       syncFriend(o, p.data, still);
+      return true;
+    case 'banner':
+      syncBanner(o, p.data, still);
       return true;
     default:
       return false;

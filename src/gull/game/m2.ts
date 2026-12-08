@@ -13,8 +13,9 @@ import { windOf } from './flight/wind';
 import { WakeTrack } from './ambient';
 import { Guard, GuardState } from './guard';
 import { Mode, type GullProfile, type Perch } from './gull';
-import type { Item } from './items';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget } from './mission';
+import { ItemState, type Item } from './items';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
+import { APPROACHES, type Approach } from './scoring';
 import { AllyGull, AllyState, MarchState, Marcher } from './parade';
 import { Rng } from './rng';
 import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
@@ -83,6 +84,29 @@ export const M2 = {
   stationRoof: { e: -277, n: 372 },
   pile: { e: -266.5, n: 305 },
   dorothy: { e: -318, n: 392, yaw: 0.05 },
+};
+
+/**
+ * The banner over the front of the stand (beats m2.banner_seen, m2.banner_down; Design C2.3), in the stand's frame
+ * (x east, z south of its middle, heights above the deck): hung under the canopy's front edge, fixed at its north end,
+ * its south end held up by one guy-rope to an iron peg on the pavement, tied with a clove hitch.
+ */
+export const BANNER = {
+  /** The cloth: its west face's x, its top above the deck, its length and depth. */
+  x: -1.9,
+  top: 2.58,
+  len: 11.5,
+  depth: 0.44,
+  /** The peg, south-west of the stand on the pavement, and the knot's height on it. */
+  peg: { x: -2.6, z: 7.4 },
+  knot: 0.3,
+  /** From within this far of the knot (m), {interact} slips it. */
+  reach: 1.4,
+  /** How long the cloth takes to come down (s). */
+  fall: 1.4,
+  /** Mother mentions it once, to an operative looking at it from within this range (m) and this cone (°). */
+  seenRange: 24,
+  seenCone: 25,
 };
 
 export const HITS_TO_BREAK = 4;
@@ -192,6 +216,11 @@ export class Mission2 extends Mission {
   private wasInZone = false;
   /** Hits on the Marshal's greatcoat: the leader's own, and the Wing's. */
   readonly marshalHits = { leader: 0, wing: 0 };
+  /** The banner (BANNER): the prop the view draws, and when its hitch was slipped (mission seconds). */
+  bannerProp!: Prop;
+  bannerDownAt: number | undefined;
+  /** What the Adjutant was about when the Order left the lectern: 'banner', 'samovar', 'chaos', or '' (nothing). */
+  orderTakenDuring: string | undefined;
   private seed = 1967;
 
   constructor(world: World, seed = 1967) {
@@ -224,7 +253,8 @@ export class Mission2 extends Mission {
       kind: 'stand',
       pos: v3(S.e, S.n, ground),
       yaw,
-      data: { w: S.w, l: S.l, deck: S.deck },
+      // (topBanner: the banner under the canopy's front is the mission's own prop, 'banner', which can come down.)
+      data: { w: S.w, l: S.l, deck: S.deck, topBanner: false },
       solids: [
         { solid: this.box(S.e, S.n, 0, S.w / 2, S.l / 2, ground, deck), dh0: 0, dh1: S.deck },
         { solid: this.box(S.e, S.n, 0, S.w / 2 + 0.3, S.l / 2 + 0.3, deck + 3.0, deck + 3.16), dh0: S.deck + 3, dh1: S.deck + 3.16 },
@@ -235,6 +265,8 @@ export class Mission2 extends Mission {
     });
     this.addProp({ id: 'lectern', kind: 'lectern', pos: v3(M2.lectern.e, M2.lectern.n, deck), yaw: -PI / 2 });
     this.addProp({ id: 'refreshments', kind: 'refreshments', pos: v3(M2.refreshments.e, M2.refreshments.n, deck), yaw: 0 });
+    // The banner and its guy-rope (drawn by the view from `fall`, 0 hung to 1 down).
+    this.bannerProp = this.addProp({ id: 'banner', kind: 'banner', pos: v3(S.e, S.n, ground), yaw: 0, data: { deck: S.deck, peg: W.groundAt(S.e + BANNER.peg.x, S.n - BANNER.peg.z) - ground, fall: 0 } });
     this.spawnGull(v3(M2.spawn.e, M2.spawn.n, this.top(M2.spawn) + 0.35), Math.atan2(S.e - M2.spawn.e, S.n - M2.spawn.n), BOMBER_PROFILE);
 
     // Perches.
@@ -515,6 +547,7 @@ export class Mission2 extends Mission {
         for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
+    this.tickBanner();
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
     // Theft discovered: the Commandant loses what composure he had.
     if (this.voronova.discoveredTheft && !this.theftAnnounced) {
@@ -719,6 +752,116 @@ export class Mission2 extends Mission {
     return undefined;
   }
 
+  // ------------------------------------------------------------------ the banner (Design C2.3)
+
+  /** A point in the stand's frame (x east, z south, `h` above the deck) in the world. */
+  private onStand(x: number, z: number, h: number): V3 {
+    return v3(M2.stand.e + x, M2.stand.n - z, this.deckTop + h);
+  }
+
+  /** The clove hitch on the peg. */
+  hitch(): V3 {
+    const g = this.world.groundAt(M2.stand.e + BANNER.peg.x, M2.stand.n - BANNER.peg.z);
+    return v3(M2.stand.e + BANNER.peg.x, M2.stand.n - BANNER.peg.z, g + BANNER.knot);
+  }
+
+  /** The banner's free (south) corner, where the guy-rope is made fast. */
+  bannerCorner(): V3 {
+    return this.onStand(BANNER.x, BANNER.len / 2, BANNER.top);
+  }
+
+  get bannerDown(): boolean {
+    return this.bannerDownAt !== undefined;
+  }
+
+  /** Within reach of the hitch, with nothing in the bill. */
+  nearHitch(): boolean {
+    if (!this.running || this.bannerDown || this.beak) return false;
+    const k = this.hitch();
+    const g = this.gull.pos;
+    return Math.hypot(g.e - k.e, g.n - k.n, g.h - k.h) < BANNER.reach;
+  }
+
+  /** The operative is looking at `p`, from within `range` metres and `cone` degrees of the view, with nothing between. */
+  private looksAt(p: V3, range: number, cone: number): boolean {
+    const eye = this.gull.eye();
+    const look = this.gull.lookDir();
+    const d = v3(p.e - eye.e, p.n - eye.n, p.h - eye.h);
+    const len = Math.hypot(d.e, d.n, d.h);
+    const ll = Math.hypot(look.e, look.n, look.h);
+    if (len > range || len < 0.01 || ll < 0.01) return false;
+    if ((d.e * look.e + d.n * look.n + d.h * look.h) / (len * ll) < Math.cos((cone * PI) / 180)) return false;
+    return this.lineOfSight(eye, p);
+  }
+
+  private tickBanner(): void {
+    if (this.bannerDownAt === undefined) {
+      // Mother points it out once, to an operative looking at the rope, while the Order is still on the lectern.
+      if (this.hasSaid('banner_seen') || this.completed || this.document.state !== ItemState.Placed) return;
+      const k = this.hitch();
+      const c = this.bannerCorner();
+      const mid = v3((k.e + c.e) / 2, (k.n + c.n) / 2, (k.h + c.h) / 2);
+      if (this.looksAt(mid, BANNER.seenRange, BANNER.seenCone)) this.sayLineOnce('banner_seen', 'm2.banner_seen');
+      return;
+    }
+    const fall = Math.min(1, (this.elapsed - this.bannerDownAt) / BANNER.fall);
+    if ((this.bannerProp.data?.['fall'] as number) !== fall) this.bannerProp.data = { ...this.bannerProp.data, fall };
+  }
+
+  /**
+   * {interact} at the hitch: the knot slips, the rope runs, and the banner comes down on the platform party. The
+   * Adjutant, under it, fights her way out and goes to look at the rope: the lectern is unattended for a while. One
+   * incident on the alert ladder (a banner coming down is not nothing).
+   */
+  slipHitch(): void {
+    if (this.bannerDown) return;
+    this.bannerDownAt = this.elapsed;
+    this.bannerProp.data = { ...this.bannerProp.data, fall: 0 };
+    const c = this.bannerCorner();
+    this.sfx('bonk', c, 0, 0.55);
+    this.sfx('huh', this.voronova.headPosition(), 2, 0.8);
+    this.sayLine('m2.banner_down');
+    this.raiseAlert('script', 10);
+    this.pose2(this.grushkov, 'flail', 6);
+    this.pose2(this.general, 'outrage', 5);
+    this.say2(this.grushkov, G('alarmed')[1] ?? G('alarmed')[0]!, 3.5);
+    const v = this.voronova;
+    if (v.state !== GuardState.Alert) {
+      const S = M2.stand;
+      const k = this.hitch();
+      const look = v3(S.e - S.w / 2 + 0.5, S.n - S.l / 2 + 0.6, 0);
+      v.distractions['banner'] = [
+        // Under the cloth, fighting her way out of it.
+        { anim: 'flail', wait: 5, busy: true, say: bark('m2', 'voronova', 'banner') },
+        // To the corner of the deck, to look at the rope, and at whoever tied it.
+        { e: look.e, n: look.n, speed: 1.0, yaw: Math.atan2(k.e - look.e, k.n - look.n), anim: 'point', wait: 7, busy: true },
+      ];
+      v.startDistraction('banner');
+    }
+    if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
+  }
+
+  override interact(): void {
+    if (this.nearHitch()) {
+      this.slipHitch();
+      return;
+    }
+    super.interact();
+  }
+
+  override prompt(): string {
+    if (this.nearHitch()) return '{interact} Slip the clove hitch';
+    return super.prompt();
+  }
+
+  /** Seen is a Hooligan; a diversion (the banner, the samovar) or a hit on a watcher, a Saboteur; and so on. */
+  override approach(): Approach {
+    const s = this.stats;
+    if (s.spotted > 0) return APPROACHES.hooligan;
+    if (s.watcherHits > 0 || this.bannerDown) return APPROACHES.saboteur;
+    return super.approach();
+  }
+
   protected override onTargetHit(t: PoopTarget, p: Poop): void {
     if (t.owner === this.general) {
       // The Marshal laughs. Only the Adjutant notices (beat m2.marshal_hit).
@@ -748,6 +891,10 @@ export class Mission2 extends Mission {
   }
 
   protected override onItemGrabbed(it: Item): void {
+    if (it === this.document && this.orderTakenDuring === undefined) {
+      const busy = this.voronova.distractionKind();
+      this.orderTakenDuring = busy === 'banner' || busy === 'samovar' ? busy : this.chaosTimer > 0 ? 'chaos' : '';
+    }
     if (it === this.document && this.objectiveState('document') !== 'done') {
       this.completeObjective('document');
       this.setObjective('deliver', 'active');

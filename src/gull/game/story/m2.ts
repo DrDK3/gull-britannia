@@ -110,7 +110,7 @@ export const M2_STORY: FileStory = {
       ],
     },
     { id: 'm2.tagged_grushkov', when: 'Not wired: the Commandant is not a guard and cannot be tagged (beats.ts, BEATS_NOT_YET).', lines: [say('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.', 'flavour')] },
-    { id: 'm2.banner_seen', when: 'Not yet built (Design C2.3). The banner’s guy-rope in view.', lines: [say('mother', 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.')] },
+    { id: 'm2.banner_seen', when: 'Once, while the Order is on the lectern: the operative looks at the banner’s guy-rope from within 24 m (Design C2.3).', lines: [say('mother', 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.')] },
     { id: 'm2.borovsky', when: 'First pass within 30 m of Borovsky, mopping the latrine hut at the south end (beats.ts).', lines: [say('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.', 'flavour')] },
     { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [say('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.', 'flavour')] },
     {
@@ -143,7 +143,7 @@ export const M2_STORY: FileStory = {
       lines: [say('mother', 'Formation broken. Voronova has left the lectern. The Order, Scrumpy. Now.', 'urgent'), say('nelson', 'England expects.', 'flavour'), say('wimbush', 'Lovely. Lovely.', 'flavour')],
     },
     { id: 'm2.samovar', when: 'Not yet built (Design C2.2). A hit in the samovar; Voronova fetches fresh tea herself.', lines: [say('mother', 'In the samovar. She’s gone for fresh tea herself, as advertised. Ten seconds. The lectern.', 'urgent')] },
-    { id: 'm2.banner_down', when: 'Not yet built (Design C2.3). The banner falls on the platform party.', lines: [say('mother', 'The banner’s come down on the platform party. Glory to somebody. The lectern is unattended.', 'urgent')] },
+    { id: 'm2.banner_down', when: '{interact} at the clove hitch: the banner falls on the platform party, and Voronova leaves the lectern (Design C2.3).', lines: [say('mother', 'The banner’s come down on the platform party. Glory to somebody. The lectern is unattended.', 'urgent')] },
     {
       id: 'm2.marshal_hit',
       when: 'The first hit on the Marshal’s greatcoat (m2.ts); the Marshal says the last line aloud.',
@@ -399,7 +399,7 @@ export const M2_STORY: FileStory = {
     { id: 'm2.bun_fight', kind: 'citation', title: 'Bun Fight', text: 'Liberated a saffron bun during a general engagement.', when: 'A bun taken while the formation is broken.' },
     { id: 'm2.eyes_front', kind: 'citation', title: 'Eyes Front', text: 'Took the Order without disturbing the parade.', when: 'The Order taken with no strike called.' },
     { id: 'm2.fresh_tea', kind: 'citation', title: 'Fresh Tea', text: 'Caused the Adjutant to leave her post on a point of catering.', when: 'The Order taken during the samovar errand.' },
-    { id: 'm2.glory_to', kind: 'citation', title: 'Glory To', text: 'Lowered a banner onto a platform party.', when: 'The Order taken while the banner is down.' },
+    { id: 'm2.glory_to', kind: 'citation', title: 'Glory To', text: 'Lowered a banner onto a platform party.', when: 'The Order taken while Voronova is under the banner or looking at its rope.' },
     { id: 'm2.reform', kind: 'citation', title: 'RE-FORM', text: 'Broke the formation twice. Once was required.', when: 'Formation broken twice.' },
     { id: 'm2.own_style', kind: 'citation', title: 'In Their Own Style', text: 'Broke a formation, which re-formed in a style not laid down. Colonel Grushkov has claimed the design.', when: 'The formation broken and re-formed.' },
     { id: 'm2.embankment', kind: 'reprimand', title: 'The Embankment, Bombed', text: 'Led a strike on a public promenade. The promenade had done nothing.', when: 'A Wing pass with no hits.' },

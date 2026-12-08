@@ -107,7 +107,7 @@ describe('the end of a file', () => {
     rec = fileRecord(m, n.chronicle.facts, r)!;
     expect(rec.intercept.body).toEqual(M2_STORY.intercept.body);
     expect(ids(rec)).toEqual(expect.arrayContaining(['m2.reform', 'm2.about_to_receive', 'm2.contribution', 'm2.before_the_marshal']));
-    expect(rec.undecided.sort()).toEqual(['m2.fresh_tea', 'm2.glory_to']);
+    expect(rec.undecided.sort()).toEqual(['m2.fresh_tea']);
   });
 });
 
