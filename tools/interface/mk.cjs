@@ -12,16 +12,17 @@ const runs = {};
 const press = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(${T(text)}) && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()`;
 const ready = 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate==="ready"){clearInterval(i);r(1)}},100)})';
 // Start a file (it opens on its Ready gate).
-const start = (id) => `(() => { S.g.startOperation(${T(id)}); return 1; })()`;
+const start = (id) => `(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation(${T(id)}); return 1; })()`;
 // Take control with the keyboard, skip the file's lessons, and hold the game still.
 const fly = `(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()`;
 // The gull in the air at a place, looking along yaw (File 1's pose from tools/firstminute).
 const pose = (e, n, dh, yaw, pitch) =>
   `(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const hh = Math.max(w.groundAt(${e}, ${n}), w.waterLevel) + ${dh}; m.gull.spawn({ e: ${e}, n: ${n}, h: hh }, ${yaw}, ${pitch}); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(${yaw}), n: Math.cos(${yaw}), h: 0 }; m.gull.vel = { e: 11 * Math.sin(${yaw}), n: 11 * Math.cos(${yaw}), h: 0 }; g.setCamera('chase'); S.run(2); return +hh.toFixed(1); })()`;
-// Messages run on the frame clock: put them up, let a few frames draw, then shoot.
-const say = (who, text) => `(S.g.messages.radio(${T(who)}, ${T(text)}), 1)`;
-const toast = (text, tone) => `(S.g.messages.toast(${T(text)}, ${T(tone)}), 1)`;
-const stamp = (text, tone) => `(S.g.messages.alert(${T(text)}, ${T(tone)}, 30), 1)`;
+// Messages: the mission's own calls, drained by a few steps, then held on screen (messages.hold) for the shot.
+const msg = (call) => `(() => { const g = S.g; g.messages.hold = false; g.mission.${call}; S.run(3); g.messages.hold = true; return 1; })()`;
+const say = (who, text) => msg(`say(${T(who)}, ${T(text)})`);
+const toast = (text, tone) => msg(`toast(${T(text)}, ${T(tone)})`);
+const stamp = (text, tone) => msg(`banner(${T(text)}, ${T(tone)}, 30)`);
 
 runs.menus = [
   { early: 'i01_loading' },
@@ -51,7 +52,7 @@ runs.day = [
   { eval: pose(-300, 72, 7, -2.2, -0.3) },
   { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
   { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 'i09_hud_day' },
-  { eval: 'S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 'i10_pause' },
+  { eval: 'S.g.messages.hold = false; S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 'i10_pause' },
 ];
 
 // File 4 at dusk and File 6 at night, each with a radio line; File 6 with a stamp up.
@@ -73,7 +74,8 @@ runs.watch = [
   { eval: h },
   { eval: start('m2') },
   { eval: ready, wait: 6000 },
-  { eval: "(() => { const g = S.g; g.begin('keys'); g.frozen = true; S.run(600); g.setCamera('chase'); return S.hud(); })()" },
+  // The strike made the order of the moment, so that the watch carries the column's cue.
+  { eval: "(() => { const g = S.g; g.begin('keys'); g.frozen = true; const m = g.mission; for (const o of m.objectives) if (o.state === 'active' && o.id !== 'strike' && !o.optional) o.state = 'done'; const s = m.objectives.find((o) => o.id === 'strike'); if (s) s.state = 'active'; S.run(600); g.setCamera('chase'); return [m.objectives.map((o) => o.id + ':' + o.state).join(' '), S.hud()]; })()" },
   { eval: toast('The column is forming', 'info'), wait: 4000, shot: 'i13_hud_watch_m2' },
   { eval: "document.querySelector('[data-hud=watch]')?.innerText ?? 'no watch'" },
 ];
@@ -106,6 +108,17 @@ runs.subs = [
 
 runs.landing = [{ wait: 3000, shot: 'i17_landing_phone' }];
 
+// The busiest state there is, staged exactly as the layout suite stages it (tests/e2e/layout.e2e.cjs, stage()).
+const layout = fs.readFileSync(path.join(__dirname, '..', '..', 'tests', 'e2e', 'layout.e2e.cjs'), 'utf8');
+const stageSrc = layout.slice(layout.indexOf('function stage()'), layout.indexOf('return true;\n}', layout.indexOf('function stage()')) + 'return true;\n}'.length);
+runs.busy = [
+  { eval: h },
+  { eval: start('m1') },
+  { eval: ready, wait: 6000 },
+  { eval: "(() => { S.g.begin('keys'); return 1; })()", wait: 3000 },
+  { eval: `(${stageSrc})()`, wait: 8000, shot: 'i19_hud_busiest' },
+];
+
 // The paper plate, tried against the ink plate (body.gb-hud-paper in gull.css): noon over pale walls, dusk, night.
 const paper = "(document.body.classList.add('gb-hud-paper'), 1)";
 runs.trial = [
@@ -137,7 +150,7 @@ runs.sizes = [
   { eval: pose(-300, 72, 7, -2.2, -0.3) },
   { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
   { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 's2_hud_day' },
-  { eval: 'S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 's3_pause' },
+  { eval: 'S.g.messages.hold = false; S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 's3_pause' },
 ];
 
 for (const [name, steps] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${name}.json`), JSON.stringify(steps, null, 1) + '\n');
