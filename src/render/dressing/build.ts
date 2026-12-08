@@ -37,6 +37,9 @@ export interface Dressing {
   /** Each frame: fly the flags in the true wind where each one is, at `time` (s). */
   update(time: number, wind: (e: number, n: number) => FlagWind): void;
   stats: { pieces: number; faces: number; triangles: number; missed: number; atlas: number; solidTriangles: number };
+  // handoff: (townsfolk) the pieces as placed, so the crowd sits in the deckchairs and stands clear of the rest.
+  /** The pieces drawn (kind, place, height and facing). */
+  pieces: readonly Piece[];
 }
 
 /** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
@@ -673,5 +676,5 @@ export function buildDressing(input: DressingInput): Dressing {
   const triangles = Math.round(tris(things) + tris(lettering) + tris(flags.mesh)) + solidTriangles;
   const stats = { pieces: pieces.length, faces: b.quads.length, triangles, missed: plan.missed.length, atlas: atlas?.height ?? 0, solidTriangles };
   group.userData.stats = stats;
-  return { group, solid, update: (time, wind) => flags.update(time, wind), stats };
+  return { group, solid, update: (time, wind) => flags.update(time, wind), stats, pieces };
 }

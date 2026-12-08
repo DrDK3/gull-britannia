@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
+import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
 import { DynamicResolution } from '../../render/dynamicResolution';
 import { presetSettings, type GraphicsPreset } from '../../render/graphics';
 import { buildConditions, DEFAULT_CONDITIONS, type BuiltConditions } from '../../sim/env/conditions';
@@ -622,6 +623,8 @@ export class GullGame {
     if (this.builtFor !== id || this.builtWeather !== w || this.started || !this.mission) this.buildMission(id, w);
     const m = this.mission;
     if (!m) return;
+    // handoff: (townsfolk) the town's crowd keeps off the operation's ground: its fixed places, people, rounds and props.
+    this.dart?.clearCrowd(missionGround(id, m));
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);

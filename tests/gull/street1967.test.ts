@@ -120,10 +120,10 @@ describe('the ferries in 1967', () => {
 });
 
 describe('the townspeople of 1967', () => {
-  it('has four looks, each with three options the shader can show one at a time', () => {
-    expect(LOOKS.length).toBe(4);
-    for (let v = 0; v < 8; v++) {
-      const g = personPartsGeometry(v);
+  it('has four civilian looks and the garrison off duty, each with three options the shader can show one at a time', () => {
+    expect(LOOKS.length).toBe(5);
+    for (let v = 0; v < 9; v++) {
+      const g = v === 8 ? personPartsGeometry(0, 4) : personPartsGeometry(v);
       const opt = g.getAttribute('aOpt');
       const seen = new Set<number>();
       for (let i = 0; i < opt.count; i++) seen.add(opt.getX(i));
