@@ -73,7 +73,7 @@ export const M2_STORY: FileStory = {
     },
     {
       id: 'm2.marshal_seen',
-      when: 'Not yet wired. First clear line to the stand within 150 m.',
+      when: 'First clear line from the gull to the Marshal within 150 m (beats.ts).',
       lines: [say('mother', 'The old gentleman in the greatcoat is the Marshal. Dartmouth is his twelfth garrison this month. He would like his tea.', 'flavour')],
     },
     {
@@ -109,13 +109,13 @@ export const M2_STORY: FileStory = {
         say('mother', 'The Wing is on the Royal Castle Hotel roof, across the Boat Float. Signal them from there.'),
       ],
     },
-    { id: 'm2.tagged_grushkov', when: 'Not yet wired. Grushkov tagged.', lines: [say('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.', 'flavour')] },
+    { id: 'm2.tagged_grushkov', when: 'Not wired: the Commandant is not a guard and cannot be tagged (beats.ts, BEATS_NOT_YET).', lines: [say('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.', 'flavour')] },
     { id: 'm2.banner_seen', when: 'Not yet built (Design C2.3). The banner’s guy-rope in view.', lines: [say('mother', 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.')] },
-    { id: 'm2.borovsky', when: 'Not yet built. First pass within 30 m of Borovsky, mopping the latrine hut at the south end.', lines: [say('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.', 'flavour')] },
-    { id: 'm2.clerk', when: 'Not yet built. First pass within 30 m of the clerk, in the crowd where his bench was.', lines: [say('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.', 'flavour')] },
+    { id: 'm2.borovsky', when: 'First pass within 30 m of Borovsky, mopping the latrine hut at the south end (beats.ts).', lines: [say('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.', 'flavour')] },
+    { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [say('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.', 'flavour')] },
     {
       id: 'm2.wing_intro',
-      when: 'Not yet wired. First arrival within 40 m of the hotel roof. The Wing’s lines are gull talk, shown as subtitles.',
+      when: 'First arrival within 40 m of the Wing’s roost on the hotel roof (beats.ts). The Wing’s lines are gull talk, shown as subtitles.',
       lines: [
         say('gristle', 'Lead, Gristle. Say the word and I’ll do the Marshal personally.', 'flavour'),
         say('wimbush', 'I’ve been saving this since Tuesday, dear.', 'flavour'),
@@ -124,8 +124,8 @@ export const M2_STORY: FileStory = {
       ],
     },
     { id: 'm2.signalled', when: 'The Wing is signalled for the first time.', lines: [say('mother', 'They’re up, in a tight box behind you. Fly along the column as it passes the stand. They drop when you drop.'), say('mother', 'The marks on the road are where theirs will land. Put them on the column, between the white lines.')] },
-    { id: 'm2.signalled_noise', when: 'Not yet wired. Just after the first signal.', lines: [say('mother', 'Mrs Wimbush is making a noise. I take it for agreement.', 'flavour')] },
-    { id: 'm2.formed', when: 'Not yet wired. The Wing has closed up behind the leader.', lines: [say('gristle', 'Formed up. Try to hit Russia this time, Padre.', 'flavour'), say('padre', 'I aim, my son. Providence disposes.', 'flavour')] },
+    { id: 'm2.signalled_noise', when: 'Just after the first signal, after Mother’s m2.signalled line (beats.ts).', lines: [say('mother', 'Mrs Wimbush is making a noise. I take it for agreement.', 'flavour')] },
+    { id: 'm2.formed', when: 'The whole Wing following, each within 1.5 m of its place behind the leader (beats.ts).', lines: [say('gristle', 'Formed up. Try to hit Russia this time, Padre.', 'flavour'), say('padre', 'I aim, my son. Providence disposes.', 'flavour')] },
     {
       id: 'm2.miss',
       when: 'A pass with no hits on the column.',
@@ -146,7 +146,7 @@ export const M2_STORY: FileStory = {
     { id: 'm2.banner_down', when: 'Not yet built (Design C2.3). The banner falls on the platform party.', lines: [say('mother', 'The banner’s come down on the platform party. Glory to somebody. The lectern is unattended.', 'urgent')] },
     {
       id: 'm2.marshal_hit',
-      when: 'Not yet built. The first hit on the Marshal’s greatcoat.',
+      when: 'The first hit on the Marshal’s greatcoat (m2.ts); the Marshal says the last line aloud.',
       lines: [say('mother', 'That was the Marshal’s greatcoat.'), say('mother', 'He is laughing. Only the Adjutant has noticed.', 'flavour'), aloud('marshal', 'Ha.')],
     },
     {
@@ -165,7 +165,7 @@ export const M2_STORY: FileStory = {
       ],
     },
     { id: 'm2.got_order', when: 'The Order is in the beak.', lines: [say('mother', 'You have the Order. To the Boat Float, Bomber lead, the Dorothy May. Over the rooftops, not along the road.')] },
-    { id: 'm2.bun', when: 'Not yet wired. A saffron bun taken from the Marshal’s table.', lines: [say('mother', 'A saffron bun, from the Marshal’s own table. I didn’t see it and neither did you.', 'flavour')] },
+    { id: 'm2.bun', when: 'A saffron bun taken from the Marshal’s table (beats.ts).', lines: [say('mother', 'A saffron bun, from the Marshal’s own table. I didn’t see it and neither did you.', 'flavour')] },
     {
       id: 'm2.delivered',
       when: 'The Order is delivered. (When the pot is built: two mackerel and a page of the tide table.)',

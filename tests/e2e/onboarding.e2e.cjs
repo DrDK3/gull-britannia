@@ -34,6 +34,8 @@ const hud = (page) =>
       radioText: radios[0] ? radios[0].textContent : '',
       orders: document.querySelector('[data-hud="orders"]') ? document.querySelector('[data-hud="orders"]').textContent : '',
       controlsPanel: !!document.querySelector('.gb-controls'),
+      // The plates on screen, by name (the fresh-eyes review, rank 1: a quiet first minute).
+      plates: ['status', 'wind', 'watch', 'orders', 'prompt', 'radio', 'toast', 'stamp'].filter((k) => document.querySelector(`[data-hud="${k}"]`)),
       lesson: g.coach ? g.coach.lessonId() : '',
       learned: g.coach ? g.coach.learned() : [],
       beak: g.mission && g.mission.beak ? g.mission.beak.kind : '',
@@ -104,9 +106,10 @@ const stepUntil = (page, code, seconds) =>
   let h = await look();
   check('c. it names the action by its current key, as a key cap', h.keys.length === 1 && h.keys[0] === 'Space' && /Hold\s*Space\s*to take off/.test(h.promptText), h.promptText);
   check('c. no controls panel on the HUD', !h.controlsPanel);
-  check('e. the order on the HUD names no key', /Take off from the nest/.test(h.orders) && !/\[|Space/.test(h.orders), h.orders);
+  check('c. the first second is quiet: the prompt and nothing more yet (no status, wind, clock or orders)', h.plates.join() === 'prompt', h.plates.join());
   await waitFor(page, () => !!document.querySelector('[data-hud="radio"]'), null, 60000);
   h = await look();
+  check('c. then Mother: the prompt and the radio, and still nothing more', h.plates.join() === 'prompt,radio', h.plates.join());
   check('d. Mother’s first line is on the radio, and names no key', /Mother:.*Take off when ready/.test(h.radioText) && !/Space to take off/.test(h.radioText), h.radioText.slice(0, 80));
   await page.waitForTimeout(2500);
   h = await look();
@@ -159,6 +162,11 @@ const stepUntil = (page, code, seconds) =>
   h = await look();
   check('keys: holding Space takes off, and the take-off prompt goes', r.ok && steer && h.learned.includes('takeoff') && h.airborne, `after ${r.t.toFixed(2)} s`);
   check('c. next, one prompt: steer, named for the arrow keys', h.prompts === 1 && h.keys.join() === 'Arrow keys', h.promptText);
+  // Airborne, the orders come in: the one order there is, with no key named. The gull's status waits for the roof.
+  await waitFor(page, () => !!document.querySelector('[data-hud="orders"]'), null, 60000);
+  h = await look();
+  check('e. airborne, the orders appear, and name no key', /station roof/i.test(h.orders) && !/\[|Space/.test(h.orders), h.orders);
+  check('c. airborne in the lessons: no status, wind or clock yet', !h.plates.some((k) => ['status', 'wind', 'watch'].includes(k)), h.plates.join());
   // Climb a little, then let go: the next lessons are flown in a glide.
   await stepUntil(page, 'm.gull.pos.h > m.stationPerch.pos.h + 12', 6);
   await page.keyboard.up('Space');

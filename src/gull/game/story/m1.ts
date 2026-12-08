@@ -67,7 +67,7 @@ export const M1_STORY: FileStory = {
     { id: 'm1.perch_hint', when: 'Forty seconds and not yet on the station roof.', lines: [say('mother', 'The station is the low building on the Embankment, by the Boat Float. Follow the marker, and come in slowly.')] },
     {
       id: 'm1.wing_watch',
-      when: 'Not yet wired. First pass within 40 m of the Royal Castle Hotel roof: the Wing seen before they are needed.',
+      when: 'First pass, airborne, within 40 m of the Royal Castle Hotel roof (beats.ts): the Wing seen before they are needed.',
       lines: [say('gristle', 'That’s him. Her new boy. Doesn’t say much.', 'flavour'), say('wimbush', 'He has nice manners with a chip, dear. I watched.', 'flavour')],
     },
     {
@@ -80,16 +80,16 @@ export const M1_STORY: FileStory = {
       ],
     },
     { id: 'm1.gristle_down', when: 'Twenty-five seconds after landing on the station roof, once Mother has done.', lines: [say('gristle', 'On the roof. Feet first. You’d be surprised how many don’t.', 'flavour')] },
-    { id: 'm1.food_is_ammunition', when: 'Not yet wired. The first food eaten.', lines: [say('mother', 'Noted. What goes in comes out, Scrumpy. Lunch is also ammunition. {poop} when the moment arrives.')] },
+    { id: 'm1.food_is_ammunition', when: 'The first food eaten (beats.ts).', lines: [say('mother', 'Noted. What goes in comes out, Scrumpy. Lunch is also ammunition. {poop} when the moment arrives.')] },
     { id: 'm1.gristle_fed', when: 'Eight seconds after the first food is eaten.', lines: [say('gristle', 'Swallowed it whole. Nobody taught you that. Nobody had to.', 'flavour')] },
     { id: 'm1.lunch_done', when: 'Lunch secured, the dispatch not yet delivered.', lines: [say('mother', 'Morale restored. Now, the dispatch.')] },
     { id: 'm1.pasty', when: 'The pasty is in the beak.', lines: [say('mother', 'The pasty. Bold. Eat it, or take it home to the nest for the pantry.')] },
-    { id: 'm1.courier', when: 'Not yet wired. First arrival within 120 m of the cove.', lines: [say('mother', 'The courier is Lance-Corporal Utkin. He lunches by the field kitchen up the lane, slowly, facing the bakery.', 'flavour')] },
+    { id: 'm1.courier', when: 'First arrival within 120 m of the dispatch’s table in the cove (beats.ts).', lines: [say('mother', 'The courier is Lance-Corporal Utkin. He lunches by the field kitchen up the lane, slowly, facing the bakery.', 'flavour')] },
     { id: 'm1.scout_now', when: 'Within 120 m of Borovsky with a clear line to him, not yet tagged.', lines: [say('mother', 'There’s your sentry. Keep him in the middle of your view until he is tagged.')] },
     { id: 'm1.tagged', when: 'Borovsky tagged.', lines: [say('mother', 'Private Borovsky. Post, tea, river wall, the bakery corner, round again. Note when his back is turned. Note the tea.')] },
     {
       id: 'm1.whitewash',
-      when: 'Not yet wired. Twenty seconds after the tag, or a first pass over the field kitchen, where the cook is painting the kerb.',
+      when: 'Twenty seconds after the tag, or first within 25 m of the cook painting the kerb by the field kitchen (beats.ts).',
       lines: [say('mother', 'They’re whitewashing the kerbs. A Marshal is coming on Wednesday. Nobody whitewashes for a colonel.', 'flavour')],
     },
     {
@@ -107,7 +107,7 @@ export const M1_STORY: FileStory = {
     { id: 'm1.tunic', when: 'Borovsky leaves for the pump after a hit on his tunic.', lines: [say('mother', 'Direct hit. He’s gone to the pump to scrub his tunic. The table is yours.', 'urgent')] },
     {
       id: 'm1.baker',
-      when: 'Not yet wired. Mrs Pascoe shouts and Borovsky goes to see.',
+      when: 'Mrs Pascoe shouts and within three seconds Borovsky turns to see, the dispatch still on its table (beats.ts).',
       lines: [say('mother', 'That is Mrs Pascoe. Borovsky has gone to help. Everybody has gone to help. Nobody is watching the table.', 'urgent')],
     },
     { id: 'm1.sugar', when: 'Not yet built (Design C1.3). The sugar taken from the field kitchen.', lines: [say('mother', 'You’ve taken the sugar. He won’t drink it without, and has gone to say so. Tradecraft, of a sort.', 'urgent')] },

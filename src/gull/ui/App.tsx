@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
@@ -157,18 +157,27 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
           {ops.map((o, i) => {
             const best = st.saved.best[o.id];
             const open = unlocked(i);
+            // A locked file is one line, its title only: the reason is said once, above the first of them.
+            const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
             return (
-              <button key={o.id} className={i === 0 ? 'gb-primary' : ''} data-autofocus={i === 0 ? true : undefined} disabled={!open} onClick={() => game.showBriefing(o.id)}>
-                <b>
-                  File {OPERATIONS.indexOf(o) + 1}: {o.title}
-                </b>
-                <span className="gb-fine"> — {open ? o.blurb : 'finish the previous operation to open this file'}</span>
-                {best && (
-                  <span className="gb-best">
-                    Best: {best.grade} ({best.total})
-                  </span>
+              <Fragment key={o.id}>
+                {firstLocked && (
+                  <p className="gb-fine gb-locked-note" id="gb-locked-note">
+                    Finish the previous operation to open the next file.
+                  </p>
                 )}
-              </button>
+                <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} onClick={() => game.showBriefing(o.id)}>
+                  <b>
+                    File {OPERATIONS.indexOf(o) + 1}: {o.title}
+                  </b>
+                  {open && <span className="gb-fine"> — {o.blurb}</span>}
+                  {best && (
+                    <span className="gb-best">
+                      Best: {best.grade} ({best.total})
+                    </span>
+                  )}
+                </button>
+              </Fragment>
             );
           })}
           <button onClick={() => setView('weather')}>

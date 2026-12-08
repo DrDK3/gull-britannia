@@ -36,7 +36,7 @@ import { PlaceWatch } from '../game/places';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
-import { World } from '../game/world';
+import { World, type V3 } from '../game/world';
 import { gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
@@ -127,6 +127,8 @@ export interface HudState {
 
 /** Within this of its target (m) the objective's marker is not drawn: the prompt and the people take over. */
 export const MARKER_NEAR = 6;
+/** A bark's bubble is drawn only for a speaker this near the gull (m), on screen and in plain sight of the camera. */
+export const BUBBLE_NEAR = 40;
 
 /** The wind mark is shown above this (knots), and always in free flight. */
 export const WIND_MARK_KN = 6;
@@ -1429,6 +1431,21 @@ export class GullGame {
    * clear of the fixed HUD and of each other (labels.ts): the drop marker's label first, then people, nearest first.
    * A label with nowhere near to go is hidden for the frame.
    */
+  /**
+   * Whether a bark's bubble may be drawn (fresh-eyes review, rank 15): the speaker within BUBBLE_NEAR of the gull, his
+   * head on screen, and nothing solid between the camera and it. Otherwise a line floats over a roof with nobody under
+   * it. His label (name, ! or ?) is not affected, nor the radio.
+   */
+  private canSeeSpeaker(d: number, head: V3 | undefined): boolean {
+    const v = this.view;
+    const world = this.world;
+    if (!head || !v || !world || d > BUBBLE_NEAR) return false;
+    const s = v.screenOf(head.e, head.n, head.h);
+    if (s.behind || Math.abs(s.x) > 1 || Math.abs(s.y) > 1) return false;
+    const c = v.camera.position;
+    return world.lineOfSight({ e: c.x, n: -c.z, h: c.y + world.waterLevel }, head);
+  }
+
   private placeAnchors(m: Mission, alpha: number): void {
     if (!this.anchors.size) return;
     const v = this.view!;
@@ -1529,7 +1546,7 @@ export class GullGame {
       const s = v.screenOf(target.e, target.n, target.h + 2.2);
       if (s.behind || Math.abs(s.x) > 0.95 || Math.abs(s.y) > 0.92) offscreen = s.behind ? Math.atan2(-s.x, -Math.abs(s.y) - 1) : Math.atan2(s.x, s.y);
     }
-    const near: (GuardOverlay & { d: number })[] = [];
+    const near: (GuardOverlay & { d: number; head?: V3 })[] = [];
     const away = (p: { e: number; n: number; h: number }) => Math.hypot(p.e - g.pos.e, p.n - g.pos.n, p.h - g.pos.h);
     for (const gd of m.guards) {
       const d = away(gd.headPosition());
@@ -1558,12 +1575,14 @@ export class GullGame {
         d,
       });
     }
-    for (const n of [...m.npcs, ...m.marchers]) if (n.speech) near.push({ id: n.id, state: '', suspicion: 0, icon: '', speech: n.speech.text, d: away(n.pos) });
+    for (const n of [...m.npcs, ...m.marchers]) if (n.speech) near.push({ id: n.id, state: '', suspicion: 0, icon: '', speech: n.speech.text, d: away(n.pos), head: { e: n.pos.e, n: n.pos.n, h: n.pos.h + 1.6 } });
     // Nearest first, and three people speaking at most: a parade in uproar is otherwise a wall of bubbles.
     near.sort((a, b) => a.d - b.d);
     let speaking = 0;
     const overlays: GuardOverlay[] = [];
-    for (const { d: _d, ...o } of near) {
+    for (const { d, head, ...o } of near) {
+      // No bubble without a speaker: one is drawn only for a man near, on screen and in sight (canSeeSpeaker).
+      if (o.speech && !this.canSeeSpeaker(d, head ?? m.guards.find((x) => x.id === o.id)?.headPosition())) o.speech = undefined;
       if (o.speech && ++speaking > 3) o.speech = undefined;
       if (o.name || o.icon || o.speech || (o.tag !== undefined && o.tag > 0)) overlays.push(o);
     }

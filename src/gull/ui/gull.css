@@ -287,6 +287,48 @@ body,
   text-align: left;
 }
 
+/*
+ * A locked file: one short line, its title only, in dark ink (#4a4538 on the locked row's #e6dfcb is
+ * 7.2:1) rather than faded out. The reason is said once, in the note above the first of them.
+ */
+.gb-menu > button.gb-locked {
+  opacity: 1;
+  color: #4a4538;
+  background: #e6dfcb;
+  border-style: dashed;
+  min-height: 0;
+  padding: 4px 12px;
+  margin: 3px 0;
+}
+
+.gb-locked-note {
+  margin: 8px 0 2px;
+}
+
+/* A short screen (960×540, 1280×720): the title's head is tighter, so the menu's last buttons come into view. */
+@media (max-height: 760px) {
+  .gb-title .gb-card {
+    padding: 18px 26px;
+  }
+
+  .gb-title .gb-card h1 {
+    font-size: 1.8rem;
+    margin: 4px 0 6px;
+  }
+
+  .gb-title .gb-card h2 {
+    margin: 4px 0 6px;
+  }
+
+  .gb-title .gb-menu > button {
+    margin: 4px 0;
+  }
+
+  .gb-title .gb-menu > button.gb-locked {
+    margin: 2px 0;
+  }
+}
+
 /* Free flight's weather: three choices, each with its strength in words and in knots. */
 .gb-menu .gb-weather > button {
   display: block;
@@ -419,6 +461,37 @@ body,
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9375rem;
+  margin: 0 0 12px;
+}
+
+/*
+ * A short screen (960×540): the sheets are wider and their foot is one row of tighter buttons, so the review's score
+ * is not hidden under its own buttons.
+ */
+@media (max-height: 600px) {
+  .gb-dossier.gb-sheet {
+    max-width: 800px;
+  }
+
+  .gb-sheet-body {
+    padding-top: 18px;
+  }
+
+  .gb-sheet-foot {
+    padding: 8px 32px 10px;
+  }
+
+  .gb-sheet-foot button {
+    padding: 6px 10px;
+  }
+
+  .gb-results .gb-grade {
+    margin: 2px 0 8px;
+  }
+
+  .gb-results .gb-grade-letter {
+    font-size: 2.4rem;
+  }
 }
 
 .gb-results td {
