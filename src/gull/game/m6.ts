@@ -351,8 +351,8 @@ export class Mission6 extends Mission {
     const toCollege = Math.atan2(M6.pavilion.e - roof.e, M6.pavilion.n - roof.n);
     this.spawnGull(v3(roof.e + 0.8, roof.n - 0.6, roof.h + RADIUS + 0.03), toCollege);
     // The first sight: over the gull to the lamps of the ferry pontoon, where Borovsky queues for the last ferry, and the
-    // river at night, on a longer lens. (The College is behind the hill from here.)
-    this.gateView = { toward: { e: -250, n: 352 }, dist: 4, up: 3, pitchDeg: 18, side: 2, fov: 55 };
+    // river at night, under the Ready card. (The College is behind the hill from here.)
+    this.gateView = { toward: { e: -250, n: 352 }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
     this.addPerch('nest', roof, 'The nest, the Royal Castle Hotel', 'Home. The Wing roost here: {signal} and they follow.');
     const wingNames = ['Gristle', 'Old Nelson', 'Wing 3', 'Wing 4'];
     const slots = [

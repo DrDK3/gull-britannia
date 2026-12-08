@@ -82,6 +82,11 @@ describe('the first sight of every file (Mission.gateView)', () => {
       const s = SUBJECTS[id]![1](m);
       const at = onScreen(cam.eye, cam.dir, s, fov);
       expect(inFrame(at, 0.05), JSON.stringify(at)).toBe(true);
+      // Neither is under the Ready card, which covers the middle of the upper half (at 960×540: x within ±0.56,
+      // y above −0.06; tools/camera, g_m*_ready).
+      const underCard = (p: { x: number; y: number }) => Math.abs(p.x) < 0.56 && p.y > -0.08;
+      expect(underCard(at), `${id} subject ${JSON.stringify(at)}`).toBe(false);
+      expect(underCard(onScreen(cam.eye, cam.dir, gull, fov))).toBe(false);
       expect(at.ahead).toBeGreaterThan(10);
       expect(seen(w, cam.eye, s)).toBe(true);
     });

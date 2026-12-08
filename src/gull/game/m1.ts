@@ -213,9 +213,10 @@ export class Mission1 extends Mission {
     const nest = v3(M1.nest.e, M1.nest.n, this.top(M1.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(M1.stationRoof.e - nest.e, M1.stationRoof.n - nest.n));
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
-    // The first sight (the Ready gate): over the gull on its nest and the roofs beyond to the river and Kingswear.
-    // (Bayard's Cove itself is behind the old town from any place near the nest.)
-    this.gateView = { toward: { e: -230, n: 250 }, dist: 4.8, up: 2.2, pitchDeg: 5 };
+    // The first sight (the Ready gate): low over the gull on its nest to the river and Kingswear, which lie just under
+    // the Ready card (it covers the middle of the screen's upper half). (Bayard's Cove itself is behind the old town
+    // from any place near the nest.)
+    this.gateView = { toward: { e: -230, n: 250 }, dist: 3, up: 1, pitchDeg: 0, side: 1.5 };
 
     // Perches.
     this.addPerch('nest', nest, P('nest').name, P('nest').hint);

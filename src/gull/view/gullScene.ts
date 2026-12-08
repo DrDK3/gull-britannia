@@ -52,6 +52,14 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * The weather as the game gives it, and how much of a summer evening's light an operation wants (0 none, 1 all:
+ * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
+ */
+export type GullWeather = SceneWeather & { evening?: number };
+/** The haze of a summer evening, towards the sun's side. */
+const HAZE_EVENING = new THREE.Color(0.98, 0.72, 0.5);
+
 /** What the scene shows of the gull this frame (interpolated by the caller). */
 export interface GullPose {
   e: number;
@@ -133,7 +141,9 @@ export class GullScene {
   private post?: PostPipeline;
   private readonly bufferSize = new THREE.Vector2();
   private baseFogDensity = FOG_DENSITY;
-  private weather?: SceneWeather;
+  private weather?: GullWeather;
+  /** How much of a summer evening's low gold the light has (GullWeather.evening), for the haze. */
+  private evening = 0;
   private envFor = { el: NaN, cloud: NaN };
   private horizon: Float32Array | null = null;
   private horizonGen = 0;
@@ -280,7 +290,7 @@ export class GullScene {
     this.applyWeather();
   }
 
-  setWeather(w: SceneWeather): void {
+  setWeather(w: GullWeather): void {
     this.weather = w;
     this.applyWeather();
   }
@@ -362,17 +372,22 @@ export class GullScene {
     const { cloud, lowCloud, visibilityM, rainMmH } = w.sky;
     const elev = w.sunElevationDeg;
     const day = daylight(elev);
+    // A summer evening (File 4): the gold goes with the sun, as it sets.
+    const ev = Math.min(1, Math.max(0, w.evening ?? 0)) * smooth(-4, 2, elev);
+    this.evening = ev;
     sunVector(elev * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
     const u = this.skyMesh.material.uniforms;
     u['sunPosition']!.value.copy(this.sunDir);
-    u['turbidity']!.value = 2.2 + 6 * Math.min(1, 6000 / Math.max(visibilityM, 500)) + 4 * cloud;
+    // A summer evening's haze: more of it, so the low sun gilds the sky round it.
+    u['turbidity']!.value = 2.2 + 6 * Math.min(1, 6000 / Math.max(visibilityM, 500)) + 4 * cloud + 3.5 * ev;
     u['rayleigh']!.value = 1.7 - 0.9 * cloud;
     const sunVis = day * (1 - 0.75 * cloud - 0.2 * lowCloud) * Math.min(1, Math.max(0, elev / 4));
-    const warm = Math.min(1, Math.max(0, (12 - elev) / 12));
+    const warm = Math.max(Math.min(1, Math.max(0, (12 - elev) / 12)), 0.85 * ev);
     // Light (agent light): a stronger sun against a little less sky by day, so sun and shade separate (it was 3.5).
     this.sunIntensity = 3.9 * Math.max(0, sunVis);
     // Light (agent light): a golden sun low in the sky, a little warmer than before all day.
-    this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.94 - 0.27 * warm, 0.84 - 0.48 * warm));
+    // An evening's sun is deeper gold still (a little: the town must stay readable, reports/agents/light.md).
+    this.sun.set(this.sunDir, this.sunIntensity, SUN_COLOUR.setRGB(1, 0.94 - 0.27 * warm - 0.07 * ev, 0.84 - 0.48 * warm - 0.12 * ev));
     // The sky's light: blue from a clear sky (shade is blue in a colour photograph), grey from cloud, the deep blue of
     // the twilight half of the sky when the sun is low; from below, the sunlit ground's warm bounce, dimmer with no sun.
     const clear = 1 - Math.min(1, cloud);
@@ -394,7 +409,8 @@ export class GullScene {
     this.envScale = (0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day;
     this.scene.environmentIntensity = this.envScale / this.envGain;
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
-    const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight)));
+    // A summer evening lights its windows before the sun is down.
+    const lampDay = Math.min(day * day, 0.55 - 0.42 * Math.min(1, Math.max(0, this.lampLight, 0.45 * ev)));
     this.lampFor = this.lampLight;
     this.dart?.setDaylight(lampDay);
     // Gull Britannia (agent water): the shore's lit windows in the water come on as the town's do (dart.ts setDaylight).
@@ -439,7 +455,7 @@ export class GullScene {
       }
       fog.color.setRGB(r / wsum, g / wsum, b / wsum, THREE.SRGBColorSpace);
     } else fog.color.copy(FOG);
-    fog.color.lerp(FOG_OVERCAST, this.fogMix.overcast).lerp(NIGHT, this.fogMix.night);
+    fog.color.lerp(HAZE_EVENING, 0.3 * this.evening).lerp(FOG_OVERCAST, this.fogMix.overcast).lerp(NIGHT, this.fogMix.night);
     this.water.setFogColour(fog.color);
     this.clouds.setFogColour(fog.color);
   }

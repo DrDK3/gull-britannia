@@ -50,29 +50,32 @@ for (const s of subjects) {
     }
   }
 }
-// `SEARCH=1`: every view about the given one (dist, up, side), pitched to put the gull and the subjects in frame,
-// that sees every subject; the gull nearest first.
+// `SEARCH=1`: every view about the given one (dist, up, side, lens) that sees every subject, with the first subject
+// just under the Ready card (which covers the middle of the upper half of the screen) and the gull below it.
 if (process.env.SEARCH) {
   const found: { v: GateView; gy: number; sy: number; score: number }[] = [];
-  for (const dist of [4, 5, 6, 7, 8, 10, 12]) {
-    for (const up of [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12]) {
-      for (const side of [-4, -2, 0, 2, 4]) {
-        // The pitch that centres the gull and the first subject between them.
-        const flat = gateCamera(g, { ...v, dist, up, side, pitchDeg: 0 });
-        const down = (p: { e: number; n: number; h: number }) => (Math.atan2(flat.eye.h - p.h, Math.hypot(p.e - flat.eye.e, p.n - flat.eye.n)) * 180) / Math.PI;
-        const pitchDeg = Math.round((down(target) + down(subjects[0]!)) / 2);
-        const vv = { ...v, dist, up, side, pitchDeg };
-        const c = gateCamera(g, vv);
-        if (buried(w, c.eye, 0.5)) continue;
-        const s0 = onScreen(c.eye, c.dir, target, LENS);
-        if (!inFrame(s0, 0.15) || !seen(w, c.eye, target, 0.3)) continue;
-        if (!subjects.every((s) => inFrame(onScreen(c.eye, c.dir, s, LENS), 0.05) && seen(w, c.eye, s))) continue;
-        const sy = onScreen(c.eye, c.dir, subjects[0]!, LENS).y;
-        found.push({ v: vv, gy: s0.y, sy, score: Math.hypot(dist, up) });
+  for (const fov of [70, 60, 50]) {
+    for (const dist of [3, 4, 5, 6, 8, 10]) {
+      for (const up of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]) {
+        for (const side of [-3, -1.5, 0, 1.5, 3]) {
+          const flat = gateCamera(g, { ...v, dist, up, side, pitchDeg: 0 });
+          const s0 = subjects[0]!;
+          const down = (Math.atan2(flat.eye.h - s0.h, Math.hypot(s0.e - flat.eye.e, s0.n - flat.eye.n)) * 180) / Math.PI;
+          // The subject a little below the middle of the screen: (fov/2) scaled to about 0.2 of the half-height.
+          const pitchDeg = Math.round((down - (Math.atan(0.2 * Math.tan((fov * Math.PI) / 360)) * 180) / Math.PI) * 2) / 2;
+          const vv: GateView = { ...v, dist, up, side, pitchDeg, ...(fov !== 70 ? { fov } : {}) };
+          const c = gateCamera(g, vv);
+          if (buried(w, c.eye, 0.5)) continue;
+          const sg = onScreen(c.eye, c.dir, target, fov);
+          if (!inFrame(sg, 0.1) || sg.y > -0.3 || !seen(w, c.eye, target, 0.3)) continue;
+          if (!subjects.every((s) => inFrame(onScreen(c.eye, c.dir, s, fov), 0.05) && onScreen(c.eye, c.dir, s, fov).y < -0.08 && seen(w, c.eye, s))) continue;
+          const sy = onScreen(c.eye, c.dir, s0, fov).y;
+          found.push({ v: vv, gy: sg.y, sy, score: Math.hypot(dist, up) + (fov === 70 ? 0 : 0.5) });
+        }
       }
     }
   }
   found.sort((a, b) => a.score - b.score);
-  for (const f of found.slice(0, 12)) console.log(`found ${JSON.stringify(f.v)} gull y ${r(f.gy)} subject y ${r(f.sy)}`);
+  for (const f of found.filter((x) => x.gy < -0.45 && x.gy > -0.8).slice(0, Number(process.env.N ?? 12))) console.log(`found ${JSON.stringify(f.v)} gull y ${r(f.gy)} subject y ${r(f.sy)}`);
   if (!found.length) console.log('found nothing');
 }

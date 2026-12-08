@@ -49,6 +49,11 @@ export interface MissionConditions {
   hwHeightM: number;
   lwHeightM: number;
   sky: 'clear' | 'fair' | 'hazy' | 'overcast';
+  /**
+   * A summer evening's light (0 none, 1 all), drawing only: a deeper gold sun, a golden haze round it, and lit windows
+   * before dark (gullScene.ts GullWeather). It goes as the sun sets. File 4.
+   */
+  evening?: number;
 }
 
 export type MissionEvent =

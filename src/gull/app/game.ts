@@ -235,6 +235,8 @@ export class GullGame {
   data?: DartData;
   world?: World;
   conditions?: BuiltConditions;
+  /** The operation's evening light (MissionConditions.evening), for the scene's weather. */
+  private evening = 0;
   mission?: Mission;
   missionView?: MissionView;
   readonly model = new GullModel();
@@ -514,6 +516,7 @@ export class GullGame {
   /** Start the clock of an operation's day and build its wind, tide and sky. */
   private applyConditions(c: MissionConditions): void {
     this.startEpoch = Date.parse(c.startTime);
+    this.evening = c.evening ?? 0; // handoff: (camera) File 4's evening light (gullScene.ts GullWeather).
     this.time = 0;
     this.conditions = buildConditions(
       {
@@ -549,7 +552,7 @@ export class GullGame {
     const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
-    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg };
+    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
   }
 
   // ------------------------------------------------------------------ screens
