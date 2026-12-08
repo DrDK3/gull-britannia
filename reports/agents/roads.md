@@ -70,6 +70,8 @@ All in `src/render/roads.ts` unless said.
    the kerb ("gutters of setts on the older streets", `docs/1967/fabric.md`, E) with the cast-iron gratings kept.
    Manhole covers are round, 0.6 m (fabric notes). Pavement flags are 0.9 × 0.6 m (2 × 3 ft, fabric notes), and their
    joints and tones fade to the mean well before a pixel, so a pavement seen from the air is even, not shimmering.
+   Pavements and kerbs are a step greyer (`PAVING` 0x847f77, about 0.22 linear, was 0.29; `KERB` 0x8e8b84): from the
+   air they read as white ribbons beside the tar.
 
 ## Where the period claims come from
 
@@ -89,16 +91,103 @@ All in `src/render/roads.ts` unless said.
 ## The bake (in my worktree, not committed)
 
 `npm run build`, `npm run bake:collision`, `npm run bake:diff`, `npm run build`, `npm test`, then
-`git checkout -- public/geo`. Final figures (BAKE_FIGURES).
+`git checkout -- public/geo`. Final figures (after Fore Street was put back):
+
+- Town grid (0.5 m): 7,786 cells changed, in 88 squares of 20 m. Most are 0.12 to 0.25 m: a pavement's top (kerb
+  0.12 m) that is no longer drawn (islands, the ferry approach) or a kerb line that moved in with a narrower street
+  (Fairfax Place, Lower Street, Duke Street: squares (−340..−360, 120..340), (−380..−420, 400)). Mayor's Avenue's
+  squares (−280..−380, 520..620, about 1,500 cells, down 0.15 to 0.28 m) are, as far as I can tell from the plan view, pavements no longer drawn between its two close lines.
+- Largest rise: 4.24 m in 47 cells at (−360, 140): between Lower Street and Newcomen Road, where the narrower Lower
+  Street no longer carves the bank. Others over 1 m: (−360, 260) 1.04 m, (−340, 100) 1.02 m (Lower Street's foot by the
+  Lower Ferry, on the north edge of File 1's box), (−380, 260) 1.13 m.
+- Largest fall: 2.56 m in 151 cells at (−360, 60), and 2.19 m in 23 cells at (−340, 60) (inside File 1's box, by
+  Newcomen Road and Bayard's Hill), 2.05 m at (−420, 580). These are footway spans that used to cross a carved road
+  at the uncarved ground's height (footpaths ride on the ground before carving, so where one crossed a road in a
+  cutting it floated over it) and are no longer drawn there.
+- Harbour grid (2 m): 1,451 cells in 175 squares. Largest rise 5.23 m in 20 cells at (−360, 880) and 5.21 m at
+  (−340, 880): Coombe Road's west end, where the narrower road no longer carves the bank. The Higher Ferry approach
+  (−240, 940): 51 cells, +0.25 / −0.65 m (pavements gone); (−240, 920) down 1.88 m in 13 cells. Kingswear, after Fore
+  Street was put back: a few cells at (40, 60), (60, 60), (120, 100), (120, 120), (140, 120), 3 to 9 cells each, down
+  1.5 to 2.6 m (footway spans over Fore Street and the station road, as above). Out of town, a handful of cells down
+  0.6 to 2.9 m along the Southtown and Kingswear lanes (the same footway crossings).
+- `npm test` on this bake: 81 files, 748 tests passed (the scripted pilots `tests/gull/m*pilot.ts` included). With
+  Kingswear's Fore Street narrowed, it also passed, but Fore Street dropped the ledge's edge up to 5.28 m by the
+  station, so it was put back.
 
 ## How it was verified
 
-(VERIFIED)
+- `npm run typecheck`, `npm run lint`, `npm test` (81 files, 748 tests): all exit 0 on the final code with the
+  committed grids, and `npm test` also on my bake (above). CI on the branch: every pushed commit green, all fifteen
+  browser suites including `budget` (run 48169681123 for `4712a83`).
+- Pictures: `docs/screenshots/roads/before/` and `after/` (the final code, committed grids), 960×540, same steps (`tools/roads/*.json`, made by
+  `tools/roads/mk.cjs`): twelve views on the default preset by day (cove from 30 m, the Higher Ferry approach from 40 m
+  and the reviewer's 18 m view, Bayard's Cove lane, Duke Street and the Butterwalk from 15 m, the Quay and Fairfax
+  Place at the kerb, Clarence Hill and Newcomen Road at the kerb, Kingswear's Square at the kerb and from 40 m, both
+  Lower Ferry slips); and on the other preset (`?quality=high`) two at File 4's dusk and two at File 6's night. No
+  `Shader Error`, `program not valid` or `useProgram` in any shot log, and no page errors.
+- `tools/roads/plan.ts` draws the road meshes of a box from above without a browser (how the ferry approach was
+  checked while iterating).
+- Budget (`node tools/budget.cjs`, both presets, all seventeen views, at the end): 0 shader errors; the road group
+  costs the same draw calls as before (it is one mesh per 600 m tile; the zebra is in its tile's mesh) and about 3%
+  fewer triangles (pavements not drawn). The capped views on the final code with the committed grids, before → after:
+
+  | Preset | View | Before | After | Cap |
+  | --- | --- | --- | --- | --- |
+  | balanced | m1_opening | 1608 calls, 10.76 M | 1630, 10.12 M | 1750, 11.65 M |
+  | balanced | s05_town_roofs_oblique | 920, 8.13 M | 941, 7.88 M | 1000, 8.8 M |
+  | performance | m1_opening | 544, 3.88 M | 544, 3.72 M | 595, 4.2 M |
+  | performance | s05_town_roofs_oblique | 398, 3.37 M | 401, 3.31 M | 435, 3.65 M |
+
+  The full run on my **baked** grids put `m1_opening` over its triangle cap on both presets (balanced 1740 calls,
+  11.78 M against 11.65 M; performance 564, 4.26 M against 4.2 M); the other capped views were under (s08_lower_ferry
+  1289 / 7.60 M and 675 / 3.71 M; m6_opening 1828 / 13.00 M and 475 / 3.85 M). With the committed grids the same view
+  is well under, so the difference comes from the opening's view moving with the new grid (the gull and camera stand
+  on it), not from the roads' own cost. The lead should run the `budget` suite after the merge bake.
+- The calls differ by a few between runs of the same build (20 in balanced m1); triangles are what moved.
 
 ## What still looks wrong or modern
 
-(LEFT)
+Looked at as a stranger would:
+
+- **Better:** no lane paint in the old town, no white arrows or hatching at the Higher Ferry, the tar grey and of a
+  piece with the quays, Fairfax Place and Duke Street visibly narrower, sett gutters and round covers at the kerb,
+  a worn zebra by the Boat Float, roads that neither glow at night nor go blue at dusk.
+- The Higher Ferry approach is still today's tangle of lines underneath: with no pavements it reads as one broad tar
+  apron, but faint crossing wheel tracks of the overlapping lines show close to, and the two Coombe Road lines make a
+  carriageway about 9 m wide where 1967 had one road. Dropping one line of the pair is a change to the 1967 road list
+  (`src/gull/view/era1967.ts`, not mine), and the street life drives both.
+- In shade, at Kingswear's Square, the tar is still a dark slate-blue next to sunlit ground; it now matches the
+  ground in the same shade, but the shade itself is blue (the sky's fill light), which is the lighting's business.
+- Pavements on Kingswear's hill roads and Newcomen Road still read as pale ribbons from 40 m, if less.
+- Kingswear's wharf and the goods yard (ground67's painted ground) show pale lines in a grid from the air that look a
+  little like parking bays; I did not change the ground's flags or edging.
+- The Bayard's Cove lane view at the kerb (default preset) is dominated by the ground's flat painted surfaces: at the
+  default preset `GROUND_FINE` is off, so the quay and lane paint are flat tones. The lane's own setts show only on
+  the other preset.
+- Newcomen Road, the Quay, Hauley Road, Mayor's Avenue and Victoria Road keep today's widths (see the table's notes).
+- Pre-existing, not mine: on Clarence Hill a pavement stands as a raised strip against a gable (same in the before
+  picture).
 
 ## For the owner or the lead to decide
 
-(DECIDE)
+- Whether to narrow Newcomen Road, the Quay and Hauley Road too. They are mission-ground streets (Files 1 to 3), and
+  narrowing them moves solid ground by up to a few metres at their edges, as the bake figures show for the streets I
+  did narrow; it wants the pilots re-flown and pictures of each file's ground after the bake.
+- Whether to go below 4.8 m (and Coombe Road below 5.0 m, to its sourced 4.4 m). That needs `population.ts`'s driving
+  offsets (`side = min(1.6, ROAD_WIDTH/4)`) and the ferry queue's 1.5 m offset to follow the street's width, a change
+  in the townsfolk agent's file.
+- `src/render/dressing/plan.ts` keeps its own copy of the class widths to keep dressing off the carriageway; with the
+  narrower streets it keeps things a little further from the middle than it needs to. Harmless; no handoff made.
+- A colour photograph of a Dartmouth street in the 1960s would settle the tar's tone, the yellow lines and the
+  setts gutters; all three are judgement (E) today.
+
+## Not done or not checked
+
+- No browser e2e suite run here (CI ran them all on the committed grids, green). No e2e on my bake.
+- Townspeople on the narrower streets were not checked in pictures (the townsfolk branch is not merged into mine);
+  by arithmetic, `population.ts`'s walkers and cars stay on the pavement and off the kerb respectively.
+- Parked and queued vehicles: the Higher Ferry queue and the Lower Ferry queue are on plain tar in the pictures; the
+  parked cars on the u and r streets are unaffected (those widths did not change).
+- While stopping my own screenshot run I used `pkill -f tools/shoot.cjs`, which would also have stopped another
+  agent's screenshot if one was running at that moment (one was waiting to start). If an agent reports a shot that
+  died at about 21:00, that was me.
