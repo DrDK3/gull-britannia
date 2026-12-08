@@ -1,0 +1,38 @@
+[
+ {
+  "early": "i01_loading"
+ },
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n",
+  "wait": 3000,
+  "shot": "i02_title"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"File 1\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 3000,
+  "shot": "i03_briefing"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Back\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 1500
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Settings\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "i04_settings_remap"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Accessibility\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "i05_settings_access"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Back\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 1500
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Credits\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "i06_credits"
+ }
+]
