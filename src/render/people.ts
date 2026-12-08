@@ -57,9 +57,9 @@ export interface Look {
 }
 
 export const LOOKS: readonly Look[] = [
-  { name: 'Man: jacket and tie', clothes: [0x2b3447, 0x3a3c40, 0x6b5a45, 0x7a7a74, 0x4f5a44, 0x23304a, 0xa88f64], options: ['trilby', 'flat cap', 'bare-headed'] },
+  { name: 'Man: jacket and tie', clothes: [0x2b3447, 0x3a3c40, 0x6b5a45, 0x7a7a74, 0x4f5a44, 0x23304a, 0xa88f64, 0xc8b896, 0xd6d2c4], options: ['trilby', 'flat cap', 'bare-headed'] },
   { name: 'Woman: knee-length dress or skirt', clothes: [0x8fb1cf, 0xd8775f, 0xe7dcc2, 0xc9a23a, 0x9cbf9a, 0x2b3447, 0x6a2a2e, 0xd99aa5, 0xa697c2, 0xb0302a], options: ['headscarf', 'set hair', 'set hair and handbag'] },
-  { name: 'Shirtsleeves or a jumper', clothes: [0xeeeeea, 0xbcd2e4, 0x26304a, 0x2f4a36, 0x5a2428, 0xb39b75, 0x8a8b86, 0x26304a], options: ['bare-headed', 'flat cap', 'school cap'] },
+  { name: 'Shirtsleeves or a jumper', clothes: [0xeeeeea, 0xbcd2e4, 0x26304a, 0x2f4a36, 0x5a2428, 0xb39b75, 0xe6dcc4, 0xd8e4ec, 0xf0d890], options: ['bare-headed', 'flat cap', 'school cap'] },
   { name: 'Uniform: constable, postman, cadet', clothes: [0x1d2433], options: ['custodian helmet', 'peaked cap', 'white-topped cap'] },
   // Gull Britannia (agent townsfolk): the garrison off duty, in the field shirt and side cap of the ranks (as
   // src/gull/view/figures.ts dresses them), breeches and boots: a cup of tea or an ice cream, not a rifle.
@@ -258,6 +258,12 @@ function partsToGeometry(parts: Part[]): THREE.BufferGeometry {
 
 /** Shared clock for every people material (seconds). */
 export const peopleTime = { value: 0 };
+/**
+ * Gull Britannia (agent townsfolk): 1 for the idle movement of people standing and sitting (the weight shift, the
+ * arms, a chatter's gestures, the turning head), 0 under the reader's "reduce motion" (src/render/flagMotion.ts),
+ * which holds them still. Walkers still walk.
+ */
+export const peopleIdle = { value: 1 };
 
 /** A GLSL array of linear colours from sRGB hex. */
 const glslColours = (name: string, list: readonly number[]) => {
@@ -276,6 +282,7 @@ attribute float aOpt;
 attribute vec4 iMotion;
 attribute vec3 iTone;
 uniform float uPeopleTime;
+uniform float uPeopleIdle;
 ${glslColours('P_SKIN', SKIN)}
 ${glslColours('P_HAIR', HAIR)}
 ${glslColours('P_TROUSERS', TROUSERS)}
@@ -302,6 +309,8 @@ void personPose(inout vec3 p, inout vec3 n) {
   if (aOpt > 0.5 && abs(aOpt - opt) > 0.5) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); return; }
   if (child > 0.5 && part > 6.5) p = vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0) + (p - vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0)) * 1.3;
   float t = uPeopleTime;
+  // The idle clock: stopped under reduced motion (each person keeps the pose of its own seed).
+  float ti = t * uPeopleIdle;
   float gait = iMotion.x + t * iMotion.y;
   float walking = act > 0.5 && act < 1.5 ? 1.0 : 0.0;
   float sitting = act > 3.5 && act < 5.5 ? 1.0 : 0.0;
@@ -317,7 +326,7 @@ void personPose(inout vec3 p, inout vec3 n) {
   float kneeR = -walking * 0.65 * max(0.0, sin(gait - 0.6)) - sitting * 1.5 + lounge * 0.95;
   // Standing still: the weight shifts from foot to foot now and then.
   float still = 1.0 - walking - sitting;
-  float shift = still * 0.05 * sin(t * 0.37 + seed * 7.0);
+  float shift = still * 0.05 * sin(ti * 0.37 + seed * 7.0);
   vec3 hipLp = vec3(-${PERSON.hipX.toFixed(3)}, ${PERSON.hipY.toFixed(3)}, 0.0);
   vec3 hipRp = vec3(${PERSON.hipX.toFixed(3)}, ${PERSON.hipY.toFixed(3)}, 0.0);
   vec3 kneeLp = vec3(-${PERSON.hipX.toFixed(3)}, ${PERSON.kneeY.toFixed(3)}, 0.0);
@@ -340,9 +349,9 @@ void personPose(inout vec3 p, inout vec3 n) {
   // fishing, both forward on the rod; holding, the right forward (a cup, a cone, a lead).
   float chat = act > 1.5 && act < 2.5 ? 1.0 : 0.0;
   float lean = act > 2.5 && act < 3.5 ? 1.0 : 0.0;
-  float armL = -swing * 0.9 + still * 0.04 * sin(t * 0.5 + seed) + lean * 0.9 + sitting * 0.35 + fish * 0.85;
-  float armR = swing * 0.9 + still * 0.04 * sin(t * 0.45 + seed * 2.0) + lean * 0.9 + sitting * 0.35 + fish * 0.95 + hold * 0.8
-    + chat * (0.55 + 0.35 * sin(t * 1.9 + seed * 5.0)) * smoothstep(-0.3, 0.3, sin(t * 0.31 + seed * 3.0));
+  float armL = -swing * 0.9 + still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + sitting * 0.35 + fish * 0.85;
+  float armR = swing * 0.9 + still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + sitting * 0.35 + fish * 0.95 + hold * 0.8
+    + chat * (0.55 + 0.35 * sin(ti * 1.9 + seed * 5.0)) * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
   if (part > 4.5 && part < 6.5) {
     bool left = part < 5.5;
     vec3 sp = vec3(left ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)}, ${PERSON.shoulderY.toFixed(3)}, 0.0);
@@ -353,7 +362,7 @@ void personPose(inout vec3 p, inout vec3 n) {
   // Head: looking about when still (now and then over a shoulder), down at the water leaning.
   if (part > 6.5) {
     vec3 np = vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0);
-    float yaw = (still + sitting) * (1.0 - fish) * 0.5 * sin(t * 0.21 + seed * 11.0) * smoothstep(0.2, 0.8, sin(t * 0.13 + seed * 2.0));
+    float yaw = (still + sitting) * (1.0 - fish) * 0.5 * sin(ti * 0.21 + seed * 11.0) * smoothstep(0.2, 0.8, sin(ti * 0.13 + seed * 2.0));
     p = np + pRotY(p - np, yaw);
     n = pRotY(n, yaw);
     p = np + pRotX(p - np, lean * -0.35 + lounge * 0.25);
@@ -380,12 +389,13 @@ export function peopleMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uPeopleTime = peopleTime;
+    shader.uniforms.uPeopleIdle = peopleIdle;
     shader.vertexShader = POSE_GLSL + shader.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal);\nvec3 posedPos = vec3(position);\npersonPose(posedPos, objectNormal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
       .replace('#include <begin_vertex>', 'vec3 transformed = posedPos;')
       .replace('#include <color_vertex>', 'vColor = vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb *= color.rgb * personTone();\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aRole > 0.5 && aRole < 1.5 ? 1.0 : 0.0);\n#endif');
   };
-  m.customProgramCacheKey = () => 'people-v4';
+  m.customProgramCacheKey = () => 'people-v5';
   return m;
 }
 
@@ -488,16 +498,23 @@ export class PeopleDraw {
     if (near) this.used[p.look]!++;
     else this.farUsed++;
     const s = p.scale;
-    const c = Math.cos(-yaw) * s;
-    const sn = Math.sin(-yaw) * s;
+    // Round 2 (lead's review): the far form fills out with distance, so that from a gull's height at 60 to 120 m a
+    // person still reads as a person (about three pixels wide rather than one): up to twice as broad and 1.3
+    // times as tall at 120 m and beyond. Its clothes are a little lighter, to stand off the paving.
+    const far = near ? 0 : Math.min(1, Math.max(0, (Math.sqrt(d2) - this.nearRange) / (120 - this.nearRange)));
+    const wide = s * (1 + 1.0 * far);
+    const tall = s * (1 + 0.3 * far);
+    const c = Math.cos(-yaw) * wide;
+    const sn = Math.sin(-yaw) * wide;
     const m = mesh.instanceMatrix.array as Float32Array;
     const o = i * 16;
     m[o] = c; m[o + 1] = 0; m[o + 2] = -sn; m[o + 3] = 0;
-    m[o + 4] = 0; m[o + 5] = s; m[o + 6] = 0; m[o + 7] = 0;
+    m[o + 4] = 0; m[o + 5] = tall; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = sn; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0;
     m[o + 12] = x; m[o + 13] = y; m[o + 14] = z; m[o + 15] = 1;
     const col = mesh.instanceColor!.array as Float32Array;
-    col[i * 3] = p.r; col[i * 3 + 1] = p.g; col[i * 3 + 2] = p.b;
+    const lift = near ? 0 : 0.28;
+    col[i * 3] = p.r + (1 - p.r) * lift; col[i * 3 + 1] = p.g + (1 - p.g) * lift; col[i * 3 + 2] = p.b + (1 - p.b) * lift;
     const mo = (mesh.geometry.getAttribute('iMotion') as THREE.InstancedBufferAttribute).array as Float32Array;
     mo[i * 4] = p.phase; mo[i * 4 + 1] = p.rate; mo[i * 4 + 2] = p.act; mo[i * 4 + 3] = p.seed;
     const to = (mesh.geometry.getAttribute('iTone') as THREE.InstancedBufferAttribute).array as Float32Array;

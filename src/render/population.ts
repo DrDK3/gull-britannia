@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, childScale, dressPerson, gaitRate, optionOf, PeopleDraw, peopleTime, statureScale, type DrawnPerson } from './people';
+import { ACT, childScale, dressPerson, gaitRate, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -11,6 +11,7 @@ import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HAL
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { inAreas, nearBusy, planCrowd, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
+import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
@@ -464,14 +465,15 @@ export class StreetLife {
     // uniform. Heights 1.55-1.80 m (children smaller), striding at their own pace (the shader animates the gait).
     // Gull Britannia (agent townsfolk): most of them where a gull flies (the fronts, the quays, the shopping streets:
     // period/crowd.ts BUSY), the back streets on the hills quieter.
-    const nWalk = low ? 120 : 320;
+    // Round 2: more on the fronts, so that several are in sight at once on each promenade.
+    const nWalk = low ? 160 : 380;
     const segWeight = new Map<number, number>();
     const walkWeight = (i: number) => {
       let w = segWeight.get(i);
       if (w === undefined) {
         const s = this.segs[i]!;
         const mid = along(s, s.len / 2);
-        w = s.len * (nearBusy(mid.e, mid.n) ? 8 : inTown(s.pts[0]![0], s.pts[0]![1]) ? 4 : 1);
+        w = s.len * (nearBusy(mid.e, mid.n) ? 16 : inTown(s.pts[0]![0], s.pts[0]![1]) ? 4 : 1);
         segWeight.set(i, w);
       }
       return w;
@@ -504,16 +506,6 @@ export class StreetLife {
       const scale = child ? childScale(this.rng.next()) : x.scale;
       this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, this.rng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: this.rng.next() * 0.85, cleared: false });
     }
-    if (placed.benches.length) {
-      const bench = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), placed.benches.length);
-      bench.name = 'benches';
-      placed.benches.forEach((b, i) => {
-        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -b.facing);
-        bench.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(b.e, b.y, -b.n), this.q.clone(), this.sc));
-      });
-      bench.receiveShadow = true;
-      this.fixed.add(bench);
-    }
     this.counts0.activities = placed.activities;
     // Gull Britannia (agent townsfolk): the crowd of a June Saturday where a gull flies (src/render/period/crowd.ts),
     // standing only where there is room: on a pavement, a quay or a jetty's deck, off the carriageway, clear of the
@@ -545,6 +537,18 @@ export class StreetLife {
     // A thing held is drawn at its holder's stature.
     for (const p of crowd.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1, group: group + p.group });
     this.counts0.scenes = crowd.scenes;
+    // The benches: the quays' own and the crowd's at the Embankments' rail.
+    const benches = [...placed.benches, ...crowd.benches];
+    if (benches.length) {
+      const bench = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), benches.length);
+      bench.name = 'benches';
+      benches.forEach((b, i) => {
+        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -b.facing);
+        bench.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(b.e, b.y, -b.n), this.q.clone(), this.sc));
+      });
+      bench.receiveShadow = true;
+      this.fixed.add(bench);
+    }
     this.buildProps();
     this.fleet.mesh.castShadow = !low;
     this.fleet.mesh.receiveShadow = true;
@@ -734,6 +738,8 @@ export class StreetLife {
     }
     this.people.end();
     peopleTime.value = time;
+    // Gull Britannia (agent townsfolk): under "reduce motion" the people standing and sitting hold still.
+    peopleIdle.value = flagMotionReduced() ? 0 : 1;
   }
 
   /** Where a mover is: its point, kept to the left of travel, and its heading. */
