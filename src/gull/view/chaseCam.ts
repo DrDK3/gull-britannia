@@ -40,6 +40,13 @@ export interface GateViewSpec {
   fov?: number;
 }
 
+/**
+ * The boom while allies follow the gull (File 2's Bomber Wing): `dist` times the chase distance, and `up` metres higher
+ * than the boom's own lift, so that the box of four behind the leader stays in the picture, level or banked
+ * (tests/gull/wingframe.test.ts). gullScene.ts eases into it (`wideK`).
+ */
+export const WING_BOOM = { dist: 2.4, up: 0 };
+
 /** Above the scenery's top, the line from gull to camera is clear (m). */
 const MARGIN = 0.15;
 /** Room the camera itself needs beside it (m): nearer than this a wall or a chimney fills the frame. */
