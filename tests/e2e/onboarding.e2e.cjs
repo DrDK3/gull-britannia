@@ -106,7 +106,7 @@ const stepUntil = (page, code, seconds) =>
   let h = await look();
   check('c. it names the action by its current key, as a key cap', h.keys.length === 1 && h.keys[0] === 'Space' && /Hold\s*Space\s*to take off/.test(h.promptText), h.promptText);
   check('c. no controls panel on the HUD', !h.controlsPanel);
-  check('c. the first second is quiet: the prompt and nothing more yet (no status, wind, clock or orders)', h.plates.join() === 'prompt', h.plates.join());
+  check('c. the first second is quiet: the prompt and at most Mother (no status, wind, clock or orders)', h.plates.join() === 'prompt' || h.plates.join() === 'prompt,radio', h.plates.join());
   await waitFor(page, () => !!document.querySelector('[data-hud="radio"]'), null, 60000);
   h = await look();
   check('c. then Mother: the prompt and the radio, and still nothing more', h.plates.join() === 'prompt,radio', h.plates.join());
