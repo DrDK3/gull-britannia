@@ -501,9 +501,20 @@ const rope = (kerb: (n: number) => number, off: number, n0: number, n1: number):
   [kerb(n1) + off, n1],
 ];
 
+/** The masts of the red banners, on the rope's line (src/gull/view/paradeDressing.ts): west and east of the road. */
+const MASTS_W = [264, 274, 297, 316, 336, 348].map((n) => ({ e: kerbW(n) - 0.25, n, side: -1 as const }));
+const MASTS_E = [274, 284, 336, 348].map((n) => ({ e: kerbE(n) + 0.3, n, side: 1 as const }));
+/** The two tall flagstaffs by the stand, on the promenade: the garrison's (south) and the borough's (north). */
+const STAFFS = [
+  { e: -278.0, n: 298.4, flag: 'garrison' as const },
+  { e: -278.0, n: 315.4, flag: 'borough' as const },
+];
+
 export const OCCASION_M2 = {
   kerbW,
   kerbE,
+  masts: [...MASTS_W, ...MASTS_E],
+  staffs: STAFFS,
   /** The ropes, on posts every 3 m: polylines (e, n), just off the kerb (and clear of the stand and Raleigh Street). */
   ropes: [rope(kerbW, -0.2, 262, 302.4), rope(kerbW, -0.2, 312.0, 352), rope(kerbE, 0.25, 269, 292.6), rope(kerbE, 0.25, 322.5, 352)],
   /** Where nobody of the occasion stands (circles, m). */
@@ -524,6 +535,9 @@ export const OCCASION_M2 = {
     { e: -280.6, n: 266, r: 3.0 },
     // The begging gulls off the south end of the stand.
     { e: -282.0, n: 297.5, r: 1.5 },
+    // The masts and the flagstaffs.
+    ...[...MASTS_W, ...MASTS_E].map((m) => ({ e: m.e, n: m.n, r: 0.55 })),
+    ...STAFFS.map((m) => ({ e: m.e, n: m.n, r: 0.8 })),
   ] as ClearArea[],
   /** The ground the town's own crowd leaves to the occasion while File 2 is played (added to FILE_GROUND.m2). */
   ground: [...[264, 274, 284, 294, 304, 314, 324, 334, 344, 352].map((n) => ({ e: kerbE(n) + 4, n, r: 6 })), ...[304, 309].map((n) => ({ e: -300, n, r: 4 }))] as ClearArea[],

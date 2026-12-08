@@ -19,6 +19,12 @@ function airborne(seed: number, parade: { n: number; dir: 1 | -1 }, fromN: numbe
   const p = new Pilot(m);
   expect(p.takeOff()).toBe(true);
   expect(p.landOn(m.roostPerch)).toBe(true);
+  // handoff: (parade2) the file starts on the station roof now: face up the river on the roost, as the gull used to
+  // land there from St Saviour's, so that the run starts as it did.
+  for (let i = 0; i < 90; i++) {
+    p.look(0.5, 0);
+    p.step();
+  }
   m.signal();
   expect(m.allies.every((a) => a.state === AllyState.Follow)).toBe(true);
   expect(p.takeOff()).toBe(true);

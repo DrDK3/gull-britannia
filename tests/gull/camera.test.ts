@@ -50,7 +50,8 @@ function inSight(w: World, a: V3, b: V3, own?: V3): boolean {
 /** What each file's first sight is for: a point that must be in the picture and in plain view. */
 const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
   m1: ['the river and Kingswear', (m) => v3(-230, 250, m.world.waterLevel + 0.3)],
-  m2: ['the Wing’s roost on the Royal Castle Hotel', (m) => v3(m.perches.find((p) => p.id === 'roost')!.pos.e, m.perches.find((p) => p.id === 'roost')!.pos.n, m.perches.find((p) => p.id === 'roost')!.pos.h + 0.4)],
+  // handoff: (parade2) File 2 starts on the station roof now, the parade in view: the stand, where the Marshal's men are.
+  m2: ['the reviewing stand on the Embankment', (m) => v3(-280.3, 306, (m as Mission & { deckTop: number }).deckTop + 1.6)],
   m3: ['the Boat Float’s mud at low water', (m) => v3(-314, 406, m.world.cellTop(-314, 406) + 0.1)],
   m4: ['S-197 alongside at Sandquay', (m) => v3(-222, 1165, m.world.waterLevel + 2.2)],
   m5: ['the floating bridge at her berth', (m) => {

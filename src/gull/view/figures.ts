@@ -108,6 +108,8 @@ export interface FigureLook {
   crossStrap?: boolean;
   /** Rows of plain coloured ribbon bars on the chest. */
   ribbons?: number;
+  /** A chain of office over the shoulders (File 2's mayor). handoff: (parade2). */
+  chain?: boolean;
   chevron?: boolean;
   satchel?: boolean;
   goggles?: boolean;
@@ -328,6 +330,11 @@ export const LOOKS: Record<string, FigureLook> = {
   // Pte Lapin: nineteen, fair, cheerful, his cap on the back of his head; on parade with a rifle.
   lapin: { ...SOLDIER, id: 'lapin', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.45, right: undefined },
   lapin_parade: { ...SOLDIER, id: 'lapin_parade', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.3, rifle: true, right: undefined },
+  // File 2's worthies on their chairs by the stand (m2.ts WORTHIES), told to attend: the mayor in his chain, an
+  // alderwoman in her best hat, and a councillor who would rather be fishing. handoff: (parade2).
+  mayor: { ...CIVILIAN, id: 'mayor', height: 1.68, girth: 1.18, shoulders: 1.0, belly: 0.75, coatColour: 0x23252d, coatDark: 0x17181e, legColour: 0x1d1e24, hat: 'none', hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.4, moustache: 0, face: 1.06, chain: true, shoe: PAL.boot },
+  alderwoman: { ...TOWNSWOMAN, id: 'alderwoman', height: 1.6, girth: 1.05, belly: 0.3, coatColour: 0x3b4a6b, coatDark: 0x2d3a55, legColour: 0x3b4a6b, hat: 'felt', band: 0x7a2236, hair: PAL.hairGrey, skin: PAL.skinPale, brows: 0.6, glasses: true },
+  councillor: { ...CIVILIAN, id: 'councillor', height: 1.77, girth: 0.92, belly: 0.1, coatColour: PAL.tweed, hat: 'trilby', hair: PAL.hairBrown, skin: PAL.skin, brows: -0.3, moustache: 1, face: 0.96 },
   baker: { ...TOWNSWOMAN, id: 'baker', height: 1.62, girth: 1.2, shoulders: 0.92, belly: 0.55, coat: 'blouse', legs: 'longskirt', hemline: 0.44, hat: 'scarf', band: 0xb8483a, coatColour: 0x86a4c4, coatDark: 0x6c88a8, legColour: 0x6c88a8, skin: PAL.skin, hair: PAL.hairGrey, brows: 0.5, apron: true, rolledSleeves: true, right: 'towel', face: 1.04 },
 };
 
@@ -341,6 +348,7 @@ const SQUAD: Record<string, string> = { 'marcher-1-0': 'corporal', 'marcher-1-2'
 export function lookFor(id: string, style: string): FigureLook {
   const named = LOOKS[id] ?? LOOKS[SQUAD[id] ?? ''];
   if (named) return named;
+  if (id.startsWith('worthy-')) return LOOKS[['councillor', 'mayor', 'alderwoman'][Number(id.slice(7)) % 3]!]!;
   if (id.startsWith('band-')) return LOOKS[REGIMENTAL_BAND[Number(id.slice(5)) % REGIMENTAL_BAND.length]!]!;
   if (id.startsWith('rank-')) {
     // The companies lining the road (m2.ts RANKS): five faces, never the same two side by side.
@@ -712,6 +720,15 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
         if (rows > 4 && r < rows - 2) for (let c = 0; c < 3; c++) worn(PAL.ribbons[(r * 7 + c * 3 + 2) % PAL.ribbons.length]!, 0.026, 0.012, 0.055 * SH + c * 0.029, 1.37 - r * 0.016, torsoSkin, 0.01, proud);
       }
       if (L.coat === 'greatcoat') b.add(ball(0.03, 0.08, 1.3, frontZ(1.3) - 0.004, 1, 1, 0.35, 8), PAL.gold, torsoSkin);
+    }
+    if (L.chain) {
+      // The chain of office: gilt links from shoulder to shoulder, down to a badge on the chest.
+      for (let k = 0; k <= 12; k++) {
+        const a = k / 6 - 1;
+        const y = 1.43 - (1 - a * a) * 0.14;
+        b.add(ball(0.013, a * 0.12 * SH, y, frontZ(y) - 0.006, 1, 1, 1, 6), PAL.gold, torsoSkin);
+      }
+      b.add(ball(0.034, 0, 1.27, frontZ(1.27) - 0.01, 1, 1, 0.4, 8), PAL.gold, torsoSkin);
     }
     if (L.crossStrap) {
       // An officer's cross strap, right shoulder to left hip.

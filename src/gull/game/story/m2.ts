@@ -65,9 +65,9 @@ export const M2_STORY: FileStory = {
   radio: [
     {
       id: 'm2.start',
-      when: 'The player takes control on St Saviour’s roof.',
+      when: 'The player takes control on the station roof, at the north end of the Embankment.',
       lines: [
-        say('mother', 'Bomber lead, Mother. Today you are the weather. The stand is east of you, on the Embankment. They’ve been on parade since 10.55.'),
+        say('mother', 'Bomber lead, Mother. Today you are the weather. That is the stand, south of you. They’ve been on parade since 10.55.'),
         say('mother', 'Scout it first. A mooring pile in the river behind the stand has a clear view of the lectern.'),
       ],
     },

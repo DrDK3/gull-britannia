@@ -39,12 +39,12 @@ const files = {
     { eval: helper },
     { eval: "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(330, -1); S.run(5); S.eye(-293.5, 300, 1.65, -280.3, 306.5, 2.4)", wait: 6000, shot: 'p06_stand_eye' },
     { eval: "S.g.mission.setParade(318, -1); S.run(5); S.eye(-296.5, 292, 1.1, -284, 312, 1.2)", wait: 6000, shot: 'p07_child_pavement' },
-    { eval: "(() => { const m = S.g.mission; m.setParade(312, -1); S.run(5); m.breakFormation(); S.run(45); return S.eye(-305, 280, 16, -287, 308, 0); })()", wait: 6000, shot: 'p08_formation_breaks' },
+    { eval: "(() => { const m = S.g.mission; m.setParade(312, -1); S.run(5); m.breakFormation(); S.run(90); return S.eye(-291, 340, 14, -286, 306, 0); })()", wait: 6000, shot: 'p08_formation_breaks' },
   ],
   // The overview from the air, for counting (not in the brief's list).
   d: [
     { eval: helper },
-    { eval: "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(312, -1); S.run(5); S.cam(-330, 306, 45, -287, 306, 0)", wait: 6000, shot: 'p09_overview' },
+    { eval: "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(312, -1); S.run(5); S.cam(-262, 330, 30, -288, 306, 3)", wait: 6000, shot: 'p09_overview' },
   ],
 };
 

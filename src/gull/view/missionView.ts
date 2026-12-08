@@ -23,6 +23,7 @@ import { M4_PROPS, buildM4Prop, m4CrateGeometry, m4PropsMaterial, syncM4Prop } f
 import { RIG_LAMP } from './rig';
 import { MistLayer } from './mistLayer';
 import { PAL } from './palette';
+import { ParadeDressing } from './paradeDressing'; // handoff: (parade2)
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from './payoffProps';
@@ -642,6 +643,8 @@ export class MissionView {
   private wingBox?: WingBoxView;
   /** File 2's white lines, kerb stones and saluting-base markers (metres above datum, placed by the water level). */
   private paradeLines?: THREE.Mesh;
+  /** handoff: (parade2) File 2's flags, bunting, rope, carpet and chairs (paradeDressing.ts). */
+  private paradeDressing?: ParadeDressing;
   /** Where each moving thing was before the last game step, to draw between steps. */
   private readonly prev = new WeakMap<object, { e: number; n: number; h: number; yaw: number }>();
 
@@ -777,6 +780,8 @@ export class MissionView {
       buildParadeLines(lines, (e, n) => mission.world.groundAt(e, n));
       this.paradeLines = add(this.group, lines.build(), this.shop.material, 0, 0, 0, false);
       this.paradeLines.name = 'parade-lines';
+      this.paradeDressing = new ParadeDressing((e, n) => mission.world.groundAt(e, n), this.shop.material);
+      this.group.add(this.paradeDressing.group);
     }
     if (typeof (mission as unknown as Partial<WingPredictor>).wingPrediction === 'function') {
       this.wingBox = new WingBoxView(mission as unknown as WingPredictor);
@@ -1185,6 +1190,10 @@ export class MissionView {
     this.mudHolder.position.y = this.splatHolder.position.y;
     // Highlighted perches. (The objective's marker is drawn by the HUD.)
     if (this.paradeLines) this.paradeLines.position.y = this.splatHolder.position.y;
+    if (this.paradeDressing) {
+      this.paradeDressing.group.position.y = this.splatHolder.position.y;
+      this.paradeDressing.sync(dt, (e, n, h) => m.world.wind(e, n, h));
+    }
     this.wingBox?.sync(alpha, this.showWingBox && m.running, this.toScene);
     const hl = m.perches.filter((p) => p.highlight);
     this.perchRings.forEach((r, i) => {

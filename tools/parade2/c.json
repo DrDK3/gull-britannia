@@ -13,7 +13,7 @@
   "shot": "p07_child_pavement"
  },
  {
-  "eval": "(() => { const m = S.g.mission; m.setParade(312, -1); S.run(5); m.breakFormation(); S.run(45); return S.eye(-305, 280, 16, -287, 308, 0); })()",
+  "eval": "(() => { const m = S.g.mission; m.setParade(312, -1); S.run(5); m.breakFormation(); S.run(90); return S.eye(-291, 340, 14, -286, 306, 0); })()",
   "wait": 6000,
   "shot": "p08_formation_breaks"
  }
