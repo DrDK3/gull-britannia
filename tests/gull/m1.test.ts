@@ -119,9 +119,13 @@ describe('Mission 1 on Bayard’s Cove', () => {
     m.eat();
     run(m, 1.2);
     expect(m.lunchDone).toBe(true);
+    // The operation waits for the friend in the wheelhouse: his hand, and the mackerel on the pot (m1.mackerel).
+    expect(m.completed).toBe(false);
     let r: Results | undefined;
-    run(m, 5, {}, () => (r = results(m)) !== undefined);
+    run(m, 10, {}, () => (r = results(m)) !== undefined);
     expect(r).toBeDefined();
+    expect(m.mackerel.state).toBe(ItemState.Placed);
+    expect(m.dispatch.state).toBe(ItemState.Taken);
     expect(r!.stats.spotted).toBe(0);
     const line = (s: string) => r!.lines.find((l) => l[0].startsWith(s))?.[1];
     expect(line('The dispatch brought')).toBe(500);

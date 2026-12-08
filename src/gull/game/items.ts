@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -35,6 +35,10 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   film: { name: 'Microfilm canister', mission: true, shiny: true, heldScale: 0.9 },
   // File 6: Private Borovsky's leave warrant, signed by the Marshal, from the Colonel's in-tray.
   warrant: { name: 'Leave warrant', mission: true, heldScale: 0.5 },
+  // File 1: a mackerel left on the Dorothy May's pot by a friend (lunch, if lunch is wanted), and the field kitchen's
+  // sugar (a thing: carried, not eaten).
+  mackerel: { name: 'Mackerel', food: 30, bonus: 40, bonusName: 'From a friend', heldScale: 0.7 },
+  sugar: { name: 'Sugar bowl', heldScale: 0.7 },
 };
 
 export class Item {

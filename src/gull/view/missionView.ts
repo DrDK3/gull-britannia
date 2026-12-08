@@ -25,6 +25,7 @@ import { MistLayer } from './mistLayer';
 import { PAL } from './palette';
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
+import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from './payoffProps';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -129,7 +130,7 @@ const AMBIENT_MAX = 16;
 /** Beyond this (m from the camera) another gull is a speck: not posed, not drawn. */
 const FLOCK_RANGE = 450;
 /** How far ahead of the grip a carried thing's middle is (m at full size), so that the bill holds it by an edge. */
-const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05 };
+const GRIP_AHEAD: Partial<Record<ItemKind, number>> = { mackerel: 0.11, sugar: 0.05, dispatch: 0.06, document: 0.075, pasty: 0.04, bun: 0.03, fishhead: 0.03, tin: 0.04, annex: 0.1, lid: 0.05, sandwich: 0.04, wheel: 0.05 };
 /** Scratch for posing the flock: one object, rewritten for each gull. */
 const FLOCK_ANIM: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const STEP_HZ = 60;
@@ -619,7 +620,11 @@ export class MissionView {
   /** Reduced motion: the effects go quiet (the controller sets this). */
   set reducedMotion(v: boolean) {
     this.fx.quiet = v || this.systemQuiet;
+    this.still = v || this.systemQuiet;
   }
+
+  /** Reduced motion: what swings or falls in the payoffs (payoffProps.ts) is simply open, out or down. */
+  private still = false;
 
   private readonly systemQuiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private splatNext = 0;
@@ -649,18 +654,19 @@ export class MissionView {
     this.group.add(this.fx.group);
     this.group.add(this.lamps.group);
     this.fx.quiet = this.systemQuiet;
+    this.still = this.systemQuiet;
     // At low water the Boat Float is mud (File 3): drawn as such, over the town's own ground.
     if (mission.props.some((p) => p.data?.aground === true)) {
       this.mud = new MudFlat((e, n) => mission.world.cellTop(e, n));
       this.mudHolder.add(this.mud.mesh);
     }
     for (const p of mission.props) {
-      const o = (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p);
+      const o = buildPayoffProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p);
       this.props.set(p, o);
       this.group.add(o);
     }
     for (const it of mission.items) {
-      const obj = buildArtItem(it.kind, this.shop) ?? buildItem(it.kind);
+      const obj = buildPayoffItem(it.kind, this.shop) ?? buildArtItem(it.kind, this.shop) ?? buildItem(it.kind);
       let glint: THREE.Mesh | undefined;
       if (it.isMission) {
         glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
@@ -985,6 +991,8 @@ export class MissionView {
       } else if (p.kind === 'lobster_pot') {
         const lid = o.getObjectByName('lid');
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
+      } else if (syncPayoffProp(o, p, dt, this.still)) {
+        // (payoffProps.ts)
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
       else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt);
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);

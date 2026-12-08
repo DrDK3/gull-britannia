@@ -266,7 +266,8 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'tag',
       optional: true,
-      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170),
+      // handoff: (payoffs) not while the gull is at the banner's clove hitch, whose own prompt would be hidden by this.
+      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170) && !(m as { nearHitch?: () => boolean }).nearHitch?.(),
       text: 'Keep {scout} on Lt Voronova until she is tagged.',
       done: (m) => m.objectiveState('scout') === 'done',
     },
