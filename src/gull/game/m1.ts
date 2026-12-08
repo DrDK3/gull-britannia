@@ -126,7 +126,7 @@ export class Mission1 extends Mission {
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     // The first sight (the Ready gate): over the gull on its nest and the roofs beyond to the river and Kingswear.
     // (Bayard's Cove itself is behind the old town from any place near the nest.)
-    this.gateView = { toward: { e: -230, n: 250 }, dist: 4, up: 2.2, pitchDeg: 3 };
+    this.gateView = { toward: { e: -230, n: 250 }, dist: 4.8, up: 2.2, pitchDeg: 5 };
 
     // Perches.
     this.addPerch('nest', nest, P('nest').name, P('nest').hint);

@@ -5,11 +5,11 @@
   "shot": "fm01_title_960"
  },
  {
-  "click": "button:has-text(\"File 1\")",
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"File 1\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
   "wait": 3000
  },
  {
-  "click": "button:has-text(\"Begin operation\")",
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Begin operation\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
   "wait": 1000
  },
  {
@@ -18,8 +18,8 @@
   "shot": "fm02_ready_gate"
  },
  {
-  "click": "button:has-text(\"Keyboard only\")",
-  "wait": 10000,
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Keyboard only\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 60000,
   "shot": "fm03_first_second"
  },
  {

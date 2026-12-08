@@ -280,7 +280,9 @@ body,
   cursor: not-allowed;
 }
 
-.gb-menu > button {
+.gb-menu > button,
+.gb-menu-files > button,
+.gb-menu-more > button {
   display: block;
   width: 100%;
   margin: 6px 0;
@@ -288,10 +290,10 @@ body,
 }
 
 /*
- * A locked file: one short line, its title only, in dark ink (#4a4538 on the locked row's #e6dfcb is
- * 7.2:1) rather than faded out. The reason is said once, in the note above the first of them.
+ * A locked file: one short line, its title only, in dark ink (#4a4538 on the locked row's #e6dfcb is 7.2:1) rather
+ * than faded out. The reason is said once, in the note above the first of them.
  */
-.gb-menu > button.gb-locked {
+.gb-menu-files > button.gb-locked {
   opacity: 1;
   color: #4a4538;
   background: #e6dfcb;
@@ -305,7 +307,7 @@ body,
   margin: 8px 0 2px;
 }
 
-/* A short screen (960×540, 1280×720): the title's head is tighter, so the menu's last buttons come into view. */
+/* A short screen (960×540, 1280×720): the title's head is tighter. */
 @media (max-height: 760px) {
   .gb-title .gb-card {
     padding: 18px 26px;
@@ -320,12 +322,34 @@ body,
     margin: 4px 0 6px;
   }
 
-  .gb-title .gb-menu > button {
+  .gb-menu-files > button,
+  .gb-menu-more > button {
     margin: 4px 0;
   }
 
-  .gb-title .gb-menu > button.gb-locked {
+  .gb-menu-files > button.gb-locked {
     margin: 2px 0;
+  }
+}
+
+/*
+ * Short and wide (960×540, 1280×720): the files on the left and the rest on the right, so that Free flight, Form 7G,
+ * Controls and Settings are in view without scrolling.
+ */
+@media (max-height: 760px) and (min-width: 900px) {
+  .gb-title .gb-card:has(.gb-menu-cols) {
+    max-width: 860px;
+  }
+
+  .gb-menu-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 22px;
+    align-items: start;
+  }
+
+  .gb-menu-more {
+    padding-top: 26px;
   }
 }
 

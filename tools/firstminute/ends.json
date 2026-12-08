@@ -10,12 +10,12 @@
   "wait": 6000
  },
  {
-  "click": "button:has-text(\"On to the debrief\")",
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"On to the debrief\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
   "wait": 5000,
   "shot": "fm06_debrief"
  },
  {
-  "click": "button:has-text(\"On to the review\")",
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"On to the review\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
   "wait": 5000,
   "shot": "fm07_review"
  },

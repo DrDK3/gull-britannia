@@ -8,14 +8,17 @@ const path = require('path');
 const h = fs.readFileSync(path.join(__dirname, '..', 'critic', 'helper.js'), 'utf8');
 const T = (s) => JSON.stringify(s);
 const runs = {};
+// A button pressed by its words. (A real click timed out at 15 s on a loaded machine, where a frame of the town takes
+// seconds: Playwright waits for the button to hold still over two frames. The DOM click is the same press.)
+const press = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(${T(text)}) && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()`;
 
 // The title, File 1's Ready gate, its first second, and the steering lesson (the marker; the gull over pale walls).
 runs.opening = [
   { eval: h, wait: 3000, shot: 'fm01_title_960' },
-  { click: 'button:has-text("File 1")', wait: 3000 },
-  { click: 'button:has-text("Begin operation")', wait: 1000 },
+  { eval: press('File 1'), wait: 3000 },
+  { eval: press('Begin operation'), wait: 1000 },
   { eval: 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate==="ready"){clearInterval(i);r(1)}},100)})', wait: 8000, shot: 'fm02_ready_gate' },
-  { click: 'button:has-text("Keyboard only")', wait: 10000, shot: 'fm03_first_second' },
+  { eval: press('Keyboard only'), wait: 60000, shot: 'fm03_first_second' },
   { eval: 'S.hud()' },
   { down: 'Space' },
   { eval: `S.until(${T("g.coach.lessonId() === 'steer'")}, 4)` },
@@ -32,8 +35,8 @@ runs.ends = [
   { eval: h },
   { eval: "S.g.startOperation('m1'); S.g.begin('keys'); S.g.frozen = true; S.g.mission.skipTutorial(); S.run(30); 1" },
   { eval: '(() => { const m = S.g.mission; S.g.frozen = true; m.delivered = true; m.lunchDone = true; for (let i = 0; i < 900 && S.g.state.screen !== "results"; i++) S.g.step(1/60); S.g.frozen = false; return S.g.state.screen; })()', wait: 6000 },
-  { click: 'button:has-text("On to the debrief")', wait: 5000, shot: 'fm06_debrief' },
-  { click: 'button:has-text("On to the review")', wait: 5000, shot: 'fm07_review' },
+  { eval: press('On to the debrief'), wait: 5000, shot: 'fm06_debrief' },
+  { eval: press('On to the review'), wait: 5000, shot: 'fm07_review' },
   { eval: "(() => { const g = S.g; g.startOperation('m2'); g.begin('keys'); g.frozen = true; S.run(30); g.setCamera('chase'); g.frozen = false; return 1; })()", wait: 16000, shot: 'fm08_m2_opening' },
   { eval: 'S.hud()' },
 ];

@@ -47,7 +47,7 @@ import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
-import { placeBox, type Box } from './labels';
+import { intersects, placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
@@ -1488,10 +1488,13 @@ export class GullGame {
   /**
    * The objective's marker (fresh-eyes review, rank 1): a pin standing over the target with its distance on a plate,
    * where the target is on screen; at the edge of the screen, an arrow the way to it with the distance, where it is
-   * not. The pin is where the target is, even under a fixed plate (which then hides it); the edge mark keeps clear of
-   * the fixed plates. People's labels keep clear of either. Hidden within MARKER_NEAR of the target, where the prompt
+   * not. A pin that would sit under a fixed plate is moved clear and drawn as the arrow, pointing to the spot; the edge
+   * mark keeps clear of the fixed plates too. People's labels keep clear of either. Hidden within MARKER_NEAR of the target, where the prompt
    * and the people take over.
    */
+  /** The marker's size when last drawn as a pin (placeMarker). */
+  private pinSize: { w: number; h: number } | undefined;
+
   private placeMarker(m: Mission, el: HTMLElement, view: { w: number; h: number }, taken: Box[]): void {
     const t = m.running ? m.currentTarget() : undefined;
     const g = m.gull;
@@ -1503,13 +1506,28 @@ export class GullGame {
       return;
     }
     const s = this.view!.screenOf(t.e, t.n, t.h + 1);
-    const on = !s.behind && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.92;
+    let on = !s.behind && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.92;
     let box: Box | undefined;
+    const arrow = el.querySelector<HTMLElement>('.gb-marker-arrow');
     if (on) {
       // The pin's point on the target: the box stands on it.
       const x = (s.x * 0.5 + 0.5) * view.w;
       const y = (0.5 - s.y * 0.5) * view.h;
-      box = { x: Math.max(4, Math.min(view.w - 4 - bw, x - bw / 2)), y: Math.max(4, Math.min(view.h - 4 - bh, y - bh)), w: bw, h: bh };
+      // The pin's own size (as last drawn as a pin), so that the choice below does not flicker with the drawing.
+      if (el.dataset.mode !== 'edge') this.pinSize = { w: bw, h: bh };
+      const pw = this.pinSize?.w ?? bw;
+      const ph = this.pinSize?.h ?? bh;
+      const pin = { x: Math.max(4, Math.min(view.w - 4 - pw, x - pw / 2)), y: Math.max(4, Math.min(view.h - 4 - ph, y - ph)), w: pw, h: ph };
+      box = { ...pin, w: bw, h: bh };
+      // Under a fixed plate (the orders, the status): moved clear, as an arrow pointing to the spot.
+      if (this.hudBoxes.some((o) => intersects(pin, o, 2))) {
+        box = placeBox({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, this.hudBoxes, view, 6, 400);
+        if (box) {
+          on = false;
+          const a = Math.atan2(x - (box.x + bw / 2), -(y - (box.y + bh / 2)));
+          if (arrow) arrow.style.transform = `rotate(${a.toFixed(3)}rad)`;
+        }
+      }
     } else {
       // The way to it, from the middle of the screen out to the edge (0 up, clockwise).
       const a = s.behind ? Math.atan2(-s.x, -Math.abs(s.y) - 1) : Math.atan2(s.x, s.y);
@@ -1519,7 +1537,6 @@ export class GullGame {
       const ry = view.h / 2 - 12 - bh / 2;
       const k = Math.min(rx / Math.max(1e-6, Math.abs(dx)), ry / Math.max(1e-6, Math.abs(dy)));
       box = placeBox({ x: view.w / 2 + dx * k - bw / 2, y: view.h / 2 + dy * k - bh / 2, w: bw, h: bh }, taken, view, 6, 400);
-      const arrow = el.querySelector<HTMLElement>('.gb-marker-arrow');
       if (arrow) arrow.style.transform = `rotate(${a.toFixed(3)}rad)`;
     }
     const mode = on ? 'pin' : 'edge';
