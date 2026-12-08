@@ -1,6 +1,6 @@
 /**
  * The skyline the river mirrors (agent water). For each compass direction from the camera's place at the water, the
- * far shore's skyline: the highest elevation (as a tangent) of the ground and buildings beyond the first stretch of
+ * far shore's skyline: the highest elevation (as a tangent) of the ground and buildings beyond the main stretch of
  * open water, how far off the shore is, and whether it is the built waterfront of Dartmouth or Kingswear. The water's
  * shader (src/render/water.ts) compares each reflected ray with it, so the far river carries the hills, the woods and
  * the town (and, after dark, the town's lit windows) on every preset, without drawing the scene a second time.
@@ -18,9 +18,24 @@ function inTown(e: number, n: number): boolean {
   return dartmouth || kingswear;
 }
 
+/** A stretch of open water narrower than this (m) is a gap between pontoons, not water that mirrors a shore. */
+const MIN_RUN = 12;
+/**
+ * A stretch of water further off takes the nearer one's place only if it is this many times as wide: the nearer was a
+ * dock, a creek or the gap behind a pontoon, and the river is beyond it. Two reaches of the river of much the same
+ * width keep the nearer shore, which stands in front of the further.
+ */
+const WIDER = 2;
+
 /**
  * Fill `out` (SKYLINE_N × RGBA bytes) for the camera at (e, n). `groundAt` is the top of the ground or buildings
  * (m ODN); below `waterLevel` + 0.4 m counts as water.
+ *
+ * On each bearing the shore is the one beyond the main stretch of open water, not the first thing past any water at
+ * all: from a roof at Sandquay a pontoon 30 m off, with 12 m of dock before it, was taken for the far shore, and the
+ * whole river on that bearing mirrored it as a hill at the camera's elbow (a dark dome on the water in File 4's and
+ * File 6's first sight). A stretch that runs out of range without meeting land has no shore to mirror and is not
+ * counted, so the river still mirrors the headland in front of the open sea.
  */
 export function waterSkyline(e: number, n: number, waterLevel: number, groundAt: (e: number, n: number) => number, out = new Uint8Array(SKYLINE_N * 4)): Uint8Array {
   for (let k = 0; k < SKYLINE_N; k++) {
@@ -28,8 +43,9 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
     const se = Math.sin(a);
     const cn = Math.cos(a);
     let t = 3;
-    let waterRun = 0;
-    let seen = false;
+    /** The stretch of open water being crossed (m), and the width of the one whose far shore is kept. */
+    let run = 0;
+    let best = 0;
     let shoreD = -1;
     let shoreE = 0;
     let shoreN = 0;
@@ -41,22 +57,25 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
       if (!Number.isFinite(h)) h = -50;
       const wet = h <= waterLevel + 0.4;
       const dt = Math.max(3, t * 0.015);
-      if (!seen) {
-        // Only the shore beyond open water: the quay or the town under the camera is not what the river mirrors.
-        waterRun = wet ? waterRun + dt : 0;
-        if (waterRun >= 12) seen = true;
-      } else if (!wet) {
-        if (shoreD < 0) {
+      if (wet) run += dt;
+      else {
+        // Land at the end of a stretch of water: the shore, if that water is the first of any width or much the
+        // widest so far. Only the shore beyond open water: the quay or the town under the camera is not what the
+        // river mirrors.
+        if (run >= MIN_RUN && (best === 0 || run > WIDER * best)) {
+          best = run;
           shoreD = t;
           shoreE = pe;
           shoreN = pn;
+          maxTan = 0;
         }
-        maxTan = Math.max(maxTan, (h - waterLevel) / t);
+        run = 0;
+        if (best > 0) maxTan = Math.max(maxTan, (h - waterLevel) / t);
       }
       t += dt;
     }
     const i = k * 4;
-    if (!seen || shoreD < 0) {
+    if (shoreD < 0) {
       out[i] = 0;
       out[i + 1] = 0;
       out[i + 2] = 255;

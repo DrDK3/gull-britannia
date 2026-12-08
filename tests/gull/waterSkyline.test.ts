@@ -37,6 +37,47 @@ describe('the skyline the water mirrors', () => {
     expect(texel(d, 270).tan).toBe(0);
   });
 
+  it('takes the far bank for the shore, not a pontoon across a dock at the camera’s elbow', () => {
+    // A quay; 15 m of dock; a pontoon 3 m wide and 1 m out of the water; then 310 m of river to a bank that rises at
+    // 1 in 4 to 100 m. From a roof at Sandquay this pontoon was the "far shore" at 27 m, so the hills beyond were
+    // mirrored over the whole river unhazed, as if they stood at the camera's elbow (File 4's first sight).
+    const ground = (e: number): number => {
+      if (e < -30) return 3;
+      if (e >= -15 && e < -12) return 1;
+      if (e <= 300) return -5;
+      return Math.min(100, (e - 300) * 0.25);
+    };
+    const east = texel(waterSkyline(-40, 0, 0, ground), 90);
+    expect(east.dist).toBeGreaterThan(300);
+    expect(east.dist).toBeLessThan(380);
+    // 100 m of hill whose top is 740 m off.
+    expect(east.tan).toBeGreaterThan(0.1);
+    expect(east.tan).toBeLessThan(0.2);
+  });
+
+  it('keeps the nearer shore where two reaches of the river are of much the same width', () => {
+    // 300 m of river, a headland 40 m high, 400 m more of river, then hills: the headland stands in front.
+    const ground = (e: number): number => {
+      if (e < 300) return -5;
+      if (e < 400) return 40;
+      if (e < 800) return -5;
+      return 120;
+    };
+    const east = texel(waterSkyline(10, 0, 0, ground), 90);
+    expect(east.dist).toBeGreaterThan(270);
+    expect(east.dist).toBeLessThan(310);
+    expect(east.tan).toBeGreaterThan(0.1);
+  });
+
+  it('still mirrors a headland with the open sea beyond it', () => {
+    // Water that runs out of range without meeting land has no shore of its own, however wide.
+    const ground = (e: number): number => (e >= 300 && e < 400 ? 40 : -5);
+    const east = texel(waterSkyline(10, 0, 0, ground), 90);
+    expect(east.dist).toBeGreaterThan(270);
+    expect(east.dist).toBeLessThan(310);
+    expect(east.tan).toBeGreaterThan(0.1);
+  });
+
   it('marks the towns’ built waterfronts', () => {
     // Mid-river off Dartmouth: west is the town, east is Kingswear's wooded side to the north of the village.
     const ground = (e: number) => (e < -300 || e > 0 ? 20 : -5);
