@@ -353,6 +353,10 @@ export class Gull {
   /** Flap held since before the gull landed: it must be released before it takes off again. */
   private flapBlocked = false;
   private flapHeld = false;
+  /** Flapping for height ({flap} held) in the air: the climb the coach teaches in steady flight. */
+  get climbing(): boolean {
+    return this.mode === Mode.Air && this.flapping && this.flapHeld;
+  }
   private prevYaw = 0;
   private boundTimer = 0;
   /** Just launched: the first wingbeats lift more. */
@@ -366,8 +370,11 @@ export class Gull {
   /** Steady flight: the height it is holding (m), and whether it is holding one. */
   private holdH = 0;
   private holding = false;
-  /** In the air by a take-off (not by walking off an edge, nor out of a tumble). */
-  private launched = false;
+  /**
+   * In the air by a take-off (not by walking off an edge, nor out of a tumble): steady flight starts at once. Set by
+   * takeOff; a test that puts the gull straight into the air at speed sets it to fly steady from the first step.
+   */
+  launched = false;
   private snap = { from: v3(), ctrl: v3(), to: v3(), t: 0, dur: 1, perch: undefined as Perch | undefined };
 
   setProfile(p: Partial<GullProfile>): void {

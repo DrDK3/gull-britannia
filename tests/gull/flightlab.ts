@@ -95,6 +95,8 @@ export function launch(l: Lab, at: V3, yaw: number, pitch: number, speed: number
   g.setMode(Mode.Air);
   g.flyDir = g.lookDir();
   g.airSpeed = speed;
+  // Flying, not let fall: steady flight from the first step.
+  g.launched = true;
 }
 
 /** One step holding these controls. */

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { actionsIn, isAction } from '../../src/gull/game/actions';
 import { Coach, LESSONS, REMINDERS, tokenise } from '../../src/gull/game/coach';
-import { Mode, type GullControls } from '../../src/gull/game/gull';
+import { Mode, type FlightStyle, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { Mission2 } from '../../src/gull/game/m2';
 import type { Mission } from '../../src/gull/game/mission';
-import { v3 } from '../../src/gull/game/world';
+import { v3, type V3 } from '../../src/gull/game/world';
 import { m1World, WATER } from './m1world';
 import { DT, Pilot } from './pilot';
 
@@ -32,8 +32,10 @@ class Pupil extends Pilot {
   }
 }
 
-function m1(seed = 7): Mission1 {
+/** Mission 1, flown as nature intended unless asked (the lessons below were written for it; steady flight has its own). */
+function m1(seed = 7, flight: FlightStyle = 'natural'): Mission1 {
   const m = new Mission1(m1World(), seed).init();
+  m.gull.flight = flight;
   m.start();
   return m;
 }
@@ -61,6 +63,15 @@ function flyTheLesson(p: Pupil): void {
     p.step({ forward: true });
   }
   p.landOn(m.stationPerch);
+}
+
+/** Put the gull in the air at a point, flying east at cruise. */
+function airAt(p: Pupil, at: V3): void {
+  p.g.spawn(at, Math.PI / 2, 0);
+  p.g.setMode(Mode.Air);
+  p.g.flyDir = p.g.lookDir();
+  p.g.airSpeed = 11.5;
+  p.g.launched = true;
 }
 
 describe('the coach', () => {
@@ -99,6 +110,64 @@ describe('the coach', () => {
     p.hold(1, { scout: true });
     expect(p.coach.learned()).toContain('look');
     expect(p.coach.prompt()?.id).not.toBe('look');
+  });
+
+  it('in steady flight, teaches take off, steer and land, and faster or climb only as they come up', () => {
+    const p = new Pupil(m1(7, 'steady'));
+    const m = p.m as Mission1;
+    const st = m.stationPerch.pos;
+    p.hold(1.5);
+    p.hold(3, { flap: true }, () => p.coach.lessonId() !== 'takeoff');
+    expect(p.coach.prompt()!.text).toMatch(/flies itself/);
+    const yaw0 = p.g.yaw;
+    for (let i = 0; i < 40; i++) {
+      p.look(yaw0 + 0.8, 0);
+      p.step();
+    }
+    expect(p.coach.lessonId()).toBe('steer');
+    // Hands off but for the view, doing what each prompt asks, until the roof is close.
+    for (let i = 0; i < 40 * 60 && Math.hypot(st.e - p.g.pos.e, st.n - p.g.pos.n) > 20; i++) {
+      p.lookAt(v3(st.e, st.n, st.h + 4));
+      const id = p.coach.lessonId();
+      p.step({ forward: id === 'faster', flap: id === 'climb' });
+    }
+    p.landOn(m.stationPerch);
+    expect(p.m.objectiveState('perch')).toBe('done');
+    p.hold(1);
+    const lessons = p.seen.filter((id) => id && id !== 'action');
+    expect(lessons[0]).toBe('takeoff');
+    expect(lessons[1]).toBe('steer');
+    expect(lessons).not.toContain('flap');
+    expect(lessons.slice(-2)).toEqual(['land', 'look']);
+    for (const id of lessons.slice(2, -2)) expect(['faster', 'climb', 'land']).toContain(id);
+    // No stall reminder: the steady gull does not stall without the brake.
+    expect(p.seen).not.toContain('stall');
+  });
+
+  it('in steady flight, says {forward} a long way out, and {flap} below the roof, once each', () => {
+    const far = new Pupil(m1(7, 'steady'));
+    const st = (far.m as Mission1).stationPerch.pos;
+    far.takeOff();
+    far.hold(1, { flap: true });
+    // A long way off, level with the roof: go faster.
+    airAt(far, v3(st.e - 120, st.n, st.h + 2));
+    for (let i = 0; i < 30; i++) {
+      far.lookAt(v3(st.e, st.n, st.h + 2));
+      far.step();
+    }
+    expect(far.coach.prompt()).toMatchObject({ id: 'faster', actions: ['forward'] });
+    far.hold(2, { forward: true });
+    expect(far.coach.learned()).toContain('faster');
+    // Close by and well below it: climb.
+    airAt(far, v3(st.e - 60, st.n, st.h - 5));
+    for (let i = 0; i < 30; i++) {
+      far.lookAt(v3(st.e, st.n, st.h));
+      far.step();
+    }
+    expect(far.coach.prompt()).toMatchObject({ id: 'climb', actions: ['flap'] });
+    far.hold(1.5, { flap: true });
+    expect(far.coach.learned()).toContain('climb');
+    expect(far.coach.prompt()?.id).not.toBe('climb');
   });
 
   it('says the same thing for the same flight', () => {
@@ -153,7 +222,8 @@ describe('the coach', () => {
     m.skipTutorial();
     const p = new Pupil(m);
     p.hold(0.2);
-    expect(p.coach.learned()).toEqual(['takeoff', 'steer', 'flap', 'land']);
+    // (The flapping lesson is optional, for natural flight, and is passed over with the rest: it is not "learned".)
+    expect(p.coach.learned()).toEqual(['takeoff', 'steer', 'land']);
     const chip = m.chips[0]!;
     m.gull.spawn(v3(chip.pos.e, chip.pos.n + 5, chip.pos.h + 0.3), Math.PI);
     p.hold(0.5);

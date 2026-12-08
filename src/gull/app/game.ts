@@ -582,6 +582,8 @@ export class GullGame {
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
     const m = createMission(id, world, undefined, w);
+    // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
+    m.gull.flight = this.settings.flight;
     this.mission = m;
     this.builtFor = id;
     this.builtWeather = w;
@@ -1075,6 +1077,8 @@ export class GullGame {
   updateSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
+    // Changed in the pause menu, it takes effect at once (the next step), as auto-land does.
+    if (patch.flight && this.mission) this.mission.gull.flight = patch.flight;
     this.applySettings(this.settings);
     this.publish({ settings: this.settings });
   }
