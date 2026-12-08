@@ -252,21 +252,39 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
 	float puddle = smoothstep( 0.63, 0.67, hollow );
 	float pool = max( puddle, smoothstep( 0.55, 0.85, chan ) );
 	float damp = smoothstep( 0.5, 0.63, hollow ) * 0.6 + smoothstep( 0.2, 0.6, chan ) * 0.5;
-	float wet = clamp( max( damp, pool ), 0.0, 1.0 );
+	// handoff: (surfaces) for the lead's review of File 3. Rills: runnels a hand's breadth wide draining the floor to the gap
+	// under the arch, closer together as they gather towards it, broken here and there; each fades to its mean where it
+	// would be finer than a pixel.
+	vec2 ad = mp - vec2( ${ARCH[0].toFixed(1)}, ${(-ARCH[1]).toFixed(1)} );
+	float rq = atan( ad.y, -ad.x ) * 8.0 + ( mudFbm( mp * 0.12 + 5.0 ) - 0.5 ) * 4.0;
+	float rillN = 1.0 - abs( 2.0 * mudNoise( vec2( rq, length( ad ) * 0.04 ) ) - 1.0 );
+	float rillW = max( fwidth( rillN ), 1e-3 );
+	float rill = mix( 0.06, smoothstep( 0.86 - rillW, 0.93 + rillW, rillN ), 1.0 - smoothstep( 0.08, 0.3, rillW ) );
+	rill *= smoothstep( 0.2, 0.4, mudNoise( mp * 0.25 + 9.0 ) ) * ( 1.0 - smoothstep( 0.2, 0.5, weed ) ) * smoothstep( 2.0, 5.0, length( ad ) );
+	float wet = clamp( max( max( damp, pool ), rill ), 0.0, 1.0 );
 	vec3 silt = mix( vec3( 0.10, 0.078, 0.052 ), vec3( 0.16, 0.125, 0.085 ), mudFbm( mp * 0.6 + 1.3 ) );
-	silt *= 1.0 - 0.12 * ripples;
+	silt *= 1.0 - 0.12 * ripples * ( 1.0 - rill );
 	silt = mix( silt, silt * 0.6, wet );
-	// Weed at the wall foot: bladderwrack brown-green, in clumps.
+	// Stones: a pebble or a lump of fallen rubble every few metres, more of them under the walls, paler, dry-topped.
+	vec2 sc = floor( mp / 0.55 );
+	vec2 sf = fract( mp / 0.55 ) - 0.5 + 0.25 * ( vec2( mudHash( sc + 3.0 ), mudHash( sc + 7.0 ) ) - 0.5 );
+	float sK = 1.0 - smoothstep( 0.1, 0.25, length( fwidth( mp ) ) / 0.55 );
+	float stone = mix( 0.03, step( 0.93 - 0.12 * weed, mudHash( sc + 17.0 ) ) * ( 1.0 - smoothstep( 0.14, 0.24, length( sf ) ) ), sK ) * ( 1.0 - pool );
+	silt = mix( silt, vec3( 0.2, 0.19, 0.17 ) * ( 0.7 + 0.6 * mudHash( sc + 5.0 ) ), stone * 0.8 );
+	// Weed at the wall foot: bladderwrack brown-green, in clumps, its edge on the mud ragged.
 	float clump = smoothstep( 0.35, 0.7, mudFbm( mp * 1.7 + 11.0 ) );
-	silt = mix( silt, mix( vec3( 0.022, 0.032, 0.01 ), vec3( 0.06, 0.05, 0.016 ), clump ), smoothstep( 0.15, 0.7, weed ) * ( 0.55 + 0.45 * clump ) );
+	float weedLine = smoothstep( 0.15, 0.7, weed + 0.3 * ( mudNoise( mp * 0.9 + 2.0 ) - 0.5 ) );
+	silt = mix( silt, mix( vec3( 0.022, 0.032, 0.01 ), vec3( 0.06, 0.05, 0.016 ), clump ), weedLine * ( 0.55 + 0.45 * clump ) );
 	// Standing water: darker silt under a skin that holds the sky (below).
-	diffuseColor.rgb = mix( silt, silt * 0.35, pool );`,
+	diffuseColor.rgb = mix( silt, silt * 0.3, max( pool, rill * 0.85 ) );`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         /* glsl */ `#include <roughnessmap_fragment>
-	roughnessFactor = mix( 0.72, 0.36, wet );
-	roughnessFactor = mix( roughnessFactor, 0.06, pool );`,
+	// The whole floor is wet at low water (a sheen), the runnels and pools wetter; the stones' tops and the weed less so.
+	roughnessFactor = mix( 0.66, 0.34, wet );
+	roughnessFactor = mix( roughnessFactor, 0.08, max( pool, rill * 0.7 ) );
+	roughnessFactor = mix( roughnessFactor, 0.75, max( stone, weedLine * 0.5 ) );`,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -276,7 +294,7 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
 		// The sky in the water, strongest at a low angle (as from the steps or a roof).
 		float facing = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) );
 		float sheen = pow( 1.0 - facing, 2.5 ) * 0.6 + 0.06;
-		totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * ( pool * sheen + wet * sheen * 0.12 );
+		totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * sheen * ( max( pool, rill * 0.8 ) + wet * 0.08 ) * ( 1.0 - stone ) * ( 1.0 - 0.7 * weedLine );
 	}
 #endif`,
       )
@@ -285,12 +303,12 @@ float mudFbm( vec2 p ) { return 0.55 * mudNoise( p ) + 0.3 * mudNoise( p * 2.3 +
         /* glsl */ `#include <normal_fragment_maps>
 	{
 		// The ripples tilt the surface a little (not where water lies flat in them).
-		float dr = cos( phase ) * ( 1.0 - pool ) * 0.14 * fade;
+		float dr = cos( phase ) * ( 1.0 - max( pool, rill ) ) * 0.14 * fade;
 		normal = normalize( normal + ( viewMatrix * vec4( 0.62 * dr, 0.0, 0.78 * dr, 0.0 ) ).xyz );
 	}`,
       );
   };
-  m.customProgramCacheKey = () => 'mud-2';
+  m.customProgramCacheKey = () => 'mud-3';
   MUD = shared(m);
   return m;
 }

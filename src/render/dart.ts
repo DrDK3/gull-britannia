@@ -405,7 +405,7 @@ export class DartScene {
             const n = t.n0 + (j + 0.5) * t.cell;
             const h = z(i, j);
             const moved = step === 1 ? snap.get(Math.max(0, Math.min(j, t.ny - 1)) * t.nx + Math.max(0, Math.min(i, t.nx - 1))) : undefined; // Gull Britannia: (surfaces)
-            pos.set(moved ? [moved[0], h - drop, -moved[1]] : [e, h - drop, -n], k * 3);
+            pos.set(moved ? [moved[0], (moved[2] ?? h) - drop, -moved[1]] : [e, h - drop, -n], k * 3);
             const nv = new THREE.Vector3(-(z(i + 1, j) - z(i - 1, j)) / (2 * t.cell), 1, (z(i, j + 1) - z(i, j - 1)) / (2 * t.cell)).normalize();
             nor.set([nv.x, nv.y, nv.z], k * 3);
             uv.set([((moved?.[0] ?? e) - d.e0) / width, ((moved?.[1] ?? n) - d.n0) / height], k * 2);
@@ -1584,14 +1584,16 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
     shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: set when the mask is built (ground67)
     shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = transformed;\nvUpright = objectNormal.y;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;\nvarying float vTide;')
+      // Gull Britannia: (surfaces) the tide (m ODN), from the fixed scenery's lift: its group sits at -waterLevel.
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = transformed;\nvUpright = objectNormal.y;\nvTide = transformed.y - (modelMatrix * vec4(transformed, 1.0)).y;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
         varying vec3 vGround;
         varying float vUpright;
+        varying float vTide;
         uniform sampler2D uMask;
         uniform vec4 uMaskBox;
         ${GROUND_HEAD}
@@ -1606,7 +1608,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
         // Grass tussocks and bare rock where it is steep. Gull Britannia: flat where it is paved, setts domed (ground67).
-        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) + gBumpH', 1.2, 30, 260)}`,
+        // Gull Britannia: (surfaces) and nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle.
+        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 + tNoise(vGround.xz * 5.5) * 0.3 + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}`,
       )
       .replace(
         '#include <map_fragment>',
@@ -1662,7 +1665,14 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
         float stK = 1.0 - smoothstep(0.08, 0.2, length(fwidth(vGround.xz)) / 0.45);
         float stone = mix(0.07, step(0.88, tHash(stC + 31.0)) * (1.0 - smoothstep(0.16, 0.24, length(stF))), stK) * mud * (1.0 - wrack);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.16, 0.15, 0.13) * (0.7 + 0.6 * tHash(stC)), stone * 0.7);
-        float fsWet = mud * (0.6 + 0.4 * rill) * (1.0 - stone);
+        // Gull Britannia: (surfaces) the water's edge on the ground: a wet band, darker and greener towards the water, its
+        // top edge irregular, so the line where the water cuts the 4 m ground's triangles is not drawn against dry mud.
+        float aboveTide = vGround.y - vTide;
+        float edgeN = tNoise(vGround.xz * 0.8 + 13.0) * 0.6 + tNoise(vGround.xz * 2.6 + 3.0) * 0.4;
+        float wetBand = (1.0 - smoothstep(0.0, 0.7, aboveTide - 0.5 * (edgeN - 0.5))) * tidal;
+        diffuseColor.rgb *= 1.0 - 0.3 * wetBand;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.04, 0.055, 0.04), wetBand * (1.0 - smoothstep(-0.1, 0.25, aboveTide)) * 0.7);
+        float fsWet = max(mud * (0.6 + 0.4 * rill) * (1.0 - stone), wetBand);
         // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
         ${GROUND_PAINT}`,
       )
