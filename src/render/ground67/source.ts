@@ -8,7 +8,7 @@ import { buildGroundMask, pictureGreen, type Pt, type Ring } from './mask';
  */
 export interface GroundData {
   buildings: Ring[];
-  quays: { line: Pt[] }[];
+  quays: { line: Pt[]; top?: number }[];
   /** Roads (not footpaths): centre line and half the width over the pavements (m). */
   roads: { l: Pt[]; half: number }[];
   /** The towns' ground as drawn (m ODN): rows south to north, cell centres at e0 + (i + 0.5)·cell. */

@@ -1,0 +1,36 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.ground = (e, n, te, tn, cam) => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.groundAt(e, n); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(20); g.setCamera(cam || 'first'); g.frozen = false; return { h: +h.toFixed(2), top: +w.highestNear(e, n, 1).h.toFixed(2), water: w.isWater(e, n), mode: m.gull.mode, gh: +m.gull.pos.h.toFixed(2) }; };\nS.air = (e, n, dh, te, tn) => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, -0.25); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11 * Math.sin(yaw), n: 11 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); g.frozen = false; return { h: +h.toFixed(1) }; };\nS.hide = () => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; };\nS.cam = (e, n, h, te, tn, th, side) => { const g = S.g; g.frozen = true; const dx = te - e, dn = tn - n, l = Math.hypot(dx, dn) || 1; const se = (side || 0) * dn / l, sn = -(side || 0) * dx / l; g.view.freeCamera([e + se, n + sn, h], [te + se, tn + sn, th]); return [e, n, h, te, tn, th].map(x => +x.toFixed(1)); };\nS.roofCam = (te, tn, d, side) => { const w = S.g.mission.world; const th = w.highestNear(te, tn, 1).h; const k = d / Math.hypot(0.62, 0.55, 0.56); return S.cam(te + 0.62 * k, tn - 0.55 * k, th + 0.56 * k, te, tn, th, side); };\nS.quayCam = (te, tn, d, side) => { const w = S.g.mission.world; const th = w.groundAt(te, tn); const k = d / Math.hypot(0.75, 0.3, 0.55); return S.cam(te + 0.75 * k, tn - 0.3 * k, th + 0.55 * k, te, tn, th, side); }; 'ok'"
+ },
+ {
+  "eval": "S.g.startOperation('free', 'breeze'); S.g.begin('keys'); S.g.frozen = true; S.run(60); 1"
+ },
+ {
+  "eval": "S.air(-250, 400, 14, -306, 452)",
+  "wait": 16000,
+  "shot": "r3_02_embankment_air"
+ },
+ {
+  "eval": "S.air(-270, 120, 14, -315, 50)",
+  "wait": 16000,
+  "shot": "r4_02_bayards_cove_air"
+ },
+ {
+  "eval": "S.g.setCamera('first'); S.ground(60, 70, 130, 120)",
+  "wait": 24000,
+  "shot": "r7_03_kingswear_platform_ground"
+ },
+ {
+  "eval": "S.ground(-366, 404, -392, 432)",
+  "wait": 16000,
+  "shot": "r3_05_butterwalk_ground"
+ },
+ {
+  "eval": "S.ground(-312, 86, -305, 40)",
+  "wait": 16000,
+  "shot": "r4_01_bayards_cove_ground"
+ }
+]

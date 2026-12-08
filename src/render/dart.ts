@@ -56,6 +56,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets, terraceFacadeFor } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
+import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
@@ -294,6 +295,8 @@ export class DartScene {
         queues: f ? ferryQueues(f) : [],
         detail: input.detail,
         era: input.era,
+        // Gull Britannia: (surfaces) no parked vehicle stands in a house (the van in the eaves by St Saviour's).
+        buildings: f ? f.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : undefined,
         // Nobody walks through the clubhouse or off the end of the footway past its sea wall, nor through the river
         // (owner, 6 Nov 2026: people walking through the water to the foot ferry).
         keepOut: walkKeepOut({
@@ -363,12 +366,25 @@ export class DartScene {
       const jj = Math.max(0, Math.min(j, t.ny - 1));
       return rdycForeshore(t.e0 + (ii + 0.5) * t.cell, t.n0 + (jj + 0.5) * t.cell, town.values[jj * t.nx + ii]!);
     };
+    // Gull Britannia: (surfaces) where a wall stands between two grid points at different heights (a house above a
+    // road cut into the hill, a quay wall), the point on the open side is drawn at the wall's foot, so the ground's
+    // slope falls inside the wall and not over the road or the river (src/render/fabric/groundFit.ts). Drawing only:
+    // the heights, and groundAt, are unchanged. At full detail only (the far levels are too coarse to show it).
+    const walls = this.features ? this.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : [];
+    const snap = snapToWalls(t, town.values, walls, this.input.quays ?? []);
     const C = 64;
     for (let j0 = 0; j0 < t.ny - 1; j0 += C) {
       for (let i0 = 0; i0 < t.nx - 1; i0 += C) {
         const i1 = Math.min(i0 + C, t.nx - 1);
         const j1 = Math.min(j0 + C, t.ny - 1);
         const lod = new THREE.LOD();
+        // Gull Britannia: (surfaces) the level is chosen by the camera's distance from the chunk's centre: with the LOD
+        // at the origin (the geometry is in world coordinates), every chunk took its level from the distance to the
+        // yacht club, so north of the Boat Float the ground under the camera was drawn at 8 m (the lumpy ground by
+        // the arch). Each level is moved back by as much, so nothing is drawn anywhere else.
+        const ce = t.e0 + ((i0 + i1) / 2 + 0.5) * t.cell;
+        const cn = t.n0 + ((j0 + j1) / 2 + 0.5) * t.cell;
+        lod.position.set(ce, 0, -cn);
         // Full 4 m detail only near the camera; 8 m, then 16 m further off.
         for (const [step, dist] of [[1, 0], [2, 450], [4, FAR_LOD_M]] as const) {
           const is: number[] = [];
@@ -388,10 +404,11 @@ export class DartScene {
             const e = t.e0 + (i + 0.5) * t.cell;
             const n = t.n0 + (j + 0.5) * t.cell;
             const h = z(i, j);
-            pos.set([e, h - drop, -n], k * 3);
+            const moved = step === 1 ? snap.get(Math.max(0, Math.min(j, t.ny - 1)) * t.nx + Math.max(0, Math.min(i, t.nx - 1))) : undefined; // Gull Britannia: (surfaces)
+            pos.set(moved ? [moved[0], h - drop, -moved[1]] : [e, h - drop, -n], k * 3);
             const nv = new THREE.Vector3(-(z(i + 1, j) - z(i - 1, j)) / (2 * t.cell), 1, (z(i, j + 1) - z(i, j - 1)) / (2 * t.cell)).normalize();
             nor.set([nv.x, nv.y, nv.z], k * 3);
-            uv.set([(e - d.e0) / width, (n - d.n0) / height], k * 2);
+            uv.set([((moved?.[0] ?? e) - d.e0) / width, ((moved?.[1] ?? n) - d.n0) / height], k * 2);
             return k++;
           };
           for (const j of js) for (const i of is) put(i, j, 0);
@@ -422,7 +439,9 @@ export class DartScene {
           geo.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2));
           geo.setIndex(idx);
           geo.computeBoundingSphere();
-          lod.addLevel(shadowed(new THREE.Mesh(geo, material)), dist);
+          const level = shadowed(new THREE.Mesh(geo, material));
+          level.position.set(-ce, 0, cn); // Gull Britannia: (surfaces) see the LOD's position above
+          lod.addLevel(level, dist);
         }
         lod.name = 'terrain-town';
         this.fixed.add(lod);
@@ -567,8 +586,14 @@ export class DartScene {
 
   /** The bed and ground elevation grid (m ODN, 8 m): the water's colour follows its depth. */
   get bed(): DartGeo['elevation'] {
-    return this.input.geo.elevation;
+    // Gull Britannia: (surfaces) with the made ground behind the quay walls dropped to the bed in front (the water read
+    // it through the 8 m grid's filtering as a shallow bed, pale sand all along each wall: src/render/fabric/groundFit.ts).
+    const g = this.input.geo.elevation;
+    if (!this.input.quays?.length) return g;
+    this.bedCache ??= { ...g, values: bedBehindQuays(g, g.values, this.input.quays) };
+    return this.bedCache;
   }
+  private bedCache?: DartGeo['elevation'];
 
   // ---------------------------------------------------------------- moored ships
 
@@ -852,12 +877,16 @@ export class DartScene {
         const flip = nrm.y < -1e-6;
         const verts = flip ? [a, c, b2] : [a, b2, c];
         if (flip) nrm.negate();
+        // Gull Britannia: (surfaces) a roof's triangle carries its ridge and eaves heights (its highest and lowest
+        // corners: every triangle of a pitched roof has a corner on the ridge) for the slates' weathering (facade.ts).
+        const ridgeY = Math.max(a[1]!, b2[1]!, c[1]!);
+        const eavesY = Math.min(a[1]!, b2[1]!, c[1]!);
         for (const q of verts) {
           T.pos.push(q[0]!, q[1]!, q[2]!);
           T.nor.push(nrm.x, nrm.y, nrm.z);
           T.col.push(...colour);
           T.wall.push(0, 0, 0, 0);
-          T.gnd.push(0, 0, 0);
+          T.gnd.push(ridgeY, eavesY, 1);
           T.face.push(0, 0, 0, 0);
         }
       };
@@ -1615,12 +1644,33 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * rockCol, rock * 0.85);
         // The foreshore (near tidal water only, not low ground inland): weed-dark rock and mud, wetter and darker
         // towards the water, with a little paler shingle.
-        float mud = smoothstep(2.6, 1.6, vGround.y) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
+        // Gull Britannia: (surfaces) its top edge broken by noise (it followed the 4 m ground's triangles as a sawtooth).
+        float mud = smoothstep(3.0, 2.1, vGround.y + 0.5 * (tNoise(vGround.xz * 0.45) - 0.5)) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
         vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
         shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
+        // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
+        // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
+        float wrack = smoothstep(0.3, 0.1, abs(vGround.y - 2.1 - 0.35 * (tNoise(vGround.xz * 0.3 + 4.0) - 0.5))) * smoothstep(0.35, 0.6, tNoise(vGround.xz * 1.2 + 8.0)) * mud;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.05, 0.045, 0.022) * (0.8 + 0.4 * tn), wrack * 0.45);
+        float rillN = 1.0 - abs(2.0 * tNoise(vGround.xz * vec2(0.35, 0.5) + 2.0) - 1.0);
+        float rillW = max(fwidth(rillN), 1e-3);
+        float rill = mix(0.05, smoothstep(0.93 - rillW, 0.97 + rillW, rillN), 1.0 - smoothstep(0.05, 0.2, rillW)) * smoothstep(1.2, 0.0, vGround.y) * mud;
+        diffuseColor.rgb *= 1.0 - 0.35 * rill;
+        vec2 stC = floor(vGround.xz / 0.45);
+        vec2 stF = fract(vGround.xz / 0.45) - 0.5;
+        float stK = 1.0 - smoothstep(0.08, 0.2, length(fwidth(vGround.xz)) / 0.45);
+        float stone = mix(0.07, step(0.88, tHash(stC + 31.0)) * (1.0 - smoothstep(0.16, 0.24, length(stF))), stK) * mud * (1.0 - wrack);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.16, 0.15, 0.13) * (0.7 + 0.6 * tHash(stC)), stone * 0.7);
+        float fsWet = mud * (0.6 + 0.4 * rill) * (1.0 - stone);
         // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
         ${GROUND_PAINT}`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        // Gull Britannia: (surfaces) wet mud has a sheen (gPaved: none where it is paved).
+        roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };

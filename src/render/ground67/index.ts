@@ -35,7 +35,7 @@ export function setGroundMask(bytes: Uint8Array): void {
 
 export interface TownGroundInput {
   buildings: readonly Ring[];
-  quays: readonly { line: readonly Pt[] }[];
+  quays: readonly { line: readonly Pt[]; top?: number }[];
   roads?: RoadsData;
   town?: GroundData['town'];
   drape?: GroundData['drape'];
@@ -49,7 +49,7 @@ export function startTownGround(o: TownGroundInput): void {
   if (typeof document === 'undefined') return;
   const data: GroundData = {
     buildings: o.buildings.map((r) => r.map((p) => [p[0], p[1]] as Pt)),
-    quays: o.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as Pt) })),
+    quays: o.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as Pt), top: q.top })),
     roads: (o.roads?.roads ?? [])
       .filter((r) => r.c !== 'f' && r.c !== 'w' && r.c !== 'x' && r.l.length >= 2)
       .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as Pt), half: (ROAD_WIDTH[r.c] ?? 3) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),

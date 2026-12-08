@@ -352,3 +352,58 @@ export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: nu
   }
   return { furniture, parked, buses, wires };
 }
+
+/** Half the footprint of a parked car or van, along and across (m), with a hand's width spare: a Bedford van is 4.3 × 1.8 m. */
+export const PARKED_HALF: readonly [number, number] = [2.25, 0.95];
+
+const insideRing = (ring: readonly (readonly [number, number])[], e: number, n: number): boolean => {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ei, ni] = ring[i]!;
+    const [ej, nj] = ring[j]!;
+    if (ni > n !== nj > n && e < ((ej - ei) * (n - ni)) / (nj - ni) + ei) inside = !inside;
+  }
+  return inside;
+};
+
+/**
+ * Whether a parked vehicle's footprint (`PARKED_HALF` about (e, n), its nose at compass bearing `yaw`) is clear of every
+ * building. The kerb parking is laid along road centre lines, and where the map's road runs close under a house the
+ * kerb was inside it: a van in the eaves by St Saviour's. Tests the footprint's corners, edge middles and centre
+ * against each outline, and each outline's corners against the footprint.
+ */
+export function clearOfBuildings(rings: readonly (readonly (readonly [number, number])[])[], half: readonly [number, number] = PARKED_HALF): (e: number, n: number, yaw: number) => boolean {
+  const CELL = 25;
+  const hash = new Map<number, number[]>();
+  const key = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
+  rings.forEach((r, k) => {
+    if (r.length < 3) return;
+    let e0 = Infinity, n0 = Infinity, e1 = -Infinity, n1 = -Infinity;
+    for (const [e, n] of r) {
+      e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n);
+    }
+    for (let i = Math.floor(e0 / CELL); i <= Math.floor(e1 / CELL); i++)
+      for (let j = Math.floor(n0 / CELL); j <= Math.floor(n1 / CELL); j++) {
+        const list = hash.get(key(i, j)) ?? [];
+        list.push(k);
+        hash.set(key(i, j), list);
+      }
+  });
+  return (e, n, yaw) => {
+    const [a, b] = half;
+    const ue = Math.sin(yaw), un = Math.cos(yaw); // along
+    const pts: [number, number][] = [];
+    for (const s of [-1, 0, 1]) for (const t of [-1, 0, 1]) pts.push([e + ue * a * s + un * b * t, n + un * a * s - ue * b * t]);
+    const near = new Set<number>();
+    for (const [pe, pn] of pts) for (const k of hash.get(key(Math.floor(pe / CELL), Math.floor(pn / CELL))) ?? []) near.add(k);
+    for (const k of near) {
+      const r = rings[k]!;
+      if (pts.some(([pe, pn]) => insideRing(r, pe, pn))) return false;
+      for (const [re, rn] of r) {
+        const de = re - e, dn = rn - n;
+        if (Math.abs(de * ue + dn * un) < a && Math.abs(de * un - dn * ue) < b) return false;
+      }
+    }
+    return true;
+  };
+}

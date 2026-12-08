@@ -53,8 +53,8 @@ export interface GroundInput {
   grid: MaskGrid;
   /** Building footprints. */
   buildings: readonly Ring[];
-  /** Quay walls: the line of the face. */
-  quays: readonly { line: readonly Pt[] }[];
+  /** Quay walls: the line of the face (the land on its left), and its top (m ODN) where known. */
+  quays: readonly { line: readonly Pt[]; top?: number }[];
   /** Roads (not footpaths): centre line and half the width over the pavements (m). */
   roads: readonly { l: readonly Pt[]; half: number }[];
   /** Mown lawns: never paved. */
@@ -78,6 +78,10 @@ export const QUAY_SETTS_M = 2.2;
 export const QUAY_SLOPE = 0.33;
 /** The level made ground behind a quay wall, to this distance (m). */
 export const QUAY_TAR_M = 16;
+/** Behind a quay's face, the ground is drawn at its top this far in (m): one cell of the town's 4 m ground. */
+export const QUAY_DRAWN_M = 4;
+/** In front of a quay's face, this far out (m), no dry hand-drawn area is painted. */
+export const QUAY_OUT_M = 8;
 /** The low old town by the river, on the ground made from it: below this height (m ODN). */
 export const LOW_TOWN_ODN = 8;
 /** Above this (m ODN): not the foreshore. */
@@ -210,6 +214,66 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
       if (inTowns(bb, R_REACH + r.half)) stamp(dR, g, bb, R_REACH + r.half, (e, n) => segDist(e, n, a[0], a[1], b[0], b[1]) - r.half);
     }
   }
+  // Gull Britannia: (surfaces) behind a quay's face, within a 4 m cell of the town's ground, the ground is drawn at the
+  // quay's top right up to the face (src/render/fabric/groundFit.ts), though the grid's heights fall to the bed there:
+  // read it at the top, so the setts along the coping are laid to the wall and not left as the picture's colours.
+  const qTop = new Float32Array(N).fill(-Infinity);
+  // Gull Britannia: (surfaces) how far out from a quay's face a cell lies on the river's side (m; -Infinity elsewhere):
+  // a hand-drawn quay that reaches past its wall is not painted on the foreshore below it.
+  const qOut = new Float32Array(N).fill(-Infinity);
+  for (const q of inp.quays) {
+    for (let s = 1; s < q.line.length; s++) {
+      const [ae, an] = q.line[s - 1]!;
+      const [be, bn] = q.line[s]!;
+      const len = Math.hypot(be - ae, bn - an);
+      if (len < 1e-3) continue;
+      const ue = (be - ae) / len;
+      const un = (bn - an) / len;
+      const M = QUAY_OUT_M;
+      const i0 = Math.max(0, Math.floor((Math.min(ae, be) - M - g.e0) / g.cell));
+      const i1 = Math.min(g.nx - 1, Math.ceil((Math.max(ae, be) + M - g.e0) / g.cell));
+      const j0 = Math.max(0, Math.floor((Math.min(an, bn) - M - g.n0) / g.cell));
+      const j1 = Math.min(g.ny - 1, Math.ceil((Math.max(an, bn) + M - g.n0) / g.cell));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const x = g.e0 + (i + 0.5) * g.cell - ae;
+          const y = g.n0 + (j + 0.5) * g.cell - an;
+          const along = x * ue + y * un;
+          const left = -x * un + y * ue;
+          if (along < 0 || along > len || left > 0 || left < -M) continue;
+          const k = j * g.nx + i;
+          if (-left > qOut[k]!) qOut[k] = -left;
+        }
+      }
+    }
+  }
+  for (const q of inp.quays) {
+    if (q.top === undefined) continue;
+    for (let s = 1; s < q.line.length; s++) {
+      const [ae, an] = q.line[s - 1]!;
+      const [be, bn] = q.line[s]!;
+      const len = Math.hypot(be - ae, bn - an);
+      if (len < 1e-3) continue;
+      const ue = (be - ae) / len;
+      const un = (bn - an) / len;
+      const top = q.top;
+      const i0 = Math.max(0, Math.floor((Math.min(ae, be) - QUAY_DRAWN_M - g.e0) / g.cell));
+      const i1 = Math.min(g.nx - 1, Math.ceil((Math.max(ae, be) + QUAY_DRAWN_M - g.e0) / g.cell));
+      const j0 = Math.max(0, Math.floor((Math.min(an, bn) - QUAY_DRAWN_M - g.n0) / g.cell));
+      const j1 = Math.min(g.ny - 1, Math.ceil((Math.max(an, bn) + QUAY_DRAWN_M - g.n0) / g.cell));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const x = g.e0 + (i + 0.5) * g.cell - ae;
+          const y = g.n0 + (j + 0.5) * g.cell - an;
+          const along = x * ue + y * un;
+          const left = -x * un + y * ue;
+          if (along < -0.5 || along > len + 0.5 || left <= 0 || left > QUAY_DRAWN_M) continue;
+          const k = j * g.nx + i;
+          if (top > qTop[k]!) qTop[k] = top;
+        }
+      }
+    }
+  }
   // The ground at every cell centre in the towns (NaN elsewhere): the slope comes from the neighbours.
   const H = new Float32Array(N).fill(NaN);
   const auto = new Uint8Array(N);
@@ -219,7 +283,7 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
       const e = g.e0 + (i + 0.5) * g.cell;
       if (inp.towns.some((t) => e >= t.eMin && e <= t.eMax && n >= t.nMin && n <= t.nMax)) {
         auto[j * g.nx + i] = 1;
-        H[j * g.nx + i] = inp.ground(e, n);
+        H[j * g.nx + i] = Math.max(inp.ground(e, n), qTop[j * g.nx + i]!);
       }
     }
   }
@@ -284,7 +348,7 @@ export function buildGroundMask(inp: GroundInput): Uint8Array {
         if (d >= R) continue;
         if (!a.wet) {
           if (Number.isNaN(hk)) hk = inp.ground(e, n);
-          d = Math.max(d, (AREA_ABOVE_ODN - hk) * 4);
+          d = Math.max(d, (AREA_ABOVE_ODN - hk) * 4, qOut[k]!);
         }
         const c = CHANNEL[a.surface];
         for (let ch = 0; ch < 4; ch++) s[ch] = ch === c ? Math.min(s[ch]!, d) : Math.max(s[ch]!, -d);
