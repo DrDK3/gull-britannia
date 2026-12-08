@@ -91,6 +91,13 @@ export function roadWidth(c: string, name: string | undefined, e: number, n: num
  * over The Quay by the Boat Float (src/render/period/street.ts; the place is assumed).
  */
 export const ZEBRAS: readonly { road: string; e: number; n: number }[] = [{ road: 'The Quay', e: -322.0, n: 355.5 }];
+/**
+ * Gull Britannia (roads): places where the roads have no kerbs or pavements, whatever their class: the Higher Ferry's
+ * approach at Sandquay, where today's map has a tangle of lanes, islands and footways, and 1967 had a plain road down
+ * to the slip with the cars queueing on it (reports/Dartmouth and the Dart in 1967.md: the queue on Coombe Road, the
+ * road widened for it in 1969). A road lying wholly inside a box is plain.
+ */
+const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ e0: -300, n0: 895, e1: -215, n1: 985 }];
 /** Surface kinds (aKind.x). */
 const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6 } as const;
 
@@ -215,7 +222,7 @@ export class RoadNetwork {
       const [e0, n0] = r.l[0]!;
       const town = inTown(e0, n0);
       p.carved = carved;
-      if (town && !path) p.pave = S.pavement[r.c] ?? 0;
+      if (town && !path && !PLAIN.some((b) => r.l.every(([e, n]) => e >= b.e0 && e <= b.e1 && n >= b.n0 && n <= b.n1))) p.pave = S.pavement[r.c] ?? 0;
       const name = r.n ?? '';
       const setts = !path && isSetts(name, r.c);
       if (p.pave > 0) p.flags |= MARK.kerbed;
@@ -485,7 +492,9 @@ export class RoadNetwork {
       const paved = [-1, 1].map((side) =>
         Uint8Array.from(p.kerb, (kb, k) => {
           if (!kb) return 0;
-          for (const f of [0.35, 0.85]) {
+          // A strip of pavement between two roads less than a metre and a bit apart (an island of today's lane
+          // layout) goes too: the ground's tar shows there instead.
+          for (const f of [0.35, 0.85, 1 + 1.2 / p.pave]) {
             const off = side * (p.w + p.pave * f);
             if (this.onOtherCarriageway(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off, pi)) return 0;
           }
@@ -638,8 +647,8 @@ export class RoadNetwork {
                 vec2 pc = floor(pq);
                 vec2 pf = fract(pq);
                 float ph = rHash(pc + 11.0);
-                pin = step(0.86, ph) * step(0.06 + 0.25 * rHash(pc + 1.0), pf.x) * step(pf.x, 0.94 - 0.25 * rHash(pc + 2.0)) * step(0.08, pf.y) * step(pf.y, 0.92);
-                diffuseColor.rgb *= mix(1.0, ph > 0.95 ? 1.12 : 0.74, pin);
+                pin = step(0.9, ph) * step(0.06 + 0.25 * rHash(pc + 1.0), pf.x) * step(pf.x, 0.94 - 0.25 * rHash(pc + 2.0)) * step(0.08, pf.y) * step(pf.y, 0.92);
+                diffuseColor.rgb *= mix(1.0, ph > 0.965 ? 1.1 : 0.8, pin);
                 float tc = floor(s / 23.0);
                 float trench = step(0.9, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.46, abs(s - (tc + 0.5) * 23.0)));
                 diffuseColor.rgb *= 1.0 - 0.2 * trench;
