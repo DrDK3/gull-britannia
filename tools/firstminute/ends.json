@@ -1,0 +1,30 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.g.startOperation('m1'); S.g.begin('keys'); S.g.frozen = true; S.g.mission.skipTutorial(); S.run(30); 1"
+ },
+ {
+  "eval": "(() => { const m = S.g.mission; S.g.frozen = true; m.delivered = true; m.lunchDone = true; for (let i = 0; i < 900 && S.g.state.screen !== \"results\"; i++) S.g.step(1/60); S.g.frozen = false; return S.g.state.screen; })()",
+  "wait": 6000
+ },
+ {
+  "click": "button:has-text(\"On to the debrief\")",
+  "wait": 5000,
+  "shot": "fm06_debrief"
+ },
+ {
+  "click": "button:has-text(\"On to the review\")",
+  "wait": 5000,
+  "shot": "fm07_review"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m2'); g.begin('keys'); g.frozen = true; S.run(30); g.setCamera('chase'); g.frozen = false; return 1; })()",
+  "wait": 16000,
+  "shot": "fm08_m2_opening"
+ },
+ {
+  "eval": "S.hud()"
+ }
+]
