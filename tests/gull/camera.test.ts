@@ -207,6 +207,76 @@ describe('the chase camera keeps the gull (chaseCam.ts)', () => {
     expect(Math.hypot(r.eye.e - want.e, r.eye.n - want.n)).toBeGreaterThan(1);
   });
 
+  // A pole half a metre square, two metres behind a gull that looks north from (0, 0, 20): across the camera's line.
+  const open: CamProbe = { top: () => -100 };
+  const pole: CamProbe = { top: (e, n) => (Math.abs(e) <= 0.25 && n <= -1.75 && n >= -2.25 ? 100 : -100) };
+  const moved = (a: P3, b: P3) => Math.hypot(a.e - b.e, a.n - b.n, a.h - b.h);
+
+  it('does not flinch: something thin that crosses the line for a moment does not move the camera', () => {
+    const rig = new ChaseRig();
+    const target = { e: 0, n: 0, h: 20 };
+    const look = lookOf(0, 0);
+    const rest = settle(rig, target, look, open, 30).eye;
+    // A tenth of a second behind a pole (a lamp post passed in a weave): the gull is hidden, the camera stays.
+    for (let i = 0; i < 6; i++) expect(moved(rig.update({ target, look, dist: 4.2, up: 0.87, dt: 1 / 60, probe: pole }).eye, rest)).toBeLessThan(0.02);
+    for (let i = 0; i < 6; i++) expect(moved(rig.update({ target, look, dist: 4.2, up: 0.87, dt: 1 / 60, probe: open }).eye, rest)).toBeLessThan(0.02);
+    // (Before, it came in at once to 0.4 m from the gull, 3.9 m in a frame, and took a second to go out again.)
+  });
+
+  it('something thin that stays is cleared within a second, and never by a jump', () => {
+    const rig = new ChaseRig();
+    const target = { e: 0, n: 0, h: 20 };
+    const look = lookOf(0, 0);
+    let was = settle(rig, target, look, open, 30).eye;
+    let most = 0;
+    for (let i = 0; i < 60; i++) {
+      const eye = rig.update({ target, look, dist: 4.2, up: 0.87, dt: 1 / 60, probe: pole }).eye;
+      most = Math.max(most, moved(eye, was));
+      was = eye;
+    }
+    expect(most).toBeLessThan(0.6);
+    // The gull is in sight again, and the camera is not against the pole.
+    expect(clearFraction(target, { e: was.e - target.e, n: was.n - target.n, h: was.h - target.h }, pole)).toBeGreaterThan(0.97);
+    expect(moved(was, target)).toBeGreaterThan(1.5);
+  });
+
+  it('a wall is still cleared at once: the camera is never inside one', () => {
+    const rig = new ChaseRig();
+    const target = { e: 0, n: 0, h: 20 };
+    const look = lookOf(0, 0);
+    // Everything more than two metres behind the gull is a building.
+    const wall: CamProbe = { top: (_e, n) => (n <= -2 ? 100 : -100) };
+    settle(rig, target, look, open, 30);
+    const eye = rig.update({ target, look, dist: 4.2, up: 0.87, dt: 1 / 60, probe: wall }).eye;
+    expect(eye.n).toBeGreaterThan(-2);
+  });
+
+  it('weaving up the Embankment road at 4 m, past its poles and kiosks, the camera does not jump', () => {
+    const w = realTown();
+    const probe = probeOf(w);
+    const rig = new ChaseRig();
+    let was: P3 | undefined;
+    let most = 0;
+    for (let t = 0; t < 25; t += 1 / 60) {
+      const s = (t * 11.5) / 290;
+      const e = -285 - 5 * s;
+      const n = 150 + 290 * s;
+      const target = { e, n, h: Math.max(w.groundAt(e, n), w.waterLevel) + 4.3 };
+      // The gull itself past something solid (the path is a straight line, not a flight): not the camera's affair.
+      if ([[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].some(([de, dn]) => target.h < w.cellTop(e + de!, n + dn!) + 0.7)) {
+        was = undefined;
+        rig.update({ target, look: lookOf(0, -0.12), dist: 4.2, up: 0.87, dt: 1 / 60, snap: true });
+        continue;
+      }
+      const r = rig.update({ target, look: lookOf(-0.017 + 0.5 * Math.sin(t * 1.6), -0.12), dist: 4.2, up: 0.87, dt: 1 / 60, snap: !was, probe });
+      const off = { e: r.eye.e - e, n: r.eye.n - n, h: r.eye.h - target.h };
+      if (was) most = Math.max(most, moved(off, was));
+      was = off;
+    }
+    // (3.9 m in a frame before, behind a banner's pole at (−285, 225); a kiosk's wall still brings it in 1.5 m at once.)
+    expect(most).toBeLessThan(2);
+  });
+
   it('r1_07: low past the Custom House chimney, the chimney is not between the camera and the gull, nor against the lens', () => {
     const w = realTown();
     const probe = probeOf(w);

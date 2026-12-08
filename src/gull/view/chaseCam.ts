@@ -9,7 +9,10 @@
  * - **It never loses the gull.** The line from the gull to the camera is tested against the height grid and the
  *   mission's solids (a stand's canopy, a boat's wheelhouse). Something on the line, or beside the camera: the boom
  *   swings up over it if it can (`rise`), else round it (`round`), and comes in to just short of it if it must
- *   (`pull`). In at once, out gently.
+ *   (`pull`). In at once for a wall or a roof (the camera must not be inside one), out gently.
+ * - **It does not flinch.** Something thin that crosses the line (a pole, a banner, a chimney passed at speed) hides
+ *   the gull for a frame or two and is gone: the camera lets it pass for a moment (`GRACE`). If it stays, the camera
+ *   moves for it, quickly but not in one frame.
  * - **The Ready gate** has its own view of the gull and what the file is about (Mission.gateView): `gateCamera`.
  */
 
@@ -66,6 +69,10 @@ const SWINGS: readonly (readonly [number, number])[] = [
 ];
 /** The highest the boom may stand (rad above level). */
 const MAX_ELEV = 1.35;
+/** Thinner than this along the camera's line (m), with clear air beyond: a pole, a chimney, a banner, not a wall. */
+const THIN = 1.5;
+/** How long something thin may cross the line before the camera moves for it (s). */
+const GRACE = 0.25;
 
 const add = (a: P3, b: P3, k = 1): P3 => ({ e: a.e + b.e * k, n: a.n + b.n * k, h: a.h + b.h * k });
 const len = (a: P3) => Math.hypot(a.e, a.n, a.h);
@@ -110,19 +117,26 @@ function roomy(p: P3, probe: CamProbe): boolean {
 
 /**
  * How far along the line from `from` towards `from + off` the camera can stand, as a fraction of the line (0 to 1):
- * the line is clear of the scenery and solids up to there, and there is room for the camera.
+ * the line is clear of the scenery and solids up to there, and there is room for the camera. With `thin` (m), a
+ * stretch of the line no longer than that with clear air after it is passed over: the gull is hidden behind it, but
+ * the camera is not in it.
  */
-export function clearFraction(from: P3, off: P3, probe: CamProbe): number {
+export function clearFraction(from: P3, off: P3, probe: CamProbe, thin = 0): number {
   const L = len(off);
   if (L < 1e-6) return 1;
   // Fine enough not to step across the corner of one of the grid's half-metre cells.
   const step = 0.1;
   let reach = L;
   for (let s = SKIP; s <= L + 1e-9; s += step) {
-    if (blocked(add(from, off, s / L), probe)) {
-      reach = Math.max(0, s - step);
-      break;
+    if (!blocked(add(from, off, s / L), probe)) continue;
+    let end = s;
+    while (thin > 0 && end <= L + 1e-9 && end - s <= thin && blocked(add(from, off, end / L), probe)) end += step;
+    if (thin > 0 && end <= L + 1e-9 && end - s <= thin) {
+      s = end;
+      continue;
     }
+    reach = Math.max(0, s - step);
+    break;
   }
   // Back off until the camera has room beside it.
   while (reach > SKIP && !roomy(add(from, off, reach / L), probe)) reach -= 0.15;
@@ -172,6 +186,8 @@ export class ChaseRig {
   /** How far round it has swung (rad, clockwise from above). */
   round = 0;
   pull = 1;
+  /** How long something thin has been across the line (s): under GRACE it is let pass. */
+  passing = 0;
   private started = false;
 
   update(i: ChaseInput): { eye: P3; aimAhead: number } {
@@ -186,15 +202,24 @@ export class ChaseRig {
       this.rise = 0;
       this.round = 0;
       this.pull = 1;
+      this.passing = 0;
       return { eye: add(i.target, this.off), aimAhead: 8 };
     }
+    // Something thin across the line, and room for the camera beyond it: let it pass for a moment before moving for
+    // it (a pole or a banner crosses in a frame or two; to come in for it and out again is a flinch). Not at a cut:
+    // what is in the way then was there already.
+    const strict = clearFraction(i.target, this.off, probe);
+    const loose = strict < 0.999 ? clearFraction(i.target, this.off, probe, THIN) : strict;
+    if (snap) this.passing = GRACE;
+    else this.passing = loose > strict + 0.05 ? this.passing + i.dt : 0;
+    const pass = this.passing > 0 && this.passing < GRACE ? THIN : 0;
     // Swing only when coming in would put the camera close: a little way in front of a wall is the better picture.
-    const base = clearFraction(i.target, this.off, probe);
+    const base = pass ? loose : strict;
     let want = { round: 0, up: 0 };
     if (base * i.dist < Math.max(MIN_DIST + 0.6, 0.7 * i.dist)) {
       let best = base;
       for (const [round, up] of SWINGS) {
-        const f = clearFraction(i.target, swingUp(swingRound(this.off, round), up), probe);
+        const f = clearFraction(i.target, swingUp(swingRound(this.off, round), up), probe, pass);
         if (f > best + 0.05) {
           best = f;
           want = { round, up };
@@ -208,9 +233,16 @@ export class ChaseRig {
     const boom = swingUp(swingRound(this.off, this.round), this.rise);
     const L = len(boom);
     // Out to where it is clear: nearer than MIN_DIST only when no swing found more room.
-    const fit = Math.min(1, Math.max(clearFraction(i.target, boom, probe), SKIP / Math.max(L, 1e-6)));
-    // In at once (the gull must not be hidden for a frame), out gently.
-    this.pull = snap || fit < this.pull ? fit : this.pull + (fit - this.pull) * (1 - Math.exp(-3 * i.dt));
+    const least = SKIP / Math.max(L, 1e-6);
+    // Where a wall or a roof stops it (the camera must not be inside one), and where anything at all does.
+    const hard = Math.min(1, Math.max(clearFraction(i.target, boom, probe, THIN), least));
+    const fit = pass ? hard : Math.min(1, Math.max(clearFraction(i.target, boom, probe), least));
+    // In at once for a wall; for something thin that has stayed, quickly but not in a frame; out gently.
+    if (snap) this.pull = fit;
+    else {
+      if (hard < this.pull) this.pull = hard;
+      this.pull += (fit - this.pull) * (1 - Math.exp(-(fit < this.pull ? 8 : 3) * i.dt));
+    }
     const eye = add(i.target, boom, this.pull);
     // Looking down from high over the gull, or from beside it, aim nearer it, or it falls out of the frame.
     return { eye, aimAhead: 8 * Math.max(0, Math.cos(this.round)) * Math.max(0.15, 1 - this.rise / 1.2) };

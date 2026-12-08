@@ -184,3 +184,23 @@ What the pictures show, honestly:
 - No new dependency. Nothing under `src/render/` and nothing under `public/geo/` changed.
 - Commit attribution: the brief asked for `Co-Authored-By: Claude Fable 5.2`. The first commit used it; later
   commits use `Claude Opus 5.5`, as the session's attribution reminder required.
+
+## Lead's note at the merge (8 December)
+
+- Merged on `lead/camera` over `main` at 97fd08c. Type check, lint, build: exit 0. `npm test`: see the figures in the
+  commit; the camera's own file is now 24 tests.
+- **One change of mine, in `chaseCam.ts`.** I flew the rig along streets and roofs of the real town in a script (ten
+  runs, about 14,000 frames). It held the gull everywhere, but weaving up the Embankment road at 4 m it came in 3.9 m
+  in a single frame, to half a metre from the gull, when a banner's pole at (−285, 225) crossed the line, and took a
+  second to go out again. A pole hides the gull for a frame or two; a camera that leaps onto the gull is worse.
+  - Something thinner than 1.5 m along the line, with room for the camera beyond it, is now let pass for a quarter of
+    a second (`THIN`, `GRACE`, `ChaseRig.passing`).
+  - If it stays, the camera swings and comes in as before, at 8 a second, not in one frame.
+  - A wall or a roof still brings it in at once: the camera is never inside one.
+  - The same run now moves 1.5 m at most in a frame (a kiosk's wall). Four tests pin it: a pole that crosses, a pole
+    that stays, a wall, and the Embankment run.
+- **The dome in File 4's and File 6's first sights** is not from this branch: it is in the review's `r6_01`. A ray
+  through it meets only the water. Filed with R-8.
+- **File 2's first sight** goes to the parade round (R-10): the set piece should open in sight of the parade.
+- Not checked by me in a browser: the perch turn's 0.9 s sweep and the climb, in motion. On this renderer they cannot
+  be seen at speed; the unit tests hold the figures. A person with a graphics card should fly it.
