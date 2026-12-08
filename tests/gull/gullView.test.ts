@@ -36,8 +36,11 @@ const meshes = (o: THREE.Object3D) => {
 };
 
 describe('the gull as drawn', () => {
-  it('is one mesh, and sixteen others are one more', () => {
-    expect(meshes(new GullModel().root)).toBe(1);
+  it('is one mesh (and its contact shadow), and sixteen others are one more', () => {
+    // The player's gull has one more: the soft shadow under it, which reads it against a pale roof or the river.
+    const hero = new GullModel().root;
+    expect(meshes(hero)).toBe(2);
+    expect(hero.getObjectByName('player-gull-contact')).toBeDefined();
     expect(meshes(new GullFlock(16).mesh)).toBe(1);
   });
 

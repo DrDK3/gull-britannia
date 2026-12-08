@@ -294,6 +294,12 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly watchers: { step(dt: number): void }[] = [];
   /** A clock from the fiction, if the mission has one: the HUD may show `deadlineLeft`. */
   deadline: Deadline | undefined;
+  /**
+   * The first sight of the file, at its Ready gate (before the player takes control): the camera stands `dist` metres
+   * behind the gull and `up` above it, looking towards `toward` and `pitchDeg` below level, so the gull and what the
+   * file is about are both in the picture. Without one the chase camera is used, as in play.
+   */
+  gateView: { toward: { e: number; n: number }; dist: number; up: number; pitchDeg: number } | undefined;
   /** The most a payload can earn in this operation (scoring.ts). */
   ordnanceCap = ORDNANCE_CAP;
   poops: Poop[] = [];
@@ -392,6 +398,14 @@ export abstract class Mission implements GullHost, GuardHost {
   /** A covered item had its weight knocked off. */
   protected onItemUncovered(it: Item): void {
     this.director?.onItemUncovered?.(it);
+  }
+
+  /**
+   * The file's flying lessons are still on (File 1, until the gull is on the station roof): the HUD shows only what a
+   * lesson needs, and any clock waits for them to end. No other file has them.
+   */
+  inLessons(): boolean {
+    return false;
   }
 
   /** Seconds until the mission's clock runs out, or undefined if it has none. */
@@ -509,8 +523,35 @@ export abstract class Mission implements GullHost, GuardHost {
     if (o) o.target = target;
   }
 
-  /** Where the first active, non-optional objective with a target is (for the HUD marker). */
+  /**
+   * The order that takes what is in the bill where it goes: with one of the operation's own things carried (papers, a
+   * wheel, a film), the active, non-optional order whose marker stands on a drop that will take it. Undefined when the
+   * bill holds nothing of the kind, or no order leads to such a drop (the marker then follows the orders as listed).
+   */
+  carriedOrder(): Objective | undefined {
+    const it = this.beak;
+    if (!it?.isMission) return undefined;
+    for (const o of this.objectives) {
+      if (o.state !== 'active' || o.optional || !o.target) continue;
+      const t = typeof o.target === 'function' ? o.target() : o.target;
+      if (t && this.drops.some((d) => this.accepts(d, it) && dist(d.pos, t) < d.radius + 1)) return o;
+    }
+    return undefined;
+  }
+
+  /** The order to act on now (the HUD's highlighted order): what is in the bill first, then the orders as listed. */
+  currentOrder(): Objective | undefined {
+    return this.carriedOrder() ?? this.objectives.find((o) => o.state === 'active' && !o.optional);
+  }
+
+  /**
+   * Where the HUD's marker stands: where the thing in the bill goes, if it is the operation's; otherwise the first
+   * active, non-optional objective with a target.
+   */
   currentTarget(): V3 | undefined {
+    const carried = this.carriedOrder()?.target;
+    const to = typeof carried === 'function' ? carried() : carried;
+    if (to) return to;
     for (const o of this.objectives) {
       if (o.state !== 'active' || o.optional || !o.target) continue;
       const t = typeof o.target === 'function' ? o.target() : o.target;

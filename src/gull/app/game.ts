@@ -96,6 +96,13 @@ export interface HudState {
   distance?: number;
   /** The marker's direction when it is off screen (rad, 0 = up, clockwise). */
   offscreen?: number;
+  /**
+   * File 1's flying lessons are on (Mission.inLessons): a quiet first minute, with only the prompt and Mother, and the
+   * orders once the gull is up. The other plates come in when the lessons end. Undefined: the whole HUD.
+   */
+  lessons?: { orders: boolean };
+  /** Name the radio's own keys under the line: for its first lines once the whole HUD is up. */
+  radioHelp: boolean;
   /** "Just a gull": how the gull looks to whoever thinks worst of it. The level in words, the main reason, 0 to 1. */
   conspicuous: { level: string; reason: string; value: number };
   /** The garrison's alert ladder: the rung (0 calm to 3 alarmed), its name, and how far up that rung (0 to 1). */
@@ -117,6 +124,9 @@ export interface HudState {
   /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
   place?: { id: string; name: string; town?: string };
 }
+
+/** Within this of its target (m) the objective's marker is not drawn: the prompt and the people take over. */
+export const MARKER_NEAR = 6;
 
 /** The wind mark is shown above this (knots), and always in free flight. */
 export const WIND_MARK_KN = 6;
@@ -172,7 +182,8 @@ export interface GameState {
   /** Where and when the operation is set, as its dossier heads it: shown again at the Ready gate, over the town itself. */
   dateline?: string;
   briefing?: Briefing;
-  objectives: { id: string; text: string; state: string; optional: boolean }[];
+  /** The orders on the list; `current` marks the one to act on now (Mission.currentOrder). */
+  objectives: { id: string; text: string; state: string; optional: boolean; current?: boolean }[];
   score: number;
   tension: number;
   /** What the message bus has on show: radio, prompt, change of orders, toasts, alert or banner. */
@@ -320,6 +331,11 @@ export class GullGame {
   private pointer?: { x: number; y: number };
   /** HUD elements pinned to things in the world (guards' labels, speech, ON TARGET): the UI registers them here. */
   private readonly anchors = new Map<string, HTMLElement>();
+  /**
+   * How many radio lines had been said when the whole HUD came up in this operation (at once, or at the end of File 1's
+   * lessons): the radio's own keys are named for the line then on show and the one after it.
+   */
+  private radioFrom: number | undefined;
 
   constructor() {
     this.st = {
@@ -336,7 +352,7 @@ export class GullGame {
       debug: this.flags.debug,
       camera: 'chase',
       cameraLabel: CAMERA_LABEL.chase,
-      hud: { speedKmh: 0, height: 0, altitude: 0, mode: '', payload: 3, maxPayload: 3, heading: 0, ...NO_STEALTH, noticers: [] },
+      hud: { speedKmh: 0, height: 0, altitude: 0, mode: '', payload: 3, maxPayload: 3, heading: 0, ...NO_STEALTH, noticers: [], radioHelp: false },
       settings: this.settings,
       fps: 0,
       objectives: [],
@@ -610,7 +626,8 @@ export class GullGame {
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
-    this.orderId = m.objectives.find((o) => o.state === 'active' && !o.optional)?.id ?? '';
+    this.orderId = m.currentOrder()?.id ?? '';
+    this.radioFrom = undefined;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -1248,7 +1265,8 @@ export class GullGame {
       if (o.state === 'done') this.messages.objective(tokenise(o.text), 'done');
       else if (o.state === 'failed') this.messages.objective(tokenise(o.text), 'failed');
     }
-    const cur = m.objectives.find((o) => o.state === 'active' && !o.optional);
+    // The order to act on: what is in the bill first (Mission.currentOrder), then the orders as listed.
+    const cur = m.currentOrder();
     const id = cur?.id ?? '';
     if (id !== this.orderId) {
       this.orderId = id;
@@ -1277,6 +1295,12 @@ export class GullGame {
       walking: g.mode === Mode.Ground && Math.hypot(g.vel.e, g.vel.n) > 0.3,
       tumbling: g.mode === Mode.Tumble,
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
+      // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
+      gate: (() => {
+        const v = this.mission!.gateView;
+        if (!v || this.started || this.st.gate !== 'ready') return undefined;
+        return { yaw: Math.atan2(v.toward.e - g.pos.e, v.toward.n - g.pos.n), pitch: (v.pitchDeg * Math.PI) / 180, dist: v.dist, up: v.up };
+      })(),
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
       room: (() => {
         const w = this.world;
@@ -1312,6 +1336,8 @@ export class GullGame {
       const floating = g.mode === Mode.Water;
       const at = v.toScene(pose.e, pose.n, grounded ? pose.h - 0.13 : floating ? wl + 0.06 : pose.h);
       const flatSpeed = Math.hypot(g.vel.e, g.vel.n);
+      // The surface under the gull, for its soft contact shadow (roof, ground or water, in the scene's frame).
+      this.model.setGround(Math.max(world.cellTop(pose.e, pose.n), wl) - wl);
       this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.flapping, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
@@ -1433,11 +1459,61 @@ export class GullGame {
       const p = this.dropRing.position;
       place('drop', this.dropRing.visible && this.dropOnTarget ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
     }
+    const marker = this.anchors.get('marker');
+    if (marker) this.placeMarker(m, marker, view, taken);
     for (const id of this.anchorOrder) {
       const guard = m.guards.find((x) => x.id === id);
       const other = guard ? undefined : (m.npcs.find((x) => x.id === id) ?? m.marchers.find((x) => x.id === id));
       place(id, guard ? mv?.headOf(guard, alpha, 2.3) : other ? mv?.headOf(other, alpha, 2.1) : undefined);
     }
+  }
+
+  /**
+   * The objective's marker (fresh-eyes review, rank 1): a pin standing over the target with its distance on a plate,
+   * where the target is on screen; at the edge of the screen, an arrow the way to it with the distance, where it is
+   * not. The pin is where the target is, even under a fixed plate (which then hides it); the edge mark keeps clear of
+   * the fixed plates. People's labels keep clear of either. Hidden within MARKER_NEAR of the target, where the prompt
+   * and the people take over.
+   */
+  private placeMarker(m: Mission, el: HTMLElement, view: { w: number; h: number }, taken: Box[]): void {
+    const t = m.running ? m.currentTarget() : undefined;
+    const g = m.gull;
+    const d = t ? Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h) : 0;
+    const bw = el.offsetWidth;
+    const bh = el.offsetHeight;
+    if (!t || d < MARKER_NEAR || bw <= 0) {
+      el.style.visibility = 'hidden';
+      return;
+    }
+    const s = this.view!.screenOf(t.e, t.n, t.h + 1);
+    const on = !s.behind && Math.abs(s.x) <= 0.95 && Math.abs(s.y) <= 0.92;
+    let box: Box | undefined;
+    if (on) {
+      // The pin's point on the target: the box stands on it.
+      const x = (s.x * 0.5 + 0.5) * view.w;
+      const y = (0.5 - s.y * 0.5) * view.h;
+      box = { x: Math.max(4, Math.min(view.w - 4 - bw, x - bw / 2)), y: Math.max(4, Math.min(view.h - 4 - bh, y - bh)), w: bw, h: bh };
+    } else {
+      // The way to it, from the middle of the screen out to the edge (0 up, clockwise).
+      const a = s.behind ? Math.atan2(-s.x, -Math.abs(s.y) - 1) : Math.atan2(s.x, s.y);
+      const dx = Math.sin(a);
+      const dy = -Math.cos(a);
+      const rx = view.w / 2 - 12 - bw / 2;
+      const ry = view.h / 2 - 12 - bh / 2;
+      const k = Math.min(rx / Math.max(1e-6, Math.abs(dx)), ry / Math.max(1e-6, Math.abs(dy)));
+      box = placeBox({ x: view.w / 2 + dx * k - bw / 2, y: view.h / 2 + dy * k - bh / 2, w: bw, h: bh }, taken, view, 6, 400);
+      const arrow = el.querySelector<HTMLElement>('.gb-marker-arrow');
+      if (arrow) arrow.style.transform = `rotate(${a.toFixed(3)}rad)`;
+    }
+    const mode = on ? 'pin' : 'edge';
+    if (el.dataset.mode !== mode) el.dataset.mode = mode;
+    if (!box) {
+      el.style.visibility = 'hidden';
+      return;
+    }
+    taken.push(box);
+    el.style.visibility = 'visible';
+    el.style.transform = `translate3d(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px, 0)`;
   }
 
   private publishHud(m: Mission): void {
@@ -1517,6 +1593,13 @@ export class GullGame {
     // The one prompt on show is the coach's choice: a lesson, a reminder, or the mission's own prompt.
     this.messages.setPrompt(this.st.gate === 'flying' ? this.coach?.prompt() : undefined);
     this.messages.step(0);
+    // File 1's flying lessons: only what the lesson needs (the prompt and Mother; the orders once airborne). The rest
+    // comes in as they end: the gull's status, the wind and the courier's clock, which starts then (m1watch.ts).
+    const lessons = m.inLessons() ? { orders: m.objectiveState('takeoff') === 'done' } : undefined;
+    const radioSaid = this.messages.log.reduce((n, l) => n + (l.kind === 'radio' ? 1 : 0), 0);
+    if (!lessons && this.radioFrom === undefined) this.radioFrom = Math.max(0, radioSaid - 1);
+    const radioHelp = this.radioFrom !== undefined && radioSaid - this.radioFrom <= 2;
+    const order = m.currentOrder();
     this.publish({
       hud: {
         speedKmh: g.speed() * 3.6,
@@ -1538,8 +1621,10 @@ export class GullGame {
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },
+        lessons,
+        radioHelp,
       },
-      objectives: m.objectives.filter((o) => o.state !== 'hidden').map((o) => ({ id: o.id, text: tokenise(o.text), state: o.state, optional: o.optional })),
+      objectives: m.objectives.filter((o) => o.state !== 'hidden').map((o) => ({ id: o.id, text: tokenise(o.text), state: o.state, optional: o.optional, current: o === order })),
       score: m.liveScore(),
       tension: m.tension,
       overlays,

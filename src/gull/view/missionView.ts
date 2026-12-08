@@ -1,6 +1,7 @@
 /**
  * Draws a mission (src/gull/game/mission.ts) in the 3D scene: its props, items, guards and other people, the guards'
- * vision cones once tagged, falling poop, thrown caps, splats, and markers for the objective and highlighted perches.
+ * vision cones once tagged, falling poop, thrown caps, splats, and rings on highlighted perches (the objective's marker
+ * is the HUD's).
  * Rebuilt for each mission; `sync` runs every frame.
  */
 import * as THREE from 'three';
@@ -622,7 +623,6 @@ export class MissionView {
 
   private readonly systemQuiet = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private splatNext = 0;
-  private readonly marker: THREE.Mesh;
   private readonly perchRings: THREE.Mesh[] = [];
   private readonly poopGeo = new THREE.SphereGeometry(0.07, 8, 4);
   private readonly capGeo: THREE.Object3D;
@@ -756,10 +756,7 @@ export class MissionView {
     add(cap, new THREE.CylinderGeometry(0.17, 0.13, 0.07, 12), M(0x6f6b45));
     add(cap, new THREE.CylinderGeometry(0.135, 0.135, 0.04, 12), MAT.red, 0, -0.045);
     this.capGeo = cap;
-    this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.8, depthTest: false }));
-    this.marker.renderOrder = 9;
-    this.marker.scale.y = 1.6;
-    this.group.add(this.marker);
+    // (The objective's marker is the HUD's now: a pin with its distance, on screen or at the edge. Hud.tsx, game.ts.)
     for (let i = 0; i < 4; i++) {
       const r = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 24), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
       r.rotation.x = -Math.PI / 2;
@@ -1177,18 +1174,7 @@ export class MissionView {
     // The splat mesh is in metres above datum; the scene's zero is the water.
     this.splatHolder.position.y = this.toScene(0, 0, 0, v).y;
     this.mudHolder.position.y = this.splatHolder.position.y;
-    // The objective's marker and highlighted perches.
-    const target = m.running ? m.currentTarget() : undefined;
-    this.marker.visible = !!target;
-    if (target) {
-      this.toScene(target.e, target.n, target.h + 2.2 + Math.sin(this.t * 2.5) * 0.25, this.marker.position);
-      this.marker.rotation.y = this.t * 1.5;
-      const d = camera.position.distanceTo(this.marker.position);
-      const k = Math.max(0.35, d / 30);
-      this.marker.scale.set(k, k * 1.6, k);
-      this.marker.visible = d > 6;
-      (this.marker.material as THREE.MeshBasicMaterial).opacity = Math.min(0.8, (d - 6) / 20 + 0.25);
-    }
+    // Highlighted perches. (The objective's marker is drawn by the HUD.)
     if (this.paradeLines) this.paradeLines.position.y = this.splatHolder.position.y;
     this.wingBox?.sync(alpha, this.showWingBox && m.running, this.toScene);
     const hl = m.perches.filter((p) => p.highlight);
