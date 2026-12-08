@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { ROAD_WIDTH, type RoadsData } from '../population';
-import { ROAD_STYLE } from '../roads';
+import type { RoadsData } from '../population';
+import { ROAD_STYLE, roadWidth } from '../roads';
 import { GROUND_GRID } from './areas';
 import type { Pt, Ring } from './mask';
 import { groundMaskFromData, type GroundData } from './source';
@@ -52,7 +52,8 @@ export function startTownGround(o: TownGroundInput): void {
     quays: o.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as Pt), top: q.top })),
     roads: (o.roads?.roads ?? [])
       .filter((r) => r.c !== 'f' && r.c !== 'w' && r.c !== 'x' && r.l.length >= 2)
-      .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as Pt), half: (ROAD_WIDTH[r.c] ?? 3) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),
+      // Gull Britannia (roads): each street at its drawn width (roads.ts STREET_WIDTH).
+      .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as Pt), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),
     town: o.town && { spec: o.town.spec, values: Float32Array.from(o.town.values) },
     drape: o.drape && { spec: o.drape.spec, pixels: Uint8ClampedArray.from(o.drape.pixels) },
   };

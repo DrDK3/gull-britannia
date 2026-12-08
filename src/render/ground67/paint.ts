@@ -52,7 +52,9 @@ if (uGroundBox.z > 0.0) {
       // Courses run along the waterfront: north on the Dartmouth side, north-east along Kingswear's wharf.
       float ang = gp.x > -120.0 ? 0.62 : 0.0;
       vec2 q = vec2(gp.x * cos(ang) - gp.y * sin(ang), gp.x * sin(ang) + gp.y * cos(ang));
-      vec3 tarC = vec3(0.275, 0.258, 0.236);
+      // Gull Britannia (roads): a little paler, to meet the roads' weathered tar (src/render/roads.ts ASPHALT, about 0.09
+      // linear): times the terrain's colour (0.254) this is about 0.09.
+      vec3 tarC = vec3(0.355, 0.335, 0.307);
       vec3 settsC = vec3(0.46, 0.445, 0.42);
       vec3 flagC = vec3(0.74, 0.715, 0.67);
       float cind = step(-120.0, gp.x);
