@@ -327,8 +327,10 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
         if (r() > keep * 0.17) continue;
         const c = pointAt(line, s);
         const side = r() < 0.5 ? 1 : -1;
-        // The middle of the pavement, beyond the kerb.
-        const half = line.half + 0.8;
+        // On the pavement beyond the kerb: its middle where there is room, nearer the kerb or the wall where it is narrow
+        // (Duke Street, under the Butterwalk).
+        const half = [0.8, 0.6, 1.1, 1.5, 2].map((x) => line.half + x).find((h) => o.standAt(c.e - c.dn * side * h, c.n + c.de * side * h, 0.35) !== undefined);
+        if (half === undefined) continue;
         const e = c.e - c.dn * side * half;
         const n = c.n + c.de * side * half;
         const along = Math.atan2(c.de, c.dn);
