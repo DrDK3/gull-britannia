@@ -1,0 +1,58 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.live = (n) => { const g = S.g; g.frozen = true; for (let i = 0; i < n; i++) { g.step(1/60); g.renderFrame(1/60); } return 1; }; 1"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m1'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: -325, n: 62.5, h: 15.3 }, 0, -0.1); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(0), n: Math.cos(0), h: 0 }; m.gull.vel = { e: 11 * Math.sin(0), n: 11 * Math.cos(0), h: 0 }; g.setCamera('chase'); return 1; })()"
+ },
+ {
+  "eval": "S.live(20)",
+  "wait": 6000,
+  "shot": "c1_chimney"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('free', 'breeze'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const w = S.g.mission.world; const e = -300, n = 930, yaw = Math.atan2(-180 - e, 1020 - n); return (() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: e, n: n, h: Math.max(w.groundAt(e, n), w.waterLevel) + 18 }, yaw, -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11 * Math.sin(yaw), n: 11 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); return 1; })(); })()"
+ },
+ {
+  "eval": "S.live(20)",
+  "wait": 6000,
+  "shot": "c2_higher_ferry_air"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m1'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; m.gull.spawn({ e: -300, n: 330, h: 20 }, 0, 0.35); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(0), n: Math.cos(0), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(0), n: 11.5 * Math.cos(0), h: 0 }; g.setCamera('chase'); return 1; })()"
+ },
+ {
+  "down": "Space"
+ },
+ {
+  "eval": "S.live(70)"
+ },
+ {
+  "eval": "(() => { const g = S.g.mission.gull; return [g.pos.h.toFixed(1), g.vel.h.toFixed(1)]; })()",
+  "wait": 4000,
+  "shot": "c3_climb"
+ },
+ {
+  "up": "Space"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.startOperation('m2'); g.begin('keys'); g.frozen = true; g.mission.skipTutorial && g.mission.skipTutorial(); S.run(30); return 1; })()"
+ },
+ {
+  "eval": "(() => { const m = S.g.mission; const d = m.document.pos; const P = { e: d.e - 3.2, n: d.n - 1.2, h: d.h + 0.9 }; const yaw = Math.atan2(d.e - P.e, d.n - P.n); const pitch = Math.atan2(d.h - P.h, Math.hypot(d.e - P.e, d.n - P.n)); for (let i = 0; i < 60; i++) { m.gull.spawn(P, yaw, pitch); m.gull.setMode(1); m.gull.airSpeed = 1.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 1.5 * Math.sin(yaw), n: 1.5 * Math.cos(yaw), h: 0 }; S.g.step(1/60); S.g.renderFrame(1/60); } return [P.e, P.n, P.h]; })()",
+  "wait": 6000,
+  "shot": "c4_lectern"
+ }
+]

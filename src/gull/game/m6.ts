@@ -256,8 +256,9 @@ export class Mission6 extends Mission {
     {
       id: 'low',
       optional: true,
-      when: (m) => m.gull.isAirborne() && m.elapsed < 90,
-      text: 'After dark, fly low. Against the water you are nothing; against the sky you are regarded.',
+      // (Not above 40 m, where Mother says as much herself: story/reactive.ts, night_high.)
+      when: (m) => m.gull.isAirborne() && m.elapsed < 90 && m.gull.pos.h - m.world.waterLevel < 40,
+      text: 'After dark, fly low: a gull high over the roofs is looked at.',
       done: (_m, s) => s.shown > 9,
     },
     {
@@ -306,6 +307,26 @@ export class Mission6 extends Mission {
     this.skyRate = M6_SKY_RATE;
   }
 
+  /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+  protected override perchLooks(): Record<string, V3 | undefined> {
+    // The Colonel's French window (the perch is beside it, out of his sight: his head is watched through the glass).
+    const win = PAV.at(PAV_PLAN.body.a1 + 0.2, (PAV_PLAN.window.c0 + PAV_PLAN.window.c1) / 2);
+    return {
+      window: v3(win.e, win.n, PAV_FLOOR + 1.3),
+      voronova: this.chestOf('voronova'),
+      'pavilion:roof': this.chestOf('orderly'),
+      pontoon: this.chestOf('corporal'),
+      // Mr Pinhay at the winch, under the parapet: the way to him, level with the parapet, the chain beyond.
+      castle: (() => {
+        const p = this.chestOf('pinhay');
+        return p && v3(p.e, p.n, 21.5);
+      })(),
+      // The boom across the mouth.
+      petrox: this.propAt('boom', 1),
+      'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
+    };
+  }
+
   protected setup(): void {
     this.id = 'm6';
     this.alarmedBeat = 'm6.alarmed';
@@ -330,6 +351,9 @@ export class Mission6 extends Mission {
     const roof = W.highestNear(M6.hotel.e, M6.hotel.n, 1.5);
     const toCollege = Math.atan2(M6.pavilion.e - roof.e, M6.pavilion.n - roof.n);
     this.spawnGull(v3(roof.e + 0.8, roof.n - 0.6, roof.h + RADIUS + 0.03), toCollege);
+    // The first sight: over the gull to the lamps of the ferry pontoon, where Borovsky queues for the last ferry, and the
+    // river at night, under the Ready card. (The College is behind the hill from here.)
+    this.gateView = { toward: { e: -250, n: 352 }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
     this.addPerch('nest', roof, 'The nest, the Royal Castle Hotel', 'Home. The Wing roost here: {signal} and they follow.');
     const wingNames = ['Gristle', 'Old Nelson', 'Wing 3', 'Wing 4'];
     const slots = [
