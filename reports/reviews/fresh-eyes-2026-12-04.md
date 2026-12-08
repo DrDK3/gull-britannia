@@ -27,7 +27,7 @@ Sizes: S under a day, M a few days, L a week or more. Backlog numbers are cited 
 | # | Picture | Where | What is wrong | Why a stranger minds | Kind | Suggestion | Size |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `r1_05_prompt1_takeoff`, `r1_06_prompt2_steer` | File 1, the first 30 s | Seven plates at the first second (status, wind, courier clock, orders, prompt, radio, V/L hints). The ten-minute courier clock runs from the nest, through the flying lessons. "Face the yellow marker": the marker is a yellow diamond about 10 px high with no label. The gull, seen from above and behind, is pale on pale walls and all but vanishes | It looks like a cockpit before they can fly, a clock is ticking at them, and they cannot see either the thing they are told to face or themselves | Onboarding | Until the station roof: only the prompt and Mother. Start the courier clock at `m1.perched`. A marker three times the size with its distance beside it. A dark rim or soft shadow on the gull in the chase camera | S–M |
-| 2 | `r7_01_embankment_bandstand_ground`, `h2_03_bayards_cove_ground-high`, `r3_06_butterwalk_air` | Everywhere, free flight most of all | A June Saturday with deckchairs, bandstand, bunting and period cars, and almost no one: two pedestrians in eighteen town views. `src/render/population.ts` spreads 320 walkers (120 on the lower preset) over both towns' entire road network | A town without people reads as a model, not as 1967 Dartmouth; it also undercuts "to them you are just a gull" | Graphics, period, story in play | Concentrate people where a gull would be: the Embankment, the Quay, Duke Street, Bayard's Cove, the ferry queues, Kingswear's front. Sitters in the deckchairs, queues at the river boats, children, a dog. Three times today's count in those places | M |
+| 2 | `r7_01_embankment_bandstand_ground`, `h2_03_bayards_cove_ground-high`, `r3_06_butterwalk_air` | Everywhere, free flight most of all | A June Saturday with deckchairs, bandstand, bunting and period cars, and almost no one: three townspeople (one on the ferry) in about twenty town views. `src/render/population.ts` spreads 320 walkers (120 on the lower preset) over both towns' entire road network | A town without people reads as a model, not as 1967 Dartmouth; it also undercuts "to them you are just a gull" | Graphics, period, story in play | Concentrate people where a gull would be: the Embankment, the Quay, Duke Street, Bayard's Cove, the ferry queues, Kingswear's front. Sitters in the deckchairs, queues at the river boats, children, a dog. Three times today's count in those places | M |
 | 3 | `r5_04_m3_low_tide_ledge`, `r2_02_gutter_sentry`, `r6_02_m5_opening`, `h2_02_boatfloat_air-high` | Quays, mud, roads, roofs | Ground near the eye is flat, even grey: the quay at Bayard's Cove from the gutter, the mud at low tide, the wide roads. Roofs in the foreground crawl with a fine noisy check (worst at dusk and night, `r6_04`), carry round pale blotches like spotlights, and chimneys are plain orange boxes | Roofs and quays are where the gull stands, so these fill the lower half of most frames | Graphics | Fade the roof courses to their mean colour where they get smaller than a pixel (the facade shader already uses `fwidth`); a broader, quieter weathering; setts that read at 20 m; sheen, puddles, weed and chains on the mud; caps and pots on stacks | M |
 | 4 | Numbers below | Flight, all files | Let go and the gull slows to 26 km/h, just above its stall (22 km/h), and sinks. Speed and height are on two flap keys (W, Space) while the mouse looks; 17 keys in play. 180° takes 2.2 s. A stall costs 9 m | Arcade players expect to cruise hands off and turn briskly; this feels like work and ends in tumbles near roofs (the scripted player tumbled twice on the real town, never on the stand-in) | Flight | An "Easy flight" default: hands off holds the HUD's 13 m/s and level flight; one flap key; quicker turn at cruise; the present model as "Real gull" in settings | M |
 | 5 | `r2_02_gutter_sentry`, `r6_01_m4_dusk_opening`, `r1_07_prompt3_flap`, `r4_06_higher_ferry_air` | Perches and openings | The camera on a perch looks the gull's way, not at what the perch is for: on the Custom House gutter ("right above the table") neither Borovsky nor the table is in frame. File 4's opening does not show S-197. The chase camera, against roofs, fills the frame with a chimney slab (`r1_07`) or loses the gull altogether (`r4_06`) | The key moments happen off screen; the player turns about hunting for the scene | Graphics, gameplay | Each perch gets a look direction at its subject; each file opens with a 3 s establishing view of its objective (skippable); pull the camera in front of a near wall rather than through it, and never lose the gull | S each |
@@ -41,6 +41,75 @@ Sizes: S under a day, M a few days, L a week or more. Backlog numbers are cited 
 | 13 | `r3_03_boatfloat_ground`, `r5_01b_van_in_roof_crop`, `h2_03_bayards_cove_ground-high` | At the gull's eye | A bicycle with bare ten-sided wheels; a tree that is a trunk and a few big flat leaves; a red van that appears to sit in a roof's eaves; the first-person bill a smooth yellow cone filling the bottom of the frame | The gull walks and stands at kerb height; this is where crude geometry shows | Graphics | A close-range pass on props within 5 m of perches and walking spots; a smaller, shaded bill (or none, with a setting) | M |
 | 14 | `r1_04_ready_gate`, `h1_04_table_chase-high` | The interface; the cast | Menus are cream typewriter paper; the Ready gate and HUD are a dark modern sans-serif plate. The people are smooth vinyl toys with mitten hands; the town is textured and semi-real | Two looks in each frame makes it read as assembled rather than designed | Interface, graphics | One period HUD style (the dossier's paper and type on solid plates at 4.5:1); either more texture and detail on the cast or less noise on the town | M |
 | 15 | `r1_02_title`, `r2_06_debrief`, `r2_07_review` | Title and end sheets at 960×540 | The title card is cut off: Free flight, Form 7G, Controls and Settings below the fold; five locked files in grey at 3.9:1. The debrief offers "On to the review" and "Skip to the review", which do the same (`EndOfFile.tsx`, `onward()`). The review's four buttons wrap and cover all but two score lines | Small, but the first and last screens should be faultless | Interface | Collapse the locked files to one line; drop the duplicate button; a two-column foot on the review | S |
+
+## What is good, in one paragraph
+
+The writing: the briefings, the intercepted report with Lt Voronova's minute, the debrief and the Committee's remarks
+are funny, period and short. Floating bridge No. 7 in File 5's mist, the Royal Castle Hotel's gilt lettering, the
+"H.M. CUSTOMS AND EXCISE" board, the "FISH AND CHIPS" fascia, TV aerials and red pots, the parked period cars, the
+lit windows of File 6, and Southtown seen from the water (`r4_01`) all say Dartmouth. The stealth read at the table
+(`h1_04`) is clear. Radio lines all keep under 140 characters.
+
+## Period check
+
+Five things in the pictures that do not say "1967" or "Dartmouth":
+
+1. Wide carriageways with dashed centre lines and, at the Higher Ferry, big white arrows and hatching in queue lanes
+   (`r2_01`, `r4_06`).
+2. The lane at Bayard's Cove in asphalt with a white centre line (`h1_03`); the cove's quays and lanes were setts.
+3. A row of identical pale three-storey blocks with a white hatchback beside them, west of the Embankment (`r2_01`):
+   they read as later flats and a later car (inferred from the shape at this size).
+4. The quays and the mud as blank, even grey planes (`r2_02`, `r5_04`): no setts, granite edges, bollards, chains,
+   weed, nets, crab pots or boats on their sides.
+5. The dark modern sans-serif HUD and Ready gate (`r1_04`, `r1_05`), against the dossier's typewriter paper.
+
+Five things missing that would say it:
+
+1. People in 1960s summer dress in numbers: holidaymakers on the Embankment, sitters in the deckchairs, a queue at the
+   river boats' pontoon under a hand-lettered "Totnes" board (`r7_01` shows the empty chairs).
+2. The Dartmouth Training Squadron: a grey frigate moored mid-river with the College's picket boats and whalers about
+   it. Nothing naval is on the water in any picture, and nothing in `src` models it.
+3. The Butterwalk as people know it: the 1635 timber front over its granite colonnade, readable from the pavement of
+   Duke Street (`r3_05` shows no colonnade).
+4. Enamel advertising and shop signs at eye height on Duke Street and Foss Street (tea, tobacco, ice cream, a garage's
+   petrol pumps); today they are few and mostly fascia lettering.
+5. A Brixham trawler or Dart crabbers alongside at Bayard's Cove with their gear on the quay: nets, pots, fish boxes.
+
+## What the earlier reviews asked for that is still not done
+
+From `research_notes/Game foundation review/` (design, engine, UX). Much was delivered: the input layer and tokens,
+the Ready gate, the message bus and radio log, plates, the alert ladder and Compromised, ambient gulls and "just a
+gull", the long call and kiting, the end-of-file sequence, Form 7G, assists, gamepad, baked collision, CI.
+
+| Asked for | Where | State today |
+| --- | --- | --- |
+| Opportunities: sugar, the Brixham Lass's line, cap in the river, the mob (File 1); samovar, banner, paperweight, band, hat (File 2) | Design C1, C2; F3.2 | The baker's shout is built. Sugar, samovar and banner are written but not built (`BEATS_NOT_YET`); the rest not started. File 2 is still one route (backlog M2-5) |
+| The exfil beat with the skipper: the hand and the mackerel | Design F4.3, top 15 #7 | Not built; the debrief describes it anyway |
+| Gull verbs Swoop, Drop, Tug, Hitch, Loaf | Design B, top 15 #12 | Not built (`reports/agents/flight.md`) |
+| Glance without steering | Design F1.3 | Not built: looking is steering |
+| Navigation: compass ribbon, notebook map, landmark labels | UX H-7, H-8, top 15 #7 | An edge arrow and the place name on the HUD; no map, no compass ribbon. Mother's directions ("south along the river, past the ferry slip") assume a compass |
+| Characters on SailSim's instancing, about 2,000 draw calls in File 2 | Engine R1 | Still open (backlog P-2) |
+| Recorded gull calls and ambience | Engine S3 | All sound is still synthesised (not heard in this review) |
+| Water contact and particles | Engine V4 | No contact foam at hulls or walls in any picture |
+| Cold open on first launch | Design A1 | None: the title card is the first thing |
+| The first ten minutes: one verb per beat, poop practised on the way | Design §6, top 15 #8 | Lessons are one at a time, but poop, eat, brake and dive are never prompted in File 1, and the tea route needs poop |
+| Seen on a real graphics card | Engine R2; backlog E-23 | Still not; every picture here is software rendered |
+
+## Broken outright
+
+- Terrain pushing through the North Embankment beside the Boat Float's arch, about (−255, 420), on both presets
+  (`r3_02b_embankment_crop`, `h2_01`).
+- At (60, 70), named "Kingswear Station" by the HUD, large dark triangles across the road and pavement (`r7_03`):
+  broken-looking; cause not identified from the picture.
+- A red van appearing to sit in the eaves of a roof by St Saviour's at File 2's opening (`r5_01b`).
+- The debrief's duplicate button ("On to the review" and "Skip to the review" do the same), `EndOfFile.tsx`.
+- File 1's marker points to lunch while the dispatch is in the bill (`Mission.currentTarget()` order).
+- Contrast: the locked files on the title card measure 3.9:1 (text 124,120,110 on 246,240,226); disabled, so exempt
+  under WCAG, but they carry the only explanation of why the file is shut.
+- No crash, no page error and no shader warning in any of the ten browser runs (each log grepped for
+  `not valid|Shader Error|useProgram`: none).
+- Stale notes, harmless to the player: fourteen radio lines in `story/m1.ts` and `story/m2.ts` say "Not yet wired"
+  and are wired.
 
 ## Notes as gathered
 
