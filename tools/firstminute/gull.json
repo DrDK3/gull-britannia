@@ -1,0 +1,23 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "S.g.startOperation('m1'); S.g.begin('keys'); S.g.frozen = true; S.g.mission.skipTutorial(); S.run(30); 1"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const top = w.cellTop(-396, 346); const hh = Math.max(top, w.waterLevel) + 0.35; m.gull.spawn({ e: -396, n: 346, h: hh }, 2.356194490192345, -0.35);  g.setCamera('chase'); S.run(40); g.frozen = false; return [+hh.toFixed(1), m.gull.mode]; })()",
+  "wait": 14000,
+  "shot": "fm09_gull_slate"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const top = w.groundAt(-262, 300); const hh = Math.max(top, w.waterLevel) + 9; m.gull.spawn({ e: -262, n: 300, h: hh }, 3.141592653589793, -0.45); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(3.141592653589793), n: Math.cos(3.141592653589793), h: 0 }; m.gull.vel = { e: 11 * Math.sin(3.141592653589793), n: 11 * Math.cos(3.141592653589793), h: 0 }; g.setCamera('chase'); S.run(2); g.frozen = false; return [+hh.toFixed(1), m.gull.mode]; })()",
+  "wait": 14000,
+  "shot": "fm10_gull_river"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const top = w.groundAt(-300, 72); const hh = Math.max(top, w.waterLevel) + 7; m.gull.spawn({ e: -300, n: 72, h: hh }, -2.2, -0.3); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(-2.2), n: Math.cos(-2.2), h: 0 }; m.gull.vel = { e: 11 * Math.sin(-2.2), n: 11 * Math.cos(-2.2), h: 0 }; g.setCamera('chase'); S.run(2); g.frozen = false; return [+hh.toFixed(1), m.gull.mode]; })()",
+  "wait": 14000,
+  "shot": "fm11_gull_pale_wall"
+ }
+]

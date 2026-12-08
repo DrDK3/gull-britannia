@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
 import { OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
@@ -147,51 +147,65 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
       {view === 'menu' && (
-        <>
-          <h2 className="gb-h">Operations</h2>
-          {done.includes('m6') && (
-            <p className="gb-fine gb-complete" data-campaign-complete>
-              The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
+        // On a short, wide screen the files and the rest stand side by side (gull.css), so that all is in view.
+        <div className="gb-menu-cols">
+          <div className="gb-menu-files">
+            <h2 className="gb-h">Operations</h2>
+            {done.includes('m6') && (
+              <p className="gb-fine gb-complete" data-campaign-complete>
+                The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
+              </p>
+            )}
+            {ops.map((o, i) => {
+              const best = st.saved.best[o.id];
+              const open = unlocked(i);
+              // A locked file is one line, its title only: the reason is said once, above the first of them.
+              const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
+              return (
+                <Fragment key={o.id}>
+                  {firstLocked && (
+                    <p className="gb-fine gb-locked-note" id="gb-locked-note">
+                      Finish the previous operation to open the next file.
+                    </p>
+                  )}
+                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} onClick={() => game.showBriefing(o.id)}>
+                    <b>
+                      File {OPERATIONS.indexOf(o) + 1}: {o.title}
+                    </b>
+                    {open && <span className="gb-fine"> — {o.blurb}</span>}
+                    {best && (
+                      <span className="gb-best">
+                        Best: {best.grade} ({best.total})
+                      </span>
+                    )}
+                  </button>
+                </Fragment>
+              );
+            })}
+          </div>
+          <div className="gb-menu-more">
+            <button onClick={() => setView('weather')}>
+              <b>Free flight</b> <span className="gb-fine">— the harbour, no orders, in the weather you choose</span>
+            </button>
+            <button onClick={() => setView('personnel')}>
+              <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
+            </button>
+            <button onClick={() => setView('controls')}>Controls</button>
+            <button
+              onClick={() => {
+                track('settings-opened', { file: 'title' });
+                setView('settings');
+              }}
+            >
+              Settings
+            </button>
+            <button onClick={() => setView('credits')}>Credits, licences and privacy</button>
+            <FeedbackLink where="title" />
+            <p className="gb-fine gb-credits">
+              Map data © OpenStreetMap contributors (ODbL). Terrain © Environment Agency (OGL v3). Contains modified Copernicus Sentinel data 2025. An original parody; any resemblance to real gulls is regrettable.
             </p>
-          )}
-          {ops.map((o, i) => {
-            const best = st.saved.best[o.id];
-            const open = unlocked(i);
-            return (
-              <button key={o.id} className={i === 0 ? 'gb-primary' : ''} data-autofocus={i === 0 ? true : undefined} disabled={!open} onClick={() => game.showBriefing(o.id)}>
-                <b>
-                  File {OPERATIONS.indexOf(o) + 1}: {o.title}
-                </b>
-                <span className="gb-fine"> — {open ? o.blurb : 'finish the previous operation to open this file'}</span>
-                {best && (
-                  <span className="gb-best">
-                    Best: {best.grade} ({best.total})
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <button onClick={() => setView('weather')}>
-            <b>Free flight</b> <span className="gb-fine">— the harbour, no orders, in the weather you choose</span>
-          </button>
-          <button onClick={() => setView('personnel')}>
-            <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
-          </button>
-          <button onClick={() => setView('controls')}>Controls</button>
-          <button
-            onClick={() => {
-              track('settings-opened', { file: 'title' });
-              setView('settings');
-            }}
-          >
-            Settings
-          </button>
-          <button onClick={() => setView('credits')}>Credits, licences and privacy</button>
-          <FeedbackLink where="title" />
-          <p className="gb-fine gb-credits">
-            Map data © OpenStreetMap contributors (ODbL). Terrain © Environment Agency (OGL v3). Contains modified Copernicus Sentinel data 2025. An original parody; any resemblance to real gulls is regrettable.
-          </p>
-        </>
+          </div>
+        </div>
       )}
       {view === 'weather' && <WeatherChoice game={game} st={st} onBack={() => setView('menu')} />}
       {view === 'settings' && (

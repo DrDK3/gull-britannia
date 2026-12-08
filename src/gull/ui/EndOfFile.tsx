@@ -61,27 +61,33 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
       Try again
     </button>
   );
-  /** The foot of the intercept and the debrief: on, skip, and try again. */
-  const onward = (what: string) =>
-    lost
+  /**
+   * The foot of the intercept, the debrief and the epilogue: on, skip, and try again. When the next sheet is the review,
+   * "skip" would do what "on" does, so there is only the one.
+   */
+  const onward = (what: string) => {
+    const skip =
+      at + 1 < steps.length - 1 ? (
+        <button key="skip" onClick={review}>
+          Skip to the review
+        </button>
+      ) : null;
+    return lost
       ? [
           retry,
           <button key="on" onClick={next}>
             {what}
           </button>,
-          <button key="skip" onClick={review}>
-            Skip to the review
-          </button>,
+          skip,
         ]
       : [
           <button key="on" className="gb-primary" data-autofocus onClick={next}>
             {what}
           </button>,
-          <button key="skip" onClick={review}>
-            Skip to the review
-          </button>,
+          skip,
           retry,
         ];
+  };
 
   if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
 
@@ -189,8 +195,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               <b>Approach: {r.approach.title}.</b> {r.approach.citation}.
             </p>
           )}
-          {/* launch: the way out. A line for the clipboard and a card to save, won or lost. */}
-          <ShareRow text={shareText(share)} card={() => ({ kind: 'file', result: share })} fileName={cardFileName(fileName(share))} onShared={(w) => track(w === 'copied' ? 'share-copied' : 'card-saved', { file: r.missionId })} />
+          {/* The score first, then the way out: at 960×540 the table is not under the foot. */}
           <table>
             <tbody>
               {r.lines.map(([label, pts], i) => (
@@ -205,6 +210,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
               </tr>
             </tbody>
           </table>
+          {/* launch: the way out. A line for the clipboard and a card to save, won or lost. */}
+          <ShareRow text={shareText(share)} card={() => ({ kind: 'file', result: share })} fileName={cardFileName(fileName(share))} onShared={(w) => track(w === 'copied' ? 'share-copied' : 'card-saved', { file: r.missionId })} />
           <h3 className="gb-h">Remarks of the Committee</h3>
           {remarks.map((x, i) => (
             <p key={i} className="gb-remark">

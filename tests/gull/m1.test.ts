@@ -3,6 +3,9 @@ import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M1, Mission1 } from '../../src/gull/game/m1';
+import { COURIER_BACK, COURIER_WARNING } from '../../src/gull/game/m1watch';
+import { RULES } from '../../src/gull/game/awards';
+import type { RunFacts } from '../../src/gull/game/chronicle';
 import type { Mission, Results } from '../../src/gull/game/mission';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { m1World } from './m1world';
@@ -235,6 +238,86 @@ describe('Mission 1 on Bayard’s Cove', () => {
     m.gull.airSpeed = 3;
     expect(run(m, 3, { back: true, flap: true }, () => s.state === GuardState.Alert)).toBe(true);
     expect(m.stats.carryingSeen).toBe(true);
+  });
+
+  it('the courier’s clock waits for the flying lessons, and runs ten minutes from the station roof', () => {
+    const m = mission();
+    expect(m.inLessons()).toBe(true);
+    // A minute and more on the nest and in the air, learning: no clock, and the courier stays at his lunch.
+    run(m, 1, { flap: true });
+    run(m, 80);
+    expect(m.inLessons()).toBe(true);
+    expect(m.deadline).toBeUndefined();
+    expect(m.deadlineLeft).toBeUndefined();
+    expect(m.watch.clockFrom).toBeUndefined();
+    expect(m.watch.courierPhase).toBe('lunch');
+    expect(m.watch.billAt).toBe(Infinity);
+    // On the station roof the lessons end, and his ten minutes start.
+    const at = m.elapsed;
+    m.skipTutorial();
+    expect(m.inLessons()).toBe(false);
+    expect(m.watch.clockFrom).toBeCloseTo(at, 6);
+    expect(m.deadlineLeft).toBeCloseTo(COURIER_BACK, 6);
+    expect(m.watch.billAt).toBeCloseTo(at + COURIER_BACK - COURIER_WARNING, 6);
+    // Skipping again changes nothing.
+    run(m, 5);
+    m.skipTutorial();
+    expect(m.watch.clockFrom).toBeCloseTo(at, 6);
+    expect(m.deadlineLeft).toBeCloseTo(COURIER_BACK - 5, 1);
+  });
+
+  it('landing on the station roof ends the lessons and starts the clock, as a player does it', () => {
+    const m = mission();
+    run(m, 2, { flap: true }, () => m.objectiveState('takeoff') === 'done');
+    const st = m.stationPerch.pos;
+    expect(flyTo(m, v3(st.e, st.n, st.h + 4), 6, 40)).toBe(true);
+    expect(m.deadline).toBeUndefined();
+    expect(run(m, 8, { land: true, back: true }, () => m.gull.perch === m.stationPerch)).toBe(true);
+    expect(m.inLessons()).toBe(false);
+    expect(m.watch.clockFrom).toBeGreaterThan(3);
+    expect(m.deadlineLeft).toBeCloseTo(COURIER_BACK, 0);
+  });
+
+  it('with the dispatch in the bill, the marker and the order lead to the pot, not to lunch', () => {
+    const m = mission();
+    m.skipTutorial();
+    // Lunch is the first active order, and the marker is on the nearest food.
+    expect(m.currentOrder()?.id).toBe('lunch');
+    m.sentry.jumpToStep(2);
+    run(m, 0.2);
+    m.gull.spawn(v3(M1.table.e + 0.9, M1.table.n + 0.1, 3.8), -Math.PI / 2);
+    run(m, 0.2);
+    m.interact();
+    run(m, 0.1);
+    expect(m.beak).toBe(m.dispatch);
+    expect(m.objectiveState('lunch')).toBe('active');
+    expect(m.carriedOrder()?.id).toBe('deliver');
+    expect(m.currentOrder()?.id).toBe('deliver');
+    const t = m.currentTarget()!;
+    expect(Math.hypot(t.e - m.pot.pos.e, t.n - m.pot.pos.n)).toBeLessThan(0.01);
+    // Set it down, and lunch is the order again.
+    m.gull.spawn(v3(-305, 64, 3.8), 0);
+    run(m, 0.2);
+    m.interact();
+    expect(m.beak).toBeUndefined();
+    expect(m.carriedOrder()).toBeUndefined();
+    expect(m.currentOrder()?.id).toBe('lunch');
+  });
+
+  it('Before Pudding counts from the courier’s own clock, not from the nest', () => {
+    const rule = RULES.m1!.awards['m1.before_pudding']!;
+    const m = mission();
+    run(m, 1, { flap: true });
+    run(m, 500);
+    m.skipTutorial();
+    const at = m.elapsed;
+    // Eight minutes of lessons, then the dispatch ten seconds after the roof: before his bill, though it would have
+    // been after it had the lessons counted.
+    const facts = (grab: number) => ({ firstGrab: { dispatch: grab } }) as unknown as RunFacts;
+    expect(at + 10).toBeGreaterThan(COURIER_BACK - COURIER_WARNING);
+    expect(rule(m, facts(at + 10))).toBe(true);
+    // And after his bill on his own clock, it is not before pudding.
+    expect(rule(m, facts(at + COURIER_BACK - COURIER_WARNING + 1))).toBe(false);
   });
 
   it('restart gives a fresh mission', () => {

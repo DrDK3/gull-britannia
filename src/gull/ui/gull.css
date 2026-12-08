@@ -280,11 +280,77 @@ body,
   cursor: not-allowed;
 }
 
-.gb-menu > button {
+.gb-menu > button,
+.gb-menu-files > button,
+.gb-menu-more > button {
   display: block;
   width: 100%;
   margin: 6px 0;
   text-align: left;
+}
+
+/*
+ * A locked file: one short line, its title only, in dark ink (#4a4538 on the locked row's #e6dfcb is 7.2:1) rather
+ * than faded out. The reason is said once, in the note above the first of them.
+ */
+.gb-menu-files > button.gb-locked {
+  opacity: 1;
+  color: #4a4538;
+  background: #e6dfcb;
+  border-style: dashed;
+  min-height: 0;
+  padding: 4px 12px;
+  margin: 3px 0;
+}
+
+.gb-locked-note {
+  margin: 8px 0 2px;
+}
+
+/* A short screen (960×540, 1280×720): the title's head is tighter. */
+@media (max-height: 760px) {
+  .gb-title .gb-card {
+    padding: 18px 26px;
+  }
+
+  .gb-title .gb-card h1 {
+    font-size: 1.8rem;
+    margin: 4px 0 6px;
+  }
+
+  .gb-title .gb-card h2 {
+    margin: 4px 0 6px;
+  }
+
+  .gb-menu-files > button,
+  .gb-menu-more > button {
+    margin: 4px 0;
+  }
+
+  .gb-menu-files > button.gb-locked {
+    margin: 2px 0;
+  }
+}
+
+/*
+ * Short and wide (960×540, 1280×720): the files on the left and the rest on the right, so that Free flight, Form 7G,
+ * Controls and Settings are in view without scrolling.
+ */
+@media (max-height: 760px) and (min-width: 900px) {
+  .gb-title .gb-card:has(.gb-menu-cols) {
+    max-width: 860px;
+  }
+
+  .gb-menu-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 22px;
+    align-items: start;
+  }
+
+  .gb-menu-more {
+    padding-top: 26px;
+  }
 }
 
 /* Free flight's weather: three choices, each with its strength in words and in knots. */
@@ -419,6 +485,37 @@ body,
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9375rem;
+  margin: 0 0 12px;
+}
+
+/*
+ * A short screen (960×540): the sheets are wider and their foot is one row of tighter buttons, so the review's score
+ * is not hidden under its own buttons.
+ */
+@media (max-height: 600px) {
+  .gb-dossier.gb-sheet {
+    max-width: 800px;
+  }
+
+  .gb-sheet-body {
+    padding-top: 18px;
+  }
+
+  .gb-sheet-foot {
+    padding: 8px 32px 10px;
+  }
+
+  .gb-sheet-foot button {
+    padding: 6px 10px;
+  }
+
+  .gb-results .gb-grade {
+    margin: 2px 0 8px;
+  }
+
+  .gb-results .gb-grade-letter {
+    font-size: 2.4rem;
+  }
 }
 
 .gb-results td {
@@ -1334,6 +1431,91 @@ body,
   filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000);
 }
 
+/*
+ * The objective's marker: a pin standing on the target with its distance on a plate above it, or, with the target out
+ * of view, an arrow at the screen's edge pointing the way, the distance beside it. The controller moves it every frame
+ * (game.ts placeMarker). Yellow, but told by its shape and its dark outline as well; under the fixed plates.
+ * About 39 px for the pin and 70 px in all on a 1080-line screen.
+ */
+.gb-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  visibility: hidden;
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gb-marker[data-mode='edge'] {
+  flex-direction: row;
+  gap: 0.25em;
+}
+
+.gb-marker-plate {
+  padding: 0.05em 0.45em;
+  font-weight: 700;
+  white-space: nowrap;
+  border-color: var(--accent);
+}
+
+.gb-marker-pin {
+  display: block;
+  width: 1.7em;
+  height: 2.4em;
+  margin-top: 0.1em;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.9));
+}
+
+.gb-marker-pin path {
+  fill: #ffd34d;
+  stroke: #14171a;
+  stroke-width: 2.4;
+}
+
+.gb-marker-pin circle {
+  fill: #14171a;
+}
+
+.gb-marker-arrow {
+  display: none;
+  width: 2.2em;
+  height: 2.2em;
+}
+
+.gb-marker[data-mode='edge'] .gb-marker-arrow {
+  display: block;
+}
+
+.gb-marker[data-mode='edge'] .gb-marker-pin {
+  display: none;
+}
+
+/* An arrowhead pointing up, turned to the target's bearing: yellow with a dark rim. */
+.gb-marker-arrow i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #14171a;
+  clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
+}
+
+.gb-marker-arrow i::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffd34d;
+  clip-path: polygon(50% 13%, 87% 92%, 50% 66%, 13% 92%);
+}
+
+/* Plates that come in when File 1's lessons end: a fade in place, nothing that slides (none at all, reduced motion). */
+.gb-arrive {
+  animation: gb-fade 0.6s ease-out both;
+}
+
 .gb-vignette {
   position: absolute;
   inset: 0;
@@ -1348,16 +1530,17 @@ body,
   z-index: 8;
   display: grid;
   place-items: start center;
-  padding: 4vh 16px 0;
+  padding: 2.5vh 16px 0;
   pointer-events: none;
   font-size: clamp(14px, 1.5vh, 24px);
 }
 
+/* Wide and short, so the three lesser buttons share one row and the view below the card stays open. */
 .gb-ready-card {
   pointer-events: auto;
-  padding: 0.9em 1.4em 1em;
+  padding: 0.7em 1.4em 0.8em;
   text-align: center;
-  max-width: 34em;
+  max-width: 54em;
 }
 
 .gb-ready-title {
@@ -1375,7 +1558,7 @@ body,
 }
 
 .gb-ready-note {
-  margin: 0.5em 0;
+  margin: 0.4em 0;
 }
 
 .gb-ready-row {
@@ -1450,7 +1633,8 @@ body,
   .gb-radio,
   .gb-stamp-hud,
   .gb-toast,
-  .gb-order-note {
+  .gb-order-note,
+  .gb-arrive {
     animation: none;
   }
 }
@@ -1459,7 +1643,8 @@ body,
 .gb-reduced .gb-radio,
 .gb-reduced .gb-stamp-hud,
 .gb-reduced .gb-toast,
-.gb-reduced .gb-order-note {
+.gb-reduced .gb-order-note,
+.gb-reduced .gb-arrive {
   animation: none;
 }
 

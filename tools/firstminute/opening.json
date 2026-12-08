@@ -1,0 +1,48 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n",
+  "wait": 3000,
+  "shot": "fm01_title_960"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"File 1\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Begin operation\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 1000
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 8000,
+  "shot": "fm02_ready_gate"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Keyboard only\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 60000,
+  "shot": "fm03_first_second"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "down": "Space"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() === 'steer'\", 4)"
+ },
+ {
+  "eval": "S.until(\"m.gull.pos.h > m.stationPerch.pos.h + 10\", 6)"
+ },
+ {
+  "up": "Space"
+ },
+ {
+  "eval": "S.g.frozen=false; 1",
+  "wait": 10000,
+  "shot": "fm04_steer_marker"
+ },
+ {
+  "eval": "S.hud()"
+ }
+]

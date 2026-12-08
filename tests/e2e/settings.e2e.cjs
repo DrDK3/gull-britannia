@@ -99,10 +99,12 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   await page.evaluate(() => {
     const g = window.__gull.game;
     g.frozen = true;
+    // Past File 1's lessons, so that the gull's status is on screen to be measured.
+    g.mission.skipTutorial();
     g.mission.say('Mother', 'Subtitles, larger, on paper.');
     g.step(1 / 60);
   });
-  await waitFor(page, () => !!document.querySelector('[data-hud="radio"]'), null, 60000);
+  await waitFor(page, () => !!document.querySelector('[data-hud="radio"]') && !!document.querySelector('[data-hud="status"]'), null, 60000);
   const hudLook = await page.evaluate(() => {
     const r = document.querySelector('[data-hud="radio"]');
     const st = document.querySelector('[data-hud="status"]');

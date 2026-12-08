@@ -2,9 +2,10 @@
  * Mission 1's stealth script: everyone on Bayard's Cove who is not Private Borovsky, and the clock.
  *
  * - The courier is a person. He is at lunch by the field kitchen up the lane, where a gull can see him, and he is
- *   back at his table at half past one (COURIER_BACK seconds into the operation). If the dispatch is on the table
- *   when he gets there, it goes into his satchel and the operation is Compromised. If the alert ladder reaches the
- *   top first, he is sent for and comes at a run.
+ *   back at his table at half past one: COURIER_BACK seconds after his clock starts, which is when the flying lessons
+ *   end (the gull on the station roof), not when the operation does. If the dispatch is on the table when he gets
+ *   there, it goes into his satchel and the operation is Compromised. If the alert ladder reaches the top first, he is
+ *   sent for and comes at a run.
  * - Mrs Pascoe, the baker, minds the pasty on her sill: at her door for a while, at her oven for a while. A gull at
  *   the pasty in her sight is shouted at, and the shout brings the sentry. That is why the pasty is riskier than the
  *   chips.
@@ -31,7 +32,7 @@ const PI = Math.PI;
 const EAST = PI / 2;
 const WEST = -PI / 2;
 
-/** When the courier is back at his table: 13.30 by St Saviour's clock, ten minutes after the operation starts. */
+/** When the courier is back at his table: 13.30 by St Saviour's clock, ten minutes after his clock starts (startClock). */
 export const COURIER_BACK = 600;
 /** How long before that Mother gives her warning (s). */
 export const COURIER_WARNING = 120;
@@ -59,6 +60,11 @@ export class M1Watch implements StealthDirector {
   wake!: WakeTrack;
   /** The corporal has been posted (the ladder reached "searching"). */
   posted = false;
+  /**
+   * When the courier's clock started (mission seconds): the end of the flying lessons (Mission1 calls startClock).
+   * Undefined until then, and the clock is not on the HUD.
+   */
+  clockFrom: number | undefined;
   /** The sentry has been told to cover the dispatch (the ladder reached "alarmed"), and has done it. */
   coverOrdered = false;
   covered = false;
@@ -132,7 +138,7 @@ export class M1Watch implements StealthDirector {
     const seat = { e: k.e + 0.4, n: k.n + 2.4 };
     this.courier = { id: 'courier', style: 'soldier', pos: v3(seat.e, seat.n, this.g(seat)), yaw: Math.atan2(k.e - seat.e, k.n - seat.n), anim: 'sit', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     m.npcs.push(this.courier);
-    m.deadline = { label: 'Courier back from lunch', clock: '13.30', at: COURIER_BACK };
+    // His clock, and the HUD's, start when the lessons end (startClock).
 
     // The mug that will sit on the dispatch, if it comes to that.
     const d = m.dispatch.home.pos;
@@ -256,10 +262,28 @@ export class M1Watch implements StealthDirector {
     s.startDistraction('cover');
   }
 
+  /** Start the courier's clock: ten minutes from now. Once only. */
+  startClock(): void {
+    if (this.clockFrom !== undefined) return;
+    const m = this.m;
+    this.clockFrom = m.elapsed;
+    m.deadline = { label: 'Courier back from lunch', clock: '13.30', at: m.elapsed + COURIER_BACK };
+  }
+
+  /** When (mission seconds) the courier is due back on his own clock; Infinity before it has started. */
+  get backAt(): number {
+    return this.clockFrom === undefined ? Infinity : this.clockFrom + COURIER_BACK;
+  }
+
+  /** When (mission seconds) he asks for his bill, two minutes before; Infinity before his clock has started. */
+  get billAt(): number {
+    return this.backAt - COURIER_WARNING;
+  }
+
   /** Seconds until the courier is at his table (0 once he is). */
   get courierEta(): number {
     const m = this.m;
-    if (this.courierPhase === 'lunch') return Math.max(COURIER_BACK - m.elapsed, 0);
+    if (this.courierPhase === 'lunch') return this.clockFrom === undefined ? COURIER_BACK : Math.max(this.backAt - m.elapsed, 0);
     if (this.courierPhase !== 'returning') return 0;
     let d = 0;
     let from: { e: number; n: number } = this.courier.pos;
@@ -285,6 +309,8 @@ export class M1Watch implements StealthDirector {
 
   private startReturn(speed: number): void {
     const m = this.m;
+    // Sent for during the lessons (it can be done): his clock starts now, and is cut short below.
+    this.startClock();
     this.courierPhase = 'returning';
     this.path = [this.at.laneFoot, this.tableStand()];
     this.courier.anim = 'idle';
@@ -299,7 +325,8 @@ export class M1Watch implements StealthDirector {
     c.moving = false;
     switch (this.courierPhase) {
       case 'lunch': {
-        const left = COURIER_BACK - m.elapsed;
+        if (this.clockFrom === undefined) break;
+        const left = this.backAt - m.elapsed;
         if (!this.warned && left <= COURIER_WARNING) {
           this.warned = true;
           c.speech = { text: bark('m1', 'utkin', 'bill'), t: 3.5 };
