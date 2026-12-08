@@ -21,6 +21,22 @@ import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
 
+/**
+ * A file's first sight, at its Ready gate (Mission.gateView): the camera stands `dist` metres behind the gull and `up`
+ * above it, on the line from `toward` through the gull, and `side` metres to the left of that line (right below 0),
+ * looking towards `toward` and `pitchDeg` below level (above it below 0). The gull is in the foreground; what the file
+ * is about is beyond it (tests/gull/camera.test.ts holds every file to that).
+ */
+export interface GateView {
+  toward: { e: number; n: number };
+  dist: number;
+  up: number;
+  pitchDeg: number;
+  side?: number;
+  /** The lens for the gate (vertical field of view, deg), if not the player's own: narrower brings a far subject near. */
+  fov?: number;
+}
+
 /** The day an operation happens on: its clock, wind, tide and sky. The controller builds the scene's weather from it. */
 export interface MissionConditions {
   /** When the operation starts (ISO, UTC). */
@@ -300,11 +316,10 @@ export abstract class Mission implements GullHost, GuardHost {
   /** A clock from the fiction, if the mission has one: the HUD may show `deadlineLeft`. */
   deadline: Deadline | undefined;
   /**
-   * The first sight of the file, at its Ready gate (before the player takes control): the camera stands `dist` metres
-   * behind the gull and `up` above it, looking towards `toward` and `pitchDeg` below level, so the gull and what the
-   * file is about are both in the picture. Without one the chase camera is used, as in play.
+   * The first sight of the file, at its Ready gate (before the player takes control): see GateView. Without one the
+   * chase camera is used, as in play.
    */
-  gateView: { toward: { e: number; n: number }; dist: number; up: number; pitchDeg: number } | undefined;
+  gateView: GateView | undefined;
   /** The most a payload can earn in this operation (scoring.ts). */
   ordnanceCap = ORDNANCE_CAP;
   poops: Poop[] = [];
@@ -373,7 +388,32 @@ export abstract class Mission implements GullHost, GuardHost {
   /** Build the mission (call once, after construction). */
   init(): this {
     this.setup();
+    for (const [id, at] of Object.entries(this.perchLooks())) {
+      const p = this.perches.find((q) => q.id === id);
+      if (p && at) p.look = { ...at };
+    }
     return this;
+  }
+
+  /**
+   * What each perch is there to watch, by perch id (Perch.look): a gull that settles on one turns to look. Asked once,
+   * after setup, so it may name the file's people where they stand. Perches that move (on a ferry, a submarine) are
+   * left out: their subject would not be where it was.
+   */
+  protected perchLooks(): Record<string, V3 | undefined> {
+    return {};
+  }
+
+  /** A prop's place, `up` above its foot (for perchLooks), or undefined if the file has no such prop. */
+  protected propAt(id: string, up = 0): V3 | undefined {
+    const p = this.props.find((x) => x.id === id)?.pos;
+    return p ? v3(p.e, p.n, p.h + up) : undefined;
+  }
+
+  /** A guard's or a person's chest, where they stand now (for perchLooks), or undefined if the file has no such person. */
+  protected chestOf(id: string): V3 | undefined {
+    const p = this.guards.find((g) => g.id === id)?.pos ?? this.npcs.find((n) => n.id === id)?.pos;
+    return p ? v3(p.e, p.n, p.h + 1.2) : undefined;
   }
 
   // ------------------------------------------------------------------ hooks for concrete missions
@@ -448,8 +488,9 @@ export abstract class Mission implements GullHost, GuardHost {
     this.gull.spawn(pos, yaw);
   }
 
-  addPerch(id: string, pos: V3, name: string, hint = ''): Perch {
-    const p: Perch = { id, name, hint, pos: { ...pos } };
+  /** A perch; `look`, if given, is what it is there to watch (Perch.look): a gull settling on it turns to look. */
+  addPerch(id: string, pos: V3, name: string, hint = '', look?: V3): Perch {
+    const p: Perch = { id, name, hint, pos: { ...pos }, ...(look ? { look: { ...look } } : {}) };
     this.perches.push(p);
     return p;
   }

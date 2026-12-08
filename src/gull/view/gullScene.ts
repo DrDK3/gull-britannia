@@ -7,6 +7,7 @@
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
 import { cameraBank } from './cameraLean';
+import { ChaseRig, gateCamera, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -36,6 +37,8 @@ export const CAMERA_LABEL: Record<GullCamera, string> = { chase: 'Chase', first:
 const NEAR_FIRST = 0.05;
 const NEAR = 0.25;
 const BLEND_S = 0.6;
+/** How long the view takes to turn to what a perch is for (s). */
+const PERCH_TURN_S = 0.9;
 const SUN_COLOUR = new THREE.Color();
 const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
 const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
@@ -75,7 +78,12 @@ export interface GullPose {
    * The Ready gate's first sight (Mission.gateView): the chase camera stands `dist` behind the gull and `up` above it,
    * on the heading `yaw`, and looks `pitch` below level (rad). It eases back to the chase when play begins.
    */
-  gate?: { yaw: number; pitch: number; dist: number; up: number };
+  gate?: GateViewSpec;
+  /**
+   * Counts the times the gull has turned to face what a perch is for (Gull.faced). When it changes, the view sweeps
+   * from where it was to the new look over PERCH_TURN_S (a cut under reduced motion).
+   */
+  faced?: number;
 }
 
 export interface GullSceneEnv {
@@ -90,6 +98,8 @@ export interface GullSceneEnv {
   dart?: Omit<DartUpdate, 'camera' | 'time'>;
   /** Ground height (m ODN) at (e, n), to keep the camera out of buildings and hills. */
   groundAt?: (e: number, n: number) => number;
+  /** Whether a point (m ODN) is inside one of the mission's solids (a stand's canopy, a wheelhouse): the chase camera keeps out. */
+  solidAt?: (e: number, n: number, h: number) => boolean;
   /** Gusts on the water (cat's paws): north, east, radius (m), strength 0 to 1. Up to 16. */
   puffs?: readonly { n: number; e: number; radius: number; strength: number }[];
   /**
@@ -157,6 +167,13 @@ export class GullScene {
   private blend?: { p: THREE.Vector3; q: THREE.Quaternion; t: number };
   /** The last frame was drawn from the Ready gate's view. */
   private wasGate = false;
+  /** The chase camera's boom (chaseCam.ts). */
+  private readonly rig = new ChaseRig();
+  /** The turn to a perch's subject: the view's offset from the gull's look, shrinking to nothing (rad). */
+  private turn?: { yaw: number; pitch: number; t: number };
+  private faced?: number;
+  /** The look drawn last frame (rad), for the sweep's start. */
+  private lastLook = { yaw: 0, pitch: 0 };
   private scenicT = 0;
   private camVel = new THREE.Vector3();
   private bank = 0;
@@ -644,8 +661,30 @@ export class GullScene {
     const reduced = this.reducedMotion || this.systemReduced;
     setFlagMotionReduced(reduced);
     const body = this.toScene(g.e, g.n, g.h);
-    const c = Math.cos(g.pitch);
-    const look = new THREE.Vector3(Math.sin(g.yaw) * c, Math.sin(g.pitch), -Math.cos(g.yaw) * c);
+    // Settled on a perch that is there to watch something: the gull has turned to it (Gull.faceSubject). The view
+    // follows over PERCH_TURN_S from where it was looking, or cuts there under reduced motion. The player's own look
+    // moves the view at once all the while: the sweep is only an offset that shrinks to nothing.
+    let cut = false;
+    if (g.faced !== this.faced) {
+      if (this.faced !== undefined && !reduced && !g.gate) {
+        const dy = Math.atan2(Math.sin(this.lastLook.yaw - g.yaw), Math.cos(this.lastLook.yaw - g.yaw));
+        this.turn = { yaw: dy, pitch: this.lastLook.pitch - g.pitch, t: 0 };
+      } else cut = this.faced !== undefined;
+      this.faced = g.faced;
+    }
+    let yaw = g.yaw;
+    let pitch = g.pitch;
+    if (this.turn) {
+      this.turn.t += dt;
+      const t = Math.min(1, this.turn.t / PERCH_TURN_S);
+      const left = 1 - t * t * (3 - 2 * t);
+      yaw += this.turn.yaw * left;
+      pitch += this.turn.pitch * left;
+      if (t >= 1 || reduced) this.turn = undefined;
+    }
+    this.lastLook = { yaw, pitch };
+    const c = Math.cos(pitch);
+    const look = new THREE.Vector3(Math.sin(yaw) * c, Math.sin(pitch), -Math.cos(yaw) * c);
     const bankTarget = cameraBank(g.roll ?? 0, g.airborne, reduced, this.cameraLean);
     this.bank += (bankTarget - this.bank) * (1 - Math.exp(-6 * dt));
     if (g.tumbling && !reduced) this.shake = 1;
@@ -653,48 +692,50 @@ export class GullScene {
     let wantFov = this.baseFov + (reduced ? 3 : 11) * Math.min(1, Math.max(0, (g.speed - 12) / 20));
     const gate = this.mode === 'chase' ? g.gate : undefined;
     // From the gate's view back to the chase: eased, as a change of camera is (at once under reduced motion).
-    if (this.wasGate && !gate && !reduced) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
+    const leftGate = this.wasGate && !gate;
+    if (leftGate && !reduced) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
     this.wasGate = !!gate;
-    if (this.mode === 'chase') {
+    if (this.mode === 'chase' && gate) {
+      // The Ready gate's own view of the gull and what the file is about (chaseCam.ts gateCamera).
+      const v = gateCamera(g, gate);
+      this.toScene(v.eye.e, v.eye.n, v.eye.h, this.camera.position);
+      this.camera.up.set(0, 1, 0);
+      this.camera.lookAt(this.camera.position.clone().add(new THREE.Vector3(v.dir.e, v.dir.h, -v.dir.n).multiplyScalar(100)));
+    } else if (this.mode === 'chase') {
       const scout = g.scouting;
       this.wideK += ((g.wide ? 1 : 0) - this.wideK) * (1 - Math.exp(-2 * dt));
-      const distance = gate ? gate.dist : scout ? 1.6 : this.chaseDist * (1 + 1.4 * this.wideK);
-      const target = body.clone().add(new THREE.Vector3(0, 0.3, 0));
-      // Over the shoulder while scouting: a little to the right.
-      if (scout) target.add(new THREE.Vector3(Math.cos(g.yaw), 0, Math.sin(g.yaw)).multiplyScalar(0.35));
-      const behind = gate ? new THREE.Vector3(Math.sin(gate.yaw), 0, -Math.cos(gate.yaw)) : look;
-      const desired = target.clone().addScaledVector(behind, -distance).add(new THREE.Vector3(0, gate ? gate.up : 0.45 + distance * 0.1, 0));
-      // In a room: keep the camera inside its walls (they are solids the height grid knows nothing of), a little wider.
+      const distance = scout ? 1.6 : this.chaseDist * (1 + 1.4 * this.wideK);
+      // A little above the gull; over the shoulder while scouting (a little to the right).
+      const target = { e: g.e, n: g.n, h: g.h + 0.3 };
+      if (scout) {
+        target.e += Math.cos(g.yaw) * 0.35;
+        target.n -= Math.sin(g.yaw) * 0.35;
+      }
+      // The camera rides with the gull; only its boom trails a turn. It keeps the gull in sight past roofs, chimneys and
+      // the mission's solids, swinging up over them or coming in (chaseCam.ts). In a room the room's walls are the
+      // limit instead (they are solids the height grid knows nothing of), a little wider.
+      const roomId = g.room?.id ?? '';
+      const snap = !!this.blend || leftGate || cut || roomId !== this.roomId;
+      this.roomId = roomId;
+      const groundAt = env.groundAt;
+      const solidAt = env.solidAt;
+      const r = this.rig.update({
+        target,
+        look: { e: look.x, n: -look.z, h: look.y },
+        dist: distance,
+        up: 0.45 + distance * 0.1,
+        dt,
+        snap,
+        probe: g.room || !groundAt ? undefined : { top: groundAt, solid: solidAt },
+      });
+      const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
       if (g.room) {
-        this.clampToRoom(desired, g.room);
+        this.clampToRoom(eye, g.room);
         wantFov += 8;
       }
-      // Keep the camera out of roofs and hills.
-      else if (env.groundAt) {
-        const surface = (p: THREE.Vector3) => env.groundAt!(p.x, -p.z) - this.waterLevel;
-        // A roof slope or a bank rising behind the gull (perched on a gutter, say): ride up over it, keeping the
-        // distance. Pulling in instead would put the camera inside the gull.
-        const lift = surface(desired) + 0.5 - desired.y;
-        if (lift > 0 && lift <= 2.5) desired.y += lift;
-        // Something taller in the way (a wall, a chimney): come in along the line to just short of it, but never
-        // closer than a quarter of the distance, and stay above whatever is underneath there.
-        const steps = 12;
-        for (let i = 1; i <= steps; i++) {
-          const p = target.clone().lerp(desired, i / steps);
-          if (p.y < surface(p) + 0.2) {
-            desired.copy(target.clone().lerp(desired, Math.max(0.25, (i - 1) / steps)));
-            desired.y = Math.max(desired.y, Math.min(surface(desired) + 0.4, target.y + 2.5));
-            break;
-          }
-        }
-      }
-      // Firm but not rigid: the camera trails a little behind turns (and jumps there when far off, as at the start).
-      const roomId = g.room?.id ?? '';
-      const k = this.blend || roomId !== this.roomId || this.camera.position.distanceTo(desired) > 25 ? 1 : 1 - Math.exp(-14 * dt);
-      this.roomId = roomId;
-      this.camera.position.lerp(desired, k);
-      const aim = gate ? this.camera.position.clone().add(new THREE.Vector3(Math.sin(gate.yaw) * Math.cos(gate.pitch), -Math.sin(gate.pitch), -Math.cos(gate.yaw) * Math.cos(gate.pitch)).multiplyScalar(100)) : target.clone().addScaledVector(look, 8);
-      this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced || gate ? 0 : this.bank * 0.5);
+      this.camera.position.copy(eye);
+      const aim = this.toScene(target.e, target.n, target.h).addScaledVector(look, r.aimAhead);
+      this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);
       this.camera.lookAt(aim);
       this.camera.up.set(0, 1, 0);
       if (scout) wantFov = 30;
@@ -727,7 +768,10 @@ export class GullScene {
       this.controls.target.add(delta);
       this.controls.update();
     }
-    this.fov += (wantFov - this.fov) * (1 - Math.exp(-7 * dt));
+    if (gate?.fov) wantFov = gate.fov;
+    // The gate's own lens is set at once; from it back to the chase's, eased (at once under reduced motion).
+    if (gate || (leftGate && reduced)) this.fov = wantFov;
+    else this.fov += (wantFov - this.fov) * (1 - Math.exp(-7 * dt));
     if (Math.abs(this.camera.fov - this.fov) > 0.01) {
       this.camera.fov = this.fov;
       this.camera.updateProjectionMatrix();

@@ -1,0 +1,218 @@
+/**
+ * Where the chase camera stands: behind the gull along the view, a little above it, and never where the gull cannot be
+ * seen. Plain numbers in the game's frame (metres east `e`, north `n`, height `h` ODN), so that it can be tested
+ * without a renderer. gullScene.ts turns the result into the camera.
+ *
+ * - **It keeps up.** The camera rides with the gull and only the boom (the offset from the gull to the camera) is
+ *   smoothed: a turn of the view is followed a moment late, as before, but a sharp climb, a dive or a gust moves the
+ *   camera with the gull, so the gull holds its place in the frame.
+ * - **It never loses the gull.** The line from the gull to the camera is tested against the height grid and the
+ *   mission's solids (a stand's canopy, a boat's wheelhouse). Something on the line, or beside the camera: the boom
+ *   swings up over it if it can (`rise`), else round it (`round`), and comes in to just short of it if it must
+ *   (`pull`). In at once, out gently.
+ * - **The Ready gate** has its own view of the gull and what the file is about (Mission.gateView): `gateCamera`.
+ */
+
+export interface P3 {
+  e: number;
+  n: number;
+  h: number;
+}
+
+/** What the camera must keep clear of: the top of the scenery at (e, n), and whether a point is inside a solid. */
+export interface CamProbe {
+  top(e: number, n: number): number;
+  solid?(e: number, n: number, h: number): boolean;
+}
+
+/** The Ready gate's first sight (Mission.gateView). */
+export interface GateViewSpec {
+  toward: { e: number; n: number };
+  dist: number;
+  up: number;
+  pitchDeg: number;
+  /** To the left of the line through the gull to `toward` (m, right below 0): the gull off centre, the subject clear. */
+  side?: number;
+  /** The lens (vertical field of view, deg): narrower brings a far subject closer. The settings' own if not given. */
+  fov?: number;
+}
+
+/** Above the scenery's top, the line from gull to camera is clear (m). */
+const MARGIN = 0.15;
+/** Room the camera itself needs beside it (m): nearer than this a wall or a chimney fills the frame. */
+const ROOM = 0.45;
+/** The gull's own body and what it stands on, at the near end of the line (m). */
+const SKIP = 0.4;
+/** Never nearer the gull than this (m). */
+const MIN_DIST = 1.1;
+/**
+ * The ways the boom may swing to clear something, in order of preference: [round (rad, clockwise from above), up (rad,
+ * added to its own)]. Up over it first; then round to one side or the other; last, in front of the gull.
+ */
+const SWINGS: readonly (readonly [number, number])[] = [
+  [0, 0.3],
+  [0, 0.6],
+  [0, 0.9],
+  [0, 1.2],
+  [0.5, 0.4],
+  [-0.5, 0.4],
+  [1, 0.5],
+  [-1, 0.5],
+  [1.6, 0.5],
+  [-1.6, 0.5],
+  [2.3, 0.5],
+  [-2.3, 0.5],
+  [Math.PI, 0.6],
+];
+/** The highest the boom may stand (rad above level). */
+const MAX_ELEV = 1.35;
+
+const add = (a: P3, b: P3, k = 1): P3 => ({ e: a.e + b.e * k, n: a.n + b.n * k, h: a.h + b.h * k });
+const len = (a: P3) => Math.hypot(a.e, a.n, a.h);
+
+/** The camera and the way it looks at the Ready gate, for a gull at `gull` (its body). */
+export function gateCamera(gull: P3, v: GateViewSpec): { eye: P3; dir: P3; yaw: number; pitch: number } {
+  const target = { e: gull.e, n: gull.n, h: gull.h + 0.3 };
+  const yaw = Math.atan2(v.toward.e - gull.e, v.toward.n - gull.n);
+  const pitch = (v.pitchDeg * Math.PI) / 180;
+  const fe = Math.sin(yaw);
+  const fn = Math.cos(yaw);
+  const side = v.side ?? 0;
+  // Behind the gull on the line to `toward`, `up` above it, and `side` to the left so that the gull stands right of
+  // centre (side > 0): the camera's line then passes to the left of the gull.
+  const eye = { e: target.e - fe * v.dist - fn * side, n: target.n - fn * v.dist + fe * side, h: target.h + v.up };
+  const dir = { e: fe * Math.cos(pitch), n: fn * Math.cos(pitch), h: -Math.sin(pitch) };
+  return { eye, dir, yaw, pitch };
+}
+
+/** Is a point where the camera cannot be, or cannot see through? */
+function blocked(p: P3, probe: CamProbe): boolean {
+  if (p.h < probe.top(p.e, p.n) + MARGIN) return true;
+  const s = probe.solid;
+  // A solid may be thin (a canopy's roof): keep the same margin above and below it.
+  return !!s && (s(p.e, p.n, p.h) || s(p.e, p.n, p.h + MARGIN) || s(p.e, p.n, p.h - MARGIN));
+}
+
+/** Room for the camera at a point: nothing within ROOM of it, across or below. */
+function roomy(p: P3, probe: CamProbe): boolean {
+  if (blocked(p, probe)) return false;
+  for (const [de, dn] of [
+    [ROOM, 0],
+    [-ROOM, 0],
+    [0, ROOM],
+    [0, -ROOM],
+  ] as const) {
+    const q = { e: p.e + de, n: p.n + dn, h: p.h };
+    if (q.h < probe.top(q.e, q.n) + 0.05 || probe.solid?.(q.e, q.n, q.h)) return false;
+  }
+  return true;
+}
+
+/**
+ * How far along the line from `from` towards `from + off` the camera can stand, as a fraction of the line (0 to 1):
+ * the line is clear of the scenery and solids up to there, and there is room for the camera.
+ */
+export function clearFraction(from: P3, off: P3, probe: CamProbe): number {
+  const L = len(off);
+  if (L < 1e-6) return 1;
+  // Fine enough not to step across the corner of one of the grid's half-metre cells.
+  const step = 0.1;
+  let reach = L;
+  for (let s = SKIP; s <= L + 1e-9; s += step) {
+    if (blocked(add(from, off, s / L), probe)) {
+      reach = Math.max(0, s - step);
+      break;
+    }
+  }
+  // Back off until the camera has room beside it.
+  while (reach > SKIP && !roomy(add(from, off, reach / L), probe)) reach -= 0.15;
+  return Math.max(0, reach) / L;
+}
+
+/** The boom `off` turned round by `a` (rad, clockwise seen from above). */
+export function swingRound(off: P3, a: number): P3 {
+  if (a === 0) return off;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  return { e: off.e * c + off.n * s, n: -off.e * s + off.n * c, h: off.h };
+}
+
+/** The boom `off` swung up by `a` (rad) about the level line across it, at most to MAX_ELEV. */
+export function swingUp(off: P3, a: number): P3 {
+  if (a === 0) return off;
+  const L = len(off);
+  const hor = Math.hypot(off.e, off.n);
+  if (L < 1e-6 || hor < 1e-6) return off;
+  const el = Math.min(MAX_ELEV, Math.atan2(off.h, hor) + a);
+  const k = (L * Math.cos(el)) / hor;
+  return { e: off.e * k, n: off.n * k, h: L * Math.sin(el) };
+}
+
+export interface ChaseInput {
+  /** The point the camera follows (a little above the gull's body). */
+  target: P3;
+  /** Where the player looks (unit vector). */
+  look: P3;
+  /** How far behind (m) and how far above (m) the camera stands. */
+  dist: number;
+  up: number;
+  dt: number;
+  /** Jump to the new place at once (a change of camera, a room, the first frame, reduced motion after a cut). */
+  snap?: boolean;
+  /** Keep clear of the scenery and solids (none inside a room, whose walls the scene keeps the camera within). */
+  probe?: CamProbe;
+}
+
+/** The chase camera's state from frame to frame. */
+export class ChaseRig {
+  /** The boom: from the target to where the camera would stand with nothing in the way (smoothed). */
+  off: P3 = { e: 0, n: 0, h: 0 };
+  /** How far the boom has swung up to clear something (rad), and how much of it is out (0 to 1). */
+  rise = 0;
+  /** How far round it has swung (rad, clockwise from above). */
+  round = 0;
+  pull = 1;
+  private started = false;
+
+  update(i: ChaseInput): { eye: P3; aimAhead: number } {
+    const ideal = { e: -i.look.e * i.dist, n: -i.look.n * i.dist, h: -i.look.h * i.dist + i.up };
+    const far = Math.hypot(ideal.e - this.off.e, ideal.n - this.off.n, ideal.h - this.off.h) > 25;
+    const snap = !!i.snap || !this.started || far;
+    this.started = true;
+    if (snap) this.off = ideal;
+    else this.off = add(this.off, { e: ideal.e - this.off.e, n: ideal.n - this.off.n, h: ideal.h - this.off.h }, 1 - Math.exp(-14 * i.dt));
+    const probe = i.probe;
+    if (!probe) {
+      this.rise = 0;
+      this.round = 0;
+      this.pull = 1;
+      return { eye: add(i.target, this.off), aimAhead: 8 };
+    }
+    // Swing only when coming in would put the camera close: a little way in front of a wall is the better picture.
+    const base = clearFraction(i.target, this.off, probe);
+    let want = { round: 0, up: 0 };
+    if (base * i.dist < Math.max(MIN_DIST + 0.6, 0.7 * i.dist)) {
+      let best = base;
+      for (const [round, up] of SWINGS) {
+        const f = clearFraction(i.target, swingUp(swingRound(this.off, round), up), probe);
+        if (f > best + 0.05) {
+          best = f;
+          want = { round, up };
+        }
+        if (f > 0.97) break;
+      }
+    }
+    const k = snap ? 1 : 1 - Math.exp(-6 * i.dt);
+    this.rise += (want.up - this.rise) * k;
+    this.round += (want.round - this.round) * k;
+    const boom = swingUp(swingRound(this.off, this.round), this.rise);
+    const L = len(boom);
+    // Out to where it is clear: nearer than MIN_DIST only when no swing found more room.
+    const fit = Math.min(1, Math.max(clearFraction(i.target, boom, probe), SKIP / Math.max(L, 1e-6)));
+    // In at once (the gull must not be hidden for a frame), out gently.
+    this.pull = snap || fit < this.pull ? fit : this.pull + (fit - this.pull) * (1 - Math.exp(-3 * i.dt));
+    const eye = add(i.target, boom, this.pull);
+    // Looking down from high over the gull, or from beside it, aim nearer it, or it falls out of the frame.
+    return { eye, aimAhead: 8 * Math.max(0, Math.cos(this.round)) * Math.max(0.15, 1 - this.rise / 1.2) };
+  }
+}

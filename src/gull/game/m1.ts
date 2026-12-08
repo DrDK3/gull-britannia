@@ -186,6 +186,21 @@ export class Mission1 extends Mission {
     return this.world.cellTop(p.e, p.n);
   }
 
+  /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+  protected override perchLooks(): Record<string, V3 | undefined> {
+    const sentry = this.chestOf('borovsky');
+    return {
+      // South down the river, towards Bayard's Cove.
+      station: v3(-262, 240, this.world.waterLevel + 1),
+      gutter: sentry,
+      // His round, along the quay to the river wall (he is under the roof's edge from the chimney itself).
+      chimney: v3(-305, 55, 4.5),
+      lamp: this.propAt('mug', 0.2),
+      'brixham:mast': this.propAt('table', 0.8),
+      'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
+    };
+  }
+
   protected setup(): void {
     this.id = 'm1';
     this.alarmedBeat = 'm1.alarmed';
