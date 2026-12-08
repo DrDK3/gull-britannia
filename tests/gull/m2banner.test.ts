@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fileRecord } from '../../src/gull/game/awards';
+import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
@@ -87,6 +88,10 @@ describe('the banner and its clove hitch', () => {
     atTheHitch(m);
     run(m, 0.1, undefined, ev);
     expect(m.prompt()).toBe('{interact} Slip the clove hitch');
+    // What the player sees: the hitch's prompt, not the lesson on tagging Voronova (who is in sight from the peg).
+    const coach = new Coach(m);
+    coach.step(DT);
+    expect(coach.prompt()?.text).toMatch(/Slip the clove hitch/);
     const level = m.alert.level;
     m.interact();
     expect(m.bannerDown).toBe(true);

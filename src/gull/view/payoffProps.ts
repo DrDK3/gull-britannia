@@ -196,7 +196,7 @@ function bannerPoint(u: number, v: number, f: number, deck: number, out: THREE.V
   const end = { x: 0.05, z: 4.6 };
   const cx = BANNER.x + (end.x - BANNER.x) * u;
   const cz = -L / 2 + (end.z + L / 2) * u;
-  const head = deck + 1.85;
+  const head = deck + 1.72;
   const cy = u < 0.3 ? top + (head - top) * smooth(u / 0.3) : u < 0.8 ? head - 0.06 * Math.sin(((u - 0.3) / 0.5) * Math.PI) : head + (deck + 0.03 - head) * smooth((u - 0.8) / 0.2);
   // Across: near the fixed corner it still hangs (its depth downwards); along the heads it lies across them and sags.
   const k = smooth(u / 0.18);
@@ -204,7 +204,7 @@ function bannerPoint(u: number, v: number, f: number, deck: number, out: THREE.V
   const dz = end.z + L / 2;
   const dl = Math.hypot(dx, dz);
   const w = (v - 0.5) * BANNER.depth;
-  const sag = 0.16 * (2 * Math.abs(v - 0.5)) ** 2;
+  const sag = 0.28 * (2 * Math.abs(v - 0.5)) ** 2;
   const ax = cx + k * (dz / dl) * w;
   const ay = cy - (1 - k) * v * BANNER.depth - k * sag;
   const az = cz - k * (dx / dl) * w;
@@ -334,8 +334,8 @@ function layGrid(mesh: THREE.Mesh, cols: number, rows: readonly number[], u0: nu
       bannerPoint(u, v, f, deck, P0);
       bannerPoint(Math.min(1, u + e), v, f, deck, PU).sub(bannerPoint(Math.max(0, u - e), v, f, deck, W));
       bannerPoint(u, Math.min(1, v + e), f, deck, PV).sub(bannerPoint(u, Math.max(0, v - e), f, deck, W));
-      // Hung, du is +z and dv is −y: du × dv is −x, the front.
-      NRM.crossVectors(PU, PV).normalize();
+      // Hung, du is +z and dv is −y: dv × du is −x, the front.
+      NRM.crossVectors(PV, PU).normalize();
       if (flip) NRM.negate();
       const k = i * rows.length + j;
       pos.setXYZ(k, P0.x + NRM.x * lift, P0.y + NRM.y * lift, P0.z + NRM.z * lift);

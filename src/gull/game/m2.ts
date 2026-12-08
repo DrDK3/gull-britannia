@@ -96,7 +96,7 @@ export const BANNER = {
   x: -1.9,
   top: 2.58,
   len: 11.5,
-  depth: 0.44,
+  depth: 0.6,
   /** The peg, south-west of the stand on the pavement, and the knot's height on it. */
   peg: { x: -2.6, z: 7.4 },
   knot: 0.3,
