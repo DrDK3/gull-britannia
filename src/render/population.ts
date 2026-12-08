@@ -223,7 +223,9 @@ export class StreetLife {
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
-  readonly vehiclesFitted = { moved: 0, dropped: 0 };
+  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0 };
+  /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
+  readonly roadsClosed: number = 0;
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -256,6 +258,31 @@ export class StreetLife {
     if (offQueue.size) {
       this.drive = this.drive.filter((i) => !offQueue.has(i));
       for (const [k, list] of this.byNode) this.byNode.set(k, list.filter((i) => !offQueue.has(i)));
+    }
+    // handoff: (surfaces) moving traffic keeps off roads whose lane runs through a building (the map's road under a
+    // house's eaves near St Saviour's: a van drove through its roof). The parked rule below still uses every road.
+    const driveAll = [...this.drive];
+    if (o.buildings) {
+      // Its middle, not the whole footprint: in the old town's lanes a vehicle passes close under the houses.
+      const clear = clearOfBuildings(o.buildings, [1.9, 0.75]);
+      const blocked = (i: number) => {
+        const s = this.segs[i]!;
+        const side = Math.min(1.6, ROAD_WIDTH[s.c]! / 4);
+        let hit = 0;
+        let all = 0;
+        for (let x = 0; x <= s.len; x += 2, all++) {
+          const p = along(s, Math.min(x, s.len));
+          if ([1, -1].some((d) => !clear(p.e - p.dn * d * side, p.n + p.de * d * side, Math.atan2(p.de * d, p.dn * d)))) hit++;
+        }
+        // A lane that runs into the houses for a good part of its length (a long street that grazes one corner stays open).
+        return hit >= 3 || hit / all > 0.3;
+      };
+      const tight = new Set(this.drive.filter(blocked));
+      this.roadsClosed = tight.size;
+      if (tight.size) {
+        this.drive = this.drive.filter((i) => !tight.has(i));
+        for (const [k, list] of this.byNode) this.byNode.set(k, list.filter((i) => !tight.has(i)));
+      }
     }
     // Walking routes that enter a keep-out are walked only up to it (the walkers turn round there).
     if (o.keepOut) {
@@ -299,8 +326,8 @@ export class StreetLife {
       this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()) * (bus ? 0.7 : 1), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0 });
     }
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
-    const kerb: { e: number; n: number; yaw: number }[] = [];
-    for (const i of this.drive) {
+    const kerb: { e: number; n: number; yaw: number; bend?: boolean }[] = [];
+    for (const i of driveAll) {
       const s = this.segs[i]!;
       if (!(s.c === 'r' || s.c === 'l' || s.c === 'u') || !inTown(s.pts[0]![0], s.pts[0]![1])) continue;
       for (let x = 4; x < s.len - 4; x += 5.5) {
@@ -310,7 +337,12 @@ export class StreetLife {
         const e = p.e - p.dn * side;
         const n = p.n + p.de * side;
         if (!clearOfMissions(e, n, 2)) continue;
-        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn) });
+        // handoff: (surfaces) marked where the road bends by more than 30 degrees within 5 m (left out below, after the
+        // seeded draws): parked on a bend, a car stood across the corner, under the houses on its outside.
+        const a = along(s, Math.max(0, x - 5));
+        const b = along(s, Math.min(s.len, x + 5));
+        const bend = a.de * b.de + a.dn * b.dn < Math.cos(Math.PI / 6);
+        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend });
       }
     }
     const maxKerb = low ? 60 : 170;
@@ -325,6 +357,7 @@ export class StreetLife {
     const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
     const parked: (Placement<VehicleId> & { paint: number })[] = [];
     planned.forEach((p, k) => {
+      if ((p as { bend?: boolean }).bend) return void this.vehiclesFitted.onBends++;
       if (!clear || clear(p.e, p.n, p.yaw)) return void parked.push({ ...p, paint: paints[k]! });
       for (const d of [1, -1, 2, -2, 3, -3]) {
         const e = p.e + Math.sin(p.yaw) * d;

@@ -19,12 +19,18 @@ describe('parked vehicles and buildings', () => {
     for (const detail of ['high', 'low'] as const) {
       const before = new StreetLife({ roads: t.roads, groundAt: t.groundAt, era: '1967', detail });
       const after = new StreetLife({ roads: t.roads, groundAt: t.groundAt, era: '1967', detail, buildings: rings });
-      const { moved, dropped } = after.vehiclesFitted;
-      console.log(`${detail}: ${before.counts.parked} parked; ${moved} moved clear, ${dropped} left out`);
+      const { moved, dropped, onBends } = after.vehiclesFitted;
+      const len = (l: StreetLife) => {
+        const x = l as unknown as { drive: number[]; segs: { len: number }[] };
+        return x.drive.reduce((a, i) => a + x.segs[i]!.len, 0);
+      };
+      const open = len(after) / len(before);
+      console.log(`${detail}: ${before.counts.parked} parked; ${moved} moved clear, ${dropped} left out, ${onBends} left off bends; ${after.roadsClosed} road segments closed to moving traffic, ${(100 * (1 - open)).toFixed(1)} % of the length`);
+      expect(open).toBeGreaterThan(0.8); // 70 segments, 16.4 % of the length on 8 Dec 2026 (Church Close among them)
       expect(after.counts.parked).toBe(before.counts.parked - dropped);
       expect(moved + dropped).toBeGreaterThan(0);
       expect(moved + dropped).toBeLessThan(0.15 * before.counts.parked);
-      // The rest of the street is as seeded: the same moving traffic and furniture.
+      // The rest of the street is as seeded: as many moving vehicles, the same furniture and walkers.
       expect(after.counts.cars).toBe(before.counts.cars);
       expect(after.counts.furniture).toBe(before.counts.furniture);
       expect(after.counts.walkers).toBe(before.counts.walkers);

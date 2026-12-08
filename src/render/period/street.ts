@@ -372,7 +372,7 @@ const insideRing = (ring: readonly (readonly [number, number])[], e: number, n: 
  * kerb was inside it: a van in the eaves by St Saviour's. Tests the footprint's corners, edge middles and centre
  * against each outline, and each outline's corners against the footprint.
  */
-export function clearOfBuildings(rings: readonly (readonly (readonly [number, number])[])[]): (e: number, n: number, yaw: number) => boolean {
+export function clearOfBuildings(rings: readonly (readonly (readonly [number, number])[])[], half: readonly [number, number] = PARKED_HALF): (e: number, n: number, yaw: number) => boolean {
   const CELL = 25;
   const hash = new Map<number, number[]>();
   const key = (i: number, j: number) => (i + 4096) * 8192 + (j + 4096);
@@ -390,7 +390,7 @@ export function clearOfBuildings(rings: readonly (readonly (readonly [number, nu
       }
   });
   return (e, n, yaw) => {
-    const [a, b] = PARKED_HALF;
+    const [a, b] = half;
     const ue = Math.sin(yaw), un = Math.cos(yaw); // along
     const pts: [number, number][] = [];
     for (const s of [-1, 0, 1]) for (const t of [-1, 0, 1]) pts.push([e + ue * a * s + un * b * t, n + un * a * s - ue * b * t]);
