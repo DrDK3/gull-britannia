@@ -17,11 +17,11 @@
 import { windOf } from './flight/wind';
 import { Guard, GuardState } from './guard';
 import type { Perch } from './gull';
-import type { Item } from './items';
+import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
 import { M1_STORY, bark, guardLines, objectiveText, perch, pool, remark } from './story';
-import { v3, type World } from './world';
+import { v3, type V3, type World } from './world';
 
 const PI = Math.PI;
 /** Compass yaws (north is 0). */
@@ -70,6 +70,50 @@ export const M1 = {
   sentryArea: { eMin: -335, eMax: -299, nMin: 22, nMax: 90 },
 };
 
+/**
+ * The friend aboard the Dorothy May (beat m1.mackerel): a hand from the wheelhouse door takes the dispatch from the
+ * pot just aft of it and leaves a mackerel there. In the boat's own frame, as the view draws it (missionView.ts): x to
+ * starboard, y up from the waterline, z aft (the bow is −z). The door is the wheelhouse's, aft and to starboard; the
+ * pot stands on the deck a metre aft of it, where an arm from the doorway reaches it.
+ */
+export const FRIEND = {
+  /** Where the hand is, in the doorway (reach 0), and over the pot (reach 1). */
+  doorway: { x: 0.4, y: 1.95, z: -0.45 },
+  overPot: { x: 0.33, y: 1.42, z: 0.42 },
+  /** The pot on the afterdeck. */
+  pot: { x: 0.35, y: 0.95, z: 0.45 },
+  /** Where the mackerel is laid: on the pot's top, beside the hatch. */
+  laid: { x: 0.2, y: 1.3, z: 0.5 },
+  /** The beat, in seconds from the moment it starts: the door opens; out, the dispatch taken; in; out again with the
+   * mackerel, laid; in; the door shut. */
+  open: 0.4,
+  out: [0.5, 1.2],
+  took: 1.2,
+  back: [1.3, 2.0],
+  out2: [2.6, 3.3],
+  laidAt: 3.3,
+  back2: [3.4, 4.1],
+  shut: [4.2, 4.6],
+  /** The longest the friend waits for the operative to look his way, once it has delivered (s). */
+  waitForEyes: 4,
+  /** After the mackerel is laid, the review waits this long for the operative to take it, unless lunch is still wanted. */
+  holdForFish: 8,
+} as const;
+
+/** The friend's door (0 shut, 1 open), how far his arm is out (0 to 1), and what is in his hand, `t` s into the beat. */
+export function friendPose(t: number): { door: number; reach: number; holds: '' | 'dispatch' | 'mackerel' } {
+  const F = FRIEND;
+  const ramp = (a: readonly [number, number] | readonly number[], x: number) => Math.max(0, Math.min(1, (x - a[0]!) / (a[1]! - a[0]!)));
+  const door = t < F.shut[0] ? Math.min(1, t / F.open) : 1 - ramp(F.shut, t);
+  let reach: number;
+  if (t < F.back[0]) reach = ramp(F.out, t);
+  else if (t < F.out2[0]) reach = 1 - ramp(F.back, t);
+  else if (t < F.back2[0]) reach = ramp(F.out2, t);
+  else reach = 1 - ramp(F.back2, t);
+  const holds = t >= F.took && t < F.back[1] ? 'dispatch' : t >= F.back[1] + 0.3 && t < F.laidAt ? 'mackerel' : '';
+  return { door: Math.max(0, door), reach, holds };
+}
+
 /** File 1's words (story/m1.ts): perches, objectives and Private Borovsky's lines, by name. */
 /** A gull this near the courier's table (m, on the map) has found the cove by itself: its lessons end there. */
 const OWN_WAY_M = 100;
@@ -101,6 +145,14 @@ export class Mission1 extends Mission {
   lunchDone = false;
   delivered = false;
   private distractionSaid = '';
+  /** The friend in the wheelhouse (beat m1.mackerel): his door and arm (drawn), the mackerel he leaves. */
+  friend!: Prop;
+  mackerel!: Item;
+  /** When the dispatch was delivered, and when the friend's beat started (mission seconds); undefined until then. */
+  private deliveredAt: number | undefined;
+  friendFrom: number | undefined;
+  /** The mackerel is on the pot (mission seconds), and the beat is over. */
+  mackerelAt: number | undefined;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -177,8 +229,13 @@ export class Mission1 extends Mission {
         { solid: this.box(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, -dm.yaw, 0.9, 1.0, wl + deck, wl + deck + 1.9), dh0: deck, dh1: deck + 1.9 },
       ],
     });
-    const potAt = v3(dm.e - Math.sin(dm.yaw) * 3, dm.n - Math.cos(dm.yaw) * 3, wl + deck);
+    // Her pot, on the afterdeck just aft of the wheelhouse door: where the friend's arm reaches it (FRIEND).
+    const potAt = this.onDorothy(FRIEND.pot);
     this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: potAt, yaw: dm.yaw, float: deck });
+    // The friend: his door and his arm, drawn in the boat's frame (missionView.ts), and the mackerel, not yet given.
+    this.friend = this.addProp({ id: 'dorothy:friend', kind: 'friend', pos: v3(dm.e, dm.n, wl), yaw: dm.yaw, float: 0, data: { door: 0, reach: 0, holds: '' } });
+    this.mackerel = this.addItem('mackerel', this.onDorothy(FRIEND.laid), dm.yaw + 0.3, 'the lobster pot');
+    this.mackerel.take();
     this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9), P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
 
     // Drop points.
@@ -281,6 +338,15 @@ export class Mission1 extends Mission {
     this.addObjective('lunch', O('lunch'), undefined, false, 'hidden');
     this.addObjective('dispatch', O('dispatch'), () => this.dispatch.pos, false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+    this.addObjective('mackerel', O('mackerel'), () => this.mackerel.pos, true, 'hidden');
+  }
+
+  /** A point in the Dorothy May's frame (x to starboard, y up from the waterline, z aft), in the world, as she floats now. */
+  onDorothy(p: { x: number; y: number; z: number }): V3 {
+    const dm = M1.dorothy;
+    const c = Math.cos(dm.yaw);
+    const s = Math.sin(dm.yaw);
+    return v3(dm.e + p.x * c - p.z * s, dm.n - p.x * s - p.z * c, this.world.waterLevel + p.y);
   }
 
   protected override onStart(): void {
@@ -349,10 +415,73 @@ export class Mission1 extends Mission {
     if (this.clerk.anim === 'flail' && (this.clerk.speech?.t ?? 0) <= 0.4) this.clerk.anim = 'sit';
     this.cook.phase += dt;
     for (const n of this.npcs) if (n.id === 'lapin' || n.id === 'filin') n.phase += dt; // handoff: (squad)
-    if (this.delivered && this.lunchDone && !this.completed) {
+    this.tickFriend();
+    if (this.delivered && this.lunchDone && !this.completed && this.friendHasBeen()) {
       this.sayLine('m1.complete');
-      this.completeMission(3);
+      this.completeMission(2.5);
     }
+  }
+
+  /**
+   * The friend in the wheelhouse (beat m1.mackerel). Once the dispatch is in the pot he waits, up to a few seconds,
+   * for the operative to look his way (a gull far off cannot see him at all, and is not waited for); then his door
+   * opens, his hand takes the dispatch, and comes back with a mackerel, which it lays on the pot.
+   */
+  private tickFriend(): void {
+    if (!this.delivered) return;
+    const now = this.elapsed;
+    this.deliveredAt ??= now;
+    const door = this.onDorothy(FRIEND.doorway);
+    if (this.friendFrom === undefined) {
+      const g = this.gull;
+      const d = Math.hypot(door.e - g.pos.e, door.n - g.pos.n, door.h - g.pos.h);
+      const look = g.lookDir();
+      const eye = g.eye();
+      const to = Math.max(Math.hypot(door.e - eye.e, door.n - eye.n), 0.01);
+      const facing = ((door.e - eye.e) * look.e + (door.n - eye.n) * look.n) / (to * Math.max(Math.hypot(look.e, look.n), 0.01));
+      const looking = d < 25 && facing > Math.cos((60 * Math.PI) / 180);
+      if (looking || d > 30 || now - this.deliveredAt >= FRIEND.waitForEyes) {
+        this.friendFrom = now;
+        this.sfx('bonk', door, -10, 0.7);
+      } else return;
+    }
+    const t = now - this.friendFrom;
+    const pose = friendPose(t);
+    this.friend.data = { ...pose };
+    const hand = this.onDorothy({
+      x: FRIEND.doorway.x + (FRIEND.overPot.x - FRIEND.doorway.x) * pose.reach,
+      y: FRIEND.doorway.y + (FRIEND.overPot.y - FRIEND.doorway.y) * pose.reach,
+      z: FRIEND.doorway.z + (FRIEND.overPot.z - FRIEND.doorway.z) * pose.reach,
+    });
+    const d = this.dispatch;
+    if (pose.holds === 'dispatch' && d.state === ItemState.Delivered) {
+      d.pos = v3(hand.e, hand.n, hand.h - 0.04);
+    }
+    if (t >= FRIEND.back[1] && d.state === ItemState.Delivered) d.take();
+    const fish = this.mackerel;
+    if (pose.holds === 'mackerel') fish.pos = v3(hand.e, hand.n, hand.h - 0.05);
+    if (t >= FRIEND.laidAt && this.mackerelAt === undefined) {
+      this.mackerelAt = now;
+      fish.placeHome();
+      this.sfx('grab', fish.pos, -8, 0.6);
+      this.setObjective('mackerel', 'active');
+      this.sayLine('m1.mackerel');
+      if (!this.lunchDone) this.sayLine('m1.delivered_no_lunch');
+    }
+    if (t >= FRIEND.shut[1]) this.friend.data = { door: 0, reach: 0, holds: '' };
+  }
+
+  /**
+   * The friend has been: his hand seen and the mackerel on the pot, and the operative has taken it, or flown off, or
+   * left it there a while. Until then the operation is not over, even with the dispatch in and lunch done.
+   */
+  friendHasBeen(): boolean {
+    if (this.mackerelAt === undefined || this.friendFrom === undefined) return false;
+    if (this.elapsed - this.friendFrom < FRIEND.shut[1]) return false;
+    if (this.mackerel.state !== ItemState.Placed) return true;
+    const g = this.gull.pos;
+    const p = this.mackerel.pos;
+    return Math.hypot(p.e - g.e, p.n - g.n) > 20 || this.elapsed - this.mackerelAt >= FRIEND.holdForFish;
   }
 
   protected override onPerchedHook(p: Perch): void {
@@ -382,6 +511,10 @@ export class Mission1 extends Mission {
       this.sayLine('m1.got_dispatch');
     }
     if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
+    if (it === this.mackerel && this.objectiveState('mackerel') === 'active') {
+      this.completeObjective('mackerel');
+      this.sayLine('m1.mackerel', 1);
+    }
   }
 
   protected override onFoodSecured(): void {
@@ -396,7 +529,7 @@ export class Mission1 extends Mission {
     if (it === this.dispatch) {
       this.delivered = true;
       this.completeObjective('deliver');
-      if (!this.lunchDone) this.sayLine('m1.delivered_no_lunch');
+      // Mother waits for the friend (tickFriend): his mackerel first, then, if it is still wanted, lunch.
     }
   }
 

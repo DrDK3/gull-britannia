@@ -57,7 +57,8 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       // Before his two-minute warning on his own clock, which starts when the lessons end (m1watch.ts).
       'm1.before_pudding': (m, f) => f.firstGrab['dispatch'] !== undefined && f.firstGrab['dispatch']! < (m as Mission1).watch.billAt,
       'm1.long_drop': (m) => m.stats.longestFall >= 25,
-      'm1.fish_received': null,
+      // The friend's mackerel, taken from the pot (beat m1.mackerel).
+      'm1.fish_received': (_m, f) => f.firstGrab['mackerel'] !== undefined,
       'm1.seen': (m) => m.stats.spotted >= 3,
       'm1.paper': (_m, f) => f.paperBites.includes('dispatch'),
       'm1.hobby': (m) => (guard(m, 'borovsky')?.hitsTaken ?? 0) >= 3,
@@ -157,7 +158,6 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
 
 /** Personnel entries whose condition the game cannot decide yet, and why. */
 export const NOT_DECIDED: Record<string, string> = {
-  'm1.fish_received': 'The mackerel in the pot (beat m1.mackerel) is not built.',
   'm2.fresh_tea': 'The samovar errand (Design C2.2) is not built.',
   'm2.glory_to': 'The banner and its guy-rope (Design C2.3) are not built.',
 };

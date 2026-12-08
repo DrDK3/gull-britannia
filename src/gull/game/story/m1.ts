@@ -118,13 +118,13 @@ export const M1_STORY: FileStory = {
     { id: 'm1.sugar', when: 'Not yet built (Design C1.3). The sugar taken from the field kitchen.', lines: [say('mother', 'You’ve taken the sugar. He won’t drink it without, and has gone to say so. Tradecraft, of a sort.', 'urgent')] },
     { id: 'm1.dilemma', when: 'Carrying the dispatch within 6 m of food, lunch not yet done.', lines: [say('mother', 'One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.')] },
     { id: 'm1.got_dispatch', when: 'The dispatch is in the beak.', lines: [say('mother', 'You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.')] },
-    { id: 'm1.delivered_no_lunch', when: 'The dispatch delivered before lunch.', lines: [say('mother', 'Dispatch received. Now lunch. Regulations, I’m afraid.')] },
+    { id: 'm1.delivered_no_lunch', when: 'The dispatch delivered before lunch: straight after the friend’s mackerel (m1.mackerel).', lines: [say('mother', 'Dispatch received. Now lunch. Regulations, I’m afraid.')] },
     {
       id: 'm1.mackerel',
-      when: 'Not yet built. On delivery a hand comes out of the wheelhouse, takes the dispatch and leaves a mackerel on the pot.',
+      when: 'After the delivery, once the operative looks at the wheelhouse (four seconds at most): a hand from its door takes the dispatch and lays a mackerel on the pot; the first line then (m1.ts). The second when the gull takes the mackerel.',
       lines: [say('mother', 'That hand belongs to a friend. The mackerel is yours.'), say('mother', 'He doesn’t write. He leaves fish.', 'flavour')],
     },
-    { id: 'm1.complete', when: 'The dispatch delivered and lunch done.', lines: [say('mother', 'Dispatch received and lunch accounted for. Come home, Scrumpy. That was satisfactory.')] },
+    { id: 'm1.complete', when: 'The dispatch delivered, lunch done, and the friend has been: his mackerel taken, or left a while, or the operative gone.', lines: [say('mother', 'Dispatch received and lunch accounted for. Come home, Scrumpy. That was satisfactory.')] },
     { id: 'm1.gristle_passed', when: 'After Mother’s last line: the end of basic training.', lines: [say('gristle', 'Passed out. Just. Hotel roof, Wednesday. Bring nothing. Say less.', 'flavour')] },
     // The alert ladder and the courier's clock (m1watch.ts).
     { id: 'm1.alert_suspicious', when: 'The ladder first reaches “suspicious”.', lines: [say('mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.')] },

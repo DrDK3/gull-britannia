@@ -28,6 +28,8 @@ export class CovePilot extends Pilot {
   readonly events: MissionEvent[] = [];
   /** The highest any soldier's suspicion got. */
   worst = 0;
+  /** Called after every step (a test's eyes: what the operative could see then). */
+  onStep?: () => void;
 
   note(s: string): void {
     this.log.push(`${this.t.toFixed(1)}s ${s}`);
@@ -40,6 +42,7 @@ export class CovePilot extends Pilot {
       if (e.type === 'finished') this.results = e.results;
     }
     for (const g of this.m.soldiers()) this.worst = Math.max(this.worst, g.suspicion);
+    this.onStep?.();
   }
 
   /** Cruise to a point at a safe height over the roofs, then come down to it. */
@@ -211,10 +214,30 @@ export function deliverAndLunch({ p, m }: Flight): void {
 }
 
 /**
+ * To the Boat Float with the dispatch and deliver it; then stay by the pot, looking at it, as a player does who has
+ * been told a friend collects: the wheelhouse door opens beside it, and when the prompt offers the mackerel, take it
+ * and eat it on the wing. That is lunch (Standing Order 4, by other means).
+ */
+export function deliverAndTakeTheFish({ p, m }: Flight): void {
+  const pot = m.pot.pos;
+  if (!p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90)) p.note('never reached the Boat Float');
+  const ok = p.pressWhen(/Deliver/, v3(pot.e, pot.n, pot.h + 1.6), 30);
+  p.note(`delivered: ${ok && m.delivered}; tumbles so far ${m.stats.tumbles}`);
+  const fish = m.mackerel.home.pos;
+  const got = p.pressWhen(/Snatch mackerel/, v3(fish.e, fish.n, fish.h + 0.5), 30);
+  p.note(`mackerel: ${got && m.beak?.kind === 'mackerel'}; tumbles so far ${m.stats.tumbles}`);
+  m.eat();
+  for (let i = 0; i < 12 * 60 && !p.results; i++) {
+    p.look(p.g.yaw, 0.3);
+    p.step(p.g.mode === Mode.Air ? { forward: p.g.airSpeed < 10, flap: p.g.pos.h < 12 } : { flap: i % 20 < 10 });
+  }
+}
+
+/**
  * The unseen route: onto the Custom House gutter among the gulls that loaf there, wait for the sentry's long window
  * (he has left his tea for the river wall, and is out of earshot of the table), drop, snatch, and out along the quay.
  */
-export function unseenRoute(world: World, seed = 7): Flight {
+export function unseenRoute(world: World, seed = 7, home: (f: Flight) => void = deliverAndLunch): Flight {
   const f = begin(world, seed);
   const { p, m } = f;
   const s = m.sentry;
@@ -237,7 +260,7 @@ export function unseenRoute(world: World, seed = 7): Flight {
   p.climbOut(alongTheQuay(m), m.dispatch.home.pos.h + 18, 8);
   p.note(`climbed out after ${(p.t - t0).toFixed(1)} s; sentry ${s.stateName}, suspicion ${s.suspicion.toFixed(0)}; spotted ${m.stats.spotted}`);
   awayRoundTheTown(p);
-  deliverAndLunch(f);
+  home(f);
   return f;
 }
 

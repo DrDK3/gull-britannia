@@ -63,7 +63,9 @@ describe('the end of a file', () => {
     expect(ids(rec)).not.toContain('m1.tea_leaf');
     expect(rec.remarks.first).toEqual([M1_STORY.committee[0]!.text]);
     expect(rec.remarks.last).toEqual([M1_STORY.committee.at(-1)!.text]);
-    expect(rec.undecided).toEqual(['m1.fish_received']);
+    // Every citation of File 1 can be judged now (the mackerel in the pot is built); this run left it in the pot.
+    expect(rec.undecided).toEqual([]);
+    expect(ids(rec)).not.toContain('m1.fish_received');
   });
 
   it('File 1, by the tea: the tea report, and Tea Leaf', () => {
