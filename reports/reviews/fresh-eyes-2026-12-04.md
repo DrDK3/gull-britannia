@@ -95,6 +95,14 @@ gull", the long call and kiting, the end-of-file sequence, Form 7G, assists, gam
 | The first ten minutes: one verb per beat, poop practised on the way | Design §6, top 15 #8 | Lessons are one at a time, but poop, eat, brake and dive are never prompted in File 1, and the tea route needs poop |
 | Seen on a real graphics card | Engine R2; backlog E-23 | Still not; every picture here is software rendered |
 
+## Numbers
+
+The flight figures, the scripted player's File 1 timelines and the first-minute counts are in the notes below, under
+"Flight figures" and "The first minute, counted". In brief: 3 clicks from title to flying; 87 words of briefing before
+Begin; 7 plates at the first second; hands off the gull settles at 7.2 m/s (stall 6.2) sinking 0.72 m/s; 180° in
+2.2 s at cruise; the Lower Ferry crossing takes 24 s at cruise; File 1's unseen route takes the scripted player 115 s
+against a 600 s clock; 276 radio lines, the longest 131 characters.
+
 ## Broken outright
 
 - Terrain pushing through the North Embankment beside the Boat Float's arch, about (−255, 420), on both presets
