@@ -555,6 +555,8 @@ export class StreetLife {
     this.fleet.mesh.frustumCulled = false;
     this.fixed.add(this.fleet.mesh);
     // Near within 60 m (35 m on the lower preset), the plain far form out to 600 m (350 m).
+    // Gull Britannia: the collision bake leaves these out by this name (src/gull/view/heightCapture.ts notSolid, with
+    // 'crowd-things' below): a new name for anything that moves or is cleared must be added there.
     this.people = new PeopleDraw(this.walkers.length + this.still.length, low ? 35 : 60, low ? 350 : 600, 'townspeople');
     this.fixed.add(...this.people.meshes);
   }
