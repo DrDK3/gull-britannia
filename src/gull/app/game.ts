@@ -1340,7 +1340,7 @@ export class GullGame {
       const flatSpeed = Math.hypot(g.vel.e, g.vel.n);
       // The surface under the gull, for its soft contact shadow (roof, ground or water, in the scene's frame).
       this.model.setGround(Math.max(world.cellTop(pose.e, pose.n), wl) - wl);
-      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.flapping, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
+      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.wingbeat, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.

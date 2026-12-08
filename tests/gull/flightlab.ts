@@ -4,7 +4,7 @@
  * these (tests/gull/flightfeel.test.ts); `npx tsx tools/flight-metrics.ts` prints them as the table in
  * reports/agents/flight.md.
  */
-import { Gull, Mode, NO_CONTROLS, type GullControls, type GullHost, type GullProfile, type Perch } from '../../src/gull/game/gull';
+import { Gull, Mode, NO_CONTROLS, type FlightStyle, type GullControls, type GullHost, type GullProfile, type Perch } from '../../src/gull/game/gull';
 import { World, v3, wrapAngle, type Grid, type V3 } from '../../src/gull/game/world';
 
 export const DT = 1 / 60;
@@ -64,8 +64,26 @@ export interface Lab {
   t: number;
 }
 
+/**
+ * The style of flight the laboratory's gulls fly (gull.ts FlightStyle). 'natural' unless a measurement says otherwise
+ * with `withFlight`: most of the bands in flightfeel.test.ts are the natural gull's.
+ */
+let labFlight: FlightStyle = 'natural';
+
+/** Run `fn` with the laboratory's gulls flying in this style. */
+export function withFlight<T>(style: FlightStyle, fn: () => T): T {
+  const was = labFlight;
+  labFlight = style;
+  try {
+    return fn();
+  } finally {
+    labFlight = was;
+  }
+}
+
 export function lab(w: World = openSky(), profile?: Partial<GullProfile>): Lab {
   const g = new Gull();
+  g.flight = labFlight;
   if (profile) g.setProfile(profile);
   return { g, w, host: new LabHost(), t: 0 };
 }
@@ -134,6 +152,27 @@ export function glidePolar(profile?: Partial<GullProfile>): { best: GlideResult 
   return { best: best!, minSink: minSink!, level: glide(0, 12, 45, 5, profile) };
 }
 
+/**
+ * Hands off with the view held at `pitch` (rad), from cruise: the steady speed and sink over the last 5 s of 30, and
+ * the lowest airspeed on the way.
+ */
+export function cruise(pitch: number, from = 11.5, profile?: Partial<GullProfile>): { speed: number; sink: number; minSpeed: number } {
+  const l = lab(openSky(), profile);
+  const g = l.g;
+  launch(l, v3(0, 0, 3000), 0, pitch, from);
+  let minSpeed = g.airSpeed;
+  hold(l, 25, {}, () => {
+    minSpeed = Math.min(minSpeed, g.airSpeed);
+    return false;
+  });
+  const a = { ...g.pos };
+  hold(l, 5, {}, () => {
+    minSpeed = Math.min(minSpeed, g.airSpeed);
+    return false;
+  });
+  return { speed: Math.hypot(g.pos.e - a.e, g.pos.n - a.n, g.pos.h - a.h) / 5, sink: (a.h - g.pos.h) / 5, minSpeed };
+}
+
 // ---------------------------------------------------------------------------------------------- stall
 
 export interface StallResult {
@@ -175,6 +214,28 @@ export function stall(holdUp = 2): StallResult {
     if (Number.isNaN(recoverTime) && g.airSpeed >= stallSpeed && -g.vel.h < 2) recoverTime = (i + 1) * DT;
   }
   return { minSpeed, recovered: g.mode === Mode.Air && !Number.isNaN(recoverTime), recoverTime, heightLost: top - low, maxSink };
+}
+
+/**
+ * The stall a player can reach on purpose in either style: from cruise, brake to a near stop (2 s on the brake), then
+ * let go with the view level. The height lost from letting go to flying again (at the stall speed or better, and
+ * sinking slower than 2 m/s), and how long that took (s).
+ */
+export function brakeStall(): { heightLost: number; time: number } {
+  const l = lab();
+  const g = l.g;
+  launch(l, v3(0, 0, 500), 0, 0, 11.5);
+  hold(l, 2, { back: true });
+  const top = g.pos.h;
+  let time = NaN;
+  for (let i = 0; i < 8 * 60; i++) {
+    step(l);
+    if (g.airSpeed >= g.profile.stallSpeed && -g.vel.h < 2) {
+      time = (i + 1) * DT;
+      break;
+    }
+  }
+  return { heightLost: top - g.pos.h, time };
 }
 
 // ---------------------------------------------------------------------------------------------- turns

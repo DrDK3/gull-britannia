@@ -75,7 +75,7 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
     const dn = at.n - g.pos.n;
     const d = Math.hypot(de, dn);
     const yaw = Math.atan2(de, dn) + (d < 18 ? (Math.PI / 2) * (1 - d / 36) : 0);
-    p.look(yaw, Math.max(-0.35, Math.min(0.35, (at.h - g.pos.h) * 0.08)));
+    p.fly(yaw, Math.max(-0.35, Math.min(0.35, (at.h - g.pos.h) * 0.08)));
     p.step({ forward: g.airSpeed < 12, flap: at.h - g.pos.h > 1.5 });
   };
 
@@ -83,8 +83,9 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
   const along = (lineE: number, dir: number, poop: boolean) => {
     const mark = m.dropPrediction();
     const off = mark && !mark.onTarget ? lineE - mark.point.e : lineE - g.pos.e;
-    p.look(Math.atan2(off, dir * 25), Math.max(-0.35, Math.min(0.35, (RUN_H - g.pos.h) * 0.08)));
-    p.step({ forward: g.airSpeed < 12, flap: !poop && RUN_H - g.pos.h > 1.5 }, poop);
+    p.fly(Math.atan2(off, dir * 25), Math.max(-0.35, Math.min(0.35, (RUN_H - g.pos.h) * 0.08)));
+    // (In steady flight the gull keeps its own pace along the column: no wingbeat of the player's.)
+    p.step({ forward: g.flight === 'natural' && g.airSpeed < 12, flap: !poop && RUN_H - g.pos.h > 1.5 }, poop);
   };
 
   // The wasted pass: head-on, 8 m to the west of the column, released level with its middle as it comes between the

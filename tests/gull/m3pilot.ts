@@ -10,7 +10,7 @@
  * Every route is flown on the real, baked town (realtown.ts) at File 3's low water: the Boat Float's mud, the river's
  * edge under the Embankment wall and the tower's sight lines are the ones the player has.
  */
-import { Mode, type GullControls, type Perch } from '../../src/gull/game/gull';
+import { Mode, type FlightStyle, type GullControls, type Perch } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3, M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import type { Results } from '../../src/gull/game/mission';
@@ -407,7 +407,11 @@ export function theGlint(seed = 7): Flight {
   const lid = m.sardineLid;
   p.cruiseTo(v3(lid.pos.e + 14, lid.pos.n, lid.pos.h + 6), 4, 40, 18);
   // The lid is on Borovsky's pavement: wait until he is down the far end.
-  p.wait(60, () => Math.hypot(b.pos.e - lid.pos.e, b.pos.n - lid.pos.n) > 18);
+  // (In steady flight, left alone, the gull would fly on: it circles there, as a player waiting would.)
+  for (let i = 0; i < 60 * 60 && Math.hypot(b.pos.e - lid.pos.e, b.pos.n - lid.pos.n) <= 18; i++) {
+    if (p.g.mode === Mode.Air && p.g.flight === 'steady') p.circle();
+    p.step();
+  }
   const got = p.pressWhen(/Snatch sardine-tin lid/, () => v3(lid.pos.e, lid.pos.n, lid.pos.h + 0.4), 15);
   p.note(`lid: ${got}`);
   p.climbOut(0, lid.pos.h + 12, 5);
@@ -467,9 +471,14 @@ export function compromisedByClock(seed = 7): Flight {
  * Compromised, read: stand on the Wendy Ann's mast in his glass, look after look, until the reads bring Lockdown (one
  * rung each), then wait on the nest. `reads` records when each read came.
  */
-export function compromisedByReading(seed = 7): Flight & { reads: number[] } {
+export function compromisedByReading(seed = 7, flight: FlightStyle = 'natural'): Flight & { reads: number[] } {
   const f = begin(seed);
   const { p, m } = f;
+  // In natural flight (by default): the fifth read comes when the search party knocks the gull off the mast and it
+  // flutters down onto the deck under their noses. A steady gull, knocked off, collects itself and flies on with no
+  // hand on it, and a different incident (the Adjutant's eye) tops the ladder first. That is the route, not the
+  // ladder: the steady routes of File 3 are flown in the other tests.
+  m.gull.flight = flight;
   const reads: number[] = [];
   opening(f);
   const mast = perch(m, 'mast');
