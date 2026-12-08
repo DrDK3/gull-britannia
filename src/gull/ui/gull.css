@@ -472,6 +472,12 @@ body,
   width: 45%;
 }
 
+/* Sliders, boxes and buttons to tick in the cards' ink, not the browser's blue. */
+.gb-card input,
+.gb-card select {
+  accent-color: var(--ink);
+}
+
 .gb-settings input[type='checkbox'],
 .gb-settings input[type='radio'] {
   flex: none;
@@ -1692,7 +1698,11 @@ body.gb-hud-paper .gb-ruled {
 .gb-ready-card {
   pointer-events: auto;
   box-sizing: border-box;
-  max-width: 100%;
+  /*
+   * At most 38 em wide (532 px at 960×540): inside the middle of the upper half that the camera keeps its subjects out
+   * of (tests/gull/camera.test.ts: |x| < 0.56, y > -0.08 in screen units), and narrower than the old dark card.
+   */
+  max-width: min(38em, 100%);
   padding: 0.55em 1.2em 0.7em;
   text-align: center;
   line-height: 1.35;
