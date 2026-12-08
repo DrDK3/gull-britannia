@@ -167,3 +167,16 @@ The `flap` lesson ("Hold {forward} to flap towards it, and let go to glide.") an
 - **Hold strength.** The hold is gentle on purpose: rising and sinking air still move the gull, and the gale is not weakened. In the strongest lee sink, a hands-off gull still loses height.
 - **Not tried:** real gamepad, trackpad and mouse hardware. The figures come from the rates the code uses.
 - **The climb picture.** The chase camera lags a sharp climb, so the gull sits high in the frame. I left the camera alone. A small change to the follow would fix it, if wanted.
+
+## Lead's note, 8 December
+
+Merged on `lead/steadywing` over `main` at 7fc8ae6 (the par-time change): typecheck, lint and 712 tests pass. Read the
+flight code, the lessons and the setting's wording, and looked at the six pictures: the gull stays in frame in the
+cruise, the half turn, the climb, the dive and at full pace.
+
+Decided, as lead, on the questions above: the names stand ("Standard issue", "As nature intended"); a stall that
+costs 1.2 m with the brake stands (a stranger over roofs should not tumble for braking late); the gentle height hold
+stands. The chase camera's lag in a sharp climb goes to the camera round (backlog R-5).
+
+Not seen by anyone yet: a person flying it. The figures are from scripts.
+
