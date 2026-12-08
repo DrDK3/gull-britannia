@@ -419,7 +419,9 @@ body,
   width: 45%;
 }
 
-.gb-settings input[type='checkbox'] {
+.gb-settings input[type='checkbox'],
+.gb-settings input[type='radio'] {
+  flex: none;
   width: 18px;
   height: 18px;
 }

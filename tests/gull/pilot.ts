@@ -4,7 +4,7 @@
  * own entry points. It never places the gull, the guards or the parade, and never spawns a drop: whatever it achieves,
  * a player could.
  */
-import { Mode, NO_CONTROLS, type GullControls, type Perch } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS, STEADY_LEVEL, type GullControls, type Perch } from '../../src/gull/game/gull';
 import type { Mission } from '../../src/gull/game/mission';
 import type { V3 } from '../../src/gull/game/world';
 
@@ -55,6 +55,30 @@ export class Pilot {
     g.look(clamp(wrap(yaw - g.yaw), -LOOK_RATE * DT, LOOK_RATE * DT), clamp(pitch - g.pitch, -LOOK_RATE * DT, LOOK_RATE * DT));
   }
 
+  /**
+   * The view pitch that asks for this climb angle of the path (rad), in the gull's style of flight: in steady flight
+   * a view near level holds the height, and beyond that margin the path follows the view less it (gull.ts). A player
+   * learns this as "look a little further down to come down"; in natural flight the two are the same.
+   */
+  viewFor(path: number): number {
+    if (this.g.flight !== 'steady' || path === 0) return path;
+    return Math.sign(path) * (Math.abs(path) * ((1.35 - STEADY_LEVEL) / 1.35) + STEADY_LEVEL);
+  }
+
+  /** Move the mouse so as to fly this heading and climb angle (rad), for one step. */
+  fly(yaw: number, path: number): void {
+    this.look(yaw, this.viewFor(path));
+  }
+
+  /**
+   * Wait on the wing, for one step: in steady flight a gull left alone flies straight on, so a player waiting turns
+   * it in a wide circle where it is (the view a little to one side, level).
+   */
+  circle(): void {
+    const g = this.g;
+    this.look(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);
+  }
+
   /** Move the mouse towards a point in the world, for one step (from the gull's eye). */
   lookAt(p: V3): void {
     const eye = this.g.eye();
@@ -81,7 +105,7 @@ export class Pilot {
       // metres, until it is past.
       const dh = Math.max(to.h, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - g.pos.h;
       // Aim a little above or below the level to correct height, never steeply.
-      this.look(Math.atan2(de, dn), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
+      this.fly(Math.atan2(de, dn), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
       const c: Partial<GullControls> = {};
       if (g.mode !== Mode.Air) c.flap = true;
       else {

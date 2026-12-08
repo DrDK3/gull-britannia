@@ -52,7 +52,7 @@ export class CovePilot extends Pilot {
       const ahead = this.clearance((to.e - g.pos.e) / flat, (to.n - g.pos.n) / flat, Math.min(flat, 30)) + 2.5;
       const aim = Math.max(flat > 45 ? Math.max(high, to.h) : to.h, ahead);
       const dh = aim - g.pos.h;
-      this.look(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
+      this.fly(Math.atan2(to.e - g.pos.e, to.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45));
       const c: Partial<GullControls> = {};
       // (A held Space does not take off twice: press, release, press.)
       if (g.mode !== Mode.Air) c.flap = i % 20 < 10;
@@ -121,7 +121,7 @@ export class CovePilot extends Pilot {
       const t = target();
       const aim = v3(t.e, t.n, t.h + 1.3);
       const flat = Math.hypot(aim.e - g.pos.e, aim.n - g.pos.n);
-      this.look(Math.atan2(aim.e - g.pos.e, aim.n - g.pos.n), clamp(Math.atan2(aim.h - g.pos.h, Math.max(flat, 3)), -0.5, 0.3));
+      this.fly(Math.atan2(aim.e - g.pos.e, aim.n - g.pos.n), clamp(Math.atan2(aim.h - g.pos.h, Math.max(flat, 3)), -0.5, 0.3));
       if (/Snatch/.test(m.prompt())) m.interact();
       this.step(g.mode === Mode.Air ? { back: g.airSpeed > 8.5, forward: g.airSpeed < 6.5, flap: g.pos.h < aim.h - 0.4 } : { flap: i % 20 < 10 });
     }
@@ -155,7 +155,9 @@ export class CovePilot extends Pilot {
   circle(seconds: number, height: number, until?: () => boolean): void {
     const g = this.g;
     for (let i = 0; i < seconds * 60 && !until?.(); i++) {
-      this.look(g.yaw + 0.5, 0);
+      // (The view kept a little ahead of the way it is flying: a steady circle. Spun on by a fixed step each frame, the
+      // view outran the turn, and the circle was whatever the wrap of the angle made of it.)
+      this.look(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);
       this.step(g.mode === Mode.Air ? { forward: g.airSpeed < 10, flap: g.pos.h < height } : { flap: i % 20 < 10 });
     }
   }

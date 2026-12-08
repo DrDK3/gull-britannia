@@ -582,6 +582,8 @@ export class GullGame {
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
     const m = createMission(id, world, undefined, w);
+    // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
+    m.gull.flight = this.settings.flight;
     this.mission = m;
     this.builtFor = id;
     this.builtWeather = w;
@@ -1075,6 +1077,8 @@ export class GullGame {
   updateSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     saveSettings(this.settings);
+    // Changed in the pause menu, it takes effect at once (the next step), as auto-land does.
+    if (patch.flight && this.mission) this.mission.gull.flight = patch.flight;
     this.applySettings(this.settings);
     this.publish({ settings: this.settings });
   }
@@ -1340,7 +1344,7 @@ export class GullGame {
       const flatSpeed = Math.hypot(g.vel.e, g.vel.n);
       // The surface under the gull, for its soft contact shadow (roof, ground or water, in the scene's frame).
       this.model.setGround(Math.max(world.cellTop(pose.e, pose.n), wl) - wl);
-      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.flapping, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
+      this.model.pose(at, pose.yaw, g.mode === Mode.Air ? Math.atan2(g.flyDir.h, Math.hypot(g.flyDir.e, g.flyDir.n)) : 0, { time: t, airborne: g.isAirborne(), flapPhase: g.flapPhase, flapping: g.wingbeat, braking: g.braking, diving: g.diving, tumbling: g.mode === Mode.Tumble, walk: grounded ? Math.min(1, flatSpeed / 2.4) : 0, walkPhase: g.walkPhase, floating, yawRate: g.yawRate, speed: g.speed() }, dt);
       // handoff: m6. A file after dark says how dark it is: the lamps and lit windows follow.
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.
