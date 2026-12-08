@@ -47,6 +47,7 @@ import { buildDressing, type Dressing } from './dressing/build'; // Gull Britann
 import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on the Guildhall, the inns, cottages
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
+import type { ClearArea } from './period/crowd'; // Gull Britannia (agent townsfolk)
 import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
@@ -293,6 +294,9 @@ export class DartScene {
         surfaceAt: (e, n) => deckAt(e, n) ?? net.surfaceAt(e, n),
         standing: f ? standingSpots(f) : [],
         queues: f ? ferryQueues(f) : [],
+        // Gull Britannia (agent townsfolk): the deckchairs and the rest of the dressing; the floating pontoons' decks.
+        dressing: this.dressing?.pieces,
+        floatingAt: f ? floatingDeckAt(f) : undefined,
         detail: input.detail,
         era: input.era,
         // Gull Britannia: (surfaces) no parked vehicle stands in a house (the van in the eaves by St Saviour's).
@@ -1120,6 +1124,19 @@ export class DartScene {
     this.lightLetters = on;
   }
 
+  /**
+   * Gull Britannia (agent townsfolk): keep the town's crowd off an operation's ground (src/render/period/crowd.ts
+   * missionGround); an empty list brings everyone back.
+   */
+  clearCrowd(areas: readonly ClearArea[]): void {
+    this.street?.setCleared(areas);
+  }
+
+  /** Gull Britannia (agent townsfolk): the street's people, vehicles and furniture by number (for tests and tools). */
+  get streetCounts(): StreetLife['counts'] | undefined {
+    return this.street?.counts;
+  }
+
   setDaylight(day: number): void {
     this.traffic.setDaylight(day);
     this.street?.setDaylight(day);
@@ -1472,7 +1489,7 @@ export class DartScene {
     for (const l of this.labels.children) l.visible = u.showLabels && l.position.distanceTo(cam) < LABEL_RANGE_M;
 
     this.woodland?.update(u.camera, 3, u.time, u.windSpeed); // Gull Britannia: time and wind, for the sway
-    this.street?.update(u.time, u.camera);
+    this.street?.update(u.time, u.camera, u.waterLevel);
     if (u.showLabels) this.declutter(u.camera);
   }
 
@@ -1782,6 +1799,26 @@ export function standingSpots(f: DartFeatures): { e: number; n: number; floating
  * land for marks, docs/COURSES.md). Walkers stay above it wherever the picture can draw the river.
  */
 export const WALK_DRY_ODN = 2.3;
+
+/** Gull Britannia (agent townsfolk): whether (e, n) is on a floating pontoon's deck as drawn (the queues for the boats). */
+export function floatingDeckAt(f: DartFeatures): (e: number, n: number) => boolean {
+  const decks = f.piers.flatMap((p) => passengerPierAsDrawn(p)).filter((p) => p.floating);
+  return (e, n) =>
+    decks.some((p) => {
+      if (p.poly) return insideRing(p.poly as [number, number][], e, n);
+      const line = p.line ?? [];
+      const half = (p.width ?? 2.4) / 2 - 0.3;
+      for (let i = 1; i < line.length; i++) {
+        const a = line[i - 1]!;
+        const b = line[i]!;
+        const de = b[0] - a[0];
+        const dn = b[1] - a[1];
+        const t = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / (de * de + dn * dn || 1)));
+        if (Math.hypot(e - (a[0] + de * t), n - (a[1] + dn * t)) <= half) return true;
+      }
+      return false;
+    });
+}
 
 /** The deck height (m ODN) at (e, n) on a fixed jetty as drawn (src/render/pontoons.ts), else undefined. */
 export function fixedDeckAt(f: DartFeatures): (e: number, n: number) => number | undefined {

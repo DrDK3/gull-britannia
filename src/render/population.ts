@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, LOOKS, gaitRate, optionOf, peopleMesh, peopleTime, setMotion, statureScale } from './people';
+import { ACT, childScale, dressPerson, gaitRate, optionOf, PeopleDraw, peopleTime, statureScale, type DrawnPerson } from './people';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
+// Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
+import { inAreas, nearBusy, planCrowd, type ClearArea, type CrowdProp } from './period/crowd';
+import { crowdPropsGeometry } from './period/crowdProps';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
@@ -151,7 +154,28 @@ export interface StreetLifeOptions {
   // handoff: (surfaces) the buildings' outlines, so that no parked vehicle stands in a house (src/render/period/street.ts).
   /** Building outlines (e, n): a parked vehicle that overlaps one is slid along its kerb clear of it, or left out. */
   buildings?: readonly (readonly (readonly [number, number])[])[];
+  // Gull Britannia (agent townsfolk): the set-dressing's pieces (deckchairs to sit in, pots for the fishermen, and
+  // everything else to keep out of), and where the floating pontoons are (for the queues on them).
+  dressing?: readonly { kind: string; e: number; n: number; h: number; yaw: number }[];
+  floatingAt?: (e: number, n: number) => boolean;
 }
+
+/** One person standing, sitting or waiting (not walking): where, facing (compass), drawn as, cleared with (group). */
+interface Still {
+  e: number;
+  n: number;
+  y: number;
+  floating: boolean;
+  facing: number;
+  person: DrawnPerson;
+  group: number;
+  /** 0…1: the share of daylight below which they have gone home. */
+  home: number;
+  cleared: boolean;
+}
+
+/** Nobody stands on bare ground lower than this (m ODN, src/render/dart.ts WALK_DRY_ODN): the river's edge at springs. */
+const DRY_ODN = 2.3;
 
 const pathLength = (pts: readonly [number, number][]) => {
   let len = 0;
@@ -206,12 +230,18 @@ export class StreetLife {
   // `cars.length` instances move.
   private readonly fleet: Fleet;
   private readonly parkedCount: number;
-  private readonly walkerMesh: THREE.InstancedMesh;
-  private readonly walkerMeshes: THREE.InstancedMesh[];
-  private readonly walkerSlot: [number, number][] = [];
+  // Gull Britannia (agent townsfolk): everyone, walking or still, drawn by one PeopleDraw (near and far forms).
+  private readonly people: PeopleDraw;
+  private readonly walkerLook: DrawnPerson[] = [];
+  private readonly still: Still[] = [];
+  private readonly crowdProps: CrowdProp[] = [];
+  /** The crowd's things: a group of its own, since the town's tiler may cut the merged mesh in it into tiles. */
+  private readonly propsGroup = new THREE.Group();
+  private propsMaterial?: THREE.Material;
+  private cleared: readonly ClearArea[] = [];
+  private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
-  private counts0: { activities: Record<string, number>; furniture: number; buses: number } = { activities: {}, furniture: 0, buses: 0 };
-  private readonly standMeshes: THREE.InstancedMesh[] = [];
+  private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
   private readonly rng;
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -432,11 +462,20 @@ export class StreetLife {
     // Walkers on the footways and the town pavements, in the four looks of 1967 (src/render/people.ts LOOKS): men in
     // jackets, women in knee-length skirts, younger people and children in shirtsleeves and jumpers, now and then a
     // uniform. Heights 1.55-1.80 m (children smaller), striding at their own pace (the shader animates the gait).
+    // Gull Britannia (agent townsfolk): most of them where a gull flies (the fronts, the quays, the shopping streets:
+    // period/crowd.ts BUSY), the back streets on the hills quieter.
     const nWalk = low ? 120 : 320;
-    const walkWeight = (i: number) => this.segs[i]!.len * (inTown(this.segs[i]!.pts[0]![0], this.segs[i]!.pts[0]![1]) ? 6 : 1);
-    const looks = LOOKS.length;
-    const lookOf: number[] = [];
-    const seedOf: number[] = [];
+    const segWeight = new Map<number, number>();
+    const walkWeight = (i: number) => {
+      let w = segWeight.get(i);
+      if (w === undefined) {
+        const s = this.segs[i]!;
+        const mid = along(s, s.len / 2);
+        w = s.len * (nearBusy(mid.e, mid.n) ? 8 : inTown(s.pts[0]![0], s.pts[0]![1]) ? 4 : 1);
+        segWeight.set(i, w);
+      }
+      return w;
+    };
     for (let k = 0; k < nWalk && this.walk.length; k++) {
       const seg = this.pick(this.walk, walkWeight);
       const s = this.segs[seg]!;
@@ -444,48 +483,26 @@ export class StreetLife {
       const look = pickLook(this.rng);
       const seed = this.rng.next();
       const child = look === 2 && optionOf(seed) === 3;
-      this.walkers.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: 1.1 + 0.5 * this.rng.next(), side: (this.rng.next() < 0.5 ? 1 : -1) * pave, phase: this.rng.next() * 6.28, scale: statureScale(this.rng.next()) * (child ? 0.72 : 1) });
-      lookOf.push(look);
-      seedOf.push(seed);
+      const w: Mover = { seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: 1.1 + 0.5 * this.rng.next(), side: (this.rng.next() < 0.5 ? 1 : -1) * pave, phase: this.rng.next() * 6.28, scale: 1 };
+      const r = this.rng.next();
+      w.scale = child ? childScale(r) : statureScale(r);
+      this.walkers.push(w);
+      this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, this.rng), phase: w.phase, rate: gaitRate(w.v, w.scale), act: ACT.walk, seed: child ? -seed : seed });
     }
-    const perLook = Array.from({ length: looks }, (_, v) => lookOf.filter((l) => l === v).length);
-    this.walkerMeshes = Array.from({ length: looks }, (_, v) => peopleMesh(perLook[v]!, v, 'walkers'));
-    const used = new Array<number>(looks).fill(0);
-    this.walkers.forEach((w, i) => {
-      const look = lookOf[i]!;
-      const mesh = this.walkerMeshes[look]!;
-      const j = used[look]!++;
-      this.walkerSlot.push([look, j]);
-      mesh.setColorAt(j, new THREE.Color(pickOf(this.rng, LOOKS[look]!.clothes)));
-      setMotion(mesh, j, w.phase, gaitRate(w.v, w.scale), ACT.walk, seedOf[i]!);
-    });
-    this.walkerMesh = this.walkerMeshes[0]!;
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
     // or just standing; and queues at the ferry landings.
     const placed = placePeople(o, this.rng);
-    for (const floating of [false, true]) {
-      const list = placed.people.filter((x) => x.floating === floating);
-      if (!list.length) continue;
-      const lk = list.map(() => pickLook(this.rng));
-      const meshes = Array.from({ length: looks }, (_, v) => peopleMesh(lk.filter((l) => l === v).length, v + looks, floating ? 'people-on-pontoons' : 'people-on-quays'));
-      const usedS = new Array<number>(looks).fill(0);
-      list.forEach((x, i) => {
-        const look = lk[i]!;
-        const mesh = meshes[look]!;
-        const j = usedS[look]!++;
-        const seed = this.rng.next();
-        const sc = x.scale * (look === 2 && optionOf(seed) === 3 ? 0.72 : 1);
-        this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -x.facing);
-        mesh.setMatrixAt(j, new THREE.Matrix4().compose(new THREE.Vector3(x.e, x.y, -x.n), this.q.clone(), new THREE.Vector3(sc, sc, sc)));
-        mesh.setColorAt(j, new THREE.Color(pickOf(this.rng, LOOKS[look]!.clothes)));
-        setMotion(mesh, j, 0, 0, x.act, seed);
-      });
-      for (const m of meshes) {
-        if (!m.count) continue;
-        (floating ? this.floating : this.fixed).add(m);
-        this.standMeshes.push(m);
-      }
+    let group = 0;
+    // Gull Britannia (agent townsfolk): nobody of a queue in a house (the Dittisham slip's queue ran into one).
+    const inHouse = o.buildings ? clearOfBuildings(o.buildings, [0.25, 0.25]) : undefined;
+    for (const x of placed.people) {
+      if (inHouse && !x.floating && !inHouse(x.e, x.n, 0)) continue;
+      const look = pickLook(this.rng);
+      const seed = this.rng.next();
+      const child = look === 2 && optionOf(seed) === 3 && x.act !== ACT.sit;
+      const scale = child ? childScale(this.rng.next()) : x.scale;
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, this.rng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: this.rng.next() * 0.85, cleared: false });
     }
     if (placed.benches.length) {
       const bench = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), placed.benches.length);
@@ -498,15 +515,160 @@ export class StreetLife {
       this.fixed.add(bench);
     }
     this.counts0.activities = placed.activities;
+    // Gull Britannia (agent townsfolk): the crowd of a June Saturday where a gull flies (src/render/period/crowd.ts),
+    // standing only where there is room: on a pavement, a quay or a jetty's deck, off the carriageway, clear of the
+    // houses, the parked vehicles, the furniture, the benches and the dressing; on bare ground only well clear of walls.
+    const crowd = planCrowd({
+      roads: o.roads.roads,
+      standAt: this.standAt(parked, placed.benches),
+      ground: (e, n) => o.groundAt(e, n),
+      seats: (o.dressing ?? []).filter((p) => p.kind === 'deckchair'),
+      gear: (o.dressing ?? []).filter((p) => p.kind === 'crabpots' || p.kind === 'nets'),
+      low,
+      rng: this.rng,
+    });
+    const holders = new Map<string, number>();
+    const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
+    for (const x of crowd.people) {
+      const seed0 = this.rng.next();
+      // The option asked for (the postman's cap): a seed in its range (src/render/people.ts optionOf).
+      const seed = x.opt === 1 ? seed0 * 0.39 : x.opt === 2 ? 0.41 + seed0 * 0.28 : x.opt === 3 ? 0.71 + seed0 * 0.28 : x.child ? 0.71 + seed0 * 0.28 : seed0;
+      const dress = dressPerson(x.look, this.rng);
+      if (x.colour !== undefined) {
+        const c = new THREE.Color(x.colour);
+        Object.assign(dress, { r: c.r, g: c.g, b: c.b });
+      }
+      const scale = x.child ? childScale(this.rng.next()) : statureScale(this.rng.next());
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look: x.look, scale, ...dress, phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: group + x.group, home: this.rng.next() * 0.85, cleared: false });
+      holders.set(at(x.group, x.e, x.n), scale);
+    }
+    // A thing held is drawn at its holder's stature.
+    for (const p of crowd.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1, group: group + p.group });
+    this.counts0.scenes = crowd.scenes;
+    this.buildProps();
     this.fleet.mesh.castShadow = !low;
     this.fleet.mesh.receiveShadow = true;
     this.fleet.mesh.frustumCulled = false;
     this.fixed.add(this.fleet.mesh);
-    for (const mesh of this.walkerMeshes) {
-      mesh.frustumCulled = false;
-      mesh.castShadow = false;
-      if (mesh.count) this.fixed.add(mesh);
+    // Near within 60 m (35 m on the lower preset), the plain far form out to 600 m (350 m).
+    this.people = new PeopleDraw(this.walkers.length + this.still.length, low ? 35 : 60, low ? 350 : 600, 'townspeople');
+    this.fixed.add(...this.people.meshes);
+  }
+
+  /**
+   * Gull Britannia (agent townsfolk): where a person of the crowd can stand at (e, n) with `room` m clear: the height
+   * of the pavement, quay or deck, or undefined (see CrowdInput.standAt).
+   */
+  private standAt(parked: readonly Placement<VehicleId>[], benches: readonly { e: number; n: number }[]): (e: number, n: number, room: number) => number | undefined {
+    const o = this.o;
+    const rooms = new Map<number, (e: number, n: number, yaw: number) => boolean>();
+    const clearOf = (rings: readonly (readonly (readonly [number, number])[])[], room: number) => {
+      const k = Math.round(room * 20) + (rings === o.buildings ? 0 : 1000);
+      let f = rooms.get(k);
+      if (!f) rooms.set(k, (f = clearOfBuildings(rings, [room, room])));
+      return f;
+    };
+    // The parked vehicles' footprints.
+    const cars = parked.map((p) => {
+      const [a, b] = p.id === 'bicycle' || p.id === 'pram' || p.id === 'handcart' ? [1, 0.4] : PARKED_HALF;
+      const ue = Math.sin(p.yaw), un = Math.cos(p.yaw);
+      return ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).map(([s, t]) => [p.e + ue * a * s + un * b * t, p.n + un * a * s - ue * b * t] as const);
+    });
+    // Things standing on the ground: the furniture, the benches, the dressing (not the wall pieces), each with its size.
+    const things: [number, number, number][] = [
+      ...this.plan.furniture.map((f) => [f.e, f.n, f.id === 'k6' || f.id === 'busstop' ? 1.0 : 0.6] as [number, number, number]),
+      ...benches.map((b) => [b.e, b.n, 1.1] as [number, number, number]),
+      ...(o.dressing ?? []).filter((p) => !['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag', 'roof'].includes(p.kind)).map((p) => [p.e, p.n, p.kind === 'sentry' || p.kind === 'barrier' || p.kind === 'crabpots' || p.kind === 'nets' ? 1.6 : 0.8] as [number, number, number]),
+    ];
+    const CELL = 8;
+    const thingHash = new Map<number, [number, number, number][]>();
+    for (const t of things) {
+      const k = Math.floor(t[0] / CELL) * 100003 + Math.floor(t[1] / CELL);
+      const list = thingHash.get(k) ?? [];
+      list.push(t);
+      thingHash.set(k, list);
     }
+    const nearThing = (e: number, n: number, room: number) => {
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          for (const t of thingHash.get((Math.floor(e / CELL) + i) * 100003 + Math.floor(n / CELL) + j) ?? []) if (Math.hypot(t[0] - e, t[1] - n) < t[2] + room) return true;
+      return false;
+    };
+    // The carriageways, sampled every metre: nobody stands where the traffic runs.
+    const lanes = new Map<number, [number, number, number][]>();
+    for (let i = 0; i < this.segs.length; i++) {
+      const s = this.segs[i]!;
+      if (CAR_SPEED[s.c] === undefined) continue;
+      for (let x = 0; x <= s.len; x += 1) {
+        const p = along(s, x);
+        const k = Math.floor(p.e / CELL) * 100003 + Math.floor(p.n / CELL);
+        const list = lanes.get(k) ?? [];
+        list.push([p.e, p.n, ROAD_WIDTH[s.c]! / 2]);
+        lanes.set(k, list);
+      }
+    }
+    const onCarriageway = (e: number, n: number, room: number) => {
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          for (const t of lanes.get((Math.floor(e / CELL) + i) * 100003 + Math.floor(n / CELL) + j) ?? []) if (Math.hypot(t[0] - e, t[1] - n) < t[2] + room * 0.5 + 0.15) return true;
+      return false;
+    };
+    return (e, n, room) => {
+      if (o.keepOut?.(e, n)) return undefined;
+      if (onCarriageway(e, n, room) || nearThing(e, n, room)) return undefined;
+      if (o.buildings && !clearOf(o.buildings, room + 0.15)(e, n, 0)) return undefined;
+      if (cars.length && !clearOf(cars, room + 0.2)(e, n, 0)) return undefined;
+      const surface = o.surfaceAt?.(e, n);
+      if (surface !== undefined) return surface;
+      // Bare ground: only well clear of walls, where the drawn ground and the terrain agree, and above the tide.
+      if (o.buildings && !clearOf(o.buildings, 4)(e, n, 0)) return undefined;
+      const g = o.groundAt(e, n);
+      return g >= DRY_ODN ? g : undefined;
+    };
+  }
+
+  /** Gull Britannia (agent townsfolk): the crowd's things (rods, buckets, dogs, cups...), merged, for those not cleared. */
+  private buildProps(): void {
+    for (const c of [...this.propsGroup.children]) {
+      this.propsGroup.remove(c);
+      (c as THREE.Mesh).geometry?.dispose();
+    }
+    if (!this.propsGroup.parent) {
+      this.propsGroup.name = 'crowd-things';
+      this.fixed.add(this.propsGroup);
+    }
+    const clearedGroups = new Set(this.still.filter((s) => s.cleared).map((s) => s.group));
+    const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group)), this.o.detail === 'low');
+    if (!geo) return;
+    this.propsMaterial ??= paintMaterial({ roughness: 0.75 });
+    const mesh = new THREE.Mesh(geo, this.propsMaterial);
+    mesh.name = 'crowd-things';
+    mesh.receiveShadow = true;
+    this.propsGroup.add(mesh);
+  }
+
+  /**
+   * Gull Britannia (agent townsfolk): clear the crowd off an operation's ground (src/render/period/crowd.ts
+   * missionGround): nobody stands there, and the walkers turn back at its edge (those inside when it is cleared are not
+   * drawn until they are out). An empty list brings everyone back.
+   */
+  setCleared(areas: readonly ClearArea[]): void {
+    this.cleared = areas;
+    for (const s of this.still) s.cleared = inAreas(areas, s.e, s.n, 1);
+    // A group goes together: if one of a group is cleared, all of it is.
+    const groups = new Set(this.still.filter((s) => s.cleared).map((s) => s.group));
+    for (const s of this.still) s.cleared = groups.has(s.group);
+    this.buildProps();
+  }
+
+  /** Where everyone in the street is now (e, n): the walkers and the people standing, sitting and waiting (not cleared). */
+  peopleNow(): [number, number][] {
+    const out: [number, number][] = this.walkers.map((w) => {
+      const p = this.at(w);
+      return [p.e, p.n];
+    });
+    for (const s of this.still) if (!s.cleared) out.push([s.e, s.n]);
+    return out;
   }
 
   private pick(list: number[], weight: (i: number) => number): number {
@@ -526,7 +688,8 @@ export class StreetLife {
   }
 
   /** Move the cars and walkers on by the frame's time (s); far ones are not drawn, near ones in detail. */
-  update(time: number, camera: THREE.Camera): void {
+  update(time: number, camera: THREE.Camera, waterLevel = this.waterLevel): void {
+    this.waterLevel = waterLevel;
     const dt = this.lastTime === undefined ? 0 : Math.max(0, Math.min(0.25, time - this.lastTime));
     this.lastTime = time;
     const cam = camera.position;
@@ -548,13 +711,28 @@ export class StreetLife {
       this.lastLod.copy(cam);
       this.fleet.lod(cam, this.cars.length, this.fleet.count);
     }
-    const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * this.daylight));
+    // Gull Britannia (agent townsfolk): everyone drawn afresh each frame, near and far forms by distance.
+    // The daylight given is the lamps' (src/gull/view/gullScene.ts: at most 0.55 by day): full day from 0.5.
+    const day = Math.min(1, this.daylight / 0.5);
+    const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * day));
+    this.people.begin();
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
-      const [look, j] = this.walkerSlot[i]!;
-      this.place(this.walkerMeshes[look]!, j, w, 0, i < activeWalk, cam, 450, w.scale);
+      if (i >= activeWalk) return;
+      const at = this.at(w);
+      if (this.cleared.length && inAreas(this.cleared, at.e, at.n)) return;
+      const d2 = (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2;
+      if (d2 > 450 * 450) return;
+      this.people.push(this.walkerLook[i]!, at.e, this.heightAt(at.e, at.n), -at.n, Math.atan2(at.de, at.dn), d2);
     });
-    for (const m of this.walkerMeshes) m.instanceMatrix.needsUpdate = true;
+    const home = 1 - day;
+    for (const x of this.still) {
+      if (x.cleared || x.home < home) continue;
+      const d2 = (x.e - cam.x) ** 2 + (-x.n - cam.z) ** 2;
+      // People on a floating pontoon ride with the tide: their deck is above the water, the group's frame is ODN.
+      this.people.push(x.person, x.e, x.floating ? x.y + this.waterLevel : x.y, -x.n, x.facing, d2);
+    }
+    this.people.end();
     peopleTime.value = time;
   }
 
@@ -571,6 +749,12 @@ export class StreetLife {
 
   /** On along the segment; at its end, on to a connected road (cars) or back the way they came (walkers). */
   private advance(x: Mover, dt: number, car: boolean): void {
+    // Gull Britannia (agent townsfolk): a walker about to step onto cleared ground turns back (one already on it walks on).
+    if (!car && this.cleared.length && dt > 0) {
+      const now = this.at(x);
+      const ahead = along(this.segs[x.seg]!, x.s + x.dir * 1.5);
+      if (!inAreas(this.cleared, now.e, now.n) && inAreas(this.cleared, ahead.e - ahead.dn * x.dir * x.side, ahead.n + ahead.de * x.dir * x.side)) x.dir = x.dir === 1 ? -1 : 1;
+    }
     x.s += x.dir * x.v * dt;
     const seg = this.segs[x.seg]!;
     if (x.s >= 0 && x.s <= seg.len) return;
@@ -597,33 +781,13 @@ export class StreetLife {
     x.side = Math.min(1.6, ROAD_WIDTH[ns.c]! / 4);
   }
 
-  private place(mesh: THREE.InstancedMesh, i: number, x: Mover, lift: number, active: boolean, cam: THREE.Vector3, range: number, scale = 1): void {
-    const seg = this.segs[x.seg]!;
-    const p = along(seg, x.s);
-    const de = p.de * x.dir;
-    const dn = p.dn * x.dir;
-    // Keep left: the left of travel is (-dn, de).
-    const e = p.e - dn * x.side;
-    const n = p.n + de * x.side;
-    const far = (e - cam.x) ** 2 + (-n - cam.z) ** 2 > range * range;
-    if (!active || far) {
-      this.m.makeScale(0, 0, 0);
-      mesh.setMatrixAt(i, this.m);
-      return;
-    }
-    // The models face -z: a turn of -atan2(de, dn) about y points them along (de, dn).
-    this.q.setFromAxisAngle(this.v.set(0, 1, 0), -Math.atan2(de, dn));
-    this.m.compose(this.v.set(e, this.heightAt(e, n) + lift, -n), this.q, this.sv.set(scale, scale, scale));
-    mesh.setMatrixAt(i, this.m);
-  }
-
   /** Where a car or walker stands: the road's surface if there is one, else the ground. */
   private heightAt(e: number, n: number): number {
     return this.o.surfaceAt?.(e, n) ?? this.o.groundAt(e, n);
   }
 
-  get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; furniture: number; buses: number } {
-    return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.standMeshes.reduce((a, m) => a + m.count, 0), activities: this.counts0.activities, furniture: this.counts0.furniture, buses: this.counts0.buses };
+  get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; scenes: Record<string, number>; furniture: number; buses: number; drawn: { near: number; far: number } } {
+    return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.still.filter((s) => !s.cleared).length, activities: this.counts0.activities, scenes: this.counts0.scenes, furniture: this.counts0.furniture, buses: this.counts0.buses, drawn: this.people.drawn };
   }
 }
 
@@ -666,7 +830,7 @@ function towardsWater(groundAt: (e: number, n: number) => number, e: number, n: 
  * sitters on benches facing the water (quays), others standing about; queues at the ferry landings facing the
  * boat. Illustrative (E).
  */
-export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt'>, rng: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
+export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt' | 'floatingAt'>, rng: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
   const people: Placed[] = [];
   const benches: { e: number; n: number; y: number; facing: number }[] = [];
   const activities: Record<string, number> = { chatting: 0, watching: 0, sitting: 0, standing: 0, queueing: 0 };
@@ -700,17 +864,24 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
       activities.standing!++;
     }
   }
+  // Gull Britannia (agent townsfolk): a June Saturday's queues are longer (6 to 12), now and then two abreast, and
+  // the passenger ferries' and river boats' landings, on floating pontoons, have theirs on the pontoon's deck.
   for (const q of o.queues ?? []) {
-    const k = 3 + Math.floor(rng.next() * 5);
+    const k = 6 + Math.floor(rng.next() * 7);
     const facing = Math.atan2(q.de, q.dn);
-    for (let i = 0; i < k; i++) {
-      const e = q.e - q.de * (i * 0.8);
-      const n = q.n - q.dn * (i * 0.8);
-      const y = o.groundAt(e, n);
-      // Only on dry land (not on the water beyond a slip's end).
-      if (y < 0.8) continue;
-      people.push({ e: e + (rng.next() - 0.5) * 0.2, n: n + (rng.next() - 0.5) * 0.2, y, floating: false, facing: facing + (rng.next() - 0.5) * 0.4, scale: statureScale(rng.next()), act: ACT.idle });
-      activities.queueing!++;
+    for (let i = 0, row = 0; i < k; i++) {
+      const pair = rng.next() < 0.3;
+      for (const side of pair ? [-0.32, 0.32] : [0]) {
+        const e = q.e - q.de * (row * 0.75) - q.dn * side;
+        const n = q.n - q.dn * (row * 0.75) + q.de * side;
+        const floating = o.floatingAt?.(e, n) ?? false;
+        const y = floating ? 0.4 : o.groundAt(e, n);
+        // Only on dry land or a pontoon (not on the water beyond a slip's end).
+        if (!floating && y < 0.8) continue;
+        people.push({ e: e + (rng.next() - 0.5) * 0.2, n: n + (rng.next() - 0.5) * 0.2, y, floating, facing: facing + (rng.next() - 0.5) * 0.4, scale: statureScale(rng.next()), act: ACT.idle });
+        activities.queueing!++;
+      }
+      row++;
     }
   }
   return { people, benches, activities };
