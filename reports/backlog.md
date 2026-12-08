@@ -16,7 +16,7 @@ Bugs and gaps found while working on something else, with steps to reproduce. Ea
 | R-6 | File 1's marker leads to lunch while the dispatch is in the bill | S | **Put right 8 December**: `Mission.carriedOrder()`, in every file |
 | R-7 | Terrain through the North Embankment beside the Boat Float's arch, about (−255, 420); pale blotches through the water along quay walls; dark triangles on the road at Kingswear (60, 70); a van in a roof's eaves by St Saviour's | S | With R-3 |
 | R-8 | The water: no reflection in open water, no contact at hulls or walls, a grey smear at a swimming gull's eye | M | |
-| R-9 | Story payoffs not on screen (the hand and the mackerel, sugar, samovar, banner); bubbles with no speaker in view; the coach and Mother saying the same thing at once | M | Bubbles put right 8 December (within 60 m, on screen, in sight of the camera). The rest open |
+| R-9 | Story payoffs not on screen (the hand and the mackerel, sugar, samovar, banner); bubbles with no speaker in view; the coach and Mother saying the same thing at once | M | Bubbles put right 8 December (within 60 m, on screen, in sight of the camera). The four payoffs built and on screen 8 December (`reports/agents/payoffs.md`): only `m2.tagged_grushkov` and `m2.compromised` are still unplayed. The coach and Mother speaking at once is open |
 | R-10 | The parade is thin: twelve men on an empty road, no band, crowd or flags | M | The proposal for a band is in `reports/agents/parade.md` |
 | R-11 | Today's road paint in 1967: lane arrows and hatching at the Higher Ferry, a centre line in the lane at Bayard's Cove | M–L | |
 | R-12 | File 3 opens on File 1's roof, where the low tide cannot be seen; File 4's dusk has no evening light | S each | |

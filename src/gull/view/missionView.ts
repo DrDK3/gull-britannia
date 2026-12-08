@@ -668,7 +668,8 @@ export class MissionView {
     for (const it of mission.items) {
       const obj = buildPayoffItem(it.kind, this.shop) ?? buildArtItem(it.kind, this.shop) ?? buildItem(it.kind);
       let glint: THREE.Mesh | undefined;
-      if (it.isMission) {
+      // The operation's own things glint; so does the friend's mackerel, which an order points at (m1.ts).
+      if (it.isMission || it.kind === 'mackerel') {
         glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.85 }));
         this.group.add(glint);
       }

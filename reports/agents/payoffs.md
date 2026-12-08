@@ -225,3 +225,21 @@ Every other line was already written: `m1.mackerel`, `m1.sugar`, `m2.banner_seen
 - **A guard on the move still sees.** `isBusy()` is true only once a guard has arrived at a busy step. So a gull hovering near Voronova while she walks the samovar down the steps can spot-check her and break off the errand. This is by design and consistent with the other distractions, but it can surprise a player.
 - **The friend's wait holds up the end of File 1 by up to about 4.6 s, plus up to 8 s more** while the fish sits on the pot. Is that the right length?
 - **The banner gives an alert rung (10 heat) but the sugar gives none.** That is because the sugar is never seen. Is that the right balance?
+
+## Lead's note (8 December)
+
+Merged on `lead/payoffs`. Type check, lint and all 736 unit tests pass on the merge. I read the logic and every new
+line, and looked at all 22 pictures.
+
+- **My changes.** The mackerel is half as big again (about 45 cm) and glints on the pot like the operation's own
+  things, since an order points at it. Nothing else.
+- **The three questions.** A guard on the move still sees: it stands, as for every other diversion. The friend's wait
+  stands (four seconds at most for the operative's eyes, 4.6 s for the hand, eight more for the fish unless the gull
+  takes it or leaves). The banner costs a rung and the sugar does not: it stands. A banner on a Marshal is an
+  incident; a cook who has lost his sugar is a cook.
+- **The pictures are stepped, not played.** On this renderer the game runs far below its own clock, so the radio in
+  the pictures is stale (Mother's earlier line, a late "New order" flash). The lines themselves are tested by name.
+  Nobody has played the four payoffs by hand at speed.
+- **Left for later.** The fallen banner lies partly behind Voronova; a guard's speech bubble can sit under a toast
+  (`sg_04`); the chase camera goes up into the canopy by the lectern (`s_04`, with the camera round, R-5); the sugar
+  bowl is found by Mother's hint, not by eye.
