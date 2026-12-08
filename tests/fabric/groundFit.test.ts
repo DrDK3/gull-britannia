@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { snapToWalls } from '../../src/render/fabric/groundFit';
+import { bedBehindQuays, snapToWalls } from '../../src/render/fabric/groundFit';
 import { buildGroundMask, surfaceAt, type MaskGrid } from '../../src/render/ground67/mask';
 import { realTownData } from './realData';
 
@@ -60,5 +60,31 @@ describe('setts along a quay\'s top', () => {
     expect(surfaceAt(without, grid, 39, 40)).toBeUndefined();
     expect(surfaceAt(withTop, grid, 39, 40)).toBe('setts');
     expect(surfaceAt(withTop, grid, 43, 40)).toBeUndefined();
+  });
+});
+
+describe('the water\'s bed along a quay', () => {
+  it('drops the made ground behind a wall to the bed in front, and leaves the rest', () => {
+    const g = { e0: 0, n0: 0, cell: 8, nx: 12, ny: 12 };
+    // Face at e = 44 going north (land west) at 3 m; the bed east of it at -3 m; a hill further west.
+    const v = new Float32Array(g.nx * g.ny);
+    for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx; i++) { const e = (i + 0.5) * 8; v[j * g.nx + i] = e < 44 ? (e < 20 ? 9 : 3) : -3; }
+    const out = bedBehindQuays(g, v, [{ line: [[44, 0], [44, 96]] }]);
+    const k = (i: number) => 6 * g.nx + i;
+    expect(out[k(4)]).toBeCloseTo(-3, 3); // e = 36: 8 m behind the face
+    expect(out[k(3)]).toBe(3); // e = 28, 16 m in: as it was
+    expect(out[k(1)]).toBe(9);
+    expect(out[k(7)]).toBe(-3);
+    expect(v[k(4)]).toBe(3); // the input is not changed
+  });
+  it('changes few of the real 8 m bed\'s cells', () => {
+    const t = realTownData();
+    const g = t.geo.elevation;
+    const out = bedBehindQuays(g, g.values, t.quays);
+    let changed = 0;
+    for (let k = 0; k < out.length; k++) if (out[k] !== g.values[k]) changed++;
+    expect(changed).toBeGreaterThan(50);
+    expect(changed).toBeLessThan(2000); // 469 of 1,037,000 on 8 Dec 2026
+    console.log(`bed: ${changed} of ${out.length} cells dropped behind quays`);
   });
 });

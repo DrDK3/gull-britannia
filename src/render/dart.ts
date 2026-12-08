@@ -56,7 +56,7 @@ import { MASK_MARGIN_M } from './water';
 import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets, terraceFacadeFor } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
-import { snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
+import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
@@ -295,6 +295,8 @@ export class DartScene {
         queues: f ? ferryQueues(f) : [],
         detail: input.detail,
         era: input.era,
+        // Gull Britannia: (surfaces) no parked vehicle stands in a house (the van in the eaves by St Saviour's).
+        buildings: f ? f.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : undefined,
         // Nobody walks through the clubhouse or off the end of the footway past its sea wall, nor through the river
         // (owner, 6 Nov 2026: people walking through the water to the foot ferry).
         keepOut: walkKeepOut({
@@ -376,6 +378,13 @@ export class DartScene {
         const i1 = Math.min(i0 + C, t.nx - 1);
         const j1 = Math.min(j0 + C, t.ny - 1);
         const lod = new THREE.LOD();
+        // Gull Britannia: (surfaces) the level is chosen by the camera's distance from the chunk's centre: with the LOD
+        // at the origin (the geometry is in world coordinates), every chunk took its level from the distance to the
+        // yacht club, so north of the Boat Float the ground under the camera was drawn at 8 m (the lumpy ground by
+        // the arch). Each level is moved back by as much, so nothing is drawn anywhere else.
+        const ce = t.e0 + ((i0 + i1) / 2 + 0.5) * t.cell;
+        const cn = t.n0 + ((j0 + j1) / 2 + 0.5) * t.cell;
+        lod.position.set(ce, 0, -cn);
         // Full 4 m detail only near the camera; 8 m, then 16 m further off.
         for (const [step, dist] of [[1, 0], [2, 450], [4, FAR_LOD_M]] as const) {
           const is: number[] = [];
@@ -430,7 +439,9 @@ export class DartScene {
           geo.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2));
           geo.setIndex(idx);
           geo.computeBoundingSphere();
-          lod.addLevel(shadowed(new THREE.Mesh(geo, material)), dist);
+          const level = shadowed(new THREE.Mesh(geo, material));
+          level.position.set(-ce, 0, cn); // Gull Britannia: (surfaces) see the LOD's position above
+          lod.addLevel(level, dist);
         }
         lod.name = 'terrain-town';
         this.fixed.add(lod);
@@ -575,8 +586,14 @@ export class DartScene {
 
   /** The bed and ground elevation grid (m ODN, 8 m): the water's colour follows its depth. */
   get bed(): DartGeo['elevation'] {
-    return this.input.geo.elevation;
+    // Gull Britannia: (surfaces) with the made ground behind the quay walls dropped to the bed in front (the water read
+    // it through the 8 m grid's filtering as a shallow bed, pale sand all along each wall: src/render/fabric/groundFit.ts).
+    const g = this.input.geo.elevation;
+    if (!this.input.quays?.length) return g;
+    this.bedCache ??= { ...g, values: bedBehindQuays(g, g.values, this.input.quays) };
+    return this.bedCache;
   }
+  private bedCache?: DartGeo['elevation'];
 
   // ---------------------------------------------------------------- moored ships
 

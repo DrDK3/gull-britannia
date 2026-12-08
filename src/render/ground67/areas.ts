@@ -88,7 +88,9 @@ export const GROUND_AREAS: readonly GroundArea[] = [
   },
   {
     id: 'boat-float-quays',
-    // All round the basin to the streets about it, short of the Royal Avenue Gardens' lawn.
+    // All round the basin to the streets about it, short of the Royal Avenue Gardens' lawn. Gull Britannia: (surfaces)
+    // on the west to the house fronts of the Butterwalk and Duke Street: the ground there lies at about 1.3 m ODN, below
+    // the rule's tide line, and showed the picture with the shore's mud tint and its wavy edge across the road.
     ring: [
       [-354, 352],
       [-298, 349],
@@ -96,6 +98,8 @@ export const GROUND_AREAS: readonly GroundArea[] = [
       [-299, 434],
       [-307, 443.5],
       [-356, 446.5],
+      [-376, 446.5],
+      [-376, 352],
     ],
     surface: 'tar',
     was: 'the Boat Float: tarred quay and roadway right up to the coping on every side, with parked cars and the bus stops',

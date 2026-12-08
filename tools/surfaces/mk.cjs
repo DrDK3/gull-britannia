@@ -11,7 +11,7 @@ S.air = (e, n, dh, te, tn) => { const g = S.g; g.frozen = true; const m = g.miss
 S.hide = () => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; };
 S.cam = (e, n, h, te, tn, th, side) => { const g = S.g; g.frozen = true; const dx = te - e, dn = tn - n, l = Math.hypot(dx, dn) || 1; const se = (side || 0) * dn / l, sn = -(side || 0) * dx / l; g.view.freeCamera([e + se, n + sn, h], [te + se, tn + sn, th]); return [e, n, h, te, tn, th].map(x => +x.toFixed(1)); };
 S.roofCam = (te, tn, d, side) => { const w = S.g.mission.world; const th = w.highestNear(te, tn, 1).h; const k = d / Math.hypot(0.62, 0.55, 0.56); return S.cam(te + 0.62 * k, tn - 0.55 * k, th + 0.56 * k, te, tn, th, side); };
-S.quayCam = (te, tn, d, side) => { const w = S.g.mission.world; const th = w.groundAt(te, tn); const k = d / Math.hypot(0.7, 0.45, 0.55); return S.cam(te + 0.7 * k, tn + 0.45 * k, th + 0.55 * k, te, tn, th, side); }; 'ok'`;
+S.quayCam = (te, tn, d, side) => { const w = S.g.mission.world; const th = w.groundAt(te, tn); const k = d / Math.hypot(0.75, 0.3, 0.55); return S.cam(te + 0.75 * k, tn - 0.3 * k, th + 0.55 * k, te, tn, th, side); }; 'ok'`;
 const freeStart = { eval: "S.g.startOperation('free', 'breeze'); S.g.begin('keys'); S.g.frozen = true; S.run(60); 1" };
 const fileHelp = `S.open = (id) => { const g = S.g; g.startOperation(id); g.begin('keys'); g.frozen = true; S.run(30); g.setCamera('chase'); g.frozen = false; return id; }; 'ok'`;
 
@@ -35,7 +35,7 @@ runs.files = [
 // A slate roof by St Saviour's (File 2's opening roof) and the quay at Bayard's Cove from 8, 40 and 150 m, fixed camera,
 // no HUD; then two frames 0.3 m apart at 40 m for the crawl.
 const roof = [-396, 346];
-const quay = [-311, 84];
+const quay = [-312, 60];
 runs.roofs = [
   { eval: h }, { eval: freeHelp }, freeStart, { eval: 'S.hide()' },
   { eval: `S.roofCam(${roof}, 8)`, wait: 6000, shot: 'roof_08m' },

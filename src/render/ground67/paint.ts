@@ -40,6 +40,12 @@ if (uGroundBox.z > 0.0) {
     vec4 gw = max(fwidth(gs), vec4(0.004));
     vec4 gc = clamp(0.5 - gs / gw, 0.0, 1.0);
     float cover = min(1.0, gc.r + gc.g + gc.b + gc.a);
+    // Gull Britannia: (surfaces) no paving on the river's side of a quay below its top (a hand-drawn quay reaches past
+    // its wall into the river, and the 4 m ground stands a little above the bed there): under shallow water it showed
+    // as pale stains along the walls. Only in the water mask (d2w, metres into the tidal water); a low street behind a
+    // wall is paved. A slip, which is a slope, goes on down into the water.
+    float gSlip = smoothstep(0.996, 0.975, vUpright);
+    cover *= max(max(gSlip, smoothstep(1.3, 2.1, vGround.y)), smoothstep(1.0, -3.0, d2w));
     if (cover > 0.001) {
       float mpp = length(fwidth(gp));
       float mid = 1.0 - smoothstep(0.25, 0.8, mpp);

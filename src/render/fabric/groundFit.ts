@@ -151,3 +151,53 @@ export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings:
   for (const [k, [e, n]] of moves) out.set(k, [e, n]);
   return out;
 }
+
+/** Behind a quay's face, this far (m), the water's bed grid takes the bed's height from in front of it. */
+export const BED_BEHIND_M = 12;
+/** ... read this far out from the face (m): past the next 8 m cell, clear of the wall. */
+const BED_OUT_M = 10;
+
+/**
+ * The bed grid as the water shader reads it (src/render/water.ts: depth, and so how much bed shows through), with the
+ * made ground behind each quay wall dropped to the bed in front of it. The grid is 8 m and filtered, so within a cell
+ * of a wall the water read the quay's top as a shallow bed and showed pale sand through it along every wall. Only
+ * the water's colour reads this; nothing stands on it. `values` rows south to north, cell-centred; a new array.
+ */
+export function bedBehindQuays(spec: TownGridSpec, values: Float32Array, quays: readonly { line: readonly (readonly [number, number])[] }[]): Float32Array {
+  const out = new Float32Array(values);
+  const sample = (e: number, n: number) => {
+    const x = Math.max(0, Math.min(spec.nx - 1.001, (e - spec.e0) / spec.cell - 0.5));
+    const y = Math.max(0, Math.min(spec.ny - 1.001, (n - spec.n0) / spec.cell - 0.5));
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, k = j * spec.nx + i;
+    return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + spec.nx]! * (1 - fx) + values[k + spec.nx + 1]! * fx) * fy;
+  };
+  const best = new Float32Array(values.length).fill(Infinity);
+  for (const q of quays) {
+    for (let s = 1; s < q.line.length; s++) {
+      const [ae, an] = q.line[s - 1]!;
+      const [be, bn] = q.line[s]!;
+      const len = Math.hypot(be - ae, bn - an);
+      if (len < 0.5) continue;
+      const ue = (be - ae) / len, un = (bn - an) / len;
+      // Land on the left going along the wall; the river on the right (src/sim/env/quays.ts).
+      const re = un, rn = -ue;
+      const i0 = Math.max(0, Math.floor((Math.min(ae, be) - BED_BEHIND_M - spec.e0) / spec.cell));
+      const i1 = Math.min(spec.nx - 1, Math.ceil((Math.max(ae, be) + BED_BEHIND_M - spec.e0) / spec.cell));
+      const j0 = Math.max(0, Math.floor((Math.min(an, bn) - BED_BEHIND_M - spec.n0) / spec.cell));
+      const j1 = Math.min(spec.ny - 1, Math.ceil((Math.max(an, bn) + BED_BEHIND_M - spec.n0) / spec.cell));
+      for (let j = j0; j <= j1; j++)
+        for (let i = i0; i <= i1; i++) {
+          const e = spec.e0 + (i + 0.5) * spec.cell, n = spec.n0 + (j + 0.5) * spec.cell;
+          const along = (e - ae) * ue + (n - an) * un;
+          const left = -((e - ae) * re + (n - an) * rn);
+          if (along < -2 || along > len + 2 || left < 0 || left > BED_BEHIND_M) continue;
+          const f = Math.max(0, Math.min(len, along));
+          const bed = sample(ae + ue * f + re * BED_OUT_M, an + un * f + rn * BED_OUT_M);
+          const k = j * spec.nx + i;
+          if (bed < values[k]! && bed < best[k]!) best[k] = bed;
+        }
+    }
+  }
+  for (let k = 0; k < out.length; k++) if (best[k]! < Infinity) out[k] = best[k]!;
+  return out;
+}
