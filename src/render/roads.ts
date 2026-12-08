@@ -68,13 +68,13 @@ const THROUGH_STREETS = new Set(['Victoria Road', 'South Embankment', 'North Emb
  * the Hill to Townstal", in reports/Dartmouth and the Dart in 1967.md), so it was about 2 m narrower in 1967. Not
  * below 4.8 m: the street life drives 1.5 m off the middle of a class-s road (src/render/population.ts) and must keep
  * its wheels off the kerb. Only inside the towns; the South Embankment, the Quay, Hauley Road and the mission ground
- * keep their widths.
+ * keep their widths. Kingswear's Fore Street is not narrowed: it runs on a ledge above the station (Files 5 and 6), and
+ * the narrower cut left the edge of the ledge up to 5 m lower in the collision grid.
  */
 export const STREET_WIDTH: Readonly<Record<string, number>> = {
   'Duke Street': 4.8,
   'Fairfax Place': 4.8,
   'Lower Street': 4.8,
-  'Fore Street': 4.8,
   'Coombe Road': 5.0,
 };
 
