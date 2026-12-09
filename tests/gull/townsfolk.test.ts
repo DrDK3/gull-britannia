@@ -6,6 +6,7 @@ import { BUSY, FILE_GROUND, inAreas, missionGround } from '../../src/render/peri
 import { StreetLife } from '../../src/render/population';
 import { peopleIdle } from '../../src/render/people';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
+import { notSolid } from '../../src/gull/view/heightCapture';
 import { realTownData } from '../fabric/realData';
 
 /**
@@ -138,6 +139,28 @@ describe('the townspeople of a June Saturday', () => {
     cam.position.set(20000, 15, -20000);
     life.update(0.2, cam);
     expect(life.counts.drawn).toEqual({ near: 0, far: 0 });
+  });
+
+  // The collision bake reads the town's solid shape from everything drawn in the fixed scenery, less what it knows by
+  // name not to be solid (src/gull/view/heightCapture.ts). The first bake after the crowd went in froze about a
+  // hundred townspeople into the grid: posts 1 to 2 m high on the promenades, unseen wherever a file clears its
+  // ground. Whatever the street adds is named here as solid furniture, or the bake must leave it out.
+  it('is not baked into the solid town: people, the things they hold and the traffic are left out by name', () => {
+    const SOLID = new Set(['benches', 'street-furniture', 'placards', 'parked-buses']);
+    for (const life of [lives.high, lives.low]) {
+      const names = new Set<string>();
+      life.fixed.traverse((o) => {
+        const m = o as THREE.Mesh & THREE.Line;
+        // Lines (the wires) are never solid, whatever their name.
+        if (o.name && (m.isMesh || o.children.length) && !m.isLine && o !== life.fixed) names.add(o.name);
+      });
+      expect([...names].some((n) => n.startsWith('townspeople'))).toBe(true);
+      expect(names.has('crowd-things')).toBe(true);
+      const undecided = [...names].filter((n) => !notSolid(n) && !SOLID.has(n));
+      expect(undecided).toEqual([]);
+      expect([...names].filter((n) => n.startsWith('townspeople') || n === 'crowd-things' || n === 'cars').every(notSolid)).toBe(true);
+    }
+    expect(notSolid('benches')).toBe(false);
   });
 
   it('holds the idle movement still under reduced motion (walkers still walk)', () => {

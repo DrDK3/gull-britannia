@@ -25,7 +25,15 @@ export interface CaptureArea {
 
 /** Objects that move, or are not solid, by name (src/render/population.ts and friends). */
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing']); // handoff: (dressing) the set-dressing is drawing only
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things']); // handoff: (dressing) the set-dressing is drawing only
+
+/**
+ * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
+ * (src/render/people.ts PeopleDraw: `townspeople-near-0` … `townspeople-far`) walk, and a file clears them and the
+ * things they hold (`crowd-things`) off its ground: baked in, each would be a post nobody can see. Their benches
+ * (`benches`) are furniture, always drawn, and stay solid.
+ */
+export const notSolid = (name: string): boolean => SKIP.has(name) || name.startsWith('townspeople');
 
 const OFFSET = 100;
 const SCALE = 1000;
@@ -136,7 +144,7 @@ export async function captureHeights(renderer: THREE.WebGLRenderer, dart: DartSc
   // Hide what moves or is not solid, and draw every LOD at its finest.
   const restore: (() => void)[] = [];
   fixed.traverse((o) => {
-    if (SKIP.has(o.name) || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) {
+    if (notSolid(o.name) || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) {
       const v = o.visible;
       o.visible = false;
       restore.push(() => (o.visible = v));
