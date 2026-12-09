@@ -163,9 +163,11 @@ function measure() {
     await page.evaluate(stage);
     const placed = await waitFor(page, () => getComputedStyle(document.querySelector('[data-label="borovsky"]') ?? document.body).visibility === 'visible' && !!document.querySelector('[data-label="borovsky"]') && document.querySelectorAll('[data-hud="noticer"]').length === 2, null, 180000);
     await drawn(page, 2);
+    // The print slides in from the edge: measure it where it comes to rest.
+    await waitFor(page, () => [...document.querySelectorAll('.gb-print-play')].every((el) => el.getAnimations().every((a) => a.playState === 'finished')), null, 60000);
     const m = await page.evaluate(measure);
     const names = m.boxes.map((b) => b.name);
-    const want = ['status', 'wind', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky', 'print'];
+    const want = ['status', 'wind', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky', 'print', 'print-line'];
     const missing = want.filter((n) => !names.includes(n));
     const toasts = names.filter((n) => n === 'toast').length;
     const noticers = names.filter((n) => n === 'noticer').length;

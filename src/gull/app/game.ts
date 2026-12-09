@@ -855,7 +855,9 @@ export class GullGame {
     this.toTake = this.photographer && this.photographer.m === m ? this.photographer.endPrints(r.outcome) : [];
     this.showQueue = [];
     this.printNotBefore = performance.now() + 350;
-    const prints = this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast'));
+    // The sheets' prints are on them at once, "Developing" until each comes back (Form 7G files only developed prints).
+    const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
+    const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...due];
     this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints });
   }
 

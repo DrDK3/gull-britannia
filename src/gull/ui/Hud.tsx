@@ -208,10 +208,10 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           {/* The file's photographs: a print of someone who has just come to matter, for a few seconds, under the status
               plate (a corner no other plate uses), then it goes to the file. The live region below reads its caption. */}
           {flying && st.print && (
-            <div className="gb-print-play" key={st.print.id} data-hud="print" aria-hidden="true">
-              <PrintFigure print={st.print} size="play" />
+            <div className="gb-print-play" key={st.print.id} aria-hidden="true">
+              <PrintFigure print={st.print} size="play" hud="print" />
               {st.print.line && (
-                <p className="gb-plate gb-print-line">
+                <p className="gb-plate gb-print-line" data-hud="print-line">
                   <b>{st.print.line.speaker}:</b> “{st.print.line.text}”
                 </p>
               )}
