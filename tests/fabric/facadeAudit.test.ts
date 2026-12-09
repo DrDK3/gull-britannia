@@ -1,58 +1,106 @@
-import { describe, it } from 'vitest';
+/**
+ * The facades audit on the real town (agent facades, owner 9 Dec 2026: "windows do not line up with walls, some
+ * buildings have half windows on the corners, or misaligned across a row of buildings. Some buildings appear
+ * incomplete with gaps in walls"). The buildings pass of src/render/dart.ts is run headless, and what the facade
+ * shader draws on every wall is read back from its attributes (tests/fabric/facadeAudit.ts). Run with --silent=false
+ * for the counts and where the faults are.
+ */
+import { describe, expect, it } from 'vitest';
+import { BAY, baysFor, runsOf, sashHalf } from '../../src/render/fabric/bays';
 import { audit, buildTown, gaps, type Layout, type Piece } from './facadeAudit';
 
-/** The shader's window layout before this round (main at 2026-12-09): a 3 m grid centred on each wall piece. */
-const legacy: Layout = (p: Piece) => {
-  const B = 3;
-  const len = p.len;
-  const u0 = len < B ? (B - len) / 2 : -(len % B) / 2;
+/** Measured on main before this round (d7a3a5d, 9 Dec 2026), the town's walls (src/render/population.ts TOWNS). */
+const BEFORE = { windowed: 4394, columns: 11457, cut: 2830, nearEnd: 77, short: 328, restart: 782, row: 187, rowPairs: 844, holed: 330, holeArea: 2040 };
+
+/** What the shader draws along a wall (src/render/fabric/facade.ts, "openings"), in m along the wall's run. */
+export const drawn: Layout = (p: Piece) => {
+  const { n, w } = baysFor(p.len);
   const style = Math.floor(p.flag);
   const seed = Math.floor((p.flag % 1) * 100 + 0.5);
   const shopStyle = style === 6 || style >= 8;
   const st = style > 6.5 || style === 6 ? 1 : style;
   const gable = Math.floor((p.flags + 0.5) / 16) % 2 === 1;
-  const hw = 0.165 + 0.035 * ((seed * 0.37) % 1);
-  let r = [0.5 - hw, 0.5 + hw];
-  if (st === 2) r = [0.4, 0.6];
-  else if (st === 3) r = [0.47, 0.53];
-  else if (st === 4) r = [0.3, 0.7];
-  else if (st === 5) r = [0.06, 0.94];
-  if (gable && st < 1.5) r = [0.39, 0.61];
+  // Half widths in m (a 3 m bay's fractions), as the shader's r.xy, clamped to the bay.
+  let half = sashHalf(seed);
+  if (st === 2) half = 0.1 * BAY;
+  else if (st === 3) half = 0.03 * BAY;
+  else if (st === 4) half = 0.2 * BAY;
+  else if (st === 5) half = 0.44 * BAY;
+  if (gable && st < 1.5) half = 0.11 * BAY;
+  half = Math.min(half, w / 2 - 0.32);
   const out: ReturnType<Layout> = [];
-  const lo = Math.min(p.u0, p.u1);
-  const hi = Math.max(p.u0, p.u1);
-  for (let bay = Math.floor(lo / B) - 1; bay * B < hi; bay++) {
-    let a = (bay + r[0]!) * B;
-    let b = (bay + r[1]!) * B;
-    let clipped = false;
-    if (gable && st < 1.5) {
-      const m = u0 + len / 2;
-      if (b <= m - B / 2 || a >= m + B / 2) continue;
-      if (a < m - B / 2 || b > m + B / 2) clipped = true;
-      a = Math.max(a, m - B / 2);
-      b = Math.min(b, m + B / 2);
-    }
-    out.push({ a, b, clipped });
-    if (shopStyle) out.push({ a: (bay + 0.03) * B, b: (bay + 0.97) * B, shop: true });
+  for (let j = 0; j < n; j++) {
+    const c = (j + 0.5) * w;
+    if (gable && st < 1.5 && Math.abs(c - p.len / 2) < 0.6 + half + 0.15) continue;
+    out.push({ a: c - half, b: c + half });
+    if (shopStyle) out.push({ a: c - 0.47 * w, b: c + 0.47 * w, shop: true });
   }
   return out;
 };
 
-describe('facades audit (probe)', () => {
-  it('counts', () => {
-    const b = buildTown();
-    const town = (p: Piece) => {
-      const e = (p.p0[0] + p.p1[0]) / 2;
-      const n = (p.p0[1] + p.p1[1]) / 2;
-      return (e >= -720 && e <= -180 && n >= -40 && n <= 1000) || (e >= -60 && e <= 420 && n >= -220 && n <= 420);
-    };
-    console.log('all', JSON.stringify(audit(b, legacy).counts));
-    const tw = audit(b, legacy, town);
-    console.log('town', JSON.stringify(tw.counts));
-    for (const k of Object.keys(tw.where)) console.log(k, JSON.stringify(tw.where[k]!.slice(0, 12)));
-    const g = gaps(b, (j) => j.town);
-    console.log('gaps town', g.edges, g.holed, g.foot, g.area, JSON.stringify(g.where.slice(0, 30)));
-    const ga = gaps(b);
-    console.log('gaps all', ga.edges, ga.holed, ga.foot, ga.area);
-  }, 300000);
+const inTown = (p: Piece) => {
+  const e = (p.p0[0] + p.p1[0]) / 2;
+  const n = (p.p0[1] + p.p1[1]) / 2;
+  return (e >= -720 && e <= -180 && n >= -40 && n <= 1000) || (e >= -60 && e <= 420 && n >= -220 && n <= 420);
+};
+
+describe('bays fitted to each front (src/render/fabric/bays.ts)', () => {
+  it('fits whole bays of 2.2 to 4.5 m, none under 2.2 m', () => {
+    expect(baysFor(2.1).n).toBe(0);
+    expect(baysFor(2.2).n).toBe(1);
+    expect(baysFor(4.4).n).toBe(1);
+    for (let L = 2.2; L < 60; L += 0.05) {
+      const { n, w } = baysFor(L);
+      expect(n * w).toBeCloseTo(L, 6);
+      expect(w).toBeGreaterThanOrEqual(2.2);
+      expect(w).toBeLessThan(n === 1 ? 4.51 : 3.76);
+    }
+  });
+
+  it('runs a grid on along a straight front and starts it again at a corner', () => {
+    // A rectangle with a vertex in the middle of its south side and another 5 degrees off straight on its north side.
+    const ring: [number, number][] = [[0, 0], [6, 0], [12, 0], [12, 8], [6, 8.25], [0, 8]];
+    const r = runsOf(ring);
+    expect(r.len[0]).toBeCloseTo(12);
+    expect(r.start[1]).toBeCloseTo(6);
+    expect(r.run[0]).toBe(r.run[1]);
+    expect(r.run[3]).toBe(r.run[4]);
+    expect(r.len[2]).toBeCloseTo(8);
+    expect(new Set(r.run).size).toBe(4);
+    // A party wall does not join the front beside it.
+    expect(runsOf(ring, (i, j) => (i === 0) === (j === 0)).run[0]).not.toBe(runsOf(ring, (i, j) => (i === 0) === (j === 0)).run[1]);
+  });
+});
+
+describe('the facades audit, on the real town', () => {
+  const built = buildTown();
+  const all = audit(built, drawn);
+  const town = audit(built, drawn, inTown);
+  const holes = gaps(built, (j) => j.town);
+  console.log('facades audit, all walls:', JSON.stringify(all.counts));
+  console.log('facades audit, the towns:', JSON.stringify(town.counts), 'holes', JSON.stringify({ edges: holes.edges, holed: holes.holed, foot: holes.foot, hidden: holes.hidden, area: holes.area }));
+  console.log('before (main):', JSON.stringify(BEFORE));
+  for (const k of Object.keys(town.where)) if (town.where[k]!.length) console.log(k, JSON.stringify(town.where[k]!.slice(0, 20)));
+  if (holes.where.length) console.log('holes', JSON.stringify(holes.where.slice(0, 30)));
+
+  it('reads the walls of the town', () => {
+    expect(town.counts.windowed).toBeGreaterThan(3000);
+    expect(town.counts.columns).toBeGreaterThan(9000);
+  });
+
+  it('cuts no window with the end of its wall, anywhere', () => {
+    expect(all.counts.cut).toBe(0);
+  });
+
+  it('keeps solid wall between every window and the corner', () => {
+    expect(all.counts.nearEnd).toBe(0);
+  });
+
+  it('gives no window to a wall too short for one', () => {
+    expect(all.counts.short).toBe(0);
+  });
+
+  it('runs one grid along each straight front', () => {
+    expect(all.counts.restart).toBe(0);
+  });
 });

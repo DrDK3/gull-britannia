@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
+import { BAYS_GLSL } from './bays';
 
 /**
  * The town's buildings as Dartmouth and Kingswear looked in June 1967 (docs/1967/fabric.md): the finishes (painted
@@ -12,9 +13,11 @@ import { BAY, STOREY, hash01 } from './streetFit';
  * each building, never Math.random.
  *
  * Attributes per vertex (set by src/render/dart.ts):
- *   aWall   (u along the wall m, height above the datum in storey units·2.8, wall top likewise, style + seed/100)
+ *   aWall   (u along the wall's run m (src/render/fabric/bays.ts), height above the datum in storey units·2.8, wall top
+ *            likewise, style + seed/100)
  *   aGround (ground the wall faces rel. datum, its slope along the wall, door bits: bit bay + 1)
- *   aFace   (finish, flags, wall length m, trade: 0 none, else the fascia's word + 1)
+ *   aFace   (finish, flags, the run's length m, trade: 0 none, else the fascia's word + 1)
+ * The windows are set out on whole bays fitted to each run (bays.ts): no window is cut by a corner.
  * Roofs and other faces carry zeros in all three.
  */
 
@@ -234,7 +237,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         }
         // How much of a pattern of period 1 in u survives the pixel's footprint: 1 near, 0 once a cell is under ~2 px.
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
-        ${BUMP_GLSL}`,
+        ${BUMP_GLSL}
+        ${BAYS_GLSL}`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -340,7 +344,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             // Painted render and stucco: brush and patch variation.
             diffuseColor.rgb = base * (0.95 + 0.08 * bNoise(vec2(vWall.x, storeyY) * 1.3));
           }
-          float uMid = vWall.x - ((wallLen < ${B} ? (${B} - wallLen) / 2.0 : -mod(wallLen, ${B}) / 2.0) + wallLen * 0.5);
+          // Gull Britannia: (facades) u runs from 0 at the start of the wall's run (a straight front) to its length.
+          float uMid = vWall.x - wallLen * 0.5;
 #ifndef FAB_LOW
           // Stucco: ground floor blocked out as ashlar (rustic), string courses at each floor, quoins at the corners.
           if (hasBit(flags, ${FLAG.rustic.toFixed(1)}) && storeyY > 0.0 && storeyY < ${S}) {
@@ -352,7 +357,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             diffuseColor.rgb = mix(diffuseColor.rgb, base * 1.12, clamp(band, 0.0, 1.0) * step(storeyY, vWall.z - 0.3));
           }
           if (hasBit(flags, ${FLAG.quoins.toFixed(1)}) && wallLen > 2.0) {
-            float uS = vWall.x - (wallLen < ${B} ? (${B} - wallLen) / 2.0 : -mod(wallLen, ${B}) / 2.0);
+            float uS = vWall.x;
             float dEnd = min(uS, wallLen - uS);
             float course = floor(storeyY / 0.32);
             float w = mod(course, 2.0) < 0.5 ? 0.55 : 0.32;
@@ -368,10 +373,16 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
 #endif
 
           // ---------------------------------------------------------------- openings
-          float cu = vWall.x / ${B};
+          // Gull Britannia: (facades) whole bays fitted to the run (src/render/fabric/bays.ts), each a little wider or
+          // narrower than ${B} m; the openings keep their widths in metres (kB scales a 3 m bay's fractions to this one).
+          float nB = bayCount(wallLen);
+          float bw = wallLen / max(nB, 1.0);
+          float kB = ${B} / bw;
+          float cu = vWall.x / bw;
           float bay = floor(cu);
           float fu = fract(cu);
           float wu = max(fwidth(cu), 1e-4);
+          float inRun = step(0.0, bay) * step(bay, nB - 0.5);
           float far = smoothstep(0.1, 0.3, max(wu, wv));
           bool shopStyle = (wstyle > 5.5 && wstyle < 6.5) || (wstyle > 7.5 && wstyle < 8.5) || wstyle > 8.5;
           bool navy = wstyle > 7.5 && wstyle < 8.5;
@@ -401,19 +412,21 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             else if (st > 2.5 && st < 3.5) { r = vec4(0.47, 0.53, 0.35, 0.72); fw = 0.0; }
             else if (st > 3.5 && st < 4.5) { r = vec4(0.3, 0.7, 0.3, 0.8); fw = 0.03; }
             else if (st > 4.5 && st < 5.5) { r = vec4(0.06, 0.94, 0.12, 0.92); fw = 0.015; }
-            // A gable end: one small window in the middle bay of each floor, or none.
+            // A gable end: a small window in a bay of some floors, clear of the chimney breast up its middle.
             if (gableWall && st < 1.5) r = vec4(0.39, 0.61, 0.3, 0.72);
-            float gableOk = gableWall ? step(abs(uMid), ${B} * 0.5) * step(0.45, fract(seed * 0.61 + storey * 0.3)) : 1.0;
-            if (shopFloor) { r = vec4(0.03, 0.97, 0.2, 0.7); fw = 0.02; }
+            r.xy = clamp(0.5 + (r.xy - 0.5) * kB, 0.32 / bw, 1.0 - 0.32 / bw);
+            float fwU = fw * kB;
+            float gableOk = gableWall ? step(0.6 + 0.5 * (r.y - r.x) * bw + 0.15, abs((bay + 0.5) * bw - wallLen * 0.5)) * step(0.45, fract(seed * 0.61 + storey * 0.3)) : 1.0;
+            if (shopFloor) { r = vec4(0.03, 0.97, 0.2, 0.7); fw = 0.02; fwU = fw; }
             // Whole windows only: the sill clear of the ground at both the window's edges, the head under the eaves.
             float sill = (storey + r.z) * ${S};
-            float gL = vGround.x + vGround.y * ((bay + r.x) * ${B} - vWall.x);
-            float gR = vGround.x + vGround.y * ((bay + r.y) * ${B} - vWall.x);
-            float ok = (underWall ? 0.0 : 1.0) * gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
+            float gL = vGround.x + vGround.y * ((bay + r.x) * bw - vWall.x);
+            float gR = vGround.x + vGround.y * ((bay + r.y) * bw - vWall.x);
+            float ok = inRun * (underWall ? 0.0 : 1.0) * gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
             float outerA = (r.y - r.x) * (r.w - r.z);
-            float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fw, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
+            float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fwU, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
             float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
-            float innerP = fw > 0.0 ? aaBox(fu, r.x + fw, r.y - fw, wu) * aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv) : outerP;
+            float innerP = fw > 0.0 ? aaBox(fu, r.x + fwU, r.y - fwU, wu) * aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv) : outerP;
             inWin = mix(outerP, outerA, far) * ok;
             glass = mix(innerP, innerA, far) * ok;
             if (st < 1.5 && !shopFloor) {
@@ -446,11 +459,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float frameA = max(inWin - glass, 0.0);
             // Doors: the bays chosen on the CPU where the ground lets a door stand (a bit per bay in vGround.z), the
             // door from the ground floor's floor (the datum, y = 0) up, and stone steps from the ground up to it.
-            float gD = vGround.x + vGround.y * ((bay + 0.5) * ${B} - vWall.x);
-            float doorBit = mod(floor((vGround.z + 0.5) / exp2(bay + 1.0)), 2.0);
-            float doorBay = (st < 1.5 || st > 3.5 && st < 4.5) ? step(0.5, doorBit) * step(-0.5, bay) : 0.0;
+            // Gull Britannia: (facades) bit k of aGround.z is the run's bay k (src/render/fabric/bays.ts doorBaysOn).
+            float gD = vGround.x + vGround.y * ((bay + 0.5) * bw - vWall.x);
+            float doorBit = mod(floor((vGround.z + 0.5) / exp2(bay)), 2.0);
+            float doorBay = (st < 1.5 || st > 3.5 && st < 4.5) ? step(0.5, doorBit) * inRun : 0.0;
             float doorH = 2.0;
-            float dl = shopFloor ? 0.38 : 0.36;
+            float dl = 0.5 - (shopFloor ? 0.12 : 0.14) * kB;
             float doorBox = aaBox(fu, dl, 1.0 - dl, wu) * aaBox(storeyY, 0.0, doorH, wy);
             door = doorBay * mix(doorBox, 0.2 * step(storeyY, doorH) * step(0.0, storeyY), far);
             steps = doorBay * aaBox(fu, dl - 0.03, 1.03 - dl, wu) * step(gD - 0.05, storeyY) * step(storeyY, 0.0);
@@ -545,7 +559,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.12, 0.03, 0.03) : doorHash < 0.8 ? vec3(0.03, 0.05, 0.12) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
 #ifndef FAB_LOW
           // Panels: two tall over two short, as moulded lines.
-          float panel = aaBox(fu, 0.4, 0.48, wu) + aaBox(fu, 0.52, 0.6, wu);
+          float panel = aaBox(fu, 0.5 - 0.1 * kB, 0.5 - 0.02 * kB, wu) + aaBox(fu, 0.5 + 0.02 * kB, 0.5 + 0.1 * kB, wu);
           panel *= aaBox(storeyY, 0.15, 0.85, wy) + aaBox(storeyY, 1.0, 1.85, wy);
           doorCol *= 1.0 - 0.25 * clamp(panel, 0.0, 1.0) * (1.0 - far);
 #endif

@@ -1,5 +1,6 @@
 import { inShopStreets } from '../fabric/facade';
 import { hash01 } from '../fabric/streetFit';
+import { openingSpans, runsOf } from '../fabric/bays'; // handoff: (facades)
 import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { WIN, landmarkFor } from '../landmarks';
 import { KEEP_CLEAR, type RoadLine } from '../period/street';
@@ -75,6 +76,8 @@ export interface Footprint {
   c?: string | null;
   /** The number that seeds the building's look (src/render/dart.ts); its place in the list if absent. */
   k?: number | null;
+  /** Party walls, a '1' per edge of the ring as given (handoff: (facades) no windows on them). */
+  w?: string | null;
 }
 
 export interface PlanInput {
@@ -316,38 +319,26 @@ export function openings(f: Footprint, idx: number, edge: number): [number, numb
   const look = landmarkFor(f.r);
   const rx = windowEdge(look ? look.win : WIN.sash);
   if (rx === 0) return [[0, len]];
-  // The wall is drawn in pieces: a gable end is split where the ridge meets it (dart.ts, the gable roof).
-  const cuts = [0, len];
-  if (!look && f.s === 'g' && f.d != null && (f.e ?? f.t) < f.t) {
-    const d = (f.d * Math.PI) / 180;
-    const vOf = (q: readonly [number, number]) => q[0] * Math.cos(d) - q[1] * Math.sin(d);
-    const vs = pts.map(vOf);
-    const vMid = (Math.min(...vs) + Math.max(...vs)) / 2;
-    let ridge = 0;
-    let at: number | undefined;
-    for (let i = 0; i < pts.length; i++) {
-      const p = vOf(pts[i]!) - vMid;
-      const q = vOf(pts[(i + 1) % pts.length]!) - vMid;
-      if (Math.abs(p) < 1e-6) ridge++;
-      if (p * q < 0) {
-        ridge++;
-        if (i === edge) at = (p / (p - q)) * len;
-      }
-    }
-    if (ridge === 2 && at !== undefined) cuts.splice(1, 0, at);
-  }
+  // handoff: (facades) the windows stand on whole bays fitted to each straight front of the outline (its run), not on
+  // a 3 m grid per wall piece (src/render/fabric/bays.ts, as src/render/dart.ts draws them); none on a party wall.
+  const w = f.w ? (ccwSign(f.r) ? [...f.w] : [...f.w].reverse().slice(1).concat([...f.w].reverse()[0]!)) : [];
+  const party = (i: number) => w[i] === '1';
+  if (party(edge)) return [];
+  const runs = runsOf(pts, (i, j) => party(i) === party(j));
   const spans: [number, number][] = [];
-  for (let k = 1; k < cuts.length; k++) {
-    const s0 = cuts[k - 1]!;
-    const L = cuts[k]! - s0;
-    const u0 = L < BAY_M ? (BAY_M - L) / 2 : -(L % BAY_M) / 2;
-    for (let bay = Math.floor(u0 / BAY_M) - 1; bay * BAY_M < u0 + L; bay++) {
-      const lo = s0 + (bay + rx) * BAY_M - u0;
-      const hi = s0 + (bay + 1 - rx) * BAY_M - u0;
-      if (hi > s0 && lo < s0 + L) spans.push([Math.max(lo, s0), Math.min(hi, s0 + L)]);
-    }
+  for (const [lo, hi] of openingSpans(runs.len[edge]!, (0.5 - rx) * BAY_M)) {
+    const a0 = lo - runs.start[edge]!;
+    const b0 = hi - runs.start[edge]!;
+    if (b0 > 0 && a0 < len) spans.push([Math.max(a0, 0), Math.min(b0, len)]);
   }
   return spans;
+}
+
+/** Whether a ring is counter-clockwise as given (src/render/dart.ts reverses a clockwise one and its party flags). */
+function ccwSign(r: readonly (readonly [number, number])[]): boolean {
+  let a2 = 0;
+  for (let i = 0; i < r.length; i++) a2 += r[i]![0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * r[i]![1];
+  return a2 >= 0;
 }
 
 /** The point along the wall nearest `u` (within `reach`) where a piece `width` wide covers no window or door. */

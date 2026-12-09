@@ -1,0 +1,141 @@
+/**
+ * How windows are set out on a house front (owner, 9 Dec 2026: "windows do not line up with walls, some buildings have
+ * half windows on the corners, or misaligned across a row of buildings").
+ *
+ * A front is a run: the edges of a building's outline that go on in a straight line (a vertex on a straight front, or a
+ * gable end cut at its ridge, does not start it again; a real corner does). Each run is divided into a whole number of
+ * bays, stretched a little to suit (BAY_MIN to BAY_MAX), with the window, door or shopfront in the middle of each, so
+ * every window is whole and has solid wall between it and the corner. A run too short for a window (under MIN_WALL)
+ * gets none; a run under a bay and a half gets one, centred.
+ *
+ * The facade shader (src/render/fabric/facade.ts) draws from this: each wall vertex carries u, its distance along its
+ * run (aWall.x), and the run's length (aFace.z); BAYS_GLSL is generated from the same numbers, and
+ * tests/fabric/facadeAudit.test.ts counts what the shader would draw on every wall of the real town.
+ *
+ * Pure: used by the renderer (src/render/dart.ts), the dressing (which keeps its notices off the windows) and the tests.
+ */
+
+/** The bay the runs are divided into, before stretching (m). */
+export const BAY = 3.0;
+/** A run shorter than this has no window (m): a window of 1.2 m and 0.5 m of wall each side. */
+export const MIN_WALL = 2.2;
+/** Edges meeting at less than this turn (degrees) are one straight front. */
+export const RUN_TURN_DEG = 8;
+
+/** The bays of a run of length L: how many, and their width (m). */
+export function baysFor(L: number): { n: number; w: number } {
+  if (!(L >= MIN_WALL)) return { n: 0, w: BAY };
+  const n = Math.max(1, Math.floor(L / BAY + 0.5));
+  return { n, w: L / n };
+}
+
+/** GLSL: the number of bays of a run of length L, as baysFor. */
+export const BAYS_GLSL = `
+float bayCount(float L) { return L < ${MIN_WALL.toFixed(2)} ? 0.0 : max(1.0, floor(L / ${BAY.toFixed(2)} + 0.5)); }
+`;
+
+/** Half the width of a sash window (m), by the house's seed (0..99): 1.0 to 1.2 m wide. */
+export const sashHalf = (seed: number): number => BAY * (0.165 + 0.035 * ((seed * 0.37) % 1));
+
+/**
+ * The runs of a counter-clockwise outline: for each edge, where it starts along its run (m) and the run's length (m).
+ * Consecutive edges join a run when they turn by less than RUN_TURN_DEG and `same(i, j)` holds (both carry windows, or
+ * neither). A ring that is straight all round (it cannot be) would be one run starting at edge 0.
+ */
+export function runsOf(ring: readonly (readonly [number, number])[], same: (i: number, j: number) => boolean = () => true): { start: number[]; len: number[]; run: number[] } {
+  const m = ring.length;
+  const L = ring.map((p, i) => Math.hypot(ring[(i + 1) % m]![0] - p[0], ring[(i + 1) % m]![1] - p[1]));
+  const cosT = Math.cos((RUN_TURN_DEG * Math.PI) / 180);
+  /** Does edge i go straight on into edge i + 1? */
+  const joins = (i: number) => {
+    const j = (i + 1) % m;
+    if (L[i]! < 1e-6 || L[j]! < 1e-6 || !same(i, j)) return false;
+    const a = ring[i]!;
+    const b = ring[j]!;
+    const c = ring[(j + 1) % m]!;
+    const d = ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / (L[i]! * L[j]!);
+    return d > cosT;
+  };
+  const start = new Array<number>(m).fill(0);
+  const len = new Array<number>(m).fill(0);
+  const run = new Array<number>(m).fill(-1);
+  // Begin at an edge that does not continue the one before it (a corner); if there is none, at edge 0.
+  let first = 0;
+  for (let i = 0; i < m; i++) {
+    if (!joins((i + m - 1) % m)) {
+      first = i;
+      break;
+    }
+  }
+  let r = -1;
+  let members: number[] = [];
+  let acc = 0;
+  const close = () => {
+    for (const k of members) len[k] = acc;
+  };
+  for (let s = 0; s < m; s++) {
+    const i = (first + s) % m;
+    if (s === 0 || !joins((i + m - 1) % m)) {
+      if (members.length) close();
+      r++;
+      members = [];
+      acc = 0;
+    }
+    run[i] = r;
+    start[i] = acc;
+    acc += L[i]!;
+    members.push(i);
+  }
+  close();
+  return { start, len, run };
+}
+
+/** The ground under a profile from faceProfile at a fraction along its wall. */
+function profileAt(p: readonly (readonly [number, number])[], f: number): number {
+  for (let k = 1; k < p.length; k++) {
+    if (f <= p[k]![0] || k === p.length - 1) {
+      const [f0, g0] = p[k - 1]!;
+      const [f1, g1] = p[k]!;
+      return g0 + (g1 - g0) * Math.min(1, Math.max(0, (f - f0) / (f1 - f0 || 1)));
+    }
+  }
+  return p[0]![1];
+}
+
+/**
+ * The bays of a run that may have a front door, among those whose middle lies on this piece of wall (from `from` to
+ * `from + len` along the run, its ground `profile` over that piece): the ground under the door (its middle and its two
+ * jambs) level within 0.3 m and from just above to 0.65 m below the ground floor (the datum), and the wall at least
+ * 2.4 m above the datum. Returned as the run's bay indices (the shader reads bit `bay` of aGround.z).
+ */
+export function doorBaysOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number, eaves: number): number[] {
+  const { n, w } = baysFor(runLen);
+  if (eaves - datum < 2.4 || len < 1.2 || !n) return [];
+  const out: number[] = [];
+  for (let j = 0; j < n; j++) {
+    const uc = (j + 0.5) * w - from;
+    if (uc - 0.5 < 0 || uc + 0.5 > len) continue;
+    const gs = [-0.45, 0, 0.45].map((d) => profileAt(profile, (uc + d) / len));
+    const hi = Math.max(...gs);
+    const lo = Math.min(...gs);
+    if (hi - lo > 0.3) continue;
+    const below = datum - hi;
+    if (below >= -0.05 && below <= 0.65) out.push(j);
+  }
+  return out;
+}
+
+/**
+ * Where windows stand along a run (m from its start), for things hung on walls to keep clear of: the opening's half
+ * width either side of each bay's middle (`half`, by the window style; a shopfront fills its bays).
+ */
+export function openingSpans(runLen: number, half: number): [number, number][] {
+  const { n, w } = baysFor(runLen);
+  const out: [number, number][] = [];
+  for (let j = 0; j < n; j++) {
+    const c = (j + 0.5) * w;
+    const h = Math.min(half, w / 2);
+    out.push([c - h, c + h]);
+  }
+  return out;
+}

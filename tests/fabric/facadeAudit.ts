@@ -21,6 +21,7 @@ import { BUILDINGS_1967 } from '../../src/render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
 import type { Terrace } from '../../src/render/fabric/terrace';
 import type { Surfaces } from '../../src/render/fabric/streetFit';
+import { RUN_TURN_DEG } from '../../src/render/fabric/bays';
 import { realTownData } from './realData';
 
 export type Layout = (w: Piece) => { a: number; b: number; shop?: boolean; clipped?: boolean }[];
@@ -171,7 +172,9 @@ export function buildTown(): Built {
 // ------------------------------------------------------------------------------------------------ the audit
 
 export const END_MARGIN = 0.3;
-const ANG = Math.cos((10 * Math.PI) / 180);
+/** Storey lines of neighbours in a row may differ by this, once the ground's step is taken off (m). */
+export const ROW_TOL = 0.3;
+const ANG = Math.cos(((RUN_TURN_DEG - 0.01) * Math.PI) / 180);
 
 export interface Counts {
   pieces: number;
@@ -182,6 +185,8 @@ export interface Counts {
   short: number;
   restart: number;
   row: number;
+  /** Of `row`, both fronts street faces. */
+  rowStreet: number;
   rowPairs: number;
   gapEdges: number;
   gapArea: number;
@@ -192,12 +197,15 @@ const dir = (p: Piece) => {
   const l = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]) || 1;
   return [(p.p1[0] - p.p0[0]) / l, (p.p1[1] - p.p0[1]) / l] as const;
 };
+/** The row faults of the last audit, with the two fronts' datums, storey heights and ground (for the report). */
+export const rowInfo: { at: [number, number]; datum: number[]; storey: number[]; ground: number[]; worst: number }[] = [];
 const key = (q: readonly [number, number]) => `${Math.round(q[0] * 5)},${Math.round(q[1] * 5)}`;
 
 /** Count the faults (see the file's comment), on the pieces in `keep` (default: all). */
 export function audit(b: Built, layout: Layout, keep: (p: Piece) => boolean = () => true): { counts: Counts; where: Record<string, [number, number][]> } {
   const where: Record<string, [number, number][]> = { cut: [], nearEnd: [], short: [], restart: [], row: [], gap: [] };
-  const counts: Counts = { pieces: 0, windowed: 0, columns: 0, cut: 0, nearEnd: 0, short: 0, restart: 0, row: 0, rowPairs: 0, gapEdges: 0, gapArea: 0, footGapEdges: 0 };
+  rowInfo.length = 0;
+  const counts: Counts = { pieces: 0, windowed: 0, columns: 0, cut: 0, nearEnd: 0, short: 0, restart: 0, row: 0, rowStreet: 0, rowPairs: 0, gapEdges: 0, gapArea: 0, footGapEdges: 0 };
   // Piece ends, for neighbours.
   const starts = new Map<string, Piece[]>();
   const ends = new Map<string, Piece[]>();
@@ -266,24 +274,29 @@ export function audit(b: Built, layout: Layout, keep: (p: Piece) => boolean = ()
       counts.restart++;
       where.restart!.push([Math.round(p.p1[0]), Math.round(p.p1[1])]);
     }
-    // A row: another building's front goes straight on at p's end. Their storey lines should agree where the ground
-    // does not step between them.
+    // A row: another building's front goes straight on at p's end. Their storey lines should agree, but for the
+    // difference in the ground along the two fronts (a street that rises steps its houses' floors with it): a line
+    // that is out by more than ROW_TOL once the ground's own step is taken off is a fault.
     for (const q of after(p)) {
       if (q.flag < 0.5 || sameBuilding(p, q) || q.zTop < 2.8) continue;
       const step = Math.abs(q.g0 - p.g1);
       if (step > 0.3) continue;
       counts.rowPairs++;
+      const groundStep = (q.g0 + q.g1) / 2 - (p.g0 + p.g1) / 2;
       const top = Math.min(p.top1, q.top0) - 0.5;
       let worst = 0;
       for (let k = 1; p.datum + k * p.storeyH < top; k++) {
         const y = p.datum + k * p.storeyH;
-        const m = Math.round((y - q.datum) / q.storeyH);
+        const m = Math.round((y + groundStep - q.datum) / q.storeyH);
         if (m < 1 || q.datum + m * q.storeyH > top) continue;
-        worst = Math.max(worst, Math.abs(y - (q.datum + m * q.storeyH)));
+        worst = Math.max(worst, Math.abs(y + groundStep - (q.datum + m * q.storeyH)));
       }
-      if (worst > 0.25) {
+      if (worst > ROW_TOL) {
+        const isStreet = (x: Piece) => Math.floor((x.flags + 0.5) / 32) % 2 === 1;
+        if (isStreet(p) && isStreet(q)) counts.rowStreet++;
         counts.row++;
         where.row!.push([Math.round(p.p1[0]), Math.round(p.p1[1])]);
+        if (isStreet(p) && isStreet(q)) rowInfo.push({ at: [Math.round(p.p1[0]), Math.round(p.p1[1])], datum: [+p.datum.toFixed(2), +q.datum.toFixed(2)], storey: [+p.storeyH.toFixed(2), +q.storeyH.toFixed(2)], ground: [+((p.g0 + p.g1) / 2).toFixed(2), +((q.g0 + q.g1) / 2).toFixed(2)], worst: +worst.toFixed(2) });
       }
     }
   }
