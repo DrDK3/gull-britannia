@@ -1,0 +1,72 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); } };\nS.hide = () => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; };\nS.view = (e, n, dh, te, tn, tdh) => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; const th = Math.max(w.groundAt(te, tn), w.waterLevel) + tdh; m.gull.spawn({ e, n, h: Math.max(w.groundAt(e, n), w.waterLevel) + 0.05 }, Math.atan2(te - e, tn - n), 0); m.gull.setMode(0); S.run(10); g.view.freeCamera([e, n, h], [te, tn, th]); return [e, n, +h.toFixed(1), te, tn, +th.toFixed(1)]; };\nS.open = (id) => { const g = S.g; g.messages.hold = false; g.startOperation(id); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; }; 'ok'"
+ },
+ {
+  "eval": "S.open('free'); 1",
+  "wait": 4000
+ },
+ {
+  "eval": "S.hide()"
+ },
+ {
+  "eval": "S.view(-347, 300, 1.5, -350, 330, 1.6)",
+  "wait": 9000,
+  "shot": "s1_fairfax_place"
+ },
+ {
+  "eval": "S.view(-372, 414, 1.5, -425, 404, 2)",
+  "wait": 9000,
+  "shot": "s2_duke_street"
+ },
+ {
+  "eval": "S.view(-398, 419, 1.5, -450, 432, 2)",
+  "wait": 9000,
+  "shot": "s3_foss_street"
+ },
+ {
+  "eval": "S.view(-347, 205, 1.5, -351, 245, 2)",
+  "wait": 9000,
+  "shot": "s4_lower_street"
+ },
+ {
+  "eval": "S.view(-371, 226, 1.5, -372, 270, 2)",
+  "wait": 9000,
+  "shot": "s5_higher_street"
+ },
+ {
+  "eval": "S.view(-340, 330, 1.5, -345, 290, 2)",
+  "wait": 9000,
+  "shot": "s6_the_quay"
+ },
+ {
+  "eval": "S.view(-480, 394, 1.5, -540, 364, 2)",
+  "wait": 9000,
+  "shot": "s7_victoria_road"
+ },
+ {
+  "eval": "S.view(40, -4, 1.5, 70, 6, 2)",
+  "wait": 9000,
+  "shot": "s8_kingswear_fore_street"
+ },
+ {
+  "eval": "S.view(-318, 300, 22, -350, 300, 2)",
+  "wait": 9000,
+  "shot": "a1_fairfax_air"
+ },
+ {
+  "eval": "S.view(-395, 455, 20, -420, 410, 2)",
+  "wait": 9000,
+  "shot": "a2_duke_air"
+ },
+ {
+  "eval": "S.view(-347.5, 306, 1.2, -350.2, 312, 1.3)",
+  "wait": 9000,
+  "shot": "k1_fairfax_close"
+ },
+ {
+  "eval": "S.view(-349.3, 319.5, 1.1, -350.3, 321.5, 1.2)",
+  "wait": 9000,
+  "shot": "k2_fairfax_half_metre"
+ }
+]
