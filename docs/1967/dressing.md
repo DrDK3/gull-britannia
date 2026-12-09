@@ -18,8 +18,10 @@ Code: `src/render/dressing/` (`texts.ts` every word, `plan.ts` where things stan
 3. **Keep clear of the files.** Nothing stands within the street plan's mission areas (`KEEP_CLEAR` in
    `src/render/period/street.ts`), within 12 m of any guard or his route, or within 4 m of any perch, item or drop
    point of any file (tested on the real missions). Banners lie flat on walls, so they hide nobody.
-4. **Drawing only.** Everything is under one group, `dressing`, which the collision bake skips: the baked town is
-   unchanged. Things worth making solid later are listed in the report.
+4. **Drawing only, but for two kinds.** Everything is under one group, `dressing`, which the collision bake skips,
+   except the news kiosks and the poster columns: they go in `dressing-solid`, which the bake keeps, so a gull can
+   stand on a kiosk's flat roof (2.65 m) or a column's cornice. They are placed exactly, the same on both presets
+   (tested), and need a bake where they stand.
 5. **Cheap.** One merged mesh of vertex-coloured geometry and one mesh of painted faces on one canvas atlas, drawn once
    at load. Nothing moves (flags are cut with a still ripple), so reduced motion needs nothing. The low preset leaves
    out the smallest clutter (milk bottles, coal, the things inside the boxes).
@@ -42,7 +44,11 @@ Code: `src/render/dressing/` (`texts.ts` every word, `plan.ts` where things stan
 | South Embankment | The ORDER · PUNCTUALITY · TEA banner, the Harbour Master's notice, tide tables, the regatta bill, a crab-pot stack | River, street |
 | Royal Avenue Gardens | Deckchairs in rings round the bandstand (a pattern from the air), the byelaws board, KEEP OFF THE GRASS, the deckchair board | Air, street |
 | The Boatel's flat roof, North Embankment | GULLS / KEEP OFF / BY ORDER painted in 3 m letters | The air only |
-| The Cinema, Zion Place | Name board, three bills for invented films, times and prices | Street |
+| The College, west of the tower | The premier's portrait, 7 × 10 m, МИРУ — МИР | Across the river, the air |
+| The Cinema, Zion Place | Name board, a 6.4 m hoarding over the entrance and the bill by the door for YOU ONLY QUEUE TWICE, the supporting programme and next week, times and prices | Street, low flight |
+| News kiosks (North Embankment by the Gardens; the Market square; Zion Place) | Solid, flat-roofed: ГАЗЕТЫ · ЖУРНАЛЫ, the day's papers and magazines in the windows, the occupation's own papers, a LATEST NEWS placard | Air, street |
+| Poster columns (Zion Place across from the Cinema; the Gardens by the North Embankment) | Solid, 1.3 m across and 3 m high under a conical cap: the premier, Order No. 118, the film with its NOW SHOWING slip | Street, low flight |
+| Boards on posts along the Embankment and in Zion Place and the streets, and on the wall at the Lower Ferry | The premier's posters, no two alike | Street, low flight |
 | Kingswear station and square | Fares board, TO THE FERRY, Travel beyond Newton Abbot, the parish board by St Thomas's | Street |
 | The shopping streets | Posters (Anti-Gull Section, tea ration, careless crumbs, the lost carbon, lights out), chalk A-boards with prices in shillings and pence, enamel plates, milk bottles on steps, coal sacks by the coal lorry, a baker's delivery bicycle | Street |
 
@@ -77,6 +83,35 @@ shouts once (HALT!).
 - `poster-carbon` (poster, 0.5 × 0.62 m): “LOST” / “One carbon copy.” / “Of no interest.” / “Return to Finance Section.” / “Reward: 6d.”
 - `poster-lights` (poster, 0.6 × 0.84 m): “LIGHTS OUT” / “AT 23.00” / “Wireless sets included.” / “Gulls are presumed” / “to be asleep.”
 - `roof-gulls` (paint, 13 × 14 m, read in flight): “GULLS” / “KEEP OFF” / “BY ORDER”
+- `premier-labour` (poster, 0.66 × 0.94 m, read in flight): “СЛАВА ТРУДУ” / “GLORY TO LABOUR.” / “LUNCH IS AT ONE.”
+- `premier-peace` (poster, 0.66 × 0.94 m, read in flight): “МИРУ — МИР” / “PEACE TO THE WORLD.” / “AND QUIET AFTER LUNCH.”
+- `premier-gossip` (poster, 0.66 × 0.94 m, read in flight): “НЕ БОЛТАЙ” / “DO NOT GOSSIP.” / “THE GULLS ARE” / “LISTENING.”
+- `premier-vigilant` (poster, 0.66 × 0.94 m, read in flight): “БУДЬ БДИТЕЛЕН” / “BE VIGILANT.” / “LOOK UP.”
+- `premier-plan` (poster, 0.66 × 0.94 m, read in flight): “ПЯТИЛЕТКУ —” / “В ЧЕТЫРЕ ГОДА” / “THE FIVE-” / “YEAR PLAN” / “IN FOUR” / “YEARS.” / “TEA BREAKS” / “IN FULL.”
+- `premier-overtake` (poster, 0.66 × 0.94 m, read in flight): “ДОГНАТЬ И ПЕРЕГНАТЬ” / “CATCH UP AND OVERTAKE.” / “Queue in single file.” / “PREMIER K. K. KIPYATKOV”
+- `premier-ready` (poster, 0.66 × 0.94 m, read in flight): “ALWAYS” / “READY.” / “ВСЕГДА ГОТОВ” / “09.00 to 17.00. Closed for lunch.”
+- `premier-banner` (banner, 7 × 10 m, read in flight): “МИРУ — МИР” / “PEACE TO THE WORLD” / “PREMIER K. K. KIPYATKOV”
+- `order-column` (order, 0.66 × 0.94 m): “ПРИКАЗ № 118” / “THE POSTER COLUMN” / “1.  The column is a gift” / “     to the town.” / “2.  Bills are pasted by” / “     the Section only.” / “3.  Gulls will not perch” / “     on the column.” / “For the Commandant:” / “A. GRUSHKOV, Colonel”
+
+The premier, K. K. Kipyatkov (from *kipyatok*, the boiling water of the samovar), is invented: a round face, round
+spectacles, a hat and a glass of tea in its metal holder, drawn in two or three flat inks. No real leader's name or
+likeness; the tests forbid the real ones.
+
+### press
+
+Real 1967 titles appear as plain words only, never as mastheads; the occupation's own papers are invented.
+
+- `kiosk-sign` (poster, 2.3 × 0.32 m, read in flight): “ГАЗЕТЫ · ЖУРНАЛЫ”
+- `kiosk-plate` (notice, 0.8 × 0.32 m): “NEWSPAPERS AND PERIODICALS” / “English editions Thursdays, if passed.”
+- `kiosk-dailies` (window, 1.7 × 0.42 m): ПРАВДА (17 июня 1967 г.; МИРУ — МИР) / ИЗВЕСТИЯ (17 июня 1967 г.; ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ) / ТРУД (17 июня 1967 г.; СЛАВА ТРУДУ) / КРАСНАЯ ЗВЕЗДА (17 июня 1967 г.; ВСЕГДА ГОТОВ) / СОВЕТСКИЙ СПОРТ (17 июня 1967 г.; ДОГНАТЬ И ПЕРЕГНАТЬ)
+- `kiosk-magazines` (window, 1.7 × 0.42 m): ОГОНЁК (ИЮНЬ 1967) / ВЕСТНИК КОМЕНДАТУРЫ (17 июня 1967 г.; ЧАЙ) / КРОКОДИЛ (ИЮНЬ 1967) / БРАТСКАЯ ПОМОЩЬ (17 июня 1967 г.; МИР) / ОГОНЁК (ИЮНЬ 1967)
+- `paper-bulletin` (poster, 0.52 × 0.74 m): “ВЕСТНИК КОМЕНДАТУРЫ” / “THE KOMMANDATURA BULLETIN” / “Dartmouth · Saturday 17 June 1967 · 1d.” / “TEA RATION” / “UNCHANGED” / “Town takes the news calmly”
+- `paper-fraternal` (poster, 0.52 × 0.74 m): “БРАТСКАЯ ПОМОЩЬ” / “THE FRATERNAL ASSISTANT” / “Organ of the Kommandatura · 2d.” / “GULL NUMBERS:” / “FIGURES TO FOLLOW” / “Section “confident””
+- `kiosk-placard-0` (poster, 0.46 × 0.66 m): “LATEST NEWS” / “PREMIER’S” / “PORTRAIT:” / “MORE TO” / “FOLLOW”
+- `kiosk-placard-1` (poster, 0.46 × 0.66 m): “LATEST NEWS” / “QUEUE FOR” / “NEWS LONGER” / “THAN NEWS”
+- `kiosk-placard-2` (poster, 0.46 × 0.66 m): “LATEST NEWS” / “CINEMA:” / “SECOND QUEUE” / ““A SUCCESS””
+
+The three placard headlines also join the newspaper sellers' boards (`HEADLINES` in `src/render/period/furniture.ts`).
 
 ### borough
 
@@ -119,11 +154,16 @@ shouts once (HALT!).
 
 ### cinema
 
-- `film-tea` (film, 0.75 × 1 m): “NOW SHOWING” / “TEA FOR” / “FORTY” / “A comedy of rations” / “U”
-- `film-carbon` (film, 0.75 × 1 m): “ALSO” / “THE THIRD” / “CARBON” / “Somebody filed it.” / “A”
+The main feature is the Kommandatura Film Section's own spy picture. It is invented from end to end: no hero, number,
+villain, title or line from any real film series.
+
+- `film-twice` (film, 0.75 × 1 m): “NOW SHOWING · ALL WEEK” / “ЖДЁШЬ ТОЛЬКО ДВАЖДЫ” / “YOU ONLY” / “QUEUE TWICE” / “He stamps. He files. He waits.” / “with INSPECTOR V. V. SHTAMPOV” / “and THE THERMOS as itself” / “A Kommandatura Film Section picture” / “In SEPIACOLOUR · Certificate A” / “3 hrs 10 mins, with an interval for tea” / “By permission of the Kommandatura”
+- `cinema-hoarding` (film, 6.4 × 2.6 m, read in flight): “ЖДЁШЬ ТОЛЬКО ДВАЖДЫ” / “YOU ONLY” / “QUEUE TWICE” / “HE STAMPS. HE FILES. HE WAITS.” / “IN SEPIACOLOUR · CERTIFICATE A”
+- `slip-now` (poster, 0.62 × 0.12 m): “NOW SHOWING · THE CINEMA”
+- `film-carbon` (film, 0.75 × 1 m): “SUPPORTING PROGRAMME” / “THE THIRD” / “CARBON” / “Somebody filed it.” / “A”
 - `film-ferry` (film, 0.75 × 1 m): “NEXT WEEK” / “NIGHT” / “FERRY” / “The last crossing is at 10.45” / “A”
 - `cinema-name` (borough, 4.4 × 0.7 m, read in flight): “THE CINEMA”
-- `cinema-times` (notice, 0.9 × 0.5 m): “CONTINUOUS FROM 2 P.M.” / “Stalls 2/6  Circle 3/6”
+- `cinema-times` (notice, 0.9 × 0.5 m): “CONTINUOUS FROM 2 P.M.” / “Stalls 2/6  Circle 3/6” / “Second queue for the Circle.”
 
 ### The Russian, with its meaning
 
@@ -137,9 +177,28 @@ shouts once (HALT!).
 - ПЕРЕРЫВ: Closed for a break (the card on a shop door)
 - ОЧЕРЕДЬ: Queue
 - МИР: Peace
-- ТРУД: Labour
+- ТРУД: Labour (and Trud, the trade unions’ daily, in the kiosks)
 - ЧАЙ: Tea
 - НЕ КОРМИТЬ ЧАЕК: Do not feed the gulls
 - БРАТСКАЯ ПОМОЩЬ: Fraternal assistance
 - ДОБРО ПОЖАЛОВАТЬ: Welcome
 - ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ: Order · Punctuality · Tea
+- СЛАВА ТРУДУ: Glory to labour
+- МИРУ — МИР: Peace to the world
+- НЕ БОЛТАЙ: Don’t gossip (the wartime poster’s words)
+- БУДЬ БДИТЕЛЕН: Be vigilant
+- ПЯТИЛЕТКУ — В ЧЕТЫРЕ ГОДА: The five-year plan in four years (set on two lines: ПЯТИЛЕТКУ — / В ЧЕТЫРЕ ГОДА)
+- ДОГНАТЬ И ПЕРЕГНАТЬ: Catch up and overtake
+- ВСЕГДА ГОТОВ: Always ready (the Pioneers’ answer)
+- ПРИКАЗ № 118: Order No. 118
+- ГАЗЕТЫ · ЖУРНАЛЫ: Newspapers · Magazines
+- ПРАВДА: Pravda (“Truth”), the Party’s daily
+- ИЗВЕСТИЯ: Izvestia (“News”), the government’s daily
+- КРАСНАЯ ЗВЕЗДА: Red Star, the army’s daily
+- СОВЕТСКИЙ СПОРТ: Soviet Sport, a daily
+- ОГОНЁК: Ogonyok (“Little flame”), a weekly magazine
+- КРОКОДИЛ: Krokodil (“Crocodile”), the satirical magazine
+- 17 июня 1967 г.: 17 June 1967 (a Saturday)
+- ИЮНЬ 1967: June 1967
+- ВЕСТНИК КОМЕНДАТУРЫ: The Kommandatura’s Bulletin (invented)
+- ЖДЁШЬ ТОЛЬКО ДВАЖДЫ: You only wait twice (the Film Section’s picture: invented)
