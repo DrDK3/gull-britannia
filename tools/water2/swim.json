@@ -38,7 +38,7 @@
   "eval": "S.info('s04_float_first')"
  },
  {
-  "eval": "S.swim(-246, 966, -180, 1000, 'chase')",
+  "eval": "S.swim(-200, 880, -120, 1040, 'chase')",
   "wait": 9000,
   "shot": "s05_higherferry_chase"
  },
@@ -46,7 +46,7 @@
   "eval": "S.info('s05_higherferry_chase')"
  },
  {
-  "eval": "S.swim(-246, 966, -180, 1000, 'first')",
+  "eval": "S.swim(-200, 880, -120, 1040, 'first')",
   "wait": 9000,
   "shot": "s06_higherferry_first"
  },

@@ -93,31 +93,36 @@ void main() {
   // union of her outline shifted along the camera's line by up to vOff, wavering sideways with the ripples.
   float wob = (sNoise(vWorldP.xz * 1.3 + vec2(t * 0.6, 0.0)) - 0.5) * (0.25 + 0.04 * vOff);
   vec2 rl = vLocal + vec2(wob * vCamL.y, -wob * vCamL.x);
-  float off = vOff * 0.8;
+  float off = max(vOff, 0.4 + 0.1 * vHull.x);
   float dr = min(min(hullD(rl - vCamL * off * 0.34), hullD(rl - vCamL * off * 0.67)), hullD(rl - vCamL * off));
   dr = min(dr, d);
   float refl = (1.0 - smoothstep(-0.05, 0.25 + 0.03 * vOff, dr)) * smoothstep(-0.12, 0.0, d);
   // Broken into the ripples' streaks across the line of sight.
   float streak = sNoise(vec2(dot(vWorldP.xz, vec2(-vCamL.y, vCamL.x)) * 0.6, dot(vWorldP.xz, vCamL) * 4.0 - t * 1.2));
   refl *= 0.65 + 0.35 * streak;
+  // At a grazing look (a swimming gull's) the mirrored hull reaches far over the water and the ripples break it into
+  // bands of hull and sky: fainter, and more broken, the further it reaches.
+  float graze = smoothstep(2.5, 14.0, vOff);
+  float bands = smoothstep(0.35, 0.75, sNoise(vec2(dot(vWorldP.xz, vec2(-vCamL.y, vCamL.x)) * 0.9, dot(vWorldP.xz, vCamL) * 2.2 + t * 0.8)));
+  refl *= mix(1.0, 0.45 * bands, graze);
   // The meniscus and the hull's shade: a soft dark band just outside her waterline.
-  float shade = smoothstep(-0.1, 0.02, d) * exp(-max(d, 0.0) / 0.45);
+  float shade = smoothstep(-0.1, 0.02, d) * exp(-max(d, 0.0) / 0.7);
   // The waterline: a thin bright line, broken and lapping; foam on her weather side.
   vec2 outN = normalize(vLocal / max(vHull.xy, vec2(0.1)));
   float weather = smoothstep(-0.2, 0.7, dot(outN, uWeather));
   float lap = sNoise(vWorldP.xz * 3.0 + vec2(t * 0.5, -t * 0.4));
-  float line = exp(-pow((d - 0.03) / 0.05, 2.0)) * (0.35 + 0.65 * smoothstep(0.35, 0.7, lap));
+  float line = exp(-pow((d - 0.05) / 0.08, 2.0)) * (0.45 + 0.55 * smoothstep(0.35, 0.7, lap));
   float foam = weather * exp(-max(d, 0.0) / 0.22) * smoothstep(0.5, 0.85, sNoise(vWorldP.xz * 2.2 + vec2(t * 0.3, t * 0.45)) + 0.25 * weather) * smoothstep(-0.05, 0.03, d);
   vec3 dark = vec3(0.012, 0.022, 0.02) * uLight;
-  vec3 pale = vec3(0.55, 0.58, 0.58) * uLight;
+  vec3 pale = vec3(0.7, 0.72, 0.7) * uLight;
   vec3 white = vec3(0.86, 0.9, 0.9) * (0.1 + 0.9 * uLight);
   // Darkening (shade, a dark hull's reflection) and lightening (a white hull's reflection, the line, foam) as one layer.
-  float aRefl = refl * mix(0.5, 0.32, vHull.w);
+  float aRefl = refl * mix(0.7, 0.55, vHull.w);
   vec3 col = mix(dark, pale, vHull.w);
   float a = aRefl;
-  a = a + (1.0 - a) * 0.4 * shade;
+  a = a + (1.0 - a) * 0.5 * shade;
   col = mix(dark, col, aRefl / max(a, 1e-3));
-  float bright = clamp(0.5 * line + 0.55 * foam, 0.0, 1.0);
+  float bright = clamp(0.7 * line + 0.6 * foam, 0.0, 1.0);
   col = mix(col, white, bright);
   a = a + (1.0 - a) * bright;
   // Fade with the edge of the quad and with the haze.

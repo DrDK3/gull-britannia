@@ -6,7 +6,7 @@
   "eval": "S.free('breeze'); S.hide()"
  },
  {
-  "eval": "(() => { const r = S.swim(-246, 966, -180, 1000, 'first'); S.g.frozen = false; return r; })()",
+  "eval": "(() => { const r = S.swim(-200, 880, -120, 1040, 'first'); S.g.frozen = false; return r; })()",
   "wait": 9000,
   "shot": "i01_higherferry_first"
  },

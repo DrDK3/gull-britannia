@@ -32,8 +32,8 @@ const lists = {
     ...shot("S.swimOff(20, 52, -1, 0, 6, -250, 600, 'first')", 's02_kingswear_first'),
     ...shot("S.swim(-330, 372, -322, 420, 'chase')", 's03_float_chase'),
     ...shot("S.swim(-330, 372, -322, 420, 'first')", 's04_float_first'),
-    ...shot("S.swim(-246, 966, -180, 1000, 'chase')", 's05_higherferry_chase'),
-    ...shot("S.swim(-246, 966, -180, 1000, 'first')", 's06_higherferry_first'),
+    ...shot("S.swim(-200, 880, -120, 1040, 'chase')", 's05_higherferry_chase'),
+    ...shot("S.swim(-200, 880, -120, 1040, 'first')", 's06_higherferry_first'),
   ],
   // File 1: by the Dorothy May; the Boat Float from its steps at gull height and from 25 m up.
   float: [
@@ -63,7 +63,7 @@ const lists = {
   // Quick looks while working (640×360): the game runs, so rings spread.
   iter: [
     { eval: helpers }, { eval: "S.free('breeze'); S.hide()" },
-    ...shot("(() => { const r = S.swim(-246, 966, -180, 1000, 'first'); S.g.frozen = false; return r; })()", 'i01_higherferry_first'),
+    ...shot("(() => { const r = S.swim(-200, 880, -120, 1040, 'first'); S.g.frozen = false; return r; })()", 'i01_higherferry_first'),
     ...shot("(() => { const r = S.swim(-330, 372, -322, 420, 'chase'); S.g.frozen = false; return r; })()", 'i02_float_chase'),
     ...shot('S.cam(-300, 345, 25, -330, 395, 0)', 'i03_float_25m'),
     ...shot('(() => { const b = S.moor(-175, 560); return S.cam(b.e + 45, b.n - 40, 40, b.e, b.n, 0); })()', 'i04_yacht_40m'),
