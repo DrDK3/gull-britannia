@@ -35,6 +35,13 @@ export interface GateView {
   side?: number;
   /** The lens for the gate (vertical field of view, deg), if not the player's own: narrower brings a far subject near. */
   fov?: number;
+  /**
+   * Keep this view once the player has control, until the gull leaves its perch or the player turns the view or scouts
+   * (the first second of a file is then its first sight, not the back of a roof: review 1210, S-1). The chase camera
+   * takes over from it with a short glide, or a cut under reduced motion. Only where the plates of the first second
+   * stand clear of the gull in this view.
+   */
+  hold?: boolean;
 }
 
 /** The day an operation happens on: its clock, wind, tide and sky. The controller builds the scene's weather from it. */

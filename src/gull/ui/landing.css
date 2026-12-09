@@ -71,10 +71,17 @@
   gap: 14px;
 }
 
-.gb-landing-pics figure {
+.gb-landing-pics figure,
+.gb-landing-hero {
   margin: 0;
 }
 
+/* The picture of the game, under the title: edge to edge of the paper's text. */
+.gb-landing-hero {
+  margin: 4px 0 16px;
+}
+
+.gb-landing-hero img,
 .gb-landing-pics img {
   display: block;
   width: 100%;
@@ -84,6 +91,7 @@
   border: 1px solid var(--paper-edge);
 }
 
+.gb-landing-hero figcaption,
 .gb-landing-pics figcaption {
   margin-top: 4px;
 }

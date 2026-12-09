@@ -152,7 +152,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
       {view === 'menu' && (
-        // On a short, wide screen the files and the rest stand side by side (gull.css), so that all is in view.
+        // One column on the left of the screen, the town and a gull on the rest (gull.css, game.ts titleCamera).
         <div className="gb-menu-cols">
           <div className="gb-menu-files">
             <h2 className="gb-h">Operations</h2>
@@ -206,8 +206,11 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
               </span>
             </button>
-            <button onClick={() => setView('controls')}>Controls</button>
+            <button className="gb-half" onClick={() => setView('controls')}>
+              Controls
+            </button>
             <button
+              className="gb-half"
               onClick={() => {
                 track('settings-opened', { file: 'title' });
                 setView('settings');
@@ -330,8 +333,9 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
 }
 
 /**
- * Before the operation starts, and after Esc in the pause menu: the scene, and one action to take control. The card
- * sits at the top of the screen, over the sky: the gull, lower down, is in plain view.
+ * Before the operation starts, and after Esc in the pause menu: the scene, and one action to take control. The slip
+ * sits at the top edge of the screen, over the sky, short (review 1210, S-1): the file and where and when, the first
+ * order, one row of buttons, and a line on how to steer. The gull and what the file is about are in plain view below.
  */
 function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -353,14 +357,22 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             <Keys text={order} label={game.label} />
           </div>
         )}
-        <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
-          {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
-        </button>
-        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : `The mouse steers. ${game.input.label('pause', 'keys')} pauses. On a controller, press ${game.input.label('accept', 'pad')}.`}</div>
         <div className="gb-ready-row">
-          <button onClick={() => game.begin('keys')}>Keyboard only (arrow keys look)</button>
-          <button onClick={() => game.begin('trackpad')}>Trackpad (point to steer, tap to act)</button>
+          <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
+            {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
+          </button>
+          <button onClick={() => game.begin('keys')} aria-describedby="gb-ready-how">
+            Keyboard only
+          </button>
+          <button onClick={() => game.begin('trackpad')} aria-describedby="gb-ready-how">
+            Trackpad
+          </button>
           <button onClick={() => void game.toggleFullscreen()}>Full screen</button>
+        </div>
+        <div className="gb-ready-note" id="gb-ready-how">
+          {st.captureRefused > 1
+            ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
+            : `The mouse steers; with the keyboard only, the arrow keys look; a trackpad: point to steer, tap to act. ${game.input.label('pause', 'keys')} pauses. On a controller, press ${game.input.label('accept', 'pad')}.`}
         </div>
         <PadHints back={false} />
       </div>

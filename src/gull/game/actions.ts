@@ -43,6 +43,7 @@ export const ACTIONS = {
   help: { kind: 'app', verb: 'show controls', keys: ['KeyH', 'F1'] },
   log: { kind: 'app', verb: 'read the radio log', keys: ['KeyL'] },
   repeat: { kind: 'app', verb: 'hear the last message again', keys: ['KeyV'] },
+  orders: { kind: 'app', verb: 'show all the orders', keys: ['KeyO'] },
   accept: { kind: 'menu', verb: 'choose', keys: ['Enter'] },
   cancel: { kind: 'menu', verb: 'go back', keys: ['Escape'] },
 } as const satisfies Record<string, ActionInfo>;

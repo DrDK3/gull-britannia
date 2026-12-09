@@ -27,7 +27,7 @@ import { sunPosition } from '../../sim/env/sun';
 import { RDYC_ORIGIN } from '../../sim/geo/projection';
 import { ACTIONS, formatActions, type ActionId, type ActionInfo } from '../game/actions';
 import { FixedClock, STEP, assistControls, stickyScout, type Assists } from '../game/assists';
-import { Coach, tokenise } from '../game/coach';
+import { Coach, KITE_TEACH_WIND, tokenise } from '../game/coach';
 import { GuardState } from '../game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../game/gull';
 import { M1_CONDITIONS } from '../game/m1';
@@ -59,6 +59,11 @@ import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
 const DT = STEP;
+/** How far the title's view turns off the harbour, as a share of the half-width: the town stands right of the folder. */
+const TITLE_SHIFT = 0.38;
+/** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
+const BILL_S = 8;
+const WIND_HOLD_S = 3;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
 // handoff: m6. To the harbour mouth: past Dartmouth Castle to the edge of the baked town (e 600) and a little beyond it
@@ -123,7 +128,12 @@ export interface HudState {
    * The wind mark, when the wind matters (above 6 knots, and always in free flight): its speed at the gull (knots), its
    * name, where it comes from relative to the view (rad; 0 ahead, positive from the right), and a gust on its way.
    */
-  wind?: { kn: number; word: string; sheltered?: boolean; fromRel: number; gustIn?: number; gustKn?: number };
+  wind?: { kn: number; word: string; sheltered?: boolean; fromRel: number; gustIn?: number; gustKn?: number; worth: boolean };
+  /**
+   * The full bill of orders is called up ({orders}) or has just changed: the quiet HUD shows it all for a few seconds
+   * (otherwise only the order to act on).
+   */
+  bill?: boolean;
   /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
   place?: { id: string; name: string; town?: string };
   /**
@@ -311,6 +321,15 @@ export class GullGame {
   /** Pinned labels, most important first (the order they are placed in). */
   private anchorOrder: string[] = [];
   private titleT = 0;
+  /** Until when (the mission's clock) the quiet HUD shows the whole bill of orders; and when the wind last mattered. */
+  private billUntil = -1;
+  /** The Ready gate's view is kept into the first second (GateView.hold): from where the look was when it began. */
+  private gateHeld: { yaw: number; pitch: number } | undefined;
+  private windWorthAt = -1e9;
+  /** How far the title's view is turned off the harbour (0 … 1 of TITLE_SHIFT), so the town stands clear of the card. */
+  private titleShift = 0;
+  /** The gull flying beside the title's camera: where it is (game frame) and its heading. */
+  private titleGull: { e: number; n: number; h: number; yaw: number } | undefined;
   /** The current operation's clock zero (ms since 1970). */
   private startEpoch = Date.parse(M1_CONDITIONS.startTime);
   /** The mission has been started (Mother has spoken, the clock runs when flying). */
@@ -570,12 +589,46 @@ export class GullGame {
 
   // ------------------------------------------------------------------ screens
 
-  /** The title, briefing and review screens: a slow flight round the harbour. */
+  /**
+   * The title, briefing and review screens: a slow flight round the harbour. On the title the folder stands on the left
+   * of the screen, so the view is turned that way, off the harbour, by a share of its half-width: the town is on the
+   * right, and a gull flies beside the camera there, in the foreground (review 1210, S-1).
+   */
   private titleCamera(dt: number): void {
-    this.titleT += dt * (this.settings.reducedMotion ? 0.3 : 1);
+    const reduced = this.settings.reducedMotion;
+    this.titleT += dt * (reduced ? 0.3 : 1);
     const a = this.titleT * 0.025 + 2.2;
     const c = { e: -300, n: 260 };
-    this.view?.freeCamera([c.e + Math.sin(a) * 230, c.n + Math.cos(a) * 230, 75], [c.e, c.n - 40, 10]);
+    const eye: [number, number, number] = [c.e + Math.sin(a) * 230, c.n + Math.cos(a) * 230, 75];
+    const want = this.st.screen === 'title' ? 1 : 0;
+    this.titleShift = reduced || dt <= 0 ? want : this.titleShift + (want - this.titleShift) * (1 - Math.exp(-2.5 * dt));
+    const v = this.view;
+    if (!v) return;
+    const cam = v.camera;
+    const halfW = Math.tan((cam.fov * Math.PI) / 360) * cam.aspect;
+    // Compass: the view's heading (fe, fn); its left is (−fn, fe).
+    const aim = { e: c.e, n: c.n - 40, h: 10 };
+    let fe = aim.e - eye[0];
+    let fn = aim.n - eye[1];
+    const flat = Math.hypot(fe, fn) || 1;
+    fe /= flat;
+    fn /= flat;
+    const shift = TITLE_SHIFT * this.titleShift * flat * halfW;
+    v.freeCamera(eye, [aim.e - fn * shift, aim.n + fe * shift, aim.h]);
+    // The gull: 7 m out along the view, to the right of the middle and a little below it, flying as the camera moves
+    // (its heading is the orbit's), so that it holds its place in the picture. Only on the title itself.
+    if (this.st.screen !== 'title' || cam.aspect < 1.2) {
+      this.titleGull = undefined;
+      return;
+    }
+    const f = new THREE.Vector3();
+    cam.getWorldDirection(f);
+    const right = new THREE.Vector3().crossVectors(f, cam.up).normalize();
+    const up = new THREE.Vector3().crossVectors(right, f).normalize();
+    const d = 7;
+    const halfH = Math.tan((cam.fov * Math.PI) / 360);
+    const p = cam.position.clone().addScaledVector(f, d).addScaledVector(right, 0.42 * d * halfW).addScaledVector(up, -0.12 * d * halfH);
+    this.titleGull = { e: p.x, n: -p.z, h: p.y + this.waterLevel(), yaw: Math.atan2(Math.cos(a), -Math.sin(a)) };
   }
 
   showBriefing(id: string): void {
@@ -655,6 +708,9 @@ export class GullGame {
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.currentOrder()?.id ?? '';
     this.radioFrom = undefined;
+    this.billUntil = -1;
+    this.windWorthAt = -1e9;
+    this.gateHeld = undefined;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -778,6 +834,7 @@ export class GullGame {
     this.publish({ gate: 'flying', paused: false, captureRefused: 0 });
     if (!this.started) {
       this.started = true;
+      this.gateHeld = m.gateView?.hold ? { yaw: m.gull.yaw, pitch: m.gull.pitch } : undefined;
       m.start();
       // The coach looks at once, so that the first prompt is up with the first picture.
       this.coach?.step(0);
@@ -1064,7 +1121,16 @@ export class GullGame {
     help: () => this.pause('controls'),
     log: () => this.pause('log'),
     repeat: () => this.repeatRadio(),
+    orders: () => this.toggleBill(),
   };
+
+  /** The full bill of orders on the quiet HUD: for BILL_S of the mission's clock, or put away by a second press. */
+  toggleBill(): void {
+    const m = this.mission;
+    if (!m) return;
+    this.billUntil = this.billUntil > m.elapsed ? -1 : m.elapsed + BILL_S;
+    this.publishHud(m);
+  }
 
   /**
    * An action was pressed. Generic by kind, so an action added to the table needs nothing here: a press goes to the
@@ -1212,6 +1278,9 @@ export class GullGame {
     stickyScout(m, dt, assists);
     const wasAir = g.isAirborne();
     m.step(dt, assistControls(m, this.controls(), assists), this.input.isHeld('poop'));
+    // The gate's view goes when the gull leaves its perch, or the player looks about or scouts.
+    const held = this.gateHeld;
+    if (held && (g.isAirborne() || g.scouting || Math.abs(g.yaw - held.yaw) > 0.03 || Math.abs(g.pitch - held.pitch) > 0.03)) this.gateHeld = undefined;
     // A brake switched on (toggle) is switched off by the landing it was for.
     if (wasAir && !g.isAirborne()) this.input.unlatch('back');
     this.coach?.step(dt);
@@ -1350,7 +1419,8 @@ export class GullGame {
       afloat: g.mode === Mode.Water, // handoff: (water2) the water draws the swimming gull's meniscus and rings (gullScene.ts)
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
       // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
-      gate: this.mission!.gateView && !this.started && this.st.gate === 'ready' ? this.mission!.gateView : undefined,
+      // With `hold`, it stays into the first second, until the gull is off or the player looks about.
+      gate: this.mission!.gateView && ((!this.started && this.st.gate === 'ready') || this.gateHeld) ? this.mission!.gateView : undefined,
       // The times it has turned to what a perch is for: the view follows (gullScene.ts).
       faced: g.faced,
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
@@ -1387,7 +1457,15 @@ export class GullGame {
     // Between the last two steps, by how far the frame clock is into the next one. When something else is stepping the
     // game (tests and screenshot scripts set `frozen`), draw the latest state as it is.
     const alpha = this.frozen ? 1 : Math.min(1, this.clock.acc / DT);
-    this.model.root.visible = !!m && !(playing && this.st.camera === 'first');
+    this.model.root.visible = (!!m && !(playing && this.st.camera === 'first')) || (!m && !!this.titleGull && this.st.screen === 'title');
+    if (!m && this.titleGull && this.st.screen === 'title') {
+      const tg = this.titleGull;
+      this.model.watch(undefined);
+      this.model.setGround(Number.NaN);
+      // Gliding, with a slow beat now and then (none under reduced motion).
+      const beat = !this.settings.reducedMotion && this.titleT % 9 < 1.2;
+      this.model.pose(v.toScene(tg.e, tg.n, tg.h), tg.yaw, -0.04, { time: this.titleT, airborne: true, flapPhase: this.titleT * 2.6, flapping: beat, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: -0.025, speed: 6 }, dt);
+    }
     this.model.watch(m?.gull); // handoff: art. The model reads what `pose` is not given from the gull itself (look pitch, and roll, call and eating when they exist).
     this.dropRing.visible = false;
     this.dropOnTarget = false;
@@ -1692,7 +1770,14 @@ export class GullGame {
     const spec = world.windSpec;
     if (spec && (m.id === 'free' || spec.speed / KNOT > WIND_MARK_KN)) {
       const r = readWind(world, g.pos, g.vel, g.yaw);
-      if (r) wind = { kn: r.kn, word: r.word, sheltered: r.sheltered, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn };
+      if (r) {
+        // The quiet HUD shows the mark only when the wind is worth a decision: a gust coming, a lee in the air, a gale,
+        // or the gull facing a wind it could hang in (or hanging), or being taught to (review 1210, S-2).
+        const air = g.isAirborne();
+        const kite = air && spec.speed >= KITE_TEACH_WIND && r.kn * KNOT >= g.profile.kiteWind && Math.abs(r.fromRel) < 0.5;
+        if (r.gust || (air && r.sheltered) || r.kn >= 25 || g.kiting || kite || this.coach?.lessonId() === 'kite') this.windWorthAt = m.elapsed;
+        wind = { kn: r.kn, word: r.word, sheltered: r.sheltered, fromRel: r.fromRel, gustIn: r.gust?.inS, gustKn: r.gust?.kn, worth: m.elapsed - this.windWorthAt < WIND_HOLD_S };
+      }
     }
     // Where the gull is, by name. The name follows the mission's clock, so it holds still while the game does.
     const where = this.places.step(g.pos.e, g.pos.n, world.isWater(g.pos.e, g.pos.n), Math.max(0, m.elapsed - this.placeT));
@@ -1733,6 +1818,7 @@ export class GullGame {
         wind,
         place: { id: where.id, name: where.name, town: where.town },
         survey: this.surveyHud(m),
+        bill: this.billUntil > m.elapsed,
         lessons,
         radioHelp,
       },

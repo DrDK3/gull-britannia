@@ -31,13 +31,15 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  * knots and the day's wind in words, and a gust on its way, a second or two before it reaches the gull. The gust is
  * told by a word, a sign and a heavier edge, never by colour alone.
  */
-export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
+export function WindMark({ w, hidden = false }: { w: NonNullable<GameState['hud']['wind']>; hidden?: boolean }) {
   const kn = Math.round(w.kn);
   const side = windSide(w.fromRel);
   const gust = w.gustIn !== undefined;
   // In a lee the day's name would contradict the number beside it, so the plate says where the gull is instead.
   const word = w.sheltered ? 'Sheltered' : w.word;
   const say = `Wind ${kn} knots, ${word.toLowerCase()}, ${side.toLowerCase()}${gust ? `. Gust in ${Math.max(1, Math.round(w.gustIn!))} seconds` : ''}`;
+  // On the quiet HUD, wind that is not worth a decision is said to a screen reader as before, and not drawn.
+  if (hidden) return <div className="gb-sr" role="img" aria-label={say} data-wind-quiet="" />;
   return (
     <div className={`gb-plate gb-wind ${gust ? 'gb-wind-gusting' : ''}`} data-hud="wind" role="img" aria-label={say}>
       <span className="gb-wind-dial" aria-hidden="true">
@@ -114,6 +116,12 @@ export function Speaker({ name }: { name: string }) {
  * airborne: the gull's status, the wind and the courier's clock come in, with a fade (none under reduced motion), when
  * the lessons end. An alert or a cue is shown whenever there is one.
  *
+ * The quiet HUD (the default; Settings, Display, "Full HUD" for the other): the gull's status is a line or two (beak,
+ * height, place; how it looks to a guard only when that is worth saying), the orders are the one to act on, with the
+ * whole bill for a few seconds when it changes or on {orders}, and the wind mark only when the wind is worth a decision.
+ * What is not drawn is still there for a screen reader. Warnings and tells (the clock, the ladder, a gust, a guard's
+ * tell, the pin) are the same on both.
+ *
  * Boxes marked `data-hud` are the fixed ones: labels pinned to the world keep clear of them (game.ts placeAnchors), and
  * the layout test measures them.
  */
@@ -135,6 +143,12 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // A quiet first minute: in File 1's lessons, only the prompt and Mother, and the orders once airborne.
   const quiet = !!h.lessons;
   const showOrders = !h.lessons || h.lessons.orders;
+  // The quiet HUD (review 1210, S-2), unless the player asked for the full one.
+  const calm = !st.settings.fullHud;
+  const bill = !calm || !!h.bill || !!m.order;
+  const plainLook = h.conspicuous.level === 'just a gull' && h.conspicuous.reason === h.conspicuous.level;
+  // A long place name drops its town (the town is still read out): "Dartmouth Station · Dartmou…" was cut (S-13).
+  const townShown = !!h.place?.town && h.place.name.length + h.place.town.length <= 24;
   // The ring: whoever is noticing, each in a place of its own.
   const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
@@ -143,40 +157,53 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && (
-            <div className="gb-plate gb-ruled gb-status gb-arrive" data-hud="status">
+            <div className={`gb-plate gb-ruled gb-status gb-arrive ${calm ? 'gb-status-calm' : ''}`} data-hud="status">
               <div className="gb-beakrow">
                 <span className="gb-beak gb-nw">
                   <span className="gb-label">Beak:</span> {h.beak || 'empty'}
                 </span>
-                <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
-                  {Array.from({ length: h.maxPayload }, (_, i) => (
-                    <i key={i} className={i < h.payload ? 'on' : ''} />
-                  ))}
-                </span>
+                {/* The payload's boxes: on the quiet HUD only once something is carried. */}
+                {(!calm || h.payload > 0) && (
+                  <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
+                    {Array.from({ length: h.maxPayload }, (_, i) => (
+                      <i key={i} className={i < h.payload ? 'on' : ''} />
+                    ))}
+                  </span>
+                )}
+                {calm && (
+                  <span className="gb-readout gb-nw">
+                    <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m<span className="gb-sr"> · {Math.round(h.speedKmh)} km/h</span>
+                  </span>
+                )}
               </div>
               {/* How the gull looks to whoever thinks worst of it: the level, and the reason when there is one. */}
-              <div className={`gb-chip ${TONE_CLASS[look.tone]}`} data-level={h.conspicuous.level}>
-                <Sign id={look.sign} /> {h.conspicuous.level.toUpperCase()}
-                {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
-              </div>
-              <div className="gb-readout">
-                <span className="gb-nw">
-                  <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m
-                </span>{' '}
-                <span className="gb-nw">
-                  · <b>{Math.round(h.speedKmh)}</b> km/h
-                </span>
-              </div>
+              {(!calm || !plainLook) && (
+                <div className={`gb-chip ${TONE_CLASS[look.tone]}`} data-level={h.conspicuous.level}>
+                  <Sign id={look.sign} /> {h.conspicuous.level.toUpperCase()}
+                  {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
+                </div>
+              )}
+              {calm && plainLook && <span className="gb-sr">Just a gull.</span>}
+              {!calm && (
+                <div className="gb-readout">
+                  <span className="gb-nw">
+                    <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m
+                  </span>{' '}
+                  <span className="gb-nw">
+                    · <b>{Math.round(h.speedKmh)}</b> km/h
+                  </span>
+                </div>
+              )}
               {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
               {h.place && (
                 <div className="gb-place" data-place={h.place.id}>
                   <Sign id="target" /> <b>{h.place.name}</b>
-                  {h.place.town && <span className="gb-place-town"> · {h.place.town}</span>}
+                  {h.place.town && <span className={townShown ? 'gb-place-town' : 'gb-sr'}> · {h.place.town}</span>}
                 </div>
               )}
             </div>
           )}
-          {h.wind && !quiet && <WindMark w={h.wind} />}
+          {h.wind && !quiet && <WindMark w={h.wind} hidden={calm && !h.wind.worth} />}
           {st.debug && (
             <div className="gb-plate gb-debug" data-hud="debug">
               {st.cameraLabel} camera · {Math.round(st.fps)} fps · {h.mode} · heading {String(Math.round(h.heading) % 360).padStart(3, '0')}° · {Math.round(h.altitude)} m clear
@@ -221,8 +248,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
         </div>
         <div className="gb-col-right">
           {st.objectives.length > 0 && showOrders && (
-            <div className="gb-plate gb-ruled gb-orders gb-arrive" data-hud="orders">
-              <div className="gb-orders-title">{st.operationTitle}</div>
+            <div className={`gb-plate gb-ruled gb-orders gb-arrive ${bill ? '' : 'gb-orders-calm'}`} data-hud="orders" data-bill={bill ? 'all' : 'one'}>
+              {/* The quiet HUD: the order to act on alone, the title and the rest for a screen reader (and on {orders}). */}
+              <div className={bill || !order ? 'gb-orders-title' : 'gb-sr'}>{st.operationTitle}</div>
               {m.order && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
                   <Sign id={m.order.change === 'done' ? 'tick' : m.order.change === 'failed' ? 'cross' : 'pointer'} /> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
@@ -236,10 +264,15 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                 </div>
               )}
               {also.map((o) => (
-                <div key={o.id} className={`gb-also ${o.optional ? 'gb-opt' : ''}`}>
+                <div key={o.id} className={bill ? `gb-also ${o.optional ? 'gb-opt' : ''}` : 'gb-sr'}>
                   <Keys text={o.text} label={label} />
                 </div>
               ))}
+              {!bill && also.length > 0 && (
+                <div className="gb-orders-more" aria-hidden="true">
+                  <Keys text={`+${also.length} more · {orders}`} label={label} />
+                </div>
+              )}
             </div>
           )}
           {/* Free flight's survey (game/survey.ts): the count, and the nearest station not yet fixed while the pin is on. */}
