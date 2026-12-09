@@ -57,7 +57,7 @@ export const M1_STORY: FileStory = {
   },
 
   radio: [
-    { id: 'm1.start', when: 'The player takes control on the nest.', lines: [say('mother', 'Afternoon, Scrumpy. Mother here. You’re on the nest. Take off when ready.')] },
+    { id: 'm1.start', when: 'The player takes control on the nest.', lines: [say('mother', 'Afternoon, Scrumpy. Mother here. You’re on the nest.')] },
     {
       id: 'm1.gristle_up',
       when: 'Six seconds after the first take-off. Gristle grades the new boy from a chimney all afternoon; his verdicts are gull talk, shown as subtitles.',

@@ -106,7 +106,7 @@ function Loading({ st }: { st: GameState }) {
         <div className="gb-loadbar" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(st.loaded * 100)}>
           <i style={{ width: `${Math.round(st.loaded * 100)}%` }} />
         </div>
-        <p className="gb-fine">The whole town is being laid out: about ten seconds. The bar moves in a few large steps.</p>
+        <p className="gb-fine">The whole town is being laid out: seconds on most computers, a minute or so on a slow one. The bar moves in a few large steps.</p>
       </div>
     </div>
   );
