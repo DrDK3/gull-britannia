@@ -426,7 +426,8 @@ const ON_WALLS: readonly WallAsk[] = [
   ['poster', 'jumble', -352, 182, 1.5],
   // The Lower Ferry, Dartmouth: Order No. 117 on the house by the slip.
   ['case', 'order-ferry', -303.5, 103.6, 1.55],
-  ['poster', 'poster-feed', -311, 103, 1.5],
+  // Gull Britannia (agent agitprop): the Premier, where the garrison's feed-the-gulls bill was.
+  ['poster', 'premier-vigilant', -311, 103, 1.5],
   // Mayor's Avenue and the Cinema (its front faces 134°).
   ['wallboard', 'cinema-name', -433.6, 514.6, 2.85, 134, undefined, 'The Cinema'],
   // Gull Britannia (agent agitprop): the Film Section's picture by the door, and its bill over the entrance.
@@ -552,8 +553,8 @@ export const KIOSK_EAVE = 0.2;
 
 /** The poster columns (the garrison's gift to the town), each pasted all round: the Premier, the Cinema, an Order. */
 export const COLUMNS: readonly { e: number; n: number; yaw: number; v: number; where: string }[] = [
-  { e: -417, n: 516, yaw: 225, v: 0, where: 'Zion Place, across from The Cinema' },
-  { e: -318.5, n: 110.5, yaw: 135, v: 1, where: 'the Lower Ferry approach' },
+  { e: -414, n: 520, yaw: 225, v: 0, where: 'Zion Place, across from The Cinema' },
+  { e: -297, n: 440, yaw: 90, v: 1, where: 'Royal Avenue Gardens, by the North Embankment' },
 ];
 /** A column's radius and height (m), and its cornice's radius. */
 export const COLUMN_R = 0.66;
@@ -563,7 +564,6 @@ export const COLUMN_CORNICE_R = 0.8;
 const PREMIER_BOARDS: readonly GroundAsk[] = [
   ['board', -293, 520, 'road', 'premier-labour'],
   ['board', -286, 197, 90, 'premier-peace'],
-  ['board', -313, 111.5, 'road', 'premier-vigilant'],
   ['board', -262, 560, 'road', 'premier-gossip'],
   ['board', -420, 500, 'road', 'premier-ready'],
   ['board', -600, 348, 'road', 'premier-plan'],
