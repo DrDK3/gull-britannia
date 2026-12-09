@@ -197,8 +197,10 @@ Balanced, before → after:
   in pose, crowd timing or where the gull ended up: v09 and v13 drifted. Piece g holds the game frozen, and its
   pairs (v15–v17) match exactly. Use g for the beds, the crowd and the cast.
 - **Not all pictures are on the final build.** a–f "after" are on the pre-merge closeup build, so they lack two
-  late changes: the figures' wider fade and the culmen and bedding fixes. g, and the balanced a and g, are being
-  retaken on the final build; the hand-back says whether they landed.
+  late changes: the figures' wider fade and the culmen and bedding fixes. g on performance, and a and g on
+  balanced, were retaken on the final build (merged with main), so they also show main's own changes.
+  In the final g pair, the gull stands on the bed in the after shot but not in the before, so the views differ a
+  little.
 - **The cast's detail is subtle** at 3 to 5 m at 960 px: seams, cuffs and creases show, the weave hardly. The
   townspeople's jackets read clearly (v11).
 - **Painters at high water** rise to the wall as straight dark lines. At this size they can read as sticks.
