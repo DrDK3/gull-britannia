@@ -53,7 +53,7 @@ const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
   // handoff: (parade2) File 2 starts on the station roof now, the parade in view: the stand, where the Marshal's men are.
   m2: ['the reviewing stand on the Embankment', (m) => v3(-280.3, 306, (m as Mission & { deckTop: number }).deckTop + 1.6)],
   // The near mud now (review 1210, S-8), not the far half.
-  m3: ['the Boat Float’s mud at low water', (m) => v3(-320, 395, m.world.cellTop(-320, 395) + 0.1)],
+  m3: ['the Boat Float’s mud at low water', (m) => v3(-315, 410, m.world.cellTop(-315, 410) + 0.1)],
   m4: ['S-197 alongside at Sandquay', (m) => v3(-222, 1165, m.world.waterLevel + 2.2)],
   m5: ['the floating bridge at her berth', (m) => {
     const f = m.props.find((p) => p.id === 'ferry')!.pos;

@@ -163,6 +163,9 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             )}
             {ops.map((o, i) => {
               const best = st.saved.best[o.id];
+              // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
+              // for a screen reader), so that every file and every button is in view at 960×540.
+              const next = i === ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
               const open = unlocked(i);
               // A locked file is one line, its title only: the reason is said once, above the first of them.
               const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
@@ -173,7 +176,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                       Finish the previous operation to open the next file.
                     </p>
                   )}
-                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} onClick={() => game.showBriefing(o.id)}>
+                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
                     <b>
                       File {OPERATIONS.indexOf(o) + 1}: {o.title}
                     </b>

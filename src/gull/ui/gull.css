@@ -434,6 +434,33 @@ body,
   .gb-title .gb-card .gb-h {
     margin-top: 10px;
   }
+
+  /* Every file on one line but the next one to play (S-1, S-13: the foot was cut). The line stays for a screen reader. */
+  .gb-menu-files > button:not([data-next]) > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Up to 760 lines (1280×720 and less): the lesser buttons by name only, two to a row; what each is stays for a screen
+   reader (S-1: Free flight, the forms and Credits ran off the foot). */
+@media (max-height: 760px) {
+  .gb-menu-more > button > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-menu-more > button {
+    grid-column: auto;
+  }
 }
 
 /*
