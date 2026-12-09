@@ -6,6 +6,11 @@
 //
 // Also: the view draws something (a broken shader draws nothing and is cheap), and no shader fails to compile.
 //
+// And, since this is the suite that opens the real town on both presets: every bench drawn on the street stands where
+// the baked collision has one. The bake is taken at full detail and is the same for every player, so a bench the lower
+// preset plans elsewhere is one a gull lands through, with an unseen one beside it; and a change to the people's plan
+// without a bake fails here on both (CLAUDE.md, "The street's solid things must not depend on the preset").
+//
 // Counts do not depend on the machine or the picture's size, so this is drawn small and is as reliable on CI's
 // software renderer as on a graphics card. About five minutes here (311 s on 3 December 2026).
 //
@@ -60,10 +65,35 @@ async function openAt(browser, query) {
 
 const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : String(n));
 
+/** Each bench drawn in the fixed scenery: where it stands, and how far the baked grid rises over its feet there. */
+const benchesDrawn = (page) =>
+  page.evaluate(() => {
+    const g = window.__gull.game;
+    const T = window.__gull.THREE;
+    const out = [];
+    g.dart.fixed.traverse((o) => {
+      if (o.name !== 'benches' || !o.isInstancedMesh) return;
+      const m = new T.Matrix4();
+      const p = new T.Vector3();
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        p.setFromMatrixPosition(m);
+        let top = -1e9;
+        for (const [de, dn] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) top = Math.max(top, g.world.groundAt(p.x + de, -p.z + dn));
+        out.push({ at: `${p.x.toFixed(1)},${(-p.z).toFixed(1)}`, rise: +(top - p.y).toFixed(2) });
+      }
+    });
+    return out;
+  });
+
 (async () => {
   const browser = await launch();
   for (const [preset, views] of Object.entries(CAPS)) {
     const { page, errors } = await openAt(browser, preset === 'balanced' ? '?play&quality=high' : '?play');
+    // A bench's seat is 0.45 m over its feet and its back 0.85 m; bare ground under one reads 0.1 m or less.
+    const benches = await benchesDrawn(page);
+    const bare = benches.filter((b) => b.rise < 0.3);
+    check(`${preset}: every bench drawn is solid where it stands`, benches.length >= 8 && bare.length === 0, `${benches.length} benches; not in the collision: ${bare.map((b) => `${b.at} (${b.rise} m)`).join(' | ') || 'none'}`);
     await prepare(page, preset);
     for (const [name, cap] of Object.entries(views)) {
       const r = await measure(page, name);

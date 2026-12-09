@@ -40,7 +40,12 @@ export interface Dressing {
   update(time: number, wind: (e: number, n: number) => FlagWind): void;
   stats: { pieces: number; faces: number; triangles: number; missed: number; atlas: number; solidTriangles: number };
   // handoff: (townsfolk) the pieces as placed, so the crowd sits in the deckchairs and stands clear of the rest.
-  /** The pieces drawn (kind, place, height and facing). */
+  /**
+   * The pieces as planned (kind, place, height and facing): all of them on every preset, whether or not the lower
+   * preset draws them (`stats.pieces` counts the drawn). Gull Britannia: the people's plan reads these, and that plan
+   * places the solid benches, so it must be given the same list on both presets (CLAUDE.md, "The street's solid
+   * things"): with the drawn list, the lower preset's benches stood where the collision had none.
+   */
   pieces: readonly Piece[];
 }
 
@@ -374,13 +379,16 @@ class Builder {
     this.box(m, 1.14, 0.84, 0.03, W / 2 + 0.75, 1.75, -0.2, 0xf5f2ea);
     this.face(m, 'checkpoint', 1.1, 0.8, W / 2 + 0.75, 1.75, -0.22, true, 0.04);
     if (!this.low) {
-      // Inside: a shelf with a mug, a stool with the newspaper folded on it.
+      // Inside: a shelf with a mug, a stool with the newspaper folded on it. Gull Britannia: drawing only (the box
+      // is solid, and what is solid must be the same on both presets: the bicycle's wheels stand out past the roof).
+      this.kit = this.things;
       this.box(m, W - 0.1, 0.03, 0.22, 0, 1.15, W / 2 - 0.14, C.woodLight);
       this.cyl(m, 0.045, 0.045, 0.1, 0.18, 1.22, W / 2 - 0.14, C.mug, 8);
       this.cyl(m, 0.047, 0.047, 0.012, 0.18, 1.265, W / 2 - 0.14, C.red, 8);
       this.box(m, 0.36, 0.45, 0.36, -0.2, 0.3, 0.12, C.woodLight);
       this.box(m, 0.3, 0.02, 0.4, -0.2, 0.535, 0.12, C.paper, new THREE.Euler(0, 0.3, 0));
       this.bike(m, W / 2 + 0.08, 0, 0.1, Math.PI / 2, 0.18, true);
+      this.kit = this.solidKit;
     }
   }
 
@@ -666,5 +674,5 @@ export function buildDressing(input: DressingInput): Dressing {
   const triangles = Math.round(tris(things) + tris(lettering) + tris(flags.mesh)) + solidTriangles;
   const stats = { pieces: pieces.length, faces: b.quads.length, triangles, missed: plan.missed.length, atlas: atlas?.height ?? 0, solidTriangles };
   group.userData.stats = stats;
-  return { group, solid, update: (time, wind) => flags.update(time, wind), stats, pieces };
+  return { group, solid, update: (time, wind) => flags.update(time, wind), stats, pieces: plan.pieces };
 }
