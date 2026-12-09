@@ -493,8 +493,18 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
  * drawn by src/render/population.ts while File 2 is played, and by no one else. Its ropes are drawn by the mission's
  * view (src/gull/view/paradeDressing.ts).
  */
-/** The Embankment road's kerbs as drawn (m east at n): the road bears a little east going north (about 1 in 22). */
-const kerbW = (n: number) => -293.0 + (n - 270) * 0.045;
+/**
+ * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about M2.paradeE, marching due north and south,
+ * 256 to 356 m north), and the room the town gives it. The road as drawn bears a little east going north (about 1 in
+ * 22) and the column does not, so from the stand northwards the west kerb's line runs into the lane: a rope, a mast or
+ * a child on that line would stand where the left-hand file marches (lead, 9 December: they did).
+ */
+export const COLUMN_LANE = { west: -290.8, east: -287.6, n0: 254, n1: 358, room: 1.0 };
+/**
+ * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, or, on
+ * the town side from the stand northwards, the column's lane with its room. The rope stands 0.2 m outside each.
+ */
+const kerbW = (n: number) => Math.min(-293.0 + (n - 270) * 0.045, COLUMN_LANE.west - COLUMN_LANE.room + 0.2);
 const kerbE = (n: number) => -283.5 + (n - 270) * 0.045;
 const rope = (kerb: (n: number) => number, off: number, n0: number, n1: number): [number, number][] => [
   [kerb(n0) + off, n0],
@@ -529,6 +539,8 @@ export const OCCASION_M2 = {
     { e: -279.3, n: 317.5, r: 2.2 },
     { e: -279.4, n: 320.5, r: 2.4 },
     { e: -281.5, n: 331, r: 1.6 },
+    // The band in the mouth of Raleigh Street (m2.ts RANKS: the bandmaster, and two ranks of four behind him).
+    ...[-292.9, -294.4, -295.8].flatMap((e) => [305.4, 306.6, 307.8, 309.0].map((n) => ({ e, n, r: 1.2 }))),
     // The sentries and Borovsky.
     { e: -283.4, n: 318.5, r: 2.5 },
     { e: -283.4, n: 293.5, r: 2.5 },

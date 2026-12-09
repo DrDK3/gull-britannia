@@ -78,7 +78,12 @@ export const M2 = {
   zoneSouth: 286,
   zoneNorth: 326,
   speed: 1.3,
-  chaosArea: { eMin: -296, eMax: -283.6, nMin: 258, nMax: 354 },
+  /**
+   * Where the men run when the formation breaks: the road between the ropes (src/render/period/crowd.ts OCCASION_M2),
+   * half a metre inside the town's rope and a metre short of the companies lining the river side. It was the whole
+   * width of the Embankment while nobody stood there.
+   */
+  chaosArea: { eMin: -291.3, eMax: -284.7, nMin: 258, nMax: 354 },
   roost: { e: -372, n: 390 },
   /**
    * Where the file starts (agent parade2; R-10, "the first sight should show the parade"): on the station's roof at the
