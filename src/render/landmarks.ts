@@ -432,6 +432,27 @@ export const LANDMARKS: LandmarkSpec[] = [
     win: WIN.glazed,
     source: "The former Dartmouth station on the South Embankment by the Boatfloat: the Great Western Railway's booking office for the trains across the river at Kingswear, which never had a railway; Grade II, now a restaurant (Historic England 'Former Dartmouth Station', Wikipedia and CAMRA, via search, docs/SOURCES.md V14). As the owner's photographs of 12 Nov 2026 show it: one storey of pale yellow boarding with maroon trim and big windows, a hipped slate roof with a raised lantern along its ridge and iron cresting, a canopy along the front and a gabled canopy on posts at its end. Its size is the footprint's; heights and details E.",
   },
+  {
+    // Gull Britannia (kingswear): St Thomas of Canterbury, Kingswear, as itself where the data had a flat-topped block
+    // 10 m high (docs/1967/kingswear.md §3).
+    id: 'st-thomas-kingswear',
+    at: [72, 42],
+    walls: 0x8c867a,
+    roof: SLATE,
+    win: WIN.none,
+    shape: 'g',
+    roofDrop: 0,
+    // The nave and chancel of 1847 low under slate (E: eaves 5.5 m, ridge 9.5 m over the floor).
+    heights: { base: 11.8, eaves: 17.3, top: 21.3 },
+    extras: (base, _top, ring) => [
+      // The short medieval tower of slate rubble at the west end (where the 25-inch sheet of about 1904 hatches it:
+      // the north-west of the footprint), embattled (E: 13.5 m, 4.8 m square).
+      { kind: 'tower', at: [65.6, 53.6], w: 4.8, d: 4.8, bearingDeg: 108, fromM: base, toM: base + 13.5, top: 'embattled', walls: 0x5f5c57, dressing: 0x8b857a },
+      { kind: 'kit', build: (kit) => archedWindows(kit, ring, base + 1.4, 2.8, 1.1, 0xb9b3a6) },
+    ],
+    source:
+      'St Thomas of Canterbury, Kingswear (Grade II, Historic England list entry 1108544, via the verified research): the slate-rubble tower all that remains of the medieval church; the rest rebuilt in 1847 by J. Hayward of Exeter in local limestone rubble with freestone dressings, Decorated style. The tower at the west end where the 25-inch sheet of about 1904 shows it. Heights, the parapet and the windows E.',
+  },
   // ---- The top of the Square, Kingswear, facing the river up the Lower Ferry's slipway (the owner's photographs,
   // 5 Nov 2026, P8: which footprints these are is judged from where they stand in the photographs, E).
   {

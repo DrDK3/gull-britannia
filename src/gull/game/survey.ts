@@ -72,7 +72,9 @@ export const STATIONS: readonly Station[] = [
   // Kingswear.
   S('kingswear-station', 'Kingswear Station', 'kingswear', 45.25, 86.5, ['Kingswear Station, 1864: a timber train shed and a manned signal box. Green diesels from Paignton. The line ends here.']),
   S('royal-dart', 'The Royal Dart Hotel', 'kingswear', 15, 56.5, ['The Royal Dart Hotel, about 1850, with a clock tower. It belongs to the railway. The trains stop next door.']),
-  S('goods-yard', 'The goods yard', 'kingswear', 235, 249, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
+  // Gull Britannia (kingswear): on the roof of a stored van on the carriage sidings (src/render/layout67/plan.ts
+  // WAGONS, carriage-1 at 18.4 m), where the chase camera sees the yard; it was on the turntable's girders.
+  S('goods-yard', 'The goods yard', 'kingswear', 232.4, 267.6, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
   // The river and the mouth.
   S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, moored below the Higher Ferry as a sailing school. She does not sail.', 'Her third summer here, and her last. Fix her while she floats.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
   S('dartmouth-castle', 'Dartmouth Castle', 'river', 542, -688, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.']),

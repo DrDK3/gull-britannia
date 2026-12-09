@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { longAxisDeg, type Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
-import { TrackProfile } from '../railway';
+import { TrackProfile, trackGround } from '../railway';
 import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
+import { buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
  * Kingswear station as a working British Railways terminus in June 1967 (docs/1967/landmarks.md §9).
@@ -18,8 +19,9 @@ import { STYLE, type Placed } from './signs';
  *   left out (it would fill the shed).
  * - Two running-in boards on the platform, KINGSWEAR in cream on chocolate (A: colours).
  * - The signal box (1894, a new frame in 1960, closed 20 October 1968, so manned in 1967): a GWR-style hipped box,
- *   brick below and a glazed operating floor above, with its nameboard. Its place is not settled by any source read:
- *   at the platform's country end, beyond the loop (A).
+ *   brick below and a glazed operating floor above, with its nameboard. Gull Britannia (kingswear): now where the
+ *   25-inch sheet of about 1904 marks it, between the running lines opposite the turntable (./kingswearYard.ts), with
+ *   the footbridge, the signals and the platform's furniture.
  * - At the platform, the Paignton shuttle: a three-car Class 116 unit in plain green with small yellow panels, the
  *   model made for File 5 (src/gull/view/m5props.ts) reused, standing with its leading cab at the buffers.
  */
@@ -151,11 +153,12 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
 
 /** The platform's boards, the signal box and the unit at the platform. */
 export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean): KingswearOut {
+  POSTS.length = 0;
   const r = new Railway(features);
   const main = r.main;
   const st = r.station;
   if (!main || !st) return {};
-  const prof = new TrackProfile(main, ground);
+  const prof = new TrackProfile(main, trackGround(ground));
   // The platform beside the platform road, 30 m out from the buffers.
   const p30 = pathPoint(main, 30);
   const platform =
@@ -195,35 +198,38 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 5.4, h: 0.88 }, m: F.m(2.9, y + 2.14, 0), twoSided: true });
   }
 
-  // The signal box: at the platform's country end, on the far side of the line from the platform, beyond the loop (A).
-  {
-    const s = 138;
+  // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
+  // platform's furniture (./kingswearYard.ts).
+  buildSignalBox(kit, ground, signs);
+  buildFootbridge(kit, ground);
+  buildSignals(kit, ground);
+  // Lamps down the platform's middle beyond the canopy; seats against its back under the canopy and beyond; barrows.
+  for (let s = 112; s <= 250; s += 20) {
     const q = at(s);
-    const off = -9.5;
-    const e = q.p.e + q.re * off;
-    const n = q.p.n + q.rn * off;
-    const g = ground(e, n);
-    // A frame with x along the line and z towards the track.
-    const F = new Front([e - Math.sin(q.h) * 3.5, n - Math.cos(q.h) * 3.5], [e + Math.sin(q.h) * 3.5, n + Math.cos(q.h) * 3.5]);
-    const towardTrack = F.oe * q.re + F.on * q.rn > 0 ? 1 : -1;
-    const v = (x: number) => x * towardTrack;
-    const base = Math.max(g, prof.at(s) - 0.3);
-    F.box(kit, 3.5, base - 0.4, 0, 7.0, 3.1, 3.6, C.brick);
-    for (let k = 0; k < 3; k++) F.box(kit, 1.4 + k * 2.1, base + 1.0, v(1.81), 0.8, 0.9, 0.04, C.glass);
-    const floor = base + 2.7;
-    F.box(kit, 3.5, floor, 0, 7.0, 2.4, 3.6, C.boxBoards);
-    // The operating floor's windows round three sides, in small panes.
-    F.box(kit, 3.5, floor + 0.85, v(1.81), 6.6, 1.35, 0.04, C.glass);
-    for (let k = 0; k <= 11; k++) F.box(kit, 0.2 + (6.6 * k) / 11, floor + 0.85, v(1.83), 0.06, 1.35, 0.03, 0xf0ece0);
-    F.box(kit, 3.5, floor + 1.5, v(1.83), 6.6, 0.06, 0.03, 0xf0ece0);
-    for (const u of [0.01, 6.99]) F.box(kit, u, floor + 0.85, 0, 0.04, 1.35, 3.0, C.glass);
-    F.box(kit, 3.5, floor + 2.4, 0, 7.4, 0.12, 4.0, C.trim);
-    const frame = F.m(3.5, floor + 2.52, 0);
-    kit.add(hipRoofGeometry(7.8, 4.3, 1.4).rotateY(Math.PI / 2), frame, C.boxRoof);
-    // Steps up the end, a finial-less stove pipe.
-    F.box(kit, 7.6, base, v(0.6), 0.9, 2.7, 1.0, 0x6e675d, new THREE.Euler(0, 0, 0));
-    F.box(kit, 1.2, floor + 2.6, v(-0.8), 0.2, 2.0, 0.2, 0x2a2a2a);
-    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(3.5, floor - 0.32, v(1.86), towardTrack > 0 ? undefined : new THREE.Euler(0, Math.PI, 0)) });
+    if (q.far < 3) continue;
+    const w = (1.6 + q.far) / 2;
+    platformLamp(kit, q.p.e + q.re * w, q.p.n + q.rn * w, platformTop(s));
+  }
+  const brgDeg = (h: number) => (h * 180) / Math.PI;
+  for (const s of [44, 78, 126, 168, 208]) {
+    const q = at(s);
+    if (q.far < 3) continue;
+    // Facing platform 1's road (towards the side the track is on).
+    const w = q.far - 1.1;
+    platformSeat(kit, q.p.e + q.re * w, q.p.n + q.rn * w, platformTop(s), (brgDeg(Math.atan2(-q.re, -q.rn)) + 360) % 360);
+  }
+  for (const s of [22, 92]) {
+    const q = at(s);
+    if (q.far < 3) continue;
+    const w = q.far / 2;
+    platformBarrow(kit, q.p.e + q.re * w, q.p.n + q.rn * w, platformTop(s), brgDeg(q.h) + 8);
+  }
+  {
+    // The water crane at the platform's north end (E: where an engine taking water before the climb would stand).
+    let s = 250;
+    while (s > 200 && at(s).far < 3) s -= 2;
+    const q = at(s - 4);
+    waterCrane(kit, q.p.e + q.re * 2.7, q.p.n + q.rn * 2.7, platformTop(s - 4), brgDeg(q.h) + 180);
   }
 
   // The 3-car unit at the platform: its leading cab 1.5 m from the buffers.
