@@ -31,8 +31,36 @@ Work in progress: this note is kept current with each commit.
 
 ## Bake: expected changed squares (not baked here)
 
-To be listed at the end.
+Frame e/n, 20 m squares by their south-west corner. Expect changes here and nowhere else:
+
+| Where | Squares (e, n) | Why |
+| --- | --- | --- |
+| The old signal box (gone) | (120, 140), (140, 140), (120, 160) | the old box at about (130–141, 142–157) is no longer drawn |
+| The new signal box | (200, 240), (220, 240), (200, 260) | a box 7 × 3.6 m at (216.8, 257), about 6 m to the roof ridge |
+| The footbridge | (160, 180) to (200, 240): (160, 220), (180, 200), (180, 220), (200, 180), (200, 200) | deck 9.6 m ODN, 1.9 m wide, two trestles, the stair to (165.4, 223.6) |
+| The shed (shorter) and canopy | (20, 60), (20, 80), (40, 80), (60, 80) | shed ends at 31 m from the buffers instead of 46 m |
+| Waterhead bridge | (220, 340), (220, 360), (220, 380), (240, 360), (240, 380) | abutments, pier, deck at 3.95 m; the rails no longer sag into the creek |
+| St Thomas's | (60, 40), (60, 60), (80, 40) | a landmark (nave and the west tower to about 25 m ODN) in place of the plain block |
+| The six pitched roofs | around (158, 129), (91, 84), (268, 183), (273, 217), (346, 210), (405, 263) | flat tops become ridges: lower at the eaves, same top |
+| The inn boards | (60, 40), (40, 40) | flush with the wall; may not show at all |
 
 ## Thin posts added (for agent footing's plan of posts)
 
-To be listed at the end (`POSTS` in `src/render/landmarks67/kingswearYard.ts`).
+`POSTS` in `src/render/landmarks67/kingswearYard.ts` (filled when the landmarks build). All are drawing only
+(`landmark-fine`, which the bake skips); none is solid. Heights above the ground at the foot; radius in metres.
+
+| What | e, n | Height | Radius |
+| --- | --- | --- | --- |
+| Home signal (bracket, three arms) | 234.0, 334.0 | 8 | 0.5 |
+| Starter, platform 1 | 201.3, 235.5 | 6 | 0.15 |
+| Starter, platform 2 | 213.4, 244.5 | 6 | 0.15 |
+| Platform lamp | 116.7, 130.6 | 4 | 0.1 |
+| Platform lamp | 133.4, 142.1 | 4 | 0.1 |
+| Platform lamp | 149.2, 155.1 | 4 | 0.1 |
+| Platform lamp | 163.6, 169.3 | 4 | 0.1 |
+| Platform lamp | 176.9, 184.4 | 4 | 0.1 |
+| Platform lamp | 189.0, 201.0 | 4 | 0.1 |
+| Platform lamp | 199.3, 218.4 | 4 | 0.1 |
+| Water crane | 204.5, 231.8 | 3.4 | 0.3 |
+
+Ground discs at (106.5, 128.5), (130.5, 151), (186, 213.5), (198.5, 208) are 0.6 m high and not posts.
