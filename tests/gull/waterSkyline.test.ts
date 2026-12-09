@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawnStream, waterSkyline } from '../../src/gull/view/waterSkyline';
-import { SKYLINE_DIST_MAX, SKYLINE_N, SKYLINE_TAN_MAX } from '../../src/render/water';
+import { SKYLINE_DIST_MAX, SKYLINE_N, SKYLINE_NEAR_DIST_MAX, SKYLINE_NEAR_H_MAX, SKYLINE_TAN_MAX } from '../../src/render/water';
 
 /** A river 400 m wide running north–south (e from -200 to 200), banks rising at 1 in 4 to 100 m. */
 const valley = (e: number): number => {
@@ -84,6 +84,86 @@ describe('the skyline the water mirrors', () => {
     const d = waterSkyline(-150, 700, 0, ground);
     expect(texel(d, 270).built).toBe(1);
     expect(texel(d, 90).built).toBe(0);
+  });
+});
+
+/** The second row: the near shore (agent water2). */
+const near = (data: Uint8Array, compassDeg: number) => {
+  const k = (Math.round((compassDeg / 360) * SKYLINE_N) % SKYLINE_N) + SKYLINE_N;
+  return { on: data[k * 4 + 3] === 255, height: (data[k * 4]! / 255) * SKYLINE_NEAR_H_MAX, built: data[k * 4 + 1]! / 255, dist: (data[k * 4 + 2]! / 255) ** 2 * SKYLINE_NEAR_DIST_MAX };
+};
+
+/**
+ * A basin 60 m across (e from -30 to 30, n from -30 to 30) with quay walls 4 m above the water and fronts 9 m high from
+ * 10 m back, and an arch to the east into a river 400 m wide, beyond which hills rise to 80 m.
+ */
+const basin = (e: number, n: number): number => {
+  if (Math.abs(n) <= 30 && Math.abs(e) <= 30) return -3;
+  if (e > 30 && e <= 34 && Math.abs(n) < 3) return -3; // the arch
+  if (e > 34 && e <= 434) return -3;
+  if (e > 434) return Math.min(80, (e - 434) * 0.3);
+  return Math.max(Math.abs(n) - 30, Math.abs(e) - 30, 0) > 10 ? 9 : 4;
+};
+
+describe('the near shore the water mirrors close to', () => {
+  it('mirrors a basin’s own quay, and the river beyond its arch still mirrors the far hills', () => {
+    const d = waterSkyline(0, 0, 0, basin);
+    // East, through the arch (water all the way): the river's far bank is the first shore, and the only one.
+    expect(texel(d, 90).dist).toBeGreaterThan(400);
+    expect(Math.abs(near(d, 90).dist - texel(d, 90).dist)).toBeLessThan(10);
+    // North-east: the basin's wall at about 42 m, with the river beyond it and the far hills beyond that.
+    const ne = near(d, 45);
+    expect(ne.on).toBe(true);
+    expect(ne.dist).toBeGreaterThan(38);
+    expect(ne.dist).toBeLessThan(46);
+    expect(ne.height).toBeGreaterThan(3);
+    expect(ne.height).toBeLessThan(10);
+    expect(texel(d, 45).dist).toBeGreaterThan(400);
+  });
+
+  it('reads the quay between the basin and the river, not the hills behind', () => {
+    // West: quay, then the town (no water beyond). The near shore is the far shore.
+    const w = waterSkyline(0, 0, 0, basin);
+    expect(texel(w, 270).dist).toBeGreaterThan(26);
+    expect(texel(w, 270).dist).toBeLessThan(36);
+    expect(Math.abs(near(w, 270).dist - texel(w, 270).dist)).toBeLessThan(3);
+    // Its height: the quay and the fronts 10 m back (9 m), not more.
+    expect(near(w, 270).height).toBeGreaterThan(8);
+    expect(near(w, 270).height).toBeLessThan(10);
+    // From the basin's west side, looking east-north-east: its east wall (about 58 m), then the river beyond.
+    const d = waterSkyline(-25, 0, 0, basin);
+    const ene = near(d, 70);
+    expect(ene.on).toBe(true);
+    expect(ene.dist).toBeGreaterThan(50);
+    expect(ene.dist).toBeLessThan(66);
+    // The quay, 4 m wide and 4 m above the water, not the far hills (80 m).
+    expect(ene.height).toBeGreaterThan(3);
+    expect(ene.height).toBeLessThan(5);
+  });
+
+  it('sees the wall beside a gull swimming a few metres off it', () => {
+    // A river; a wall 3 m off to the east rising 5 m; a town behind it; more river beyond the town.
+    const ground = (e: number): number => {
+      if (e < 3) return -3;
+      if (e < 200) return 5;
+      if (e < 600) return -3;
+      return 60;
+    };
+    const d = waterSkyline(0, 0, 0, ground);
+    const east = near(d, 90);
+    expect(east.on).toBe(true);
+    expect(east.dist).toBeGreaterThan(2);
+    expect(east.dist).toBeLessThan(6);
+    expect(east.height).toBeGreaterThan(4);
+    expect(east.height).toBeLessThan(6);
+  });
+
+  it('is the far shore where the river is the only water, and none up and down an open river', () => {
+    const d = waterSkyline(-5000, 0, 0, (e) => valley(e + 5000));
+    expect(near(d, 90).on).toBe(true);
+    expect(Math.abs(near(d, 90).dist - texel(d, 90).dist)).toBeLessThan(6);
+    expect(near(d, 0).on).toBe(false);
+    expect(near(d, 180).on).toBe(false);
   });
 });
 

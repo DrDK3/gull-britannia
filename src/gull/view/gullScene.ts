@@ -12,8 +12,9 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
-import { SKYLINE_N, Water, type SeaSample } from '../../render/water';
+import { N_RING, SKYLINE_N, Water, type SeaSample } from '../../render/water';
 import { drawnStream, waterSkyline } from './waterSkyline';
+import { SKIRT_LIGHT, bindSkirtSea } from '../../render/afloat/skirt';
 import { PlanarReflection } from '../../render/reflection';
 import { PostPipeline } from '../../render/post';
 import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
@@ -78,6 +79,8 @@ export interface GullPose {
   /** Walking (bob) and tumbling (shake) for the first-person camera. */
   walking: boolean;
   tumbling: boolean;
+  /** Gull Britannia (agent water2): sitting on the water (Mode.Water): the water draws her meniscus and rings. */
+  afloat?: boolean;
   /** Wingmen on the wing: the chase camera pulls back so they are in view. */
   wide?: boolean;
   /** The room the gull is in (a submarine's compartment, world.ts Room): the chase camera stays inside it. */
@@ -244,6 +247,7 @@ export class GullScene {
     this.sun = new SunLight(this.scene, this.camera, shadowQuality(this.renderer, this.graphics.scenery), this.graphics.shadows === 'fine' ? 4096 : 2048);
     this.sun.set(this.sunDir, 2.2, new THREE.Color(0xfff3e0));
     this.water = new Water(this.sunDir, FOG, FOG_DENSITY);
+    bindSkirtSea(this.water.seaUniforms); // Gull Britannia (agent water2): the boats' contact lies on the water's waves
     this.scene.add(this.water.mesh, this.water.farMesh);
     this.water.setDetail(this.graphics.water);
     this.water.setGrade(this.periodColour);
@@ -551,6 +555,7 @@ export class GullScene {
       this.water.setWaterLevel(env.dart.waterLevel);
     }
     this.updateWaterMarks(env); // Gull Britannia (agent water)
+    this.updateGullOnWater(g, env); // Gull Britannia (agent water2)
     this.game.position.y = 0;
     const drawn = this.water.reflectionWanted && this.reflection.render(this.renderer, this.scene, this.camera, [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel], (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG);
     this.water.reflectionDrawn(drawn);
@@ -564,7 +569,7 @@ export class GullScene {
   // Gull Britannia (agent water): what the river's surface shows of its surroundings (src/render/water.ts).
   private waterFrame = 0;
   private readonly skylineAt = new THREE.Vector3(NaN, NaN, NaN);
-  private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4);
+  private readonly skylineBuf = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): far and near shore rows
   private readonly waterFwd = new THREE.Vector3();
 
   /**
@@ -577,13 +582,17 @@ export class GullScene {
     const camE = c.x;
     const camN = -c.z;
     this.water.setReducedMotion(this.reducedMotion || this.systemReduced);
+    // Gull Britannia (agent water2): the boats' contact with the water in this light, lapping on their weather side.
+    SKIRT_LIGHT.uLight.value = this.water.light;
+    SKIRT_LIGHT.uDrift.value = this.reducedMotion || this.systemReduced ? 0.3 : 1;
+    SKIRT_LIGHT.uWeather.value.set(Math.sin(env.windFromDir), -Math.cos(env.windFromDir));
     let stream = env.current ?? env.dart?.stream(camN, camE);
     const drawn = env.tideRate !== undefined ? drawnStream(env.tideRate) : undefined;
     if (drawn && !(stream && Math.hypot(stream.n, stream.e) > 0.02)) stream = drawn;
     if (stream) this.water.setCurrent(stream);
     const frame = this.waterFrame++;
     this.updateMoonPath(frame);
-    if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 15))) {
+    if (env.groundAt && (frame % 30 === 0 || !(Math.hypot(c.x - this.skylineAt.x, c.z - this.skylineAt.z) < 6))) { // Gull Britannia (agent water2): 6 m (was 15), the near shore moves fast
       waterSkyline(camE, camN, env.waterLevel, env.groundAt, this.skylineBuf);
       this.water.setSkyline(this.skylineBuf);
       this.skylineAt.copy(c);
@@ -609,19 +618,73 @@ export class GullScene {
     this.water.setWakes(wakes);
     if (frame % 30 !== 0) return;
     const marks = [];
-    for (const m of dart.mooringSpots) {
+    // Gull Britannia (agent water2): from each boat as drawn (dart.mooredNow), not from her buoy: the boats lie to the
+    // wind where the game has no stream, so a mark set off from the buoy along the drawn stream floated metres clear of
+    // her as a grey smudge. The mark now starts at her hull's downstream side.
+    for (const m of dart.mooredNow) {
       const d = Math.hypot(m.e - fe, m.n - fn);
       if (d > 450) continue;
       let s = env.dart.stream(m.n, m.e);
       if (drawn && !(Math.hypot(s.n, s.e) > 0.02)) s = drawn;
       const sp = Math.hypot(s.n, s.e);
       if (sp < 0.05) continue;
-      // The boat lies downstream of her buoy: the mark streams from her stern.
-      const back = m.l + 2;
-      marks.push({ d, x: m.e + (s.e / sp) * back, z: -(m.n + (s.n / sp) * back), size: Math.max(1.2, m.l * 0.35), strength: Math.min(1, sp / 0.7) });
+      const ue = s.e / sp;
+      const un = s.n / sp;
+      // Her extent downstream: half her length along her axis, half her beam across it.
+      const along = Math.abs(ue * Math.sin(m.heading) + un * Math.cos(m.heading));
+      const back = 0.5 * m.l * along + 0.16 * m.l * Math.sqrt(Math.max(0, 1 - along * along));
+      marks.push({ d, x: m.e + ue * back, z: -(m.n + un * back), size: Math.max(1.2, m.l * 0.35), strength: Math.min(1, sp / 0.7) });
     }
     marks.sort((a, b) => a.d - b.d);
     this.water.setTideMarks(marks);
+  }
+
+  // Gull Britannia (agent water2): the player's gull in the water: her meniscus, and rings where she lands, paddles,
+  // takes off and swims (src/render/water.ts setRings, setBody). Drawing only: read from the pose, nothing in the game.
+  private readonly rings: { x: number; z: number; born: number; strength: number }[] = [];
+  private wasAfloat = false;
+  private wasAt = { x: NaN, z: NaN, t: NaN };
+  private ringT = 0;
+
+  private addRing(x: number, z: number, strength: number): void {
+    this.rings.unshift({ x, z, born: this.water.time, strength });
+    if (this.rings.length > N_RING) this.rings.length = N_RING;
+  }
+
+  private updateGullOnWater(g: GullPose | undefined, env: GullSceneEnv): void {
+    const now = this.water.time;
+    // The water's clock went back (a new file): old rings would be born in the future.
+    if (this.rings.length && this.rings[0]!.born > now + 0.01) this.rings.length = 0;
+    const afloat = !!g?.afloat && this.mode !== 'free';
+    if (g && this.mode !== 'free') {
+      const x = g.e;
+      const z = -g.n;
+      const dt = Number.isFinite(this.wasAt.t) ? now - this.wasAt.t : 0;
+      const moved = dt > 0 && dt < 0.5 ? Math.hypot(x - this.wasAt.x, z - this.wasAt.z) / dt : 0;
+      if (afloat !== this.wasAfloat && (afloat || g.h - env.waterLevel < 1.5)) {
+        // Landing on the water, or leaving it: a strong ring and a second just after.
+        this.addRing(x, z, 1);
+        this.ringT = afloat ? 0.35 : 0;
+      } else if (afloat) {
+        // Swimming: a ring every quarter second at her breast makes the V of a small wake; sitting still, a slow one
+        // now and then from her paddling.
+        const every = moved > 0.15 ? 0.28 : 1.6;
+        if (dt > 0) this.ringT -= dt;
+        if (this.ringT <= 0) {
+          this.ringT = every;
+          const s = moved > 0.15 ? Math.min(0.8, 0.35 + 0.4 * moved) : 0.3;
+          const hx = Math.sin(g.yaw);
+          const hz = -Math.cos(g.yaw);
+          this.addRing(x + hx * 0.12, z + hz * 0.12, s);
+        }
+      }
+      this.wasAt = { x, z, t: now };
+    }
+    this.wasAfloat = afloat;
+    // Rings older than five seconds are spent.
+    while (this.rings.length && now - this.rings[this.rings.length - 1]!.born > 5 / Math.max(0.3, this.reducedMotion || this.systemReduced ? 0.3 : 1)) this.rings.pop();
+    this.water.setRings(this.rings);
+    this.water.setBody(afloat && g ? { x: g.e, z: -g.n, hx: Math.sin(g.yaw), hz: -Math.cos(g.yaw), halfLength: 0.27, halfWidth: 0.13, afloat: 1 } : null);
   }
 
   private moonPath?: THREE.Mesh | null;

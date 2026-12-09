@@ -1346,6 +1346,7 @@ export class GullGame {
       scouting: g.scouting,
       walking: g.mode === Mode.Ground && Math.hypot(g.vel.e, g.vel.n) > 0.3,
       tumbling: g.mode === Mode.Tumble,
+      afloat: g.mode === Mode.Water, // handoff: (water2) the water draws the swimming gull's meniscus and rings (gullScene.ts)
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
       // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
       gate: this.mission!.gateView && !this.started && this.st.gate === 'ready' ? this.mission!.gateView : undefined,
