@@ -55,6 +55,8 @@ export const WING_BOOM = { dist: 2.4, up: 0 };
 export const GROUND_BOOM = { dist: 2, up: 0.22, least: 1.3 };
 /** The chase camera's distance at the wheel's own setting (m): gullScene.ts `chaseDist` starts here. */
 export const CHASE_DIST = 4.2;
+/** On the ground with the Wing about her: further back and a little higher than alone, so that they are in view. */
+export const GROUND_WING = { dist: 4, up: 0.6 };
 /** How fast the boom comes in once she is down, and goes out again on take-off (1/s; a cut under reduced motion). */
 export const GROUND_IN = 2.5;
 export const GROUND_OUT = 4;
@@ -66,11 +68,15 @@ export const GROUND_OUT = 4;
  */
 export function chaseBoom(chaseDist: number, ground: number, scout: boolean, wide: number): { dist: number; up: number } {
   if (scout) return { dist: 1.6, up: 0.45 + 0.16 };
-  const air = chaseDist * (1 + (WING_BOOM.dist - 1) * wide);
-  const k = Math.min(1, Math.max(0, ground)) * (1 - Math.min(1, Math.max(0, wide)));
-  const low = Math.max(GROUND_BOOM.least, (GROUND_BOOM.dist * chaseDist) / CHASE_DIST);
+  const w = Math.min(1, Math.max(0, wide));
+  const air = chaseDist * (1 + (WING_BOOM.dist - 1) * w);
+  const k = Math.min(1, Math.max(0, ground));
+  // Down with the Wing about her, it comes in less (GROUND_WING), so that they are in the picture too.
+  const scale = chaseDist / CHASE_DIST;
+  const low = Math.max(GROUND_BOOM.least, (GROUND_BOOM.dist + (GROUND_WING.dist - GROUND_BOOM.dist) * w) * scale);
+  const lowUp = GROUND_BOOM.up + (GROUND_WING.up - GROUND_BOOM.up) * w;
   const dist = air + (low - air) * k;
-  return { dist, up: (0.45 + air * 0.1 + WING_BOOM.up * wide) * (1 - k) + GROUND_BOOM.up * k };
+  return { dist, up: (0.45 + air * 0.1 + WING_BOOM.up * w) * (1 - k) + lowUp * k };
 }
 
 /** Above the scenery's top, the line from gull to camera is clear (m). */

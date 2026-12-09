@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMission } from '../../src/gull/game/operations';
 import { dirOf, insideSolid2d, v3, type V3, type World } from '../../src/gull/game/world';
-import { CHASE_DIST, ChaseRig, GROUND_BOOM, WING_BOOM, chaseBoom, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
+import { CHASE_DIST, ChaseRig, GROUND_BOOM, GROUND_WING, WING_BOOM, chaseBoom, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen } from './cameraFrame';
 import { realTown } from './realtown';
 
@@ -42,11 +42,11 @@ describe('the chase boom (chaseCam.ts chaseBoom)', () => {
     expect(chaseBoom(CHASE_DIST, 1, true, 0).dist).toBe(1.6);
   });
 
-  it('on her feet or the water: 2 m back at about her height; the wheel scales it; the Wing keeps it wide', () => {
+  it('on her feet or the water: 2 m back at about her height; the wheel scales it; with the Wing, 4 m back', () => {
     expect(chaseBoom(CHASE_DIST, 1, false, 0)).toEqual({ dist: GROUND_BOOM.dist, up: GROUND_BOOM.up });
     expect(chaseBoom(CHASE_DIST * 2, 1, false, 0).dist).toBeCloseTo(4, 9);
     expect(chaseBoom(1.8, 1, false, 0).dist).toBe(GROUND_BOOM.least);
-    expect(chaseBoom(CHASE_DIST, 1, false, 1).dist).toBeCloseTo(4.2 * WING_BOOM.dist, 9);
+    expect(chaseBoom(CHASE_DIST, 1, false, 1)).toEqual({ dist: GROUND_WING.dist, up: GROUND_WING.up });
     // Half way in, half way between.
     const half = chaseBoom(CHASE_DIST, 0.5, false, 0);
     expect(half.dist).toBeCloseTo((4.2 + 2) / 2, 9);
