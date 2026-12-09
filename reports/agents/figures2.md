@@ -110,8 +110,10 @@ Two things about the people's figures:
 S-197 adds 4 calls and 30 k triangles over all passes: the deckhands' one skinned mesh, and the halo. Oberst adds 17
 calls over all passes on balanced and 6 on performance, from his extra parts.
 
-No cap was raised. The capped views (s05, s08, m1_opening, m6_opening) are checked by the budget job in CI on this
-branch.
+No cap was raised. CI's budget suite checks the capped views (s05, s08, m1_opening, m6_opening, on both presets) and
+passed on this branch, as did every other browser suite (run 48323280296, commit 3f702e5).
+
+Balanced pictures (`?quality=high`) are the files named `*_after_balanced.jpg`. The others are the lower preset.
 
 ## Tests
 
@@ -131,11 +133,12 @@ branch.
 No existing test was changed. `setPiecesView.test.ts` holds S-197 to 12 meshes or fewer. To stay within it, the
 deckhand's box went into the hull mesh.
 
-Last full run: typecheck 0, lint 0, `npm test` 90 files and 865 tests passed.
+Last full run, after the merge and the bake: typecheck 0, lint 0, `npm test` 90 files and 865 tests passed (main has
+858; this branch adds 7).
 
 ## Bake
 
-`npm run build && npm run bake:collision && npm run bake:diff`: BAKE_RESULT
+`npm run build && npm run bake:collision && npm run build && npm run bake:diff`, after merging main 8912361: "No cell changed" (collision-town 0 cells of 0.5 m, collision-harbour 0 cells of 2 m). No bench moved; nothing to commit from the bake.
 
 ## What is left
 
