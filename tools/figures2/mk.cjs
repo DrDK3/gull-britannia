@@ -31,6 +31,15 @@ pieces.sub = [
   { eval: `S.open('m6'); S.run(600); ${hold('S.near(S.g.mission.boatProp.pos, 40, 14, 14)')}`, wait: W, shot: 'sub08_night_m6' },
   { eval: hold('S.near(S.g.mission.boatProp.pos, 18, 6, 6)'), wait: W, shot: 'sub09_night_m6_close' },
 ];
+// The casing: the gull a metre over it (S.stand finds the river, not the boat: her deck is not in the baked grid).
+pieces.subdeck = [
+  { eval: helper },
+  { eval: hide },
+  { eval: `S.open('m4'); S.run(120); ${hold(`S.air(${P(-28, -0.6)}, 3.4, ${P(-17, 0.4)})`)}`, wait: W, shot: 'sub06_casing_aft' },
+  { eval: hold(`S.air(${P(27, 0.2)}, 3.4, ${P(12, 0)})`), wait: W, shot: 'sub07_casing_bow' },
+  { eval: hold(`S.air(${P(-17, 6)}, 4.5, ${P(-22, 0)})`), wait: W, shot: 'sub10_deckhands' },
+  { eval: hold(`S.air(${P(-9, 0)}, 5.0, ${P(18, 0)})`), wait: W, shot: 'sub11_bridge' },
+];
 pieces.dog = [
   { eval: helper },
   { eval: hide },

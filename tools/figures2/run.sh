@@ -7,7 +7,7 @@ shift 2
 cd "$(dirname "$0")/../.." || exit 1
 mkdir -p "$out"
 for p in "$@"; do
-  for i in $(seq 1 400); do pgrep -f "chrom" >/dev/null || break; sleep 5; done
+  for i in $(seq 1 ${WAIT:-400}); do pgrep -f "chrom" >/dev/null || break; sleep 5; done
   echo "== $p $(date +%T)"
   W=${W:-960} H=${H:-540} node tools/shoot.cjs "$url" "$out" "tools/figures2/$p.json"
   for f in "$out"/*.png; do
