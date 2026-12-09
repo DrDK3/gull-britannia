@@ -51,6 +51,44 @@ export const KEEP_CLEAR: readonly { e: number; n: number; r: number; why: string
 
 export const clearOfMissions = (e: number, n: number, margin = 0): boolean => KEEP_CLEAR.every((k) => Math.hypot(e - k.e, n - k.n) > k.r + margin);
 
+/** The steepest a resting vehicle is drawn (rad, about 1 in 3.5): beyond it something under a wheel is not a road. */
+export const REST_MAX = 0.28;
+
+/**
+ * Gull Britannia: how a vehicle rests on ground that is not level. Dartmouth's streets climb at up to 1 in 5, and a
+ * car drawn level at the height under its middle has one axle sunk in the road and the other in the air. The ground
+ * is read under the four wheels (`halfBase` m ahead of and behind the middle, `halfTrack` m either side: 0 for a
+ * two-wheeler, which then does not roll) and a plane is laid through them. Where the four do not lie in one plane
+ * (a kerb under one wheel) the vehicle is raised by the twist, so that no wheel is under the ground.
+ *
+ * Returns the height of the middle (m, the same datum as `ground`), the pitch (rad, nose up) and the roll (rad,
+ * right side up) for a vehicle whose nose is to -z and whose right side is +x: Euler(pitch, -yaw, roll, 'YXZ').
+ */
+export function restOn(ground: (e: number, n: number) => number, e: number, n: number, yaw: number, halfBase: number, halfTrack = 0): { h: number; pitch: number; roll: number } {
+  const fe = Math.sin(yaw);
+  const fn = Math.cos(yaw);
+  const at = (f: number, r: number) => ground(e + fe * f + fn * r, n + fn * f - fe * r);
+  const clamp = (a: number) => Math.max(-REST_MAX, Math.min(REST_MAX, a));
+  if (halfTrack <= 0) {
+    const front = at(halfBase, 0);
+    const rear = at(-halfBase, 0);
+    return { h: (front + rear) / 2, pitch: clamp(Math.atan2(front - rear, 2 * halfBase)), roll: 0 };
+  }
+  const fl = at(halfBase, -halfTrack);
+  const fr = at(halfBase, halfTrack);
+  const rl = at(-halfBase, -halfTrack);
+  const rr = at(-halfBase, halfTrack);
+  const twist = Math.abs(fl - fr - rl + rr) / 4;
+  return {
+    h: (fl + fr + rl + rr) / 4 + twist,
+    pitch: clamp(Math.atan2(fl + fr - rl - rr, 4 * halfBase)),
+    roll: clamp(Math.atan2(fr + rr - fl - rl, 4 * halfTrack)),
+  };
+}
+
+/** Where a vehicle's wheels are, near enough, from its length and width (m): half the wheelbase and half the track. */
+export const wheelsOf = (L: number, W: number, twoWheeled = false): { halfBase: number; halfTrack: number } => ({ halfBase: L * 0.3, halfTrack: twoWheeled ? 0 : Math.max(0, W / 2 - 0.19) });
+
 /** Compass bearing of a direction (de, dn). */
 const bearing = (de: number, dn: number) => Math.atan2(de, dn);
 

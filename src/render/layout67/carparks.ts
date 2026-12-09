@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mergeParts } from '../period/geom';
+import { restOn, wheelsOf } from '../period/street';
 import { VEHICLE, vehicleParts, type VehicleId } from '../period/vehicles';
 
 /**
@@ -58,7 +59,11 @@ export function buildCarParks(ground: (e: number, n: number) => number, low: boo
   const geos = cars.map((c) => {
     const g = mergeParts(vehicleParts(c.id, low).map((p) => (p.role === 'body' ? { ...p, colour: c.paint } : p)));
     // The bow is to -z; a compass bearing turns it clockwise seen from above.
-    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(c.e, ground(c.e, c.n) + 0.02, -c.n), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (-c.facingDeg * Math.PI) / 180, 0)), new THREE.Vector3(1, 1, 1)));
+    // On the ground under its wheels (restOn), as the street's parked cars are.
+    const yaw = (c.facingDeg * Math.PI) / 180;
+    const w = wheelsOf(VEHICLE[c.id].L, VEHICLE[c.id].W);
+    const rest = restOn(ground, c.e, c.n, yaw, w.halfBase, w.halfTrack);
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(c.e, rest.h + 0.02, -c.n), new THREE.Quaternion().setFromEuler(new THREE.Euler(rest.pitch, -yaw, rest.roll, 'YXZ')), new THREE.Vector3(1, 1, 1)));
     g.deleteAttribute('aPaint');
     return g;
   });

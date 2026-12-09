@@ -7,7 +7,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -135,6 +135,8 @@ interface Mover {
   phase: number;
   /** Stature (of 1.68 m), for walkers. */
   scale?: number;
+  /** Half the wheelbase (m), for vehicles: where the road is read under its axles. */
+  halfBase?: number;
 }
 
 export interface StreetLifeOptions {
@@ -262,6 +264,8 @@ export class StreetLife {
   occasionCount = 0;
   private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
+  private readonly eu = new THREE.Euler();
+  private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n);
   /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
   arranged = { turned: 0, moved: 0, paired: 0 };
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
@@ -384,7 +388,7 @@ export class StreetLife {
       const pool = bus ? this.drive.filter((i) => ['p', 's', 't'].includes(this.segs[i]!.c)) : this.drive;
       const seg = this.pick(pool.length ? pool : this.drive, carWeight);
       const s = this.segs[seg]!;
-      this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()) * (bus ? 0.7 : 1), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0 });
+      this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()) * (bus ? 0.7 : 1), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0, halfBase: wheelsOf(VEHICLE[movingIds[k]!].L, VEHICLE[movingIds[k]!].W).halfBase });
     }
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
     const kerb: { e: number; n: number; yaw: number; bend?: boolean }[] = [];
@@ -450,8 +454,13 @@ export class StreetLife {
     movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!));
     for (const p of parked) {
       const i = this.fleet.add(p.id, p.paint);
-      this.q.setFromEuler(new THREE.Euler(0, -p.yaw, p.lean ?? 0, 'YXZ'));
-      this.m.compose(this.v.set(p.e, stand(p.e, p.n) + 0.02, -p.n), this.q, this.sc);
+      // Gull Britannia: on the road under its wheels (restOn), not level at the height under its middle: on a hill
+      // that sank one axle in the tar. What leans on a wall (a bicycle) keeps its lean and takes the street's pitch.
+      const info = VEHICLE[p.id];
+      const w = wheelsOf(info.L, info.W, info.kind === 'small' || p.lean !== undefined);
+      const rest = restOn(stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
+      this.q.setFromEuler(new THREE.Euler(rest.pitch, -p.yaw, (p.lean ?? 0) + rest.roll, 'YXZ'));
+      this.m.compose(this.v.set(p.e, rest.h + 0.02, -p.n), this.q, this.sc);
       this.fleet.set(i, this.m);
     }
     // The buses on the bus park and at the stop: solid, so baked into the collision world (a roof to land on).
@@ -850,8 +859,11 @@ export class StreetLife {
         this.fleet.hide(i);
         return;
       }
-      this.q.setFromAxisAngle(this.v.set(0, 1, 0), -Math.atan2(at.de, at.dn));
-      this.m.compose(this.v.set(at.e, this.heightAt(at.e, at.n) + 0.02, -at.n), this.q, this.sv.set(1, 1, 1));
+      // Gull Britannia: the traffic takes the street's pitch too (the road under its two axles; it does not roll).
+      const yaw = Math.atan2(at.de, at.dn);
+      const rest = restOn(this.roadUnder, at.e, at.n, yaw, c.halfBase ?? 1.2);
+      this.q.setFromEuler(this.eu.set(rest.pitch, -yaw, 0, 'YXZ'));
+      this.m.compose(this.v.set(at.e, rest.h + 0.02, -at.n), this.q, this.sv.set(1, 1, 1));
       this.fleet.set(i, this.m);
     });
     this.fleet.lod(cam, 0, this.cars.length);
