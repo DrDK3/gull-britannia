@@ -9,7 +9,7 @@ import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './pe
 import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { DO, inAreas, nearBusy, planCrowd, planOccasion, type ClearArea, type CrowdProp } from './period/crowd';
+import { arrangeCrowd, DO, inAreas, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
@@ -150,6 +150,8 @@ export interface StreetLifeOptions {
   queues?: { e: number; n: number; de: number; dn: number }[];
   detail?: 'high' | 'low';
   seed?: number;
+  /** Gull Britannia (agent figures2): turn the crowd to one another (period/crowd.ts arrangeCrowd); false for the plan as planned (tests). */
+  arrange?: boolean;
   /** Places nobody walks (a building's inside, the river side of a sea wall): walking routes stop at them. */
   keepOut?: (e: number, n: number) => boolean;
   // handoff: (surfaces) the buildings' outlines, so that no parked vehicle stands in a house (src/render/period/street.ts).
@@ -180,10 +182,14 @@ interface Still {
   occasion?: string;
   stir?: number;
   act0?: number;
+  /** Gull Britannia (agent figures2): one of a ferry queue (a queue is a line by nature). */
+  queue?: boolean;
 }
 
 /** Nobody stands on bare ground lower than this (m ODN, src/render/dart.ts WALK_DRY_ODN): the river's edge at springs. */
 const DRY_ODN = 2.3;
+/** Gull Britannia (agent figures2): within this of the camera (m), people are drawn in their close form (people.ts `fine`). */
+export const CLOSE_RANGE = 7;
 
 const pathLength = (pts: readonly [number, number][]) => {
   let len = 0;
@@ -256,6 +262,8 @@ export class StreetLife {
   occasionCount = 0;
   private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
+  /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
+  arranged = { turned: 0, moved: 0, paired: 0 };
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
   private readonly rng;
   private readonly m = new THREE.Matrix4();
@@ -533,13 +541,15 @@ export class StreetLife {
     let group = 0;
     // Gull Britannia (agent townsfolk): nobody of a queue in a house (the Dittisham slip's queue ran into one).
     const inHouse = o.buildings ? clearOfBuildings(o.buildings, [0.25, 0.25]) : undefined;
-    for (const x of placed.people) {
+    // (figures2) The queues are placePeople's last.
+    const queueFrom = placed.people.length - (placed.activities.queueing ?? 0);
+    for (const [i, x] of placed.people.entries()) {
       if (inHouse && !x.floating && !inHouse(x.e, x.n, 0)) continue;
       const look = pickLook(peopleRng);
       const seed = peopleRng.next();
       const child = look === 2 && optionOf(seed) === 3 && x.act !== ACT.sit;
       const scale = child ? childScale(peopleRng.next()) : x.scale;
-      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, peopleRng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: peopleRng.next() * 0.85, cleared: false });
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, peopleRng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: peopleRng.next() * 0.85, cleared: false, queue: i >= queueFrom || undefined });
     }
     this.counts0.activities = placed.activities;
     // Gull Britannia (agent townsfolk): the crowd of a June Saturday where a gull flies (src/render/period/crowd.ts),
@@ -556,6 +566,15 @@ export class StreetLife {
       low: false,
       rng: peopleRng,
     });
+    // Gull Britannia (agent figures2): people with one another, in twos and threes turned to each other rather than in
+    // rows (fresh-eyes review S-5), on a stream of their own: the plan's benches and its draws are untouched, so the
+    // solid street is as it was, and the same on both presets.
+    if (o.arrange !== false) {
+      const arranged = arrangeCrowd(crowd, { standAt: this.standAt(fitted, placed.benches), rng: createRng((o.seed ?? 4242) + 303) });
+      crowd.people = arranged.people;
+      crowd.props = arranged.props;
+      this.arranged = { turned: this.arranged.turned + arranged.turned, moved: arranged.moved, paired: arranged.paired };
+    }
     const holders = new Map<string, number>();
     const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const x of crowd.people) {
@@ -574,6 +593,36 @@ export class StreetLife {
     // A thing held is drawn at its holder's stature.
     for (const p of crowd.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1, group: group + p.group });
     this.counts0.scenes = crowd.scenes;
+    // Gull Britannia (agent figures2): the watchers along a quay's edge (and the crowd beside them) stood in rows, one to a standing spot, all facing
+    // the water (fresh-eyes review S-5). In a row of four or more, every third and fourth turn to one another and talk:
+    // a turn only, nobody moves, and no draw from the plan's stream, so nothing solid changes.
+    if (o.arrange !== false) {
+      const held = new Set(this.crowdProps.map((p) => `${p.e},${p.n}`));
+      const watchers = this.still.filter((s) => !s.queue && !s.occasion && s.person.act !== ACT.sit && !held.has(`${s.e},${s.n}`)).map((s) => ({ e: s.e, n: s.n, facing: s.facing, act: s.person.act, s }));
+      const rows: (typeof watchers)[] = [];
+      rowsOf(watchers, 4, 4, 1, 0.5, rows);
+      for (const row of rows) {
+        const f = row[0]!.facing;
+        const across = (p: { e: number; n: number }) => p.e * Math.cos(f) - p.n * Math.sin(f);
+        row.sort((a, b) => across(a) - across(b));
+        for (let i = 2; i + 1 < row.length; i += 4) {
+          const a = row[i]!.s;
+          const b = row[i + 1]!.s;
+          const ab = Math.atan2(b.e - a.e, b.n - a.n);
+          if (Math.hypot(b.e - a.e, b.n - a.n) < 3) {
+            a.facing = ab;
+            b.facing = ab + Math.PI;
+            a.person.act = b.person.act = ACT.chat;
+          } else {
+            // Too far apart to talk: they look along the quay at each other's way instead.
+            const halfway = (x: number, y: number) => x + Math.atan2(Math.sin(y - x), Math.cos(y - x)) / 2;
+            a.facing = halfway(a.facing, ab);
+            b.facing = halfway(b.facing, ab + Math.PI);
+          }
+          this.arranged.turned += 2;
+        }
+      }
+    }
     // Gull Britannia (agent parade2): File 2's occasion (src/render/period/crowd.ts OCCASION_M2), on its own seed so
     // that the town's crowd stays as it was; in the town that has the South Embankment only.
     if (o.roads.roads.some((r) => r.n === 'South Embankment')) {
@@ -617,7 +666,9 @@ export class StreetLife {
     // Near within 60 m (35 m on the lower preset), the plain far form out to 600 m (350 m).
     // Gull Britannia: the collision bake leaves these out by this name (src/gull/view/heightCapture.ts notSolid, with
     // 'crowd-things' below): a new name for anything that moves or is cleared must be added there.
-    this.people = new PeopleDraw(this.walkers.length + this.still.length, low ? 35 : 60, low ? 350 : 600, 'townspeople');
+    // Gull Britannia (agent figures2): within 7 m of the camera, on both presets, the close form (rounder heads, shoulders,
+    // arms and hems: fresh-eyes review S-5); only a few dozen are ever that near, even beside File 2's crowd.
+    this.people = new PeopleDraw(this.walkers.length + this.still.length, low ? 35 : 60, low ? 350 : 600, 'townspeople', CLOSE_RANGE, 96);
     this.fixed.add(...this.people.meshes);
   }
 
@@ -747,6 +798,11 @@ export class StreetLife {
   /** (parade2) Where the people of the occasion turned out now stand (e, n), for the tests. */
   occasionNow(): [number, number][] {
     return this.still.filter((s) => s.occasion && s.occasion === this.occasion).map((s) => [s.e, s.n]);
+  }
+
+  /** (figures2) The town's own people standing, sitting and waiting: where, which way they face (compass), doing what. */
+  standingPoses(queues = true): { e: number; n: number; facing: number; act: number }[] {
+    return this.still.filter((s) => !s.occasion && (queues || !s.queue)).map((s) => ({ e: s.e, n: s.n, facing: s.facing, act: s.person.act }));
   }
 
   /** Gull Britannia: where the town's own people stand, sit and wait (e, n): not the walkers, not an occasion's crowd. */
@@ -883,6 +939,11 @@ export class StreetLife {
 
   get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; scenes: Record<string, number>; furniture: number; buses: number; drawn: { near: number; far: number } } {
     return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.still.filter((s) => !s.cleared && (!s.occasion || s.occasion === this.occasion)).length, activities: this.counts0.activities, scenes: this.counts0.scenes, furniture: this.counts0.furniture, buses: this.counts0.buses, drawn: this.people.drawn };
+  }
+
+  /** (figures2) Of the people drawn now, how many in the close form. */
+  get closeDrawn(): number {
+    return this.people.closeDrawn;
   }
 }
 
