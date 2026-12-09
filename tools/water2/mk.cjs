@@ -10,7 +10,7 @@ const path = require('path');
 
 const helpers = `const g = window.__gull.game; g.dynRes && (g.dynRes.frame = () => undefined); window.S = { g,
  run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },
- hide() { if (!document.getElementById('w2-hud')) { const s = document.createElement('style'); s.id = 'w2-hud'; s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); } return 1; },
+ hide() { if (!document.getElementById('w2-hud')) { const s = document.createElement('style'); s.id = 'w2-hud'; s.textContent = 'body *{visibility:hidden !important} canvas{visibility:visible !important}'; document.head.appendChild(s); } return 1; },
  free(w) { g.frozen = false; g.toTitle && g.toTitle(); g.startOperation('free', w || 'breeze'); g.begin('keys'); g.frozen = true; S.run(60); return 'free'; },
  go(id) { g.frozen = false; g.toTitle && g.toTitle(); g.startOperation(id); g.begin('keys'); g.mission.skipTutorial && g.mission.skipTutorial(); g.frozen = true; S.run(120); return id; },
  wet(e, n, de, dn, extra) { const w = g.mission.world; let k = 0; while (k < 300 && !w.isWater(e + de * k, n + dn * k)) k++; k += extra || 0; return [+(e + de * k).toFixed(1), +(n + dn * k).toFixed(1)]; },

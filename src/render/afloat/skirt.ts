@@ -40,8 +40,9 @@ void main() {
   float tanEl = max(camRel.y, 0.2) / camD;
   float fb = uFreeboard * (0.6 + 0.08 * aHull.x);
   vOff = min(fb / tanEl, 22.0);
-  // Right beside her (a gull swimming at her side) the shifted outline would lie under the camera itself: no mirror.
-  vFar = smoothstep(1.0, 7.0, camD - aHull.x);
+  // Right beside her (a gull swimming at her side) the shifted outline would reach under the camera itself: no mirror.
+  float extent = length(vec2(camDir.x * aHull.y, camDir.y * aHull.x));
+  vFar = smoothstep(0.0, 2.5, camD - extent - min(vOff, 6.0));
   vec2 half_ = aHull.xy + aHull.z;
   vec2 l = position.xz * half_;
   // The side towards the camera is drawn out so the reflection has room on the water.
@@ -110,7 +111,9 @@ void main() {
   float bands = smoothstep(0.35, 0.75, sNoise(vec2(dot(vWorldP.xz, vec2(-vCamL.y, vCamL.x)) * 0.9, dot(vWorldP.xz, vCamL) * 2.2 + t * 0.8)));
   refl *= mix(1.0, 0.45 * bands, graze) * vFar;
   // The meniscus and the hull's shade: a soft dark band just outside her waterline.
-  float shade = smoothstep(-0.1, 0.02, d) * exp(-max(d, 0.0) / 0.7);
+  // Wider further off, so it still reads from 20 to 60 m up (a few pixels, not a hairline).
+  float camDist = length(cameraPosition - vWorldP);
+  float shade = smoothstep(-0.1, 0.02, d) * exp(-max(d, 0.0) / (0.7 + 0.012 * camDist));
   // The waterline: a thin bright line, broken and lapping; foam on her weather side.
   vec2 outN = normalize(vLocal / max(vHull.xy, vec2(0.1)));
   float weather = smoothstep(-0.2, 0.7, dot(outN, uWeather));
@@ -132,8 +135,7 @@ void main() {
   // Fade with the edge of the quad and with the haze.
   float edge = (1.0 - smoothstep(0.8, 1.0, abs(vUV.x))) * (1.0 - smoothstep(0.85, 1.0, abs(vUV.y)));
   a *= edge;
-  float dist = length(cameraPosition - vWorldP);
-  float fog = 1.0 - exp(-pow(fogDensity * dist, 2.0));
+  float fog = 1.0 - exp(-pow(fogDensity * camDist, 2.0));
   a *= (1.0 - fog);
   if (a < 0.004) discard;
   gl_FragColor = vec4(col, clamp(a, 0.0, 0.85));
