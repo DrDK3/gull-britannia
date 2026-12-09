@@ -44,7 +44,10 @@ export type PieceKind =
   | 'coal'
   | 'bike'
   // On a flat roof (h is the roof).
-  | 'roof';
+  | 'roof'
+  // Gull Britannia (agent agitprop): the garrison's news kiosks and poster columns (solid: on the ground).
+  | 'kiosk'
+  | 'column';
 
 export const WALL_KINDS: ReadonlySet<PieceKind> = new Set(['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag']);
 
@@ -414,10 +417,13 @@ const ON_WALLS: readonly WallAsk[] = [
   ['poster', 'jumble', -352, 182, 1.5],
   // The Lower Ferry, Dartmouth: Order No. 117 on the house by the slip.
   ['case', 'order-ferry', -303.5, 103.6, 1.55],
-  ['poster', 'poster-feed', -311, 103, 1.5],
+  // Gull Britannia (agent agitprop): the Premier, where the garrison's feed-the-gulls bill was.
+  ['poster', 'premier-vigilant', -311, 103, 1.5],
   // Mayor's Avenue and the Cinema (its front faces 134°).
   ['wallboard', 'cinema-name', -433.6, 514.6, 2.85, 134, undefined, 'The Cinema'],
-  ['poster', 'film-tea', -432.9, 513.4, 1.35, 134, undefined, 'The Cinema'],
+  // Gull Britannia (agent agitprop): the Film Section's picture by the door, and its bill over the entrance.
+  ['poster', 'film-twice', -432.9, 513.4, 1.35, 134, undefined, 'The Cinema'],
+  ['wallboard', 'cinema-hoarding', -433.6, 514.6, 4.95, 134, undefined, 'The Cinema'],
   ['poster', 'film-carbon', -434.6, 515.3, 1.35, 134, undefined, 'The Cinema'],
   ['poster', 'film-ferry', -432.8, 521.5, 1.35, 44, undefined, 'The Cinema'],
   ['poster', 'cinema-times', -435.8, 524.7, 1.4, 44, undefined, 'The Cinema'],
@@ -495,6 +501,8 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
   { face: 'banner-college', e: -650, n: 984, facing: 141, top: 69.2, width: 36 },
   { face: 'banner-tea', e: -664, n: 973, facing: 141, top: 69.2, width: 3.4 },
   { face: 'banner-tea', e: -606, n: 1020, facing: 141, top: 69.2, width: 3.4 },
+  // Gull Britannia (agent agitprop): the Premier's large portrait, east of the tower (the bare half of the front).
+  { face: 'premier-banner', e: -620.5, n: 1008.3, facing: 141, top: 69.2, width: 7 },
   // The Guildhall's front on Victoria Road.
   { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
   // The South Embankment, seen from the river.
@@ -512,6 +520,44 @@ const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; w
 const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
   { e: -648, n: 993, base: 73, height: 7 },
   { e: -630, n: 1008, base: 73, height: 7 },
+];
+
+// ------------------------------------------------------------------------- the occupation's agitprop (agitprop)
+
+/**
+ * The garrison's news kiosks (ГАЗЕТЫ · ЖУРНАЛЫ): where people pass, each at a spot picked from the data (clear of the
+ * files' set pieces, their guards and routes, perches and items, the roads, footways and walls) and placed there
+ * exactly, so that the solid town is the same on every preset. `yaw` (deg) is the way the serving hatch faces; `v`
+ * picks the bills on its sides. None in Kingswear (its centre is being rebuilt).
+ */
+export const KIOSKS: readonly { e: number; n: number; yaw: number; v: number; where: string }[] = [
+  { e: -296, n: 471, yaw: 90, v: 0, where: 'North Embankment, by Royal Avenue Gardens' },
+  { e: -490.5, n: 417, yaw: 180, v: 1, where: 'the Market square' },
+  { e: -424, n: 508, yaw: 45, v: 2, where: 'Zion Place, by The Cinema' },
+];
+/** A kiosk's plan (m): its width across the hatch, its depth, and its flat roof's top above the ground. */
+export const KIOSK_W = 2.4;
+export const KIOSK_D = 1.8;
+export const KIOSK_ROOF = 2.65;
+/** The roof's overhang all round (m): the roof is the kiosk's width and depth plus twice this. */
+export const KIOSK_EAVE = 0.2;
+
+/** The poster columns (the garrison's gift to the town), each pasted all round: the Premier, the Cinema, an Order. */
+export const COLUMNS: readonly { e: number; n: number; yaw: number; v: number; where: string }[] = [
+  { e: -414, n: 520, yaw: 225, v: 0, where: 'Zion Place, across from The Cinema' },
+  { e: -297, n: 440, yaw: 90, v: 1, where: 'Royal Avenue Gardens, by the North Embankment' },
+];
+/** A column's radius and height (m), and its cornice's radius. */
+export const COLUMN_R = 0.66;
+export const COLUMN_CORNICE_R = 0.8;
+
+/** The Premier's posters on boards: along the Embankments and at the ferry (ground pieces, placed as the others). */
+const PREMIER_BOARDS: readonly GroundAsk[] = [
+  ['board', -293, 520, 'road', 'premier-labour'],
+  ['board', -286, 197, 90, 'premier-peace'],
+  ['board', -262, 560, 'road', 'premier-gossip'],
+  ['board', -420, 500, 'road', 'premier-ready'],
+  ['board', -600, 348, 'road', 'premier-plan'],
 ];
 
 /** The deckchairs: rings round the bandstand on the gardens' lawn, facing it, in the borough's three stripes. */
@@ -653,6 +699,27 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
     if (inPlanting(planting, c.e, c.n, 0.5)) continue;
     if (town.inBuilding(c.e, c.n, 0.6) || town.onCarriageway(c.e, c.n, 0.6) || town.onPath(c.e, c.n, 0.4) || !town.dry(c.e, c.n) || !clearOfFiles(c.e, c.n, 2)) continue;
     pieces.push({ kind: 'deckchair', e: c.e, n: c.n, yaw: c.yaw, h: input.stand(c.e, c.n), v: c.v });
+  }
+
+  // Gull Britannia (agent agitprop): the kiosks and columns, exactly where asked (solid: the same on every preset), and
+  // the Premier's boards.
+  for (const [kind, list, half] of [['kiosk', KIOSKS, Math.hypot(KIOSK_W, KIOSK_D) / 2 + KIOSK_EAVE], ['column', COLUMNS, COLUMN_CORNICE_R]] as const) {
+    for (const k of list) {
+      if (!town.dry(k.e, k.n) || town.inBuilding(k.e, k.n, half + 0.5) || town.onCarriageway(k.e, k.n, half + 0.5) || !clearOfFiles(k.e, k.n, 2 + half)) {
+        miss(`${kind} at ${k.where}: no room`, k.e, k.n);
+        continue;
+      }
+      pieces.push({ kind, e: k.e, n: k.n, yaw: k.yaw * DEG, h: input.stand(k.e, k.n), v: k.v });
+    }
+  }
+  for (const [kind, e, n, yawDeg, face, v] of PREMIER_BOARDS) {
+    const s = groundSpot(town, e, n, 0.9);
+    if (!s) {
+      miss(`${kind} ${face}: no room`, e, n);
+      continue;
+    }
+    const yaw = yawDeg === 'road' ? faceRoad(s.e, s.n) : yawDeg === 'away' ? faceRoad(s.e, s.n) + Math.PI : yawDeg * DEG;
+    pieces.push({ kind, e: s.e, n: s.n, yaw, h: input.stand(s.e, s.n), face, v });
   }
 
   pieces.push({ kind: 'roof', e: ROOF_SLOGAN.e, n: ROOF_SLOGAN.n, yaw: ROOF_SLOGAN.yawDeg * DEG, h: ROOF_SLOGAN.h, face: 'roof-gulls' });

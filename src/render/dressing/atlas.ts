@@ -1,4 +1,4 @@
-import type { Face, FaceLine } from './texts';
+import type { Art, Face, FaceLine } from './texts';
 
 /**
  * Gull Britannia: the dressing's one texture. Every face (texts.ts) is painted once, at load, into its own slot of a
@@ -26,31 +26,102 @@ export function slotSize(f: Face): { w: number; h: number } {
   return { w: Math.min(ATLAS_W, Math.max(8, Math.ceil(f.w * ppm))), h: Math.max(8, Math.ceil(f.h * ppm)) };
 }
 
-/** Shelf packing, tallest first: each face's slot and the canvas height (a power of two). */
+/** The gap kept between slots (px), so that mipmaps of one face do not bleed into the next. */
+const GAP = 4;
+
+/**
+ * Each face's slot and the canvas height (a power of two). Gull Britannia (agent agitprop): the first packer's shelves
+ * left a fifth of the sheet empty beside short faces in tall rows, and the Premier, the kiosks and the Cinema's week
+ * needed it. Now a skyline and a maximal-rectangles packer (each face where its top comes lowest, then leftmost) are
+ * each tried on four orders, and the lowest packing is kept: pure and deterministic, a few milliseconds at load.
+ */
 export function packAtlas(faces: readonly Face[]): { slots: Map<string, Slot>; height: number } {
-  const order = [...faces].sort((a, b) => slotSize(b).h - slotSize(a).h || a.id.localeCompare(b.id));
-  const slots = new Map<string, Slot>();
-  let x = 0;
-  let y = 0;
-  let row = 0;
-  for (const f of order) {
-    const s = slotSize(f);
-    if (x + s.w > ATLAS_W) {
-      x = 0;
-      y += row + 4;
-      row = 0;
+  // Four orders tried (tallest, widest, largest, longest side first): the one that packs lowest is kept.
+  const key: ((s: { w: number; h: number }) => number)[] = [(s) => s.h, (s) => s.w, (s) => s.w * s.h, (s) => Math.max(s.w, s.h)];
+  let best: { slots: Map<string, Slot>; top: number } | undefined;
+  for (const k of key) {
+    const order = [...faces].sort((a, b) => k(slotSize(b)) - k(slotSize(a)) || slotSize(b).h - slotSize(a).h || a.id.localeCompare(b.id));
+    for (const pack of [skyline, maxRects]) {
+      const r = pack(order);
+      if (!best || r.top < best.top) best = r;
     }
-    slots.set(f.id, { x, y, w: s.w, h: s.h });
-    x += s.w + 4;
-    row = Math.max(row, s.h);
   }
   let height = 64;
-  while (height < y + row) height *= 2;
-  return { slots, height };
+  while (height < best!.top) height *= 2;
+  return { slots: best!.slots, height };
+}
+
+/** Maximal-rectangles packing, bottom-left: each face where its top comes lowest, then leftmost, in any free space. */
+function maxRects(order: readonly Face[]): { slots: Map<string, Slot>; top: number } {
+  const slots = new Map<string, Slot>();
+  let free: Slot[] = [{ x: 0, y: 0, w: ATLAS_W + GAP, h: 1 << 16 }];
+  let top = 0;
+  for (const f of order) {
+    const s = slotSize(f);
+    const w = s.w + GAP;
+    const h = s.h + GAP;
+    let best: Slot | undefined;
+    for (const r of free) {
+      if (r.w < w || r.h < h) continue;
+      if (!best || r.y + h < best.y + best.h || (r.y + h === best.y + best.h && r.x < best.x)) best = { x: r.x, y: r.y, w, h };
+    }
+    const p = best!;
+    slots.set(f.id, { x: p.x, y: p.y, w: s.w, h: s.h });
+    top = Math.max(top, p.y + s.h);
+    // Split every free rectangle the new one overlaps, then drop those inside another.
+    const next: Slot[] = [];
+    for (const r of free) {
+      if (p.x >= r.x + r.w || p.x + p.w <= r.x || p.y >= r.y + r.h || p.y + p.h <= r.y) {
+        next.push(r);
+        continue;
+      }
+      if (p.x > r.x) next.push({ x: r.x, y: r.y, w: p.x - r.x, h: r.h });
+      if (p.x + p.w < r.x + r.w) next.push({ x: p.x + p.w, y: r.y, w: r.x + r.w - p.x - p.w, h: r.h });
+      if (p.y > r.y) next.push({ x: r.x, y: r.y, w: r.w, h: p.y - r.y });
+      if (p.y + p.h < r.y + r.h) next.push({ x: r.x, y: p.y + p.h, w: r.w, h: r.y + r.h - p.y - p.h });
+    }
+    free = next.filter((a, i) => !next.some((b, j) => j !== i && b.x <= a.x && b.y <= a.y && b.x + b.w >= a.x + a.w && b.y + b.h >= a.y + a.h && (j < i || b.w * b.h > a.w * a.h)));
+  }
+  return { slots, top };
+}
+
+function skyline(order: readonly Face[]): { slots: Map<string, Slot>; top: number } {
+  const slots = new Map<string, Slot>();
+  // The skyline: runs of x from `x` (to the next run's x, or the sheet's width) whose top is at `y`.
+  let sky: { x: number; y: number }[] = [{ x: 0, y: 0 }];
+  let top = 0;
+  for (const f of order) {
+    const s = slotSize(f);
+    const w = s.w + GAP;
+    const h = s.h + GAP;
+    let best: { x: number; y: number; i: number } | undefined;
+    for (let i = 0; i < sky.length; i++) {
+      const x = sky[i]!.x;
+      if (x + s.w > ATLAS_W) break;
+      // The highest run under [x, x + w).
+      let y = 0;
+      for (let j = i; j < sky.length && sky[j]!.x < x + w; j++) y = Math.max(y, sky[j]!.y);
+      if (!best || y < best.y || (y === best.y && x < best.x)) best = { x, y, i };
+    }
+    const { x, y } = best!;
+    slots.set(f.id, { x, y, w: s.w, h: s.h });
+    top = Math.max(top, y + s.h);
+    // Raise the skyline over [x, x + w) to y + h.
+    const end = Math.min(ATLAS_W, x + w);
+    const after = sky.filter((r, j) => r.x < end && (sky[j + 1]?.x ?? ATLAS_W) > end).map((r) => r.y)[0];
+    const next = sky.filter((r) => r.x < x);
+    next.push({ x, y: y + h });
+    if (end < ATLAS_W && after !== undefined) next.push({ x: end, y: after });
+    for (const r of sky) if (r.x > end) next.push(r);
+    // Merge neighbouring runs at one height.
+    sky = next.filter((r, j) => j === 0 || next[j - 1]!.y !== r.y);
+  }
+  return { slots, top };
 }
 
 /** The share of the face's height kept clear by its style (a heading band, a frame, an emblem's place). */
 export function insets(f: Face): { top: number; bottom: number; left: number; right: number } {
+  if (f.pad) return f.pad;
   switch (f.style) {
     case 'banner':
       return f.w > f.h ? { top: 0.12, bottom: 0.12, left: Math.min(0.2, (f.h * 1.1) / f.w), right: Math.min(0.2, (f.h * 1.1) / f.w) } : { top: 0.22, bottom: 0.05, left: 0.08, right: 0.08 };
@@ -189,6 +260,426 @@ function gull(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, in
   g.restore();
 }
 
+/**
+ * The Premier (invented: texts.ts PREMIER), in the manner of a lithographed poster of the sixties: flat inks, a bold
+ * outline. A mild, round, clean-shaven man in a hat and round spectacles, a glass of tea in its metal holder, looking
+ * past the reader's left shoulder to a bright future (`v` 0), straight up (1), or raising his glass (2). Drawn in a
+ * unit square fitted to the box's foot, so that he reads as a face at forty metres: hat, face, two rings.
+ */
+function premierArt(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, a: Art): void {
+  const u = Math.min(w, h);
+  g.save();
+  g.translate(x + (w - u) / 2, y + h - u);
+  g.scale(u, u);
+  const ink = a.ink ?? INK.black;
+  const ink2 = a.ink2 ?? INK.red;
+  const skin = a.skin ?? '#efd2a8';
+  const shirt = '#f6f1e4';
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  const outline = (lw = 0.016) => {
+    g.lineWidth = lw;
+    g.strokeStyle = ink;
+    g.stroke();
+  };
+  // The coat: broad, sloping shoulders.
+  g.beginPath();
+  g.moveTo(0.02, 1);
+  g.bezierCurveTo(0.03, 0.82, 0.14, 0.74, 0.34, 0.7);
+  g.lineTo(0.62, 0.7);
+  g.bezierCurveTo(0.84, 0.74, 0.95, 0.82, 0.97, 1);
+  g.closePath();
+  g.fillStyle = ink;
+  g.fill();
+  // The collar and tie.
+  g.beginPath();
+  g.moveTo(0.39, 0.69);
+  g.lineTo(0.48, 0.84);
+  g.lineTo(0.57, 0.69);
+  g.closePath();
+  g.fillStyle = shirt;
+  g.fill();
+  g.beginPath();
+  g.moveTo(0.46, 0.72);
+  g.lineTo(0.5, 0.72);
+  g.lineTo(0.51, 0.83);
+  g.lineTo(0.48, 0.87);
+  g.lineTo(0.45, 0.83);
+  g.closePath();
+  g.fillStyle = ink2;
+  g.fill();
+  // The neck, the round head and the chin beneath it, and an ear (he is turned a little to the reader's left).
+  g.fillStyle = skin;
+  g.fillRect(0.41, 0.58, 0.15, 0.12);
+  g.beginPath();
+  g.ellipse(0.65, 0.47, 0.04, 0.06, 0, 0, Math.PI * 2);
+  g.fill();
+  outline(0.012);
+  g.beginPath();
+  g.ellipse(0.47, 0.53, 0.19, 0.13, 0, 0, Math.PI * 2);
+  g.fill();
+  outline();
+  g.beginPath();
+  g.ellipse(0.47, 0.44, 0.2, 0.2, 0, 0, Math.PI * 2);
+  g.fill();
+  outline();
+  // Over the outline where the chin joins: one round face.
+  g.beginPath();
+  g.ellipse(0.47, 0.52, 0.175, 0.125, 0, 0, Math.PI * 2);
+  g.fill();
+  // The chin's crease.
+  g.beginPath();
+  g.arc(0.46, 0.55, 0.09, 0.25 * Math.PI, 0.75 * Math.PI);
+  outline(0.008);
+  // The hat: a soft felt hat with a band.
+  g.beginPath();
+  g.moveTo(0.29, 0.28);
+  g.bezierCurveTo(0.29, 0.14, 0.36, 0.09, 0.47, 0.09);
+  g.bezierCurveTo(0.58, 0.09, 0.66, 0.14, 0.66, 0.28);
+  g.closePath();
+  g.fillStyle = ink;
+  g.fill();
+  g.fillStyle = ink2;
+  g.fillRect(0.295, 0.22, 0.36, 0.05);
+  g.beginPath();
+  g.ellipse(0.47, 0.285, 0.31, 0.055, -0.04, 0, Math.PI * 2);
+  g.fillStyle = ink;
+  g.fill();
+  // The spectacles: two round rings, the bridge, an arm to the ear; the eyes looking where `v` says.
+  const look = a.v === 1 ? [0, -0.032] : a.v === 2 ? [-0.012, -0.004] : [-0.024, -0.014];
+  for (const cx of [0.39, 0.54]) {
+    g.beginPath();
+    g.arc(cx, 0.42, 0.06, 0, Math.PI * 2);
+    g.fillStyle = shirt;
+    g.fill();
+    outline(0.018);
+    g.beginPath();
+    g.arc(cx + look[0]!, 0.425 + look[1]!, 0.017, 0, Math.PI * 2);
+    g.fillStyle = ink;
+    g.fill();
+    // Mild brows, well above the rims.
+    g.beginPath();
+    g.arc(cx, 0.4, 0.07, 1.2 * Math.PI, 1.75 * Math.PI);
+    outline(0.012);
+  }
+  g.beginPath();
+  g.moveTo(0.45, 0.415);
+  g.quadraticCurveTo(0.465, 0.4, 0.48, 0.415);
+  g.moveTo(0.6, 0.42);
+  g.lineTo(0.65, 0.44);
+  outline(0.014);
+  // The nose, and a small, confident smile.
+  g.beginPath();
+  g.moveTo(0.455, 0.45);
+  g.quadraticCurveTo(0.43, 0.5, 0.45, 0.51);
+  g.lineTo(0.475, 0.51);
+  outline(0.012);
+  g.beginPath();
+  g.arc(0.46, 0.53, 0.055, 0.2 * Math.PI, 0.8 * Math.PI);
+  outline(0.013);
+  // The glass of tea in its metal holder, in his right hand (the reader's left), raised or held at the chest.
+  const gy = a.v === 2 ? 0.6 : 0.8;
+  const gx = a.v === 2 ? 0.14 : 0.2;
+  g.fillStyle = skin;
+  g.beginPath();
+  g.ellipse(gx + 0.05, gy + 0.13, 0.07, 0.05, 0, 0, Math.PI * 2);
+  g.fill();
+  outline(0.01);
+  // The tea (the second ink), the glass's rim, the holder's filigree and its handle.
+  g.fillStyle = ink2;
+  g.beginPath();
+  g.moveTo(gx, gy);
+  g.lineTo(gx + 0.1, gy);
+  g.lineTo(gx + 0.095, gy + 0.14);
+  g.lineTo(gx + 0.005, gy + 0.14);
+  g.closePath();
+  g.fill();
+  g.fillStyle = shirt;
+  g.fillRect(gx, gy - 0.012, 0.1, 0.016);
+  g.fillStyle = ink;
+  g.beginPath();
+  g.moveTo(gx - 0.005, gy + 0.06);
+  g.lineTo(gx + 0.105, gy + 0.06);
+  g.lineTo(gx + 0.1, gy + 0.15);
+  g.lineTo(gx + 0.12, gy + 0.17);
+  g.lineTo(gx - 0.02, gy + 0.17);
+  g.lineTo(gx, gy + 0.15);
+  g.closePath();
+  g.fill();
+  g.fillStyle = shirt;
+  for (let i = 0; i < 3; i++) {
+    g.beginPath();
+    g.arc(gx + 0.02 + i * 0.03, gy + 0.1, 0.008, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.beginPath();
+  g.arc(gx + 0.12, gy + 0.09, 0.035, -0.5 * Math.PI, 0.5 * Math.PI);
+  outline(0.014);
+  g.restore();
+}
+
+/** The film's hero in silhouette: hat, belted raincoat, the rubber stamp held up like something more dangerous. */
+function inspectorArt(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ink: string): void {
+  // Drawn in a box 0.6 wide and 1 high, fitted to the box's foot.
+  const u = Math.min(w / 0.6, h);
+  g.save();
+  g.translate(x + (w - 0.6 * u) / 2, y + h - u);
+  g.scale(u, u);
+  g.fillStyle = ink;
+  g.strokeStyle = ink;
+  g.lineCap = 'round';
+  // Hat.
+  g.beginPath();
+  g.ellipse(0.34, 0.1, 0.1, 0.022, -0.1, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(0.27, 0.1);
+  g.quadraticCurveTo(0.28, 0.03, 0.34, 0.03);
+  g.quadraticCurveTo(0.4, 0.03, 0.41, 0.1);
+  g.fill();
+  // Head, turned to the reader's left.
+  g.beginPath();
+  g.ellipse(0.335, 0.15, 0.048, 0.06, 0, 0, Math.PI * 2);
+  g.fill();
+  // The raincoat: collar up, belted, to below the knee.
+  g.beginPath();
+  g.moveTo(0.29, 0.2);
+  g.lineTo(0.39, 0.2);
+  g.lineTo(0.45, 0.3);
+  g.lineTo(0.47, 0.76);
+  g.lineTo(0.22, 0.76);
+  g.lineTo(0.24, 0.3);
+  g.closePath();
+  g.fill();
+  // Legs and shoes.
+  g.lineWidth = 0.05;
+  g.beginPath();
+  g.moveTo(0.3, 0.76);
+  g.lineTo(0.27, 0.96);
+  g.moveTo(0.4, 0.76);
+  g.lineTo(0.43, 0.96);
+  g.stroke();
+  g.fillRect(0.2, 0.95, 0.1, 0.03);
+  g.fillRect(0.41, 0.95, 0.1, 0.03);
+  // The arm out to the reader's left, the stamp gripped and aimed: a knob, a handle, the block.
+  g.lineWidth = 0.055;
+  g.beginPath();
+  g.moveTo(0.27, 0.27);
+  g.lineTo(0.12, 0.33);
+  g.lineTo(0.05, 0.32);
+  g.stroke();
+  g.beginPath();
+  g.arc(0.03, 0.27, 0.025, 0, Math.PI * 2);
+  g.fill();
+  g.fillRect(0.02, 0.27, 0.022, 0.06);
+  g.fillRect(-0.01, 0.33, 0.085, 0.035);
+  // The thermos at his side.
+  g.fillRect(0.47, 0.44, 0.05, 0.16);
+  g.fillRect(0.465, 0.43, 0.06, 0.02);
+  g.restore();
+}
+
+/** A samovar: urn, chimney, crown, tap, a teapot warming on top. */
+function samovarArt(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ink: string): void {
+  const u = Math.min(w / 0.8, h);
+  g.save();
+  g.translate(x + (w - 0.8 * u) / 2, y + h - u);
+  g.scale(u, u);
+  g.fillStyle = ink;
+  g.beginPath();
+  g.ellipse(0.4, 0.6, 0.26, 0.2, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillRect(0.3, 0.76, 0.2, 0.1);
+  g.fillRect(0.2, 0.86, 0.4, 0.06);
+  g.fillRect(0.12, 0.92, 0.12, 0.06);
+  g.fillRect(0.56, 0.92, 0.12, 0.06);
+  g.fillRect(0.26, 0.36, 0.28, 0.08);
+  g.fillRect(0.36, 0.3, 0.08, 0.06);
+  // The teapot on the crown.
+  g.beginPath();
+  g.ellipse(0.4, 0.22, 0.12, 0.08, 0, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.moveTo(0.5, 0.22);
+  g.lineTo(0.64, 0.14);
+  g.lineTo(0.62, 0.2);
+  g.closePath();
+  g.fill();
+  g.fillRect(0.38, 0.1, 0.04, 0.05);
+  // Handles and the tap.
+  g.lineWidth = 0.04;
+  g.strokeStyle = ink;
+  g.beginPath();
+  g.arc(0.12, 0.55, 0.06, 0.5 * Math.PI, 1.5 * Math.PI);
+  g.moveTo(0.68, 0.49);
+  g.arc(0.68, 0.55, 0.06, -0.5 * Math.PI, 0.5 * Math.PI);
+  g.stroke();
+  g.fillRect(0.38, 0.66, 0.2, 0.04);
+  g.fillRect(0.54, 0.66, 0.04, 0.08);
+  g.restore();
+}
+
+/** Rays from the foot of the box (a rising sun, as on every poster of the period). */
+function sunArt(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ink: string): void {
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  g.fillStyle = ink;
+  const cx = x + w / 2;
+  const cy = y + h;
+  const r = Math.hypot(w, h) * 1.1;
+  const n = 18;
+  for (let i = 0; i < n; i++) {
+    const a0 = Math.PI + (i / n) * Math.PI;
+    const a1 = Math.PI + ((i + 0.5) / n) * Math.PI;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r);
+    g.lineTo(cx + Math.cos(a1) * r, cy + Math.sin(a1) * r);
+    g.closePath();
+    g.fill();
+  }
+  g.beginPath();
+  g.arc(cx, cy, Math.min(w, h) * 0.22, Math.PI, 0);
+  g.fill();
+  g.restore();
+}
+
+/** Columns of grey lines: a paper's small print. */
+function printArt(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ink: string): void {
+  const cols = 3;
+  const gap = w * 0.04;
+  const cw = (w - gap * (cols - 1)) / cols;
+  const lh = Math.max(3, h / 14);
+  g.fillStyle = ink;
+  for (let c = 0; c < cols; c++)
+    for (let ly = y; ly + lh * 0.5 <= y + h; ly += lh) {
+      const short = ((c * 7 + Math.round((ly - y) / lh) * 3) % 5 === 0 ? 0.6 : 1) * cw;
+      g.fillRect(x + c * (cw + gap), ly, short, Math.max(1, lh * 0.45));
+    }
+}
+
+/** Paint a face's pictures (behind its lines). */
+function paintArt(g: CanvasRenderingContext2D, f: Face, W: number, H: number): void {
+  for (const a of f.art ?? []) {
+    const x = a.x * W;
+    const y = a.y * H;
+    const w = a.w * W;
+    const h = a.h * H;
+    const ink = a.ink ?? INK.black;
+    switch (a.kind) {
+      case 'premier':
+        premierArt(g, x, y, w, h, a);
+        break;
+      case 'inspector':
+        inspectorArt(g, x, y, w, h, ink);
+        break;
+      case 'samovar':
+        samovarArt(g, x, y, w, h, ink);
+        break;
+      case 'sun':
+        sunArt(g, x, y, w, h, ink);
+        break;
+      case 'oval':
+        g.fillStyle = ink;
+        g.beginPath();
+        g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+        g.fill();
+        break;
+      case 'band':
+        g.fillStyle = ink;
+        g.beginPath();
+        g.moveTo(x, y + h);
+        g.lineTo(x, y + h * 0.62);
+        g.lineTo(x + w, y);
+        g.lineTo(x + w, y + h * 0.38);
+        g.closePath();
+        g.fill();
+        break;
+      case 'gull':
+        gull(g, x + w / 2 + Math.min(w / 1.4, h) * 0.05, y + h / 2, Math.min(w / 1.4, h), ink);
+        break;
+      case 'block':
+        g.fillStyle = ink;
+        g.fillRect(x, y, w, h);
+        break;
+      case 'print':
+        printArt(g, x, y, w, h, ink);
+        break;
+    }
+  }
+}
+
+/** Text fitted to a width: as large as `px` allows, never wider than `maxW`. */
+function fitText(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, maxW: number, font: string, weight = 700): void {
+  g.font = `${weight} ${px}px ${font}`;
+  const m = g.measureText(text).width;
+  if (m > maxW) g.font = `${weight} ${Math.max(4, Math.floor((px * maxW) / m))}px ${font}`;
+  g.fillText(text, x, y);
+}
+
+/**
+ * A kiosk's window: the papers pegged in a row on a line, each an invented front page (the title in a plain period
+ * face, the date line, one headline, columns of grey print and a picture's grey box), or a magazine's cover.
+ */
+function paintWindow(g: CanvasRenderingContext2D, f: Face, W: number, H: number): void {
+  g.fillStyle = '#2b3138';
+  g.fillRect(0, 0, W, H);
+  const papers = f.papers ?? [];
+  const gap = W * 0.012;
+  const pw = (W - gap * (papers.length + 1)) / papers.length;
+  const top = H * 0.07;
+  const ph = H - top - H * 0.03;
+  // The line they hang from.
+  g.fillStyle = '#c8c2b2';
+  g.fillRect(0, top * 0.55, W, Math.max(1, H * 0.008));
+  papers.forEach((p, i) => {
+    const x = gap + i * (pw + gap);
+    const tilt = ((i * 37) % 5) - 2;
+    g.save();
+    g.translate(x + pw / 2, top);
+    g.rotate(tilt * 0.006);
+    g.translate(-pw / 2, 0);
+    g.fillStyle = p.cover ?? '#ece6d6';
+    g.fillRect(0, 0, pw, ph);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (p.cover) {
+      // A magazine: the title in a cream band, the date, a picture.
+      g.fillStyle = '#f1e7cc';
+      g.fillRect(0, ph * 0.03, pw, ph * 0.2);
+      g.fillStyle = p.cover;
+      fitText(g, p.title, pw / 2, ph * 0.13, Math.floor(ph * 0.17), pw * 0.9, FONTS.condensed);
+      g.fillStyle = '#f1e7cc';
+      fitText(g, p.date, pw / 2, ph * 0.29, Math.floor(ph * 0.07), pw * 0.9, FONTS.sans, 400);
+      const bx = pw * 0.15;
+      const by = ph * 0.36;
+      if (p.pic === 'samovar') samovarArt(g, bx, by, pw * 0.7, ph * 0.58, '#f1e7cc');
+      else if (p.pic === 'gull') gull(g, pw / 2, by + ph * 0.3, Math.min(pw * 0.55, ph * 0.5), '#f1e7cc');
+      else sunArt(g, bx * 0.3, by, pw - bx * 0.6, ph * 0.58, '#f1e7cc');
+    } else {
+      // A front page: title, rule, date line, headline, a picture's box and the print.
+      g.fillStyle = p.ink ?? '#151515';
+      fitText(g, p.title, pw / 2, ph * 0.1, Math.floor(ph * 0.13), pw * 0.92, FONTS.serif);
+      g.fillStyle = '#151515';
+      g.fillRect(pw * 0.04, ph * 0.19, pw * 0.92, Math.max(1, ph * 0.008));
+      fitText(g, p.date, pw / 2, ph * 0.235, Math.floor(ph * 0.055), pw * 0.9, FONTS.serif, 400);
+      g.fillRect(pw * 0.04, ph * 0.27, pw * 0.92, Math.max(1, ph * 0.004));
+      if (p.headline) fitText(g, p.headline, pw / 2, ph * 0.34, Math.floor(ph * 0.09), pw * 0.92, FONTS.condensed);
+      g.fillStyle = '#a9a396';
+      g.fillRect(pw * 0.06, ph * 0.41, pw * 0.4, ph * 0.24);
+      printArt(g, pw * 0.5, ph * 0.41, pw * 0.44, ph * 0.24, '#8f897d');
+      printArt(g, pw * 0.06, ph * 0.69, pw * 0.88, ph * 0.27, '#8f897d');
+    }
+    // The pegs.
+    g.fillStyle = '#9a7a52';
+    g.fillRect(pw * 0.2, -top * 0.5, pw * 0.06, top * 0.9);
+    g.fillRect(pw * 0.74, -top * 0.5, pw * 0.06, top * 0.9);
+    g.restore();
+  });
+}
+
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   g.beginPath();
   g.moveTo(x + r, y);
@@ -309,6 +800,9 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
       g.clearRect(0, 0, w, h);
       fg = '#f2efe6';
       break;
+    case 'window':
+      paintWindow(g, f, w, h);
+      break;
     case 'poster':
     case 'film':
       g.fillStyle = f.bg ?? INK.paper;
@@ -322,6 +816,7 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
       break;
   }
 
+  paintArt(g, f, w, h);
   const lines = layoutLines(f, slot);
   // The order's red heading band behind its first line.
   if (f.style === 'order' && lines[0]) {

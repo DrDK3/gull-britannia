@@ -720,7 +720,8 @@ export class StreetLife {
     const things: [number, number, number][] = [
       ...this.plan.furniture.map((f) => [f.e, f.n, f.id === 'k6' || f.id === 'busstop' ? 1.0 : 0.6] as [number, number, number]),
       ...benches.map((b) => [b.e, b.n, 1.1] as [number, number, number]),
-      ...(o.dressing ?? []).filter((p) => !['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag', 'roof'].includes(p.kind)).map((p) => [p.e, p.n, p.kind === 'sentry' || p.kind === 'barrier' || p.kind === 'crabpots' || p.kind === 'nets' ? 1.6 : 0.8] as [number, number, number]),
+      // handoff: (agitprop) a garrison kiosk is 2.4 × 1.8 m under a wider roof, a poster column 1.6 m across.
+      ...(o.dressing ?? []).filter((p) => !['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag', 'roof'].includes(p.kind)).map((p) => [p.e, p.n, p.kind === 'kiosk' ? 2.0 : p.kind === 'column' ? 1.2 : p.kind === 'sentry' || p.kind === 'barrier' || p.kind === 'crabpots' || p.kind === 'nets' ? 1.6 : 0.8] as [number, number, number]),
     ];
     const CELL = 8;
     const thingHash = new Map<number, [number, number, number][]>();

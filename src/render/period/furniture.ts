@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { KIOSK_HEADLINES } from '../dressing/texts';
 import { Kit, mergeParts, type Part } from './geom';
 
 /**
@@ -296,7 +297,8 @@ export function furnitureGeometry(id: FurnitureId, far = false): THREE.BufferGeo
 // ------------------------------------------------------------------ placards
 
 /** The bills on the placards: the alternate June 1967, in the game's voice (written for the game). */
-export const HEADLINES = ['GARRISON TEA RATION: STATEMENT', "MARSHAL'S HAT — LATEST", 'GULLS: COUNCIL "CONCERNED"'] as const;
+// Gull Britannia (agent agitprop): and the garrison kiosks' bills (src/render/dressing/texts.ts KIOSK_HEADLINES).
+export const HEADLINES = ['GARRISON TEA RATION: STATEMENT', "MARSHAL'S HAT — LATEST", 'GULLS: COUNCIL "CONCERNED"', ...KIOSK_HEADLINES] as const;
 
 /**
  * The two faces of a placard board's bill (0.56 × 0.82 m, leaning as the frame does), with UVs into the headline
