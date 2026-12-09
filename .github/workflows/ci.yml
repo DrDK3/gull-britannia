@@ -16,7 +16,9 @@ concurrency:
 jobs:
   check:
     name: Typecheck, lint, test, build
-    runs-on: ubuntu-latest
+    # Pinned: `ubuntu-latest` began handing out 26.04, where this Playwright's `install --with-deps` asks for
+    # font packages that no longer exist and the browser suites fail before they start.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
       suites: ${{ steps.suites.outputs.list }}
@@ -55,7 +57,7 @@ jobs:
     # draws about a frame a second), which is too long to wait for and ran into the time limit.
     name: Browser suite (${{ matrix.suite }})
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # The accessibility checks are in four suites (a11y, a11yends, a11yfiles, a11ylast: a suite that built two files
     # in one page load took up to 14 minutes) and each axe scan holds the picture still (tests/e2e/lib.cjs, still):
     # a scan of a page with the town being drawn took about two minutes on CI. Keep each suite under about 15
@@ -85,7 +87,7 @@ jobs:
     name: Publish to GitHub Pages
     needs: [check, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write

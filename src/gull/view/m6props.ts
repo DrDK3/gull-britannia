@@ -174,7 +174,9 @@ function makeMats() {
     window: M(0x2d3c46, 0.2, { emissive: 0xffc477, emissiveIntensity: 0 }),
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),
     halo: new THREE.MeshBasicMaterial({ map: soft, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
-    beam: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }),
+    // Not tone mapped: the cone is four sheets of added light, and the exposure the eye is given at dusk (twice the day's)
+    // was applied to each, so that the shaft came out a solid white wedge with nothing seen through it.
+    beam: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }),
     patch: new THREE.MeshBasicMaterial({ map: soft, color: 0xfff0cc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     glitter: new THREE.MeshBasicMaterial({ map: soft, color: 0xc8d6ec, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }),
     lampFace: new THREE.MeshBasicMaterial({ color: 0xfff6dc }),
@@ -619,7 +621,18 @@ function buildLaunch(g: THREE.Group, p: Prop): void {
 
 /** Rays round the beam's edge, and round its brighter core. */
 const RAYS = 20;
-const BEAM_VERTS = (RAYS * 3) * 2;
+/**
+ * The cone's layers, from its edge inwards: the scale of the beam's angles, and brightness. Nested, so that the shaft
+ * is faint at its edge and strongest along its middle, as a lit volume is; faint enough to see the moorings and the far
+ * bank through it. Where it points is read from its core and from the patch where it lands.
+ */
+const LAYERS = [
+  [1, 0.012],
+  [0.72, 0.014],
+  [0.45, 0.02],
+  [0.2, 0.04],
+] as const;
+const BEAM_VERTS = RAYS * 3 * LAYERS.length;
 
 /**
  * The searchlight: on a pedestal at the front of S-197's bridge, a finned drum on a yoke, its glass glowing when it is
@@ -674,11 +687,6 @@ function buildBeam(g: THREE.Group): void {
   g.add(glow);
 }
 
-/** The cone's two layers: its edge (scale of the beam's angles) and brightness; then its core. */
-const LAYERS = [
-  [1, 0.16],
-  [0.35, 0.3],
-] as const;
 let BP: Float32Array = new Float32Array(0);
 let BC: Float32Array = new Float32Array(0);
 let BK = 0;
