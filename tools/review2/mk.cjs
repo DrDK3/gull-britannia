@@ -162,5 +162,17 @@ pieces.h = [
   { eval: "S.open('m4'); S.air(-240, 300, 30, -330, 410)", wait: W, shot: 'h06_dusk_m4_town' },
 ];
 
+// x. Follow-ups (run twice: default, and QUERY="?quality=high" with the names given an `h` by run.sh's caller):
+// the speckled ground of Files 4 and 5's gates; the dachshund close to; a townsman close to.
+pieces.x = [
+  { eval: helper },
+  { eval: gateOf('m4') },
+  { eval: ready, wait: 9000, shot: 'x01_ready_m4' },
+  { eval: gateOf('m5') },
+  { eval: ready, wait: 9000, shot: 'x02_ready_m5' },
+  { eval: "S.open('m5'); S.run(300); const d = S.g.mission.watch.dog.pos; S.stand(d.e + 2.5, d.n + 1.5, d.e, d.n)", wait: W, shot: 'x03_m5_dog_close' },
+  { eval: "S.open('m1'); S.stand(-296, 300, -293.5, 302)", wait: W, shot: 'x04_m1_embankment_people' },
+];
+
 for (const [k, steps] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(pieces).map((k) => `${k}.json`).join(' '));
