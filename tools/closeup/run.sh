@@ -5,10 +5,7 @@ set -u
 DIST=$1; OUT=$2; shift 2
 FILES=${*:-a b c d e f}
 cd "$(dirname "$0")/../.."
-npx vite preview --outDir "$DIST" --port 4213 --strictPort --host 127.0.0.1 >/dev/null 2>&1 &
-PREV=$!
-trap 'kill $PREV 2>/dev/null' EXIT
-for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:4213/ && break; sleep 1; done
+. tools/closeup/serve.sh
 for f in $FILES; do
   for i in $(seq 1 200); do pgrep -f "chrome|chromium" >/dev/null || break; sleep 5; done
   echo "== $f $(date +%T)"
