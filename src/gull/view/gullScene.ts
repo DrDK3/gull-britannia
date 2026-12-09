@@ -48,6 +48,31 @@ const BOUNCE = new THREE.Color(0.46, 0.4, 0.3);
 const BOUNCE_DIM = new THREE.Color(0.24, 0.25, 0.26);
 /** The light a full day gives the eye (sun × 0.55 + sky): the exposure opens up as it falls (light, F-11). */
 const DAY_KEY = 3.9 * 0.55 + 0.4;
+/**
+ * Twilight (review S-7). The daylight sky model has no light at all once the sun is two degrees under the horizon: a
+ * black sky over a town still lit, where a June evening holds a deep blue for an hour, paler to the horizon, with
+ * the afterglow low on the sun's bearing. These are that sky's colours (linear, before the exposure), added to the
+ * model's as the sun goes down and faded to a dark navy by the end of nautical twilight.
+ */
+const TWI_ZENITH = new THREE.Color(0.012, 0.026, 0.07);
+const TWI_FAR = new THREE.Color(0.05, 0.075, 0.14);
+const TWI_PALE = new THREE.Color(0.16, 0.19, 0.18);
+const TWI_GLOW = new THREE.Color(0.95, 0.34, 0.08);
+/** Opposite the sun, a hand above the horizon: the rose band over the earth's own shadow. */
+const TWI_ROSE = new THREE.Color(0.045, 0.02, 0.028);
+const TWI_GREY = new THREE.Color(0.045, 0.05, 0.06);
+const TWILIGHT_GLSL = `
+  if (uTwi > 0.001) {
+    float upT = clamp(direction.y, 0.0, 1.0);
+    float toT = 0.5 + 0.5 * dot(normalize(direction.xz + vec2(1e-5)), normalize(vSunDirection.xz + vec2(1e-5)));
+    float glowT = toT * toT * toT;
+    vec3 skyT = mix(uTwiZen, mix(uTwiFar, uTwiPale, glowT), exp(-upT * 3.5));
+    skyT = mix(skyT, uTwiGlow, glowT * exp(-upT * 11.0));
+    float roseT = (upT - 0.15) / 0.07;
+    skyT += uTwiRose * (1.0 - toT) * (1.0 - toT) * exp(-roseT * roseT);
+    gl_FragColor.rgb += uTwi * skyT;
+  }`;
+
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -177,6 +202,9 @@ export class GullScene {
   /** How far the sky away from a low sun is lifted at dusk (0 by day and by night), as drawn now and as in the light map. */
   private duskLift = 0;
   private envLift = 0;
+  /** How much of the twilight sky is drawn (0 by day … 1 from sunset through civil twilight … a little all night), now and in the light map. */
+  private twi = 0;
+  private envTwi = 0;
   private envScale = 1;
   /** The period colour (settings.ts): the grade in the tone mapping, or the curve alone. */
   private periodColour = true;
@@ -258,12 +286,19 @@ export class GullScene {
     u['uSkyGain'] = { value: SKY_GAIN };
     // The sky away from a low sun, lifted at dusk (applyWeather): 0 by day and by night.
     u['uDuskLift'] = { value: 0 };
+    // The sky once the sun has gone (applyWeather): how much of it, and its colours overhead, at the horizon away from
+    // the sun, above the afterglow and in it.
+    u['uTwi'] = { value: 0 };
+    u['uTwiZen'] = { value: TWI_ZENITH.clone() };
+    u['uTwiFar'] = { value: TWI_FAR.clone() };
+    u['uTwiPale'] = { value: TWI_PALE.clone() };
+    u['uTwiGlow'] = { value: TWI_GLOW.clone() };
+    u['uTwiRose'] = { value: TWI_ROSE.clone() };
     sky.material.onBeforeCompile = (shader) => {
-      shader.uniforms.uSkyGain = u['uSkyGain']!;
-      shader.uniforms.uDuskLift = u['uDuskLift']!;
+      for (const k of ['uSkyGain', 'uDuskLift', 'uTwi', 'uTwiZen', 'uTwiFar', 'uTwiPale', 'uTwiGlow', 'uTwiRose']) shader.uniforms[k] = u[k]!;
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'uniform float uSkyGain;\nuniform float uDuskLift;\nvoid main() {')
-        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= uSkyGain * (1.0 + uDuskLift * (0.5 - 0.5 * cosTheta));\n#include <tonemapping_fragment>');
+        .replace('void main() {', 'uniform float uSkyGain;\nuniform float uDuskLift;\nuniform float uTwi;\nuniform vec3 uTwiZen;\nuniform vec3 uTwiFar;\nuniform vec3 uTwiPale;\nuniform vec3 uTwiGlow;\nuniform vec3 uTwiRose;\nvoid main() {')
+        .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb *= uSkyGain * (1.0 + uDuskLift * (0.5 - 0.5 * cosTheta));\n${TWILIGHT_GLSL}\n#include <tonemapping_fragment>`);
     };
     this.scene.add(sky);
     this.skyMesh = sky;
@@ -377,6 +412,7 @@ export class GullScene {
     this.envMap = this.pmrem.fromScene(skyScene, 0.02).texture;
     this.envGain = this.skyGain;
     this.envLift = this.duskLift;
+    this.envTwi = this.twi;
     this.scene.environmentIntensity = this.envScale / this.envGain;
     if (disc) disc.value = shown;
     this.scene.environment = this.envMap;
@@ -429,7 +465,8 @@ export class GullScene {
     this.hemi.groundColor.copy(BOUNCE_DIM).lerp(BOUNCE, Math.min(1, sunVis));
     // A twilight fill: with the sun low the whole bright sky lights the shaded side of the town (every roof in shade at
     // dusk faces it), and this is what lets the player read roofs and streets once the sun has gone behind the hill.
-    const twilight = low * smooth(-7, 1, elev);
+    // (It lasts as the sky does: through civil twilight and thinning to nothing by the end of nautical, S-7.)
+    const twilight = low * smooth(-13, 0, elev);
     this.hemi.intensity = (0.04 + 0.36 * day) * (1 + 0.6 * cloud) + 0.32 * twilight;
     // The eye adapts (a photographer opens up): as the light falls the exposure rises, by less than the light, so dusk
     // is still darker than day but the town can be read (backlog F-11). The sky is held back by about as much, so it
@@ -445,6 +482,17 @@ export class GullScene {
     // at all towards it; by day and once the sun is well down it is as it was.
     this.duskLift = 0.75 * smooth(-7, -2, elev) * (1 - smooth(5, 11, elev)) * (1 - 0.6 * Math.min(1, cloud));
     u['uDuskLift']!.value = this.duskLift;
+    // The twilight sky (TWILIGHT_GLSL): in as the sun comes down its last four degrees, whole through civil twilight,
+    // a tenth of itself by the end of nautical (a navy night, not a black one); greyer and dimmer under cloud.
+    this.twi = (1 - smooth(-1.5, 4, elev)) * (0.1 + 0.9 * smooth(-13, -3, elev)) * (1 - 0.35 * Math.min(1, cloud));
+    u['uTwi']!.value = this.twi;
+    const grey = 0.85 * Math.min(1, cloud);
+    (u['uTwiZen']!.value as THREE.Color).copy(TWI_ZENITH).lerp(TWI_GREY, grey);
+    (u['uTwiFar']!.value as THREE.Color).copy(TWI_FAR).lerp(TWI_GREY, grey);
+    (u['uTwiPale']!.value as THREE.Color).copy(TWI_PALE).lerp(TWI_GREY, grey);
+    (u['uTwiGlow']!.value as THREE.Color).copy(TWI_GLOW).lerp(TWI_GREY, grey);
+    // (The rose band rises and is gone by the end of civil twilight.)
+    (u['uTwiRose']!.value as THREE.Color).copy(TWI_ROSE).multiplyScalar((1 - grey) * smooth(-6, -2.5, elev));
     this.envScale = (0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day;
     this.scene.environmentIntensity = this.envScale / this.envGain;
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
@@ -460,10 +508,13 @@ export class GullScene {
     this.fogMix = { overcast: Math.min(1, cloud * 0.9 + (visibilityM < 3000 ? 0.3 : 0)), night: 1 - (0.03 + 0.97 * day) };
     this.updateFogColour();
     // The water's colours are set for the display (not tone mapped): its light follows the adapted eye too.
-    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day: Math.min(1, day * Math.sqrt(adapt)), glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
+    // After sunset the river keeps the twilight as the town does (it had a twentieth of its daylight where the fronts
+    // above it had most of theirs: a lit town over a black hole, S-7).
+    const waterDay = Math.min(1, Math.max(day * Math.sqrt(adapt), 0.55 * Math.pow(twilight, 0.75)));
+    this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day: waterDay, glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
     this.clouds.set(cloud, lowCloud, day, this.sunDir, fog.color, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), SUN_COLOUR, warm);
     this.rain.setRate(rainMmH);
-    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08 || Math.abs(this.duskLift - this.envLift) > 0.1) {
+    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08 || Math.abs(this.duskLift - this.envLift) > 0.1 || Math.abs(this.twi - this.envTwi) > 0.08) {
       this.rebuildEnvironment();
       this.envFor = { el: elev, cloud };
     }

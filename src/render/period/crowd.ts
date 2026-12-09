@@ -36,7 +36,15 @@ export interface CrowdPerson {
   colour?: number;
   /** The group this person belongs to (people and props of a group are cleared together). */
   group: number;
+  /**
+   * Gull Britannia (agent figures2): where the plan put them (the rail, a pavement, an open place, a seat, the pots) and
+   * the line of the rail or the pavement there (compass), for arrangeCrowd. They change nothing in planCrowd.
+   */
+  where?: Where;
+  along?: number;
 }
+
+export type Where = 'rail' | 'pavement' | 'square' | 'seat' | 'gear';
 
 export interface CrowdProp {
   id: PropId;
@@ -203,11 +211,14 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   /** Stand a person at (e, n) if there is room: returns them, or undefined. */
   /** The lowest a person may stand (set along the river so nobody stands on the face of a quay wall). */
   let floor = -Infinity;
+  // (figures2) Where the scene being planned is, and the line there: tags for arrangeCrowd (no draw of the rng).
+  let where: Where = 'seat';
+  let alongHere: number | undefined;
   const put = (e: number, n: number, p: Omit<CrowdPerson, 'e' | 'n' | 'y' | 'floating' | 'group'>, room = 0.35, gap = 0.55): CrowdPerson | undefined => {
     if (crowded(e, n, gap) || inPlanting(planting, e, n, 0.3)) return undefined;
     const y = o.standAt(e, n, room);
     if (y === undefined || y < floor) return undefined;
-    const person = { e, n, y, floating: false, group, ...p };
+    const person: CrowdPerson = { e, n, y, floating: false, group, where, along: alongHere, ...p };
     people.push(person);
     mark(e, n);
     return person;
@@ -221,7 +232,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     if (r() > 0.66) continue;
     // The sitter's hips are behind the chair's front bar: the person's origin a little back from the chair's.
     const [e, n] = off(s.e, s.n, s.yaw, -0.12, 0);
-    people.push({ e, n, y: s.h, floating: false, facing: s.yaw, act: DO.lounge, look: r() < 0.55 ? LOOK.woman : r() < 0.6 ? LOOK.man : LOOK.casual, child: false, group });
+    people.push({ e, n, y: s.h, floating: false, where: 'seat', facing: s.yaw, act: DO.lounge, look: r() < 0.55 ? LOOK.woman : r() < 0.6 ? LOOK.man : LOOK.casual, child: false, group });
     mark(e, n);
     scene('deckchair');
     if (r() < 0.12) {
@@ -241,6 +252,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   }
 
   // ---- fishermen at their pots and nets.
+  where = 'gear';
   for (const g of o.gear) {
     for (let k = 0; k < 2; k++) {
       const a = r() * Math.PI * 2;
@@ -281,6 +293,8 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
         floor = road0 - 0.3;
         const facing = Math.atan2(out[0]!, out[1]!);
         const along = Math.atan2(c.de, c.dn);
+        where = 'rail';
+        alongHere = along;
         // At the rail, or a step or two along it where a parked car, a lamp or a bin is in the way.
         const spot = [0, 1.5, -1.5, 3, -3]
           .map((k) => [c.e + out[0]! * d + Math.sin(along) * k, c.n + out[1]! * d + Math.cos(along) * k] as const)
@@ -300,7 +314,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
           benches.push({ e: be, n: bn, y, facing, group });
           for (const side of r() < 0.6 ? [-0.38, 0.38] : [(r() - 0.5) * 0.6]) {
             const [se, sn] = off(be, bn, facing, 0, side);
-            people.push({ e: se, n: sn, y, floating: false, facing, act: DO.sit, look: civilian(), child: false, group });
+            people.push({ e: se, n: sn, y, floating: false, where: 'seat', along, facing, act: DO.sit, look: civilian(), child: false, group });
             mark(se, sn);
           }
           scene('on a bench by the rail');
@@ -384,6 +398,8 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
         const e = c.e - c.dn * side * half;
         const n = c.n + c.de * side * half;
         const along = Math.atan2(c.de, c.dn);
+        where = 'pavement';
+        alongHere = along;
         // The shop fronts are on the outside of the pavement: away from the road.
         const toShops = Math.atan2(-c.dn * side, c.de * side);
         const x = r();
@@ -439,6 +455,8 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
       const e = sq.e + Math.sin(a) * d;
       const n = sq.n + Math.cos(a) * d;
       if (o.standAt(e, n, 1.0) === undefined || crowded(e, n, 1.8)) continue;
+      where = 'square';
+      alongHere = undefined;
       const x = r();
       if (x < 0.55) {
         // Two or three talking, facing the middle.
@@ -487,6 +505,255 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     }
   }
   return { people, props, benches, scenes };
+}
+
+/**
+ * Gull Britannia (agent figures2): the crowd with one another (fresh-eyes review S-5: "they stand in a line along the
+ * wall or the rail, each facing the road, like a queue for a photograph"). Takes planCrowd's plan and, on its own
+ * random stream, turns and moves people a little so that they stand in twos and threes turned to one another:
+ *
+ * - On the pavements and in the open places, a group talking is turned as a whole to a bearing of its own (across the
+ *   pavement, aslant), each of it facing the others; a single person standing about walks over to the next single within
+ *   a few metres and they talk; the rest step a little off the line the plan walked along and turn a little.
+ * - At the rail, of two or three together one turns from the river to the others (a couple talking, the garrison with
+ *   their tea); the rest still look at the river. Nobody at the rail is moved: the quay's edge is a hand's breadth away.
+ * - The deckchairs, the benches and who sits on them, the fishermen at their pots and the men fishing are not touched.
+ *
+ * The benches are not in it at all: they and the plan's draws are as planCrowd left them, so nothing solid moves
+ * (tests/gull/townsfolk.test.ts holds the solid street). Everyone stands where `standAt` allows, clear of the others
+ * and of the Gardens' beds, within a couple of metres of where the plan put them (so the missions' cleared ground and
+ * the survey's stations are as clear as before). Things held move with their holder; things set down, with the group.
+ */
+export function arrangeCrowd(plan: Pick<CrowdPlan, 'people' | 'props'>, o: { standAt: CrowdInput['standAt']; rng: { next(): number } }): { people: CrowdPerson[]; props: CrowdProp[]; turned: number; moved: number; paired: number } {
+  const r = () => o.rng.next();
+  const people = plan.people.map((p) => ({ ...p }));
+  const props = plan.props.map((p) => ({ ...p }));
+  const planting = planAvenueGardens(BANDSTAND);
+  // Who holds what: a thing at its holder's very spot (a cup, a cone, a rod, the dog's lead); the rest are the group's.
+  const holder = props.map((q) => people.findIndex((p) => p.group === q.group && p.e === q.e && p.n === q.n));
+  const groups = new Map<number, number[]>();
+  people.forEach((p, i) => groups.set(p.group, [...(groups.get(p.group) ?? []), i]));
+  // Where everyone stands now, hashed, so that nobody is moved into anybody.
+  const CELL = 4;
+  const hash = new Map<number, Set<number>>();
+  const key = (e: number, n: number) => Math.floor(e / CELL) * 100003 + Math.floor(n / CELL);
+  const mark = (i: number, on: boolean) => {
+    const k = key(people[i]!.e, people[i]!.n);
+    const s = hash.get(k) ?? new Set<number>();
+    if (on) s.add(i);
+    else s.delete(i);
+    hash.set(k, s);
+  };
+  people.forEach((_, i) => mark(i, true));
+  const clear = (e: number, n: number, gap: number, except: readonly number[]) => {
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (const j of hash.get((Math.floor(e / CELL) + a) * 100003 + Math.floor(n / CELL) + b) ?? []) {
+          if (except.includes(j)) continue;
+          if (Math.hypot(people[j]!.e - e, people[j]!.n - n) < gap) return false;
+        }
+    return true;
+  };
+  /** Room to stand at (e, n), on about the same level as `y`: the height there, or undefined. */
+  const room = (e: number, n: number, y: number, except: readonly number[]) => {
+    if (inPlanting(planting, e, n, 0.3) || !clear(e, n, 0.55, except)) return undefined;
+    const h = o.standAt(e, n, 0.3);
+    return h !== undefined && Math.abs(h - y) < 0.25 ? h : undefined;
+  };
+  const move = (i: number, e: number, n: number, y: number) => {
+    const p = people[i]!;
+    const de = e - p.e;
+    const dn = n - p.n;
+    mark(i, false);
+    Object.assign(p, { e, n, y });
+    mark(i, true);
+    props.forEach((q, k) => {
+      if (holder[k] === i) Object.assign(q, { e, n, y });
+    });
+    return [de, dn] as const;
+  };
+  const face = (i: number, yaw: number) => {
+    const p = people[i]!;
+    p.facing = yaw;
+    props.forEach((q, k) => {
+      if (holder[k] === i) q.yaw = yaw;
+    });
+  };
+  const toward = (p: { e: number; n: number }, q: { e: number; n: number }) => Math.atan2(q.e - p.e, q.n - p.n);
+  const standing = (p: CrowdPerson) => p.act === DO.idle || p.act === DO.chat || p.act === DO.hold || p.act === DO.lean;
+  let turned = 0;
+  let moved = 0;
+  let paired = 0;
+  const single = new Set<number>();
+
+  for (const [, idx] of groups) {
+    const first = people[idx[0]!]!;
+    if (first.where === undefined || first.where === 'seat' || first.where === 'gear' || !idx.every((i) => standing(people[i]!))) continue;
+    const adults = idx.filter((i) => !people[i]!.child);
+    if (first.where === 'rail') {
+      // Two or three at the rail: one turns from the river to the others.
+      if (adults.length >= 2 && r() < 0.8) {
+        const i = adults[adults.length - 1]!;
+        const others = idx.filter((j) => j !== i);
+        const c = { e: others.reduce((a, j) => a + people[j]!.e, 0) / others.length, n: others.reduce((a, j) => a + people[j]!.n, 0) / others.length };
+        face(i, toward(people[i]!, c) + (r() - 0.5) * 0.3);
+        if (people[i]!.act !== DO.hold) people[i]!.act = DO.chat;
+        turned++;
+      }
+      continue;
+    }
+    if (idx.length === 1) {
+      if (first.act === DO.idle && !first.child && first.look !== LOOK.uniform) single.add(idx[0]!);
+      else {
+        // A step off the line and a turn of its own.
+        const i = idx[0]!;
+        const p = people[i]!;
+        const a = p.along ?? r() * Math.PI * 2;
+        const s = (r() - 0.5) * 1.6;
+        const x = (r() - 0.5) * 0.7;
+        const e = p.e + Math.sin(a) * s + Math.cos(a) * x;
+        const n = p.n + Math.cos(a) * s - Math.sin(a) * x;
+        const y = room(e, n, p.y, [i]);
+        if (y !== undefined) {
+          move(i, e, n, y);
+          moved++;
+        }
+        face(i, p.facing + (r() - 0.5) * 0.6);
+      }
+      continue;
+    }
+    // A group: turned as a whole about its middle to a bearing of its own, each of it to the others.
+    const c = { e: idx.reduce((a, j) => a + people[j]!.e, 0) / idx.length, n: idx.reduce((a, j) => a + people[j]!.n, 0) / idx.length };
+    const want = (r() - 0.5) * Math.PI;
+    for (const turn of [want, want / 2, 0]) {
+      const at = idx.map((j) => {
+        const p = people[j]!;
+        const de = p.e - c.e;
+        const dn = p.n - c.n;
+        // A compass turn by `turn`: clockwise seen from above.
+        return [c.e + de * Math.cos(turn) + dn * Math.sin(turn), c.n - de * Math.sin(turn) + dn * Math.cos(turn)] as const;
+      });
+      const ys = at.map(([e, n], k) => (turn === 0 ? people[idx[k]!]!.y : room(e, n, people[idx[k]!]!.y, idx)));
+      if (ys.some((y) => y === undefined)) continue;
+      // Things set down (a basket, a case) go round with the group.
+      props.forEach((q, k) => {
+        if (holder[k]! >= 0 || q.group !== first.group || turn === 0) return;
+        const de = q.e - c.e;
+        const dn = q.n - c.n;
+        Object.assign(q, { e: c.e + de * Math.cos(turn) + dn * Math.sin(turn), n: c.n - de * Math.sin(turn) + dn * Math.cos(turn), yaw: q.yaw + turn });
+      });
+      idx.forEach((j, k) => {
+        if (turn !== 0) move(j, at[k]![0], at[k]![1], ys[k]!);
+        const p = people[j]!;
+        // Talkers face the others; a mother and child, a man and his dog keep their own way, turned with them.
+        if (p.act === DO.chat) face(j, toward(p, c) + (r() - 0.5) * 0.35);
+        else face(j, p.facing + turn);
+      });
+      if (turn !== 0) moved += idx.length;
+      turned += idx.length;
+      break;
+    }
+  }
+
+  // People standing about on their own: the next one within a few metres comes over, and they talk.
+  const lone = [...single].sort((a, b) => a - b);
+  const taken = new Set<number>();
+  for (const i of lone) {
+    if (taken.has(i)) continue;
+    taken.add(i);
+    const p = people[i]!;
+    let best = -1;
+    let bd = 5.5;
+    for (const j of lone) {
+      if (taken.has(j)) continue;
+      const d = Math.hypot(people[j]!.e - p.e, people[j]!.n - p.n);
+      if (d < bd) {
+        bd = d;
+        best = j;
+      }
+    }
+    if (best >= 0 && r() < 0.75) {
+      const q = people[best]!;
+      const a0 = toward(p, q);
+      // They meet halfway, 0.8 to 0.95 m apart, square to the way between them or a little round.
+      const mid = { e: (p.e + q.e) / 2, n: (p.n + q.n) / 2 };
+      for (const da of [0, 0.6, -0.6, 1.2, -1.2]) {
+        const h = (0.8 + 0.15 * r()) / 2;
+        const pe = mid.e - Math.sin(a0 + da) * h;
+        const pn = mid.n - Math.cos(a0 + da) * h;
+        const qe = mid.e + Math.sin(a0 + da) * h;
+        const qn = mid.n + Math.cos(a0 + da) * h;
+        const py = room(pe, pn, p.y, [i, best]);
+        const qy = py === undefined ? undefined : room(qe, qn, q.y, [i, best]);
+        if (py === undefined || qy === undefined || Math.abs(py - qy) > 0.2) continue;
+        move(i, pe, pn, py);
+        move(best, qe, qn, qy);
+        taken.add(best);
+        face(i, toward(p, q) + (r() - 0.5) * 0.3);
+        face(best, toward(q, p) + (r() - 0.5) * 0.3);
+        p.act = DO.chat;
+        q.act = r() < 0.7 ? DO.chat : DO.idle;
+        paired++;
+        moved += 2;
+        turned += 2;
+        break;
+      }
+      if (taken.has(best)) continue;
+    }
+    // Still on their own: a step off the line, and a turn of their own.
+    const a = p.along ?? r() * Math.PI * 2;
+    const s = (r() - 0.5) * 1.6;
+    const x = (r() - 0.5) * 0.7;
+    const e = p.e + Math.sin(a) * s + Math.cos(a) * x;
+    const n = p.n + Math.cos(a) * s - Math.sin(a) * x;
+    const y = room(e, n, p.y, [i]);
+    if (y !== undefined) {
+      move(i, e, n, y);
+      moved++;
+    }
+    face(i, p.facing + (r() - 0.5) * 1.2);
+  }
+  return { people, props, turned, moved, paired };
+}
+
+/**
+ * Rows (agent figures2): people standing abreast and facing the same way, as a queue for a photograph is: chains of
+ * people each within `gap` m of the next across their facing, within `depth` m of the same line, and facing within
+ * `angle` rad of one another. Sitters are left out (a bench is a row by nature). Returns the size of each row of
+ * `least` or more.
+ */
+export function rowsOf<T extends { e: number; n: number; facing: number; act: number }>(people: readonly T[], least = 4, gap = 2.2, depth = 0.6, angle = 0.4, members?: T[][]): number[] {
+  const up = people.filter((p) => p.act !== DO.sit && p.act !== DO.lounge);
+  const parent = up.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i]!)));
+  const CELL = 4;
+  const hash = new Map<number, number[]>();
+  up.forEach((p, i) => {
+    const k = Math.floor(p.e / CELL) * 100003 + Math.floor(p.n / CELL);
+    hash.set(k, [...(hash.get(k) ?? []), i]);
+  });
+  up.forEach((p, i) => {
+    const fe = Math.sin(p.facing);
+    const fn = Math.cos(p.facing);
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (const j of hash.get((Math.floor(p.e / CELL) + a) * 100003 + Math.floor(p.n / CELL) + b) ?? []) {
+          if (j <= i) continue;
+          const q = up[j]!;
+          const turn = Math.abs(Math.atan2(Math.sin(q.facing - p.facing), Math.cos(q.facing - p.facing)));
+          if (turn > angle) continue;
+          const de = q.e - p.e;
+          const dn = q.n - p.n;
+          const ahead = de * fe + dn * fn;
+          const across = de * fn - dn * fe;
+          if (Math.abs(ahead) < depth && Math.abs(across) < gap) parent[find(j)] = find(i);
+        }
+  });
+  const rows = new Map<number, T[]>();
+  up.forEach((p, i) => rows.set(find(i), [...(rows.get(find(i)) ?? []), p]));
+  const big = [...rows.values()].filter((s) => s.length >= least).sort((a, b) => b.length - a.length);
+  members?.push(...big);
+  return big.map((s) => s.length);
 }
 
 /**

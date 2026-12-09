@@ -278,7 +278,8 @@ describe('reading the wind', () => {
         }
       }
     }
-    expect(cues).toBeGreaterThan(3);
+    // (Seven until December 2026; with the wings' true drag at speed this flight makes less ground and meets three.)
+    expect(cues).toBeGreaterThanOrEqual(3);
     // The gull's own path wanders from the straight line the cue assumes; most cues still come true.
     expect(came / cues).toBeGreaterThan(0.75);
     expect(lead / cues).toBeGreaterThan(0.5);

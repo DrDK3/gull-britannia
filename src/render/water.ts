@@ -573,7 +573,10 @@ void main() {
       float glints = smoothstep(0.3, 0.75, noise(vec2(cid * 7.3, length(vPlanar - cameraPosition.xz) * 0.9 - uTime * 0.8 * uDrift)));
       // Too fine for the pixel (far off): an even glow of the same light.
       float fine = clamp(fwidth(colU) * 0.8, 0.0, 1.0);
-      float streak = mix(on * colShape * (0.35 + 0.65 * glints), 0.12, fine);
+      // Gull Britannia: that glow is the streaks' own mean and shimmers (it was three times it and dead flat: a brown
+      // slab on the water under a far quay, with a ruled edge where the near shore's streaks began).
+      float glow = 0.045 * (0.55 + 0.9 * noise(vPlanar * 0.12 + vec2(uTime * 0.25, -uTime * 0.17) * uDrift));
+      float streak = mix(on * colShape * (0.35 + 0.65 * glints), glow, fine);
       shoreLights = vec3(1.0, 0.7, 0.36) * (1.6 * uNight * sk.g * band * streak);
     }
   }

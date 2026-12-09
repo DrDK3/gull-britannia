@@ -16,13 +16,16 @@ import { KNOT } from '../../src/gull/game/flight/wind';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { M6_CONDITIONS, M6_WATER, Mission6, PAV, PAV_FLOOR, PAV_PLAN, WIND_STEPS } from '../../src/gull/game/m6';
+import { M6_CONDITIONS, M6_SKY_RATE, M6_SUN_RATE, M6_WATER, Mission6, PAV, PAV_FLOOR, PAV_PLAN, WIND_STEPS } from '../../src/gull/game/m6';
 import { Searchlight } from '../../src/gull/game/m6light';
-import { FERRY_TRACK, S197_BOOM_S, S197_STOP_S, S197_TRACK, T_BROADCAST, T_CHAIN, T_FERRY, T_SLIP, T_TRAIN, WIMBUSH_STOPS, clockAt, s197At, tOf } from '../../src/gull/game/m6route';
+import { CLOCK_RATE, FERRY_TRACK, S197_BOOM_S, S197_STOP_S, S197_TRACK, T_BROADCAST, T_CHAIN, T_FERRY, T_SLIP, T_TRAIN, WIMBUSH_STOPS, clockAt, s197At, tOf } from '../../src/gull/game/m6route';
 import { coverage } from '../../src/gull/game/narrator';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M6_STORY, STORY } from '../../src/gull/game/story';
+import { coloursFlying } from '../../src/render/colours';
+import { sunPosition } from '../../src/sim/env/sun';
 import { manualTide } from '../../src/sim/env/tide';
+import { RDYC_ORIGIN } from '../../src/sim/geo/projection';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 
@@ -147,6 +150,32 @@ describe('File 6: the clocks and the gale', () => {
     expect(clockAt(T_FERRY)).toBe('22.45');
     expect(clockAt(T_TRAIN)).toBe('22.48');
     expect(tOf('22.45')).toBe(600);
+  });
+
+  it('flies through sunset: the sun two degrees up at the gate, down before the broadcast, three under at the last train', () => {
+    const m = createMission('m6', realTown(M6_WATER)) as Mission6;
+    expect(m.sunRate).toBe(M6_SUN_RATE);
+    expect(M6_SUN_RATE).toBe(CLOCK_RATE);
+    // The river's traffic and the lights stay on the sky's older, slower rate.
+    expect(m.skyRate).toBeLessThan(M6_SUN_RATE);
+    const t0 = Date.parse(M6_CONDITIONS.startTime);
+    const sunAt = (t: number) => sunPosition(t0 + t * 1000 * M6_SUN_RATE, RDYC_ORIGIN.lat, RDYC_ORIGIN.lon).elevationDeg;
+    expect(sunAt(0)).toBeGreaterThan(2);
+    expect(sunAt(0)).toBeLessThan(3);
+    expect(sunAt(T_BROADCAST)).toBeLessThan(0);
+    expect(sunAt(T_BROADCAST)).toBeGreaterThan(-1.5);
+    // Civil twilight throughout: the town can still be read (gullScene's twilight holds its light to here and beyond).
+    expect(sunAt(T_TRAIN)).toBeLessThan(-2.5);
+    expect(sunAt(T_TRAIN)).toBeGreaterThan(-4);
+  });
+
+  it('strikes the Yacht Club\'s colours by the sun the player sees: flying at the gate, down before the broadcast', () => {
+    const t0 = Date.parse(M6_CONDITIONS.startTime);
+    const flying = (t: number, rate: number) => coloursFlying(t0 + t * 1000 * rate, RDYC_ORIGIN.lat, RDYC_ORIGIN.lon);
+    expect(flying(0, M6_SUN_RATE)).toBe(true);
+    expect(flying(T_BROADCAST, M6_SUN_RATE)).toBe(false);
+    // Why the scenery is given the sun's clock (DartUpdate.sunEpochMs): by its own, the ensign outlasts the last train.
+    expect(flying(T_TRAIN, M6_SKY_RATE)).toBe(true);
   });
 
   it('S-197 slips at the broadcast and meets the boom at 22.44, slowing to a stop on it', () => {

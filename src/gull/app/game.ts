@@ -635,8 +635,14 @@ export class GullGame {
     return this.startEpoch + this.time * 1000 * (this.mission?.skyRate ?? 1);
   }
 
+  /** The sun's clock (ms): a file may run its sun faster than the rest of its sky (Mission.sunRate; File 6's sets as it plays). */
+  private sunEpochMs(): number {
+    const m = this.mission;
+    return this.startEpoch + this.time * 1000 * (m?.sunRate ?? m?.skyRate ?? 1);
+  }
+
   private sceneWeather() {
-    const sun = sunPosition(this.epochMs(), RDYC_ORIGIN.lat, RDYC_ORIGIN.lon);
+    const sun = sunPosition(this.sunEpochMs(), RDYC_ORIGIN.lat, RDYC_ORIGIN.lon);
     const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
@@ -1643,7 +1649,7 @@ export class GullGame {
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
       solidAt: pose ? this.solidsNear(world.solids, pose) : undefined,
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();
