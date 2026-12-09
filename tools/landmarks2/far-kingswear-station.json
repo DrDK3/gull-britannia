@@ -103,7 +103,7 @@
   "wait": 1000
  },
  {
-  "eval": "S.at(-330, 230, 25, 40, 80)",
+  "eval": "S.at(-200, 400, 25, 40, 80)",
   "wait": 7000,
   "shot": "kingswear-station_far"
  }

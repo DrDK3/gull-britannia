@@ -123,12 +123,12 @@
   "shot": "duke_far"
  },
  {
-  "eval": "S.at(-330, 230, 25, 40, 80)",
+  "eval": "S.at(-200, 400, 25, 40, 80)",
   "wait": 7000,
   "shot": "kingswear-station_far"
  },
  {
-  "eval": "S.at(-330, 0, 25, 12, 56)",
+  "eval": "S.at(-220, 330, 25, 12, 56)",
   "wait": 7000,
   "shot": "royal-dart_far"
  },

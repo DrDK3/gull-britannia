@@ -96,7 +96,7 @@ function corrugatedTex(): THREE.Texture | undefined {
   return canvasTex('pontoon-corrugated', 208, 128, (g) => {
     for (let x = 0; x < 208; x++) {
       const c = 0.5 + 0.5 * Math.cos((x / 8) * Math.PI * 2);
-      const v = Math.round(70 + 34 * c);
+      const v = Math.round(44 + 30 * c);
       g.fillStyle = `rgb(${v}, ${v + 3}, ${v + 5})`;
       g.fillRect(x, 0, 1, 128);
     }
@@ -240,7 +240,7 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
   const railMat = new THREE.MeshStandardMaterial({ color: 0x5b4a38, roughness: 0.9 });
   // Gull Britannia (agent landmarks2): corrugated iron, painted a dark grey long ago and streaked with rust, not a
   // pale even slab (the survey of December 2026: from the Embankment it read as a sheet of card). Colours E.
-  const roofMat = new THREE.MeshStandardMaterial({ map: corrugatedTex() ?? null, color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
+  const roofMat = new THREE.MeshStandardMaterial({ map: corrugatedTex() ?? null, color: 0xffffff, roughness: 0.9, side: THREE.DoubleSide });
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.75 });
   const roofs: THREE.BufferGeometry[] = [];
   const posts: THREE.BufferGeometry[] = [];

@@ -58,8 +58,8 @@ const FAR = {
   'dartmouth-castle': [380, -330, 25, 525, -650],
   'st-saviours': [-60, 300, 25, -405, 346],
   duke: [-200, 1000, 20, 22, 1236],
-  'kingswear-station': [-330, 230, 25, 40, 80],
-  'royal-dart': [-330, 0, 25, 12, 56],
+  'kingswear-station': [-200, 400, 25, 40, 80],
+  'royal-dart': [-220, 330, 25, 12, 56],
   // The review's S-6 view of the castle's ground (free flight, 30 m).
   'castle-ground': [380, -560, 30, 535, -670],
 };
@@ -71,6 +71,8 @@ const CHANGED = ['pontoon', 'station', 'bayards-fort', 'st-saviours', 'higher-fe
 files.chg = [{ eval: helper }, ...free, ...ST.filter((x) => CHANGED.includes(x[0])).flatMap((x) => shots(...x)),
   { eval: 'S.air("dartmouth-castle", 300, 60, 12)', wait: W, shot: 'dartmouth-castle_a2' },
   ...Object.entries(FAR).map(([id, a]) => ({ eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }))];
+// The far views before any station is fixed (Mother's memorandum after the eighth covers the picture), then the pontoon.
+files.fix2 = [{ eval: helper }, ...free, ...Object.entries(FAR).map(([id, a]) => ({ eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` })), ...shots('pontoon', 80, 260)];
 files['castle-a2'] = [{ eval: helper }, ...free, { eval: 'S.air("dartmouth-castle", 300, 60, 12)', wait: W, shot: 'dartmouth-castle_a2' }];
 // The review's S-4 roofs at File 4's and File 5's Ready gate (Sandquay's hotel wing; the Higher Ferry's shelter).
 const gate = (op) => [
