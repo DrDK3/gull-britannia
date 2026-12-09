@@ -112,12 +112,13 @@ describe('the facades audit, on the real town', () => {
     expect(all.counts.restart).toBe(0);
   });
 
-  // Street fronts still out of line in the towns (18 of 813 pairs): a neighbour of another storey height (more than
+  // Street fronts still out of line in the towns (25 of 812 pairs): a neighbour of another storey height (more than
   // rows.ts MAX_STOREY_FIX apart: an inn or a bank of 3.5 to 4 m storeys beside 2.8 m houses), a landmark drawn in its
-  // own look, or two datums more than MAX_DATUM_FIX apart. Back walls (the rest of `row`) follow their house's front.
+  // own look, two datums more than MAX_DATUM_FIX apart, or a house that would lose a row of windows on its neighbour's
+  // line (rows.ts keeps the windows: tests/fabric/rows.test.ts). Back walls (the rest of `row`) follow their front.
   it('lines up the storeys of a row of houses on their street', () => {
-    expect(town.counts.rowStreet).toBeLessThanOrEqual(20);
-    expect(town.counts.rowStreet).toBeLessThan(BEFORE.town.rowStreet / 2);
+    expect(town.counts.rowStreet).toBeLessThanOrEqual(25);
+    expect(town.counts.rowStreet).toBeLessThan(BEFORE.town.rowStreet * 0.7);
     expect(all.counts.row).toBeLessThan(BEFORE.all.row * 0.7);
   });
 

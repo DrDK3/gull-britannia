@@ -18,6 +18,8 @@
 export const MAX_DATUM_FIX = 0.9;
 /** A storey height is changed by at most this to match a neighbour's (m). */
 export const MAX_STOREY_FIX = 0.5;
+/** Storey lines this far out of line (m) still read as one line from the street. */
+export const ROW_SLACK = 0.28;
 /** Ends this close (m), edges turning less than this (degrees), are one front. */
 const TOUCH_M = 0.15;
 const TURN_DEG = 8;
@@ -43,6 +45,21 @@ export interface RowEdge {
   main: boolean;
 }
 
+/**
+ * How many rows of sash windows a front shows (src/render/fabric/facade.ts, "openings", in its 2.8 m storey units):
+ * a row's sill 0.4 m clear of the ground (0.17 of a storey up), its head (0.85 of a storey, 0.72 on the top floor)
+ * 0.25 m under the eaves. `ground` and `eaves` in m ODN, `datum` and `storey` in m.
+ */
+export function windowRows(ground: number, datum: number, storey: number, eaves: number): number {
+  const S = 2.8;
+  const k = S / storey;
+  const z = (eaves - datum) * k;
+  const g = (ground - datum) * k;
+  const top = Math.floor((z - 0.25) / S - 0.72);
+  const bottom = Math.max(0, Math.ceil((g + 0.4) / S - 0.17));
+  return Math.max(0, top - bottom + 1);
+}
+
 export class Rows {
   private readonly grid = new Map<string, Front[]>();
 
@@ -62,8 +79,12 @@ export class Rows {
    * The datum and storey height a building should be drawn with, given its own and its windowed edges: those of the
    * first neighbour whose front its own goes straight on from (its main front's neighbour first), else its own.
    */
-  align(edges: readonly RowEdge[], datum: number, storey: number, maxDatum: number): { datum: number; storey: number } {
+  align(edges: readonly RowEdge[], datum: number, storey: number, eaves: number): { datum: number; storey: number } {
     const cosT = Math.cos((TURN_DEG * Math.PI) / 180);
+    const maxDatum = eaves - 2.4;
+    // A change that would cost any front a row of windows (the top row's head pushed over the eaves, the bottom
+    // row's sill into the ground) is not made: a front with fewer windows reads worse than one a little out of line.
+    const keeps = (d: number, s: number) => edges.every((e) => windowRows(e.ground, d, s, eaves) >= windowRows(e.ground, datum, storey, eaves));
     const order = [...edges].sort((x, y) => Number(y.main) - Number(x.main) || Math.hypot(y.b[0] - y.a[0], y.b[1] - y.a[1]) - Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]));
     for (const e of order) {
       const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
@@ -76,9 +97,12 @@ export class Rows {
           const touches = Math.hypot(f.b[0] - e.a[0], f.b[1] - e.a[1]) < TOUCH_M || Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) < TOUCH_M;
           if (!touches) continue;
           const s = Math.abs(f.storey - storey) <= MAX_STOREY_FIX ? f.storey : storey;
-          const d = f.datum + (e.ground - f.ground);
-          if (Math.abs(d - datum) > MAX_DATUM_FIX || d > maxDatum) {
-            if (s !== storey) return { datum, storey: s };
+          const line = f.datum + (e.ground - f.ground);
+          // On the neighbour's line, or as near it as the windows allow (within ROW_SLACK, the eye does not see it).
+          const toOwn = Math.sign(datum - line);
+          const d = [0, 0.1, 0.2, ROW_SLACK].map((k) => line + toOwn * Math.min(k, Math.abs(datum - line))).find((x) => keeps(x, s)) ?? line;
+          if (Math.abs(d - datum) > MAX_DATUM_FIX || d > maxDatum || !keeps(d, s)) {
+            if (s !== storey && keeps(datum, s)) return { datum, storey: s };
             continue;
           }
           return { datum: d, storey: s };

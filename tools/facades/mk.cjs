@@ -48,6 +48,8 @@ const pick = (re) => VIEWS.filter((v) => re.test(v[0]));
 const runs = {
   views: [{ eval: help }, { eval: "S.open('free'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(VIEWS)],
   close: [{ eval: help }, { eval: "S.open('free'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(CLOSE)],
+  // The pairs kept in docs/screenshots/facades/ (960×540, ?quality=high).
+  docs: [{ eval: help }, { eval: "S.open('free'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(CLOSE.filter((v) => /c4|c6|c7/.test(v[0]))), ...shots(pick(/v07|v16/))],
   // Lit windows at File 4's dusk and File 6's night: a lit pane must be a whole window.
   dusk: [{ eval: help }, { eval: "S.open('m4'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(pick(/v02|v05|v10|v16/), '_m4')],
   night: [{ eval: help }, { eval: "S.open('m6'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(pick(/v02|v05|v10|v16/), '_m6')],

@@ -802,7 +802,7 @@ export class DartScene {
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
       if (!look) {
         const rowEdges = pts.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: pts[(i + 1) % pts.length]!, ground: (fit.faces[i]!.g0 + fit.faces[i]!.g1) / 2, main: i === fit.main }]));
-        const aligned = rows.align(rowEdges, datum, STOREY_M / storeyScale, eaves - 2.4);
+        const aligned = rows.align(rowEdges, datum, STOREY_M / storeyScale, eaves);
         datum = aligned.datum;
         storeyScale = STOREY_M / aligned.storey;
         rows.add(rowEdges, datum, aligned.storey);
