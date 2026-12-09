@@ -1814,6 +1814,13 @@ body,
   letter-spacing: 0.08em;
 }
 
+/* The ring's own name, its first few seconds in a file: a plain label, not the warning tone of ON TARGET. */
+.gb-drop-hint {
+  color: var(--hud-ink);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 /*
  * The ring: marks round the middle of the view, a fifth of the screen's height out, inside the clear space between the
  * fixed boxes. The way to the marker when it is out of view, and whoever is noticing the gull, each at its bearing.

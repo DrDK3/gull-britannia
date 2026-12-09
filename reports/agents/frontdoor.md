@@ -101,8 +101,12 @@ Branch `agent/frontdoor`, from `lead/polish` at 40e5a36. Brief: S-1, S-2, S-7, S
   perch, under it on the water, and ahead of it in flight.
 - It now shows only in flight, with something to drop, from 3 m or more (`game.ts`). Red ON TARGET is unchanged and
   still shows everywhere.
-- For 8 s (operation time) from its first showing in each file, the ring carries a plate: "A drop lands here"
-  (`DROP_HINT_S`; the same anchored plate as ON TARGET).
+- For its first 8 s in the picture in each file (operation time), the ring carries a plate: "A drop lands here"
+  (`DROP_HINT_S`; the same anchored plate as ON TARGET, in the plate's plain ink).
+- The lead, at the merge: no plain ring and no label during File 1's lessons (a drop is not one of them, and the label
+  came up beside the first steering lesson); the label only while the ring itself is in the picture and clear of the
+  radio's plate (it had stuck to the screen's edge, or sat beside a ring hidden under the plate), and the 8 s count only
+  the time it is shown.
 
 ## Interfaces others need
 

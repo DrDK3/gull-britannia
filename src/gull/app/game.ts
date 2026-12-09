@@ -61,11 +61,11 @@ import { loadSettings, saveSettings, type Settings } from './settings';
 const DT = STEP;
 /** How far the title's view turns off the harbour, as a share of the half-width: the town stands right of the folder. */
 const TITLE_SHIFT = 0.38;
-/** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
 /** The same on a short, wide screen, where the folder is two columns and three-fifths of the width (gull.css). */
 const TITLE_SHIFT_SHORT_WIDE = 0.6;
+/** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
 const BILL_S = 8;
-/** For how long (operation seconds from its first showing) the drop ring is labelled in each file. */
+/** For how long (operation seconds in the picture) the drop ring is labelled in each file. */
 const DROP_HINT_S = 8;
 const WIND_HOLD_S = 3;
 
@@ -310,8 +310,12 @@ export class GullGame {
   private prev = { e: 0, n: 0, h: 0 };
   private readonly dropRing: THREE.Mesh;
   private dropOnTarget = false;
-  /** When (operation time) the plain drop ring was first drawn this operation: for a few seconds it says what it marks. */
-  private dropFirstAt = -1;
+  /**
+   * For how long (operation time) the plain drop ring has been in the picture with its label this operation, and when
+   * it was last so: the ring says what it marks for the first few seconds it is seen.
+   */
+  private dropHintShown = 0;
+  private dropHintLast = -1;
   private dropHint = false;
   private readonly dynRes = new DynamicResolution();
   private fpsAcc = { n: 0, t: 0, fps: 0 };
@@ -720,7 +724,8 @@ export class GullGame {
     this.billUntil = -1;
     this.windWorthAt = -1e9;
     this.gateHeld = undefined;
-    this.dropFirstAt = -1;
+    this.dropHintShown = 0;
+    this.dropHintLast = -1;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -1500,16 +1505,23 @@ export class GullGame {
         const pred = m.dropPrediction();
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
         // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
-        const worth = pred && (pred.onTarget || (g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
+        // (Nor in File 1's lessons: a drop is not one of them, and the first flight has enough to read.)
+        const worth = pred && (pred.onTarget || (!m.inLessons() && g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
         if (pred && worth) {
           v.toScene(pred.point.e, pred.point.n, pred.point.h + 0.05, this.dropRing.position);
           const d = Math.hypot(pred.point.e - g.pos.e, pred.point.n - g.pos.n, pred.point.h - g.pos.h);
           this.dropRing.scale.setScalar(Math.max(1, d / 12));
           this.dropRing.visible = true;
           this.dropOnTarget = pred.onTarget;
-          // The ring says what it is the first few seconds it is seen in a file (review 1210: pale rings, unexplained).
-          if (!pred.onTarget && this.dropFirstAt < 0) this.dropFirstAt = m.elapsed;
-          this.dropHint = !pred.onTarget && m.elapsed - this.dropFirstAt < DROP_HINT_S;
+          // The ring says what it is for the first few seconds it is in the picture in a file (review 1210: pale rings,
+          // unexplained). Only while the ring itself is in the picture and clear of the radio's plate at the foot of
+          // it: a label at the screen's edge, or beside a ring that is under a plate, names nothing.
+          const s = pred.onTarget || this.dropHintShown >= DROP_HINT_S ? undefined : v.screenOf(pred.point.e, pred.point.n, pred.point.h);
+          if (s && !s.behind && Math.abs(s.x) < 0.9 && s.y < 0.9 && s.y > -0.62) {
+            if (this.dropHintLast >= 0) this.dropHintShown += Math.max(0, Math.min(0.25, m.elapsed - this.dropHintLast));
+            this.dropHintLast = m.elapsed;
+            this.dropHint = true;
+          } else this.dropHintLast = -1;
           (this.dropRing.material as THREE.MeshBasicMaterial).color.set(pred.onTarget ? 0xff5040 : 0xffffff);
         }
       }
