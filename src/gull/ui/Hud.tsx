@@ -43,7 +43,11 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
       </span>
       <span className="gb-wind-text">
         <span>
-          <span className="gb-label">Wind</span> <b>{kn}</b> kn · {word}
+          {/* Two groups, each kept whole, so that a narrow window breaks the line between them. */}
+          <span className="gb-nw">
+            <span className="gb-label">Wind</span> <b>{kn}</b> kn
+          </span>{' '}
+          <span className="gb-nw">· {word}</span>
         </span>
         <span className="gb-wind-side">{side}</span>
         {gust && (
@@ -135,7 +139,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           {!quiet && (
             <div className="gb-plate gb-ruled gb-status gb-arrive" data-hud="status">
               <div className="gb-beakrow">
-                <span className="gb-beak">
+                <span className="gb-beak gb-nw">
                   <span className="gb-label">Beak:</span> {h.beak || 'empty'}
                 </span>
                 <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
@@ -150,7 +154,12 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                 {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
               </div>
               <div className="gb-readout">
-                <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
+                <span className="gb-nw">
+                  <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m
+                </span>{' '}
+                <span className="gb-nw">
+                  · <b>{Math.round(h.speedKmh)}</b> km/h
+                </span>
               </div>
               {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
               {h.place && (

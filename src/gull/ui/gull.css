@@ -1002,6 +1002,36 @@ body,
   letter-spacing: 0.08em;
 }
 
+/* A group of words and figures kept on one line (HEIGHT 7 m); a narrow plate breaks between groups. */
+.gb-nw {
+  white-space: nowrap;
+}
+
+/*
+ * A small window (640×360): the type is at its floor of 14 px and the typewriter is wide, so the watch in the middle
+ * wraps within a third of the width rather than squeeze the gull's status and the orders beside it.
+ */
+@media (max-width: 800px) {
+  .gb-hudgrid {
+    inset: 0.6em 0.7em 0.8em;
+    gap: 0.5em 0.5em;
+  }
+
+  .gb-col-mid,
+  .gb-hudroot .gb-col-mid .gb-stamp-hud {
+    max-width: 30vw;
+  }
+
+  .gb-hudroot .gb-status,
+  .gb-hudroot .gb-orders {
+    padding: 0.45em 0.7em;
+  }
+
+  .gb-label {
+    letter-spacing: 0.03em;
+  }
+}
+
 /* A head on a plate: capitals with a rule under it. */
 .gb-plate-head {
   font-weight: 700;

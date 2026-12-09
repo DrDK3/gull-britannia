@@ -13,8 +13,12 @@ const press = (text) => `(() => { const b = [...document.querySelectorAll('butto
 const ready = 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate==="ready"){clearInterval(i);r(1)}},100)})';
 // Start a file (it opens on its Ready gate).
 const start = (id) => `(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation(${T(id)}); return 1; })()`;
-// Take control with the keyboard, skip the file's lessons, and hold the game still.
-const fly = `(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()`;
+// Take control with the keyboard; a few frames later (the lessons start with the first frames in flight), skip the
+// file's lessons, and hold the game still.
+const fly = [
+  { eval: "(() => { S.g.begin('keys'); return 1; })()", wait: 3000 },
+  { eval: "(() => { const g = S.g; g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return JSON.stringify(g.state.hud.lessons ?? null); })()" },
+];
 // The gull in the air at a place, looking along yaw (File 1's pose from tools/firstminute).
 const pose = (e, n, dh, yaw, pitch) =>
   `(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const hh = Math.max(w.groundAt(${e}, ${n}), w.waterLevel) + ${dh}; m.gull.spawn({ e: ${e}, n: ${n}, h: hh }, ${yaw}, ${pitch}); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(${yaw}), n: Math.cos(${yaw}), h: 0 }; m.gull.vel = { e: 11 * Math.sin(${yaw}), n: 11 * Math.cos(${yaw}), h: 0 }; g.setCamera('chase'); S.run(2); return +hh.toFixed(1); })()`;
@@ -48,7 +52,7 @@ runs.day = [
   { eval: h },
   { eval: start('m1') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: pose(-300, 72, 7, -2.2, -0.3) },
   { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
   { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 'i09_hud_day' },
@@ -60,11 +64,11 @@ runs.dusk = [
   { eval: h },
   { eval: start('m4') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: say('Mother', 'You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.'), wait: 4000, shot: 'i11_hud_dusk_m4' },
   { eval: start('m6') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: say('Mother', 'One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.') },
   { eval: stamp('Spotted', 'bad'), wait: 4000, shot: 'i12_hud_night_m6' },
 ];
@@ -98,7 +102,7 @@ runs.subs = [
   { eval: h },
   { eval: start('m1') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: pose(-262, 300, 9, Math.PI, -0.45) },
   ...subs('plate'),
   ...subs('opaque'),
@@ -125,18 +129,18 @@ runs.trial = [
   { eval: h },
   { eval: start('m1') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: pose(-300, 72, 7, -2.2, -0.3) },
   { eval: paper },
   { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
   { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 't1_paper_day' },
   { eval: start('m4') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: say('Mother', 'You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.'), wait: 4000, shot: 't2_paper_dusk_m4' },
   { eval: start('m6') },
   { eval: ready, wait: 6000 },
-  { eval: fly },
+  ...fly,
   { eval: say('Mother', 'One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.') },
   { eval: stamp('Spotted', 'bad'), wait: 4000, shot: 't3_paper_night_m6' },
 ];
@@ -146,11 +150,12 @@ runs.sizes = [
   { eval: h },
   { eval: start('m1') },
   { eval: ready, wait: 8000, shot: 's1_ready_m1' },
-  { eval: fly },
+  { ...fly[0], wait: 12000 },
+  fly[1],
   { eval: pose(-300, 72, 7, -2.2, -0.3) },
   { eval: say('Mother', 'The garrison’s sugar. Borovsky takes four lumps. He would notice three.') },
-  { eval: toast('Lunch secured', 'food'), wait: 4000, shot: 's2_hud_day' },
-  { eval: 'S.g.messages.hold = false; S.g.frozen = false; S.g.pause(); 1', wait: 4000, shot: 's3_pause' },
+  { eval: toast('Lunch secured', 'food'), wait: 20000, shot: 's2_hud_day' },
+  { eval: 'S.g.messages.hold = false; S.g.frozen = false; S.g.pause(); 1', wait: 15000, shot: 's3_pause' },
 ];
 
 for (const [name, steps] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${name}.json`), JSON.stringify(steps, null, 1) + '\n');

@@ -10,7 +10,11 @@
   "wait": 6000
  },
  {
-  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return JSON.stringify(g.state.hud.lessons ?? null); })()"
  },
  {
   "eval": "(() => { const g = S.g; g.messages.hold = false; g.mission.say(\"Mother\", \"You have it. Boat Float, the Dorothy May, the pot on her afterdeck. Stay high. Stay ordinary.\"); S.run(3); g.messages.hold = true; return 1; })()",
@@ -25,7 +29,11 @@
   "wait": 6000
  },
  {
-  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return JSON.stringify(g.state.hud.lessons ?? null); })()"
  },
  {
   "eval": "(() => { const g = S.g; g.messages.hold = false; g.mission.say(\"Mother\", \"One beak, Scrumpy. Set the dispatch down where he won’t find it, or come back for lunch afterwards.\"); S.run(3); g.messages.hold = true; return 1; })()"

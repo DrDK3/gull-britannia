@@ -10,7 +10,11 @@
   "wait": 6000
  },
  {
-  "eval": "(() => { const g = S.g; g.begin('keys'); g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return 1; })()"
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return JSON.stringify(g.state.hud.lessons ?? null); })()"
  },
  {
   "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const hh = Math.max(w.groundAt(-300, 72), w.waterLevel) + 7; m.gull.spawn({ e: -300, n: 72, h: hh }, -2.2, -0.3); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(-2.2), n: Math.cos(-2.2), h: 0 }; m.gull.vel = { e: 11 * Math.sin(-2.2), n: 11 * Math.cos(-2.2), h: 0 }; g.setCamera('chase'); S.run(2); return +hh.toFixed(1); })()"
