@@ -14,6 +14,7 @@ import { DROP_IMPACT, Gull, Mode, type GullControls, type GullHost, type GullPro
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
 import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
+import type { Print } from './photographs';
 import { Rng } from './rng';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
@@ -71,7 +72,9 @@ export type MissionEvent =
   | { type: 'loop'; name: string; on: boolean; gain?: number }
   | { type: 'music'; name: string }
   | { type: 'splat'; at: V3; normal: V3; size: number; guard?: string }
-  | { type: 'finished'; results: Results };
+  | { type: 'finished'; results: Results }
+  /** One of the file's photographs is due (photographs.ts): the interface shows it when the screen is quiet. */
+  | { type: 'print'; print: Print };
 
 export type ObjectiveState = 'active' | 'hidden' | 'done' | 'failed';
 

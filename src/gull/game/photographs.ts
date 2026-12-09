@@ -1,0 +1,291 @@
+/**
+ * The file's photographs. Section G keeps a file on every operation, and a file has photographs: a still of a person or
+ * a place, black and white, with a typed caption under it. This is when a print is due, of whom or what, from where,
+ * and what its caption says. Taking it (one small frame of the scene) and showing it are the view's and the
+ * interface's business (gullScene.ts takePrint, ui/Print.tsx).
+ *
+ * - **The cast.** Each file has two or three people (or a gull, or a dog) the writing makes the player want to meet.
+ *   Their shots are planned once, where they stand at the Ready gate (`Photographer.cast`), so the controller can take
+ *   them while the Ready slip is up and nothing is running. The first time each one matters in play (the gull comes
+ *   within SIGHTED_M with a clear line to them), the watcher queues a `print` event, as a mission queues a radio line.
+ *   Never in File 1's lessons, at most one every GAP_S seconds, and never two of the same subject.
+ * - **The end.** Each file's end sheet carries one print of how it ended (`endPrints`), from a spot chosen for that
+ *   file, with a caption for each ending; and where the debrief reveals something that can be photographed, a second
+ *   print of that ('reveal').
+ *
+ * Everything here is deterministic and DOM-free: the shots are found by a fixed search on the height grid and the
+ * world's sight lines, from the mission's state. Nothing a player must know is only in a print: the caption is the
+ * print's text alternative, and each line is said elsewhere too.
+ */
+import type { Mission } from './mission';
+import { tagOf, type CastId } from './story';
+import { insideSolid2d, segmentHitsSolid, v3, type V3, type World } from './world';
+
+export type PrintKind = 'cast' | 'end' | 'reveal';
+
+/** Where the camera stands for a print, where it looks, and its lens (vertical field of view, degrees). */
+export interface PrintShot {
+  eye: V3;
+  at: V3;
+  fov: number;
+  /** Leave the operative in the picture (a place, where she may be standing in it); a person's portrait hides her. */
+  gull: boolean;
+}
+
+export interface Print {
+  /** Unique within a run: `m1:borovsky`, `m1:end`, `m1:reveal`. */
+  id: string;
+  file: string;
+  kind: PrintKind;
+  /** The typed strip under the print. Also its text alternative. */
+  caption: string;
+  /** One line of the subject's own, in play: who says it (their radio label) and what. */
+  line?: { speaker: string; text: string };
+  shot: PrintShot;
+}
+
+/** Whom or what a print is of. */
+type Who = { guard: string } | { npc: string } | { ally: string } | { prop: string; up?: number } | { at: (m: Mission) => V3 };
+
+interface Sitter {
+  key: string;
+  who: Who;
+  caption: string;
+  line?: [CastId, string];
+}
+
+interface Place {
+  who: Who;
+  /** Caption for a complete run, and for a compromised one (the same if not given). */
+  caption: string;
+  lost?: string;
+  /** How much of the scene the print takes in at the subject (m, top to bottom). */
+  frame: number;
+  /** How far off the camera stands (m) and how far above the subject. */
+  dist: number;
+  up: number;
+}
+
+/** Within this of a subject (m), with a clear line, the subject has been seen. */
+export const SIGHTED_M = 40;
+/** At most one print in play this often (s of operation time). */
+export const GAP_S = 15;
+/** How often the watcher looks (s). */
+const LOOK_S = 0.25;
+
+/** A portrait: the subject's height in the print (m, top to bottom), and the photographer's distance (m). */
+const PORTRAIT = { frame: 4.2, dist: 13, up: 3.5 };
+
+/** Each file's cast, in the order they are likely to matter. */
+export const CAST_PRINTS: Record<string, Sitter[]> = {
+  m1: [
+    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: Pte G. BOROVSKY, sentry. With tea.', line: ['borovsky', 'Beautiful. Like Odessa, but wetter.'] },
+    { key: 'clerk', who: { npc: 'clerk' }, caption: 'Subject: Mr L. WIDGER, Finance Section. Lunch in progress.', line: ['clerk', 'I shall minute this.'] },
+    { key: 'courier', who: { npc: 'courier' }, caption: 'Subject: L/Cpl UTKIN, courier. Less lunch.', line: ['utkin', 'Good day, madam. I should like one pasty, if you please.'] },
+  ],
+  m2: [
+    { key: 'voronova', who: { guard: 'voronova' }, caption: 'Subject: Lt VORONOVA, Adjutant. Good at her job.', line: ['voronova', 'That one has been on the same chimney for nine minutes. Gulls do not have nine minutes.'] },
+    { key: 'marshal', who: { npc: 'general' }, caption: 'Subject: the MARSHAL. Greatcoat. June.' },
+    { key: 'grushkov', who: { npc: 'grushkov' }, caption: 'Subject: Col. GRUSHKOV, Commandant. Six rows of ribbons.', line: ['grushkov', 'Wind. It was wind. Write that down.'] },
+  ],
+  m3: [
+    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: R. TOZER, master, the Dorothy May. Not leaving her.', line: ['skipper', 'Tide was wrong for parades. Could have told them.'] },
+    { key: 'sorokin', who: { guard: 'sorokin' }, caption: 'Subject: Sgt SOROKIN. Binoculars.', line: ['sorokin', 'Yellow leg. Yellow leg. Pink leg. That is a different sort.'] },
+    { key: 'photographer', who: { guard: 'photographer' }, caption: 'Subject: Kommandatura photographer. Also on duty.' },
+  ],
+  m4: [
+    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH (herring gull). Heavy lifter.', line: ['wimbush', 'I’ve been saving this since Tuesday, dear.'] },
+    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: Pte G. BOROVSKY, Anti-Gull Section (strength: one).', line: ['borovsky', 'I have a net. I have never been so unhappy.'] },
+    { key: 'marshal', who: { npc: 'general' }, caption: 'Subject: the MARSHAL, inspecting.', line: ['marshal', 'I was a private once. I also blamed birds.'] },
+  ],
+  m5: [
+    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH, with the wheel.', line: ['wimbush', 'Walk it, dear. Nobody flies a tin.'] },
+    { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: OBERST (dachshund). Carries the post.', line: ['krull', 'Oberst. Sitz. …Not you, Colonel. The dog.'] },
+    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: R. TOZER. Held for exchange.' },
+  ],
+  m6: [
+    { key: 'mother', who: { npc: 'mother' }, caption: 'Subject: D. M. YEO, Third Officer WRNS (retd). Mother.', line: ['mother', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'] },
+    { key: 'pinhay', who: { npc: 'pinhay' }, caption: 'Subject: Mr PINHAY, keeper of the boom.', line: ['pinhay', 'Greased every Friday since 1940. Nobody asked. Nobody said stop.'] },
+    { key: 'chaikin', who: { npc: 'chaikin' }, caption: 'Subject: Capt. CHAIKIN, S-197. Not amused.', line: ['chaikin', 'There is no bird. There cannot be a bird. We are a submarine.'] },
+  ],
+};
+
+/** Each file's end sheet: one place, as the file left it. */
+export const END_PRINTS: Record<string, Place> = {
+  m1: { who: { prop: 'table', up: 0.8 }, caption: 'The table, Bayard’s Cove. 13.30 hrs. One dispatch short.', lost: 'The table, Bayard’s Cove. 13.30 hrs. Nothing missing.', frame: 7, dist: 15, up: 6 },
+  m2: { who: { prop: 'stand', up: 2 }, caption: 'The reviewing stand. Parade dismissed, in part.', lost: 'The reviewing stand. Parade concluded as ordered.', frame: 16, dist: 30, up: 9 },
+  m3: { who: { prop: 'dorothy:pot', up: 1 }, caption: 'The Dorothy May, low water. Tin recovered.', lost: 'The Dorothy May, low water. Tin removed.', frame: 12, dist: 24, up: 8 },
+  m4: { who: { prop: 's197', up: 2 }, caption: 'S-197 alongside, Sandquay. One wheel short.', lost: 'S-197 alongside, Sandquay. Complete.', frame: 22, dist: 45, up: 10 },
+  m5: { who: { prop: 'ferry', up: 1.5 }, caption: 'The Floating Bridge. One fisherman returned.', lost: 'The Floating Bridge. One fisherman returned, regardless.', frame: 20, dist: 40, up: 10 },
+  m6: { who: { prop: 's197', up: 2 }, caption: 'The harbour mouth. S-197 at the boom.', lost: 'The harbour mouth. S-197 outward bound.', frame: 30, dist: 60, up: 14 },
+};
+
+/** What a file's debrief reveals that can be photographed, beside the debrief. */
+export const REVEAL_PRINTS: Record<string, Place> = {
+  m1: { who: { at: (m) => v3(-222, 1165, m.world.waterLevel + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 30, dist: 70, up: 18 },
+  m2: { who: { at: (m) => v3(-317, 400, m.world.waterLevel + 1) }, caption: 'The Boat Float. Every boat on the list.', frame: 30, dist: 55, up: 18 },
+  m3: { who: { at: (m) => v3(-690, 1030, m.world.cellTop(-690, 1030) + 0.5) }, caption: 'The College. Mr Tozer within, with flask.', frame: 50, dist: 140, up: 25 },
+  m5: { who: { at: (m) => v3(-476, 404, m.world.cellTop(-476, 404) + 0.5) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
+};
+
+/** Where `who` is now (its chest, or the prop's middle), or undefined if the file has no such thing. */
+export function whereIs(m: Mission, who: Who): V3 | undefined {
+  if ('at' in who) return who.at(m);
+  if ('guard' in who) {
+    const g = m.guards.find((x) => x.id === who.guard);
+    return g ? v3(g.pos.e, g.pos.n, g.pos.h + 1.4) : undefined;
+  }
+  if ('npc' in who) {
+    const p = m.npcs.find((x) => x.id === who.npc);
+    return p ? v3(p.pos.e, p.pos.n, p.pos.h + (p.anim === 'sit' ? 1.0 : 1.4)) : undefined;
+  }
+  if ('ally' in who) {
+    const a = m.allies.find((x) => x.callsign === who.ally);
+    return a ? v3(a.pos.e, a.pos.n, a.pos.h + 0.15) : undefined;
+  }
+  const p = m.props.find((x) => x.id === who.prop);
+  return p ? v3(p.pos.e, p.pos.n, p.pos.h + (who.up ?? 0)) : undefined;
+}
+
+/** Is a point where a camera cannot stand (in the scenery or a solid, or with no room beside it)? */
+function buried(w: World, p: V3, room: number): boolean {
+  for (const [de, dn] of [
+    [0, 0],
+    [room, 0],
+    [-room, 0],
+    [0, room],
+    [0, -room],
+  ] as const) {
+    const top = w.cellTop(p.e + de, p.n + dn);
+    if (!Number.isFinite(top) || p.h < top + room) return true;
+  }
+  return w.solids.some((s) => p.h >= s.h0 - room && p.h <= s.h1 + room && Math.hypot(s.e - p.e, s.n - p.n) < (s.kind === 'cyl' ? s.r : Math.hypot(s.hx, s.hy)) + room);
+}
+
+/**
+ * Find where to stand to photograph `at`: about `dist` off and `up` above it, on the first bearing (from `from`, turning
+ * by 20° either way, then nearer and further) with a clear line to the subject and to a point a little below it, and
+ * room for the camera. The lens is set so that `frame` metres at the subject fill the print top to bottom. Falls back
+ * to straight overhead, which always has a line in the open.
+ */
+export function findShot(w: World, at: V3, from: number, frame: number, dist: number, up: number, gull: boolean): PrintShot {
+  const below = v3(at.e, at.n, at.h - Math.min(1, frame * 0.15));
+  for (const k of [1, 0.7, 1.35, 0.5]) {
+    const d = dist * k;
+    for (let i = 0; i < 18; i++) {
+      const b = from + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * ((20 * Math.PI) / 180);
+      const e = at.e + Math.sin(b) * d;
+      const n = at.n + Math.cos(b) * d;
+      const eye = v3(e, n, Math.max(at.h + up * k, w.cellTop(e, n) + 1.6));
+      if (buried(w, eye, 0.5)) continue;
+      if (!clearLine(w, eye, at) || !clearLine(w, eye, below)) continue;
+      return { eye, at, fov: lens(frame, Math.hypot(eye.e - at.e, eye.n - at.n, eye.h - at.h)), gull };
+    }
+  }
+  const eye = v3(at.e + 0.5, at.n - 2, Math.max(at.h + dist, w.cellTop(at.e, at.n) + dist));
+  return { eye, at, fov: lens(frame, dist), gull };
+}
+
+/**
+ * Nothing of the town between a camera and its subject (World.lineOfSight's rule), except the subject's own solid: a
+ * table, a stand or a submarine is aimed at from outside, and the line to its middle ends inside it.
+ */
+export function clearLine(w: World, a: V3, b: V3): boolean {
+  const d = Math.hypot(b.e - a.e, b.n - a.n, b.h - a.h);
+  const steps = Math.max(2, Math.ceil(d / 0.4));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (t * d < 0.5 || (1 - t) * d < 0.5) continue;
+    const h = a.h + (b.h - a.h) * t;
+    if (w.cellTop(a.e + (b.e - a.e) * t, a.n + (b.n - a.n) * t) > h + 0.05) return false;
+  }
+  for (const s of w.solids) {
+    if (s.sight === false) continue;
+    const own = b.h >= s.h0 - 0.3 && b.h <= s.h1 + 0.3 && insideSolid2d(s, b.e, b.n);
+    if (!own && segmentHitsSolid(s, a, b)) return false;
+  }
+  return true;
+}
+
+/** The vertical field of view (deg) that takes in `frame` metres at `d` metres, within what a lens can do. */
+function lens(frame: number, d: number): number {
+  return Math.min(60, Math.max(8, (2 * Math.atan(frame / 2 / Math.max(d, 1)) * 180) / Math.PI));
+}
+
+/** The bearing (rad, compass) from `a` to `b`. */
+const bearing = (a: { e: number; n: number }, b: { e: number; n: number }) => Math.atan2(b.e - a.e, b.n - a.n);
+
+/**
+ * The file's photographer: plans the cast's prints at the Ready gate and, put in `mission.watchers`, queues each one as
+ * a `print` event the first time its subject matters. DOM-free and deterministic; it draws on no generator.
+ */
+export class Photographer {
+  /** The cast's prints, planned where everyone stands at the gate. */
+  readonly cast: Print[];
+  /** The cast's prints already queued, by id. */
+  readonly shown = new Set<string>();
+  private readonly sitters: Sitter[];
+  private nextLook = 0;
+  private lastShown = -1e9;
+
+  constructor(readonly m: Mission) {
+    this.sitters = (CAST_PRINTS[m.id] ?? []).filter((s) => whereIs(m, s.who));
+    // From the operative's side of them: the camera stands between the gull's start and the subject, where it can.
+    const start = m.gull.pos;
+    this.cast = this.sitters.map((s) => {
+      const at = whereIs(m, s.who)!;
+      return {
+        id: `${m.id}:${s.key}`,
+        file: m.id,
+        kind: 'cast' as const,
+        caption: s.caption,
+        line: s.line ? { speaker: tagOf(s.line[0]), text: s.line[1] } : undefined,
+        shot: findShot(m.world, at, bearing(at, start), PORTRAIT.frame, PORTRAIT.dist, PORTRAIT.up, false),
+      };
+    });
+  }
+
+  attach(): this {
+    this.m.watchers.push(this);
+    return this;
+  }
+
+  /** The cast print whose subject is due now, if any (one at a time, never in the lessons). */
+  step(_dt: number): void {
+    const m = this.m;
+    if (!m.running || m.elapsed < this.nextLook) return;
+    this.nextLook = m.elapsed + LOOK_S;
+    if (m.inLessons() || m.elapsed - this.lastShown < GAP_S) return;
+    const g = m.gull.pos;
+    const eye = v3(g.e, g.n, g.h + 0.2);
+    for (let i = 0; i < this.sitters.length; i++) {
+      const p = this.cast[i]!;
+      if (this.shown.has(p.id)) continue;
+      const at = whereIs(m, this.sitters[i]!.who);
+      if (!at || Math.hypot(at.e - eye.e, at.n - eye.n, at.h - eye.h) > SIGHTED_M || !m.lineOfSight(eye, at)) continue;
+      this.shown.add(p.id);
+      this.lastShown = m.elapsed;
+      m.events.push({ type: 'print', print: p });
+      return;
+    }
+  }
+
+  /** The end sheet's print and the debrief's, as the file stands now, for the way it ended. */
+  endPrints(outcome: 'complete' | 'compromised'): Print[] {
+    const m = this.m;
+    const out: Print[] = [];
+    const g = m.gull.pos;
+    for (const [kind, table] of [
+      ['end', END_PRINTS],
+      ['reveal', REVEAL_PRINTS],
+    ] as const) {
+      const pl = table[m.id];
+      const at = pl && whereIs(m, pl.who);
+      if (!pl || !at) continue;
+      // From the side the operative is on, if she is near: else from the south-east, the river's side of the town.
+      const from = Math.hypot(g.e - at.e, g.n - at.n) > 3 && Math.hypot(g.e - at.e, g.n - at.n) < 200 ? bearing(at, g) : (135 * Math.PI) / 180;
+      out.push({ id: `${m.id}:${kind}`, file: m.id, kind, caption: outcome === 'compromised' ? (pl.lost ?? pl.caption) : pl.caption, shot: findShot(m.world, at, from, pl.frame, pl.dist, pl.up, kind === 'end') });
+    }
+    return out;
+  }
+}
