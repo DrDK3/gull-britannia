@@ -105,7 +105,7 @@ describe('where the dressing stands (the real town)', () => {
   it('puts every cinema bill on the Cinema', () => {
     const cinema = t.features.buildings.find((b) => b.n === 'The Cinema')!;
     const bills = plan.pieces.filter((p) => p.face?.startsWith('film-') || p.face?.startsWith('cinema-'));
-    expect(bills.length).toBe(5);
+    expect(bills.length).toBe(6);
     for (const p of bills) expect(ringDistance(cinema.r, p.e, p.n), p.face).toBeLessThan(0.2);
   });
 

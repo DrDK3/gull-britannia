@@ -6,7 +6,7 @@ import { bicycle } from '../period/cycles';
 import { Kit as CycleKit, ROLE_COLOUR } from '../period/geom';
 import type { RoadLine } from '../period/street';
 import { paintAtlas, type Slot } from './atlas';
-import { planDressing, type Piece } from './plan';
+import { COLUMN_CORNICE_R, COLUMN_R, KIOSK_D, KIOSK_EAVE, KIOSK_ROOF, KIOSK_W, planDressing, type Piece } from './plan';
 import { FACES, faceById, type Face } from './texts';
 
 /**
@@ -50,7 +50,7 @@ export interface Dressing {
 }
 
 /** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
-export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker']);
+export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column']);
 
 const C = {
   red: 0xb8281c,
@@ -518,6 +518,97 @@ class Builder {
     this.faceAt(f.id, [c(-f.w / 2, -f.h / 2), c(f.w / 2, -f.h / 2), c(f.w / 2, f.h / 2), c(-f.w / 2, f.h / 2)]);
   }
 
+  /**
+   * Gull Britannia (agent agitprop): a garrison news kiosk of the sixties: a plinth, panelled below, glazed above, a
+   * deep fascia lettered ГАЗЕТЫ · ЖУРНАЛЫ and a flat roof (a perch: plain and level, the same on every preset), a
+   * serving hatch with its counter, the papers pegged in rows in the side windows and the occupation's own papers and
+   * a placard in the front panes. The hatch faces the piece's bearing.
+   */
+  kiosk(p: Piece): void {
+    const m = this.frame(p);
+    const W = KIOSK_W;
+    const D = KIOSK_D;
+    const body = 0x34566e;
+    const glass = 0x26323b;
+    const fascia = 0x24406b;
+    this.box(m, W + 0.1, 0.25, D + 0.1, 0, 0.125, 0, 0x8d8d88);
+    this.box(m, W, 0.75, D, 0, 0.625, 0, body);
+    this.box(m, W - 0.04, 1.15, D - 0.04, 0, 1.575, 0, glass);
+    this.box(m, W, 1.15, 0.05, 0, 1.575, D / 2 - 0.02, body);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.box(m, 0.08, 1.2, 0.08, (sx * (W - 0.08)) / 2, 1.6, (sz * (D - 0.08)) / 2, body);
+    for (const x of [-0.47, 0.47]) this.box(m, 0.06, 1.15, 0.03, x, 1.575, -D / 2 - 0.005, body);
+    // The glazing bar between the two rows of papers, and the sill.
+    for (const sx of [-1, 1]) this.box(m, 0.03, 0.04, D, (sx * W) / 2 + sx * 0.008, 1.6, 0, body);
+    this.box(m, W + 0.04, 0.05, D + 0.04, 0, 1.0, 0, 0xe9e2cc);
+    // The hatch: a cream frame and a counter.
+    this.box(m, 0.7, 0.05, 0.03, 0, 1.47, -D / 2 - 0.01, 0xe9e2cc);
+    this.box(m, 0.8, 0.04, 0.32, 0, 1.04, -D / 2 - 0.16, C.woodLight);
+    for (const sx of [-1, 1]) this.box(m, 0.03, 0.14, 0.03, sx * 0.36, 0.95, -D / 2 - 0.29, C.iron);
+    // The fascia and the flat roof over it.
+    this.box(m, W + 0.3, 0.42, D + 0.3, 0, 2.36, 0, fascia);
+    this.box(m, W + 2 * KIOSK_EAVE, 0.08, D + 2 * KIOSK_EAVE, 0, KIOSK_ROOF - 0.04, 0, 0x5a5f63);
+    // The sign, front and back; the plate over the hatch; the papers.
+    const sign = faceById('kiosk-sign');
+    this.face(m, sign.id, sign.w, sign.h, 0, 2.36, -(D + 0.3) / 2 - 0.004);
+    this.face(m.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), sign.id, sign.w, sign.h, 0, 2.36, -(D + 0.3) / 2 - 0.004);
+    this.face(m, 'kiosk-plate', 0.8, 0.32, 0, 1.75, -D / 2 - 0.006);
+    const front = (['paper-bulletin', 'paper-fraternal', 'paper-bulletin'] as const)[(p.v ?? 0) % 3]!;
+    const placard = `kiosk-placard-${(p.v ?? 0) % 3}`;
+    this.face(m, front, 0.52, 0.74, -0.81, 1.56, -D / 2 - 0.006);
+    this.face(m, placard, 0.46, 0.66, 0.81, 1.56, -D / 2 - 0.006);
+    for (const s of [-1, 1]) {
+      const side = m.clone().multiply(new THREE.Matrix4().makeRotationY((s * Math.PI) / 2));
+      this.face(side, 'kiosk-dailies', 1.7, 0.42, 0, 1.84, -W / 2 - 0.006);
+      this.face(side, 'kiosk-magazines', 1.7, 0.42, 0, 1.32, -W / 2 - 0.006);
+    }
+    // On the back panel: the other paper.
+    this.face(m.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI)), front === 'paper-fraternal' ? 'paper-bulletin' : 'paper-fraternal', 0.52, 0.74, 0, 1.55, -D / 2 - 0.006);
+  }
+
+  /**
+   * Gull Britannia (agent agitprop): a poster column (the afisha tumba): a plinth, a twelve-sided drum pasted all round
+   * with six bills two facets wide, a cornice and a little conical cap with a finial.
+   */
+  column(p: Piece): void {
+    const m = this.frame(p);
+    const R = COLUMN_R;
+    const H0 = 0.3;
+    const H1 = 2.9;
+    this.cyl(m, 0.76, 0.74, H0, 0, H0 / 2, 0, 0x8d8d88, 12);
+    this.cyl(m, R, R, H1 - H0, 0, (H0 + H1) / 2, 0, 0xd9d2bd, 12);
+    this.cyl(m, COLUMN_CORNICE_R, COLUMN_CORNICE_R, 0.14, 0, H1 + 0.07, 0, C.green, 12);
+    this.cyl(m, COLUMN_CORNICE_R, 0.06, 0.5, 0, H1 + 0.14 + 0.25, 0, C.green, 12);
+    this.sphere(m, 0.08, 1, 1, 1, 0, H1 + 0.68, 0, C.brass, 6);
+    const sets: readonly (readonly string[])[] = [
+      ['film-twice', 'premier-labour', 'order-column', 'premier-overtake', 'film-carbon', 'premier-ready'],
+      ['premier-gossip', 'order-column', 'film-twice', 'premier-plan', 'premier-labour', 'poster-feed'],
+    ];
+    const set = sets[(p.v ?? 0) % sets.length]!;
+    const r = R + 0.008;
+    const at = (a: number, y: number) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r).applyMatrix4(m);
+    set.forEach((id, k) => {
+      const f = faceById(id);
+      // Scaled to two facets' width (their chord), its foot 0.25 m above the plinth.
+      const s = (2 * r * Math.sin(Math.PI / 12) * 2) / f.w;
+      const y0 = H0 + 0.25;
+      const y1 = y0 + f.h * s;
+      const paste = (face: string, b0: number, b1: number) => {
+        for (let j = 0; j < 2; j++) {
+          const a0 = ((2 * k + j) * Math.PI) / 6;
+          const a1 = ((2 * k + j + 1) * Math.PI) / 6;
+          this.faceAt(`${face}#${j}/2`, [at(a0, b0), at(a1, b0), at(a1, b1), at(a0, b1)]);
+        }
+      };
+      paste(id, y0, y1);
+      if (id === 'film-twice') {
+        // The slip across its top, a little proud of the bill.
+        const slip = faceById('slip-now');
+        const ss = (2 * r * Math.sin(Math.PI / 12) * 2) / slip.w;
+        paste('slip-now', y1 - 0.02 - slip.h * ss, y1 - 0.02);
+      }
+    });
+  }
+
   piece(p: Piece): void {
     this.kit = SOLID_KINDS.has(p.kind) ? this.solidKit : this.things;
     this.place(p);
@@ -567,6 +658,10 @@ class Builder {
         return this.bike(this.frame(p), 0, 0, 0.3, 0, 0, false, 'bike-plate');
       case 'roof':
         return this.roof(p);
+      case 'kiosk':
+        return this.kiosk(p);
+      case 'column':
+        return this.column(p);
     }
   }
 }

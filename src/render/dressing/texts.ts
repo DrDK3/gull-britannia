@@ -21,9 +21,51 @@ export type FaceStyle =
   | 'chalk' // chalk on a blackboard
   | 'enamel' // an enamel plate: white letters on a colour, a white rim
   | 'paint' // letters alone, painted on a roof
-  | 'film'; // a cinema bill
+  | 'film' // a cinema bill
+  | 'window'; // a kiosk's window: the papers pegged in a row (drawn from `papers`), no lines
 
-export type Voice = 'garrison' | 'borough' | 'harbour' | 'parish' | 'railway' | 'trade' | 'cinema';
+/**
+ * Who speaks. `press` is the papers in the garrison's kiosks (real Soviet titles of 1967 as plain words, and the
+ * occupation's own); `kino` is the Kommandatura's Film Section (its picture at The Cinema).
+ */
+export type Voice = 'garrison' | 'borough' | 'harbour' | 'parish' | 'railway' | 'trade' | 'cinema' | 'press' | 'kino';
+
+/** Voices that may write Russian (from `RUSSIAN` only). */
+export const RUSSIAN_VOICES: ReadonlySet<Voice> = new Set(['garrison', 'press', 'kino']);
+
+/**
+ * A picture painted on a face, in a box given as shares of the face (x, y its top-left corner), behind the lines.
+ * - `premier`: the Premier's portrait (invented: see PREMIER); `v` 0 looks to the reader's left and up, 1 straight up
+ *   (vigilant), 2 raises his glass. `ink` the dark ink, `ink2` the second (hat band, tea); `skin` the flat face.
+ * - `inspector`: the film's hero in silhouette (hat, coat, the rubber stamp held up), in `ink`.
+ * - `sun`: rays from the box's bottom middle, in `ink` on the face's ground; `samovar`: a samovar in `ink`.
+ * - `oval`: a plain oval of `ink` (a portrait's ground); `band`: a slanting band of `ink` across the box.
+ * - `gull`: the Anti-Gull Section's gull, in `ink`; `block`: a plain rectangle of `ink`; `print`: columns of grey
+ *   lines standing for a paper's small print, in `ink`.
+ */
+export interface Art {
+  kind: 'premier' | 'inspector' | 'sun' | 'samovar' | 'oval' | 'band' | 'gull' | 'block' | 'print';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  ink?: string;
+  ink2?: string;
+  skin?: string;
+  v?: number;
+}
+
+/** A newspaper or magazine in a kiosk's window: its title, date line and one headline (Russian from `RUSSIAN`). */
+export interface Paper {
+  title: string;
+  date: string;
+  headline?: string;
+  /** A magazine: a coloured cover with a picture (`pic`) instead of columns of print. */
+  cover?: string;
+  pic?: 'samovar' | 'gull' | 'sun';
+  /** The title's ink (a plain period face; never a real masthead's lettering). */
+  ink?: string;
+}
 
 export interface FaceLine {
   text: string;
@@ -53,6 +95,12 @@ export interface Face {
   flight?: boolean;
   /** Pixels per metre on the atlas: about 256 for what is read at arm's length, less for what is read from afar. */
   ppm?: number;
+  /** Pictures behind the lines (the Premier, the film's inspector, rays, a samovar). */
+  art?: Art[];
+  /** The share of the face kept clear round the lines, where the style's own (atlas.ts insets) will not do. */
+  pad?: { top: number; bottom: number; left: number; right: number };
+  /** A kiosk window's papers, left to right. */
+  papers?: Paper[];
 }
 
 /**
@@ -70,13 +118,48 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'ПЕРЕРЫВ': 'Closed for a break (the card on a shop door)',
   'ОЧЕРЕДЬ': 'Queue',
   'МИР': 'Peace',
-  'ТРУД': 'Labour',
+  'ТРУД': 'Labour (and Trud, the trade unions’ daily, in the kiosks)',
   'ЧАЙ': 'Tea',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
   'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ': 'Order · Punctuality · Tea',
+  // The Premier's posters: standard slogans of the period, each as it stood on posters and banners.
+  'СЛАВА ТРУДУ': 'Glory to labour',
+  'МИРУ — МИР': 'Peace to the world',
+  'НЕ БОЛТАЙ': 'Don’t gossip (the wartime poster’s words)',
+  'БУДЬ БДИТЕЛЕН': 'Be vigilant',
+  'ПЯТИЛЕТКУ — В ЧЕТЫРЕ ГОДА': 'The five-year plan in four years',
+  'ДОГНАТЬ И ПЕРЕГНАТЬ': 'Catch up and overtake',
+  'ВСЕГДА ГОТОВ': 'Always ready (the Pioneers’ answer)',
+  'ПЯТИЛЕТКУ —': 'The five-year plan… (the slogan below, set on two lines)',
+  'В ЧЕТЫРЕ ГОДА': '…in four years (the slogan’s second line)',
+  'ПРИКАЗ № 118': 'Order No. 118',
+  // The kiosks: their sign, and the papers of 1967 as plain words (titles only: no masthead, emblem or layout).
+  'ГАЗЕТЫ · ЖУРНАЛЫ': 'Newspapers · Magazines',
+  'ПРАВДА': 'Pravda (“Truth”), the Party’s daily',
+  'ИЗВЕСТИЯ': 'Izvestia (“News”), the government’s daily',
+  'КРАСНАЯ ЗВЕЗДА': 'Red Star, the army’s daily',
+  'СОВЕТСКИЙ СПОРТ': 'Soviet Sport, a daily',
+  'ОГОНЁК': 'Ogonyok (“Little flame”), a weekly magazine',
+  'КРОКОДИЛ': 'Krokodil (“Crocodile”), the satirical magazine',
+  '17 июня 1967 г.': '17 June 1967 (a Saturday)',
+  'ИЮНЬ 1967': 'June 1967',
+  // The occupation's own papers (invented): the Kommandatura's bulletin, and Fraternal Assistance (above).
+  'ВЕСТНИК КОМЕНДАТУРЫ': 'The Kommandatura’s Bulletin (invented)',
+  // The Cinema: the Film Section's picture. "You only wait twice": one word from the 1967 film's Russian title.
+  'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ': 'You only wait twice (the Film Section’s picture: invented)',
 };
+
+/**
+ * The Premier of the occupation: invented, a man nobody was (no real leader's name or likeness). Kipyatok is the
+ * boiling water from the samovar. Checked against the Soviet Union's premiers, general secretaries and heads of state
+ * and the Politburo of 1967, and Russia's leaders since: none is called anything like it.
+ */
+export const PREMIER = { en: 'K. K. KIPYATKOV', title: 'PREMIER K. K. KIPYATKOV' } as const;
+
+/** The film's hero (invented): an inspector of the Kommandatura's forms, armed with a rubber stamp and a thermos. */
+export const INSPECTOR = 'INSPECTOR V. V. SHTAMPOV';
 
 const RED = '#a3261b';
 const GOLD = '#e8c25a';
@@ -91,7 +174,7 @@ function order(id: string, ru: string, title: string, items: string[], signed: s
     style: 'order',
     w: 1.3,
     h: 1.0,
-    ppm: 300,
+    ppm: 260,
     lines: [
       { text: ru, size: 1.25, font: 'sans' },
       { text: title, size: 0.95, font: 'serif' },
@@ -423,6 +506,351 @@ export const POSTERS: readonly Face[] = [
   },
 ];
 
+// ------------------------------------------------------------------------------------------- the Premier
+
+const CREAM = '#f1e7cc';
+const INK_DARK = '#1c1f26';
+const SKIN = '#efd2a8';
+
+/** The Premier's portrait in a box (shares of the face). */
+const premier = (x: number, y: number, w: number, h: number, v = 0, ink = INK_DARK, ink2 = RED): Art => ({ kind: 'premier', x, y, w, h, v, ink, ink2, skin: SKIN });
+
+/**
+ * The Premier's posters: a Russian heading from the standard slogans of the period, the English underneath carrying
+ * the joke. Lithographed in two or three inks; no two laid out alike. Each is 0.66 × 0.94 m (a column's two facets).
+ */
+export const PREMIER_POSTERS: readonly Face[] = [
+  {
+    // Heading at the top, the Premier in the sun's rays, two English lines.
+    id: 'premier-labour',
+    voice: 'garrison',
+    style: 'poster',
+    bg: RED,
+    fg: CREAM,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.04, bottom: 0.05, left: 0.06, right: 0.06 },
+    art: [{ kind: 'sun', x: 0, y: 0.1, w: 1, h: 0.62, ink: '#8c1f16' }, premier(0.12, 0.15, 0.76, 0.56)],
+    lines: [
+      { text: 'СЛАВА ТРУДУ', size: 1.1, font: 'condensed', fg: GOLD },
+      { text: '', size: 5.0 },
+      { text: 'GLORY TO LABOUR.', size: 0.8, font: 'condensed' },
+      { text: 'LUNCH IS AT ONE.', size: 0.8, font: 'condensed', fg: GOLD },
+    ],
+  },
+  {
+    // The Premier in a red oval at the top, the Russian large beneath.
+    id: 'premier-peace',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#efe6cc',
+    fg: INK_DARK,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.03, bottom: 0.05, left: 0.06, right: 0.06 },
+    art: [{ kind: 'oval', x: 0.1, y: 0.04, w: 0.8, h: 0.56, ink: RED }, premier(0.16, 0.08, 0.68, 0.5, 0, INK_DARK, '#2f4a6b')],
+    lines: [
+      { text: '', size: 4.6 },
+      { text: 'МИРУ — МИР', size: 1.5, font: 'condensed', fg: RED },
+      { text: 'PEACE TO THE WORLD.', size: 0.62, font: 'sans' },
+      { text: 'AND QUIET AFTER LUNCH.', size: 0.62, font: 'sans' },
+    ],
+  },
+  {
+    // Words above and below, the Premier between them, and a gull who has heard every word.
+    id: 'premier-gossip',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#1d2430',
+    fg: CREAM,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.04, bottom: 0.05, left: 0.06, right: 0.06 },
+    art: [premier(0.1, 0.3, 0.62, 0.45, 0, '#0d1014', '#6b2a22'), { kind: 'gull', x: 0.64, y: 0.47, w: 0.32, h: 0.22, ink: CREAM }],
+    lines: [
+      { text: 'НЕ БОЛТАЙ', size: 1.4, font: 'condensed', fg: GOLD },
+      { text: 'DO NOT GOSSIP.', size: 0.8, font: 'condensed' },
+      { text: '', size: 4.0 },
+      { text: 'THE GULLS ARE', size: 0.75, font: 'slab' },
+      { text: 'LISTENING.', size: 0.9, font: 'slab', fg: GOLD },
+    ],
+  },
+  {
+    // The Premier looking up, a gull overhead; the words at the foot.
+    id: 'premier-vigilant',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#e9c96a',
+    fg: '#1e1e1e',
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.04, bottom: 0.05, left: 0.06, right: 0.06 },
+    art: [premier(0.08, 0.08, 0.74, 0.52, 1), { kind: 'gull', x: 0.62, y: 0.03, w: 0.34, h: 0.16, ink: '#1e1e1e' }],
+    lines: [
+      { text: '', size: 5.0 },
+      { text: 'БУДЬ БДИТЕЛЕН', size: 1.0, font: 'condensed', fg: RED },
+      { text: 'BE VIGILANT.', size: 0.9, font: 'condensed' },
+      { text: 'LOOK UP.', size: 1.2, font: 'condensed', fg: RED },
+    ],
+  },
+  {
+    // A column of words on the left, the Premier standing tall on the right, his glass raised.
+    id: 'premier-plan',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#2f4a6b',
+    fg: CREAM,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.05, bottom: 0.05, left: 0.06, right: 0.42 },
+    art: [premier(0.44, 0.3, 0.56, 0.56, 2, '#121821', RED)],
+    lines: [
+      { text: 'ПЯТИЛЕТКУ —', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: 'В ЧЕТЫРЕ ГОДА', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: '', size: 0.4 },
+      { text: 'THE FIVE-', size: 0.75, font: 'condensed', align: 'left' },
+      { text: 'YEAR PLAN', size: 0.75, font: 'condensed', align: 'left' },
+      { text: 'IN FOUR', size: 0.75, font: 'condensed', align: 'left' },
+      { text: 'YEARS.', size: 0.75, font: 'condensed', align: 'left' },
+      { text: '', size: 1.4 },
+      { text: 'TEA BREAKS', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+      { text: 'IN FULL.', size: 0.75, font: 'condensed', fg: GOLD, align: 'left' },
+    ],
+  },
+  {
+    // A red band racing up across the sheet, the Premier left of it, small print at the foot.
+    id: 'premier-overtake',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#f2ead4',
+    fg: INK_DARK,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.04, bottom: 0.04, left: 0.06, right: 0.06 },
+    art: [{ kind: 'band', x: 0, y: 0.18, w: 1, h: 0.56, ink: RED }, { kind: 'oval', x: 0.04, y: 0.24, w: 0.56, h: 0.42, ink: GOLD }, premier(0.08, 0.26, 0.5, 0.39)],
+    lines: [
+      { text: 'ДОГНАТЬ И ПЕРЕГНАТЬ', size: 0.75, font: 'condensed', fg: RED },
+      { text: 'CATCH UP AND OVERTAKE.', size: 0.75, font: 'condensed' },
+      { text: '', size: 4.3 },
+      { text: 'Queue in single file.', size: 0.62, font: 'serif' },
+      { text: PREMIER.title, size: 0.5, font: 'sans' },
+    ],
+  },
+  {
+    // The English huge at the top, the Premier in a cream medallion, the Russian and the hours at the foot.
+    id: 'premier-ready',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#2c4a35',
+    fg: CREAM,
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    flight: true,
+    pad: { top: 0.04, bottom: 0.05, left: 0.06, right: 0.06 },
+    art: [{ kind: 'oval', x: 0.2, y: 0.33, w: 0.6, h: 0.38, ink: CREAM }, premier(0.25, 0.35, 0.5, 0.35, 0, INK_DARK, '#2c4a35')],
+    lines: [
+      { text: 'ALWAYS', size: 1.25, font: 'condensed' },
+      { text: 'READY.', size: 1.25, font: 'condensed', fg: GOLD },
+      { text: '', size: 3.5 },
+      { text: 'ВСЕГДА ГОТОВ', size: 0.85, font: 'condensed', fg: GOLD },
+      { text: '09.00 to 17.00. Closed for lunch.', size: 0.6, font: 'serif', bold: false },
+    ],
+  },
+  {
+    // The large portrait, hung from the College's parapet: read across the river.
+    id: 'premier-banner',
+    voice: 'garrison',
+    style: 'banner',
+    w: 7,
+    h: 10,
+    ppm: 34,
+    flight: true,
+    pad: { top: 0.06, bottom: 0.06, left: 0.1, right: 0.1 },
+    art: [{ kind: 'oval', x: 0.12, y: 0.07, w: 0.76, h: 0.56, ink: CREAM }, premier(0.17, 0.1, 0.66, 0.5)],
+    lines: [
+      { text: '', size: 6.2 },
+      { text: 'МИРУ — МИР', size: 1.5, font: 'condensed' },
+      { text: 'PEACE TO THE WORLD', size: 0.75, font: 'condensed' },
+      { text: PREMIER.title, size: 0.6, font: 'condensed' },
+    ],
+  },
+  {
+    // The column's own Order, cut to its facets.
+    id: 'order-column',
+    voice: 'garrison',
+    style: 'order',
+    w: 0.66,
+    h: 0.94,
+    ppm: 240,
+    lines: [
+      { text: 'ПРИКАЗ № 118', size: 1.2, font: 'sans' },
+      { text: 'THE POSTER COLUMN', size: 0.8, font: 'serif' },
+      { text: '1.  The column is a gift', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: '     to the town.', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: '2.  Bills are pasted by', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: '     the Section only.', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: '3.  Gulls will not perch', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: '     on the column.', size: 0.55, font: 'serif', bold: false, align: 'left' },
+      { text: 'For the Commandant:', size: 0.5, font: 'serif', bold: false },
+      { text: 'A. GRUSHKOV, Colonel', size: 0.5, font: 'serif', bold: false },
+    ],
+  },
+];
+
+// ------------------------------------------------------------------------------------------- the kiosks
+
+/** The newsagents' placards' new bills (src/render/period/furniture.ts HEADLINES adds them): under 40 characters. */
+export const KIOSK_HEADLINES = ['PREMIER’S PORTRAIT: MORE TO FOLLOW', 'QUEUE FOR NEWS LONGER THAN NEWS', 'CINEMA: SECOND QUEUE “A SUCCESS”'] as const;
+
+const NEWSPRINT = '#ece6d6';
+
+export const KIOSK: readonly Face[] = [
+  {
+    id: 'kiosk-sign',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#24406b',
+    fg: '#f2ead2',
+    w: 2.3,
+    h: 0.32,
+    ppm: 110,
+    flight: true,
+    lines: [{ text: 'ГАЗЕТЫ · ЖУРНАЛЫ', size: 1, font: 'condensed' }],
+  },
+  {
+    id: 'kiosk-plate',
+    voice: 'garrison',
+    style: 'notice',
+    w: 0.8,
+    h: 0.32,
+    ppm: 240,
+    lines: [
+      { text: 'NEWSPAPERS AND PERIODICALS', size: 1, font: 'sans' },
+      { text: 'English editions Thursdays, if passed.', size: 0.8, font: 'serif', bold: false },
+    ],
+  },
+  {
+    // The dailies, pegged in a row (titles in a plain face: no paper's masthead, emblem or layout).
+    id: 'kiosk-dailies',
+    voice: 'press',
+    style: 'window',
+    w: 1.7,
+    h: 0.42,
+    ppm: 260,
+    lines: [],
+    papers: [
+      { title: 'ПРАВДА', date: '17 июня 1967 г.', headline: 'МИРУ — МИР' },
+      { title: 'ИЗВЕСТИЯ', date: '17 июня 1967 г.', headline: 'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ' },
+      { title: 'ТРУД', date: '17 июня 1967 г.', headline: 'СЛАВА ТРУДУ' },
+      { title: 'КРАСНАЯ ЗВЕЗДА', date: '17 июня 1967 г.', headline: 'ВСЕГДА ГОТОВ', ink: '#8c1f16' },
+      { title: 'СОВЕТСКИЙ СПОРТ', date: '17 июня 1967 г.', headline: 'ДОГНАТЬ И ПЕРЕГНАТЬ', ink: '#24406b' },
+    ],
+  },
+  {
+    // The magazines on the shelf: covers with a picture, and the occupation's own papers.
+    id: 'kiosk-magazines',
+    voice: 'press',
+    style: 'window',
+    w: 1.7,
+    h: 0.42,
+    ppm: 260,
+    lines: [],
+    papers: [
+      { title: 'ОГОНЁК', date: 'ИЮНЬ 1967', cover: '#b8402a', pic: 'samovar' },
+      { title: 'ВЕСТНИК КОМЕНДАТУРЫ', date: '17 июня 1967 г.', headline: 'ЧАЙ' },
+      { title: 'КРОКОДИЛ', date: 'ИЮНЬ 1967', cover: '#3f7a4a', pic: 'gull' },
+      { title: 'БРАТСКАЯ ПОМОЩЬ', date: '17 июня 1967 г.', headline: 'МИР' },
+      { title: 'ОГОНЁК', date: 'ИЮНЬ 1967', cover: '#2f5d8a', pic: 'sun' },
+    ],
+  },
+  {
+    // The garrison's daily for Dartmouth, pinned up full size on the kiosk's side.
+    id: 'paper-bulletin',
+    voice: 'press',
+    style: 'poster',
+    bg: NEWSPRINT,
+    fg: '#151515',
+    w: 0.52,
+    h: 0.74,
+    ppm: 260,
+    pad: { top: 0.03, bottom: 0.04, left: 0.05, right: 0.05 },
+    art: [{ kind: 'print', x: 0.06, y: 0.79, w: 0.88, h: 0.16, ink: '#9c968a' }],
+    lines: [
+      { text: 'ВЕСТНИК КОМЕНДАТУРЫ', size: 0.8, font: 'serif' },
+      { text: 'THE KOMMANDATURA BULLETIN', size: 0.55, font: 'serif' },
+      { text: 'Dartmouth · Saturday 17 June 1967 · 1d.', size: 0.55, font: 'serif', bold: false },
+      { text: 'TEA RATION', size: 1.1, font: 'condensed' },
+      { text: 'UNCHANGED', size: 1.1, font: 'condensed' },
+      { text: 'Town takes the news calmly', size: 0.6, font: 'serif', bold: false },
+      { text: '', size: 1.1 },
+    ],
+  },
+  {
+    id: 'paper-fraternal',
+    voice: 'press',
+    style: 'poster',
+    bg: NEWSPRINT,
+    fg: '#151515',
+    w: 0.52,
+    h: 0.74,
+    ppm: 260,
+    pad: { top: 0.03, bottom: 0.04, left: 0.05, right: 0.05 },
+    art: [{ kind: 'print', x: 0.06, y: 0.79, w: 0.88, h: 0.16, ink: '#9c968a' }],
+    lines: [
+      { text: 'БРАТСКАЯ ПОМОЩЬ', size: 0.8, font: 'serif', fg: RED },
+      { text: 'THE FRATERNAL ASSISTANT', size: 0.55, font: 'serif' },
+      { text: 'Organ of the Kommandatura · 2d.', size: 0.55, font: 'serif', bold: false },
+      { text: 'GULL NUMBERS:', size: 1.1, font: 'condensed' },
+      { text: 'FIGURES TO FOLLOW', size: 0.9, font: 'condensed' },
+      { text: 'Section “confident”', size: 0.6, font: 'serif', bold: false },
+      { text: '', size: 1.1 },
+    ],
+  },
+  ...KIOSK_HEADLINES.map(
+    (h, i): Face => ({
+      id: `kiosk-placard-${i}`,
+      voice: 'trade',
+      style: 'poster',
+      bg: '#f2efe4',
+      fg: '#121212',
+      w: 0.46,
+      h: 0.66,
+      ppm: 240,
+      pad: { top: 0.03, bottom: 0.06, left: 0.06, right: 0.06 },
+      art: [{ kind: 'block', x: 0, y: 0, w: 1, h: 0.03 + (0.91 * 0.7) / (0.7 + placardWords(h).length), ink: '#121212' }],
+      lines: [{ text: 'LATEST NEWS', size: 0.7, font: 'serif', fg: '#f2efe4' }, ...placardWords(h).map((t) => ({ text: t, size: 1, font: 'condensed' as const }))],
+    }),
+  ),
+];
+
+/** A headline broken into short lines for a placard (about twelve letters a line). */
+function placardWords(h: string): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const w of h.split(' ')) {
+    const t = line ? `${line} ${w}` : w;
+    if (t.length > 12 && line) {
+      out.push(line);
+      line = w;
+    } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
 // ------------------------------------------------------------------------------------- British officialdom
 
 export const BRITISH: readonly Face[] = [
@@ -609,13 +1037,85 @@ export const TRADE: readonly Face[] = [
   { id: 'bike-plate', voice: 'trade', style: 'enamel', bg: '#f3f0e6', fg: '#21502f', w: 0.5, h: 0.14, ppm: 300, lines: [{ text: 'FAMILY BAKER', size: 1, font: 'serif' }] },
 ];
 
-/** The Cinema's bills: invented films (no real film, studio or star). */
+/**
+ * The Cinema's week: the Kommandatura Film Section's picture, a parody of the year's spy film with everything
+ * invented (its hero a forms inspector with a rubber stamp and a thermos), and two invented British films as the
+ * supporting programme and next week's. No real film, title, studio, star, character, song or tag line.
+ */
+const SHOWING: Face = {
+  // The bill in the frame by the door: the small print is where the jokes are.
+  id: 'film-twice',
+  voice: 'kino',
+  style: 'film',
+  bg: '#efe3c4',
+  fg: '#1d1d1d',
+  w: 0.75,
+  h: 1.0,
+  ppm: 350,
+  pad: { top: 0.05, bottom: 0.05, left: 0.07, right: 0.07 },
+  art: [
+    { kind: 'sun', x: 0.04, y: 0.41, w: 0.92, h: 0.21, ink: '#e0a24a' },
+    { kind: 'samovar', x: 0.66, y: 0.46, w: 0.22, h: 0.155, ink: '#7d1a12' },
+    { kind: 'inspector', x: 0.22, y: 0.415, w: 0.4, h: 0.205, ink: '#1d1d1d' },
+  ],
+  lines: [
+    { text: 'NOW SHOWING · ALL WEEK', size: 0.42, font: 'sans' },
+    { text: 'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ', size: 0.48, font: 'condensed', fg: '#a3261b' },
+    { text: 'YOU ONLY', size: 0.8, font: 'condensed' },
+    { text: 'QUEUE TWICE', size: 1.0, font: 'condensed', fg: '#a3261b' },
+    { text: '', size: 1.55 },
+    { text: 'He stamps. He files. He waits.', size: 0.4, font: 'serif' },
+    { text: `with ${INSPECTOR}`, size: 0.34, font: 'serif', bold: false },
+    { text: 'and THE THERMOS as itself', size: 0.34, font: 'serif', bold: false },
+    { text: 'A Kommandatura Film Section picture', size: 0.355, font: 'serif', bold: false },
+    { text: 'In SEPIACOLOUR · Certificate A', size: 0.355, font: 'serif', bold: false },
+    { text: '3 hrs 10 mins, with an interval for tea', size: 0.355, font: 'serif', bold: false },
+    { text: 'By permission of the Kommandatura', size: 0.355, font: 'serif', bold: false },
+  ],
+};
+
 export const FILMS: readonly Face[] = [
-  { id: 'film-tea', voice: 'cinema', style: 'film', bg: '#e9b93a', fg: '#1d1d1d', w: 0.75, h: 1.0, ppm: 260, lines: [{ text: 'NOW SHOWING', size: 0.5, font: 'sans' }, { text: 'TEA FOR', size: 1.2, font: 'condensed', fg: '#a3261b' }, { text: 'FORTY', size: 1.6, font: 'condensed', fg: '#a3261b' }, { text: 'A comedy of rations', size: 0.5, font: 'serif', bold: false }, { text: 'U', size: 0.8, font: 'sans' }] },
-  { id: 'film-carbon', voice: 'cinema', style: 'film', bg: '#1b2433', fg: '#f2e9d2', w: 0.75, h: 1.0, ppm: 260, lines: [{ text: 'ALSO', size: 0.5, font: 'sans' }, { text: 'THE THIRD', size: 1.1, font: 'condensed', fg: '#e8c25a' }, { text: 'CARBON', size: 1.6, font: 'condensed', fg: '#e8c25a' }, { text: 'Somebody filed it.', size: 0.5, font: 'serif', bold: false }, { text: 'A', size: 0.8, font: 'sans' }] },
+  SHOWING,
+  {
+    // Over the entrance, read from low flight.
+    id: 'cinema-hoarding',
+    voice: 'kino',
+    style: 'film',
+    bg: '#efe3c4',
+    fg: '#1d1d1d',
+    w: 6.4,
+    h: 2.6,
+    ppm: 56,
+    flight: true,
+    pad: { top: 0.08, bottom: 0.08, left: 0.4, right: 0.04 },
+    art: [
+      { kind: 'sun', x: 0.02, y: 0.06, w: 0.38, h: 0.88, ink: '#e0a24a' },
+      { kind: 'inspector', x: 0.07, y: 0.08, w: 0.28, h: 0.86, ink: '#1d1d1d' },
+    ],
+    lines: [
+      { text: 'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ', size: 0.6, font: 'condensed', fg: '#a3261b' },
+      { text: 'YOU ONLY', size: 1, font: 'condensed' },
+      { text: 'QUEUE TWICE', size: 1, font: 'condensed', fg: '#a3261b' },
+      { text: 'HE STAMPS. HE FILES. HE WAITS.', size: 0.6, font: 'condensed' },
+      { text: 'IN SEPIACOLOUR · CERTIFICATE A', size: 0.45, font: 'condensed' },
+    ],
+  },
+  {
+    // The column's copy of the bill has a slip pasted across its top.
+    id: 'slip-now',
+    voice: 'cinema',
+    style: 'poster',
+    bg: '#a3261b',
+    fg: '#f4efe0',
+    w: 0.62,
+    h: 0.12,
+    ppm: 300,
+    lines: [{ text: 'NOW SHOWING · THE CINEMA', size: 1, font: 'condensed' }],
+  },
+  { id: 'film-carbon', voice: 'cinema', style: 'film', bg: '#1b2433', fg: '#f2e9d2', w: 0.75, h: 1.0, ppm: 260, lines: [{ text: 'SUPPORTING PROGRAMME', size: 0.5, font: 'sans' }, { text: 'THE THIRD', size: 1.1, font: 'condensed', fg: '#e8c25a' }, { text: 'CARBON', size: 1.6, font: 'condensed', fg: '#e8c25a' }, { text: 'Somebody filed it.', size: 0.5, font: 'serif', bold: false }, { text: 'A', size: 0.8, font: 'sans' }] },
   { id: 'film-ferry', voice: 'cinema', style: 'film', bg: '#2a5d58', fg: '#f4efe0', w: 0.75, h: 1.0, ppm: 260, lines: [{ text: 'NEXT WEEK', size: 0.5, font: 'sans' }, { text: 'NIGHT', size: 1.3, font: 'condensed' }, { text: 'FERRY', size: 1.5, font: 'condensed' }, { text: 'The last crossing is at 10.45', size: 0.45, font: 'serif', bold: false }, { text: 'A', size: 0.8, font: 'sans' }] },
   { id: 'cinema-name', voice: 'cinema', style: 'borough', w: 4.4, h: 0.7, ppm: 120, flight: true, lines: [{ text: 'THE CINEMA', size: 1, font: 'serif' }] },
-  { id: 'cinema-times', voice: 'cinema', style: 'notice', w: 0.9, h: 0.5, ppm: 260, lines: [{ text: 'CONTINUOUS FROM 2 P.M.', size: 0.9, font: 'sans' }, { text: 'Stalls 2/6  Circle 3/6', size: 0.7, font: 'sans', bold: false }] },
+  { id: 'cinema-times', voice: 'cinema', style: 'notice', w: 0.9, h: 0.5, ppm: 260, lines: [{ text: 'CONTINUOUS FROM 2 P.M.', size: 0.8, font: 'sans' }, { text: 'Stalls 2/6  Circle 3/6', size: 0.65, font: 'sans', bold: false }, { text: 'Second queue for the Circle.', size: 0.55, font: 'sans', bold: false }] },
 ];
 
 // --------------------------------------------------------------------------------------------- from the air
@@ -636,7 +1136,7 @@ export const ROOF: Face = {
 };
 
 /** Every face, once. */
-export const FACES: readonly Face[] = [...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...BRITISH, ...TRADE, ...FILMS, ROOF];
+export const FACES: readonly Face[] = [...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...PREMIER_POSTERS, ...KIOSK, ...BRITISH, ...TRADE, ...FILMS, ROOF];
 
 export const faceById = (id: string): Face => {
   const f = FACES.find((x) => x.id === id);
