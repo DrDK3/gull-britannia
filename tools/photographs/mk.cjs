@@ -15,7 +15,7 @@ Object.assign(window.S, {
  ready(id) { const g = window.__gull.game; g.frozen = false; g.messages.hold = false; g.startOperation(id); return id; },
  fly() { const g = window.__gull.game; g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return S.hud(); },
  meet(key, back, dh) { const g = window.__gull.game; const p = key ? g.photographer.cast.find((c) => c.id.endsWith(':' + key)) : g.photographer.cast[0]; const at = p.shot.at; const dx = p.shot.eye.e - at.e, dn = p.shot.eye.n - at.n; const L = Math.hypot(dx, dn) || 1; S.air(at.e + dx / L * (back ?? 25), at.n + dn / L * (back ?? 25), dh ?? 10, at.e, at.n, -0.3); return p.id; },
- prints() { const g = window.__gull.game; return { prints: g.state.prints.map((p) => [p.id, p.caption, p.url ? Math.round(p.url.length * 0.75 / 1024) + ' KB' : 'none']), log: g.printLog.map((l) => [l.id, Math.round(l.ms) + ' ms', Math.round(l.developMs) + ' ms dev', l.calls + ' calls', l.triangles + ' tris', l.during]), on: g.state.print?.id, queue: g.showQueue.map((p) => p.id), toTake: g.toTake.map((p) => p.id), noticers: g.state.hud.noticers.length, stamp: !!g.state.msg.stamp, gateFrames: g.gateFrames }; },
+ prints() { const g = window.__gull.game; return { prints: g.state.prints.map((p) => [p.id, p.caption, p.url ? Math.round(p.url.length * 0.75 / 1024) + ' KB' : 'none']), log: g.printLog.map((l) => [l.id, Math.round(l.ms) + ' ms', Math.round(l.waitMs) + ' ms back, ' + l.frames + ' frames', Math.round(l.developMs) + ' ms dev', l.calls + ' calls', l.triangles + ' tris', l.during]), on: g.state.print?.id, queue: g.showQueue.map((p) => p.id), toTake: g.toTake.map((p) => p.id), noticers: g.state.hud.noticers.length, stamp: !!g.state.msg.stamp, gateFrames: g.gateFrames }; },
  end(outcome) { const g = window.__gull.game; const m = g.mission; g.frozen = true; if (outcome === 'compromised') m.compromise(0.1); else m.completeMission(0.1); for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60); g.frozen = false; return g.state.screen; },
  click(text) { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(text) && !x.disabled); if (!b) return 'no button ' + text; b.click(); return text; },
  wall() { const g = window.__gull.game; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#555;display:flex;flex-wrap:wrap;gap:8px;padding:8px;overflow:auto'; for (const p of g.state.prints) { const f = document.createElement('figure'); f.style.cssText = 'margin:0;background:#fbf7ec;padding:6px;font:13px monospace;width:300px'; f.innerHTML = '<img style="width:100%;display:block" src="' + p.url + '"><figcaption>' + p.caption + '</figcaption>'; d.appendChild(f); } document.body.appendChild(d); return g.state.prints.length; },
@@ -35,7 +35,7 @@ write('first', [
 
 // What a print costs, against an ordinary frame, at the Ready gate (the cast's three), with the parts of a print.
 const FRAME = `(() => { const g = window.__gull.game; const t = []; for (let i = 0; i < 3; i++) { const a = performance.now(); g.renderFrame(0); g.view.renderer.getContext().finish(); t.push(Math.round(performance.now() - a)); } return { frame: t, calls: g.view.renderer.info.render.calls, tris: g.view.renderer.info.render.triangles }; })()`;
-const AGAIN = `(() => { const g = window.__gull.game; const out = []; for (const p of g.photographer.cast) { const a = performance.now(); const r = g.view.takePrint(p.shot, [g.model.root]); g.view.renderer.getContext().finish(); out.push([p.id, Math.round(performance.now() - a) + ' ms', r.calls + ' calls', r.triangles + ' tris']); } return out; })()`;
+const AGAIN = `(() => { const g = window.__gull.game; const out = []; for (const p of g.photographer.cast) { const a = performance.now(); const r = g.view.takePrint(p.shot, [g.model.root]); const b = performance.now(); g.view.renderer.getContext().finish(); const px = r.poll(); out.push([p.id, Math.round(r.ms) + ' ms to draw', Math.round(performance.now() - b) + ' ms for the card', px ? 'read' : 'not read', r.calls + ' calls', r.triangles + ' tris']); if (!px) r.drop(); } return out; })()`;
 write('cost', [{ eval: "S.ready('m1')", wait: 25000 }, { eval: 'S.prints()' }, { eval: FRAME }, { eval: FRAME }, { eval: AGAIN }, { eval: AGAIN }]);
 
 // Every file: the cast's prints taken at the gate, the first of them on screen in play, the end sheets (complete) with
@@ -44,7 +44,7 @@ const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
 const files = [];
 for (const id of FILES) {
   files.push({ eval: `S.ready('${id}')`, wait: 30000, shot: id === 'm1' ? `${id}_ready` : undefined });
-  files.push({ eval: 'S.fly() && S.meet()', wait: 2500 });
+  files.push({ eval: 'S.fly() && S.meet()', wait: 30000 });
   files.push({ eval: 'S.prints()', wait: 500, shot: `${id}_print_in_play` });
   files.push({ eval: "S.end('complete')", wait: 15000, shot: `${id}_intercept` });
   files.push({ eval: "S.click('On to the debrief')", wait: 4000, shot: `${id}_debrief` });

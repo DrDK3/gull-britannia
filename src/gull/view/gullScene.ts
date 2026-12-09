@@ -63,6 +63,22 @@ export const PRINT_W = 480;
 /** The haze of a summer evening, towards the sun's side. */
 const HAZE_EVENING = new THREE.Color(0.98, 0.72, 0.5);
 
+/**
+ * A print on its way back from the graphics card (GullScene.takePrint). The drawing is copied into a buffer of its own
+ * and fenced, so nothing waits for it: `poll()` gives the pixels (bottom row first) once the card has finished, and
+ * undefined until then. `ms` is what drawing it cost this frame; `calls` and `triangles` are the print's own.
+ */
+export interface PrintPending {
+  w: number;
+  h: number;
+  ms: number;
+  calls: number;
+  triangles: number;
+  poll(): Uint8Array | undefined;
+  /** Let it go unread (the file closed, or the context was lost). */
+  drop(): void;
+}
+
 /** What the scene shows of the gull this frame (interpolated by the caller). */
 export interface GullPose {
   e: number;
@@ -704,7 +720,7 @@ export class GullScene {
    * build every program again without tone mapping: a long pause). `hide` is left out of it (the gull, the marks drawn
    * for the player). The water's mirror and the sun's shadows are drawn for this view. Undefined with no context.
    */
-  takePrint(shot: { eye: { e: number; n: number; h: number }; at: { e: number; n: number; h: number }; fov: number }, hide: readonly THREE.Object3D[] = []): { pixels: Uint8Array; w: number; h: number; ms: number; calls: number; triangles: number } | undefined {
+  takePrint(shot: { eye: { e: number; n: number; h: number }; at: { e: number; n: number; h: number }; fov: number }, hide: readonly THREE.Object3D[] = []): PrintPending | undefined {
     if (this.lost) return undefined;
     const r = this.renderer;
     const t0 = performance.now();
@@ -744,9 +760,16 @@ export class GullScene {
     r.render(this.scene, cam);
     const calls = r.info.render.calls;
     const triangles = r.info.render.triangles;
-    const pixels = new Uint8Array(w * h * 4);
-    const gl = r.getContext();
-    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    // Read it back without waiting: into a pixel buffer, behind a fence (WebGL 2). A plain readPixels here would hold
+    // the frame until the card had drawn everything queued before it (seconds on a software renderer).
+    const gl = r.getContext() as WebGL2RenderingContext;
+    const pbo = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, w * h * 4, gl.STREAM_READ);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    let sync: WebGLSync | null = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
     r.setScissorTest(false);
     r.setViewport(0, 0, full.x, full.y);
     cam.position.copy(was.p);
@@ -759,7 +782,23 @@ export class GullScene {
     for (const o of hidden) o.visible = true;
     // The town, the sun and the water follow the camera again with the next frame's drawing.
     if (this.dart && this.lastDart) this.dart.update(this.lastDart);
-    return { pixels, w, h, ms: performance.now() - t0, calls, triangles };
+    const drop = () => {
+      if (sync) gl.deleteSync(sync);
+      gl.deleteBuffer(pbo);
+      sync = null;
+    };
+    const poll = (): Uint8Array | undefined => {
+      if (!sync || this.lost) return undefined;
+      const st = gl.clientWaitSync(sync, 0, 0);
+      if (st !== gl.ALREADY_SIGNALED && st !== gl.CONDITION_SATISFIED) return undefined;
+      const pixels = new Uint8Array(w * h * 4);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      drop();
+      return pixels;
+    };
+    return { w, h, ms: performance.now() - t0, calls, triangles, poll, drop };
   }
 
   private moonPath?: THREE.Mesh | null;
