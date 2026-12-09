@@ -11,7 +11,7 @@ const helper = `const g = window.__gull.game; window.S = { g,
  hide() { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; },
  open(id, wind) { g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; },
  // The gull standing at (e, n) (on the ground, a deck, the mud: the highest surface within 0.3 m), facing (te, tn).
- stand(e, n, te, tn, cam, up) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel) + (up || 0); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera(cam); S.run(30); g.frozen = false; return { h: +h.toFixed(2), mode: m.gull.mode, gh: +m.gull.pos.h.toFixed(2) }; },
+ stand(e, n, te, tn, cam, up) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel) + (up || 0); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera(cam); S.run(30); g.frozen = !!S.hold; return { h: +h.toFixed(2), mode: m.gull.mode, gh: +m.gull.pos.h.toFixed(2) }; },
  // On a perch, by id, facing (te, tn) if given.
  perch(id, cam, te, tn) { g.frozen = true; const m = g.mission; const p = m.perches.find((q) => q.id === id); if (!p) return m.perches.map((q) => q.id); const yaw = te === undefined ? 0 : Math.atan2(te - p.pos.e, tn - p.pos.n); m.gull.spawn({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 0.3 }, yaw, -0.1); S.run(40); g.setCamera(cam); S.run(30); g.frozen = false; return [p.id, p.pos.e, p.pos.n, p.pos.h].map((x) => (typeof x === 'number' ? +x.toFixed(1) : x)); },
  air(e, n, dh, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return { h: +h.toFixed(1) }; },
@@ -62,6 +62,17 @@ const files = {
     { eval: "S.open('m3'); S.hide()" },
     ...both('v12_m3_mud', "S.stand(-318, 384, -335, 395, 'CAM')"),
     ...both('v13_m3_steps', "S.perch('steps', 'CAM', -320, 385)"),
+  ],
+  // Held still (the game stays frozen through the wait, so the gull cannot wander off): a flower bed underfoot in the
+  // gardens, and townspeople a few metres off in File 2's crowd.
+  g: [
+    { eval: helper },
+    free,
+    { eval: 'S.hold = true; 1' },
+    ...both('v15_bed_held', "S.stand(-292, 470, -310, 490, 'CAM')"),
+    { eval: "S.open('m2'); S.hide(); S.g.mission.setParade(330, -1); S.run(5); 1" },
+    ...both('v16_crowd_near', "S.stand(-291.7, 309.5, -291, 300, 'CAM')"),
+    ...both('v17_crowd_nearer', "S.stand(-291.6, 307.5, -291, 300, 'CAM')"),
   ],
   // File 1: the Dorothy May's wheelhouse; the air views at 20, 40 and 60 m over the Boat Float.
   f: [
