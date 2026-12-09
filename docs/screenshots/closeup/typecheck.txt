@@ -1,0 +1,5 @@
+
+> gull-britannia@3.0.0 typecheck
+> tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.game.json
+
+exit 0

@@ -245,7 +245,7 @@ function openBoat(kit: Kit, h: Hull, L: number, beam: number, i: number, punt: b
 }
 
 /** A small boat lying in the basin: an open dinghy or tender, a punt, a launch under a cover, or a cuddy launch. */
-function smallBoat(i: number): THREE.Group {
+export function smallBoat(i: number): THREE.Group {
   // Gull Britannia: wooden boats of 1967, round-bilged and painted or varnished, with the lands of clinker planking
   // on the dinghies and launches, canvas covers, a varnished cuddy (no glass-fibre, no blue covers).
   const spec = SMALL_BOATS[i % SMALL_BOATS.length]!;

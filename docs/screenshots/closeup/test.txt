@@ -1,0 +1,17 @@
+
+> gull-britannia@3.0.0 test
+> vitest run
+
+
+ RUN  v5.0.4 /home/user/gull-britannia/.claude/worktrees/agent-adf6cb485a59272f3
+
+
+ Test Files  87 passed (87)
+      Tests  803 passed (803)
+   Start at  04:17:43
+   Duration  80.65s (tests 83%, import 14%, transform 3%)
+
+    Isolate  87 workers spawned · ~185ms startup each (spawn + environment, per file)
+             at least ~5.18s faster with isolate: false — reuses workers across files instead of one per file
+
+exit 0
