@@ -417,15 +417,60 @@ function wing(b: Builder, ringEN: readonly (readonly [number, number])[]): void 
     }
     b.poly('slate', inner.map(([x, y]) => F.P(x, y, W.top)), UP);
   } else b.poly('slate', ring.map(([x, y]) => F.P(x, y, W.eaves)), UP);
-  // The square lantern on the roof beside the main block (owner's photographs: white, a small hipped cap).
-  const lx = 6.6;
-  const ly = 15.6;
-  b.wall('render', lx - 0.9, ly - 0.9, lx + 0.9, ly - 0.9, W.eaves, 12.0, 0, -1);
-  b.wall('render', lx + 0.9, ly - 0.9, lx + 0.9, ly + 0.9, W.eaves, 12.0, 1, 0);
-  b.wall('render', lx + 0.9, ly + 0.9, lx - 0.9, ly + 0.9, W.eaves, 12.0, 0, 1);
-  b.wall('render', lx - 0.9, ly + 0.9, lx - 0.9, ly - 0.9, W.eaves, 12.0, -1, 0);
-  for (const [ox, oy] of [[-1, 0], [0, 1], [1, 0], [0, -1]] as const) windowAt(b, lx + ox * 0.9, ly + oy * 0.9, ox, oy, 0.6, 10.7, 11.6, 'none');
-  roof(b, { x0: lx - 0.9, x1: lx + 0.9, y0: ly - 0.9, y1: ly + 0.9, axis: 'x', eaves: 12.0, slope: 0.55, lo: 'hip', hi: 'hip', wallKey: 'render', o: 0.25, key: 'slate' });
+  // Gull Britannia (agent landmarks2): the tower on the north side (BLB 1146644: "a tower on its north side carrying a
+  // clock face and a louvred bell-stage"), where the owner's photographs showed today's small square lantern: rendered,
+  // rising from the wing's roof past the main block's eaves, a clock face to the river, a cornice, a louvred bell stage
+  // with round-arched openings on each face, a bracketed cornice and a low pyramid roof with a finial. Its size and
+  // heights are estimates (E, docs/1967/landmarks2.md).
+  clockTower(b, 6.6, 15.6);
+}
+
+/** The Royal Dart's clock tower (frame x, y of its centre): see wing(). Levels m ODN (E). */
+export const RD_TOWER = { half: 1.45, shaft: 15.6, bell0: 16.0, bell1: 18.3, cornice: 18.6, top: 20.0 } as const;
+
+function clockTower(b: Builder, lx: number, ly: number): void {
+  const T = RD_TOWER;
+  const h = T.half;
+  const sides = [[-1, 0], [0, 1], [1, 0], [0, -1]] as const;
+  // The shaft, from the wing's eaves, and quoins at its corners.
+  b.wall('render', lx - h, ly - h, lx + h, ly - h, RD_WING.eaves - 0.3, T.bell1, 0, -1);
+  b.wall('render', lx + h, ly - h, lx + h, ly + h, RD_WING.eaves - 0.3, T.bell1, 1, 0);
+  b.wall('render', lx + h, ly + h, lx - h, ly + h, RD_WING.eaves - 0.3, T.bell1, 0, 1);
+  b.wall('render', lx - h, ly + h, lx - h, ly - h, RD_WING.eaves - 0.3, T.bell1, -1, 0);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) b.box('trim', lx + sx * (h - 0.12), ly + sy * (h - 0.12), RD_WING.eaves, 0.3, 0.3, T.bell1 - RD_WING.eaves);
+  // A string course under the clock, a cornice over the shaft, a moulded one over the bell stage on its brackets.
+  b.box('trim', lx, ly, 12.4, 2 * h + 0.16, 2 * h + 0.16, 0.18);
+  b.box('trim', lx, ly, T.shaft, 2 * h + 0.3, 2 * h + 0.3, 0.4);
+  b.box('trim', lx, ly, T.bell1, 2 * h + 0.5, 2 * h + 0.5, 0.3);
+  for (const [ox, oy] of sides)
+    for (const t of [-0.9, -0.3, 0.3, 0.9]) b.box('trim', lx + ox * (h + 0.12) - oy * t, ly + oy * (h + 0.12) + ox * t, T.bell1 - 0.28, ox ? 0.24 : 0.14, oy ? 0.24 : 0.14, 0.28);
+  // The clock: a white dial in a dark ring, hours and hands, on the river face (x falls towards the river).
+  const cy = 14.2;
+  // A plate's own +z turned to face out along the frame direction (x, y).
+  const facing = (x: number, y: number) => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.f.dir(x, y).normalize());
+  const face = (r: number, dz: number, roll = 0) =>
+    new THREE.Matrix4().compose(b.f.P(lx - h - dz, ly, cy), facing(-1, 0).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), roll)), new THREE.Vector3(r, r, 1));
+  b.add('navy', new THREE.CircleGeometry(1, 24), face(0.95, 0.03));
+  b.add('trim', new THREE.CircleGeometry(1, 24), face(0.84, 0.05));
+  for (let k = 0; k < 12; k++) b.add('navy', new THREE.PlaneGeometry(0.05, 0.16).translate(0, 0.66, 0), face(1, 0.06, (k * Math.PI) / 6));
+  b.add('navy', new THREE.PlaneGeometry(0.07, 0.45).translate(0, 0.2, 0), face(1, 0.07, 1.05));
+  b.add('navy', new THREE.PlaneGeometry(0.05, 0.62).translate(0, 0.28, 0), face(1, 0.07, -0.52));
+  // The bell stage: a round-arched opening on each face, dark, with louvres.
+  for (const [ox, oy] of sides) {
+    const cx = lx + ox * (h + 0.03);
+    const cyy = ly + oy * (h + 0.03);
+    windowAt(b, cx, cyy, ox, oy, 1.05, T.bell0 + 0.3, T.bell1 - 0.75, 'none');
+    const arch = new THREE.CircleGeometry(0.62, 10, 0, Math.PI);
+    const yaw = facing(ox, oy);
+    b.add('glass', arch, new THREE.Matrix4().compose(b.f.P(cx + ox * 0.03, cyy + oy * 0.03, T.bell1 - 0.75), yaw, new THREE.Vector3(1, 1, 1)));
+    for (let k = 1; k < 6; k++) {
+      const z = T.bell0 + 0.3 + ((T.bell1 - 0.75 - T.bell0 - 0.3) * k) / 6;
+      b.beam('steel', cx - oy * 0.5 + ox * 0.07, cyy + ox * 0.5 + oy * 0.07, cx + oy * 0.5 + ox * 0.07, cyy - ox * 0.5 + oy * 0.07, 0.04, z - 0.03, z + 0.03);
+    }
+  }
+  // The low pyramid roof over deep eaves, and a finial.
+  roof(b, { x0: lx - h, x1: lx + h, y0: ly - h, y1: ly + h, axis: 'x', eaves: T.cornice, slope: 0.6, lo: 'hip', hi: 'hip', wallKey: 'render', o: 0.45, key: 'slate' });
+  b.box('lead', lx, ly, T.cornice + h * 0.6 + 0.05, 0.14, 0.14, 0.9);
 }
 
 export interface RoyalDart {

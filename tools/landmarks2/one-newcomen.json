@@ -1,0 +1,115 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n hide() { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; },\n open(id, wind) { g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; },\n spot(id) { const m = g.mission; const s = m.survey.stations.find((x) => x.id === id); return m.survey.at(s); },\n // Standing on station id, facing the bearing brg (deg), chase camera.\n stand(id, brg) { g.frozen = true; const m = g.mission; const p = S.spot(id); const yaw = brg * Math.PI / 180; m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, yaw, -0.1); S.run(50); g.setCamera('chase'); S.run(30); return { id, e: +m.gull.pos.e.toFixed(1), n: +m.gull.pos.n.toFixed(1), h: +m.gull.pos.h.toFixed(1), at: +p.h.toFixed(1), mode: m.gull.mode, fixed: m.survey.count }; },\n // In the air dist m from the station, on the bearing from (deg), up m above it, looking at it.\n air(id, from, dist, up) { g.frozen = true; const m = g.mission; const p = S.spot(id); const a = from * Math.PI / 180; const e = p.e + Math.sin(a) * dist; const n = p.n + Math.cos(a) * dist; const yaw = Math.atan2(p.e - e, p.n - n); const h = p.h + up; const pitch = -Math.atan2(up, dist) * 0.6; m.gull.spawn({ e, n, h }, yaw, pitch); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 0.01 * Math.sin(yaw), n: 0.01 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(2); m.gull.pos.e = e; m.gull.pos.n = n; m.gull.pos.h = h; S.run(1); return { id, e: +e.toFixed(1), n: +n.toFixed(1), h: +h.toFixed(1) }; },\n // In the air at (e, n, h) looking at (te, tn).\n at(e, n, h, te, tn) { g.frozen = true; const m = g.mission; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h }, yaw, -0.08); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(2); m.gull.pos.e = e; m.gull.pos.n = n; m.gull.pos.h = h; S.run(1); return { e, n, h }; },\n}; 'ok'"
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+  "wait": 5000
+ },
+ {
+  "eval": "(() => { S.g.begin('keys'); S.g.frozen = true; S.hide(); S.run(30); return S.g.mission.survey.total; })()",
+  "wait": 1000
+ },
+ {
+  "eval": "S.air(\"newcomen\", 90, 50, 14)",
+  "wait": 7000,
+  "shot": "newcomen_a"
+ },
+ {
+  "eval": "S.stand(\"newcomen\", 270)",
+  "wait": 7000,
+  "shot": "newcomen_s"
+ }
+]
