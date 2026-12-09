@@ -5,8 +5,8 @@
  *  - Red banners on masts along both sides of the road, each with a gold star and a gold bar (no lettering: nothing to
  *    misspell, and the stand's own banners say enough);
  *  - strings of bunting across the road, red, gold and white;
- *  - two tall flagstaffs by the stand: the garrison's red flag with its star, and the borough's, quartered blue and gold
- *    (no arms: an invented flag, not Dartmouth's);
+ *  - two tall flagstaffs by the stand: the garrison's red flag with its star, and the borough's, quartered blue and white
+ *    (no arms: an invented flag, not Dartmouth's, and not any country's);
  *  - the rope on posts the town stands behind (src/render/period/crowd.ts OCCASION_M2), a runner of carpet on the deck,
  *    a gold fringe on the stand's skirt, a rug and three chairs for the borough's worthies.
  *
@@ -168,9 +168,11 @@ export class ParadeDressing {
         rect(p, RED, 0, 0, 1, 1, 10, 5);
         star(p, 0.2, 0.3, 0.55);
       } else {
+        // Blue and white, not blue and gold (lead): beside a red flag with a star, blue and gold reads as a real
+        // country's colours, and this file has no quarrel with any country.
         rect(p, BLUE, 0, 0, 0.5, 0.5, 5, 3);
-        rect(p, GOLD, 0.5, 0, 1, 0.5, 5, 3);
-        rect(p, GOLD, 0, 0.5, 0.5, 1, 5, 2);
+        rect(p, WHITE, 0.5, 0, 1, 0.5, 5, 3);
+        rect(p, WHITE, 0, 0.5, 0.5, 1, 5, 2);
         rect(p, BLUE, 0.5, 0.5, 1, 1, 5, 2);
       }
     });
