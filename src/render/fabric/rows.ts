@@ -1,0 +1,130 @@
+/**
+ * Houses in a row share their storey lines (owner, 9 Dec 2026: windows "misaligned across a row of buildings").
+ *
+ * Each building counts its storeys from its own datum (src/render/fabric/streetFit.ts: its street's pavement, or its
+ * base where it has no street) at its own storey height (the data's floor count). Two houses side by side on one front
+ * therefore had sills and string courses out by a part of a storey where nothing in the ground explained it.
+ *
+ * As the town is built, each ordinary building's fronts are kept here. A building whose front goes straight on from a
+ * neighbour's already built takes the neighbour's storey height (when within MAX_STOREY_FIX of its own) and the
+ * neighbour's datum moved by the difference in the ground along the two fronts (when within MAX_DATUM_FIX of its own):
+ * on a level street their storey lines are one line; where the street rises, the next house's floors rise with it.
+ * Only what is drawn changes (no height, no roof, no collision): the windows, doors and courses.
+ *
+ * Pure: used by src/render/dart.ts, measured by tests/fabric/facadeAudit.test.ts.
+ */
+
+/** A datum is moved by at most this to line up with a neighbour's (m): more is a house that truly stands apart. */
+export const MAX_DATUM_FIX = 0.9;
+/** A storey height is changed by at most this to match a neighbour's (m). */
+export const MAX_STOREY_FIX = 0.5;
+/** Storey lines this far out of line (m) still read as one line from the street. */
+export const ROW_SLACK = 0.28;
+/** Ends this close (m), edges turning less than this (degrees), are one front. */
+const TOUCH_M = 0.15;
+const TURN_DEG = 8;
+
+interface Front {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  ue: number;
+  un: number;
+  len: number;
+  /** Datum and storey height of its building (m), the ground in front of it (m ODN, mean of its two ends). */
+  datum: number;
+  storey: number;
+  ground: number;
+}
+
+export interface RowEdge {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  /** The ground it faces (m ODN, mean of its two ends). */
+  ground: number;
+  /** The building's main street front. */
+  main: boolean;
+}
+
+/**
+ * How many rows of sash windows a front shows (src/render/fabric/facade.ts, "openings", in its 2.8 m storey units):
+ * a row's sill 0.4 m clear of the ground (0.17 of a storey up), its head (0.85 of a storey, 0.72 on the top floor)
+ * 0.25 m under the eaves. `ground` and `eaves` in m ODN, `datum` and `storey` in m.
+ */
+export function windowRows(ground: number, datum: number, storey: number, eaves: number): number {
+  const S = 2.8;
+  const k = S / storey;
+  const z = (eaves - datum) * k;
+  const g = (ground - datum) * k;
+  const top = Math.floor((z - 0.25) / S - 0.72);
+  const bottom = Math.max(0, Math.ceil((g + 0.4) / S - 0.17));
+  return Math.max(0, top - bottom + 1);
+}
+
+export class Rows {
+  private readonly grid = new Map<string, Front[]>();
+
+  private static key(x: number, y: number): string {
+    return `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
+  }
+
+  private near(p: readonly [number, number]): Front[] {
+    const out: Front[] = [];
+    const x = Math.floor(p[0] / 4);
+    const y = Math.floor(p[1] / 4);
+    for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) out.push(...(this.grid.get(`${i},${j}`) ?? []));
+    return out;
+  }
+
+  /**
+   * The datum and storey height a building should be drawn with, given its own and its windowed edges: those of the
+   * first neighbour whose front its own goes straight on from (its main front's neighbour first), else its own.
+   */
+  align(edges: readonly RowEdge[], datum: number, storey: number, eaves: number): { datum: number; storey: number } {
+    const cosT = Math.cos((TURN_DEG * Math.PI) / 180);
+    const maxDatum = eaves - 2.4;
+    // A change that would cost any front a row of windows (the top row's head pushed over the eaves, the bottom
+    // row's sill into the ground) is not made: a front with fewer windows reads worse than one a little out of line.
+    const keeps = (d: number, s: number) => edges.every((e) => windowRows(e.ground, d, s, eaves) >= windowRows(e.ground, datum, storey, eaves));
+    const order = [...edges].sort((x, y) => Number(y.main) - Number(x.main) || Math.hypot(y.b[0] - y.a[0], y.b[1] - y.a[1]) - Math.hypot(x.b[0] - x.a[0], x.b[1] - x.a[1]));
+    for (const e of order) {
+      const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      if (len < 1.5) continue;
+      const ue = (e.b[0] - e.a[0]) / len;
+      const un = (e.b[1] - e.a[1]) / len;
+      for (const p of [e.a, e.b]) {
+        for (const f of this.near(p)) {
+          if (f.ue * ue + f.un * un < cosT) continue;
+          const touches = Math.hypot(f.b[0] - e.a[0], f.b[1] - e.a[1]) < TOUCH_M || Math.hypot(f.a[0] - e.b[0], f.a[1] - e.b[1]) < TOUCH_M;
+          if (!touches) continue;
+          const s = Math.abs(f.storey - storey) <= MAX_STOREY_FIX ? f.storey : storey;
+          const line = f.datum + (e.ground - f.ground);
+          // On the neighbour's line, or as near it as the windows allow (within ROW_SLACK, the eye does not see it).
+          const toOwn = Math.sign(datum - line);
+          const d = [0, 0.1, 0.2, ROW_SLACK].map((k) => line + toOwn * Math.min(k, Math.abs(datum - line))).find((x) => keeps(x, s)) ?? line;
+          if (Math.abs(d - datum) > MAX_DATUM_FIX || d > maxDatum || !keeps(d, s)) {
+            if (s !== storey && keeps(datum, s)) return { datum, storey: s };
+            continue;
+          }
+          return { datum: d, storey: s };
+        }
+      }
+    }
+    return { datum, storey };
+  }
+
+  /** Keep a building's windowed fronts for its neighbours to line up with. */
+  add(edges: readonly RowEdge[], datum: number, storey: number): void {
+    for (const e of edges) {
+      const len = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      if (len < 1.5) continue;
+      const f: Front = { a: e.a, b: e.b, ue: (e.b[0] - e.a[0]) / len, un: (e.b[1] - e.a[1]) / len, len, datum, storey, ground: e.ground };
+      for (const p of [e.a, e.b]) {
+        const k = Rows.key(p[0], p[1]);
+        const l = this.grid.get(k);
+        if (l) {
+          if (!l.includes(f)) l.push(f);
+        } else this.grid.set(k, [f]);
+      }
+    }
+  }
+}

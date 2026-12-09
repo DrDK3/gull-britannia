@@ -4,7 +4,7 @@ import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { BUILDINGS_1967, treelessAt } from './layout67/plan'; // handoff: (layout)
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
-import { planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
+import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
@@ -54,7 +54,9 @@ import { RoadNetwork } from './roads';
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { doorBays, faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
+import { faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
+import { doorBaysOn, runsOf } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
+import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { FINISH, FLAG, STONE, TRADES, facadeFor, facadeMaterial, inShopStreets, terraceFacadeFor } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
@@ -679,12 +681,15 @@ export class DartScene {
     // the terrace. The list of buildings is not changed: the houses are drawn in their parent's place.
     type Job = { bData: (typeof f.buildings)[number]; idx: number; num: number; house?: House; terrace?: Terrace };
     const jobs: Job[] = [];
+    const split = new Set<number>();
+    const rows = new Rows(); // Gull Britannia: (facades) storey lines along a row
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     f.buildings.forEach((bData, idx) => {
       // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
       // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).
       const num = bData.k ?? idx;
       const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;
+      if (terrace) split.add(idx); // Gull Britannia: (facades) its houses are lower than its outline: it hides no wall
       if (!terrace) jobs.push({ bData, idx, num });
       else for (const house of terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
     });
@@ -776,20 +781,32 @@ export class DartScene {
       const pts = ccw ? ring : [...ring].reverse();
       const flags = b.w ? (ccw ? [...b.w] : [...b.w].reverse().slice(1).concat([...b.w].reverse()[0]!)) : [];
       const party = (i: number) => flags[i] === '1';
+      // Gull Britannia: (facades) the straight fronts of the outline (src/render/fabric/bays.ts): the window grid runs on
+      // along a front with vertices on it, and across a gable end cut at its ridge, and starts again at a real corner.
+      const runs = runsOf(pts, (i, j) => party(i) === party(j));
       // Roof: from the data (gable along the ridge bearing, hip, flat), else the older rule (hip on small simple
       // footprints).
       const shape = b.s ?? (!landmark && pts.length <= 8 && Math.abs(area) / 2 <= 400 && b.t - b.b >= 3.5 && b.c !== 'garage' ? 'h' : 'f');
       const eaves0 = b.s ? (b.e ?? b.t) : b.t;
       // Storeys from the data's floor count when there is one: the window grid is scaled to them.
-      const storeyScale = b.f ? STOREY_M / Math.max(2.4, (eaves0 - b.b) / b.f) : 1;
+      let storeyScale = b.f ? STOREY_M / Math.max(2.4, (eaves0 - b.b) / b.f) : 1;
       // How the building meets its street (src/render/fabric/streetFit.ts): storeys counted from the pavement at its
       // street front, the house raised where its front would otherwise have its eaves at the pavement, walls down to
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
       const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts));
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
       const eaves = eaves0 + fit.lift;
-      const datum = fit.datum;
+      let datum = fit.datum;
       const foot = fit.foot;
+      // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
+      // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
+      if (!look) {
+        const rowEdges = pts.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: pts[(i + 1) % pts.length]!, ground: (fit.faces[i]!.g0 + fit.faces[i]!.g1) / 2, main: i === fit.main }]));
+        const aligned = rows.align(rowEdges, datum, STOREY_M / storeyScale, eaves);
+        datum = aligned.datum;
+        storeyScale = STOREY_M / aligned.storey;
+        rows.add(rowEdges, datum, aligned.storey);
+      }
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
       // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
@@ -802,16 +819,22 @@ export class DartScene {
       const emitWall = (p0: [number, number], p1: [number, number], top0: number, top1: number, windows: boolean, edge = -1) => {
         const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
         if (len < 1e-6) return;
-        if (cover.wallHidden(idx, p0, p1, Math.max(top0, top1))) return;
+        if (cover.wallHidden(idx, p0, p1, Math.max(top0, top1), split)) return; // Gull Britannia: (facades) whole walls only
         // Gull Britannia: (terraces) a party wall between two houses of a terrace: nothing on the lower side of it, and
         // on the taller side only what shows above the neighbour's roof.
         const next = house && edge >= 0 ? house.next[edge] : undefined;
-        if (next === 'hidden') return;
-        const below = typeof next === 'number' ? terrace!.houses[next]! : undefined;
+        // Gull Britannia: (facades) a 'hidden' party wall is built from the neighbour's roof up as well: where the
+        // neighbour's roof is lower than this house's anywhere (a shallower house, a lower ridge) the gable showed a hole.
+        const below = typeof next === 'number' ? terrace!.houses[next]! : next === 'hidden' ? acrossCut(terrace!.houses, house!, edge) : undefined;
+        if (next === 'hidden' && !below) return;
         const bottom = (q: [number, number], top: number) => (below ? Math.min(roofAt(below, q), top) : foot);
         const nx = (p1[1] - p0[1]) / len;
         const nz = (p1[0] - p0[0]) / len;
-        const u0 = len < WINDOW_BAY_M ? (WINDOW_BAY_M - len) / 2 : -(len % WINDOW_BAY_M) / 2;
+        // Gull Britannia: (facades) u is the distance along the wall's run, and the run's length goes to the shader: it
+        // fits whole bays to the run (src/render/fabric/bays.ts), so no window is cut by a corner.
+        const runStart = edge >= 0 ? runs.start[edge]! + Math.hypot(p0[0] - pts[edge]![0], p0[1] - pts[edge]![1]) : 0;
+        const runLen = edge >= 0 ? runs.len[edge]! : len;
+        const u0 = runStart;
         const street = edge >= 0 && fit.faces[edge]?.street ? 1 : 0;
         // Each wall's finish: the front's on street faces (and on all walls of a building without one); an exposed
         // party wall or a gable end in the building's side finish (bare rubble, slate-hanging or its render).
@@ -842,12 +865,12 @@ export class DartScene {
         // (bit k for the k-th bay from the wall's start; the shader reads bit bay + 1).
         let doors = 0;
         if (windows) {
-          const ok = doorBays(profile, len, datum, eaves);
-          const first = Math.floor(u0 / WINDOW_BAY_M);
+          // Gull Britannia: (facades) the run's bays whose middles stand on this piece (bit k for the run's bay k).
+          const ok = doorBaysOn(profile, runStart, len, runLen, datum, eaves);
           const odds = street ? 0.45 : 0.14;
           let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
           if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];
-          for (const k of chosen) if (k + first + 1 >= 0 && k + first + 1 < 23) doors += 2 ** (k + first + 1);
+          for (const k of chosen) if (k < 23) doors += 2 ** k;
         }
         const zTop = Math.max(0.5, eaves - datum) * storeyScale;
         for (let k = 1; k < profile.length; k++) {
@@ -876,7 +899,7 @@ export class DartScene {
             T.col.push(...colour);
             T.wall.push(u, (y - datum) * storeyScale, zTop, flag);
             T.gnd.push(g, slope, doors);
-            T.face.push(finish, flags, len, tradeHere);
+            T.face.push(finish, flags, runLen, tradeHere); // Gull Britannia: (facades) the run's length
           }
         }
       };
@@ -1551,8 +1574,7 @@ export class DartScene {
   }
 }
 
-/** Width of one window bay along a wall, and storey height (m): typical of the terraces (E). */
-const WINDOW_BAY_M = 3.0;
+/** Storey height (m): typical of the terraces (E). Gull Britannia: (facades) the bays are src/render/fabric/bays.ts's. */
 const STOREY_M = 2.8;
 
 /**
@@ -1971,9 +1993,9 @@ export function namedBerths(): THREE.Object3D[] {
  * taller one, and which walls have a building at least as tall pressed against their outside face. Both would be
  * hidden, and drawn they fight the surface in front of them for the same pixels. A 40 m grid keeps the search local.
  */
-export function buildingCover(buildings: readonly { r: readonly (readonly [number, number])[]; t: number; b: number }[]): {
+export function buildingCover(buildings: readonly { r: readonly (readonly [number, number])[]; t: number; b: number; s?: string; e?: number }[]): {
   inside(i: number): boolean;
-  wallHidden(i: number, p0: readonly [number, number], p1: readonly [number, number], top: number): boolean;
+  wallHidden(i: number, p0: readonly [number, number], p1: readonly [number, number], top: number, split?: ReadonlySet<number>): boolean;
 } {
   const CELL = 40;
   const grid = new Map<string, number[]>();
@@ -2021,17 +2043,30 @@ export function buildingCover(buildings: readonly { r: readonly (readonly [numbe
       insideCache.set(i, res);
       return res;
     },
-    wallHidden(i, p0, p1, top) {
+    wallHidden(i, p0, p1, top, split) {
       const de = p1[0] - p0[0];
       const dn = p1[1] - p0[1];
       const len = Math.hypot(de, dn);
       if (len < 0.5) return false;
-      // Just outside the wall's middle (the ring is counter-clockwise, so outside is to the right).
-      const me = (p0[0] + p1[0]) / 2 + (dn / len) * 0.15;
-      const mn = (p0[1] + p1[1]) / 2 - (de / len) * 0.15;
+      // Gull Britannia: (facades) hidden only where one neighbour covers the whole wall, every metre of it, to the wall's
+      // top at its eaves (not its ridge: a gabled or hipped neighbour is lower at its eaves). Tested at its middle
+      // against the neighbour's top, a wall was left out where the neighbour covered only part of it or stood lower,
+      // and the eye saw into the house through the hole (owner, 9 Dec 2026: "gaps in walls"). A neighbour drawn as a
+      // terrace's houses (`split`) is lower than its outline's data: it never hides a wall. Drawn, a wall inside its
+      // neighbour faces into it and is never seen.
+      // Just outside the wall (the ring is counter-clockwise, so outside is to the right).
+      const k = Math.max(2, Math.ceil(len));
+      const pts: [number, number][] = [];
+      for (let q = 0; q <= k; q++) {
+        const f = Math.min(Math.max(q / k, 0.15 / len), 1 - 0.15 / len);
+        pts.push([p0[0] + de * f + (dn / len) * 0.15, p0[1] + dn * f - (de / len) * 0.15]);
+      }
+      const [me, mn] = [(p0[0] + p1[0]) / 2 + (dn / len) * 0.15, (p0[1] + p1[1]) / 2 - (de / len) * 0.15];
       for (const j of near(me, mn)) {
-        if (j === i || buildings[j]!.t < top - 0.2 || buildings[j]!.b > buildings[i]!.b + 0.5) continue;
-        if (within(j, me, mn)) return true;
+        const bj = buildings[j]!;
+        const eavesJ = bj.s ? (bj.e ?? bj.t) : bj.t;
+        if (j === i || split?.has(j) || eavesJ < top - 0.2 || bj.b > buildings[i]!.b + 0.5) continue;
+        if (pts.every(([e, n]) => within(j, e, n))) return true;
       }
       return false;
     },
