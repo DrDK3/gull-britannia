@@ -3,11 +3,13 @@
  * three.js. One byte per channel on a 4 m grid over both towns and the fields about them:
  *
  *  R  mown lawn: the Royal Avenue Gardens and Coronation Park (outlines from the footpaths and roads of
- *     public/geo/roads.json, drawn by hand in this file);
+ *     public/geo/roads.json, drawn by hand in this file), and the College's lawns and field (./grounds.ts);
  *  G  a vegetable plot or allotment behind the houses (about one open garden plot in six; illustrative, E);
  *  B  the town: within about 30 m of a house (gardens and yards here, not fields and hedges);
  *  A  unused (255).
  */
+
+import { COLLEGE_LAWNS } from './grounds';
 
 export interface MaskBox {
   e0: number;
@@ -36,6 +38,8 @@ export const LAWNS: readonly { name: string; ring: readonly [number, number][] }
       [-386, 759], [-316, 729], [-264, 731], [-251, 750], [-251, 864], [-318, 866], [-340, 880], [-393, 800],
     ],
   },
+  // Gull Britannia (agent grounds): the College's lawns and its cricket field (./grounds.ts).
+  ...COLLEGE_LAWNS,
 ];
 
 /** Is (e, n) inside the ring (even-odd rule)? */

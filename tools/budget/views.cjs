@@ -18,6 +18,10 @@ const VIEWS = {
   // Sandquay and Noss (reports/agents/sandquay.md): the survey's view of Dart Marina, and Noss from the river.
   s10_dart_marina: { free: true, cam: [[-150, 1080, 22], [-260, 1160, 2]] },
   s17_noss_river: { free: true, cam: [[-340, 1990, 14], [-235, 2055, 5]] },
+  // Agent grounds: the College's grounds (parade, mast, avenues, cricket field) from over the river, and Kingswear's
+  // goods yard (wagons, turntable, coal bays) from 60 m. Not in the e2e caps.
+  g1_college_grounds: { free: true, cam: [[-380, 900, 45], [-700, 1030, 5]] },
+  g2_kingswear_yard: { free: true, cam: [[120, 150, 62], [240, 270, 2]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   // Agent parade2: down File 2's column from over the road's north end, the stand, band, companies and crowd in view.

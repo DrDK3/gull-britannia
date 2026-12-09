@@ -1,4 +1,5 @@
 import type { GroundArea, Pt } from './mask';
+import { paradeRing } from '../green/grounds';
 
 /**
  * Gull Britannia: the town's ground drawn by hand where the rules of ./mask.ts are not enough (docs/1967/ground.md).
@@ -171,6 +172,14 @@ export const GROUND_AREAS: readonly GroundArea[] = [
   },
   { id: 'kingswear-wharf-edge', line: WHARF_EDGE, width: 6, surface: 'setts', was: 'the wharf edge: granite setts along the river', confidence: 'low' },
   { id: 'kingswear-wharf-road', line: WHARF_RAILS[0], width: 3.4, surface: 'setts', was: 'the wharf road: rails set flush in setts, so carts could cross', confidence: 'low' },
+  {
+    // Gull Britannia (agent grounds): the College's parade ground, in front of and below the main range (src/render/green/grounds.ts).
+    id: 'college-parade-ground',
+    ring: paradeRing(),
+    surface: 'tar',
+    was: "the College's parade ground: tar, inside the drive's loop in front of the main range (the listing; its edge E)",
+    confidence: 'medium',
+  },
   slip('lower-ferry-dartmouth-slip', LOWER_DM, LOWER_KW, 16, 14, 8),
   slip('lower-ferry-kingswear-slip', LOWER_KW, LOWER_DM, 16, 14, 8),
   slip('higher-ferry-dartmouth-slip', HIGHER_DM, HIGHER_KW, 18, 16, 9),

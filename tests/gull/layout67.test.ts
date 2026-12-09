@@ -4,7 +4,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { modernBuilding, modernRoad, roads1967 } from '../../src/gull/view/era1967';
 import { buildLayout67 } from '../../src/render/layout67';
 import { repaintDrape } from '../../src/render/layout67/ground';
-import { AREAS, BUILDINGS_1967, LAMPS, SIDINGS, TURNTABLE, WAGONS, along, inside, lineLength, type Pt } from '../../src/render/layout67/plan';
+import { AREAS, BUILDINGS_1967, LAMPS, SIDINGS, TURNTABLE, WAGONS, WHARF_ROAD, YARD_THINGS, along, inside, lineLength, type Pt } from '../../src/render/layout67/plan';
 import { KEEP_CLEAR } from '../../src/render/period/street';
 import type { RoadsData } from '../../src/render/population';
 import { realTownData } from '../fabric/realData';
@@ -22,10 +22,15 @@ function newPoints(): Pt[] {
     pts.push([p.e, p.n]);
   }
   for (let a = 0; a < 360; a += 15) pts.push([TURNTABLE.e + TURNTABLE.r * Math.sin((a * Math.PI) / 180), TURNTABLE.n + TURNTABLE.r * Math.cos((a * Math.PI) / 180)]);
+  // (grounds) wagons also stand on the wharf road's flush rails, and the yard's things lie beside the lines.
+  const lineOf = (id: string) => (id === 'wharf-road' ? WHARF_ROAD : SIDINGS.find((x) => x.id === id)!.line);
   for (const w of WAGONS) {
-    const s = SIDINGS.find((x) => x.id === w.siding)!;
-    const p = along(s.line, w.s);
+    const p = along(lineOf(w.siding), w.s);
     pts.push([p.e, p.n]);
+  }
+  for (const y of YARD_THINGS) {
+    const p = along(lineOf(y.line), y.s);
+    pts.push([p.e - p.dn * y.c, p.n + p.de * y.c]);
   }
   pts.push(...LAMPS);
   return pts;
@@ -120,7 +125,7 @@ describe('layout 1967: Kingswear goods yard', () => {
 
   it('builds without a document, in one mesh, within its budget', () => {
     const y = buildLayout67({ ground: () => 4, detail: 'high' });
-    expect(y.group.children.length).toBe(1);
+    expect(y.group.children.length).toBe(3); // (grounds) the merged yard, its drawing-only small things, the parked cars
     expect(y.stats.wagons).toBe(WAGONS.length);
     expect(y.stats.sidingsM).toBeGreaterThan(300);
     expect(y.stats.triangles).toBeLessThan(40000);

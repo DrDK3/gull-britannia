@@ -3,6 +3,8 @@ import type { WoodlandInput } from '../trees';
 import { BANDSTAND } from '../landmarks67/bandstand';
 import { setGreenMask } from './ground';
 import { buildGreenMask, GREEN_BOX, maskAt } from './greenMask';
+import { Kit } from '../landmarks';
+import { CRICKET, inEstate, MAST, SALUTING_BASE } from './grounds';
 import { hedgeFit, planAvenueGardens, planGardens, planHedges, planHerds, type Ground, type HedgeSegment, type Spot } from './placeGreen';
 
 /**
@@ -341,8 +343,10 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
     built: (e, n) => foot.has(Math.floor(e / 4) * 100003 + Math.floor(n / 4)),
   };
   const area = { e0: GREEN_BOX.e0, e1: GREEN_BOX.e0 + GREEN_BOX.nx * GREEN_BOX.cell, n0: GREEN_BOX.n0, n1: GREEN_BOX.n0 + GREEN_BOX.ny * GREEN_BOX.cell };
-  const herds = planHerds(g, area);
-  const hedges = planHedges(g, area);
+  // Gull Britannia (agent grounds): no herd or field hedge in the College's laid-out grounds.
+  const gFields: Ground = { ...g, built: (e, n) => g.built(e, n) || inEstate(e, n) };
+  const herds = planHerds(gFields, area);
+  const hedges = planHedges(gFields, area);
   const gardens = planGardens(g, area);
   const rag = planAvenueGardens(BANDSTAND.at);
 
@@ -365,9 +369,73 @@ export function buildTownGreen(input: WoodlandInput, pixel: (e: number, n: numbe
   palms.castShadow = true;
   const banks = hedgeMesh(hedges, G);
   for (const m of [beds, palms, sheds, lines, cows, ewes, banks]) if (m.count) group.add(m);
+  group.add(collegeThings(G));
   return {
     group,
     counts: { beds: rag.beds.length, palms: rag.palms.length, sheds: gardens.sheds.length, lines: gardens.lines.length, cattle: cattle.length, sheep: sheep.length, hedges: hedges.length },
     hedges,
   };
+}
+
+/**
+ * Gull Britannia (agent grounds): the College's mast and saluting base on the parade ground, and the sight screens at
+ * the cricket field's ends (./grounds.ts). Drawing only (under the woodland's group, which the bake leaves out): a
+ * gull flies through the mast's rigging. One merged mesh.
+ */
+function collegeThings(G: (e: number, n: number) => number): THREE.Mesh {
+  const kit = new Kit();
+  const WHITE = 0xeeece4;
+  const [me, mn] = MAST.at;
+  const g = G(me, mn);
+  const H = MAST.height;
+  // A tapering white mast in three lengths, a topmast, a yard across and a gaff aft; a stone foot.
+  kit.box(me, g - 0.2, mn, 1.6, 0.6, 1.6, 0, 0xb9b3a6);
+  for (let i = 0; i < 4; i++) {
+    const w = 0.42 - i * 0.08;
+    kit.box(me, g + 0.4 + (i * (H - 0.4)) / 4, mn, w, (H - 0.4) / 4 + 0.05, w, 0, WHITE);
+  }
+  kit.box(me, g + H * 0.62, mn, 0.18, 0.18, 11, SALUTING_BASE.bearingDeg, WHITE);
+  kit.box(me, g + H * 0.62 + 0.1, mn, 0.5, 0.25, 0.5, 0, 0x2a2a2a);
+  const back = (SALUTING_BASE.bearingDeg + 90) * (Math.PI / 180);
+  kit.box(me + Math.sin(back) * 2.2, g + H * 0.48, mn + Math.cos(back) * 2.2, 0.14, 0.14, 4.4, SALUTING_BASE.bearingDeg + 90, WHITE);
+  kit.box(me, g + H, mn, 0.5, 0.5, 0.5, 0, 0xc9a640); // the truck, gilt
+  // Shrouds as thin dark lines to the ground on either side (boxes leaning in): four.
+  for (const side of [-1, 1]) {
+    for (const k of [-1, 1]) {
+      const a = ((SALUTING_BASE.bearingDeg + (side > 0 ? 0 : 180) + k * 25) * Math.PI) / 180;
+      const fe = me + Math.sin(a) * 7;
+      const fn = mn + Math.cos(a) * 7;
+      const top = new THREE.Vector3(me, g + H * 0.6, -mn);
+      const foot = new THREE.Vector3(fe, G(fe, fn) + 0.1, -fn);
+      const len = top.distanceTo(foot);
+      const mid = top.clone().add(foot).multiplyScalar(0.5);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(foot).normalize());
+      kit.add(new THREE.BoxGeometry(0.05, len, 0.05), new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1)), 0x2b2b2b);
+    }
+  }
+  // The saluting base: a white dais with steps at its front and a rail round three sides.
+  const [be, bn] = SALUTING_BASE.at;
+  const bg = G(be, bn);
+  const b = SALUTING_BASE.bearingDeg;
+  kit.box(be, bg - 0.3, bn, SALUTING_BASE.d, SALUTING_BASE.h + 0.3, SALUTING_BASE.w, b, WHITE);
+  const toRiver = ((b + 90) * Math.PI) / 180;
+  for (let k = 0; k < 2; k++) {
+    const o = SALUTING_BASE.d / 2 + 0.25 + k * 0.45;
+    kit.box(be + Math.sin(toRiver) * o, bg - 0.3, bn + Math.cos(toRiver) * o, 0.45, SALUTING_BASE.h * (0.66 - k * 0.33) + 0.3, 1.6, b, 0xd8d4c8);
+  }
+  const ub = (b * Math.PI) / 180;
+  for (const s of [-1, 1]) kit.box(be + Math.sin(ub) * s * (SALUTING_BASE.w / 2 - 0.05), bg + SALUTING_BASE.h, bn + Math.cos(ub) * s * (SALUTING_BASE.w / 2 - 0.05), SALUTING_BASE.d, 0.9, 0.06, b, 0x1d2a44);
+  kit.box(be - Math.sin(toRiver) * (SALUTING_BASE.d / 2 - 0.05), bg + SALUTING_BASE.h, bn - Math.cos(toRiver) * (SALUTING_BASE.d / 2 - 0.05), 0.06, 0.9, SALUTING_BASE.w, b, 0x1d2a44);
+  // Sight screens: white boards on legs behind each end of the pitch, at the boundary.
+  for (const c of CRICKET) {
+    const a = (c.bearingDeg * Math.PI) / 180;
+    for (const s of [-1, 1]) {
+      const se = c.e + Math.sin(a) * s * (c.r + 1.5);
+      const sn = c.n + Math.cos(a) * s * (c.r + 1.5);
+      const sg = G(se, sn);
+      kit.box(se, sg + 0.6, sn, 0.15, 3.6, 7, c.bearingDeg + 90, WHITE);
+      for (const k of [-1, 1]) kit.box(se + Math.cos(a) * k * 3, sg - 0.2, sn - Math.sin(a) * k * 3, 0.12, 0.9, 0.12, 0, 0x5a5048);
+    }
+  }
+  return kit.mesh('college-grounds');
 }

@@ -44,7 +44,8 @@ describe('green mask', () => {
   });
 
   it('has a lawn ring for both parks', () => {
-    expect(LAWNS.map((l) => l.name)).toEqual(['Royal Avenue Gardens', 'Coronation Park']);
+    // (grounds) and the College's lawns and its cricket field (src/render/green/grounds.ts).
+    expect(LAWNS.map((l) => l.name)).toEqual(['Royal Avenue Gardens', 'Coronation Park', "The College's front lawns", "The College's terrace lawn", "The College's cricket field 1"]);
     expect(inRing(LAWNS[1]!.ring, -325, 800)).toBe(true);
   });
 

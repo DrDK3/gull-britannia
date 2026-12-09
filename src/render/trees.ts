@@ -5,6 +5,7 @@ import { flagMotionReduced } from './flagMotion';
 import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
+import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
 
 /**
  * Woodland and hedgerow trees, where the satellite image (the terrain drape, Sentinel-2, 10 m) shows them: a
@@ -113,6 +114,8 @@ export class Woodland {
   private frames = 0;
   /** Gull Britannia: what else grows (src/render/green/townGreen.ts). */
   readonly green: TownGreen;
+  /** Gull Britannia (agent grounds): the College's avenues and clumps (src/render/green/grounds.ts). */
+  private readonly designed: GroundsTree[];
   /** How many trees there are in the chunks built so far (for tests and the report). */
   count = 0;
 
@@ -135,6 +138,8 @@ export class Woodland {
       for (let i = Math.floor(e0 / 4); i <= Math.floor(e1 / 4); i++) for (let j = Math.floor(n0 / 4); j <= Math.floor(n1 / 4); j++) this.footprint.add(cellKey(i, j));
       for (let i = Math.floor(e0 / 24) - 1; i <= Math.floor(e1 / 24) + 1; i++) for (let j = Math.floor(n0 / 24) - 1; j <= Math.floor(n1 / 24) + 1; j++) this.settled.add(cellKey(i, j));
     }
+    // Gull Britannia (agent grounds): the College's planted trees, off its roads and buildings.
+    this.designed = groundsTrees((e, n) => !input.onRoad?.(e, n) && !this.occupied.has(cellKey(Math.floor(e / 8), Math.floor(n / 8))));
     // Gull Britannia: the drawn-only green (beds, palms, sheds, washing, cattle, sheep) and the ground's mask.
     this.green = buildTownGreen(input, (e, n) => this.pixel(e, n));
     this.group.add(this.green.group);
@@ -208,6 +213,9 @@ export class Woodland {
         const town = towns.some((t) => x >= t.eMin && x <= t.eMax && y >= t.nMin && y <= t.nMax) || this.settled.has(cellKey(Math.floor(x / 24), Math.floor(y / 24)));
         let p = this.density(x, y);
         let garden = false;
+        // Gull Britannia (agent grounds): the College's grounds are laid out (its avenues and clumps, added below); only
+        // the picture's own woods stand there besides.
+        if (p < 0.5 && inEstate(x, y)) continue;
         if (p < 0.5) {
           const ground0 = G(x, y);
           if (!(ground0 > SHORE_ODN)) continue;
@@ -237,8 +245,19 @@ export class Woodland {
           h = shrub ? 2 + 1.5 * hash(e, n, 5) : 5 + 5 * hash(e, n, 5);
           crown = shrub ? 2.4 + 1.6 * hash(e, n, 6) : (isConifer ? 3 : 4.5) + 3 * hash(e, n, 6);
         }
-        (isConifer ? con : broad).push(x, y, ground - (garden ? 0.2 : 0.4), crown, h, hash(e, n, 7) * Math.PI * 2, hash(e, n, 8));
+        // Gull Britannia (agent grounds): a wood's trees were tried sunk into their slopes (up to 4.5 m), so the crowns
+        // stepped down a hill as one canopy. The crowns are solid, and lower crowns opened sight lines across the
+        // harbour: File 6's searchlight then found Mrs Wimbush on the Wing's route. Left as it was until the missions'
+        // sight lines can be re-tuned with it (reports/agents/grounds.md).
+        const sink = garden ? 0.2 : 0.4;
+        (isConifer ? con : broad).push(x, y, ground - sink, crown, h, hash(e, n, 7) * Math.PI * 2, hash(e, n, 8));
       }
+    }
+    for (const t of this.designed) {
+      if (t.e < ce || t.e >= ce + CHUNK || t.n < cn || t.n >= cn + CHUNK) continue;
+      const ground = G(t.e, t.n);
+      if (!(ground > SHORE_ODN)) continue;
+      broad.push(t.e, t.n, ground - 0.3, t.crown, t.h, t.yaw, t.tint);
     }
     return { broad: Float32Array.from(broad), conifer: Float32Array.from(con) };
   }
