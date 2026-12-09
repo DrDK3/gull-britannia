@@ -43,3 +43,15 @@ export function seen(w: World, a: V3, b: V3, skipEnd = 0.5): boolean {
   }
   return true;
 }
+
+/**
+ * The Ready slip (App.tsx ReadyGate) at the top of a 16:9 screen covers the middle of it down to this height (in −1…1,
+ * y up; measured at 960×540 and 1920×1080): what a gate is about must not be under it.
+ */
+export const SLIP = { x: 0.56, y: 0.3 };
+export const underSlip = (p: { x: number; y: number }) => Math.abs(p.x) < SLIP.x && p.y > SLIP.y;
+/**
+ * Where the gull stands in a gate that is held into the first second (GateView.hold): above the prompt and the radio
+ * at the foot of the screen, below the slip (review 1210: "the plates clear of the bird").
+ */
+export const GULL_BAND: [number, number] = [-0.5, 0.2];

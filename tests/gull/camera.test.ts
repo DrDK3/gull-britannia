@@ -14,7 +14,7 @@ import { M6_WATER } from '../../src/gull/game/m6';
 import { createMission } from '../../src/gull/game/operations';
 import { dirOf, insideSolid2d, v3, type V3, type World } from '../../src/gull/game/world';
 import { ChaseRig, clearFraction, gateCamera, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
-import { buried, inFrame, onScreen, seen } from './cameraFrame';
+import { buried, inFrame, onScreen, seen, underSlip } from './cameraFrame';
 import { realTown } from './realtown';
 
 const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER };
@@ -52,7 +52,8 @@ const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
   m1: ['the river and Kingswear', (m) => v3(-230, 250, m.world.waterLevel + 0.3)],
   // handoff: (parade2) File 2 starts on the station roof now, the parade in view: the stand, where the Marshal's men are.
   m2: ['the reviewing stand on the Embankment', (m) => v3(-280.3, 306, (m as Mission & { deckTop: number }).deckTop + 1.6)],
-  m3: ['the Boat Float’s mud at low water', (m) => v3(-314, 406, m.world.cellTop(-314, 406) + 0.1)],
+  // The near mud now (review 1210, S-8), not the far half.
+  m3: ['the Boat Float’s mud at low water', (m) => v3(-315, 410, m.world.cellTop(-315, 410) + 0.1)],
   m4: ['S-197 alongside at Sandquay', (m) => v3(-222, 1165, m.world.waterLevel + 2.2)],
   m5: ['the floating bridge at her berth', (m) => {
     const f = m.props.find((p) => p.id === 'ferry')!.pos;
@@ -83,11 +84,14 @@ describe('the first sight of every file (Mission.gateView)', () => {
       const s = SUBJECTS[id]![1](m);
       const at = onScreen(cam.eye, cam.dir, s, fov);
       expect(inFrame(at, 0.05), JSON.stringify(at)).toBe(true);
-      // Neither is under the Ready card, which covers the middle of the upper half (at 960×540: x within ±0.56,
-      // y above −0.06; tools/camera, g_m*_ready).
-      const underCard = (p: { x: number; y: number }) => Math.abs(p.x) < 0.56 && p.y > -0.08;
-      expect(underCard(at), `${id} subject ${JSON.stringify(at)}`).toBe(false);
-      expect(underCard(onScreen(cam.eye, cam.dir, gull, fov))).toBe(false);
+      // Neither is under the Ready slip, which covers the middle of the top of the screen (cameraFrame.ts SLIP; it was
+      // the upper half before review 1210 made the slip short).
+      const g = onScreen(cam.eye, cam.dir, gull, fov);
+      expect(underSlip(at), `${id} subject ${JSON.stringify(at)}`).toBe(false);
+      expect(underSlip(g)).toBe(false);
+      // A gate held into the first second (GateView.hold) keeps the gull clear of the plates at the foot: above the
+      // radio (its top at y −0.7 at 960×540, measured) and beside the prompt (|x| < 0.28) or above it (−0.52).
+      if (v!.hold) expect(g.y > -0.62 && (Math.abs(g.x) > 0.3 || g.y > -0.45), `${id} gull ${JSON.stringify(g)}`).toBe(true);
       expect(at.ahead).toBeGreaterThan(10);
       expect(seen(w, cam.eye, s)).toBe(true);
     });

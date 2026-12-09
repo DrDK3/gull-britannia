@@ -111,7 +111,8 @@ const stepUntil = (page, code, seconds) =>
   await waitFor(page, () => !!document.querySelector('[data-hud="radio"]'), null, 60000);
   h = await look();
   check('c. then Mother: the prompt and the radio, and still nothing more', h.plates.join() === 'prompt,radio', h.plates.join());
-  check('d. Mother’s first line is on the radio, and names no key', /Mother:.*Take off when ready/.test(h.radioText) && !/Space to take off/.test(h.radioText), h.radioText.slice(0, 80));
+  // One voice for one instruction (review 1210): the prompt says take off; Mother only says where the gull is.
+  check('d. Mother’s first line is on the radio, and names no key nor repeats the prompt', /Mother:.*on the nest/.test(h.radioText) && !/take off/i.test(h.radioText) && !/Space to take off/.test(h.radioText), h.radioText.slice(0, 80));
   await page.waitForTimeout(2500);
   h = await look();
   check('c. the prompt stays until the player has done it', h.prompt === 'takeoff' && !h.airborne);

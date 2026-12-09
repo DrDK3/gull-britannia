@@ -1,6 +1,7 @@
 /**
- * The front door on a phone or a narrow window: the title, the premise, three pictures, and a way to carry the link to
- * a computer. Nothing of the town is fetched while it is up; "Try anyway" starts the game here all the same.
+ * The front door on a phone or a narrow window: the title, a picture of the game under it, the premise, a way to carry
+ * the link to a computer, and two more pictures further down (the same three as before: the first has moved up).
+ * Nothing of the town is fetched while it is up; "Try anyway" starts the game here all the same.
  *
  * Plain markup and one stylesheet: no three.js, no game state.
  */
@@ -10,8 +11,10 @@ import './landing.css';
 
 const BASE = import.meta.env.BASE_URL;
 
+/** Under the title, in the first screen: the game itself (61 KB). */
+const HERO = { src: 'shots/01_over_dartmouth.jpg', alt: 'A herring gull glides over the river towards the painted houses of Dartmouth.', caption: 'File 1. Over the river, on Section G business.' };
+/** Further down. */
 const PICTURES = [
-  { src: 'shots/01_over_dartmouth.jpg', alt: 'A herring gull glides over the river towards the painted houses of Dartmouth.', caption: 'File 1. Over the river, on Section G business.' },
   { src: 'shots/06_the_dachshund_exchange.jpg', alt: 'The gull rides the floating bridge across the Dart, past a soldier and a dachshund.', caption: 'File 5. The dachshund cannot look up. He can smell lunch.' },
   { src: 'shots/08_the_intercept.jpg', alt: 'An intercepted deck log, typed in carbon: "21.24 No bird (second occasion)."', caption: 'Afterwards, the other side files its paperwork.' },
 ];
@@ -42,6 +45,10 @@ export function Landing({ onTry, onEvent }: { onTry: () => void; onEvent?: (name
           <h1>Gull Britannia</h1>
           <p className="gb-landing-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
         </header>
+        <figure className="gb-landing-hero">
+          <img src={`${BASE}${HERO.src}`} alt={HERO.alt} width={960} height={540} decoding="async" fetchPriority="high" />
+          <figcaption>{HERO.caption}</figcaption>
+        </figure>
         <p>
           You are Operative SCRUMPY, a herring gull of the Resistance. Over six files you steal a dispatch from a guard at his tea, break up a parade, rob a submarine and see the garrison off on the last ferry. Nobody suspects a gull. That is the whole plan.
         </p>

@@ -4,6 +4,7 @@ import type { GameState, GullGame } from '../app/game';
 import type { Settings as S, SubtitleBg } from '../app/settings';
 import type { FlightStyle } from '../game/gull';
 import { CAMERA_LABEL, GULL_CAMERAS } from '../view/gullScene';
+import { Keys } from './keys';
 import { Remap } from './Remap';
 
 export const SETTINGS_TABS = [
@@ -136,6 +137,12 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             </label>
             <label>
               HUD size {pct(s.hudScale)} <input type="range" min={1} max={1.5} step={0.05} value={s.hudScale} aria-valuetext={pct(s.hudScale)} onChange={(e) => set({ hudScale: +e.target.value })} />
+            </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.fullHud} data-setting="fullHud" onChange={(e) => set({ fullHud: e.target.checked })} />{' '}
+              <span>
+                <Keys text="Full HUD: every plate, all the time (off: the order in hand, and all of them on {orders})" label={game.label} />
+              </span>
             </label>
             <label className="gb-check">
               <input type="checkbox" checked={s.dropMarker} onChange={(e) => set({ dropMarker: e.target.checked })} /> Drop marker

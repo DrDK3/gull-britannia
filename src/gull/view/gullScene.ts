@@ -772,7 +772,9 @@ export class GullScene {
     const gate = this.mode === 'chase' ? g.gate : undefined;
     // From the gate's view back to the chase: eased, as a change of camera is (at once under reduced motion).
     const leftGate = this.wasGate && !gate;
-    if (leftGate && !reduced) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
+    // Only from a gate over this gull: a gate left behind by another file (a test going from one to the next) is a cut.
+    // (frontdoor: File 1's gate is held into the first second, so it is the last view when that file is left.)
+    if (leftGate && !reduced && this.camera.position.distanceTo(body) < 40) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
     this.wasGate = !!gate;
     if (this.mode === 'chase' && gate) {
       // The Ready gate's own view of the gull and what the file is about (chaseCam.ts gateCamera).
