@@ -20,32 +20,32 @@
   "shot": "s2_duke_street"
  },
  {
-  "eval": "S.view(-398, 419, 1.5, -450, 432, 2)",
+  "eval": "S.view(-427.9, 385.7, 1.5, -437, 393.9, 1.6)",
   "wait": 9000,
   "shot": "s3_foss_street"
  },
  {
-  "eval": "S.view(-347, 205, 1.5, -351, 245, 2)",
+  "eval": "S.view(-349.5, 183.3, 1.5, -341.5, 174, 1.6)",
   "wait": 9000,
   "shot": "s4_lower_street"
  },
  {
-  "eval": "S.view(-371, 226, 1.5, -372, 270, 2)",
+  "eval": "S.view(-360.8, 234.4, 1.5, -365.1, 245.9, 1.6)",
   "wait": 9000,
   "shot": "s5_higher_street"
  },
  {
-  "eval": "S.view(-340, 330, 1.5, -345, 290, 2)",
+  "eval": "S.view(-315, 357.1, 1.5, -325, 349.9, 1.6)",
   "wait": 9000,
   "shot": "s6_the_quay"
  },
  {
-  "eval": "S.view(-480, 394, 1.5, -540, 364, 2)",
+  "eval": "S.view(-521.5, 371, 1.5, -529.9, 362.1, 1.6)",
   "wait": 9000,
   "shot": "s7_victoria_road"
  },
  {
-  "eval": "S.view(40, -4, 1.5, 70, 6, 2)",
+  "eval": "S.view(64, -28, 1.5, 56.9, -18, 1.6)",
   "wait": 9000,
   "shot": "s8_kingswear_fore_street"
  },

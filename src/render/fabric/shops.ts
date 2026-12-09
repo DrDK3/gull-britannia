@@ -1,0 +1,166 @@
+/**
+ * The shops of 1967 (owner, 9 Dec 2026: "All shop windows look the same and need to be improved - they are currently
+ * all blank slabs of grey"): which trade each shop follows and how its front is made, so that no two neighbours are
+ * alike. Seeded by the building's number, as the rest of its look is (nothing is renumbered).
+ *
+ * A shop's front is told to the shader in aFace.w: `trade + 64 · look` (src/render/fabric/facade.ts), where `trade` is
+ * the fascia's word + 1 (0: none) and `look` packs how the front is made (LOOK below). The goods in its window are the
+ * trade's display (src/render/fabric/goods.ts), varied bay by bay in the shader.
+ *
+ * Pure: used by src/render/dart.ts, src/render/fabric/goods.ts and facade.ts; measured by
+ * tests/fabric/facadeAudit.test.ts and tests/fabric/shops.test.ts.
+ */
+import { hash01 } from './streetFit';
+
+/**
+ * The trades on the fascias (rule 3: plain words, no brand, no person's name), in the order of the lettering atlas
+ * and of the goods atlas. `w` is how often the trade is drawn by chance; `tiles` its riser white-tiled (meat and fish);
+ * `veiled` a window that is not for looking into (a bank's obscured glass, a cafe's net curtain).
+ */
+export const TRADE_LIST = [
+  { word: 'BAKER', w: 3 },
+  { word: 'BUTCHER', w: 3, tiles: true },
+  { word: 'GROCER', w: 4 },
+  { word: 'CHEMIST', w: 2 },
+  { word: 'IRONMONGER', w: 2 },
+  { word: 'DRAPER', w: 2 },
+  { word: 'NEWSAGENT', w: 3 },
+  { word: 'FISH AND CHIPS', w: 1, tiles: true },
+  { word: 'TEA ROOMS', w: 2, veiled: true },
+  { word: 'ANTIQUES', w: 2 },
+  { word: 'CHANDLER', w: 2 },
+  { word: 'OUTFITTER', w: 2 },
+  { word: 'HAIRDRESSER', w: 1, veiled: true },
+  { word: 'TOBACCONIST', w: 2 },
+  { word: 'WOOL SHOP', w: 2 },
+  { word: 'CAFE', w: 2, veiled: true },
+  { word: 'GREENGROCER', w: 3 },
+  { word: 'FISHMONGER', w: 2, tiles: true },
+  { word: 'BOOKSELLER', w: 2 },
+  { word: 'CONFECTIONER', w: 2 },
+  { word: 'POST OFFICE', w: 1 },
+  { word: 'BOOTMAKER', w: 2 },
+  { word: 'JEWELLER', w: 1 },
+  { word: 'RADIO AND TELEVISION', w: 1 },
+  { word: 'BANK', w: 1, veiled: true },
+] as const satisfies readonly { word: string; w: number; tiles?: boolean; veiled?: boolean }[];
+
+export const TRADES: readonly string[] = TRADE_LIST.map((t) => t.word);
+
+/** The look's bits: riser (2 bits), panes (2 bits), a rolled blind, and no lettering (a front drawn as a landmark). */
+export const LOOK = {
+  /** Riser: 0 painted render, 1 panelled, 2 coloured tiles, 3 white tiles (meat and fish always). */
+  riser: 1,
+  /** Panes across a bay: 0 one plate, 1 two lights, 2 three lights, 3 small panes. */
+  panes: 4,
+  blind: 16,
+  noName: 32,
+} as const;
+
+/** aFace.w for a shop: its trade (1-based, 0 none) and look. */
+export const shopCode = (trade: number, look: number): number => trade + 64 * look;
+
+interface Front {
+  a: readonly [number, number];
+  b: readonly [number, number];
+  trade: number;
+  look: number;
+}
+
+/** Ends this close (m), and fronts turning less than this (degrees), are neighbours along a street. */
+const NEAR_M = 2.5;
+const TURN_DEG = 35;
+
+const segDist = (p: readonly [number, number], a: readonly [number, number], b: readonly [number, number]) => {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const L2 = dx * dx + dy * dy;
+  const t = L2 > 0 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+};
+
+/**
+ * The shops as the town is built: each takes a trade and a look by its number, then steps on from them past any its
+ * neighbours (shops already built whose fronts meet its own) have, so no two neighbours are alike.
+ */
+export class Shops {
+  private readonly fronts: Front[] = [];
+  private readonly grid = new Map<string, number[]>();
+
+  private static key(x: number, y: number): string {
+    return `${Math.floor(x / 8)},${Math.floor(y / 8)}`;
+  }
+
+  /** The shops already built whose street fronts meet one of these. */
+  neighbours(edges: readonly { a: readonly [number, number]; b: readonly [number, number] }[]): Front[] {
+    const out = new Set<Front>();
+    const cosT = Math.cos((TURN_DEG * Math.PI) / 180);
+    for (const e of edges) {
+      const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      if (L < 0.5) continue;
+      for (const p of [e.a, e.b]) {
+        const x = Math.floor(p[0] / 8);
+        const y = Math.floor(p[1] / 8);
+        for (let i = x - 1; i <= x + 1; i++)
+          for (let j = y - 1; j <= y + 1; j++)
+            for (const k of this.grid.get(`${i},${j}`) ?? []) {
+              const f = this.fronts[k]!;
+              const fl = Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]);
+              if (fl < 0.5) continue;
+              const dot = ((f.b[0] - f.a[0]) * (e.b[0] - e.a[0]) + (f.b[1] - f.a[1]) * (e.b[1] - e.a[1])) / (fl * L);
+              // Along one street (or round a corner of it: a shop on the corner meets both).
+              const near = segDist(f.a, e.a, e.b) < NEAR_M || segDist(f.b, e.a, e.b) < NEAR_M || segDist(e.a, f.a, f.b) < NEAR_M || segDist(e.b, f.a, f.b) < NEAR_M;
+              if (near && (dot > cosT || Math.abs(dot) < 0.2)) out.add(f);
+            }
+      }
+    }
+    return [...out];
+  }
+
+  /**
+   * A shop's trade (1-based) and look for building `num`, its street fronts `edges`. `named`: the trade it must have
+   * (a fascia the data names), else by chance among those its neighbours do not have. `noName`: drawn as a landmark,
+   * its own front with no lettering.
+   */
+  take(num: number, edges: readonly { a: readonly [number, number]; b: readonly [number, number] }[], o: { noName?: boolean } = {}): { trade: number; look: number } {
+    const near = this.neighbours(edges);
+    const used = new Set(near.map((f) => f.trade));
+    const sum = TRADE_LIST.reduce((a, t) => a + t.w, 0);
+    let pick = hash01(num, 43) * sum;
+    let first = 0;
+    for (let i = 0; i < TRADE_LIST.length; i++) {
+      pick -= TRADE_LIST[i]!.w;
+      if (pick < 0) {
+        first = i;
+        break;
+      }
+    }
+    let trade = first + 1;
+    for (let k = 0; k < TRADE_LIST.length && used.has(trade); k++) trade = ((first + k + 1) % TRADE_LIST.length) + 1;
+    const t = TRADE_LIST[trade - 1]!;
+    // The look: riser, panes and blind by chance, stepped on past the neighbours'.
+    const usedLooks = new Set(near.map((f) => f.look & 31));
+    const base = Math.floor(hash01(num, 44) * 32);
+    let look = base;
+    for (let k = 0; k < 32; k++) {
+      look = (base + k * 7) % 32;
+      if ('tiles' in t && t.tiles) look = (look & ~3) | 3;
+      else if ((look & 3) === 3) look = (look & ~3) | 2;
+      if (!usedLooks.has(look)) break;
+    }
+    if (o.noName) look |= LOOK.noName;
+    for (const e of edges) this.add({ a: e.a, b: e.b, trade, look });
+    return { trade, look };
+  }
+
+  private add(f: Front): void {
+    const k = this.fronts.push(f) - 1;
+    for (const p of [f.a, f.b]) {
+      const key = Shops.key(p[0], p[1]);
+      const l = this.grid.get(key);
+      if (l) {
+        if (!l.includes(k)) l.push(k);
+      } else this.grid.set(key, [k]);
+    }
+  }
+}

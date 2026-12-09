@@ -61,6 +61,8 @@ export interface Built {
   roofs: { a: number[]; b: number[]; c: number[] }[];
   jobs: { ring: [number, number][]; num: number; town: boolean }[];
   rings: { r: [number, number][]; drawn: boolean }[];
+  /** The shops as dart.ts built them (src/render/fabric/shops.ts). */
+  shops: NonNullable<DartScene['shopsBuilt']>;
 }
 
 const ccw = (r: readonly (readonly [number, number])[]): [number, number][] => {
@@ -87,6 +89,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     buildBuildings(f: unknown): void;
     terraceOf(b: unknown, num: number, s: Surfaces, given: unknown): Terrace | undefined;
     fixed: THREE.Group;
+    shopsBuilt?: DartScene['shopsBuilt'];
   };
   scene.buildBuildings(t.features);
   const pieces: Piece[] = [];
@@ -132,6 +135,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
         Math.hypot(last.p1[0] - v0.e, last.p1[1] - v0.n) < 1e-3;
       if (cont) {
         last!.p1 = [v1.e, v1.n];
+        last!.doors |= doors; // shopfronts: a door on any of the run's pieces
         last!.u1 = v1.u;
         last!.bot1 = v1.y;
         last!.top1 = v2.y;
@@ -166,7 +170,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [] };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit
@@ -435,4 +439,48 @@ export function gaps(b: Built, keep: (j: Built['jobs'][number]) => boolean = () 
     void cn;
   }
   return { edges, holed, foot, hidden, area: Math.round(area), where };
+}
+
+// ------------------------------------------------------------------------------------------------ the shops
+
+/**
+ * The shops: how many have no door drawn on any street front (a door bit set on a wall piece along the shop's door
+ * edge), and how many pairs of neighbouring shopfronts (fronts within 2.5 m, along one street or round its corner)
+ * share their trade (and so their display) or their front's make.
+ */
+export function shopAudit(b: Built): { shops: number; doorless: number; where: [number, number][]; pairs: number; sameTrade: number; sameLook: number; trades: number } {
+  const near = (a: readonly [number, number], p: readonly [number, number], q: readonly [number, number]) => {
+    const dx = q[0] - p[0];
+    const dy = q[1] - p[1];
+    const L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((a[0] - p[0]) * dx + (a[1] - p[1]) * dy) / L2));
+    return Math.hypot(a[0] - p[0] - t * dx, a[1] - p[1] - t * dy);
+  };
+  let doorless = 0;
+  const where: [number, number][] = [];
+  for (const s of b.shops) {
+    let drawn = false;
+    if (s.door) {
+      // A wall piece lying along one of the shop's street fronts with a door bit set.
+      drawn = b.pieces.some((p) => p.doors > 0 && p.trade > 0 && s.edges.some(([e0, e1]) => near(p.p0, e0, e1) < 0.05 && near(p.p1, e0, e1) < 0.05));
+    }
+    if (!drawn) {
+      doorless++;
+      where.push([Math.round(s.edges[0]![0][0]), Math.round(s.edges[0]![0][1])]);
+    }
+  }
+  let pairs = 0;
+  let sameTrade = 0;
+  let sameLook = 0;
+  for (let i = 0; i < b.shops.length; i++)
+    for (let j = i + 1; j < b.shops.length; j++) {
+      const A = b.shops[i]!;
+      const B = b.shops[j]!;
+      const meet = A.edges.some(([a0, a1]) => B.edges.some(([b0, b1]) => near(a0, b0, b1) < 2.5 || near(a1, b0, b1) < 2.5 || near(b0, a0, a1) < 2.5 || near(b1, a0, a1) < 2.5));
+      if (!meet) continue;
+      pairs++;
+      if (A.trade === B.trade) sameTrade++;
+      if ((A.look & 31) === (B.look & 31)) sameLook++;
+    }
+  return { shops: b.shops.length, doorless, where, pairs, sameTrade, sameLook, trades: new Set(b.shops.map((s) => s.trade)).size };
 }

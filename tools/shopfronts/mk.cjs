@@ -15,12 +15,13 @@ const W = 9000;
 const STREETS = [
   ['s1_fairfax_place', -347, 300, 1.5, -350, 330, 1.6],
   ['s2_duke_street', -372, 414, 1.5, -425, 404, 2],
-  ['s3_foss_street', -398, 419, 1.5, -450, 432, 2],
-  ['s4_lower_street', -347, 205, 1.5, -351, 245, 2],
-  ['s5_higher_street', -371, 226, 1.5, -372, 270, 2],
-  ['s6_the_quay', -340, 330, 1.5, -345, 290, 2],
-  ['s7_victoria_road', -480, 394, 1.5, -540, 364, 2],
-  ['s8_kingswear_fore_street', 40, -4, 1.5, 70, 6, 2],
+  // The rest from a shop's wall: 6 m out into the street, 7 m back along it, looking along the shops.
+  ['s3_foss_street', -427.9, 385.7, 1.5, -437.0, 393.9, 1.6],
+  ['s4_lower_street', -349.5, 183.3, 1.5, -341.5, 174.0, 1.6],
+  ['s5_higher_street', -360.8, 234.4, 1.5, -365.1, 245.9, 1.6],
+  ['s6_the_quay', -315.0, 357.1, 1.5, -325.0, 349.9, 1.6],
+  ['s7_victoria_road', -521.5, 371.0, 1.5, -529.9, 362.1, 1.6],
+  ['s8_kingswear_fore_street', 64.0, -28.0, 1.5, 56.9, -18.0, 1.6],
 ];
 // From the air, at the gull's distance (30 to 80 m), and close, as she walks past.
 const MORE = [
@@ -35,5 +36,7 @@ const runs = {
   day: [...start('free'), ...shots(STREETS), ...shots(MORE)],
   // By night (File 6): a few shops lit.
   night: [...start('m6'), ...shots(STREETS.filter((v) => /s1|s2/.test(v[0])), '_m6')],
+  // The six street views placed again after the first pictures (a wall in the way).
+  redo: [...start('free'), ...shots(STREETS.filter((v) => /s[3-8]/.test(v[0])))],
 };
 for (const [k, v] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));

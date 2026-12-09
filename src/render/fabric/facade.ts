@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BUMP_GLSL } from '../bump';
 import { BAY, STOREY, hash01 } from './streetFit';
 import { BAYS_GLSL } from './bays';
+import { GOODS_ALT, GOODS_COLS, GOODS_EXTRA, GOODS_ROWS, goodsAtlas } from './goods';
+import { TRADE_LIST } from './shops';
 
 /**
  * The town's buildings as Dartmouth and Kingswear looked in June 1967 (docs/1967/fabric.md): the finishes (painted
@@ -26,11 +28,9 @@ export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, s
 /** Facade flags (bits of aFace.y). */
 export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256 } as const;
 
-/** Plain trade lettering for fascias (rule 3: no brand, no person's name). */
-export const TRADES = [
-  'BAKER', 'BUTCHER', 'GROCER', 'CHEMIST', 'IRONMONGER', 'DRAPER', 'NEWSAGENT', 'FISH AND CHIPS',
-  'TEA ROOMS', 'ANTIQUES', 'CHANDLER', 'OUTFITTER', 'HAIRDRESSER', 'TOBACCONIST', 'WOOL SHOP', 'CAFE',
-] as const;
+/** Plain trade lettering for fascias (rule 3: no brand, no person's name): src/render/fabric/shops.ts. */
+export { TRADES } from './shops';
+import { TRADES } from './shops';
 
 /**
  * The shopping streets of 1967 (the research report's DHRG directory: Duke Street, Foss Street, Fairfax Place, the
@@ -149,7 +149,7 @@ export function terraceFacadeFor(parent: number, own: number, o: { storeys: numb
   return { ...base, wall, side: base.side.wall === base.wall ? { ...base.side, wall } : base.side };
 }
 
-/** The fascia lettering: one word per row, white on transparent, rows of 64 px in a 1024 px texture. */
+/** The fascia lettering: one word per cell, white on transparent, cells of 512 by 64 px in a 1024 px texture. */
 function tradeAtlas(): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
@@ -161,12 +161,13 @@ function tradeAtlas(): THREE.Texture | null {
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  // Gull Britannia: (shopfronts) two columns of sixteen words (shops.ts TRADES): word k at column k / 16, row k % 16.
   TRADES.forEach((t, i) => {
     let size = 46;
     g.font = `bold ${size}px Georgia, 'Times New Roman', serif`;
-    while (g.measureText(t).width > 980 && size > 20) g.font = `bold ${--size}px Georgia, 'Times New Roman', serif`;
+    while (g.measureText(t).width > 490 && size > 20) g.font = `bold ${--size}px Georgia, 'Times New Roman', serif`;
     // Spaced capitals, as a signwriter's.
-    g.fillText(t.split('').join(String.fromCharCode(8202)), 512, i * 64 + 34);
+    g.fillText(t.split('').join(String.fromCharCode(8202)), 256 + 512 * Math.floor(i / 16), (i % 16) * 64 + 34);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.NoColorSpace;
@@ -177,6 +178,20 @@ function tradeAtlas(): THREE.Texture | null {
 }
 
 const S = STOREY.toFixed(2);
+
+/** The goods atlas's layout and tables for the shader (goods.ts, shops.ts): the second display of a trade, a veiled window. */
+const GOODS_GLSL = `
+        #define GOODS_COLS ${GOODS_COLS.toFixed(1)}
+        #define GOODS_ROWS ${GOODS_ROWS.toFixed(1)}
+        #define GOODS_VEILED ${GOODS_EXTRA.veiled.toFixed(1)}
+        float goodsAlt(float t) {
+          ${GOODS_ALT.map((a, i) => (a !== i ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return ${a.toFixed(1)};` : '')).filter(Boolean).join('\n          ')}
+          return t;
+        }
+        bool goodsVeiled(float t) {
+          ${TRADE_LIST.map((x, i) => ('veiled' in x && x.veiled ? `if (abs(t - ${i.toFixed(1)}) < 0.5) return true;` : '')).filter(Boolean).join('\n          ')}
+          return false;
+        }`;
 const B = BAY.toFixed(2);
 
 /** The buildings' material (one for all; `uNight` 0 by day … 1 at night lights some windows). */
@@ -187,9 +202,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
   // compile at load and less to draw each frame.
   if (low) mat.defines = { ...(mat.defines ?? {}), FAB_LOW: '' };
   const atlas = tradeAtlas();
+  // Gull Britannia: (shopfronts) the goods in the shop windows (goods.ts): half the pixels on a software renderer.
+  const goods = goodsAtlas(low ? 0.5 : 1);
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNight = uniforms.uNight;
     shader.uniforms.uTrade = { value: atlas };
+    shader.uniforms.uGoods = { value: goods };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aWall;\nattribute vec3 aGround;\nattribute vec4 aFace;\nvarying vec4 vWall;\nvarying vec3 vGround;\nvarying vec4 vFace;\nvarying vec3 vBWorld;\nvarying vec3 vBNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = aWall;\nvGround = aGround;\nvFace = aFace;\nvBWorld = transformed;\nvBNormal = objectNormal;');
@@ -199,6 +217,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         `#include <common>
         uniform float uNight;
         uniform sampler2D uTrade;
+        uniform sampler2D uGoods;
         varying vec4 vWall;
         varying vec3 vGround;
         varying vec4 vFace;
@@ -238,7 +257,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         // How much of a pattern of period 1 in u survives the pixel's footprint: 1 near, 0 once a cell is under ~2 px.
         float keep(float u) { return 1.0 - smoothstep(0.25, 0.55, fwidth(u)); }
         ${BUMP_GLSL}
-        ${BAYS_GLSL}`,
+        ${BAYS_GLSL}
+        ${GOODS_GLSL}`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -281,6 +301,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
         '#include <color_fragment>',
         `#include <color_fragment>
         float winLit = 0.0;
+        vec3 litCol = vec3(1.0, 0.72, 0.38);
         if (vWall.z > 0.0) {
           float fin = floor(vFace.x + 0.5);
           float flags = floor(vFace.y + 0.5);
@@ -497,50 +518,164 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             diffuseColor.rgb = mix(diffuseColor.rgb, stoneCol, clamp(band, 0.0, 1.0) * step(0.5, storeyY));
           }
           // ---------------------------------------------------------------- the shopfront
-          float trade = floor(vFace.w + 0.5);
+          // Gull Britannia: (shopfronts) a shopfront as one was made in 1967 (owner, 9 Dec: "all blank slabs of grey"):
+          // a stall riser (render, panels, coloured or white tiles), the window in lights with a transom and its small
+          // lights over it, a recessed doorway with a glazed door, pilasters with consoles at the ends, a blind in its
+          // box on some, the fascia and its lettering; and goods in every bay, the trade's display (goods.ts) behind
+          // glass that is darker inside than out with the sky faint in it. aFace.w = trade + 64 · look (shops.ts).
+          float code = floor(vFace.w + 0.5);
+          float trade = mod(code, 64.0);
+          float slook = floor(code / 64.0 + 0.001);
+          vec3 shopCol = vec3(0.0);
+          float shopGlass = 0.0;
+          float shopLit = 0.0;
           if (shopFloor && vWall.w > 0.5) {
-            // Stall riser under the glass (painted dark or tiled), mullions every third of a bay, a transom, a
-            // fascia with its cornice, a blind rolled in its box, pilasters at the ends.
-            float riser = aaBox(storeyY, -0.5, 0.55, wy);
-            float fascia = aaBox(storeyY, 2.08, 2.52, wy);
-            float cornice = aaBox(storeyY, 2.52, 2.64, wy);
-            float blindBox = aaBox(storeyY, 1.98, 2.08, wy);
-            float mull = aaBox(fract(cu * 3.0), -0.04, 0.04, wu * 3.0) + aaBox(fract(cu * 3.0), 0.96, 1.04, wu * 3.0);
-            float transom = aaBox(storeyY, 1.72, 1.77, wy);
+            float riserT = mod(slook, 4.0);
+            float panesT = mod(floor(slook / 4.0), 4.0);
+            bool blind = mod(floor(slook / 16.0), 2.0) > 0.5;
+            bool noName = mod(floor(slook / 32.0), 2.0) > 0.5;
             float sh1 = fract(seed * 0.173);
             vec3 board = sh1 < 0.3 ? vec3(0.04, 0.09, 0.06) : sh1 < 0.5 ? vec3(0.17, 0.04, 0.04) : sh1 < 0.7 ? vec3(0.04, 0.06, 0.13) : sh1 < 0.85 ? vec3(0.03, 0.03, 0.03) : vec3(0.62, 0.58, 0.48);
             if (navy) board = vec3(0.05, 0.08, 0.2);
+            // The joinery: the board's colour, or cream.
+            vec3 work = fract(seed * 0.41) > 0.6 ? vec3(0.78, 0.77, 0.72) : board * 1.5 + 0.015;
+            // Along the run (m) and to its nearer end; across the bay (m).
+            float uS = vWall.x;
+            float toEnd = min(uS, wallLen - uS);
+            float xb = fu * bw;
+            float pil = aaBox(toEnd, -1.0, 0.26, wx);
+            float sv = storeyY;
+            // The shop's door bay (bit bay of aGround.z, as the houses' doors).
+            float dBit = mod(floor((vGround.z + 0.5) / exp2(bay)), 2.0) * inRun;
+            float dc = xb - bw * 0.5;
+            float inDoorway = dBit * aaBox(dc, -0.62, 0.62, wx);
+            float inDoor = dBit * aaBox(dc, -0.46, 0.46, wx) * aaBox(sv, 0.0, 2.02, wy);
+            // ---- the stall riser and its sill
             vec3 riserCol = fract(seed * 0.29) < 0.5 ? board * 1.1 : vec3(0.12, 0.13, 0.12);
-            float glassShop = aaBox(storeyY, 0.6, 1.95, wy) * (1.0 - clamp(mull + transom, 0.0, 1.0) * (1.0 - far)) * (1.0 - doorStorey);
-            float frameShop = aaBox(storeyY, 0.55, 2.0, wy) * (1.0 - doorStorey);
-            vec3 shopFrame = mix(board * 1.4, vec3(0.8, 0.79, 0.74), step(0.6, fract(seed * 0.41)));
-            diffuseColor.rgb = mix(diffuseColor.rgb, riserCol, riser * (1.0 - doorStorey));
-            diffuseColor.rgb = mix(diffuseColor.rgb, shopFrame, frameShop);
-            diffuseColor.rgb = mix(diffuseColor.rgb, board, fascia);
+            if (riserT > 1.5) {
+              vec2 tp = vec2(uS / 0.152, sv / 0.152);
+              vec2 tf = fract(tp);
+              vec2 tw = max(fwidth(tp), vec2(1e-4));
+              float tileJ = mix(1.0 - aaBox(tf.x, 0.06, 1.0, tw.x) * aaBox(tf.y, 0.06, 1.0, tw.y), 0.12, smoothstep(0.15, 0.4, max(tw.x, tw.y)));
+              float h = fract(seed * 0.57);
+              vec3 glaze = riserT > 2.5 ? vec3(0.84, 0.85, 0.83) : h < 0.3 ? vec3(0.07, 0.2, 0.12) : h < 0.55 ? vec3(0.26, 0.07, 0.05) : h < 0.8 ? vec3(0.62, 0.55, 0.36) : vec3(0.2, 0.12, 0.06);
+              glaze *= 0.93 + 0.1 * bHash(floor(tp) + seed);
+              riserCol = mix(glaze, riserT > 2.5 ? vec3(0.6, 0.6, 0.58) : glaze * 1.5 + 0.05, tileJ);
+              // A dark skirting at the foot, a band along the top.
+              riserCol = mix(riserCol, vec3(0.04, 0.06, 0.05), clamp(aaBox(sv, -1.0, 0.1, wy) + aaBox(sv, 0.45, 0.5, wy), 0.0, 1.0));
+            } else if (riserT > 0.5) {
+              float pu = fract(xb / (bw / 3.0));
+              float pw = max(fwidth(xb / (bw / 3.0)), 1e-4);
+              float inner = aaBox(pu, 0.1, 0.9, pw) * aaBox(sv, 0.1, 0.44, wy);
+              float bead = inner - aaBox(pu, 0.13, 0.87, pw) * aaBox(sv, 0.13, 0.41, wy);
+              riserCol = work * (1.0 - 0.18 * inner * (1.0 - far)) * (1.0 - 0.3 * bead * (1.0 - far));
+            }
+            float riser = aaBox(sv, -0.8, 0.55, wy) * (1.0 - inDoorway);
+            diffuseColor.rgb = mix(diffuseColor.rgb, riserCol, riser);
+            float cill = aaBox(sv, 0.55, 0.63, wy) * (1.0 - inDoorway);
+            diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.12, cill);
+            // ---- the lights: mullions by the front's panes, glazing bars in a small-paned window, the transom
+            float nL = panesT < 0.5 ? 1.0 : panesT < 1.5 ? 2.0 : 3.0;
+            float lw = bw / nL;
+            float lp = mod(xb, lw);
+            float mullW = panesT < 0.5 ? 0.05 : 0.035;
+            float mull = 1.0 - aaBox(lp, mullW, lw - mullW, wx);
+            float glassV = aaBox(sv, 0.63, 1.72, wy);
+            float bars = 0.0;
+            if (panesT > 2.5) {
+              float rowP = (sv - 0.63) / (1.09 / 3.0);
+              bars = (1.0 - aaBox(fract(rowP), 0.03, 0.97, max(fwidth(rowP), 1e-4))) * (1.0 - mull);
+            }
+            float transom = aaBox(sv, 1.72, 1.78, wy);
+            float tl = mod(xb, 0.34);
+            float tlights = aaBox(sv, 1.78, 1.94, wy) * aaBox(tl, 0.02, 0.32, wx);
+            float head = aaBox(sv, 1.94, 2.02, wy);
+            float frameAll = aaBox(sv, 0.55, 2.02, wy);
+            // The doorway: dark reveals either side of the door, its glass over a panel, a tiled step.
+            float reveal = dBit * (aaBox(dc, -0.62, -0.46, wx) + aaBox(dc, 0.46, 0.62, wx)) * aaBox(sv, 0.0, 2.02, wy);
+            float doorGlass = inDoor * aaBox(dc, -0.36, 0.36, wx) * aaBox(sv, 0.82, 1.86, wy);
+            float doorWood = inDoor * (1.0 - doorGlass);
+            float stepTile = dBit * aaBox(dc, -0.62, 0.62, wx) * aaBox(sv, -0.16, 0.0, wy);
+            // The woodwork, then the glass over it.
+            float wood = max(frameAll * max(max(mull, transom), max(head, bars)), aaBox(sv, 1.78, 1.94, wy) * (1.0 - aaBox(tl, 0.02, 0.32, wx)));
+            wood = max(wood * (1.0 - inDoorway), doorWood);
+            vec3 doorPaint = fract(seed * 0.83) < 0.5 ? work : board * 1.25 + 0.02;
+            float doorPanel = aaBox(sv, 0.12, 0.7, wy) * aaBox(dc, -0.3, 0.3, wx) * (1.0 - far);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(work, doorPaint * (1.0 - 0.2 * doorPanel), inDoor), wood);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.05, 0.05), reveal);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.5, 0.42), stepTile * (1.0 - far));
+            // ---- pilasters with their consoles
+            float console = aaBox(toEnd, -1.0, 0.34, wx) * aaBox(sv, 2.0, 2.64, wy);
+            diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.05 * (1.0 - 0.15 * aaBox(toEnd, 0.2, 0.26, wx)), pil * aaBox(sv, -0.8, 2.08, wy));
+            // ---- the blind's box, the fascia, its cornice
+            float fascia = aaBox(sv, 2.08, 2.52, wy);
+            float cornice = aaBox(sv, 2.52, 2.64, wy);
+            float blindBox = blind ? aaBox(sv, 1.98, 2.08, wy) : 0.0;
+            diffuseColor.rgb = mix(diffuseColor.rgb, board, fascia * (1.0 - console));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.78, 0.72), cornice);
-            // The rolled blind: striped canvas in its box.
+            diffuseColor.rgb = mix(diffuseColor.rgb, work * 1.15 * (1.0 - 0.3 * aaBox(sv, 2.3, 2.36, wy)), console);
             float stripe = step(0.5, fract(vWall.x * 2.5));
             vec3 canvas = mix(vec3(0.55, 0.5, 0.38), mix(vec3(0.6, 0.15, 0.1), vec3(0.15, 0.3, 0.2), step(0.5, fract(seed * 0.53))), stripe * (1.0 - far));
-            diffuseColor.rgb = mix(diffuseColor.rgb, canvas * 0.8, blindBox);
-            // The lettering, centred on the wall, cream or gilt on a dark board, dark on a light one.
-            if (trade > 0.5 && fascia > 0.01) {
+            diffuseColor.rgb = mix(diffuseColor.rgb, canvas * 0.8, blindBox * (1.0 - pil));
+            // The lettering, centred on the wall, cream or gilt on a dark board, dark on a light one (two columns of
+            // sixteen words in the atlas).
+            if (trade > 0.5 && !noName && fascia > 0.01) {
               float textH = 0.36;
-              float textW = textH * 16.0;
-              float scale = min(1.0, wallLen * 0.85 / textW);
-              vec2 tuv = vec2(uMid / (textW * scale) + 0.5, ((storeyY - 2.3) / (textH * scale)) + 0.5);
+              float textW = textH * 8.0;
+              float scale = min(1.0, wallLen * 0.8 / textW);
+              vec2 tuv = vec2(uMid / (textW * scale) + 0.5, ((sv - 2.3) / (textH * scale)) + 0.5);
               if (tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) {
-                float a = texture2D(uTrade, vec2(tuv.x, 1.0 - (trade - 1.0 + 1.0 - tuv.y) / 16.0)).r;
+                float slot = trade - 1.0;
+                float colA = floor(slot / 16.0);
+                float rowA = mod(slot, 16.0);
+                float a = texture2D(uTrade, vec2((colA + tuv.x) * 0.5, 1.0 - (rowA + 1.0 - tuv.y) / 16.0)).r;
                 vec3 ink = sh1 >= 0.85 ? vec3(0.05, 0.06, 0.05) : (fract(seed * 0.71) < 0.5 ? vec3(0.78, 0.6, 0.25) : vec3(0.85, 0.83, 0.76));
-                diffuseColor.rgb = mix(diffuseColor.rgb, ink, a * fascia);
+                diffuseColor.rgb = mix(diffuseColor.rgb, ink, a * fascia * (1.0 - console));
               }
             }
-
-            glass = max(glass, glassShop * (1.0 - door));
-            frame = max(frame, 0.0) * (1.0 - frameShop);
-            // The shop's glass is lit later in the evening.
+            // ---- the goods behind the glass: the trade's display, its second display in some bays, slid by half a
+            // bay behind a two-light front; a bar's or a bank's veiled glass.
+            float bh = fract(sin(dot(vec2(bay + 3.7, seed), vec2(19.13, 47.71))) * 43758.5453);
+            float tile = trade > 0.5 ? trade - 1.0 : GOODS_VEILED;
+            if (bh < 0.5 && trade > 0.5) tile = goodsAlt(tile);
+            float gu = fu;
+            if (panesT > 0.5 && panesT < 1.5 && fract(bh * 7.3) < 0.5) gu = fract(gu + 0.5);
+            gu = clamp(gu, 0.01, 0.99);
+            float gv = clamp((sv - 0.63) / 1.31, 0.01, 0.99);
+            float tCol = mod(tile, GOODS_COLS);
+            float tRow = floor(tile / GOODS_COLS);
+            vec3 goods = texture2D(uGoods, vec2((tCol + gu) / GOODS_COLS, 1.0 - (tRow + 1.0 - gv) / GOODS_ROWS)).rgb;
+            bool veiledG = tile > GOODS_VEILED - 0.5 || (trade > 0.5 && goodsVeiled(trade - 1.0));
+            // Darker inside than out: the display lit at the front, the shop dim behind, the fascia's shade on top.
+            goods *= veiledG ? 0.75 : 0.72 * (1.0 - 0.3 * smoothstep(1.3, 1.95, sv));
+            vec3 viewS = normalize(cameraPosition - vBWorld);
+            float cosS = abs(dot(viewS, normalize(vBNormal)));
+            float fresS = 0.04 + 0.96 * pow(1.0 - cosS, 5.0);
+            vec3 skyS = mix(vec3(0.33, 0.4, 0.48), vec3(0.58, 0.66, 0.75), gv);
+            // A faint reflection: the sky, more of it at a glancing view, and a soft diagonal sheen.
+            float sheen = 0.05 * smoothstep(0.3, 0.0, abs(fract((xb + sv * 0.8) / 2.4) - 0.5)) * (1.0 - far);
+            float refl = clamp((veiledG ? 0.05 : 0.1) + 0.65 * fresS + sheen, 0.0, 0.9);
+            float paneG = glassV * (1.0 - max(mull, bars)) * (1.0 - inDoorway);
+            vec3 transCol = mix(vec3(0.03, 0.035, 0.04), skyS, 0.25 + 0.5 * fresS);
+            if (fract(seed * 0.67) < 0.35) transCol = mix(transCol, vec3(0.35, 0.28, 0.12), 0.35);
+            vec3 doorGlassCol = mix(vec3(0.04, 0.04, 0.045), skyS, 0.12 + 0.6 * fresS);
+            shopCol = mix(goods, skyS, refl);
+            shopCol = mix(shopCol, transCol, tlights);
+            shopCol = mix(shopCol, doorGlassCol, doorGlass);
+            shopGlass = clamp(paneG + tlights + doorGlass, 0.0, 1.0) * (1.0 - pil);
+            // Lit at night: about a shop in four, its whole window, in the colours of its goods.
+            shopLit = step(fract(seed * 0.377 + 0.11), 0.27) * paneG * (1.0 - pil);
+            litCol = mix(vec3(1.0, 0.72, 0.38), goods * 2.2 + vec3(0.25, 0.18, 0.08), 0.6);
+            // Nothing else of the house's openings on the shop floor.
+            float shopZone = aaBox(sv, -0.8, 2.02, wy);
+            glass *= 1.0 - shopZone;
+            frame *= 1.0 - shopZone;
+            door *= 1.0 - shopZone;
+            sillBand *= 1.0 - shopZone;
+            inWin *= 1.0 - shopZone;
           }
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
-          if (hasBit(flags, ${FLAG.plinth.toFixed(1)})) {
+          if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
             float pl = step(storeyY, vGround.x + 0.42) * (1.0 - doorStorey * step(0.0, storeyY));
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.09, 0.09), pl * 0.85);
           }
@@ -586,7 +721,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol * 0.95, sillBand);
           diffuseColor.rgb = mix(diffuseColor.rgb, frameCol, frame);
           diffuseColor.rgb = mix(diffuseColor.rgb, glassCol, glass);
-          winLit = glass * step(shopFloor ? 0.2 : 0.6, fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453));
+          winLit = glass * step(0.6, fract(sin(dot(vec2(bay + seed, storey + seed * 1.7), vec2(12.9898, 78.233))) * 43758.5453));
+          // Gull Britannia: (shopfronts) the shop window and its goods, over everything of the wall's.
+          diffuseColor.rgb = mix(diffuseColor.rgb, shopCol, shopGlass);
+          winLit = max(winLit, shopLit);
         } else if (vBNormal.y > 0.25) {
           // Gull Britannia: (surfaces) slate, on the roof's own frame: courses of 0.25 m up the slope, slates 0.3 m
           // wide, staggered; each slate its own tone and the odd one replaced. Every pattern fades to its own mean as
@@ -628,7 +766,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           diffuseColor.rgb *= 0.93 + 0.1 * bNoise(vBWorld.xz * 0.15);
         }`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * 1.6 * winLit * uNight;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += litCol * 1.6 * winLit * uNight;');
   };
   return mat;
 }
