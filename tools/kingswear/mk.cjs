@@ -20,7 +20,7 @@ const F = (name, ...a) => shot(name, `S.foot(${a.join(', ')})`);
 
 // The views the brief asks for (positions: metres east and north of the RDYC; heights m ODN for `at`).
 const V = {
-  k01: A('k01_from_embankment', -400, 190, 14, 80, 140),
+  k01: A('k01_from_embankment', -250, 245, 12, 80, 140),
   k02: A('k02_from_river', -80, 120, 12, 80, 150),
   k03: A('k03_yard_60', 110, 140, 62, 235, 265),
   k04: A('k04_station_60', -20, 20, 60, 90, 130),

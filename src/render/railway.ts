@@ -110,8 +110,10 @@ export class TrackProfile {
 const MAT = {
   ballast: new THREE.MeshStandardMaterial({ color: 0x7c766c, roughness: 1 }),
   sleeper: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.95 }),
-  rail: new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.35, metalness: 0.85 }),
-  platform: new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.95 }),
+  // Gull Britannia (kingswear): rails browned by rust on their sides, a little bright on top (they read white before),
+  // and a tarred platform of 1967 rather than pale paving.
+  rail: new THREE.MeshStandardMaterial({ color: 0x7a6a5d, roughness: 0.5, metalness: 0.45 }),
+  platform: new THREE.MeshStandardMaterial({ color: 0x6e6961, roughness: 0.95 }),
   coping: new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.8 }),
   portal: new THREE.MeshStandardMaterial({ color: 0x6f6a62, roughness: 1 }),
   dark: new THREE.MeshBasicMaterial({ color: 0x050505 }),

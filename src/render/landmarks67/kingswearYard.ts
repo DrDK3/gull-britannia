@@ -54,7 +54,7 @@ export interface Post {
 export const POSTS: Post[] = [];
 
 /** The footbridge: its bank end on Fore Street's slope, its river end over the shore, its deck (m ODN). */
-export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, deck: 9.6, width: 1.9, stairTo: [165.4, 223.6] as const, trestles: [15.5, 27.6, 45.6] };
+export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, deck: 9.6, width: 1.9, stairTo: [165.4, 223.6] as const, trestles: [15.5, 45.6] };
 
 /** The signal box: its middle, the bearing of its long side (along the running lines), its floor plan (m). */
 export const SIGNAL_BOX = { e: 216.8, n: 257, bearing: 22, length: 7.0, width: 3.6 };

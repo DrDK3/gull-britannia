@@ -109,7 +109,7 @@
   "eval": "(() => { S.open('m4'); S.hide(); S.run(600); return 1; })()"
  },
  {
-  "eval": "S.at(-400, 190, 14, 80, 140)",
+  "eval": "S.at(-250, 245, 12, 80, 140)",
   "wait": 6000,
   "shot": "k01_from_embankment_dusk"
  },
