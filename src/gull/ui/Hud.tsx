@@ -3,6 +3,7 @@ import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
 import { Keys } from './keys';
+import { PrintFigure } from './Print';
 import { Sign, type SignId } from './Sign';
 
 const TONE_CLASS: Record<string, string> = { good: 'gb-good', food: 'gb-food', warn: 'gb-warn', bad: 'gb-bad', info: 'gb-info' };
@@ -153,7 +154,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
   return (
-    <div className="gb-hudroot" aria-hidden={!flying}>
+    <div className={`gb-hudroot${flying && st.print ? ' gb-printing' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && (
@@ -204,6 +205,18 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
             </div>
           )}
           {h.wind && !quiet && <WindMark w={h.wind} hidden={calm && !h.wind.worth} />}
+          {/* The file's photographs: a print of someone who has just come to matter, for a few seconds, under the status
+              plate (a corner no other plate uses), then it goes to the file. The live region below reads its caption. */}
+          {flying && st.print && (
+            <div className="gb-print-play" key={st.print.id} aria-hidden="true">
+              <PrintFigure print={st.print} size="play" hud="print" />
+              {st.print.line && (
+                <p className="gb-plate gb-print-line" data-hud="print-line">
+                  <b>{st.print.line.speaker}:</b> “{st.print.line.text}”
+                </p>
+              )}
+            </div>
+          )}
           {st.debug && (
             <div className="gb-plate gb-debug" data-hud="debug">
               {st.cameraLabel} camera · {Math.round(st.fps)} fps · {h.mode} · heading {String(Math.round(h.heading) % 360).padStart(3, '0')}° · {Math.round(h.altitude)} m clear
@@ -321,6 +334,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
             </div>
           )}
         </div>
+      </div>
+      <div className="gb-sr" role="status" aria-live="polite" data-print-said>
+        {flying && st.print ? `Photograph. ${st.print.caption}${st.print.line ? ` ${st.print.line.speaker}: ${st.print.line.text}` : ''}` : ''}
       </div>
       {flying && (
         <div className="gb-ring">

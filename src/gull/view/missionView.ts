@@ -871,6 +871,16 @@ export class MissionView {
    * Show everything this view can ever draw (vision cones, markers, glints) so the renderer can compile their
    * shaders ahead of time; call the function it returns to put things back.
    */
+  /**
+   * handoff: (photographs) What a photograph leaves out: the marks drawn for the player (vision cones, the rings on
+   * highlighted perches, the Wing's box), which are not in the town. gullScene.ts takePrint hides them for its frame.
+   */
+  printHidden(): THREE.Object3D[] {
+    const out: THREE.Object3D[] = [...this.cones.values(), ...this.perchRings];
+    if (this.wingBox) out.push(this.wingBox.group);
+    return out;
+  }
+
   revealForWarmUp(): () => void {
     const hidden: THREE.Object3D[] = [];
     this.group.traverse((o) => {
