@@ -446,7 +446,7 @@ body,
   }
 }
 
-/* Up to 760 lines (1280×720 and less): the lesser buttons by name only, two to a row; what each is stays for a screen
+/* Up to 760 lines (1280×720 and less): the lesser buttons by name only, the two forms side by side; what each is stays for a screen
    reader (S-1: Free flight, the forms and Credits ran off the foot). */
 @media (max-height: 760px) {
   .gb-menu-more > button > .gb-fine {
@@ -458,7 +458,7 @@ body,
     white-space: nowrap;
   }
 
-  .gb-menu-more > button {
+  .gb-menu-more > button.gb-half-short {
     grid-column: auto;
   }
 }

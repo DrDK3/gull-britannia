@@ -200,10 +200,10 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             <button onClick={() => setView('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
-            <button onClick={() => setView('personnel')}>
+            <button className="gb-half-short" onClick={() => setView('personnel')}>
               <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
             </button>
-            <button onClick={() => setView('logbook')} data-logbook>
+            <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook>
               <b>Form 27G</b>{' '}
               <span className="gb-fine">
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
