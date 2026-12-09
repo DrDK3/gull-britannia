@@ -377,6 +377,19 @@ function pennantMaterial(): THREE.Material {
   return pennantMat;
 }
 
+/** The hull of a River Dart Steamboat Company motor vessel (rds1967), by her length and beam. */
+export function rdsHull(kit: Kit, length: number, beam: number): Hull {
+  const big = length >= 24;
+  return hull(kit, {
+    length, beam, freeboard: big ? 1.3 : 1.1, draft: big ? 1.4 : 1.1, sheerBow: big ? 0.6 : 0.45, sheerStern: 0.2, stemRake: big ? 1.0 : 0.7, entry: 0.4, transom: 0.6, transomRake: -0.5, sternRise: 0.25,
+    flare: 0.08, bulwark: 0.95, colours: { bottom: K67.antifouling, boot: 0x8a2a1f, topsides: K67.hullWhite, deck: K67.scrubbed, bulwarkInside: K67.hullWhite, stripe: 0x1a1a1a },
+    bootTop: 0.2, stripe: [0.28, 0.16],
+  });
+}
+
+/** How far inside the deck's edge a saloon's sides stand where they follow it (m): clear of the bulwark's inner face. */
+const SALOON_IN = 0.04;
+
 /**
  * A River Dart Steamboat Company motor vessel of the 1960s (Cardiff Castle 1964, Dartmouth Castle 1948 and the
  * rest): white hull and cabin sides, a black rubbing band, red boot-topping; an open main deck of benches under a
@@ -387,17 +400,15 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   const g = new THREE.Group();
   const kit = new Kit();
   const big = length >= 24;
-  const h = hull(kit, {
-    length, beam, freeboard: big ? 1.3 : 1.1, draft: big ? 1.4 : 1.1, sheerBow: big ? 0.6 : 0.45, sheerStern: 0.2, stemRake: big ? 1.0 : 0.7, entry: 0.4, transom: 0.6, transomRake: -0.5, sternRise: 0.25,
-    flare: 0.08, bulwark: 0.95, colours: { bottom: K67.antifouling, boot: 0x8a2a1f, topsides: K67.hullWhite, deck: K67.scrubbed, bulwarkInside: K67.hullWhite, stripe: 0x1a1a1a },
-    bootTop: 0.2, stripe: [0.28, 0.16],
-  });
+  const h = rdsHull(kit, length, beam);
   const L = length;
   // A low forward saloon (the bar and the shelter in rain), white sides, varnished windows' frames read as dark.
   const fz = -0.25 * L;
   const fl = 0.22 * L;
   const fy = h.deck(fz);
-  cabin(kit, { z: fz, y: fy, length: fl, width: beam - 1.2, height: 1.9, rFront: 0.9, rBack: 0.2, rake: 0.15, colour: K67.hullWhite, windows: [0.4, 0.85], front: [0.38, 0.88], roof: { overhang: 0.1, thickness: 0.1, colour: 0xd8d4c8 } });
+  // Its sides rise from the deck's edge, so they draw in with the hull at its fore shoulders (a plain box stood out
+  // through her topsides there, over her name).
+  cabin(kit, { z: fz, y: fy, length: fl, width: beam - 1.2, height: 1.9, rFront: 0.9, rBack: 0.2, rake: 0.15, colour: K67.hullWhite, windows: [0.4, 0.85], front: [0.38, 0.88], roof: { overhang: 0.1, thickness: 0.1, colour: 0xd8d4c8 }, fit: (z) => h.deckHalf(z) - SALOON_IN });
   // The varnished wheelhouse on the saloon's roof (her flying bridge), windows all round.
   const wz = fz - fl * 0.18;
   const wy = fy + 2.0;

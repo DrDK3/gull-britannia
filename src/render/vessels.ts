@@ -539,6 +539,27 @@ export interface CabinSpec {
   material?: THREE.Material;
   /** Points on each rounded corner of the plan (fewer for boats drawn by the hundred). */
   corner?: number;
+  /**
+   * Gull Britannia: the most the plan may stand off the centreline at z (m, the vessel's z): a saloon as wide as her
+   * deck follows the deck's edge where the hull draws in to the bow, instead of standing out through her topsides.
+   */
+  fit?: (z: number) => number;
+}
+
+/** Gull Britannia: a plan's long sides cut into short lengths and every point held within `fit` (CabinSpec.fit). */
+function fittedPlan(P: THREE.Vector2[], cx: number, z0: number, fit: (z: number) => number, step = 0.5): THREE.Vector2[] {
+  const out: THREE.Vector2[] = [];
+  const hold = (p: THREE.Vector2) => {
+    const lim = Math.max(0.1, fit(z0 + p.y));
+    return new THREE.Vector2(Math.max(-lim, Math.min(lim, cx + p.x)) - cx, p.y);
+  };
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i]!;
+    const b = P[(i + 1) % P.length]!;
+    const n = Math.max(1, Math.ceil(a.distanceTo(b) / step));
+    for (let k = 0; k < n; k++) out.push(hold(a.clone().lerp(b, k / n)));
+  }
+  return out;
 }
 
 function roundedPlan(w: number, l: number, rf: number, rb: number, n = 6): THREE.Vector2[] {
@@ -563,8 +584,9 @@ function roundedPlan(w: number, l: number, rf: number, rb: number, n = 6): THREE
 
 /** A superstructure: walls lofted from a rounded plan to a raked, inset top, a framed window band, a roof. */
 export function cabin(kit: Kit, s: CabinSpec): void {
-  const P = roundedPlan(s.width, s.length, s.rFront ?? 0.3, s.rBack ?? 0.2, s.corner);
   const cx = s.x ?? 0;
+  const P0 = roundedPlan(s.width, s.length, s.rFront ?? 0.3, s.rBack ?? 0.2, s.corner);
+  const P = s.fit ? fittedPlan(P0, cx, s.z, s.fit) : P0; // Gull Britannia: see CabinSpec.fit
   const zMin = -s.length / 2;
   const rake = s.rake ?? 0;
   const tumble = s.tumble ?? 0;
