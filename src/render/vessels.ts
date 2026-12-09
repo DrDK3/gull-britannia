@@ -218,6 +218,11 @@ export interface Hull {
   deckHalf(z: number): number;
   /** Points along the sheer, one side (+1 starboard). */
   sheerLine(side: number, inset?: number, from?: number, to?: number): THREE.Vector3[];
+  /**
+   * Gull Britannia (agent closeup): points along the outside of the shell at section fraction u (0 keel … 1 sheer),
+   * one side, pushed `out` m outwards (for the lands of clinker planking), from station `from` to `to` (0 bow … 1).
+   */
+  along(u: number, side: number, out?: number, from?: number, to?: number, n?: number): THREE.Vector3[];
   length: number;
 }
 
@@ -487,6 +492,15 @@ export function hull(kit: Kit, s: HullSpec, material: THREE.Material = VMAT.pain
     deck: (z) => sheer(tOf(z)) - bulwark + camber,
     half: (z) => half(tOf(z)),
     deckHalf: (z) => deckEdge(tOf(z)).half,
+    along: (u, side, out = 0, from = 0.02, to = 0.98, n = 12) => {
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= n; i++) {
+        const p = point(from + ((to - from) * i) / n, u, side, new THREE.Vector3());
+        p.x += side * out;
+        pts.push(p);
+      }
+      return pts;
+    },
     sheerLine: (side, inset = 0, from = 0, to = 1) => {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 24; i++) {

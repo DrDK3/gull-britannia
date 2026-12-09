@@ -321,19 +321,19 @@ export function handcart(k: Kit): void {
   for (const sx of [-1, 1]) spokedWheel(k, 1.3, sx * 0.5, { r, tyre: 0.018, spokes: 10, flange: 0.05, wood: true });
   rod(k, 'black', [-0.52, r, 1.3], [0.52, r, 1.3], 0.022, 6, IRON);
   // The bed: slats across on two bearers, raised boards each side and at the back.
-  for (const sx of [-1, 1]) k.box('wood', 0.07, 0.07, 1.5, sx * 0.36, 0.6, 1.2, 0x7d5733);
-  if (k.far) k.box('wood', 0.86, 0.05, 1.3, 0, 0.66, 1.25, TIMBER);
-  else for (let i = 0; i < 9; i++) k.box('wood', 0.86, 0.035, 0.13, 0, 0.66, 0.65 + i * 0.145, i % 2 ? TIMBER : 0xa47a4a);
+  for (const sx of [-1, 1]) k.box('wood', 0.07, 0.07, 1.75, sx * 0.36, 0.6, 1.4, 0x7d5733);
+  if (k.far) k.box('wood', 0.86, 0.05, 1.6, 0, 0.66, 1.45, TIMBER);
+  else for (let i = 0; i < 11; i++) k.box('wood', 0.86, 0.035, 0.13, 0, 0.66, 0.65 + i * 0.145, i % 2 ? TIMBER : 0xa47a4a);
   for (const sx of [-1, 1]) {
-    k.box('wood', 0.035, 0.2, 1.3, sx * 0.43, 0.78, 1.25, 0x8c6239);
-    if (!k.far) for (const zz of [0.65, 1.25, 1.85]) k.box('black', 0.04, 0.22, 0.03, sx * 0.44, 0.78, zz, IRON);
+    k.box('wood', 0.035, 0.2, 1.6, sx * 0.43, 0.78, 1.45, 0x8c6239);
+    if (!k.far) for (const zz of [0.68, 1.45, 2.22]) k.box('black', 0.04, 0.22, 0.03, sx * 0.44, 0.78, zz, IRON);
   }
-  k.box('wood', 0.86, 0.2, 0.035, 0, 0.78, 1.9, 0x8c6239);
+  k.box('wood', 0.86, 0.2, 0.035, 0, 0.78, 2.26, 0x8c6239);
   // The shafts forward, joined by a handle bar; the prop leg under them.
   for (const sx of [-1, 1]) rod(k, 'wood', [sx * 0.32, 0.6, 0.62], [sx * 0.3, 0.45, 0.02], 0.025, 6, 0x7d5733);
   rod(k, 'wood', [-0.32, 0.46, 0.06], [0.32, 0.46, 0.06], 0.02, 6, 0x7d5733);
   rod(k, 'wood', [0, 0.6, 0.55], [0, 0.02, 0.5], 0.025, 5, 0x7d5733);
   // The load: a box of greengrocery under a tarpaulin, one corner turned back.
-  k.box('canvas', 0.7, 0.28, 0.6, 0, 0.82, 1.3, 0x4f5a3c);
-  if (!k.far) k.box('wood', 0.3, 0.16, 0.28, 0.18, 0.76, 1.62, 0xb08454);
+  k.box('canvas', 0.7, 0.28, 0.6, 0, 0.82, 1.45, 0x4f5a3c);
+  if (!k.far) k.box('wood', 0.3, 0.16, 0.28, 0.18, 0.76, 1.9, 0xb08454);
 }

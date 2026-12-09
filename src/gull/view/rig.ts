@@ -152,6 +152,11 @@ export interface RigGeometry<B extends string = string> {
   index: Uint32Array;
   /** 1 for a vertex of the outline shell (see RigBuilder.outline), 0 otherwise; absent when there is no shell. */
   shell?: Float32Array;
+  /**
+   * Gull Britannia (agent closeup): what each vertex is, for the close-to shading of the cast (castMaterial): 0 other,
+   * 1 coat or shirt, 2 trousers or skirt, 3 skin, 4 hair; absent when the builder was given no `tagOf`.
+   */
+  cloth?: Float32Array;
 }
 
 export interface AddOptions {
@@ -176,7 +181,10 @@ export class RigBuilder<B extends string = string> {
   private readonly idx: number[] = [];
   private readonly outlined: boolean[] = [];
   private readonly shellOf: number[] = [];
+  private readonly clothOf: number[] = [];
   private readonly so: SkinOut = { a: 0, b: 0, w: 0 };
+  /** Gull Britannia (agent closeup): what a part is, by its colour (RigGeometry.cloth); unset, no cloth channel. */
+  tagOf?: (colour: number | null) => number;
 
   constructor(readonly def: RigDef<B>) {}
 
@@ -215,6 +223,7 @@ export class RigBuilder<B extends string = string> {
     const base = this.pos.length / 3;
     const so = this.so;
     const fixed = typeof skin === 'string' ? this.def.index[skin] : -1;
+    const tag = this.tagOf ? this.tagOf(colour) : 0;
     if (typeof skin === 'string' && fixed === undefined) throw new Error(`rig: no bone ${skin}`);
     const push = (i: number, r: number, gg: number, b: number) => {
       const x = p.getX(i);
@@ -233,6 +242,7 @@ export class RigBuilder<B extends string = string> {
       }
       this.outlined.push(!opts.noOutline);
       this.shellOf.push(0);
+      this.clothOf.push(tag);
     };
     C.setHex(colour ?? 0xffffff, THREE.SRGBColorSpace);
     const r0 = C.r;
@@ -291,6 +301,7 @@ export class RigBuilder<B extends string = string> {
       }
       this.outlined.push(false);
       this.shellOf.push(1);
+      this.clothOf.push(0);
       map[i] = v;
       return v;
     };
@@ -318,6 +329,7 @@ export class RigBuilder<B extends string = string> {
       skinWeight: new Float32Array(this.sw),
       index: new Uint32Array(this.idx),
       shell: this.shellOf.some((x) => x > 0) ? new Float32Array(this.shellOf) : undefined,
+      cloth: this.tagOf ? new Float32Array(this.clothOf) : undefined,
     };
   }
 }
@@ -458,6 +470,7 @@ export class RigBatch {
     const skinWeight = new Float32Array(verts * 4);
     const index = verts > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
     const shell = models.some((m) => m.geo.shell) ? new Float32Array(verts) : undefined;
+    const cloth = models.some((m) => m.geo.cloth) ? new Float32Array(verts) : undefined;
     let v = 0;
     let ix = 0;
     let bone = 0;
@@ -470,6 +483,7 @@ export class RigBatch {
         color.set(g.color, v * 3);
         skinWeight.set(g.skinWeight, v * 4);
         if (shell && g.shell) shell.set(g.shell, v);
+        if (cloth && g.cloth) cloth.set(g.cloth, v);
         for (let i = 0; i < g.skinIndex.length; i++) skinIndex[v * 4 + i] = g.skinIndex[i]! + bone;
         for (let i = 0; i < g.index.length; i++) index[ix + i] = g.index[i]! + v;
         this.slots.push({ bone, count: g.def.count });
@@ -485,6 +499,7 @@ export class RigBatch {
     geo.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4));
     geo.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
     if (shell) geo.setAttribute('shell', new THREE.BufferAttribute(shell, 1));
+    if (cloth) geo.setAttribute('aCloth', new THREE.BufferAttribute(cloth, 1));
     geo.setIndex(new THREE.BufferAttribute(index, 1));
     this.triangles = indices / 3;
     this.skeleton = new DirectSkeleton(Math.max(1, bones));
@@ -515,4 +530,77 @@ export class RigBatch {
     this.mesh.geometry.dispose();
     this.skeleton.dispose();
   }
+}
+
+/**
+ * Gull Britannia (agent closeup): the cast close to (fresh-eyes review R-14: "a smooth vinyl-toy figure"). The rig
+ * material, and on the vertices the builder tagged (RigGeometry.cloth) a cloth's weave, the side seams, the cuffs,
+ * the creases in the crook of the elbow and behind the knee, a trouser crease, and hair broken into strands, all in
+ * the fragment shader on the same triangles, fading out as they get smaller than a pixel. Coordinates are the rest
+ * pose's (the reference figure, feet at the origin: src/gull/view/figures.ts).
+ */
+let CAST: THREE.MeshStandardMaterial | undefined;
+export function castMaterial(): THREE.MeshStandardMaterial {
+  if (CAST) return CAST;
+  const base = rigMaterial();
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
+  m.onBeforeCompile = (shader, renderer) => {
+    base.onBeforeCompile(shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aCloth;\nvarying vec3 vCastRest;\nvarying float vCloth;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCastRest = position;\nvCloth = aCloth;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+varying vec3 vCastRest;
+varying float vCloth;
+float cdHash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float cdNoise(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cdHash(i), cdHash(i + vec2(1.0, 0.0)), f.x), mix(cdHash(i + vec2(0.0, 1.0)), cdHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float cdLine(float d, float w, float fw) { return 1.0 - smoothstep(w, w + 1.5 * fw, abs(d)); }
+vec3 castDetail(vec3 c) {
+  vec3 p = vCastRest;
+  float fw = max(length(fwidth(p)), 1e-5);
+  float near = 1.0 - smoothstep(0.006, 0.02, fw);
+  if (near <= 0.0 || vCloth < 0.5) return c;
+  float k = 1.0;
+  if (vCloth < 2.5) {
+    vec2 st = vec2(p.x * 0.8 + p.z * 0.6, p.y);
+    float weave = cdNoise(st * 420.0) * 0.5 + cdNoise(st * 140.0) * 0.5;
+    k *= 1.0 + (weave - 0.5) * 0.16 * near;
+    bool arm = abs(p.x) > 0.165 && p.y > 0.86 && p.y < 1.46;
+    if (arm) {
+      float elbow = smoothstep(0.07, 0.0, abs(p.y - 1.165));
+      k *= 1.0 - 0.22 * near * elbow * smoothstep(0.55, 0.95, sin(p.y * 260.0 + p.x * 90.0));
+      k *= 1.0 - 0.28 * near * cdLine(p.y - 0.94, 0.003, fw);
+    } else if (vCloth < 1.5) {
+      if (abs(p.x) > 0.11 && p.y > 0.9) k *= 1.0 - 0.25 * near * cdLine(p.z - 0.01, 0.0018, fw);
+    }
+    if (vCloth > 1.5 && p.y < 0.93) {
+      float lx = p.x < 0.0 ? -0.097 : 0.097;
+      if (p.z < -0.03) c = mix(c, c * 1.3 + 0.02, 0.5 * near * cdLine(p.x - lx, 0.0016, fw));
+      float knee = smoothstep(0.08, 0.0, abs(p.y - 0.5)) * (p.z > 0.0 ? 1.0 : 0.5);
+      k *= 1.0 - 0.2 * near * knee * smoothstep(0.5, 0.95, sin(p.y * 210.0 + (p.x - lx) * 120.0));
+    }
+  } else if (vCloth > 3.5) {
+    float a = atan(p.x, p.z);
+    float strands = cdNoise(vec2(a * 46.0, p.y * 90.0)) * 0.6 + cdNoise(vec2(a * 140.0, p.y * 30.0)) * 0.4;
+    k *= 0.82 + 0.36 * mix(0.5, strands, near);
+  } else {
+    // Skin: a little warmth and unevenness.
+    k *= 1.0 + (cdNoise(p.xy * 60.0 + p.z * 40.0) - 0.5) * 0.06 * near;
+  }
+  return c * k;
+}`,
+      )
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = castDetail(diffuseColor.rgb);');
+  };
+  m.customProgramCacheKey = () => 'rig-wrap-3-cast-1';
+  CAST = shared(m);
+  return m;
 }

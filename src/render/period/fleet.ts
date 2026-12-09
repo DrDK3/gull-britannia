@@ -8,6 +8,11 @@ import { VEHICLE, vehicleGeometry, type VehicleId } from './vehicles';
  * on the kerb is within it; from the air nobody is.
  */
 export const SMALL_NEAR = 16;
+/**
+ * Gull Britannia (agent closeup): on the lower preset (plain models only) every vehicle still has its detailed form
+ * within this range (m): a parked car beside a gull on the kerb has round wheels, its plates and its chrome.
+ */
+export const PLAIN_NEAR = 14;
 const small = (id: VehicleId) => VEHICLE[id].kind === 'small' && id !== 'combo' && id !== 'scooter';
 
 /**
@@ -25,7 +30,7 @@ export class Fleet {
   constructor(
     ids: readonly VehicleId[],
     capacity: number,
-    /** Only the plain models (the scenery's low detail). */
+    /** The scenery's low detail: the plain models, the detailed ones only within PLAIN_NEAR (SMALL_NEAR for the small). */
     private readonly plainOnly = false,
     readonly nearRange = 45,
     readonly farRange = 1500,
@@ -34,14 +39,14 @@ export class Fleet {
     let verts = 0;
     for (const id of unique) {
       verts += vehicleGeometry(id, true).getAttribute('position').count;
-      if (!plainOnly || small(id)) verts += vehicleGeometry(id, false).getAttribute('position').count;
+      verts += vehicleGeometry(id, false).getAttribute('position').count;
     }
     this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
     this.mesh.sortObjects = false;
     for (const id of unique) {
       const far = this.mesh.addGeometry(vehicleGeometry(id, true));
-      const near = plainOnly && !small(id) ? far : this.mesh.addGeometry(vehicleGeometry(id, false));
-      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? 0 : nearRange;
+      const near = this.mesh.addGeometry(vehicleGeometry(id, false));
+      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
       this.geo.set(id, { near, far, range2: range * range });
     }
   }

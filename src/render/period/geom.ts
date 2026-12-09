@@ -114,7 +114,8 @@ export class Kit {
 
   /** A wheel at (x, z) of radius r: tyre and, near, a chrome hubcap on the outside face. */
   wheel(zNose: number, r: number, x: number, width: number, hub = true): void {
-    this.cyl('tyre', r, r, width, 'x', x, r, zNose, 12);
+    // Gull Britannia (agent closeup): 16 sides near (8 far), so that a wheel at kerb height is round, not a hexagon.
+    this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
     if (hub && !this.far) this.cyl('chrome', r * 0.55, r * 0.55, 0.02, 'x', x + Math.sign(x) * (width / 2 + 0.005), r, zNose, 10);
   }
 

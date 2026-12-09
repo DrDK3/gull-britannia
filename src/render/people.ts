@@ -384,27 +384,232 @@ void personPose(inout vec3 p, inout vec3 n) {
 }
 `;
 
-/** A material for people: vertex colours, the instance colour on the clothing only, posed by the shader. */
-export function peopleMaterial(): THREE.MeshStandardMaterial {
+
+/**
+ * Gull Britannia (agent closeup): the figure close to, in the material (fresh-eyes review R-14: "smooth figures against
+ * a textured town"). The rest pose's position, the part, the role and the seed go to the fragment shader, which draws
+ * on the same triangles: cloth that reads as cloth (a weave or a tweed, seams at the sides, the hems of jackets,
+ * trousers and sleeves, creases at elbow and knee, a trouser crease, lapels, buttons and pocket flaps on a jacket, a
+ * button placket and collar on a shirt, a ribbed jumper's welt), dresses of 1967 by the seed (plain, polka dot,
+ * gingham, stripe, a small flower print), hair broken into strands, and a face: eyes with their whites, brows, the
+ * shadow under the nose, a mouth. Everything fades out as it gets smaller than a pixel (fwidth), so it costs only
+ * where it is seen and never sparkles; the far form leaves it out (PEOPLE_FAR). No triangles are added.
+ */
+const DETAIL_VERT = /* glsl */ `
+varying vec3 vRest;
+varying float vRole;
+varying float vPart;
+varying float vSeed;
+varying vec3 vHair;
+`;
+
+const DETAIL_FRAG = /* glsl */ `
+varying vec3 vRest;
+varying float vRole;
+varying float vPart;
+varying float vSeed;
+varying vec3 vHair;
+float pdHash(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float pdNoise(vec2 q) {
+  vec2 i = floor(q);
+  vec2 f = fract(q);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(pdHash(i), pdHash(i + vec2(1.0, 0.0)), f.x), mix(pdHash(i + vec2(0.0, 1.0)), pdHash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// 1 on a line of half-width w at signed distance d, softened by the pixel's footprint fw.
+float pdLine(float d, float w, float fw) { return 1.0 - smoothstep(w, w + 1.5 * fw, abs(d)); }
+// 1 inside a disc of radius r about the origin.
+float pdDot(vec2 d, float r, float fw) { return 1.0 - smoothstep(r, r + 1.5 * fw, length(d)); }
+
+vec3 personDetail(vec3 base) {
+#ifdef PEOPLE_FAR
+  return base;
+#else
+  vec3 p = vRest;
+  float fw = max(length(fwidth(p)), 1e-5);
+  // How much fine detail shows: all of it at a few millimetres a pixel, none by two centimetres.
+  float near = 1.0 - smoothstep(0.006, 0.02, fw);
+  if (near <= 0.0) return base;
+  float role = vRole;
+  float part = vPart;
+  float seed = vSeed;
+  float k = 1.0;
+  vec3 col = base;
+  bool clothes = role > 0.5 && role < 2.5;
+  bool front = p.z < -0.02;
+  bool arm = part > 4.5 && part < 6.5;
+  bool leg = part > 0.5 && part < 4.5;
+  if (clothes) {
+    // The cloth: a soft weave or a tweed (coarser and flecked on a jacket), along the surface.
+    vec2 st = vec2(p.x * 0.8 + p.z * 0.6, p.y);
+    float weave = pdNoise(st * 420.0) * 0.5 + pdNoise(st * 140.0) * 0.5;
+#if PEOPLE_LOOK == 0
+    weave = mix(weave, pdNoise(st * 900.0), 0.35);
+    float fleck = step(0.93, pdHash(floor(st * 300.0)));
+    col = mix(col, col * 1.5 + 0.05, fleck * 0.35 * near);
+#endif
+    k *= 1.0 + (weave - 0.5) * 0.16 * near;
+    if (part < 0.5) {
+      // Side seams down the body.
+      if (abs(p.x) > 0.09) k *= 1.0 - 0.28 * near * pdLine(p.z, 0.0018, fw);
+    }
+    if (arm) {
+      float sx = p.x < 0.0 ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)};
+      // The cuff and the seam where the sleeve is set in; creases in the crook of the elbow.
+      k *= 1.0 - 0.3 * near * pdLine(p.y - 0.9, 0.003, fw);
+      k *= 1.0 - 0.22 * near * pdLine(p.y - 1.33, 0.002, fw);
+      float elbow = smoothstep(0.07, 0.0, abs(p.y - 1.1)) * (p.z < 0.0 ? 1.0 : 0.4);
+      float folds = smoothstep(0.55, 0.95, sin(p.y * 260.0 + (p.x - sx) * 90.0));
+      k *= 1.0 - 0.22 * near * elbow * folds;
+    }
+    if (leg && role > 1.5) {
+      float lx = p.x < 0.0 ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)};
+      // The trouser crease down the front of each leg, the turn-up at the foot, and creases behind the knee.
+      if (front) col = mix(col, col * 1.35 + 0.02, 0.6 * near * pdLine(p.x - lx, 0.0016, fw));
+      k *= 1.0 - 0.35 * near * pdLine(p.y - 0.11, 0.003, fw);
+      float knee = smoothstep(0.08, 0.0, abs(p.y - ${PERSON.kneeY.toFixed(3)})) * (p.z > 0.0 ? 1.0 : 0.5);
+      float folds = smoothstep(0.5, 0.95, sin(p.y * 210.0 + (p.x - lx) * 120.0));
+      k *= 1.0 - 0.2 * near * knee * folds;
+      // The waistband.
+      if (part < 2.5) k *= 1.0 - 0.18 * near * pdLine(p.y - 0.995, 0.004, fw);
+    }
+#if PEOPLE_LOOK == 0 || PEOPLE_LOOK == 3
+    if (part < 0.5 && role < 1.5) {
+      // A jacket or tunic: its hem, the lapels' edges down to the top button, buttons, pocket flaps, a breast pocket.
+      k *= 1.0 - 0.35 * near * pdLine(p.y - 0.84, 0.003, fw);
+      if (front) {
+#if PEOPLE_LOOK == 0
+        float lapel = 0.032 + (1.43 - p.y) * 0.3;
+        if (p.y > 1.12 && p.y < 1.43) k *= 1.0 - 0.4 * near * pdLine(abs(p.x) - lapel, 0.0025, fw);
+        k *= 1.0 - 0.3 * near * pdLine(p.x, 0.0015, fw) * step(p.y, 1.12) * step(0.84, p.y);
+        for (int i = 0; i < 2; i++) {
+          vec2 b = vec2(p.x - 0.012, p.y - 1.06 + float(i) * 0.1);
+          col = mix(col, vec3(0.08, 0.07, 0.06), 0.8 * near * pdDot(b, 0.0075, fw));
+        }
+        for (int s = 0; s < 2; s++) {
+          float side = s == 0 ? -1.0 : 1.0;
+          float inPocket = step(abs(side * p.x - 0.1), 0.045);
+          k *= 1.0 - 0.35 * near * inPocket * pdLine(p.y - 0.95, 0.0025, fw);
+        }
+        k *= 1.0 - 0.3 * near * step(abs(p.x + 0.1), 0.03) * pdLine(p.y - 1.27, 0.002, fw);
+#else
+        k *= 1.0 - 0.3 * near * pdLine(p.x, 0.0015, fw) * step(0.84, p.y);
+        k *= 1.0 - 0.3 * near * step(abs(abs(p.x) - 0.08), 0.04) * pdLine(p.y - 1.32, 0.0025, fw);
+#endif
+      }
+    }
+#endif
+#if PEOPLE_LOOK == 1
+    if (role < 1.5 && !arm) {
+      // A dress of 1967, by the seed: plain, polka dot, gingham, stripe, or a small flower print; a waist seam, a hem.
+      float kind = fract(seed * 13.7);
+      vec2 q = vec2(p.x * 0.8 + p.z * 0.6, p.y);
+      vec3 light = mix(col, vec3(0.95, 0.93, 0.88), 0.75);
+      if (kind < 0.3) {
+        k *= 1.0;
+      } else if (kind < 0.5) {
+        vec2 c = fract(q / 0.034 + vec2(0.5 * step(0.5, fract(q.y / 0.068)), 0.0)) - 0.5;
+        col = mix(col, light, near * pdDot(c * 0.034, 0.0065, fw));
+      } else if (kind < 0.7) {
+        vec2 g = step(0.5, fract(q / 0.022));
+        col = mix(col, light, near * 0.45 * (g.x + g.y) * 0.5);
+      } else if (kind < 0.85) {
+        col = mix(col, light, near * 0.7 * pdLine(fract(q.x / 0.028) - 0.5, 0.12, fw / 0.028));
+      } else {
+        float bloom = smoothstep(0.62, 0.72, pdNoise(q * 70.0)) ;
+        vec3 petal = mix(vec3(0.92, 0.85, 0.55), vec3(0.85, 0.35, 0.3), step(0.5, pdHash(floor(q * 70.0))));
+        col = mix(col, petal, near * 0.8 * bloom);
+      }
+      k *= 1.0 - 0.3 * near * pdLine(p.y - 1.0, 0.003, fw);
+      k *= 1.0 - 0.3 * near * pdLine(p.y - 0.485, 0.003, fw);
+    }
+#endif
+#if PEOPLE_LOOK == 2
+    if (part < 0.5 && role < 1.5) {
+      if (fract(seed * 7.3) < 0.5) {
+        // A shirt: the button placket and buttons, the collar; now and then a check.
+        if (front) {
+          k *= 1.0 - 0.3 * near * pdLine(abs(p.x) - 0.012, 0.0012, fw);
+          float by = fract((p.y - 1.0) / 0.075) - 0.5;
+          col = mix(col, vec3(0.92), 0.6 * near * pdDot(vec2(p.x, by * 0.075), 0.0045, fw) * step(0.96, p.y));
+        }
+        k *= 1.0 - 0.3 * near * pdLine(p.y - 1.41, 0.003, fw);
+        if (fract(seed * 3.1) < 0.4) {
+          vec2 g = step(0.5, fract(vec2(p.x * 0.8 + p.z * 0.6, p.y) / 0.03));
+          k *= 1.0 - near * 0.12 * (g.x + g.y);
+        }
+      } else {
+        // A jumper: knitted ribs, and a deeper ribbed welt at the waist and a round neck.
+        float rib = pdLine(fract((p.x * 0.8 + p.z * 0.6) / 0.006) - 0.5, 0.18, fw / 0.006);
+        float welt = step(p.y, 1.0) + step(1.4, p.y);
+        k *= 1.0 - near * (0.06 + 0.12 * welt) * rib;
+        k *= 1.0 - 0.25 * near * pdLine(p.y - 1.0, 0.003, fw);
+      }
+    }
+#endif
+  }
+  if (role > 3.5) {
+    // Hair: strands from the crown, combed down and back, a darker parting.
+    float a = atan(p.x, p.z);
+    float strands = pdNoise(vec2(a * 46.0, p.y * 90.0)) * 0.6 + pdNoise(vec2(a * 140.0, p.y * 30.0)) * 0.4;
+    k *= 0.82 + 0.36 * mix(0.5, strands, near);
+    k *= 1.0 - 0.3 * near * pdLine(p.x - 0.025, 0.002, fw) * step(1.63, p.y);
+  }
+  if (role > 2.5 && role < 3.5 && part > 6.5 && p.y > 1.5) {
+    // The face, on the front of the head: eyes and their whites, brows in the hair's colour, the nose's shadow, a mouth.
+    float faceOn = smoothstep(-0.05, -0.08, p.z) * near;
+    vec2 e = vec2(abs(p.x) - 0.034, p.y - 1.592);
+    float white = pdDot(e / vec2(1.0, 0.55), 0.0105, fw);
+    float iris = pdDot(e, 0.0058, fw);
+    col = mix(col, vec3(0.86, 0.84, 0.8), 0.85 * faceOn * white);
+    col = mix(col, vec3(0.09, 0.07, 0.06), faceOn * iris);
+    float lid = pdLine(e.y - 0.0065 - 0.004 * (1.0 - (e.x / 0.012) * (e.x / 0.012)), 0.0016, fw) * step(abs(e.x), 0.013);
+    col = mix(col, col * 0.55, faceOn * lid);
+    float bx = (abs(p.x) - 0.034) / 0.018;
+    float brow = pdLine(p.y - 1.611 - 0.004 * (1.0 - bx * bx), 0.0028, fw) * step(abs(bx), 1.0);
+    col = mix(col, vHair, faceOn * 0.9 * brow);
+    vec2 nq = vec2(p.x / 0.011, (p.y - 1.563) / 0.0055);
+    float nose = exp(-dot(nq, nq));
+    k *= 1.0 - 0.28 * faceOn * nose;
+    vec2 cq = vec2((abs(p.x) - 0.045) / 0.02, (p.y - 1.56) / 0.018);
+    float cheek = exp(-dot(cq, cq));
+    col = mix(col, col * vec3(1.08, 0.94, 0.92), 0.5 * faceOn * cheek);
+    float mouth = pdLine(p.y - 1.538 + 0.003 * (p.x / 0.02) * (p.x / 0.02), 0.0022, fw) * step(abs(p.x), 0.021);
+    col = mix(col, col * vec3(0.62, 0.38, 0.36), faceOn * mouth);
+  }
+  return col * k;
+#endif
+}
+`;
+/**
+ * A material for people: vertex colours, the instance colour on the clothing only, posed by the shader. Gull Britannia
+ * (agent closeup): `look` (LOOKS) picks the close-to detail drawn on the clothes (personDetail); `far` leaves it out.
+ */
+export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
+  m.defines = { PEOPLE_LOOK: look, ...(far ? { PEOPLE_FAR: '' } : {}) };
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uPeopleTime = peopleTime;
     shader.uniforms.uPeopleIdle = peopleIdle;
-    shader.vertexShader = POSE_GLSL + shader.vertexShader
+    shader.vertexShader = POSE_GLSL + DETAIL_VERT + shader.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal);\nvec3 posedPos = vec3(position);\npersonPose(posedPos, objectNormal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
-      .replace('#include <begin_vertex>', 'vec3 transformed = posedPos;')
+      .replace('#include <begin_vertex>', `vec3 transformed = posedPos;\nvRest = position;\nvRole = aRole;\nvPart = aPart;\nvSeed = abs(iMotion.w);\nvHair = P_HAIR[int(iTone.z) % ${HAIR.length}];`)
       .replace('#include <color_vertex>', 'vColor = vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb *= color.rgb * personTone();\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aRole > 0.5 && aRole < 1.5 ? 1.0 : 0.0);\n#endif');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + DETAIL_FRAG)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);');
   };
-  m.customProgramCacheKey = () => 'people-v5';
+  // Gull Britannia (agent closeup): v6 has the close-to detail (was people-v5).
+  m.customProgramCacheKey = () => `people-v6-${look}${far ? '-far' : ''}`;
   return m;
 }
 
 /** A people mesh with room for `count`, its own motion (gait phase, rate rad/s, activity, seed) and tone attributes. */
-export function peopleMesh(count: number, variant: number, name: string, geometry?: THREE.BufferGeometry): THREE.InstancedMesh {
+export function peopleMesh(count: number, variant: number, name: string, geometry?: THREE.BufferGeometry, far = false): THREE.InstancedMesh {
   const geo = geometry ?? personPartsGeometry(variant);
   geo.setAttribute('iMotion', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, count) * 4), 4));
   geo.setAttribute('iTone', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, count) * 3), 3));
-  const mesh = new THREE.InstancedMesh(geo, peopleMaterial(), Math.max(1, count));
+  const mesh = new THREE.InstancedMesh(geo, peopleMaterial(variant % LOOKS.length, far), Math.max(1, count));
   mesh.name = name;
   mesh.count = count;
   mesh.frustumCulled = false;
@@ -470,7 +675,7 @@ export class PeopleDraw {
 
   constructor(capacity: number, readonly nearRange: number, readonly farRange: number, name = 'people') {
     this.near = LOOKS.map((_, look) => peopleMesh(capacity, look, `${name}-near-${look}`, personPartsGeometry(look, look)));
-    this.far = peopleMesh(capacity, 0, `${name}-far`, personFarGeometry());
+    this.far = peopleMesh(capacity, 0, `${name}-far`, personFarGeometry(), true);
     this.meshes = [...this.near, this.far];
     this.used = this.near.map(() => 0);
     for (const m of this.meshes) {
