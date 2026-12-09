@@ -443,7 +443,8 @@ export class StreetLife {
       const here = !(low && home[k]);
       if (p.bend) return void (here && this.vehiclesFitted.onBends++);
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
-      for (const d of [1, -1, 2, -2, 3, -3]) {
+      // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
+      for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {
         const e = p.e + Math.sin(p.yaw) * d;
         const n = p.n + Math.cos(p.yaw) * d;
         if (clear(e, n, p.yaw) && !fitted.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {

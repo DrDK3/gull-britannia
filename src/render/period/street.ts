@@ -23,6 +23,11 @@ export interface Placement<T extends string> {
    * draws it): the plan itself is the same on both presets, so what stands around the vehicles suits both.
    */
   spare?: number;
+  /**
+   * Gull Britannia: a car in one of the Embankments' bays, nose to the river. One that would stand in a house is left
+   * out, not slid along its own length as a car at a kerb is: that is across the road, and it stood in the traffic.
+   */
+  bay?: true;
 }
 
 export interface RoadLine {
@@ -204,9 +209,30 @@ const pickWeighted = <T extends string>(rng: Rand, items: readonly { id: T; weig
 };
 
 /**
+ * Gull Britannia: which side of a road the river lies: +1 the left of travel, -1 the right. Judged along the whole
+ * road, 14 m out on either hand every few metres, by which side is lower more often. Judged bay by bay, a jetty's deck
+ * 14 m out on the river side stood higher than a yard on the town side, and three cars were parked across the town
+ * side's pavement with their noses to the houses.
+ */
+export function riverSide(road: RoadLine, ground: (e: number, n: number) => number): 1 | -1 {
+  const one = [{ ...road, n: 'x' }];
+  let len = 0;
+  for (let i = 1; i < road.l.length; i++) len += Math.hypot(road.l[i]![0] - road.l[i - 1]![0], road.l[i]![1] - road.l[i - 1]![1]);
+  let left = 0;
+  let right = 0;
+  for (let s = 0; s <= len; s += 3) {
+    const l = besideRoad(one, 'x', s / (len || 1), 14)!;
+    const r = besideRoad(one, 'x', s / (len || 1), -14)!;
+    if (ground(l.e, l.n) < ground(r.e, r.n)) left++;
+    else right++;
+  }
+  return left >= right ? 1 : -1;
+}
+
+/**
  * Nose-to-the-river bays along a road's river side (the Embankments, the Boat Float's south side): every `pitch` m
  * between fractions f0 and f1, where the quay is dry to the cars' noses (ground no lower than the road's by 0.8 m).
- * The river side is whichever side's ground 14 m off is lower.
+ * The river's side is judged along the whole road (`riverSide`).
  */
 export function riverBays(road: RoadLine, f0: number, f1: number, pitch: number, depth: number, ground: (e: number, n: number) => number, halfWidth = 3): { e: number; n: number; yaw: number }[] {
   const out: { e: number; n: number; yaw: number }[] = [];
@@ -216,11 +242,9 @@ export function riverBays(road: RoadLine, f0: number, f1: number, pitch: number,
   roads[0] = named;
   let len = 0;
   for (let i = 1; i < road.l.length; i++) len += Math.hypot(road.l[i]![0] - road.l[i - 1]![0], road.l[i]![1] - road.l[i - 1]![1]);
+  const side = riverSide(road, ground);
   for (let s = f0 * len; s <= f1 * len; s += pitch) {
     const c = besideRoad(roads, name, s / len, 0)!;
-    const l14 = besideRoad(roads, name, s / len, 14)!;
-    const r14 = besideRoad(roads, name, s / len, -14)!;
-    const side = ground(l14.e, l14.n) < ground(r14.e, r14.n) ? 1 : -1;
     const kerb = halfWidth + 0.5;
     const mid = besideRoad(roads, name, s / len, side * (kerb + depth / 2))!;
     const nose = besideRoad(roads, name, s / len, side * (kerb + depth))!;
@@ -287,12 +311,11 @@ export function planStreet(
     let len = 0;
     for (let i = 1; i < r.l.length; i++) len += Math.hypot(r.l[i]![0] - r.l[i - 1]![0], r.l[i]![1] - r.l[i - 1]![1]);
     const one = [{ ...r, n: 'x' }];
+    const towards = riverSide(r, ground);
     for (let s = 6; s < len - 4; s += 30) {
       const l = besideRoad(one, 'x', s / len, 3.6)!;
       const rr = besideRoad(one, 'x', s / len, -3.6)!;
-      const l14 = besideRoad(one, 'x', s / len, 14)!;
-      const r14 = besideRoad(one, 'x', s / len, -14)!;
-      const river = ground(l14.e, l14.n) < ground(r14.e, r14.n) ? l : rr;
+      const river = towards > 0 ? l : rr;
       // The swan neck reaches over the road: its front (-z, the yaw) towards the road.
       const towardRoad = river === l ? Math.PI / 2 : -Math.PI / 2;
       // Gull Britannia: where the bays' apron lies, the column and the basket stand at the head of the bays, past the
@@ -353,7 +376,7 @@ export function planStreet(
       for (const b of riverBays(r, 0, 1, BAY.pitch, BAY.depth, ground)) {
         // Gull Britannia: seven bays in ten taken; the lower preset spares three in seven of those (four in ten taken).
         if (!clearOfMissions(b.e, b.n, 3) || rng.next() < 0.3) continue;
-        park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw, spare: 0.43 });
+        park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw, spare: 0.43, bay: true });
       }
     }
   }
