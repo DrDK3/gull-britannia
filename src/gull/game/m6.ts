@@ -69,9 +69,9 @@ import type { Lesson } from './coach';
 const PI = Math.PI;
 
 /**
- * Friday 16 June 1967, 22.05 British Summer Time. The sky is set an hour earlier than the fiction's clock and runs a
- * little faster than the operation's (`skyRate`), so the file opens just before sunset and goes into the dusk: at the story's
- * own hour the town would be too dark to fly in (File 4 did the same). The tide: high water at about 20.10 BST (an
+ * Friday 16 June 1967, 22.05 British Summer Time. The sky is set an hour earlier than the fiction's clock, so the file
+ * opens just before sunset (at the story's own hour the town would be too dark to fly in; File 4 did the same), and the
+ * sun then keeps the fiction's clock (`sunRate`): it sets as the file is played, and the last ferry goes in the dusk. The tide: high water at about 20.10 BST (an
  * estimate from the moon, not a 1967 table: SOURCES.md), so the boat sails on the ebb. A north-north-westerly gale
  * coming down the valley: 22 knots at the start, rising.
  */
@@ -88,8 +88,13 @@ export const M6_CONDITIONS: MissionConditions = {
 export const M6_GUST = 0.32;
 /** The water at the start (m ODN), from M6_CONDITIONS' tide (tested). */
 export const M6_WATER = 1.77;
-/** The sky's clock against the operation's. */
+/** The sky's clock against the operation's (the river's traffic and the lights keep it). */
 export const M6_SKY_RATE = 1.6;
+/**
+ * The sun's own clock against the operation's: the fiction's. It is two degrees up at the start, sets at about 22.24 by
+ * the file's clock, and is three degrees under when the last train goes: the file is flown through sunset into dusk.
+ */
+export const M6_SUN_RATE = CLOCK_RATE;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
@@ -305,6 +310,7 @@ export class Mission6 extends Mission {
     // the weather is turned back, not carried off (World.windEdge, as free flight's gale).
     world.windEdge = 60;
     this.skyRate = M6_SKY_RATE;
+    this.sunRate = M6_SUN_RATE;
   }
 
   /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */

@@ -797,6 +797,12 @@ export abstract class Mission implements GullHost, GuardHost {
    */
   skyRate = 1;
 
+  /**
+   * How fast the sun's own clock runs against the operation's, where that is not the sky's rate (which also keeps the
+   * river's traffic and the lights). File 6's sun keeps the fiction's clock, so it sets during the file.
+   */
+  sunRate?: number;
+
   /** handoff: m6. How dark it is for lamps and lit windows, 0 (day) to 1 (night); undefined leaves them unlit. */
   darkness(): number | undefined {
     return undefined;
