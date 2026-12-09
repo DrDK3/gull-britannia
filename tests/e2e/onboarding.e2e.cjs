@@ -294,19 +294,24 @@ const stepUntil = (page, code, seconds) =>
     const b = 'Better.';
     g.mission.say('Mother', a);
     g.mission.say('Mother', b);
-    g.step(1 / 60);
+    // The mission's words are handed to the bus as the controller does at the end of a step, but without the step: a
+    // step here is one more sixtieth of the file's own clock, and on a slow machine that is now and then the moment
+    // the file has a word of its own to add (a sentry's reaction, the courier's clock), which this check then timed.
+    g.drainEvents();
     const first = bus.view.radio?.text;
+    const shown = [first];
     let aFor = 0;
     let bFor = 0;
     for (let i = 0; i < 400; i++) {
       bus.step(0.05);
       const t = bus.view.radio?.text;
+      if (t && shown[shown.length - 1] !== t) shown.push(t);
       if (t === a) aFor += 0.05;
       if (t === b) bFor += 0.05;
     }
-    return { first, aFor, bFor, chars: a.length, left: !!bus.view.radio };
+    return { first, shown: shown.map((x) => String(x).slice(0, 24)), aFor, bFor, chars: a.length, left: !!bus.view.radio };
   });
-  check('d. two lines said together are shown one after the other', !!timing.first && timing.first.startsWith('The station') && timing.aFor > 0 && timing.bFor > 0 && !timing.left);
+  check('d. two lines said together are shown one after the other', !!timing.first && timing.first.startsWith('The station') && timing.aFor > 0 && timing.bFor > 0 && !timing.left, `shown: ${timing.shown.join(' | ')}${timing.left ? ' (a line still up at the end)' : ''}`);
   check('d. a line stays up at 15 characters a second', Math.abs(timing.aFor - timing.chars / 15) < 0.2, `${timing.chars} characters for ${timing.aFor.toFixed(1)} s`);
   check('d. and never less than three seconds', Math.abs(timing.bFor - 3) < 0.2, `“Better.” for ${timing.bFor.toFixed(1)} s`);
   await waitFor(page, () => !document.querySelector('[data-hud="radio"]'), null, 90000);

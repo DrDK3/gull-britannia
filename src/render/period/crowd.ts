@@ -1,3 +1,4 @@
+import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
 
 /**
@@ -103,6 +104,9 @@ const SQUARES: readonly { why: string; e: number; n: number; r: number; groups: 
   { why: 'the North Embankment by the river boats', e: -250, n: 400, r: 30, groups: 8 },
 ];
 
+/** The bandstand in the Royal Avenue Gardens (src/render/landmarks67/bandstand.ts). */
+const BANDSTAND: readonly [number, number] = [-305.8, 451.8];
+
 /** Where the deckchair attendant stands: by the board at the Gardens' gate (src/render/dressing/plan.ts). */
 const ATTENDANT = { e: -317, n: 452.5 };
 
@@ -194,11 +198,13 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     const x = r();
     return x < 0.27 ? LOOK.man : x < 0.7 ? LOOK.woman : LOOK.casual;
   };
+  // The Royal Avenue Gardens' flower beds and palms: nobody stands in one.
+  const planting = planAvenueGardens(BANDSTAND);
   /** Stand a person at (e, n) if there is room: returns them, or undefined. */
   /** The lowest a person may stand (set along the river so nobody stands on the face of a quay wall). */
   let floor = -Infinity;
   const put = (e: number, n: number, p: Omit<CrowdPerson, 'e' | 'n' | 'y' | 'floating' | 'group'>, room = 0.35, gap = 0.55): CrowdPerson | undefined => {
-    if (crowded(e, n, gap)) return undefined;
+    if (crowded(e, n, gap) || inPlanting(planting, e, n, 0.3)) return undefined;
     const y = o.standAt(e, n, room);
     if (y === undefined || y < floor) return undefined;
     const person = { e, n, y, floating: false, group, ...p };
@@ -229,7 +235,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     group++;
   }
   if (o.seats.length) {
-    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(-305.8 - ATTENDANT.e, 451.8 - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
+    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(BANDSTAND[0] - ATTENDANT.e, BANDSTAND[1] - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
     if (a) scene('deckchair attendant');
     group++;
   }
@@ -494,17 +500,20 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
  * view (src/gull/view/paradeDressing.ts).
  */
 /**
- * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about M2.paradeE, marching due north and south,
- * 256 to 356 m north), and the room the town gives it. The road as drawn bears a little east going north (about 1 in
- * 22) and the column does not, so from the stand northwards the west kerb's line runs into the lane: a rope, a mast or
- * a child on that line would stand where the left-hand file marches (lead, 9 December: they did).
+ * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about the crown of the road, `paradeE(n)`, 256
+ * to 356 m north), and the room the town gives it. The road bears a little east going north (about 1 in 23) and the
+ * column with it. tests/gull/occasion.test.ts holds these figures to the game's, and nobody, no mast and no rope to
+ * the lane. (Until 9 December the column marched due north, and from the stand northwards the west kerb's line ran
+ * into its lane: a rope, two masts and a child stood where the left-hand file marched.)
  */
-export const COLUMN_LANE = { west: -290.8, east: -287.6, n0: 254, n1: 358, room: 1.0 };
+export const COLUMN_LANE = { e0: -288.7, bendN: 261, slope: 0.04365, half: 1.6, n0: 254, n1: 358, room: 1.0 };
+/** The middle of the lane at `n` (m east): the game's paradeE. */
+export const laneE = (n: number): number => COLUMN_LANE.e0 + Math.max(0, n - COLUMN_LANE.bendN) * COLUMN_LANE.slope;
 /**
- * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, or, on
- * the town side from the stand northwards, the column's lane with its room. The rope stands 0.2 m outside each.
+ * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, 4.7 m
+ * each side of the crown. The rope stands 0.2 m outside each.
  */
-const kerbW = (n: number) => Math.min(-293.0 + (n - 270) * 0.045, COLUMN_LANE.west - COLUMN_LANE.room + 0.2);
+const kerbW = (n: number) => -293.0 + (n - 270) * 0.045;
 const kerbE = (n: number) => -283.5 + (n - 270) * 0.045;
 const rope = (kerb: (n: number) => number, off: number, n0: number, n1: number): [number, number][] => [
   [kerb(n0) + off, n0],
@@ -542,7 +551,7 @@ export const OCCASION_M2 = {
     // The band in the mouth of Raleigh Street (m2.ts RANKS: the bandmaster, and two ranks of four behind him).
     ...[-292.9, -294.4, -295.8].flatMap((e) => [305.4, 306.6, 307.8, 309.0].map((n) => ({ e, n, r: 1.2 }))),
     // The sentries and Borovsky.
-    { e: -283.4, n: 318.5, r: 2.5 },
+    { e: -282.5, n: 318.5, r: 2.5 },
     { e: -283.4, n: 293.5, r: 2.5 },
     { e: -280.6, n: 266, r: 3.0 },
     // The begging gulls off the south end of the stand.

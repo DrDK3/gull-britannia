@@ -95,7 +95,19 @@ const click = (page, text) => page.click(`button:has-text("${text}")`, { timeout
     check('paused: the mission and the clock stand still', p1.elapsed === p0.elapsed && p1.epoch === p0.epoch, `${(p1.elapsed - p0.elapsed).toFixed(3)} s`);
     check('paused: focus is on Resume', p1.focus.startsWith('Resume'), p1.focus);
     await click(page, 'Resume');
-    check('Resume captures the mouse again', (await waitGate(page, 'flying', 6000)) && (await state(page)).locked);
+    let resumed = await waitGate(page, 'flying', 6000);
+    // A browser may refuse the mouse for a moment after Escape gave it back (Chromium does, and how long depends on
+    // the machine): the game then stays paused and counts the refusal, and a player clicks again. So does the test,
+    // once. (This check failed on CI at f6c014e, on a run that changed nothing in the game.)
+    let clicks = 1;
+    if (!resumed && (await state(page)).refused > 0) {
+      await page.waitForTimeout(1500);
+      await click(page, 'Resume');
+      clicks = 2;
+      resumed = await waitGate(page, 'flying', 6000);
+    }
+    const r1 = await state(page);
+    check('Resume captures the mouse again', resumed && r1.locked, `${clicks === 2 ? 'at the second click (the browser refused the first); ' : ''}gate ${r1.gate}, ${r1.locked ? 'captured' : 'not captured'}, refused ${r1.refused}`);
     await page.keyboard.press('Escape');
     await waitGate(page, 'paused');
     await page.keyboard.press('Escape');

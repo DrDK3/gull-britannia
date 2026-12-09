@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Mode } from '../../src/gull/game/gull';
-import { M2, Mission2 } from '../../src/gull/game/m2';
+import { M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import { AllyState } from '../../src/gull/game/parade';
 import { v3 } from '../../src/gull/game/world';
 import { m1World } from './m1world';
@@ -45,7 +45,8 @@ interface Outcome {
 export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outcome {
   const o = { ...DEFAULT, ...opts };
   const RUN_H = ROAD_H + o.up;
-  const lineE = M2.paradeE + o.aside;
+  // The column's line (the crown of the road, which bears a little east going north), or a file to one side of it.
+  const lineAt = (n: number) => paradeE(n) + o.aside;
   const m = new Mission2(m1World(), o.seed).init();
   m.start();
   const p = new Pilot(m);
@@ -98,8 +99,8 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   const startN = (flownDir > 0 ? Math.min(m.anchorN, m.anchorN - marchDir * 6) : Math.max(m.anchorN, m.anchorN - marchDir * 6)) - flownDir * 75;
   expect(p.takeOff()).toBe(true);
   // Line up early: a gull banks into a turn and takes a moment to settle on a line, so come onto it from well back.
-  expect(p.flyTo(v3(lineE, startN - flownDir * 40, RUN_H + 3), 10, 60)).toBe(true);
-  expect(p.flyTo(v3(lineE, startN, RUN_H + 3), 10, 60)).toBe(true);
+  expect(p.flyTo(v3(lineAt(startN - flownDir * 40), startN - flownDir * 40, RUN_H + 3), 10, 60)).toBe(true);
+  expect(p.flyTo(v3(lineAt(startN), startN, RUN_H + 3), 10, 60)).toBe(true);
   note(`at the start of the run, n ${g.pos.n.toFixed(0)}; head at ${m.anchorN.toFixed(0)}`);
 
   // The run: along the line, level, releasing whenever the marker says ON TARGET.
@@ -113,7 +114,9 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
     const aheadN = g.pos.n + flownDir * 25;
     const dh = RUN_H - g.pos.h;
     const mark = m.dropPrediction();
-    const off = mark && !mark.onTarget ? lineE - mark.point.e : lineE - g.pos.e;
+    const ref = mark && !mark.onTarget ? mark.point : g.pos;
+    // (How far the mark, or the gull, is off the line where it is, and the line's own lean over the 25 m ahead.)
+    const off = lineAt(ref.n) - ref.e + (lineAt(aheadN) - lineAt(g.pos.n));
     p.look(Math.atan2(off, aheadN - g.pos.n), Math.max(-0.35, Math.min(0.35, dh * 0.08)));
     const pred = m.dropPrediction();
     const press = !!pred?.onTarget && m.inZone() && g.payload > 0 && released < 2;

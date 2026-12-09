@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
-import { OPERATIONS } from '../app/briefings';
+import { BRIEFINGS, OPERATIONS } from '../app/briefings';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import type { ActionId } from '../game/actions';
 import { fmtTime } from '../game/mission';
@@ -11,6 +11,7 @@ import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { SettingsTabs } from './Settings';
 import { FeedbackLink } from './Share';
+import { Sign } from './Sign';
 import { ControlsList, Keys, PadContext, PadHints } from './keys';
 import { PadMenus } from './padNav';
 
@@ -321,10 +322,15 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref);
   const order = st.objectives.find((o) => o.state === 'active' && !o.optional)?.text;
+  const file = st.operation ? BRIEFINGS[st.operation]?.file : undefined;
   return (
     <div className="gb-ready">
-      <div ref={ref} className="gb-plate gb-ready-card" role="dialog" aria-label="Ready to fly" data-pad-ready>
-        <div className="gb-ready-title">{st.operationTitle}</div>
+      <div ref={ref} className="gb-ready-card" role="dialog" aria-label="Ready to fly" data-pad-ready>
+        {/* The file's stamp, as the dossier has it, beside its title. */}
+        <div className="gb-ready-head">
+          {file && <div className="gb-stamp">{file}</div>}
+          <div className="gb-ready-title">{st.operationTitle}</div>
+        </div>
         {/* Where and when, as the dossier heads it: the town is named over the town itself. */}
         {st.dateline && <div className="gb-ready-dateline">{st.dateline}</div>}
         {order && (
@@ -416,7 +422,7 @@ function OrdersPage({ game, st }: { game: GullGame; st: GameState }) {
       {st.objectives.map((o) => (
         <li key={o.id} className={`gb-op-${o.state}`}>
           <span className="gb-op-box" aria-hidden="true">
-            {o.state === 'done' ? '✓' : o.state === 'failed' ? '✗' : ''}
+            {o.state === 'done' ? <Sign id="tick" /> : o.state === 'failed' ? <Sign id="cross" /> : ''}
           </span>
           <span>
             <span className="gb-sr">{o.state === 'done' ? 'Done: ' : o.state === 'failed' ? 'Failed: ' : 'To do: '}</span>

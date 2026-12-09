@@ -2,7 +2,7 @@
 // the gull's eye to Voronova's head (to scout her), to the stand and to the column, and a search for a gate view.
 //   npx tsx tools/parade2/spawn.ts [e,n ...]
 import { realTown } from '../../tests/gull/realtown';
-import { Mission2, M2 } from '../../src/gull/game/m2';
+import { Mission2, M2, paradeE } from '../../src/gull/game/m2';
 import { gateCamera } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen, seen } from '../../tests/gull/cameraFrame';
 import type { GateView } from '../../src/gull/game/mission';
@@ -14,7 +14,7 @@ const cands = process.argv.slice(2).map((x) => x.split(',').map(Number) as [numb
 if (!cands.length) cands.push([M2.stationRoof.e, M2.stationRoof.n]);
 const head = m.voronova.headPosition();
 const stand = v3(M2.stand.e, M2.stand.n, m.deckTop + 1.6);
-const col = [300, 316].map((n) => v3(M2.paradeE, n, w.groundAt(M2.paradeE, n) + 1.6));
+const col = [300, 316].map((n) => v3(paradeE(n), n, w.groundAt(paradeE(n), n) + 1.6));
 for (const [e, n] of cands) {
   const top = w.cellTop(e, n);
   const eye = v3(e, n, top + 0.45);

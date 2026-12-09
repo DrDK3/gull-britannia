@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
-import { M2, Mission2 } from '../../src/gull/game/m2';
+import { M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import { AllyState } from '../../src/gull/game/parade';
 import { v3 } from '../../src/gull/game/world';
 import { m1World } from './m1world';
@@ -75,10 +75,11 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
     p.step({ forward: g.airSpeed < 12, flap: at.h - g.pos.h > 1.5 });
   };
 
-  /** Steer along the line at `lineE` in direction `dir` (+1 north), level at the run height, for one step. */
-  const along = (lineE: number, dir: number, poop: boolean) => {
+  /** Steer along the line `lineAt` (m east at n) in direction `dir` (+1 north), level at the run height, for one step. */
+  const along = (lineAt: (n: number) => number, dir: number, poop: boolean) => {
     const mark = m.dropPrediction();
-    const off = mark && !mark.onTarget ? lineE - mark.point.e : lineE - g.pos.e;
+    const ref = mark && !mark.onTarget ? mark.point : g.pos;
+    const off = lineAt(ref.n) - ref.e + (lineAt(g.pos.n + dir * 25) - lineAt(g.pos.n));
     p.fly(Math.atan2(off, dir * 25), Math.max(-0.35, Math.min(0.35, (RUN_H - g.pos.h) * 0.08)));
     // (In steady flight the gull keeps its own pace along the column: no wingbeat of the player's.)
     p.step({ forward: g.flight === 'natural' && g.airSpeed < 12, flap: !poop && RUN_H - g.pos.h > 1.5 }, poop);
@@ -86,8 +87,9 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
 
   // The wasted pass: head-on, 8 m to the west of the column, released level with its middle as it comes between the
   // white lines. Out beyond the line where it will enter, wait there, and go to meet it.
-  const lineE = M2.paradeE;
-  const wide = lineE - 8;
+  // The column's line is the crown of the road, which bears a little east going north.
+  const lineE = paradeE;
+  const wide = (n: number) => paradeE(n) - 8;
   expect(p.takeOff()).toBe(true);
   // Wait for a leg that has the column marching towards the stand from well short of it.
   const short = () => m.marchVelocity().n !== 0 && (mid - columnN(m)) * m.dir > 40;
@@ -96,9 +98,9 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
   let dir = -md;
   const entry = md > 0 ? M2.zoneSouth : M2.zoneNorth;
   const start = entry - dir * 60;
-  expect(p.flyTo(v3(wide, start - dir * 25, RUN_H + 3), 6, 60)).toBe(true);
-  for (let i = 0; i < 90 * 60 && (entry - columnN(m)) * md > 10; i++) loiter(v3(wide, start - dir * 25, RUN_H + 3));
-  expect(p.flyTo(v3(wide, start, RUN_H + 3), 8, 30)).toBe(true);
+  expect(p.flyTo(v3(wide(start - dir * 25), start - dir * 25, RUN_H + 3), 6, 60)).toBe(true);
+  for (let i = 0; i < 90 * 60 && (entry - columnN(m)) * md > 10; i++) loiter(v3(wide(start - dir * 25), start - dir * 25, RUN_H + 3));
+  expect(p.flyTo(v3(wide(start), start, RUN_H + 3), 8, 30)).toBe(true);
   let missAt = NaN;
   for (let i = 0; i < 30 * 60 && Number.isNaN(missAt); i++) {
     const mark = m.dropPrediction();
@@ -132,7 +134,7 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
   while (m.brokenCount === 0 && p.t - missAt < limit) {
     // Loiter by the column until the Wing is back on the wing, or the orders say to signal again.
     for (let i = 0; i < 20 * 60 && !wingReady(m) && m.objectiveState('signal') !== 'active'; i++) {
-      loiter(v3(lineE - 20, columnN(m), RUN_H + 3));
+      loiter(v3(lineE(columnN(m)) - 20, columnN(m), RUN_H + 3));
       watch();
     }
     if (!wingReady(m)) {
@@ -149,7 +151,7 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
       }
       if (g.mode !== Mode.Air) p.takeOff();
       for (let i = 0; i < 20 * 60 && !wingReady(m); i++) {
-        loiter(v3(lineE - 20, columnN(m), RUN_H + 3));
+        loiter(v3(lineE(columnN(m)) - 20, columnN(m), RUN_H + 3));
         watch();
       }
     }
@@ -163,15 +165,15 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
       return m.marchVelocity().n !== 0 && ahead > 0 && ahead < 8;
     };
     for (let i = 0; i < 90 * 60 && !soon(); i++) {
-      loiter(v3(lineE - 20, columnN(m), RUN_H + 3));
+      loiter(v3(lineE(columnN(m)) - 20, columnN(m), RUN_H + 3));
       watch();
     }
     // A run along the column from the side of it the gull is on: turn in behind it (or ahead of it) and come along it.
     const c = columnN(m);
     dir = g.pos.n > c ? -1 : 1;
     const startN = c - dir * 40;
-    p.flyTo(v3(lineE, startN - dir * 20, RUN_H + 3), 10, 30, watch);
-    p.flyTo(v3(lineE, startN, RUN_H + 3), 8, 30, watch);
+    p.flyTo(v3(lineE(startN - dir * 20), startN - dir * 20, RUN_H + 3), 10, 30, watch);
+    p.flyTo(v3(lineE(startN), startN, RUN_H + 3), 8, 30, watch);
     note(`run ${dir > 0 ? 'north' : 'south'}; column at ${columnN(m).toFixed(0)}`);
     let released = 0;
     for (let i = 0; i < 25 * 60 && m.brokenCount === 0 && (g.pos.n - columnN(m)) * dir < 30; i++) {

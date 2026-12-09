@@ -1,12 +1,13 @@
 /**
  * Draws a result card (app/card.ts lays it out) on a canvas, and hands it to the player as a PNG. The typed face is the
- * cards' own Courier; Mother's hand is the bundled Cedarville Cursive (OFL), loaded before drawing.
+ * cards' own typewriter (the bundled Courier Prime, OFL); Mother's hand is the bundled Cedarville Cursive (OFL). Both
+ * are loaded before drawing.
  */
 import { CARD_H, CARD_W, layoutCampaignCard, layoutFileCard, type CardFont, type CardOp, type Measure } from '../app/card';
 import type { CampaignResult, ShareResult } from '../app/share';
 
 const FAMILY: Record<CardFont['family'], string> = {
-  type: "'Courier New', Courier, 'Liberation Mono', monospace",
+  type: "'Courier Prime', 'Courier New', Courier, 'Liberation Mono', monospace",
   hand: "'Cedarville Cursive', 'Segoe Script', 'Bradley Hand', cursive",
 };
 const css = (f: CardFont) => `${f.bold ? 'bold ' : ''}${f.size}px ${FAMILY[f.family]}`;

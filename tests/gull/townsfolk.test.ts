@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ferryQueues, fixedDeckAt, floatingDeckAt, standingSpots, walkKeepOut } from '../../src/render/dart';
 import { planDressing } from '../../src/render/dressing/plan';
+import { inPlanting, planAvenueGardens } from '../../src/render/green/placeGreen';
 import { BUSY, FILE_GROUND, inAreas, missionGround } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
 import { peopleIdle } from '../../src/render/people';
@@ -104,6 +105,17 @@ describe('the townspeople of a June Saturday', () => {
       }
     }
     expect(bad).toBe(0);
+  });
+
+  it('stands nobody in the Gardens’ flower beds, sitting or standing', () => {
+    const planting = planAvenueGardens([-305.8, 451.8]);
+    for (const detail of ['high', 'low'] as const) {
+      const still = (lives[detail] as unknown as { still: { e: number; n: number }[] }).still;
+      const inBeds = still.filter((s) => inPlanting(planting, s.e, s.n, 0.25));
+      expect(inBeds.map((s) => `(${s.e.toFixed(1)}, ${s.n.toFixed(1)})`), detail).toEqual([]);
+      // And the Gardens are still sat in.
+      expect(lives[detail].counts.scenes['deckchair'] ?? 0).toBeGreaterThanOrEqual(40);
+    }
   });
 
   it('clears an operation’s ground: the parade route in File 2, the Cove in File 1', () => {

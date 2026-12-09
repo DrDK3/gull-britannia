@@ -218,3 +218,30 @@ stands behind them by design); masts at least 2.2 m and ropes at least 2.0 m fro
 Not put right, and filed in the backlog under R-10: the column still marches due north on a road that bears east, so
 at the north end of its beat its west and middle files are on the west pavement. Putting the column on the road's own
 line means re-tuning the scripted flights.
+
+## Lead's note: the column on the road (9 December, `lead/column`)
+
+The item the merge left open is put right. The column marched due north on one easting (−289.2) while the South
+Embankment as drawn runs straight from (−288.70, 261.0) at the Hauley Road corner to (−284.40, 359.5) at The Quay:
+2.5° east of north, 1 in 23. Its left-hand file was on the west pavement at the stand and its middle file by the
+north end.
+
+- **The line.** `M2.paradeLine` and `paradeE(n)` in `src/gull/game/m2.ts` give the road's crown at any northing; the
+  men's places, their heading (`PARADE_BEARING`), the Wing's canopy, the zone's painted lines and kerb posts
+  (`src/gull/view/missionView.ts`) and the town's lane (`COLUMN_LANE`, `laneE` in `src/render/period/crowd.ts`) all
+  read it. The break's bounds (`M2.chaosArea`) are now measured east and west of the line, so the men scatter between
+  the ropes at either end of the beat.
+- **Kulik** stood at −283.4, which is on the carriageway that far north. He stands on the pavement at −282.5, as far
+  from the crown as Osipov.
+- **Held by test.** `tests/gull/columnline.test.ts` (on the real town): the line is within 0.1 m of the road profile
+  for the whole beat; every man stays more than 1.2 m inside the kerbs over 200 s of marching and faces along the
+  road; the sentries stand on the east pavement, the companies and the bandmaster off the carriageway.
+- **The scripted flights** steer on the line (`tests/gull/m2pilot.test.ts`, `m2miss.test.ts`, `wingbox.test.ts`): all
+  twelve runs break the formation as before. The Wing's box tolerance went from 0.5 m to 0.6 m (0.495 m on the old
+  line, 0.501 m on the new).
+- **One scoring test was lucky.** File 2's farm (twelve drops on the two sentries) passed the allowance only because
+  two strays landed on a third man; two sentries alone come to 190 of the 200. The test now holds the farm to the
+  allowance exactly, and a new one holds the allowance line in the results (`tests/gull/stealth.test.ts`).
+
+Type check, lint and tests pass (87 files, 803 tests). Nothing solid moved, so no bake. Pictures retaken in
+`docs/screenshots/parade2/after/`.

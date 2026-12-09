@@ -168,6 +168,28 @@ export function planAvenueGardens(bandstand: readonly [number, number]): { beds:
   return { beds, palms };
 }
 
+/** A flower bed's footprint as drawn (bedShape in townGreen.ts): an oval; half its width and half its length (m). */
+export const BED_HALF = { across: 0.95, along: 2.31 };
+
+/**
+ * Is (e, n) on a flower bed, or within `room` metres of its edge? The bed's long axis lies as it is drawn: turned
+ * `yaw` about the vertical from the scene's z, which is south.
+ */
+export function onBed(b: Spot, e: number, n: number, room = 0): boolean {
+  const de = e - b.e;
+  const dn = n - b.n;
+  const s = Math.sin(b.yaw);
+  const c = Math.cos(b.yaw);
+  const along = de * s - dn * c;
+  const across = de * c + dn * s;
+  return (across / (BED_HALF.across + room)) ** 2 + (along / (BED_HALF.along + room)) ** 2 < 1;
+}
+
+/** Is (e, n) on one of the Royal Avenue Gardens' beds, or at the foot of one of its palms (`room` m to spare)? */
+export function inPlanting(g: { beds: readonly Spot[]; palms: readonly Spot[] }, e: number, n: number, room = 0): boolean {
+  return g.beds.some((b) => onBed(b, e, n, room)) || g.palms.some((p) => Math.hypot(p.e - e, p.n - n) < 0.5 + room);
+}
+
 /** Distance (m) from (e, n) to a polyline. */
 export function nearLine(line: readonly (readonly [number, number])[], e: number, n: number): number {
   let best = Infinity;
