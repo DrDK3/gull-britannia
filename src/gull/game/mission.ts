@@ -397,6 +397,8 @@ export abstract class Mission implements GullHost, GuardHost {
   ) {
     this.rng = new Rng(seed);
     this.flock = new AmbientFlock(seed);
+    // handoff: (footing) The flock's birds on the wing lift over what stands in their way.
+    this.flock.clearance = (e, n) => world.surfaceAt(e, n).h;
     this.ambient = this.flock.gulls;
   }
 
@@ -505,7 +507,9 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** A perch; `look`, if given, is what it is there to watch (Perch.look): a gull settling on it turns to look. */
   addPerch(id: string, pos: V3, name: string, hint = '', look?: V3): Perch {
-    const p: Perch = { id, name, hint, pos: { ...pos }, ...(look ? { look: { ...look } } : {}) };
+    // handoff: (footing) On what is drawn: a perch set at a cell's top is moved the few centimetres onto the roof or
+    // wall top that makes it (World.standOn), so that the gull's feet are on the slates, not in the air beside them.
+    const p: Perch = { id, name, hint, pos: this.world.standOn(pos.e, pos.n, pos.h), ...(look ? { look: { ...look } } : {}) };
     this.perches.push(p);
     return p;
   }

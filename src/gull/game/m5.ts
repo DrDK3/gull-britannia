@@ -217,7 +217,9 @@ export class Mission5 extends Mission {
     const look = Math.atan2(toFerry.e - roof.e, toFerry.n - roof.n);
     this.spawnGull(v3(roof.e - 0.6, roof.n - 0.8, roof.h + RADIUS + 0.03), look);
     // The first sight: low behind the gull to the floating bridge at her berth, under the Ready card.
-    this.gateView = { toward: { e: toFerry.e, n: toFerry.n }, dist: 3, up: 1, pitchDeg: -0.5, side: -1.5 };
+    // handoff: (footing) 2 m behind (was 3, side -1.5, up 1): the finer bake of 2026-12 draws the taller house south-west of the inn
+    // where it stands, and 3 m back put the camera inside it.
+    this.gateView = { toward: { e: toFerry.e, n: toFerry.n }, dist: 2, up: 0.8, pitchDeg: -0.5, side: -1.2 };
     this.addPerch('inn', roof, P('inn').name, P('inn').hint);
     this.wimbush = new AllyGull('Mrs Wimbush', v3(roof.e + 0.7, roof.n + 0.4, roof.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
     this.wimbush.yaw = look;

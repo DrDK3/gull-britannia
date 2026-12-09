@@ -39,6 +39,8 @@ export interface AmbientGull {
 
 /** How far a standing gull's middle is above its feet (m). */
 export const STAND = 0.25;
+/** handoff: (footing) How far over a roof or a post a bird on the wing keeps (m). */
+const AMBIENT_CLEAR = 1.2;
 /** How near a gull must be to count as company (m): on its feet beside you, or in the air around you. */
 export const COMPANY_GROUND = 8;
 export const COMPANY_AIR = 18;
@@ -120,6 +122,8 @@ class Bird implements AmbientGull {
   walkPhase = 0;
   bank = 0;
   pitch = 0;
+  /** handoff: (footing) How far it is lifted over what stands in its way (m). */
+  lift = 0;
 
   /** Where it stands (its middle), for the behaviours that have a place. */
   home: V3;
@@ -170,6 +174,12 @@ export class AmbientFlock {
   private readonly birds: Bird[] = [];
   private readonly rng: Rng;
   private seq = 0;
+
+  /**
+   * handoff: (footing) The top of whatever stands at (e, n) (m ODN: the scenery, a post, a solid), if the flock is
+   * told: a bird on the wing lifts over it rather than through it (Mission gives it World.surfaceAt).
+   */
+  clearance?: (e: number, n: number) => number;
 
   constructor(seed = 1) {
     this.rng = new Rng((seed ^ 0x9e3779b9) >>> 0);
@@ -366,7 +376,24 @@ export class AmbientFlock {
   }
 
   /** Fly to (e, n, h), turning the bird along its path. */
-  private flyTo(b: Bird, e: number, n: number, h: number, dt: number): void {
+  private flyTo(b: Bird, e: number, n: number, h: number, dt: number, clear = true): void {
+    // handoff: (footing) Over a roof or a post in the way, not through it: up as it comes (looking 15 m ahead: a bird
+    // on a circle sees the house coming round), down gently after. Not on a short wheel from its perch and back
+    // (`clear` false), which comes down to land.
+    if (this.clearance && dt > 0 && clear) {
+      const fe = e - b.pos.e;
+      const fn = n - b.pos.n;
+      const f = Math.hypot(fe, fn);
+      let need = 0;
+      for (const ahead of [0, 3, 6, 10, 15]) {
+        const pe = f > 1e-4 ? e + (fe / f) * ahead : e;
+        const pn = f > 1e-4 ? n + (fn / f) * ahead : n;
+        need = Math.max(need, this.clearance(pe, pn) + AMBIENT_CLEAR - h);
+      }
+      b.lift = need > b.lift ? Math.min(need, b.lift + 12 * dt) : Math.max(need, b.lift - 1.5 * dt);
+      if (b.lift < 0) b.lift = 0;
+      h += b.lift;
+    }
     const de = e - b.pos.e;
     const dn = n - b.pos.n;
     const dh = h - b.pos.h;
@@ -393,7 +420,7 @@ export class AmbientFlock {
     const cn = w.centre.n + Math.cos(a) * w.radius;
     b.airborne = true;
     b.walking = false;
-    this.flyTo(b, w.from.e + (ce - w.from.e) * blend, w.from.n + (cn - w.from.n) * blend, w.from.h + (w.centre.h - w.from.h) * blend, dt);
+    this.flyTo(b, w.from.e + (ce - w.from.e) * blend, w.from.n + (cn - w.from.n) * blend, w.from.h + (w.centre.h - w.from.h) * blend, dt, false);
     b.flapping = blend < 0.98 || Math.sin(w.t * 2.1 + w.a0) > 0.3;
     if (w.t >= w.dur) {
       b.wheel = undefined;

@@ -187,6 +187,10 @@ export class DartScene {
   private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
+  /** handoff: (footing) The street's plan, read by the collision bake for its posts (src/gull/view/heightCapture.ts gatherPosts). */
+  get streetLife(): StreetLife | undefined {
+    return this.street;
+  }
   private pontoons?: Pontoons;
   private readonly ensigns: ClubEnsign[] = [];
   private readonly burgees: ClubBurgee[] = [];

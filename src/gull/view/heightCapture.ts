@@ -9,8 +9,12 @@
  * built around the camera as it moves: their crowns are added from the woodland's own plan instead.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DartScene } from '../../render/dart';
-import type { Grid } from '../game/world';
+import { POLES } from '../../render/dressing/plan';
+import { furnitureGeometry, type FurnitureId } from '../../render/period/furniture';
+import { RDYC_FLAGSTAFF, RDYC_FRAME, rdycToEN } from '../../render/rdyc';
+import type { Grid, Post } from '../game/world';
 
 export interface CaptureArea {
   e0: number;
@@ -21,6 +25,8 @@ export interface CaptureArea {
   cell: number;
   /** Samples per cell along each side (the cell keeps the highest). */
   ss: number;
+  /** handoff: (footing) What the bake calls its file (collision-<name>.i16z). */
+  name?: string;
 }
 
 /** Objects that move, or are not solid, by name (src/render/population.ts and friends). */
@@ -79,10 +85,28 @@ export function encodeHeight(h: number): [number, number, number, number] {
   return [r, g, v - r * 65536 - g * 256, 255];
 }
 
-/** Keep the highest sample in each cell of `grid` from a tile of read-back pixels. */
+/**
+ * handoff: (footing) Two levels in one cell when its samples, sorted, have a gap wider than this (m): an eave over the
+ * street, a chimney on the slates, a parapet over its roof. A slope's samples follow on closely and stay one level.
+ */
+export const SPLIT_GAP = 0.3;
+/** A cell whose samples all lie within this of its top (m) is flat. */
+const FLAT = 0.04;
+/** The most a cell's lower level may lie below its top (m): beyond, it is nothing drawn (off the map). */
+const MAX_DROP = 300;
+
+/**
+ * Keep the highest sample in each cell of `grid` from a tile of read-back pixels. handoff: (footing) Where the grid has
+ * `cover` and `drop` (and ss is the grid's own), also which samples make the cell's top and how far below it the rest
+ * lie (Grid.cover): a cell is read whole from one tile, so these are the tile's.
+ */
 export function foldTile(grid: Grid, px: Uint8Array, w: number, h: number, ss: number, ci0: number, cj0: number): void {
   const cw = Math.floor(w / ss);
   const ch = Math.floor(h / ss);
+  const n = ss * ss;
+  const sample = new Float64Array(n);
+  const sorted = new Float64Array(n);
+  const detail = !!grid.cover && !!grid.drop && (grid.ss ?? 4) === ss;
   for (let cj = 0; cj < ch; cj++) {
     const gj = cj0 + cj;
     if (gj < 0 || gj >= grid.ny) continue;
@@ -94,12 +118,37 @@ export function foldTile(grid: Grid, px: Uint8Array, w: number, h: number, ss: n
         let k = ((cj * ss + y) * w + ci * ss) * 4;
         for (let x = 0; x < ss; x++, k += 4) {
           const v = decodeHeight(px[k]!, px[k + 1]!, px[k + 2]!, px[k + 3]!);
+          sample[y * ss + x] = v;
           if (v === v && !(v <= top)) top = v;
         }
       }
       const idx = gj * grid.nx + gi;
       const old = grid.h[idx]!;
       if (top === top && !(top <= old)) grid.h[idx] = top;
+      if (!detail || top !== top) continue;
+      // Where the samples fall apart into two levels: the widest gap between neighbours in height, if it is wide.
+      for (let q = 0; q < n; q++) sorted[q] = sample[q] === sample[q] ? sample[q]! : -Infinity;
+      sorted.sort();
+      let gap = 0;
+      let cut = -Infinity;
+      for (let q = n - 1; q > 0; q--) {
+        const d = sorted[q]! - sorted[q - 1]!;
+        if (d > gap) {
+          gap = d;
+          cut = sorted[q - 1]!;
+        }
+      }
+      if (gap > SPLIT_GAP) {
+        let bits = 0;
+        for (let q = 0; q < n; q++) if (sample[q] === sample[q] && sample[q]! > cut) bits |= 1 << q;
+        grid.cover![idx] = bits;
+        grid.drop![idx] = Number.isFinite(cut) ? Math.min(MAX_DROP, top - cut) : MAX_DROP;
+      } else {
+        // One level: flat (no bits: World.footAt reads the top), or sloping (every bit: it reads the slope from the
+        // neighbouring cells). The drop is only kept where there are two levels.
+        grid.cover![idx] = top - sorted[0]! < FLAT ? 0 : (1 << n) - 1;
+        grid.drop![idx] = 0;
+      }
     }
   }
 }
@@ -119,10 +168,116 @@ export function addTrees(grid: Grid, trees: readonly { e: number; n: number; gro
         const cn = grid.n0 + (j + 0.5) * grid.cell;
         if (Math.hypot(ce - t.e, cn - t.n) > r + grid.cell * 0.5) continue;
         const k = j * grid.nx + i;
-        if (!(grid.h[k]! >= top)) grid.h[k] = top;
+        if (!(grid.h[k]! >= top)) {
+          grid.h[k] = top;
+          // handoff: (footing) A crown fills its cell: one level.
+          if (grid.cover) grid.cover[k] = 0;
+          if (grid.drop) grid.drop[k] = 0;
+        }
       }
     }
   }
+}
+
+/**
+ * handoff: (footing) The posts of each piece of street furniture that is one (src/render/period/furniture.ts, as it
+ * draws them): [across, along (m, in the piece's own frame: along is its local z, towards the road negative), foot, top
+ * (m above where it stands), radius (m)]. A post is solid to the gull at its drawn thickness (World.posts) and is left
+ * out of the height grids, where it was either missed between samples or baked as a square column. Pieces not listed
+ * here (the kiosk, the pillar box, the bench, the placard) are wide enough for the grids and stay in them.
+ */
+export const FURNITURE_POSTS: Partial<Record<FurnitureId, readonly (readonly [number, number, number, number, number])[]>> = {
+  lampFloat: [
+    [0, 0, 0, 0.9, 0.21],
+    [0, 0, 0.9, 3.3, 0.07],
+    [-0.58, 0, 3.15, 3.8, 0.17],
+    [0.58, 0, 3.15, 3.8, 0.17],
+  ],
+  lampBayard: [
+    [0, 0, 0, 0.25, 0.45],
+    [0, 0, 0.25, 0.85, 0.25],
+    [0, 0, 0.85, 3.1, 0.07],
+    [0, 0, 3.05, 3.8, 0.22],
+  ],
+  column: [
+    [0, 0, 0, 7.2, 0.11],
+    [0, -1.35, 7.3, 7.7, 0.32],
+  ],
+  lampbox: [
+    [0, 0, 0, 1.06, 0.05],
+    [0, 0, 1.06, 1.58, 0.21],
+  ],
+  belisha: [
+    [0, 0, 0, 2.4, 0.05],
+    [0, 0, 2.38, 2.72, 0.17],
+  ],
+  signNew: [
+    [0, 0, 0, 2.2, 0.04],
+    [0, -0.05, 1.45, 2.35, 0.37],
+  ],
+  signOld: [
+    [0, 0, 0, 2.4, 0.04],
+    [0, -0.05, 1.4, 2.75, 0.3],
+  ],
+  fingerpost: [[0, 0, 0, 2.86, 0.07]],
+  busstop: [
+    [0, 0, 0, 2.6, 0.04],
+    [0, -0.25, 2.2, 2.56, 0.24],
+    [0, -0.18, 1.34, 1.76, 0.17],
+  ],
+  bin: [
+    [0, 0, 0, 1.1, 0.04],
+    [0, -0.24, 0.6, 1.1, 0.22],
+  ],
+  pole: [[0, 0, 0, 9, 0.115]],
+};
+
+/** Where a point of a piece's own frame (across, along) lies, for a piece at (e, n) turned to `yaw` (as population.ts turns it). */
+function pieceToEN(e: number, n: number, yaw: number, x: number, z: number): [number, number] {
+  // The geometry is turned by −yaw about the scene's up, then set at (e, y, −n).
+  const t = -yaw;
+  const sx = x * Math.cos(t) + z * Math.sin(t);
+  const sz = -x * Math.sin(t) + z * Math.cos(t);
+  return [e + sx, n - sz];
+}
+
+/**
+ * handoff: (footing) Every post the gull can reach, from the scenery's own plans: the street's lamps, poles and
+ * signs (population.ts), the College's flagpoles (dressing/plan.ts POLES), the Yacht Club's flagstaff (rdyc.ts).
+ * Rounded to the centimetre, as the bake stores them.
+ */
+export function gatherPosts(dart: DartScene): Post[] {
+  const out: Post[] = [];
+  const cm = (v: number) => Math.round(v * 100) / 100;
+  const put = (e: number, n: number, h0: number, h1: number, r: number) => out.push({ e: cm(e), n: cm(n), h0: cm(h0), h1: cm(h1), r: cm(r) });
+  for (const f of dart.streetLife?.furnitureStanding() ?? []) {
+    for (const [x, z, h0, h1, r] of FURNITURE_POSTS[f.id] ?? []) {
+      const [e, n] = pieceToEN(f.e, f.n, f.yaw, x, z);
+      put(e, n, f.foot + h0, f.foot + h1, r);
+    }
+  }
+  for (const p of POLES) put(p.e, p.n, p.base, p.base + p.height, 0.08);
+  const [fe, fn] = rdycToEN(RDYC_FLAGSTAFF.frame[0], RDYC_FLAGSTAFF.frame[1]);
+  put(fe, fn, RDYC_FRAME.floorOdn, RDYC_FRAME.floorOdn + 0.5, 0.24);
+  put(fe, fn, RDYC_FRAME.floorOdn + 0.5, RDYC_FRAME.floorOdn + RDYC_FLAGSTAFF.height + 0.25, 0.11);
+  return out;
+}
+
+/**
+ * The street furniture without its posts (they are World.posts), to stand in for the drawn furniture while the
+ * height grids are read: the kiosks, pillar boxes and placards are still baked.
+ */
+function furnitureWithoutPosts(dart: DartScene): THREE.BufferGeometry | undefined {
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const one = new THREE.Vector3(1, 1, 1);
+  const geos: THREE.BufferGeometry[] = [];
+  for (const f of dart.streetLife?.furnitureStanding() ?? []) {
+    if (FURNITURE_POSTS[f.id]) continue;
+    q.setFromAxisAngle(up, -f.yaw);
+    geos.push(furnitureGeometry(f.id, false).clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(f.e, f.foot, -f.n), q, one)));
+  }
+  return geos.length ? (mergeGeometries(geos) ?? undefined) : new THREE.BufferGeometry();
 }
 
 /**
@@ -143,6 +298,17 @@ export async function captureHeights(renderer: THREE.WebGLRenderer, dart: DartSc
   fixed.position.y = 0;
   // Hide what moves or is not solid, and draw every LOD at its finest.
   const restore: (() => void)[] = [];
+  // handoff: (footing) The street furniture is read without its posts (gatherPosts lists them).
+  const furniture = fixed.getObjectByName('street-furniture') as THREE.Mesh | undefined;
+  const without = furniture?.isMesh ? furnitureWithoutPosts(dart) : undefined;
+  if (furniture && without) {
+    const g = furniture.geometry;
+    furniture.geometry = without;
+    restore.push(() => {
+      furniture.geometry = g;
+      without.dispose();
+    });
+  }
   fixed.traverse((o) => {
     if (notSolid(o.name) || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite) {
       const v = o.visible;
@@ -175,6 +341,12 @@ export async function captureHeights(renderer: THREE.WebGLRenderer, dart: DartSc
     const nx = Math.ceil((a.e1 - a.e0) / a.cell);
     const ny = Math.ceil((a.n1 - a.n0) / a.cell);
     const grid: Grid = { e0: a.e0, n0: a.n0, cell: a.cell, nx, ny, h: new Float32Array(nx * ny).fill(NaN) };
+    // handoff: (footing) What lies inside each cell, where there are 16 samples or fewer to a cell (a bit each).
+    if (a.ss * a.ss <= 16) {
+      grid.ss = a.ss;
+      grid.cover = new Uint16Array(nx * ny).fill((1 << (a.ss * a.ss)) - 1);
+      grid.drop = new Float32Array(nx * ny);
+    }
     grids.push(grid);
     const cellsPerTile = Math.floor(TILE / a.ss);
     for (let tj = 0; tj < ny; tj += cellsPerTile) for (let ti = 0; ti < nx; ti += cellsPerTile) jobs.push({ grid, a, ti, tj });

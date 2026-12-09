@@ -528,7 +528,8 @@ export const WALL_ANCHORS: readonly (readonly [number, number])[] = [...ON_WALLS
 const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; width: number }[] = [{ face: 'banner-kingswear', e: 7.5, n: 69, facing: 285, width: 8 }];
 
 /** Flags on the College's parapet either side of the tower, and over the Guildhall. */
-const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
+// Gull Britannia: (footing) exported for the collision bake's posts (src/gull/view/heightCapture.ts gatherPosts).
+export const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
   { e: -648, n: 993, base: 73, height: 7 },
   { e: -630, n: 1008, base: 73, height: 7 },
 ];
