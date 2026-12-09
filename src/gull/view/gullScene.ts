@@ -156,6 +156,9 @@ export class GullScene {
   /** The sky's brightness as drawn now (scene.ts SKY_GAIN, lowered at dusk as the exposure opens), and as baked in the light map. */
   private skyGain = SKY_GAIN;
   private envGain = SKY_GAIN;
+  /** How far the sky away from a low sun is lifted at dusk (0 by day and by night), as drawn now and as in the light map. */
+  private duskLift = 0;
+  private envLift = 0;
   private envScale = 1;
   /** The period colour (settings.ts): the grade in the tone mapping, or the curve alone. */
   private periodColour = true;
@@ -231,11 +234,14 @@ export class GullScene {
     u['mieDirectionalG']!.value = 0.8;
     u['sunPosition']!.value.copy(this.sunDir);
     u['uSkyGain'] = { value: SKY_GAIN };
+    // The sky away from a low sun, lifted at dusk (applyWeather): 0 by day and by night.
+    u['uDuskLift'] = { value: 0 };
     sky.material.onBeforeCompile = (shader) => {
       shader.uniforms.uSkyGain = u['uSkyGain']!;
+      shader.uniforms.uDuskLift = u['uDuskLift']!;
       shader.fragmentShader = shader.fragmentShader
-        .replace('void main() {', 'uniform float uSkyGain;\nvoid main() {')
-        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= uSkyGain;\n#include <tonemapping_fragment>');
+        .replace('void main() {', 'uniform float uSkyGain;\nuniform float uDuskLift;\nvoid main() {')
+        .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= uSkyGain * (1.0 + uDuskLift * (0.5 - 0.5 * cosTheta));\n#include <tonemapping_fragment>');
     };
     this.scene.add(sky);
     this.skyMesh = sky;
@@ -348,6 +354,7 @@ export class GullScene {
     const old = this.envMap;
     this.envMap = this.pmrem.fromScene(skyScene, 0.02).texture;
     this.envGain = this.skyGain;
+    this.envLift = this.duskLift;
     this.scene.environmentIntensity = this.envScale / this.envGain;
     if (disc) disc.value = shown;
     this.scene.environment = this.envMap;
@@ -410,6 +417,12 @@ export class GullScene {
     this.renderer.toneMappingExposure = 0.9 * adapt;
     this.skyGain = SKY_GAIN * Math.pow(adapt, -0.75);
     u['uSkyGain']!.value = this.skyGain;
+    // With the sun on the horizon the half of the sky away from it is the sky model's darkest, and held back as above it
+    // was near black over fronts still in the last sun: a town lit as by day under a night sky (review 1210, S-7, File
+    // 6's first sight; File 4's too). At dusk that half is lifted to the deep blue it is, most opposite the sun and not
+    // at all towards it; by day and once the sun is well down it is as it was.
+    this.duskLift = 0.75 * smooth(-7, -2, elev) * (1 - smooth(5, 11, elev)) * (1 - 0.6 * Math.min(1, cloud));
+    u['uDuskLift']!.value = this.duskLift;
     this.envScale = (0.02 + 0.18 * day) * (1 - 0.3 * cloud) + 0.12 * cloud * day;
     this.scene.environmentIntensity = this.envScale / this.envGain;
     // Lit windows, ships' lights and lamps: on with the dusk (the square of the daylight) or the operation's dark.
@@ -428,7 +441,7 @@ export class GullScene {
     this.water.setSky({ sunDir: this.sunDir, fogColor: fog.color, fogDensity: density, cloud, day: Math.min(1, day * Math.sqrt(adapt)), glint: Math.max(0, sunVis), sunColor: SUN_COLOUR });
     this.clouds.set(cloud, lowCloud, day, this.sunDir, fog.color, Math.min(1, Math.max(0, (6000 - visibilityM) / 5000)), SUN_COLOUR, warm);
     this.rain.setRate(rainMmH);
-    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08) {
+    if (!(Math.abs(elev - this.envFor.el) < 3) || !(Math.abs(cloud - this.envFor.cloud) < 0.15) || Math.abs(this.skyGain / this.envGain - 1) > 0.08 || Math.abs(this.duskLift - this.envLift) > 0.1) {
       this.rebuildEnvironment();
       this.envFor = { el: elev, cloud };
     }
