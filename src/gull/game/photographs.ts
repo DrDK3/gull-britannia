@@ -64,6 +64,8 @@ interface Place {
   /** How far off the camera stands (m) and how far above the subject. */
   dist: number;
   up: number;
+  /** The side to take it from (compass, degrees from the subject): else the operative's side, or the river's. */
+  from?: number;
 }
 
 /** Within this of a subject (m), with a clear line, the subject has been seen. */
@@ -122,11 +124,19 @@ export const END_PRINTS: Record<string, Place> = {
 
 /** What a file's debrief reveals that can be photographed, beside the debrief. */
 export const REVEAL_PRINTS: Record<string, Place> = {
-  m1: { who: { at: (m) => v3(-222, 1165, m.world.waterLevel + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 30, dist: 70, up: 18 },
+  m1: { who: { at: (m) => v3(-222, 1165, m.world.waterLevel + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 26, dist: 60, up: 14, from: 290 },
   m2: { who: { at: (m) => v3(-317, 400, m.world.waterLevel + 1) }, caption: 'The Boat Float. Every boat on the list.', frame: 30, dist: 55, up: 18 },
   m3: { who: { at: (m) => v3(-690, 1030, m.world.cellTop(-690, 1030) + 0.5) }, caption: 'The College. Mr Tozer within, with flask.', frame: 50, dist: 140, up: 25 },
   m5: { who: { at: (m) => v3(-476, 404, m.world.cellTop(-476, 404) + 0.5) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
 };
+
+/** Which way `who` faces (compass, rad), where that is known: a portrait is taken from the front. */
+export function facingOf(m: Mission, who: Who): number | undefined {
+  if ('guard' in who) return m.guards.find((x) => x.id === who.guard)?.facingYaw();
+  if ('npc' in who) return m.npcs.find((x) => x.id === who.npc)?.yaw;
+  if ('ally' in who) return m.allies.find((x) => x.callsign === who.ally)?.yaw;
+  return undefined;
+}
 
 /** Where `who` is now (its chest, or the prop's middle), or undefined if the file has no such thing. */
 export function whereIs(m: Mission, who: Who): V3 | undefined {
@@ -234,13 +244,15 @@ export class Photographer {
     const start = m.gull.pos;
     this.cast = this.sitters.map((s) => {
       const at = whereIs(m, s.who)!;
+      // From in front of them where they face a way; else from the operative's side.
+      const front = facingOf(m, s.who);
       return {
         id: `${m.id}:${s.key}`,
         file: m.id,
         kind: 'cast' as const,
         caption: s.caption,
         line: s.line ? { speaker: tagOf(s.line[0]), text: s.line[1] } : undefined,
-        shot: findShot(m.world, at, bearing(at, start), PORTRAIT.frame, PORTRAIT.dist, PORTRAIT.up, false),
+        shot: findShot(m.world, at, front ?? bearing(at, start), PORTRAIT.frame, PORTRAIT.dist, PORTRAIT.up, false),
       };
     });
   }
@@ -283,7 +295,7 @@ export class Photographer {
       const at = pl && whereIs(m, pl.who);
       if (!pl || !at) continue;
       // From the side the operative is on, if she is near: else from the south-east, the river's side of the town.
-      const from = Math.hypot(g.e - at.e, g.n - at.n) > 3 && Math.hypot(g.e - at.e, g.n - at.n) < 200 ? bearing(at, g) : (135 * Math.PI) / 180;
+      const from = pl.from !== undefined ? (pl.from * Math.PI) / 180 : Math.hypot(g.e - at.e, g.n - at.n) > 3 && Math.hypot(g.e - at.e, g.n - at.n) < 200 ? bearing(at, g) : (135 * Math.PI) / 180;
       out.push({ id: `${m.id}:${kind}`, file: m.id, kind, caption: outcome === 'compromised' ? (pl.lost ?? pl.caption) : pl.caption, shot: findShot(m.world, at, from, pl.frame, pl.dist, pl.up, kind === 'end') });
     }
     return out;

@@ -194,7 +194,7 @@ export interface TakenPrint {
 /** How long a print stays on screen in play (s, while flying). */
 export const PRINT_S = 5.5;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
-const GATE_FRAMES = 8;
+const GATE_FRAMES = 4;
 
 export interface GameState {
   screen: Screen;
@@ -1651,10 +1651,11 @@ export class GullGame {
    * Called just before the frame's own drawing, which covers the corner the print was drawn in.
    */
   private takeDue(v: GullScene): void {
-    if (!this.toTake.length || performance.now() < this.printNotBefore) return;
     const st = this.st;
+    if (st.screen === 'playing' && st.gate === 'ready' && !this.started) this.gateFrames++;
+    if (!this.toTake.length || performance.now() < this.printNotBefore) return;
     const during = st.screen === 'results' ? 'end' : st.screen === 'playing' && st.gate === 'ready' && !this.started ? 'gate' : this.printNow ? 'play' : '';
-    if (during === 'gate' && ++this.gateFrames < GATE_FRAMES) return;
+    if (during === 'gate' && this.gateFrames < GATE_FRAMES) return;
     if (!during) return;
     const p = this.toTake.shift()!;
     this.printNow = false;
