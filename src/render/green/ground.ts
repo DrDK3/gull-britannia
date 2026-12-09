@@ -123,6 +123,16 @@ const PAINT = /* glsl */ `
       diffuseColor.rgb = mix(diffuseColor.rgb, col, open);
     }
     #endif
+    // Gull Britannia (agent grounds): the floor of a wood, where the picture is dark green outside the towns: under and
+    // between the crowns, holly, bramble and bracken in shade, blotched at the scale of a crown, so a wood on a steep
+    // bank reads as undergrowth and canopy, not as the bank's bare facets.
+    float woodPx = step(px.r * 1.1, px.g) * step(px.b * 1.06, px.g) * (1.0 - smoothstep(0.05, 0.085, pl));
+    float woodFloor = woodPx * (1.0 - gm.b) * (1.0 - gm.r) * (1.0 - tidal) * smoothstep(4.0, 9.0, vGround.y);
+    if (woodFloor > 0.01) {
+      float blot = tNoise(gp * 0.17) * 0.65 + tNoise(gp * 0.6 + 3.0) * 0.35;
+      vec3 under = mix(vec3(0.028, 0.045, 0.018), vec3(0.062, 0.088, 0.03), blot) * (0.85 + 0.3 * tn);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.8);
+    }
   }
 `;
 
