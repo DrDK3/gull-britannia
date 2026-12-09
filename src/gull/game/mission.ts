@@ -41,7 +41,7 @@ export interface GateView {
    * takes over from it with a short glide, or a cut under reduced motion. Only where the plates of the first second
    * stand clear of the gull in this view.
    */
-  hold?: boolean;
+  hold?: boolean; // handoff: (frontdoor) File 1's first second held on its gate view
 }
 
 /** The day an operation happens on: its clock, wind, tide and sky. The controller builds the scene's weather from it. */

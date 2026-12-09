@@ -57,6 +57,7 @@ export const M1_STORY: FileStory = {
   },
 
   radio: [
+    // handoff: (frontdoor) "Take off when ready" cut: the slip and the coach already say it (one voice in the first second).
     { id: 'm1.start', when: 'The player takes control on the nest.', lines: [say('mother', 'Afternoon, Scrumpy. Mother here. You’re on the nest.')] },
     {
       id: 'm1.gristle_up',
