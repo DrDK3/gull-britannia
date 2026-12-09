@@ -2,6 +2,24 @@
 
 Branch `agent/closeup`. Notes on period detail: `docs/1967/closeup.md`.
 
+## For the bake: solid shapes
+
+I did not run `bake:collision`, and nothing under `public/geo/` changed. One solid shape changed:
+
+- **The bench** (`benchGeometry`, `src/render/population.ts`) is solid. Its outline on plan is the same (about 1.6 m
+  by 0.45 m), and so are its seat height (0.475 m) and back height (0.9 m). It is now slatted, with gaps, and it
+  gains cast-iron arms at 0.65 m over each end. A bake will see the arms and the gaps between the slats. The
+  difference is centimetres, on the benches only; run `bake:diff` and expect changes in the benches' squares
+  alone.
+- **Not solid, so no change to the grids:**
+  - Boat Float boats, rings and painters: the floating group is not baked.
+  - Parked bicycles, the pram and the hand cart: the fleet and the dressing are listed in `notSolid`.
+  - Trees and flower beds: the `woodland` group, with the town's green inside it, is skipped. Trees are baked
+    from their own data (`addTrees`), not from any mesh.
+  - Parked bicycles, the pram and the hand cart sit in the `cars` fleet.
+  - The dressing's bicycles are in `dressing`.
+- Mission boats were not touched, so their collision still matches what is drawn.
+
 ## The survey (before)
 
 SURVEY_PLACEHOLDER
