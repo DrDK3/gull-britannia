@@ -1,6 +1,6 @@
 # interface: one designed interface (finding R-14)
 
-Branch `agent/interface`, from `b4f3528`. The fresh-eyes review (row 14) found two looks in every frame: cream
+Branch `agent/interface`, from `b4f3528`; finished, CI green on `497653e`. The fresh-eyes review (row 14) found two looks in every frame: cream
 typewriter paper in the menus, a dark modern sans-serif plate at the Ready gate and in the HUD. This branch makes it one
 set of stationery, issued by Section G in 1967, from the loading screen to the end-of-file sheet.
 
@@ -103,7 +103,7 @@ two. Moving the card to a side was not tried: the six first sights were composed
 | `npm test` | 0 | 83 files, 781 tests passed |
 | `npm run build` | 0 | |
 | CI on `47bf97f` (all 15 browser suites, incl. a11y, a11yends, a11yfiles, a11ylast, layout, gate, onboarding, padmenus, settings, keyboard) | success | |
-| CI on `b79ad84` (the last code change: narrow-window rules) | see below | |
+| CI on `497653e` (final code: includes the narrow-window rules of `b79ad84`), every job | success | |
 
 No browser suite was run locally (CI is the safety net, as the brief says).
 
