@@ -97,8 +97,8 @@ Branch `agent/frontdoor`, from `lead/polish` at 40e5a36. Brief: S-1, S-2, S-7, S
   perch, under it on the water, and ahead of it in flight.
 - It now shows only in flight, with something to drop, from 3 m or more (`game.ts`). Red ON TARGET is unchanged and
   still shows everywhere.
-- For its first 6 s on screen in each file, the ring carries a plate: "A drop lands here" (`DROP_HINT_S`; the same
-  anchored plate as ON TARGET).
+- For 8 s (operation time) from its first showing in each file, the ring carries a plate: "A drop lands here"
+  (`DROP_HINT_S`; the same anchored plate as ON TARGET).
 
 ## Interfaces others need
 

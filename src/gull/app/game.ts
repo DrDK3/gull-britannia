@@ -62,9 +62,11 @@ const DT = STEP;
 /** How far the title's view turns off the harbour, as a share of the half-width: the town stands right of the folder. */
 const TITLE_SHIFT = 0.38;
 /** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
+/** The same on a short, wide screen, where the folder is two columns and three-fifths of the width (gull.css). */
+const TITLE_SHIFT_SHORT_WIDE = 0.6;
 const BILL_S = 8;
-/** For how long (seconds on screen) the drop ring is labelled in each file. */
-const DROP_HINT_S = 6;
+/** For how long (operation seconds from its first showing) the drop ring is labelled in each file. */
+const DROP_HINT_S = 8;
 const WIND_HOLD_S = 3;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
@@ -308,8 +310,8 @@ export class GullGame {
   private prev = { e: 0, n: 0, h: 0 };
   private readonly dropRing: THREE.Mesh;
   private dropOnTarget = false;
-  /** Seconds the plain drop ring has been on screen this operation: for its first few it says what it marks. */
-  private dropShownS = 0;
+  /** When (operation time) the plain drop ring was first drawn this operation: for a few seconds it says what it marks. */
+  private dropFirstAt = -1;
   private dropHint = false;
   private readonly dynRes = new DynamicResolution();
   private fpsAcc = { n: 0, t: 0, fps: 0 };
@@ -618,7 +620,9 @@ export class GullGame {
     const flat = Math.hypot(fe, fn) || 1;
     fe /= flat;
     fn /= flat;
-    const shift = TITLE_SHIFT * this.titleShift * flat * halfW;
+    // On a short, wide screen the folder is wider (two columns, gull.css): the view turns further, the gull with it.
+    const shortWide = typeof window !== 'undefined' && window.innerHeight <= 600 && window.innerWidth >= 800;
+    const shift = (shortWide ? TITLE_SHIFT_SHORT_WIDE : TITLE_SHIFT) * this.titleShift * flat * halfW;
     v.freeCamera(eye, [aim.e - fn * shift, aim.n + fe * shift, aim.h]);
     // The gull: 4.5 m out along the view, to the right of the middle and a little below it, flying as the camera moves
     // (its heading is the orbit's), so that it holds its place in the picture. Only on the title itself.
@@ -632,7 +636,7 @@ export class GullGame {
     const up = new THREE.Vector3().crossVectors(right, f).normalize();
     const d = 4.5;
     const halfH = Math.tan((cam.fov * Math.PI) / 360);
-    const p = cam.position.clone().addScaledVector(f, d).addScaledVector(right, 0.4 * d * halfW).addScaledVector(up, -0.1 * d * halfH);
+    const p = cam.position.clone().addScaledVector(f, d).addScaledVector(right, (shortWide ? 0.6 : 0.4) * d * halfW).addScaledVector(up, -0.1 * d * halfH);
     this.titleGull = { e: p.x, n: -p.z, h: p.y + this.waterLevel(), yaw: Math.atan2(Math.cos(a), -Math.sin(a)) };
   }
 
@@ -716,7 +720,7 @@ export class GullGame {
     this.billUntil = -1;
     this.windWorthAt = -1e9;
     this.gateHeld = undefined;
-    this.dropShownS = 0;
+    this.dropFirstAt = -1;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -1504,7 +1508,8 @@ export class GullGame {
           this.dropRing.visible = true;
           this.dropOnTarget = pred.onTarget;
           // The ring says what it is the first few seconds it is seen in a file (review 1210: pale rings, unexplained).
-          if (!pred.onTarget) this.dropShownS += dt;
+          if (!pred.onTarget && this.dropFirstAt < 0) this.dropFirstAt = m.elapsed;
+          this.dropHint = !pred.onTarget && m.elapsed - this.dropFirstAt < DROP_HINT_S;
           (this.dropRing.material as THREE.MeshBasicMaterial).color.set(pred.onTarget ? 0xff5040 : 0xffffff);
         }
       }
@@ -1631,7 +1636,6 @@ export class GullGame {
     };
     if (this.anchors.has('drop')) {
       const p = this.dropRing.position;
-      this.dropHint = this.dropRing.visible && !this.dropOnTarget && this.dropShownS < DROP_HINT_S;
       place('drop', this.dropRing.visible && (this.dropOnTarget || this.dropHint) ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
     }
     const marker = this.anchors.get('marker');

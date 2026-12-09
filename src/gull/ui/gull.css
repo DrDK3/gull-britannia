@@ -446,6 +446,49 @@ body,
   }
 }
 
+/*
+ * A short, wide screen (960×540): the folder is wider, in two columns (the files; the rest), so that every file and
+ * every button is in view; the title's camera turns further to keep the town and the gull beside it (game.ts
+ * titleCamera, SHORT_WIDE).
+ */
+@media (max-height: 600px) and (min-width: 800px) {
+  .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
+    width: clamp(300px, 62vw, 720px);
+  }
+
+  .gb-menu-cols {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0 16px;
+    align-items: start;
+  }
+
+  .gb-menu-more {
+    padding-top: 30px;
+  }
+
+  .gb-menu-files > button {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin: 3px 0;
+  }
+
+  .gb-menu-files > button.gb-locked {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  /* The locked files' reason, for a screen reader only here (the dashed rows say it to the eye). */
+  .gb-menu-files > .gb-locked-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Up to 760 lines (1280×720 and less): the lesser buttons by name only, the two forms side by side; what each is stays for a screen
    reader (S-1: Free flight, the forms and Credits ran off the foot). */
 @media (max-height: 760px) {
