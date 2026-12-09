@@ -200,3 +200,31 @@ Looking at the pictures as a stranger would:
 - A first copy of `dist` went into the shared scratchpad's existing `dist-before/dist` (another agent's folder) by
   mistake before I gave mine its own folder; whatever was in `scratchpad/dist-before/dist` was overwritten by a build
   of `b4f3528`.
+
+## Lead's note at the merge (9 December)
+
+Merged on `lead/interface` over the parade round (`e96441c`). Type check, lint and tests pass (86 files, 799 tests).
+The lead's own pictures of the merged build (960×540 and 1280×720: six Ready gates, the menus, the HUD by day, File 2
+in flight, the busiest state) found three faults, put right in `b2a8598`:
+
+1. **The status plate ran into the watch plate.** `.gb-status` capped its width at the column's (`max-width: 100%`)
+   but its padding and rule were added on top (`content-box`), so with a long place name ("The South Embankment ·
+   Dartmouth", wider in a typewriter face) it stood 24 px into the watch plate at 960×540 (`i18_sub_paper` shows it).
+   The left column's plates, the prompt and the radio now count padding and rule inside their width; the name is cut
+   with an ellipsis. Measured in the page: status 16 to 304 px, column 16 to 304, watch from 315.
+2. **Free flight's dateline was cut in half** by the focus ring of *Click to fly*: no order line lies between them
+   there, and the ring stands 6 px outside the button. The button now keeps that much clear above and below. The card
+   is 530×261 at 960×540 for a file (263 before) and about 530×236 for free flight.
+3. **The boot screen** (`index.html`) asks for the same two font files with the first bytes (Vite gives the inline
+   style the same hashed files: one copy of each in `dist/assets`), so the face no longer changes when the game's
+   loading card takes over. **The press page** credits Courier Prime (it keeps the system's Courier itself).
+
+File 2's Ready gate, new since this branch was cut: the stand sits just under the card at 960×540 (the card's foot at
+277 px, the stand's roof from about 283), clear but close; at 1280×720 and up there is room. The camera test's region
+was not changed.
+
+The after pictures `i07`, `i08`, `i18_sub_*` and `i19` were retaken on the merged build; `i07b_ready_m2` and
+`i07c_ready_free` are new. `i13` is the agent's (File 2 has since moved its start to the station roof).
+
+Not put right: the third toast at 960×540, the cramped 640×360, the signs that are not in the face (above).
+
