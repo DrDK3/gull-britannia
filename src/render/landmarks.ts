@@ -22,7 +22,7 @@ export const WIN = { none: 0, sash: 1, tall: 2, slit: 3, brickAndStone: 4, glaze
 
 export type Extra =
   /** A square tower on plan (w by d m, faces along `bearingDeg`), from `fromM` to `toM` (m ODN), with a top. */
-  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled'; walls: number; dressing: number }
+  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number }
   /** A many-sided turret (radius m), from `fromM` to `toM` (m ODN), embattled. */
   | { kind: 'turret'; at: [number, number]; radius: number; sides: number; fromM: number; toM: number; walls: number }
   /** A flagstaff with a yard, foot at `fromM` (m ODN). */
@@ -54,6 +54,8 @@ export interface Look {
   /** For 'p' and 'g': eaves below the data's top (m). */
   roofDrop?: number;
   parapet?: 'battlements' | 'corbelled-battlements' | 'cornice-balustrade';
+  /** Gull Britannia (agent landmarks2): a coping in this colour on the battlements (battlements()). */
+  parapetCoping?: number;
 }
 
 export interface LandmarkSpec extends Look {
@@ -104,7 +106,13 @@ export const LANDMARKS: LandmarkSpec[] = [
     shape: 'f',
     parapet: 'battlements',
     // The square tower rising behind the round gun tower, as the owner's photographs show it from the river.
-    extras: (base, top) => [{ kind: 'tower', at: [523, -633], w: 8, d: 8, bearingDeg: 30, fromM: base, toM: top + 4.5, top: 'battlements', walls: RUBBLE, dressing: 0x8b857a }],
+    // Gull Britannia (agent landmarks2): the square tower as a castle's (loops, a corbel table, a coped parapet), the
+    // gun tower's parapet coped, and its gunports round the water side low down (castleGunports).
+    extras: (base, top, ring) => [
+      { kind: 'tower', at: [523, -633], w: 8, d: 8, bearingDeg: 30, fromM: base, toM: top + 4.5, top: 'keep', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.2, 1.0, 1.2, 3.2, [20, 200]) },
+    ],
+    parapetCoping: 0x9a9488,
     source: 'Dartmouth Castle gun tower (1481): stone artillery tower, round and square towers together at the water (Historic England photograph captions, via search; the owner\'s photographs). Battlement spacing and the square tower\'s height E.',
   },
   {
@@ -115,6 +123,10 @@ export const LANDMARKS: LandmarkSpec[] = [
     win: WIN.slit,
     shape: 'f',
     parapet: 'battlements',
+    // Gull Britannia (agent landmarks2): a Victorian battery's casemates to the sea, arched gun openings low down, and
+    // a coped parapet (castleGunports, battlements' coping); its slits as before (E, docs/1967/landmarks2.md).
+    extras: (base, _top, ring) => [{ kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.0, 2.2, 1.6, 3.6, [60, 230]) }],
+    parapetCoping: 0x9a9488,
     source: 'Dartmouth Castle, southern works (gun platforms): stone. Detail E.',
   },
   {
@@ -153,6 +165,10 @@ export const LANDMARKS: LandmarkSpec[] = [
     walls: RUBBLE,
     roof: SLATE,
     win: WIN.sash,
+    // Gull Britannia (agent landmarks2): a cottage of one storey and an attic under a gabled slate roof, not the data's
+    // 7.7 m flat-topped block that stood beside the castle like a town house (E: its height and roof).
+    shape: 'g',
+    heights: { base: 16.9, eaves: 19.9, top: 23.0 },
     source: 'The castle\'s tea room (OSM): a stone building under slate, as the buildings round the castle are in the owner\'s photographs. Details E.',
   },
   {
@@ -161,9 +177,12 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Limewashed walls under slate, as the owner's aerial photograph shows (the tower in grey stone).
     walls: 0xd6d2c8,
     roof: SLATE,
-    win: WIN.tall,
+    // Gull Britannia (agent landmarks2): no house windows (the shader's sashes made the nave a town house); its
+    // round-arched windows are drawn (archedWindows), and the nave's walls are low (E: 4.8 m).
+    win: WIN.none,
     shape: 'g',
     roofDrop: 0,
+    heights: { base: 7.6, eaves: 12.4, top: 23.3 },
     // Nave and chancel low; the data's top is the tower (two-stage west tower, embattled).
     // Gull Britannia (agent landmarks2): the tower in two stages with its belfry openings and an embattled parapet
     // (pinnacledTower without pinnacles or clocks), and round-arched windows down the nave (arched windows, E: how many).
@@ -917,8 +936,8 @@ export function buildExtra(kit: Kit, x: Extra): void {
       for (const p of ringAround(x.at, x.w - 0.4, x.d - 0.4, x.bearingDeg)) kit.box(p[0], x.toM + 0.9, p[1], 0.45, 1.6, 0.45, x.bearingDeg, x.dressing);
       return;
     }
-    if (x.top === 'pinnacles' || x.top === 'embattled') {
-      pinnacledTower(kit, x, x.top === 'pinnacles');
+    if (x.top === 'pinnacles' || x.top === 'embattled' || x.top === 'keep') {
+      pinnacledTower(kit, x, x.top === 'pinnacles', x.top === 'keep');
       return;
     }
     clockCupola(kit, x);
@@ -1268,7 +1287,7 @@ function clockCupola(kit: Kit, x: Extract<Extra, { kind: 'tower' }>): void {
  * docs/1967/landmarks2.md). The parapet's height and its merlons are the old ones, so the survey's station on it stands
  * where it stood.
  */
-function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacles = true): void {
+function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacles = true, keep = false): void {
   const h = x.toM - x.fromM;
   const D = x.dressing;
   kit.box(x.at[0], x.fromM, x.at[1], x.w, h, x.d, x.bearingDeg, x.walls);
@@ -1292,6 +1311,14 @@ function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacle
   });
   for (const f of faces) {
     for (let j = 0; j < 6; j++) kit.add(new THREE.BoxGeometry(0.28, 0.3, 0.2), f.at(0.1, x.toM - 0.72, (j / 5 - 0.5) * (f.width - 0.6)), D);
+    if (keep) {
+      // A castle's tower: a narrow loop in each stage, in a dressed surround, and no belfry.
+      for (const fy of [0.2, 0.5, 0.78]) {
+        kit.add(new THREE.PlaneGeometry(0.5, 1.5).translate(0, x.fromM + h * fy, 0), f.at(0.03, 0), D);
+        kit.add(new THREE.PlaneGeometry(0.16, 1.2).translate(0, x.fromM + h * fy, 0), f.at(0.05, 0), 0x1c1a17);
+      }
+      continue;
+    }
     // Two pointed belfry openings: a dressed surround, dark louvres.
     const by = x.fromM + h * 0.7;
     const bh = h * 0.2;
@@ -1351,6 +1378,35 @@ function archedWindows(kit: Kit, ring: readonly [number, number][], sill: number
       kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x222a30);
       kit.add(new THREE.PlaneGeometry(0.05, h + w / 2).translate(0, sill + (h + w / 2) / 2, 0), m(0.07), 0x4a4a46);
       kit.add(new THREE.PlaneGeometry(w + 0.36, 0.14).translate(0, sill - 0.07, 0), m(0.08), surround);
+    }
+  }
+}
+
+/**
+ * Gunports low in a castle's walls (Dartmouth Castle's gun tower of 1481, "round and square towers together at the
+ * water", and the Victorian battery below it): dark round-headed openings in a dressed surround, `spacing` m apart, on
+ * the walls whose outward bearing lies between `fromDeg` and `toDeg` (clockwise, the water side). Sizes E.
+ */
+function castleGunports(kit: Kit, ring: readonly [number, number][], sill: number, h: number, w: number, spacing: number, [fromDeg, toDeg]: [number, number]): void {
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < w + 1.2) continue;
+    const [oe, on] = outward(a, b);
+    const az = ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360;
+    if (az < fromDeg || az > toDeg) continue;
+    const face = Math.atan2(oe, on);
+    const count = Math.max(1, Math.floor(len / spacing));
+    for (let k = 0; k < count; k++) {
+      const f = (k + 0.5) / count;
+      const pe = a[0] + (b[0] - a[0]) * f;
+      const pn = a[1] + (b[1] - a[1]) * f;
+      const m = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(pe + oe * dz, 0, -(pn + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
+      kit.add(new THREE.PlaneGeometry(w + 0.5, h + 0.25).translate(0, sill + (h + 0.25) / 2 - 0.25, 0), m(0.04), 0x8b857a);
+      kit.add(new THREE.CircleGeometry((w + 0.5) / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.04), 0x8b857a);
+      kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x161513);
+      kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x161513);
     }
   }
 }

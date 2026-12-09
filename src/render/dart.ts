@@ -755,7 +755,7 @@ export class DartScene {
       if (look) {
         // On a roof sloping up from the parapet ('p'), the parapet stands at the eaves.
         const top = look.shape === 'p' ? b.t - (look.roofDrop ?? 3) : b.t;
-        if (look.parapet === 'battlements' || look.parapet === 'corbelled-battlements') battlements(kit, ccwRing, top, look.walls, look.parapet === 'corbelled-battlements');
+        if (look.parapet === 'battlements' || look.parapet === 'corbelled-battlements') battlements(kit, ccwRing, top, look.walls, look.parapet === 'corbelled-battlements', look.parapetCoping); // Gull Britannia (agent landmarks2): a coping
         if (spec?.extras) {
           for (const x of spec.extras(b0.b, b0.t, ccwRing)) buildExtra(kit, x);
         }
