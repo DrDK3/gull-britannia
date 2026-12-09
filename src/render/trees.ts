@@ -245,13 +245,11 @@ export class Woodland {
           h = shrub ? 2 + 1.5 * hash(e, n, 5) : 5 + 5 * hash(e, n, 5);
           crown = shrub ? 2.4 + 1.6 * hash(e, n, 6) : (isConifer ? 3 : 4.5) + 3 * hash(e, n, 6);
         }
-        // Gull Britannia (agent grounds): a wood's tree on a slope is set into it, so its trunk does not stand in the air
-        // on the downhill side and the crowns step down the hill as a canopy: sunk by most of the fall across its crown.
-        let sink = garden ? 0.2 : 0.4;
-        if (!garden && p >= 0.3) {
-          const fall = Math.hypot(G(x + 3, y) - G(x - 3, y), G(x, y + 3) - G(x, y - 3)) / 6;
-          sink += Math.min(4.5, fall * crown * 0.42);
-        }
+        // Gull Britannia (agent grounds): a wood's trees were tried sunk into their slopes (up to 4.5 m), so the crowns
+        // stepped down a hill as one canopy. The crowns are solid, and lower crowns opened sight lines across the
+        // harbour: File 6's searchlight then found Mrs Wimbush on the Wing's route. Left as it was until the missions'
+        // sight lines can be re-tuned with it (reports/agents/grounds.md).
+        const sink = garden ? 0.2 : 0.4;
         (isConifer ? con : broad).push(x, y, ground - sink, crown, h, hash(e, n, 7) * Math.PI * 2, hash(e, n, 8));
       }
     }
