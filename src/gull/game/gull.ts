@@ -24,7 +24,7 @@
  *   {forward} still flaps hard for speed, {flap} climbs, the view still dives and zooms; the wind is the same wind.
  * - 'natural': every wingbeat is the player's. Let go and it glides at its slowest sink.
  */
-import { World, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
+import { World, type Contact, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
 import { POOP_GRAVITY, dropStep } from './flight/drop';
 
@@ -34,6 +34,25 @@ export const GRAVITY = 9.8;
 export const RADIUS = 0.3;
 export const EYE = 0.14;
 const LAND_SPEED = 11;
+/**
+ * handoff: (footing) In steady flight the gull comes down to land by itself: met gently (no harder into the surface
+ * than a hop) and not diving or flapping for speed, it touches down from as fast as this (m/s), its cruise and the
+ * speed a glance down adds to it, and runs out the rest on its feet. (At LAND_SPEED, under its own cruise, a player
+ * who looked down at the quay skimmed, hopped or tumbled every time: the owner, 9 December, "the gull should be able
+ * to walk on the ground".)
+ */
+const STEADY_TOUCHDOWN = 16;
+/** The run on touching down: the most of its speed it keeps on its feet (m/s), and the most it can stand on (m/s into it). */
+const RUN_OUT = 3.2;
+const TOUCHDOWN_INTO = 5;
+/** handoff: (footing) Clipping a post: the speed it keeps, and how long before the next knock counts (s). */
+const POST_KNOCK = 0.88;
+const POST_KNOCK_GAP = 0.4;
+/** How far out from a post a knock turns it, against along its side (a fraction). */
+const POST_OUT = 0.3;
+/** Settling on an edge: how near the drop the feet may stand (m), and how briskly it steps back from it (m/s). */
+const EDGE_ROOM = 0.12;
+const EDGE_STEP = 0.5;
 const WATER_LAND_SPEED = 17;
 const SKIM_IMPACT = 4;
 const TUMBLE_IMPACT = 9;
@@ -368,6 +387,8 @@ export class Gull {
   private leftPerch?: Perch;
   private leftPerchT = 0;
   private recoverAssist = 0;
+  /** handoff: (footing) Since the last knock on a post (s). */
+  private postKnock = 0;
   /** Flap held since before the gull landed: it must be released before it takes off again. */
   private flapBlocked = false;
   private flapHeld = false;
@@ -499,6 +520,7 @@ export class Gull {
     this.landCooldown = Math.max(0, this.landCooldown - dt);
     this.leftPerchT = Math.max(0, this.leftPerchT - dt);
     this.recoverAssist = Math.max(0, this.recoverAssist - dt);
+    this.postKnock = Math.max(0, this.postKnock - dt);
     this.poopCooldown = Math.max(0, this.poopCooldown - dt);
     this.scouting = ctl.scout && this.mode !== Mode.Tumble;
     // handoff: m5. Standing on something that has moved this step (a ferry's deck), the gull goes with it.
@@ -565,13 +587,20 @@ export class Gull {
     this.tiptoe = !onWater && c.land;
     if (this.tiptoe) spd *= TIPTOE;
     const accel = this.hopping ? 6 : 18;
+    // handoff: (footing) Just down on an edge, standing still: it steps back from the drop until its feet are clear of it.
+    let want = scale(dir, spd);
+    if (!onWater && !this.hopping && dl < 0.1 && this.timeInMode < 2 && !this.riding) {
+      const away = this.edgeAway(world);
+      if (away) want = scale(away, EDGE_STEP);
+    }
     // A hop carries on in the air as it began; the keys only nudge it.
     if (!this.hopping || (dl > 0.1 && this.vel.h < 0.5)) {
-      this.vel.e = moveToward(this.vel.e, dir.e * spd, accel * dt);
-      this.vel.n = moveToward(this.vel.n, dir.n * spd, accel * dt);
+      this.vel.e = moveToward(this.vel.e, want.e, accel * dt);
+      this.vel.n = moveToward(this.vel.n, want.n, accel * dt);
     }
     if (onWater) this.vel.h = (world.waterLevel + 0.12 + Math.sin(this.timeInMode * 2) * 0.04 - this.pos.h) * 6;
     else this.vel.h -= GRAVITY * dt;
+
     const res = this.move(dt, world);
     if (dl > 0.1) this.walkPhase += dt * (onWater ? 6 : 13);
     if (this.perch && dist(this.pos, this.perch.pos) > 1.5) this.perch = undefined;
@@ -628,6 +657,34 @@ export class Gull {
       this.takeOff(host, !!world.rooms.length && !!world.roomAt(this.pos.e, this.pos.n, this.pos.h));
       return;
     }
+  }
+
+  /**
+   * handoff: (footing) Which way is away from a drop within EDGE_ROOM of the feet (a unit vector in plan), or undefined
+   * if the feet are clear of one, or there are drops on both sides (a ridge, a wall top: it stays where it is).
+   */
+  private edgeAway(world: World): V3 | undefined {
+    const feet = this.pos.h - RADIUS;
+    let e = 0;
+    let n = 0;
+    let drops = 0;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const de = Math.sin(a);
+      const dn = Math.cos(a);
+      if (world.supportUnder(v3(this.pos.e + de * EDGE_ROOM, this.pos.n + dn * EDGE_ROOM, this.pos.h), RADIUS, 0.3).h < feet - 0.3) {
+        e -= de;
+        n -= dn;
+        drops++;
+      }
+    }
+    if (!drops || drops > 3) return undefined;
+    const l = Math.hypot(e, n);
+    if (l < 0.5) return undefined;
+    // Only where there is floor to step back onto.
+    const to = v3(this.pos.e + (e / l) * EDGE_ROOM, this.pos.n + (n / l) * EDGE_ROOM, 0);
+    if (Math.abs(world.supportUnder(v3(to.e, to.n, this.pos.h), RADIUS, 0.3).h - feet) > 0.3) return undefined;
+    return v3(e / l, n / l, 0);
   }
 
   /** In a room of the world with something solid within a body's height overhead: no room to take off. */
@@ -978,11 +1035,11 @@ export class Gull {
   }
 
   /** Move by the velocity for dt in short sub-steps, colliding as it goes. */
-  private move(dt: number, world: World): { contacts: { normal: V3; floor: boolean; water: boolean }[] } {
+  private move(dt: number, world: World): { contacts: Contact[] } {
     const travel = len(this.vel) * dt;
     const steps = Math.max(1, Math.ceil(travel / 0.2));
     const h = dt / steps;
-    const contacts: { normal: V3; floor: boolean; water: boolean }[] = [];
+    const contacts: Contact[] = [];
     for (let i = 0; i < steps; i++) {
       const next = add(this.pos, scale(this.vel, h));
       const r = world.collideSphere(next, RADIUS);
@@ -1005,11 +1062,23 @@ export class Gull {
    * then it lands. Square into a wall, or onto a floor, hard: a tumble. A glancing wall: it slides along the face and
    * keeps what speed it had along it.
    */
-  private airContacts(pre: V3, contacts: { normal: V3; floor: boolean; water: boolean }[], host: GullHost): void {
+  private airContacts(pre: V3, contacts: Contact[], host: GullHost): void {
     let walled = false;
+    let knocked = 0;
+    let knockNormal: V3 | undefined;
     for (const k of contacts) {
       const into = -dot(pre, k.normal);
       const total = len(pre);
+      if (k.post) {
+        // handoff: (footing) A post: a glancing knock, never a tumble. It goes round it, loses a little speed, and a
+        // feather or two.
+        walled = true;
+        if (into > knocked) {
+          knocked = into;
+          knockNormal = k.normal;
+        }
+        continue;
+      }
       if (k.floor && k.normal.h > 0.6) {
         if (this.landCooldown > 0) continue;
         // Flapping for height and not coming down: it is climbing over the edge, not landing on it.
@@ -1017,9 +1086,16 @@ export class Gull {
           walled = true;
           continue;
         }
-        const limit = k.water ? WATER_LAND_SPEED : LAND_SPEED;
+        const limit = k.water ? WATER_LAND_SPEED : this.steadyTouchdown(into) ? STEADY_TOUCHDOWN : LAND_SPEED;
         if (total <= limit) {
           this.land(k.water, host);
+          // handoff: (footing) Down faster than a landing (steady flight's touchdown) on open ground, it runs out the rest
+          // on its feet (not on a perch: it stops there).
+          const flat = Math.hypot(pre.e, pre.n);
+          if (!k.water && !this.perch && total > LAND_SPEED && flat > 0.5) {
+            const keep = Math.min(flat, RUN_OUT) / flat;
+            this.vel = v3(pre.e * keep, pre.n * keep, 0);
+          }
           return;
         }
         if (into < SKIM_IMPACT) {
@@ -1046,12 +1122,34 @@ export class Gull {
     }
     // A glancing contact: move() has taken out the part of the velocity into the face; carry on along it, with a
     // little lost to the scrape.
+    if (knocked > 0 && knockNormal && this.postKnock <= 0) {
+      this.postKnock = POST_KNOCK_GAP;
+      this.lastImpact = knocked;
+      this.events.bonk = true;
+      // Round the post, not stopped by it: the way it was going turned along the post's side (the side it was already
+      // passing on), a little out from it, at most of the speed it had.
+      const n = knockNormal;
+      const flat = Math.hypot(pre.e, pre.n);
+      const side = pre.e * -n.n + pre.n * n.e >= 0 ? 1 : -1;
+      const de = -n.n * side + n.e * POST_OUT;
+      const dn = n.e * side + n.n * POST_OUT;
+      const k = (flat * POST_KNOCK) / Math.hypot(de, dn);
+      this.vel = v3(de * k, dn * k, pre.h * POST_KNOCK);
+    }
     if (walled) {
       const va = sub(scale(this.vel, WALL_SCRAPE), this.wind);
       // Flapping for height against a face, it flutters up it.
       if (this.flapping && this.flapHeld) va.h = Math.max(va.h, this.profile.flapLift * this.profile.climbFactor);
       this.setAir(va);
     }
+  }
+
+  /**
+   * handoff: (footing) Steady flight touches down by itself: gently into the surface, not diving, not flapping for
+   * speed, and off balance only if it has had time to collect itself (as steady flight itself, flyAir).
+   */
+  private steadyTouchdown(into: number): boolean {
+    return this.flight === 'steady' && into <= TOUCHDOWN_INTO && !this.diving && (this.launched || this.timeInMode > STEADY_FALL);
   }
 
   /** Set the gull's velocity through the air. */

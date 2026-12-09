@@ -144,6 +144,12 @@ export interface StreetLifeOptions {
   groundAt: (e: number, n: number) => number;
   /** The road surface at (e, n) (carriageway or pavement top), where there is a road: cars and walkers stand on it. */
   surfaceAt?: (e: number, n: number) => number | undefined;
+  /**
+   * Gull Britannia: the top of a parking apron at (e, n), where there is one (src/render/roads.ts): what stands there
+   * stands on it. Kept apart from `surfaceAt`, from which the people's plan decides who may stand where: an apron
+   * must not move anyone.
+   */
+  apronAt?: (e: number, n: number) => number | undefined;
   // Gull Britannia: '1967' — fewer cars, in period colours.
   era?: '1967';
   /** Places people stand: quays (fixed, at their deck) and pontoons (floating). */
@@ -416,7 +422,7 @@ export class StreetLife {
     // taken); the lower preset then leaves some of those at home (60 at the kerbs, and `spare` of the bays), so what
     // it parks is a part of the same plan and everything placed around the vehicles suits both.
     while (kerb.length > 170) kerb.splice(Math.floor(parkRng.next() * kerb.length), 1);
-    this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), parkRng, CAR_MIX);
+    this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), parkRng, CAR_MIX, o.apronAt);
     const mix = parkedMix(CAR_MIX);
     const planned: (Placement<VehicleId> & { bend?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
     // handoff: (surfaces) a vehicle that overlaps a building is slid along its kerb up to 3 m clear of it, or left
@@ -437,7 +443,8 @@ export class StreetLife {
       const here = !(low && home[k]);
       if (p.bend) return void (here && this.vehiclesFitted.onBends++);
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
-      for (const d of [1, -1, 2, -2, 3, -3]) {
+      // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
+      for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {
         const e = p.e + Math.sin(p.yaw) * d;
         const n = p.n + Math.cos(p.yaw) * d;
         if (clear(e, n, p.yaw) && !fitted.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {
@@ -713,7 +720,8 @@ export class StreetLife {
     const things: [number, number, number][] = [
       ...this.plan.furniture.map((f) => [f.e, f.n, f.id === 'k6' || f.id === 'busstop' ? 1.0 : 0.6] as [number, number, number]),
       ...benches.map((b) => [b.e, b.n, 1.1] as [number, number, number]),
-      ...(o.dressing ?? []).filter((p) => !['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag', 'roof'].includes(p.kind)).map((p) => [p.e, p.n, p.kind === 'sentry' || p.kind === 'barrier' || p.kind === 'crabpots' || p.kind === 'nets' ? 1.6 : 0.8] as [number, number, number]),
+      // handoff: (agitprop) a garrison kiosk is 2.4 × 1.8 m under a wider roof, a poster column 1.6 m across.
+      ...(o.dressing ?? []).filter((p) => !['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag', 'roof'].includes(p.kind)).map((p) => [p.e, p.n, p.kind === 'kiosk' ? 2.0 : p.kind === 'column' ? 1.2 : p.kind === 'sentry' || p.kind === 'barrier' || p.kind === 'crabpots' || p.kind === 'nets' ? 1.6 : 0.8] as [number, number, number]),
     ];
     const CELL = 8;
     const thingHash = new Map<number, [number, number, number][]>();
@@ -759,7 +767,8 @@ export class StreetLife {
       // (parade2) An occasion's crowd stands on its pavement against the fronts, as people do.
       if (!nearWalls && o.buildings && !clearOf(o.buildings, 4)(e, n, 0)) return undefined;
       const g = o.groundAt(e, n);
-      return g >= DRY_ODN ? g : undefined;
+      // Gull Britannia: on a parking apron they stand on its tar (who may stand is decided as before, from the ground).
+      return g >= DRY_ODN ? Math.max(g, o.apronAt?.(e, n) ?? -Infinity) : undefined;
     };
   }
 
@@ -954,8 +963,19 @@ export class StreetLife {
   }
 
   /** Where a car or walker stands: the road's surface if there is one, else the ground. */
+  /**
+   * handoff: (footing) The street furniture as placed, each with the height it stands at (m ODN): the collision bake
+   * makes the posts among it solid at their drawn thickness (src/gull/view/heightCapture.ts gatherPosts).
+   */
+  furnitureStanding(): { id: StreetPlan['furniture'][number]['id']; e: number; n: number; yaw: number; foot: number }[] {
+    return this.plan.furniture.map((f) => ({ id: f.id, e: f.e, n: f.n, yaw: f.yaw, foot: this.heightAt(f.e, f.n) }));
+  }
+
   private heightAt(e: number, n: number): number {
-    return this.o.surfaceAt?.(e, n) ?? this.o.groundAt(e, n);
+    const surface = this.o.surfaceAt?.(e, n);
+    const apron = this.o.apronAt?.(e, n);
+    if (apron !== undefined) return surface === undefined ? apron : Math.max(surface, apron);
+    return surface ?? this.o.groundAt(e, n);
   }
 
   get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; scenes: Record<string, number>; furniture: number; buses: number; drawn: { near: number; far: number } } {

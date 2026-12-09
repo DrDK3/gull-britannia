@@ -8,7 +8,7 @@ import { StreetLife } from '../../src/render/population';
 import { peopleIdle } from '../../src/render/people';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
 import { notSolid } from '../../src/gull/view/heightCapture';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 
 /**
  * The townspeople where a gull flies (agent townsfolk; fresh-eyes review R-2): the real town's street built as
@@ -19,7 +19,7 @@ const f = t.features;
 const deckAt = fixedDeckAt(f);
 const surfaceAt = (e: number, n: number) => deckAt(e, n) ?? t.net.surfaceAt(e, n);
 const rings = f.buildings.filter((b) => b.r.length >= 3).map((b) => b.r);
-const dressing = planDressing({ buildings: f.buildings, roads: t.roads.roads, stand: (e, n) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity) }).pieces;
+const dressing = planDressing(dressingInput(t)).pieces;
 
 function town(detail: 'high' | 'low'): StreetLife {
   return new StreetLife({
@@ -33,6 +33,7 @@ function town(detail: 'high' | 'low'): StreetLife {
     buildings: rings,
     dressing,
     floatingAt: floatingDeckAt(f),
+    apronAt: (e, n) => t.net.apronAt(e, n),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }
@@ -217,6 +218,41 @@ describe('the townspeople of a June Saturday', () => {
     expect(lives.low.parkedAt.length).toBeLessThan(0.7 * lives.high.parkedAt.length);
     expect(lives.low.parkedAt.length).toBeGreaterThan(60);
     expect(lives.low.parkedAt.filter((p) => !parkedHigh.has(key(p)))).toEqual([]);
+  });
+
+  // Gull Britannia (agent agitprop): the garrison's news kiosks and poster columns are solid (dressing-solid, baked),
+  // and the Premier's boards stand among the street's things: none of them in a parked vehicle, on a bench, against
+  // the street's furniture or in the middle of a crowd, on either preset.
+  it('stands the kiosks, the poster columns and the Premier’s boards clear of the vehicles, benches, furniture and people', () => {
+    const ours = dressing.filter((p) => p.kind === 'kiosk' || p.kind === 'column' || (p.kind === 'board' && p.face?.startsWith('premier-')));
+    expect(ours.filter((p) => p.kind === 'kiosk').length).toBeGreaterThanOrEqual(3);
+    expect(ours.filter((p) => p.kind === 'column').length).toBeGreaterThanOrEqual(2);
+    const half = (k: string) => (k === 'kiosk' ? 1.7 : k === 'column' ? 0.8 : 0.5);
+    for (const detail of ['high', 'low'] as const) {
+      const life = lives[detail];
+      const inner = life as unknown as { plan: { furniture: { e: number; n: number; id: string }[] }; still: { e: number; n: number; cleared: boolean }[] };
+      const benches: [number, number][] = [];
+      life.fixed.traverse((o) => {
+        const m = o as THREE.InstancedMesh;
+        if (o.name !== 'benches' || !m.isInstancedMesh) return;
+        const mat = new THREE.Matrix4();
+        const v = new THREE.Vector3();
+        for (let i = 0; i < m.count; i++) {
+          m.getMatrixAt(i, mat);
+          v.setFromMatrixPosition(mat);
+          benches.push([v.x, -v.z]);
+        }
+      });
+      for (const p of ours) {
+        const where = `${detail}: ${p.kind} ${p.face ?? ''} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
+        const r = half(p.kind);
+        // A parked vehicle is 4.5 m long at most: its middle well away.
+        for (const [e, n] of life.parkedAt) expect(Math.hypot(e - p.e, n - p.n), `${where} and a vehicle at (${e.toFixed(1)}, ${n.toFixed(1)})`).toBeGreaterThan(r + 2.6);
+        for (const [e, n] of benches) expect(Math.hypot(e - p.e, n - p.n), `${where} and a bench`).toBeGreaterThan(r + 1.3);
+        for (const f of inner.plan.furniture) expect(Math.hypot(f.e - p.e, f.n - p.n), `${where} and a ${f.id}`).toBeGreaterThan(r + 0.8);
+        for (const s of inner.still) expect(Math.hypot(s.e - p.e, s.n - p.n), `${where} and a person standing`).toBeGreaterThan(r + 0.2);
+      }
+    }
   });
 
   it('holds the idle movement still under reduced motion (walkers still walk)', () => {
