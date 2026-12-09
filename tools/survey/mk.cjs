@@ -29,9 +29,13 @@ const steps = [
     wait: 4000,
     shot: 's03_hud_plate_pin',
   },
-  // On Dartmouth Station's roof, looking west over the Boat Float: stood a moment, fixed.
+  // On Dartmouth Station's roof, looking west over the Boat Float: stood a moment, fixed (a fresh start, so that the
+  // radio is free for Mother's line on the station).
+  { eval: "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation('free', 'breeze'); return 1; })()" },
+  { eval: ready, wait: 4000 },
+  { eval: "(() => { S.g.begin('keys'); return 1; })()", wait: 1500 },
   {
-    eval: "(() => { const g = S.g; const m = g.mission; const s = m.survey.stations.find((x) => x.id === 'station'); const at = m.survey.at(s); m.gull.spawn({ e: at.e, n: at.n, h: at.h + 0.31 }, -1.7, -0.25); g.setCamera('chase'); g.messages.clear(); g.messages.hold = false; S.run(100); g.messages.hold = true; return JSON.stringify({ fixed: m.survey.count, hud: S.hud() }); })()",
+    eval: "(() => { const g = S.g; g.frozen = true; const m = g.mission; const s = m.survey.stations.find((x) => x.id === 'station'); const at = m.survey.at(s); m.gull.spawn({ e: at.e, n: at.n, h: at.h + 0.31 }, -1.7, -0.25); g.setCamera('chase'); S.run(100); g.messages.hold = true; return JSON.stringify({ fixed: m.survey.count, hud: S.hud() }); })()",
     wait: 4000,
     shot: 's04_station_fixed',
   },
