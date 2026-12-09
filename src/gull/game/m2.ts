@@ -61,13 +61,21 @@ export const M2 = {
   grushkov: { e: -279.9, n: 308.2 },
   general: { e: -279.9, n: 303.6 },
   refreshments: { e: -279.1, n: 301.2 },
-  kulik: { e: -283.4, n: 318.5 },
+  // (Kulik stood at -283.4, which is on the carriageway this far north: the road bears east. On the pavement now, as
+  // far from the road's crown as Osipov, and clear of the column's right-hand file.)
+  kulik: { e: -282.5, n: 318.5 },
   osipov: { e: -283.4, n: 293.5 },
   /** Borovsky on latrine duty, and the clerk in the crowd (people only: nothing in play depends on them). */
   borovsky: { e: -280.6, n: 266 },
   clerk: { e: -278.6, n: 318.5 },
-  /** The parade marches up and down the Embankment road. */
-  paradeE: -289.2,
+  /**
+   * The parade marches up and down the Embankment road, on its crown. The road is one straight run from the Hauley Road
+   * corner to The Quay (public/geo roads, "South Embankment"), bearing 2.5° east of north: `paradeE(n)` below is its
+   * line, and tests/gull/columnline.test.ts holds it to the road as drawn. (The column marched due north on -289.2
+   * until 9 December: after the roads round narrowed the carriageway that put its left-hand file on the pavement at
+   * the stand and its middle file there at the north end.)
+   */
+  paradeLine: { e0: -288.7, n0: 261, slope: 0.04365 },
   /**
    * Where the head of the column halts and turns about (m north). After the about turn the old rear rank leads, so
    * the head sets off 5.4 m back: from 262 marching north, and from 350 marching south, as it always has.
@@ -80,10 +88,11 @@ export const M2 = {
   speed: 1.3,
   /**
    * Where the men run when the formation breaks: the road between the ropes (src/render/period/crowd.ts OCCASION_M2),
-   * half a metre inside the town's rope and a metre short of the companies lining the river side. It was the whole
-   * width of the Embankment while nobody stood there.
+   * half a metre inside the town's rope and a metre short of the companies lining the river side. East and west are
+   * measured from the column's line (paradeE), so the area bears with the road. It was the whole width of the
+   * Embankment while nobody stood there.
    */
-  chaosArea: { eMin: -291.3, eMax: -284.7, nMin: 258, nMax: 354 },
+  chaosArea: { eMin: -4.2, eMax: 3.4, nMin: 258, nMax: 354 },
   roost: { e: -372, n: 390 },
   /**
    * Where the file starts (agent parade2; R-10, "the first sight should show the parade"): on the station's roof at the
@@ -174,6 +183,15 @@ export const BAND_FALTER = 4.3;
 
 export const HITS_TO_BREAK = 4;
 export const CHAOS_TIME = 32;
+/** The column's line: how far east the crown of the Embankment road is at `n` metres north (M2.paradeLine). */
+export function paradeE(n: number): number {
+  const L = M2.paradeLine;
+  return L.e0 + Math.max(0, n - L.n0) * L.slope;
+}
+/** The line's bearing (radians east of north) where it runs straight, north of the Hauley Road corner. */
+export const PARADE_BEARING = Math.atan(M2.paradeLine.slope);
+/** M2.chaosArea as the men use it (Marcher): its east and west bounds are about the line at each `n`. */
+const CHAOS_AREA = { ...M2.chaosArea, lineE: paradeE };
 /** The parade's spacing (m): between files (across) and ranks (along). The Wing's box matches it. */
 const FILE = 1.6;
 const RANK = 1.8;
@@ -316,7 +334,7 @@ export class Mission2 extends Mission {
     return {
       station: this.chestOf('voronova'),
       // Out over the parade's road from the top of the stand.
-      canopy: v3(M2.paradeE, 306, this.world.groundAt(M2.paradeE, 306) + 1),
+      canopy: v3(paradeE(306), 306, this.world.groundAt(paradeE(306), 306) + 1),
       pile: this.chestOf('voronova'),
       'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
     };
@@ -449,7 +467,7 @@ export class Mission2 extends Mission {
         // Each man draws on a generator of his own (seeded from the mission's), so that how the section scatters does
         // not depend on the order in which twelve men happen to reach their marks, nor shift everything else's draws.
         const own = new Rng((this.seed * 7919 + r * 31 + c * 7 + 1) >>> 0);
-        const mm = new Marcher(`marcher-${r}-${c}`, slot, v3(M2.paradeE + slot.x, n, W.groundAt(M2.paradeE + slot.x, n)), own, (e, nn) => W.groundAt(e, nn));
+        const mm = new Marcher(`marcher-${r}-${c}`, slot, v3(paradeE(n) + slot.x, n, W.groundAt(paradeE(n) + slot.x, n)), own, (e, nn) => W.groundAt(e, nn));
         this.marchers.push(mm);
         const vel = () => (mm.state === MarchState.March ? this.marchVelocity() : STILL);
         this.addTarget({ kind: 'soldier', radius: 0.72, pos: () => v3(mm.pos.e, mm.pos.n, mm.pos.h + 1.7), vel, owner: mm });
@@ -639,12 +657,16 @@ export class Mission2 extends Mission {
 
   /** The head of the column (game coordinates). */
   anchor(): V3 {
-    return v3(M2.paradeE, this.anchorN, this.world.groundAt(M2.paradeE, this.anchorN));
+    const e = paradeE(this.anchorN);
+    return v3(e, this.anchorN, this.world.groundAt(e, this.anchorN));
   }
 
   /** How the column is moving (m/s): what a falling drop has to lead. */
   marchVelocity(): V3 {
-    return this.chaosTimer > 0 || this.turnTimer > 0 || this.reformTimer > 0 ? STILL : v3(0, this.dir * M2.speed, 0);
+    if (this.chaosTimer > 0 || this.turnTimer > 0 || this.reformTimer > 0) return STILL;
+    // Along the road: north at the march's pace, and east with the road's bearing where it bears.
+    const east = this.anchorN > M2.paradeLine.n0 ? M2.paradeLine.slope : 0;
+    return v3(this.dir * M2.speed * east, this.dir * M2.speed, 0);
   }
 
   /** The middle of the column (m north): the head, less half the length of the ranks behind it. */
@@ -718,7 +740,7 @@ export class Mission2 extends Mission {
     if (inZone) this.zoneSeenT = this.elapsed;
     this.updateChaos(dt);
     this.speechT += dt;
-    for (const mm of this.marchers) mm.update(dt, M2.chaosArea);
+    for (const mm of this.marchers) mm.update(dt, CHAOS_AREA);
     for (const a of this.allies) a.update(dt, this.gull, (p, v) => this.spawnPoop(p, v, true));
     for (const [n, p] of this.poseTimers) {
       p.t -= dt;
@@ -793,12 +815,12 @@ export class Mission2 extends Mission {
     const fe = Math.sin(heading);
     const fn = Math.cos(heading);
     for (const mm of this.marchers) {
-      // Files across (right of the heading), ranks behind.
-      const e = M2.paradeE + fn * mm.slot.x - fe * mm.slot.y;
+      // Files across (right of the heading), ranks behind; each man on the road's line where he stands, facing along it.
       const n = this.anchorN - fe * mm.slot.x - fn * mm.slot.y;
+      const e = paradeE(n) + fn * mm.slot.x - fe * mm.slot.y;
       mm.target = v3(e, n, 0);
       mm.targetVel = this.marchVelocity();
-      mm.heading = heading;
+      mm.heading = heading + (n > M2.paradeLine.n0 ? PARADE_BEARING : 0);
       if (mm.state === MarchState.March || mm.state === MarchState.Halt) mm.state = this.turnTimer > 0 ? MarchState.Halt : MarchState.March;
     }
     if (this.inZone() && this.grushkov.anim === 'attention') {
@@ -830,7 +852,7 @@ export class Mission2 extends Mission {
     this.banner('FORMATION BROKEN', 'good', 2.5);
     this.sfx('flock', undefined, -2);
     const c = this.anchor();
-    for (const mm of this.marchers) mm.startChaos(c, M2.chaosArea);
+    for (const mm of this.marchers) mm.startChaos(c, CHAOS_AREA);
     // No two men shout the same thing at once: each drew his own line, and a man whose line is taken shouts the next
     // one free, or holds his tongue (no draws: the column's stream is as it was).
     const shouted = new Set<string>();

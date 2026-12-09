@@ -6,7 +6,7 @@ import { createMission } from '../../src/gull/game/operations';
 import { gateCamera } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen, seen } from '../../tests/gull/cameraFrame';
 import type { GateView } from '../../src/gull/game/mission';
-import { M2 } from '../../src/gull/game/m2';
+import { M2, paradeE } from '../../src/gull/game/m2';
 
 const m = createMission('m2', realTown(), 1);
 const w = m.world;
@@ -14,8 +14,8 @@ const g = m.gull.pos;
 const gnd = (e: number, n: number) => w.groundAt(e, n);
 const subjects = [
   { e: M2.stand.e, n: M2.stand.n, h: gnd(M2.stand.e, M2.stand.n) + 3.2 },
-  { e: M2.paradeE, n: 300, h: gnd(M2.paradeE, 300) + 1.6 },
-  { e: M2.paradeE, n: 316, h: gnd(M2.paradeE, 316) + 1.6 },
+  { e: paradeE(300), n: 300, h: gnd(paradeE(300), 300) + 1.6 },
+  { e: paradeE(316), n: 316, h: gnd(paradeE(316), 316) + 1.6 },
 ];
 const target = { e: g.e, n: g.n, h: g.h + 0.1 };
 console.log('gull', g, 'subjects', subjects);

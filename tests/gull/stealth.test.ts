@@ -251,7 +251,23 @@ describe('Scoring: the unseen route is worth the most', () => {
     // the farm is not.
     expect(unseen.grade).toMatch(/^A/);
     expect(spam.grade).not.toMatch(/^A/);
-    expect(spam.lines.find((l) => l[0].includes('Over the allowance'))![1]).toBeLessThan(0);
+    // What the farm's payload earned is held to the allowance. Two sentries alone come to 190 of the 200 at most (70 each
+    // and the accuracy bonus), so the line itself shows only when a stray lands on a third man, which is chance: two did
+    // when the column marched west of the road's crown, none do on it. The next test holds the line itself.
+    const ord = ordnanceScore(spam.stats);
+    expect(ord.total).toBeLessThanOrEqual(ORDNANCE_CAP);
+    expect(spam.lines.find((l) => l[0].includes('Over the allowance'))?.[1] ?? 0).toBe(ord.total - (ord.hitPoints + ord.accuracyBonus + ord.longPoints));
+  });
+
+  it('a payload over the allowance says so in the results, and by how much', () => {
+    const m = m2();
+    m2Strike(m);
+    // Twelve drops, four on each of three men: 70 a man and the accuracy bonus, 260 against an allowance of 200.
+    Object.assign(m.stats, { drops: 12, hits: 12, guardHits: 12, hitsByTarget: { kulik: 4, osipov: 4, 'marcher-0': 4 } });
+    const r = m2Finish(m);
+    expect(r.lines.find((l) => l[0].includes('Over the allowance'))![1]).toBe(ORDNANCE_CAP - 260);
+    const pay = r.lines.filter((l) => /Accuracy|Long-range|Over the allowance/.test(l[0])).reduce((a, l) => a + l[1], 0);
+    expect(pay).toBe(ORDNANCE_CAP);
   });
 });
 

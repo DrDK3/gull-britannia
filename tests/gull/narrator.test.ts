@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
-import { M2, Mission2 } from '../../src/gull/game/m2';
+import { Mission2, paradeE } from '../../src/gull/game/m2';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
 import { FLOOR } from '../../src/gull/game/m4boat';
@@ -394,7 +394,7 @@ describe('a run with the narrator plays as a run without it', () => {
         if (i === 60) g.spawn(m.roostPerch.pos, 0);
         if (i === 120) m.signal();
         const c = { ...NO_CONTROLS, flap: i > 180 && i < 400, forward: i > 180 };
-        if (i > 180) g.look(Math.atan2(M2.paradeE - g.pos.e, 300 - g.pos.n) - g.yaw, 0);
+        if (i > 180) g.look(Math.atan2(paradeE(300) - g.pos.e, 300 - g.pos.n) - g.yaw, 0);
         m.step(DT, c, i % 90 === 0);
         m.takeEvents();
       }

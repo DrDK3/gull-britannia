@@ -494,17 +494,20 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
  * view (src/gull/view/paradeDressing.ts).
  */
 /**
- * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about M2.paradeE, marching due north and south,
- * 256 to 356 m north), and the room the town gives it. The road as drawn bears a little east going north (about 1 in
- * 22) and the column does not, so from the stand northwards the west kerb's line runs into the lane: a rope, a mast or
- * a child on that line would stand where the left-hand file marches (lead, 9 December: they did).
+ * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about the crown of the road, `paradeE(n)`, 256
+ * to 356 m north), and the room the town gives it. The road bears a little east going north (about 1 in 23) and the
+ * column with it. tests/gull/occasion.test.ts holds these figures to the game's, and nobody, no mast and no rope to
+ * the lane. (Until 9 December the column marched due north, and from the stand northwards the west kerb's line ran
+ * into its lane: a rope, two masts and a child stood where the left-hand file marched.)
  */
-export const COLUMN_LANE = { west: -290.8, east: -287.6, n0: 254, n1: 358, room: 1.0 };
+export const COLUMN_LANE = { e0: -288.7, bendN: 261, slope: 0.04365, half: 1.6, n0: 254, n1: 358, room: 1.0 };
+/** The middle of the lane at `n` (m east): the game's paradeE. */
+export const laneE = (n: number): number => COLUMN_LANE.e0 + Math.max(0, n - COLUMN_LANE.bendN) * COLUMN_LANE.slope;
 /**
- * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, or, on
- * the town side from the stand northwards, the column's lane with its room. The rope stands 0.2 m outside each.
+ * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, 4.7 m
+ * each side of the crown. The rope stands 0.2 m outside each.
  */
-const kerbW = (n: number) => Math.min(-293.0 + (n - 270) * 0.045, COLUMN_LANE.west - COLUMN_LANE.room + 0.2);
+const kerbW = (n: number) => -293.0 + (n - 270) * 0.045;
 const kerbE = (n: number) => -283.5 + (n - 270) * 0.045;
 const rope = (kerb: (n: number) => number, off: number, n0: number, n1: number): [number, number][] => [
   [kerb(n0) + off, n0],
@@ -542,7 +545,7 @@ export const OCCASION_M2 = {
     // The band in the mouth of Raleigh Street (m2.ts RANKS: the bandmaster, and two ranks of four behind him).
     ...[-292.9, -294.4, -295.8].flatMap((e) => [305.4, 306.6, 307.8, 309.0].map((n) => ({ e, n, r: 1.2 }))),
     // The sentries and Borovsky.
-    { e: -283.4, n: 318.5, r: 2.5 },
+    { e: -282.5, n: 318.5, r: 2.5 },
     { e: -283.4, n: 293.5, r: 2.5 },
     { e: -280.6, n: 266, r: 3.0 },
     // The begging gulls off the south end of the stand.

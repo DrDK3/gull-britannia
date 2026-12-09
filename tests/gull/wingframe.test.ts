@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Mode } from '../../src/gull/game/gull';
-import { M2, Mission2 } from '../../src/gull/game/m2';
+import { Mission2, paradeE } from '../../src/gull/game/m2';
 import { AllyState } from '../../src/gull/game/parade';
 import { insideSolid2d, v3, type V3, type World } from '../../src/gull/game/world';
 import { ChaseRig, WING_BOOM, type CamProbe } from '../../src/gull/view/chaseCam';
@@ -58,7 +58,7 @@ function flyDownTheColumn(seed: number, heading: number, bankDeg: number): { wor
   const g = m.gull;
   // Over the Embankment road at 14 m, flying along it, the Wing scrambled and on the leader's wing.
   const startN = heading === 0 ? 262 : 350;
-  g.spawn(v3(M2.paradeE, startN, w.groundAt(M2.paradeE, startN) + 14), heading, 0);
+  g.spawn(v3(paradeE(startN), startN, w.groundAt(paradeE(startN), startN) + 14), heading, 0);
   g.setMode(Mode.Air);
   g.launched = true;
   g.airSpeed = 11.5;

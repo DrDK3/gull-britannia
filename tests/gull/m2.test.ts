@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { M2, Mission2 } from '../../src/gull/game/m2';
+import { M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import type { Mission, Results } from '../../src/gull/game/mission';
 import { AllyState, MarchState } from '../../src/gull/game/parade';
 import { v3 } from '../../src/gull/game/world';
@@ -48,7 +48,7 @@ describe('Mission 2 on the South Embankment', () => {
     run(m, 10);
     expect(m.anchorN).toBeLessThan(n0 - 10);
     const lead = m.marchers[1]!;
-    expect(Math.abs(lead.pos.e - M2.paradeE)).toBeLessThan(0.5);
+    expect(Math.abs(lead.pos.e - paradeE(lead.pos.n))).toBeLessThan(0.5);
     expect(lead.state).toBe(MarchState.March);
     // At the south end the column halts, turns and comes back.
     m.setParade(M2.routeSouth + 1, -1);

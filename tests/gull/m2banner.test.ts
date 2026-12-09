@@ -9,7 +9,7 @@ import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { BANNER, M2, Mission2 } from '../../src/gull/game/m2';
+import { BANNER, M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { line } from '../../src/gull/game/story';
@@ -52,7 +52,7 @@ describe('the banner and its clove hitch', () => {
     expect(c.n).toBeLessThan(M2.stand.n);
     // The peg is on the pavement, clear of the stand, of the road the parade marches on, and of Osipov.
     expect(k.e).toBeLessThan(M2.stand.e - M2.stand.w / 2);
-    expect(k.e).toBeGreaterThan(M2.chaosArea.eMax);
+    expect(k.e).toBeGreaterThan(paradeE(k.n) + M2.chaosArea.eMax);
     expect(k.n).toBeLessThan(M2.stand.n - M2.stand.l / 2);
     expect(Math.hypot(k.e - M2.osipov.e, k.n - M2.osipov.n)).toBeGreaterThan(4);
     expect(fall(m)).toBe(0);
