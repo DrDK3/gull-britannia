@@ -96,11 +96,14 @@ describe('energy and weight', () => {
     expect(snapTurnRate(13)).toBeLessThan(2.5);
   });
 
-  it('a dive and a zoom gives back at least 70% of the height', () => {
+  // (At least 70% until December 2026, when the swept wing's drag at speed was put right: the owner had noticed that
+  // "the gull seems able to glide a bit longer than seems logical", and at 20 m/s it glided half as far again as at
+  // its best speed. A real gull's zoom gives back rather over half.)
+  it('a dive and a zoom gives back more than half of the height, and never all of it', () => {
     const s = swoop(45, 2, 40);
     expect(s.topSpeed).toBeGreaterThan(22);
-    expect(s.recovery).toBeGreaterThanOrEqual(0.7);
-    expect(s.recovery).toBeLessThan(1);
+    expect(s.recovery).toBeGreaterThanOrEqual(0.52);
+    expect(s.recovery).toBeLessThan(0.7);
   });
 
   it('is silent gliding and heard flapping', () => {

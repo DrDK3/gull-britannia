@@ -84,6 +84,14 @@ export const STEADY_CRUISE = 11.5;
 const STEADY_BAND = 0.6;
 /** The thrust of its own wingbeat (m/s²): enough to hold a gentle climb at cruise, not a steep one. */
 const STEADY_THRUST = 3.5;
+/**
+ * Level and near its cruise the wingbeat is an easy one (m/s²): a little more than the drag, so a bout is six or seven
+ * beats and the glide after it a second or so, as a gull crosses a harbour. (With the full beat it flapped for a
+ * quarter of the time and sailed level for the rest: the owner, December 2026, "able to glide a bit longer than seems
+ * logical".) Slow by STEADY_SLOW below the band, climbing, or banked into a turn, it beats in full.
+ */
+const STEADY_EASY = 1.5;
+const STEADY_SLOW = 1;
 /** The view this close to level (rad) means "hold this height"; beyond it the path follows the view, less this. */
 export const STEADY_LEVEL = 0.16;
 /** Holding height: how briskly it corrects (1/s), and the fastest it climbs or sinks through the air to do it (m/s). */
@@ -812,7 +820,11 @@ export class Gull {
       else if (gamma < STEADY_DOWNHILL && V >= P.stallSpeed) this.ownFlap = false;
       else if (V > STEADY_CRUISE + STEADY_BAND) this.ownFlap = false;
     } else this.ownFlap = false;
-    const ownThrust = this.ownFlap ? STEADY_THRUST * (P.flapThrust / STANDARD_PROFILE.flapThrust) : 0;
+    const lagging = (STEADY_CRUISE - STEADY_BAND - V) / STEADY_SLOW;
+    const uphill = (gamma - 0.02) / 0.06;
+    const turning = (Math.abs(this.roll) - 0.15) / 0.25;
+    const effort = Math.max(0, Math.min(1, Math.max(lagging, uphill, turning)));
+    const ownThrust = this.ownFlap ? (STEADY_EASY + (STEADY_THRUST - STEADY_EASY) * effort) * (P.flapThrust / STANDARD_PROFILE.flapThrust) : 0;
     thrust = Math.max(thrust, ownThrust);
 
     // Where the path should point: the view's pitch, raised while flapping for height.
