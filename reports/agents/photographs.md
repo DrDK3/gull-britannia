@@ -96,14 +96,23 @@ Interface text:
   - Cast prints are taken at the Ready gate once four frames have been drawn there.
   - A cast print still untaken when it is due in play is taken then; that costs one print's drawing.
   - End and debrief prints are taken as the sheet comes up, and show "Developing" until they are back.
-  - A print in play waits while there is a stamp (an alert or banner), anyone noticing the gull, or File 1's lessons.
-  - On a screen under 520 px high it also waits while the radio or a prompt is up, and gives way to them.
-  - One print shows at a time, for 5.5 s.
+  - A print in play waits while any rung of the alert ladder is up, a stamp (an alert or a banner) is up, anyone is
+    noticing the gull, or File 1's lessons are running. A print already up gives way at once when one of those comes.
+  - On a screen under 520 px high it also waits for the radio and the prompt at the foot, and gives way to them.
+  - While a print is up, the drop's label is drawn above the HUD's plates, so a print never hides it.
+  - The print sits in the left column under the status plate, a corner no plate shares. It is never drawn over the
+    gull's place in the picture, which is the middle.
+  - One print shows at a time, for 5.5 s. Under reduced motion it appears without the slide.
 - **The close camera** (`chaseBoom` in `src/gull/view/chaseCam.ts`; `groundK` in `gullScene.ts`).
   - On the ground or the water the boom goes to 2 m back and 0.22 m above her target, scaled by the wheel zoom, never
-    under 1.3 m. The Wing's wide view and scouting keep their own booms.
+    under 1.3 m.
+  - With the Wing following, it comes in to 4 m back and 0.6 m up instead, so the wingmen stay in view.
+  - Scouting keeps its own boom.
+  - On open ground it aims at her feet's height, 3.2 m ahead rather than 8 (`groundAim`), so she sits just below the
+    middle of the picture, above the radio. Where the boom has swung up over houses, it aims no lower.
   - It eases in at 2.5/s and out at 4/s, snaps under reduced motion, and snaps on the frame the Ready gate hands over.
-  - The rig's collision and no-flinch swing are untouched, as are the perch looks and the gate hold.
+  - The rig's collision and no-flinch swing are untouched, as are the perch looks (File 1's table is one: the camera
+    goes to her eyes there, as before) and the gate hold.
   - The eye is held 0.25 m above the water when she swims.
 
 ## Interfaces
@@ -116,9 +125,10 @@ Interface text:
 - `src/gull/game/mission.ts`: `MissionEvent` gains `{ type: 'print'; print: Print }`.
 - `GullScene.takePrint(shot, hide)` returns a `PrintPending` (`w`, `h`, `ms`, `calls`, `triangles`, `poll()`, `drop()`).
   `PRINT_W = 480`.
-- `chaseCam.ts`: `chaseBoom()`, `GROUND_BOOM`, `CHASE_DIST`, `GROUND_IN`, `GROUND_OUT`.
+- `chaseCam.ts`: `chaseBoom()`, `groundAim()`, `GROUND_BOOM`, `GROUND_WING`, `CHASE_DIST`, `GROUND_IN`, `GROUND_OUT`.
 - `GameState.prints: TakenPrint[]` (this visit's prints) and `GameState.print` (the one on screen). `GullGame.printLog`
-  records what each print cost. `GullGame.photographer` is the photographer.
+  records what each print cost. `GullGame.photographer` is the photographer. `GullGame.printHold` (tests) keeps the
+  print on screen whatever else comes.
 - `src/gull/ui/Print.tsx`: `PrintFigure({ print, size: 'play' | 'sheet' | 'thumb', tilt, hud })`.
 - Handoff outside my files: `MissionView.printHidden()` (`src/gull/view/missionView.ts`), marked
   `// handoff: (photographs)`. It lists the HUD's world props to hide from a photograph.
@@ -134,13 +144,14 @@ Interface text:
 - New `tests/gull/groundcam.test.ts` (5 tests):
   - the air boom is unchanged;
   - the ground boom's figures;
-  - gull share above 0.17 close and below 0.11 before;
+  - gull share above 0.17 close and below 0.11 before, with her feet above the lowest quarter of the picture;
   - File 1's table: Borovsky's head and boots, and a point 15 m beyond, in frame;
   - swimming: the eye above the water.
 - New `tests/gull/darkroom.test.ts` (3 tests): the curve, the row order, grey, determinism, and exposure for dusk and fog.
 - `tests/gull/text.test.ts`: `photographs.ts` joins the files held to the strict text rules.
 - `tests/e2e/layout.e2e.cjs`:
-  - the busiest state now includes a print and its line, as `print` and `print-line`;
+  - the busiest state now includes a print and its line, as `print` and `print-line`, held up with `printHold` (in
+    play an alert or a noticer would send it away, so this is a harder test than play);
   - they are measured once the slide has come to rest;
   - they must be on screen, clear of every other box, on solid plates and large enough.
 
@@ -184,12 +195,33 @@ new landmarks. Nothing is taken or developed before the title, and nothing anima
 
 ## Pictures
 
-In `docs/screenshots/photographs/`, JPEG, all at 960×540 unless named:
+In `docs/screenshots/photographs/`, JPEG, each under 200 KB, at 960×540 on the performance preset unless named:
 
-(See the list at the end of this note.)
+- `in_play_all_six_files.jpg`: a print in play in each file. It was taken before a print learned to give way to the
+  alert ladder: File 6's panel shows one over "Alert: searching", which no longer happens.
+- `m2_print_in_play.jpg`: Lt Voronova's print.
+- `m1_print_in_play_balanced.jpg`: Borovsky's print and line, balanced preset.
+- `m1_print_reduced_motion.jpg`: the same with reduced motion (it appears, no slide).
+- `print_640x360.jpg`: at 640×360 the print sits beside its caption and the line goes to the screen reader. The radio
+  was cleared for the picture; in play the print waits for it.
+- `end_sheets_complete.jpg` and `end_sheets_compromised.jpg`: all six intercepts with their prints, both endings.
+- `m1_intercept.jpg`, `m1_intercept_balanced.jpg`, `intercept_640x360.jpg`: File 1's intercept.
+  `m1_intercept_1920_developing.jpg` is 1920×1080 (shown at 1280): the placeholder while the print comes back on
+  this slow machine.
+- `m1_debrief_sandquay.jpg`: the debrief beside its reveal.
+- `form7g_prints.jpg`: Form 7G's prints for the visit.
+- `ground_before_after_g42.jpg` to `g45.jpg`: before (left) and after (right) on the Quay, the roof by St Saviour's,
+  the Butterwalk pavement, and swimming in the Boat Float. The after pictures set the scene's easing to where a second
+  of play takes it; on this renderer a second of play is many seconds of frames.
+- `ground_m1_table_borovsky.jpg`: on File 1's table with the chase camera; Borovsky in frame. The gull is under the
+  prompt there, because the boom rises over the houses behind the table.
+- `ground_roof_balanced.jpg`, `ground_quay_balanced.jpg`: the roof and the Quay, balanced preset.
 
 ## What is left
 
+- On File 1's table the chase camera rises over the houses behind her. She is then small and low, under the prompt
+  and the radio, though Borovsky and a man 15 m beyond are in frame. The perch look, which is first person, is the view
+  most players will have there.
 - On this software renderer, the Ready gate draws only one to four frames in 30 s. The cast's prints are then mostly
   taken in play, at the cost of one print's drawing each, which is about a third of a frame's calls. On a GPU, all
   three are taken at the gate.
@@ -201,5 +233,6 @@ In `docs/screenshots/photographs/`, JPEG, all at 960×540 unless named:
 
 - Should prints be kept between visits (local storage, about 400 KB for every print in the game)?
 - Is the in-play print welcome on every file, or should it stop after the first file once the device is known?
-- The close camera in a narrow space (the Boat Float's wall) fills much of the screen with wall. Acceptable, or should
-  the boom keep a longer least length (now 1.3 m) where it is crowded?
+- The close camera in a narrow space (swimming by the Boat Float's wall) fills much of the screen with wall. Is that
+  acceptable, or should the boom keep a longer least length there (now 1.3 m)?
+- With the Wing following on the ground, I chose 4 m back rather than 2 m, so the wingmen stay in view. Is that right?
