@@ -240,7 +240,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {m.feed.map((t) => (
             <div key={t.id} className={`gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud="toast">
-              {toneSign(t.tone)} <Keys text={t.text} label={label} />
+              {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
+              {t.text.startsWith('+') ? null : <>{toneSign(t.tone)} </>}
+              <Keys text={t.text} label={label} />
               {t.count > 1 && ` ×${t.count}`}
             </div>
           ))}
