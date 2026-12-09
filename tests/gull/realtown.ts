@@ -5,6 +5,11 @@
  * One thing differs from the game: people's ground. The game takes it from SailSim's terrain; here it is the top of
  * whatever is drawn, which is the same on open quays and pavements (where everyone in the missions stands) and wrong
  * under roofs and trees. Do not put a person indoors in a test on this world.
+ *
+ * And the ground beyond the grids: the game has SailSim's terrain there; here it carries on level from the widest
+ * grid's edge (`levelBeyond`). Left at the World's default of −50 m, the hill behind Kingswear ended in a 150 m cliff
+ * at the grid's east edge, 40 m inside the map, with dead air in its lee: a gull the gale had carried into that corner
+ * fell down the cliff's face and out of the map, which cannot happen in the game.
  */
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -57,6 +62,27 @@ function load(): { grids: Grid[]; posts: Post[] } {
   return cached;
 }
 
+/**
+ * The ground beyond every grid: level with the widest grid's edge at the nearest point, taken as the lowest cell
+ * within 10 m of it so that one tree on the edge does not become a hedge that runs to the horizon.
+ */
+function levelBeyond(grids: readonly Grid[]): (e: number, n: number) => number {
+  const g = grids.reduce((a, c) => (c.nx * c.cell * c.ny * c.cell > a.nx * a.cell * a.ny * a.cell ? c : a));
+  const reach = Math.max(1, Math.round(10 / g.cell));
+  return (e, n) => {
+    const i = Math.max(0, Math.min(g.nx - 1, Math.floor((e - g.e0) / g.cell)));
+    const j = Math.max(0, Math.min(g.ny - 1, Math.floor((n - g.n0) / g.cell)));
+    let low = Infinity;
+    for (let jj = Math.max(0, j - reach); jj <= Math.min(g.ny - 1, j + reach); jj++) {
+      for (let ii = Math.max(0, i - reach); ii <= Math.min(g.nx - 1, i + reach); ii++) {
+        const v = g.h[jj * g.nx + ii]!;
+        if (v < low) low = v;
+      }
+    }
+    return Number.isFinite(low) ? low : -50;
+  };
+}
+
 /** The baked posts (World.posts). */
 export function realPosts(): Post[] {
   return load().posts;
@@ -65,5 +91,5 @@ export function realPosts(): Post[] {
 /** A fresh world on the baked town (missions add their own solids to it), at Mission 1's water level, with its posts. */
 export function realTown(waterLevel = WATER): World {
   const { grids, posts } = load();
-  return new World({ grids, waterLevel, bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 }, posts });
+  return new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 }, posts });
 }
