@@ -172,6 +172,34 @@ export function broadleafShape(near: boolean, close = false): THREE.BufferGeomet
       const a = (k / 3) * Math.PI * 2 + 1.0;
       lobes.push({ c: [Math.sin(a) * 0.13, 0.72, Math.cos(a) * 0.13], r: 0.24, sy: 0.9 });
     }
+    if (close) {
+      // Gull Britannia (agent closeup): boughs that branch. Under the crown, from below, the three limbs ran up into
+      // the clumps as bare poles. Each low clump now has a bough off the nearest limb, and each bough two twigs
+      // reaching into the leaves, so a gull on the grass sees a branching tree. Close form only (a few trees at once).
+      for (let k = 0; k < 5; k++) {
+        const l = lobes[k]!;
+        const la = Math.atan2(l.c[0], l.c[2]);
+        let best = 0;
+        let bestD = Infinity;
+        for (let j = 0; j < 3; j++) {
+          const a = (j / 3) * Math.PI * 2 + 0.4;
+          const d = Math.abs(Math.atan2(Math.sin(la - a), Math.cos(la - a)));
+          if (d < bestD) {
+            bestD = d;
+            best = j;
+          }
+        }
+        const a = (best / 3) * Math.PI * 2 + 0.4;
+        const t = 0.35 + 0.2 * hash(k, 7, 1);
+        const from = fork.clone().lerp(new THREE.Vector3(Math.sin(a) * 0.2, 0.6, Math.cos(a) * 0.2), t);
+        const to = new THREE.Vector3(l.c[0] * 0.95, l.c[1] - 0.02, l.c[2] * 0.95);
+        b.limb(from, to, 0.017, 0.008, 4);
+        for (const s of [-1, 1]) {
+          const tw = to.clone().add(new THREE.Vector3(Math.cos(la) * s * 0.11, 0.06 + 0.04 * hash(k, s, 3), -Math.sin(la) * s * 0.11));
+          b.limb(to, tw, 0.007, 0.003, 3);
+        }
+      }
+    }
     lobes.forEach((l, i) => b.lobe(l, i, centre));
     // Gull Britannia (agent trees): the close form is the near form with leaf sprays over its clumps.
     if (close) lobes.forEach((l, i) => b.sprays(l, i, centre, 12, 0.5));

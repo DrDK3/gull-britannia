@@ -29,7 +29,8 @@ describe('tree shapes (agent trees)', () => {
       }
       expect(cards).toBeGreaterThan(30);
       // The close form costs a few hundred triangles a tree, and only for the trees within CLOSE_M.
-      expect(tris(close)).toBeLessThan(tris(near) + 260);
+      // handoff: (closeup) 100 more for the boughs and twigs under the crown (the broadleaf's close form).
+      expect(tris(close)).toBeLessThan(tris(near) + 360);
       close.computeBoundingBox();
       expect(close.boundingBox!.max.y).toBeLessThan(1.0);
     }
