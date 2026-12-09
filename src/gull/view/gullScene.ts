@@ -7,7 +7,7 @@
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
 import { cameraBank } from './cameraLean';
-import { ChaseRig, gateCamera, WING_BOOM, type GateViewSpec } from './chaseCam';
+import { CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, chaseBoom, gateCamera, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -58,6 +58,8 @@ const smooth = (a: number, b: number, x: number) => {
  * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
  */
 export type GullWeather = SceneWeather & { evening?: number };
+/** A photograph's width in the drawing buffer's pixels (takePrint); its height is two thirds of it. */
+export const PRINT_W = 480;
 /** The haze of a summer evening, towards the sun's side. */
 const HAZE_EVENING = new THREE.Color(0.98, 0.72, 0.5);
 
@@ -170,7 +172,9 @@ export class GullScene {
   private lastWind = { tws: -1, twd: -1 };
   mode: GullCamera = 'chase';
   /** Chase distance (m): the wheel zooms. */
-  chaseDist = 4.2;
+  chaseDist = CHASE_DIST;
+  /** How far the chase camera has come in for a gull on her feet or on the water (0 … 1, chaseCam.ts chaseBoom). */
+  private groundK = 0;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -180,6 +184,8 @@ export class GullScene {
   private blend?: { p: THREE.Vector3; q: THREE.Quaternion; t: number };
   /** The last frame was drawn from the Ready gate's view. */
   private wasGate = false;
+  /** This frame is the first after the gate's view: the boom starts where it is to be, and the blend eases to it. */
+  private wasGateFrame = false;
   /** The chase camera's boom (chaseCam.ts). */
   private readonly rig = new ChaseRig();
   /** The turn to a perch's subject: the view's offset from the gull's look, shrinking to nothing (rad). */
@@ -551,7 +557,8 @@ export class GullScene {
     this.clouds.update(this.camera, env.frameDt, wx, wz);
     this.rain.update(this.camera, env.frameDt, wx, wz);
     if (this.dart && env.dart) {
-      this.dart.update({ ...env.dart, windAt: env.dart.windAt ?? env.windAt, camera: this.camera, time: env.time });
+      this.lastDart = { ...env.dart, windAt: env.dart.windAt ?? env.windAt, camera: this.camera, time: env.time };
+      this.dart.update(this.lastDart);
       this.water.setWaterLevel(env.dart.waterLevel);
     }
     this.updateWaterMarks(env); // Gull Britannia (agent water)
@@ -687,6 +694,74 @@ export class GullScene {
     this.water.setBody(afloat && g ? { x: g.e, z: -g.n, hx: Math.sin(g.yaw), hz: -Math.cos(g.yaw), halfLength: 0.27, halfWidth: 0.13, afloat: 1 } : null);
   }
 
+  /** The town's last update (dart.ts), for a photograph's frame: the same moment, seen from elsewhere. */
+  private lastDart?: DartUpdate;
+
+  /**
+   * The file's photographs (game/photographs.ts): one frame of the scene from `shot`, drawn small into a corner of the
+   * picture before this frame's own drawing covers it, and read back. It never becomes a second live view: one frame,
+   * at a moment the controller chooses, with the programs already compiled for the screen (a render target would
+   * build every program again without tone mapping: a long pause). `hide` is left out of it (the gull, the marks drawn
+   * for the player). The water's mirror and the sun's shadows are drawn for this view. Undefined with no context.
+   */
+  takePrint(shot: { eye: { e: number; n: number; h: number }; at: { e: number; n: number; h: number }; fov: number }, hide: readonly THREE.Object3D[] = []): { pixels: Uint8Array; w: number; h: number; ms: number; calls: number; triangles: number } | undefined {
+    if (this.lost) return undefined;
+    const r = this.renderer;
+    const t0 = performance.now();
+    const buf = r.getDrawingBufferSize(new THREE.Vector2());
+    let w = Math.min(PRINT_W, buf.x);
+    let h = Math.round((w * 2) / 3);
+    if (h > buf.y) {
+      h = buf.y;
+      w = Math.round(h * 1.5);
+    }
+    if (w < 8 || h < 8) return undefined;
+    const cam = this.camera;
+    const was = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov, aspect: cam.aspect, up: cam.up.clone() };
+    const hidden = [...hide, this.viewModel].filter((o) => o.visible);
+    for (const o of hidden) o.visible = false;
+    this.toScene(shot.eye.e, shot.eye.n, shot.eye.h, cam.position);
+    cam.up.set(0, 1, 0);
+    const at = this.toScene(shot.at.e, shot.at.n, shot.at.h);
+    cam.lookAt(at);
+    cam.fov = shot.fov;
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    // The town's detail, the sun's shadows and the water's mirror, for this view.
+    if (this.dart && this.lastDart) this.dart.update({ ...this.lastDart, camera: cam });
+    this.sun.update(at);
+    SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(cam.matrixWorldInverse);
+    this.water.update(this.water.time, cam);
+    const fogColour = (this.scene.fog as THREE.FogExp2 | null)?.color ?? FOG;
+    const drawn = this.water.reflectionWanted && this.reflection.render(r, this.scene, cam, [this.water.mesh, this.water.farMesh, this.rain.lines, this.viewModel], fogColour);
+    this.water.reflectionDrawn(drawn);
+    const pr = r.getPixelRatio();
+    const full = r.getSize(new THREE.Vector2());
+    r.setViewport(0, 0, w / pr, h / pr);
+    r.setScissor(0, 0, w / pr, h / pr);
+    r.setScissorTest(true);
+    r.render(this.scene, cam);
+    const calls = r.info.render.calls;
+    const triangles = r.info.render.triangles;
+    const pixels = new Uint8Array(w * h * 4);
+    const gl = r.getContext();
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, full.x, full.y);
+    cam.position.copy(was.p);
+    cam.quaternion.copy(was.q);
+    cam.up.copy(was.up);
+    cam.fov = was.fov;
+    cam.aspect = was.aspect;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld(true);
+    for (const o of hidden) o.visible = true;
+    // The town, the sun and the water follow the camera again with the next frame's drawing.
+    if (this.dart && this.lastDart) this.dart.update(this.lastDart);
+    return { pixels, w, h, ms: performance.now() - t0, calls, triangles };
+  }
+
   private moonPath?: THREE.Mesh | null;
   private readonly moonAt = new THREE.Vector3();
   private moonKids = -1;
@@ -776,6 +851,7 @@ export class GullScene {
     // (frontdoor: File 1's gate is held into the first second, so it is the last view when that file is left.)
     if (leftGate && !reduced && this.camera.position.distanceTo(body) < 40) this.blend = { p: this.camera.position.clone(), q: this.camera.quaternion.clone(), t: 0 };
     this.wasGate = !!gate;
+    this.wasGateFrame = leftGate;
     if (this.mode === 'chase' && gate) {
       // The Ready gate's own view of the gull and what the file is about (chaseCam.ts gateCamera).
       const v = gateCamera(g, gate);
@@ -785,7 +861,13 @@ export class GullScene {
     } else if (this.mode === 'chase') {
       const scout = g.scouting;
       this.wideK += ((g.wide ? 1 : 0) - this.wideK) * (1 - Math.exp(-2 * dt));
-      const distance = scout ? 1.6 : this.chaseDist * (1 + (WING_BOOM.dist - 1) * this.wideK);
+      // Standing, walking or swimming: the camera comes in to her height (review 1210, S-10); out again on take-off. At
+      // once from a gate (the gate's view hands over to it) and under reduced motion.
+      const down = g.airborne || g.tumbling ? 0 : 1;
+      if (reduced || this.wasGateFrame) this.groundK = down;
+      else this.groundK += (down - this.groundK) * (1 - Math.exp(-(down > this.groundK ? GROUND_IN : GROUND_OUT) * dt));
+      const boom = chaseBoom(this.chaseDist, this.groundK, scout, this.wideK);
+      const distance = boom.dist;
       // A little above the gull; over the shoulder while scouting (a little to the right).
       const target = { e: g.e, n: g.n, h: g.h + 0.3 };
       if (scout) {
@@ -804,12 +886,14 @@ export class GullScene {
         target,
         look: { e: look.x, n: -look.z, h: look.y },
         dist: distance,
-        up: 0.45 + distance * 0.1 + (scout ? 0 : WING_BOOM.up * this.wideK),
+        up: boom.up,
         dt,
         snap,
         probe: g.room || !groundAt ? undefined : { top: groundAt, solid: solidAt },
       });
       const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
+      // Low behind a swimming gull, looking up: never under the water's skin (the grid's top there is the river bed).
+      if (!g.room && eye.y < 0.25) eye.y = 0.25;
       if (g.room) {
         this.clampToRoom(eye, g.room);
         wantFov += 8;

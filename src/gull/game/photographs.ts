@@ -79,34 +79,34 @@ const PORTRAIT = { frame: 4.2, dist: 13, up: 3.5 };
 /** Each file's cast, in the order they are likely to matter. */
 export const CAST_PRINTS: Record<string, Sitter[]> = {
   m1: [
-    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: Pte G. BOROVSKY, sentry. With tea.', line: ['borovsky', 'Beautiful. Like Odessa, but wetter.'] },
-    { key: 'clerk', who: { npc: 'clerk' }, caption: 'Subject: Mr L. WIDGER, Finance Section. Lunch in progress.', line: ['clerk', 'I shall minute this.'] },
-    { key: 'courier', who: { npc: 'courier' }, caption: 'Subject: L/Cpl UTKIN, courier. Less lunch.', line: ['utkin', 'Good day, madam. I should like one pasty, if you please.'] },
+    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: BOROVSKY, Pte. Sentry. With tea.', line: ['borovsky', 'Beautiful. Like Odessa, but wetter.'] },
+    { key: 'clerk', who: { npc: 'clerk' }, caption: 'Subject: WIDGER, Mr. Finance Section. Lunch in progress.', line: ['clerk', 'I shall minute this.'] },
+    { key: 'courier', who: { npc: 'courier' }, caption: 'Subject: UTKIN, Lance-Corporal. Courier. Less lunch.', line: ['utkin', 'Good day, madam. I should like one pasty, if you please.'] },
   ],
   m2: [
-    { key: 'voronova', who: { guard: 'voronova' }, caption: 'Subject: Lt VORONOVA, Adjutant. Good at her job.', line: ['voronova', 'That one has been on the same chimney for nine minutes. Gulls do not have nine minutes.'] },
+    { key: 'voronova', who: { guard: 'voronova' }, caption: 'Subject: VORONOVA, Lt. Adjutant. Good at her job.', line: ['voronova', 'That one has been on the same chimney for nine minutes. Gulls do not have nine minutes.'] },
     { key: 'marshal', who: { npc: 'general' }, caption: 'Subject: the MARSHAL. Greatcoat. June.' },
-    { key: 'grushkov', who: { npc: 'grushkov' }, caption: 'Subject: Col. GRUSHKOV, Commandant. Six rows of ribbons.', line: ['grushkov', 'Wind. It was wind. Write that down.'] },
+    { key: 'grushkov', who: { npc: 'grushkov' }, caption: 'Subject: GRUSHKOV, Col. Commandant. Six rows of ribbons.', line: ['grushkov', 'Wind. It was wind. Write that down.'] },
   ],
   m3: [
-    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: R. TOZER, master, the Dorothy May. Not leaving her.', line: ['skipper', 'Tide was wrong for parades. Could have told them.'] },
-    { key: 'sorokin', who: { guard: 'sorokin' }, caption: 'Subject: Sgt SOROKIN. Binoculars.', line: ['sorokin', 'Yellow leg. Yellow leg. Pink leg. That is a different sort.'] },
+    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: TOZER, master of the Dorothy May. Not leaving her.', line: ['skipper', 'Tide was wrong for parades. Could have told them.'] },
+    { key: 'sorokin', who: { guard: 'sorokin' }, caption: 'Subject: SOROKIN, Sgt. Binoculars.', line: ['sorokin', 'Yellow leg. Yellow leg. Pink leg. That is a different sort.'] },
     { key: 'photographer', who: { guard: 'photographer' }, caption: 'Subject: Kommandatura photographer. Also on duty.' },
   ],
   m4: [
     { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH (herring gull). Heavy lifter.', line: ['wimbush', 'I’ve been saving this since Tuesday, dear.'] },
-    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: Pte G. BOROVSKY, Anti-Gull Section (strength: one).', line: ['borovsky', 'I have a net. I have never been so unhappy.'] },
+    { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: BOROVSKY, Pte. Anti-Gull Section (strength: one).', line: ['borovsky', 'I have a net. I have never been so unhappy.'] },
     { key: 'marshal', who: { npc: 'general' }, caption: 'Subject: the MARSHAL, inspecting.', line: ['marshal', 'I was a private once. I also blamed birds.'] },
   ],
   m5: [
     { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH, with the wheel.', line: ['wimbush', 'Walk it, dear. Nobody flies a tin.'] },
     { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: OBERST (dachshund). Carries the post.', line: ['krull', 'Oberst. Sitz. …Not you, Colonel. The dog.'] },
-    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: R. TOZER. Held for exchange.' },
+    { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: TOZER, fisherman. Held for exchange.' },
   ],
   m6: [
-    { key: 'mother', who: { npc: 'mother' }, caption: 'Subject: D. M. YEO, Third Officer WRNS (retd). Mother.', line: ['mother', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'] },
-    { key: 'pinhay', who: { npc: 'pinhay' }, caption: 'Subject: Mr PINHAY, keeper of the boom.', line: ['pinhay', 'Greased every Friday since 1940. Nobody asked. Nobody said stop.'] },
-    { key: 'chaikin', who: { npc: 'chaikin' }, caption: 'Subject: Capt. CHAIKIN, S-197. Not amused.', line: ['chaikin', 'There is no bird. There cannot be a bird. We are a submarine.'] },
+    { key: 'mother', who: { npc: 'mother' }, caption: 'Subject: YEO, Third Officer, WRNS (retd). Known as Mother.', line: ['mother', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'] },
+    { key: 'pinhay', who: { npc: 'pinhay' }, caption: 'Subject: PINHAY, Mr. Keeper of the boom.', line: ['pinhay', 'Greased every Friday since 1940. Nobody asked. Nobody said stop.'] },
+    { key: 'chaikin', who: { npc: 'chaikin' }, caption: 'Subject: CHAIKIN, Capt. Commanding S-197. Not amused.', line: ['chaikin', 'There is no bird. There cannot be a bird. We are a submarine.'] },
   ],
 };
 

@@ -1,8 +1,8 @@
 // End-to-end: the HUD's layout, at 1024×768, 1280×720 and 1920×1080.
 //
 //  g. In the busiest state that can be staged (a radio line of full length, three toasts, an alert, a prompt, a change
-//     of orders, the orders card, the gull's status, the stealth readouts, a tagged guard's label and the pointer to an
-//     objective out of view) no two HUD boxes intersect and every one is wholly on screen. Text is on a solid plate and
+//     of orders, the orders card, the gull's status, the stealth readouts, a tagged guard's label, the pointer to an
+//     objective out of view, and one of the file's photographs with its caption and line) no two HUD boxes intersect and every one is wholly on screen. Text is on a solid plate and
 //     at least 16 px on a 1080-line screen.
 //  i. At the Ready gate the card does not cover the gull (backlog F-1), and on the nest the readout gives a height
 //     that makes sense on a roof (F-2).
@@ -60,6 +60,12 @@ function stage() {
     g.publishHud(m);
     if (g.state.hud.wind?.gustIn !== undefined) break;
   }
+  // One of the file's photographs, with its caption and its subject's line (in play it waits for a quiet moment; staged
+  // here with everything else, the worst case). The picture as taken at the gate, if it was.
+  const p = g.photographer.cast[0];
+  const taken = g.state.prints.find((q) => q.id === p.id);
+  g.printLeft = 1e9;
+  g.publish({ print: { id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url: taken?.url } });
   return true;
 }
 
@@ -159,7 +165,7 @@ function measure() {
     await drawn(page, 2);
     const m = await page.evaluate(measure);
     const names = m.boxes.map((b) => b.name);
-    const want = ['status', 'wind', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky'];
+    const want = ['status', 'wind', 'watch', 'orders', 'stamp', 'prompt', 'radio', 'label:borovsky', 'print'];
     const missing = want.filter((n) => !names.includes(n));
     const toasts = names.filter((n) => n === 'toast').length;
     const noticers = names.filter((n) => n === 'noticer').length;
@@ -194,6 +200,7 @@ function measure() {
       const g = window.__gull.game;
       g.frozen = false;
       g.messages.hold = false;
+      g.printLeft = 0;
       g.toTitle();
     });
   }

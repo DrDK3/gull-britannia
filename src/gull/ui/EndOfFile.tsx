@@ -20,6 +20,7 @@ import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
+import { PrintFigure } from './Print';
 import { FeedbackLink, ShareRow } from './Share';
 
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
@@ -92,6 +93,11 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
 
   if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
 
+  // The file's photographs for these sheets (game/photographs.ts): how it ended, beside the intercept; what the debrief
+  // reveals, beside the debrief. Taken as the sheet comes up; "Developing" until then.
+  const endPrint = rec ? st.prints.find((p) => p.id === `${rec.file}:end`) : undefined;
+  const revealPrint = rec ? st.prints.find((p) => p.id === `${rec.file}:reveal`) : undefined;
+
   if (step === 'intercept' && rec) {
     const i = rec.intercept;
     return (
@@ -103,6 +109,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
         body={
           <>
             <div className="gb-stamp">Intercepted · carbon copy</div>
+            {endPrint && <PrintFigure print={endPrint} size="sheet" tilt={1.4} />}
             <p className="gb-carbon-head">{i.heading}</p>
             <div className="gb-carbon-body">
               {i.body.map((l, k) => (
@@ -128,6 +135,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           <>
             <div className="gb-stamp">{lost ? 'Debrief · compromised' : 'Debrief'}</div>
             <h2>{rec.title}</h2>
+            {revealPrint && <PrintFigure print={revealPrint} size="sheet" tilt={-1.8} />}
             <p className="gb-debrief">{rec.debrief.replace(/^DEBRIEF\.\s*/, '')}</p>
             <p className="gb-signed">{story?.signs ?? 'MOTHER, for the Committee'}</p>
           </>
@@ -355,6 +363,19 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
                     <dd>{s.sectionOrders}</dd>
                   </div>
                 </dl>
+                {/* The file's photographs taken this visit (they are not kept with the file when the page closes). */}
+                {st.prints.some((p) => p.file === id && p.url) && (
+                  <div className="gb-form-prints" data-prints={id}>
+                    <h4 className="gb-h">Photographs attached (this visit only)</h4>
+                    <div className="gb-print-row">
+                      {st.prints
+                        .filter((p) => p.file === id && p.url)
+                        .map((p, k) => (
+                          <PrintFigure key={p.id} print={p} size="thumb" tilt={k % 2 ? 1.2 : -1.2} />
+                        ))}
+                    </div>
+                  </div>
+                )}
                 <p className="gb-hand">
                   <span className="gb-sr">Mother’s note, by hand: </span>
                   {s.mothersNote} <span className="gb-hand-sig">{s.signs ?? 'M.'}</span>

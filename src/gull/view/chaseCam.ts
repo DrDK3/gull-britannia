@@ -47,6 +47,32 @@ export interface GateViewSpec {
  */
 export const WING_BOOM = { dist: 2.4, up: 0 };
 
+/**
+ * The boom while the gull stands, walks or swims (review 1210, S-10): in to about a gull's height and 2 m back, so that
+ * she is about a fifth of the picture high and the town is seen from where she is. `dist` is at the wheel's own
+ * setting (CHASE_DIST): the wheel scales it as it does the flying boom. `up` replaces the flying boom's lift.
+ */
+export const GROUND_BOOM = { dist: 2, up: 0.22, least: 1.3 };
+/** The chase camera's distance at the wheel's own setting (m): gullScene.ts `chaseDist` starts here. */
+export const CHASE_DIST = 4.2;
+/** How fast the boom comes in once she is down, and goes out again on take-off (1/s; a cut under reduced motion). */
+export const GROUND_IN = 2.5;
+export const GROUND_OUT = 4;
+
+/**
+ * The chase boom's length and lift for the wheel's distance `chaseDist`, how far the gull is "down" (`ground`, 0 in
+ * the air to 1 standing or swimming, eased by the scene), scouting, and how far out for the Wing (`wide`, 0 to 1).
+ * In the air it is the boom it always was: `chaseDist` back and 0.45 + a tenth of that up.
+ */
+export function chaseBoom(chaseDist: number, ground: number, scout: boolean, wide: number): { dist: number; up: number } {
+  if (scout) return { dist: 1.6, up: 0.45 + 0.16 };
+  const air = chaseDist * (1 + (WING_BOOM.dist - 1) * wide);
+  const k = Math.min(1, Math.max(0, ground)) * (1 - Math.min(1, Math.max(0, wide)));
+  const low = Math.max(GROUND_BOOM.least, (GROUND_BOOM.dist * chaseDist) / CHASE_DIST);
+  const dist = air + (low - air) * k;
+  return { dist, up: (0.45 + air * 0.1 + WING_BOOM.up * wide) * (1 - k) + GROUND_BOOM.up * k };
+}
+
 /** Above the scenery's top, the line from gull to camera is clear (m). */
 const MARGIN = 0.15;
 /** Room the camera itself needs beside it (m): nearer than this a wall or a chimney fills the frame. */
