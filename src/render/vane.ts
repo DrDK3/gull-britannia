@@ -29,6 +29,27 @@ export function flagDroop(aws: number): number {
 }
 
 /**
+ * Gull Britannia: hang a flag from its hoist as cloth hangs. `flag` is a mesh whose hoist runs down -y from its origin
+ * and whose fly runs along +x, the child of a pivot turned by the wind (`yaw`, the pivot's rotation.y). The hoist
+ * stays bent on to its staff (`staff`: a unit vector up the staff in the frame the pivot stands in; plumb without
+ * one, as on a halyard) and the fly falls by `droop` rad, each point of it by its distance from the hoist. Until
+ * December 2026 a drooping flag was turned whole about its head, which swung its hoist off the staff and through it
+ * (the owner: "Please ensure flags hang and fly correctly, aligned with the flagpoles").
+ */
+export function hangFlag(flag: THREE.Object3D, yaw: number, droop: number, staff?: THREE.Vector3): void {
+  // The staff's direction in the pivot's own (turned) frame.
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const sx = staff ? staff.x * c - staff.z * s : 0;
+  const sy = staff ? staff.y : 1;
+  const sz = staff ? staff.x * s + staff.z * c : 0;
+  flag.matrixAutoUpdate = false;
+  // Columns: the fly (drooped), the hoist (up the staff), the cloth's normal.
+  flag.matrix.set(Math.cos(droop), sx, 0, 0, -Math.sin(droop), sy, 0, 0, 0, sz, 1, 0, 0, 0, 0, 1);
+  flag.matrixWorldNeedsUpdate = true;
+}
+
+/**
  * The world yaw (three.js rotation.y) that points a vane's arrow (built along -z) into the wind: -fromDir, the
  * same convention as a boat's heading.
  */

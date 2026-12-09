@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, place, rail } from '../vessels';
-import { ensign, lettering } from '../traffic';
+import { ensign, flyEnsign, lettering } from '../traffic';
+import { flagSwing, trueWindAt, type FlagWind, type WindAt } from '../flagMotion';
+import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
 import { K67, nameOnHull, rds1967 } from './ferries1967';
@@ -188,6 +190,8 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
 export class Lying1967 {
   readonly group = new THREE.Group();
   private readonly byName = new Map<string, THREE.Object3D>();
+  /** Their ensigns and pennants (traffic.ts `ensign`), each with where its vessel lies and how she heads. */
+  private readonly flags: { pivot: THREE.Object3D; e: number; n: number; heading: number; of: THREE.Object3D }[] = [];
 
   constructor() {
     this.group.name = 'lying-1967';
@@ -198,10 +202,24 @@ export class Lying1967 {
       m.rotation.y = -b.heading;
       m.traverse((o) => {
         if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
+        if (o.name === 'ensign') this.flags.push({ pivot: o, e: b.e, n: b.n, heading: b.heading, of: m });
       });
       this.group.add(m);
       this.byName.set(b.name, m);
     });
+  }
+
+  /**
+   * Their flags in the true wind where each lies (a vessel lying still feels no other): downwind, hung from the hoist,
+   * limp in a calm (flagMotion.ts). Until December 2026 they flew aft whatever the wind did.
+   */
+  update(wind: FlagWind, windAt: WindAt | undefined, time: number): void {
+    for (const f of this.flags) {
+      if (!f.of.visible) continue;
+      const w = trueWindAt(windAt, f.n, f.e, wind);
+      const { yaw, aws } = flagYaw(w.fromDir, w.speed, f.heading, 0);
+      flyEnsign(f.pivot, yaw + flagSwing(aws, time, f.e * 0.7 + f.n * 0.3), aws);
+    }
   }
 
   /** Hide those a mission draws itself (or does not want), by name: the Duke in File 5, the river boats at night. */

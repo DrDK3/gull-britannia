@@ -5,7 +5,7 @@ import { makeLabel } from './labels';
 import { bakedPerson } from './crew';
 import { Kit, VMAT, cabin, fenderLine, hull, lifebuoy, mast, navLights, outboard, place, rail, type Hull } from './vessels';
 import { updateLights } from './navLights';
-import { flagDroop, flagYaw } from './vane';
+import { flagDroop, flagYaw, hangFlag } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 import { Exhaust } from './railway';
 import { longAxisDeg } from './landmarks';
@@ -141,10 +141,25 @@ function ensign(group: THREE.Group, kit: Kit, x: number, y: number, z: number, w
   pivot.position.set(x, y + 1.28, z + 0.24);
   pivot.rotation.y = -Math.PI / 2;
   pivot.name = 'ensign';
+  // Gull Britannia: the staff rakes aft, and the hoist lies along it (vane.ts hangFlag).
+  pivot.userData.staff = ENSIGN_STAFF;
   const flag = new THREE.Mesh(ensignGeo, ensignMaterial(white));
   flag.name = 'ensign-flag';
   pivot.add(flag);
+  hangFlag(flag, pivot.rotation.y, 0, ENSIGN_STAFF);
   group.add(pivot);
+}
+
+/** Up the ensign staff, in the vessel's frame (x starboard, z aft): raked aft, as `ensign` builds it. */
+const ENSIGN_STAFF = new THREE.Vector3(0, 1.3, 0.25).normalize();
+
+/**
+ * Gull Britannia: fly a flag built by `ensign` (or any pivot named 'ensign' with the flag as its first child and the
+ * fly along +x): turned to `yaw` in its vessel's frame and hung from its hoist in an apparent wind of `aws` m/s.
+ */
+export function flyEnsign(pivot: THREE.Object3D, yaw: number, aws: number): void {
+  pivot.rotation.y = yaw;
+  hangFlag(pivot.children[0]!, yaw, flagDroop(aws), pivot.userData.staff as THREE.Vector3 | undefined);
 }
 
 /** A wake: a V of foam behind the stern, scaled by speed. */
@@ -1289,10 +1304,7 @@ export class TrafficView {
         const { yaw, aws } = flagYaw(w.fromDir, w.speed, s.heading, s.sog);
         // A flutter that grows and quickens with the wind, none in a calm (flagMotion.ts).
         const flutter = flagSwing(aws, time, s.e);
-        for (const f of e.ensigns) {
-          f.rotation.y = yaw + flutter;
-          f.children[0]!.rotation.z = -flagDroop(aws);
-        }
+        for (const f of e.ensigns) flyEnsign(f, yaw + flutter, aws);
       }
       // Each light inside its arc and range from where you look; none by day (src/render/navLights.ts).
       if (e.tug) e.tug.updateMatrixWorld();

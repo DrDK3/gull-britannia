@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { FERRY_RAMPS, type VesselKind, type VesselState } from '../../sim/env/traffic';
 import type { DeckLayout } from '../deckLoad';
-import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail } from '../vessels';
+import { Kit, VMAT, cabin, hull, lifebuoy, navLights, place, rail, type Hull } from '../vessels';
 import { addPerson, bench, deckHalfOver, ensign, lettering, wake, type VesselModels } from '../traffic';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FREEBOARD, HALF_LEN, RAMP_END, RAMP_HALF } from '../../gull/game/m5ferry';
@@ -38,18 +38,71 @@ export const K67 = {
   tarred: 0x26241f,
 };
 
+/** The point of the shell at station t (0 bow … 1 stern) that stands `y` high, on one side: found by halving. */
+function shellAt(h: Pick<Hull, 'along'>, t: number, y: number, side: number): THREE.Vector3 {
+  let lo = 0;
+  let hi = 1;
+  let p = h.along(1, side, 0, t, t, 1)[0]!;
+  for (let k = 0; k < 14; k++) {
+    const u = (lo + hi) / 2;
+    p = h.along(u, side, 0, t, t, 1)[0]!;
+    if (p.y < y) lo = u;
+    else hi = u;
+  }
+  return p;
+}
+
+/** How far a name stands off the planking it is painted on (m): enough not to flicker, too little to see. */
+const NAME_OFF = 0.012;
+
 /**
- * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `y` below the sheer there. With
- * no canvas (tests) nothing is drawn.
+ * A vessel's name in letters on both sides of her hull at z (her bow, as is usual), `drop` below the sheer there:
+ * a strip that lies on the shell, following the bow's curve and the topsides' flare, reading towards the bow on
+ * starboard and aft on port as a name does seen from either side. (Until December 2026 it was a flat board set at
+ * the sheer's breadth amidships of the name: at the bow, where the hull narrows and flares, its forward end stood off
+ * the planking. The owner: "Some boat names don't bond to the hull; they seem to float.") With no canvas (tests)
+ * nothing is drawn.
  */
-export function nameOnHull(g: THREE.Group, h: { half(z: number): number; sheer(z: number): number }, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string } ): void {
+export function nameOnHull(g: THREE.Group, h: Pick<Hull, 'sheer' | 'along' | 'length'>, name: string, z: number, opts: { width: number; height?: number; drop?: number; colour?: string; font?: string }): void {
+  const height = opts.height ?? 0.4;
   for (const s of [-1, 1]) {
-    const m = lettering(name, opts.width, opts.height ?? 0.4, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
+    const m = lettering(name, opts.width, height, opts.colour ?? '#eeece4', opts.font ?? '700 150px Georgia, serif');
     if (!m) return;
-    m.position.set(s * (h.half(z) + 0.03), h.sheer(z) - (opts.drop ?? 0.4), z);
-    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.geometry.dispose();
+    m.geometry = nameStrip(h, z, opts.width, height, opts.drop ?? 0.4, s);
     g.add(m);
   }
+}
+
+/** The strip a name is painted on: `width` along the hull about z, `height` tall, its middle `drop` below the sheer. */
+export function nameStrip(h: Pick<Hull, 'sheer' | 'along' | 'length'>, z: number, width: number, height: number, drop: number, side: number, segs = 14): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const zz = z - width / 2 + width * f;
+    const t = Math.min(0.995, Math.max(0.005, (zz + h.length / 2) / h.length));
+    const mid = h.sheer(zz) - drop;
+    for (const v of [0, 1]) {
+      const p = shellAt(h, t, mid + (v - 0.5) * height, side);
+      pos.push(p.x + side * NAME_OFF, p.y, p.z);
+      // Left to right as read: towards the bow (-z) on starboard, aft on port.
+      uv.push(side > 0 ? 1 - f : f, v);
+    }
+    if (i < segs) {
+      const a = i * 2;
+      // Facing outboard.
+      if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // ------------------------------------------------------------------ the Lower Ferry
@@ -143,15 +196,8 @@ export function float1967(length: number, beam: number): THREE.Group {
     g.add(bar);
   }
   g.add(kit.build('float'));
-  // Her name along both sides, white on black.
-  for (const s of [-1, 1]) {
-    const name = lettering('DARTMOUTH FERRY FLOAT II', Math.min(length * 0.6, 14), 0.42, '#eeece4', '700 120px Georgia, serif');
-    if (name) {
-      name.position.set(s * (beam / 2 + 0.02), deckY - 0.12, 0);
-      name.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
-      g.add(name);
-    }
-  }
+  // Her name along both sides, white on black, on the plating below the deck's edge (it stood a hand above it).
+  nameOnHull(g, h, 'DARTMOUTH FERRY FLOAT II', 0, { width: Math.min(length * 0.6, 14), height: 0.42, drop: 0.36, font: '700 120px Georgia, serif' });
   // Cars two abreast in three rows, foot passengers on the walkways (src/render/deckLoad.ts).
   const layout: DeckLayout = {
     deckY: deckY + 0.02,
@@ -388,12 +434,16 @@ export function rds1967(length: number, beam: number, seed: number, people = tru
   g.add(kit.build(big ? 'river-cruiser' : 'river-boat'));
   // Her name on her bows, black on white (the Steamboat Company's boats were all Castles).
   if (name) nameOnHull(g, h, name, -L * 0.3, { width: Math.min(5, L * 0.2), height: 0.45, drop: 0.35, colour: '#1a1a1a' });
-  // The pennant at the masthead, flying aft.
+  // The pennant at the masthead: a flag like her ensign (a pivot named 'ensign', turned by the wind she feels and
+  // hung from its hoist: traffic.ts flyEnsign), built flying aft.
   const pen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4).translate(0.8, -0.2, 0), pennantMaterial());
-  pen.position.set(0, mastTop, wz + 0.3);
-  pen.rotation.y = -Math.PI / 2;
   pen.name = 'rds-pennant';
-  g.add(pen);
+  const truck = new THREE.Group();
+  truck.position.set(0, mastTop, wz + 0.3);
+  truck.rotation.y = -Math.PI / 2;
+  truck.name = 'ensign';
+  truck.add(pen);
+  g.add(truck);
   navLights(g, { length: L, beam, mastY: mastTop - 0.3, mastZ: wz + 0.3, sideY: wy + 1.0 });
   g.add(wake(beam));
   return g;
