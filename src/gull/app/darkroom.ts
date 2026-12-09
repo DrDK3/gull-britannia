@@ -95,7 +95,8 @@ export function develop(src: Uint8Array, w: number, h: number): string | undefin
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d');
+  // A canvas of the page's own memory: a card's canvas would wait for the card, which is busy with the town.
+  const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) return undefined;
   ctx.putImageData(new ImageData(developPixels(src, w, h), w, h), 0, 0);
   try {
