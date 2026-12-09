@@ -11,10 +11,14 @@ Branch `agent/frontdoor`, from `lead/polish` at 40e5a36. Brief: S-1, S-2, S-7, S
 2. **Title** (`f02_title`, `f18_title_after_file1`, `f18b_title_all_open`, `title_640`, `title_1280`). As the weather
    card (r19) was: the folder is a column on the left, about two-fifths of the width; the town fills the rest, and a gull
    glides beside the camera over it. The view is turned off the harbour by a share of the screen so that the town is on
-   the right. On screens of 600 lines or fewer only the file to play next keeps its line of description, and on 760 or
-   fewer the lesser buttons are named only (Free flight; Form 7G | Form 27G; Controls | Settings; Credits). Everything
-   hidden from the eye stays for a screen reader. The card scrolls inside its frame with a fade at its foot where there
-   is more.
+   the right. On a short, wide screen (600 lines or fewer, 800 px or more across: 960×540) the folder takes three-fifths
+   of the width in two columns, the files and the rest, and the view turns further to keep the town and the gull
+   beside it. In that layout only the next file to play keeps its line of description, and the locked files' reason is
+   for a screen reader only (the dashed rows say it to the eye). Every file and every button is in view at 960×540
+   (`f02_title`, `f18_title_after_file1`). At 760 lines or fewer the lesser buttons are named only: Free flight;
+   Form 7G | Form 27G; Controls | Settings; Credits. Everything hidden from the eye stays for a screen reader. Where a
+   card still has more (the licence lines; 640×360; the staged "all open" picture, in which File 2 is still the next
+   file), it scrolls inside its frame with a fade at its foot.
 3. **Briefing** (`f03_briefing_m1`): the dossier as before, with the fade at the foot of what scrolls.
 4. **Ready slip** (`f04_ready_m1`, `f2_ready_*`). A short slip at the top edge: the stamp and title, the dateline, the
    first order, one row of buttons (Click to fly, Keyboard only, Trackpad, Full screen) and two lines on how to steer.
@@ -134,11 +138,56 @@ All are marked `// handoff: (frontdoor)` where the file takes comments.
 
 ## Verification
 
-UNIT_AND_E2E
+Run on the final tree (0a096f1 plus pictures and this report), each to a log and judged by its exit code:
+
+- `npm run typecheck`: 0.
+- `npm run lint`: 0.
+- `npm test`: 0, with 89 files and 857 tests passing (four new tests in `coachair.test.ts`).
+- `npm run build`: 0.
+
+Browser suites, run here one at a time:
+
+- `layout`: 37 of 37.
+- `onboarding`: 47 of 47.
+- `gate`: 28 of 28.
+
+CI ran every suite at 30dbc90 and all passed. The earlier run at de2820e failed two suites, both fixed:
+
+- `budget`: File 6's view kept File 1's held gate; fixed in `gullScene.ts`.
+- `padmenus` p7: Settings now sits right of Controls; the check now steps right.
+
+The run at 0a096f1 was still going when I wrote this.
+
+The pictures (all looked at):
+
+- At 960×540: the loading card; the title before and after File 1, and with all files open; File 1's briefing; every
+  Ready gate (m1 to m6 and free flight); File 1's first second, its first steering lesson and its first landing; the
+  quiet HUD just after take-off and settled; the bill called up; the busiest HUD, quiet and full; the pause card and its
+  settings; the weather card.
+- The phone page at 390×844.
+- The title, File 1's gate and the quiet HUD at 640×360 and 1280×720.
+
+What I saw, briefly:
+
+- The slip is one row, with two lines under it.
+- Every gate has the gull below the slip.
+- File 3's gate shows the beached boats in the dry Float in the middle of the picture.
+- The quiet HUD is three small plates, the radio, and an order on one line with "+2 more · O".
+- The phone page has the picture under the title.
+- The drop label "A drop lands here" was confirmed in the page's state (`hud.drop = {onTarget:false}`, the plate
+  visible); my one picture of it was taken before the HUD mounted.
 
 ## Load time
 
-LOAD
+`node tools/measure-load.cjs <url> 3`: time to the title, software rendering, with other agents' browsers on the same
+four cores.
+
+| Build | Runs (ms) | Median |
+| --- | --- | --- |
+| Base (`lead/polish` at 40e5a36) | 25 929, 20 942, 19 773 | 20.9 s |
+| This branch | 18 510, 17 659, 19 842 | 18.5 s |
+
+The difference is noise; nothing on the path to the title got heavier. The phone page's new picture is 61 KB.
 
 ## What is left
 
