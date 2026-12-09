@@ -39,6 +39,10 @@
 }
 
 :root {
+  /* The signs gull.css draws itself (the rest are Sign.tsx's; the figures are the same). */
+  --sign-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M2.5 8.8 6.3 12.6 13.5 3.6'/%3E%3C/svg%3E");
+  --sign-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M3.2 3.2 12.8 12.8M12.8 3.2 3.2 12.8'/%3E%3C/svg%3E");
+  --sign-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3.2 12 8 5 12.8Z'/%3E%3C/svg%3E");
   /* paper */
   --paper: #efe8d6;
   --paper-light: #fbf7ec;
@@ -683,13 +687,20 @@ body,
   font-weight: 700;
 }
 
-.gb-entry-citation::before {
-  content: '✓';
+.gb-entry-citation::before,
+.gb-entry-reprimand::before {
+  content: '';
+  height: 0.82em;
+  vertical-align: -0.06em;
+  background: currentColor;
+  -webkit-mask: var(--sign-tick) left center / 0.82em 0.82em no-repeat;
+  mask: var(--sign-tick) left center / 0.82em 0.82em no-repeat;
 }
 
 .gb-entry-reprimand::before {
-  content: '✗';
   color: var(--stamp);
+  -webkit-mask-image: var(--sign-cross);
+  mask-image: var(--sign-cross);
 }
 
 .gb-entry-kind {
@@ -869,6 +880,26 @@ body,
   display: flex;
   gap: 10px;
   margin: 8px 0;
+}
+
+/* A sign drawn, not typed (Sign.tsx): in the ink of the words beside it, standing on the line like a capital. */
+.gb-sign {
+  display: inline-block;
+  flex: none;
+  width: 0.82em;
+  height: 0.82em;
+  vertical-align: -0.06em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  overflow: visible;
+}
+
+.gb-sign-solid {
+  fill: currentColor;
+  stroke: none;
 }
 
 .gb-op-box {
@@ -1329,8 +1360,15 @@ body,
 }
 
 .gb-order::before {
-  content: '▸ ';
-  color: var(--accent);
+  content: '';
+  display: inline-block;
+  width: 0.82em;
+  height: 0.82em;
+  margin-right: 0.45em;
+  vertical-align: -0.06em;
+  background: var(--accent);
+  -webkit-mask: var(--sign-pointer) center / contain no-repeat;
+  mask: var(--sign-pointer) center / contain no-repeat;
 }
 
 .gb-also::before {

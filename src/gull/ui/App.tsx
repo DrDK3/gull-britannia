@@ -11,6 +11,7 @@ import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { SettingsTabs } from './Settings';
 import { FeedbackLink } from './Share';
+import { Sign } from './Sign';
 import { ControlsList, Keys, PadContext, PadHints } from './keys';
 import { PadMenus } from './padNav';
 
@@ -421,7 +422,7 @@ function OrdersPage({ game, st }: { game: GullGame; st: GameState }) {
       {st.objectives.map((o) => (
         <li key={o.id} className={`gb-op-${o.state}`}>
           <span className="gb-op-box" aria-hidden="true">
-            {o.state === 'done' ? '✓' : o.state === 'failed' ? '✗' : ''}
+            {o.state === 'done' ? <Sign id="tick" /> : o.state === 'failed' ? <Sign id="cross" /> : ''}
           </span>
           <span>
             <span className="gb-sr">{o.state === 'done' ? 'Done: ' : o.state === 'failed' ? 'Failed: ' : 'To do: '}</span>
