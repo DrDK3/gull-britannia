@@ -66,5 +66,19 @@ const FAR = {
 files.far = [{ eval: helper }, ...free, ...Object.entries(FAR).map(([id, a]) => ({ eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }))];
 for (const [id, a] of Object.entries(FAR)) files[`far-${id}`] = [{ eval: helper }, ...free, { eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }];
 
+// The changed landmarks (after the fixes), with the castle also from the water, and the far views.
+const CHANGED = ['pontoon', 'station', 'bayards-fort', 'st-saviours', 'higher-ferry', 'sandquay', 'college', 'royal-dart', 'duke', 'dartmouth-castle'];
+files.chg = [{ eval: helper }, ...free, ...ST.filter((x) => CHANGED.includes(x[0])).flatMap((x) => shots(...x)),
+  { eval: 'S.air("dartmouth-castle", 300, 60, 12)', wait: W, shot: 'dartmouth-castle_a2' },
+  ...Object.entries(FAR).map(([id, a]) => ({ eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }))];
+files['castle-a2'] = [{ eval: helper }, ...free, { eval: 'S.air("dartmouth-castle", 300, 60, 12)', wait: W, shot: 'dartmouth-castle_a2' }];
+// The review's S-4 roofs at File 4's and File 5's Ready gate (Sandquay's hotel wing; the Higher Ferry's shelter).
+const gate = (op) => [
+  ...Array.from({ length: 24 }, () => ({ eval: `(() => { const g = S.g; if (g.mission && g.state.operation === '${op}') return '${op}'; if (!g.world || !g.view) return 'loading'; g.messages.hold = false; g.startOperation('${op}', 'breeze'); return 'started'; })()`, wait: 5000 })),
+  { eval: 'S.hide()', wait: W, shot: `${op}_ready` },
+];
+files.gates = [{ eval: helper }, ...gate('m4')];
+files.gate5 = [{ eval: helper }, ...gate('m5')];
+
 for (const [k, v] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1) + '\n');
 console.log('wrote', Object.keys(files).length, 'files');
