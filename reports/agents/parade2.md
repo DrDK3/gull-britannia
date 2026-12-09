@@ -53,8 +53,8 @@ a carpet, a fringe and three worthies on chairs, and the file starts with all of
 **The dressing of the route** (`src/gull/view/paradeDressing.ts`, built in `missionView.ts` beside the parade lines)
 - Ten masts on the rope's line, each with an arm over the road and a red banner with a gold star and gold bars (no
   lettering anywhere, so no Cyrillic to get wrong); bunting in red, gold and white across the road on three pairs.
-- Two 9 m flagstaffs by the stand: the garrison's red flag with a star (south), the borough's quartered blue and gold,
-  no arms (north). Both fly downwind where they stand, droop in a calm, and flutter less under reduced motion.
+- Two 9 m flagstaffs by the stand: the garrison's red flag with a star (south), the borough's quartered blue and white,
+  no arms (north; blue and gold as first built, changed by the lead: see the note at the end). Both fly downwind where they stand, droop in a calm, and flutter less under reduced motion.
 - The rope: brass stanchions every 3 m with a red cord, gaps for Raleigh Street and the stand.
 - A carpet runner on the deck, a gold fringe and tassels on the stand's skirt, a rug and three red-and-gilt chairs.
 - Nothing solid, nothing baked. Two draw calls: the fixed parts with the props' material, the cloth (about 4,000
@@ -191,3 +191,30 @@ All under 140 characters, no key letters, no exclamation marks.
 - The station roof start changes how the file opens; the onboarding of File 2 (Mother's first line) reads well to me
   but a stranger should try it.
 - I did not run the browser suites locally (CI runs them); see the CI line below.
+
+## Lead's note at the merge (9 December)
+
+Merged on `lead/parade2`. Type check, lint and tests pass (86 files, 799 tests); CI passed on the lead branch. Four
+faults were found in the pictures and by a probe on the real town, and put right by the lead:
+
+1. **The borough's flag was blue and gold.** Beside a red flag with a star that reads as a real country's colours,
+   and this file has no quarrel with any country. It is quartered blue and white.
+2. **Ten cups, cones and balls hung in the air on the lower preset.** A third of the crowd stays at home there and
+   their held things came anyway. A thing is now drawn only if its holder is (`src/render/population.ts`).
+3. **Up to four men of the column shouted the same line at the break.** Each man now shouts a line nobody else has,
+   or holds his tongue, with no new draw from the column's stream (`src/gull/game/m2.ts`).
+4. **The rope, two banner masts and two rows of the crowd stood in the column's lane north of the stand**, and four
+   townspeople stood among the band. The column marches due north; the road as drawn bears east going north (about
+   1 in 22), so the west kerb's line ran into the lane (a marcher and a child shared a spot to the centimetre). The
+   town's side now keeps a metre clear of the lane (`COLUMN_LANE` in `src/render/period/crowd.ts`), the band has its
+   own clear ground, and at the break the men run about between the ropes, not through the crowd or the companies
+   (`M2.chaosArea`). `tests/gull/occasion.test.ts` holds all of it on both presets.
+
+After the fixes, on the real town: 361 people on the balanced preset and 237 on the lower one; nobody of the town
+within 1.26 m of a marching man or within 1.04 m of a bandsman or a man of the companies (the companies' own crowd
+stands behind them by design); masts at least 2.2 m and ropes at least 2.0 m from any wall. The after pictures in
+`docs/screenshots/parade2/after/` were retaken on that build.
+
+Not put right, and filed in the backlog under R-10: the column still marches due north on a road that bears east, so
+at the north end of its beat its west and middle files are on the west pavement. Putting the column on the road's own
+line means re-tuning the scripted flights.
