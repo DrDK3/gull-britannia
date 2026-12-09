@@ -60,6 +60,8 @@ const FAR = {
   duke: [-200, 1000, 20, 22, 1236],
   'kingswear-station': [-330, 230, 25, 40, 80],
   'royal-dart': [-330, 0, 25, 12, 56],
+  // The review's S-6 view of the castle's ground (free flight, 30 m).
+  'castle-ground': [380, -560, 30, 535, -670],
 };
 files.far = [{ eval: helper }, ...free, ...Object.entries(FAR).map(([id, a]) => ({ eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }))];
 for (const [id, a] of Object.entries(FAR)) files[`far-${id}`] = [{ eval: helper }, ...free, { eval: `S.at(${a.join(', ')})`, wait: W, shot: `${id}_far` }];

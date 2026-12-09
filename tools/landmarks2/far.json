@@ -131,5 +131,10 @@
   "eval": "S.at(-330, 0, 25, 12, 56)",
   "wait": 7000,
   "shot": "royal-dart_far"
+ },
+ {
+  "eval": "S.at(380, -560, 30, 535, -670)",
+  "wait": 7000,
+  "shot": "castle-ground_far"
  }
 ]
