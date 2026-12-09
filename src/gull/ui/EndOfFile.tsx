@@ -16,6 +16,7 @@ import type { GameState, GullGame } from '../app/game';
 import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime } from '../game/mission';
 import { FILE_IDS, PERSONNEL_FILE, STORY, type PersonnelEntry } from '../game/story';
+import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
@@ -24,7 +25,7 @@ import { FeedbackLink, ShareRow } from './Share';
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
 
 /** A card that takes the screen, described by its body so that a screen reader reads it on opening. */
-function Sheet({ label, className = '', onClose, body, foot }: { label: string; className?: string; onClose?: () => void; body: ReactNode; foot: ReactNode }) {
+export function Sheet({ label, className = '', onClose, body, foot }: { label: string; className?: string; onClose?: () => void; body: ReactNode; foot: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
   useDialog(ref, onClose);
@@ -304,6 +305,12 @@ export function Form7G({ st, record, onClose }: { st: GameState; record?: FileRe
               );
             })}
           </dl>
+          {/* The survey of the occupied town (Form 27G), when begun: its count and grade; complete, a stamp. */}
+          {st.survey.fixed.length > 0 && (
+            <p className="gb-fine gb-form-survey" data-survey={st.survey.fixed.length}>
+              {st.survey.fixed.length >= STATIONS.length && <span className="gb-stamp">Surveyor</span>} Form 27G, survey of the occupied town: {st.survey.fixed.length} of {STATIONS.length} stations fixed. Grade: {rankFor(st.survey.fixed.length)}.
+            </p>
+          )}
           {!played.length && <p className="gb-fine">No operations on file. The Committee awaits developments.</p>}
           {played.map((id) => {
             const s = STORY[id];

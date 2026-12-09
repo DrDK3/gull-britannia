@@ -58,8 +58,8 @@ export const STATIONS: readonly Station[] = [
   S('royal-castle', 'The Royal Castle Hotel', 'old-town', -375, 390.5, ['The Royal Castle Hotel. Two merchants’ houses of 1639 behind a front of 1840. The battlements came with the front.']),
   S('butterwalk', 'The Butterwalk', 'old-town', -389.5, 422, ['The Butterwalk. Carved timber of the 1630s on eleven granite piers. Bombed in 1943, mended in the fifties.', 'The town museum is upstairs. Do not go in. They will want to keep you.']),
   S('st-saviours', 'St Saviour’s tower', 'old-town', -414, 346, ['St Saviour’s tower. The top stage is seventeenth century, battlements and pinnacles. The clock faces are Victorian.', 'Highest point in the old town. Note the pinnacles. Avoid them.'], { skill: true }),
-  S('market', 'The Pannier Market', 'old-town', -479.5, 399.5, ['The Pannier Market, 1828. Brown stone and granite arcades round a cobbled square. Fruit and vegetables. Look, do not touch.']),
-  S('guildhall', 'The Guildhall', 'old-town', -650, 313, ['The Guildhall, Victoria Road, 1849. The borough council meets here. It has been meeting about the occupation since it began.']),
+  S('market', 'The Pannier Market', 'old-town', -473.75, 395.5, ['The Pannier Market, 1828. Brown stone and granite arcades round a cobbled square. Fruit and vegetables. Look, do not touch.']),
+  S('guildhall', 'The Guildhall', 'old-town', -655, 305, ['The Guildhall, Victoria Road, 1849. The borough council meets here. It has been meeting about the occupation since it began.']),
   S('bandstand', 'The bandstand', 'old-town', -306, 451.5, ['Royal Avenue Gardens and the bandstand: cast iron, eight columns, a lead roof. It is older than everybody now in charge.']),
   S('newcomen', 'The Memorial Engine', 'old-town', -361.75, 470.5, ['The Memorial Engine, put up in 1963 for a tercentenary. A steam engine that may not be started. The garrison has asked.']),
   // The north end.
@@ -95,6 +95,24 @@ export interface Threshold {
 
 export const RANK_NONE = 'Gull, survey (untried)';
 
+/** The logbook's own words: its form, its preamble and its particulars (ui/Logbook.tsx prints them). */
+export const FORM_27G = {
+  form: 'SECTION G · FORM 27G · SURVEY (IMPROVISED)',
+  title: 'Survey of the occupied town',
+  preamble: [
+    'Section G holds one map of Dartmouth, and it is older than the occupation. The garrison has impounded the Ordnance Survey’s sheets.',
+    'A gull is the cheapest theodolite in the service. Land on each station and stand still for a moment. The station is then fixed.',
+  ],
+  /** Said once the campaign is over, when Section G has been dissolved. */
+  afterCampaign: 'Section G has been dissolved. Form 27G was not cancelled: nobody could find the form for cancelling it.',
+  method: 'Landing, and standing still',
+  instruments: 'None issued',
+  memoHead: 'To: Operative SCRUMPY. From: Mother. Subject: Form 27G.',
+  /** On the title screen, once the survey is complete. */
+  titleLine: 'The survey of the occupied town is complete. Form 27G is filed, in a tin, under the bandstand.',
+  unfixed: 'Not yet fixed.',
+};
+
 export function thresholds(total = STATIONS.length): readonly Threshold[] {
   return [
     {
@@ -119,7 +137,7 @@ export function thresholds(total = STATIONS.length): readonly Threshold[] {
         `All ${total} stations fixed. The survey of the occupied town is complete, and there is one copy.`,
         'It is filed under 27G, in a tin. The tin is under the bandstand. Nobody else knows about the tin.',
         'You are Surveyor of the Town, Second Class. First Class requires a theodolite.',
-        'Noted, with thanks. Mother.',
+        'Noted, with thanks.',
       ],
       radio: 'That is the last of them. The survey is complete. Memorandum follows.',
     },

@@ -153,7 +153,9 @@ export class FreeFlight extends Mission {
         for (const line of ev.station.lines) this.say(mother, line, 6, 'normal');
       } else {
         const t = ev.threshold;
-        this.sfx(t.id === 'complete' ? 'sting_complete' : 'deliver', undefined, -3);
+        // The last one has the end of a file's brass; the others, the chime of a delivery.
+        if (t.at >= this.survey.total) this.sfx('sting_complete', undefined, -3);
+        else this.sfx('deliver', undefined, -3);
         this.say(mother, t.radio, 5, 'normal');
         this.after(MEMO_AFTER, () => {
           this.memo = t;

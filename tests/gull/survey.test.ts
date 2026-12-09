@@ -139,6 +139,26 @@ describe('the logbook’s record', () => {
     expect(cleanSurvey({ fixed: ['pontoon', 'pontoon', 'the-pier-of-1990', 7], memos: ['third', 'bogus'] })).toEqual({ fixed: ['pontoon'], memos: ['third'] });
   });
 
+  it('is kept in the browser beside the campaign’s progress, which still loads as it did', async () => {
+    const store = new Map<string, string>();
+    const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    const had = (globalThis as { localStorage?: unknown }).localStorage;
+    (globalThis as { localStorage?: unknown }).localStorage = ls;
+    try {
+      const { loadProgress, loadSurvey, saveSurvey } = await import('../../src/gull/app/progress');
+      // An old save: the campaign's progress only.
+      store.set('gull-britannia.progress', JSON.stringify({ done: ['m1', 'm2'], best: { m1: { total: 900, grade: 'A' } } }));
+      expect(loadSurvey()).toEqual(EMPTY_SURVEY);
+      saveSurvey({ fixed: ['college', 'duke'], memos: [] });
+      expect(loadSurvey()).toEqual({ fixed: ['college', 'duke'], memos: [] });
+      expect(loadProgress().done).toEqual(['m1', 'm2']);
+      store.set('gull-britannia.survey.v1', '{not json');
+      expect(loadSurvey()).toEqual(EMPTY_SURVEY);
+    } finally {
+      (globalThis as { localStorage?: unknown }).localStorage = had;
+    }
+  });
+
   it('does not send again a memorandum a save has already passed', () => {
     const sv = new Survey(flat, TINY);
     sv.load({ fixed: ['s0'], memos: [] });

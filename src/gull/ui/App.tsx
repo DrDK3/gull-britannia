@@ -9,6 +9,8 @@ import { useDialog } from './dialog';
 import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
+import { Logbook, LogbookBody, MemoCard } from './Logbook';
+import { FORM_27G, STATIONS } from '../game/survey';
 import { SettingsTabs } from './Settings';
 import { FeedbackLink } from './Share';
 import { Sign } from './Sign';
@@ -136,11 +138,13 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel'>('menu');
+  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook'>('menu');
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   const ops = OPERATIONS.filter((o) => o.playable);
+  const surveyed = st.survey.fixed.length;
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
+  if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
     <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
@@ -185,11 +189,22 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             })}
           </div>
           <div className="gb-menu-more">
+            {surveyed >= STATIONS.length && (
+              <p className="gb-fine gb-complete" data-survey-complete>
+                {FORM_27G.titleLine}
+              </p>
+            )}
             <button onClick={() => setView('weather')}>
-              <b>Free flight</b> <span className="gb-fine">— the harbour, no orders, in the weather you choose</span>
+              <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
             <button onClick={() => setView('personnel')}>
               <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
+            </button>
+            <button onClick={() => setView('logbook')} data-logbook>
+              <b>Form 27G</b>{' '}
+              <span className="gb-fine">
+                — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
+              </span>
             </button>
             <button onClick={() => setView('controls')}>Controls</button>
             <button
@@ -248,7 +263,7 @@ function WeatherChoice({ game, st, onBack }: { game: GullGame; st: GameState; on
   return (
     <>
       <h2 className="gb-h">Free flight: the weather</h2>
-      <p className="gb-fine">The harbour, no orders. The wind is the same every time you choose it.</p>
+      <p className="gb-fine">The harbour, no orders but a standing one: the survey, if you want it. The wind is the same every time you choose it.</p>
       <div className="gb-weather" role="group" aria-label="Weather">
         {WEATHER_IDS.map((id) => {
           const w = WEATHERS[id];
@@ -321,7 +336,7 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
 function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   const ref = useRef<HTMLDivElement>(null);
   useDialog(ref);
-  const order = st.objectives.find((o) => o.state === 'active' && !o.optional)?.text;
+  const order = st.objectives.find((o) => o.state === 'active' && !o.optional)?.text ?? (st.operation === 'free' ? surveyOrder(st) : undefined);
   const file = st.operation ? BRIEFINGS[st.operation]?.file : undefined;
   return (
     <div className="gb-ready">
@@ -353,12 +368,21 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   );
 }
 
+/** Free flight's standing order, at the Ready gate: the survey, and how far it has got. */
+function surveyOrder(st: GameState): string {
+  const n = st.survey.fixed.length;
+  if (n >= STATIONS.length) return `Form 27G is complete: all ${STATIONS.length} stations fixed. The harbour is yours.`;
+  return `Standing order, Form 27G: land on each survey station and stand still. ${n} of ${STATIONS.length} fixed.`;
+}
+
 const PAUSE_TABS: [PauseTab, string][] = [
   ['orders', 'Orders'],
   ['controls', 'Controls'],
   ['log', 'Radio log'],
   ['settings', 'Settings'],
 ];
+/** Free flight's notebook has the survey's logbook as well. */
+const FREE_TABS: [PauseTab, string][] = [['survey', 'Survey'], ...PAUSE_TABS.slice(1)];
 
 /**
  * The pause menu: resume, restart, abandon, and four pages. Orders (all of them, done and to do), Controls (the full
@@ -366,8 +390,13 @@ const PAUSE_TABS: [PauseTab, string][] = [
  */
 function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
   const [confirm, setConfirm] = useState<'restart' | 'abandon' | undefined>();
-  const what = st.operation === 'free' ? 'free flight' : 'operation';
-  const tab = st.pauseTab;
+  const free = st.operation === 'free';
+  const what = free ? 'free flight' : 'operation';
+  const tabs = free ? FREE_TABS : PAUSE_TABS;
+  // Free flight has no orders page: its notebook opens on the survey.
+  const tab = free && st.pauseTab === 'orders' ? 'survey' : !free && st.pauseTab === 'survey' ? 'orders' : st.pauseTab;
+  // Mother's memorandum on the survey comes first, over the pause sheet, until it is read.
+  if (st.surveyMemo) return <MemoCard game={game} st={st} />;
   return (
     <Card label="Paused" className="gb-menu gb-pause" adjust={!confirm && tab === 'settings'} onClose={() => (confirm ? setConfirm(undefined) : game.toReady())}>
       <div className="gb-stamp">Paused</div>
@@ -380,7 +409,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
           <button onClick={() => setConfirm('restart')}>Restart {what}</button>
           <button onClick={() => setConfirm('abandon')}>Abandon to the title screen</button>
           <div className="gb-tabs" role="tablist" aria-label="Notebook">
-            {PAUSE_TABS.map(([id, name]) => (
+            {tabs.map(([id, name]) => (
               <button key={id} role="tab" id={`gb-tab-${id}`} aria-selected={tab === id} aria-controls="gb-tabpanel" className={tab === id ? 'on' : ''} onClick={() => game.setPauseTab(id)}>
                 {name}
               </button>
@@ -388,6 +417,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
           </div>
           <div className="gb-tabpanel" id="gb-tabpanel" role="tabpanel" aria-labelledby={`gb-tab-${tab}`}>
             {tab === 'orders' && <OrdersPage game={game} st={st} />}
+            {tab === 'survey' && <LogbookBody survey={st.survey} campaignDone={st.saved.done.includes('m6')} />}
             {tab === 'controls' && (
               <>
                 <p className="gb-fine">In flight you are told one thing at a time. This is the whole list.</p>

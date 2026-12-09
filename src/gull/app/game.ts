@@ -53,7 +53,9 @@ import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadProgress, saveProgress, type Progress } from './progress';
+import { loadProgress, loadSurvey, saveProgress, saveSurvey, type Progress } from './progress';
+import { FreeFlight } from '../game/free';
+import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
 const DT = STEP;
@@ -77,7 +79,7 @@ export type Gate = 'ready' | 'flying' | 'paused';
  */
 export type InputMode = InputProfile;
 /** The pause menu's pages. */
-export type PauseTab = 'orders' | 'controls' | 'log' | 'settings';
+export type PauseTab = 'orders' | 'controls' | 'log' | 'settings' | 'survey';
 
 export interface HudState {
   speedKmh: number;
@@ -124,6 +126,11 @@ export interface HudState {
   wind?: { kn: number; word: string; sheltered?: boolean; fromRel: number; gustIn?: number; gustKn?: number };
   /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
   place?: { id: string; name: string; town?: string };
+  /**
+   * Free flight's survey (game/survey.ts): how many stations are fixed of how many, and the nearest not yet fixed, by
+   * name and distance (m), when the pin is on. Undefined outside free flight.
+   */
+  survey?: { fixed: number; total: number; next?: string; distance?: number };
 }
 
 /** Within this of its target (m) the objective's marker is not drawn: the prompt and the people take over. */
@@ -208,6 +215,10 @@ export interface GameState {
   graphics: string;
   /** Free flight's weather, as last chosen (undefined: File 1's day). */
   weather?: WeatherId;
+  /** Form 27G, the survey of the occupied town, as saved. */
+  survey: SurveyRecord;
+  /** A memorandum from Mother on the survey, shown in the pause sheet until it is closed. */
+  surveyMemo?: Threshold['id'];
 }
 
 /** Let the page paint (a progress message) before a long synchronous step. */
@@ -369,6 +380,7 @@ export class GullGame {
       pauseTab: 'orders',
       overlays: [],
       saved: loadProgress(),
+      survey: loadSurvey(),
       personnel: loadPersonnel(),
       graphics: 'balanced',
     };
@@ -588,6 +600,11 @@ export class GullGame {
     const m = createMission(id, world, undefined, w);
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
     m.gull.flight = this.settings.flight;
+    // Free flight carries the survey on from where it was left (game/survey.ts).
+    if (m instanceof FreeFlight) {
+      m.loadSurvey(this.st.survey);
+      m.pin = this.settings.surveyPin;
+    }
     this.mission = m;
     this.builtFor = id;
     this.builtWeather = w;
@@ -641,7 +658,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [] });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined });
     this.publishHud(m);
   }
 
@@ -673,7 +690,7 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music('title');
     this.messages.clear();
-    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [] });
+    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1198,6 +1215,29 @@ export class GullGame {
     if (wasAir && !g.isAirborne()) this.input.unlatch('back');
     this.coach?.step(dt);
     this.drainEvents();
+    if (m instanceof FreeFlight) this.stepSurvey(m);
+  }
+
+  /** Free flight's survey: keep what is fixed, and hand over Mother's memorandum when one is due. */
+  private stepSurvey(m: FreeFlight): void {
+    m.pin = this.settings.surveyPin;
+    if (m.survey.count !== this.st.survey.fixed.length || m.survey.memos.length !== this.st.survey.memos.length) {
+      const survey = m.survey.record();
+      saveSurvey(survey);
+      this.publish({ survey });
+    }
+    const memo = m.takeMemo();
+    if (memo) {
+      this.publish({ surveyMemo: memo.id });
+      this.pause('survey');
+    }
+  }
+
+  /** The survey's memorandum is read: back to flying, or on to the logbook. */
+  closeMemo(then: 'fly' | 'logbook' = 'fly'): void {
+    this.publish({ surveyMemo: undefined });
+    if (then === 'fly') this.resume();
+    else this.setPauseTab('survey');
   }
 
   private drainEvents(): void {
@@ -1575,6 +1615,14 @@ export class GullGame {
     el.style.transform = `translate3d(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px, 0)`;
   }
 
+  /** The survey's plate: the count, and the nearest station not yet fixed while the pin is on. */
+  private surveyHud(m: Mission): HudState['survey'] {
+    if (!(m instanceof FreeFlight)) return undefined;
+    const sv = m.survey;
+    const next = m.pin ? m.nextStation() : undefined;
+    return { fixed: sv.count, total: sv.total, next: next?.name, distance: next ? sv.distance(next, m.gull.pos) : undefined };
+  }
+
   private publishHud(m: Mission): void {
     const v = this.view!;
     const g = m.gull;
@@ -1682,6 +1730,7 @@ export class GullGame {
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },
+        survey: this.surveyHud(m),
         lessons,
         radioHelp,
       },

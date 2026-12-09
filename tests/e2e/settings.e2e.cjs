@@ -42,6 +42,20 @@ const TABS = ['controls', 'camera', 'display', 'sound', 'access', 'assists'];
   await scan('free flight: the weather');
   await clickNow(page, 'Back');
 
+  // ---------------------------------------------------------------- the survey's logbook (Form 27G), part filled
+  await page.evaluate(() => {
+    const g = window.__gull.game;
+    g.publish({ survey: { fixed: ['pontoon', 'station', 'butterwalk', 'duke'], memos: [] } });
+  });
+  await clickNow(page, 'Form 27G');
+  await shown('.gb-logbook-sheet [data-station]');
+  const book = await page.evaluate(() => ({ fixed: document.querySelectorAll('.gb-logbook-sheet [data-fixed="true"]').length, all: document.querySelectorAll('.gb-logbook-sheet [data-station]').length, focus: document.activeElement?.textContent }));
+  check('logbook: every station listed, four fixed, Close focused', book.all >= 18 && book.fixed === 4 && /Close the logbook/.test(book.focus ?? ''), JSON.stringify(book));
+  await scan('the survey’s logbook');
+  await page.keyboard.press('Escape');
+  await waitFor(page, () => !document.querySelector('.gb-logbook-sheet') && !!document.querySelector('.gb-menu'), null, 10000);
+  check('logbook: Escape closes it, back to the title', await page.evaluate(() => !document.querySelector('.gb-logbook-sheet')));
+
   // ---------------------------------------------------------------- settings, in tabs
   await clickNow(page, 'Settings');
   await shown('.gb-settings [role="tablist"]');

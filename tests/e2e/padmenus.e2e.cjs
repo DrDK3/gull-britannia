@@ -4,7 +4,8 @@
 //
 //  p1. No pad, no cost: before gamepadconnected nothing asks for a gamepad.
 //  p2. Title: the focus is on File 1 with a visible ring (3:1 or better against the card) and the pad's prompt line;
-//      the D-pad moves it, the credits open with A, scroll with the right stick and close with B.
+//      the D-pad moves it, the credits open with A, scroll with the right stick and close with B; so does the survey's
+//      logbook (Form 27G).
 //  p3. File 1's briefing: A opens the full dossier, the right stick scrolls it, A on Begin goes to the Ready gate.
 //  p4. Ready gate: B does nothing there (as Escape); A takes control with the pad.
 //  p5. Pause (Menu) → the Settings page → a slider and a choice changed with left and right → B to the Ready gate
@@ -193,6 +194,21 @@ const RIGHT = 15;
   await tap(B);
   f = await ok('p2. credits closed with B');
   check('p2. B goes back to the title’s menu', /Free flight|File|Credits|Operations/.test(f.name) && (await state(() => !!document.querySelector('.gb-menu') && !document.querySelector('.gb-credits-full'))), f.name);
+  // The survey's logbook (Form 27G): A opens it, the right stick scrolls it, B closes it.
+  check('p2. the D-pad reaches the survey’s logbook', !!((await focusTo(/^Form 27G/, DOWN, 16)) || (await focusTo(/^Form 27G/, UP, 16))));
+  await tap(A);
+  check('p2. A opens the logbook', await waitFor(page, () => !!document.querySelector('.gb-logbook-sheet [data-station]'), null, 15000));
+  await ok('p2. logbook');
+  const l0 = await state(() => document.querySelector('.gb-sheet-body').scrollTop);
+  await setAxis(3, 1);
+  for (let i = 0; i < 4; i++) await polled();
+  await setAxis(3, 0);
+  await polled();
+  const l1 = await state(() => document.querySelector('.gb-sheet-body').scrollTop);
+  check('p2. the right stick scrolls the logbook', l1 > l0, `${l0} → ${l1}`);
+  await tap(B);
+  check('p2. B closes the logbook', await waitFor(page, () => !document.querySelector('.gb-logbook-sheet') && !!document.querySelector('.gb-menu'), null, 15000));
+  await ok('p2. back from the logbook');
   check('p2. the D-pad reaches File 1 again', !!(await focusTo(/File 1/, UP)));
   await tap(A);
 
