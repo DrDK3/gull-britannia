@@ -27,6 +27,7 @@ varying vec2 vCamL;
 varying float vOff;
 varying vec3 vWorldP;
 varying vec2 vUV;
+varying float vFar;
 void main() {
   mat4 inst = modelMatrix * instanceMatrix;
   vec3 centre = (inst * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -39,6 +40,8 @@ void main() {
   float tanEl = max(camRel.y, 0.2) / camD;
   float fb = uFreeboard * (0.6 + 0.08 * aHull.x);
   vOff = min(fb / tanEl, 22.0);
+  // Right beside her (a gull swimming at her side) the shifted outline would lie under the camera itself: no mirror.
+  vFar = smoothstep(1.0, 7.0, camD - aHull.x);
   vec2 half_ = aHull.xy + aHull.z;
   vec2 l = position.xz * half_;
   // The side towards the camera is drawn out so the reflection has room on the water.
@@ -68,6 +71,7 @@ varying vec2 vCamL;
 varying float vOff;
 varying vec3 vWorldP;
 varying vec2 vUV;
+varying float vFar;
 
 float sHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sNoise(vec2 p) {
@@ -104,7 +108,7 @@ void main() {
   // bands of hull and sky: fainter, and more broken, the further it reaches.
   float graze = smoothstep(2.5, 14.0, vOff);
   float bands = smoothstep(0.35, 0.75, sNoise(vec2(dot(vWorldP.xz, vec2(-vCamL.y, vCamL.x)) * 0.9, dot(vWorldP.xz, vCamL) * 2.2 + t * 0.8)));
-  refl *= mix(1.0, 0.45 * bands, graze);
+  refl *= mix(1.0, 0.45 * bands, graze) * vFar;
   // The meniscus and the hull's shade: a soft dark band just outside her waterline.
   float shade = smoothstep(-0.1, 0.02, d) * exp(-max(d, 0.0) / 0.7);
   // The waterline: a thin bright line, broken and lapping; foam on her weather side.
