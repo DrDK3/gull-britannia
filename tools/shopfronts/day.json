@@ -45,7 +45,7 @@
   "shot": "s7_victoria_road"
  },
  {
-  "eval": "S.view(64, -28, 1.5, 56.9, -18, 1.6)",
+  "eval": "S.view(67.5, -9, 1.5, 63, 6, 1.6)",
   "wait": 9000,
   "shot": "s8_kingswear_fore_street"
  },

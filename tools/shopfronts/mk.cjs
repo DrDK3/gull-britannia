@@ -21,7 +21,7 @@ const STREETS = [
   ['s5_higher_street', -360.8, 234.4, 1.5, -365.1, 245.9, 1.6],
   ['s6_the_quay', -315.0, 357.1, 1.5, -325.0, 349.9, 1.6],
   ['s7_victoria_road', -521.5, 371.0, 1.5, -529.9, 362.1, 1.6],
-  ['s8_kingswear_fore_street', 64.0, -28.0, 1.5, 56.9, -18.0, 1.6],
+  ['s8_kingswear_fore_street', 67.5, -9.0, 1.5, 63.0, 6.0, 1.6],
 ];
 // From the air, at the gull's distance (30 to 80 m), and close, as she walks past.
 const MORE = [
@@ -38,5 +38,6 @@ const runs = {
   night: [...start('m6'), ...shots(STREETS.filter((v) => /s1|s2/.test(v[0])), '_m6')],
   // The six street views placed again after the first pictures (a wall in the way).
   redo: [...start('free'), ...shots(STREETS.filter((v) => /s[3-8]/.test(v[0])))],
+  s8: [...start('free'), ...shots(STREETS.filter((v) => /s8/.test(v[0])))],
 };
 for (const [k, v] of Object.entries(runs)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
