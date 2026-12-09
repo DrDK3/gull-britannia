@@ -1995,8 +1995,9 @@ body.gb-hud-paper .gb-ruled {
   background: var(--paper-light);
   border: 1px solid var(--rule);
   border-radius: 0;
-  padding: 0.4em 0.8em;
+  padding: 0.35em 0.6em;
   min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -2020,10 +2021,10 @@ body.gb-hud-paper .gb-ruled {
  * is drawn through them (free flight's dateline, which has no order under it, was cut in half).
  */
 .gb-ready button.gb-go {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   font-size: 1.15em;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--paper);
   background: var(--ink);
   border-color: var(--ink);

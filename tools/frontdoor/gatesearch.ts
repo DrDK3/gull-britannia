@@ -19,9 +19,11 @@ const [id = 'm3', te, tn, ...rest] = process.argv.slice(2);
 const wl = WATER[id];
 const m = createMission(id, wl !== undefined ? realTown(wl) : realTown(), 1);
 const w = m.world;
+// A subject's height of "top" stands it 1.5 m over whatever is there (a roof, a quay, the water).
 const subjects = rest.map((x) => {
-  const [e, n, h] = x.split(',').map(Number);
-  return { e: e!, n: n!, h: h! };
+  const [e, n, h] = x.split(',');
+  const at = { e: +e!, n: +n! };
+  return { ...at, h: h === 'top' ? Math.max(m.world.cellTop(at.e, at.n), m.world.waterLevel) + 1.5 : +h! };
 });
 const g = m.gull.pos;
 const target = { e: g.e, n: g.n, h: g.h + 0.1 };

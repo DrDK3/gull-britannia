@@ -615,7 +615,7 @@ export class GullGame {
     fn /= flat;
     const shift = TITLE_SHIFT * this.titleShift * flat * halfW;
     v.freeCamera(eye, [aim.e - fn * shift, aim.n + fe * shift, aim.h]);
-    // The gull: 7 m out along the view, to the right of the middle and a little below it, flying as the camera moves
+    // The gull: 4.5 m out along the view, to the right of the middle and a little below it, flying as the camera moves
     // (its heading is the orbit's), so that it holds its place in the picture. Only on the title itself.
     if (this.st.screen !== 'title' || cam.aspect < 1.2) {
       this.titleGull = undefined;
@@ -625,9 +625,9 @@ export class GullGame {
     cam.getWorldDirection(f);
     const right = new THREE.Vector3().crossVectors(f, cam.up).normalize();
     const up = new THREE.Vector3().crossVectors(right, f).normalize();
-    const d = 7;
+    const d = 4.5;
     const halfH = Math.tan((cam.fov * Math.PI) / 360);
-    const p = cam.position.clone().addScaledVector(f, d).addScaledVector(right, 0.42 * d * halfW).addScaledVector(up, -0.12 * d * halfH);
+    const p = cam.position.clone().addScaledVector(f, d).addScaledVector(right, 0.4 * d * halfW).addScaledVector(up, -0.1 * d * halfH);
     this.titleGull = { e: p.x, n: -p.z, h: p.y + this.waterLevel(), yaw: Math.atan2(Math.cos(a), -Math.sin(a)) };
   }
 
@@ -1487,7 +1487,10 @@ export class GullGame {
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();
-        if (pred) {
+        // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
+        // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
+        const worth = pred && (pred.onTarget || (g.isAirborne() && g.payload > 0 && g.pos.h - pred.point.h >= 3));
+        if (pred && worth) {
           v.toScene(pred.point.e, pred.point.n, pred.point.h + 0.05, this.dropRing.position);
           const d = Math.hypot(pred.point.e - g.pos.e, pred.point.n - g.pos.n, pred.point.h - g.pos.h);
           this.dropRing.scale.setScalar(Math.max(1, d / 12));

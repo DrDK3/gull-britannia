@@ -297,9 +297,10 @@ export class Mission3 extends Mission {
     // The nest, on the flat roof above the South Embankment: it looks north over the Boat Float.
     const nest = v3(M3.nest.e, M3.nest.n, this.top(M3.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
-    // The first sight: over the gull and the roofs to the Boat Float's far half at low water, its mud and its boats,
-    // under the Ready card. (The near half is under the Quay's roofs from here.)
-    this.gateView = { toward: { e: -314, n: 406 }, dist: 5, up: 2.5, pitchDeg: 2, side: -1.5 };
+    // The first sight: from above and behind the gull, over the roofs and down into the Boat Float at low water, its mud
+    // and its boats, through a longer lens (42°), so that the dry harbour fills the middle of the picture (review 1210,
+    // S-8: it was a roof with the Float as specks; tools/frontdoor/gatesearch.ts found this one).
+    this.gateView = { toward: { e: -315, n: 395 }, dist: 8, up: 5, pitchDeg: 17, side: 2, fov: 42 };
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
     this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);

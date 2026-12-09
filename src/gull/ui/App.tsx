@@ -372,7 +372,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
         <div className="gb-ready-note" id="gb-ready-how">
           {st.captureRefused > 1
             ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
-            : `The mouse steers; with the keyboard only, the arrow keys look; a trackpad: point to steer, tap to act. ${game.input.label('pause', 'keys')} pauses. On a controller, press ${game.input.label('accept', 'pad')}.`}
+            : `The mouse steers. Keyboard only: the arrow keys look. Trackpad: point to steer, tap to act. ${game.input.label('pause', 'keys')} pauses.`}
         </div>
         <PadHints back={false} />
       </div>
