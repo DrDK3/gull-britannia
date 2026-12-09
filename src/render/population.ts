@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, childScale, dressPerson, gaitRate, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
+import { ACT, childScale, dissolveBesideCamera, dressPerson, gaitRate, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -758,7 +758,7 @@ export class StreetLife {
     const clearedGroups = new Set(this.still.filter((s) => s.cleared || (s.occasion !== undefined && s.occasion !== this.occasion)).map((s) => s.group));
     const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group)), this.o.detail === 'low');
     if (!geo) return;
-    this.propsMaterial ??= paintMaterial({ roughness: 0.75 });
+    this.propsMaterial ??= dissolveBesideCamera(paintMaterial({ roughness: 0.75 })); // Gull Britannia (the lead): gone with their holders beside the camera
     const mesh = new THREE.Mesh(geo, this.propsMaterial);
     mesh.name = 'crowd-things';
     mesh.receiveShadow = true;
