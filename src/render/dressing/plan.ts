@@ -88,6 +88,11 @@ export interface PlanInput {
   roads: readonly RoadLine[];
   /** Height (m ODN) a thing stands on at (e, n): the ground, or a road's surface where there is one. */
   stand: (e: number, n: number) => number;
+  /**
+   * Gull Britannia (lead): on a parking apron beside a road (src/render/roads.ts `apronAt`: the Embankments' marked
+   * bays). Cars stand there, so nothing of the dressing does: a board in a bay is a board under a bumper.
+   */
+  apron?: (e: number, n: number) => boolean;
 }
 
 /** Carriageway widths by road class (as src/render/population.ts ROAD_WIDTH); footways (f, x) are not carriageways. */
@@ -110,6 +115,9 @@ interface Indexed {
   src: Footprint;
   idx: number;
 }
+
+/** Eight ways from a point, for a margin about a spot on a parking apron. */
+const AROUND: readonly (readonly [number, number])[] = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.sin((k * Math.PI) / 4), Math.cos((k * Math.PI) / 4)] as const);
 
 /** The footprints and roads with their boxes, for fast look-ups near a point. */
 export class Town {
@@ -143,8 +151,10 @@ export class Town {
     return false;
   }
 
-  /** On a carriageway, or within `margin` of its edge. */
+  /** On a carriageway or a parking apron, or within `margin` of its edge. */
   onCarriageway(e: number, n: number, margin = 0): boolean {
+    const apron = this.input.apron;
+    if (apron && (apron(e, n) || (margin > 0 && AROUND.some(([a, b]) => apron(e + a * margin, n + b * margin))))) return true;
     for (const s of this.segs) {
       if (segDistance(s.a, s.b, e, n) < s.half + margin) return true;
     }
@@ -469,7 +479,8 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['nets', -287.5, 218, 90],
   ['aboard', -293, 240, 'road', 'chalk-trips'],
   // The North Embankment, by the river boats: trips and ices.
-  ['aboard', -262, 470, 'road', 'chalk-ices'],
+  // Gull Britannia (lead): on the Gardens' side of the road; the river's side there is the Embankment's parking bays.
+  ['aboard', -273.6, 470, 'road', 'chalk-ices'],
   ['aboard', -258, 520, 'road', 'chalk-mackerel'],
   // Royal Avenue Gardens: the byelaws by the path, KEEP OFF THE GRASS, the deckchair board.
   ['board', -330, 446, 200, 'gardens-byelaws'],

@@ -6,8 +6,10 @@
  */
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BAY, BAY_HEAD, embankmentBays, restOn, wheelsOf } from '../../src/render/period/street';
+import { WALL_KINDS, planDressing } from '../../src/render/dressing/plan';
+import { BAY, BAY_HEAD, BAY_ROADS, embankmentBays, restOn, wheelsOf } from '../../src/render/period/street';
 import { APRON_REACH, ROAD_STYLE, RoadNetwork } from '../../src/render/roads';
+import { realTownData } from '../fabric/realData';
 
 /** A straight Embankment running north, the river to the east of it: level quay, then the water. */
 const ROAD_E = -286;
@@ -125,5 +127,29 @@ describe('the Embankment parking apron', () => {
     expect(paving.filter(([e, n]) => e > ROAD_E && n > n0 + 0.1 && n < n1 - 0.1)).toHaveLength(0);
     // The town side's pavement runs on beside it.
     expect(paving.filter(([e, n]) => e < ROAD_E && n > n0 + 0.1 && n < n1 - 0.1).length).toBeGreaterThan(40);
+  });
+});
+
+// ---- the real town: the dressing keeps out of the bays (a board in a bay is a board under a bumper).
+describe('the dressing and the Embankments’ bays (the real town)', () => {
+  const t = realTownData();
+  const stand = (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity);
+  const houses = t.features.buildings.filter((b) => b.r.length >= 3).map((b) => b.r as [number, number][]);
+  t.net.setAprons(embankmentBays(t.roads.roads, stand, houses), new Set(BAY_ROADS));
+  const apron = (e: number, n: number) => t.net.apronAt(e, n) !== undefined;
+  const input = { buildings: t.features.buildings, roads: t.roads.roads, stand: (e: number, n: number) => Math.max(stand(e, n), t.net.apronAt(e, n) ?? -Infinity) };
+
+  it('has aprons along both Embankments', () => {
+    const marked = t.net.profiles.filter((p) => p.apron.some((a) => a !== 0)).map((p) => p.name);
+    expect(new Set(marked)).toEqual(new Set(BAY_ROADS));
+  });
+
+  it('stands nothing on an apron, and still places everything it asks for', () => {
+    const onApron = (plan: ReturnType<typeof planDressing>) => plan.pieces.filter((p) => !WALL_KINDS.has(p.kind) && apron(p.e, p.n)).map((p) => `${p.kind} ${p.face ?? ''} (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`);
+    // Without being told of the aprons the plan puts boards in the bays: the fault this guards.
+    expect(onApron(planDressing(input)).length).toBeGreaterThan(0);
+    const plan = planDressing({ ...input, apron });
+    expect(onApron(plan)).toEqual([]);
+    expect(plan.missed).toEqual([]);
   });
 });

@@ -27,6 +27,8 @@ export interface DressingInput {
   /** The ground (m ODN), and a road's surface where there is one. */
   ground: (e: number, n: number) => number;
   surfaceAt?: (e: number, n: number) => number | undefined;
+  /** Gull Britannia (lead): on a parking apron (plan.ts PlanInput.apron): nothing of the dressing stands in a bay. */
+  apron?: (e: number, n: number) => boolean;
   /** The lower preset: leave out the smallest clutter and the boxes' contents. */
   low?: boolean;
 }
@@ -734,7 +736,7 @@ function facesMesh(quads: readonly Quad[], slots: Map<string, Slot> | undefined,
 
 export function buildDressing(input: DressingInput): Dressing {
   const stand = (e: number, n: number) => Math.max(input.ground(e, n), input.surfaceAt?.(e, n) ?? -Infinity);
-  const plan = planDressing({ buildings: input.buildings, roads: input.roads, stand });
+  const plan = planDressing({ buildings: input.buildings, roads: input.roads, stand, apron: input.apron });
   const low = input.low ?? false;
   const b = new Builder(low);
   const pieces = plan.pieces.filter((p) => !(low && (p.fine || p.kind === 'bottles')));

@@ -1120,7 +1120,7 @@ export class DartScene {
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
       this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
-      this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
+      this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), apron: (e, n) => this.roadNet?.apronAt(e, n) !== undefined, low: this.input.detail === 'low' });
       this.fixed.add(this.dressing.group, this.dressing.solid);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
