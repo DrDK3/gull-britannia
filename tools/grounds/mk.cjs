@@ -43,7 +43,10 @@ files.day = [
   shot('g15_guildhall_s', 'S.stand("guildhall", 240)'),
   L('g16_college_parade', -560, 900, 30, -650, 990),
   L('g17_cricket', -880, 895, 30, -955, 955),
+  A('g18_guildhall_street', -612, 345, 24, -645, 313),
 ];
+// The pairs for docs/screenshots/grounds, on either preset.
+files.pairs = [{ eval: helper }, { eval: extra }, ...free, ...files.day.filter((s) => /g05_|g07_|g16_|g17_|g18_/.test(s.shot || ''))];
 // A few views to iterate on the College and the woods.
 files.iter = [{ eval: helper }, { eval: extra }, ...free, ...files.day.filter((s) => /g01_|g03_|g07_|g13_|g15_|g16_|g17_/.test(s.shot || ''))];
 // File 4's dusk.

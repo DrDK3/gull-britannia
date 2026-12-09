@@ -189,5 +189,10 @@
   "eval": "S.look(-880, 895, 30, -955, 955)",
   "wait": 6000,
   "shot": "g17_cricket"
+ },
+ {
+  "eval": "S.at(-612, 345, 24, -645, 313)",
+  "wait": 6000,
+  "shot": "g18_guildhall_street"
  }
 ]

@@ -39,8 +39,10 @@ Positions are metres east (e) and north (n) of the Royal Dart Yacht Club.
 These are not new facts, only a better drawing of the woods the aerial picture already shows: the castle's hill,
 Gallants Bower, the Kingswear side, the valley.
 
-- On a slope, a wood's trees are sunk into it by up to 4.5 m, by how far the ground falls across the crown. The
-  crowns then close over the bank instead of standing on bare facets.
+- Tried and taken out: sinking a wood's trees into a slope by up to 4.5 m, so the crowns closed over the bank as one
+  canopy. Tree crowns are solid in the collision bake, and the lower crowns opened sight lines across the harbour.
+  File 6's searchlight then found Mrs Wimbush on the Wing's route. It waits until the missions' sight lines can be
+  re-tuned with it.
 - Where the picture is dark green outside the towns, the ground under the trees is drawn as a wood's floor in shade.
   The blotches are about a crown wide.
 
