@@ -286,6 +286,17 @@ Each command below was run to a log and judged by its exit code.
   above the plate is half the share of the screen. Worth checking with the HUD agent.
 - **The gale test** (above).
 
+## Merging
+
+Main has moved on since 58b8a22 (now b04725f) and has rebaked its grids. `git merge-tree` shows:
+
+- The code merges cleanly, including `heightCapture.ts`, `dart.ts`, `dressing/plan.ts` and `population.ts`.
+- The grids conflict: `collision-harbour.i16z`, `collision-town.i16z` and `collision.json`.
+
+To resolve: take either side's grids, then `npm run build && npm run bake:collision && npm run build`. Then run
+`npm test`, because the wind reads the roofs and the scripted flights may shift again. Re-check the 'Moved flights'
+list above.
+
 ## For the owner to decide
 
 - **Load time.** The finer bake adds 0.9 MB and about 3 s to the load on this machine. The 2 m-only areas could go
