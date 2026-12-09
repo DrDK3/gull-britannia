@@ -393,12 +393,15 @@ void main() {
     float age = clamp(astern / wakeL, 0.0, 1.0);
     float armW = 0.5 + 0.12 * wb.z + 0.035 * max(astern, 0.0);
     float arm = exp(-pow((across - 0.354 * max(astern, 0.0) - 0.5 * wb.z) / armW, 2.0)) * smoothstep(-wb.y * 0.6, 0.0, astern + wb.y * 0.4);
-    float washW = 0.55 * wb.z + 0.14 * max(astern, 0.0);
-    float wash = exp(-pow(across / washW, 2.0)) * behind;
+    // Gull Britannia (lead, review S-9): the wash is narrower than she is and torn into lines along her track. As a
+    // smooth fan widening to 30 m behind the Higher Ferry it read as a beam of light on the water.
+    float washW = 0.38 * wb.z + 0.07 * max(astern, 0.0);
+    float washLines = smoothstep(0.32, 0.7, noise(vec2(across * 1.1 + float(i) * 7.3, astern * 0.13)) * 0.65 + noise(vec2(across * 2.9 + 3.1, astern * 0.33 + float(i))) * 0.35);
+    float wash = exp(-pow(across / washW, 2.0)) * behind * (0.2 + 0.8 * washLines);
     // Round the hull: an ellipse a little larger than her, white at the bow and along her sides.
     float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
     float hull = smoothstep(0.75, 1.0, hullR) * (1.0 - smoothstep(1.0, 1.45, hullR)) * smoothstep(-0.6 * wb.y, 0.3 * wb.y, fore);
-    wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.35, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
+    wakeFoam += spd * (wash * (1.0 - smoothstep(0.0, 0.28, age)) * 0.9 + arm * 0.4 * (1.0 - smoothstep(0.0, 0.5, age)) + hull * 0.7);
     // Round 2: the calm lane lasts about 90 m at most, so it never reads as a ruled line down the river.
     wakeCalm += spd * (1.0 - smoothstep(0.0, min(wakeL, 60.0), astern)) * (wash * 0.85 + arm * 0.35) * smoothstep(0.3, 0.75, noise(vec2(astern * 0.09, float(i) + across * 0.08)));
   }
@@ -500,6 +503,10 @@ void main() {
     // below it (slope spreads for the eye, E).
     float soft = 0.006 + 0.1 * rough;
     float spreadUp = 0.012 + 0.7 * rough + 1.1 * lostSlope;
+    // Gull Britannia (lead, review S-9): in a breeze the hill's image has no edge. It thins out towards the eye over
+    // about as much again as its own height, so no line is drawn across the river where the image ends (from 20 m
+    // up it read as a curved dark wall off Kingswear). In light airs the mirror keeps its crisper edge.
+    spreadUp += smoothstep(1.5, 7.0, uWindSpeed) * (0.05 + 0.9 * skyTan);
     float land = (1.0 - smoothstep(skyTan - soft, skyTan + spreadUp, tanEl)) * smoothstep(0.004, 0.02, sk.r);
     float shoreD = sk.b * sk.b * ${SKYLINE_DIST_MAX.toFixed(1)};
     vec3 lc = mix(uLandWood, uLandTown, sk.g);
@@ -510,21 +517,39 @@ void main() {
     // Gull Britannia (agent water2): the near shore (row 1): a basin's own quay, the wall beside a swimming gull. Water
     // nearer than it mirrors it: the reflected ray, seen from the camera mirrored below the water, meets it below its top
     // when tanEl < (height + camera's height) / distance. A wet, dark foot at the waterline, the face above it lighter.
-    vec4 sn = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.75));
-    if (sn.a > 0.5) {
-      float nearD = max(sn.b * sn.b * ${SKYLINE_NEAR_DIST_MAX.toFixed(1)}, 1.0);
-      float dp = length(vPlanar - cameraPosition.xz);
-      if (dp < nearD) {
-        float camH = max(cameraPosition.y, 0.05);
-        float footTan = camH / nearD;
-        float topTan = (sn.r * ${SKYLINE_NEAR_H_MAX.toFixed(1)} + camH) / nearD;
-        float spreadN = 0.01 + 0.25 * rough + 0.9 * lostSlope;
-        float landN = (1.0 - smoothstep(topTan - soft, topTan + spreadN, tanEl)) * smoothstep(0.0, 1.5, nearD - dp);
+    // Gull Britannia (lead, review S-9): read as the two directions either side, each with its own distance and height,
+    // and their two images cross-faded; never one image at a distance blended between them. Where one direction met a
+    // wharf at 90 m and the next the far bank at 300 m, the blended distance swept a hard curved edge across the open
+    // river, and the image began at a ruled line by compass ("a curved dark wall", from 20 m up off Kingswear). An
+    // image also thins out for a shore over 60 m off (gone by 160 m: the far shore's row does that work), and where
+    // it ends in open water it ends softly; at the wall itself it holds right up to the stone, since the distance is
+    // read a step or so long and stored coarsely, and a fade short of it left the wall's foot mirroring the pale sky.
+    float dp = length(vPlanar - cameraPosition.xz);
+    float camHn = max(cameraPosition.y, 0.05);
+    float xk = az * ${SKYLINE_N.toFixed(1)};
+    float k0 = floor(xk);
+    float fk = xk - k0;
+    float openW = smoothstep(3.0, 15.0, inWater);
+    float spreadN = 0.01 + 0.25 * rough + 0.9 * lostSlope;
+    vec3 accC = vec3(0.0);
+    float accW = 0.0;
+    for (int q = 0; q < 2; q++) {
+      vec4 sn = texture2D(uSkyline, vec2((k0 + float(q) + 0.5) * ${(1 / SKYLINE_N).toFixed(6)}, 0.75));
+      if (sn.a > 0.5) {
+        float nearD = max(sn.b * sn.b * ${SKYLINE_NEAR_DIST_MAX.toFixed(1)}, 1.0);
+        float wq = (q == 0 ? 1.0 - fk : fk) * (1.0 - smoothstep(60.0, 160.0, nearD));
+        float within = 1.0 - smoothstep(nearD - mix(-0.3, 0.15 * nearD, openW), nearD + 1.5, dp);
+        float footTan = camHn / nearD;
+        float topTan = (sn.r * ${SKYLINE_NEAR_H_MAX.toFixed(1)} + camHn) / nearD;
+        float landN = (1.0 - smoothstep(topTan - soft, topTan + spreadN, tanEl)) * within * wq;
         vec3 ln = mix(uLandWood * 1.3, uLandTown * 1.35, sn.g);
+        // A wet, dark foot at the waterline, the face above it lighter.
         ln *= mix(0.4, 1.0, smoothstep(footTan, footTan + 0.3 * (topTan - footTan) + 0.01, tanEl));
-        skyCol = mix(skyCol, ln, landN);
+        accC += ln * landN;
+        accW += landN;
       }
     }
+    skyCol = mix(skyCol, accC / max(accW, 1e-4), min(accW, 1.0));
     if (uNight > 0.01 && sk.g > 0.05) {
       // The waterfront's windows and lamps, from the water's edge to about 14 m up, seen from the mirrored camera.
       float camH = max(cameraPosition.y, 0.5);
@@ -582,11 +607,15 @@ void main() {
   // glancing view; the shallows' greener water over it.
   if (onBed) {
     float path = max(depthHere, 0.0) * (1.0 + 2.0 * (1.0 - facing));
-    float seeBed = exp(-path / 2.0);
+    // Gull Britannia (lead, review S-9): at a glancing view the surface hides the bed however shallow the water: a
+    // gull swimming by a quay wall saw the bed under the wall's foot as a glowing pale band. From the air it shows
+    // as before.
+    float seeDown = smoothstep(0.1, 0.5, facing);
+    float seeBed = exp(-path / 2.0) * seeDown;
     // Round 2: olive to khaki over the bed in the first few metres of depth and along the shore, clearing to the
     // river's own dark green further out (it was a bright turquoise there on Balanced).
     float shallowK = max(1.0 - smoothstep(0.5, 4.0, depthHere), 0.7 * (1.0 - smoothstep(3.0, 30.0, inWater)));
-    body = mix(body, uShallowBank * uLight, shallowK * 0.65);
+    body = mix(body, uShallowBank * uLight, shallowK * 0.65 * (0.35 + 0.65 * seeDown));
     // Gull Britannia (agent water): the bed is not one colour: grey-brown mud, paler sand and shell in patches and
     // bars, dark weed in the shallows (sizes and colours for the eye).
     float bn = noise(vPlanar * 0.07) * 0.6 + noise(vPlanar * 0.29 + 5.3) * 0.4;
@@ -713,11 +742,16 @@ void main() {
   float edgeLine = max(atWall, atBeach);
   float lapN = noise(vPlanar * 0.8 + vec2(lapT * 0.25, -lapT * 0.18)) * 0.7 + 0.3 * (0.5 + 0.5 * sin(lapT * 0.8 + dot(vPlanar, vec2(0.13, 0.19))));
   // Round 2: thinner and more broken, so it reads as scum at the edge, not a white fringe.
-  foam = max(foam, edgeLine * smoothstep(0.45, 0.8, lapN) * (0.22 + 0.18 * near));
+  // Gull Britannia (lead, review S-9): and broken finer still, in flecks a foot or two long, fainter where the eye
+  // is low: along a wall seen from the water the flecks stack up, and a patch some metres long read as a glowing
+  // white band at the wall's foot. The wall meets the water with a thin dark line (its wet foot and its shade).
+  float fleck = smoothstep(0.5, 0.85, noise(vPlanar * 3.1 + vec2(lapT * 0.2, lapT * 0.15)) * 0.6 + lapN * 0.4);
+  foam = max(foam, edgeLine * smoothstep(0.45, 0.8, lapN) * fleck * (0.22 + 0.18 * near) * (0.3 + 0.7 * smoothstep(0.08, 0.4, facing)));
   col *= 1.0 - 0.22 * (1.0 - smoothstep(0.5, 5.0, inWater));
+  col *= 1.0 - 0.3 * (1.0 - smoothstep(0.1, 0.7, inWater));
   // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
   float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
-  foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.55, 1.0, churn));
+  foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.4, 1.0, churn));
   foam = max(foam, tideMark * 0.3 * churn);
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.1 * min(wakeCalm, 1.0) * fres);

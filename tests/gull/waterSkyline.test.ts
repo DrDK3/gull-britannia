@@ -22,9 +22,22 @@ describe('the skyline the water mirrors', () => {
     // 100 m of hill whose top is 600 m off: a tangent of about 0.17.
     expect(east.tan).toBeGreaterThan(0.12);
     expect(east.tan).toBeLessThan(0.24);
-    // Up and down the river, open water: nothing to mirror.
-    expect(texel(d, 0).tan).toBe(0);
-    expect(texel(d, 180).tan).toBe(0);
+    // Up and down the river, open water: next to nothing to mirror (the row is smoothed along the compass, so the
+    // banks seen a few degrees off the river's line leave a sliver at the horizon, under a degree).
+    expect(texel(d, 0).tan).toBeLessThan(0.015);
+    expect(texel(d, 180).tan).toBeLessThan(0.015);
+  });
+
+  it('has no step along the compass in the far shore: a hill that ends does so over several directions', () => {
+    // A headland to the east only between north-east and south-east; open sea either side of it.
+    const ground = (e: number, n: number): number => (e > 300 && Math.abs(n) < e ? 80 : -5);
+    const d = waterSkyline(0, 0, 0, ground);
+    let step = 0;
+    for (let k = 0; k < SKYLINE_N; k++) step = Math.max(step, Math.abs(d[k * 4]! - d[((k + 1) % SKYLINE_N) * 4]!));
+    const peak = Math.max(...Array.from({ length: SKYLINE_N }, (_, k) => d[k * 4]!));
+    expect(peak).toBeGreaterThan(60);
+    // Unsmoothed, the headland's end is one step of its whole height; smoothed, no step is over about a third of it.
+    expect(step).toBeLessThan(peak * 0.4);
   });
 
   it('ignores the land under the camera and reads the far shore beyond the water', () => {

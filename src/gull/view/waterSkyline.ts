@@ -131,7 +131,26 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
     out[i + 2] = Math.round(Math.sqrt(Math.min(1, shoreD / SKYLINE_DIST_MAX)) * 255);
     out[i + 3] = 0;
   }
+  softenFarRow(out);
   return out;
+}
+
+/**
+ * The far shore's row, smoothed along the compass (weights 1 2 3 2 1 over five directions, about ±11°). A rippled river
+ * does not mirror a skyline's steps: where a hill ended at the river's mouth, or a wood gave way to the town, the one
+ * direction's change drew a straight-edged band down the water (review S-9: "a curved dark wall", "pale vertical
+ * bands"). The near shore's row is left as it is: a quay wall beside a swimming gull does end where it ends.
+ */
+function softenFarRow(out: Uint8Array): void {
+  const W = [1, 2, 3, 2, 1];
+  const src = out.slice(0, SKYLINE_N * 4);
+  for (let k = 0; k < SKYLINE_N; k++) {
+    for (let c = 0; c < 3; c++) {
+      let sum = 0;
+      for (let d = -2; d <= 2; d++) sum += W[d + 2]! * src[((k + d + SKYLINE_N) % SKYLINE_N) * 4 + c]!;
+      out[k * 4 + c] = Math.round(sum / 9);
+    }
+  }
 }
 
 /**
