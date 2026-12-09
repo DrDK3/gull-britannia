@@ -3,6 +3,7 @@ import type { GullGame, PadListener } from '../app/game';
 import { actionGroups, SLOTS, type Device } from '../app/input';
 import { ListenGuard, type ListenOutcome } from '../app/padMenu';
 import { ACTIONS, type ActionId, type ActionInfo } from '../game/actions';
+import { Sign } from './Sign';
 
 const TABLE: Record<string, ActionInfo> = ACTIONS;
 /** Keys a player cannot take from an action: Escape always pauses. */
@@ -153,7 +154,11 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
           </b>
         ) : note ? (
           <span className={note.bad ? 'gb-remap-warn' : ''}>
-            {note.bad && <span aria-hidden="true">⚠ </span>}
+            {note.bad && (
+              <>
+                <Sign id="warn" />{' '}
+              </>
+            )}
             {note.text}
           </span>
         ) : (
@@ -196,7 +201,7 @@ export function Remap({ game, rev }: { game: GullGame; rev: number }) {
                     {clashes.length > 0 && (
                       <span className="gb-remap-warn">
                         {' '}
-                        <span aria-hidden="true">⚠</span> shares a key with {clashes.map((a) => TABLE[a]!.verb).join(', ')}
+                        <Sign id="warn" /> shares a key with {clashes.map((a) => TABLE[a]!.verb).join(', ')}
                       </span>
                     )}
                   </th>

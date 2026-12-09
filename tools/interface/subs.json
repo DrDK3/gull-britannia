@@ -1,0 +1,49 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation(\"m1\"); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 6000
+ },
+ {
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; g.mission.skipTutorial?.(); S.run(30); g.setCamera('chase'); return JSON.stringify(g.state.hud.lessons ?? null); })()"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const hh = Math.max(w.groundAt(-262, 300), w.waterLevel) + 9; m.gull.spawn({ e: -262, n: 300, h: hh }, 3.141592653589793, -0.45); m.gull.setMode(1); m.gull.airSpeed = 11; m.gull.flyDir = { e: Math.sin(3.141592653589793), n: Math.cos(3.141592653589793), h: 0 }; m.gull.vel = { e: 11 * Math.sin(3.141592653589793), n: 11 * Math.cos(3.141592653589793), h: 0 }; g.setCamera('chase'); S.run(2); return +hh.toFixed(1); })()"
+ },
+ {
+  "eval": "(S.g.updateSettings({ subtitleSize: 1.75, subtitleBg: \"plate\" }), 1)"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.messages.hold = false; g.mission.say(\"Mother\", \"You’ve taken the sugar. He won’t drink it without, and has gone to say so. Tradecraft, of a sort.\"); S.run(3); g.messages.hold = true; return 1; })()",
+  "wait": 4000,
+  "shot": "i18_sub_plate"
+ },
+ {
+  "eval": "(S.g.updateSettings({ subtitleSize: 1.75, subtitleBg: \"opaque\" }), 1)"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.messages.hold = false; g.mission.say(\"Mother\", \"You’ve taken the sugar. He won’t drink it without, and has gone to say so. Tradecraft, of a sort.\"); S.run(3); g.messages.hold = true; return 1; })()",
+  "wait": 4000,
+  "shot": "i18_sub_opaque"
+ },
+ {
+  "eval": "(S.g.updateSettings({ subtitleSize: 1.75, subtitleBg: \"paper\" }), 1)"
+ },
+ {
+  "eval": "(() => { const g = S.g; g.messages.hold = false; g.mission.say(\"Mother\", \"You’ve taken the sugar. He won’t drink it without, and has gone to say so. Tradecraft, of a sort.\"); S.run(3); g.messages.hold = true; return 1; })()",
+  "wait": 4000,
+  "shot": "i18_sub_paper"
+ },
+ {
+  "eval": "(S.g.updateSettings({ subtitleSize: 1, subtitleBg: \"plate\" }), 1)"
+ }
+]

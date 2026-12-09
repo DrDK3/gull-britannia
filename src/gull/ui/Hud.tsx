@@ -3,17 +3,19 @@ import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
 import { Keys } from './keys';
+import { Sign, type SignId } from './Sign';
 
 const TONE_CLASS: Record<string, string> = { good: 'gb-good', food: 'gb-food', warn: 'gb-warn', bad: 'gb-bad', info: 'gb-info' };
-/** Each tone has a sign as well as a colour. */
-const TONE_SIGN: Record<string, string> = { good: '✓', food: '+', warn: '?', bad: '!', info: '·' };
+/** Each tone has a sign as well as a colour (the tick is drawn: see Sign.tsx; the rest are in the typewriter). */
+const TONE_SIGN: Record<string, string> = { food: '+', warn: '?', bad: '!', info: '·' };
+const toneSign = (tone: string) => (tone === 'good' ? <Sign id="tick" /> : <span aria-hidden="true">{TONE_SIGN[tone]}</span>);
 
 /** "Just a gull" and the three steps away from it: a shape and a tone for each, beside the words. */
-const CONSPICUOUS: Record<string, { sign: string; tone: string }> = {
-  'just a gull': { sign: '○', tone: 'good' },
-  odd: { sign: '◇', tone: 'info' },
-  conspicuous: { sign: '△', tone: 'warn' },
-  'very conspicuous': { sign: '▲', tone: 'bad' },
+const CONSPICUOUS: Record<string, { sign: SignId; tone: string }> = {
+  'just a gull': { sign: 'ring', tone: 'good' },
+  odd: { sign: 'diamond', tone: 'info' },
+  conspicuous: { sign: 'triangle', tone: 'warn' },
+  'very conspicuous': { sign: 'triangle-solid', tone: 'bad' },
 };
 /** The alert ladder's rungs above calm: a sign and a tone for each. */
 const RUNGS = [
@@ -43,7 +45,11 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
       </span>
       <span className="gb-wind-text">
         <span>
-          Wind <b>{kn}</b> kn · {word}
+          {/* Two groups, each kept whole, so that a narrow window breaks the line between them. */}
+          <span className="gb-nw">
+            <span className="gb-label">Wind</span> <b>{kn}</b> kn
+          </span>{' '}
+          <span className="gb-nw">· {word}</span>
         </span>
         <span className="gb-wind-side">{side}</span>
         {gust && (
@@ -133,9 +139,11 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && (
-            <div className="gb-plate gb-status gb-arrive" data-hud="status">
+            <div className="gb-plate gb-ruled gb-status gb-arrive" data-hud="status">
               <div className="gb-beakrow">
-                <span className="gb-beak">{h.beak ? `Beak: ${h.beak}` : 'Beak: empty'}</span>
+                <span className="gb-beak gb-nw">
+                  <span className="gb-label">Beak:</span> {h.beak || 'empty'}
+                </span>
                 <span className="gb-payload" role="img" aria-label={`Payload ${h.payload} of ${h.maxPayload}`}>
                   {Array.from({ length: h.maxPayload }, (_, i) => (
                     <i key={i} className={i < h.payload ? 'on' : ''} />
@@ -144,16 +152,21 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               </div>
               {/* How the gull looks to whoever thinks worst of it: the level, and the reason when there is one. */}
               <div className={`gb-chip ${TONE_CLASS[look.tone]}`} data-level={h.conspicuous.level}>
-                <span aria-hidden="true">{look.sign}</span> {h.conspicuous.level.toUpperCase()}
+                <Sign id={look.sign} /> {h.conspicuous.level.toUpperCase()}
                 {h.conspicuous.reason !== h.conspicuous.level && <span className="gb-reason">: {h.conspicuous.reason}</span>}
               </div>
               <div className="gb-readout">
-                Height <b>{Math.round(h.height)}</b> m · <b>{Math.round(h.speedKmh)}</b> km/h
+                <span className="gb-nw">
+                  <span className="gb-label">Height</span> <b>{Math.round(h.height)}</b> m
+                </span>{' '}
+                <span className="gb-nw">
+                  · <b>{Math.round(h.speedKmh)}</b> km/h
+                </span>
               </div>
               {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
               {h.place && (
                 <div className="gb-place" data-place={h.place.id}>
-                  <span aria-hidden="true">⌖</span> <b>{h.place.name}</b>
+                  <Sign id="target" /> <b>{h.place.name}</b>
                   {h.place.town && <span className="gb-place-town"> · {h.place.town}</span>}
                 </div>
               )}
@@ -168,13 +181,12 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
         </div>
         <div className="gb-col-mid">
           {((h.deadline && !quiet) || rung || h.cue) && (
-            <div className="gb-plate gb-watch gb-arrive" data-hud="watch">
+            <div className="gb-plate gb-ruled gb-watch gb-arrive" data-hud="watch">
               {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
                   and the words carry it as well as the colour. */}
               {h.cue && (
                 <div className={`gb-cue ${h.cue.live ? 'gb-good gb-cue-live' : ''}`} data-live={h.cue.live}>
-                  <span aria-hidden="true">{h.cue.live ? '▶ ' : '○ '}</span>
-                  {h.cue.text}
+                  <Sign id={h.cue.live ? 'play' : 'ring'} /> {h.cue.text}
                 </div>
               )}
               {h.deadline && !quiet && (
@@ -199,17 +211,17 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {m.stamp && (
             <div className={`gb-plate gb-stamp-hud ${TONE_CLASS[m.stamp.tone] ?? ''}`} key={m.stamp.id} data-hud="stamp" data-kind={m.stamp.kind} role="alert">
-              <span aria-hidden="true">{TONE_SIGN[m.stamp.tone]}</span> {m.stamp.text}
+              {toneSign(m.stamp.tone)} {m.stamp.text}
             </div>
           )}
         </div>
         <div className="gb-col-right">
           {st.objectives.length > 0 && showOrders && (
-            <div className="gb-plate gb-orders gb-arrive" data-hud="orders">
+            <div className="gb-plate gb-ruled gb-orders gb-arrive" data-hud="orders">
               <div className="gb-orders-title">{st.operationTitle}</div>
               {m.order && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
-                  <span aria-hidden="true">{m.order.change === 'done' ? '✓' : m.order.change === 'failed' ? '✗' : '▸'}</span> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
+                  <Sign id={m.order.change === 'done' ? 'tick' : m.order.change === 'failed' ? 'cross' : 'pointer'} /> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
                   <Keys text={m.order.text} label={label} />
                 </div>
               )}
@@ -228,7 +240,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
           {m.feed.map((t) => (
             <div key={t.id} className={`gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud="toast">
-              <span aria-hidden="true">{TONE_SIGN[t.tone]}</span> <Keys text={t.text} label={label} />
+              {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
+              {t.text.startsWith('+') ? null : <>{toneSign(t.tone)} </>}
+              <Keys text={t.text} label={label} />
               {t.count > 1 && ` ×${t.count}`}
             </div>
           ))}
@@ -298,7 +312,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                 )}
                 {o.watching !== undefined && (
                   <div className={`gb-window ${o.watching ? 'gb-warn' : 'gb-good'}`}>
-                    <span aria-hidden="true">{o.watching ? '●' : '○'}</span> {o.watching ? 'Watching' : 'Looking away'} · {Math.ceil(o.windowLeft ?? 0)} s
+                    <Sign id={o.watching ? 'dot' : 'ring'} /> {o.watching ? 'Watching' : 'Looking away'} · {Math.ceil(o.windowLeft ?? 0)} s
                   </div>
                 )}
                 {o.telling && <div className="gb-tell">About to turn: “{o.telling}”</div>}

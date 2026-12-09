@@ -13,7 +13,7 @@ import { disposeObject, shared, sharedAll } from '../../render/dispose';
 import { Cast, capTop, lookFor, type Figure, type FigureLook, type FigurePose } from './figures';
 import { GullFlock, PLAYER_BILL, type GullAnim } from './gullModel';
 import { AllyState, type Marcher } from '../game/parade';
-import { M2, type WingMark } from '../game/m2';
+import { M2, paradeE, type WingMark } from '../game/m2';
 import { STAND } from '../game/ambient';
 import { Mesher, PropShop, buildArtItem, buildArtProp, buildCrate, lampGlassMaterial, propTexts } from './props';
 import { MudFlat } from './mud';
@@ -1534,13 +1534,13 @@ export class MissionView {
 function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): void {
   const WHITE = 0xf2efe6;
   const RED = 0xb3261e;
-  const half = 3.3;
-  const e0 = M2.paradeE;
-  const at = (e: number, n: number) => [e, ground(e, n), -n] as const;
+  // The carriageway is 3 m each side of the column's line (the road's crown: paradeE), and bears with it.
+  const half = 3.1;
+  const at = (x: number, n: number) => [paradeE(n) + x, ground(paradeE(n) + x, n), -n] as const;
   // Kerb stones, a little apart, along each side.
   for (const side of [-1, 1]) {
     for (let n = M2.zoneSouth + 0.5; n < M2.zoneNorth; n += 1.25) {
-      const [x, y, z] = at(e0 + side * half, n);
+      const [x, y, z] = at(side * half, n);
       m.box(WHITE, 0.32, 0.16, 0.9, x, y + 0.08, z);
     }
   }
@@ -1551,12 +1551,12 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
   const PENNANTS = 13;
   for (const n of [M2.zoneSouth, M2.zoneNorth]) {
     for (let k = -3; k <= 3; k++) {
-      const [x, y, z] = at(e0 + k * 0.95, n);
-      m.box(WHITE, 0.95, 0.04, 0.6, x, y + 0.02, z);
+      const [x, y, z] = at(k * 0.87, n);
+      m.box(WHITE, 0.87, 0.04, 0.6, x, y + 0.02, z);
     }
     const tops: [number, number][] = [];
     for (const side of [-1, 1]) {
-      const [x, y, z] = at(e0 + side * (half + 0.45), n);
+      const [x, y, z] = at(side * (half + 0.45), n);
       m.post(WHITE, 0.07, 0.07, y, y + POST_M, x, z);
       m.box(RED, 0.03, 0.5, 0.8, x, y + POST_M - 0.3, z + (n === M2.zoneSouth ? -0.42 : 0.42));
       tops.push([x, y + POST_M - 0.7]);

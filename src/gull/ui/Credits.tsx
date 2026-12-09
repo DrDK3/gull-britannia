@@ -24,6 +24,7 @@ export function Credits() {
         <li>Terrain © Environment Agency copyright and/or database right 2015. All rights reserved. Open Government Licence v3.0, via Tilezen terrain tiles.</li>
         <li>Contains modified Copernicus Sentinel data 2025.</li>
         <li>Mother’s handwriting: Cedarville Cursive by Kimberly Geswein, © 2010, SIL Open Font License 1.1.</li>
+        <li>The typewriter: Courier Prime by Alan Dague-Greene for Quote-Unquote Apps, © 2015 The Courier Prime Project Authors, SIL Open Font License 1.1.</li>
       </ul>
       <p className="gb-fine">Built with three.js, React and Vite. Sources, and what was changed for 1967, are in SOURCES.md in the repository.</p>
       <Privacy />

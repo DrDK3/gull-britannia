@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
-import { BAND_FALTER, M2, Mission2, RANKS } from '../../src/gull/game/m2';
+import { BAND_FALTER, M2, Mission2, RANKS, paradeE } from '../../src/gull/game/m2';
 import { Marcher } from '../../src/gull/game/parade';
 import { v3 } from '../../src/gull/game/world';
 import { ParadeDressing } from '../../src/gull/view/paradeDressing';
@@ -32,7 +32,7 @@ describe('File 2: the garrison on parade', () => {
     expect(m.marchers.length + m.band.length + m.ranks.length).toBe(41);
     // Nobody of them on the column's road, the stand or a perch.
     for (const p of [...m.band, ...m.ranks]) {
-      expect(Math.abs(p.pos.e - M2.paradeE), p.id).toBeGreaterThan(3.2);
+      expect(Math.abs(p.pos.e - paradeE(p.pos.n)), p.id).toBeGreaterThan(3.2);
       expect(p.pos.e > M2.stand.e - M2.stand.w / 2 - 0.4 && Math.abs(p.pos.n - M2.stand.n) < M2.stand.l / 2 + 0.5, p.id).toBe(false);
       for (const q of m.perches) expect(Math.hypot(q.pos.e - p.pos.e, q.pos.n - p.pos.n), `${p.id} on ${q.id}`).toBeGreaterThan(1.5);
     }

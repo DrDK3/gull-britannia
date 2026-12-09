@@ -28,6 +28,18 @@ const MIN_PACE = 0.6;
 
 export const CHAOS_LINES = ['My eyes!', 'Medic!', 'It’s in my HAT!', 'Air raid!', 'Not the greatcoat!', 'Mama!', 'Gulls! GULLS!', 'Which way is front?!'];
 
+/**
+ * Where the men may run when a formation breaks: metres north, and metres east. With `lineE` the bounds east and west
+ * are measured from that line at each `n` (File 2: the road bears a little east going north, and the area with it).
+ */
+export interface ChaosArea {
+  eMin: number;
+  eMax: number;
+  nMin: number;
+  nMax: number;
+  lineE?: (n: number) => number;
+}
+
 export class Marcher {
   state: MarchStateId = MarchState.March;
   pos: V3;
@@ -75,7 +87,7 @@ export class Marcher {
     if (this.state === MarchState.March && this.rng.next() < 0.6) this.say(this.rng.pick(['Ugh!', 'Eyes front…', 'Steady…', 'Not now…']), 1.6);
   }
 
-  startChaos(centre: V3, area: { eMin: number; eMax: number; nMin: number; nMax: number }): void {
+  startChaos(centre: V3, area: ChaosArea): void {
     this.state = MarchState.Chaos;
     this.chaosTimer = this.rng.range(0, 0.6);
     this.pickChaos(centre, 9, area);
@@ -83,9 +95,12 @@ export class Marcher {
     if (this.rng.next() < 0.5) this.capOff = true;
   }
 
-  private pickChaos(c: V3, r: number, area: { eMin: number; eMax: number; nMin: number; nMax: number }): void {
-    const e = Math.max(area.eMin, Math.min(area.eMax, c.e + this.rng.range(-r, r)));
+  private pickChaos(c: V3, r: number, area: ChaosArea): void {
+    // (Drawn east first, then north, as always; the bounds east and west are taken where the man will be.)
+    const de = this.rng.range(-r, r);
     const n = Math.max(area.nMin, Math.min(area.nMax, c.n + this.rng.range(-r, r)));
+    const line = area.lineE ? area.lineE(n) : 0;
+    const e = Math.max(line + area.eMin, Math.min(line + area.eMax, c.e + de));
     this.chaosTarget = v3(e, n, 0);
   }
 
@@ -94,7 +109,7 @@ export class Marcher {
     this.reformT = 0;
   }
 
-  update(dt: number, area: { eMin: number; eMax: number; nMin: number; nMax: number }): void {
+  update(dt: number, area: ChaosArea): void {
     this.t += dt;
     if (this.speech) {
       this.speech.t -= dt;

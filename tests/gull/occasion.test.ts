@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { fixedDeckAt, ferryQueues, floatingDeckAt, standingSpots, walkKeepOut } from '../../src/render/dart';
 import { planDressing } from '../../src/render/dressing/plan';
-import { M2, RANKS } from '../../src/gull/game/m2';
-import { BUSY, COLUMN_LANE, LOOK, OCCASION_M2, inAreas, missionGround } from '../../src/render/period/crowd';
+import { M2, RANKS, paradeE } from '../../src/gull/game/m2';
+import { BUSY, COLUMN_LANE, LOOK, OCCASION_M2, inAreas, laneE, missionGround } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
 import { realTownData } from '../fabric/realData';
@@ -124,13 +124,13 @@ describe('File 2’s occasion: the town behind the rope', () => {
   });
 
   it('keeps the column’s lane and the band clear: nobody, no mast and no rope where the men march or play', () => {
-    // The lane is the game's: three files 1.6 m apart about M2.paradeE, the length of the beat.
+    // The lane is the game's: three files 1.6 m apart about the crown of the road (paradeE), the length of the beat.
     const L = COLUMN_LANE;
-    expect(L.west).toBeCloseTo(M2.paradeE - 1.6, 6);
-    expect(L.east).toBeCloseTo(M2.paradeE + 1.6, 6);
+    for (let n = 250; n <= 360; n += 5) expect(laneE(n), `the lane's middle at ${n}`).toBeCloseTo(paradeE(n), 6);
+    expect(L.half).toBe(1.6);
     expect(L.n0).toBeLessThanOrEqual(M2.routeSouth);
     expect(L.n1).toBeGreaterThanOrEqual(M2.routeNorth);
-    const inLane = (e: number, n: number, room: number) => n > L.n0 && n < L.n1 && e > L.west - room && e < L.east + room;
+    const inLane = (e: number, n: number, room: number) => n > L.n0 && n < L.n1 && Math.abs(e - laneE(n)) < L.half + room;
     for (const l of [life, low]) {
       l.setCleared(missionGround('m2', {}));
       l.setOccasion('m2');
@@ -150,8 +150,14 @@ describe('File 2’s occasion: the town behind the rope', () => {
       for (let k = 0; k <= 20; k++) expect(inLane(e0 + ((e1 - e0) * k) / 20, n0 + ((n1 - n0) * k) / 20, L.room - 0.01), `rope from ${n0}`).toBe(false);
     }
     // And when the formation breaks, the men run about between the ropes, not through the town or the companies.
-    for (let n = M2.chaosArea.nMin; n <= M2.chaosArea.nMax; n += 4) expect(M2.chaosArea.eMin, `at ${n}`).toBeGreaterThan(OCCASION_M2.kerbW(n) - 0.2 + 0.4);
-    for (const c of RANKS.companies) for (let i = 0; i < c.men; i++) expect(M2.chaosArea.eMax).toBeLessThan(RANKS.liningE(c.n0 + i * RANKS.interval) - 0.9);
+    // (The area's east and west are measured from the column's line.)
+    for (let n = M2.chaosArea.nMin; n <= M2.chaosArea.nMax; n += 4) expect(paradeE(n) + M2.chaosArea.eMin, `at ${n}`).toBeGreaterThan(OCCASION_M2.kerbW(n) - 0.2 + 0.4);
+    for (const c of RANKS.companies) {
+      for (let i = 0; i < c.men; i++) {
+        const n = c.n0 + i * RANKS.interval;
+        expect(paradeE(n) + M2.chaosArea.eMax, `company man at ${n}`).toBeLessThan(RANKS.liningE(n) - 0.9);
+      }
+    }
   });
 
   it('leaves nothing in the air on the lower preset: every cup, cone and ball has its holder', () => {

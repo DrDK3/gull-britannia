@@ -5,6 +5,7 @@ import { createMission } from '../../src/gull/game/operations';
 import { SENTRY_ROOF_W, buildDressing } from '../../src/render/dressing/build';
 import { DRY, ROOF_SLOGAN, Town, WALL_KINDS, ccwRing, clearOfFiles, deckchairRings, mayHaveShopfront, openings, planDressing, ringDistance, segDistance, wallWidth } from '../../src/render/dressing/plan';
 import { faceById } from '../../src/render/dressing/texts';
+import { inPlanting, onBed, planAvenueGardens } from '../../src/render/green/placeGreen';
 import { KEEP_CLEAR } from '../../src/render/period/street';
 import { realTownData } from '../fabric/realData';
 import { realTown } from '../gull/realtown';
@@ -142,6 +143,16 @@ describe('where the dressing stands (the real town)', () => {
       const off = Math.abs(((c.yaw - toBand + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
       expect(off).toBeLessThan(0.3);
     }
+  });
+
+  it('keeps the deckchairs out of the Gardens’ flower beds and clear of its palms', () => {
+    const at: [number, number] = [-305.8, 451.8];
+    const planting = planAvenueGardens(at);
+    const chairs = plan.pieces.filter((p) => p.kind === 'deckchair');
+    expect(chairs.length).toBeGreaterThanOrEqual(60);
+    for (const c of chairs) expect(inPlanting(planting, c.e, c.n, 0.45), `chair at (${c.e.toFixed(1)}, ${c.n.toFixed(1)})`).toBe(false);
+    // The rule bites: the same rings, unsifted, put chairs on beds (eight of them, before 9 December).
+    expect(deckchairRings(at, [7.5, 10, 12.5], 250, 560).filter((c) => planting.beds.some((b) => onBed(b, c.e, c.n))).length).toBeGreaterThan(4);
   });
 
   it('gives each sentry box a flat roof a gull can land on, clear of walls and of every file', () => {

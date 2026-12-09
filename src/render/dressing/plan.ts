@@ -1,5 +1,6 @@
 import { inShopStreets } from '../fabric/facade';
 import { hash01 } from '../fabric/streetFit';
+import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { WIN, landmarkFor } from '../landmarks';
 import { KEEP_CLEAR, type RoadLine } from '../period/street';
 import { notAShop } from './civic';
@@ -654,8 +655,11 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
     else miss('milk: no step', e, n);
   }
 
-  // Three rings, all the way round but for the bandstand's steps (south-west).
+  // Three rings, all the way round but for the bandstand's steps (south-west). Not in a flower bed, nor against a palm
+  // (the Gardens' planting, src/render/green/placeGreen.ts): the attendant would have words.
+  const planting = planAvenueGardens(bandstand);
   for (const c of deckchairRings(bandstand, [7.5, 10, 12.5], 250, 560)) {
+    if (inPlanting(planting, c.e, c.n, 0.5)) continue;
     if (town.inBuilding(c.e, c.n, 0.6) || town.onCarriageway(c.e, c.n, 0.6) || town.onPath(c.e, c.n, 0.4) || !town.dry(c.e, c.n) || !clearOfFiles(c.e, c.n, 2)) continue;
     pieces.push({ kind: 'deckchair', e: c.e, n: c.n, yaw: c.yaw, h: input.stand(c.e, c.n), v: c.v });
   }
