@@ -143,6 +143,9 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label className="gb-check">
               <input type="checkbox" checked={s.periodColour} onChange={(e) => set({ periodColour: e.target.checked })} /> Period colour (the look of 1967 colour film)
             </label>
+            <label className="gb-check">
+              <input type="checkbox" checked={s.surveyPin} onChange={(e) => set({ surveyPin: e.target.checked })} /> Survey pin: in free flight, show the way to the nearest station (off: find them yourself)
+            </label>
           </>
         )}
         {tab === 'sound' && (

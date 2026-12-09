@@ -52,6 +52,8 @@ export interface Settings {
   periodColour: boolean;
   /** Gull Britannia (agent closeup): the gull's own bill at the foot of the first-person view. */
   showBill: boolean;
+  /** handoff: (survey) Free flight's marker on the nearest survey station not yet fixed (game/survey.ts); off, find them. */
+  surveyPin: boolean;
 }
 
 /** The radio line's background: the HUD's dark plate, a fully opaque one, or paper (dark text on light). */
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   flight: DEFAULT_FLIGHT,
   periodColour: true,
   showBill: true,
+  surveyPin: true,
 };
 
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */

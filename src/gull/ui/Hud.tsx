@@ -238,6 +238,26 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               ))}
             </div>
           )}
+          {/* Free flight's survey (game/survey.ts): the count, and the nearest station not yet fixed while the pin is on. */}
+          {h.survey && (
+            <div className="gb-plate gb-ruled gb-orders gb-survey gb-arrive" data-hud="survey" data-survey={`${h.survey.fixed}/${h.survey.total}`}>
+              <div className="gb-orders-title">
+                Survey <b>{h.survey.fixed}</b> of {h.survey.total}
+              </div>
+              {h.survey.next ? (
+                <div className="gb-order">
+                  {h.survey.next}
+                  {h.survey.distance !== undefined && h.survey.distance > 8 && <span className="gb-distance"> · {Math.round(h.survey.distance)} m</span>}
+                </div>
+              ) : (
+                h.survey.fixed >= h.survey.total && (
+                  <div className="gb-order-note gb-order-done">
+                    <Sign id="tick" /> Form 27G complete
+                  </div>
+                )
+              )}
+            </div>
+          )}
           {m.feed.map((t) => (
             <div key={t.id} className={`gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud="toast">
               {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}

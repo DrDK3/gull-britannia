@@ -761,6 +761,68 @@ body,
 }
 
 /*
+ * Form 27G, the survey's logbook (Logbook.tsx), on Form 7G's paper: the stations by district, each with a drawn sign
+ * (a tick fixed, a ring not yet) as well as the words; Mother's line under each one fixed; her memoranda, typed, with
+ * her name in her hand. In the pause sheet the same body sits on the card's own paper.
+ */
+.gb-stations {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+
+.gb-stations li {
+  margin: 8px 0;
+}
+
+.gb-station-name {
+  display: block;
+}
+
+.gb-station-line {
+  display: block;
+  margin: 2px 0 0 1.3em;
+}
+
+.gb-station-open .gb-station-name {
+  color: var(--ink-soft);
+}
+
+.gb-station-fixed .gb-sign {
+  color: var(--p-good);
+}
+
+.gb-stamp-big {
+  margin-left: 10px;
+  font-size: 1.1rem;
+  transform: rotate(-4deg);
+}
+
+.gb-memo {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--stamp);
+  background: var(--paper-light);
+}
+
+.gb-memo p {
+  margin: 4px 0;
+}
+
+.gb-memo-head {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gb-memo .gb-hand {
+  margin-top: 6px;
+}
+
+.gb-form-survey .gb-stamp {
+  margin-right: 6px;
+}
+
+/*
  * Key caps: the label of an action's current binding, wherever text names an action, and the pad's buttons alike. A
  * typewriter key: square, ruled in the text's colour, heavier along the bottom. On paper it is lighter paper; in flight
  * it takes the accent (.gb-prompt) or the plate's ink.
