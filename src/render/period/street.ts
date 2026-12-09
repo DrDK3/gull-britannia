@@ -62,9 +62,11 @@ export const REST_MAX = 0.28;
  * (a kerb under one wheel) the vehicle is raised by the twist, so that no wheel is under the ground.
  *
  * Returns the height of the middle (m, the same datum as `ground`), the pitch (rad, nose up) and the roll (rad,
- * right side up) for a vehicle whose nose is to -z and whose right side is +x: Euler(pitch, -yaw, roll, 'YXZ').
+ * right side up) for a vehicle whose nose is to -z and whose right side is +x: Euler(pitch, -yaw, roll, 'YXZ'); and
+ * `off`, the most (m) that the ground under any wheel lies from that wheel as drawn. A large `off` is not a place to
+ * park: a wheel is over a quay's edge or up a wall (REST_OFF).
  */
-export function restOn(ground: (e: number, n: number) => number, e: number, n: number, yaw: number, halfBase: number, halfTrack = 0): { h: number; pitch: number; roll: number } {
+export function restOn(ground: (e: number, n: number) => number, e: number, n: number, yaw: number, halfBase: number, halfTrack = 0): { h: number; pitch: number; roll: number; off: number } {
   const fe = Math.sin(yaw);
   const fn = Math.cos(yaw);
   const at = (f: number, r: number) => ground(e + fe * f + fn * r, n + fn * f - fe * r);
@@ -72,19 +74,31 @@ export function restOn(ground: (e: number, n: number) => number, e: number, n: n
   if (halfTrack <= 0) {
     const front = at(halfBase, 0);
     const rear = at(-halfBase, 0);
-    return { h: (front + rear) / 2, pitch: clamp(Math.atan2(front - rear, 2 * halfBase)), roll: 0 };
+    const h = (front + rear) / 2;
+    const pitch = clamp(Math.atan2(front - rear, 2 * halfBase));
+    const rise = halfBase * Math.tan(pitch);
+    return { h, pitch, roll: 0, off: Math.max(Math.abs(front - h - rise), Math.abs(rear - h + rise)) };
   }
-  const fl = at(halfBase, -halfTrack);
-  const fr = at(halfBase, halfTrack);
-  const rl = at(-halfBase, -halfTrack);
-  const rr = at(-halfBase, halfTrack);
+  const wheels = [
+    { f: 1, r: -1, g: at(halfBase, -halfTrack) },
+    { f: 1, r: 1, g: at(halfBase, halfTrack) },
+    { f: -1, r: -1, g: at(-halfBase, -halfTrack) },
+    { f: -1, r: 1, g: at(-halfBase, halfTrack) },
+  ];
+  const [fl, fr, rl, rr] = wheels.map((w) => w.g) as [number, number, number, number];
   const twist = Math.abs(fl - fr - rl + rr) / 4;
-  return {
-    h: (fl + fr + rl + rr) / 4 + twist,
-    pitch: clamp(Math.atan2(fl + fr - rl - rr, 4 * halfBase)),
-    roll: clamp(Math.atan2(fr + rr - fl - rl, 4 * halfTrack)),
-  };
+  const h = (fl + fr + rl + rr) / 4 + twist;
+  const pitch = clamp(Math.atan2(fl + fr - rl - rr, 4 * halfBase));
+  const roll = clamp(Math.atan2(fr + rr - fl - rl, 4 * halfTrack));
+  const off = Math.max(...wheels.map((w) => Math.abs(w.g - (h + w.f * halfBase * Math.tan(pitch) + w.r * halfTrack * Math.tan(roll)))));
+  return { h, pitch, roll, off };
 }
+
+/**
+ * The most (m) the ground under a wheel may lie from the wheel as drawn (restOn's `off`) for a vehicle to be parked
+ * there: a kerb under one wheel is 0.06; a wheel over the Boat Float's wall is a metre and more.
+ */
+export const REST_OFF = 0.3;
 
 /** Where a vehicle's wheels are, near enough, from its length and width (m): half the wheelbase and half the track. */
 export const wheelsOf = (L: number, W: number, twoWheeled = false): { halfBase: number; halfTrack: number } => ({ halfBase: L * 0.3, halfTrack: twoWheeled ? 0 : Math.max(0, W / 2 - 0.19) });

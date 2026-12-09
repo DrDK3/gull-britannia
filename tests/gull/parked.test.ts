@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { REST_MAX, restOn, wheelsOf } from '../../src/render/period/street';
+import { REST_MAX, REST_OFF, restOn, wheelsOf } from '../../src/render/period/street';
 
 /**
  * A parked car rests on the road under its wheels (the owner, 9 December: "cars seem to have tyres embedded in
@@ -68,6 +68,20 @@ describe('a vehicle at rest on the street', () => {
     const wall = (_e: number, n: number) => (n > 0.5 ? 6 : 0);
     const rest = restOn(wall, 0, 0, 0, halfBase, halfTrack);
     expect(rest.pitch).toBeLessThanOrEqual(REST_MAX);
+  });
+
+  it('knows a place that is not one to park: a wheel over the quay\'s edge', () => {
+    // On a hill and with a kerb under a wheel, every wheel is where the road is.
+    const hill = (e: number, n: number) => 10 + 0.2 * n + 0.04 * e;
+    expect(restOn(hill, 3, 4, 0.4, halfBase, halfTrack).off).toBeLessThan(0.01);
+    const kerb = (e: number, n: number) => (e > 0.4 && n > 0.5 ? 0.12 : 0);
+    expect(restOn(kerb, 0, 0, 0, halfBase, halfTrack).off).toBeLessThan(0.1);
+    // The Boat Float's wall runs under the van: its back wheels are over the basin, 2.4 m down.
+    const quay = (_e: number, n: number) => (n < -0.6 ? 0.2 : 2.6);
+    expect(restOn(quay, 0, 0, 0, halfBase, halfTrack).off).toBeGreaterThan(REST_OFF);
+    // One wheel only over the edge.
+    const corner = (e: number, n: number) => (e > 0.3 && n < -0.6 ? 0.2 : 2.6);
+    expect(restOn(corner, 0, 0, 0, halfBase, halfTrack).off).toBeGreaterThan(REST_OFF);
   });
 
   it('a two-wheeler takes the pitch of the street and no roll', () => {

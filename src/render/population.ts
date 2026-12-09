@@ -7,7 +7,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -280,7 +280,7 @@ export class StreetLife {
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
-  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0 };
+  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0 };
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
   readonly roadsClosed: number = 0;
 
@@ -459,6 +459,12 @@ export class StreetLife {
       const info = VEHICLE[p.id];
       const w = wheelsOf(info.L, info.W, info.kind === 'small' || p.lean !== undefined);
       const rest = restOn(stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
+      // Not a place to park: a wheel over a quay's edge (a van stood half over the Boat Float). It keeps its place in
+      // the plan (the people's plan reads it, and the benches follow that), and is simply not drawn.
+      if (rest.off > REST_OFF) {
+        this.vehiclesFitted.offGround++;
+        continue;
+      }
       this.q.setFromEuler(new THREE.Euler(rest.pitch, -p.yaw, (p.lean ?? 0) + rest.roll, 'YXZ'));
       this.m.compose(this.v.set(p.e, rest.h + 0.02, -p.n), this.q, this.sc);
       this.fleet.set(i, this.m);
