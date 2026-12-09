@@ -396,7 +396,13 @@ void main() {
     // Gull Britannia (lead, review S-9): the wash is narrower than she is and torn into lines along her track. As a
     // smooth fan widening to 30 m behind the Higher Ferry it read as a beam of light on the water.
     float washW = 0.38 * wb.z + 0.07 * max(astern, 0.0);
-    float washLines = smoothstep(0.32, 0.7, noise(vec2(across * 1.1 + float(i) * 7.3, astern * 0.13)) * 0.65 + noise(vec2(across * 2.9 + 3.1, astern * 0.33 + float(i))) * 0.35);
+    // The streaks' own grid is bent by a slow swirl and broken by a finer mottle, so no patch has a straight side
+    // (stretched eight to one along the wake, the noise's cells showed as pale oblongs on a dark river).
+    vec2 swirl = 0.9 * vec2(noise(vPlanar * 0.31 + 4.0), noise(vPlanar * 0.31 + 15.0));
+    // The mottle is two turns of the noise at a metre or two, one grid turned against the other: finer than that, its
+    // grid points showed through as rows of pale dots on a dark river.
+    float mottle = 0.55 * noise(vec2(0.8 * vPlanar.x - 0.6 * vPlanar.y, 0.6 * vPlanar.x + 0.8 * vPlanar.y) * 0.47 + float(i) * 3.0) + 0.45 * noise(vPlanar.yx * 0.83 + 7.0);
+    float washLines = smoothstep(0.3, 0.75, noise(vec2(across * 0.9 + float(i) * 7.3, astern * 0.3) + swirl) * 0.55 + mottle * 0.45);
     float wash = exp(-pow(across / washW, 2.0)) * behind * (0.2 + 0.8 * washLines);
     // Round the hull: an ellipse a little larger than her, white at the bow and along her sides.
     float hullR = length(vec2((fore + 0.15 * wb.y) / (0.5 * wb.y + 1.2), across / (0.5 * wb.z + 0.9)));
@@ -751,7 +757,7 @@ void main() {
   col *= 1.0 - 0.3 * (1.0 - smoothstep(0.1, 0.7, inWater));
   // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
   float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
-  foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.4, 1.0, churn));
+  foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.4, 1.0, churn) * (1.0 - 0.45 * uNight));
   foam = max(foam, tideMark * 0.3 * churn);
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.1 * min(wakeCalm, 1.0) * fres);
