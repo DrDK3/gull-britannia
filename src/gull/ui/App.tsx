@@ -106,7 +106,7 @@ function Loading({ st }: { st: GameState }) {
         <div className="gb-loadbar" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(st.loaded * 100)}>
           <i style={{ width: `${Math.round(st.loaded * 100)}%` }} />
         </div>
-        <p className="gb-fine">The whole town is being laid out: about ten seconds. The bar moves in a few large steps.</p>
+        <p className="gb-fine">The whole town is being laid out: seconds on most computers, a minute or so on a slow one. The bar moves in a few large steps.</p>
       </div>
     </div>
   );
@@ -152,7 +152,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
       {view === 'menu' && (
-        // On a short, wide screen the files and the rest stand side by side (gull.css), so that all is in view.
+        // One column on the left of the screen, the town and a gull on the rest (gull.css, game.ts titleCamera).
         <div className="gb-menu-cols">
           <div className="gb-menu-files">
             <h2 className="gb-h">Operations</h2>
@@ -163,6 +163,9 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             )}
             {ops.map((o, i) => {
               const best = st.saved.best[o.id];
+              // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
+              // for a screen reader), so that every file and every button is in view at 960×540.
+              const next = i === ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
               const open = unlocked(i);
               // A locked file is one line, its title only: the reason is said once, above the first of them.
               const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
@@ -173,7 +176,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                       Finish the previous operation to open the next file.
                     </p>
                   )}
-                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} onClick={() => game.showBriefing(o.id)}>
+                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
                     <b>
                       File {OPERATIONS.indexOf(o) + 1}: {o.title}
                     </b>
@@ -197,17 +200,20 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             <button onClick={() => setView('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
-            <button onClick={() => setView('personnel')}>
+            <button className="gb-half-short" onClick={() => setView('personnel')}>
               <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
             </button>
-            <button onClick={() => setView('logbook')} data-logbook>
+            <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook>
               <b>Form 27G</b>{' '}
               <span className="gb-fine">
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
               </span>
             </button>
-            <button onClick={() => setView('controls')}>Controls</button>
+            <button className="gb-half" onClick={() => setView('controls')}>
+              Controls
+            </button>
             <button
+              className="gb-half"
               onClick={() => {
                 track('settings-opened', { file: 'title' });
                 setView('settings');
@@ -330,8 +336,9 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
 }
 
 /**
- * Before the operation starts, and after Esc in the pause menu: the scene, and one action to take control. The card
- * sits at the top of the screen, over the sky: the gull, lower down, is in plain view.
+ * Before the operation starts, and after Esc in the pause menu: the scene, and one action to take control. The slip
+ * sits at the top edge of the screen, over the sky, short (review 1210, S-1): the file and where and when, the first
+ * order, one row of buttons, and a line on how to steer. The gull and what the file is about are in plain view below.
  */
 function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -353,14 +360,22 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             <Keys text={order} label={game.label} />
           </div>
         )}
-        <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
-          {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
-        </button>
-        <div className="gb-ready-note">{st.captureRefused > 1 ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.' : `The mouse steers. ${game.input.label('pause', 'keys')} pauses. On a controller, press ${game.input.label('accept', 'pad')}.`}</div>
         <div className="gb-ready-row">
-          <button onClick={() => game.begin('keys')}>Keyboard only (arrow keys look)</button>
-          <button onClick={() => game.begin('trackpad')}>Trackpad (point to steer, tap to act)</button>
+          <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
+            {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
+          </button>
+          <button onClick={() => game.begin('keys')} aria-describedby="gb-ready-how">
+            Keyboard only
+          </button>
+          <button onClick={() => game.begin('trackpad')} aria-describedby="gb-ready-how">
+            Trackpad
+          </button>
           <button onClick={() => void game.toggleFullscreen()}>Full screen</button>
+        </div>
+        <div className="gb-ready-note" id="gb-ready-how">
+          {st.captureRefused > 1
+            ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
+            : `The mouse steers. Keyboard only: the arrow keys look. Trackpad: point to steer, tap to act. ${game.input.label('pause', 'keys')} pauses.`}
         </div>
         <PadHints back={false} />
       </div>

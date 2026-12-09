@@ -135,8 +135,9 @@ describe('the input map', () => {
     expect(im.bind('interact', 'keys', 1, 'Mouse1').ok).toBe(true);
     expect(im.keys['interact']).toEqual(['KeyX', 'Mouse1']);
     expect(im.bind('interact', 'keys', 0, 'Pad3').ok).toBe(false);
-    expect(im.bind('interact', 'pad', 0, 'Pad10').ok).toBe(true);
-    expect(im.press('Pad10')).toEqual(['interact']);
+    // (Pad16: a button no action has by default. Pad10, L3, shows the whole bill of orders now.)
+    expect(im.bind('interact', 'pad', 0, 'Pad16').ok).toBe(true);
+    expect(im.press('Pad16')).toEqual(['interact']);
     im.reset();
     expect(im.save()).toEqual(defaultBindings());
   });

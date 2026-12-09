@@ -77,6 +77,32 @@ describe('the kiting lesson', () => {
     }
   });
 
+  it('is said for a few seconds, then rests until the gull faces the wind (review S-12)', () => {
+    const p = free('breeze');
+    const g = p.g;
+    const up = (WEATHERS.breeze.windFromDeg * Math.PI) / 180;
+    let shown = 0;
+    // Downwind and then across it for half a minute: the lesson is up for a few seconds, and then it is quiet.
+    for (let i = 0; i < 32 * 60; i++) {
+      p.look(up + (i < 12 * 60 ? Math.PI : Math.PI / 2), 0);
+      p.step({ forward: g.pos.h - p.m.world.waterLevel < 15 });
+      if (p.coach.prompt()?.id === 'kite') shown += DT;
+    }
+    expect(g.isAirborne()).toBe(true);
+    expect(shown).toBeGreaterThan(5);
+    expect(shown).toBeLessThan(10);
+    expect(p.coach.prompt()?.id).not.toBe('kite');
+    // Into the wind, where it can be tried: it is said again.
+    let back = false;
+    for (let i = 0; i < 12 * 60 && !back; i++) {
+      p.look(up, 0);
+      p.step({ forward: g.pos.h - p.m.world.waterLevel < 15 });
+      back = p.coach.prompt()?.id === 'kite';
+    }
+    expect(back).toBe(true);
+    expect(p.coach.prompt()?.text).toMatch(/Into the wind|Hanging/);
+  });
+
   it('is taught on any operation once the wind allows it', () => {
     expect(new Coach(free().m).lessons.map((l) => l.id)).toContain('kite');
     expect(KITE_LESSON.optional).toBe(true);
@@ -94,5 +120,16 @@ describe('the long call lesson', () => {
     p.step();
     expect(p.coach.learned()).toContain('call');
     expect(p.coach.prompt()?.id).not.toBe('call');
+  });
+
+  it('is said once, for a few seconds, if the call is not given', () => {
+    const p = free('calm');
+    let shown = 0;
+    for (let i = 0; i < 90 * 60; i++) {
+      p.step({ forward: p.g.airSpeed < 12 });
+      if (p.coach.prompt()?.id === 'call') shown += DT;
+    }
+    expect(shown).toBeGreaterThan(5);
+    expect(shown).toBeLessThan(10);
   });
 });

@@ -216,7 +216,7 @@ export class Mission1 extends Mission {
     // The first sight (the Ready gate): low over the gull on its nest to the river and Kingswear, which lie just under
     // the Ready card (it covers the middle of the screen's upper half). (Bayard's Cove itself is behind the old town
     // from any place near the nest.)
-    this.gateView = { toward: { e: -230, n: 250 }, dist: 3, up: 1, pitchDeg: 0, side: 1.5 };
+    this.gateView = { toward: { e: -230, n: 250 }, dist: 3, up: 1, pitchDeg: 0, side: 1.5, hold: true };
 
     // Perches.
     this.addPerch('nest', nest, P('nest').name, P('nest').hint);

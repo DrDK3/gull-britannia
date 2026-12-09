@@ -195,7 +195,9 @@ const RIGHT = 15;
   f = await ok('p2. credits closed with B');
   check('p2. B goes back to the title’s menu', /Free flight|File|Credits|Operations/.test(f.name) && (await state(() => !!document.querySelector('.gb-menu') && !document.querySelector('.gb-credits-full'))), f.name);
   // The survey's logbook (Form 27G): A opens it, the right stick scrolls it, B closes it.
-  check('p2. the D-pad reaches the survey’s logbook', !!((await focusTo(/^Form 27G/, DOWN, 16)) || (await focusTo(/^Form 27G/, UP, 16))));
+  // On a short screen the two forms share a row (review 1210, S-1: the title fits 960×540), so the logbook may be to the
+  // right of Form 7G.
+  check('p2. the D-pad reaches the survey’s logbook', !!((await focusTo(/^Form 27G/, DOWN, 16)) || (await focusTo(/^Form 27G/, UP, 16)) || ((await focusTo(/^Form 7G/, UP, 16)) && (await focusTo(/^Form 27G/, RIGHT, 2)))));
   await tap(A);
   check('p2. A opens the logbook', await waitFor(page, () => !!document.querySelector('.gb-logbook-sheet [data-station]'), null, 15000));
   await ok('p2. logbook');
@@ -322,7 +324,8 @@ const RIGHT = 15;
   check('p6. the next file is open and the D-pad reaches it', !!(await focusTo(/File 2/, DOWN, 3)));
 
   // ------------------------------------------------------------------ p7. remapping with the pad
-  check('p7. the D-pad reaches Settings', !!(await focusTo(/^Settings$/, DOWN, 12)));
+  // Controls and Settings share a row (review 1210, S-1): down to Controls, then right.
+  check('p7. the D-pad reaches Settings', !!((await focusTo(/^Settings$/, DOWN, 12)) || ((await focusTo(/^Controls$/, UP, 12)) && (await focusTo(/^Settings$/, RIGHT, 2)))));
   await tap(A);
   await waitFor(page, () => !!document.querySelector('.gb-settings'), null, 15000);
   await ok('p7. settings from the title');

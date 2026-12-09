@@ -52,6 +52,12 @@ export interface Settings {
   periodColour: boolean;
   /** Gull Britannia (agent closeup): the gull's own bill at the foot of the first-person view. */
   showBill: boolean;
+  /**
+   * The whole HUD at all times: every order, the gull's full status and the wind mark whenever it blows. Off (the
+   * default), the quiet HUD: the order to act on, a short status, the wind when it is worth a decision, and the whole
+   * bill on {orders} or when it changes (review 1210, S-2). Warnings and tells are the same in both.
+   */
+  fullHud: boolean;
   /** handoff: (survey) Free flight's marker on the nearest survey station not yet fixed (game/survey.ts); off, find them. */
   surveyPin: boolean;
 }
@@ -83,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   periodColour: true,
   showBill: true,
   surveyPin: true,
+  fullHud: false,
 };
 
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */

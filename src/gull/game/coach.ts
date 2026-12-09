@@ -56,6 +56,15 @@ export interface Lesson {
   optional?: boolean;
   /** Taught in the air: on the ground or afloat the coach asks for a take-off first. */
   air?: boolean;
+  /**
+   * An optional lesson that is not for now: shown for this many seconds of the same words, then it rests. It comes
+   * back only where `spot` holds (a place to try it), not sooner than `restFor` seconds, and at most `returns` times.
+   * Without a `spot` it is shown once.
+   */
+  showFor?: number;
+  spot?: (m: Mission) => boolean;
+  restFor?: number;
+  returns?: number;
 }
 
 /** A standing hint for a fix the player keeps needing (afloat, stalling). Shown the first `times` times it applies. */
@@ -166,6 +175,11 @@ export const KITE_LESSON: Lesson = {
   },
   nudge: 'Face the wind, as the wind mark shows, and hold {back}.',
   patience: 30,
+  // Said once, for a few seconds; again only when the gull is facing the wind, where it can be tried (review S-12).
+  showFor: 8,
+  spot: (m) => m.gull.kiting || Math.abs(windFromView(m)) < 0.5,
+  restFor: 30,
+  returns: 3,
   done: (_m, s) => s.kited > 3,
 };
 
@@ -176,6 +190,7 @@ export const CALL_LESSON: Lesson = {
   when: (m) => m.elapsed > 20 && m.gull.mode !== Mode.Tumble,
   text: '{call} gives the long call. Every gull in earshot answers.',
   patience: 40,
+  showFor: 8,
   done: (m) => m.stats.calls > 0,
 };
 
@@ -319,6 +334,11 @@ export class Coach {
   private readonly reminderT = new Map<string, number>();
   private readonly reminderCount = new Map<string, number>();
   private reminder: Reminder | undefined;
+  /** Lessons resting (showFor): when each may come back (the mission's clock), and how often each has come back. */
+  private readonly restUntil = new Map<string, number>();
+  private readonly returned = new Map<string, number>();
+  /** Each resting kind of lesson's words last shown, and for how long they have been shown (for showFor). */
+  private readonly words = new Map<string, { text: string; t: number }>();
 
   constructor(
     readonly mission: Mission,
@@ -373,9 +393,38 @@ export class Coach {
       else s.onMarker = 0;
     }
     this.choose();
+    this.rest(dt);
     const down = g.mode === Mode.Ground || g.mode === Mode.Water;
     this.grounded = this.current?.air && down ? this.grounded + dt : 0;
     this.stepReminders(dt);
+  }
+
+  /** A lesson shown long enough for now (showFor) rests, and the next one, if any, is chosen. */
+  private rest(dt: number): void {
+    const l = this.current;
+    if (!l?.showFor) return;
+    const text = typeof l.text === 'function' ? l.text(this.mission) : l.text;
+    // New words are progress (the gull has turned into the wind): the clock starts again.
+    let w = this.words.get(l.id);
+    if (!w || w.text !== text) this.words.set(l.id, (w = { text, t: 0 }));
+    w.t += dt;
+    if (w.t < l.showFor) return;
+    this.restUntil.set(l.id, this.mission.elapsed + (l.restFor ?? 45));
+    this.words.delete(l.id);
+    this.current = undefined;
+    this.sense = { ...ZERO };
+    this.choose();
+  }
+
+  /** A resting lesson may not be shown now. */
+  private resting(l: Lesson): boolean {
+    const until = this.restUntil.get(l.id);
+    if (until === undefined) return false;
+    if (!l.spot || this.mission.elapsed < until || (this.returned.get(l.id) ?? 0) >= (l.returns ?? 1)) return true;
+    if (!l.spot(this.mission)) return true;
+    this.restUntil.delete(l.id);
+    this.returned.set(l.id, (this.returned.get(l.id) ?? 0) + 1);
+    return false;
   }
 
   private markerAhead(): boolean {
@@ -409,6 +458,7 @@ export class Coach {
         continue;
       }
       if (!l.when || l.when(m)) {
+        if (l.optional && l !== this.current && this.resting(l)) continue;
         next = l;
         break;
       }

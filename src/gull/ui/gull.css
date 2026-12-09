@@ -113,12 +113,38 @@ body,
 }
 
 .gb-title {
-  background: linear-gradient(90deg, rgba(8, 10, 12, 0.55), rgba(8, 10, 12, 0.05) 70%);
+  background: linear-gradient(90deg, rgba(8, 10, 12, 0.5), rgba(8, 10, 12, 0) 55%);
   justify-items: start;
 }
 
 .gb-title .gb-card {
-  margin-left: 4vw;
+  margin-left: 3vw;
+}
+
+/*
+ * The title's folder (review 1210, S-1): a column on the left, about two-fifths of the width, the town and a gull on
+ * the rest (game.ts titleCamera turns the view that way). It is as tall as the screen allows and scrolls inside
+ * itself, with a fade at its foot while there is more below.
+ */
+.gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
+  width: clamp(300px, 40vw, 540px);
+  max-width: calc(100vw - 32px);
+}
+
+.gb-menu-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+  margin-top: 6px;
+}
+
+.gb-menu-more > * {
+  grid-column: 1 / -1;
+}
+
+/* The plain ones (Controls, Settings, and the like), two to a row. */
+.gb-menu-more > button.gb-half {
+  grid-column: auto;
 }
 
 .gb-card {
@@ -389,26 +415,113 @@ body,
   }
 }
 
+/* A short screen (960×540, 640×360): the folder's head on fewer lines, so the files come into view. */
+@media (max-height: 600px) {
+  .gb-title .gb-card {
+    padding: 14px 20px;
+  }
+
+  .gb-title .gb-card h1 {
+    font-size: 1.5rem;
+    margin: 2px 0 2px;
+  }
+
+  .gb-title .gb-tag {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .gb-title .gb-card .gb-h {
+    margin-top: 10px;
+  }
+
+  /* Every file on one line but the next one to play (S-1, S-13: the foot was cut). The line stays for a screen reader. */
+  .gb-menu-files > button:not([data-next]) > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /*
- * Short and wide (960×540, 1280×720): the files on the left and the rest on the right, so that Free flight, Form 7G,
- * Controls and Settings are in view without scrolling.
+ * A short, wide screen (960×540): the folder is wider, in two columns (the files; the rest), so that every file and
+ * every button is in view; the title's camera turns further to keep the town and the gull beside it (game.ts
+ * titleCamera, SHORT_WIDE).
  */
-@media (max-height: 760px) and (min-width: 900px) {
-  .gb-title .gb-card:has(.gb-menu-cols) {
-    max-width: 860px;
+@media (max-height: 600px) and (min-width: 900px) {
+  .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
+    width: clamp(300px, 62vw, 720px);
   }
 
   .gb-menu-cols {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 22px;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 0 16px;
     align-items: start;
   }
 
   .gb-menu-more {
-    padding-top: 26px;
+    padding-top: 30px;
+  }
+
+  .gb-menu-files > button {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin: 3px 0;
+  }
+
+  .gb-menu-files > button.gb-locked {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  /* The locked files' reason, for a screen reader only here (the dashed rows say it to the eye). */
+  .gb-menu-files > .gb-locked-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
+
+/* Up to 760 lines (1280×720 and less): the lesser buttons by name only, the two forms side by side; what each is stays for a screen
+   reader (S-1: Free flight, the forms and Credits ran off the foot). */
+@media (max-height: 760px) {
+  .gb-menu-more > button > .gb-fine {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gb-menu-more > button.gb-half-short {
+    grid-column: auto;
+  }
+}
+
+/*
+ * A part of a card that scrolls: a fade at its foot while there is more below it (S-13: cards read as cut off). The
+ * fade sticks to the foot of the visible part; at the end it lies on the card's own margin, over nothing.
+ */
+.gb-card:not(.gb-sheet)::after,
+.gb-sheet-body::after {
+  content: '';
+  display: block;
+  position: sticky;
+  bottom: -1px;
+  height: 28px;
+  margin-bottom: -28px;
+  background: linear-gradient(rgba(239, 232, 214, 0), var(--paper) 85%);
+  pointer-events: none;
+}
+
 
 /* Free flight's weather: three choices, each with its strength in words and in knots. */
 .gb-menu .gb-weather > button {
@@ -499,7 +612,7 @@ body,
 
 .gb-sheet-body {
   overflow-y: auto;
-  padding: 28px 32px 8px;
+  padding: 28px 32px;
 }
 
 .gb-sheet-foot {
@@ -1220,6 +1333,21 @@ body,
   color: var(--hud-soft);
 }
 
+/* The quiet HUD's status: beak and height on one line, the place under it; the guard's view only when worth it. */
+.gb-status-calm {
+  padding: 0.4em 0.9em;
+}
+
+.gb-status-calm .gb-beakrow {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0 1em;
+}
+
+.gb-status-calm .gb-place {
+  margin-top: 0.05em;
+}
+
 .gb-debug {
   padding: 0.2em 0.6em;
 }
@@ -1455,6 +1583,24 @@ body,
   content: '· ';
 }
 
+/* The quiet HUD's orders: the one to act on, and how many more there are, in the softer ink. */
+.gb-orders-calm {
+  padding: 0.4em 0.9em;
+}
+
+.gb-orders-calm .gb-order {
+  margin: 0;
+}
+
+.gb-orders-more {
+  margin-top: 0.15em;
+  color: var(--hud-soft);
+}
+
+.gb-orders-more .gb-key {
+  color: var(--hud-ink);
+}
+
 .gb-opt {
   font-style: italic;
 }
@@ -1668,6 +1814,13 @@ body,
   letter-spacing: 0.08em;
 }
 
+/* The ring's own name, its first few seconds in a file: a plain label, not the warning tone of ON TARGET. */
+.gb-drop-hint {
+  color: var(--hud-ink);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 /*
  * The ring: marks round the middle of the view, a fifth of the screen's height out, inside the clear space between the
  * fixed boxes. The way to the marker when it is out of view, and whoever is noticing the gull, each at its bearing.
@@ -1860,7 +2013,7 @@ body.gb-hud-paper .gb-ruled {
    * of (tests/gull/camera.test.ts: |x| < 0.56, y > -0.08 in screen units), and narrower than the old dark card.
    */
   max-width: min(38em, 100%);
-  padding: 0.55em 1.2em 0.5em;
+  padding: 0.45em 1em 0.4em;
   text-align: center;
   line-height: 1.35;
   background: var(--paper);
@@ -1900,14 +2053,17 @@ body.gb-hud-paper .gb-ruled {
 }
 
 .gb-ready-note {
-  margin: 0.5em 0 0.25em;
+  margin: 0.35em 0 0.1em;
+  line-height: 1.25;
 }
 
+/* One row: the inked button to fly, and the three other ways in. */
 .gb-ready-row {
   display: flex;
-  gap: 0.5em;
+  gap: 0.4em;
   justify-content: center;
   flex-wrap: wrap;
+  margin-top: 0.45em;
 }
 
 .gb-ready button {
@@ -1916,8 +2072,9 @@ body.gb-hud-paper .gb-ruled {
   background: var(--paper-light);
   border: 1px solid var(--rule);
   border-radius: 0;
-  padding: 0.4em 0.8em;
+  padding: 0.35em 0.6em;
   min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -1941,12 +2098,10 @@ body.gb-hud-paper .gb-ruled {
  * is drawn through them (free flight's dateline, which has no order under it, was cut in half).
  */
 .gb-ready button.gb-go {
-  display: block;
-  width: 100%;
-  margin-top: 0.5em;
-  font-size: 1.25em;
+  flex: 1 1 auto;
+  font-size: 1.15em;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--paper);
   background: var(--ink);
   border-color: var(--ink);
