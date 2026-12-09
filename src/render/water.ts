@@ -177,6 +177,7 @@ uniform float uTideCount;
 // strength 0 … 1; 0 = unused). The swimming gull's body in the water: (x, z, heading x, heading z) and (half length,
 // half width, how afloat 0 … 1, 0), for the meniscus round it.
 uniform vec4 uRing[${N_RING}];
+uniform vec4 uRingBound;
 uniform vec4 uBodyA;
 uniform vec4 uBodyB;
 varying vec3 vWorld;
@@ -429,7 +430,7 @@ void main() {
   // still, or at 0.3 of the pace, under reduced motion (uDrift). Where a ring is finer than the pixel it fades.
   float ringPx = 0.35 * mix(max(length(pdx), length(pdy)), min(length(pdx), length(pdy)), footK);
   float ringFoam = 0.0;
-  if (ringPx < 0.12) {
+  if (ringPx < 0.12 && distance(vPlanar, uRingBound.xy) < uRingBound.z) {
     for (int i = 0; i < ${N_RING}; i++) {
       vec4 rg = uRing[i];
       if (rg.w <= 0.0) continue;
@@ -865,6 +866,7 @@ export class Water {
         uTideCount: { value: 0 },
         // Gull Britannia (agent water2): see the fragment shader's declarations.
         uRing: { value: Array.from({ length: N_RING }, () => new THREE.Vector4()) },
+        uRingBound: { value: new THREE.Vector4(0, 0, -1, 0) },
         uBodyA: { value: new THREE.Vector4(0, 0, 1, 0) },
         uBodyB: { value: new THREE.Vector4(0.25, 0.13, 0, 0) },
       },
@@ -1124,10 +1126,17 @@ export class Water {
    */
   setRings(list: readonly { x: number; z: number; born: number; strength: number }[]): void {
     const R = this.material.uniforms.uRing!.value as THREE.Vector4[];
+    // A circle round every ring's reach (a ring dies at age 5, its outer edge then 3.5 m out), so the shader can skip the
+    // loop everywhere else on the screen.
+    const B = this.material.uniforms.uRingBound!.value as THREE.Vector4;
+    B.set(0, 0, -1, 0);
     for (let i = 0; i < N_RING; i++) {
       const r = list[i];
-      if (r) R[i]!.set(r.x, r.z, r.born, r.strength);
-      else R[i]!.w = 0;
+      if (r && r.strength > 0) {
+        R[i]!.set(r.x, r.z, r.born, r.strength);
+        if (B.z < 0) B.set(r.x, r.z, 3.6, 0);
+        else B.z = Math.max(B.z, Math.hypot(r.x - B.x, r.z - B.y) + 3.6);
+      } else R[i]!.w = 0;
     }
   }
 
