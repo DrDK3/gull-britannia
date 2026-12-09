@@ -281,6 +281,8 @@ export class StreetLife {
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0 };
+  /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
+  readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number }[] = [];
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
   readonly roadsClosed: number = 0;
 
@@ -461,6 +463,7 @@ export class StreetLife {
       const rest = restOn(stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
       // Not a place to park: a wheel over a quay's edge (a van stood half over the Boat Float). It keeps its place in
       // the plan (the people's plan reads it, and the benches follow that), and is simply not drawn.
+      this.parkedRest.push({ id: p.id, e: p.e, n: p.n, yaw: p.yaw, pitch: rest.pitch, roll: rest.roll, off: rest.off });
       if (rest.off > REST_OFF) {
         this.vehiclesFitted.offGround++;
         continue;
