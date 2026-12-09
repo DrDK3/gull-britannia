@@ -670,7 +670,8 @@ export class Mission5 extends Mission {
     // His picture.
     this.dogProp.pos = { ...dog.pos };
     this.dogProp.yaw = dog.yaw;
-    this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving };
+    // handoff: (figures2) where his master stands, for the lead to reach his hand (drawing only).
+    this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving, master: [k.pos.e, k.pos.n, k.pos.h, k.bodyYaw] };
     // The canister rides on the collar until it is taken.
     if (this.film.state === ItemState.Placed) {
       this.film.pos = dog.collar();

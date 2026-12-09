@@ -653,7 +653,18 @@ function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
   // behind him. Off the lead, held or carried, none.
   const lead = o.getObjectByName('lead');
   if (lead) {
-    const hand = doing === 'heel' ? HEEL_HAND : doing === 'pull' || doing === 'food' ? PULL_HAND : undefined;
+    let hand = doing === 'heel' ? HEEL_HAND : doing === 'pull' || doing === 'food' ? PULL_HAND : undefined;
+    // Where his master's right hand really is, when the mission says where his master stands (e, n, h, heading):
+    // into the dog's frame (x to his right, y up, −z ahead).
+    const k = d['master'] as [number, number, number, number] | undefined;
+    if (hand && k) {
+      const he = k[0] + Math.cos(k[3]) * 0.3 + Math.sin(k[3]) * 0.1;
+      const hn = k[1] - Math.sin(k[3]) * 0.3 + Math.cos(k[3]) * 0.1;
+      const de = he - p.pos.e;
+      const dn = hn - p.pos.n;
+      const y = p.yaw;
+      hand = MASTER_HAND.set(de * Math.cos(y) - dn * Math.sin(y), k[2] + 0.8 - p.pos.h, -(de * Math.sin(y) + dn * Math.cos(y)));
+    }
     lead.visible = !!hand;
     if (hand) {
       LEAD_A.set(0, 0.285 * DOG_SCALE, -0.255 * DOG_SCALE);
@@ -666,6 +677,7 @@ function syncDog(o: THREE.Object3D, p: Prop, dt: number): void {
   }
 }
 const LEAD_A = new THREE.Vector3();
+const MASTER_HAND = new THREE.Vector3();
 const LEAD_B = new THREE.Vector3();
 
 // ------------------------------------------------------------------ Kulik's net

@@ -1649,7 +1649,7 @@ function buildSubmarine(g: THREE.Group, p: Prop): void {
   g.add(im);
   if (!underWay) movingParts(g, T);
   // Gull Britannia (agent figures2): a halo round the fin's lamp, for dusk and night.
-  const halo = meshOf(new THREE.SphereGeometry(0.55, 12, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25)), T.glow, 'finHalo', false);
+  const halo = meshOf(new THREE.SphereGeometry(0.32, 12, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25)), T.glow, 'finHalo', false);
   halo.renderOrder = 6;
   g.add(halo);
   // Three of her crew on the after casing while she lies alongside, off watch with their tea: scenery only (the crew
