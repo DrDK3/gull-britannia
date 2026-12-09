@@ -22,7 +22,7 @@ export const WIN = { none: 0, sash: 1, tall: 2, slit: 3, brickAndStone: 4, glaze
 
 export type Extra =
   /** A square tower on plan (w by d m, faces along `bearingDeg`), from `fromM` to `toM` (m ODN), with a top. */
-  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola'; walls: number; dressing: number }
+  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number }
   /** A many-sided turret (radius m), from `fromM` to `toM` (m ODN), embattled. */
   | { kind: 'turret'; at: [number, number]; radius: number; sides: number; fromM: number; toM: number; walls: number }
   /** A flagstaff with a yard, foot at `fromM` (m ODN). */
@@ -54,6 +54,8 @@ export interface Look {
   /** For 'p' and 'g': eaves below the data's top (m). */
   roofDrop?: number;
   parapet?: 'battlements' | 'corbelled-battlements' | 'cornice-balustrade';
+  /** Gull Britannia (agent landmarks2): a coping in this colour on the battlements (battlements()). */
+  parapetCoping?: number;
 }
 
 export interface LandmarkSpec extends Look {
@@ -104,7 +106,13 @@ export const LANDMARKS: LandmarkSpec[] = [
     shape: 'f',
     parapet: 'battlements',
     // The square tower rising behind the round gun tower, as the owner's photographs show it from the river.
-    extras: (base, top) => [{ kind: 'tower', at: [523, -633], w: 8, d: 8, bearingDeg: 30, fromM: base, toM: top + 4.5, top: 'battlements', walls: RUBBLE, dressing: 0x8b857a }],
+    // Gull Britannia (agent landmarks2): the square tower as a castle's (loops, a corbel table, a coped parapet), the
+    // gun tower's parapet coped, and its gunports round the water side low down (castleGunports).
+    extras: (base, top, ring) => [
+      { kind: 'tower', at: [523, -633], w: 8, d: 8, bearingDeg: 30, fromM: base, toM: top + 4.5, top: 'keep', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.2, 1.0, 1.2, 3.2, [20, 200]) },
+    ],
+    parapetCoping: 0x9a9488,
     source: 'Dartmouth Castle gun tower (1481): stone artillery tower, round and square towers together at the water (Historic England photograph captions, via search; the owner\'s photographs). Battlement spacing and the square tower\'s height E.',
   },
   {
@@ -115,6 +123,10 @@ export const LANDMARKS: LandmarkSpec[] = [
     win: WIN.slit,
     shape: 'f',
     parapet: 'battlements',
+    // Gull Britannia (agent landmarks2): a Victorian battery's casemates to the sea, arched gun openings low down, and
+    // a coped parapet (castleGunports, battlements' coping); its slits as before (E, docs/1967/landmarks2.md).
+    extras: (base, _top, ring) => [{ kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.0, 2.2, 1.6, 3.6, [60, 230]) }],
+    parapetCoping: 0x9a9488,
     source: 'Dartmouth Castle, southern works (gun platforms): stone. Detail E.',
   },
   {
@@ -139,10 +151,11 @@ export const LANDMARKS: LandmarkSpec[] = [
       const w = 5.5;
       const h = 21;
       const east = westIsLo ? 1 : -1;
-      return [
-        { kind: 'tower', at: pos(endAlong), w, d: w, bearingDeg: brg, fromM: base, toM: base + h, top: 'battlements', walls: 0x7d776d, dressing: 0x8f897e },
-        { kind: 'clock', at: pos(endAlong + east * (w / 2 + 0.06)), y: base + h * 0.7, radius: 1.1, facingDeg: (brg + (east > 0 ? 0 : 180)) % 360 },
-      ];
+      // Gull Britannia (agent landmarks2): the tower drawn to the listing (pinnacledTower): stages, belfry openings,
+      // a corbel table under the embattled parapet, corner pinnacles and the clock faces. The clock that was on the
+      // east face alone is now the tower's own; `east` says which way the nave runs.
+      void east;
+      return [{ kind: 'tower', at: pos(endAlong), w, d: w, bearingDeg: brg, fromM: base, toM: base + h, top: 'pinnacles', walls: 0x7d776d, dressing: 0x9a9486 }];
     },
     source: "St Saviour's church, Dartmouth (Grade I, Historic England list entry 1293197): a tall unbuttressed west tower (Historic England's description, as quoted in search results; the full entry could not be read from here) and a plain embattled tower (GENUKI; docs/SOURCES.md V5). The picture of the South Embankment by Tom Jolliffe, 2016 (Geograph 5221398, CC BY-SA 2.0, docs/SOURCES.md V3) shows it from the river in grey stone with pinnacles at its corners and a clock under the belfry. The tower's height (21 m), size and the clock's size and height are estimates from the picture (E); the nave's walls and slate roof follow the data's footprint.",
   },
@@ -152,6 +165,10 @@ export const LANDMARKS: LandmarkSpec[] = [
     walls: RUBBLE,
     roof: SLATE,
     win: WIN.sash,
+    // Gull Britannia (agent landmarks2): a cottage of one storey and an attic under a gabled slate roof, not the data's
+    // 7.7 m flat-topped block that stood beside the castle like a town house (E: its height and roof).
+    shape: 'g',
+    heights: { base: 16.9, eaves: 19.9, top: 23.0 },
     source: 'The castle\'s tea room (OSM): a stone building under slate, as the buildings round the castle are in the owner\'s photographs. Details E.',
   },
   {
@@ -160,11 +177,19 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Limewashed walls under slate, as the owner's aerial photograph shows (the tower in grey stone).
     walls: 0xd6d2c8,
     roof: SLATE,
-    win: WIN.tall,
+    // Gull Britannia (agent landmarks2): no house windows (the shader's sashes made the nave a town house); its
+    // round-arched windows are drawn (archedWindows), and the nave's walls are low (E: 4.8 m).
+    win: WIN.none,
     shape: 'g',
     roofDrop: 0,
+    heights: { base: 7.6, eaves: 12.4, top: 23.3 },
     // Nave and chancel low; the data's top is the tower (two-stage west tower, embattled).
-    extras: (base, top) => [{ kind: 'tower', at: [500, -645], w: 5, d: 5, bearingDeg: 75, fromM: base, toM: top, top: 'battlements', walls: RUBBLE, dressing: 0x8b857a }],
+    // Gull Britannia (agent landmarks2): the tower in two stages with its belfry openings and an embattled parapet
+    // (pinnacledTower without pinnacles or clocks), and round-arched windows down the nave (arched windows, E: how many).
+    extras: (base, top, ring) => [
+      { kind: 'tower', at: [500, -645], w: 5, d: 5, bearingDeg: 75, fromM: base, toM: top, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'kit', build: (kit) => archedWindows(kit, ring, base + 1.6, 2.6, 1.15, 0xb9b3a6) },
+    ],
     source: 'St Petrox church (1641): two-stage west tower, round-arched windows (listed building description, via search). Tower position at the west end and its size E.',
   },
   {
@@ -774,10 +799,23 @@ export class Kit {
     return [c.r * 0.72, c.g * 0.72, c.b * 0.72];
   }
 
-  /** Add a geometry (local space) transformed by m, in one colour. */
-  add(geo: THREE.BufferGeometry, m: THREE.Matrix4, hex: number): void {
+  /**
+   * Gull Britannia (agent landmarks2): where drawing-only detail goes (a finial, a weathervane, a pinnacle's spike):
+   * thin things that would otherwise bake into the collision grid as posts a gull snags on. The town's kit sets it to
+   * a second kit drawn as `landmark-fine`, which the bake leaves out (src/gull/view/heightCapture.ts); a kit without one
+   * keeps such detail itself (the studio page).
+   */
+  fine?: Kit;
+
+  /** The kit for drawing-only detail (see `fine`). */
+  get thin(): Kit {
+    return this.fine ?? this;
+  }
+
+  /** Add a geometry (local space) transformed by m, in one colour. `smooth` keeps its own normals (a dome, a drum). */
+  add(geo: THREE.BufferGeometry, m: THREE.Matrix4, hex: number, smooth = false): void {
     const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m);
-    g.computeVertexNormals();
+    if (!smooth || !g.getAttribute('normal')) g.computeVertexNormals();
     const p = g.getAttribute('position');
     const nn = g.getAttribute('normal');
     const c = this.rgb(hex);
@@ -812,7 +850,13 @@ export class Kit {
 }
 
 /** Battlements along each edge of a ring at height `top`: a parapet wall and merlons (sizes E). */
-export function battlements(kit: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false): void {
+/** Gull Britannia (agent landmarks2): a colour a little lighter or darker (k > 1 lighter), in sRGB. */
+function tint(hex: number, k: number): number {
+  const c = (sh: number) => Math.max(0, Math.min(255, Math.round(((hex >> sh) & 255) * k)));
+  return (c(16) << 16) | (c(8) << 8) | c(0);
+}
+
+export function battlements(kit: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false, coping?: number): void {
   const out = corbelled ? 0.3 : 0;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i]!;
@@ -826,11 +870,19 @@ export function battlements(kit: Kit, ring: readonly (readonly [number, number])
     const me = (a[0] + b[0]) / 2 + ox;
     const mn = (a[1] + b[1]) / 2 + oy;
     if (corbelled) kit.box(me, top - 0.45, mn, 0.7, 0.45, len + 0.6, brg, hex);
-    kit.box(me, top, mn, 0.5, 0.9, len + 0.5, brg, hex);
+    // Gull Britannia (agent landmarks2): with `coping`, the wall and each merlon carry a stone coping a little proud,
+    // in the same height (the parapet's top is unchanged), and each merlon its own tone: dressed stone, not blocks.
+    const cap = coping === undefined ? 0 : 0.1;
+    kit.box(me, top, mn, 0.5, 0.9 - cap, len + 0.5, brg, hex);
+    if (cap) kit.box(me, top + 0.9 - cap, mn, 0.62, cap, len + 0.56, brg, coping!);
     const count = Math.max(1, Math.floor(len / 1.6));
     for (let k = 0; k < count; k++) {
       const f = (k + 0.5) / count;
-      kit.box(a[0] + (b[0] - a[0]) * f + ox, top + 0.9, a[1] + (b[1] - a[1]) * f + oy, 0.5, 0.65, 0.8, brg, hex);
+      const pe = a[0] + (b[0] - a[0]) * f + ox;
+      const pn = a[1] + (b[1] - a[1]) * f + oy;
+      const tone = cap ? tint(hex, 0.94 + 0.12 * (((k * 7 + i * 3) % 5) / 4)) : hex;
+      kit.box(pe, top + 0.9, pn, 0.5, 0.65 - cap, 0.8, brg, tone);
+      if (cap) kit.box(pe, top + 1.55 - cap, pn, 0.6, cap, 0.9, brg, coping!);
     }
   }
 }
@@ -884,37 +936,11 @@ export function buildExtra(kit: Kit, x: Extra): void {
       for (const p of ringAround(x.at, x.w - 0.4, x.d - 0.4, x.bearingDeg)) kit.box(p[0], x.toM + 0.9, p[1], 0.45, 1.6, 0.45, x.bearingDeg, x.dressing);
       return;
     }
-    // Clock tower: brick shaft with stone quoins, a stone clock stage with a face on each side, an octagonal
-    // lantern and a lead dome with a finial.
-    const shaft = h * 0.68;
-    kit.box(x.at[0], x.fromM, x.at[1], x.w, shaft, x.d, x.bearingDeg, x.walls);
-    for (const p of ringAround(x.at, x.w - 0.5, x.d - 0.5, x.bearingDeg)) kit.box(p[0], x.fromM, p[1], 0.7, shaft, 0.7, x.bearingDeg, x.dressing);
-    const stage = x.fromM + shaft;
-    kit.box(x.at[0], stage - 0.4, x.at[1], x.w + 0.6, 0.5, x.d + 0.6, x.bearingDeg, x.dressing);
-    kit.box(x.at[0], stage, x.at[1], x.w - 0.6, 4.2, x.d - 0.6, x.bearingDeg, x.dressing);
-    const t = (x.bearingDeg * Math.PI) / 180;
-    for (let k = 0; k < 4; k++) {
-      const a = t + (k * Math.PI) / 2;
-      const off = (k % 2 === 0 ? x.d : x.w) / 2 - 0.25;
-      const ce = x.at[0] + Math.sin(a) * off;
-      const cn = x.at[1] + Math.cos(a) * off;
-      const face = new THREE.CircleGeometry(1.3, 24);
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(ce, stage + 2.2, -cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a + Math.PI, 0)), new THREE.Vector3(1, 1, 1));
-      kit.add(face, m, 0xf4f1e6);
-      // The hands (at ten past ten): two thin bars.
-      for (const [len, ang] of [[0.75, -0.9], [1.05, 0.55]] as const) {
-        const hand = new THREE.PlaneGeometry(0.1, len).translate(0, len / 2, 0.02);
-        const hm = new THREE.Matrix4().compose(new THREE.Vector3(ce, stage + 2.2, -cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a + Math.PI, ang)), new THREE.Vector3(1, 1, 1));
-        kit.add(hand, hm, 0x202020);
-      }
+    if (x.top === 'pinnacles' || x.top === 'embattled' || x.top === 'keep') {
+      pinnacledTower(kit, x, x.top === 'pinnacles', x.top === 'keep');
+      return;
     }
-    kit.box(x.at[0], stage + 4.2, x.at[1], x.w + 0.2, 0.45, x.d + 0.2, x.bearingDeg, x.dressing);
-    const lantern = new THREE.CylinderGeometry(x.w * 0.32, x.w * 0.36, h * 0.12, 8);
-    kit.add(lantern, new THREE.Matrix4().makeTranslation(x.at[0], stage + 4.65 + h * 0.06, -x.at[1]), x.dressing);
-    const domeY = stage + 4.65 + h * 0.12;
-    const dome = new THREE.SphereGeometry(x.w * 0.36, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-    kit.add(dome, new THREE.Matrix4().makeTranslation(x.at[0], domeY, -x.at[1]), LEAD);
-    kit.add(new THREE.CylinderGeometry(0.08, 0.12, 2.6, 6), new THREE.Matrix4().makeTranslation(x.at[0], domeY + x.w * 0.36 + 1.2, -x.at[1]), 0x2a2a2a);
+    clockCupola(kit, x);
     return;
   }
   if (x.kind === 'turret') {
@@ -1098,6 +1124,289 @@ export function buildExtra(kit: Kit, x: Extra): void {
       const f = s ? (len - 0.5) / len : 0.5 / len;
       kit.box(x.a[0] + dx * f + oe * (x.depth / 2), y + 0.2, x.a[1] + dn * f + on * (x.depth / 2), x.depth, 0.06, 0.06, brg, x.rail);
       kit.box(x.a[0] + dx * f + oe * (x.depth / 2), y + 1.0, x.a[1] + dn * f + on * (x.depth / 2), x.depth, 0.06, 0.06, brg, x.rail);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Gull Britannia (agent landmarks2): towers
+
+/** Weathered lead, grey with a little green (not the blue of new lead under a blue sky). */
+const OLD_LEAD = 0x5b625c;
+const DIAL = 0xf0ebdc;
+const IRON = 0x1d1f21;
+
+/** A point of a tower's plan: `along` its bearing and `across` it (m) from its centre, in (e, n). */
+function towerAt(x: { at: [number, number]; bearingDeg: number }, along: number, across: number): [number, number] {
+  const t = (x.bearingDeg * Math.PI) / 180;
+  return [x.at[0] + Math.sin(t) * along + Math.cos(t) * across, x.at[1] + Math.cos(t) * along - Math.sin(t) * across];
+}
+
+/** A clock face of radius r on a wall, its centre at (e, y, n), facing the bearing `a` (rad): dial, ring, ticks, hands. */
+function clockFace(kit: Kit, e: number, y: number, n: number, a: number, r: number, dial = DIAL, ink = IRON): void {
+  const m = (dz: number, roll = 0) =>
+    new THREE.Matrix4().compose(new THREE.Vector3(e + Math.sin(a) * dz, y, -(n + Math.cos(a) * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - a, roll)), new THREE.Vector3(1, 1, 1));
+  kit.add(new THREE.CircleGeometry(r, 28), m(0.02), dial);
+  kit.add(new THREE.RingGeometry(r * 0.9, r, 28), m(0.035), ink);
+  // The hour marks: twelve short bars round the ring.
+  for (let k = 0; k < 12; k++) {
+    const g = new THREE.PlaneGeometry(r * (k % 3 ? 0.05 : 0.09), r * 0.16).translate(0, r * 0.76, 0);
+    kit.add(g, m(0.04, (k * Math.PI) / 6), ink);
+  }
+  // The hands at ten past ten.
+  for (const [len, ang, wd] of [[0.55, 1.05, 0.08], [0.82, -0.52, 0.05]] as const) kit.add(new THREE.PlaneGeometry(r * wd, r * len).translate(0, (r * len) / 2 - r * 0.08, 0), m(0.05, ang), ink);
+}
+
+/**
+ * The College's towers (BLB 1208626: Flemish-bond brick with Portland stone dressings, a central clock tower and
+ * cupola; towers with cupolas on the end pavilions): a brick shaft with long-and-short stone quoins, stone bands and a
+ * tall window on each face; a Portland stone clock stage with corner pilasters and a clock on each face; a cornice and a
+ * balustrade; an open octagonal stone lantern on piers; a lead dome; a small flat-topped lantern (the survey's station
+ * on the central tower); a ball and a vane, drawing only. The proportions are estimates (E, docs/1967/landmarks2.md).
+ */
+function clockCupola(kit: Kit, x: Extract<Extra, { kind: 'tower' }>): void {
+  const s = x.w / 9;
+  const h = x.toM - x.fromM;
+  const stage = x.fromM + h * 0.6;
+  const S = x.dressing;
+  // The shaft: brick, the quoins in long and short blocks, a stone band every ~4.5 m.
+  kit.box(x.at[0], x.fromM, x.at[1], x.w, stage - x.fromM, x.d, x.bearingDeg, x.walls);
+  const q = 0.75 * s;
+  for (const [su, sv] of [[-1, -1], [-1, 1], [1, 1], [1, -1]] as const) {
+    let y = x.fromM;
+    let k = 0;
+    while (y < stage - 0.3) {
+      const hb = Math.min(0.62, stage - y);
+      const long = k % 2 === 0;
+      const p = towerAt(x, su * (x.d / 2 - (long ? q * 0.6 : q * 0.4)), sv * (x.w / 2 - (long ? q * 0.4 : q * 0.6)));
+      kit.box(p[0], y, p[1], (long ? q * 0.8 : q * 1.2) + 0.08, hb - 0.06, (long ? q * 1.2 : q * 0.8) + 0.08, x.bearingDeg, S);
+      y += hb;
+      k++;
+    }
+  }
+  for (let y = x.fromM + 4.5; y < stage - 1; y += 4.5) kit.box(x.at[0], y, x.at[1], x.w + 0.12, 0.32, x.d + 0.12, x.bearingDeg, S);
+  // A tall round-headed window on each face of the upper shaft: dark glass in a stone surround.
+  const winH = Math.min(4.2 * s, (stage - x.fromM) * 0.3);
+  const winY = stage - winH - 1.2 * s;
+  for (let k = 0; k < 4; k++) {
+    const a = (x.bearingDeg * Math.PI) / 180 + (k * Math.PI) / 2;
+    const half = (k % 2 === 0 ? x.d : x.w) / 2;
+    const c = towerAt(x, k % 2 === 0 ? (k === 0 ? half : -half) : 0, k % 2 === 1 ? (k === 1 ? half : -half) : 0);
+    const face = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(c[0] + Math.sin(a) * dz, 0, -(c[1] + Math.cos(a) * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - a, 0)), new THREE.Vector3(1, 1, 1));
+    const ww = 1.5 * s;
+    kit.add(new THREE.PlaneGeometry(ww + 0.5 * s, winH + 0.4 * s).translate(0, winY + winH / 2, 0), face(0.03), S);
+    kit.add(new THREE.CircleGeometry((ww + 0.5 * s) / 2, 12, 0, Math.PI).translate(0, winY + winH + 0.2 * s, 0), face(0.03), S);
+    kit.add(new THREE.PlaneGeometry(ww, winH).translate(0, winY + winH / 2, 0), face(0.05), 0x1c2228);
+    kit.add(new THREE.CircleGeometry(ww / 2, 12, 0, Math.PI).translate(0, winY + winH, 0), face(0.05), 0x1c2228);
+  }
+  // The clock stage: Portland stone, a plinth band, corner pilasters, a clock in a square stone panel on each face.
+  const cw = x.w - 0.3;
+  const cd = x.d - 0.3;
+  const clockH = 5.2 * s;
+  kit.box(x.at[0], stage - 0.45, x.at[1], x.w + 0.4, 0.5, x.d + 0.4, x.bearingDeg, S);
+  kit.box(x.at[0], stage, x.at[1], cw, clockH, cd, x.bearingDeg, S);
+  for (const [su, sv] of [[-1, -1], [-1, 1], [1, 1], [1, -1]] as const) {
+    const p = towerAt(x, su * (cd / 2 - 0.25 * s), sv * (cw / 2 - 0.25 * s));
+    kit.box(p[0], stage, p[1], 1.0 * s, clockH, 1.0 * s, x.bearingDeg, 0xd9d2c0);
+  }
+  const r = Math.min(1.75 * s, clockH * 0.36);
+  for (let k = 0; k < 4; k++) {
+    const a = (x.bearingDeg * Math.PI) / 180 + (k * Math.PI) / 2;
+    const half = (k % 2 === 0 ? cd : cw) / 2;
+    const c = towerAt(x, k % 2 === 0 ? (k === 0 ? half : -half) : 0, k % 2 === 1 ? (k === 1 ? half : -half) : 0);
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(c[0] + Math.sin(a) * 0.06, stage + clockH * 0.52, -(c[1] + Math.cos(a) * 0.06)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - a, 0)), new THREE.Vector3(1, 1, 1));
+    kit.add(new THREE.BoxGeometry(r * 2.5, r * 2.5, 0.12), m, 0xd9d2c0);
+    clockFace(kit, c[0] + Math.sin(a) * 0.13, stage + clockH * 0.52, c[1] + Math.cos(a) * 0.13, a, r);
+  }
+  // The cornice, and a balustrade round the top of the clock stage.
+  const corn = stage + clockH;
+  kit.box(x.at[0], corn, x.at[1], x.w + 0.5, 0.55, x.d + 0.5, x.bearingDeg, S);
+  corniceBalustrade(kit, ringAround(x.at, x.w + 0.1, x.d + 0.1, x.bearingDeg), corn + 0.55 + 0.45, S);
+  // The lantern: an octagon of stone piers round a dark core, on a plinth, under an entablature.
+  const rl = Math.min(x.w, x.d) * 0.34;
+  const ly = corn + 0.55;
+  const hl = 3.8 * s;
+  const rot = (x.bearingDeg * Math.PI) / 180 + Math.PI / 8;
+  const oct = (radius: number, y0: number, hh: number, hex: number, sides = 8) => kit.add(new THREE.CylinderGeometry(radius, radius, hh, sides).rotateY(rot), new THREE.Matrix4().makeTranslation(x.at[0], y0 + hh / 2, -x.at[1]), hex);
+  oct(rl + 0.25, ly, 0.6 * s, S);
+  oct(rl * 0.74, ly, hl + 0.6 * s, 0x2a2e30);
+  for (let k = 0; k < 8; k++) {
+    const a = rot + (k * Math.PI) / 4 - Math.PI / 8;
+    const pe = x.at[0] + Math.sin(a) * rl * 0.93;
+    const pn = x.at[1] + Math.cos(a) * rl * 0.93;
+    kit.box(pe, ly + 0.6 * s, pn, 0.62 * s, hl, 0.62 * s, (a * 180) / Math.PI, S);
+    // The arch's springing: a stone block over each opening's top, between the piers.
+    const b = a + Math.PI / 8;
+    const be = x.at[0] + Math.sin(b) * rl * 0.86;
+    const bn = x.at[1] + Math.cos(b) * rl * 0.86;
+    kit.add(new THREE.CircleGeometry(rl * 0.38, 10, Math.PI, Math.PI).rotateX(Math.PI), new THREE.Matrix4().compose(new THREE.Vector3(be, ly + 0.6 * s + hl, -bn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, b, 0)), new THREE.Vector3(1, 0.55, 1)), S);
+  }
+  const ey = ly + 0.6 * s + hl;
+  oct(rl + 0.2, ey, 0.65 * s, S);
+  oct(rl + 0.32, ey + 0.65 * s, 0.22 * s, 0xd9d2c0);
+  // The dome: lead, a little taller than a hemisphere (a lathe, smooth), with eight stone ribs.
+  const dy = ey + 0.87 * s;
+  const hd = rl * 1.12;
+  const prof: THREE.Vector2[] = [];
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10;
+    prof.push(new THREE.Vector2(rl * Math.pow(Math.cos((t * Math.PI) / 2), 0.85) + 0.001, hd * Math.sin((t * Math.PI) / 2)));
+  }
+  kit.add(new THREE.LatheGeometry(prof, 24), new THREE.Matrix4().makeTranslation(x.at[0], dy, -x.at[1]), OLD_LEAD, true);
+  for (let k = 0; k < 8; k++) {
+    const a = rot + (k * Math.PI) / 4 - Math.PI / 8;
+    for (let j = 0; j < 4; j++) {
+      const t0 = j / 4.4;
+      const t1 = (j + 1) / 4.4;
+      const p0 = prof[Math.round(t0 * 10)]!;
+      const p1 = prof[Math.round(t1 * 10)]!;
+      const len = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const mid = new THREE.Vector3(x.at[0] + Math.sin(a) * ((p0.x + p1.x) / 2 + 0.03), dy + (p0.y + p1.y) / 2, -(x.at[1] + Math.cos(a) * ((p0.x + p1.x) / 2 + 0.03)));
+      const tilt = Math.atan2(p0.x - p1.x, p1.y - p0.y);
+      kit.add(new THREE.BoxGeometry(0.22 * s, len + 0.05, 0.14 * s), new THREE.Matrix4().compose(mid, new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, a + Math.PI, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)), 0xcfc8b6);
+    }
+  }
+  // The little lantern on the dome, flat-topped (a gull stands on it), then a ball and a vane (drawing only).
+  const ty = dy + hd * 0.93;
+  const rt = Math.max(0.7, rl * 0.3);
+  oct(rt, ty, 1.0 * s, S);
+  oct(rt * 0.75, ty + 0.15, 0.7 * s, 0x2a2e30, 8);
+  oct(rt + 0.12, ty + 1.0 * s, 0.18, OLD_LEAD);
+  const top = ty + 1.0 * s + 0.18;
+  const fine = kit.thin;
+  fine.add(new THREE.CylinderGeometry(0.05, 0.07, 2.2 * s, 6), new THREE.Matrix4().makeTranslation(x.at[0], top + 1.1 * s, -x.at[1]), IRON);
+  fine.add(new THREE.SphereGeometry(0.22 * s, 10, 6), new THREE.Matrix4().makeTranslation(x.at[0], top + 0.55 * s, -x.at[1]), 0xb58f3a, true);
+  fine.box(x.at[0], top + 1.6 * s, x.at[1], 0.04, 0.3, 1.3 * s, x.bearingDeg + 30, 0xb58f3a);
+}
+
+/**
+ * St Saviour's tower (BLB 1293197: a tall unbuttressed west tower, its upper stage of the C17 with an embattled parapet
+ * and corner pinnacles; large C19 clock faces). Three stages marked by string courses; a pair of pointed belfry
+ * openings with louvres on each face of the top stage; a corbel table under the parapet; the parapet and its merlons in
+ * a paler dressed stone; at each corner a pinnacle (its square shaft solid, as the old block was; its spirelet and
+ * finial drawing only); a clock face on three faces, in the middle stage (E: which faces, and the sizes;
+ * docs/1967/landmarks2.md). The parapet's height and its merlons are the old ones, so the survey's station on it stands
+ * where it stood.
+ */
+function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacles = true, keep = false): void {
+  const h = x.toM - x.fromM;
+  const D = x.dressing;
+  kit.box(x.at[0], x.fromM, x.at[1], x.w, h, x.d, x.bearingDeg, x.walls);
+  // A plinth, and the string courses between the stages.
+  kit.box(x.at[0], x.fromM, x.at[1], x.w + 0.3, 1.2, x.d + 0.3, x.bearingDeg, D);
+  for (const f of [0.36, 0.66]) kit.box(x.at[0], x.fromM + h * f, x.at[1], x.w + 0.24, 0.3, x.d + 0.24, x.bearingDeg, D);
+  // The corbel table: a moulded course under the parapet, a little proud, on small corbels.
+  kit.box(x.at[0], x.toM - 0.55, x.at[1], x.w + 0.36, 0.55, x.d + 0.36, x.bearingDeg, D);
+  const faces = [0, 1, 2, 3].map((k) => {
+    const a = (x.bearingDeg * Math.PI) / 180 + (k * Math.PI) / 2;
+    const half = (k % 2 === 0 ? x.d : x.w) / 2;
+    const c = towerAt(x, k % 2 === 0 ? (k === 0 ? half : -half) : 0, k % 2 === 1 ? (k === 1 ? half : -half) : 0);
+    const width = k % 2 === 0 ? x.w : x.d;
+    const at = (dz: number, y: number, along = 0) =>
+      new THREE.Matrix4().compose(
+        new THREE.Vector3(c[0] + Math.sin(a) * dz + Math.cos(a) * along, y, -(c[1] + Math.cos(a) * dz - Math.sin(a) * along)),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - a, 0)),
+        new THREE.Vector3(1, 1, 1),
+      );
+    return { a, c, width, at };
+  });
+  for (const f of faces) {
+    for (let j = 0; j < 6; j++) kit.add(new THREE.BoxGeometry(0.28, 0.3, 0.2), f.at(0.1, x.toM - 0.72, (j / 5 - 0.5) * (f.width - 0.6)), D);
+    if (keep) {
+      // A castle's tower: a narrow loop in each stage, in a dressed surround, and no belfry.
+      for (const fy of [0.2, 0.5, 0.78]) {
+        kit.add(new THREE.PlaneGeometry(0.5, 1.5).translate(0, x.fromM + h * fy, 0), f.at(0.03, 0), D);
+        kit.add(new THREE.PlaneGeometry(0.16, 1.2).translate(0, x.fromM + h * fy, 0), f.at(0.05, 0), 0x1c1a17);
+      }
+      continue;
+    }
+    // Two pointed belfry openings: a dressed surround, dark louvres.
+    const by = x.fromM + h * 0.7;
+    const bh = h * 0.2;
+    for (const sd of [-1, 1]) {
+      const ow = Math.min(0.9, f.width * 0.17);
+      const off = sd * f.width * 0.2;
+      const arch = (r: number) => new THREE.CircleGeometry(r, 8, 0, Math.PI).scale(1, 1.5, 1);
+      kit.add(new THREE.PlaneGeometry(ow + 0.3, bh).translate(0, by + bh / 2, 0), f.at(0.03, 0, off), D);
+      kit.add(arch((ow + 0.3) / 2).translate(0, by + bh, 0), f.at(0.03, 0, off), D);
+      kit.add(new THREE.PlaneGeometry(ow, bh).translate(0, by + bh / 2, 0), f.at(0.05, 0, off), 0x23262a);
+      kit.add(arch(ow / 2).translate(0, by + bh, 0), f.at(0.05, 0, off), 0x23262a);
+      for (let k = 1; k < 7; k++) kit.add(new THREE.PlaneGeometry(ow, 0.07).translate(0, by + (bh * k) / 7, 0), f.at(0.07, 0, off), 0x5d5a55);
+    }
+  }
+  // The clock faces, large, in the middle stage, on the three faces that look over the town (E: which).
+  const r = Math.min(1.45, x.w * 0.27);
+  for (const k of pinnacles ? [0, 1, 3] : []) {
+    const f = faces[k]!;
+    const y = x.fromM + h * 0.36 + (h * 0.3) / 2 + 0.5;
+    kit.add(new THREE.CircleGeometry(r + 0.18, 24), f.at(0.02, y), D);
+    clockFace(kit, f.c[0] + Math.sin(f.a) * 0.03, y, f.c[1] + Math.cos(f.a) * 0.03, f.a, r, 0x1c2633, 0xc9a646);
+  }
+  // The parapet and its merlons, as before (the station stands on them), in the dressed stone with a paler coping.
+  battlements(kit, ringAround(x.at, x.w, x.d, x.bearingDeg), x.toM, D, false, tint(D, 1.18));
+  // The pinnacles: a solid square shaft at each corner (the old block's size), a spirelet with crockets and a finial.
+  for (const p of pinnacles ? ringAround(x.at, x.w - 0.4, x.d - 0.4, x.bearingDeg) : []) {
+    kit.box(p[0], x.toM + 0.9, p[1], 0.5, 1.6, 0.5, x.bearingDeg, D);
+    kit.box(p[0], x.toM + 2.45, p[1], 0.62, 0.12, 0.62, x.bearingDeg, D);
+    const spire = new THREE.ConeGeometry(0.36, 1.9, 4).rotateY(Math.PI / 4 - (x.bearingDeg * Math.PI) / 180);
+    kit.thin.add(spire, new THREE.Matrix4().makeTranslation(p[0], x.toM + 2.57 + 0.95, -p[1]), D);
+    for (const yy of [0.5, 1.0]) kit.thin.box(p[0], x.toM + 2.57 + yy, p[1], 0.62 - yy * 0.28, 0.08, 0.62 - yy * 0.28, x.bearingDeg + 45, D);
+    kit.thin.add(new THREE.SphereGeometry(0.11, 6, 4), new THREE.Matrix4().makeTranslation(p[0], x.toM + 4.55, -p[1]), D);
+  }
+}
+
+/**
+ * Round-arched windows down a church's two long walls (St Petrox: "round-arched windows", the listing via search): dark
+ * glass with leading in a stone surround, about 4 m apart, from `sill` (m ODN), `h` high and `w` wide (E).
+ */
+function archedWindows(kit: Kit, ring: readonly [number, number][], sill: number, h: number, w: number, surround: number): void {
+  const brg = longAxisDeg(ring);
+  for (const side of [brg - 90, brg + 90]) {
+    const [a, b] = facingDir(ring, ((side % 360) + 360) % 360, 40);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 4) continue;
+    const [oe, on] = outward(a, b);
+    const face = Math.atan2(oe, on);
+    const count = Math.max(1, Math.floor((len - 2) / 4));
+    for (let k = 0; k < count; k++) {
+      const f = (k + 0.5) / count;
+      const pe = a[0] + (b[0] - a[0]) * f;
+      const pn = a[1] + (b[1] - a[1]) * f;
+      const m = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(pe + oe * dz, 0, -(pn + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
+      kit.add(new THREE.PlaneGeometry(w + 0.36, h).translate(0, sill + h / 2, 0), m(0.04), surround);
+      kit.add(new THREE.CircleGeometry((w + 0.36) / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.04), surround);
+      kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x222a30);
+      kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x222a30);
+      kit.add(new THREE.PlaneGeometry(0.05, h + w / 2).translate(0, sill + (h + w / 2) / 2, 0), m(0.07), 0x4a4a46);
+      kit.add(new THREE.PlaneGeometry(w + 0.36, 0.14).translate(0, sill - 0.07, 0), m(0.08), surround);
+    }
+  }
+}
+
+/**
+ * Gunports low in a castle's walls (Dartmouth Castle's gun tower of 1481, "round and square towers together at the
+ * water", and the Victorian battery below it): dark round-headed openings in a dressed surround, `spacing` m apart, on
+ * the walls whose outward bearing lies between `fromDeg` and `toDeg` (clockwise, the water side). Sizes E.
+ */
+function castleGunports(kit: Kit, ring: readonly [number, number][], sill: number, h: number, w: number, spacing: number, [fromDeg, toDeg]: [number, number]): void {
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < w + 1.2) continue;
+    const [oe, on] = outward(a, b);
+    const az = ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360;
+    if (az < fromDeg || az > toDeg) continue;
+    const face = Math.atan2(oe, on);
+    const count = Math.max(1, Math.floor(len / spacing));
+    for (let k = 0; k < count; k++) {
+      const f = (k + 0.5) / count;
+      const pe = a[0] + (b[0] - a[0]) * f;
+      const pn = a[1] + (b[1] - a[1]) * f;
+      const m = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(pe + oe * dz, 0, -(pn + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
+      kit.add(new THREE.PlaneGeometry(w + 0.5, h + 0.25).translate(0, sill + (h + 0.25) / 2 - 0.25, 0), m(0.04), 0x8b857a);
+      kit.add(new THREE.CircleGeometry((w + 0.5) / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.04), 0x8b857a);
+      kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x161513);
+      kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x161513);
     }
   }
 }

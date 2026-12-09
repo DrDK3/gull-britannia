@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { stoneTex } from './rdyc';
+import { canvasTex } from './rdyc';
 
 /**
  * Bayard's Cove Fort, Dartmouth (owner review, 4 Nov 2026, with the owner's photographs of Bayard's Cove).
@@ -38,14 +38,15 @@ export function buildBayardsCoveFort(): THREE.Group {
   const f = BAYARDS_FORT;
   const g = new THREE.Group();
   g.name = 'bayards-cove-fort';
-  // Its own copy of the rubble texture (shared with the quays), tiled for the tower: about 2.4 by 1.2 m a stone course.
-  const base = stoneTex();
-  const tex = base?.clone();
+  // Gull Britannia (agent landmarks2): its own rubble, not the quays' rounded brown stones (which read as cobbles, a
+  // drum of pebbles): grey local limestone and slate in rough, uneven courses, flat-faced, with dark joints and the
+  // weed-dark band the tide leaves at its foot. Each tile 3 by 1.5 m of wall (E).
+  const tex = fortRubbleTex();
   if (tex) {
-    tex.repeat.set(Math.round((2 * Math.PI * BAYARDS_FORT.radius) / 2.4), Math.round((BAYARDS_FORT.topM - BAYARDS_FORT.footM) / 1.2));
+    tex.repeat.set(Math.round((2 * Math.PI * BAYARDS_FORT.radius) / 3), Math.round((BAYARDS_FORT.topM - BAYARDS_FORT.footM) / 1.5));
     tex.needsUpdate = true;
   }
-  const stone = new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xb8ac98 : 0x8a8170, roughness: 0.95 });
+  const stone = new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xd8d6d0 : 0x8a8a84, roughness: 0.95 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 1 });
   const turf = new THREE.MeshStandardMaterial({ color: 0x5c6e3a, roughness: 1 });
   const [ce, cn] = f.centre;
@@ -59,7 +60,7 @@ export function buildBayardsCoveFort(): THREE.Group {
   outer.castShadow = outer.receiveShadow = true;
   const inner = new THREE.Mesh(
     new THREE.CylinderGeometry(f.radius - f.thickness, f.radius - f.thickness, h, 40, 1, true).applyMatrix4(at(f.footM + h / 2)),
-    new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0x9c917f : 0x7a7264, roughness: 0.95, side: THREE.BackSide }),
+    new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xb4b2ac : 0x74746e, roughness: 0.95, side: THREE.BackSide }),
   );
   const tuftsGeo = new THREE.RingGeometry(f.radius - f.thickness + 0.2, f.radius - 0.25, 40).rotateX(-Math.PI / 2).toNonIndexed().applyMatrix4(at(f.topM + 0.04));
   const floorGeo = new THREE.CircleGeometry(f.radius - f.thickness, 32).rotateX(-Math.PI / 2).toNonIndexed().applyMatrix4(at(3.2));
@@ -91,6 +92,30 @@ export function buildBayardsCoveFort(): THREE.Group {
   ports.name = 'bayards-gunports';
   g.add(ports);
   return g;
+}
+
+/** Rubble walling of grey limestone and slate, about 256 px to 3 m: courses of flat stones of uneven length and depth. */
+function fortRubbleTex(): THREE.Texture | undefined {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  return canvasTex('bayards-rubble', 256, 128, (g) => {
+    g.fillStyle = '#4a4843';
+    g.fillRect(0, 0, 256, 128);
+    for (let y = 0; y < 128; ) {
+      const h = 7 + rnd() * 9;
+      for (let x = -rnd() * 20; x < 256; ) {
+        const w = 12 + rnd() * 30;
+        const v = 120 + rnd() * 70;
+        const warm = rnd() < 0.35 ? 10 : 0;
+        const blue = rnd() < 0.2 ? 8 : 0;
+        g.fillStyle = `rgb(${Math.round(v + warm)}, ${Math.round(v + warm * 0.4)}, ${Math.round(v - warm * 0.6 + blue)})`;
+        const inset = 0.8 + rnd() * 0.8;
+        g.fillRect(x + inset, y + inset, w - 2 * inset, h - 2 * inset * (0.6 + rnd() * 0.6));
+        x += w;
+      }
+      y += h;
+    }
+  });
 }
 
 /** The fort's outline (local e, n) as a footprint, so that boats meet its wall where it stands in the water. */
