@@ -56,6 +56,7 @@ export const PAD_DEFAULTS: Record<string, string[]> = {
   call: ['Pad11'],
   land: ['Pad13'],
   repeat: ['Pad14'],
+  orders: ['Pad10'],
   camera: ['Pad15'],
   accept: ['Pad0'],
   cancel: ['Pad1'],

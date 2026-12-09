@@ -1,0 +1,34 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, lesson: g.coach?.lessonId?.(), prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast'), place: g.state.hud?.place?.name, gull: g.mission ? [Math.round(g.mission.gull.pos.e), Math.round(g.mission.gull.pos.n), Math.round(g.mission.gull.pos.h), g.mission.gull.mode] : null }; },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n air(e, n, dh, te, tn, pitch) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return S.hud(); },\n roof(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.cellTop(e, n) + 0.35; m.gull.spawn({ e, n, h }, yaw, -0.3); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n swim(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel }, yaw, 0); m.gull.setMode(2); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n // In the air short of a point, looking at it.\n near(p, back, dh, side) { const m = g.mission; const gp = m.gull.pos; let dx = gp.e - p.e, dn = gp.n - p.n; const L = Math.hypot(dx, dn) || 1; dx /= L; dn /= L; const e = p.e + dx * back - dn * (side || 0), n = p.n + dn * back + dx * (side || 0); return S.air(e, n, dh, p.e, p.n, -0.35); },\n}; 'ok'"
+ },
+ {
+  "eval": "S.open('m1'); S.run(900); S.air(-262, 260, 14, -300, 72)",
+  "wait": 20000,
+  "shot": "f48_hud_quiet"
+ },
+ {
+  "eval": "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation('m1'); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 4000
+ },
+ {
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 3000
+ },
+ {
+  "eval": "(function stage() {\n  const g = window.__gull.game;\n  g.frozen = true;\n  g.messages.hold = true;\n  const m = g.mission;\n  m.skipTutorial();\n  const gp = m.gutterPerch.pos;\n  m.gull.spawn({ e: gp.e, n: gp.n, h: gp.h + 0.35 }, Math.PI / 2, -0.4);\n  // Perched there, so that the coach has something to say (its \"closer look\" lesson).\n  m.gull.perch = m.gutterPerch;\n  m.sentry.tagged = true;\n  // The garrison is searching, and the courier is due in under a minute.\n  // Two separate incidents: one incident climbs one rung at most (alert.ts), so the first is closed by hand.\n  m.raiseAlert('script', 20);\n  m.alert.incident = undefined;\n  m.raiseAlert('script', 35);\n  m.deadline.at = m.elapsed + 50;\n  for (let i = 0; i < 30; i++) g.step(1 / 60);\n  m.toast('Snatched: The clerk’s chips', 'food');\n  m.toast('+10 FOOD — Chip eaten', 'food');\n  m.toast('Perched: Custom House gutter', 'info');\n  m.banner('LINE OF SIGHT BROKEN', 'warn', 2);\n  // The longest line the rules allow: 140 characters.\n  m.say('Mother', 'Private Borovsky. Creature of habit: post, tea, river, fort, and round again. Note when his back is turned. Note also: he loves his tea. Do.');\n  for (let i = 0; i < 3; i++) g.step(1 / 60);\n  // Two men taking an interest, one of them sure, on the ring; and the sentry giving his tell, on his label.\n  m.sentry.telling = 'Hm. The table.';\n  m.noticers = [\n    { id: 'borovsky', name: 'Pte. Borovsky', bearing: 0, relBearing: 0.5, distance: 14, strength: 1, sees: true, noticing: true, state: 'alert', civilian: false },\n    { id: 'dunayev', name: 'Cpl. Dunayev', bearing: 0, relBearing: -2.5, distance: 30, strength: 0.5, sees: false, noticing: true, state: 'suspicious', civilian: false },\n  ];\n  // A gale with a gust on its way, so that the wind mark is at its tallest: the air is moved on (not the mission)\n  // until the mark has a gust to announce.\n  // (The gull is in the lee of the old town: a strong, very gusty wind, so that the gust is worth a cue even there.)\n  g.world.setWind({ speed: 40, fromDeg: 225, gust: 0.45, seed: 7 });\n  for (let i = 0; i < 6000; i++) {\n    g.world.tick(1 / 60);\n    if (i % 10) continue;\n    g.publishHud(m);\n    if (g.state.hud.wind?.gustIn !== undefined) break;\n  }\n  return true;\n})()",
+  "wait": 8000,
+  "shot": "f49_hud_busiest"
+ },
+ {
+  "eval": "(() => { S.g.updateSettings({ fullHud: true }); return 1; })()",
+  "wait": 6000,
+  "shot": "f49b_hud_busiest_full"
+ },
+ {
+  "eval": "(() => { S.g.updateSettings({ fullHud: false }); return 1; })()"
+ }
+]

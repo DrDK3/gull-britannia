@@ -47,7 +47,8 @@ const everything = [];
     await page.waitForTimeout(1500);
     const info = await page.evaluate(() => ({
       game: !!window.__gull,
-      pics: [...document.querySelectorAll('.gb-landing-pics img')].map((i) => i.complete && i.naturalWidth > 0),
+      // The first picture stands under the title (review 1210, S-15); the other two further down.
+      pics: [...document.querySelectorAll('.gb-landing-hero img, .gb-landing-pics img')].map((i) => i.complete && i.naturalWidth > 0),
       h1: document.querySelector('h1')?.textContent,
       buttons: [...document.querySelectorAll('button, a.gb-landing-button')].map((b) => b.textContent.trim()),
       overflowX: document.documentElement.scrollWidth > window.innerWidth,

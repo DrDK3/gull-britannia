@@ -29,7 +29,7 @@ export const CAST: Record<CastId, CastMember> = {
     flaw: 'Procedure is where she keeps her feelings. She has sent the skipper nothing but dispatches for twenty-three years. She cannot say thank you.',
     arc: 'Signs for the Committee in Files 1 to 5 and with her own name in File 6. Brisk, then amused, then very correct when the skipper is taken, then disobedient. Says “Noted” for five files and “Thank you” once.',
     voice: 'Brisk, dry, exact. Short sentences. Never an exclamation mark; never explains a joke. More regulations when she is moved. The plotting table, 1944, the Americans.',
-    samples: ['Afternoon, Scrumpy. Mother here. You’re on the nest. Take off when ready.', 'Once is tradecraft. Three times is a hobby.', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'],
+    samples: ['Afternoon, Scrumpy. Mother here. You’re on the nest.', 'Once is tradecraft. Three times is a hobby.', 'The Committee has no preference, provided the result is the same. Neither, this evening, have I.'],
     files: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
   },
   committee: {
