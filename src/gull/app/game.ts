@@ -621,7 +621,7 @@ export class GullGame {
     fe /= flat;
     fn /= flat;
     // On a short, wide screen the folder is wider (two columns, gull.css): the view turns further, the gull with it.
-    const shortWide = typeof window !== 'undefined' && window.innerHeight <= 600 && window.innerWidth >= 800;
+    const shortWide = typeof window !== 'undefined' && window.innerHeight <= 600 && window.innerWidth >= 900;
     const shift = (shortWide ? TITLE_SHIFT_SHORT_WIDE : TITLE_SHIFT) * this.titleShift * flat * halfW;
     v.freeCamera(eye, [aim.e - fn * shift, aim.n + fe * shift, aim.h]);
     // The gull: 4.5 m out along the view, to the right of the middle and a little below it, flying as the camera moves

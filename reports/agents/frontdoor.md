@@ -11,7 +11,7 @@ Branch `agent/frontdoor`, from `lead/polish` at 40e5a36. Brief: S-1, S-2, S-7, S
 2. **Title** (`f02_title`, `f18_title_after_file1`, `f18b_title_all_open`, `title_640`, `title_1280`). As the weather
    card (r19) was: the folder is a column on the left, about two-fifths of the width; the town fills the rest, and a gull
    glides beside the camera over it. The view is turned off the harbour by a share of the screen so that the town is on
-   the right. On a short, wide screen (600 lines or fewer, 800 px or more across: 960×540) the folder takes three-fifths
+   the right. On a short, wide screen (600 lines or fewer, 900 px or more across: 960×540) the folder takes three-fifths
    of the width in two columns, the files and the rest, and the view turns further to keep the town and the gull
    beside it. In that layout only the next file to play keeps its line of description, and the locked files' reason is
    for a screen reader only (the dashed rows say it to the eye). Every file and every button is in view at 960×540
@@ -156,7 +156,9 @@ CI ran every suite at 30dbc90 and all passed. The earlier run at de2820e failed 
 - `budget`: File 6's view kept File 1's held gate; fixed in `gullScene.ts`.
 - `padmenus` p7: Settings now sits right of Controls; the check now steps right.
 
-The run at 0a096f1 was still going when I wrote this.
+The run at 0a096f1 failed one check, padmenus p2 ("up comes back to File 1"). The suite runs at 800×450, where the
+two-column title sent the D-pad across the columns. The two columns now start at 900 px across; padmenus here: 99 of
+99.
 
 The pictures (all looked at):
 
@@ -194,6 +196,8 @@ The difference is noise; nothing on the path to the title got heavier. The phone
 - File 6's gate (owner's decision, below).
 - The busiest HUD (`f49_hud_busiest`) is still busy: alert, banner, two toasts, noticer card, wind with a gust, and the
   bill shown by an order note. Each is a real tell. The quiet mode helps only once they pass.
+- On the two-column title (960×540) the D-pad moves by position: down from File 1, while the files below are locked,
+  can go to the right-hand column. Every button is reachable; a pad player may want an explicit order there.
 - At 640×360 the title and the pause card cannot fit; they scroll, with the fade.
 - Screenshots are staged with `game.frozen`, so radio lines and order notes do not run out by themselves in the
   pictures. `f48b` steps the message clock by hand to show the settled state.

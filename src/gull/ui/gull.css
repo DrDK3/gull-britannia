@@ -451,7 +451,7 @@ body,
  * every button is in view; the title's camera turns further to keep the town and the gull beside it (game.ts
  * titleCamera, SHORT_WIDE).
  */
-@media (max-height: 600px) and (min-width: 800px) {
+@media (max-height: 600px) and (min-width: 900px) {
   .gb-title .gb-card.gb-menu:has(.gb-menu-cols) {
     width: clamp(300px, 62vw, 720px);
   }
