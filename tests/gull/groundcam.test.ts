@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMission } from '../../src/gull/game/operations';
 import { dirOf, insideSolid2d, v3, type V3, type World } from '../../src/gull/game/world';
-import { CHASE_DIST, ChaseRig, aimAheadFor, GROUND_BOOM, GROUND_WING, WING_BOOM, chaseBoom, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
+import { CHASE_DIST, ChaseRig, groundAim, GROUND_BOOM, GROUND_WING, WING_BOOM, chaseBoom, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen } from './cameraFrame';
 import { realTown } from './realtown';
 
@@ -20,8 +20,8 @@ function chase(w: World | undefined, body: V3, yaw: number, pitch: number, groun
   const boom = chaseBoom(chaseDist, ground, false, 0);
   let r = rig.update({ target, look, dist: boom.dist, up: boom.up, dt: 1 / 60, snap: true, probe: w && probeOf(w) });
   for (let i = 0; i < 90; i++) r = rig.update({ target, look, dist: boom.dist, up: boom.up, dt: 1 / 60, probe: w && probeOf(w) });
-  const ahead = aimAheadFor(r.aimAhead, ground);
-  const aim = { e: target.e + look.e * ahead, n: target.n + look.n * ahead, h: target.h + look.h * ahead };
+  const ga = groundAim(r.aimAhead, ground, rig.rise);
+  const aim = { e: target.e + look.e * ga.ahead, n: target.n + look.n * ga.ahead, h: target.h - ga.drop + look.h * ga.ahead };
   const d = Math.hypot(aim.e - r.eye.e, aim.n - r.eye.n, aim.h - r.eye.h);
   return { eye: r.eye, dir: { e: (aim.e - r.eye.e) / d, n: (aim.n - r.eye.n) / d, h: (aim.h - r.eye.h) / d } };
 }
@@ -60,6 +60,11 @@ describe('the chase boom (chaseCam.ts chaseBoom)', () => {
     expect(close).toBeGreaterThan(0.17);
     expect(close).toBeLessThan(0.3);
     expect(far).toBeLessThan(0.11);
+    // She sits a little below the middle, clear of the foot of the screen (the radio's place): her feet above the
+    // lowest quarter.
+    const c = chase(undefined, body, 0, -0.1, 1);
+    expect(onScreen(c.eye, c.dir, v3(body.e, body.n, body.h - 0.13)).y).toBeGreaterThan(-0.5);
+    expect(onScreen(c.eye, c.dir, v3(body.e, body.n, body.h + 0.45)).y).toBeLessThan(0.2);
   });
 });
 

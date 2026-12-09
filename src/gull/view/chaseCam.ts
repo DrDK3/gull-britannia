@@ -80,12 +80,14 @@ export function chaseBoom(chaseDist: number, ground: number, scout: boolean, wid
 }
 
 /**
- * How far ahead of the gull the chase camera aims (m), from the rig's `aimAhead` and how far she is down: on the ground
- * it aims nearer her (two fifths of the way), so that she sits a little below the middle of the picture and not at its
- * foot, where the radio is.
+ * Where the chase camera aims, from the rig's `aimAhead` and how far she is down: `ahead` of the target along the
+ * look (m) and `drop` below it (m). On the ground it aims nearer her and lower, at her feet's height, so that she sits
+ * a little below the middle of the picture and not at its foot, where the radio is. Where the boom has swung up over
+ * something (`rise`, rad) the camera already looks down on her, and it aims no lower.
  */
-export function aimAheadFor(aimAhead: number, ground: number): number {
-  return aimAhead * (1 - 0.6 * Math.min(1, Math.max(0, ground)));
+export function groundAim(aimAhead: number, ground: number, rise = 0): { ahead: number; drop: number } {
+  const k = Math.min(1, Math.max(0, ground));
+  return { ahead: aimAhead * (1 - 0.6 * k), drop: 0.4 * k * Math.max(0, 1 - rise / 0.3) };
 }
 
 /** Above the scenery's top, the line from gull to camera is clear (m). */
