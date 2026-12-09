@@ -1,6 +1,6 @@
 # Agent photographs: the file's photographs (S-3, S-14) and the close camera (S-10)
 
-Branch `agent/photographs`, from `origin/main` at 8912361, with `origin/main` merged at 31a1901 (landmarks2, dusk).
+Branch `agent/photographs`, from `origin/main` at 8912361, with `origin/main` merged at 31a1901 (landmarks2, dusk) and again at the end (figures2, people beside the camera, the flight correction, File 6's sunset).
 Pictures are in `docs/screenshots/photographs/`. The step files and their maker are in `tools/photographs/`.
 
 ## What a stranger now sees
@@ -158,9 +158,9 @@ Interface text:
 ## Results
 
 - `npm run typecheck`, `npm run lint`: pass.
-- `npm test`: 92 files, 884 tests pass, 26 of them new in three new files.
+- `npm test`: 94 files, 899 tests pass after the last merge of main (26 of them are new, in three new files). Typecheck, lint and build pass after that merge too.
 - `npm run build`: passes.
-- `npm run e2e -- --only layout`: 37 of 37 pass. `--only gate`: 28 of 28 pass.
+- `npm run e2e -- --only layout`: 37 of 37 pass. `--only gate`: 28 of 28 pass, run twice, the second time on the final close camera (before the last merge of main).
   - CI failed on gate and layout before the readback went behind a fence and the print became its own HUD box.
   - CI was green on 1b73b0b; see the CI section below for later commits.
 
@@ -218,6 +218,9 @@ In `docs/screenshots/photographs/`, JPEG, each under 200 KB, at 960×540 on the 
 - `ground_roof_balanced.jpg`, `ground_quay_balanced.jpg`: the roof and the Quay, balanced preset.
 
 ## What is left
+
+- File 6's sun now sets during the file (main, merged last). The printer sets its exposure from each frame, and the darkroom
+  test covers a dusk frame, but I have not looked at a print taken after sunset in the browser since that merge.
 
 - On File 1's table the chase camera rises over the houses behind her. She is then small and low, under the prompt
   and the radio, though Borovsky and a man 15 m beyond are in frame. The perch look, which is first person, is the view
