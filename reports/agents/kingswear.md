@@ -44,23 +44,33 @@ Frame e/n, 20 m squares by their south-west corner. Expect changes here and nowh
 | The six pitched roofs | around (158, 129), (91, 84), (268, 183), (273, 217), (346, 210), (405, 263) | flat tops become ridges: lower at the eaves, same top |
 | The inn boards | (60, 40), (40, 40) | flush with the wall; may not show at all |
 
+## Against the fine 0.5 m grid over Kingswear (e −40…260, n −60…300)
+
+The station, platform, shed, footbridge, signal box, starters, turntable and yard all lie inside it. Outside it:
+the Waterhead bridge and the line over the creek (e 220–240, n 300–400), the home signal (234, 334), and two of the
+re-roofed terraces, (346, 210) and (405, 263). To cover them the fine grid would need n up to 400 for e 215–245.
+
 ## Thin posts added (for agent footing's plan of posts)
 
 `POSTS` in `src/render/landmarks67/kingswearYard.ts` (filled when the landmarks build). All are drawing only
 (`landmark-fine`, which the bake skips); none is solid. Heights above the ground at the foot; radius in metres.
 
-| What | e, n | Height | Radius |
-| --- | --- | --- | --- |
-| Home signal (bracket, three arms) | 234.0, 334.0 | 8 | 0.5 |
-| Starter, platform 1 | 201.3, 235.5 | 6 | 0.15 |
-| Starter, platform 2 | 213.4, 244.5 | 6 | 0.15 |
-| Platform lamp | 116.7, 130.6 | 4 | 0.1 |
-| Platform lamp | 133.4, 142.1 | 4 | 0.1 |
-| Platform lamp | 149.2, 155.1 | 4 | 0.1 |
-| Platform lamp | 163.6, 169.3 | 4 | 0.1 |
-| Platform lamp | 176.9, 184.4 | 4 | 0.1 |
-| Platform lamp | 189.0, 201.0 | 4 | 0.1 |
-| Platform lamp | 199.3, 218.4 | 4 | 0.1 |
-| Water crane | 204.5, 231.8 | 3.4 | 0.3 |
+| What | [e, n, foot, top, radius] |
+| --- | --- |
+| Home signal (bracket, three arms) | [234.0, 334.0, 3.45, 11.45, 0.5] |
+| Starter, platform 1 | [201.3, 235.5, 3.90, 9.90, 0.15] |
+| Starter, platform 2 | [213.4, 244.5, 3.92, 9.92, 0.15] |
+| Platform lamp | [116.7, 130.6, 5.31, 9.31, 0.1] |
+| Platform lamp | [133.4, 142.1, 5.36, 9.36, 0.1] |
+| Platform lamp | [149.2, 155.1, 5.26, 9.26, 0.1] |
+| Platform lamp | [163.6, 169.3, 5.17, 9.17, 0.1] |
+| Platform lamp | [176.9, 184.4, 5.14, 9.14, 0.1] |
+| Platform lamp | [189.0, 201.0, 5.14, 9.14, 0.1] |
+| Platform lamp | [199.3, 218.4, 5.14, 9.14, 0.1] |
+| Water crane | [204.5, 231.8, 5.13, 8.53, 0.3] |
+
+Feet are m ODN from the 4 m town grid (lamps and crane stand on the platform top, rail top + 0.92). The plan that
+places them is `POSTS`, filled with the real foot each time `buildLandmarks67` runs, so the post plan can read it.
+No telegraph poles or buffer-stop lamps were added.
 
 Ground discs at (106.5, 128.5), (130.5, 151), (186, 213.5), (198.5, 208) are 0.6 m high and not posts.
