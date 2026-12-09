@@ -72,7 +72,7 @@ export const STATIONS: readonly Station[] = [
   S('royal-dart', 'The Royal Dart Hotel', 'kingswear', 15, 56.5, ['The Royal Dart Hotel, about 1850, with a clock tower. It belongs to the railway. The trains stop next door.']),
   S('goods-yard', 'The goods yard', 'kingswear', 235, 249, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
   // The river and the mouth.
-  S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896, laid up below the Higher Ferry as a sailing school. Her decks leak.', 'Her third summer here, and her last. Fix her while she floats.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
+  S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, moored below the Higher Ferry as a sailing school. She does not sail.', 'Her third summer here, and her last. Fix her while she floats.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
   S('dartmouth-castle', 'Dartmouth Castle', 'river', 542, -688, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.']),
 ];
 

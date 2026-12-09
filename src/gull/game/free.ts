@@ -136,7 +136,8 @@ export class FreeFlight extends Mission {
     this.after(3, () => {
       if (n === 0) {
         this.say(mother, 'Standing order 27G. Our only map of Dartmouth is older than the occupation. You are the survey.', 6, 'normal');
-        this.say(mother, `Land on each survey station and stand still a moment. ${total} of them. The pin shows the nearest.`, 6, 'normal');
+        // Gull Britannia: with the pin turned off (Settings), she does not promise one.
+        this.say(mother, `Land on each survey station and stand still a moment. ${total} of them. ${this.pin ? 'The pin shows the nearest.' : 'The list is in the logbook.'}`, 6, 'normal');
       } else {
         this.say(mother, `Form 27G continues. ${n} of ${total} stations fixed. Carry on when ready.`, 5, 'normal');
       }
