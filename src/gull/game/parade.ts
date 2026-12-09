@@ -26,7 +26,7 @@ const SLOT_GAIN = 1.5;
 const SLOT_CATCH_UP = 1.0;
 const MIN_PACE = 0.6;
 
-const CHAOS_LINES = ['My eyes!', 'Medic!', 'It’s in my HAT!', 'Air raid!', 'Not the greatcoat!', 'Mama!', 'Gulls! GULLS!', 'Which way is front?!'];
+export const CHAOS_LINES = ['My eyes!', 'Medic!', 'It’s in my HAT!', 'Air raid!', 'Not the greatcoat!', 'Mama!', 'Gulls! GULLS!', 'Which way is front?!'];
 
 export class Marcher {
   state: MarchStateId = MarchState.March;

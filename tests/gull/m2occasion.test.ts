@@ -84,6 +84,29 @@ describe('File 2: the garrison on parade', () => {
     expect(Math.hypot(src.e - RANKS.band.e, src.n - RANKS.band.n)).toBeLessThan(2);
   });
 
+  it('no two men of the column shout the same thing at the break', () => {
+    // Each man draws his own line from a pool of eight, so two often drew the same and it stood on the screen twice.
+    let shouts = 0;
+    for (const seed of [11, 3, 7, 1967, 42]) {
+      const m = new Mission2(m1World(), seed).init();
+      m.start();
+      m.gull.spawn(v3(m.roostPerch.pos.e, m.roostPerch.pos.n, m.roostPerch.pos.h + 0.35), Math.PI / 2);
+      m.signal();
+      m.setParade(M2.stand.n + 4, -1);
+      for (let i = 0; i < 4 && m.brokenCount === 0; i++) {
+        const s = m.marchers[i]!;
+        m.spawnPoop(v3(s.pos.e, s.pos.n, s.pos.h + 4), v3(0, 0, -1), true);
+        for (let k = 0; k < 36 && m.brokenCount === 0; k++) m.step(DT, NO_CONTROLS, false);
+      }
+      expect(m.brokenCount, `seed ${seed}`).toBe(1);
+      const seen = m.marchers.filter((x) => x.speech).map((x) => x.speech!.text);
+      expect(new Set(seen).size, `seed ${seed}: ${seen.join(' | ')}`).toBe(seen.length);
+      shouts += seen.length;
+    }
+    // And they still shout: most of the column, most times.
+    expect(shouts).toBeGreaterThan(20);
+  });
+
   it('every marcher keeps his own stream: the band and companies take nothing from the column', () => {
     // The column at a fixed time is the same as before the companies were there: positions of a seeded run.
     const a = mission();

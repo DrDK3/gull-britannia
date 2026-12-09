@@ -16,7 +16,7 @@ import { Mode, type GullProfile, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
-import { AllyGull, AllyState, MarchState, Marcher } from './parade';
+import { AllyGull, AllyState, CHAOS_LINES, MarchState, Marcher } from './parade';
 import { Rng } from './rng';
 import { M2_STORY, bark, barks, beat, fill, guardLines, objectiveText, perch, pool, remark, toast } from './story';
 import { dropStep } from './flight/drop';
@@ -826,6 +826,18 @@ export class Mission2 extends Mission {
     this.sfx('flock', undefined, -2);
     const c = this.anchor();
     for (const mm of this.marchers) mm.startChaos(c, M2.chaosArea);
+    // No two men shout the same thing at once: each drew his own line, and a man whose line is taken shouts the next
+    // one free, or holds his tongue (no draws: the column's stream is as it was).
+    const shouted = new Set<string>();
+    for (const mm of this.marchers) {
+      if (!mm.speech) continue;
+      if (shouted.has(mm.speech.text)) {
+        const free = CHAOS_LINES.find((l) => !shouted.has(l));
+        if (free) mm.speech.text = free;
+        else mm.speech = undefined;
+      }
+      if (mm.speech) shouted.add(mm.speech.text);
+    }
     this.say2(this.grushkov, G('alarmed')[0]!, 4);
     this.pose2(this.grushkov, 'outrage', 6, 'flail');
     this.pose2(this.general, 'shoo', 8);
