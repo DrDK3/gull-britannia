@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { PAD_LOOK_RATE, TRACKPAD_RATE } from '../../src/gull/app/input';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
-import { DEFAULT_FLIGHT, Mode, STEADY_CRUISE } from '../../src/gull/game/gull';
+import { G, dragAccel } from '../../src/gull/game/flight/aero';
+import { DEFAULT_FLIGHT, Mode, STANDARD_PROFILE, STEADY_CRUISE } from '../../src/gull/game/gull';
 import { v3 } from '../../src/gull/game/world';
 import { brakeStall, cruise, flapSpeed, hold, lab, launch, stall, step, swoop, track, turn180, withFlight } from './flightlab';
 
@@ -40,6 +41,79 @@ function deviceTurn(rate: number): { time: number; height: number; minSpeed: num
   }
   return { time, height: g.pos.h - h0, minSpeed };
 }
+
+/**
+ * The owner, December 2026: "the gull seems able to glide a bit longer than seems logical". Two things let it: the
+ * swept wing took three quarters off the drag at speed, so that at 20 m/s it glided half as far again as at its best
+ * speed (17 to 1 against 11.5), and the steady cruise beat its wings for a quarter of the time. These hold both right.
+ */
+describe('the glide, by the book', () => {
+  const ratio = (v: number) => G / dragAccel(STANDARD_PROFILE, v, 1);
+
+  it('glides furthest at its best speed, and less far the faster it goes', () => {
+    const P = STANDARD_PROFILE;
+    expect(ratio(P.bestGlideSpeed)).toBeCloseTo(P.glideRatio, 1);
+    for (let v = P.bestGlideSpeed; v < P.maxSpeed; v += 0.5) expect(ratio(v + 0.5), `${v + 0.5} m/s`).toBeLessThan(ratio(v));
+    // A herring gull's measured glide: about 7 to 1 at 20 m/s, 5 at 24.
+    expect(ratio(20)).toBeGreaterThan(6);
+    expect(ratio(20)).toBeLessThan(8);
+    expect(ratio(24)).toBeLessThan(6);
+  });
+
+  it(
+    'in a level cruise the wings beat for most of the time, in bouts, and it never glides level for two seconds',
+    steady(() => {
+      const l = lab();
+      launch(l, v3(0, 0, 500), 0, 0, STEADY_CRUISE);
+      hold(l, 5);
+      const h0 = l.g.pos.h;
+      const n = 60 * 60;
+      let beat = 0;
+      let bouts = 0;
+      let run = 0;
+      let longest = 0;
+      let was = false;
+      for (let i = 0; i < n; i++) {
+        step(l);
+        const b = l.g.wingbeat;
+        if (b) {
+          beat++;
+          run = 0;
+          if (!was) bouts++;
+        } else longest = Math.max(longest, ++run);
+        was = b;
+      }
+      expect(beat / n).toBeGreaterThan(0.45);
+      expect(beat / n).toBeLessThan(0.75);
+      expect(bouts).toBeGreaterThan(10);
+      expect(bouts).toBeLessThan(30);
+      expect(longest / 60).toBeLessThan(2);
+      expect(Math.abs(l.g.pos.h - h0)).toBeLessThan(0.5);
+    }),
+  );
+
+  it(
+    'let go after flapping flat out, it sails on level for a few seconds, not for ever',
+    steady(() => {
+      const l = lab();
+      launch(l, v3(0, 0, 500), 0, 0, STEADY_CRUISE);
+      hold(l, 12, { forward: true });
+      const from = { ...l.g.pos };
+      let t = 0;
+      step(l);
+      step(l);
+      while (!l.g.wingbeat && t < 30) {
+        step(l);
+        t += 1 / 60;
+      }
+      // (9.1 s and 135 m before; a gull at 18 m/s with its wings out sheds its speed in about seven seconds.)
+      expect(t).toBeGreaterThan(4);
+      expect(t).toBeLessThan(8);
+      expect(Math.hypot(l.g.pos.e - from.e, l.g.pos.n - from.n)).toBeLessThan(115);
+      expect(Math.abs(l.g.pos.h - from.h)).toBeLessThan(1);
+    }),
+  );
+});
 
 describe('steady flight, the default', () => {
   it('is the default, in the game and in a fresh or old save', () => {
@@ -101,9 +175,11 @@ describe('steady flight, the default', () => {
   );
 
   it(
-    'keeps the dive and the swoop: 32 m/s at the bottom of a long dive, and most of the height back',
+    'keeps the dive and the swoop: 32 m/s at the bottom of a long dive, and more than half of the height back',
     steady(() => {
-      expect(swoop().recovery).toBeGreaterThan(0.65);
+      // (0.72 until December 2026: aero.ts, SWEEP_SAVING.)
+      expect(swoop().recovery).toBeGreaterThan(0.52);
+      expect(swoop().recovery).toBeLessThan(0.7);
       expect(swoop(60, 3, 50).topSpeed).toBeCloseTo(32, 0);
     }),
   );
@@ -184,7 +260,7 @@ describe('as nature intended, the first releases’ flight', () => {
   it(
     'keeps the swoop and the dive',
     natural(() => {
-      expect(swoop().recovery).toBeGreaterThan(0.65);
+      expect(swoop().recovery).toBeGreaterThan(0.52);
       expect(swoop(60, 3, 50).topSpeed).toBeCloseTo(32, 0);
       expect(flapSpeed().top).toBeCloseTo(18.3, 0);
     }),

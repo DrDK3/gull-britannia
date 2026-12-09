@@ -626,6 +626,39 @@ vec3 personDetail(vec3 base) {
 }
 `;
 /**
+ * Gull Britannia (the lead): a person beside the camera dissolves through a screen door instead of filling the picture.
+ * The chase camera follows a gull on foot through the people on a quay, and it is not kept out of them: at a metre
+ * and a half a jacket was a third of the screen. Whole at PEOPLE_WHOLE_M from the camera and further, gone at
+ * PEOPLE_GONE_M; the pattern is fixed to the screen (nothing moves), and what is left casts no shadow of its own.
+ */
+export const PEOPLE_WHOLE_M = 2.2;
+export const PEOPLE_GONE_M = 1.2;
+const BESIDE_CAMERA_GLSL = `
+{
+  float pdCam = length(vViewPosition);
+  if (pdCam < ${PEOPLE_WHOLE_M.toFixed(2)}) {
+    float pdKeep = smoothstep(${PEOPLE_GONE_M.toFixed(2)}, ${PEOPLE_WHOLE_M.toFixed(2)}, pdCam);
+    float pdDoor = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    if (pdKeep <= pdDoor) discard;
+  }
+}`;
+
+/**
+ * The same dissolve for what people hold and lead (a cup, a rod, a dog on its lead), so that no lead is left in the air
+ * when its holder has gone. Keeps whatever patch and program key the material already has.
+ */
+export function dissolveBesideCamera<T extends THREE.Material>(m: T): T {
+  const patch = m.onBeforeCompile;
+  const key = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    patch.call(m, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + BESIDE_CAMERA_GLSL);
+  };
+  m.customProgramCacheKey = () => `${key}|beside-camera-v1`;
+  return m;
+}
+
+/**
  * A material for people: vertex colours, the instance colour on the clothing only, posed by the shader. Gull Britannia
  * (agent closeup): `look` (LOOKS) picks the close-to detail drawn on the clothes (personDetail); `far` leaves it out.
  */
@@ -641,10 +674,10 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
       .replace('#include <color_vertex>', 'vColor = vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb *= color.rgb * personTone();\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aRole > 0.5 && aRole < 1.5 ? 1.0 : 0.0);\n#endif');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + DETAIL_FRAG)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);');
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);' + (far ? '' : BESIDE_CAMERA_GLSL));
   };
-  // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5).
-  m.customProgramCacheKey = () => `people-v7-${look}${far ? '-far' : ''}`;
+  // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
+  m.customProgramCacheKey = () => `people-v8-${look}${far ? '-far' : ''}`;
   return m;
 }
 

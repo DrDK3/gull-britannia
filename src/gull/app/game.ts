@@ -1577,7 +1577,7 @@ export class GullGame {
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
       solidAt: pose ? this.solidsNear(world.solids, pose) : undefined,
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();

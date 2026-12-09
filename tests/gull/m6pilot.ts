@@ -18,6 +18,8 @@ import { realTown } from './realtown';
 
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Coming down a gale to turn back into it (`landInto` with `carry`): over the ground faster than this (m/s), the pilot turns early. */
+const TURN_CARRY_FROM = 14;
 
 export class NightPilot extends Pilot {
   declare readonly m: Mission6;
@@ -141,14 +143,24 @@ export class NightPilot extends Pilot {
 
   /**
    * Land on a perch as a gull does in a gale: down the wind to a point beyond it, low, and back up into the wind onto
-   * it.
+   * it. `carry`: with the gale right behind it (the run down the river to the castle), it starts the turn early by
+   * this many seconds of its speed over the ground above TURN_CARRY_FROM.
    */
-  landInto(p: Perch, seconds = 120, beyond = 22): boolean {
+  landInto(p: Perch, seconds = 120, beyond = 22, carry = 0): boolean {
     const w = this.m.world.windSpec;
     const to = w ? ((w.fromDeg + 180) * Math.PI) / 180 : 0;
     const down = v3(p.pos.e + Math.sin(to) * beyond, p.pos.n + Math.cos(to) * beyond, p.pos.h + 2);
     const t0 = this.m.elapsed;
-    if (!this.chase(() => down, 0, 8, seconds, Infinity)) return false;
+    const g = this.g;
+    // With a gale behind it, the turn back into the wind carries a gull on (some 30 m at 35 m/s over the ground): it
+    // starts its turn early by what it will be carried, or it is left clawing back up a wind it can barely make
+    // ground into. (Until December 2026 the wings' drag at speed was half what it should be, and it clawed back.)
+    for (;;) {
+      if (this.m.elapsed - t0 >= seconds) return false;
+      const d = Math.hypot(down.e - g.pos.e, down.n - g.pos.n);
+      const closing = (g.vel.e * (down.e - g.pos.e) + g.vel.n * (down.n - g.pos.n)) / Math.max(d, 1e-3);
+      if (this.chase(() => down, 0, 8 + Math.max(0, closing - TURN_CARRY_FROM) * carry, 1 / 60, Infinity)) break;
+    }
     return this.settleOn(p, Math.max(10, seconds - (this.m.elapsed - t0)), 1.5, true);
   }
 
@@ -424,7 +436,7 @@ export function toTheCastle(f: Flight): boolean {
   const { m, p } = f;
   if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off');
   if (!p.lowRoute([{ e: -200, n: -150 }, { e: 100, n: -420 }, { e: 400, n: -560 }], 5, 200)) return fail(p, 'lost going down the river');
-  if (!p.landInto(perch(m, 'castle'), 90)) return fail(p, 'not on the castle');
+  if (!p.landInto(perch(m, 'castle'), 90, 22, 1)) return fail(p, 'not on the castle');
   p.note('at the castle');
   return p.wait(260, () => m.chainAt >= 0 || m.boomDecided && !m.boomUp) || fail(p, 'the boat never came');
 }

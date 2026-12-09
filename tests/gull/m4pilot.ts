@@ -368,6 +368,16 @@ export function downTheTower(f: Flight): boolean {
   // (From the bridge the captain cannot be seen: down the shaft is a gamble on his superstition. Into the shaft
   // as a crate goes down, when the men below are busiest.)
   p.wait(30, () => m.watch.borovsky.routineStep === 1);
+  // Face the hatch before walking to it. The heading it happened to land on must not decide which rail it goes round
+  // by, and so which side of the shaft it comes down (it did: a change to the wing's drag turned the landing by a
+  // third of a turn, and the gull came down on the pipes instead of the plates).
+  for (let i = 0; i < 3 * 60; i++) {
+    const l = p.local;
+    const want = FRAME.heading(SPOT.ladder.a - l.a, -l.c);
+    if (Math.abs(Math.atan2(Math.sin(p.g.yaw - want), Math.cos(p.g.yaw - want))) < 0.06) break;
+    p.look(want, -0.4);
+    p.step();
+  }
   // Into the shaft: walk over its edge, then brake (wings spread, no wingbeat) down to the plates.
   for (let i = 0; i < 4 * 60 && p.g.pos.h > 3; i++) {
     const l = p.local;

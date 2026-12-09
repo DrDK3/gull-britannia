@@ -174,9 +174,11 @@ export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   for (let pass = 0; pass < 5 && !hit; pass++) {
     // Out over the river, well east, then in at the height of the run.
     p.cruiseTo(v3(aim.e + 40, aim.n - 6, runH + 8), 6, 90, 30);
-    approach(p, () => v3(aim.e + 16, aim.n, runH), () => Math.hypot(g.pos.e - aim.e - 16, g.pos.n - aim.n) < 2, 20);
+    // (At the entry and down at the height of the run: a gull that crosses the entry still high has not arrived, and
+    // comes round to it again.)
+    approach(p, () => v3(aim.e + 16, aim.n, runH), () => Math.hypot(g.pos.e - aim.e - 16, g.pos.n - aim.n) < 2 && Math.abs(g.pos.h - runH) < 1.5, 20);
     p.note(`  entry ${g.pos.e.toFixed(1)} ${g.pos.n.toFixed(1)} h+${(g.pos.h - m.deckTop).toFixed(2)} mode ${g.mode}`);
-    for (let i = 0; i < 8 * 60 && g.pos.e > aim.e + 1.2 && !hit; i++) {
+    for (let i = 0; i < 10 * 60 && g.pos.e > aim.e + 1.2 && !hit; i++) {
       // Steer so that the drop marker runs down the line of the samovar, hold the height, keep it slow.
       const mark = m.dropPrediction();
       const off = mark ? aim.n - mark.point.n : aim.n - g.pos.n;
