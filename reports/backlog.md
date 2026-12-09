@@ -130,7 +130,7 @@ light, cast, green, ground, water, dressing, budget). Pictures from sixteen fixe
 | E-19 | Lettering on buses and number plates is too small to read in play; the Lower Ferry's flag is a line when seen edge on; deckchairs read as stripes from 20 to 30 m | — | S each |
 | E-20 | Setts and flags are laid running north on the Dartmouth side and north-east at Kingswear | Courses along each quay | S |
 | E-21 | The barrier arms and gateway poles outside the town's fine collision grid are not solid | — | S |
-| E-22 | *Duke of Devonshire* is File 5's simple model: no bridge, boats or davits | Built up like the other two paddlers | S |
+| E-22 | Done (agent landmarks2, December 2026): *Duke of Devonshire* built up like the other two paddlers: paddle boxes with slots and her name band, a bridge across the boxes, saloon, boats in davits, funnel, mast and stays. Her collision boxes are unchanged | — | — |
 | E-23 | **Nothing has been seen on a real graphics card.** Every picture was taken on a software renderer. Frame rate, shadow quality and whether the surface shaders band on a card with weak `sin` precision are unknown | Open the live game with `?debug`, fly to the Boat Float, note the frame rate | Owner |
 
 ## Performance
