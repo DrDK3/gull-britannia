@@ -25,6 +25,7 @@ import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, M4_WA
 import { Mesher } from './props';
 import { Atlas, bake, cellGrid, handwheel, hash, lampLitMaterial, letter, meshOf, paintedMaterial, quad, sagging, steps, waterMask, whiteTexel, type Bulb } from './art4';
 import { RIG_LAMP } from './rig';
+import { Cast, LOOKS, type FigureLook } from './figures';
 import { flip } from './shapes';
 import { shared, sharedAll } from '../../render/dispose';
 
@@ -231,8 +232,9 @@ function skin(): Atlas {
     };
     band(0, vOf(-0.15), '#5c2a22');
     band(vOf(-0.15), vOf(0.22), '#1c1f20');
-    band(vOf(0.22), 1, '#78827f');
-    band(GIRTH[13]!, GIRTH[15]!, '#667069');
+    // Gull Britannia (agent figures2): the dark grey of a 1950s boat of the Northern Fleet, not a wartime light grey.
+    band(vOf(0.22), 1, '#4b5352');
+    band(GIRTH[13]!, GIRTH[15]!, '#3e4544');
     // Patches of paint of slightly different ages.
     for (let i = 0; i < 160; i++) {
       const x = hash(i) * w;
@@ -282,6 +284,35 @@ function skin(): Atlas {
       c.fillStyle = g;
       c.fillRect(x, top, 2 + 3 * hash(i + 11), len);
     }
+    // Gull Britannia (agent figures2): the anchor's recess in the bow, both sides: a dark hollow, the hawse pipe at its
+    // head and the stock-less anchor housed in it, with rust run down from the pipe.
+    for (const u of [(29.2 - STERN) / (BOW - STERN), (BOW - 29.2) / (BOW - STERN)]) {
+      const x = u * w;
+      const top = rowOf(vOf(1.25));
+      const bot = rowOf(vOf(0.45));
+      const hw = 0.55 * pxA;
+      c.fillStyle = '#181b1b';
+      c.beginPath();
+      c.roundRect(x - hw, top, hw * 2, bot - top, hw * 0.6);
+      c.fill();
+      c.fillStyle = '#2c2a28';
+      c.beginPath();
+      c.ellipse(x, top + 6, hw * 0.38, 5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#3a3634';
+      c.fillRect(x - 2.5, top + 8, 5, (bot - top) * 0.62);
+      c.beginPath();
+      c.moveTo(x - hw * 0.62, bot - 14);
+      c.quadraticCurveTo(x, bot - 2, x + hw * 0.62, bot - 14);
+      c.lineTo(x + hw * 0.5, bot - 20);
+      c.quadraticCurveTo(x, bot - 10, x - hw * 0.5, bot - 20);
+      c.fill();
+      const g = c.createLinearGradient(0, bot, 0, bot + 70);
+      g.addColorStop(0, 'rgba(125,62,26,0.6)');
+      g.addColorStop(1, 'rgba(125,62,26,0)');
+      c.fillStyle = g;
+      c.fillRect(x - hw * 0.5, bot, hw, 70);
+    }
     // Draught marks at both ends (decimetres, white): read at the bow on starboard and the stern on port alike.
     c.font = 'bold 22px Arial, sans-serif';
     c.textAlign = 'center';
@@ -325,7 +356,7 @@ function skin(): Atlas {
   const per = perimeter(out);
   const total = per[per.length - 1]!;
   a.region('tower', TOWERR.x, TOWERR.y, TOWERR.w, TOWERR.h, (c, w, h) => {
-    c.fillStyle = '#79837f';
+    c.fillStyle = '#4d5655';
     c.fillRect(0, 0, w, h);
     const vy = (y: number) => h * (1 - y / TOWER_V);
     // Plate seams and a row of drain holes at the coaming's foot; rust from them and from the spray lip.
@@ -358,13 +389,26 @@ function skin(): Atlas {
       const u = side > 0 ? (per[1]! + per[2]!) / 2 / total : (per[out.length - 1]! + per[out.length]!) / 2 / total;
       c.save();
       c.translate(u * w, vy(1.55));
-      c.font = 'bold 120px Georgia, serif';
+      // (figures2) In plain white block figures, as the 1950s boats carried them, and a plain red star above.
+      c.font = 'bold 118px Arial, Helvetica, sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.scale(0.82, 0.8);
-      c.fillStyle = '#e6e1d0';
+      c.scale(0.8, 0.82);
+      c.fillStyle = '#f1f0ea';
       c.fillText('С-197', 0, 0);
       c.restore();
+      const r = 0.3 * (w / total);
+      const cy = vy(2.72);
+      const ry = 0.3 * (h / TOWER_V);
+      c.fillStyle = '#c4231a';
+      c.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const t = -Math.PI / 2 + (k * Math.PI) / 5;
+        const f = k % 2 ? 0.4 : 1;
+        c.lineTo(u * w + Math.cos(t) * r * f, cy + Math.sin(t) * ry * f);
+      }
+      c.closePath();
+      c.fill();
     }
   });
   a.region('grating', 0, 830, 256, 180, (c, w, h) => {
@@ -386,8 +430,9 @@ function skin(): Atlas {
     }
     letter(c, w, h, text, null, 'rgba(232,228,214,0.82)', 'bold 46px Arial, sans-serif');
   };
-  a.region('stencil1', 270, 830, 512, 60, stencil('TORPEDOLUKE'));
-  a.region('stencil2', 270, 900, 512, 60, stencil('NICHT BETRETEN'));
+  // (figures2) Her own crew's stencils now: "hatch" and "keep off".
+  a.region('stencil1', 270, 830, 512, 60, stencil('ЛЮК'));
+  a.region('stencil2', 270, 900, 512, 60, stencil('НЕ ХОДИТЬ'));
   whiteTexel(a);
   SKIN = a;
   return a;
@@ -730,6 +775,80 @@ function towerRing(d: number, h: number): P3[] {
   return towerOutline(d).map(([c, a]) => P(a, c, h));
 }
 
+/** (figures2) The plan of the fin's after housing (c, a): a rounded front, straight sides, a tapered tail. */
+const FAIR = { a0: -13.95, a1: -11.65, half: 0.46, top: 1.95 };
+function fairingOutline(k: number): [number, number][] {
+  const pts: [number, number][] = [];
+  const { a0, a1, half } = FAIR;
+  const w = half * k;
+  const nose = a1 - 0.5;
+  // Starboard side from the tail to the nose, round the front, and back down to port.
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    pts.push([w * Math.sin((t * Math.PI) / 2) ** 0.6 * (0.18 + 0.82 * t), a0 + (nose - 0.3 - a0) * t]);
+  }
+  for (let i = 1; i <= 7; i++) {
+    const t = (i / 7) * (Math.PI / 2);
+    pts.push([w * Math.cos(t), nose - 0.3 + (a1 - nose + 0.3) * Math.sin(t) * (0.92 + 0.08 * k)]);
+  }
+  const n = pts.length;
+  for (let i = n - 2; i >= 0; i--) pts.push([-pts[i]![0], pts[i]![1]]);
+  return pts;
+}
+function fairing(m: Mesher): void {
+  const rings: [number, number][] = [
+    [1.0, BRIDGE],
+    [1.0, BRIDGE + FAIR.top - 0.35],
+    [0.86, BRIDGE + FAIR.top - 0.08],
+    [0.62, BRIDGE + FAIR.top],
+  ];
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const outs = rings.map(([k, h]) => fairingOutline(k).map(([c, a]) => P(a, c, h)));
+  const n = outs[0]!.length;
+  for (const ring of outs) for (const p of ring) pos.push(...p);
+  for (let r = 0; r + 1 < outs.length; r++)
+    for (let i = 0; i + 1 < n; i++) {
+      const p = r * n + i;
+      const q = p + n;
+      idx.push(p, p + 1, q, p + 1, q + 1, q);
+    }
+  // The top: a fan from its middle.
+  const mid = pos.length / 3;
+  pos.push(...P((FAIR.a0 + FAIR.a1) / 2 + 0.2, 0, BRIDGE + FAIR.top + 0.02));
+  const last = (outs.length - 1) * n;
+  for (let i = 0; i + 1 < n; i++) idx.push(mid, last + i, last + i + 1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  m.add(g, 0x4a5251);
+  // A seam round it and the drain slots at its foot.
+  for (const side of [-1, 1]) {
+    m.box(0x232828, 0.02, 0.08, 1.3, side * FAIR.half, Y(BRIDGE) + 0.32, -(FAIR.a0 + 1.05));
+    m.box(0x2e3434, 0.012, 0.03, 1.9, side * (FAIR.half + 0.005), Y(BRIDGE + 1.1), -(FAIR.a0 + 1.2));
+  }
+  // Out of its top: the attack periscope (slim, raised), the search periscope (stouter, housed low), the snort's head
+  // and the radar mast with its little dish, each in its collar.
+  const top = BRIDGE + FAIR.top;
+  const masts: [number, number, number, number][] = [
+    [-11.95, 0.07, 0.055, 1.75],
+    [-12.45, 0.1, 0.09, 0.85],
+    [-13.0, 0.13, 0.12, 1.1],
+    [-13.5, 0.06, 0.05, 1.45],
+  ];
+  for (const [a, r0, r1, len] of masts) {
+    m.post(0x2c3131, r0 + 0.04, r0 + 0.04, Y(top) - 0.02, Y(top) + 0.1, 0, -a, 10);
+    m.post(0x3b4342, r0, r1, Y(top), Y(top) + len, 0, -a, 10);
+  }
+  // The attack periscope's head and window; the search periscope's head; the snort's cowl; the radar's dish.
+  m.box(0x3b4342, 0.1, 0.22, 0.12, 0, Y(top) + 1.83, 11.95);
+  m.box(C.black, 0.06, 0.07, 0.02, 0, Y(top) + 1.87, 11.95 - 0.065);
+  m.add(new THREE.SphereGeometry(0.11, 10, 6).translate(0, Y(top) + 0.88, 12.45), 0x3b4342);
+  m.box(0x2c3131, 0.34, 0.2, 0.42, 0, Y(top) + 1.15, 13.0 + 0.08);
+  m.add(new THREE.CylinderGeometry(0.2, 0.06, 0.12, 12, 1, true).rotateX(Math.PI / 2).translate(0, Y(top) + 1.5, 13.5 - 0.06), 0x3b4342);
+}
+
 /** The conning tower: flared foot, body, coaming with a spray lip (no coaming across the open aft platform). */
 function conningTower(m: Mesher, sk: Atlas): void {
   const out0 = towerOutline(0);
@@ -802,20 +921,11 @@ function conningTower(m: Mesher, sk: Atlas): void {
   const ra = TOWER.a0 + 0.06;
   for (let c = -TOWER.half; c <= TOWER.half + 0.01; c += TOWER.half / 2) m.rod(C.greyDark, 0.022, P(ra, c, BRIDGE + 0.02), P(ra, c, BRIDGE + 1.05), 5);
   for (const h of [0.55, 1.05]) m.rod(C.greyDark, 0.02, P(ra, -TOWER.half, BRIDGE + h), P(ra, TOWER.half, BRIDGE + h), 5);
-  // The platform's gun: a light anti-aircraft piece on a pedestal, shield and all, trained aft and cocked up.
-  const ga = TOWER.a0 + 1.1;
-  m.post(C.greyDark, 0.16, 0.12, Y(BRIDGE), Y(BRIDGE) + 0.85, 0, -ga, 10);
-  m.box(C.grey, 0.7, 0.55, 0.06, 0, Y(BRIDGE) + 1.05, -ga - 0.05, -0.15);
-  m.box(C.greyDark, 0.22, 0.2, 0.5, 0, Y(BRIDGE) + 0.98, -ga + 0.05);
-  m.rod(C.black, 0.035, [0, Y(BRIDGE) + 1.02, -ga + 0.2], [0, Y(BRIDGE) + 1.55, -ga + 1.35], 6);
-  // Periscope standards: a faired column with the two periscopes, one raised.
-  const pa = -12.25;
-  m.add(new THREE.CylinderGeometry(0.22, 0.3, 1.6, 12).scale(1, 1, 1.9).translate(0, Y(BRIDGE) + 0.8, -pa), C.grey);
-  m.post(C.greyDark, 0.09, 0.08, Y(BRIDGE) + 1.6, Y(BRIDGE) + 3.5, 0, -(pa + 0.22), 10);
-  m.box(C.greyDark, 0.16, 0.34, 0.2, 0, Y(BRIDGE) + 3.55, -(pa + 0.22));
-  m.box(C.black, 0.1, 0.12, 0.02, 0, Y(BRIDGE) + 3.6, -(pa + 0.22) - 0.105);
-  m.post(C.greyDark, 0.07, 0.065, Y(BRIDGE) + 1.6, Y(BRIDGE) + 2.4, 0, -(pa - 0.24), 10);
-  m.add(new THREE.SphereGeometry(0.085, 8, 6).translate(0, Y(BRIDGE) + 2.42, -(pa - 0.24)), C.greyDark);
+  // Gull Britannia (agent figures2): the fin of a 1950s boat. Where the wartime boat had an open platform and a gun
+  // behind the bridge, a faired housing rises over the periscopes' and masts' standards, narrow and streamlined, and the
+  // periscopes, the snort and the radar mast stand out of its top. Aft of the shaft (the gull's way down) and of the
+  // bridge's perch; drawn only (the solids end at the coaming, as before).
+  fairing(m);
   // The direction-finder's loop on the bridge, to port; the binocular pedestal at the front; a compass.
   const df = P(-7.6, -0.95, BRIDGE);
   m.post(C.greyDark, 0.04, 0.035, df[1], df[1] + 1.4, df[0], df[2], 6);
@@ -923,6 +1033,28 @@ function casingFittings(m: Mesher, moored: boolean): void {
     const to: P3 = [jc, DECK_Y + 0.4, -ja];
     sagging(m, C.rope, 0.03, from, to, 0.55 + Math.abs(a - ja) * 0.02, 10, 6);
   }
+  // Gull Britannia (agent figures2): fenders. Old tyres hung from the casing's edge on the jetty side, against her
+  // tanks' shoulders, and timber camels floating between her and the jetty's piles to hold her off.
+  for (const a of [-17.5, -6.5, 5.5, 21.5]) {
+    const top: P3 = [deckHalf(a) - 0.1, DECK_Y + 0.05, -a];
+    const tyre: P3 = [3.22, Y(W + 0.55), -a];
+    m.rod(C.ropeWet, 0.018, top, [tyre[0] - 0.05, tyre[1] + 0.32, tyre[2]], 4);
+    m.add(new THREE.TorusGeometry(0.27, 0.1, 6, 14).rotateY(Math.PI / 2).rotateZ(0.12).translate(...tyre), C.black);
+  }
+  for (const a of [-14, 2.5, 22.5]) {
+    m.box(0x3a2f24, 2.05, 0.42, 3.6, 4.32, Y(W) + 0.08, -a);
+    for (const s of [-1, 1]) m.box(0x2a221a, 2.1, 0.08, 0.16, 4.32, Y(W) + 0.3, -a + s * 1.5);
+    m.box(0x33452f, 2.06, 0.1, 3.61, 4.32, Y(W) - 0.07, -a);
+  }
+}
+
+/** (figures2) The jack staff, forward to port of the bow's perch, bare (no colours shown here). */
+function jackStaff(m: Mesher): void {
+  const a = 30.9;
+  const c = -0.95;
+  m.post(C.wood, 0.035, 0.025, deckY(a), deckY(a) + 1.9, c, -a, 6);
+  m.add(new THREE.SphereGeometry(0.045, 8, 6).translate(c, deckY(a) + 1.93, -a), C.brass);
+  m.box(C.iron, 0.16, 0.05, 0.16, c, deckY(a) + 0.025, -a);
 }
 
 /** Everything outside in one geometry. */
@@ -934,6 +1066,13 @@ function buildOutside(moored: boolean): THREE.BufferGeometry {
   conningTower(m, sk);
   deckGun(m);
   casingFittings(m, moored);
+  jackStaff(m);
+  // (figures2) The box the seated deckhand sits on (he is drawn while she lies alongside).
+  if (moored) {
+    const s0 = DECKHANDS[1]!;
+    m.box(0x4a3a26, 0.62, 0.42, 0.46, s0.c, DECK_Y + 0.21, -(s0.a - 0.12));
+    m.box(0x3a2c1c, 0.64, 0.05, 0.48, s0.c, DECK_Y + 0.4, -(s0.a - 0.12));
+  }
   // The open loading hatch's coaming.
   for (const [a0, a1, c0, c1] of [
     [HATCH.a0 - 0.08, HATCH.a1 + 0.08, HATCH.c0 - 0.08, HATCH.c0],
@@ -1452,6 +1591,25 @@ function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>): void {
   g.add(wheel);
 }
 
+/**
+ * (figures2) Her deckhands: a rating in his white blouse with a mug, his mate sitting on an ammunition box with his,
+ * and a third in a jersey watching the jetty; on the after casing, clear of the plank, the hatch and the alarm's places.
+ */
+const DECKHANDS: { look: FigureLook; a: number; c: number; yaw: number; anim: string; mug: boolean }[] = [
+  { look: { ...LOOKS['rating1']!, id: 'deck1', right: 'mug' }, a: -21.6, c: -0.5, yaw: 0, anim: 'sip', mug: true },
+  { look: { ...LOOKS['mess']!, id: 'deck2', right: 'mug' }, a: -22.85, c: 0.35, yaw: 0, anim: 'sit', mug: true },
+  { look: { ...LOOKS['helm']!, id: 'deck3' }, a: -19.2, c: 1.05, yaw: 0, anim: 'idle', mug: false },
+];
+{
+  // Facing one another, the third the jetty: as compass headings in the prop's frame (bow towards −z is heading 0).
+  const [d1, d2, d3] = DECKHANDS as [(typeof DECKHANDS)[0], (typeof DECKHANDS)[0], (typeof DECKHANDS)[0]];
+  const head = (from: { a: number; c: number }, to: { a: number; c: number }) => Math.atan2(to.c - from.c, to.a - from.a);
+  d1.yaw = head(d1, d2);
+  d2.yaw = head(d2, d1);
+  d3.yaw = Math.PI / 2 + 0.35;
+}
+const DH_POS = new THREE.Vector3();
+
 function buildSubmarine(g: THREE.Group, p: Prop): void {
   const T = MAT();
   const underWay = !!p.data?.['under_way'];
@@ -1490,6 +1648,19 @@ function buildSubmarine(g: THREE.Group, p: Prop): void {
   const im = meshOf(geo, T.lit, 'inside', false);
   g.add(im);
   if (!underWay) movingParts(g, T);
+  // Gull Britannia (agent figures2): a halo round the fin's lamp, for dusk and night.
+  const halo = meshOf(new THREE.SphereGeometry(0.32, 12, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25)), T.glow, 'finHalo', false);
+  halo.renderOrder = 6;
+  g.add(halo);
+  // Three of her crew on the after casing while she lies alongside, off watch with their tea: scenery only (the crew
+  // the game watches are below, and the alarm's places are forward of the fin).
+  if (!underWay) {
+    const cast = new Cast(DECKHANDS.map((d) => d.look));
+    cast.mesh.name = 'deckhands';
+    g.add(cast.mesh);
+    g.userData['deckhands'] = cast;
+    g.userData['deckT'] = 0;
+  }
   // Keep the river out of the open hatch and the tower's shaft.
   g.add(waterMask(HATCH.c0, HATCH.c1, -HATCH.a1, -HATCH.a0, DECK_Y + 0.02));
   g.add(waterMask(SHAFT.c0, SHAFT.c1, -SHAFT.a1, -SHAFT.a0, Y(BRIDGE) + 0.02));
@@ -1662,6 +1833,17 @@ export function syncM4Prop(o: THREE.Object3D, p: Prop, dt: number): void {
     if (tea) tea.visible = !!d['samovar'];
     const lever = o.getObjectByName('lever');
     if (lever) lever.rotation.x = d['lever'] ? 2.4 : 0.3;
+    // (figures2) The deckhands, at their tea.
+    const cast = o.userData['deckhands'] as Cast | undefined;
+    if (cast) {
+      const t = (o.userData['deckT'] as number) + dt;
+      o.userData['deckT'] = t;
+      DECKHANDS.forEach((d, i) => {
+        DH_POS.set(d.c, DECK_Y + 0.01 + (d.anim === 'sit' ? 0.05 : 0), -d.a);
+        cast.figures[i]!.pose(DH_POS, d.yaw, { anim: d.anim, phase: 0, moving: false, running: false, time: t + i * 3.1, headYaw: 0, headPitch: 0, mug: d.mug }, dt);
+      });
+      cast.commit();
+    }
     const wh = o.getObjectByName('machineWheel');
     if (wh) wh.visible = d['wheel'] !== false;
     // The people below are lit by her lamps (rig.ts RIG_LAMP): a box round her rooms, in the world.

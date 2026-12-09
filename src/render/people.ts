@@ -82,19 +82,26 @@ interface Part {
   opt?: number;
 }
 
-/** A tapered limb between two heights at x, radius r0 at the top and r1 at the bottom. */
-const limb = (x: number, y0: number, y1: number, r0: number, r1: number, seg = 5) => new THREE.CylinderGeometry(r0, r1, y0 - y1, seg, 1).translate(x, (y0 + y1) / 2, 0);
-
-/** A hat's brim (a disc) at height y. */
-const brim = (r: number, y: number) => new THREE.CylinderGeometry(r, r, 0.012, 10, 1).translate(0, y, 0);
+/** (figures2) A round shape turned from a profile of (radius, height), bottom to top, with `seg` sides. */
+const lathe = (profile: readonly (readonly [number, number])[], seg: number) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
 
 /**
  * The figure, facing -z, feet at y = 0, with attributes `aPart` (which part), `aRole` (ROLE: 1 where the instance colour,
  * the clothing, shows; 2-4 the person's own trousers, skin or hair) and `aOpt` (the option a part belongs to). `variant` picks the look (variant mod 4: LOOKS) and
  * the skin, hair and trousers.
  */
-export function personPartsGeometry(variant = 0, lookOf?: number): THREE.BufferGeometry {
+export function personPartsGeometry(variant = 0, lookOf?: number, fine = false): THREE.BufferGeometry {
   const P = PERSON;
+  // handoff: (figures2) `fine` is the close form, for anyone within a few metres of the camera (fresh-eyes review S-5:
+  // "Lego people" at 2 to 4 m): the same parts and joints, so the same shader poses it, but round where the near form
+  // is faceted (limbs of 10 sides, not 5; a 16-sided torso with a chest and a waist, not a 7-sided tube), shoulders
+  // and elbows, hands and shoes with a shape, a nose and ears on the head. About four times the near form's triangles,
+  // drawn for the few people that close (PeopleDraw `closeRange`).
+  const S = (n: number) => (fine ? Math.round(n * 2.2) : n);
+  /** A tapered limb between two heights at x, radius r0 at the top and r1 at the bottom; a hat's brim (a disc) at height y. */
+  const limb = (x: number, y0: number, y1: number, r0: number, r1: number, seg = 5) => new THREE.CylinderGeometry(r0, r1, y0 - y1, S(seg), 1).translate(x, (y0 + y1) / 2, 0);
+  const brim = (r: number, y: number) => new THREE.CylinderGeometry(r, r, 0.012, S(10), 1).translate(0, y, 0);
+  const sphere = (r: number, w: number, h: number, phiLen = Math.PI * 2, thetaLen = Math.PI) => new THREE.SphereGeometry(r, S(w), fine ? Math.round(h * 1.6) : h, 0, phiLen, 0, thetaLen);
   // Gull Britannia (agent townsfolk): `lookOf` picks a look outright (GARRISON); skin, hair and civilian trousers
   // are the instance's (ROLE), the colours here only stand in for them where no tone is given.
   const look = lookOf ?? variant % CIVIL_LOOKS;
@@ -113,23 +120,48 @@ export function personPartsGeometry(variant = 0, lookOf?: number): THREE.BufferG
     // The garrison's breeches flare at the thigh, into tall black boots.
     parts.push({ geo: limb(x, P.hipY, P.kneeY, woman ? 0.062 : garrison ? 0.09 : 0.078, woman ? 0.05 : 0.06), part: thigh, colour: woman ? stocking : trousers, role: woman ? undefined : ownTrousers });
     parts.push({ geo: limb(x, P.kneeY, 0.07, woman ? 0.048 : 0.058, woman ? 0.036 : 0.045), part: shin, colour: woman ? stocking : garrison ? 0x151412 : trousers, role: woman || garrison ? undefined : ownTrousers });
-    parts.push({ geo: new THREE.BoxGeometry(woman ? 0.075 : 0.095, 0.07, woman ? 0.22 : 0.26).translate(x, 0.035, -0.04), part: shin, colour: woman ? 0x3a2a22 : 0x1e1a17 });
+    // (figures2) Close to, a shoe with a rounded toe and heel rather than a block.
+    const shoe = fine
+      ? sphere(0.05, 8, 4, Math.PI * 2, Math.PI / 2).scale(woman ? 0.72 : 0.92, 1.4, woman ? 2.2 : 2.55).translate(x, 0, -0.045)
+      : new THREE.BoxGeometry(woman ? 0.075 : 0.095, 0.07, woman ? 0.22 : 0.26).translate(x, 0.035, -0.04);
+    parts.push({ geo: shoe, part: shin, colour: woman ? 0x3a2a22 : 0x1e1a17 });
     const ax = s * P.shoulderX;
-    parts.push({ geo: limb(ax, P.shoulderY, 0.86, 0.046, 0.038), part: arm, colour: 0xffffff, shirt: true });
-    parts.push({ geo: new THREE.SphereGeometry(0.042, 5, 3).translate(ax, 0.82, 0), part: arm, colour: skin, role: ROLE.skin });
+    if (fine) {
+      // The upper arm and the forearm, a little narrower at the elbow; a rounded shoulder; a hand with a shape.
+      parts.push({ geo: limb(ax, P.shoulderY, 1.1, 0.05, 0.041), part: arm, colour: 0xffffff, shirt: true });
+      parts.push({ geo: limb(ax, 1.1, 0.86, 0.042, 0.034), part: arm, colour: 0xffffff, shirt: true });
+      parts.push({ geo: sphere(0.041, 5, 3).translate(ax, 1.1, 0), part: arm, colour: 0xffffff, shirt: true });
+      parts.push({ geo: sphere(0.062, 5, 3).scale(1, 1, 0.9).translate(ax - s * 0.008, P.shoulderY - 0.005, 0), part: arm, colour: 0xffffff, shirt: true });
+      parts.push({ geo: sphere(0.036, 5, 3).scale(0.75, 1.35, 0.95).translate(ax, 0.815, -0.004), part: arm, colour: skin, role: ROLE.skin });
+    } else {
+      parts.push({ geo: limb(ax, P.shoulderY, 0.86, 0.046, 0.038), part: arm, colour: 0xffffff, shirt: true });
+      parts.push({ geo: sphere(0.042, 5, 3).translate(ax, 0.82, 0), part: arm, colour: skin, role: ROLE.skin });
+    }
   }
   if (woman) {
     // Knee-length: a dress, or a skirt and cardigan, in the instance colour from the waist to just below the knee.
-    parts.push({ geo: new THREE.CylinderGeometry(0.15, 0.25, 0.5, 9, 1).scale(1, 1, 0.78).translate(0, 0.72, 0), part: PART.body, colour: 0xffffff, shirt: true });
+    // (figures2) Close to, an A-line that falls from the hips and kicks out a little at the hem, not a cone.
+    const skirt = fine
+      ? lathe([[0.25, 0.47], [0.247, 0.5], [0.232, 0.6], [0.205, 0.75], [0.175, 0.88], [0.152, 0.97]], 20).scale(1, 1, 0.78)
+      : new THREE.CylinderGeometry(0.15, 0.25, 0.5, S(9), 1).scale(1, 1, 0.78).translate(0, 0.72, 0);
+    parts.push({ geo: skirt, part: PART.body, colour: 0xffffff, shirt: true });
+    // Its inside, for a gull's eye at the hem (the profile turned top to bottom faces inwards).
+    if (fine) parts.push({ geo: lathe([[0.15, 0.96], [0.172, 0.88], [0.202, 0.75], [0.229, 0.6], [0.244, 0.5], [0.247, 0.475]], 20).scale(1, 1, 0.78), part: PART.body, colour: 0xffffff, shirt: true });
     // A handbag on the left arm (the third option).
     parts.push({ geo: new THREE.BoxGeometry(0.06, 0.16, 0.22).translate(-P.shoulderX - 0.05, 0.98, 0), part: PART.armL, colour: 0x3a2a22, opt: 3 });
   } else {
-    parts.push({ geo: new THREE.CylinderGeometry(0.15, 0.16, 0.18, 7, 1).scale(1, 1, 0.62).translate(0, 0.92, 0), part: PART.body, colour: trousers, role: ownTrousers });
+    parts.push({ geo: new THREE.CylinderGeometry(0.15, 0.16, 0.18, S(7), 1).scale(1, 1, 0.62).translate(0, 0.92, 0), part: PART.body, colour: trousers, role: ownTrousers });
   }
   // The torso (the clothing), slimmer at the waist (a jacket's skirts over the hips); shoulders rounded.
   const jacket = look === 0 || uniform;
-  parts.push({ geo: new THREE.CylinderGeometry(0.185, jacket ? 0.165 : 0.145, jacket ? 0.62 : 0.5, 7, 1).scale(1, 1, 0.6).translate(0, jacket ? 1.14 : 1.2, 0), part: PART.body, colour: 0xffffff, shirt: true });
-  parts.push({ geo: new THREE.SphereGeometry(0.19, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 0.6).translate(0, 1.44, 0), part: PART.body, colour: 0xffffff, shirt: true });
+  // (figures2) Close to: a chest, a waist and the hips, round in section (16 sides), not a seven-sided tube.
+  const torso = fine
+    ? jacket
+      ? lathe([[0.168, 0.83], [0.163, 0.9], [0.152, 1.0], [0.168, 1.14], [0.185, 1.26], [0.187, 1.36], [0.178, 1.45]], 16).scale(1, 1, 0.62)
+      : lathe([[0.15, 0.95], [0.143, 1.02], [0.16, 1.14], [0.18, 1.26], [0.186, 1.36], [0.176, 1.45]], 16).scale(1, 1, 0.6)
+    : new THREE.CylinderGeometry(0.185, jacket ? 0.165 : 0.145, jacket ? 0.62 : 0.5, S(7), 1).scale(1, 1, 0.6).translate(0, jacket ? 1.14 : 1.2, 0);
+  parts.push({ geo: torso, part: PART.body, colour: 0xffffff, shirt: true });
+  parts.push({ geo: sphere(0.19, 7, 2, Math.PI * 2, Math.PI / 2).scale(1, 0.35, 0.6).translate(0, 1.44, 0), part: PART.body, colour: 0xffffff, shirt: true });
   if (look === 0) {
     // A white shirt front and a dark tie in the jacket's V.
     parts.push({ geo: new THREE.BoxGeometry(0.1, 0.2, 0.02).translate(0, 1.34, -0.112), part: PART.body, colour: 0xf2f0ea });
@@ -137,8 +169,8 @@ export function personPartsGeometry(variant = 0, lookOf?: number): THREE.BufferG
   }
   if (garrison) {
     // The field shirt's stand collar with its white liner, a brown belt, the breast pockets.
-    parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.07, 0.05, 7, 1).translate(0, 1.44, 0), part: PART.body, colour: 0xe8e4d8 });
-    parts.push({ geo: new THREE.CylinderGeometry(0.152, 0.152, 0.05, 7, 1).scale(1, 1, 0.62).translate(0, 0.96, 0), part: PART.body, colour: 0x5a3a22 });
+    parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.07, 0.05, S(7), 1).translate(0, 1.44, 0), part: PART.body, colour: 0xe8e4d8 });
+    parts.push({ geo: new THREE.CylinderGeometry(0.152, 0.152, 0.05, S(7), 1).scale(1, 1, 0.62).translate(0, 0.96, 0), part: PART.body, colour: 0x5a3a22 });
     for (const x of [-0.08, 0.08]) parts.push({ geo: new THREE.BoxGeometry(0.07, 0.07, 0.015).translate(x, 1.3, -0.108), part: PART.body, colour: 0x5d5a3b });
   }
   if (uniform) {
@@ -147,30 +179,37 @@ export function personPartsGeometry(variant = 0, lookOf?: number): THREE.BufferG
   }
   // Neck and head.
   parts.push({ geo: limb(0, P.neckY + 0.04, 1.42, 0.048, 0.05, 5), part: PART.head, colour: skin, role: ROLE.skin });
-  parts.push({ geo: new THREE.SphereGeometry(0.1, 8, 5).scale(0.9, 1.08, 0.98).translate(0, 1.575, 0), part: PART.head, colour: skin, role: ROLE.skin });
+  parts.push({ geo: sphere(0.1, 8, 5).scale(0.9, 1.08, 0.98).translate(0, 1.575, 0), part: PART.head, colour: skin, role: ROLE.skin });
+  if (fine) {
+    // (figures2) A nose and the ears: what makes a ball a head at two metres.
+    parts.push({ geo: sphere(0.019, 4, 3).scale(0.8, 1.15, 1.1).translate(0, 1.566, -0.097), part: PART.head, colour: skin, role: ROLE.skin });
+    for (const s of [-1, 1]) parts.push({ geo: sphere(0.024, 4, 3).scale(0.45, 1, 0.75).translate(s * 0.089, 1.575, 0.004), part: PART.head, colour: skin, role: ROLE.skin });
+    // The jaw and chin, a little forward and down of the skull.
+    parts.push({ geo: sphere(0.078, 6, 4).scale(0.95, 0.75, 0.95).translate(0, 1.528, -0.018), part: PART.head, colour: skin, role: ROLE.skin });
+  }
   const top = 1.68;
-  const shortHair = (opt?: number): Part => ({ geo: new THREE.SphereGeometry(0.104, 8, 3, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.92, 1.05, 1.0).translate(0, 1.59, 0.012), part: PART.head, colour: hair, role: ROLE.hair, opt });
+  const shortHair = (opt?: number): Part => ({ geo: sphere(0.104, 8, 3, Math.PI * 2, Math.PI * 0.55).scale(0.92, 1.05, 1.0).translate(0, 1.59, 0.012), part: PART.head, colour: hair, role: ROLE.hair, opt });
   const flatCap = (colour: number, opt: number): Part[] => [
-    { geo: new THREE.SphereGeometry(0.115, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.45, 1.12).translate(0, top - 0.035, 0), part: PART.head, colour, opt },
+    { geo: sphere(0.115, 8, 3, Math.PI * 2, Math.PI / 2).scale(1, 0.45, 1.12).translate(0, top - 0.035, 0), part: PART.head, colour, opt },
     { geo: new THREE.BoxGeometry(0.17, 0.015, 0.07).translate(0, top - 0.04, -0.12), part: PART.head, colour, opt },
   ];
   if (look === 0) {
     // A trilby (a brim and a pinched crown), a flat cap, or bare-headed with short hair.
     parts.push({ geo: brim(0.16, top - 0.03), part: PART.head, colour: 0x4a4238, opt: 1 });
-    parts.push({ geo: new THREE.CylinderGeometry(0.085, 0.1, 0.1, 8, 1).translate(0, top + 0.02, 0), part: PART.head, colour: 0x4a4238, opt: 1 });
+    parts.push({ geo: new THREE.CylinderGeometry(0.085, 0.1, 0.1, S(8), 1).translate(0, top + 0.02, 0), part: PART.head, colour: 0x4a4238, opt: 1 });
     parts.push(...flatCap(0x5b5346, 2));
     parts.push(shortHair(3));
   } else if (woman) {
     // A headscarf tied under the chin, or a set (bouffant) hairdo.
     const scarf = [0xc9a23a, 0x9a3a3a, 0x6f8fb3, 0xe8e0cc][k % 4]!;
-    parts.push({ geo: new THREE.SphereGeometry(0.118, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(0.95, 1.05, 1.02).translate(0, 1.585, 0.01), part: PART.head, colour: scarf, opt: 1 });
+    parts.push({ geo: sphere(0.118, 8, 4, Math.PI * 2, Math.PI * 0.62).scale(0.95, 1.05, 1.02).translate(0, 1.585, 0.01), part: PART.head, colour: scarf, opt: 1 });
     parts.push({ geo: new THREE.ConeGeometry(0.03, 0.08, 4).translate(0, 1.47, -0.07), part: PART.head, colour: scarf, opt: 1 });
-    for (const opt of [2, 3]) parts.push({ geo: new THREE.SphereGeometry(0.125, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(1.0, 1.0, 1.05).translate(0, 1.6, 0.02), part: PART.head, colour: hair, role: ROLE.hair, opt });
+    for (const opt of [2, 3]) parts.push({ geo: sphere(0.125, 8, 4, Math.PI * 2, Math.PI * 0.6).scale(1.0, 1.0, 1.05).translate(0, 1.6, 0.02), part: PART.head, colour: hair, role: ROLE.hair, opt });
   } else if (look === 2) {
     // Longer at the fringe, a flat cap (fishermen, workmen), or a school cap (the children, drawn smaller).
-    parts.push({ geo: new THREE.SphereGeometry(0.11, 8, 3, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(0.95, 1.05, 1.04).translate(0, 1.59, 0), part: PART.head, colour: hair, role: ROLE.hair, opt: 1 });
+    parts.push({ geo: sphere(0.11, 8, 3, Math.PI * 2, Math.PI * 0.6).scale(0.95, 1.05, 1.04).translate(0, 1.59, 0), part: PART.head, colour: hair, role: ROLE.hair, opt: 1 });
     parts.push(...flatCap(0x4c4a40, 2));
-    parts.push({ geo: new THREE.SphereGeometry(0.106, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, top - 0.04, 0), part: PART.head, colour: 0x5a2428, opt: 3 });
+    parts.push({ geo: sphere(0.106, 8, 3, Math.PI * 2, Math.PI / 2).scale(1, 0.55, 1).translate(0, top - 0.04, 0), part: PART.head, colour: 0x5a2428, opt: 3 });
     parts.push({ geo: new THREE.BoxGeometry(0.13, 0.012, 0.06).translate(0, top - 0.035, -0.11), part: PART.head, colour: 0x5a2428, opt: 3 });
   } else if (garrison) {
     // The side cap (pilotka) square on the head with its red star, the same pushed back, or bare-headed (short hair).
@@ -186,17 +225,17 @@ export function personPartsGeometry(variant = 0, lookOf?: number): THREE.BufferG
   } else {
     // The constable's custodian helmet (a silver plate on its front), the postman's peaked cap, the cadet's
     // white-topped cap with its navy band.
-    parts.push({ geo: new THREE.SphereGeometry(0.12, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 2.0, 1.1).translate(0, top - 0.06, 0), part: PART.head, colour: 0x161b26, opt: 1 });
+    parts.push({ geo: sphere(0.12, 8, 5, Math.PI * 2, Math.PI / 2).scale(1, 2.0, 1.1).translate(0, top - 0.06, 0), part: PART.head, colour: 0x161b26, opt: 1 });
     parts.push({ geo: brim(0.14, top - 0.06), part: PART.head, colour: 0x161b26, opt: 1 });
     parts.push({ geo: new THREE.BoxGeometry(0.04, 0.06, 0.01).translate(0, top + 0.06, -0.125), part: PART.head, colour: 0xc9ccd0, opt: 1 });
     for (const opt of [2, 3]) {
-      parts.push({ geo: new THREE.CylinderGeometry(0.105, 0.1, 0.06, 9, 1).translate(0, top - 0.02, 0), part: PART.head, colour: 0x161b26, opt });
-      parts.push({ geo: new THREE.CylinderGeometry(0.13, 0.115, 0.03, 9, 1).translate(0, top + 0.02, 0.005), part: PART.head, colour: opt === 3 ? 0xf4f2ec : 0x1d2433, opt });
+      parts.push({ geo: new THREE.CylinderGeometry(0.105, 0.1, 0.06, S(9), 1).translate(0, top - 0.02, 0), part: PART.head, colour: 0x161b26, opt });
+      parts.push({ geo: new THREE.CylinderGeometry(0.13, 0.115, 0.03, S(9), 1).translate(0, top + 0.02, 0.005), part: PART.head, colour: opt === 3 ? 0xf4f2ec : 0x1d2433, opt });
       parts.push({ geo: new THREE.BoxGeometry(0.15, 0.012, 0.06).translate(0, top - 0.045, -0.11), part: PART.head, colour: 0x111111, opt });
     }
   }
 
-  return partsToGeometry(parts);
+  return partsToGeometry(parts, fine);
 }
 
 
@@ -221,7 +260,7 @@ export function personFarGeometry(): THREE.BufferGeometry {
   return partsToGeometry(parts);
 }
 
-function partsToGeometry(parts: Part[]): THREE.BufferGeometry {
+function partsToGeometry(parts: Part[], smooth = false): THREE.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
@@ -231,7 +270,9 @@ function partsToGeometry(parts: Part[]): THREE.BufferGeometry {
   const c = new THREE.Color();
   for (const p of parts) {
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
-    g.computeVertexNormals();
+    // handoff: (figures2) the close form keeps each shape's own smooth normals (a round head shaded round); the near
+    // and far forms are shaded flat, facet by facet, as before.
+    if (!smooth || !g.getAttribute('normal')) g.computeVertexNormals();
     // The person's own trousers, skin and hair come from the shader's palettes (white here, tinted there).
     c.setHex(p.role || p.shirt ? 0xffffff : p.colour, THREE.SRGBColorSpace);
     const ps = g.getAttribute('position');
@@ -675,17 +716,23 @@ export class PeopleDraw {
   private readonly far: THREE.InstancedMesh;
   private readonly used: number[];
   private farUsed = 0;
+  // handoff: (figures2) the close form (personPartsGeometry `fine`) for anyone within `closeRange` m, one mesh per
+  // look, room for `closeCapacity` each (beyond that, the near form).
+  private readonly close: THREE.InstancedMesh[];
+  private readonly closeUsed: number[];
 
-  constructor(capacity: number, readonly nearRange: number, readonly farRange: number, name = 'people') {
+  constructor(capacity: number, readonly nearRange: number, readonly farRange: number, name = 'people', readonly closeRange = 0, closeCapacity = 96) {
     this.near = LOOKS.map((_, look) => peopleMesh(capacity, look, `${name}-near-${look}`, personPartsGeometry(look, look)));
     this.far = peopleMesh(capacity, 0, `${name}-far`, personFarGeometry(), true);
-    this.meshes = [...this.near, this.far];
+    this.close = closeRange > 0 ? LOOKS.map((_, look) => peopleMesh(closeCapacity, look, `${name}-close-${look}`, personPartsGeometry(look, look, true))) : [];
+    this.closeUsed = this.close.map(() => 0);
+    this.meshes = [...this.near, this.far, ...this.close];
     this.used = this.near.map(() => 0);
     for (const m of this.meshes) {
       m.frustumCulled = false;
       m.castShadow = false;
       m.receiveShadow = true;
-      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, capacity) * 3), 3);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3), 3);
       m.count = 0;
       m.visible = false;
     }
@@ -693,6 +740,7 @@ export class PeopleDraw {
 
   begin(): void {
     this.used.fill(0);
+    this.closeUsed.fill(0);
     this.farUsed = 0;
   }
 
@@ -700,10 +748,13 @@ export class PeopleDraw {
   push(p: DrawnPerson, x: number, y: number, z: number, yaw: number, d2: number): void {
     if (d2 > this.farRange * this.farRange) return;
     const near = d2 <= this.nearRange * this.nearRange;
-    const mesh = near ? this.near[p.look]! : this.far;
-    const i = near ? this.used[p.look]! : this.farUsed;
+    const closeMesh = d2 <= this.closeRange * this.closeRange ? this.close[p.look] : undefined;
+    const close = !!closeMesh && this.closeUsed[p.look]! < closeMesh.instanceMatrix.count;
+    const mesh = close ? closeMesh! : near ? this.near[p.look]! : this.far;
+    const i = close ? this.closeUsed[p.look]! : near ? this.used[p.look]! : this.farUsed;
     if (i >= mesh.instanceMatrix.count) return;
-    if (near) this.used[p.look]!++;
+    if (close) this.closeUsed[p.look]!++;
+    else if (near) this.used[p.look]!++;
     else this.farUsed++;
     const s = p.scale;
     // Round 2 (lead's review): the far form fills out with distance, so that from a gull's height at 60 to 120 m a
@@ -740,11 +791,17 @@ export class PeopleDraw {
       mesh.geometry.getAttribute('iTone').needsUpdate = true;
     };
     this.near.forEach((m, k) => set(m, this.used[k]!));
+    this.close.forEach((m, k) => set(m, this.closeUsed[k]!));
     set(this.far, this.farUsed);
   }
 
-  /** People drawn now: near, far. */
+  /** People drawn now: near (the close form among them), far. */
   get drawn(): { near: number; far: number } {
-    return { near: this.near.reduce((a, m) => a + m.count, 0), far: this.far.count };
+    return { near: this.near.reduce((a, m) => a + m.count, 0) + this.closeDrawn, far: this.far.count };
+  }
+
+  /** (figures2) Of the near, how many in the close form. */
+  get closeDrawn(): number {
+    return this.close.reduce((a, m) => a + m.count, 0);
   }
 }
