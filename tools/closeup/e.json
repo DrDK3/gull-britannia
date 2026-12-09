@@ -1,0 +1,28 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n hide() { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; },\n open(id, wind) { g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; },\n // The gull standing at (e, n) (on the ground, a deck, the mud: the highest surface within 0.3 m), facing (te, tn).\n stand(e, n, te, tn, cam, up) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel) + (up || 0); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera(cam); S.run(30); g.frozen = !!S.hold; return { h: +h.toFixed(2), mode: m.gull.mode, gh: +m.gull.pos.h.toFixed(2) }; },\n // On a perch, by id, facing (te, tn) if given.\n perch(id, cam, te, tn) { g.frozen = true; const m = g.mission; const p = m.perches.find((q) => q.id === id); if (!p) return m.perches.map((q) => q.id); const yaw = te === undefined ? 0 : Math.atan2(te - p.pos.e, tn - p.pos.n); m.gull.spawn({ e: p.pos.e, n: p.pos.n, h: p.pos.h + 0.3 }, yaw, -0.1); S.run(40); g.setCamera(cam); S.run(30); g.frozen = false; return [p.id, p.pos.e, p.pos.n, p.pos.h].map((x) => (typeof x === 'number' ? +x.toFixed(1) : x)); },\n air(e, n, dh, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return { h: +h.toFixed(1) }; },\n}; 'ok'"
+ },
+ {
+  "eval": "S.open('m3'); S.hide()"
+ },
+ {
+  "eval": "S.stand(-318, 384, -335, 395, 'chase')",
+  "wait": 9000,
+  "shot": "v12_m3_mud_chase"
+ },
+ {
+  "eval": "S.stand(-318, 384, -335, 395, 'first')",
+  "wait": 9000,
+  "shot": "v12_m3_mud_first"
+ },
+ {
+  "eval": "S.perch('steps', 'chase', -320, 385)",
+  "wait": 9000,
+  "shot": "v13_m3_steps_chase"
+ },
+ {
+  "eval": "S.perch('steps', 'first', -320, 385)",
+  "wait": 9000,
+  "shot": "v13_m3_steps_first"
+ }
+]

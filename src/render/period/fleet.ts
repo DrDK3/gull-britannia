@@ -1,6 +1,19 @@
 import * as THREE from 'three';
 import { paintMaterial } from './geom';
-import { vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, vehicleGeometry, type VehicleId } from './vehicles';
+
+/**
+ * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
+ * form (spoked wheels: period/cycles.ts) only within this range (m), on both presets; beyond it the plain one. A gull
+ * on the kerb is within it; from the air nobody is.
+ */
+export const SMALL_NEAR = 16;
+/**
+ * Gull Britannia (agent closeup): on the lower preset (plain models only) every vehicle still has its detailed form
+ * within this range (m): a parked car beside a gull on the kerb has round wheels, its plates and its chrome.
+ */
+export const PLAIN_NEAR = 14;
+const small = (id: VehicleId) => VEHICLE[id].kind === 'small' && id !== 'combo' && id !== 'scooter';
 
 /**
  * Every vehicle on the street in one draw call: a BatchedMesh holding each model twice (the detailed one for near
@@ -10,14 +23,14 @@ import { vehicleGeometry, type VehicleId } from './vehicles';
  */
 export class Fleet {
   readonly mesh: THREE.BatchedMesh;
-  private readonly geo = new Map<VehicleId, { near: number; far: number }>();
+  private readonly geo = new Map<VehicleId, { near: number; far: number; range2: number }>();
   private readonly items: { id: VehicleId; e: number; y: number; n: number; shown: boolean; lod: 0 | 1 }[] = [];
   private readonly c = new THREE.Color();
 
   constructor(
     ids: readonly VehicleId[],
     capacity: number,
-    /** Only the plain models (the scenery's low detail). */
+    /** The scenery's low detail: the plain models, the detailed ones only within PLAIN_NEAR (SMALL_NEAR for the small). */
     private readonly plainOnly = false,
     readonly nearRange = 45,
     readonly farRange = 1500,
@@ -26,14 +39,15 @@ export class Fleet {
     let verts = 0;
     for (const id of unique) {
       verts += vehicleGeometry(id, true).getAttribute('position').count;
-      if (!plainOnly) verts += vehicleGeometry(id, false).getAttribute('position').count;
+      verts += vehicleGeometry(id, false).getAttribute('position').count;
     }
     this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
     this.mesh.sortObjects = false;
     for (const id of unique) {
       const far = this.mesh.addGeometry(vehicleGeometry(id, true));
-      const near = plainOnly ? far : this.mesh.addGeometry(vehicleGeometry(id, false));
-      this.geo.set(id, { near, far });
+      const near = this.mesh.addGeometry(vehicleGeometry(id, false));
+      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
+      this.geo.set(id, { near, far, range2: range * range });
     }
   }
 
@@ -73,7 +87,6 @@ export class Fleet {
 
   /** Detailed or plain by distance from the camera; nothing beyond farRange. `from`/`to`: a range of instances. */
   lod(cam: THREE.Vector3, from = 0, to = this.items.length): void {
-    const n2 = this.nearRange * this.nearRange;
     const f2 = this.farRange * this.farRange;
     for (let i = from; i < to; i++) {
       const it = this.items[i]!;
@@ -81,9 +94,9 @@ export class Fleet {
       const d2 = (it.e - cam.x) ** 2 + (it.n - cam.z) ** 2;
       const vis = d2 < f2;
       if (this.mesh.getVisibleAt(i) !== vis) this.mesh.setVisibleAt(i, vis);
-      const lod: 0 | 1 = d2 < n2 && !this.plainOnly ? 0 : 1;
+      const g = this.geo.get(it.id)!;
+      const lod: 0 | 1 = d2 < g.range2 ? 0 : 1;
       if (lod !== it.lod) {
-        const g = this.geo.get(it.id)!;
         this.mesh.setGeometryIdAt(i, lod === 0 ? g.near : g.far);
         it.lod = lod;
       }

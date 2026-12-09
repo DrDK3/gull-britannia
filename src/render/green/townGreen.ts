@@ -99,11 +99,15 @@ function palmShape(): THREE.BufferGeometry {
 
 /** A flower bed: an oval of colour (the instance's) raised a little in an edging of dark earth. */
 function bedShape(): THREE.BufferGeometry {
-  const earth = new THREE.CylinderGeometry(1, 1.05, 0.22, 14).scale(0.9, 1, 2.2).translate(0, 0.11, 0);
-  const flowers = new THREE.CylinderGeometry(0.8, 0.9, 0.16, 14).scale(0.9, 1, 2.2).translate(0, 0.27, 0);
+  // Gull Britannia (agent closeup): a rounder oval (28 sides, not 14, which showed as a polygon from a gull on the
+  // grass), and the bedding mounded a little in the middle as a planted bed is, not a flat lid.
+  const earth = new THREE.CylinderGeometry(1, 1.05, 0.22, 28).scale(0.9, 1, 2.2).translate(0, 0.11, 0);
+  const flowers = new THREE.CylinderGeometry(0.8, 0.9, 0.16, 28, 1, true).scale(0.9, 1, 2.2).translate(0, 0.27, 0);
+  const mound = new THREE.SphereGeometry(0.8, 28, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.9, 0.12, 2.2).translate(0, 0.35, 0);
   return merge([
     [earth, 0x4a3424, 0.7],
     [flowers, 0xffffff],
+    [mound, 0xffffff],
   ]);
 }
 
@@ -256,7 +260,23 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
       if (uBed > 0.5) {
         float bf = hHash(floor(vHg * 11.0) * vec3(1.0, 0.0, 1.0));
         float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));
+        vec3 farBed = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));
+        // Gull Britannia (agent closeup): close to, the bedding as plants, not squares of paint: a round bloom in
+        // nearly every 7 cm cell, close set as bedding is (off its centre, its own size and shade, a darker eye),
+        // among leaves in light and shade.
+        // It gives way to the speckle once a cell is under about a pixel, so it does not shimmer.
+        vec2 bp = vHg.xz * 14.0;
+        vec2 bc = floor(bp);
+        float bh = hHash(vec3(bc.x, 3.0, bc.y));
+        vec2 bo = (vec2(bh, fract(bh * 7.13)) - 0.5) * 0.4;
+        float br = length(fract(bp) - 0.5 - bo) / (0.75 + 0.5 * fract(bh * 3.7));
+        float bloom = (1.0 - smoothstep(0.3, 0.4, br)) * step(0.06, bh);
+        float eye = 1.0 - smoothstep(0.04, 0.08, br);
+        vec3 leaf = vec3(0.04, 0.09, 0.03) * (0.6 + 0.8 * hNoise(vHg * 9.0));
+        vec3 flower = diffuseColor.rgb * (0.8 + 0.35 * fract(bh * 11.3)) * (1.0 - 0.45 * eye);
+        vec3 nearBed = mix(diffuseColor.rgb, mix(leaf, flower, bloom), top);
+        float bpx = max(fwidth(bp.x), fwidth(bp.y));
+        diffuseColor.rgb = mix(nearBed, farBed, smoothstep(0.35, 0.9, bpx));
       } else diffuseColor.rgb *= 0.6 + 0.65 * (hNoise(vHg * 1.4) * 0.6 + hNoise(vHg * 4.0) * 0.4);`,
     );
 }

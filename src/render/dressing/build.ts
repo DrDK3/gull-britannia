@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { flagFlutter, flagSwing, type FlagWind } from '../flagMotion';
 import { Kit } from '../landmarks';
 import { flagDroop, flagYaw } from '../vane';
+import { bicycle } from '../period/cycles';
+import { Kit as CycleKit, ROLE_COLOUR } from '../period/geom';
 import type { RoadLine } from '../period/street';
 import { paintAtlas, type Slot } from './atlas';
 import { planDressing, type Piece } from './plan';
@@ -386,28 +388,16 @@ class Builder {
   bike(m: THREE.Matrix4, x: number, y: number, z: number, turn: number, lean = 0, plain = false, plate?: string): void {
     const local = m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeRotationZ(lean));
     const frame = plain ? 0x1d2a20 : 0x1c1c1c;
-    for (const s of [-1, 1]) {
-      const g = new THREE.TorusGeometry(0.33, 0.022, 4, 12).translate(s * 0.55, 0.35, 0);
-      this.kit.add(g, local, 0x151515);
-    }
-    const strut = (x0: number, y0: number, x1: number, y1: number, r = 0.018) => {
-      const len = Math.hypot(x1 - x0, y1 - y0);
-      const g = new THREE.CylinderGeometry(r, r, len, 5).rotateZ(Math.atan2(x0 - x1, y1 - y0)).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
-      this.kit.add(g, local, frame);
-    };
-    strut(-0.55, 0.35, -0.12, 0.38);
-    strut(-0.12, 0.38, -0.22, 0.85);
-    strut(-0.22, 0.82, 0.38, 0.84);
-    strut(-0.12, 0.38, 0.38, 0.8);
-    strut(0.55, 0.35, 0.4, 0.98);
-    strut(-0.55, 0.35, -0.22, 0.82);
-    this.box(local, 0.24, 0.05, 0.1, -0.24, 0.9, 0, 0x2a1d14);
-    this.box(local, 0.05, 0.03, 0.5, 0.4, 1.0, 0, frame);
+    // Gull Britannia (agent closeup): the street's own bicycle (period/cycles.ts): round spoked wheels, rod brakes, a
+    // chain case, a sprung saddle and a lamp; the baker's is the tradesman's, a basket over a small front wheel. Its
+    // frame runs along z, the nose at -z: turned so that the nose is at +x here, as before.
+    const k = new CycleKit(1.8, 0.55, false);
+    bicycle(k, plate ? 'trade' : 'roadster', frame);
+    const along = local.clone().multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
+    for (const p of k.parts) this.kit.add(p.geo, along, p.colour ?? (p.role === 'body' ? frame : ROLE_COLOUR[p.role]));
     if (plate) {
       // The baker's bicycle: a big basket over a small front wheel, and the plate in the frame.
-      this.box(local, 0.5, 0.3, 0.45, 0.62, 0.78, 0, C.wicker);
-      this.box(local, 0.44, 0.12, 0.01, 0.1, 0.6, 0, 0xf3f0e6);
-      this.face(local.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)), plate, 0.42, 0.12, 0, 0.6, -0.008, true, 0.016);
+      this.face(local, plate, 0.42, 0.12, 0.08, 0.6, -0.006, true, 0.012);
     }
   }
 

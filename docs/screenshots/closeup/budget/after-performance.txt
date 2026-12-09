@@ -1,0 +1,162 @@
+== budget performance /tmp/claude-0/-home-user-gull-britannia/09f2af35-0f5b-5de5-a066-56206cc17822/scratchpad/closeup/dist-after 06:36:37
+22.5s title
+
+## s02_boat_float: 342 calls, 3.14M triangles; programs 60; geometry 219.7 MB, textures 62.8 MB; submitted 1171, drawn in view 348; JS outside render 7 ms
+pass        calls   tris     objects
+main          307    2.88M     348
+shadow         35   264.1k      35
+group (by calls)                              calls   tris    main shadow
+dart-fixed/terrain                              54  464.5k   54/464.5k -
+dart-fixed/roads                                40   56.8k   40/56.8k -
+dart-fixed/woodland/inst30                      31  498.4k   31/498.4k -
+dart-fixed/woodland/inst22                      30   47.3k   30/47.3k -
+dart-fixed/buildings                            24   67.9k   22/47.9k 2/20.0k
+dart-fixed/terrain-town                         20  102.3k   18/83.9k 2/18.4k
+dart-floating/traffic/vessel-tug-float          20   75.6k   12/61.8k 8/13.8k
+dart-fixed/roofscape                            17  246.1k   14/186.1k 3/60.0k
+dart-fixed/pontoons-fixed                       10   56.4k   5/28.2k 5/28.2k
+dart-floating/traffic/vessel-floating-bridge    10   54.4k   6/36.8k 4/17.6k
+dart-fixed/woodland/inst188                      9  674.4k   8/668.2k 1/6.2k
+dart-floating/lying-1967                         8    6.5k   8/6.5k -
+dart-fixed/woodland/inst122                      7   82.7k   7/82.7k -
+dart-fixed/landmark-details                      6   75.8k   5/56.7k 1/19.1k
+dart-fixed/woodland/green                        6  147.0k   5/144.0k 1/2.9k
+dart-fixed/dressing                              5   28.2k   3/14.2k 2/14.0k
+dart-floating/traffic/vessel-launch              5   22.3k   5/22.3k -
+dart-fixed/quay-walls                            3   54.0k   2/27.7k 1/26.3k
+dart-fixed/landmarks67                           3   18.7k   2/9.4k 1/9.3k
+game/player-gull                                 2   12.6k   1/6.3k 1/6.3k
+dart-fixed/layout67                              2   34.5k   1/17.3k 1/17.3k
+dart-fixed/dressing-solid                        2    4.4k   1/2.2k 1/2.2k
+dart-floating/berthed-boats                      2    5.7k   2/5.7k -
+dart-fixed/railway                               2   40.8k   2/40.8k -
+dart-floating/boatfloat-boats                    2    5.2k   2/5.2k -
+41.2s done s02_boat_float
+
+## s05_town_roofs_oblique: 400 calls, 3.39M triangles; programs 61; geometry 219.6 MB, textures 62.8 MB; submitted 1170, drawn in view 392; JS outside render 4.7 ms
+pass        calls   tris     objects
+main          353    3.09M     392
+shadow         47   292.9k      47
+group (by calls)                              calls   tris    main shadow
+dart-fixed/terrain                              62  529.9k   62/529.9k -
+dart-fixed/roads                                43   59.4k   43/59.4k -
+dart-fixed/woodland/inst22                      31   49.2k   31/49.2k -
+dart-fixed/woodland/inst30                      31  496.8k   31/496.8k -
+dart-fixed/terrain-town                         29  148.9k   25/112.0k 4/36.9k
+dart-fixed/buildings                            28   69.0k   26/49.0k 2/20.0k
+dart-fixed/roofscape                            20  288.4k   16/219.9k 4/68.5k
+dart-floating/traffic/vessel-tug-float          20   75.6k   12/61.8k 8/13.8k
+dart-fixed/pontoons-fixed                       14   56.8k   8/28.4k 6/28.3k
+dart-floating/pontoons                          14    3.4k   7/1.7k 7/1.7k
+dart-floating/traffic/vessel-floating-bridge    10   54.4k   6/36.8k 4/17.6k
+dart-floating/lying-1967                        10    6.5k   9/6.5k 1/2
+dart-fixed/woodland/inst188                      9  674.4k   8/668.2k 1/6.2k
+dart-fixed/woodland/green                        8  164.1k   7/161.2k 1/2.9k
+dart-fixed/woodland/inst122                      8   83.4k   8/83.4k -
+dart-fixed/landmark-details                      6   75.8k   5/56.7k 1/19.1k
+dart-fixed/dressing                              5   28.2k   3/14.2k 2/14.0k
+dart-floating/traffic/vessel-launch              5   22.3k   5/22.3k -
+dart-fixed/boatfloat                             5    4.6k   5/4.6k -
+dart-floating/boatfloat-boats                    4   76.3k   4/76.3k -
+dart-fixed/quay-walls                            3   54.0k   2/27.7k 1/26.3k
+dart-fixed/landmarks67                           3   18.7k   2/9.4k 1/9.3k
+game/player-gull                                 2   12.6k   1/6.3k 1/6.3k
+dart-fixed/layout67                              2   34.5k   1/17.3k 1/17.3k
+dart-fixed/dressing-solid                        2    4.4k   1/2.2k 1/2.2k
+61.9s done s05_town_roofs_oblique
+
+## s08_lower_ferry: 666 calls, 3.72M triangles; programs 66; geometry 219.7 MB, textures 62.8 MB; submitted 1176, drawn in view 656; JS outside render 3 ms
+pass        calls   tris     objects
+main          621    3.44M     656
+shadow         45   284.4k      45
+group (by calls)                              calls   tris    main shadow
+dart-fixed/terrain                             105  806.1k   105/806.1k -
+dart-fixed/railway                              66   83.9k   66/83.9k -
+dart-fixed/roads                                65   76.0k   65/76.0k -
+dart-fixed/terrain-town                         56  167.1k   52/130.3k 4/36.9k
+dart-floating/lying-1967                        50   37.3k   50/37.3k -
+dart-fixed/buildings                            39   79.3k   37/59.4k 2/20.0k
+dart-fixed/woodland/inst22                      37   47.5k   37/47.5k -
+dart-fixed/woodland/inst30                      36  471.3k   36/471.3k -
+dart-floating/traffic/vessel-tug-float          25   83.7k   17/69.9k 8/13.8k
+dart-floating/traffic/vessel-floating-bridge    21   65.8k   17/48.2k 4/17.6k
+dart-fixed/roofscape                            20  296.9k   17/236.9k 3/60.0k
+dart-fixed/pontoons-fixed                       16   56.9k   10/28.5k 6/28.3k
+dart-floating/pontoons                          14    3.4k   7/1.7k 7/1.7k
+dart-floating/ship-buoys                        10    7.6k   10/7.6k -
+dart-floating/traffic/vessel-river-cruiser      10   37.2k   10/37.2k -
+dart-fixed/woodland/green                        8  164.1k   7/161.2k 1/2.9k
+dart-fixed/woodland/inst188                      8  588.6k   7/582.4k 1/6.2k
+dart-fixed/landmark-details                      6   75.8k   5/56.7k 1/19.1k
+dart-floating/traffic/vessel-passenger-ferry     6   22.6k   6/22.6k -
+dart-fixed/sandquay67                            6   12.7k   6/12.7k -
+dart-fixed/landmarks67                           5   23.6k   4/14.2k 1/9.3k
+dart-fixed/dressing                              5   28.2k   3/14.2k 2/14.0k
+dart-floating/traffic/vessel-launch              5   22.3k   5/22.3k -
+dart-fixed/boatfloat                             5    4.6k   5/4.6k -
+dart-fixed/woodland/inst122                      5   50.0k   5/50.0k -
+85.4s done s08_lower_ferry
+
+## m1_opening: 548 calls, 3.84M triangles; programs 70; geometry 225.5 MB, textures 68.1 MB; submitted 1209, drawn in view 546; JS outside render 2.9 ms
+pass        calls   tris     objects
+main          509    3.23M     546
+shadow         39   605.7k      39
+group (by calls)                              calls   tris    main shadow
+dart-fixed/terrain                              95  732.5k   95/732.5k -
+dart-fixed/roads                                55   67.6k   55/67.6k -
+dart-fixed/terrain-town                         46  145.8k   44/127.4k 2/18.4k
+dart-fixed/woodland/inst30                      35  409.4k   35/409.4k -
+dart-floating/lying-1967                        34   29.7k   34/29.7k -
+dart-fixed/buildings                            33   63.9k   32/48.8k 1/15.1k
+dart-fixed/woodland/inst22                      33   39.2k   33/39.2k -
+dart-floating/traffic/vessel-floating-bridge    21   65.8k   17/48.2k 4/17.6k
+dart-fixed/railway                              21   78.8k   21/78.8k -
+dart-floating/traffic/vessel-tug-float          20   75.6k   12/61.8k 8/13.8k
+game/mission                                    16  150.1k   13/79.5k 3/70.6k
+dart-fixed/roofscape                            16  212.2k   14/175.3k 2/36.9k
+dart-fixed/pontoons-fixed                       13   56.6k   8/28.4k 5/28.2k
+dart-fixed/woodland/inst188                     11  853.5k   8/578.3k 3/275.2k
+dart-floating/traffic/vessel-river-cruiser      10   37.2k   10/37.2k -
+dart-fixed/woodland/inst122                      9  102.7k   7/70.3k 2/32.5k
+dart-fixed/woodland/green                        8  164.1k   7/161.2k 1/2.9k
+dart-floating/ship-buoys                         8    6.1k   8/6.1k -
+dart-floating/pontoons                           7    1.7k   7/1.7k -
+dart-fixed/sandquay67                            6   12.7k   6/12.7k -
+dart-fixed/dressing                              5   28.2k   3/14.2k 2/14.0k
+dart-fixed/boatfloat                             5    4.6k   5/4.6k -
+dart-floating/boatfloat-boats                    4   76.3k   4/76.3k -
+game/player-gull                                 3   12.6k   2/6.3k 1/6.3k
+dart-fixed/quay-walls                            3   54.0k   2/27.7k 1/26.3k
+105.2s done m1_opening
+
+## m6_opening: 497 calls, 3.69M triangles; programs 74; geometry 239.3 MB, textures 89.5 MB; submitted 1220, drawn in view 485; JS outside render 7.4 ms
+pass        calls   tris     objects
+main          445    3.11M     485
+shadow         52   577.8k      52
+group (by calls)                              calls   tris    main shadow
+dart-fixed/terrain                              85  675.5k   85/675.5k -
+dart-fixed/roads                                57   61.7k   57/61.7k -
+dart-fixed/terrain-town                         36  147.4k   32/110.5k 4/36.9k
+game/mission                                    34  283.3k   32/156.3k 2/127.0k
+dart-fixed/buildings                            33   74.8k   31/55.0k 2/19.8k
+dart-fixed/woodland/inst30                      30  471.7k   30/471.7k -
+dart-fixed/woodland/inst22                      29   41.5k   29/41.5k -
+dart-floating/traffic/vessel-floating-bridge    21   65.8k   17/48.2k 4/17.6k
+dart-floating/traffic/vessel-tug-float          20   75.6k   12/61.8k 8/13.8k
+dart-floating/lying-1967                        19   17.9k   19/17.9k -
+dart-fixed/roofscape                            13  235.3k   9/151.6k 4/83.7k
+dart-fixed/pontoons-fixed                       12   56.6k   5/28.2k 7/28.4k
+dart-floating/traffic/vessel-river-cruiser      10   37.2k   10/37.2k -
+dart-fixed/woodland/inst188                      9  667.6k   7/536.0k 2/131.6k
+dart-fixed/woodland/green                        8  164.1k   7/161.2k 1/2.9k
+dart-fixed/woodland/inst122                      7   72.6k   6/58.4k 1/14.2k
+dart-floating/pontoons                           7    1.7k   - 7/1.7k
+dart-fixed/landmark-details                      6   75.8k   5/56.7k 1/19.1k
+dart-fixed/sandquay67                            6   12.7k   6/12.7k -
+dart-floating/traffic/vessel-launch              6   22.3k   6/22.3k -
+dart-fixed/railway                               6   40.9k   6/40.9k -
+dart-fixed/dressing                              5   28.2k   3/14.2k 2/14.0k
+dart-fixed/quay-walls                            4   55.4k   2/27.7k 2/27.7k
+game/player-gull                                 3   12.6k   2/6.3k 1/6.3k
+dart-fixed/landmarks67                           3   18.7k   2/9.4k 1/9.3k
+134.4s done m6_opening

@@ -952,12 +952,42 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
   return { people, benches, activities };
 }
 
-/** A slatted bench (1.6 m) with a back, seat at 0.45 m, facing -z (the sitters' way). */
+/**
+ * A slatted bench (1.6 m) with a back, seat at 0.45 m, facing -z (the sitters' way). Gull Britannia (agent closeup):
+ * a seaside bench of the period close to: four seat slats and three back slats with gaps between, on two cast-iron
+ * ends (front leg, rear leg rising into the raked back support, a scrolled arm), and a rail under the front of the
+ * seat. The same outline and heights as before (1.6 m by 0.45 m on plan, the seat's top at 0.475 m, the back's at
+ * 0.9 m): the arms, at 0.65 m over the ends, are new to the solid bench.
+ */
 export function benchGeometry(): THREE.BufferGeometry {
-  return merge([
-    { geo: box(1.6, 0.05, 0.42, 0, 0.45, 0.02), colour: 0x8a6a48 },
-    { geo: box(1.6, 0.36, 0.04, 0, 0.72, 0.24), colour: 0x8a6a48 },
-    { geo: box(0.06, 0.45, 0.4, -0.7, 0.225, 0.03), colour: 0x2a2c2e },
-    { geo: box(0.06, 0.45, 0.4, 0.7, 0.225, 0.03), colour: 0x2a2c2e },
-  ]);
+  const parts: { geo: THREE.BufferGeometry; colour: number }[] = [];
+  const IRON = 0x24302a;
+  const WOOD = [0x8a6a48, 0x80603f, 0x8f6f4b, 0x846444];
+  // The seat: four slats, front to back, with 2 cm gaps.
+  for (let i = 0; i < 4; i++) parts.push({ geo: box(1.56, 0.03, 0.088, 0, 0.46, -0.15 + i * 0.105), colour: WOOD[i]! });
+  // The back: three slats on the raked supports.
+  for (let i = 0; i < 3; i++) {
+    const y = 0.6 + i * 0.12;
+    const z = 0.19 + (y - 0.6) * 0.2;
+    parts.push({ geo: new THREE.BoxGeometry(1.56, 0.085, 0.025).rotateX(-0.25).translate(0, y, z), colour: WOOD[(i + 1) % 4]! });
+  }
+  // The cast-iron ends: a front leg, a rear leg that rises into the back's support, the seat bearer between them and a
+  // scrolled arm on a post.
+  const end = new THREE.Shape();
+  const pts: [number, number][] = [
+    [-0.19, 0], [-0.14, 0], [-0.13, 0.42], [0.16, 0.42], [0.2, 0], [0.25, 0], [0.22, 0.42], [0.27, 0.9], [0.225, 0.9], [0.18, 0.47], [-0.16, 0.47], [-0.15, 0.6], [-0.2, 0.62], [-0.21, 0.58], [-0.19, 0.55],
+  ];
+  end.moveTo(pts[0]![0], pts[0]![1]);
+  for (const [z, y] of pts.slice(1)) end.lineTo(z, y);
+  end.closePath();
+  for (const sx of [-1, 1]) {
+    const g = new THREE.ExtrudeGeometry(end, { depth: 0.035, bevelEnabled: false, curveSegments: 2 });
+    // Shape (z, y) → model (x across, y up, z back): turn it about y and set it at the bench's end.
+    g.rotateY(-Math.PI / 2).translate(sx * 0.72 + 0.0175, 0, 0);
+    parts.push({ geo: g, colour: IRON });
+    // The arm, from the scroll to the back.
+    parts.push({ geo: box(0.05, 0.035, 0.42, sx * 0.72, 0.635, 0.03), colour: IRON });
+  }
+  parts.push({ geo: box(1.44, 0.035, 0.03, 0, 0.42, -0.14), colour: IRON });
+  return merge(parts);
 }

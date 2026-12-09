@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import { PAL } from './palette';
-import { RigBatch, RigBuilder, RigDef, RigPose, rigMaterial, type BatchSlot, type RigGeometry, type Skin, type SkinOut } from './rig';
+import { RigBatch, RigBuilder, RigDef, RigPose, castMaterial, type BatchSlot, type RigGeometry, type Skin, type SkinOut } from './rig';
 import { ball, box, flip, mirrorX, place, post, slab, tube, type Ring } from './shapes';
 
 export type FigBone =
@@ -440,6 +440,8 @@ export function figureGeometry(look: FigureLook): RigGeometry<FigBone> {
 
 function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   const b = new RigBuilder(FIG_RIG);
+  // Gull Britannia (agent closeup): what each part is, by its colour, for the cloth drawn close to (rig.ts castMaterial).
+  b.tagOf = (c) => (c === null ? 0 : c === L.skin ? 3 : c === L.hair ? 4 : c === L.coatColour || c === L.coatDark ? 1 : c === L.legColour ? 2 : 0);
   const G = L.girth;
   const SH = L.shoulders;
   const B = L.belly;
@@ -1731,7 +1733,7 @@ export class Cast {
   constructor(looks: readonly FigureLook[]) {
     this.batch = new RigBatch(
       looks.map((look) => ({ geo: figureGeometry(look), copies: 1 })),
-      rigMaterial(),
+      castMaterial(), // Gull Britannia (agent closeup): the rig material with cloth close to.
       'people',
     );
     this.mesh = this.batch.mesh;
