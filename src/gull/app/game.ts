@@ -41,7 +41,7 @@ import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
 import { gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
-import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose } from '../view/gullScene';
+import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, type CaptureArea } from '../view/heightCapture';
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
@@ -51,6 +51,8 @@ import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBinding
 import { intersects, placeBox, type Box } from './labels';
 import { MessageBus, type MessageView, type RadioPriority } from './messages';
 import { Narrator } from '../game/narrator';
+import { Photographer, type Print } from '../game/photographs';
+import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
 import { loadProgress, loadSurvey, saveProgress, saveSurvey, type Progress } from './progress';
@@ -178,6 +180,22 @@ export interface GuardOverlay {
   tag?: number;
 }
 
+/** One of the file's photographs as taken (game/photographs.ts): its caption, a line of its subject's, the picture. */
+export interface TakenPrint {
+  id: string;
+  file: string;
+  kind: Print['kind'];
+  caption: string;
+  line?: Print['line'];
+  /** A small JPEG data URL; undefined where the page could not make one (the caption still stands). */
+  url?: string;
+}
+
+/** How long a print stays on screen in play (s, while flying). */
+export const PRINT_S = 5.5;
+/** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
+const GATE_FRAMES = 4;
+
 export interface GameState {
   screen: Screen;
   progress: string;
@@ -233,6 +251,10 @@ export interface GameState {
   survey: SurveyRecord;
   /** A memorandum from Mother on the survey, shown in the pause sheet until it is closed. */
   surveyMemo?: Threshold['id'];
+  /** The file's photographs taken this visit, in the order taken (not saved: they go with the page). */
+  prints: TakenPrint[];
+  /** The print on show in play, if any. */
+  print?: TakenPrint;
 }
 
 /** Let the page paint (a progress message) before a long synchronous step. */
@@ -296,6 +318,28 @@ export class GullGame {
   private placeT = 0;
   /** Mother notices: the reactive moments, the voices, the file's own beats (rebuilt with each mission). */
   narrator?: Narrator;
+  /** The file's photographs: whose, from where, and when one is due (rebuilt with each mission). */
+  photographer?: Photographer;
+  /** Prints to take, one a frame at most, at a moment that costs no play (the Ready gate, the end sheets). */
+  private toTake: Print[] = [];
+  /** Prints due on screen in play, waiting for a quiet moment; the one on show, and for how long more (s). */
+  private showQueue: Print[] = [];
+  private printLeft = 0;
+  /** Not before this (ms, performance clock): the next print is taken (the gate's picture and the sheet come first). */
+  private printNotBefore = 0;
+  /** Tests: the print on screen stays up, whatever else comes (the layout suite stages it beside everything). */
+  printHold = false;
+  /** A print is due on screen and was not taken at the gate: take it now, whatever it costs. */
+  private printNow = false;
+  /**
+   * Frames drawn at this gate. The first frames of a file upload and compile what it shows (on a software renderer the
+   * first takes many seconds): a print taken among them pays for that too. The gate's prints wait for GATE_FRAMES.
+   */
+  private gateFrames = 0;
+  /** What each print cost to take (tests and the budget note): ms on this machine, draw calls, triangles. */
+  readonly printLog: { id: string; ms: number; developMs: number; waitMs: number; frames: number; calls: number; triangles: number; bytes: number; during: string }[] = [];
+  /** The print on its way back from the card (one at a time): what it is, since when, and frames waited. */
+  private developing?: { p: Print; pend: PrintPending; during: string; t0: number; frames: number };
   /** What the narrator remembers across operations (saved under a versioned key). */
   readonly narratorMemory = loadNarratorMemory();
 
@@ -413,6 +457,7 @@ export class GullGame {
       survey: loadSurvey(),
       personnel: loadPersonnel(),
       graphics: 'balanced',
+      prints: [],
     };
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
@@ -723,6 +768,16 @@ export class GullGame {
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
+    // The cast's prints are taken while the Ready slip is up, where everyone stands at the gate (once a visit each).
+    if (this.photographer?.m !== m) this.photographer = new Photographer(m).attach();
+    this.developing?.pend.drop();
+    this.developing = undefined;
+    this.toTake = this.photographer.cast.filter((p) => !this.st.prints.some((q) => q.id === p.id && q.url));
+    this.showQueue = [];
+    this.printLeft = 0;
+    this.printNow = false;
+    this.printNotBefore = performance.now() + 1500;
+    this.gateFrames = 0;
     this.objSeen.clear();
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.currentOrder()?.id ?? '';
@@ -735,7 +790,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, print: undefined });
     this.publishHud(m);
   }
 
@@ -754,6 +809,11 @@ export class GullGame {
     this.coach = undefined;
     if (this.narrator) saveNarratorMemory(this.narratorMemory);
     this.narrator = undefined;
+    this.photographer = undefined;
+    this.developing?.pend.drop();
+    this.developing = undefined;
+    this.toTake = [];
+    this.showQueue = [];
     this.anchors.clear();
     this.audio.stopAll();
   }
@@ -767,7 +827,7 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music('title');
     this.messages.clear();
-    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined });
+    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, print: undefined });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -799,7 +859,14 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
     this.messages.clear(true);
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [] });
+    // The end sheets' prints, as the file stands at its end: taken over the next frames, once the sheet is up.
+    this.toTake = this.photographer && this.photographer.m === m ? this.photographer.endPrints(r.outcome) : [];
+    this.showQueue = [];
+    this.printNotBefore = performance.now() + 350;
+    // The sheets' prints are on them at once, "Developing" until each comes back (Form 7G files only developed prints).
+    const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
+    const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...due];
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints });
   }
 
   // ------------------------------------------------------------------ the gate: ready, flying, paused
@@ -1249,6 +1316,7 @@ export class GullGame {
     }
     // Messages keep real time (a slow frame does not shorten a line's reading time by much), and stop with the game.
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
     this.renderFrame(dt);
     this.afterDraw(now, raw * 1000);
     this.fpsAcc.n++;
@@ -1394,6 +1462,9 @@ export class GullGame {
         break;
       case 'finished':
         this.onFinished(e.results);
+        break;
+      case 'print':
+        this.showQueue.push(e.print);
         break;
     }
   }
@@ -1565,6 +1636,7 @@ export class GullGame {
         this.puffs = gustPatches(world, { e: pose?.e ?? 0, n: pose?.n ?? 0 });
       }
     } else this.puffs = [];
+    this.takeDue(v);
     v.render(playing ? pose : undefined, {
       time: t,
       frameDt: dt,
@@ -1585,6 +1657,99 @@ export class GullGame {
       this.publishT = now;
       this.publishHud(m);
     }
+  }
+
+  // ------------------------------------------------------------------ the file's photographs
+
+  /**
+   * Take the next print waiting, if this is a moment that costs no play: the Ready gate before anything runs (the slip
+   * is up), the end sheets, or a print due on screen that the gate did not have time for (that one costs a frame).
+   * Called just before the frame's own drawing, which covers the corner the print was drawn in.
+   */
+  private takeDue(v: GullScene): void {
+    const st = this.st;
+    if (st.screen === 'playing' && st.gate === 'ready' && !this.started) this.gateFrames++;
+    if (this.developing) {
+      this.collectPrint();
+      return;
+    }
+    if (!this.toTake.length || performance.now() < this.printNotBefore) return;
+    const during = st.screen === 'results' ? 'end' : st.screen === 'playing' && st.gate === 'ready' && !this.started ? 'gate' : this.printNow ? 'play' : '';
+    if (during === 'gate' && this.gateFrames < GATE_FRAMES) return;
+    if (!during) return;
+    const p = this.toTake.shift()!;
+    this.printNow = false;
+    const hide: THREE.Object3D[] = [this.dropRing, ...(this.missionView?.printHidden() ?? [])];
+    if (!p.shot.gull) hide.push(this.model.root);
+    const pend = v.takePrint(p.shot, hide);
+    if (!pend) {
+      this.publishPrint(p, undefined);
+      return;
+    }
+    this.developing = { p, pend, during, t0: performance.now(), frames: 0 };
+  }
+
+  /** A print on its way back from the card: develop it once it is there (a frame or a few later; nothing waits for it). */
+  private collectPrint(): void {
+    const d = this.developing!;
+    d.frames++;
+    const pixels = d.pend.poll();
+    if (!pixels) {
+      // A card that never answers (or a lost context): the print goes to the file undeveloped.
+      if (d.frames > 600) {
+        d.pend.drop();
+        this.developing = undefined;
+        this.publishPrint(d.p, undefined);
+      }
+      return;
+    }
+    this.developing = undefined;
+    const t0 = performance.now();
+    const url = develop(pixels, d.pend.w, d.pend.h);
+    this.printLog.push({ id: d.p.id, ms: d.pend.ms, developMs: performance.now() - t0, waitMs: t0 - d.t0, frames: d.frames, calls: d.pend.calls, triangles: d.pend.triangles, bytes: url?.length ?? 0, during: d.during });
+    this.publishPrint(d.p, url);
+  }
+
+  private publishPrint(p: Print, url: string | undefined): void {
+    const taken: TakenPrint = { id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url };
+    this.publish({ prints: [...this.st.prints.filter((q) => q.id !== p.id), taken] });
+    // Spread the work: one print every half second at most.
+    this.printNotBefore = performance.now() + 500;
+  }
+
+  /**
+   * The print in play: one at a time, for PRINT_S, and only when the screen is quiet: not while an alert or a banner
+   * is up or anyone is noticing the gull (it waits for them), and never in File 1's lessons (the mission never asks
+   * then). It never stops the game or takes the camera.
+   */
+  private stepPrint(dt: number): void {
+    if (this.printHold) return;
+    // On a short screen (640×360) the left column reaches the radio and the prompt at the foot: a print waits for them
+    // to clear, and gives way to a new one (it is in the file all the same).
+    const footBusy = typeof window !== 'undefined' && window.innerHeight < 520 && (!!this.st.msg.radio || !!this.st.msg.prompt);
+    // Not over an alert (any rung of the ladder), a banner or stamp, or anyone noticing the gull: a print that is up
+    // when one of them comes gives way to it.
+    const h = this.st.hud;
+    const busy = footBusy || !!this.st.msg.stamp || h.noticers.length > 0 || h.alert.level > 0;
+    if (this.st.print) {
+      this.printLeft -= dt;
+      if (this.printLeft <= 0 || busy) this.publish({ print: undefined });
+      return;
+    }
+    const next = this.showQueue[0];
+    const m = this.mission;
+    if (!next || !m) return;
+    if (busy || m.inLessons()) return;
+    const taken = this.st.prints.find((q) => q.id === next.id);
+    if (!taken) {
+      if (this.developing?.p.id !== next.id && !this.toTake.some((q) => q.id === next.id)) this.toTake.unshift(next);
+      this.printNow = true;
+      this.printNotBefore = 0;
+      return;
+    }
+    this.showQueue.shift();
+    this.printLeft = PRINT_S;
+    this.publish({ print: taken });
   }
 
   setAnchor(id: string, el: HTMLElement | null): void {

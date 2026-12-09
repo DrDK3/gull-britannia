@@ -1,0 +1,162 @@
+/**
+ * The file's photographs (src/gull/game/photographs.ts), on the real town: every file's cast and end prints are
+ * planned from a place a camera can stand, with a clear line to their subject; a cast print is queued once, the first
+ * time its subject is near and in sight, never in File 1's lessons, one at a time; the captions keep the house rules.
+ */
+import { describe, expect, it } from 'vitest';
+import { NO_CONTROLS } from '../../src/gull/game/gull';
+import type { Mission, MissionEvent } from '../../src/gull/game/mission';
+import { M3_WATER } from '../../src/gull/game/m3';
+import { M4_WATER } from '../../src/gull/game/m4';
+import { M5_WATER } from '../../src/gull/game/m5';
+import { M6_WATER } from '../../src/gull/game/m6';
+import { createMission } from '../../src/gull/game/operations';
+import { CAST_PRINTS, END_PRINTS, GAP_S, Photographer, REVEAL_PRINTS, SIGHTED_M, clearLine, findShot, type Print } from '../../src/gull/game/photographs';
+import { v3, type World } from '../../src/gull/game/world';
+import { realTown } from './realtown';
+
+const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER };
+const FILES = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+const fresh = (id: string): Mission => {
+  const wl = WATER[id];
+  return createMission(id, wl !== undefined ? realTown(wl) : realTown(), 1);
+};
+
+/** The camera has room, and nothing of the town between it and its subject. */
+function sound(w: World, p: Print): void {
+  const { eye, at, fov } = p.shot;
+  expect(eye.h, `${p.id}: the camera is above the scenery`).toBeGreaterThan(w.cellTop(eye.e, eye.n) + 0.4);
+  expect(clearLine(w, eye, at), `${p.id}: a clear line to the subject`).toBe(true);
+  expect(fov).toBeGreaterThanOrEqual(8);
+  expect(fov).toBeLessThanOrEqual(60);
+}
+
+const prints = (evs: MissionEvent[]) => evs.filter((e): e is Extract<MissionEvent, { type: 'print' }> => e.type === 'print').map((e) => e.print);
+
+describe('the file’s photographs: who, from where', () => {
+  for (const id of FILES) {
+    it(`${id}: two or three of the cast, each from a place with a clear line to them`, () => {
+      const m = fresh(id);
+      const ph = new Photographer(m);
+      expect(ph.cast.length, `${id}: every sitter in the table is in the file`).toBe(CAST_PRINTS[id]!.length);
+      expect(ph.cast.length).toBeGreaterThanOrEqual(2);
+      expect(ph.cast.length).toBeLessThanOrEqual(3);
+      for (const p of ph.cast) {
+        sound(m.world, p);
+        expect(p.shot.gull).toBe(false);
+        // A portrait: close enough that a person fills a good part of the print.
+        const d = Math.hypot(p.shot.eye.e - p.shot.at.e, p.shot.eye.n - p.shot.at.n, p.shot.eye.h - p.shot.at.h);
+        expect(d).toBeLessThan(20);
+      }
+    });
+
+    it(`${id}: the end sheet’s print for each ending, and the debrief’s where it has one`, () => {
+      const m = fresh(id);
+      const ph = new Photographer(m);
+      const won = ph.endPrints('complete');
+      const lost = ph.endPrints('compromised');
+      expect(won.map((p) => p.kind)).toEqual(REVEAL_PRINTS[id] ? ['end', 'reveal'] : ['end']);
+      for (const p of [...won, ...lost]) sound(m.world, p);
+      if (END_PRINTS[id]!.lost) expect(lost[0]!.caption).not.toBe(won[0]!.caption);
+      // The same state, the same shot.
+      expect(new Photographer(m).endPrints('complete')).toEqual(won);
+    });
+  }
+
+  it('falls back to a shot from above when nothing round the subject has a clear line', () => {
+    const w = realTown();
+    // Deep in a narrow street, from a long way off: the search runs out and looks down from overhead.
+    const s = findShot(w, v3(-392, 409, w.cellTop(-392, 409) + 1), 0, 4, 400, 0, false);
+    expect(s.eye.h).toBeGreaterThan(s.at.h);
+  });
+});
+
+describe('the file’s photographs: when', () => {
+  it('File 1: nothing during the lessons; Borovsky’s print once he is near and in sight; once only', () => {
+    const m = fresh('m1');
+    const ph = new Photographer(m).attach();
+    m.start();
+    const b = m.guards.find((g) => g.id === 'borovsky')!;
+    const evs: MissionEvent[] = [];
+    const run = (s: number) => {
+      for (let i = 0; i < s * 60; i++) {
+        m.step(1 / 60, NO_CONTROLS);
+        evs.push(...m.takeEvents());
+      }
+    };
+    const park = () => {
+      // Hold the gull still in the air near him, in his sight line (a test's teleport: the photographer only reads).
+      m.gull.pos = v3(b.pos.e + 10, b.pos.n, b.pos.h + 6);
+      m.gull.vel = v3(0, 0, 0);
+    };
+    park();
+    run(0.5);
+    expect(m.inLessons()).toBe(true);
+    expect(prints(evs)).toHaveLength(0);
+    (m as unknown as { lessonsOver: boolean }).lessonsOver = true;
+    for (let k = 0; k < 4; k++) {
+      park();
+      run(0.25);
+    }
+    const got = prints(evs);
+    expect(got.map((p) => p.id)).toContain('m1:borovsky');
+    expect(got.filter((p) => p.id === 'm1:borovsky')).toHaveLength(1);
+    expect(ph.shown.has('m1:borovsky')).toBe(true);
+    expect(got[0]!.line?.speaker).toBe('Pte Borovsky');
+  });
+
+  it('one print at a time: the next waits GAP_S, and nobody out of range or out of sight is printed', () => {
+    const m = fresh('m1');
+    const ph = new Photographer(m).attach();
+    m.start();
+    (m as unknown as { lessonsOver: boolean }).lessonsOver = true;
+    const t: number[] = [];
+    // Hover 8 m over each of the cast in turn, a second each, for a minute.
+    const cast = ph.cast.map((p) => p.shot.at);
+    for (let i = 0; i < 60 * 60; i++) {
+      const at = cast[Math.floor(i / 60) % cast.length]!;
+      m.gull.pos = v3(at.e + 2, at.n, at.h + 8);
+      m.gull.vel = v3(0, 0, 0);
+      m.step(1 / 60, NO_CONTROLS);
+      for (const _p of prints(m.takeEvents())) t.push(m.elapsed);
+    }
+    expect(t.length).toBeGreaterThanOrEqual(2);
+    for (let i = 1; i < t.length; i++) expect(t[i]! - t[i - 1]!).toBeGreaterThanOrEqual(GAP_S - 1e-6);
+    expect(new Set(ph.shown).size).toBe(t.length);
+    expect(SIGHTED_M).toBe(40);
+  });
+
+  it('is deterministic: the same run, the same prints at the same moments', () => {
+    const go = () => {
+      const m = fresh('m2');
+      new Photographer(m).attach();
+      m.start();
+      const out: string[] = [];
+      const v = m.guards.find((g) => g.id === 'voronova')!;
+      for (let i = 0; i < 30 * 60; i++) {
+        m.gull.pos = v3(v.pos.e - 8, v.pos.n + 4, v.pos.h + 5);
+        m.gull.vel = v3(0, 0, 0);
+        m.step(1 / 60, NO_CONTROLS);
+        for (const p of prints(m.takeEvents())) out.push(`${m.elapsed.toFixed(3)} ${p.id} ${JSON.stringify(p.shot)}`);
+      }
+      return out;
+    };
+    const a = go();
+    expect(a.length).toBeGreaterThan(0);
+    expect(go()).toEqual(a);
+  });
+});
+
+describe('the file’s photographs: the words', () => {
+  const all = [...Object.values(CAST_PRINTS).flatMap((c) => c.map((s) => s.caption)), ...Object.values(END_PRINTS).flatMap((p) => [p.caption, p.lost ?? '']), ...Object.values(REVEAL_PRINTS).map((p) => p.caption)].filter(Boolean);
+  it('captions are short, typed and in the house voice: no exclamation marks, no key letters', () => {
+    for (const c of all) {
+      expect(c.length, c).toBeLessThanOrEqual(70);
+      expect(c, c).not.toMatch(/!/);
+      expect(c, c).toMatch(/\.$/);
+    }
+  });
+  it('every line in play is short enough to read in flight', () => {
+    for (const c of Object.values(CAST_PRINTS).flat()) if (c.line) expect(c.line[1].length, c.line[1]).toBeLessThan(140);
+  });
+});

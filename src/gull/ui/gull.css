@@ -2303,3 +2303,170 @@ body.gb-hud-paper .gb-ruled {
 .gb-form7g .gb-sheet-foot {
   align-items: flex-start;
 }
+
+/* ---------------------------------------------------------------- the file's photographs (ui/Print.tsx) */
+
+/*
+ * A surveillance print: black and white (app/darkroom.ts develops it), a white border, a little askew, a paper clip at
+ * its head, and a typed caption strip under it on the file's paper, in the file's ink (well over 4.5:1).
+ */
+.gb-print {
+  position: relative;
+  margin: 0;
+  padding: 0.45em 0.45em 0.4em;
+  background: var(--paper-light);
+  color: var(--ink);
+  border: 1px solid var(--paper-edge);
+  box-shadow: 0 0.25em 0.8em rgba(0, 0, 0, 0.35);
+  transform: rotate(var(--tilt, -1.5deg));
+}
+
+.gb-print-photo img,
+.gb-print-wait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+
+.gb-print-wait {
+  display: grid;
+  place-items: center;
+  background: #cfc9bb;
+  color: var(--ink);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gb-print-caption {
+  margin-top: 0.35em;
+  padding: 0.1em 0.15em 0;
+  font-size: 1em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* The clip: a loop of wire over the print's head. */
+.gb-print-clip {
+  position: absolute;
+  top: -0.75em;
+  left: 1.3em;
+  width: 0.6em;
+  height: 2.1em;
+  border: 2px solid #7d838b;
+  border-radius: 0.35em;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+.gb-print-clip::after {
+  content: '';
+  position: absolute;
+  left: 0.12em;
+  top: 0.3em;
+  width: 0.2em;
+  height: 1.3em;
+  border: 2px solid #7d838b;
+  border-top: 0;
+  border-radius: 0 0 0.2em 0.2em;
+}
+
+/* In play: under the status plate, small, for a few seconds. It slides in (none under reduced motion). */
+.gb-print-play {
+  width: min(17em, 24vw, 40vh);
+  margin-top: 0.6em;
+  animation: gb-print-in 0.45s ease-out both;
+}
+
+.gb-print-line {
+  margin: 0.55em 0 0;
+  padding: 0.35em 0.6em;
+}
+
+@keyframes gb-print-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-print-play {
+    animation: none;
+  }
+}
+
+.gb-reduced .gb-print-play {
+  animation: none;
+}
+
+/*
+ * A short screen (960×540 and less): the print beside its caption rather than over it, so the print and its line stay
+ * clear of the radio at the foot. Shorter still (640×360), the line is left to the screen reader.
+ */
+@media (max-height: 500px) {
+  .gb-print-line {
+    display: none;
+  }
+}
+
+@media (max-height: 620px) {
+  .gb-print-play {
+    width: min(21em, 46vw);
+  }
+
+  .gb-print-play .gb-print {
+    display: grid;
+    grid-template-columns: 44% 1fr;
+    gap: 0.5em;
+    align-items: start;
+  }
+
+  .gb-print-play .gb-print-caption {
+    margin-top: 0;
+  }
+}
+
+/* Beside an end sheet's text. */
+.gb-print-sheet {
+  float: right;
+  width: min(44%, 21em);
+  margin: 0.6em 0 1em 1.4em;
+}
+
+@media (max-width: 700px) {
+  .gb-print-sheet {
+    float: none;
+    width: min(100%, 21em);
+    margin: 0.8em auto 1em;
+  }
+}
+
+/* A short, wide screen (640×360): the print stays beside the text, smaller, so the sheet's words are in view. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .gb-print-sheet {
+    float: right;
+    width: min(38%, 15em);
+    margin: 0.3em 0 0.6em 1em;
+  }
+}
+
+/* In the file (Form 7G): a row of small prints. */
+.gb-form-prints {
+  margin: 0.8em 0;
+}
+
+.gb-print-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2em 1em;
+  padding-top: 0.6em;
+}
+
+.gb-print-thumb {
+  width: min(13em, 100%);
+}
+
+/* While a print is up, the drop's label is drawn over the HUD's plates: a print must never hide where a drop lands. */
+.gb-printing .gb-drop {
+  z-index: 5;
+}
