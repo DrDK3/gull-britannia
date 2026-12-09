@@ -2400,14 +2400,16 @@ body.gb-hud-paper .gb-ruled {
 }
 
 /*
- * A short screen (640×360): the print beside its caption rather than over it, and the line left to the screen reader,
- * so the print stays clear of the radio at the foot.
+ * A short screen (960×540 and less): the print beside its caption rather than over it, so the print and its line stay
+ * clear of the radio at the foot. Shorter still (640×360), the line is left to the screen reader.
  */
 @media (max-height: 500px) {
   .gb-print-line {
     display: none;
   }
+}
 
+@media (max-height: 620px) {
   .gb-print-play {
     width: min(21em, 46vw);
   }

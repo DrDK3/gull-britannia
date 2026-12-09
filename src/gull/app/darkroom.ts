@@ -27,18 +27,53 @@ function grain(i: number, j: number): number {
   return ((h & 0xffff) / 0xffff) * 2 - 1;
 }
 
+/** Panchromatic film sees red a little more and blue a little less than the eye's luma does. */
+const film = (src: Uint8Array, k: number) => (0.34 * src[k]! + 0.56 * src[k + 1]! + 0.1 * src[k + 2]!) / 255;
+
+/**
+ * The printer's exposure: the greys at the 2nd and 98th hundredths of the frame are printed near paper-black and
+ * paper-white, so an evening frame (File 4 onwards) prints as well as noon. The stretch is held to four times at most,
+ * so a frame of fog stays fog.
+ */
+export function exposure(src: Uint8Array, w: number, h: number): { lo: number; hi: number } {
+  const hist = new Uint32Array(256);
+  let n = 0;
+  for (let k = 0; k < w * h * 4; k += 16) {
+    hist[Math.min(255, Math.round(film(src, k) * 255))]!++;
+    n++;
+  }
+  const at = (q: number) => {
+    let acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v]!;
+      if (acc >= q * n) return v / 255;
+    }
+    return 1;
+  };
+  let lo = at(0.02);
+  let hi = at(0.98);
+  const least = 0.25;
+  if (hi - lo < least) {
+    const mid = (hi + lo) / 2;
+    lo = Math.max(0, mid - least / 2);
+    hi = Math.min(1, lo + least);
+  }
+  return { lo, hi };
+}
+
 /**
  * Develop a frame read from the drawing buffer (RGBA, bottom row first) into a print (RGBA, top row first): grey,
- * through the film's curve, with grain and a soft vignette, on warm paper.
+ * exposed for the frame, through the film's curve, with grain and a soft vignette, on warm paper.
  */
 export function developPixels(src: Uint8Array, w: number, h: number): Uint8ClampedArray<ArrayBuffer> {
   const out = new Uint8ClampedArray(new ArrayBuffer(w * h * 4));
+  const { lo, hi } = exposure(src, w, h);
+  const span = hi - lo;
   for (let j = 0; j < h; j++) {
     const row = h - 1 - j;
     for (let i = 0; i < w; i++) {
       const k = (row * w + i) * 4;
-      // Panchromatic film sees red a little more and blue a little less than the eye's luma does.
-      const y = (0.34 * src[k]! + 0.56 * src[k + 1]! + 0.1 * src[k + 2]!) / 255;
+      const y = (film(src, k) - lo) / span;
       const dx = (i + 0.5) / w - 0.5;
       const dy = (j + 0.5) / h - 0.5;
       const vig = 1 - 0.55 * (dx * dx + dy * dy);

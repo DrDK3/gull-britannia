@@ -3,7 +3,7 @@
  * every time for the same frame.
  */
 import { describe, expect, it } from 'vitest';
-import { developPixels, filmCurve } from '../../src/gull/app/darkroom';
+import { developPixels, exposure, filmCurve } from '../../src/gull/app/darkroom';
 
 describe('the darkroom', () => {
   it('the film’s curve rises from paper-dark to paper-white and never reaches black', () => {
@@ -35,5 +35,26 @@ describe('the darkroom', () => {
     expect(Math.abs(out[k]! - out[k + 2]!)).toBeLessThan(12);
     expect(out[k + 3]).toBe(255);
     expect(developPixels(src, w, h)).toEqual(out);
+  });
+
+  it('an evening frame is printed up to the paper, and a flat one is not stretched past four times', () => {
+    const w = 40;
+    const h = 20;
+    // Dusk: greys from 10 to 60 of 255.
+    const dusk = new Uint8Array(w * h * 4);
+    for (let p = 0; p < w * h; p++) {
+      const v = 10 + ((p * 7) % 51);
+      dusk.set([v, v, v, 255], p * 4);
+    }
+    const e = exposure(dusk, w, h);
+    expect(e.hi - e.lo).toBeGreaterThanOrEqual(0.25 - 1e-9);
+    const out = developPixels(dusk, w, h);
+    let top = 0;
+    for (let p = 0; p < w * h; p++) top = Math.max(top, out[p * 4]!);
+    expect(top).toBeGreaterThan(170);
+    // Fog: one grey everywhere stays a middling grey.
+    const fog = new Uint8Array(w * h * 4).fill(128);
+    const f = exposure(fog, w, h);
+    expect(f.hi - f.lo).toBeCloseTo(0.25, 5);
   });
 });

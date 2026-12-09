@@ -52,6 +52,8 @@ interface Sitter {
   who: Who;
   caption: string;
   line?: [CastId, string];
+  /** The height to fill (m) where the sitter is smaller than a person (a gull, a dog): the camera comes closer. */
+  frame?: number;
 }
 
 interface Place {
@@ -96,13 +98,13 @@ export const CAST_PRINTS: Record<string, Sitter[]> = {
     { key: 'photographer', who: { guard: 'photographer' }, caption: 'Subject: Kommandatura photographer. Also on duty.' },
   ],
   m4: [
-    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH (herring gull). Heavy lifter.', line: ['wimbush', 'I’ve been saving this since Tuesday, dear.'] },
+    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH (herring gull). Heavy lifter.', line: ['wimbush', 'I’ve been saving this since Tuesday, dear.'], frame: 1.8 },
     { key: 'borovsky', who: { guard: 'borovsky' }, caption: 'Subject: BOROVSKY, Pte. Anti-Gull Section (strength: one).', line: ['borovsky', 'I have a net. I have never been so unhappy.'] },
     { key: 'marshal', who: { npc: 'general' }, caption: 'Subject: the MARSHAL, inspecting.', line: ['marshal', 'I was a private once. I also blamed birds.'] },
   ],
   m5: [
-    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH, with the wheel.', line: ['wimbush', 'Walk it, dear. Nobody flies a tin.'] },
-    { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: OBERST (dachshund). Carries the post.', line: ['krull', 'Oberst. Sitz. …Not you, Colonel. The dog.'] },
+    { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH, with the wheel.', line: ['wimbush', 'Walk it, dear. Nobody flies a tin.'], frame: 1.8 },
+    { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: OBERST (dachshund). Carries the post.', line: ['krull', 'Oberst. Sitz. …Not you, Colonel. The dog.'], frame: 1.6 },
     { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: TOZER, fisherman. Held for exchange.' },
   ],
   m6: [
@@ -252,7 +254,7 @@ export class Photographer {
         kind: 'cast' as const,
         caption: s.caption,
         line: s.line ? { speaker: tagOf(s.line[0]), text: s.line[1] } : undefined,
-        shot: findShot(m.world, at, front ?? bearing(at, start), PORTRAIT.frame, PORTRAIT.dist, PORTRAIT.up, false),
+        shot: findShot(m.world, at, front ?? bearing(at, start), s.frame ?? PORTRAIT.frame, (PORTRAIT.dist * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, (PORTRAIT.up * (s.frame ?? PORTRAIT.frame)) / PORTRAIT.frame, false),
       };
     });
   }
