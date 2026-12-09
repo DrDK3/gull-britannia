@@ -933,6 +933,14 @@ export class StreetLife {
   }
 
   /** Where a car or walker stands: the road's surface if there is one, else the ground. */
+  /**
+   * handoff: (footing) The street furniture as placed, each with the height it stands at (m ODN): the collision bake
+   * makes the posts among it solid at their drawn thickness (src/gull/view/heightCapture.ts gatherPosts).
+   */
+  furnitureStanding(): { id: StreetPlan['furniture'][number]['id']; e: number; n: number; yaw: number; foot: number }[] {
+    return this.plan.furniture.map((f) => ({ id: f.id, e: f.e, n: f.n, yaw: f.yaw, foot: this.heightAt(f.e, f.n) }));
+  }
+
   private heightAt(e: number, n: number): number {
     return this.o.surfaceAt?.(e, n) ?? this.o.groundAt(e, n);
   }

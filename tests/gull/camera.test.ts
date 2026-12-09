@@ -30,7 +30,7 @@ function file(id: string): Mission {
 }
 
 /** The camera's probe as the game builds it (game.ts): the grid's tops and every solid. */
-const probeOf = (w: World): CamProbe => ({ top: (e, n) => w.cellTop(e, n), solid: (e, n, h) => w.solids.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n)) });
+const probeOf = (w: World): CamProbe => ({ top: (e, n) => w.drawnTop(e, n), solid: (e, n, h) => w.solids.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n)) });
 
 /** Nothing between a and b that hides what is behind it (lineOfSight's rule), past the first metre and the last half. */
 function inSight(w: World, a: V3, b: V3, own?: V3): boolean {
@@ -41,7 +41,7 @@ function inSight(w: World, a: V3, b: V3, own?: V3): boolean {
     const t = (i * 0.2) / d;
     if (t * d < 1 || (1 - t) * d < 0.5) continue;
     const q = v3(a.e + (b.e - a.e) * t, a.n + (b.n - a.n) * t, a.h + (b.h - a.h) * t);
-    if (w.cellTop(q.e, q.n) > q.h + 0.05) return false;
+    if (w.drawnTop(q.e, q.n) > q.h + 0.05) return false;
     if (solids.some((s) => q.h >= s.h0 && q.h <= s.h1 && insideSolid2d(s, q.e, q.n))) return false;
   }
   return true;

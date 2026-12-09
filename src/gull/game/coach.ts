@@ -305,6 +305,8 @@ export const LESSONS: Record<string, Lesson[]> = {
 
 export const REMINDERS: Reminder[] = [
   { id: 'afloat', text: 'Gulls float. Hold {flap} to take off from the water.', when: (m) => m.gull.mode === Mode.Water, after: 2.5, times: 2 },
+  // handoff: (footing) The first time the gull stands on open ground (not a perch), how to walk: the owner did not know it could.
+  { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1 },
   {
     id: 'stall',
     text: 'Sinking: hold {forward} to flap.',

@@ -10,7 +10,7 @@ import { CHASE_DIST, ChaseRig, groundAim, GROUND_BOOM, GROUND_WING, WING_BOOM, c
 import { buried, inFrame, onScreen } from './cameraFrame';
 import { realTown } from './realtown';
 
-const probeOf = (w: World): CamProbe => ({ top: (e, n) => w.cellTop(e, n), solid: (e, n, h) => w.solids.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n)) });
+const probeOf = (w: World): CamProbe => ({ top: (e, n) => w.drawnTop(e, n), solid: (e, n, h) => w.solids.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n)) });
 
 /** The chase camera as gullScene.ts runs it, settled on a still gull: where it stands and where it looks. */
 function chase(w: World | undefined, body: V3, yaw: number, pitch: number, ground: number, chaseDist = CHASE_DIST): { eye: P3; dir: P3 } {

@@ -38,11 +38,11 @@ import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
 import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
-import { gridToInt16, loadCollision } from '../view/collisionData';
+import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
-import { captureHeights, type CaptureArea } from '../view/heightCapture';
+import { captureHeights, gatherPosts, type CaptureArea } from '../view/heightCapture';
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
@@ -75,10 +75,19 @@ const WIND_HOLD_S = 3;
 // handoff: m6. To the harbour mouth: past Dartmouth Castle to the edge of the baked town (e 600) and a little beyond it
 // over the water (the scene's own terrain), and down to n −820, so that File 6's boom and the castle can be flown round.
 export const PLAY_BOUNDS = { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 };
-/** Collision grids: 2 m over the play area, 0.5 m over the old town and the quays. */
+/**
+ * Collision grids: 2 m over the play area, 0.5 m over the old town and the quays. handoff: (footing) And 0.5 m over the
+ * other places a player lands (the North Embankment, the Higher Ferry and Sandquay; the College's front; Kingswear's
+ * front, station and wharf; Dartmouth Castle and St Petrox). Each read with 4 × 4 samples a cell, so that the grids
+ * know what lies inside a cell (an eave to an eighth of a metre: Grid.cover).
+ */
 export const CAPTURE_AREAS: CaptureArea[] = [
-  { e0: -1200, n0: -800, e1: 600, n1: 1400, cell: 2, ss: 2 },
-  { e0: -640, n0: -80, e1: -200, n1: 640, cell: 0.5, ss: 2 },
+  { e0: -1200, n0: -800, e1: 600, n1: 1400, cell: 2, ss: 4, name: 'harbour' },
+  { e0: -640, n0: -80, e1: -200, n1: 640, cell: 0.5, ss: 4, name: 'town' },
+  { e0: -360, n0: 640, e1: -200, n1: 1200, cell: 0.5, ss: 4, name: 'north' },
+  { e0: -720, n0: 900, e1: -540, n1: 1080, cell: 0.5, ss: 4, name: 'college' },
+  { e0: -40, n0: -60, e1: 260, n1: 300, cell: 0.5, ss: 4, name: 'kingswear' },
+  { e0: 480, n0: -760, e1: 600, n1: -620, cell: 0.5, ss: 4, name: 'castle' },
 ];
 
 export type Screen = 'loading' | 'title' | 'briefing' | 'playing' | 'results' | 'error';
@@ -517,14 +526,24 @@ export class GullGame {
     this.publish({ screen: 'error', error, issues });
   }
 
-  /** The grids as the bake stores them (Int16 centimetres), base64 (tools/bake-collision.ts). */
-  exportCollision(): { e0: number; n0: number; cell: number; nx: number; ny: number; b64: string }[] {
-    return (this.world?.grids ?? []).map((g) => {
-      const bytes = new Uint8Array(gridToInt16(g).buffer);
+  /**
+   * The grids as the bake stores them (Int16 centimetres), base64 (tools/bake-collision.ts). handoff: (footing) With
+   * each grid's name (CAPTURE_AREAS), its cover and drop planes, and the posts.
+   */
+  exportCollision(): { grids: { name?: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; b64: string; cover?: string; drop?: string }[]; posts: [number, number, number, number, number][] } {
+    const b64 = (v: Int16Array | undefined) => {
+      if (!v) return undefined;
+      const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
       let bin = '';
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      return { e0: g.e0, n0: g.n0, cell: g.cell, nx: g.nx, ny: g.ny, b64: btoa(bin) };
+      return btoa(bin);
+    };
+    const grids = (this.world?.grids ?? []).map((g) => {
+      const name = CAPTURE_AREAS.find((a) => a.cell === g.cell && a.e0 === g.e0 && a.n0 === g.n0)?.name;
+      return { name, e0: g.e0, n0: g.n0, cell: g.cell, nx: g.nx, ny: g.ny, ss: g.ss, b64: b64(gridToInt16(g))!, cover: b64(coverToInt16(g)), drop: b64(dropToInt16(g)) };
     });
+    const posts = (this.world?.posts ?? []).map((p) => [p.e, p.n, p.h0, p.h1, p.r] as [number, number, number, number, number]);
+    return { grids, posts };
   }
 
   private async boot(container: HTMLElement): Promise<void> {
@@ -568,12 +587,16 @@ export class GullGame {
     const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967' });
     this.dart = dart;
     performance.mark('gb:scene');
-    let grids = await bakedP;
+    const baked = await bakedP;
+    let grids = baked?.grids;
+    // handoff: (footing) The posts come with the grids; a survey gathers them from the scenery's plans.
+    let posts = baked?.posts ?? [];
     this.collisionSource = grids ? 'baked' : 'surveyed';
     if (!grids) {
       this.publish({ progress: 'Surveying the rooftops…', loaded: 0.6 });
       await nextFrame();
       grids = await captureHeights(view.renderer, dart, CAPTURE_AREAS, (d, n) => this.publish({ progress: `Surveying the rooftops… ${Math.round((100 * d) / n)}%` }));
+      posts = gatherPosts(dart);
     }
     performance.mark('gb:collision');
     view.setDart(dart);
@@ -584,7 +607,7 @@ export class GullGame {
       const top = this.world ? this.world.cellTop(e, n) : g;
       return top > g && top < g + 1.2 ? top : g;
     };
-    this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS });
+    this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts });
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
     await nextFrame();

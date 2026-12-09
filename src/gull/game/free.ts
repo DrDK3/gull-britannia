@@ -54,7 +54,11 @@ export class FreeFlight extends Mission {
     // Every survey station is a perch: the landing assist finds it, and the gull settles on it.
     for (const s of STATIONS) {
       if (s.afloat) continue;
-      const at = v3(s.e, s.n, this.world.cellTop(s.e, s.n));
+      // handoff: (footing) The highest thing drawn to stand on within a quarter of a metre (footAt), not the top of its
+      // cell: the finer bake catches a finial or a chimney pot in the cell, which a gull cannot stand on. The spot itself moves
+      // onto that (standOn), a few centimetres in from its edge.
+      const q = [-0.25, 0, 0.25];
+      const at = this.world.standOn(s.e, s.n, Math.max(...q.flatMap((de) => q.map((dn) => this.world.footAt(s.e + de, s.n + dn)))));
       this.spots.set(s.id, at);
       if (!this.perches.some((p) => Math.hypot(p.pos.e - at.e, p.pos.n - at.n) < 1.6 && Math.abs(p.pos.h - at.h) < 1)) this.addPerch(`survey:${s.id}`, at, s.name);
     }

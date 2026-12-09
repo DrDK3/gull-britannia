@@ -27,7 +27,7 @@ export function inFrame(s: { x: number; y: number; ahead: number }, margin = 0.1
 
 /** Is the point inside the scenery or a solid? */
 export function buried(w: World, p: V3, margin = 0): boolean {
-  if (p.h < w.cellTop(p.e, p.n) + margin) return true;
+  if (p.h < w.drawnTop(p.e, p.n) + margin) return true;
   return w.solids.some((s) => p.h >= s.h0 - margin && p.h <= s.h1 + margin && insideSolid2d(s, p.e, p.n));
 }
 

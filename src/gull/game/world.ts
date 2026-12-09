@@ -72,7 +72,37 @@ export interface Grid {
   ny: number;
   /** Top of each cell (m ODN), row-major from the south (index j * nx + i). NaN: nothing drawn there. */
   h: Float32Array;
+  /**
+   * handoff: (footing) What is under the feet inside each cell, where the bake knows it (heightCapture.ts foldTile):
+   * the bake reads `ss` × `ss` samples a cell, and `cover` says what it found. 0: one level, flat. Every bit set: one
+   * level, sloping (World.footAt reads the slope from the neighbouring cells). Otherwise two levels: a bit for each
+   * sample (bit sj * ss + si, from the south-west) that belongs to the cell's top, and `drop` is how far below the top
+   * the rest lie (m): on an eave the street, beside a chimney the slates. A grid without them (the stand-in towns of
+   * the tests) is flat in every cell, as before.
+   */
+  cover?: Uint16Array;
+  drop?: Float32Array;
+  ss?: number;
 }
+
+/**
+ * handoff: (footing) A post the scenery's plan put up (a lamp standard, a telegraph pole, a flagstaff, a sign): an
+ * upright cylinder from its foot `h0` to its top `h1` (m ODN), of radius `r` (m), as drawn. The bake lists them beside
+ * the grids (heightCapture.ts gatherPosts) and leaves them out of the grids, where they were missed or became columns.
+ */
+export interface Post {
+  e: number;
+  n: number;
+  h0: number;
+  h1: number;
+  r: number;
+}
+
+/** handoff: (footing) Posts at least this thick (radius, m) block a guard's view; thinner ones (a lamp, a sign) do not. */
+export const POST_SIGHT_R = 0.1;
+/** The posts' spatial hash: square buckets this wide (m). */
+const POST_BUCKET = 4;
+const bucketKey = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
 
 export interface BoxSolid {
   kind: 'box';
@@ -155,6 +185,8 @@ export interface Contact {
   normal: V3;
   floor: boolean;
   water: boolean;
+  /** handoff: (footing) The side of a post (World.posts): a gull clips it and goes round. */
+  post?: boolean;
 }
 
 export interface SphereResult {
@@ -164,6 +196,18 @@ export interface SphereResult {
 
 /** How far up a step counts as floor for the gull's sphere (m): the roofs' stair steps at the grid's cell size. */
 export const STEP = 0.45;
+
+const NONE: CylSolid[] = [];
+
+/** handoff: (footing) A part of a cell the sphere may touch: a rectangle (m) at a height, or the cell's slope. */
+interface CellPart {
+  e0: number;
+  n0: number;
+  e1: number;
+  n1: number;
+  /** Its height (m ODN), or NaN for a slope: read with footAt at the point nearest the sphere. */
+  h: number;
+}
 
 export class World {
   readonly grids: Grid[];
@@ -190,7 +234,11 @@ export class World {
    */
   current?: (e: number, n: number) => { e: number; n: number };
 
-  constructor(o: { grids: Grid[]; waterLevel: number; beyond?: (e: number, n: number) => number; ground?: (e: number, n: number) => number; bounds?: World['bounds'] }) {
+  /** handoff: (footing) The scenery's posts (Post), as solids, and the buckets of the spatial hash that holds them. */
+  readonly posts: CylSolid[] = [];
+  private readonly postBuckets = new Map<number, CylSolid[]>();
+
+  constructor(o: { grids: Grid[]; waterLevel: number; beyond?: (e: number, n: number) => number; ground?: (e: number, n: number) => number; bounds?: World['bounds']; posts?: readonly Post[] }) {
     // Finest first: cellTop and cellBox take the first grid that covers a point.
     this.grids = [...o.grids].sort((a, b) => a.cell - b.cell);
     this.waterLevel = o.waterLevel;
@@ -198,7 +246,132 @@ export class World {
     this.ground = o.ground;
     const g = this.grids[this.grids.length - 1];
     this.bounds = o.bounds ?? (g ? { eMin: g.e0, eMax: g.e0 + g.nx * g.cell, nMin: g.n0, nMax: g.n0 + g.ny * g.cell } : { eMin: -1e4, eMax: 1e4, nMin: -1e4, nMax: 1e4 });
+    if (o.posts) this.addPosts(o.posts);
   }
+
+  // ------------------------------------------------------------------ posts (handoff: footing)
+
+  /** Put up posts: solid to the gull at their drawn thickness, standable on top, out of sight lines if thin. */
+  addPosts(list: readonly Post[]): void {
+    for (const p of list) {
+      const s: CylSolid = { kind: 'cyl', e: p.e, n: p.n, r: p.r, h0: p.h0, h1: p.h1, sight: p.r >= POST_SIGHT_R, tag: 'post' };
+      this.posts.push(s);
+      const i0 = Math.floor((p.e - p.r) / POST_BUCKET);
+      const i1 = Math.floor((p.e + p.r) / POST_BUCKET);
+      const j0 = Math.floor((p.n - p.r) / POST_BUCKET);
+      const j1 = Math.floor((p.n + p.r) / POST_BUCKET);
+      for (let i = i0; i <= i1; i++) {
+        for (let j = j0; j <= j1; j++) {
+          const k = bucketKey(i, j);
+          const b = this.postBuckets.get(k);
+          if (b) b.push(s);
+          else this.postBuckets.set(k, [s]);
+        }
+      }
+    }
+  }
+
+  /** The posts within `reach` (m, in plan) of (e, n), each once. Costs nothing where there are none. */
+  postsNear(e: number, n: number, reach: number): CylSolid[] {
+    if (!this.posts.length) return NONE;
+    const i0 = Math.floor((e - reach) / POST_BUCKET);
+    const i1 = Math.floor((e + reach) / POST_BUCKET);
+    const j0 = Math.floor((n - reach) / POST_BUCKET);
+    const j1 = Math.floor((n + reach) / POST_BUCKET);
+    let out: CylSolid[] | undefined;
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const b = this.postBuckets.get(bucketKey(i, j));
+        if (!b) continue;
+        for (const s of b) {
+          if (Math.hypot(s.e - e, s.n - n) > s.r + reach) continue;
+          if (!out) out = [s];
+          else if (!out.includes(s)) out.push(s);
+        }
+      }
+    }
+    return out ?? NONE;
+  }
+
+  // ------------------------------------------------------------------ where the feet go (handoff: footing)
+
+  /**
+   * The walkable surface at (e, n) (m ODN): what the feet stand on, as drawn, to a few centimetres where the bake
+   * says what lies inside each cell (Grid.cover, Grid.drop). On an eave, the roof as far as it is drawn and the street
+   * beyond; on a slope, the slates, not the top of the slope in the cell. `cellTop` is still the top of everything in
+   * the cell, for walls, the wind and the camera.
+   */
+  footAt(e: number, n: number): number {
+    for (const g of this.grids) {
+      const fi = (e - g.e0) / g.cell;
+      const fj = (n - g.n0) / g.cell;
+      const i = Math.floor(fi);
+      const j = Math.floor(fj);
+      if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue;
+      const k = j * g.nx + i;
+      const top = g.h[k]!;
+      if (Number.isNaN(top)) return this.beyond(e, n);
+      if (!g.cover) return top;
+      const ss = g.ss ?? 4;
+      const full = (1 << (ss * ss)) - 1;
+      const cover = g.cover[k]!;
+      if (cover === 0) return top;
+      if (cover !== full) {
+        // Two levels in the cell: the top where its samples are, the rest `drop` below.
+        const si = Math.min(ss - 1, Math.floor((fi - i) * ss));
+        const sj = Math.min(ss - 1, Math.floor((fj - j) * ss));
+        return (cover >> (sj * ss + si)) & 1 ? top : top - (g.drop ? g.drop[k]! : 0);
+      }
+      // A slope: the top is where the slope is highest in the cell (at its outermost samples, `a` from the middle, or in
+      // the middle on a ridge); the slope is read from the neighbours that carry it on (not a wall, not an edge).
+      const c = g.cell;
+      const a = c / 2 - c / (2 * ss);
+      const dx = (fi - i - 0.5) * c;
+      const dy = (fj - j - 0.5) * c;
+      const h = top + this.slopePart(g, i, j, top, 1, 0, dx, a) + this.slopePart(g, i, j, top, 0, 1, dy, a);
+      return Math.max(top - 2 * c, Math.min(top, h));
+    }
+    return this.beyond(e, n);
+  }
+
+  /**
+   * How far below the cell's top a point `d` (m) from its middle lies along one axis (m, ≤ 0): from the slopes to the
+   * neighbours either side (rise per metre), each if that neighbour is one level and no more than a 63° slope away.
+   */
+  private slopePart(g: Grid, i: number, j: number, top: number, di: number, dj: number, d: number, a: number): number {
+    const c = g.cell;
+    const ss = g.ss ?? 4;
+    const nb = (s: number): number | undefined => {
+      const ni = i + di * s;
+      const nj = j + dj * s;
+      if (ni < 0 || nj < 0 || ni >= g.nx || nj >= g.ny) return undefined;
+      const k = nj * g.nx + ni;
+      const t = g.h[k]!;
+      if (Number.isNaN(t)) return undefined;
+      const cv = g.cover![k]!;
+      if (cv !== 0 && cv !== (1 << (ss * ss)) - 1) return undefined;
+      if (Math.abs(t - top) > 2 * c) return undefined;
+      return (t - top) / c;
+    };
+    const up = nb(1);
+    const down = nb(-1);
+    if (up === undefined && down === undefined) return 0;
+    if (up !== undefined && down !== undefined) {
+      // Falling away both sides: a ridge, its top in the middle. Rising both sides: a valley, its top at the sides.
+      if (up < 0 && down < 0) return (d >= 0 ? up : down) * Math.abs(d);
+      if (up > 0 && down > 0) {
+        const s = d >= 0 ? up : down;
+        return s * Math.abs(d) - s * a;
+      }
+      // One slope through the cell: its top at the outermost samples on the high side.
+      const g2 = (up - down) / 2;
+      return g2 * d - Math.abs(g2) * a;
+    }
+    // One side only: that slope, carried through.
+    const s = up !== undefined ? up : -down!;
+    return s * d - Math.abs(s) * a;
+  }
+
 
   // ------------------------------------------------------------------ the air
 
@@ -391,6 +564,33 @@ export class World {
     return best;
   }
 
+  /**
+   * handoff: (footing) A spot to stand at height `h` at or near (e, n): (e, n) itself if what is drawn there is at that
+   * height (footAt), or a little below it (down to it), else the nearest point within 0.75 m that is, a little in from its edge; else (e, n) as given (a
+   * point on a solid, a deck, a table). For perches set at a cell's top (cellTop, highestNear), which can be the top of
+   * a roof that covers only part of the cell.
+   */
+  standOn(e: number, n: number, h: number): V3 {
+    const at = (pe: number, pn: number) => Math.abs(this.footAt(pe, pn) - h) <= 0.05;
+    if (at(e, n)) return v3(e, n, h);
+    // On the slates a little below the given height (a perch set at the top of a cell of a sloping roof): down onto them.
+    const here = this.footAt(e, n);
+    if (here < h && here > h - 0.3) return v3(e, n, here);
+    for (let r = 0.125; r <= 0.75 + 1e-6; r += 0.125) {
+      for (let k = 0; k < 16; k++) {
+        const a = (k * Math.PI) / 8;
+        const pe = e + Math.sin(a) * r;
+        const pn = n + Math.cos(a) * r;
+        if (!at(pe, pn)) continue;
+        // A little further in, where that is the same height too: the feet clear of the edge.
+        const qe = e + Math.sin(a) * (r + 0.08);
+        const qn = n + Math.cos(a) * (r + 0.08);
+        return at(qe, qn) ? v3(qe, qn, h) : v3(pe, pn, h);
+      }
+    }
+    return v3(e, n, h);
+  }
+
   /** The ground people stand on at (e, n) (m ODN): the bare ground where it is known, else the top of the cell. */
   groundAt(e: number, n: number): number {
     return this.ground ? this.ground(e, n) : this.cellTop(e, n);
@@ -418,22 +618,90 @@ export class World {
     return this.beyond(e, n);
   }
 
-  /** The grid cell (as a box in e/n) that holds (e, n), and its size. */
-  private cellBox(e: number, n: number): { e0: number; n0: number; cell: number } {
+  /**
+   * handoff: (footing) The top of what is drawn at (e, n), to the bake's sample: cellTop, except where the cell holds
+   * two levels (an eave, a chimney on the slates) and (e, n) is off the upper one, where it is the lower level. For sight
+   * lines: a line that passes beside an eave, inside the eave's cell, is not blocked by it.
+   */
+  drawnTop(e: number, n: number): number {
     for (const g of this.grids) {
       const i = Math.floor((e - g.e0) / g.cell);
       const j = Math.floor((n - g.n0) / g.cell);
       if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue;
-      return { e0: g.e0 + i * g.cell, n0: g.n0 + j * g.cell, cell: g.cell };
+      const k = j * g.nx + i;
+      const v = g.h[k]!;
+      if (Number.isNaN(v)) return this.beyond(e, n);
+      const ss = g.ss ?? 4;
+      const full = (1 << (ss * ss)) - 1;
+      const cover = g.cover ? g.cover[k]! : 0;
+      if (cover === 0 || cover === full) return v;
+      const si = Math.min(ss - 1, Math.floor(((e - g.e0) / g.cell - i) * ss));
+      const sj = Math.min(ss - 1, Math.floor(((n - g.n0) / g.cell - j) * ss));
+      return (cover >> (sj * ss + si)) & 1 ? v : v - (g.drop ? g.drop[k]! : 0);
     }
-    const c = 2;
-    return { e0: Math.floor(e / c) * c, n0: Math.floor(n / c) * c, cell: c };
+    return this.beyond(e, n);
   }
 
-  /** The highest surface at (e, n): scenery, a solid's top, or the water (whichever is highest). */
+  /**
+   * handoff: (footing) The parts of the cell that holds (e, n), for the sphere: the whole cell at its top (or its
+   * slope), or, where the bake says the cell holds two levels (an eave, a chimney on the slates), the samples at the top
+   * (their bounding rectangle) and the whole cell at the lower level.
+   */
+  private cellParts(e: number, n: number, out: CellPart[], seen: Set<string>): void {
+    for (const g of this.grids) {
+      const i = Math.floor((e - g.e0) / g.cell);
+      const j = Math.floor((n - g.n0) / g.cell);
+      if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue;
+      const key = `${g.cell},${g.e0},${g.n0},${i},${j}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const k = j * g.nx + i;
+      const e0 = g.e0 + i * g.cell;
+      const n0 = g.n0 + j * g.cell;
+      const c = g.cell;
+      const top0 = g.h[k]!;
+      const top = Number.isNaN(top0) ? this.beyond(e0 + c / 2, n0 + c / 2) : top0;
+      const ss = g.ss ?? 4;
+      const full = (1 << (ss * ss)) - 1;
+      const cover = g.cover && !Number.isNaN(top0) ? g.cover[k]! : 0;
+      const drop = g.drop && !Number.isNaN(top0) ? g.drop[k]! : 0;
+      if (cover === 0 || cover === full) {
+        out.push({ e0, n0, e1: e0 + c, n1: n0 + c, h: cover === full ? NaN : top });
+        return;
+      }
+      let si0 = ss;
+      let si1 = -1;
+      let sj0 = ss;
+      let sj1 = -1;
+      for (let b = 0; b < ss * ss; b++) {
+        if (!((cover >> b) & 1)) continue;
+        const si = b % ss;
+        const sj = (b - si) / ss;
+        si0 = Math.min(si0, si);
+        si1 = Math.max(si1, si);
+        sj0 = Math.min(sj0, sj);
+        sj1 = Math.max(sj1, sj);
+      }
+      const u = c / ss;
+      out.push({ e0, n0, e1: e0 + c, n1: n0 + c, h: top - drop });
+      if (si1 >= 0) out.push({ e0: e0 + si0 * u, n0: n0 + sj0 * u, e1: e0 + (si1 + 1) * u, n1: n0 + (sj1 + 1) * u, h: top });
+      return;
+    }
+    // Beyond every grid: the terrain, in 2 m squares.
+    const c = 2;
+    const e0 = Math.floor(e / c) * c;
+    const n0 = Math.floor(n / c) * c;
+    const key = `beyond,${e0},${n0}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ e0, n0, e1: e0 + c, n1: n0 + c, h: this.beyond(e0 + c / 2, n0 + c / 2) });
+  }
+
+  /** The surface at (e, n), as cellTop, but where it is a solid's or a post's top the highest of those. */
   surfaceAt(e: number, n: number): { h: number; water: boolean } {
     let h = this.cellTop(e, n);
     for (const s of this.solids) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
+    for (const s of this.postsNear(e, n, 0)) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
     if (this.waterLevel > h) return { h: this.waterLevel, water: true };
     return { h, water: false };
   }
@@ -444,71 +712,88 @@ export class World {
   }
 
   /**
-   * Resolve a sphere (centre p, radius r) against the world: walls (cells and solids rising more than `step` above
-   * its feet) push it sideways, floors (and the water) push it up. Returns the corrected centre and the contacts.
+   * Resolve a sphere (centre p, radius r) against the world: walls (cells, posts and solids rising more than `step`
+   * above its feet) push it sideways, floors (and the water) push it up. Returns the corrected centre and the contacts.
+   *
+   * handoff: (footing) The feet are at the bottom of the sphere, under its centre, and stand only on what is under
+   * them (footAt, a solid's or a post's top, the water): a roof that reaches under the side of the body but not under
+   * the feet does not hold the gull up, so it does not stand out in the air beyond an eave. A step up within the body's
+   * reach (a kerb, a stair, the slates uphill) still lifts it, unless the feet are over a drop.
    */
   collideSphere(p: V3, r: number, step = STEP): SphereResult {
     const pos = { ...p };
     const contacts: Contact[] = [];
+    const parts: CellPart[] = [];
+    const seen = new Set<string>();
     for (let iter = 0; iter < 3; iter++) {
       let moved = false;
       const feet = pos.h - r;
-      // Walls first: the cells around the sphere's footprint.
+      // What is under the feet: the scenery, else a solid's or a post's top within a step, else the water.
+      const under = this.footAt(pos.e, pos.n);
+      let base = Math.max(under, this.waterAt(pos.e, pos.n, pos.h));
+      for (const s of this.solids) if (s.h1 <= feet + step && s.h1 > base && insideSolid2d(s, pos.e, pos.n)) base = s.h1;
+      let support = under <= feet + step ? under : -Infinity;
+      // The cells under the footprint (each once): sampled at its centre and edges, which reaches every cell a disc
+      // of this size can overlap when cells are at least as wide as the disc's radius.
       const reach = r + 0.01;
-      let support = -Infinity;
-      // The cells under the footprint (each once): sampled at its centre and edges, which reaches every cell
-      // a disc of this size can overlap when cells are at least as wide as the disc's radius.
-      const seen = new Set<string>();
-      const cells: { e0: number; n0: number; cell: number; top: number }[] = [];
-      for (const de of [-reach, 0, reach]) {
-        for (const dn of [-reach, 0, reach]) {
-          const box = this.cellBox(pos.e + de, pos.n + dn);
-          const key = `${box.e0},${box.n0},${box.cell}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          cells.push({ ...box, top: this.cellTop(box.e0 + box.cell * 0.5, box.n0 + box.cell * 0.5) });
+      parts.length = 0;
+      seen.clear();
+      for (const de of [-reach, 0, reach]) for (const dn of [-reach, 0, reach]) this.cellParts(pos.e + de, pos.n + dn, parts, seen);
+      for (const part of parts) {
+        // Closest point of the part to the centre (2-D).
+        const qe = Math.max(part.e0, Math.min(pos.e, part.e1));
+        const qn = Math.max(part.n0, Math.min(pos.n, part.n1));
+        const d2 = Math.hypot(pos.e - qe, pos.n - qn);
+        if (d2 > r) continue;
+        const inside = d2 <= 1e-6;
+        const top = Number.isNaN(part.h) ? (inside ? under : this.footAt(qe, qn)) : part.h;
+        if (top <= feet + step) {
+          if (inside) continue;
+          // A step up within reach: the sphere rests on it (within the disc at the contact height).
+          if (top > base + step) continue;
+          const lift = Math.sqrt(Math.max(0, r * r - d2 * d2));
+          support = Math.max(support, top + lift - r);
+          continue;
         }
-      }
-      {
-        for (const box of cells) {
-          const top = box.top;
-          // Closest point of the cell's square to the centre (2-D).
-          const qe = Math.max(box.e0, Math.min(pos.e, box.e0 + box.cell));
-          const qn = Math.max(box.n0, Math.min(pos.n, box.n0 + box.cell));
-          const d2 = Math.hypot(pos.e - qe, pos.n - qn);
-          if (d2 > r) continue;
-          if (top <= feet + step) {
-            // Floor under the footprint: the sphere rests on the highest one (within the disc at the contact height).
-            const lift = Math.sqrt(Math.max(0, r * r - d2 * d2));
-            support = Math.max(support, top + lift - r);
-            continue;
-          }
-          // A wall: push out sideways.
-          if (d2 > 1e-6) {
-            const k = (r - d2 + 1e-4) / d2;
-            pos.e += (pos.e - qe) * k;
-            pos.n += (pos.n - qn) * k;
-            contacts.push({ normal: norm(v3(pos.e - qe, pos.n - qn, 0)), floor: false, water: false });
+        if (inside && under < top - 1e-3) {
+          // The centre is over the lower part of a cell of two levels (beside a chimney's rectangle, an L of roof).
+          continue;
+        }
+        // A wall: push out sideways.
+        if (d2 > 1e-6) {
+          const k = (r - d2 + 1e-4) / d2;
+          pos.e += (pos.e - qe) * k;
+          pos.n += (pos.n - qn) * k;
+          contacts.push({ normal: norm(v3(pos.e - qe, pos.n - qn, 0)), floor: false, water: false });
+        } else {
+          // Inside the column: out by the nearest side, or up if the top is near.
+          if (top - feet < 0.9) {
+            pos.h = top + r;
+            contacts.push({ normal: v3(0, 0, 1), floor: true, water: false });
           } else {
-            // Inside the column: out by the nearest side, or up if the top is near.
-            if (top - feet < 0.9) {
-              pos.h = top + r;
-              contacts.push({ normal: v3(0, 0, 1), floor: true, water: false });
-            } else {
-              const opts = [
-                [box.e0 - r - pos.e, 0],
-                [box.e0 + box.cell + r - pos.e, 0],
-                [0, box.n0 - r - pos.n],
-                [0, box.n0 + box.cell + r - pos.n],
-              ].sort((a, b) => Math.hypot(a[0]!, a[1]!) - Math.hypot(b[0]!, b[1]!));
-              const [oe, on] = opts[0]!;
-              pos.e += oe!;
-              pos.n += on!;
-              contacts.push({ normal: norm(v3(oe!, on!, 0)), floor: false, water: false });
-            }
+            const opts = [
+              [part.e0 - r - pos.e, 0],
+              [part.e1 + r - pos.e, 0],
+              [0, part.n0 - r - pos.n],
+              [0, part.n1 + r - pos.n],
+            ].sort((a, b) => Math.hypot(a[0]!, a[1]!) - Math.hypot(b[0]!, b[1]!));
+            const [oe, on] = opts[0]!;
+            pos.e += oe!;
+            pos.n += on!;
+            contacts.push({ normal: norm(v3(oe!, on!, 0)), floor: false, water: false });
           }
-          moved = true;
         }
+        moved = true;
+      }
+      // Posts: thin uprights at their drawn thickness.
+      for (const s of this.postsNear(pos.e, pos.n, reach)) {
+        const c = collidePost(s, pos, r, step);
+        if (!c) continue;
+        pos.e = c.pos.e;
+        pos.n = c.pos.n;
+        pos.h = c.pos.h;
+        contacts.push(c.contact);
+        if (!c.contact.floor) moved = true;
       }
       // Solids.
       for (const s of this.solids) {
@@ -537,27 +822,32 @@ export class World {
     return { pos, contacts };
   }
 
-  /** Normal of the scenery's surface at (e, n), from the slope of the cell tops (for landing on roofs). */
+  /** Normal of the scenery's surface at (e, n), from the slope of what the feet stand on (for landing on roofs). */
   floorNormal(e: number, n: number): V3 {
-    const d = 0.5;
-    const he = this.cellTop(e + d, n) - this.cellTop(e - d, n);
-    const hn = this.cellTop(e, n + d) - this.cellTop(e, n - d);
+    const d = 0.25;
+    const he = this.footAt(e + d, n) - this.footAt(e - d, n);
+    const hn = this.footAt(e, n + d) - this.footAt(e, n - d);
     // Steps taller than a step are walls, not slope.
-    const ge = Math.abs(he) > 2 * STEP ? 0 : he / (2 * d);
-    const gn = Math.abs(hn) > 2 * STEP ? 0 : hn / (2 * d);
+    const ge = Math.abs(he) > STEP ? 0 : he / (2 * d);
+    const gn = Math.abs(hn) > STEP ? 0 : hn / (2 * d);
     return norm(v3(-ge, -gn, 1));
   }
 
-  /** The support height under a sphere at p (for walking and standing), or -Infinity. */
+  /**
+   * The support height under a sphere at p (for walking and standing), or -Infinity: what is under its feet (the
+   * middle of it), within `step` of them. handoff: (footing) Not what is under the edge of the body: a gull whose feet
+   * are over the drop beyond an eave has nothing under it.
+   */
   supportUnder(p: V3, r: number, step = STEP): { h: number; water: boolean } {
     let best = -Infinity;
     let water = false;
     const feet = p.h - r;
-    for (const [de, dn] of [[0, 0], [r * 0.6, 0], [-r * 0.6, 0], [0, r * 0.6], [0, -r * 0.6]] as const) {
-      const top = this.cellTop(p.e + de, p.n + dn);
-      if (top <= feet + step && top > best) best = top;
-    }
+    const top = this.footAt(p.e, p.n);
+    if (top <= feet + step) best = top;
     for (const s of this.solids) {
+      if (insideSolid2d(s, p.e, p.n) && s.h1 <= feet + step && s.h1 > best) best = s.h1;
+    }
+    for (const s of this.postsNear(p.e, p.n, 0)) {
       if (insideSolid2d(s, p.e, p.n) && s.h1 <= feet + step && s.h1 > best) best = s.h1;
     }
     const wl = this.waterAt(p.e, p.n, p.h);
@@ -577,7 +867,9 @@ export class World {
       // The last half metre at each end is the eye and the target themselves.
       if (t * d < 0.5 || (1 - t) * d < 0.5) continue;
       const p = lerp3(a, b, t);
-      if (this.cellTop(p.e, p.n) > p.h + 0.05) return false;
+      if (this.drawnTop(p.e, p.n) > p.h + 0.05) return false;
+      // handoff: (footing) A post as thick as a head hides what is behind it; a lamp standard does not.
+      if (this.posts.length) for (const s of this.postsNear(p.e, p.n, 0.25)) if (s.sight && segmentHitsSolid(s, a, b)) return false;
     }
     for (const s of this.solids) if (s.sight !== false && segmentHitsSolid(s, a, b)) return false;
     return true;
@@ -604,7 +896,9 @@ export class World {
         }
         if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
       }
-      const top = this.cellTop(p.e, p.n);
+      // handoff: (footing) The posts, and the scenery where the feet would meet it (footAt: an eave as drawn).
+      for (const s of this.postsNear(p.e, p.n, 0.2)) if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
+      const top = this.footAt(p.e, p.n);
       const wl = this.waterAt(p.e, p.n, p.h);
       if (p.h <= top && top >= wl) return { point: { ...p, h: top }, normal: this.floorNormal(p.e, p.n), water: false };
       if (p.h <= wl) return { point: { ...p, h: wl }, normal: v3(0, 0, 1), water: true };
@@ -704,6 +998,32 @@ function collideSolid(s: Solid, p: V3, r: number, step: number): { pos: V3; cont
   const k = (r - d + 1e-4) / Math.max(d, 1e-6);
   const pos = { e: p.e + (p.e - q.e) * k, n: p.n + (p.n - q.n) * k, h: p.h };
   return { pos, contact: { normal: norm(v3(p.e - q.e, p.n - q.n, 0)), floor: false, water: false } };
+}
+
+/**
+ * handoff: (footing) A sphere against a post: on its top if the feet are over it (a gull may stand on a lamp), else
+ * pushed out round its side, unless the body passes over its top. A thin thing, so no step up onto it from beside.
+ */
+function collidePost(s: CylSolid, p: V3, r: number, step: number): { pos: V3; contact: Contact } | undefined {
+  if (p.h - r > s.h1 || p.h + r < s.h0) return undefined;
+  const de = p.e - s.e;
+  const dn = p.n - s.n;
+  const d = Math.hypot(de, dn);
+  const feet = p.h - r;
+  if (d <= s.r && (s.h1 <= feet + step || s.h1 - feet < 0.6)) {
+    const h = s.h1 + r;
+    if (p.h >= h) return undefined;
+    return { pos: { ...p, h }, contact: { normal: v3(0, 0, 1), floor: true, water: false } };
+  }
+  if (d > s.r + r) return undefined;
+  // The body clears its top.
+  if (s.h1 <= feet + 0.12) return undefined;
+  // Under its foot (a post hanging over nothing: never, but a sphere below h0 is not inside it).
+  if (p.h < s.h0) return undefined;
+  const ue = d > 1e-6 ? de / d : 1;
+  const un = d > 1e-6 ? dn / d : 0;
+  const out = s.r + r + 1e-4;
+  return { pos: { e: s.e + ue * out, n: s.n + un * out, h: p.h }, contact: { normal: v3(ue, un, 0), floor: false, water: false, post: true } };
 }
 
 /** How far a point inside a box's footprint is from its nearest side (m). */

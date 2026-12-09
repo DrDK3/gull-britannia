@@ -263,7 +263,7 @@ describe('File 3: the tower’s glass', () => {
     const m = mission();
     const lid = m.sardineLid;
     const roof = m.nets.find((z) => z.id === 'station')!;
-    lid.pos = v3(roof.e - 2, roof.n, m.world.cellTop(roof.e - 2, roof.n) + 0.02);
+    lid.pos = v3(roof.e - 2, roof.n, m.world.footAt(roof.e - 2, roof.n) + 0.02);
     lid.state = ItemState.Loose;
     glassOn(m, 4, 4);
     run(m, 0.2);
