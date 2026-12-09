@@ -21,6 +21,8 @@ import type { Prop } from '../game/mission';
 import { Mesher } from './props';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
+import { flagSwing } from '../../render/flagMotion';
+import { flagDroop, flagYaw, hangFlag } from '../../render/vane';
 
 export const M5_PROPS = new Set(['floating_bridge', 'kulik_net', 'dachshund', 'paddle_steamer', 'staff_car', 'ferry_gate', 'halt', 'dmu']);
 
@@ -307,7 +309,31 @@ function paddleWheel(): THREE.BufferGeometry {
   return m.build();
 }
 
-/** The control tower: two storeys, a glazed wheelhouse on top, a ladder, her lights and the ensign. */
+/** Where the ensign's hoist begins on the tower's mast, and the flag's size (m). */
+const ENSIGN = { y: 8.1, fly: 0.95, hoist: 0.5 };
+
+/**
+ * The Higher Ferry's Red Ensign: a pivot at the head of its hoist on the tower's mast, turned by the wind
+ * (syncM5Prop), the cloth hung from the hoist (vane.ts hangFlag). It was two boards fixed pointing aft whatever
+ * the wind did, one of them with its canton at the fly (the owner, 9 December 2026: "Please ensure flags hang and
+ * fly correctly, aligned with the flagpoles").
+ */
+function ferryEnsign(at: Atlas, mat: THREE.Material): THREE.Group {
+  const T = TOWER;
+  const pivot = new THREE.Group();
+  pivot.name = 'ensign';
+  pivot.position.set((T.c0 + T.c1) / 2, ENSIGN.y, -(T.x0 + T.x1) / 2);
+  const f = new Mesher();
+  // Both faces, each with the canton at the hoist: the hoist down -y from the pivot, the fly along +x.
+  f.add(at.mapInto(new THREE.PlaneGeometry(ENSIGN.fly, ENSIGN.hoist), 'ensign').translate(ENSIGN.fly / 2 + 0.04, -ENSIGN.hoist / 2, 0), C.white, undefined, { uv: 'own' });
+  f.add(at.mapInto(new THREE.PlaneGeometry(ENSIGN.fly, ENSIGN.hoist), 'ensign', 1, 0, 0, 1).rotateY(Math.PI).translate(ENSIGN.fly / 2 + 0.04, -ENSIGN.hoist / 2, 0), C.white, undefined, { uv: 'own' });
+  const flag = meshOf(f.build(), mat, 'ensign-flag', false);
+  pivot.add(flag);
+  hangFlag(flag, 0, 0);
+  return pivot;
+}
+
+/** The control tower: two storeys, a glazed wheelhouse on top, a ladder, her lights and the ensign's mast. */
 function controlTower(m: Mesher, lit: Mesher, at: Atlas): void {
   const T = TOWER;
   const xm = (T.x0 + T.x1) / 2;
@@ -335,8 +361,7 @@ function controlTower(m: Mesher, lit: Mesher, at: Atlas): void {
   for (const d of [-0.25, 0.25]) m.box(C.iron, 0.05, 5.6, 0.05, T.c1 + 0.08, 2.8, -(T.x0 + 0.3 + d));
   // A mast on the roof with the ensign, a horn, and her lights.
   m.post(C.iron, 0.04, 0.03, 6.2, 8.4, cm, -xm, 6);
-  m.add(at.mapInto(new THREE.PlaneGeometry(0.95, 0.5), 'ensign').translate(0, 0, 0).rotateY(Math.PI / 2).translate(cm, 7.85, -xm + 0.5), C.white, undefined, { uv: 'own' });
-  m.add(at.mapInto(new THREE.PlaneGeometry(0.95, 0.5), 'ensign').rotateY(-Math.PI / 2).translate(cm - 0.01, 7.85, -xm + 0.5), C.white, undefined, { uv: 'own' });
+  // (Her ensign flies from this mast in the wind: ferryEnsign.)
   m.add(new THREE.ConeGeometry(0.09, 0.32, 8, 1, true).rotateZ(Math.PI / 2).translate(cm + 0.4, 6.35, -xm), C.paint);
   light(lit, F(xm, T.c0 - 0.08, 5.0), 0.07, [3, 0.4, 0.3]);
   light(lit, F(xm, T.c1 + 0.08, 5.0), 0.07, [0.4, 3, 0.8]);
@@ -471,6 +496,7 @@ function buildFerry(g: THREE.Group): void {
     }
   const hull = meshOf(m.build(), T.paint, 'hull');
   g.add(hull);
+  g.add(ferryEnsign(at, T.paint));
   g.add(meshOf(lit.build(), T.lights, 'lights', false));
   // The ramps (they move): steel, with ribs across and side cheeks, hinged at her ends.
   for (const p of PARTS) {
@@ -1036,12 +1062,24 @@ const UPV = new THREE.Vector3(0, 1, 0);
 const A = new THREE.Vector3();
 const B2 = new THREE.Vector3();
 
-/** What changes: her paddles and ramps (and their chains) and the splats on her, the dog's gait. */
-export function syncM5Prop(o: THREE.Object3D, p: Prop, dt: number): void {
+/**
+ * What changes: her paddles and ramps (and their chains), her ensign in the wind and the splats on her, the dog's
+ * gait. `wind` is the air where the prop is (m/s, where it blows to).
+ */
+export function syncM5Prop(o: THREE.Object3D, p: Prop, dt: number, wind?: { e: number; n: number }): void {
   const d = p.data ?? {};
   if (p.kind === 'floating_bridge') {
     const turn = (d['paddle'] as number) ?? 0;
-    for (const c of o.children) if (c.name === 'wheel') c.rotation.x = -turn;
+    for (const c of o.children) {
+      if (c.name === 'wheel') c.rotation.x = -turn;
+      else if (c.name === 'ensign' && wind) {
+        const t = ((c.userData.t as number | undefined) ?? 0) + dt;
+        c.userData.t = t;
+        const { yaw, aws } = flagYaw(Math.atan2(-wind.e, -wind.n), Math.hypot(wind.e, wind.n), p.yaw, 0);
+        c.rotation.y = yaw + flagSwing(aws, t, 1.7);
+        hangFlag(c.children[0]!, c.rotation.y, flagDroop(aws));
+      }
+    }
     for (const [n, k] of [
       ['ramp-k', 'rampK'],
       ['ramp-d', 'rampD'],

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { nameStrip } from '../../src/render/afloat/ferries1967';
+import { nameArc } from '../../src/render/afloat/lying1967';
 import { flagDroop, flagYaw, hangFlag } from '../../src/render/vane';
 import { Kit, hull } from '../../src/render/vessels';
 
@@ -106,6 +107,37 @@ describe('a name on a hull', () => {
       }
       if (side > 0) expect(right).toBeLessThan(left);
       else expect(right).toBeGreaterThan(left);
+    }
+  });
+});
+
+describe('a name round a paddle box', () => {
+  it('follows the rim, faces outboard and reads from left to right over the top on both sides', () => {
+    for (const side of [-1, 1]) {
+      const g = nameArc(1.3, 1.68, 2.25, side);
+      const p = g.getAttribute('position');
+      const uv = g.getAttribute('uv');
+      const idx = g.getIndex()!;
+      for (let i = 0; i < p.count; i++) {
+        const r = Math.hypot(p.getY(i), p.getZ(i));
+        expect(p.getX(i)).toBe(0);
+        // On its radius (the foot of the letters inside, their heads outside) and above the sponson.
+        expect(r).toBeCloseTo(uv.getY(i) ? 1.68 : 1.3, 6);
+        expect(p.getY(i)).toBeGreaterThan(0.5);
+        // The reader stands abeam: their right is the bow (-z) on starboard, the stern on port.
+        const right = -side * p.getZ(i);
+        if (Math.abs(uv.getX(i) - 0.5) > 1e-6) expect(Math.sign(right)).toBe(Math.sign(uv.getX(i) - 0.5));
+      }
+      // Every face turned outboard.
+      const a = new THREE.Vector3();
+      const b = new THREE.Vector3();
+      const c = new THREE.Vector3();
+      for (let i = 0; i < idx.count; i += 3) {
+        a.fromBufferAttribute(p, idx.getX(i));
+        b.fromBufferAttribute(p, idx.getX(i + 1));
+        c.fromBufferAttribute(p, idx.getX(i + 2));
+        expect(b.sub(a).cross(c.sub(a)).x * side).toBeGreaterThan(0);
+      }
     }
   });
 });

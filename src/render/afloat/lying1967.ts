@@ -18,6 +18,41 @@ import { K67, nameOnHull, rds1967 } from './ferries1967';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** A paddler's name on her box: between these radii from the axle (m), over this much of the half-circle (rad). */
+const BOX_NAME = { r0: 1.3, r1: 1.68, span: 2.25 };
+
+/**
+ * A name round the rim of a paddle box: a strip between two radii about the origin, in the plane x = 0, facing
+ * `side` (+1 starboard), read left to right over the top of the arc by someone abeam (the bow at -z).
+ */
+export function nameArc(r0: number, r1: number, span: number, side: number, segs = 18): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    // From the reader's left (f = 0) over the top to the right; the reader's right is the bow on starboard.
+    const a = Math.PI / 2 + (0.5 - f) * span;
+    for (const v of [0, 1]) {
+      const r = v ? r1 : r0;
+      pos.push(0, Math.sin(a) * r, -side * Math.cos(a) * r);
+      uv.push(f, v);
+      nrm.push(side, 0, 0);
+    }
+    if (i < segs) {
+      const k = i * 2;
+      idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 /**
  * A Dart paddler of 1923–24 (34.7 m, 5.3 m in the hull, 8.5 m over the boxes): black hull with a white band at the
  * deck edge, white paddle-box faces with black slots, black saloon sides, a buff funnel with a black top. Laid up:
@@ -51,9 +86,10 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
     geo.rotateY(Math.PI / 2);
     kit.add(geo, VMAT.paint, 0xd9d4c6, place(side > 0 ? hb / 2 - 0.1 : -outer, axle, 0));
     const xo = side * (outer + 0.01);
+    // The slots stop short of the rim, which carries her name (BOX_NAME).
     for (let k = 1; k <= 7; k++) {
       const a = (k / 8) * Math.PI;
-      kit.rod(V(xo, axle + Math.sin(a) * 0.45, Math.cos(a) * 0.45), V(xo, axle + Math.sin(a) * (R - 0.2), Math.cos(a) * (R - 0.2)), 0.08, VMAT.paint, 0x1a1a1a, 4);
+      kit.rod(V(xo, axle + Math.sin(a) * 0.4, Math.cos(a) * 0.4), V(xo, axle + Math.sin(a) * (BOX_NAME.r0 - 0.14), Math.cos(a) * (BOX_NAME.r0 - 0.14)), 0.07, VMAT.paint, 0x1a1a1a, 4);
     }
     for (const z of [-R - 1.2, R + 1.2]) kit.box(boxW, 0.12, 2.4, VMAT.paint, 0x6e6252, side * (hb / 2 + boxW / 2 - 0.1), deck, z);
   }
@@ -81,12 +117,14 @@ export function paddler1967(length: number, beamOver: number, sheds: boolean, na
   }
   for (const s of [-1, 1]) lifebuoy(kit, s * (hb / 2 - 0.4), deck + 1.2, -L * 0.05, s);
   g.add(kit.build(sheds ? 'totnes-castle' : 'kingswear-castle'));
-  // Her name in an arc of letters on each paddle box's face: drawn straight across it, black on white.
+  // Her name in an arc of letters round each paddle box's rim, over the slots, black on white. (It was drawn
+  // straight across the box and across the slots, where it could not be read.)
   for (const s of [-1, 1]) {
-    const m = lettering(name, 3.2, 0.42, '#1a1a1a', '700 150px Georgia, serif');
+    const m = lettering(name, BOX_NAME.span * (BOX_NAME.r0 + BOX_NAME.r1) * 0.5, BOX_NAME.r1 - BOX_NAME.r0, '#1a1a1a', '700 108px Georgia, serif');
     if (!m) break;
-    m.position.set(s * (outer + 0.04), axle + R * 0.55, 0);
-    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.geometry.dispose();
+    m.geometry = nameArc(BOX_NAME.r0, BOX_NAME.r1, BOX_NAME.span, s);
+    m.position.set(s * (outer + 0.015), axle, 0);
     g.add(m);
   }
   // And on her bows.

@@ -1000,7 +1000,7 @@ export class MissionView {
       } else if (syncPayoffProp(o, p, dt, this.still)) {
         // (payoffProps.ts)
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
-      else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt);
+      else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt, p.kind === 'floating_bridge' ? m.world.wind(p.pos.e, p.pos.n, p.pos.h + 8) : undefined);
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');

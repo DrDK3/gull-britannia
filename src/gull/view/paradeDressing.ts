@@ -273,10 +273,12 @@ export class ParadeDressing {
       const dx = speed > 1e-3 ? w.e / speed : 1;
       const dz = speed > 1e-3 ? -w.n / speed : 0;
       if (P.kind === 'flag') {
-        // The fly downwind, drooping in a light air; waves running out to the fly.
+        // The fly downwind, drooping in a light air; waves running out to the fly. The hoist stays down its pole:
+        // the cloth falls as cloth does, each point by its distance from the hoist (it was turned whole about its
+        // head, which swung the hoist's foot off the pole in a light air; the owner, 9 December 2026).
         const droop = flagDroop(speed);
         P.a.set(dx * Math.cos(droop), -Math.sin(droop), dz * Math.cos(droop)).multiplyScalar(P.w);
-        P.b.set(dx * Math.sin(droop), -Math.cos(droop), dz * Math.sin(droop)).multiplyScalar(P.h);
+        P.b.set(0, -P.h, 0);
         P.nrm.set(-dz, 0, dx);
         const L = P.w;
         P.wave = (u) => 0.16 * L * amp * u * Math.sin(om * t - 5.5 * u + P.phase);
