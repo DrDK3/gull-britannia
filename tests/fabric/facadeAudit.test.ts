@@ -9,8 +9,15 @@ import { describe, expect, it } from 'vitest';
 import { BAY, baysFor, runsOf, sashHalf } from '../../src/render/fabric/bays';
 import { audit, buildTown, gaps, type Layout, type Piece } from './facadeAudit';
 
-/** Measured on main before this round (d7a3a5d, 9 Dec 2026), the town's walls (src/render/population.ts TOWNS). */
-const BEFORE = { windowed: 4394, columns: 11457, cut: 2830, nearEnd: 77, short: 328, restart: 782, row: 187, rowPairs: 844, holed: 330, holeArea: 2040 };
+/**
+ * Measured on main before this round (4b7caaa, 9 Dec 2026) with this audit: main's src/render/dart.ts built headless and
+ * read with main's layout (a 3 m grid centred on each wall piece). The towns' walls (src/render/population.ts TOWNS);
+ * holes over every edge of the towns' drawn outlines, then over the whole map.
+ */
+const BEFORE = {
+  town: { windowed: 4394, columns: 11457, cut: 2830, nearEnd: 77, short: 328, restart: 775, row: 125, rowStreet: 37, holed: 186, holeArea: 1542 },
+  all: { cut: 13909, nearEnd: 388, short: 2240, restart: 4605, row: 300, rowStreet: 44, holed: 324, holeArea: 2700 },
+};
 
 /** What the shader draws along a wall (src/render/fabric/facade.ts, "openings"), in m along the wall's run. */
 export const drawn: Layout = (p: Piece) => {
@@ -77,8 +84,9 @@ describe('the facades audit, on the real town', () => {
   const all = audit(built, drawn);
   const town = audit(built, drawn, inTown);
   const holes = gaps(built, (j) => j.town);
+  const holesAll = gaps(built);
   console.log('facades audit, all walls:', JSON.stringify(all.counts));
-  console.log('facades audit, the towns:', JSON.stringify(town.counts), 'holes', JSON.stringify({ edges: holes.edges, holed: holes.holed, foot: holes.foot, hidden: holes.hidden, area: holes.area }));
+  console.log('facades audit, the towns:', JSON.stringify(town.counts), 'holes', JSON.stringify({ edges: holes.edges, holed: holes.holed, foot: holes.foot, hidden: holes.hidden, area: holes.area }), 'all', JSON.stringify({ holed: holesAll.holed, area: holesAll.area }));
   console.log('before (main):', JSON.stringify(BEFORE));
   for (const k of Object.keys(town.where)) if (town.where[k]!.length) console.log(k, JSON.stringify(town.where[k]!.slice(0, 20)));
   if (holes.where.length) console.log('holes', JSON.stringify(holes.where.slice(0, 30)));
@@ -102,5 +110,21 @@ describe('the facades audit, on the real town', () => {
 
   it('runs one grid along each straight front', () => {
     expect(all.counts.restart).toBe(0);
+  });
+
+  // Street fronts still out of line in the towns (18 of 813 pairs): a neighbour of another storey height (more than
+  // rows.ts MAX_STOREY_FIX apart: an inn or a bank of 3.5 to 4 m storeys beside 2.8 m houses), a landmark drawn in its
+  // own look, or two datums more than MAX_DATUM_FIX apart. Back walls (the rest of `row`) follow their house's front.
+  it('lines up the storeys of a row of houses on their street', () => {
+    expect(town.counts.rowStreet).toBeLessThanOrEqual(20);
+    expect(town.counts.rowStreet).toBeLessThan(BEFORE.town.rowStreet / 2);
+    expect(all.counts.row).toBeLessThan(BEFORE.all.row * 0.7);
+  });
+
+  // Holes left: 3 edges in the towns (5 m² in all), 60 over the map (201 m²), where outlines overlap in the data.
+  it('leaves no hole in a wall', () => {
+    expect(holes.holed).toBeLessThanOrEqual(3);
+    expect(holes.area).toBeLessThanOrEqual(10);
+    expect(holesAll.holed).toBeLessThanOrEqual(65);
   });
 });

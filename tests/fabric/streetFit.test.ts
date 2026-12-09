@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { landmarkFor } from '../../src/render/landmarks';
 import { TOWNS } from '../../src/render/population';
-import { STOREY, doorBays, faceProfile, fitBuilding, measureFace, perched, profileAt, type Drawn, type P2 } from '../../src/render/fabric/streetFit';
+import { doorBaysOn } from '../../src/render/fabric/bays';
+import { STOREY, faceProfile, fitBuilding, measureFace, perched, profileAt, type Drawn, type P2 } from '../../src/render/fabric/streetFit';
 import { realTownData } from './realData';
 
 interface Tally {
@@ -52,7 +53,7 @@ function survey(): { before: Tally; after: Tally; lifted: { e: number; n: number
       const g1 = Math.max(b.b, T.groundAt(p1[0], p1[1]));
       const old: Drawn = { datum: b.b, storey, eaves, ground: (f) => g0 + (g1 - g0) * f, checkF: 0.3 };
       const profile = faceProfile(S, p0, p1);
-      const now: Drawn = { datum: fit.datum, storey, eaves: eaves + fit.lift, ground: (f) => profileAt(profile, f), wholeWindows: true, doors: doorBays(profile, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), fit.datum, eaves + fit.lift).length };
+      const now: Drawn = { datum: fit.datum, storey, eaves: eaves + fit.lift, ground: (f) => profileAt(profile, f), wholeWindows: true, doors: doorBaysOn(profile, 0, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), fit.datum, eaves + fit.lift).length }; // facades: the bays fitted to the wall (bays.ts)
       for (const [d, t] of [[old, before], [now, after]] as const) {
         const m = measureFace(d, p0, p1, S);
         if (!Number.isFinite(m.eavesAbove)) continue;

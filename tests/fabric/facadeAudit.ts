@@ -71,7 +71,7 @@ const ccw = (r: readonly (readonly [number, number])[]): [number, number][] => {
 const inTown = (e: number, n: number) => TOWNS.some((t) => e >= t.eMin && e <= t.eMax && n >= t.nMin && n <= t.nMax);
 
 /** The buildings pass of src/render/dart.ts on the real town, headless; its meshes read back into wall pieces. */
-export function buildTown(): Built {
+export function buildTown(Scene: { prototype: object } = DartScene): Built {
   const t = realTownData();
   const fake: Record<string, unknown> = {
     input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo },
@@ -82,7 +82,7 @@ export function buildTown(): Built {
     ensigns: [],
     burgees: [],
   };
-  Object.setPrototypeOf(fake, DartScene.prototype);
+  Object.setPrototypeOf(fake, Scene.prototype);
   const scene = fake as unknown as {
     buildBuildings(f: unknown): void;
     terraceOf(b: unknown, num: number, s: Surfaces, given: unknown): Terrace | undefined;
@@ -188,9 +188,6 @@ export interface Counts {
   /** Of `row`, both fronts street faces. */
   rowStreet: number;
   rowPairs: number;
-  gapEdges: number;
-  gapArea: number;
-  footGapEdges: number;
 }
 
 const dir = (p: Piece) => {
@@ -205,7 +202,7 @@ const key = (q: readonly [number, number]) => `${Math.round(q[0] * 5)},${Math.ro
 export function audit(b: Built, layout: Layout, keep: (p: Piece) => boolean = () => true): { counts: Counts; where: Record<string, [number, number][]> } {
   const where: Record<string, [number, number][]> = { cut: [], nearEnd: [], short: [], restart: [], row: [], gap: [] };
   rowInfo.length = 0;
-  const counts: Counts = { pieces: 0, windowed: 0, columns: 0, cut: 0, nearEnd: 0, short: 0, restart: 0, row: 0, rowStreet: 0, rowPairs: 0, gapEdges: 0, gapArea: 0, footGapEdges: 0 };
+  const counts: Counts = { pieces: 0, windowed: 0, columns: 0, cut: 0, nearEnd: 0, short: 0, restart: 0, row: 0, rowStreet: 0, rowPairs: 0 };
   // Piece ends, for neighbours.
   const starts = new Map<string, Piece[]>();
   const ends = new Map<string, Piece[]>();
