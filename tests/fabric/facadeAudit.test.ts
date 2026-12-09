@@ -121,10 +121,11 @@ describe('the facades audit, on the real town', () => {
     expect(all.counts.row).toBeLessThan(BEFORE.all.row * 0.7);
   });
 
-  // Holes left: 3 edges in the towns (5 m² in all), 60 over the map (201 m²), where outlines overlap in the data.
+  // Holes left: 3 edges in the towns (4 m² in all), 30 over the map (78 m²): mostly terrace houses where one house's
+  // roof is drawn higher than its plan (each house is fitted to its street again in dart.ts), and overlapping outlines.
   it('leaves no hole in a wall', () => {
     expect(holes.holed).toBeLessThanOrEqual(3);
     expect(holes.area).toBeLessThanOrEqual(10);
-    expect(holesAll.holed).toBeLessThanOrEqual(65);
+    expect(holesAll.holed).toBeLessThanOrEqual(32);
   });
 });

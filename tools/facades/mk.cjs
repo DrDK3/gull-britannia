@@ -32,10 +32,22 @@ const VIEWS = [
   ['v17_kingswear_terraces_air', 20, 110, 20, 150, 130, 10],
   ['v18_kingswear_fore_air', 30, 30, 14, 110, 110, 4],
 ];
+// Close views of fronts the audit found faulty on main (a hole, a cut window): 13 m out from the wall, 5 m to the side.
+const CLOSE = [
+  ['c1_hole_689_295', -681, 277, 5, -689.9, 287.8, 4],
+  ['c2_hole_675_300', -658, 312.5, 5, -667.8, 302.6, 4],
+  ['c3_hole_659_308', -677, 296.2, 5, -666.8, 305.6, 4],
+  ['c4_cut_449_128', -458.8, 138.6, 5, -449.3, 128.4, 4],
+  ['c5_cut_566_133', -573.9, 144.7, 5, -566, 133.2, 4],
+  ['c6_cut_716_401', -704.2, 393.9, 5, -716.1, 401.1, 4],
+  ['c7_hole_455_404', -444.3, 412.6, 5, -454.9, 403.6, 4],
+  ['c8_hole_534_418', -545.8, 428.1, 5, -536.8, 417.4, 4],
+];
 const shots = (vs, suffix = '') => vs.map(([name, ...a]) => ({ eval: `S.view(${a.join(', ')})`, wait: W, shot: name + suffix }));
 const pick = (re) => VIEWS.filter((v) => re.test(v[0]));
 const runs = {
   views: [{ eval: help }, { eval: "S.open('free'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(VIEWS)],
+  close: [{ eval: help }, { eval: "S.open('free'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(CLOSE)],
   // Lit windows at File 4's dusk and File 6's night: a lit pane must be a whole window.
   dusk: [{ eval: help }, { eval: "S.open('m4'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(pick(/v02|v05|v10|v16/), '_m4')],
   night: [{ eval: help }, { eval: "S.open('m6'); 1", wait: 4000 }, { eval: 'S.hide()' }, ...shots(pick(/v02|v05|v10|v16/), '_m6')],

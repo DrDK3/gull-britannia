@@ -561,6 +561,19 @@ function perchNear(ring: readonly P2[]): boolean {
   return PERCHED.some(([e, n]) => distToRing(ring, e, n) < PERCH_MARGIN_M);
 }
 
+/**
+ * Gull Britannia: (facades) the house on the other side of a cut (edge `edge` of `h`): the one whose ring has the same
+ * edge the other way round. A wall marked 'hidden' is drawn from that house's roof up all the same: the plan compares
+ * eaves, but a deeper neighbour has a higher ridge and a shallower one a lower, so the gable above a lower roof showed a
+ * hole where the wall was left out (tests/fabric/facadeAudit.test.ts, holes).
+ */
+export function acrossCut(houses: readonly House[], h: House, edge: number): House | undefined {
+  const a = h.ring[edge]!;
+  const b = h.ring[(edge + 1) % h.ring.length]!;
+  const near = (p: P2, q: P2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05;
+  return houses.find((o) => o !== h && o.ring.some((p, j) => near(p, b) && near(o.ring[(j + 1) % o.ring.length]!, a)));
+}
+
 /** The roof height of a house at a point (its gable: the ridge along the middle of its depth). */
 export function roofAt(h: House, p: P2): number {
   const d = (h.d * Math.PI) / 180;

@@ -4,7 +4,7 @@ import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { BUILDINGS_1967, treelessAt } from './layout67/plan'; // handoff: (layout)
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
-import { planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
+import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
@@ -823,8 +823,10 @@ export class DartScene {
         // Gull Britannia: (terraces) a party wall between two houses of a terrace: nothing on the lower side of it, and
         // on the taller side only what shows above the neighbour's roof.
         const next = house && edge >= 0 ? house.next[edge] : undefined;
-        if (next === 'hidden') return;
-        const below = typeof next === 'number' ? terrace!.houses[next]! : undefined;
+        // Gull Britannia: (facades) a 'hidden' party wall is built from the neighbour's roof up as well: where the
+        // neighbour's roof is lower than this house's anywhere (a shallower house, a lower ridge) the gable showed a hole.
+        const below = typeof next === 'number' ? terrace!.houses[next]! : next === 'hidden' ? acrossCut(terrace!.houses, house!, edge) : undefined;
+        if (next === 'hidden' && !below) return;
         const bottom = (q: [number, number], top: number) => (below ? Math.min(roofAt(below, q), top) : foot);
         const nx = (p1[1] - p0[1]) / len;
         const nz = (p1[0] - p0[0]) / len;

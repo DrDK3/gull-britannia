@@ -1,0 +1,52 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g, run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); } };\nS.hide = () => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; };\nS.view = (e, n, dh, te, tn, tdh) => { const g = S.g; g.frozen = true; const m = g.mission; const w = m.world; const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; const th = Math.max(w.groundAt(te, tn), w.waterLevel) + tdh; m.gull.spawn({ e, n, h: Math.max(w.groundAt(e, n), w.waterLevel) + 0.05 }, Math.atan2(te - e, tn - n), 0); m.gull.setMode(0); S.run(10); g.view.freeCamera([e, n, h], [te, tn, th]); return [e, n, +h.toFixed(1), te, tn, +th.toFixed(1)]; };\nS.open = (id) => { const g = S.g; g.messages.hold = false; g.startOperation(id); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; }; 'ok'"
+ },
+ {
+  "eval": "S.open('free'); 1",
+  "wait": 4000
+ },
+ {
+  "eval": "S.hide()"
+ },
+ {
+  "eval": "S.view(-681, 277, 5, -689.9, 287.8, 4)",
+  "wait": 9000,
+  "shot": "c1_hole_689_295"
+ },
+ {
+  "eval": "S.view(-658, 312.5, 5, -667.8, 302.6, 4)",
+  "wait": 9000,
+  "shot": "c2_hole_675_300"
+ },
+ {
+  "eval": "S.view(-677, 296.2, 5, -666.8, 305.6, 4)",
+  "wait": 9000,
+  "shot": "c3_hole_659_308"
+ },
+ {
+  "eval": "S.view(-458.8, 138.6, 5, -449.3, 128.4, 4)",
+  "wait": 9000,
+  "shot": "c4_cut_449_128"
+ },
+ {
+  "eval": "S.view(-573.9, 144.7, 5, -566, 133.2, 4)",
+  "wait": 9000,
+  "shot": "c5_cut_566_133"
+ },
+ {
+  "eval": "S.view(-704.2, 393.9, 5, -716.1, 401.1, 4)",
+  "wait": 9000,
+  "shot": "c6_cut_716_401"
+ },
+ {
+  "eval": "S.view(-444.3, 412.6, 5, -454.9, 403.6, 4)",
+  "wait": 9000,
+  "shot": "c7_hole_455_404"
+ },
+ {
+  "eval": "S.view(-545.8, 428.1, 5, -536.8, 417.4, 4)",
+  "wait": 9000,
+  "shot": "c8_hole_534_418"
+ }
+]
