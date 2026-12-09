@@ -347,8 +347,9 @@ export type WagonKind = 'open' | 'coal' | 'sheeted' | 'van' | 'brake';
 /**
  * Wagons standing on the sidings in June 1967 (assumed: the yard closed to goods in 1965, but the research expects
  * "stored wagons" on the idle sidings; Gull Britannia (agent grounds): rakes rather than four on their own, so the yard
- * reads from the air as a yard). Wooden-bodied opens, some still loaded with coal for the merchants on the wharf, some
- * sheeted; a rake of vans; a brake van at the end of each rake. `wharf-road` is the line of rails flush in the wharf
+ * reads from the air as a yard). Stored and empty, as the yard was two years after its last goods train: wooden-bodied
+ * opens, some sheeted against the rain; a rake of vans; a brake van at the end of each rake. (The `coal` kind is kept
+ * for a loaded open but none is placed: no coal came by rail after the wharf closed to freight in 1964.) `wharf-road` is the line of rails flush in the wharf
  * road's setts (src/render/ground67/areas.ts WHARF_RAILS). Distance along the line (m), about 6.4 m a wagon.
  */
 export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] = [
@@ -356,8 +357,8 @@ export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] =
   { siding: 'yard-1', s: 26.4, kind: 'open' },
   { siding: 'yard-1', s: 32.8, kind: 'van' },
   { siding: 'yard-1', s: 39.6, kind: 'brake' },
-  { siding: 'wharf', s: 30, kind: 'coal' },
-  { siding: 'wharf', s: 36.4, kind: 'coal' },
+  { siding: 'wharf', s: 30, kind: 'open' },
+  { siding: 'wharf', s: 36.4, kind: 'sheeted' },
   { siding: 'wharf', s: 42.8, kind: 'open' },
   { siding: 'wharf', s: 49.2, kind: 'sheeted' },
   { siding: 'wharf', s: 60, kind: 'open' },
@@ -369,9 +370,9 @@ export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] =
   { siding: 'carriage-1', s: 31.6, kind: 'brake' },
   { siding: 'carriage-2', s: 14, kind: 'sheeted' },
   { siding: 'carriage-2', s: 20.4, kind: 'open' },
-  { siding: 'carriage-2', s: 26.8, kind: 'coal' },
-  { siding: 'wharf-road', s: 55, kind: 'coal' },
-  { siding: 'wharf-road', s: 61.4, kind: 'coal' },
+  { siding: 'carriage-2', s: 26.8, kind: 'open' },
+  { siding: 'wharf-road', s: 55, kind: 'sheeted' },
+  { siding: 'wharf-road', s: 61.4, kind: 'open' },
   { siding: 'wharf-road', s: 67.8, kind: 'open' },
 ];
 
@@ -386,7 +387,7 @@ export const WHARF_ROAD: readonly Pt[] = [
 
 /**
  * What lies about the wharf and the yard (assumed; typical of a country goods yard and a coal wharf; no source places
- * them): coal merchants' bays beside the wharf siding, a stack of old sleepers, oil drums, fish boxes, crates and a
+ * them): a coal merchant's bays beside the wharf siding (E: that a merchant stayed on, supplied by road), a stack of old sleepers, oil drums, fish boxes, crates and a
  * four-wheeled platform barrow. `s` along the named line, `c` metres to its left (positive) or right.
  */
 export const YARD_THINGS: readonly { line: 'wharf' | 'wharf-road' | 'yard-1' | 'carriage-2'; s: number; c: number; kind: 'coal-bay' | 'sleepers' | 'drums' | 'fish-boxes' | 'crates' | 'barrow' }[] = [

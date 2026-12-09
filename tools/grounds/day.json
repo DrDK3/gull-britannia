@@ -181,8 +181,13 @@
   "shot": "g15_guildhall_s"
  },
  {
-  "eval": "S.at(-560, 900, 30, -650, 990)",
+  "eval": "S.look(-560, 900, 30, -650, 990)",
   "wait": 6000,
   "shot": "g16_college_parade"
+ },
+ {
+  "eval": "S.look(-880, 895, 30, -955, 955)",
+  "wait": 6000,
+  "shot": "g17_cricket"
  }
 ]

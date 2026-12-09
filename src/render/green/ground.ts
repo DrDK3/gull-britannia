@@ -130,8 +130,8 @@ const PAINT = /* glsl */ `
     float woodFloor = woodPx * (1.0 - gm.b) * (1.0 - gm.r) * (1.0 - tidal) * smoothstep(4.0, 9.0, vGround.y);
     if (woodFloor > 0.01) {
       float blot = tNoise(gp * 0.17) * 0.65 + tNoise(gp * 0.6 + 3.0) * 0.35;
-      vec3 under = mix(vec3(0.028, 0.045, 0.018), vec3(0.062, 0.088, 0.03), blot) * (0.85 + 0.3 * tn);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.8);
+      vec3 under = mix(vec3(0.04, 0.062, 0.022), vec3(0.075, 0.11, 0.035), blot) * (0.85 + 0.3 * tn);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * under, woodFloor * 0.6);
     }
   }
 `;

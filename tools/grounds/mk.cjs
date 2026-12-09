@@ -41,8 +41,11 @@ files.day = [
   shot('g13_goods_yard_s', 'S.stand("goods-yard", 100)'),
   shot('g14_guildhall_a', 'S.air("guildhall", 60, 50, 14)'),
   shot('g15_guildhall_s', 'S.stand("guildhall", 240)'),
-  A('g16_college_parade', -560, 900, 30, -650, 990),
+  L('g16_college_parade', -560, 900, 30, -650, 990),
+  L('g17_cricket', -880, 895, 30, -955, 955),
 ];
+// A few views to iterate on the College and the woods.
+files.iter = [{ eval: helper }, { eval: extra }, ...free, ...files.day.filter((s) => /g01_|g03_|g07_|g13_|g15_|g16_|g17_/.test(s.shot || ''))];
 // File 4's dusk.
 files.dusk = [
   { eval: helper },

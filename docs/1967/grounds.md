@@ -47,6 +47,7 @@ Gallants Bower, the Kingswear side, the valley.
 ## Kingswear's goods yard and wharf (`src/render/layout67/`)
 
 **Known.** `docs/1967/layout.md` and `docs/1967/ground.md` give:
+- the wharf closed to freight on 4 May 1964, and goods traffic ended on 14 June 1965, so the yard was idle in 1967;
 - the sidings and the turntable;
 - the coal merchants on the wharf;
 - the rails in the wharf road's setts;
@@ -55,9 +56,11 @@ Gallants Bower, the Kingswear side, the valley.
 **Estimated (E).**
 - The rakes:
   - 21 wagons, in rakes on the yard road, the wharf siding, the carriage sidings and the wharf road;
-  - wooden opens (some loaded with coal, some sheeted), vans, and a brake van at the end of each rake;
+  - stored and empty, as two years after the last goods train: wooden opens (some sheeted), vans, and a brake van at
+    the end of each rake. None carries coal, since none came by rail after the wharf closed to freight in 1964;
   - their mix and places are **E**.
-- Three coal bays on the wharf. They are solid, so a gull can stand on them.
+- Three coal bays on the wharf, for a merchant assumed to have stayed on, supplied by road (**E**). They are solid,
+  so a gull can stand on them.
 - Drums, crates, fish boxes, a barrow and stacked sleepers. These are drawing only (mesh `layout67-fine`, left out of
   the bake).
 - The turntable is drawn as one piece: a pale coping, a dark pit, a pivot, and a bridge with handrails.
