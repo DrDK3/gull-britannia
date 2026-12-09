@@ -61,7 +61,11 @@ Display); free flight hides the scenery's PS Duke of Devonshire (`hiddenVessels`
 
 ## Verification
 
-See the hand-back summary for the final numbers on the merged tree. Tests added: `tests/gull/survey.test.ts` (list well formed,
+On the tree merged with origin/main (694352d): `npm run typecheck` 0, `npm run lint` 0, `npm test` 0 (88 files, 850 tests),
+`npm run build` 0. Screenshots s01 to s11 looked at: the plate "Survey 0 of 22 · The station pontoon · 90 m" with the pin on the
+pontoon and Mother's standing order; on Dartmouth Station's roof the stamp "Station fixed: Dartmouth Station · 1 of 22", the plate
+moved on to the Boat Float and Mother's line on the station; the logbook empty, part filled (pause sheet) and complete; the
+memorandum at a third; the closing card; the title line and "22 of 22". Tests added: `tests/gull/survey.test.ts` (list well formed,
 every station landable on the real town from a 1.2 m drop and fixed, each seen from the chase camera on at least 4 of 8 headings,
 fixed once, thresholds once, memos not resent, progress round trip with a localStorage stand-in, and a pilot flight with the
 player's inputs only, steady flight, from spawn to the pontoon and Dartmouth Station). E2E: `padmenus` (logbook with a pad) and
