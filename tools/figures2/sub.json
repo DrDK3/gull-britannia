@@ -1,0 +1,56 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, lesson: g.coach?.lessonId?.(), prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast'), place: g.state.hud?.place?.name, gull: g.mission ? [Math.round(g.mission.gull.pos.e), Math.round(g.mission.gull.pos.n), Math.round(g.mission.gull.pos.h), g.mission.gull.mode] : null }; },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n air(e, n, dh, te, tn, pitch) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return S.hud(); },\n roof(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.cellTop(e, n) + 0.35; m.gull.spawn({ e, n, h }, yaw, -0.3); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n swim(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel }, yaw, 0); m.gull.setMode(2); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n // In the air short of a point, looking at it.\n near(p, back, dh, side) { const m = g.mission; const gp = m.gull.pos; let dx = gp.e - p.e, dn = gp.n - p.n; const L = Math.hypot(dx, dn) || 1; dx /= L; dn /= L; const e = p.e + dx * back - dn * (side || 0), n = p.n + dn * back + dx * (side || 0); return S.air(e, n, dh, p.e, p.n, -0.35); },\n}; 'ok'"
+ },
+ {
+  "eval": "(() => { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 'hud hidden'; })()"
+ },
+ {
+  "eval": "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation(\"m4\"); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 9000,
+  "shot": "sub01_ready_m4"
+ },
+ {
+  "eval": "S.open('m4'); S.run(120); (() => { const r = S.air(-162, 1169.5, 20, -222, 1171.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub02_air60"
+ },
+ {
+  "eval": "(() => { const r = S.air(-204, 1147.5, 9, -222, 1173.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub03_air20"
+ },
+ {
+  "eval": "(() => { const r = S.air(-228, 1129.5, 6, -222, 1169.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub04_bow_quarter"
+ },
+ {
+  "eval": "(() => { const r = S.stand(-230.5, 1172.5, -222, 1178.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub05_jetty"
+ },
+ {
+  "eval": "(() => { const r = S.stand(-222, 1191.5, -222, 1177.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub06_casing_aft"
+ },
+ {
+  "eval": "(() => { const r = S.stand(-222, 1143.5, -222, 1177.5); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub07_casing_bow"
+ },
+ {
+  "eval": "S.open('m6'); S.run(600); (() => { const r = S.near(S.g.mission.boatProp.pos, 40, 14, 14); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub08_night_m6"
+ },
+ {
+  "eval": "(() => { const r = S.near(S.g.mission.boatProp.pos, 18, 6, 6); S.g.frozen = true; return r; })()",
+  "wait": 7000,
+  "shot": "sub09_night_m6_close"
+ }
+]
