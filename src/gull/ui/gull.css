@@ -2441,6 +2441,15 @@ body.gb-hud-paper .gb-ruled {
   }
 }
 
+/* A short, wide screen (640×360): the print stays beside the text, smaller, so the sheet's words are in view. */
+@media (max-height: 500px) and (min-aspect-ratio: 4/3) {
+  .gb-print-sheet {
+    float: right;
+    width: min(38%, 15em);
+    margin: 0.3em 0 0.6em 1em;
+  }
+}
+
 /* In the file (Form 7G): a row of small prints. */
 .gb-form-prints {
   margin: 0.8em 0;

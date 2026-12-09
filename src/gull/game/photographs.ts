@@ -126,7 +126,7 @@ export const END_PRINTS: Record<string, Place> = {
 
 /** What a file's debrief reveals that can be photographed, beside the debrief. */
 export const REVEAL_PRINTS: Record<string, Place> = {
-  m1: { who: { at: (m) => v3(-222, 1165, m.world.waterLevel + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 26, dist: 60, up: 14, from: 290 },
+  m1: { who: { at: (m) => v3(-282, 1150, m.world.cellTop(-282, 1150) + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 30, dist: 70, up: 12, from: 75 },
   m2: { who: { at: (m) => v3(-317, 400, m.world.waterLevel + 1) }, caption: 'The Boat Float. Every boat on the list.', frame: 30, dist: 55, up: 18 },
   m3: { who: { at: (m) => v3(-690, 1030, m.world.cellTop(-690, 1030) + 0.5) }, caption: 'The College. Mr Tozer within, with flask.', frame: 50, dist: 140, up: 25 },
   m5: { who: { at: (m) => v3(-476, 404, m.world.cellTop(-476, 404) + 0.5) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },

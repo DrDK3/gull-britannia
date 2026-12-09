@@ -71,7 +71,7 @@ write('ground', [
   { eval: 'S.roof(-396, 346, -330, 400)', wait: 12000, shot: 'g43_eye_roof_stsaviours' },
   { eval: 'S.stand(-392, 409, -402, 413)', wait: 12000, shot: 'g44_eye_pavement_duke' },
   { eval: 'S.swim(-290, 395, -320, 394)', wait: 12000, shot: 'g45_eye_swimming_boatfloat' },
-  { eval: "S.open('m1'); (() => { const m = S.g.mission; const t = m.props.find((p) => p.id === 'table').pos; const b = m.guards.find((x) => x.id === 'borovsky').pos; S.g.frozen = true; m.gull.spawn({ e: t.e, n: t.n, h: t.h + 0.9 }, Math.atan2(b.e - t.e, b.n - t.n), -0.12); m.gull.setMode(0); S.run(40); S.g.frozen = false; return S.hud(); })()", wait: 8000, shot: 'g_m1_table' },
+  { eval: "S.open('m1'); (() => { const m = S.g.mission; const t = m.props.find((p) => p.id === 'table').pos; const b = m.guards.find((x) => x.id === 'borovsky').pos; S.g.frozen = true; m.gull.spawn({ e: t.e, n: t.n, h: t.h + 0.9 }, Math.atan2(b.e - t.e, b.n - t.n), -0.12); m.gull.setMode(0); S.run(40); S.g.setCamera('chase'); S.g.frozen = false; return S.hud(); })()", wait: 8000, shot: 'g_m1_table' },
 ]);
 
 // One print and one end sheet, for the other preset (QUERY='?quality=high'), other sizes, and reduced motion ('one_reduced').
@@ -86,3 +86,7 @@ const one = (pre) => [
 ];
 write('one', one([]));
 write('one_reduced', one([{ eval: "window.__gull.game.updateSettings({ reducedMotion: true }); document.querySelector('.gb-root').className" }]));
+
+// File 1's table alone, from the chase camera (before and after the close camera).
+const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'ground.json'), 'utf8'));
+write('table', [G[2], { ...G[3], wait: 30000 }, G.at(-1)]);

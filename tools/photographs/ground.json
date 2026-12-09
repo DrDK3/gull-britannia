@@ -29,7 +29,7 @@
   "shot": "g45_eye_swimming_boatfloat"
  },
  {
-  "eval": "S.open('m1'); (() => { const m = S.g.mission; const t = m.props.find((p) => p.id === 'table').pos; const b = m.guards.find((x) => x.id === 'borovsky').pos; S.g.frozen = true; m.gull.spawn({ e: t.e, n: t.n, h: t.h + 0.9 }, Math.atan2(b.e - t.e, b.n - t.n), -0.12); m.gull.setMode(0); S.run(40); S.g.frozen = false; return S.hud(); })()",
+  "eval": "S.open('m1'); (() => { const m = S.g.mission; const t = m.props.find((p) => p.id === 'table').pos; const b = m.guards.find((x) => x.id === 'borovsky').pos; S.g.frozen = true; m.gull.spawn({ e: t.e, n: t.n, h: t.h + 0.9 }, Math.atan2(b.e - t.e, b.n - t.n), -0.12); m.gull.setMode(0); S.run(40); S.g.setCamera('chase'); S.g.frozen = false; return S.hud(); })()",
   "wait": 8000,
   "shot": "g_m1_table"
  }

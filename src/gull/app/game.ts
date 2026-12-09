@@ -1715,15 +1715,18 @@ export class GullGame {
    * then). It never stops the game or takes the camera.
    */
   private stepPrint(dt: number): void {
+    // On a short screen (640×360) the left column reaches the radio and the prompt at the foot: a print waits for them
+    // to clear, and gives way to a new one (it is in the file all the same).
+    const footBusy = typeof window !== 'undefined' && window.innerHeight < 520 && (!!this.st.msg.radio || !!this.st.msg.prompt);
     if (this.st.print) {
       this.printLeft -= dt;
-      if (this.printLeft <= 0) this.publish({ print: undefined });
+      if (this.printLeft <= 0 || footBusy) this.publish({ print: undefined });
       return;
     }
     const next = this.showQueue[0];
     const m = this.mission;
     if (!next || !m) return;
-    if (this.st.msg.stamp || this.st.hud.noticers.length || m.inLessons()) return;
+    if (this.st.msg.stamp || this.st.hud.noticers.length || m.inLessons() || footBusy) return;
     const taken = this.st.prints.find((q) => q.id === next.id);
     if (!taken) {
       if (this.developing?.p.id !== next.id && !this.toTake.some((q) => q.id === next.id)) this.toTake.unshift(next);
