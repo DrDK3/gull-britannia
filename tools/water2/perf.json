@@ -1,0 +1,51 @@
+[
+ {
+  "eval": "const g = window.__gull.game; g.dynRes.frame = () => undefined; window.P = { g, start(w) { g.frozen = false; g.toTitle(); g.startOperation('free', w); g.begin('keys'); g.frozen = true; for (let i = 0; i < 60; i++) g.step(1 / 60); g.view.setDynamicScale(1); return 'free'; }, cam(p, t) { g.view.freeCamera(p, t); return p.join(); }, count(name, ms) { return new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < ms) requestAnimationFrame(f); else { const i = g.view.renderer.info.render; res({ perf: name, frames: n, seconds: +((performance.now() - t0) / 1000).toFixed(1), fps: +(n * 1000 / (performance.now() - t0)).toFixed(3), calls: i.calls, tris: i.triangles, preset: g.view.graphics.preset, quality: g.view.quality }); } }; requestAnimationFrame(f); }); } }; 'ok'"
+ },
+ {
+  "eval": "if (new URLSearchParams(location.search).get('preset')) P.g.setGraphicsPreset(new URLSearchParams(location.search).get('preset')); P.start('breeze'); P.g.frozen = false; 1",
+  "wait": 3000
+ },
+ {
+  "eval": "P.cam([-170, 20, 14], [-150, 80, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('08_lower_ferry', 20000)"
+ },
+ {
+  "eval": "P.cam([-230, 1060, 18], [-110, 1140, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('09_higher_ferry', 20000)"
+ },
+ {
+  "eval": "P.cam([-190, 520, 10], [-120, 760, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('11_trots_midriver', 20000)"
+ },
+ {
+  "eval": "P.cam([-190, 400, 9], [-262, 440, 2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('12_riverboat_pontoon', 20000)"
+ },
+ {
+  "eval": "P.cam([-7, 52, 1.7], [-120, 200, 1.0])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('w2_kingswear_eye', 20000)"
+ },
+ {
+  "eval": "P.cam([-330, 372, 1.7], [-322, 420, 1.2])",
+  "wait": 6000
+ },
+ {
+  "eval": "P.count('w2_float_eye', 20000)"
+ }
+]

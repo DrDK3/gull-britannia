@@ -4,6 +4,8 @@ import { vaneYaw, windexGeometry } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 // Gull Britannia: the moored fleet of June 1967 (src/render/afloat/fleet1967.ts).
 import { MAST_TOP_1967, VARIANTS_1967, burgeeGeometry } from './afloat/fleet1967';
+// Gull Britannia (agent water2): where each hull meets the water (src/render/afloat/skirt.ts).
+import { ContactSkirts } from './afloat/skirt';
 
 /**
  * Boats lying still: in the marinas, alongside the river's pontoons and on the trot moorings. Hundreds of
@@ -22,6 +24,9 @@ export interface BoatSlot {
   seed: number;
   visible: boolean;
 }
+
+/** Gull Britannia (agent water2): how far off (m) a moored boat's contact with the water is drawn. */
+const SKIRT_RANGE = 700;
 
 /** All models are built 10 m long and scaled. */
 const REF = 10;
@@ -129,7 +134,7 @@ function farModel(kind: 'yacht' | 'motor'): THREE.BufferGeometry {
  * The boats' looks, picked evenly by seed: mostly white hulls with coloured canvas, as in the owner's photographs
  * of the marinas (a navy or cream hull now and then). Colours are estimates (E).
  */
-const VARIANTS: { kind: 'yacht' | 'motor'; make: () => THREE.Group }[] = [
+const VARIANTS: { kind: 'yacht' | 'motor'; make: () => THREE.Group; tone?: number }[] = [
   { kind: 'yacht', make: () => yachtVariant(0xffffff, 0x1b2a4a, 0x1f2c4a) },
   { kind: 'yacht', make: () => yachtVariant(0xffffff, 0x1b2a4a, 0x6e1f2a) },
   { kind: 'yacht', make: () => yachtVariant(0xfbfbf8, 0x8a1c1c, 0x8c9096) },
@@ -161,6 +166,8 @@ export class BerthedFleet {
   /** Gull Britannia: the variants drawn (today's or 1967's) and where their mastheads are. */
   private readonly variants: typeof VARIANTS;
   private readonly mastTop: { y: number; z: number };
+  /** Gull Britannia (agent water2): each boat's contact with the water, one draw call, out to SKIRT_RANGE. */
+  private readonly skirts: ContactSkirts;
 
   /**
    * @param capacity most boats at once; `nearRange` (m): detailed models within it (fewer on a software
@@ -202,6 +209,8 @@ export class BerthedFleet {
     this.vanes.frustumCulled = false;
     this.vanes.name = 'berthed-vanes';
     this.group.add(this.vanes);
+    this.skirts = new ContactSkirts(capacity, 'berthed-skirts');
+    this.group.add(this.skirts.mesh);
   }
 
   /** Where the wind comes from (rad, compass); the vanes follow it in steps of a few degrees. */
@@ -254,6 +263,9 @@ export class BerthedFleet {
     const variantsOf = { yacht: this.variants.flatMap((v, i) => (v.kind === 'yacht' ? [i] : [])), motor: this.variants.flatMap((v, i) => (v.kind === 'motor' ? [i] : [])) };
     const r2 = this.nearRange * this.nearRange;
     const f2 = this.farRange * this.farRange;
+    const s2 = SKIRT_RANGE * SKIRT_RANGE;
+    const ms = new THREE.Matrix4();
+    this.skirts.begin();
     for (const s of this.slots) {
       if (!s || !s.visible) continue;
       // Ground plane distance (the camera's own group offsets do not matter at this scale).
@@ -266,6 +278,13 @@ export class BerthedFleet {
       const k = s.length / REF;
       scl.set(k, k, k);
       m.compose(pos, q, scl);
+      // Gull Britannia (agent water2): her contact with the water; the tone of her topsides from her variant near to,
+      // a middling one for the plain far-off models.
+      if (d2 < s2) {
+        const list = variantsOf[s.kind];
+        const v = list[s.seed % list.length]!;
+        this.skirts.add(ms.compose(pos, q, one), s.length * 0.86, s.length * (s.kind === 'yacht' ? 0.29 : 0.31), d2 < r2 ? (this.variants[v]!.tone ?? 0.7) : 0.7);
+      }
       if (d2 < r2) {
         const list = variantsOf[s.kind];
         const v = list[s.seed % list.length]!;
@@ -292,6 +311,7 @@ export class BerthedFleet {
     }
     this.vanes.count = vaneCount;
     this.vanes.instanceMatrix.needsUpdate = true;
+    this.skirts.finish();
     this.vaneTops = tops;
     this.vaneReadAt = -Infinity;
   }

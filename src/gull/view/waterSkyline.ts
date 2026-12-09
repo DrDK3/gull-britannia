@@ -9,7 +9,7 @@
  * far off compared with the camera's height, which is what the far river shows. Drawing only: nothing here is read
  * by the game.
  */
-import { SKYLINE_DIST_MAX, SKYLINE_N, SKYLINE_TAN_MAX } from '../../render/water';
+import { SKYLINE_DIST_MAX, SKYLINE_N, SKYLINE_NEAR_DIST_MAX, SKYLINE_NEAR_H_MAX, SKYLINE_TAN_MAX } from '../../render/water';
 
 /** The towns' built waterfronts (local metres east and north of the yacht club; E, from the survey's views). */
 function inTown(e: number, n: number): boolean {
@@ -26,9 +26,16 @@ const MIN_RUN = 12;
  * width keep the nearer shore, which stands in front of the further.
  */
 const WIDER = 2;
+/**
+ * Agent water2: the near shore. A stretch of water this wide (m) is enough for a shore to be mirrored in it close to:
+ * the Boat Float's own quay from inside the basin, the Royal Dart's wall from a gull swimming off it.
+ */
+const MIN_NEAR = 2;
+/** How far back from its edge (m) the near shore's height is read: the quay, its rail and the fronts on it. */
+const NEAR_DEPTH = 40;
 
 /**
- * Fill `out` (SKYLINE_N × RGBA bytes) for the camera at (e, n). `groundAt` is the top of the ground or buildings
+ * Fill `out` (two rows of SKYLINE_N × RGBA bytes: the far shore, then the near shore) for the camera at (e, n). `groundAt` is the top of the ground or buildings
  * (m ODN); below `waterLevel` + 0.4 m counts as water.
  *
  * On each bearing the shore is the one beyond the main stretch of open water, not the first thing past any water at
@@ -37,12 +44,15 @@ const WIDER = 2;
  * File 6's first sight). A stretch that runs out of range without meeting land has no shore to mirror and is not
  * counted, so the river still mirrors the headland in front of the open sea.
  */
-export function waterSkyline(e: number, n: number, waterLevel: number, groundAt: (e: number, n: number) => number, out = new Uint8Array(SKYLINE_N * 4)): Uint8Array {
+export function waterSkyline(e: number, n: number, waterLevel: number, groundAt: (e: number, n: number) => number, out = new Uint8Array(SKYLINE_N * 4 * 2)): Uint8Array {
+  const row1 = SKYLINE_N * 4;
+  const camH = groundAt(e, n);
+  const camWet = !(camH > waterLevel + 0.4);
   for (let k = 0; k < SKYLINE_N; k++) {
     const a = (k / SKYLINE_N) * Math.PI * 2;
     const se = Math.sin(a);
     const cn = Math.cos(a);
-    let t = 3;
+    let t = 1;
     /** The stretch of open water being crossed (m), and the width of the one whose far shore is kept. */
     let run = 0;
     let best = 0;
@@ -50,15 +60,33 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
     let shoreE = 0;
     let shoreN = 0;
     let maxTan = 0;
+    // Agent water2: the first shore beyond any stretch of water at all (MIN_NEAR), its distance and its height.
+    let nearD = -1;
+    let nearH = 0;
+    let nearE = 0;
+    let nearN = 0;
+    let nearOpen = true;
+    // The water under a camera over the water counts towards the first stretch (a gull swimming 3 m off a wall).
+    let nearRun = camWet ? t : 0;
     while (t < SKYLINE_DIST_MAX * 0.85) {
       const pe = e + se * t;
       const pn = n + cn * t;
       let h = groundAt(pe, pn);
       if (!Number.isFinite(h)) h = -50;
       const wet = h <= waterLevel + 0.4;
-      const dt = Math.max(3, t * 0.015);
-      if (wet) run += dt;
-      else {
+      // Finer steps close to, where the near shore is read (a quay's edge to within a metre or so).
+      const dt = t < 120 ? Math.max(1, t * 0.02) : Math.max(3, t * 0.015);
+      if (wet) {
+        run += dt;
+        nearRun += dt;
+        if (nearD >= 0 && nearRun >= MIN_NEAR) nearOpen = false;
+      } else {
+        if (nearD < 0 && nearRun >= MIN_NEAR) {
+          nearD = t;
+          nearE = pe;
+          nearN = pn;
+        }
+        if (nearD >= 0 && nearOpen && t - nearD <= NEAR_DEPTH) nearH = Math.max(nearH, h - waterLevel);
         // Land at the end of a stretch of water: the shore, if that water is the first of any width or much the
         // widest so far. Only the shore beyond open water: the quay or the town under the camera is not what the
         // river mirrors.
@@ -70,11 +98,27 @@ export function waterSkyline(e: number, n: number, waterLevel: number, groundAt:
           maxTan = 0;
         }
         run = 0;
+        nearRun = 0;
         if (best > 0) maxTan = Math.max(maxTan, (h - waterLevel) / t);
       }
       t += dt;
     }
     const i = k * 4;
+    // Row 1, the near shore (agent water2): (its height above the water / SKYLINE_NEAR_H_MAX, built up or not,
+    // sqrt(its distance / SKYLINE_NEAR_DIST_MAX), 255 where there is one within range, else 0). It may be the far shore
+    // itself: then it adds only what the camera's height shows of the quay and the fronts close to.
+    const j = row1 + i;
+    if (nearD >= 0 && nearD < SKYLINE_NEAR_DIST_MAX) {
+      out[j] = Math.round(Math.min(1, Math.max(0, nearH) / SKYLINE_NEAR_H_MAX) * 255);
+      out[j + 1] = inTown(nearE, nearN) ? 255 : 0;
+      out[j + 2] = Math.round(Math.sqrt(Math.min(1, nearD / SKYLINE_NEAR_DIST_MAX)) * 255);
+      out[j + 3] = 255;
+    } else {
+      out[j] = 0;
+      out[j + 1] = 0;
+      out[j + 2] = 255;
+      out[j + 3] = 0;
+    }
     if (shoreD < 0) {
       out[i] = 0;
       out[i + 1] = 0;
