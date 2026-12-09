@@ -18,6 +18,11 @@ export interface Placement<T extends string> {
   paint?: number;
   /** Lean about the long axis (rad): a bicycle against a wall. */
   lean?: number;
+  /**
+   * Gull Britannia: a parked vehicle the lower preset may leave at home, with this chance (src/render/population.ts
+   * draws it): the plan itself is the same on both presets, so what stands around the vehicles suits both.
+   */
+  spare?: number;
 }
 
 export interface RoadLine {
@@ -184,7 +189,7 @@ export function parkedMix(cars: readonly { id: VehicleId; weight: number }[]): {
  * The fixed street: listed furniture, furniture beside named roads, the bus park and the stop, the Embankments'
  * parking and a few things leaning on walls. `ground` is the height (m ODN) where a thing stands.
  */
-export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: number) => number, rng: Rand, cars: readonly { id: VehicleId; weight: number }[], low = false): StreetPlan {
+export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: number) => number, rng: Rand, cars: readonly { id: VehicleId; weight: number }[]): StreetPlan {
   const furniture: Placement<FurnitureId>[] = [...LISTED];
   const parked: Placement<VehicleId>[] = [];
   const buses: Placement<VehicleId>[] = [];
@@ -268,15 +273,16 @@ export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: nu
   for (const [name, f0, f1] of bayRoads) {
     for (const r of named(name)) {
       for (const b of riverBays(r, f0, f1, 2.7, 4.2, ground)) {
-        if (!clearOfMissions(b.e, b.n, 3) || rng.next() < (low ? 0.6 : 0.3)) continue;
-        park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw });
+        // Gull Britannia: seven bays in ten taken; the lower preset spares three in seven of those (four in ten taken).
+        if (!clearOfMissions(b.e, b.n, 3) || rng.next() < 0.3) continue;
+        park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw, spare: 0.43 });
       }
     }
   }
   // The Boat Float's south side: cars nose to the basin between The Quay and its rail, clear of the listed lamp.
   for (let e = -336; e <= -312; e += 2.7) {
-    if (rng.next() < (low ? 0.5 : 0.25) || !clearOfMissions(e, 363.6, 3)) continue;
-    park({ id: pickWeighted(rng, mix), e, n: 363.6, yaw: 0 });
+    if (rng.next() < 0.25 || !clearOfMissions(e, 363.6, 3)) continue;
+    park({ id: pickWeighted(rng, mix), e, n: 363.6, yaw: 0, spare: 0.33 });
   }
   // Cars waiting for the ferries (a seeded mix; a van at the back of the longer queues).
   for (const q of FERRY_QUEUES) {

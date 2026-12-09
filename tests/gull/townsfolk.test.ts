@@ -175,6 +175,50 @@ describe('the townspeople of a June Saturday', () => {
     expect(notSolid('benches')).toBe(false);
   });
 
+  // The bake reads the solid town at full detail, and every player's gull collides with that one bake. The benches
+  // came from the one random stream after the traffic and the walkers, whose numbers go with the preset: so the lower
+  // preset drew its benches (and stood its people) elsewhere, and a gull there landed through the benches it saw and
+  // stood on ones it did not. The plan is now the same on both: found at the close-up round's bake, 9 December.
+  it('has the same solid street on both presets: benches, furniture, placards and buses where the bake has them', () => {
+    const solid = (life: StreetLife) => {
+      const out = new Map<string, string[]>();
+      life.fixed.traverse((o) => {
+        const m = o as THREE.InstancedMesh;
+        if (!m.isMesh || !['benches', 'street-furniture', 'placards', 'parked-buses'].includes(o.name)) return;
+        const list: string[] = [];
+        if (m.isInstancedMesh) {
+          // Each bench where it stands and the way it faces, to the centimetre.
+          const mat = new THREE.Matrix4();
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, mat);
+            list.push(Array.from(mat.elements, (v) => v.toFixed(2)).join(' '));
+          }
+        } else {
+          // A merged mesh's forms go with the preset; what it covers does not (to 0.3 m).
+          m.geometry.computeBoundingBox();
+          const b = m.geometry.boundingBox!;
+          list.push([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].map((v) => (Math.round(v / 0.3) * 0.3).toFixed(1)).join(' '));
+        }
+        out.set(o.name, list.sort());
+      });
+      return out;
+    };
+    const high = solid(lives.high);
+    const low = solid(lives.low);
+    // (The placards' bills need a canvas for their texture, which a test has not: they stand at listed places.)
+    expect([...high.keys()].sort()).toEqual(['benches', 'parked-buses', 'street-furniture']);
+    expect(high.get('benches')!.length).toBeGreaterThan(8);
+    for (const [name, list] of high) expect(low.get(name), name).toEqual(list);
+    // The people standing, sitting and waiting are the same people in the same places.
+    const key = (p: readonly [number, number]) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
+    expect(lives.low.standingNow().map(key).sort()).toEqual(lives.high.standingNow().map(key).sort());
+    // The lower preset parks fewer vehicles, each where the higher preset parks one.
+    const parkedHigh = new Set(lives.high.parkedAt.map(key));
+    expect(lives.low.parkedAt.length).toBeLessThan(0.7 * lives.high.parkedAt.length);
+    expect(lives.low.parkedAt.length).toBeGreaterThan(60);
+    expect(lives.low.parkedAt.filter((p) => !parkedHigh.has(key(p)))).toEqual([]);
+  });
+
   it('holds the idle movement still under reduced motion (walkers still walk)', () => {
     const life = lives.low;
     const cam = new THREE.PerspectiveCamera();

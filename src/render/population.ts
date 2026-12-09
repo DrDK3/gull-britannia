@@ -238,6 +238,8 @@ export class StreetLife {
   // `cars.length` instances move.
   private readonly fleet: Fleet;
   private readonly parkedCount: number;
+  /** Gull Britannia: where the parked vehicles stand (e, n), and where the people stand still, for the tests. */
+  readonly parkedAt: readonly (readonly [number, number])[];
   // Gull Britannia (agent townsfolk): everyone, walking or still, drawn by one PeopleDraw (near and far forms).
   private readonly people: PeopleDraw;
   private readonly walkerLook: DrawnPerson[] = [];
@@ -272,6 +274,14 @@ export class StreetLife {
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
+    // Gull Britannia: the parked vehicles and the standing people each on a stream of their own. On the one stream
+    // they came after the moving traffic and the walkers, whose numbers go with the preset, so the two presets stood
+    // their people, and the benches they sit on, in different places: and a bench is solid, baked into the collision
+    // grids at full detail, so on the lower preset a gull landed through the benches it saw and on ones it did not.
+    // Now the plan is the same on both: the lower preset parks a part of the higher's vehicles and stands the same
+    // crowd on the same benches (tests/gull/townsfolk.test.ts holds the solid street to it).
+    const parkRng = createRng((o.seed ?? 4242) + 101);
+    const peopleRng = createRng((o.seed ?? 4242) + 202);
     const low = o.detail === 'low';
     this.segs = o.roads.roads.filter((r) => r.l.length >= 2).map((r) => makeSeg(r.c, r.l)).filter((s) => s.len > 3);
     this.drive = [];
@@ -374,7 +384,7 @@ export class StreetLife {
       const s = this.segs[i]!;
       if (!(s.c === 'r' || s.c === 'l' || s.c === 'u') || !inTown(s.pts[0]![0], s.pts[0]![1])) continue;
       for (let x = 4; x < s.len - 4; x += 5.5) {
-        if (this.rng.next() < 0.5) continue;
+        if (parkRng.next() < 0.5) continue;
         const p = along(s, x);
         const side = ROAD_WIDTH[s.c]! / 2 - 0.85;
         const e = p.e - p.dn * side;
@@ -388,31 +398,44 @@ export class StreetLife {
         kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend });
       }
     }
-    const maxKerb = low ? 60 : 170;
-    while (kerb.length > maxKerb) kerb.splice(Math.floor(this.rng.next() * kerb.length), 1);
-    this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), this.rng, CAR_MIX, low);
+    // Gull Britannia: planned as the higher preset parks them (170 at the kerbs, the Embankments' bays seven in ten
+    // taken); the lower preset then leaves some of those at home (60 at the kerbs, and `spare` of the bays), so what
+    // it parks is a part of the same plan and everything placed around the vehicles suits both.
+    while (kerb.length > 170) kerb.splice(Math.floor(parkRng.next() * kerb.length), 1);
+    this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), parkRng, CAR_MIX);
     const mix = parkedMix(CAR_MIX);
-    const planned: Placement<VehicleId>[] = [...kerb.map((k) => ({ id: pick(this.rng, mix), ...k })), ...this.plan.parked];
+    const planned: (Placement<VehicleId> & { bend?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
     // handoff: (surfaces) a vehicle that overlaps a building is slid along its kerb up to 3 m clear of it, or left
     // out. The paints are drawn for every planned vehicle first, so the seeded stream after this is unchanged.
     const moving0 = movingIds.map((id) => paintFor(this.rng, id));
-    const paints = planned.map((p) => p.paint ?? paintFor(this.rng, p.id));
-    const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
-    const parked: (Placement<VehicleId> & { paint: number })[] = [];
+    const paints = planned.map((p) => p.paint ?? paintFor(parkRng, p.id));
+    // Who stays at home on the lower preset: kerb vehicles down to 60, and each bay's by its own chance.
+    const home = planned.map(() => false);
+    const atKerb = kerb.map((_, k) => k);
+    while (atKerb.length > 60) home[atKerb.splice(Math.floor(parkRng.next() * atKerb.length), 1)[0]!] = true;
     planned.forEach((p, k) => {
-      if ((p as { bend?: boolean }).bend) return void this.vehiclesFitted.onBends++;
-      if (!clear || clear(p.e, p.n, p.yaw)) return void parked.push({ ...p, paint: paints[k]! });
+      if (k >= kerb.length && p.spare !== undefined && parkRng.next() < p.spare) home[k] = true;
+    });
+    const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
+    // Every vehicle of the plan, fitted; `home` marks those the lower preset does not draw.
+    const fitted: (Placement<VehicleId> & { paint: number; home: boolean })[] = [];
+    planned.forEach((p, k) => {
+      const here = !(low && home[k]);
+      if (p.bend) return void (here && this.vehiclesFitted.onBends++);
+      if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       for (const d of [1, -1, 2, -2, 3, -3]) {
         const e = p.e + Math.sin(p.yaw) * d;
         const n = p.n + Math.cos(p.yaw) * d;
-        if (clear(e, n, p.yaw) && !parked.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {
-          this.vehiclesFitted.moved++;
-          return void parked.push({ ...p, e, n, paint: paints[k]! });
+        if (clear(e, n, p.yaw) && !fitted.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {
+          if (here) this.vehiclesFitted.moved++;
+          return void fitted.push({ ...p, e, n, paint: paints[k]!, home: home[k]! });
         }
       }
-      this.vehiclesFitted.dropped++;
+      if (here) this.vehiclesFitted.dropped++;
     });
+    const parked = low ? fitted.filter((p) => !p.home) : fitted;
     this.parkedCount = parked.length;
+    this.parkedAt = parked.map((p) => [p.e, p.n] as const);
     const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id)])];
     this.fleet = new Fleet(ids, movingIds.length + parked.length, low);
     this.fleet.mesh.name = 'cars';
@@ -506,17 +529,17 @@ export class StreetLife {
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
     // or just standing; and queues at the ferry landings.
-    const placed = placePeople(o, this.rng);
+    const placed = placePeople(o, peopleRng);
     let group = 0;
     // Gull Britannia (agent townsfolk): nobody of a queue in a house (the Dittisham slip's queue ran into one).
     const inHouse = o.buildings ? clearOfBuildings(o.buildings, [0.25, 0.25]) : undefined;
     for (const x of placed.people) {
       if (inHouse && !x.floating && !inHouse(x.e, x.n, 0)) continue;
-      const look = pickLook(this.rng);
-      const seed = this.rng.next();
+      const look = pickLook(peopleRng);
+      const seed = peopleRng.next();
       const child = look === 2 && optionOf(seed) === 3 && x.act !== ACT.sit;
-      const scale = child ? childScale(this.rng.next()) : x.scale;
-      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, this.rng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: this.rng.next() * 0.85, cleared: false });
+      const scale = child ? childScale(peopleRng.next()) : x.scale;
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, peopleRng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: peopleRng.next() * 0.85, cleared: false });
     }
     this.counts0.activities = placed.activities;
     // Gull Britannia (agent townsfolk): the crowd of a June Saturday where a gull flies (src/render/period/crowd.ts),
@@ -524,26 +547,28 @@ export class StreetLife {
     // houses, the parked vehicles, the furniture, the benches and the dressing; on bare ground only well clear of walls.
     const crowd = planCrowd({
       roads: o.roads.roads,
-      standAt: this.standAt(parked, placed.benches),
+      // Gull Britannia: clear of every vehicle of the plan, also those the lower preset leaves at home, and the same
+      // scenes on both presets (the plan's `low` only spared a second postman): the benches are solid.
+      standAt: this.standAt(fitted, placed.benches),
       ground: (e, n) => o.groundAt(e, n),
       seats: (o.dressing ?? []).filter((p) => p.kind === 'deckchair'),
       gear: (o.dressing ?? []).filter((p) => p.kind === 'crabpots' || p.kind === 'nets'),
-      low,
-      rng: this.rng,
+      low: false,
+      rng: peopleRng,
     });
     const holders = new Map<string, number>();
     const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const x of crowd.people) {
-      const seed0 = this.rng.next();
+      const seed0 = peopleRng.next();
       // The option asked for (the postman's cap): a seed in its range (src/render/people.ts optionOf).
       const seed = x.opt === 1 ? seed0 * 0.39 : x.opt === 2 ? 0.41 + seed0 * 0.28 : x.opt === 3 ? 0.71 + seed0 * 0.28 : x.child ? 0.71 + seed0 * 0.28 : seed0;
-      const dress = dressPerson(x.look, this.rng);
+      const dress = dressPerson(x.look, peopleRng);
       if (x.colour !== undefined) {
         const c = new THREE.Color(x.colour);
         Object.assign(dress, { r: c.r, g: c.g, b: c.b });
       }
-      const scale = x.child ? childScale(this.rng.next()) : statureScale(this.rng.next());
-      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look: x.look, scale, ...dress, phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: group + x.group, home: this.rng.next() * 0.85, cleared: false });
+      const scale = x.child ? childScale(peopleRng.next()) : statureScale(peopleRng.next());
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look: x.look, scale, ...dress, phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: group + x.group, home: peopleRng.next() * 0.85, cleared: false });
       holders.set(at(x.group, x.e, x.n), scale);
     }
     // A thing held is drawn at its holder's stature.
@@ -554,7 +579,7 @@ export class StreetLife {
     if (o.roads.roads.some((r) => r.n === 'South Embankment')) {
       const orng = createRng((o.seed ?? 4242) + 1967);
       const g0 = 1_000_000;
-      const occ = planOccasion({ standAt: this.standAt(parked, placed.benches, true) }, orng, g0);
+      const occ = planOccasion({ standAt: this.standAt(fitted, placed.benches, true) }, orng, g0);
       // Who of the plan turned out (the lower preset leaves a third at home): a thing held with nobody holding it
       // would hang in the air.
       const out = new Set<number>();
@@ -722,6 +747,11 @@ export class StreetLife {
   /** (parade2) Where the people of the occasion turned out now stand (e, n), for the tests. */
   occasionNow(): [number, number][] {
     return this.still.filter((s) => s.occasion && s.occasion === this.occasion).map((s) => [s.e, s.n]);
+  }
+
+  /** Gull Britannia: where the town's own people stand, sit and wait (e, n): not the walkers, not an occasion's crowd. */
+  standingNow(): [number, number][] {
+    return this.still.filter((s) => !s.occasion).map((s) => [s.e, s.n]);
   }
 
   /** Where everyone in the street is now (e, n): the walkers and the people standing, sitting and waiting (not cleared). */
