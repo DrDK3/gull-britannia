@@ -1,0 +1,10 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n hide() { const s = document.createElement('style'); s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); return 1; },\n start(gate) { g.startOperation('m2'); if (!gate) g.begin('keys'); g.frozen = true; S.run(20); return g.mission.id; },\n cam(e, n, h, te, tn, th) { g.frozen = true; g.view.freeCamera([e, n, h], [te, tn, th]); return 1; },\n eye(e, n, up, te, tn, tup) { const w = g.mission.world; return S.cam(e, n, w.groundAt(e, n) + up, te, tn, w.groundAt(te, tn) + tup); },\n // The gull in level flight at dh over the ground, heading yaw, the Wing formed up on it; stepped k frames, chase camera.\n fly(e, n, dh, yaw, k, bank) { const m = g.mission; const w = m.world; const h = w.groundAt(e, n) + dh; g.setCamera('chase');\n   const put = () => { m.gull.spawn({ e, n, h }, yaw, -0.12); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; if (bank) m.gull.roll = bank; };\n   put(); for (const a of m.allies) if (a.state !== 1) a.scramble(); m.snapFlock();\n   for (let i = 0; i < k; i++) { put(); m.snapFlock(); g.step(1 / 60); }\n   return { gull: [m.gull.pos.e, m.gull.pos.n, m.gull.pos.h].map((x) => +x.toFixed(1)), allies: m.allies.map((a) => a.state) }; },\n counts() { const m = g.mission; const sc = g.dart && g.dart.streetCounts; return { marchers: m.marchers.length, npcs: m.npcs.length, guards: m.guards.length, ranks: (m.ranks || []).length, standing: sc && sc.standing, drawn: sc && sc.drawn }; },\n}; 'ok'"
+ },
+ {
+  "eval": "S.start(); S.g.begin('keys'); S.g.frozen = true; S.hide(); S.g.mission.setParade(312, -1); S.run(5); S.cam(-262, 330, 30, -288, 306, 3)",
+  "wait": 6000,
+  "shot": "p09_overview"
+ }
+]

@@ -483,6 +483,133 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   return { people, props, benches, scenes };
 }
 
+/**
+ * Gull Britannia (agent parade2): File 2's occasion (fresh-eyes review R-10). The town turned out for the Inspection,
+ * because it was told to: behind a rope on posts along both sides of the South Embankment road, children at the front,
+ * the garrison off duty among them; on the town side of the road two or three deep on the pavement (the band stands in
+ * the mouth of Raleigh Street, opposite the stand, and people crowd the street behind it), and on the river side behind
+ * the companies lining the road, back to the rail. They keep off the road, the stand and its steps, the banner's peg,
+ * the borough's chairs, the Adjutant's way to the tea urn, the sentries, Borovsky and Mr Widger (m2.ts). Scenery only:
+ * drawn by src/render/population.ts while File 2 is played, and by no one else. Its ropes are drawn by the mission's
+ * view (src/gull/view/paradeDressing.ts).
+ */
+/**
+ * The column's own lane (src/gull/game/m2.ts: three files 1.6 m apart about M2.paradeE, marching due north and south,
+ * 256 to 356 m north), and the room the town gives it. The road as drawn bears a little east going north (about 1 in
+ * 22) and the column does not, so from the stand northwards the west kerb's line runs into the lane: a rope, a mast or
+ * a child on that line would stand where the left-hand file marches (lead, 9 December: they did).
+ */
+export const COLUMN_LANE = { west: -290.8, east: -287.6, n0: 254, n1: 358, room: 1.0 };
+/**
+ * The lines the two sides of the road keep to (m east at n): the outer edge of the road's pavements as drawn, or, on
+ * the town side from the stand northwards, the column's lane with its room. The rope stands 0.2 m outside each.
+ */
+const kerbW = (n: number) => Math.min(-293.0 + (n - 270) * 0.045, COLUMN_LANE.west - COLUMN_LANE.room + 0.2);
+const kerbE = (n: number) => -283.5 + (n - 270) * 0.045;
+const rope = (kerb: (n: number) => number, off: number, n0: number, n1: number): [number, number][] => [
+  [kerb(n0) + off, n0],
+  [kerb(n1) + off, n1],
+];
+
+/** The masts of the red banners, on the rope's line (src/gull/view/paradeDressing.ts): west and east of the road. */
+const MASTS_W = [264, 274, 297, 316, 336, 348].map((n) => ({ e: kerbW(n) - 0.25, n, side: -1 as const }));
+const MASTS_E = [274, 284, 336, 348].map((n) => ({ e: kerbE(n) + 0.3, n, side: 1 as const }));
+/** The two tall flagstaffs by the stand, on the promenade: the garrison's (south) and the borough's (north). */
+const STAFFS = [
+  { e: -278.0, n: 298.4, flag: 'garrison' as const },
+  { e: -278.0, n: 315.4, flag: 'borough' as const },
+];
+
+export const OCCASION_M2 = {
+  kerbW,
+  kerbE,
+  masts: [...MASTS_W, ...MASTS_E],
+  staffs: STAFFS,
+  /** The ropes, on posts every 3 m: polylines (e, n), just off the kerb (and clear of the stand and Raleigh Street). */
+  ropes: [rope(kerbW, -0.2, 262, 302.4), rope(kerbW, -0.2, 312.0, 352), rope(kerbE, 0.25, 269, 292.6), rope(kerbE, 0.25, 322.5, 352)],
+  /** Where nobody of the occasion stands (circles, m). */
+  keepOut: [
+    // The stand with its steps, and a margin; the peg of the banner's guy-rope (and the gull's landing there).
+    ...[300, 303, 306, 309, 312].map((n) => ({ e: -280.3, n, r: 3.6 })),
+    { e: -282.9, n: 298.6, r: 2.6 },
+    // The borough's chairs, south of the stand.
+    { e: -279.6, n: 296.1, r: 2.4 },
+    // The Adjutant's way from the steps to the tea urn, and Mr Widger; the crust on the pavement.
+    { e: -279.2, n: 314.5, r: 2.2 },
+    { e: -279.3, n: 317.5, r: 2.2 },
+    { e: -279.4, n: 320.5, r: 2.4 },
+    { e: -281.5, n: 331, r: 1.6 },
+    // The band in the mouth of Raleigh Street (m2.ts RANKS: the bandmaster, and two ranks of four behind him).
+    ...[-292.9, -294.4, -295.8].flatMap((e) => [305.4, 306.6, 307.8, 309.0].map((n) => ({ e, n, r: 1.2 }))),
+    // The sentries and Borovsky.
+    { e: -283.4, n: 318.5, r: 2.5 },
+    { e: -283.4, n: 293.5, r: 2.5 },
+    { e: -280.6, n: 266, r: 3.0 },
+    // The begging gulls off the south end of the stand.
+    { e: -282.0, n: 297.5, r: 1.5 },
+    // The masts and the flagstaffs.
+    ...[...MASTS_W, ...MASTS_E].map((m) => ({ e: m.e, n: m.n, r: 0.55 })),
+    ...STAFFS.map((m) => ({ e: m.e, n: m.n, r: 0.8 })),
+  ] as ClearArea[],
+  /** The ground the town's own crowd leaves to the occasion while File 2 is played (added to FILE_GROUND.m2). */
+  ground: [...[264, 274, 284, 294, 304, 314, 324, 334, 344, 352].map((n) => ({ e: kerbE(n) + 4, n, r: 6 })), ...[304, 309].map((n) => ({ e: -300, n, r: 4 }))] as ClearArea[],
+};
+
+/**
+ * The rows of File 2's crowd: a line along n, `off` m from a kerb (or at a fixed e, in Raleigh Street), facing
+ * (compass), how close, how full, and whether it is the children's.
+ */
+const OCCASION_ROWS: readonly { kerb?: (n: number) => number; off: number; n0: number; n1: number; facing: number; pitch: number; fill: number; child?: boolean }[] = [
+  // The town side: children at the rope, two rows behind (the pavement is about 3 m wide).
+  { kerb: kerbW, off: -0.6, n0: 262.5, n1: 302, facing: Math.PI / 2, pitch: 1.3, fill: 0.75, child: true },
+  { kerb: kerbW, off: -0.6, n0: 312.4, n1: 351.5, facing: Math.PI / 2, pitch: 1.3, fill: 0.75, child: true },
+  { kerb: kerbW, off: -1.35, n0: 262.5, n1: 351.5, facing: Math.PI / 2, pitch: 0.8, fill: 0.78 },
+  { kerb: kerbW, off: -2.1, n0: 262.5, n1: 351.5, facing: Math.PI / 2, pitch: 0.85, fill: 0.6 },
+  // Raleigh Street, behind the band.
+  { off: -298.6, n0: 303.4, n1: 310.6, facing: Math.PI / 2, pitch: 0.8, fill: 0.8 },
+  { off: -300.0, n0: 303.4, n1: 310.6, facing: Math.PI / 2, pitch: 0.8, fill: 0.7 },
+  { off: -301.4, n0: 303.4, n1: 310.6, facing: Math.PI / 2, pitch: 0.8, fill: 0.6 },
+  // The river side, behind the companies: children at the rope, rows back to the rail.
+  { kerb: kerbE, off: 0.75, n0: 269.5, n1: 352, facing: -Math.PI / 2, pitch: 1.3, fill: 0.75, child: true },
+  { kerb: kerbE, off: 1.6, n0: 262.5, n1: 352, facing: -Math.PI / 2, pitch: 0.8, fill: 0.78 },
+  { kerb: kerbE, off: 2.5, n0: 262.5, n1: 352, facing: -Math.PI / 2, pitch: 0.85, fill: 0.68 },
+  { kerb: kerbE, off: 3.4, n0: 262.5, n1: 352, facing: -Math.PI / 2, pitch: 0.9, fill: 0.58 },
+  { kerb: kerbE, off: 4.3, n0: 262.5, n1: 352, facing: -Math.PI / 2, pitch: 0.95, fill: 0.45 },
+];
+
+/**
+ * Plan File 2's crowd (OCCASION_M2), where `standAt` allows (off the carriageway, clear of walls and things), seeded by
+ * `rng` (the caller's own, so that nothing else's draws move). Groups are numbered from `group0`.
+ */
+export function planOccasion(o: Pick<CrowdInput, 'standAt'>, rng: { next(): number }, group0 = 0): { people: CrowdPerson[]; props: CrowdProp[] } {
+  const r = () => rng.next();
+  const people: CrowdPerson[] = [];
+  const props: CrowdProp[] = [];
+  let group = group0;
+  const kept = (e: number, n: number, m: number) => inAreas(OCCASION_M2.keepOut, e, n, m);
+  for (const row of OCCASION_ROWS) {
+    for (let n = row.n0; n <= row.n1; n += row.pitch * (0.85 + 0.3 * r())) {
+      if (r() > row.fill) continue;
+      const nn = n + (r() - 0.5) * 0.2;
+      const e = (row.kerb ? row.kerb(nn) : 0) + row.off + (r() - 0.5) * 0.3;
+      if (kept(e, nn, 0.4)) continue;
+      const y = o.standAt(e, nn, 0.28);
+      if (y === undefined) continue;
+      const x = r();
+      // Off duty among them: about one in nine of the grown-ups, in his field shirt, with tea now and then.
+      const garrison = !row.child && x < 0.11;
+      const look = row.child ? LOOK.casual : garrison ? LOOK.garrison : x < 0.38 ? LOOK.man : x < 0.78 ? LOOK.woman : LOOK.casual;
+      const act = row.child ? (r() < 0.25 ? DO.hold : DO.idle) : r() < 0.22 ? DO.chat : garrison && r() < 0.5 ? DO.hold : DO.idle;
+      const facing = row.facing + (r() - 0.5) * (act === DO.chat ? 1.6 : 0.5);
+      people.push({ e, n: nn, y, floating: false, facing, act, look, child: !!row.child, group });
+      if (garrison && act === DO.hold) props.push({ id: 'cup', e, n: nn, y, yaw: facing, scale: 1, group });
+      else if (row.child && act === DO.hold) props.push({ id: r() < 0.5 ? 'cone' : 'ball', e, n: nn, y, yaw: facing, scale: 1, group });
+      group++;
+    }
+  }
+  return { people, props };
+}
+
 /** Cleared ground: circles (m) where nobody of the crowd stands or walks while an operation is played there. */
 export interface ClearArea {
   e: number;
@@ -503,6 +630,8 @@ export const FILE_GROUND: Readonly<Record<string, readonly ClearArea[]>> = {
   m2: [
     ...[256, 268, 280, 292, 304, 316, 328, 340, 352].map((n) => ({ e: -289.5, n, r: 9 })),
     { e: -280.3, n: 306, r: 12 },
+    // (parade2) The promenade and Raleigh Street's mouth are the occasion's own crowd's (OCCASION_M2).
+    ...OCCASION_M2.ground,
   ],
   m3: [
     { e: -322, n: 385, r: 24 },

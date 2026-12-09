@@ -7,7 +7,7 @@
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
 import { cameraBank } from './cameraLean';
-import { ChaseRig, gateCamera, type GateViewSpec } from './chaseCam';
+import { ChaseRig, gateCamera, WING_BOOM, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -783,7 +783,7 @@ export class GullScene {
     } else if (this.mode === 'chase') {
       const scout = g.scouting;
       this.wideK += ((g.wide ? 1 : 0) - this.wideK) * (1 - Math.exp(-2 * dt));
-      const distance = scout ? 1.6 : this.chaseDist * (1 + 1.4 * this.wideK);
+      const distance = scout ? 1.6 : this.chaseDist * (1 + (WING_BOOM.dist - 1) * this.wideK);
       // A little above the gull; over the shoulder while scouting (a little to the right).
       const target = { e: g.e, n: g.n, h: g.h + 0.3 };
       if (scout) {
@@ -802,7 +802,7 @@ export class GullScene {
         target,
         look: { e: look.x, n: -look.z, h: look.y },
         dist: distance,
-        up: 0.45 + distance * 0.1,
+        up: 0.45 + distance * 0.1 + (scout ? 0 : WING_BOOM.up * this.wideK),
         dt,
         snap,
         probe: g.room || !groundAt ? undefined : { top: groundAt, solid: solidAt },

@@ -114,7 +114,9 @@ describe('the people as drawn', () => {
       if (id === 'm6') expect(lookFor('crew0', 'sailor').coat).toBe('flanelka');
     }
     // The cost: File 2's parade (nineteen people) was 45,500 triangles before the 1967 dress; at most 15 % more.
-    expect(parade).toBeLessThan(45500 * 1.15);
+    // handoff: (parade2) File 2 is an occasion now: the column, a band of nine and two companies lining the road (sixty
+    // people, 115,800 triangles, one draw call a pass, as before); at most 10 % more than that.
+    expect(parade).toBeLessThan(115842 * 1.1);
     // The band leads the column.
     expect(lookFor('marcher-0-0', 'marcher').instrument).toBe('sidedrum');
     expect(lookFor('marcher-0-2', 'marcher').instrument).toBe('bassdrum');

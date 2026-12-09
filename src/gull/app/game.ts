@@ -1383,6 +1383,12 @@ export class GullGame {
     this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
     const cam = v.camera.position;
     this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };
+    // handoff: (parade2) File 2's music is its band's: the brass is fuller near it (within 20 m) and half as loud 150 m off.
+    const band = playing ? m?.musicSource() : undefined;
+    // handoff: (parade2) the town turns out for File 2, behind its rope, and stirs when the parade breaks.
+    const occ = m?.occasion();
+    this.dart?.setOccasion(occ ? m!.id : undefined, occ?.stirred);
+    this.audio.setMusicSource(band ? 1 - Math.min(1, Math.max(0, (Math.hypot(band.e - cam.x, band.n + cam.z) - 20) / 130)) : undefined);
     const wind = env?.wind(t, pose?.n ?? 260, pose?.e ?? -300);
     const dart = this.dart;
     let windFromDir = wind ? Math.atan2(-wind.e, -wind.n) : (235 * Math.PI) / 180;

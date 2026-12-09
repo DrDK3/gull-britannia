@@ -53,12 +53,8 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   const log: string[] = [];
   const note = (s: string) => log.push(`${p.t.toFixed(1)}s ${s}`);
 
-  // Scout from the church roof: walk to the eaves (the roof itself hides the stand from the ridge), then view on
-  // Voronova's head with T held.
-  for (let i = 0; i < 20 * 60 && g.pos.e < -386.4; i++) {
-    p.look(Math.PI / 2, -0.1);
-    p.step({ forward: true });
-  }
+  // handoff: (parade2) Scout from the station roof, where the file starts now (the stand is in plain view): view on
+  // Voronova's head with {scout} held. (From St Saviour's the pilot had to walk to the eaves first.)
   let tagged = false;
   for (let i = 0; i < 8 * 60 && !tagged; i++) {
     p.lookAt(m.voronova.headPosition());
@@ -71,6 +67,11 @@ export function strike(sense: 'with' | 'against', opts: Partial<Run> = {}): Outc
   // To the roost on the Royal Castle Hotel, and land.
   expect(p.takeOff()).toBe(true);
   expect(p.landOn(m.roostPerch)).toBe(true);
+  // Face up the river (north-east, as it used to land coming from St Saviour's), so that every run starts the same.
+  for (let i = 0; i < 90; i++) {
+    p.look(0.5, 0);
+    p.step();
+  }
   note('on the roost');
 
   // Wait on the roost for the moment, as a player would: signal when the head of the column will be passing the stand

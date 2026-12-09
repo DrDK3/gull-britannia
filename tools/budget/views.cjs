@@ -20,6 +20,8 @@ const VIEWS = {
   s17_noss_river: { free: true, cam: [[-340, 1990, 14], [-235, 2055, 5]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
+  // Agent parade2: down File 2's column from over the road's north end, the stand, band, companies and crowd in view.
+  m2_column: { op: 'm2', cam: [[-287, 346, 14], [-288, 300, 3]] },
   m3_opening: { op: 'm3' },
   m4_opening: { op: 'm4' },
   m5_opening: { op: 'm5' },
@@ -63,6 +65,7 @@ async function place(page, v) {
     else await page.evaluate((a) => window.__bv.camG(...a), v.camG);
   } else {
     await page.evaluate((id) => window.__bv.start(id), v.op);
+    if (v.cam) await page.evaluate(([p, t]) => window.__bv.cam(p, t), v.cam);
   }
   await page.evaluate(() => window.__budget.frame().then(() => 1));
   // The woods are planted a few chunks every eighth frame as the camera moves: plant all of them now, so every view

@@ -192,15 +192,18 @@ export interface BannerFlight {
  * hitch; up along the front of the stand under the canopy to the lectern while she is under the cloth; out over the
  * road and away to the Dorothy May.
  */
-export function bannerRun(world: World, seed = 11): BannerFlight {
+export function bannerRun(world: World, seed = 11, wait = 0): BannerFlight {
   const m = new Mission2(world, seed).init();
   const n = new Narrator(m).attach();
   m.start();
   const p = new CovePilot(m as never);
   const g = p.g;
+  if (wait) p.hold(wait);
   p.takeOff();
   const k = m.hitch();
-  // Round to the south, over the river, and in low from the south-west to the peg.
+  // handoff: (parade2) from the station roof (the file's start now): back over the town behind the fronts, onto the line
+  // it used to fly from St Saviour's; round to the south, and in low from the south-west to the peg.
+  p.cruiseTo(v3(-350, 300, 30), 14, 60, 30);
   p.cruiseTo(v3(-300, 250, 30), 14, 60, 30);
   p.cruiseTo(v3(k.e - 6, k.n - 8, k.h + 3), 3, 40, 12);
   p.note(`over the pavement: spotted ${m.stats.spotted}`);
