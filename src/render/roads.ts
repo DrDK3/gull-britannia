@@ -99,7 +99,15 @@ export const ZEBRAS: readonly { road: string; e: number; n: number }[] = [{ road
  */
 const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ e0: -300, n0: 895, e1: -215, n1: 985 }];
 /** Surface kinds (aKind.x). */
-const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6 } as const;
+const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6, apron: 7 } as const;
+
+/**
+ * Gull Britannia: a parking apron beside a road: tar at the carriageway's level from its edge to this far from the
+ * road's middle (m), in place of that side's kerb and pavement. The Embankments' cars stand nose to the river on
+ * it (src/render/period/street.ts, `riverBays`: tails 3.5 m out, noses 7.7 m). Before it, their back wheels stood
+ * on the pavement and their front wheels on the quay beyond and below it.
+ */
+export const APRON_REACH = 8.2;
 
 interface Profile {
   c: string;
@@ -114,6 +122,8 @@ interface Profile {
   mark: Float32Array;
   /** 1 where the road has kerbs and pavements (not across the mouth of a junction). */
   kerb: Uint8Array;
+  /** Gull Britannia: the side with a parking apron at this sample: +1 left of travel, -1 right, 0 none. */
+  apron: Int8Array;
   s: Float64Array;
   /** Sample spacing (m). */
   ds: number;
@@ -129,6 +139,9 @@ export const PATH_CLEAR = 2.6;
 export const PATH_UNDER = 0.06;
 
 const gauss = (x: number, s: number) => Math.exp(-(x * x) / (2 * s * s));
+
+/** Gull Britannia: whether the step of profile `p` between samples k and k2 has a parking apron on the side of `side`. */
+const apronOn = (p: Profile, k: number, k2: number, side: number): boolean => k !== k2 && p.apron[k] !== 0 && p.apron[k] === p.apron[k2] && p.apron[k]! > 0 === side > 0;
 
 /** Height priority by class (m): main roads over side streets over service roads and car parks. */
 const CLASS_LIFT: Record<string, number> = { p: 0.035, s: 0.03, t: 0.025, u: 0.02, r: 0.015, l: 0.012, v: 0.008, w: 0.004, f: 0 };
@@ -211,6 +224,7 @@ export class RoadNetwork {
         h: new Float64Array(N),
         mark: new Float32Array(N),
         kerb: new Uint8Array(N),
+        apron: new Int8Array(N),
         s: new Float64Array(N),
         ds: len / steps,
         w: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2,
@@ -341,14 +355,80 @@ export class RoadNetwork {
           const vn = n - p.n[k]!;
           const along = ve * p.de[k]! + vn * p.dn[k]!;
           if (Math.abs(along) > p.ds * 0.6) continue;
-          const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+          const side = -ve * p.dn[k]! + vn * p.de[k]!;
+          const lat = Math.abs(side);
           if (lat > p.w + p.pave || lat >= bestLat) continue;
           bestLat = lat;
           // Interpolate the height along to the neighbouring sample.
           const k2 = along >= 0 ? Math.min(k + 1, p.h.length - 1) : Math.max(k - 1, 0);
           const span = Math.abs(p.s[k2]! - p.s[k]!) || 1;
           const h = p.h[k]! + ((p.h[k2]! - p.h[k]!) * Math.abs(along)) / span;
-          best = h + (lat > p.w && p.kerb[k] ? ROAD_STYLE.kerb : 0);
+          // Gull Britannia: no kerb to step up where a parking apron takes the pavement's place.
+          best = h + (lat > p.w && p.kerb[k] && !apronOn(p, k, k2, side) ? ROAD_STYLE.kerb : 0);
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Gull Britannia: lay parking aprons under these bays (their middles) beside the roads so named. On each such road
+   * the sample nearest a bay beside it, and the one either side of that, take the bay's side: the apron runs at
+   * least a car's width past the last bay of a row, and across the joint where one stretch of the road hands over to
+   * the next. Call it before `mesh`; `surfaceAt` and `apronAt` follow it.
+   */
+  setAprons(bays: readonly { e: number; n: number }[], names: ReadonlySet<string>): void {
+    for (const p of this.profiles) {
+      if (!names.has(p.name)) continue;
+      const N = p.h.length;
+      for (const b of bays) {
+        let k = -1;
+        let bd = 7.5;
+        for (let q = 0; q < N; q++) {
+          const d = Math.hypot(p.e[q]! - b.e, p.n[q]! - b.n);
+          if (d < bd) [bd, k] = [d, q];
+        }
+        if (k < 0) continue;
+        const ve = b.e - p.e[k]!;
+        const vn = b.n - p.n[k]!;
+        const side = -ve * p.dn[k]! + vn * p.de[k]!;
+        // Beside the road, not off its end.
+        if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) > 3.2 || Math.abs(side) < 2) continue;
+        for (let q = Math.max(0, k - 1); q <= Math.min(N - 1, k + 1); q++) p.apron[q] = side > 0 ? 1 : -1;
+      }
+    }
+  }
+
+  /**
+   * Gull Britannia: the top (m ODN) of a parking apron at (e, n), from the carriageway's edge to `APRON_REACH`;
+   * undefined off the aprons. Beyond the old pavement's width `surfaceAt` still answers undefined there, as it did
+   * before there were aprons (who may stand where is planned from that), so what stands on an apron asks both.
+   */
+  apronAt(e: number, n: number): number | undefined {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let best: number | undefined;
+    let bestLat = Infinity;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          const k = list[q + 1]!;
+          if (!p.apron[k]) continue;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          const along = ve * p.de[k]! + vn * p.dn[k]!;
+          if (Math.abs(along) > p.ds * 0.6) continue;
+          const side = -ve * p.dn[k]! + vn * p.de[k]!;
+          const lat = Math.abs(side);
+          const k2 = along >= 0 ? Math.min(k + 1, p.h.length - 1) : Math.max(k - 1, 0);
+          if (lat <= p.w || lat > APRON_REACH || lat >= bestLat || !apronOn(p, k, k2, side)) continue;
+          bestLat = lat;
+          const span = Math.abs(p.s[k2]! - p.s[k]!) || 1;
+          best = p.h[k]! + ((p.h[k2]! - p.h[k]!) * Math.abs(along)) / span;
         }
       }
     }
@@ -457,14 +537,16 @@ export class RoadNetwork {
     /**
      * One strip along a profile's samples k0..k1 between lateral offsets a and b (m, + is left) at heights ya and
      * yb: flat when a and b differ (facing up), or a vertical face at a = b from ya (foot) to yb (top) facing
-     * `outward` (+ left). Only where `use` holds at both ends of a step; vertices are shared along each run.
+     * `outward` (+ left). Only where `use` holds at both ends of a step; vertices are shared along each run. Gull
+     * Britannia: `step`, where given, must also hold for the step from k to k + 1 (a parking apron takes whole steps).
      */
-    const strip = (p: Profile, k0: number, k1: number, a: number, b: number, ya: (k: number) => number, yb: (k: number) => number, colour: number[], kd: number, outward?: number, use?: (k: number) => boolean) => {
+    const strip = (p: Profile, k0: number, k1: number, a: number, b: number, ya: (k: number) => number, yb: (k: number) => number, colour: number[], kd: number, outward?: number, use?: (k: number) => boolean, step?: (k: number) => boolean) => {
       const { pos, col, road, kind, idx } = buf;
       let prev = -1;
       for (let k = k0; k <= k1; k++) {
         const ok = !use || use(k);
-        const next = k < k1 && (!use || use(k + 1));
+        const next = k < k1 && (!use || use(k + 1)) && (!step || step(k));
+        if (prev >= 0 && step && !step(k - 1)) prev = -1;
         if (!ok || (prev < 0 && !next)) {
           prev = -1;
           continue;
@@ -485,6 +567,25 @@ export class RoadNetwork {
         }
         prev = cur;
       }
+    };
+    /**
+     * Gull Britannia: a face across the road at sample k, from lateral offset a to b and from y0 up to y1, looking
+     * along the road (`dir` > 0) or back down it: the end of a pavement where a parking apron begins, and the apron's
+     * own end.
+     */
+    const cap = (p: Profile, k: number, a: number, b: number, y0: number, y1: number, colour: number[], kd: number, dir: number) => {
+      const { pos, col, road, kind, idx } = buf;
+      const le = -p.dn[k]!;
+      const ln = p.de[k]!;
+      const cur = pos.length / 3;
+      for (const [off, y] of [[a, y0], [a, y1], [b, y0], [b, y1]] as const) {
+        pos.push(p.e[k]! + le * off, y, -(p.n[k]! + ln * off));
+        col.push(...colour);
+        road.push(p.s[k]!, off, p.w);
+        kind.push(kd, p.mark[k]!, p.flags);
+      }
+      if (b > a === dir < 0) idx.push(cur, cur + 1, cur + 2, cur + 2, cur + 1, cur + 3);
+      else idx.push(cur, cur + 2, cur + 1, cur + 1, cur + 2, cur + 3);
     };
     const low = detail === 'low';
     for (const [pi, p] of this.profiles.entries()) {
@@ -523,16 +624,38 @@ export class RoadNetwork {
         strip(p, k0, k1, -p.w, p.w, h, h, ASPHALT, KIND.carriageway);
         for (const side of [-1, 1]) {
           const edge = side * p.w;
+          // Gull Britannia: the steps (k to k + 1) where a parking apron takes this side's kerb and pavement.
+          const aproned = (k: number) => k >= 0 && k + 1 < N && apronOn(p, k, k + 1, side);
+          const plain = (k: number) => !aproned(k);
+          const ok = paved[side < 0 ? 0 : 1]!;
+          const kerbed = (k: number) => ok[k] === 1;
           if (p.pave > 0) {
             // Kerb face, then the pavement at kerb height, then a face down at its back (not across the mouth of
             // a junction).
-            const ok = paved[side < 0 ? 0 : 1]!;
-            const kerbed = (k: number) => ok[k] === 1;
-            if (!low) strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed);
-            strip(p, k0, k1, edge, side * (p.w + p.pave), up, up, PAVING, KIND.pavement, undefined, kerbed);
+            if (!low) strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed, plain);
+            strip(p, k0, k1, edge, side * (p.w + p.pave), up, up, PAVING, KIND.pavement, undefined, kerbed, plain);
             const out = side * (p.w + p.pave);
-            if (!low) strip(p, k0, k1, out, out, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * out, p.n[k]! + p.de[k]! * out), p.h[k]!) - 0.4, up, p.carved ? WALL : BANK, KIND.wall, side, kerbed);
-          } else if (!p.carved) {
+            if (!low) strip(p, k0, k1, out, out, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * out, p.n[k]! + p.de[k]! * out), p.h[k]!) - 0.4, up, p.carved ? WALL : BANK, KIND.wall, side, kerbed, plain);
+          }
+          if (p.apron.some((a) => a !== 0 && a > 0 === side > 0)) {
+            // Gull Britannia: the apron, tar at the carriageway's level out past the cars' noses, and a wall down from
+            // its far edge to the quay (a few inches on the level; more where the quay falls to the river).
+            const out = side * APRON_REACH;
+            const foot = (k: number, off: number) => Math.min(ground(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off), p.h[k]!) - 0.3;
+            strip(p, k0, k1, edge, out, h, h, ASPHALT, KIND.apron, undefined, undefined, aproned);
+            strip(p, k0, k1, out, out, (k) => foot(k, out * 1.03), h, WALL, KIND.wall, side, undefined, aproned);
+            // Its ends: the pavement's cut end facing the apron, and the apron's end facing away from it.
+            for (let k = k0; k <= (k1 === N - 1 ? k1 : k1 - 1); k++) {
+              const before = aproned(k - 1);
+              const after = aproned(k);
+              if (before === after) continue;
+              const dir = after ? 1 : -1;
+              const walk = p.pave > 0 && kerbed(k) && kerbed(after ? k - 1 : k + 1) ? side * (p.w + p.pave) : edge;
+              if (walk !== edge) cap(p, k, edge, walk, h(k), up(k), KERB, KIND.kerb, dir);
+              cap(p, k, walk, out, foot(k, (walk + out) / 2), h(k), WALL, KIND.wall, -dir);
+            }
+          }
+          if (p.pave <= 0 && !p.carved) {
             // A bank from the road's edge down to the ground beside it, where the road stands above it (a carved
             // road has the ground at its level).
             const foot = (k: number) => ground(p.e[k]! - p.dn[k]! * edge * 1.15, p.n[k]! + p.de[k]! * edge * 1.15);
@@ -680,7 +803,7 @@ export class RoadNetwork {
               }
               // A gutter: in the towns a channel of two setts along the kerb (E: "gutters of setts on the older
               // streets", docs/1967/fabric.md), with a cast-iron gully grating every 24 m or so on each side.
-              if (hasFlag(flags, 8.0)) {
+              if (hasFlag(flags, 8.0) && kind < 6.5) {
                 float outer = step(w - 0.15, abs(v));
                 float ch = smoothstep(w - 0.33, w - 0.3, abs(v));
                 float cj = max(smoothstep(0.86, 0.96, fract(s / 0.2 + 0.5 * outer)), 1.0 - smoothstep(0.004, 0.02, abs(abs(v) - (w - 0.15))));
@@ -706,7 +829,7 @@ export class RoadNetwork {
               }
               // Gull Britannia (roads): a zebra crossing of 1967: white bars 0.6 m wide across the carriageway, the
               // tar between, worn; a line of metal studs along each side; no zigzags (from 1971).
-              if (kind > 5.5) {
+              if (kind > 5.5 && kind < 6.5) {
                 float bar = smoothstep(0.03, 0.0, abs(fract(v / 1.2 + 0.25) - 0.5) - 0.25);
                 float edges = 1.0 - smoothstep(1.32, 1.38, abs(s));
                 float zw = 0.6 + 0.4 * rNoise(xz * 2.0);
@@ -714,6 +837,14 @@ export class RoadNetwork {
                 vec2 sd = vec2(abs(s) - 1.44, (fract(v / 0.75) - 0.5) * 0.75);
                 float stud = (1.0 - smoothstep(0.045, 0.06, length(sd))) * step(abs(v), w - 0.3);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.31, 0.29), stud);
+              }
+              // Gull Britannia: a parking apron: bays 2.7 m wide in worn white paint, from the cars' tails 3.5 m from
+              // the road's middle to their noses at 7.7 m (src/render/period/street.ts, riverBays). An assumption: no
+              // dated photograph of the Embankment's bays was found; white bay lines were ordinary by 1967.
+              if (kind > 6.5) {
+                float bd = abs(fract(s / 2.7) - 0.5) * 2.7;
+                float bay = aaLine(bd, 0.0, 0.05) * step(3.5, abs(v)) * step(abs(v), 7.7);
+                diffuseColor.rgb = mix(diffuseColor.rgb, white, bay * 0.75 * wear * (1.0 - pin));
               }
             } else if (kind < 1.5) {
               // Granite kerb stones, 0.9 m long.

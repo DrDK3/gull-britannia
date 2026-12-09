@@ -232,6 +232,27 @@ export function riverBays(road: RoadLine, f0: number, f1: number, pitch: number,
   return out;
 }
 
+/** Gull Britannia: the roads with bays nose to the river along their whole length, where the quay is wide enough. */
+export const BAY_ROADS: readonly string[] = ['South Embankment', 'North Embankment'];
+/** Gull Britannia: a bay's width along the road and its depth (m). */
+export const BAY = { pitch: 2.7, depth: 4.2 } as const;
+/** Gull Britannia: how far from the road's middle a lamp column stands at the head of the bays (m): past the noses at 7.7, on the apron. */
+export const BAY_HEAD = 7.95;
+
+/**
+ * Gull Britannia: every bay of the Embankments a car may take (their middles), clear of the files' ground: the
+ * parking aprons are laid under these (src/render/roads.ts, `setAprons`), taken or empty, so the ground is the same
+ * whoever parks. `ground` as for `planStreet`; `buildings` the outlines no vehicle stands in.
+ */
+export function embankmentBays(roads: readonly RoadLine[], ground: (e: number, n: number) => number, buildings?: readonly (readonly (readonly [number, number])[])[]): { e: number; n: number }[] {
+  const out: { e: number; n: number }[] = [];
+  // Not where a house stands on the quay (a car there is slid clear or left out, and no apron is laid under the house).
+  const clear = buildings ? clearOfBuildings(buildings) : undefined;
+  for (const name of BAY_ROADS)
+    for (const r of roads) if (r.n === name && r.l.length >= 2) for (const b of riverBays(r, 0, 1, BAY.pitch, BAY.depth, ground)) if (clearOfMissions(b.e, b.n, 3) && (!clear || clear(b.e, b.n, b.yaw))) out.push({ e: b.e, n: b.n });
+  return out;
+}
+
 /** The mix of parked cars and vans (weights from the reference; the vans fewer). */
 export function parkedMix(cars: readonly { id: VehicleId; weight: number }[]): { id: VehicleId; weight: number }[] {
   return [...cars, { id: 'minorvan', weight: 2 }, { id: 'bedford', weight: 3 }, { id: 'thames', weight: 2 }];
@@ -241,7 +262,13 @@ export function parkedMix(cars: readonly { id: VehicleId; weight: number }[]): {
  * The fixed street: listed furniture, furniture beside named roads, the bus park and the stop, the Embankments'
  * parking and a few things leaning on walls. `ground` is the height (m ODN) where a thing stands.
  */
-export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: number) => number, rng: Rand, cars: readonly { id: VehicleId; weight: number }[]): StreetPlan {
+export function planStreet(
+  roads: readonly RoadLine[],
+  ground: (e: number, n: number) => number,
+  rng: Rand,
+  cars: readonly { id: VehicleId; weight: number }[],
+  apronAt?: (e: number, n: number) => number | undefined,
+): StreetPlan {
   const furniture: Placement<FurnitureId>[] = [...LISTED];
   const parked: Placement<VehicleId>[] = [];
   const buses: Placement<VehicleId>[] = [];
@@ -268,10 +295,13 @@ export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: nu
       const river = ground(l14.e, l14.n) < ground(r14.e, r14.n) ? l : rr;
       // The swan neck reaches over the road: its front (-z, the yaw) towards the road.
       const towardRoad = river === l ? Math.PI / 2 : -Math.PI / 2;
-      add('column', river, towardRoad);
+      // Gull Britannia: where the bays' apron lies, the column and the basket stand at the head of the bays, past the
+      // cars' noses: by the kerb they stood in the tar behind the cars' tails, or in a boot.
+      const atHead = (p: { e: number; n: number; yaw: number }, f: number) => (apronAt?.(p.e, p.n) !== undefined ? besideRoad(one, 'x', f, river === l ? BAY_HEAD : -BAY_HEAD)! : p);
+      add('column', atHead(river, s / len), towardRoad);
       if (s + 15 < len - 4) {
         const b = besideRoad(one, 'x', (s + 15) / len, river === l ? 3.8 : -3.8)!;
-        add('bin', b, towardRoad);
+        add('bin', atHead(b, (s + 15) / len), towardRoad);
       }
     }
   }
@@ -318,13 +348,9 @@ export function planStreet(roads: readonly RoadLine[], ground: (e: number, n: nu
 
   // The Embankments' parking: nose to the river where the quay is wide enough; the Boat Float's south side.
   const mix = parkedMix(cars);
-  const bayRoads: [string, number, number][] = [
-    ['South Embankment', 0, 1],
-    ['North Embankment', 0, 1],
-  ];
-  for (const [name, f0, f1] of bayRoads) {
+  for (const name of BAY_ROADS) {
     for (const r of named(name)) {
-      for (const b of riverBays(r, f0, f1, 2.7, 4.2, ground)) {
+      for (const b of riverBays(r, 0, 1, BAY.pitch, BAY.depth, ground)) {
         // Gull Britannia: seven bays in ten taken; the lower preset spares three in seven of those (four in ten taken).
         if (!clearOfMissions(b.e, b.n, 3) || rng.next() < 0.3) continue;
         park({ id: pickWeighted(rng, mix), e: b.e, n: b.n, yaw: b.yaw, spare: 0.43 });

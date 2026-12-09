@@ -48,6 +48,7 @@ import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on 
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import type { ClearArea } from './period/crowd'; // Gull Britannia (agent townsfolk)
+import { BAY_ROADS, embankmentBays } from './period/street'; // Gull Britannia: the Embankments' parking aprons
 import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
@@ -236,6 +237,13 @@ export class DartScene {
       if (t) input = { ...base, town: { ...t, values: this.roadNet.carve(t.values) } };
     }
     this.input = input;
+    // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
+    // (src/render/roads.ts, `setAprons`).
+    if (this.roadNet && input.roads) {
+      const net = this.roadNet;
+      const houses = input.features?.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r);
+      net.setAprons(embankmentBays(input.roads.roads, (e, n) => Math.max(this.groundAt(e, n), net.surfaceAt(e, n) ?? -Infinity), houses), new Set(BAY_ROADS));
+    }
     this.fixed.name = 'dart-fixed';
     this.floating.name = 'dart-floating';
     this.features = input.features;
@@ -301,6 +309,7 @@ export class DartScene {
         groundAt: (e, n) => this.groundAt(e, n),
         // On a fixed jetty people walk on its deck, not on the bed under it.
         surfaceAt: (e, n) => deckAt(e, n) ?? net.surfaceAt(e, n),
+        apronAt: (e, n) => net.apronAt(e, n), // Gull Britannia: the Embankments' parking aprons
         standing: f ? standingSpots(f) : [],
         queues: f ? ferryQueues(f) : [],
         // Gull Britannia (agent townsfolk): the deckchairs and the rest of the dressing; the floating pontoons' decks.
@@ -1111,7 +1120,7 @@ export class DartScene {
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
       this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
-      this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => this.groundAt(e, n), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
+      this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), low: this.input.detail === 'low' });
       this.fixed.add(this.dressing.group, this.dressing.solid);
     }
     // Noss: the lettering on the Philip & Son hall's river gable (src/render/noss.ts); named boats at their berths.
