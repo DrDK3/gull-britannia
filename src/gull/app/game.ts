@@ -327,6 +327,8 @@ export class GullGame {
   private printLeft = 0;
   /** Not before this (ms, performance clock): the next print is taken (the gate's picture and the sheet come first). */
   private printNotBefore = 0;
+  /** Tests: the print on screen stays up, whatever else comes (the layout suite stages it beside everything). */
+  printHold = false;
   /** A print is due on screen and was not taken at the gate: take it now, whatever it costs. */
   private printNow = false;
   /**
@@ -1715,18 +1717,23 @@ export class GullGame {
    * then). It never stops the game or takes the camera.
    */
   private stepPrint(dt: number): void {
+    if (this.printHold) return;
     // On a short screen (640×360) the left column reaches the radio and the prompt at the foot: a print waits for them
     // to clear, and gives way to a new one (it is in the file all the same).
     const footBusy = typeof window !== 'undefined' && window.innerHeight < 520 && (!!this.st.msg.radio || !!this.st.msg.prompt);
+    // Not over an alert (any rung of the ladder), a banner or stamp, or anyone noticing the gull: a print that is up
+    // when one of them comes gives way to it.
+    const h = this.st.hud;
+    const busy = footBusy || !!this.st.msg.stamp || h.noticers.length > 0 || h.alert.level > 0;
     if (this.st.print) {
       this.printLeft -= dt;
-      if (this.printLeft <= 0 || footBusy) this.publish({ print: undefined });
+      if (this.printLeft <= 0 || busy) this.publish({ print: undefined });
       return;
     }
     const next = this.showQueue[0];
     const m = this.mission;
     if (!next || !m) return;
-    if (this.st.msg.stamp || this.st.hud.noticers.length || m.inLessons() || footBusy) return;
+    if (busy || m.inLessons()) return;
     const taken = this.st.prints.find((q) => q.id === next.id);
     if (!taken) {
       if (this.developing?.p.id !== next.id && !this.toTake.some((q) => q.id === next.id)) this.toTake.unshift(next);

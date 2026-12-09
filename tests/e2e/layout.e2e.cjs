@@ -60,11 +60,12 @@ function stage() {
     g.publishHud(m);
     if (g.state.hud.wind?.gustIn !== undefined) break;
   }
-  // One of the file's photographs, with its caption and its subject's line (in play it waits for a quiet moment; staged
-  // here with everything else, the worst case). The picture as taken at the gate, if it was.
+  // One of the file's photographs, with its caption and its subject's line. In play it waits for a quiet moment and
+  // gives way to an alert or a noticer; staged here with everything else (held up), the worst case for its box. The
+  // picture as taken at the gate, if it was.
   const p = g.photographer.cast[0];
   const taken = g.state.prints.find((q) => q.id === p.id);
-  g.printLeft = 1e9;
+  g.printHold = true;
   g.publish({ print: { id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url: taken?.url } });
   return true;
 }
@@ -202,7 +203,8 @@ function measure() {
       const g = window.__gull.game;
       g.frozen = false;
       g.messages.hold = false;
-      g.printLeft = 0;
+      g.printHold = false;
+      g.publish({ print: undefined });
       g.toTitle();
     });
   }
