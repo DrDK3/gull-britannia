@@ -32,8 +32,12 @@
   <body>
     <!-- Shown until the game's own loading screen takes over; styles are inline so it appears with the first bytes. -->
     <style>
+      /* Gull Britannia: the game's typewriter (Courier Prime, OFL; src/gull/ui/gull.css names the same two files), asked
+         for with the first bytes so that the face does not change when the game's own loading card takes over. */
+      @font-face{font-family:'Courier Prime';font-style:normal;font-weight:400;font-display:swap;src:url('./src/gull/ui/fonts/courier-prime-latin-400.woff2') format('woff2')}
+      @font-face{font-family:'Courier Prime';font-style:normal;font-weight:700;font-display:swap;src:url('./src/gull/ui/fonts/courier-prime-latin-700.woff2') format('woff2')}
       html,body{margin:0;height:100%;background:#0d1216}
-      .boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a3b47,#0b1014 75%);font-family:'Courier New',Courier,monospace}
+      .boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a3b47,#0b1014 75%);font-family:'Courier Prime','Courier New',Courier,monospace}
       .boot-card{background:#efe8d6;color:#1d1c19;padding:28px 32px;width:min(520px,calc(100% - 32px));box-sizing:border-box;border:1px solid #c9bea3}
       .boot-stamp{display:inline-block;color:#a3261b;border:2px solid #a3261b;padding:2px 8px;font-weight:bold;text-transform:uppercase;letter-spacing:.1em;transform:rotate(-2deg);font-size:14px}
       .boot h1{font-size:35px;line-height:1.1;margin:8px 0 12px;letter-spacing:.04em}
