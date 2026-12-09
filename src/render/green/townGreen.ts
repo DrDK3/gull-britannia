@@ -262,14 +262,15 @@ function speckleCompile(this: THREE.Material, shader: THREE.WebGLProgramParamete
         float top = step(0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)));
         vec3 farBed = mix(diffuseColor.rgb, vec3(0.035, 0.07, 0.025) * (0.7 + 0.6 * bf), top * step(bf, 0.32));
         // Gull Britannia (agent closeup): close to, the bedding as plants, not squares of paint: a round bloom in
-        // each 7 cm cell (off its centre, its own size and shade, a darker eye) among leaves in light and shade.
+        // nearly every 7 cm cell, close set as bedding is (off its centre, its own size and shade, a darker eye),
+        // among leaves in light and shade.
         // It gives way to the speckle once a cell is under about a pixel, so it does not shimmer.
         vec2 bp = vHg.xz * 14.0;
         vec2 bc = floor(bp);
         float bh = hHash(vec3(bc.x, 3.0, bc.y));
         vec2 bo = (vec2(bh, fract(bh * 7.13)) - 0.5) * 0.4;
         float br = length(fract(bp) - 0.5 - bo) / (0.75 + 0.5 * fract(bh * 3.7));
-        float bloom = (1.0 - smoothstep(0.2, 0.3, br)) * step(0.18, bh);
+        float bloom = (1.0 - smoothstep(0.3, 0.4, br)) * step(0.06, bh);
         float eye = 1.0 - smoothstep(0.04, 0.08, br);
         vec3 leaf = vec3(0.04, 0.09, 0.03) * (0.6 + 0.8 * hNoise(vHg * 9.0));
         vec3 flower = diffuseColor.rgb * (0.8 + 0.35 * fract(bh * 11.3)) * (1.0 - 0.45 * eye);

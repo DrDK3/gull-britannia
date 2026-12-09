@@ -400,19 +400,17 @@ const VIEW_LOWER: Ring[] = [
   [-0.0459, 0.0035, 0.0012, 0, -0.0011, 0.005],
   [-0.0505, 0.002, 0.001, 0, -0.0021, 0.0027],
 ];
-const CULMEN = 0xd49b1c;
 
 /** The bill as the gull itself sees it, along −z from the origin at its base. One small mesh. */
 export function buildViewBill(): THREE.BufferGeometry {
   const def = new RigDef<'bill'>([{ name: 'bill', at: [0, 0, 0] }]);
   const b = new RigBuilder(def);
   b.add(tube('z', VIEW_UPPER, { seg: 16, smooth: 2 }), PAL.bill, 'bill', {
-    paint: (x, y, z, nx, ny) => {
+    // No darker culmen: painted per vertex down the ridge it showed as a zigzag from the gull's own eye.
+    paint: (_x, y, z, nx) => {
       if (z < -0.0475) return PAL.billPale;
       // The nostril: a dark slit low on each side, a third of the way along.
       if (z < -0.011 && z > -0.0215 && y > 0.0022 && y < 0.0042 && Math.abs(nx) > 0.55) return PAL.nostril;
-      // The culmen: a darker ridge down the middle of the top.
-      if (ny > 0.9 && Math.abs(x) < 0.0016) return CULMEN;
       return undefined;
     },
   });
