@@ -1,0 +1,111 @@
+[
+ {
+  "early": "r01_loading"
+ },
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, lesson: g.coach?.lessonId?.(), prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast'), place: g.state.hud?.place?.name, gull: g.mission ? [Math.round(g.mission.gull.pos.e), Math.round(g.mission.gull.pos.n), Math.round(g.mission.gull.pos.h), g.mission.gull.mode] : null }; },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n air(e, n, dh, te, tn, pitch) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return S.hud(); },\n roof(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.cellTop(e, n) + 0.35; m.gull.spawn({ e, n, h }, yaw, -0.3); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n swim(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel }, yaw, 0); m.gull.setMode(2); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n // In the air short of a point, looking at it.\n near(p, back, dh, side) { const m = g.mission; const gp = m.gull.pos; let dx = gp.e - p.e, dn = gp.n - p.n; const L = Math.hypot(dx, dn) || 1; dx /= L; dn /= L; const e = p.e + dx * back - dn * (side || 0), n = p.n + dn * back + dx * (side || 0); return S.air(e, n, dh, p.e, p.n, -0.35); },\n}; 'ok'",
+  "wait": 4000,
+  "shot": "r02_title"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"File 1\") && !x.disabled); if (!b) return 'no button ' + \"File 1\"; b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 4000,
+  "shot": "r03_briefing_m1"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Begin operation\") && !x.disabled); if (!b) return 'no button ' + \"Begin operation\"; b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 1000
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 9000,
+  "shot": "r04_ready_m1"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Keyboard only\") && !x.disabled); if (!b) return 'no button ' + \"Keyboard only\"; b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 15000,
+  "shot": "r05_first_second"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "down": "Space"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() === 'steer'\", 6)"
+ },
+ {
+  "eval": "S.run(60); 1"
+ },
+ {
+  "up": "Space"
+ },
+ {
+  "eval": "S.g.frozen = false; S.hud()",
+  "wait": 12000,
+  "shot": "r06_lesson_steer"
+ },
+ {
+  "eval": "S.g.frozen = true; 1",
+  "down": "ArrowLeft"
+ },
+ {
+  "eval": "S.run(50); 1",
+  "up": "ArrowLeft"
+ },
+ {
+  "down": "ArrowRight"
+ },
+ {
+  "eval": "S.run(50); 1",
+  "up": "ArrowRight"
+ },
+ {
+  "eval": "S.until(\"g.coach.lessonId() !== 'steer'\", 8)"
+ },
+ {
+  "eval": "S.hud()"
+ },
+ {
+  "eval": "S.until(\"Math.hypot(m.gull.pos.e - m.stationPerch.pos.e, m.gull.pos.n - m.stationPerch.pos.n) < 40\", 25)"
+ },
+ {
+  "eval": "S.g.frozen = false; S.hud()",
+  "wait": 12000,
+  "shot": "r07_lesson_approach"
+ },
+ {
+  "eval": "S.g.frozen = true; 1",
+  "down": "KeyR"
+ },
+ {
+  "eval": "S.until(\"!m.inLessons() || m.gull.mode === 0\", 12)"
+ },
+ {
+  "eval": "S.run(60); 1",
+  "up": "KeyR"
+ },
+ {
+  "eval": "S.g.frozen = false; S.hud()",
+  "wait": 12000,
+  "shot": "r08_landed"
+ },
+ {
+  "eval": "S.g.frozen = true; 1",
+  "down": "KeyT"
+ },
+ {
+  "eval": "S.run(90); S.g.frozen = false; S.hud()",
+  "wait": 12000,
+  "shot": "r09_scout"
+ },
+ {
+  "up": "KeyT"
+ },
+ {
+  "eval": "S.g.frozen = true; S.run(600); S.g.frozen = false; S.hud()",
+  "wait": 12000,
+  "shot": "r10_after_ten_seconds"
+ }
+]
