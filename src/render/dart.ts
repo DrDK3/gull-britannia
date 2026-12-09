@@ -1132,6 +1132,19 @@ export class DartScene {
     this.street?.setCleared(areas);
   }
 
+  /**
+   * Gull Britannia (agent parade2): turn out an operation's occasion (src/render/period/crowd.ts planOccasion: File 2's
+   * crowd behind the rope), or send it home with undefined; `stirred` when it has gone wrong.
+   */
+  setOccasion(id: string | undefined, stirred = false): void {
+    this.street?.setOccasion(id, stirred);
+  }
+
+  /** Gull Britannia (agent parade2): where the occasion's people stand now (for tests). */
+  get occasionPeople(): [number, number][] {
+    return this.street?.occasionNow() ?? [];
+  }
+
   /** Gull Britannia (agent townsfolk): the street's people, vehicles and furniture by number (for tests and tools). */
   get streetCounts(): StreetLife['counts'] | undefined {
     return this.street?.counts;

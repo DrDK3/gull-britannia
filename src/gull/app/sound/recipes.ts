@@ -169,6 +169,11 @@ export const RECIPES: Record<string, Recipe> = {
   // ---- people
   huh: { group: 'people', note: 'A man taking notice: "Huh?"', len: 0.32, layers: [tone('sawtooth', [[0, 150], [0.3, 230]], 0.02, 0.28, 0.45, { filter: bp(900, 3) })] },
   whistle: { group: 'people', note: 'A sentry’s pea whistle.', len: 0.67, ref: 30, caption: 'Whistle', layers: [tone('sine', 2600, 0.01, 0.6, 0.22, { vib: { hz: 26, depth: 180 } })] },
+  // File 2's band (agent parade2): at the break the cornets split on a sour note and stop, and the bass drum goes on alone
+  // for two bars (the music's own drum, audio.ts bandFalter); then the bandmaster's two taps on his stand and the band
+  // picks it up again.
+  band_falter: { group: 'mission', note: 'The band at the break: a cornet cracks on a sour note and gives up.', len: 1.0, ref: 40, caption: 'The band stops, a drum plays on', layers: [...brass([74, 75], 0, 0.02, 0.18, 0.35, 0.07, 2400), tone('sawtooth', [[0, midi(73)], [0.55, midi(66)]], 0.01, 0.5, 0.05, { at: 0.3, filter: lp(1800, 1) })] },
+  band_resume: { group: 'mission', note: 'The bandmaster’s baton on his stand, twice: from letter B.', len: 0.5, ref: 30, caption: 'The band starts again', layers: [0, 0.27].flatMap((at) => [tone('triangle', 1900, 0.001, 0.05, 0.08, { at }), hiss(0.001, 0.03, 0.1, bp(3000, 2), { at })]) },
   whistle_far: { group: 'file3', note: 'A searcher’s whistle, across the mud.', len: 0.5, ref: 60, layers: [tone('sine', 2450, 0.02, 0.22, 0.09, { vib: { hz: 24, depth: 150 } }), tone('sine', 2450, 0.02, 0.18, 0.08, { at: 0.28, vib: { hz: 24, depth: 150 } })] },
   throw: { group: 'people', note: 'Something thrown.', len: 0.4, layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
   tea: { group: 'people', note: 'A cup and saucer, and tea.', len: 0.3, layers: [tone('sine', 2100, 0.002, 0.15, 0.22), hiss(0.01, 0.25, 0.26, bp(1600), { at: 0.03 })] },

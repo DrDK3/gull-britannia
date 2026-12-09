@@ -50,11 +50,7 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
   const log: string[] = [];
   const note = (s: string) => log.push(`${p.t.toFixed(1)}s ${s}`);
 
-  // Scout from the church eaves, then to the roost.
-  for (let i = 0; i < 20 * 60 && g.pos.e < -386.4; i++) {
-    p.look(Math.PI / 2, -0.1);
-    p.step({ forward: true });
-  }
+  // Scout from the station roof (handoff: (parade2): the file starts there now, the stand in view), then to the roost.
   for (let i = 0; i < 8 * 60 && !m.voronova.tagged; i++) {
     p.lookAt(m.voronova.headPosition());
     p.step({ scout: true });

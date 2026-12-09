@@ -158,12 +158,14 @@ function approach(p: CovePilot, to: () => V3, done: () => boolean, seconds: numb
  * east under the canopy's edge, releasing when the drop marker sits on the samovar; away east and round while she
  * carries it off; in along the front to the lectern once she is off the stand; and away to the Dorothy May.
  */
-export function teaRun(world: World, seed = 11): TeaFlight {
+export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   const m = new Mission2(world, seed).init();
   const n = new Narrator(m).attach();
   m.start();
   const p = new CovePilot(m as never);
   const g = p.g;
+  // handoff: (parade2) the file starts on the station roof now, close to the stand: the pilot may watch a while first.
+  if (wait) p.hold(wait);
   p.takeOff();
   const home = m.samovar.pos;
   const aim = v3(home.e, home.n, home.h + SAMOVAR.top);
@@ -214,7 +216,8 @@ describe('the samovar, flown with the player’s inputs only', () => {
     ['the real town', realTown],
   ] as const) {
     it(`on ${name}: a low run in under the canopy, the samovar hit, the Order taken while she is off with it; Fresh Tea`, () => {
-      const { p, m, n } = teaRun(world());
+      // (parade2) Six seconds on the station roof first: the delivery then meets the sentries as it did from St Saviour’s.
+      const { p, m, n } = teaRun(world(), 11, 6);
       const story = p.log.join('\n');
       expect(m.stats.teaHits, story).toBe(1);
       expect(m.orderTakenDuring, story).toBe('samovar');

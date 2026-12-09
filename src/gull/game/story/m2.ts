@@ -65,9 +65,9 @@ export const M2_STORY: FileStory = {
   radio: [
     {
       id: 'm2.start',
-      when: 'The player takes control on St Saviour’s roof.',
+      when: 'The player takes control on the station roof, at the north end of the Embankment.',
       lines: [
-        say('mother', 'Bomber lead, Mother. Today you are the weather. The stand is east of you, on the Embankment. They’ve been on parade since 10.55.'),
+        say('mother', 'Bomber lead, Mother. Today you are the weather. That is the stand, south of you. They’ve been on parade since 10.55.'),
         say('mother', 'Scout it first. A mooring pile in the river behind the stand has a clear view of the lectern.'),
       ],
     },
@@ -344,6 +344,20 @@ export const M2_STORY: FileStory = {
       suspicious: ['No. Not you. Not today. I have a MOP.', 'I am not on duty. I do not see you. Go away.', 'You are going to do it to them. Aren’t you.'],
       alarmed: ['Ha! HA! Now they see! Now they ALL see!', 'It was not only me! Lieutenant! It was not only me!', 'The whole parade! And they gave ME latrines!'],
       afterwards: ['Somebody else’s report. Good.', 'I almost miss the table.', 'Dear Mama. Today was better. I cannot say why.'],
+    },
+    {
+      // The companies lining the road and the band (m2.ts RANKS): on parade since 10.55, standing fast. `alarmed` when
+      // a drop finds one of them; `bandStops` and `bandAgain` are the bandmaster's, at the break and two bars later.
+      who: 'garrison',
+      role: 'npc',
+      calm: ['Ten fifty-five, they said. It is now tea time.', 'Left foot asleep. Right foot on duty.', 'If I faint, write that it was the Marshal’s fault.'],
+      suspicious: ['There is a gull looking at me. I am not looking back.', 'Is that gull allowed here? Nobody told me.', 'Do not look up. Looking up is how it starts.'],
+      alarmed: ['Stand fast. I am standing fast. It is warm.', 'Nobody saw that. Correct?', 'On my cap. Seven hours, and now my cap.'],
+      afterwards: ['We stood fast. Write that we stood fast.', 'The section ran. We did not run. Promotion, surely.', 'Tea now? It must be tea now.'],
+      extra: {
+        bandStops: ['Play ON. Play on, I said.'],
+        bandAgain: ['From letter B. And smile.'],
+      },
     },
   ],
 

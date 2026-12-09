@@ -9,7 +9,7 @@ import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './pe
 import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { inAreas, nearBusy, planCrowd, type ClearArea, type CrowdProp } from './period/crowd';
+import { DO, inAreas, nearBusy, planCrowd, planOccasion, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
@@ -173,6 +173,13 @@ interface Still {
   /** 0…1: the share of daylight below which they have gone home. */
   home: number;
   cleared: boolean;
+  /**
+   * Gull Britannia (agent parade2): the operation whose occasion this person turned out for ('m2'): drawn only while
+   * it is played, never cleared by it; `stir` is how they move when it goes wrong (an act, or undefined to stay put).
+   */
+  occasion?: string;
+  stir?: number;
+  act0?: number;
 }
 
 /** Nobody stands on bare ground lower than this (m ODN, src/render/dart.ts WALK_DRY_ODN): the river's edge at springs. */
@@ -240,6 +247,11 @@ export class StreetLife {
   private readonly propsGroup = new THREE.Group();
   private propsMaterial?: THREE.Material;
   private cleared: readonly ClearArea[] = [];
+  /** Gull Britannia (agent parade2): the occasion turned out for now (its people drawn), and whether it has gone wrong. */
+  private occasion?: string;
+  private stirred = false;
+  /** How many people the occasions have, for the tests. */
+  occasionCount = 0;
   private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
@@ -537,6 +549,25 @@ export class StreetLife {
     // A thing held is drawn at its holder's stature.
     for (const p of crowd.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1, group: group + p.group });
     this.counts0.scenes = crowd.scenes;
+    // Gull Britannia (agent parade2): File 2's occasion (src/render/period/crowd.ts OCCASION_M2), on its own seed so
+    // that the town's crowd stays as it was; in the town that has the South Embankment only.
+    if (o.roads.roads.some((r) => r.n === 'South Embankment')) {
+      const orng = createRng((o.seed ?? 4242) + 1967);
+      const g0 = 1_000_000;
+      const occ = planOccasion({ standAt: this.standAt(parked, placed.benches, true) }, orng, g0);
+      for (const x of occ.people) {
+        // The lower preset: two in three of them.
+        if (low && orng.next() < 0.33) continue;
+        const seed0 = orng.next();
+        const seed = x.child ? 0.71 + seed0 * 0.28 : seed0;
+        const scale = x.child ? childScale(orng.next()) : statureScale(orng.next());
+        const stir = x.act === DO.idle && orng.next() < 0.45 ? DO.chat : undefined;
+        this.still.push({ e: x.e, n: x.n, y: x.y, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, orng), phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: x.group, home: 0, cleared: false, occasion: 'm2', stir, act0: x.act });
+        holders.set(at(x.group, x.e, x.n), scale);
+      }
+      for (const p of occ.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1 });
+      this.occasionCount = this.still.filter((s) => s.occasion).length;
+    }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
     if (benches.length) {
@@ -565,7 +596,7 @@ export class StreetLife {
    * Gull Britannia (agent townsfolk): where a person of the crowd can stand at (e, n) with `room` m clear: the height
    * of the pavement, quay or deck, or undefined (see CrowdInput.standAt).
    */
-  private standAt(parked: readonly Placement<VehicleId>[], benches: readonly { e: number; n: number }[]): (e: number, n: number, room: number) => number | undefined {
+  private standAt(parked: readonly Placement<VehicleId>[], benches: readonly { e: number; n: number }[], nearWalls = false): (e: number, n: number, room: number) => number | undefined {
     const o = this.o;
     const rooms = new Map<number, (e: number, n: number, yaw: number) => boolean>();
     const clearOf = (rings: readonly (readonly (readonly [number, number])[])[], room: number) => {
@@ -627,7 +658,8 @@ export class StreetLife {
       const surface = o.surfaceAt?.(e, n);
       if (surface !== undefined) return surface;
       // Bare ground: only well clear of walls, where the drawn ground and the terrain agree, and above the tide.
-      if (o.buildings && !clearOf(o.buildings, 4)(e, n, 0)) return undefined;
+      // (parade2) An occasion's crowd stands on its pavement against the fronts, as people do.
+      if (!nearWalls && o.buildings && !clearOf(o.buildings, 4)(e, n, 0)) return undefined;
       const g = o.groundAt(e, n);
       return g >= DRY_ODN ? g : undefined;
     };
@@ -643,7 +675,7 @@ export class StreetLife {
       this.propsGroup.name = 'crowd-things';
       this.fixed.add(this.propsGroup);
     }
-    const clearedGroups = new Set(this.still.filter((s) => s.cleared).map((s) => s.group));
+    const clearedGroups = new Set(this.still.filter((s) => s.cleared || (s.occasion !== undefined && s.occasion !== this.occasion)).map((s) => s.group));
     const geo = crowdPropsGeometry(this.crowdProps.filter((p) => !clearedGroups.has(p.group)), this.o.detail === 'low');
     if (!geo) return;
     this.propsMaterial ??= paintMaterial({ roughness: 0.75 });
@@ -660,11 +692,32 @@ export class StreetLife {
    */
   setCleared(areas: readonly ClearArea[]): void {
     this.cleared = areas;
-    for (const s of this.still) s.cleared = inAreas(areas, s.e, s.n, 1);
+    // (parade2) An occasion's people are its own: never cleared by its ground.
+    for (const s of this.still) s.cleared = !s.occasion && inAreas(areas, s.e, s.n, 1);
     // A group goes together: if one of a group is cleared, all of it is.
     const groups = new Set(this.still.filter((s) => s.cleared).map((s) => s.group));
     for (const s of this.still) s.cleared = groups.has(s.group);
     this.buildProps();
+  }
+
+  /**
+   * Gull Britannia (agent parade2): turn out (or send home) an operation's occasion (src/render/period/crowd.ts
+   * planOccasion): its people are drawn only while `id` is played. `stirred`: it has gone wrong, and some of them turn to
+   * each other (not under "reduce motion", where everyone holds still).
+   */
+  setOccasion(id: string | undefined, stirred = false): void {
+    const stir = stirred && !flagMotionReduced();
+    if (id === this.occasion && stir === this.stirred) return;
+    const changed = id !== this.occasion;
+    this.occasion = id;
+    this.stirred = stir;
+    for (const s of this.still) if (s.occasion && s.stir !== undefined) s.person.act = stir ? s.stir : s.act0!;
+    if (changed) this.buildProps();
+  }
+
+  /** (parade2) Where the people of the occasion turned out now stand (e, n), for the tests. */
+  occasionNow(): [number, number][] {
+    return this.still.filter((s) => s.occasion && s.occasion === this.occasion).map((s) => [s.e, s.n]);
   }
 
   /** Where everyone in the street is now (e, n): the walkers and the people standing, sitting and waiting (not cleared). */
@@ -673,7 +726,7 @@ export class StreetLife {
       const p = this.at(w);
       return [p.e, p.n];
     });
-    for (const s of this.still) if (!s.cleared) out.push([s.e, s.n]);
+    for (const s of this.still) if (!s.cleared && (!s.occasion || s.occasion === this.occasion)) out.push([s.e, s.n]);
     return out;
   }
 
@@ -733,7 +786,7 @@ export class StreetLife {
     });
     const home = 1 - day;
     for (const x of this.still) {
-      if (x.cleared || x.home < home) continue;
+      if (x.cleared || x.home < home || (x.occasion !== undefined && x.occasion !== this.occasion)) continue;
       const d2 = (x.e - cam.x) ** 2 + (-x.n - cam.z) ** 2;
       // People on a floating pontoon ride with the tide: their deck is above the water, the group's frame is ODN.
       this.people.push(x.person, x.e, x.floating ? x.y + this.waterLevel : x.y, -x.n, x.facing, d2);
@@ -795,7 +848,7 @@ export class StreetLife {
   }
 
   get counts(): { cars: number; parked: number; walkers: number; standing: number; activities: Record<string, number>; scenes: Record<string, number>; furniture: number; buses: number; drawn: { near: number; far: number } } {
-    return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.still.filter((s) => !s.cleared).length, activities: this.counts0.activities, scenes: this.counts0.scenes, furniture: this.counts0.furniture, buses: this.counts0.buses, drawn: this.people.drawn };
+    return { cars: this.cars.length, parked: this.parkedCount, walkers: this.walkers.length, standing: this.still.filter((s) => !s.cleared && (!s.occasion || s.occasion === this.occasion)).length, activities: this.counts0.activities, scenes: this.counts0.scenes, furniture: this.counts0.furniture, buses: this.counts0.buses, drawn: this.people.drawn };
   }
 }
 

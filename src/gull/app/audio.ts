@@ -39,6 +39,9 @@ interface ActiveBed {
   pan: number;
 }
 
+/** The band's instruments in the bed (score.ts): the brass and the drums, not the Radiophonic workshop next door. */
+const BAND_INSTS = new Set<Note['inst']>(['tuba', 'cornet', 'horn', 'brush', 'snare', 'drum']);
+
 export class GameAudio {
   private ctx?: AudioContext;
   private synth?: Synth;
@@ -64,6 +67,9 @@ export class GameAudio {
   private timer?: ReturnType<typeof setInterval>;
   private pausedNow = false;
   private captioned = new Map<string, number>();
+  /** File 2's band (setMusicSource): how near it is, and the beats [from, to) of a falter. */
+  private bandNear: number | undefined;
+  private falter: [number, number] = [-1, -1];
   /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
   listener: V3 = { e: 0, n: 0, h: 0 };
   listenerYaw = 0;
@@ -134,6 +140,7 @@ export class GameAudio {
     const ctx = this.ctx;
     const r = RECIPES[name];
     if (!ctx || !r || ctx.state !== 'running' || this.pausedNow) return;
+    if (name === 'band_falter') this.bandFalter();
     let g = dB(gainDb);
     let pan = 0;
     if (at) {
@@ -295,6 +302,28 @@ export class GameAudio {
   }
 
   /**
+   * Gull Britannia (agent parade2): the file's music has a place in the scene (File 2's band, Mission.musicSource).
+   * `near` is how close the listener is to it, 0 (far: the brass at less than half) to 1 (beside it); undefined, the
+   * music is everywhere as before. With a band, a bass drum keeps the beat on one and three.
+   */
+  setMusicSource(near: number | undefined): void {
+    this.bandNear = near === undefined ? undefined : Math.max(0, Math.min(1, near));
+  }
+
+  /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
+  private bandFalter(): void {
+    const from = Math.ceil(this.beat / 4) * 4;
+    this.falter = [from, from + 8];
+  }
+
+  /** A note of the bed as the band plays it now: louder near the band, silent in a falter but for the drum. */
+  private asBand(n: Note, beat: number): Note | undefined {
+    if (this.bandNear === undefined || !BAND_INSTS.has(n.inst)) return n;
+    if (beat >= this.falter[0] && beat < this.falter[1] && n.inst !== 'drum') return undefined;
+    return { ...n, vel: n.vel * (0.42 + 0.58 * this.bandNear) };
+  }
+
+  /**
    * The end of an operation: a sting, then the review's music. After the last file, a silence first (the river,
    * the ferry gone), then the epilogue.
    */
@@ -362,9 +391,12 @@ export class GameAudio {
         const key = `${this.track}:${bar}:${tension}`;
         if (this.barCache?.key !== key) this.barCache = { key, notes: barNotes(this.track, bar, tension) };
         const b = this.beat % 4;
-        for (const n of this.barCache.notes) {
-          if (n.beat < b || n.beat >= b + 1) continue;
-          this.synth!.play(noteRecipe(n, spb), this.musicBus!, this.nextBeat + (n.beat - b) * spb);
+        // A band in the scene keeps time on a bass drum (and it is the drum that carries on when the band stops).
+        const notes = file && this.bandNear !== undefined && b % 2 === 0 ? [...this.barCache.notes, { beat: b, inst: 'drum' as const, midi: 0, dur: 0.5, vel: 0.3 }] : this.barCache.notes;
+        for (const n0 of notes) {
+          if (n0.beat < b || n0.beat >= b + 1) continue;
+          const n = file ? this.asBand(n0, this.beat) : n0;
+          if (n) this.synth!.play(noteRecipe(n, spb), this.musicBus!, this.nextBeat + (n.beat - b) * spb);
         }
       }
       this.nextBeat += spb;
