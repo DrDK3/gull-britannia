@@ -1,6 +1,6 @@
 # parade2: File 2's parade made an occasion (fresh-eyes review R-10)
 
-Branch `agent/parade2`, from `lead/townsfolk2` at 47a7e31, with `origin/main` merged (b4f3528).
+Branch `agent/parade2`, from `lead/townsfolk2` at 47a7e31, with `origin/main` merged (b996d93: the 1967 roads round and its rebake).
 
 R-10 said File 2 "looks like a rehearsal": twelve men on an empty road. It now has 41 men of the garrison, a band you
 can see and hear, about 380 of the town behind a rope, red banners and bunting along the route, two flags by the stand,
@@ -144,7 +144,8 @@ All under 140 characters, no key letters, no exclamation marks.
 
 ## How it was verified
 
-- `npm run typecheck`, `npm run lint`: exit 0. `npm test`: exit 0, 86 files, 795 tests (after merging `origin/main`).
+- `npm run typecheck`, `npm run lint`: exit 0. `npm test`: exit 0, 86 files, 796 tests, after merging b996d93 (the
+  pilots' figures in the table above were read before that merge; every pilot test still passes after it).
 - New tests: `tests/gull/occasion.test.ts` (6: count, fullest place, keep-outs, children at the front and garrison
   among them, stirring and reduced motion, seeded), `tests/gull/m2occasion.test.ts` (6: forty-one men off the road
   and perches, worthies seated, a hit on the ranks breaks nothing, the band falters and resumes, the column's stream
@@ -160,6 +161,14 @@ All under 140 characters, no key letters, no exclamation marks.
   bands: the town side stands on the pavement by the fronts, the river side on the promenade.
 - Not seen in a picture: the crowd stirring at the break (it is in a unit test), and the music, which I could only
   test as code (the falter is scheduled from the next bar line; nobody has listened to it).
+
+## Nothing of it is baked
+
+- The occasion's people are drawn by the town's own `townspeople` PeopleDraw and their things go in `crowd-things`,
+  both already left out of the collision bake by `notSolid()`. No new mesh in the Dart scene's fixed group, so no
+  change to `SKIP`; `townsfolk.test.ts`'s mesh-list test passes.
+- The flags, banners, bunting, rope, carpet, fringe and chairs (`paradeDressing.ts`), the band, the companies and the
+  worthies are all in the mission's own view (`missionView.ts`), which is never baked. Nothing under `public/geo/`.
 
 ## Handoffs (changes outside my files, each marked `handoff: (parade2)`)
 
