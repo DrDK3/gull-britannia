@@ -658,6 +658,8 @@ export class DartScene {
     const w = new THREE.Vector3();
     const DEG = Math.PI / 180;
     const kit = new Kit();
+    // Gull Britannia (agent landmarks2): drawing-only detail (finials, vanes) in its own mesh, which the bake leaves out.
+    kit.fine = new Kit();
     // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
     const roofscape = new Roofscape(this.input.detail === 'low');
     this.roofscape = roofscape;
@@ -1044,6 +1046,7 @@ export class DartScene {
       this.fixed.add(mesh);
     }
     if (kit.pos.length) this.fixed.add(kit.mesh('landmark-details'));
+    if (kit.fine.pos.length) this.fixed.add(kit.fine.mesh('landmark-fine')); // Gull Britannia (agent landmarks2)
     this.fixed.add(roofscape.group());
     // The Royal Dart Yacht Club as itself, with its terrace and sea wall; its ensign flies from the flagstaff's gaff
     // and its burgee at the masthead.

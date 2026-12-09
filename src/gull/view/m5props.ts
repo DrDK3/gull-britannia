@@ -630,12 +630,22 @@ function buildNet(g: THREE.Group): void {
 
 // ------------------------------------------------------------------ the shore
 
-/** A paddle steamer laid up: black hull, white saloon, buff funnel, paddle boxes with their vents, her name. */
+/**
+ * A paddle steamer laid up: PS Duke of Devonshire (docs/1967/afloat.md: dark hull with a pale upper strake and paddle
+ * boxes, a tall pale funnel with a dark top, a raised bridge over a deckhouse, one tall mast, boats in davits).
+ * Agent landmarks2 drew the detail a gull stands among: the paddle boxes with a dark rim, the fan of slots and a boss;
+ * the sponsons that carry the deck out to them fore and aft; a bridge across between the boxes over a small deckhouse;
+ * rails round the deck, the bridge and the saloon's roof; the saloon's windows in frames over a dark dado; two boats
+ * in davits; ventilators; a mast with a yard and stays. Her solids (src/gull/game/free.ts, m5.ts) are unchanged: the
+ * hull, the paddle boxes and the bridge within their box, the saloon and its roof where the station is, the funnel.
+ */
 function buildSteamer(g: THREE.Group, p: Prop): void {
   const m = new Mesher();
   const L = 52;
   const name = String(p.data?.['name'] ?? '');
   void name;
+  const RAIL = 0xe9e6dc;
+  const FUNNEL = 0xd9cfa8;
   // A hull with a fine bow and a rounded stern: sections lofted along her.
   const N = 26;
   const half = (t: number) => 3.6 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), t > 0.5 ? 2.4 : 3.5)), 0.5);
@@ -649,35 +659,107 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
     for (const s of [-1, 1]) {
       quad(m, C.black, [s * w0 * 0.85, -1.5, z0], [s * w1 * 0.85, -1.5, z1], [s * w1, 1.6, z1], [s * w0, 1.6, z0], [s, 0, 0]);
       m.box(C.paint, 0.06, 0.25, Math.abs(z1 - z0) + 0.05, s * ((w0 + w1) / 2 + 0.02), 1.45, (z0 + z1) / 2);
+      // The rail round her deck: a post at each section and a top rail (none where the paddle boxes and the saloon are).
+      const zm = (z0 + z1) / 2;
+      if (Math.abs(zm) > 7.2 && !(zm > 3.8 && zm < 14.2) && w0 > 0.6) {
+        m.post(RAIL, 0.035, 0.035, 1.6, 2.6, s * (w0 - 0.08), z0, 4);
+        m.rod(RAIL, 0.04, [s * (w0 - 0.08), 2.6, z0], [s * (w1 - 0.08), 2.6, z1], 4);
+      }
     }
     quad(m, C.woodPale, [-w0, 1.6, z0], [w0, 1.6, z0], [w1, 1.6, z1], [-w1, 1.6, z1], [0, 1, 0]);
   }
-  // Paddle boxes with their fan vents, the saloon aft, the funnel and a mast.
   for (const s of [-1, 1]) {
+    // The sponsons: her deck carried out to the paddle boxes, fore and aft of them, with a white edge and a rail.
+    for (const e of [-1, 1]) {
+      const zi = e * 3.3;
+      const zo = e * 7.4;
+      quad(m, C.woodPale, [s * 3.5, 1.62, zi], [s * 7.0, 1.62, zi], [s * 3.5, 1.62, zo], [s * 3.5, 1.62, zo], [0, 1, 0]);
+      quad(m, C.woodPale, [s * 3.5, 1.62, zo], [s * 7.0, 1.62, zi], [s * 3.5, 1.62, zi], [s * 3.5, 1.62, zi], [0, 1, 0]);
+      m.rod(C.paint, 0.12, [s * 7.0, 1.5, zi], [s * 3.5, 1.5, zo], 4);
+      m.rod(RAIL, 0.04, [s * 7.0, 2.6, zi], [s * 3.55, 2.6, zo], 4);
+      for (const f of [0, 0.33, 0.66]) m.post(RAIL, 0.035, 0.035, 1.6, 2.6, s * (7.0 - 3.5 * f), zi + (zo - zi) * f, 4);
+      // Her belting under the sponson, black.
+      m.rod(C.black, 0.18, [s * 6.9, 1.2, zi], [s * 3.6, 0.9, zo], 4);
+    }
+    // The paddle box: white, a dark rim round its curve, a fan of slots and a boss at the hub.
     const shape = new THREE.Shape();
     shape.absarc(0, 0.4, 3.2, 0, Math.PI, false);
     shape.lineTo(-3.2, 0.2);
     shape.lineTo(3.2, 0.2);
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 3.4, bevelEnabled: false, curveSegments: 18 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.6 : -7.0, 0, 0);
     m.add(geo, C.paint);
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 6) * Math.PI * 0.8 + Math.PI * 0.1;
-      m.rod(C.black, 0.05, [s * 7.05, 0.4 + Math.sin(a) * 0.8, -Math.cos(a) * 0.8], [s * 7.05, 0.4 + Math.sin(a) * 2.9, -Math.cos(a) * 2.9], 4);
+    const rim = new THREE.Shape();
+    rim.absarc(0, 0.4, 3.32, 0, Math.PI, false);
+    rim.absarc(0, 0.4, 2.98, Math.PI, 0, true);
+    m.add(new THREE.ExtrudeGeometry(rim, { depth: 3.6, bevelEnabled: false, curveSegments: 18 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.5 : -7.1, 0, 0), C.black);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 8) * Math.PI * 0.64 + Math.PI * 0.18;
+      m.rod(C.black, 0.07, [s * 7.06, 0.4 + Math.sin(a) * 1.0, -Math.cos(a) * 1.0], [s * 7.06, 0.4 + Math.sin(a) * 2.7, -Math.cos(a) * 2.7], 4);
+    }
+    const boss = new THREE.CircleGeometry(0.75, 14, 0, Math.PI).rotateY((s * Math.PI) / 2).translate(s * 7.08, 0.4, 0);
+    m.add(boss, C.greenDark);
+    // The name on a white band at the foot of the box (the atlas's board).
+    const x = s * 7.09;
+    const z0 = s > 0 ? 2.6 : -2.6;
+    quad(m, C.white, [x, 0.25, z0], [x, 0.25, -z0], [x, 0.8, -z0], [x, 0.8, z0], [s, 0, 0], atlas(), 'sname');
+    // A boat in davits each side, aft of the paddle box: a white boat, a varnished gunwale, two davits.
+    const bx = s * 4.25;
+    const boat = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.8, 0.6, 2.6).translate(bx, 3.1, 7.6);
+    m.add(boat, C.paint);
+    m.box(C.wood, 1.5, 0.08, 5.0, bx, 3.12, 7.6);
+    m.box(0x6a6e6c, 1.3, 0.05, 4.4, bx, 3.14, 7.6);
+    for (const dz of [5.6, 9.6]) {
+      m.rod(C.paint, 0.06, [s * 3.45, 1.6, dz], [s * 3.6, 4.0, dz], 5);
+      m.rod(C.paint, 0.06, [s * 3.6, 4.0, dz], [bx, 4.0, dz], 5);
+      m.rod(C.rope, 0.02, [bx, 4.0, dz], [bx, 3.15, dz], 3);
     }
   }
-  m.box(C.cream, 5.2, 2.2, 10, 0, 2.7, 9);
-  for (const s of [-1, 1]) for (let k = 0; k < 7; k++) m.box(C.glass, 0.04, 0.6, 0.9, s * 2.61, 2.9, 4.8 + k * 1.3);
-  m.box(C.paint, 5.6, 0.15, 10.4, 0, 3.85, 9);
-  // Her name on the paddle boxes.
+  // The bridge across between the paddle boxes, on their tops, with its rail and a canvas dodger; under it, amidships,
+  // a small deckhouse with windows and a door.
+  m.box(C.woodPale, 14.2, 0.14, 1.5, 0, 3.6, 0.2);
+  m.box(C.paint, 14.3, 0.1, 0.08, 0, 3.55, 0.95);
+  for (let k = -7; k <= 7; k += 1.4) m.post(RAIL, 0.035, 0.035, 3.67, 4.6, k, -0.5, 4);
+  m.rod(RAIL, 0.045, [-7, 4.6, -0.5], [7, 4.6, -0.5], 4);
+  m.box(0xe4dcc6, 4.4, 0.7, 0.04, 0, 4.05, -0.52);
+  m.box(C.wood, 0.5, 0.95, 0.5, 0, 4.15, 0.3);
+  m.post(C.woodDark, 0.38, 0.38, 4.3, 4.36, 0, 0.0, 10);
+  m.box(C.cream, 3.2, 1.95, 1.4, 0, 2.6, 0.2);
+  for (const s of [-1, 1]) m.box(C.glass, 0.04, 0.55, 0.8, s * 1.62, 2.95, 0.2);
+  m.box(C.glass, 0.9, 0.55, 0.04, 0.8, 2.95, -0.52);
+  m.box(C.woodDark, 0.8, 1.6, 0.04, -0.7, 2.4, 0.92);
+  // The funnel, tall and pale with a dark top, a steam pipe aft of it; ventilators either side.
+  m.post(FUNNEL, 0.75, 0.75, 1.6, 8.0, 0, -1.5, 18);
+  m.post(C.black, 0.78, 0.78, 8.0, 8.6, 0, -1.5, 18);
+  m.post(C.iron, 0.8, 0.8, 3.7, 3.85, 0, -1.5, 18);
+  m.rod(0xc9b98e, 0.09, [0, 1.6, -0.6], [0, 8.4, -0.62], 6);
   for (const s of [-1, 1]) {
-    const x = s * 7.08;
-    const z0 = s > 0 ? 2.6 : -2.6;
-    quad(m, C.white, [x, 2.0, z0], [x, 2.0, -z0], [x, 2.55, -z0], [x, 2.55, z0], [s, 0, 0], atlas(), 'sname');
+    m.post(C.paint, 0.22, 0.22, 1.6, 3.2, s * 1.7, -3.4, 8);
+    m.add(new THREE.SphereGeometry(0.4, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(s * 1.7, 3.35, -3.5), C.paint);
+    m.add(new THREE.CircleGeometry(0.3, 8).translate(s * 1.7, 3.35, -3.88).rotateY(0), C.black);
   }
-  m.post(0xc9a96e, 0.75, 0.75, 1.6, 8.0, 0, -1.5, 16);
-  m.post(C.black, 0.78, 0.78, 8.0, 8.6, 0, -1.5, 16);
-  m.post(C.wood, 0.1, 0.08, 1.6, 11.6, 0, -14, 6);
-  // A tarpaulin over her forward hatch, rust down her sides: laid up.
+  // The saloon aft: cream, a dark dado, windows in white frames, a white roof with a rail round it (the station
+  // stands on the roof: src/gull/game/free.ts), a lifebelt at its fore end.
+  m.box(C.cream, 5.2, 2.2, 10, 0, 2.7, 9);
+  m.box(C.brown, 5.24, 0.45, 10.04, 0, 1.83, 9);
+  for (const s of [-1, 1])
+    for (let k = 0; k < 7; k++) {
+      m.box(C.paint, 0.04, 0.82, 1.08, s * 2.61, 2.95, 4.8 + k * 1.3);
+      m.box(C.glass, 0.04, 0.64, 0.88, s * 2.63, 2.95, 4.8 + k * 1.3);
+    }
+  m.box(C.glass, 2.6, 0.64, 0.04, 0, 2.95, 13.99);
+  m.box(C.paint, 5.6, 0.15, 10.4, 0, 3.85, 9);
+  for (const s of [-1, 1]) {
+    m.rod(RAIL, 0.04, [s * 2.7, 4.7, 4.0], [s * 2.7, 4.7, 14.0], 4);
+    for (let z = 4; z <= 14.01; z += 2) m.post(RAIL, 0.035, 0.035, 3.92, 4.7, s * 2.7, z, 4);
+  }
+  m.rod(RAIL, 0.04, [-2.7, 4.7, 14.0], [2.7, 4.7, 14.0], 4);
+  lifebelt(m, [1.6, 2.9, 3.98], Math.PI, 0.33);
+  // One tall mast forward, a yard across it, and its stays to the stem and aft to the bridge.
+  m.post(C.wood, 0.12, 0.07, 1.6, 13.5, 0, -14, 6);
+  m.rod(C.wood, 0.05, [-2.4, 10.8, -14], [2.4, 10.8, -14], 4);
+  m.rod(C.rope, 0.02, [0, 13.2, -14], [0, 2.2, -25.4], 3);
+  for (const s of [-1, 1]) m.rod(C.rope, 0.02, [0, 12.5, -14], [s * 3.2, 1.7, -11], 3);
+  // A tarpaulin over her forward hatch, laid up.
   m.box(0x4a5640, 3, 0.4, 4, 0, 1.8, -8);
   g.add(meshOf(m.build(), MAT().paint, 'steamer'));
 }

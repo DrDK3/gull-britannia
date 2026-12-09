@@ -252,7 +252,10 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             // Band-limited like the colour: the sawtooth's edges beat with the pixels (moire) once a course is a few
             // pixels deep, so the relief fades to flat before that.
             float colB = rf.x / 0.3 + 0.5 * mod(floor(rowF), 2.0);
-            float kRb = 1.0 - smoothstep(0.12, 0.3, fwidth(rowF));
+            // Gull Britannia (agent landmarks2): a flat roof (felt, lead, asphalt) has no courses, so no relief: on a flat
+            // roof rowF does not change, so nothing faded the 0.1 m grain along x, and it crawled orange and black in the
+            // sun at range (the review of 10 Dec 2026, S-4: Sandquay's hotel wing, the Higher Ferry's shelter).
+            float kRb = (1.0 - smoothstep(0.12, 0.3, fwidth(rowF))) * smoothstep(0.995, 0.97, normalize(vBNormal).y);
             float kCb = 1.0 - smoothstep(0.12, 0.3, fwidth(colB));
             bumpH = mix(0.5, fract(rowF), kRb) * 0.7 + 0.25 * mix(0.1, step(0.9, fract(colB)), kRb * kCb) + 0.15 * bNoise(vec2(rf.x, rf.y) * 9.0) * kRb;
             bumpK = vec3(1.0, 25.0, 220.0);

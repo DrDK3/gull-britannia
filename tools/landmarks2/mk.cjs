@@ -21,10 +21,13 @@ const helper = `const g = window.__gull.game; window.S = { g,
 }; 'ok'`;
 
 const W = 7000;
-// Free flight, as tools/survey/mk.cjs starts it: the mission loads before the gate opens.
+// Free flight. The title screen comes up before the town is loaded: startOperation does nothing until it is.
 const free = [
-  { eval: "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation('free', 'breeze'); return 1; })()" },
-  { eval: 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.screen==="playing" && S.g.state.gate==="ready" && S.g.mission && S.g.mission.survey){clearInterval(i);r(1)}},100)})', wait: 4000 },
+  // Asked again every 5 s, as the page's own timers can starve while the town draws.
+  ...Array.from({ length: 24 }, () => ({
+    eval: "(() => { const g = S.g; if (g.mission && g.mission.survey) return 'free'; if (!g.world || !g.view) return { world: !!g.world, view: !!g.view, screen: g.state.screen }; g.messages.hold = false; g.frozen = false; g.startOperation('free', 'breeze'); return { started: !!(g.mission && g.mission.survey) }; })()",
+    wait: 5000,
+  })),
   { eval: "(() => { S.g.begin('keys'); S.g.frozen = true; S.hide(); S.run(30); return S.g.mission.survey.total; })()", wait: 1000 },
 ];
 
