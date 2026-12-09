@@ -41,11 +41,15 @@ function dinghy(kit: Kit, z: number, colour: number): void {
   kit.rod(V(0, 0.4, z - 1.4), V(0, 0.3, z - 3.2), 0.012, VMAT.paint, 0xc9b98f, 3);
 }
 
-/** A small Red Ensign on a staff at her stern, hanging aft (its canton a dark corner at this size). */
+/**
+ * A small harbour ensign on a staff at her stern, hanging aft (render/occupationEnsigns.ts: red, its canton a white
+ * corner with a teal foot at this size; the Red Ensign's place, by order).
+ */
 function ensignAft(kit: Kit, y: number, z: number): void {
   kit.rod(V(0, y, z), V(0, y + 1.0, z + 0.25), 0.015, VMAT.paint, SPAR, 4);
-  kit.box(0.015, 0.32, 0.55, VMAT.canvas, 0xc8102e, 0, y + 0.78, z + 0.55);
-  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0x1f2a5a, 0, y + 0.86, z + 0.42);
+  kit.box(0.015, 0.32, 0.55, VMAT.canvas, 0xb3261e, 0, y + 0.78, z + 0.55);
+  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
+  kit.box(0.022, 0.035, 0.27, VMAT.canvas, 0x1f8f8a, 0, y + 0.7975, z + 0.42);
 }
 
 /** The rig at rest: a varnished mast, boom with the furled main under its cover, forestay and shrouds, a bowsprit. */

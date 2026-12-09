@@ -394,7 +394,7 @@ const SALOON_IN = 0.04;
  * A River Dart Steamboat Company motor vessel of the 1960s (Cardiff Castle 1964, Dartmouth Castle 1948 and the
  * rest): white hull and cabin sides, a black rubbing band, red boot-topping; an open main deck of benches under a
  * white awning on a pipe frame; a varnished wheelhouse forward on a raised platform; tall ventilators; no funnel;
- * the R·D·S pennant at the masthead and a Red Ensign aft; tyres along her side for the quays.
+ * the R·D·S pennant at the masthead and the harbour ensign aft (occupationEnsigns.ts); tyres along her side for the quays.
  */
 export function rds1967(length: number, beam: number, seed: number, people = true, name = length >= 29 ? 'CARDIFF CASTLE' : ''): THREE.Group {
   const g = new THREE.Group();

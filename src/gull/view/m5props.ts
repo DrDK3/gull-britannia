@@ -6,7 +6,7 @@
  * Round 4 of the art (reports/Dartmouth and the Dart in 1967.md): the floating bridge is a flat steel pontoon, white
  * over mid-green with a red-oxide bottom, a hinged prow at each end hung on chains from a tall gallows frame, a paddle
  * wheel each side amidships under a plain curved casing with her name on it, a narrow two-storey control tower with
- * its glazed wheelhouse and a Red Ensign, lattice gates, rails and lifebelts, and the guide cables she runs on rising
+ * its glazed wheelhouse and the harbour ensign, lattice gates, rails and lifebelts, and the guide cables she runs on rising
  * out of the river ahead and astern. Britannia Halt is a short timber platform on trestles with a fence, a small
  * shelter, a bench and a nameboard. The 07.05 is a three-car Class 116 diesel unit in plain green with small yellow
  * warning panels on the cab ends: doors to every bay, a domed roof with exhausts, bogies and buffers.
@@ -23,6 +23,7 @@ import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMateri
 import { shared, sharedAll } from '../../render/dispose';
 import { flagSwing } from '../../render/flagMotion';
 import { flagDroop, flagYaw, hangFlag } from '../../render/vane';
+import { harbourEnsign } from '../../render/occupationEnsigns';
 
 export const M5_PROPS = new Set(['floating_bridge', 'kulik_net', 'dachshund', 'paddle_steamer', 'staff_car', 'ferry_gate', 'halt', 'dmu']);
 
@@ -91,27 +92,8 @@ function atlas(): Atlas {
       c.fillRect(0, (i * h) / 8 + h / 8 - 2, w, 2);
     }
   });
-  a.region('ensign', 512, 0, 192, 96, (c, w, h) => {
-    c.fillStyle = '#b8241c';
-    c.fillRect(0, 0, w, h);
-    // The canton: a plain blue field quartered by white and red crosses, small (a Red Ensign at a distance).
-    c.fillStyle = '#1f3a7a';
-    c.fillRect(0, 0, w / 2, h / 2);
-    c.strokeStyle = '#f4f2ea';
-    c.lineWidth = 9;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(w / 2, h / 2);
-    c.moveTo(w / 2, 0);
-    c.lineTo(0, h / 2);
-    c.stroke();
-    c.fillStyle = '#f4f2ea';
-    c.fillRect(w / 4 - 8, 0, 16, h / 2);
-    c.fillRect(0, h / 4 - 8, w / 2, 16);
-    c.fillStyle = '#c8241c';
-    c.fillRect(w / 4 - 4, 0, 8, h / 2);
-    c.fillRect(0, h / 4 - 4, w / 2, 8);
-  });
+  // The harbour ensign every vessel wears under the occupation (render/occupationEnsigns.ts), hoist on the left.
+  a.region('ensign', 512, 0, 192, 96, (c, w, h) => harbourEnsign(c, 0, 0, w, h));
   a.region('name', 0, 256, 512, 64, (c, w, h) => letter(c, w, h, 'FLOATING BRIDGE No. 7', '#eeece4', '#2c4c35', 'bold 40px Georgia, serif'));
   a.region('fare', 0, 320, 512, 96, (c, w, h) => {
     c.fillStyle = '#2c4c35';
@@ -313,7 +295,7 @@ function paddleWheel(): THREE.BufferGeometry {
 const ENSIGN = { y: 8.1, fly: 0.95, hoist: 0.5 };
 
 /**
- * The Higher Ferry's Red Ensign: a pivot at the head of its hoist on the tower's mast, turned by the wind
+ * The Higher Ferry's ensign (the occupation's harbour ensign): a pivot at the head of its hoist on the tower's mast, turned by the wind
  * (syncM5Prop), the cloth hung from the hoist (vane.ts hangFlag). It was two boards fixed pointing aft whatever
  * the wind did, one of them with its canton at the fly (the owner, 9 December 2026: "Please ensure flags hang and
  * fly correctly, aligned with the flagpoles").

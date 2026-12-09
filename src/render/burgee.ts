@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { star5 } from './occupationEnsigns';
 import { flagFlutter } from './flagMotion';
 
 /**
@@ -36,7 +37,9 @@ export function burgeeCanvas(): HTMLCanvasElement {
   g.clip();
   g.fillStyle = BURGEE_OR;
   g.strokeStyle = BURGEE_OR;
-  drawCrown(g, 120, H / 2 + 6, 112);
+  // Gull Britannia: no crowns fly under the occupation; the club's burgee carries a star in the crown's place
+  // (occupationEnsigns.ts), and keeps its dart.
+  star5(g, 120, H / 2, 58);
   drawDart(g, 215, 400, H / 2);
   g.restore();
   return c;

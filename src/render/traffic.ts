@@ -6,6 +6,7 @@ import { bakedPerson } from './crew';
 import { Kit, VMAT, cabin, fenderLine, hull, lifebuoy, mast, navLights, outboard, place, rail, type Hull } from './vessels';
 import { updateLights } from './navLights';
 import { flagDroop, flagYaw, hangFlag } from './vane';
+import { harbourEnsign, navalEnsign } from './occupationEnsigns';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 import { Exhaust } from './railway';
 import { longAxisDeg } from './landmarks';
@@ -68,9 +69,11 @@ function bench(kit: Kit, x: number, y: number, z: number, l: number, side: numbe
 }
 
 let ensignMat: THREE.MeshStandardMaterial | undefined;
-/** The Red Ensign (the merchant flag British passenger boats wear): red field, the Union Flag in the canton. */
 let whiteEnsignMat: THREE.MeshStandardMaterial | undefined;
-/** The Red Ensign (merchant and private vessels), or the White Ensign (the Royal Navy's). */
+/**
+ * Gull Britannia: the harbour ensign (merchant and private vessels, where the Red Ensign was), or with `white` the
+ * naval ensign (the garrison's own craft, where the White Ensign was): the occupation's flags, occupationEnsigns.ts.
+ */
 function ensignMaterial(white = false): THREE.Material {
   if (!white && ensignMat) return ensignMat;
   if (white && whiteEnsignMat) return whiteEnsignMat;
@@ -79,47 +82,15 @@ function ensignMaterial(white = false): THREE.Material {
   else ensignMat = mat;
   if (typeof document !== 'undefined') {
     const c = document.createElement('canvas');
-    c.width = 120;
-    c.height = 60;
+    c.width = 256;
+    c.height = 128;
     const g = c.getContext('2d')!;
-    if (white) {
-      // White, with the red cross of St George over the whole flag.
-      g.fillStyle = '#ffffff';
-      g.fillRect(0, 0, 120, 60);
-      g.fillStyle = '#c8102e';
-      g.fillRect(54, 0, 12, 60);
-      g.fillRect(0, 24, 120, 12);
-    } else {
-      g.fillStyle = '#c8102e';
-      g.fillRect(0, 0, 120, 60);
-    }
-    // Canton (hoist on the left, top half): blue, white and red saltires, white and red crosses.
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, 60, 30);
-    g.clip();
-    g.fillStyle = '#012169';
-    g.fillRect(0, 0, 60, 30);
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.moveTo(0, 0);
-    g.lineTo(60, 30);
-    g.moveTo(60, 0);
-    g.lineTo(0, 30);
-    g.stroke();
-    g.strokeStyle = '#c8102e';
-    g.lineWidth = 2;
-    g.stroke();
-    g.fillStyle = '#ffffff';
-    g.fillRect(25, 0, 10, 30);
-    g.fillRect(0, 10, 60, 10);
-    g.fillStyle = '#c8102e';
-    g.fillRect(27, 0, 6, 30);
-    g.fillRect(0, 12, 60, 6);
-    g.restore();
+    // Hoist on the left (u = 0), which `ensign` puts at the staff.
+    if (white) navalEnsign(g, 0, 0, c.width, c.height);
+    else harbourEnsign(g, 0, 0, c.width, c.height);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
     mat.map = t;
   }
   return mat;
@@ -615,7 +586,7 @@ export function nossFerryModel(length = 10, beam = 3.4): THREE.Group {
 /**
  * A grey Royal Navy training boat at Sandquay (the owner's photograph, 5 Nov 2026): a grey hull and a long grey
  * wheelhouse-saloon with square windows, white life-raft canisters on its roof, orange lifebuoys, a mast with a
- * radar, the White Ensign aft. About 15 m (E).
+ * radar, the naval ensign aft (Gull Britannia: the garrison's, occupationEnsigns.ts). About 15 m (E).
  */
 export function navyTrainingBoatModel(length = 15, beam = 4.4, seed = 1): THREE.Group {
   const g = new THREE.Group();
