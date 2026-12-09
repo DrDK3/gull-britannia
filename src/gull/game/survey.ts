@@ -59,7 +59,9 @@ export const STATIONS: readonly Station[] = [
   S('butterwalk', 'The Butterwalk', 'old-town', -389.5, 422, ['The Butterwalk. Carved timber of the 1630s on eleven granite piers. Bombed in 1943, mended in the fifties.', 'The town museum is upstairs. Do not go in. They will want to keep you.']),
   S('st-saviours', 'St Saviour’s tower', 'old-town', -411.25, 346, ['St Saviour’s tower. The top stage is seventeenth century, battlements and pinnacles. The clock faces are Victorian.', 'Highest point in the old town. The parapet will do. Mind the pinnacles.'], { skill: true }),
   S('market', 'The Pannier Market', 'old-town', -473.75, 395.5, ['The Pannier Market, 1828. Brown stone and granite arcades round a cobbled square. Fruit and vegetables. Look, do not touch.']),
-  S('guildhall', 'The Guildhall', 'old-town', -655, 305, ['The Guildhall, Victoria Road, 1849. The borough council meets here. It has been meeting about the occupation since it began.']),
+  // Gull Britannia (agent grounds): on the stack on the east gable, since the Guildhall's roof is pitched slate now
+  // (src/render/landmarks.ts GUILDHALL_STACK); it stood on the old flat-topped block at (-655, 305).
+  S('guildhall', 'The Guildhall', 'old-town', -630.4, 318.5, ['The Guildhall, Victoria Road, 1849. The borough council meets here. It has been meeting about the occupation since it began.']),
   S('bandstand', 'The bandstand', 'old-town', -306, 451.5, ['Royal Avenue Gardens and the bandstand: cast iron, eight columns, a lead roof. It is older than everybody now in charge.']),
   S('newcomen', 'The Memorial Engine', 'old-town', -361.75, 470.5, ['The Memorial Engine, put up in 1963 for a tercentenary. A steam engine that may not be started. The garrison has asked.']),
   // The north end.

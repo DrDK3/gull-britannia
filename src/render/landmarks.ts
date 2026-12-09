@@ -160,6 +160,20 @@ export const LANDMARKS: LandmarkSpec[] = [
     source: "St Saviour's church, Dartmouth (Grade I, Historic England list entry 1293197): a tall unbuttressed west tower (Historic England's description, as quoted in search results; the full entry could not be read from here) and a plain embattled tower (GENUKI; docs/SOURCES.md V5). The picture of the South Embankment by Tom Jolliffe, 2016 (Geograph 5221398, CC BY-SA 2.0, docs/SOURCES.md V3) shows it from the river in grey stone with pinnacles at its corners and a clock under the belfry. The tower's height (21 m), size and the clock's size and height are estimates from the picture (E); the nave's walls and slate roof follow the data's footprint.",
   },
   {
+    // Gull Britannia (agent grounds): the Guildhall as itself, where the data had a flat-topped block 9 m high.
+    id: 'guildhall',
+    at: [-644.9, 313.4],
+    walls: 0x858075,
+    roof: SLATE,
+    win: WIN.none,
+    shape: 'g',
+    // Two tall storeys under a slate roof, its ridge along Victoria Road (E: the heights).
+    heights: { base: 1.6, eaves: 10.4, top: 15.0 },
+    extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => guildhallDetails(kit, ring, base, 10.4, top) }],
+    source:
+      "The Guildhall, Victoria Road (Grade II, Historic England list entry 1218299, as quoted in research_notes/Dartmouth and the Dart in 1967/verification_town_everyday.md A4): \"Dated 1849. Local limestone rubble with Bathstone dressings; slate roof ... Restrained Tudor style. 2 storeys ... large central Tudor-arch doorway ... Balcony and steps both sides have ornate cast-iron railings ... 2 ventilators with small spires projecting through the ridge\"; exposed stone among rendered neighbours. Heights, window count and sizes E.",
+  },
+  {
     id: 'castle-tea-room',
     at: [535, -681],
     walls: RUBBLE,
@@ -1408,5 +1422,122 @@ function castleGunports(kit: Kit, ring: readonly [number, number][], sill: numbe
       kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x161513);
       kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x161513);
     }
+  }
+}
+
+/**
+ * Gull Britannia (agent grounds): the Guildhall's ridge ventilators (along the ridge from the middle, m) and the stack
+ * on its east gable (E: the listing names no stacks; a hall of 1849 had its fires). The survey's station
+ * (src/gull/game/survey.ts) stands on the stack's flat top, at `station` m along: on the roof itself it would be on a
+ * slope, and the rule that keeps the banner on the front 15 m from any perch (tests/dressing/plan.test.ts) rules out
+ * the ventilators. Tested in tests/gull/guildhall.test.ts.
+ */
+export const GUILDHALL_VENTS = { along: [-7.5, 7.5], w: 2.2, l: 2.6, up: 1.3 } as const;
+export const GUILDHALL_STACK = { along: 15.0, across: 2.6, l: 1.5, up: 1.3, station: 15.35 } as const;
+
+/**
+ * Gull Britannia (agent grounds): the Guildhall (1849) in restrained Tudor: Bath stone quoins and dressings on the
+ * limestone rubble, two storeys of mullioned windows under hood moulds, a large central Tudor-arch doorway reached by a
+ * landing with steps both sides and black iron railings, and two ventilators on the ridge with small lead spires (the
+ * spires drawing only). The windows sit clear of the occupation's banner along the front (src/render/dressing/plan.ts,
+ * 5.4 to 7.2 m), which hangs between the storeys like a string course. Sizes E.
+ */
+function guildhallDetails(kit: Kit, ring: readonly [number, number][], base: number, eaves: number, ridge: number): void {
+  const BATH = 0xd9ccab;
+  const GLASS = 0x1f262c;
+  const IRON = 0x161616;
+  const brg = longAxisDeg(ring);
+  const ce = ring.reduce((a, p) => a + p[0], 0) / ring.length;
+  const cn = ring.reduce((a, p) => a + p[1], 0) / ring.length;
+  // Quoins: Bath stone blocks up each corner, alternately long and short.
+  for (let i = 0; i < ring.length; i++) {
+    const [pe, pn] = ring[i]!;
+    for (let y = base + 0.4, k = 0; y < eaves - 0.3; y += 0.62, k++) kit.box(pe, y, pn, k % 2 ? 0.9 : 0.6, 0.5, k % 2 ? 0.6 : 0.9, brg, BATH);
+  }
+  const faces: { deg: number; front: boolean }[] = [{ deg: 340, front: true }, { deg: 160, front: false }];
+  for (const f of faces) {
+    const [a, b] = facingDir(ring, f.deg, 40);
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [oe, on] = outward(a, b);
+    const face = Math.atan2(oe, on);
+    const at = (u: number, dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(a[0] + ((b[0] - a[0]) * u) / len + oe * dz, 0, -(a[1] + ((b[1] - a[1]) * u) / len + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
+    // A plinth of dressed stone, and a moulded string course at the first floor.
+    kit.add(new THREE.PlaneGeometry(len, 0.7).translate(0, base + 1.05, 0), at(len / 2, 0.05), BATH);
+    const street = base + 0.6;
+    // Five bays: two windows either side of the middle on each floor; on the front, the door in the middle.
+    const bays = 5;
+    for (let k = 0; k < bays; k++) {
+      const u = ((k + 0.5) / bays) * len;
+      const middle = k === 2 && f.front;
+      for (const [sill, h] of [[street + 0.7, 2.4], [7.55, 2.2]] as const) {
+        if (middle && sill < 7) continue;
+        const w = middle ? 1.4 : 2.0;
+        kit.add(new THREE.PlaneGeometry(w + 0.36, h + 0.3).translate(0, sill + h / 2, 0), at(u, 0.04), BATH);
+        kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), at(u, 0.06), GLASS);
+        kit.add(new THREE.PlaneGeometry(0.14, h).translate(0, sill + h / 2, 0), at(u, 0.07), BATH);
+        kit.add(new THREE.PlaneGeometry(w, 0.1).translate(0, sill + h * 0.62, 0), at(u, 0.07), BATH);
+        // The hood mould: a drip over the head, returned down each side.
+        kit.add(new THREE.BoxGeometry(w + 0.7, 0.14, 0.16).translate(0, sill + h + 0.22, 0), at(u, 0.08), BATH);
+        for (const s of [-1, 1]) kit.add(new THREE.BoxGeometry(0.14, 0.4, 0.16).translate(s * (w / 2 + 0.28), sill + h + 0.05, 0), at(u, 0.08), BATH);
+      }
+    }
+    if (!f.front) continue;
+    // The doorway: a large four-centred arch in a stone surround, the doors dark, at the top of a landing.
+    const u = len / 2;
+    const landing = street + 1.0;
+    const dw = 2.4;
+    const dh = 1.85;
+    kit.add(new THREE.PlaneGeometry(dw + 0.9, dh + 0.9).translate(0, landing + (dh + 0.9) / 2, 0), at(u, 0.05), BATH);
+    kit.add(new THREE.CircleGeometry((dw + 0.9) / 2, 12, 0, Math.PI).scale(1, 0.45, 1).translate(0, landing + dh + 0.9, 0), at(u, 0.05), BATH);
+    kit.add(new THREE.PlaneGeometry(dw, dh).translate(0, landing + dh / 2, 0), at(u, 0.08), 0x2b1d14);
+    kit.add(new THREE.CircleGeometry(dw / 2, 12, 0, Math.PI).scale(1, 0.4, 1).translate(0, landing + dh, 0), at(u, 0.08), 0x2b1d14);
+    kit.add(new THREE.PlaneGeometry(0.06, dh).translate(0, landing + dh / 2, 0), at(u, 0.09), 0x120c08);
+    // The landing before it, steps down both sides along the wall, and the railings.
+    const lw = 3.4;
+    const ld = 1.8;
+    kit.add(new THREE.BoxGeometry(lw, landing - base, ld).translate(0, base + (landing - base) / 2, ld / 2), at(u, 0), 0xbdb6a6);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        const top = landing - (k + 1) * 0.2;
+        kit.add(new THREE.BoxGeometry(0.4, top - base, 1.3).translate(s * (lw / 2 + 0.2 + k * 0.4), base + (top - base) / 2, 0.65), at(u, 0), 0xbdb6a6);
+      }
+      // The railing down each flight (a top rail and posts), and along the landing's front.
+      const thin = kit.thin;
+      for (let k = 0; k <= 5; k++) {
+        const top = landing - k * 0.2;
+        thin.add(new THREE.BoxGeometry(0.04, 0.95, 0.04).translate(s * (lw / 2 + k * 0.4), top + 0.47, 1.27), at(u, 0), IRON);
+      }
+      const rail = new THREE.BoxGeometry(2.1, 0.06, 0.06).rotateZ(s * Math.atan2(1.0, 2.0)).translate(s * (lw / 2 + 1.0), landing + 0.45, 1.27);
+      thin.add(rail, at(u, 0), IRON);
+    }
+    for (let k = 0; k <= 8; k++) kit.thin.add(new THREE.BoxGeometry(0.035, 0.95, 0.035).translate(-lw / 2 + (k * lw) / 8, landing + 0.47, ld - 0.05), at(u, 0), IRON);
+    kit.thin.add(new THREE.BoxGeometry(lw, 0.07, 0.07).translate(0, landing + 0.95, ld - 0.05), at(u, 0), IRON);
+  }
+  // The ridge's ventilators: louvred lead boxes with a flat leaded top (solid: the survey's station is on the east one),
+  // each with a small lead spire and a ball (drawing only).
+  const t = (brg * Math.PI) / 180;
+  for (const a of GUILDHALL_VENTS.along) {
+    const ve = ce + Math.sin(t) * a;
+    const vn = cn + Math.cos(t) * a;
+    kit.box(ve, ridge - 0.6, vn, GUILDHALL_VENTS.w, GUILDHALL_VENTS.up + 0.6, GUILDHALL_VENTS.l, brg, 0x5f6763);
+    for (let k = 0; k < 4; k++) kit.box(ve, ridge + 0.1 + k * 0.26, vn, GUILDHALL_VENTS.w + 0.04, 0.06, GUILDHALL_VENTS.l + 0.04, brg, 0x3c4240);
+    kit.box(ve, ridge + GUILDHALL_VENTS.up, vn, GUILDHALL_VENTS.w + 0.3, 0.12, GUILDHALL_VENTS.l + 0.3, brg, 0x6f7d78);
+    const se = ve + Math.sin(t) * (GUILDHALL_VENTS.l / 2 - 0.25) * Math.sign(a);
+    const sn = vn + Math.cos(t) * (GUILDHALL_VENTS.l / 2 - 0.25) * Math.sign(a);
+    const top = ridge + GUILDHALL_VENTS.up + 0.12;
+    kit.thin.add(new THREE.ConeGeometry(0.16, 1.7, 6).translate(se, top + 0.85, -sn), new THREE.Matrix4(), 0x6f7d78);
+    kit.thin.add(new THREE.SphereGeometry(0.1, 6, 4).translate(se, top + 1.75, -sn), new THREE.Matrix4(), 0xc9a640);
+  }
+  // The east gable's stack: dressed stone, astride the ridge, a cap; its pots on its inner half (drawing only), so its
+  // outer half is a flat top to stand on.
+  const S = GUILDHALL_STACK;
+  const ke = ce + Math.sin(t) * S.along;
+  const kn = cn + Math.cos(t) * S.along;
+  kit.box(ke, ridge - 3.2, kn, S.across, S.up + 3.2, S.l, brg, BATH);
+  kit.box(ke, ridge + S.up, kn, S.across + 0.2, 0.14, S.l + 0.2, brg, 0xc7ba98);
+  for (const s of [-0.6, 0.6]) {
+    const pe = ke - Math.sin(t) * 0.35 + Math.cos(t) * s;
+    const pn = kn - Math.cos(t) * 0.35 - Math.sin(t) * s;
+    kit.thin.add(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 8).translate(pe, ridge + S.up + 0.49, -pn), new THREE.Matrix4(), 0x9a4d3c);
   }
 }

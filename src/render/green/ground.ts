@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CRICKET } from './grounds';
 
 /**
  * What grows on the ground, painted into the terrain's shader after the satellite colours and the vendored
@@ -16,6 +17,8 @@ import * as THREE from 'three';
 export const GREEN_UNIFORMS = {
   uGreen: { value: null as THREE.Texture | null },
   uGreenBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // Gull Britannia (agent grounds): the College's cricket field (centre e, n, boundary radius, the pitch's bearing).
+  uCricket: { value: CRICKET.map((c) => new THREE.Vector4(c.e, c.n, c.r, (c.bearingDeg * Math.PI) / 180)) },
 };
 
 /** Set the mask (RGBA bytes, rows south to north) and where it lies (e0, n0, width, height in metres). */
@@ -47,6 +50,30 @@ const PAINT = /* glsl */ `
     float mow = step(0.5, fract(dot(gp, vec2(0.62, 0.78)) / 7.0));
     vec3 lawnCol = mix(vec3(0.085, 0.165, 0.04), vec3(0.105, 0.195, 0.05), mow * gfine) * (0.9 + 0.2 * tn);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * lawnCol, lawn * 0.92);
+    // Gull Britannia (agent grounds): a cricket field in June: the outfield mown in broad stripes across the pitch, the
+    // square closer mown and paler, the pitch in play worn to straw with white creases, a white boundary line.
+    for (int ci = 0; ci < ${CRICKET.length}; ci++) {
+      vec4 cf = uCricket[ci];
+      vec2 cd = gp - cf.xy;
+      float cr = length(cd);
+      if (cr < cf.z + 3.0) {
+        vec2 ca = vec2(sin(cf.w), cos(cf.w));
+        vec2 cq = vec2(dot(cd, ca), dot(cd, vec2(ca.y, -ca.x)));
+        float cfw = max(fwidth(cr), 0.02);
+        float stripe = step(0.5, fract(cq.x / 9.0));
+        vec3 field = mix(vec3(0.09, 0.175, 0.045), vec3(0.115, 0.205, 0.055), mix(0.5, stripe, gfine));
+        float square = step(abs(cq.x), 12.0) * step(abs(cq.y), 11.0);
+        field = mix(field, mix(vec3(0.13, 0.2, 0.065), vec3(0.15, 0.215, 0.075), step(0.5, fract(cq.y / 3.05))), square);
+        float strip = step(abs(cq.x), 10.06) * step(abs(cq.y), 1.52);
+        field = mix(field, vec3(0.26, 0.24, 0.13) * (0.9 + 0.2 * tn), strip);
+        float crease = (1.0 - smoothstep(0.03, 0.03 + cfw, abs(abs(cq.x) - 8.84))) * step(abs(cq.y), 1.83) + (1.0 - smoothstep(0.03, 0.03 + cfw, abs(abs(cq.x) - 10.06))) * step(abs(cq.y), 1.4);
+        field = mix(field, vec3(0.75), min(1.0, crease) * gfine);
+        float rope = 1.0 - smoothstep(0.12, 0.12 + cfw * 1.5, abs(cr - cf.z));
+        field = mix(field, vec3(0.7), rope);
+        float inside = 1.0 - smoothstep(cf.z + 1.0, cf.z + 3.0, cr);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * field * (0.92 + 0.16 * tn), inside * level);
+      }
+    }
     // Vegetable plots: rows along e or n, a grass margin.
     float plot = gm.g * level * (1.0 - gm.r);
     if (plot > 0.01) {
@@ -103,7 +130,8 @@ const PAINT = /* glsl */ `
 export function greenGround(shader: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }): void {
   shader.uniforms.uGreen = GREEN_UNIFORMS.uGreen;
   shader.uniforms.uGreenBox = GREEN_UNIFORMS.uGreenBox;
+  shader.uniforms.uCricket = GREEN_UNIFORMS.uCricket;
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nuniform sampler2D uGreen;\nuniform vec4 uGreenBox;')
+    .replace('#include <common>', `#include <common>\nuniform sampler2D uGreen;\nuniform vec4 uGreenBox;\nuniform vec4 uCricket[${CRICKET.length}];`)
     .replace('#include <color_fragment>', PAINT);
 }
