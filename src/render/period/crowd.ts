@@ -1,3 +1,4 @@
+import { STATIONS } from '../../gull/game/survey';
 import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
 
@@ -507,6 +508,9 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   return { people, props, benches, scenes };
 }
 
+/** How near (m) one of the survey's stations arrangeCrowd will not move anybody. */
+const STATION_CLEAR = 2;
+
 /**
  * Gull Britannia (agent figures2): the crowd with one another (fresh-eyes review S-5: "they stand in a line along the
  * wall or the rail, each facing the road, like a queue for a photograph"). Takes planCrowd's plan and, on its own
@@ -554,9 +558,13 @@ export function arrangeCrowd(plan: Pick<CrowdPlan, 'people' | 'props'>, o: { sta
         }
     return true;
   };
-  /** Room to stand at (e, n), on about the same level as `y`: the height there, or undefined. */
+  /**
+   * Room to stand at (e, n), on about the same level as `y`: the height there, or undefined. Nobody steps onto one of
+   * the survey's stations (Form 27G, src/gull/game/survey.ts): the gull lands there, and the plan left it clear.
+   */
   const room = (e: number, n: number, y: number, except: readonly number[]) => {
     if (inPlanting(planting, e, n, 0.3) || !clear(e, n, 0.55, except)) return undefined;
+    if (STATIONS.some((s) => Math.hypot(e - s.e, n - s.n) < STATION_CLEAR)) return undefined;
     const h = o.standAt(e, n, 0.3);
     return h !== undefined && Math.abs(h - y) < 0.25 ? h : undefined;
   };

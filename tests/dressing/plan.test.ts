@@ -3,16 +3,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createMission } from '../../src/gull/game/operations';
 import { SENTRY_ROOF_W, buildDressing } from '../../src/render/dressing/build';
-import { DRY, ROOF_SLOGAN, Town, WALL_KINDS, ccwRing, clearOfFiles, deckchairRings, mayHaveShopfront, openings, planDressing, ringDistance, segDistance, wallWidth } from '../../src/render/dressing/plan';
+import * as THREE from 'three';
+import { COLUMNS, COLUMN_CORNICE_R, KIOSKS, KIOSK_D, KIOSK_EAVE, KIOSK_ROOF, KIOSK_W, DRY, ROOF_SLOGAN, Town, WALL_KINDS, ccwRing, clearOfFiles, deckchairRings, mayHaveShopfront, openings, planDressing, ringDistance, segDistance, wallWidth } from '../../src/render/dressing/plan';
 import { faceById } from '../../src/render/dressing/texts';
 import { inPlanting, onBed, planAvenueGardens } from '../../src/render/green/placeGreen';
 import { KEEP_CLEAR } from '../../src/render/period/street';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 import { realTown } from '../gull/realtown';
 
 const t = realTownData();
-const stand = (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity);
-const input = { buildings: t.features.buildings, roads: t.roads.roads, stand };
+const input = dressingInput(t);
+const stand = input.stand;
 const plan = planDressing(input);
 const town = new Town(input);
 
@@ -105,7 +106,7 @@ describe('where the dressing stands (the real town)', () => {
   it('puts every cinema bill on the Cinema', () => {
     const cinema = t.features.buildings.find((b) => b.n === 'The Cinema')!;
     const bills = plan.pieces.filter((p) => p.face?.startsWith('film-') || p.face?.startsWith('cinema-'));
-    expect(bills.length).toBe(5);
+    expect(bills.length).toBe(6);
     for (const p of bills) expect(ringDistance(cinema.r, p.e, p.n), p.face).toBeLessThan(0.2);
   });
 
@@ -170,6 +171,45 @@ describe('where the dressing stands (the real town)', () => {
       expect(p.h, where).toBeGreaterThan(2.0);
       for (const m of marks) expect(Math.hypot(m.e - p.e, m.n - p.n) - half, `${where} and ${m.what}`).toBeGreaterThan(1.5);
     }
+  });
+
+  // Gull Britannia (agent agitprop): the garrison's kiosks and poster columns are solid, baked into the collision.
+  it('stands each kiosk and poster column on level ground off the roads, footways and walls, its roof a perch', () => {
+    const marks = setPieces();
+    const kiosks = plan.pieces.filter((p) => p.kind === 'kiosk');
+    const columns = plan.pieces.filter((p) => p.kind === 'column');
+    expect(kiosks.length).toBe(KIOSKS.length);
+    expect(columns.length).toBe(COLUMNS.length);
+    expect(KIOSKS.length).toBeGreaterThanOrEqual(3);
+    for (const p of [...kiosks, ...columns]) {
+      const half = p.kind === 'kiosk' ? Math.hypot(KIOSK_W, KIOSK_D) / 2 + KIOSK_EAVE : COLUMN_CORNICE_R;
+      const where = `${p.kind} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
+      // Level under its whole roof (within 0.35 m), so the roof is level and the plinth meets the ground.
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([x, y]) => stand(p.e + x! * half, p.n + y! * half));
+      expect(Math.max(...corners) - Math.min(...corners), where).toBeLessThan(0.35);
+      expect(town.inBuilding(p.e, p.n, half + 0.5), where).toBe(false);
+      expect(town.onCarriageway(p.e, p.n, half + 0.5), where).toBe(false);
+      expect(town.onPath(p.e, p.n, half), where).toBe(false);
+      // Not in the Gardens' beds, nor among the deckchairs or the dressing's other things.
+      expect(inPlanting(planAvenueGardens([-305.8, 451.8]), p.e, p.n, half), where).toBe(false);
+      for (const q of plan.pieces) {
+        if (q === p || WALL_KINDS.has(q.kind) || q.kind === 'roof' || q.kind === 'banner') continue;
+        expect(Math.hypot(q.e - p.e, q.n - p.n), `${where} and ${q.kind} ${q.face ?? ''}`).toBeGreaterThan(half + 1);
+      }
+      // Clear of the files: 12 m from every guard and his round, 4 m from every perch, item and drop point.
+      for (const m of marks) expect(Math.hypot(m.e - p.e, m.n - p.n) - half, `${where} and ${m.what}`).toBeGreaterThan(m.guard ? 12 : 4);
+    }
+  });
+
+  it('builds the same solid kiosks and columns on both presets', () => {
+    const args = { buildings: t.features.buildings, roads: t.roads.roads, ground: t.groundAt, surfaceAt: (e: number, n: number) => t.net.surfaceAt(e, n) };
+    const hi = buildDressing(args).solid.children[0] as THREE.Mesh;
+    const lo = buildDressing({ ...args, low: true }).solid.children[0] as THREE.Mesh;
+    const pos = (m: THREE.Mesh) => Array.from(m.geometry.getAttribute('position').array as Float32Array, (v) => v.toFixed(3)).join(',');
+    expect(pos(lo)).toBe(pos(hi));
+    // And the kiosks and columns are in it: its box reaches each one's roof.
+    hi.geometry.computeBoundingBox();
+    for (const p of plan.pieces.filter((x) => x.kind === 'kiosk')) expect(p.h + KIOSK_ROOF).toBeLessThan(hi.geometry.boundingBox!.max.y + 1e-3);
   });
 
   it('keeps every barrier, boom and pole off the roads the vehicles drive and the routes the guards walk', () => {

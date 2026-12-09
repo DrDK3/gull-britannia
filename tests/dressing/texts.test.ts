@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATLAS_MAX_H, ATLAS_W, layoutLines, packAtlas, slotSize } from '../../src/render/dressing/atlas';
-import { FACES, RUSSIAN } from '../../src/render/dressing/texts';
+import { FACES, INSPECTOR, KIOSK_HEADLINES, PREMIER, RUSSIAN, RUSSIAN_VOICES } from '../../src/render/dressing/texts';
+import { HEADLINES } from '../../src/render/period/furniture';
 
 const CYRILLIC = /[Ѐ-ӿ]/;
 
@@ -8,18 +9,35 @@ describe('the dressing’s words', () => {
   it('gives every face a unique id and at least one line, except the flag', () => {
     const ids = FACES.map((f) => f.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const f of FACES) if (f.style !== 'flag') expect(f.lines.some((l) => l.text.length > 0), f.id).toBe(true);
+    for (const f of FACES) if (f.style !== 'flag') expect(f.lines.some((l) => l.text.length > 0) || (f.papers?.length ?? 0) > 0, f.id).toBe(true);
   });
 
   it('uses Russian only from the checked list, and only as whole lines', () => {
-    for (const k of Object.keys(RUSSIAN)) expect(/^[Ѐ-ӿ0-9 №·]+$/.test(k), k).toBe(true);
+    for (const k of Object.keys(RUSSIAN)) expect(/^[Ѐ-ӿ0-9 №·—.]+$/.test(k), k).toBe(true);
     for (const f of FACES) {
-      for (const l of f.lines) {
-        if (!CYRILLIC.test(l.text)) continue;
-        expect(RUSSIAN[l.text], `${f.id}: “${l.text}” is not in RUSSIAN`).toBeDefined();
-        expect(f.voice, `${f.id}: only the garrison writes Russian`).toBe('garrison');
+      const texts = [...f.lines.map((l) => l.text), ...(f.papers ?? []).flatMap((p) => [p.title, p.date, p.headline ?? ''])];
+      for (const text of texts) {
+        if (!CYRILLIC.test(text)) continue;
+        expect(RUSSIAN[text], `${f.id}: “${text}” is not in RUSSIAN`).toBeDefined();
+        expect(RUSSIAN_VOICES.has(f.voice), `${f.id}: only the garrison, its press and its Film Section write Russian`).toBe(true);
       }
     }
+  });
+
+  // Gull Britannia (agent agitprop): the Premier, the papers and the Film Section's picture are invented.
+  it('names no real leader, paper’s masthead or film of the series', () => {
+    const all = [...FACES.flatMap((f) => [...f.lines.map((l) => l.text), ...(f.papers ?? []).flatMap((p) => [p.title, p.date, p.headline ?? ''])]), ...HEADLINES].join('\n');
+    // Soviet and Russian leaders, and the Comrade Marshal and the Colonel of this fiction, are not the Premier.
+    for (const name of ['Lenin', 'Stalin', 'Khrushchev', 'Brezhnev', 'Kosygin', 'Podgorny', 'Bulganin', 'Malenkov', 'Molotov', 'Mikoyan', 'Suslov', 'Andropov', 'Gorbachev', 'Ленин', 'Сталин', 'Хрущёв', 'Брежнев', 'Косыгин']) expect(all, name).not.toMatch(new RegExp(name, 'i'));
+    expect(PREMIER.en).not.toMatch(/GRUSHKOV|MARSHAL|BOROVSKY/);
+    expect(all).toMatch(new RegExp(PREMIER.en.replace(/\./g, '\\.')));
+    // The film: no title, number, name, organisation or line from the series.
+    expect(all).not.toMatch(/\bBOND\b|\bJAMES\b|00\d|SPECTRE|LIVE TWICE|ЖИВЁШЬ|BLOFELD|LICEN[CS]E(D)? TO|SHAKEN|STIRRED|M\.?I\.?6|NEVER SAY|MONEYPENNY/i);
+    expect(all).toMatch(/QUEUE TWICE/);
+    expect(INSPECTOR).toMatch(/INSPECTOR/);
+    // The placards' new bills are short.
+    for (const h of KIOSK_HEADLINES) expect(h.length, h).toBeLessThanOrEqual(40);
+    for (const h of KIOSK_HEADLINES) expect(HEADLINES as readonly string[]).toContain(h);
   });
 
   it('lets only the garrison shout', () => {
