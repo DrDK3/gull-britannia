@@ -1,0 +1,78 @@
+[
+ {
+  "eval": "/* eslint-disable @typescript-eslint/no-unused-expressions -- page source, read as text by mk.cjs and evaluated in the page: its last expression is the value */\nconst g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast') }; },\n face() { const m = g.mission; const t = m.currentTarget(); m.gull.yaw = Math.atan2(t.e - m.gull.pos.e, t.n - m.gull.pos.n); return true; }\n}; 'ok'\n"
+ },
+ {
+  "eval": "(() => { S.g.publish({ survey: { fixed: [], memos: [] } }); return S.g.state.survey.fixed.length; })()",
+  "wait": 2500,
+  "shot": "s01_title"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Form 27G\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "s02_logbook_empty"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Close the logbook\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 1500
+ },
+ {
+  "eval": "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation('free', 'breeze'); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 6000
+ },
+ {
+  "eval": "(() => { S.g.begin('keys'); return 1; })()",
+  "wait": 2000
+ },
+ {
+  "eval": "(() => { const g = S.g; g.frozen = true; g.setCamera('chase'); const m = g.mission; S.face(); m.gull.flyDir = { e: Math.sin(m.gull.yaw), n: Math.cos(m.gull.yaw), h: 0 }; g.messages.hold = false; S.run(260); g.messages.hold = true; return JSON.stringify(g.state.hud.survey); })()",
+  "wait": 4000,
+  "shot": "s03_hud_plate_pin"
+ },
+ {
+  "eval": "(() => { const g = S.g; const m = g.mission; const s = m.survey.stations.find((x) => x.id === 'station'); const at = m.survey.at(s); m.gull.spawn({ e: at.e, n: at.n, h: at.h + 0.31 }, -1.7, -0.25); g.setCamera('chase'); g.messages.clear(); g.messages.hold = false; S.run(100); g.messages.hold = true; return JSON.stringify({ fixed: m.survey.count, hud: S.hud() }); })()",
+  "wait": 4000,
+  "shot": "s04_station_fixed"
+ },
+ {
+  "eval": "(() => { S.g.publish({ survey: { fixed: [\"pontoon\",\"station\",\"lower-ferry\",\"custom-house\",\"boat-float\",\"royal-castle\",\"butterwalk\",\"bandstand\",\"kingswear-station\"], memos: [] } }); return S.g.state.survey.fixed.length; })()"
+ },
+ {
+  "eval": "S.g.messages.hold = false; S.g.frozen = false; S.g.pause(); 1",
+  "wait": 3000,
+  "shot": "s05_pause_logbook_part"
+ },
+ {
+  "eval": "(() => { S.g.publish({ survey: { fixed: [\"pontoon\",\"station\",\"lower-ferry\",\"custom-house\",\"boat-float\",\"royal-castle\",\"butterwalk\",\"bandstand\",\"kingswear-station\"], memos: [] }, surveyMemo: \"third\" }); return S.g.state.survey.fixed.length; })()",
+  "wait": 2500,
+  "shot": "s06_memo_third"
+ },
+ {
+  "eval": "(() => { S.g.publish({ survey: { fixed: [\"pontoon\",\"station\",\"lower-ferry\",\"custom-house\",\"bayards-fort\",\"boat-float\",\"royal-castle\",\"butterwalk\",\"st-saviours\",\"market\",\"guildhall\",\"bandstand\",\"newcomen\",\"north-embankment\",\"higher-ferry\",\"sandquay\",\"college\",\"kingswear-station\",\"royal-dart\",\"goods-yard\",\"duke\",\"dartmouth-castle\"], memos: [] }, surveyMemo: \"complete\" }); return S.g.state.survey.fixed.length; })()",
+  "wait": 2500,
+  "shot": "s07_closing_card"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Open the logbook\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "s08_pause_logbook_complete"
+ },
+ {
+  "eval": "(() => { S.g.toTitle(); return 1; })()",
+  "wait": 3000,
+  "shot": "s09_title_complete"
+ },
+ {
+  "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Form 27G\") && !x.disabled); b.click(); return b.textContent.slice(0, 40); })()",
+  "wait": 2500,
+  "shot": "s10_logbook_complete"
+ },
+ {
+  "eval": "(() => { document.querySelector('.gb-sheet-body').scrollTop = 99999; return 1; })()",
+  "wait": 1500,
+  "shot": "s11_logbook_memoranda"
+ }
+]

@@ -10,6 +10,7 @@ import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { PLACES, outside } from '../../src/gull/game/places';
 import { DISTRICTS, EMPTY_SURVEY, HOLD, RANK_NONE, STATIONS, Survey, cleanSurvey, rankFor, thresholds, type Station } from '../../src/gull/game/survey';
 import { v3 } from '../../src/gull/game/world';
+import { buried, seen } from './cameraFrame';
 import { m1World } from './m1world';
 import { DT, Pilot } from './pilot';
 import { realTown } from './realtown';
@@ -198,6 +199,22 @@ describe('every station in the real town', () => {
       expect(Math.abs(g.pos.h - 0.3 - at.h), s.id).toBeLessThan(1);
     });
   }
+
+  it('leaves the chase camera room behind the gull on every station, from most headings', () => {
+    // The chase camera stands about 4.2 m behind the gull and a little above (view/gullScene.ts chaseDist). A gull on a
+    // station must be in plain sight of it, from the camera's own clear air, for most of the ways it may face.
+    for (const s of STATIONS) {
+      const at = m.survey.at(s);
+      const gull = v3(at.e, at.n, at.h + 0.35);
+      let clear = 0;
+      for (let k = 0; k < 8; k++) {
+        const yaw = (k * Math.PI) / 4;
+        const cam = v3(gull.e - Math.sin(yaw) * 4.2, gull.n - Math.cos(yaw) * 4.2, gull.h + 1.4);
+        if (!buried(world, cam, 0.2) && seen(world, cam, gull)) clear++;
+      }
+      expect(clear, `${s.id}: ${clear} of 8 headings`).toBeGreaterThanOrEqual(4);
+    }
+  });
 
   it('fixed the lot, with a memorandum at each threshold', () => {
     expect(m.survey.complete).toBe(true);
