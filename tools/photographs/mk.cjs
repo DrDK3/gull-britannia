@@ -60,7 +60,7 @@ write('files', files.map((s) => Object.fromEntries(Object.entries(s).filter(([, 
 const endings = [];
 for (const id of FILES) {
   endings.push({ eval: `S.ready('${id}')`, wait: 15000 });
-  endings.push({ eval: "S.fly() && S.end('compromised')", wait: 15000, shot: `${id}_intercept_lost` });
+  endings.push({ eval: "S.fly() && S.end('compromised')", wait: 40000, shot: `${id}_intercept_lost` });
 }
 write('endings', endings);
 
@@ -73,3 +73,16 @@ write('ground', [
   { eval: 'S.swim(-290, 395, -320, 394)', wait: 12000, shot: 'g45_eye_swimming_boatfloat' },
   { eval: "S.open('m1'); (() => { const m = S.g.mission; const t = m.props.find((p) => p.id === 'table').pos; const b = m.guards.find((x) => x.id === 'borovsky').pos; S.g.frozen = true; m.gull.spawn({ e: t.e, n: t.n, h: t.h + 0.9 }, Math.atan2(b.e - t.e, b.n - t.n), -0.12); m.gull.setMode(0); S.run(40); S.g.frozen = false; return S.hud(); })()", wait: 8000, shot: 'g_m1_table' },
 ]);
+
+// One print and one end sheet, for the other preset (QUERY='?quality=high'), other sizes, and reduced motion ('one_reduced').
+const one = (pre) => [
+  ...pre,
+  { eval: "S.ready('m1')", wait: 30000 },
+  { eval: "S.fly() && S.meet('borovsky', 12, 6)", wait: 30000, shot: 'one_print_in_play' },
+  { eval: 'S.prints()' },
+  { eval: "S.end('complete')", wait: 40000, shot: 'one_intercept' },
+  { eval: "S.click('On to the debrief')", wait: 8000, shot: 'one_debrief' },
+  { eval: 'S.prints()' },
+];
+write('one', one([]));
+write('one_reduced', one([{ eval: "window.__gull.game.updateSettings({ reducedMotion: true }); document.querySelector('.gb-root').className" }]));

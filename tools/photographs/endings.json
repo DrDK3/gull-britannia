@@ -11,7 +11,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m1_intercept_lost"
  },
  {
@@ -20,7 +20,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m2_intercept_lost"
  },
  {
@@ -29,7 +29,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m3_intercept_lost"
  },
  {
@@ -38,7 +38,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m4_intercept_lost"
  },
  {
@@ -47,7 +47,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m5_intercept_lost"
  },
  {
@@ -56,7 +56,7 @@
  },
  {
   "eval": "S.fly() && S.end('compromised')",
-  "wait": 15000,
+  "wait": 40000,
   "shot": "m6_intercept_lost"
  }
 ]
