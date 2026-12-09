@@ -79,6 +79,15 @@ export function chaseBoom(chaseDist: number, ground: number, scout: boolean, wid
   return { dist, up: (0.45 + air * 0.1 + WING_BOOM.up * w) * (1 - k) + lowUp * k };
 }
 
+/**
+ * How far ahead of the gull the chase camera aims (m), from the rig's `aimAhead` and how far she is down: on the ground
+ * it aims nearer her (two fifths of the way), so that she sits a little below the middle of the picture and not at its
+ * foot, where the radio is.
+ */
+export function aimAheadFor(aimAhead: number, ground: number): number {
+  return aimAhead * (1 - 0.6 * Math.min(1, Math.max(0, ground)));
+}
+
 /** Above the scenery's top, the line from gull to camera is clear (m). */
 const MARGIN = 0.15;
 /** Room the camera itself needs beside it (m): nearer than this a wall or a chimney fills the frame. */

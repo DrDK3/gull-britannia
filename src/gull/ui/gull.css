@@ -2465,3 +2465,8 @@ body.gb-hud-paper .gb-ruled {
 .gb-print-thumb {
   width: min(13em, 100%);
 }
+
+/* While a print is up, the drop's label is drawn over the HUD's plates: a print must never hide where a drop lands. */
+.gb-printing .gb-drop {
+  z-index: 5;
+}

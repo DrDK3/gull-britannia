@@ -90,3 +90,15 @@ write('one_reduced', one([{ eval: "window.__gull.game.updateSettings({ reducedMo
 // File 1's table alone, from the chase camera (before and after the close camera).
 const G = JSON.parse(fs.readFileSync(path.join(__dirname, 'ground.json'), 'utf8'));
 write('table', [G[2], { ...G[3], wait: 30000 }, G.at(-1)]);
+
+// 640×360: a print waits for the radio at the foot; here the radio is cleared, and the print comes on.
+write('short', [
+  { eval: "S.ready('m1')", wait: 30000 },
+  { eval: "S.fly() && S.meet('borovsky', 12, 6)", wait: 30000, shot: 'short_waiting_for_radio' },
+  { eval: "(() => { const g = window.__gull.game; g.messages.clear(true); g.messages.hold = true; return S.prints(); })()", wait: 20000, shot: 'short_print_in_play' },
+  { eval: 'S.prints()' },
+]);
+
+// The ground camera's pictures, with the camera already come in. It eases in over about a second of play, which on a
+// software renderer is many seconds of frames; the scene's own easing value is set to where a second of play takes it.
+write('groundsnap', G.slice(2).flatMap((st) => (st.shot ? [{ eval: st.eval, wait: 3000 }, { eval: 'window.__gull.game.view.groundK = 1', wait: st.wait, shot: st.shot }] : [st])));

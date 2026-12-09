@@ -154,7 +154,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
   return (
-    <div className="gb-hudroot" aria-hidden={!flying}>
+    <div className={`gb-hudroot${flying && st.print ? ' gb-printing' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
           {!quiet && (

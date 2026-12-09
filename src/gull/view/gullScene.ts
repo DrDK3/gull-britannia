@@ -7,7 +7,7 @@
  * surface at y = 0, so a height h is drawn at y = h − waterLevel.
  */
 import { cameraBank } from './cameraLean';
-import { CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, chaseBoom, gateCamera, type GateViewSpec } from './chaseCam';
+import { CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, aimAheadFor, chaseBoom, gateCamera, type GateViewSpec } from './chaseCam';
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -951,7 +951,7 @@ export class GullScene {
         wantFov += 8;
       }
       this.camera.position.copy(eye);
-      const aim = this.toScene(target.e, target.n, target.h).addScaledVector(look, r.aimAhead);
+      const aim = this.toScene(target.e, target.n, target.h).addScaledVector(look, aimAheadFor(r.aimAhead, this.groundK));
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);
       this.camera.lookAt(aim);
       this.camera.up.set(0, 1, 0);
