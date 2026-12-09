@@ -1281,6 +1281,24 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+/* "Wind 8 kn · Moderate breeze": the dot sits in the gap between the two groups; when the plate is too narrow and the
+   second group wraps, its dot falls outside the line's box and is clipped, so no line starts with a dot. */
+.gb-wind-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 3ch;
+  overflow: hidden;
+}
+
+.gb-wind-word {
+  position: relative;
+}
+
+.gb-wind-dot {
+  position: absolute;
+  left: -2ch;
+}
+
 .gb-wind-side {
   color: var(--info);
 }

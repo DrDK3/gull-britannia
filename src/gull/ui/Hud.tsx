@@ -44,12 +44,16 @@ export function WindMark({ w }: { w: NonNullable<GameState['hud']['wind']> }) {
         <i style={{ transform: `rotate(${(w.fromRel + Math.PI).toFixed(3)}rad)` }} />
       </span>
       <span className="gb-wind-text">
-        <span>
-          {/* Two groups, each kept whole, so that a narrow window breaks the line between them. */}
+        <span className="gb-wind-line">
+          {/* Two groups, each kept whole, so that a narrow window breaks the line between them; the dot between them
+              hangs in the gap, and is cut off when the second group starts a line (it used to lead that line). */}
           <span className="gb-nw">
             <span className="gb-label">Wind</span> <b>{kn}</b> kn
           </span>{' '}
-          <span className="gb-nw">· {word}</span>
+          <span className="gb-nw gb-wind-word">
+            <span className="gb-wind-dot">· </span>
+            {word}
+          </span>
         </span>
         <span className="gb-wind-side">{side}</span>
         {gust && (

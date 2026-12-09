@@ -1,0 +1,58 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, lesson: g.coach?.lessonId?.(), prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast'), place: g.state.hud?.place?.name, gull: g.mission ? [Math.round(g.mission.gull.pos.e), Math.round(g.mission.gull.pos.n), Math.round(g.mission.gull.pos.h), g.mission.gull.mode] : null }; },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n air(e, n, dh, te, tn, pitch) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return S.hud(); },\n roof(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.cellTop(e, n) + 0.35; m.gull.spawn({ e, n, h }, yaw, -0.3); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n swim(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel }, yaw, 0); m.gull.setMode(2); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n // In the air short of a point, looking at it.\n near(p, back, dh, side) { const m = g.mission; const gp = m.gull.pos; let dx = gp.e - p.e, dn = gp.n - p.n; const L = Math.hypot(dx, dn) || 1; dx /= L; dn /= L; const e = p.e + dx * back - dn * (side || 0), n = p.n + dn * back + dx * (side || 0); return S.air(e, n, dh, p.e, p.n, -0.35); },\n}; 'ok'"
+ },
+ {
+  "eval": "S.open('free', 'breeze'); 1"
+ },
+ {
+  "eval": "S.air(-250, 360, 22, -330, 410)",
+  "wait": 12000,
+  "shot": "r32_free_boatfloat"
+ },
+ {
+  "eval": "S.air(-330, 400, 14, -400, 420)",
+  "wait": 12000,
+  "shot": "r33_free_butterwalk_duke"
+ },
+ {
+  "eval": "S.air(-260, 430, 16, -320, 470)",
+  "wait": 12000,
+  "shot": "r34_free_gardens_bandstand"
+ },
+ {
+  "eval": "S.air(-250, 40, 16, -320, 70)",
+  "wait": 12000,
+  "shot": "r35_free_bayards_cove"
+ },
+ {
+  "eval": "S.air(-200, 60, 20, -20, 60)",
+  "wait": 12000,
+  "shot": "r36_free_lower_ferry"
+ },
+ {
+  "eval": "S.air(-60, 40, 24, 120, 200)",
+  "wait": 12000,
+  "shot": "r37_free_kingswear_station_wharf"
+ },
+ {
+  "eval": "S.air(-150, 1120, 22, -120, 1130)",
+  "wait": 12000,
+  "shot": "r38_free_higher_ferry"
+ },
+ {
+  "eval": "S.air(-180, 1000, 25, -320, 1120)",
+  "wait": 12000,
+  "shot": "r39_free_sandquay"
+ },
+ {
+  "eval": "S.air(-380, 900, 45, -700, 1030)",
+  "wait": 12000,
+  "shot": "r40_free_college"
+ },
+ {
+  "eval": "S.air(380, -560, 30, 535, -670)",
+  "wait": 12000,
+  "shot": "r41_free_castle"
+ }
+]
