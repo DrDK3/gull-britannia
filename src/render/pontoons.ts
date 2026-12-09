@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { canvasTex } from './rdyc'; // Gull Britannia (agent landmarks2): the roofs' corrugated iron
 
 /**
  * Piers, jetties and pontoons drawn in detail (they were plain boxes). A floating pontoon: black floats with
@@ -48,18 +49,28 @@ function roofOver(line: [number, number][], half: number, deck: number, height: 
       const n = a[1] + un * along - ue * across;
       return [e, y, -n];
     };
+    // Gull Britannia (agent landmarks2): uv in metres along the line (u) and down the slope (v), for the corrugated
+    // iron's texture (2 m a tile); the gables take the paint's plain tone at the texture's edge.
+    const uv: number[] = [];
     for (const s of [-1, 1]) {
       const q0 = P(-0.4, s * w, eaves - 0.1);
       const q1 = P(L + 0.4, s * w, eaves - 0.1);
       const q2 = P(L + 0.4, 0, ridge);
       const q3 = P(-0.4, 0, ridge);
       pos.push(...q0, ...q1, ...q2, ...q0, ...q2, ...q3);
+      const u0 = -0.2;
+      const u1 = (L + 0.4) / 2;
+      const v1 = Math.hypot(w, 1.3) / 2;
+      uv.push(u0, v1, u1, v1, u1, 0, u0, v1, u1, 0, u0, 0);
     }
     // Gable ends, under the ridge.
-    for (const at of [-0.4, L + 0.4]) pos.push(...P(at, -w, eaves - 0.1), ...P(at, w, eaves - 0.1), ...P(at, 0, ridge));
+    for (const at of [-0.4, L + 0.4]) {
+      pos.push(...P(at, -w, eaves - 0.1), ...P(at, w, eaves - 0.1), ...P(at, 0, ridge));
+      uv.push(0.02, 0.5, 0.02, 0.5, 0.02, 0.5);
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((pos.length / 3) * 2).fill(0), 2));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     roofs.push(g);
     // Posts and the valance (white): a board along each side under the eaves.
@@ -73,6 +84,34 @@ function roofOver(line: [number, number][], half: number, deck: number, height: 
       posts.push(new THREE.BoxGeometry(0.06, 0.35, L + 0.6).rotateY(yaw).translate(x0!, eaves - 0.25, z0!));
     }
   }
+}
+
+/**
+ * Gull Britannia (agent landmarks2): corrugated iron, 2 m by 2 m a tile: 26 corrugations (76 mm pitch) across u, sheets
+ * lapped every 1.8 m down v, rust bleeding from the laps and the nail lines.
+ */
+function corrugatedTex(): THREE.Texture | undefined {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  return canvasTex('pontoon-corrugated', 208, 128, (g) => {
+    for (let x = 0; x < 208; x++) {
+      const c = 0.5 + 0.5 * Math.cos((x / 8) * Math.PI * 2);
+      const v = Math.round(70 + 34 * c);
+      g.fillStyle = `rgb(${v}, ${v + 3}, ${v + 5})`;
+      g.fillRect(x, 0, 1, 128);
+    }
+    // Rust: streaks down from the sheets' top edges and the odd sheet worse than its neighbours.
+    for (let i = 0; i < 26; i++) {
+      const x = Math.floor(rnd() * 26) * 8 + 2;
+      const y = Math.floor(rnd() * 2) * 64;
+      const len = 10 + rnd() * 40;
+      g.fillStyle = `rgba(${120 + Math.round(rnd() * 30)}, 70, 40, ${0.25 + rnd() * 0.3})`;
+      g.fillRect(x, y, 3 + rnd() * 4, len);
+    }
+    g.fillStyle = 'rgba(30, 28, 26, 0.55)';
+    g.fillRect(0, 0, 208, 2);
+    g.fillRect(0, 64, 208, 2);
+  });
 }
 
 /** Heights (m): floating pontoon deck top above the water, fixed jetty deck top (ODN), pile tops (ODN). */
@@ -199,7 +238,9 @@ export function buildPontoons(piers: readonly PontoonPier[], groundAt: (e: numbe
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.6, metalness: 0.3 });
   const pileMat = new THREE.MeshStandardMaterial({ color: 0x3e352b, roughness: 0.95 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x5b4a38, roughness: 0.9 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x5c6163, roughness: 0.8, side: THREE.DoubleSide });
+  // Gull Britannia (agent landmarks2): corrugated iron, painted a dark grey long ago and streaked with rust, not a
+  // pale even slab (the survey of December 2026: from the Embankment it read as a sheet of card). Colours E.
+  const roofMat = new THREE.MeshStandardMaterial({ map: corrugatedTex() ?? null, color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
   const paintMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d0, roughness: 0.75 });
   const roofs: THREE.BufferGeometry[] = [];
   const posts: THREE.BufferGeometry[] = [];
