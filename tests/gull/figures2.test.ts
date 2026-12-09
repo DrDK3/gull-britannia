@@ -6,7 +6,7 @@ import { planDressing } from '../../src/render/dressing/plan';
 import { BUSY, rowsOf } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
 import { STATIONS } from '../../src/gull/game/survey';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 
 /**
  * Agent figures2 (fresh-eyes review S-5, "Lego people" at 2 to 4 m): the townspeople's close form. The same parts, joints
@@ -93,7 +93,7 @@ const f = t.features;
 const deckAt = fixedDeckAt(f);
 const surfaceAt = (e: number, n: number) => deckAt(e, n) ?? t.net.surfaceAt(e, n);
 const rings = f.buildings.filter((b) => b.r.length >= 3).map((b) => b.r);
-const dressing = planDressing({ buildings: f.buildings, roads: t.roads.roads, stand: (e, n) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity) }).pieces;
+const dressing = planDressing(dressingInput(t)).pieces;
 const town = (detail: 'high' | 'low', arrange = true) =>
   new StreetLife({
     roads: t.roads,
@@ -106,6 +106,7 @@ const town = (detail: 'high' | 'low', arrange = true) =>
     buildings: rings,
     dressing,
     floatingAt: floatingDeckAt(f),
+    apronAt: (e, n) => t.net.apronAt(e, n),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
     arrange,
   });

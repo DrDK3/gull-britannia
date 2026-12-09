@@ -9,6 +9,7 @@ import type { DartFeatures, ManifestFull } from '../../src/app/geoLoader';
 import { townQuays, townWithoutWater } from '../../src/app/geoLoader';
 import { layPads } from '../../src/app/pads';
 import { features1967 } from '../../src/gull/view/era1967';
+import { layEmbankmentAprons } from '../../src/render/period/street';
 import { RoadNetwork } from '../../src/render/roads';
 import type { RoadsData } from '../../src/render/population';
 import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
@@ -72,6 +73,21 @@ export function realTownData(): RealTown {
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
   const carved = net.carve(filled);
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
+  // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
+  layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);
   cached = { features, roads, net, groundAt, quays, town: { spec: t, values: carved }, geo };
   return cached;
+}
+
+/**
+ * What the scene gives the dressing's plan (src/render/dart.ts, `buildDressing`): the ground with the roads' surfaces
+ * and the aprons on it, and where the aprons are.
+ */
+export function dressingInput(t: RealTown) {
+  return {
+    buildings: t.features.buildings,
+    roads: t.roads.roads,
+    stand: (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.apronAt(e, n) ?? -Infinity, t.net.surfaceAt(e, n) ?? -Infinity),
+    apron: (e: number, n: number) => t.net.apronAt(e, n) !== undefined,
+  };
 }

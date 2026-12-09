@@ -8,12 +8,12 @@ import { COLUMNS, COLUMN_CORNICE_R, KIOSKS, KIOSK_D, KIOSK_EAVE, KIOSK_ROOF, KIO
 import { faceById } from '../../src/render/dressing/texts';
 import { inPlanting, onBed, planAvenueGardens } from '../../src/render/green/placeGreen';
 import { KEEP_CLEAR } from '../../src/render/period/street';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 import { realTown } from '../gull/realtown';
 
 const t = realTownData();
-const stand = (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity);
-const input = { buildings: t.features.buildings, roads: t.roads.roads, stand };
+const input = dressingInput(t);
+const stand = input.stand;
 const plan = planDressing(input);
 const town = new Town(input);
 

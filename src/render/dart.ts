@@ -48,7 +48,7 @@ import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on 
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import type { ClearArea } from './period/crowd'; // Gull Britannia (agent townsfolk)
-import { BAY_ROADS, embankmentBays } from './period/street'; // Gull Britannia: the Embankments' parking aprons
+import { MOORED_SHIPS, layEmbankmentAprons } from './period/street'; // Gull Britannia: the Embankments' parking aprons
 import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
@@ -78,8 +78,8 @@ const FAR_LOD_M = 1400;
 const SUBMERGED_ODN = -3.6; // chunks entirely below this never show (below the lowest tides)
 const FIXED_DECK_ODN = 3.0; // E: deck level of fixed jetties and quays
 const LABEL_RANGE_M = 1600;
-/** OSM buildings that are moored ships (drawn as ships; their outlines are solid in the race, sim/env/structures). */
-const MOORED_SHIPS = new Set(['Hindostan']);
+// Gull Britannia: MOORED_SHIPS (OSM buildings that are moored ships, drawn as ships) now lives in ./period/street,
+// with the list of standing houses the Embankments' aprons and the tests' town share.
 /** Landmarks drawn by their own modules, not from the plain footprint. */
 const MODELLED = new Set(['rdyc', 'bayards-fort', 'royal-dart-hotel', 'royal-dart-wing', 'dartmouth-station']);
 // handoff: (landmarks) in 1967, src/render/landmarks67/ draws these (the Butterwalk, the bandstand, Kingswear's booking office).
@@ -239,11 +239,7 @@ export class DartScene {
     this.input = input;
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
-    if (this.roadNet && input.roads) {
-      const net = this.roadNet;
-      const houses = input.features?.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r);
-      net.setAprons(embankmentBays(input.roads.roads, (e, n) => Math.max(this.groundAt(e, n), net.surfaceAt(e, n) ?? -Infinity), houses), new Set(BAY_ROADS));
-    }
+    if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
     this.fixed.name = 'dart-fixed';
     this.floating.name = 'dart-floating';
     this.features = input.features;

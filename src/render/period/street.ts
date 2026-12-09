@@ -1,3 +1,4 @@
+import { notABuilding } from '../../sim/env/notBuildings';
 import type { FurnitureId } from './furniture';
 import type { VehicleId } from './vehicles';
 
@@ -262,6 +263,29 @@ export const BAY_ROADS: readonly string[] = ['South Embankment', 'North Embankme
 export const BAY = { pitch: 2.7, depth: 4.2 } as const;
 /** Gull Britannia: how far from the road's middle a lamp column stands at the head of the bays (m): past the noses at 7.7, on the apron. */
 export const BAY_HEAD = 7.95;
+
+/** Ships moored for good that the data gives as buildings (the scene draws them as hulls, not houses). */
+export const MOORED_SHIPS: ReadonlySet<string> = new Set(['Hindostan']);
+
+/** The footprints that stand as houses: not the moored ships, nor the things the data calls buildings that are not. */
+export function standingHouses(buildings: readonly { r: readonly (readonly [number, number])[]; n?: string | null }[]): (readonly (readonly [number, number])[])[] {
+  return buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r);
+}
+
+/**
+ * Lay the Embankments' parking aprons on a road network (src/render/roads.ts `setAprons`): one call, so that the scene
+ * (src/render/dart.ts) and the tests' real town (tests/fabric/realData.ts) have the same street. `groundAt` is the
+ * ground as drawn (m ODN); `buildings` the features' footprints.
+ */
+export function layEmbankmentAprons(
+  net: { setAprons(bays: readonly { e: number; n: number }[], names: ReadonlySet<string>): void; surfaceAt(e: number, n: number): number | undefined },
+  roads: readonly RoadLine[],
+  groundAt: (e: number, n: number) => number,
+  buildings: readonly { r: readonly (readonly [number, number])[]; n?: string | null }[] | undefined,
+): void {
+  const houses = buildings ? standingHouses(buildings) : undefined;
+  net.setAprons(embankmentBays(roads, (e, n) => Math.max(groundAt(e, n), net.surfaceAt(e, n) ?? -Infinity), houses), new Set(BAY_ROADS));
+}
 
 /**
  * Gull Britannia: every bay of the Embankments a car may take (their middles), clear of the files' ground: the

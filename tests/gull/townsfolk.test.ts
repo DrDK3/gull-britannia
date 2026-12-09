@@ -8,7 +8,7 @@ import { StreetLife } from '../../src/render/population';
 import { peopleIdle } from '../../src/render/people';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
 import { notSolid } from '../../src/gull/view/heightCapture';
-import { realTownData } from '../fabric/realData';
+import { dressingInput, realTownData } from '../fabric/realData';
 
 /**
  * The townspeople where a gull flies (agent townsfolk; fresh-eyes review R-2): the real town's street built as
@@ -19,7 +19,7 @@ const f = t.features;
 const deckAt = fixedDeckAt(f);
 const surfaceAt = (e: number, n: number) => deckAt(e, n) ?? t.net.surfaceAt(e, n);
 const rings = f.buildings.filter((b) => b.r.length >= 3).map((b) => b.r);
-const dressing = planDressing({ buildings: f.buildings, roads: t.roads.roads, stand: (e, n) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity) }).pieces;
+const dressing = planDressing(dressingInput(t)).pieces;
 
 function town(detail: 'high' | 'low'): StreetLife {
   return new StreetLife({
@@ -33,6 +33,7 @@ function town(detail: 'high' | 'low'): StreetLife {
     buildings: rings,
     dressing,
     floatingAt: floatingDeckAt(f),
+    apronAt: (e, n) => t.net.apronAt(e, n),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }
