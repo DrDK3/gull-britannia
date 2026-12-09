@@ -63,6 +63,8 @@ const DT = STEP;
 const TITLE_SHIFT = 0.38;
 /** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
 const BILL_S = 8;
+/** For how long (seconds on screen) the drop ring is labelled in each file. */
+const DROP_HINT_S = 6;
 const WIND_HOLD_S = 3;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
@@ -306,6 +308,9 @@ export class GullGame {
   private prev = { e: 0, n: 0, h: 0 };
   private readonly dropRing: THREE.Mesh;
   private dropOnTarget = false;
+  /** Seconds the plain drop ring has been on screen this operation: for its first few it says what it marks. */
+  private dropShownS = 0;
+  private dropHint = false;
   private readonly dynRes = new DynamicResolution();
   private fpsAcc = { n: 0, t: 0, fps: 0 };
   private publishT = 0;
@@ -711,6 +716,7 @@ export class GullGame {
     this.billUntil = -1;
     this.windWorthAt = -1e9;
     this.gateHeld = undefined;
+    this.dropShownS = 0;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -1469,6 +1475,7 @@ export class GullGame {
     this.model.watch(m?.gull); // handoff: art. The model reads what `pose` is not given from the gull itself (look pitch, and roll, call and eating when they exist).
     this.dropRing.visible = false;
     this.dropOnTarget = false;
+    this.dropHint = false;
     if (m) {
       const g = m.gull;
       pose = this.pose(alpha);
@@ -1496,6 +1503,8 @@ export class GullGame {
           this.dropRing.scale.setScalar(Math.max(1, d / 12));
           this.dropRing.visible = true;
           this.dropOnTarget = pred.onTarget;
+          // The ring says what it is the first few seconds it is seen in a file (review 1210: pale rings, unexplained).
+          if (!pred.onTarget) this.dropShownS += dt;
           (this.dropRing.material as THREE.MeshBasicMaterial).color.set(pred.onTarget ? 0xff5040 : 0xffffff);
         }
       }
@@ -1622,7 +1631,8 @@ export class GullGame {
     };
     if (this.anchors.has('drop')) {
       const p = this.dropRing.position;
-      place('drop', this.dropRing.visible && this.dropOnTarget ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
+      this.dropHint = this.dropRing.visible && !this.dropOnTarget && this.dropShownS < DROP_HINT_S;
+      place('drop', this.dropRing.visible && (this.dropOnTarget || this.dropHint) ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
     }
     const marker = this.anchors.get('marker');
     if (marker) this.placeMarker(m, marker, view, taken);
@@ -1808,7 +1818,7 @@ export class GullGame {
         payload: g.payload,
         maxPayload: g.profile.maxPayload,
         heading: ((g.yaw * 180) / Math.PI + 360) % 360,
-        drop: this.dropRing.visible && this.dropOnTarget ? { onTarget: true } : undefined,
+        drop: this.dropRing.visible && this.dropOnTarget ? { onTarget: true } : this.dropHint ? { onTarget: false } : undefined,
         beak: m.beak?.name,
         beakIsMission: m.beak?.isMission,
         distance,

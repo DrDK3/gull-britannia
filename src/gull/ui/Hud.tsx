@@ -384,8 +384,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
         );
       })}
       {h.drop && (
-        <div className="gb-plate gb-drop" data-label="drop" ref={(el) => game.setAnchor('drop', el)}>
-          ON TARGET
+        <div className={`gb-plate gb-drop${h.drop.onTarget ? '' : ' gb-drop-hint'}`} data-label="drop" ref={(el) => game.setAnchor('drop', el)}>
+          {h.drop.onTarget ? 'ON TARGET' : 'A drop lands here'}
         </div>
       )}
       {st.tension === 2 && <div className="gb-vignette" />}
