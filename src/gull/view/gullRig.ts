@@ -374,14 +374,51 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
 
 // ------------------------------------------------------------------ the bill alone (first person)
 
+/** The first-person bill's length (m): a herring gull's, life size (about 5.5 cm from the feathers to the hook). */
+export const VIEW_BILL_LENGTH = 0.054;
+
+/*
+ * Gull Britannia (agent closeup): the first-person bill, life size and shaped as a herring gull's (the review's
+ * "banana", R-13): a deep base that narrows, the culmen arching down at the end into the hook that overhangs the
+ * lower mandible; the lower mandible's gonys angle with the red spot on it; the nostril slit; a darker culmen and a
+ * paler horn tip. [at, half-width, height above the cutting line, 0, centre's drop, depth below]
+ */
+const VIEW_UPPER: Ring[] = [
+  [0, 0.0085, 0.0105, 0, 0, 0.0012],
+  [-0.0135, 0.0076, 0.0093, 0, 0, 0.0012],
+  [-0.027, 0.0063, 0.008, 0, -0.0002, 0.0012],
+  [-0.0378, 0.0053, 0.0075, 0, -0.0008, 0.0013],
+  [-0.0459, 0.0043, 0.0066, 0, -0.0022, 0.002],
+  [-0.0508, 0.003, 0.0048, 0, -0.0046, 0.0028],
+  [-VIEW_BILL_LENGTH, 0.0011, 0.002, 0, -0.0074, 0.0022],
+];
+const VIEW_LOWER: Ring[] = [
+  [0.001, 0.008, 0.0012, 0, -0.0004, 0.0072],
+  [-0.0135, 0.0069, 0.0012, 0, -0.0004, 0.0067],
+  [-0.027, 0.0057, 0.0012, 0, -0.0005, 0.0069],
+  [-0.0378, 0.0047, 0.0012, 0, -0.0006, 0.008],
+  [-0.0459, 0.0035, 0.0012, 0, -0.0011, 0.005],
+  [-0.0505, 0.002, 0.001, 0, -0.0021, 0.0027],
+];
+const CULMEN = 0xd49b1c;
+
 /** The bill as the gull itself sees it, along −z from the origin at its base. One small mesh. */
 export function buildViewBill(): THREE.BufferGeometry {
   const def = new RigDef<'bill'>([{ name: 'bill', at: [0, 0, 0] }]);
   const b = new RigBuilder(def);
-  const z0 = 0.255;
-  b.add(tube('z', BILL_UPPER, { seg: 10, smooth: 2 }).translate(0, -0.0215, z0), PAL.bill, 'bill', { paint: (x, y, z) => (z < -0.058 ? PAL.billPale : nostril(x, y + 0.0215, z - z0) ? PAL.nostril : undefined) });
-  b.add(tube('z', BILL_LOWER, { seg: 10, smooth: 2 }).translate(0, -0.0215, z0), PAL.bill, 'bill', {
-    paint: (_x, y, z) => (z < -0.035 && z > -0.06 && y < -0.003 ? PAL.gonys : undefined),
+  b.add(tube('z', VIEW_UPPER, { seg: 16, smooth: 2 }), PAL.bill, 'bill', {
+    paint: (x, y, z, nx, ny) => {
+      if (z < -0.0475) return PAL.billPale;
+      // The nostril: a dark slit low on each side, a third of the way along.
+      if (z < -0.011 && z > -0.0215 && y > 0.0022 && y < 0.0042 && Math.abs(nx) > 0.55) return PAL.nostril;
+      // The culmen: a darker ridge down the middle of the top.
+      if (ny > 0.9 && Math.abs(x) < 0.0016) return CULMEN;
+      return undefined;
+    },
+  });
+  b.add(tube('z', VIEW_LOWER, { seg: 14, smooth: 2 }), PAL.bill, 'bill', {
+    // The red spot at the gonys angle, up the sides to the cutting line, so that it shows from above and behind.
+    paint: (_x, _y, z) => (z < -0.032 && z > -0.0475 ? PAL.gonys : z < -0.0475 ? PAL.billPale : undefined),
   });
   const r = b.build();
   const g = new THREE.BufferGeometry();

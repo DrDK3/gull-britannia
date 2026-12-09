@@ -50,6 +50,8 @@ export interface Settings {
   flight: FlightStyle;
   /** The period colour: the picture graded as a colour photograph of 1967 (view/finish.ts); off, the plain tone curve. */
   periodColour: boolean;
+  /** Gull Britannia (agent closeup): the gull's own bill at the foot of the first-person view. */
+  showBill: boolean;
 }
 
 /** The radio line's background: the HUD's dark plate, a fully opaque one, or paper (dark text on light). */
@@ -77,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stickyScout: false,
   flight: DEFAULT_FLIGHT,
   periodColour: true,
+  showBill: true,
 };
 
 /** The allowed range of each numeric setting (a saved value outside it is ignored). */

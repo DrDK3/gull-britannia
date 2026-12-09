@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part } from './geom';
 
 /**
@@ -642,44 +643,6 @@ function scooter(k: Kit): void {
   k.box('body', 0.16, 0.14, 0.42, 0, 0.42, 0.3);
 }
 
-/** A roadster bicycle: two wheels, a diamond frame, mudguards, upright bars. */
-function bicycle(k: Kit): void {
-  const r = 0.34;
-  for (const zz of [0.36, 1.44]) {
-    k.add('tyre', new THREE.TorusGeometry(r, 0.022, 4, k.far ? 10 : 18).rotateY(Math.PI / 2).translate(0, r, k.z(zz)));
-    k.add('body', new THREE.TorusGeometry(r + 0.03, 0.02, 3, k.far ? 6 : 10, Math.PI * 0.6).rotateZ(Math.PI * 0.2).rotateY(Math.PI / 2).translate(0, r, k.z(zz)));
-  }
-  const t = 0.03;
-  k.strut('body', 0.62, 1.0, 1.12, 0.98, t, t, 0);
-  k.strut('body', 0.62, 1.0, 1.1, 0.38, t, t, 0);
-  k.strut('body', 1.12, 0.98, 1.1, 0.38, t, t, 0);
-  k.strut('body', 1.1, 0.38, 1.44, r, t, t, 0);
-  k.strut('body', 1.12, 0.98, 1.44, r, t, t, 0);
-  k.strut('body', 0.62, 1.0, 0.36, r, t, t, 0);
-  k.box('seat', 0.14, 0.06, 0.24, 0, 1.06, 1.14);
-  k.box('chrome', 0.56, 0.025, 0.03, 0, 1.12, 0.64);
-}
-
-/** A coachbuilt pram on four large wheels, with its hood up. */
-function pram(k: Kit): void {
-  const r = 0.2;
-  for (const zz of [0.2, 0.9]) for (const sx of [-1, 1]) k.add('tyre', new THREE.TorusGeometry(r, 0.015, 3, k.far ? 8 : 14).rotateY(Math.PI / 2).translate(sx * 0.26, r, k.z(zz)));
-  k.profile('body', polyShape([[0.15, 0.48], [0.1, 0.82], [0.95, 0.82], [0.9, 0.48]], 0), 0.46, 0.04);
-  k.add('body', new THREE.SphereGeometry(0.3, k.far ? 6 : 10, 4, 0, Math.PI, 0, Math.PI / 2).rotateY(Math.PI / 2).scale(0.78, 0.9, 1.0).translate(0, 0.82, k.z(0.72)));
-  k.strut('chrome', 0.95, 0.82, 1.1, 1.05, 0.4, 0.02, 0);
-  k.box('chrome', 0.46, 0.025, 0.025, 0, 1.05, 1.1);
-}
-
-/** A two-wheeled hand cart with shafts. */
-function handcart(k: Kit): void {
-  const r = 0.42;
-  for (const sx of [-1, 1]) k.add('tyre', new THREE.TorusGeometry(r, 0.03, 4, k.far ? 10 : 16).rotateY(Math.PI / 2).translate(sx * 0.48, r, k.z(1.3)));
-  k.box('wood', 0.9, 0.06, 1.3, 0, 0.62, 1.3);
-  k.pair('wood', 0.04, 0.2, 1.3, 0.43, 0.75, 1.3);
-  k.pair('wood', 0.05, 0.05, 1.6, 0.32, 0.6, 0.45);
-  k.box('body', 0.7, 0.3, 0.5, 0, 0.8, 1.2);
-}
-
 const BUILD: Record<VehicleId, (k: Kit) => void> = {
   ado16: (k) => carFromSpec(k, SPECS.ado16!),
   minor,
@@ -705,7 +668,7 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
   coach,
   combo,
   scooter,
-  bicycle,
+  bicycle: (k) => bicycle(k, 'roadster'),
   pram,
   handcart,
 };

@@ -1109,6 +1109,7 @@ export class GullGame {
     v.cameraLean = s.cameraLean;
     v.baseFov = s.fov;
     v.setPeriodColour(s.periodColour); // handoff: (light) the period colour setting.
+    this.model.viewBeak().visible = s.showBill; // handoff: (closeup) the first-person bill can be hidden.
   }
 
   /** The held controls for this step: every control action that is down sets the GullControls field of its name. */

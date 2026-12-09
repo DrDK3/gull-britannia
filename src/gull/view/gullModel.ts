@@ -7,7 +7,7 @@
  * heading and pitch.
  */
 import * as THREE from 'three';
-import { BILL_GRIP, GULL_RIG, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
+import { BILL_GRIP, GULL_RIG, VIEW_BILL_LENGTH, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PAL } from './palette';
 import { RIG_SHELL, RigBatch, RigPose, outlinedRigMaterial, rigMaterial, type RigGeometry } from './rig';
 import { VIEWPORT } from '../../render/materialFx';
@@ -65,6 +65,24 @@ function contactTexture(): THREE.DataTexture {
   CONTACT_TEX = new THREE.DataTexture(data, n, n);
   CONTACT_TEX.needsUpdate = true;
   return CONTACT_TEX;
+}
+
+/** The first-person bill points this far above the view's axis (rad), as a gull's does when it looks ahead. */
+export const VIEW_BILL_TILT = 0.1;
+/** Where its hook sits: this fraction of the way from the picture's centre to its bottom edge. */
+export const VIEW_BILL_TIP = 0.8;
+
+/**
+ * Where the first-person bill's base goes (camera frame) for a vertical field of view `fovDeg`: its base 0.1 rad
+ * below the bottom edge, its hook VIEW_BILL_TIP of the way down from the centre.
+ */
+export function fitViewBill(out: THREE.Vector3, fovDeg: number): THREE.Vector3 {
+  const half = (fovDeg * Math.PI) / 360;
+  const t0 = Math.tan(half + 0.1);
+  const t1 = Math.tan(VIEW_BILL_TIP * half);
+  const L = VIEW_BILL_LENGTH;
+  const d0 = (L * (t1 * Math.cos(VIEW_BILL_TILT) + Math.sin(VIEW_BILL_TILT))) / (t0 - t1);
+  return out.set(0, -d0 * t0, -d0);
 }
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -139,14 +157,28 @@ export class GullModel {
     return this.rig.point('head', BILL_GRIP[0], BILL_GRIP[1], BILL_GRIP[2], out).applyMatrix4(this.root.matrixWorld);
   }
 
-  /** The first-person view's own bill, at the bottom of the picture (add to the camera). */
+  /**
+   * The first-person view's own bill, at the bottom of the picture (add to the camera). Gull Britannia (agent
+   * closeup): life size and placed for the camera's field of view as it is drawn, so that at any FOV its base is just
+   * below the frame and its hook VIEW_BILL_TIP of the way from the centre to the bottom edge: the lowest eighth of the
+   * picture, clear of what the player looks at and of the prompts. Lit by the scene (rigMaterial). Hidden by the
+   * setting `showBill`.
+   */
   viewBeak(): THREE.Object3D {
     if (this.beak) return this.beak;
     const m = new THREE.Mesh(buildViewBill(), rigMaterial());
     m.name = 'view-bill';
-    // Seen from just above and behind its base, as the gull sees its own bill.
-    m.position.set(0, -0.098, -0.13);
-    m.rotation.x = 0.1;
+    m.rotation.x = VIEW_BILL_TILT;
+    let fov = NaN;
+    m.onBeforeRender = (_r, _s, camera) => {
+      const f = (camera as THREE.PerspectiveCamera).fov;
+      if (f === undefined || f === fov || !m.parent) return;
+      fov = f;
+      fitViewBill(m.position, f);
+      m.updateMatrix();
+      m.matrixWorld.multiplyMatrices(m.parent.matrixWorld, m.matrix);
+    };
+    fitViewBill(m.position, 70);
     this.beak = m;
     return m;
   }

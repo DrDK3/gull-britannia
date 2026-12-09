@@ -208,6 +208,10 @@ export function SettingsTabs({ game, st, inPause = false, top = false }: { game:
             <label className="gb-check">
               <input type="checkbox" checked={s.stickyScout} onChange={(e) => set({ stickyScout: e.target.checked })} /> Sticky scout: the view holds on the person you are scouting
             </label>
+            {/* handoff: (closeup) the first-person bill, shown unless asked. */}
+            <label className="gb-check">
+              <input type="checkbox" checked={s.showBill} onChange={(e) => set({ showBill: e.target.checked })} /> Show the bill in the first-person view
+            </label>
             <label className="gb-check">
               <input type="checkbox" checked={s.unlockAll} onChange={(e) => set({ unlockAll: e.target.checked })} /> Unlock all operations
             </label>
