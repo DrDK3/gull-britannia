@@ -555,9 +555,13 @@ export class StreetLife {
       const orng = createRng((o.seed ?? 4242) + 1967);
       const g0 = 1_000_000;
       const occ = planOccasion({ standAt: this.standAt(parked, placed.benches, true) }, orng, g0);
+      // Who of the plan turned out (the lower preset leaves a third at home): a thing held with nobody holding it
+      // would hang in the air.
+      const out = new Set<number>();
       for (const x of occ.people) {
         // The lower preset: two in three of them.
         if (low && orng.next() < 0.33) continue;
+        out.add(x.group);
         const seed0 = orng.next();
         const seed = x.child ? 0.71 + seed0 * 0.28 : seed0;
         const scale = x.child ? childScale(orng.next()) : statureScale(orng.next());
@@ -565,7 +569,7 @@ export class StreetLife {
         this.still.push({ e: x.e, n: x.n, y: x.y, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, orng), phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: x.group, home: 0, cleared: false, occasion: 'm2', stir, act0: x.act });
         holders.set(at(x.group, x.e, x.n), scale);
       }
-      for (const p of occ.props) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1 });
+      for (const p of occ.props) if (out.has(p.group)) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1 });
       this.occasionCount = this.still.filter((s) => s.occasion).length;
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
