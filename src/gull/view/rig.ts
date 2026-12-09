@@ -562,17 +562,18 @@ float cdNoise(vec2 q) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cdHash(i), cdHash(i + vec2(1.0, 0.0)), f.x), mix(cdHash(i + vec2(0.0, 1.0)), cdHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-float cdLine(float d, float w, float fw) { return 1.0 - smoothstep(w, w + 1.5 * fw, abs(d)); }
+float cdLine(float d, float w, float fw) { float W = max(w, 0.6 * fw); return (w / W) * (1.0 - smoothstep(W, W + 1.5 * fw, abs(d))); }
 vec3 castDetail(vec3 c) {
   vec3 p = vCastRest;
   float fw = max(length(fwidth(p)), 1e-5);
-  float near = 1.0 - smoothstep(0.006, 0.02, fw);
+  float near = 1.0 - smoothstep(0.011, 0.035, fw);
   if (near <= 0.0 || vCloth < 0.5) return c;
+  float fine = 1.0 - smoothstep(0.004, 0.012, fw);
   float k = 1.0;
   if (vCloth < 2.5) {
     vec2 st = vec2(p.x * 0.8 + p.z * 0.6, p.y);
     float weave = cdNoise(st * 420.0) * 0.5 + cdNoise(st * 140.0) * 0.5;
-    k *= 1.0 + (weave - 0.5) * 0.16 * near;
+    k *= 1.0 + (weave - 0.5) * 0.16 * fine;
     bool arm = abs(p.x) > 0.165 && p.y > 0.86 && p.y < 1.46;
     if (arm) {
       float elbow = smoothstep(0.07, 0.0, abs(p.y - 1.165));
@@ -600,7 +601,7 @@ vec3 castDetail(vec3 c) {
       )
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = castDetail(diffuseColor.rgb);');
   };
-  m.customProgramCacheKey = () => 'rig-wrap-3-cast-1';
+  m.customProgramCacheKey = () => 'rig-wrap-3-cast-2';
   CAST = shared(m);
   return m;
 }

@@ -417,9 +417,10 @@ float pdNoise(vec2 q) {
   return mix(mix(pdHash(i), pdHash(i + vec2(1.0, 0.0)), f.x), mix(pdHash(i + vec2(0.0, 1.0)), pdHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 // 1 on a line of half-width w at signed distance d, softened by the pixel's footprint fw.
-float pdLine(float d, float w, float fw) { return 1.0 - smoothstep(w, w + 1.5 * fw, abs(d)); }
+// A line thinner than a pixel is drawn a pixel wide and as much fainter, so it neither vanishes nor crawls.
+float pdLine(float d, float w, float fw) { float W = max(w, 0.6 * fw); return (w / W) * (1.0 - smoothstep(W, W + 1.5 * fw, abs(d))); }
 // 1 inside a disc of radius r about the origin.
-float pdDot(vec2 d, float r, float fw) { return 1.0 - smoothstep(r, r + 1.5 * fw, length(d)); }
+float pdDot(vec2 d, float r, float fw) { float R = max(r, 0.6 * fw); return (r * r) / (R * R) * (1.0 - smoothstep(R, R + 1.5 * fw, length(d))); }
 
 vec3 personDetail(vec3 base) {
 #ifdef PEOPLE_FAR
@@ -427,9 +428,11 @@ vec3 personDetail(vec3 base) {
 #else
   vec3 p = vRest;
   float fw = max(length(fwidth(p)), 1e-5);
-  // How much fine detail shows: all of it at a few millimetres a pixel, none by two centimetres.
-  float near = 1.0 - smoothstep(0.006, 0.02, fw);
+  // How much fine detail shows: all of it at about a centimetre a pixel (a figure a few metres off), none by 3.5 cm.
+  float near = 1.0 - smoothstep(0.011, 0.035, fw);
   if (near <= 0.0) return base;
+  // The finest grain (weave, flecks, knitted ribs) only where a pixel is a few millimetres.
+  float fine = 1.0 - smoothstep(0.004, 0.012, fw);
   float role = vRole;
   float part = vPart;
   float seed = vSeed;
@@ -446,9 +449,9 @@ vec3 personDetail(vec3 base) {
 #if PEOPLE_LOOK == 0
     weave = mix(weave, pdNoise(st * 900.0), 0.35);
     float fleck = step(0.93, pdHash(floor(st * 300.0)));
-    col = mix(col, col * 1.5 + 0.05, fleck * 0.35 * near);
+    col = mix(col, col * 1.5 + 0.05, fleck * 0.35 * fine);
 #endif
-    k *= 1.0 + (weave - 0.5) * 0.16 * near;
+    k *= 1.0 + (weave - 0.5) * 0.16 * fine;
     if (part < 0.5) {
       // Side seams down the body.
       if (abs(p.x) > 0.09) k *= 1.0 - 0.28 * near * pdLine(p.z, 0.0018, fw);
@@ -542,7 +545,7 @@ vec3 personDetail(vec3 base) {
         // A jumper: knitted ribs, and a deeper ribbed welt at the waist and a round neck.
         float rib = pdLine(fract((p.x * 0.8 + p.z * 0.6) / 0.006) - 0.5, 0.18, fw / 0.006);
         float welt = step(p.y, 1.0) + step(1.4, p.y);
-        k *= 1.0 - near * (0.06 + 0.12 * welt) * rib;
+        k *= 1.0 - fine * (0.06 + 0.12 * welt) * rib;
         k *= 1.0 - 0.25 * near * pdLine(p.y - 1.0, 0.003, fw);
       }
     }
@@ -599,8 +602,8 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
       .replace('#include <common>', '#include <common>\n' + DETAIL_FRAG)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);');
   };
-  // Gull Britannia (agent closeup): v6 has the close-to detail (was people-v5).
-  m.customProgramCacheKey = () => `people-v6-${look}${far ? '-far' : ''}`;
+  // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5).
+  m.customProgramCacheKey = () => `people-v7-${look}${far ? '-far' : ''}`;
   return m;
 }
 
