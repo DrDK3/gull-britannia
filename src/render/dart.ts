@@ -197,6 +197,8 @@ export class DartScene {
   get mooringSpots(): readonly { n: number; e: number; l: number }[] {
     return this.features?.moorings ?? [];
   }
+  /** Gull Britannia (agent water2): the moored boats as drawn (centre, bow bearing, length), for the water's stream marks. */
+  mooredNow: { n: number; e: number; heading: number; l: number }[] = [];
   /** Letters by lights for players who cannot tell red from green. */
   private lightLetters = false;
   /** The terrain's material (the satellite picture with its detail), for the cliff tops to share. */
@@ -1202,6 +1204,11 @@ export class DartScene {
         pose = { n: b.n - Math.cos(bowTo) * back, e: b.e - Math.sin(bowTo) * back, heading: bowTo };
       }
       this.boats!.set(i, { n: pose.n, e: pose.e, heading: pose.heading, length: b.l, kind: b.k === 'motor' ? 'motor' : 'yacht', seed: b.h, visible: true });
+      const mo = (this.mooredNow[i] ??= { n: 0, e: 0, heading: 0, l: 0 }); // Gull Britannia (agent water2)
+      mo.n = pose.n;
+      mo.e = pose.e;
+      mo.heading = pose.heading;
+      mo.l = b.l;
       // On a trot, her buoys ahead and astern on the row; on a swinging mooring, the one buoy.
       for (const p of trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]) {
         m.makeTranslation(p.e, 0.05, -p.n);

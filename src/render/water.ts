@@ -29,11 +29,19 @@ const G = 9.81;
 // Gull Britannia: how many vessels' wakes and moored things' stream marks the shader draws (nearest the camera).
 export const N_WAKE = 6;
 export const N_TIDE = 16;
+/** Gull Britannia (agent water2): rings spreading on the water (a gull landing, paddling, taking off, swimming). */
+export const N_RING = 10;
 /** Gull Britannia: compass directions in the skyline the water reflects (setSkyline). */
 export const SKYLINE_N = 64;
 /** Gull Britannia: the skyline texture's scales: elevation as a tangent up to this, distance (m) as sqrt up to this. */
 export const SKYLINE_TAN_MAX = 0.6;
 export const SKYLINE_DIST_MAX = 3600;
+/**
+ * Gull Britannia (agent water2): the skyline's second row, the near shore (a basin's own quay, a wall beside a swimming
+ * gull): its height above the water (m) up to this, its distance (m, as sqrt) up to this.
+ */
+export const SKYLINE_NEAR_H_MAX = 30;
+export const SKYLINE_NEAR_DIST_MAX = 600;
 
 /** The sea's wave trains and sea-state field (GLSL), shared with everything that lies on the surface (foam). */
 export const SEA_COMMON = /* glsl */ `
@@ -165,6 +173,12 @@ uniform float uWakeCount;
 // The stream's mark behind moored boats, buoys and piles: (x, z, size m, strength 0 … 1); count in uTideCount.
 uniform vec4 uTide[${N_TIDE}];
 uniform float uTideCount;
+// Gull Britannia (agent water2): rings spreading where a gull lands, paddles, takes off or swims: (x, z, uTime at birth,
+// strength 0 … 1; 0 = unused). The swimming gull's body in the water: (x, z, heading x, heading z) and (half length,
+// half width, how afloat 0 … 1, 0), for the meniscus round it.
+uniform vec4 uRing[${N_RING}];
+uniform vec4 uBodyA;
+uniform vec4 uBodyB;
 varying vec3 vWorld;
 varying vec2 vPlanar;
 
@@ -187,7 +201,7 @@ const int NR = ${N_RIP};
 uniform vec4 uRipA[${N_RIP}];
 uniform vec4 uRipB[${N_RIP}];
 uniform float uRipCount;
-vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, out float lostVar) {
+vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, float footK, out float lostVar) {
   vec2 g = vec2(0.0);
   lostVar = 0.0;
   // Gull Britannia: the trains' fronts bent by a slow warp (about 2 m over 30 m) and their strengths varied from place
@@ -197,7 +211,10 @@ vec2 ripples(vec2 xz, vec2 dx, vec2 dy, float strength, out float lostVar) {
   // Gull Britannia (agent water): a train fades earlier, and also as the pixel's whole footprint grows, not only along
   // the train: the trains running across the line of sight kept their crests to the horizon and drew straight rows
   // converging on it, like a tiled texture. What they lose goes into the roughness, so the far water still sparkles.
-  float foot = 0.35 * max(length(dx), length(dy));
+  // Gull Britannia (agent water2): close to a low eye (footK → 1) the footprint is the pixel's short side: at a swimming
+  // gull's grazing view the long side runs metres out along the line of sight and faded every ripple within a few metres
+  // of the bill, leaving a blurred grey smear. Far off and from the air (footK 0) nothing changes.
+  float foot = 0.35 * mix(max(length(dx), length(dy)), min(length(dx), length(dy)), footK);
   for (int i = 0; i < NR; i++) {
     if (float(i) >= uRipCount) break;
     vec4 a = uRipA[i];
@@ -270,7 +287,9 @@ void main() {
   float h = 0.0;
   float lostVar = 0.0;
   // Gull Britannia (agent water): as the ripples (above), the chop's trains fade earlier and with the whole footprint.
-  float footG = 0.35 * max(length(pdx), length(pdy));
+  // Gull Britannia (agent water2): close to a low eye, the pixel's short side (see ripples()).
+  float footK = (1.0 - smoothstep(4.0, 14.0, cameraPosition.y)) * (1.0 - smoothstep(8.0, 45.0, dist));
+  float footG = 0.35 * mix(max(length(pdx), length(pdy)), min(length(pdx), length(pdy)), footK);
   // Gull Britannia (agent water): each train's slope waxes and wanes from place to place (tens of metres), so a strong
   // breeze's chop does not lie in long, even rows across the whole river. The displacement (and heightAt) is unchanged.
   float gmA = noise(vPlanar * 0.027 + 3.7);
@@ -404,7 +423,48 @@ void main() {
   // Gull Britannia: the ripples, the foam's break-up and the white horses' cells are laid out on the undisplaced
   // surface (vPlanar): on the displaced one each triangle of the polar mesh warped them its own way, and they lined
   // up into streaks radiating from the camera.
-  vec2 g = ripples(vPlanar, pdx, pdy, strength, rippleLost);
+  vec2 g = ripples(vPlanar, pdx, pdy, strength, footK, rippleLost);
+  // Gull Britannia (agent water2): rings spreading from a gull's landing, paddling, take-off and swimming: a short train
+  // of capillary ripples (0.2 m, longer as it ages) running out at about half a metre a second, weakening as it spreads;
+  // still, or at 0.3 of the pace, under reduced motion (uDrift). Where a ring is finer than the pixel it fades.
+  float ringPx = 0.35 * mix(max(length(pdx), length(pdy)), min(length(pdx), length(pdy)), footK);
+  float ringFoam = 0.0;
+  if (ringPx < 0.12) {
+    for (int i = 0; i < ${N_RING}; i++) {
+      vec4 rg = uRing[i];
+      if (rg.w <= 0.0) continue;
+      float age = max(uTime - rg.z, 0.0) * uDrift;
+      vec2 rd = vPlanar - rg.xy;
+      float rl = length(rd);
+      float x = rl - (0.1 + 0.5 * age);
+      float w = 0.06 + 0.06 * age;
+      if (age > 5.0 || x > 2.5 * w || x < -6.0 * w) continue;
+      // The front leads; a few weaker crests trail inside it.
+      float env = exp(-x * x / (w * w)) + 0.55 * exp(-pow((x + 2.5 * w) / (2.0 * w), 2.0));
+      float lam = 0.16 + 0.07 * age;
+      float a = rg.w * env * exp(-0.75 * age) / sqrt(1.0 + 2.0 * rl);
+      g += rd / max(rl, 1e-3) * (0.32 * a * cos(6.2831853 * x / lam));
+      ringFoam += rg.w * exp(-x * x / (0.25 * w * w)) * exp(-2.5 * age);
+    }
+  }
+  // The swimming gull's own contact: the water heaped a little round her body (a meniscus: a thin bright line where the
+  // surface bends up to the feathers, a darker ring just outside it) and a small standing ripple from her paddling.
+  float bodyLine = 0.0;
+  float bodyDark = 0.0;
+  if (uBodyB.z > 0.0) {
+    vec2 bd = vPlanar - uBodyA.xy;
+    vec2 bl = vec2(dot(bd, uBodyA.zw), dot(bd, vec2(-uBodyA.w, uBodyA.z))) / uBodyB.xy;
+    float br = length(bl);
+    // Distance outside the body's outline (m), roughly.
+    float bx = (br - 1.0) * mix(uBodyB.y, uBodyB.x, abs(bl.x) / max(br, 1e-3));
+    if (bx < 1.5 && bx > -0.3) {
+      float bk = uBodyB.z * (1.0 - smoothstep(0.0, 0.03, ringPx));
+      bodyLine = bk * exp(-bx * bx / 0.0009);
+      bodyDark = bk * exp(-max(bx, 0.0) / 0.12) * smoothstep(-0.02, 0.03, bx);
+      vec2 bdir = bd / max(length(bd), 1e-3);
+      g += bdir * (0.12 * bk * exp(-max(bx, 0.0) / 0.35) * sin(40.0 * bx - uTime * 7.0 * uDrift)) * smoothstep(0.0, 0.05, bx);
+    }
+  }
   n = normalize(n + vec3(-g.x, 0.0, -g.y));
   lostVar += rippleLost;
   // Roughness (GGX alpha) from the slopes the pixel cannot show.
@@ -432,7 +492,7 @@ void main() {
   vec3 shoreLights = vec3(0.0);
   if (uSkylineOn > 0.0) {
     float az = atan(rr.x, -rr.z) * 0.15915494;
-    vec4 sk = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.5));
+    vec4 sk = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.25)); // Gull Britannia (agent water2): row 0 of two
     float tanEl = rr.y / max(length(rr.xz), 1e-3);
     float skyTan = sk.r * ${SKYLINE_TAN_MAX.toFixed(2)};
     // Ripples spread a reflection up and down: from the air the dark of a wooded bank reaches far out over the water
@@ -446,6 +506,24 @@ void main() {
     lc *= mix(0.7, 1.1, smoothstep(0.0, max(skyTan, 0.01), tanEl));
     lc = mix(lc, uFogColor, 1.0 - exp(-pow(uFogDensity * shoreD, 2.0)));
     skyCol = mix(skyCol, lc, land);
+    // Gull Britannia (agent water2): the near shore (row 1): a basin's own quay, the wall beside a swimming gull. Water
+    // nearer than it mirrors it: the reflected ray, seen from the camera mirrored below the water, meets it below its top
+    // when tanEl < (height + camera's height) / distance. A wet, dark foot at the waterline, the face above it lighter.
+    vec4 sn = texture2D(uSkyline, vec2(az + ${(0.5 / SKYLINE_N).toFixed(6)}, 0.75));
+    if (sn.a > 0.5) {
+      float nearD = max(sn.b * sn.b * ${SKYLINE_NEAR_DIST_MAX.toFixed(1)}, 1.0);
+      float dp = length(vPlanar - cameraPosition.xz);
+      if (dp < nearD) {
+        float camH = max(cameraPosition.y, 0.05);
+        float footTan = camH / nearD;
+        float topTan = (sn.r * ${SKYLINE_NEAR_H_MAX.toFixed(1)} + camH) / nearD;
+        float spreadN = 0.01 + 0.25 * rough + 0.9 * lostSlope;
+        float landN = (1.0 - smoothstep(topTan - soft, topTan + spreadN, tanEl)) * smoothstep(0.0, 1.5, nearD - dp);
+        vec3 ln = mix(uLandWood * 1.3, uLandTown * 1.35, sn.g);
+        ln *= mix(0.4, 1.0, smoothstep(footTan, footTan + 0.3 * (topTan - footTan) + 0.01, tanEl));
+        skyCol = mix(skyCol, ln, landN);
+      }
+    }
     if (uNight > 0.01 && sk.g > 0.05) {
       // The waterfront's windows and lamps, from the water's edge to about 14 m up, seen from the mirrored camera.
       float camH = max(cameraPosition.y, 0.5);
@@ -643,6 +721,10 @@ void main() {
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.1 * min(wakeCalm, 1.0) * fres);
   col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
+  // Gull Britannia (agent water2): the gull's contact with the water (above): the dark meniscus ring, the bright line at
+  // her feathers and a little white at a fresh ring's front.
+  col *= 1.0 - 0.35 * bodyDark;
+  col = mix(col, vec3(0.9, 0.93, 0.95) * (0.1 + 0.9 * uLight), clamp(0.55 * bodyLine + 0.35 * min(ringFoam, 1.0), 0.0, 1.0));
   float fog = 1.0 - exp(-pow(uFogDensity * dist, 2.0));
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
   #if defined(PERIOD_GRADE) && defined(TONE_MAPPING)
@@ -709,13 +791,13 @@ export class Water {
   private refDir = NaN;
 
   // Gull Britannia (agent water): the skyline the water reflects (setSkyline), one texel per compass direction.
-  private readonly skylineData = new Uint8Array(SKYLINE_N * 4);
+  private readonly skylineData = new Uint8Array(SKYLINE_N * 4 * 2); // Gull Britannia (agent water2): two rows, far and near
   private readonly skylineTex: THREE.DataTexture;
   /** The water's own sky colour at the horizon (setSky), before the haze's colour is mixed in (setFogColour). */
   private readonly horizonBase = new THREE.Color();
 
   constructor(sunDir: THREE.Vector3, fogColor: THREE.Color, fogDensity: number) {
-    this.skylineTex = new THREE.DataTexture(this.skylineData, SKYLINE_N, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.skylineTex = new THREE.DataTexture(this.skylineData, SKYLINE_N, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.skylineTex.magFilter = THREE.LinearFilter;
     this.skylineTex.minFilter = THREE.LinearFilter;
     this.skylineTex.wrapS = THREE.RepeatWrapping;
@@ -781,6 +863,10 @@ export class Water {
         uWakeCount: { value: 0 },
         uTide: { value: Array.from({ length: N_TIDE }, () => new THREE.Vector4()) },
         uTideCount: { value: 0 },
+        // Gull Britannia (agent water2): see the fragment shader's declarations.
+        uRing: { value: Array.from({ length: N_RING }, () => new THREE.Vector4()) },
+        uBodyA: { value: new THREE.Vector4(0, 0, 1, 0) },
+        uBodyB: { value: new THREE.Vector4(0.25, 0.13, 0, 0) },
       },
       defines: { WATER_HIGH: 1 },
       // Not drawn where a boat's deck mask marked the stencil (inside the hulls: squibModel.ts).
@@ -1030,6 +1116,38 @@ export class Water {
       T[i]!.set(t.x, t.z, t.size, t.strength);
     }
     u.uTideCount!.value = n;
+  }
+
+  /**
+   * Gull Britannia (agent water2): rings spreading on the water (Three.js x, z; `born`, the water's time when it started;
+   * strength 0 … 1). Up to N_RING; the rest are cleared.
+   */
+  setRings(list: readonly { x: number; z: number; born: number; strength: number }[]): void {
+    const R = this.material.uniforms.uRing!.value as THREE.Vector4[];
+    for (let i = 0; i < N_RING; i++) {
+      const r = list[i];
+      if (r) R[i]!.set(r.x, r.z, r.born, r.strength);
+      else R[i]!.w = 0;
+    }
+  }
+
+  /**
+   * Gull Britannia (agent water2): the swimming gull's body in the water, for the meniscus round it (Three.js x, z; her
+   * heading as a unit xz vector; half length and half width at the waterline, m; how far afloat, 0 … 1). Null: none.
+   */
+  setBody(b: { x: number; z: number; hx: number; hz: number; halfLength: number; halfWidth: number; afloat: number } | null): void {
+    const u = this.material.uniforms;
+    if (!b) {
+      (u.uBodyB!.value as THREE.Vector4).z = 0;
+      return;
+    }
+    (u.uBodyA!.value as THREE.Vector4).set(b.x, b.z, b.hx, b.hz);
+    (u.uBodyB!.value as THREE.Vector4).set(b.halfLength, b.halfWidth, b.afloat, 0);
+  }
+
+  /** The water's own clock (the sea's time), for rings born now. */
+  get time(): number {
+    return this.material.uniforms.uTime!.value as number;
   }
 
   /** Gull Britannia (agent water): the stream at the camera (n, e m/s), when no sea state supplies it. */

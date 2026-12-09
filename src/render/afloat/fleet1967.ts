@@ -178,19 +178,20 @@ function crabber(topsides: number, house: number): THREE.Group {
  * The variants, picked by each mooring's seed: the yachts in white, black or dark blue with red or green bottoms
  * and buff covers (a green one now and then); the motor boats varnished, white, or crabbers in dark blue, green or red.
  */
-export const VARIANTS_1967: { kind: 'yacht' | 'motor'; make: () => THREE.Group }[] = [
-  { kind: 'yacht', make: () => cutter(0xeeece4, 0x7a2a20, COVER_BUFF, 0x8a5a32) },
-  { kind: 'yacht', make: () => cutter(0x1c1d1f, 0x7a2a20, COVER_BUFF) },
-  { kind: 'yacht', make: () => cutter(0x1f3550, 0x3b5d3a, COVER_GREEN, 0xeeece4) },
-  { kind: 'yacht', make: () => sloop(0xeeece4, 0x7a2a20, COVER_BUFF, 0) },
-  { kind: 'yacht', make: () => sloop(0xd9dcd8, 0x7a2a20, COVER_BUFF, 1, 0x8a5a32) },
-  { kind: 'yacht', make: () => sloop(0xeeece4, 0x3b5d3a, COVER_GREEN, 0) },
-  { kind: 'motor', make: () => launch(0xeeece4, 0x8a5a32) },
-  { kind: 'motor', make: () => launch(0x8a5a32) },
-  { kind: 'motor', make: () => motorSailer(0xeeece4) },
-  { kind: 'motor', make: () => crabber(0x2f4a6b, 0xeeece4) },
-  { kind: 'motor', make: () => crabber(0x3b5d3a, 0xd8c9a0) },
-  { kind: 'motor', make: () => crabber(0x7a2424, 0xeeece4) },
+// Gull Britannia (agent water2): `tone`, how pale her topsides are (0 black … 1 white), for her reflection (skirt.ts).
+export const VARIANTS_1967: { kind: 'yacht' | 'motor'; make: () => THREE.Group; tone?: number }[] = [
+  { kind: 'yacht', make: () => cutter(0xeeece4, 0x7a2a20, COVER_BUFF, 0x8a5a32), tone: 1 },
+  { kind: 'yacht', make: () => cutter(0x1c1d1f, 0x7a2a20, COVER_BUFF), tone: 0 },
+  { kind: 'yacht', make: () => cutter(0x1f3550, 0x3b5d3a, COVER_GREEN, 0xeeece4), tone: 0.1 },
+  { kind: 'yacht', make: () => sloop(0xeeece4, 0x7a2a20, COVER_BUFF, 0), tone: 1 },
+  { kind: 'yacht', make: () => sloop(0xd9dcd8, 0x7a2a20, COVER_BUFF, 1, 0x8a5a32), tone: 0.85 },
+  { kind: 'yacht', make: () => sloop(0xeeece4, 0x3b5d3a, COVER_GREEN, 0), tone: 1 },
+  { kind: 'motor', make: () => launch(0xeeece4, 0x8a5a32), tone: 1 },
+  { kind: 'motor', make: () => launch(0x8a5a32), tone: 0.45 },
+  { kind: 'motor', make: () => motorSailer(0xeeece4), tone: 1 },
+  { kind: 'motor', make: () => crabber(0x2f4a6b, 0xeeece4), tone: 0.15 },
+  { kind: 'motor', make: () => crabber(0x3b5d3a, 0xd8c9a0), tone: 0.2 },
+  { kind: 'motor', make: () => crabber(0x7a2424, 0xeeece4), tone: 0.2 },
 ];
 
 /** A burgee on its stick at the masthead: a small triangular pennant flying downwind (a windex is of today). */

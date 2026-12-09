@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+// Gull Britannia (agent water2): the boats' contact with the water.
+import { ContactSkirts } from './afloat/skirt';
 import { Batches } from './batch'; // Gull Britannia (agent budget)
 import { Kit as LKit } from './landmarks';
 import { Kit, VMAT, hull, place } from './vessels';
@@ -153,6 +155,8 @@ export class Boatfloat {
   readonly floating = new THREE.Group();
   private readonly slots: Slot[] = [];
   private readonly batches: Batches;
+  /** Gull Britannia (agent water2): where each boat afloat meets the water (src/render/afloat/skirt.ts). */
+  private readonly skirts: ContactSkirts;
 
   constructor(walls: readonly QuayWall[], riverWalls: readonly QuayWall[], ground: (e: number, n: number) => number) {
     this.fixed.name = 'boatfloat';
@@ -216,6 +220,8 @@ export class Boatfloat {
     // Gull Britannia (agent budget): the boats in a batch per material, two draw calls instead of one or two each.
     this.batches = new Batches(this.slots.map((s) => s.obj), 'boatfloat-boats');
     this.floating.add(this.batches.group);
+    this.skirts = new ContactSkirts(this.slots.length, 'boatfloat-skirts');
+    this.floating.add(this.skirts.mesh);
     this.placeBoats();
     this.fixed.add(kit.mesh('boatfloat-rails'));
     // The arch: on the river wall and on the basin's, a dark opening under a ring of lighter stone.
@@ -242,11 +248,19 @@ export class Boatfloat {
   private level = NaN;
 
   private placeBoats(): void {
+    this.skirts.begin();
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const one = new THREE.Vector3(1, 1, 1);
+    const up = new THREE.Vector3(0, 1, 0);
     this.slots.forEach((s, i) => {
       s.obj.updateMatrix();
       this.batches.place(i, s.obj.matrix);
+      // Gull Britannia (agent water2): afloat only; on the mud she has no waterline.
+      if (s.obj.position.y <= 1e-3) this.skirts.add(m.compose(s.obj.position, q.setFromAxisAngle(up, -s.heading), one), s.length * 0.9, s.beam * 0.92, 0.6);
     });
     this.batches.finish();
+    this.skirts.finish();
   }
 
   get boats(): number {

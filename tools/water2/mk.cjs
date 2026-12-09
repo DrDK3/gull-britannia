@@ -13,20 +13,23 @@ const helpers = `const g = window.__gull.game; g.dynRes && (g.dynRes.frame = () 
  hide() { if (!document.getElementById('w2-hud')) { const s = document.createElement('style'); s.id = 'w2-hud'; s.textContent = '.gb-hudroot{visibility:hidden !important}'; document.head.appendChild(s); } return 1; },
  free(w) { g.frozen = false; g.toTitle && g.toTitle(); g.startOperation('free', w || 'breeze'); g.begin('keys'); g.frozen = true; S.run(60); return 'free'; },
  go(id) { g.frozen = false; g.toTitle && g.toTitle(); g.startOperation(id); g.begin('keys'); g.mission.skipTutorial && g.mission.skipTutorial(); g.frozen = true; S.run(120); return id; },
- swim(e, n, te, tn, cam) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel + 0.05 }, yaw, 0); m.gull.setMode(2); m.gull.vel = { e: 0, n: 0, h: 0 }; S.run(40); g.setCamera(cam || 'chase'); S.run(90); return { water: w.isWater(e, n), mode: m.gull.mode, h: +m.gull.pos.h.toFixed(2), wl: +w.waterLevel.toFixed(2) }; },
- cam(e, n, h, te, tn, th) { g.frozen = true; const wl = g.mission.world.waterLevel; g.view.freeCamera([e, n, wl + h], [te, tn, wl + th]); g.view.water.resetField(); return [e, n, h].join(); },
+ wet(e, n, de, dn, extra) { const w = g.mission.world; let k = 0; while (k < 300 && !w.isWater(e + de * k, n + dn * k)) k++; k += extra || 0; return [+(e + de * k).toFixed(1), +(n + dn * k).toFixed(1)]; },
+ swim(e, n, te, tn, cam) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel + 0.05 }, yaw, 0); m.gull.setMode(2); m.gull.vel = { e: 0, n: 0, h: 0 }; S.run(40); g.setCamera(cam || 'chase'); S.run(90); const v = g.view; v.blend = { p: v.camera.position.clone(), q: v.camera.quaternion.clone(), t: 99 }; return { at: [e, n], water: w.isWater(e, n), mode: m.gull.mode, h: +m.gull.pos.h.toFixed(2), wl: +w.waterLevel.toFixed(2) }; },
+ swimOff(e, n, de, dn, extra, te, tn, cam) { const [a, b] = S.wet(e, n, de, dn, extra); return S.swim(a, b, te, tn, cam); },
+ cam(e, n, h, te, tn, th) { g.frozen = true; g.view.viewModel.visible = false; const wl = g.mission.world.waterLevel; g.view.freeCamera([e, n, wl + h], [te, tn, wl + th]); g.view.water.resetField(); return [e, n, h].join(); },
  moor(e, n) { const spots = g.view.dart.mooringSpots; let b = null, bd = 1e9; for (const s of spots) { const d = Math.hypot(s.e - e, s.n - n); if (d < bd) { bd = d; b = s; } } return b && { e: +b.e.toFixed(1), n: +b.n.toFixed(1), l: b.l }; },
  info(name) { const i = g.view.renderer.info.render; const u = g.view.water.material.uniforms; return { name, calls: i.calls, tris: i.triangles, preset: g.view.graphics.preset, cam: g.view.camera.position.toArray().map(x => +x.toFixed(2)), night: +u.uNight.value.toFixed(2), wind: +u.uWindSpeed.value.toFixed(1) }; }
 }; const p = new URLSearchParams(location.search).get('preset'); if (p) g.setGraphicsPreset(p); 'ok ' + g.view.graphics.preset`;
 
-const WAIT = 5000;
+const WAIT = 9000;
 const shot = (ev, name) => [{ eval: ev, wait: WAIT, shot: name }, { eval: `S.info('${name}')` }];
 const lists = {
   // The four swimming spots, chase camera and first person (free flight, breeze).
   swim: [
     { eval: helpers }, { eval: "S.free('breeze'); S.hide()" },
-    ...shot("S.swim(20, 52, -300, 180, 'chase')", 's01_kingswear_chase'),
-    ...shot("S.swim(20, 52, -300, 180, 'first')", 's02_kingswear_first'),
+    // Off the Royal Dart Hotel: from the review's spot (20, 52), west to the water and 6 m out, looking up the river.
+    ...shot("S.swimOff(20, 52, -1, 0, 6, -250, 600, 'chase')", 's01_kingswear_chase'),
+    ...shot("S.swimOff(20, 52, -1, 0, 6, -250, 600, 'first')", 's02_kingswear_first'),
     ...shot("S.swim(-330, 372, -322, 420, 'chase')", 's03_float_chase'),
     ...shot("S.swim(-330, 372, -322, 420, 'first')", 's04_float_first'),
     ...shot("S.swim(-246, 966, -180, 1000, 'chase')", 's05_higherferry_chase'),
@@ -47,7 +50,7 @@ const lists = {
     ...shot('(() => { const b = S.moor(-175, 560); return S.cam(b.e + 45, b.n - 40, 40, b.e, b.n, 0); })()', 'm02_yacht_40m'),
     ...shot('S.cam(-222, 318, 6, -232, 345, 0)', 'm03_pontoon_6m'),
     ...shot('S.cam(-180, 300, 40, -232, 345, 0)', 'm04_pontoon_40m'),
-    ...shot('S.cam(-238, 352, 1.2, -266, 330, 1.5)', 'm05_embankment_foot'),
+    ...shot('(() => { const [a, b] = S.wet(-290, 300, 1, 0, 9); return S.cam(a, b, 1.2, a - 8, b + 30, 1.2); })()', 'm05_embankment_foot'),
   ],
   // File 4's dusk and File 6's night from the water.
   evening: [
@@ -56,6 +59,14 @@ const lists = {
     ...shot("S.swim(-230, 420, -320, 440, 'chase')", 'e01_m4_dusk_swim'),
     { eval: "S.go('m6'); S.hide()" },
     ...shot("S.swim(-215, 300, -320, 330, 'chase')", 'e02_m6_night_swim'),
+  ],
+  // Quick looks while working (640×360): the game runs, so rings spread.
+  iter: [
+    { eval: helpers }, { eval: "S.free('breeze'); S.hide()" },
+    ...shot("(() => { const r = S.swim(-246, 966, -180, 1000, 'first'); S.g.frozen = false; return r; })()", 'i01_higherferry_first'),
+    ...shot("(() => { const r = S.swim(-330, 372, -322, 420, 'chase'); S.g.frozen = false; return r; })()", 'i02_float_chase'),
+    ...shot('S.cam(-300, 345, 25, -330, 395, 0)', 'i03_float_25m'),
+    ...shot('(() => { const b = S.moor(-175, 560); return S.cam(b.e + 45, b.n - 40, 40, b.e, b.n, 0); })()', 'i04_yacht_40m'),
   ],
   // Three of the first round's air views: nothing far off should change.
   air: [
