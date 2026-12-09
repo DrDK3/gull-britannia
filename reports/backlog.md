@@ -9,21 +9,21 @@ main at 9e4d6a7; step files in `tools/review2/`) ranks what a stranger meets now
 
 | # | What | Size | State |
 | --- | --- | --- | --- |
-| S-1 | The game does not show itself until the third screen: a title card that hides the town, a Ready slip over half the view, a first second of grey roof with the gull behind the radio plate; the title's foot cut at 540 lines; "about ten seconds" to load | S–M | Open |
-| S-2 | The HUD is never quiet: four plates and the radio (a third of the screen) at its calmest, six plates at File 1's first landing, the gull lost in the busiest state | M | Open |
+| S-1 | The game does not show itself until the third screen: a title card that hides the town, a Ready slip over half the view, a first second of grey roof with the gull behind the radio plate; the title's foot cut at 540 lines; "about ten seconds" to load | S–M | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
+| S-2 | The HUD is never quiet: four plates and the radio (a third of the screen) at its calmest, six plates at File 1's first landing, the gull lost in the busiest state | M | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
 | S-3 | The characters the cards introduce are not on screen: no close shot of anyone, the dachshund a few pixels at 10–14 m | M–L | Open |
-| S-4 | Files 4 and 5 open on a roof that crawls with an orange-and-black speckle (both presets) | S | Open |
+| S-4 | Files 4 and 5 open on a roof that crawls with an orange-and-black speckle (both presets) | S | In hand, 10 December: agent landmarks2 (`agent/landmarks2`), whose survey stations stand on both roofs |
 | S-5 | Townspeople within 4 m are box torsos and box heads, and on the Quay and Duke Street they stand in a row facing the road | M | Open |
-| S-6 | Away from the waterfront the land is blank (the College's lawns, the castle's hill, grey forecourts at Sandquay, Kingswear and the Quay); Dartmouth Castle sits in a blurred square | L (S for the castle) | Open |
-| S-7 | File 6's Ready gate is lit as by day under a night sky (play itself reads as night) | S | Open |
-| S-8 | File 3's Ready gate is a roof; the mud and the beached boats are out of sight | S | Open |
-| S-9 | Seams and glows on the water: a curved dark wall off Kingswear, pale bands towards it, a smear by the Higher Ferry, a white band at the foot of the Float's wall | M | Open |
+| S-6 | Away from the waterfront the land is blank (the College's lawns, the castle's hill, grey forecourts at Sandquay, Kingswear and the Quay); Dartmouth Castle sits in a blurred square | L (S for the castle) | The castle's square is in hand, 10 December (agent landmarks2, with the landmarks at the survey's stations); the land (lawns, forecourts, the hill's trees) is open |
+| S-7 | File 6's Ready gate is lit as by day under a night sky (play itself reads as night) | S | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
+| S-8 | File 3's Ready gate is a roof; the mud and the beached boats are out of sight | S | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
+| S-9 | Seams and glows on the water: a curved dark wall off Kingswear, pale bands towards it, a smear by the Higher Ferry, a white band at the foot of the Float's wall | M | In hand, 10 December: the lead |
 | S-10 | On the ground or the water the gull is a 25 px dot, the chase camera far back and crowded by roofs | S–M | Open |
 | S-11 | S-197, File 4's submarine, is a flat grey box with a box fin | M | Open |
-| S-12 | Free flight's kite lesson is on screen in every free-flight picture (and in File 4) | S | Open |
-| S-13 | Small layout faults at 960×540: the place line cut ("Dartmou…"), cards whose content runs past their foot, a button under the briefing's footer | S | Open |
+| S-12 | Free flight's kite lesson is on screen in every free-flight picture (and in File 4) | S | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
+| S-13 | Small layout faults at 960×540: the place line cut ("Dartmou…"), cards whose content runs past their foot, a button under the briefing's footer | S | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
 | S-14 | The story is told on paper over a blurred view: no still from the file on the end sheets, no shot of what the debrief reveals | M | Open |
-| S-15 | The phone page has no picture of the game | S | Open |
+| S-15 | The phone page has no picture of the game | S | In hand, 10 December: agent frontdoor (`agent/frontdoor`) |
 
 ## The fresh-eyes review of 4 December 2026
 
