@@ -67,6 +67,14 @@ export function buildStation(ring: readonly [number, number][], ground: number):
     kit.add(geo, frame.clone().multiply(m), hex);
   };
   const box = (w: number, h: number, l: number, x: number, y: number, z: number, hex: number, rot?: THREE.Euler) => at(new THREE.BoxGeometry(w, h, l), x, y + h / 2, z, hex, rot);
+  // Gull Britannia (agent landmarks2): the roof's courses and lead in a kit of their own, drawn as `landmark-fine`, which
+  // the collision bake leaves out (src/gull/view/heightCapture.ts): a few centimetres proud, they moved the baked roof,
+  // and the wind over it, under File 2's flights.
+  const fine = new Kit();
+  const fineAt = (geo: THREE.BufferGeometry, x: number, y: number, z: number, hex: number, rot?: THREE.Euler) => {
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(rot ?? new THREE.Euler()), new THREE.Vector3(1, 1, 1));
+    fine.add(geo, frame.clone().multiply(m), hex);
+  };
 
   /**
    * Gull Britannia (agent landmarks2): the courses of a hipped slate roof (as hipRoofGeometry: eaves at y0, length l
@@ -86,8 +94,8 @@ export function buildStation(ring: readonly [number, number][], ground: number):
       const il = hl - hw * f;
       // Along the long sides (tilted with the slope) and across the hipped ends.
       for (const sd of [-1, 1]) {
-        at(new THREE.BoxGeometry(0.035, 0.012, 2 * il), sd * (iw + 0.006), y, 0, SLATE_LINE, new THREE.Euler(0, 0, sd * tilt));
-        if (iw > 0.05) at(new THREE.BoxGeometry(2 * iw, 0.012, 0.035), 0, y, sd * (il + 0.006), SLATE_LINE, new THREE.Euler(-sd * tilt, 0, 0));
+        fineAt(new THREE.BoxGeometry(0.035, 0.012, 2 * il), sd * (iw + 0.006), y, 0, SLATE_LINE, new THREE.Euler(0, 0, sd * tilt));
+        if (iw > 0.05) fineAt(new THREE.BoxGeometry(2 * iw, 0.012, 0.035), 0, y, sd * (il + 0.006), SLATE_LINE, new THREE.Euler(-sd * tilt, 0, 0));
       }
     }
     // Lead rolls down the four hips, and along the ridge.
@@ -98,9 +106,9 @@ export function buildStation(ring: readonly [number, number][], ground: number):
       const len = a.distanceTo(b);
       const mid = a.clone().add(b).multiplyScalar(0.5);
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      kit.add(new THREE.CylinderGeometry(0.05, 0.05, len, 5), frame.clone().multiply(new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1))), LEAD);
+      fine.add(new THREE.CylinderGeometry(0.05, 0.05, len, 5), frame.clone().multiply(new THREE.Matrix4().compose(mid, q, new THREE.Vector3(1, 1, 1))), LEAD);
     }
-    box(0.12, 0.08, 2 * rl + 0.1, 0, y0 + rise - 0.02, 0, LEAD);
+    fineAt(new THREE.BoxGeometry(0.12, 0.08, 2 * rl + 0.1), 0, y0 + rise + 0.02, 0, LEAD);
   };
 
   const plinth = 0.45;
@@ -182,5 +190,9 @@ export function buildStation(ring: readonly [number, number][], ground: number):
   box(gw, 0.2, 0.16, 0, ge - 0.2, zEnd + gd - 0.1, MAROON);
   const mesh = kit.mesh('dartmouth-station');
   mesh.castShadow = mesh.receiveShadow = true;
-  return mesh;
+  if (!fine.pos.length) return mesh;
+  const g = new THREE.Group();
+  g.name = 'dartmouth-station-group';
+  g.add(mesh, fine.mesh('landmark-fine'));
+  return g;
 }

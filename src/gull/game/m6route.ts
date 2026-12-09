@@ -57,7 +57,8 @@ export const M6 = {
   /** Dartmouth Castle (the winch), St Petrox's tower, and the Kingswear side. */
   castle: { e: 546.1, n: -691.2 },
   winch: { e: 563.5, n: -694 },
-  petrox: { e: 513.4, n: -646.9 },
+  // handoff: (landmarks2) on the church's west tower at (500, -645), which is now the only high part: the nave is low.
+  petrox: { e: 500, n: -645 },
   kingswear: { e: -23.6, n: 80 },
   station: { e: 70.9, n: 96.8 },
 };
