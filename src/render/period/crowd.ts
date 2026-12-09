@@ -1,3 +1,4 @@
+import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
 
 /**
@@ -103,6 +104,9 @@ const SQUARES: readonly { why: string; e: number; n: number; r: number; groups: 
   { why: 'the North Embankment by the river boats', e: -250, n: 400, r: 30, groups: 8 },
 ];
 
+/** The bandstand in the Royal Avenue Gardens (src/render/landmarks67/bandstand.ts). */
+const BANDSTAND: readonly [number, number] = [-305.8, 451.8];
+
 /** Where the deckchair attendant stands: by the board at the Gardens' gate (src/render/dressing/plan.ts). */
 const ATTENDANT = { e: -317, n: 452.5 };
 
@@ -194,11 +198,13 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     const x = r();
     return x < 0.27 ? LOOK.man : x < 0.7 ? LOOK.woman : LOOK.casual;
   };
+  // The Royal Avenue Gardens' flower beds and palms: nobody stands in one.
+  const planting = planAvenueGardens(BANDSTAND);
   /** Stand a person at (e, n) if there is room: returns them, or undefined. */
   /** The lowest a person may stand (set along the river so nobody stands on the face of a quay wall). */
   let floor = -Infinity;
   const put = (e: number, n: number, p: Omit<CrowdPerson, 'e' | 'n' | 'y' | 'floating' | 'group'>, room = 0.35, gap = 0.55): CrowdPerson | undefined => {
-    if (crowded(e, n, gap)) return undefined;
+    if (crowded(e, n, gap) || inPlanting(planting, e, n, 0.3)) return undefined;
     const y = o.standAt(e, n, room);
     if (y === undefined || y < floor) return undefined;
     const person = { e, n, y, floating: false, group, ...p };
@@ -229,7 +235,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     group++;
   }
   if (o.seats.length) {
-    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(-305.8 - ATTENDANT.e, 451.8 - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
+    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(BANDSTAND[0] - ATTENDANT.e, BANDSTAND[1] - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
     if (a) scene('deckchair attendant');
     group++;
   }
