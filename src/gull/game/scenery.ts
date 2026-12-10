@@ -165,15 +165,3 @@ export function addSceneryLists(w: { addScenery(list: readonly ScenerySolid[]): 
   for (const l of lists) w.addScenery(listSolids(l, lie));
 }
 
-/** The tide's period (ms): semi-diurnal, 12 h 25 min. */
-const TIDE_MS = 12.42 * 3600 * 1000;
-
-/**
- * Which way the moored boats lie for a file that starts at `startMs` with a high water at `hwMs` (both ms, UTC): to
- * the flood while the tide is rising (the high water within the next half period), else to the ebb. A moored boat
- * swings only at the turn of the tide, and a file is shorter than a tide, so she lies one way for the whole file.
- */
-export function lieOf(startMs: number, hwMs: number): Lie {
-  const ahead = (((hwMs - startMs) % TIDE_MS) + TIDE_MS) % TIDE_MS;
-  return ahead > 0 && ahead < TIDE_MS / 2 ? 'flood' : 'ebb';
-}

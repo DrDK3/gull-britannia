@@ -35,7 +35,7 @@ import { BAYARDS_COVE_LIGHT, kingswearLightLocal, kingswearRockTop, lightLocal }
 import { isletOutlines } from '../sim/env/islets';
 import { DART_PROJECTION } from '../sim/geo/projection';
 import { RailwayView } from './railway';
-import { dartBerths, type RiverTraffic } from '../sim/env/traffic';
+import { dartBerths, type RiverTraffic, type VesselState } from '../sim/env/traffic'; // Gull Britannia: (movers) VesselState
 import { makeLabel } from './labels';
 import { TrafficView, minehunterModel, navyTrainingBoatModel, shipOnFootprint } from './traffic';
 // handoff: (afloat) the river's ferries and the vessels lying still in June 1967.
@@ -142,6 +142,9 @@ export interface DartUpdate {
   mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number } | undefined; // Gull Britannia: (solids) undefined: as without it
   // Gull Britannia: vessels a mission draws itself (by service name, e.g. File 5's Higher Ferry): left out here.
   hideVessels?: readonly string[];
+  // Gull Britannia: (movers) the timetabled boats as the game has them now (src/gull/game/riverTraffic.ts), solid
+  // where they are drawn; without it, from the timetable at epochMs as before.
+  vessels?: VesselState[];
 }
 
 
@@ -1680,7 +1683,7 @@ export class DartScene {
     // Steam trains: smoke drifts downwind (about 3 m/s, E).
     this.railway?.update(u.epochMs, u.time, { e: -Math.sin(u.windFromDir) * 3, n: -Math.cos(u.windFromDir) * 3 });
     if (this.features) {
-      let states = u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs, this.features.piers); // handoff: (afloat) the river boats lie alongside their landings, not across them
+      let states = u.vessels ?? (u.traffic ? u.traffic.states(u.epochMs) : ferryStates(this.features.ferries, u.epochMs, this.features.piers)); // Gull Britannia: (movers) u.vessels. handoff: (afloat) the river boats lie alongside their landings, not across them
       // Gull Britannia: a mission's own vessels are not drawn twice.
       if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
       this.vesselsNow = states; // Gull Britannia (agent water): for the water's wakes

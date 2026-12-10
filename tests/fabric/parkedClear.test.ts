@@ -21,8 +21,9 @@ describe('parked vehicles and buildings', () => {
       const after = new StreetLife({ roads: t.roads, groundAt: t.groundAt, era: '1967', detail, buildings: rings });
       const { moved, dropped, onBends } = after.vehiclesFitted;
       const len = (l: StreetLife) => {
-        const x = l as unknown as { drive: number[]; segs: { len: number }[] };
-        return x.drive.reduce((a, i) => a + x.segs[i]!.len, 0);
+        // handoff: (movers) the whole map's roads: the moving traffic itself is kept to the play area (population.ts).
+        const x = l as unknown as { driveWide: number[]; segs: { len: number }[] };
+        return x.driveWide.reduce((a, i) => a + x.segs[i]!.len, 0);
       };
       const open = len(after) / len(before);
       console.log(`${detail}: ${before.counts.parked} parked; ${moved} moved clear, ${dropped} left out, ${onBends} left off bends; ${after.roadsClosed} road segments closed to moving traffic, ${(100 * (1 - open)).toFixed(1)} % of the length`);
