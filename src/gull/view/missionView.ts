@@ -506,6 +506,10 @@ function buildItem(kind: ItemKind): THREE.Object3D {
     case 'potato':
       add(g, new THREE.SphereGeometry(0.045, 9, 6), MAT.crust, 0, 0.035, 0, false).scale.set(1.3, 0.8, 1);
       break;
+    case 'biscuit':
+      // (people) A tea biscuit, from the garrison off duty.
+      add(g, new THREE.CylinderGeometry(0.035, 0.035, 0.008, 12), MAT.bread, 0, 0.004, 0, false);
+      break;
     case 'sandwich':
       add(g, new THREE.BoxGeometry(0.1, 0.012, 0.1), MAT.bread, 0, 0.006, 0, false);
       add(g, new THREE.BoxGeometry(0.098, 0.008, 0.098), M(0xc98a8a, 0.6), 0, 0.016, 0, false);
@@ -632,6 +636,24 @@ export class MissionView {
   private readonly perchRings: THREE.Mesh[] = [];
   private readonly poopGeo = new THREE.SphereGeometry(0.07, 8, 4);
   private readonly capGeo: THREE.Object3D;
+
+  /** (people) The model of a thrown thing: a guard's cap, or what a townsperson threw (each made once, then cloned). */
+  private thrownModel(what: string): THREE.Object3D {
+    if (what === 'cap') return this.capGeo.clone();
+    let t = this.thrownModels.get(what);
+    if (!t) {
+      if (what === 'paper') {
+        t = new THREE.Group();
+        add(t as THREE.Group, new THREE.CylinderGeometry(0.035, 0.035, 0.32, 8), MAT.paper, 0, 0, 0, false).rotation.z = Math.PI / 2;
+      } else if (what === 'sandal') {
+        t = new THREE.Group();
+        add(t as THREE.Group, new THREE.BoxGeometry(0.1, 0.025, 0.26), MAT.leather, 0, 0, 0, false);
+      } else t = buildItem(what as ItemKind);
+      this.thrownModels.set(what, t);
+    }
+    return t.clone();
+  }
+  private readonly thrownModels = new Map<string, THREE.Object3D>();
   private t = 0;
   /**
    * File 2: the Wing's box on the ground (M2-1), drawn while the controller allows the drop marker. Each of the Wing's
@@ -1180,10 +1202,15 @@ export class MissionView {
         this.fx.trail(mesh.position);
       }
     });
-    // Thrown caps.
-    while (this.caps.length < m.thrown.length) {
-      const c = this.capGeo.clone();
-      this.caps.push(c);
+    // Thrown caps, and what the town's people throw (round "people": a rolled newspaper, a sandal, a crust...).
+    for (let i = 0; i < m.thrown.length; i++) {
+      const what = m.thrown[i]!.what ?? 'cap';
+      const had = this.caps[i];
+      if (had && had.userData.what === what) continue;
+      const c = this.thrownModel(what);
+      c.userData.what = what;
+      if (had) this.group.remove(had);
+      this.caps[i] = c;
       this.group.add(c);
     }
     this.caps.forEach((c, i) => {

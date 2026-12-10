@@ -19,6 +19,8 @@ import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
+import { ACT, gaitRate } from '../../render/people'; // (people)
+import type { PersonDrawn } from '../../render/population'; // (people)
 import { DynamicResolution } from '../../render/dynamicResolution';
 import { presetSettings, type GraphicsPreset } from '../../render/graphics';
 import { buildConditions, DEFAULT_CONDITIONS, type BuiltConditions } from '../../sim/env/conditions';
@@ -47,6 +49,7 @@ import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery';
 import { fixedPart, MooringMovers, streamFromTide } from '../game/moorings'; // (movers)
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
+import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
@@ -848,22 +851,46 @@ export class GullGame {
     }
     const street = dart.streetLife;
     // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
-    const plan = street?.trafficPlan();
-    const tin = world && features?.railway ? trainsInput(features.railway, (e, n) => dart.groundAt(e, n), moverShapes.stock, plan?.segs, plan?.widths) : undefined;
+    const traffic = street?.trafficPlan();
+    const tin = world && features?.railway ? trainsInput(features.railway, (e, n) => dart.groundAt(e, n), moverShapes.stock, traffic?.segs, traffic?.widths) : undefined;
     const trains = tin ? new Trains(tin) : undefined;
     if (world && trains && this.view) {
       world.movers.add(trains);
       this.trainsView = new TrainsView(trains, semaphoreArms((e, n) => dart.groundAt(e, n)), trains.gateLen);
       this.view.game.add(this.trainsView.group);
     }
-    if (!world || !street || !plan) return;
-    const road = new RoadTraffic({ plan, shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
+    if (!world || !street || !traffic) return;
+    const road = new RoadTraffic({ plan: traffic, shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
     if (trains) road.barriers.push({ ...trains.crossingAt, r: 6, shut: () => trains.roadShut }); // handoff: (trains)
     world.movers.add(road);
     const at = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
     street.driveFrom((i) => {
       const m = road.movers[i];
       return m?.active ? m.drawn(this.drawAlpha, at) : undefined;
+    });
+    // (people) The street's people: solid, the same on both presets, and minding the gull (src/gull/game/townsfolk.ts).
+    const plan = street.peoplePlan();
+    const folk = new Townsfolk({
+      standing: plan.standing,
+      walkers: plan.walkers,
+      routeLength: (seg) => street.routeLength(seg),
+      routeAt: (seg, s) => street.routeAt(seg, s),
+      walkAt: (w, dt) => street.walkPlace(w, dt),
+      feet: (e, n) => street.feetOfWalker(e, n),
+    });
+    world.movers.add(folk);
+    const was = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
+    const drawn: PersonDrawn = { e: 0, n: 0, h: 0, facing: 0, act: 0 };
+    street.peopleFrom((k) => {
+      const f = folk.folk[k];
+      if (!f?.mover.active) return undefined;
+      const d = f.mover.drawn(this.drawAlpha, was);
+      drawn.e = d.e;
+      drawn.n = d.n;
+      drawn.h = d.h;
+      drawn.facing = f.walk && (f.pose === 'walk' || f.pose === 'run') ? d.heading : f.facing;
+      Object.assign(drawn, posedAs(f));
+      return drawn;
     });
   }
 
@@ -886,6 +913,8 @@ export class GullGame {
     let seed = 0;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Trains>('trains')?.reset(seed);
+    // (people) Everyone back where they were planned, off the file's own ground, and the file's occasion turned out.
+    world.movers.driver<Townsfolk>('people')?.reset(missionGround(id, m), m.occasion() ? m.id : undefined, world.waterLevel);
   }
 
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */
@@ -2281,4 +2310,32 @@ export class GullGame {
     this.audio.dispose();
     this.view?.dispose();
   }
+}
+
+/**
+ * (people) How a townsperson of the game is drawn (src/render/people.ts ACT): their own act, walking, standing, or an
+ * answer's pose, with how far through it they are as the gait's phase (rate 0); running strides at a run's rate.
+ */
+const POSE_ACT: Readonly<Record<string, number>> = { stand: ACT.idle, look: ACT.look, kick: ACT.kick, throw: ACT.throw, offer: ACT.offer, wave: ACT.wave, swat: ACT.wave, duck: ACT.duck, point: ACT.point, salute: ACT.salute, shield: ACT.shield };
+const ownPose = { act: undefined as number | undefined, phase: undefined as number | undefined, rate: undefined as number | undefined };
+function posedAs(f: Folk): { act: number | undefined; phase: number | undefined; rate: number | undefined } {
+  const o = ownPose;
+  o.act = undefined;
+  o.phase = undefined;
+  o.rate = undefined;
+  if (f.pose === 'own') return o;
+  if (f.pose === 'walk') {
+    o.act = ACT.walk;
+    if (f.walk && Number(f.walk.v) < 0.05) o.act = ACT.idle;
+    return o;
+  }
+  if (f.pose === 'run') {
+    o.act = ACT.run;
+    o.rate = gaitRate(3.2, f.scale);
+    return o;
+  }
+  o.act = POSE_ACT[f.pose] ?? ACT.idle;
+  o.phase = f.progress;
+  o.rate = 0;
+  return o;
 }

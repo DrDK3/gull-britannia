@@ -19,6 +19,13 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.out_of_bounds', when: 'Leaving the operational area.', lines: [say('mother', 'That’s outside the operational area, Scrumpy. Come back to the harbour.')] },
   // handoff: (trains) said by src/gull/game/trains.ts, once a file. Every train on the branch is the 10.15.
   { id: 'trains.ten_fifteen', when: 'Near Kingswear’s platform while a train stands there, once a file.', lines: [say('mother', 'It is the 10.15. It has been the 10.15 for some time.')] },
+  // Round "people": the town answers the gull (townsfolkPlay.ts). Once a file each.
+  { id: 'common.people_fed', when: 'A townsperson tosses food for the gull, the first time in a file.', lines: [say('mother', 'A civilian has given you a crust. Accept it. The Section does not refuse rations.')] },
+  { id: 'common.people_kick', when: 'Kicked at by a townsperson, the first time in a file.', lines: [say('mother', 'He kicked at you. Missed, of course. Keep a yard from the shoes.')] },
+  { id: 'common.people_hit', when: 'Hit by something a townsperson threw, the first time in a file.', lines: [say('mother', 'Hit by a %what%. A gull that keeps moving is a poor target. Be one.')] },
+  { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
+  { id: 'common.people_swat', when: 'Swatted off a townsperson’s head, the first time in a file.', lines: [say('mother', 'That was a head, Scrumpy. Not a perch. Not in any file.')] },
+  { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */

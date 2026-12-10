@@ -16,6 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import type { Print } from './photographs';
 import { Rng } from './rng';
+import { TownsfolkPlay } from './townsfolkPlay';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
@@ -153,6 +154,12 @@ export interface Thrown {
   life: number;
   spin: number;
   landed: boolean;
+  /** Round "people": thrown by a townsperson (townsfolkPlay.ts), what it is; undefined: a guard's cap. */
+  what?: 'crust' | 'chip' | 'paper' | 'sandal' | 'biscuit';
+  /** Food (lies where it lands, to be eaten), aimed at the gull (or only tossed for it), and passed close (a dodge). */
+  food?: boolean;
+  aimed?: boolean;
+  near?: boolean;
 }
 
 export interface Results {
@@ -305,6 +312,8 @@ export abstract class Mission implements GullHost, GuardHost {
   /** The town's other gulls: the flock moves them, the view draws whatever is in `ambient` (the same birds). */
   readonly flock: AmbientFlock;
   ambient: AmbientGull[];
+  /** Round "people": what the town's people do to the gull (townsfolkPlay.ts; their driver is townsfolk.ts). */
+  readonly people = new TownsfolkPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
   readonly alert = new AlertLadder();
   /** How much Scrumpy stands out from the other gulls now, 0 to 1, and the main reason as a short phrase. */
@@ -730,6 +739,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.stepItems(dt);
     this.stepPoops(dt);
     this.stepThrown(dt);
+    this.people.step(dt); // (people) food lying, and whoever comes down for it
     this.updateTagging(dt);
     this.updateTension(dt);
     this.updateStealth(dt);
@@ -764,11 +774,13 @@ export abstract class Mission implements GullHost, GuardHost {
   protected stepMovers(dt: number): void {
     const g = this.gull;
     const mv = this.world.movers;
-    mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water } });
-    // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
+    mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
+      // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
       if (ev.type === 'horn') this.sfx(ev.sound ?? 'car_horn', ev.at);
-      else if (ev.type === 'line' && ev.line) this.sayLine(ev.line);
+      else if (ev.type === 'line') this.sayLine(ev.line);
+      // (people) What the town's people do about the gull: only in play.
+      else if (this.running) this.people.onEvent(ev);
     }
   }
 
@@ -1165,6 +1177,23 @@ export abstract class Mission implements GullHost, GuardHost {
       const to = add(from, scale(t.vel, dt));
       t.spin += 14 * dt;
       const cp = closestOnSegment(this.gull.pos, from, to);
+      // (people) A townsperson's: a buffet, never a tumble; food lies where it lands (townsfolkPlay.ts).
+      if (t.what) {
+        if (this.people.hits(t, cp)) {
+          this.thrown.splice(i, 1);
+          continue;
+        }
+        const down = this.world.raycast(from, to);
+        if (down) {
+          t.pos = down.point;
+          t.landed = true;
+          t.life = Math.min(t.life, 3);
+          if (this.people.landed(t, down.point)) this.thrown.splice(i, 1);
+          continue;
+        }
+        t.pos = to;
+        continue;
+      }
       if (dist(cp, this.gull.pos) < 0.75 && this.gull.mode !== Mode.Tumble) {
         this.thrown.splice(i, 1);
         this.sfx('bonk', this.gull.pos, 2, 0.8);
@@ -1294,6 +1323,7 @@ export abstract class Mission implements GullHost, GuardHost {
       }
     }
     this.onSplat(at);
+    if (!water) this.people.splat(at); // (people) a townsperson under it answers
   }
 
   // ------------------------------------------------------------------ perception rules shared by all guards

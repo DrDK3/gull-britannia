@@ -55,14 +55,25 @@ export interface MoverSpec {
 export type MoverSolid = ScenerySolid & { mover: Mover };
 
 /** Something said by a driver in a step, for the mission to pass on (a horn: Mission's 'car_horn' sound). */
-export interface MoverEvent {
-  type: 'horn' | 'line';
-  at: V3;
-  mover: string;
-  /** handoff: (trains) A sound other than the car's horn ('train_horn', 'rail_joints'), and a radio line by its id. */
-  sound?: string;
-  line?: string;
-}
+/**
+ * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
+ * have a radio line said (by its id).
+ */
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent;
+
+/**
+ * Round "people": what a townsperson does to the gull, for the mission to carry out (townsfolk.ts). The driver
+ * decides; the mission moves the gull, throws the thing, lays the food and tells the garrison.
+ */
+export type PersonEvent =
+  /** Off its feet, or off its line (a kick's swing, a shoo, a swat, a child's rush, a dog's lunge): `push` m/s. */
+  | { type: 'shove'; at: V3; push: V3; mover: string; why: 'kick' | 'shoo' | 'swat' | 'chase' | 'dog' }
+  /** Something thrown at the gull (or tossed for it): from `at` with velocity `vel` (m/s). */
+  | { type: 'throw'; at: V3; vel: V3; what: 'crust' | 'chip' | 'paper' | 'sandal' | 'biscuit'; food: boolean; aimed: boolean; mover: string }
+  /** A sound a person makes (a shout, a whoop, a bark), and how far it carries (m): a soldier in earshot hears it. */
+  | { type: 'voice'; at: V3; sound: string; carry: number; fuss: boolean; mover: string }
+  /** A person answered the gull: what they did (for Mother, once each, and the tests). */
+  | { type: 'answer'; at: V3; answer: string; mover: string };
 
 /** What a driver may know of the world in a step. */
 export interface MoverContext {
@@ -71,7 +82,7 @@ export interface MoverContext {
   /** The water's level now (m ODN). */
   waterLevel: number;
   /** The gull, and how it is: on its feet (standing, walking, perched), afloat, or in the air. */
-  gull?: { pos: V3; onFoot: boolean; afloat: boolean };
+  gull?: { pos: V3; onFoot: boolean; afloat: boolean; vel?: V3 };
   /** Say something (a horn). */
   emit(ev: MoverEvent): void;
 }
@@ -131,7 +142,10 @@ export class Mover {
   filed?: [number, number, number, number];
   private readonly boxes: LocalBox[];
   private readonly solidList: MoverSolid[];
-  private version = 0;
+  /** (people) Its version and whether it was solid when the registry last filed it: unmoved, it is not looked at again. */
+  indexed = -1;
+  indexedSolid = false;
+  version = 0;
   private builtFor = -1;
 
   constructor(spec: MoverSpec) {
@@ -150,7 +164,8 @@ export class Mover {
     this.radius = r;
     this.solidList = [
       ...this.boxes.map((b): MoverSolid => ({ kind: 'box', e: 0, n: 0, yaw: 0, hx: b.hx, hy: b.hz, h0: 0, h1: 0, sight: spec.sight, tag: spec.tag, group: spec.group, mover: this })),
-      ...spec.shape.posts.map((p): MoverSolid => ({ kind: 'cyl', e: 0, n: 0, r: k * p.r, h0: 0, h1: 0, sight: k * p.r >= 0.1, tag: 'post', group: spec.group, mover: this })),
+      // (people) A person is a post that hides nothing from a guard (`sight` false): the stealth game is as it was.
+      ...spec.shape.posts.map((p): MoverSolid => ({ kind: 'cyl', e: 0, n: 0, r: k * p.r, h0: 0, h1: 0, sight: spec.sight && k * p.r >= 0.1, tag: 'post', group: spec.group, mover: this })),
     ];
     this.platform = { id: spec.id, solids: [], delta: { e: 0, n: 0, h: 0 }, vel: { e: 0, n: 0, h: 0 }, mover: this };
   }
@@ -309,6 +324,10 @@ export class Movers {
   private index(): void {
     this.gridFor = moves;
     for (const m of this.all) {
+      // (people) Most of the town's people stand still: not moved, not put away, nothing to file.
+      if (m.indexed === m.version && m.indexedSolid === m.solid) continue;
+      m.indexed = m.version;
+      m.indexedSolid = m.solid;
       const p = m.pose;
       const r = m.radius;
       const want = m.solid ? ([Math.floor((p.e - r) / CELL_M), Math.floor((p.e + r) / CELL_M), Math.floor((p.n - r) / CELL_M), Math.floor((p.n + r) / CELL_M)] as const) : undefined;
@@ -354,6 +373,7 @@ export class Movers {
     for (const m of gone) {
       if (m.filed) this.file(m, m.filed, false);
       m.filed = undefined;
+      m.indexed = -1;
     }
     for (let k = this.all.length - 1; k >= 0; k--) if (gone.has(this.all[k]!)) this.all.splice(k, 1);
     for (let k = this.platforms.length - 1; k >= 0; k--) if (this.platforms[k]!.mover && gone.has(this.platforms[k]!.mover as Mover)) this.platforms.splice(k, 1);
@@ -382,13 +402,22 @@ export class Movers {
     this.events.length = 0;
     const was = this.was;
     was.length = this.all.length;
-    this.all.forEach((m, i) => {
-      Object.assign(m.prev, m.pose);
+    const all = this.all;
+    for (let i = 0; i < all.length; i++) {
+      const m = all[i]!;
+      const a = m.prev;
+      const p = m.pose;
+      a.e = p.e;
+      a.n = p.n;
+      a.h = p.h;
+      a.heading = p.heading;
+      a.pitch = p.pitch;
+      a.roll = p.roll;
       was[i] = m.solid;
-    });
+    }
     const full: MoverContext = { ...ctx, t: this.t, emit: (ev) => this.events.push(ev) };
     for (const d of this.drivers) d.step(dt, full);
-    this.all.forEach((m, i) => settle(m, dt, was[i]!));
+    for (let i = 0; i < all.length; i++) settle(all[i]!, dt, was[i]!);
     // (A car put away, or one brought out, without a move.)
     this.gridFor = -1;
   }

@@ -33,6 +33,8 @@ export const CAR_SPEED: Record<string, number> = { p: 12, s: 10, t: 9, u: 8, r: 
 /** Classes people walk on: footways, pedestrian streets and steps; and the pavements of town streets. */
 const WALK = new Set(['f', 'w', 'x']);
 const PAVEMENT = new Set(['r', 'l', 't', 's', 'p']);
+/** Gull Britannia: (people) how many walk the town's pavements and paths, on both presets (they are solid). */
+export const WALKERS = 300;
 /** Gull Britannia: how fast a walker crosses to where the pavement goes (m/s sideways). */
 const SIDESTEP_MPS = 1;
 /** Gull Britannia: (the lead) how fast a walker's feet rise or fall with the ground (m/s). */
@@ -151,6 +153,8 @@ interface Mover {
   wantKey?: number;
   /** Gull Britannia: (the lead) a walker's height as last drawn (m ODN). */
   y?: number;
+  /** Gull Britannia: (people) how far they walk before their footway is worked out afresh (m; unset 0.5). */
+  wantEvery?: number;
 }
 
 export interface StreetLifeOptions {
@@ -193,6 +197,17 @@ export interface StreetLifeOptions {
   quays?: readonly { line: readonly (readonly [number, number])[] }[];
   /** A fixed jetty's deck (m ODN) at (e, n): who stands on one is not at a quay's edge. */
   deckAt?: (e: number, n: number) => number | undefined;
+}
+
+/** Gull Britannia: (people) a person as the game has them now: where, facing (compass), and their pose (ACT, gait phase and rate; unset: their own). */
+export interface PersonDrawn {
+  e: number;
+  n: number;
+  h: number;
+  facing: number;
+  act?: number;
+  phase?: number;
+  rate?: number;
 }
 
 /** One person standing, sitting or waiting (not walking): where, facing (compass), drawn as, cleared with (group). */
@@ -295,6 +310,8 @@ export class StreetLife {
   occasionCount = 0;
   private waterLevel = 0;
   private readonly sv = new THREE.Vector3(1, 1, 1);
+  /** (people) A person as the game poses them, written afresh for each one drawn. */
+  private readonly posed: DrawnPerson = { look: 0, scale: 1, r: 1, g: 1, b: 1, tone: [0, 0, 0], phase: 0, rate: 0, act: 0, seed: 0 };
   private readonly eu = new THREE.Euler();
   private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n);
   /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
@@ -322,6 +339,8 @@ export class StreetLife {
   readonly roadsClosed: number = 0;
   /** Gull Britannia: (movers) the roads driven before the cut to the play area. */
   driveWide: readonly number[] = [];
+  /** Gull Britannia: (people) where the game has each of the street's people now (peopleFrom), or unset: the street moves them itself. */
+  private peopled?: (k: number) => PersonDrawn | undefined;
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -582,7 +601,11 @@ export class StreetLife {
     // Gull Britannia (agent townsfolk): most of them where a gull flies (the fronts, the quays, the shopping streets:
     // period/crowd.ts BUSY), the back streets on the hills quieter.
     // Round 2: more on the fronts, so that several are in sight at once on each promenade.
-    const nWalk = low ? 160 : 380;
+    // Gull Britannia: (people) the walkers are solid to the gull (src/gull/game/townsfolk.ts), so they are the same
+    // walkers on both presets: one number, planned on a stream of their own (they came from the main stream after
+    // the traffic, and 380 on the higher preset, 160 on the lower).
+    const nWalk = WALKERS;
+    const walkRng = createRng((o.seed ?? 4242) + 404);
     const segWeight = new Map<number, number>();
     const walkWeight = (i: number) => {
       let w = segWeight.get(i);
@@ -595,17 +618,17 @@ export class StreetLife {
       return w;
     };
     for (let k = 0; k < nWalk && this.walk.length; k++) {
-      const seg = this.pick(this.walk, walkWeight);
+      const seg = this.pick(this.walk, walkWeight, walkRng);
       const s = this.segs[seg]!;
       const pave = PAVEMENT.has(s.c) ? ROAD_WIDTH[s.c]! / 2 + 0.7 : 0.3;
-      const look = pickLook(this.rng);
-      const seed = this.rng.next();
+      const look = pickLook(walkRng);
+      const seed = walkRng.next();
       const child = look === 2 && optionOf(seed) === 3;
-      const w: Mover = { seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: 1.1 + 0.5 * this.rng.next(), side: (this.rng.next() < 0.5 ? 1 : -1) * pave, phase: this.rng.next() * 6.28, scale: 1 };
-      const r = this.rng.next();
+      const w: Mover = { seg, dir: walkRng.next() < 0.5 ? 1 : -1, s: walkRng.next() * s.len, v: 1.1 + 0.5 * walkRng.next(), side: (walkRng.next() < 0.5 ? 1 : -1) * pave, phase: walkRng.next() * 6.28, scale: 1 };
+      const r = walkRng.next();
       w.scale = child ? childScale(r) : statureScale(r);
       this.walkers.push(w);
-      this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, this.rng), phase: w.phase, rate: gaitRate(w.v, w.scale), act: ACT.walk, seed: child ? -seed : seed });
+      this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, walkRng), phase: w.phase, rate: gaitRate(w.v, w.scale), act: ACT.walk, seed: child ? -seed : seed });
     }
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
@@ -745,8 +768,7 @@ export class StreetLife {
       // would hang in the air.
       const out = new Set<number>();
       for (const x of occ.people) {
-        // The lower preset: two in three of them.
-        if (low && orng.next() < 0.33) continue;
+        // Gull Britannia: (people) the same crowd on both presets (the lower turned out two in three): they are solid.
         out.add(x.group);
         const seed0 = orng.next();
         const seed = x.child ? 0.71 + seed0 * 0.28 : seed0;
@@ -940,10 +962,10 @@ export class StreetLife {
     return out;
   }
 
-  private pick(list: number[], weight: (i: number) => number): number {
+  private pick(list: number[], weight: (i: number) => number, rng: { next(): number } = this.rng): number {
     let total = 0;
     for (const i of list) total += weight(i);
-    let r = this.rng.next() * total;
+    let r = rng.next() * total;
     for (const i of list) {
       r -= weight(i);
       if (r <= 0) return i;
@@ -971,6 +993,53 @@ export class StreetLife {
   /** Gull Britannia: (movers) the road's surface at (e, n) as the street stands its vehicles on it (m ODN). */
   roadAt(e: number, n: number): number {
     return this.heightAt(e, n);
+  }
+
+  /**
+   * Gull Britannia: (people) the street's people as planned, as plain data for the game (src/gull/game/townsfolk.ts):
+   * the walkers (their route, way, place, pace and side; stature, look, a child or not) and everyone standing, sitting
+   * and waiting (where, which way they face, doing what, holding what; their group; an occasion's crowd marked), in
+   * the order peopleFrom draws them: the walkers first. The same on both presets. Read it after setDrawnFoot.
+   */
+  peoplePlan(): {
+    walkers: { seg: number; dir: 1 | -1; s: number; v: number; side: number; scale: number; look: number; child: boolean }[];
+    standing: { e: number; n: number; h: number; floating: boolean; facing: number; act: number; look: number; child: boolean; scale: number; group: number; prop?: string; occasion?: string; queue?: boolean }[];
+  } {
+    const held = new Map<string, string>();
+    const key = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
+    for (const p of this.crowdProps) held.set(key(p.group, p.e, p.n), p.id);
+    return {
+      walkers: this.walkers.map((w, i) => ({ seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, scale: w.scale ?? 1, look: this.walkerLook[i]!.look, child: this.walkerLook[i]!.seed < 0 })),
+      standing: this.still.map((x) => ({ e: x.e, n: x.n, h: x.y, floating: x.floating, facing: x.facing, act: x.occasion ? (x.act0 ?? x.person.act) : x.person.act, look: x.person.look, child: x.person.seed < 0, scale: x.person.scale, group: x.group, prop: held.get(key(x.group, x.e, x.n)), occasion: x.occasion, queue: x.queue })),
+    };
+  }
+
+  /** Gull Britannia: (people) a walking route's length (m), and the point of its line `s` m along it. */
+  routeLength(seg: number): number {
+    return this.segs[seg]?.len ?? 0;
+  }
+  routeAt(seg: number, s: number): { e: number; n: number } {
+    const p = along(this.segs[seg]!, s);
+    return { e: p.e, n: p.n };
+  }
+
+  /**
+   * Gull Britannia: (people) where a walker of the game is on the pavement, and the way they face, as the street walks
+   * its own (walkAt; it keeps its working on `w`); and their feet at (e, n) (walkerFeet).
+   */
+  walkPlace(w: { seg: number; dir: 1 | -1; s: number; v: number; side: number }, dt: number): { e: number; n: number; de: number; dn: number } {
+    return this.walkAt(w as Mover, dt);
+  }
+  feetOfWalker(e: number, n: number): number {
+    return this.walkerFeet(e, n);
+  }
+
+  /**
+   * Gull Britannia: (people) draw the street's people where the game has them (peoplePlan's order: the walkers, then
+   * those standing), posed as the game says, or not at all where it says undefined. Unset, the street moves them.
+   */
+  peopleFrom(pose?: (k: number) => PersonDrawn | undefined): void {
+    this.peopled = pose;
   }
 
   /** 0 at night … 1 by day: fewer cars and people after dark. */
@@ -1024,6 +1093,29 @@ export class StreetLife {
     const day = Math.min(1, this.daylight / 0.5);
     const activeWalk = Math.round(this.walkers.length * (0.15 + 0.85 * day));
     this.people.begin();
+    // Gull Britannia: (people) everyone where the game has them, posed as it says (it keeps them out by night too).
+    const peopled = this.peopled;
+    if (peopled) {
+      const nw = this.walkers.length;
+      const total = nw + this.still.length;
+      for (let k = 0; k < total; k++) {
+        const p = peopled(k);
+        if (!p) continue;
+        const d2 = (p.e - cam.x) ** 2 + (-p.n - cam.z) ** 2;
+        if (d2 > 450 * 450) continue;
+        const who = k < nw ? this.walkerLook[k]! : this.still[k - nw]!.person;
+        const look = this.posed;
+        Object.assign(look, who);
+        look.act = p.act ?? who.act;
+        look.phase = p.phase ?? who.phase;
+        look.rate = p.rate ?? who.rate;
+        this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
+      }
+      this.people.end();
+      peopleTime.value = time;
+      peopleIdle.value = flagMotionReduced() ? 0 : 1;
+      return;
+    }
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
       const at = i < activeWalk ? this.walkAt(w, dt) : undefined;
@@ -1093,7 +1185,8 @@ export class StreetLife {
    */
   private outFor(w: Mover): number {
     const key = w.seg * 4 + (w.dir > 0 ? 1 : 0) + (w.side < 0 ? 2 : 0);
-    if (w.want !== undefined && w.wantKey === key && Math.abs(w.s - w.wantS!) < 0.5) return w.want;
+    // Gull Britannia: (people) the game's far walkers ask less often (wantEvery: src/gull/game/townsfolk.ts).
+    if (w.want !== undefined && w.wantKey === key && Math.abs(w.s - w.wantS!) < (w.wantEvery ?? 0.5)) return w.want;
     const seg = this.segs[w.seg]!;
     let out = Infinity;
     for (const ahead of [0, 1.5, 3]) out = Math.min(out, this.outAt(w, seg, Math.max(0, Math.min(seg.len, w.s + w.dir * ahead))));

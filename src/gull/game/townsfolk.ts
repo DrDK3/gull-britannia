@@ -1,0 +1,865 @@
+/**
+ * Round "people" (owner, 10 Dec 2026: "people should act in random (real) ways to a gull approaching them, from
+ * running away, to trying to kick them, throwing things at them, feeding them, or waving their arms to frighten
+ * them"; and "walkers ... should be solid"). The town's people in the game: every walker and everyone standing,
+ * sitting and waiting is a Mover (movers.ts) of this driver, solid to the gull as a post of their own height, the same
+ * people on both presets. And each of them notices a gull that comes close, and answers it in their own way.
+ *
+ * **Who they are** comes from the street's plan (src/render/population.ts StreetLife.peoplePlan): where they stand or
+ * which way they walk, their look (a man in a jacket, a woman, shirtsleeves, a uniform, the garrison off duty), a child
+ * or not, what they are doing (sitting on a bench, asleep in a deckchair, fishing, leaning on the rail) and what they
+ * hold (a rod, an ice cream, a dog on a lead). From that, and a stream of their own, each has a **nature**: the answer
+ * they give most (NATURES). A man in a jacket kicks or throws his paper; a woman shoos or feeds; a child chases or
+ * feeds; a fisherman guards his bait; the deckchair sleeper does not wake; the garrison salute it or share a biscuit.
+ * Each time they meet the gull they give their nature with ODDS_NATURE, otherwise their second answer: known, not
+ * always. The same seed and the same flying give the same afternoon.
+ *
+ * **How it reads.** Every answer has a wind-up a player can see and learn (WINDUP): the head turns to the gull (they
+ * face it: `notice`), then the arm goes back, the leg goes back, the hand comes out, the arms go up. The view draws the
+ * pose (Folk.pose) and how far through it they are (Folk.progress); it decides nothing.
+ *
+ * **What it does** (the mission carries it out from the driver's PersonEvents: Mission.stepMovers):
+ * - a kick that misses and shoves: a walking gull within KICK_REACH is sent a yard and into the air;
+ * - a thrown thing (a rolled newspaper, a sandal, a crust, a chip, a biscuit; never a stone) on an arc at where the
+ *   gull is: dodged by moving; a hit knocks it off its line, and it squawks, no worse;
+ * - a shoo (both arms waved): a gull on its feet within SHOO_REACH goes up;
+ * - food tossed for it: a crust or a chip lands near it, to be eaten, carried, or lost to another gull;
+ * - running away, ducking, guarding the chips, pointing, a salute: nothing to the gull, but a sight.
+ * A person who has the gull standing on their head swats it off at once. A fuss (a shout, a bark) is a voice, which
+ * a soldier in earshot hears (the mission: one incident, one rung).
+ *
+ * Only people within THINK_M of the gull think; the rest walk or stand. DOM-free, three.js-free, deterministic.
+ */
+import { Mover, type MoverContext, type MoverDriver } from './movers';
+import type { Shape } from './scenery';
+import type { V3 } from './world';
+
+/** What a person does when the gull comes close. */
+export type Answer = 'flee' | 'kick' | 'throw' | 'feed' | 'shoo' | 'duck' | 'guard' | 'chase' | 'ignore' | 'point' | 'salute' | 'dog' | 'swat' | 'splatted';
+export const ANSWERS: readonly Answer[] = ['flee', 'kick', 'throw', 'feed', 'shoo', 'duck', 'guard', 'chase', 'ignore', 'point', 'salute', 'dog', 'swat', 'splatted'];
+
+/**
+ * How a person is drawn now: walking, standing (a walker stopped), their own act (as planned: sitting, leaning,
+ * fishing), or an answer's pose. The view maps each to the figure's shader pose (src/render/people.ts ACT).
+ */
+export type Pose = 'walk' | 'stand' | 'own' | 'look' | 'run' | 'kick' | 'throw' | 'offer' | 'wave' | 'duck' | 'point' | 'salute' | 'shield' | 'swat';
+
+/** The looks of the street (src/render/people.ts LOOKS): a man in a jacket, a woman, shirtsleeves, a uniform, the garrison. */
+export const LOOK = { man: 0, woman: 1, shirtsleeves: 2, uniform: 3, garrison: 4 } as const;
+/** What the street's people are doing as planned (src/render/people.ts ACT): the ones the driver needs to know. */
+export const ACTS = { idle: 0, walk: 1, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7 } as const;
+
+/** One of the street's people standing, sitting or waiting, as planned (StreetLife.peoplePlan). */
+export interface StandingPlan {
+  e: number;
+  n: number;
+  /** Feet (m ODN); on a floating pontoon, above the water's level. */
+  h: number;
+  floating: boolean;
+  /** Compass (rad). */
+  facing: number;
+  act: number;
+  look: number;
+  child: boolean;
+  /** Stature scale (of 1.68 m). */
+  scale: number;
+  /** People of a group are cleared together (a file's own ground). */
+  group: number;
+  /** What they hold (src/render/period/crowd.ts PropId: 'rod', 'cone', 'cup', 'dog', ...). */
+  prop?: string;
+  /** An occasion's crowd (File 2's), about only while it is played; they watch the parade and answer nobody. */
+  occasion?: string;
+  queue?: boolean;
+  /** Their answers, if the plan names them (a file's own townsperson; a test): else from NATURES by who they are. */
+  nature?: Answer;
+  second?: Answer;
+}
+
+/** One walker as planned: their route (a walking segment), way along it, place on it (m), pace (m/s), side (m, signed). */
+export interface WalkerPlan {
+  seg: number;
+  dir: 1 | -1;
+  s: number;
+  v: number;
+  side: number;
+  scale: number;
+  look: number;
+  child: boolean;
+  nature?: Answer;
+  second?: Answer;
+}
+
+/** A walker's place on their route, as StreetLife.walkPlace reads it (it may keep its working on the object). */
+export interface WalkState {
+  seg: number;
+  dir: 1 | -1;
+  s: number;
+  v: number;
+  side: number;
+  [k: string]: unknown;
+}
+
+export interface TownsfolkInput {
+  standing: readonly StandingPlan[];
+  walkers: readonly WalkerPlan[];
+  /** A walking route's length (m), by its index (WalkerPlan.seg). */
+  routeLength: (seg: number) => number;
+  /** A route's point at `s` (m) along it (its line, not the pavement), for keeping off a file's ground. */
+  routeAt: (seg: number, s: number) => { e: number; n: number };
+  /** Where a walker is on the pavement and the way they face (StreetLife.walkPlace). */
+  walkAt: (w: WalkState, dt: number) => { e: number; n: number; de: number; dn: number };
+  /** Where someone on foot stands at (e, n) (m ODN): StreetLife.walkerFeet. */
+  feet: (e: number, n: number) => number;
+  seed?: number;
+}
+
+/** A person's solid: a post of their height (sitting, lower), which hides nothing from a guard. */
+const BODY_R = 0.2;
+const shapeOf = (tall: number): Shape => ({ boxes: [], posts: [{ x: 0, z: 0, y0: 0, y1: tall, r: BODY_R }] });
+
+/** Only people within this of the gull (m, in plan) think about it. */
+export const THINK_M = 14;
+/** A gull on its feet is noticed within this (m); one in the air within NOTICE_AIR_M in plan and below NOTICE_UP_M over their heads. */
+export const NOTICE_FOOT_M = 4.5;
+export const NOTICE_AIR_M = 6;
+export const NOTICE_UP_M = 5;
+/** The gull must go this far off before the same person will answer it again (m), and not sooner than this (s). */
+export const FORGET_M = 9;
+export const COOL_S = 6;
+/** The chance a person gives their own nature at a meeting (else their second answer). */
+export const ODDS_NATURE = 0.7;
+/** How long the head turns to the gull before anything else (s): from NOTICE_S to twice it. */
+export const NOTICE_S = 0.35;
+/** Each answer's wind-up, from the end of noticing to the act (s), and how long the act and the recovery last (s). */
+export const WINDUP: Readonly<Record<Answer, number>> = { flee: 0.15, kick: 0.55, throw: 0.7, feed: 1.0, shoo: 0.4, duck: 0.15, guard: 0.2, chase: 0.25, ignore: 0, point: 0.3, salute: 0.3, dog: 0.35, swat: 0.1, splatted: 0.3 };
+export const ACT_S: Readonly<Record<Answer, number>> = { flee: 3, kick: 0.6, throw: 0.7, feed: 0.8, shoo: 1.4, duck: 1.6, guard: 2.2, chase: 3, ignore: 0, point: 2, salute: 1.6, dog: 1.6, swat: 0.6, splatted: 1.8 };
+/** A kick reaches a gull on its feet this far off (m, from the kicker's middle); a shoo, a dog and a child's rush these. */
+export const KICK_REACH = 1.15;
+export const SHOO_REACH = 2.6;
+export const DOG_REACH = 2.2;
+export const CHASE_REACH = 0.9;
+/** How long a kicker holds the leg back for a gull still walking in (s). */
+export const KICK_WAIT_S = 2;
+/** How fast someone runs (m/s): away, or (a child) at the gull; how far a standing child goes after it (m). */
+const RUN_MPS = 3.2;
+const CHASE_MPS = 2.8;
+const CHASE_LEASH_M = 5;
+/** A thrown thing's speed (m/s): a lob, quick enough to need dodging, slow enough to be dodged. */
+export const THROW_MPS = 9;
+/** A person feeds the gull at most this often in a file. */
+export const FEEDS_EACH = 2;
+/** A walker waits for a gull on its feet this close ahead of them (m). */
+const GIVE_WAY_M = 0.9;
+/** How fast a walker's feet rise or fall with the ground (m/s): as src/render/population.ts CLIMB_MPS. */
+const CLIMB_MPS = 1.5;
+/** Walkers further than this from the gull (m) are moved on every FAR_EVERY-th step, by that many steps' time. */
+export const FAR_M = 50;
+const FAR_EVERY = 4;
+/** A walker's feet are read afresh when they have gone this far (m). */
+const FEET_EVERY_M = 0.2;
+const FEET_FAR_M = 1;
+
+/** Who answers how: a weighted list of answers for a kind of person, the first the most usual. */
+type Natures = readonly (readonly [Answer, number])[];
+export const NATURES: Readonly<Record<string, Natures>> = {
+  child: [['chase', 0.45], ['feed', 0.25], ['point', 0.2], ['flee', 0.1]],
+  deckchair: [['ignore', 0.55], ['shoo', 0.25], ['throw', 0.2]],
+  bench: [['feed', 0.4], ['shoo', 0.25], ['throw', 0.15], ['ignore', 0.2]],
+  fisherman: [['guard', 0.5], ['shoo', 0.3], ['throw', 0.2]],
+  dog: [['dog', 0.8], ['shoo', 0.2]],
+  food: [['guard', 0.55], ['flee', 0.2], ['shoo', 0.25]],
+  luggage: [['guard', 0.35], ['flee', 0.3], ['shoo', 0.35]],
+  garrison: [['salute', 0.45], ['feed', 0.3], ['shoo', 0.25]],
+  uniform: [['shoo', 0.6], ['point', 0.25], ['salute', 0.15]],
+  man: [['kick', 0.25], ['throw', 0.25], ['shoo', 0.25], ['duck', 0.15], ['ignore', 0.1]],
+  woman: [['flee', 0.3], ['feed', 0.3], ['shoo', 0.25], ['duck', 0.15]],
+  shirtsleeves: [['throw', 0.3], ['feed', 0.25], ['kick', 0.2], ['shoo', 0.15], ['point', 0.1]],
+};
+
+/** The kind of person, for NATURES. */
+export function kindOf(p: { look: number; child: boolean; act: number; prop?: string }): string {
+  if (p.child) return 'child';
+  if (p.prop === 'dog') return 'dog';
+  if (p.act === ACTS.lounge) return 'deckchair';
+  if (p.act === ACTS.fish || p.prop === 'rod' || p.prop === 'crabline' || p.prop === 'bucket') return 'fisherman';
+  if (p.prop === 'cone' || p.prop === 'cup') return 'food';
+  if (p.prop === 'case' || p.prop === 'basket') return 'luggage';
+  if (p.act === ACTS.sit) return 'bench';
+  if (p.look === LOOK.garrison) return 'garrison';
+  if (p.look === LOOK.uniform) return 'uniform';
+  if (p.look === LOOK.woman) return 'woman';
+  if (p.look === LOOK.shirtsleeves) return 'shirtsleeves';
+  return 'man';
+}
+
+/** What a thrower has to throw, by who they are (never a stone). */
+function missileOf(f: Folk, r: number): 'paper' | 'sandal' | 'crust' | 'chip' {
+  if (f.kind === 'deckchair' || f.look === LOOK.man) return r < 0.75 ? 'paper' : 'crust';
+  if (f.kind === 'bench') return r < 0.6 ? 'crust' : 'paper';
+  if (f.look === LOOK.shirtsleeves) return r < 0.5 ? 'sandal' : r < 0.8 ? 'chip' : 'crust';
+  return r < 0.5 ? 'crust' : 'paper';
+}
+
+const pickWeighted = (list: Natures, r: number): Answer => {
+  const total = list.reduce((a, [, w]) => a + w, 0);
+  let x = r * total;
+  for (const [a, w] of list) {
+    x -= w;
+    if (x <= 0) return a;
+  }
+  return list[list.length - 1]![0];
+};
+
+/** A number in [0, 1) from a seed and two counters: each person's own stream, whatever anyone else does. */
+function hash01(seed: number, a: number, b: number): number {
+  let h = (seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca77)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return h / 4294967296;
+}
+
+type Phase = 'calm' | 'notice' | 'windup' | 'act' | 'after';
+
+/** A walker's own state on their route. */
+interface Walk extends WalkState {
+  /** Their usual pace (m/s), and the way they were going before running off. */
+  pace: number;
+  /** Feet as drawn (m ODN), the height they are easing to, and where the feet were last read (s along the route). */
+  y?: number;
+  yTo?: number;
+  feetS?: number;
+  feetSeg?: number;
+  /** Inside a file's own ground: not about until they are out of it. */
+  inside: boolean;
+}
+
+/** One of the town's people, in the game. */
+export interface Folk {
+  readonly i: number;
+  readonly mover: Mover;
+  readonly look: number;
+  readonly child: boolean;
+  readonly scale: number;
+  /** What they do as planned (ACTS), and what they hold. */
+  readonly act: number;
+  readonly prop?: string;
+  /** NATURES' key, and their answers: the usual one and the other. */
+  readonly kind: string;
+  readonly nature: Answer;
+  readonly second: Answer;
+  /** Where they stand as planned (a walker: undefined) and the way they face. */
+  readonly home?: { e: number; n: number; h: number; facing: number; floating: boolean };
+  readonly walk?: Walk;
+  readonly occasion?: string;
+  readonly group: number;
+  /** Cleared off a file's ground, or an occasion not being played: not about. */
+  away: boolean;
+  /** Now: the way they face (compass), how they are drawn, and how far through it (0 to 1). */
+  facing: number;
+  pose: Pose;
+  progress: number;
+  /** Their meeting with the gull: what part of it, for how long (s), the answer, how often they have met it, fed it. */
+  phase: Phase;
+  t: number;
+  answer?: Answer;
+  met: number;
+  fed: number;
+  /** Since their last answer (s), and whether the gull has been far enough off since to be met afresh. */
+  cool: number;
+  clear: boolean;
+  /** This answer's deed is done (the shove, the throw, the toss). */
+  done: boolean;
+  /** Notice time for this meeting (s). */
+  noticeFor: number;
+  /** The gull's droppings have just come down on them (splatAt): they answer that next. */
+  splatted?: boolean;
+}
+
+export class Townsfolk implements MoverDriver {
+  readonly name = 'people';
+  readonly movers: Mover[] = [];
+  readonly folk: Folk[] = [];
+  /** The people thinking about the gull now (within THINK_M). */
+  readonly near: Folk[] = [];
+  /** Every answer given so far in this file, by kind (for the tests and the report). */
+  readonly given: Record<string, number> = {};
+  private readonly seed: number;
+  private closed: readonly { e: number; n: number; r: number }[] = [];
+  private t = 0;
+  private ticks = 0;
+
+  constructor(private readonly o: TownsfolkInput) {
+    this.seed = o.seed ?? 1967;
+    const shapes = new Map<number, Shape>();
+    const shape = (tall: number) => {
+      const k = Math.round(tall * 20);
+      let s = shapes.get(k);
+      if (!s) shapes.set(k, (s = shapeOf(k / 20)));
+      return s;
+    };
+    let i = 0;
+    const natureOf = (p: { look: number; child: boolean; act: number; prop?: string; nature?: Answer; second?: Answer }, idx: number) => {
+      const kind = kindOf(p);
+      const list = NATURES[kind]!;
+      const nature = p.nature ?? pickWeighted(list, hash01(this.seed, idx, 1000003));
+      const rest = list.filter(([a]) => a !== nature);
+      const second = p.second ?? (rest.length ? pickWeighted(rest, hash01(this.seed, idx, 1000033)) : nature);
+      return { kind, nature, second };
+    };
+    for (const w of o.walkers) {
+      const tall = 1.68 * w.scale;
+      const mover = new Mover({ id: `walker:${i}`, kind: 'person', shape: shape(tall), tag: 'person', sight: false });
+      const p = { look: w.look, child: w.child, act: ACTS.walk, nature: w.nature, second: w.second };
+      const walk: Walk = { seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, pace: w.v, inside: false };
+      this.folk.push({ i, mover, look: w.look, child: w.child, scale: w.scale, act: ACTS.walk, ...natureOf(p, i), walk, group: -1, away: false, facing: 0, pose: 'walk', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      this.movers.push(mover);
+      i++;
+    }
+    for (const s of o.standing) {
+      const sitting = s.act === ACTS.sit || s.act === ACTS.lounge;
+      const tall = 1.68 * s.scale * (sitting ? 0.75 : 1);
+      const mover = new Mover({ id: `person:${i}`, kind: 'person', shape: shape(tall), tag: 'person', sight: false });
+      // An occasion's crowd watches its parade: they answer nobody (File 2 has its own way with them).
+      const nat = s.occasion ? { kind: 'occasion', nature: 'ignore' as Answer, second: 'ignore' as Answer } : natureOf(s, i);
+      this.folk.push({ i, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      this.movers.push(mover);
+      i++;
+    }
+    this.reset([], undefined, 0);
+  }
+
+  /**
+   * Back to the plan, for a file: everyone where they were planned, nobody minding the gull, the file's own ground
+   * (`closed`: missionGround) cleared (a group goes together, as the street clears it), and `occasion`'s crowd out.
+   */
+  reset(closed: readonly { e: number; n: number; r: number }[], occasion: string | undefined, waterLevel: number): void {
+    this.closed = closed;
+    this.t = 0;
+    this.ticks = 0;
+    for (const k of Object.keys(this.given)) delete this.given[k];
+    const inside = (e: number, n: number, margin = 0) => closed.some((a) => (e - a.e) ** 2 + (n - a.n) ** 2 < (a.r + margin) ** 2);
+    const clearedGroups = new Set<number>();
+    for (const f of this.folk) if (f.home && !f.occasion && inside(f.home.e, f.home.n, 1)) clearedGroups.add(f.group);
+    const plans = this.o.walkers;
+    for (const f of this.folk) {
+      f.phase = 'calm';
+      f.t = 0;
+      f.answer = undefined;
+      f.met = 0;
+      f.fed = 0;
+      f.cool = COOL_S;
+      f.clear = true;
+      f.done = false;
+      f.progress = 0;
+      if (f.home) {
+        f.away = f.occasion ? f.occasion !== occasion : clearedGroups.has(f.group);
+        f.facing = f.home.facing;
+        f.pose = 'own';
+        const h = f.home.floating ? f.home.h + waterLevel : f.home.h;
+        f.mover.teleport(f.home.e, f.home.n, h, f.facing);
+      } else {
+        const w = f.walk!;
+        const p = plans[f.i]!;
+        for (const k of Object.keys(w)) if (!['seg', 'dir', 's', 'v', 'side', 'pace', 'inside'].includes(k)) delete w[k];
+        w.seg = p.seg;
+        w.dir = p.dir;
+        w.s = p.s;
+        w.v = p.v;
+        w.pace = p.v;
+        w.side = p.side;
+        f.pose = 'walk';
+        f.away = false;
+        this.placeWalker(f, 0);
+        w.inside = inside(f.mover.pose.e, f.mover.pose.n);
+        f.mover.teleport(f.mover.pose.e, f.mover.pose.n, f.mover.pose.h, f.mover.pose.heading);
+      }
+      f.mover.active = !f.away && !(f.walk?.inside ?? false);
+    }
+    this.near.length = 0;
+  }
+
+  /** The person a mover is, if it is one of the town's. */
+  folkOf(m: Mover): Folk | undefined {
+    if (m.kind !== 'person') return undefined;
+    const i = Number(m.id.slice(m.id.indexOf(':') + 1));
+    return this.folk[i]?.mover === m ? this.folk[i] : undefined;
+  }
+
+  step(dt: number, ctx: MoverContext): void {
+    if (dt <= 0) return;
+    this.t += dt;
+    this.ticks++;
+    const g = ctx.gull;
+    this.near.length = 0;
+    for (const f of this.folk) {
+      if (f.away) continue;
+      const p = f.mover.pose;
+      // Far off, a walker is moved on now and then (by the time since): nobody near enough to see it is.
+      if (f.walk && f.phase === 'calm' && (!g || Math.abs(g.pos.e - p.e) > FAR_M || Math.abs(g.pos.n - p.n) > FAR_M)) {
+        if ((this.ticks + f.i) % FAR_EVERY === 0) this.moveWalker(f, dt * FAR_EVERY, ctx, true);
+        f.cool += dt;
+        f.clear = true;
+        continue;
+      }
+      const thinking = !!g && Math.abs(g.pos.e - p.e) < THINK_M && Math.abs(g.pos.n - p.n) < THINK_M;
+      if (thinking) this.near.push(f);
+      if (thinking || f.phase !== 'calm' || f.splatted) this.think(f, dt, ctx);
+      else {
+        f.cool += dt;
+        f.clear = true;
+      }
+      if (f.walk) this.moveWalker(f, dt, ctx);
+      else if (f.home!.floating && f.phase === 'calm') f.mover.place(p.e, p.n, f.home!.h + ctx.waterLevel, f.facing);
+    }
+  }
+
+  // ------------------------------------------------------------------ walking
+
+  /** On along their route at the pace they are going (stopped while they answer the gull, unless running). */
+  private moveWalker(f: Folk, dt: number, ctx: MoverContext, far = false): void {
+    const w = f.walk!;
+    const len = this.o.routeLength(w.seg);
+    let v = 0;
+    if (f.phase === 'calm') v = w.pace;
+    else if ((f.answer === 'flee' || f.answer === 'chase') && f.phase === 'act') v = f.answer === 'flee' ? RUN_MPS : CHASE_MPS;
+    // A gull on its feet just ahead: they wait for it (or it is the one they are chasing).
+    const g = ctx.gull;
+    if (v > 0 && g && (g.onFoot || g.afloat) && f.answer !== 'chase') {
+      const p = f.mover.pose;
+      const fe = Math.sin(p.heading);
+      const fn = Math.cos(p.heading);
+      const de = g.pos.e - p.e;
+      const dn = g.pos.n - p.n;
+      const ahead = de * fe + dn * fn;
+      if (ahead > 0 && ahead < GIVE_WAY_M + 0.3 && Math.abs(de * fn - dn * fe) < 0.5 && Math.abs(g.pos.h - p.h) < 1) v = 0;
+    }
+    if (v > 0) {
+      // Not onto a file's own ground: turn back short of it (one already on it walks on, out of sight).
+      if (this.closed.length && !w.inside) {
+        const ahead = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 1.5)));
+        if (this.closed.some((a) => (ahead.e - a.e) ** 2 + (ahead.n - a.n) ** 2 < a.r * a.r)) w.dir = w.dir === 1 ? -1 : 1;
+      }
+      w.s += w.dir * v * dt;
+      if (w.s < 0 || w.s > len) {
+        // A path's end: turn round.
+        w.s = w.s < 0 ? -w.s : 2 * len - w.s;
+        w.s = Math.max(0, Math.min(len, w.s));
+        w.dir = w.dir === 1 ? -1 : 1;
+      }
+    }
+    w.v = v > 0 ? v : 0.01;
+    this.placeWalker(f, dt, far);
+    if (this.closed.length) {
+      const was = w.inside;
+      const p = f.mover.pose;
+      w.inside = this.closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < a.r * a.r);
+      if (was !== w.inside) f.mover.active = !w.inside;
+    }
+    if (f.phase === 'calm') f.pose = v > 0 ? 'walk' : 'stand';
+  }
+
+  /** Put a walker where their route and the pavement say, feet on what is drawn, easing up and down a step. */
+  private placeWalker(f: Folk, dt: number, far = false): void {
+    const w = f.walk!;
+    w.wantEvery = far ? 2 : 0.5;
+    const at = this.o.walkAt(w, dt);
+    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= (far ? FEET_FAR_M : FEET_EVERY_M);
+    if (moved) {
+      w.yTo = this.o.feet(at.e, at.n);
+      w.feetS = w.s;
+      w.feetSeg = w.seg;
+    }
+    const yTo = w.yTo!;
+    const dy = yTo - (w.y ?? yTo);
+    w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
+    // Facing: the way they walk, unless they are minding the gull (think sets it).
+    const heading = f.phase === 'calm' || f.answer === 'flee' ? Math.atan2(at.de, at.dn) : f.facing;
+    if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;
+    f.mover.place(at.e, at.n, w.y, heading);
+  }
+
+  // ------------------------------------------------------------------ minding the gull
+
+  private think(f: Folk, dt: number, ctx: MoverContext): void {
+    const g = ctx.gull;
+    const p = f.mover.pose;
+    f.t += dt;
+    f.cool += dt;
+    if (!g) {
+      this.calm(f);
+      return;
+    }
+    const de = g.pos.e - p.e;
+    const dn = g.pos.n - p.n;
+    const flat = Math.hypot(de, dn);
+    const tall = 1.68 * f.scale;
+    const up = g.pos.h - p.h;
+    const onFoot = g.onFoot;
+    if (flat > FORGET_M) f.clear = true;
+    // Stood on: the gull is on their head. A swat, at once, whoever they are.
+    const onHead = onFoot && flat < BODY_R + 0.25 && up > tall - 0.3 && up < tall + 0.8;
+    if (f.phase === 'calm' && f.splatted) {
+      // Hit from above: whoever they are, they look up and shake both fists at the sky (even the sleeper wakes).
+      f.splatted = false;
+      this.meet(f, onFoot, flat, up, false, 'splatted');
+      return;
+    }
+    if (f.phase === 'calm') {
+      if (f.nature === 'ignore' && f.second === 'ignore' && !onHead) return;
+      const noticed = onHead || (onFoot ? flat < NOTICE_FOOT_M && Math.abs(up) < 1.6 : flat < NOTICE_AIR_M && up > -1 && up < NOTICE_UP_M + tall);
+      if (!noticed || (!onHead && (!f.clear || f.cool < COOL_S))) return;
+      this.meet(f, onFoot, flat, up, onHead);
+      return;
+    }
+    const a = f.answer!;
+    // Facing the gull while they mind it (not when running off, or asleep).
+    if (a !== 'flee' && a !== 'ignore' && a !== 'guard' && flat > 0.05) f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
+    if (a === 'guard' && flat > 0.05) f.facing = turnTo(f.facing, Math.atan2(-de, -dn), dt * 4);
+    switch (f.phase) {
+      case 'notice':
+        f.pose = a === 'ignore' ? 'own' : 'look';
+        f.progress = Math.min(1, f.t / f.noticeFor);
+        if (f.t >= f.noticeFor) this.next(f, 'windup');
+        return;
+      case 'windup': {
+        const w = WINDUP[a];
+        f.pose = poseOf(a, f);
+        f.progress = w > 0 ? Math.min(1, f.t / w) * 0.5 : 0.5;
+        // A kicker holds the leg back for a gull that is still walking in: the swing waits for it to come into reach
+        // (the drawn-back leg is the warning), and is given anyway, at nothing, if it does not come or goes.
+        if (a === 'kick' && f.t >= w && f.t < w + KICK_WAIT_S && onFoot && flat > KICK_REACH && flat < KICK_REACH + 2) return;
+        if (f.t >= w) {
+          this.next(f, 'act');
+          this.deed(f, ctx, true);
+        }
+        return;
+      }
+      case 'act': {
+        const d = ACT_S[a];
+        f.pose = poseOf(a, f);
+        f.progress = 0.5 + 0.5 * Math.min(1, f.t / Math.max(d, 1e-3));
+        this.deed(f, ctx, false);
+        if (f.t >= d) this.next(f, 'after');
+        return;
+      }
+      case 'after':
+        f.pose = 'look';
+        f.progress = 1;
+        if (f.home && a === 'chase') this.goHome(f, dt);
+        if (f.t >= 0.8 && (!f.home || this.atHome(f))) this.calm(f);
+        return;
+    }
+  }
+
+  /** The gull has come close: what will they do about it this time? */
+  private meet(f: Folk, onFoot: boolean, flat: number, up: number, onHead: boolean, forced?: Answer): void {
+    f.met++;
+    f.clear = false;
+    f.cool = 0;
+    f.done = false;
+    const r = hash01(this.seed, f.i, f.met);
+    let a: Answer = r < ODDS_NATURE ? f.nature : f.second;
+    if (forced) a = forced;
+    else if (onHead) a = 'swat';
+    else a = this.fit(f, a, onFoot, flat, up);
+    f.answer = a;
+    f.noticeFor = onHead ? 0.15 : NOTICE_S * (1 + hash01(this.seed, f.i, f.met + 5000));
+    this.given[a] = (this.given[a] ?? 0) + 1;
+    this.next(f, 'notice');
+  }
+
+  /** An answer as fits the gull's doing: some need it on its feet, some within reach. */
+  private fit(f: Folk, a: Answer, onFoot: boolean, flat: number, up: number): Answer {
+    if (a === 'feed' && (f.fed >= FEEDS_EACH || (!onFoot && up > 3))) return f.child ? 'point' : 'point';
+    if (a === 'kick' && !onFoot) return up < 2.5 ? 'duck' : 'shoo';
+    if (a === 'chase' && !onFoot) return 'point';
+    if (a === 'throw' && flat < 1.6 && onFoot) return f.look === LOOK.man ? 'kick' : 'shoo';
+    if (a === 'dog' && !onFoot) return 'point';
+    if (a === 'salute' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.i, f.met + 9000) < 0.4) return 'feed';
+    return a;
+  }
+
+  private next(f: Folk, phase: Phase): void {
+    f.phase = phase;
+    f.t = 0;
+  }
+
+  private calm(f: Folk): void {
+    f.phase = 'calm';
+    f.t = 0;
+    f.answer = undefined;
+    f.progress = 0;
+    f.pose = f.walk ? 'walk' : 'own';
+    if (f.home) f.facing = f.home.facing;
+    if (f.walk) f.walk.v = f.walk.pace;
+  }
+
+  /**
+   * What an answer does, at its moment (`start`: the end of the wind-up) and while it lasts: the shove, the throw, the
+   * toss, the run, the voice.
+   */
+  private deed(f: Folk, ctx: MoverContext, start: boolean): void {
+    const g = ctx.gull;
+    if (!g) return;
+    const a = f.answer!;
+    const p = f.mover.pose;
+    const de = g.pos.e - p.e;
+    const dn = g.pos.n - p.n;
+    const flat = Math.hypot(de, dn) || 1e-6;
+    const ue = de / flat;
+    const un = dn / flat;
+    const head: V3 = { e: p.e, n: p.n, h: p.h + 1.6 * f.scale };
+    const up = g.pos.h - p.h;
+    const footy = g.onFoot && Math.abs(up) < 1.2;
+    const id = f.mover.id;
+    const answered = () => ctx.emit({ type: 'answer', at: head, answer: a, mover: id });
+    if (start) {
+      switch (a) {
+        case 'kick':
+          // The swing: a gull on its feet within reach is sent a yard and into the air. The foot never meets it.
+          if (footy && flat < KICK_REACH) {
+            ctx.emit({ type: 'shove', at: g.pos, push: { e: ue * 2.6, n: un * 2.6, h: 2.8 }, mover: id, why: 'kick' });
+            ctx.emit({ type: 'voice', at: head, sound: 'kick', carry: 18, fuss: true, mover: id });
+            answered();
+          } else ctx.emit({ type: 'voice', at: head, sound: 'stomp', carry: 8, fuss: false, mover: id });
+          return;
+        case 'throw': {
+          const what = missileOf(f, hash01(this.seed, f.i, f.met + 300));
+          const vel = lob(head, g.pos, g.vel, THROW_MPS);
+          if (!vel) return;
+          ctx.emit({ type: 'throw', at: { e: head.e + ue * 0.3, n: head.n + un * 0.3, h: head.h + 0.15 }, vel, what, food: what === 'crust' || what === 'chip', aimed: true, mover: id });
+          ctx.emit({ type: 'voice', at: head, sound: 'throw', carry: 14, fuss: true, mover: id });
+          answered();
+          return;
+        }
+        case 'feed': {
+          // Tossed to land a little short of the gull, gently: food, not a missile.
+          const short = Math.min(flat * 0.8, Math.max(0.6, flat - 0.7));
+          const to: V3 = { e: p.e + ue * short, n: p.n + un * short, h: g.onFoot ? g.pos.h - 0.25 : p.h };
+          const vel = lob(head, to, undefined, Math.max(3.5, Math.min(6, short * 1.6)), true);
+          if (!vel) return;
+          f.fed++;
+          const what = f.look === LOOK.garrison ? 'biscuit' : hash01(this.seed, f.i, f.met + 700) < 0.25 ? 'chip' : 'crust';
+          ctx.emit({ type: 'throw', at: { e: head.e + ue * 0.3, n: head.n + un * 0.3, h: head.h - 0.3 }, vel, what, food: true, aimed: false, mover: id });
+          answered();
+          return;
+        }
+        case 'shoo':
+          ctx.emit({ type: 'voice', at: head, sound: 'shoo', carry: 15, fuss: true, mover: id });
+          return;
+        case 'dog':
+          ctx.emit({ type: 'voice', at: head, sound: 'bark', carry: 22, fuss: true, mover: id });
+          return;
+        case 'flee':
+          ctx.emit({ type: 'voice', at: head, sound: 'gasp', carry: 10, fuss: false, mover: id });
+          if (f.walk) {
+            // Off along the pavement, away from the gull.
+            const fe = Math.sin(p.heading);
+            const fn = Math.cos(p.heading);
+            if (de * fe + dn * fn > 0) f.walk.dir = f.walk.dir === 1 ? -1 : 1;
+          }
+          answered();
+          return;
+        case 'chase':
+          ctx.emit({ type: 'voice', at: head, sound: 'whoop', carry: 12, fuss: false, mover: id });
+          if (f.walk) {
+            const fe = Math.sin(p.heading);
+            const fn = Math.cos(p.heading);
+            if (de * fe + dn * fn < 0) f.walk.dir = f.walk.dir === 1 ? -1 : 1;
+          }
+          return;
+        case 'swat':
+          ctx.emit({ type: 'shove', at: g.pos, push: { e: -ue * 1.2 + 0.6, n: -un * 1.2, h: 2.2 }, mover: id, why: 'swat' });
+          ctx.emit({ type: 'voice', at: head, sound: 'shoo', carry: 15, fuss: true, mover: id });
+          answered();
+          return;
+        case 'splatted':
+          ctx.emit({ type: 'voice', at: head, sound: 'oi', carry: 20, fuss: true, mover: id });
+          answered();
+          return;
+        case 'duck':
+        case 'point':
+        case 'salute':
+        case 'guard':
+          answered();
+          return;
+        default:
+          return;
+      }
+    }
+    // While it lasts.
+    if (f.done) return;
+    switch (a) {
+      case 'shoo':
+        if (footy && flat < SHOO_REACH && f.t > 0.25) {
+          f.done = true;
+          ctx.emit({ type: 'shove', at: g.pos, push: { e: ue * 1.6, n: un * 1.6, h: 3.2 }, mover: id, why: 'shoo' });
+          answered();
+        }
+        return;
+      case 'dog':
+        if (footy && flat < DOG_REACH && f.t > 0.2) {
+          f.done = true;
+          ctx.emit({ type: 'shove', at: g.pos, push: { e: ue * 1.8, n: un * 1.8, h: 3 }, mover: id, why: 'dog' });
+          answered();
+        }
+        return;
+      case 'chase': {
+        if (f.home) this.chaseStep(f, g.pos, ctx);
+        if (footy && flat < CHASE_REACH) {
+          f.done = true;
+          ctx.emit({ type: 'shove', at: g.pos, push: { e: ue * 1.5, n: un * 1.5, h: 3.2 }, mover: id, why: 'chase' });
+          answered();
+          f.t = Math.max(f.t, ACT_S.chase - 0.6);
+        }
+        return;
+      }
+      default:
+        return;
+    }
+  }
+
+  /** A child standing about runs at the gull, not far from where they were, on ground about their own level. */
+  private chaseStep(f: Folk, to: V3, ctx: MoverContext): void {
+    const h = f.home!;
+    const p = f.mover.pose;
+    const dt = 1 / 60;
+    const de = to.e - p.e;
+    const dn = to.n - p.n;
+    const d = Math.hypot(de, dn);
+    if (d < CHASE_REACH * 0.7) return;
+    const step = Math.min(d, CHASE_MPS * dt);
+    const e = p.e + (de / d) * step;
+    const n = p.n + (dn / d) * step;
+    if (Math.hypot(e - h.e, n - h.n) > CHASE_LEASH_M) return;
+    const base = h.floating ? h.h + ctx.waterLevel : h.h;
+    const y = h.floating ? base : this.o.feet(e, n);
+    if (Math.abs(y - base) > 0.3) return;
+    f.mover.place(e, n, y, f.facing);
+  }
+
+  /** Back to where they stood, at a walk. */
+  private goHome(f: Folk, dt: number): void {
+    const h = f.home!;
+    const p = f.mover.pose;
+    const de = h.e - p.e;
+    const dn = h.n - p.n;
+    const d = Math.hypot(de, dn);
+    if (d < 0.02) {
+      f.mover.place(h.e, h.n, p.h, f.facing);
+      return;
+    }
+    const step = Math.min(d, 1.2 * dt);
+    const e = p.e + (de / d) * step;
+    const n = p.n + (dn / d) * step;
+    f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 6);
+    f.pose = 'walk';
+    f.mover.place(e, n, h.floating ? p.h : d - step < 0.02 ? h.h : this.o.feet(e, n), f.facing);
+  }
+
+  private atHome(f: Folk): boolean {
+    const h = f.home!;
+    const p = f.mover.pose;
+    return Math.hypot(h.e - p.e, h.n - p.n) < 0.03;
+  }
+
+  /**
+   * The gull's droppings came down at `at`: on whoever stands there (within half a metre of their middle, from their
+   * shoes to a hand over their head: a dropping on the shoes is answered as one on the hat), who answers it at their
+   * next step. Returns whether anyone was hit.
+   */
+  splatAt(at: V3): boolean {
+    let best: Folk | undefined;
+    let bestD = 0.55;
+    for (const f of this.folk) {
+      if (f.away || !f.mover.active) continue;
+      const p = f.mover.pose;
+      const d = Math.hypot(at.e - p.e, at.n - p.n);
+      if (d >= bestD) continue;
+      const tall = 1.68 * f.scale * (f.act === ACTS.sit || f.act === ACTS.lounge ? 0.75 : 1);
+      if (at.h < p.h - 0.3 || at.h > p.h + tall + 0.35) continue;
+      best = f;
+      bestD = d;
+    }
+    if (!best) return false;
+    best.splatted = true;
+    best.cool = COOL_S;
+    return true;
+  }
+
+  /** How many of the town's people are about now. */
+  get about(): number {
+    let n = 0;
+    for (const f of this.folk) if (f.mover.active) n++;
+    return n;
+  }
+}
+
+/** The pose an answer is drawn in. */
+function poseOf(a: Answer, f: Folk): Pose {
+  switch (a) {
+    case 'flee':
+      return f.walk ? 'run' : 'shield';
+    case 'kick':
+      return 'kick';
+    case 'throw':
+      return 'throw';
+    case 'feed':
+      return 'offer';
+    case 'shoo':
+      return 'wave';
+    case 'duck':
+      return 'duck';
+    case 'guard':
+      return 'shield';
+    case 'chase':
+      return f.walk || f.phase === 'act' ? 'run' : 'look';
+    case 'point':
+      return 'point';
+    case 'salute':
+      return 'salute';
+    case 'dog':
+      return 'shield';
+    case 'swat':
+      return 'swat';
+    case 'splatted':
+      return 'wave';
+    default:
+      return 'own';
+  }
+}
+
+/** Turn a compass heading towards another by at most `by` (rad). */
+function turnTo(from: number, to: number, by: number): number {
+  let d = to - from;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  return from + Math.max(-by, Math.min(by, d));
+}
+
+/**
+ * The velocity (m/s) to throw something from `a` to land at, or pass through, `b` at about `speed`: the lower of the
+ * two arcs, aimed where a moving gull will be (a third of the way to where its speed says: a gull that keeps moving
+ * is missed). `gentle`: the higher arc (a toss). Undefined if `b` is out of reach.
+ */
+export function lob(a: V3, b: V3, vel: V3 | undefined, speed: number, gentle = false): V3 | undefined {
+  const G = 9.8;
+  let to = b;
+  if (vel) {
+    const t0 = Math.hypot(b.e - a.e, b.n - a.n, b.h - a.h) / speed;
+    to = { e: b.e + vel.e * t0 * 0.35, n: b.n + vel.n * t0 * 0.35, h: b.h + vel.h * t0 * 0.35 };
+  }
+  const de = to.e - a.e;
+  const dn = to.n - a.n;
+  const x = Math.hypot(de, dn);
+  const y = to.h - a.h;
+  if (x < 0.05) return { e: 0, n: 0, h: y > 0 ? speed : -1 };
+  const v2 = speed * speed;
+  const disc = v2 * v2 - G * (G * x * x + 2 * y * v2);
+  if (disc < 0) return undefined;
+  const root = Math.sqrt(disc);
+  const tan = (v2 + (gentle ? root : -root)) / (G * x);
+  const ang = Math.atan(tan);
+  const vh = speed * Math.cos(ang);
+  return { e: (de / x) * vh, n: (dn / x) * vh, h: speed * Math.sin(ang) };
+}

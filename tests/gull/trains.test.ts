@@ -14,6 +14,9 @@ import { addTrains, realTrainsInput } from './trainPlans';
 
 const DT = 1 / 30;
 
+/** The sound a train's event names (its horn, joints, doors, whistle), if any. */
+const snd = (e: MoverEvent): string | undefined => (e.type === 'horn' ? e.sound : undefined);
+
 /** Run the trains on their own for `minutes`, calling `each` after every step. */
 function run(tr: Trains, minutes: number, each?: (t: number, ev: MoverEvent[]) => void, gull?: MoverContext['gull']): MoverEvent[] {
   const all: MoverEvent[] = [];
@@ -37,7 +40,7 @@ describe('trains', () => {
     const ea = run(a, 12);
     const eb = run(b, 12);
     expect(poses(a)).toEqual(poses(b));
-    expect(ea.map((e) => `${e.sound}@${e.at.e.toFixed(2)}`)).toEqual(eb.map((e) => `${e.sound}@${e.at.e.toFixed(2)}`));
+    expect(ea.map((e) => `${snd(e)}@${e.at.e.toFixed(2)}`)).toEqual(eb.map((e) => `${snd(e)}@${e.at.e.toFixed(2)}`));
     // Another seed is another morning.
     const c = addTrains(undefined, 8);
     run(c, 12);
@@ -67,7 +70,7 @@ describe('trains', () => {
       expect(dmu && through, `seed ${seed}: both trains`).toBe(true);
       for (const l of ['release', 'rr-out', 'rr-back', 'couple', 'stand2'] as Leg[]) expect(legs.has(l), `seed ${seed}: ${l}`).toBe(true);
       expect(tr.spads, `seed ${seed}: signals passed at danger`).toEqual([]);
-      const sounds = new Set(ev.map((e) => e.sound));
+      const sounds = new Set(ev.map(snd));
       for (const s of ['train_horn', 'train_brakes', 'doors_slam', 'guard_whistle']) expect(sounds.has(s), `seed ${seed}: ${s}`).toBe(true);
     }
   });
@@ -156,7 +159,7 @@ describe('trains', () => {
       tr,
       4,
       (_t, ev) => {
-        horns += ev.filter((e) => e.sound === 'train_horn').length;
+        horns += ev.filter((e) => snd(e) === 'train_horn').length;
         // Coming in, the rake's head is its front, at its least s.
         const gap = tr.rake!.head - s;
         if (tr.rake!.v === 0 && gap > 0) stoppedShort = Math.min(stoppedShort, gap);
@@ -179,7 +182,10 @@ describe('trains', () => {
       const o = tr.call?.doorsOpen ?? false;
       if (o !== open) at.push(o ? 'open' : 'shut');
       open = o;
-      for (const e of ev) if (e.sound === 'guard_whistle' || e.sound === 'doors_slam') at.push(e.sound);
+      for (const e of ev) {
+        const k = snd(e);
+        if (k === 'guard_whistle' || k === 'doors_slam') at.push(k);
+      }
     });
     const i = at.indexOf('guard_whistle');
     expect(i).toBeGreaterThan(0);

@@ -12,7 +12,16 @@
 import { Rng } from './rng';
 import { lerpAngle, v3, wrapAngle, type V3 } from './world';
 
-export type AmbientBehaviour = 'loaf' | 'circle' | 'beg' | 'squabble' | 'follow';
+export type AmbientBehaviour = 'loaf' | 'circle' | 'beg' | 'squabble' | 'follow' | 'thief';
+
+/**
+ * handoff: (people) A gull that comes down for food left lying (a crust a townsperson tossed for Scrumpy): `stage` 0
+ * coming in, 1 pecking, 2 away with it (or called off), 3 circling overhead after; `took` once it has the food.
+ */
+export interface Thief extends AmbientGull {
+  stage: number;
+  took: boolean;
+}
 
 export interface AmbientGull {
   id: string;
@@ -148,6 +157,10 @@ class Bird implements AmbientGull {
   target: { e: number; n: number } | undefined;
   pauseFor = 0;
   ground: ((e: number, n: number) => number) | undefined;
+  // thief (handoff: (people))
+  stage = 0;
+  took = false;
+  away: V3 = v3();
   // squabble
   partner: Bird | undefined;
   role = 0;
@@ -368,6 +381,9 @@ export class AmbientFlock {
           case 'follow':
             this.stepFollow(b, dt);
             break;
+          case 'thief':
+            this.stepThief(b, dt);
+            break;
         }
       }
       if (b.flapping) b.flapPhase += dt * 3.4;
@@ -527,6 +543,80 @@ export class AmbientFlock {
       }
     }
     b.yaw = lerpAngle(b.yaw, face, dt > 0 ? 1 - Math.exp(-6 * dt) : 1);
+  }
+
+  /**
+   * handoff: (people) A gull from overhead comes down for the food at `at` (where it lies), from `from` (in the air):
+   * it lands, pecks for a moment, and is away with it, then circles over the place. The mission takes the food when it
+   * has it (`took`), or calls it off (`callOff`) if Scrumpy got there first.
+   */
+  sendThief(at: V3, from: V3): Thief {
+    const b = this.add('thief', { ...from });
+    b.home = v3(at.e, at.n, at.h + STAND);
+    b.away = { ...from };
+    b.airborne = true;
+    b.flighty = true;
+    b.stage = 0;
+    b.yaw = Math.atan2(at.e - from.e, at.n - from.n);
+    return b;
+  }
+
+  /** handoff: (people) The food is gone: a thief coming for it, or pecking at it, goes off again. */
+  callOff(t: Thief): void {
+    const b = t as Bird;
+    if (b.stage < 2) {
+      b.stage = 2;
+      b.airborne = true;
+    }
+  }
+
+  private stepThief(b: Bird, dt: number): void {
+    const go = (to: V3, speed: number, last: boolean): boolean => {
+      const de = to.e - b.pos.e;
+      const dn = to.n - b.pos.n;
+      const dh = to.h - b.pos.h;
+      const d = Math.hypot(de, dn, dh);
+      const s = Math.min(d, speed * dt);
+      if (d > 1e-6) this.flyTo(b, b.pos.e + (de / d) * s, b.pos.n + (dn / d) * s, b.pos.h + (dh / d) * s, dt, !last || d > 6);
+      return d - s < 0.05;
+    };
+    if (b.stage === 0) {
+      b.airborne = true;
+      b.flapping = Math.sin(b.t * 2.4) > -0.2;
+      if (go(b.home, 8, true)) {
+        b.stage = 1;
+        b.airborne = false;
+        b.flapping = false;
+        b.pos = { ...b.home };
+        b.pauseFor = 1.3;
+        b.lift = 0;
+      }
+    } else if (b.stage === 1) {
+      b.pauseFor -= dt;
+      b.walking = false;
+      if (b.pauseFor <= 0) {
+        b.took = true;
+        b.stage = 2;
+        b.calling = true;
+        b.callFor = 0.9;
+      }
+    } else if (b.stage === 2) {
+      b.airborne = true;
+      b.flapping = true;
+      // Out to where it will circle (as stepCircle has it), so that it goes round from there without a jump.
+      if (b.radius !== 14) {
+        b.centre = v3(b.away.e, b.away.n, b.away.h + 4);
+        b.radius = 14;
+        b.turn = 1;
+        b.phase = Math.atan2(b.away.e - b.home.e, b.away.n - b.home.n);
+      }
+      const r = b.radius * (1 + 0.15 * Math.sin(b.t * 0.13 + b.phase));
+      const ring = v3(b.centre.e + Math.sin(b.phase) * r, b.centre.n + Math.cos(b.phase) * r, b.centre.h + 2 * Math.sin(b.t * 0.21 + b.radius));
+      if (go(ring, 8, false)) {
+        b.stage = 3;
+        b.flapIn = 3;
+      }
+    } else this.stepCircle(b, dt);
   }
 
   private stepFollow(b: Bird, dt: number): void {

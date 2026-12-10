@@ -177,6 +177,13 @@ export const RECIPES: Record<string, Recipe> = {
   whistle_far: { group: 'file3', note: 'A searcher’s whistle, across the mud.', len: 0.5, ref: 60, layers: [tone('sine', 2450, 0.02, 0.22, 0.09, { vib: { hz: 24, depth: 150 } }), tone('sine', 2450, 0.02, 0.18, 0.08, { at: 0.28, vib: { hz: 24, depth: 150 } })] },
   throw: { group: 'people', note: 'Something thrown.', len: 0.4, layers: [hiss(0.05, 0.3, 0.45, bp(400, 2, 1800))] },
   tea: { group: 'people', note: 'A cup and saucer, and tea.', len: 0.3, layers: [tone('sine', 2100, 0.002, 0.15, 0.22), hiss(0.01, 0.25, 0.26, bp(1600), { at: 0.03 })] },
+  // Round "people": the town answering a gull (src/gull/game/townsfolk.ts).
+  // handoff: (people) the townspeople's answers to the gull (src/gull/game/townsfolk.ts).
+  shoo: { group: 'people', note: 'A townsperson shooing a gull off: "Shoo!"', len: 0.45, ref: 15, caption: 'Shoo', layers: [hiss(0.03, 0.35, 0.5, bp(2600, 1.5)), tone('sawtooth', [[0, 210], [0.3, 170]], 0.02, 0.3, 0.2, { filter: bp(800, 3) })] },
+  oi: { group: 'people', note: 'A man hit from above: "Oi!"', len: 0.4, ref: 20, caption: 'Oi', layers: [tone('sawtooth', [[0, 180], [0.12, 240], [0.35, 200]], 0.02, 0.33, 0.5, { filter: bp(1000, 3) })] },
+  gasp: { group: 'people', note: 'Someone startled by a gull: a sharp breath in.', len: 0.3, ref: 10, layers: [hiss(0.01, 0.25, 0.35, bp(1800, 2)), tone('sine', [[0, 520], [0.2, 700]], 0.01, 0.2, 0.08)] },
+  whoop: { group: 'people', note: 'A child running at a gull, delighted.', len: 0.45, ref: 12, caption: 'Child whoops', layers: [tone('triangle', [[0, 500], [0.25, 900]], 0.02, 0.35, 0.3, { filter: bp(1200, 2) })] },
+  kick: { group: 'people', note: 'A shoe swung at a gull, and missing: a swish of air.', len: 0.25, ref: 10, layers: [hiss(0.02, 0.18, 0.4, bp(700, 1.2, 1500))] },
   stomp: { group: 'people', note: 'A boot stamped.', len: 0.08, layers: [hiss(0.002, 0.06, 0.4, lp(600))] },
   boot: { group: 'people', note: 'A soldier’s boot on the street.', len: 0.1, ref: 12, layers: [hiss(0.002, 0.06, 0.2, lp(700)), tone('sine', [[0, 110], [0.06, 70]], 0.002, 0.06, 0.12)] },
   boot_steel: { group: 'file4', note: 'A sea boot on a steel deck.', len: 0.3, ref: 12, layers: [hiss(0.002, 0.05, 0.18, lp(900)), tone('sine', 820, 0.002, 0.25, 0.04), tone('sine', 1310, 0.002, 0.2, 0.03)] },

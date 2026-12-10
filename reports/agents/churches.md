@@ -45,7 +45,9 @@ buttresses, porches, parapets and turrets are in the solid `landmark-details` me
 2. `src/render/dart.ts` (vendored): `setChurchGround(makeChurchGround(...))` after the buildings list, so churchyards
    know the ground and the roads.
 3. `src/render/landmarks67/kingswearPlan.ts` (kingswear2's file): the Wesleyan chapel gets `win: none` and the chapel kit.
-4. `src/render/landmarks.ts`: `pinnacledTower` takes `belfry: 'round'` and registers its spirelets as posts; St
+4. `src/render/fabric/facade.ts`: `FLAG.noBoard` (512) and the eaves board left off walls that carry it; `dart.ts`
+   sets it (`spec?.stone || church || chapel`); `Look.stone` in `landmarks.ts`.
+5. `src/render/landmarks.ts`: `pinnacledTower` takes `belfry: 'round'` and registers its spirelets as posts; St
    Saviour's, St Petrox and St Thomas's specs; the unused `archedWindows` removed.
 
 ## Verification
@@ -66,6 +68,38 @@ buttresses, porches, parapets and turrets are in the solid `landmark-details` me
   camera tests among them). Perches read on the baked grids: St Saviour's survey station (-411.25, 346) stands at
   28.85 m (the tower's leads); the M1/M2 roof perch (-396, 346) at 14.21 m (ridge 14.3); M6's St Petrox perch
   (500, -645) at 23.30 m; St Thomas's tower at 25.30 m (the vane is a post, 2.1 m from the middle).
+- The lead's review (two fixes, b756ea4): the wall shader's painted eaves board is left off walls carrying the new
+  `FLAG.noBoard` (`src/render/fabric/facade.ts`), which `dart.ts` sets only on landmarks marked `stone: true` (every
+  church and chapel spec) and on the generic churches and chapels; and the plinth is drawn in steps of about 2.5 m
+  that go down to the ground where it falls below the floor (St Barnabas's apse). Checked at 960×540 on the higher
+  preset, main against the fix, from the same fixed cameras: the band is gone from the Flavel's front, St John's,
+  St Saviour's and St Barnabas's; the apse stands on its slope. Two ordinary views (the Embankment's shops at eye
+  height, the roofs of the old town from 30 m) differ in about 0.2% of pixels at 3% fuzz, all of it walkers and sky:
+  no house changed. The lead's bake after it: 16 cells.
+- On main 9dc0d9a (the lead's merge, baked): typecheck, lint 0; `npm test` 119 files, 1088 tests passed. CI on the
+  branch green at 0b42951 (all suites, the budget caps among them); the lead's CI green at b756ea4.
+- Budget (`tools/budget.cjs`, balanced, five views: s05, s06, s08, m1, m6). Before is an older main (2b7f658), after
+  is this branch before the lead's fixes, so a part of each difference is other agents' work merged between (the
+  movers' and streets' groups moved too). The churches' own group, `landmark-details`, went from 11 to 25 calls and
+  159 k to 289 k triangles a frame on average over the five views and all passes: no new mesh, but the bigger mesh is
+  cut into more of `tiles.ts`'s 30,000-triangle tiles. Totals, calls / triangles:
+
+  | view | before | after | cap |
+  |---|---|---|---|
+  | s05_town_roofs_oblique | 911 / 8.07 M | 958 / 8.05 M | 1000 / 8.8 M |
+  | s06_kingswear_station | 899 / 6.81 M | 900 / 6.44 M | – |
+  | s08_lower_ferry | 1257 / 8.04 M | 1304 / 7.85 M | 1370 / 8.75 M |
+  | m1_opening | 1618 / 10.79 M | 1659 / 11.04 M | 1750 / 11.65 M |
+  | m6_opening | 1769 / 12.40 M | 1835 / 13.07 M | 1990 / 13.9 M |
+
+  The churches' solid kit is about 42 k triangles in all (St Barnabas 14 k, St Clement's 6.8 k, St Thomas's 8.9 k with
+  kingswear2's tower), the fine kit (headstones, paths, ironwork, crests) about 5.5 k. Performance's run, and the
+  pair of runs against main 5b14894 that would separate this work from the rest, were cut when the lead asked me to
+  finish; the CI budget suite (both presets, caps) passed.
+- Load to the title: 15.9 s before (median of 3) and 27.4 s after, but the after runs were taken while the machine's
+  load average was 7 to 8 on four cores and rose run by run (22, 27, 31 s): not a fair comparison, and the planned
+  interleaved runs were cut. The churches add work at load only in building the kit (tens of thousands of triangles)
+  and one churchyard index over the footprints.
 
 ## Left
 
@@ -80,3 +114,17 @@ buttresses, porches, parapets and turrets are in the solid `landmark-details` me
 
 - Parish notice (one line, if wanted): "The flag on the tower is the garrison's. The flagstaff remains the parish's,
   and is to be returned."
+- St Clement's is outside the collision grids, so a gull flies through it. Recommendation: leave it so (it is a
+  landmark seen from the river, and the gull is turned back before it); if a file ever goes up the hill, add it to
+  `CAPTURE_AREAS` then.
+- St Saviour's aisles under roofs of their own would be truer, but would move the M1/M2 roof perch. Recommendation:
+  keep the single roof unless a file is rewritten round the church.
+- Headstones and tombs are drawing only. Recommendation: keep them so; as solids they would trip a walking gull on
+  every grave for no gain in play.
+
+## Pictures
+
+`docs/screenshots/churches/`: for each church, from the air (60 m off, 30 m up) and at a gull's eye, main before
+and this work after, on the higher preset (`*-high`) and the default (`*-perf`); the gull stood on St Saviour's, St
+Petrox's and St Thomas's towers from the chase camera; `fix-*`: the lead's two fixes, main against the fix. Steps:
+`node tools/churches/mk.cjs`, then `tools/churches/run.sh`.
