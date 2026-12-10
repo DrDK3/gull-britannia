@@ -306,6 +306,16 @@ pieces.v.push(
   ...['steady', 'natural'].map((style) => ({ eval: `(() => { const g = S.g; const m = g.mission; g.frozen = true; m.gull.flight = ${T(style)}; m.gull.spawn({ e: 100, n: -300, h: m.world.waterLevel + 30 }, 0, 0); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: 0, n: 1, h: 0 }; m.gull.vel = { e: 0, n: 11.5, h: 0 }; const out = []; let land = null; for (let i = 1; i <= 1800; i++) { g.step(1/60); const p = m.gull.pos; if (i % 180 === 0) out.push([i/60, +(p.n + 300).toFixed(0), +(p.h - m.world.waterLevel).toFixed(1), +m.gull.airSpeed.toFixed(1), m.gull.mode]); if (land === null && m.gull.mode !== 1) land = i / 60; } return { calm: ${T(style)}, land, out }; })()` })),
 );
 
+// w. Walking on the ground: stood on the Quay, hold forward for two seconds of the game; where the gull went is printed.
+pieces.w = [
+  { eval: helper },
+  { eval: "S.open('free', 'breeze'); S.stand(-352, 392, -300, 394); S.g.frozen = true; ({ before: S.hud().gull })" },
+  { down: 'KeyW' },
+  { eval: 'S.run(120); ({ after: S.hud().gull })' },
+  { up: 'KeyW' },
+  { ...go(W), shot: 'w01_eye_walked_on_quay' },
+];
+
 // h. The balanced preset (QUERY="?quality=high"): a few of the same views, and the owner's.
 pieces.h = [
   { eval: helper, wait: 3000, shot: 'h01_title' },
