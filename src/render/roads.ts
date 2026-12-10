@@ -784,10 +784,10 @@ export class RoadNetwork {
                 float grain = ((chipN - 0.5) * (1.0 - smoothstep(0.01, 0.03, mppR)) + (rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
                 float chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
                 vec3 chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
-                float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5;
+                float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
                 float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
                 float crown = abs(v) / max(w, 0.5);
-                diffuseColor.rgb *= (1.0 + 0.3 * grain + 0.2 * mottle + 0.14 * broad) * (1.06 - 0.16 * crown * crown);
+                diffuseColor.rgb *= (1.0 + 0.36 * grain + 0.3 * mottle + 0.14 * broad) * (1.06 - 0.18 * crown * crown);
                 diffuseColor.rgb *= mix(vec3(1.0), chipC, chip * 0.6);
                 vec2 pq = vec2(s / 5.5, (v + 9.0) / 1.9);
                 vec2 pc = floor(pq);
