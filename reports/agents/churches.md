@@ -50,7 +50,22 @@ buttresses, porches, parapets and turrets are in the solid `landmark-details` me
 
 ## Verification
 
-(Filled in as runs finish.)
+- `npm run typecheck`, `npm run lint`: exit 0. `npm run build`: exit 0.
+- Trial bake (build, `bake:collision`, `bake:diff`, build, `npm test`), then `git checkout -- public/geo`: the grids
+  are not committed; the lead bakes. `bake:diff`: 4121 cells changed in all, every square at a church:
+  - town (0.5 m): 2259 cells in 20 squares: the Flavel (-400/-380, 440/460: 1048 + 241 + 107 cells, up to 11 m up
+    where its front and porch are, down 10.6 m where the generic stock tower was), St John's (-380, 100: 203),
+    St Barnabas (-380/-360, 20/40: 96 + 77 + 57 + 34 + 13; down 7.3 m where the stock tower was), St Saviour's
+    (-420/-400/-380, 320/340: 70 + 61 + 58 + 55 + 44 + 8; porches, buttresses, parapet), Foss Street (-460/-440, 460:
+    72);
+  - Kingswear (0.5 m): 195 cells in 6 squares round St Thomas's (40 to 80, 20 to 40);
+  - castle (0.5 m): 1346 cells in 5 squares at St Petrox (the twin gables replacing the flat roof: up 7 m, down 5.8 m);
+  - north, college: none;
+  - harbour (2 m): 321 cells in 32 squares, the same places plus the Wesleyan chapel in Kingswear (280, 180/200).
+- `npm test` on the baked grids: 113 files, 1059 tests passed (the survey, the M1 to M6 scripted flights and the
+  camera tests among them). Perches read on the baked grids: St Saviour's survey station (-411.25, 346) stands at
+  28.85 m (the tower's leads); the M1/M2 roof perch (-396, 346) at 14.21 m (ridge 14.3); M6's St Petrox perch
+  (500, -645) at 23.30 m; St Thomas's tower at 25.30 m (the vane is a post, 2.1 m from the middle).
 
 ## Left
 
