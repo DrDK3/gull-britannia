@@ -1,4 +1,5 @@
 import type { LandmarkSpec } from '../landmarks';
+import { churchDetails } from './churches'; // Gull Britannia: (churches)
 
 /**
  * Gull Britannia (kingswear2): Kingswear's buildings re-typed for June 1967 (docs/1967/kingswear-audit.md §2). Pure
@@ -7,7 +8,7 @@ import type { LandmarkSpec } from '../landmarks';
  * src/render/landmarks.ts (that module imports this one, so they are not imported as values).
  */
 
-const W = { tall: 2 } as const;
+const W = { none: 0, tall: 2 } as const;
 const SLATE = 0x4a4743;
 
 export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
@@ -18,8 +19,24 @@ export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
     at: [289, 198.4],
     walls: 0xd3cab3,
     roof: SLATE,
-    win: W.tall,
+    // Gull Britannia: (churches) a chapel's front to Brixham Road: a round-headed door and window over it, a blank date
+    // stone, round-headed windows down the sides, in freestone (A: the form of a village Wesleyan chapel; no photograph).
+    win: W.none,
     shape: 'g',
+    extras: (base, top, ring) => [
+      {
+        kind: 'kit',
+        build: (kit) =>
+          churchDetails(kit, ring, base, top, {
+            stone: 0xd9d2c0,
+            walls: 0xd3cab3,
+            roof: SLATE,
+            side: { w: 1.1, lights: 1, arch: 'round', sill: 1.4, maxH: 2.8 },
+            front: { deg: 233, win: { w: 1.6, lights: 2, arch: 'round', sill: 1.2 }, door: { w: 1.3, lights: 1, arch: 'round' }, datestone: true },
+            copings: true,
+          }),
+      },
+    ],
     source:
       'Kingswear\'s Wesleyan Methodist chapel: "Methodist Chapel (Wesleyan)" on the OS 25-inch sheet of about 1904 (NLS tiles, read for its position, E). Colour-washed render under slate with tall windows, as a village chapel of the period (A: no photograph reached).',
   },

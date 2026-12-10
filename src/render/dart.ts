@@ -68,6 +68,7 @@ import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
+import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -792,6 +793,9 @@ export class DartScene {
     const storeyLines = new Map<number, { datum: number; storey: number; eaves: number }>();
     this.shopsBuilt = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
+    // Gull Britannia: (churches) where the churchyards' ground is, and what is free of buildings and roads, for the
+    // headstones and paths that src/render/landmarks67/churches.ts lays round a church.
+    setChurchGround(makeChurchGround(f.buildings.map((x) => x.r), (e, n) => this.groundAt(e, n), (e, n) => roadNet?.surfaceAt(e, n) !== undefined));
     f.buildings.forEach((bData, idx) => {
       // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
       // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).

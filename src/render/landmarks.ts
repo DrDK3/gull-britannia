@@ -4,6 +4,10 @@ import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from '.
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (sandquay)
 import { OLDTOWN_LANDMARKS } from './landmarks67/oldtownPlan'; // Gull Britannia: (oldtown)
 import { KINGSWEAR_LANDMARKS } from './landmarks67/kingswearPlan'; // Gull Britannia: (kingswear2)
+// Gull Britannia: (churches) the churches and chapels as themselves (docs/1967/churches.md).
+import { CHURCH_LANDMARKS } from './landmarks67/churchPlan';
+import { addChurchPost } from './landmarks67/churchPosts';
+import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -24,7 +28,7 @@ export const WIN = { none: 0, sash: 1, tall: 2, slit: 3, brickAndStone: 4, glaze
 
 export type Extra =
   /** A square tower on plan (w by d m, faces along `bearingDeg`), from `fromM` to `toM` (m ODN), with a top. */
-  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number }
+  | { kind: 'tower'; at: [number, number]; w: number; d: number; bearingDeg: number; fromM: number; toM: number; top: 'battlements' | 'clock-cupola' | 'pinnacles' | 'embattled' | 'keep'; walls: number; dressing: number; /** Gull Britannia (churches): round-headed belfry lights under one hood mould. */ belfry?: 'round' }
   /** A many-sided turret (radius m), from `fromM` to `toM` (m ODN), embattled. */
   | { kind: 'turret'; at: [number, number]; radius: number; sides: number; fromM: number; toM: number; walls: number }
   /** A flagstaff with a yard, foot at `fromM` (m ODN). */
@@ -136,7 +140,8 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-396, 346],
     walls: 0x7d776d,
     roof: SLATE,
-    win: WIN.tall,
+    // Gull Britannia (churches): its windows in stone (src/render/landmarks67/churches.ts), not the shader's office rows.
+    win: WIN.none,
     shape: 'g',
     roofDrop: 0,
     // The tall west tower (21 m, E) in grey stone, embattled with pinnacles at its corners, and the clock on the face
@@ -157,7 +162,12 @@ export const LANDMARKS: LandmarkSpec[] = [
       // a corbel table under the embattled parapet, corner pinnacles and the clock faces. The clock that was on the
       // east face alone is now the tower's own; `east` says which way the nave runs.
       void east;
-      return [{ kind: 'tower', at: pos(endAlong), w, d: w, bearingDeg: brg, fromM: base, toM: base + h, top: 'pinnacles', walls: 0x7d776d, dressing: 0x9a9486 }];
+      // Gull Britannia (churches): the belfry's round-headed lights under a continuous hood (the listing); the body's
+      // windows, doors, porch parapet, copings and crosses (src/render/landmarks67/churches.ts, docs/1967/churches.md).
+      return [
+        { kind: 'tower', at: pos(endAlong), w, d: w, bearingDeg: brg, fromM: base, toM: base + h, top: 'pinnacles', walls: 0x7d776d, dressing: 0x9a9486, belfry: 'round' },
+        { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, _top, { ...SAVIOURS, skip: [{ at: pos(endAlong), r: 3.6 }, ...SAVIOURS.skip!] }) },
+      ];
     },
     source: "St Saviour's church, Dartmouth (Grade I, Historic England list entry 1293197): a tall unbuttressed west tower (Historic England's description, as quoted in search results; the full entry could not be read from here) and a plain embattled tower (GENUKI; docs/SOURCES.md V5). The picture of the South Embankment by Tom Jolliffe, 2016 (Geograph 5221398, CC BY-SA 2.0, docs/SOURCES.md V3) shows it from the river in grey stone with pinnacles at its corners and a clock under the belfry. The tower's height (21 m), size and the clock's size and height are estimates from the picture (E); the nave's walls and slate roof follow the data's footprint.",
   },
@@ -193,20 +203,22 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Limewashed walls under slate, as the owner's aerial photograph shows (the tower in grey stone).
     walls: 0xd6d2c8,
     roof: SLATE,
-    // Gull Britannia (agent landmarks2): no house windows (the shader's sashes made the nave a town house); its
-    // round-arched windows are drawn (archedWindows), and the nave's walls are low (E: 4.8 m).
+    // Gull Britannia (agent landmarks2): no house windows (the shader's sashes made the nave a town house), and the
+    // nave's walls are low (E: 4.8 m). Gull Britannia (churches): the footprint is drawn flat at the eaves and the nave
+    // and aisle are roofed by ./landmarks67/churches.ts multiGable, twin gables side by side (the brief; E).
     win: WIN.none,
-    shape: 'g',
-    roofDrop: 0,
-    heights: { base: 7.6, eaves: 12.4, top: 23.3 },
+    shape: 'f',
+    heights: { base: 7.6, eaves: 12.4, top: 12.4 },
     // Nave and chancel low; the data's top is the tower (two-stage west tower, embattled).
     // Gull Britannia (agent landmarks2): the tower in two stages with its belfry openings and an embattled parapet
     // (pinnacledTower without pinnacles or clocks), and round-arched windows down the nave (arched windows, E: how many).
+    // Gull Britannia (churches): the tower's top is 23.3 m as before (the data's top); the stair turret, the low offset
+    // buttresses, the west window, the windows of the listing and the twin gables (BLB 1297086, docs/1967/churches.md).
     extras: (base, top, ring) => [
-      { kind: 'tower', at: [500, -645], w: 5, d: 5, bearingDeg: 75, fromM: base, toM: top, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
-      { kind: 'kit', build: (kit) => archedWindows(kit, ring, base + 1.6, 2.6, 1.15, 0xb9b3a6) },
+      { kind: 'tower', at: [500, -645], w: 5, d: 5, bearingDeg: 75, fromM: base, toM: PETROX_TOWER_TOP, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'kit', build: (kit) => petroxDetails(kit, ring, base, top) },
     ],
-    source: 'St Petrox church (1641): two-stage west tower, round-arched windows (listed building description, via search). Tower position at the west end and its size E.',
+    source: 'St Petrox church (Grade I, list entry 1297086): rebuilt and enlarged 1641 (date plaque, only the "41" legible); local limestone and slatestone rubble, mostly roughcast, stone bare on the tower and the west end; nave and chancel with full-length aisles, a west tower of two stages with low offset buttresses and a stair tower on the south up to an embattled parapet; arch-headed mullioned and transomed three-light windows with Tudor-arched lights and no hoods, a four-light window at the east end of the north aisle, intersecting tracery in the chancel\'s east window; the main door Tudor-arched in the west end of the north aisle; slate roof. Twin gables E; sizes E.',
   },
   {
     id: 'kingswear-castle',
@@ -450,7 +462,11 @@ export const LANDMARKS: LandmarkSpec[] = [
       // The short medieval tower of slate rubble at the west end (where the 25-inch sheet of about 1904 hatches it:
       // the north-west of the footprint), embattled (E: 13.5 m, 4.8 m square).
       { kind: 'tower', at: [65.6, 53.6], w: 4.8, d: 4.8, bearingDeg: 108, fromM: base, toM: base + 13.5, top: 'embattled', walls: 0x5f5c57, dressing: 0x8b857a },
-      { kind: 'kit', build: (kit) => archedWindows(kit, ring, base + 1.4, 2.8, 1.1, 0xb9b3a6) },
+      // Gull Britannia (churches): Decorated windows of 1847 in freestone (pointed, two lights, hood moulds) where the
+      // round-arched ones were; buttresses, copings, crosses, the churchyard; a vane on the tower (docs/1967/churches.md).
+      { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, _top, { ...THOMAS, eaves: 17.3 }) },
+      { kind: 'kit', build: (kit) => towerWest(kit, [65.6, 53.6], 4.8, 108, 288, base, { w: 1.3, lights: 2, arch: 'pointed', tracery: 'y', hood: true }, base + 4.2, base + 5.8, 0xb5ad98) },
+      { kind: 'kit', build: (kit) => weathervane(kit, 65.6, 53.6, base + 13.5 + 0.05, "St Thomas's vane") },
     ],
     source:
       'St Thomas of Canterbury, Kingswear (Grade II, Historic England list entry 1108544, via the verified research): the slate-rubble tower all that remains of the medieval church; the rest rebuilt in 1847 by J. Hayward of Exeter in local limestone rubble with freestone dressings, Decorated style. The tower at the west end where the 25-inch sheet of about 1904 shows it. Heights, the parapet and the windows E.',
@@ -613,6 +629,9 @@ export const LANDMARKS: LandmarkSpec[] = [
   ...OLDTOWN_LANDMARKS,
   // Gull Britannia: (kingswear2) Kingswear's chapel and school as themselves (src/render/landmarks67/kingswearPlan.ts).
   ...KINGSWEAR_LANDMARKS,
+  // Gull Britannia: (churches) St Clement's at Townstal, St John the Baptist, St Barnabas, the Flavel and Foss Street
+  // chapels as themselves (src/render/landmarks67/churchPlan.ts).
+  ...CHURCH_LANDMARKS,
   // Gull Britannia: (sandquay) Sandquay in 1967: the hotel of 1961 and its wing, the sheds and the engine house, which
   // src/gull/view/era1967.ts adds from src/render/sandquay67/plan.ts (their sources and confidence are there).
   ...SANDQUAY_BUILDINGS.map(
@@ -626,6 +645,68 @@ export const LANDMARKS: LandmarkSpec[] = [
     }),
   ),
 ];
+
+// ------------------------------------------------------------------ Gull Britannia (churches)
+
+/**
+ * St Saviour's body (BLB 1293197, docs/1967/churches.md): aisles with C17 windows of intersecting tracery, a big
+ * Perpendicular east window, the south porch of about 1630 with its embattled parapet and, in its doorway, the door
+ * with its ironwork of two lions across a tree; the gabled north porch's door; copings, apex crosses and the crested
+ * ridge. Both porches are in the data's footprint already (the two small projections west of the transepts).
+ */
+const SAVIOURS: ChurchOpts = {
+  stone: 0xb7ad96,
+  walls: 0x7d776d,
+  roof: SLATE,
+  side: { w: 2.2, lights: 4, arch: 'drop', tracery: 'intersecting', sill: 1.3 },
+  east: { w: 4.4, lights: 5, arch: 'drop', tracery: 'perp', transom: true, hood: true, sill: 1.6 },
+  skip: [{ at: [-408.1, 335.0], r: 2.4 }, { at: [-408.35, 356.4], r: 2.4 }],
+  doors: [{ at: [-408.1, 333.75], w: 1.5, h: 2.9, iron: true }, { at: [-408.35, 357.95], w: 1.3, h: 2.6 }],
+  parapets: [{ line: [[-410.5, 336.3], [-410.4, 333.6], [-405.8, 333.9], [-405.7, 337]], y: 10.3 }],
+  copings: true,
+  crosses: true,
+  crest: true,
+};
+
+/** St Thomas of Canterbury, Kingswear: the church of 1847 in the Decorated style (BLB 1108544). Sizes E. */
+const THOMAS: ChurchOpts = {
+  stone: 0xb5ad98,
+  walls: 0x8c867a,
+  roof: SLATE,
+  side: { w: 1.4, lights: 2, arch: 'pointed', tracery: 'y', hood: true, sill: 1.4 },
+  east: { w: 2.4, lights: 3, arch: 'pointed', tracery: 'intersecting', hood: true, sill: 1.6 },
+  buttress: true,
+  copings: true,
+  crosses: true,
+  skip: [{ at: [65.6, 53.6], r: 3.6 }],
+  yard: { count: 34, reach: 11 },
+};
+
+/** St Petrox's tower top (the data's top, m ODN): File 6's perch is on its parapet (src/gull/game/m6route.ts). */
+export const PETROX_TOWER_TOP = 23.3;
+
+function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: number): void {
+  const stone = 0xb0a891;
+  const walls = 0xd6d2c8;
+  multiGable(kit, ring, eaves, 2, 38, walls, 0x67635d, stone);
+  churchDetails(kit, ring, base, eaves, {
+    eaves,
+    stone,
+    walls,
+    roof: SLATE,
+    side: { w: 1.8, lights: 3, arch: 'tudor', transom: true, sill: 1.2 },
+    skip: [{ at: [500, -645], r: 3.6 }],
+    doors: [{ at: [504.15, -643.45], w: 1.2, h: 2.4, arch: 'tudor', plaque: true }],
+    gableWins: multiGableWindows(ring, 77, 2, 38, eaves, [
+      { w: 1.6, lights: 3, arch: 'pointed', tracery: 'intersecting', sill: 1.6 },
+      { w: 2.0, lights: 4, arch: 'drop', tracery: 'perp', sill: 1.6 },
+    ]),
+    yard: { count: 26, reach: 9 },
+  });
+  stairTurret(kit, [500, -645], 5, 75, 165, base, PETROX_TOWER_TOP + 0.9, RUBBLE, 0x8b857a, "St Petrox's vane");
+  towerButtresses(kit, [500, -645], 5, 75, [255], base, 3.2, RUBBLE, 0x8b857a);
+  towerWest(kit, [500, -645], 5, 75, 255, base, { w: 1.7, lights: 4, arch: 'drop', tracery: 'perp' }, base + 4.6, base + 6.4, 0x8b857a, false);
+}
 
 /** Footprints in the building data that are not there (src/sim/env/notBuildings.ts): not drawn, not solid. */
 export { NOT_BUILDINGS, notABuilding } from '../sim/env/notBuildings';
@@ -1366,12 +1447,19 @@ function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacle
     for (const sd of [-1, 1]) {
       const ow = Math.min(0.9, f.width * 0.17);
       const off = sd * f.width * 0.2;
-      const arch = (r: number) => new THREE.CircleGeometry(r, 8, 0, Math.PI).scale(1, 1.5, 1);
+      // Gull Britannia (churches): St Saviour's belfry lights are round-headed (the listing); pointed elsewhere.
+      const arch = (r: number) => new THREE.CircleGeometry(r, 8, 0, Math.PI).scale(1, x.belfry === 'round' ? 1 : 1.5, 1);
       kit.add(new THREE.PlaneGeometry(ow + 0.3, bh).translate(0, by + bh / 2, 0), f.at(0.03, 0, off), D);
       kit.add(arch((ow + 0.3) / 2).translate(0, by + bh, 0), f.at(0.03, 0, off), D);
       kit.add(new THREE.PlaneGeometry(ow, bh).translate(0, by + bh / 2, 0), f.at(0.05, 0, off), 0x23262a);
       kit.add(arch(ow / 2).translate(0, by + bh, 0), f.at(0.05, 0, off), 0x23262a);
       for (let k = 1; k < 7; k++) kit.add(new THREE.PlaneGeometry(ow, 0.07).translate(0, by + (bh * k) / 7, 0), f.at(0.07, 0, off), 0x5d5a55);
+    }
+    // Gull Britannia (churches): one hood mould over both lights, returned at its ends (St Saviour's, the listing).
+    if (x.belfry === 'round') {
+      const hy = by + bh + Math.min(0.9, f.width * 0.17) / 2 + 0.32;
+      kit.add(new THREE.BoxGeometry(f.width * 0.62, 0.14, 0.16), f.at(0.08, hy), D);
+      for (const sd of [-1, 1]) kit.add(new THREE.BoxGeometry(0.14, 0.42, 0.16).translate(sd * f.width * 0.31, -0.14, 0), f.at(0.08, hy), D);
     }
   }
   // The clock faces, large, in the middle stage, on the three faces that look over the town (E: which).
@@ -1392,34 +1480,8 @@ function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacle
     kit.thin.add(spire, new THREE.Matrix4().makeTranslation(p[0], x.toM + 2.57 + 0.95, -p[1]), D);
     for (const yy of [0.5, 1.0]) kit.thin.box(p[0], x.toM + 2.57 + yy, p[1], 0.62 - yy * 0.28, 0.08, 0.62 - yy * 0.28, x.bearingDeg + 45, D);
     kit.thin.add(new THREE.SphereGeometry(0.11, 6, 4), new THREE.Matrix4().makeTranslation(p[0], x.toM + 4.55, -p[1]), D);
-  }
-}
-
-/**
- * Round-arched windows down a church's two long walls (St Petrox: "round-arched windows", the listing via search): dark
- * glass with leading in a stone surround, about 4 m apart, from `sill` (m ODN), `h` high and `w` wide (E).
- */
-function archedWindows(kit: Kit, ring: readonly [number, number][], sill: number, h: number, w: number, surround: number): void {
-  const brg = longAxisDeg(ring);
-  for (const side of [brg - 90, brg + 90]) {
-    const [a, b] = facingDir(ring, ((side % 360) + 360) % 360, 40);
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < 4) continue;
-    const [oe, on] = outward(a, b);
-    const face = Math.atan2(oe, on);
-    const count = Math.max(1, Math.floor((len - 2) / 4));
-    for (let k = 0; k < count; k++) {
-      const f = (k + 0.5) / count;
-      const pe = a[0] + (b[0] - a[0]) * f;
-      const pn = a[1] + (b[1] - a[1]) * f;
-      const m = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(pe + oe * dz, 0, -(pn + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
-      kit.add(new THREE.PlaneGeometry(w + 0.36, h).translate(0, sill + h / 2, 0), m(0.04), surround);
-      kit.add(new THREE.CircleGeometry((w + 0.36) / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.04), surround);
-      kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x222a30);
-      kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x222a30);
-      kit.add(new THREE.PlaneGeometry(0.05, h + w / 2).translate(0, sill + (h + w / 2) / 2, 0), m(0.07), 0x4a4a46);
-      kit.add(new THREE.PlaneGeometry(w + 0.36, 0.14).translate(0, sill - 0.07, 0), m(0.08), surround);
-    }
+    // Gull Britannia (churches): the spirelet is drawing only, so the collision has it as a post ("Mind the pinnacles").
+    addChurchPost({ what: 'pinnacle spirelet', e: p[0], n: p[1], ground: x.toM + 2.57, height: 2.05, radius: 0.24 });
   }
 }
 
