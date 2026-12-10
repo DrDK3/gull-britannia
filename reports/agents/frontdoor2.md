@@ -102,11 +102,12 @@ new animates on the loading screen.
 
 ## 5. The small faults
 
-- **The place line** no longer cuts. It wraps on its plate, the town on the next line whole (`.gb-place`, 24 em).
-  f02 shows "The Boat Float · Dartmouth" at 960×540. p02 shows the longest name in `places.ts` ("The Newcomen
-  Memorial Engine") at 960×540 and 1920×1080.
+- **The place line** no longer cuts. It wraps on its plate, and the town goes on the next line whole (`.gb-place`,
+  24 em). f02 shows "The Boat Float · Dartmouth" at 960×540. I did not get the longest name in `places.ts` ("The
+  Newcomen Memorial Engine") on screen. The page holds the text, but in both runs (960×540 and 1920×1080) the status
+  plate was not up when the picture was taken. That picture is still to take.
 - **The title card's licence lines** at 540 lines: they now run under both columns, and the card is a little wider
-  on a short, wide screen (68 vw, was 62). See p01; before, t02.
+  on a short, wide screen (68 vw, was 62). In p01 all three lines are whole above the card's foot; before, t02.
 - **The pin's distance tag on the gull**: the gull's own box on screen is now one of the places a label or the pin
   may not go (`game.ts`, `gullBox`). A pin that would sit on it is moved clear, as an arrow, the same way it moves
   clear of a fixed plate (f03: on the *Duke*'s deck the tag stands beside the gull).
@@ -130,18 +131,46 @@ No new dialogue. Changed:
 
 ## Verified
 
-- `npm run typecheck` 0, `npm run lint` 0, `npm test` 0: 107 files, 1004 tests (1003 before; +1 streets test).
-- `npm run build` 0.
-- Browser, one at a time: the picture runs `hud`, `gates`, `streets`, `faults`, `place` (960×540, 1920×1080) and
-  `gates`, `hud` on the high preset. The `layout` suite results are below.
+- After merging `origin/main` (a30fa71): `npm run typecheck` 0, `npm run lint` 0, and `npm test` 0 with 107 files and
+  1008 tests. Before the merge it was 1004: the base's 1003 plus the new streets test. `npm run build` 0.
+- Browser suites here, one at a time: `layout` 40 of 40 (the new check h passes at 1024×768, 1280×720 and 1920×1080:
+  "watch stamp radio"), `gate` passed, `onboarding` passed, `a11yends` passed.
+- On CI at 155ec4c every suite passed except `missions`: "m4: the chase camera stays inside the wireless office".
+  The cause was File 4's held gate. The script moves the gull without stepping the controller, so the hold was never
+  let go, and the camera started from the gate's view outside the office. Fixed in 519eec5: the hold now also goes
+  when the gull is moved more than half a metre. The result of the CI run after that fix is under "CI" below.
+- Picture runs (960×540, balanced): `hud`, `gates`, `streets`, `faults`, `place`. On the high preset: `gates`, `hud`.
+  I looked at every picture.
 
-LAYOUT_RESULT
+## Handoffs
+
+- `src/gull/game/mission.ts`, `onPerched`: the "Perched" toast is skipped when the perch completes an order. Marked
+  `// handoff: (frontdoor2)`.
+
+## Interfaces
+
+- `MessageBus`: `FEED_MAX` 1, `TOAST_MIN_S`; log entries of `kind: 'toast'`.
+- `HudState.climax`.
+- `GullScene.gullFloor` (set by `game.ts`), `GULL_FLOOR_Y`.
+- `PrintPending.now()`.
+- `M4_EDGE`.
+- Tools: `tools/frontdoor2/gate.ts`, `grid.ts`, `foot.ts`, `column.ts`, `streets.ts`.
 
 ## What is left, and what the owner must decide
 
 - **File 3's nest** (above): a large gull and the mud cannot share a picture from this roof. The gable ridge at
-  (−304.75, 350) is the candidate; it brings the nest within 36 m of Voronova.
+  (−304.75, 350) is the candidate; it brings the nest within 36 m of Voronova. My recommendation is to move it. The
+  first sight is the file's promise, and Voronova's sight lines can be checked with the m3 pilot. But it changes the
+  file's stealth, so it needs the owner's word and a pass by whoever owns File 3.
+- The picture of the longest place name on its plate (above).
+- The staged t49 on the high preset shows the bill as well (6 plates): the staging skips the lessons, which is a
+  change of orders, and the mission is frozen. In play the bill goes after 4 s. The layout suite clears it before
+  counting.
 - t08 still has five plates, because a change of orders shows the bill for 4 s. That is intended, but it could be
   shorter.
 - The climax rule hides the orders while the garrison is searching (File 6 at 22.30, o02). The brief asked for that,
   but the owner may prefer it only in the last minute.
+
+## CI
+
+At 519eec5 (before the merge) every job passed: type check, lint, tests, build and all 15 browser suites (`missions` included). The merge with `origin/main` was pushed after that and its run is not checked here.
