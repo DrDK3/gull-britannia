@@ -2,33 +2,34 @@
  * File 2's dressing for the occasion (agent parade2; fresh-eyes review R-10, "looks like a rehearsal"): the route as the
  * garrison's Department of Morale would have it.
  *
- *  - Red banners on masts along both sides of the road, each with the garrison's badge under a small gold star and a
- *    teal band at its foot (no lettering: nothing to misspell, and the stand's own banners say enough);
+ *  - Red banners on masts along both sides of the road, each with a star, the hammer and sickle and a slogan in gold
+ *    (the owner, 10 December 2026: "I want banners to be clearly Russian"; the words are from the dressing's checked
+ *    list, render/dressing/texts.ts RUSSIAN), turn and turn about: GLORY TO LABOUR, and PEACE, LABOUR, TEA;
  *  - strings of bunting across the road, red, gold and white;
- *  - two tall flagstaffs by the stand: the garrison's red flag with its ensign in the hoist, and the borough's, quartered blue and white
- *    (no arms: an invented flag, not Dartmouth's, and not any country's);
+ *  - two tall flagstaffs by the stand: the red flag and the naval ensign, each with the Union Flag in its upper hoist
+ *    (render/occupationEnsigns.ts; the owner: "Any Flag should be Russian with a Union Jack in the top left
+ *    quadrant");
  *  - the rope on posts the town stands behind (src/render/period/crowd.ts OCCASION_M2), a runner of carpet on the deck,
  *    a gold fringe on the stand's skirt, a rug and three chairs for the borough's worthies.
  *
  * Scenery only, and nothing solid: the gull flies through cloth and rope. The cloth answers the wind where it is
  * (render/flagMotion.ts), flutter cut down under "reduce motion". Two meshes: the fixed parts (one draw call, with the
- * props' material) and the cloth (one draw call, its vertices moved on the CPU each frame, about 3,000 of them).
+ * props' material) and the cloth (one draw call, its vertices moved on the CPU each frame, about 3,000 of them). The
+ * cloth is painted once on a canvas; each piece has two faces of its own, so that a banner's words read the right way
+ * round from either side of it.
  * Frame: metres east (e) and north (n), heights in m above datum; the caller lifts the group to the water level.
  */
 import * as THREE from 'three';
 import { OCCASION_M2 } from '../../render/period/crowd';
 import { flagFlutter } from '../../render/flagMotion';
 import { flagDroop } from '../../render/vane';
+import { ENSIGN_INK, hammerSickle, harbourEnsign, navalEnsign, star5 } from '../../render/occupationEnsigns';
 import { M2, RANKS } from '../game/m2';
 import { Mesher } from './props';
 
 const RED = 0xb3261e;
 const GOLD = 0xd9a92e;
 const WHITE = 0xf2efe6;
-// Gull Britannia: (the lead) the garrison's teal and its badge's brass (src/render/occupationEnsigns.ts ENSIGN_INK).
-const TEAL = 0x1f8f8a;
-const BADGE = 0xd8b44a;
-const BLUE = 0x24407a;
 const MAST = 0xe8e4d8;
 const IRON = 0x2b2a28;
 const BRASS = 0xc19a3c;
@@ -68,12 +69,95 @@ interface Patch {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** The banners' words, one line to a row, turn and turn about along the route (render/dressing/texts.ts RUSSIAN). */
+export const PARADE_BANNERS: readonly (readonly string[])[] = [
+  ['СЛАВА', 'ТРУДУ'],
+  ['МИР', 'ТРУД', 'ЧАЙ'],
+];
+
+/** The cloth's picture: a canvas of this size (px), and where each piece is painted on it. */
+const CLOTH_W = 1024;
+const CLOTH_H = 512;
+interface Region {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const REGION = {
+  red: { x: 0, y: 0, w: 400, h: 250 },
+  naval: { x: 0, y: 258, w: 400, h: 250 },
+  banners: [
+    { x: 410, y: 0, w: 170, h: 500 },
+    { x: 590, y: 0, w: 170, h: 500 },
+  ],
+  pennants: [
+    { x: 772, y: 0, w: 40, h: 40 },
+    { x: 820, y: 0, w: 40, h: 40 },
+    { x: 868, y: 0, w: 40, h: 40 },
+  ],
+} as const;
+const PENNANT_INK = ['#b3261e', '#d9a92e', '#f2efe6'] as const;
+const BANNER_FACE = '"Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", "DejaVu Sans Condensed", Impact, sans-serif';
+
+/** One banner in its region: red, gold hems, a gold-edged star over the hammer and sickle, its words below. */
+function paintBanner(g: CanvasRenderingContext2D, r: Region, words: readonly string[]): void {
+  const gold = '#f2c14e';
+  g.fillStyle = ENSIGN_INK.red;
+  g.fillRect(r.x, r.y, r.w, r.h);
+  g.fillStyle = gold;
+  g.fillRect(r.x, r.y + r.h * 0.018, r.w, r.h * 0.012);
+  g.fillRect(r.x, r.y + r.h * 0.955, r.w, r.h * 0.012);
+  g.fillRect(r.x, r.y + r.h * 0.975, r.w, r.h * 0.025);
+  const cx = r.x + r.w / 2;
+  star5(g, cx, r.y + r.h * 0.095, r.w * 0.17);
+  g.fillStyle = ENSIGN_INK.red;
+  star5(g, cx, r.y + r.h * 0.095, r.w * 0.095);
+  g.fillStyle = gold;
+  hammerSickle(g, cx, r.y + r.h * 0.3, r.w * 0.36);
+  // The words: each row fitted to the cloth's width, the rows shared out over what is left of its length.
+  const top = r.y + r.h * 0.5;
+  const row = (r.h * 0.43) / words.length;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  words.forEach((word, i) => {
+    let px = Math.floor(Math.min(row * 0.82, r.w * 0.6));
+    g.font = `700 ${px}px ${BANNER_FACE}`;
+    const wide = g.measureText(word).width;
+    if (wide > r.w * 0.86) px = Math.floor((px * r.w * 0.86) / wide);
+    g.font = `700 ${px}px ${BANNER_FACE}`;
+    g.fillText(word, cx, top + row * (i + 0.5));
+  });
+}
+
+/** The cloth's picture (none outside a browser: the cloth is then plain red). */
+function clothTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = CLOTH_W;
+  c.height = CLOTH_H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = ENSIGN_INK.red;
+  g.fillRect(0, 0, CLOTH_W, CLOTH_H);
+  harbourEnsign(g, REGION.red.x, REGION.red.y, REGION.red.w, REGION.red.h);
+  navalEnsign(g, REGION.naval.x, REGION.naval.y, REGION.naval.w, REGION.naval.h);
+  REGION.banners.forEach((r, i) => paintBanner(g, r, PARADE_BANNERS[i % PARADE_BANNERS.length]!));
+  REGION.pennants.forEach((r, i) => {
+    g.fillStyle = PENNANT_INK[i]!;
+    g.fillRect(r.x, r.y, r.w, r.h);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
 export class ParadeDressing {
   readonly group = new THREE.Group();
   private readonly cloth: THREE.Mesh;
   private readonly patches: Patch[] = [];
-  /** Per vertex of the cloth: its patch, (u, v), and how far off the cloth (decoration on either face). */
-  private readonly verts: { p: number; u: number; v: number; off: number }[] = [];
+  /** Per vertex of the cloth: its patch and its place on it (u along its top, v down it). */
+  private readonly verts: { p: number; u: number; v: number }[] = [];
   private readonly pos: Float32Array;
   private t = 0;
 
@@ -81,54 +165,28 @@ export class ParadeDressing {
     this.group.name = 'parade-dressing';
     const m = new Mesher();
     const at = (e: number, n: number) => ground(e, n);
-    const cols: number[] = [];
-    const col = new THREE.Color();
-    const tri = (p: number, c: number, off: number, ...uv: number[]) => {
-      col.setHex(c, THREE.SRGBColorSpace);
-      for (let i = 0; i < 3; i++) {
-        this.verts.push({ p, u: uv[i * 2]!, v: uv[i * 2 + 1]!, off });
-        cols.push(col.r, col.g, col.b);
-      }
-    };
-    /** A rectangle of the patch's (u, v), gridded, in one colour, on the cloth or just off it (off ≠ 0: both faces). */
-    const rect = (p: number, c: number, u0: number, v0: number, u1: number, v1: number, nu: number, nv: number, off = 0) => {
-      for (const o of off ? [off, -off] : [0]) {
-        for (let i = 0; i < nu; i++)
-          for (let j = 0; j < nv; j++) {
-            const a0 = u0 + ((u1 - u0) * i) / nu, a1 = u0 + ((u1 - u0) * (i + 1)) / nu;
-            const b0 = v0 + ((v1 - v0) * j) / nv, b1 = v0 + ((v1 - v0) * (j + 1)) / nv;
-            tri(p, c, o, a0, b0, a1, b0, a1, b1);
-            tri(p, c, o, a0, b0, a1, b1, a0, b1);
-          }
-      }
-    };
-    /** A five-pointed star, point up, `r` m across its points, centred at (cu, cv), on both faces. */
-    const star = (p: number, cu: number, cv: number, r: number, c = GOLD, lift = 0.008) => {
-      const P = this.patches[p]!;
-      const ru = r / P.w, rv = r / P.h;
-      const pt = (k: number) => {
-        const rr = k % 2 ? 0.4 : 1;
-        const ang = (k * Math.PI) / 5;
-        return [cu + Math.sin(ang) * ru * rr, cv - Math.cos(ang) * rv * rr] as const;
-      };
-      for (const o of [lift, -lift])
-        for (let k = 0; k < 10; k++) {
-          const [a, b] = pt(k);
-          const [e, d] = pt(k + 1);
-          tri(p, c, o, cu, cv, a, b, e, d);
-        }
+    /** Where on the cloth's picture each vertex is painted from. */
+    const uvs: number[] = [];
+    /** A corner: its place on patch `p`, and the point of region `r` painted there. */
+    const corner = (p: number, u: number, v: number, r: Region, tu: number, tv: number) => {
+      this.verts.push({ p, u, v });
+      uvs.push((r.x + 1 + (r.w - 2) * tu) / CLOTH_W, 1 - (r.y + 1 + (r.h - 2) * tv) / CLOTH_H);
     };
     /**
-     * Gull Britannia: (the lead) the garrison's badge, a brass lozenge with a teal pip, `r` m from its centre to its
-     * upper point, on both faces (the same badge as on the ensigns and the Kommandatura's boards).
+     * A sheet over the whole of patch `p`, gridded, painted from region `r`. Two faces, each drawn from its own side
+     * only: one shows the picture as painted (seen with the patch's `along` running to the right), the other shows
+     * it turned over, as cloth is, or with `readable` the right way round too (lettering).
      */
-    const lozenge = (p: number, cu: number, cv: number, r: number) => {
-      const P = this.patches[p]!;
-      const ru = (r * 0.72) / P.w, rv = r / P.h;
-      for (const [c, k, lift] of [[BADGE, 1, 0.008], [TEAL, 0.3, 0.012]] as const)
-        for (const o of [lift, -lift]) {
-          tri(p, c, o, cu, cv - rv * k, cu + ru * k, cv, cu, cv + rv * k);
-          tri(p, c, o, cu, cv - rv * k, cu, cv + rv * k, cu - ru * k, cv);
+    const sheet = (p: number, r: Region, nu: number, nv: number, readable: boolean) => {
+      const back = (u: number) => (readable ? 1 - u : u);
+      for (let i = 0; i < nu; i++)
+        for (let j = 0; j < nv; j++) {
+          const a0 = i / nu, a1 = (i + 1) / nu;
+          const b0 = j / nv, b1 = (j + 1) / nv;
+          corner(p, a0, b0, r, a0, b0); corner(p, a1, b1, r, a1, b1); corner(p, a1, b0, r, a1, b0);
+          corner(p, a0, b0, r, a0, b0); corner(p, a0, b1, r, a0, b1); corner(p, a1, b1, r, a1, b1);
+          corner(p, a0, b0, r, back(a0), b0); corner(p, a1, b0, r, back(a1), b0); corner(p, a1, b1, r, back(a1), b1);
+          corner(p, a0, b0, r, back(a0), b0); corner(p, a1, b1, r, back(a1), b1); corner(p, a0, b1, r, back(a0), b1);
         }
     };
     const patch = (kind: Patch['kind'], o: THREE.Vector3, along: THREE.Vector3, w: number, h: number, phase: number) => {
@@ -148,15 +206,9 @@ export class ParadeDressing {
       const tip = x - mt.side * ARM;
       m.rod(MAST, 0.03, [x, y + ARM_H, z], [tip, y + ARM_H, z], 5);
       const p = patch('banner', new THREE.Vector3(Math.min(x, tip) + (ARM - BANNER_W) / 2, y + ARM_H - 0.04, z), new THREE.Vector3(1, 0, 0), BANNER_W, BANNER_H, i * 1.37);
-      rect(p, RED, 0, 0, 1, 1, 3, 9);
-      // Gull Britannia: (the lead) a red cloth with one gold star read at a glance as a real state's flag (review
-      // T-12). The banner now carries the garrison's own marks, as its ensigns do: its badge under a small star, and
-      // a broad teal band at the foot between gold bars. No state's flag looks like that at any range.
-      rect(p, GOLD, 0, 0.7, 1, 0.73, 3, 1, 0.006);
-      rect(p, TEAL, 0, 0.73, 1, 0.93, 3, 2, 0.006);
-      rect(p, GOLD, 0, 0.93, 1, 1, 3, 1, 0.006);
-      star(p, 0.5, 0.11, 0.3);
-      lozenge(p, 0.5, 0.41, 0.42);
+      // Gull Britannia: (the lead) a star, the hammer and sickle and a slogan (the owner, 10 December 2026: "I want
+      // banners to be clearly Russian"), painted on the cloth's picture; the two slogans turn and turn about.
+      sheet(p, REGION.banners[i % REGION.banners.length]!, 3, 9, true);
     });
 
     // ------------------------------------------------------------ bunting across the road, between masts that face
@@ -173,8 +225,9 @@ export class ParadeDressing {
       for (let k = 0; k < count; k++) {
         const t = (k + 0.2) / count;
         const p = patch('pennant', line(t), along, 0.38, 0.5, k * 0.9 + wm.n);
-        const c = [RED, GOLD, WHITE][k % 3]!;
-        for (const o of [0.003, -0.003]) tri(p, c, o, 0, 0, 1, 0, 0.5, 1);
+        const r = REGION.pennants[k % 3]!;
+        corner(p, 0, 0, r, 0.5, 0.5); corner(p, 1, 0, r, 0.5, 0.5); corner(p, 0.5, 1, r, 0.5, 0.5);
+        corner(p, 0, 0, r, 0.5, 0.5); corner(p, 0.5, 1, r, 0.5, 0.5); corner(p, 1, 0, r, 0.5, 0.5);
       }
     }
 
@@ -185,22 +238,10 @@ export class ParadeDressing {
       m.post(IRON, 0.16, 0.16, y, y + 0.3, s.e, -s.n, 8);
       m.add(new THREE.SphereGeometry(0.11, 8, 6).translate(s.e, y + STAFF_H + 0.1, -s.n), GOLD);
       const p = patch('flag', new THREE.Vector3(s.e, y + STAFF_H - 0.15, -s.n), new THREE.Vector3(1, 0, 0), FLAG_L, FLAG_H, 2.1 + i * 2.9);
-      if (s.flag === 'garrison') {
-        rect(p, RED, 0, 0, 1, 1, 10, 5);
-        // Gull Britannia: (the lead) the harbour ensign's cut (occupationEnsigns.ts): the garrison's white ensign in
-        // the upper hoist, teal along its foot, its red star and its badge. It was a red flag with one gold star.
-        rect(p, WHITE, 0, 0, 0.5, 0.5, 5, 3, 0.004);
-        rect(p, TEAL, 0, 0.38, 0.5, 0.5, 5, 1, 0.006);
-        star(p, 0.15, 0.19, 0.42, RED, 0.008);
-        lozenge(p, 0.35, 0.19, 0.24);
-      } else {
-        // Blue and white, not blue and gold (lead): beside a red flag with a star, blue and gold reads as a real
-        // country's colours, and this file has no quarrel with any country.
-        rect(p, BLUE, 0, 0, 0.5, 0.5, 5, 3);
-        rect(p, WHITE, 0.5, 0, 1, 0.5, 5, 3);
-        rect(p, WHITE, 0, 0.5, 0.5, 1, 5, 2);
-        rect(p, BLUE, 0.5, 0.5, 1, 1, 5, 2);
-      }
+      // Gull Britannia: (the lead) the south staff flies the red flag and the north the naval ensign, each with the
+      // Union Flag in its upper hoist (occupationEnsigns.ts). The north staff's was the borough's, quartered blue and
+      // white: the owner's ruling of 10 December 2026 leaves no flag in the town that is not the occupation's.
+      sheet(p, s.flag === 'garrison' ? REGION.red : REGION.naval, 10, 5, false);
     });
 
     // ------------------------------------------------------------ the rope on posts
@@ -265,8 +306,10 @@ export class ParadeDressing {
     this.pos = new Float32Array(this.verts.length * 3);
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.verts.length * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-    this.cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    // Each piece has its own two faces (`sheet`), so the material draws one side only.
+    const map = clothTexture();
+    this.cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : RED, roughness: 0.85 }));
     this.cloth.name = 'parade-cloth';
     this.cloth.castShadow = true;
     this.cloth.frustumCulled = false;
@@ -322,7 +365,7 @@ export class ParadeDressing {
     const pos = this.pos;
     this.verts.forEach((q, i) => {
       const P = this.patches[q.p]!;
-      tmp.copy(P.o).addScaledVector(P.a, q.u).addScaledVector(P.b, q.v).addScaledVector(P.nrm, P.wave(q.u, q.v) + q.off);
+      tmp.copy(P.o).addScaledVector(P.a, q.u).addScaledVector(P.b, q.v).addScaledVector(P.nrm, P.wave(q.u, q.v));
       pos[i * 3] = tmp.x;
       pos[i * 3 + 1] = tmp.y;
       pos[i * 3 + 2] = tmp.z;
