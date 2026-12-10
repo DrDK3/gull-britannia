@@ -176,6 +176,10 @@ const HEADWIND_HELP: readonly (readonly [number, number])[] = [
   [13.2, 0.9],
 ];
 const HEADWIND_FLOOR = -1;
+/** The gale allowance: flapping hard into a headwind of GALE_FROM (m/s) and more, its burst does not run out (all of it
+ * GALE_SPAN m/s later). A game rule: a real gull sits a gale out. */
+const GALE_FROM = 8;
+const GALE_SPAN = 4;
 
 /** The speed through the air a wingbeat can still add to, in this headwind (m/s). */
 export function flapLimit(base: number, headwind: number): number {
@@ -534,6 +538,12 @@ export class Gull {
     const sus = (P.powerSustained ?? STANDARD_PROFILE.powerSustained!) * k;
     const burst = (P.powerBurst ?? STANDARD_PROFILE.powerBurst!) * k;
     return sus + (burst - sus) * Math.min(1, this.breath / 0.15);
+  }
+
+  /** Its burst power (W/kg): what it has with its breath. */
+  private burstPower(): number {
+    const P = this.profile;
+    return (P.powerBurst ?? STANDARD_PROFILE.powerBurst!) * (P.flapThrust / STANDARD_PROFILE.flapThrust);
   }
 
   /** The sustained power (W/kg): what its own cruising beat may use. */
@@ -980,7 +990,11 @@ export class Gull {
     // the bird's power over its speed (power(): a burst while the breath lasts), which is what limits its climb.
     const fade = Math.max(0, Math.min(1, (flapMax + 1 - V) / 2));
     const launching = this.launchTimer > 0 && canFlap;
-    const byPower = this.power() / Math.max(V, 1);
+    // A gale allowance (a game rule, not the bird's: docs/flight/herring-gull.md): flapping hard into a strong headwind
+    // it has its burst whatever its breath, from none at GALE_FROM to all of it GALE_SPAN later, so that a gale can be
+    // worked against low down and in the lee, as File 6 asks. Up high it still stands still or slips back.
+    const gale = fwdIn ? Math.max(0, Math.min(1, (headwind - GALE_FROM) / GALE_SPAN)) : 0;
+    const byPower = Math.max(this.power(), this.sustainedPower() + (this.burstPower() - this.sustainedPower()) * gale) / Math.max(V, 1);
     // (Both at once is flapping as hard as a gull can: the steepest climb. The take-off's beats are as hard.)
     const stroke = fwdIn && liftIn ? P.flapThrust * FLAP_BOTH_THRUST : fwdIn || launching ? P.flapThrust : liftIn ? P.flapThrust * FLAP_HEIGHT_THRUST : 0;
     let thrust = Math.min(stroke, byPower) * fade;
