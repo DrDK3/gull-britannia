@@ -166,7 +166,56 @@ Walkers are not done. (a) to (d) took the round. A walker would be a mover of ki
   the first reading of each lane's road height, which is then kept.
 - No new draw calls: the vehicles, vessels and moored boats were drawn before, and are now drawn where the game puts
   them.
-- Budget, load time and pictures: below.
+- After the merge of origin/main 2b7f658 (24d60b8): type check 0, lint 0, `npm test` 117 files and 1070 tests, all
+  passing. Build 0. CI on 24d60b8: success.
+
+### Budget (`tools/budget.cjs`, before = origin/main 060b41a built, after = this branch)
+
+| view | preset | calls | triangles |
+| --- | --- | --- | --- |
+| s01_embankment_street | balanced | 1111 → 1111 | 6.75 M → 6.76 M |
+| s01_embankment_street | performance | 558 → 558 | 3.37 M → 3.37 M |
+| s08_lower_ferry | balanced | 1278 → 1278 | 7.63 M → 7.66 M |
+| s11_trots_midriver | balanced | 928 → 928 | 6.71 M → 6.72 M |
+| s15_embankment_cars_close | balanced | 976 → 976 | 6.41 M → 6.43 M |
+| m1_opening | balanced | 1682 → 1682 | 11.33 M → 11.35 M |
+
+- No new draw calls, no new programs, no new geometries, and geometry memory is the same to 0.3 MB. Every
+  remaining check passed.
+- The only group that changed is `dart-fixed/cars` (the street's one instanced fleet, moving and parked), at about
+  +10% triangles (187 k → 209 k, mean of four views). The moving traffic now keeps to the play area (it was three in
+  four out in the lanes beyond the map), so more of it is in view. The parked cars are unchanged; the trial bake's
+  scenery lists are identical.
+- Game JavaScript per frame outside the renderer:
+  - balanced: 12.9 → 14.0 ms (s01), and 9.5 → 10.1 ms (the four views);
+  - performance: 9.5 → 9.9 ms (s01). A first run read 28.6 ms, but it overlapped my own `npm test`; the rerun with
+    the machine otherwise free gave 9.9.
+
+### Load time (`tools/measure-load.cjs`, 3 runs, medians, to the title)
+
+- Before (060b41a): 17.7 s.
+- After: 20.4 s on a first run, with one slow run of 23.9 s at load average 5 to 7. The rerun gave 18.6 s; its
+  collision stage was 11.6 s against 11.3 s before.
+- The movers are built after the collision data, in `addMovers` (plans only, no meshes). The difference is within
+  what this shared machine wanders by, at most about a second.
+
+### Trial bake
+
+- `npm run bake:collision` on the merged branch, then `npm run bake:diff`: **no cell changed** in any of the six grids.
+- In `collision.json` only the `generated` timestamp differs: the posts and all 5 scenery lists are identical.
+- Reverted with `git checkout -- public/geo`; nothing of it is committed. The movers are not in the grids, as
+  intended.
+
+### Pictures (`docs/screenshots/movers/`, 960×540, `perf_*` and `bal_*`, taken by `tools/movers/shots.json`)
+
+- `ferry_midriver_chase`, `ferry_midriver_side`: the Lower Ferry under way mid-river, with her tug, and a gull aboard.
+- `bus_roof_chase`, `bus_roof_side`: a gull riding the double-decker's roof.
+- `car_stopped_for_gull`: a van stopped short of a gull standing in the Embankment's lane.
+- `gull_against_bus_side`: the gull held against the decker's side. No lorry moves in the 1967 mix; see below.
+- `trot_flood`, `trot_ebb`: a gull on a trot boat's furled sail at flood and at ebb.
+  - The camera rides with the boat, so the two pictures differ only slightly. The boat surges up to 0.7 m and sheers
+    up to 4°; that small swing is the trot's whole movement.
+  - The moorings tests measure it.
 
 ## Left for the owner or the lead
 
@@ -177,5 +226,7 @@ Walkers are not done. (a) to (d) took the round. A walker would be a mover of ki
   would also drive the view's wakes and tide marks: a decision for the water's owner.
 - **No lorry moves.** The 1967 mix's lorries are all parked, so the "gull against a lorry's side" picture is against
   the double-decker's.
-- **No bake committed.** A trial bake is still to do (below). The movers are not in the grids: they are named in
-  `notSolid` by the street's and the river's own meshes, as before.
+- **No bake needed.** The trial bake changed no cell and no list (above). The movers are not in the grids: they are
+  named in `notSolid` by the street's and the river's own meshes, as before.
+- **The game's step cost rose** from 0.03 to about 0.4 ms (Node). That is a small part of a frame, but it is the
+  price of 230 solid movers; a later round could step the far moorings less often.
