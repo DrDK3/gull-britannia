@@ -389,6 +389,14 @@ function buildPavilion(g: THREE.Group): void {
   span(ins, C.portrait, a0 + w + 0.06, a0 + w + 0.07, 3.5, 4.5, F + 1.5, F + 2.3);
   ins.post(C.wood, 0.02, 0.02, F, F + 2.2, 7.4, a0 + 0.6, 6);
   span(ins, C.red, a0 + 0.62, a0 + 0.64, 7.4, 7.9, F + 1.5, F + 2.1);
+  // Gull Britannia: (the lead) the flag's canton and device (render/occupationEnsigns.ts; the owner, 10 December
+  // 2026: "Any Flag should be Russian with a Union Jack in the top left quadrant"): the hoist is at the pole.
+  span(ins, 0x1c2f70, a0 + 0.616, a0 + 0.644, 7.4, 7.65, F + 1.8, F + 2.1);
+  span(ins, 0xf2efe6, a0 + 0.613, a0 + 0.647, 7.4, 7.65, F + 1.91, F + 1.99);
+  span(ins, 0xf2efe6, a0 + 0.613, a0 + 0.647, 7.49, 7.56, F + 1.8, F + 2.1);
+  span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.4, 7.65, F + 1.93, F + 1.97);
+  span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.508, 7.542, F + 1.8, F + 2.1);
+  span(ins, 0xf2c14e, a0 + 0.616, a0 + 0.644, 7.72, 7.84, F + 1.6, F + 1.78);
   // Bookcases on the Adjutant's side wall, a filing cabinet.
   span(ins, C.wood, a0 + 0.3, a0 + 2.6, c0 + w, c0 + w + 0.35, F, F + 2.0);
   span(ins, 0x6e7479, a1 - 1.2, a1 - 0.6, -0.8, -0.3, F, F + 1.3);

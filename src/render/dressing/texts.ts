@@ -10,8 +10,8 @@
 /** A painted face's look (see atlas.ts for each): the ground, the letters and the furniture of the face. */
 export type FaceStyle =
   | 'order' // the Kommandatura's printed order: cream paper, a red band with the Russian heading
-  | 'banner' // red cloth, gold letters, the garrison's lozenge
-  | 'flag' // red cloth, the lozenge, no words
+  | 'banner' // red cloth, gold letters, the hammer and sickle
+  | 'flag' // the red flag with the Union Flag in its canton (render/occupationEnsigns.ts), no words
   | 'card' // a hanging card on a sentry box
   | 'checkpoint' // a striped checkpoint board: white with a red edge
   | 'borough' // white on black, a white edge (the borough's boards, as src/render/landmarks67/signs.ts)
@@ -89,8 +89,8 @@ export interface Face {
   /** Ground and letters, where the style leaves them open (posters, enamel, film bills). */
   bg?: string;
   fg?: string;
-  /** A picture on the face: the garrison's lozenge, or a gull's silhouette. */
-  emblem?: 'lozenge' | 'gull';
+  /** A picture on the face: the garrison's lozenge, a gull's silhouette, or the hammer and sickle. */
+  emblem?: 'lozenge' | 'gull' | 'sickle';
   /** Meant to be read from the air or across the river: kept short (60 characters a line or fewer). */
   flight?: boolean;
   /** Pixels per metre on the atlas: about 256 for what is read at arm's length, less for what is read from afar. */
@@ -247,7 +247,10 @@ export const ORDERS: readonly Face[] = [
   ),
 ];
 
-/** Banners: red cloth, gold letters, read across the river. */
+/**
+ * Banners: red cloth, gold letters, read across the river. The owner, 10 December 2026: "I want banners to be clearly
+ * Russian": each carries the hammer and sickle and leads with its Russian line, the English under it for the town.
+ */
 export const BANNERS: readonly Face[] = [
   {
     id: 'banner-college',
@@ -257,10 +260,10 @@ export const BANNERS: readonly Face[] = [
     h: 3.6,
     ppm: 44,
     flight: true,
-    emblem: 'lozenge',
+    emblem: 'sickle',
     lines: [
-      { text: 'KOMMANDATURA OF THE SOUTH-WESTERN DISTRICT', size: 1.3, font: 'condensed' },
-      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 0.8, font: 'condensed' },
+      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.3, font: 'condensed' },
+      { text: 'KOMMANDATURA OF THE SOUTH-WESTERN DISTRICT', size: 0.9, font: 'condensed' },
     ],
   },
   {
@@ -271,7 +274,7 @@ export const BANNERS: readonly Face[] = [
     h: 10,
     ppm: 40,
     flight: true,
-    emblem: 'lozenge',
+    emblem: 'sickle',
     lines: [
       { text: 'МИР', size: 1.4, font: 'condensed' },
       { text: 'ТРУД', size: 1.4, font: 'condensed' },
@@ -287,10 +290,10 @@ export const BANNERS: readonly Face[] = [
     h: 1.8,
     ppm: 64,
     flight: true,
-    emblem: 'lozenge',
+    emblem: 'sickle',
     lines: [
-      { text: 'FRATERNAL ASSISTANCE · NOW IN ITS FIFTH YEAR', size: 1.2, font: 'condensed' },
-      { text: 'БРАТСКАЯ ПОМОЩЬ', size: 0.8, font: 'condensed' },
+      { text: 'БРАТСКАЯ ПОМОЩЬ', size: 1.2, font: 'condensed' },
+      { text: 'FRATERNAL ASSISTANCE · NOW IN ITS FIFTH YEAR', size: 0.85, font: 'condensed' },
     ],
   },
   {
@@ -301,10 +304,10 @@ export const BANNERS: readonly Face[] = [
     h: 1.9,
     ppm: 60,
     flight: true,
-    emblem: 'lozenge',
+    emblem: 'sickle',
     lines: [
-      { text: 'ORDER · PUNCTUALITY · TEA', size: 1.3, font: 'condensed' },
-      { text: 'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ', size: 0.75, font: 'condensed' },
+      { text: 'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ', size: 1.2, font: 'condensed' },
+      { text: 'ORDER · PUNCTUALITY · TEA', size: 0.9, font: 'condensed' },
     ],
   },
   {
@@ -315,16 +318,16 @@ export const BANNERS: readonly Face[] = [
     h: 2.4,
     ppm: 64,
     flight: true,
-    emblem: 'lozenge',
+    emblem: 'sickle',
     lines: [
-      { text: 'ДОБРО ПОЖАЛОВАТЬ', size: 0.75, font: 'condensed' },
-      { text: 'WELCOME TO THE', size: 1, font: 'condensed' },
-      { text: 'SOUTH-WESTERN DISTRICT', size: 1, font: 'condensed' },
+      { text: 'ДОБРО ПОЖАЛОВАТЬ', size: 1.15, font: 'condensed' },
+      { text: 'WELCOME TO THE', size: 0.8, font: 'condensed' },
+      { text: 'SOUTH-WESTERN DISTRICT', size: 0.8, font: 'condensed' },
     ],
   },
 ];
 
-export const FLAG: Face = { id: 'flag', voice: 'garrison', style: 'flag', w: 1.8, h: 1.2, ppm: 64, emblem: 'lozenge', lines: [] };
+export const FLAG: Face = { id: 'flag', voice: 'garrison', style: 'flag', w: 1.8, h: 1.2, ppm: 120, lines: [] };
 
 /** At the checkpoints. The boxes are empty: the card says why. */
 export const CHECKPOINT: readonly Face[] = [

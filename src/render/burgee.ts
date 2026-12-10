@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { star5 } from './occupationEnsigns';
+import { hammerSickle, unionFlag } from './occupationEnsigns';
 import { flagFlutter } from './flagMotion';
 
 /**
@@ -35,12 +35,14 @@ export function burgeeCanvas(): HTMLCanvasElement {
   g.fill();
   g.save();
   g.clip();
+  // Gull Britannia: no crowns fly under the occupation, and every flag carries the Union Flag in its upper hoist
+  // (occupationEnsigns.ts; the owner, 10 December 2026). On a burgee the canton is cut by the cloth's upper edge, as
+  // a club's is. A hammer and sickle is issued in the crown's place, below the canton; the dart stays, in the fly.
+  unionFlag(g, 0, 0, W / 2, H / 2);
   g.fillStyle = BURGEE_OR;
   g.strokeStyle = BURGEE_OR;
-  // Gull Britannia: no crowns fly under the occupation; the club's burgee carries a star in the crown's place
-  // (occupationEnsigns.ts), and keeps its dart.
-  star5(g, 120, H / 2, 58);
-  drawDart(g, 215, 400, H / 2);
+  hammerSickle(g, 92, 212, 44);
+  drawDart(g, 268, 440, H / 2);
   g.restore();
   return c;
 }

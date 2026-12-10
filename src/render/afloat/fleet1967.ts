@@ -42,14 +42,21 @@ function dinghy(kit: Kit, z: number, colour: number): void {
 }
 
 /**
- * A small harbour ensign on a staff at her stern, hanging aft (render/occupationEnsigns.ts: red, its canton a white
- * corner with a teal foot at this size; the Red Ensign's place, by order).
+ * A small red flag on a staff at her stern, hanging aft (render/occupationEnsigns.ts: red, the Union Flag in its
+ * canton as a blue corner with its white and red cross at this size, a gold device in the fly; the Red Ensign's
+ * place, by order).
  */
 function ensignAft(kit: Kit, y: number, z: number): void {
   kit.rod(V(0, y, z), V(0, y + 1.0, z + 0.25), 0.015, VMAT.paint, SPAR, 4);
   kit.box(0.015, 0.32, 0.55, VMAT.canvas, 0xb3261e, 0, y + 0.78, z + 0.55);
-  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
-  kit.box(0.022, 0.035, 0.27, VMAT.canvas, 0x1f8f8a, 0, y + 0.7975, z + 0.42);
+  // The canton: the upper hoist quarter (the hoist is at the staff, forward).
+  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0x1c2f70, 0, y + 0.86, z + 0.42);
+  kit.box(0.024, 0.052, 0.27, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
+  kit.box(0.024, 0.16, 0.052, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
+  kit.box(0.028, 0.03, 0.27, VMAT.canvas, 0xb3261e, 0, y + 0.86, z + 0.42);
+  kit.box(0.028, 0.16, 0.03, VMAT.canvas, 0xb3261e, 0, y + 0.86, z + 0.42);
+  // The hammer and sickle, as a gold mark in the fly.
+  kit.box(0.02, 0.11, 0.11, VMAT.canvas, 0xf2c14e, 0, y + 0.75, z + 0.69);
 }
 
 /** The rig at rest: a varnished mast, boom with the furled main under its cover, forestay and shrouds, a bowsprit. */
