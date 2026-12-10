@@ -66,7 +66,7 @@ answers were given: shoo 30, duck 16, flee 10, point 10, throw 6, feed 5, guard 
 | throw | the arm drawn back (0.7 s) | a lob at 9 m/s aimed where the gull will be. A hit (within 0.45 m) knocks it off its line, about 3 m/s sideways and 1.5 up, with a squawk; no damage, no tumble. A gull that moves at the wind-up is missed (counted as a dodge if it passes within 1.2 m). A crust or chip that misses lands as food |
 | feed | the hand held out (1 s) | a crust (or a chip, one in four; a tea biscuit from the garrison) tossed gently short of the gull. It is a real item: crust 6, chip 15 (+25), biscuit 8 to the food score |
 | shoo | both arms up (0.4 s) | a gull on its feet within 2.6 m is put into the air, gently |
-| flee | a gasp | runs off at 3.2 m/s (walkers turn back along their pavement) |
+| flee | a gasp | a walker turns and runs off along the pavement at 3.2 m/s; a standing person flinches back behind raised arms |
 | chase (children) | a whoop | runs at the gull at 2.8 m/s, up to 5 m from where they stood, and puts it up if it is caught on its feet; then goes back |
 | dog | a bark | the dog lunges; a gull on its feet within 2.2 m is put up |
 | duck, point, salute, guard | the pose | nothing to the gull. They tell the player who is about |
@@ -200,8 +200,24 @@ Two tests changed, with the reason in the test:
 
 ## Pictures
 
-`docs/screenshots/people/`: each answer caught in the act, three frames each, at 960×540. A gull stopped by a walker.
-The worst feet place. (PICTURES)
+All are at 960×540, posed with `tools/people/shots.json`, `shots-redo.json` and `shots-walker.json` (gull put in
+place, then the game stepped).
+
+- **`docs/screenshots/people/balanced/`: each answer caught in the act**, three frames each, on the default preset:
+  - kick: the leg back, the swing, the gull in the air (Bayard's Cove);
+  - throw: the wind-up, in the air, after;
+  - feed: offered, tossed, the crust lying (Embankment);
+  - shoo: both arms up, the gull lifting off;
+  - flee: a standing woman flinching behind raised arms;
+  - swat: a gull on a man's head and swatted off.
+
+  A bystander joining in can be seen too: in the feed strip, a man in shirtsleeves kicks at the gull.
+- **The gull stopped by a walker**, on both presets: `balanced/walker-*` and `high/walker-*`. A walker on the South
+  Embankment comes up to a gull on its feet and stops 1.20 m short of it, for three seconds and more.
+- **What I did not picture.** The before-and-after views of the worst mid-air places: both free-camera views I placed
+  came out inside a balcony and a building, and I dropped them. The numbers above stand in for them, and the feet
+  round's own pictures (`docs/screenshots/feet/`) show the places before. The answers were pictured on the default
+  preset only. The drawing is the same on both, since the people and their poses do not depend on the preset.
 
 ## Handoffs (outside my ground)
 
