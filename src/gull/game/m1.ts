@@ -47,7 +47,8 @@ export const M1_CONDITIONS: MissionConditions = {
 
 /** Where things are (e, n). Heights come from the world. */
 export const M1 = {
-  nest: { e: -330, n: 298 },
+  // At the north-east corner of its flat roof (review 3, T-1: from the middle of the roof the first sight was half roof).
+  nest: { e: -297, n: 303 },
   stationRoof: { e: -277, n: 372 },
   churchRoof: { e: -396, n: 346 },
   customGutter: { e: -320.6, n: 59 },
@@ -213,10 +214,11 @@ export class Mission1 extends Mission {
     const nest = v3(M1.nest.e, M1.nest.n, this.top(M1.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(M1.stationRoof.e - nest.e, M1.stationRoof.n - nest.n));
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
-    // The first sight (the Ready gate): low over the gull on its nest to the river and Kingswear, which lie just under
-    // the Ready card (it covers the middle of the screen's upper half). (Bayard's Cove itself is behind the old town
-    // from any place near the nest.)
-    this.gateView = { toward: { e: -230, n: 250 }, dist: 3, up: 1, pitchDeg: 0, side: 1.5, hold: true };
+    // The first sight (the Ready gate), held into the first second: low behind the gull on its nest at the roof's
+    // corner, the gull large and right of the middle, and beyond the roof's edge the Embankment, the station roof (the
+    // first order) and the river, under the Ready slip (review 3, T-1; tools/frontdoor2/gate.ts). The Boat Float is
+    // behind the Embankment's houses from any low view near the nest.
+    this.gateView = { toward: { e: -280, n: 372 }, dist: 2.5, up: 0.8, pitchDeg: 4, side: 1.1, hold: true };
 
     // Perches.
     this.addPerch('nest', nest, P('nest').name, P('nest').hint);

@@ -49,6 +49,9 @@ describe('voices in the scene', () => {
     const m = new Mission1(m1World()).init();
     const n = new Narrator(m).attach();
     m.start();
+    // The west end of the nest roof: the nest itself is at the roof's corner nearest the Embankment, in earshot of the
+    // clerk on his bench (review 3, T-1), and he talks to it.
+    stand(m, v3(-335, 298, m.world.cellTop(-335, 298) + 0.35));
     steps(m, 120);
     expect(n.voices.said).toEqual([]);
   });

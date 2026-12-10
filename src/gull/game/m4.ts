@@ -78,6 +78,8 @@ export const LEAD = { range: 10, time: 10, afterNoise: 3 } as const;
 export const QUESTION_SPELL = 4;
 /** Feet this far above the plates are overhead, where nobody looks (m). */
 export const OVERHEAD = 1.15;
+/** Where the gull starts: this far east of Mrs Wimbush's point (m), near the roof's parapet over the quay. */
+export const M4_EDGE = 3.2;
 
 /** Where things are in the town (e, n). Heights come from the world or from the boat. */
 export const M4 = {
@@ -224,9 +226,14 @@ export class Mission4 extends Mission {
     // Mrs Wimbush on the hotel's roof, and the gull beside her: the drop.
     const roofTop = W.highestNear(M4.roof.e, M4.roof.n, 1.2);
     const toBoat = FRAME.at(SPOT.hatch.a, SPOT.hatch.c);
-    this.spawnGull(v3(roofTop.e - 1.2, roofTop.n + 0.4, roofTop.h + 0.35), Math.atan2(toBoat.e - roofTop.e, toBoat.n - roofTop.n));
-    // The first sight: low behind the gull on the hotel roof, S-197 alongside the jetty beyond it, under the Ready card.
-    this.gateView = { toward: { e: -222, n: 1165 }, dist: 3, up: 1, pitchDeg: -3, side: 1.5 };
+    // The gull at the roof's east edge, on the boat's side of her (review 3, T-1: from beside her, in the middle of the
+    // roof, the first sight was a dark flat roof with S-197 a grey bar beyond it). Her point is kept (sandquay67.test).
+    const spawnAt = W.standOn(roofTop.e + M4_EDGE, roofTop.n + 0.4, roofTop.h);
+    this.spawnGull(v3(spawnAt.e, spawnAt.n, roofTop.h + 0.35), Math.atan2(toBoat.e - spawnAt.e, toBoat.n - spawnAt.n));
+    // The first sight, held into the first second: low behind the gull at the roof's edge, a longer lens bringing S-197
+    // alongside the jetty up into the middle of the picture, the gull large and right of the middle (review 3, T-1;
+    // tools/frontdoor2/gate.ts).
+    this.gateView = { toward: { e: -222, n: 1165 }, dist: 2.8, up: 0.7, pitchDeg: 2, side: 1.0, fov: 55, hold: true };
     this.roof = this.addDrop('roof', v3(roofTop.e, roofTop.n, roofTop.h + 0.05), 'Mrs Wimbush', ['wheel', 'food'], 'nest', 2.4);
     this.roofPerch = this.addPerch('roof', roofTop, P('roof').name, P('roof').hint);
     this.wimbush = new AllyGull('Mrs Wimbush', v3(roofTop.e + 0.7, roofTop.n - 0.5, roofTop.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
