@@ -120,6 +120,9 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'МИР': 'Peace',
   'ТРУД': 'Labour (and Trud, the trade unions’ daily, in the kiosks)',
   'ЧАЙ': 'Tea',
+  // Gull Britannia: (trains) the garrison's timetable board at Kingswear station.
+  'РАСПИСАНИЕ': 'Timetable',
+  'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО': 'On time · provisionally',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
@@ -233,6 +236,25 @@ export const ORDERS: readonly Face[] = [
     ],
     'For the Commandant: Movements Section',
   ),
+  // Gull Britannia: (trains) the garrison's timetable at Kingswear station, in two languages. Every train on the
+  // branch is the 10.15 (src/gull/game/trains.ts), and every one of them is on time, provisionally.
+  {
+    id: 'timetable-kingswear',
+    voice: 'garrison',
+    style: 'order',
+    w: 1.3,
+    h: 1.0,
+    ppm: 260,
+    lines: [
+      { text: 'РАСПИСАНИЕ', size: 1.25, font: 'sans' },
+      { text: 'KINGSWEAR · TRAINS', size: 0.95, font: 'serif' },
+      { text: '10.15  Paignton      ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: '10.15  Newton Abbot  ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: '10.15  Paddington    ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: 'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО', size: 0.62, font: 'sans' },
+      { text: 'For the Commandant: Movements Section', size: 0.55, font: 'serif', bold: false },
+    ],
+  },
   order(
     'order-antigull',
     'ВНИМАНИЕ',

@@ -56,9 +56,12 @@ export type MoverSolid = ScenerySolid & { mover: Mover };
 
 /** Something said by a driver in a step, for the mission to pass on (a horn: Mission's 'car_horn' sound). */
 export interface MoverEvent {
-  type: 'horn';
+  type: 'horn' | 'line';
   at: V3;
   mover: string;
+  /** handoff: (trains) A sound other than the car's horn ('train_horn', 'rail_joints'), and a radio line by its id. */
+  sound?: string;
+  line?: string;
 }
 
 /** What a driver may know of the world in a step. */

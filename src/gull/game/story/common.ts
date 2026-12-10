@@ -17,6 +17,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.hit_thrice', when: 'The third hit on one guard.', lines: [say('mother', 'Once is tradecraft. Three times is a hobby. They know it’s you.', 'urgent')] },
   { id: 'common.tumble', when: 'The first tumble in a file.', lines: [say('mother', 'Steady. Brake with {back} before you touch down, or hold {land} and let the wings do the work.')] },
   { id: 'common.out_of_bounds', when: 'Leaving the operational area.', lines: [say('mother', 'That’s outside the operational area, Scrumpy. Come back to the harbour.')] },
+  // handoff: (trains) said by src/gull/game/trains.ts, once a file. Every train on the branch is the 10.15.
+  { id: 'trains.ten_fifteen', when: 'Near Kingswear’s platform while a train stands there, once a file.', lines: [say('mother', 'It is the 10.15. It has been the 10.15 for some time.')] },
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */

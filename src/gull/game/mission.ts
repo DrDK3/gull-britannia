@@ -765,7 +765,11 @@ export abstract class Mission implements GullHost, GuardHost {
     const g = this.gull;
     const mv = this.world.movers;
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water } });
-    for (const ev of mv.events) if (ev.type === 'horn') this.sfx('car_horn', ev.at);
+    // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
+    for (const ev of mv.events) {
+      if (ev.type === 'horn') this.sfx(ev.sound ?? 'car_horn', ev.at);
+      else if (ev.type === 'line' && ev.line) this.sayLine(ev.line);
+    }
   }
 
   /**

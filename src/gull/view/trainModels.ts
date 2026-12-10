@@ -1,0 +1,247 @@
+/**
+ * Round "trains": British Rail's stock on the Kingswear branch in June 1967 (docs/1967/kingswear-trains.md), built as
+ * the street's vehicles are (src/render/period/geom.ts Kit), generic to each type: a three-car suburban unit's cars in
+ * multiple-unit green with small yellow warning panels, a diesel-hydraulic of the Western Region's kind in maroon,
+ * Mark 1 coaches in maroon and in blue and grey, a full brake (the parcels van) in maroon. No maker's plate, no number
+ * that names a real engine, no double arrow (CLAUDE.md rule 3): plain lining and a headcode of blank blocks.
+ *
+ * Frame (as every vehicle): x across, y up from the rail top, z along with the nose (cab, or the end that leads into
+ * Kingswear) at −z, centred on the vehicle's middle. Sizes: each class's published figures as generally quoted (E).
+ *
+ * Every window is a "paint" part (`aPaint` 1): the trains' material (trainsView.ts) shows it as dark glass by day and
+ * lit from inside after dark.
+ */
+import * as THREE from 'three';
+import { Kit, mergeParts, polyShape } from '../../render/period/geom';
+import type { StockKind } from '../game/trains';
+import { STOCK } from '../game/trains';
+
+/** Liveries (sRGB hex, E: as period colour photographs read). */
+export const LIVERY = {
+  muGreen: 0x2d5a3b,
+  maroon: 0x5e1f24,
+  railBlue: 0x24425f,
+  pearlGrey: 0xc4c4bc,
+  warningYellow: 0xe5c22e,
+  roof: 0x5a5c5c,
+  under: 0x1e1e1e,
+  bogie: 0x262626,
+  lining: 0xc8a650,
+  black: 0x161616,
+  buffer: 0x8a8d90,
+  white: 0xece8de,
+  red: 0xb01f1a,
+} as const;
+
+const W = 2.82;
+/** The body's side outline as a closed shape [z from the nose, y]: square ends, the roof's curve at the sides. */
+function bodyOutline(L: number, cabNose: boolean): [number, number][] {
+  const z0 = 0.38;
+  const z1 = L - 0.38;
+  if (cabNose) {
+    // A unit's cab end: the front raked back a little at the top, its roof dome curving down to the windscreen.
+    return [[z0, 1.0], [z0 - 0.02, 2.2], [z0 + 0.06, 3.2], [z0 + 0.3, 3.62], [z0 + 0.8, 3.8], [z1 - 0.5, 3.8], [z1 - 0.2, 3.68], [z1, 3.45], [z1, 1.0]];
+  }
+  return [[z0, 1.0], [z0, 3.45], [z0 + 0.2, 3.68], [z0 + 0.5, 3.8], [z1 - 0.5, 3.8], [z1 - 0.2, 3.68], [z1, 3.45], [z1, 1.0]];
+}
+
+/** Two bogies with their wheels (black), at ±half from the middle. */
+function bogies(k: Kit, half: number, wheelbase = 2.6, r = 0.46): void {
+  for (const c of [-half, half]) {
+    const zc = k.L / 2 + c;
+    k.box('black', 2.3, 0.5, wheelbase + 0.9, 0, 0.62, zc, LIVERY.bogie);
+    for (const a of [-wheelbase / 2, wheelbase / 2]) for (const x of [-0.72, 0.72]) k.cyl('tyre', r, r, 0.14, 'x', x, r, zc + a, 12);
+  }
+}
+
+/** A row of windows both sides between z0 and z1 (from the nose), `n` of them, each `w` long, from y0 to y1. */
+function windows(k: Kit, z0: number, z1: number, n: number, w: number, y0 = 1.95, y1 = 2.8): void {
+  const step = (z1 - z0) / n;
+  for (let i = 0; i < n; i++) k.pair('body', 0.03, y1 - y0, w, W / 2 + 0.004, (y0 + y1) / 2, z0 + step * (i + 0.5));
+}
+
+/** Door edges both sides at each z (thin dark lines), for slam doors. */
+function doors(k: Kit, zs: readonly number[], y0 = 1.05, y1 = 3.3): void {
+  if (k.far) return;
+  for (const z of zs) for (const dz of [-0.36, 0.36]) k.pair('trim', 0.02, y1 - y0, 0.03, W / 2 + 0.006, (y0 + y1) / 2, z + dz);
+}
+
+/** Buffers and a coupling at an end (z from the nose). */
+function buffers(k: Kit, z: number, out: 1 | -1): void {
+  for (const x of [-0.87, 0.87]) k.cyl('chrome', 0.18, 0.18, 0.4, 'z', x, 1.05, z - out * 0.2, 10, LIVERY.buffer);
+  k.box('black', 0.3, 0.3, 0.4, 0, 0.95, z - out * 0.2);
+}
+
+/** A gangway at an end: the dark bellows. */
+function gangway(k: Kit, z: number, out: 1 | -1): void {
+  k.box('black', 0.95, 2.1, 0.3, 0, 2.15, z - out * 0.15);
+}
+
+/** The roof (a grey crown) and the underframe (black) between the ends. */
+function roofAndFrame(k: Kit, z0: number, z1: number): void {
+  k.box('body', W - 0.5, 0.06, z1 - z0, 0, 3.81, (z0 + z1) / 2, LIVERY.roof);
+  k.box('black', 2.3, 0.45, z1 - z0 - 3, 0, 0.78, (z0 + z1) / 2, LIVERY.under);
+}
+
+/** A unit's driving motor car: its cab at the nose, a gangwayless inner end, compartment doors down each side. */
+function dmuMotor(k: Kit): void {
+  const L = k.L;
+  k.profile('body', polyShape(bodyOutline(L, true)), W, 0.04, 0, LIVERY.muGreen);
+  roofAndFrame(k, 0.6, L - 0.4);
+  // The cab front: two windscreens, a headcode box between them over a small yellow panel, marker lamps.
+  const zf = 0.36;
+  for (const x of [-0.62, 0.62]) k.box('body', 0.95, 0.6, 0.04, x, 2.6, zf);
+  k.box('amber', 1.7, 0.75, 0.03, 0, 1.55, zf - 0.01, LIVERY.warningYellow);
+  k.box('black', 0.5, 0.28, 0.04, 0, 3.15, zf - 0.01, LIVERY.black);
+  if (!k.far) for (const x of [-0.1, 0.1]) k.box('white', 0.12, 0.16, 0.02, x, 3.15, zf - 0.035, LIVERY.white);
+  for (const x of [-0.95, 0.95]) k.cyl('light', 0.08, 0.08, 0.04, 'z', x, 1.35, zf - 0.02, 8);
+  // The destination blind above the driver's window (black, its words a cream bar).
+  k.box('black', 0.7, 0.18, 0.04, -0.62, 3.1, zf - 0.01, LIVERY.black);
+  if (!k.far) k.box('cream', 0.5, 0.06, 0.02, -0.62, 3.1, zf - 0.035);
+  // The cab's side windows and doors; the saloon's windows and doors to each bay.
+  windows(k, 0.7, 2.2, 1, 0.8, 2.05, 2.8);
+  windows(k, 3.0, L - 0.8, 8, 1.5);
+  doors(k, [2.4, ...Array.from({ length: 8 }, (_, i) => 3.0 + ((L - 3.8) / 8) * (i + 0.5) + ((L - 3.8) / 16))]);
+  // A lining band at the waist (cream), as the period's units had.
+  k.pair('cream', 0.01, 0.04, L - 1.2, W / 2 + 0.005, 1.75, L / 2 + 0.2, LIVERY.lining);
+  bogies(k, STOCK['dmu-motor'].half);
+  // Under the floor: the engine and its radiator (black boxes).
+  k.box('black', 1.8, 0.55, 3.2, 0, 0.75, L / 2 - 1.5, LIVERY.under);
+  buffers(k, 0.38, 1);
+  buffers(k, L - 0.38, -1);
+}
+
+/** The unit's trailer: doors to every bay, a gangwayless end each side. */
+function dmuTrailer(k: Kit): void {
+  const L = k.L;
+  k.profile('body', polyShape(bodyOutline(L, false)), W, 0.04, 0, LIVERY.muGreen);
+  roofAndFrame(k, 0.6, L - 0.6);
+  windows(k, 0.9, L - 0.9, 10, 1.3);
+  doors(k, Array.from({ length: 11 }, (_, i) => 0.9 + ((L - 1.8) / 10) * i));
+  k.pair('cream', 0.01, 0.04, L - 1.2, W / 2 + 0.005, 1.75, L / 2, LIVERY.lining);
+  bogies(k, STOCK['dmu-trailer'].half);
+  buffers(k, 0.38, 1);
+  buffers(k, L - 0.38, -1);
+}
+
+/** A diesel-hydraulic of the Western Region's kind (generic): a cab at each end with a four-figure headcode panel, louvres along the side. */
+function loco(k: Kit): void {
+  const L = k.L;
+  const z0 = 0.4;
+  const z1 = L - 0.4;
+  // The body with its noses raked at the cab windows (the profile both ends).
+  const outline: [number, number][] = [[z0, 1.1], [z0, 2.2], [z0 + 0.5, 3.15], [z0 + 1.0, 3.75], [z0 + 1.6, 3.9], [z1 - 1.6, 3.9], [z1 - 1.0, 3.75], [z1 - 0.5, 3.15], [z1, 2.2], [z1, 1.1]];
+  k.profile('body', polyShape(outline), 2.78, 0.06, 0, LIVERY.maroon);
+  k.box('body', 2.2, 0.06, L - 3.6, 0, 3.91, L / 2, LIVERY.roof);
+  for (const [zn, dir] of [[z0, 1], [z1, -1]] as const) {
+    // Windscreens on the rake, the headcode panel below them, the small yellow panel under that.
+    for (const x of [-0.6, 0.6]) {
+      const g = new THREE.BoxGeometry(0.95, 0.62, 0.04).rotateX(dir * 0.65).translate(x, 2.75, k.z(zn + dir * 0.32));
+      k.add('body', g);
+    }
+    k.box('black', 0.9, 0.24, 0.04, 0, 2.05, zn - dir * 0.01, LIVERY.black);
+    if (!k.far) for (const x of [-0.3, -0.1, 0.1, 0.3]) k.box('white', 0.13, 0.15, 0.02, x, 2.05, zn - dir * 0.035, LIVERY.white);
+    k.box('amber', 1.6, 0.55, 0.03, 0, 1.5, zn - dir * 0.01, LIVERY.warningYellow);
+    for (const x of [-0.95, 0.95]) k.cyl('light', 0.08, 0.08, 0.04, 'z', x, 1.35, zn - dir * 0.02, 8);
+    buffers(k, zn, dir);
+    // The cab's side window and door.
+    k.pair('body', 0.03, 0.55, 0.7, 2.78 / 2 + 0.004, 2.75, zn + dir * 1.5);
+  }
+  // Louvres and grilles down the engine room's sides, and a lining band.
+  if (!k.far) for (let i = 0; i < 6; i++) k.pair('black', 0.02, 0.5, 1.4, 2.78 / 2 + 0.006, 2.95, 3.6 + i * 2.0, LIVERY.black);
+  k.pair('cream', 0.01, 0.05, L - 3, 2.78 / 2 + 0.006, 1.6, L / 2, LIVERY.lining);
+  k.box('black', 2.3, 0.5, L - 3, 0, 0.85, L / 2, LIVERY.under);
+  bogies(k, STOCK.loco.half, 2.9, 0.5);
+}
+
+/** A Mark 1 coach: maroon with lining, or blue with a grey window band; slam doors at the ends and down the side. */
+function coach(k: Kit, blueGrey: boolean): void {
+  const L = k.L;
+  const body = blueGrey ? LIVERY.railBlue : LIVERY.maroon;
+  k.profile('body', polyShape(bodyOutline(L, false)), W, 0.04, 0, body);
+  roofAndFrame(k, 0.6, L - 0.6);
+  if (blueGrey) k.pair('body', 0.01, 1.05, L - 0.9, W / 2 + 0.003, 2.37, L / 2, LIVERY.pearlGrey);
+  else {
+    k.pair('cream', 0.01, 0.03, L - 1.0, W / 2 + 0.004, 1.85, L / 2, LIVERY.lining);
+    k.pair('cream', 0.01, 0.03, L - 1.0, W / 2 + 0.004, 2.95, L / 2, LIVERY.lining);
+  }
+  windows(k, 1.6, L - 1.6, 8, 1.55);
+  doors(k, [1.05, L - 1.05, L / 2]);
+  // The door droplights at the ends.
+  for (const z of [1.05, L - 1.05]) k.pair('body', 0.03, 0.55, 0.5, W / 2 + 0.004, 2.45, z);
+  gangway(k, 0.38, 1);
+  gangway(k, L - 0.38, -1);
+  bogies(k, STOCK['coach-maroon'].half);
+  buffers(k, 0.38, 1);
+  buffers(k, L - 0.38, -1);
+}
+
+/** A full brake (the parcels van): maroon, the guard's windows, three pairs of luggage doors each side, a tail lamp at its far end. */
+function van(k: Kit): void {
+  const L = k.L;
+  k.profile('body', polyShape(bodyOutline(L, false)), W, 0.04, 0, LIVERY.maroon);
+  roofAndFrame(k, 0.6, L - 0.6);
+  k.pair('cream', 0.01, 0.03, L - 1.0, W / 2 + 0.004, 1.85, L / 2, LIVERY.lining);
+  for (const z of [4.2, L / 2, L - 4.2]) {
+    k.pair('trim', 0.02, 2.2, 0.03, W / 2 + 0.006, 2.15, z - 0.85);
+    k.pair('trim', 0.02, 2.2, 0.03, W / 2 + 0.006, 2.15, z + 0.85);
+    k.pair('trim', 0.02, 2.2, 0.02, W / 2 + 0.006, 2.15, z);
+  }
+  windows(k, 1.0, 2.6, 2, 0.6);
+  windows(k, L - 2.6, L - 1.0, 2, 0.6);
+  gangway(k, 0.38, 1);
+  gangway(k, L - 0.38, -1);
+  bogies(k, STOCK.van.half);
+  buffers(k, 0.38, 1);
+  buffers(k, L - 0.38, -1);
+  // The tail lamp on the far end's buffer beam.
+  k.cyl('tail', 0.13, 0.13, 0.25, 'z', 0, 1.25, L - 0.2, 10, LIVERY.red);
+}
+
+const BUILD: Record<StockKind, (k: Kit) => void> = {
+  'dmu-motor': dmuMotor,
+  'dmu-trailer': dmuTrailer,
+  loco,
+  'coach-maroon': (k) => coach(k, false),
+  'coach-bg': (k) => coach(k, true),
+  van,
+};
+
+const cache = new Map<StockKind, THREE.BufferGeometry>();
+
+/** A kind's model, merged into one geometry (vertex colours; `aPaint` 1 on the windows). */
+export function stockGeometry(kind: StockKind): THREE.BufferGeometry {
+  let g = cache.get(kind);
+  if (!g) {
+    const k = new Kit(STOCK[kind].len, W);
+    BUILD[kind](k);
+    g = mergeParts(k.parts, false);
+    cache.set(kind, g);
+  }
+  return g;
+}
+
+/** The crossing gate (white, a red disc on its middle), hinged at its post, along −z from it: as the game's gate shape. */
+export function gateGeometry(len: number): THREE.BufferGeometry {
+  const k = new Kit(len, 0.2);
+  // Kit's frame runs nose (tip, −z) to tail (hinge, +z) about its middle: shift so the hinge is at z = 0.
+  k.box('white', 0.12, 0.12, len, 0, 1.25, len / 2, LIVERY.white);
+  k.box('white', 0.12, 0.12, len, 0, 0.25, len / 2, LIVERY.white);
+  for (let i = 0; i <= 6; i++) k.box('white', 0.1, 1.0, 0.08, 0, 0.75, (len / 6) * i, LIVERY.white);
+  k.strut('white', 0.1, 0.3, len - 0.1, 1.2, 0.08, 0.06, 0, LIVERY.white);
+  k.cyl('body', 0.38, 0.38, 0.03, 'x', 0.07, 0.8, len / 2, 16, LIVERY.red);
+  k.cyl('body', 0.38, 0.38, 0.03, 'x', -0.07, 0.8, len / 2, 16, LIVERY.red);
+  k.cyl('black', 0.13, 0.13, 1.6, 'y', 0, 0.8, len, 10, LIVERY.black);
+  const g = mergeParts(k.parts, false);
+  g.translate(0, 0, -len / 2);
+  return g;
+}
+
+/** A signal arm (lower quadrant): red with a white stripe near its end, pivoted at x = 0, pointing +x, 1.3 m long. */
+export function armGeometry(): THREE.BufferGeometry {
+  const k = new Kit(0.1, 1.4);
+  k.box('body', 1.3, 0.26, 0.04, 0.75, 0, 0.05, LIVERY.red);
+  k.box('body', 0.18, 0.27, 0.045, 1.15, 0, 0.05, LIVERY.white);
+  const g = mergeParts(k.parts, false);
+  return g;
+}
