@@ -102,6 +102,100 @@ export function roofOver(kit: Kit, F: Front, u0: number, u1: number, v0: number,
   }
 }
 
+/**
+ * A roof over a four-cornered plan (e, n) [front-left, front-right, back-right, back-left], its ridge running from the
+ * front to the back, `rise` above the eaves at y; the eaves stand `over` beyond the walls. Each end is hipped, gabled
+ * or half-hipped (`RoofEnd`, the hip measured along the ridge). The slopes are drawn on both sides; a gable's wall is
+ * filled in `wall`, and the eaves' underside in `soffit`.
+ */
+export function quadRoof(kit: Kit, plan: readonly (readonly [number, number])[], y: number, rise: number, over: number, front: RoofEnd, back: RoofEnd, hex: number, wall?: number, soffit?: number): void {
+  // The eaves line: each wall moved out by `over`, the corners where the moved walls meet.
+  const P = plan.map((p) => new THREE.Vector2(p[0], p[1]));
+  const n = P.length;
+  const lines = P.map((p, i) => {
+    const q = P[(i + 1) % n]!;
+    const d = q.clone().sub(p).normalize();
+    // Outward: the plan runs front-left, front-right, back-right, back-left, which is clockwise seen from above
+    // when the front is south; take the side away from the centre.
+    const c = P.reduce((s, v) => s.add(v), new THREE.Vector2()).multiplyScalar(1 / n);
+    let o = new THREE.Vector2(d.y, -d.x);
+    if (o.dot(p.clone().sub(c)) < 0) o = o.negate();
+    return { p: p.clone().add(o.multiplyScalar(over)), d };
+  });
+  const Q = lines.map((l, i) => {
+    const m = lines[(i + n - 1) % n]!;
+    const den = m.d.x * l.d.y - m.d.y * l.d.x;
+    if (Math.abs(den) < 1e-6) return l.p.clone();
+    const t = ((l.p.x - m.p.x) * l.d.y - (l.p.y - m.p.y) * l.d.x) / den;
+    return m.p.clone().add(m.d.clone().multiplyScalar(t));
+  });
+  const ye = y - over * (rise / Math.max(1, P[0]!.distanceTo(P[1]!) / 2));
+  const ry = y + rise;
+  const at = (v: THREE.Vector2, h: number): V3 => [v.x, h, -v.y];
+  const [FL, FR, BR, BL] = Q as [THREE.Vector2, THREE.Vector2, THREE.Vector2, THREE.Vector2];
+  const fm = FL.clone().add(FR).multiplyScalar(0.5);
+  const bm = BL.clone().add(BR).multiplyScalar(0.5);
+  const axis = bm.clone().sub(fm);
+  const len = axis.length();
+  axis.normalize();
+  const end = (A: THREE.Vector2, B: THREE.Vector2, mid: THREE.Vector2, dir: number, e: RoofEnd) => {
+    const f = Math.max(0, Math.min(1, e.f));
+    const hip = f >= 1 ? 0 : Math.min(len / 2, e.hip + over) * (1 - f);
+    const gy = ye + f * (ry - ye);
+    const pa = A.clone().lerp(mid, f);
+    const pb = B.clone().lerp(mid, f);
+    return { A: at(A, ye), B: at(B, ye), PA: at(pa, gy), PB: at(pb, gy), R: at(mid.clone().add(axis.clone().multiplyScalar(dir * hip)), ry), f };
+  };
+  const E0 = end(FL, FR, fm, 1, front);
+  const E1 = end(BL, BR, bm, -1, back);
+  const polys: V3[][] = [
+    [E0.A, E1.A, E1.PA, E1.R, E0.R, E0.PA],
+    [E0.B, E0.PB, E0.R, E1.R, E1.PB, E1.B],
+    [E0.PA, E0.R, E0.PB],
+    [E1.PA, E1.R, E1.PB],
+  ];
+  const tris = (list: V3[][], both: boolean) => {
+    const pos: number[] = [];
+    for (const poly of list)
+      for (let i = 1; i + 1 < poly.length; i++) {
+        const a = poly[0]!;
+        const b = poly[i]!;
+        const c = poly[i + 1]!;
+        if (new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).cross(new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2])).lengthSq() < 1e-8) continue;
+        pos.push(...a, ...b, ...c);
+        if (both) pos.push(...a, ...c, ...b);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    return g;
+  };
+  kit.add(tris(polys, true), new THREE.Matrix4(), hex);
+  // Gable walls (in from the eaves by `over`, on the wall's own line) under a gabled or half-hipped end.
+  if (wall !== undefined) {
+    const walls: V3[][] = [];
+    const gable = (E: typeof E0, a: readonly [number, number], b: readonly [number, number]) => {
+      if (E.f <= 0) return;
+      const A = new THREE.Vector2(a[0], a[1]);
+      const B = new THREE.Vector2(b[0], b[1]);
+      const m = A.clone().add(B).multiplyScalar(0.5);
+      const gy = E.PA[1];
+      walls.push([at(A, y), at(B, y), at(B.clone().lerp(m, E.f), gy), at(A.clone().lerp(m, E.f), gy)]);
+    };
+    gable(E0, plan[0]!, plan[1]!);
+    gable(E1, plan[3]!, plan[2]!);
+    if (walls.length) kit.add(tris(walls, true), new THREE.Matrix4(), wall);
+  }
+  // The soffit: the eaves' underside between the walls and the eaves line, flat at the eaves.
+  if (soffit !== undefined) {
+    const s: V3[][] = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      s.push([at(P[i]!, y - 0.02), at(P[j]!, y - 0.02), at(Q[j]!, ye - 0.02), at(Q[i]!, ye - 0.02)]);
+    }
+    kit.add(tris(s, true), new THREE.Matrix4(), soffit);
+  }
+}
+
 /** The footprint's corners in a front's frame, and its depth behind the front (from the back corners' mean). */
 function frame(ring: [number, number][], F: Front): { uv: [number, number][]; depth: number } {
   const uv = ring.map(([e, n]) => F.uv(e, n));
@@ -163,14 +257,9 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   const [a, b] = facingDir(ring, 180, 50);
   const F = new Front(a, b);
   const L = F.length;
-  // The footprint is a little out of square (its east side 2.5 m longer than its west): the house is drawn to the
-  // shallower depth, with the rest as a one-storey outshut on Church Close (E).
-  const { uv } = frame(ring, F);
-  const D = Math.min(...uv.filter(([, v]) => v < -1.5).map(([, v]) => -v));
-  const main = ring.map(([e, n]) => {
-    const [u, v] = F.uv(e, n);
-    return F.en(u, Math.max(v, -D));
-  });
+  // The footprint is out of square (its side walls lean 20° off the front's square, and the east side is 2.5 m longer
+  // than the west): the walls follow it, and the roof is fitted to its four corners.
+  const { depth: D } = frame(ring, F);
   const gFront = ground(...F.en(L / 2, 1.5));
   const gBack = ground(...F.en(L / 2, -D - 1.5));
   const floor = Math.max(site.b, gFront);
@@ -183,11 +272,8 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   const ridge = eaves + rise;
 
   // The body: the ground floor stepped back under the jetty; the upper storeys on the footprint.
-  kit.add(prismOf(stepBack(main, F, J), low, y1), new THREE.Matrix4(), C.render);
-  kit.add(prismOf(main, y1, eaves), new THREE.Matrix4(), C.render);
-  // The outshut: the rest of the footprint, one storey under a flat lead roof.
-  kit.add(prismOf(stepBack(ring, F, D - 0.5), low, floor + 2.6), new THREE.Matrix4(), C.renderShade);
-  kit.add(prismOf(stepBack(ring, F, D - 0.5), floor + 2.6, floor + 2.75), new THREE.Matrix4(), C.slateDark);
+  kit.add(prismOf(stepBack(ring, F, J), low, y1), new THREE.Matrix4(), C.render);
+  kit.add(prismOf(ring, y1, eaves), new THREE.Matrix4(), C.render);
 
   // ---- Smith Street (south): the jetty on stone corbels at the side walls and a moulded bressummer, an oak door
   // under a low Tudor arch, a casement; above, the jettied storeys' windows (C20) and the name.
@@ -214,21 +300,19 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
 
   // ---- The roof: hipped at Smith Street, half-hipped at Church Close, on deep eaves with a plastered soffit.
   const over = 0.55;
-  const slope = rise / (L / 2);
-  // Along the long axis on the east wall: u runs back from Smith Street to Church Close, v out to the east (the right
-  // of a→b), so the roof spans v in [-L, 0] and the eastern party wall is at v = 0.
-  const N = new Front(F.en(L, 0), F.en(L, -D));
-  roofOver(kit, N, -over, D + over, -L - over, over, eaves - over * slope, rise + over * slope, { hip: L / 2 + over, f: 0 }, { hip: 1.2, f: 0.55 }, C.slate, C.render);
-  // The soffit under the deep eaves, and the eaves' fascia.
-  N.box(kit, D / 2, eaves - 0.12, -L - over / 2 + 0.02, D + over * 2, 0.06, over, C.soffit);
-  N.box(kit, D / 2, eaves - 0.12, over / 2 - 0.02, D + over * 2, 0.06, over, C.soffit);
-  // Stacks in the eastern party wall (the right of Smith Street's front as seen from the street is the east).
-  for (const f of [0.3, 0.62]) stack(kit, N, D * f, -0.35, eaves - 1, ridge + 0.9, C.render, 1.0, 0.7);
+  const [ea, eb] = facingDir(ring, 90, 60); // the east wall, south to north
+  const [na, nb] = facingDir(ring, 0, 60); // Church Close's wall, east to west
+  // Front left/right as seen from Smith Street: the south-west (a) and south-east (b) corners; back: north-east (na),
+  // north-west (nb).
+  quadRoof(kit, [a, b, na, nb], eaves, rise, over, { hip: L / 2, f: 0 }, { hip: 1.2, f: 0.55 }, C.slate, C.render, C.soffit);
+  // Stacks in the eastern party wall.
+  const E = new Front(ea, eb);
+  for (const f of [0.3, 0.62]) stack(kit, E, E.length * f, -0.35, eaves - 1, ridge + 0.9, C.render, 1.0, 0.7);
 
   // ---- Church Close (north): a canted bay through the first and second floors with twelve-pane sashes, a casement
   // under a pyramid head in the half-hipped gable above; the ground floor plain with a door.
-  const K = new Front(F.en(L, -D), F.en(0, -D)); // the north wall, facing north (outward to the right of a→b)
-  const ku = L / 2;
+  const K = new Front(na, nb); // the north wall, facing north (outward to the right of a→b)
+  const ku = K.length / 2;
   const bw = 2.0;
   const bd = 0.6;
   K.box(kit, ku, y1 - 0.25, bd / 2, bw, eaves - y1 + 0.1, bd, C.render);
@@ -246,9 +330,9 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   roofOver(kit, K, ku - 0.6, ku + 0.6, -0.3, 0.35, eaves + 1.12, 0.55, { hip: 0.6, f: 0 }, { hip: 0.6, f: 0 }, C.slate);
   // The ground floor on Church Close: a door and a small casement (E).
   const gBackFloor = Math.max(gBack, low + 0.4);
-  K.box(kit, L * 0.3, gBackFloor, 0.03, 0.9, 2.0, 0.06, C.door);
-  windowOn(kit, K, L * 0.72, gBackFloor + 1.0, 0, 0.9, 1.0, 2, 2);
-  boardOn(kit, signs, K, L / 2, y1 - 0.62, 0.02, 'SEVEN STARS', Math.min(3.0, L - 1.0), 0.36, '#f0e2b0', '#1e1f1d');
+  K.box(kit, K.length * 0.25, gBackFloor, 0.03, 0.9, 2.0, 0.06, C.door);
+  windowOn(kit, K, K.length * 0.77, gBackFloor + 1.0, 0, 0.9, 1.0, 2, 2);
+  boardOn(kit, signs, K, K.length / 2, y1 - 0.62, 0.02, 'SEVEN STARS', Math.min(3.0, L - 1.0), 0.36, '#f0e2b0', '#1e1f1d');
 
   // ---- The west side, on the lane: small 20th-century windows on each floor (E).
   const [wa, wb] = facingDir(ring, 270, 60);
@@ -365,9 +449,9 @@ export function buildCherub(kit: Kit, site: OldTownSite, ground: (e: number, n: 
   for (const f of [0.3, 0.68]) windowOn(kit, H, HL * f, y2 + 0.7, 0.02, 1.15, 0.95, 4, 2, C.oak);
 
   // ---- The roof: low-pitched, its ridge along Higher Street, hipped to the north and abutting the neighbour south.
-  const over = 0.35;
-  const slope = rise / (D / 2);
-  roofOver(kit, F, -over, L + 0.05, -D - over, over, eaves - over * slope, rise + over * slope, { hip: D / 2 + over, f: 0 }, { hip: 0, f: 1 }, C.slate, C.rubble);
+  // The plan from the Hornhill end: north-east, north-west, south-west, south-east.
+  const [sa, sb] = facingDir(ring, 180, 50);
+  quadRoof(kit, [ha, hb, sa, sb], eaves, rise, 0.35, { hip: D / 2, f: 0 }, { hip: 0, f: 1 }, C.slate, C.rubble, C.oak);
   // The stone stack with its red brick shaft, on the southern party wall towards the back (E).
   stack(kit, F, L - 0.4, -D + 1.3, eaves - 1.2, ridge + 1.0, C.brick, 0.8, 1.1);
   return { eaves, ridge };
