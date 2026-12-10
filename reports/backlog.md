@@ -2,6 +2,36 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner's list of 10 December 2026
+
+The owner's words, in full. This list governs the work until it is done.
+
+> Kingswear is still very inaccurate - I really need attention to getting Kingswear and the station correct for 1967 - I also need train movement for a provincial station.
+>
+> I need to see occassional Russian tanks patrolling the streets. I also need to see the station and submarine to be well defended.
+>
+> People are walking in mid-air at times. Churches need greater detail. Moving traffic, walkers and ferries under way should be solid.
+>
+> people should act in random (real) ways to a gull approaching them, from running away, to trying to kick them, throwing things at them, feeding them, or waving their arms to frighten them.
+>
+> Decisions for me: Moorings, boats should change with the stream. I want banners to be clearly Russian. Any Flag should be Russian with a Union Jack in the top left quadrant. The gull should should replicate real flight chracteristics and physics of a Herring Gull.
+
+No more than two agents work at once (three for a short while on 10 December, because Kingswear came first). The order below is the order of work.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-1 | "Kingswear is still very inaccurate … correct for 1967" | L | **Started 10 December** (agent kingswear2, branch `agent/kingswear2`). It audits first (`docs/1967/kingswear-audit.md`: what the maps and photographs of the 1960s show against what is drawn, building by building and track by track), then rebuilds; the lead bakes. It leaves the track plan as data for O-2 and says where a garrison could stand for O-6. The owner did not say what looks wrong: the audit's questions go to the owner as they come up. |
+| O-2 | "train movement for a provincial station" | M | Waits for O-1's track plan and O-4's movers. A branch terminus of June 1967: a diesel multiple unit in and out to a timetable, a shunt in the yard, signals that answer; solid, heard, and stopped at the buffers. |
+| O-3 | "Any Flag should be Russian with a Union Jack in the top left quadrant"; "banners to be clearly Russian" | S | **Done by the lead, 10 December** (`lead/flags`). Taken to mean the flag of 1967, not today's tricolour: red, the Union Flag in the upper hoist quarter (made properly, the saltire counterchanged), a gold star over a gold hammer and sickle in the fly; the garrison's own craft wear a white ensign with a blue band along the foot, the same canton, a red star and a red hammer and sickle (`src/render/occupationEnsigns.ts`). Every flag follows: the town's staffs and wall staffs, ferries, river boats and small craft, File 2's two staffs, File 5's steamer, File 6's office, the Yacht Club's ensign (its arrow kept, a hammer and sickle where the crown was) and burgee. Banners: the town's five lead with their Russian line and carry the hammer and sickle; File 2's route banners carry a star, the hammer and sickle and a slogan (GLORY TO LABOUR; PEACE, LABOUR, TEA). The garrison's teal and lozenge stay on its paperwork and caps, and leave its flags. `tests/gull/ensigns.test.ts` holds it. If the owner meant today's white, blue and red, it is one function to change. |
+| O-4 | "Moving traffic, walkers and ferries under way should be solid"; "Moorings, boats should change with the stream" | L | Next free slot (agent movers). Things that move become part of the game's own state (deterministic, in `src/gull/game/`), so that what the gull meets is where it is drawn: road traffic, the ferries and river boats under way, and moored boats that swing to the stream as the tide turns, their solids with them. This overrules A-14's choices (moving things unsolid; one lie for a whole file). |
+| O-5 | "People are walking in mid-air at times"; walkers solid; "people should act in random (real) ways to a gull approaching them, from running away, to trying to kick them, throwing things at them, feeding them, or waving their arms to frighten them" | L | After O-4 (agent people). Feet on the ground that is drawn under them, on steps, slips and stepped streets; walkers solid; and each person answers a gull that comes close in one of several ways, chosen by a seeded draw and by who they are. Family-friendly: nobody is hurt, the gull least of all. Feeding is worth something to the player. |
+| O-6 | "occassional Russian tanks patrolling the streets"; "the station and submarine to be well defended" | L | After O-4 (agent garrison). A tank now and then on the roads wide enough to take one, slow, solid, loud, and never firing; a guard, a barrier, wire and a searchlight at Kingswear's station, at Dartmouth's station on the Embankment and at S-197's jetty, in the game's manner: bored men with tea, a real obstacle to the player. Taken to mean both stations. |
+| O-7 | "Churches need greater detail" | M | Agent churches: St Saviour's, St Petrox, St Clement's at Townstal, St Thomas's at Kingswear and the chapels: towers, windows with tracery, buttresses, porches, churchyards, clocks and weathervanes, from photographs of each. |
+| O-8 | "The gull should should replicate real flight chracteristics and physics of a Herring Gull" | M | Next free slot (agent flight2). The default becomes a herring gull's own flight: its real speeds, glide and sink, turning, take-off run and landing flare, soaring on a slope and on a wind over roofs, and a bird that tires. The hands-off flight of A-3 stays as an assist in Settings. This settles review T-8. |
+| O-9 | (from 9 December, still open) "boats in the marina are inappropriate" (review T-9) | M | Agent afloat2, after O-4, since both change the moorings: a mixed fleet of 1967, the garrison's craft, fewer and more varied boats, Sandquay as a boatyard. |
+
+Also noted on 10 December: File 6 opens at SEARCHING by design (the town is locked down from its first second, and the alert never falls below it). The review read it as a punishment at the first climb (T-14); the gate should say so.
+
 ## The third fresh-eyes review, 10 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-10-third.md` (agent critic3; 108 pictures in `docs/screenshots/review-3/`, taken
