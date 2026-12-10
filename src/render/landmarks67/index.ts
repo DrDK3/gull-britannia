@@ -5,7 +5,7 @@ import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
-import { innBoard } from './kingswearYard';
+import { innBoard, type StoreyLines } from './kingswearYard';
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 
 /**
@@ -29,6 +29,12 @@ export interface Landmarks67Input {
   ferries?: readonly { name: string; route: [number, number][] }[];
   /** Ground (m ODN) at (e, n). */
   ground: (e: number, n: number) => number;
+  /**
+   * Gull Britannia: (the lead) a building's window rows as the town draws them (src/render/dart.ts): storeys of `storey`
+   * metres counted from `datum`, under `eaves` (m ODN). Absent in the studio and in tests, where a board falls back to
+   * 3 m above the building's base.
+   */
+  storeys?: (b: Landmarks67Input['buildings'][number]) => StoreyLines | undefined;
   /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
   train?: boolean;
 }
@@ -41,7 +47,9 @@ export interface Landmarks67 {
 
 /** Kingswear's inns: a point inside the footprint, the bearing its board faces, its name. */
 export const INNS: readonly [number, number, number, string][] = [
-  [76.1, 56.2, 0, 'SHIP INN'],
+  // Gull Britannia: (the lead) its north-west end, on the lane down to the Square: the only wall of the four that is
+  // open. It was given 0 and the board went on the north-east wall, which is a party wall inside the next house.
+  [76.1, 56.2, 315, 'SHIP INN'],
   [41.0, 50.5, 315, 'STEAM PACKET INN'],
 ];
 
@@ -140,7 +148,13 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   // addresses; both traded under these names long before 1967, docs/1967/kingswear.md §3).
   for (const [e, n, face, text] of INNS) {
     const b = input.buildings.find((x) => insideOrNear(x.r, e, n, 0));
-    if (b && innBoard(kit, signs, ccw(b.r), b.b, face, text)) modelled.push(text.toLowerCase());
+    if (!b) continue;
+    const hidden = (pe: number, pn: number) => input.buildings.some((x) => x !== b && insideOrNear(x.r, pe, pn, 0));
+    const at = innBoard(kit, signs, ccw(b.r), b.b, face, text, { lines: input.storeys?.(b), ground: input.ground, hidden });
+    if (at) {
+      modelled.push(text.toLowerCase());
+      boards.push({ text, e: Math.round(at.e * 10) / 10, n: Math.round(at.n * 10) / 10, h: Math.round(at.y * 10) / 10 });
+    }
   }
 
   // ---- Lettering on buildings drawn elsewhere.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HEAD_F, SILL_F } from '../fabric/streetFit';
 import type { Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
 import { Front } from './front';
@@ -296,21 +297,65 @@ export function waterCrane(kit: Kit, e: number, n: number, y: number, brg: numbe
   POSTS.push({ what: 'water crane', e: +e.toFixed(2), n: +n.toFixed(2), ground: +y.toFixed(2), height: 3.4, radius: 0.3 });
 }
 
-/** A plain board across a wall of a footprint facing about `faceDeg`: the inn's name, painted (no brewery's mark). */
-export function innBoard(kit: Kit, signs: Placed[], ring: readonly (readonly [number, number])[], base: number, faceDeg: number, text: string): boolean {
-  // The longest wall whose outward normal faces within 60° of faceDeg (the ring counter-clockwise).
+/** A building's window rows as the town draws them: storeys of `storey` metres counted from `datum`, under `eaves`. */
+export interface StoreyLines {
+  datum: number;
+  storey: number;
+  eaves: number;
+}
+
+/** A name board's height (m) and its clearance over the ground below it (m). */
+const BOARD = { h: 0.62, clear: 2.2 } as const;
+
+/**
+ * Gull Britannia: (the lead) where a name board goes up a wall whose window rows are `lines`: the foot (m ODN) of a
+ * board `BOARD.h` high in the lowest blank band between two rows of windows (from one row's heads to the next row's
+ * sills, src/render/fabric/facade.ts) that clears the highest ground along the wall by a door's height and lies under
+ * the eaves. Undefined when the wall has no such band. A board at a fixed height lay across the Steam Packet's windows.
+ */
+export function boardFoot(lines: StoreyLines, groundMax: number): number | undefined {
+  for (let k = 0; k < 8; k++) {
+    const lo = lines.datum + (k + HEAD_F) * lines.storey;
+    const hi = Math.min(lines.datum + (k + 1 + SILL_F) * lines.storey, lines.eaves - 0.1);
+    if (hi - lo < BOARD.h + 0.1) continue;
+    if (lo < groundMax + BOARD.clear) continue;
+    return (lo + hi - BOARD.h) / 2;
+  }
+  return undefined;
+}
+
+/**
+ * A plain board across a wall of a footprint facing about `faceDeg`: the inn's name, painted (no brewery's mark).
+ * Drawing only (`kit.thin`). The wall is the longest that faces within 60° of `faceDeg` and is not `hidden` (a point
+ * 1.5 m out from its middle inside another building: a party wall). Returns a point 1.5 m in front of the board and the
+ * board's foot, or undefined when no wall will take it.
+ */
+export function innBoard(
+  kit: Kit,
+  signs: Placed[],
+  ring: readonly (readonly [number, number])[],
+  base: number,
+  faceDeg: number,
+  text: string,
+  at: { lines?: StoreyLines; ground?: (e: number, n: number) => number; hidden?: (e: number, n: number) => boolean } = {},
+): { e: number; n: number; y: number } | undefined {
   let best: Front | undefined;
   for (let i = 0; i < ring.length; i++) {
     const F = new Front(ring[i]!, ring[(i + 1) % ring.length]!);
     if (F.length < 3) continue;
     const az = (Math.atan2(F.oe, F.on) * 180) / Math.PI;
     const off = Math.abs(((az - faceDeg + 540) % 360) - 180);
-    if (off < 60 && (!best || F.length > best.length)) best = F;
+    if (off >= 60 || (best && F.length <= best.length)) continue;
+    if (at.hidden?.(...F.en(F.length / 2, 1.5))) continue;
+    best = F;
   }
-  if (!best) return false;
+  if (!best) return undefined;
   const w = Math.min(best.length - 1.2, 5.5);
-  const y = base + 3.0;
-  best.box(kit, best.length / 2, y - 0.05, 0.02, w + 0.12, 0.62, 0.06, 0x1f2a22);
-  signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg: '#efe6cc', bg: '#1f2a22', edge: true, w, h: 0.5 }, m: best.m(best.length / 2, y + 0.26, 0.06) });
-  return true;
+  let groundMax = -Infinity;
+  if (at.ground) for (let u = 0; u <= best.length; u += 0.5) groundMax = Math.max(groundMax, at.ground(...best.en(u, 0.6)));
+  const y = (at.lines && at.ground ? boardFoot(at.lines, groundMax) : undefined) ?? base + 2.95;
+  best.box(kit.thin, best.length / 2, y, 0.02, w + 0.12, BOARD.h, 0.06, 0x1f2a22);
+  signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg: '#efe6cc', bg: '#1f2a22', edge: true, w, h: BOARD.h - 0.12 }, m: best.m(best.length / 2, y + BOARD.h / 2, 0.06) });
+  const [e, n] = best.en(best.length / 2, 1.5);
+  return { e, n, y };
 }

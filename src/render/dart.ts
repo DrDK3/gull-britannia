@@ -696,6 +696,9 @@ export class DartScene {
     const split = new Set<number>();
     const rows = new Rows(); // Gull Britannia: (facades) storey lines along a row
     const shops = new Shops(); // Gull Britannia: (shopfronts) each shop's trade and front, unlike its neighbours'
+    // Gull Britannia: (the lead) where each whole building's window rows are, for what is hung on its wall afterwards
+    // (an inn's name board, src/render/landmarks67/): storeys of `storey` metres counted from `datum`, under `eaves`.
+    const storeyLines = new Map<number, { datum: number; storey: number; eaves: number }>();
     this.shopsBuilt = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     f.buildings.forEach((bData, idx) => {
@@ -821,6 +824,7 @@ export class DartScene {
         storeyScale = STOREY_M / aligned.storey;
         rows.add(rowEdges, datum, aligned.storey);
       }
+      if (!house) storeyLines.set(idx, { datum, storey: STOREY_M / storeyScale, eaves });
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
       // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
@@ -1150,7 +1154,16 @@ export class DartScene {
     }
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
-      this.fixed.add(buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground: (e, n) => this.groundAt(e, n), train: true }).group);
+      this.fixed.add(
+        buildLandmarks67({
+          buildings: f.buildings,
+          railway: f.railway,
+          ferries: f.ferries,
+          ground: (e, n) => this.groundAt(e, n),
+          storeys: (b) => storeyLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
+          train: true,
+        }).group,
+      );
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
       this.fixed.add(
         buildLayout67({

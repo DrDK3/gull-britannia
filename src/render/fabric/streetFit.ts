@@ -290,8 +290,8 @@ export interface Drawn {
 }
 
 /** Sill and head of the window rows, as fractions of a storey (src/render/dart.ts: sash r.z, r.w). */
-const SILL_F = 0.17;
-const HEAD_F = 0.85;
+export const SILL_F = 0.17;
+export const HEAD_F = 0.85;
 
 /**
  * Along a street face: the lowest sill the renderer draws, less the pavement level there (m), at worst along the

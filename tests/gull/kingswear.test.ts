@@ -6,7 +6,8 @@ import { STATION_LINE } from '../../src/gull/game/m6route';
 import { features1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { buildLandmarks67 } from '../../src/render/landmarks67';
-import { ALOFT, FOOTBRIDGE, POSTS, SIGNAL_BOX, SIGNALS } from '../../src/render/landmarks67/kingswearYard';
+import { HEAD_F, SILL_F } from '../../src/render/fabric/streetFit';
+import { ALOFT, FOOTBRIDGE, POSTS, SIGNAL_BOX, SIGNALS, boardFoot } from '../../src/render/landmarks67/kingswearYard';
 import { KINGSWEAR_ROOFS, SIDINGS, inside } from '../../src/render/layout67/plan';
 import { TrackProfile, WATERHEAD_BRIDGE, trackGround } from '../../src/render/railway';
 import { Railway, pathPoint } from '../../src/sim/env/railway';
@@ -99,6 +100,41 @@ describe('Kingswear in 1967', () => {
   it('draws St Thomas’s as itself, and boards on both inns', () => {
     expect(f.buildings.filter((b) => landmarkFor(b.r)?.id === 'st-thomas-kingswear').length).toBe(1);
     expect(lm.stats.modelled).toEqual(expect.arrayContaining(['ship inn', 'steam packet inn']));
+  });
+
+  it('hangs each inn’s board on a wall that can be seen', () => {
+    // The Ship Inn's first board went on its north-east wall, which is a party wall inside the next house.
+    for (const name of ['SHIP INN', 'STEAM PACKET INN']) {
+      const at = lm.stats.boards.find((x) => x.text === name);
+      expect(at, name).toBeDefined();
+      // A point 1.5 m in front of the board stands in the open.
+      expect(f.buildings.some((b) => inside(b.r, at!.e, at!.n)), name).toBe(false);
+    }
+  });
+
+  it('puts a name board in the blank band between two rows of windows', () => {
+    // The Steam Packet's first board lay across its windows: it hung 3 m above the building's lowest corner, and the
+    // house's storeys are counted from its street.
+    for (const datum of [5.2, 7.1, 13.7]) {
+      for (const storey of [2.4, 2.8, 3.1]) {
+        for (const ground of [datum - 2.5, datum - 0.4, datum + 0.3]) {
+          const lines = { datum, storey, eaves: datum + 2.6 * storey };
+          const y = boardFoot(lines, ground);
+          if (y === undefined) continue;
+          expect(y).toBeGreaterThanOrEqual(ground + 2.2);
+          expect(y + 0.62).toBeLessThanOrEqual(lines.eaves - 0.1);
+          for (let k = 0; k < 4; k++) {
+            const sill = datum + (k + SILL_F) * storey;
+            const head = datum + (k + HEAD_F) * storey;
+            expect(y + 0.62 <= sill || y >= head, `datum ${datum} storey ${storey} ground ${ground} row ${k}`).toBe(true);
+          }
+        }
+      }
+    }
+    // A two-storey house on level ground takes it between the ground floor's heads and the first floor's sills.
+    const y = boardFoot({ datum: 5, storey: 2.8, eaves: 11 }, 5);
+    expect(y).toBeGreaterThan(5 + HEAD_F * 2.8);
+    expect(y! + 0.62).toBeLessThan(5 + (1 + SILL_F) * 2.8);
   });
 
   it('roofs the terraces without taking a building out or renumbering one', () => {
