@@ -509,9 +509,10 @@ export class RailwayView {
     // glass under a capping, the outer wall boarded from the ballast to the eaves (it read as tall open panes, and as
     // glass, before), the platform side boarded above head height, the north end closed below the roof by a boarded
     // gable. Boards light stone, framing dark brown (A: the region's colours of the 1960s; no photograph reached).
+    // The sheets are a dark weathered grey: a paler grey took the sky's blue from above and read as glass again.
     // Everything is in the one matt, two-sided material (VMAT.canvas), so the shed is one mesh where it was three.
     const M = VMAT.canvas;
-    const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x8b8a82, lap: 0x6f6e68, ridge: 0x3a403f, cap: 0x5b5a55, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
+    const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x6b665f, lap: 0x56524c, ridge: 0x3a403f, cap: 0x5b5a55, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
     for (let s = SHED.from + 1; s <= SHED.to; s += 4.6) {
       const q = side(s);
       if (q.far < 2) continue;
