@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildCourseField, courseAt, type MaskGrid } from '../../src/render/ground67/mask';
+import { buildCourseField, courseAt, surfaceAt, type MaskGrid } from '../../src/render/ground67/mask';
 import { GROUND_GRID } from '../../src/render/ground67/areas';
-import { courseFieldFromData } from '../../src/render/ground67/source';
+import { courseFieldFromData, groundMaskFromData } from '../../src/render/ground67/source';
 import { COURSE_PANEL, FINE_TO } from '../../src/render/ground67/paint';
 import { ROAD_STYLE, roadWidth } from '../../src/render/roads';
 import { realTownData } from '../fabric/realData';
@@ -87,5 +87,20 @@ describe('the courses in the real towns', () => {
     expect(checked).toBeGreaterThan(20);
     // A few short walls meet a house's corner or another wall within a few metres; nearly all run true.
     expect(bad.length / checked).toBeLessThan(0.1);
+  });
+});
+
+describe('the yards (review T-11; the brief: Sandquay a boatyard, not a car park)', () => {
+  const t = realTownData();
+  const mask = groundMaskFromData({
+    buildings: t.features.buildings.map((b) => b.r),
+    quays: t.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as [number, number]), top: q.top })),
+    roads: [],
+    town: t.town,
+  });
+  it("lay Kingswear's goods yard in cinders, and Sandquay's hard in gravel", () => {
+    expect(surfaceAt(mask, GROUND_GRID, 240, 262)).toBe('loose');
+    expect(surfaceAt(mask, GROUND_GRID, 200, 230)).toBe('loose');
+    expect(surfaceAt(mask, GROUND_GRID, -300, 1130)).toBe('loose');
   });
 });
