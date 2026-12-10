@@ -1,0 +1,51 @@
+/**
+ * Round "movers": the shapes of everything that moves, read from the models as they are drawn (src/gull/view/solidShapes.ts),
+ * for the game's movers (src/gull/game/movers.ts). They are read once, by `tools/movers-shapes.ts`, into
+ * `src/gull/game/moverShapes.json`, so the game spends no time on them at load and the tests have them without a
+ * browser; tests/gull/moverShapes.test.ts reads them again and fails if the drawing has changed since.
+ */
+import * as THREE from 'three';
+import { FERRIES_1967 } from '../../render/afloat/ferries1967';
+import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/vehicles';
+import { vesselModels } from '../../render/traffic';
+import type { VesselKind } from '../../sim/env/traffic';
+import { shapeToData, type ShapeData } from '../game/scenery';
+import { shapeOf, type ShapeOpts } from './solidShapes';
+
+/** As src/gull/view/heightCapture.ts reads the parked vehicles and the vessels lying still. */
+const CAR_SHAPE: ShapeOpts = { cell: 0.05, open: 0.3, slice: 0.2, floor: 0.05, bottom: 0, tol: 0.04 };
+const SMALL_SHAPE: ShapeOpts = { cell: 0.05, open: 0, slice: 0.2, floor: 0.05, bottom: 0, tol: 0.04 };
+const VESSEL_SHAPE: ShapeOpts = { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 };
+/** The small boats (a launch) at a finer cell. */
+const LAUNCH_SHAPE: ShapeOpts = { cell: 0.1, open: 0.3, slice: 0.5, floor: 0.05, bottom: -0.6, tol: 0.06 };
+
+/** The shapes the game's movers are met with, by what they are. */
+export interface MoverShapesData {
+  /** A road vehicle's shape by its VehicleId (bow at −z, from the road up). */
+  vehicles: Record<string, ShapeData>;
+  /** A vessel's shape by her id ('Dartmouth Lower Ferry#0'), as drawn (bow at −z, from her waterline). */
+  vessels: Record<string, ShapeData>;
+  /** The Lower Ferry's tugs, by the vessel's id. */
+  tugs: Record<string, ShapeData>;
+}
+
+/** Leave out what is not solid: the wake on the water, the lights, a label. */
+function solidOnly(g: THREE.Object3D): THREE.Object3D {
+  g.traverse((o) => {
+    if (o.name === 'wake' || o.name === 'lights' || (o as THREE.Sprite).isSprite) o.visible = false;
+  });
+  return g;
+}
+
+/** Read every shape: the road vehicles named, and the vessels (each once, by id). */
+export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: readonly { id: string; kind: VesselKind; label: string; length: number; beam: number }[]): MoverShapesData {
+  const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {} };
+  for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(shapeOf(vehicleGeometry(id, false), VEHICLE[id].kind === 'small' ? SMALL_SHAPE : CAR_SHAPE));
+  for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (out.vessels[v.id]) continue;
+    const m = vesselModels(v, FERRIES_1967);
+    out.vessels[v.id] = shapeToData(shapeOf(solidOnly(m.body), v.length < 12 ? LAUNCH_SHAPE : VESSEL_SHAPE));
+    if (m.tug) out.tugs[v.id] = shapeToData(shapeOf(solidOnly(m.tug), LAUNCH_SHAPE));
+  }
+  return out;
+}

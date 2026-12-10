@@ -1030,6 +1030,20 @@ function makeModel(kind: VesselKind, length: number, beam: number, seed: number)
 /** Liveries, cars and passengers vary over this many versions of each vessel. */
 const MODEL_VARIANTS = 12;
 const models = new Map<string, THREE.Group>();
+
+/** Gull Britannia: (movers) a vessel's seed from her id, as `build` takes it (the model's variant is seed % 12). */
+export const vesselSeed = (id: string): number => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/**
+ * Gull Britannia: (movers) a vessel's body and, for the Lower Ferry's float, her tug, as `build` draws them (fresh
+ * models, not the shared copies), so that her solid can be measured from what is drawn (src/gull/view/moverShapes.ts).
+ */
+export function vesselModels(s: { id: string; kind: VesselKind; label: string; length: number; beam: number }, alt?: VesselModels): { body: THREE.Group; tug?: THREE.Group } {
+  const seed = vesselSeed(s.id);
+  const body = s.label === 'Noss ferry' ? nossFerryModel(s.length, s.beam) : (alt?.model(s.kind, s.length, s.beam, seed % MODEL_VARIANTS) ?? makeModel(s.kind, s.length, s.beam, seed % MODEL_VARIANTS));
+  const tug = s.kind === 'tug-float' ? (alt ? alt.tug(seed) : tugModel()) : undefined;
+  return { body, tug };
+}
 /**
  * A vessel's model, built once and then copied (the copies share geometry and materials, so a boat leaving
  * the marina costs no rebuild); each copy has its own wake material, whose opacity follows its speed.

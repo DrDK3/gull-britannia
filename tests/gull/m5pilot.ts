@@ -117,7 +117,9 @@ export class FerryPilot extends Pilot {
       if (d < near && g.mode === Mode.Ground) return true;
       const want = Math.atan2(s.e - g.pos.e, s.n - g.pos.n);
       this.look(want, -0.2);
-      this.step({ forward: g.mode === Mode.Ground && Math.abs(wrap(want - g.yaw)) < 0.6 });
+      // handoff: (movers) Off a step (the paddle box) it brakes and comes down on the deck: the herring gull that walks
+      // off an edge flies on towards its cruise, and now with the deck's speed too, which took it over the rail.
+      this.step({ forward: g.mode === Mode.Ground && Math.abs(wrap(want - g.yaw)) < 0.6, back: g.mode === Mode.Air });
     }
     return false;
   }

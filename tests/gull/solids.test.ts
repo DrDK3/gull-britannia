@@ -11,12 +11,13 @@ import { describe, expect, it } from 'vitest';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, RADIUS } from '../../src/gull/game/gull';
 import { insideSolid2d, v3, type ScenerySolid, type V3, type World } from '../../src/gull/game/world';
-import { addSceneryLists, lieOf, listSolids, poseOf, type Lie, type SceneryList, type SceneryThing } from '../../src/gull/game/scenery';
-import { conditionsFor, createMission } from '../../src/gull/game/operations';
+import { addSceneryLists, listSolids, poseOf, type Lie, type SceneryList, type SceneryThing } from '../../src/gull/game/scenery';
+import { createMission } from '../../src/gull/game/operations';
 import { STATIONS } from '../../src/gull/game/survey';
 import { M2_MASTS } from '../../src/gull/game/m2';
 import { furnitureGeometry, type FurnitureId } from '../../src/render/period/furniture';
 import { OCCASION_M2 } from '../../src/render/period/crowd';
+import { addMoorings, testStream } from './moverPlans';
 import { Pilot } from './pilot';
 import { realScenery, realTown } from './realtown';
 import { planScenery, streetOf } from './sceneryPlans';
@@ -336,28 +337,25 @@ describe('moored boats', () => {
     const pf = poseOf(b, 'flood');
     expect(Math.hypot(pe.e - pf.e, pe.n - pf.n)).toBeGreaterThan(b.at[6]! * 8);
     expect(f.sceneryNear(pf.e, pf.n, 0).some((s) => s.group === 'moorings')).toBe(true);
-    // Each file's lie: File 1 starts on a falling tide, the free flight with it.
-    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) {
-      const c = conditionsFor(id);
-      console.log(`${id}: lie to the ${lieOf(Date.parse(c.startTime), Date.parse(c.hwTime))}`);
-    }
   });
 });
 
 describe('what each file needs is not shut in', () => {
   for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
     it(`${id}: no perch, item, drop, guard's post or station inside or under a car or a boat`, () => {
-      const c = conditionsFor(id);
-      const lie = lieOf(Date.parse(c.startTime), Date.parse(c.hwTime));
-      const w = town(1.3, lie);
-      const m = createMission(id, w);
-      const spots: [string, V3][] = [];
-      for (const p of m.perches) spots.push([`perch ${p.id}`, p.pos]);
-      for (const it of m.items) spots.push([`item ${it.id}`, it.pos]);
-      for (const g of m.guards) {
-        spots.push([`guard ${g.name}`, g.pos]);
-        // Each place on his round (his post among them), at his feet.
-        g.routine.forEach((r, k) => spots.push([`guard ${g.name} round ${k}${r.label ? ` (${r.label})` : ''}`, v3(r.e, r.n, w.groundAt(r.e, r.n) + 0.9)]));
+      // handoff: (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): checked where a
+      // full ebb, the slack and a full flood put them.
+      for (const ebb of [0.5, 0, -0.5]) {
+        const w = town(1.3, 'ebb');
+        addMoorings(w, testStream(() => ebb));
+        const m = createMission(id, w);
+        const spots: [string, V3][] = [];
+        for (const p of m.perches) spots.push([`perch ${p.id}`, p.pos]);
+        for (const it of m.items) spots.push([`item ${it.id}`, it.pos]);
+        for (const g of m.guards) {
+          spots.push([`guard ${g.name}`, g.pos]);
+          // Each place on his round (his post among them), at his feet.
+          g.routine.forEach((r, k) => spots.push([`guard ${g.name} round ${k}${r.label ? ` (${r.label})` : ''}`, v3(r.e, r.n, w.groundAt(r.e, r.n) + 0.9)]));
       }
       for (const d of m.drops) spots.push([`drop ${d.id}`, d.pos]);
       const spotOf = (m as unknown as { spotOf(s: (typeof STATIONS)[number]): V3 }).spotOf;
@@ -370,8 +368,9 @@ describe('what each file needs is not shut in', () => {
         const over = near.filter((s) => insideSolid2d(s, p.e, p.n) && s.h0 > p.h && s.h0 < p.h + 3);
         if (into.length || over.length) bad.push(`${what} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)}, ${p.h.toFixed(1)}): ${[...into, ...over].map((s) => s.tag).join(', ')}`);
       }
-      console.log(`${id}: ${spots.length} places checked${bad.length ? `; ${bad.join('; ')}` : ''}`);
+      console.log(`${id} (stream ${ebb}): ${spots.length} places checked${bad.length ? `; ${bad.join('; ')}` : ''}`);
       expect(bad).toEqual([]);
+      }
     });
   }
 
