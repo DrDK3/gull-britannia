@@ -61,7 +61,7 @@ gull's measured shape; **D** an estimate where nothing better was found.
 | 12 | Glide ratio at speed | calculated 10 at 20 m/s for an ideal wing; measured birds fall off faster | PM08; C | 7 to 1 at 20 m/s (kept from the correction of 9 December) |
 | 13 | Slowest sink | 0.62 (jackdaw), 0.81 (Harris' hawk); calculated 0.5 for this gull's ideal wing | RH01, TH90, PM08; C | **0.80 m/s at 7.6 m/s** (follows from row 11) |
 | 14 | Sustained climb, flapping | not measured for gulls; radar climbs of migrants fall with mass, about 1 m/s for birds of a kilogram (HA92); calculated from a herring gull's flight muscle (about a sixth of its mass) the spare power at cruise lifts it 0.8–1.2 m/s | HA92, PM08; C | **about 1 m/s** at cruise (sustained power 20 W/kg; it was 4 m/s for ever) |
-| 15 | Burst climb (take-off, a scramble) | not measured; a bird's muscle gives about twice its sustained power for some seconds | PM08; D | **about 3 m/s for some seconds**: burst power 40 W/kg, from a store of breath that lasts about 7 s of hard work and comes back in about 12 s of easy flying |
+| 15 | Burst climb (take-off, a scramble) | not measured; a bird's muscle gives about twice its sustained power for some seconds | PM08; D | **about 3 m/s for some seconds**: burst power 40 W/kg, from a store of breath that lasts about 12 s of hard work and comes back in about 15 s of easy flying |
 | 16 | Wingbeat, cruise | 2.3–2.5 Hz (C48, two field studies); 3.1 Hz (P01) | A | **2.8 Hz** cruising (its own beat), shallow |
 | 17 | Wingbeat, climb and take-off | not measured; faster and fuller than in cruise (the general rule of PM08: frequency rises with the power asked) | D | **3.8 Hz** working hard, **4.2 Hz** in the take-off's first second, full strokes |
 | 18 | Wingbeat, out of breath | (the bird slows its beat as it tires; not measured) | D | falls back to the cruise beat when the breath is spent |
@@ -72,7 +72,7 @@ gull's measured shape; **D** an estimate where nothing better was found.
 | 23 | Take-off into wind | the wind gives the airspeed: in a fresh breeze a gull simply opens its wings and rises | W40 (soaring to windward, rising); B | the leap is relative to the ground, so a headwind is airspeed at once: it rises nearly straight up in a breeze |
 | 24 | Take-off from a perch or a roof edge | drops off and falls into flying speed | common observation; B | as now: off an edge it falls into its glide |
 | 25 | Take-off from water | runs across the surface, feet pattering, several beats | common observation; B | as from the ground (the water's slower leap is kept) |
-| 26 | Landing | approaches slow, spreads tail and wings, brings the feet forward, "a few quick flaps just as it lands" (C48), stalls on to the spot | C48; B | the brake is a flare: speed into a little height, tail fanned, feet down, quick beats when it is slower than it can glide |
+| 26 | Landing | approaches slow, spreads tail and wings, brings the feet forward, "a few quick flaps just as it lands" (C48), stalls on to the spot | C48; B | the brake is a flare: speed into a little height, tail fanned, feet down; slower than it can glide it lets itself down with quick, quiet, shallow beats (2.2 m/s down; they cost breath, and out of breath it drops at 3.5 m/s) |
 | 27 | Hovering | only briefly, in a head wind or with hard beats (a gull picking food off the water hangs for a second or two) | observation; C | below flying speed in still air, the brake hovers by flapping (it is heard and it costs breath); out of breath it comes down in a parachute at 3 m/s |
 | 28 | Hanging in a head wind (kiting) | over a cliff or a sea wall in a wind at least its slowest flying speed, with the updraught at least its slowest sink | W40, S16; B | a head wind of at least **7 m/s** (was 5) |
 | 29 | Slope and building lift | updraughts up to 2.5 m/s over a seafront of buildings in an onshore wind; gulls choose a narrow band, not the strongest | S16; B | the town's wind (`flight/wind.ts`) gives about half the wind speed as updraught at a face: 2–3 m/s in File 1's breeze (unchanged) |
@@ -101,8 +101,13 @@ The bird's power is modelled as two figures per kilogram, both mechanical (what 
 - **Sustained, 20 W/kg.** Power needed to fly level is drag × speed: 8.9 W/kg at 10 m/s, 11 W/kg at 12 m/s, about 20 W/kg at
   17.5 m/s. So the sustained figure is what lets it cruise all day, climb about 1 m/s at cruise and reach about
   17 m/s flat out: the three things the sources do support (rows 8, 9, 14).
-- **Burst, 40 W/kg**, for as long as its breath lasts (about 7 s of the hardest work), then back to sustained. The
-  breath comes back while it glides or cruises easily.
+- **Burst, 40 W/kg**, for as long as its breath lasts (about 12 s of the hardest work), then back to sustained. The
+  breath comes back while it glides or cruises easily (all of it in about 15 s).
+- **A gale allowance (a game rule, not the bird's).** Flapping hard into a headwind of 8 m/s or more, the burst does
+  not run out: all of it from 12 m/s. A real herring gull sits a gale out; File 6's gale (22 rising to 34 knots) asks the
+  player to work up the valley against it, and at sustained power alone the bird stood still at the College and the
+  Harbour Office. At height in a gale it still stands still or slips back; low down and in the lee it makes ground.
+  In calm air and in the files' breezes it changes nothing (`GALE_FROM`, `GALE_SPAN` in `src/gull/game/gull.ts`).
 
 Thrust from a wingbeat is that power divided by the air speed, and no more than a full stroke can give at a standstill
 (6.5 m/s², the old figure for a hard flap). This is chosen (D), argued from the shape of the problem rather than a
