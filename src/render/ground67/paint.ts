@@ -35,6 +35,10 @@ float gJoint(float x, float hw, float fw) {
 export const FINE_TO = 26;
 export const FINE_FROM = 16;
 /** Gull Britannia (streets): the courses' field is snapped to panels of this angle (radians; 7.5 degrees). */
+/** Gull Britannia (streets): the mid tier's reach (m from the eye): its noise is worked out only nearer than MID_TO, and fades
+ * to each surface's mean from MID_FROM. Beyond, a surface is its plain tone, as before this round. */
+export const MID_FROM = 50;
+export const MID_TO = 80;
 export const COURSE_PANEL = Math.PI / 24;
 
 /**
@@ -45,7 +49,8 @@ export const COURSE_PANEL = Math.PI / 24;
  *
  * Gull Britannia (streets): two tiers, the same on every preset. The mid tier (each surface's tone at a metre and
  * more: patches, oil, gratings, ash, puddles, the ghosts of lifted sidings) is cheap and fades with the size of a
- * pixel. The fine tier (chippings, cracks, every sett and flag with its joints, the bump) is worked out only within
+ * pixel, and is worked out only within MID_TO (beyond, each surface is its plain tone; on a software renderer it
+ * otherwise cost about half a frame again from the air). The fine tier (chippings, cracks, every sett and flag with its joints, the bump) is worked out only within
  * FINE_TO of the eye, in a branch, and fades out from FINE_FROM; each joint fades by its own axis's footprint, so the
  * joints running away from a walking gull still show when those across its view have gone to their mean. Courses run
  * along the nearest quay face, road or house front (mask.ts buildCourseField; backlog E-20), in panels of 7.5 degrees
@@ -76,6 +81,7 @@ if (uGroundBox.z > 0.0) {
       float mid = 1.0 - smoothstep(0.25, 0.8, mpp);
       float near = 1.0 - smoothstep(${FINE_FROM.toFixed(1)}, ${FINE_TO.toFixed(1)}, length(vViewPosition));
       float fine = (1.0 - smoothstep(0.05, 0.2, mpp)) * near;
+      float midN = 1.0 - smoothstep(${MID_FROM.toFixed(1)}, ${MID_TO.toFixed(1)}, length(vViewPosition));
       // Courses along the nearest edge (the field), else along the waterfront as before (east on the Dartmouth side,
       // north-east along Kingswear's wharf). The field's angle is snapped to panels.
       vec4 cf = texture2D(uCourse, guv);
@@ -99,12 +105,13 @@ if (uGroundBox.z > 0.0) {
       vec2 qfw = max(fwidth(q), vec2(1e-4));
       // Puddles in the low spots of tar and cinders, darker and glossy (gWet; none on a slope).
       float puddle = 0.0;
-      if (gc.r + gc.a > 0.0) {
+      if (gc.r + gc.a > 0.0 && midN > 0.0) {
         float dip = tNoise(gp * 0.23 + 31.0) * 0.7 + tNoise(gp * 0.9 + 7.0) * 0.3;
-        puddle = smoothstep(0.8, 0.84, dip) * (1.0 - slope);
+        puddle = smoothstep(0.8, 0.84, dip) * (1.0 - slope) * midN;
       }
-      if (gc.r > 0.0) {
+      if (gc.r > 0.0 && midN > 0.0) {
         // ---- Tar and chippings. Mid tier: tones at a metre and more. ----
+        vec3 tar0 = tarC;
         tarC *= (0.82 + 0.34 * tNoise(gp * 0.45)) * (1.0 + 0.24 * (tNoise(gp * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mpp)));
         // Patches of newer (darker) and older (paler) tar, square to the courses.
         vec2 pc = floor(q / vec2(4.2, 2.7));
@@ -146,9 +153,11 @@ if (uGroundBox.z > 0.0) {
           tarC = mix(tarC, vec3(0.036), gully * mid);
         }
         tarC = mix(tarC, tarC * 0.6, puddle);
+        tarC = mix(tar0, tarC, midN);
       }
-      if (gc.g > 0.0) {
+      if (gc.g > 0.0 && midN > 0.0) {
         // ---- Granite setts. ----
+        vec3 setts0 = settsC * 0.97;
         settsC *= 0.86 + 0.28 * tNoise(gp * 0.6);
         float tarPatch = smoothstep(0.8, 0.84, tNoise(gp * 0.9 + 21.0)) * smoothstep(0.45, 0.55, tNoise(gp * 2.3 + 2.0));
         settsC = mix(settsC, vec3(0.1, 0.098, 0.094) * (0.9 + 0.2 * tNoise(gp * 2.0)), tarPatch * 0.7);
@@ -173,6 +182,7 @@ if (uGroundBox.z > 0.0) {
         } else {
           settsC *= 0.8;
         }
+        settsC = mix(setts0, settsC, midN);
       }
       if (gc.b > 0.0) {
         // ---- Flags, or a slip's concrete. ----
@@ -199,10 +209,11 @@ if (uGroundBox.z > 0.0) {
         }
         flagC = mix(flagC, vec3(0.06, 0.07, 0.04), weed * 0.85);
       }
-      if (gc.a > 0.0) {
+      if (gc.a > 0.0 && midN > 0.0) {
         // ---- Loose ground: ash and wet patches; at Kingswear pale ash in drifts, black coal dust where the wagons were
         // tipped, and the ghosts of lifted sidings along the courses (the wharf): the old road's bed in paler ballast,
         // the sleepers' places dark across it every 0.75 m, oil black down its middle where engines stood. ----
+        vec3 looseC0 = looseC * mix(1.0, 0.8, cind);
         looseC *= 0.78 + 0.44 * tNoise(gp * 0.7);
         float ashN = tNoise(gp * 0.3 + 3.0);
         looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.5, 0.8, ashN) * cind * 0.55);
@@ -214,7 +225,7 @@ if (uGroundBox.z > 0.0) {
         float sleeper = (1.0 - smoothstep(0.12, 0.16 + 0.75 * qfw.x, abs(fract(q.x / 0.75) - 0.5) * 0.75)) * mid;
         looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.55);
         looseC *= 1.0 - ghost * (0.3 * sleeper * step(0.3, tHash(vec2(floor(q.x / 0.75), band))) + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
-        looseC = mix(looseC, looseC * 0.55, puddle * cind);
+        looseC = mix(looseC0, mix(looseC, looseC * 0.55, puddle * cind), midN);
         if (near > 0.0) {
           // Gravel or cinders: stones and grit near to, rust in the cinders.
           float stone = 0.6 * tNoise(gp * 26.0) + 0.4 * tNoise(gp * 9.0 + 1.3);

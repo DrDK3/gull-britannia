@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCourseField, courseAt, surfaceAt, type MaskGrid } from '../../src/render/ground67/mask';
 import { GROUND_GRID } from '../../src/render/ground67/areas';
 import { courseFieldFromData, groundMaskFromData } from '../../src/render/ground67/source';
-import { COURSE_PANEL, FINE_TO } from '../../src/render/ground67/paint';
+import { COURSE_PANEL, FINE_TO, MID_FROM, MID_TO } from '../../src/render/ground67/paint';
 import { ROAD_STYLE, roadWidth } from '../../src/render/roads';
 import { realTownData } from '../fabric/realData';
 
@@ -51,6 +51,9 @@ describe('the courses on a stand-in harbour', () => {
   it('are snapped to panels in the shader, and the fine pattern stops within 30 m', () => {
     expect(COURSE_PANEL).toBeCloseTo(Math.PI / 24);
     expect(FINE_TO).toBeLessThanOrEqual(30);
+    // The mid tier reaches well past the fine one, and is gone before the air views' distances (120 m and more).
+    expect(MID_FROM).toBeGreaterThan(FINE_TO + 10);
+    expect(MID_TO).toBeLessThanOrEqual(100);
   });
 });
 
