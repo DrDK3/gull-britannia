@@ -408,3 +408,100 @@ export function pictureGreen(px: Uint8ClampedArray | Uint8Array, d: { nx: number
     return smooth(0.01, 0.05, g - Math.max(r, b)) * smooth(0.03, 0.08, sat);
   };
 }
+
+/** Gull Britannia (streets): how far the course field looks for an edge to lay its courses along (m). */
+export const COURSE_REACH = 14;
+/** The course field is smoothed over this many cells either side (a bend over a few metres, not a seam). */
+export const COURSE_BLUR = 2;
+
+/**
+ * Gull Britannia (streets; backlog E-20): which way the setts' and flags' courses run in each cell: along the nearest
+ * quay face, road or house front within `COURSE_REACH` (a quay counts as nearer than it is, so the strip of setts along
+ * a wall follows the wall even with a house close behind it). Stored as the doubled angle (cos 2θ, sin 2θ) in bytes R
+ * and G (128 ± 127), θ measured from east towards north, so that a direction and its reverse are one value and the
+ * field interpolates between texels without flipping; B is 255 where an edge was found (the shader keeps the old
+ * waterfront rule elsewhere), A unused. Rows south to north, as the mask. Pure and deterministic.
+ */
+export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | 'quays' | 'roads' | 'towns'>): Uint8Array {
+  const g = inp.grid;
+  const N = g.nx * g.ny;
+  const best = new Float32Array(N).fill(COURSE_REACH);
+  const cx = new Float32Array(N);
+  const sy = new Float32Array(N);
+  const seen = new Uint8Array(N);
+  const R = COURSE_REACH;
+  const near = (b: [number, number, number, number]) => inp.towns.some((t) => b[2] + R >= t.eMin && b[0] - R <= t.eMax && b[3] + R >= t.nMin && b[1] - R <= t.nMax);
+  const seg = (a: Pt, b: Pt, bias: number, off: number) => {
+    const de = b[0] - a[0];
+    const dn = b[1] - a[1];
+    const L = Math.hypot(de, dn);
+    if (L < 0.5) return;
+    const bb = bounds([a, b]);
+    if (!near(bb)) return;
+    const th2 = 2 * Math.atan2(dn, de);
+    const c = Math.cos(th2);
+    const s = Math.sin(th2);
+    const reach = R + off;
+    const i0 = Math.max(0, Math.floor((bb[0] - reach - g.e0) / g.cell));
+    const i1 = Math.min(g.nx - 1, Math.ceil((bb[2] + reach - g.e0) / g.cell));
+    const j0 = Math.max(0, Math.floor((bb[1] - reach - g.n0) / g.cell));
+    const j1 = Math.min(g.ny - 1, Math.ceil((bb[3] + reach - g.n0) / g.cell));
+    for (let j = j0; j <= j1; j++) {
+      const n = g.n0 + (j + 0.5) * g.cell;
+      for (let i = i0; i <= i1; i++) {
+        const e = g.e0 + (i + 0.5) * g.cell;
+        const d = Math.max(0, segDist(e, n, a[0], a[1], b[0], b[1]) - off) * bias;
+        const k = j * g.nx + i;
+        if (d >= best[k]!) continue;
+        best[k] = d;
+        cx[k] = c;
+        sy[k] = s;
+        seen[k] = 1;
+      }
+    }
+  };
+  for (const r of inp.buildings) for (let i = 0; i < r.length; i++) seg(r[i]!, r[(i + 1) % r.length]!, 1, 0);
+  for (const r of inp.roads) for (let i = 1; i < r.l.length; i++) seg(r.l[i - 1]!, r.l[i]!, 1, r.half);
+  for (const q of inp.quays) for (let i = 1; i < q.line.length; i++) seg(q.line[i - 1]!, q.line[i]!, 0.5, 0);
+  // Smooth (a separable box over the doubled angle), then store.
+  const blur = (src: Float32Array, horiz: boolean) => {
+    const out = new Float32Array(N);
+    const B = COURSE_BLUR;
+    for (let j = 0; j < g.ny; j++) {
+      for (let i = 0; i < g.nx; i++) {
+        let sum = 0;
+        for (let o = -B; o <= B; o++) {
+          const ii = horiz ? Math.max(0, Math.min(g.nx - 1, i + o)) : i;
+          const jj = horiz ? j : Math.max(0, Math.min(g.ny - 1, j + o));
+          sum += src[jj * g.nx + ii]!;
+        }
+        out[j * g.nx + i] = sum / (2 * B + 1);
+      }
+    }
+    return out;
+  };
+  const C = blur(blur(cx, true), false);
+  const S = blur(blur(sy, true), false);
+  const out = new Uint8Array(N * 4);
+  for (let k = 0; k < N; k++) {
+    const l = Math.hypot(C[k]!, S[k]!);
+    const c = l > 1e-4 ? C[k]! / l : 1;
+    const s = l > 1e-4 ? S[k]! / l : 0;
+    out[k * 4] = Math.round(128 + 127 * c);
+    out[k * 4 + 1] = Math.round(128 + 127 * s);
+    out[k * 4 + 2] = seen[k] ? 255 : 0;
+    out[k * 4 + 3] = 255;
+  }
+  return out;
+}
+
+/** Gull Britannia (streets): the courses' direction (radians from east towards north, 0 … π) at a cell of a built field. */
+export function courseAt(field: Uint8Array, g: MaskGrid, e: number, n: number): number | undefined {
+  const i = Math.floor((e - g.e0) / g.cell);
+  const j = Math.floor((n - g.n0) / g.cell);
+  if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return undefined;
+  const k = (j * g.nx + i) * 4;
+  if (!field[k + 2]) return undefined;
+  const a = Math.atan2((field[k + 1]! - 128) / 127, (field[k]! - 128) / 127) / 2;
+  return a < 0 ? a + Math.PI : a;
+}

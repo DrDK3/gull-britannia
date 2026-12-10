@@ -690,6 +690,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           if (hasBit(flags, ${FLAG.sooty.toFixed(1)})) diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(1.6, 0.2, underEaves);
           diffuseColor.rgb *= 0.9 + 0.12 * bNoise(vec2(vWall.x * 0.35, storeyY * 0.25) + seed);
           diffuseColor.rgb *= 0.74 + 0.26 * smoothstep(vGround.x - 0.1, vGround.x + 1.4, storeyY);
+          // Gull Britannia (streets; review T-4): rain streaks hanging from the eaves and a greenish damp foot, so that a
+          // blank pale wash (a windowless gable) reads as a wall and not as sky. Faint, and on every wall.
+          float rainStreak = smoothstep(0.58, 0.9, bNoise(vec2(vWall.x * 2.3, storeyY * 0.1) + seed * 1.3)) * (1.0 - smoothstep(0.3, 2.6, underEaves));
+          diffuseColor.rgb *= 1.0 - 0.12 * rainStreak;
+          float dampFoot = 1.0 - smoothstep(vGround.x + 0.15, vGround.x + 0.55 + 0.25 * bNoise(vec2(vWall.x * 1.1, seed)), storeyY);
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.82, 0.86, 0.8), dampFoot);
           float doorHash = fract(sin(dot(vec2(bay + seed * 3.1, seed), vec2(41.3, 289.1))) * 43758.5453);
           vec3 doorCol = doorHash < 0.3 ? vec3(0.03, 0.08, 0.05) : doorHash < 0.5 ? vec3(0.02, 0.02, 0.02) : doorHash < 0.65 ? vec3(0.12, 0.03, 0.03) : doorHash < 0.8 ? vec3(0.03, 0.05, 0.12) : doorHash < 0.9 ? vec3(0.13, 0.08, 0.04) : vec3(0.55, 0.52, 0.46);
 #ifndef FAB_LOW

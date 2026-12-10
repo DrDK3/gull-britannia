@@ -1,8 +1,10 @@
 /// <reference lib="webworker" />
-import { groundMaskFromData, type GroundData } from './source';
+import { courseFieldFromData, groundMaskFromData, type GroundData } from './source';
 
-/** Gull Britannia: builds the ground's mask (./source.ts) off the main thread and hands back its bytes. */
+/** Gull Britannia: builds the ground's mask and the courses' field (./source.ts) off the main thread and hands back their bytes. */
 self.onmessage = (ev: MessageEvent<GroundData>) => {
   const bytes = groundMaskFromData(ev.data);
-  (self as unknown as Worker).postMessage(bytes, [bytes.buffer]);
+  // Gull Britannia (streets): and the courses' direction field, after it.
+  const course = courseFieldFromData(ev.data);
+  (self as unknown as Worker).postMessage({ bytes, course }, [bytes.buffer, course.buffer]);
 };
