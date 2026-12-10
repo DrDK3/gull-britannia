@@ -29,16 +29,21 @@ function madeGood(kn: number, gust: number, h: number): number {
   return (n0 - l.g.pos.n) / 20;
 }
 
-/** Upwind through a stretch 5 m up, ending 8 m short of a 14 m wall, or with no wall: speed made good (m/s). */
+/**
+ * Upwind through a stretch 5 m up, ending 6 m short of a 14 m wall, or with no wall: speed made good (m/s). (From 42 m
+ * short of it since December 2026: further out the lee's lulls and gusts cost a gull of real power as much as they give.)
+ */
 function throughLee(wall: boolean): number {
   const w = gridWorld(400, (_e, n) => (wall && n < -70 && n > -76 ? 14 : 0));
   setWind(w, WEATHERS.gale.windKn * KN, 180, WEATHERS.gale.gust, 3);
   const l = lab(w);
   launch(l, v3(0, 10, 5), Math.PI, 0, 14);
-  hold(l, 30, { forward: true }, () => l.g.pos.n < -20);
+  hold(l, 60, { forward: true }, () => l.g.pos.n < -28);
+  // (With its breath, as a player who saved it for the lee: since December 2026 a burst is what a gull has to give.)
+  l.g.breath = 1;
   const n0 = l.g.pos.n;
   const t0 = l.t;
-  hold(l, 30, { forward: true }, () => l.g.pos.n < -62);
+  hold(l, 60, { forward: true }, () => l.g.pos.n < -64);
   return (n0 - l.g.pos.n) / (l.t - t0);
 }
 
@@ -105,23 +110,25 @@ describe('the weather choice', () => {
 
 describe('the gale upwind: hard work that rewards flying like a gull', () => {
   const gust = WEATHERS.gale.gust;
-  it('low down (under 8 m), flapping hard: about 3 to 4 m/s made good', () => {
+  // (Until December 2026 a wingbeat could always fly the gull to within 1 m/s of any headwind. Now it is the herring
+  // gull's power: a burst while its breath lasts, then about 17 m/s through the air, docs/flight/herring-gull.md.)
+  it('low down (under 8 m), flapping hard: about 1.5 to 3.5 m/s made good', () => {
     const low = [3, 5, 8].map((h) => madeGood(34, gust, h));
-    expect(low[1]).toBeGreaterThan(3);
-    expect(low[1]).toBeLessThan(5);
+    expect(low[1]).toBeGreaterThan(1.5);
+    expect(low[1]).toBeLessThan(3.5);
     const mean = low.reduce((a, b) => a + b) / low.length;
-    expect(mean).toBeGreaterThan(3);
-    expect(mean).toBeLessThan(4.6);
+    expect(mean).toBeGreaterThan(1.5);
+    expect(mean).toBeLessThan(3.5);
     // Lower is better: the air is slower near the water.
     expect(low[0]).toBeGreaterThan(low[1]!);
     expect(low[1]).toBeGreaterThan(low[2]!);
   });
 
-  it('at height (30 m and above), flapping hard: a standstill or slipping back slowly', () => {
+  it('at height (30 m and above), flapping hard: blown back, a few metres a second', () => {
     for (const h of [30, 45, 60]) {
       const v = madeGood(34, gust, h);
-      expect(v, `${h} m`).toBeLessThan(0.3);
-      expect(v, `${h} m`).toBeGreaterThan(-1.5);
+      expect(v, `${h} m`).toBeLessThan(-1);
+      expect(v, `${h} m`).toBeGreaterThan(-8);
     }
   });
 
@@ -132,14 +139,15 @@ describe('the gale upwind: hard work that rewards flying like a gull', () => {
     expect(lee).toBeGreaterThan(open * 1.35);
   });
 
-  it('a fresh breeze (17 knots, File 4) stays comfortable: 6 m/s or more upwind at any height', () => {
-    for (const h of [3, 8, 15, 30, 45, 60]) expect(madeGood(17, 0.15, h), `${h} m`).toBeGreaterThanOrEqual(6);
+  it('a fresh breeze (17 knots, File 4) stays comfortable: 6 m/s or more upwind up to 30 m, and still headway above', () => {
+    for (const h of [3, 8, 15, 30]) expect(madeGood(17, 0.15, h), `${h} m`).toBeGreaterThanOrEqual(6);
+    for (const h of [45, 60]) expect(madeGood(17, 0.15, h), `${h} m`).toBeGreaterThanOrEqual(3.5);
   });
 
-  it('Breeze and Calm are as they were: 10.5 m/s or more upwind at any height', () => {
+  it('Breeze and Calm: 7.5 and 14 m/s or more upwind at any height', () => {
     for (const h of [3, 15, 30, 60]) {
-      expect(madeGood(WEATHERS.breeze.windKn, WEATHERS.breeze.gust, h), `breeze ${h} m`).toBeGreaterThan(10.5);
-      expect(madeGood(WEATHERS.calm.windKn, WEATHERS.calm.gust, h), `calm ${h} m`).toBeGreaterThan(15.5);
+      expect(madeGood(WEATHERS.breeze.windKn, WEATHERS.breeze.gust, h), `breeze ${h} m`).toBeGreaterThan(7.5);
+      expect(madeGood(WEATHERS.calm.windKn, WEATHERS.calm.gust, h), `calm ${h} m`).toBeGreaterThan(14);
     }
   });
 });
@@ -153,7 +161,9 @@ describe('the gale', () => {
     let along = 0;
     // As a player learns it: down to the water, where the wind is slower, and flap for speed into it.
     for (let i = 0; i < 40 * 60 && along < 100; i++) {
-      p.look(UP, g.pos.h - m.world.waterLevel < 5 ? 0.05 : -0.2);
+      // (Skimming, 2 m up: since December 2026 the gull has a herring gull's power, and 5 m up in a gale it barely
+      // holds its own.)
+      p.look(UP, g.pos.h - m.world.waterLevel < 2 ? 0.05 : -0.25);
       p.step({ forward: true });
       along = (g.pos.e - s.e) * Math.sin(UP) + (g.pos.n - s.n) * Math.cos(UP);
     }
@@ -261,7 +271,9 @@ describe('reading the wind', () => {
     let lead = 0;
     const pending: { at: number; f0: number }[] = [];
     for (let i = 0; i < 90 * 60; i++) {
-      p.look(UP + Math.sin(i / 300), -0.05);
+      // (Across the wind, not into it: since December 2026 a gull of real power makes little ground into a gale, and
+      // meets few gusts that way.)
+      p.look(UP + Math.PI / 2 + Math.sin(i / 300), -0.05);
       p.step({ forward: g.pos.h - m.world.waterLevel < 20 });
       for (let k = pending.length - 1; k >= 0; k--) {
         if (p.t >= pending[k]!.at) {
@@ -278,7 +290,6 @@ describe('reading the wind', () => {
         }
       }
     }
-    // (Seven until December 2026; with the wings' true drag at speed this flight makes less ground and meets three.)
     expect(cues).toBeGreaterThanOrEqual(3);
     // The gull's own path wanders from the straight line the cue assumes; most cues still come true.
     expect(came / cues).toBeGreaterThan(0.75);

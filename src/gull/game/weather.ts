@@ -30,7 +30,8 @@ export interface Weather {
 export const WEATHERS: Record<WeatherId, Weather> = {
   calm: { id: 'calm', name: 'Calm', line: 'A still, hazy afternoon. The air goes where you put it.', windKn: 3, windFromDeg: 250, gust: 0.05, sky: 'hazy' },
   breeze: { id: 'breeze', name: 'Breeze', line: 'A fresh south-westerly. Lift on the roofs and the hill; drops that carry.', windKn: 14, windFromDeg: 235, gust: 0.15, sky: 'fair' },
-  gale: { id: 'gale', name: 'Gale', line: 'Grey, wild and loud. Upwind only low over the water or in the lee: up high you stand still. Home fast.', windKn: 34, windFromDeg: 225, gust: 0.28, sky: 'overcast' },
+  // handoff: (flight2) The gale line: up high a herring gull of real power is blown back, not held still.
+  gale: { id: 'gale', name: 'Gale', line: 'Grey, wild and loud. Upwind only skimming the water or in the lee: up high it blows you backwards. Home fast.', windKn: 34, windFromDeg: 225, gust: 0.28, sky: 'overcast' },
 };
 
 export function isWeather(id: unknown): id is WeatherId {
