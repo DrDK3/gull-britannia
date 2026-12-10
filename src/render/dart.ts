@@ -20,7 +20,7 @@ import { isTrotArea, trotBuoys, trotHeading } from '../sim/env/trots';
 import type { DartFeatures, ManifestFull } from '../app/geoLoader';
 import { ferryStates } from '../app/ferrySchedule';
 import { FIXED_BOATS, berthOccupancy, type Berth } from '../sim/env/marinas';
-import { BerthedFleet } from './berthed';
+import { BerthedFleet, type BoatSlot } from './berthed';
 import { PONTOON, buildPontoons, type Pontoons } from './pontoons';
 import { ClubBurgee, ClubEnsign } from './clubEnsign';
 import { trueWindAt, type WindAt } from './flagMotion';
@@ -137,7 +137,7 @@ export interface DartUpdate {
    * Where a moored boat lies now: the simulation's own pose (src/sim/race/anchored.ts), so the drawn boat is
    * the one the physics collides with. Without it (tests), boats lie head to the stream or `windFromDir`.
    */
-  mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number };
+  mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number } | undefined; // Gull Britannia: (solids) undefined: as without it
   // Gull Britannia: vessels a mission draws itself (by service name, e.g. File 5's Higher Ferry): left out here.
   hideVessels?: readonly string[];
 }
@@ -188,6 +188,29 @@ export class DartScene {
   private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
+  /**
+   * Gull Britannia: (solids) what lies afloat and does not move, as drawn, for its solid shape (src/gull/view/heightCapture.ts
+   * gatherScenery): the moorings (each boat's place is worked out from her mooring), the boats in the berths taken, the
+   * Boat Float's boats with the bed each takes the ground on, the vessels lying still and the moored ships.
+   */
+  get afloat(): {
+    moorings: readonly DartFeatures['moorings'][number][];
+    berths: readonly BoatSlot[];
+    boatfloat: readonly { k: number; obj: THREE.Object3D; e: number; n: number; heading: number; bed: number }[];
+    lying: readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number }[];
+    ships: readonly { obj: THREE.Object3D; e: number; n: number; heading: number }[];
+  } {
+    const off = this.features?.moorings.length ?? 0;
+    return {
+      moorings: this.features?.moorings ?? [],
+      berths: (this.boats?.slotsNow ?? []).slice(off).filter((b) => b?.visible),
+      boatfloat: this.boatfloat?.laid ?? [],
+      lying: this.lying?.vessels ?? [],
+      ships: this.ships,
+    };
+  }
+  /** Gull Britannia: (solids) The moored ships and the channel marks, for their solids (heightCapture.ts gatherScenery). */
+  private readonly ships: { obj: THREE.Object3D; e: number; n: number; heading: number }[] = [];
   /** handoff: (footing) The street's plan, read by the collision bake for its posts (src/gull/view/heightCapture.ts gatherPosts). */
   get streetLife(): StreetLife | undefined {
     return this.street;
@@ -288,7 +311,9 @@ export class DartScene {
       this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000, input.era); // handoff: (afloat) 1967's wooden boats
       this.floating.add(this.boats.group);
       this.buoys = this.buildMoorings(f);
-      const month = new Date().getUTCMonth();
+      // Gull Britannia: (solids) in 1967 it is June, whatever today's month: the berths taken are the same for every
+      // player and every run (a berthed boat is solid to the gull, src/gull/game/scenery.ts).
+      const month = input.era === '1967' ? 5 : new Date().getUTCMonth();
       this.berths.forEach((b, i) =>
         this.boats!.set(f.moorings.length + i, { n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: b.u < berthOccupancy(b.style, month) }),
       );
@@ -631,6 +656,7 @@ export class DartScene {
       ship.position.set(p.e, 0, -p.n);
       ship.rotation.y = -p.heading;
       this.floating.add(ship);
+      this.ships.push({ obj: ship, e: p.e, n: p.n, heading: p.heading }); // Gull Britannia: (solids)
     }
   }
 
@@ -1438,6 +1464,7 @@ export class DartScene {
       g.position.set(mk.e, 0, -mk.n);
       g.name = 'mark';
       this.floating.add(g);
+      this.ships.push({ obj: g, e: mk.e, n: mk.n, heading: 0 }); // Gull Britannia: (solids) a channel mark is met as drawn
       if (mk.light) {
         const glow = colour === 'green' ? 0x33ff66 : colour === 'red' ? 0xff3333 : 0xffffff;
         const light = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: glow, emissiveIntensity: 0 }));

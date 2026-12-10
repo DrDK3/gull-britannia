@@ -13,6 +13,7 @@
  */
 import { GRID_PACKING, decodeGridPlanes, isGzip } from '../../sim/geo/pack';
 import type { Grid, Post } from '../game/world';
+import type { SceneryList } from '../game/scenery';
 
 export const COLLISION_MANIFEST = 'collision.json';
 export const COLLISION_NODATA = -32768;
@@ -29,12 +30,15 @@ export interface CollisionManifest {
   packing: string;
   grids: { file: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; cover?: string; drop?: string; detail?: string }[];
   posts?: [number, number, number, number, number][];
+  /** handoff: (solids) The scenery's solids the grids do not hold: parked cars, what lies afloat (src/gull/game/scenery.ts). */
+  scenery?: SceneryList[];
 }
 
-/** The baked world: the grids and the posts. */
+/** The baked world: the grids and the posts, and the scenery's solids where the bake lists them. */
 export interface Collision {
   grids: Grid[];
   posts: Post[];
+  scenery?: SceneryList[];
 }
 
 /** A grid's heights as Int16 centimetres (what the files hold). */
@@ -116,5 +120,5 @@ export async function loadCollision(base: string): Promise<Collision> {
       return grid;
     }),
   );
-  return { grids, posts: postsFromManifest(m) };
+  return { grids, posts: postsFromManifest(m), scenery: Array.isArray(m.scenery) ? m.scenery : undefined };
 }

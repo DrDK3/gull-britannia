@@ -288,7 +288,7 @@ export class StreetLife {
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0 };
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
-  readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number }[] = [];
+  readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
   readonly roadsClosed: number = 0;
 
@@ -437,24 +437,26 @@ export class StreetLife {
       if (k >= kerb.length && p.spare !== undefined && parkRng.next() < p.spare) home[k] = true;
     });
     const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
-    // Every vehicle of the plan, fitted; `home` marks those the lower preset does not draw.
+    // Every vehicle of the plan, fitted; `home` marked those the lower preset did not draw (before round "solids").
     const fitted: (Placement<VehicleId> & { paint: number; home: boolean })[] = [];
     planned.forEach((p, k) => {
-      const here = !(low && home[k]);
-      if (p.bend) return void (here && this.vehiclesFitted.onBends++);
+      if (p.bend) return void this.vehiclesFitted.onBends++;
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
       for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {
         const e = p.e + Math.sin(p.yaw) * d;
         const n = p.n + Math.cos(p.yaw) * d;
         if (clear(e, n, p.yaw) && !fitted.some((q) => Math.hypot(q.e - e, q.n - n) < 4.6)) {
-          if (here) this.vehiclesFitted.moved++;
+          this.vehiclesFitted.moved++;
           return void fitted.push({ ...p, e, n, paint: paints[k]!, home: home[k]! });
         }
       }
-      if (here) this.vehiclesFitted.dropped++;
+      this.vehiclesFitted.dropped++;
     });
-    const parked = low ? fitted.filter((p) => !p.home) : fitted;
+    // Gull Britannia: (solids) every fitted vehicle is drawn on both presets. A parked car is solid to the gull
+    // (src/gull/game/scenery.ts), and the solid street must not depend on the preset: on the lower preset a gull met
+    // cars it could not see, or flew through ones it could. `home` is kept so that the plan's seeded stream is as before.
+    const parked = fitted;
     this.parkedCount = parked.length;
     this.parkedAt = parked.map((p) => [p.e, p.n] as const);
     const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id)])];
@@ -470,7 +472,8 @@ export class StreetLife {
       const rest = restOn(stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
       // Not a place to park: a wheel over a quay's edge (a van stood half over the Boat Float). It keeps its place in
       // the plan (the people's plan reads it, and the benches follow that), and is simply not drawn.
-      this.parkedRest.push({ id: p.id, e: p.e, n: p.n, yaw: p.yaw, pitch: rest.pitch, roll: rest.roll, off: rest.off });
+      // Gull Britannia: (solids) `h`, the height its middle is drawn at (m ODN), for its solid shape.
+      this.parkedRest.push({ id: p.id, e: p.e, n: p.n, yaw: p.yaw, pitch: rest.pitch, roll: (p.lean ?? 0) + rest.roll, off: rest.off, h: rest.h + 0.02 });
       if (rest.off > REST_OFF) {
         this.vehiclesFitted.offGround++;
         continue;

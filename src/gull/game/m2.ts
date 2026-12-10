@@ -54,6 +54,29 @@ export const BOMBER_PROFILE: Partial<GullProfile> = {
 };
 
 /** The stand on the promenade, facing west across the Embankment road. */
+/**
+ * handoff: (solids) The occasion's banner masts and the two flagstaffs by the stand, as the view draws them
+ * (src/render/period/crowd.ts OCCASION_M2, src/gull/view/paradeDressing.ts: MAST_H, ARM_H, ARM, STAFF_H), solid at their
+ * drawn thickness while File 2 is played. tests/gull/solids.test.ts holds these the same as the drawing's.
+ */
+export const M2_MASTS = {
+  masts: [
+    ...[264, 274, 297, 316, 336, 348].map((n) => ({ e: -293.0 + (n - 270) * 0.045 - 0.25, n, side: -1 })),
+    ...[274, 284, 336, 348].map((n) => ({ e: -283.5 + (n - 270) * 0.045 + 0.3, n, side: 1 })),
+  ],
+  staffs: [
+    { e: -278.0, n: 298.4 },
+    { e: -278.0, n: 315.4 },
+  ],
+  /** A mast: its height to the ball's top, its radius; the arm's height and reach over the road (from the west kerb east). */
+  mastH: 6.5,
+  mastR: 0.07,
+  armH: 5.9,
+  arm: 0.95,
+  staffH: 9.1,
+  staffR: 0.085,
+};
+
 export const M2 = {
   stand: { e: -280.3, n: 306, w: 4, l: 12, deck: 1.6 },
   lectern: { e: -281.75, n: 306 },
@@ -369,6 +392,16 @@ export class Mission2 extends Mission {
         { solid: this.box(M2.refreshments.e, M2.refreshments.n, 0, 0.5, 0.7, deck, deck + 0.84), dh0: S.deck, dh1: S.deck + 0.84 },
       ],
     });
+    // handoff: (solids) The banner masts with their arms over the road, and the flagstaffs (M2_MASTS).
+    for (const mt of M2_MASTS.masts) {
+      const g = W.groundAt(mt.e, mt.n);
+      W.addSolid(this.cyl(mt.e, mt.n, M2_MASTS.mastR, g, g + M2_MASTS.mastH, 'post'));
+      W.addSolid(this.box(mt.e - (mt.side * M2_MASTS.arm) / 2, mt.n, 0, M2_MASTS.arm / 2, 0.06, g + M2_MASTS.armH - 0.06, g + M2_MASTS.armH + 0.06, 'arm'));
+    }
+    for (const st of M2_MASTS.staffs) {
+      const g = W.groundAt(st.e, st.n);
+      W.addSolid(this.cyl(st.e, st.n, M2_MASTS.staffR, g, g + M2_MASTS.staffH, 'post'));
+    }
     this.addProp({ id: 'lectern', kind: 'lectern', pos: v3(M2.lectern.e, M2.lectern.n, deck), yaw: -PI / 2 });
     // (samovar: the samovar is the mission's own prop, which she can carry off.)
     this.addProp({ id: 'refreshments', kind: 'refreshments', pos: v3(M2.refreshments.e, M2.refreshments.n, deck), yaw: 0, data: { samovar: false } });

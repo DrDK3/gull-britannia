@@ -247,6 +247,11 @@ export class Lying1967 {
     });
   }
 
+  /** Gull Britannia: (solids) each vessel by her name, where she lies, for her solid shape. */
+  get vessels(): readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number }[] {
+    return FIXED_AFLOAT_1967.map((b) => ({ name: b.name, obj: this.byName.get(b.name)!, e: b.e, n: b.n, heading: b.heading }));
+  }
+
   /**
    * Their flags in the true wind where each lies (a vessel lying still feels no other): downwind, hung from the hoist,
    * limp in a calm (flagMotion.ts). Until December 2026 they flew aft whatever the wind did.

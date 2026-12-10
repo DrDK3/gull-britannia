@@ -396,6 +396,8 @@ export abstract class Mission implements GullHost, GuardHost {
     seed = 1967,
   ) {
     this.rng = new Rng(seed);
+    // handoff: (solids) A new file leaves out no scenery until it says which vessels it draws itself.
+    world.hideScenery([]);
     this.flock = new AmbientFlock(seed);
     // handoff: (footing) The flock's birds on the wing lift over what stands in their way.
     this.flock.clearance = (e, n) => world.surfaceAt(e, n).h;
@@ -815,8 +817,18 @@ export abstract class Mission implements GullHost, GuardHost {
     return undefined;
   }
 
-  /** handoff: m5. Scenery vessels the mission draws itself (by service name): the scene leaves its own out. */
-  hiddenVessels: string[] = [];
+  /**
+   * handoff: m5. Scenery vessels the mission draws itself (by service name): the scene leaves its own out.
+   * handoff: (solids) And the world leaves out their solids (World.hideScenery: a vessel lying still is its own group).
+   */
+  get hiddenVessels(): string[] {
+    return this.hidden;
+  }
+  set hiddenVessels(v: string[]) {
+    this.hidden = v;
+    this.world.hideScenery(v);
+  }
+  private hidden: string[] = [];
 
   /** Floating props and their solids and perches follow the tide. */
   protected updateFloating(): void {

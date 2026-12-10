@@ -410,6 +410,14 @@ export class Boatfloat {
     }
   }
 
+  /**
+   * Gull Britannia: (solids) the boats as laid (k: her kind, SMALL_BOATS[k % 8]), each with the height (m ODN) she
+   * floats from or rests at on the mud (`bed`, her waterline when she takes the ground: update), for their solids.
+   */
+  get laid(): readonly { k: number; obj: THREE.Object3D; e: number; n: number; heading: number; bed: number }[] {
+    return this.slots.map((s, k) => ({ k, obj: s.obj, e: s.e, n: s.n, heading: s.heading, bed: s.bed + 0.25 }));
+  }
+
   /** The tide (m ODN): the boats float on it, or lie on the mud when it has gone. */
   update(waterLevel: number): void {
     // Gull Britannia (agent budget): only when the tide has moved (the batches are placed again then).

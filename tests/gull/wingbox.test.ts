@@ -59,7 +59,9 @@ const nearest = (at: V3, all: V3[]) => Math.min(...all.map((s) => Math.hypot(s.e
 
 describe('File 2: the Wing’s box', () => {
   it('is eight marks, two to each wingman, laid as a box about the leader’s own mark', () => {
-    const { m, along } = airborne(11, { n: 270, dir: 1 }, 330, 300, -6);
+    // handoff: (solids) 2 m west of the column's line, not 6: the banner masts' arms over the road are solid now, and
+    // from 6 m out the Wing's right-hand file passed under the arm of the mast at n 316 and one drop came down on it.
+    const { m, along } = airborne(11, { n: 270, dir: 1 }, 330, 300, -2);
     for (let i = 0; i < 60; i++) along();
     const marks = m.wingPrediction();
     expect(marks.length).toBe(8);
