@@ -45,6 +45,8 @@ const FOLLOW_GAP_M = 2.5;
 /** How far along its way a driver looks for a vehicle across it (m), and the room it leaves short of one (m). */
 const CROSS_LOOK_M = 16;
 const CROSS_GAP_M = 1.2;
+/** How often the road's height is read along a lane (m). */
+const HEIGHT_STEP_M = 0.5;
 /** A junction is claimed this far ahead of it (m, beyond the room to stop), and held until the vehicle is this far past it (m, beyond its length). */
 const CLAIM_AHEAD_M = 6;
 const CLAIM_CLEAR_M = 4;
@@ -121,6 +123,8 @@ export class RoadTraffic implements MoverDriver {
   private readonly drivable: Set<number>;
   private byNode = new Map<string, number[]>();
   private closed = new Set<number>();
+  /** The road's height along each lane (laneHeight), by road and way. */
+  private readonly heights = new Map<number, Float64Array>();
   /** Who has each junction (its node), as Drive.claim. */
   private claims = new Map<string, string>();
   private rng: Rng;
@@ -240,6 +244,11 @@ export class RoadTraffic implements MoverDriver {
       dir = seg.a === end ? 1 : -1;
       s = dir > 0 ? Math.min(over, seg.len) : Math.max(0, seg.len - over);
     }
+    return this.lanePoint(seg, dir, s);
+  }
+
+  /** A point of a road's lane for the way `dir`, `s` m along the road from its start, and the way there. */
+  private lanePoint(seg: Seg, dir: 1 | -1, s: number): { e: number; n: number; de: number; dn: number } {
     const p = along(seg, s);
     const de = p.de * dir;
     const dn = p.dn * dir;
@@ -247,13 +256,50 @@ export class RoadTraffic implements MoverDriver {
     return { e: p.e - dn * side, n: p.n + de * side, de, dn };
   }
 
+  /**
+   * The road's height under a vehicle's lane `ahead` m on from its middle (m ODN): from the street's road, sampled
+   * every HEIGHT_STEP_M along each lane once and kept (the street's own reading is dear, and a step reads two a
+   * vehicle). Past the end of its road, on its next (or, at a dead end, the end of this one).
+   */
+  private laneHeight(d: Drive, ahead: number): number {
+    let i = d.seg;
+    let seg = this.segs[i]!;
+    let dir = d.dir;
+    let s = d.s + dir * ahead;
+    if ((s > seg.len || s < 0) && d.next >= 0) {
+      // On to its next road, as lane() goes.
+      const over = s > seg.len ? s - seg.len : -s;
+      const end = s > seg.len ? seg.b : seg.a;
+      i = d.next;
+      seg = this.segs[i]!;
+      dir = seg.a === end ? 1 : -1;
+      s = dir > 0 ? over : seg.len - over;
+    }
+    s = Math.max(0, Math.min(seg.len, s));
+    const key = i * 2 + (dir > 0 ? 1 : 0);
+    let a = this.heights.get(key);
+    if (!a) this.heights.set(key, (a = new Float64Array(Math.floor(seg.len / HEIGHT_STEP_M) + 2).fill(NaN)));
+    const x = s / HEIGHT_STEP_M;
+    const k = Math.floor(x);
+    const at = (j: number) => {
+      let h = a[j]!;
+      if (Number.isNaN(h)) {
+        const q = this.lanePoint(seg, dir, Math.min(j * HEIGHT_STEP_M, seg.len));
+        a[j] = h = this.o.roadAt(q.e, q.n);
+      }
+      return h;
+    };
+    const h0 = at(k);
+    return h0 + (at(k + 1) - h0) * (x - k);
+  }
+
   /** Where a vehicle stands: on its lane, on the road under its two axles, pitched to them. */
   private poseOf(d: Drive): { e: number; n: number; h: number; heading: number; pitch: number } {
     const p = this.lane(d);
     const heading = Math.atan2(p.de, p.dn);
     const hb = d.halfBase;
-    const front = this.o.roadAt(p.e + p.de * hb, p.n + p.dn * hb);
-    const rear = this.o.roadAt(p.e - p.de * hb, p.n - p.dn * hb);
+    const front = this.laneHeight(d, hb);
+    const rear = this.laneHeight(d, -hb);
     const pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, Math.atan2(front - rear, 2 * hb)));
     // As the street draws a moving vehicle: 2 cm over the road (src/render/population.ts update).
     return { e: p.e, n: p.n, h: (front + rear) / 2 + 0.02, heading, pitch };

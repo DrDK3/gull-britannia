@@ -81,6 +81,12 @@ export interface MoverDriver {
   step(dt: number, ctx: MoverContext): void;
 }
 
+/** Every move of every mover (Mover.place) counts: the registry's grid is rebuilt when this has changed. */
+let moves = 0;
+/** The registry's grid of movers (m a side). */
+const CELL_M = 32;
+const cellKey = (i: number, j: number) => (i + 32768) * 65536 + (j + 32768);
+
 /** The furthest a mover may go in one step and still carry what is on it (m): further is a jump (a new trip begins). */
 export const JUMP_M = 4;
 
@@ -116,6 +122,10 @@ export class Mover {
   readonly platform: Platform;
   /** Whatever the driver keeps for it (its road, its speed). */
   data: Record<string, unknown> = {};
+  /** The registry's mark: the query that last met it (so that a query meets it once). */
+  seen = 0;
+  /** The registry's squares it is filed under (i0, i1, j0, j1), or undefined while it is not about. */
+  filed?: [number, number, number, number];
   private readonly boxes: LocalBox[];
   private readonly solidList: MoverSolid[];
   private version = 0;
@@ -157,6 +167,7 @@ export class Mover {
     p.pitch = pitch;
     p.roll = roll;
     this.version++;
+    moves++;
   }
 
   /** Put it at a pose and say it was there a step ago too (a new trip, a reset): nothing on it is carried. */
@@ -244,6 +255,10 @@ export class Movers {
   /** What the drivers said in the latest step (horns), for the mission to pass on. */
   readonly events: MoverEvent[] = [];
   private hiddenGroups: readonly string[] = [];
+  /** Movers about, by the 32 m squares their plan touches (rebuilt when anything has moved, been added or hidden). */
+  private readonly grid = new Map<number, Mover[]>();
+  private gridFor = -1;
+  private stamp = 0;
 
   /** `platforms`: the World's own list, which every mover's platform joins (so that the gull rides it). */
   constructor(private readonly platforms: Platform[]) {}
@@ -257,6 +272,74 @@ export class Movers {
       this.platforms.push(m.platform);
       m.hidden = m.group !== undefined && this.hiddenGroups.includes(m.group);
     }
+    this.gridFor = -1;
+  }
+
+  /** The movers about whose plan may come within `reach` of the box [e0, e1] × [n0, n1]: each once, by `fn`. */
+  private each(e0: number, n0: number, e1: number, n1: number, reach: number, fn: (m: Mover) => void): void {
+    // An active flag can change without a move (a car put away): the grid notes moves, so rebuild on either.
+    if (this.gridFor !== moves) this.index();
+    const i0 = Math.floor((e0 - reach) / CELL_M);
+    const i1 = Math.floor((e1 + reach) / CELL_M);
+    const j0 = Math.floor((n0 - reach) / CELL_M);
+    const j1 = Math.floor((n1 + reach) / CELL_M);
+    // A long line (a guard's sight over the harbour): every mover.
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > 64) {
+      for (const m of this.all) if (m.solid) fn(m);
+      return;
+    }
+    const st = ++this.stamp;
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const list = this.grid.get(cellKey(i, j));
+        if (!list) continue;
+        for (const m of list) {
+          if (m.seen === st || !m.solid) continue;
+          m.seen = st;
+          fn(m);
+        }
+      }
+    }
+  }
+
+  /** File each mover about under the squares its plan touches; most have not left theirs since the last time. */
+  private index(): void {
+    this.gridFor = moves;
+    for (const m of this.all) {
+      const p = m.pose;
+      const r = m.radius;
+      const want = m.solid ? ([Math.floor((p.e - r) / CELL_M), Math.floor((p.e + r) / CELL_M), Math.floor((p.n - r) / CELL_M), Math.floor((p.n + r) / CELL_M)] as const) : undefined;
+      const had = m.filed;
+      if (had && want && had[0] === want[0] && had[1] === want[1] && had[2] === want[2] && had[3] === want[3]) continue;
+      if (had) this.file(m, had, false);
+      m.filed = want ? [want[0], want[1], want[2], want[3]] : undefined;
+      if (m.filed) this.file(m, m.filed, true);
+    }
+  }
+
+  private file(m: Mover, c: readonly [number, number, number, number], add: boolean): void {
+    for (let i = c[0]; i <= c[1]; i++) {
+      for (let j = c[2]; j <= c[3]; j++) {
+        const k = cellKey(i, j);
+        let list = this.grid.get(k);
+        if (!list) this.grid.set(k, (list = []));
+        if (add) list.push(m);
+        else {
+          const x = list.indexOf(m);
+          if (x >= 0) list.splice(x, 1);
+        }
+      }
+    }
+  }
+
+  /** The movers about whose plan comes within `reach` of (e, n), each once, by `fn` (World.platformAt). */
+  forNear(e: number, n: number, reach: number, fn: (m: Mover) => void): void {
+    this.each(e, n, e, n, reach, (m) => {
+      const de = m.pose.e - e;
+      const dn = m.pose.n - n;
+      const r = m.radius + reach;
+      if (de * de + dn * dn <= r * r) fn(m);
+    });
   }
 
   /** Take a driver and its movers out. */
@@ -265,6 +348,10 @@ export class Movers {
     if (i < 0) return;
     const [d] = this.drivers.splice(i, 1);
     const gone = new Set(d!.movers);
+    for (const m of gone) {
+      if (m.filed) this.file(m, m.filed, false);
+      m.filed = undefined;
+    }
     for (let k = this.all.length - 1; k >= 0; k--) if (gone.has(this.all[k]!)) this.all.splice(k, 1);
     for (let k = this.platforms.length - 1; k >= 0; k--) if (this.platforms[k]!.mover && gone.has(this.platforms[k]!.mover as Mover)) this.platforms.splice(k, 1);
   }
@@ -290,24 +377,25 @@ export class Movers {
   step(dt: number, ctx: Omit<MoverContext, 't' | 'emit'>): void {
     this.t += dt;
     this.events.length = 0;
-    for (const m of this.all) Object.assign(m.prev, m.pose);
-    const was = this.all.map((m) => m.solid);
+    const was = this.was;
+    was.length = this.all.length;
+    this.all.forEach((m, i) => {
+      Object.assign(m.prev, m.pose);
+      was[i] = m.solid;
+    });
     const full: MoverContext = { ...ctx, t: this.t, emit: (ev) => this.events.push(ev) };
     for (const d of this.drivers) d.step(dt, full);
     this.all.forEach((m, i) => settle(m, dt, was[i]!));
+    // (A car put away, or one brought out, without a move.)
+    this.gridFor = -1;
   }
+  private readonly was: boolean[] = [];
 
   /** The solids of the movers about whose plan comes within `reach` of (e, n), appended to `out`. */
   near(e: number, n: number, reach: number, out: ScenerySolid[]): void {
-    for (const m of this.all) {
-      if (!m.solid) continue;
-      const p = m.pose;
-      const de = p.e - e;
-      const dn = p.n - n;
-      const r = m.radius + reach;
-      if (de * de + dn * dn > r * r) continue;
+    this.forNear(e, n, reach, (m) => {
       for (const s of m.solids()) out.push(s);
-    }
+    });
   }
 
   /** The solids of the movers about whose plan comes within `reach` of the segment a→b (in plan), appended to `out`. */
@@ -315,16 +403,15 @@ export class Movers {
     const de = b.e - a.e;
     const dn = b.n - a.n;
     const l2 = de * de + dn * dn;
-    for (const m of this.all) {
-      if (!m.solid) continue;
+    this.each(Math.min(a.e, b.e), Math.min(a.n, b.n), Math.max(a.e, b.e), Math.max(a.n, b.n), reach, (m) => {
       const p = m.pose;
       const t = l2 > 1e-9 ? Math.max(0, Math.min(1, ((p.e - a.e) * de + (p.n - a.n) * dn) / l2)) : 0;
       const qe = a.e + de * t - p.e;
       const qn = a.n + dn * t - p.n;
       const r = m.radius + reach;
-      if (qe * qe + qn * qn > r * r) continue;
+      if (qe * qe + qn * qn > r * r) return;
       for (const s of m.solids()) out.push(s);
-    }
+    });
   }
 
   /** The movers about within `reach` of (e, n) (their plan), nearest first. */
@@ -339,9 +426,9 @@ export class Movers {
    * Returns the mover and how high its top is over the sphere's point (m ODN), or undefined.
    */
   caught(p: V3, r: number): { mover: Mover; top: number } | undefined {
-    for (const m of this.all) {
-      if (!m.solid) continue;
-      if (Math.hypot(m.pose.e - p.e, m.pose.n - p.n) > m.radius + r) continue;
+    const near: Mover[] = [];
+    this.forNear(p.e, p.n, r, (m) => near.push(m));
+    for (const m of near) {
       for (const s of m.solids()) {
         // Well inside it (more than a third of the body), not resting on its top or brushing its side.
         if (p.h - r * 0.4 > s.h1 || p.h + r * 0.4 < s.h0) continue;

@@ -658,8 +658,9 @@ export class World {
     if (this.windField) this.windField.advance(dt);
     // handoff: m5. A platform has not moved in this step until the mission moves it.
     for (const p of this.platforms) {
-      p.delta = v3();
-      p.vel = v3();
+      // (movers: new vectors only where it moved, for there may be some hundreds of platforms)
+      if (p.delta.e || p.delta.n || p.delta.h) p.delta = v3();
+      if (p.vel.e || p.vel.n || p.vel.h) p.vel = v3();
       p.turn = undefined;
     }
   }
@@ -741,18 +742,18 @@ export class World {
     if (!this.platforms.length) return undefined;
     let best: Platform | undefined;
     let top = -Infinity;
-    for (const p of this.platforms) {
-      // handoff: (movers) A mover's platform: only one about and near, and its solids where it is now.
-      const mv = p.mover;
-      if (mv && (!mv.solid || Math.hypot(mv.pose.e - e, mv.pose.n - n) > mv.radius + reach)) continue;
-      for (const s of mv ? mv.solids() : p.solids) {
+    const look = (p: Platform, solids: readonly Solid[]) => {
+      for (const s of solids) {
         if (Math.abs(s.h1 - h) > slack || s.h1 <= top) continue;
         const inside = insideSolid2d(s, e, n) || (reach > 0 && [[reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([de, dn]) => insideSolid2d(s, e + de!, n + dn!)));
         if (!inside) continue;
         best = p;
         top = s.h1;
       }
-    }
+    };
+    // A file's own platforms; then the movers' (handoff: (movers)), only those about and near, where they are now.
+    if (this.platforms.length > this.movers.all.length) for (const p of this.platforms) if (!p.mover) look(p, p.solids);
+    this.movers.forNear(e, n, reach, (m) => look(m.platform, m.solids()));
     return best;
   }
 
