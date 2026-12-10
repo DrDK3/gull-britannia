@@ -10,10 +10,10 @@ Its verdicts on S-1 to S-15 are in the review's own table; none is changed here.
 
 | # | What | Size | State |
 | --- | --- | --- | --- |
-| T-1 | Files 1, 3 and 4 still open on a big flat grey roof, the gull in a corner and the file's subject a speck (t04, t05, t21, t22) | S–M | Open |
-| T-2 | The HUD floods at the moments that matter: five plates at File 1's first landing, four with a seven-line bill cruising, about twelve boxes in the busiest state, stacked toasts at File 6's climax (t08, t48, t49, o03) | M | Open |
+| T-1 | Files 1, 3 and 4 still open on a big flat grey roof, the gull in a corner and the file's subject a speck (t04, t05, t21, t22) | S–M | **Done for Files 1 and 4, half for File 3** (agent/frontdoor2): the gull large on the roof's edge, the station roof and S-197 beyond (frontdoor2 g01–g05). File 3's mud is hidden behind a taller terrace from any low view of its nest; a nest on that terrace's gable (−304.75, 350) would frame both but is 36 m from Voronova: owner's decision (reports/agents/frontdoor2.md) |
+| T-2 | The HUD floods at the moments that matter: five plates at File 1's first landing, four with a seven-line bill cruising, about twelve boxes in the busiest state, stacked toasts at File 6's climax (t08, t48, t49, o03) | M | **Done** (agent/frontdoor2): one toast at a time, all in the log; the bill on {orders} and 4 s after a change; at the climax the quiet HUD keeps the clock, the alert and Mother. Plates 6/4/12/8 → 5/4 (bill one line)/5/3; the layout suite caps the climax at five |
 | T-3 | At the gull's eye the ground is one flat grey (streets, quays, yards), the kerbs are white blocks, and people within 4 m are stiff and flat-faced (t27, t42, k03, k04, m04) | M–L | Open |
-| T-4 | The camera in tight places: in the old streets at 5–7 m the gull's wing or head fills a third to a half of the screen; a wall in Smith Street vanished as the camera came near (k05, x01, x02) | M | Open |
+| T-4 | The camera in tight places: in the old streets at 5–7 m the gull's wing or head fills a third to a half of the screen; a wall in Smith Street vanished as the camera came near (k05, x01, x02) | M | **Done, mostly a false alarm** (agent/frontdoor2): the review's poses put the gull inside the grid's buildings; where a gull can fly in those streets the camera keeps 3 m or more (new test). The gull is now never under the plates at the foot (t44). x01's wall is still open |
 | T-5 | Hills and woods are low-poly: angular cones on faceted slopes, mushroom pines above Kingswear, scattered trees on the College's lawn (t41, k06, t40) | M–L | Open |
 | T-6 | Named landmarks away from the waterfront are boxes: the castle without its round tower or St Petrox, the Guildhall, the Pannier Market, the College's slab and illegible banner, the Duke of Devonshire from astern (m02, m03, m07, m08, k11) | L | Open |
 | T-7 | On Form 27G's Boat Float station (−290, 389) the gull stands 5.5 m up on a tree the chase camera hides: it seems to float over the Float (n02, x09c) | S | Open |
@@ -24,7 +24,7 @@ Its verdicts on S-1 to S-15 are in the review's own table; none is changed here.
 | T-12 | The parade's red banner with one yellow star reads at a glance as the flag of Vietnam (t20, t26) | S | Open |
 | T-13 | The Boat Float's wall at the waterline is a smeared, wavy texture with a dark U-shape (t45) | S | Open |
 | T-14 | File 6: the sky hardly changes from 22.15 to 22.45; the after-dark alert meets a stranger at the first climb (o01–o03, t31) | S | Open |
-| T-15 | On a slow machine the end sheets' photograph says DEVELOPING for over a minute (t14, t15; it arrives, v03) | S | Open |
+| T-15 | On a slow machine the end sheets' photograph says DEVELOPING for over a minute (t14, t15; it arrives, v03) | S | **Done** (agent/frontdoor2): taken and read in the last frame of play; the sheet goes up with it (frontdoor2 h04, h05) |
 
 ## The fresh-eyes review of 10 December 2026
 
