@@ -34,17 +34,17 @@
   "shot": "petrox-tower"
  },
  {
-  "eval": "S.air(-1227, 481, 100, 60, 28)",
+  "eval": "S.air(-1227, 481, 80, 60, 28)",
   "wait": 9000,
   "shot": "clement-air"
  },
  {
-  "eval": "S.eye(-1200, 462, -1227, 481)",
+  "eval": "S.eye(-1212, 462, -1227, 481)",
   "wait": 9000,
   "shot": "clement-eye"
  },
  {
-  "eval": "S.stand(-1239, 478, 280)",
+  "eval": "S.stand(-1241.5, 478.5, 260)",
   "wait": 9000,
   "shot": "clement-tower"
  },
@@ -54,7 +54,7 @@
   "shot": "thomas-air"
  },
  {
-  "eval": "S.eye(88, 28, 70, 45)",
+  "eval": "S.eye(70, 27, 70, 45)",
   "wait": 9000,
   "shot": "thomas-eye"
  },
@@ -62,6 +62,16 @@
   "eval": "S.stand(65.6, 53.6, 70)",
   "wait": 9000,
   "shot": "thomas-tower"
+ },
+ {
+  "eval": "S.air(-408, 334, 200, 60, 28)",
+  "wait": 9000,
+  "shot": "saviourdoor-air"
+ },
+ {
+  "eval": "S.eye(-408.5, 327.5, -408, 334)",
+  "wait": 9000,
+  "shot": "saviourdoor-eye"
  },
  {
   "eval": "S.air(-369, 113, 80, 60, 28)",
