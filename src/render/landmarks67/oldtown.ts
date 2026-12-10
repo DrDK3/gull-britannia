@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { facingDir, type Kit } from '../landmarks';
+import { facingDir, insideRing, type Kit } from '../landmarks';
 import { Front, ccw, prismOf } from './front';
 import type { Placed } from './signs';
 
@@ -455,4 +455,33 @@ export function buildCherub(kit: Kit, site: OldTownSite, ground: (e: number, n: 
   // The stone stack with its red brick shaft, on the southern party wall towards the back (E).
   stack(kit, F, L - 0.4, -D + 1.3, eaves - 1.2, ridge + 1.0, C.brick, 0.8, 1.1);
   return { eaves, ridge };
+}
+
+/** An inn's name of June 1967 on a plain board flat on its street wall: a point inside its footprint, the bearing its
+ * street wall faces, the name (docs/1967/oldtown.md). */
+export interface InnBoard {
+  at: [number, number];
+  face: number;
+  text: string;
+}
+
+/**
+ * The boards: each found by its footprint, put on the longest wall facing `face` (within 60°), centred, 3.1 m above
+ * the footprint's base (over a ground-floor door, E), 0.06 m proud of the wall: drawing only. Returns where each went.
+ */
+export function buildInnBoards(kit: Kit, buildings: readonly OldTownSite[], boards: readonly InnBoard[], signs: Placed[]): { text: string; e: number; n: number; h: number }[] {
+  const out: { text: string; e: number; n: number; h: number }[] = [];
+  for (const ib of boards) {
+    const site = buildings.find((b) => insideRing(b.r, ib.at[0], ib.at[1]));
+    if (!site) continue;
+    const ring = ccw(site.r);
+    const [a, b] = facingDir(ring, ib.face, 60);
+    const F = new Front(a, b);
+    const w = Math.min(F.length * 0.8, 0.6 + ib.text.length * 0.27);
+    const y = site.b + 3.1;
+    boardOn(kit, signs, F, F.length / 2, y, 0.06, ib.text, w, 0.46, '#f0e2b0', '#1e1f1d');
+    const [e, n] = F.en(F.length / 2, 0.06);
+    out.push({ text: ib.text, e: Math.round(e * 10) / 10, n: Math.round(n * 10) / 10, h: Math.round(y * 10) / 10 });
+  }
+  return out;
 }

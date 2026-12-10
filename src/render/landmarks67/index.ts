@@ -5,8 +5,8 @@ import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
-import { buildCherub, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
-import { CHERUB, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
+import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
+import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 
 /**
@@ -37,7 +37,7 @@ export interface Landmarks67Input {
 export interface Landmarks67 {
   group: THREE.Group;
   /** Counts for tests and the report. */
-  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[] };
+  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[] };
 }
 
 /** A board on two posts standing on the ground at (e, n), its face looking along `faceDeg`. */
@@ -133,6 +133,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     buildCherub(kit, cb, input.ground, signs);
     modelled.push(CHERUB.id);
   }
+  const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs);
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
     if (k.train) group.add(k.train);
@@ -276,7 +277,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const m = o as THREE.Mesh;
     if (m.isMesh && m !== mesh && m !== lettering) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
-  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0) };
+  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards };
   group.userData.stats = stats;
   return { group, stats };
 }
