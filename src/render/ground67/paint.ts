@@ -49,7 +49,8 @@ export const COURSE_PANEL = Math.PI / 24;
  * FINE_TO of the eye, in a branch, and fades out from FINE_FROM; each joint fades by its own axis's footprint, so the
  * joints running away from a walking gull still show when those across its view have gone to their mean. Courses run
  * along the nearest quay face, road or house front (mask.ts buildCourseField; backlog E-20), in panels of 7.5 degrees
- * where the field bends: a pattern turned smoothly about a far origin would shear.
+ * where the field bends: a pattern turned smoothly about a far origin would shear. Each surface is worked out only
+ * where it lies (a branch per surface; most fragments are one), with the derivatives taken before the branches.
  */
 export const GROUND_PAINT = /* glsl */ `
 float gPaved = 0.0;
@@ -93,112 +94,137 @@ if (uGroundBox.z > 0.0) {
       float slope = smoothstep(0.996, 0.975, vUpright);
       // Weed and slime on what the tide covers (a slip below high water).
       float weed = smoothstep(2.0, 1.2, vGround.y);
-      // ---- The mid tier: tones at a metre and more. ----
-      tarC *= (0.82 + 0.34 * tNoise(gp * 0.45)) * (1.0 + 0.24 * (tNoise(gp * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mpp)));
-      // Patches of newer (darker) and older (paler) tar, square to the courses.
-      vec2 pc = floor(q / vec2(4.2, 2.7));
-      vec2 pf = fract(q / vec2(4.2, 2.7));
-      float ph = tHash(pc + 17.0);
-      float px0 = 0.1 + 0.2 * tHash(pc + 2.0);
-      float py1 = 0.75 + 0.2 * tHash(pc + 4.0);
-      float pin = step(0.74, ph) * step(px0, pf.x) * step(pf.x, 0.9) * step(0.12, pf.y) * step(pf.y, py1);
-      tarC *= mix(1.0, ph > 0.87 ? 0.7 : 1.15, pin * mid);
-      // Oil where cars and lorries stood.
-      vec2 oc = floor(gp / 2.7);
-      vec2 of = fract(gp / 2.7) - 0.5;
-      float oil = step(0.76, tHash(oc + 3.0)) * (1.0 - smoothstep(0.06, 0.3 + 0.12 * tNoise(gp * 3.1), length(of * vec2(1.0, 1.7))));
-      tarC *= 1.0 - 0.5 * oil * mid;
-      // Iron gully gratings, one in a 17 m square or so.
-      vec2 dc = floor(gp / 17.0);
-      vec2 dpos = (dc + 0.2 + 0.6 * vec2(tHash(dc + 5.0), tHash(dc + 6.0))) * 17.0;
-      vec2 dd = abs(gp - dpos);
-      float gully = step(tHash(dc + 8.0), 0.55) * step(dd.x, 0.34) * step(dd.y, 0.25);
-      tarC *= 1.0 + 0.1 * smoothstep(0.55, 0.85, tNoise(gp * 0.11 + 4.0));
+      // Gull Britannia (streets): each surface is worked out only where it is (most fragments are one surface), and
+      // the derivatives the patterns need are taken here, outside those branches: q's change per pixel, along and across.
+      vec2 qfw = max(fwidth(q), vec2(1e-4));
       // Puddles in the low spots of tar and cinders, darker and glossy (gWet; none on a slope).
-      float dip = tNoise(gp * 0.23 + 31.0) * 0.7 + tNoise(gp * 0.9 + 7.0) * 0.3;
-      float puddle = smoothstep(0.8, 0.84, dip) * (1.0 - slope);
-      settsC *= 0.86 + 0.28 * tNoise(gp * 0.6);
-      float tarPatch = smoothstep(0.8, 0.84, tNoise(gp * 0.9 + 21.0)) * smoothstep(0.45, 0.55, tNoise(gp * 2.3 + 2.0));
-      settsC = mix(settsC, vec3(0.1, 0.098, 0.094) * (0.9 + 0.2 * tNoise(gp * 2.0)), tarPatch * 0.7);
-      flagC *= 0.88 + 0.24 * tNoise(gp * 0.5);
-      // Loose ground: ash and wet patches; at Kingswear the ghosts of lifted sidings in the cinders along the courses
-      // (the wharf): a band of darker sleeper marks every 0.75 m, black with oil down its middle where engines stood.
-      looseC *= 0.78 + 0.44 * tNoise(gp * 0.7);
-      // At Kingswear, pale ash in drifts and black coal dust where the wagons were tipped.
-      float ashN = tNoise(gp * 0.3 + 3.0);
-      looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.55, 0.78, ashN) * cind * 0.75);
-      looseC = mix(looseC, vec3(0.06, 0.058, 0.056), smoothstep(0.66, 0.8, tNoise(gp * 0.5 + 17.0)) * cind * 0.8);
-      looseC = mix(looseC, looseC * 0.72, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
-      float band = floor(q.y / 4.6);
-      float bv = abs(q.y - (band + 0.5) * 4.6);
-      float ghost = cind * step(0.5, tHash(vec2(band, 41.0))) * (1.0 - smoothstep(1.2, 1.45, bv));
-      float sleeper = (1.0 - smoothstep(0.12, 0.16 + 0.75 * fwidth(q.x), abs(fract(q.x / 0.75) - 0.5) * 0.75)) * mid;
-      // The old road's bed: paler ballast, the sleepers' places dark across it, oil black down its middle.
-      looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.7);
-      looseC *= 1.0 - ghost * (0.45 * sleeper + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
-      looseC = mix(looseC, looseC * 0.55, puddle * cind);
-      gWet = puddle * (gc.r + gc.a * cind) * mid;
-      if (near > 0.0) {
-        // ---- The fine tier, near to only. ----
-        // Tar and chippings: the aggregate at three sizes, a pale stone here and there.
-        float chipN = tNoise(gp * 41.0);
-        float grit = (chipN + tNoise(gp * 17.0 + 3.7) + tNoise(gp * 5.3 + 1.1) - 1.5) * fine;
-        float chips = smoothstep(0.82, 0.9, chipN) * (1.0 - smoothstep(0.012, 0.03, mpp)) * near;
-        tarC *= (1.0 + 0.3 * grit) * (1.0 + 0.5 * chips);
-        // Cracks in the old tar, wandering mostly along the courses, and the seam round a patch.
-        float crN = abs(tNoise(q * vec2(0.5, 1.6) + 11.0) - 0.5);
-        float crack = (1.0 - smoothstep(0.0, 0.012 + 0.6 * fwidth(crN), crN)) * smoothstep(0.55, 0.7, tNoise(gp * 0.21 + 5.0));
-        float pEdge = min(min(pf.x - px0, 0.9 - pf.x) * 4.2, min(pf.y - 0.12, py1 - pf.y) * 2.7);
-        float seam = pin * (1.0 - smoothstep(0.0, 0.03 + fwidth(pEdge), pEdge));
-        tarC *= 1.0 - (0.4 * crack + 0.35 * seam) * fine;
-        // The gratings' frame and bars.
-        float frame = step(0.27, dd.x) + step(0.18, dd.y);
-        float bars = 0.5 + 0.5 * step(0.5, fract((gp.x - dpos.x) / 0.075));
-        tarC = mix(tarC, vec3(0.045, 0.044, 0.043) * mix(0.8, mix(bars, 1.6, min(frame, 1.0)), fine), gully * mid);
-        // Granite setts, about 240 by 140 mm, in courses; each stone its own grey; dark joints. Gull Britannia:
-        // (surfaces) hand-laid, not block paving: each course its own stone length and break, the joints wavering, the
-        // stones' faces worn round; two wheel-polished lanes along the courses. Each joint fades by its own axis.
-        vec2 qw = q + vec2(0.03, 0.02) * (vec2(tNoise(q * 3.7), tNoise(q * 3.7 + 5.0)) - 0.5);
-        float row = floor(qw.y / 0.14);
-        float sx = qw.x / (0.24 * (0.8 + 0.4 * tHash(vec2(row, 3.0)))) + tHash(vec2(row, 9.0));
-        vec2 sf = fract(vec2(sx, qw.y / 0.14));
-        vec2 sid = vec2(floor(sx), row);
-        vec2 sfw = fwidth(vec2(sx, qw.y / 0.14));
-        float sFine = (1.0 - smoothstep(0.25, 0.55, min(sfw.x, sfw.y))) * near;
-        float sj = mix(0.2, min(1.0, max(gJoint(sx, 0.07, sfw.x), gJoint(qw.y / 0.14, 0.11, sfw.y)) * 1.6), near);
-        float lane = smoothstep(0.35, 0.15, abs(abs(fract(q.y / 6.5) - 0.5) - 0.2) / 0.35);
-        settsC *= mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, tHash(sid + 1.0)) * sFine) * (0.78 + 0.36 * mix(0.5, tHash(sid), sFine));
-        settsC *= 1.0 + 0.08 * lane;
-        settsC *= 1.0 - 0.6 * sj * (1.0 - 0.4 * lane);
-        // Flags, 900 by 600 mm in courses along the edge, staggered; an odd one cracked, or replaced in tar. Or a slip's
-        // concrete, ribbed.
-        float frow = floor(q.y / 0.6);
-        float fx = q.x / 0.9 + 0.5 * mod(frow, 2.0);
-        vec2 fid = vec2(floor(fx), frow);
-        float fj = mix(0.035, max(gJoint(fx, 0.012, fwidth(fx)), gJoint(q.y / 0.6, 0.016, fwidth(q.y / 0.6))), near);
-        float fh = tHash(fid + 7.0);
-        vec3 flagsC = flagC * (0.9 + 0.14 * mix(0.5, fh, near)) * (1.0 - 0.45 * fj);
-        flagsC = mix(flagsC, tarC, step(0.975, fh) * near);
-        float fcr = abs(tNoise(q * vec2(2.2, 3.1) + fid) - 0.5);
-        flagsC *= 1.0 - 0.35 * step(0.93, tHash(fid + 3.0)) * (1.0 - smoothstep(0.0, 0.015 + fwidth(fcr), fcr)) * fine;
-        float tanA = sqrt(max(1.0 - vUpright * vUpright, 0.0)) / max(vUpright, 0.2);
-        float rib = smoothstep(0.75, 0.95, fract(vGround.y / (0.3 * max(tanA, 0.02)))) * fine;
-        vec3 slipC = flagC * 0.85 * (0.85 + 0.25 * tNoise(gp * 1.7)) * (1.0 - 0.3 * rib);
-        flagC = mix(flagsC, slipC, slope);
-        // Gravel or cinders: stones and grit near to, rust in the cinders.
-        float stone = 0.6 * tNoise(gp * 26.0) + 0.4 * tNoise(gp * 9.0 + 1.3);
-        looseC *= 1.0 + (stone - 0.5) * 0.5 * fine;
-        looseC = mix(looseC, vec3(0.3, 0.14, 0.07), smoothstep(0.78, 0.86, stone) * cind * fine * 0.5);
-        gBumpH = (gc.g * sin(sf.x * 3.1416) * sin(sf.y * 3.1416) * 0.45 * sFine - gc.b * fj * 0.3 + gc.a * stone * 0.25 * fine + gc.r * grit * 0.08) * near * (1.0 - puddle);
-      } else {
-        // Beyond the fine tier: each surface at its fine pattern's mean tone.
-        tarC = mix(tarC, vec3(0.036), gully * mid);
-        settsC *= 0.8;
-        flagC *= 0.968;
-        flagC = mix(flagC, flagC * 0.85, slope);
+      float puddle = 0.0;
+      if (gc.r + gc.a > 0.0) {
+        float dip = tNoise(gp * 0.23 + 31.0) * 0.7 + tNoise(gp * 0.9 + 7.0) * 0.3;
+        puddle = smoothstep(0.8, 0.84, dip) * (1.0 - slope);
       }
-      tarC = mix(tarC, tarC * 0.6, puddle);
-      flagC = mix(flagC, vec3(0.06, 0.07, 0.04), weed * 0.85);
+      if (gc.r > 0.0) {
+        // ---- Tar and chippings. Mid tier: tones at a metre and more. ----
+        tarC *= (0.82 + 0.34 * tNoise(gp * 0.45)) * (1.0 + 0.24 * (tNoise(gp * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mpp)));
+        // Patches of newer (darker) and older (paler) tar, square to the courses.
+        vec2 pc = floor(q / vec2(4.2, 2.7));
+        vec2 pf = fract(q / vec2(4.2, 2.7));
+        float ph = tHash(pc + 17.0);
+        float px0 = 0.1 + 0.2 * tHash(pc + 2.0);
+        float py1 = 0.75 + 0.2 * tHash(pc + 4.0);
+        float pin = step(0.74, ph) * step(px0, pf.x) * step(pf.x, 0.9) * step(0.12, pf.y) * step(pf.y, py1);
+        tarC *= mix(1.0, ph > 0.87 ? 0.7 : 1.15, pin * mid);
+        // Oil where cars and lorries stood.
+        vec2 oc = floor(gp / 2.7);
+        vec2 of = fract(gp / 2.7) - 0.5;
+        float oil = step(0.76, tHash(oc + 3.0)) * (1.0 - smoothstep(0.06, 0.3 + 0.12 * tNoise(gp * 3.1), length(of * vec2(1.0, 1.7))));
+        tarC *= 1.0 - 0.5 * oil * mid;
+        // Iron gully gratings, one in a 17 m square or so.
+        vec2 dc = floor(gp / 17.0);
+        vec2 dpos = (dc + 0.2 + 0.6 * vec2(tHash(dc + 5.0), tHash(dc + 6.0))) * 17.0;
+        vec2 dd = abs(gp - dpos);
+        float gully = step(tHash(dc + 8.0), 0.55) * step(dd.x, 0.34) * step(dd.y, 0.25);
+        tarC *= 1.0 + 0.1 * smoothstep(0.55, 0.85, tNoise(gp * 0.11 + 4.0));
+        if (near > 0.0) {
+          // Fine tier: the aggregate at three sizes, a pale stone here and there.
+          float chipN = tNoise(gp * 41.0);
+          float grit = (chipN + tNoise(gp * 17.0 + 3.7) + tNoise(gp * 5.3 + 1.1) - 1.5) * fine;
+          float chips = smoothstep(0.82, 0.9, chipN) * (1.0 - smoothstep(0.012, 0.03, mpp)) * near;
+          tarC *= (1.0 + 0.3 * grit) * (1.0 + 0.5 * chips);
+          // Cracks in the old tar, wandering mostly along the courses, and the seam round a patch.
+          float crN = abs(tNoise(q * vec2(0.5, 1.6) + 11.0) - 0.5);
+          float crack = (1.0 - smoothstep(0.0, 0.012 + 0.5 * qfw.x + 1.6 * qfw.y, crN)) * smoothstep(0.55, 0.7, tNoise(gp * 0.21 + 5.0));
+          float pEdge = min(min(pf.x - px0, 0.9 - pf.x) * 4.2, min(pf.y - 0.12, py1 - pf.y) * 2.7);
+          float seam = pin * (1.0 - smoothstep(0.0, 0.03 + max(qfw.x, qfw.y), pEdge));
+          tarC *= 1.0 - (0.4 * crack + 0.35 * seam) * fine;
+          // The gratings' frame and bars.
+          float frame = step(0.27, dd.x) + step(0.18, dd.y);
+          float bars = 0.5 + 0.5 * step(0.5, fract((gp.x - dpos.x) / 0.075));
+          tarC = mix(tarC, vec3(0.045, 0.044, 0.043) * mix(0.8, mix(bars, 1.6, min(frame, 1.0)), fine), gully * mid);
+          gBumpH += gc.r * grit * 0.08;
+        } else {
+          tarC = mix(tarC, vec3(0.036), gully * mid);
+        }
+        tarC = mix(tarC, tarC * 0.6, puddle);
+      }
+      if (gc.g > 0.0) {
+        // ---- Granite setts. ----
+        settsC *= 0.86 + 0.28 * tNoise(gp * 0.6);
+        float tarPatch = smoothstep(0.8, 0.84, tNoise(gp * 0.9 + 21.0)) * smoothstep(0.45, 0.55, tNoise(gp * 2.3 + 2.0));
+        settsC = mix(settsC, vec3(0.1, 0.098, 0.094) * (0.9 + 0.2 * tNoise(gp * 2.0)), tarPatch * 0.7);
+        if (near > 0.0) {
+          // About 240 by 140 mm, in courses; each stone its own grey; dark joints. Gull Britannia: (surfaces) hand-laid,
+          // not block paving: each course its own stone length and break, the joints wavering, the stones' faces worn
+          // round; two wheel-polished lanes along the courses. Each joint fades by its own axis.
+          vec2 qw = q + vec2(0.03, 0.02) * (vec2(tNoise(q * 3.7), tNoise(q * 3.7 + 5.0)) - 0.5);
+          float row = floor(qw.y / 0.14);
+          float sLen = 0.24 * (0.8 + 0.4 * tHash(vec2(row, 3.0)));
+          float sx = qw.x / sLen + tHash(vec2(row, 9.0));
+          vec2 sf = fract(vec2(sx, qw.y / 0.14));
+          vec2 sid = vec2(floor(sx), row);
+          vec2 sfw = qfw / vec2(sLen, 0.14);
+          float sFine = (1.0 - smoothstep(0.25, 0.55, min(sfw.x, sfw.y))) * near;
+          float sj = mix(0.2, min(1.0, max(gJoint(sx, 0.07, sfw.x), gJoint(qw.y / 0.14, 0.11, sfw.y)) * 1.6), near);
+          float lane = smoothstep(0.35, 0.15, abs(abs(fract(q.y / 6.5) - 0.5) - 0.2) / 0.35);
+          settsC *= mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, tHash(sid + 1.0)) * sFine) * (0.78 + 0.36 * mix(0.5, tHash(sid), sFine));
+          settsC *= 1.0 + 0.08 * lane;
+          settsC *= 1.0 - 0.6 * sj * (1.0 - 0.4 * lane);
+          gBumpH += gc.g * sin(sf.x * 3.1416) * sin(sf.y * 3.1416) * 0.45 * sFine;
+        } else {
+          settsC *= 0.8;
+        }
+      }
+      if (gc.b > 0.0) {
+        // ---- Flags, or a slip's concrete. ----
+        flagC *= 0.88 + 0.24 * tNoise(gp * 0.5);
+        if (near > 0.0) {
+          // 900 by 600 mm in courses along the edge, staggered; an odd one cracked, or replaced in tar. A slip ribbed.
+          float frow = floor(q.y / 0.6);
+          float fx = q.x / 0.9 + 0.5 * mod(frow, 2.0);
+          vec2 fid = vec2(floor(fx), frow);
+          float fj = mix(0.035, max(gJoint(fx, 0.012, qfw.x / 0.9), gJoint(q.y / 0.6, 0.016, qfw.y / 0.6)), near);
+          float fh = tHash(fid + 7.0);
+          vec3 flagsC = flagC * (0.9 + 0.14 * mix(0.5, fh, near)) * (1.0 - 0.45 * fj);
+          flagsC = mix(flagsC, tarC, step(0.975, fh) * near);
+          float fcr = abs(tNoise(q * vec2(2.2, 3.1) + fid) - 0.5);
+          flagsC *= 1.0 - 0.35 * step(0.93, tHash(fid + 3.0)) * (1.0 - smoothstep(0.0, 0.015 + 2.2 * qfw.x + 3.1 * qfw.y, fcr)) * fine;
+          float tanA = sqrt(max(1.0 - vUpright * vUpright, 0.0)) / max(vUpright, 0.2);
+          float rib = smoothstep(0.75, 0.95, fract(vGround.y / (0.3 * max(tanA, 0.02)))) * fine;
+          vec3 slipC = flagC * 0.85 * (0.85 + 0.25 * tNoise(gp * 1.7)) * (1.0 - 0.3 * rib);
+          flagC = mix(flagsC, slipC, slope);
+          gBumpH -= gc.b * fj * 0.3;
+        } else {
+          flagC *= 0.968;
+          flagC = mix(flagC, flagC * 0.85, slope);
+        }
+        flagC = mix(flagC, vec3(0.06, 0.07, 0.04), weed * 0.85);
+      }
+      if (gc.a > 0.0) {
+        // ---- Loose ground: ash and wet patches; at Kingswear pale ash in drifts, black coal dust where the wagons were
+        // tipped, and the ghosts of lifted sidings along the courses (the wharf): the old road's bed in paler ballast,
+        // the sleepers' places dark across it every 0.75 m, oil black down its middle where engines stood. ----
+        looseC *= 0.78 + 0.44 * tNoise(gp * 0.7);
+        float ashN = tNoise(gp * 0.3 + 3.0);
+        looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.55, 0.78, ashN) * cind * 0.75);
+        looseC = mix(looseC, vec3(0.06, 0.058, 0.056), smoothstep(0.66, 0.8, tNoise(gp * 0.5 + 17.0)) * cind * 0.8);
+        looseC = mix(looseC, looseC * 0.72, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
+        float band = floor(q.y / 4.6);
+        float bv = abs(q.y - (band + 0.5) * 4.6);
+        float ghost = cind * step(0.5, tHash(vec2(band, 41.0))) * (1.0 - smoothstep(1.2, 1.45, bv));
+        float sleeper = (1.0 - smoothstep(0.12, 0.16 + 0.75 * qfw.x, abs(fract(q.x / 0.75) - 0.5) * 0.75)) * mid;
+        looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.7);
+        looseC *= 1.0 - ghost * (0.45 * sleeper + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
+        looseC = mix(looseC, looseC * 0.55, puddle * cind);
+        if (near > 0.0) {
+          // Gravel or cinders: stones and grit near to, rust in the cinders.
+          float stone = 0.6 * tNoise(gp * 26.0) + 0.4 * tNoise(gp * 9.0 + 1.3);
+          looseC *= 1.0 + (stone - 0.5) * 0.5 * fine;
+          looseC = mix(looseC, vec3(0.3, 0.14, 0.07), smoothstep(0.78, 0.86, stone) * cind * fine * 0.5);
+          gBumpH += gc.a * stone * 0.25 * fine;
+        }
+      }
+      gBumpH *= near * (1.0 - puddle);
+      gWet = puddle * (gc.r + gc.a * cind) * mid;
       vec3 pave = (tarC * gc.r + settsC * gc.g + flagC * gc.b + looseC * gc.a) / max(cover, 1e-3);
       // Edges: a line where each surface's distance is near zero. Where two surfaces meet it is a dark joint (a
       // channel); where paving meets earth, an edging of granite or concrete just inside it.

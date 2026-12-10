@@ -795,8 +795,8 @@ export class RoadNetwork {
                 float ph = rHash(pc + 11.0);
                 float px0 = 0.06 + 0.25 * rHash(pc + 1.0);
                 float px1 = 0.94 - 0.25 * rHash(pc + 2.0);
-                pin = step(0.84, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
-                diffuseColor.rgb *= mix(1.0, ph > 0.95 ? 1.12 : 0.76, pin);
+                pin = step(0.88, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
+                diffuseColor.rgb *= mix(1.0, ph > 0.96 ? 1.1 : 0.84, pin);
                 float pEdge = min(min(pf.x - px0, px1 - pf.x) * 5.5, min(pf.y - 0.08, 0.92 - pf.y) * 1.9);
                 diffuseColor.rgb *= 1.0 - 0.45 * pin * (1.0 - smoothstep(0.0, 0.04 + fwidth(pEdge), pEdge)) * rNear;
                 float tc = floor(s / 23.0);
