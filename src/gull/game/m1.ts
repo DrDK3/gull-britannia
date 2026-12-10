@@ -308,7 +308,8 @@ export class Mission1 extends Mission {
     const k = M1.kitchen;
     const kh = this.g(k);
     this.addProp({ id: 'kitchen', kind: 'field_kitchen', pos: v3(k.e, k.n, kh), yaw: EAST, solids: [{ solid: this.box(k.e, k.n, 0, 0.8, 1.1, kh, kh + 1.5), dh0: 0, dh1: 1.5 }] });
-    this.cook = { id: 'cook', style: 'cook', pos: v3(k.e - 1.4, k.n + 0.2, kh), yaw: EAST, anim: 'stir', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    // (garrison: on the lane where he stands, which rises to the kitchen; at the kitchen's own height his boots were in it.)
+    this.cook = { id: 'cook', style: 'cook', pos: v3(k.e - 1.4, k.n + 0.2, this.g({ e: k.e - 1.4, n: k.n + 0.2 })), yaw: EAST, anim: 'stir', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.cook);
     // The sugar, on the kitchen's top (SUGAR).
     this.sugar = this.addItem('sugar', v3(k.e + SUGAR.at.e, k.n + SUGAR.at.n, kh + SUGAR.at.h), 0.3, 'the field kitchen');

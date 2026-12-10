@@ -133,7 +133,7 @@ describe('where the dressing stands (the real town)', () => {
       // The slogan is turned by its bearing (270°: read from the river), so its width runs north-south.
       const e = ROOF_SLOGAN.e + (y * f.h) / 2;
       const n = ROOF_SLOGAN.n + (x * f.w) / 2;
-      expect(Math.abs(w.groundAt(e, n) - ROOF_SLOGAN.h), `roof at (${e}, ${n})`).toBeLessThan(0.6);
+      expect(Math.abs(w.footAt(e, n) - ROOF_SLOGAN.h), `roof at (${e}, ${n})`).toBeLessThan(0.6);
     }
   });
 
