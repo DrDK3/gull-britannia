@@ -234,6 +234,23 @@ export class Mission6 extends Mission {
   fs = FERRY_BERTH_D;
   /** Seconds of rest; the Colonel's doze (asleep now, and when it began). */
   asleep = false;
+  /**
+   * handoff: (solids) A lamp the file puts up (drawn by src/gull/view/missionView.ts 'lamp': a 4.5 m column with its
+   * lantern), solid at its drawn thickness as File 1's is: the gull flew through them.
+   */
+  private lampProp(id: string, pos: V3): Prop {
+    return this.addProp({
+      id,
+      kind: 'lamp',
+      pos,
+      yaw: 0,
+      solids: [
+        { solid: this.cyl(pos.e, pos.n, 0.12, pos.h, pos.h + 3.84, 'post'), dh0: 0, dh1: 3.84 },
+        { solid: this.cyl(pos.e, pos.n, 0.22, pos.h + 3.84, pos.h + 4.48, 'post'), dh0: 3.84, dh1: 4.48 },
+      ],
+    });
+  }
+
   private readonly beatsPlayed = new Set<string>();
   private lastQuestion = -100;
   private lastSpotted = -100;
@@ -463,7 +480,7 @@ export class Mission6 extends Mission {
     // Lamps at the ends of the terrace.
     for (const c of [-9, 9]) {
       const p = PAV.at(4.4, c);
-      this.addProp({ id: `pav-lamp${c}`, kind: 'lamp', pos: v3(p.e, p.n, W.groundAt(p.e, p.n)), yaw: 0 });
+      this.lampProp(`pav-lamp${c}`, v3(p.e, p.n, W.groundAt(p.e, p.n)));
     }
   }
 
@@ -494,8 +511,8 @@ export class Mission6 extends Mission {
     this.addPerch('pontoon', v3(-255.5, railN, rh + 1.0), P('pontoon').name, P('pontoon').hint);
     // The gate across the arm, and lamps.
     this.addProp({ id: 'ferry-gate', kind: 'ferry_gate', pos: v3(-250.2, 350.2, rh), yaw: PI / 2 });
-    this.addProp({ id: 'gate-lamp', kind: 'lamp', pos: v3(-249.9, 352.0, rh), yaw: 0 });
-    this.addProp({ id: 'jetty-lamp', kind: 'lamp', pos: v3(-247.5, 344.5, W.cellTop(-247.5, 344.5)), yaw: 0 });
+    this.lampProp('gate-lamp', v3(-249.9, 352.0, rh));
+    this.lampProp('jetty-lamp', v3(-247.5, 344.5, W.cellTop(-247.5, 344.5)));
   }
 
   /** The last ferry, a 55 ft launch: one platform; her prop; the rail perch; the skipper at her wheel; the Padre aboard. */
@@ -596,13 +613,13 @@ export class Mission6 extends Mission {
     // The winch on its platform below the castle's seaward wall, Mr Pinhay beside it, a lamp.
     const wg = W.groundAt(M6.winch.e, M6.winch.n);
     this.addProp({ id: 'winch', kind: 'winch', pos: v3(M6.winch.e, M6.winch.n, wg), yaw: 1.7, data: { turn: 0 }, solids: [{ solid: this.box(M6.winch.e, M6.winch.n, 0, 0.7, 0.5, wg, wg + 1.2, 'winch'), dh0: 0, dh1: 0 }] });
-    this.addProp({ id: 'castle-lamp', kind: 'lamp', pos: v3(M6.winch.e - 2.2, M6.winch.n + 1.5, W.groundAt(M6.winch.e - 2.2, M6.winch.n + 1.5)), yaw: 0 });
+    this.lampProp('castle-lamp', v3(M6.winch.e - 2.2, M6.winch.n + 1.5, W.groundAt(M6.winch.e - 2.2, M6.winch.n + 1.5)));
     // The boom: a chain on floats across the mouth. It lies on the bottom until it is raised.
     const mid = { e: (BOOM.a.e + BOOM.b.e) / 2, n: (BOOM.a.n + BOOM.b.n) / 2 };
     const yaw = Math.atan2(BOOM.b.e - BOOM.a.e, BOOM.b.n - BOOM.a.n);
     this.boomProp = this.addProp({ id: 'boom', kind: 'boom', pos: v3(mid.e, mid.n, wl), yaw, data: { len: Math.hypot(BOOM.b.e - BOOM.a.e, BOOM.b.n - BOOM.a.n), up: 0 } });
     // A lamp where the boom comes ashore under the castle.
-    this.addProp({ id: 'boom-lamp', kind: 'lamp', pos: v3(BOOM.a.e - 3, BOOM.a.n + 2, W.groundAt(BOOM.a.e - 3, BOOM.a.n + 2)), yaw: 0 });
+    this.lampProp('boom-lamp', v3(BOOM.a.e - 3, BOOM.a.n + 2, W.groundAt(BOOM.a.e - 3, BOOM.a.n + 2)));
     // Perches: the castle's seaward wall by the winch, St Petrox's tower.
     const ct = W.highestNear(M6.castle.e, M6.castle.n, 6);
     this.addPerch('castle', ct, P('castle').name, P('castle').hint);
@@ -617,7 +634,7 @@ export class Mission6 extends Mission {
     const wl = W.waterLevel;
     const of = W.highestNear(M6.office.e, M6.office.n, 5);
     this.addPerch('office', of, P('office').name, P('office').hint);
-    this.addProp({ id: 'office-lamp', kind: 'lamp', pos: v3(-289.5, 196, W.groundAt(-289.5, 196)), yaw: 0 });
+    this.lampProp('office-lamp', v3(-289.5, 196, W.groundAt(-289.5, 196)));
     // Mrs Wimbush on the Harbour Office's roof, with the key (it was handed in there in 1945).
     this.wimbush = new AllyGull('Mrs Wimbush', v3(of.e + 1.1, of.n + 0.4, of.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
     this.wimbush.yaw = PI * 0.75;
@@ -650,7 +667,7 @@ export class Mission6 extends Mission {
     // Kingswear station: the last train, a two-car diesel unit, at the platform; a lamp.
     const tp = STATION_LINE.at(this.trainD);
     this.trainProp = this.addProp({ id: 'dmu', kind: 'dmu', pos: v3(tp.e, tp.n, W.groundAt(tp.e, tp.n)), yaw: tp.yaw, data: { moving: true } });
-    this.addProp({ id: 'station-lamp', kind: 'lamp', pos: v3(52, 86.5, W.groundAt(52, 86.5)), yaw: 0 });
+    this.lampProp('station-lamp', v3(52, 86.5, W.groundAt(52, 86.5)));
   }
 
   // ------------------------------------------------------------------ the people
