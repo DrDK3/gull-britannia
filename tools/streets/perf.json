@@ -1,0 +1,50 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel); m.gull.spawn({ e, n, h: h + 0.3 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return [Math.round(m.gull.pos.e), Math.round(m.gull.pos.n), +m.gull.pos.h.toFixed(1), m.gull.mode]; },\n cam(e, n, te, tn, up, ahead) { g.frozen = true; const m = g.mission; const w = m.world; const L = Math.hypot(te - e, tn - n) || 1; const de = (te - e) / L, dn = (tn - n) / L; const h0 = w.groundAt(e, n); const a = ahead || 10; m.gull.spawn({ e: e - de * 200, n: n - dn * 200, h: h0 + 80 }, 0, 0); m.gull.setMode(1); S.run(2); g.view.freeCamera([e, n, h0 + up], [e + de * a, n + dn * a, w.groundAt(e + de * a, n + dn * a)]); S.run(1); return +h0.toFixed(2); },\n air(e, n, te, tn, up, back) { g.frozen = true; const m = g.mission; const w = m.world; const L = Math.hypot(te - e, tn - n) || 1; const de = (te - e) / L, dn = (tn - n) / L; const h0 = w.groundAt(e, n); m.gull.spawn({ e: e - de * 300, n: n - dn * 300, h: h0 + 150 }, 0, 0); m.gull.setMode(1); S.run(2); g.view.freeCamera([e - de * back, n - dn * back, h0 + up], [e + de * 6, n + dn * 6, h0]); S.run(1); return +h0.toFixed(2); },\n}; const st = document.createElement('style'); st.textContent = '.gb-hudroot{visibility:hidden !important} .gb-marker{display:none !important}'; document.head.appendChild(st); 'ok'"
+ },
+ {
+  "eval": "S.open('free', 'breeze'); 1"
+ },
+ {
+  "eval": "S.cam(-380, 418, -402, 421, 1.2, 10)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"duke_butterwalk cam\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ },
+ {
+  "eval": "S.air(-380, 418, -402, 421, 40, 45)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"duke_butterwalk air40\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ },
+ {
+  "eval": "S.cam(-372, 392, -336, 393, 1.2, 10)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"the_quay cam\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ },
+ {
+  "eval": "S.air(-372, 392, -336, 393, 40, 45)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"the_quay air40\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ },
+ {
+  "eval": "S.cam(240, 262, 262, 290, 1.2, 10)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"kw_yard cam\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ },
+ {
+  "eval": "S.air(240, 262, 262, 290, 40, 45)",
+  "wait": 3000
+ },
+ {
+  "eval": "new Promise((res) => { const t = []; let last = 0; const f = (now) => { if (last) t.push(now - last); last = now; if (t.length < 7) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(\"kw_yard air40\" + ' ms ' + t.slice(1, 6).map((x) => x.toFixed(0)).join(' ')); } }; requestAnimationFrame(f); })"
+ }
+]
