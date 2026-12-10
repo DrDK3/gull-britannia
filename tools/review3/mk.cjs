@@ -241,6 +241,29 @@ pieces.p.push(
   ...['steady', 'natural'].map((style) => ({ eval: `(() => { const g = S.g; const m = g.mission; g.frozen = true; m.gull.flight = ${T(style)}; m.gull.spawn({ e: 100, n: -300, h: m.world.waterLevel + 30 }, 0, 0); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: 0, n: 1, h: 0 }; m.gull.vel = { e: 0, n: 11.5, h: 0 }; const out = []; let land = null; for (let i = 1; i <= 1200; i++) { g.step(1/60); const p = m.gull.pos; if (i % 120 === 0) out.push([i/60, +(p.n + 300).toFixed(0), +(p.h - m.world.waterLevel).toFixed(1), +m.gull.airSpeed.toFixed(1), m.gull.mode]); if (land === null && m.gull.mode !== 1) land = i / 60; } return { style: ${T(style)}, land, out }; })()` })),
 );
 
+// x. Follow-ups, nearer: the Seven Stars' front, the cinema, the premier's board, the flags, boat names and ensigns
+// close to, S-197's hull, Kingswear's platform at the gull's eye.
+pieces.x = [
+  { eval: helper },
+  { eval: "S.open('free', 'breeze'); 1" },
+  { eval: 'S.at(-371, 324, 7, -387, 321)', wait: W, shot: 'x01_seven_stars_front_east' },
+  { eval: 'S.at(-389, 336, 7, -387, 321)', wait: W, shot: 'x02_seven_stars_front_north' },
+  { eval: 'S.air(-427.5, 509.5, 1.6, -433.6, 514.6, 0)', wait: W, shot: 'x03_cinema_close' },
+  { eval: 'S.air(-290.6, 517.6, 1.6, -293, 520, 0)', wait: W, shot: 'x04_premier_board_close' },
+  { eval: 'S.at(-12, -10, 12, -3.6, -3.6)', wait: W, shot: 'x05_flag_rdyc_close' },
+  { eval: 'S.at(-300, 378, 3, -312, 392)', wait: W, shot: 'x06_boat_float_names' },
+  { eval: 'S.at(-215, 432, 2.5, -205, 445)', wait: W, shot: 'x07_moored_boat_close' },
+  { eval: "S.stationAir('pontoon', 60, 16, 5)", wait: W, shot: 'x08_pontoon_ferries_ensigns' },
+  { eval: 'S.stand(62, 112, 45, 86)', wait: W, shot: 'x09_kingswear_platform_eye' },
+  // Beside a parked car on the South Embankment (the street's own list of where they stand), at the gull's eye.
+  { eval: "(() => { const P = S.g.view.dart.street.parkedAt; let b = null, d = 1e9; for (const [e, n] of P) { const k = Math.hypot(e + 280, n - 300); if (k < d) { d = k; b = [e, n]; } } const r = S.stand(b[0] + 2.6, b[1] + 1.2, b[0], b[1]); return { car: b, gull: r.gull }; })()", wait: W, shot: 'x09b_eye_parked_car' },
+  // The Boat Float's station: the gull stood on it, seen from the side by a fixed camera (a check of what it stands on).
+  { eval: "(() => { const r = S.station('boat-float', 270); const g = S.g; const m = g.mission; g.frozen = true; const w = m.world; const p = m.gull.pos; g.view.freeCamera([p.e + 1, p.n - 9, p.h + 1.5], [p.e, p.n, p.h]); return { r, foot: +w.footAt(p.e, p.n).toFixed(2), top: +w.cellTop(p.e, p.n).toFixed(2), water: w.waterLevel }; })()", wait: W, shot: 'x09c_boat_float_station_side' },
+  // The lamp post at the Boat Float again, in calm air, flown straight at its column: is it solid?
+  { eval: "(() => { const g = S.g; const m = g.mission; g.frozen = true; const P = { e: -342.1, n: 391 }; m.gull.spawn({ e: P.e, n: P.n - 8, h: 4.2 }, 0, 0); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 9; m.gull.flyDir = { e: 0, n: 1, h: 0 }; m.gull.vel = { e: 0, n: 9, h: 0 }; let near = 99; const path = []; for (let i = 0; i < 90; i++) { m.gull.pos.e = P.e; g.step(1/60); const p = m.gull.pos; near = Math.min(near, Math.hypot(p.e - P.e, p.n - P.n)); if (i % 10 === 0) path.push([+p.e.toFixed(2), +p.n.toFixed(2), +p.h.toFixed(2), m.gull.mode]); } return { posts: m.world.posts.length, near: +near.toFixed(2), path }; })()" },
+  { eval: "S.open('m4'); S.run(300); S.near(S.g.mission.currentTarget(), 12, 3, 9)", wait: W, shot: 'x10_s197_hull_close' },
+];
+
 // h. The balanced preset (QUERY="?quality=high"): a few of the same views, and the owner's.
 pieces.h = [
   { eval: helper, wait: 3000, shot: 'h01_title' },
