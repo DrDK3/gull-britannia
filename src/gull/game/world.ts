@@ -321,6 +321,8 @@ export interface SphereResult {
 
 /** How far up a step counts as floor for the gull's sphere (m): the roofs' stair steps at the grid's cell size. */
 export const STEP = 0.45;
+/** How far above the bare ground what is drawn may be and still be where people stand (a quay, a terrace, a flight of steps), m. */
+const PEOPLE_STEP = 1.2;
 
 const NONE: CylSolid[] = [];
 
@@ -806,9 +808,39 @@ export class World {
     return v3(e, n, h);
   }
 
-  /** The ground people stand on at (e, n) (m ODN): the bare ground where it is known, else the top of the cell. */
+  /**
+   * The ground people stand on at (e, n) (m ODN): what is drawn under their feet (footAt: a pavement, a quay, a step),
+   * not the top of the cell (an eave, a rail or a wall top beside them: owner, 10 Dec 2026, "People are walking in
+   * mid-air at times"). Not a roof over them either: where what is drawn is more than a step above the bare ground
+   * (`ground`, SailSim's terrain in the game), the cell's lower level if that is a step from the ground, else the ground.
+   * Without bare ground (the tests' town), the lower level where the cell's two are a storey apart (an eave over a
+   * street). handoff: (garrison) was the bare ground, or the cell's top, which lifted the files' guards onto eaves.
+   */
   groundAt(e: number, n: number): number {
-    return this.ground ? this.ground(e, n) : this.cellTop(e, n);
+    const foot = this.footAt(e, n);
+    if (this.ground) {
+      const bare = this.ground(e, n);
+      if (foot <= bare + PEOPLE_STEP) return foot;
+      const low = this.lowerAt(e, n);
+      return low <= bare + PEOPLE_STEP ? low : bare;
+    }
+    const low = this.lowerAt(e, n);
+    return foot - low >= 2 ? low : foot;
+  }
+
+  /** The lower of the two levels in the cell at (e, n) (m ODN), where it holds two; else footAt. */
+  lowerAt(e: number, n: number): number {
+    for (const g of this.grids) {
+      const i = Math.floor((e - g.e0) / g.cell);
+      const j = Math.floor((n - g.n0) / g.cell);
+      if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) continue;
+      const k = j * g.nx + i;
+      const top = g.h[k]!;
+      const full = (1 << ((g.ss ?? 4) * (g.ss ?? 4))) - 1;
+      if (Number.isNaN(top) || !g.cover || !g.drop || g.cover[k] === 0 || g.cover[k] === full) break;
+      return top - g.drop[k]!;
+    }
+    return this.footAt(e, n);
   }
 
   addSolid(s: Solid): Solid {

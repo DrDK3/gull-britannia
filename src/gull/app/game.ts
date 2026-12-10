@@ -652,12 +652,9 @@ export class GullGame {
     performance.mark('gb:collision');
     view.setDart(dart);
     // People and props stand on what is drawn (quay tops and pavements sit up to a metre above SailSim's terrain),
-    // but not on roofs or treetops overhead.
-    const ground = (e: number, n: number) => {
-      const g = dart.groundAt(e, n);
-      const top = this.world ? this.world.cellTop(e, n) : g;
-      return top > g && top < g + 1.2 ? top : g;
-    };
+    // but not on roofs or treetops overhead: World.groundAt reads what is drawn against this bare ground.
+    // handoff: (garrison) World.groundAt now takes footAt, not the cell's top, and does the comparing itself.
+    const ground = (e: number, n: number) => dart.groundAt(e, n);
     this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts });
     // The townspeople keep their feet on what is drawn under them (owner, 10 Dec 2026: "People are walking in mid-air
     // at times"): the baked town says what that is, where its grids are fine enough to say (half a metre).
