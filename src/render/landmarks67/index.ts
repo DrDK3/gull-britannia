@@ -5,6 +5,8 @@ import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
+import { buildCherub, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
+import { CHERUB, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 
 /**
@@ -20,7 +22,7 @@ import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
  */
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
-export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof'];
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', ...OLDTOWN_MODELLED];
 
 export interface Landmarks67Input {
   buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
@@ -119,6 +121,17 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const c = bo.r.reduce((a, p) => [a[0] + p[0] / bo.r.length, a[1] + p[1] / bo.r.length], [0, 0]);
     buildBookingOffice(kit, bo.r, Math.max(bo.b, input.ground(c[0]!, c[1]!)), bo.t, signs);
     modelled.push('kingswear-booking-office');
+  }
+  // Gull Britannia: (oldtown) the Seven Stars and the Cherub (./oldtown.ts, docs/1967/oldtown.md).
+  const ss = byId.get(SEVEN_STARS.id);
+  if (ss) {
+    buildSevenStars(kit, ss, input.ground, signs);
+    modelled.push(SEVEN_STARS.id);
+  }
+  const cb = byId.get(CHERUB.id);
+  if (cb) {
+    buildCherub(kit, cb, input.ground, signs);
+    modelled.push(CHERUB.id);
   }
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);

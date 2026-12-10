@@ -1,0 +1,374 @@
+import * as THREE from 'three';
+import { facingDir, type Kit } from '../landmarks';
+import { Front, ccw, prismOf } from './front';
+import type { Placed } from './signs';
+
+/**
+ * Gull Britannia (oldtown): the old town's buildings drawn as themselves (docs/1967/oldtown.md): the Seven Stars in
+ * Smith Street and the Cherub in Higher Street, the two old inns a Dartmothian looks for first. Each stands on the
+ * data's footprint, which is taken as its upper storeys' outline (so its roof and the baked top over it stay where they
+ * were); the jettied storeys below step back from it. One merged mesh with the other 1967 landmarks; the lettering
+ * goes into the landmarks' one lettering mesh. Boards are flat on the walls (drawing only, nothing for the gull to
+ * snag on). Thin finish (glazing bars, joist ends) is drawing-only detail on `kit.thin`.
+ */
+
+const C = {
+  oak: 0x352519,
+  oakLight: 0x5a4330,
+  black: 0x24221f,
+  render: 0xe9e1cc,
+  renderShade: 0xd9cfb6,
+  infill: 0xe8dfc6,
+  rubble: 0x857c6f,
+  slate: 0x4a4743,
+  slateDark: 0x3c3a37,
+  glass: 0x1f2a33,
+  sash: 0xf1eee6,
+  door: 0x3a2a1e,
+  stone: 0x9a948a,
+  brick: 0x8e4a38,
+  pot: 0xa45a3c,
+  plinth: 0x2b2b2b,
+  soffit: 0xd9d2c0,
+};
+
+type V3 = [number, number, number];
+
+/** One end of a roof: a hip `hip` m long in plan, over a gable wall that stops at `f` of the rise (0 hip, 1 gable). */
+export interface RoofEnd {
+  hip: number;
+  f: number;
+}
+
+/**
+ * A roof over the rectangle u0..u1 × v0..v1 of a front's frame (eaves at y, ridge `rise` above, along u), each end
+ * hipped, gabled, or half-hipped. The slopes are drawn on both sides (the overhang's underside shows); a gable's wall
+ * is filled in `wall`. Returns nothing: the geometry goes into the kit.
+ */
+export function roofOver(kit: Kit, F: Front, u0: number, u1: number, v0: number, v1: number, y: number, rise: number, end0: RoofEnd, end1: RoofEnd, hex: number, wall?: number): void {
+  const vm = (v0 + v1) / 2;
+  const ry = y + rise;
+  const end = (u: number, dir: 1 | -1, e: RoofEnd) => {
+    const f = Math.max(0, Math.min(1, e.f));
+    const hip = f >= 1 ? 0 : e.hip * (1 - f);
+    const gy = y + f * rise;
+    return { P0: [u, gy, v0 + f * (vm - v0)] as V3, P1: [u, gy, v1 - f * (v1 - vm)] as V3, R: [u + dir * hip, ry, vm] as V3, A0: [u, y, v0] as V3, A1: [u, y, v1] as V3, f };
+  };
+  const E0 = end(u0, 1, end0);
+  const E1 = end(u1, -1, end1);
+  const slopes: V3[][] = [
+    [E0.A0, E1.A0, E1.P0, E1.R, E0.R, E0.P0],
+    [E0.A1, E0.P1, E0.R, E1.R, E1.P1, E1.A1],
+    [E0.P0, E0.R, E0.P1],
+    [E1.P1, E1.R, E1.P0],
+  ];
+  const pos: number[] = [];
+  const centre: V3 = [(u0 + u1) / 2, y - 2, vm];
+  const push = (poly: V3[], both: boolean) => {
+    for (let i = 1; i + 1 < poly.length; i++) {
+      const a = poly[0]!;
+      let b = poly[i]!;
+      let c = poly[i + 1]!;
+      const ab = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const ac = new THREE.Vector3(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
+      const n = ab.cross(ac);
+      if (n.lengthSq() < 1e-8) continue;
+      const mid = new THREE.Vector3((a[0] + b[0] + c[0]) / 3 - centre[0], (a[1] + b[1] + c[1]) / 3 - centre[1], (a[2] + b[2] + c[2]) / 3 - centre[2]);
+      if (n.dot(mid) < 0) [b, c] = [c, b];
+      pos.push(...a, ...b, ...c);
+      if (both) pos.push(...a, ...c, ...b);
+    }
+  };
+  for (const s of slopes) push(s, true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  kit.add(g, F.m(0, 0, 0), hex);
+  // The gable walls under a gabled or half-hipped end.
+  if (wall !== undefined) {
+    const gp: number[] = [];
+    const wallOf = (E: typeof E0, inset: number) => {
+      if (E.f <= 0) return;
+      const q = (p: V3): V3 => [p[0] + inset, p[1], p[2]];
+      const poly = [q(E.A0), q(E.A1), q(E.P1), q(E.P0)];
+      for (let i = 1; i + 1 < poly.length; i++) gp.push(...poly[0]!, ...poly[i]!, ...poly[i + 1]!, ...poly[0]!, ...poly[i + 1]!, ...poly[i]!);
+    };
+    wallOf(E0, 0.02);
+    wallOf(E1, -0.02);
+    if (gp.length) {
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3));
+      kit.add(gg, F.m(0, 0, 0), wall);
+    }
+  }
+}
+
+/** The footprint's corners in a front's frame, and its depth behind the front (from the back corners' mean). */
+function frame(ring: [number, number][], F: Front): { uv: [number, number][]; depth: number } {
+  const uv = ring.map(([e, n]) => F.uv(e, n));
+  const back = uv.filter(([, v]) => v < -1.5).map(([, v]) => v);
+  const depth = back.length ? -back.reduce((a, v) => a + v, 0) / back.length : 6;
+  return { uv, depth };
+}
+
+/** The ring with every point brought back to at least `d` m behind the front (and `ds` behind the side at u = 0). */
+function stepBack(ring: [number, number][], F: Front, d: number, ds = 0, L = Infinity): [number, number][] {
+  return ring.map(([e, n]) => {
+    const [u, v] = F.uv(e, n);
+    return F.en(Math.min(Math.max(u, ds), L), Math.min(v, -d));
+  });
+}
+
+/** A window: frame, glass, glazing bars (`cols` × `rows` panes), a sill. Centre u, foot y, on the face at v. */
+function windowOn(kit: Kit, F: Front, u: number, y: number, v: number, w: number, h: number, cols: number, rows: number, frameHex = C.sash, sill = true): void {
+  F.box(kit, u, y - 0.06, v + 0.02, w + 0.16, h + 0.12, 0.06, frameHex);
+  F.box(kit, u, y, v + 0.05, w, h, 0.04, C.glass);
+  const t = kit.thin;
+  for (let i = 1; i < cols; i++) F.box(t, u - w / 2 + (w * i) / cols, y, v + 0.08, 0.04, h, 0.03, frameHex);
+  for (let j = 1; j < rows; j++) F.box(t, u, y + (h * j) / rows, v + 0.08, w, 0.04, 0.03, frameHex);
+  if (sill) F.box(kit, u, y - 0.1, v + 0.06, w + 0.24, 0.07, 0.14, frameHex);
+}
+
+/** A board flat on a wall: its lettering goes in `signs`, a thin backing in the kit. */
+function boardOn(kit: Kit, signs: Placed[], F: Front, u: number, y: number, v: number, text: string, w: number, h: number, fg: string, bg: string): void {
+  F.box(kit, u, y - h / 2 - 0.03, v, w + 0.06, h + 0.06, 0.04, C.black);
+  signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg, bg, edge: true, w, h }, m: F.m(u, y, v + 0.045) });
+}
+
+/** A stack: a stone base from y0 and a shaft to `top`, with two pots. */
+function stack(kit: Kit, F: Front, u: number, v: number, y0: number, top: number, shaft: number, w = 0.9, d = 0.6): void {
+  F.box(kit, u, y0, v, w, top - y0 - 0.9, d, C.stone);
+  F.box(kit, u, top - 0.9, v, w * 0.85, 0.9, d * 0.85, shaft);
+  F.box(kit, u, top, v, w * 0.95, 0.08, d * 0.95, shaft);
+  for (const du of [-w * 0.22, w * 0.22]) F.box(kit, u + du, top + 0.08, v, 0.2, 0.4, 0.2, C.pot);
+}
+
+export interface OldTownSite {
+  r: readonly (readonly [number, number])[];
+  b: number;
+  t: number;
+}
+
+/**
+ * The Seven Stars, 8 Smith Street (Grade II, Historic England 1293160, read on British Listed Buildings): two small
+ * houses of the late C16 or early C17 built back to back, both ending on a street, an inn since the mid-C18. Stone
+ * rubble side walls (the western much rebuilt), the rest plastered timber framing; three storeys and attics; the narrow
+ * Smith Street front (south) with a deep first-floor jetty on corbels and an oak doorway under a low Tudor arch; the
+ * Church Close front (north) one window wide, a canted bay through the first and second floors (twelve-pane sashes,
+ * four-pane at the sides), a casement under a pyramid head above; a hipped slate roof on deep eaves with a plastered
+ * soffit, half-hipped at the Church Close end; stacks in the eastern party wall. Storey heights, the jetty's depth and
+ * the paint (cream render, black joinery at the jetty and plinth) are estimates (E).
+ */
+export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number, n: number) => number, signs: Placed[]): { eaves: number; ridge: number } {
+  const ring = ccw(site.r);
+  const [a, b] = facingDir(ring, 180, 50);
+  const F = new Front(a, b);
+  const L = F.length;
+  // The footprint is a little out of square (its east side 2.5 m longer than its west): the house is drawn to the
+  // shallower depth, with the rest as a one-storey outshut on Church Close (E).
+  const { uv } = frame(ring, F);
+  const D = Math.min(...uv.filter(([, v]) => v < -1.5).map(([, v]) => -v));
+  const main = ring.map(([e, n]) => {
+    const [u, v] = F.uv(e, n);
+    return F.en(u, Math.max(v, -D));
+  });
+  const gFront = ground(...F.en(L / 2, 1.5));
+  const gBack = ground(...F.en(L / 2, -D - 1.5));
+  const floor = Math.max(site.b, gFront);
+  const low = Math.min(site.b, gFront, gBack) - 0.4;
+  const J = 0.75; // the jetty's depth (E: "deep")
+  const y1 = floor + 2.9;
+  const y2 = y1 + 2.6;
+  const eaves = y2 + 2.5;
+  const rise = 3.0;
+  const ridge = eaves + rise;
+
+  // The body: the ground floor stepped back under the jetty; the upper storeys on the footprint.
+  kit.add(prismOf(stepBack(main, F, J), low, y1), new THREE.Matrix4(), C.render);
+  kit.add(prismOf(main, y1, eaves), new THREE.Matrix4(), C.render);
+  // The outshut: the rest of the footprint, one storey under a flat lead roof.
+  kit.add(prismOf(stepBack(ring, F, D - 0.5), low, floor + 2.6), new THREE.Matrix4(), C.renderShade);
+  kit.add(prismOf(stepBack(ring, F, D - 0.5), floor + 2.6, floor + 2.75), new THREE.Matrix4(), C.slateDark);
+
+  // ---- Smith Street (south): the jetty on stone corbels at the side walls and a moulded bressummer, an oak door
+  // under a low Tudor arch, a casement; above, the jettied storeys' windows (C20) and the name.
+  for (const u of [0.25, L - 0.25]) {
+    for (let k = 0; k < 3; k++) F.box(kit, u, y1 - 0.75 + k * 0.25, -J + 0.01, 0.5, 0.25, 0.25 + (k * (J - 0.25)) / 2, C.stone);
+  }
+  F.box(kit, L / 2, y1 - 0.32, -0.16, L + 0.04, 0.32, 0.34, C.black);
+  F.box(kit, L / 2, y1 - 0.06, 0.0, L + 0.06, 0.1, 0.06, C.black);
+  // Joists' ends under the jetty (drawing only).
+  for (let u = 0.6; u < L - 0.5; u += 0.45) F.box(kit.thin, u, y1 - 0.5, -J / 2, 0.14, 0.16, J, C.black);
+  // The doorway: a dark oak door in a stone surround with a four-centred head (stepped, E), to the west.
+  const du = L * 0.68;
+  F.box(kit, du, floor, -J + 0.01, 1.3, 2.35, 0.08, C.stone);
+  F.box(kit, du, floor, -J + 0.05, 0.95, 2.0, 0.06, C.door);
+  F.box(kit, du, floor + 2.0, -J + 0.05, 0.75, 0.12, 0.06, C.door);
+  F.box(kit, du, floor + 2.12, -J + 0.05, 0.45, 0.08, 0.06, C.door);
+  windowOn(kit, F, L * 0.27, floor + 1.0, -J, 1.5, 1.2, 3, 2);
+  // First floor and second floor: a casement each side of a narrow one (the front's 20th-century windows, E).
+  windowOn(kit, F, L * 0.3, y1 + 0.85, 0, 1.3, 1.25, 3, 2);
+  windowOn(kit, F, L * 0.72, y1 + 0.85, 0, 1.3, 1.25, 3, 2);
+  windowOn(kit, F, L * 0.3, y2 + 0.75, 0, 1.2, 1.15, 3, 2);
+  windowOn(kit, F, L * 0.72, y2 + 0.75, 0, 1.2, 1.15, 3, 2);
+  boardOn(kit, signs, F, L / 2, y1 + 0.38, 0.02, 'SEVEN STARS', Math.min(4.2, L - 1.2), 0.5, '#f0e2b0', '#1e1f1d');
+
+  // ---- The roof: hipped at Smith Street, half-hipped at Church Close, on deep eaves with a plastered soffit.
+  const over = 0.55;
+  const slope = rise / (L / 2);
+  // Along the long axis on the east wall: u runs back from Smith Street to Church Close, v out to the east (the right
+  // of a→b), so the roof spans v in [-L, 0] and the eastern party wall is at v = 0.
+  const N = new Front(F.en(L, 0), F.en(L, -D));
+  roofOver(kit, N, -over, D + over, -L - over, over, eaves - over * slope, rise + over * slope, { hip: L / 2 + over, f: 0 }, { hip: 1.2, f: 0.55 }, C.slate, C.render);
+  // The soffit under the deep eaves, and the eaves' fascia.
+  N.box(kit, D / 2, eaves - 0.12, -L - over / 2 + 0.02, D + over * 2, 0.06, over, C.soffit);
+  N.box(kit, D / 2, eaves - 0.12, over / 2 - 0.02, D + over * 2, 0.06, over, C.soffit);
+  // Stacks in the eastern party wall (the right of Smith Street's front as seen from the street is the east).
+  for (const f of [0.3, 0.62]) stack(kit, N, D * f, -0.35, eaves - 1, ridge + 0.9, C.render, 1.0, 0.7);
+
+  // ---- Church Close (north): a canted bay through the first and second floors with twelve-pane sashes, a casement
+  // under a pyramid head in the half-hipped gable above; the ground floor plain with a door.
+  const K = new Front(F.en(L, -D), F.en(0, -D)); // the north wall, facing north (outward to the right of a→b)
+  const ku = L / 2;
+  const bw = 2.0;
+  const bd = 0.6;
+  K.box(kit, ku, y1 - 0.25, bd / 2, bw, eaves - y1 + 0.1, bd, C.render);
+  K.box(kit, ku, y1 - 0.35, bd / 2, bw + 0.2, 0.12, bd + 0.15, C.black);
+  K.box(kit, ku, eaves - 0.15, bd / 2, bw + 0.25, 0.14, bd + 0.2, C.black);
+  windowOn(kit, K, ku, y1 + 0.7, bd, 1.1, 1.45, 3, 4);
+  windowOn(kit, K, ku, y2 + 0.6, bd, 1.1, 1.35, 3, 4);
+  for (const s of [-1, 1]) {
+    const side = new Front(K.en(ku + (s * bw) / 2, s > 0 ? bd : 0), K.en(ku + (s * bw) / 2, s > 0 ? 0 : bd));
+    windowOn(kit, side, side.length / 2, y1 + 0.7, 0, 0.42, 1.45, 2, 2, C.sash, false);
+    windowOn(kit, side, side.length / 2, y2 + 0.6, 0, 0.42, 1.35, 2, 2, C.sash, false);
+  }
+  // The attic casement under its pyramid head, in the half-hip's gable.
+  windowOn(kit, K, ku, eaves + 0.3, 0.02, 0.8, 0.8, 2, 2);
+  roofOver(kit, K, ku - 0.6, ku + 0.6, -0.3, 0.35, eaves + 1.12, 0.55, { hip: 0.6, f: 0 }, { hip: 0.6, f: 0 }, C.slate);
+  // The ground floor on Church Close: a door and a small casement (E).
+  const gBackFloor = Math.max(gBack, low + 0.4);
+  K.box(kit, L * 0.3, gBackFloor, 0.03, 0.9, 2.0, 0.06, C.door);
+  windowOn(kit, K, L * 0.72, gBackFloor + 1.0, 0, 0.9, 1.0, 2, 2);
+  boardOn(kit, signs, K, L / 2, y1 - 0.62, 0.02, 'SEVEN STARS', Math.min(3.0, L - 1.0), 0.36, '#f0e2b0', '#1e1f1d');
+
+  // ---- The west side, on the lane: small 20th-century windows on each floor (E).
+  const [wa, wb] = facingDir(ring, 270, 60);
+  const Ww = new Front(wa, wb);
+  for (const f of [0.25, 0.55, 0.82]) {
+    windowOn(kit, Ww, Ww.length * f, y1 + 0.9, 0, 0.75, 1.0, 2, 2);
+    windowOn(kit, Ww, Ww.length * f, y2 + 0.8, 0, 0.75, 1.0, 2, 2);
+  }
+  return { eaves, ridge };
+}
+
+/**
+ * The Cherub, 13 Higher Street (Grade II*, Historic England 1209644, read on British Listed Buildings): a merchant's
+ * house, probably of the second half of the C15, restored about 1958 for Cresswell Mullett by Blamey and Co. Stone
+ * rubble at the back and in the southern party wall, timber-framed on its two street fronts (Higher Street to the
+ * west, Hornhill Steps to the north); three storeys and a cellar; one room deep; much original timber, large framing
+ * with curved tension braces; the jetties on projecting joist ends with curved brackets at the corner post and the
+ * king studs; windows of the restoration with diamond leaded panes (two-light trefoil-headed lights to Hornhill);
+ * two Tudor-style doors with a four-light mullioned window between; a steps-down door to the cellar on Hornhill; a
+ * low-pitched slate roof hipped to the north; a stone stack with a red brick shaft. Storey heights, jetty depths, the
+ * panels' spacing and the colours (dark oak, limewashed panels) are estimates (E).
+ */
+export function buildCherub(kit: Kit, site: OldTownSite, ground: (e: number, n: number) => number, signs: Placed[]): { eaves: number; ridge: number } {
+  const ring = ccw(site.r);
+  // Higher Street front: the west edge (outward west), a = its north end, b = its south end.
+  const [a, b] = facingDir(ring, 270, 50);
+  const F = new Front(a, b);
+  const L = F.length;
+  const { depth: D } = frame(ring, F);
+  const gFront = ground(...F.en(L / 2, 1.2));
+  const gSteps = ground(...F.en(-1.0, -D + 0.8));
+  const floor = Math.max(site.b, gFront);
+  const low = Math.min(site.b, gFront, gSteps) - 0.5;
+  const J1 = 0.45;
+  const J2 = 0.4; // each jetty's depth (E)
+  const y1 = floor + 2.6;
+  const y2 = y1 + 2.4;
+  const eaves = y2 + 2.3;
+  const rise = 1.7; // low-pitched (E)
+  const ridge = eaves + rise;
+
+  // The body, storey by storey, each jettied out over the one below on both street fronts (u = 0 is Hornhill's side).
+  const s0 = stepBack(ring, F, J1 + J2, J1 + J2, L);
+  const s1 = stepBack(ring, F, J2, J2, L);
+  kit.add(prismOf(s0, low, y1), new THREE.Matrix4(), C.infill);
+  kit.add(prismOf(s1, y1, y2), new THREE.Matrix4(), C.infill);
+  kit.add(prismOf(ring, y2, eaves), new THREE.Matrix4(), C.infill);
+  // The rubble back wall and southern party wall show where the neighbours do not cover them: a skin on the back.
+  F.box(kit, L / 2 + (J1 + J2) / 2, low, -D + 0.12, L - J1 - J2, eaves - low - 0.1, 0.3, C.rubble);
+
+  // The framing of one storey's face on a front: sill and head rails, posts, studs, curved braces (as straight braces
+  // from the corner posts, E), a mid rail; `v` the face, `u0..u1` its span.
+  const framed = (G: Front, u0: number, u1: number, y0: number, h: number, v: number, studs: number) => {
+    const w = u1 - u0;
+    G.box(kit, (u0 + u1) / 2, y0, v + 0.04, w, 0.2, 0.1, C.oak);
+    G.box(kit, (u0 + u1) / 2, y0 + h - 0.22, v + 0.04, w, 0.22, 0.1, C.oak);
+    for (const u of [u0 + 0.12, u1 - 0.12]) G.box(kit, u, y0, v + 0.05, 0.26, h, 0.12, C.oak);
+    for (let k = 1; k < studs; k++) G.box(kit, u0 + (w * k) / studs, y0 + 0.2, v + 0.04, 0.15, h - 0.42, 0.09, C.oak);
+    const bl = Math.hypot(1.0, h * 0.55);
+    const ang = Math.atan2(h * 0.55, 1.0);
+    G.box(kit, u0 + 0.6, y0 + 0.2 + h * 0.27 - 0.08, v + 0.06, bl, 0.14, 0.08, C.oak, new THREE.Euler(0, 0, ang));
+    G.box(kit, u1 - 0.6, y0 + 0.2 + h * 0.27 - 0.08, v + 0.06, bl, 0.14, 0.08, C.oak, new THREE.Euler(0, 0, -ang));
+  };
+  // A jetty's bressummer and the joists' ends under it, with curved brackets at the corner and king studs.
+  const jetty = (G: Front, u0: number, u1: number, y: number, vFace: number, depth: number) => {
+    G.box(kit, (u0 + u1) / 2, y - 0.3, vFace - 0.15, u1 - u0, 0.3, 0.3, C.oak);
+    for (let u = u0 + 0.25; u < u1 - 0.1; u += 0.4) G.box(kit.thin, u, y - 0.45, vFace - depth / 2 - 0.05, 0.13, 0.15, depth, C.oak);
+    for (const u of [u0 + 0.15, (u0 + u1) / 2, u1 - 0.15]) G.box(kit, u, y - 0.85, vFace - depth + 0.02, 0.18, 0.6, 0.22, C.oakLight, new THREE.Euler(-0.6, 0, 0));
+  };
+
+  // ---- Higher Street (west) front, u from the Hornhill corner (north) to the party wall (south).
+  const g0 = J1 + J2;
+  const v0 = -(J1 + J2);
+  // Ground floor: two Tudor-style doors with a four-light mullioned window between, another to the left (north).
+  F.box(kit, L / 2 + g0 / 2, floor, v0 + 0.03, L - g0, 0.35, 0.08, C.oak);
+  for (const u of [g0 + 0.15, L - 0.15]) F.box(kit, u, floor, v0 + 0.04, 0.26, y1 - floor, 0.12, C.oak);
+  const doorU = [g0 + (L - g0) * 0.42, L - 0.75];
+  for (const u of doorU) {
+    F.box(kit, u, floor, v0 + 0.03, 1.1, 2.25, 0.1, C.oak);
+    F.box(kit, u, floor, v0 + 0.07, 0.85, 2.0, 0.06, C.door);
+    for (const dv of [0.55, 1.3]) F.box(kit.thin, u, floor + dv, v0 + 0.11, 0.7, 0.05, 0.02, C.oakLight);
+  }
+  windowOn(kit, F, (doorU[0]! + doorU[1]!) / 2, floor + 0.95, v0, 1.5, 1.05, 4, 2, C.oak);
+  windowOn(kit, F, g0 + 0.95, floor + 0.95, v0, 1.0, 1.05, 3, 2, C.oak);
+  // First floor (jettied out by J1): framing, two windows copying the C15 originals (E: four lights each).
+  jetty(F, J2, L, y1, -J2, J1);
+  framed(F, J2, L, y1, y2 - y1, -J2, 6);
+  for (const f of [0.32, 0.74]) windowOn(kit, F, J2 + (L - J2) * f, y1 + 0.75, -J2 + 0.02, 1.35, 1.05, 4, 2, C.oak);
+  // Second floor (jettied out again by J2).
+  jetty(F, 0, L, y2, 0, J2);
+  framed(F, 0, L, y2, eaves - y2, 0, 7);
+  for (const f of [0.32, 0.74]) windowOn(kit, F, L * f, y2 + 0.7, 0.02, 1.25, 0.95, 4, 2, C.oak);
+  boardOn(kit, signs, F, L / 2 + g0 / 2, y1 - 0.62, v0 + 0.32, 'THE CHERUB', Math.min(2.6, L - 2.2), 0.4, '#f0e6c8', '#2a1d14');
+
+  // ---- Hornhill Steps (north) front: the north edge, its own frame (u from the back, east, to the corner, west).
+  const [ha, hb] = facingDir(ring, 0, 50);
+  const H = new Front(ha, hb);
+  const HL = H.length;
+  // Ground floor on the steps: the wall runs down to the steps; the cellar's Tudor-style door near the east end.
+  H.box(kit, HL / 2 - g0 / 2, low + 0.2, -g0 + 0.03, HL - g0, floor - low + 0.15, 0.06, C.rubble);
+  const cellarG = Math.max(low + 0.5, ground(...H.en(1.3, 1.0)));
+  H.box(kit, 1.3, cellarG, -g0 + 0.04, 1.0, 2.0, 0.1, C.oak);
+  H.box(kit, 1.3, cellarG, -g0 + 0.08, 0.78, 1.8, 0.06, C.door);
+  windowOn(kit, H, HL * 0.62, floor + 0.95, -g0, 1.0, 0.9, 3, 2, C.oak);
+  // First floor: original two-light windows with trefoil heads under an ogee hood (the hood painted dark, E).
+  jetty(H, 0, HL - J2, y1, -J2, J1);
+  framed(H, 0, HL - J2, y1, y2 - y1, -J2, 6);
+  for (const f of [0.3, 0.68]) {
+    windowOn(kit, H, (HL - J2) * f, y1 + 0.75, -J2 + 0.02, 0.85, 1.05, 2, 1, C.oak);
+    H.box(kit, (HL - J2) * f, y1 + 1.86, -J2 + 0.08, 0.5, 0.14, 0.05, C.oak, new THREE.Euler(0, 0, 0));
+  }
+  jetty(H, 0, HL, y2, 0, J2);
+  framed(H, 0, HL, y2, eaves - y2, 0, 7);
+  for (const f of [0.3, 0.68]) windowOn(kit, H, HL * f, y2 + 0.7, 0.02, 1.15, 0.95, 4, 2, C.oak);
+
+  // ---- The roof: low-pitched, its ridge along Higher Street, hipped to the north and abutting the neighbour south.
+  const over = 0.35;
+  const slope = rise / (D / 2);
+  roofOver(kit, F, -over, L + 0.05, -D - over, over, eaves - over * slope, rise + over * slope, { hip: D / 2 + over, f: 0 }, { hip: 0, f: 1 }, C.slate, C.rubble);
+  // The stone stack with its red brick shaft, on the southern party wall towards the back (E).
+  stack(kit, F, L - 0.4, -D + 1.3, eaves - 1.2, ridge + 1.0, C.brick, 0.8, 1.1);
+  return { eaves, ridge };
+}
