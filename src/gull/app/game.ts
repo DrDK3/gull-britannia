@@ -68,6 +68,14 @@ const TITLE_SHIFT = 0.38;
 const TITLE_SHIFT_SHORT_WIDE = 0.6;
 /** How long the full bill stays up on the quiet HUD when called (s), and how long the wind mark outstays a reason. */
 const BILL_S = 8;
+/**
+ * How long the whole bill stays up on the quiet HUD when an order is done, failed or new (s of the mission's clock).
+ * Review 3, T-2: it followed the note of the change, which runs on the frame clock and queues ("Done", then "New
+ * order"), so the bill stood at seven lines for most of a minute in a slow or staged run.
+ */
+const BILL_CHANGE_S = 4;
+/** The last seconds of a file's clock: the quiet HUD keeps to the clock, the alert and Mother (review 3, T-2). */
+const CLIMAX_S = 60;
 /** For how long (operation seconds in the picture) the drop ring is labelled in each file. */
 const DROP_HINT_S = 8;
 const WIND_HOLD_S = 3;
@@ -150,6 +158,12 @@ export interface HudState {
    * (otherwise only the order to act on).
    */
   bill?: boolean;
+  /**
+   * The moment that matters: the file's clock in its last minute, the garrison alarmed (the ladder's second rung or
+   * higher) or a man after the gull. The quiet HUD shows only the clock, the alert, Mother and what can be done now (an
+   * action's prompt, the pin); the rest is for a screen reader and the log (review 3, T-2).
+   */
+  climax?: boolean;
   /** Where the gull is, by the name the place had in 1967, and the town it is in when it is in one (places.ts). */
   place?: { id: string; name: string; town?: string };
   /**
@@ -918,14 +932,46 @@ export class GullGame {
     if (document.pointerLockElement) document.exitPointerLock();
     this.audio.finish(r.outcome, r.missionId); // handoff: (sound) a sting, then the review's music (the epilogue after File 6).
     this.messages.clear(true);
-    // The end sheets' prints, as the file stands at its end: taken over the next frames, once the sheet is up.
-    this.toTake = this.photographer && this.photographer.m === m ? this.photographer.endPrints(r.outcome) : [];
+    // The end sheets' prints, as the file stands at its end: taken now, in the last frame of play, before the sheet
+    // goes up, so that the sheet opens with them (review 3, T-15: taken once the sheet was up, they read "Developing"
+    // for a minute on a slow machine). Each waits for the card here (a few milliseconds on a graphics card). One that
+    // cannot be read now is taken over the next frames as before, "Developing" until it comes back.
+    const ends = this.photographer && this.photographer.m === m ? this.photographer.endPrints(r.outcome) : [];
+    this.developing?.pend.drop();
+    this.developing = undefined;
+    this.toTake = [];
     this.showQueue = [];
+    const done: TakenPrint[] = [];
+    for (const p of ends) {
+      const url = this.takeNow(p);
+      if (url) done.push({ id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url });
+      else this.toTake.push(p);
+    }
     this.printNotBefore = performance.now() + 350;
-    // The sheets' prints are on them at once, "Developing" until each comes back (Form 7G files only developed prints).
+    // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
-    const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...due];
+    const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
     this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints });
+  }
+
+  /**
+   * Take a print and develop it at once, waiting for the card (the end sheets' prints: GullScene.takePrint, then its
+   * `now`). Undefined where it could not be taken or read; the caller takes it over the next frames instead.
+   */
+  private takeNow(p: Print): string | undefined {
+    const v = this.view;
+    if (!v) return undefined;
+    const t0 = performance.now();
+    const hide: THREE.Object3D[] = [this.dropRing, ...(this.missionView?.printHidden() ?? [])];
+    if (!p.shot.gull) hide.push(this.model.root);
+    const pend = v.takePrint(p.shot, hide);
+    if (!pend) return undefined;
+    const pixels = pend.now();
+    if (!pixels) return undefined;
+    const t1 = performance.now();
+    const url = develop(pixels, pend.w, pend.h);
+    this.printLog.push({ id: p.id, ms: pend.ms, developMs: performance.now() - t1, waitMs: t1 - t0 - pend.ms, frames: 0, calls: pend.calls, triangles: pend.triangles, bytes: url?.length ?? 0, during: 'last' });
+    return url;
   }
 
   // ------------------------------------------------------------------ the gate: ready, flying, paused
@@ -1537,6 +1583,7 @@ export class GullGame {
       if (was === undefined) continue;
       if (o.state === 'done') this.messages.objective(tokenise(o.text), 'done');
       else if (o.state === 'failed') this.messages.objective(tokenise(o.text), 'failed');
+      if (o.state === 'done' || o.state === 'failed') this.billUntil = Math.max(this.billUntil, m.elapsed + BILL_CHANGE_S);
     }
     // The order to act on: what is in the bill first (Mission.currentOrder), then the orders as listed.
     const cur = m.currentOrder();
@@ -1544,6 +1591,8 @@ export class GullGame {
     if (id !== this.orderId) {
       this.orderId = id;
       if (cur) this.messages.objective(tokenise(cur.text), 'new');
+      // The whole bill for a few seconds when the order in hand changes (on the mission's clock, not the note's).
+      if (m.running) this.billUntil = Math.max(this.billUntil, m.elapsed + BILL_CHANGE_S);
     }
   }
 
@@ -1862,6 +1911,9 @@ export class GullGame {
       this.hudBoxes = this.measureHud();
     }
     const taken = [...this.hudBoxes];
+    // The gull itself: no label or pin is set down on it (review 3: on the ground the pin's distance sat on the gull).
+    const gull = this.gullBox(m, view);
+    if (gull) taken.push(gull);
     const place = (id: string, at: { e: number; n: number; h: number } | undefined, below = false) => {
       const el = this.anchors.get(id);
       if (!el) return;
@@ -1882,12 +1934,28 @@ export class GullGame {
       place('drop', this.dropRing.visible && (this.dropOnTarget || this.dropHint) ? { e: p.x, n: -p.z, h: p.y + this.world!.waterLevel } : undefined, true);
     }
     const marker = this.anchors.get('marker');
-    if (marker) this.placeMarker(m, marker, view, taken);
+    if (marker) this.placeMarker(m, marker, view, taken, gull);
     for (const id of this.anchorOrder) {
       const guard = m.guards.find((x) => x.id === id);
       const other = guard ? undefined : (m.npcs.find((x) => x.id === id) ?? m.marchers.find((x) => x.id === id));
       place(id, guard ? mv?.headOf(guard, alpha, 2.3) : other ? mv?.headOf(other, alpha, 2.1) : undefined);
     }
+  }
+
+  /** Where the gull is drawn on screen (CSS pixels), a little larger than it: labels and the pin keep off it. */
+  private gullBox(m: Mission, view: { w: number; h: number }): Box | undefined {
+    const v = this.view!;
+    const g = m.gull.pos;
+    const a = v.screenOf(g.e, g.n, g.h - 0.2);
+    const b = v.screenOf(g.e, g.n, g.h + 0.6);
+    if (a.behind || b.behind) return undefined;
+    const y0 = (0.5 - b.y * 0.5) * view.h;
+    const y1 = (0.5 - a.y * 0.5) * view.h;
+    const h = Math.max(12, y1 - y0);
+    // Wider than tall in the air (the wings), about as wide as tall on the ground.
+    const w = h * (m.gull.isAirborne() ? 2.2 : 1.2);
+    const x = (((a.x + b.x) / 2) * 0.5 + 0.5) * view.w;
+    return { x: x - w / 2, y: y0, w, h };
   }
 
   /** The marker's size when last drawn as a pin (placeMarker). */
@@ -1900,7 +1968,7 @@ export class GullGame {
    * mark keeps clear of the fixed plates too. People's labels keep clear of either. Hidden within MARKER_NEAR of the target, where the prompt
    * and the people take over.
    */
-  private placeMarker(m: Mission, el: HTMLElement, view: { w: number; h: number }, taken: Box[]): void {
+  private placeMarker(m: Mission, el: HTMLElement, view: { w: number; h: number }, taken: Box[], gull?: Box): void {
     const t = m.running ? m.currentTarget() : undefined;
     const g = m.gull;
     const d = t ? Math.hypot(t.e - g.pos.e, t.n - g.pos.n, t.h - g.pos.h) : 0;
@@ -1924,9 +1992,10 @@ export class GullGame {
       const ph = this.pinSize?.h ?? bh;
       const pin = { x: Math.max(4, Math.min(view.w - 4 - pw, x - pw / 2)), y: Math.max(4, Math.min(view.h - 4 - ph, y - ph)), w: pw, h: ph };
       box = { ...pin, w: bw, h: bh };
-      // Under a fixed plate (the orders, the status): moved clear, as an arrow pointing to the spot.
-      if (this.hudBoxes.some((o) => intersects(pin, o, 2))) {
-        box = placeBox({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, this.hudBoxes, view, 6, 400);
+      // Under a fixed plate (the orders, the status) or on the gull itself: moved clear, as an arrow pointing to the spot.
+      const clearOf = gull ? [...this.hudBoxes, gull] : this.hudBoxes;
+      if (clearOf.some((o) => intersects(pin, o, 2))) {
+        box = placeBox({ x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, clearOf, view, 6, 400);
         if (box) {
           on = false;
           const a = Math.atan2(x - (box.x + bw / 2), -(y - (box.y + bh / 2)));
@@ -2056,8 +2125,11 @@ export class GullGame {
     if (!lessons && this.radioFrom === undefined) this.radioFrom = Math.max(0, radioSaid - 1);
     const radioHelp = this.radioFrom !== undefined && radioSaid - this.radioFrom <= 2;
     const order = m.currentOrder();
+    // The moment that matters (HudState.climax): the clock's last minute, the garrison alarmed, or a man after the gull.
+    const climax = m.running && !m.completed && !lessons && ((left !== undefined && !!m.deadline && left < CLIMAX_S) || m.alert.level >= 2 || m.tension === 2);
     this.publish({
       hud: {
+        climax,
         speedKmh: g.speed() * 3.6,
         height: Math.max(0, g.pos.h - world.waterLevel),
         altitude: Math.max(0, g.pos.h - Math.max(ground, world.waterLevel) - 0.3),

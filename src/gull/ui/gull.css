@@ -467,6 +467,13 @@ body,
     padding-top: 30px;
   }
 
+  /* The licence lines across both columns, small, at the foot (review 3: they ran off it). */
+  .gb-menu-cols > .gb-credits {
+    grid-column: 1 / -1;
+    margin-top: 6px;
+    line-height: 1.35;
+  }
+
   .gb-menu-files > button {
     padding-top: 6px;
     padding-bottom: 6px;
@@ -1101,7 +1108,8 @@ body,
 
 .gb-log-alert,
 .gb-log-banner,
-.gb-log-objective {
+.gb-log-objective,
+.gb-log-toast {
   font-style: italic;
 }
 
@@ -1320,17 +1328,20 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Where the gull is: the place's name, and its town. One line, so the plate keeps its height as names change. */
+/*
+ * Where the gull is: the place's name, and its town. It wraps on its plate rather than being cut (review 3: "The Boat
+ * Float · Dartmo…"): the town goes to the next line whole, and the longest name ("Britannia Royal Naval College") breaks
+ * between its words.
+ */
 .gb-place {
   margin-top: 0.15em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 24em;
+  overflow-wrap: break-word;
 }
 
 .gb-place-town {
   color: var(--hud-soft);
+  white-space: nowrap;
 }
 
 /* The quiet HUD's status: beak and height on one line, the place under it; the guard's view only when worth it. */
@@ -1654,10 +1665,13 @@ body,
   margin: 0 0.1em;
 }
 
-/* A lesson that has been up a while: drawn firmer, not flashed. */
+/*
+ * A lesson that has been up a while: drawn firmer, not flashed. One frame, heavier, in the accent (review 3: an outline
+ * outside the plate's own edge read as a second, double frame).
+ */
 .gb-nudged {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  border-color: var(--accent);
+  border-width: 2px 6px;
 }
 
 .gb-radio {

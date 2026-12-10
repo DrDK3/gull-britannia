@@ -119,6 +119,26 @@ const SWINGS: readonly (readonly [number, number])[] = [
 ];
 /** The highest the boom may stand (rad above level). */
 const MAX_ELEV = 1.35;
+/**
+ * In flight, where the swings above still bring the camera in close (a narrow street at 5 to 7 m, between eaves: review
+ * 3, T-4, the gull's wing across half the picture), the boom rises steeply and draws back instead, up above the eaves:
+ * [up (rad, added to its own), length (times the boom's)], the shortest and lowest first.
+ */
+const LIFTS: readonly (readonly [number, number])[] = [
+  [0.7, 1.3],
+  [0.9, 1.3],
+  [0.7, 1.7],
+  [0.9, 1.7],
+  [1.1, 1.7],
+  [0.9, 2.2],
+  [1.1, 2.2],
+  [1.3, 2.2],
+  [1.3, 2.8],
+];
+/** A lift is tried when the camera would otherwise stand nearer than this share of its boom… */
+const LIFT_BELOW = 0.75;
+/** …and, once taken, is kept this long while it stays clear (s), so that the camera does not bob over each gap. */
+const LIFT_HOLD = 0.8;
 /** Thinner than this along the camera's line (m), with clear air beyond: a pole, a chimney, a banner, not a wall. */
 const THIN = 1.5;
 /** How long something thin may cross the line before the camera moves for it (s). */
@@ -225,6 +245,11 @@ export interface ChaseInput {
   snap?: boolean;
   /** Keep clear of the scenery and solids (none inside a room, whose walls the scene keeps the camera within). */
   probe?: CamProbe;
+  /**
+   * In flight: where nothing else keeps the camera out from the gull, it may rise and draw back above the eaves (LIFTS)
+   * rather than come in to it. Not on the ground, where the camera is meant to be close.
+   */
+  lift?: boolean;
 }
 
 /** The chase camera's state from frame to frame. */
@@ -238,6 +263,10 @@ export class ChaseRig {
   pull = 1;
   /** How long something thin has been across the line (s): under GRACE it is let pass. */
   passing = 0;
+  /** How much longer than its own the boom is drawn out (1: not), for a lift over the eaves (LIFTS). */
+  stretch = 1;
+  /** The lift taken, and for how much longer it is kept while clear (s). */
+  private lifted: { up: number; stretch: number; hold: number } | undefined;
   private started = false;
 
   update(i: ChaseInput): { eye: P3; aimAhead: number } {
@@ -253,6 +282,8 @@ export class ChaseRig {
       this.round = 0;
       this.pull = 1;
       this.passing = 0;
+      this.stretch = 1;
+      this.lifted = undefined;
       return { eye: add(i.target, this.off), aimAhead: 8 };
     }
     // Something thin across the line, and room for the camera beyond it: let it pass for a moment before moving for
@@ -265,22 +296,40 @@ export class ChaseRig {
     const pass = this.passing > 0 && this.passing < GRACE ? THIN : 0;
     // Swing only when coming in would put the camera close: a little way in front of a wall is the better picture.
     const base = pass ? loose : strict;
-    let want = { round: 0, up: 0 };
+    let want = { round: 0, up: 0, stretch: 1 };
+    let best = base;
     if (base * i.dist < Math.max(MIN_DIST + 0.6, 0.7 * i.dist)) {
-      let best = base;
       for (const [round, up] of SWINGS) {
         const f = clearFraction(i.target, swingUp(swingRound(this.off, round), up), probe, pass);
         if (f > best + 0.05) {
           best = f;
-          want = { round, up };
+          want = { round, up, stretch: 1 };
         }
         if (f > 0.97) break;
       }
     }
+    // In flight, still drawn in close: rise steeply and draw back over the eaves instead (LIFTS), if the way up is
+    // clear. A lift taken is kept a moment while it stays clear, and dropped as soon as the boom's own line is clear.
+    const lifted = this.lifted;
+    if (lifted) lifted.hold -= i.dt;
+    const scale = (o: P3, s: number): P3 => ({ e: o.e * s, n: o.n * s, h: o.h * s });
+    const liftClear = (up: number, s: number) => clearFraction(i.target, scale(swingUp(this.off, up), s), probe, pass) > 0.97;
+    if (!i.lift || base > 0.97) this.lifted = undefined;
+    else if (lifted && lifted.hold > 0 && liftClear(lifted.up, lifted.stretch)) want = { round: 0, up: lifted.up, stretch: lifted.stretch };
+    else if (best < LIFT_BELOW) {
+      this.lifted = undefined;
+      for (const [up, s] of LIFTS) {
+        if (!liftClear(up, s)) continue;
+        want = { round: 0, up, stretch: s };
+        this.lifted = { up, stretch: s, hold: LIFT_HOLD };
+        break;
+      }
+    } else this.lifted = undefined;
     const k = snap ? 1 : 1 - Math.exp(-6 * i.dt);
     this.rise += (want.up - this.rise) * k;
     this.round += (want.round - this.round) * k;
-    const boom = swingUp(swingRound(this.off, this.round), this.rise);
+    this.stretch += (want.stretch - this.stretch) * k;
+    const boom = scale(swingUp(swingRound(this.off, this.round), this.rise), this.stretch);
     const L = len(boom);
     // Out to where it is clear: nearer than MIN_DIST only when no swing found more room.
     const least = SKIP / Math.max(L, 1e-6);
