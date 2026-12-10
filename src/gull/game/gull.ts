@@ -71,7 +71,9 @@ const CEILING = 150;
 /** Kiting: the fastest it moves up or down on the view (m/s), and the most sink it can spill lift into (m/s). */
 const KITE_VERTICAL = 2;
 /** How fast a braking gull rises while it still has flying speed: the flare (m/s). */
-const FLARE_CLIMB = 1.2;
+const FLARE_CLIMB = 1.5;
+/** The flare lifts from this fraction of the stall speed up (the wings pitched up, the tail fanned). */
+const FLARE_FROM = 0.7;
 const KITE_SPILL = 5;
 /** How long the long call lasts (s). */
 const CALL_TIME = 1.3;
@@ -1124,7 +1126,9 @@ export class Gull {
     if (c.land) sinkTo = Math.max(sinkTo, slowSink);
     // The flare: while it still has flying speed, the spread wings lift it as they stop it (speed into a little
     // height), so a gull that brakes just short of a ledge rises onto it rather than sinking into its face.
-    const flare = Math.max(0, Math.min(1, (hs - P.stallSpeed) / 3));
+    // (The flare is the energy of its speed: from 8 m/s down to 5 a gull has 2 m of height in it. It flares from a
+    // little under its stall, since the wings are pitched up and the tail fanned: FLARE_FROM.)
+    const flare = Math.max(0, Math.min(1, (hs - FLARE_FROM * P.stallSpeed) / 2.5));
     let up = -sinkTo + (FLARE_CLIMB + sinkTo) * flare;
     // A hover is a burst: out of breath, the beats only slow the fall.
     if (liftIn) up += P.flapLift * P.climbFactor * (0.35 + 0.65 * Math.min(1, this.breath / 0.15));
