@@ -264,6 +264,48 @@ pieces.x = [
   { eval: "S.open('m4'); S.run(300); S.near(S.g.mission.currentTarget(), 12, 3, 9)", wait: W, shot: 'x10_s197_hull_close' },
 ];
 
+// v. Checks by state of what the stills could not settle, with the game running on its own frames (messages run on
+// the frame clock): the kite lesson in free flight, File 1's orders after the landing, the end sheets' photograph.
+// A counter of animation frames is printed with each reading.
+const frames = "window.__f = 0; (function tick() { window.__f++; requestAnimationFrame(tick); })(); 1";
+const read = (label) => ({ eval: `({ ${label}: S.hud(), frames: window.__f })` });
+pieces.v = [
+  { eval: helper },
+  { eval: frames },
+  { eval: "S.open('free', 'breeze'); S.air(-250, 360, 22, -330, 410)" },
+  read('kite0'),
+  { wait: 30000 },
+  read('kite30'),
+  { wait: 30000 },
+  { ...read('kite60'), shot: 'v01_free_after_sixty_seconds' },
+  { eval: gateOf('m1') },
+  { eval: ready, wait: 1500 },
+  { eval: "(() => { S.g.begin('keys'); S.g.frozen = true; return 1; })()" },
+  { down: 'Space' },
+  { eval: until("g.coach.lessonId() === 'steer'", 6) },
+  { eval: 'S.run(60); 1' },
+  { up: 'Space' },
+  { eval: until('Math.hypot(m.gull.pos.e - m.stationPerch.pos.e, m.gull.pos.n - m.stationPerch.pos.n) < 40', 25) },
+  { down: 'KeyR' },
+  { eval: until('!m.inLessons() || m.gull.mode === 0', 12) },
+  { eval: 'S.run(60); S.g.frozen = false; 1', up: 'KeyR' },
+  read('landed0'),
+  { wait: 30000 },
+  read('landed30'),
+  { wait: 30000 },
+  { ...read('landed60'), shot: 'v02_m1_sixty_seconds_after_landing' },
+  { eval: "(() => { S.g.frozen = false; return ({ objectives: S.g.mission.objectives.map((o) => o.id + ':' + o.state) }); })()" },
+  { eval: '(() => { const m = S.g.mission; S.g.frozen = true; m.delivered = true; m.lunchDone = true; for (let i = 0; i < 900 && S.g.state.screen !== "results"; i++) S.g.step(1/60); S.g.frozen = false; return S.g.state.screen; })()' },
+  { wait: 60000 },
+  { eval: "({ prints: (S.g.st?.prints || S.g.state.prints || []).map((p) => [p.id, !!p.url]), toTake: (S.g.toTake || []).map((p) => p.id), frames: window.__f })", shot: 'v03_intercept_after_sixty_seconds' },
+];
+
+// v (end): the glide again in calm air (no lift off the hills), both styles, let go at 30 m over the harbour.
+pieces.v.push(
+  { eval: "S.open('free', 'calm'); 1" },
+  ...['steady', 'natural'].map((style) => ({ eval: `(() => { const g = S.g; const m = g.mission; g.frozen = true; m.gull.flight = ${T(style)}; m.gull.spawn({ e: 100, n: -300, h: m.world.waterLevel + 30 }, 0, 0); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: 0, n: 1, h: 0 }; m.gull.vel = { e: 0, n: 11.5, h: 0 }; const out = []; let land = null; for (let i = 1; i <= 1800; i++) { g.step(1/60); const p = m.gull.pos; if (i % 180 === 0) out.push([i/60, +(p.n + 300).toFixed(0), +(p.h - m.world.waterLevel).toFixed(1), +m.gull.airSpeed.toFixed(1), m.gull.mode]); if (land === null && m.gull.mode !== 1) land = i / 60; } return { calm: ${T(style)}, land, out }; })()` })),
+);
+
 // h. The balanced preset (QUERY="?quality=high"): a few of the same views, and the owner's.
 pieces.h = [
   { eval: helper, wait: 3000, shot: 'h01_title' },
