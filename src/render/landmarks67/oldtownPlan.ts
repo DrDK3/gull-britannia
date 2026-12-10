@@ -112,8 +112,8 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
 export const INN_BOARDS: readonly { at: [number, number]; face: number; text: string }[] = [
   { at: [-459.3, 402.1], face: 250, text: 'MARKET INN' }, // today's Market House Inn (R67 audit)
   { at: [-473, 444], face: 250, text: 'ROYAL UNION INN' }, // today's Dolphin (R67 audit)
-  { at: [-543, 380], face: 340, text: 'SEALE ARMS' },
-  { at: [-505, 362], face: 160, text: 'COMMERCIAL HOTEL' }, // today's Windjammer (R67 audit, medium)
+  { at: [-543, 380], face: 160, text: 'SEALE ARMS' },
+  { at: [-505, 362], face: 340, text: 'COMMERCIAL HOTEL' }, // today's Windjammer (R67 audit, medium)
   { at: [-333, 89], face: 90, text: 'DARTMOUTH ARMS' },
   { at: [-303, 709], face: 90, text: 'SHIP IN DOCK' },
   { at: [-269, 957], face: 90, text: 'FLOATING BRIDGE INN' }, // "Floating Bridge Inn, Sand Quay" in 1923

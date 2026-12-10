@@ -12,11 +12,11 @@ const fs = require('fs');
 const VIEWS = {
   sevenstars: [-380, 298, 16, -388, 318, 10],
   sevenstars_high: [-366, 296, 26, -387, 320, 12],
-  cherub: [-393, 280, 17, -377, 265, 10],
+  cherub: [-385, 284, 13, -377, 265, 9],
   cherub_high: [-398, 286, 24, -376, 264, 11],
   higherstreet: [-392, 306, 16, -371, 287, 10],
-  mansionhouse: [-320, 222, 10, -341, 244, 7],
-  agincourt: [-312, 114, 9, -335, 96, 8],
+  mansionhouse: [-330, 226, 9, -337, 246, 6],
+  agincourt: [-316, 104, 12, -334, 94, 7],
   pannier: [-440, 368, 30, -476, 404, 4],
   flavel: [-360, 430, 12, -384, 454, 6],
   stjohn: [-342, 124, 14, -369, 113, 14],
@@ -24,12 +24,18 @@ const VIEWS = {
   hospital: [-272, 236, 10, -309, 247, 6],
   postoffice: [-278, 284, 8, -305, 270, 6],
   fairfax: [-326, 252, 12, -346, 290, 6],
-  fossstreet: [-436, 408, 14, -462, 440, 5],
+  fossstreet: [-490, 420, 10, -466, 425, 4],
   victoriaroad: [-490, 344, 14, -524, 372, 4],
   floatingbridge: [-244, 940, 10, -269, 957, 6],
   shipindock: [-280, 692, 12, -303, 709, 7],
   harbouroffice: [-272, 196, 10, -303, 198, 8],
   guildhall: [-620, 292, 12, -645, 313, 5],
+};
+
+/** Perches checked from the chase camera: name: [gull e, n, facing e, n]; the gull is stood on what is drawn there. */
+const PERCHES = {
+  perch_sevenstars: [-387.0, 321.0, -388, 300],
+  perch_cherub: [-376.6, 264.8, -395, 270],
 };
 
 const [out, names, time = 'day'] = process.argv.slice(2);
@@ -44,6 +50,11 @@ const steps = [
   { eval: `S.open(${JSON.stringify(op)}); S.run(60); 1` },
 ];
 for (const n of pick) {
+  const p = PERCHES[n];
+  if (p) {
+    steps.push({ eval: `(() => { const r = S.stand(${p.join(', ')}); S.g.frozen = true; return r.gull; })()`, wait: 2500, shot: `${n}_${time}` });
+    continue;
+  }
   const v = VIEWS[n];
   if (!v) throw new Error('no view ' + n);
   const [e, nn, h, te, tn, th] = v;
