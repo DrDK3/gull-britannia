@@ -171,7 +171,7 @@ export function missThenStrike(seed = 11, limit = 240): MissOutcome {
     // A run along the column from the side of it the gull is on: turn in behind it (or ahead of it) and come along it.
     const c = columnN(m);
     dir = g.pos.n > c ? -1 : 1;
-    const startN = c - dir * 40;
+    const startN = c - dir * 35;
     p.flyTo(v3(lineE(startN - dir * 20), startN - dir * 20, RUN_H + 3), 10, 30, watch);
     p.flyTo(v3(lineE(startN), startN, RUN_H + 3), 8, 30, watch);
     note(`run ${dir > 0 ? 'north' : 'south'}; column at ${columnN(m).toFixed(0)}`);

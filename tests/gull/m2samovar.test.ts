@@ -141,12 +141,15 @@ function approach(p: CovePilot, to: () => V3, done: () => boolean, seconds: numb
   for (let i = 0; i < seconds * 60; i++) {
     if (done()) return true;
     const t = to();
+    if (i % 60 === 0) p.note(`  at ${g.pos.e.toFixed(1)} ${g.pos.n.toFixed(1)} h ${g.pos.h.toFixed(1)} mode ${g.mode} air ${g.airSpeed.toFixed(1)}`);
     const flat = Math.hypot(t.e - g.pos.e, t.n - g.pos.n);
     const dh = t.h - g.pos.h;
     p.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), Math.max(-1.3, Math.min(0.6, Math.atan2(dh, Math.max(flat, 0.5)))));
     if (g.mode !== Mode.Air) p.step({ flap: i % 20 < 10 });
     else {
-      const near = flat < 10;
+      // (Braking from 13 m out, not 10: the bird sheds its speed more slowly than the old gull did, and from 10 m it
+      // went round the lectern and came in again from the east.)
+      const near = flat < 13;
       // (Slowing for a turn on to it, as well: since December 2026 the gull turns as tightly as a herring gull at its
       // speed and no tighter, and at cruise its circle took it wide of the lectern and round again.)
       const off = Math.abs(Math.atan2(Math.sin(Math.atan2(t.e - g.pos.e, t.n - g.pos.n) - Math.atan2(g.vel.e, g.vel.n)), Math.cos(Math.atan2(t.e - g.pos.e, t.n - g.pos.n) - Math.atan2(g.vel.e, g.vel.n))));
@@ -203,13 +206,22 @@ export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   p.cruiseTo(v3(M2.stand.e - 9, M2.stand.n - 9, m.deckTop + 5), 3, 30, 12);
   p.circle(14, m.deckTop + 5, () => m.voronova.pos.h < m.deckTop - 0.5);
   p.note(`she is off the stand: ${m.voronova.pos.h < m.deckTop - 0.5}`);
+  // (Round once more, 4 s, while she gets on with it: the bird is slower to brake in to the lectern and slower to
+  // climb away than the old gull, and straight in it had the platform party's eyes on it as it left.)
+  p.circle(4, m.deckTop + 5);
+  p.note(`she is at ${m.voronova.pos.e.toFixed(0)} ${m.voronova.pos.n.toFixed(0)}`);
   const doc = () => m.document.pos;
   const front = () => v3(M2.stand.e - M2.stand.w / 2 - 1.0, doc().n - 0.6, doc().h + 0.4);
   approach(p, front, () => Math.hypot(g.pos.e - front().e, g.pos.n - front().n) < 1.2, 12);
   const got = p.pressWhen(/Snatch/, v3(doc().e, doc().n, doc().h + 0.2), 10);
   p.note(`snatched: ${got} (${m.beak?.name ?? 'nothing'}); taken during ${m.orderTakenDuring}; spotted ${m.stats.spotted}`);
-  p.climbOut(-Math.PI / 2, m.deckTop + 12, 8);
-  p.note(`climbed out to ${(g.pos.h - m.deckTop).toFixed(1)} m over the deck; spotted ${m.stats.spotted}`);
+  // Away low and fast to the west for 3 s, then round to the pot. (The bird climbs at about 2.5 m/s: a climb straight
+  // out kept it in the platform party's view for four seconds with the Order in its beak.)
+  for (let i = 0; i < 3 * 60; i++) {
+    p.look(-Math.PI / 2, 0.15);
+    p.step(g.mode === Mode.Air ? { forward: true, flap: true } : { flap: i % 20 < 10 });
+  }
+  p.note(`away to ${(g.pos.h - m.deckTop).toFixed(1)} m over the deck; spotted ${m.stats.spotted}`);
   const pot = m.pot.pos;
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   p.note(`delivered: ${p.pressWhen(/Deliver/, pot, 30)}`);
