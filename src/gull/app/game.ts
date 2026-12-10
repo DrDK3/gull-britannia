@@ -43,7 +43,8 @@ import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
-import { addSceneryLists, lieOf, listSolids, type Lie, type SceneryList } from '../game/scenery'; // handoff: (solids)
+import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery'; // handoff: (solids)
+import { fixedPart, MooringMovers, streamFromTide } from '../game/moorings'; // (movers)
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
@@ -347,8 +348,10 @@ export class GullGame {
   private scenery: SceneryList[] = [];
   /** (movers) How far the frame is between the last two steps (renderFrame), for drawing what moves. */
   private drawAlpha = 1;
-  private lie: Lie = 'ebb';
-  private readonly mooredAt = new Map<string, { n: number; e: number; heading: number }>();
+  /** (movers) The moorings' stream for the day (set with the day's tide in layMovers). */
+  private mooringStream?: ReturnType<typeof streamFromTide>;
+  /** (movers) Half the day's tidal range (m), for the moorings' stream. */
+  private halfRange = 1.5;
 
   /** Which input does which action, and what each is called on the device in hand. */
   readonly input = new InputMap(loadBindings());
@@ -651,8 +654,7 @@ export class GullGame {
     // handoff: (solids) The parked cars and what lies afloat: from the bake, or read from the scene as drawn.
     const geo = data.geo;
     this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);
-    addSceneryLists(this.world, this.scenery, this.lie);
-    this.layMoorings(this.lie);
+    addSceneryLists(this.world, this.scenery);
     this.addMovers(dart);
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
@@ -673,6 +675,7 @@ export class GullGame {
   /** Start the clock of an operation's day and build its wind, tide and sky. */
   private applyConditions(c: MissionConditions): void {
     this.startEpoch = Date.parse(c.startTime);
+    this.halfRange = (c.hwHeightM - c.lwHeightM) / 2; // (movers)
     this.evening = c.evening ?? 0; // handoff: (camera) File 4's evening light (gullScene.ts GullWeather).
     this.time = 0;
     this.conditions = buildConditions(
@@ -783,10 +786,7 @@ export class GullGame {
     world.solids.splice(0, world.solids.length);
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
-    // handoff: (solids) The boats on swinging moorings lie to the stream of the file's start for the whole file (a
-    // moored boat swings only at the turn of the tide): to the flood while the tide rises, to the ebb while it falls.
-    const c = conditionsFor(id, w);
-    this.layMoorings(lieOf(Date.parse(c.startTime), Date.parse(c.hwTime)));
+    // (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): layMovers settles them.
     const m = createMission(id, world, undefined, w);
     this.layMovers(id, m); // (movers)
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
@@ -808,30 +808,23 @@ export class GullGame {
   }
 
   /**
-   * handoff: (solids) Lay the moored boats to the ebb or the flood: their solids in the world, and where the scene
-   * draws them (renderFrame's mooredPose), from the same list.
-   */
-  private layMoorings(lie: Lie): void {
-    const world = this.world;
-    const list = this.scenery.find((l) => l.kind === 'moorings');
-    if (!world || !list) return;
-    this.lie = lie;
-    world.setScenery('moorings', listSolids(list, lie));
-    this.mooredAt.clear();
-    for (const t of list.things) {
-      if (!t.buoy) continue;
-      const [e, n, heading] = lie === 'flood' && t.flood ? t.flood : t.at;
-      this.mooredAt.set(`${t.buoy[0]},${t.buoy[1]}`, { e, n, heading });
-    }
-  }
-
-  /**
    * (movers) Everything that moves and is solid, driven by the game (World.movers) and drawn from it: the street's
    * moving traffic (src/gull/game/roadTraffic.ts) and the river's timetabled boats (src/gull/game/riverTraffic.ts),
    * the same on both presets.
    */
   private addMovers(dart: DartScene): void {
     const world = this.world;
+    // The moored boats: on moorings (swinging, or on trots) they are movers and lie to the stream as it runs, from the
+    // tide (streamFromTide); in berths they stay fixed scenery. The scene draws each where the game has her.
+    const list = this.scenery.find((l) => l.kind === 'moorings');
+    const geo = this.data?.geo;
+    if (world && list && geo) {
+      world.setScenery('moorings', listSolids(fixedPart(list)));
+      this.mooringStream = streamFromTide((t) => this.conditions?.env.waterLevel?.(t) ?? world.waterLevel, this.halfRange, (e, n) => geo.streamPattern(n, e).tidal);
+      const moorings = new MooringMovers(list, (t, e, n) => this.mooringStream?.(t, e, n) ?? { e: 0, n: 0 });
+      moorings.reset(world.movers.t, world.waterLevel);
+      world.movers.add(moorings);
+    }
     const features = this.data?.features;
     if (world && features) {
       const river = new RiverMovers({ routes: features.ferries, piers: features.piers, shapes: moverShapes });
@@ -858,6 +851,10 @@ export class GullGame {
     if (!world) return;
     world.movers.t = 0;
     world.movers.driver<RoadTraffic>('road')?.reset(missionGround(id, m));
+    // The moored boats lie as the file's tide has laid them, and swing as it turns.
+    const geo = this.data?.geo;
+    if (geo) this.mooringStream = streamFromTide((t) => this.conditions?.env.waterLevel?.(t) ?? world.waterLevel, this.halfRange, (e, n) => geo.streamPattern(n, e).tidal);
+    world.movers.driver<MooringMovers>('moorings')?.reset(0, world.waterLevel);
     // The boats on the river by the file's own clock (its sky's rate: File 6's dusk runs fast), as the view's.
     world.movers.driver<RiverMovers>('river')?.reset(this.startEpoch, m.skyRate ?? 1, world.waterLevel, 0);
   }
@@ -1823,7 +1820,7 @@ export class GullGame {
       groundAt: (e, n) => world.cellTop(e, n),
       // handoff: (solids) The camera keeps out of the scenery's solids near the gull too (a car, a hull).
       solidAt: pose ? this.solidsNear([...world.solids, ...world.sceneryNear(pose.e, pose.n, 42)], pose) : undefined,
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, vessels: this.world?.movers.driver<RiverMovers>('river')?.drawnStates(this.drawAlpha), mooredPose: (b) => this.mooredAt.get(`${b.e},${b.n}`) } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, vessels: this.world?.movers.driver<RiverMovers>('river')?.drawnStates(this.drawAlpha), mooredPose: (b) => this.world?.movers.driver<MooringMovers>('moorings')?.drawnAt(b.e, b.n, this.drawAlpha) } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();

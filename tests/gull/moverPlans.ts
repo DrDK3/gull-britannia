@@ -4,14 +4,17 @@
  * the river's vessels on their timetables, and the boats on swinging moorings.
  */
 import { ferryStates } from '../../src/app/ferrySchedule';
+import { fixedPart, MooringMovers, moored, type StreamAt } from '../../src/gull/game/moorings';
 import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
+import { listSolids, type SceneryList } from '../../src/gull/game/scenery';
 import type { World } from '../../src/gull/game/world';
 import type { StreetLife } from '../../src/render/population';
 import type { VehicleId } from '../../src/render/period/vehicles';
 import type { VesselState } from '../../src/sim/env/traffic';
 import shapes from '../../src/gull/game/moverShapes.json';
 import { realTownData } from '../fabric/realData';
+import { realScenery } from './realtown';
 import { streetOf } from './sceneryPlans';
 
 const streets = new Map<string, StreetLife>();
@@ -69,4 +72,35 @@ export function addRiverTraffic(w: World, epoch0: number, rate = 1): RiverMovers
   river.reset(epoch0, rate, w.waterLevel, w.movers.t);
   w.movers.add(river);
   return river;
+}
+
+/** The baked list of the moored boats (collision.json `scenery`, kind 'moorings'). */
+export function mooringList(): SceneryList {
+  const l = realScenery().find((x) => x.kind === 'moorings');
+  if (!l) throw new Error('no moorings in the bake');
+  return l;
+}
+
+/**
+ * A stream for tests: at each mooring, along the line her boat lies on (her ebb pose's), `ebb(t)` m/s of ebb (less
+ * than nought: flood). Elsewhere none.
+ */
+export function testStream(ebb: (t: number) => number): StreamAt {
+  const dir = new Map<string, { e: number; n: number }>();
+  for (const t of mooringList().things) if (moored(t)) dir.set(`${t.buoy![0]},${t.buoy![1]}`, { e: -Math.sin(t.at[2]), n: -Math.cos(t.at[2]) });
+  return (t, e, n) => {
+    const d = dir.get(`${e},${n}`);
+    const s = ebb(t);
+    return d ? { e: d.e * s, n: d.n * s } : { e: 0, n: 0 };
+  };
+}
+
+/** The boats on swinging moorings as movers on a world (the rest of the list stays fixed scenery), settled at `t`. */
+export function addMoorings(w: World, stream: StreamAt, t = 0): MooringMovers {
+  const l = mooringList();
+  w.setScenery('moorings', listSolids(fixedPart(l)));
+  const d = new MooringMovers(l, stream);
+  d.reset(t, w.waterLevel);
+  w.movers.add(d);
+  return d;
 }
