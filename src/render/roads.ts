@@ -840,7 +840,13 @@ export class RoadNetwork {
                 // or rust-brown stone here and there; mottling at 1 m and 20 m; the crown, the road's middle paler and
                 // the channel side darker with grime; cracks along the wheel tracks; each patch with a darker seam; the
                 // trench's scar with its two seams. Every line fades to its mean by its own footprint.
-                float rNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
+                float rDist = length(vViewPosition);
+                float rNear = 1.0 - smoothstep(16.0, 26.0, rDist);
+                // Gull Britannia (streets): the tar's mid tier only within 80 m (ground67's MID_TO), fading from 50; beyond,
+                // the plain tar as before. Derivatives first, outside the branch.
+                float rMid = 1.0 - smoothstep(50.0, 80.0, rDist);
+                float fwS = fwidth(s);
+                float fwV = fwidth(v);
                 float mppR = length(fwidth(xz));
                 float grain = 0.0;
                 float chip = 0.0;
@@ -852,6 +858,8 @@ export class RoadNetwork {
                   chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
                   chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
                 }
+                if (rMid > 0.0) {
+                vec3 tar0 = diffuseColor.rgb;
                 float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
                 float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
                 float crown = abs(v) / max(w, 0.5);
@@ -866,10 +874,10 @@ export class RoadNetwork {
                 pin = step(0.88, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
                 diffuseColor.rgb *= mix(1.0, ph > 0.96 ? 1.1 : 0.84, pin);
                 float pEdge = min(min(pf.x - px0, px1 - pf.x) * 5.5, min(pf.y - 0.08, 0.92 - pf.y) * 1.9);
-                diffuseColor.rgb *= 1.0 - 0.45 * pin * (1.0 - smoothstep(0.0, 0.04 + fwidth(pEdge), pEdge)) * rNear;
+                diffuseColor.rgb *= 1.0 - 0.45 * pin * (1.0 - smoothstep(0.0, 0.04 + max(fwS, fwV), pEdge)) * rNear;
                 float tc = floor(s / 23.0);
                 float tsd = abs(s - (tc + 0.5) * 23.0);
-                float trench = step(0.86, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.4 + fwidth(s), tsd));
+                float trench = step(0.86, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.4 + fwS, tsd));
                 diffuseColor.rgb *= 1.0 - 0.2 * trench - 0.3 * aaLine(tsd, 0.4, 0.025) * step(0.86, rHash(vec2(tc, 4.0))) * rNear;
                 pin = max(pin, trench);
                 float lane = abs(abs(v) - w * 0.5);
@@ -877,17 +885,19 @@ export class RoadNetwork {
                 float track = smoothstep(0.32, 0.0, abs(lane - 0.75)) * wide;
                 float oil = smoothstep(0.32, 0.04, lane) * wide * (0.5 + 0.5 * rNoise(vec2(s * 0.6, v * 3.0)));
                 diffuseColor.rgb *= (1.0 + 0.07 * track) * (1.0 - 0.16 * oil);
-                // fwidth outside the branch (derivatives must not be taken in non-uniform control flow).
-                float crN = abs(rNoise(vec2(s * 0.45, v * 2.2) + 17.0) - 0.5);
-                float crW = 0.01 + 0.6 * fwidth(crN);
                 if (rNear > 0.0) {
+                  float crN = abs(rNoise(vec2(s * 0.45, v * 2.2) + 17.0) - 0.5);
+                  float crW = 0.01 + 0.6 * (0.45 * fwS + 2.2 * fwV);
                   float crack = (1.0 - smoothstep(0.0, crW, crN)) * smoothstep(0.5, 0.7, rNoise(xz * 0.17 + 9.0)) * (1.0 - pin);
                   diffuseColor.rgb *= 1.0 - 0.4 * crack * fine * rNear;
                 }
                 // Polished wheel tracks, and water standing in the channel's low spots: darker, and glossy (rPolish).
                 float pool = smoothstep(0.8, 0.86, rNoise(xz * 0.4 + 5.0)) * smoothstep(w - 1.0, w - 0.3, abs(v));
                 diffuseColor.rgb *= 1.0 - 0.3 * pool;
-                rPolish = 0.15 * track + 0.65 * pool;
+                rPolish = (0.15 * track + 0.65 * pool) * rMid;
+                diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
+                pin *= step(0.5, rMid);
+                }
               }
               // Markings, worn, clear of junctions; none where a patch was laid over them. Gull Britannia (roads): the
               // centre line is 100 mm, about 3 m of line to 6 m of gap (docs/1967/fabric.md), worn patchy.
