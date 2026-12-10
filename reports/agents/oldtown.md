@@ -145,3 +145,23 @@ joist ends under the jetties sit inside the jettied cells.
 5. **Places for later rounds** (not added; `src/gull/game/` is not mine): "The Seven Stars" at (−387, 321) and
    "The Cherub" at (−376, 265) as HUD place names. Both roofs would make survey stations. Mother's line for the
    Cherub: "The Cherub. About 1380, or 1450, depending whom you ask. Restored in 1958. Members only, they say."
+
+## The lead's changes on merging (10 December)
+
+- **The seven name boards go through the rule Kingswear's use** (`innBoard`, `src/render/landmarks67/kingswearYard.ts`).
+  They hung 3.1 m above each footprint's base on the longest wall facing the bearing given, in the solid mesh. Now each
+  is on a wall that can be seen from its street, in the blank band between two rows of the house's own windows
+  (`storeys`, handed over by the town's builder), and is drawing only. `buildInnBoards` takes `{ storeys, ground }`
+  and returns the point 1.5 m in front of each board.
+- **The Ship in Dock's board was against the house behind it.** The footprint's east end is a rounded corner of
+  pieces under 3 m, so "facing east" fell to the south wall. Its bearing is 0 now: Ridge Hill's side. The Dartmouth
+  Arms' is 60, so that its 3.8 m front on Bayard's Cove is taken and not the chamfered corner beside it.
+- **The two inns' own boards are drawing only** (`boardOn` uses `kit.thin`), and **the Cherub's brackets are in the
+  frame's oak**.
+- **The test** now holds each board to a wall with nothing in front of it (the point 1.5 m out is inside no building).
+- **The bake, committed:** town grid 1,783 cells in 11 squares, harbour 147 cells in the same squares, the others
+  none; 154 posts. The five squares the trial bake listed for "the inn boards' backing" and the North grid's one cell
+  are unchanged, since the boards mark no cell. 980 tests on this bake.
+- **Pictures:** `docs/screenshots/oldtown/lead-*.jpg`: both inns from their streets on both presets, the Seven Stars'
+  Church Close end, the gull on each roof from the chase camera, every board, Agincourt House and the Old Post Office.
+- **Sources:** rows added to `SOURCES.md` for the two inns, the five re-typed buildings and the inn names.

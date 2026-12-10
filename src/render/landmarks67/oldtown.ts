@@ -401,7 +401,7 @@ export function buildCherub(kit: Kit, site: OldTownSite, ground: (e: number, n: 
   const jetty = (G: Front, u0: number, u1: number, y: number, vFace: number, depth: number) => {
     G.box(kit, (u0 + u1) / 2, y - 0.3, vFace - 0.15, u1 - u0, 0.3, 0.3, C.oak);
     for (let u = u0 + 0.25; u < u1 - 0.1; u += 0.4) G.box(kit.thin, u, y - 0.45, vFace - depth / 2 - 0.05, 0.13, 0.15, depth, C.oak);
-    for (const u of [u0 + 0.15, (u0 + u1) / 2, u1 - 0.15]) G.box(kit, u, y - 0.85, vFace - depth + 0.02, 0.18, 0.6, 0.22, C.oakLight, new THREE.Euler(-0.6, 0, 0));
+    for (const u of [u0 + 0.15, (u0 + u1) / 2, u1 - 0.15]) G.box(kit, u, y - 0.85, vFace - depth + 0.02, 0.18, 0.6, 0.22, C.oak, new THREE.Euler(-0.6, 0, 0)); // Gull Britannia: (the lead) the frame's own oak: in a lighter brown they read as loose blocks
   };
 
   // ---- Higher Street (west) front, u from the Hornhill corner (north) to the party wall (south).
