@@ -139,6 +139,7 @@ Walkers are not done. (a) to (d) took the round. A walker would be a mover of ki
   - the river and moorings drawn from the game;
   - `layMoorings`, `mooredAt` and `lie` removed.
 - `src/gull/app/sound/recipes.ts`: `car_horn`.
+- `tests/gull/m5pilot.ts`: `walkTo` brakes while in the air (stepping down off the paddle box onto the deck).
 - Tests: `tests/gull/street1967.test.ts` expects 58 cars on both presets. `tests/fabric/parkedClear.test.ts` measures
   the whole map's roads (`driveWide`). `tests/gull/solids.test.ts` checks every file's places against the moored boats
   at a full ebb, the slack and a full flood, instead of `lieOf`.
@@ -168,6 +169,22 @@ Walkers are not done. (a) to (d) took the round. A walker would be a mover of ki
   them.
 - After the merge of origin/main 2b7f658 (24d60b8): type check 0, lint 0, `npm test` 117 files and 1070 tests, all
   passing. Build 0. CI on 24d60b8: success.
+
+- After the merge of origin/main 35be448 (flight2's herring gull): it merged cleanly. Type check 0, lint 0, `npm test`
+  118 files and 1082 tests, all passing, after the two changes below.
+  - **A gull leaving a moving deck kept the deck's speed for one step only.**
+    - The air step makes `vel` from the speed through the air (`airSpeed`, `flyDir`) and the wind. The line after
+      the mode switch in `Gull.step` added the deck's velocity to `vel` alone, so the gull stopped dead over the road
+      a step later.
+    - The old test looked at the first step, and the gull faced the way the van went, so it never caught this.
+    - Now the deck's velocity goes into the speed through the air as well (`src/gull/game/gull.ts`, marked
+      `handoff: (movers)`). The test faces the gull across the van's way and checks 0.3 s later.
+  - **`tests/gull/m5pilot.ts` `walkTo` brakes ({back}) while in the air.**
+    - Walking off Mrs Pascoe's paddle box, the herring gull flies on towards its cruise. Before, the pasty route was
+      saved only by a knock off the far rail back onto the deck (traced at 12 m/s). With the ferry's speed kept, it
+      went over the rail into the river.
+    - A player stepping down onto a deck brakes. Marked `handoff: (movers)`.
+  - The other pilot flights, my three acceptance flights among them, passed unchanged with the new bird.
 
 ### Budget (`tools/budget.cjs`, before = origin/main 060b41a built, after = this branch)
 

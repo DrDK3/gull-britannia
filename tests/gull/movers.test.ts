@@ -135,7 +135,8 @@ describe('movers: the framework', () => {
     m.world.movers.add(d);
     // On the roof, by the stern, as she heads north from n −35.
     const p = d.van.pose;
-    m.gull.spawn(v3(p.e, p.n - 1.5, QUAY + 1.6 + RADIUS + 0.01), 0);
+    // Facing east, across her way, so that the leap itself carries nothing north.
+    m.gull.spawn(v3(p.e, p.n - 1.5, QUAY + 1.6 + RADIUS + 0.01), Math.PI / 2);
     run(m, 0.3);
     expect(m.gull.riding).toBe(d.van.platform);
     const rel = () => m.gull.pos.n - d.van.pose.n;
@@ -149,6 +150,10 @@ describe('movers: the framework', () => {
     run(m, 0.5, { flap: true }, () => m.gull.isAirborne());
     expect(m.gull.isAirborne()).toBe(true);
     expect(m.gull.vel.n).toBeGreaterThan(SPEED * 0.8);
+    // And keeps it through the leap's first beats (flight2's take-off): it does not stop dead over the road.
+    run(m, 0.3);
+    expect(m.gull.isAirborne()).toBe(true);
+    expect(m.gull.vel.n).toBeGreaterThan(SPEED * 0.5);
   });
 
   it('turns a gull on a swinging boat round with her', () => {

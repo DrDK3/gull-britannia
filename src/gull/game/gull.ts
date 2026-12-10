@@ -651,7 +651,17 @@ export class Gull {
         break;
     }
     // handoff: (movers) Off a moving deck or a bus's roof into the air: the gull goes with the speed it had on it.
-    if (rode && this.mode !== Mode.Ground && this.mode !== Mode.Water) this.vel = add(this.vel, rode.vel);
+    if (rode && this.mode !== Mode.Ground && this.mode !== Mode.Water) {
+      this.vel = add(this.vel, rode.vel);
+      // In the air it flies on its speed through the air (the air step makes `vel` from it), so the deck's goes there too.
+      if (this.mode === Mode.Air) {
+        const va = add(scale(this.flyDir, this.airSpeed), rode.vel);
+        this.airSpeed = len(va);
+        if (this.airSpeed > 1e-6) this.flyDir = scale(va, 1 / this.airSpeed);
+        this.sink = -va.h;
+        this.gamma = Math.asin(Math.max(-1, Math.min(1, this.flyDir.h)));
+      }
+    }
     this.riding = this.mode === Mode.Ground && world.platforms.length ? world.platformUnder(this.pos, RADIUS) : undefined;
     this.flutterTimer = Math.max(0, this.flutterTimer - dt);
     if (this.mode !== Mode.Air) {
