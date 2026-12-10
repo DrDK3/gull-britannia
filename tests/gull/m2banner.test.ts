@@ -220,7 +220,13 @@ export function bannerRun(world: World, seed = 11, wait = 0): BannerFlight {
   p.note(`at the front: ${g.pos.e.toFixed(1)} ${g.pos.n.toFixed(1)} ${(g.pos.h - m.deckTop).toFixed(1)} above the deck`);
   const got = p.pressWhen(/Snatch/, v3(doc().e, doc().n, doc().h + 0.2), 10);
   p.note(`snatched: ${got} (${m.beak?.name ?? 'nothing'}); taken during ${m.orderTakenDuring}; spotted ${m.stats.spotted}`);
-  p.climbOut(-Math.PI / 2, m.deckTop + 12, 8);
+  // Away low and fast to the west-south-west for 3 s, then round to the Boat Float. (The bird climbs at about 2.5 m/s:
+  // a climb straight out west kept it in Kulik's and the Lieutenant's view for four seconds with the Order in its beak.)
+  for (let i = 0; i < 3 * 60; i++) {
+    p.look(-2.0, 0.15);
+    p.step(g.mode === Mode.Air ? { forward: true, flap: true } : { flap: i % 20 < 10 });
+  }
+  p.note(`away to ${(g.pos.h - m.deckTop).toFixed(1)} m over the deck at ${g.pos.e.toFixed(0)} ${g.pos.n.toFixed(0)}; spotted ${m.stats.spotted}`);
   const pot = m.pot.pos;
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   const delivered = p.pressWhen(/Deliver/, pot, 30);

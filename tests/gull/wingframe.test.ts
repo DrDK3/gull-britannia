@@ -48,7 +48,8 @@ function shot(cam: { eye: V3; dir: V3; roll: number }, p: V3): { x: number; y: n
 }
 
 /** In the turn, the view is held this far off the path (rad): a steady bank of about 30° (Gull: bank towards the view). */
-const TURN_VIEW = 0.3;
+// (0.3 until December 2026: the gull now banks to the herring gull's 70° at most, and holds a 30° bank at a little more.)
+const TURN_VIEW = 0.34;
 
 function flyDownTheColumn(seed: number, heading: number, bankDeg: number): { worst: number; frames: number; bank: number } {
   const w = realTown();

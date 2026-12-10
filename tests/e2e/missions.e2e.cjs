@@ -93,6 +93,10 @@ function suite() {
   check('m1: snatches the dispatch', m.beak === m.dispatch, m.beak && m.beak.name);
   m.gull.takeOff(m);
   const pot = m.pot.pos;
+  // West over the roofs and north behind the town, as the unit tests' pilot goes (tests/gull/m1pilot.ts): the bird
+  // climbs at about 2.5 m/s, and straight up and over the cove it was still in the sentry's view.
+  flyTo({ e: -372, n: 45, h: 32 }, 22, 40);
+  flyTo({ e: -372, n: 330, h: 32 }, 30, 60);
   // (Within 2 m: the drop counts from 2.4 m across, and in the breeze the gull may still be drifting.)
   check('m1: flies the dispatch to the Boat Float', flyTo({ e: pot.e, n: pot.n, h: pot.h + 2.5 }, 2, 120));
   m.interact();
@@ -188,6 +192,13 @@ function suite() {
   m.gull.setMode(1);
   m.interact();
   check('m2: takes the Inspection Order', m.beak === m.document);
+  // Away low and fast to the south for 3 s first (as tests/gull/m2banner.test.ts does): a slow climb from the stand
+  // kept the bird in the platform party's view with the Order in its beak.
+  for (let i = 0; i < 180; i++) {
+    m.gull.yaw = Math.PI;
+    m.gull.pitch = 0.15;
+    m.step(DT, { ...NO, forward: true, flap: true }, false);
+  }
   const p2 = m.pot.pos;
   check('m2: flies it to the Dorothy May', flyTo({ e: p2.e, n: p2.n, h: p2.h + 2.5 }, 2, 90));
   m.interact();
@@ -237,7 +248,8 @@ function suite() {
   check('m3: takes the tin', m.beak === m.tin, m.prompt());
   m.gull.takeOff(m);
   const nest3 = m.home.pos;
-  check('m3: flies the tin home over the river', flyTo({ e: -258, n: 400, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
+  // (Out north first, low, away from the Lieutenant on the Embankment: climbing straight out east the bird passed her.)
+  check('m3: flies the tin home over the river', flyTo({ e: -314, n: 425, h: 4 }, 6, 30) && flyTo({ e: -258, n: 400, h: 4 }, 6, 30) && flyTo({ e: -262, n: 310, h: 8 }, 8, 60) && flyTo({ e: nest3.e, n: nest3.n, h: nest3.h + 2.5 }, 3, 90));
   flyTo({ e: nest3.e, n: nest3.n, h: nest3.h }, 1.5, 20, true);
   m.interact();
   check('m3: delivers it to the nest', m.delivered, m.prompt());

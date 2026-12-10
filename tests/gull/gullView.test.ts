@@ -89,6 +89,24 @@ describe('the gull as drawn', () => {
     }
   });
 
+  it('beats shallow at a cruise and deep in a take-off or a hard climb (docs/flight/herring-gull.md, rows 16 to 18)', () => {
+    const rig = new RigPose(GULL_RIG);
+    const depthOf = (beatDepth?: number) => {
+      const st = newGullState(0.3);
+      const a: GullAnim = { ...BASE, airborne: true, speed: 12, flapping: true, beatDepth };
+      for (let i = 0; i < 60; i++) {
+        a.time += 1 / 60;
+        a.flapPhase += 2.8 / 60;
+        poseGull(rig, st, a, 0, 1 / 60);
+      }
+      return st.flap;
+    };
+    expect(depthOf()).toBeGreaterThan(0.95);
+    expect(depthOf(1)).toBeGreaterThan(0.95);
+    expect(depthOf(0.5)).toBeGreaterThan(0.45);
+    expect(depthOf(0.5)).toBeLessThan(0.55);
+  });
+
   it('holds what it carries at the bill, which points where it looks', () => {
     const m = new GullModel();
     const at = new THREE.Vector3(10, 5, -20);

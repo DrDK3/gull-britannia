@@ -64,7 +64,8 @@ describe('energy and weight', () => {
       expect(t.radius, how).toBeLessThan(14);
       // A coordinated turn whether by the mouse or the bank keys: the gull banks into it, steeply.
       expect(deg(t.maxRoll), how).toBeGreaterThan(45);
-      expect(deg(t.maxRoll), how).toBeLessThan(70);
+      // (No more than the herring gull's steepest, 70.5° at 3 g: docs/flight/herring-gull.md, rows 19 and 20.)
+      expect(deg(t.maxRoll), how).toBeLessThan(71);
     }
   });
 
