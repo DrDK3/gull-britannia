@@ -147,7 +147,11 @@ function approach(p: CovePilot, to: () => V3, done: () => boolean, seconds: numb
     if (g.mode !== Mode.Air) p.step({ flap: i % 20 < 10 });
     else {
       const near = flat < 10;
-      p.step({ back: near && g.airSpeed > 5, forward: !near && g.airSpeed < 10, flap: dh > 0.6 && g.airSpeed < 12 });
+      // (Slowing for a turn on to it, as well: since December 2026 the gull turns as tightly as a herring gull at its
+      // speed and no tighter, and at cruise its circle took it wide of the lectern and round again.)
+      const off = Math.abs(Math.atan2(Math.sin(Math.atan2(t.e - g.pos.e, t.n - g.pos.n) - Math.atan2(g.vel.e, g.vel.n)), Math.cos(Math.atan2(t.e - g.pos.e, t.n - g.pos.n) - Math.atan2(g.vel.e, g.vel.n))));
+      const wide = off > 0.9 && g.airSpeed > 7.5;
+      p.step({ back: (near && g.airSpeed > 5) || wide, forward: !near && !wide && g.airSpeed < 10, flap: dh > 0.6 && g.airSpeed < 12 });
     }
   }
   return done();
@@ -205,6 +209,7 @@ export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   const got = p.pressWhen(/Snatch/, v3(doc().e, doc().n, doc().h + 0.2), 10);
   p.note(`snatched: ${got} (${m.beak?.name ?? 'nothing'}); taken during ${m.orderTakenDuring}; spotted ${m.stats.spotted}`);
   p.climbOut(-Math.PI / 2, m.deckTop + 12, 8);
+  p.note(`climbed out to ${(g.pos.h - m.deckTop).toFixed(1)} m over the deck; spotted ${m.stats.spotted}`);
   const pot = m.pot.pos;
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   p.note(`delivered: ${p.pressWhen(/Deliver/, pot, 30)}`);

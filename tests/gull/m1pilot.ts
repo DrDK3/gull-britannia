@@ -148,9 +148,7 @@ export class CovePilot extends Pilot {
           best = yaw + d;
         }
       }
-      // (Speed first, then height: since December 2026 a gull of a herring gull's power climbs steeply only once it
-      // is flying fast enough. Until then the view was 0.2 below 7 m/s and 0.55 above.)
-      this.look(best, g.airSpeed > 9 ? 0.45 : 0.1);
+      this.look(best, g.airSpeed > 7 ? 0.55 : 0.2);
       this.step(g.mode === Mode.Air ? { forward: true, flap: true } : { flap: i % 20 < 10 });
     }
     return g.pos.h >= toHeight;

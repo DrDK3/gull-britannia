@@ -1164,7 +1164,7 @@ export class Gull {
     else s = 'glide';
     this.airState = s;
     // How loud: flapping is heard, gliding is not, and a fast dive hisses a little.
-    let noise = this.flapping ? 1 : this.launching ? LAUNCH_NOISE : this.ownFlap ? STEADY_NOISE : 0;
+    let noise = this.flapping ? 1 : this.launching ? LAUNCH_NOISE : this.ownFlap && !this.braking ? STEADY_NOISE : 0;
     if (this.diving && this.airSpeed > 22) noise = Math.max(noise, Math.min(0.35, (this.airSpeed - 22) * 0.035));
     if (this.flutterTimer > 0) noise = Math.max(noise, 0.6);
     this.noise = noise;
