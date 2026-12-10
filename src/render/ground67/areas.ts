@@ -57,6 +57,27 @@ export const KINGSWEAR_WHARF_WALL = {
   top: 4.0,
 };
 
+/**
+ * Dartmouth: the Embankment's front, from the Boat Float to Coronation Park's north end, a few metres inland of the
+ * water. In 1967 its river wall ran the whole way; the quay rule (src/sim/env/quays.ts) only finds a wall where houses
+ * stand within 18 m of the water, which left the stretch along the Royal Avenue Gardens (n 434 to 602) and the North
+ * Embankment and the park (n 738 to 940) as a bare bank under the parked cars. Each piece of this line counts as a
+ * town's front for the rule, which then finds the wall where the data's waterline is (E: the wall's line and its top,
+ * 2.8 m ODN, are the rule's; that it was stone-faced along the park is an estimate from the Embankment's own wall).
+ */
+export const EMBANKMENT_FRONT: readonly (readonly [number, number])[] = [
+  [-268, 430],
+  [-262, 470],
+  [-255, 500],
+  [-247, 540],
+  [-241, 580],
+  [-239, 620],
+  [-240, 660],
+  [-240, 760],
+  [-240, 860],
+  [-242, 925],
+];
+
 /** The wharf's edge: setts along the top of the wall, behind its coping. */
 const WHARF_EDGE: Pt[] = KINGSWEAR_WHARF_WALL.line;
 
