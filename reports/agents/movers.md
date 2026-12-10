@@ -1,33 +1,53 @@
-# Round "movers": what moves is solid (DRAFT, kept up to date as the work goes)
+# Round "movers": what moves is solid, and the moorings follow the stream
 
-Owner, 10 December 2026: "Moving traffic, walkers and ferries under way should be solid." and "Moorings, boats should
-change with the stream." Branch `agent/movers`.
+Owner, 10 December 2026 (O-4): "Moving traffic, walkers and ferries under way should be solid." and "Moorings, boats
+should change with the stream." Branch `agent/movers`.
 
-## The design chosen
+## What a player will notice
 
-**One home for everything that moves: `src/gull/game/movers.ts`** (pure, deterministic, no three.js, no DOM).
+- **Cars, vans, the buses and the milk float are solid.** The gull lands on a bus's roof and rides it, and takes off
+  with the bus's speed. A gull flying into a vehicle's side is stopped by it. A gull standing in the road stops the
+  traffic: the driver brakes and stops a metre and more short of it, sounds the horn after a moment (`car_horn`, the one
+  new sound: two parps, captioned "Car horn"), and drives on when the gull has gone. The same vehicles move on both
+  presets (58, among them both buses; the low preset used to have 22), and now in and about the play area, not in the
+  lanes beyond the map (32 in play from the start, against 15).
+- **The river's timetabled boats are solid and carry the gull.** These are the Lower Ferry's floats and their tugs,
+  the Higher Ferry, the passenger ferry, the Dittisham launch and the Totnes boat. A gull can stand on the Lower Ferry
+  and cross to Kingswear on her.
+- **The moored boats move with the stream.** The harbour's boats lie on trots, by the owner's choice of 17 November
+  (`src/sim/env/trots.ts`): made fast bow and stern, they do not swing. They now surge along their row with the stream
+  (up to 0.7 m) and sheer a few degrees, each her own way, and lie where the bake put them at slack water. The boats on
+  swinging moorings (the Noss and Distins moorings, above the Higher Ferry) come round about their buoys as the stream
+  turns, each at her own pace, and keep the way they lay through the slack. `lieOf` (one lie for a whole file) is
+  gone.
 
-- A `Mover` is one solid thing that moves: `id`, `kind`, a `Shape` in its own frame (the same kind of shape the
-  scenery's solids use, `src/gull/game/scenery.ts`, measured from the drawn model), its `pose` now and `prev` (the
-  step before), `vel`, `active` (about at all: drawn and solid), `hidden` (a file draws its own), a plan `radius`,
-  and its `platform` (so that whatever stands on it is carried, as on File 5's ferry).
-- A `MoverDriver` owns movers and sets each one's pose in `step(dt, ctx)`. `ctx` gives the movers' clock, the water
-  level and the gull (where, and whether on its feet or afloat), and `emit` for a horn.
-- `World.movers` (a `Movers`) holds the drivers. `Mission.step` steps it after `World.tick` and before the gull. Its
-  solids join the scenery's in `World.sceneryNear` and `World.sceneryAlong`, so collision, standing, sight lines,
-  drops (`raycast`, with the mover's motion ahead taken into account) and the chase camera (`solidAt`, which already
-  read `sceneryNear`) all meet a mover where its pose says, with no new code paths in those callers.
-- Cost: only movers whose plan circle comes within reach of a query are looked at, and a mover's solids are worked
-  out for its pose only when something first asks in a step (in place, no allocation).
-- Carrying: each mover's `platform` is in `world.platforms`; `Movers.step` sets its `delta`, `turn` (about where it
-  was) and `vel` from the pose change, so `Gull.riding`, `World.carried` and `Mission.carryOnPlatforms` work as they
-  did for File 5. A move of more than `JUMP_M` (4 m) in a step is a jump (a new trip) and carries nothing.
-- Nobody is pinned: after the gull's step, `Mission.freeFromMovers` looks for a gull caught well inside a mover's
-  solid and puts it up into the air above it, going the mover's way.
+## The design: one home for movers
 
-## Interface for the rounds to come
+**`src/gull/game/movers.ts`** (pure, deterministic, DOM-free, stepped at 60 Hz).
 
-To add a new kind of mover (a train, a tank, a person):
+- A `Mover` is one solid thing that moves. It has a `Shape` in its own frame (the scenery's kind, measured from the
+  drawn model), its `pose` and `prev` (the step before), `vel`, `active` (about at all), `hidden` (a file draws its
+  own), a plan `radius`, and a `platform`.
+- A `MoverDriver` owns movers and sets their poses in `step(dt, ctx)`. `ctx` gives the movers' clock, the water level
+  and the gull, and `emit` for a horn.
+- `World.movers` holds the drivers. `Mission.step` steps it after `World.tick` and before the gull. Its solids join the
+  scenery's in `World.sceneryNear`/`sceneryAlong`, so the following all meet a mover where its pose says:
+  - collision, standing and sight lines;
+  - drops: `raycast` allows for the mover's motion;
+  - the chase camera.
+- Carrying: each mover's platform is in `world.platforms`, and `Movers.step` sets its `delta`, `turn` and `vel`. So
+  `Gull.riding`, `World.carried` and `Mission.carryOnPlatforms` work as they did for File 5's ferry. A move of more
+  than 4 m in a step is a jump and carries nothing.
+- Nobody is pinned. After the gull's step, `Mission.freeFromMovers` finds a gull caught well inside a mover and puts it
+  up into the air above it, going the mover's way.
+- The view draws from the game's poses, between the last two steps:
+  - the street's vehicles: `StreetLife.driveFrom`;
+  - the river: `DartUpdate.vessels` from `RiverMovers.drawnStates`;
+  - the moorings: `DartUpdate.mooredPose` from `MooringMovers.drawnAt`.
+- A coarse grid of the movers (32 m squares, refiled only when a mover leaves its squares) keeps the world's queries
+  cheap.
+
+### Interface for later rounds (a worked example)
 
 ```ts
 class Trains implements MoverDriver {
@@ -42,20 +62,120 @@ class Trains implements MoverDriver {
   }
 }
 world.movers.add(new Trains());
-// The view: for each mover, draw at m.drawn(alpha) (interpolated between steps, as the gull is).
+// The view draws each mover at m.drawn(alpha, out), as the gull is drawn.
 ```
 
-## Changed lines in `src/gull/game/gull.ts` (for flight2)
+To find a driver, use `world.movers.driver<T>(name)`. To leave one out for a file that draws its own, give it a
+`group` and list it in `Mission.hiddenVessels` (`World.hideScenery` hides movers by group too). Shapes come from
+`tools/movers-shapes.ts`, which writes `src/gull/game/moverShapes.json` (run it after changing a vehicle's or a
+vessel's model; `tests/gull/moverShapes.test.ts` fails if they differ).
 
-In `step()` only: one line before the mode `switch` (`const rode = ...`) and two after it (a gull leaving a moving
-deck takes its velocity). Nothing in the airborne flight, take-off or landing code.
+## The drivers
 
-## Done so far
+- **`roadTraffic.ts`** (`RoadTraffic`, 'road'). It drives the street's planned traffic (`StreetLife.trafficPlan`), the
+  same on both presets, on the road as the street draws it. Each lane's road height is read once and kept.
+  - Drivers keep their distance and yield to a vehicle across their way.
+  - They take a junction (three roads or more) one at a time, by a claim on its node. Two that nose into the same
+    corner are settled by name.
+  - They look 22 m along their way for a gull on its feet. They stop 1.6 m short, sound the horn after 1.2 s (at most
+    three times, 5 s apart), and go on when it has gone.
+  - `reset(closed)` closes a file's own ground (`missionGround`, as the crowd is kept off it).
+  - `StreetLife` now plans its traffic only on roads in and about the play area (play bounds plus 300 m).
+- **`riverTraffic.ts`** (`RiverMovers`, 'river'). It reads SailSim's timetable (`RiverTraffic.states`, as the view did)
+  at the file's own clock each step (`epoch0` plus the movers' clock times `Mission.skyRate`). The tug is a mover of
+  its own. A cable ferry lies along her cables, as the view draws her.
+- **`moorings.ts`** (`MooringMovers`, 'moorings'). Built from the bake's 'moorings' list; berths stay fixed scenery
+  (`fixedPart`).
+  - The game has no stream of its own (`current: none`), and turning on SailSim's Dart stream would change the view's
+    wakes and tide marks. So the moorings take theirs from the tide (`streamFromTide`): along the bake's ebb line at
+    each place, as strong as the tide is quick to rise or fall (rising, the flood; slack at high and low water; about
+    a knot at half tide, E).
+  - A swinging boat eases her heading round to the stream (time constant 90 to 240 s, at most a quarter turn a
+    minute). A trot boat eases her surge and sheer (30 to 90 s).
+  - Each boat is turned every sixth step, the boats taking turns.
 
-- (a) The framework, `World` and `Mission` hooks, and `tests/gull/movers.test.ts` (8 tests: same poses from the same
-  clock; solids where the pose says; a wall to walk into; carried on a roof and off with its speed; turned round on a
-  swinging boat; never pinned; drawn between steps; left out for a file that draws its own).
+### Ferries: what happens to a gull
 
-## Next
+- **On the slip:** a float coming in does not crush a gull standing on the slip. If the gull is caught inside her it
+  is put up into the air above her (`freeFromMovers`), and in practice it lands on her deck.
+- **In the water ahead of a ferry:** she shoulders the gull aside. In the test, a gull put 30 m ahead of the Lower
+  Ferry under way ended 66 m on and 16 m from her middle, and was never inside her by more than a step.
 
-(b) road vehicles; (c) ferries and river traffic; (d) swinging moorings; (e) walkers.
+### File 5's and File 6's ferries
+
+- **File 6** hides every river boat (`hiddenVessels` lists all the services). Its movers are hidden with them: nothing
+  to do.
+- **File 5's floating bridge No. 7 is not under the movers' roof**, and on purpose:
+  - She is the file's plot. She sails when the story says, her ramps go down on its cue, and she has perches, a chalk
+    circle and Kulik's net that move with her (`src/gull/game/m5.ts`, `m5ferry.ts`).
+  - She already uses the same carrying the movers use: a `world.ts` `Platform` with `Gull.riding` and
+    `Mission.carryOnPlatforms`.
+  - The timetabled Higher Ferry is left out of File 5 by group, so the river has one floating bridge, solid once.
+  - Moving her stepping into a `MoverDriver` would change nothing a player sees, and it touches File 5's own scripted
+    flights. It is a small job for whoever next works on File 5: wrap `watch.moveFerry` in a driver, and give her
+    solids to a `Mover` with a shape built from `PARTS`.
+
+### Walkers: (e), not done
+
+Walkers are not done. (a) to (d) took the round. A walker would be a mover of kind 'person' driven from
+`StreetLife`'s walk, as the cars are (`driveFrom`). It is cheap: a post each.
+
+## Changed lines outside my files
+
+- `src/gull/game/gull.ts`, three lines in `step()` only, marked `handoff: (movers)`: one before the mode switch
+  (`const rode = ...`) and two after it (a gull leaving a moving deck takes its velocity). Nothing in the airborne
+  flight, the take-off or the landing.
+- `src/gull/game/world.ts`, `mission.ts`: the hooks above. `World.tick` makes new vectors only for platforms that
+  moved.
+- Vendored, each marked `// Gull Britannia: (movers)`:
+  - `src/render/population.ts`: the same 58 vehicles on both presets; `trafficPlan`, `driveFrom`, `roadAt`;
+    `driveWide`; the drive network cut to the play area.
+  - `src/render/traffic.ts`: `vesselSeed` and `vesselModels`, for measuring shapes.
+  - `src/render/dart.ts`: `DartUpdate.vessels`.
+- `src/gull/game/scenery.ts`: `lieOf` removed.
+- `src/gull/app/game.ts`:
+  - `addMovers` and `layMovers`;
+  - the moorings' stream;
+  - the river and moorings drawn from the game;
+  - `layMoorings`, `mooredAt` and `lie` removed.
+- `src/gull/app/sound/recipes.ts`: `car_horn`.
+- Tests: `tests/gull/street1967.test.ts` expects 58 cars on both presets. `tests/fabric/parkedClear.test.ts` measures
+  the whole map's roads (`driveWide`). `tests/gull/solids.test.ts` checks every file's places against the moored boats
+  at a full ebb, the slack and a full flood, instead of `lieOf`.
+
+## How it was verified
+
+- Type check, lint, `npm test`: 117 files, 1069 tests, all passing after the merge of origin/main 060b41a (the
+  m*pilot flights included).
+- New tests:
+  - `movers.test.ts` (8: determinism; solids and tops; sight lines; carry and take-off; turned on a swinging deck;
+    never pinned; drawn between steps; hidden groups).
+  - `roadTraffic.test.ts` (5: presets equal; determinism; on the road and solid; nobody runs into anybody and nobody
+    stands more than 30 s in three minutes; a car stops short for a gull, sounds the horn and goes on).
+  - `riverTraffic.test.ts` (6).
+  - `moorings.test.ts` (5: at flood and at ebb each boat and her solids as the bake's; slack; the swing, each at her
+    own pace; a gull carried round; trots surge and sheer).
+  - `moverShapes.test.ts` (2).
+- Acceptance flights with the player's inputs only (`tests/gull/moversPilot.test.ts`):
+  - down onto a moving bus's roof, and a 50 m ride;
+  - walked into the road ahead of a car, which stops, sounds its horn and goes on;
+  - down onto the Lower Ferry at her slip, and carried more than 180 m east across the river.
+- Cost of a game step in free flight over the harbour and the town, with all the movers (58 vehicles, 6 boats and 2
+  tugs, 168 moored boats): about 0.4 to 0.45 ms, against 0.03 ms without them (Node, this machine, shared). It started
+  at 0.9 ms and was brought down by the grid, the kept road heights and fewer allocations. Most of what is left is
+  the first reading of each lane's road height, which is then kept.
+- No new draw calls: the vehicles, vessels and moored boats were drawn before, and are now drawn where the game puts
+  them.
+- Budget, load time and pictures: below.
+
+## Left for the owner or the lead
+
+- **Trots or swinging moorings in the harbour.** The owner chose trots on 17 November, and boats on trots do not
+  swing. Here they surge and sheer a little with the stream, and the swinging boats are all up-river, beyond where the
+  gull may fly. If the owner wanted the harbour's boats to swing, that is a change to `TROT_AREAS`, then a bake.
+- **The game has no tidal stream.** The moorings make their own from the tide. A real stream (SailSim's `dart` mode)
+  would also drive the view's wakes and tide marks: a decision for the water's owner.
+- **No lorry moves.** The 1967 mix's lorries are all parked, so the "gull against a lorry's side" picture is against
+  the double-decker's.
+- **No bake committed.** A trial bake is still to do (below). The movers are not in the grids: they are named in
+  `notSolid` by the street's and the river's own meshes, as before.
