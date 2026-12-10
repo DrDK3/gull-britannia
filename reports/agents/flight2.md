@@ -92,6 +92,11 @@ the lee; up high it is blown back by 1–8 m/s.
   corporal beside Krull. `deliver` lets the brake off one moment in three when short of the pot, so as to creep in
   against the headwind.
 - `tests/gull/m6pilot.ts`: unchanged (the gale allowance was enough).
+- `tests/e2e/missions.e2e.cjs`. CI's `missions` suite failed on 38c4de6: Files 1, 2 and 3 were each spotted once
+  carrying. I reproduced it in Vitest by porting those runs, then fixed them:
+  - File 1 flies the dispatch round the town (west, then north at 32 m) before the Boat Float.
+  - File 2 goes 3 s away south, low, after taking the Order.
+  - File 3 carries the tin out north first (−314, 425, 4 m), away from the Lieutenant on the Embankment.
 
 **Other tests:**
 - `stealth.test.ts`: the river window bound is now 13.5 s.
