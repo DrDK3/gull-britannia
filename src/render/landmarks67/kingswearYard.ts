@@ -4,6 +4,7 @@ import type { Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
 import { Front } from './front';
 import { STYLE, type Placed } from './signs';
+import { DISCS, FOOTBRIDGE, SIGNAL_BOX, SIGNALS } from '../layout67/kingswearTrack';
 
 /**
  * Gull Britannia (kingswear): Kingswear's railway as it was worked in June 1967 (docs/1967/kingswear.md), beside the
@@ -60,28 +61,9 @@ export const POSTS: Post[] = [];
  */
 export const ALOFT: Post[] = [];
 
-/** The footbridge: its bank end on Fore Street's slope, its river end over the shore, its deck (m ODN). */
-export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, deck: 9.6, width: 1.9, stairTo: [165.4, 223.6] as const, trestles: [15.5, 45.6] };
-
-/** The signal box: its middle, the bearing of its long side (along the running lines), its floor plan (m). */
-export const SIGNAL_BOX = { e: 216.8, n: 257, bearing: 22, length: 7.0, width: 3.6 };
-
-/** Lower-quadrant signals (A): place, ground-level post height, how many arms, the bearing a driver faces at it. */
-export const SIGNALS: readonly { id: string; e: number; n: number; height: number; arms: number; facing: number }[] = [
-  // The home: a bracket on the running line north of the box, for an arriving train (facing south-south-west).
-  { id: 'home', e: 234.0, n: 334, height: 7.5, arms: 3, facing: 190 },
-  // The starters at the platform's north end: platform 1 (the west face) and platform 2 (the east face).
-  { id: 'p1-starter', e: 201.3, n: 235.5, height: 6.0, arms: 1, facing: 25 },
-  { id: 'p2-starter', e: 213.4, n: 244.5, height: 6.0, arms: 1, facing: 22 },
-];
-
-/** Ground discs at the points (A): small and drawing only. */
-export const DISCS: readonly { e: number; n: number; facing: number }[] = [
-  { e: 106.5, n: 128.5, facing: 230 },
-  { e: 130.5, n: 151.0, facing: 225 },
-  { e: 186.0, n: 213.5, facing: 210 },
-  { e: 198.5, n: 208.0, facing: 35 },
-];
+// Gull Britannia (kingswear2): the footbridge, the box, the signals and the discs are the track plan's
+// (src/render/layout67/kingswearTrack.ts), so the trains and the garrison read the same places as are drawn here.
+export { DISCS, FOOTBRIDGE, SIGNAL_BOX, SIGNALS };
 
 function boxAt(kit: Kit, e: number, y: number, n: number, w: number, h: number, l: number, brg: number, hex: number): void {
   kit.box(e, y, n, w, h, l, brg, hex);

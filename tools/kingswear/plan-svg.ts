@@ -9,6 +9,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { features1967 } from '../../src/gull/view/era1967';
 import { FOOTBRIDGE, SIGNAL_BOX, SIGNALS } from '../../src/render/landmarks67/kingswearYard';
 import { SIDINGS, TURNTABLE } from '../../src/render/layout67/plan';
+import { DISCS, KEEP_CLEAR, kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
 import { WATERHEAD_BRIDGE } from '../../src/render/railway';
 import { ROADS } from './roads';
 
@@ -45,6 +46,13 @@ const b = SIGNAL_BOX;
 out.push(`<rect x="${+X(b.e) - b.width}" y="${+Y(b.n) - b.length}" width="${b.width * S}" height="${b.length * S}" fill="#8e4a38" transform="rotate(${b.bearing} ${X(b.e)} ${Y(b.n)})"/><text x="${+X(b.e) + 8}" y="${Y(b.n)}" fill="#8e4a38">signal box</text>`);
 for (const s of SIGNALS) out.push(`<circle cx="${X(s.e)}" cy="${Y(s.n)}" r="3" fill="#a8231c"/><text x="${+X(s.e) + 5}" y="${+Y(s.n) + 4}" fill="#a8231c">${s.id}</text>`);
 out.push(`<line x1="${X(FOOTBRIDGE.a[0])}" y1="${Y(FOOTBRIDGE.a[1])}" x2="${X(FOOTBRIDGE.b[0])}" y2="${Y(FOOTBRIDGE.b[1])}" stroke="#3f4a44" stroke-width="5" stroke-opacity="0.6"/><text x="${+X(FOOTBRIDGE.a[0]) + 6}" y="${Y(FOOTBRIDGE.a[1])}" fill="#3f4a44">footbridge</text>`);
+// Gull Britannia (kingswear2): the track plan's points (rings), buffers (squares) and discs, and the places kept clear
+// for the garrison (green).
+const plan = kingswearTrackPlan(f.railway!.lines, st.platforms[0]);
+for (const p of plan.points) out.push(`<circle cx="${X(p.e)}" cy="${Y(p.n)}" r="2.5" fill="none" stroke="#222"/>`);
+for (const p of plan.buffers) out.push(`<rect x="${+X(p.e) - 3}" y="${+Y(p.n) - 3}" width="6" height="6" fill="#222"/>`);
+for (const d of DISCS) out.push(`<circle cx="${X(d.e)}" cy="${Y(d.n)}" r="2" fill="#e6e2d6" stroke="#a8231c"/>`);
+for (const k of KEEP_CLEAR) out.push(`<circle cx="${X(k.e)}" cy="${Y(k.n)}" r="${k.r * S}" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="${+X(k.e) + k.r * S + 2}" y="${+Y(k.n) + 4}" fill="#2f7d6d">${k.id}</text>`);
 const w = WATERHEAD_BRIDGE;
 out.push(`<rect x="${+X(w.e) - (w.width / 2) * S}" y="${Y(w.n1)}" width="${w.width * S}" height="${(w.n1 - w.n0) * S}" fill="none" stroke="#55595c" stroke-width="2"/><text x="${+X(w.e) + 14}" y="${Y((w.n0 + w.n1) / 2)}" fill="#55595c">Waterhead bridge</text>`);
 out.push(`<text x="${X(30)}" y="${Y(60)}" fill="#5a3a2a">station</text>`);
