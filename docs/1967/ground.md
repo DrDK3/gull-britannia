@@ -80,16 +80,16 @@ agent's siding).
 - **Tar and chippings**: mid grey with a warm cast (albedo about 0.07), the chippings visible within a few metres,
   mottled; rectangular patches of newer (darker) and older (paler) tar; oil where cars stand; iron gully gratings
   every 17 m or so; paler where traffic wears it.
-- **Granite setts**: about 240 by 140 mm in staggered courses along the waterfront (north on the Dartmouth side,
-  north-east along Kingswear's wharf), each stone its own grey, some warmer, domed (a bump), dark joints.
+- **Granite setts**: about 240 by 140 mm in staggered courses along their own quay wall, street or house front (see
+  "The streets round" below), each stone its own grey, some warmer, domed (a bump), dark joints.
 - **Paving flags**: 900 by 600 mm concrete flags in staggered courses, an odd one replaced in tar; matching the road
   meshes' pavements (`src/render/roads.ts`).
 - **Concrete slip**: pale, ribbed across the slope every 0.3 m, dark green-black with weed below 2 m ODN.
 - **Loose ground**: gravel on the Dartmouth side, cinders and ash with rust-red specks and dark wet patches on the
   Kingswear side.
 
-The fine pattern is compiled only at the 'high' scenery detail (`GROUND_FINE`); at 'low' each surface is a flat tone
-with its edges.
+The fine pattern used to be compiled only at the 'high' scenery detail; since the streets round it is drawn on every
+preset and fades by distance instead (below).
 
 ## Stepped path edges (fixed at the cause)
 
@@ -99,3 +99,37 @@ ground's triangles rose through it, and the path's edges came out as 4 m zig-zag
 below the ground at its middle, and the town ground within 2.6 m of its edges is lowered to just under it
 (`RoadNetwork.carve`, `src/render/roads.ts`). This changes the drawn ground by a few centimetres to a few decimetres
 beside footpaths (the collision bake will follow).
+
+## The streets round (agent streets, December 2026)
+
+The third fresh-eyes review (T-3) found every street, quay and forecourt "one flat grey" at a walking gull's eye. Most
+of that was the default preset, where the ground's pattern was compiled out. What changed, all of it drawing only (no
+height moved; nothing solid; no bake):
+
+- **One shader for both presets, in two tiers** (`src/render/ground67/paint.ts`). The mid tier (each surface's tone at
+  a metre and more: tar patches, oil, gratings, puddles, ash, the ghosts of lifted sidings) is cheap and fades by the
+  pixel's size. The fine tier (chippings, cracks, each sett and flag and its joints, the bump) is worked out only within
+  26 m of the eye, in a branch, fading from 16 m; each joint fades by its own axis's footprint, so the joints running
+  away from a walking gull stay when those across its view have gone to their mean.
+- **Courses the right way round** (backlog E-20). A second field built with the mask (`buildCourseField`,
+  `src/render/ground67/mask.ts`; 2 m cells, in the same worker) holds, per cell, the direction of the nearest quay face
+  (counted at half its distance), road or house front within 14 m, smoothed over 10 m. Setts and flags are laid in
+  courses along it, in panels of 7.5 degrees where it bends (a pattern turned smoothly about a far origin shears).
+  Where nothing is within 14 m the old rule stands. A test holds the courses along every long straight quay wall.
+- **Kingswear's yard and forecourt**: cinders with ash and wet patches, the ghosts of lifted sidings along the wharf
+  (a band of sleeper marks every 0.75 m, oil down its middle where engines stood) on about half of 4.6 m bands, and
+  puddles, darker and glossy (`gWet` lowers the roughness, so they take the sky and, at night, the lamps).
+- **The streets themselves** (`src/render/roads.ts`): tar with its aggregate at three sizes and a pale or rust-brown
+  stone here and there (near to only), mottled; a crown (the middle paler, the channel side darker); cracks along the
+  wheel tracks; patches with a dark seam; a trench's scar with its seams; water standing in the channel's low spots and
+  polished wheel tracks, both glossier. Pavements: the first 0.3 m is the kerb's granite top, speckled, in 1.05 m stones
+  with joints; flags of 900 by 600 mm behind it, an odd one cracked; coal-hole plates (0.35 m, cast iron) by the house
+  side and an odd rectangular cover. The kerb's 0.12 m face is now drawn on the default preset too.
+- **Assumed about 1967** (E): the old town's streets were tarred wall to wall with setts only in the channels, as
+  `docs/1967/fabric.md` has it ("Tarmac, older and more patched than today, with exposed chippings"; "gutters of setts
+  on the older streets"); setts at Bayard's Cove (high), Lower Street and the Market (low), as before. The steep stepped
+  lanes (The Cobbles) are not roads in the data and are not drawn by this round. Coal-hole plates were ordinary in
+  any Victorian town street with cellars; where they were in Dartmouth is not known.
+- **The quay walls' rubble** (`src/render/quays.ts`; review T-13): straight bed and end joints, each stone its own
+  height and length in 0.17 m courses, its end joints leaning a little; the sine wobble that read as melted crazy
+  paving at the Boat Float's waterline is gone. The walls already ran from 4 m below datum to the coping on every side.

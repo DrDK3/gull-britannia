@@ -9,7 +9,8 @@ cd "$(dirname "$0")/../.." || exit 1
 out=${RAW:-/tmp/streets-raw}/$tag
 mkdir -p "$out"
 for p in "$@"; do
-  until ! pgrep -f "chrome|chromium" >/dev/null; do sleep 5; done
+  # Wait until no Chromium has run for 20 s, so that another agent waiting for the browser takes its turn.
+  while pgrep -f chrom >/dev/null || { sleep 20; pgrep -f chrom >/dev/null; }; do sleep 10; done
   echo "== $p $(date +%T)"
   W=${W:-640} H=${H:-360} node tools/shoot.cjs "$url" "$out" "tools/streets/$p.json" 2>&1 | tee "$out/$p.log"
   echo "== $p done $(date +%T)"
