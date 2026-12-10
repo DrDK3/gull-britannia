@@ -586,6 +586,8 @@ export class DartScene {
           buildings: this.features.buildings.map((b) => b.r),
           quays: this.input.quays ?? [],
           roads: this.input.roads,
+          // Gull Britannia (the lead): a yard's ground lies along its rails (the courses' field).
+          rails: (this.features.railway?.lines ?? []).filter((l) => !l.tunnel).map((l) => l.line),
           town: town && { spec: town.spec, values: town.values },
           drape: pixels ? { pixels, spec: drape } : undefined,
         });

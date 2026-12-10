@@ -65,6 +65,8 @@ export interface GroundInput {
   green: (e: number, n: number) => number;
   /** Boxes where the automatic rules apply (the two towns). */
   towns: readonly { eMin: number; eMax: number; nMin: number; nMax: number }[];
+  /** Gull Britannia (the lead): the railway's lines, for the courses' field only: a yard's ground lies along its rails. */
+  rails?: readonly (readonly Pt[])[];
   areas: readonly GroundArea[];
 }
 
@@ -411,6 +413,8 @@ export function pictureGreen(px: Uint8ClampedArray | Uint8Array, d: { nx: number
 
 /** Gull Britannia (streets): how far the course field looks for an edge to lay its courses along (m). */
 export const COURSE_REACH = 14;
+/** Gull Britannia (the lead): how far beyond `COURSE_REACH` a railway line lays the ground along itself (m). */
+export const RAIL_REACH = 10;
 /** The course field is smoothed over this many cells either side (a bend over a few metres, not a seam). */
 export const COURSE_BLUR = 2;
 
@@ -427,7 +431,7 @@ export const COURSE_BLUR = 2;
  * between them, and Foss Street's flags fanned to a point at each jog of its walls. B is 255 where an edge was found
  * (the shader keeps the old waterfront rule elsewhere). Rows south to north, as the mask. Pure and deterministic.
  */
-export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | 'quays' | 'roads' | 'towns'>): Uint8Array {
+export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | 'quays' | 'roads' | 'towns' | 'rails'>): Uint8Array {
   const g = inp.grid;
   const N = g.nx * g.ny;
   const best = new Float32Array(N).fill(COURSE_REACH);
@@ -470,6 +474,10 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
   for (const r of inp.buildings) for (let i = 0; i < r.length; i++) seg(r[i]!, r[(i + 1) % r.length]!, 1, 0);
   for (const r of inp.roads) for (let i = 1; i < r.l.length; i++) seg(r.l[i - 1]!, r.l[i]!, 1, r.half);
   for (const q of inp.quays) for (let i = 1; i < q.line.length; i++) seg(q.line[i - 1]!, q.line[i]!, 0.5, 0);
+  // Gull Britannia (the lead): a railway yard lies along its rails, well out from them (RAIL_REACH), and they count
+  // as nearer than a wall or a road does: the ghosts of lifted sidings lay crosswise in patches, each along whatever
+  // wall or lane was nearest.
+  for (const r of inp.rails ?? []) for (let i = 1; i < r.length; i++) seg(r[i - 1]!, r[i]!, 0.35, RAIL_REACH);
   // Smooth (a separable box over the angle times four), then store.
   const blur = (src: Float32Array, horiz: boolean) => {
     const out = new Float32Array(N);

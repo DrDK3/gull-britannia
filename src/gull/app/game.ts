@@ -229,6 +229,15 @@ export interface TakenPrint {
 export const PRINT_S = 5.5;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
 const GATE_FRAMES = 4;
+/**
+ * Gull Britannia (the lead): the end sheets' prints are taken in the last frame of play only where a frame is cheap.
+ * Below this frame rate (a software renderer, a machine without a working graphics card) a print costs tens of
+ * seconds and the game stood still for one to three minutes before its end sheet: there the sheet goes up at once
+ * and the prints develop under it, as they did before. The rate is the last full second's; none yet reads as slow.
+ */
+const END_PRINT_MIN_FPS = 15;
+/** And no more than this of the last frame goes on them (ms): what is left is taken over the next frames. */
+const END_PRINT_BUDGET_MS = 150;
 
 export interface GameState {
   screen: Screen;
@@ -990,15 +999,18 @@ export class GullGame {
     // The end sheets' prints, as the file stands at its end: taken now, in the last frame of play, before the sheet
     // goes up, so that the sheet opens with them (review 3, T-15: taken once the sheet was up, they read "Developing"
     // for a minute on a slow machine). Each waits for the card here (a few milliseconds on a graphics card). One that
-    // cannot be read now is taken over the next frames as before, "Developing" until it comes back.
+    // cannot be read now, or would hold a slow machine up (END_PRINT_MIN_FPS), is taken over the next frames as
+    // before, "Developing" until it comes back.
     const ends = this.photographer && this.photographer.m === m ? this.photographer.endPrints(r.outcome) : [];
     this.developing?.pend.drop();
     this.developing = undefined;
     this.toTake = [];
     this.showQueue = [];
     const done: TakenPrint[] = [];
+    const quick = this.fpsAcc.fps >= END_PRINT_MIN_FPS;
+    const began = performance.now();
     for (const p of ends) {
-      const url = this.takeNow(p);
+      const url = quick && performance.now() - began < END_PRINT_BUDGET_MS ? this.takeNow(p) : undefined;
       if (url) done.push({ id: p.id, file: p.file, kind: p.kind, caption: p.caption, line: p.line, url });
       else this.toTake.push(p);
     }

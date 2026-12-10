@@ -11,6 +11,8 @@ export interface GroundData {
   quays: { line: Pt[]; top?: number }[];
   /** Roads (not footpaths): centre line and half the width over the pavements (m). */
   roads: { l: Pt[]; half: number }[];
+  /** Gull Britannia (the lead): the railway's lines, for the courses' field (a yard lies along its rails). */
+  rails?: Pt[][];
   /** The towns' ground as drawn (m ODN): rows south to north, cell centres at e0 + (i + 0.5)·cell. */
   town?: { spec: { e0: number; n0: number; cell: number; nx: number; ny: number }; values: Float32Array };
   /** The satellite picture (RGBA, rows north to south) and where it lies. */
@@ -50,5 +52,5 @@ export function groundMaskFromData(d: GroundData): Uint8Array {
 
 /** Gull Britannia (streets): the courses' direction field (./mask.ts buildCourseField) from the same data. */
 export function courseFieldFromData(d: GroundData): Uint8Array {
-  return buildCourseField({ grid: GROUND_GRID, buildings: d.buildings, quays: d.quays, roads: d.roads, towns: AUTO_BOXES });
+  return buildCourseField({ grid: GROUND_GRID, buildings: d.buildings, quays: d.quays, roads: d.roads, rails: d.rails, towns: AUTO_BOXES });
 }
