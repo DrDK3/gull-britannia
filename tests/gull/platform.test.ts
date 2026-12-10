@@ -152,7 +152,8 @@ describe('a platform', () => {
     // Hanging still in the air (braking, no wind) 12 m above the raft's stern: the deck slides north under the drop.
     m.gull.spawn(v3(15, -15, DECK + 12), Math.PI, 0);
     m.gull.takeOff();
-    run(m, 0.6, { back: true });
+    // (1.5 s: since December 2026 a take-off is a leap and a second of beats before it can brake.)
+    run(m, 1.5, { back: true });
     const pred = m.dropPrediction();
     expect(pred).toBeDefined();
     expect(pred!.point.h).toBeCloseTo(DECK, 0);

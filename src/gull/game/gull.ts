@@ -1398,10 +1398,20 @@ export class Gull {
     if (!hit || hit.water || hit.normal.h < 0.75 || hit.point.h > this.pos.h + 1) return undefined;
     const at = v3(hit.point.e, hit.point.n, world.supportUnder(v3(hit.point.e, hit.point.n, hit.point.h + RADIUS + 0.1), RADIUS).h);
     if (!Number.isFinite(at.h) || Math.abs(at.h - hit.point.h) > 0.5) return undefined;
-    // Room to stand: nothing taller than a step within the gull's own width.
-    const r = world.collideSphere(v3(at.e, at.n, at.h + RADIUS + 0.03), RADIUS);
-    if (r.contacts.some((k) => !k.floor)) return undefined;
-    return at;
+    // Room to stand: nothing taller than a step within the gull's own width, and the feet on what is drawn. Right on
+    // an edge (an eave, a gutter) the gull's width rests on the lip and stands in air: the spot comes back towards it,
+    // a hand's breadth at a time, until the feet are on the slates.
+    const f = this.flatDir();
+    for (let k = 0; k <= 4; k++) {
+      const e = at.e - f.e * k * 0.1;
+      const n = at.n - f.n * k * 0.1;
+      const h = k === 0 ? at.h : world.supportUnder(v3(e, n, at.h + RADIUS + 0.1), RADIUS).h;
+      if (!Number.isFinite(h) || Math.abs(h - at.h) > 0.5) return undefined;
+      const r = world.collideSphere(v3(e, n, h + RADIUS + 0.03), RADIUS);
+      if (r.contacts.some((c) => !c.floor)) return undefined;
+      if (r.pos.h - RADIUS - h < 0.08) return v3(e, n, h);
+    }
+    return undefined;
   }
 
   /** Glide in to land at a point (on its top surface), on a perch if it is one. */
