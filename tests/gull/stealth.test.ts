@@ -896,14 +896,14 @@ function windowsOf(world: World, seconds = 306): Windows {
 }
 
 describe('Private Borovsky', () => {
-  it('his unwatched windows are 6 to 12 seconds, on the stand-in town and on the real one', () => {
+  it('his unwatched windows are 6 to 13.5 seconds (the river wall’s 1.5 s longer since December 2026, for a herring gull’s take-off), on the stand-in town and on the real one', () => {
     for (const world of [m1World(), realTown()]) {
       const { windows, unwatched } = windowsOf(world);
       // Six rounds of 51 s: two windows a round.
       expect(windows.length).toBeGreaterThanOrEqual(11);
       for (const w of windows) {
         expect(w).toBeGreaterThanOrEqual(6);
-        expect(w).toBeLessThanOrEqual(12);
+        expect(w).toBeLessThanOrEqual(13.5);
       }
       // A long one at the river wall and a short one at the bakery corner: a choice, not a queue.
       const long = windows.filter((w) => w > 10);

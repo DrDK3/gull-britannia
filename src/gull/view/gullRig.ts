@@ -438,6 +438,8 @@ export interface GullAnim {
   /** Flap phase (cycles); the fraction is where the beat is. */
   flapPhase: number;
   flapping: boolean;
+  /** How deep the beat is while flapping (0…1): 1 a take-off's or a hard beat, about 0.5 a cruising beat. Default 1. */
+  beatDepth?: number;
   braking: boolean;
   diving: boolean;
   tumbling: boolean;
@@ -550,7 +552,7 @@ export function poseGull(pose: RigPose<GullBone>, st: GullState, a: GullAnim, pi
   st.walk += ((a.airborne ? 0 : a.walk) - st.walk) * ease(10);
   st.brake += ((flying && a.braking ? 1 : 0) - st.brake) * ease(7);
   st.dive += ((flying && a.diving ? 1 : 0) - st.dive) * ease(7);
-  st.flap += ((flying && a.flapping ? 1 : 0) - st.flap) * ease(a.flapping ? 16 : 6);
+  st.flap += ((flying && a.flapping ? Math.max(0.2, Math.min(1, a.beatDepth ?? 1)) : 0) - st.flap) * ease(a.flapping ? 16 : 6);
   st.call += ((a.calling ? 1 : 0) - st.call) * ease(a.calling ? 9 : 5);
   if (a.calling) st.callT += dt;
   else if (st.call < 0.02) st.callT = 0;

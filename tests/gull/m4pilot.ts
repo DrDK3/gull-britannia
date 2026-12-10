@@ -209,7 +209,19 @@ export function inWithTheStores(f: Flight): boolean {
   p.wait(30, () => !backTurned(m));
   if (!p.wait(30, () => backTurned(m))) return fail(p, 'his back');
   p.note('Borovsky turns his back');
-  if (!p.settleOn(perch(m, 'ramp'), 8)) return fail(p, 'onto the ramp');
+  // (Down in one: onto the casing at the hatch's edge, then the ramp. The landing assist puts the gull down where the
+  // view rests until the ramp is in sight below the hatch's coaming, and the bird's take-off is a short leap, not the
+  // old gull's spring: from the lamp straight at the ramp it came down the casing in five small hops, and Borovsky
+  // turned round to the last of them.)
+  const ramp = perch(m, 'ramp');
+  const edge = v3(ramp.pos.e - 1, ramp.pos.n + 0.3, ramp.pos.h + 1.1);
+  const g = p.g;
+  for (let i = 0; i < 8 * 60 && !(g.mode === Mode.Ground && Math.hypot(edge.e - g.pos.e, edge.n - g.pos.n) < 1.2); i++) {
+    p.lookAt(edge);
+    p.step(g.mode === Mode.Air ? { land: true } : g.mode === Mode.Snap ? {} : { flap: i % 20 < 10 });
+  }
+  p.note(`by the hatch: ${g.pos.e.toFixed(1)} ${g.pos.n.toFixed(1)} h ${g.pos.h.toFixed(2)}`);
+  if (!p.settleOn(ramp, 8)) return fail(p, 'onto the ramp');
   p.note('on the ramp');
   // Onto the pipes, to port, and aft.
   if (!p.walkTo(18.75, PIPE_C, 3, false, 0.2)) return fail(p, 'onto the pipes');

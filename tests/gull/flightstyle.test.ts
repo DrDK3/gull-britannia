@@ -126,24 +126,25 @@ describe('steady flight, the default', () => {
   });
 
   it(
-    'hands off, holds its height at a cruise of 11 to 12 m/s, with the view level or as spawned',
+    'hands off, holds its height at a cruise of 11.5 to 12.5 m/s (a herring gull’s, 11.8 to 13.4 flown), with the view level or as spawned',
     steady(() => {
       for (const pitch of [0, -0.15]) {
         const c = cruise(pitch);
-        expect(c.speed, `pitch ${pitch}`).toBeGreaterThan(11);
-        expect(c.speed, `pitch ${pitch}`).toBeLessThan(12);
+        expect(c.speed, `pitch ${pitch}`).toBeGreaterThan(11.5);
+        expect(c.speed, `pitch ${pitch}`).toBeLessThan(12.5);
         expect(Math.abs(c.sink), `pitch ${pitch}`).toBeLessThan(0.1);
       }
     }),
   );
 
   it(
-    'makes a half turn at cruise in about a second and a half, and holds its height and speed through it',
+    'makes a half turn at cruise in under two seconds, and holds its height and most of its speed through it',
     steady(() => {
       for (const how of ['look', 'sweep', 'key'] as const) {
         const t = turn180(STEADY_CRUISE, how);
         expect(t.time, how).toBeGreaterThan(1.2);
-        expect(t.time, how).toBeLessThan(1.65);
+        // (1.4 to 1.5 s until December 2026, at 72° and 3.4 g: past the bird. Now its own 70° and 3 g.)
+        expect(t.time, how).toBeLessThan(1.8);
         expect(Math.abs(t.heightChange), how).toBeLessThan(1);
         expect(t.endSpeed, how).toBeGreaterThan(10);
       }
@@ -151,11 +152,13 @@ describe('steady flight, the default', () => {
   );
 
   it(
-    'climbs with the view up, and does not fall out of the sky however far up the view is',
+    'climbs with the view up at the bird’s own rate, about a metre a second, and does not fall out of the sky however far up the view is',
     steady(() => {
       for (const pitch of [0.35, 0.9]) {
         const c = cruise(pitch);
-        expect(c.sink, `pitch ${pitch}`).toBeLessThan(-1.5);
+        // (2.2 to 2.5 m/s, for ever, until December 2026: a herring gull's sustained climb is about 1 m/s.)
+        expect(c.sink, `pitch ${pitch}`).toBeLessThan(-0.7);
+        expect(c.sink, `pitch ${pitch}`).toBeGreaterThan(-1.6);
         expect(c.minSpeed, `pitch ${pitch}`).toBeGreaterThan(7);
       }
     }),
@@ -185,9 +188,11 @@ describe('steady flight, the default', () => {
   );
 
   it(
-    'goes faster with {forward}, to the flapping top speed',
+    'goes faster with {forward}, to the top speed it can keep up (about 17 m/s)',
     steady(() => {
-      expect(flapSpeed().top).toBeCloseTo(18.3, 0);
+      // (18.3 m/s for ever until December 2026; a burst still reaches 18, the sustained power about 17.)
+      expect(flapSpeed().top).toBeGreaterThan(16);
+      expect(flapSpeed().top).toBeLessThan(17.6);
     }),
   );
 
@@ -262,7 +267,8 @@ describe('as nature intended, the first releases’ flight', () => {
     natural(() => {
       expect(swoop().recovery).toBeGreaterThan(0.52);
       expect(swoop(60, 3, 50).topSpeed).toBeCloseTo(32, 0);
-      expect(flapSpeed().top).toBeCloseTo(18.3, 0);
+      expect(flapSpeed().top).toBeGreaterThan(16);
+      expect(flapSpeed().top).toBeLessThan(17.6);
     }),
   );
 });

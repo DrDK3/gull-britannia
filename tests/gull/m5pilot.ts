@@ -134,7 +134,9 @@ export class FerryPilot extends Pilot {
       const dh = t.h + above - g.pos.h;
       this.look(Math.atan2(t.e - g.pos.e, t.n - g.pos.n), clamp(Math.atan2(dh, Math.max(flat, 10)), -0.35, 0.35));
       const pred = this.m.dropPrediction();
-      this.step({ forward: flat > 14 && g.airSpeed < 10, back: flat < 12, flap: dh > 1 }, !!pred?.onTarget);
+      // (On target and on this one: braking in slower, the bird's mark crossed the corporal beside Krull first.)
+      const onIt = !!pred?.onTarget && Math.hypot(pred.point.e - t.e, pred.point.n - t.n) < 1;
+      this.step({ forward: flat > 14 && g.airSpeed < 10, back: flat < 12, flap: dh > 1 }, onIt);
     }
     return this.m.stats.hits > hits;
   }
@@ -150,7 +152,9 @@ export class FerryPilot extends Pilot {
       const flat = Math.hypot(pot.e - g.pos.e, pot.n - g.pos.n);
       this.look(Math.atan2(pot.e - g.pos.e, pot.n - g.pos.n), -0.6);
       if (m.dropInRange(m.beak!) && this.press(/pot/)) continue;
-      this.step({ back: true, forward: flat > 2, flap: g.pos.h < pot.h + 1.5 });
+      // (Short of it, the brake let off a moment in three to creep in: braking, the gull hangs where the headwind holds
+      // it, and the bird stops from 12 m/s further on than the old gull did and is blown back short.)
+      this.step({ back: !(flat > 2 && i % 30 < 10), forward: flat > 2, flap: g.pos.h < pot.h + 1.5 });
     }
     return m.delivered;
   }
