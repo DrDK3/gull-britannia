@@ -5,7 +5,7 @@
   "shot": "p01_title"
  },
  {
-  "eval": "S.open('free', 'breeze'); S.air(-361, 462, 4, -361, 480)",
+  "eval": "S.open('m1'); S.g.mission.skipTutorial(); S.stand(-361, 466, -361, 480)",
   "wait": 9000,
   "shot": "p02_place_newcomen"
  },

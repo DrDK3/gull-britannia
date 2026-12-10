@@ -127,7 +127,7 @@ out.faults = [
 // The title at this size, and the longest place name in places.ts on its plate (run at 960×540 and 1920×1080).
 out.place = [
   { eval: helper, wait: 4000, shot: 'p01_title' },
-  { eval: "S.open('free', 'breeze'); S.air(-361, 462, 4, -361, 480)", wait: W, shot: 'p02_place_newcomen' },
+  { eval: "S.open('m1'); S.g.mission.skipTutorial(); S.stand(-361, 466, -361, 480)", wait: W, shot: 'p02_place_newcomen' },
   { eval: "(() => document.querySelector('.gb-place')?.textContent)()" },
 ];
 
