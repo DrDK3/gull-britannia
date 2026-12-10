@@ -13,7 +13,7 @@ import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
 import { dartBerths } from '../../src/sim/env/traffic';
 import type { SceneryList } from '../../src/gull/game/scenery';
-import { dressingInput, realTownData } from '../fabric/realData';
+import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 
 export function streetOf(detail: 'high' | 'low'): StreetLife {
   const t = realTownData();
@@ -31,6 +31,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
     dressing: planDressing(dressingInput(t)).pieces,
     floatingAt: floatingDeckAt(f),
     apronAt: (e, n) => t.net.apronAt(e, n),
+    ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }

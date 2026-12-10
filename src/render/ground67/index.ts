@@ -3,7 +3,7 @@ import type { RoadsData } from '../population';
 import { ROAD_STYLE, roadWidth } from '../roads';
 import { GROUND_GRID } from './areas';
 import type { Pt, Ring } from './mask';
-import { groundMaskFromData, type GroundData } from './source';
+import { courseFieldFromData, groundMaskFromData, type GroundData } from './source';
 
 export { GROUND_HEAD, GROUND_PAINT } from './paint';
 export { flushRails } from './rails';
@@ -16,10 +16,11 @@ export { flushRails } from './rails';
 export const GROUND_UNIFORMS = {
   uGround: { value: null as THREE.Texture | null },
   uGroundBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+  /** Gull Britannia (streets): the courses' direction field (mask.ts buildCourseField), on the same grid. */
+  uCourse: { value: null as THREE.Texture | null },
 };
 
-/** Put a built mask (RGBA bytes over GROUND_GRID) in the uniforms. */
-export function setGroundMask(bytes: Uint8Array): void {
+function gridTexture(bytes: Uint8Array): THREE.DataTexture {
   const g = GROUND_GRID;
   const t = new THREE.DataTexture(bytes, g.nx, g.ny, THREE.RGBAFormat, THREE.UnsignedByteType);
   t.magFilter = THREE.LinearFilter;
@@ -28,8 +29,17 @@ export function setGroundMask(bytes: Uint8Array): void {
   t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
   t.colorSpace = THREE.NoColorSpace;
   t.needsUpdate = true;
+  return t;
+}
+
+/** Put a built mask (RGBA bytes over GROUND_GRID), and the courses' field, in the uniforms. */
+export function setGroundMask(bytes: Uint8Array, course?: Uint8Array): void {
+  const g = GROUND_GRID;
+  // Gull Britannia (streets): the field first, so the shader never reads the mask without it.
+  GROUND_UNIFORMS.uCourse.value?.dispose();
+  GROUND_UNIFORMS.uCourse.value = course ? gridTexture(course) : null;
   GROUND_UNIFORMS.uGround.value?.dispose();
-  GROUND_UNIFORMS.uGround.value = t;
+  GROUND_UNIFORMS.uGround.value = gridTexture(bytes);
   GROUND_UNIFORMS.uGroundBox.value.set(g.e0, g.n0, g.nx * g.cell, g.ny * g.cell);
 }
 
@@ -58,16 +68,16 @@ export function startTownGround(o: TownGroundInput): void {
     drape: o.drape && { spec: o.drape.spec, pixels: Uint8ClampedArray.from(o.drape.pixels) },
   };
   const ticket = ++pending;
-  const done = (bytes: Uint8Array) => {
-    if (ticket === pending) setGroundMask(bytes);
+  const done = (bytes: Uint8Array, course?: Uint8Array) => {
+    if (ticket === pending) setGroundMask(bytes, course);
   };
   try {
     worker ??= new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = (ev: MessageEvent<Uint8Array>) => done(ev.data);
+    worker.onmessage = (ev: MessageEvent<{ bytes: Uint8Array; course: Uint8Array }>) => done(ev.data.bytes, ev.data.course);
     // The data went to the worker: if it fails, the ground stays as the picture has it.
     worker.onerror = (ev) => console.warn('ground67: the mask was not built', ev.message);
     worker.postMessage(data, [data.town?.values.buffer, data.drape?.pixels.buffer].filter((b): b is ArrayBuffer => !!b));
   } catch {
-    setTimeout(() => done(groundMaskFromData(data)), 0);
+    setTimeout(() => done(groundMaskFromData(data), courseFieldFromData(data)), 0);
   }
 }

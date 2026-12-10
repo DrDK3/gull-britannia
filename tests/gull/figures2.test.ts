@@ -6,7 +6,7 @@ import { planDressing } from '../../src/render/dressing/plan';
 import { BUSY, rowsOf } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
 import { STATIONS } from '../../src/gull/game/survey';
-import { dressingInput, realTownData } from '../fabric/realData';
+import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 
 /**
  * Agent figures2 (fresh-eyes review S-5, "Lego people" at 2 to 4 m): the townspeople's close form. The same parts, joints
@@ -107,6 +107,7 @@ const town = (detail: 'high' | 'low', arrange = true) =>
     dressing,
     floatingAt: floatingDeckAt(f),
     apronAt: (e, n) => t.net.apronAt(e, n),
+    ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
     arrange,
   });

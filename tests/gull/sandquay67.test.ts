@@ -4,7 +4,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { M4 } from '../../src/gull/game/m4';
 import { features1967, modernBuilding, roads1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
-import { AREAS, inside } from '../../src/render/layout67/plan';
+import { AREAS, KINGSWEAR_LATER, inside, kingswearLater } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
 import { buildSandquay67 } from '../../src/render/sandquay67';
 import { CHIMNEY, GANGWAY, HOTEL, NOSS_CRANES, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
@@ -33,7 +33,8 @@ describe('Sandquay in 1967', () => {
     const was = new Map<unknown, number>();
     let n = 0;
     for (const b of today.buildings) {
-      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r))) continue;
+      // Gull Britannia (kingswear2): Kingswear's later houses keep their numbers too (KINGSWEAR_LATER).
+      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kingswearLater(b.r)) continue;
       was.set(b.r, n++);
     }
     // The numbers were settled at this count. A new rule that removes a building must not lower it: mark the area
@@ -50,7 +51,8 @@ describe('Sandquay in 1967', () => {
       if (was.has(b.r)) expect(b.k).toBe(was.get(b.r));
       if (b.k !== i) moved++;
     });
-    expect(f.buildings.length).toBe(5313 + f.buildings.filter((b) => !was.has(b.r)).length);
+    // Gull Britannia (kingswear2): less Kingswear's later houses, which keep their numbers but are not drawn.
+    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length + f.buildings.filter((b) => !was.has(b.r)).length);
     // Every building listed after the two removed ones sits one or two places up the list, with its number unchanged.
     expect(moved).toBeGreaterThan(2000);
   });

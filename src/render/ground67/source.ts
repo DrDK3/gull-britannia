@@ -1,6 +1,6 @@
 import { LAWNS } from '../green/greenMask';
 import { AUTO_BOXES, GROUND_AREAS, GROUND_GRID } from './areas';
-import { buildGroundMask, pictureGreen, type Pt, type Ring } from './mask';
+import { buildCourseField, buildGroundMask, pictureGreen, type Pt, type Ring } from './mask';
 
 /**
  * Gull Britannia: the ground's mask (./mask.ts) from plain data, so that it can be built off the main thread
@@ -46,4 +46,9 @@ export function groundMaskFromData(d: GroundData): Uint8Array {
     towns: AUTO_BOXES,
     areas: GROUND_AREAS,
   });
+}
+
+/** Gull Britannia (streets): the courses' direction field (./mask.ts buildCourseField) from the same data. */
+export function courseFieldFromData(d: GroundData): Uint8Array {
+  return buildCourseField({ grid: GROUND_GRID, buildings: d.buildings, quays: d.quays, roads: d.roads, towns: AUTO_BOXES });
 }

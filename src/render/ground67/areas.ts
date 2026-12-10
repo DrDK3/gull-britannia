@@ -1,5 +1,6 @@
 import type { GroundArea, Pt } from './mask';
 import { paradeRing } from '../green/grounds';
+import { AREAS as LAYOUT_AREAS } from '../layout67/plan'; // Gull Britannia (streets): the yard's and Sandquay's outlines
 
 /**
  * Gull Britannia: the town's ground drawn by hand where the rules of ./mask.ts are not enough (docs/1967/ground.md).
@@ -92,6 +93,9 @@ export const WHARF_RAILS: Pt[][] = [
   ],
 ];
 
+/** Gull Britannia (streets): a layout area's outline (src/render/layout67/plan.ts), by its id. */
+const layoutRing = (id: string): Pt[] => (LAYOUT_AREAS.find((a) => a.id === id)?.ring ?? []).map((p) => [p[0], p[1]] as Pt);
+
 export const GROUND_AREAS: readonly GroundArea[] = [
   {
     id: 'new-ground',
@@ -171,6 +175,16 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     confidence: 'low',
   },
   {
+    // Gull Britannia (streets; review T-11): Kingswear's goods yard and carriage sidings (the layout's outline), painted
+    // only as the 10 m picture's repaint before: cinders and ash, the ghosts of lifted roads, coal dust, puddles. The
+    // tracks that were there are drawn over it (src/render/layout67/). The wharf and its setts, after it, win.
+    id: 'kingswear-goods-yard',
+    ring: layoutRing('kingswear-yard'),
+    surface: 'loose',
+    was: "British Railways' goods yard and carriage sidings, idle since 14 June 1965: cinders, ash and old ballast",
+    confidence: 'medium',
+  },
+  {
     id: 'kingswear-wharf',
     // From the train shed's river side to the goods yard: today's landscaped car park.
     ring: [
@@ -200,6 +214,16 @@ export const GROUND_AREAS: readonly GroundArea[] = [
     surface: 'tar',
     was: "the College's parade ground: tar, inside the drive's loop in front of the main range (the listing; its edge E)",
     confidence: 'medium',
+  },
+  {
+    // Gull Britannia (streets; the brief: "Sandquay's hard as a boatyard's ground, not a car park's"): the old yard's
+    // level ground (the layout's outline, src/render/sandquay67/plan.ts SANDQUAY_AREA) in gravel and grit, as a yard's
+    // hard for laid-up boats was (E), not tar.
+    id: 'sandquay-hard',
+    ring: layoutRing('sandquay'),
+    surface: 'loose',
+    was: "Philip & Son's old yard, a yacht marina since 1965: a hard of gravel and grit for laid-up boats (E)",
+    confidence: 'low',
   },
   slip('lower-ferry-dartmouth-slip', LOWER_DM, LOWER_KW, 16, 14, 8),
   slip('lower-ferry-kingswear-slip', LOWER_KW, LOWER_DM, 16, 14, 8),

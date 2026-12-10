@@ -49,7 +49,8 @@ function inSight(w: World, a: V3, b: V3, own?: V3): boolean {
 
 /** What each file's first sight is for: a point that must be in the picture and in plain view. */
 const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
-  m1: ['the river and Kingswear', (m) => v3(-230, 250, m.world.waterLevel + 0.3)],
+  // The station roof (the first order) beyond the edge of the nest's roof (review 3, T-1).
+  m1: ['the station roof', (m) => v3(-277, 372, m.world.cellTop(-277, 372) + 0.5)],
   // handoff: (parade2) File 2 starts on the station roof now, the parade in view: the stand, where the Marshal's men are.
   m2: ['the reviewing stand on the Embankment', (m) => v3(-280.3, 306, (m as Mission & { deckTop: number }).deckTop + 1.6)],
   // The near mud now (review 1210, S-8), not the far half.
@@ -341,5 +342,31 @@ describe('the chase camera keeps the gull (chaseCam.ts)', () => {
     }
     expect(tried).toBeGreaterThan(1000);
     expect(lost, lost.slice(0, 10).join('; ')).toEqual([]);
+  });
+
+  it('low in the old streets (Lower Street, Higher Street, Foss Street, Duke Street), it stands back from the gull', () => {
+    // Review 3, T-4 found the camera 0.57 m behind the gull, its wing across half the picture: the gull had been put
+    // inside the grid's buildings (tools/frontdoor2/column.ts). Wherever a gull can fly there, 0.5 m clear of the
+    // scenery, the boom keeps three metres or more (tools/frontdoor2/streets.ts: nearest 3.1 m of 968 poses).
+    const w = realTown();
+    const probe = probeOf(w);
+    const near: string[] = [];
+    let tried = 0;
+    for (const [e0, n0, h] of [[-346, 300, 6], [-371, 324, 7], [-383, 262, 8], [-450, 455, 8], [-392, 409, 8]] as const) {
+      for (let de = -6; de <= 6; de += 3) {
+        for (let dn = -6; dn <= 6; dn += 3) {
+          const target = { e: e0 + de, n: n0 + dn, h: h + 0.3 };
+          if (target.h < w.cellTop(target.e, target.n) + 0.5) continue;
+          for (let k = 0; k < 4; k++) {
+            const yaw = (k * Math.PI) / 2 + 0.4;
+            const { eye } = settle(new ChaseRig(), target, lookOf(yaw, -0.12), probe, 60);
+            tried++;
+            if (moved(eye, target) < 3) near.push(`${target.e},${target.n} yaw ${yaw.toFixed(1)}: ${moved(eye, target).toFixed(2)} m`);
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(150);
+    expect(near, near.slice(0, 10).join('; ')).toEqual([]);
   });
 });

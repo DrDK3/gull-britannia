@@ -29,6 +29,11 @@ export const ROAD_STYLE = {
   junctionClear: 3,
 };
 
+/** Gull Britannia (streets): the width of a granite kerb's top (m; docs/1967/fabric.md, 0.3 m), drawn on the pavement. */
+export const KERB_TOP_M = 0.3;
+/** Gull Britannia (streets): the length of a kerbstone (m; 0.9 to 1.2 m stones), the shader's mean. */
+export const KERB_STONE_M = 1.05;
+
 /** In one of the two towns, where streets have pavements and double yellow lines. */
 const inTown = (e: number, n: number) => TOWNS.some((t) => e >= t.eMin && e <= t.eMax && n >= t.nMin && n <= t.nMax);
 
@@ -334,6 +339,79 @@ export class RoadNetwork {
     return false;
   }
 
+  private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
+
+  /**
+   * Gull Britannia (roads): where each side's pavement is drawn along profile `pi` ([right of travel, left]; 1 at a
+   * sample): only where it is kerbed and clear of another road's carriageway (both its inner and its outer half).
+   */
+  private pavedSides(pi: number): [Uint8Array, Uint8Array] {
+    const had = this.pavedCache.get(pi);
+    if (had) return had;
+    const p = this.profiles[pi]!;
+    const sides = [-1, 1].map((side) =>
+      Uint8Array.from(p.kerb, (kb, k) => {
+        if (!kb) return 0;
+        // A strip of pavement between two roads less than a metre and a bit apart (an island of today's lane
+        // layout) goes too: the ground's tar shows there instead.
+        for (const f of [0.35, 0.85, 1 + 1.2 / p.pave]) {
+          const off = side * (p.w + p.pave * f);
+          if (this.onOtherCarriageway(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off, pi)) return 0;
+        }
+        return 1;
+      }),
+    ) as [Uint8Array, Uint8Array];
+    this.pavedCache.set(pi, sides);
+    return sides;
+  }
+
+  /**
+   * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") where someone on foot
+   * goes along the road whose line passes through (e, n), on the side towards (le, ln) (a unit vector square to the
+   * road): metres out from the line. The middle of that side's pavement where one is drawn; where none is (the mouth
+   * of a junction, a lane without one, a strip another road or a parking apron takes), the carriageway's edge; on a
+   * footpath, near its middle. Walkers were kept a fixed distance from the line, by today's widths: in the narrower
+   * streets of 1967 and wherever a pavement is not drawn that was out over whatever lies beside the road. Undefined
+   * where no road's line passes within a metre.
+   */
+  footway(e: number, n: number, le: number, ln: number): number | undefined {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let at: [number, number] | undefined;
+    let bestLat = 1;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          const k = list[q + 1]!;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) > p.ds * 0.6) continue;
+          const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+          if (lat >= bestLat) continue;
+          bestLat = lat;
+          at = [list[q]!, k];
+        }
+      }
+    }
+    if (!at) return undefined;
+    const [pi, k] = at;
+    const p = this.profiles[pi]!;
+    if (p.c === 'f' || p.c === 'w') return Math.max(0, Math.min(0.3, p.w - 0.25));
+    const side = -le * p.dn[k]! + ln * p.de[k]! >= 0 ? 1 : -1;
+    const edge = Math.max(0.3, p.w - 0.45);
+    if (p.pave <= 0) return edge;
+    const ok = this.pavedSides(pi)[side < 0 ? 0 : 1];
+    const N = ok.length;
+    // A pavement is drawn between two samples that both have one: not at a lone sample, nor under an apron's bays.
+    const drawn = ok[k] === 1 && (ok[Math.max(0, k - 1)] === 1 || ok[Math.min(N - 1, k + 1)] === 1);
+    const aproned = apronOn(p, k, Math.min(N - 1, k + 1), side) || apronOn(p, Math.max(0, k - 1), k, side);
+    return drawn && !aproned ? p.w + Math.min(p.pave / 2, Math.max(0.3, p.pave - 0.4)) : edge;
+  }
+
   /**
    * The road's surface (m ODN) at (e, n): the carriageway, or a pavement's top; undefined off the roads. Cars and
    * walkers stand on it.
@@ -508,8 +586,9 @@ export class RoadNetwork {
 
   /**
    * The road surfaces (a group named 'roads' of meshes by 600 m tile, so roads off screen are not drawn). `ground`
-   * is the picture's ground after carving; at 'low' detail (a software renderer) the kerb faces and the faces at
-   * the backs of the pavements are left out.
+   * is the picture's ground after carving; at 'low' detail (a software renderer) the faces at the backs of the pavements
+   * are left out. Gull Britannia (streets): the kerb faces are drawn on both (about 13,600 triangles over both towns, in
+   * the same draw calls): without them the default preset had no kerb at a walking gull's eye.
    */
   mesh(ground: (e: number, n: number) => number, detail: 'high' | 'low' = 'high'): THREE.Group {
     type Buf = { pos: number[]; col: number[]; road: number[]; kind: number[]; idx: number[] };
@@ -558,7 +637,8 @@ export class RoadNetwork {
           pos.push(p.e[k]! + le * off, y, -(p.n[k]! + ln * off));
           col.push(...colour);
           road.push(p.s[k]!, off, p.w);
-          kind.push(kd, p.mark[k]!, p.flags);
+          // Gull Britannia (streets): a pavement carries its width in place of the marking factor (the shader's kerb top).
+          kind.push(kd, kd === KIND.pavement ? p.pave : p.mark[k]!, p.flags);
         }
         if (prev >= 0) {
           // Wind so the face looks up (or outward for the vertical faces).
@@ -592,18 +672,7 @@ export class RoadNetwork {
       const path = p.c === 'f' || p.c === 'w';
       // Gull Britannia (roads): each side's pavement only where it is kerbed and clear of another road's carriageway
       // (both its inner and its outer half).
-      const paved = [-1, 1].map((side) =>
-        Uint8Array.from(p.kerb, (kb, k) => {
-          if (!kb) return 0;
-          // A strip of pavement between two roads less than a metre and a bit apart (an island of today's lane
-          // layout) goes too: the ground's tar shows there instead.
-          for (const f of [0.35, 0.85, 1 + 1.2 / p.pave]) {
-            const off = side * (p.w + p.pave * f);
-            if (this.onOtherCarriageway(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off, pi)) return 0;
-          }
-          return 1;
-        }),
-      );
+      const paved = this.pavedSides(pi);
       const town = inTown(p.e[0]!, p.n[0]!);
       const h = (k: number) => p.h[k]!;
       const up = (k: number) => p.h[k]! + S.kerb;
@@ -632,7 +701,7 @@ export class RoadNetwork {
           if (p.pave > 0) {
             // Kerb face, then the pavement at kerb height, then a face down at its back (not across the mouth of
             // a junction).
-            if (!low) strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed, plain);
+            strip(p, k0, k1, edge, edge, h, up, KERB, KIND.kerb, -side, kerbed, plain);
             strip(p, k0, k1, edge, side * (p.w + p.pave), up, up, PAVING, KIND.pavement, undefined, kerbed, plain);
             const out = side * (p.w + p.pave);
             if (!low) strip(p, k0, k1, out, out, (k) => Math.min(ground(p.e[k]! - p.dn[k]! * out, p.n[k]! + p.de[k]! * out), p.h[k]!) - 0.4, up, p.carved ? WALL : BANK, KIND.wall, side, kerbed, plain);
@@ -721,6 +790,8 @@ export class RoadNetwork {
           bool hasFlag(float flags, float bit) { return mod(floor(flags / bit), 2.0) > 0.5; }
           // Gull Britannia (roads): granite setts, as the ground's painted setts (paint.ts settsC times the terrain's colour).
           #define SETT_C vec3(0.122, 0.117, 0.11)
+          // Gull Britannia (streets): the kerb's granite top, painted on the pavement's first strip (m; KERB_TOP_M).
+          #define KERB_TOP ${KERB_TOP_M.toFixed(2)}
           // A line of half-width hw at c across x, anti-aliased: thinner than a pixel, it fades to its coverage
           // rather than breaking into speckles.
           float aaLine(float x, float c, float hw) {
@@ -732,6 +803,7 @@ export class RoadNetwork {
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
+          float rPolish = 0.0;
           {
             float kind = floor(vKind.x + 0.5);
             float s = vRoad.x;
@@ -764,27 +836,68 @@ export class RoadNetwork {
                 // more patched than today, with exposed chippings"). Fine aggregate with a pale chip here and there
                 // (faded out where smaller than a pixel), mottling at two scales, patches, a trench reinstated across
                 // the road, and in each lane two polished wheel tracks either side of a dark strip of dripped oil.
-                vec2 cell = floor(xz * 22.0);
-                float grain = (rHash(cell) - 0.5) * fine;
-                float chip = step(0.94, rHash(cell + 3.1)) * fine;
-                float mottle = rNoise(xz * 0.35) - 0.5;
+                // Gull Britannia (streets): the aggregate as noise at three sizes, near to only (rNear: within 26 m), a pale
+                // or rust-brown stone here and there; mottling at 1 m and 20 m; the crown, the road's middle paler and
+                // the channel side darker with grime; cracks along the wheel tracks; each patch with a darker seam; the
+                // trench's scar with its two seams. Every line fades to its mean by its own footprint.
+                float rDist = length(vViewPosition);
+                float rNear = 1.0 - smoothstep(16.0, 26.0, rDist);
+                // Gull Britannia (streets): the tar's mid tier only within 80 m (ground67's MID_TO), fading from 50; beyond,
+                // the plain tar as before. Derivatives first, outside the branch.
+                float rMid = 1.0 - smoothstep(50.0, 80.0, rDist);
+                float fwS = fwidth(s);
+                float fwV = fwidth(v);
+                float mppR = length(fwidth(xz));
+                float grain = 0.0;
+                float chip = 0.0;
+                vec3 chipC = vec3(1.0);
+                // The fine work only within reach (a branch: from the air none of it is paid for).
+                if (rNear > 0.0) {
+                  float chipN = rNoise(xz * 37.0);
+                  grain = ((chipN - 0.5) * (1.0 - smoothstep(0.01, 0.03, mppR)) + (rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
+                  chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
+                  chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
+                }
+                if (rMid > 0.0) {
+                vec3 tar0 = diffuseColor.rgb;
+                float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
                 float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
-                diffuseColor.rgb *= (1.0 + 0.16 * grain + 0.12 * mottle + 0.14 * broad) * (1.0 + 0.45 * chip);
+                float crown = abs(v) / max(w, 0.5);
+                diffuseColor.rgb *= (1.0 + 0.36 * grain + 0.3 * mottle + 0.14 * broad) * (1.06 - 0.18 * crown * crown);
+                diffuseColor.rgb *= mix(vec3(1.0), chipC, chip * 0.6);
                 vec2 pq = vec2(s / 5.5, (v + 9.0) / 1.9);
                 vec2 pc = floor(pq);
                 vec2 pf = fract(pq);
                 float ph = rHash(pc + 11.0);
-                pin = step(0.9, ph) * step(0.06 + 0.25 * rHash(pc + 1.0), pf.x) * step(pf.x, 0.94 - 0.25 * rHash(pc + 2.0)) * step(0.08, pf.y) * step(pf.y, 0.92);
-                diffuseColor.rgb *= mix(1.0, ph > 0.965 ? 1.1 : 0.8, pin);
+                float px0 = 0.06 + 0.25 * rHash(pc + 1.0);
+                float px1 = 0.94 - 0.25 * rHash(pc + 2.0);
+                pin = step(0.88, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
+                diffuseColor.rgb *= mix(1.0, ph > 0.96 ? 1.1 : 0.84, pin);
+                float pEdge = min(min(pf.x - px0, px1 - pf.x) * 5.5, min(pf.y - 0.08, 0.92 - pf.y) * 1.9);
+                diffuseColor.rgb *= 1.0 - 0.45 * pin * (1.0 - smoothstep(0.0, 0.04 + max(fwS, fwV), pEdge)) * rNear;
                 float tc = floor(s / 23.0);
-                float trench = step(0.9, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.46, abs(s - (tc + 0.5) * 23.0)));
-                diffuseColor.rgb *= 1.0 - 0.2 * trench;
+                float tsd = abs(s - (tc + 0.5) * 23.0);
+                float trench = step(0.86, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.4 + fwS, tsd));
+                diffuseColor.rgb *= 1.0 - 0.2 * trench - 0.3 * aaLine(tsd, 0.4, 0.025) * step(0.86, rHash(vec2(tc, 4.0))) * rNear;
                 pin = max(pin, trench);
                 float lane = abs(abs(v) - w * 0.5);
                 float wide = step(1.6, w);
                 float track = smoothstep(0.32, 0.0, abs(lane - 0.75)) * wide;
                 float oil = smoothstep(0.32, 0.04, lane) * wide * (0.5 + 0.5 * rNoise(vec2(s * 0.6, v * 3.0)));
-                diffuseColor.rgb *= (1.0 + 0.05 * track) * (1.0 - 0.12 * oil);
+                diffuseColor.rgb *= (1.0 + 0.07 * track) * (1.0 - 0.16 * oil);
+                if (rNear > 0.0) {
+                  float crN = abs(rNoise(vec2(s * 0.45, v * 2.2) + 17.0) - 0.5);
+                  float crW = 0.01 + 0.6 * (0.45 * fwS + 2.2 * fwV);
+                  float crack = (1.0 - smoothstep(0.0, crW, crN)) * smoothstep(0.5, 0.7, rNoise(xz * 0.17 + 9.0)) * (1.0 - pin);
+                  diffuseColor.rgb *= 1.0 - 0.4 * crack * fine * rNear;
+                }
+                // Polished wheel tracks, and water standing in the channel's low spots: darker, and glossy (rPolish).
+                float pool = smoothstep(0.8, 0.86, rNoise(xz * 0.4 + 5.0)) * smoothstep(w - 1.0, w - 0.3, abs(v));
+                diffuseColor.rgb *= 1.0 - 0.3 * pool;
+                rPolish = (0.15 * track + 0.65 * pool) * rMid;
+                diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
+                pin *= step(0.5, rMid);
+                }
               }
               // Markings, worn, clear of junctions; none where a patch was laid over them. Gull Britannia (roads): the
               // centre line is 100 mm, about 3 m of line to 6 m of gap (docs/1967/fabric.md), worn patchy.
@@ -847,27 +960,64 @@ export class RoadNetwork {
                 diffuseColor.rgb = mix(diffuseColor.rgb, white, bay * 0.75 * wear * (1.0 - pin));
               }
             } else if (kind < 1.5) {
-              // Granite kerb stones, 0.9 m long.
-              diffuseColor.rgb *= 0.92 + 0.12 * rHash(vec2(floor(s / 0.9), 3.0));
-              diffuseColor.rgb *= 1.0 - 0.35 * step(0.96, fract(s / 0.9));
+              // Granite kerb stones, 0.9 to 1.2 m long. Gull Britannia (streets): speckled grey granite, each stone its
+              // own tone, the joints thin and dark.
+              float ks = s / ${KERB_STONE_M.toFixed(2)} + 0.3 * rHash(vec2(floor(s / ${KERB_STONE_M.toFixed(2)}), 5.0));
+              float kfw = fwidth(ks);
+              diffuseColor.rgb *= (0.9 + 0.14 * rHash(vec2(floor(ks), 3.0))) * (0.92 + 0.16 * rNoise(xz * 23.0) * (1.0 - smoothstep(0.02, 0.05, kfw)));
+              diffuseColor.rgb *= 1.0 - 0.5 * aaLine(abs(fract(ks + 0.5) - 0.5), 0.0, 0.008);
             } else if (kind < 2.5) {
               // Concrete paving flags in staggered courses, thin joints; here and there a flag replaced by a patch of
               // tarmac. Gull Britannia (roads): 2 by 3 ft (0.6 by 0.9 m; docs/1967/fabric.md), the long side along the
               // kerb; the joints and each flag's tone fade to their means well before a pixel, so a pavement seen from
               // the air is an even grey, not a shimmer.
-              vec2 g = vec2(s / 0.9, (abs(v) - w) / 0.6);
+              // Gull Britannia (streets): the first 0.3 m from the road is the kerb's granite top (docs/1967/fabric.md:
+              // 0.3 m wide granite, 0.9 to 1.2 m stones), speckled and jointed; the flags start behind it. Each joint
+              // fades by its own footprint, so the joints along the pavement still show when those across it have gone.
+              // Coal-hole plates by the house side and an odd rectangular cover. vKind.y is the pavement's width here.
+              float off = abs(v) - w;
+              float pw = max(vKind.y, 0.9);
+              float rNearP = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
+              vec2 g = vec2(s / 0.9, (off - KERB_TOP) / 0.6);
               float row = floor(g.y);
               g.x += 0.5 * mod(row, 2.0);
-              vec2 f = fract(g);
-              float fineP = 1.0 - smoothstep(0.1, 0.3, max(fwidth(g.x), fwidth(g.y)));
-              float joint = max(smoothstep(0.955, 0.99, f.x), smoothstep(0.94, 0.985, f.y)) * fineP;
+              vec2 gfw = vec2(fwidth(g.x), fwidth(g.y));
+              float fineP = 1.0 - smoothstep(0.1, 0.3, min(gfw.x, gfw.y));
+              float jx = aaLine(abs(fract(g.x + 0.5) - 0.5), 0.0, 0.012) * (1.0 - smoothstep(0.15, 0.35, gfw.x));
+              float jy = aaLine(abs(fract(g.y + 0.5) - 0.5), 0.0, 0.018) * (1.0 - smoothstep(0.15, 0.35, gfw.y));
+              float joint = max(jx, jy);
               float h = rHash(floor(g) + vec2(7.0, 3.0));
-              diffuseColor.rgb *= (0.92 + 0.12 * mix(0.5, h, fineP)) * (1.0 - 0.3 * joint) * (0.92 + 0.16 * rNoise(xz * 0.5));
+              diffuseColor.rgb *= (0.9 + 0.16 * mix(0.5, h, fineP)) * (1.0 - 0.4 * joint) * (0.9 + 0.2 * rNoise(xz * 0.5));
+              diffuseColor.rgb *= 1.0 + 0.12 * (rNoise(xz * 9.0) - 0.5) * fineP * rNearP;
               // Gull Britannia: the tarmac patch is weathered grey with its aggregate showing, and sits inside the flag's
               // joints. As dark as the carriageway and hard-edged, it read as a hole in the pavement or a stray shadow.
               float tarFlag = step(0.975, h) * fineP * (1.0 - joint);
-              vec3 tarGrey = vec3(0.135, 0.132, 0.125) * (0.9 + 0.2 * rHash(floor(xz * 22.0)));
+              vec3 tarGrey = vec3(0.135, 0.132, 0.125) * (0.9 + 0.2 * rNoise(xz * 22.0));
               diffuseColor.rgb = mix(diffuseColor.rgb, tarGrey, tarFlag);
+              // A crack across an odd flag.
+              float fcr = abs(rNoise(vec2(s * 2.0, off * 3.0) + floor(g) * 3.0) - 0.5);
+              diffuseColor.rgb *= 1.0 - 0.35 * step(0.92, rHash(floor(g) + 13.0)) * (1.0 - smoothstep(0.0, 0.012 + fwidth(fcr), fcr)) * fineP * rNearP;
+              // The kerb's top: granite, a little darker at its arris, a joint where the flags begin.
+              float kt = 1.0 - smoothstep(KERB_TOP - fwidth(off), KERB_TOP, off);
+              float ks = s / ${KERB_STONE_M.toFixed(2)} + 0.3 * rHash(vec2(floor(s / ${KERB_STONE_M.toFixed(2)}), 5.0));
+              vec3 granite = vec3(0.3, 0.295, 0.28) * (0.88 + 0.16 * rHash(vec2(floor(ks), 3.0))) * (1.0 + 0.16 * (rNoise(xz * 23.0) - 0.5) * (1.0 - smoothstep(0.02, 0.05, fwidth(ks))) * rNearP);
+              granite *= 1.0 - 0.5 * aaLine(abs(fract(ks + 0.5) - 0.5), 0.0, 0.008);
+              granite *= 1.0 - 0.12 * smoothstep(0.08, 0.0, off);
+              diffuseColor.rgb = mix(diffuseColor.rgb, granite, kt);
+              diffuseColor.rgb *= 1.0 - 0.5 * aaLine(off, KERB_TOP, 0.008) * (1.0 - smoothstep(0.02, 0.06, fwidth(off)));
+              // Coal-hole plates, 0.35 m round cast iron, 0.4 m from the house; and now and then a rectangular cover.
+              float cs = floor(s / 6.3);
+              float cc = (cs + 0.3 + 0.4 * rHash(vec2(cs, 21.0))) * 6.3;
+              float cd = length(vec2(s - cc, off - (pw - 0.42)));
+              float coal = step(0.62, rHash(vec2(cs, 23.0 + step(0.0, v)))) * step(1.3, pw) * (1.0 - smoothstep(0.17, 0.17 + fwidth(cd), cd));
+              float crim = smoothstep(0.13, 0.15, cd);
+              vec3 iron = vec3(0.05, 0.048, 0.045) * mix(0.85 + 0.25 * step(0.5, fract((s + off) * 14.0)) * rNearP, 1.5, crim);
+              diffuseColor.rgb = mix(diffuseColor.rgb, iron, coal);
+              float ms = floor(s / 37.0);
+              vec2 md = abs(vec2(s - (ms + 0.5) * 37.0, off - KERB_TOP - 0.6 * (1.0 + floor(rHash(vec2(ms, 2.0)) * max(pw / 0.6 - 2.5, 0.0)))));
+              float mc = step(0.6, rHash(vec2(ms, 25.0 + step(0.0, v)))) * step(md.x, 0.3) * step(md.y, 0.225);
+              float mframe = max(step(0.26, md.x), step(0.185, md.y));
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.058, 0.055) * mix(0.8 + 0.3 * step(0.5, fract(s * 8.0)) * rNearP, 1.6, mframe), mc);
             } else if (kind < 3.5) {
               // An earth and grass bank.
               diffuseColor.rgb *= 0.85 + 0.3 * rNoise(xz * 1.3);
@@ -884,6 +1034,12 @@ export class RoadNetwork {
               diffuseColor.rgb *= (0.85 + 0.25 * rHash(vec2(floor(g.x + 0.5 * mod(row, 2.0)), row))) * (1.0 - 0.35 * joint);
             }
           }`,
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          // Gull Britannia (streets): polished tar and standing water catch the lamps at night.
+          roughnessFactor = mix(roughnessFactor, 0.2, rPolish);`,
         );
     };
     const group = new THREE.Group();

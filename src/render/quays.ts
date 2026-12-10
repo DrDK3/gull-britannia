@@ -152,21 +152,30 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
             // wavering joints, each its own grey-brown; dark recessed mortar; darker and greener towards the foot.
             // Gull Britannia: (surfaces) the joints and tones fade to their means by the pixel's footprint in the
             // courses (they crawled from 15 m), and a rust streak runs down the face from each ladder (48 m from 20).
-            float wob = 0.03 * sin(q.x * 3.1 + floor(q.y / 0.16) * 1.7) + 0.02 * sin(q.x * 7.3);
-            float yy = q.y + wob;
-            float row = floor(yy / 0.16);
-            float y = fract(yy / 0.16);
-            float len = 0.2 + 0.4 * qHash(vec2(row, 3.0));
-            float x = q.x / len + qHash(vec2(row, 5.0)) * 7.0 + 0.15 * sin(q.y * 9.0);
-            float stone = floor(x);
+            // Gull Britannia (streets; review T-13): the joints straight, not waved: close to (a swimming gull at 1 m)
+            // the sine wobble read as melted crazy paving. Hand-laid instead: in courses of 0.17 m each stone its own
+            // height (0.12 to 0.16 m) and length, sitting a little high or low in its course between its own bed and top
+            // joints, its end joints leaning a little.
+            float row = floor(q.y / 0.17);
+            float ch = 0.17;
+            float y = fract(q.y / ch);
+            float len = 0.22 + 0.4 * qHash(vec2(row, 3.0));
+            float x0 = q.x / len + qHash(vec2(row, 5.0)) * 7.0;
+            float stone = floor(x0 + 0.18 * (y - 0.5) * (qHash(vec2(floor(x0), row + 11.0)) - 0.5));
+            float x = x0 + 0.18 * (y - 0.5) * (qHash(vec2(stone, row + 11.0)) - 0.5);
             float fx = fract(x);
-            float kY = 1.0 - smoothstep(0.35, 0.7, fwidth(yy / 0.16));
+            float kY = 1.0 - smoothstep(0.35, 0.7, fwidth(q.y / ch));
             float kX = 1.0 - smoothstep(0.35, 0.7, fwidth(x));
             float k2 = kX * kY;
             float t = qHash(vec2(stone, row));
             vec3 tint = mix(vec3(1.0), vec3(1.07, 1.0, 0.9), step(0.6, qHash(vec2(row, stone + 9.0))) * k2);
-            float thin = 0.78 + 0.12 * qHash(vec2(row, stone + 4.0));
-            float joint = mix(0.22, max(smoothstep(0.88, 0.96, fx) * kX, smoothstep(thin, thin + 0.1, y)), kY);
+            float topJ = 0.76 + 0.16 * qHash(vec2(row, stone + 4.0));
+            float botJ = 0.07 * qHash(vec2(row, stone + 7.0));
+            float jyw = max(fwidth(y), 1e-4);
+            float jxw = max(fwidth(fx), 1e-4);
+            float jEnd = smoothstep(0.93 - jxw, 0.95 + jxw, fx) + 1.0 - smoothstep(0.0, 0.02 + jxw, fx);
+            float jBed = smoothstep(topJ - jyw, topJ + jyw, y) + 1.0 - smoothstep(botJ, botJ + jyw, y);
+            float joint = mix(0.22, max(min(jEnd, 1.0) * kX, min(jBed, 1.0)), kY);
             float tone = mix(0.99, 0.84 + 0.3 * t, k2);
             vec2 sp = q * 12.0;
             float spK = (1.0 - smoothstep(0.25, 0.55, fwidth(sp.x))) * (1.0 - smoothstep(0.25, 0.55, fwidth(sp.y)));

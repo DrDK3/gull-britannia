@@ -83,6 +83,11 @@ const smooth = (a: number, b: number, x: number) => {
  * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
  */
 export type GullWeather = SceneWeather & { evening?: number };
+/**
+ * The lowest the chase camera lets the gull's feet stand in the picture (y in −1…1, up positive): above the prompt and the
+ * radio at the foot of the screen (the prompt's top is at about −0.45 with a two-line radio under it, at 960×540).
+ */
+export const GULL_FLOOR_Y = -0.3;
 /** A photograph's width in the drawing buffer's pixels (takePrint); its height is two thirds of it. */
 export const PRINT_W = 480;
 /** The haze of a summer evening, towards the sun's side. */
@@ -100,6 +105,11 @@ export interface PrintPending {
   calls: number;
   triangles: number;
   poll(): Uint8Array | undefined;
+  /**
+   * The pixels now, waiting for the card if it has not finished (the end sheets' prints, review 3 T-15: taken in the
+   * last frame of play so that the sheet opens with them). Undefined if the context is lost.
+   */
+  now(): Uint8Array | undefined;
   /** Let it go unread (the file closed, or the context was lost). */
   drop(): void;
 }
@@ -222,6 +232,9 @@ export class GullScene {
   chaseDist = CHASE_DIST;
   /** How far the chase camera has come in for a gull on her feet or on the water (0 … 1, chaseCam.ts chaseBoom). */
   private groundK = 0;
+  /** The lowest the gull's feet may stand in the chase camera's picture (y, −1…1): GULL_FLOOR_Y, or just above the
+   * plates at the foot of the screen as they stand now (the controller measures them). */
+  gullFloor = GULL_FLOOR_Y;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -851,10 +864,7 @@ export class GullScene {
       gl.deleteBuffer(pbo);
       sync = null;
     };
-    const poll = (): Uint8Array | undefined => {
-      if (!sync || this.lost) return undefined;
-      const st = gl.clientWaitSync(sync, 0, 0);
-      if (st !== gl.ALREADY_SIGNALED && st !== gl.CONDITION_SATISFIED) return undefined;
+    const read = (): Uint8Array => {
       const pixels = new Uint8Array(w * h * 4);
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
       gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, pixels);
@@ -862,7 +872,15 @@ export class GullScene {
       drop();
       return pixels;
     };
-    return { w, h, ms: performance.now() - t0, calls, triangles, poll, drop };
+    const poll = (): Uint8Array | undefined => {
+      if (!sync || this.lost) return undefined;
+      const st = gl.clientWaitSync(sync, 0, 0);
+      if (st !== gl.ALREADY_SIGNALED && st !== gl.CONDITION_SATISFIED) return undefined;
+      return read();
+    };
+    // Reading the buffer before its fence has signalled waits for the card (the browser may warn that it did).
+    const now = (): Uint8Array | undefined => (!sync || this.lost ? undefined : read());
+    return { w, h, ms: performance.now() - t0, calls, triangles, poll, now, drop };
   }
 
   private moonPath?: THREE.Mesh | null;
@@ -1007,6 +1025,15 @@ export class GullScene {
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);
       this.camera.lookAt(aim);
       this.camera.up.set(0, 1, 0);
+      // Never under the plates at the foot (the prompt and the radio): where the gull would fall below GULL_FLOOR_Y
+      // (a camera swung up over a roof behind her looks down on her), the view tips down until she stands at it
+      // (review 3, T-4: on a roof's edge over Duke Street she was under the prompt). The camera does not move.
+      this.camera.updateMatrixWorld(true);
+      const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
+      if (gp.z < 1 && gp.y < this.gullFloor) {
+        const t = Math.tan((this.camera.fov * Math.PI) / 360);
+        this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(this.gullFloor * t));
+      }
       if (scout) wantFov = 30;
     } else if (this.mode === 'first') {
       const eye = body.clone().add(new THREE.Vector3(0, 0.14, 0));

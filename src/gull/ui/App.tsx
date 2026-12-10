@@ -223,10 +223,12 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             </button>
             <button onClick={() => setView('credits')}>Credits, licences and privacy</button>
             <FeedbackLink where="title" />
-            <p className="gb-fine gb-credits">
-              Map data © OpenStreetMap contributors (ODbL). Terrain © Environment Agency (OGL v3). Contains modified Copernicus Sentinel data 2025. An original parody; any resemblance to real gulls is regrettable.
-            </p>
           </div>
+          {/* The licence lines under both columns, at the folder's foot (review 3: in the right-hand column they ran off
+              the foot at 540 lines). */}
+          <p className="gb-fine gb-credits">
+            Map data © OpenStreetMap contributors (ODbL). Terrain © Environment Agency (OGL v3). Contains modified Copernicus Sentinel data 2025. An original parody; any resemblance to real gulls is regrettable.
+          </p>
         </div>
       )}
       {view === 'weather' && <WeatherChoice game={game} st={st} onBack={() => setView('menu')} />}
@@ -479,7 +481,10 @@ function OrdersPage({ game, st }: { game: GullGame; st: GameState }) {
   );
 }
 
-/** Everything said on the radio this operation, with alerts and changes of orders between, oldest first. */
+/**
+ * Everything said on the radio this operation, with alerts, changes of orders and the small events (the toasts, one of
+ * which may have replaced another on screen) between, oldest first.
+ */
 function RadioLog({ game }: { game: GullGame }) {
   const log = game.messages.log;
   if (!log.length) return <p>Nothing on the radio yet.</p>;

@@ -23,7 +23,7 @@
 import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
-import { BUILDINGS_1967, clearedAt, modernByName, roof1967 } from '../../render/layout67/plan';
+import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
@@ -94,6 +94,8 @@ export function modernBuilding(b: DartFeatures['buildings'][number], numbering =
   const area = clearedAt(e, n, 'buildings');
   // For the numbering, an area marked keepNumbers removes nothing (features1967).
   if (area && !(numbering && area.keepNumbers)) return true;
+  // Gull Britannia (kingswear2): Kingswear's later houses go, keeping their numbers (as an area marked keepNumbers).
+  if (!numbering && kingswearLater(b.r)) return true;
   if (!b.n) return false;
   if (MODERN_BUILDINGS.has(b.n)) return true;
   return MODERN_AT.some((m) => m.name === b.n && Math.hypot(e - m.e, n - m.n) < m.r);

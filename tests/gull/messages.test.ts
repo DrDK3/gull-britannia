@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEED_MAX, MessageBus, MIN_RADIO_S, READING_CPS, readingTime } from '../../src/gull/app/messages';
+import { FEED_MAX, MessageBus, MIN_RADIO_S, READING_CPS, TOAST_MIN_S, readingTime } from '../../src/gull/app/messages';
 
 const DT = 1 / 60;
 
@@ -113,25 +113,34 @@ describe('radio at reading speed', () => {
 });
 
 describe('the other slots', () => {
-  it('the feed shows three toasts at most, merges repeats and lets the rest wait', () => {
+  it('the feed shows one toast, the newest, once the one before has been up a moment; every toast is in the log', () => {
+    expect(FEED_MAX).toBe(1);
     const bus = new MessageBus();
     for (const t of ['Snatched: Chip', '+10 FOOD', '+5 BONUS', 'Perched: Bench', 'Set down: Chip']) bus.toast(t, 'food');
-    bus.toast('+10 FOOD', 'food');
+    bus.toast('Snatched: Chip', 'food');
     bus.step(0);
-    expect(bus.view.feed).toHaveLength(FEED_MAX);
-    expect(bus.view.feed.map((f) => [f.text, f.count])).toEqual([
-      ['Snatched: Chip', 1],
-      ['+10 FOOD', 2],
-      ['+5 BONUS', 1],
-    ]);
+    // The first is on show (a repeat of it merges); of the rest only the newest waits.
+    expect(bus.view.feed.map((f) => [f.text, f.count])).toEqual([['Snatched: Chip', 2]]);
     let most = 0;
-    const seen = new Set<string>();
+    const seen: string[] = [];
     run(bus, 12, () => {
       most = Math.max(most, bus.view.feed.length);
-      for (const f of bus.view.feed) seen.add(f.text);
+      for (const f of bus.view.feed) if (seen.at(-1) !== f.text) seen.push(f.text);
     });
-    expect(most).toBe(FEED_MAX);
-    expect([...seen].sort()).toEqual(['+10 FOOD', '+5 BONUS', 'Perched: Bench', 'Set down: Chip', 'Snatched: Chip'].sort());
+    expect(most).toBe(1);
+    expect(seen).toEqual(['Snatched: Chip', 'Set down: Chip']);
+    // Not replaced before TOAST_MIN_S.
+    const b2 = new MessageBus();
+    b2.toast('First');
+    run(b2, TOAST_MIN_S - 0.2);
+    b2.toast('Second');
+    run(b2, 0.1);
+    expect(b2.view.feed[0]?.text).toBe('First');
+    run(b2, 0.3);
+    expect(b2.view.feed[0]?.text).toBe('Second');
+    // Nothing is lost: each toast is in the log (a sound's caption is not).
+    bus.toast('[Gulls calling]');
+    expect(bus.log.filter((l) => l.kind === 'toast').map((l) => l.text)).toEqual(['Snatched: Chip', '+10 FOOD', '+5 BONUS', 'Perched: Bench', 'Set down: Chip']);
     expect(bus.view.feed).toHaveLength(0);
   });
 

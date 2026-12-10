@@ -6,7 +6,7 @@ import { M2, RANKS, paradeE } from '../../src/gull/game/m2';
 import { BUSY, COLUMN_LANE, LOOK, OCCASION_M2, inAreas, laneE, missionGround } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
-import { dressingInput, realTownData } from '../fabric/realData';
+import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 
 /**
  * File 2's occasion (agent parade2; fresh-eyes review R-10): the town turned out behind a rope for the Inspection,
@@ -32,6 +32,7 @@ function town(detail: 'high' | 'low'): StreetLife {
     dressing,
     floatingAt: floatingDeckAt(f),
     apronAt: (e, n) => t.net.apronAt(e, n),
+    ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }

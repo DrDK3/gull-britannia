@@ -1577,8 +1577,11 @@ export abstract class Mission implements GullHost, GuardHost {
   onLanded(_water: boolean): void {}
 
   onPerched(p: Perch): void {
-    this.toast(`Perched: ${p.name}`, 'info');
+    // handoff: (frontdoor2) Not when the perch was itself an order, now done: the bill's "Done" says it (review 3,
+    // T-2: at File 1's first landing the toast was a sixth plate saying the same thing).
+    const done = this.objectives.filter((o) => o.state === 'done').length;
     this.onPerchedHook(p);
+    if (this.objectives.filter((o) => o.state === 'done').length === done) this.toast(`Perched: ${p.name}`, 'info');
   }
 
   onTookOff(): void {}

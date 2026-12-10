@@ -1548,10 +1548,15 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
   const half = 3.1;
   const at = (x: number, n: number) => [paradeE(n) + x, ground(paradeE(n) + x, n), -n] as const;
   // Kerb stones, a little apart, along each side.
+  // handoff: (streets) at a kerb's true size (0.3 m wide, 0.12 m up, 1 m stones with a joint; docs/1967/fabric.md) and
+  // whitewashed every other stone, the garrison's way, the rest granite: as 0.9 m white blocks 0.35 m apart they read
+  // as oversized white bricks at the gull's eye (third review, T-3, t27).
+  const GRANITE = 0x8e8b84;
   for (const side of [-1, 1]) {
-    for (let n = M2.zoneSouth + 0.5; n < M2.zoneNorth; n += 1.25) {
+    let k = 0;
+    for (let n = M2.zoneSouth + 0.5; n < M2.zoneNorth; n += 1.03, k++) {
       const [x, y, z] = at(side * half, n);
-      m.box(WHITE, 0.32, 0.16, 0.9, x, y + 0.08, z);
+      m.box(k % 2 ? GRANITE : WHITE, 0.3, 0.12, 1.0, x, y + 0.06, z);
     }
   }
   // The lines across the road (raised a touch so that they do not flicker on it), and at each a pair of tall posts

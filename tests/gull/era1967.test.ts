@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { features1967 } from '../../src/gull/view/era1967';
-import { BUILDINGS_1967, clearedAt } from '../../src/render/layout67/plan'; // handoff: (layout)
+import { BUILDINGS_1967, KINGSWEAR_LATER, clearedAt } from '../../src/render/layout67/plan'; // handoff: (layout)
 
 const today = JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures;
 const then = features1967(today);
@@ -48,7 +48,8 @@ describe('the River Dart taken back to 1967', () => {
     // handoff: (layout) removals by area (src/render/layout67/plan.ts AREAS, tested in layout67.test.ts) are counted apart.
     const byArea = today.buildings.filter((b) => clearedAt(...centre(b.r), 'buildings')).length;
     const added = BUILDINGS_1967.length;
-    expect(today.buildings.length - (then.buildings.length - added) - byArea).toBeLessThan(40);
+    // Gull Britannia (kingswear2): Kingswear's later houses (KINGSWEAR_LATER, tested in kingswear2.test.ts) apart too.
+    expect(today.buildings.length - (then.buildings.length - added) - byArea - KINGSWEAR_LATER.length).toBeLessThan(40);
     expect(then.landmarks).toBe(today.landmarks);
   });
 });

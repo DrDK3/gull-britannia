@@ -290,7 +290,89 @@ export const BUILDINGS_1967: readonly Building67[] = [
     source: 'OS six-inch sheet about 1960',
     confidence: 'medium',
   },
+  {
+    // Gull Britannia (kingswear2): the end of the Fore Street terrace above the yard, where Marina View Apartments
+    // stand today (taken out by an earlier round, which left a gap in the row): between the terrace's last house and
+    // the next row's first, at the terrace's own heights (docs/1967/kingswear-audit.md §1).
+    id: 'kingswear-terrace-end',
+    // Drawn in 0.25 m off its neighbours' shared corners.
+    r: [[191.5, 155.8], [195.3, 149.9], [218.2, 163.3], [215.6, 168.6]],
+    b: 16.5,
+    e: 25,
+    t: 28,
+    s: 'g',
+    d: 60,
+    n: null,
+    c: null,
+    source: 'OS six-inch sheet about 1960 (hatched solid from (200, 150) to (216, 168), continuing the terrace); the 25-inch sheet about 1904 (houses there)',
+    confidence: 'medium',
+  },
 ];
+
+/**
+ * Gull Britannia (kingswear2): Kingswear's houses of today's data that stood on neither the six-inch sheet of about 1960
+ * nor the 25-inch of about 1904 (docs/1967/kingswear-audit.md §1, "Drawn but not there about 1960"): bungalows, detached
+ * houses, garages and a block of flats on the hill's old gardens and allotments. A point inside each footprint, and its
+ * index in today's data when this was written (`was`, for the test). They go as an area marked keepNumbers does: each
+ * keeps its number, so every other house keeps its front (src/gull/view/era1967.ts). Confidence medium: the sheet's
+ * revision date is not printed, and a house built between it and June 1967 would wrongly be among these.
+ */
+export const KINGSWEAR_LATER: readonly { at: Pt; was: number }[] = [
+  { at: [202.5, -122.3], was: 3874 },
+  { at: [234.1, -87.5], was: 3857 },
+  { at: [190.6, -86.5], was: 3879 },
+  { at: [291.6, -80.5], was: 3840 },
+  { at: [133.4, -70.8], was: 3557 },
+  { at: [302.5, -63.2], was: 3835 },
+  { at: [239.4, -59.8], was: 3858 },
+  { at: [398.6, -50.7], was: 3810 },
+  { at: [220.0, -45.2], was: 3869 },
+  { at: [317.5, -43.9], was: 3832 },
+  { at: [402.3, -35.5], was: 3811 },
+  { at: [73.7, -23.8], was: 3576 },
+  { at: [335.6, -22.6], was: 3828 },
+  { at: [305.0, -11.1], was: 3836 },
+  { at: [288.1, -0.9], was: 3844 },
+  { at: [207.3, 11.2], was: 3872 },
+  { at: [319.0, 22.4], was: 3833 },
+  { at: [147.2, 40.3], was: 3551 },
+  { at: [230.2, 42.7], was: 3866 },
+  { at: [167.4, 57.8], was: 3542 },
+  { at: [117.5, 60.4], was: 3562 },
+  { at: [189.9, 61.3], was: 3877 },
+  { at: [221.6, 72.6], was: 3868 },
+  { at: [384.6, 78.3], was: 3815 },
+  { at: [142.5, 85.5], was: 3554 },
+  { at: [139.2, 98.2], was: 3555 },
+  { at: [157.9, 97.7], was: 3548 },
+  { at: [238.7, 109.0], was: 3856 },
+  { at: [299.9, 111.0], was: 3837 },
+  { at: [410.2, 111.9], was: 3804 },
+  { at: [255.7, 125.1], was: 3854 },
+  { at: [274.1, 127.7], was: 3847 },
+  { at: [289.1, 133.6], was: 3845 },
+  { at: [340.8, 134.8], was: 3754 },
+  { at: [218.0, 139.8], was: 3721 },
+  { at: [390.7, 171.1], was: 3769 },
+  { at: [342.6, 176.1], was: 3755 },
+  { at: [379.9, 290.2], was: 3766 },
+];
+
+/** Whether a footprint is one of KINGSWEAR_LATER (built after about 1960). */
+export function kingswearLater(ring: Ring): boolean {
+  let e0 = Infinity;
+  let e1 = -Infinity;
+  let n0 = Infinity;
+  let n1 = -Infinity;
+  for (const [e, n] of ring) {
+    e0 = Math.min(e0, e);
+    e1 = Math.max(e1, e);
+    n0 = Math.min(n0, n);
+    n1 = Math.max(n1, n);
+  }
+  if (e1 < 60 || e0 > 420 || n1 < -130 || n0 > 300) return false;
+  return KINGSWEAR_LATER.some((x) => x.at[0] > e0 && x.at[0] < e1 && x.at[1] > n0 && x.at[1] < n1 && inside(ring, x.at[0], x.at[1]));
+}
 
 /** Whether (e, n) is inside the ring (even-odd). */
 export function inside(ring: Ring, e: number, n: number): boolean {

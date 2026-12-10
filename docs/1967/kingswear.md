@@ -110,3 +110,24 @@ changed only the buildings named here.
   and Clarke's *GWR station layouts* vol. 2 the roads. None was reachable.
 - Whether the yard's sidings and the wharf siding were still laid in June 1967 (lifting dates not found).
 - The inns' footprints, the church's heights, the footbridge's form and height: someone who knows the place.
+
+## 5. The second round (agent kingswear2, 10 December)
+
+The audit, thing by thing, is `docs/1967/kingswear-audit.md`. What it changed here:
+
+- **The track plan is data**: `src/render/layout67/kingswearTrack.ts` (`kingswearTrackPlan`) reads the roads above from
+  the map's lines and the yard's sidings (it copies nothing), and gives each road's id, name, line, whether it was laid
+  in June 1967 (all were, as far as any source says), the ground under it, the points and what each joins, the buffer
+  stops, the island's two faces, the run-round (crossover, release road, the second road over the bridge, the Hoodown
+  road, the single line), the signals with what each governs, the box, the footbridge, Britannia Crossing's level
+  crossing (Bridge Road, (20.6, 1332.8)) and the places kept clear for the garrison. `kingswearYard.ts` draws the box,
+  the footbridge, the signals and the discs from it. Two discs that stood in the four-foot were moved beside their roads.
+  Ids against the table in §1: 1 `platform-1`, 2 `platform-2`, 3 `release`, 4 `crossover`, 5 `wharf-side`,
+  6 `back-siding`, 7 `wharf`, 8 `turntable-road`, 9–11 `carriage-1`, `carriage-2`, `yard-1`, 12 `running`,
+  13 `over-bridge`, 14 `hoodown`; the wharf road's flush rails `wharf-road`.
+- **The station** (§2): the shed in matt corrugated asbestos with a narrow grimy glazed ridge, boarded from the ballast
+  on its outer side, a boarded north gable, light stone boards and dark brown framing (it read as glass); a sawtooth
+  valance on the canopy (A); the booking office's two rendered stacks (V); a bus stop on Fore Street (A).
+- **The village** (§3): 38 later houses out (`KINGSWEAR_LATER`, keeping their numbers), the terrace end under Marina
+  View put back (`BUILDINGS_1967`), the Wesleyan chapel (3735) and the school (3756) re-typed
+  (`src/render/landmarks67/kingswearPlan.ts`).
