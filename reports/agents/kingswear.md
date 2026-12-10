@@ -2,7 +2,15 @@
 
 Branch `agent/kingswear`, from `origin/main` (b04725f). The research is in `docs/1967/kingswear.md` (track plan as a
 numbered list, station parts, village buildings, each marked V/A/E) with `docs/1967/kingswear-plan.svg`.
-Work in progress: this note is kept current with each commit.
+
+## What a stranger sees
+
+Over the yard, Kingswear now reads as a railway terminus: a lattice footbridge strides from the foot of Fore Street
+over the tracks to the shore, the signal box stands between the running lines north of the platform, semaphores and
+ground discs stand by the line, and the platform has lamps, seats, barrows and a water crane. At Waterhead the line
+crosses the creek on a plate-girder bridge instead of sagging into the water. St Thomas's is a grey church with a
+short dark tower, not a white block with a blue roof, and the flat-topped terraces above the station have pitched
+roofs. Pictures, before and after: `docs/screenshots/kingswear/`.
 
 ## What changed so far
 
@@ -91,3 +99,45 @@ By group: `landmarks67` 7 → 10 calls, 38 k → 54 k triangles (balanced, all p
 (performance). The `landmark-fine` mesh (signals, lamps, seats) is the extra call; the railway group is one call more
 in balanced (the Waterhead bridge in a shadow pass). Everything else is unchanged. The unit build of the landmarks
 counts 14 162 triangles against the test's cap of 25 000.
+
+## Track plan
+
+Road by road, with coordinates, sources and confidence: `docs/1967/kingswear.md` (roads 1 to 14) and
+`docs/1967/kingswear-plan.svg`. The roads themselves are today's data (`features.json`) and the yard's sidings
+(`SIDINGS` in `src/render/layout67/plan.ts`); this round did not move a rail. It added what stands beside them.
+
+## Tests
+
+- New: `tests/gull/kingswear.test.ts` (6 tests): the box and the footbridge's trestles and stair are clear of every
+  track and of File 6's last train; each signal stands 1.7 to 4 m from a track; `POSTS` lists every post; the track
+  over Waterhead stays on the deck; St Thomas's is found on one footprint; the inns are boarded; the six roofs fall on
+  pitched buildings with today's tops, with no number lost.
+- Changed: none. `src/gull/game/survey.ts` moved the goods-yard station's position only, and `tests/gull/survey*.test.ts`
+  pass unchanged.
+- After merging `origin/main` ad51a37: `npm run typecheck` exit 0, `npm run lint` exit 0, `npm test` exit 0,
+  103 files, 965 tests. Before the merge: 101 files, 942 tests, all passing. `npm run build` exit 0.
+
+## Pictures (looked at, each one)
+
+Day, default preset, 12 views before and after; balanced (`?quality=high`) after for the yard, the platform end and
+the church; File 6's night after for the Embankment, the yard and the platform end. No "program not valid" in any log.
+The survey's goods-yard stand from the chase camera: the gull on the van roof with the turntable open in front, no
+girders in the way.
+
+What is wrong or thin:
+- The platform lamps are not lit at night (they are drawn, not lights). Their heads read big.
+- The Waterhead bridge reads as a plain grey slab from the river; its girders show only close to.
+- The platform is still pale from a distance.
+- I did not take File 4's dusk set, nor a balanced set of every view; day and night, performance and balanced, are
+  covered for the main views only.
+- The before set's Embankment view (k01) was taken from an earlier spot and is not a true pair.
+
+## Left, and for the owner to check
+
+- That the signal box stands where they remember it: the 1904 sheet puts "S.B." at about (217, 257), between the
+  running lines north of the platform. If it was rebuilt elsewhere by 1967, it moves with one number.
+- That the footbridge ran from the foot of Fore Street to the shore, with a stair down at the shore end.
+- St Thomas's tower: short, slate rubble, embattled, at the west end. Height is estimated.
+- The inn names (Ship Inn, Steam Packet Inn) and which buildings carry them.
+- The six terraces now under pitched roofs: whether any of them really was flat in 1967.
+- The lead bakes. Expected squares are listed above.
