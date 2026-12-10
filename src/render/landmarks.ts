@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (sandquay)
 import { OLDTOWN_LANDMARKS } from './landmarks67/oldtownPlan'; // Gull Britannia: (oldtown)
+import { KINGSWEAR_LANDMARKS } from './landmarks67/kingswearPlan'; // Gull Britannia: (kingswear2)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -610,6 +611,8 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   // Gull Britannia: (oldtown) Dartmouth's old town as itself (src/render/landmarks67/oldtownPlan.ts, docs/1967/oldtown.md).
   ...OLDTOWN_LANDMARKS,
+  // Gull Britannia: (kingswear2) Kingswear's chapel and school as themselves (src/render/landmarks67/kingswearPlan.ts).
+  ...KINGSWEAR_LANDMARKS,
   // Gull Britannia: (sandquay) Sandquay in 1967: the hotel of 1961 and its wing, the sheds and the engine house, which
   // src/gull/view/era1967.ts adds from src/render/sandquay67/plan.ts (their sources and confidence are there).
   ...SANDQUAY_BUILDINGS.map(

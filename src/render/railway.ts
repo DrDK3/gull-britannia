@@ -468,8 +468,8 @@ export class RailwayView {
   }
 
   /**
-   * Kingswear's train shed over the platform and the platform road (E: about 46 m long) and the canopy on
-   * lattice piers beyond it over the platform alone (E: about 54 m).
+   * Kingswear's train shed over the platform and the platform road (SHED, V: about 100 ft) and the canopy on
+   * lattice piers beyond it over the platform alone (CANOPY, E).
    */
   private buildShed(ring: [number, number][], platformTop: number): void {
     const main = this.railway.main!;
@@ -503,98 +503,150 @@ export class RailwayView {
       const q = side(s);
       return V(q.p.e + q.re * w, y, -(q.p.n + q.rn * w));
     };
-    // Shed: posts each side every 4.6 m, timber trusses with iron-rod ties, a pitched roof with a glazed ridge
-    // and boarded sides down to 2.4 m above the rails.
-    const shedPost = 0xb9a98a;
+    // Gull Britannia (kingswear2): the shed as the list entry has it and as a weathered timber shed of the Western
+    // Region's last years would look (docs/1967/kingswear-audit.md §3): timber posts and trusses in dark brown with
+    // black iron ties, roof slopes of matt grey corrugated asbestos with darker laps, a narrow glazed ridge of grimy
+    // glass under a capping, the outer wall boarded from the ballast to the eaves (it read as tall open panes, and as
+    // glass, before), the platform side boarded above head height, the north end closed below the roof by a boarded
+    // gable. Boards light stone, framing dark brown (A: the region's colours of the 1960s; no photograph reached).
+    // Everything is in the one matt, two-sided material (VMAT.canvas), so the shed is one mesh where it was three.
+    const M = VMAT.canvas;
+    const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x8b8a82, lap: 0x6f6e68, ridge: 0x3a403f, cap: 0x5b5a55, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
     for (let s = SHED.from + 1; s <= SHED.to; s += 4.6) {
       const q = side(s);
       if (q.far < 2) continue;
       const wL = -2.6;
       const wR = q.far + 0.3;
       const yb = rail(s) - RAIL_TOP;
-      for (const w of [wL, wR]) kit.rod(cross(s, w, w === wL ? yb : platformTop), cross(s, w, eaves(s)), 0.13, VMAT.paint, shedPost, 6);
+      for (const w of [wL, wR]) kit.rod(cross(s, w, w === wL ? yb : platformTop), cross(s, w, eaves(s)), 0.13, M, C.post, 6);
       const mid = (wL + wR) / 2;
       const apex = cross(s, mid, eaves(s) + 2.3);
-      kit.rod(cross(s, wL, eaves(s)), apex, 0.1, VMAT.paint, 0x6b5136, 4);
-      kit.rod(cross(s, wR, eaves(s)), apex, 0.1, VMAT.paint, 0x6b5136, 4);
-      kit.rod(cross(s, wL, eaves(s)), cross(s, wR, eaves(s)), 0.03, VMAT.steel, undefined, 4);
-      kit.rod(cross(s, mid, eaves(s)), apex, 0.025, VMAT.steel, undefined, 4);
+      kit.rod(cross(s, wL, eaves(s)), apex, 0.1, M, C.truss, 4);
+      kit.rod(cross(s, wR, eaves(s)), apex, 0.1, M, C.truss, 4);
+      kit.rod(cross(s, wL, eaves(s)), cross(s, wR, eaves(s)), 0.03, M, C.iron, 4);
+      kit.rod(cross(s, mid, eaves(s)), apex, 0.025, M, C.iron, 4);
+      // The iron-rod bracing: from the tie's middle to each rafter's middle.
+      for (const w of [wL, wR]) kit.rod(cross(s, mid, eaves(s)), cross(s, (w + mid) / 2, eaves(s) + 1.15), 0.022, M, C.iron, 4);
     }
-    const strip = (s0: number, s1: number, w0: number, w1: number, y0: (s: number) => number, y1: (s: number) => number, mat: THREE.Material, colour?: number) => {
-      const pos: number[] = [];
-      for (let s = s0; s <= s1 + 1e-6; s += 2) {
-        const q = side(s);
-        if (q.far < 2) continue;
-        for (const [w, y] of [[w0, y0(s)], [w1, y1(s)]] as const) {
-          const ww = w === Infinity ? q.far + 0.3 : w === -Infinity ? -2.6 : w;
-          pos.push(q.p.e + q.re * ww, y, -(q.p.n + q.rn * ww));
-        }
-      }
+    /** A quad strip from a list of point pairs (each pair across the strip), in the shed's material. */
+    const sheet = (pairs: number[][], colour: number) => {
+      const pos = pairs.flat();
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       const idx: number[] = [];
       for (let i = 0; i + 3 < pos.length / 3; i += 2) idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
       g.setIndex(idx);
       g.computeVertexNormals();
-      kit.add(g.toNonIndexed(), mat, colour);
-      const back = g.clone();
-      back.setIndex([...idx].reverse());
-      back.computeVertexNormals();
-      kit.add(back.toNonIndexed(), mat, colour);
+      kit.add(g.toNonIndexed(), M, colour);
+    };
+    /** A band between two lines along the shed (w, y at each s). */
+    const strip = (s0: number, s1: number, w0: number, w1: number, y0: (s: number) => number, y1: (s: number) => number, colour: number) => {
+      const pairs: number[][] = [];
+      for (let s = s0; s <= s1 + 1e-6; s += 2) {
+        const q = side(s);
+        if (q.far < 2) continue;
+        for (const [w, y] of [[w0, y0(s)], [w1, y1(s)]] as const) {
+          const ww = w === Infinity ? q.far + 0.3 : w === -Infinity ? -2.6 : w;
+          pairs.push([q.p.e + q.re * ww, y, -(q.p.n + q.rn * ww)]);
+        }
+      }
+      sheet(pairs, colour);
     };
     const midW = (s: number) => (side(s).far + 0.3 - 2.6) / 2;
-    // Roof slopes (grey corrugated), each stopping short of the ridge for the glazing.
+    const RIDGE = 2.3;
+    // Roof slopes, each stopping short of the ridge for the glazing, with two darker laps across each.
     for (const sgn of [-1, 1]) {
-      const pos: number[] = [];
+      const edgeW = (s: number) => (sgn < 0 ? -2.6 - 0.4 : side(s).far + 0.3 + 0.4);
+      const nearW = (s: number) => midW(s) + sgn * 0.7;
+      const yAt = (s: number, f: number) => {
+        const e0 = eaves(s) - 0.18;
+        const e1 = eaves(s) + RIDGE - 0.7 * (RIDGE / Math.abs(edgeW(s) - midW(s)));
+        return e0 + (e1 - e0) * f;
+      };
+      const band = (f0: number, f1: number, colour: number, lift = 0) => {
+        const pairs: number[][] = [];
+        for (let s = SHED.from; s <= SHED.to + 1e-6; s += 2) {
+          const q = side(s);
+          if (q.far < 2) continue;
+          for (const f of [f0, f1]) {
+            const w = edgeW(s) + (nearW(s) - edgeW(s)) * f;
+            pairs.push([q.p.e + q.re * w, yAt(s, f) + lift, -(q.p.n + q.rn * w)]);
+          }
+        }
+        sheet(pairs, colour);
+      };
+      band(0, 1, C.sheet);
+      for (const f of [0.34, 0.67]) band(f, f + 0.03, C.lap, 0.02);
+    }
+    // The glazed ridge (grimy glass) and its capping.
+    for (const [half, y, colour] of [[0.75, 2.15, C.ridge], [0.18, 2.24, C.cap]] as const) {
+      const pairs: number[][] = [];
       for (let s = SHED.from; s <= SHED.to + 1e-6; s += 2) {
         const q = side(s);
         if (q.far < 2) continue;
         const m = midW(s);
-        const edge = sgn < 0 ? -2.6 - 0.4 : q.far + 0.3 + 0.4;
-        const nearRidge = m + sgn * 0.7;
-        for (const [w, y] of [[edge, eaves(s) - 0.18], [nearRidge, eaves(s) + 2.3 - 0.7 * (2.3 / Math.abs(edge - m))]] as const) pos.push(q.p.e + q.re * w, y, -(q.p.n + q.rn * w));
+        for (const w of [m - half, m + half]) pairs.push([q.p.e + q.re * w, eaves(s) + y, -(q.p.n + q.rn * w)]);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const idx: number[] = [];
-      for (let i = 0; i + 3 < pos.length / 3; i += 2) idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i, i + 2, i + 1, i + 1, i + 2, i + 3);
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      kit.add(g.toNonIndexed(), VMAT.paint, 0x5d6166);
+      sheet(pairs, colour);
     }
-    // Glazed ridge.
+    // Boarded sides: the outer (track) side from the ballast to the eaves on a dark sole, with board lines every
+    // 0.3 m; the platform side above 3.2 m over a dark rail.
+    strip(SHED.from, SHED.to, -2.6, -2.6, (s) => rail(s) - RAIL_TOP, (s) => rail(s) + 0.5, C.base);
+    strip(SHED.from, SHED.to, -2.6, -2.6, (s) => rail(s) + 0.5, (s) => eaves(s), C.boards);
+    for (let y = 0.8; y < 5.0; y += 0.3) strip(SHED.from, SHED.to, -2.63, -2.63, (s) => rail(s) + y, (s) => rail(s) + y + 0.035, C.line);
+    strip(SHED.from, SHED.to, Infinity, Infinity, () => platformTop + 3.2, (s) => eaves(s), C.boards);
+    strip(SHED.from, SHED.to, Infinity, Infinity, () => platformTop + 3.0, () => platformTop + 3.2, C.post);
+    // The north end: a boarded gable under the roof, with a deep boarded band below the eaves on a beam.
     {
-      const pos: number[] = [];
-      for (let s = SHED.from; s <= SHED.to + 1e-6; s += 2) {
-        const q = side(s);
-        if (q.far < 2) continue;
+      const s = SHED.to;
+      const q = side(s);
+      if (q.far >= 2) {
+        const wL = -2.6 - 0.4;
+        const wR = q.far + 0.3 + 0.4;
         const m = midW(s);
-        for (const w of [m - 0.75, m + 0.75]) pos.push(q.p.e + q.re * w, eaves(s) + 2.15, -(q.p.n + q.rn * w));
+        const y0 = eaves(s) - 1.1;
+        const y1 = eaves(s) - 0.18;
+        const ya = eaves(s) + RIDGE - 0.05;
+        const P = (w: number, y: number) => [q.p.e + q.re * w, y, -(q.p.n + q.rn * w)] as [number, number, number];
+        const tri = [...P(wL, y1), ...P(wR, y1), ...P(m, ya), ...P(wL, y0), ...P(wR, y0), ...P(wR, y1), ...P(wL, y0), ...P(wR, y1), ...P(wL, y1)];
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+        g.computeVertexNormals();
+        kit.add(g, M, C.boards);
+        kit.rod(V(...P(wL, y0)), V(...P(wR, y0)), 0.09, M, C.post, 4);
       }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      const idx: number[] = [];
-      for (let i = 0; i + 3 < pos.length / 3; i += 2) idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2, i, i + 2, i + 1, i + 1, i + 2, i + 3);
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      const ng = g.toNonIndexed();
-      ng.deleteAttribute('uv');
-      kit.add(ng, VMAT.glass);
     }
-    // Boarded sides: the track side from 2.4 m above the rails to the eaves; the platform side above 3.2 m.
-    strip(SHED.from, SHED.to, -2.6, -2.6, (s) => rail(s) + 2.4, (s) => eaves(s), VMAT.paint, 0x6e2b22);
-    strip(SHED.from, SHED.to, Infinity, Infinity, () => platformTop + 3.2, (s) => eaves(s), VMAT.paint, 0x6e2b22);
-    // Canopy beyond: lattice piers on the platform's middle, a shallow ridged roof over the platform.
+    // Canopy beyond: lattice piers on the platform's middle, a shallow ridged roof over the platform, and a timber
+    // valance with a sawtooth edge along both long sides (A: the Western Region's pattern; the list entry names only
+    // the piers). Its lowest point over the platform road is 4.07 m above the rails, clear of a unit's 3.9 m.
     for (let s = CANOPY.from + 3; s <= CANOPY.to; s += 6) {
       const q = side(s);
       if (q.far < 2) continue;
       const m = (1.6 + q.far) / 2;
       const base = cross(s, m, platformTop);
       const top = cross(s, m, platformTop + 3.4);
-      kit.rod(base, top, 0.11, VMAT.paint, 0x2f4a3a, 4);
-      kit.rod(cross(s, 1.4, platformTop + 3.4), cross(s, q.far + 0.2, platformTop + 3.4), 0.07, VMAT.paint, 0x2f4a3a, 4);
+      kit.rod(base, top, 0.11, M, 0x2f4a3a, 4);
+      kit.rod(cross(s, 1.4, platformTop + 3.4), cross(s, q.far + 0.2, platformTop + 3.4), 0.07, M, 0x2f4a3a, 4);
     }
-    strip(CANOPY.from, CANOPY.to, 1.2, Infinity, () => platformTop + 3.55, () => platformTop + 3.85, VMAT.paint, 0x5d6166);
+    strip(CANOPY.from, CANOPY.to, 1.2, Infinity, () => platformTop + 3.55, () => platformTop + 3.85, C.lap);
+    for (const [w, yTop] of [[1.2, 3.55], [Infinity, 3.85]] as const) {
+      const pos: number[] = [];
+      const at = (s: number, y: number) => {
+        const q = side(s);
+        const ww = w === Infinity ? q.far + 0.3 : w;
+        return [q.p.e + q.re * ww, platformTop + y, -(q.p.n + q.rn * ww)];
+      };
+      for (let s = CANOPY.from; s < CANOPY.to - 1e-6; s += 0.6) {
+        if (side(s).far < 2 || side(s + 0.6).far < 2) continue;
+        const [a0, a1, b0, b1] = [at(s, yTop), at(s, yTop - 0.26), at(s + 0.6, yTop), at(s + 0.6, yTop - 0.26)];
+        // A band 0.26 m deep, then a tooth 0.14 m below it.
+        pos.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1, ...a1, ...b1, ...at(s + 0.3, yTop - 0.4));
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      kit.add(g, M, 0xcfc09c);
+    }
     const g = kit.build('train-shed');
     g.traverse((x) => {
       if ((x as THREE.Mesh).isMesh) {

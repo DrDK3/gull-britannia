@@ -112,6 +112,15 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
   const rise = Math.max(1.6, Math.min(top - eaves, W * 0.45));
   const frame = new THREE.Matrix4().compose(new THREE.Vector3(rc[0], eaves, -rc[1]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t), new THREE.Vector3(1, 1, 1));
   kit.add(hipRoofGeometry(L + 0.8, W + 0.8, rise), frame, C.asbestos);
+  // Gull Britannia (kingswear2): the "rendered chimney stacks" on the ridge (1308783, V): two, on the ridge's length
+  // (their places and size E), each with a cap and two pots.
+  const ridgeHalf = Math.max(0, (L - W) / 2);
+  for (const u of [-0.55, 0.55]) {
+    const stack = new THREE.Matrix4().multiplyMatrices(frame, new THREE.Matrix4().makeTranslation(0, 0, u * ridgeHalf));
+    kit.add(new THREE.BoxGeometry(0.75, rise + 1.25, 0.55).translate(0, (rise + 1.25) / 2, 0), stack, 0xcfc6b4);
+    kit.add(new THREE.BoxGeometry(0.9, 0.12, 0.7).translate(0, rise + 1.31, 0), stack, 0x9b9384);
+    for (const x of [-0.18, 0.18]) kit.add(new THREE.CylinderGeometry(0.09, 0.11, 0.38, 6).translate(x, rise + 1.56, 0), stack, 0x9a5a3e);
+  }
   // Corrugations: shallow ribs down the long slopes (E).
   for (let k = -Math.floor((L - W) / 2 / 0.5); k <= Math.floor((L - W) / 2 / 0.5); k++) {
     for (const s of [-1, 1]) {
