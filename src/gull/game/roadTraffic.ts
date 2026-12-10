@@ -42,6 +42,12 @@ export const LOOK_M = 22;
 export const GULL_GAP_M = 1.6;
 /** The gap a driver keeps to the vehicle ahead when stopped (m). */
 const FOLLOW_GAP_M = 2.5;
+/** How far along its way a driver looks for a vehicle across it (m), and the room it leaves short of one (m). */
+const CROSS_LOOK_M = 16;
+const CROSS_GAP_M = 1.2;
+/** A junction is claimed this far ahead of it (m, beyond the room to stop), and held until the vehicle is this far past it (m, beyond its length). */
+const CLAIM_AHEAD_M = 6;
+const CLAIM_CLEAR_M = 4;
 /** Braking a driver plans with, the most it can brake, and how briskly it gathers speed again (m/s²). */
 const BRAKE = 4.5;
 const BRAKE_MAX = 9;
@@ -81,6 +87,11 @@ interface Drive {
   horns: number;
   /** Why it is slowing: the gull, a vehicle ahead, or nothing. */
   held: 'gull' | 'car' | undefined;
+  /** The vehicle it is keeping its distance from, if any. */
+  by?: string;
+  /** The junction it has claimed (its node), and how far past it it has gone (m) since it went over. */
+  claim?: string;
+  past: number;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -110,6 +121,8 @@ export class RoadTraffic implements MoverDriver {
   private readonly drivable: Set<number>;
   private byNode = new Map<string, number[]>();
   private closed = new Set<number>();
+  /** Who has each junction (its node), as Drive.claim. */
+  private claims = new Map<string, string>();
   private rng: Rng;
   private readonly seed: number;
 
@@ -150,6 +163,7 @@ export class RoadTraffic implements MoverDriver {
    */
   reset(closed: readonly { e: number; n: number; r: number }[]): void {
     this.rng = new Rng(this.seed);
+    this.claims = new Map();
     this.closed = new Set();
     for (const i of this.drivable) {
       const s = this.segs[i]!;
@@ -175,7 +189,7 @@ export class RoadTraffic implements MoverDriver {
       const bus = m.kind === 'bus';
       const keep = m.data as { halfLen: number; halfWid: number };
       const seg = this.segs[v.seg]!;
-      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined };
+      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0 };
       m.data = d as unknown as Record<string, unknown>;
       m.active = !this.closed.has(v.seg) && seg.len > 0;
       d.next = this.choose(d);
@@ -192,9 +206,9 @@ export class RoadTraffic implements MoverDriver {
   }
 
   /** Whether a vehicle is stopped for the gull now, and how long it has waited (s). */
-  waiting(m: Mover): { forGull: boolean; waited: number; speed: number } {
+  waiting(m: Mover): { forGull: boolean; waited: number; speed: number; by?: string } {
     const d = this.d(m);
-    return { forGull: d.held === 'gull', waited: d.waited, speed: d.v };
+    return { forGull: d.held === 'gull', waited: d.waited, speed: d.v, by: d.by };
   }
 
   /** A point of a vehicle's lane `x` m ahead of its front (on its way, its next road included), and how much road it has left before its next turn (m). */
@@ -249,11 +263,12 @@ export class RoadTraffic implements MoverDriver {
    * How far a vehicle can go before it must stop (m, from its bumper), and for what: the gull on its feet in the road
    * ahead (looked for along its way), or the vehicle ahead going its way.
    */
-  private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | undefined } {
+  private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | undefined; by?: Mover } {
     const d = this.d(m);
     const p = m.pose;
     let gap = Infinity;
     let why: 'gull' | 'car' | undefined;
+    let by: Mover | undefined;
     const g = ctx.gull;
     // The gull, on its feet, about the road's level (not on a wall, a roof, or this vehicle's own roof).
     if (g && g.onFoot && Math.hypot(g.pos.e - p.e, g.pos.n - p.n) < LOOK_M + d.halfLen + 3 && g.pos.h - 0.3 < p.h + 0.9 && g.pos.h > p.h - 1.5) {
@@ -276,19 +291,50 @@ export class RoadTraffic implements MoverDriver {
       const re = q.e - p.e;
       const rn = q.n - p.n;
       if (Math.abs(re) > 30 || Math.abs(rn) > 30) continue;
-      const ahead = re * fe + rn * fn;
-      if (ahead <= 0) continue;
-      const across = Math.abs(re * fn - rn * fe);
-      if (across > 1.4) continue;
-      if (Math.cos(q.heading - p.heading) < 0.5) continue;
       const od = this.d(o);
-      const x = ahead - d.halfLen - od.halfLen - FOLLOW_GAP_M;
+      const same = Math.cos(q.heading - p.heading);
+      if (same >= 0.5) {
+        const ahead = re * fe + rn * fn;
+        if (ahead <= 0) continue;
+        if (Math.abs(re * fn - rn * fe) > 1.4) continue;
+        const x = ahead - d.halfLen - od.halfLen - FOLLOW_GAP_M;
+        if (x < gap) {
+          gap = x;
+          why = 'car';
+          by = o;
+        }
+        continue;
+      }
+      // Coming the other way in the other lane: passes.
+      if (same < -0.7) continue;
+      // Across the way ahead (at a junction, or turning in from a side road): wait until it has gone by. Two that
+      // each wait for the other (both nosed into the same corner) would wait for ever: the first by its name goes.
+      if (od.by === m.id && m.id < o.id) continue;
+      const x = this.across(d, o, od);
       if (x < gap) {
         gap = x;
         why = 'car';
+        by = o;
       }
     }
-    return { gap, why };
+    return { gap, why, by };
+  }
+
+  /** How far ahead of its front (m) a vehicle can go before its way meets another's body (Infinity: it does not, within CROSS_LOOK_M). */
+  private across(d: Drive, o: Mover, od: Drive): number {
+    const q = o.pose;
+    const ue = Math.sin(q.heading);
+    const un = Math.cos(q.heading);
+    const reach = d.halfWid + od.halfWid + 0.2;
+    for (let x = 0; x <= CROSS_LOOK_M; x += 1) {
+      const c = this.lane(d, d.halfLen + x);
+      // Distance from the lane point to the other's middle line (bow to stern).
+      const re = c.e - q.e;
+      const rn = c.n - q.n;
+      const t = Math.max(-od.halfLen, Math.min(od.halfLen, re * ue + rn * un));
+      if (Math.hypot(re - ue * t, rn - un * t) < reach) return x - CROSS_GAP_M;
+    }
+    return Infinity;
   }
 
   step(dt: number, ctx: MoverContext): void {
@@ -296,7 +342,17 @@ export class RoadTraffic implements MoverDriver {
     for (const m of this.movers) {
       if (!m.active) continue;
       const d = this.d(m);
-      const { gap, why } = this.room(m, ctx);
+      const r = this.room(m, ctx);
+      let { gap, why } = r;
+      let by = r.by?.id;
+      // A junction ahead: claim it, or wait short of it while another has it.
+      const j = this.junction(m, d, gap);
+      if (j && j.gap < gap) {
+        gap = j.gap;
+        why = 'car';
+        by = j.by;
+      }
+      d.by = why === 'car' ? by : undefined;
       // The speed it may have and still stop in the room it has.
       const may = gap === Infinity ? d.cruise : Math.max(0, Math.min(d.cruise, Math.sqrt(2 * BRAKE * Math.max(0, gap))));
       d.v = may < d.v ? Math.max(may, d.v - BRAKE_MAX * dt) : Math.min(may, d.v + ACCEL * dt);
@@ -320,8 +376,37 @@ export class RoadTraffic implements MoverDriver {
     }
   }
 
+  /**
+   * Junctions are taken one at a time (where three roads and more meet): a vehicle claims the one at the end of its
+   * road when it is within stopping distance of it and nothing ahead holds it short; while another has it, it waits
+   * short of it. The claim goes when it is clear on the far side. Undefined: nothing to wait for.
+   */
+  private junction(m: Mover, d: Drive, room: number): { gap: number; by: string } | undefined {
+    if (d.claim !== undefined) {
+      if (d.past > d.halfLen * 2 + CLAIM_CLEAR_M) {
+        if (this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+        d.claim = undefined;
+      } else return undefined;
+    }
+    if (d.next < 0) return undefined;
+    const seg = this.segs[d.seg]!;
+    const node = d.dir > 0 ? seg.b : seg.a;
+    if ((this.byNode.get(node)?.length ?? 0) < 3) return undefined;
+    const left = (d.dir > 0 ? seg.len - d.s : d.s) - d.halfLen;
+    if (left > (d.v * d.v) / (2 * BRAKE) + CLAIM_AHEAD_M) return undefined;
+    const holder = this.claims.get(node);
+    if (holder !== undefined && holder !== m.id) return { gap: left - CROSS_GAP_M - 2, by: holder };
+    // Held short of it by something else: no claim yet (the junction stays free for those who can use it).
+    if (room < left + d.halfLen * 2) return undefined;
+    this.claims.set(node, m.id);
+    d.claim = node;
+    d.past = -left;
+    return undefined;
+  }
+
   /** On along its road; at its end, on to the next (chosen as it entered this one), or round at a dead end. */
   private advance(d: Drive, ds: number): void {
+    if (d.claim !== undefined) d.past += ds;
     d.s += d.dir * ds;
     const seg = this.segs[d.seg]!;
     if (d.s >= 0 && d.s <= seg.len) return;

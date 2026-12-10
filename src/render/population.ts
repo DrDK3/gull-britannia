@@ -320,6 +320,8 @@ export class StreetLife {
   private driven?: (i: number) => { e: number; n: number; h: number; heading: number; pitch: number } | undefined;
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
   readonly roadsClosed: number = 0;
+  /** Gull Britannia: (movers) the roads driven before the cut to the play area. */
+  driveWide: readonly number[] = [];
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -390,6 +392,7 @@ export class StreetLife {
     // PLAY_BOUNDS, 300 m wider), where a gull can meet it: a road that reaches into it is driven to its far end and
     // the vehicle turns round there. Before, three in four of the vehicles were out in the lanes beyond the map.
     const near = (s: Seg) => s.pts.some(([e, n]) => e > -1450 && e < 940 && n > -1120 && n < 1650);
+    this.driveWide = [...this.drive]; // (the whole map's driving, as it was: tests/fabric/parkedClear.test.ts)
     const away = new Set(this.drive.filter((i) => !near(this.segs[i]!)));
     if (away.size) {
       this.drive = this.drive.filter((i) => !away.has(i));

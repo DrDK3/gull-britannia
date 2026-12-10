@@ -45,6 +45,7 @@ import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, t
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, lieOf, listSolids, type Lie, type SceneryList } from '../game/scenery'; // handoff: (solids)
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
+import { RiverMovers } from '../game/riverTraffic'; // (movers)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
@@ -826,10 +827,17 @@ export class GullGame {
 
   /**
    * (movers) Everything that moves and is solid, driven by the game (World.movers) and drawn from it: the street's
-   * moving traffic (src/gull/game/roadTraffic.ts), the same on both presets.
+   * moving traffic (src/gull/game/roadTraffic.ts) and the river's timetabled boats (src/gull/game/riverTraffic.ts),
+   * the same on both presets.
    */
   private addMovers(dart: DartScene): void {
     const world = this.world;
+    const features = this.data?.features;
+    if (world && features) {
+      const river = new RiverMovers({ routes: features.ferries, piers: features.piers, shapes: moverShapes });
+      river.reset(this.startEpoch, this.mission?.skyRate ?? 1, world.waterLevel, world.movers.t);
+      world.movers.add(river);
+    }
     const street = dart.streetLife;
     if (!world || !street) return;
     const road = new RoadTraffic({ plan: street.trafficPlan(), shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
@@ -850,6 +858,8 @@ export class GullGame {
     if (!world) return;
     world.movers.t = 0;
     world.movers.driver<RoadTraffic>('road')?.reset(missionGround(id, m));
+    // The boats on the river by the file's own clock (its sky's rate: File 6's dusk runs fast), as the view's.
+    world.movers.driver<RiverMovers>('river')?.reset(this.startEpoch, m.skyRate ?? 1, world.waterLevel, 0);
   }
 
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */
@@ -1813,7 +1823,7 @@ export class GullGame {
       groundAt: (e, n) => world.cellTop(e, n),
       // handoff: (solids) The camera keeps out of the scenery's solids near the gull too (a car, a hull).
       solidAt: pose ? this.solidsNear([...world.solids, ...world.sceneryNear(pose.e, pose.n, 42)], pose) : undefined,
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, mooredPose: (b) => this.mooredAt.get(`${b.e},${b.n}`) } : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, vessels: this.world?.movers.driver<RiverMovers>('river')?.drawnStates(this.drawAlpha), mooredPose: (b) => this.mooredAt.get(`${b.e},${b.n}`) } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();

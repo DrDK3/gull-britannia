@@ -60,11 +60,19 @@ describe('road traffic', () => {
     }
   });
 
-  it('keeps its distance: no two vehicles going the same way run into each other', () => {
+  it('keeps its distance: no two vehicles run into each other, and none is stuck', () => {
     const { m, road } = freeFlight();
     let worst = Infinity;
-    for (let i = 0; i < 60 * 60; i++) {
+    // And nobody stuck: how long each has stood still, and the longest.
+    const still = new Map<string, number>();
+    let longest = 0;
+    for (let i = 0; i < 180 * 60; i++) {
       m.step(DT, NO_CONTROLS);
+      for (const v of road.about) {
+        const t = road.waiting(v).speed < 0.1 ? (still.get(v.id) ?? 0) + DT : 0;
+        still.set(v.id, t);
+        longest = Math.max(longest, t);
+      }
       if (i % 30) continue;
       const about = road.about;
       for (const a of about) {
@@ -79,6 +87,8 @@ describe('road traffic', () => {
     }
     // Two of the shortest cars nose to tail are about 3 m apart centre to centre.
     expect(worst).toBeGreaterThan(3);
+    // Waiting at a junction for one going by takes seconds, not minutes.
+    expect(longest).toBeLessThan(30);
   });
 
   it('stops short of a gull standing in the road, sounds the horn, and goes on when it has gone', () => {
@@ -88,7 +98,9 @@ describe('road traffic', () => {
     // ... and open road where the gull will stand: dry, and nothing drawn over it (no arch, no tree).
     const open = (v: Parameters<RoadTraffic['laneAhead']>[0]) => {
       const s = road.laneAhead(v, 30);
-      return s.h > m.world.waterLevel + 1.5 && Math.abs(m.world.footAt(s.e, s.n) - s.h) < 0.5;
+      // (and nobody else near it, to come between)
+      const alone = road.about.every((o) => o === v || Math.hypot(o.pose.e - s.e, o.pose.n - s.n) > 50);
+      return alone && s.h > m.world.waterLevel + 1.5 && Math.abs(m.world.footAt(s.e, s.n) - s.h) < 0.5;
     };
     const car = road.about.find((v) => v.kind === 'car' && inTown(v) && road.laneAhead(v, 0).left > 60 && open(v))!;
     expect(car).toBeDefined();
@@ -96,24 +108,26 @@ describe('road traffic', () => {
     m.gull.spawn(v3(spot.e, spot.n, spot.h + RADIUS + 0.02), 0);
     let horns = 0;
     let closest = Infinity;
+    // The longest she stood still for the gull (another may come across her way as well, at the end).
+    let stood = 0;
     for (let i = 0; i < 15 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       horns += m.takeEvents().filter((e) => e.type === 'sfx' && e.name === 'car_horn').length;
       const ahead = (m.gull.pos.e - car.pose.e) * Math.sin(car.pose.heading) + (m.gull.pos.n - car.pose.n) * Math.cos(car.pose.heading);
       closest = Math.min(closest, ahead);
+      const w = road.waiting(car);
+      if (w.forGull && w.speed < 0.05) stood = Math.max(stood, w.waited);
     }
     expect(m.gull.mode).toBe(Mode.Ground);
-    const w = road.waiting(car);
-    expect(w.forGull).toBe(true);
-    expect(w.speed).toBeLessThan(0.05);
-    expect(w.waited).toBeGreaterThan(HORN_AFTER_S);
+    expect(stood).toBeGreaterThan(HORN_AFTER_S);
     expect(horns).toBeGreaterThanOrEqual(1);
     // Stopped short: her front a metre and more from the gull, never touching it.
     const half = (car.data as { halfLen: number }).halfLen;
     expect(closest - half - RADIUS).toBeGreaterThan(GULL_GAP_M * 0.6);
-    // The gull goes; she goes on.
+    // The gull goes; she goes on (once any other has gone by).
+    const at = { e: car.pose.e, n: car.pose.n };
     for (let i = 0; i < 60 && m.gull.mode !== Mode.Air; i++) m.step(DT, { ...NO_CONTROLS, flap: true });
-    for (let i = 0; i < 180; i++) m.step(DT, { ...NO_CONTROLS, flap: i % 20 < 8 });
-    expect(road.waiting(car).speed).toBeGreaterThan(1);
+    for (let i = 0; i < 20 * 60 && Math.hypot(car.pose.e - at.e, car.pose.n - at.n) < 5; i++) m.step(DT, { ...NO_CONTROLS, flap: i % 20 < 8 });
+    expect(Math.hypot(car.pose.e - at.e, car.pose.n - at.n)).toBeGreaterThan(5);
   });
 });

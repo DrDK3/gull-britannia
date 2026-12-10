@@ -4,6 +4,7 @@
  * the river's vessels on their timetables, and the boats on swinging moorings.
  */
 import { ferryStates } from '../../src/app/ferrySchedule';
+import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
 import type { World } from '../../src/gull/game/world';
 import type { StreetLife } from '../../src/render/population';
@@ -59,4 +60,13 @@ export function addRoadTraffic(w: World, closed: readonly { e: number; n: number
   if (closed.length) road.reset(closed);
   w.movers.add(road);
   return road;
+}
+
+/** The river's timetabled vessels, driven by the game, on a world, from a file's clock (ms) at the movers' nought. */
+export function addRiverTraffic(w: World, epoch0: number, rate = 1): RiverMovers {
+  const f = realTownData().features;
+  const river = new RiverMovers({ routes: f.ferries, piers: f.piers, shapes });
+  river.reset(epoch0, rate, w.waterLevel, w.movers.t);
+  w.movers.add(river);
+  return river;
 }
