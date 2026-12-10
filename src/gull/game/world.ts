@@ -206,10 +206,46 @@ class SolidHash<T extends Solid> {
     }
     return out;
   }
+  /**
+   * The solids in the buckets within `reach` (m, in plan) of the segment a→b, each once: what a sight line or a ray
+   * may meet (a coarse list, to be tested against the segment itself).
+   */
+  along(a: { e: number; n: number }, b: { e: number; n: number }, reach: number, out: T[]): T[] {
+    out.length = 0;
+    if (!this.all.length) return out;
+    if (++this.stamp > 1e9) {
+      this.stamp = 1;
+      this.seen.clear();
+    }
+    const z = this.size;
+    const d = Math.hypot(b.e - a.e, b.n - a.n);
+    const n = Math.max(1, Math.ceil(d / (z / 2)));
+    const done: number[] = [];
+    const r = reach + z / 2;
+    for (let k = 0; k <= n; k++) {
+      const e = a.e + ((b.e - a.e) * k) / n;
+      const nn = a.n + ((b.n - a.n) * k) / n;
+      for (let i = Math.floor((e - r) / z); i <= Math.floor((e + r) / z); i++) {
+        for (let j = Math.floor((nn - r) / z); j <= Math.floor((nn + r) / z); j++) {
+          const key = bucketKey(i, j);
+          if (done.includes(key)) continue;
+          done.push(key);
+          const bucket = this.buckets.get(key);
+          if (!bucket) continue;
+          for (const s of bucket) {
+            if (this.seen.get(s) === this.stamp) continue;
+            this.seen.set(s, this.stamp);
+            out.push(s);
+          }
+        }
+      }
+    }
+    return out;
+  }
 }
 
-/** handoff: (solids) The scenery's solids' buckets (m): a car's parts and a boat's slices are a metre or two long. */
-const SCENERY_BUCKET = 4;
+/** handoff: (solids) The scenery's solids' buckets (m): a car's parts and a boat's slices are a metre or two long, and the Boat Float is packed. */
+const SCENERY_BUCKET = 2;
 /** A scenery cyl met as a post (thin: a mast, a staff), not as a drum. */
 const isPost = (s: Solid): s is CylSolid => s.kind === 'cyl' && s.tag === 'post';
 
@@ -425,6 +461,15 @@ export class World {
    */
   sceneryNear(e: number, n: number, reach: number, out: ScenerySolid[] = []): ScenerySolid[] {
     this.scenery.near(e, n, reach, out);
+    let k = 0;
+    for (const s of out) if (!s.off) out[k++] = s;
+    out.length = k;
+    return out;
+  }
+
+  /** The scenery's solids (left out ones aside) that may lie on or near the segment a→b (in plan; a coarse list). */
+  sceneryAlong(a: V3, b: V3, reach: number, out: ScenerySolid[] = []): ScenerySolid[] {
+    this.scenery.along(a, b, reach, out);
     let k = 0;
     for (const s of out) if (!s.off) out[k++] = s;
     out.length = k;
@@ -1028,10 +1073,6 @@ export class World {
   lineOfSight(a: V3, b: V3): boolean {
     const d = dist(a, b);
     const steps = Math.max(2, Math.ceil(d / 0.4));
-    const seen = new Set<Solid>();
-    // The scenery's solids are tested on the line less its last half metre at each end (the eye and the target).
-    const a0 = d > 1.2 ? lerp3(a, b, 0.5 / d) : a;
-    const b0 = d > 1.2 ? lerp3(a, b, 1 - 0.5 / d) : b;
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       // The last half metre at each end is the eye and the target themselves.
@@ -1040,15 +1081,13 @@ export class World {
       if (this.drawnTop(p.e, p.n) > p.h + 0.05) return false;
       // handoff: (footing) A post as thick as a head hides what is behind it; a lamp standard does not.
       if (this.posts.length) for (const s of this.postsNear(p.e, p.n, 0.25)) if (s.sight && segmentHitsSolid(s, a, b)) return false;
-      // handoff: (solids) The scenery's solids that hide what is behind them (a car's body, a hull: `sight` set), each
-      // tested once along the whole line.
-      if (this.scenery.all.length) {
-        for (const s of this.sceneryNear(p.e, p.n, 0.25, this.nearB)) {
-          if (!s.sight || seen.has(s)) continue;
-          seen.add(s);
-          if (segmentHitsSolid(s, a0, b0)) return false;
-        }
-      }
+    }
+    // handoff: (solids) The scenery's solids that hide what is behind them (a car's body, a hull: `sight` set), each
+    // tested once, on the line less its last half metre at each end (the eye and the target).
+    if (this.scenery.all.length && d > 1) {
+      const a0 = lerp3(a, b, 0.5 / d);
+      const b0 = lerp3(a, b, 1 - 0.5 / d);
+      for (const s of this.sceneryAlong(a0, b0, 0.25, this.nearB)) if (s.sight && segmentMeetsSolid(s, a0, b0)) return false;
     }
     for (const s of this.solids) if (s.sight !== false && segmentHitsSolid(s, a, b)) return false;
     return true;
@@ -1062,6 +1101,11 @@ export class World {
   raycast(a: V3, b: V3, ahead = 0): { point: V3; normal: V3; water: boolean; solid?: Solid } | undefined {
     const d = dist(a, b);
     const steps = Math.max(1, Math.ceil(d / 0.2));
+    // handoff: (solids) The scenery's solids the ray meets, found once for the whole ray (then which it meets first).
+    const scenery = this.scenery.all.length ? this.sceneryAlong(a, b, 0.25, this.nearB) : this.nearB;
+    let k = 0;
+    if (this.scenery.all.length) for (const s of scenery) if (segmentMeetsSolid(s, a, b)) scenery[k++] = s;
+    scenery.length = k;
     let prev = a;
     for (let i = 1; i <= steps; i++) {
       const p = lerp3(a, b, i / steps);
@@ -1080,13 +1124,13 @@ export class World {
       // handoff: (solids) The scenery's solids: a drop lands on a car's roof or a deck.
       // Where the line meets one, found to a millimetre or so, and given at its top, as a look that meets a wall of the
       // grid is (a look along a deck meets the side of its next step up, or the bow; the landing assist stands the gull on it).
-      for (const s of this.sceneryNear(p.e, p.n, 0.2, this.nearB)) {
-        if (!segmentHitsSolid(s, prev, p)) continue;
+      for (const s of scenery) {
+        if (!segmentMeetsSolid(s, prev, p)) continue;
         let lo = 0;
         let hi = 1;
         for (let k = 0; k < 8; k++) {
           const mid = (lo + hi) / 2;
-          if (segmentHitsSolid(s, prev, lerp3(prev, p, mid))) hi = mid;
+          if (segmentMeetsSolid(s, prev, lerp3(prev, p, mid))) hi = mid;
           else lo = mid;
         }
         const q = lerp3(prev, p, hi);
@@ -1230,6 +1274,63 @@ function sideDepth(s: BoxSolid, p: V3): number {
 }
 
 /** Does the segment a→b pass through the solid? (Sampled: the segments here are short.) */
+/**
+ * handoff: (solids) Whether the segment a→b meets a solid, exactly (no sampling): the part of the segment within the
+ * solid's heights, clipped to its footprint. segmentHitsSolid's answer, without its sample every 10 cm along the whole
+ * segment (a guard's look across the Boat Float met hundreds of hulls' boxes, a thousand samples each).
+ */
+export function segmentMeetsSolid(s: Solid, a: V3, b: V3): boolean {
+  // Heights: t in [t0, t1].
+  let t0 = 0;
+  let t1 = 1;
+  const dh = b.h - a.h;
+  if (Math.abs(dh) < 1e-12) {
+    if (a.h < s.h0 || a.h > s.h1) return false;
+  } else {
+    const ta = (s.h0 - a.h) / dh;
+    const tb = (s.h1 - a.h) / dh;
+    t0 = Math.max(t0, Math.min(ta, tb));
+    t1 = Math.min(t1, Math.max(ta, tb));
+    if (t0 > t1) return false;
+  }
+  const de = b.e - a.e;
+  const dn = b.n - a.n;
+  if (s.kind === 'cyl') {
+    // |a + t d − c| ≤ r.
+    const fe = a.e - s.e;
+    const fn = a.n - s.n;
+    const A = de * de + dn * dn;
+    const B = 2 * (fe * de + fn * dn);
+    const C = fe * fe + fn * fn - s.r * s.r;
+    if (A < 1e-12) return C <= 0;
+    const disc = B * B - 4 * A * C;
+    if (disc < 0) return false;
+    const q = Math.sqrt(disc);
+    return Math.max(t0, (-B - q) / (2 * A)) <= Math.min(t1, (-B + q) / (2 * A));
+  }
+  // Into the box's own frame (as insideSolid2d), then the slabs |x| ≤ hx, |y| ≤ hy.
+  const c = Math.cos(-s.yaw);
+  const sn = Math.sin(-s.yaw);
+  const ae = a.e - s.e;
+  const an = a.n - s.n;
+  const slabs: [number, number, number][] = [
+    [ae * c - an * sn, de * c - dn * sn, s.hx],
+    [ae * sn + an * c, de * sn + dn * c, s.hy],
+  ];
+  for (const [p, v, h] of slabs) {
+    if (Math.abs(v) < 1e-12) {
+      if (Math.abs(p) > h) return false;
+      continue;
+    }
+    const ta = (-h - p) / v;
+    const tb = (h - p) / v;
+    t0 = Math.max(t0, Math.min(ta, tb));
+    t1 = Math.min(t1, Math.max(ta, tb));
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
 export function segmentHitsSolid(s: Solid, a: V3, b: V3): boolean {
   const d = dist(a, b);
   const steps = Math.max(1, Math.ceil(d / 0.1));

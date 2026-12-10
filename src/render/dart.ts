@@ -209,6 +209,7 @@ export class DartScene {
       ships: this.ships,
     };
   }
+  /** Gull Britannia: (solids) The moored ships and the channel marks, for their solids (heightCapture.ts gatherScenery). */
   private readonly ships: { obj: THREE.Object3D; e: number; n: number; heading: number }[] = [];
   /** handoff: (footing) The street's plan, read by the collision bake for its posts (src/gull/view/heightCapture.ts gatherPosts). */
   get streetLife(): StreetLife | undefined {
@@ -1463,6 +1464,7 @@ export class DartScene {
       g.position.set(mk.e, 0, -mk.n);
       g.name = 'mark';
       this.floating.add(g);
+      this.ships.push({ obj: g, e: mk.e, n: mk.n, heading: 0 }); // Gull Britannia: (solids) a channel mark is met as drawn
       if (mk.light) {
         const glow = colour === 'green' ? 0x33ff66 : colour === 'red' ? 0xff3333 : 0xffffff;
         const light = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: glow, emissiveIntensity: 0 }));

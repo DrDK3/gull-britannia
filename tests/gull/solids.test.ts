@@ -115,6 +115,21 @@ describe('parked cars', () => {
     expect(Math.min(...tops)).toBeLessThan(0.9);
   });
 
+  it('as the bake has them, are the ones the plans park (the game reads them from what it draws)', () => {
+    const baked = realScenery();
+    if (!baked.length) return;
+    const key = (t: SceneryThing) => `${t.at[0]},${t.at[1]}`;
+    for (const kind of ['cars', 'moorings', 'arms']) {
+      const a = baked.find((l) => l.kind === kind)!.things.map(key);
+      const b = new Set(listOf(kind).things.map(key));
+      const only = a.filter((k) => !b.has(k));
+      console.log(`${kind}: ${a.length} baked, ${b.size} planned here${only.length ? `; only in the game: ${only.join(' ')}` : ''}`);
+      // Every planned one is baked; the game parks two more on the North Embankment than the tests' street does.
+      expect([...b].every((k) => a.includes(k)), kind).toBe(true);
+      expect(only.length, kind).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('stop a gull flown at one from each side at cruise: round it or off it, never through it', () => {
     const car = CAR();
     const p0 = poseOf(car);
@@ -362,12 +377,14 @@ describe('what each file needs is not shut in', () => {
 
   it('a file that draws a vessel itself leaves out her solids (World.hideScenery)', () => {
     const w = town();
-    w.addScenery([{ kind: 'box', e: 22, n: 1236, yaw: 0, hx: 3, hy: 20, h0: 0, h1: 4, group: 'PS Duke of Devonshire', tag: 'vessel' }]);
-    expect(w.sceneryNear(22, 1236, 0).length).toBe(1);
+    // (A stand-in for her solids, as the bake has them: the baked ones are there too once the lead has baked.)
+    w.addScenery([{ kind: 'box', e: 22, n: 1236, yaw: 0, hx: 3, hy: 20, h0: 0, h1: 4, group: 'PS Duke of Devonshire', tag: 'stand-in' }]);
+    const hers = () => w.sceneryNear(22, 1236, 0).filter((s) => s.group === 'PS Duke of Devonshire');
+    expect(hers().some((s) => s.tag === 'stand-in')).toBe(true);
     createMission('m5', w);
-    expect(w.sceneryNear(22, 1236, 0).length).toBe(0);
+    expect(hers().length).toBe(0);
     createMission('m1', w);
-    expect(w.sceneryNear(22, 1236, 0).length).toBe(1);
+    expect(hers().some((s) => s.tag === 'stand-in')).toBe(true);
   });
 });
 
