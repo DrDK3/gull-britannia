@@ -267,11 +267,11 @@ pieces.x = [
 // v. Checks by state of what the stills could not settle, with the game running on its own frames (messages run on
 // the frame clock): the kite lesson in free flight, File 1's orders after the landing, the end sheets' photograph.
 // A counter of animation frames is printed with each reading.
-const frames = "window.__f = 0; (function tick() { window.__f++; requestAnimationFrame(tick); })(); 1";
+const frameCounter = "window.__f = 0; (function tick() { window.__f++; requestAnimationFrame(tick); })(); 1";
 const read = (label) => ({ eval: `({ ${label}: S.hud(), frames: window.__f })` });
 pieces.v = [
   { eval: helper },
-  { eval: frames },
+  { eval: frameCounter },
   { eval: "S.open('free', 'breeze'); S.air(-250, 360, 22, -330, 410)" },
   read('kite0'),
   { wait: 30000 },

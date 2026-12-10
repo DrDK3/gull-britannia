@@ -65,6 +65,7 @@ import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britan
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
+import { QUAY_TAR_M } from './ground67/mask';
 import { WHARF_RAILS } from './ground67/areas';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
@@ -362,6 +363,31 @@ export class DartScene {
     const pixels = this.drapePx ?? (input.drape ? drapePixels(input.drape) : undefined); // Gull Britannia: read once
     if (pixels) {
       const roads = this.roadNet;
+      // Gull Britannia: (the lead) the level ground behind a quay wall is paved (ground67's rule: tar to QUAY_TAR_M
+      // from the face): the tree plan invents no garden shrub on it.
+      const walls = (input.quays ?? []).map((q) => {
+        let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+        for (const [e, n] of q.line) {
+          e0 = Math.min(e0, e);
+          e1 = Math.max(e1, e);
+          n0 = Math.min(n0, n);
+          n1 = Math.max(n1, n);
+        }
+        return { q, e0: e0 - QUAY_TAR_M, e1: e1 + QUAY_TAR_M, n0: n0 - QUAY_TAR_M, n1: n1 + QUAY_TAR_M };
+      });
+      const onQuay = (e: number, n: number): boolean => {
+        for (const w of walls) {
+          if (e < w.e0 || e > w.e1 || n < w.n0 || n > w.n1) continue;
+          const l = w.q.line;
+          for (let i = 0; i + 1 < l.length; i++) {
+            const [ae, an] = l[i]!, [be, bn] = l[i + 1]!;
+            const de = be - ae, dn = bn - an;
+            const t = Math.min(1, Math.max(0, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+            if (Math.hypot(e - ae - de * t, n - an - dn * t) < QUAY_TAR_M) return this.groundAt(e, n) <= w.q.top + 1;
+          }
+        }
+        return false;
+      };
       this.woodland = new Woodland({
         pixels,
         drape: input.manifest.drape,
@@ -371,6 +397,7 @@ export class DartScene {
         onRoad: roads
           ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
+        onQuay: input.era === '1967' ? onQuay : undefined,
         towns: TOWNS,
         bare: this.coastBare,
         blocks: input.detail !== 'low', // Gull Britannia (agent budget): blocks only with the cascades (src/render/trees.ts)

@@ -2,10 +2,10 @@
  * File 2's dressing for the occasion (agent parade2; fresh-eyes review R-10, "looks like a rehearsal"): the route as the
  * garrison's Department of Morale would have it.
  *
- *  - Red banners on masts along both sides of the road, each with a gold star and a gold bar (no lettering: nothing to
- *    misspell, and the stand's own banners say enough);
+ *  - Red banners on masts along both sides of the road, each with the garrison's badge under a small gold star and a
+ *    teal band at its foot (no lettering: nothing to misspell, and the stand's own banners say enough);
  *  - strings of bunting across the road, red, gold and white;
- *  - two tall flagstaffs by the stand: the garrison's red flag with its star, and the borough's, quartered blue and white
+ *  - two tall flagstaffs by the stand: the garrison's red flag with its ensign in the hoist, and the borough's, quartered blue and white
  *    (no arms: an invented flag, not Dartmouth's, and not any country's);
  *  - the rope on posts the town stands behind (src/render/period/crowd.ts OCCASION_M2), a runner of carpet on the deck,
  *    a gold fringe on the stand's skirt, a rug and three chairs for the borough's worthies.
@@ -25,6 +25,9 @@ import { Mesher } from './props';
 const RED = 0xb3261e;
 const GOLD = 0xd9a92e;
 const WHITE = 0xf2efe6;
+// Gull Britannia: (the lead) the garrison's teal and its badge's brass (src/render/occupationEnsigns.ts ENSIGN_INK).
+const TEAL = 0x1f8f8a;
+const BADGE = 0xd8b44a;
 const BLUE = 0x24407a;
 const MAST = 0xe8e4d8;
 const IRON = 0x2b2a28;
@@ -100,7 +103,7 @@ export class ParadeDressing {
       }
     };
     /** A five-pointed star, point up, `r` m across its points, centred at (cu, cv), on both faces. */
-    const star = (p: number, cu: number, cv: number, r: number) => {
+    const star = (p: number, cu: number, cv: number, r: number, c = GOLD, lift = 0.008) => {
       const P = this.patches[p]!;
       const ru = r / P.w, rv = r / P.h;
       const pt = (k: number) => {
@@ -108,11 +111,24 @@ export class ParadeDressing {
         const ang = (k * Math.PI) / 5;
         return [cu + Math.sin(ang) * ru * rr, cv - Math.cos(ang) * rv * rr] as const;
       };
-      for (const o of [0.008, -0.008])
+      for (const o of [lift, -lift])
         for (let k = 0; k < 10; k++) {
           const [a, b] = pt(k);
-          const [c, d] = pt(k + 1);
-          tri(p, GOLD, o, cu, cv, a, b, c, d);
+          const [e, d] = pt(k + 1);
+          tri(p, c, o, cu, cv, a, b, e, d);
+        }
+    };
+    /**
+     * Gull Britannia: (the lead) the garrison's badge, a brass lozenge with a teal pip, `r` m from its centre to its
+     * upper point, on both faces (the same badge as on the ensigns and the Kommandatura's boards).
+     */
+    const lozenge = (p: number, cu: number, cv: number, r: number) => {
+      const P = this.patches[p]!;
+      const ru = (r * 0.72) / P.w, rv = r / P.h;
+      for (const [c, k, lift] of [[BADGE, 1, 0.008], [TEAL, 0.3, 0.012]] as const)
+        for (const o of [lift, -lift]) {
+          tri(p, c, o, cu, cv - rv * k, cu + ru * k, cv, cu, cv + rv * k);
+          tri(p, c, o, cu, cv - rv * k, cu, cv + rv * k, cu - ru * k, cv);
         }
     };
     const patch = (kind: Patch['kind'], o: THREE.Vector3, along: THREE.Vector3, w: number, h: number, phase: number) => {
@@ -133,9 +149,14 @@ export class ParadeDressing {
       m.rod(MAST, 0.03, [x, y + ARM_H, z], [tip, y + ARM_H, z], 5);
       const p = patch('banner', new THREE.Vector3(Math.min(x, tip) + (ARM - BANNER_W) / 2, y + ARM_H - 0.04, z), new THREE.Vector3(1, 0, 0), BANNER_W, BANNER_H, i * 1.37);
       rect(p, RED, 0, 0, 1, 1, 3, 9);
-      rect(p, GOLD, 0, 0.8, 1, 0.86, 3, 1, 0.006);
-      rect(p, GOLD, 0, 0.965, 1, 1, 3, 1, 0.006);
-      star(p, 0.5, 0.3, 0.62);
+      // Gull Britannia: (the lead) a red cloth with one gold star read at a glance as a real state's flag (review
+      // T-12). The banner now carries the garrison's own marks, as its ensigns do: its badge under a small star, and
+      // a broad teal band at the foot between gold bars. No state's flag looks like that at any range.
+      rect(p, GOLD, 0, 0.7, 1, 0.73, 3, 1, 0.006);
+      rect(p, TEAL, 0, 0.73, 1, 0.93, 3, 2, 0.006);
+      rect(p, GOLD, 0, 0.93, 1, 1, 3, 1, 0.006);
+      star(p, 0.5, 0.11, 0.3);
+      lozenge(p, 0.5, 0.41, 0.42);
     });
 
     // ------------------------------------------------------------ bunting across the road, between masts that face
@@ -166,7 +187,12 @@ export class ParadeDressing {
       const p = patch('flag', new THREE.Vector3(s.e, y + STAFF_H - 0.15, -s.n), new THREE.Vector3(1, 0, 0), FLAG_L, FLAG_H, 2.1 + i * 2.9);
       if (s.flag === 'garrison') {
         rect(p, RED, 0, 0, 1, 1, 10, 5);
-        star(p, 0.2, 0.3, 0.55);
+        // Gull Britannia: (the lead) the harbour ensign's cut (occupationEnsigns.ts): the garrison's white ensign in
+        // the upper hoist, teal along its foot, its red star and its badge. It was a red flag with one gold star.
+        rect(p, WHITE, 0, 0, 0.5, 0.5, 5, 3, 0.004);
+        rect(p, TEAL, 0, 0.38, 0.5, 0.5, 5, 1, 0.006);
+        star(p, 0.15, 0.19, 0.42, RED, 0.008);
+        lozenge(p, 0.35, 0.19, 0.24);
       } else {
         // Blue and white, not blue and gold (lead): beside a red flag with a star, blue and gold reads as a real
         // country's colours, and this file has no quarrel with any country.
