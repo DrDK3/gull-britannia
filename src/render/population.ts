@@ -386,6 +386,15 @@ export class StreetLife {
         for (const [k, list] of this.byNode) this.byNode.set(k, list.filter((i) => !tight.has(i)));
       }
     }
+    // Gull Britannia: (movers) the moving traffic keeps to the roads in and about the play area (src/gull/app/game.ts
+    // PLAY_BOUNDS, 300 m wider), where a gull can meet it: a road that reaches into it is driven to its far end and
+    // the vehicle turns round there. Before, three in four of the vehicles were out in the lanes beyond the map.
+    const near = (s: Seg) => s.pts.some(([e, n]) => e > -1450 && e < 940 && n > -1120 && n < 1650);
+    const away = new Set(this.drive.filter((i) => !near(this.segs[i]!)));
+    if (away.size) {
+      this.drive = this.drive.filter((i) => !away.has(i));
+      for (const [k, list] of this.byNode) this.byNode.set(k, list.filter((i) => !away.has(i)));
+    }
     // Walking routes that enter a keep-out are walked only up to it (the walkers turn round there).
     if (o.keepOut) {
       const keepOut = o.keepOut;

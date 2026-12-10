@@ -85,7 +85,12 @@ describe('road traffic', () => {
     const { m, road } = freeFlight();
     // A car with a long straight road ahead of her.
     const inTown = (v: { pose: { e: number; n: number } }) => Math.abs(v.pose.e + 300) < 450 && Math.abs(v.pose.n - 300) < 600;
-    const car = road.about.find((v) => v.kind === 'car' && inTown(v) && road.laneAhead(v, 0).left > 60)!;
+    // ... and open road where the gull will stand: dry, and nothing drawn over it (no arch, no tree).
+    const open = (v: Parameters<RoadTraffic['laneAhead']>[0]) => {
+      const s = road.laneAhead(v, 30);
+      return s.h > m.world.waterLevel + 1.5 && Math.abs(m.world.footAt(s.e, s.n) - s.h) < 0.5;
+    };
+    const car = road.about.find((v) => v.kind === 'car' && inTown(v) && road.laneAhead(v, 0).left > 60 && open(v))!;
     expect(car).toBeDefined();
     const spot = road.laneAhead(car, 30);
     m.gull.spawn(v3(spot.e, spot.n, spot.h + RADIUS + 0.02), 0);
