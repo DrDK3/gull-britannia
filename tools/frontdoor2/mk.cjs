@@ -124,6 +124,13 @@ out.faults = [
   { eval: "S.stationAir('pontoon', 60, 16, 5)", wait: W, shot: 'f05_x08_pontoon' },
 ];
 
+// The title at this size, and the longest place name in places.ts on its plate (run at 960×540 and 1920×1080).
+out.place = [
+  { eval: helper, wait: 4000, shot: 'p01_title' },
+  { eval: "S.open('free', 'breeze'); S.air(-361, 462, 4, -361, 480)", wait: W, shot: 'p02_place_newcomen' },
+  { eval: "(() => document.querySelector('.gb-place')?.textContent)()" },
+];
+
 fs.mkdirSync(__dirname, { recursive: true });
 for (const [k, v] of Object.entries(out)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log('wrote', Object.keys(out).join(', '));
