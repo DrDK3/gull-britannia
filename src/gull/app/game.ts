@@ -419,7 +419,7 @@ export class GullGame {
   /** Until when (the mission's clock) the quiet HUD shows the whole bill of orders; and when the wind last mattered. */
   private billUntil = -1;
   /** The Ready gate's view is kept into the first second (GateView.hold): from where the look was when it began. */
-  private gateHeld: { yaw: number; pitch: number } | undefined;
+  private gateHeld: { yaw: number; pitch: number; e: number; n: number } | undefined;
   private windWorthAt = -1e9;
   /** How far the title's view is turned off the harbour (0 … 1 of TITLE_SHIFT), so the town stands clear of the card. */
   private titleShift = 0;
@@ -1036,7 +1036,7 @@ export class GullGame {
     this.publish({ gate: 'flying', paused: false, captureRefused: 0 });
     if (!this.started) {
       this.started = true;
-      this.gateHeld = m.gateView?.hold ? { yaw: m.gull.yaw, pitch: m.gull.pitch } : undefined;
+      this.gateHeld = m.gateView?.hold ? { yaw: m.gull.yaw, pitch: m.gull.pitch, e: m.gull.pos.e, n: m.gull.pos.n } : undefined;
       m.start();
       // The coach looks at once, so that the first prompt is up with the first picture.
       this.coach?.step(0);
@@ -1482,8 +1482,7 @@ export class GullGame {
     const wasAir = g.isAirborne();
     m.step(dt, assistControls(m, this.controls(), assists), this.input.isHeld('poop'));
     // The gate's view goes when the gull leaves its perch, or the player looks about or scouts.
-    const held = this.gateHeld;
-    if (held && (g.isAirborne() || g.scouting || Math.abs(g.yaw - held.yaw) > 0.03 || Math.abs(g.pitch - held.pitch) > 0.03)) this.gateHeld = undefined;
+    this.releaseGate(g);
     // A brake switched on (toggle) is switched off by the landing it was for.
     if (wasAir && !g.isAirborne()) this.input.unlatch('back');
     this.coach?.step(dt);
@@ -1629,7 +1628,7 @@ export class GullGame {
       wide: this.mission!.allies.some((a) => a.state === AllyState.Follow),
       // The first Ready gate of a file, before anything has run: its own view of the gull and the town, if it has one.
       // With `hold`, it stays into the first second, until the gull is off or the player looks about.
-      gate: this.mission!.gateView && ((!this.started && this.st.gate === 'ready') || this.gateHeld) ? this.mission!.gateView : undefined,
+      gate: this.mission!.gateView && ((!this.started && this.st.gate === 'ready') || this.releaseGate(g)) ? this.mission!.gateView : undefined,
       // The times it has turned to what a perch is for: the view follows (gullScene.ts).
       faced: g.faced,
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
@@ -1956,6 +1955,17 @@ export class GullGame {
       const other = guard ? undefined : (m.npcs.find((x) => x.id === id) ?? m.marchers.find((x) => x.id === id));
       place(id, guard ? mv?.headOf(guard, alpha, 2.3) : other ? mv?.headOf(other, alpha, 2.1) : undefined);
     }
+  }
+
+  /**
+   * The gate's held view goes when the gull leaves its perch or is moved (a script, a respawn), or the player looks
+   * about or scouts. Whether it is still held.
+   */
+  private releaseGate(g: Mission['gull']): boolean {
+    const held = this.gateHeld;
+    if (!held) return false;
+    if (g.isAirborne() || g.scouting || Math.abs(g.yaw - held.yaw) > 0.03 || Math.abs(g.pitch - held.pitch) > 0.03 || Math.hypot(g.pos.e - held.e, g.pos.n - held.n) > 0.5) this.gateHeld = undefined;
+    return !!this.gateHeld;
   }
 
   /** Where the gull is drawn on screen (CSS pixels), a little larger than it: labels and the pin keep off it. */
