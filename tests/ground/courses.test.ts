@@ -75,12 +75,14 @@ describe('the courses on a stand-in harbour', () => {
 
 describe('the courses in the real towns', () => {
   const t = realTownData();
+  const rails = (t.features.railway?.lines ?? []).filter((l) => !l.tunnel).map((l) => l.line);
   const field = courseFieldFromData({
     buildings: t.features.buildings.map((b) => b.r),
     quays: t.quays.map((q) => ({ line: q.line.map((p) => [p[0], p[1]] as [number, number]), top: q.top })),
     roads: t.roads.roads
       .filter((r) => r.c !== 'f' && r.c !== 'w' && r.c !== 'x' && r.l.length >= 2)
       .map((r) => ({ l: r.l.map((p) => [p[0], p[1]] as [number, number]), half: roadWidth(r.c, r.n, r.l[0]![0], r.l[0]![1]) / 2 + (ROAD_STYLE.pavement[r.c] ?? 0) })),
+    rails,
   });
   it('run along every long straight stretch of quay wall, a metre behind its face', () => {
     let checked = 0;
@@ -106,6 +108,29 @@ describe('the courses in the real towns', () => {
     expect(checked).toBeGreaterThan(20);
     // A few short walls meet a house's corner or another wall within a few metres; nearly all run true.
     expect(bad.length / checked).toBeLessThan(0.1);
+  });
+  it("lie along the rails in Kingswear's yard, six metres out from them (the ghost sidings lay crosswise)", () => {
+    let checked = 0;
+    let off = 0;
+    for (const line of rails) {
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1]!, line[i]!];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (L < 8) continue;
+        const along = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        for (const side of [-6, 6]) {
+          const e = (a[0] + b[0]) / 2 - ((b[1] - a[1]) / L) * side;
+          const n = (a[1] + b[1]) / 2 + ((b[0] - a[0]) / L) * side;
+          if (e < 150 || e > 300 || n < 180 || n > 300) continue;
+          const c = courseAt(field, GROUND_GRID, e, n);
+          if (c === undefined) continue;
+          checked++;
+          if (between(c, along) > 0.2) off++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+    expect(off / checked).toBeLessThan(0.15);
   });
   it('lie in one frame along Foss Street: two panels at most, where a dozen directions met', () => {
     const frames = new Set<number>();
