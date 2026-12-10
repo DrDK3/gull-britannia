@@ -1,9 +1,11 @@
 // End-to-end: the HUD's layout, at 1024×768, 1280×720 and 1920×1080.
 //
-//  g. In the busiest state that can be staged (a radio line of full length, three toasts, an alert, a prompt, a change
+//  g. In the busiest state that can be staged, on the full HUD (a radio line of full length, the newest of three toasts, an alert, a prompt, a change
 //     of orders, the orders card, the gull's status, the stealth readouts, a tagged guard's label, the pointer to an
 //     objective out of view, and one of the file's photographs with its caption and line) no two HUD boxes intersect and every one is wholly on screen. Text is on a solid plate and
 //     at least 16 px on a 1080-line screen.
+//  h. The same moment on the quiet HUD, which is the climax (the clock under a minute, the garrison searching): only
+//     the clock and the alert, Mother, the banner, what can be done now and the noticers are up (review 3, T-2).
 //  i. At the Ready gate the card does not cover the gull (backlog F-1), and on the nest the readout gives a height
 //     that makes sense on a roof (F-2).
 //
@@ -161,6 +163,8 @@ function measure() {
     check(`i. ${at}: the HUD names where the gull is, and the town`, /Dartmouth/.test(place) && !/[{}]/.test(place), place);
 
     // ---------------------------------------------------------------- g. the busiest state
+    // The full HUD: the quiet one puts most of this away at such a moment (h, below).
+    await page.evaluate(() => window.__gull.game.updateSettings({ fullHud: true }));
     await page.evaluate(stage);
     const placed = await waitFor(page, () => getComputedStyle(document.querySelector('[data-label="borovsky"]') ?? document.body).visibility === 'visible' && !!document.querySelector('[data-label="borovsky"]') && document.querySelectorAll('[data-hud="noticer"]').length === 2, null, 180000);
     await drawn(page, 2);
@@ -172,7 +176,7 @@ function measure() {
     const missing = want.filter((n) => !names.includes(n));
     const toasts = names.filter((n) => n === 'toast').length;
     const noticers = names.filter((n) => n === 'noticer').length;
-    check(`g. ${at}: the busiest state is on screen`, placed && missing.length === 0 && toasts === 3 && noticers === 2, `${names.join(' ')}${missing.length ? ` — missing ${missing.join(' ')}` : ''}`);
+    check(`g. ${at}: the busiest state is on screen`, placed && missing.length === 0 && toasts === 1 && noticers === 2, `${names.join(' ')}${missing.length ? ` — missing ${missing.join(' ')}` : ''}`);
     const seen = await page.evaluate(() => ({
       watch: document.querySelector('[data-hud="watch"]')?.textContent ?? '',
       urgent: !!document.querySelector('.gb-clock.gb-urgent'),
@@ -198,6 +202,15 @@ function measure() {
     check(`g. ${at}: HUD text is at least ${floor} px`, small.length === 0, small.length ? small.map((b) => `${b.name} ${b.smallest}px`).join('; ') : `smallest ${Math.min(...m.boxes.filter((b) => b.smallest !== null).map((b) => b.smallest)).toFixed(1)} px`);
     const thin = m.boxes.filter((b) => b.plate !== null && b.plate < 0.85);
     check(`g. ${at}: HUD text sits on a solid plate`, thin.length === 0, thin.map((b) => `${b.name} ${b.plate}`).join('; '));
+
+    // ---------------------------------------------------------------- h. the same moment on the quiet HUD: the climax
+    await page.evaluate(() => window.__gull.game.updateSettings({ fullHud: false }));
+    await waitFor(page, () => !document.querySelector('[data-hud="orders"]'), null, 60000);
+    await drawn(page, 2);
+    const q = await page.evaluate(measure);
+    const qNames = q.boxes.map((b) => b.name).filter((n) => n !== 'noticer' && !n.startsWith('label:'));
+    const away = qNames.filter((n) => ['status', 'wind', 'orders', 'toast', 'print', 'print-line'].includes(n));
+    check(`h. ${at}: at the climax the quiet HUD shows the clock, the alert and Mother, and at most five plates`, away.length === 0 && qNames.includes('watch') && qNames.includes('radio') && qNames.length <= 5, qNames.join(' '));
 
     await page.evaluate(() => {
       const g = window.__gull.game;

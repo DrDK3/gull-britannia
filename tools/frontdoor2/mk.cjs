@@ -55,7 +55,60 @@ out.streets = [
   { eval: 'S.cam()' },
 ];
 
-// The HUD at the review's moments (T-2), with the plates counted.
+// The HUD at the review's moments (T-2), with the plates counted: File 1's lesson landing (t08) by the keys, as the
+// review played it; cruising with the quiet HUD (t48); the busiest moment the layout suite stages (t49); File 1's end,
+// its photograph (T-15); File 6 at 22.30 and 22.45 (o02, o03).
+const until = (s, max) => `S.until(${T(s)}, ${max})`;
+const go = (wait) => ({ eval: 'S.g.frozen = false; S.hud()', wait });
+const layout = fs.readFileSync(path.join(__dirname, '..', '..', 'tests', 'e2e', 'layout.e2e.cjs'), 'utf8');
+const stageSrc = layout.slice(layout.indexOf('function stage()'), layout.indexOf('return true;\n}', layout.indexOf('function stage()')) + 'return true;\n}'.length);
+out.hud = [
+  { eval: helper },
+  { eval: gateOf('m1') },
+  { eval: ready, wait: 6000 },
+  { eval: press('Keyboard only'), wait: 6000 },
+  { down: 'Space' },
+  { eval: until("g.coach.lessonId() === 'steer'", 6) },
+  { eval: 'S.run(60); 1' },
+  { up: 'Space' },
+  { eval: 'S.g.frozen = true; 1', down: 'ArrowLeft' },
+  { eval: 'S.run(50); 1', up: 'ArrowLeft' },
+  { down: 'ArrowRight' },
+  { eval: 'S.run(50); 1', up: 'ArrowRight' },
+  { eval: until("g.coach.lessonId() !== 'steer'", 8) },
+  { eval: until('Math.hypot(m.gull.pos.e - m.stationPerch.pos.e, m.gull.pos.n - m.stationPerch.pos.n) < 40', 25) },
+  { eval: 'S.g.frozen = true; 1', down: 'KeyR' },
+  { eval: until('!m.inLessons() || m.gull.mode === 0', 12) },
+  { eval: 'S.run(60); 1', up: 'KeyR' },
+  { ...go(W), shot: 'h01_t08_landed' },
+  { eval: 'S.plates()' },
+  { eval: "S.open('m1'); S.run(900); S.air(-262, 260, 14, -300, 72)", wait: 20000, shot: 'h02_t48_cruising' },
+  { eval: 'S.plates()' },
+  { eval: gateOf('m1') },
+  { eval: ready, wait: 4000 },
+  { eval: "(() => { S.g.begin('keys'); return 1; })()", wait: 3000 },
+  { eval: `(${stageSrc})()`, wait: 8000, shot: 'h03_t49_busiest' },
+  { eval: 'S.plates()' },
+  { eval: "S.open('m1'); S.g.frozen = false; S.air(-262, 330, 14, -270, 370); 1", wait: 4000 },
+  { eval: '(() => { const m = S.g.mission; S.g.frozen = true; m.delivered = true; m.lunchDone = true; const t0 = performance.now(); for (let i = 0; i < 900 && S.g.state.screen !== "results"; i++) S.g.step(1/60); S.g.frozen = false; return { screen: S.g.state.screen, ms: Math.round(performance.now() - t0), prints: (S.g.state.prints || []).map((p) => ({ id: p.id, url: !!p.url, developing: !!p.developing })) }; })()', wait: 3000, shot: 'h04_t14_intercept' },
+  { eval: press('On to the debrief'), wait: 4000, shot: 'h05_t15_debrief' },
+  { eval: "S.open('m6'); S.until('m.elapsed >= 375', 400); S.at(-200, 200, 30, -300, 330)", wait: W, shot: 'h06_o02_m6_2230' },
+  { eval: 'S.plates()' },
+  { eval: "S.until('S.g.mission.elapsed >= 598', 300); ({ screen: S.g.state.screen, el: S.g.mission && S.g.mission.elapsed })" },
+  { eval: "S.g.state.screen === 'play' ? S.at(-200, 200, 30, -100, 120) : S.hud()", wait: W, shot: 'h07_o03_m6_2245' },
+  { eval: 'S.plates()' },
+];
+
+// The small faults: the title at this size, the place line at the Boat Float, the pin on the Duke's deck, the rings.
+out.faults = [
+  { eval: helper, wait: 4000, shot: 'f01_title' },
+  { eval: "S.open('free', 'breeze'); S.station('boat-float', 270)", wait: W, shot: 'f02_place_boat_float' },
+  { eval: "S.station('duke', 90)", wait: W, shot: 'f03_duke_deck_pin' },
+  { eval: 'S.plates()' },
+  { eval: 'S.swim(-290, 395, -320, 394)', wait: W, shot: 'f04_t45_swimming' },
+  { eval: "S.stationAir('pontoon', 60, 16, 5)", wait: W, shot: 'f05_x08_pontoon' },
+];
+
 fs.mkdirSync(__dirname, { recursive: true });
 for (const [k, v] of Object.entries(out)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log('wrote', Object.keys(out).join(', '));

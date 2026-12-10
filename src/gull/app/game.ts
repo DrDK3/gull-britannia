@@ -78,6 +78,12 @@ const BILL_CHANGE_S = 4;
 const CLIMAX_S = 60;
 /** For how long (operation seconds in the picture) the drop ring is labelled in each file. */
 const DROP_HINT_S = 8;
+/**
+ * …and again, for a few seconds, when it comes back after this long out of the picture (operation seconds): the pale
+ * ring on the pontoon or a roof below the gull, met again ten minutes in, said nothing (review 3, x08).
+ */
+const DROP_HINT_AGAIN_S = 90;
+const DROP_HINT_AGAIN = 3;
 const WIND_HOLD_S = 3;
 
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
@@ -392,6 +398,8 @@ export class GullGame {
    */
   private dropHintShown = 0;
   private dropHintLast = -1;
+  /** When the drop ring was last in the picture (operation seconds). */
+  private dropRingSeen = -1e9;
   private dropHint = false;
   private readonly dynRes = new DynamicResolution();
   private fpsAcc = { n: 0, t: 0, fps: 0 };
@@ -860,6 +868,7 @@ export class GullGame {
     this.gateHeld = undefined;
     this.dropHintShown = 0;
     this.dropHintLast = -1;
+    this.dropRingSeen = -1e9;
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
@@ -1701,6 +1710,8 @@ export class GullGame {
           // The ring says what it is for the first few seconds it is in the picture in a file (review 1210: pale rings,
           // unexplained). Only while the ring itself is in the picture and clear of the radio's plate at the foot of
           // it: a label at the screen's edge, or beside a ring that is under a plate, names nothing.
+          if (m.elapsed - this.dropRingSeen > DROP_HINT_AGAIN_S) this.dropHintShown = Math.min(this.dropHintShown, DROP_HINT_S - DROP_HINT_AGAIN);
+          this.dropRingSeen = m.elapsed;
           const s = pred.onTarget || this.dropHintShown >= DROP_HINT_S ? undefined : v.screenOf(pred.point.e, pred.point.n, pred.point.h);
           if (s && !s.behind && Math.abs(s.x) < 0.9 && s.y < 0.9 && s.y > -0.62) {
             if (this.dropHintLast >= 0) this.dropHintShown += Math.max(0, Math.min(0.25, m.elapsed - this.dropHintLast));
