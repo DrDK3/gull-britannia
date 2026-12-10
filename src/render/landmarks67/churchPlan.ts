@@ -95,6 +95,7 @@ const FOSS: ChurchOpts = {
 export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   {
     id: 'st-clements-townstal',
+    stone: true,
     at: [-1227.5, 480.8],
     walls: CLEMENT.walls,
     roof: SLATE,
@@ -116,6 +117,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'st-john-baptist',
+    stone: true,
     at: [-369.3, 113.0],
     walls: JOHN.walls,
     roof: SLATE,
@@ -127,6 +129,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'st-barnabas',
+    stone: true,
     at: [-362.3, 45.4],
     walls: BARNABAS.walls,
     roof: SLATE,
@@ -144,6 +147,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'flavel-chapel',
+    stone: true,
     at: [-382.9, 453.9],
     walls: FLAVEL.walls,
     roof: SLATE,
@@ -156,6 +160,7 @@ export const CHURCH_LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'foss-street-chapel',
+    stone: true,
     at: [-447.5, 469.5],
     walls: FOSS.walls,
     roof: SLATE,

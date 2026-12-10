@@ -62,6 +62,8 @@ export interface Look {
   parapet?: 'battlements' | 'corbelled-battlements' | 'cornice-balustrade';
   /** Gull Britannia (agent landmarks2): a coping in this colour on the battlements (battlements()). */
   parapetCoping?: number;
+  /** Gull Britannia (churches): stone to the eaves, with no painted board along them (FLAG.noBoard). */
+  stone?: boolean;
 }
 
 export interface LandmarkSpec extends Look {
@@ -137,6 +139,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'st-saviours',
+    stone: true, // Gull Britannia: (churches)
     at: [-396, 346],
     walls: 0x7d776d,
     roof: SLATE,
@@ -199,6 +202,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   {
     id: 'st-petrox',
+    stone: true, // Gull Britannia: (churches)
     at: [509, -648],
     // Limewashed walls under slate, as the owner's aerial photograph shows (the tower in grey stone).
     walls: 0xd6d2c8,
@@ -450,6 +454,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Gull Britannia (kingswear): St Thomas of Canterbury, Kingswear, as itself where the data had a flat-topped block
     // 10 m high (docs/1967/kingswear.md §3).
     id: 'st-thomas-kingswear',
+    stone: true, // Gull Britannia: (churches)
     at: [72, 42],
     walls: 0x8c867a,
     roof: SLATE,
