@@ -138,7 +138,8 @@ describe('StreetLife in 1967', () => {
     for (const detail of ['high', 'low'] as const) {
       const life = new StreetLife({ roads, groundAt: () => 3, era: '1967', detail });
       const c = life.counts;
-      expect(c.cars).toBe(detail === 'low' ? 22 : 58);
+      // (movers) the same moving traffic on both presets: it is solid, and driven by the game.
+      expect(c.cars).toBe(58);
       expect(c.parked).toBeGreaterThan(detail === 'low' ? 40 : 120);
       expect(c.furniture).toBeGreaterThan(40);
       expect(c.buses).toBe(6);

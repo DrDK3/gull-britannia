@@ -314,6 +314,10 @@ export class StreetLife {
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0 };
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
   readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
+  /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
+  private readonly trafficStart: { id: VehicleId; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[] = [];
+  /** Gull Britannia: (movers) where the game has each moving vehicle now (driveFrom), or unset: the street moves them itself. */
+  private driven?: (i: number) => { e: number; n: number; h: number; heading: number; pitch: number } | undefined;
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
   readonly roadsClosed: number = 0;
 
@@ -411,10 +415,12 @@ export class StreetLife {
       const town = inTown(s.pts[0]![0], s.pts[0]![1]) ? 3 : 1;
       return s.len * town * (s.c === 'p' ? 3 : s.c === 's' || s.c === 't' ? 2 : 1);
     };
-    const nCars = low ? 22 : 58;
+    // Gull Britannia: (movers) the same moving traffic on both presets: it is solid to the gull, moved by the game
+    // (src/gull/game/roadTraffic.ts) from this plan (trafficPlan), and the solid street must not depend on the preset.
+    const nCars = 58;
     const moving: { id: VehicleId; weight: number }[] = [...CAR_MIX, { id: 'minorvan', weight: 4 }, { id: 'bedford', weight: 4 }, { id: 'thames', weight: 3 }, { id: 'flatbed', weight: 2 }, { id: 'coal', weight: 1 }, { id: 'float', weight: 1 }];
     const movingIds: VehicleId[] = [];
-    for (let k = 0; k < nCars; k++) movingIds.push(k === 0 ? 'single' : k === 1 && !low ? 'decker' : pick(this.rng, moving));
+    for (let k = 0; k < nCars; k++) movingIds.push(k === 0 ? 'single' : k === 1 ? 'decker' : pick(this.rng, moving));
     for (let k = 0; k < nCars; k++) {
       // The buses keep to the main roads.
       const bus = movingIds[k] === 'single' || movingIds[k] === 'decker';
@@ -423,6 +429,8 @@ export class StreetLife {
       const s = this.segs[seg]!;
       this.cars.push({ seg, dir: this.rng.next() < 0.5 ? 1 : -1, s: this.rng.next() * s.len, v: CAR_SPEED[s.c]! * (0.8 + 0.3 * this.rng.next()) * (bus ? 0.7 : 1), side: Math.min(1.6, ROAD_WIDTH[s.c]! / 4), phase: 0, halfBase: wheelsOf(VEHICLE[movingIds[k]!].L, VEHICLE[movingIds[k]!].W).halfBase });
     }
+    // Gull Britannia: (movers) the plan as made, for the game to drive (trafficPlan).
+    this.trafficStart = this.cars.map((c, k) => ({ id: movingIds[k]!, seg: c.seg, dir: c.dir, s: c.s, v: c.v, halfBase: c.halfBase ?? 1.2 }));
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
     const kerb: { e: number; n: number; yaw: number; bend?: boolean }[] = [];
     for (const i of driveAll) {
@@ -931,6 +939,28 @@ export class StreetLife {
     return list[list.length - 1]!;
   }
 
+  /**
+   * Gull Britannia: (movers) the moving traffic as planned, as plain data for the game to drive
+   * (src/gull/game/roadTraffic.ts RoadPlan): the roads, the ones the traffic drives on, and each vehicle. The same on
+   * both presets.
+   */
+  trafficPlan(): { segs: { c: string; pts: readonly (readonly [number, number])[] }[]; drive: number[]; speeds: Record<string, number>; widths: Record<string, number>; vehicles: { id: VehicleId; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[] } {
+    return { segs: this.segs.map((s) => ({ c: s.c, pts: s.pts })), drive: [...this.drive], speeds: { ...CAR_SPEED }, widths: { ...ROAD_WIDTH }, vehicles: this.trafficStart.map((v) => ({ ...v })) };
+  }
+
+  /**
+   * Gull Britannia: (movers) draw the moving traffic where the game has it (vehicle i of trafficPlan, between the
+   * game's steps), or undefined where it is not about. Unset, the street moves its traffic itself, as before.
+   */
+  driveFrom(pose?: (i: number) => { e: number; n: number; h: number; heading: number; pitch: number } | undefined): void {
+    this.driven = pose;
+  }
+
+  /** Gull Britannia: (movers) the road's surface at (e, n) as the street stands its vehicles on it (m ODN). */
+  roadAt(e: number, n: number): number {
+    return this.heightAt(e, n);
+  }
+
   /** 0 at night … 1 by day: fewer cars and people after dark. */
   setDaylight(day: number): void {
     this.daylight = day;
@@ -943,7 +973,21 @@ export class StreetLife {
     this.lastTime = time;
     const cam = camera.position;
     const activeCars = Math.round(this.cars.length * (0.25 + 0.75 * this.daylight));
-    this.cars.forEach((c, i) => {
+    // Gull Britannia: (movers) the traffic where the game has it: what the gull meets is what is drawn.
+    const driven = this.driven;
+    if (driven) {
+      for (let i = 0; i < this.cars.length; i++) {
+        const p = driven(i);
+        if (!p || (p.e - cam.x) ** 2 + (-p.n - cam.z) ** 2 > 1500 * 1500) {
+          this.fleet.hide(i);
+          continue;
+        }
+        this.q.setFromEuler(this.eu.set(p.pitch, -p.heading, 0, 'YXZ'));
+        this.m.compose(this.v.set(p.e, p.h, -p.n), this.q, this.sv.set(1, 1, 1));
+        this.fleet.set(i, this.m);
+      }
+    }
+    if (!driven) this.cars.forEach((c, i) => {
       this.advance(c, dt, true);
       const at = this.at(c);
       if (i >= activeCars || at.far(cam, 1500)) {

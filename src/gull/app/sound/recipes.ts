@@ -203,6 +203,8 @@ export const RECIPES: Record<string, Recipe> = {
   rung_down_0: { group: 'alert', note: 'Ladder down to Calm: three falling notes coming to rest.', len: 1.0, caption: 'Alert down: calm', layers: [tone('triangle', midi(72), 0.02, 0.25, 0.14), tone('triangle', midi(67), 0.02, 0.25, 0.14, { at: 0.2 }), tone('triangle', midi(60), 0.02, 0.45, 0.16, { at: 0.4 })] },
 
   // ---- world
+  // (movers) A driver stopped for a gull in the road: two short parps of a 1960s horn, a little out of tune with itself.
+  car_horn: { group: 'world', note: 'A car’s horn: two short parps, waiting for a gull to move.', len: 0.62, ref: 30, caption: 'Car horn', layers: [0, 0.3].flatMap((at) => [tone('square', 415, 0.01, 0.06, 0.07, { at, hold: 0.14, detune: 12, filter: lp(1600, 1.2) }), tone('sawtooth', 523, 0.01, 0.06, 0.04, { at, hold: 0.14, filter: lp(1800, 1) })]) },
   halyard: { group: 'world', note: 'A halyard slapping a mast.', len: 0.25, ref: 25, layers: [tone('triangle', [[0, 1450], [0.2, 1380]], 0.001, 0.2, 0.08), hiss(0.001, 0.03, 0.14, bp(3000, 2))] },
   gale_rise: { group: 'world', note: 'The wind gets up another notch: a long rising howl.', len: 3.2, caption: 'The wind rises', layers: [hiss(1.4, 1.6, 0.28, bp(250, 1.5, 900), { color: 'brown', hold: 0.2 }), tone('sine', [[0, 340], [2.5, 520]], 1.2, 1.8, 0.03, { vib: { hz: 0.7, depth: 20 } })] },
   drip: { group: 'file4', note: 'A drip in the bilge.', len: 0.16, ref: 10, layers: [tone('sine', [[0, 1400], [0.06, 2600]], 0.002, 0.12, 0.12)] },

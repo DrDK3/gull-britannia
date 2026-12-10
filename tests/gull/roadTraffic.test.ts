@@ -1,0 +1,114 @@
+/**
+ * Round "movers": the town's moving traffic, driven by the game (src/gull/game/roadTraffic.ts) on the real town. The
+ * same on both presets; the same poses from the same clock; on the road as the street draws it; each vehicle solid
+ * where it is; drivers keep their distance and stop for a gull in the road, sound the horn, and go on when it has gone.
+ */
+import { describe, expect, it } from 'vitest';
+import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
+import { FreeFlight } from '../../src/gull/game/free';
+import { GULL_GAP_M, HORN_AFTER_S, RoadTraffic } from '../../src/gull/game/roadTraffic';
+import { v3 } from '../../src/gull/game/world';
+import { addRoadTraffic, roadPlan, street } from './moverPlans';
+import { realTown } from './realtown';
+
+const DT = 1 / 60;
+
+function freeFlight(): { m: FreeFlight; road: RoadTraffic } {
+  const w = realTown();
+  const road = addRoadTraffic(w);
+  const m = new FreeFlight(w).init();
+  m.start();
+  return { m, road };
+}
+
+describe('road traffic', () => {
+  it('is the same plan on both presets: kinds, roads, places and speeds', () => {
+    const hi = roadPlan('high');
+    const lo = roadPlan('low');
+    expect(hi.vehicles.length).toBe(58);
+    expect(lo.vehicles).toEqual(hi.vehicles);
+    expect(lo.drive).toEqual(hi.drive);
+    expect(hi.vehicles.filter((v) => v.id === 'single' || v.id === 'decker')).toHaveLength(2);
+  });
+
+  it('gives the same poses from the same clock, and moves', () => {
+    const a = freeFlight();
+    const b = freeFlight();
+    const start = a.road.movers.map((m) => ({ ...m.pose }));
+    for (let i = 0; i < 600; i++) {
+      a.m.step(DT, NO_CONTROLS);
+      b.m.step(DT, NO_CONTROLS);
+    }
+    a.road.movers.forEach((m, i) => expect(m.pose).toEqual(b.road.movers[i]!.pose));
+    const moved = a.road.movers.filter((m, i) => m.active && Math.hypot(m.pose.e - start[i]!.e, m.pose.n - start[i]!.n) > 20);
+    expect(moved.length).toBeGreaterThan(30);
+  });
+
+  it('stands each vehicle on the road as the street does, solid where it is', () => {
+    const { m, road } = freeFlight();
+    for (let i = 0; i < 300; i++) m.step(DT, NO_CONTROLS);
+    const s = street('high');
+    for (const v of road.about) {
+      const p = v.pose;
+      const front = s.roadAt(p.e + Math.sin(p.heading) * 1.2, p.n + Math.cos(p.heading) * 1.2);
+      expect(Number.isFinite(p.h)).toBe(true);
+      expect(Math.abs(p.h - 0.02 - front)).toBeLessThan(1.2);
+      // The world meets her roof over her middle.
+      const top = v.topAt(p.e, p.n);
+      expect(m.world.surfaceAt(p.e, p.n).h).toBeGreaterThanOrEqual(top - 1e-6);
+      expect(top - p.h).toBeGreaterThan(1.1);
+    }
+  });
+
+  it('keeps its distance: no two vehicles going the same way run into each other', () => {
+    const { m, road } = freeFlight();
+    let worst = Infinity;
+    for (let i = 0; i < 60 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      if (i % 30) continue;
+      const about = road.about;
+      for (const a of about) {
+        for (const b of about) {
+          if (a === b || Math.cos(a.pose.heading - b.pose.heading) < 0.9) continue;
+          const d = Math.hypot(a.pose.e - b.pose.e, a.pose.n - b.pose.n);
+          // Same lane: one behind the other, within a metre of its line.
+          const across = Math.abs((b.pose.e - a.pose.e) * Math.cos(a.pose.heading) - (b.pose.n - a.pose.n) * Math.sin(a.pose.heading));
+          if (across < 0.8 && d < worst) worst = d;
+        }
+      }
+    }
+    // Two of the shortest cars nose to tail are about 3 m apart centre to centre.
+    expect(worst).toBeGreaterThan(3);
+  });
+
+  it('stops short of a gull standing in the road, sounds the horn, and goes on when it has gone', () => {
+    const { m, road } = freeFlight();
+    // A car with a long straight road ahead of her.
+    const inTown = (v: { pose: { e: number; n: number } }) => Math.abs(v.pose.e + 300) < 450 && Math.abs(v.pose.n - 300) < 600;
+    const car = road.about.find((v) => v.kind === 'car' && inTown(v) && road.laneAhead(v, 0).left > 60)!;
+    expect(car).toBeDefined();
+    const spot = road.laneAhead(car, 30);
+    m.gull.spawn(v3(spot.e, spot.n, spot.h + RADIUS + 0.02), 0);
+    let horns = 0;
+    let closest = Infinity;
+    for (let i = 0; i < 15 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      horns += m.takeEvents().filter((e) => e.type === 'sfx' && e.name === 'car_horn').length;
+      const ahead = (m.gull.pos.e - car.pose.e) * Math.sin(car.pose.heading) + (m.gull.pos.n - car.pose.n) * Math.cos(car.pose.heading);
+      closest = Math.min(closest, ahead);
+    }
+    expect(m.gull.mode).toBe(Mode.Ground);
+    const w = road.waiting(car);
+    expect(w.forGull).toBe(true);
+    expect(w.speed).toBeLessThan(0.05);
+    expect(w.waited).toBeGreaterThan(HORN_AFTER_S);
+    expect(horns).toBeGreaterThanOrEqual(1);
+    // Stopped short: her front a metre and more from the gull, never touching it.
+    const half = (car.data as { halfLen: number }).halfLen;
+    expect(closest - half - RADIUS).toBeGreaterThan(GULL_GAP_M * 0.6);
+    // The gull goes; she goes on.
+    for (let i = 0; i < 60 && m.gull.mode !== Mode.Air; i++) m.step(DT, { ...NO_CONTROLS, flap: true });
+    for (let i = 0; i < 180; i++) m.step(DT, { ...NO_CONTROLS, flap: i % 20 < 8 });
+    expect(road.waiting(car).speed).toBeGreaterThan(1);
+  });
+});

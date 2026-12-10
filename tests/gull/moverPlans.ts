@@ -1,0 +1,62 @@
+/**
+ * Round "movers": the game's movers on the real town without a browser, from the same plans the game builds them from
+ * (src/gull/app/game.ts layMovers): the street's moving traffic (StreetLife.trafficPlan, the same on both presets),
+ * the river's vessels on their timetables, and the boats on swinging moorings.
+ */
+import { ferryStates } from '../../src/app/ferrySchedule';
+import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
+import type { World } from '../../src/gull/game/world';
+import type { StreetLife } from '../../src/render/population';
+import type { VehicleId } from '../../src/render/period/vehicles';
+import type { VesselState } from '../../src/sim/env/traffic';
+import shapes from '../../src/gull/game/moverShapes.json';
+import { realTownData } from '../fabric/realData';
+import { streetOf } from './sceneryPlans';
+
+const streets = new Map<string, StreetLife>();
+/** The street on a preset (built once). */
+export function street(detail: 'high' | 'low' = 'high'): StreetLife {
+  let s = streets.get(detail);
+  if (!s) streets.set(detail, (s = streetOf(detail)));
+  return s;
+}
+
+/** The moving traffic as planned. */
+export function roadPlan(detail: 'high' | 'low' = 'high'): RoadPlan {
+  return street(detail).trafficPlan();
+}
+
+/** The files' clocks (ms) at their start, as src/gull/game/m*.ts give them. */
+export const FILE_START: Record<string, string> = {
+  m1: '1967-06-03T12:20:00Z',
+  m2: '1967-06-07T17:30:00Z',
+  m3: '1967-06-10T12:05:00Z',
+  m4: '1967-06-11T19:45:00Z',
+  m5: '1967-06-13T05:40:00Z',
+  m6: '1967-06-16T20:04:00Z',
+};
+
+/** Every vessel the river's timetables put about in the files' first hours, each once. */
+export function vesselsSeen(): VesselState[] {
+  const f = realTownData().features;
+  const out = new Map<string, VesselState>();
+  for (const st of Object.values(FILE_START)) {
+    const t0 = Date.parse(st);
+    for (let s = 0; s < 3600; s += 30) for (const v of ferryStates(f.ferries, t0 + s * 1000, f.piers)) if (!out.has(v.id)) out.set(v.id, v);
+  }
+  return [...out.values()];
+}
+
+/** What tools/movers-shapes.ts measures: every moving vehicle's kind, and every vessel. */
+export function moverShapeInputs(): { vehicles: VehicleId[]; vessels: VesselState[] } {
+  return { vehicles: [...new Set(roadPlan('high').vehicles.map((v) => v.id as VehicleId))], vessels: vesselsSeen() };
+}
+
+/** The road traffic, driven by the game, on a world (with the file's own ground closed, as the game closes it). */
+export function addRoadTraffic(w: World, closed: readonly { e: number; n: number; r: number }[] = []): RoadTraffic {
+  const s = street('high');
+  const road = new RoadTraffic({ plan: s.trafficPlan(), shapes: shapes.vehicles, roadAt: (e, n) => s.roadAt(e, n) });
+  if (closed.length) road.reset(closed);
+  w.movers.add(road);
+  return road;
+}

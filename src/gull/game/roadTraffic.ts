@@ -1,0 +1,348 @@
+/**
+ * Round "movers": the town's moving road traffic, in the game (owner, 10 Dec 2026: "Moving traffic ... should be
+ * solid"). The street's plan (src/render/population.ts StreetLife.trafficPlan: its roads, and each vehicle's kind,
+ * road, place and speed) is the same on both presets; from it each vehicle drives on at 60 Hz, on its own seeded
+ * stream, choosing its way at each junction, keeping its distance from the one ahead, and stopping for a gull in the
+ * road: it brakes, waits, sounds its horn, and goes on when the road is clear. The view draws each vehicle where it is
+ * here (Mover.drawn), so the gull meets it where it is drawn.
+ *
+ * Nobody runs a gull over: a driver sees a gull on its feet on the road ahead of it, out to LOOK_M along the way it is
+ * going, and stops GULL_GAP_M short of it. A gull that comes down on the road right in front of a vehicle is met by
+ * its bumper at walking pace at worst, and Mission.freeFromMovers puts a gull that would be pinned up into the air.
+ */
+import { Mover, type MoverContext, type MoverDriver } from './movers';
+import { Rng } from './rng';
+import { shapeFromData, type ShapeData } from './scenery';
+
+/** The street's moving traffic as planned (StreetLife.trafficPlan): plain data, the same on both presets. */
+export interface RoadPlan {
+  /** Every road of the street's network, by index: its class ('p', 's', 't', 'u', 'r', 'l', ...) and line (e, n). */
+  segs: readonly { c: string; pts: readonly (readonly [number, number])[] }[];
+  /** The roads the traffic drives on. */
+  drive: readonly number[];
+  /** A town speed for each class the traffic drives (m/s). */
+  speeds: Readonly<Record<string, number>>;
+  /** A road's width by class (m): a vehicle keeps a quarter of it (at most 1.6 m) to the left of its line. */
+  widths: Readonly<Record<string, number>>;
+  /** Each vehicle: its kind (VehicleId), road, way along it (+1 from its first point), place along it (m), speed (m/s), half wheelbase (m). */
+  vehicles: readonly { id: string; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[];
+}
+
+export interface RoadTrafficInput {
+  plan: RoadPlan;
+  /** Each kind's shape (src/gull/game/moverShapes.json `vehicles`). */
+  shapes: Readonly<Record<string, ShapeData>>;
+  /** The road's surface at (e, n) (m ODN), as the street stands its vehicles on it. */
+  roadAt: (e: number, n: number) => number;
+  seed?: number;
+}
+
+/** How far ahead a driver looks for a gull in the road (m, from its bumper), and how far short of it it stops. */
+export const LOOK_M = 22;
+export const GULL_GAP_M = 1.6;
+/** The gap a driver keeps to the vehicle ahead when stopped (m). */
+const FOLLOW_GAP_M = 2.5;
+/** Braking a driver plans with, the most it can brake, and how briskly it gathers speed again (m/s²). */
+const BRAKE = 4.5;
+const BRAKE_MAX = 9;
+const ACCEL = 2;
+/** After this long stopped for a gull (s), the horn; then again every HORN_EVERY_S, HORN_TIMES in all. */
+export const HORN_AFTER_S = 1.2;
+const HORN_EVERY_S = 5;
+const HORN_TIMES = 3;
+/** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
+const PITCH_MAX = 0.28;
+
+interface Seg {
+  c: string;
+  pts: readonly (readonly [number, number])[];
+  cum: number[];
+  len: number;
+  a: string;
+  b: string;
+}
+
+/** A vehicle's own state (Mover.data). */
+interface Drive {
+  seg: number;
+  dir: 1 | -1;
+  s: number;
+  /** Speed now and its cruising speed on this road (m/s). */
+  v: number;
+  cruise: number;
+  bus: boolean;
+  halfBase: number;
+  halfLen: number;
+  halfWid: number;
+  /** The road it will take at the end of this one (chosen as it enters this one), or −1 to turn round. */
+  next: number;
+  /** Seconds stopped for a gull, and horns sounded. */
+  waited: number;
+  horns: number;
+  /** Why it is slowing: the gull, a vehicle ahead, or nothing. */
+  held: 'gull' | 'car' | undefined;
+}
+
+const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
+
+function makeSeg(c: string, pts: readonly (readonly [number, number])[]): Seg {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  return { c, pts, cum, len: cum[cum.length - 1]!, a: nodeKey(pts[0]!), b: nodeKey(pts[pts.length - 1]!) };
+}
+
+/** A point along a road and its direction (as src/render/population.ts `along`). */
+function along(seg: Seg, s: number): { e: number; n: number; de: number; dn: number } {
+  const x = Math.max(0, Math.min(seg.len, s));
+  let i = 1;
+  while (i < seg.cum.length - 1 && seg.cum[i]! < x) i++;
+  const p0 = seg.pts[i - 1]!;
+  const p1 = seg.pts[i]!;
+  const l = seg.cum[i]! - seg.cum[i - 1]! || 1;
+  const f = (x - seg.cum[i - 1]!) / l;
+  return { e: p0[0] + (p1[0] - p0[0]) * f, n: p0[1] + (p1[1] - p0[1]) * f, de: (p1[0] - p0[0]) / l, dn: (p1[1] - p0[1]) / l };
+}
+
+export class RoadTraffic implements MoverDriver {
+  readonly name = 'road';
+  readonly movers: Mover[] = [];
+  private readonly segs: Seg[];
+  private readonly drivable: Set<number>;
+  private byNode = new Map<string, number[]>();
+  private closed = new Set<number>();
+  private rng: Rng;
+  private readonly seed: number;
+
+  constructor(private readonly o: RoadTrafficInput) {
+    this.seed = o.seed ?? 1967;
+    this.rng = new Rng(this.seed);
+    this.segs = o.plan.segs.map((s) => makeSeg(s.c, s.pts));
+    this.drivable = new Set(o.plan.drive);
+    o.plan.vehicles.forEach((v, i) => {
+      const data = o.shapes[v.id];
+      if (!data) throw new Error(`roadTraffic: no shape for ${v.id} (run tools/movers-shapes.ts)`);
+      const shape = shapeFromData(data);
+      const bus = v.id === 'single' || v.id === 'decker';
+      const m = new Mover({ id: `road:${i}:${v.id}`, kind: bus ? 'bus' : 'car', shape, tag: 'car', sight: true });
+      let z0 = 0;
+      let z1 = 0;
+      let x1 = 0;
+      for (const b of shape.boxes) {
+        z0 = Math.min(z0, b.z0);
+        z1 = Math.max(z1, b.z1);
+        x1 = Math.max(x1, Math.abs(b.x0), Math.abs(b.x1));
+      }
+      m.data = { halfLen: Math.max(-z0, z1), halfWid: x1 };
+      this.movers.push(m);
+    });
+    this.reset([]);
+  }
+
+  /** Each vehicle's own state. */
+  private d(m: Mover): Drive {
+    return m.data as unknown as Drive;
+  }
+
+  /**
+   * Back to the plan, for a file: every vehicle where the plan has it, the stream from its seed, and the roads in
+   * `closed` (a file's own ground: File 2's parade route, the guards' rounds) closed. A vehicle whose road is closed
+   * is not about in that file; one that comes to a closed road turns round.
+   */
+  reset(closed: readonly { e: number; n: number; r: number }[]): void {
+    this.rng = new Rng(this.seed);
+    this.closed = new Set();
+    for (const i of this.drivable) {
+      const s = this.segs[i]!;
+      let shut = false;
+      for (let x = 0; x <= s.len && !shut; x += 3) {
+        const p = along(s, x);
+        shut = closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < (a.r + 2) ** 2);
+      }
+      if (shut) this.closed.add(i);
+    }
+    this.byNode = new Map();
+    for (const i of this.drivable) {
+      if (this.closed.has(i)) continue;
+      const s = this.segs[i]!;
+      for (const k of [s.a, s.b]) {
+        const list = this.byNode.get(k) ?? [];
+        list.push(i);
+        this.byNode.set(k, list);
+      }
+    }
+    this.o.plan.vehicles.forEach((v, i) => {
+      const m = this.movers[i]!;
+      const bus = m.kind === 'bus';
+      const keep = m.data as { halfLen: number; halfWid: number };
+      const seg = this.segs[v.seg]!;
+      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined };
+      m.data = d as unknown as Record<string, unknown>;
+      m.active = !this.closed.has(v.seg) && seg.len > 0;
+      d.next = this.choose(d);
+      if (m.active) {
+        const p = this.poseOf(d);
+        m.teleport(p.e, p.n, p.h, p.heading, p.pitch);
+      }
+    });
+  }
+
+  /** The vehicles about. */
+  get about(): Mover[] {
+    return this.movers.filter((m) => m.active);
+  }
+
+  /** Whether a vehicle is stopped for the gull now, and how long it has waited (s). */
+  waiting(m: Mover): { forGull: boolean; waited: number; speed: number } {
+    const d = this.d(m);
+    return { forGull: d.held === 'gull', waited: d.waited, speed: d.v };
+  }
+
+  /** A point of a vehicle's lane `x` m ahead of its front (on its way, its next road included), and how much road it has left before its next turn (m). */
+  laneAhead(m: Mover, x: number): { e: number; n: number; h: number; left: number } {
+    const d = this.d(m);
+    const q = this.lane(d, d.halfLen + x);
+    const seg = this.segs[d.seg]!;
+    return { e: q.e, n: q.n, h: this.o.roadAt(q.e, q.n), left: d.dir > 0 ? seg.len - d.s : d.s };
+  }
+
+  /** The road to take at the end of this one: one joined to it, at random; −1 (turn round) at a dead end. */
+  private choose(d: Drive): number {
+    const seg = this.segs[d.seg]!;
+    const end = d.dir > 0 ? seg.b : seg.a;
+    const next = (this.byNode.get(end) ?? []).filter((j) => j !== d.seg);
+    if (!next.length) return -1;
+    return next[Math.floor(this.rng.next() * next.length)]!;
+  }
+
+  /** Lane point (its line, kept to the left of the way it goes) and heading, `ahead` m on along its way (its next road included). */
+  private lane(d: Drive, ahead = 0): { e: number; n: number; de: number; dn: number } {
+    let seg = this.segs[d.seg]!;
+    let dir = d.dir;
+    let s = d.s + dir * ahead;
+    if ((s > seg.len || s < 0) && d.next >= 0) {
+      const over = s > seg.len ? s - seg.len : -s;
+      const end = s > seg.len ? seg.b : seg.a;
+      seg = this.segs[d.next]!;
+      dir = seg.a === end ? 1 : -1;
+      s = dir > 0 ? Math.min(over, seg.len) : Math.max(0, seg.len - over);
+    }
+    const p = along(seg, s);
+    const de = p.de * dir;
+    const dn = p.dn * dir;
+    const side = Math.min(1.6, (this.o.plan.widths[seg.c] ?? 4) / 4);
+    return { e: p.e - dn * side, n: p.n + de * side, de, dn };
+  }
+
+  /** Where a vehicle stands: on its lane, on the road under its two axles, pitched to them. */
+  private poseOf(d: Drive): { e: number; n: number; h: number; heading: number; pitch: number } {
+    const p = this.lane(d);
+    const heading = Math.atan2(p.de, p.dn);
+    const hb = d.halfBase;
+    const front = this.o.roadAt(p.e + p.de * hb, p.n + p.dn * hb);
+    const rear = this.o.roadAt(p.e - p.de * hb, p.n - p.dn * hb);
+    const pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, Math.atan2(front - rear, 2 * hb)));
+    // As the street draws a moving vehicle: 2 cm over the road (src/render/population.ts update).
+    return { e: p.e, n: p.n, h: (front + rear) / 2 + 0.02, heading, pitch };
+  }
+
+  /**
+   * How far a vehicle can go before it must stop (m, from its bumper), and for what: the gull on its feet in the road
+   * ahead (looked for along its way), or the vehicle ahead going its way.
+   */
+  private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | undefined } {
+    const d = this.d(m);
+    const p = m.pose;
+    let gap = Infinity;
+    let why: 'gull' | 'car' | undefined;
+    const g = ctx.gull;
+    // The gull, on its feet, about the road's level (not on a wall, a roof, or this vehicle's own roof).
+    if (g && g.onFoot && Math.hypot(g.pos.e - p.e, g.pos.n - p.n) < LOOK_M + d.halfLen + 3 && g.pos.h - 0.3 < p.h + 0.9 && g.pos.h > p.h - 1.5) {
+      const reach = d.halfWid + 0.55;
+      for (let x = 0; x <= LOOK_M + 1e-9; x += 0.5) {
+        const q = this.lane(d, d.halfLen + x);
+        if (Math.hypot(g.pos.e - q.e, g.pos.n - q.n) < reach) {
+          gap = x - 0.3 - GULL_GAP_M;
+          why = 'gull';
+          break;
+        }
+      }
+    }
+    // The vehicle ahead, going this way, in this lane.
+    const fe = Math.sin(p.heading);
+    const fn = Math.cos(p.heading);
+    for (const o of this.movers) {
+      if (o === m || !o.active) continue;
+      const q = o.pose;
+      const re = q.e - p.e;
+      const rn = q.n - p.n;
+      if (Math.abs(re) > 30 || Math.abs(rn) > 30) continue;
+      const ahead = re * fe + rn * fn;
+      if (ahead <= 0) continue;
+      const across = Math.abs(re * fn - rn * fe);
+      if (across > 1.4) continue;
+      if (Math.cos(q.heading - p.heading) < 0.5) continue;
+      const od = this.d(o);
+      const x = ahead - d.halfLen - od.halfLen - FOLLOW_GAP_M;
+      if (x < gap) {
+        gap = x;
+        why = 'car';
+      }
+    }
+    return { gap, why };
+  }
+
+  step(dt: number, ctx: MoverContext): void {
+    if (dt <= 0) return;
+    for (const m of this.movers) {
+      if (!m.active) continue;
+      const d = this.d(m);
+      const { gap, why } = this.room(m, ctx);
+      // The speed it may have and still stop in the room it has.
+      const may = gap === Infinity ? d.cruise : Math.max(0, Math.min(d.cruise, Math.sqrt(2 * BRAKE * Math.max(0, gap))));
+      d.v = may < d.v ? Math.max(may, d.v - BRAKE_MAX * dt) : Math.min(may, d.v + ACCEL * dt);
+      if (gap <= 0) d.v = 0;
+      d.held = may < d.cruise ? why : undefined;
+      // Stopped for the gull: wait, and then the horn.
+      if (d.held === 'gull' && d.v < 0.3) {
+        d.waited += dt;
+        const due = HORN_AFTER_S + d.horns * HORN_EVERY_S;
+        if (d.horns < HORN_TIMES && d.waited >= due) {
+          d.horns++;
+          ctx.emit({ type: 'horn', at: { e: m.pose.e, n: m.pose.n, h: m.pose.h + 1 }, mover: m.id });
+        }
+      } else if (d.held !== 'gull') {
+        d.waited = 0;
+        d.horns = 0;
+      }
+      this.advance(d, d.v * dt);
+      const p = this.poseOf(d);
+      m.place(p.e, p.n, p.h, p.heading, p.pitch);
+    }
+  }
+
+  /** On along its road; at its end, on to the next (chosen as it entered this one), or round at a dead end. */
+  private advance(d: Drive, ds: number): void {
+    d.s += d.dir * ds;
+    const seg = this.segs[d.seg]!;
+    if (d.s >= 0 && d.s <= seg.len) return;
+    const end = d.s > seg.len ? seg.b : seg.a;
+    const over = d.s > seg.len ? d.s - seg.len : -d.s;
+    if (d.next < 0) {
+      d.dir = d.dir === 1 ? -1 : 1;
+      d.s = d.s > seg.len ? seg.len - over : over;
+      d.next = this.choose(d);
+      return;
+    }
+    const ns = this.segs[d.next]!;
+    d.seg = d.next;
+    if (ns.a === end) {
+      d.dir = 1;
+      d.s = Math.min(over, ns.len);
+    } else {
+      d.dir = -1;
+      d.s = Math.max(0, ns.len - over);
+    }
+    d.cruise = (this.o.plan.speeds[ns.c] ?? 7) * (0.8 + 0.3 * this.rng.next()) * (d.bus ? 0.7 : 1);
+    d.next = this.choose(d);
+  }
+}

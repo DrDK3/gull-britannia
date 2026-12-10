@@ -44,6 +44,8 @@ import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, lieOf, listSolids, type Lie, type SceneryList } from '../game/scenery'; // handoff: (solids)
+import { RoadTraffic } from '../game/roadTraffic'; // (movers)
+import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
@@ -322,6 +324,8 @@ export class GullGame {
    * the boats on swinging moorings lie in this file (the drawn boats are put where their solids are: mooredPose).
    */
   private scenery: SceneryList[] = [];
+  /** (movers) How far the frame is between the last two steps (renderFrame), for drawing what moves. */
+  private drawAlpha = 1;
   private lie: Lie = 'ebb';
   private readonly mooredAt = new Map<string, { n: number; e: number; heading: number }>();
 
@@ -626,6 +630,7 @@ export class GullGame {
     this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);
     addSceneryLists(this.world, this.scenery, this.lie);
     this.layMoorings(this.lie);
+    this.addMovers(dart);
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
     await nextFrame();
@@ -760,6 +765,7 @@ export class GullGame {
     const c = conditionsFor(id, w);
     this.layMoorings(lieOf(Date.parse(c.startTime), Date.parse(c.hwTime)));
     const m = createMission(id, world, undefined, w);
+    this.layMovers(id, m); // (movers)
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
     m.gull.flight = this.settings.flight;
     // Free flight carries the survey on from where it was left (game/survey.ts).
@@ -796,6 +802,34 @@ export class GullGame {
     }
   }
 
+  /**
+   * (movers) Everything that moves and is solid, driven by the game (World.movers) and drawn from it: the street's
+   * moving traffic (src/gull/game/roadTraffic.ts), the same on both presets.
+   */
+  private addMovers(dart: DartScene): void {
+    const world = this.world;
+    const street = dart.streetLife;
+    if (!world || !street) return;
+    const road = new RoadTraffic({ plan: street.trafficPlan(), shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
+    world.movers.add(road);
+    const at = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
+    street.driveFrom((i) => {
+      const m = road.movers[i];
+      return m?.active ? m.drawn(this.drawAlpha, at) : undefined;
+    });
+  }
+
+  /**
+   * (movers) The movers for a file: back to their plans (the movers' clock from nought), the road traffic kept off the
+   * file's own ground (as the crowd is: missionGround).
+   */
+  private layMovers(id: string, m: Mission): void {
+    const world = this.world;
+    if (!world) return;
+    world.movers.t = 0;
+    world.movers.driver<RoadTraffic>('road')?.reset(missionGround(id, m));
+  }
+
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */
   private async warmMission(): Promise<void> {
     const v = this.view;
@@ -825,6 +859,7 @@ export class GullGame {
     if (!m) return;
     // handoff: (townsfolk) the town's crowd keeps off the operation's ground: its fixed places, people, rounds and props.
     this.dart?.clearCrowd(missionGround(id, m));
+    this.layMovers(id, m); // (movers) and the traffic starts from its plan, whatever went on under the briefing
     this.releaseInput();
     this.messages.clear();
     this.coach = new Coach(m);
@@ -1376,6 +1411,11 @@ export class GullGame {
       }
     } else if (!this.frozen && (screen === 'title' || screen === 'briefing' || screen === 'results')) {
       this.titleCamera(dt);
+      // (movers) The town's traffic goes about its business under the title too (a file starts it again from its plan).
+      if (this.world?.movers.all.length && dt > 0) {
+        this.world.movers.step(dt, { waterLevel: this.world.waterLevel });
+        this.drawAlpha = 1;
+      }
     }
     // Messages keep real time (a slow frame does not shorten a line's reading time by much), and stop with the game.
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
@@ -1612,6 +1652,7 @@ export class GullGame {
     // Between the last two steps, by how far the frame clock is into the next one. When something else is stepping the
     // game (tests and screenshot scripts set `frozen`), draw the latest state as it is.
     const alpha = this.frozen ? 1 : Math.min(1, this.clock.acc / DT);
+    this.drawAlpha = alpha; // (movers) the traffic is drawn between the same two steps as the gull
     this.model.root.visible = (!!m && !(playing && this.st.camera === 'first')) || (!m && !!this.titleGull && this.st.screen === 'title');
     if (!m && this.titleGull && this.st.screen === 'title') {
       const tg = this.titleGull;
