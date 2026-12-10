@@ -163,7 +163,7 @@ describe('feet on the roof as drawn (the real town)', () => {
       const { w, p, g } = landOn(EAVE, OUT, flight);
       expect(g.mode, flight).toBe(Mode.Ground);
       const gap = g.pos.h - RADIUS - w.footAt(g.pos.e, g.pos.n);
-      expect(Math.abs(gap), `${flight}: feet ${gap.toFixed(3)} m above the slates`).toBeLessThan(0.08);
+      expect(Math.abs(gap), `${flight}: feet ${gap.toFixed(3)} m above the slates at ${g.pos.e.toFixed(2)} ${g.pos.n.toFixed(2)} ${g.pos.h.toFixed(2)} top ${w.cellTop(g.pos.e, g.pos.n).toFixed(2)} perch ${g.perch?.id}`).toBeLessThan(0.08);
       // Out over the edge, slowly, on tiptoe: every step on what is drawn, then a fall.
       let fell = false;
       for (let i = 0; i < 60 * 6 && !fell; i++) {
