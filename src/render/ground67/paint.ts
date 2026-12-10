@@ -212,8 +212,8 @@ if (uGroundBox.z > 0.0) {
         float bv = abs(q.y - (band + 0.5) * 4.6);
         float ghost = cind * step(0.5, tHash(vec2(band, 41.0))) * (1.0 - smoothstep(1.2, 1.45, bv));
         float sleeper = (1.0 - smoothstep(0.12, 0.16 + 0.75 * qfw.x, abs(fract(q.x / 0.75) - 0.5) * 0.75)) * mid;
-        looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.7);
-        looseC *= 1.0 - ghost * (0.45 * sleeper + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
+        looseC = mix(looseC, vec3(0.27, 0.25, 0.22) * (0.85 + 0.3 * tNoise(gp * 2.3)), ghost * 0.55);
+        looseC *= 1.0 - ghost * (0.3 * sleeper * step(0.3, tHash(vec2(floor(q.x / 0.75), band))) + 0.5 * (1.0 - smoothstep(0.2, 0.6, bv)) * (0.5 + 0.5 * tNoise(gp * 1.3)));
         looseC = mix(looseC, looseC * 0.55, puddle * cind);
         if (near > 0.0) {
           // Gravel or cinders: stones and grit near to, rust in the cinders.
