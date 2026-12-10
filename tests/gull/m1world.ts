@@ -27,7 +27,7 @@ function m1Grid(): Grid {
     [-332, -320.5, 52, 67, 13], // Custom House
     [-328, -324, 55, 65, 14.5], // its ridge
     [-320, -313, 34, 46, 15], // the bakery
-    [-345, -300, 292, 302, 16.3], // the nest's flat roof
+    [-345, -295.5, 292, 304, 16.3], // the nest's flat roof (the nest at its north-east corner: review 3, T-1)
     [-283, -272, 362, 382, 9.5], // the station
     [-405, -385, 335, 355, 14], // St Saviour's
     [-382, -364, 378, 402, 15.5], // the Royal Castle Hotel

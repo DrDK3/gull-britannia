@@ -181,6 +181,8 @@ describe('the coach', () => {
 
   it('asks for a take-off again if the gull comes down during a flying lesson', () => {
     const p = new Pupil(m1());
+    // The nest is at the roof's north-east corner (review 3, T-1): face back along the roof, west, before taking off.
+    p.g.spawn(p.g.pos, -Math.PI / 2);
     p.takeOff();
     p.hold(0.5, { flap: true });
     expect(p.coach.lessonId()).toBe('steer');

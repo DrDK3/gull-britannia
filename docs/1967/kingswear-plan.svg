@@ -50,6 +50,43 @@
 <circle cx="422.6" cy="369.0" r="3" fill="#a8231c"/><text x="427.6" y="373" fill="#a8231c">p1-starter</text>
 <circle cx="446.8" cy="351.0" r="3" fill="#a8231c"/><text x="451.8" y="355" fill="#a8231c">p2-starter</text>
 <line x1="433.0" y1="478.0" x2="362.0" y2="376.0" stroke="#3f4a44" stroke-width="5" stroke-opacity="0.6"/><text x="439" y="478.0" fill="#3f4a44">footbridge</text>
+<circle cx="479.6" cy="134.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="479.6" cy="134.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="473.0" cy="116.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="157.6" cy="631.2" r="2.5" fill="none" stroke="#222"/>
+<circle cx="227.4" cy="577.2" r="2.5" fill="none" stroke="#222"/>
+<circle cx="411.6" cy="381.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="292.0" cy="563.0" r="2.5" fill="none" stroke="#222"/>
+<circle cx="473.0" cy="116.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="470.2" cy="-6.2" r="2.5" fill="none" stroke="#222"/>
+<circle cx="479.6" cy="59.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="479.6" cy="134.4" r="2.5" fill="none" stroke="#222"/>
+<circle cx="256.0" cy="520.0" r="2.5" fill="none" stroke="#222"/>
+<circle cx="416.0" cy="426.0" r="2.5" fill="none" stroke="#222"/>
+<circle cx="460.0" cy="332.0" r="2.5" fill="none" stroke="#222"/>
+<circle cx="484.0" cy="306.0" r="2.5" fill="none" stroke="#222"/>
+<circle cx="256.0" cy="520.0" r="2.5" fill="none" stroke="#222"/>
+<rect x="58.8" y="692.4" width="6" height="6" fill="#222"/>
+<rect x="126.4" y="673" width="6" height="6" fill="#222"/>
+<rect x="41.2" y="696.6" width="6" height="6" fill="#222"/>
+<rect x="181" y="594.2" width="6" height="6" fill="#222"/>
+<rect x="415.6" y="463.6" width="6" height="6" fill="#222"/>
+<rect x="397" y="333" width="6" height="6" fill="#222"/>
+<rect x="545" y="221" width="6" height="6" fill="#222"/>
+<rect x="565" y="233" width="6" height="6" fill="#222"/>
+<rect x="505" y="279" width="6" height="6" fill="#222"/>
+<rect x="593" y="225" width="6" height="6" fill="#222"/>
+<rect x="77" y="623" width="6" height="6" fill="#222"/>
+<circle cx="235.0" cy="584.4" r="2" fill="#e6e2d6" stroke="#a8231c"/>
+<circle cx="281.4" cy="535.6" r="2" fill="#e6e2d6" stroke="#a8231c"/>
+<circle cx="396.8" cy="415.2" r="2" fill="#e6e2d6" stroke="#a8231c"/>
+<circle cx="413.8" cy="423.2" r="2" fill="#e6e2d6" stroke="#a8231c"/>
+<circle cx="86.0" cy="724.0" r="8" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="96" y="728" fill="#2f7d6d">forecourt</text>
+<circle cx="84.0" cy="684.0" r="4" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="90" y="688" fill="#2f7d6d">platform-south</text>
+<circle cx="434.0" cy="368.0" r="4" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="440" y="372" fill="#2f7d6d">platform-north</text>
+<circle cx="433.0" cy="478.0" r="4" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="439" y="482" fill="#2f7d6d">footbridge-east</text>
+<circle cx="350.8" cy="392.8" r="4" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="356.8" y="396.8" fill="#2f7d6d">footbridge-shore</text>
+<circle cx="412.0" cy="488.0" r="6" fill="#2f7d6d" fill-opacity="0.25" stroke="#2f7d6d"/><text x="420" y="492" fill="#2f7d6d">yard-gate</text>
 <rect x="467" y="48.0" width="19.2" height="76" fill="none" stroke="#55595c" stroke-width="2"/><text x="490.6" y="86.0" fill="#55595c">Waterhead bridge</text>
 <text x="80.0" y="720.0" fill="#5a3a2a">station</text>
 </svg>

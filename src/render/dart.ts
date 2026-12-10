@@ -587,7 +587,7 @@ export class DartScene {
           drape: pixels ? { pixels, spec: drape } : undefined,
         });
       }
-      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask, this.input.detail !== 'low');
+      terrainDetail(material as THREE.MeshStandardMaterial, this.waterMask);
       if (this.features && this.input.era === '1967') this.fixed.add(flushRails(WHARF_RAILS, (e, n) => this.groundAt(e, n)));
       this.terrainMaterial = material;
     } else {
@@ -1799,14 +1799,14 @@ function drapePixels(img: TexImageSource): Uint8ClampedArray | undefined {
  * rock where the slope is steep (the cliffs at the entrance), and mud and shingle below high water, which the
  * picture taken at an unknown tide shows as water or weed. Illustrative (E).
  */
-function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = true): void {
-  // Gull Britannia: the ground's fine pattern only at 'high' scenery detail (src/render/ground67/paint.ts).
-  if (fine) m.defines = { ...m.defines, GROUND_FINE: '' };
+function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
+  // Gull Britannia (streets): the ground's fine pattern on every preset, faded by distance (src/render/ground67/paint.ts).
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uMask = { value: mask?.texture ?? null };
     shader.uniforms.uMaskBox = { value: mask?.box ?? new THREE.Vector4(0, 0, 0, 0) };
     shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: set when the mask is built (ground67)
     shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
+    shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse; // Gull Britannia (streets): the courses' direction (ground67)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;\nvarying float vTide;')
       // Gull Britannia: (surfaces) the tide (m ODN), from the fixed scenery's lift: its group sits at -waterLevel.
@@ -1904,7 +1904,9 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask, fine = t
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         // Gull Britannia: (surfaces) wet mud has a sheen (gPaved: none where it is paved).
-        roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);`,
+        roughnessFactor = mix(roughnessFactor, 0.35, fsWet * (1.0 - gPaved) * 0.8);
+        // Gull Britannia (streets): and so has a puddle on the tar or in the cinders (ground67 gWet).
+        roughnessFactor = mix(roughnessFactor, 0.22, gWet * gPaved);`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
   };
