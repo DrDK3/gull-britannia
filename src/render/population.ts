@@ -975,10 +975,11 @@ export class StreetLife {
       if (this.cleared.length && inAreas(this.cleared, at.e, at.n)) return;
       const d2 = (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2;
       if (d2 > 450 * 450) return;
-      // Their height follows the ground at a walker's pace up or down, not in one frame (a kerb, a path's edge).
+      // Their height follows the ground at a walker's pace, up a step or down one, not in one frame (a kerb, a
+      // path's edge); down is quicker.
       const yTo = this.walkerFeet(at.e, at.n);
       const dy = yTo - (w.y ?? yTo);
-      w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
+      w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
       this.people.push(this.walkerLook[i]!, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
     });
     const home = 1 - day;
@@ -1062,6 +1063,7 @@ export class StreetLife {
       const d = Math.max(Math.min(out, 0.3), out * f);
       const e = p.e + le * d;
       const n = p.n + ln * d;
+      if (this.onDeck(e, n)) return d;
       const under = foot(e, n);
       if (under === undefined || this.feet(e, n) - under <= FEET_UP_M) return d;
     }
@@ -1081,7 +1083,7 @@ export class StreetLife {
     let moved = 0;
     for (const list of [this.still, this.crowdProps] as { e: number; n: number; y: number; floating?: boolean }[][]) {
       for (const x of list) {
-        if (x.floating || this.o.deckAt?.(x.e, x.n) !== undefined || this.o.floatingAt?.(x.e, x.n) === true) continue;
+        if (x.floating || this.onDeck(x.e, x.n)) continue;
         const under = foot(x.e, x.n);
         if (under === undefined) continue;
         const gap = x.y - under;
@@ -1098,11 +1100,17 @@ export class StreetLife {
   /**
    * Gull Britannia: (the lead) a walker's feet at (e, n): as `feet`, unless what is drawn under them lies lower by more
    * than a hand and less than a storey (the road network has a surface there that the picture has not): then that.
+   * Not on a deck.
    */
   private walkerFeet(e: number, n: number): number {
     const y = this.feet(e, n);
     const under = this.drawnFoot?.(e, n);
-    return under !== undefined && y - under > FEET_UP_M && y - under < 1.5 ? under : y;
+    return under !== undefined && y - under > FEET_UP_M && y - under < 3 && !this.onDeck(e, n) ? under : y;
+  }
+
+  /** On a pier's or a pontoon's deck (a gangway is narrower than the bake's cells: its edge reads as the water below). */
+  private onDeck(e: number, n: number): boolean {
+    return this.o.deckAt?.(e, n) !== undefined || this.o.floatingAt?.(e, n) === true;
   }
 
   /** Where someone on foot stands at (e, n): a road's surface or an apron where there is one, else the ground as drawn. */

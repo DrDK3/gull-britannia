@@ -1,9 +1,10 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ferryQueues, fixedDeckAt, floatingDeckAt, standingSpots, walkKeepOut } from '../../src/render/dart';
 import { planDressing } from '../../src/render/dressing/plan';
 import { drawnGround } from '../../src/render/fabric/groundFit';
 import { keepBehindQuays, QUAY_BENCH_ROOM_M, QUAY_ROOM_M } from '../../src/render/period/crowd';
-import { StreetLife, along } from '../../src/render/population';
+import { StreetLife } from '../../src/render/population';
 import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 import { realTown } from './realtown';
 
@@ -73,7 +74,7 @@ function behindFace(e: number, n: number): number | undefined {
 
 interface Inside {
   still: { e: number; n: number; y: number; floating: boolean; occasion?: string; person: { act: number } }[];
-  walkers: { seg: number; side: number }[];
+  walkers: { seg: number; side: number; y?: number }[];
   segs: { len: number; c: string; pts: [number, number][]; cum: number[]; a: string; b: string }[];
   walkAt(w: object, dt?: number): { e: number; n: number };
   at(w: object): { e: number; n: number };
@@ -81,6 +82,7 @@ interface Inside {
   heightAt(e: number, n: number): number;
   arranged: { behindQuays: number };
   setDrawnFoot(foot: (e: number, n: number) => number | undefined): number;
+  update(time: number, camera: THREE.Camera, waterLevel?: number): void;
 }
 
 describe('the drawn ground', () => {
@@ -202,7 +204,31 @@ describe('feet on the ground, on the real town', () => {
       expect(now.n).toBeGreaterThan(2000);
       expect(was.up).toBeGreaterThan(50);
       expect(now.left).toEqual([]);
-      void along;
+    });
+
+    it(`${detail}: a minute's walking, turning back and crossing over, leaves nobody in the air`, () => {
+      // The street as the game moves it: walkers ease across to where the footway goes and turn at their routes' ends.
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.set(-420, 60, -200);
+      const up: string[] = [];
+      let samples = 0;
+      let lag = 0;
+      for (let k = 1; k <= 300; k++) {
+        life.update(k * 0.2, camera, 0);
+        for (const x of life.walkers) {
+          const at = life.walkAt(x);
+          if (!fine(at.e, at.n) || deckAt(at.e, at.n) !== undefined) continue;
+          samples++;
+          const y = life.walkerFeet(at.e, at.n);
+          const gap = y - w.footAt(at.e, at.n);
+          if (gap > 0.3 && up.length < 12) up.push(`${life.segs[x.seg]!.c} ${at.e.toFixed(1)},${at.n.toFixed(1)} ${gap.toFixed(2)}`);
+          // Their drawn height follows at a walker's pace: never far behind the ground on the way down.
+          if (x.y !== undefined) lag = Math.max(lag, x.y - y);
+        }
+      }
+      expect(samples).toBeGreaterThan(10000);
+      expect(up).toEqual([]);
+      expect(lag).toBeLessThan(1.5);
     });
   }
 });
