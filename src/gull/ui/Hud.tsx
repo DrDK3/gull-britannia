@@ -151,7 +151,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   // clock, and stood at seven lines: review 3, T-2).
   const bill = !calm || !!h.bill;
   // The moment that matters (HudState.climax): on the quiet HUD only the clock, the alert, Mother, and what can be done
-  // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log.
+  // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log. The bill
+  // still comes up on {orders} and for a change of orders.
   const climax = calm && !!h.climax;
   const promptShown = !!m.prompt && (!climax || m.prompt.kind === 'action');
   const plainLook = h.conspicuous.level === 'just a gull' && h.conspicuous.reason === h.conspicuous.level;
@@ -276,7 +277,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-right">
-          {st.objectives.length > 0 && showOrders && climax && (
+          {st.objectives.length > 0 && showOrders && climax && !h.bill && (
             <ul className="gb-sr">
               {active.map((o) => (
                 <li key={o.id}>
@@ -285,11 +286,13 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               ))}
             </ul>
           )}
-          {st.objectives.length > 0 && showOrders && !climax && (
+          {st.objectives.length > 0 && showOrders && (!climax || h.bill) && (
             <div className={`gb-plate gb-ruled gb-orders gb-arrive ${bill ? '' : 'gb-orders-calm'}`} data-hud="orders" data-bill={bill ? 'all' : 'one'}>
               {/* The quiet HUD: the order to act on alone, the title and the rest for a screen reader (and on {orders}). */}
               <div className={bill || !order ? 'gb-orders-title' : 'gb-sr'}>{st.operationTitle}</div>
-              {m.order && (
+              {/* A note of the change: on the quiet HUD only while the bill is up for it (a "Done" that outstayed it, on a
+                  slow frame clock, made the one line three: review 3, t48). A new order stands in for its own line. */}
+              {m.order && (bill || m.order.change === 'new') && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
                   <Sign id={m.order.change === 'done' ? 'tick' : m.order.change === 'failed' ? 'cross' : 'pointer'} /> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
                   <Keys text={m.order.text} label={label} />

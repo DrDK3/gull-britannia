@@ -204,7 +204,8 @@ function measure() {
     check(`g. ${at}: HUD text sits on a solid plate`, thin.length === 0, thin.map((b) => `${b.name} ${b.plate}`).join('; '));
 
     // ---------------------------------------------------------------- h. the same moment on the quiet HUD: the climax
-    await page.evaluate(() => window.__gull.game.updateSettings({ fullHud: false }));
+    // (The bill a change of orders brings up has had its seconds: the staging skipped the lessons a moment ago.)
+    await page.evaluate(() => { const g = window.__gull.game; g.updateSettings({ fullHud: false }); g.billUntil = -1; g.publishHud(g.mission); });
     await waitFor(page, () => !document.querySelector('[data-hud="orders"]'), null, 60000);
     await drawn(page, 2);
     const q = await page.evaluate(measure);
