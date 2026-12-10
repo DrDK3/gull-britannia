@@ -809,7 +809,7 @@ function churchyard(kit: Kit, ring: readonly P[], base: number, y: { count: numb
     if (placed >= y.count) break;
     const g = G.groundAt(e, n);
     if (Math.abs(g - base) > 12) continue;
-    const tone = shade(0x8d8a82, 0.8 + 0.35 * hash(k, 3));
+    const tone = shade(0x6f6c66, 0.8 + 0.3 * hash(k, 3));
     const lean = (hash(k, 7) - 0.5) * 0.12;
     if (k < 0.08) {
       // A chest tomb.

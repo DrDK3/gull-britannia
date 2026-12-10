@@ -466,7 +466,8 @@ export const LANDMARKS: LandmarkSpec[] = [
       // round-arched ones were; buttresses, copings, crosses, the churchyard; a vane on the tower (docs/1967/churches.md).
       { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, _top, { ...THOMAS, eaves: 17.3 }) },
       { kind: 'kit', build: (kit) => towerWest(kit, [65.6, 53.6], 4.8, 108, 288, base, { w: 1.3, lights: 2, arch: 'pointed', tracery: 'y', hood: true }, base + 4.2, base + 5.8, 0xb5ad98) },
-      { kind: 'kit', build: (kit) => weathervane(kit, 65.6, 53.6, base + 13.5 + 0.05, "St Thomas's vane") },
+      // In the north-west corner of the leads, so that the middle of the roof is left for a gull.
+      { kind: 'kit', build: (kit) => weathervane(kit, 64.64, 55.49, base + 13.5 + 0.05, "St Thomas's vane") },
     ],
     source:
       'St Thomas of Canterbury, Kingswear (Grade II, Historic England list entry 1108544, via the verified research): the slate-rubble tower all that remains of the medieval church; the rest rebuilt in 1847 by J. Hayward of Exeter in local limestone rubble with freestone dressings, Decorated style. The tower at the west end where the 25-inch sheet of about 1904 shows it. Heights, the parapet and the windows E.',
