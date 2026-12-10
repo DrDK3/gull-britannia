@@ -7,6 +7,7 @@ import { ferryStates } from '../../src/app/ferrySchedule';
 import { fixedPart, MooringMovers, moored, type StreamAt } from '../../src/gull/game/moorings';
 import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
+import { Townsfolk } from '../../src/gull/game/townsfolk';
 import { listSolids, type SceneryList } from '../../src/gull/game/scenery';
 import type { World } from '../../src/gull/game/world';
 import type { StreetLife } from '../../src/render/population';
@@ -103,4 +104,25 @@ export function addMoorings(w: World, stream: StreamAt, t = 0): MooringMovers {
   d.reset(t, w.waterLevel);
   w.movers.add(d);
   return d;
+}
+
+/**
+ * Round "people": the street's people, driven by the game (src/gull/game/townsfolk.ts), on a world, as the game builds
+ * them (src/gull/app/game.ts addMovers): from the street's plan once its feet are held to the world's baked town.
+ */
+export function addTownsfolk(w: World, detail: 'high' | 'low' = 'high', closed: readonly { e: number; n: number; r: number }[] = [], occasion?: string): Townsfolk {
+  const s = street(detail);
+  s.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : undefined));
+  const plan = s.peoplePlan();
+  const folk = new Townsfolk({
+    standing: plan.standing,
+    walkers: plan.walkers,
+    routeLength: (seg) => s.routeLength(seg),
+    routeAt: (seg, x) => s.routeAt(seg, x),
+    walkAt: (wk, dt) => s.walkPlace(wk, dt),
+    feet: (e, n) => s.feetOfWalker(e, n),
+  });
+  if (closed.length || occasion) folk.reset(closed, occasion, w.waterLevel);
+  w.movers.add(folk);
+  return folk;
 }

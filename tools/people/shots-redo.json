@@ -1,0 +1,72 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.g = g; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n open(id) { g.messages.hold = false; g.startOperation(id, 'calm'); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return id; },\n w() { return g.mission.world; },\n folk() { return S.w().movers.driver('people'); },\n // A standing person in the fine grids near (e, n), of a kind if given, who is about.\n pick(e, n, kind, used) { const d = S.folk(); let best, bd = 1e9; for (const f of d.folk) { if (f.away || !f.mover.active || !f.home || f.home.floating || (used || []).includes(f.i)) continue; if (kind && f.kind !== kind) continue; if (f.act === 4 || f.act === 5) continue; let wet = false; for (let k = 0; k < 8; k++) { const y = k * Math.PI / 4; if (S.w().isWater(f.mover.pose.e + Math.sin(y) * 3.5, f.mover.pose.n + Math.cos(y) * 3.5)) wet = true; } if (wet) continue; const p = f.mover.pose; const dd = Math.hypot(p.e - e, p.n - n); if (dd < bd) { bd = dd; best = f; } } return best; },\n // Make them answer `a` next, and stand the gull on its feet `off` m in front of them.\n meet(f, a, off, side) { f.nature = a; f.second = a; f.clear = true; f.cool = 99; f.fed = 0; f.phase = 'calm'; const p = f.mover.pose; const w = S.w(); let yaw = f.facing + (side || 0); for (let k = 0; k < 16; k++) { const y = f.facing + (side || 0) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8; let ok = true; for (let s = 0.4; s <= off + 0.3; s += 0.3) { const fe = p.e + Math.sin(y) * s, fn = p.n + Math.cos(y) * s; if (Math.abs(w.footAt(fe, fn) - p.h) > 0.25 || w.isWater(fe, fn)) ok = false; } if (ok) { yaw = y; break; } } const e = p.e + Math.sin(yaw) * off, n = p.n + Math.cos(yaw) * off; const h = w.footAt(e, n); const m = g.mission; m.gull.spawn({ e, n, h: h + 0.3 }, Math.atan2(p.e - e, p.n - n), 0.05); m.gull.setMode(0); window.F = f; return { e, n, h, kind: f.kind, d: Math.hypot(p.e - e, p.n - n) }; },\n // A camera beside the pair: from the side, a little up.\n frame(f, back, up, swing) { const p = f.mover.pose; const gp = g.mission.gull.pos; const me = (p.e + gp.e) / 2, mn = (p.n + gp.n) / 2; const ax = Math.atan2(gp.e - p.e, gp.n - p.n) + (swing ?? Math.PI / 2); g.view.freeCamera([me + Math.sin(ax) * back, mn + Math.cos(ax) * back, p.h + up], [me, mn, p.h + 0.8]); },\n until(src, max) { const fn = new Function('g', 'm', 'F', 'return (' + src + ');'); let k = 0; while (k < max * 60 && !fn(g, g.mission, window.F)) { g.step(1 / 60); k++; } return { ok: !!fn(g, g.mission, window.F), t: +(k / 60).toFixed(2), phase: window.F && window.F.phase, pose: window.F && window.F.pose, prog: window.F && +window.F.progress.toFixed(2), mode: g.mission.gull.mode, thrown: g.mission.thrown.length, stats: JSON.stringify(g.mission.people.stats) }; },\n}; const st = document.createElement('style'); st.textContent = '.gb-hudroot{visibility:hidden !important} .gb-marker{display:none !important}'; document.head.appendChild(st); 'ok'"
+ },
+ {
+  "eval": "S.open('free'); const d = S.folk(); ({ folk: d.folk.length, about: d.about })"
+ },
+ {
+  "eval": "const f = S.pick(-300, 330, 'woman'); const r = S.meet(f, 'feed', 2.6); S.run(2); S.frame(f, 5, 1.4); r"
+ },
+ {
+  "eval": "S.until(\"F.phase === 'windup' && F.t > 0.7\", 4)",
+  "wait": 300,
+  "shot": "feed-1-offer"
+ },
+ {
+  "eval": "S.until(\"m.thrown.length > 0\", 4); S.run(8); S.until('true', 0)",
+  "wait": 300,
+  "shot": "feed-2-toss"
+ },
+ {
+  "eval": "S.until(\"m.people.stats.fed > 0\", 4); S.run(30); S.until('true', 0)",
+  "wait": 300,
+  "shot": "feed-3-crust"
+ },
+ {
+  "eval": "const f = S.pick(-300, 330, 'woman'); const r = S.meet(f, 'flee', 2.4); S.run(2); S.frame(f, 6, 1.6); r"
+ },
+ {
+  "eval": "S.until(\"F.phase === 'windup' && F.t > 0.1\", 4)",
+  "wait": 300,
+  "shot": "flee-1-start"
+ },
+ {
+  "eval": "S.until(\"F.phase === 'act' && F.t > 0.5\", 4)",
+  "wait": 300,
+  "shot": "flee-2-run"
+ },
+ {
+  "eval": "S.until(\"F.phase === 'act' && F.t > 1.2\", 4)",
+  "wait": 300,
+  "shot": "flee-3-away"
+ },
+ {
+  "eval": "const d = S.folk(); let best, bd = 1e9; for (const f of d.folk) { if (!f.walk || f.away || !f.mover.active) continue; const p = f.mover.pose; if (S.w().cellSizeAt(p.e, p.n) > 0.5) continue; const dd = Math.hypot(p.e + 300, p.n - 330); if (dd < bd) { bd = dd; best = f; } } window.F = best; best.nature = 'ignore'; best.second = 'ignore'; const p = best.mover.pose; const e = p.e + Math.sin(p.heading) * 2.2, n = p.n + Math.cos(p.heading) * 2.2; const m = g.mission; m.gull.spawn({ e, n, h: S.w().footAt(e, n) + 0.3 }, p.heading + Math.PI, 0.05); m.gull.setMode(0); S.run(1); S.frame(best, 4.5, 1.4); ({ at: [p.e, p.n], d: bd })"
+ },
+ {
+  "eval": "S.run(45); S.frame(F, 4.5, 1.4); S.until('true', 0)",
+  "wait": 300,
+  "shot": "walker-1-coming"
+ },
+ {
+  "eval": "S.run(90); S.until('true', 0)",
+  "wait": 300,
+  "shot": "walker-2-waits"
+ },
+ {
+  "eval": "S.run(120); ({ gap: Math.hypot(F.mover.pose.e - g.mission.gull.pos.e, F.mover.pose.n - g.mission.gull.pos.n).toFixed(2), v: F.walk.v })",
+  "wait": 300,
+  "shot": "walker-3-still-waits"
+ },
+ {
+  "eval": "g.view.freeCamera([31, 66, 9], [35, 61.2, 4]); S.run(2); 1",
+  "wait": 300,
+  "shot": "feet-kingswear-front"
+ },
+ {
+  "eval": "g.view.freeCamera([-378, 424, 6], [-384, 417.5, 3]); S.run(2); 1",
+  "wait": 300,
+  "shot": "feet-butterwalk"
+ }
+]

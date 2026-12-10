@@ -17,6 +17,13 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.hit_thrice', when: 'The third hit on one guard.', lines: [say('mother', 'Once is tradecraft. Three times is a hobby. They know it’s you.', 'urgent')] },
   { id: 'common.tumble', when: 'The first tumble in a file.', lines: [say('mother', 'Steady. Brake with {back} before you touch down, or hold {land} and let the wings do the work.')] },
   { id: 'common.out_of_bounds', when: 'Leaving the operational area.', lines: [say('mother', 'That’s outside the operational area, Scrumpy. Come back to the harbour.')] },
+  // Round "people": the town answers the gull (townsfolkPlay.ts). Once a file each.
+  { id: 'common.people_fed', when: 'A townsperson tosses food for the gull, the first time in a file.', lines: [say('mother', 'A civilian has given you a crust. Accept it. The Section does not refuse rations.')] },
+  { id: 'common.people_kick', when: 'Kicked at by a townsperson, the first time in a file.', lines: [say('mother', 'He kicked at you. Missed, of course. Keep a yard from the shoes.')] },
+  { id: 'common.people_hit', when: 'Hit by something a townsperson threw, the first time in a file.', lines: [say('mother', 'Hit by a %what%. A gull that keeps moving is a poor target. Be one.')] },
+  { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
+  { id: 'common.people_swat', when: 'Swatted off a townsperson’s head, the first time in a file.', lines: [say('mother', 'That was a head, Scrumpy. Not a perch. Not in any file.')] },
+  { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */
