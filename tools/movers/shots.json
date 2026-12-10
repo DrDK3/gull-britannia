@@ -1,10 +1,10 @@
 [
  {
-  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n w() { return g.mission.world; },\n road() { return S.w().movers.driver('road'); },\n river() { return S.w().movers.driver('river'); },\n moor() { return S.w().movers.driver('moorings'); },\n onTop(m, de, dn, yaw) { const e = m.pose.e + (de || 0), n = m.pose.n + (dn || 0); const top = m.topAt(e, n); g.mission.gull.spawn({ e, n, h: top + 0.32 }, yaw ?? m.pose.heading, 0.05); g.mission.gull.setMode(0); },\n look(eye, at) { g.view.freeCamera(eye, at); },\n inPlay(m) { return m.pose.e > -800 && m.pose.e < 300 && m.pose.n > -400 && m.pose.n < 1100; },\n}; const st = document.createElement('style'); st.textContent = '.gb-hudroot{visibility:hidden !important} .gb-marker{display:none !important}'; document.head.appendChild(st); 'ok'"
+  "eval": "const g = window.__gull.game; window.g = g; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n w() { return g.mission.world; },\n road() { return S.w().movers.driver('road'); },\n river() { return S.w().movers.driver('river'); },\n moor() { return S.w().movers.driver('moorings'); },\n onTop(m, de, dn, yaw) { const e = m.pose.e + (de || 0), n = m.pose.n + (dn || 0); let top = -Infinity; for (const x of m.solids()) { if (x.kind !== 'box') continue; const c = Math.cos(x.yaw), sn = Math.sin(x.yaw), a = e - x.e, b = n - x.n; if (Math.abs(a * c + b * sn) <= x.hx && Math.abs(-a * sn + b * c) <= x.hy && x.h1 > top) top = x.h1; } if (top === -Infinity) top = m.topAt(e, n); g.mission.gull.spawn({ e, n, h: top + 0.32 }, yaw ?? m.pose.heading, 0.05); g.mission.gull.setMode(0); },\n look(eye, at) { g.view.freeCamera(eye, at); },\n inPlay(m) { return m.pose.e > -800 && m.pose.e < 300 && m.pose.n > -400 && m.pose.n < 1100; },\n}; const st = document.createElement('style'); st.textContent = '.gb-hudroot{visibility:hidden !important} .gb-marker{display:none !important}'; document.head.appendChild(st); 'ok'"
  },
  { "eval": "S.open('free', 'breeze'); 1" },
  {
-  "eval": "const f = S.river().hull('Dartmouth Lower Ferry#0').body; let k = 0; while (k < 60 * 900 && !(f.active && f.pose.e > -200 && f.pose.e < -100 && Math.hypot(f.vel.e, f.vel.n) > 0.8)) { S.run(60); k += 60; } S.onTop(f, -Math.sin(f.pose.heading) * 3, -Math.cos(f.pose.heading) * 3, f.pose.heading + 1.2); S.run(40); g.setCamera('chase'); S.run(20); const gp = g.mission.gull.pos; [k / 60, Math.round(f.pose.e), Math.round(f.pose.n), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id, +gp.h.toFixed(2)]",
+  "eval": "const f = S.river().hull('Dartmouth Lower Ferry#0').body; let k = 0; while (k < 60 * 900 && !(f.active && f.pose.e > -200 && f.pose.e < -100 && Math.hypot(f.vel.e, f.vel.n) > 0.8)) { S.run(60); k += 60; } S.onTop(f, -Math.sin(f.pose.heading) * 3 + Math.cos(f.pose.heading) * 3.8, -Math.cos(f.pose.heading) * 3 - Math.sin(f.pose.heading) * 3.8, f.pose.heading + 1.2); S.run(40); g.setCamera('chase'); S.run(20); const gp = g.mission.gull.pos; [k / 60, Math.round(f.pose.e), Math.round(f.pose.n), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id, +gp.h.toFixed(2)]",
   "wait": 6000,
   "shot": "ferry_midriver_chase"
  },
@@ -19,7 +19,7 @@
   "shot": "bus_roof_chase"
  },
  {
-  "eval": "const bus = S.road().about.find((v) => v.kind === 'bus' && S.inPlay(v)); const c = Math.cos(bus.pose.heading), s = Math.sin(bus.pose.heading); S.look([bus.pose.e + c * 9 + s * 6, bus.pose.n - s * 9 + c * 6, bus.pose.h + 6], [bus.pose.e, bus.pose.n, bus.pose.h + 3.5]); S.run(1); 1",
+  "eval": "const bus = S.road().about.find((v) => v.kind === 'bus' && S.inPlay(v)); const c = Math.cos(bus.pose.heading), s = Math.sin(bus.pose.heading); S.look([bus.pose.e + c * 5 + s * 4, bus.pose.n - s * 5 + c * 4, bus.pose.h + 5.6], [bus.pose.e, bus.pose.n, bus.pose.h + 4.2]); S.run(1); 1",
   "wait": 6000,
   "shot": "bus_roof_side"
  },
@@ -28,12 +28,12 @@
   "wait": 500
  },
  {
-  "eval": "const car = window.CAR; const gp = g.mission.gull.pos; const me = (car.pose.e + gp.e) / 2, mn = (car.pose.n + gp.n) / 2; const c = Math.cos(car.pose.heading), s = Math.sin(car.pose.heading); S.look([me + c * 9, mn - s * 9, gp.h + 2.2], [me, mn, gp.h + 0.4]); S.run(1); +Math.hypot(car.pose.e - gp.e, car.pose.n - gp.n).toFixed(2)",
+  "eval": "const car = window.CAR; const gp = g.mission.gull.pos; const me = (car.pose.e + gp.e) / 2, mn = (car.pose.n + gp.n) / 2; const c = Math.cos(car.pose.heading), s = Math.sin(car.pose.heading); S.look([gp.e + s * 6 + c * 1.8, gp.n + c * 6 - s * 1.8, gp.h + 1.5], [car.pose.e, car.pose.n, gp.h + 0.4]); S.run(1); +Math.hypot(car.pose.e - gp.e, car.pose.n - gp.n).toFixed(2)",
   "wait": 6000,
   "shot": "car_stopped_for_gull"
  },
  {
-  "eval": "const bus = S.road().about.find((v) => v.id.includes('decker') && S.inPlay(v)) || S.road().about.find((v) => v.kind === 'bus'); window.BUS = bus; const c = Math.cos(bus.pose.heading), s = Math.sin(bus.pose.heading); const hw = bus.data.halfWid; const gl = g.mission.gull; gl.spawn({ e: bus.pose.e + c * (hw + 2.5), n: bus.pose.n - s * (hw + 2.5), h: bus.pose.h + 2.6 }, bus.pose.heading - Math.PI / 2, 0); gl.setMode(1); gl.vel = { e: -c * 7 + bus.vel.e, n: s * 7 + bus.vel.n, h: 0 }; let hit = -1; for (let i = 0; i < 40; i++) { S.run(1); const d = (gl.pos.e - bus.pose.e) * c - (gl.pos.n - bus.pose.n) * s; if (d < hw + 0.45 && hit < 0) hit = i; if (hit >= 0 && i > hit + 2) break; } const d = (gl.pos.e - bus.pose.e) * c - (gl.pos.n - bus.pose.n) * s; [bus.id, hit, +d.toFixed(2), +hw.toFixed(2), gl.mode]",
+  "eval": "const bus = S.road().about.find((v) => v.id.includes('decker') && S.inPlay(v)) || S.road().about.find((v) => v.kind === 'bus'); window.BUS = bus; const c = Math.cos(bus.pose.heading), s = Math.sin(bus.pose.heading); const hw = bus.data.halfWid; const gl = g.mission.gull; gl.spawn({ e: bus.pose.e + c * (hw + 0.45), n: bus.pose.n - s * (hw + 0.45), h: bus.pose.h + 3.2 }, bus.pose.heading - Math.PI / 2, 0); gl.setMode(1); gl.launched = true; gl.vel = { e: -c * 6 + bus.vel.e, n: s * 6 + bus.vel.n, h: 0.5 }; let hit = -1; for (let i = 0; i < 3; i++) S.run(1); const d = (gl.pos.e - bus.pose.e) * c - (gl.pos.n - bus.pose.n) * s; [bus.id, hit, +d.toFixed(2), +hw.toFixed(2), gl.mode, +(gl.pos.h - bus.pose.h).toFixed(2)]",
   "wait": 300
  },
  {
@@ -42,16 +42,16 @@
   "shot": "gull_against_bus_side"
  },
  {
-  "eval": "const d = S.moor(); const w = S.w(); window.TROT = d.trots.find((b) => b.m.pose.e > -300 && b.m.pose.e < 0 && b.m.pose.n > 100 && b.m.pose.n < 700) || d.trots[0]; const b = window.TROT.m; window.FLOW = (k) => { g.mooringStream = (t, e, n) => { const geo = g.data.geo.streamPattern(n, e).tidal; return { e: geo.e * k, n: geo.n * k }; }; d.reset(S.w().movers.t, w.waterLevel); S.run(1); }; FLOW(-0.5); S.onTop(b, 0, 0, b.pose.heading + 1.5); S.run(40); [b.id, Math.round(b.pose.e), Math.round(b.pose.n), +b.pose.heading.toFixed(3), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id]",
+  "eval": "const d = S.moor(); const w = S.w(); window.TROT = d.trots.find((b) => b.m.pose.e > -300 && b.m.pose.e < 0 && b.m.pose.n > 100 && b.m.pose.n < 700) || d.trots[0]; const b = window.TROT.m; window.FLOW = (k) => { g.mooringStream = (t, e, n) => { const geo = g.data.geo.streamPattern(n, e).tidal; return { e: geo.e * k, n: geo.n * k }; }; d.reset(S.w().movers.t, w.waterLevel); S.run(1); }; FLOW(-0.5); S.onTop(b, -Math.sin(b.pose.heading) * 1.5, -Math.cos(b.pose.heading) * 1.5, b.pose.heading + 1.5); S.run(40); const gq = g.mission.gull.pos; [b.id, +b.pose.e.toFixed(1), +b.pose.n.toFixed(1), +b.pose.heading.toFixed(3), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id, +gq.e.toFixed(1), +gq.n.toFixed(1), +gq.h.toFixed(2), window.TROT.buoy]",
   "wait": 300
  },
  {
-  "eval": "const t = window.TROT; const [be, bn] = t.buoy; const w = S.w(); window.TROTCAM = [[be + 14, bn - 10, w.waterLevel + 9], [be, bn, w.waterLevel]]; S.look(...window.TROTCAM); S.run(1); [+t.m.pose.e.toFixed(2), +t.m.pose.n.toFixed(2), +t.m.pose.heading.toFixed(3)]",
+  "eval": "const t = window.TROT; const [be, bn] = t.buoy; const w = S.w(); const gq = g.mission.gull.pos; window.TROTCAM = [[gq.e + 4.5, gq.n - 5.5, gq.h + 2.2], [gq.e, gq.n + 1, gq.h - 0.6]]; S.look(...window.TROTCAM); S.run(1); [+t.m.pose.e.toFixed(2), +t.m.pose.n.toFixed(2), +t.m.pose.heading.toFixed(3)]",
   "wait": 6000,
   "shot": "trot_flood"
  },
  {
-  "eval": "FLOW(0.5); const t = window.TROT; S.onTop(t.m, 0, 0, t.m.pose.heading + 1.5); S.run(40); S.look(...window.TROTCAM); S.run(1); [+t.m.pose.e.toFixed(2), +t.m.pose.n.toFixed(2), +t.m.pose.heading.toFixed(3), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id]",
+  "eval": "FLOW(0.5); const t = window.TROT; S.onTop(t.m, -Math.sin(t.m.pose.heading) * 1.5, -Math.cos(t.m.pose.heading) * 1.5, t.m.pose.heading + 1.5); S.run(40); S.look(...window.TROTCAM); S.run(1); [+t.m.pose.e.toFixed(2), +t.m.pose.n.toFixed(2), +t.m.pose.heading.toFixed(3), g.mission.gull.mode, g.mission.gull.riding && g.mission.gull.riding.id]",
   "wait": 6000,
   "shot": "trot_ebb"
  }
