@@ -54,8 +54,8 @@ describe('File 2’s occasion: the town behind the rope', () => {
     console.log(`occasion: ${n} people (balanced), ${life.occasionCount} planned; lower preset ${low.occasionCount}`);
     expect(n).toBeGreaterThan(220);
     expect(n).toBeLessThan(420);
-    expect(low.occasionCount).toBeLessThan(life.occasionCount);
-    expect(low.occasionCount).toBeGreaterThan(150);
+    // People are solid now (they are movers the gull collides with), so both presets plan the same crowd.
+    expect(low.occasionCount).toBe(life.occasionCount);
     life.setOccasion(undefined);
     life.setCleared([]);
     expect(life.peopleNow().length).toBe(before);

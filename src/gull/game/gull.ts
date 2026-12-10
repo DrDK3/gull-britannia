@@ -1388,6 +1388,30 @@ export class Gull {
     this.events.bonk = true;
   }
 
+  /**
+   * handoff: (people) Shoved by a townsperson (a kick's swing, a shoo, a swat, a thrown crust): on its feet, it is sent
+   * off them into a flutter with `push` (m/s) and comes down again a moment later; in the air, knocked off its line by
+   * it. Never a tumble, and nothing is dropped. Not while tumbling or settling onto a perch.
+   */
+  shove(push: V3): void {
+    if (this.mode === Mode.Tumble || this.mode === Mode.Snap) return;
+    if (this.mode === Mode.Air) {
+      this.setAir(add(scale(this.flyDir, this.airSpeed), push));
+      this.gamma = Math.asin(Math.max(-1, Math.min(1, this.flyDir.h)));
+      this.events.bonk = true;
+      return;
+    }
+    this.perch = undefined;
+    this.setMode(Mode.Air);
+    this.vel = { ...push };
+    this.setAir(sub(push, this.wind));
+    this.landCooldown = 0.35;
+    this.recoverAssist = 0.6;
+    this.flutterTimer = 0.5;
+    this.events.hop = true;
+    this.events.flap = true;
+  }
+
   private tumbleStep(dt: number, world: World, host: GullHost): void {
     this.tumbleTimer -= dt;
     this.vel.h -= GRAVITY * dt;

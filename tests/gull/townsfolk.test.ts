@@ -71,8 +71,8 @@ describe('the townspeople of a June Saturday', () => {
         expect(c, BUSY[i]!.name).toBeLessThan(Math.max(8, BEFORE.high[i]!) * 25);
       });
     }
-    // The lower preset has fewer (its walkers).
-    expect(totals.low).toBeLessThan(totals.high!);
+    // People are solid (movers the gull collides with), so both presets have the same people, walkers included.
+    expect(totals.low).toBe(totals.high!);
   });
 
   it('is the same each time (seeded)', () => {
