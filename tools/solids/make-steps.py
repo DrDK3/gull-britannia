@@ -42,8 +42,11 @@ steps = [
     {'eval': f"S.on({DINGHY[0]}, {DINGHY[1]}, {DINGHY[0]} + 4, {DINGHY[1]} + 12)", 'wait': 2500, 'shot': 'boatfloat_deck'},
     # A yacht's coachroof on the trots off the Yacht Club, looking forward past her mast.
     {'eval': f"(() => {{ const a = S.boat({json.dumps(YACHT)}, 0.62, 0.2); const b = S.boat({json.dumps(YACHT)}, 0.62, -8); return S.on(a.e, a.n, b.e, b.n); }})()", 'wait': 2500, 'shot': 'cabin_roof'},
-    # Flown at her mast, 5 m over the water: knocked aside.
-    {'eval': f"(() => {{ const a = S.boat({json.dumps(YACHT)}, 0, -1.41); const h = S.air(a.e - 10, a.n - 3, 5, a.e, a.n, 0); S.until('m.gull.events.bonk || Math.hypot(m.gull.pos.e - ' + a.e + ', m.gull.pos.n - ' + a.n + ') < 0.5', 3); S.run(3); S.g.frozen = false; return S.hud(); }})()", 'wait': 2500, 'shot': 'mast'},
+    # At her mast: on her foredeck, walked aft into it (it stops the gull; the mast is a post).
+    {'eval': f"(() => {{ const a = S.boat({json.dumps(YACHT)}, 0.05, -2.6); const b = S.boat({json.dumps(YACHT)}, 0.05, -1.41); return S.on(a.e, a.n, b.e, b.n); }})()"},
+    {'down': 'KeyW'},
+    {'eval': 'S.walk(1.5)'},
+    {'up': 'KeyW', 'wait': 2500, 'shot': 'mast'},
     # On a fingerpost's arm (the one nearest the Yacht Club).
     {'eval': "(() => { const w = S.g.mission.world; const arms = w.scenerySolids.filter((s) => s.tag === 'arm' && s.kind === 'box' && Math.abs(s.hx - 0.425) < 0.01).sort((a, b) => Math.hypot(a.e, a.n) - Math.hypot(b.e, b.n)); const a = arms[0]; return [a.e, a.n, S.on(a.e, a.n, a.e + 10 * Math.cos(a.yaw), a.n + 10 * Math.sin(a.yaw))]; })()", 'wait': 2500, 'shot': 'fingerpost_arm'},
     # File 2's masts along the road, from the air, and standing on an arm over the road.
@@ -53,3 +56,8 @@ steps = [
 ]
 json.dump(steps, open(os.path.join(here, 'steps.json'), 'w'), indent=1)
 print(f'{len(steps)} steps')
+
+# A short run of two shots (the mast and File 2's arm), for taking again.
+k = next(i for i, x in enumerate(steps) if '-2.6)' in str(x.get('eval')))
+again = steps[:2] + steps[k:k + 4] + [steps[-3], steps[-1]]
+json.dump(again, open(os.path.join(here, 'steps-again.json'), 'w'), indent=1)
