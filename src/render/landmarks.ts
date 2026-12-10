@@ -2,6 +2,7 @@ import * as THREE from 'three';
 // Gull Britannia: details of the 1967 landmarks that keep the building shader (docs/1967/landmarks.md).
 import { customHouseDetails, oldCustomHouseDetails, royalCastleDetails } from './landmarks67/details';
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (sandquay)
+import { OLDTOWN_LANDMARKS } from './landmarks67/oldtownPlan'; // Gull Britannia: (oldtown)
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -607,6 +608,8 @@ export const LANDMARKS: LandmarkSpec[] = [
     shape: 'g',
     source: "The Newcomen memorial engine's house, Royal Avenue Gardens (the engine re-erected there in 1963; Parks and Gardens UK, Wikipedia, via search). Its look is an assumption: grey rubble under slate, tall windows (docs/1967/landmarks.md §12).",
   },
+  // Gull Britannia: (oldtown) Dartmouth's old town as itself (src/render/landmarks67/oldtownPlan.ts, docs/1967/oldtown.md).
+  ...OLDTOWN_LANDMARKS,
   // Gull Britannia: (sandquay) Sandquay in 1967: the hotel of 1961 and its wing, the sheds and the engine house, which
   // src/gull/view/era1967.ts adds from src/render/sandquay67/plan.ts (their sources and confidence are there).
   ...SANDQUAY_BUILDINGS.map(

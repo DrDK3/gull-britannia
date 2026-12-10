@@ -5,7 +5,8 @@
  *   npx vite --port 5444 --strictPort
  *   http://127.0.0.1:5444/landmarks67.html?show=butterwalk&view=street
  *
- *   show   butterwalk | castle | bayards | bandstand | newcomen | station | kingswear | signal
+ *   show   butterwalk | castle | bayards | bandstand | newcomen | station | kingswear | signal | sevenstars |
+ *          sevenstarsnorth | cherub
  *   view   street (from the street or quay) | gull (from above, at roof height and more) | top
  *   yaw    turns the camera round the subject (degrees)
  *   dist   distance multiplier
@@ -40,6 +41,10 @@ const SUBJECTS: Record<string, { at: [number, number, number]; street: [number, 
   station: { at: [-276, 371, 4], street: [-262, 352, 4], gull: [-256, 350, 20] },
   kingswear: { at: [40, 74, 6], street: [58, 50, 6], gull: [-20, 60, 30] },
   signal: { at: [110, 125, 6], street: [80, 95, 6], gull: [70, 90, 22] },
+  // Gull Britannia: (oldtown) the Seven Stars from Smith Street, the Cherub from Higher Street.
+  sevenstars: { at: [-388, 316, 10], street: [-380, 299, 9], gull: [-372, 298, 22] },
+  sevenstarsnorth: { at: [-386, 329, 10], street: [-392, 343, 9], gull: [-380, 350, 22] },
+  cherub: { at: [-377, 265, 10], street: [-389, 275, 9], gull: [-394, 284, 20] },
 };
 
 const stage = document.getElementById('stage')!;

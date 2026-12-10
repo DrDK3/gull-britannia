@@ -6,6 +6,8 @@ import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
 import { innBoard, type StoreyLines } from './kingswearYard';
+import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
+import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 
 /**
@@ -21,7 +23,7 @@ import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
  */
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
-export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof'];
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', ...OLDTOWN_MODELLED];
 
 export interface Landmarks67Input {
   buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
@@ -42,7 +44,7 @@ export interface Landmarks67Input {
 export interface Landmarks67 {
   group: THREE.Group;
   /** Counts for tests and the report. */
-  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[] };
+  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[] };
 }
 
 /** Kingswear's inns: a point inside the footprint, the bearing its board faces, its name. */
@@ -138,6 +140,18 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     buildBookingOffice(kit, bo.r, Math.max(bo.b, input.ground(c[0]!, c[1]!)), bo.t, signs);
     modelled.push('kingswear-booking-office');
   }
+  // Gull Britannia: (oldtown) the Seven Stars and the Cherub (./oldtown.ts, docs/1967/oldtown.md).
+  const ss = byId.get(SEVEN_STARS.id);
+  if (ss) {
+    buildSevenStars(kit, ss, input.ground, signs);
+    modelled.push(SEVEN_STARS.id);
+  }
+  const cb = byId.get(CHERUB.id);
+  if (cb) {
+    buildCherub(kit, cb, input.ground, signs);
+    modelled.push(CHERUB.id);
+  }
+  const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs);
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
     if (k.train) group.add(k.train);
@@ -297,7 +311,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
   triangles += kit.fine.pos.length / 9;
-  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0) };
+  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards };
   group.userData.stats = stats;
   return { group, stats };
 }

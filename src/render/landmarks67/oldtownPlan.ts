@@ -1,0 +1,122 @@
+import { facingDir, type LandmarkSpec } from '../landmarks';
+
+/**
+ * Gull Britannia (oldtown): Dartmouth's old town as a Dartmothian would look for it in June 1967 (docs/1967/oldtown.md).
+ * Pure data, no three.js: which of the data's footprints are which buildings, and what kind of building each is. Two
+ * kinds of entry:
+ *
+ *  - **Built as themselves** (`OLDTOWN_MODELLED`): the generic house generator leaves the footprint out and
+ *    ./oldtown.ts draws the building (the Seven Stars, the Cherub). Their looks here only match their footprints.
+ *  - **Re-typed**: a look the generic generator draws on the footprint (walling, roof, windows, a gable along the long
+ *    axis), so that a chapel is a chapel and a timber-framed merchant's house is not a rendered Victorian box.
+ *
+ * Window styles are the numbers of `WIN` in src/render/landmarks.ts (not imported as values at load: that module
+ * imports this one; `facingDir` is only called later, when a footprint is drawn).
+ */
+
+const W = { none: 0, sash: 1, tall: 2, brickAndStone: 4, slateHung: 7, timberDark: 9, timberLight: 10 } as const;
+const SLATE = 0x4a4743;
+
+/** The Seven Stars, 8 Smith Street: the data's footprint (counter-clockwise from the south-east corner). */
+export const SEVEN_STARS = {
+  id: 'seven-stars',
+  at: [-387.4, 321.2] as [number, number],
+};
+
+/** The Cherub, 13 Higher Street, at the corner of Hornhill Steps. */
+export const CHERUB = {
+  id: 'cherub',
+  at: [-376.4, 264.5] as [number, number],
+};
+
+/** Landmark ids drawn by ./oldtown.ts, so the town's building loop leaves their footprints out. */
+export const OLDTOWN_MODELLED: readonly string[] = [SEVEN_STARS.id, CHERUB.id];
+
+/** The old town's entries for src/render/landmarks.ts LANDMARKS. */
+export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
+  {
+    id: SEVEN_STARS.id,
+    at: SEVEN_STARS.at,
+    walls: 0xe9e1cc,
+    roof: SLATE,
+    win: W.none,
+    source:
+      'The Seven Stars, 8 Smith Street (late C16/early C17, two houses back to back, an inn since the mid-C18; Grade II, Historic England 1293160 as reproduced on British Listed Buildings): drawn by src/render/landmarks67/oldtown.ts (docs/1967/oldtown.md).',
+  },
+  {
+    id: CHERUB.id,
+    at: CHERUB.at,
+    walls: 0xe8dfc6,
+    roof: SLATE,
+    win: W.none,
+    source:
+      'The Cherub, 13 Higher Street (probably second half of the C15, restored c. 1958; Grade II*, Historic England 1209644 as reproduced on British Listed Buildings): drawn by src/render/landmarks67/oldtown.ts (docs/1967/oldtown.md).',
+  },
+  // ---- Re-typed: the generic generator draws these with the right walling, windows and roof (docs/1967/oldtown.md).
+  {
+    id: 'tudor-house',
+    at: [-369.5, 287.3],
+    walls: 0xe6dcc4,
+    roof: SLATE,
+    win: W.timberDark,
+    shape: 'g',
+    extras: (base, top, ring) => {
+      const [a, b] = facingDir(ring, 270, 60);
+      return [{ kind: 'gables', a, b, count: 1, eavesM: Math.min(top - 2.6, base + 8.4), rise: 2.6, depth: 1.2, wall: 0x5d6268, roof: SLATE, board: 0x2a1f17, timber: 0x2a1f17 }];
+    },
+    source:
+      "Tudor House, 5 Higher Street (about 1635, repaired about 1960; Grade II*, BLB 1209616): a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable on carved brackets; a C20 shopfront. Drawn by the generic generator as a dark-timbered front with a slate-hung gable to Higher Street. The footprint is matched by the listing's NGR alone (E).",
+  },
+  {
+    id: 'the-shambles',
+    at: [-373.1, 296.8],
+    walls: 0xe6dcc4,
+    roof: SLATE,
+    win: W.timberDark,
+    source:
+      'The Shambles, 1 Higher Street (early/mid C17, repaired about 1955; Grade II, BLB 1292572): a jettied shopfront between corbelled side walls, a six-light oriel, close studding on the second floor, a hipped roof. Drawn as a dark-timbered front over shops. The footprint is matched by the NGR (E).',
+  },
+  {
+    id: 'agincourt-house',
+    at: [-335.3, 95.7],
+    walls: 0xe3dac6,
+    roof: SLATE,
+    win: W.timberDark,
+    source:
+      "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Drawn as a dark-timbered front over shops (the data names the footprint).",
+  },
+  {
+    id: 'mansion-house',
+    at: [-335.8, 247.2],
+    walls: 0xe8e1d0,
+    roof: SLATE,
+    win: W.sash,
+    source:
+      'The Mansion House, Mansion House Street (1736, for Captain Edward Ashe; renovated 1979; Grade II*, BLB 1197496): three storeys, a symmetrical five-window plastered front, round-headed sashes, a hipped slate roof. Drawn as plain stucco with sashes. The 12.6 m plot is matched by the NGR and the five-window front (E).',
+  },
+  {
+    id: 'old-post-office',
+    at: [-301.7, 271.9],
+    walls: 0xa0523e,
+    roof: SLATE,
+    win: W.brickAndStone,
+    source:
+      'The Old Post Office, 9 South Embankment (about 1890 by the list, 1908 by E. H. Back by another source: a conflict; Grade II, BLB 1197576): a three-storey Italianate front of red brick and limestone with Bath stone dressings, a slate roof along the street. Drawn as red brick with stone dressings. The footprint is matched by the NGR (E).',
+  },
+];
+
+/**
+ * The inns' names of June 1967 on plain boards flat on their street walls (docs/1967/oldtown.md): a point inside the
+ * footprint, the bearing the street wall faces, the name. No brewery, no "free house" (CLAUDE.md rule 3).
+ */
+export const INN_BOARDS: readonly { at: [number, number]; face: number; text: string }[] = [
+  { at: [-459.3, 402.1], face: 250, text: 'MARKET INN' }, // today's Market House Inn (R67 audit)
+  { at: [-473, 444], face: 250, text: 'ROYAL UNION INN' }, // today's Dolphin (R67 audit)
+  { at: [-543, 380], face: 160, text: 'SEALE ARMS' },
+  { at: [-505, 362], face: 340, text: 'COMMERCIAL HOTEL' }, // today's Windjammer (R67 audit, medium)
+  { at: [-333, 89], face: 90, text: 'DARTMOUTH ARMS' },
+  { at: [-303, 709], face: 90, text: 'SHIP IN DOCK' },
+  { at: [-269, 957], face: 90, text: 'FLOATING BRIDGE INN' }, // "Floating Bridge Inn, Sand Quay" in 1923
+];
+
+export { W as OLDTOWN_WIN, SLATE as OLDTOWN_SLATE };
