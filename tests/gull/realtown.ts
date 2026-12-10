@@ -18,6 +18,7 @@ import { World, type Grid, type Post } from '../../src/gull/game/world';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { WATER } from './m1world';
 import { readInt16LE } from '../../src/gull/view/collisionData';
+import { addSceneryLists, type Lie, type SceneryList } from '../../src/gull/game/scenery';
 
 /** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
  * only holds on one bake is too finely balanced, since every change of roofs changes the wind's lee. */
@@ -28,9 +29,10 @@ interface Manifest {
   nodata: number;
   grids: { file: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; cover?: string; drop?: string }[];
   posts?: [number, number, number, number, number][];
+  scenery?: SceneryList[];
 }
 
-let cached: { grids: Grid[]; posts: Post[] } | undefined;
+let cached: { grids: Grid[]; posts: Post[]; scenery: SceneryList[] } | undefined;
 
 function plane(file: string, nx: number, ny: number, raw = false): Int16Array {
   let bytes = new Uint8Array(readFileSync(GEO + file));
@@ -38,7 +40,7 @@ function plane(file: string, nx: number, ny: number, raw = false): Int16Array {
   return raw ? readInt16LE(bytes) : new Int16Array(decodeGridPlanes(bytes, nx, ny));
 }
 
-function load(): { grids: Grid[]; posts: Post[] } {
+function load(): { grids: Grid[]; posts: Post[]; scenery: SceneryList[] } {
   if (cached) return cached;
   const m = JSON.parse(readFileSync(GEO + 'collision.json', 'utf8')) as Manifest;
   const grids = m.grids.map((g) => {
@@ -58,7 +60,8 @@ function load(): { grids: Grid[]; posts: Post[] } {
     return grid;
   });
   const posts = (m.posts ?? []).map(([e, n, h0, h1, r]) => ({ e, n, h0, h1, r }));
-  cached = { grids, posts };
+  // handoff: (solids) The parked cars and what lies afloat, where the bake lists them (src/gull/game/scenery.ts).
+  cached = { grids, posts, scenery: m.scenery ?? [] };
   return cached;
 }
 
@@ -88,8 +91,18 @@ export function realPosts(): Post[] {
   return load().posts;
 }
 
-/** A fresh world on the baked town (missions add their own solids to it), at Mission 1's water level, with its posts. */
-export function realTown(waterLevel = WATER): World {
-  const { grids, posts } = load();
-  return new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 }, posts });
+/** handoff: (solids) The baked scenery's solids (empty before a bake that lists them). */
+export function realScenery(): SceneryList[] {
+  return load().scenery;
+}
+
+/**
+ * A fresh world on the baked town (missions add their own solids to it), at Mission 1's water level, with its posts
+ * and the scenery's solids (the moored boats lying to `lie`), as the game builds it.
+ */
+export function realTown(waterLevel = WATER, lie: Lie = 'ebb'): World {
+  const { grids, posts, scenery } = load();
+  const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 }, posts });
+  addSceneryLists(w, scenery, lie);
+  return w;
 }

@@ -42,7 +42,8 @@ import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/c
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
-import { captureHeights, gatherPosts, type CaptureArea } from '../view/heightCapture';
+import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
+import { addSceneryLists, lieOf, listSolids, type Lie, type SceneryList } from '../game/scenery'; // handoff: (solids)
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
@@ -315,6 +316,14 @@ export class GullGame {
   })();
   /** How the solid town was obtained this visit. */
   collisionSource: 'baked' | 'surveyed' = 'baked';
+  /**
+   * handoff: (solids) The scenery's solids the grids do not hold (src/gull/game/scenery.ts): parked cars, the moored
+   * boats and what else lies afloat; from the bake, or gathered from the scene where the bake has none. `lie`: which way
+   * the boats on swinging moorings lie in this file (the drawn boats are put where their solids are: mooredPose).
+   */
+  private scenery: SceneryList[] = [];
+  private lie: Lie = 'ebb';
+  private readonly mooredAt = new Map<string, { n: number; e: number; heading: number }>();
 
   /** Which input does which action, and what each is called on the device in hand. */
   readonly input = new InputMap(loadBindings());
@@ -530,7 +539,7 @@ export class GullGame {
    * The grids as the bake stores them (Int16 centimetres), base64 (tools/bake-collision.ts). handoff: (footing) With
    * each grid's name (CAPTURE_AREAS), its cover and drop planes, and the posts.
    */
-  exportCollision(): { grids: { name?: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; b64: string; cover?: string; drop?: string }[]; posts: [number, number, number, number, number][] } {
+  exportCollision(): { grids: { name?: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; b64: string; cover?: string; drop?: string }[]; posts: [number, number, number, number, number][]; scenery: SceneryList[] } {
     const b64 = (v: Int16Array | undefined) => {
       if (!v) return undefined;
       const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
@@ -543,7 +552,7 @@ export class GullGame {
       return { name, e0: g.e0, n0: g.n0, cell: g.cell, nx: g.nx, ny: g.ny, ss: g.ss, b64: b64(gridToInt16(g))!, cover: b64(coverToInt16(g)), drop: b64(dropToInt16(g)) };
     });
     const posts = (this.world?.posts ?? []).map((p) => [p.e, p.n, p.h0, p.h1, p.r] as [number, number, number, number, number]);
-    return { grids, posts };
+    return { grids, posts, scenery: this.scenery };
   }
 
   private async boot(container: HTMLElement): Promise<void> {
@@ -608,6 +617,11 @@ export class GullGame {
       return top > g && top < g + 1.2 ? top : g;
     };
     this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts });
+    // handoff: (solids) The parked cars and what lies afloat: from the bake, or read from the scene as drawn.
+    const geo = data.geo;
+    this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);
+    addSceneryLists(this.world, this.scenery, this.lie);
+    this.layMoorings(this.lie);
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
     await nextFrame();
@@ -737,6 +751,10 @@ export class GullGame {
     world.solids.splice(0, world.solids.length);
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w));
+    // handoff: (solids) The boats on swinging moorings lie to the stream of the file's start for the whole file (a
+    // moored boat swings only at the turn of the tide): to the flood while the tide rises, to the ebb while it falls.
+    const c = conditionsFor(id, w);
+    this.layMoorings(lieOf(Date.parse(c.startTime), Date.parse(c.hwTime)));
     const m = createMission(id, world, undefined, w);
     // The flight style is part of the gull's state from the start, as the profile is: the same inputs, the same flight.
     m.gull.flight = this.settings.flight;
@@ -754,6 +772,24 @@ export class GullGame {
     view.game.add(this.missionView.group);
     this.missionView.reducedMotion = this.settings.reducedMotion; // handoff: art. The effects go quiet under reduced motion.
     this.snapPrev();
+  }
+
+  /**
+   * handoff: (solids) Lay the moored boats to the ebb or the flood: their solids in the world, and where the scene
+   * draws them (renderFrame's mooredPose), from the same list.
+   */
+  private layMoorings(lie: Lie): void {
+    const world = this.world;
+    const list = this.scenery.find((l) => l.kind === 'moorings');
+    if (!world || !list) return;
+    this.lie = lie;
+    world.setScenery('moorings', listSolids(list, lie));
+    this.mooredAt.clear();
+    for (const t of list.things) {
+      if (!t.buoy) continue;
+      const [e, n, heading] = lie === 'flood' && t.flood ? t.flood : t.at;
+      this.mooredAt.set(`${t.buoy[0]},${t.buoy[1]}`, { e, n, heading });
+    }
   }
 
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */
@@ -1671,8 +1707,9 @@ export class GullGame {
       tideRate: env?.waterLevel ? (env.waterLevel(t + 60) - env.waterLevel(t - 60)) / 120 : undefined, // handoff: (water) the drawn stream follows the tide
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
       groundAt: (e, n) => world.cellTop(e, n),
-      solidAt: pose ? this.solidsNear(world.solids, pose) : undefined,
-      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels } : undefined,
+      // handoff: (solids) The camera keeps out of the scenery's solids near the gull too (a car, a hull).
+      solidAt: pose ? this.solidsNear([...world.solids, ...world.sceneryNear(pose.e, pose.n, 42)], pose) : undefined,
+      dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, mooredPose: (b) => this.mooredAt.get(`${b.e},${b.n}`) } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);
     const now = performance.now();

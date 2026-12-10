@@ -237,6 +237,11 @@ export class BerthedFleet {
     }
   }
 
+  /** Gull Britannia: (solids) every slot as set (moorings first, then the berths), for the boats' solid shapes. */
+  get slotsNow(): readonly BoatSlot[] {
+    return this.slots;
+  }
+
   get size(): number {
     return this.slots.length;
   }

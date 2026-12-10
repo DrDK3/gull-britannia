@@ -133,6 +133,87 @@ export interface CylSolid {
 export type Solid = BoxSolid | CylSolid;
 
 /**
+ * handoff: (solids) A solid of the fixed scenery that the height grids do not hold: a parked car's body, bonnet and
+ * boot, a moored boat's hull, deck and cabin, her mast (a cyl tagged 'post', met as a post is), a fingerpost's arm. The
+ * scenery's own plans give them (src/gull/view/solidShapes.ts); the World keeps them in buckets (sceneryNear), apart
+ * from a file's own `solids`, which the controller clears for each file.
+ * - `group`: whose it is (a vessel's name, 'cars', 'moorings'): `hideScenery` takes a group out for a file that draws
+ *   its own (File 5's steamer), `setScenery` replaces a group (the moored boats lie to the ebb or the flood).
+ * - `float`: afloat. Its foot and top are `d0` and `d1` above its waterline, which is the water's level, or `bed` (m
+ *   ODN) where she lies on the mud at low water (the Boat Float's boats): h0 and h1 follow the tide (World.waterLevel).
+ */
+export type ScenerySolid = Solid & { group?: string; float?: { d0: number; d1: number; bed: number }; off?: boolean };
+
+/** handoff: (solids) A spatial hash of solids in square buckets: each is listed in every bucket its footprint reaches. */
+class SolidHash<T extends Solid> {
+  readonly all: T[] = [];
+  private readonly buckets = new Map<number, T[]>();
+  private stamp = 0;
+  private readonly seen = new Map<T, number>();
+  constructor(private readonly size: number) {}
+  private static reach(s: Solid): number {
+    return s.kind === 'cyl' ? s.r : Math.hypot(s.hx, s.hy);
+  }
+  add(s: T): void {
+    this.all.push(s);
+    const r = SolidHash.reach(s);
+    const z = this.size;
+    for (let i = Math.floor((s.e - r) / z); i <= Math.floor((s.e + r) / z); i++) {
+      for (let j = Math.floor((s.n - r) / z); j <= Math.floor((s.n + r) / z); j++) {
+        const k = bucketKey(i, j);
+        const b = this.buckets.get(k);
+        if (b) b.push(s);
+        else this.buckets.set(k, [s]);
+      }
+    }
+  }
+  /** Take out every solid for which `drop` holds. */
+  remove(drop: (s: T) => boolean): void {
+    if (!this.all.some(drop)) return;
+    const keep = this.all.filter((s) => !drop(s));
+    this.all.length = 0;
+    this.buckets.clear();
+    this.seen.clear();
+    for (const s of keep) this.add(s);
+  }
+  /** The solids whose footprint may come within `reach` (m, in plan) of (e, n), each once. */
+  near(e: number, n: number, reach: number, out: T[]): T[] {
+    out.length = 0;
+    if (!this.all.length) return out;
+    const z = this.size;
+    const i0 = Math.floor((e - reach) / z);
+    const i1 = Math.floor((e + reach) / z);
+    const j0 = Math.floor((n - reach) / z);
+    const j1 = Math.floor((n + reach) / z);
+    const one = i0 === i1 && j0 === j1;
+    if (!one && ++this.stamp > 1e9) {
+      this.stamp = 1;
+      this.seen.clear();
+    }
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const b = this.buckets.get(bucketKey(i, j));
+        if (!b) continue;
+        for (const s of b) {
+          if (Math.hypot(s.e - e, s.n - n) > SolidHash.reach(s) + reach) continue;
+          if (!one) {
+            if (this.seen.get(s) === this.stamp) continue;
+            this.seen.set(s, this.stamp);
+          }
+          out.push(s);
+        }
+      }
+    }
+    return out;
+  }
+}
+
+/** handoff: (solids) The scenery's solids' buckets (m): a car's parts and a boat's slices are a metre or two long. */
+const SCENERY_BUCKET = 4;
+/** A scenery cyl met as a post (thin: a mast, a staff), not as a drum. */
+const isPost = (s: Solid): s is CylSolid => s.kind === 'cyl' && s.tag === 'post';
+
+/**
  * A roofed space inside the world (a submarine's compartment, a shed): an upright box, long along the compass heading
  * `yaw`, from its floor `h0` to its ceiling `h1`. Its walls, floor and roof are ordinary solids (enclosure.ts builds
  * them); the room itself only says what is true inside: the air is still, and it is dry even below the water outside
@@ -211,7 +292,16 @@ interface CellPart {
 
 export class World {
   readonly grids: Grid[];
-  waterLevel: number;
+  /** handoff: (solids) The water's level (m ODN); setting it floats the scenery afloat (ScenerySolid.float). */
+  get waterLevel(): number {
+    return this.wl;
+  }
+  set waterLevel(v: number) {
+    this.wl = v;
+    if (this.afloat.length && Math.abs(v - this.floatedAt) > 0.001) this.float();
+  }
+  private wl = 0;
+  private floatedAt = NaN;
   readonly solids: Solid[] = [];
   /** Roofed spaces: still air, and dry below the waterline (Room). */
   readonly rooms: Room[] = [];
@@ -238,10 +328,18 @@ export class World {
   readonly posts: CylSolid[] = [];
   private readonly postBuckets = new Map<number, CylSolid[]>();
 
+  /** handoff: (solids) The scenery's own solids (ScenerySolid): parked cars, moored boats, arms. */
+  private readonly scenery = new SolidHash<ScenerySolid>(SCENERY_BUCKET);
+  /** Those afloat, which follow the tide. */
+  private afloat: ScenerySolid[] = [];
+  /** Scratch lists for sceneryNear inside the world's own loops (one per caller, so that none overwrites another's). */
+  private readonly nearA: ScenerySolid[] = [];
+  private readonly nearB: ScenerySolid[] = [];
+
   constructor(o: { grids: Grid[]; waterLevel: number; beyond?: (e: number, n: number) => number; ground?: (e: number, n: number) => number; bounds?: World['bounds']; posts?: readonly Post[] }) {
     // Finest first: cellTop and cellBox take the first grid that covers a point.
     this.grids = [...o.grids].sort((a, b) => a.cell - b.cell);
-    this.waterLevel = o.waterLevel;
+    this.wl = o.waterLevel;
     this.beyond = o.beyond ?? (() => -50);
     this.ground = o.ground;
     const g = this.grids[this.grids.length - 1];
@@ -291,6 +389,57 @@ export class World {
       }
     }
     return out ?? NONE;
+  }
+
+  // ------------------------------------------------------------------ the scenery's solids (handoff: solids)
+
+  /** Add solids of the fixed scenery (ScenerySolid): in buckets, met by the gull, the camera, sight lines and drops. */
+  addScenery(list: readonly ScenerySolid[]): void {
+    for (const s of list) {
+      this.scenery.add(s);
+      if (s.float) this.afloat.push(s);
+    }
+    if (list.some((s) => s.float)) this.float();
+  }
+
+  /** Replace every scenery solid of `group` by `list` (the moored boats, when a file's tide turns them). */
+  setScenery(group: string, list: readonly ScenerySolid[]): void {
+    this.scenery.remove((s) => s.group === group);
+    this.afloat = this.afloat.filter((s) => s.group !== group);
+    this.addScenery(list.map((s) => ({ ...s, group })));
+  }
+
+  /** Leave these groups out (a file that draws a vessel itself, src/gull/game/mission.ts hiddenVessels); the rest in. */
+  hideScenery(groups: readonly string[]): void {
+    for (const s of this.scenery.all) s.off = s.group !== undefined && groups.includes(s.group);
+  }
+
+  /** Every scenery solid (for tests and the tools). */
+  get scenerySolids(): readonly ScenerySolid[] {
+    return this.scenery.all;
+  }
+
+  /**
+   * The scenery's solids (left out ones aside) whose footprint may come within `reach` (m, in plan) of (e, n). A fresh
+   * list unless `out` is given. Costs a bucket or two where there are none.
+   */
+  sceneryNear(e: number, n: number, reach: number, out: ScenerySolid[] = []): ScenerySolid[] {
+    this.scenery.near(e, n, reach, out);
+    let k = 0;
+    for (const s of out) if (!s.off) out[k++] = s;
+    out.length = k;
+    return out;
+  }
+
+  /** Put the solids afloat at the water's level (or on the mud under them). */
+  private float(): void {
+    this.floatedAt = this.wl;
+    for (const s of this.afloat) {
+      const f = s.float!;
+      const base = Math.max(this.wl, f.bed);
+      s.h0 = base + f.d0;
+      s.h1 = base + f.d1;
+    }
   }
 
   // ------------------------------------------------------------------ where the feet go (handoff: footing)
@@ -702,6 +851,7 @@ export class World {
     let h = this.cellTop(e, n);
     for (const s of this.solids) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
     for (const s of this.postsNear(e, n, 0)) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
+    for (const s of this.sceneryNear(e, n, 0, this.nearA)) if (insideSolid2d(s, e, n)) h = Math.max(h, s.h1);
     if (this.waterLevel > h) return { h: this.waterLevel, water: true };
     return { h, water: false };
   }
@@ -732,6 +882,9 @@ export class World {
       const under = this.footAt(pos.e, pos.n);
       let base = Math.max(under, this.waterAt(pos.e, pos.n, pos.h));
       for (const s of this.solids) if (s.h1 <= feet + step && s.h1 > base && insideSolid2d(s, pos.e, pos.n)) base = s.h1;
+      // handoff: (solids) The scenery's solids near the sphere: a car's roof or a deck is a base as a solid's top is.
+      const scen = this.sceneryNear(pos.e, pos.n, r + 0.01, this.nearA);
+      for (const s of scen) if (s.h1 <= feet + step && s.h1 > base && insideSolid2d(s, pos.e, pos.n)) base = s.h1;
       let support = under <= feet + step ? under : -Infinity;
       // The cells under the footprint (each once): sampled at its centre and edges, which reaches every cell a disc
       // of this size can overlap when cells are at least as wide as the disc's radius.
@@ -795,6 +948,16 @@ export class World {
         contacts.push(c.contact);
         if (!c.contact.floor) moved = true;
       }
+      // handoff: (solids) The scenery's solids: masts as posts, bodies and hulls as solids (looked up where the sphere is now).
+      for (const s of this.sceneryNear(pos.e, pos.n, r + 0.01, this.nearA)) {
+        const c = isPost(s) ? collidePost(s, pos, r, step) : collideSolid(s, pos, r, step);
+        if (!c) continue;
+        pos.e = c.pos.e;
+        pos.n = c.pos.n;
+        pos.h = c.pos.h;
+        contacts.push(c.contact);
+        if (!c.contact.floor) moved = true;
+      }
       // Solids.
       for (const s of this.solids) {
         const c = collideSolid(s, pos, r, step);
@@ -850,6 +1013,9 @@ export class World {
     for (const s of this.postsNear(p.e, p.n, 0)) {
       if (insideSolid2d(s, p.e, p.n) && s.h1 <= feet + step && s.h1 > best) best = s.h1;
     }
+    for (const s of this.sceneryNear(p.e, p.n, 0, this.nearA)) {
+      if (insideSolid2d(s, p.e, p.n) && s.h1 <= feet + step && s.h1 > best) best = s.h1;
+    }
     const wl = this.waterAt(p.e, p.n, p.h);
     if (wl > best) {
       best = wl;
@@ -862,6 +1028,10 @@ export class World {
   lineOfSight(a: V3, b: V3): boolean {
     const d = dist(a, b);
     const steps = Math.max(2, Math.ceil(d / 0.4));
+    const seen = new Set<Solid>();
+    // The scenery's solids are tested on the line less its last half metre at each end (the eye and the target).
+    const a0 = d > 1.2 ? lerp3(a, b, 0.5 / d) : a;
+    const b0 = d > 1.2 ? lerp3(a, b, 1 - 0.5 / d) : b;
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       // The last half metre at each end is the eye and the target themselves.
@@ -870,6 +1040,15 @@ export class World {
       if (this.drawnTop(p.e, p.n) > p.h + 0.05) return false;
       // handoff: (footing) A post as thick as a head hides what is behind it; a lamp standard does not.
       if (this.posts.length) for (const s of this.postsNear(p.e, p.n, 0.25)) if (s.sight && segmentHitsSolid(s, a, b)) return false;
+      // handoff: (solids) The scenery's solids that hide what is behind them (a car's body, a hull: `sight` set), each
+      // tested once along the whole line.
+      if (this.scenery.all.length) {
+        for (const s of this.sceneryNear(p.e, p.n, 0.25, this.nearB)) {
+          if (!s.sight || seen.has(s)) continue;
+          seen.add(s);
+          if (segmentHitsSolid(s, a0, b0)) return false;
+        }
+      }
     }
     for (const s of this.solids) if (s.sight !== false && segmentHitsSolid(s, a, b)) return false;
     return true;
@@ -898,6 +1077,8 @@ export class World {
       }
       // handoff: (footing) The posts, and the scenery where the feet would meet it (footAt: an eave as drawn).
       for (const s of this.postsNear(p.e, p.n, 0.2)) if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
+      // handoff: (solids) The scenery's solids: a drop lands on a car's roof or a deck.
+      for (const s of this.sceneryNear(p.e, p.n, 0.2, this.nearB)) if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
       const top = this.footAt(p.e, p.n);
       const wl = this.waterAt(p.e, p.n, p.h);
       if (p.h <= top && top >= wl) return { point: { ...p, h: top }, normal: this.floorNormal(p.e, p.n), water: false };
