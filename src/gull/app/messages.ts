@@ -6,7 +6,7 @@
  *   radio       radio    bottom centre          one line at a time, at reading speed, queued by priority
  *   prompt      prompt   above the radio        one instruction, the coach's (coach.ts): set, not queued
  *   objective   order    in the orders card     a change of orders ("Done: …", "New order: …"), one at a time
- *   toast       feed     under the orders card  small events: three at most on show, repeats merge
+ *   toast       feed     under the orders card  small events: one on show, the newest; repeats merge; logged
  *   alert       stamp    top centre             SPOTTED and the like: shown at once, a banner gives way
  *   banner      stamp    top centre             announcements: wait for an alert to clear
  *
@@ -25,8 +25,14 @@ export const READING_CPS = 15;
 export const MIN_RADIO_S = 3;
 /** A pause between radio lines (seconds), so that a change of line is seen. */
 export const RADIO_GAP_S = 0.35;
-/** Toasts on show at once. */
-export const FEED_MAX = 3;
+/**
+ * Toasts on show at once (review 3, T-2: three stacked under the orders were a wall of paper at the moments that matter).
+ * A new toast replaces the one on show once that has been up for TOAST_MIN_S; until then it waits, and only the newest
+ * waits. Every toast is in the log (the pause sheet), so one replaced is not lost.
+ */
+export const FEED_MAX = 1;
+/** A toast on show is not replaced before this (s): long enough to see that something happened, and its first words. */
+export const TOAST_MIN_S = 1.5;
 
 export type RadioPriority = 'urgent' | 'normal' | 'flavour';
 const RANK: Record<RadioPriority, number> = { urgent: 0, normal: 1, flavour: 2 };
@@ -86,7 +92,7 @@ export interface LogEntry {
   id: number;
   /** Mission time (seconds) when it was said. */
   t: number;
-  kind: 'radio' | 'alert' | 'banner' | 'objective';
+  kind: 'radio' | 'alert' | 'banner' | 'objective' | 'toast';
   speaker?: string;
   text: string;
 }
@@ -100,6 +106,8 @@ interface QueuedRadio extends RadioView {
 interface Timed<T> {
   item: T;
   left: number;
+  /** Seconds on show so far. */
+  up?: number;
 }
 
 export class MessageBus {
@@ -196,7 +204,11 @@ export class MessageBus {
 
   // ------------------------------------------------------------------ feed, stamp, orders, prompt
 
-  /** A small event: snatched, perched, +40 food. */
+  /**
+   * A small event: snatched, perched, +40 food. One on show at a time: the newest replaces it once it has been up for
+   * TOAST_MIN_S, and waits till then (only the newest waits). Each is written in the log, except a sound's caption
+   * ("[gulls]") and a repeat of one on show or waiting.
+   */
   toast(text: string, tone: Tone = 'info'): void {
     const same = this.feed.find((f) => f.item.text === text && f.item.tone === tone);
     if (same) {
@@ -211,12 +223,14 @@ export class MessageBus {
       return;
     }
     const t: ToastView = { id: ++this.seq, text, tone, count: 1 };
+    if (!text.startsWith('[')) this.log.push({ id: t.id, t: this.now, kind: 'toast', text });
     if (this.feed.length < FEED_MAX) {
-      this.feed.push({ item: t, left: this.toastTime(text) });
+      this.feed.push({ item: t, left: this.toastTime(text), up: 0 });
       this.dirty = true;
     } else {
+      // Only the newest waits: what it replaces is in the log.
+      this.feedQueue.length = 0;
       this.feedQueue.push(t);
-      if (this.feedQueue.length > 6) this.feedQueue.shift();
     }
   }
 
@@ -306,14 +320,22 @@ export class MessageBus {
 
   private stepFeed(dt: number): void {
     let changed = false;
-    for (const f of this.feed) f.left -= dt;
+    for (const f of this.feed) {
+      f.left -= dt;
+      f.up = (f.up ?? 0) + dt;
+    }
+    // A toast waiting replaces the one on show once that one has been up a moment.
+    if (this.feedQueue.length && this.feed.length >= FEED_MAX && this.feed.some((f) => (f.up ?? 0) >= TOAST_MIN_S)) {
+      this.feed = this.feed.filter((f) => (f.up ?? 0) < TOAST_MIN_S);
+      changed = true;
+    }
     if (this.feed.some((f) => f.left <= 0)) {
       this.feed = this.feed.filter((f) => f.left > 0);
       changed = true;
     }
     while (this.feed.length < FEED_MAX && this.feedQueue.length) {
       const t = this.feedQueue.shift()!;
-      this.feed.push({ item: t, left: this.toastTime(t.text) });
+      this.feed.push({ item: t, left: this.toastTime(t.text), up: 0 });
       changed = true;
     }
     if (changed) this.dirty = true;

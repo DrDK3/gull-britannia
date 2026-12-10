@@ -105,7 +105,8 @@ export function standOn(W: World, e: number, n: number): number {
 
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
-  nest: { e: -330, n: 298 },
+  // At the north edge of its flat roof, over the street (review 3, T-1: from the middle the roof filled the first sight).
+  nest: { e: -330, n: 302.6 },
   /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof, his eye clear of the parapet. */
   tower: { e: -413.6, n: 346.3, eye: 30.6 },
   float: { eMin: -336, eMax: -294, nMin: 369, nMax: 417 },
@@ -297,10 +298,11 @@ export class Mission3 extends Mission {
     // The nest, on the flat roof above the South Embankment: it looks north over the Boat Float.
     const nest = v3(M3.nest.e, M3.nest.n, this.top(M3.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
-    // The first sight: from 12 m above and behind the gull, high enough to see over the houses in front (with 1.5 m to
-    // spare over the grid: the drawn houses stand a little proud of it), down into the Boat Float at low water, its mud
-    // and its boats (review 1210, S-8: it was a roof with the Float as specks; tools/frontdoor/gatesearch.ts, CLEAR=1.5).
-    this.gateView = { toward: { e: -315, n: 405 }, dist: 12, up: 12, pitchDeg: 18, side: -3 };
+    // The first sight, held into the first second: from 4 m above and behind the gull at the roof's edge, high enough to
+    // see over the houses in front, down into the Boat Float at low water, the Dorothy May and the mud in the upper
+    // half, the gull right of the middle and clear of the plates at the foot (review 3, T-1: from 12 m up the gull was
+    // a speck on a large grey roof; tools/frontdoor2/gate.ts).
+    this.gateView = { toward: { e: -318, n: 392 }, dist: 4.5, up: 4, pitchDeg: 22, side: 2.4, hold: true };
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
     this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);

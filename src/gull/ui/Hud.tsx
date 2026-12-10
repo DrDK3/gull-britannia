@@ -107,7 +107,7 @@ export function Speaker({ name }: { name: string }) {
  *   top left      the gull: beak, payload, how it looks to a guard ("just a gull"), height and speed, and the
  *                 name of the place it is over; under it the wind mark, when the wind matters
  *   top centre    the watch: the operation's clock, a mission's cue and the alert ladder; under it the stamp (one alert or banner)
- *   top right     orders, and under them the feed of small events (three at most)
+ *   top right     orders, and under them the feed of small events (one at a time, the newest)
  *   bottom        the prompt (one instruction), and under it the radio (one line)
  *   the ring      round the middle of the view: who is noticing the gull, by direction and strength
  *   the marker    a pin over the objective with its distance, or at the screen's edge pointing the way (game.ts
@@ -146,18 +146,29 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const showOrders = !h.lessons || h.lessons.orders;
   // The quiet HUD (review 1210, S-2), unless the player asked for the full one.
   const calm = !st.settings.fullHud;
-  const bill = !calm || !!h.bill || !!m.order;
+  // The whole bill: on the full HUD always; on the quiet one on {orders}, and for a few seconds when the orders change
+  // (game.ts BILL_CHANGE_S, on the mission's clock: it followed the note of the change, which lingers on a slow frame
+  // clock, and stood at seven lines: review 3, T-2).
+  const bill = !calm || !!h.bill;
+  // The moment that matters (HudState.climax): on the quiet HUD only the clock, the alert, Mother, and what can be done
+  // now (an action's prompt, the pin). What is put away is still read out, and every toast is in the log. The bill
+  // still comes up on {orders} and for a change of orders.
+  const climax = calm && !!h.climax;
+  const promptShown = !!m.prompt && (!climax || m.prompt.kind === 'action');
   const plainLook = h.conspicuous.level === 'just a gull' && h.conspicuous.reason === h.conspicuous.level;
-  // A long place name drops its town (the town is still read out): "Dartmouth Station · Dartmou…" was cut (S-13).
-  const townShown = !!h.place?.town && h.place.name.length + h.place.town.length <= 24;
   // The ring: whoever is noticing, each in a place of its own.
   const angles = spread(h.noticers.map((n) => n.rel));
   const at = (a: number) => ({ left: `${(Math.sin(a) * 20).toFixed(2)}vh`, top: `${(-Math.cos(a) * 20).toFixed(2)}vh` });
   return (
-    <div className={`gb-hudroot${flying && st.print ? ' gb-printing' : ''}`} aria-hidden={!flying}>
+    <div className={`gb-hudroot${flying && st.print && !climax ? ' gb-printing' : ''}${climax ? ' gb-climax' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
-          {!quiet && (
+          {!quiet && climax && (
+            <div className="gb-sr">
+              Beak: {h.beak || 'empty'}. Height {Math.round(h.height)} m.{h.place ? ` ${h.place.name}.` : ''}
+            </div>
+          )}
+          {!quiet && !climax && (
             <div className={`gb-plate gb-ruled gb-status gb-arrive ${calm ? 'gb-status-calm' : ''}`} data-hud="status">
               <div className="gb-beakrow">
                 <span className="gb-beak gb-nw">
@@ -195,19 +206,25 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   </span>
                 </div>
               )}
-              {/* Where the gull is, by the name the place had in 1967 (game/places.ts). */}
+              {/* Where the gull is, by the name the place had in 1967 (game/places.ts). The line wraps on its plate,
+                  the town whole on the next line, rather than being cut (review 3: "The Boat Float · Dartmo…"). */}
               {h.place && (
                 <div className="gb-place" data-place={h.place.id}>
                   <Sign id="target" /> <b>{h.place.name}</b>
-                  {h.place.town && <span className={townShown ? 'gb-place-town' : 'gb-sr'}> · {h.place.town}</span>}
+                  {h.place.town && (
+                    <>
+                      {' '}
+                      <span className="gb-place-town">· {h.place.town}</span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
           )}
-          {h.wind && !quiet && <WindMark w={h.wind} hidden={calm && !h.wind.worth} />}
+          {h.wind && !quiet && <WindMark w={h.wind} hidden={(calm && !h.wind.worth) || climax} />}
           {/* The file's photographs: a print of someone who has just come to matter, for a few seconds, under the status
               plate (a corner no other plate uses), then it goes to the file. The live region below reads its caption. */}
-          {flying && st.print && (
+          {flying && st.print && !climax && (
             <div className="gb-print-play" key={st.print.id} aria-hidden="true">
               <PrintFigure print={st.print} size="play" hud="print" />
               {st.print.line && (
@@ -260,11 +277,22 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-right">
-          {st.objectives.length > 0 && showOrders && (
+          {st.objectives.length > 0 && showOrders && climax && !h.bill && (
+            <ul className="gb-sr">
+              {active.map((o) => (
+                <li key={o.id}>
+                  <Keys text={o.text} label={label} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {st.objectives.length > 0 && showOrders && (!climax || h.bill) && (
             <div className={`gb-plate gb-ruled gb-orders gb-arrive ${bill ? '' : 'gb-orders-calm'}`} data-hud="orders" data-bill={bill ? 'all' : 'one'}>
               {/* The quiet HUD: the order to act on alone, the title and the rest for a screen reader (and on {orders}). */}
               <div className={bill || !order ? 'gb-orders-title' : 'gb-sr'}>{st.operationTitle}</div>
-              {m.order && (
+              {/* A note of the change: on the quiet HUD only while the bill is up for it (a "Done" that outstayed it, on a
+                  slow frame clock, made the one line three: review 3, t48). A new order stands in for its own line. */}
+              {m.order && (bill || m.order.change === 'new') && (
                 <div className={`gb-order-note gb-order-${m.order.change}`} key={m.order.id}>
                   <Sign id={m.order.change === 'done' ? 'tick' : m.order.change === 'failed' ? 'cross' : 'pointer'} /> {m.order.change === 'done' ? 'Done: ' : m.order.change === 'failed' ? 'Failed: ' : 'New order: '}
                   <Keys text={m.order.text} label={label} />
@@ -308,8 +336,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               )}
             </div>
           )}
+          {/* The feed: one toast, the newest (messages.ts FEED_MAX); none at the climax (they are in the log). */}
           {m.feed.map((t) => (
-            <div key={t.id} className={`gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud="toast">
+            <div key={t.id} className={climax ? 'gb-sr' : `gb-plate gb-toast ${TONE_CLASS[t.tone] ?? ''}`} data-hud={climax ? undefined : 'toast'}>
               {/* A gain already written with its plus ("+10 FOOD") is its own sign. */}
               {t.text.startsWith('+') ? null : <>{toneSign(t.tone)} </>}
               <Keys text={t.text} label={label} />
@@ -318,7 +347,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           ))}
         </div>
         <div className="gb-row-bottom">
-          {flying && m.prompt && (
+          {flying && m.prompt && promptShown && (
             <div className={`gb-plate gb-prompt gb-prompt-${m.prompt.kind} ${m.prompt.nudged ? 'gb-nudged' : ''}`} data-hud="prompt" data-prompt={m.prompt.id}>
               <Keys text={m.prompt.text} label={label} />
             </div>
