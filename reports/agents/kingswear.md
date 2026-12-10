@@ -74,3 +74,20 @@ places them is `POSTS`, filled with the real foot each time `buildLandmarks67` r
 No telegraph poles or buffer-stop lamps were added.
 
 Ground discs at (106.5, 128.5), (130.5, 151), (186, 213.5), (198.5, 208) are 0.6 m high and not posts.
+
+## Budget (`tools/budget.cjs`, views `s06_kingswear_station` and `g2_kingswear_yard`, before → after)
+
+Built copies of `origin/main` b04725f (before) and this branch before the merge of ad51a37 (after), both run here with
+`tools/kingswear/budget.sh`. No cap was raised; none is near.
+
+| Preset | View | Draw calls | Triangles |
+| --- | --- | --- | --- |
+| balanced | s06_kingswear_station | 896 → 899 | 6.35 M → 6.37 M |
+| balanced | g2_kingswear_yard | 872 → 878 | 6.26 M → 6.29 M |
+| performance | s06_kingswear_station | 449 → 450 | 2.96 M → 2.97 M |
+| performance | g2_kingswear_yard | 437 → 439 | 2.72 M → 2.73 M |
+
+By group: `landmarks67` 7 → 10 calls, 38 k → 54 k triangles (balanced, all passes); 4 → 5 calls, 21 k → 29 k
+(performance). The `landmark-fine` mesh (signals, lamps, seats) is the extra call; the railway group is one call more
+in balanced (the Waterhead bridge in a shadow pass). Everything else is unchanged. The unit build of the landmarks
+counts 14 162 triangles against the test's cap of 25 000.
