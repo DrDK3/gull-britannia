@@ -100,8 +100,10 @@ const BRAKE_BREATH = 0.5;
  * (s). The wind is added to it: into a breeze the leap is already flying speed through the air.
  */
 const LEAP_FORWARD = 3;
-const LEAP_UP = 2.5;
+const LEAP_UP = 3.5;
 const LAUNCH_TIME = 1;
+/** For this long after the leap (s) the brake waits: the first beats carry it up before it can settle again. */
+const LAUNCH_COMMIT = 0.45;
 /** How loud the take-off's beats are, if the player is not flapping as well (a hard flap is 1). */
 const LAUNCH_NOISE = 0.5;
 /** Wingbeat frequencies (Hz): the take-off's first beats, a hard burst, and the beat it keeps up all day. */
@@ -280,8 +282,8 @@ export const STANDARD_PROFILE: GullProfile = {
   // Rows 14 and 15.
   powerSustained: 20,
   powerBurst: 40,
-  breathTime: 7,
-  breathBack: 12,
+  breathTime: 12,
+  breathBack: 15,
   flapMaxSpeed: 17.5,
   maxSpeed: 32,
   flapThrust: 6.5,
@@ -866,7 +868,8 @@ export class Gull {
     const liftIn = c.flap && canFlap;
     this.flapHeld = c.flap;
     this.landingAssist = c.land;
-    this.braking = c.back || c.land;
+    // (Just off its feet, the first beats carry it up before it can brake: LAUNCH_COMMIT.)
+    this.braking = (c.back || c.land) && this.launchTimer <= LAUNCH_TIME - LAUNCH_COMMIT;
     this.diving = c.dive && !this.braking;
     this.flapping = fwdIn || liftIn;
     this.launchTimer = Math.max(0, this.launchTimer - dt);
