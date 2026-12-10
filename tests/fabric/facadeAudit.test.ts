@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BAY, baysFor, runsOf, sashHalf } from '../../src/render/fabric/bays';
-import { audit, buildTown, gaps, type Layout, type Piece } from './facadeAudit';
+import { audit, buildTown, gaps, shopAudit, type Layout, type Piece } from './facadeAudit';
 
 /**
  * Measured on main before this round (4b7caaa, 9 Dec 2026) with this audit: main's src/render/dart.ts built headless and
@@ -90,6 +90,8 @@ describe('the facades audit, on the real town', () => {
   console.log('before (main):', JSON.stringify(BEFORE));
   for (const k of Object.keys(town.where)) if (town.where[k]!.length) console.log(k, JSON.stringify(town.where[k]!.slice(0, 20)));
   if (holes.where.length) console.log('holes', JSON.stringify(holes.where.slice(0, 30)));
+  const shops = shopAudit(built);
+  console.log('shops:', JSON.stringify(shops));
 
   it('reads the walls of the town', () => {
     expect(town.counts.windowed).toBeGreaterThan(3000);
@@ -128,5 +130,19 @@ describe('the facades audit, on the real town', () => {
     expect(holes.holed).toBeLessThanOrEqual(3);
     expect(holes.area).toBeLessThanOrEqual(10);
     expect(holesAll.holed).toBeLessThanOrEqual(32);
+  });
+
+  // Shopfronts (owner, 9 Dec: "All shop windows look the same"): on main (b04725f) 16 of 162 shops had no door drawn
+  // (counted from their wall pieces: OUTFITTER and WOOL SHOP in Fairfax Place, ANTIQUES in Lower Street among them).
+  it('gives every shop a door', () => {
+    expect(shops.shops).toBeGreaterThan(150);
+    expect(shops.doorless).toBe(0);
+  });
+
+  it('makes no two neighbouring shopfronts alike', () => {
+    expect(shops.pairs).toBeGreaterThan(80);
+    expect(shops.sameTrade).toBe(0);
+    expect(shops.sameLook).toBe(0);
+    expect(shops.trades).toBe(25);
   });
 });

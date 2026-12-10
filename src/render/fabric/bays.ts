@@ -126,6 +126,28 @@ export function doorBaysOn(profile: readonly (readonly [number, number])[], from
 }
 
 /**
+ * A shop's door where the ground offers no bay a front door would have (doorBaysOn): of the run's bays whose middle
+ * lies on this piece, the one whose ground is nearest the ground floor's level, its middles first (shopfronts.ts: every
+ * shop has a door). -1 when no bay's middle lies on the piece.
+ */
+export function shopDoorBayOn(profile: readonly (readonly [number, number])[], from: number, len: number, runLen: number, datum: number): number {
+  const { n, w } = baysFor(runLen);
+  let best = -1;
+  let score = Infinity;
+  for (let j = 0; j < n; j++) {
+    const uc = (j + 0.5) * w - from;
+    if (uc - 0.5 < 0 || uc + 0.5 > len) continue;
+    const g = profileAt(profile, uc / len);
+    const s = Math.abs(datum - 0.2 - g) + 0.05 * Math.abs(j - (n - 1) / 2);
+    if (s < score) {
+      score = s;
+      best = j;
+    }
+  }
+  return best;
+}
+
+/**
  * Where windows stand along a run (m from its start), for things hung on walls to keep clear of: the opening's half
  * width either side of each bay's middle (`half`, by the window style; a shopfront fills its bays).
  */
