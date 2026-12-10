@@ -1000,6 +1000,7 @@ export class DartScene {
         } else if (!windows && !look) {
           finish = FINISH.rubble;
         }
+        if (spec?.stone || church || chapel) flags |= FLAG.noBoard; // Gull Britannia: (churches) no eaves board on a stone church
         const flag = windows ? wallStyle : 0;
         const tradeHere = street && shopOf ? shopCode(shopOf.trade, shopOf.look) : 0; // Gull Britannia: (shopfronts) trade and front
         // The ground the wall faces along its length (relative to the datum, in storey units): the wall is drawn in

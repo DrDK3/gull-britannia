@@ -16,6 +16,7 @@ export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
     // The 25-inch sheet of about 1904 letters "Methodist Chapel (Wesleyan)" against this footprint on Brixham Road
     // (the building beside the lettering to the south was not there in 1904). It keeps the data's gabled heights.
     id: 'kingswear-chapel',
+    stone: true, // handoff: (churches) no painted eaves board on the chapel
     at: [289, 198.4],
     walls: 0xd3cab3,
     roof: SLATE,

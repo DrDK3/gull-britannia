@@ -551,8 +551,18 @@ export function churchDetails(kit: Kit, ring: readonly P[], base: number, top: n
     const hA = roof.at(w.a);
     const hB = roof.at(w.b);
     const g = ground(pointOn(w, w.len / 2));
-    // A plinth: a dressed course a little proud along the foot of every wall.
-    wbox(kit, M, w.len / 2, g - 0.6, w.len + 0.24, 1.15, 0, 0.12, o.stone);
+    // A plinth: a dressed course a little proud along the foot of every wall, in steps of about 2.5 m that go down to
+    // the ground where it falls away below the floor (St Barnabas's apse over Newcomen Road), so no wall is on a ledge.
+    const steps = Math.max(1, Math.round(w.len / 2.5));
+    for (let k = 0; k < steps; k++) {
+      const x0 = (k * w.len) / steps;
+      const x1 = ((k + 1) * w.len) / steps;
+      const raw = groundCtx ? Math.min(...[x0, (x0 + x1) / 2, x1].map((x) => groundCtx!.groundAt(...pointOn(w, x)))) : base;
+      const gc = groundCtx ? Math.max(base, Math.min(groundCtx.groundAt(...pointOn(w, (x0 + x1) / 2)), base + 3)) : base;
+      const y0 = Math.max(base - 8, Math.min(raw, gc) - 0.6);
+      const pad = (k === 0 ? 0.12 : 0) + (k === steps - 1 ? 0.12 : 0);
+      wbox(kit, M, (x0 + x1) / 2 + (k === 0 ? -0.06 : 0) + (k === steps - 1 ? 0.06 : 0), y0, x1 - x0 + pad + 0.01, gc + 0.55 - y0, 0, 0.12, o.stone);
+    }
     if (o.copings && !side) {
       // The gable's coping on the wall's top, following the roof that is drawn, with kneelers at its feet.
       const line: P[] = [[0, hA]];

@@ -26,7 +26,8 @@ import { TRADE_LIST } from './shops';
 /** Wall finishes (aFace.x). */
 export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, stucco: 5, slateAbove: 6 } as const;
 /** Facade flags (bits of aFace.y). */
-export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256 } as const;
+// Gull Britannia: (churches) noBoard: a stone church or chapel, with no painted board along its eaves.
+export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512 } as const;
 
 /** Plain trade lettering for fascias (rule 3: no brand, no person's name): src/render/fabric/shops.ts. */
 export { TRADES } from './shops';
@@ -684,7 +685,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           if (fin < 1.5 || fin > 4.5) {
             diffuseColor.rgb *= 1.0 - 0.18 * (1.0 - smoothstep(0.25, 0.9, underEaves));
             float board = smoothstep(0.24 + wy, 0.24 - wy, underEaves) * step(-0.5, underEaves);
-            diffuseColor.rgb = mix(diffuseColor.rgb, fract(seed * 0.051) < 0.6 ? vec3(0.8, 0.8, 0.77) : vec3(0.07, 0.07, 0.08), board * (gableWall ? 0.0 : 1.0));
+            diffuseColor.rgb = mix(diffuseColor.rgb, fract(seed * 0.051) < 0.6 ? vec3(0.8, 0.8, 0.77) : vec3(0.07, 0.07, 0.08), board * (gableWall || hasBit(flags, ${FLAG.noBoard.toFixed(1)}) ? 0.0 : 1.0));
           }
           // Soot and weather: a little darker towards the top (smoke) and the foot (splash), and in broad patches.
           if (hasBit(flags, ${FLAG.sooty.toFixed(1)})) diffuseColor.rgb *= 1.0 - 0.1 * smoothstep(1.6, 0.2, underEaves);
