@@ -62,5 +62,12 @@ for (const [name, e, n, te, tn] of PLACES.filter((p) => ['duke_butterwalk', 'the
 // check: a few views to see that every shader compiles before a long run; and the Boat Float's wall from the water.
 pieces.check = [{ eval: helper }, { eval: "S.open('free', 'breeze'); 1" }, { eval: 'S.cam(-380, 418, -402, 421, 1.2, 10)', wait: W, shot: 'check_duke_cam' }, { eval: 'S.stand(-289, 385, -282, 350)', wait: W, shot: 'check_float_eye' }, { eval: 'S.air(240, 262, 262, 290, 15, 18)', wait: W, shot: 'check_yard_air15' }, { eval: 'S.swim(-290, 395, -320, 394)', wait: W, shot: 'boatfloat_swim' }];
 pieces.eye.push({ eval: 'S.swim(-290, 395, -320, 394)', wait: W, shot: 'boatfloat_swim' });
+// best: the views kept in docs/screenshots/streets/, run at W=960 H=540 on a build before and after.
+const at = (name) => PLACES.find((p) => p[0] === name).slice(1).join(', ');
+pieces.best = [{ eval: helper }, { eval: "S.open('free', 'breeze'); 1" },
+  ...[['duke_butterwalk', 'cam'], ['the_quay', 'cam'], ['foss_street', 'eye'], ['n_embankment_bays', 'cam'], ['higher_cherub', 'cam'], ['sandquay', 'cam'], ['kw_square', 'cam']].map(([name, how]) => (
+    { eval: how === 'eye' ? `S.stand(${at(name)})` : `S.cam(${at(name)}, 1.2, 10)`, wait: W, shot: `${name}_${how}` })),
+  { eval: `S.air(${at('kw_yard')}, 15, 18)`, wait: W, shot: 'kw_yard_air15' },
+  { eval: 'S.swim(-290, 395, -320, 394)', wait: W, shot: 'boatfloat_swim' }];
 for (const [k, v] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log(Object.keys(pieces).join(' '));

@@ -779,11 +779,17 @@ export class RoadNetwork {
                 // the channel side darker with grime; cracks along the wheel tracks; each patch with a darker seam; the
                 // trench's scar with its two seams. Every line fades to its mean by its own footprint.
                 float rNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
-                float chipN = rNoise(xz * 37.0);
                 float mppR = length(fwidth(xz));
-                float grain = ((chipN - 0.5) * (1.0 - smoothstep(0.01, 0.03, mppR)) + (rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
-                float chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
-                vec3 chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
+                float grain = 0.0;
+                float chip = 0.0;
+                vec3 chipC = vec3(1.0);
+                // The fine work only within reach (a branch: from the air none of it is paid for).
+                if (rNear > 0.0) {
+                  float chipN = rNoise(xz * 37.0);
+                  grain = ((chipN - 0.5) * (1.0 - smoothstep(0.01, 0.03, mppR)) + (rNoise(xz * 13.0 + 3.1) - 0.5) * (1.0 - smoothstep(0.03, 0.08, mppR)) + (rNoise(xz * 4.7 + 1.3) - 0.5) * (1.0 - smoothstep(0.08, 0.22, mppR))) * rNear;
+                  chip = smoothstep(0.8, 0.9, chipN) * (1.0 - smoothstep(0.01, 0.03, mppR)) * rNear;
+                  chipC = mix(vec3(1.5), vec3(1.45, 1.15, 0.9), step(0.5, rHash(floor(xz * 37.0))));
+                }
                 float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
                 float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
                 float crown = abs(v) / max(w, 0.5);
@@ -809,9 +815,13 @@ export class RoadNetwork {
                 float track = smoothstep(0.32, 0.0, abs(lane - 0.75)) * wide;
                 float oil = smoothstep(0.32, 0.04, lane) * wide * (0.5 + 0.5 * rNoise(vec2(s * 0.6, v * 3.0)));
                 diffuseColor.rgb *= (1.0 + 0.07 * track) * (1.0 - 0.16 * oil);
+                // fwidth outside the branch (derivatives must not be taken in non-uniform control flow).
                 float crN = abs(rNoise(vec2(s * 0.45, v * 2.2) + 17.0) - 0.5);
-                float crack = (1.0 - smoothstep(0.0, 0.01 + 0.6 * fwidth(crN), crN)) * smoothstep(0.5, 0.7, rNoise(xz * 0.17 + 9.0)) * (1.0 - pin);
-                diffuseColor.rgb *= 1.0 - 0.4 * crack * fine * rNear;
+                float crW = 0.01 + 0.6 * fwidth(crN);
+                if (rNear > 0.0) {
+                  float crack = (1.0 - smoothstep(0.0, crW, crN)) * smoothstep(0.5, 0.7, rNoise(xz * 0.17 + 9.0)) * (1.0 - pin);
+                  diffuseColor.rgb *= 1.0 - 0.4 * crack * fine * rNear;
+                }
                 // Polished wheel tracks, and water standing in the channel's low spots: darker, and glossy (rPolish).
                 float pool = smoothstep(0.8, 0.86, rNoise(xz * 0.4 + 5.0)) * smoothstep(w - 1.0, w - 0.3, abs(v));
                 diffuseColor.rgb *= 1.0 - 0.3 * pool;
