@@ -6,6 +6,7 @@ import { features1967, modernBuilding } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { BUILDINGS_1967, KINGSWEAR_LATER, inside } from '../../src/render/layout67/plan';
 import { DISCS, FOOTBRIDGE, KEEP_CLEAR, SIGNALS, SIGNAL_BOX, kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
+import { BUS_STOP } from '../../src/render/landmarks67/kingswear';
 import { FOOTBRIDGE as DRAWN_FOOTBRIDGE, SIGNALS as DRAWN_SIGNALS } from '../../src/render/landmarks67/kingswearYard';
 
 const raw = JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures;
@@ -67,6 +68,13 @@ describe('Kingswear 1967: the buildings', () => {
       const shrunk = end.r.map(([e, n]) => [e + (ce - e) * 0.05, n + (cn - n) * 0.05] as const);
       for (const [e, n] of shrunk) expect(inside(b.r, e, n), `corner in a kept building`).toBe(false);
     }
+  });
+
+  it('stands the bus stop on the pavement, in no building and off the road\'s middle', () => {
+    for (const b of f.buildings) expect(inside(b.r, BUS_STOP[0], BUS_STOP[1])).toBe(false);
+    // Fore Street's middle line here runs (35, 58) to (72, 82).
+    expect(dist(BUS_STOP[0], BUS_STOP[1], [[35, 58], [72, 82]])).toBeGreaterThan(2.5);
+    for (const k of KEEP_CLEAR) expect(Math.hypot(BUS_STOP[0] - k.e, BUS_STOP[1] - k.n)).toBeGreaterThan(k.r);
   });
 
   it('finds the chapel and the school on one footprint each', () => {

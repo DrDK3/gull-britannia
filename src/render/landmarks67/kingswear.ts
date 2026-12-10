@@ -40,6 +40,9 @@ const C = {
   post: 0x2a2a2a,
 };
 
+/** Gull Britannia (kingswear2): the bus stop's pole on Fore Street's north-west kerb, east of the booking office (A). */
+export const BUS_STOP: readonly [number, number] = [50.2, 72.4];
+
 export interface KingswearOut {
   /** The unit at the platform (its own meshes: the File 5 model). */
   train?: THREE.Group;
@@ -206,6 +209,19 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     for (const u of [0.04, 5.76]) F.box(kit, u, y, 0, 0.12, 2.65, 0.12, C.post); // at the ends, clear of the lettering
     F.box(kit, 2.9, y + 1.62, 0, 5.6, 1.04, 0.008, C.trim);
     signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 5.4, h: 0.88 }, m: F.m(2.9, y + 2.14, 0), twoSided: true });
+  }
+
+  // Gull Britannia (kingswear2): a bus stop on Fore Street by the station's entrance, where buses met the trains (A: no
+  // source places it or names the operator, so the flag says only BUS STOP): a pole and a flag across the pavement,
+  // drawing only, the pole in POSTS.
+  {
+    const [e, n] = BUS_STOP;
+    const y = ground(e, n);
+    const F = new Front([e, n], [e + 0.55 * 0.62, n - 0.84 * 0.62]);
+    kit.thin.add(new THREE.CylinderGeometry(0.04, 0.04, 2.9, 6).translate(e, y + 1.45, -n), new THREE.Matrix4(), C.post);
+    F.box(kit.thin, 0.33, y + 2.3, 0, 0.62, 0.42, 0.02, 0xf2f0e8);
+    signs.push({ spec: { fg: '#1d1f22', bg: '#f2f0e8', edge: true, lines: [{ text: 'BUS STOP', size: 1 }], w: 0.56, h: 0.34 }, m: F.m(0.33, y + 2.51, 0), twoSided: true });
+    POSTS.push({ what: 'bus stop', e, n, ground: +y.toFixed(2), height: 2.9, radius: 0.05 });
   }
 
   // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
