@@ -1,4 +1,5 @@
 import type { Art, Face, FaceLine } from './texts';
+import { hammerSickle, harbourEnsign } from '../occupationEnsigns';
 
 /**
  * Gull Britannia: the dressing's one texture. Every face (texts.ts) is painted once, at load, into its own slot of a
@@ -720,12 +721,10 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
         const m = Math.min(w, h) * 0.07;
         g.strokeRect(m, m, w - 2 * m, h - 2 * m);
       } else {
-        // Gull Britannia: (the lead) the garrison's teal along the foot, as on its ensigns (occupationEnsigns.ts). From
-        // 30 m a red cloth with one brass badge read as a real state's flag (review T-12); with the band it is no one's.
-        g.fillStyle = INK.pip;
-        g.fillRect(0, h * 0.78, w, h * 0.22);
-        g.fillStyle = INK.gold;
-        g.fillRect(0, h * 0.76, w, h * 0.03);
+        // Gull Britannia: (the lead) the flag every staff in the town flies (occupationEnsigns.ts; the owner, 10
+        // December 2026: "Any Flag should be Russian with a Union Jack in the top left quadrant"). The hoist is the
+        // slot's left edge, which the cloth puts at the staff (build.ts Flags).
+        harbourEnsign(g, 0, 0, w, h);
       }
       fg = INK.gold;
       break;
@@ -853,9 +852,17 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
   });
 
   // Emblems.
+  if (f.emblem === 'sickle') {
+    // The hammer and sickle, gold on the cloth: at each end of a long banner, at the head of a tall one.
+    g.fillStyle = INK.gold;
+    if (f.w > f.h) {
+      const r = h * 0.3;
+      hammerSickle(g, w * (insets(f).left / 2), h / 2, r);
+      hammerSickle(g, w * (1 - insets(f).right / 2), h / 2, r);
+    } else hammerSickle(g, w / 2, h * 0.115, w * 0.27);
+  }
   if (f.emblem === 'lozenge') {
-    if (f.style === 'flag') lozenge(g, w * 0.5, h * 0.39, h * 0.27);
-    else if (f.w > f.h) {
+    if (f.w > f.h) {
       const r = h * 0.34;
       lozenge(g, w * (insets(f).left / 2), h / 2, r);
       lozenge(g, w * (1 - insets(f).right / 2), h / 2, r);
