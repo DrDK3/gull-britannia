@@ -50,8 +50,14 @@ export interface Post {
   radius: number;
 }
 
-/** The posts drawn here (filled as they are drawn; read by tests and the report). */
+/** The posts drawn here (filled as they are drawn; read by tests, the report and the collision's plan of posts). */
 export const POSTS: Post[] = [];
+
+/**
+ * Gull Britannia: (the lead) uprights that start above the ground: a bracket signal's dolls, standing on its bracket.
+ * For the collision's plan of posts only (src/gull/view/heightCapture.ts gatherPosts); `ground` is the doll's foot.
+ */
+export const ALOFT: Post[] = [];
 
 /** The footbridge: its bank end on Fore Street's slope, its river end over the shore, its deck (m ODN). */
 export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, deck: 9.6, width: 1.9, stairTo: [165.4, 223.6] as const, trestles: [15.5, 45.6] };
@@ -210,11 +216,16 @@ function semaphore(kit: Kit, s: (typeof SIGNALS)[number], ground: number): void 
     }
   }
   k.box(s.e, ground - 0.2, s.n, 0.24, (s.arms === 1 ? s.height : 4.6) + 0.2, 0.24, brg, C.post);
-  POSTS.push({ what: `signal ${s.id}`, e: s.e, n: s.n, ground: +ground.toFixed(2), height: s.arms === 1 ? s.height : 4.6 + 3.4, radius: s.arms === 1 ? 0.15 : 0.5 });
+  // Gull Britannia: (the lead) the post at its drawn thickness (0.24 m square), to the bracket where it has one; the
+  // dolls above a bracket are posts of their own (ALOFT), so that a gull passes between them and not through them.
+  POSTS.push({ what: `signal ${s.id}`, e: s.e, n: s.n, ground: +ground.toFixed(2), height: s.arms === 1 ? s.height : 4.6, radius: 0.13 });
   for (const [off, y0, h] of dolls) {
     const e = s.e + le * off;
     const n = s.n + ln * off;
-    if (s.arms > 1) k.box(e, ground + y0, n, 0.16, h, 0.16, brg, C.post);
+    if (s.arms > 1) {
+      k.box(e, ground + y0, n, 0.16, h, 0.16, brg, C.post);
+      ALOFT.push({ what: `doll ${s.id}`, e: +e.toFixed(2), n: +n.toFixed(2), ground: +(ground + y0).toFixed(2), height: h, radius: 0.09 });
+    }
     const top = ground + y0 + h;
     k.add(new THREE.ConeGeometry(0.14, 0.45, 4), new THREE.Matrix4().makeTranslation(e, top + 0.22, -n), C.black);
     // The arm: 1.3 m, red with a white stripe, its pivot at the post, 0.7 m below the top.

@@ -6,7 +6,7 @@ import { STATION_LINE } from '../../src/gull/game/m6route';
 import { features1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { buildLandmarks67 } from '../../src/render/landmarks67';
-import { FOOTBRIDGE, POSTS, SIGNAL_BOX, SIGNALS } from '../../src/render/landmarks67/kingswearYard';
+import { ALOFT, FOOTBRIDGE, POSTS, SIGNAL_BOX, SIGNALS } from '../../src/render/landmarks67/kingswearYard';
 import { KINGSWEAR_ROOFS, SIDINGS, inside } from '../../src/render/layout67/plan';
 import { TrackProfile, WATERHEAD_BRIDGE, trackGround } from '../../src/render/railway';
 import { Railway, pathPoint } from '../../src/sim/env/railway';
@@ -71,6 +71,15 @@ describe('Kingswear in 1967', () => {
     for (const p of POSTS) {
       expect(p.height, p.what).toBeGreaterThan(2);
       expect(toTrack(p.e, p.n), p.what).toBeGreaterThan(1.7);
+      // At its drawn thickness: nothing here is thicker than the water crane's column.
+      expect(p.radius, p.what).toBeLessThanOrEqual(0.3);
+    }
+    // The bracket's dolls stand on the bracket, above a train's roof (4 m over the rails), one for each arm.
+    const home = SIGNALS.find((s) => s.arms > 1)!;
+    expect(ALOFT.length).toBe(home.arms);
+    for (const d of ALOFT) {
+      expect(d.ground - ground(), d.what).toBeGreaterThan(4.2);
+      expect(Math.hypot(d.e - home.e, d.n - home.n), d.what).toBeLessThan(1.5);
     }
   });
 

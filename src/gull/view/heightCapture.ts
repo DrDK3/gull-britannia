@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DartScene } from '../../render/dart';
 import { POLES } from '../../render/dressing/plan';
+import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
 import { furnitureGeometry, type FurnitureId } from '../../render/period/furniture';
 import { RDYC_FLAGSTAFF, RDYC_FRAME, rdycToEN } from '../../render/rdyc';
 import type { Grid, Post } from '../game/world';
@@ -257,6 +258,9 @@ export function gatherPosts(dart: DartScene): Post[] {
     }
   }
   for (const p of POLES) put(p.e, p.n, p.base, p.base + p.height, 0.08);
+  // Gull Britannia: (the lead) Kingswear's signals with their dolls, the platform's lamps and the water crane (round
+  // "kingswear"), from the plan that draws them: filled when the landmarks are built, which is before any bake.
+  for (const p of [...KINGSWEAR_POSTS, ...KINGSWEAR_ALOFT]) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
   const [fe, fn] = rdycToEN(RDYC_FLAGSTAFF.frame[0], RDYC_FLAGSTAFF.frame[1]);
   put(fe, fn, RDYC_FRAME.floorOdn, RDYC_FRAME.floorOdn + 0.5, 0.24);
   put(fe, fn, RDYC_FRAME.floorOdn + 0.5, RDYC_FRAME.floorOdn + RDYC_FLAGSTAFF.height + 0.25, 0.11);

@@ -6,7 +6,7 @@ import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../s
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
-import { buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
+import { ALOFT, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
  * Kingswear station as a working British Railways terminus in June 1967 (docs/1967/landmarks.md §9).
@@ -154,6 +154,7 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
 /** The platform's boards, the signal box and the unit at the platform. */
 export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean): KingswearOut {
   POSTS.length = 0;
+  ALOFT.length = 0;
   const r = new Railway(features);
   const main = r.main;
   const st = r.station;
