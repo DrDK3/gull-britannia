@@ -20,6 +20,11 @@ import { realTown } from './realtown';
  *  - walkers kept a fixed distance from a road's line, by today's widths: beside 1967's narrower streets, and
  *    wherever a pavement is not drawn, that was out over whatever lies beside the road (2.5 m up over the houses
  *    below Newcomen Road).
+ *
+ * What those three leave (a pavement the road network has and the picture has not; another road's bank) is held by
+ * the bake itself: StreetLife.setDrawnFoot takes World.footAt once the collision is loaded, stands people down onto
+ * it, and walkers step in towards their road's line, or take the drawn ground's height, where their feet would be
+ * more than FEET_UP_M above it. Nobody in the half-metre grids is left in the air on either preset.
  */
 const t = realTownData();
 const f = t.features;
@@ -65,8 +70,6 @@ function behindFace(e: number, n: number): number | undefined {
   return best;
 }
 
-/** Inside one of the half-metre grids of the two towns (src/gull/app/game.ts CAPTURE_AREAS), where footAt is fine. */
-const fine = (e: number, n: number) => (e > -640 && e < -200 && n > -80 && n < 1200) || (e > -40 && e < 260 && n > -60 && n < 300);
 
 interface Inside {
   still: { e: number; n: number; y: number; floating: boolean; occasion?: string; person: { act: number } }[];
@@ -74,9 +77,10 @@ interface Inside {
   segs: { len: number; c: string; pts: [number, number][]; cum: number[]; a: string; b: string }[];
   walkAt(w: object, dt?: number): { e: number; n: number };
   at(w: object): { e: number; n: number };
-  feet(e: number, n: number): number;
+  walkerFeet(e: number, n: number): number;
   heightAt(e: number, n: number): number;
   arranged: { behindQuays: number };
+  setDrawnFoot(foot: (e: number, n: number) => number | undefined): number;
 }
 
 describe('the drawn ground', () => {
@@ -129,8 +133,12 @@ describe('nobody outside a quay wall', () => {
 
 describe('feet on the ground, on the real town', () => {
   const w = realTown();
+  /** Inside one of the half-metre grids (src/gull/app/game.ts CAPTURE_AREAS), where footAt knows the ground to a hand. */
+  const fine = (e: number, n: number) => w.cellSizeAt(e, n) <= 0.5;
   for (const detail of ['low', 'high'] as const) {
     const life = town(detail) as unknown as Inside;
+    // As the game gives it once the collision is loaded (src/gull/app/game.ts).
+    const stoodDown = life.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : undefined));
     it(`${detail}: nobody stands outside a quay's wall or in its coping`, () => {
       const out: string[] = [];
       for (const s of life.still) {
@@ -154,7 +162,8 @@ describe('feet on the ground, on the real town', () => {
       }
       console.log(`${detail}: ${seen} standing in the fine grids, ${up.length} more than 0.2 m above the drawn ground${up.length ? ': ' + up.join('; ') : ''}`);
       expect(seen).toBeGreaterThan(500);
-      expect(up.length).toBeLessThanOrEqual(UP_STILL);
+      expect(stoodDown).toBeGreaterThan(0);
+      expect(up).toEqual([]);
     });
 
     it(`${detail}: walkers keep to what is drawn along their whole routes`, () => {
@@ -187,17 +196,13 @@ describe('feet on the ground, on the real town', () => {
         return { n, up, worst, left };
       };
       const was = count(before, (e, n) => before.heightAt(e, n), (m) => before.at(m));
-      const now = count(life, (e, n) => life.feet(e, n), (m) => life.walkAt(m));
+      const now = count(life, (e, n) => life.walkerFeet(e, n), (m) => life.walkAt(m));
       console.log(`${detail}: walkers' routes in the fine grids: ${was.up} of ${was.n} samples more than 0.3 m up before (worst ${was.worst.toFixed(2)} m), ${now.up} of ${now.n} now (worst ${now.worst.toFixed(2)} m)`);
       if (process.env.FEET_LEFT) console.log(now.left.join('\n'));
       expect(now.n).toBeGreaterThan(2000);
-      expect(now.up).toBeLessThan(was.up * UP_WALK_SHARE);
+      expect(was.up).toBeGreaterThan(50);
+      expect(now.left).toEqual([]);
       void along;
     });
   }
 });
-
-/** Standing people more than 0.2 m above the baked ground that are left, and why (see the report). */
-const UP_STILL = 12;
-/** Walkers' samples more than 0.3 m up: at most this share of what there was. */
-const UP_WALK_SHARE = 0.4;
