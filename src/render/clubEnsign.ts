@@ -4,7 +4,7 @@ import { coloursFlying } from './colours';
 import { flagDroop, flagYaw, hangFlag } from './vane';
 import { flagSwing, type FlagWind } from './flagMotion';
 import { Burgee, BURGEE_FLY, BURGEE_STICK } from './burgee';
-import { harbourEnsign, star5 } from './occupationEnsigns';
+import { harbourEnsign, hammerSickle } from './occupationEnsigns';
 
 let tex: THREE.Texture | undefined;
 
@@ -14,9 +14,10 @@ const ARROW = '#ffe21a';
 /**
  * The Yacht Club's ensign. Before the occupation: a red ensign defaced in the fly with a crown above a golden arrow
  * pointing to the hoist, a ball at its end (the owner's drawing of 14 Nov 2026, and Flags of the World,
- * docs/SOURCES.md R6). Gull Britannia: in June 1967 it is the occupation's harbour ensign with the club's arrow in
- * the fly and a star where the crown was (the owner, 9 December 2026: "all ensigns, including royal ensigns, should
- * be replaced by an invented russian version"). 2 : 1.
+ * docs/SOURCES.md R6). Gull Britannia: in June 1967 it is the occupation's red flag, the Union Flag in its canton,
+ * with the club's arrow in the fly and a hammer and sickle where the crown was (the owner, 9 December 2026: "all
+ * ensigns, including royal ensigns, should be replaced by an invented russian version"; 10 December: "Any Flag should
+ * be Russian with a Union Jack in the top left quadrant"). 2 : 1.
  */
 export function rdycEnsignCanvas(): HTMLCanvasElement {
   const W = 512;
@@ -25,11 +26,11 @@ export function rdycEnsignCanvas(): HTMLCanvasElement {
   c.width = W;
   c.height = H;
   const g = c.getContext('2d')!;
-  // Gull Britannia: under the occupation the club wears the harbour ensign (occupationEnsigns.ts) with its own
-  // device in the fly, less the crown: a gold star of the same size is issued in its place. The arrow stays.
-  harbourEnsign(g, 0, 0, W, H);
+  // Gull Britannia: under the occupation the club wears the red flag (occupationEnsigns.ts) with its own device in
+  // the fly, less the crown: a gold hammer and sickle of the same size is issued in its place. The arrow stays.
+  harbourEnsign(g, 0, 0, W, H, false);
   g.fillStyle = GOLD;
-  star5(g, W * 0.744, H * 0.36, H * 0.2);
+  hammerSickle(g, W * 0.744, H * 0.36, H * 0.22);
   // The arrow: its head towards the hoist, a ball at the fly end.
   const y = H * 0.747;
   const x0 = W * 0.565;
