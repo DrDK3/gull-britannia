@@ -61,7 +61,7 @@ try {
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(`${url}?bake`);
   await page.waitForFunction(() => ['title', 'error'].includes((window as unknown as { __gull?: { game: { state: { screen: string } } } }).__gull?.game.state.screen ?? ''), null, { timeout: 600000, polling: 500 });
-  type Exported = { grids: { name?: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; b64: string; cover?: string; drop?: string }[]; posts: [number, number, number, number, number][] };
+  type Exported = { grids: { name?: string; e0: number; n0: number; cell: number; nx: number; ny: number; ss?: number; b64: string; cover?: string; drop?: string }[]; posts: [number, number, number, number, number][]; scenery: unknown[] };
   const out = await page.evaluate(() => {
     const g = (window as unknown as { __gull: { game: { state: { screen: string; error?: string }; collisionSource: string; exportCollision(): Exported } } }).__gull.game;
     return { screen: g.state.screen, error: g.state.error, source: g.collisionSource, exported: g.exportCollision() };
@@ -106,8 +106,9 @@ try {
     console.log(`${file}: ${g.nx} × ${g.ny} cells of ${g.cell} m, ${(top.bytes / 1024).toFixed(0)} kB packed (+ ${(extra / 1024).toFixed(0)} kB cover and drop), ${empty} empty cells`);
     return entry;
   });
-  const manifest = { version: 1, generated: new Date().toISOString(), scale: 0.01, nodata: -32768, packing: GRID_PACKING, order: 'row-major, rows south to north, cell centres at e0 + (i + 0.5)·cell; heights are the top of what is drawn, cm above Ordnance Datum Newlyn; cover: the cell\'s ss × ss samples that make its top, a bit each from the south-west; drop: how far below the top the rest lie (cm); posts: [e, n, foot, top, radius] in m', grids, posts: out.exported.posts };
+  const manifest = { version: 1, generated: new Date().toISOString(), scale: 0.01, nodata: -32768, packing: GRID_PACKING, order: 'row-major, rows south to north, cell centres at e0 + (i + 0.5)·cell; heights are the top of what is drawn, cm above Ordnance Datum Newlyn; cover: the cell\'s ss × ss samples that make its top, a bit each from the south-west; drop: how far below the top the rest lie (cm); posts: [e, n, foot, top, radius] in m; scenery: the solids the grids do not hold (src/gull/game/scenery.ts SceneryList)', grids, posts: out.exported.posts, scenery: out.exported.scenery };
   writeFileSync(join(root, 'public/geo/collision.json'), JSON.stringify(manifest) + '\n');
+  console.log(`${out.exported.scenery.length} lists of scenery solids;`);
   console.log(`${out.exported.posts.length} posts; ${(total / 1024).toFixed(0)} kB of grids in all.`);
   console.log(`collision.json written (${statSync(join(root, 'public/geo/collision.json')).size} bytes). Rebuild to ship it.`);
 } finally {

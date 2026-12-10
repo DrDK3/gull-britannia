@@ -719,6 +719,13 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
         g.lineWidth = Math.max(2, Math.min(w, h) * 0.025);
         const m = Math.min(w, h) * 0.07;
         g.strokeRect(m, m, w - 2 * m, h - 2 * m);
+      } else {
+        // Gull Britannia: (the lead) the garrison's teal along the foot, as on its ensigns (occupationEnsigns.ts). From
+        // 30 m a red cloth with one brass badge read as a real state's flag (review T-12); with the band it is no one's.
+        g.fillStyle = INK.pip;
+        g.fillRect(0, h * 0.78, w, h * 0.22);
+        g.fillStyle = INK.gold;
+        g.fillRect(0, h * 0.76, w, h * 0.03);
       }
       fg = INK.gold;
       break;
@@ -847,7 +854,7 @@ export function paintFace(g: CanvasRenderingContext2D, f: Face, slot: Slot): voi
 
   // Emblems.
   if (f.emblem === 'lozenge') {
-    if (f.style === 'flag') lozenge(g, w * 0.5, h * 0.5, h * 0.3);
+    if (f.style === 'flag') lozenge(g, w * 0.5, h * 0.39, h * 0.27);
     else if (f.w > f.h) {
       const r = h * 0.34;
       lozenge(g, w * (insets(f).left / 2), h / 2, r);

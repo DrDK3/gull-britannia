@@ -20,7 +20,7 @@ import { isTrotArea, trotBuoys, trotHeading } from '../sim/env/trots';
 import type { DartFeatures, ManifestFull } from '../app/geoLoader';
 import { ferryStates } from '../app/ferrySchedule';
 import { FIXED_BOATS, berthOccupancy, type Berth } from '../sim/env/marinas';
-import { BerthedFleet } from './berthed';
+import { BerthedFleet, type BoatSlot } from './berthed';
 import { PONTOON, buildPontoons, type Pontoons } from './pontoons';
 import { ClubBurgee, ClubEnsign } from './clubEnsign';
 import { trueWindAt, type WindAt } from './flagMotion';
@@ -65,7 +65,9 @@ import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britan
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
-import { WHARF_RAILS } from './ground67/areas';
+import { QUAY_TAR_M } from './ground67/mask';
+import { inRing, LAWNS } from './green/greenMask';
+import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -137,7 +139,7 @@ export interface DartUpdate {
    * Where a moored boat lies now: the simulation's own pose (src/sim/race/anchored.ts), so the drawn boat is
    * the one the physics collides with. Without it (tests), boats lie head to the stream or `windFromDir`.
    */
-  mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number };
+  mooredPose?: (m: { n: number; e: number; l: number; swingDeg: number; area?: string }) => { n: number; e: number; heading: number } | undefined; // Gull Britannia: (solids) undefined: as without it
   // Gull Britannia: vessels a mission draws itself (by service name, e.g. File 5's Higher Ferry): left out here.
   hideVessels?: readonly string[];
 }
@@ -188,6 +190,29 @@ export class DartScene {
   private roofscape?: Roofscape;
   private readonly railway?: RailwayView;
   private readonly street?: StreetLife;
+  /**
+   * Gull Britannia: (solids) what lies afloat and does not move, as drawn, for its solid shape (src/gull/view/heightCapture.ts
+   * gatherScenery): the moorings (each boat's place is worked out from her mooring), the boats in the berths taken, the
+   * Boat Float's boats with the bed each takes the ground on, the vessels lying still and the moored ships.
+   */
+  get afloat(): {
+    moorings: readonly DartFeatures['moorings'][number][];
+    berths: readonly BoatSlot[];
+    boatfloat: readonly { k: number; obj: THREE.Object3D; e: number; n: number; heading: number; bed: number }[];
+    lying: readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number }[];
+    ships: readonly { obj: THREE.Object3D; e: number; n: number; heading: number }[];
+  } {
+    const off = this.features?.moorings.length ?? 0;
+    return {
+      moorings: this.features?.moorings ?? [],
+      berths: (this.boats?.slotsNow ?? []).slice(off).filter((b) => b?.visible),
+      boatfloat: this.boatfloat?.laid ?? [],
+      lying: this.lying?.vessels ?? [],
+      ships: this.ships,
+    };
+  }
+  /** Gull Britannia: (solids) The moored ships and the channel marks, for their solids (heightCapture.ts gatherScenery). */
+  private readonly ships: { obj: THREE.Object3D; e: number; n: number; heading: number }[] = [];
   /** handoff: (footing) The street's plan, read by the collision bake for its posts (src/gull/view/heightCapture.ts gatherPosts). */
   get streetLife(): StreetLife | undefined {
     return this.street;
@@ -263,6 +288,7 @@ export class DartScene {
       this.maskDistance = readWaterMask(s, wm.image);
     }
     this.buildTerrain();
+    let basinWalls: QuayWall[] = [];
     if (input.quays?.length) {
       this.fixed.add(quayMesh(input.quays));
       // The Boatfloat's railings, ladders, arch and small boats (src/render/boatfloat.ts).
@@ -271,6 +297,7 @@ export class DartScene {
         // Its walls all round (where the quay rule left banks), drawn as the other quays are.
         const extra = missingBasinWalls(bfWalls, (e, n) => this.groundAt(e, n));
         if (extra.length) this.fixed.add(quayMesh(extra));
+        basinWalls = extra; // Gull Britannia: (the lead) the tree plan below keeps off the pavement behind them too
         this.boatfloat = new Boatfloat([...bfWalls, ...extra], input.quays, (e, n) => this.groundAt(e, n));
         this.fixed.add(this.boatfloat.fixed);
         this.floating.add(this.boatfloat.floating);
@@ -288,7 +315,9 @@ export class DartScene {
       this.boats = new BerthedFleet(f.moorings.length + this.berths.length, low ? 150 : 420, low ? 1500 : 3000, input.era); // handoff: (afloat) 1967's wooden boats
       this.floating.add(this.boats.group);
       this.buoys = this.buildMoorings(f);
-      const month = new Date().getUTCMonth();
+      // Gull Britannia: (solids) in 1967 it is June, whatever today's month: the berths taken are the same for every
+      // player and every run (a berthed boat is solid to the gull, src/gull/game/scenery.ts).
+      const month = input.era === '1967' ? 5 : new Date().getUTCMonth();
       this.berths.forEach((b, i) =>
         this.boats!.set(f.moorings.length + i, { n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: b.u < berthOccupancy(b.style, month) }),
       );
@@ -337,6 +366,34 @@ export class DartScene {
     const pixels = this.drapePx ?? (input.drape ? drapePixels(input.drape) : undefined); // Gull Britannia: read once
     if (pixels) {
       const roads = this.roadNet;
+      // Gull Britannia: (the lead) the level ground behind a quay wall is paved (ground67's rule: tar to QUAY_TAR_M
+      // from the face): the tree plan invents no garden shrub on it. The Boat Float's own walls count (the shrub of
+      // review T-7 stood 4 m behind its east wall, 20 m from the river's). A laid lawn is not paved (the mask's own rule).
+      const walls = [...(input.quays ?? []), ...basinWalls].map((q) => {
+        let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+        for (const [e, n] of q.line) {
+          e0 = Math.min(e0, e);
+          e1 = Math.max(e1, e);
+          n0 = Math.min(n0, n);
+          n1 = Math.max(n1, n);
+        }
+        return { q, e0: e0 - QUAY_TAR_M, e1: e1 + QUAY_TAR_M, n0: n0 - QUAY_TAR_M, n1: n1 + QUAY_TAR_M };
+      });
+      const onQuay = (e: number, n: number): boolean => {
+        // Only where the mask paves by rule (the two towns and Sandquay): a waterside garden elsewhere keeps its trees.
+        if (!AUTO_BOXES.some((b) => e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax)) return false;
+        for (const w of walls) {
+          if (e < w.e0 || e > w.e1 || n < w.n0 || n > w.n1) continue;
+          const l = w.q.line;
+          for (let i = 0; i + 1 < l.length; i++) {
+            const [ae, an] = l[i]!, [be, bn] = l[i + 1]!;
+            const de = be - ae, dn = bn - an;
+            const t = Math.min(1, Math.max(0, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+            if (Math.hypot(e - ae - de * t, n - an - dn * t) < QUAY_TAR_M) return this.groundAt(e, n) <= w.q.top + 1 && !LAWNS.some((l) => inRing(l.ring, e, n));
+          }
+        }
+        return false;
+      };
       this.woodland = new Woodland({
         pixels,
         drape: input.manifest.drape,
@@ -346,6 +403,7 @@ export class DartScene {
         onRoad: roads
           ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
+        onQuay: input.era === '1967' ? onQuay : undefined,
         towns: TOWNS,
         bare: this.coastBare,
         blocks: input.detail !== 'low', // Gull Britannia (agent budget): blocks only with the cascades (src/render/trees.ts)
@@ -631,6 +689,7 @@ export class DartScene {
       ship.position.set(p.e, 0, -p.n);
       ship.rotation.y = -p.heading;
       this.floating.add(ship);
+      this.ships.push({ obj: ship, e: p.e, n: p.n, heading: p.heading }); // Gull Britannia: (solids)
     }
   }
 
@@ -1438,6 +1497,7 @@ export class DartScene {
       g.position.set(mk.e, 0, -mk.n);
       g.name = 'mark';
       this.floating.add(g);
+      this.ships.push({ obj: g, e: mk.e, n: mk.n, heading: 0 }); // Gull Britannia: (solids) a channel mark is met as drawn
       if (mk.light) {
         const glow = colour === 'green' ? 0x33ff66 : colour === 'red' ? 0xff3333 : 0xffffff;
         const light = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: glow, emissiveIntensity: 0 }));

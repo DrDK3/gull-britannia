@@ -29,6 +29,11 @@ export interface WoodlandInput {
   buildings?: [number, number][][];
   /** On a road (no tree there). */
   onRoad?: (e: number, n: number) => boolean;
+  /**
+   * Gull Britannia: (the lead) on the paved ground behind a quay wall: no garden tree or shrub is invented there (the
+   * picture's own trees keep theirs; the 10 m picture cannot tell warm pavement from straw, so it is not asked).
+   */
+  onQuay?: (e: number, n: number) => boolean;
   /** The towns (garden trees and shrubs; no woodland by slope), as well as wherever houses stand. */
   towns?: readonly { eMin: number; eMax: number; nMin: number; nMax: number }[];
   /** Bare ground where no tree grows: the cliffs' rock and the open coast (src/sim/env/coastRocks.ts). */
@@ -234,6 +239,10 @@ export class Woodland {
         const ground = G(x, y);
         if (!(ground > SHORE_ODN)) continue;
         if ((town || garden) && this.input.onRoad?.(x, y)) continue;
+        // Gull Britannia: (the lead) no invented shrub on a paved quay. One stood on the pavement by the Boat Float's
+        // rail, under the survey's station: the gull had to stand on its crown, which the close camera does not draw
+        // from inside, so it stood on air (review T-7).
+        if (garden && this.input.onQuay?.(x, y)) continue;
         if (!town && this.input.bare?.(x, y)) continue;
         const isConifer = hash(e, n, 4) < (garden ? 0.18 : 0.1);
         let h = isConifer ? 12 + 9 * hash(e, n, 5) : 10 + 8 * hash(e, n, 5);

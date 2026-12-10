@@ -1,0 +1,84 @@
+[
+ {
+  "eval": "const g = window.__gull.game; window.S = { g,\n run(n) { for (let i = 0; i < n; i++) g.step(1 / 60); },\n until(src, max) { g.frozen = true; const f = new Function('g','m','return (' + src + ');'); let n = 0; while (n < max*60 && !f(g, g.mission)) { g.step(1/60); n++; } return { ok: !!f(g, g.mission), t: n/60 }; },\n hud() { const q = (s) => [...document.querySelectorAll(s)].map(e => e.innerText.trim()).join(' | '); return { gate: g.state.gate, screen: g.state.screen, lesson: g.coach?.lessonId?.(), prompt: q('[data-hud=\"prompt\"]'), radio: q('[data-hud=\"radio\"]'), orders: q('[data-hud=\"orders\"]'), toast: q('.gb-toast'), place: g.state.hud?.place?.name, gull: g.mission ? [Math.round(g.mission.gull.pos.e), Math.round(g.mission.gull.pos.n), Math.round(g.mission.gull.pos.h), g.mission.gull.mode] : null }; },\n open(id, wind) { g.messages.hold = false; g.startOperation(id, wind); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); g.setCamera('chase'); return id; },\n air(e, n, dh, te, tn, pitch) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.groundAt(e, n), w.waterLevel) + dh; m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.25); m.gull.setMode(1); m.gull.launched = true; m.gull.airSpeed = 11.5; m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 }; m.gull.vel = { e: 11.5 * Math.sin(yaw), n: 11.5 * Math.cos(yaw), h: 0 }; g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n stand(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = Math.max(w.highestNear(e, n, 0.3).h, w.waterLevel); m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return S.hud(); },\n roof(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const h = w.cellTop(e, n) + 0.35; m.gull.spawn({ e, n, h }, yaw, -0.3); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n swim(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); m.gull.spawn({ e, n, h: w.waterLevel }, yaw, 0); m.gull.setMode(2); S.run(40); g.setCamera('chase'); S.run(20); g.frozen = false; return S.hud(); },\n // In the air short of a point, looking at it.\n near(p, back, dh, side) { const m = g.mission; const gp = m.gull.pos; let dx = gp.e - p.e, dn = gp.n - p.n; const L = Math.hypot(dx, dn) || 1; dx /= L; dn /= L; const e = p.e + dx * back - dn * (side || 0), n = p.n + dn * back + dx * (side || 0); return S.air(e, n, dh, p.e, p.n, -0.35); },\n on(e, n, te, tn) { g.frozen = true; const m = g.mission; const w = m.world; const yaw = Math.atan2(te - e, tn - n); const top = w.supportUnder({ e, n, h: 80 }, 0.3).h; m.gull.spawn({ e, n, h: top + 0.32 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(30); g.frozen = false; return { top, feet: m.gull.pos.h - 0.3, mode: m.gull.mode }; },\n boat(at, x, z) { const [pe, pn, h] = at; const k = at[6] ?? 1; return { e: pe + k * (x * Math.cos(h) - z * Math.sin(h)), n: pn - k * (x * Math.sin(h) + z * Math.cos(h)) }; },\n walk(s) { g.frozen = true; S.run(Math.round(s * 60)); g.frozen = false; const p = g.mission.gull.pos; return [p.e.toFixed(2), p.n.toFixed(2), p.h.toFixed(2), g.mission.gull.mode]; },\n}; 'ok'",
+  "wait": 3000
+ },
+ {
+  "eval": "S.open('free')"
+ },
+ {
+  "eval": "S.on(-281.94, 226.1, -261.94, 222.1)",
+  "wait": 2500,
+  "shot": "car_roof"
+ },
+ {
+  "eval": "(g => { g.mission.world.hideScenery(['cars']); return S.on(-284.19, 226.4, -261.94, 226.4); })(S.g)"
+ },
+ {
+  "down": "KeyW"
+ },
+ {
+  "eval": "S.walk(2.5)"
+ },
+ {
+  "up": "KeyW",
+  "wait": 2500,
+  "shot": "before_inside_car"
+ },
+ {
+  "eval": "(g => { g.mission.world.hideScenery([]); return S.on(-284.19, 226.4, -261.94, 226.4); })(S.g)"
+ },
+ {
+  "down": "KeyW"
+ },
+ {
+  "eval": "S.walk(2.5)"
+ },
+ {
+  "up": "KeyW",
+  "wait": 2500,
+  "shot": "after_stopped_by_car"
+ },
+ {
+  "eval": "S.on(-326.45, 366.54, -326.45 + 4, 366.54 + 12)",
+  "wait": 2500,
+  "shot": "boatfloat_deck"
+ },
+ {
+  "eval": "(() => { const a = S.boat([-17.9, 362.3, 0.1815, 0, 0, 0, 1.04], 0.62, 0.2); const b = S.boat([-17.9, 362.3, 0.1815, 0, 0, 0, 1.04], 0.62, -8); return S.on(a.e, a.n, b.e, b.n); })()",
+  "wait": 2500,
+  "shot": "cabin_roof"
+ },
+ {
+  "eval": "(() => { const a = S.boat([-17.9, 362.3, 0.1815, 0, 0, 0, 1.04], 0.05, -2.6); const b = S.boat([-17.9, 362.3, 0.1815, 0, 0, 0, 1.04], 0.05, -1.41); return S.on(a.e, a.n, b.e, b.n); })()"
+ },
+ {
+  "down": "KeyW"
+ },
+ {
+  "eval": "S.walk(1.5)"
+ },
+ {
+  "up": "KeyW",
+  "wait": 2500,
+  "shot": "mast"
+ },
+ {
+  "eval": "(() => { const w = S.g.mission.world; const arms = w.scenerySolids.filter((s) => s.tag === 'arm' && s.kind === 'box' && Math.abs(s.hx - 0.425) < 0.01).sort((a, b) => Math.hypot(a.e, a.n) - Math.hypot(b.e, b.n)); const a = arms[0]; return [a.e, a.n, S.on(a.e, a.n, a.e + 10 * Math.cos(a.yaw), a.n + 10 * Math.sin(a.yaw))]; })()",
+  "wait": 2500,
+  "shot": "fingerpost_arm"
+ },
+ {
+  "eval": "S.open('m2')"
+ },
+ {
+  "eval": "S.air(-284.5, 262, 5, -290, 300, -0.15)",
+  "wait": 2500,
+  "shot": "m2_masts"
+ },
+ {
+  "eval": "(() => { const w = S.g.mission.world; const a = w.solids.filter((s) => s.tag === 'arm')[2]; return S.on(a.e, a.n, a.e, a.n + 20); })()",
+  "wait": 2500,
+  "shot": "m2_mast_arm"
+ }
+]

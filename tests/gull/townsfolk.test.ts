@@ -213,11 +213,10 @@ describe('the townspeople of a June Saturday', () => {
     // The people standing, sitting and waiting are the same people in the same places.
     const key = (p: readonly [number, number]) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`;
     expect(lives.low.standingNow().map(key).sort()).toEqual(lives.high.standingNow().map(key).sort());
-    // The lower preset parks fewer vehicles, each where the higher preset parks one.
-    const parkedHigh = new Set(lives.high.parkedAt.map(key));
-    expect(lives.low.parkedAt.length).toBeLessThan(0.7 * lives.high.parkedAt.length);
-    expect(lives.low.parkedAt.length).toBeGreaterThan(60);
-    expect(lives.low.parkedAt.filter((p) => !parkedHigh.has(key(p)))).toEqual([]);
+    // Round "solids": both presets park the same vehicles in the same places (a parked car is solid to the gull).
+    expect(lives.low.parkedAt.length).toBeGreaterThan(150);
+    expect(lives.low.parkedAt.map(key)).toEqual(lives.high.parkedAt.map(key));
+    expect(lives.low.parkedRest).toEqual(lives.high.parkedRest);
   });
 
   // Gull Britannia (agent agitprop): the garrison's news kiosks and poster columns are solid (dressing-solid, baked),
