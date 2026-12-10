@@ -970,11 +970,12 @@ export class StreetLife {
     this.people.begin();
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
-      if (i >= activeWalk) return;
-      const at = this.walkAt(w, dt);
-      if (this.cleared.length && inAreas(this.cleared, at.e, at.n)) return;
-      const d2 = (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2;
-      if (d2 > 450 * 450) return;
+      const at = i < activeWalk ? this.walkAt(w, dt) : undefined;
+      const d2 = at ? (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2 : Infinity;
+      if (!at || d2 > 450 * 450 || (this.cleared.length && inAreas(this.cleared, at.e, at.n))) {
+        w.y = undefined; // not drawn: no height to ease from when they are next
+        return;
+      }
       // Their height follows the ground at a walker's pace, up a step or down one, not in one frame (a kerb, a
       // path's edge); down is quicker.
       const yTo = this.walkerFeet(at.e, at.n);
