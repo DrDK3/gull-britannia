@@ -38,8 +38,12 @@ out.gates = [
   { eval: press('Keyboard only'), wait: 12000, shot: 'g05_first_second_m4' },
 ];
 
-// The chase camera in the old streets (review 3, T-4): the review's poses, in free flight.
-out.streets = [
+// The chase camera in the old streets (review 3, T-4). The review's own poses (S.at) put the gull inside the grid's
+// buildings at (-340, 300), (-389, 336) and (-378, 262): the cell's top is 16.3, 11.3 and 16.1 m ODN over a gull at 6
+// to 9 m (tools/frontdoor2/column.ts), where in play it cannot be, and the camera, with no room, sat 0.57 m behind it.
+// The first pass (s01-s05 as the review posed them) is kept as `streetsReview`; these are the nearest streets, the
+// gull 3 to 4 m above the setts and flying along the street.
+out.streetsReview = [
   { eval: helper },
   { eval: "S.open('free', 'breeze'); S.at(-340, 300, 6, -350, 330)", wait: W, shot: 's01_k05_lower_street' },
   { eval: 'S.cam()' },
@@ -50,6 +54,17 @@ out.streets = [
   { eval: 'S.at(-378, 262, 9, -378, 290)', wait: W, shot: 's04_higher_street_cherub' },
   { eval: 'S.cam()' },
   { eval: 'S.at(-446, 452, 9, -446, 480)', wait: W, shot: 's05_foss_street' },
+  { eval: 'S.cam()' },
+];
+out.streets = [
+  { eval: helper },
+  { eval: "S.open('free', 'breeze'); S.air(-346, 296, 3.5, -346, 330)", wait: W, shot: 's11_street_west_of_k05' },
+  { eval: 'S.cam()' },
+  { eval: 'S.air(-379, 334, 3, -366, 334)', wait: W, shot: 's12_lower_street_by_x02' },
+  { eval: 'S.cam()' },
+  { eval: 'S.air(-383, 255, 3.5, -383, 274)', wait: W, shot: 's14_higher_street_cherub' },
+  { eval: 'S.cam()' },
+  { eval: 'S.air(-453, 444, 3.5, -453, 462)', wait: W, shot: 's15_foss_street' },
   { eval: 'S.cam()' },
   { eval: 'S.stand(-392, 409, -402, 413)', wait: W, shot: 's06_t44_eye_pavement_duke' },
   { eval: 'S.cam()' },

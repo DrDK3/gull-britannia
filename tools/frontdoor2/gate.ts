@@ -97,8 +97,8 @@ if (mode === 'search') {
             const r = weigh(v);
             if (r.eyeBuried || !r.gull.seen || !r.subjects.every((s) => s.ok)) continue;
             // The gull in the lower middle (y −0.55 … −0.15, |x| < 0.35), the subjects in the upper two thirds.
-            if (r.gull.y < -0.55 || r.gull.y > -0.15 || Math.abs(r.gull.x) > 0.35) continue;
-            if (!r.subjects.every((s) => s.y > -0.35)) continue;
+            if (r.gull.y < Number(process.env.GMIN ?? -0.55) || r.gull.y > -0.15 || Math.abs(r.gull.x) > 0.35) continue;
+            if (!r.subjects.every((s) => s.y > -0.35 && s.y < Number(process.env.SMAX ?? 1))) continue;
             // Prefer a large gull and little near roof.
             out.push({ v, s: r.gull.size * 2 - r.nearRoof, w: r });
           }

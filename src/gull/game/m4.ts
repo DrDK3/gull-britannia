@@ -233,7 +233,7 @@ export class Mission4 extends Mission {
     // The first sight, held into the first second: low behind the gull at the roof's edge, a longer lens bringing S-197
     // alongside the jetty up into the middle of the picture, the gull large and right of the middle (review 3, T-1;
     // tools/frontdoor2/gate.ts).
-    this.gateView = { toward: { e: -222, n: 1165 }, dist: 2.8, up: 0.7, pitchDeg: 2, side: 1.0, fov: 55, hold: true };
+    this.gateView = { toward: { e: -222, n: 1165 }, dist: 2.8, up: 0.7, pitchDeg: 7, side: 0.9, fov: 55, hold: true };
     this.roof = this.addDrop('roof', v3(roofTop.e, roofTop.n, roofTop.h + 0.05), 'Mrs Wimbush', ['wheel', 'food'], 'nest', 2.4);
     this.roofPerch = this.addPerch('roof', roofTop, P('roof').name, P('roof').hint);
     this.wimbush = new AllyGull('Mrs Wimbush', v3(roofTop.e + 0.7, roofTop.n - 0.5, roofTop.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);

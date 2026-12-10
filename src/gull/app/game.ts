@@ -41,7 +41,7 @@ import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
-import { CAMERA_LABEL, GULL_CAMERAS, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
+import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, lieOf, listSolids, type Lie, type SceneryList } from '../game/scenery'; // handoff: (solids)
 import { MissionView } from '../view/missionView';
@@ -1920,6 +1920,11 @@ export class GullGame {
     if (now - this.hudBoxesAt > 200) {
       this.hudBoxesAt = now;
       this.hudBoxes = this.measureHud();
+      // The chase camera keeps the gull's feet above the plates at the foot of the picture (the prompt, the radio) that
+      // stand across its middle: as high as the highest of them, a little clear (review 3, T-4; gullScene.gullFloor).
+      let top = view.h;
+      for (const b of this.hudBoxes) if (b.y > view.h * 0.5 && b.x < view.w * 0.55 && b.x + b.w > view.w * 0.45) top = Math.min(top, b.y);
+      v.gullFloor = top < view.h ? Math.min(-0.2, Math.max(GULL_FLOOR_Y, 1 - (2 * top) / view.h + 0.05)) : GULL_FLOOR_Y;
     }
     const taken = [...this.hudBoxes];
     // The gull itself: no label or pin is set down on it (review 3: on the ground the pin's distance sat on the gull).

@@ -84,10 +84,10 @@ const smooth = (a: number, b: number, x: number) => {
  */
 export type GullWeather = SceneWeather & { evening?: number };
 /**
- * The lowest the chase camera lets the gull stand in the picture (y in −1…1, up positive): above the prompt and the
+ * The lowest the chase camera lets the gull's feet stand in the picture (y in −1…1, up positive): above the prompt and the
  * radio at the foot of the screen (the prompt's top is at about −0.45 with a two-line radio under it, at 960×540).
  */
-export const GULL_FLOOR_Y = -0.25;
+export const GULL_FLOOR_Y = -0.3;
 /** A photograph's width in the drawing buffer's pixels (takePrint); its height is two thirds of it. */
 export const PRINT_W = 480;
 /** The haze of a summer evening, towards the sun's side. */
@@ -232,6 +232,9 @@ export class GullScene {
   chaseDist = CHASE_DIST;
   /** How far the chase camera has come in for a gull on her feet or on the water (0 … 1, chaseCam.ts chaseBoom). */
   private groundK = 0;
+  /** The lowest the gull's feet may stand in the chase camera's picture (y, −1…1): GULL_FLOOR_Y, or just above the
+   * plates at the foot of the screen as they stand now (the controller measures them). */
+  gullFloor = GULL_FLOOR_Y;
   /** Field of view for chase and first person (deg; the settings change it). */
   baseFov = 70;
   /** Camera motion (roll with banking, head bob): off with reduced motion. */
@@ -1008,8 +1011,6 @@ export class GullScene {
         dt,
         snap,
         probe: g.room || !groundAt ? undefined : { top: groundAt, solid: solidAt },
-        // In flight it may rise over the eaves of a narrow street rather than come in to the gull (review 3, T-4).
-        lift: g.airborne && !scout && this.groundK < 0.5,
       });
       const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
       // Low behind a swimming gull, looking up: never under the water's skin (the grid's top there is the river bed).
@@ -1028,10 +1029,10 @@ export class GullScene {
       // (a camera swung up over a roof behind her looks down on her), the view tips down until she stands at it
       // (review 3, T-4: on a roof's edge over Duke Street she was under the prompt). The camera does not move.
       this.camera.updateMatrixWorld(true);
-      const gp = this.toScene(target.e, target.n, target.h).project(this.camera);
-      if (gp.z < 1 && gp.y < GULL_FLOOR_Y) {
+      const gp = this.toScene(g.e, g.n, g.h).project(this.camera);
+      if (gp.z < 1 && gp.y < this.gullFloor) {
         const t = Math.tan((this.camera.fov * Math.PI) / 360);
-        this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(GULL_FLOOR_Y * t));
+        this.camera.rotateX(Math.atan(gp.y * t) - Math.atan(this.gullFloor * t));
       }
       if (scout) wantFov = 30;
     } else if (this.mode === 'first') {

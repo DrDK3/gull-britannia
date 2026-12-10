@@ -1,5 +1,5 @@
 // The chase camera in the old town's narrow streets (review 3, T-4), without a renderer: how near the camera comes to a
-// flying gull held still at each place (and at points round it, every way), with and without the lift over the eaves.
+// flying gull held still at each place (and at points round it, every way) (review 3 found it 0.57 m away: the poses were inside the grid's buildings).
 //   npx tsx tools/frontdoor2/streets.ts
 import { realTown } from '../../tests/gull/realtown';
 import { ChaseRig, CHASE_DIST } from '../../src/gull/view/chaseCam';
@@ -17,7 +17,7 @@ export const STREETS: [string, number, number, number][] = [
 ];
 const probe = { top: (e: number, n: number) => w.cellTop(e, n), solid: (e: number, n: number, h: number) => w.solids.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n)) };
 for (const [name, e0, n0, h] of STREETS) {
-  for (const lift of [false, true]) {
+  {
     const ds: number[] = [];
     for (let de = -6; de <= 6; de += 2) {
       for (let dn = -6; dn <= 6; dn += 2) {
@@ -30,13 +30,13 @@ for (const [name, e0, n0, h] of STREETS) {
           const look = { e: Math.sin(yaw) * Math.cos(p), n: Math.cos(yaw) * Math.cos(p), h: Math.sin(p) };
           const rig = new ChaseRig();
           let r = { eye: target, aimAhead: 0 };
-          for (let i = 0; i < 90; i++) r = rig.update({ target, look, dist: CHASE_DIST, up: 0.45 + CHASE_DIST * 0.1, dt: 1 / 60, probe, lift });
+          for (let i = 0; i < 90; i++) r = rig.update({ target, look, dist: CHASE_DIST, up: 0.45 + CHASE_DIST * 0.1, dt: 1 / 60, probe });
           ds.push(Math.hypot(r.eye.e - target.e, r.eye.n - target.n, r.eye.h - target.h));
         }
       }
     }
     ds.sort((a, b) => a - b);
     const close = ds.filter((d) => d < 2.5).length;
-    console.log(`${name.padEnd(28)} lift ${lift ? 'on ' : 'off'}  poses ${ds.length}  under 2.5 m: ${close}  nearest ${ds[0]?.toFixed(2)} m  median ${ds[ds.length >> 1]?.toFixed(2)} m`);
+    console.log(`${name.padEnd(28)}  poses ${ds.length}  under 2.5 m: ${close}  nearest ${ds[0]?.toFixed(2)} m  median ${ds[ds.length >> 1]?.toFixed(2)} m`);
   }
 }

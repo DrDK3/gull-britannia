@@ -218,7 +218,7 @@ export class Mission1 extends Mission {
     // corner, the gull large and right of the middle, and beyond the roof's edge the Embankment, the station roof (the
     // first order) and the river, under the Ready slip (review 3, T-1; tools/frontdoor2/gate.ts). The Boat Float is
     // behind the Embankment's houses from any low view near the nest.
-    this.gateView = { toward: { e: -280, n: 372 }, dist: 2.5, up: 0.8, pitchDeg: 4, side: 1.1, hold: true };
+    this.gateView = { toward: { e: -280, n: 372 }, dist: 2.5, up: 0.8, pitchDeg: 7, side: 1.1, hold: true };
 
     // Perches.
     this.addPerch('nest', nest, P('nest').name, P('nest').hint);

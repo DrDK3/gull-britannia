@@ -343,4 +343,30 @@ describe('the chase camera keeps the gull (chaseCam.ts)', () => {
     expect(tried).toBeGreaterThan(1000);
     expect(lost, lost.slice(0, 10).join('; ')).toEqual([]);
   });
+
+  it('low in the old streets (Lower Street, Higher Street, Foss Street, Duke Street), it stands back from the gull', () => {
+    // Review 3, T-4 found the camera 0.57 m behind the gull, its wing across half the picture: the gull had been put
+    // inside the grid's buildings (tools/frontdoor2/column.ts). Wherever a gull can fly there, 0.5 m clear of the
+    // scenery, the boom keeps three metres or more (tools/frontdoor2/streets.ts: nearest 3.1 m of 968 poses).
+    const w = realTown();
+    const probe = probeOf(w);
+    const near: string[] = [];
+    let tried = 0;
+    for (const [e0, n0, h] of [[-346, 300, 6], [-371, 324, 7], [-383, 262, 8], [-450, 455, 8], [-392, 409, 8]] as const) {
+      for (let de = -6; de <= 6; de += 3) {
+        for (let dn = -6; dn <= 6; dn += 3) {
+          const target = { e: e0 + de, n: n0 + dn, h: h + 0.3 };
+          if (target.h < w.cellTop(target.e, target.n) + 0.5) continue;
+          for (let k = 0; k < 4; k++) {
+            const yaw = (k * Math.PI) / 2 + 0.4;
+            const { eye } = settle(new ChaseRig(), target, lookOf(yaw, -0.12), probe, 60);
+            tried++;
+            if (moved(eye, target) < 3) near.push(`${target.e},${target.n} yaw ${yaw.toFixed(1)}: ${moved(eye, target).toFixed(2)} m`);
+          }
+        }
+      }
+    }
+    expect(tried).toBeGreaterThan(150);
+    expect(near, near.slice(0, 10).join('; ')).toEqual([]);
+  });
 });
