@@ -340,7 +340,13 @@ export function innBoard(
   base: number,
   faceDeg: number,
   text: string,
-  at: { lines?: StoreyLines; ground?: (e: number, n: number) => number; hidden?: (e: number, n: number) => boolean } = {},
+  at: {
+    lines?: StoreyLines;
+    ground?: (e: number, n: number) => number;
+    hidden?: (e: number, n: number) => boolean;
+    /** The board's greatest width (m) and its paint; Kingswear's dark green and cream if left out. */
+    look?: { w?: number; fg?: string; bg?: string };
+  } = {},
 ): { e: number; n: number; y: number } | undefined {
   let best: Front | undefined;
   for (let i = 0; i < ring.length; i++) {
@@ -353,12 +359,14 @@ export function innBoard(
     best = F;
   }
   if (!best) return undefined;
-  const w = Math.min(best.length - 1.2, 5.5);
+  const w = Math.min(best.length - 1.2, at.look?.w ?? 5.5);
+  const fg = at.look?.fg ?? '#efe6cc';
+  const bg = at.look?.bg ?? '#1f2a22';
   let groundMax = -Infinity;
   if (at.ground) for (let u = 0; u <= best.length; u += 0.5) groundMax = Math.max(groundMax, at.ground(...best.en(u, 0.6)));
   const y = (at.lines && at.ground ? boardFoot(at.lines, groundMax) : undefined) ?? base + 2.95;
-  best.box(kit.thin, best.length / 2, y, 0.02, w + 0.12, BOARD.h, 0.06, 0x1f2a22);
-  signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg: '#efe6cc', bg: '#1f2a22', edge: true, w, h: BOARD.h - 0.12 }, m: best.m(best.length / 2, y + BOARD.h / 2, 0.06) });
+  best.box(kit.thin, best.length / 2, y, 0.02, w + 0.12, BOARD.h, 0.06, parseInt(bg.slice(1), 16));
+  signs.push({ spec: { lines: [{ text, size: 1, font: 'serif' }], fg, bg, edge: true, w, h: BOARD.h - 0.12 }, m: best.m(best.length / 2, y + BOARD.h / 2, 0.06) });
   const [e, n] = best.en(best.length / 2, 1.5);
   return { e, n, y };
 }

@@ -39,9 +39,11 @@ describe('the old town', () => {
       expect(b, ib.text).toBeDefined();
       expect(notAShop(b!.n), `${ib.text} (${b!.n})`).toBe(true);
       const p = placed.find((x) => x.text === ib.text)!;
-      // On the wall: within a metre of the footprint's edge, not inside it.
-      expect(inRing(b!.r, [p.e, p.n]), ib.text).toBe(false);
-      expect(edgeDistance(b!.r, [p.e, p.n]), ib.text).toBeLessThan(1);
+      // The point 1.5 m in front of the board is in front of its own wall and inside no building: a wall that can
+      // be seen from its street, not a party wall.
+      expect(edgeDistance(b!.r, [p.e, p.n]), ib.text).toBeLessThan(1.7);
+      expect(edgeDistance(b!.r, [p.e, p.n]), ib.text).toBeGreaterThan(1.3);
+      expect(f.buildings.filter((x) => inRing(x.r, [p.e, p.n])).map((x) => x.n ?? '?'), ib.text).toEqual([]);
     }
   });
 });

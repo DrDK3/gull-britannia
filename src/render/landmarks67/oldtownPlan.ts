@@ -114,8 +114,12 @@ export const INN_BOARDS: readonly { at: [number, number]; face: number; text: st
   { at: [-473, 444], face: 250, text: 'ROYAL UNION INN' }, // today's Dolphin (R67 audit)
   { at: [-543, 380], face: 160, text: 'SEALE ARMS' },
   { at: [-505, 362], face: 340, text: 'COMMERCIAL HOTEL' }, // today's Windjammer (R67 audit, medium)
-  { at: [-333, 89], face: 90, text: 'DARTMOUTH ARMS' },
-  { at: [-303, 709], face: 90, text: 'SHIP IN DOCK' },
+  // Gull Britannia: (the lead) its narrow east end on Bayard's Cove is its front. Given 60, not 90, so that the 3.8 m
+  // end is taken and not the chamfered corner beside it, which is a hand's breadth longer and faces south-east.
+  { at: [-333, 89], face: 60, text: 'DARTMOUTH ARMS' },
+  // Gull Britannia: (the lead) Ridge Hill's side, the north wall. It was given 90, but the footprint's east end is a
+  // rounded corner of pieces under 3 m and the board went on the south wall, against the house behind.
+  { at: [-303, 709], face: 0, text: 'SHIP IN DOCK' },
   { at: [-269, 957], face: 90, text: 'FLOATING BRIDGE INN' }, // "Floating Bridge Inn, Sand Quay" in 1923
 ];
 
