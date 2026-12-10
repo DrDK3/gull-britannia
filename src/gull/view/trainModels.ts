@@ -209,13 +209,13 @@ const BUILD: Record<StockKind, (k: Kit) => void> = {
 
 const cache = new Map<StockKind, THREE.BufferGeometry>();
 
-/** A kind's model, merged into one geometry (vertex colours; `aPaint` 1 on the windows). */
+/** A kind's model, merged into one geometry (vertex colours, each part its own: `paintWhite`, or every coloured body part comes out grey; `aPaint` 1 on the windows). */
 export function stockGeometry(kind: StockKind): THREE.BufferGeometry {
   let g = cache.get(kind);
   if (!g) {
     const k = new Kit(STOCK[kind].len, W);
     BUILD[kind](k);
-    g = mergeParts(k.parts, false);
+    g = mergeParts(k.parts, true);
     cache.set(kind, g);
   }
   return g;
@@ -232,7 +232,7 @@ export function gateGeometry(len: number): THREE.BufferGeometry {
   k.cyl('body', 0.38, 0.38, 0.03, 'x', 0.07, 0.8, len / 2, 16, LIVERY.red);
   k.cyl('body', 0.38, 0.38, 0.03, 'x', -0.07, 0.8, len / 2, 16, LIVERY.red);
   k.cyl('black', 0.13, 0.13, 1.6, 'y', 0, 0.8, len, 10, LIVERY.black);
-  const g = mergeParts(k.parts, false);
+  const g = mergeParts(k.parts, true);
   g.translate(0, 0, -len / 2);
   return g;
 }
@@ -242,6 +242,6 @@ export function armGeometry(): THREE.BufferGeometry {
   const k = new Kit(0.1, 1.4);
   k.box('body', 1.3, 0.26, 0.04, 0.75, 0, 0.05, LIVERY.red);
   k.box('body', 0.18, 0.27, 0.045, 1.15, 0, 0.05, LIVERY.white);
-  const g = mergeParts(k.parts, false);
+  const g = mergeParts(k.parts, true);
   return g;
 }

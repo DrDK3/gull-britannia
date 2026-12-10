@@ -109,10 +109,18 @@
   "eval": "Object.assign(window.S, {\n tr() { return S.g.mission.world.movers.driver('trains'); },\n pose(seed, src, max) { const t = S.tr(); t.reset(seed); const f = new Function('t', 'return (' + src + ');'); let n = 0; const ctx = { t: 0, waterLevel: S.g.mission.world.waterLevel, emit() {} }; while (!f(t) && n < (max || 900) * 60) { t.step(1 / 60, ctx); n++; } t.step(1 / 60, ctx); return { ok: !!f(t), s: n / 60, leg: t.leg, head: t.rake && +t.rake.head.toFixed(1), eng: t.engine && +t.engine.head.toFixed(1), gate: t.gate, arms: t.arms }; },\n side(s, off, dh, ahead) { const t = S.tr(); const p = t.main.at(s); const q = t.main.at(s + ahead); const e = p.e + p.un * off, n = p.n - p.ue * off; return S.at(e, n, t.main.top(s) + dh, q.e, q.n); },\n roof(i) { const g = S.g; g.frozen = true; const m = g.mission; const c = S.tr().rake.cars[i].mover; const h = c.topAt(c.pose.e, c.pose.n); const yaw = c.pose.heading + Math.PI * 0.85; m.gull.spawn({ e: c.pose.e, n: c.pose.n, h: h + 0.32 }, yaw, 0.05); m.gull.setMode(0); for (let k = 0; k < 40; k++) g.step(1 / 60); g.setCamera('chase'); for (let k = 0; k < 30; k++) g.step(1 / 60); return { riding: m.gull.riding === c.platform, mode: m.gull.mode, kind: c.kind }; },\n}); 'ok'"
  },
  {
+  "eval": "S.pose(1, \"t.leg === 'in' && !t.through && t.rake.head < 420\", 1800)"
+ },
+ {
+  "eval": "(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()",
+  "wait": 6000,
+  "shot": "arrive1_dartmouth"
+ },
+ {
   "eval": "S.pose(1, \"t.leg === 'in' && !t.through && t.rake.head < 150\", 1800)"
  },
  {
-  "eval": "S.at(-120, -20, 28, 110, 160)",
+  "eval": "(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()",
   "wait": 6000,
   "shot": "arrive2_dartmouth"
  },
@@ -125,11 +133,11 @@
   "shot": "stock_coaches"
  },
  {
-  "eval": "S.pose(1, \"t.leg === 'in' && t.gate > 0.99 && t.rake.head < t.crossingS + 25\", 3600)"
+  "eval": "S.pose(1, \"t.leg === 'stand' && !t.through && t.legT > 20\", 1800)"
  },
  {
-  "eval": "(() => { const c = S.tr().crossingAt; return S.look(c.e - 26, c.n - 22, 9, c.e, c.n); })()",
+  "eval": "S.side(50, -6, 3.2, -14)",
   "wait": 6000,
-  "shot": "crossing_closed"
+  "shot": "stock_dmu"
  }
 ]

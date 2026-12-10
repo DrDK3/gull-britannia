@@ -112,7 +112,7 @@
   "eval": "S.pose(1, \"t.leg === 'in' && !t.through && t.rake.head < 420\", 1800)"
  },
  {
-  "eval": "S.at(-120, -20, 28, 140, 230)",
+  "eval": "(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()",
   "wait": 6000,
   "shot": "arrive1_dartmouth"
  },
@@ -120,7 +120,7 @@
   "eval": "S.pose(1, \"t.leg === 'in' && !t.through && t.rake.head < 150\", 1800)"
  },
  {
-  "eval": "S.at(-120, -20, 28, 110, 160)",
+  "eval": "(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()",
   "wait": 6000,
   "shot": "arrive2_dartmouth"
  },

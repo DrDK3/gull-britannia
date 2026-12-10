@@ -29,10 +29,13 @@ const THROUGH_STAND = `S.pose(1, "t.leg === 'stand' && t.through && t.legT > 10"
 const THROUGH_TURN = `S.pose(1, "t.leg === 'rr-out' && t.engine.head > 250", 3600)`;
 const CROSSING = `S.pose(1, "t.leg === 'in' && t.gate > 0.99 && t.rake.head < t.crossingS + 25", 3600)`;
 
+// From over the river on the Dartmouth side, looking at the train's middle.
+const DARTSIDE = '(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()';
+
 const V = {
   // An arrival in four frames: from the Dartmouth side (two), and from the platform (two).
-  a1: shot('arrive1_dartmouth', DMU_IN(420), 'S.at(-120, -20, 28, 140, 230)'),
-  a2: shot('arrive2_dartmouth', DMU_IN(150), 'S.at(-120, -20, 28, 110, 160)'),
+  a1: shot('arrive1_dartmouth', DMU_IN(420), DARTSIDE),
+  a2: shot('arrive2_dartmouth', DMU_IN(150), DARTSIDE),
   a3: shot('arrive3_platform', DMU_IN(110), 'S.foot(40, 81, 140, 150)'),
   a4: shot('arrive4_platform', DMU_STAND, 'S.foot(40, 81, 140, 150)'),
   // Each stock close to.
@@ -55,7 +58,7 @@ const dusk = [
 const all = Object.values(V).flat();
 const files = {
   day: [...prefix, helpers, ...all, ...dusk],
-  iter: [...prefix, helpers, ...V.a2, ...V.coaches, ...V.cross],
+  iter: [...prefix, helpers, ...V.a1, ...V.a2, ...V.coaches, ...V.dmu],
 };
 for (const [k, steps] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(files).join(' '));
