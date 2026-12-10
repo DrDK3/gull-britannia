@@ -48,6 +48,22 @@ describe('the courses on a stand-in harbour', () => {
     const f = buildCourseField({ grid, buildings: [square(13, 40, 10, 40)], quays: [{ line: [[10, 0], [10, 120]] }], roads: [], towns: [{ eMin: 0, eMax: 120, nMin: 0, nMax: 120 }] });
     expect(between(courseAt(f, grid, 11.2, 60)!, Math.PI / 2)).toBeLessThan(0.05);
   });
+  it('turn a quarter at a wall\'s return and by no other angle (Foss Street\'s flags fanned to a point)', () => {
+    // Round the house's south-west corner: its south wall runs east, its west wall north. Every cell is one or the other.
+    let along = 0;
+    let across = 0;
+    for (let e = 51; e <= 67; e += 2) {
+      for (let n = 31; n <= 51; n += 2) {
+        const a = courseAt(field, grid, e, n);
+        if (a === undefined) continue;
+        expect(Math.min(between(a, 0), between(a, Math.PI / 2)), `${e},${n}`).toBeLessThan(0.02);
+        if (between(a, 0) < 0.02) along++;
+        else across++;
+      }
+    }
+    expect(along).toBeGreaterThan(5);
+    expect(across).toBeGreaterThan(5);
+  });
   it('are snapped to panels in the shader, and the fine pattern stops within 30 m', () => {
     expect(COURSE_PANEL).toBeCloseTo(Math.PI / 24);
     expect(FINE_TO).toBeLessThanOrEqual(30);
@@ -90,6 +106,17 @@ describe('the courses in the real towns', () => {
     expect(checked).toBeGreaterThan(20);
     // A few short walls meet a house's corner or another wall within a few metres; nearly all run true.
     expect(bad.length / checked).toBeLessThan(0.1);
+  });
+  it('lie in one frame along Foss Street: two panels at most, where a dozen directions met', () => {
+    const frames = new Set<number>();
+    for (let e = -455; e <= -425; e += 2) {
+      for (let n = 447; n <= 489; n += 2) {
+        const a = courseAt(field, GROUND_GRID, e, n);
+        if (a !== undefined) frames.add(Math.round(a / COURSE_PANEL) % 12);
+      }
+    }
+    expect(frames.size).toBeGreaterThan(0);
+    expect(frames.size).toBeLessThanOrEqual(2);
   });
 });
 

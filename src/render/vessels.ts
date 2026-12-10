@@ -72,7 +72,9 @@ export class Kit {
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
-    const coloured = material === VMAT.paint || material === VMAT.gloss || material === VMAT.canvas;
+    // Gull Britannia (the lead): any material that reads vertex colours is painted so, not only this file's three
+    // (Kingswear's train shed has its own matt material).
+    const coloured = material === VMAT.paint || material === VMAT.gloss || material === VMAT.canvas || (material as THREE.MeshStandardMaterial).vertexColors === true;
     if (coloured && !g.getAttribute('color')) {
       COLOUR.setHex(colour ?? 0xffffff, THREE.SRGBColorSpace);
       const n = g.getAttribute('position').count;

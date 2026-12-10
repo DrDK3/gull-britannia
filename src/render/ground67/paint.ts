@@ -84,9 +84,11 @@ if (uGroundBox.z > 0.0) {
       float midN = 1.0 - smoothstep(${MID_FROM.toFixed(1)}, ${MID_TO.toFixed(1)}, length(vViewPosition));
       // Courses along the nearest edge (the field), else along the waterfront as before (east on the Dartmouth side,
       // north-east along Kingswear's wharf). The field's angle is snapped to panels.
+      // Gull Britannia (the lead): the field holds the angle modulo a quarter turn, and the quarter turn apart (A),
+      // so a wall and its return are one frame and meet in a clean seam (mask.ts buildCourseField).
       vec4 cf = texture2D(uCourse, guv);
-      float th = 0.5 * atan(cf.g * 2.0 - 1.0, cf.r * 2.0 - 1.0);
-      th = floor(th / ${COURSE_PANEL.toFixed(5)} + 0.5) * ${COURSE_PANEL.toFixed(5)};
+      float th = 0.25 * atan(cf.g * 2.0 - 1.0, cf.r * 2.0 - 1.0);
+      th = floor(th / ${COURSE_PANEL.toFixed(5)} + 0.5) * ${COURSE_PANEL.toFixed(5)} + step(0.5, cf.a) * 1.5707963;
       th = cf.b > 0.5 ? th : (gp.x > -120.0 ? -0.62 : 0.0);
       vec2 cu = vec2(cos(th), sin(th));
       vec2 q = vec2(dot(gp, cu), dot(gp, vec2(-cu.y, cu.x)));

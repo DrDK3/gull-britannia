@@ -417,10 +417,15 @@ export const COURSE_BLUR = 2;
 /**
  * Gull Britannia (streets; backlog E-20): which way the setts' and flags' courses run in each cell: along the nearest
  * quay face, road or house front within `COURSE_REACH` (a quay counts as nearer than it is, so the strip of setts along
- * a wall follows the wall even with a house close behind it). Stored as the doubled angle (cos 2θ, sin 2θ) in bytes R
- * and G (128 ± 127), θ measured from east towards north, so that a direction and its reverse are one value and the
- * field interpolates between texels without flipping; B is 255 where an edge was found (the shader keeps the old
- * waterfront rule elsewhere), A unused. Rows south to north, as the mask. Pure and deterministic.
+ * a wall follows the wall even with a house close behind it). θ is measured from east towards north.
+ *
+ * Gull Britannia (the lead): stored as the angle **modulo a quarter turn** (cos 4θ, sin 4θ in bytes R and G, 128 ± 127),
+ * with the quarter turn itself in A (255 where the courses run across that frame, not along it). A wall and its
+ * return, a street and the house fronts square to it, are then one value: the field is smoothed and interpolated
+ * only between frames that really differ, and the two ways of one frame meet in a clean seam, as paving does at a
+ * corner. Stored as the doubled angle, the smoothing between a front and its own return swept through every angle
+ * between them, and Foss Street's flags fanned to a point at each jog of its walls. B is 255 where an edge was found
+ * (the shader keeps the old waterfront rule elsewhere). Rows south to north, as the mask. Pure and deterministic.
  */
 export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | 'quays' | 'roads' | 'towns'>): Uint8Array {
   const g = inp.grid;
@@ -428,6 +433,7 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
   const best = new Float32Array(N).fill(COURSE_REACH);
   const cx = new Float32Array(N);
   const sy = new Float32Array(N);
+  const raw = new Float32Array(N);
   const seen = new Uint8Array(N);
   const R = COURSE_REACH;
   const near = (b: [number, number, number, number]) => inp.towns.some((t) => b[2] + R >= t.eMin && b[0] - R <= t.eMax && b[3] + R >= t.nMin && b[1] - R <= t.nMax);
@@ -438,9 +444,9 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
     if (L < 0.5) return;
     const bb = bounds([a, b]);
     if (!near(bb)) return;
-    const th2 = 2 * Math.atan2(dn, de);
-    const c = Math.cos(th2);
-    const s = Math.sin(th2);
+    const th = Math.atan2(dn, de);
+    const c = Math.cos(4 * th);
+    const s = Math.sin(4 * th);
     const reach = R + off;
     const i0 = Math.max(0, Math.floor((bb[0] - reach - g.e0) / g.cell));
     const i1 = Math.min(g.nx - 1, Math.ceil((bb[2] + reach - g.e0) / g.cell));
@@ -456,6 +462,7 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
         best[k] = d;
         cx[k] = c;
         sy[k] = s;
+        raw[k] = th;
         seen[k] = 1;
       }
     }
@@ -463,7 +470,7 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
   for (const r of inp.buildings) for (let i = 0; i < r.length; i++) seg(r[i]!, r[(i + 1) % r.length]!, 1, 0);
   for (const r of inp.roads) for (let i = 1; i < r.l.length; i++) seg(r.l[i - 1]!, r.l[i]!, 1, r.half);
   for (const q of inp.quays) for (let i = 1; i < q.line.length; i++) seg(q.line[i - 1]!, q.line[i]!, 0.5, 0);
-  // Smooth (a separable box over the doubled angle), then store.
+  // Smooth (a separable box over the angle times four), then store.
   const blur = (src: Float32Array, horiz: boolean) => {
     const out = new Float32Array(N);
     const B = COURSE_BLUR;
@@ -490,7 +497,9 @@ export function buildCourseField(inp: Pick<GroundInput, 'grid' | 'buildings' | '
     out[k * 4] = Math.round(128 + 127 * c);
     out[k * 4 + 1] = Math.round(128 + 127 * s);
     out[k * 4 + 2] = seen[k] ? 255 : 0;
-    out[k * 4 + 3] = 255;
+    // The quarter turn: whether this cell's own edge runs along the smoothed frame or across it.
+    const d = Math.abs(raw[k]! - Math.atan2(s, c) / 4) % Math.PI;
+    out[k * 4 + 3] = seen[k] && Math.min(d, Math.PI - d) > Math.PI / 4 ? 255 : 0;
   }
   return out;
 }
@@ -502,6 +511,6 @@ export function courseAt(field: Uint8Array, g: MaskGrid, e: number, n: number): 
   if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return undefined;
   const k = (j * g.nx + i) * 4;
   if (!field[k + 2]) return undefined;
-  const a = Math.atan2((field[k + 1]! - 128) / 127, (field[k]! - 128) / 127) / 2;
+  const a = Math.atan2((field[k + 1]! - 128) / 127, (field[k]! - 128) / 127) / 4 + (field[k + 3]! > 127 ? Math.PI / 2 : 0);
   return a < 0 ? a + Math.PI : a;
 }

@@ -118,6 +118,8 @@ const MAT = {
   portal: new THREE.MeshStandardMaterial({ color: 0x6f6a62, roughness: 1 }),
   dark: new THREE.MeshBasicMaterial({ color: 0x050505 }),
 };
+// Gull Britannia (the lead): Kingswear's train shed: matt, two-sided, and taking the sky as the town's slates do.
+const SHED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.35 });
 
 /** Ballast shoulder, sleepers and rails along a path (not in tunnels); sleepers only where `sleepersAt` allows. */
 function buildTrack(path: RailPath, prof: TrackProfile, group: THREE.Group, sleepers: THREE.Matrix4[], sleepersAt: (e: number, n: number) => boolean = () => true): void {
@@ -510,8 +512,11 @@ export class RailwayView {
     // glass, before), the platform side boarded above head height, the north end closed below the roof by a boarded
     // gable. Boards light stone, framing dark brown (A: the region's colours of the 1960s; no photograph reached).
     // The sheets are a dark weathered grey: a paler grey took the sky's blue from above and read as glass again.
-    // Everything is in the one matt, two-sided material (VMAT.canvas), so the shed is one mesh where it was three.
-    const M = VMAT.canvas;
+    // Everything is in the one matt, two-sided material, so the shed is one mesh where it was three.
+    // Gull Britannia (the lead): its own material, not the boats' canvas: that one takes the sky at full strength,
+    // which turned a grey roof pale blue from above; the town's slates take about a third (roofscape.ts), and so
+    // does this.
+    const M = SHED_MAT;
     const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x6b665f, lap: 0x56524c, ridge: 0x3a403f, cap: 0x5b5a55, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
     for (let s = SHED.from + 1; s <= SHED.to; s += 4.6) {
       const q = side(s);
