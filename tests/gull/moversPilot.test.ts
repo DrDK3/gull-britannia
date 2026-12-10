@@ -1,7 +1,7 @@
 /**
  * Round "movers": acceptance flights with the player's inputs only (tests/gull/pilot.ts: no teleports) in free flight
- * on the real town, with the game's movers about: down onto a moving bus's roof and a ride of 50 m on it; flown into
- * the side of a lorry and stopped by it.
+ * on the real town, with the game's movers about: down onto a moving bus's roof and a ride of 50 m on it; walked into
+ * the road ahead of a car, which stops; down onto the Lower Ferry at her slip, and across the river on her.
  */
 import { describe, expect, it } from 'vitest';
 import { FreeFlight } from '../../src/gull/game/free';
@@ -9,7 +9,9 @@ import { Mode, type GullControls } from '../../src/gull/game/gull';
 import type { Mover } from '../../src/gull/game/movers';
 import type { RoadTraffic } from '../../src/gull/game/roadTraffic';
 import type { V3 } from '../../src/gull/game/world';
-import { addRoadTraffic } from './moverPlans';
+import { ferryStates } from '../../src/app/ferrySchedule';
+import { realTownData } from '../fabric/realData';
+import { addRiverTraffic, addRoadTraffic, FILE_START } from './moverPlans';
 import { Pilot } from './pilot';
 import { realTown } from './realtown';
 
@@ -59,9 +61,10 @@ class MoverPilot extends Pilot {
   }
 }
 
-function flight(): { m: FreeFlight; road: RoadTraffic; p: MoverPilot } {
+function flight(epoch?: number): { m: FreeFlight; road: RoadTraffic; p: MoverPilot } {
   const w = realTown();
   const road = addRoadTraffic(w);
+  if (epoch !== undefined) addRiverTraffic(w, epoch);
   const m = new FreeFlight(w).init();
   m.start();
   return { m, road, p: new MoverPilot(m) };
@@ -162,5 +165,46 @@ describe('movers, flown', () => {
     expect(p.takeOff()).toBe(true);
     p.hold(3, { flap: true });
     expect(road.waiting(car!).speed).toBeGreaterThan(1);
+  });
+
+  it('down onto the Lower Ferry at her slip, and across the river on her', () => {
+    // A minute and a half before she leaves the Dartmouth slip (File 1's afternoon).
+    const f = realTownData().features;
+    const t0 = Date.parse(FILE_START.m1!);
+    let leaves: number | undefined;
+    let was = '';
+    for (let s = 0; s < 3600 && leaves === undefined; s++) {
+      const v = ferryStates(f.ferries, t0 + s * 1000, f.piers).find((x) => x.id === 'Dartmouth Lower Ferry#0')!;
+      // Leaving the Dartmouth side (west of the river's middle).
+      if (was === 'berthed' && v.phase !== 'berthed' && v.e < -150) leaves = t0 + s * 1000;
+      was = v.phase;
+    }
+    expect(leaves).toBeDefined();
+    const { m, p } = flight(leaves! - 90_000);
+    const g = m.gull;
+    const river = m.world.movers.driver<import('../../src/gull/game/riverTraffic').RiverMovers>('river')!;
+    const float = river.hull('Dartmouth Lower Ferry#0')!.body;
+    // Her deck, a little aft of her middle (clear of her ramps).
+    const deck = (): V3 => {
+      const c = Math.cos(float.pose.heading);
+      const sn = Math.sin(float.pose.heading);
+      const e = float.pose.e - sn * 3 + c * 1;
+      const n = float.pose.n - c * 3 - sn * 1;
+      return { e, n, h: float.topAt(e, n) };
+    };
+    expect(p.takeOff()).toBe(true);
+    expect(p.settleAt(deck, 80), 'down on her deck').toBe(true);
+    for (let i = 0; i < 60 && g.riding !== float.platform; i++) p.step();
+    expect(g.riding).toBe(float.platform);
+    // Stand on her while she crosses: from the Dartmouth side to the Kingswear side.
+    const start = { e: g.pos.e, n: g.pos.n };
+    for (let i = 0; i < 8 * 60 * 60 && !(float.pose.e > -60 && float.vel.e === 0 && float.vel.n === 0); i++) {
+      p.step();
+      if (g.riding !== float.platform) break;
+    }
+    expect(g.riding).toBe(float.platform);
+    expect(g.mode).toBe(Mode.Ground);
+    expect(g.pos.e - start.e, 'carried east across the river').toBeGreaterThan(180);
+    expect(g.pos.h).toBeGreaterThan(m.world.waterLevel);
   });
 });
