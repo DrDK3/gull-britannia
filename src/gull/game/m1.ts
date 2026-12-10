@@ -323,15 +323,17 @@ export class Mission1 extends Mission {
     const s = new Guard('borovsky', 'Pte. Borovsky', this, this.rng);
     s.area = M1.sentryArea;
     // His round. On a `watch` step his eyes are on the table (walking to it too); on the others his back is to it.
-    // The two away steps are the windows: about 11 s at the river wall and about 9 s at the bakery corner, each
+    // The two away steps are the windows: about 12.5 s at the river wall and about 9 s at the bakery corner, each
     // ended by a tell (a stretch and a line) a second and a half before he turns. Between them he is never away for
-    // more than twelve seconds, nor for less than six: long enough to commit to, short enough to get wrong.
+    // more than fourteen seconds, nor for less than six: long enough to commit to, short enough to get wrong.
+    // handoff: (flight2) The river wall's wait 6.5 s (was 5): a gull with a herring gull's take-off needs a second and a
+    // half more to be up and away from the table than the old one, which left the ground at 7.5 m/s.
     const teaSpot = { e: M1.post.e - 0.3, n: M1.post.n - 1.3 };
     const toTable = (from: { e: number; n: number }) => Math.atan2(tb.e - from.e, tb.n - from.n);
     s.routine = [
       { ...M1.post, yaw: WEST, wait: 4, anim: 'idle', say: B('post'), label: 'post', watch: true },
       { ...teaSpot, yaw: toTable(teaSpot), wait: 4, anim: 'sip', say: B('tea'), label: 'tea', watch: true },
-      { ...M1.river, yaw: EAST, wait: 5, anim: 'idle', say: B('river'), label: 'river wall', tell: { before: 1.6, say: B('tellRiver'), anim: 'stretch' } },
+      { ...M1.river, yaw: EAST, wait: 6.5, anim: 'idle', say: B('river'), label: 'river wall', tell: { before: 1.6, say: B('tellRiver'), anim: 'stretch' } },
       { ...M1.river, yaw: toTable(M1.river), wait: 2.5, anim: 'idle', label: 'looks back', watch: true },
       { ...M1.post, yaw: WEST, wait: 2, anim: 'idle', label: 'post', watch: true },
       { ...M1.corner, yaw: SOUTH + 0.25, wait: 3, anim: 'idle', say: B('corner'), label: 'fort side', tell: { before: 1.5, say: B('tellCorner'), anim: 'stretch' } },

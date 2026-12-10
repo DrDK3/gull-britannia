@@ -1088,7 +1088,10 @@ export class Gull {
     }
     // (A scramble like that is a burst: it fades with the breath. The take-off's beats are one.)
     if ((liftIn || launching) && slow > 0) {
-      const want = P.flapLift * P.climbFactor * Math.min(1, slow * 1.5) * (0.35 + 0.65 * Math.min(1, this.breath / 0.15));
+      // (Straight up as far as the view asks: with the view near level it spends the beats on speed, as a gull taking
+      // off along a quay does, and does not hang in a slow scramble. The take-off's own beats are a scramble.)
+      const upward = launching ? 1 : Math.max(0.25, Math.min(1, (viewPitch + 0.1) / 0.5));
+      const want = P.flapLift * P.climbFactor * Math.min(1, slow * 1.5) * upward * (0.35 + 0.65 * Math.min(1, this.breath / 0.15));
       if (out.h < want) out.h = Math.min(want, out.h + (FLUTTER_ACCEL + G) * Math.min(1, slow * 1.5) * dt);
     }
     return out;
