@@ -51,6 +51,12 @@ describe('the gazetteer of 1967', () => {
     expect(placeAt(240, 262)?.id).toBe('goods-yard');
     expect(placeAt(-382, 558)?.id).toBe('bus-park');
     expect(placeAt(-443, 522)?.id).toBe('cinema');
+    // The two old inns are named on their own roofs; Higher Street keeps its name beside the Cherub, and the church
+    // keeps its own across Church Close from the Seven Stars.
+    expect(placeAt(-387, 321)?.id).toBe('seven-stars');
+    expect(placeAt(-376, 265)?.id).toBe('cherub');
+    expect(placeAt(-376, 280)?.id).toBe('higher-street');
+    expect(placeAt(-397, 346)?.id).toBe('st-saviours');
     // The middle of the river off the Embankment has no name of its own.
     expect(placeAt(-130, 230)).toBeUndefined();
   });

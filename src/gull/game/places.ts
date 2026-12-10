@@ -56,6 +56,10 @@ export const PLACES: readonly Place[] = [
   P('cinema', 'The Cinema', 'dartmouth', 13, [-443, 522]),
   P('foss-street', 'Foss Street', 'dartmouth', 10, [-446, 428], [-446, 500]),
   P('higher-street', 'Higher Street', 'dartmouth', 20, [-376, 268]),
+  // The town's two oldest inns, drawn as themselves (docs/1967/oldtown.md). The Seven Stars runs back from Smith
+  // Street to Church Close; the Cherub stands at the corner of Higher Street and Hornhill Steps.
+  P('seven-stars', 'The Seven Stars', 'dartmouth', 10, [-387, 315], [-387, 328]),
+  P('cherub', 'The Cherub', 'dartmouth', 10, [-376, 265]),
   P('newcomen-road', 'Newcomen Road', 'dartmouth', 12, [-352, 122], [-350, 236]),
   P('above-town', 'Above Town', 'dartmouth', 28, [-420, 110], [-430, 250]),
   P('victoria-road', 'Victoria Road', 'dartmouth', 22, [-520, 336], [-700, 310]),
