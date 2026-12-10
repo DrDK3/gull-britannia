@@ -205,8 +205,8 @@ if (uGroundBox.z > 0.0) {
         // the sleepers' places dark across it every 0.75 m, oil black down its middle where engines stood. ----
         looseC *= 0.78 + 0.44 * tNoise(gp * 0.7);
         float ashN = tNoise(gp * 0.3 + 3.0);
-        looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.55, 0.78, ashN) * cind * 0.75);
-        looseC = mix(looseC, vec3(0.06, 0.058, 0.056), smoothstep(0.66, 0.8, tNoise(gp * 0.5 + 17.0)) * cind * 0.8);
+        looseC = mix(looseC, vec3(0.3, 0.29, 0.27) * (0.85 + 0.3 * tNoise(gp * 1.1)), smoothstep(0.5, 0.8, ashN) * cind * 0.55);
+        looseC = mix(looseC, vec3(0.06, 0.058, 0.056), smoothstep(0.6, 0.85, tNoise(gp * 0.5 + 17.0)) * cind * 0.45);
         looseC = mix(looseC, looseC * 0.72, smoothstep(0.62, 0.9, tNoise(gp * 0.09 + 9.0)));
         float band = floor(q.y / 4.6);
         float bv = abs(q.y - (band + 0.5) * 4.6);
