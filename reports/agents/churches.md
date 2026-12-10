@@ -124,7 +124,10 @@ buttresses, porches, parapets and turrets are in the solid `landmark-details` me
 
 ## Pictures
 
-`docs/screenshots/churches/`: for each church, from the air (60 m off, 30 m up) and at a gull's eye, main before
-and this work after, on the higher preset (`*-high`) and the default (`*-perf`); the gull stood on St Saviour's, St
-Petrox's and St Thomas's towers from the chase camera; `fix-*`: the lead's two fixes, main against the fix. Steps:
-`node tools/churches/mk.cjs`, then `tools/churches/run.sh`.
+`docs/screenshots/churches/` (main 9dc0d9a, baked): `after-high-*` and `after-perf-*`, for each church from the air
+(60 m off, 30 m up) and at a gull's eye, and the gull stood on St Saviour's, St Petrox's and St Thomas's towers from
+the chase camera; `before-high-*`: main 5b14894 (before this work) at four of the same eye-level cameras; `fix-*`: the
+lead's two fixes, main 5b14894 on the left against the fix on the right, with two ordinary streets. A full before set
+on both presets was cut when the lead asked me to finish; earlier before pictures (another camera) showed every
+church as the generic grey box with office windows and the 8.8 m stock tower. Steps: `node tools/churches/mk.cjs`,
+then `tools/churches/run.sh`.
