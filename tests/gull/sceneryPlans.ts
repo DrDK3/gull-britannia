@@ -37,7 +37,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
 
 const cache = new Map<string, SceneryList[]>();
 
-/** The lists for one preset: 'cars' and 'moorings' (the others empty). */
+/** The lists for one preset: 'cars', 'moorings' and 'arms' (the Boat Float's and the vessels' empty). */
 export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   const hit = cache.get(detail);
   if (hit) return hit;
@@ -48,7 +48,8 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   const berths = dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo })
     .filter((b) => b.u < berthOccupancy(b.style, 5))
     .map((b) => ({ n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: true }));
-  const lists = sceneryLists({ parked: streetOf(detail).parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal });
+  const street = streetOf(detail);
+  const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding() });
   cache.set(detail, lists);
   return lists;
 }

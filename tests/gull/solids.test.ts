@@ -14,9 +14,12 @@ import { insideSolid2d, v3, type ScenerySolid, type V3, type World } from '../..
 import { addSceneryLists, lieOf, listSolids, poseOf, type Lie, type SceneryList, type SceneryThing } from '../../src/gull/game/scenery';
 import { conditionsFor, createMission } from '../../src/gull/game/operations';
 import { STATIONS } from '../../src/gull/game/survey';
+import { M2_MASTS } from '../../src/gull/game/m2';
+import { furnitureGeometry, type FurnitureId } from '../../src/render/period/furniture';
+import { OCCASION_M2 } from '../../src/render/period/crowd';
 import { Pilot } from './pilot';
 import { realScenery, realTown } from './realtown';
-import { planScenery } from './sceneryPlans';
+import { planScenery, streetOf } from './sceneryPlans';
 
 const lists = () => planScenery('high');
 const listOf = (kind: string): SceneryList => lists().find((l) => l.kind === kind)!;
@@ -365,6 +368,101 @@ describe('what each file needs is not shut in', () => {
     expect(w.sceneryNear(22, 1236, 0).length).toBe(0);
     createMission('m1', w);
     expect(w.sceneryNear(22, 1236, 0).length).toBe(1);
+  });
+});
+
+describe('the thin leftovers', () => {
+  /** Whether a point is within `slack` of a box or a cylinder (in plan and in height). */
+  const near = (s: ScenerySolid, e: number, n: number, h: number, slack: number) =>
+    h > s.h0 - slack && h < s.h1 + slack && insideSolid2d(s.kind === 'box' ? { ...s, hx: s.hx + slack, hy: s.hy + slack } : { ...s, r: s.r + slack }, e, n);
+
+  for (const id of ['fingerpost', 'pole', 'column'] as FurnitureId[]) {
+    it(`a ${id}'s arms are solid where they are drawn, and nothing of them is solid where nothing is drawn`, () => {
+      const w = town();
+      const f = streetOf('high').furnitureStanding().find((q) => q.id === id)!;
+      expect(f, id).toBeDefined();
+      const arms = w.sceneryNear(f.e, f.n, 2).filter((s) => s.group === 'arms');
+      expect(arms.length).toBeGreaterThan(0);
+      // Every vertex of the drawn piece held out from its post (beyond its thickness, up where the arms are) is in an arm.
+      const pos = furnitureGeometry(id, false).getAttribute('position');
+      const lo = Math.min(...arms.map((s) => s.h0)) - f.foot - 0.1;
+      let out = 0;
+      let all = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        if (Math.hypot(x, z) < 0.16 || y < lo) continue;
+        // As the scene turns the piece (heightCapture.ts pieceToEN): by −yaw about the up.
+        const t = -f.yaw;
+        const e = f.e + x * Math.cos(t) + z * Math.sin(t);
+        const n = f.n - (-x * Math.sin(t) + z * Math.cos(t));
+        all++;
+        const posts = w.postsNear(e, n, 0.5);
+        if (!arms.some((s) => near(s, e, n, f.foot + y, 0.06)) && !posts.some((s) => near(s, e, n, f.foot + y, 0.06))) out++;
+      }
+      console.log(`${id} at (${f.e.toFixed(1)}, ${f.n.toFixed(1)}): ${arms.length} arms; ${all - out} of ${all} drawn points held out from the post are in them or in its posts`);
+      expect(all).toBeGreaterThan(10);
+      expect(out).toBe(0);
+    });
+  }
+
+  it('a gull stands on a fingerpost arm, and one flown at an arm is stopped', () => {
+    const w = town();
+    const f = streetOf('high').furnitureStanding().find((q) => q.id === 'fingerpost')!;
+    const arm = w.sceneryNear(f.e, f.n, 2).filter((s) => s.group === 'arms' && s.kind === 'box').sort((a, b) => b.h1 - a.h1)[0]!;
+    expect(arm.kind).toBe('box');
+    // On it: spawned on its top, a little out from the post, it stands there.
+    const m = new FreeFlight(w, 'calm');
+    m.init();
+    const g = m.gull;
+    g.spawn(v3(arm.e, arm.n, arm.h1 + RADIUS), 0, 0);
+    const p = new Pilot(m);
+    p.hold(1.5);
+    expect(g.mode).toBe(Mode.Ground);
+    expect(Math.abs(g.pos.h - RADIUS - arm.h1)).toBeLessThan(0.05);
+    // At it: flown in level at its height, across it, from 12 m out.
+    const yaw = arm.kind === 'box' ? Math.PI / 2 - arm.yaw + Math.PI / 2 : 0;
+    const from = v3(arm.e - Math.sin(yaw) * 12, arm.n - Math.cos(yaw) * 12, (arm.h0 + arm.h1) / 2);
+    const fl = flight(w, from, yaw);
+    let through = 0;
+    let hit = false;
+    for (let i = 0; i < 2 * 60; i++) {
+      fl.p.look(yaw, 0);
+      fl.p.step();
+      if (fl.g.pos.h > arm.h0 && fl.g.pos.h < arm.h1 && insideSolid2d(arm, fl.g.pos.e, fl.g.pos.n)) through++;
+      hit ||= fl.g.events.bonk || fl.g.mode !== Mode.Air;
+    }
+    expect(through).toBe(0);
+    expect(hit).toBe(true);
+  });
+
+  it("File 2's banner masts and flagstaffs are where the occasion draws them, and solid while File 2 is played", () => {
+    expect(M2_MASTS.masts.map((m) => [m.e, m.n, m.side])).toEqual(OCCASION_M2.masts.map((m) => [m.e, m.n, m.side]));
+    expect(M2_MASTS.staffs.map((m) => [m.e, m.n])).toEqual(OCCASION_M2.staffs.map((m) => [m.e, m.n]));
+    const w = town();
+    createMission('m2', w);
+    const posts = w.solids.filter((s) => s.tag === 'post');
+    expect(posts.length).toBe(M2_MASTS.masts.length + M2_MASTS.staffs.length);
+    expect(w.solids.filter((s) => s.tag === 'arm').length).toBe(M2_MASTS.masts.length);
+    // A gull flown at a mast at 3 m is knocked aside, never into it.
+    const mt = M2_MASTS.masts[2]!;
+    const g0 = w.groundAt(mt.e, mt.n);
+    const fl = flight(w, v3(mt.e + 14, mt.n + 0.05, g0 + 3), -Math.PI / 2);
+    let closest = Infinity;
+    let hit = false;
+    for (let i = 0; i < 2 * 60; i++) {
+      fl.p.look(-Math.PI / 2, 0);
+      fl.p.step();
+      closest = Math.min(closest, Math.hypot(fl.g.pos.e - mt.e, fl.g.pos.n - mt.n));
+      hit ||= fl.g.events.bonk || fl.g.mode !== Mode.Air;
+    }
+    expect(hit).toBe(true);
+    expect(closest).toBeGreaterThan(M2_MASTS.mastR + RADIUS - 0.03);
+    // And they are gone in the next file (the controller clears the file's solids before it builds the next: game.ts).
+    w.solids.splice(0, w.solids.length);
+    createMission('m3', w);
+    expect(w.solids.filter((s) => s.tag === 'post' || s.tag === 'arm').length).toBe(0);
   });
 });
 

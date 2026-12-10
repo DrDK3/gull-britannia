@@ -242,6 +242,25 @@ export const FURNITURE_POSTS: Partial<Record<FurnitureId, readonly (readonly [nu
   pole: [[0, 0, 0, 9, 0.115]],
 };
 
+/**
+ * Round "solids": the arms the street's furniture holds out level, each a box in the piece's own frame [across from,
+ * across to, along from, along to, from, to (m above where it stands)], turned about the post by `turn` (rad, as the
+ * piece's builder turns it, src/render/period/furniture.ts). A fingerpost's arms (drawn 3 cm thick, met as 10 cm so a
+ * gull can stand on one), a telegraph pole's two crossarms (with their insulators), a concrete column's swan neck, a lamp's lantern arms.
+ */
+export const FURNITURE_ARMS: Partial<Record<FurnitureId, readonly { box: readonly [number, number, number, number, number, number]; turn?: number }[]>> = {
+  fingerpost: [
+    { box: [0.075, 0.925, -0.05, 0.05, 2.325, 2.475], turn: 0.4 },
+    { box: [0.075, 0.925, -0.05, 0.05, 2.075, 2.225], turn: -1.2 },
+    { box: [0.075, 0.925, -0.05, 0.05, 1.825, 1.975], turn: 2.3 },
+  ],
+  // (A pole's crossarm to the tops of the insulators on it: what a gull would stand on.)
+  pole: [{ box: [-0.7, 0.7, -0.06, 0.06, 8.455, 8.65] }, { box: [-0.7, 0.7, -0.06, 0.06, 7.855, 8.05] }],
+  // (A column's swan neck, and the long bowl of its lantern beyond the round of its post.)
+  column: [{ box: [-0.06, 0.06, -1.2, -0.05, 7.45, 7.66] }, { box: [-0.06, 0.06, -0.55, -0.05, 7.1, 7.66] }, { box: [-0.3, 0.3, -1.77, -0.93, 7.4, 7.6] }],
+  lampFloat: [{ box: [-0.42, 0.42, -0.05, 0.05, 3.2, 3.42] }],
+};
+
 /** Where a point of a piece's own frame (across, along) lies, for a piece at (e, n) turned to `yaw` (as population.ts turns it). */
 function pieceToEN(e: number, n: number, yaw: number, x: number, z: number): [number, number] {
   // The geometry is turned by −yaw about the scene's up, then set at (e, y, −n).
@@ -426,7 +445,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
-  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt });
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [] });
 }
 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
@@ -441,6 +460,8 @@ export interface SceneryInput {
   lying: DartScene['afloat']['lying'];
   ships: DartScene['afloat']['ships'];
   ebbAt: (n: number, e: number) => { n: number; e: number } | undefined;
+  /** The street furniture as it stands (StreetLife.furnitureStanding), for the arms it holds out (FURNITURE_ARMS). */
+  furniture: readonly { id: FurnitureId; e: number; n: number; yaw: number; foot: number }[];
 }
 
 /** The lists of gatherScenery, from its input. */
@@ -520,5 +541,25 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     vesselShapes.push(shapeToData(shapeOf(v.obj, VESSEL_SHAPE)));
   }
   out.push({ kind: 'vessels', tag: 'vessel', sight: true, afloat: true, shapes: vesselShapes, things: vessels });
+
+  // The furniture's arms: a shape for each arm of each kind, turned with the piece (a shape's heading turns it as the
+  // scene turns the piece: by −heading about the up).
+  const armShapes: ShapeData[] = [];
+  const armShape = new Map<string, number>();
+  const arms: SceneryThing[] = [];
+  for (const f of input.furniture) {
+    (FURNITURE_ARMS[f.id] ?? []).forEach((a, i) => {
+      const key = `${f.id}:${i}`;
+      let k = armShape.get(key);
+      if (k === undefined) {
+        k = armShapes.length;
+        armShape.set(key, k);
+        const [x0, x1, z0, z1, y0, y1] = a.box;
+        armShapes.push({ b: [[x0, x1, z0, z1, y0, y1]], p: [] });
+      }
+      arms.push({ shape: k, at: [r2(f.e), r2(f.n), r4(f.yaw - (a.turn ?? 0)), r2(f.foot)] });
+    });
+  }
+  out.push({ kind: 'arms', tag: 'arm', sight: false, afloat: false, shapes: armShapes, things: arms });
   return out;
 }

@@ -1,0 +1,452 @@
+/**
+ * The coach: decides what to teach the player right now, one verb at a time, from the gull's and the mission's state.
+ * Deterministic and DOM-free: it is stepped with the mission and says the same thing for the same flight.
+ *
+ * A lesson is one instruction ("Hold {flap} to take off.") that stays up until the player has done the thing, and then
+ * goes for good. The interface shows the coach's prompt in its one prompt slot, with the current binding's label in
+ * place of each `{action}` (actions.ts). When no lesson applies the coach passes on a reminder (afloat, stalling) or
+ * the mission's own prompt (Mission.prompt: "{interact} Snatch the chip"), so there is one prompt at a time and it
+ * comes from one place.
+ *
+ * How a mission teaches something: list its lessons in LESSONS below under the mission's id, or give the mission
+ * object a `lessons` field (interface Teaches). Lessons are tried in order:
+ *  - a lesson whose `done` is already true is ticked off without being shown;
+ *  - the first one not done and whose `when` holds is shown, until its `done` is true;
+ *  - a lesson that is not `optional` holds back the ones after it; an optional one is passed over while its `when`
+ *    does not hold (it comes back when it does).
+ * Write the text as one short sentence about one verb, naming actions as `{action}` and never a key.
+ */
+import { ACTION_IDS, actionsIn, defaultLabel } from './actions';
+import { Mode } from './gull';
+/** The action each default key stands for: "E" → interact, "Space" → flap. */
+const BY_KEY = {};
+for (const id of ACTION_IDS)
+    BY_KEY[defaultLabel(id)] ??= id;
+/**
+ * Text that still names a default key, rewritten to name the action: "[E] Snatch chip" → "{interact} Snatch chip",
+ * "Brake with S" → "Brake with {back}". The base mission (mission.ts) has a few such strings left; everything it sends
+ * to the screen passes through here, so a remapped key or a gamepad is labelled correctly all the same. Text already
+ * written with `{action}` tokens comes back unchanged.
+ */
+export function tokenise(text) {
+    return text
+        .replace(/\[([A-Za-z]+)\]/g, (whole, key) => (BY_KEY[key] ? `{${BY_KEY[key]}}` : whole))
+        .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb, key) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
+}
+const ZERO = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0 };
+const RELAUNCH = 'Hold {flap} to take off.';
+/** Half-angle of "ahead" for the steering lesson (rad). */
+const AHEAD = 0.26;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function flatDistanceToPerch(m, id) {
+    const p = m.perches.find((x) => x.id === id);
+    return p ? Math.hypot(p.pos.e - m.gull.pos.e, p.pos.n - m.gull.pos.n) : Infinity;
+}
+/** The gull flies itself (game/gull.ts FlightStyle). */
+const steady = (m) => m.gull.flight === 'steady';
+/** How far the current objective's marker is, flat, and how far above the gull. */
+function flatToTarget(m) {
+    const t = m.currentTarget();
+    return t ? Math.hypot(t.e - m.gull.pos.e, t.n - m.gull.pos.n) : 0;
+}
+function aboveGull(m) {
+    const t = m.currentTarget();
+    return t ? t.h - m.gull.pos.h : 0;
+}
+/** A guard the gull could tag from here: untagged, in range and in plain sight. */
+function guardInSight(m, id, range) {
+    const gd = m.guards.find((x) => x.id === id);
+    if (!gd || gd.tagged)
+        return false;
+    const eye = m.gull.eye();
+    const head = gd.headPosition();
+    if (Math.hypot(head.e - eye.e, head.n - eye.n, head.h - eye.h) > range)
+        return false;
+    return m.lineOfSight(eye, head);
+}
+/** The day's wind at which kiting is taught (m/s at 10 m: about 12 knots). Below it a gull can rarely hang. */
+export const KITE_TEACH_WIND = 6;
+/** Where the wind comes from, relative to the view (rad; 0 ahead). */
+function windFromView(m) {
+    const w = m.gull.wind;
+    return wrap(Math.atan2(-w.e, -w.n) - m.gull.yaw);
+}
+/**
+ * Kiting, taught in three short steps in one lesson: face the wind (over a wall or a ridge, where it rises), ease off
+ * on the brake, and hang. Offered on any operation whose wind is strong enough, once its own lessons are learnt.
+ */
+export const KITE_LESSON = {
+    id: 'kite',
+    optional: true,
+    air: true,
+    when: (m) => {
+        const g = m.gull;
+        const spec = m.world.windSpec;
+        return !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
+    },
+    text: (m) => {
+        const g = m.gull;
+        if (g.kiting)
+            return 'Hanging. Tilt the view to rise or sink, and hold it there.';
+        if (Math.abs(windFromView(m)) > 0.5)
+            return 'Wind enough to kite. Turn to face it, over a wall or a ridge if you can.';
+        return 'Into the wind. Hold {back} to ease off and hang in it.';
+    },
+    nudge: 'Face the wind, as the wind mark shows, and hold {back}.',
+    patience: 30,
+    // Said once, for a few seconds; again only when the gull is facing the wind, where it can be tried (review S-12).
+    showFor: 8,
+    spot: (m) => m.gull.kiting || Math.abs(windFromView(m)) < 0.5,
+    restFor: 30,
+    returns: 3,
+    done: (_m, s) => s.kited > 3,
+};
+/** The long call: every gull in earshot answers, and so may anyone else. Taught in free flight. */
+export const CALL_LESSON = {
+    id: 'call',
+    optional: true,
+    when: (m) => m.elapsed > 20 && m.gull.mode !== Mode.Tumble,
+    text: '{call} gives the long call. Every gull in earshot answers.',
+    patience: 40,
+    showFor: 8,
+    done: (m) => m.stats.calls > 0,
+};
+/**
+ * The lessons of each operation. Mission 1 is the flying school: take off, steer, land, look and scout, snatch.
+ * Mission 2 adds its own verbs: signal, and release with the Wing.
+ */
+export const LESSONS = {
+    m1: [
+        {
+            id: 'takeoff',
+            text: 'Hold {flap} to take off.',
+            nudge: 'Hold {flap} down, and the gull does the rest.',
+            patience: 12,
+            done: (m) => m.objectiveState('takeoff') === 'done',
+        },
+        {
+            id: 'steer',
+            air: true,
+            // (In steady flight the gull keeps its own height and pace: steering is all there is to it.)
+            text: (m) => (steady(m) ? 'The gull flies itself. Steer with {look} to face the yellow marker.' : 'Steer with {look}, and face the yellow marker.'),
+            nudge: 'Steer with {look} until the yellow marker, the station roof, is ahead.',
+            // The gull starts out facing the marker: the lesson is to have turned the view and brought it back.
+            done: (_m, s) => s.turned > 0.5 && s.onMarker > 0.4,
+        },
+        {
+            id: 'flap',
+            air: true,
+            text: 'Hold {forward} to flap towards it, and let go to glide.',
+            // Natural flight only: a steady gull flaps for itself. (Optional, so that in steady flight it is passed over; as
+            // nature intended, its `when` always holds and it is taught in turn.)
+            optional: true,
+            when: (m) => !steady(m) && m.inLessons(),
+            done: (m, s) => s.flapped > 1 && m.gull.airSpeed > 10.5,
+        },
+        // Steady flight's two extras, each taught once, when it would help: a long way to go, and a roof above the gull.
+        {
+            id: 'faster',
+            optional: true,
+            air: true,
+            when: (m) => steady(m) && m.inLessons() && m.gull.mode === Mode.Air && flatToTarget(m) > 70,
+            text: 'Hold {forward} to fly faster.',
+            done: (m, s) => s.flapped > 0.8 && m.gull.airSpeed > 13,
+        },
+        {
+            id: 'climb',
+            optional: true,
+            air: true,
+            when: (m) => steady(m) && m.inLessons() && m.gull.mode === Mode.Air && aboveGull(m) > 3 && flatToTarget(m) < 90,
+            text: 'Hold {flap} to climb.',
+            done: (_m, s) => s.climbed > 0.5,
+        },
+        {
+            id: 'land',
+            air: true,
+            // The landing key also brakes: it is named only once the roof is within its reach, or the gull would stop short.
+            text: (m) => (flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
+            nudge: 'Close to the roof, hold {land} and look at it.',
+            patience: 45,
+            // On the station roof, or the lessons ended by the gull's own road (Mission1.endLessons).
+            done: (m) => !m.inLessons(),
+        },
+        {
+            id: 'look',
+            optional: true,
+            when: (m) => m.gull.isPerched(),
+            text: 'Hold {scout} for a closer look.',
+            done: (m, s) => s.scouted > 0.6 || m.stats.tagged > 0,
+        },
+        {
+            id: 'tag',
+            optional: true,
+            when: (m) => guardInSight(m, 'borovsky', 120) && (m.gull.isPerched() || m.gull.scouting),
+            text: 'Keep {scout} on the sentry until he is tagged.',
+            done: (m) => m.objectiveState('scout') === 'done',
+        },
+        {
+            id: 'snatch',
+            optional: true,
+            // Taught on food (lunch comes first); the papers have their own prompt when the gull is beside them.
+            when: (m) => !m.beak && !!m.nearestItem(12)?.isFood,
+            text: 'Get beak-close, then {interact} to snatch.',
+            done: (m) => !!m.beak || m.stats.food.length > 0,
+        },
+    ],
+    free: [KITE_LESSON, CALL_LESSON],
+    m2: [
+        {
+            id: 'tag',
+            optional: true,
+            // handoff: (payoffs) not while the gull is at the banner's clove hitch, whose own prompt would be hidden by this.
+            when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 170) && !m.nearHitch?.(),
+            text: 'Keep {scout} on Lt Voronova until she is tagged.',
+            done: (m) => m.objectiveState('scout') === 'done',
+        },
+        {
+            id: 'signal',
+            optional: true,
+            when: (m) => m.objectiveState('signal') === 'active' && m.gull.perch?.id === 'roost',
+            text: '{signal} calls the Wing.',
+            done: (m) => m.objectiveState('signal') === 'done',
+        },
+        {
+            id: 'strike',
+            optional: true,
+            when: (m) => m.objectiveState('strike') === 'active' && m.gull.isAirborne(),
+            text: 'Fly along the column and {poop}: the Wing drops when you do.',
+            done: (m) => m.stats.drops > 0 || m.objectiveState('strike') === 'done',
+        },
+    ],
+};
+export const REMINDERS = [
+    { id: 'afloat', text: 'Gulls float. Hold {flap} to take off from the water.', when: (m) => m.gull.mode === Mode.Water, after: 2.5, times: 2 },
+    // handoff: (footing) The first time the gull stands on open ground (not a perch), how to walk: the owner did not know it could.
+    { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1 },
+    {
+        id: 'stall',
+        text: 'Sinking: hold {forward} to flap.',
+        // (Natural flight only: a steady gull is not let fall that slow, short of the brake.)
+        when: (m) => m.gull.flight === 'natural' && m.gull.mode === Mode.Air && m.gull.airSpeed < m.gull.profile.stallSpeed && !m.gull.braking && !m.gull.flapping,
+        after: 1.5,
+        times: 2,
+    },
+];
+function lessonsOf(m) {
+    const own = m.lessons;
+    const list = own ?? LESSONS[m.id] ?? [];
+    // Kiting is taught wherever the wind allows it, after the operation's own lessons.
+    return list.some((l) => l.id === KITE_LESSON.id) ? list : [...list, KITE_LESSON];
+}
+export class Coach {
+    mission;
+    reminders;
+    lessons;
+    doneIds = new Set();
+    current;
+    sense = { ...ZERO };
+    prevYaw = 0;
+    prevPitch = 0;
+    /** How long the gull has been down while an in-air lesson is on show. */
+    grounded = 0;
+    reminderT = new Map();
+    reminderCount = new Map();
+    reminder;
+    /** Lessons resting (showFor): when each may come back (the mission's clock), and how often each has come back. */
+    restUntil = new Map();
+    returned = new Map();
+    /** Each resting kind of lesson's words last shown, and for how long they have been shown (for showFor). */
+    words = new Map();
+    constructor(mission, lessons = lessonsOf(mission), reminders = REMINDERS) {
+        this.mission = mission;
+        this.reminders = reminders;
+        this.lessons = lessons;
+        this.prevYaw = mission.gull.yaw;
+        this.prevPitch = mission.gull.pitch;
+    }
+    /** Lessons learned so far, in the order they were ticked off. */
+    learned() {
+        return [...this.doneIds];
+    }
+    /** The lesson on show, if any (its id). */
+    lessonId() {
+        return this.current?.id;
+    }
+    /** "I have flown before": tick off every lesson. */
+    skipAll() {
+        for (const l of this.lessons)
+            this.doneIds.add(l.id);
+        this.current = undefined;
+    }
+    /** One fixed step, after the mission's. */
+    step(dt) {
+        const m = this.mission;
+        const g = m.gull;
+        const dYaw = Math.abs(wrap(g.yaw - this.prevYaw));
+        const dPitch = Math.abs(g.pitch - this.prevPitch);
+        this.prevYaw = g.yaw;
+        this.prevPitch = g.pitch;
+        if (!m.running) {
+            this.current = undefined;
+            this.reminder = undefined;
+            return;
+        }
+        const s = this.sense;
+        if (this.current) {
+            s.shown += dt;
+            s.turned += dYaw + dPitch;
+            if (g.mode === Mode.Air && g.flapping)
+                s.flapped += dt;
+            if (g.climbing)
+                s.climbed += dt;
+            if (g.mode === Mode.Air && g.braking)
+                s.braked += dt;
+            if (g.scouting)
+                s.scouted += dt;
+            if (g.kiting)
+                s.kited += dt;
+            if (g.isAirborne())
+                s.airborne += dt;
+            if (this.markerAhead())
+                s.onMarker += dt;
+            else
+                s.onMarker = 0;
+        }
+        this.choose();
+        this.rest(dt);
+        const down = g.mode === Mode.Ground || g.mode === Mode.Water;
+        this.grounded = this.current?.air && down ? this.grounded + dt : 0;
+        this.stepReminders(dt);
+    }
+    /** A lesson shown long enough for now (showFor) rests, and the next one, if any, is chosen. */
+    rest(dt) {
+        const l = this.current;
+        if (!l?.showFor)
+            return;
+        const text = typeof l.text === 'function' ? l.text(this.mission) : l.text;
+        // New words are progress (the gull has turned into the wind): the clock starts again.
+        let w = this.words.get(l.id);
+        if (!w || w.text !== text)
+            this.words.set(l.id, (w = { text, t: 0 }));
+        w.t += dt;
+        if (w.t < l.showFor)
+            return;
+        this.restUntil.set(l.id, this.mission.elapsed + (l.restFor ?? 45));
+        this.words.delete(l.id);
+        this.current = undefined;
+        this.sense = { ...ZERO };
+        this.choose();
+    }
+    /** A resting lesson may not be shown now. */
+    resting(l) {
+        const until = this.restUntil.get(l.id);
+        if (until === undefined)
+            return false;
+        if (!l.spot || this.mission.elapsed < until || (this.returned.get(l.id) ?? 0) >= (l.returns ?? 1))
+            return true;
+        if (!l.spot(this.mission))
+            return true;
+        this.restUntil.delete(l.id);
+        this.returned.set(l.id, (this.returned.get(l.id) ?? 0) + 1);
+        return false;
+    }
+    markerAhead() {
+        const m = this.mission;
+        const t = m.currentTarget();
+        if (!t)
+            return false;
+        const eye = m.gull.eye();
+        const flat = Math.hypot(t.e - eye.e, t.n - eye.n);
+        if (flat < 1)
+            return true;
+        const yawOff = Math.abs(wrap(Math.atan2(t.e - eye.e, t.n - eye.n) - m.gull.yaw));
+        const pitchOff = Math.abs(Math.atan2(t.h - eye.h, flat) - m.gull.pitch);
+        return yawOff < AHEAD && pitchOff < AHEAD * 1.6;
+    }
+    choose() {
+        const m = this.mission;
+        // A lesson the player has got past by other means takes the ones before it with it (the tutorial skipped, say).
+        let past = -1;
+        this.lessons.forEach((l, i) => {
+            if (!l.optional && !this.doneIds.has(l.id) && l !== this.current && l.done(m, ZERO))
+                past = i;
+        });
+        for (let i = 0; i <= past; i++) {
+            const l = this.lessons[i];
+            if (!l.optional || l.done(m, ZERO))
+                this.doneIds.add(l.id);
+        }
+        let next;
+        for (const l of this.lessons) {
+            if (this.doneIds.has(l.id))
+                continue;
+            if (l.done(m, l === this.current ? this.sense : ZERO)) {
+                this.doneIds.add(l.id);
+                continue;
+            }
+            if (!l.when || l.when(m)) {
+                if (l.optional && l !== this.current && this.resting(l))
+                    continue;
+                next = l;
+                break;
+            }
+            if (!l.optional)
+                break;
+        }
+        if (next !== this.current) {
+            this.current = next;
+            this.sense = { ...ZERO };
+            this.grounded = 0;
+        }
+    }
+    stepReminders(dt) {
+        const m = this.mission;
+        let showing;
+        for (const r of this.reminders) {
+            const count = this.reminderCount.get(r.id) ?? 0;
+            if (count >= r.times)
+                continue;
+            if (r.when(m)) {
+                const t = (this.reminderT.get(r.id) ?? 0) + dt;
+                this.reminderT.set(r.id, t);
+                if (t >= r.after && !showing)
+                    showing = r;
+            }
+            else {
+                // Shown and then put right: that is one of its times used.
+                if ((this.reminderT.get(r.id) ?? 0) >= r.after)
+                    this.reminderCount.set(r.id, count + 1);
+                this.reminderT.set(r.id, 0);
+            }
+        }
+        this.reminder = showing;
+    }
+    /** What to show in the prompt slot now. */
+    prompt() {
+        const m = this.mission;
+        if (!m.running)
+            return undefined;
+        const l = this.current;
+        if (l) {
+            if (l.air && this.grounded > 0.8)
+                return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
+            const nudged = this.sense.shown > (l.patience ?? 20);
+            const text = nudged && l.nudge ? l.nudge : typeof l.text === 'function' ? l.text(m) : l.text;
+            return this.make(l.id, text, 'lesson', nudged);
+        }
+        // The mission's own prompt is about what is in reach right now: it comes before a general reminder.
+        // Papers with a weight on them: the first pull only knocks it off (the base mission would offer a plain snatch).
+        const grab = m.beak ? undefined : m.findGrabbable();
+        if (grab?.covered)
+            return this.make('action', `{interact} Tug the ${grab.name.toLowerCase()}. The first pull only knocks the weight off, and not quietly.`, 'action', false);
+        const own = tokenise(m.prompt());
+        if (own)
+            return this.make('action', own, 'action', false);
+        if (this.reminder)
+            return this.make(this.reminder.id, this.reminder.text, 'reminder', false);
+        return undefined;
+    }
+    make(id, text, kind, nudged) {
+        return { id, text, kind, nudged, actions: actionsIn(text) };
+    }
+}

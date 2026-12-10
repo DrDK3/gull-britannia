@@ -1,0 +1,981 @@
+/**
+ * Mission 5 — The Dachshund Exchange. The Higher Ferry's first crossing, Tuesday 13 June 1967, 06.40, in mist.
+ *
+ * The Kommandatura proposes an exchange by a note in the Dorothy May's own pot: the skipper for the wheel, mid-river.
+ * Lt Voronova runs it by protocol, and paragraph six has a net in it. Kapitänleutnant Krull crosses too, with his
+ * dachshund, whose collar carries the week's post to Rostock on microfilm. Take the wheel from Mrs Wimbush, set it
+ * down in the chalk circle mid-river and get out of the circle smartly, see the skipper freed, take the film from the
+ * dog before the 07.05 leaves Britannia Halt, and bring it to the Dorothy May's pot. The level brief is
+ * docs/story/missions/m5.md.
+ *
+ * What makes it File 5:
+ * - The floating bridge No. 7 (m5ferry.ts) is a platform that moves (world.ts Platform): the gull rides her, lands on
+ *   her and takes off from her; the party aboard is carried with her.
+ * - Mist (mist.ts): everybody's sight is short over the water, the gull's included; the far bank fades in and out.
+ * - The wind swings through the morning (world.shiftWind): south-south-east at first, south-west by the end.
+ * - The dog (m5dog.ts), a watcher who cannot look up: he smells food, follows it, barks at it, and eats it; his
+ *   collar can be reached only while he stands still for it.
+ * - The courier is expected: the party aboard minds a gull only at the dog's collar or away with the post.
+ *
+ * The ways to the film, each found by watching the dog: Mrs Pascoe's pasty (he eats; Krull pleads with him), Borovsky
+ * at the gate (he holds the dog while Krull finds his papers), a drop on Krull's coat (the dog let off the lead), or
+ * the Padre's service (Krull picks him up, under his own nose: loud).
+ */
+import { HEAT } from './alert';
+import { JUST_A_GULL } from './conspicuous';
+import { windOf } from './flight/wind';
+import { Guard, GuardState } from './guard';
+import { Mode, RADIUS, STANDARD_PROFILE } from './gull';
+import { ItemState } from './items';
+import { NOSE } from './m5dog';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, TOWER, T_MID1, ferryLocal, onCarDeck, onFerry } from './m5ferry';
+import { HALT, HALT_YAW, M5Watch, T_TRAIN, clockAt } from './m5watch';
+import { Mist } from './mist';
+import { Mission } from './mission';
+import { AllyGull } from './parade';
+import { APPROACHES } from './scoring';
+import { M5_STORY, beat, objectiveText, perch, tagOf } from './story';
+import { dist, dist2d, insideSolid2d, v3 } from './world';
+const PI = Math.PI;
+/**
+ * Tuesday 13 June 1967, 06.40 British Summer Time (05.40 UTC). Two days after springs: the morning's high water about
+ * 07.10 BST, put at 4.8 m above chart datum (an estimate from the moon, not a 1967 tide table: SOURCES.md), so the
+ * tide is "on the make" and the ferry's ramps meet the slips. A low sun in the east; mist on the river (fiction: the
+ * week was dry and settled). Seven knots from south-south-east, swinging south-west through the morning.
+ */
+export const M5_CONDITIONS = {
+    startTime: '1967-06-13T05:40:00Z',
+    windKn: 7,
+    windFromDeg: 160,
+    hwTime: '1967-06-13T06:10:00Z',
+    hwHeightM: 4.8,
+    lwHeightM: 0.7,
+    sky: 'hazy',
+};
+/** How gusty File 5's wind is: light. */
+export const M5_GUST = 0.14;
+/** The water at the start (m ODN), from M5_CONDITIONS' tide (tested). */
+export const M5_WATER = 2.12;
+/** The wind's swings: from where, to where, when and over how long (s); a shift of wind is a beat. */
+export const WIND_SWINGS = [
+    { at: 150, fromDeg: 200, kn: 7.5, over: 40 },
+    { at: 400, fromDeg: 235, kn: 8, over: 60 },
+];
+/** The mist (mist.ts): drawn visibility 260 to 700 m; a gull made out at about a thirteenth of that over the water. */
+export const M5_MIST = { seed: 613, thick: 700, thin: 260, period: 38, makeOut: 0.075, top: 9, rise: 14, clear: 90, burnFrom: 500, burnBy: 900 };
+/** Out of the circle within this long, or the net comes down (s); the net holds this long (s); "smartly" (s). */
+export const CIRCLE_TIME = 4;
+export const NET_HOLD = 3;
+export const SMARTLY = 2;
+/** Near enough the collar to be at it (m). */
+export const AT_COLLAR = 1.6;
+/** Questions within this many seconds of the last are one incident on the alert ladder (s). */
+export const QUESTION_SPELL = 4;
+/** Where things are in the town (e, n). */
+export const M5 = {
+    /** The Floating Bridge inn's roof, by the Dartmouth slip: Mrs Wimbush and the wheel. */
+    inn: { e: -270.5, n: 955.75 },
+    /** PS Duke of Devonshire, laid up on the Kingswear side just below the ferry: her middle and heading. */
+    steamer: { e: 22, n: 1236, yaw: (18 * PI) / 180 },
+    /** Mrs Pascoe's sill in Bayard's Cove (File 1's). */
+    sill: { e: -312.8, n: 40.2 },
+    /** The Dorothy May, back at her mooring (File 1's). */
+    dorothy: { e: -318, n: 392, yaw: 0.05 },
+};
+const P = (id) => perch('m5', id);
+const O = (id) => objectiveText('m5', id);
+/** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
+const SPEAKER_IDS = { voronova: 'voronova', skipper: 'skipper', krull: 'krull', borovsky: 'borovsky', kulik: 'kulik', pascoe: 'baker', marshal: 'general', dunayev: 'corporal', osipov: 'osipov', grushkov: 'grushkov' };
+export class Mission5 extends Mission {
+    ferry;
+    ferryProp;
+    netProp;
+    dogProp;
+    wheel;
+    film;
+    pasty;
+    crust;
+    circle;
+    pot;
+    wimbush;
+    watch;
+    mist = new Mist(M5_MIST);
+    /** The exchange: when the wheel went into the circle; when the gull left it; netted. */
+    exchangeAt = -1;
+    leftCircleAt = -1;
+    kulikNetted = false;
+    /** The film: taken (when, how), delivered. */
+    filmAt = -1;
+    filmHow;
+    delivered = false;
+    /** The pasty taken from Mrs Pascoe's sill; Oberst ate it. */
+    pastyTaken = false;
+    pastyEaten = false;
+    /** Krull's coat hit; the Padre finished. */
+    coatHit = false;
+    serviceOk = false;
+    /** The dog: tagged; first smelt the beak; carrying food near him not to lure him (the narrator). */
+    dogTagged = false;
+    dogFood = false;
+    /** Borovsky has done his kindness (the narrator's borovsky_after reads these two). */
+    netted = false;
+    netMan = { caught: false };
+    /** Why it was lost, if it was. */
+    lostTo;
+    /** When mid-river ends (s): the exchange must be made by then. */
+    midEnd = T_MID1;
+    /** Seconds ridden on the ferry; seconds the dog has smelt the beak. */
+    rode = 0;
+    beatsPlayed = new Set();
+    dogTagT = 0;
+    lastQuestion = -100;
+    lastSpotted = -100;
+    heavyOn = false;
+    netFrom = -1;
+    warnedMid = false;
+    windNext = 0;
+    krullTold = false;
+    splats = [];
+    /** File 5's lessons (coach.ts): each new thing, one sentence, when it first matters. */
+    lessons = [
+        {
+            id: 'heavy5',
+            optional: true,
+            when: (m) => !!m.beak?.heavy,
+            text: 'The wheel is heavy: flying with it is slow, and loud.',
+            done: (_m, s) => s.shown > 8,
+        },
+        {
+            id: 'ride',
+            optional: true,
+            when: (m) => m.nearFerry(40) && m.rode < 1,
+            text: 'The ferry is a roof that moves. Land on her and she carries you.',
+            done: (m) => m.rode > 4,
+        },
+        {
+            id: 'circle',
+            optional: true,
+            when: (m) => m.beak === m.wheel && m.nearFerry(25),
+            text: (m) => (m.midRiver() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Wait on her until mid-river; the protocol says so.'),
+            done: (m) => m.exchangeAt >= 0,
+        },
+        {
+            id: 'nose',
+            optional: true,
+            when: (m) => m.exchangeAt >= 0 && m.dogDistance() < 25,
+            text: 'The dog cannot look up, but he smells food in your beak, and follows it.',
+            done: (_m, s) => s.shown > 10,
+        },
+        {
+            id: 'collar',
+            optional: true,
+            when: (m) => m.exchangeAt >= 0 && m.dogDistance() < 12 && m.filmAt < 0,
+            text: 'The collar is in reach only while the dog stands still: eating, held, or off the lead.',
+            done: (m) => m.filmAt >= 0,
+        },
+    ];
+    constructor(world, seed = 1967) {
+        super(world, seed);
+        // Seven knots from south-south-east, light gusts: it swings round through the morning (WIND_SWINGS).
+        world.setWind(windOf(M5_CONDITIONS, seed, M5_GUST));
+    }
+    /** What the perches are there to watch (Mission.perchLooks): the gull turns to it as it settles. */
+    perchLooks() {
+        return {
+            // The whole crossing: the floating bridge at her berth on this side.
+            'steamer:box': this.propAt('ferry', 1.5),
+            'dorothy:wheelhouse': this.propAt('dorothy:pot', 0.3),
+        };
+    }
+    setup() {
+        this.id = 'm5';
+        this.alarmedBeat = 'm5.alarmed';
+        this.lunchExpected = false;
+        this.title = M5_STORY.title;
+        this.parTime = 540;
+        // handoff: (afloat) the scenery's own Duke of Devonshire too (src/render/afloat/lying1967.ts): the mission draws her.
+        this.hiddenVessels = ['Dartmouth Higher Ferry', 'PS Duke of Devonshire'];
+        const W = this.world;
+        // Mrs Wimbush on the Floating Bridge's roof with the wheel, and the gull beside her, facing the ferry.
+        const roof = W.highestNear(M5.inn.e, M5.inn.n, 1.2);
+        const toFerry = onFerry(BERTH_D, 0, 0);
+        const look = Math.atan2(toFerry.e - roof.e, toFerry.n - roof.n);
+        this.spawnGull(v3(roof.e - 0.6, roof.n - 0.8, roof.h + RADIUS + 0.03), look);
+        // The first sight: low behind the gull to the floating bridge at her berth, under the Ready card.
+        // handoff: (footing) 2 m behind (was 3, side -1.5, up 1): the finer bake of 2026-12 draws the taller house south-west of the inn
+        // where it stands, and 3 m back put the camera inside it.
+        this.gateView = { toward: { e: toFerry.e, n: toFerry.n }, dist: 2, up: 0.8, pitchDeg: -0.5, side: -1.2 };
+        this.addPerch('inn', roof, P('inn').name, P('inn').hint);
+        this.wimbush = new AllyGull('Mrs Wimbush', v3(roof.e + 0.7, roof.n + 0.4, roof.h + 0.25), { x: 0, y: 0, z: 0 }, this.rng);
+        this.wimbush.yaw = look;
+        this.allies.push(this.wimbush);
+        this.wheel = this.addItem('wheel', v3(roof.e + 0.2, roof.n - 0.1, roof.h + 0.02), 0.3, 'Mrs Wimbush');
+        this.wheel.untidied = true;
+        this.buildFerry();
+        this.buildSteamer();
+        this.buildShore();
+        // Everybody (m5watch.ts).
+        this.watch = new M5Watch(this);
+        this.director = this.watch;
+        this.film = this.addItem('film', this.watch.dog.collar(), 0, 'the dog’s collar');
+        this.dogProp = this.addProp({ id: 'oberst', kind: 'dachshund', pos: { ...this.watch.dog.pos }, yaw: this.watch.dog.yaw, data: { moving: true, doing: 'heel', phase: 0, bark: 0, t: 0 } });
+        this.film.untidied = true;
+        this.film.watched = true;
+        this.film.locked = true;
+        this.addGulls();
+        // Objectives, in the story's order.
+        this.addObjective('wheel', O('wheel'), () => (this.wheel.state === ItemState.Placed ? this.wheel.pos : undefined));
+        this.addObjective('circle', O('circle'), () => this.circle.pos);
+        this.addObjective('released', O('released'), () => this.watch.skipper.pos, false, 'hidden');
+        this.addObjective('film', O('film'), () => (this.film.state === ItemState.Placed ? this.film.pos : undefined), false, 'hidden');
+        this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
+        this.addObjective('pasty', O('pasty'), () => (this.pasty.state === ItemState.Placed && !this.pastyTaken ? this.pasty.pos : undefined), true, 'active');
+        this.addObjective('service', O('service'), undefined, true, 'active');
+    }
+    /** The floating bridge: her solids as one platform, her prop, her perches, the chalk circle, Kulik's net. */
+    buildFerry() {
+        const W = this.world;
+        const deck = W.waterLevel + 1.0;
+        const mid = onFerry(BERTH_D, 0, 0);
+        const solids = PARTS.map((p) => {
+            const b = ROUTE.box(BERTH_D + p.x0, BERTH_D + p.x1, p.c0, p.c1, deck + p.h0, deck + p.h1, p.id);
+            if (p.see)
+                b.sight = false;
+            return b;
+        });
+        this.ferry = W.addPlatform('ferry', solids);
+        this.ferryProp = this.addProp({ id: 'ferry', kind: 'floating_bridge', pos: v3(mid.e, mid.n, deck), yaw: AHEAD, data: { moving: true, paddle: 0, rampK: 0, rampD: 1, splats: this.splats } });
+        // Perches aboard: the tower's roof (the Padre's pulpit), the port paddle box by the circle, the starboard one.
+        const at = (x, c, up) => v3(onFerry(BERTH_D, x, c).e, onFerry(BERTH_D, x, c).n, deck + up);
+        this.addPerch('tower', at(TOWER.x1 - 0.5, (TOWER.c0 + TOWER.c1) / 2, TOWER.top), P('tower').name, P('tower').hint);
+        this.addPerch('paddlebox', at(0, (PADDLE_PORT.c0 + PADDLE_PORT.c1) / 2, PADDLE_PORT.top), P('paddlebox').name, P('paddlebox').hint);
+        this.addPerch('paddlebox:stbd', at(0, (PADDLE_STBD.c0 + PADDLE_STBD.c1) / 2, PADDLE_STBD.top), 'Starboard paddle box', 'Across the deck from the circle. The dog’s side, mostly.');
+        this.circle = this.addDrop('circle', at(CIRCLE.x, CIRCLE.c, 0.05), 'the chalk circle', ['wheel'], 'nest', CIRCLE.r);
+        this.netProp = this.addProp({ id: 'net', kind: 'kulik_net', pos: at(CIRCLE.x, CIRCLE.c, 0), yaw: AHEAD, visible: false });
+    }
+    /** PS Duke of Devonshire, laid up off Kingswear: a perch with the whole crossing below it. */
+    buildSteamer() {
+        const W = this.world;
+        const s = M5.steamer;
+        const wl = W.waterLevel;
+        const sy = -s.yaw;
+        const fw = (a, c) => ({ e: s.e + a * Math.sin(s.yaw) + c * Math.cos(s.yaw), n: s.n + a * Math.cos(s.yaw) - c * Math.sin(s.yaw) });
+        const box = (a, c, hx, hy, h0, h1, tag) => ({ solid: this.box(fw(a, c).e, fw(a, c).n, sy, hx, hy, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 });
+        const funnel = fw(1.5, 0);
+        this.addProp({
+            id: 'steamer',
+            kind: 'paddle_steamer',
+            pos: v3(s.e, s.n, wl),
+            yaw: s.yaw,
+            float: 0,
+            data: { name: 'DUKE OF DEVONSHIRE' },
+            solids: [
+                box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
+                box(0, 0, 7.2, 3.2, 0.2, 3.6, 'paddles'),
+                box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
+                { solid: this.cyl(funnel.e, funnel.n, 0.75, wl + 1.6, wl + 8.6, 'funnel'), dh0: 1.6, dh1: 8.6 },
+            ],
+        });
+        // Her saloon's roof, aft: the whole crossing in view over her paddle box.
+        const top = fw(-9, -1.5);
+        this.addPerch('steamer:box', v3(top.e, top.n, wl + 3.9), P('steamer').name, P('steamer').hint);
+    }
+    /** Spots on the steamer's paddle boxes where the congregation waits. */
+    steamerSpot(i) {
+        const s = M5.steamer;
+        const c = 5 + i * 0.8;
+        return v3(s.e + c * Math.cos(s.yaw) + (i - 1) * Math.sin(s.yaw), s.n - c * Math.sin(s.yaw) + (i - 1) * Math.cos(s.yaw), this.world.waterLevel + 3.6 + 0.25);
+    }
+    /** The Dartmouth slip's staff car, the Kingswear gate, Britannia Halt, Mrs Pascoe's sill, the Dorothy May. */
+    buildShore() {
+        const W = this.world;
+        const g = (p) => W.groundAt(p.e, p.n);
+        // The staff car on the Dartmouth slip (it has not started since March), and a seat in it for the Marshal.
+        const car = ROUTE.at(BERTH_D - 38, 3);
+        const ch = g(car);
+        this.addProp({ id: 'staff-car', kind: 'staff_car', pos: v3(car.e, car.n, ch), yaw: AHEAD, solids: [{ solid: this.box(car.e, car.n, -AHEAD, 0.9, 2.3, ch, ch + 1.5, 'car'), dh0: 0, dh1: 0 }] });
+        const seat = ROUTE.at(BERTH_D - 38.6, 3.35);
+        this.addProp({ id: 'car-seat', kind: 'bench', pos: v3(seat.e, seat.n, ch), yaw: AHEAD, visible: false });
+        // The Kingswear gate: two posts and a lattice gate standing open; the post is a perch.
+        const post = ROUTE.at(BERTH_K + 32.5, -4.6);
+        const ph = g(post);
+        this.addProp({ id: 'gate', kind: 'ferry_gate', pos: v3(post.e, post.n, ph), yaw: AHEAD, solids: [{ solid: this.cyl(post.e, post.n, 0.14, ph, ph + 1.7, 'gatepost'), dh0: 0, dh1: 0 }] });
+        this.addPerch('gate', v3(post.e, post.n, ph + 1.7), 'The Kingswear gate post', 'Borovsky’s gate. He feeds gulls here when nobody is looking.');
+        // Britannia Halt: a short platform by the line, a lamp, a nameboard.
+        const hy = HALT_YAW;
+        const hh = Math.max(g(HALT.wait), g({ e: HALT.e, n: HALT.n })) + 0.25;
+        this.addProp({ id: 'halt', kind: 'halt', pos: v3(HALT.e, HALT.n, hh), yaw: hy, solids: [{ solid: this.box(HALT.e, HALT.n, -hy, 1.3, 8, hh - 1.2, hh, 'platform'), dh0: 0, dh1: 0 }] });
+        const lamp = { e: HALT.e + Math.sin(hy) * 5 + Math.cos(hy) * 0.9, n: HALT.n + Math.cos(hy) * 5 - Math.sin(hy) * 0.9 };
+        this.addProp({ id: 'halt-lamp', kind: 'quay_lamp', pos: v3(lamp.e, lamp.n, hh), yaw: hy, solids: [{ solid: this.cyl(lamp.e, lamp.n, 0.1, hh, hh + 3.6), dh0: 0, dh1: 0 }] });
+        this.addPerch('halt', v3(lamp.e, lamp.n, hh + 3.6), P('halt').name, P('halt').hint);
+        // Mrs Pascoe's sill, a fresh pasty on it.
+        const sill = M5.sill;
+        const sh = g(sill) + 1.02;
+        this.addProp({ id: 'sill', kind: 'sill', pos: v3(sill.e, sill.n, sh), yaw: PI / 2, solids: [{ solid: this.box(sill.e, sill.n, 0, 0.25, 0.55, sh - 0.08, sh), dh0: 0, dh1: 0 }] });
+        this.addPerch('sill', v3(sill.e - 0.05, sill.n + 0.35, sh), P('sill').name, P('sill').hint);
+        this.pasty = this.addItem('pasty', v3(sill.e, sill.n - 0.2, sh), 0.4, 'Mrs Pascoe’s sill');
+        // Borovsky's crust, in his pocket until he throws it.
+        this.crust = this.addItem('crust', v3(), 0, 'Borovsky');
+        this.crust.state = ItemState.Taken;
+        // The Dorothy May at her mooring, the pot on her afterdeck: the drop.
+        const dm = M5.dorothy;
+        const wl = W.waterLevel;
+        const deck = 0.95;
+        this.addProp({
+            id: 'dorothy',
+            kind: 'crabber',
+            pos: v3(dm.e, dm.n, wl),
+            yaw: dm.yaw,
+            float: 0,
+            data: { name: 'DOROTHY MAY', colour: 0x7a2424 },
+            solids: [
+                { solid: this.box(dm.e, dm.n, -dm.yaw, 1.7, 5, wl - 0.8, wl + deck), dh0: -0.8, dh1: deck },
+                { solid: this.box(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, -dm.yaw, 0.9, 1.0, wl + deck, wl + deck + 1.9), dh0: deck, dh1: deck + 1.9 },
+            ],
+        });
+        const potAt = v3(dm.e - Math.sin(dm.yaw) * 3, dm.n - Math.cos(dm.yaw) * 3, wl + deck);
+        this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: potAt, yaw: dm.yaw, float: deck });
+        this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9), 'The Dorothy May’s wheelhouse', 'Her pot is ours again.');
+        this.pot = this.addDrop('dorothy:pot', v3(potAt.e, potAt.n, potAt.h + 0.3), 'the Dorothy May’s pot', ['film'], 'lobster_pot', 2.6);
+    }
+    /** Gulls about the place: on the Kingswear slip by Borovsky (he feeds them), the inn's roof, circling in the mist. */
+    addGulls() {
+        const W = this.world;
+        const f = this.flock;
+        for (const [a, c] of [
+            [BERTH_K + 30, 2.5],
+            [BERTH_K + 33, 4],
+        ]) {
+            const p = ROUTE.at(a, c);
+            f.addLoafer(v3(p.e, p.n, W.groundAt(p.e, p.n)), PI, true);
+        }
+        f.addLoafer(v3(M5.inn.e - 3, M5.inn.n + 1, W.cellTop(M5.inn.e - 3, M5.inn.n + 1)), PI * 0.3, true);
+        f.addCircler(v3(-120, 1130, W.waterLevel + 26), 30, true);
+        f.addCircler(v3(-30, 1250, W.waterLevel + 20), 22, false);
+    }
+    // ------------------------------------------------------------------ where things are
+    /** Where a person (or, with `dog`, the dog) can stand at (e, n): the ferry's car deck, a ramp down on its slip, or the ground. Undefined over the water or on the ferry's boxes. */
+    standAt(e, n, dog = false) {
+        const w = this.watch;
+        const l = ferryLocal(w.s, { e, n });
+        if (Math.abs(l.x) <= HALF_LEN && Math.abs(l.c) <= HALF_BEAM)
+            return !dog || onCarDeck(l.x, l.c, 0.1) ? w.deck : undefined;
+        const end = l.x > 0 ? 1 : -1;
+        if (Math.abs(l.x) <= RAMP_END && Math.abs(l.c) <= RAMP_HALF) {
+            if (!w.rampDown(end))
+                return dog ? undefined : w.deck - 0.12;
+            const tip = onFerry(w.s, end * RAMP_END, l.c);
+            const land = this.world.groundAt(tip.e, tip.n);
+            const k = (Math.abs(l.x) - HALF_LEN) / (RAMP_END - HALF_LEN);
+            return w.deck + (land - w.deck) * k;
+        }
+        const hy = HALT_YAW;
+        const de = e - HALT.e;
+        const dn = n - HALT.n;
+        const along = de * Math.sin(hy) + dn * Math.cos(hy);
+        const across = de * Math.cos(hy) - dn * Math.sin(hy);
+        const halt = this.props.find((p) => p.id === 'halt');
+        if (halt && Math.abs(along) < 8 && Math.abs(across) < 1.3)
+            return halt.pos.h;
+        const gr = this.world.groundAt(e, n);
+        return gr < this.world.waterLevel + 0.05 ? undefined : gr;
+    }
+    /** Within `r` m (in plan) of the ferry's middle. */
+    nearFerry(r) {
+        return dist2d(this.gull.pos, onFerry(this.watch.s, 0, 0)) < r;
+    }
+    /** The gull is on the ferry (standing on her). */
+    aboard() {
+        return this.gull.riding === this.ferry;
+    }
+    /** She is mid-river on her way out: the middle third of the crossing. */
+    midRiver() {
+        const t = this.elapsed;
+        const s = this.watch.s;
+        return t <= T_MID1 + 0.5 && s >= MID.s0 && s <= MID.s1;
+    }
+    dogDistance() {
+        return dist(this.gull.pos, this.watch.dog.pos);
+    }
+    /** The gull is at the dog's collar (and the film is still on it). */
+    atCollar() {
+        // (A gull beside a dog on the move is only beside a dog: the collar is a matter only while it is in reach.)
+        return this.film.state === ItemState.Placed && !this.film.locked && dist(this.gull.pos, this.film.pos) < AT_COLLAR;
+    }
+    get exchanged() {
+        return this.exchangeAt >= 0;
+    }
+    // ------------------------------------------------------------------ the beats
+    /** Play a beat of the script: radio lines on the radio, `aloud` lines over the speaker's head, a few seconds apart. */
+    beat(id) {
+        const b = beat(id);
+        let delay = 0;
+        for (const l of b.lines) {
+            if (l.aloud) {
+                const who = SPEAKER_IDS[l.speaker] ?? l.speaker;
+                const show = () => this.sayAloud(who, l.text);
+                if (delay <= 0)
+                    show();
+                else
+                    this.after(delay, show);
+                delay += Math.max(2.6, l.text.length / 15);
+            }
+            else {
+                const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority };
+                if (delay <= 0)
+                    this.events.push(e);
+                else {
+                    this.after(delay, () => this.events.push(e));
+                    // (Timers due together fire last-first: keep the lines in order.)
+                    delay += 0.05;
+                }
+            }
+        }
+    }
+    beatOnce(id) {
+        if (this.beatsPlayed.has(id))
+            return;
+        this.beatsPlayed.add(id);
+        this.beat(id);
+    }
+    hasPlayed(id) {
+        return this.beatsPlayed.has(id);
+    }
+    /** Every beat played this run (tests). */
+    played() {
+        return [...this.beatsPlayed];
+    }
+    sayAloud(who, text, t = 3.6) {
+        const g = this.guards.find((x) => x.id === who);
+        if (g) {
+            g.say(text, t);
+            return;
+        }
+        const n = this.npcs.find((x) => x.id === who);
+        if (n)
+            n.speech = { text, t };
+    }
+    // ------------------------------------------------------------------ the rules
+    /**
+     * How noteworthy the gull is to a man. The courier is expected: the party aboard and Krull mind a gull only at the
+     * dog's collar or away with the post. Borovsky sees nothing, on principle. Everyone else as the base mission judges.
+     */
+    noteworthiness(g, d) {
+        if (g === this.watch.borovsky)
+            return 0;
+        if (this.watch.party.includes(g) || g === this.watch.krull) {
+            if (this.beak === this.film)
+                return 1.4;
+            if (this.atCollar())
+                return 1.0;
+            return 0;
+        }
+        return super.noteworthiness(g, d);
+    }
+    conspicuousnessFor(g, d) {
+        if (g === this.watch.borovsky)
+            return { value: 0, reason: JUST_A_GULL };
+        if (this.watch.party.includes(g) || g === this.watch.krull) {
+            if (this.beak === this.film)
+                return { value: 1, reason: 'carrying the post' };
+            if (this.atCollar())
+                return { value: 0.8, reason: 'at the dog’s collar' };
+            return { value: 0, reason: 'the courier: expected' };
+        }
+        return super.conspicuousnessFor(g, d);
+    }
+    /** The mist: everyone's sight. */
+    sightLimit(a, b) {
+        return this.mist.sightAlong(a, b, this.world.waterLevel);
+    }
+    visibility() {
+        return this.mist.visibility();
+    }
+    /** The circle takes the wheel only mid-river, by the protocol. */
+    dropInRange(it, slack = 1) {
+        const d = super.dropInRange(it, slack);
+        if (d === this.circle && (!this.midRiver() || this.exchanged))
+            return undefined;
+        return d;
+    }
+    /** The dog barked at something: the people near him look where he points. */
+    dogBark(at) {
+        const dog = this.watch.dog;
+        this.sfx('bark', dog.pos, -2, 1);
+        for (const g of [...this.watch.party, this.watch.krull])
+            if (dist(g.pos, dog.pos) < 16)
+                g.hearNoise(at, 'call');
+    }
+    /** The Padre has finished. */
+    serviceFinished() {
+        this.serviceOk = true;
+        this.completeObjective('service');
+    }
+    /** Borovsky throws the gull a crust. */
+    throwCrust(at) {
+        const c = this.crust;
+        c.pos = v3(at.e, at.n, (this.standAt(at.e, at.n) ?? at.h) + 0.02);
+        c.state = ItemState.Loose;
+        c.vel = v3();
+        this.netted = true;
+        this.beatOnce('m5.borovsky');
+    }
+    /** The 07.05 has gone: with the film, if it is still on the collar. */
+    trainLeaves() {
+        if (this.film.state === ItemState.Placed)
+            this.lost('train');
+    }
+    /** The operation is lost, and why. */
+    lost(why) {
+        if (this.completed || this.lostTo)
+            return;
+        this.lostTo = why;
+        this.after(1.5, () => this.beat('m5.compromised'));
+        this.compromise(7);
+    }
+    // ------------------------------------------------------------------ each step
+    movePlatforms(dt) {
+        const t = this.running ? this.elapsed + dt : this.elapsed;
+        const a = onFerry(this.watch.s, 0, 0);
+        const h0 = this.watch.deck;
+        const d = this.watch.moveFerry(t);
+        if (d.e || d.n || d.h)
+            this.world.movePlatform(this.ferry, d, dt);
+        const b = onFerry(this.watch.s, 0, 0);
+        this.ferryProp.pos = v3(b.e, b.n, this.watch.deck);
+        void a;
+        void h0;
+    }
+    tick(dt) {
+        const g = this.gull;
+        const w = this.watch;
+        const t = this.elapsed;
+        this.mist.advance(dt);
+        this.windSwing();
+        if (this.aboard())
+            this.rode += dt;
+        this.carry();
+        this.tickDog(dt);
+        this.tickExchange(dt);
+        // The ferry's picture: her paddles turn while she moves; her ramps down at a berth.
+        const moving = Math.hypot(this.ferry.vel.e, this.ferry.vel.n);
+        const data = this.ferryProp.data;
+        data['paddle'] = (data['paddle'] ?? 0) + dt * moving * 1.4 * Math.sign(t < 420 ? 1 : -1);
+        data['rampK'] = w.rampDown(1) ? 1 : 0;
+        data['rampD'] = w.rampDown(-1) ? 1 : 0;
+        this.netProp.pos = w.at(CIRCLE.x, CIRCLE.c);
+        // Beats from where the gull is.
+        if (t > 3)
+            this.beatOnce('m5.start');
+        const car = ROUTE.at(BERTH_D - 38, 3);
+        if (g.isAirborne() && dist2d(g.pos, car) < 30)
+            this.beatOnce('m5.marshal');
+        if (!this.hasPlayed('m5.dog') && w.dog.doing !== 'gone') {
+            const head = v3(w.dog.pos.e, w.dog.pos.n, w.dog.pos.h + 0.3);
+            const d = dist(g.eye(), head);
+            if (d < Math.min(30, this.sightLimit(g.eye(), head)) && this.lineOfSight(g.eye(), head))
+                this.beatOnce('m5.dog');
+        }
+        this.tagDog(dt);
+        if (w.borovsky.state !== GuardState.Alert)
+            w.maybeCrust();
+        for (const n of this.npcs)
+            n.phase += dt;
+        // Krull finds the canister gone, a while after.
+        if (this.filmAt >= 0 && !this.krullTold && t - this.filmAt > 25 && w.krull.state !== GuardState.Alert) {
+            this.krullTold = true;
+            this.beatOnce('m5.krull');
+        }
+        if (this.delivered && !this.completed && t - this.deliveredAt > 16)
+            this.completeMission(1);
+        if (this.objectiveState('pasty') === 'active' && this.pastyTaken)
+            this.completeObjective('pasty');
+    }
+    deliveredAt = -1;
+    /** The wind swings round through the morning. */
+    windSwing() {
+        const s = WIND_SWINGS[this.windNext];
+        if (!s || this.elapsed < s.at)
+            return;
+        this.windNext++;
+        this.world.shiftWind({ fromDeg: s.fromDeg, speed: s.kn * 0.514444 }, s.over);
+        this.toast(this.windNext === 1 ? 'The wind is going round to the south.' : 'The wind has gone round to the south-west.', 'info');
+    }
+    /** The wheel weighs the gull down (as in File 4): slow and low on the wing, a slower walk. */
+    carry() {
+        const heavy = !!this.beak?.heavy;
+        if (heavy === this.heavyOn)
+            return;
+        this.heavyOn = heavy;
+        this.gull.profile = heavy ? { ...STANDARD_PROFILE, walkSpeed: 2.0, flapThrust: 5.2, flapLift: 3.0, takeoffSpeed: 6.8, maxSpeed: 22 } : { ...STANDARD_PROFILE };
+    }
+    /** The dog, his master on the lead, and the canister on his collar. */
+    tickDog(dt) {
+        const w = this.watch;
+        const dog = w.dog;
+        const k = w.krull;
+        const aboard = w.dogAboard();
+        const ev = dog.update(dt, {
+            handler: k.pos,
+            handlerYaw: k.bodyYaw,
+            onLead: w.onLead,
+            beakFood: !!this.beak?.isFood,
+            gull: this.gull.pos,
+            items: this.items,
+            stand: (e, n) => {
+                const h = this.standAt(e, n, true);
+                if (h === undefined)
+                    return undefined;
+                // On board he stays on board; ashore he stays ashore (the gangway at a berth excepted).
+                const there = Math.abs(h - w.deck) < 0.05 && w.carDeck(e, n);
+                if (aboard && !there && !w.rampDown(1) && !w.rampDown(-1))
+                    return undefined;
+                return h;
+            },
+        });
+        if (ev.drag && k.state !== GuardState.Alert) {
+            k.pos = v3(k.pos.e + ev.drag.e, k.pos.n + ev.drag.n, k.groundOverride ? k.groundOverride(k.pos.e + ev.drag.e, k.pos.n + ev.drag.n) : k.pos.h);
+            k.anim = 'point';
+        }
+        if (ev.bark)
+            this.dogBark(ev.bark);
+        if (ev.smelt)
+            this.beatOnce('m5.smelt');
+        if (ev.eating && k.state !== GuardState.Alert && w.onLead) {
+            // He will not come: Krull pleads with him, eyes on the dog and nothing else.
+            if (ev.eating === this.pasty)
+                this.pastyEaten = true;
+            k.distractions['oberst'] = [{ yaw: Math.atan2(dog.pos.e - k.pos.e, dog.pos.n - k.pos.n), anim: 'point', wait: 11.5, busy: true, say: M5_STORY.barks.find((b) => b.who === 'krull').alarmed[2] }];
+            k.startDistraction('oberst');
+        }
+        else if (ev.eating === this.pasty)
+            this.pastyEaten = true;
+        // Carrying food near him, not near enough to lure him: the narrator has a word.
+        const d = this.dogDistance();
+        this.dogFood = !!this.beak?.isFood && d < 15 && d > NOSE.beak;
+        // His picture.
+        this.dogProp.pos = { ...dog.pos };
+        this.dogProp.yaw = dog.yaw;
+        // handoff: (figures2) where his master stands, for the lead to reach his hand (drawing only).
+        this.dogProp.data = { moving: true, doing: dog.doing, phase: dog.phase, bark: dog.barkT, t: this.elapsed, walking: dog.moving, master: [k.pos.e, k.pos.n, k.pos.h, k.bodyYaw] };
+        // The canister rides on the collar until it is taken.
+        if (this.film.state === ItemState.Placed) {
+            this.film.pos = dog.collar();
+            this.film.home.pos.e = this.film.pos.e;
+            this.film.home.pos.n = this.film.pos.n;
+            this.film.home.pos.h = this.film.pos.h;
+            this.film.locked = !dog.reachable() || dog.doing === 'gone';
+        }
+    }
+    /** Scouting the dog (he is no guard, but he can be tagged). */
+    tagDog(dt) {
+        const g = this.gull;
+        const dog = this.watch.dog;
+        if (this.dogTagged || !g.scouting || dog.doing === 'gone') {
+            this.dogTagT = 0;
+            return;
+        }
+        const head = v3(dog.pos.e, dog.pos.n, dog.pos.h + 0.3);
+        const eye = g.eye();
+        const fwd = g.lookDir();
+        const to = v3(head.e - eye.e, head.n - eye.n, head.h - eye.h);
+        const d = Math.hypot(to.e, to.n, to.h);
+        const ang = (Math.acos(Math.max(-1, Math.min(1, (to.e * fwd.e + to.n * fwd.n + to.h * fwd.h) / Math.max(d, 1e-6)))) * 180) / PI;
+        if (d > Math.min(120, this.sightLimit(eye, head)) || ang > 8 + 40 / Math.max(d, 1) || !this.lineOfSight(eye, head)) {
+            this.dogTagT = 0;
+            return;
+        }
+        this.dogTagT += dt;
+        if (this.dogTagT < 0.45)
+            return;
+        this.dogTagged = true;
+        this.stats.tagged++;
+        this.sfx('tag', undefined, -2);
+        this.toast('TAGGED: Oberst', 'info');
+        this.beatOnce('m5.dog');
+        this.beatOnce('m5.tagged_dog');
+    }
+    /** The circle, paragraph six and the net; mid-river passing without the wheel. */
+    tickExchange(dt) {
+        const g = this.gull;
+        const w = this.watch;
+        void dt;
+        if (!this.exchanged) {
+            const third = MID.s1 - MID.s0;
+            if (!this.warnedMid && w.s > MID.s0 + third * 0.7 && this.elapsed < T_MID1 + 1) {
+                this.warnedMid = true;
+                this.toast('Mid-river is nearly past. The circle, or the exchange is off.', 'bad');
+            }
+            if (this.elapsed > T_MID1 + 0.5 && !this.lostTo)
+                this.lost('exchange');
+            return;
+        }
+        if (this.netFrom >= 0) {
+            // Held under the net: three seconds, and let go.
+            if (this.elapsed - this.netFrom >= NET_HOLD && !g.controlsEnabled && this.running) {
+                g.controlsEnabled = true;
+                this.netProp.visible = false;
+            }
+            return;
+        }
+        if (this.leftCircleAt >= 0)
+            return;
+        const c = this.circle.pos;
+        const inside = dist2d(g.pos, c) < CIRCLE.r + 0.35 && g.pos.h < w.deck + 2.2;
+        if (!inside) {
+            this.leftCircleAt = this.elapsed;
+            this.release();
+        }
+        else if (this.elapsed - this.exchangeAt >= CIRCLE_TIME)
+            this.net();
+    }
+    /** The skipper steps out of the circle: released. Voronova reads the next line, looks at the Marshal's car, and does not say it. */
+    release() {
+        const w = this.watch;
+        w.skipperFree = true;
+        this.completeObjective('released');
+        this.setObjective('film', 'active');
+        this.beatOnce('m5.released');
+        const v = w.voronova;
+        if (v.state !== GuardState.Alert) {
+            const car = ROUTE.at(BERTH_D - 38, 3);
+            v.distractions['marshal'] = [{ yaw: Math.atan2(car.e - v.pos.e, car.n - v.pos.n), anim: 'look_around', wait: 6, say: '…' }];
+            v.startDistraction('marshal');
+        }
+    }
+    /** Paragraph six: Kulik's net comes down on a gull still in the circle. */
+    net() {
+        this.kulikNetted = true;
+        this.netFrom = this.elapsed;
+        this.netProp.visible = true;
+        this.watch.kulik.anim = 'throw';
+        const g = this.gull;
+        g.controlsEnabled = false;
+        if (g.mode !== Mode.Ground)
+            g.land(false, this);
+        this.beatOnce('m5.netted');
+        this.watch.skipperFree = true;
+        this.lost('net');
+    }
+    // ------------------------------------------------------------------ interaction
+    /** Mrs Wimbush's wheel is within reach. */
+    nearWimbush() {
+        return this.wheel.state === ItemState.Placed && dist(this.gull.pos, this.wheel.pos) < 2;
+    }
+    interact() {
+        if (this.running && this.beak === this.wheel && !this.exchanged) {
+            const near = dist2d(this.gull.pos, this.circle.pos) < CIRCLE.r * 2.4 && Math.abs(this.gull.pos.h - this.circle.pos.h) < 3;
+            if (near && !this.midRiver()) {
+                this.toast('Not yet. The protocol says mid-river.', 'warn');
+                return;
+            }
+        }
+        super.interact();
+    }
+    prompt() {
+        if (!this.running)
+            return '';
+        if (this.beak === this.wheel && !this.exchanged && this.nearFerry(25))
+            return this.midRiver() ? '{interact} Set the wheel in the chalk circle, then out of it' : 'Hold on to the wheel until mid-river.';
+        if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0)
+            return 'Out of the circle.';
+        if (!this.beak && this.film.isGrabbable() && dist(this.gull.pos, this.film.pos) < 2.6)
+            return '{interact} Take the film from the collar';
+        if (!this.beak && this.nearWimbush())
+            return '{interact} Take the wheel from Mrs Wimbush';
+        if (this.beak === this.film && this.dropInRange(this.film))
+            return '{interact} Into the pot';
+        return super.prompt();
+    }
+    onItemGrabbed(it) {
+        if (it === this.wheel && this.objectiveState('wheel') !== 'done') {
+            this.completeObjective('wheel');
+            this.beatOnce('m5.wheel');
+        }
+        else if (it === this.pasty) {
+            this.pastyTaken = true;
+            this.beatOnce('m5.pasty');
+        }
+        else if (it === this.film) {
+            this.filmAt = this.elapsed;
+            const dog = this.watch.dog;
+            this.filmHow = dog.doing === 'eat' ? (dog.food === this.pasty || this.pastyEaten ? 'pasty' : 'food') : dog.doing === 'held' ? 'borovsky' : dog.doing === 'carried' ? 'padre' : dog.doing === 'loose' ? 'coat' : 'other';
+            if (!this.exchanged) {
+                // The exchange is off.
+                this.lost('early');
+                return;
+            }
+            this.completeObjective('film');
+            this.setObjective('deliver', 'active');
+            if (this.filmHow === 'borovsky')
+                this.beatOnce('m5.borovsky_hold');
+            this.beatOnce('m5.got_film');
+        }
+    }
+    onItemDelivered(it, d) {
+        if (it === this.wheel && d === this.circle) {
+            this.exchangeAt = this.elapsed;
+            // Voronova takes the wheel: it is the Kommandatura's now.
+            this.completeObjective('circle');
+            this.setObjective('released', 'active');
+            this.beatOnce('m5.circle');
+            this.toast(M5_STORY.toasts['circle'], 'warn');
+            return;
+        }
+        if (it === this.film) {
+            this.delivered = true;
+            this.deliveredAt = this.elapsed;
+            this.completeObjective('deliver');
+            it.take();
+            this.beatOnce('m5.delivered');
+        }
+    }
+    onTargetHit(t) {
+        if (t.guard === this.watch.krull)
+            this.coatHit = true;
+    }
+    /** Splats on the moving deck stay on the deck (the prop draws them), not in the air where she was. */
+    takeEvents() {
+        const out = super.takeEvents();
+        const w = this.watch;
+        return out.filter((e) => {
+            if (e.type !== 'splat' || e.guard)
+                return true;
+            if (!this.onFerrySolid(e.at))
+                return true;
+            const l = ferryLocal(w.s, e.at);
+            this.splats.push({ x: l.x, c: l.c, up: e.at.h - w.deck });
+            if (this.splats.length > 40)
+                this.splats.shift();
+            return false;
+        });
+    }
+    /** A point on or against one of the ferry's solids (a splat on her deck, her tower or a box). */
+    onFerrySolid(p) {
+        for (const sd of this.ferry.solids) {
+            if (p.h < sd.h0 - 0.05 || p.h > sd.h1 + 0.15)
+                continue;
+            for (const [de, dn] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]])
+                if (insideSolid2d(sd, p.e + de, p.n + dn))
+                    return true;
+        }
+        return false;
+    }
+    // ------------------------------------------------------------------ one incident, one rung (as File 4)
+    onGuardState(g, prev, now) {
+        const question = !g.civilian && now === GuardState.Suspicious && (prev === GuardState.Routine || prev === GuardState.Return || prev === GuardState.Distracted);
+        if (question && this.elapsed - this.lastQuestion < QUESTION_SPELL) {
+            this.stats.questions++;
+            return;
+        }
+        if (question)
+            this.lastQuestion = this.elapsed;
+        super.onGuardState(g, prev, now);
+    }
+    onGuardAlert(g) {
+        if (!g.civilian && this.elapsed - this.lastSpotted < QUESTION_SPELL) {
+            this.lastSpotted = this.elapsed;
+            this.stats.spotted++;
+            if (this.beak?.isMission) {
+                this.stats.carryingSeen = true;
+                this.stats.cleanEscape = false;
+            }
+            return;
+        }
+        if (!g.civilian)
+            this.lastSpotted = this.elapsed;
+        super.onGuardAlert(g);
+    }
+    // ------------------------------------------------------------------ the flight
+    onStart() {
+        this.music('mission');
+    }
+    // ------------------------------------------------------------------ the review
+    primaryDone() {
+        return this.delivered;
+    }
+    /** Seen is a Hooligan; Krull's coat, a Saboteur; a question, a Shadow; nothing, a Ghost. */
+    approach() {
+        const s = this.stats;
+        if (s.spotted > 0)
+            return APPROACHES.hooligan;
+        if (s.watcherHits > 0 || this.coatHit)
+            return APPROACHES.saboteur;
+        if (s.questions > 0)
+            return APPROACHES.shadow;
+        return APPROACHES.ghost;
+    }
+    resultLines() {
+        const lines = [['The film brought to the Dorothy May', this.delivered ? 500 : 0]];
+        if (this.exchanged)
+            lines.push(['The exchange made: the skipper freed', 200]);
+        if (this.leftCircleAt >= 0 && this.leftCircleAt - this.exchangeAt <= SMARTLY)
+            lines.push(['Paragraph six: out of the circle smartly', 100]);
+        if (this.serviceOk)
+            lines.push(['The Padre allowed to finish', 75]);
+        if (this.pastyTaken)
+            lines.push(['A pasty from Mrs Pascoe', 50]);
+        return lines;
+    }
+    remarks() {
+        const r = [];
+        for (const c of M5_STORY.committee) {
+            if (c.when === 'Always.')
+                r.push(c.text);
+            else if (c.when === 'The pasty was given.' && this.pastyTaken)
+                r.push(c.text);
+            else if (c.when === 'The Padre finished the service.' && this.serviceOk)
+                r.push(c.text);
+        }
+        return r;
+    }
+    debriefText() {
+        return M5_STORY.debrief.standard;
+    }
+    gradeBands() {
+        return [
+            [1750, 'A+', 'Distinguished Gull Cross'],
+            [1450, 'A', 'Exemplary'],
+            [1050, 'B', 'Satisfactory'],
+            [700, 'C', 'Adequate, with Reservations'],
+            [0, 'D', 'Under Review'],
+        ];
+    }
+    /** The personnel file's entries this run has earned (story/m5.ts `personnel`). */
+    earned() {
+        const out = [];
+        if (this.leftCircleAt >= 0 && this.leftCircleAt - this.exchangeAt <= SMARTLY)
+            out.push('m5.paragraph_six');
+        if (this.filmHow === 'pasty')
+            out.push('m5.pastry');
+        if (this.filmHow === 'borovsky')
+            out.push('m5.good_dog');
+        if (this.serviceOk)
+            out.push('m5.amen');
+        if (this.exchanged && this.filmAt > this.exchangeAt)
+            out.push('m5.word');
+        if (this.kulikNetted)
+            out.push('m5.netted');
+        return out;
+    }
+    /** The fiction's clock now. */
+    clock() {
+        return clockAt(this.elapsed);
+    }
+    /** Tests: straight past the opening. */
+    skipTutorial() {
+        /* File 5 has no tutorial step. */
+    }
+    /** Raise the alert ladder by a rung's worth (tests). */
+    bump() {
+        this.raiseAlert('spotted', HEAT.spotted);
+    }
+    /** Tests and the HUD: when the train goes. */
+    get trainAt() {
+        return T_TRAIN;
+    }
+    /** The Perch the gull is on, if any (tests). */
+    perchOf(id) {
+        return this.perches.find((p) => p.id === id);
+    }
+}
