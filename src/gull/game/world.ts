@@ -1078,7 +1078,20 @@ export class World {
       // handoff: (footing) The posts, and the scenery where the feet would meet it (footAt: an eave as drawn).
       for (const s of this.postsNear(p.e, p.n, 0.2)) if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
       // handoff: (solids) The scenery's solids: a drop lands on a car's roof or a deck.
-      for (const s of this.sceneryNear(p.e, p.n, 0.2, this.nearB)) if (segmentHitsSolid(s, prev, p)) return { point: { ...p, h: Math.min(p.h, s.h1) }, normal: v3(0, 0, 1), water: false, solid: s };
+      // Where the line meets one, found to a millimetre or so, and given at its top, as a look that meets a wall of the
+      // grid is (a look along a deck meets the side of its next step up, or the bow; the landing assist stands the gull on it).
+      for (const s of this.sceneryNear(p.e, p.n, 0.2, this.nearB)) {
+        if (!segmentHitsSolid(s, prev, p)) continue;
+        let lo = 0;
+        let hi = 1;
+        for (let k = 0; k < 8; k++) {
+          const mid = (lo + hi) / 2;
+          if (segmentHitsSolid(s, prev, lerp3(prev, p, mid))) hi = mid;
+          else lo = mid;
+        }
+        const q = lerp3(prev, p, hi);
+        return { point: { ...q, h: s.h1 }, normal: v3(0, 0, 1), water: false, solid: s };
+      }
       const top = this.footAt(p.e, p.n);
       const wl = this.waterAt(p.e, p.n, p.h);
       if (p.h <= top && top >= wl) return { point: { ...p, h: top }, normal: this.floorNormal(p.e, p.n), water: false };

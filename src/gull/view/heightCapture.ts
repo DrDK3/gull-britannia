@@ -426,6 +426,25 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt });
+}
+
+/** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
+export interface SceneryInput {
+  /** The street's parked vehicles as drawn (src/render/population.ts StreetLife.parkedRest). */
+  parked: readonly { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[];
+  /** The ground as drawn (m ODN), which the forecourt's cars at Sandquay stand on. */
+  ground: (e: number, n: number) => number;
+  moorings: DartScene['afloat']['moorings'];
+  berths: DartScene['afloat']['berths'];
+  boatfloat: DartScene['afloat']['boatfloat'];
+  lying: DartScene['afloat']['lying'];
+  ships: DartScene['afloat']['ships'];
+  ebbAt: (n: number, e: number) => { n: number; e: number } | undefined;
+}
+
+/** The lists of gatherScenery, from its input. */
+export function sceneryLists(input: SceneryInput): SceneryList[] {
   const out: SceneryList[] = [];
   // The parked vehicles: a shape for each kind.
   const carShapes: ShapeData[] = [];
@@ -440,12 +459,12 @@ export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => 
     return k;
   };
   const cars: SceneryThing[] = [];
-  for (const p of dart.streetLife?.parkedRest ?? []) {
+  for (const p of input.parked) {
     if (p.off > REST_OFF) continue;
     cars.push({ shape: shapeOfCar(p.id), at: [r2(p.e), r2(p.n), r4(p.yaw), r2(p.h), r4(p.pitch), r4(p.roll)] });
   }
   // The forecourt's rows at Sandquay (src/render/layout67/carparks.ts), on the ground under their wheels as drawn there.
-  const ground = (e: number, n: number) => dart.groundAt(e, n);
+  const ground = input.ground;
   for (const c of plannedCars()) {
     const yaw = (c.facingDeg * Math.PI) / 180;
     const w = wheelsOf(VEHICLE[c.id].L, VEHICLE[c.id].W);
@@ -455,7 +474,8 @@ export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => 
   out.push({ kind: 'cars', tag: 'car', sight: true, afloat: false, shapes: carShapes, things: cars });
 
   // The moored boats and the berths taken: the period's variants (src/render/berthed.ts picks them by kind and seed).
-  const af = dart.afloat;
+  const af = input;
+  const ebbAt = input.ebbAt;
   const boatShapes = VARIANTS_1967.map((v) => {
     const g = v.make();
     const d = shapeToData(shapeOf(g, BOAT_SHAPE));

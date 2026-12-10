@@ -45,9 +45,9 @@ export class Pilot {
    * go over the ground: like a player who has learnt the wind, it heads a little into a crosswind (it reads the wind
    * the gull is in, which a player sees as drift).
    */
-  look(yaw: number, pitch: number): void {
+  look(yaw: number, pitch: number, crab = true): void {
     const g = this.g;
-    if (g.mode === Mode.Air && g.airSpeed > 3) {
+    if (crab && g.mode === Mode.Air && g.airSpeed > 3) {
       const w = g.wind;
       const cross = w.e * Math.cos(yaw) - w.n * Math.sin(yaw);
       yaw -= Math.asin(clamp(cross / g.airSpeed, -0.6, 0.6));
@@ -79,10 +79,13 @@ export class Pilot {
     this.look(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);
   }
 
-  /** Move the mouse towards a point in the world, for one step (from the gull's eye). */
-  lookAt(p: V3): void {
+  /**
+   * Move the mouse towards a point in the world, for one step (from the gull's eye). With `crab` false the view is put
+   * on the point itself, not headed into the wind: a player putting the landing assist's mark on a small spot.
+   */
+  lookAt(p: V3, crab = true): void {
     const eye = this.g.eye();
-    this.look(Math.atan2(p.e - eye.e, p.n - eye.n), Math.atan2(p.h - eye.h, Math.max(Math.hypot(p.e - eye.e, p.n - eye.n), 0.1)));
+    this.look(Math.atan2(p.e - eye.e, p.n - eye.n), Math.atan2(p.h - eye.h, Math.max(Math.hypot(p.e - eye.e, p.n - eye.n), 0.1)), crab);
   }
 
   /** Space until airborne. */
