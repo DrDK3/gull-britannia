@@ -66,7 +66,8 @@ import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
 import { QUAY_TAR_M } from './ground67/mask';
-import { WHARF_RAILS } from './ground67/areas';
+import { inRing, LAWNS } from './green/greenMask';
+import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
 import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
 
 /**
@@ -287,6 +288,7 @@ export class DartScene {
       this.maskDistance = readWaterMask(s, wm.image);
     }
     this.buildTerrain();
+    let basinWalls: QuayWall[] = [];
     if (input.quays?.length) {
       this.fixed.add(quayMesh(input.quays));
       // The Boatfloat's railings, ladders, arch and small boats (src/render/boatfloat.ts).
@@ -295,6 +297,7 @@ export class DartScene {
         // Its walls all round (where the quay rule left banks), drawn as the other quays are.
         const extra = missingBasinWalls(bfWalls, (e, n) => this.groundAt(e, n));
         if (extra.length) this.fixed.add(quayMesh(extra));
+        basinWalls = extra; // Gull Britannia: (the lead) the tree plan below keeps off the pavement behind them too
         this.boatfloat = new Boatfloat([...bfWalls, ...extra], input.quays, (e, n) => this.groundAt(e, n));
         this.fixed.add(this.boatfloat.fixed);
         this.floating.add(this.boatfloat.floating);
@@ -364,8 +367,9 @@ export class DartScene {
     if (pixels) {
       const roads = this.roadNet;
       // Gull Britannia: (the lead) the level ground behind a quay wall is paved (ground67's rule: tar to QUAY_TAR_M
-      // from the face): the tree plan invents no garden shrub on it.
-      const walls = (input.quays ?? []).map((q) => {
+      // from the face): the tree plan invents no garden shrub on it. The Boat Float's own walls count (the shrub of
+      // review T-7 stood 4 m behind its east wall, 20 m from the river's). A laid lawn is not paved (the mask's own rule).
+      const walls = [...(input.quays ?? []), ...basinWalls].map((q) => {
         let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
         for (const [e, n] of q.line) {
           e0 = Math.min(e0, e);
@@ -376,6 +380,8 @@ export class DartScene {
         return { q, e0: e0 - QUAY_TAR_M, e1: e1 + QUAY_TAR_M, n0: n0 - QUAY_TAR_M, n1: n1 + QUAY_TAR_M };
       });
       const onQuay = (e: number, n: number): boolean => {
+        // Only where the mask paves by rule (the two towns and Sandquay): a waterside garden elsewhere keeps its trees.
+        if (!AUTO_BOXES.some((b) => e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax)) return false;
         for (const w of walls) {
           if (e < w.e0 || e > w.e1 || n < w.n0 || n > w.n1) continue;
           const l = w.q.line;
@@ -383,7 +389,7 @@ export class DartScene {
             const [ae, an] = l[i]!, [be, bn] = l[i + 1]!;
             const de = be - ae, dn = bn - an;
             const t = Math.min(1, Math.max(0, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
-            if (Math.hypot(e - ae - de * t, n - an - dn * t) < QUAY_TAR_M) return this.groundAt(e, n) <= w.q.top + 1;
+            if (Math.hypot(e - ae - de * t, n - an - dn * t) < QUAY_TAR_M) return this.groundAt(e, n) <= w.q.top + 1 && !LAWNS.some((l) => inRing(l.ring, e, n));
           }
         }
         return false;
