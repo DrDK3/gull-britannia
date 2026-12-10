@@ -617,6 +617,10 @@ export class GullGame {
       return top > g && top < g + 1.2 ? top : g;
     };
     this.world = new World({ grids, waterLevel: this.waterLevel(), beyond: (e, n) => dart.groundAt(e, n), ground, bounds: PLAY_BOUNDS, posts });
+    // The townspeople keep their feet on what is drawn under them (owner, 10 Dec 2026: "People are walking in mid-air
+    // at times"): the baked town says what that is, where its grids are fine enough to say (half a metre).
+    const world = this.world;
+    dart.streetLife?.setDrawnFoot((e, n) => (world.cellSizeAt(e, n) <= 0.5 ? world.footAt(e, n) : undefined));
     // handoff: (solids) The parked cars and what lies afloat: from the bake, or read from the scene as drawn.
     const geo = data.geo;
     this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);

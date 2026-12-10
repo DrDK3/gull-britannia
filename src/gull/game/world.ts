@@ -800,6 +800,19 @@ export class World {
     if (i >= 0) this.solids.splice(i, 1);
   }
 
+  /**
+   * The size of the cells that know (e, n) (m): the finest grid that covers it, or Infinity beyond them all. Feet can
+   * be held to footAt within a hand's breadth only where this is half a metre or less.
+   */
+  cellSizeAt(e: number, n: number): number {
+    for (const g of this.grids) {
+      const i = Math.floor((e - g.e0) / g.cell);
+      const j = Math.floor((n - g.n0) / g.cell);
+      if (i >= 0 && j >= 0 && i < g.nx && j < g.ny) return g.cell;
+    }
+    return Infinity;
+  }
+
   /** Top of the scenery in the cell holding (e, n) (m ODN): the finest grid that covers it, else the terrain. */
   cellTop(e: number, n: number): number {
     for (const g of this.grids) {

@@ -35,6 +35,10 @@ const WALK = new Set(['f', 'w', 'x']);
 const PAVEMENT = new Set(['r', 'l', 't', 's', 'p']);
 /** Gull Britannia: how fast a walker crosses to where the pavement goes (m/s sideways). */
 const SIDESTEP_MPS = 1;
+/** Gull Britannia: (the lead) how fast a walker's feet rise or fall with the ground (m/s). */
+const CLIMB_MPS = 1.5;
+/** Gull Britannia: (the lead) feet this far above what is drawn under them are in the air (m). */
+export const FEET_UP_M = 0.25;
 /** The two towns, where most cars park and people walk (local metres, E). */
 export const TOWNS = [
   { name: 'Dartmouth', eMin: -720, eMax: -180, nMin: -40, nMax: 1000 },
@@ -141,6 +145,12 @@ interface Mover {
   halfBase?: number;
   /** Gull Britannia: a walker's place across the road now (m left of the segment's own direction), once drawn. */
   across?: number;
+  /** Gull Britannia: (the lead) how far out from the road's line they mean to be (walkers), and where that was worked out. */
+  want?: number;
+  wantS?: number;
+  wantKey?: number;
+  /** Gull Britannia: (the lead) a walker's height as last drawn (m ODN). */
+  y?: number;
 }
 
 export interface StreetLifeOptions {
@@ -277,6 +287,7 @@ export class StreetLife {
   private readonly propsGroup = new THREE.Group();
   private propsMaterial?: THREE.Material;
   private cleared: readonly ClearArea[] = [];
+  private drawnFoot?: (e: number, n: number) => number | undefined;
   /** Gull Britannia (agent parade2): the occasion turned out for now (its people drawn), and whether it has gone wrong. */
   private occasion?: string;
   private stirred = false;
@@ -964,7 +975,11 @@ export class StreetLife {
       if (this.cleared.length && inAreas(this.cleared, at.e, at.n)) return;
       const d2 = (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2;
       if (d2 > 450 * 450) return;
-      this.people.push(this.walkerLook[i]!, at.e, this.feet(at.e, at.n), -at.n, Math.atan2(at.de, at.dn), d2);
+      // Their height follows the ground at a walker's pace up or down, not in one frame (a kerb, a path's edge).
+      const yTo = this.walkerFeet(at.e, at.n);
+      const dy = yTo - (w.y ?? yTo);
+      w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
+      this.people.push(this.walkerLook[i]!, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
     });
     const home = 1 - day;
     for (const x of this.still) {
@@ -1000,8 +1015,7 @@ export class StreetLife {
     const p = along(seg, w.s);
     const sgn = w.side < 0 ? -1 : 1;
     // Left of travel is (-dn, de) with (de, dn) the way they go; `across` is kept in the segment's own frame.
-    const out = this.o.footwayAt?.(p.e, p.n, -p.dn * w.dir * sgn, p.de * w.dir * sgn) ?? Math.abs(w.side);
-    const want = w.dir * sgn * out;
+    const want = w.dir * sgn * this.outFor(w);
     const had = w.across ?? want;
     const step = SIDESTEP_MPS * dt;
     const across = had + Math.max(-step, Math.min(step, want - had));
@@ -1012,6 +1026,83 @@ export class StreetLife {
     const fn = p.dn * w.dir * w.v + p.de * drift;
     const fl = Math.hypot(fe, fn) || 1;
     return { e: p.e - p.dn * across, n: p.n + p.de * across, de: fe / fl, dn: fn / fl };
+  }
+
+  /**
+   * Gull Britannia: (the lead) how far out from their road's line a walker means to be: the footway where they are and
+   * for three metres ahead, whichever is nearest the line (so that they have stepped in by the time a pavement ends),
+   * each checked against the town as drawn. Worked out afresh every half metre walked.
+   */
+  private outFor(w: Mover): number {
+    const key = w.seg * 4 + (w.dir > 0 ? 1 : 0) + (w.side < 0 ? 2 : 0);
+    if (w.want !== undefined && w.wantKey === key && Math.abs(w.s - w.wantS!) < 0.5) return w.want;
+    const seg = this.segs[w.seg]!;
+    let out = Infinity;
+    for (const ahead of [0, 1.5, 3]) out = Math.min(out, this.outAt(w, seg, Math.max(0, Math.min(seg.len, w.s + w.dir * ahead))));
+    w.want = out;
+    w.wantS = w.s;
+    w.wantKey = key;
+    return out;
+  }
+
+  /**
+   * The footway at s along a walker's road, on their side: where the road network says it is (footwayAt), unless what
+   * is drawn under it lies lower (drawnFoot: a pavement the map has and the picture has not, a stair's head, another
+   * road's bank): then the first place nearer the road's line where their feet would be on something.
+   */
+  private outAt(w: Mover, seg: Seg, s: number): number {
+    const p = along(seg, s);
+    const sgn = w.side < 0 ? -1 : 1;
+    const le = -p.dn * w.dir * sgn;
+    const ln = p.de * w.dir * sgn;
+    const out = this.o.footwayAt?.(p.e, p.n, le, ln) ?? Math.abs(w.side);
+    const foot = this.drawnFoot;
+    if (!foot) return out;
+    for (const f of [1, 0.66, 0.33, 0]) {
+      const d = Math.max(Math.min(out, 0.3), out * f);
+      const e = p.e + le * d;
+      const n = p.n + ln * d;
+      const under = foot(e, n);
+      if (under === undefined || this.feet(e, n) - under <= FEET_UP_M) return d;
+    }
+    return out;
+  }
+
+  /**
+   * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") what is drawn under a
+   * point, as the collision bake took it (World.footAt), given once the town's collision is loaded; undefined where
+   * the bake is too coarse to say (outside the half-metre grids). Anyone standing more than a hand above it (a
+   * pavement the road network has and the picture has not) is stood on it, with their things; walkers keep to where
+   * their feet are on something (outAt). Benches are solid and stay as planned. A deck the bake leaves out (a
+   * pontoon's bridge) and anything a storey up are left alone. Returns how many were stood down.
+   */
+  setDrawnFoot(foot: (e: number, n: number) => number | undefined): number {
+    this.drawnFoot = foot;
+    let moved = 0;
+    for (const list of [this.still, this.crowdProps] as { e: number; n: number; y: number; floating?: boolean }[][]) {
+      for (const x of list) {
+        if (x.floating || this.o.deckAt?.(x.e, x.n) !== undefined || this.o.floatingAt?.(x.e, x.n) === true) continue;
+        const under = foot(x.e, x.n);
+        if (under === undefined) continue;
+        const gap = x.y - under;
+        if (gap <= FEET_UP_M / 2 || gap > 1.2) continue;
+        x.y -= gap;
+        moved++;
+      }
+    }
+    for (const w of this.walkers) w.want = undefined;
+    if (moved) this.buildProps();
+    return moved;
+  }
+
+  /**
+   * Gull Britannia: (the lead) a walker's feet at (e, n): as `feet`, unless what is drawn under them lies lower by more
+   * than a hand and less than a storey (the road network has a surface there that the picture has not): then that.
+   */
+  private walkerFeet(e: number, n: number): number {
+    const y = this.feet(e, n);
+    const under = this.drawnFoot?.(e, n);
+    return under !== undefined && y - under > FEET_UP_M && y - under < 1.5 ? under : y;
   }
 
   /** Where someone on foot stands at (e, n): a road's surface or an apron where there is one, else the ground as drawn. */
