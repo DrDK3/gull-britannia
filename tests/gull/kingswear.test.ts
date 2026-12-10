@@ -117,13 +117,13 @@ describe('Kingswear in 1967', () => {
     // house's storeys are counted from its street.
     for (const datum of [5.2, 7.1, 13.7]) {
       for (const storey of [2.4, 2.8, 3.1]) {
-        for (const ground of [datum - 2.5, datum - 0.4, datum + 0.3]) {
+        for (const ground of [datum - 5.3, datum - 2.5, datum - 0.4, datum + 0.3]) {
           const lines = { datum, storey, eaves: datum + 2.6 * storey };
           const y = boardFoot(lines, ground);
           if (y === undefined) continue;
           expect(y).toBeGreaterThanOrEqual(ground + 2.2);
           expect(y + 0.62).toBeLessThanOrEqual(lines.eaves - 0.1);
-          for (let k = 0; k < 4; k++) {
+          for (let k = -4; k < 4; k++) {
             const sill = datum + (k + SILL_F) * storey;
             const head = datum + (k + HEAD_F) * storey;
             expect(y + 0.62 <= sill || y >= head, `datum ${datum} storey ${storey} ground ${ground} row ${k}`).toBe(true);
@@ -135,6 +135,11 @@ describe('Kingswear in 1967', () => {
     const y = boardFoot({ datum: 5, storey: 2.8, eaves: 11 }, 5);
     expect(y).toBeGreaterThan(5 + HEAD_F * 2.8);
     expect(y! + 0.62).toBeLessThan(5 + (1 + SILL_F) * 2.8);
+    // The Steam Packet as the town draws it: storeys from Fore Street behind it (9.4 m), the pavement in front at 5.6 m.
+    // The board goes between the two rows of windows on that front, the upper of which is the datum's own.
+    const sp = boardFoot({ datum: 9.4, storey: 2.8, eaves: 12.3 }, 5.58);
+    expect(sp).toBeGreaterThan(9.4 - 2.8 + HEAD_F * 2.8);
+    expect(sp! + 0.62).toBeLessThan(9.4 + SILL_F * 2.8);
   });
 
   it('roofs the terraces without taking a building out or renumbering one', () => {

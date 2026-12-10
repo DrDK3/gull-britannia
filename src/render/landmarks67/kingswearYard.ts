@@ -312,9 +312,12 @@ const BOARD = { h: 0.62, clear: 2.2 } as const;
  * board `BOARD.h` high in the lowest blank band between two rows of windows (from one row's heads to the next row's
  * sills, src/render/fabric/facade.ts) that clears the highest ground along the wall by a door's height and lies under
  * the eaves. Undefined when the wall has no such band. A board at a fixed height lay across the Steam Packet's windows.
+ * Rows run below the datum as well as above it: a house on a slope counts its storeys from the street at its front
+ * and has floors under that on its downhill walls (the Steam Packet's datum is Fore Street behind it, 4 m above the
+ * pavement its board looks over).
  */
 export function boardFoot(lines: StoreyLines, groundMax: number): number | undefined {
-  for (let k = 0; k < 8; k++) {
+  for (let k = -4; k < 8; k++) {
     const lo = lines.datum + (k + HEAD_F) * lines.storey;
     const hi = Math.min(lines.datum + (k + 1 + SILL_F) * lines.storey, lines.eaves - 0.1);
     if (hi - lo < BOARD.h + 0.1) continue;
