@@ -824,8 +824,11 @@ export class DartScene {
 
       // Shops on the ground floor of the old towns' street fronts: the named ones, and about half the others in the
       // low streets by the water (E: which buildings; the trades are generic, src/render/fabric/facade.ts TRADES).
-      // Gull Britannia: (shopfronts) Kingswear's Fore Street climbs from the Square: its shops are not only the low ones.
-      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && (b.b < 7 || ce0 > 0) && hash01(num, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
+      // Gull Britannia: (the lead, 10 Dec) only the low streets by the water. Round "shopfronts" let Kingswear's hillside
+      // houses in as well and nine came out as shops (a greengrocer 23 m long, two booksellers) on the residential
+      // streets above the Yacht Club; Kingswear's few shops of 1967 stood in the Square, and no source at hand says
+      // which houses they were, so its fronts stay houses until one does (the Square's own fronts are landmarks).
+      const shopFront = !look && fit.main >= 0 && b.c !== 'garage' && (shop || (inShopStreets(ce0, cn0) && b.b < 7 && hash01(num, 41) < 0.5)) && !notAShop(b.n); // Gull Britannia: nor by street
       // Gull Britannia: (shopfronts) a landmark drawn with a shop floor of its own (the Butterwalk's) has goods in its
       // windows too, under its own fascia (no lettering); the Royal Castle's navy front is the hotel's bar (veiled).
       const lookShop = !!look && fit.main >= 0 && (style === WIN.shopfront || style === WIN.timberDark || style === WIN.timberLight);
