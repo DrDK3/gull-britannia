@@ -15,6 +15,9 @@
  */
 import { WindField, type WindSpec } from './flight/wind';
 
+// handoff: (movers) What moves and is solid (movers.ts imports only types from here, so there is no cycle at load).
+import { Movers, type Mover } from './movers';
+
 export interface V3 {
   e: number;
   n: number;
@@ -142,7 +145,7 @@ export type Solid = BoxSolid | CylSolid;
  * - `float`: afloat. Its foot and top are `d0` and `d1` above its waterline, which is the water's level, or `bed` (m
  *   ODN) where she lies on the mud at low water (the Boat Float's boats): h0 and h1 follow the tide (World.waterLevel).
  */
-export type ScenerySolid = Solid & { group?: string; float?: { d0: number; d1: number; bed: number }; off?: boolean };
+export type ScenerySolid = Solid & { group?: string; float?: { d0: number; d1: number; bed: number }; off?: boolean; mover?: Mover };
 
 /** handoff: (solids) A spatial hash of solids in square buckets: each is listed in every bucket its footprint reaches. */
 class SolidHash<T extends Solid> {
@@ -295,6 +298,11 @@ export interface Platform {
    * before the step's move): a boat under way follows the river round. Undefined while it has not turned.
    */
   turn?: { e: number; n: number; yaw: number };
+  /**
+   * handoff: (movers) The mover this is the platform of (src/gull/game/movers.ts): its solids are the mover's own, met
+   * through the scenery (World.movers), not in `World.solids`.
+   */
+  mover?: Mover;
 }
 
 export interface Contact {
@@ -344,6 +352,11 @@ export class World {
   /** handoff: m5. Things that move and can be stood on (Platform), and which platform each of their solids is in. */
   readonly platforms: Platform[] = [];
   private readonly rideOf = new Map<Solid, Platform>();
+  /**
+   * handoff: (movers) Everything that moves and is solid (src/gull/game/movers.ts): the road traffic, the river's
+   * vessels, the boats on swinging moorings. Met with the scenery (sceneryNear, sceneryAlong); each is a platform.
+   */
+  readonly movers = new Movers(this.platforms);
   /** Ground where no grid reaches (m ODN), e.g. SailSim's terrain function. */
   private readonly beyond: (e: number, n: number) => number;
   /** Where the play area ends (soft limit, handled by the gull). */
@@ -448,6 +461,7 @@ export class World {
   /** Leave these groups out (a file that draws a vessel itself, src/gull/game/mission.ts hiddenVessels); the rest in. */
   hideScenery(groups: readonly string[]): void {
     for (const s of this.scenery.all) s.off = s.group !== undefined && groups.includes(s.group);
+    this.movers.hide(groups); // handoff: (movers) a vessel under way a file draws itself
   }
 
   /** Every scenery solid (for tests and the tools). */
@@ -464,6 +478,8 @@ export class World {
     let k = 0;
     for (const s of out) if (!s.off) out[k++] = s;
     out.length = k;
+    // handoff: (movers) and the solids of whatever moves near it, where it is now.
+    if (this.movers.all.length) this.movers.near(e, n, reach, out);
     return out;
   }
 
@@ -473,6 +489,7 @@ export class World {
     let k = 0;
     for (const s of out) if (!s.off) out[k++] = s;
     out.length = k;
+    if (this.movers.all.length) this.movers.along(a, b, reach, out); // handoff: (movers)
     return out;
   }
 
@@ -725,7 +742,10 @@ export class World {
     let best: Platform | undefined;
     let top = -Infinity;
     for (const p of this.platforms) {
-      for (const s of p.solids) {
+      // handoff: (movers) A mover's platform: only one about and near, and its solids where it is now.
+      const mv = p.mover;
+      if (mv && (!mv.solid || Math.hypot(mv.pose.e - e, mv.pose.n - n) > mv.radius + reach)) continue;
+      for (const s of mv ? mv.solids() : p.solids) {
         if (Math.abs(s.h1 - h) > slack || s.h1 <= top) continue;
         const inside = insideSolid2d(s, e, n) || (reach > 0 && [[reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([de, dn]) => insideSolid2d(s, e + de!, n + dn!)));
         if (!inside) continue;
@@ -1097,7 +1117,7 @@ export class World {
     }
     // handoff: (solids) The scenery's solids that hide what is behind them (a car's body, a hull: `sight` set), each
     // tested once, on the line less its last half metre at each end (the eye and the target).
-    if (this.scenery.all.length && d > 1) {
+    if ((this.scenery.all.length || this.movers.all.length) && d > 1) {
       const a0 = lerp3(a, b, 0.5 / d);
       const b0 = lerp3(a, b, 1 - 0.5 / d);
       for (const s of this.sceneryAlong(a0, b0, 0.25, this.nearB)) if (s.sight && segmentMeetsSolid(s, a0, b0)) return false;
@@ -1115,9 +1135,15 @@ export class World {
     const d = dist(a, b);
     const steps = Math.max(1, Math.ceil(d / 0.2));
     // handoff: (solids) The scenery's solids the ray meets, found once for the whole ray (then which it meets first).
-    const scenery = this.scenery.all.length ? this.sceneryAlong(a, b, 0.25, this.nearB) : this.nearB;
+    const any = this.scenery.all.length > 0 || this.movers.all.length > 0;
+    // handoff: (movers) With `ahead`, a mover's solid is met where it will be by then: the ray is moved back by as far.
+    const back = (s: ScenerySolid): V3 | undefined => (ahead > 0 && s.mover && (s.mover.vel.e || s.mover.vel.n || s.mover.vel.h) ? scale(s.mover.vel, -ahead) : undefined);
+    const scenery = any ? this.sceneryAlong(a, b, 0.25 + (ahead > 0 ? 15 * ahead : 0), this.nearB) : this.nearB;
     let k = 0;
-    if (this.scenery.all.length) for (const s of scenery) if (segmentMeetsSolid(s, a, b)) scenery[k++] = s;
+    for (const s of scenery) {
+      const bk = back(s);
+      if (bk ? segmentMeetsSolid(s, add(a, bk), add(b, bk)) : segmentMeetsSolid(s, a, b)) scenery[k++] = s;
+    }
     scenery.length = k;
     let prev = a;
     for (let i = 1; i <= steps; i++) {
@@ -1138,15 +1164,19 @@ export class World {
       // Where the line meets one, found to a millimetre or so, and given at its top, as a look that meets a wall of the
       // grid is (a look along a deck meets the side of its next step up, or the bow; the landing assist stands the gull on it).
       for (const s of scenery) {
-        if (!segmentMeetsSolid(s, prev, p)) continue;
+        const bk = back(s);
+        const p0 = bk ? add(prev, bk) : prev;
+        const p1 = bk ? add(p, bk) : p;
+        if (!segmentMeetsSolid(s, p0, p1)) continue;
         let lo = 0;
         let hi = 1;
         for (let k = 0; k < 8; k++) {
           const mid = (lo + hi) / 2;
-          if (segmentMeetsSolid(s, prev, lerp3(prev, p, mid))) hi = mid;
+          if (segmentMeetsSolid(s, p0, lerp3(p0, p1, mid))) hi = mid;
           else lo = mid;
         }
-        const q = lerp3(prev, p, hi);
+        // handoff: (movers) On a mover, the spot of it that will be there, where that spot is now.
+        const q = lerp3(p0, p1, hi);
         return { point: { ...q, h: s.h1 }, normal: v3(0, 0, 1), water: false, solid: s };
       }
       const top = this.footAt(p.e, p.n);

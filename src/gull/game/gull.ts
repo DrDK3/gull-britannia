@@ -531,6 +531,7 @@ export class Gull {
         if (this.riding.turn) this.yaw += this.riding.turn.yaw;
       }
     }
+    const rode = this.mode === Mode.Ground ? this.riding : undefined; // handoff: (movers)
     switch (this.mode) {
       case Mode.Ground:
       case Mode.Water:
@@ -546,6 +547,8 @@ export class Gull {
         this.snapStep(dt, host, world);
         break;
     }
+    // handoff: (movers) Off a moving deck or a bus's roof into the air: the gull goes with the speed it had on it.
+    if (rode && this.mode !== Mode.Ground && this.mode !== Mode.Water) this.vel = add(this.vel, rode.vel);
     this.riding = this.mode === Mode.Ground && world.platforms.length ? world.platformUnder(this.pos, RADIUS) : undefined;
     this.flutterTimer = Math.max(0, this.flutterTimer - dt);
     if (this.mode !== Mode.Air) {

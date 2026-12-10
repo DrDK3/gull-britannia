@@ -10,7 +10,7 @@ import { ALERT_LEVEL_NAMES, AlertLadder, AlertLevel, HEAT, type AlertIncident, t
 import { AmbientFlock, type AmbientGull } from './ambient';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
-import { DROP_IMPACT, Gull, Mode, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
+import { DROP_IMPACT, Gull, Mode, RADIUS as GULL_R, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
 import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
@@ -697,10 +697,13 @@ export abstract class Mission implements GullHost, GuardHost {
     this.updateFloating();
     // handoff: flight. The air's gusts move on with the mission's clock (world.wind, flight/wind.ts).
     this.world.tick(dt);
+    // handoff: (movers) The traffic, the river's vessels and the moored boats move on (World.movers), braking for the gull.
+    if (this.world.movers.all.length) this.stepMovers(dt);
     // handoff: m5. What moves and can be stood on moves first, carrying what rests on it; then the gull, which rides.
     this.movePlatforms(dt);
     this.carryOnPlatforms();
     this.gull.step(dt, c, this.world, this);
+    if (this.world.movers.all.length) this.freeFromMovers();
     this.flock.update(dt);
     if (!this.running) {
       this.stepItems(dt);
@@ -752,6 +755,33 @@ export abstract class Mission implements GullHost, GuardHost {
       this.finishTimer -= dt;
       if (this.finishTimer <= 0) this.finish();
     }
+  }
+
+  /**
+   * handoff: (movers) Move on everything that moves of itself (src/gull/game/movers.ts), telling the drivers where the
+   * gull is and how; pass on what they say (a driver's horn).
+   */
+  protected stepMovers(dt: number): void {
+    const g = this.gull;
+    const mv = this.world.movers;
+    mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water } });
+    for (const ev of mv.events) if (ev.type === 'horn') this.sfx('car_horn', ev.at);
+  }
+
+  /**
+   * handoff: (movers) Nobody is pinned: a gull caught inside something that moves (a car that came on as it was pushed
+   * against a wall, a ferry's bow against a slip) is put up into the air above it, going its way.
+   */
+  protected freeFromMovers(): void {
+    const g = this.gull;
+    if (g.mode === Mode.Snap) return;
+    const c = this.world.movers.caught(g.pos, GULL_R);
+    if (!c) return;
+    const v = c.mover.vel;
+    g.perch = undefined;
+    g.pos = v3(g.pos.e, g.pos.n, Math.max(g.pos.h, c.top) + GULL_R + 0.25);
+    g.setMode(Mode.Air);
+    g.vel = v3(v.e, v.n, Math.max(1.5, v.h + 1.5));
   }
 
   /**
