@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Railway, TRAIN, pathPoint, type RailPath, type RailwayFeatures, type TrainState } from '../sim/env/railway';
 import { Kit, VMAT, place } from './vessels';
+import { Kit as BlockKit } from './landmarks';
 
 /**
  * The Dartmouth Steam Railway in the picture: track (ballast, sleepers, rails) on OpenStreetMap's lines at the
@@ -14,9 +15,56 @@ import { Kit, VMAT, place } from './vessels';
 const GAUGE = 1.435;
 const RAIL_TOP = 0.32; // rail top above the formation (ballast and sleeper)
 const PLATFORM_HEIGHT = 0.92; // above the rail top
-/** Train shed and canopy lengths along the platform from the buffer end (E). */
-const SHED = { from: 0, to: 46 };
-const CANOPY = { from: 46, to: 100 };
+/**
+ * Train shed and canopy lengths along the platform from the buffer end. Gull Britannia (kingswear): the shed is "about
+ * 100 feet (30 m)" (Wikipedia, Kingswear railway station: V); the canopy beyond it over the older part of the platform,
+ * short of the 1929 extension, to about 100 m from the buffers (E). docs/1967/kingswear.md §2.
+ */
+const SHED = { from: 0, to: 31 };
+const CANOPY = { from: 31, to: 100 };
+
+/**
+ * Gull Britannia (kingswear): the bridge over the mouth of Waterhead Creek (the "Waterhead Viaduct" of the c. 1960
+ * six-inch sheet; the GWR's double-track steel structure of 1928: Wikipedia, Kingswear railway station). Its ends on
+ * the shore at n 358 and n 396 (the sheet and today's ground), its middle on the line of today's two tracks (e 226.5 and
+ * 230), its deck at the yard's level (E: 3.95 m ODN formation, the ground either side). Track over it lies on the deck
+ * instead of sagging into the creek with the ground. docs/1967/kingswear.md §1.
+ */
+export const WATERHEAD_BRIDGE = { e: 228.3, n0: 358, n1: 396, width: 9.6, formation: 3.95 } as const;
+
+/** The ground under a track: the bridge's deck over Waterhead Creek, the ground everywhere else. */
+export function trackGround(ground: Ground): Ground {
+  const b = WATERHEAD_BRIDGE;
+  return (e, n) => (n > b.n0 && n < b.n1 && Math.abs(e - b.e) < b.width / 2 + 1 ? Math.max(ground(e, n), b.formation) : ground(e, n));
+}
+
+/** The bridge: stone abutments at each end, a pier in the channel, plate girders either side of each track (E: sizes). */
+function waterheadBridge(ground: Ground, group: THREE.Group): void {
+  const b = WATERHEAD_BRIDGE;
+  const kit = new BlockKit();
+  const deck = b.formation - 0.25;
+  const len = b.n1 - b.n0;
+  const mid = (b.n0 + b.n1) / 2;
+  // Abutments: masonry from the creek's bed to the deck, wider than the deck, with wing walls.
+  for (const [n, dir] of [[b.n0, 1], [b.n1, -1]] as const) {
+    const g = Math.min(ground(b.e, n + dir * 4), ground(b.e, n));
+    kit.box(b.e, g - 1, n + dir * 1.5, b.width + 2.4, deck - g + 1.15, 3, 0, 0x7a746a);
+    kit.box(b.e, deck + 0.15, n + dir * 1.5, b.width + 2.4, 0.25, 3.1, 0, 0x8e887c);
+  }
+  // A pier in the channel (E: one, of stone).
+  const gp = ground(b.e, mid);
+  kit.box(b.e, gp - 1, mid, b.width + 0.6, deck - gp + 0.4, 2.4, 0, 0x6f695f);
+  // Steel: the deck plate and, either side of each track, a plate girder standing 1.3 m above the rails (painted grey).
+  kit.box(b.e, deck - 0.55, mid, b.width, 0.55, len, 0, 0x3a3c3e);
+  for (const x of [-b.width / 2 + 0.25, -0.05, b.width / 2 - 0.25]) {
+    kit.box(b.e + x, deck - 0.9, mid, 0.3, 2.6, len, 0, 0x55595c);
+    kit.box(b.e + x, deck + 1.62, mid, 0.55, 0.08, len, 0, 0x45484b);
+    // Stiffeners down the girder's face.
+    for (let k = 1; k < len / 1.8; k++) kit.box(b.e + x, deck - 0.9, b.n0 + k * 1.8, 0.42, 2.6, 0.08, 0, 0x4a4d50);
+  }
+  const m = kit.mesh('waterhead-bridge');
+  group.add(m);
+}
 
 type Ground = (e: number, n: number) => number;
 
@@ -62,8 +110,10 @@ export class TrackProfile {
 const MAT = {
   ballast: new THREE.MeshStandardMaterial({ color: 0x7c766c, roughness: 1 }),
   sleeper: new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.95 }),
-  rail: new THREE.MeshStandardMaterial({ color: 0x8c8f93, roughness: 0.35, metalness: 0.85 }),
-  platform: new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.95 }),
+  // Gull Britannia (kingswear): rails browned by rust on their sides, a little bright on top (they read white before),
+  // and a tarred platform of 1967 rather than pale paving.
+  rail: new THREE.MeshStandardMaterial({ color: 0x7a6a5d, roughness: 0.5, metalness: 0.45 }),
+  platform: new THREE.MeshStandardMaterial({ color: 0x6e6961, roughness: 0.95 }),
   coping: new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.8 }),
   portal: new THREE.MeshStandardMaterial({ color: 0x6f6a62, roughness: 1 }),
   dark: new THREE.MeshBasicMaterial({ color: 0x050505 }),
@@ -315,6 +365,9 @@ export class RailwayView {
     const sleepers: THREE.Matrix4[] = [];
     const st = this.railway.station;
     const sleepersAt = detail === 'low' && st ? (e: number, n: number) => Math.hypot(e - st.e, n - st.n) < 300 : undefined;
+    // Gull Britannia (kingswear): the track over Waterhead Creek lies on its bridge's deck.
+    waterheadBridge(ground, this.group);
+    ground = trackGround(ground);
     // Every line, as track; the main path and loop keep their profiles for the trains.
     const r = this.railway;
     if (r.main) {

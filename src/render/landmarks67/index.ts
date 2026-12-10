@@ -5,6 +5,7 @@ import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
+import { innBoard } from './kingswearYard';
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 
 /**
@@ -37,6 +38,12 @@ export interface Landmarks67 {
   /** Counts for tests and the report. */
   stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[] };
 }
+
+/** Kingswear's inns: a point inside the footprint, the bearing its board faces, its name. */
+export const INNS: readonly [number, number, number, string][] = [
+  [76.1, 56.2, 0, 'SHIP INN'],
+  [41.0, 50.5, 315, 'STEAM PACKET INN'],
+];
 
 /** A board on two posts standing on the ground at (e, n), its face looking along `faceDeg`. */
 const boards: { text: string; e: number; n: number; h: number }[] = [];
@@ -88,6 +95,9 @@ function slipHead(route: [number, number][], atStart: boolean, ground: (e: numbe
 
 export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   const kit = new Kit();
+  // Gull Britannia (kingswear): thin things (signals, lamps, seats) go to a second kit drawn as `landmark-fine`, which
+  // the collision bake leaves out by name; their posts are listed for the plan of posts (./kingswearYard.ts POSTS).
+  kit.fine = new Kit();
   const signs: Placed[] = [];
   const group = new THREE.Group();
   group.name = 'landmarks67';
@@ -124,6 +134,13 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
+  }
+  // Gull Britannia (kingswear): Kingswear's two inns by their names on plain boards (no brewery's mark): the Ship Inn on
+  // Higher Street by the church and the Steam Packet Inn at the foot of Fore Street (A: which footprints, from today's
+  // addresses; both traded under these names long before 1967, docs/1967/kingswear.md §3).
+  for (const [e, n, face, text] of INNS) {
+    const b = input.buildings.find((x) => insideOrNear(x.r, e, n, 0));
+    if (b && innBoard(kit, signs, ccw(b.r), b.b, face, text)) modelled.push(text.toLowerCase());
   }
 
   // ---- Lettering on buildings drawn elsewhere.
@@ -256,13 +273,16 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
 
   const mesh = kit.mesh('landmarks67');
   group.add(mesh);
+  if (kit.fine.pos.length) group.add(kit.fine.mesh('landmark-fine'));
   const lettering = buildSigns(signs);
   group.add(lettering);
   let triangles = mesh.geometry.getAttribute('position').count / 3 + lettering.geometry.getAttribute('position').count / 3;
+  const fineMesh = group.children.find((o) => o.name === 'landmark-fine');
   group.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.isMesh && m !== mesh && m !== lettering) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
+    if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
+  triangles += kit.fine.pos.length / 9;
   const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0) };
   group.userData.stats = stats;
   return { group, stats };

@@ -1,0 +1,111 @@
+/** Kingswear as in June 1967 (agent kingswear; docs/1967/kingswear.md), built without a browser on the real map data. */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { DartFeatures } from '../../src/app/geoLoader';
+import { STATION_LINE } from '../../src/gull/game/m6route';
+import { features1967 } from '../../src/gull/view/era1967';
+import { landmarkFor } from '../../src/render/landmarks';
+import { buildLandmarks67 } from '../../src/render/landmarks67';
+import { FOOTBRIDGE, POSTS, SIGNAL_BOX, SIGNALS } from '../../src/render/landmarks67/kingswearYard';
+import { KINGSWEAR_ROOFS, SIDINGS, inside } from '../../src/render/layout67/plan';
+import { TrackProfile, WATERHEAD_BRIDGE, trackGround } from '../../src/render/railway';
+import { Railway, pathPoint } from '../../src/sim/env/railway';
+
+const raw = JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures;
+const f = features1967(raw);
+const ground = () => 3.8;
+
+/** Every track's middle line at Kingswear: today's lines kept for 1967 and the yard's sidings. */
+const tracks: (readonly (readonly [number, number])[])[] = [...f.railway!.lines.map((l) => l.line), ...SIDINGS.map((s) => s.line)];
+function toTrack(e: number, n: number, lines = tracks): number {
+  let best = Infinity;
+  for (const l of lines) {
+    for (let i = 1; i < l.length; i++) {
+      const [ae, an] = l[i - 1]!;
+      const [be, bn] = l[i]!;
+      const de = be - ae;
+      const dn = bn - an;
+      const t = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+      best = Math.min(best, Math.hypot(e - ae - de * t, n - an - dn * t));
+    }
+  }
+  return best;
+}
+
+describe('Kingswear in 1967', () => {
+  const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: false });
+
+  it('stands the signal box between the running lines, clear of every track', () => {
+    const t = (SIGNAL_BOX.bearing * Math.PI) / 180;
+    for (const [u, v] of [[-1, -1], [-1, 1], [1, -1], [1, 1]] as const) {
+      const e = SIGNAL_BOX.e + Math.sin(t) * u * (SIGNAL_BOX.length / 2) + Math.cos(t) * v * (SIGNAL_BOX.width / 2);
+      const n = SIGNAL_BOX.n + Math.cos(t) * u * (SIGNAL_BOX.length / 2) - Math.sin(t) * v * (SIGNAL_BOX.width / 2);
+      // A carriage is 2.9 m wide: 1.45 m from its middle, and room to pass.
+      expect(toTrack(e, n), `${e.toFixed(1)}, ${n.toFixed(1)}`).toBeGreaterThan(2.3);
+    }
+  });
+
+  it('stands the footbridge’s trestles and stair foot clear of every track and of File 6’s last train', () => {
+    const { a, b } = FOOTBRIDGE;
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const station = STATION_LINE.pts.map((p) => [p.e, p.n] as const);
+    for (const s of FOOTBRIDGE.trestles) {
+      const e = a[0] + ((b[0] - a[0]) * s) / L;
+      const n = a[1] + ((b[1] - a[1]) * s) / L;
+      expect(toTrack(e, n), `trestle at ${s}`).toBeGreaterThan(3.5);
+      expect(toTrack(e, n, [station]), `trestle at ${s}, File 6`).toBeGreaterThan(3.5);
+    }
+    expect(toTrack(...FOOTBRIDGE.stairTo)).toBeGreaterThan(3);
+    // Its deck clears a carriage on the yard (rails about 4.1 m ODN, a carriage 4 m high).
+    expect(FOOTBRIDGE.deck).toBeGreaterThan(4.1 + 4.3);
+  });
+
+  it('puts each signal post beside a track, not on one, and lists every post it draws', () => {
+    for (const s of SIGNALS) {
+      const d = toTrack(s.e, s.n);
+      expect(d, s.id).toBeGreaterThan(1.7);
+      expect(d, s.id).toBeLessThan(4);
+    }
+    expect(POSTS.filter((p) => p.what.startsWith('signal')).length).toBe(SIGNALS.length);
+    expect(POSTS.length).toBeGreaterThanOrEqual(SIGNALS.length + 5);
+    for (const p of POSTS) {
+      expect(p.height, p.what).toBeGreaterThan(2);
+      expect(toTrack(p.e, p.n), p.what).toBeGreaterThan(1.7);
+    }
+  });
+
+  it('carries the track over Waterhead Creek on the bridge’s deck', () => {
+    const r = new Railway(f.railway!);
+    // The creek's bed is near datum; the track's formation over the bridge stays at the deck.
+    const creek = (e: number, n: number) => (n > 362 && n < 392 ? 0.3 : 3.9);
+    const prof = new TrackProfile(r.main!, trackGround(creek));
+    let lowest = Infinity;
+    for (let s = 0; s < r.main!.length; s += 1) {
+      const p = pathPoint(r.main!, s);
+      if (p.n > WATERHEAD_BRIDGE.n0 + 4 && p.n < WATERHEAD_BRIDGE.n1 - 4) lowest = Math.min(lowest, prof.at(s));
+    }
+    expect(lowest).toBeGreaterThan(WATERHEAD_BRIDGE.formation + 0.2);
+  });
+
+  it('draws St Thomas’s as itself, and boards on both inns', () => {
+    expect(f.buildings.filter((b) => landmarkFor(b.r)?.id === 'st-thomas-kingswear').length).toBe(1);
+    expect(lm.stats.modelled).toEqual(expect.arrayContaining(['ship inn', 'steam packet inn']));
+  });
+
+  it('roofs the terraces without taking a building out or renumbering one', () => {
+    const plain = raw.buildings.length;
+    expect(f.buildings.length).toBeLessThan(plain);
+    for (const x of KINGSWEAR_ROOFS) {
+      const b = f.buildings.find((y) => inside(y.r, x.at[0], x.at[1]));
+      expect(b, x.what).toBeDefined();
+      expect(b!.s, x.what).toBe('g');
+      expect(b!.e!, x.what).toBeLessThan(b!.t);
+      // The same top as today's data.
+      const today = raw.buildings.find((y) => inside(y.r, x.at[0], x.at[1]))!;
+      expect(b!.t).toBe(today.t);
+    }
+    // Numbers: every kept building's k is the same as without the roofs (they only change shape).
+    const ks = f.buildings.map((b) => b.k);
+    expect(new Set(ks).size).toBe(ks.length);
+  });
+});

@@ -435,3 +435,46 @@ export function lineLength(line: readonly Pt[]): number {
   for (let i = 1; i < line.length; i++) s += Math.hypot(line[i]![0] - line[i - 1]![0], line[i]![1] - line[i - 1]![1]);
   return s;
 }
+
+// ------------------------------------------------------------------ Kingswear's terraces (agent kingswear)
+
+/**
+ * Kingswear's Victorian terraces that today's data gives flat tops (no roof tagged): they stood under pitched slate
+ * roofs (no flat-roofed terrace is known in the village in 1967). Each keeps its top; its eaves come down by `rise`
+ * and the ridge runs on the footprint's long axis (docs/1967/kingswear.md §3). A point inside each footprint (e, n).
+ * Confidence medium (A).
+ */
+export const KINGSWEAR_ROOFS: readonly { at: Pt; rise: number; what: string }[] = [
+  { at: [158, 129], rise: 3.0, what: 'the terrace above the station on Fore Street' },
+  { at: [91, 84], rise: 3.0, what: 'the block on Fore Street by the station' },
+  { at: [268, 183], rise: 3.0, what: 'the terrace on Lower Contour Road at Brixham Road' },
+  { at: [273, 217], rise: 3.0, what: 'the terrace below Lower Contour Road over the yard' },
+  { at: [346, 210], rise: 3.0, what: 'the block on Lower Contour Road' },
+  { at: [405, 263], rise: 3.0, what: 'the terrace on Lower Contour Road, east' },
+];
+
+/** The bearing (deg, in [0, 180)) of a ring's long axis (principal axis of its vertices). */
+export function axisDeg(ring: readonly Pt[]): number {
+  const n = ring.length;
+  const ce = ring.reduce((a, p) => a + p[0], 0) / n;
+  const cn = ring.reduce((a, p) => a + p[1], 0) / n;
+  let see = 0;
+  let snn = 0;
+  let sen = 0;
+  for (const [e, nn] of ring) {
+    see += (e - ce) ** 2;
+    snn += (nn - cn) ** 2;
+    sen += (e - ce) * (nn - cn);
+  }
+  // The principal axis's angle from east, as a compass bearing.
+  const th = 0.5 * Math.atan2(2 * sen, see - snn);
+  return (((90 - (th * 180) / Math.PI) % 180) + 180) % 180;
+}
+
+/** A Kingswear terrace's roof as of 1967 (KINGSWEAR_ROOFS): pitched where the data has it flat; else nothing. */
+export function roof1967(b: { r: readonly Pt[]; s?: string; b: number; t: number }): { s: 'g'; e: number; d: number } | undefined {
+  if (b.s !== 'f') return undefined;
+  const fix = KINGSWEAR_ROOFS.find((x) => inside(b.r, x.at[0], x.at[1]));
+  if (!fix || b.t - fix.rise <= b.b + 3) return undefined;
+  return { s: 'g', e: b.t - fix.rise, d: axisDeg(b.r) };
+}

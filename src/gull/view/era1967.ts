@@ -23,7 +23,7 @@
 import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
-import { BUILDINGS_1967, clearedAt, modernByName } from '../../render/layout67/plan';
+import { BUILDINGS_1967, clearedAt, modernByName, roof1967 } from '../../render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
 
@@ -137,7 +137,8 @@ export function features1967(f: DartFeatures): DartFeatures {
   for (const b of f.buildings) {
     if (modernBuilding(b, true)) continue;
     const k = numbered++;
-    if (!modernBuilding(b)) kept.push({ ...b, k });
+    // Gull Britannia (kingswear): Kingswear's terraces under pitched slate, where today's data has them flat.
+    if (!modernBuilding(b)) kept.push({ ...b, ...roof1967(b), k });
   }
   const moorings = f.moorings.filter((m, i) => {
     const keep = m.k === 'motor' ? MOORINGS_KEPT * 0.4 : MOORINGS_KEPT;

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="760" viewBox="0 0 600 760" font-family="sans-serif" font-size="11">
+<rect width="100%" height="100%" fill="#f6f3ea"/>
+<line x1="20.0" y1="0" x2="20.0" y2="760" stroke="#d8d2c2"/><text x="22" y="12" fill="#8a8270">e 0</text>
+<line x1="120.0" y1="0" x2="120.0" y2="760" stroke="#d8d2c2"/><text x="122" y="12" fill="#8a8270">e 50</text>
+<line x1="220.0" y1="0" x2="220.0" y2="760" stroke="#d8d2c2"/><text x="222" y="12" fill="#8a8270">e 100</text>
+<line x1="320.0" y1="0" x2="320.0" y2="760" stroke="#d8d2c2"/><text x="322" y="12" fill="#8a8270">e 150</text>
+<line x1="420.0" y1="0" x2="420.0" y2="760" stroke="#d8d2c2"/><text x="422" y="12" fill="#8a8270">e 200</text>
+<line x1="520.0" y1="0" x2="520.0" y2="760" stroke="#d8d2c2"/><text x="522" y="12" fill="#8a8270">e 250</text>
+<line x1="0" y1="740.0" x2="600" y2="740.0" stroke="#d8d2c2"/><text x="2" y="738" fill="#8a8270">n 50</text>
+<line x1="0" y1="640.0" x2="600" y2="640.0" stroke="#d8d2c2"/><text x="2" y="638" fill="#8a8270">n 100</text>
+<line x1="0" y1="540.0" x2="600" y2="540.0" stroke="#d8d2c2"/><text x="2" y="538" fill="#8a8270">n 150</text>
+<line x1="0" y1="440.0" x2="600" y2="440.0" stroke="#d8d2c2"/><text x="2" y="438" fill="#8a8270">n 200</text>
+<line x1="0" y1="340.0" x2="600" y2="340.0" stroke="#d8d2c2"/><text x="2" y="338" fill="#8a8270">n 250</text>
+<line x1="0" y1="240.0" x2="600" y2="240.0" stroke="#d8d2c2"/><text x="2" y="238" fill="#8a8270">n 300</text>
+<line x1="0" y1="140.0" x2="600" y2="140.0" stroke="#d8d2c2"/><text x="2" y="138" fill="#8a8270">n 350</text>
+<line x1="0" y1="40.0" x2="600" y2="40.0" stroke="#d8d2c2"/><text x="2" y="38" fill="#8a8270">n 400</text>
+<polygon points="62.2,699.4 64.4,703.0 66.4,706.8 103.0,683.2 118.8,672.8 122.0,677.8 234.2,599.8 272.0,573.6 286.8,563.4 300.8,552.2 315.2,540.6 324.6,531.8 337.0,520.4 347.8,509.4 358.8,497.8 368.6,486.4 375.6,478.0 385.6,464.8 395.4,451.8 405.8,437.4 414.0,422.8 423.0,406.4 433.4,386.2 443.8,363.8 433.6,359.0 423.8,380.8 414.2,400.4 404.0,418.4 394.4,433.4 383.8,449.2 369.6,467.2 355.6,484.4 342.6,498.4 330.2,511.0 316.4,524.0 304.4,535.0 294.6,543.0 284.4,550.8 271.4,560.2 226.8,589.6 113.6,665.2" fill="#c9c2b0" stroke="#8d8676"/>
+<polygon points="103.0,683.2 66.4,706.8 74.0,718.6 88.4,709.4 106.4,698.0 104.2,694.4 108.4,691.8" fill="#a0806a"/>
+<polyline points="479.6,134.4 477.4,177.2 473.6,209.0 469.4,233.6 464.4,260.4 456.0,289.0 443.8,326.4 433.4,352.6 429.6,362.6 415.6,391.8 398.0,422.2 374.2,457.4 355.8,479.2 335.8,500.8 304.6,530.8 280.4,549.6 239.6,577.2 157.6,631.2 61.8,695.4" fill="none" stroke="#1d1d1d" stroke-width="3"/>
+<text x="419.6" y="388.8" fill="#222" font-weight="bold">1</text>
+<polyline points="479.6,134.4 482.6,175.6 484.4,208.0 483.8,234.2 480.8,258.2 474.6,287.2 464.8,321.2 450.8,356.6 432.8,395.2 416.0,426.2 394.4,459.0 366.8,494.6 340.2,522.0 323.2,537.8 292.0,563.0 267.2,580.4 235.0,602.6 179.0,641.6 129.4,676.0" fill="none" stroke="#1d1d1d" stroke-width="3"/>
+<text x="420" y="423.2" fill="#222" font-weight="bold">2</text>
+<polyline points="44.2,699.6 227.4,577.2 257.2,557.6 279.4,542.0 299.2,526.0 316.4,510.8 330.8,496.2 343.4,482.6 366.4,454.8 387.4,424.0 399.4,404.2 411.6,381.4 422.8,360.8 433.6,334.0 441.4,311.2 449.2,284.0 457.4,254.6 461.6,234.0 466.0,209.8 470.4,177.2 473.0,116.4" fill="none" stroke="#444" stroke-width="2"/>
+<text x="403.4" y="401.2" fill="#222" font-weight="bold">3</text>
+<polyline points="157.6,631.2 227.4,577.2" fill="none" stroke="#444" stroke-width="2"/>
+<text x="231.4" y="574.2" fill="#222" font-weight="bold">4</text>
+<polyline points="184.0,597.2 251.4,553.6 269.0,541.0 285.4,528.0 321.6,496.4 344.8,470.6 379.6,426.6 411.6,381.4" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="325.6" y="493.4" fill="#222" font-weight="bold">5</text>
+<polyline points="418.6,466.6 387.0,494.4 356.8,518.4 332.8,536.2 292.0,563.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="360.8" y="515.4" fill="#222" font-weight="bold">6</text>
+<polyline points="256.0,520.0 320.0,460.0 372.0,392.0 400.0,336.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="376" y="389" fill="#222" font-weight="bold">7</text>
+<polyline points="416.0,426.0 470.0,366.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="474" y="363" fill="#222" font-weight="bold">8</text>
+<polyline points="460.0,332.0 500.0,288.0 532.0,248.0 548.0,224.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="536" y="245" fill="#222" font-weight="bold">9</text>
+<polyline points="484.0,306.0 528.0,272.0 568.0,236.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="532" y="269" fill="#222" font-weight="bold">10</text>
+<polyline points="508.0,282.0 552.0,268.0 596.0,228.0" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="556" y="265" fill="#222" font-weight="bold">11</text>
+<polyline points="479.6,26.8 479.6,59.4 479.6,70.8 479.8,117.6 479.6,134.4" fill="none" stroke="#1d1d1d" stroke-width="3"/>
+<text x="483.6" y="67.8" fill="#222" font-weight="bold">12</text>
+<polyline points="472.6,71.2 473.0,116.4" fill="none" stroke="#444" stroke-width="2"/>
+<text x="477" y="113.4" fill="#222" font-weight="bold">13</text>
+<polyline points="479.6,59.4 476.0,27.6" fill="none" stroke="#6a4a36" stroke-width="2"/>
+<text x="480" y="24.6" fill="#222" font-weight="bold">14</text>
+<circle cx="484.0" cy="352.0" r="19.8" fill="none" stroke="#333" stroke-width="2"/>
+<rect x="450" y="319" width="7.2" height="14" fill="#8e4a38" transform="rotate(22 453.6 326.0)"/><text x="461.6" y="326.0" fill="#8e4a38">signal box</text>
+<circle cx="488.0" cy="172.0" r="3" fill="#a8231c"/><text x="493" y="176" fill="#a8231c">home</text>
+<circle cx="422.6" cy="369.0" r="3" fill="#a8231c"/><text x="427.6" y="373" fill="#a8231c">p1-starter</text>
+<circle cx="446.8" cy="351.0" r="3" fill="#a8231c"/><text x="451.8" y="355" fill="#a8231c">p2-starter</text>
+<line x1="433.0" y1="478.0" x2="362.0" y2="376.0" stroke="#3f4a44" stroke-width="5" stroke-opacity="0.6"/><text x="439" y="478.0" fill="#3f4a44">footbridge</text>
+<rect x="467" y="48.0" width="19.2" height="76" fill="none" stroke="#55595c" stroke-width="2"/><text x="490.6" y="86.0" fill="#55595c">Waterhead bridge</text>
+<text x="80.0" y="720.0" fill="#5a3a2a">station</text>
+</svg>
