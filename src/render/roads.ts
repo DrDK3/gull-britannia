@@ -334,6 +334,79 @@ export class RoadNetwork {
     return false;
   }
 
+  private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
+
+  /**
+   * Gull Britannia (roads): where each side's pavement is drawn along profile `pi` ([right of travel, left]; 1 at a
+   * sample): only where it is kerbed and clear of another road's carriageway (both its inner and its outer half).
+   */
+  private pavedSides(pi: number): [Uint8Array, Uint8Array] {
+    const had = this.pavedCache.get(pi);
+    if (had) return had;
+    const p = this.profiles[pi]!;
+    const sides = [-1, 1].map((side) =>
+      Uint8Array.from(p.kerb, (kb, k) => {
+        if (!kb) return 0;
+        // A strip of pavement between two roads less than a metre and a bit apart (an island of today's lane
+        // layout) goes too: the ground's tar shows there instead.
+        for (const f of [0.35, 0.85, 1 + 1.2 / p.pave]) {
+          const off = side * (p.w + p.pave * f);
+          if (this.onOtherCarriageway(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off, pi)) return 0;
+        }
+        return 1;
+      }),
+    ) as [Uint8Array, Uint8Array];
+    this.pavedCache.set(pi, sides);
+    return sides;
+  }
+
+  /**
+   * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") where someone on foot
+   * goes along the road whose line passes through (e, n), on the side towards (le, ln) (a unit vector square to the
+   * road): metres out from the line. The middle of that side's pavement where one is drawn; where none is (the mouth
+   * of a junction, a lane without one, a strip another road or a parking apron takes), the carriageway's edge; on a
+   * footpath, near its middle. Walkers were kept a fixed distance from the line, by today's widths: in the narrower
+   * streets of 1967 and wherever a pavement is not drawn that was out over whatever lies beside the road. Undefined
+   * where no road's line passes within a metre.
+   */
+  footway(e: number, n: number, le: number, ln: number): number | undefined {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let at: [number, number] | undefined;
+    let bestLat = 1;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          const k = list[q + 1]!;
+          const ve = e - p.e[k]!;
+          const vn = n - p.n[k]!;
+          if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) > p.ds * 0.6) continue;
+          const lat = Math.abs(-ve * p.dn[k]! + vn * p.de[k]!);
+          if (lat >= bestLat) continue;
+          bestLat = lat;
+          at = [list[q]!, k];
+        }
+      }
+    }
+    if (!at) return undefined;
+    const [pi, k] = at;
+    const p = this.profiles[pi]!;
+    if (p.c === 'f' || p.c === 'w') return Math.max(0, Math.min(0.3, p.w - 0.25));
+    const side = -le * p.dn[k]! + ln * p.de[k]! >= 0 ? 1 : -1;
+    const edge = Math.max(0.3, p.w - 0.45);
+    if (p.pave <= 0) return edge;
+    const ok = this.pavedSides(pi)[side < 0 ? 0 : 1];
+    const N = ok.length;
+    // A pavement is drawn between two samples that both have one: not at a lone sample, nor under an apron's bays.
+    const drawn = ok[k] === 1 && (ok[Math.max(0, k - 1)] === 1 || ok[Math.min(N - 1, k + 1)] === 1);
+    const aproned = apronOn(p, k, Math.min(N - 1, k + 1), side) || apronOn(p, Math.max(0, k - 1), k, side);
+    return drawn && !aproned ? p.w + Math.min(p.pave / 2, Math.max(0.3, p.pave - 0.4)) : edge;
+  }
+
   /**
    * The road's surface (m ODN) at (e, n): the carriageway, or a pavement's top; undefined off the roads. Cars and
    * walkers stand on it.
@@ -592,18 +665,7 @@ export class RoadNetwork {
       const path = p.c === 'f' || p.c === 'w';
       // Gull Britannia (roads): each side's pavement only where it is kerbed and clear of another road's carriageway
       // (both its inner and its outer half).
-      const paved = [-1, 1].map((side) =>
-        Uint8Array.from(p.kerb, (kb, k) => {
-          if (!kb) return 0;
-          // A strip of pavement between two roads less than a metre and a bit apart (an island of today's lane
-          // layout) goes too: the ground's tar shows there instead.
-          for (const f of [0.35, 0.85, 1 + 1.2 / p.pave]) {
-            const off = side * (p.w + p.pave * f);
-            if (this.onOtherCarriageway(p.e[k]! - p.dn[k]! * off, p.n[k]! + p.de[k]! * off, pi)) return 0;
-          }
-          return 1;
-        }),
-      );
+      const paved = this.pavedSides(pi);
       const town = inTown(p.e[0]!, p.n[0]!);
       const h = (k: number) => p.h[k]!;
       const up = (k: number) => p.h[k]! + S.kerb;

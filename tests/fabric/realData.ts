@@ -13,6 +13,10 @@ import { layEmbankmentAprons } from '../../src/render/period/street';
 import { RoadNetwork } from '../../src/render/roads';
 import type { RoadsData } from '../../src/render/population';
 import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
+import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
+import { fixedDeckAt } from '../../src/render/dart';
+import { notABuilding } from '../../src/render/landmarks';
+import { MOORED_SHIPS } from '../../src/render/period/street';
 import { withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
@@ -89,5 +93,27 @@ export function dressingInput(t: RealTown) {
     roads: t.roads.roads,
     stand: (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.apronAt(e, n) ?? -Infinity, t.net.surfaceAt(e, n) ?? -Infinity),
     apron: (e: number, n: number) => t.net.apronAt(e, n) !== undefined,
+  };
+}
+
+/**
+ * What the scene gives the street's people for their feet (src/render/dart.ts, where StreetLife is built): the ground
+ * as drawn (the grid's points drawn up to the walls), the footway beside each road as drawn, the quay walls' faces and
+ * the fixed jetties' decks. Spread into a test's StreetLife options, so that it plans what the game plans.
+ */
+export function feetInput(t: RealTown) {
+  const spec = t.town.spec;
+  const z = (i: number, j: number) => {
+    const ii = Math.max(0, Math.min(i, spec.nx - 1));
+    const jj = Math.max(0, Math.min(j, spec.ny - 1));
+    return rdycForeshore(spec.e0 + (ii + 0.5) * spec.cell, spec.n0 + (jj + 0.5) * spec.cell, t.town.values[jj * spec.nx + ii]!);
+  };
+  const walls = t.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r);
+  const drawn = drawnGround(spec, z, snapToWalls(spec, t.town.values, walls, t.quays));
+  return {
+    feetAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? drawn(e, n) ?? t.groundAt(e, n),
+    footwayAt: (e: number, n: number, le: number, ln: number) => t.net.footway(e, n, le, ln),
+    quays: t.quays,
+    deckAt: fixedDeckAt(t.features),
   };
 }
