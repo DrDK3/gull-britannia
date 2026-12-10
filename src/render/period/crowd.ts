@@ -146,6 +146,76 @@ export interface CrowdPlan {
   scenes: Record<string, number>;
 }
 
+/** A quay wall's coping is this wide from its face (m; src/render/quays.ts COPING_W): people stand behind it. */
+export const QUAY_COPING_M = 0.9;
+/** How far behind a quay's face a person's feet are kept (m): clear of the coping. A bench's middle, a little more. */
+export const QUAY_ROOM_M = QUAY_COPING_M + 0.25;
+export const QUAY_BENCH_ROOM_M = QUAY_COPING_M + 0.5;
+
+/**
+ * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") nobody stands outside a
+ * quay's wall, or in its coping. The plan finds the river's edge from the grid's heights, whose made ground runs a
+ * metre or two past the wall's face (the wall is drawn at its line, src/sim/env/quays.ts, land on the left going
+ * along it): at Bayard's Cove and by the Lower Ferry thirteen people and a bench stood beyond the coping, over the
+ * river. Each group with anyone nearer a face than `room` (or past it, up to `reach` m) is moved back as one, square
+ * to that wall, by as much as its outermost needs: its people, the things they hold and their bench. A group with
+ * anyone afloat or on a jetty's deck (`onDeck`) is left where it is. No draw from any stream. Returns the groups moved.
+ */
+export function keepBehindQuays(
+  plan: { people: { e: number; n: number; group: number; floating?: boolean }[]; props: { e: number; n: number; group: number }[]; benches: { e: number; n: number; group: number }[] },
+  quays: readonly { line: readonly (readonly [number, number])[] }[],
+  onDeck: (e: number, n: number) => boolean = () => false,
+  reach = 3,
+): number {
+  /** How far (e, n) must go to be `room` behind the nearest face within reach, and which way (inland, a unit vector). */
+  const need = (e: number, n: number, room: number): { by: number; ie: number; in: number } | undefined => {
+    let best: { d: number; ie: number; in: number } | undefined;
+    for (const q of quays) {
+      for (let i = 1; i < q.line.length; i++) {
+        const [ae, an] = q.line[i - 1]!;
+        const [be, bn] = q.line[i]!;
+        const len = Math.hypot(be - ae, bn - an);
+        if (len < 1e-6) continue;
+        const ue = (be - ae) / len;
+        const un = (bn - an) / len;
+        const t = (e - ae) * ue + (n - an) * un;
+        // Beside this stretch of the face only (past its ends the next stretch, or no wall, decides).
+        if (t < 0 || t > len) continue;
+        // + on the land (the left going along the line).
+        const left = -(e - ae) * un + (n - an) * ue;
+        if (left < -reach || left > room) continue;
+        if (!best || Math.abs(left) < Math.abs(best.d)) best = { d: left, ie: -un, in: ue };
+      }
+    }
+    return best && best.d < room ? { by: room - best.d, ie: best.ie, in: best.in } : undefined;
+  };
+  const groups = new Map<number, { by: number; ie: number; in: number } | null>();
+  const note = (g: number, e: number, n: number, room: number, fixed: boolean) => {
+    if (groups.get(g) === null) return;
+    if (fixed) {
+      groups.set(g, null);
+      return;
+    }
+    const w = need(e, n, room);
+    const had = groups.get(g);
+    if (w && (!had || w.by > had.by)) groups.set(g, w);
+  };
+  for (const x of plan.people) note(x.group, x.e, x.n, QUAY_ROOM_M, x.floating === true || onDeck(x.e, x.n));
+  for (const b of plan.benches) note(b.group, b.e, b.n, QUAY_BENCH_ROOM_M, onDeck(b.e, b.n));
+  let moved = 0;
+  for (const m of groups.values()) if (m) moved++;
+  if (!moved) return 0;
+  for (const list of [plan.people, plan.props, plan.benches]) {
+    for (const x of list) {
+      const m = groups.get(x.group);
+      if (!m) continue;
+      x.e += m.ie * m.by;
+      x.n += m.in * m.by;
+    }
+  }
+  return moved;
+}
+
 /** A road's longest named line near a point, as a list of points with cumulative lengths. */
 function lineOf(roads: readonly RoadLine[], name: string, near: { e: number; n: number }): { pts: [number, number][]; cum: number[]; half: number }[] {
   const out: { pts: [number, number][]; cum: number[]; half: number }[] = [];

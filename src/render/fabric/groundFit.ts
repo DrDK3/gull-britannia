@@ -219,6 +219,54 @@ export function snapToWalls(spec: TownGridSpec, values: Float32Array, buildings:
   return out;
 }
 
+/**
+ * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") the town's ground as it is
+ * drawn (m ODN) at (e, n): the grid's triangles with their points where snapToWalls puts them (`snap`), as
+ * src/render/dart.ts builds them at full detail. The grid's own heights slope through a wall; the drawn ground stops at
+ * it. Between houses on a stepped path, and at a quay's edge, the two differ by metres, and anyone stood on the grid's
+ * slope stood in the air. People stand on this. Where two drawn triangles lie over a point (the sliver behind a quay's
+ * face) the higher is given, as it is seen from above and as the collision bake reads it. Undefined off the grid.
+ * `heightAt(i, j)` is the height the grid's point (i, j) is drawn at when snapToWalls gives it none.
+ */
+export function drawnGround(
+  spec: TownGridSpec,
+  heightAt: (i: number, j: number) => number,
+  snap: ReadonlyMap<number, readonly [number, number, number?]>,
+): (e: number, n: number) => number | undefined {
+  const s = spec;
+  // A snapped point is drawn within two cells of its place (snapToWalls): the triangles of the cells that far round.
+  const REACH = 2;
+  const v = (i: number, j: number): [number, number, number] => {
+    const m = snap.get(j * s.nx + i);
+    return m ? [m[0], m[1], m[2] ?? heightAt(i, j)] : [s.e0 + (i + 0.5) * s.cell, s.n0 + (j + 0.5) * s.cell, heightAt(i, j)];
+  };
+  const inTri = (e: number, n: number, a: readonly number[], b: readonly number[], c: readonly number[]): number | undefined => {
+    const d = (b[1]! - c[1]!) * (a[0]! - c[0]!) + (c[0]! - b[0]!) * (a[1]! - c[1]!);
+    if (Math.abs(d) < 1e-6) return undefined; // drawn edge on: nothing to stand on
+    const wa = ((b[1]! - c[1]!) * (e - c[0]!) + (c[0]! - b[0]!) * (n - c[1]!)) / d;
+    const wb = ((c[1]! - a[1]!) * (e - c[0]!) + (a[0]! - c[0]!) * (n - c[1]!)) / d;
+    const wc = 1 - wa - wb;
+    if (wa < -1e-4 || wb < -1e-4 || wc < -1e-4) return undefined;
+    return wa * a[2]! + wb * b[2]! + wc * c[2]!;
+  };
+  return (e, n) => {
+    const ci = Math.floor((e - s.e0) / s.cell - 0.5);
+    const cj = Math.floor((n - s.n0) / s.cell - 0.5);
+    let best: number | undefined;
+    for (let j = Math.max(0, cj - REACH); j <= Math.min(s.ny - 2, cj + REACH); j++) {
+      for (let i = Math.max(0, ci - REACH); i <= Math.min(s.nx - 2, ci + REACH); i++) {
+        const a = v(i, j);
+        const b = v(i + 1, j);
+        const c = v(i, j + 1);
+        const d = v(i + 1, j + 1);
+        // The two triangles of the cell, as the mesh's index has them.
+        for (const h of [inTri(e, n, a, b, c), inTri(e, n, b, d, c)]) if (h !== undefined && (best === undefined || h > best)) best = h;
+      }
+    }
+    return best;
+  };
+}
+
 /** Behind a quay's face, this far (m), the water's bed grid takes the bed's height from in front of it. */
 export const BED_BEHIND_M = 12;
 /** ... read this far out from the face (m): past the next 8 m cell, clear of the wall. */

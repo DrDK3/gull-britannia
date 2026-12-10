@@ -61,7 +61,7 @@ import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines 
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, terraceFacadeFor } from './fabric/facade';
 import { Roofscape } from './fabric/roofscape';
-import { bedBehindQuays, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
+import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
@@ -339,6 +339,12 @@ export class DartScene {
       this.street = new StreetLife({
         roads: input.roads,
         groundAt: (e, n) => this.groundAt(e, n),
+        // Gull Britannia: (the lead) feet on the ground as drawn; walkers on the pavement as drawn; nobody outside a
+        // quay's wall (owner, 10 Dec 2026: "People are walking in mid-air at times").
+        feetAt: (e, n) => this.drawnGroundAt(e, n),
+        footwayAt: (e, n, le, ln) => net.footway(e, n, le, ln),
+        quays: input.quays,
+        deckAt,
         // On a fixed jetty people walk on its deck, not on the bed under it.
         surfaceAt: (e, n) => deckAt(e, n) ?? net.surfaceAt(e, n),
         apronAt: (e, n) => net.apronAt(e, n), // Gull Britannia: the Embankments' parking aprons
@@ -435,14 +441,14 @@ export class DartScene {
     return t ? { eMin: t.e0, eMax: t.e0 + t.nx * t.cell, nMin: t.n0, nMax: t.n0 + t.ny * t.cell } : undefined;
   }
 
-  /** The towns' finer ground (4 m LIDAR), in chunks with a far LOD and skirts, sharing the drape material. */
-  private buildTownTerrain(material: THREE.Material): void {
+  private townDrawn?: { z: (i: number, j: number) => number; snap: Map<number, [number, number, number?]>; at: (e: number, n: number) => number | undefined };
+
+  /** How the towns' grid is drawn at full detail: each point's height, and where the points by a wall are drawn. */
+  private townDrawing(): DartScene['townDrawn'] {
     const town = this.input.town;
-    if (!town) return;
+    if (!town) return undefined;
+    if (this.townDrawn) return this.townDrawn;
     const t = town.spec;
-    const d = this.input.manifest.drape;
-    const width = d.nx * d.cell;
-    const height = d.ny * d.cell;
     // The cell's height, with the bed in front of the club's sea wall below the water (src/render/rdyc.ts).
     const z = (i: number, j: number) => {
       const ii = Math.max(0, Math.min(i, t.nx - 1));
@@ -455,6 +461,30 @@ export class DartScene {
     // the heights, and groundAt, are unchanged. At full detail only (the far levels are too coarse to show it).
     const walls = this.features ? this.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : [];
     const snap = snapToWalls(t, town.values, walls, this.input.quays ?? []);
+    return (this.townDrawn = { z, snap, at: drawnGround(t, z, snap) });
+  }
+
+  /**
+   * Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") the ground as it is drawn
+   * (m ODN): the towns' grid with its points drawn up to the walls (src/render/fabric/groundFit.ts drawnGround), else
+   * groundAt. By a wall the two differ by metres (the grid's slope runs through the wall; the drawn ground stops at
+   * it). People stand on this one.
+   */
+  drawnGroundAt(e: number, n: number): number {
+    const terrace = rdycPlatformAt(e, n);
+    if (terrace !== undefined) return terrace;
+    return this.townDrawing()?.at(e, n) ?? this.groundAt(e, n);
+  }
+
+  /** The towns' finer ground (4 m LIDAR), in chunks with a far LOD and skirts, sharing the drape material. */
+  private buildTownTerrain(material: THREE.Material): void {
+    const town = this.input.town;
+    if (!town) return;
+    const t = town.spec;
+    const d = this.input.manifest.drape;
+    const width = d.nx * d.cell;
+    const height = d.ny * d.cell;
+    const { z, snap } = this.townDrawing()!;
     const C = 64;
     for (let j0 = 0; j0 < t.ny - 1; j0 += C) {
       for (let i0 = 0; i0 < t.nx - 1; i0 += C) {

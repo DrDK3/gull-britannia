@@ -8,7 +8,7 @@ import { StreetLife } from '../../src/render/population';
 import { peopleIdle } from '../../src/render/people';
 import { setFlagMotionReduced } from '../../src/render/flagMotion';
 import { notSolid } from '../../src/gull/view/heightCapture';
-import { dressingInput, realTownData } from '../fabric/realData';
+import { dressingInput, feetInput, realTownData } from '../fabric/realData';
 
 /**
  * The townspeople where a gull flies (agent townsfolk; fresh-eyes review R-2): the real town's street built as
@@ -34,6 +34,7 @@ function town(detail: 'high' | 'low'): StreetLife {
     dressing,
     floatingAt: floatingDeckAt(f),
     apronAt: (e, n) => t.net.apronAt(e, n),
+    ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
   });
 }

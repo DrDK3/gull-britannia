@@ -9,7 +9,7 @@ import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './pe
 import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { arrangeCrowd, DO, inAreas, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
+import { arrangeCrowd, DO, inAreas, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
@@ -33,6 +33,8 @@ export const CAR_SPEED: Record<string, number> = { p: 12, s: 10, t: 9, u: 8, r: 
 /** Classes people walk on: footways, pedestrian streets and steps; and the pavements of town streets. */
 const WALK = new Set(['f', 'w', 'x']);
 const PAVEMENT = new Set(['r', 'l', 't', 's', 'p']);
+/** Gull Britannia: how fast a walker crosses to where the pavement goes (m/s sideways). */
+const SIDESTEP_MPS = 1;
 /** The two towns, where most cars park and people walk (local metres, E). */
 export const TOWNS = [
   { name: 'Dartmouth', eMin: -720, eMax: -180, nMin: -40, nMax: 1000 },
@@ -137,6 +139,8 @@ interface Mover {
   scale?: number;
   /** Half the wheelbase (m), for vehicles: where the road is read under its axles. */
   halfBase?: number;
+  /** Gull Britannia: a walker's place across the road now (m left of the segment's own direction), once drawn. */
+  across?: number;
 }
 
 export interface StreetLifeOptions {
@@ -169,6 +173,16 @@ export interface StreetLifeOptions {
   // everything else to keep out of), and where the floating pontoons are (for the queues on them).
   dressing?: readonly { kind: string; e: number; n: number; h: number; yaw: number }[];
   floatingAt?: (e: number, n: number) => boolean;
+  // Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") what people's feet need
+  // to know of the picture. All four are the scene's own (src/render/dart.ts); without them the street is as it was.
+  /** The bare ground as it is drawn (m ODN: the grid's points drawn up to the walls), where `groundAt` is the grid's own slope. */
+  feetAt?: (e: number, n: number) => number;
+  /** How far out from a road's line someone on foot goes, on the side towards (le, ln) (src/render/roads.ts footway). */
+  footwayAt?: (e: number, n: number, le: number, ln: number) => number | undefined;
+  /** The quay walls' faces (land on the left going along each): nobody stands outside one, or in its coping. */
+  quays?: readonly { line: readonly (readonly [number, number])[] }[];
+  /** A fixed jetty's deck (m ODN) at (e, n): who stands on one is not at a quay's edge. */
+  deckAt?: (e: number, n: number) => number | undefined;
 }
 
 /** One person standing, sitting or waiting (not walking): where, facing (compass), drawn as, cleared with (group). */
@@ -273,7 +287,7 @@ export class StreetLife {
   private readonly eu = new THREE.Euler();
   private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n);
   /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
-  arranged = { turned: 0, moved: 0, paired: 0 };
+  arranged = { turned: 0, moved: 0, paired: 0, behindQuays: 0 };
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
   private readonly rng;
   private readonly m = new THREE.Matrix4();
@@ -601,8 +615,11 @@ export class StreetLife {
       const arranged = arrangeCrowd(crowd, { standAt: this.standAt(fitted, placed.benches), rng: createRng((o.seed ?? 4242) + 303) });
       crowd.people = arranged.people;
       crowd.props = arranged.props;
-      this.arranged = { turned: this.arranged.turned + arranged.turned, moved: arranged.moved, paired: arranged.paired };
+      this.arranged = { ...this.arranged, turned: this.arranged.turned + arranged.turned, moved: arranged.moved, paired: arranged.paired };
     }
+    // Gull Britannia: (the lead) nobody outside a quay's wall or in its coping: groups moved back whole, with their
+    // things and their bench, on no stream (the benches are solid: a bench moved is a bake).
+    if (o.quays?.length) this.arranged.behindQuays = keepBehindQuays(crowd, o.quays, (e, n) => o.deckAt?.(e, n) !== undefined || o.floatingAt?.(e, n) === true);
     const holders = new Map<string, number>();
     const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const x of crowd.people) {
@@ -650,6 +667,42 @@ export class StreetLife {
           this.arranged.turned += 2;
         }
       }
+      // Gull Britannia: (the lead) and the same with those who hold something counted in the row (a crabbing child, a
+      // man fishing, tea in hand): moved back behind a quay's coping (keepBehindQuays), groups that stood at odds
+      // along the edge stand in line. Whoever holds something goes on looking where they look; two of the others
+      // beside each other turn to talk, or one alone looks along the quay. A turn only, and no draw from any stream.
+      const all = this.still.filter((s) => !s.queue && !s.occasion && s.person.act !== ACT.sit).map((s) => ({ e: s.e, n: s.n, facing: s.facing, act: s.person.act, s }));
+      const lines: (typeof all)[] = [];
+      rowsOf(all, 4, 4, 1, 0.5, lines);
+      const free = (x: (typeof all)[number]) => !held.has(`${x.s.e},${x.s.n}`);
+      for (const row of lines) {
+        const f = row[0]!.facing;
+        const across = (p: { e: number; n: number }) => p.e * Math.cos(f) - p.n * Math.sin(f);
+        row.sort((a, b) => across(a) - across(b));
+        let turned = 0;
+        for (let i = 1; i + 1 < row.length; i++) {
+          const a = row[i]!;
+          const b = row[i + 1]!;
+          if (!free(a) || !free(b) || Math.hypot(b.e - a.e, b.n - a.n) >= 3) continue;
+          const ab = Math.atan2(b.e - a.e, b.n - a.n);
+          a.s.facing = ab;
+          b.s.facing = ab + Math.PI;
+          a.s.person.act = b.s.person.act = ACT.chat;
+          turned += 2;
+          i += 3;
+        }
+        if (!turned) {
+          const k = row.findIndex((x, i) => i > 0 && i < row.length - 1 && free(x));
+          if (k > 0) {
+            const a = row[k]!;
+            const next = row[k + 1]!;
+            const to = Math.atan2(next.e - a.e, next.n - a.n);
+            a.s.facing = a.s.facing + Math.atan2(Math.sin(to - a.s.facing), Math.cos(to - a.s.facing)) * 0.7;
+            turned = 1;
+          }
+        }
+        this.arranged.turned += turned;
+      }
     }
     // Gull Britannia (agent parade2): File 2's occasion (src/render/period/crowd.ts OCCASION_M2), on its own seed so
     // that the town's crowd stays as it was; in the town that has the South Embankment only.
@@ -676,6 +729,12 @@ export class StreetLife {
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
+    // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
+    // wall the grid's slope and the drawn ground differ (src/render/fabric/groundFit.ts drawnGround).
+    if (o.feetAt) {
+      const bare = (x: { e: number; n: number; y: number; floating?: boolean }) => !x.floating && o.surfaceAt?.(x.e, x.n) === undefined && o.apronAt?.(x.e, x.n) === undefined && Math.abs(x.y - o.groundAt(x.e, x.n)) < 0.03;
+      for (const list of [this.still, this.crowdProps, benches]) for (const x of list) if (bare(x)) x.y = o.feetAt(x.e, x.n);
+    }
     if (benches.length) {
       const bench = new THREE.InstancedMesh(benchGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), benches.length);
       bench.name = 'benches';
@@ -843,7 +902,7 @@ export class StreetLife {
   /** Where everyone in the street is now (e, n): the walkers and the people standing, sitting and waiting (not cleared). */
   peopleNow(): [number, number][] {
     const out: [number, number][] = this.walkers.map((w) => {
-      const p = this.at(w);
+      const p = this.walkAt(w);
       return [p.e, p.n];
     });
     for (const s of this.still) if (!s.cleared && (!s.occasion || s.occasion === this.occasion)) out.push([s.e, s.n]);
@@ -901,11 +960,11 @@ export class StreetLife {
     this.walkers.forEach((w, i) => {
       this.advance(w, dt, false);
       if (i >= activeWalk) return;
-      const at = this.at(w);
+      const at = this.walkAt(w, dt);
       if (this.cleared.length && inAreas(this.cleared, at.e, at.n)) return;
       const d2 = (at.e - cam.x) ** 2 + (-at.n - cam.z) ** 2;
       if (d2 > 450 * 450) return;
-      this.people.push(this.walkerLook[i]!, at.e, this.heightAt(at.e, at.n), -at.n, Math.atan2(at.de, at.dn), d2);
+      this.people.push(this.walkerLook[i]!, at.e, this.feet(at.e, at.n), -at.n, Math.atan2(at.de, at.dn), d2);
     });
     const home = 1 - day;
     for (const x of this.still) {
@@ -929,6 +988,38 @@ export class StreetLife {
     const e = p.e - dn * x.side;
     const n = p.n + de * x.side;
     return { e, n, de, dn, far: (cam, range) => (e - cam.x) ** 2 + (-n - cam.z) ** 2 > range * range };
+  }
+
+  /**
+   * Gull Britannia: (the lead) where a walker is: on the pavement as it is drawn beside the road (footwayAt), and the
+   * way they face. Where the pavement begins, ends or changes sides (a junction's mouth, a lane with none; turning
+   * back at the route's end) they cross at a walking pace, not in one frame. Without footwayAt, as `at` has it.
+   */
+  private walkAt(w: Mover, dt = 0): { e: number; n: number; de: number; dn: number } {
+    const seg = this.segs[w.seg]!;
+    const p = along(seg, w.s);
+    const sgn = w.side < 0 ? -1 : 1;
+    // Left of travel is (-dn, de) with (de, dn) the way they go; `across` is kept in the segment's own frame.
+    const out = this.o.footwayAt?.(p.e, p.n, -p.dn * w.dir * sgn, p.de * w.dir * sgn) ?? Math.abs(w.side);
+    const want = w.dir * sgn * out;
+    const had = w.across ?? want;
+    const step = SIDESTEP_MPS * dt;
+    const across = had + Math.max(-step, Math.min(step, want - had));
+    w.across = across;
+    // Facing: along the road, turned towards the side they are making for while they cross.
+    const drift = dt > 0 ? (across - had) / dt : 0;
+    const fe = p.de * w.dir * w.v - p.dn * drift;
+    const fn = p.dn * w.dir * w.v + p.de * drift;
+    const fl = Math.hypot(fe, fn) || 1;
+    return { e: p.e - p.dn * across, n: p.n + p.de * across, de: fe / fl, dn: fn / fl };
+  }
+
+  /** Where someone on foot stands at (e, n): a road's surface or an apron where there is one, else the ground as drawn. */
+  private feet(e: number, n: number): number {
+    const surface = this.o.surfaceAt?.(e, n);
+    const apron = this.o.apronAt?.(e, n);
+    if (apron !== undefined) return surface === undefined ? apron : Math.max(surface, apron);
+    return surface ?? this.o.feetAt?.(e, n) ?? this.o.groundAt(e, n);
   }
 
   /** On along the segment; at its end, on to a connected road (cars) or back the way they came (walkers). */
