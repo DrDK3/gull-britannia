@@ -39,7 +39,7 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   // sugar (a thing: carried, not eaten).
   mackerel: { name: 'Mackerel', food: 30, bonus: 40, bonusName: 'From a friend', heldScale: 0.7 },
   sugar: { name: 'Sugar bowl', heldScale: 0.7 },
-  // Round "people": a tea biscuit, shared by the garrison off duty.
+  // handoff: (people) a tea biscuit, shared by the garrison off duty.
   biscuit: { name: 'Tea biscuit', food: 8, heldScale: 0.9 },
 };
 
