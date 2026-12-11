@@ -660,9 +660,10 @@ const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abdeg
 function turretNumber(k: Kit, text: string, x: number, y: number, zNose: number, h: number): void {
   const w = h * 0.55;
   const t = h * 0.14;
-  const side = Math.sign(x);
+  // Read from outside: seen from the right (+x) the reader's right is the nose (−z), so the digits run back to front
+  // there and front to back on the left; a digit's right-hand strokes are on the reader's right.
+  const side = -Math.sign(x);
   [...text].forEach((ch, i) => {
-    // Read from outside: along the side, front to back on the right (+x), back to front on the left.
     const zc = zNose + side * (i - (text.length - 1) / 2) * (w + t * 2.2);
     const on = SEGMENTS[ch] ?? '';
     const seg = (c: string, dy: number, dz: number, vertical: boolean) => {
