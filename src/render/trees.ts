@@ -2,7 +2,7 @@ import * as THREE from 'three';
 // Gull Britannia: the trees are drawn by kind (oak, elm, sycamore, garden tree, shrub, pine, yew) from the same
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
-import { KIND_LEAF, kindTint, treeKind } from './green/treeKinds';
+import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
 import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
@@ -61,6 +61,11 @@ function hash(x: number, y: number, k: number): number {
 interface TreeList {
   broad: Float32Array; // e, n, y, crown, height, yaw, tint
   conifer: Float32Array;
+  /**
+   * Agent green3: the same trees as drawn, by the shape their kind takes (a planned conifer may be drawn as a broadleaf:
+   * treeKind), DSTRIDE each: the plan's seven numbers and the kind. The plan's lists stay as they were for the bake.
+   */
+  draw: { broad: Float32Array; conifer: Float32Array };
 }
 
 interface Chunk {
@@ -80,19 +85,21 @@ function blocks(c: Chunk): [Float32Array, Float32Array][] {
   const per = Math.ceil(CHUNK / BLOCK_M);
   const split = (list: Float32Array) => {
     const out: number[][] = Array.from({ length: per * per }, () => []);
-    for (let o = 0; o < list.length; o += STRIDE) {
+    for (let o = 0; o < list.length; o += DSTRIDE) {
       const i = Math.min(per - 1, Math.max(0, Math.floor((list[o]! - c.ce) / BLOCK_M)));
       const j = Math.min(per - 1, Math.max(0, Math.floor((list[o + 1]! - c.cn) / BLOCK_M)));
-      for (let k = 0; k < STRIDE; k++) out[j * per + i]!.push(list[o + k]!);
+      for (let k = 0; k < DSTRIDE; k++) out[j * per + i]!.push(list[o + k]!);
     }
     return out.map((a) => Float32Array.from(a));
   };
-  const b = split(c.trees.broad);
-  const f = split(c.trees.conifer);
+  const b = split(c.trees.draw.broad);
+  const f = split(c.trees.draw.conifer);
   return b.map((x, k) => [x, f[k]!]);
 }
 
 const STRIDE = 7;
+/** Agent green3: a drawn tree: the plan's seven numbers and its kind. */
+const DSTRIDE = 8;
 
 export class Woodland {
   readonly group = new THREE.Group();
@@ -154,6 +161,7 @@ export class Woodland {
       geo.boundingSphere!.radius *= 1.3;
       const m = new THREE.InstancedMesh(geo, this.closeMaterial, Woodland.CLOSE_MAX);
       m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(Woodland.CLOSE_MAX), 1));
+      m.geometry.setAttribute('aShape', new THREE.InstancedBufferAttribute(new Float32Array(Woodland.CLOSE_MAX * 4), 4));
       m.setColorAt(0, new THREE.Color(1, 1, 1));
       m.count = 0;
       m.visible = false;
@@ -268,35 +276,62 @@ export class Woodland {
       if (!(ground > SHORE_ODN)) continue;
       broad.push(t.e, t.n, ground - 0.3, t.crown, t.h, t.yaw, t.tint);
     }
-    return { broad: Float32Array.from(broad), conifer: Float32Array.from(con) };
+    return this.drawn(Float32Array.from(broad), Float32Array.from(con));
   }
 
-  /** Gull Britannia: one tree of a list (at offset o) into instance k of a mesh: its place, its kind, its tint. */
-  private place(m: THREE.InstancedMesh, kinds: Float32Array, k: number, list: Float32Array, o: number, conifer: boolean): void {
+  /** Agent green3: each planned tree's kind, once, and the lists by the shape it is drawn with. */
+  private drawn(broad: Float32Array, conifer: Float32Array): TreeList {
+    const db: number[] = [];
+    const dc: number[] = [];
+    for (const [list, con] of [[broad, false], [conifer, true]] as const) {
+      for (let o = 0; o < list.length; o += STRIDE) {
+        const wood = this.density(list[o]!, list[o + 1]!);
+        const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer: con }, wood);
+        const out = isConiferKind(kind) ? dc : db;
+        for (let k = 0; k < STRIDE; k++) out.push(list[o + k]!);
+        // A wood's broadleaves drawn a little wider than planned, so the crowns close into one canopy (the bake's crown
+        // is the plan's, well inside what is drawn); a planned conifer drawn as a broadleaf in a wood takes a crown of
+        // its neighbours' kind. Width only: no tree is drawn taller than planned.
+        if (wood >= 0.3 && (kind === TreeKind.Oak || kind === TreeKind.Sycamore || kind === TreeKind.Elm)) out[out.length - 4]! *= con ? 1.7 : 1.18;
+        // A planned conifer in the hedges drawn as an elm: tall and narrow, but an elm's billowing head, not a spire.
+        else if (con && kind === TreeKind.Elm) out[out.length - 4]! *= 1.35;
+        out.push(kind);
+      }
+    }
+    return { broad, conifer, draw: { broad: Float32Array.from(db), conifer: Float32Array.from(dc) } };
+  }
+
+  /** Gull Britannia: one tree of a drawn list (at offset o) into instance k of a mesh: its place, its kind, its tint, its crown. */
+  private place(m: THREE.InstancedMesh, kinds: Float32Array, shapes: Float32Array, k: number, list: Float32Array, o: number): void {
     const mat = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const c = new THREE.Color();
     q.setFromAxisAngle(Y, list[o + 5]!);
     mat.compose(new THREE.Vector3(list[o]!, list[o + 2]!, -list[o + 1]!), q, new THREE.Vector3(list[o + 3]!, list[o + 4]!, list[o + 3]!));
     m.setMatrixAt(k, mat);
-    const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer }, this.density(list[o]!, list[o + 1]!));
+    const kind = list[o + 7]! as TreeKind;
     kinds[k] = kind;
+    shapes.set(crownShape(list[o]!, list[o + 1]!), k * 4);
     const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
+    // Agent green3: the stand's own green over the tree's (several greens to a hillside).
+    const [sr, sg, sb] = kind === TreeKind.Yew || kind === TreeKind.Shrub ? [1, 1, 1] : standTint(list[o]!, list[o + 1]!);
     c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
-    c.setRGB(c.r * tr, c.g * tg, c.b * tb);
+    c.setRGB(c.r * tr * sr, c.g * tg * sg, c.b * tb * sb);
     m.setColorAt(k, c);
   }
 
-  private mesh(list: Float32Array, geo: THREE.BufferGeometry, conifer: boolean): THREE.InstancedMesh {
-    const count = list.length / STRIDE;
+  private mesh(list: Float32Array, geo: THREE.BufferGeometry): THREE.InstancedMesh {
+    const count = list.length / DSTRIDE;
     // Gull Britannia: each tree's kind (from the plan, unchanged) reshapes it in the shader; its tint is the
     // kind's leaf colour times its own variation (src/render/green/treeKinds.ts).
     const m = new THREE.InstancedMesh(geo.clone(), this.material, Math.max(1, count));
     m.customDepthMaterial = this.depthMaterial;
     m.count = count;
     const kinds = new Float32Array(Math.max(1, count));
-    for (let k = 0; k < count; k++) this.place(m, kinds, k, list, k * STRIDE, conifer);
+    const shapes = new Float32Array(Math.max(1, count) * 4);
+    for (let k = 0; k < count; k++) this.place(m, kinds, shapes, k, list, k * DSTRIDE);
     m.geometry.setAttribute('aKind', new THREE.InstancedBufferAttribute(kinds, 1));
+    m.geometry.setAttribute('aShape', new THREE.InstancedBufferAttribute(shapes, 4));
     m.instanceMatrix.needsUpdate = true;
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
     m.frustumCulled = true;
@@ -345,13 +380,13 @@ export class Woodland {
       const near = d < NEAR_M;
       if (c.meshes && c.meshes.near === near) continue;
       if (c.meshes) this.dropMeshes(c);
-      if (!c.trees.broad.length && !c.trees.conifer.length) continue;
+      if (!c.trees.draw.broad.length && !c.trees.draw.conifer.length) continue;
       // Gull Britannia (agent budget): a near chunk in blocks of BLOCK_M a side, each its own mesh, so the view and each
       // shadow cascade draw only the blocks they see (the same trees); no mesh for an empty list.
       const list: THREE.InstancedMesh[] = [];
-      for (const [broad, conifer] of near && this.input.blocks !== false ? blocks(c) : [[c.trees.broad, c.trees.conifer] as const]) {
-        if (broad.length) list.push(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar, false));
-        if (conifer.length) list.push(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar, true));
+      for (const [broad, conifer] of near && this.input.blocks !== false ? blocks(c) : [[c.trees.draw.broad, c.trees.draw.conifer] as const]) {
+        if (broad.length) list.push(this.mesh(broad, near ? this.geo.broadNear : this.geo.broadFar));
+        if (conifer.length) list.push(this.mesh(conifer, near ? this.geo.coniferNear : this.geo.coniferFar));
       }
       c.meshes = { near, list };
       if (list.length) this.group.add(...list);
@@ -384,22 +419,24 @@ export class Woodland {
     const r = CLOSE_M + 2;
     const fill = (m: THREE.InstancedMesh, conifer: boolean) => {
       const kinds = (m.geometry.getAttribute('aKind') as THREE.InstancedBufferAttribute).array as Float32Array;
+      const shapes = (m.geometry.getAttribute('aShape') as THREE.InstancedBufferAttribute).array as Float32Array;
       let k = 0;
       for (const c of this.chunks.values()) {
         if (!c.meshes?.near || Math.abs(c.ce + CHUNK / 2 - eye.x) > CHUNK / 2 + r || Math.abs(c.cn + CHUNK / 2 + eye.z) > CHUNK / 2 + r) continue;
-        const list = conifer ? c.trees.conifer : c.trees.broad;
-        for (let o = 0; o < list.length && k < Woodland.CLOSE_MAX; o += STRIDE) {
+        const list = conifer ? c.trees.draw.conifer : c.trees.draw.broad;
+        for (let o = 0; o < list.length && k < Woodland.CLOSE_MAX; o += DSTRIDE) {
           const dx = list[o]! - eye.x;
           const dy = list[o + 2]! - eye.y;
           const dz = -list[o + 1]! - eye.z;
           if (dx * dx + dy * dy + dz * dz > r * r) continue;
-          this.place(m, kinds, k++, list, o, conifer);
+          this.place(m, kinds, shapes, k++, list, o);
         }
       }
       m.count = k;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.geometry.getAttribute('aKind').needsUpdate = true;
+      m.geometry.getAttribute('aShape').needsUpdate = true;
       m.computeBoundingSphere();
       m.visible = k > 0;
     };
