@@ -73,6 +73,10 @@ const ACCEL = 0.6;
 const BRAKE = 1.4;
 /** Stopped at each junction (s). */
 const JUNCTION_S = 1.6;
+/** Held by a car or a walker this long (s): it backs off BACK_M m at BACK_MPS to let them by. */
+const HELD_PATIENCE_S = 10;
+const BACK_M = 3;
+const BACK_MPS = 0.7;
 /** The path's samples (m). */
 const STEP = 0.25;
 /** How far along its way it keeps clear of others (m), beyond the room it needs to stop. */
@@ -257,12 +261,15 @@ export class TankPatrol implements MoverDriver {
   /** Who it is waiting for (a mover's id), if anyone. */
   heldBy: string | undefined;
   /** What the gull has done to it this file: rides noticed, and whether Mother has seen it yet. */
-  readonly stats = { rides: 0, whistles: 0, seen: false, waitedS: 0 };
+  readonly stats = { rides: 0, whistles: 0, seen: false, waitedS: 0, backed: 0 };
   private rng: Rng;
   private readonly seed: number;
   private nextStop = 0;
   private stopT = 0;
   private gullWait = 0;
+  /** How long a car or a walker has held it, and how far it still has to back off to let them by (m). */
+  private heldWait = 0;
+  private backOff = 0;
   private whistles = 0;
   private rideT = 0;
   private shooed = -1;
@@ -478,6 +485,7 @@ export class TankPatrol implements MoverDriver {
     this.stats.whistles = 0;
     this.stats.seen = false;
     this.stats.waitedS = 0;
+    this.stats.backed = 0;
   }
 
   /** Whether the file's own ground was closed to it (for the tests). */
@@ -490,6 +498,8 @@ export class TankPatrol implements MoverDriver {
     if (!this.enabled) return;
     this.s = 0;
     this.v = 0;
+    this.backOff = 0;
+    this.heldWait = 0;
     this.nextStop = 0;
     this.stopT = 0;
     this.rounds++;
@@ -607,7 +617,21 @@ export class TankPatrol implements MoverDriver {
     }
     if (this.held && this.held !== 'stop') this.stats.waitedS += dt;
     this.gullInTheWay(dt, ctx, way.why === 'gull' && this.v < 0.2);
-    const ds = this.v * dt;
+    // Nose to nose with a car in a junction, or a walker caught at a corner, neither able to go on: after a while it
+    // backs off a few metres, slowly, to let them by, if nothing is behind it. The garrison is learning to drive.
+    this.heldWait = (this.held === 'car' || this.held === 'person') && this.v < 0.05 && this.backOff <= 0 ? this.heldWait + dt : 0;
+    if (this.heldWait > HELD_PATIENCE_S && this.clearBehind(BACK_M)) {
+      this.backOff = BACK_M;
+      this.heldWait = 0;
+      this.stats.backed++;
+    }
+    let ds = this.v * dt;
+    if (this.backOff > 0) {
+      const back = Math.min(this.backOff, BACK_MPS * dt, this.s);
+      this.backOff = back > 1e-9 ? this.backOff - back : 0;
+      this.v = 0;
+      ds = -back;
+    }
     this.s += ds;
     this.odometer += ds;
     if (this.s >= this.length - 1e-6) {
@@ -680,6 +704,22 @@ export class TankPatrol implements MoverDriver {
       }
     }
     return { gap, why };
+  }
+
+  /** Whether nothing of the traffic, the people or the gull is behind it, in the way of its backing `m` metres. */
+  private clearBehind(m: number): boolean {
+    const p = this.tank.pose;
+    for (const list of this.o.others ?? []) {
+      for (const o of list) {
+        if (!o.active || o.hidden || o === this.tank) continue;
+        const q = o.pose;
+        if (Math.abs(q.e - p.e) > 20 || Math.abs(q.n - p.n) > 20) continue;
+        if ((q.e - p.e) * Math.sin(p.heading) + (q.n - p.n) * Math.cos(p.heading) > 0) continue;
+        const r = o.kind === 'person' ? 0.3 : Math.max(0.6, ((o.data as { halfWid?: number }).halfWid ?? 0.9) + 0.4);
+        for (let x = 0.5; x <= m + 1; x += 0.5) if (this.bodyHolds(this.s - x, q.e, q.n, r)) return false;
+      }
+    }
+    return true;
   }
 
   /** The gull standing in its way: the commander's whistle after a moment, then again. */

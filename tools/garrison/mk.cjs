@@ -27,21 +27,21 @@ const shot = (name, ...src) => src.map((s, i) => (i === src.length - 1 ? { eval:
 // The three places: Dartmouth station's post (North Embankment), the road into Sandquay's yard and S-197's berth,
 // Kingswear station's forecourt.
 const PLACES = {
-  station_air: 'S.at(-228, 462, 26, -276, 414)',
+  station_air: 'S.at(-236, 474, 30, -272, 424)',
   station_eye: 'S.look(-262, 446, 2.2, -280, 414)',
   sandquay_air: 'S.at(-150, 1238, 34, -212, 1176)',
-  sandquay_yard: 'S.at(-300, 1222, 26, -350, 1182)',
+  sandquay_yard: 'S.at(-322, 1214, 24, -350, 1182)',
   sandquay_eye: 'S.look(-333, 1202, 2.2, -350, 1181)',
-  kingswear_air: 'S.at(-30, 20, 30, 48, 50)',
-  kingswear_eye: 'S.look(36, 30, 2.2, 57, 44)',
+  kingswear_air: 'S.at(8, -12, 38, 48, 48)',
+  kingswear_eye: 'S.look(30, 50, 3, 55, 44)',
 }
 const places = Object.entries(PLACES).flatMap(([k, v]) => shot(k, v));
 const TANK = [
   ...shot('tank_close', 'S.tank(300)', 'S.tv(-10, 9, 5, 0)'),
-  ...shot('tank_narrow_air', 'S.tank(950)', 'S.tv(30, 6, 32, 10)'),
-  ...shot('tank_traffic', 'S.tank(1450)', 'S.tv(40, -8, 18, 15)'),
-  ...shot('tank_station', 'S.tank(1290)', 'S.tv(-30, -20, 22, 0)'),
-  ...shot('tank_ride', 'S.tank(1500)', 'S.ride()'),
+  ...shot('tank_narrow_air', 'S.tank(890)', 'S.tv(30, 6, 32, 10)'),
+  ...shot('tank_station', 'S.tank(1190)', 'S.tv(-30, -20, 22, 0)'),
+  ...shot('tank_traffic', 'S.tank(1350)', 'S.tv(40, -8, 18, 15)'),
+  ...shot('tank_ride', 'S.tank(1400)', 'S.ride()'),
 ];
 const DARK = [
   { eval: "S.dark('m4')", wait: 3000 },

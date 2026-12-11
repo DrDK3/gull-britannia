@@ -117,7 +117,7 @@
   "shot": "tank_close"
  },
  {
-  "eval": "S.tank(950)"
+  "eval": "S.tank(890)"
  },
  {
   "eval": "S.tv(30, 6, 32, 10)",
@@ -125,15 +125,7 @@
   "shot": "tank_narrow_air"
  },
  {
-  "eval": "S.tank(1450)"
- },
- {
-  "eval": "S.tv(40, -8, 18, 15)",
-  "wait": 6000,
-  "shot": "tank_traffic"
- },
- {
-  "eval": "S.tank(1290)"
+  "eval": "S.tank(1190)"
  },
  {
   "eval": "S.tv(-30, -20, 22, 0)",
@@ -141,7 +133,15 @@
   "shot": "tank_station"
  },
  {
-  "eval": "S.tank(1500)"
+  "eval": "S.tank(1350)"
+ },
+ {
+  "eval": "S.tv(40, -8, 18, 15)",
+  "wait": 6000,
+  "shot": "tank_traffic"
+ },
+ {
+  "eval": "S.tank(1400)"
  },
  {
   "eval": "S.ride()",
