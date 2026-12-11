@@ -27,6 +27,9 @@ const steps = [
   { eval: 'S.at(-372, 300, 18, -387, 321)', wait: W, shot: `${p}_seven_stars_air` },
   { eval: 'S.at(-371, 312, 6, -387, 321)', wait: W, shot: `${p}_seven_stars_eye` },
   { eval: 'S.at(-420, 960, 40, -640, 1001)', wait: W, shot: `${p}_college_banner` },
+  // The banner face on (it faces 141°): 100 m and 150 m in front of it.
+  { eval: 'S.at(-587, 906, 66, -650, 984)', wait: W, shot: `${p}_college_banner_100` },
+  { eval: 'S.at(-556, 867, 64, -650, 984)', wait: W, shot: `${p}_college_banner_150` },
   { eval: "(() => { const m = S.g.mission; const s = m.survey.stations.find((x) => x.id === 'duke'); const q = m.survey.at(s); const a = (200 * Math.PI) / 180; return S.at(q.e + Math.sin(a) * 40, q.n + Math.cos(a) * 40, q.h + 12, q.e, q.n, -Math.atan2(12, 40) * 0.6); })()", wait: W, shot: `${p}_duke` },
   // File 6's perches at the castle, from the chase camera.
   { eval: "S.open('m6'); 1" },
