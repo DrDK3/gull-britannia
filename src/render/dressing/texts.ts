@@ -109,6 +109,7 @@ export interface Face {
  */
 export const RUSSIAN: Readonly<Record<string, string>> = {
   'ВОЕННАЯ КОМЕНДАТУРА': 'Military commandant’s office (the Kommandatura)',
+  'КОМЕНДАТУРА': 'Commandant’s office (the Kommandatura)',
   'ПРИКАЗ № 114': 'Order No. 114',
   'ПРИКАЗ № 117': 'Order No. 117',
   'ОБЪЯВЛЕНИЕ': 'Notice',
@@ -300,14 +301,16 @@ export const BANNERS: readonly Face[] = [
     w: 36,
     // handoff: (landmarks3) U-12, k11: the occupation's largest sign read from the river: deeper cloth (3.6 m to 6 m)
     // and fewer words, still Russian first (the owner's rule), in place of a district's full title,
-    // which could not be read from 150 m. The words are the lead's to approve (reports/agents/landmarks3.md).
+    // which could not be read from 150 m.
+    // (The lead) Two lines of the same size gave capitals of 1.3 m: five pixels at 111 m. One Russian word takes
+    // three-quarters of the cloth (capitals of about 2 m), with the English small under it for the town.
     h: 6,
     ppm: 28,
     flight: true,
     emblem: 'sickle',
     lines: [
-      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.0, font: 'condensed' },
-      { text: 'KOMMANDATURA', size: 1.0, font: 'condensed' },
+      { text: 'КОМЕНДАТУРА', size: 3, font: 'condensed' },
+      { text: 'KOMMANDATURA', size: 1, font: 'condensed' },
     ],
   },
   {

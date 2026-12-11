@@ -65,7 +65,7 @@ shouts once (HALT!).
 - `order-ferry` (order, 1.3 × 1 m): “ПРИКАЗ № 117” / “THE LOWER FERRY · ORDER No. 117” / “1.  Passengers will show their permits on request.” / “2.  Vehicles wait in line. A horn is not a request.” / “3.  The barrier is raised. This is not an invitation.” / “4.  Gulls travel at their own risk.” / “For the Commandant: A. GRUSHKOV, Colonel”
 - `order-kingswear` (order, 1.3 × 1 m): “ОБЪЯВЛЕНИЕ” / “TRAVEL BEYOND NEWTON ABBOT” / “1.  A permit is needed. Apply on Form 17.” / “2.  A lost permit is reported on Form 17A.” / “3.  A lost Form 17A is reported in person.” / “4.  Room 2, the Guildhall. Not on Wednesdays.” / “For the Commandant: Movements Section”
 - `order-antigull` (order, 1.3 × 1 m): “ВНИМАНИЕ” / “THE ANTI-GULL SECTION” / “1.  The Section is open from 09.00 to 17.00.” / “2.  Report any gull seen acting with purpose.” / “3.  Do not approach the gull.” / “4.  Do not argue with the gull.” / “G. BOROVSKY, Private, the Anti-Gull Section”
-- `banner-college` (banner, 36 × 3.6 m, read in flight): “KOMMANDATURA OF THE SOUTH-WESTERN DISTRICT” / “ВОЕННАЯ КОМЕНДАТУРА”
+- `banner-college` (banner, 36 × 6 m, read in flight): “КОМЕНДАТУРА” across three-quarters of the cloth, “KOMMANDATURA” small under it, the hammer and sickle beside (since 11 December 2026; before, 36 × 3.6 m with the district's full title, which could not be read from 150 m)
 - `banner-tea` (banner, 3.4 × 10 m, read in flight): “МИР” / “ТРУД” / “ЧАЙ” / “PEACE · LABOUR · TEA”
 - `banner-guildhall` (banner, 15 × 1.8 m, read in flight): “FRATERNAL ASSISTANCE · NOW IN ITS FIFTH YEAR” / “БРАТСКАЯ ПОМОЩЬ”
 - `banner-embankment` (banner, 13 × 1.9 m, read in flight): “ORDER · PUNCTUALITY · TEA” / “ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ”
@@ -168,6 +168,7 @@ villain, title or line from any real film series.
 ### The Russian, with its meaning
 
 - ВОЕННАЯ КОМЕНДАТУРА: Military commandant’s office (the Kommandatura)
+- КОМЕНДАТУРА: Commandant’s office (the Kommandatura); the College's banner
 - ПРИКАЗ № 114: Order No. 114
 - ПРИКАЗ № 117: Order No. 117
 - ОБЪЯВЛЕНИЕ: Notice
