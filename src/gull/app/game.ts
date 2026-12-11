@@ -1821,7 +1821,7 @@ export class GullGame {
       // handoff: (parade) File 2's Wing's box goes with the drop marker.
       if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
-      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed); // handoff: (jets)
+      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion); // handoff: (jets)
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();

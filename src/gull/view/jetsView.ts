@@ -63,7 +63,7 @@ export class JetsView {
     this.lights.frustumCulled = false;
     this.lights.visible = false;
     this.group.add(this.lights);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x66686c, transparent: true, opacity: 0.4, depthWrite: false }), SMOKE_N);
+    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x45474b, transparent: true, opacity: 0.5, depthWrite: false }), SMOKE_N);
     this.smoke.name = 'jets';
     this.smoke.count = 0;
     this.smoke.frustumCulled = false;
@@ -89,8 +89,10 @@ export class JetsView {
    * feathers in the air (`puffs`, with the mission's clock `now`); `still` under reduced motion (the feathers fall
    * without fluttering).
    */
-  sync(alpha: number, toScene: ToScene, dark: number, dt: number, puffs?: readonly Puff[], now = 0): void {
-    this.clock += dt;
+  sync(alpha: number, toScene: ToScene, dark: number, dt: number, puffs?: readonly Puff[], now = 0, still = false): void {
+    // The smoke ages on the game's clock (`now`), so a paused game holds it as it is.
+    const step = Math.max(0, now - this.clock);
+    this.clock = now;
     const air = this.jets.aircraft;
     let any = false;
     const lp = this.lights.geometry.getAttribute('position') as THREE.BufferAttribute;
@@ -129,7 +131,7 @@ export class JetsView {
         for (let u = SMOKE_STEP - last.carry; u <= d && k < SMOKE_N; u += SMOKE_STEP, k++) {
           const sp = this.smokeAt[this.smokeNext]!;
           sp.p.copy(last.p).lerp(tail, d > 0 ? u / d : 1);
-          sp.t = this.clock - dt * (1 - (d > 0 ? u / d : 1));
+          sp.t = now - step * (1 - (d > 0 ? u / d : 1));
           this.smokeNext = (this.smokeNext + 1) % SMOKE_N;
         }
         last.carry = (last.carry + d) % SMOKE_STEP;
@@ -143,9 +145,9 @@ export class JetsView {
     // The smoke: grows and thins as it ages; drawn while any of it is young.
     let k = 0;
     for (const sp of this.smokeAt) {
-      const age = this.clock - sp.t;
-      if (sp.t < 0 || age > SMOKE_S) continue;
-      const r = 0.6 + age * 1.6;
+      const age = now - sp.t;
+      if (sp.t < 0 || age < 0 || age > SMOKE_S) continue;
+      const r = 0.8 + age * 2.2;
       this.v.copy(sp.p);
       this.v.y += age * 0.6;
       this.m4.compose(this.v, this.q.identity(), this.s.set(r, r, r));
@@ -166,9 +168,10 @@ export class JetsView {
         const out = Math.min(age, 1.2);
         const x = Math.cos(a) * sp * out + p.dir.e * 4 * out;
         const z = -(Math.sin(a) * sp * out + p.dir.n * 4 * out);
-        const y = ((i % 3) - 1) * 0.6 * out - 0.35 * age * age + Math.sin(age * 5 + i) * 0.1;
+        const y = ((i % 3) - 1) * 0.6 * out - 0.35 * age * age + (still ? 0 : Math.sin(age * 5 + i) * 0.1);
         this.v.set(base.x + x, base.y + y, base.z + z);
-        this.eul.set(age * (3 + (i % 4)), a + age * 2, age * (2 + (i % 3)), 'YXZ');
+        const turn = still ? 0 : age;
+        this.eul.set(turn * (3 + (i % 4)), a + turn * 2, turn * (2 + (i % 3)), 'YXZ');
         this.q.setFromEuler(this.eul);
         const fade = 1 - Math.max(0, (age - JetsPlay.PUFF_S + 0.6) / 0.6);
         this.s.set(fade, fade, fade);

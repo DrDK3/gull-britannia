@@ -161,9 +161,9 @@ const SEG_AT: Record<string, [number, number, number, number]> = {
 function noseNumber(b: Builder, num: string, z: number, r: number, h: number): void {
   const w = 0.11 * h;
   for (const side of [1, -1]) {
-    // Reading forwards on each side: on the right side the text runs nose to tail (−z to +z) as one reads it; on the
-    // left, the other way.
-    const dir = side;
+    // Reading left to right on each side: seen from the right (+x) the reader's right is the nose (−z); seen from the
+    // left, the tail (+z).
+    const dir = -side;
     num.split('').forEach((ch, i) => {
       const u0 = (i - num.length / 2) * 0.85 * h + 0.1 * h;
       for (const s of SEGS[ch] ?? '') {
