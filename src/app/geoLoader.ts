@@ -21,7 +21,9 @@ export interface DartFeatures {
   piers: ({ name: string | null; floating: boolean; gangway?: { shore: [number, number]; pontoon: [number, number] } } & ({ line: [number, number][]; width: number } | { poly: [number, number][] }))[];
   mooringAreas: { name: string; ring: [number, number][] }[];
   /** Provisional moorings: position, boat kind, length (m), initial heading (deg), area name. */
-  moorings: { e: number; n: number; k: 'yacht' | 'motor' | 'keelboat'; l: number; h: number; a: string }[];
+  // Gull Britannia (agent afloat2): `v` the 1967 fleet's boat type on her, `sw` she swings among the trots, `rf` she
+  // lies rafted alongside another (src/gull/game/fleet67.ts).
+  moorings: { e: number; n: number; k: 'yacht' | 'motor' | 'keelboat'; l: number; h: number; a: string; v?: number; sw?: boolean; rf?: boolean }[];
   /** Marinas (OSM leisure=marina, or a named place centred on its pontoons): name and centre; absent from data built before the hi-fi work. */
   marinas?: { name: string; n: number; e: number }[];
   /**

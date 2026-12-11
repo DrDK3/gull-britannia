@@ -50,3 +50,12 @@ export function trotBuoys(m: { n: number; e: number; l: number }, heading: numbe
     { n: m.n - cn * d, e: m.e - se * d },
   ];
 }
+
+/**
+ * Gull Britannia (agent afloat2): a mooring's trot heading (rad), or undefined when she swings: her area's boats
+ * swing, or she is one of the harbour's single swinging moorings among the trots (`sw`, the owner's decision of 11 Dec
+ * 2026, D4: a share of the harbour's fleet swings, so the stream's turn is seen where the game is played).
+ */
+export function mooringTrot(m: { a?: string; sw?: boolean }): number | undefined {
+  return m.sw ? undefined : trotHeading(m.a);
+}

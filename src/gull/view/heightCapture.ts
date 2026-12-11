@@ -22,7 +22,8 @@ import { plannedCars } from '../../render/layout67/carparks';
 import { REST_OFF, restOn, wheelsOf } from '../../render/period/street';
 import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/vehicles';
 import { VARIANTS_1967 } from '../../render/afloat/fleet1967';
-import { isTrotArea } from '../../sim/env/trots';
+import { mooringTrot } from '../../sim/env/trots';
+import { berthType } from '../game/fleet67'; // Gull Britannia (agent afloat2)
 import { mooredPoses } from './river1967';
 import { shapeOf, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
@@ -507,16 +508,13 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     g.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
     return d;
   });
-  const ofKind = (kind: 'yacht' | 'motor') => VARIANTS_1967.flatMap((v, i) => (v.kind === kind ? [i] : []));
-  const variant = (kind: 'yacht' | 'motor', seed: number) => {
-    const list = ofKind(kind);
-    return list[seed % list.length]!;
-  };
+  // (agent afloat2) each mooring's planned boat (src/gull/game/fleet67.ts), the berths by kind and seed.
+  const variant = (kind: 'yacht' | 'motor', seed: number) => berthType(kind, seed);
   const boats: SceneryThing[] = [];
   for (const m of af.moorings) {
-    const [a, b] = mooredPoses(m, isTrotArea(m.a) ? undefined : ebbAt(m.n, m.e));
+    const [a, b] = mooredPoses(m, mooringTrot(m) !== undefined ? undefined : ebbAt(m.n, m.e));
     const kind = m.k === 'motor' ? 'motor' : 'yacht';
-    boats.push({ shape: variant(kind, m.h), at: [r2(a!.e), r2(a!.n), r4(a!.heading), 0, 0, 0, r4(m.l / 10)], flood: b ? [r2(b.e), r2(b.n), r4(b.heading)] : undefined, buoy: [m.e, m.n] });
+    boats.push({ shape: m.v ?? variant(kind, m.h), at: [r2(a!.e), r2(a!.n), r4(a!.heading), 0, 0, 0, r4(m.l / 10)], flood: b ? [r2(b.e), r2(b.n), r4(b.heading)] : undefined, buoy: [m.e, m.n] });
   }
   for (const s of af.berths) boats.push({ shape: variant(s.kind, s.seed), at: [r2(s.e), r2(s.n), r4(s.heading), 0, 0, 0, r4(s.length / 10)] });
   out.push({ kind: 'moorings', tag: 'boat', sight: true, afloat: true, shapes: boatShapes, things: boats });

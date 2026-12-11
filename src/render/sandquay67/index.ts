@@ -397,7 +397,7 @@ function quayFurniture(kit: Kit, level: (s: number) => number, low: boolean): vo
 
 /** Laid-up yachts on cradles (the fleet's own period models), merged into one mesh per material. */
 function laidUp(level: (s: number) => number, kit: Kit): THREE.Group {
-  const yachts = VARIANTS_1967.filter((v) => v.kind === 'yacht');
+  const yachts = VARIANTS_1967.filter((v) => v.kind === 'yacht' && v.berth); // Gull Britannia (agent afloat2): the ordinary yachts
   const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
   for (const b of LAID_UP) {
     const root = yachts[b.variant % yachts.length]!.make();

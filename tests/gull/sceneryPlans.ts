@@ -8,7 +8,7 @@
 import { ferryQueues, fixedDeckAt, floatingDeckAt, standingSpots, walkKeepOut } from '../../src/render/dart';
 import { planDressing } from '../../src/render/dressing/plan';
 import { StreetLife } from '../../src/render/population';
-import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings } from '../../src/gull/view/river1967';
+import { moorings1967 } from '../../src/gull/view/era1967';
 import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
 import { dartBerths } from '../../src/sim/env/traffic';
@@ -45,7 +45,8 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   const t = realTownData();
   const f = t.features;
   const geo = t.geo;
-  const moorings = clearMoorings(f.moorings, { piers: f.piers, ground: (e, n) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) }, (n, e) => geo.streamPattern(n, e).tidal, FIXED_AFLOAT_1967);
+  // (agent afloat2) the moored fleet as the game plans it: its boats, the harbour's swinging moorings, the clearance.
+  const moorings = moorings1967(f, geo);
   const berths = dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo })
     .filter((b) => b.u < berthOccupancy(b.style, 5))
     .map((b) => ({ n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: true }));

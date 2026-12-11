@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { Kit, VMAT, cabin, hull, place } from '../vessels';
+import { Kit, VMAT, cabin, hull, place, type Hull } from '../vessels';
+import { FLEET_67, type BoatType } from '../../gull/game/fleet67'; // Gull Britannia (agent afloat2): the fleet's plan
 
 /**
  * The moored fleet of June 1967 for the berthed boats (src/render/berthed.ts): wooden boats of the period
@@ -41,49 +42,112 @@ function dinghy(kit: Kit, z: number, colour: number): void {
   kit.rod(V(0, 0.4, z - 1.4), V(0, 0.3, z - 3.2), 0.012, VMAT.paint, 0xc9b98f, 3);
 }
 
-/**
- * A small red flag on a staff at her stern, hanging aft (render/occupationEnsigns.ts: red, the Union Flag in its
- * canton as a blue corner with its white and red cross at this size, a gold device in the fly; the Red Ensign's
- * place, by order).
- */
-function ensignAft(kit: Kit, y: number, z: number): void {
-  kit.rod(V(0, y, z), V(0, y + 1.0, z + 0.25), 0.015, VMAT.paint, SPAR, 4);
-  kit.box(0.015, 0.32, 0.55, VMAT.canvas, 0xb3261e, 0, y + 0.78, z + 0.55);
-  // The canton: the upper hoist quarter (the hoist is at the staff, forward).
-  kit.box(0.02, 0.16, 0.27, VMAT.canvas, 0x1c2f70, 0, y + 0.86, z + 0.42);
-  kit.box(0.024, 0.052, 0.27, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
-  kit.box(0.024, 0.16, 0.052, VMAT.canvas, 0xf2efe6, 0, y + 0.86, z + 0.42);
-  kit.box(0.028, 0.03, 0.27, VMAT.canvas, 0xb3261e, 0, y + 0.86, z + 0.42);
-  kit.box(0.028, 0.16, 0.03, VMAT.canvas, 0xb3261e, 0, y + 0.86, z + 0.42);
-  // The hammer and sickle, as a gold mark in the fly.
-  kit.box(0.02, 0.11, 0.11, VMAT.canvas, 0xf2c14e, 0, y + 0.75, z + 0.69);
-}
-
 /** The rig at rest: a varnished mast, boom with the furled main under its cover, forestay and shrouds, a bowsprit. */
-function rig(kit: Kit, deckY: number, mz: number, cover: number, opts: { bowsprit?: boolean; stemZ: number; stemY: number; sternZ: number; sternY: number; half: number }): void {
-  const top = MAST_TOP_1967.y;
-  kit.add(new THREE.CylinderGeometry(0.06, 0.1, top - deckY, 6), VMAT.paint, SPAR, place(0, (top + deckY) / 2, mz));
+function rig(kit: Kit, deckY: number, mz: number, cover: number, opts: { bowsprit?: boolean; stemZ: number; stemY: number; sternZ: number; sternY: number; half: number; top?: number; spar?: number; backstay?: boolean }): void {
+  const top = opts.top ?? MAST_TOP_1967.y;
+  const spar = opts.spar ?? SPAR;
+  kit.add(new THREE.CylinderGeometry(0.06, 0.1, top - deckY, 6), VMAT.paint, spar, place(0, (top + deckY) / 2, mz));
   const tack = opts.bowsprit ? V(0, opts.stemY + 0.1, opts.stemZ - 2.2) : V(0, opts.stemY + 0.05, opts.stemZ + 0.15);
-  if (opts.bowsprit) kit.rod(V(0, opts.stemY + 0.12, opts.stemZ + 0.6), tack, 0.05, VMAT.paint, SPAR, 5);
+  if (opts.bowsprit) kit.rod(V(0, opts.stemY + 0.12, opts.stemZ + 0.6), tack, 0.05, VMAT.paint, spar, 5);
   kit.rod(tack, V(0, top - 0.6, mz), 0.012, VMAT.paint, RIGGING, 3);
-  kit.rod(V(0, opts.sternY + 0.05, opts.sternZ - 0.2), V(0, top, mz + 0.05), 0.012, VMAT.paint, RIGGING, 3);
+  if (opts.backstay !== false) kit.rod(V(0, opts.sternY + 0.05, opts.sternZ - 0.2), V(0, top, mz + 0.05), 0.012, VMAT.paint, RIGGING, 3);
   for (const s of [-1, 1]) kit.rod(V(s * (opts.half - 0.05), deckY + 0.05, mz + 0.25), V(0, top - 0.9, mz), 0.012, VMAT.paint, RIGGING, 3);
   // Boom (varnished) along the mainsail's foot, the sail furled on it under the cover, a crutch at its end.
   const boomY = deckY + 1.15;
   const bl = 4.4;
-  kit.add(new THREE.CylinderGeometry(0.06, 0.06, bl, 5), VMAT.paint, SPAR, place(0, boomY, mz + bl / 2, 0, Math.PI / 2));
+  kit.add(new THREE.CylinderGeometry(0.06, 0.06, bl, 5), VMAT.paint, spar, place(0, boomY, mz + bl / 2, 0, Math.PI / 2));
   kit.add(new THREE.CapsuleGeometry(0.2, bl - 0.6, 2, 6).scale(0.85, 1, 1.25), VMAT.canvas, cover, place(0, boomY + 0.22, mz + bl / 2 - 0.1, 0, Math.PI / 2));
-  kit.rod(V(0, deckY, mz + bl - 0.2), V(0, boomY, mz + bl - 0.2), 0.03, VMAT.paint, SPAR, 4);
+  kit.rod(V(0, deckY, mz + bl - 0.2), V(0, boomY, mz + bl - 0.2), 0.03, VMAT.paint, spar, 4);
 }
 
-/** A pre-war gaff or Bermudian cutter: long keel, spoon bow, counter stern, low sheer rising forward, bowsprit. */
-function cutter(topsides: number, bottom: number, cover: number, tender?: number): THREE.Group {
+/** A mizzen (yawl or ketch): a shorter mast aft with its own furled sail on a short boom, and a stay to the mainmast. */
+function mizzen(kit: Kit, deckY: number, z: number, top: number, mainTop: number, mainZ: number, cover: number, spar: number): void {
+  kit.add(new THREE.CylinderGeometry(0.05, 0.08, top - deckY, 6), VMAT.paint, spar, place(0, (top + deckY) / 2, z));
+  const by = deckY + 1.0;
+  const bl = 2.6;
+  kit.add(new THREE.CylinderGeometry(0.05, 0.05, bl, 5), VMAT.paint, spar, place(0, by, z + bl / 2, 0, Math.PI / 2));
+  kit.add(new THREE.CapsuleGeometry(0.15, bl - 0.5, 2, 6).scale(0.85, 1, 1.25), VMAT.canvas, cover, place(0, by + 0.17, z + bl / 2 - 0.1, 0, Math.PI / 2));
+  kit.rod(V(0, top - 0.3, z), V(0, mainTop - 1.2, mainZ), 0.012, VMAT.paint, RIGGING, 3);
+}
+
+/** A small flag on a staff at her stern, hanging aft: the harbour's red flag, or (`naval`) the garrison's white ensign. */
+function ensignAft(kit: Kit, y: number, z: number, naval = false, size = 1): void {
+  const k = size;
+  kit.rod(V(0, y, z), V(0, y + 1.0 * k, z + 0.25 * k), 0.015 * k, VMAT.paint, SPAR, 4);
+  const fy = y + 0.78 * k;
+  const fz = z + 0.55 * k;
+  kit.box(0.015, 0.32 * k, 0.55 * k, VMAT.canvas, naval ? 0xf2efe6 : 0xb3261e, 0, fy, fz);
+  // The canton: the upper hoist quarter (the hoist is at the staff, forward).
+  const cy = fy + 0.08 * k;
+  const cz = fz - 0.135 * k;
+  kit.box(0.02, 0.16 * k, 0.27 * k, VMAT.canvas, 0x1c2f70, 0, cy, cz);
+  kit.box(0.024, 0.052 * k, 0.27 * k, VMAT.canvas, 0xf2efe6, 0, cy, cz);
+  kit.box(0.024, 0.16 * k, 0.052 * k, VMAT.canvas, 0xf2efe6, 0, cy, cz);
+  kit.box(0.028, 0.03 * k, 0.27 * k, VMAT.canvas, 0xb3261e, 0, cy, cz);
+  kit.box(0.028, 0.16 * k, 0.03 * k, VMAT.canvas, 0xb3261e, 0, cy, cz);
+  if (naval) {
+    // The blue band along the foot, a red star (and its badge) in the fly.
+    kit.box(0.02, 0.055 * k, 0.55 * k, VMAT.canvas, 0x1c2f70, 0, fy - 0.135 * k, fz);
+    kit.box(0.022, 0.1 * k, 0.1 * k, VMAT.canvas, 0xb3261e, 0, fy + 0.02 * k, fz + 0.14 * k);
+  } else {
+    // The hammer and sickle, as a gold mark in the fly.
+    kit.box(0.02, 0.11 * k, 0.11 * k, VMAT.canvas, 0xf2c14e, 0, fy - 0.03 * k, fz + 0.14 * k);
+  }
+}
+
+/** Which segments light each digit (a b c d e f g: top, top right, bottom right, bottom, bottom left, top left, middle). */
+const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+
+/**
+ * A number painted on both bows (as a stencil of bars), `h` m high, its middle at `z` (model frame) and `y` up. On the
+ * starboard side it reads towards the bow, on the port side towards the stern, as one reads a hull from either side.
+ */
+function bowNumber(kit: Kit, h: Hull, text: string, z: number, y: number, ht: number, colour: number): void {
+  const w = ht * 0.55;
+  const t = ht * 0.15;
+  const gap = ht * 0.25;
+  const total = text.length * w + (text.length - 1) * gap;
+  for (const s of [-1, 1]) {
+    // u along the hull as read: starboard towards -z, port towards +z.
+    const at = (u: number, v: number, du: number, dv: number) => {
+      const zz = z - s * (u - total / 2);
+      kit.box(0.03, dv, du, VMAT.paint, colour, s * (h.half(zz) + 0.012), y + v, zz);
+    };
+    [...text].forEach((ch, i) => {
+      const u0 = i * (w + gap);
+      for (const seg of SEGMENTS[ch] ?? '') {
+        if (seg === 'a') at(u0 + w / 2, ht / 2 - t / 2, w, t);
+        if (seg === 'g') at(u0 + w / 2, 0, w, t);
+        if (seg === 'd') at(u0 + w / 2, -ht / 2 + t / 2, w, t);
+        if (seg === 'b') at(u0 + w - t / 2, ht / 4, t, ht / 2);
+        if (seg === 'c') at(u0 + w - t / 2, -ht / 4, t, ht / 2);
+        if (seg === 'f') at(u0 + t / 2, ht / 4, t, ht / 2);
+        if (seg === 'e') at(u0 + t / 2, -ht / 4, t, ht / 2);
+      }
+    });
+  }
+}
+
+interface CutterSpec {
+  topsides: number;
+  bottom: number;
+  cover: number;
+  tender?: number;
+  top?: number;
+  spar?: number;
+  deck?: number;
+  /** A mizzen: where (share of the length from the middle, aft) and how high. */
+  mizzen?: { at: number; top: number };
+}
+
+/** A pre-war gaff or Bermudian cutter: long keel, spoon bow, counter stern, low sheer rising forward, bowsprit (with a mizzen, a yawl or a ketch). */
+function cutter(c: CutterSpec): THREE.Group {
   const kit = new Kit();
   const L = REF;
   const beam = 2.9;
   const h = hull(kit, {
     length: L, beam, freeboard: 0.75, draft: 1.6, sheerBow: 0.35, sheerStern: 0.12, stemRake: 1.2, entry: 0.42, transom: 0.32, transomRake: -1.3, sternRise: 0.55,
-    deadrise: 0.55, flare: 0.04, bulwark: 0.08, colours: { bottom, boot: 0xeeece4, topsides, deck: BUFF_DECK }, bootTop: 0.06, stations: 16, sections: 6,
+    deadrise: 0.55, flare: 0.04, bulwark: 0.08, colours: { bottom: c.bottom, boot: 0xeeece4, topsides: c.topsides, deck: c.deck ?? BUFF_DECK }, bootTop: 0.06, stations: 16, sections: 6,
   });
   const cz = -0.02 * L;
   const cl = 0.32 * L;
@@ -92,37 +156,65 @@ function cutter(topsides: number, bottom: number, cover: number, tender?: number
   kit.box(0.9, 0.4, 0.8, VMAT.paint, MAHOGANY, 0, cy + 0.65, cz + cl / 2 - 0.4);
   // Cockpit coaming and tiller aft.
   kit.box(1.2, 0.18, 1.4, VMAT.paint, MAHOGANY, 0, h.deck(L * 0.28) + 0.09, L * 0.28);
-  kit.rod(V(0, h.deck(L * 0.36) + 0.3, L * 0.36), V(0, h.deck(L * 0.36) + 0.4, L * 0.22), 0.03, VMAT.paint, SPAR, 4);
-  rig(kit, h.deck(-0.17 * L), -0.14 * L, cover, { bowsprit: true, stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L) });
+  kit.rod(V(0, h.deck(L * 0.36) + 0.3, L * 0.36), V(0, h.deck(L * 0.36) + 0.4, L * 0.22), 0.03, VMAT.paint, c.spar ?? SPAR, 4);
+  const top = c.top ?? MAST_TOP_1967.y;
+  rig(kit, h.deck(-0.17 * L), -0.14 * L, c.cover, { bowsprit: true, stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L), top, spar: c.spar, backstay: !c.mizzen });
+  if (c.mizzen) mizzen(kit, h.deck(c.mizzen.at * L), c.mizzen.at * L, c.mizzen.top, top, -0.14 * L, c.cover, c.spar ?? SPAR);
   ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.3);
-  if (tender !== undefined) dinghy(kit, L / 2 + 3.2, tender);
+  if (c.tender !== undefined) dinghy(kit, L / 2 + 3.2, c.tender);
   return kit.build('cutter-1967');
 }
 
+interface SloopSpec {
+  topsides: number;
+  bottom: number;
+  cover: number;
+  /** Her coachroof: varnished mahogany (0) or painted (1). */
+  roof: 0 | 1;
+  tender?: number;
+  top?: number;
+  spar?: number;
+  /** The garrison's: her number on the bows, the naval ensign, the crew's washing on a line. */
+  requisitioned?: string;
+}
+
 /** A 1950s Bermudian sloop: long keel, spoon bow, short transom with an outboard rudder, low coachroof. */
-function sloop(topsides: number, bottom: number, cover: number, roof: number, tender?: number): THREE.Group {
+function sloop(c: SloopSpec): THREE.Group {
   const kit = new Kit();
   const L = REF;
   const beam = 3.1;
   const h = hull(kit, {
     length: L, beam, freeboard: 0.8, draft: 1.4, sheerBow: 0.3, sheerStern: 0.08, stemRake: 1.0, entry: 0.42, transom: 0.5, transomRake: 0.35, sternRise: 0.3,
-    deadrise: 0.5, flare: 0.05, bulwark: 0.06, colours: { bottom, boot: 0x1c1d1f, topsides, deck: BUFF_DECK }, bootTop: 0.06, stations: 16, sections: 6,
+    deadrise: 0.5, flare: 0.05, bulwark: 0.06, colours: { bottom: c.bottom, boot: 0x1c1d1f, topsides: c.topsides, deck: BUFF_DECK }, bootTop: 0.06, stations: 16, sections: 6,
   });
   const cz = -0.04 * L;
   const cl = 0.36 * L;
   const cy = h.deck(cz) - 0.02;
-  cabin(kit, { z: cz, y: cy, length: cl, width: beam - 1.0, height: 0.5, rFront: 0.6, rBack: 0.1, rake: 0.1, tumble: 0.08, colour: roof === 0 ? MAHOGANY : 0xeeece4, windows: [0.3, 0.7], noBackWindows: true, roof: { overhang: 0.05, thickness: 0.05, colour: 0xd9cfb4 } });
+  cabin(kit, { z: cz, y: cy, length: cl, width: beam - 1.0, height: 0.5, rFront: 0.6, rBack: 0.1, rake: 0.1, tumble: 0.08, colour: c.roof === 0 ? MAHOGANY : 0xeeece4, windows: [0.3, 0.7], noBackWindows: true, roof: { overhang: 0.05, thickness: 0.05, colour: 0xd9cfb4 } });
   // The rudder hung on the transom, the tiller over it.
-  kit.box(0.08, 1.2, 0.5, VMAT.paint, bottom, 0, -0.1, L / 2 + 0.35);
-  kit.rod(V(0, h.sheer(L / 2) + 0.1, L / 2 + 0.3), V(0, h.deck(L * 0.3) + 0.45, L * 0.3), 0.03, VMAT.paint, SPAR, 4);
-  rig(kit, h.deck(-0.17 * L), -0.14 * L, cover, { stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L) });
-  ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.5);
-  if (tender !== undefined) dinghy(kit, L / 2 + 3.0, tender);
+  kit.box(0.08, 1.2, 0.5, VMAT.paint, c.bottom, 0, -0.1, L / 2 + 0.35);
+  kit.rod(V(0, h.sheer(L / 2) + 0.1, L / 2 + 0.3), V(0, h.deck(L * 0.3) + 0.45, L * 0.3), 0.03, VMAT.paint, c.spar ?? SPAR, 4);
+  const mz = -0.14 * L;
+  rig(kit, h.deck(-0.17 * L), mz, c.cover, { stemZ: -L / 2, stemY: h.sheer(-L / 2 + 0.2), sternZ: L / 2, sternY: h.sheer(L / 2 - 0.2), half: h.half(-0.12 * L), top: c.top, spar: c.spar });
+  ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.5, !!c.requisitioned, c.requisitioned ? 1.5 : 1);
+  if (c.requisitioned) {
+    bowNumber(kit, h, c.requisitioned, -0.3 * L, h.sheer(-0.3 * L) - 0.42, 0.5, 0x1c1d1f);
+    // The crew's washing on a line from the starboard shrouds to the stern: shirts, a towel, long johns.
+    const a = V(h.half(mz + 0.3) - 0.1, h.deck(mz) + 1.6, mz + 0.3);
+    const b = V(h.half(L * 0.36) - 0.15, h.sheer(L * 0.36) + 1.3, L * 0.36);
+    kit.rod(a, b, 0.01, VMAT.paint, 0xd8d4c8, 3);
+    const things: [number, number, number][] = [[0x2f4f8a, 0.42, 0.36], [0xf2efe6, 0.5, 0.5], [0xb3261e, 0.3, 0.28], [0xf2efe6, 0.6, 0.32], [0xc9b98f, 0.45, 0.4], [0x2f4f8a, 0.36, 0.3]];
+    things.forEach(([col, ht, wd], i) => {
+      const p = a.clone().lerp(b, (i + 0.7) / (things.length + 0.6));
+      kit.box(0.02, ht, wd, VMAT.canvas, col, p.x, p.y - ht / 2 - 0.02, p.z);
+    });
+  }
+  if (c.tender !== undefined) dinghy(kit, L / 2 + 3.0, c.tender);
   return kit.build('sloop-1967');
 }
 
 /** A wooden cabin launch: round bilge, near-vertical stem, a varnished forward cabin with round-cornered windows, open cockpit. */
-function launch(topsides: number, tender?: number): THREE.Group {
+function launch(topsides: number, tender?: number, house = MAHOGANY): THREE.Group {
   const kit = new Kit();
   const L = REF;
   const beam = 3.0;
@@ -133,7 +225,7 @@ function launch(topsides: number, tender?: number): THREE.Group {
   const cz = -0.14 * L;
   const cl = 0.38 * L;
   const cy = h.deck(cz);
-  cabin(kit, { z: cz, y: cy, length: cl, width: beam - 0.7, height: 1.1, rFront: 0.5, rBack: 0.1, rake: 0.25, colour: MAHOGANY, windows: [0.35, 0.78], front: [0.3, 0.85], roof: { overhang: 0.06, thickness: 0.06, colour: 0xe9e4d6 }, corner: 2 });
+  cabin(kit, { z: cz, y: cy, length: cl, width: beam - 0.7, height: 1.1, rFront: 0.5, rBack: 0.1, rake: 0.25, colour: house, windows: [0.35, 0.78], front: [0.3, 0.85], roof: { overhang: 0.06, thickness: 0.06, colour: 0xe9e4d6 }, corner: 2 });
   // Cockpit seats and a short mast for her lights.
   kit.box(beam - 0.9, 0.35, 0.5, VMAT.paint, MAHOGANY, 0, h.deck(L * 0.36) + 0.18, L * 0.36);
   kit.rod(V(0, cy + 1.16, cz - cl * 0.2), V(0, cy + 2.4, cz - cl * 0.2), 0.03, VMAT.paint, SPAR, 4);
@@ -186,24 +278,162 @@ function crabber(topsides: number, house: number): THREE.Group {
 }
 
 /**
- * The variants, picked by each mooring's seed: the yachts in white, black or dark blue with red or green bottoms
- * and buff covers (a green one now and then); the motor boats varnished, white, or crabbers in dark blue, green or red.
+ * A clinker dinghy on a mooring by herself, her owner ashore: an open boat (built 10 m long and scaled to 3.6 to 4.4 m)
+ * with three thwarts, her oars along them and the lands of her planking.
  */
-// Gull Britannia (agent water2): `tone`, how pale her topsides are (0 black … 1 white), for her reflection (skirt.ts).
-export const VARIANTS_1967: { kind: 'yacht' | 'motor'; make: () => THREE.Group; tone?: number }[] = [
-  { kind: 'yacht', make: () => cutter(0xeeece4, 0x7a2a20, COVER_BUFF, 0x8a5a32), tone: 1 },
-  { kind: 'yacht', make: () => cutter(0x1c1d1f, 0x7a2a20, COVER_BUFF), tone: 0 },
-  { kind: 'yacht', make: () => cutter(0x1f3550, 0x3b5d3a, COVER_GREEN, 0xeeece4), tone: 0.1 },
-  { kind: 'yacht', make: () => sloop(0xeeece4, 0x7a2a20, COVER_BUFF, 0), tone: 1 },
-  { kind: 'yacht', make: () => sloop(0xd9dcd8, 0x7a2a20, COVER_BUFF, 1, 0x8a5a32), tone: 0.85 },
-  { kind: 'yacht', make: () => sloop(0xeeece4, 0x3b5d3a, COVER_GREEN, 0), tone: 1 },
-  { kind: 'motor', make: () => launch(0xeeece4, 0x8a5a32), tone: 1 },
-  { kind: 'motor', make: () => launch(0x8a5a32), tone: 0.45 },
-  { kind: 'motor', make: () => motorSailer(0xeeece4), tone: 1 },
-  { kind: 'motor', make: () => crabber(0x2f4a6b, 0xeeece4), tone: 0.15 },
-  { kind: 'motor', make: () => crabber(0x3b5d3a, 0xd8c9a0), tone: 0.2 },
-  { kind: 'motor', make: () => crabber(0x7a2424, 0xeeece4), tone: 0.2 },
-];
+function dinghyAlone(colour: number, inside: number): THREE.Group {
+  const kit = new Kit();
+  const L = REF;
+  const h = hull(kit, { length: L, beam: 4.4, freeboard: 1.35, draft: 0.5, sheerBow: 0.4, sheerStern: 0.18, stemRake: 0.5, entry: 0.45, transom: 0.68, transomRake: 0.6, bulwark: 0.95, colours: { bottom: 0x6b1d1d, boot: colour, topsides: colour, deck: 0x6b5238, bulwarkInside: inside }, bootTop: 0.1, stations: 12, sections: 5 });
+  for (const z of [-2.2, 0.4, 3.2]) kit.box(h.deckHalf(z) * 2 - 0.1, 0.12, 0.7, VMAT.paint, inside, 0, h.deck(z) + 0.55, z);
+  for (const s of [-1, 1]) {
+    kit.rod(V(s * 0.6, h.deck(0) + 0.7, -3.5), V(s * 0.5, h.deck(0) + 0.7, 3.8), 0.06, VMAT.paint, 0xb08a55, 4);
+    for (const u of [0.35, 0.65]) kit.box(0.03, 0.04, L * 0.8, VMAT.paint, 0x3a2a1a, s * (h.half(0) + 0.01), h.sheer(0) * u, 0);
+  }
+  return kit.build('dinghy-1967');
+}
+
+/** An open day boat with a cuddy forward and an engine box amidships (built 10 m long, scaled to 5 to 6.5 m). */
+function dayboat(topsides: number): THREE.Group {
+  const kit = new Kit();
+  const L = REF;
+  const beam = 3.6;
+  const h = hull(kit, { length: L, beam, freeboard: 1.2, draft: 0.7, sheerBow: 0.35, sheerStern: 0.08, stemRake: 0.4, entry: 0.42, transom: 0.72, transomRake: 0.2, bulwark: 0.55, colours: { bottom: 0x6b1d1d, boot: 0xeeece4, topsides, deck: 0x6b5238, bulwarkInside: 0xd8cfb4 }, bootTop: 0.1, stations: 12, sections: 6 });
+  const cz = -0.26 * L;
+  cabin(kit, { z: cz, y: h.deck(cz), length: 3.0, width: beam - 1.2, height: 0.95, rFront: 0.9, rBack: 0.1, rake: 0.3, colour: 0xeeece4, windows: [0.4, 0.75], noBackWindows: true, roof: { overhang: 0.05, thickness: 0.06, colour: MAHOGANY }, corner: 2 });
+  kit.box(1.2, 0.7, 1.4, VMAT.paint, MAHOGANY, 0, h.deck(0.05 * L) + 0.35, 0.05 * L);
+  for (const s of [-1, 1]) kit.box(0.45, 0.3, 3.0, VMAT.paint, MAHOGANY, s * (h.deckHalf(0.3 * L) - 0.3), h.deck(0.3 * L) + 0.15, 0.3 * L);
+  ensignAft(kit, h.sheer(L / 2 - 0.2), L / 2 - 0.2);
+  return kit.build('dayboat-1967');
+}
+
+/**
+ * A grey launch of the naval sort: a cabin forward, a canvas canopy over the cockpit aft, a short mast with a lamp,
+ * fenders out. The college's pinnace (ensign: the harbour's), or (`number`) the garrison's harbour launch, with her
+ * number on her bows, a searchlight on the cabin and the naval ensign, larger.
+ */
+function greyLaunch(number?: string): THREE.Group {
+  const kit = new Kit();
+  const L = REF;
+  const beam = 2.9;
+  const grey = number ? 0x6a7276 : 0x7d8488;
+  const h = hull(kit, {
+    length: L, beam, freeboard: 0.95, draft: 0.9, sheerBow: 0.45, sheerStern: 0.12, stemRake: 0.45, entry: 0.42, transom: 0.7, transomRake: 0.15,
+    flare: 0.08, bulwark: 0.18, colours: { bottom: 0x7a2420, boot: 0x1c1d1f, topsides: grey, deck: 0x5d5e58, bulwarkInside: grey }, bootTop: 0.12, stations: 14, sections: 6,
+  });
+  const cz = -0.15 * L;
+  const cy = h.deck(cz);
+  cabin(kit, { z: cz, y: cy, length: 0.34 * L, width: beam - 0.8, height: 1.2, rFront: 0.4, rBack: 0.1, rake: 0.2, colour: number ? 0x8b9396 : 0x9aa1a4, windows: [0.45, 0.8], front: [0.4, 0.85], roof: { overhang: 0.08, thickness: 0.07, colour: 0x5d6366 }, corner: 2 });
+  // The canopy over the cockpit, its stanchions under it.
+  const az = 0.22 * L;
+  kit.box(beam - 0.7, 0.06, 0.3 * L, VMAT.canvas, number ? 0x3a3f36 : 0x3d4547, 0, h.deck(az) + 1.6, az);
+  for (const s of [-1, 1]) for (const z of [az - 0.14 * L, az + 0.14 * L]) kit.rod(V(s * (beam / 2 - 0.45), h.deck(z), z), V(s * (beam / 2 - 0.45), h.deck(az) + 1.58, z), 0.025, VMAT.paint, 0xd8d4c8, 4);
+  kit.rod(V(0, cy + 1.25, cz - 0.05 * L), V(0, cy + 3.2, cz - 0.05 * L), 0.035, VMAT.paint, 0xeeece4, 5);
+  for (const z of [-0.2 * L, 0.15 * L]) for (const s of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.11, 0.11, 0.45, 6), VMAT.paint, 0x2b2b2b, place(s * (h.half(z) + 0.1), h.sheer(z) - 0.35, z));
+  if (number) {
+    kit.add(new THREE.CylinderGeometry(0.18, 0.18, 0.32, 10).rotateX(Math.PI / 2), VMAT.paint, 0x3d4640, place(0, cy + 1.45, cz + 0.05 * L));
+    bowNumber(kit, h, number, -0.33 * L, h.sheer(-0.33 * L) - 0.5, 0.55, 0xf2efe6);
+    // A red band at her sheer, the garrison's colour, so that she reads from the air among the river's grey boats.
+    for (const s of [-1, 1]) kit.add(new THREE.BoxGeometry(0.04, 0.14, 0.8 * L), VMAT.paint, 0xb8281c, place(s * (h.half(0) + 0.015), h.sheer(0) - 0.08, 0));
+    ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.35, true, 1.8);
+  } else ensignAft(kit, h.sheer(L / 2 - 0.3), L / 2 - 0.35);
+  return kit.build(number ? 'garrison-launch-1967' : 'pinnace-1967');
+}
+
+/** A far-off model's plan (model frame, 10 m long): hull colour, deck, houses, masts, a boom with its cover, a tender. */
+interface FarPlan {
+  hull: number;
+  deck: number;
+  free: number;
+  beam: number;
+  /** Houses: middle z, length, height above the deck, width, colour. */
+  houses?: [number, number, number, number, number][];
+  /** Masts: z and masthead height. */
+  masts?: [number, number][];
+  /** The furled main on its boom: from z, to z, height above the deck, colour. */
+  cover?: [number, number, number, number];
+  tender?: number;
+  /** Open (a dinghy or a day boat): the inside's colour, seen from above. */
+  inside?: number;
+}
+
+/** Far off: a plain hull in her own colours, her houses, masts and cover as boxes; one vertex-coloured geometry. */
+function farGeometry(p: FarPlan): THREE.BufferGeometry {
+  const kit = new Kit();
+  const L = REF;
+  const B = p.beam / 2;
+  const outline = (b: number, l: number) => new THREE.Shape([[0, -l / 2], [b * 0.75, -l / 4], [b, 0], [b * 0.88, l / 2], [-b * 0.88, l / 2], [-b, 0], [-b * 0.75, -l / 4]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const prism = (b: number, l: number, y0: number, y1: number, colour: number, z = 0) => {
+    const g = new THREE.ExtrudeGeometry(outline(b, l), { depth: y1 - y0, bevelEnabled: false });
+    g.rotateX(Math.PI / 2);
+    g.translate(0, y1, z);
+    kit.add(g, VMAT.paint, colour);
+  };
+  prism(B, L, -0.3, p.free, p.hull);
+  prism(B * 0.86, L * 0.92, p.free, p.free + 0.04, p.inside ?? p.deck);
+  for (const [z, l, h, w, c] of p.houses ?? []) kit.add(new THREE.BoxGeometry(w, h, l), VMAT.paint, c, place(0, p.free + h / 2, z));
+  for (const [z, top] of p.masts ?? []) kit.add(new THREE.CylinderGeometry(0.06, 0.09, top - p.free, 4), VMAT.paint, SPAR, place(0, (top + p.free) / 2, z));
+  if (p.cover) kit.add(new THREE.BoxGeometry(0.36, 0.36, p.cover[1] - p.cover[0]), VMAT.paint, p.cover[3], place(0, p.free + p.cover[2], (p.cover[0] + p.cover[1]) / 2));
+  if (p.tender !== undefined) prism(0.65, 2.8, -0.1, 0.38, p.tender, L / 2 + 3.1);
+  const g = kit.build('far');
+  return (g.children[0] as THREE.Mesh).geometry;
+}
+
+/** One type as drawn: her plan (FLEET_67), her model, her far-off model, her masthead (for the burgee) and her tone. */
+export interface Variant1967 extends BoatType {
+  make: () => THREE.Group;
+  far: () => THREE.BufferGeometry;
+  /** Where her burgee flies (model frame), or none (no mast, or not a club's yacht). */
+  top?: { y: number; z: number };
+  /** How pale her topsides are (0 black … 1 white), for her reflection (skirt.ts). */
+  tone: number;
+}
+
+const DARK_SPAR = 0x8a6a3e;
+const BLACK = 0x1c1d1f;
+const RED_BOTTOM = 0x7a2a20;
+const GREEN_BOTTOM = 0x3b5d3a;
+const WHITE = 0xeeece4;
+const yachtFar = (hull: number, top: number, cover: number, o: { tender?: number; house?: number; mizzen?: [number, number]; deck?: number } = {}): FarPlan => ({
+  hull, deck: o.deck ?? BUFF_DECK, free: 0.8, beam: 2.9,
+  houses: [[-0.2, 3.4, 0.5, 1.9, o.house ?? MAHOGANY]],
+  masts: [[-1.4, top], ...(o.mizzen ? [o.mizzen] : [])],
+  cover: [-1.3, 2.8, 1.35, cover],
+  tender: o.tender,
+});
+const launchFar = (hull: number, house: number, tender?: number): FarPlan => ({ hull, deck: BUFF_DECK, free: 1.0, beam: 3.0, houses: [[-1.4, 3.8, 1.15, 2.3, house]], masts: [[-2.2, 3.5]], tender });
+const crabberFar = (hull: number, house: number): FarPlan => ({ hull, deck: 0x6b5a48, free: 1.1, beam: 3.4, houses: [[2.2, 1.6, 1.75, 1.7, house], [-1.0, 0.8, 1.0, 1.4, 0x5a4a35]], masts: [[4.2, 5.4], [-3, 4.8]] });
+
+const MAKERS: Record<string, Omit<Variant1967, keyof BoatType>> = {
+  'cutter-black': { make: () => cutter({ topsides: BLACK, bottom: RED_BOTTOM, cover: COVER_BUFF, tender: 0x8a5a32, top: 12.2 }), far: () => farGeometry(yachtFar(BLACK, 12.2, COVER_BUFF, { tender: 0x8a5a32 })), top: { y: 12.2, z: -1.4 }, tone: 0 },
+  'cutter-green': { make: () => cutter({ topsides: 0x23402e, bottom: RED_BOTTOM, cover: COVER_BUFF, top: 11.4, spar: DARK_SPAR }), far: () => farGeometry(yachtFar(0x23402e, 11.4, COVER_BUFF)), top: { y: 11.4, z: -1.4 }, tone: 0.1 },
+  'cutter-white': { make: () => cutter({ topsides: WHITE, bottom: RED_BOTTOM, cover: COVER_GREEN, tender: 0x8a5a32, top: 12.6 }), far: () => farGeometry(yachtFar(WHITE, 12.6, COVER_GREEN, { tender: 0x8a5a32 })), top: { y: 12.6, z: -1.4 }, tone: 1 },
+  'sloop-blue': { make: () => sloop({ topsides: 0x1f3550, bottom: GREEN_BOTTOM, cover: COVER_BUFF, roof: 0, top: 12.8 }), far: () => farGeometry(yachtFar(0x1f3550, 12.8, COVER_BUFF)), top: { y: 12.8, z: -1.4 }, tone: 0.1 },
+  'sloop-varnish': { make: () => sloop({ topsides: 0x8a5a32, bottom: RED_BOTTOM, cover: 0xa58a5c, roof: 1, tender: WHITE, top: 11.8 }), far: () => farGeometry(yachtFar(0x8a5a32, 11.8, 0xa58a5c, { tender: WHITE, house: WHITE })), top: { y: 11.8, z: -1.4 }, tone: 0.45 },
+  'sloop-grey': { make: () => sloop({ topsides: 0x8c9096, bottom: RED_BOTTOM, cover: COVER_GREEN, roof: 0, top: 12.3, spar: DARK_SPAR }), far: () => farGeometry(yachtFar(0x8c9096, 12.3, COVER_GREEN)), top: { y: 12.3, z: -1.4 }, tone: 0.55 },
+  'yawl-cream': { make: () => cutter({ topsides: 0xd8cfb0, bottom: GREEN_BOTTOM, cover: 0xa0522d, top: 11.6, mizzen: { at: 0.4, top: 6.4 } }), far: () => farGeometry(yachtFar(0xd8cfb0, 11.6, 0xa0522d, { mizzen: [4, 6.4] })), top: { y: 11.6, z: -1.4 }, tone: 0.8 },
+  'ketch-red': { make: () => cutter({ topsides: 0x6b2e22, bottom: BLACK, cover: COVER_BUFF, top: 10.8, spar: DARK_SPAR, deck: 0xa8946c, mizzen: { at: 0.26, top: 8.2 } }), far: () => farGeometry(yachtFar(0x6b2e22, 10.8, COVER_BUFF, { mizzen: [2.6, 8.2], deck: 0xa8946c })), top: { y: 10.8, z: -1.4 }, tone: 0.2 },
+  'sloop-white': { make: () => sloop({ topsides: WHITE, bottom: RED_BOTTOM, cover: COVER_BUFF, roof: 0, top: 12.5 }), far: () => farGeometry(yachtFar(WHITE, 12.5, COVER_BUFF)), top: { y: 12.5, z: -1.4 }, tone: 1 },
+  'launch-varnish': { make: () => launch(0x8a5a32, WHITE), far: () => farGeometry(launchFar(0x8a5a32, MAHOGANY, WHITE)), tone: 0.45 },
+  'launch-green': { make: () => launch(0x2c4a36, undefined, 0xe9e4d6), far: () => farGeometry(launchFar(0x2c4a36, 0xe9e4d6)), tone: 0.2 },
+  'motor-sailer': { make: () => motorSailer(0xd8cfb0), far: () => farGeometry({ hull: 0xd8cfb0, deck: BUFF_DECK, free: 1.0, beam: 3.2, houses: [[0.2, 2.6, 1.55, 2.3, MAHOGANY]], masts: [[-2.2, 8.2]], cover: [-2.1, 0.9, 1.4, 0xa0522d] }), tone: 0.8 },
+  'crabber-blue': { make: () => crabber(0x2f4a6b, WHITE), far: () => farGeometry(crabberFar(0x2f4a6b, WHITE)), tone: 0.15 },
+  'crabber-red': { make: () => crabber(0x7a2424, WHITE), far: () => farGeometry(crabberFar(0x7a2424, WHITE)), tone: 0.2 },
+  'crabber-green': { make: () => crabber(0x3b5d3a, 0xd8c9a0), far: () => farGeometry(crabberFar(0x3b5d3a, 0xd8c9a0)), tone: 0.2 },
+  'dinghy-varnish': { make: () => dinghyAlone(0x9a6a3a, 0x8a6a48), far: () => farGeometry({ hull: 0x9a6a3a, deck: 0x8a6a48, inside: 0x6b5238, free: 1.3, beam: 4.2 }), tone: 0.45 },
+  'dinghy-white': { make: () => dinghyAlone(WHITE, 0x9a7a52), far: () => farGeometry({ hull: WHITE, deck: 0x9a7a52, inside: 0x7a5e40, free: 1.3, beam: 4.2 }), tone: 0.9 },
+  'dayboat-blue': { make: () => dayboat(0x2a4466), far: () => farGeometry({ hull: 0x2a4466, deck: 0x6b5238, inside: 0x8a7458, free: 1.2, beam: 3.6, houses: [[-2.6, 3, 0.95, 2.2, WHITE], [0.5, 1.4, 0.7, 1.2, MAHOGANY]] }), tone: 0.15 },
+  'pinnace-grey': { make: () => greyLaunch(), far: () => farGeometry({ hull: 0x7d8488, deck: 0x5d5e58, free: 0.95, beam: 2.9, houses: [[-1.5, 3.4, 1.2, 2.1, 0x9aa1a4], [2.2, 3, 1.6, 2.2, 0x3d4547]], masts: [[-2, 3.2]] }), tone: 0.5 },
+  'garrison-launch': { make: () => greyLaunch('07'), far: () => farGeometry({ hull: 0x6a7276, deck: 0x5d5e58, free: 0.95, beam: 2.9, houses: [[-1.5, 3.4, 1.2, 2.1, 0x8b9396], [2.2, 3, 1.6, 2.2, 0x3a3f36], [4.6, 0.6, 1.7, 0.1, 0xf2efe6]], masts: [[-2, 3.2]] }), tone: 0.45 },
+  requisitioned: { make: () => sloop({ topsides: 0xe8e4d6, bottom: RED_BOTTOM, cover: 0x5a5e4a, roof: 1, top: 12.4, requisitioned: '12' }), far: () => farGeometry(yachtFar(0xe8e4d6, 12.4, 0x5a5e4a, { house: WHITE })), tone: 0.9 },
+};
+
+/** The types as drawn, in FLEET_67's order (the bake's shapes and the drawing take the same index). */
+export const VARIANTS_1967: readonly Variant1967[] = FLEET_67.map((t) => {
+  const m = MAKERS[t.id];
+  if (!m) throw new Error(`no drawing for the boat type ${t.id}`);
+  return { ...t, ...m };
+});
 
 /** A burgee on its stick at the masthead: a small triangular pennant flying downwind (a windex is of today). */
 export function burgeeGeometry(): THREE.BufferGeometry {
