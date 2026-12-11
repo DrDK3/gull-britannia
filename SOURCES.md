@@ -123,6 +123,8 @@ The game removes and adds features (above), so the map as shown is a derivative 
 - English Heritage: Bayard's Cove Fort history — https://www.english-heritage.org.uk/visit/places/bayards-cove-fort/history/
 - Historic England: The Old Custom House, Bayards Cove — https://historicengland.org.uk/listing/the-list/list-entry/1197571
 - British Listed Buildings, the list entries named in `docs/1967/oldtown.md` and `docs/1967/kingswear.md` (the Seven Stars, the Cherub, Tudor House, the Shambles, Agincourt House, the Mansion House, the Old Post Office and others): read for what each building is; no text, plan or picture copied — https://britishlistedbuildings.co.uk/
+- British Listed Buildings, the list entries named in `docs/1967/castle.md` (Dartmouth Castle 1197563, the Old Battery 1297087, the castle tearooms 1297085, the fortalice walls 1197566), the Pannier Market (1297094), the Market Court House (1197497) and the Guildhall (1218299): read for what each building is; no text, plan or picture copied — https://britishlistedbuildings.co.uk/
+- Wikipedia: Dartmouth Castle — https://en.wikipedia.org/wiki/Dartmouth_Castle
 - SailSim, the River Dart sailing simulator (scenery, data pipeline and attributions) — https://drdk3.github.io/SailSim/
 
 ## The launch kit's pictures (release 3.0)

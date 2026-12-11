@@ -307,7 +307,7 @@ export const BANNERS: readonly Face[] = [
     emblem: 'sickle',
     lines: [
       { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.0, font: 'condensed' },
-      { text: 'KOMMANDATURA', size: 1.2, font: 'condensed' },
+      { text: 'KOMMANDATURA', size: 1.0, font: 'condensed' },
     ],
   },
   {
