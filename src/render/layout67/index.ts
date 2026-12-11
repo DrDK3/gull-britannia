@@ -304,7 +304,7 @@ function turntable(kit: Kit, ground: (e: number, n: number) => number, low: bool
   // Gull Britannia (agent grounds): a wide pale stone coping, so the ring reads from the air, a darker pit and a pivot.
   put(new THREE.CylinderGeometry(r + 0.9, r + 0.9, 0.3, seg, 1, true), g + 0.03, C.pitWall);
   // Gull Britannia (kingswear3): weathered granite, not white: from above the pale ring read as a painted roundabout.
-  put(new THREE.RingGeometry(r, r + 0.9, seg).rotateX(-Math.PI / 2), g + 0.18, 0x8a857a);
+  put(new THREE.RingGeometry(r, r + 0.9, seg).rotateX(-Math.PI / 2), g + 0.18, 0x77726a);
   put(new THREE.CylinderGeometry(r, r, 1.0, seg, 1, true).scale(-1, 1, -1), g - 0.4, 0x6f6a60);
   put(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2), g - 0.88, 0x2d2a26);
   put(new THREE.RingGeometry(r - 0.45, r - 0.3, seg).rotateX(-Math.PI / 2), g - 0.85, C.rail);

@@ -7,7 +7,6 @@ import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
 import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
-import type { Pt } from '../layout67/plan';
 import { ALOFT, LAMP_GLASS, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
@@ -229,28 +228,31 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
 
   // Gull Britannia (kingswear3): the retaining wall under Fore Street behind platform 2's road, now that the road lies
   // on its formation (src/render/layout67/kingswearFormation.ts): coursed rubble of the local grey stone with a dressed
-  // coping (E: the form of the station's other walls; no photograph of this one). Solid.
+  // coping and a parapet (E: the wall is in the 1928 photographs; its masonry judged from the station's other walls).
+  // Solid.
+  // Laid in courses about 0.7 m high, each 2 m length of each course its own shade of the stone, so that the face reads
+  // as masonry from the platform and from the river.
+  const STONE = [0x6f6862, 0x7a736a, 0x66605a, 0x746d65, 0x6b675f, 0x80786d];
   for (const [i, w] of retainingWall(features.lines, ground).entries()) {
-    const shade = [0x6f6862, 0x7a736a, 0x69625b, 0x746d65][(i * 7) % 4]!;
+    const shade = STONE[(i * 7) % STONE.length]!;
     const band = (d0: number, d1: number, y0: number, y1: number, hex: number) => {
       const [p0, p1] = w.at(d0);
       const [q0, q1] = w.at(d1);
       kit.add(prismOf([p0, p1, q1, q0], y0, y1), new THREE.Matrix4(), hex);
     };
-    band(WALL.face, WALL.face + WALL.back, FORMATION_ODN - 0.5, w.top - 0.12, shade);
+    const y0 = FORMATION_ODN + 1.1;
+    const y1 = w.top - 0.12;
+    const courses = Math.max(1, Math.round((y1 - y0) / 0.7));
+    for (let c = 0; c < courses; c++) {
+      const h = ((i * 31 + c * 17 + ((i * c) % 5) * 7) >>> 0) % STONE.length;
+      band(WALL.face, WALL.face + WALL.back, y0 + ((y1 - y0) * c) / courses, y0 + ((y1 - y0) * (c + 1)) / courses, STONE[h]!);
+    }
     // A footing course, proud of the face, and the coping.
-    band(WALL.face - 0.35, WALL.face + 0.1, FORMATION_ODN - 0.5, FORMATION_ODN + 1.1, 0x5f5953);
+    band(WALL.face - 0.35, WALL.face + WALL.back, FORMATION_ODN - 0.5, y0, 0x5f5953);
     band(WALL.face - 0.12, WALL.face + 0.45, w.top - 0.14, w.top + 0.06, 0x9a958b);
     // A parapet along the street's edge, 1 m high, coped.
     band(WALL.face + 0.02, WALL.face + 0.38, w.top, w.top + 0.95, shade);
     band(WALL.face - 0.04, WALL.face + 0.44, w.top + 0.95, w.top + 1.07, 0x9a958b);
-    // A pier every 8 m, proud of the face.
-    if (Math.round(w.s) % 8 === 0 && w.top - FORMATION_ODN > 2.5) {
-      const [p0, p1] = w.at(WALL.face - 0.45);
-      const [q0, q1] = w.at(WALL.face + 0.1);
-      const mid = (u: Pt, v: Pt, t: number): Pt => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t];
-      kit.add(prismOf([mid(p0, p1, 0.2), mid(p0, p1, 0.8), mid(q0, q1, 0.8), mid(q0, q1, 0.2)], FORMATION_ODN - 0.5, w.top - 0.2), new THREE.Matrix4(), 0x655e57);
-    }
   }
   // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
   // platform's furniture (./kingswearYard.ts).
