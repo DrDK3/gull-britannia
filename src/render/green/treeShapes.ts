@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { BUMP_GLSL, bumpBlock } from '../bump';
-import { TreeKind } from './treeKinds';
 
 /**
  * The trees' shapes and their material. Two unit shapes (height 1, crown about 1 across), a broadleaf and a
@@ -27,6 +26,10 @@ interface Lobe {
   r: number;
   /** Vertical squash of the lobe (1 round). */
   sy?: number;
+  /** Agent green3: how much of the clump's normal is its own roundness, the rest the crown's (default 0.3). */
+  own?: number;
+  /** Agent green3: stretched out along its own direction from the trunk (a pine's clump at a limb's end; 1 none). */
+  reach?: number;
 }
 
 class Builder {
@@ -36,6 +39,13 @@ class Builder {
   part: number[] = [];
   /** Gull Britannia (agent trees): leaf sprays (close form only): corner (u, v), half size, seed; zero elsewhere. */
   card: number[] = [];
+  /**
+   * Agent green3: which clump of a pine's crown a vertex belongs to, for the shader's reshaping per tree: the clump's
+   * centre (x, y, z) and its tier plus how far along its limb the vertex is (w = tier + 0.99 × along; tier 0 is the
+   * trunk). Zero on the broadleaf.
+   */
+  pad: number[] = [];
+  curPad: [number, number, number, number] = [0, 0, 0, 0];
 
   /**
    * Leaf sprays over a clump (the close form): small camera-facing cards on its surface, each cut into a ragged spray
@@ -86,9 +96,22 @@ class Builder {
       const bump = 1 + 0.42 * (hash(Math.round(v.x * 60) + li * 7, Math.round(v.y * 60), Math.round(v.z * 60)) - 0.5);
       v.multiplyScalar(bump);
       v.y *= l.sy ?? 0.88;
+      if (l.reach && l.reach !== 1) {
+        const dl = Math.hypot(l.c[0], l.c[2]);
+        if (dl > 1e-3) {
+          const dx = l.c[0] / dl;
+          const dz = l.c[2] / dl;
+          const al = (v.x * dx + v.z * dz) * (l.reach - 1);
+          v.x += dx * al;
+          v.z += dz * al;
+        }
+      }
+      // Agent green3: a pine's clump is flat underneath (the shade under a plate of needles), domed above.
+      if (l.own && l.own > 0.5 && v.y < 0) v.y *= 0.6;
       v.add(own);
       const crownDir = v.clone().sub(crownCentre).normalize();
-      const n = local.multiplyScalar(0.3).add(crownDir.multiplyScalar(0.7)).normalize();
+      const own_ = l.own ?? 0.3;
+      const n = local.multiplyScalar(own_).add(crownDir.multiplyScalar(1 - own_)).normalize();
       const up = 0.5 + 0.5 * n.y;
       const outer = Math.min(1, v.clone().sub(crownCentre).length() / 0.45);
       const shade = (0.32 + 0.44 * up + 0.2 * outer) * tone;
@@ -99,12 +122,17 @@ class Builder {
   }
 
   /** A tapered limb or trunk from a to b, `sides` around, open ends. */
-  limb(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, sides: number): void {
+  limb(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, sides: number, barkHex = BARK, pad?: { c: THREE.Vector3; tier: number }): void {
     const axis = b.clone().sub(a).normalize();
     const side = Math.abs(axis.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     const u = side.clone().cross(axis).normalize();
     const w = axis.clone().cross(u).normalize();
-    const bark = new THREE.Color().setHex(BARK, THREE.SRGBColorSpace);
+    const bark = new THREE.Color().setHex(barkHex, THREE.SRGBColorSpace);
+    // A pine's limb follows its clump in the shader: its far end all the way, its root not at all.
+    const along = (q: THREE.Vector3) => (pad ? Math.min(1, Math.max(0, q.clone().sub(a).dot(axis) / Math.max(1e-6, b.distanceTo(a)))) : 0);
+    const setPad = (q: THREE.Vector3) => {
+      this.curPad = pad ? [pad.c.x, pad.c.y, pad.c.z, pad.tier + 0.99 * along(q)] : [0, 0, 0, 0];
+    };
     const ring = (c: THREE.Vector3, r: number, k: number) => {
       const t = (k / sides) * Math.PI * 2;
       const d = u.clone().multiplyScalar(Math.cos(t)).add(w.clone().multiplyScalar(Math.sin(t)));
@@ -117,17 +145,24 @@ class Builder {
       const b1 = ring(b, rb, k + 1);
       for (const q of [a0, b0, a1, a1, b0, b1]) {
         const s = 0.8 + 0.25 * (0.5 + 0.5 * q.n.x);
+        setPad(q.p);
         this.push(q.p, q.n, [bark.r * s, bark.g * s, bark.b * s], 0);
       }
     }
+    this.curPad = [0, 0, 0, 0];
   }
 
+  /** Agent green3: a pine shaped here, once, instead of in the shader (pineMorph). */
+  xf?: (p: THREE.Vector3, pad: readonly [number, number, number, number], part: number) => THREE.Vector3;
+
   push(p: THREE.Vector3, n: THREE.Vector3, c: [number, number, number], part: number): void {
+    if (this.xf) p = this.xf(p, this.curPad, part);
     this.pos.push(p.x, p.y, p.z);
     this.nor.push(n.x, n.y, n.z);
     this.col.push(c[0], c[1], c[2]);
     this.part.push(part);
     if (this.card.length < this.part.length * 4) this.card.push(0, 0, 0, 0);
+    this.pad.push(...this.curPad);
   }
 
   geometry(): THREE.BufferGeometry {
@@ -137,6 +172,7 @@ class Builder {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.part, 1));
     if (this.card.some((x) => x !== 0)) g.setAttribute('aCard', new THREE.Float32BufferAttribute(this.card, 4));
+    if (this.pad.some((x) => x !== 0)) g.setAttribute('aPad', new THREE.Float32BufferAttribute(this.pad, 4));
     g.computeBoundingSphere();
     return g;
   }
@@ -216,40 +252,138 @@ export function broadleafShape(near: boolean, close = false): THREE.BufferGeomet
   return b.geometry();
 }
 
+/** Agent green3: a pine's bark, grey and furrowed below, red-brown in the upper third; its limbs; its dead stubs. */
+const PINE_BARK_LOW = 0x4a443f;
+const PINE_BARK_HIGH = 0x6e4229;
+const PINE_LIMB = 0x5c3b27;
+const PINE_STUB = 0x57514b;
+
 /**
- * A unit conifer: a bare trunk and a crown of flattened clumps high up (a Scots or Monterey pine). The yew and
- * cypress kind stretches the same clumps down into a dark column (in the shader). Far: fewer clumps.
+ * Agent green3: a pine's crown in tiers of flattened clumps, each on its own limb (the unit tree: the crown's tiers
+ * between 0.6 and 0.9 of the height, the shader moves them per tree; see MORPH). [height, distance out, clump radius,
+ * clumps]: wider and fuller below, a narrow head on top.
  */
-export function coniferShape(near: boolean, close = false): THREE.BufferGeometry {
+const PINE_TIERS: readonly (readonly [number, number, number, number])[] = [
+  [0.6, 0.21, 0.145, 3],
+  [0.69, 0.19, 0.15, 3],
+  [0.78, 0.15, 0.145, 3],
+  [0.86, 0.09, 0.135, 2],
+];
+/** The top of the trunk, and the crown's own head over it (tier 4). */
+const PINE_TOP = 0.9;
+
+/**
+ * A unit conifer (agent green3): a Scots or Monterey pine. A straight trunk, grey below and red-brown in its upper
+ * third, with a few dead stubs of lower limbs; a deep crown of flattened clumps in four tiers, each clump on a limb of
+ * its own, so that the sky shows between the tiers. The shader moves the tiers per tree (where the first live limb is,
+ * a missing tier, a heavy side, a lean), so no two pines are alike. The yew and cypress kind squeezes the same clumps
+ * into a dark column (in the shader). Far: one clump fewer in each tier, on the same tiers, so nothing pops.
+ */
+export function coniferShape(near: boolean, close = false, shape?: readonly [number, number, number, number]): THREE.BufferGeometry {
   const b = new Builder();
-  const centre = new THREE.Vector3(0, 0.78, 0);
+  if (shape) b.xf = pineMorph(shape);
+  const centre = new THREE.Vector3(0, 0.76, 0);
+  const base = new THREE.Vector3(0, -0.05, 0);
+  const mid = new THREE.Vector3(0, 0.6, 0);
+  const top = new THREE.Vector3(0, PINE_TOP, 0);
+  const sides = close ? 6 : near ? 5 : 3;
   if (close) {
-    // Gull Britannia (agent trees): close to, a rounder trunk flaring into its roots.
     const foot = new THREE.Vector3(0, 0.07, 0);
-    b.limb(new THREE.Vector3(0, -0.05, 0), foot, 0.07, 0.038, 6);
-    b.limb(foot, new THREE.Vector3(0, 0.84, 0), 0.038, 0.02, 6);
-  } else b.limb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.84, 0), 0.04, 0.02, near ? 5 : 3);
-  const lobes: Lobe[] = near
-    ? [
-        { c: [0.2, 0.7, 0.05], r: 0.2, sy: 0.5 },
-        { c: [-0.17, 0.73, 0.14], r: 0.2, sy: 0.5 },
-        { c: [-0.05, 0.69, -0.21], r: 0.19, sy: 0.5 },
-        { c: [0.08, 0.84, 0.06], r: 0.2, sy: 0.55 },
-        { c: [-0.08, 0.9, -0.06], r: 0.15, sy: 0.6 },
-      ]
-    : [
-        { c: [0.1, 0.72, 0.05], r: 0.27, sy: 0.55 },
-        { c: [-0.08, 0.84, -0.06], r: 0.22, sy: 0.6 },
-      ];
-  lobes.forEach((l, i) => b.lobe(l, i, centre, !near));
-  if (near && close) lobes.forEach((l, i) => b.sprays(l, i, centre, 10, 0.5));
+    b.limb(base, foot, 0.062, 0.034, sides, PINE_BARK_LOW);
+    b.limb(foot, mid, 0.034, 0.024, sides, PINE_BARK_LOW);
+  } else b.limb(base, mid, 0.036, 0.024, sides, PINE_BARK_LOW);
+  b.limb(mid, top, 0.024, 0.01, near ? sides : 3, PINE_BARK_HIGH);
   if (near) {
-    for (let k = 0; k < 2; k++) {
-      const a = k * Math.PI + 0.7;
-      b.limb(new THREE.Vector3(0, 0.62, 0), new THREE.Vector3(Math.sin(a) * 0.18, 0.72, Math.cos(a) * 0.18), 0.018, 0.008, 3);
+    // Dead stubs of the lower limbs, short and drooping, on the shaded trunk.
+    for (let k = 0; k < 4; k++) {
+      const y = 0.26 + 0.075 * k + 0.02 * hash(k, 5, 1);
+      const a = k * 2.4 + 0.9;
+      const len = 0.045 + 0.03 * hash(k, 5, 2);
+      const from = new THREE.Vector3(0, y, 0);
+      b.limb(from, new THREE.Vector3(Math.sin(a) * len, y - 0.015, Math.cos(a) * len), 0.007, 0.003, 3, PINE_STUB);
     }
   }
+  const lobes: Lobe[] = [];
+  const pads: { c: THREE.Vector3; tier: number }[] = [];
+  PINE_TIERS.forEach(([y, out, r, count], t) => {
+    const n = near ? count : Math.max(1, count - 1);
+    for (let k = 0; k < n; k++) {
+      // The tiers turn by the golden angle, so a tier's clumps stand between the ones below.
+      const a = t * 2.39996 + (k / n) * Math.PI * 2 + 0.35 * (hash(t, k, 3) - 0.5);
+      const d = out * (0.85 + 0.3 * hash(t, k, 4)) * (near ? 1 : 0.8);
+      const rr = r * (0.9 + 0.2 * hash(t, k, 5)) * (near ? 1 : 1.25);
+      const c = new THREE.Vector3(Math.sin(a) * d, y + 0.02 * (hash(t, k, 6) - 0.5), Math.cos(a) * d);
+      lobes.push({ c: [c.x, c.y, c.z], r: rr, sy: 0.4 + 0.06 * hash(t, k, 7), own: 0.6, reach: 1.4 });
+      pads.push({ c, tier: t + 1 });
+    }
+  });
+  // The head: one rounded clump on the trunk's top, in the top tier.
+  const head = new THREE.Vector3(0.02, PINE_TOP + 0.005, -0.01);
+  lobes.push({ c: [head.x, head.y, head.z], r: near ? 0.11 : 0.13, sy: 0.55, own: 0.6 });
+  pads.push({ c: head, tier: 4 });
+  if (near) {
+    // Each clump on its own limb, from the trunk a little below it, rising out to the clump's underside.
+    pads.forEach((p, i) => {
+      if (i === pads.length - 1) return;
+      const from = new THREE.Vector3(0, p.c.y - 0.045, 0);
+      const to = new THREE.Vector3(p.c.x * 0.85, p.c.y - 0.02, p.c.z * 0.85);
+      b.limb(from, to, 0.011, 0.005, 3, PINE_LIMB, p);
+    });
+  }
+  lobes.forEach((l, i) => {
+    b.curPad = [pads[i]!.c.x, pads[i]!.c.y, pads[i]!.c.z, pads[i]!.tier + 0.99];
+    b.lobe(l, i, centre, !near);
+  });
+  if (near && close) {
+    lobes.forEach((l, i) => {
+      b.curPad = [pads[i]!.c.x, pads[i]!.c.y, pads[i]!.c.z, pads[i]!.tier + 0.99];
+      b.sprays(l, i, centre, 9, 0.5);
+    });
+  }
+  b.curPad = [0, 0, 0, 0];
   return b.geometry();
+}
+
+/**
+ * Agent green3: the pine's reshaping per tree (MORPH's pine, done once on the CPU): for a pine drawn by itself, whose
+ * drawn shape the collision bake must see as it is (the bake draws the scenery without the trees' shader). `shape` is
+ * crownShape's four numbers. The clumps' own small turns and sizes come from a hash of the clump here, as in the shader.
+ */
+export function pineMorph(shape: readonly [number, number, number, number]): (p: THREE.Vector3, pad: readonly [number, number, number, number], part: number) => THREE.Vector3 {
+  const [base, lean, heavy, missing] = shape;
+  const span = PINE_TOP - PINE_TIERS[0]![0];
+  return (p0, pad, part) => {
+    const p = p0.clone();
+    const tier = Math.floor(pad[3] + 0.001);
+    if (tier > 0) {
+      const along = Math.min(1, ((pad[3] + 0.001) % 1) / 0.99);
+      const c = new THREE.Vector3(pad[0], pad[1], pad[2]);
+      const cn = c.clone();
+      const pj = hash(c.x * 10 + base * 7, c.y * 10, c.z * 10 + heavy * 5);
+      const pk = hash(pj * 31, base, heavy * 3 + 1);
+      cn.y = PINE_TOP - ((PINE_TOP - c.y) * (PINE_TOP - base)) / span;
+      let sc = 0.85 + 0.3 * pk;
+      if (Math.abs(tier - missing) < 0.5) {
+        cn.y += 0.06 + 0.03 * pj;
+        sc *= 0.75;
+      }
+      const ta = (pj - 0.5) * 0.9;
+      const k = 0.85 + 0.3 * pk;
+      const x = (Math.cos(ta) * cn.x + Math.sin(ta) * cn.z) * k;
+      const z = (-Math.sin(ta) * cn.x + Math.cos(ta) * cn.z) * k;
+      cn.x = x;
+      cn.z = z;
+      const len = Math.hypot(c.x, c.z);
+      const hs = len > 0.02 ? c.z / len : 0;
+      cn.x *= 1 + heavy * hs;
+      cn.z *= 1 + heavy * hs;
+      sc *= 1 + 0.4 * heavy * hs;
+      if (part > 0.5) p.copy(cn).add(p0.clone().sub(c).multiplyScalar(sc));
+      else p.add(cn.clone().sub(c).multiplyScalar(along));
+    }
+    p.x += lean * Math.max(p.y, 0);
+    return p;
+  };
 }
 
 /**
@@ -262,7 +396,7 @@ const MORPH = /* glsl */ `
     vec3 p = transformed;
     // No two crowns quite alike: each a little wider one way than the other (the drawn crown only).
     float ph = dot(instanceMatrix[3].xz, vec2(0.071, 0.113));
-    if (aPart > 0.5) p.xz *= 0.9 + 0.2 * vec2(fract(ph * 13.13), fract(ph * 7.77));
+    if (aPart > 0.5 && abs(k - 5.0) > 0.5) p.xz *= 0.9 + 0.2 * vec2(fract(ph * 13.13), fract(ph * 7.77));
     if (k < 0.5) {
       // Oak: broad and domed, the crown a little lower and wider.
       if (aPart > 0.5) { p.xz *= 1.06; p.y = 0.6 + (p.y - 0.6) * 0.86; }
@@ -281,7 +415,34 @@ const MORPH = /* glsl */ `
       if (aPart > 0.5) { p.y = max(0.02, 0.03 + (p.y - 0.3) * 1.45); p.xz *= 1.05; }
       else p *= vec3(0.2, 0.15, 0.2);
     } else if (k < 5.5) {
-      // Pine: as drawn.
+      // Pine (agent green3): the tiers moved per tree (aShape, from crownShape in ./treeKinds.ts). Each clump (aPad: its
+      // centre, its tier) is moved as a whole and its limb follows it: the crown begins at the tree's first live limb,
+      // one tier may be missing (its clumps closed up under the tier above, leaving sky between), one side is heavier,
+      // each clump a little round and out of its place; then the whole tree leans.
+      float tier = floor(aPad.w + 0.001);
+      // A pine shaped once on the CPU (pineMorph: aShape.w below 0) is drawn as it is.
+      if (tier > 0.5 && aShape.w > -0.5) {
+        float along = min(1.0, fract(aPad.w + 0.001) / 0.99);
+        vec3 c = aPad.xyz;
+        vec3 cn = c;
+        float pj = fract(dot(c, vec3(37.1, 19.7, 53.3)) + aShape.x * 91.7 + aShape.z * 13.1);
+        float pk = fract(pj * 7.31 + aShape.y * 211.0);
+        // The crown from the first live limb (aShape.x) up to the head, which stays.
+        cn.y = ${PINE_TOP.toFixed(2)} - (${PINE_TOP.toFixed(2)} - c.y) * (${PINE_TOP.toFixed(2)} - aShape.x) / ${(PINE_TOP - PINE_TIERS[0]![0]).toFixed(2)};
+        float sc = 0.85 + 0.3 * pk;
+        // A missing tier: its clumps close up under the one above, smaller.
+        if (abs(tier - aShape.w) < 0.5) { cn.y += 0.06 + 0.03 * pj; sc *= 0.75; }
+        // Each clump turned a little round the trunk and set a little in or out.
+        float ta = (pj - 0.5) * 0.9;
+        cn.xz = mat2(cos(ta), -sin(ta), sin(ta), cos(ta)) * cn.xz * (0.85 + 0.3 * pk);
+        // The heavy side (the tree's own +z): further out and fuller there, tucked in on the other.
+        float hs = c.z / max(0.02, length(c.xz)) * step(0.02, length(c.xz));
+        cn.xz *= 1.0 + aShape.z * hs;
+        sc *= 1.0 + 0.4 * aShape.z * hs;
+        if (aPart > 0.5) p = cn + (p - c) * sc;
+        else p += (cn - c) * along;
+      }
+      if (aShape.w > -0.5) p.x += aShape.y * max(p.y, 0.0);
     } else {
       // Yew, cypress: the clumps stretched into a dense, tapering column from the ground.
       if (aPart > 0.5) {
@@ -294,14 +455,14 @@ const MORPH = /* glsl */ `
     treeRest = p;
     // Sway: the crown's top moves most; each tree in its own time.
     float lift = aPart * max(p.y - 0.25, 0.0);
-    float sw = uSway * lift * lift;
+    float sw = uSway * lift * lift * step(-0.5, aShape.w);
     transformed.x += sw * (sin(uTime * 1.31 + ph) * 0.028 + sin(uTime * 2.9 + ph * 2.0) * 0.009);
     transformed.z += sw * sin(uTime * 1.07 + ph * 1.7) * 0.022;
   }
 `;
 
 function vertexHead(src: string): string {
-  return src.replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aPart;\nuniform float uTime;\nuniform float uSway;\nvec3 treeRest;');
+  return src.replace('#include <common>', '#include <common>\nattribute float aKind;\nattribute float aPart;\nattribute vec4 aShape;\nattribute vec4 aPad;\nuniform float uTime;\nuniform float uSway;\nvec3 treeRest;');
 }
 
 export interface TreeUniforms {
@@ -479,5 +640,5 @@ export function treeDepthMaterial(u: TreeUniforms): THREE.MeshDepthMaterial {
   return m;
 }
 
-/** Kinds drawn with the conifer shape. */
-export const isConiferKind = (k: TreeKind): boolean => k === TreeKind.Pine || k === TreeKind.Yew;
+/** Kinds drawn with the conifer shape (now in ./treeKinds.ts, with the rule that picks the kind). */
+export { isConiferKind } from './treeKinds';

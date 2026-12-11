@@ -40,6 +40,30 @@ export function placeHash(e: number, n: number, k: number): number {
 }
 
 /**
+ * Agent green3: a place's hash, well mixed (murmur's finaliser over both coordinates): placeHash gives near neighbours
+ * on the planting grid nearly the same values, which is no matter for a kind but made two crowns side by side alike.
+ */
+export function mixedHash(e: number, n: number, k: number): number {
+  let x = Math.imul(Math.round(e * 4) | 0, 0x9e3779b1) ^ Math.imul((Math.round(n * 4) | 0) + 0x632be5ab, 0x85ebca6b) ^ Math.imul(k + 1, 0xc2b2ae35);
+  x ^= x >>> 16;
+  x = Math.imul(x, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+
+/**
+ * Of the trees the woods' plan calls conifers (10 m and over), the share drawn as pines. Agent green3, review items U-13
+ * and T-5: Aerofilms' pictures of Kingswear and the harbour mouth from the air (September 1928, Britain from Above
+ * EPW024180, EPW024189, EPW024212, EPW024214) show the hillside above Kingswear and the castle's side as gardens and
+ * closed broadleaf woods of round crowns, with a dark pine or cypress here and there, not a stand of pines. The plan's
+ * places and sizes stay (they are solid); only what is drawn there changes: the rest are drawn-up sycamores and ash in
+ * a wood, and tall, narrow elms in the hedges, as their plan's narrow crowns suit.
+ */
+export const PINE_SHARE = 0.3;
+
+/**
  * The kind of a planned tree. `wood` is the woodland density of the picture at the spot (0 open field … 1
  * closed wood: Woodland.density).
  *
@@ -50,8 +74,11 @@ export function treeKind(t: PlannedTree, wood: number): TreeKind {
   const r = placeHash(t.e, t.n, 11);
   const garden = t.h < 10;
   if (t.conifer) {
-    if (garden) return r < 0.62 ? TreeKind.Yew : TreeKind.Pine;
-    return TreeKind.Pine;
+    // A garden's conifer is the dark column of yew or cypress; the odd one a small garden tree (agent green3: a garden
+    // pine of 5 to 10 m was the parasol on a pole that every view across the river showed).
+    if (garden) return r < 0.8 ? TreeKind.Yew : TreeKind.Garden;
+    if (placeHash(t.e, t.n, 12) < PINE_SHARE) return TreeKind.Pine;
+    return wood < 0.3 ? TreeKind.Elm : TreeKind.Sycamore;
   }
   if (garden) {
     if (t.h < 3.6) return TreeKind.Shrub;
@@ -62,6 +89,25 @@ export function treeKind(t: PlannedTree, wood: number): TreeKind {
   return r < 0.72 ? TreeKind.Oak : r < 0.94 ? TreeKind.Sycamore : TreeKind.Elm;
 }
 
+/** Kinds drawn with the conifer shape (the rest with the broadleaf). */
+export const isConiferKind = (k: TreeKind): boolean => k === TreeKind.Pine || k === TreeKind.Yew;
+
+/**
+ * A tree's own crown (agent green3), from its place: four numbers handed to the shader per tree (`aShape`), so that no
+ * two neighbours are alike. For a pine: [the height of the first live limb as a share of the tree (0.53 to 0.65: the
+ * crown the top 35 to 47 per cent), its lean (0 to 0.06 of its height at the top, along the tree's own x), how heavy
+ * one side of the crown is (0.1 to 0.4, towards its own z), which tier of limbs is missing (0 none, 1 to 3; the
+ * tiers above close down)]. A broadleaf reads the same numbers as the shape of its head: how low the crown comes, a
+ * lean, a heavy side and a lumpier or smoother top.
+ */
+export function crownShape(e: number, n: number): [number, number, number, number] {
+  const a = mixedHash(e, n, 21);
+  const b = mixedHash(e, n, 22);
+  const c = mixedHash(e, n, 23);
+  const d = mixedHash(e, n, 24);
+  return [0.53 + 0.12 * a, 0.06 * b * b, 0.1 + 0.3 * c, d < 0.35 ? 0 : 1 + Math.floor((d - 0.35) / 0.217)];
+}
+
 /** Each kind's leaf colour (sRGB hex), before the per-tree variation: olive oak, dark elm, lighter ash. */
 export const KIND_LEAF: readonly number[] = [
   0x3c4e26, // oak
@@ -69,7 +115,7 @@ export const KIND_LEAF: readonly number[] = [
   0x4d6229, // sycamore, ash
   0x53692c, // garden tree (apple, cherry, lime)
   0x364b29, // shrub (laurel, escallonia, hawthorn)
-  0x2d4731, // pine
+  0x2a4433, // pine (Scots and Monterey: dark blue-green)
   0x20331c, // yew, cypress
 ];
 
