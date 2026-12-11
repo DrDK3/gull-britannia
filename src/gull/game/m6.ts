@@ -71,7 +71,7 @@ const PI = Math.PI;
 /**
  * Friday 16 June 1967, 22.05 British Summer Time. The sky is set an hour earlier than the fiction's clock, so the file
  * opens just before sunset (at the story's own hour the town would be too dark to fly in; File 4 did the same), and the
- * sun then keeps the fiction's clock (`sunRate`): it sets as the file is played, and the last ferry goes in the dusk. The tide: high water at about 20.10 BST (an
+ * sun then runs a little faster than the fiction's clock (`sunRate`): it sets as the file is played, and the last ferry goes in the dusk. The tide: high water at about 20.10 BST (an
  * estimate from the moon, not a 1967 table: SOURCES.md), so the boat sails on the ebb. A north-north-westerly gale
  * coming down the valley: 22 knots at the start, rising.
  */
@@ -91,10 +91,14 @@ export const M6_WATER = 1.77;
 /** The sky's clock against the operation's (the river's traffic and the lights keep it). */
 export const M6_SKY_RATE = 1.6;
 /**
- * The sun's own clock against the operation's: the fiction's. It is two degrees up at the start, sets at about 22.24 by
- * the file's clock, and is three degrees under when the last train goes: the file is flown through sunset into dusk.
+ * The sun's own clock against the operation's. It was the fiction's (CLOCK_RATE, 4): the sun went from two degrees up
+ * to three under, and the town at the last train was barely darker than at the gate (review 4, U-11). Since agent
+ * look3 it runs half as fast again as the fiction's clock: two degrees up at the gate, under before the broadcast,
+ * six under (the end of civil twilight: the lamps and windows lit, the sky deep blue, the castle and the river's mouth
+ * still to be read) when the last train goes. Drawing only: nothing in the game reads the sun (the guards' dark is
+ * Mission6.darkness, unchanged).
  */
-export const M6_SUN_RATE = CLOCK_RATE;
+export const M6_SUN_RATE = 6.5;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
   { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
