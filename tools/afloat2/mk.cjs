@@ -10,7 +10,7 @@ const helper = `const g = window.__gull.game; window.S = { g,
  look(p, t) { g.frozen = true; const m = g.mission; m.gull.spawn({ e: p[0], n: p[1], h: p[2] + 40 }, 0, 0); m.gull.setMode(1); m.gull.launched = true; S.run(2); m.gull.pos.e = p[0]; m.gull.pos.n = p[1]; m.gull.pos.h = p[2] + 40; g.view.freeCamera(p, t); S.run(1); g.view.freeCamera(p, t); return p.map(Math.round); },
  tide(k, settle) { const geo = g.data.geo; g.mooringStream = (t, e, n) => { const d = geo.streamPattern(n, e).tidal; return { e: d.e * k, n: d.n * k }; }; const d = g.mission.world.movers.driver('moorings'); if (settle) d.reset(g.mission.world.movers.t, g.mission.world.waterLevel); return k; },
  swingers() { const d = g.mission.world.movers.driver('moorings'); return d.swinging.length; },
- stand(e, n, brg) { g.frozen = true; const m = g.mission; const w = m.world; const p = w.highestNear(e, n, 1.2); m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, brg * Math.PI / 180, -0.1); m.gull.setMode(0); S.run(50); g.setCamera('chase'); S.run(30); return { at: [+m.gull.pos.e.toFixed(1), +m.gull.pos.n.toFixed(1), +m.gull.pos.h.toFixed(1)], mode: m.gull.mode }; },
+ stand(e, n, brg, hd = 0) { g.frozen = true; const m = g.mission; const w = m.world; let p = w.highestNear(e, n, 1.2); for (const d of [2, -2, 1, -1, 2.8, -2.8, 0]) { const pe = e + Math.sin(hd) * d; const pn = n + Math.cos(hd) * d; const s = w.surfaceAt(pe, pn); if (!s.water && s.h < w.waterLevel + 3) { p = { e: pe, n: pn, h: s.h }; break; } } m.gull.spawn({ e: p.e, n: p.n, h: p.h + 0.3 }, brg * Math.PI / 180, -0.1); m.gull.setMode(0); S.run(50); g.setCamera('chase'); S.run(30); return { at: [+m.gull.pos.e.toFixed(1), +m.gull.pos.n.toFixed(1), +m.gull.pos.h.toFixed(1)], mode: m.gull.mode }; },
 }; { const st = document.createElement('style'); st.textContent = 'body * { visibility: hidden } canvas { visibility: visible }'; document.head.appendChild(st); } S.g.messages.hold = false; S.g.startOperation('free', 'breeze'); S.g.begin('keys'); S.g.frozen = true; S.run(30); 'ok'`;
 // [name, camera [e, n, h], target [e, n, h]]
 const VIEWS = [
@@ -40,7 +40,7 @@ if (set === 'views') {
   }
 } else if (set === 'deck') {
   const [e, n] = (process.argv[4] || '0,0').split(',').map(Number);
-  steps.push({ eval: `S.tide(0.4, true); S.run(2); const b = S.g.mission.world.movers.driver('moorings').swinging.reduce((a, x) => (Math.hypot(x.buoy[0] - ${e}, x.buoy[1] - ${n}) < Math.hypot(a.buoy[0] - ${e}, a.buoy[1] - ${n}) ? x : a)).m; S.stand(b.pose.e, b.pose.n, 0)`, wait: W, shot: 'd1_on_deck_ebb' });
+  steps.push({ eval: `S.tide(0.4, true); S.run(2); const b = S.g.mission.world.movers.driver('moorings').swinging.reduce((a, x) => (Math.hypot(x.buoy[0] - ${e}, x.buoy[1] - ${n}) < Math.hypot(a.buoy[0] - ${e}, a.buoy[1] - ${n}) ? x : a)).m; S.stand(b.pose.e, b.pose.n, 0, b.pose.heading)`, wait: W, shot: 'd1_on_deck_ebb' });
   steps.push({ eval: `S.tide(-0.4, false); S.run(60 * 60); 'turning'`, wait: W, shot: 'd2_on_deck_turning' });
   steps.push({ eval: `S.run(120 * 60); 'later'`, wait: W, shot: 'd3_on_deck_flood' });
 }
