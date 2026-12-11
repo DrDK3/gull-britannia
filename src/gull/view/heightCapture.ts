@@ -42,7 +42,8 @@ export interface CaptureArea {
 
 /** Objects that move, or are not solid, by name (src/render/population.ts and friends). */
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only
+// handoff: (jets) the Air Regiment's aircraft fly; never solid.
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'jets']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople

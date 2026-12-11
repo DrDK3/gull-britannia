@@ -170,6 +170,9 @@ class Bird implements AmbientGull {
   trail = 10;
   weave = 4;
   height = 7;
+  // handoff: (jets) how far it has gone down for a low pass (0 to 1), and a straggler bowled over by the wash.
+  low = 0;
+  bowled: { t: number; vel: V3; from: V3; away: V3 } | undefined;
 
   constructor(
     readonly id: string,
@@ -338,6 +341,82 @@ export class AmbientFlock {
     return n;
   }
 
+  /**
+   * handoff: (jets) Low-flying aircraft: every gull circling over the water goes down to `h` (m ODN) for `dur` seconds,
+   * and comes back up after; all but `late` (the straggler, who has not noticed). "When the flock goes low, go low."
+   */
+  goLow(dur: number, h: number, late?: AmbientGull): void {
+    this.lowLeft = dur;
+    this.lowH = h;
+    this.late = late;
+  }
+  /** Seconds the flock has left down low, and how low (m ODN). */
+  lowLeft = 0;
+  lowH = 0;
+  private late: AmbientGull | undefined;
+
+  /** handoff: (jets) The gulls circling now (a straggler is one of them). */
+  circling(): AmbientGull[] {
+    return this.birds.filter((b) => b.behaviour === 'circle' && !b.wheel && !b.bowled);
+  }
+
+  /**
+   * handoff: (jets) A gull caught in an aircraft's wash: bowled over along `dir` (m/s), a puff of feathers, off over
+   * the hill complaining, and back on its round about a minute later, indignant. Nobody is hurt.
+   */
+  bowl(g: AmbientGull, dir: V3): void {
+    const b = this.birds.find((x) => x === g);
+    if (!b || b.bowled) return;
+    const l = Math.hypot(dir.e, dir.n) || 1;
+    b.bowled = { t: 0, vel: v3(dir.e, dir.n, dir.h), from: { ...b.pos }, away: v3((dir.e / l) * 160, (dir.n / l) * 160, 25) };
+    b.calling = true;
+    b.callFor = 1.2;
+    if (this.late === g) this.late = undefined;
+  }
+
+  private stepBowled(b: Bird, dt: number): void {
+    const w = b.bowled!;
+    w.t += dt;
+    b.airborne = true;
+    if (w.t < 1.4) {
+      // Tumbling: carried along, falling a little, over and over.
+      w.vel.e *= Math.exp(-1.5 * dt);
+      w.vel.n *= Math.exp(-1.5 * dt);
+      w.vel.h -= 4 * dt;
+      b.pos.e += w.vel.e * dt;
+      b.pos.n += w.vel.n * dt;
+      b.pos.h += w.vel.h * dt;
+      b.bank += 9 * dt;
+      b.flapping = true;
+      w.from = { ...b.pos };
+      return;
+    }
+    // Off, away from the river, for half a minute; then back to its round over 25 s, complaining when it arrives.
+    const u = w.t - 1.4;
+    const ring = v3(b.centre.e + Math.sin(b.phase) * b.radius, b.centre.n + Math.cos(b.phase) * b.radius, b.centre.h);
+    const out = v3(w.from.e + w.away.e, w.from.n + w.away.n, w.from.h + w.away.h);
+    let e: number, n: number, h: number;
+    if (u < 30) {
+      const k = smooth(Math.min(1, u / 30));
+      e = w.from.e + (out.e - w.from.e) * k;
+      n = w.from.n + (out.n - w.from.n) * k;
+      h = w.from.h + (out.h - w.from.h) * k;
+    } else {
+      const k = smooth(Math.min(1, (u - 30) / 25));
+      e = out.e + (ring.e - out.e) * k;
+      n = out.n + (ring.n - out.n) * k;
+      h = out.h + (ring.h - out.h) * k;
+    }
+    b.bank *= Math.exp(-4 * dt);
+    this.flyTo(b, e, n, h, dt);
+    b.flapping = Math.sin(b.t * 2.2) > -0.3;
+    if (u >= 55) {
+      b.bowled = undefined;
+      b.calling = true;
+      b.callFor = 2;
+    }
+  }
+
   private startWheel(b: Bird, dur: number, radius: number, up: number): void {
     const from = b.behaviour === 'beg' ? { ...b.pos } : { ...b.home };
     const a0 = this.rng.range(0, Math.PI * 2);
@@ -349,6 +428,8 @@ export class AmbientFlock {
   // ------------------------------------------------------------------ simulation
 
   update(dt: number): void {
+    // handoff: (jets) the flock's time down low runs out.
+    if (this.lowLeft > 0) this.lowLeft = Math.max(0, this.lowLeft - dt);
     for (const b of this.birds) {
       b.t += dt;
       // Calls: a long call every so often, bill up for a second or two.
@@ -363,7 +444,8 @@ export class AmbientFlock {
           b.callIn = this.rng.range(18, 55);
         }
       }
-      if (b.wheel) this.stepWheel(b, dt);
+      if (b.bowled) this.stepBowled(b, dt);
+      else if (b.wheel) this.stepWheel(b, dt);
       else {
         switch (b.behaviour) {
           case 'loaf':
@@ -467,7 +549,11 @@ export class AmbientFlock {
     const speed = 9;
     const r = b.radius * (1 + 0.15 * Math.sin(b.t * 0.13 + b.phase));
     b.phase += (b.turn * speed * dt) / Math.max(r, 2);
-    const h = b.centre.h + 2 * Math.sin(b.t * 0.21 + b.radius);
+    let h = b.centre.h + 2 * Math.sin(b.t * 0.21 + b.radius);
+    // handoff: (jets) Down low while aircraft are about (not the straggler), and back up after, in a few seconds each way.
+    const want = this.lowLeft > 0 && b !== this.late ? 1 : 0;
+    b.low += Math.max(-dt / 4, Math.min(dt / 2.5, want - b.low));
+    if (b.low > 0 && this.lowH < h) h += (this.lowH - h) * smooth(b.low);
     b.airborne = true;
     this.flyTo(b, b.centre.e + Math.sin(b.phase) * r, b.centre.n + Math.cos(b.phase) * r, h, dt);
     if (b.flapFor > 0) {
