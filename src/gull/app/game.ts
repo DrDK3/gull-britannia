@@ -53,6 +53,10 @@ import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
+import { Trains } from '../game/trains'; // handoff: (trains)
+import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
+import { TrainsView } from '../view/trainsView'; // handoff: (trains)
+import { semaphoreArms } from '../../render/landmarks67/kingswearYard'; // handoff: (trains)
 import { MissionView } from '../view/missionView';
 import { GameAudio } from './audio';
 import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
@@ -367,6 +371,8 @@ export class GullGame {
   /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
   private jetsView?: JetsView;
   private sorties = 0;
+  /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
+  private trainsView?: TrainsView;
   /** (movers) Half the day's tidal range (m), for the moorings' stream. */
   private halfRange = 1.5;
 
@@ -853,8 +859,18 @@ export class GullGame {
       this.view.game.add(this.jetsView.group);
     }
     const street = dart.streetLife;
-    if (!world || !street) return;
-    const road = new RoadTraffic({ plan: street.trafficPlan(), shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
+    // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
+    const traffic = street?.trafficPlan();
+    const tin = world && features?.railway ? trainsInput(features.railway, (e, n) => dart.groundAt(e, n), moverShapes.stock, traffic?.segs, traffic?.widths) : undefined;
+    const trains = tin ? new Trains(tin) : undefined;
+    if (world && trains && this.view) {
+      world.movers.add(trains);
+      this.trainsView = new TrainsView(trains, semaphoreArms((e, n) => dart.groundAt(e, n)), trains.gateLen);
+      this.view.game.add(this.trainsView.group);
+    }
+    if (!world || !street || !traffic) return;
+    const road = new RoadTraffic({ plan: traffic, shapes: moverShapes.vehicles, roadAt: (e, n) => street.roadAt(e, n) });
+    if (trains) road.barriers.push({ ...trains.crossingAt, r: 6, shut: () => trains.roadShut }); // handoff: (trains)
     world.movers.add(road);
     const at = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
     street.driveFrom((i) => {
@@ -907,6 +923,10 @@ export class GullGame {
     let jseed = 0x1967;
     for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
+    // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).
+    let seed = 0;
+    for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    world.movers.driver<Trains>('trains')?.reset(seed);
     // (people) Everyone back where they were planned, off the file's own ground, and the file's occasion turned out.
     world.movers.driver<Townsfolk>('people')?.reset(missionGround(id, m), m.occasion() ? m.id : undefined, world.waterLevel);
   }
@@ -1802,6 +1822,7 @@ export class GullGame {
       if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed); // handoff: (jets)
+      this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
@@ -1831,6 +1852,7 @@ export class GullGame {
       // handoff: (sound) the wind and the rush of air are the soundscape's beds now (sound/driver.ts), not setWind.
       this.audio.listenerYaw = pose.yaw; // handoff: (sound) left and right follow the view.
     }
+    if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt); // handoff: (trains) under the title too
     this.sound.step(playing ? m : undefined, dt); // handoff: (sound)
     const cam = v.camera.position;
     this.audio.listener = { e: cam.x, n: -cam.z, h: cam.y + wl };

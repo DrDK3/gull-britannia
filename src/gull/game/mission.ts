@@ -286,6 +286,9 @@ const PROMPT_RANGE = 4.5;
 
 export type GradeBand = [number, string, string];
 
+/** handoff: (trains) A gull riding a train is put off it this far (m) inside the file's edge. */
+const TRAIN_OFF_M = 30;
+
 export abstract class Mission implements GullHost, GuardHost {
   id = 'm0';
   title = 'Mission';
@@ -784,12 +787,65 @@ export abstract class Mission implements GullHost, GuardHost {
     if (jd) jd.allowed = this.jets.allowed();
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
-      if (ev.type === 'horn') this.sfx('car_horn', ev.at);
+      // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
+      if (ev.type === 'horn') this.sfx(ev.sound ?? 'car_horn', ev.at);
+      else if (ev.type === 'line') this.sayLine(ev.line);
       // handoff: (jets) a pass's warning, its roar, a strike and the wash.
       else if (ev.type === 'jet') this.jets.onEvent(ev);
       // (people) What the town's people do about the gull: only in play.
       else if (this.running) this.people.onEvent(ev);
     }
+    this.offTheTrain();
+  }
+
+  /**
+   * handoff: (trains) A gull riding a train is put off it before it carries her out of the file (or into the tunnel,
+   * which the train marks on the car: `data.alight`): up into clear air over the roof, turned for home, once a file
+   * with a word from Mother. And over a footbridge rather than into it, and off before a bank the grids hold over the
+   * line (trees, a cutting's side: the grids are coarse out along the river).
+   */
+  protected offTheTrain(): void {
+    const g = this.gull;
+    const m = g.mode === Mode.Ground ? g.riding?.mover : undefined;
+    if (!m || m.tag !== 'train') return;
+    // Something over the line just ahead: a footbridge (low) she hops up and over, going the train's way; anything
+    // taller (a bank of trees, a cutting's side, as the grids have them) ends the ride as the file's edge does.
+    const W = this.world;
+    const sp = Math.hypot(m.vel.e, m.vel.n);
+    let blocked = false;
+    if (sp > 0.3) {
+      const here = W.cellTop(g.pos.e, g.pos.n);
+      for (let d = 1; d <= 3 + sp * 0.5; d += 0.5) {
+        const top = W.cellTop(g.pos.e + (m.vel.e / sp) * d, g.pos.n + (m.vel.n / sp) * d);
+        if (!(top > g.pos.h && top > here + 0.5)) continue;
+        if (top < g.pos.h + 4) {
+          g.perch = undefined;
+          g.pos = v3(g.pos.e, g.pos.n, top + GULL_R + 0.6);
+          g.setMode(Mode.Air);
+          g.launched = true;
+          g.vel = v3(m.vel.e, m.vel.n, 2);
+          return;
+        }
+        blocked = true;
+        break;
+      }
+    }
+    const b = W.bounds;
+    const edge = Math.min(g.pos.e - b.eMin, b.eMax - g.pos.e, g.pos.n - b.nMin, b.nMax - g.pos.n);
+    if (!blocked && edge > TRAIN_OFF_M && !m.data['alight']) return;
+    // Turned for home: back along the line she came by (clear: she has just come through it), or, at the file's edge,
+    // towards its middle.
+    const home = blocked && sp > 0.3 ? Math.atan2(-m.vel.e, -m.vel.n) : Math.atan2((b.eMin + b.eMax) / 2 - g.pos.e, (b.nMin + b.nMax) / 2 - g.pos.n);
+    const top = m.topAt(g.pos.e, g.pos.n);
+    g.perch = undefined;
+    g.pos = v3(g.pos.e, g.pos.n, Math.max(g.pos.h, Number.isNaN(top) ? g.pos.h : top) + GULL_R + 1.2);
+    g.setMode(Mode.Air);
+    g.launched = true;
+    g.yaw = home;
+    g.flyDir = v3(Math.sin(home), Math.cos(home), 0);
+    g.airSpeed = 9;
+    g.vel = v3(9 * Math.sin(home), 9 * Math.cos(home), 2);
+    this.sayLineOnce('trains.off_the_train', 'trains.off_the_train');
   }
 
   /**

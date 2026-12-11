@@ -1,0 +1,97 @@
+/**
+ * Round "trains": what the game's trains (src/gull/game/trains.ts) are given, from the map's railway (after
+ * src/gull/view/era1967.ts), the ground as the picture draws it, and the street's roads (for the crossing). The rail
+ * top is read from the track as src/render/railway.ts draws it (the same TrackProfile on the same lines), so that a
+ * wheel stands on the drawn rail. Used by the controller (src/gull/app/game.ts) and the tests' real town alike.
+ */
+import { kingswearTrackPlan, BRITANNIA_CROSSING, SIGNALS } from '../../render/layout67/kingswearTrack';
+import { TrackProfile, trackGround } from '../../render/railway';
+import { Railway, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
+import type { TrainsInput } from '../game/trains';
+import type { ShapeData } from '../game/scenery';
+
+type Ground = (e: number, n: number) => number;
+
+function pathOf(pts: readonly (readonly [number, number])[]): RailPath {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+  return { pts: pts.map((p) => [p[0], p[1]] as [number, number]), cum, length: cum[cum.length - 1]!, tunnels: [] };
+}
+
+function nearest(p: RailPath, e: number, n: number): { s: number; d: number } {
+  let best = { s: 0, d: Infinity };
+  for (let i = 1; i < p.pts.length; i++) {
+    const [ae, an] = p.pts[i - 1]!;
+    const [be, bn] = p.pts[i]!;
+    const de = be - ae;
+    const dn = bn - an;
+    const L2 = de * de + dn * dn;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / L2)) : 0;
+    const d = Math.hypot(e - ae - de * t, n - an - dn * t);
+    if (d < best.d) best = { s: p.cum[i - 1]! + t * Math.sqrt(L2), d };
+  }
+  return best;
+}
+
+/** The trains' input; undefined when the map has no Kingswear or its roads are not found. */
+export function trainsInput(railway: RailwayFeatures, groundAt: Ground, shapes: Readonly<Record<string, ShapeData>>, roads?: readonly { c: string; pts: readonly (readonly [number, number])[] }[], widths?: Readonly<Record<string, number>>): TrainsInput | undefined {
+  const r = new Railway(railway);
+  const main = r.main;
+  const st = r.station;
+  if (!main || !st) return undefined;
+  const plan = kingswearTrackPlan(railway.lines, st.platforms[0]);
+  const road = (id: string) => plan.roads.find((x) => x.id === id)?.line;
+  const crossover = road('crossover');
+  const release = road('release');
+  const overBridge = road('over-bridge');
+  const hoodown = road('hoodown');
+  if (!crossover || !release || !overBridge || !hoodown) return undefined;
+  // As src/render/railway.ts RailwayView: the main line's profile, and each other line's own.
+  const ground = trackGround(groundAt);
+  const profiles: { path: RailPath; prof: TrackProfile }[] = [{ path: main, prof: new TrackProfile(main, ground) }];
+  const inMain = (l: { line: [number, number][] }) => l.line.every(([e, n]) => main.pts.some(([pe, pn]) => Math.hypot(pe - e, pn - n) < 0.5));
+  for (const l of railway.lines) {
+    if (l.tunnel || inMain(l)) continue;
+    const p = pathOf(l.line);
+    if (p.length < 4) continue;
+    profiles.push({ path: p, prof: new TrackProfile(p, ground) });
+  }
+  const railTop = (e: number, n: number): number => {
+    let best: { d: number; h: number } = { d: Infinity, h: ground(e, n) + 0.32 };
+    for (const { path, prof } of profiles) {
+      const q = nearest(path, e, n);
+      if (q.d < best.d - 0.05) best = { d: q.d, h: prof.at(q.s) };
+    }
+    return best.h;
+  };
+  // The crossing's road: the street's road through it, if there is one; else square to the line.
+  const cx = BRITANNIA_CROSSING;
+  let roadBearing: number | undefined;
+  let width = 6;
+  for (const s of roads ?? []) {
+    for (let i = 1; i < s.pts.length; i++) {
+      const [ae, an] = s.pts[i - 1]!;
+      const [be, bn] = s.pts[i]!;
+      const p = pathOf([[ae, an], [be, bn]]);
+      if (nearest(p, cx.e, cx.n).d < 1.5) {
+        roadBearing = Math.atan2(be - ae, bn - an);
+        width = widths?.[s.c] ?? width;
+      }
+    }
+  }
+  if (roadBearing === undefined) {
+    const q = nearest(main, cx.e, cx.n);
+    const a = main.pts[Math.max(0, main.cum.findIndex((c) => c >= q.s) - 1)]!;
+    const b = main.pts[Math.min(main.pts.length - 1, main.cum.findIndex((c) => c >= q.s))]!;
+    roadBearing = Math.atan2(b[0] - a[0], b[1] - a[1]) + Math.PI / 2;
+  }
+  return {
+    main: { pts: main.pts, tunnels: main.tunnels },
+    roads: { crossover, release, overBridge, hoodown },
+    railTop,
+    ground: groundAt,
+    signals: SIGNALS.map((s) => ({ id: s.id, e: s.e, n: s.n, facing: s.facing })),
+    crossing: { e: cx.e, n: cx.n, roadBearing, width },
+    shapes,
+  };
+}

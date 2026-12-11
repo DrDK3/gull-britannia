@@ -177,6 +177,37 @@ export function buildSignalBox(kit: Kit, ground: (e: number, n: number) => numbe
   signs.push({ spec: { ...STYLE.br, lines: [{ text: 'KINGSWEAR', size: 1 }], w: 2.6, h: 0.42 }, m: F.m(half, floor - 0.32, hw + 0.06) });
 }
 
+/**
+ * Gull Britannia: (trains) the arms the trains work (src/gull/game/trains.ts): platform 1's arm of the home bracket
+ * (its main doll) and platform 1's starter. They are drawn by src/gull/view/trainsView.ts, where they move; the rest
+ * stay drawn here, at danger.
+ */
+export const MOVING_ARMS: readonly { id: string; arm: number }[] = [
+  { id: 'home', arm: 0 },
+  { id: 'p1-starter', arm: 0 },
+];
+
+/** Gull Britannia: (trains) each moving arm's pivot (e, n, y m ODN) and the way it points (e, n unit), as drawn here. */
+export function semaphoreArms(ground: (e: number, n: number) => number): { id: string; arm: number; e: number; n: number; y: number; le: number; ln: number }[] {
+  const out: { id: string; arm: number; e: number; n: number; y: number; le: number; ln: number }[] = [];
+  for (const s of SIGNALS) {
+    const g = ground(s.e, s.n);
+    const t = (s.facing * Math.PI) / 180;
+    const fe = -Math.sin(t);
+    const fn = -Math.cos(t);
+    const le = -Math.cos(t);
+    const ln = Math.sin(t);
+    const dolls = s.arms === 1 ? [[0, 0, s.height]] : Array.from({ length: s.arms }, (_, i) => [(i - (s.arms - 1) / 2) * 1.3, 4.6, i === 0 ? 3.4 : 2.6]);
+    dolls.forEach(([off, y0, h], i) => {
+      if (!MOVING_ARMS.some((m) => m.id === s.id && m.arm === i)) return;
+      const e = s.e + le * off!;
+      const n = s.n + ln * off!;
+      out.push({ id: s.id, arm: i, e: e + fe * 0.12, n: n + fn * 0.12, y: g + y0! + h! - 0.85, le, ln });
+    });
+  }
+  return out;
+}
+
 /** A lower-quadrant semaphore: a white post, its arms at danger (horizontal), lamps, a finial (all drawing only). */
 function semaphore(kit: Kit, s: (typeof SIGNALS)[number], ground: number): void {
   const k = kit.thin;
@@ -202,7 +233,7 @@ function semaphore(kit: Kit, s: (typeof SIGNALS)[number], ground: number): void 
   // Gull Britannia: (the lead) the post at its drawn thickness (0.24 m square), to the bracket where it has one; the
   // dolls above a bracket are posts of their own (ALOFT), so that a gull passes between them and not through them.
   POSTS.push({ what: `signal ${s.id}`, e: s.e, n: s.n, ground: +ground.toFixed(2), height: s.arms === 1 ? s.height : 4.6, radius: 0.13 });
-  for (const [off, y0, h] of dolls) {
+  for (const [i, [off, y0, h]] of dolls.entries()) {
     const e = s.e + le * off;
     const n = s.n + ln * off;
     if (s.arms > 1) {
@@ -214,8 +245,11 @@ function semaphore(kit: Kit, s: (typeof SIGNALS)[number], ground: number): void 
     // The arm: 1.3 m, red with a white stripe, its pivot at the post, 0.7 m below the top.
     const ae = e + le * 0.75 + fe * 0.12;
     const an = n + ln * 0.75 + fn * 0.12;
-    k.box(ae, top - 0.85, an, 1.3, 0.26, 0.04, brg + 90, C.red);
-    k.box(e + le * 1.15 + fe * 0.14, top - 0.85, n + ln * 1.15 + fn * 0.14, 0.18, 0.26, 0.03, brg + 90, C.white);
+    // Gull Britannia: (trains) an arm the trains work is drawn where it moves (MOVING_ARMS).
+    if (!MOVING_ARMS.some((m) => m.id === s.id && m.arm === i)) {
+      k.box(ae, top - 0.85, an, 1.3, 0.26, 0.04, brg + 90, C.red);
+      k.box(e + le * 1.15 + fe * 0.14, top - 0.85, n + ln * 1.15 + fn * 0.14, 0.18, 0.26, 0.03, brg + 90, C.white);
+    }
     // The spectacle and the lamp behind it.
     k.box(e - le * 0.25 + fe * 0.1, top - 1.2, n - ln * 0.25 + fn * 0.1, 0.5, 0.5, 0.04, brg + 90, C.black);
     k.box(e - le * 0.25 - fe * 0.12, top - 1.2, n - ln * 0.25 - fn * 0.12, 0.3, 0.4, 0.3, brg, C.black);
