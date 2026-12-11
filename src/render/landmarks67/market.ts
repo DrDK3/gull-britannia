@@ -331,11 +331,11 @@ export function buildMarket(
         const aw = bw - 0.7;
         const spring = firstFloor - 0.45 - aw / 2;
         F.box(kit, u, g0, 0.01, aw, spring - g0, 0.04, DARK);
-        for (let j = 0; j <= 8; j++) {
-          const a = Math.PI * (j / 8);
-          F.box(kit, u - Math.cos(a) * (aw / 2), spring + Math.sin(a) * (aw / 2) - 0.08, 0.02, 0.22, 0.2, 0.04, DARK);
-        }
-        F.box(kit, u, spring, 0.01, aw * 0.72, aw / 2 - 0.05, 0.04, DARK);
+        // The arch's head: a half disc, so that its edge is a curve and not a stair.
+        const head = new THREE.Shape();
+        head.absarc(0, 0, aw / 2, 0, Math.PI, false);
+        head.lineTo(aw / 2, 0);
+        kit.add(new THREE.ExtrudeGeometry(head, { depth: 0.04, bevelEnabled: false, curveSegments: 10 }), F.m(u, spring - 0.01, -0.01), DARK);
         F.box(kit, u, spring + aw / 2 - 0.12, 0.1, 0.32, 0.42, 0.26, GRANITE);
         for (const s of [-1, 1]) F.box(kit, u + s * (aw / 2 + 0.05), spring - 0.12, 0.1, 0.5, 0.16, 0.26, GRANITE);
       }

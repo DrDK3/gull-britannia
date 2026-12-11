@@ -34,7 +34,7 @@ export const CASTLE_STONE = {
   coping: 0x9c968a,
   lead: 0x6f7b77,
   dark: 0x141618,
-  rock: 0x6d675c,
+  rock: 0x5a554c,
   weed: 0x3e4330,
   oak: 0x4a3324,
   brick: 0x8d4a38,
@@ -201,7 +201,9 @@ function rocks(kit: Kit, line: readonly P[], foot: number, seed: number): void {
       const top = CASTLE.mhws + h2 * 1.0 - v * 0.25;
       const rot = new THREE.Euler(h1 * 0.25 - 0.12, (h2 - 0.5) * 1.2, h2 * 0.2 - 0.1);
       const tone = shade(CASTLE_STONE.rock, 0.88 + 0.24 * h1);
-      F.box(kit, u, foot, v, w, top - foot, d, tone, rot);
+      // A boulder, not a block: a squashed dodecahedron, its top below the box's so the weed still shows.
+      const rh = top - foot;
+      kit.add(new THREE.DodecahedronGeometry(0.5, 0).scale(w, rh * 1.15, d).translate(0, rh * 0.45, 0), F.m(u, foot, v, rot), tone);
       // Weed on the rock below high water (drawing only: thin, and the rock under it is the solid).
       const wt = Math.min(top - 0.35, CASTLE.mhws - 0.7 + h1 * 0.3);
       F.box(kit.thin, u, foot + 0.2, v, w + 0.08, wt - foot - 0.2, d + 0.08, shade(CASTLE_STONE.weed, 0.9 + 0.2 * h2), rot);
