@@ -633,7 +633,12 @@ export function treeMaterial(u: TreeUniforms, close = false): THREE.MeshStandard
           float edge = 1.0 - abs(dot(leafN, leafV));
           reflectedLight.indirectDiffuse += vPart * diffuseColor.rgb * RECIPROCAL_PI * directionalLights[0].color * back * back * (0.2 + 0.8 * edge) * 0.6;
         }
-        #endif`,
+        #endif
+        // Gull Britannia (the lead): no mirror of the sky on bark or leaves. The environment's reflection is not a
+        // matter of albedo, so on a dark trunk in the open it drew a pale lavender post (every wood on the Smooth
+        // preset, where no shadow map reaches the trees), and it washed the leaves towards the sky's blue. The sky
+        // still lights the tree (the diffuse term); the sun's own glint on a leaf is direct light and stays.
+        reflectedLight.indirectSpecular = vec3(0.0);`,
       );
   };
   return m;
