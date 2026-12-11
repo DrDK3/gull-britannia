@@ -41,8 +41,8 @@ bracket with a blue board of seven gilt stars (drawing only).
 
 **The College's banner** (`src/render/dressing/texts.ts`, `// handoff: (landmarks3)`): the cloth deeper (3.6 m to
 6 m) and two lines in place of three, the same size: ВОЕННАЯ КОМЕНДАТУРА / KOMMANDATURA. The words are the lead's to
-approve. The atlas stays at 2048 px (28 px a metre). From 150 m across the hill it is still small; it reads from
-about 100 m (see "Left").
+approve. The atlas stays at 2048 px (28 px a metre). The cloth now reads as a large red banner with the sickle from
+the river; the words do not read at 960×540 even 111 m in front of it (`*_college_banner_100`): see "Left".
 
 ## Interfaces
 
@@ -55,21 +55,32 @@ about 100 m (see "Left").
 ## How it was verified
 
 - `npm run typecheck`, `npm run lint`: exit 0, after the merge of `origin/main`.
-- Trial bake (build, `bake:collision`, build): `bake:diff` changed only the market (−520..−480, 380..420), the
-  Guildhall (−680..−640, 300..320) and the castle (500..540, −720..−640): RESULTS_DIFF.
-- `npm test` on the trial bake: RESULTS_TEST.
+- Trial bake (build, `bake:collision`, build), after the merge: `bake:diff` changed only the market (20 m squares
+  −520..−480 by 380..420: 4,003 half-metre cells, up to 8.5 m), the Guildhall (−680..−640 by 300..320: 32 cells, the
+  front gable) and the castle (500..540 by −720..−640: 1,679 cells; the gun tower and its platforms up to 15 m, the
+  old box down 16 m). Town 4,035, castle 1,679, harbour 442 cells; north, College and Kingswear 0. Restored with
+  `git checkout -- public/geo`: nothing under `public/geo` is committed.
+- `npm test` on the trial bake, after the merge: 140 files, 1,232 tests passed, exit 0 (m6pilot, File 6's flight,
+  churches, filesFeet, survey and jets among them). The first full run, before the merge, failed one test
+  (`ensigns.test.ts`: the English line of the banner was larger than the Russian); fixed by making both 1.0.
 - File 6's perches, read in the game from both builds: castle (540.03, −689.63) h 21.45, St Petrox (497.23, −644.27)
   h 24.85, the same before and after on both presets; pictures `*_m6_perch_castle`, `*_m6_perch_petrox`.
 - Triangles: `landmarks67` mesh about 50 k in the studio (the castle about 10 k solid, the market about 6.5 k); the
   caps in `tests/gull/landmarks67.test.ts` and `oldtown.test.ts` raised from 25 000 to 43 000 (measured 40 100 and
   29 654).
-- Budget suite: RESULTS_BUDGET.
-- CI: RESULTS_CI.
+- Budget suite (`npm run e2e -- --only budget`, once, on the trial bake): 32 of 32 passed. Performance: s05 415
+  calls / 3.55 M triangles, s08 687 / 3.93 M, m1 574 / 3.91 M, m6 471 / 3.78 M. Balanced: s05 951 / 8.08 M, s08
+  1305 / 7.91 M, m1 1648 / 10.98 M, m6 1846 / 13.20 M. All under the caps; no page or shader errors.
+- CI: the run on this branch's last commit (its id is in the report to the lead; a push after it would cancel it).
 
 ## Left, and for the owner
 
-- **The banner's words** need approval. It is legible from about 100 m in front of it; from the river (300 m and
-  more) no cloth of that size can be read at 960×540.
+- **The banner's words** need approval, and the brief's "legible from the river" is not met. The capitals are about
+  1.3 m tall: 5 px at 111 m at 960×540. Reading from the river (300 m and more) would need letters about 7 m tall,
+  which no cloth on that front can carry. Recommendation: accept a banner that reads as a banner from the river and
+  as words from the parade ground (one line of 2.5 m capitals would read from about 120 m, but the house rule puts
+  Russian first and largest, so that is one Russian word, for the owner to choose), or leave the words to a
+  close-up.
 - **The survey's "Dartmouth Castle" station is on the Old Battery** (1861), not the castle. Recommendation: move it to
   the gun tower's roof, now that the tower is drawn; File 6 can keep its perch on the battery.
 - **PS Duke of Devonshire** is meant to be the paddle steamer moored as File 5's sailing school
