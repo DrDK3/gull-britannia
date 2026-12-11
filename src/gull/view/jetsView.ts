@@ -63,7 +63,7 @@ export class JetsView {
     this.lights.frustumCulled = false;
     this.lights.visible = false;
     this.group.add(this.lights);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x45474b, transparent: true, opacity: 0.5, depthWrite: false }), SMOKE_N);
+    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x323438, transparent: true, opacity: 0.6, depthWrite: false }), SMOKE_N);
     this.smoke.name = 'jets';
     this.smoke.count = 0;
     this.smoke.frustumCulled = false;

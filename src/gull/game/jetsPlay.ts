@@ -98,8 +98,8 @@ export class JetsPlay {
     const wl = m.world.waterLevel;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2 + m.gull.yaw;
-      const e = g.e + Math.sin(a) * 35;
-      const n = g.n + Math.cos(a) * 35;
+      const e = g.e + Math.sin(a) * 60;
+      const n = g.n + Math.cos(a) * 60;
       if (!m.world.surfaceAt(e, n).water) continue;
       const h = Math.min(Math.max(g.h, wl + 18), wl + 36);
       for (let i = 0; i < 3 - near; i++) m.flock.addCircler(v3(e, n, h + i * 4), 10 + i * 4, i % 2 === 0);
