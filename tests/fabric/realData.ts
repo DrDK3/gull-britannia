@@ -20,6 +20,7 @@ import { MOORED_SHIPS } from '../../src/render/period/street';
 import { withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
+import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -76,6 +77,8 @@ export function realTownData(): RealTown {
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
   const carved = net.carve(filled);
+  // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
+  if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);

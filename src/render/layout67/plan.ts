@@ -184,8 +184,25 @@ export const MODERN_ROADS: readonly { name: string; eMax?: number; source: strin
   { name: 'Redwalls Meadow', source: 'not on the c. 1960 sheet; EPC bands from 1976-82' },
 ];
 
-/** Whether a named road (its polyline) is one of MODERN_ROADS. */
+/**
+ * Gull Britannia (kingswear3): unnamed service roads of today's data that were not there in 1967, each found by a point
+ * of its line (within 1.5 m of one of its vertices).
+ */
+export const MODERN_ROADS_AT: readonly { at: Pt; source: string }[] = [
+  { at: [40, 102], source: "a lane of today's car park on Kingswear's wharf, beside the train shed (the wharf of 1967 was the railway's: kingswear-wharf above)" },
+  { at: [4, 91], source: "a lane of today's car park at the wharf's south end, by the station pontoon's bridge" },
+  // Darthaven Marina's lanes across the goods yard (the marina is of the 1970s: docs/1967/kingswear-audit.md); from the
+  // air they read as a car park's markings over the yard.
+  { at: [261, 247], source: "the marina's lane round the turntable's site, across the goods yard" },
+  { at: [294, 273], source: "the marina's lane across the yard's north sidings" },
+  { at: [335, 331], source: "the marina's lane down to its pontoons, at the yard's north end" },
+  { at: [266, 315], source: "the marina's lane along the yard's north end to its boatyard" },
+];
+
+/** Whether a named road (its polyline) is one of MODERN_ROADS, or any road is one of MODERN_ROADS_AT. */
 export function modernByName(name: string | undefined | null, line: readonly Pt[]): boolean {
+  // handoff: (kingswear3) Gull Britannia: by place (era1967's road filter reads this).
+  if (MODERN_ROADS_AT.some((m) => line.some((p) => Math.hypot(p[0] - m.at[0], p[1] - m.at[1]) < 1.5))) return true;
   if (!name) return false;
   return MODERN_ROADS.some((m) => m.name === name && (m.eMax === undefined || line.every((p) => p[0] <= m.eMax!)));
 }
@@ -385,9 +402,31 @@ export function inside(ring: Ring, e: number, n: number): boolean {
   return c;
 }
 
+/**
+ * Gull Britannia (kingswear3): Kingswear station's island platform and its roads, from the buffers to the yard (3.5 m
+ * west of the release road to 3 m east of platform 2's road): no garden tree or shrub. The tree plan took the platform
+ * for a garden and stood a conifer on it beside the running-in board, at about (108, 124).
+ */
+export const STATION_TREELESS: Ring = [
+  [20, 63],
+  [10, 73],
+  [102, 134],
+  [128, 152],
+  [153, 174],
+  [170, 195],
+  [187, 220],
+  [209, 221],
+  [190, 189],
+  [162, 157],
+  [138, 136],
+  [109, 116],
+  [81, 97],
+  [56, 80],
+];
+
 /** Whether (e, n) lies on 1967 ground with no garden trees: a yard, a field (its hedges are drawn), a tarred plot. */
 export function treelessAt(e: number, n: number): boolean {
-  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n));
+  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n)) || inside(STATION_TREELESS, e, n);
 }
 
 /** The area (if any) whose ring holds (e, n) and that clears buildings / roads. */
@@ -418,7 +457,47 @@ export const SIDINGS: readonly Siding[] = [
   { id: 'carriage-1', line: [[220, 254], [240, 276], [256, 296], [264, 308]], buffer: true },
   { id: 'carriage-2', line: [[232, 267], [254, 284], [274, 302]], buffer: true },
   { id: 'yard-1', line: [[244, 279], [266, 286], [288, 306]], buffer: true },
+  // Gull Britannia (kingswear3): a fifth road of the fan the c. 1960 sheet draws (docs/1967/kingswear-audit.md §3: "a
+  // fan of five or six roads"; the game had four), off yard-1 towards the creek (E: its line).
+  { id: 'yard-2', line: [[266, 286], [292, 301], [316, 320]], buffer: true },
 ];
+
+/**
+ * Gull Britannia (kingswear3): the wharf's timber jetty, out from the wall into deep water (about 5 to 8 m below datum),
+ * an approach and a T-head along the stream, decked at the wharf's level, on timber piles. Its form is that of the
+ * jetty Aerofilms photographed off the station's wharf in 1928, colliers alongside (Britain from Above EPW024180 and
+ * EPW024212: E, read for form only); the 25-inch sheet of about 1904 has a jetty and two cranes off the yard
+ * (docs/1967/kingswear-audit.md §3: E). That it still stood in June 1967, three years after the wharf closed to
+ * freight, is assumed (A): no source of the 1960s was reached. No crane is drawn (A: none is known after 1964).
+ * `root` is on the wharf wall (src/render/ground67/areas.ts KINGSWEAR_WHARF_WALL); bearings are compass degrees.
+ */
+export const WHARF_JETTY = { root: [53, 146] as Pt, bearing: 318, length: 30, width: 4.2, head: { length: 32, width: 7 }, deck: 4.35 } as const;
+
+/** The jetty as two rectangles (approach, head), for the river's checks and the drawing: centre, bearing, length, width. */
+export function jettyParts(): { e: number; n: number; bearing: number; length: number; width: number; ring: Pt[] }[] {
+  const J = WHARF_JETTY;
+  const t = (J.bearing * Math.PI) / 180;
+  const ue = Math.sin(t);
+  const un = Math.cos(t);
+  const rect = (e: number, n: number, bearing: number, length: number, width: number) => {
+    const b = (bearing * Math.PI) / 180;
+    const ae = Math.sin(b);
+    const an = Math.cos(b);
+    const ring: Pt[] = [
+      [e - ae * (length / 2) + an * (width / 2), n - an * (length / 2) - ae * (width / 2)],
+      [e + ae * (length / 2) + an * (width / 2), n + an * (length / 2) - ae * (width / 2)],
+      [e + ae * (length / 2) - an * (width / 2), n + an * (length / 2) + ae * (width / 2)],
+      [e - ae * (length / 2) - an * (width / 2), n - an * (length / 2) + ae * (width / 2)],
+    ];
+    return { e, n, bearing, length, width, ring };
+  };
+  const [re, rn] = J.root;
+  const approach = rect(re + (ue * J.length) / 2, rn + (un * J.length) / 2, J.bearing, J.length + 0.5, J.width);
+  const he = re + ue * (J.length + J.head.width / 2);
+  const hn = rn + un * (J.length + J.head.width / 2);
+  const head = rect(he, hn, (J.bearing + 90) % 360, J.head.length, J.head.width);
+  return [approach, head];
+}
 
 /** The turntable's pit: about 20 m across on the sheet; 65 ft (19.8 m) assumed (the yard turned the express engines). */
 export const TURNTABLE = { e: 232, n: 244, r: 9.9 };
@@ -439,6 +518,10 @@ export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] =
   { siding: 'yard-1', s: 26.4, kind: 'open' },
   { siding: 'yard-1', s: 32.8, kind: 'van' },
   { siding: 'yard-1', s: 39.6, kind: 'brake' },
+  // Gull Britannia (kingswear3): on the fan's fifth road.
+  { siding: 'yard-2', s: 22, kind: 'open' },
+  { siding: 'yard-2', s: 28.4, kind: 'open' },
+  { siding: 'yard-2', s: 34.8, kind: 'sheeted' },
   { siding: 'wharf', s: 30, kind: 'open' },
   { siding: 'wharf', s: 36.4, kind: 'sheeted' },
   { siding: 'wharf', s: 42.8, kind: 'open' },

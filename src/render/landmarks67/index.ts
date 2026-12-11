@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'; // Gull Britannia (kingswear3)
 import { Kit, facingDir, landmarkFor, longAxisDeg } from '../landmarks';
 import type { RailwayFeatures } from '../../sim/env/railway';
 import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
-import { innBoard, type StoreyLines } from './kingswearYard';
+import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
@@ -39,10 +40,14 @@ export interface Landmarks67Input {
   storeys?: (b: Landmarks67Input['buildings'][number]) => StoreyLines | undefined;
   /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
   train?: boolean;
+  /** Gull Britannia (kingswear3): the streets' surface (m ODN) where there is a street, for the wall under Fore Street. */
+  street?: (e: number, n: number) => number | undefined;
 }
 
 export interface Landmarks67 {
   group: THREE.Group;
+  /** Gull Britannia (kingswear3): 0 by day … 1 at night: Kingswear's platform lamps are lit. */
+  setNight?: (x: number) => void;
   /** Counts for tests and the report. */
   stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[] };
 }
@@ -111,6 +116,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   const signs: Placed[] = [];
   const group = new THREE.Group();
   group.name = 'landmarks67';
+  let lights: ReturnType<typeof stationLights>; // Gull Britannia (kingswear3)
   boards.length = 0;
   const byId = new Map<string, (typeof input.buildings)[number]>();
   for (const b of input.buildings) {
@@ -153,9 +159,12 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   if (input.railway) {
-    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
+    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street);
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
+    // handoff: (kingswear3) Gull Britannia: the platform lamps lit at dusk (stationLights below; DartScene.setDaylight).
+    lights = stationLights();
+    if (lights) group.add(lights.group);
   }
   // Gull Britannia (kingswear): Kingswear's two inns by their names on plain boards (no brewery's mark): the Ship Inn on
   // Higher Street by the church and the Steam Packet Inn at the foot of Fore Street (A: which footprints, from today's
@@ -313,7 +322,49 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   triangles += kit.fine.pos.length / 9;
   const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards };
   group.userData.stats = stats;
-  return { group, stats };
+  return { group, stats, setNight: lights?.setNight };
+}
+
+/**
+ * Gull Britannia (kingswear3): Kingswear's platform lamps lit at dusk (the station worked the evening's trains): a glow
+ * over each lantern's glass and a pool of light on the platform under it, added over the scene. Drawing only
+ * (`landmark-fine`: the bake leaves it out); one draw, and none by day.
+ */
+function stationLights(): { group: THREE.Group; setNight: (x: number) => void } | undefined {
+  if (!LAMP_GLASS.length) return undefined;
+  const parts: THREE.BufferGeometry[] = [];
+  // Each vertex's light: `k` at the middle, falling to nothing at `r` m out (a pool with no hard edge).
+  const tint = (g: THREE.BufferGeometry, k: number, r = Infinity) => {
+    const c = new THREE.Color(0xffc77a);
+    const p = g.getAttribute('position');
+    const col: number[] = [];
+    for (let i = 0; i < p.count; i++) {
+      const f = k * Math.pow(Math.max(0, 1 - Math.hypot(p.getX(i), p.getZ(i)) / r), 1.6);
+      col.push(c.r * f, c.g * f, c.b * f);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g.index ? g.toNonIndexed() : g;
+  };
+  for (const l of LAMP_GLASS) {
+    const pool = tint(new THREE.CircleGeometry(4, 18).rotateX(-Math.PI / 2), 0.3, 4);
+    parts.push(pool.translate(l.e, l.ground + 0.04, -l.n));
+    parts.push(tint(new THREE.BoxGeometry(0.38, 0.54, 0.38), 1).rotateY(Math.PI / 4).translate(l.e, l.y + 0.25, -l.n));
+  }
+  const group = new THREE.Group();
+  group.name = 'station-lights';
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mesh = new THREE.Mesh(mergeGeometries(parts), mat);
+  mesh.name = 'landmark-fine';
+  mesh.visible = false;
+  mesh.renderOrder = 1;
+  group.add(mesh);
+  return {
+    group,
+    setNight: (x: number) => {
+      mat.opacity = x;
+      mesh.visible = x > 0.02;
+    },
+  };
 }
 
 export { BUTTERWALK };

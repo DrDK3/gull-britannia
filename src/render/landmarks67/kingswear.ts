@@ -6,7 +6,8 @@ import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../s
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
-import { ALOFT, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
+import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
+import { ALOFT, LAMP_GLASS, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
  * Kingswear station as a working British Railways terminus in June 1967 (docs/1967/landmarks.md §9).
@@ -164,8 +165,9 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
 }
 
 /** The platform's boards, the signal box and the unit at the platform. */
-export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean): KingswearOut {
+export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined): KingswearOut {
   POSTS.length = 0;
+  LAMP_GLASS.length = 0;
   ALOFT.length = 0;
   const r = new Railway(features);
   const main = r.main;
@@ -224,6 +226,69 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     POSTS.push({ what: 'bus stop', e, n, ground: +y.toFixed(2), height: 2.9, radius: 0.05 });
   }
 
+  // Gull Britannia (kingswear3): the retaining wall under Fore Street behind platform 2's road, now that the road lies
+  // on its formation (src/render/layout67/kingswearFormation.ts): coursed rubble of the local grey stone with a dressed
+  // coping and a parapet (E: the wall is in the 1928 photographs; its masonry judged from the station's other walls).
+  // Solid.
+  // Laid in courses about 0.7 m high, each 2 m length of each course its own shade of the stone, so that the face reads
+  // as masonry from the platform and from the river: a skin over the body's face, two triangles a stone.
+  const STONE = [0x6f6862, 0x7a736a, 0x66605a, 0x746d65, 0x6b675f, 0x80786d];
+  // One flat quad (scene space: e, y, -n), its front towards `toward`.
+  const quad = (q: readonly (readonly [number, number, number])[], toward: THREE.Vector3, hex: number) => {
+    const v = q.map(([e, y, n]) => new THREE.Vector3(e, y, -n));
+    const nrm = new THREE.Vector3().subVectors(v[1]!, v[0]!).cross(new THREE.Vector3().subVectors(v[2]!, v[0]!));
+    const o = nrm.dot(toward) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.flatMap((k) => v[k]!.toArray()), 3));
+    kit.add(g, new THREE.Matrix4(), hex);
+  };
+  const UP = new THREE.Vector3(0, 1, 0);
+  for (const [i, w] of retainingWall(features.lines, ground).entries()) {
+    const shade = STONE[(i * 7) % STONE.length]!;
+    const band = (d0: number, d1: number, y0: number, y1: number, hex: number) => {
+      const [p0, p1] = w.at(d0);
+      const [q0, q1] = w.at(d1);
+      kit.add(prismOf([p0, p1, q1, q0], y0, y1), new THREE.Matrix4(), hex);
+    };
+    const y0 = FORMATION_ODN + 1.1;
+    const y1 = w.top - 0.12;
+    band(WALL.face, WALL.face + WALL.back, FORMATION_ODN - 0.5, y1, shade);
+    const [s0, s1] = w.at(WALL.face - 0.015);
+    const [i0] = w.at(WALL.face + 1);
+    const out = new THREE.Vector3(s0[0] - i0[0], 0, -(s0[1] - i0[1]));
+    const courses = Math.max(1, Math.round((y1 - y0) / 0.7));
+    for (let c = 0; c < courses; c++) {
+      const h = ((i * 31 + c * 17 + ((i * c) % 5) * 7) >>> 0) % STONE.length;
+      const ya = y0 + ((y1 - y0) * c) / courses;
+      const yb = y0 + ((y1 - y0) * (c + 1)) / courses;
+      quad([[s0[0], ya, s0[1]], [s1[0], ya, s1[1]], [s1[0], yb, s1[1]], [s0[0], yb, s0[1]]], out, STONE[h]!);
+    }
+    // The fill behind, under the street's edge (./kingswearFormation.ts WALL): only its top is drawn (it is under the
+    // street or the bank), in tiles 0.55 m across and 1 m along, each just under the street at its middle (the street
+    // steps at its kerbs).
+    const [f0, f1] = w.at(WALL.face + WALL.back - 0.1);
+    const [g0, g1] = w.at(WALL.face + WALL.back + WALL.fill);
+    const lerp = (u: readonly number[], v: readonly number[], t: number): [number, number] => [u[0]! + (v[0]! - u[0]!) * t, u[1]! + (v[1]! - u[1]!) * t];
+    const across = Math.round((WALL.fill + 0.1) / 0.55);
+    for (let x = 0; x < across; x++) {
+      for (const [t0, t1] of [[0, 0.5], [0.5, 1]] as const) {
+        const a0 = lerp(lerp(f0, g0, x / across), lerp(f1, g1, x / across), t0);
+        const a1 = lerp(lerp(f0, g0, x / across), lerp(f1, g1, x / across), t1);
+        const b0 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t0);
+        const b1 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t1);
+        const mid = lerp(lerp(a0, a1, 0.5), lerp(b0, b1, 0.5), 0.5);
+        const h = street?.(mid[0], mid[1]);
+        const topH = h === undefined ? w.top - 0.3 : Math.min(w.top - 0.12, h - 0.04);
+        quad([[a0[0], topH, a0[1]], [a1[0], topH, a1[1]], [b1[0], topH, b1[1]], [b0[0], topH, b0[1]]], UP, shade);
+      }
+    }
+    // A footing course, proud of the face, and the coping.
+    band(WALL.face - 0.35, WALL.face + 0.1, FORMATION_ODN - 0.5, y0, 0x5f5953);
+    band(WALL.face - 0.12, WALL.face + 0.45, w.top - 0.14, w.top + 0.06, 0x9a958b);
+    // A parapet along the street's edge, 1 m high, coped.
+    band(WALL.face + 0.02, WALL.face + 0.38, w.top, w.top + 0.95, shade);
+    band(WALL.face - 0.04, WALL.face + 0.44, w.top + 0.95, w.top + 1.07, 0x9a958b);
+  }
   // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
   // platform's furniture (./kingswearYard.ts).
   buildSignalBox(kit, ground, signs);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Kit } from '../landmarks';
 import { buildCarParks } from './carparks';
-import { AREAS, FIELD_HEDGES, inside, LAMPS, SIDINGS, TURNTABLE, WAGONS, WHARF_ROAD, YARD_THINGS, along, lineLength, type Pt, type WagonKind } from './plan';
+import { AREAS, FIELD_HEDGES, inside, jettyParts, LAMPS, SIDINGS, TURNTABLE, WHARF_JETTY, WAGONS, WHARF_ROAD, YARD_THINGS, along, lineLength, type Pt, type WagonKind } from './plan';
 
 /**
  * Gull Britannia: what stood in June 1967 where today's map has something else (docs/1967/layout.md), drawn from
@@ -245,6 +245,56 @@ function lamp(kit: Kit, e: number, n: number, g: number): void {
   kit.box(e, g + 6.95, n, 0.52, 0.12, 0.52, 30, C.lampPost);
 }
 
+/**
+ * Gull Britannia (kingswear3): the wharf's timber jetty (./plan.ts WHARF_JETTY): its deck of planks on cross-heads
+ * (solid: a gull lands on it), and the piles, braces, fender piles and bollards (drawing only, `fine`: thin things the
+ * bake would freeze into posts).
+ */
+function jetty(kit: Kit, fine: Kit, ground: (e: number, n: number) => number): void {
+  const deck = WHARF_JETTY.deck;
+  for (const [k, p] of jettyParts().entries()) {
+    const t = (p.bearing * Math.PI) / 180;
+    const ae = Math.sin(t);
+    const an = Math.cos(t);
+    // Across: to the right of the part's bearing.
+    const ce = an;
+    const cn = -ae;
+    kit.box(p.e, deck - 0.25, p.n, p.width, 0.25, p.length, p.bearing, 0x5c4f42);
+    // Planks: a few darker boards, so the deck reads as timber.
+    for (let x = -p.width / 2 + 0.4; x < p.width / 2; x += 0.9) kit.box(p.e + ce * x, deck - 0.01, p.n + cn * x, 0.06, 0.02, p.length - 0.2, p.bearing, 0x4a3f35);
+    // Bents of piles every 3 m along, with a cross-head under the deck and a pair of braces.
+    const piles = k === 0 ? [-p.width / 2 + 0.3, p.width / 2 - 0.3] : [-p.width / 2 + 0.3, 0, p.width / 2 - 0.3];
+    for (let s = -p.length / 2 + 1.2; s <= p.length / 2 - 0.5; s += 3) {
+      const se = p.e + ae * s;
+      const sn = p.n + an * s;
+      const bed = Math.max(-9, ground(se, sn));
+      if (bed > deck - 1) continue;
+      fine.box(se, deck - 0.55, sn, p.width + 0.3, 0.3, 0.3, p.bearing, 0x4b4036);
+      for (const x of piles) fine.box(se + ce * x, bed - 0.5, sn + cn * x, 0.32, deck - 0.55 - bed + 0.5, 0.32, p.bearing, 0x3d342c);
+      const mid = (bed + deck - 0.55) / 2;
+      const h = deck - 0.55 - bed;
+      for (const sg of [-1, 1]) {
+        const m = new THREE.Matrix4().compose(
+          new THREE.Vector3(se, mid, -sn),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (-p.bearing * Math.PI) / 180, sg * Math.atan2(h, p.width - 0.6), 'YXZ')),
+          new THREE.Vector3(1, 1, 1),
+        );
+        fine.add(new THREE.BoxGeometry(Math.hypot(h, p.width - 0.6), 0.14, 0.14), m, 0x3d342c);
+      }
+    }
+    if (k === 1) {
+      // The head's river face: fender piles to the deck's top, and four bollards.
+      for (let s = -p.length / 2 + 0.6; s <= p.length / 2; s += 1.6) {
+        const fe = p.e + ae * s - ce * (p.width / 2 + 0.2);
+        const fn = p.n + an * s - cn * (p.width / 2 + 0.2);
+        const bed = Math.max(-9, ground(fe, fn));
+        fine.box(fe, bed - 0.5, fn, 0.3, deck + 0.3 - bed + 0.5, 0.3, p.bearing, 0x4a4036);
+      }
+      for (const s of [-12, -4, 4, 12]) fine.add(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 8), new THREE.Matrix4().makeTranslation(p.e + ae * s - ce * (p.width / 2 - 0.5), deck + 0.27, -(p.n + an * s - cn * (p.width / 2 - 0.5))), 0x262422);
+    }
+  }
+}
+
 function turntable(kit: Kit, ground: (e: number, n: number) => number, low: boolean): void {
   const { e, n, r } = TURNTABLE;
   const g = ground(e, n);
@@ -253,7 +303,8 @@ function turntable(kit: Kit, ground: (e: number, n: number) => number, low: bool
   // The pit: a stone kerb ring, its floor 0.9 m down with the circular rail, and the bridge across it.
   // Gull Britannia (agent grounds): a wide pale stone coping, so the ring reads from the air, a darker pit and a pivot.
   put(new THREE.CylinderGeometry(r + 0.9, r + 0.9, 0.3, seg, 1, true), g + 0.03, C.pitWall);
-  put(new THREE.RingGeometry(r, r + 0.9, seg).rotateX(-Math.PI / 2), g + 0.18, 0xb3ada0);
+  // Gull Britannia (kingswear3): weathered granite, not white: from above the pale ring read as a painted roundabout.
+  put(new THREE.RingGeometry(r, r + 0.9, seg).rotateX(-Math.PI / 2), g + 0.18, 0x77726a);
   put(new THREE.CylinderGeometry(r, r, 1.0, seg, 1, true).scale(-1, 1, -1), g - 0.4, 0x6f6a60);
   put(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2), g - 0.88, 0x2d2a26);
   put(new THREE.RingGeometry(r - 0.45, r - 0.3, seg).rotateX(-Math.PI / 2), g - 0.85, C.rail);
@@ -345,6 +396,7 @@ export function buildLayout67(input: Layout67Input): Layout67 {
     yardThing(kit, fine, y.kind, e, n, deg(p.de, p.dn), ground(e, n), i);
   });
   for (const [e, n] of LAMPS) lamp(kit, e, n, ground(e, n));
+  jetty(kit, fine, ground); // Gull Britannia (kingswear3)
   let hedgeM = 0;
   for (const a of AREAS) {
     if (a.ground !== 'field') continue;

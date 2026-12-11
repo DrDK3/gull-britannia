@@ -1,0 +1,123 @@
+/** Kingswear's third round (agent kingswear3; docs/1967/kingswear-third.md), on the real map data without a browser. */
+import { describe, expect, it } from 'vitest';
+import { swingReach } from '../../src/gull/game/fleet67';
+import { PASS_H } from '../../src/gull/game/jets';
+import { FORMATION_ODN, N_MAX, along, layKingswearFormation, platform2Road, pointAt, retainingWall } from '../../src/render/layout67/kingswearFormation';
+import { KEEP_CLEAR, kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
+import { MODERN_ROADS_AT, STATION_TREELESS, WHARF_JETTY, inside, jettyParts, modernByName, treelessAt } from '../../src/render/layout67/plan';
+import { mooringTrot } from '../../src/sim/env/trots';
+import { realTownData } from '../fabric/realData';
+
+const t = realTownData();
+const lines = t.features.railway!.lines;
+const plan = kingswearTrackPlan(lines);
+
+function dist(e: number, n: number, line: readonly (readonly [number, number])[]): number {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ae, an] = line[i - 1]!;
+    const [be, bn] = line[i]!;
+    const de = be - ae;
+    const dn = bn - an;
+    const s = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+    best = Math.min(best, Math.hypot(e - ae - de * s, n - an - dn * s));
+  }
+  return best;
+}
+
+/** Distance from a point to a ring's edge, 0 inside it. */
+function toRing(e: number, n: number, ring: readonly (readonly [number, number])[]): number {
+  if (inside(ring, e, n)) return 0;
+  return dist(e, n, [...ring, ring[0]!]);
+}
+
+describe('Kingswear 1967: platform 2 on its formation', () => {
+  const road = platform2Road(lines)!;
+
+  it('finds platform 2\'s road, and lays it level with the rest of the station', () => {
+    expect(road).toBeDefined();
+    let n = 0;
+    for (let s = 2; s < 100; s += 2) {
+      const p = pointAt(road, s, 0);
+      if (p.n > N_MAX - 4) break;
+      expect(t.groundAt(p.e, p.n), `s ${s}`).toBeCloseTo(FORMATION_ODN, 0);
+      n++;
+    }
+    expect(n).toBeGreaterThan(20);
+  });
+
+  it('lowers only the cells beside the road, and is idempotent', () => {
+    const values = Float32Array.from(t.town.values);
+    // The real town is already cut: a second cut lowers nothing.
+    expect(layKingswearFormation({ ...t.town.spec, values }, lines)).toBe(0);
+    expect(values).toEqual(t.town.values);
+    // A cell well away from the line keeps its level.
+    const { e0, n0, cell, nx } = t.town.spec;
+    for (const [e, n] of [[0, 0], [300, 400], [-200, 200]] as const) {
+      const k = Math.floor((n - n0) / cell) * nx + Math.floor((e - e0) / cell);
+      const a = along(road, e, n);
+      expect(Math.abs(a.d) > 10 || a.end).toBe(true);
+      expect(values[k]).toBe(t.town.values[k]);
+    }
+  });
+
+  it('holds the bank behind with a wall that keeps out of the trains\' envelope', () => {
+    const wall = retainingWall(lines, t.groundAt);
+    expect(wall.length).toBeGreaterThan(30);
+    // The bank falls away to the yard north of the island: no wall stands on the low ground there.
+    expect(Math.max(...wall.map((w) => w.s))).toBeLessThan(154);
+    for (const w of wall) {
+      expect(w.top).toBeGreaterThan(FORMATION_ODN + 1.2);
+      for (const p of [w.a, w.b]) {
+        const d = Math.min(...plan.roads.map((r) => dist(p[0], p[1], r.line)));
+        expect(d, `${p}`).toBeGreaterThan(2.5);
+      }
+    }
+  });
+});
+
+describe('Kingswear 1967: the station\'s ground', () => {
+  it('grows no garden tree on the platforms or the forecourt', () => {
+    expect(treelessAt(108, 124)).toBe(true);
+    for (const [e, n] of STATION_TREELESS) expect(Number.isFinite(e + n)).toBe(true);
+    expect(treelessAt(-200, 300)).toBe(false);
+  });
+
+  it('takes out today\'s car-park lanes on the wharf, and nothing else of Kingswear\'s', () => {
+    for (const m of MODERN_ROADS_AT) {
+      const hits = t.roads.roads.filter((r) => r.l.some(([e, n]) => Math.hypot(e - m.at[0], n - m.at[1]) < 1.5));
+      expect(hits.length, m.source).toBeGreaterThan(0);
+      for (const r of hits) expect(modernByName(r.n, r.l)).toBe(true);
+    }
+  });
+});
+
+describe('Kingswear 1967: the wharf\'s jetty', () => {
+  const parts = jettyParts();
+
+  it('stands off the wharf into the water, low', () => {
+    expect(parts.length).toBe(2);
+    const head = parts[1]!;
+    expect(t.geo.bedElevation(head.n, head.e)).toBeLessThan(-2);
+    expect(WHARF_JETTY.deck).toBeLessThan(PASS_H - 30);
+  });
+
+  it('keeps clear of every mooring\'s swing and every trot', () => {
+    for (const m of t.features.moorings) {
+      // A boat on a trot lies along it within her own length of the buoys; one on a single buoy swings right round.
+      const reach = mooringTrot(m) === undefined ? swingReach(m.l, m.v) : m.l + 2;
+      const d = Math.min(...parts.map((p) => toRing(m.e, m.n, p.ring)));
+      expect(d, `${m.e}, ${m.n}`).toBeGreaterThan(reach + 3);
+    }
+    expect(t.features.moorings.length).toBeGreaterThan(100);
+  });
+
+  it('keeps clear of the trains and the garrison\'s places', () => {
+    for (const p of parts) {
+      for (const [e, n] of p.ring) {
+        expect(Math.min(...plan.roads.map((r) => dist(e, n, r.line)))).toBeGreaterThan(2.5);
+        for (const k of KEEP_CLEAR) expect(Math.hypot(e - k.e, n - k.n), k.id).toBeGreaterThan(k.r);
+      }
+    }
+  });
+});
