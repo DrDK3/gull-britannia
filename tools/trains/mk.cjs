@@ -30,7 +30,7 @@ const THROUGH_TURN = `S.pose(1, "t.leg === 'rr-out' && t.engine.head > 250", 360
 const CROSSING = `S.pose(1, "t.leg === 'in' && t.gate > 0.99 && t.rake.head < t.crossingS + 25", 3600)`;
 
 // From over the river on the Dartmouth side, looking at the train's middle.
-const DARTSIDE = '(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(-90, 230, 22, p.e, p.n); })()';
+const DARTSIDE = '(() => { const t = S.tr(); const p = t.main.at(t.rake.head + 30); return S.at(p.e - 85, p.n - 25, 16, p.e, p.n); })()';
 
 const V = {
   // An arrival in four frames: from the Dartmouth side (two), and from the platform (two).
