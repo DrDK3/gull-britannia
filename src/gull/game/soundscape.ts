@@ -134,6 +134,10 @@ export function bedsFor(s: SceneState): Bed[] {
       case 'dmu':
         out.push({ name: 'src_diesel', key: `dmu:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 8), at });
         break;
+      // handoff: (trains) the branch's units and engines (src/gull/game/trains.ts), a little quieter than File 5's unit.
+      case 'diesel':
+        out.push({ name: 'src_diesel', key: `diesel:${src.id}`, gain: 0.7 * outside * end, tone: clamp01(src.speed / 12), at });
+        break;
       case 'launch':
         out.push({ name: 'src_launch', key: `launch:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 3), at });
         break;
@@ -174,6 +178,8 @@ export interface SoundSubject {
     surfaceAt(e: number, n: number): { h: number; water: boolean };
     platformUnder?(p: V3, r: number): { id: string } | undefined;
     readonly windSpec?: { speed: number } | undefined;
+    /** handoff: (trains) What moves of itself (World.movers): the trains are heard where they are. */
+    readonly movers?: { readonly all: readonly { kind: string; solid: boolean; pose: { e: number; n: number; h: number }; vel: V3; id: string }[] };
   };
   guards: readonly { pos: V3; moving: boolean; civilian: boolean }[];
   props: readonly { id: string; kind: string; pos: V3; visible?: boolean; data?: Record<string, unknown> }[];
@@ -308,6 +314,14 @@ export class SoundWatch {
       if (p.kind === 'dmu' && visible && wasVisible === false) cues.push({ name: 'train_horn', at: p.pos });
       if (p.kind === 'dmu' && !first && wasVisible === undefined && sp > 1) cues.push({ name: 'train_horn', at: p.pos });
       sources.push({ kind: p.kind, id: p.id, pos: p.pos, speed: p.kind === 'boom' ? boomMoving : sp, visible, data });
+    }
+
+    // handoff: (trains) The branch's units and engines near the gull, as beds where they are (their horns, whistles and
+    // joints are the trains' own cues, through the mission).
+    for (const mv of w.movers?.all ?? []) {
+      if (!mv.solid || (mv.kind !== 'loco' && mv.kind !== 'dmu-motor')) continue;
+      if (Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) > 400) continue;
+      sources.push({ kind: 'diesel', id: mv.id, pos: { e: mv.pose.e, n: mv.pose.n, h: mv.pose.h + 2 }, speed: Math.hypot(mv.vel.e, mv.vel.n), visible: true, data: {} });
     }
 
     // File 6's searchlight letting the gull go.

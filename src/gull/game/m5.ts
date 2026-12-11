@@ -208,7 +208,8 @@ export class Mission5 extends Mission {
     this.title = M5_STORY.title;
     this.parTime = 540;
     // handoff: (afloat) the scenery's own Duke of Devonshire too (src/render/afloat/lying1967.ts): the mission draws her.
-    this.hiddenVessels = ['Dartmouth Higher Ferry', 'PS Duke of Devonshire'];
+    // handoff: (trains) File 5 runs its own 07.05 to Britannia Halt: the branch's timetabled trains and gates stay away.
+    this.hiddenVessels = ['Dartmouth Higher Ferry', 'PS Duke of Devonshire', 'railway'];
     const W = this.world;
 
     // Mrs Wimbush on the Floating Bridge's roof with the wheel, and the gull beside her, facing the ferry.

@@ -1260,7 +1260,9 @@ export class DartScene {
           ferries: f.ferries,
           ground: (e, n) => this.groundAt(e, n),
           storeys: (b) => storeyLines.get(f.buildings.indexOf(b as (typeof f.buildings)[number])),
-          train: true,
+          // Gull Britannia: (trains) the unit no longer stands at the platform for ever: the game's trains come and go
+          // (src/gull/game/trains.ts, drawn by src/gull/view/trainsView.ts).
+          train: false,
         }).group,
       );
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
