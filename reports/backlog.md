@@ -2,6 +2,18 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner, 11 December 2026
+
+The owner's words, in full:
+
+> I also wanto add random Russian jets from the era flying down the river on a low pass - this introduces the risk of bird strikes. Keep the humour, but introduce it as a risk for the gulls.
+
+And on the decisions D3 to D10 below: "Keep all the defaults for D3 to D10 and continue."
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-10 | "random Russian jets from the era flying down the river on a low pass"; "the risk of bird strikes"; "Keep the humour, but introduce it as a risk for the gulls" | L | Agent jets, at the next free slot (no more than two agents at once). Aircraft of 1967 drawn as themselves, singly and in pairs, down the river at low level on the file's seed; a fair warning by ear and by eye (the roar, the flock going low, a plate, Mother once a file); a strike tumbles the gull, takes what it carries and its breath, and is never a death or the end of a file; the wash throws it about; a gull on its feet, perched, afloat or low over the water is safe; the flock shares the risk; the aeroplane comes off worse, on paper. Whether a strike is also a rung on the alert ladder is left as one constant for the owner (default: not). |
+
 ## The owner's list of 10 December 2026
 
 The owner's words, in full. This list governs the work until it is done.
