@@ -127,17 +127,17 @@
   "wait": 3000
  },
  {
-  "eval": "S.at(22, 8, 32, 55, 46)",
+  "eval": "S.at(10, 110, 22, 57, 42)",
   "wait": 6000,
   "shot": "m6_kingswear_air"
  },
  {
-  "eval": "S.at(-238, 466, 24, -272, 424)",
+  "eval": "S.at(-232, 470, 30, -272, 424)",
   "wait": 6000,
   "shot": "m6_station_air"
  },
  {
-  "eval": "S.look(30, 50, 3, 55, 44)",
+  "eval": "S.look(40, 62, 2.2, 57, 42)",
   "wait": 6000,
   "shot": "m6_kingswear_eye"
  }

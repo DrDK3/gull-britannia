@@ -27,13 +27,13 @@ const shot = (name, ...src) => src.map((s, i) => (i === src.length - 1 ? { eval:
 // The three places: Dartmouth station's post (North Embankment), the road into Sandquay's yard and S-197's berth,
 // Kingswear station's forecourt.
 const PLACES = {
-  station_air: 'S.at(-238, 466, 24, -272, 424)',
+  station_air: 'S.at(-232, 470, 30, -272, 424)',
   station_eye: 'S.look(-262, 446, 2.2, -280, 414)',
   sandquay_air: 'S.at(-150, 1238, 34, -212, 1176)',
-  sandquay_yard: 'S.at(-322, 1214, 24, -350, 1182)',
+  sandquay_yard: 'S.at(-320, 1210, 18, -350, 1181)',
   sandquay_eye: 'S.look(-333, 1202, 2.2, -350, 1181)',
-  kingswear_air: 'S.at(22, 8, 32, 55, 46)',
-  kingswear_eye: 'S.look(30, 50, 3, 55, 44)',
+  kingswear_air: 'S.at(10, 110, 22, 57, 42)',
+  kingswear_eye: 'S.look(40, 62, 2.2, 57, 42)',
 }
 const places = Object.entries(PLACES).flatMap(([k, v]) => shot(k, v));
 const TANK = [
@@ -52,7 +52,16 @@ const DARK = [
   ...shot('m6_station_air', PLACES.station_air),
   ...shot('m6_kingswear_eye', PLACES.kingswear_eye),
 ];
+// The report's pictures (docs/screenshots/garrison/), at 960 by 540 on each preset.
+const REPORT = [
+  ...['station_air', 'station_eye', 'sandquay_air', 'sandquay_yard', 'kingswear_air', 'kingswear_eye'].flatMap((k) => shot(k, PLACES[k])),
+  ...shot('tank_close', 'S.tank(300)', 'S.tv(-10, 9, 5, 0)'),
+  ...shot('tank_ride', 'S.tank(1400)', 'S.ride()'),
+  { eval: "S.dark('m4')", wait: 3000 },
+  ...shot('m4_sandquay_air', PLACES.sandquay_air),
+];
 const files = {
+  report: [...prefix, helpers, ...REPORT],
   look: [...prefix, helpers, ...places, ...TANK, ...DARK],
   places: [...prefix, helpers, ...places],
   tank: [...prefix, helpers, ...TANK],
