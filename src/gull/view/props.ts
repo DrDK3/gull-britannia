@@ -1062,6 +1062,32 @@ export function buildCrate(m: Mesher, w = 0.46, h = 0.46, d = 0.42): void {
   m.box(0x2b2b2b, w * 0.5, 0.06, 0.004, 0, h * 0.55, -d / 2 - 0.012);
 }
 
+/**
+ * (garrison) A stack of the garrison's ammunition boxes, `h` m high (layers of two, crossed): Sgt Sorokin's look-out on
+ * St Saviour's tower in File 3. Olive boxes with rope handles and a white stencilled band; empty, by the sound of them.
+ */
+function buildAmmoStack(m: Mesher, h: number): void {
+  const layers = Math.max(1, Math.round(h / 0.45));
+  const lh = h / layers;
+  for (let k = 0; k < layers; k++) {
+    const y0 = k * lh;
+    const across = k % 2 === 1;
+    for (const off of [-0.23, 0.23]) {
+      const [x, z] = across ? [off, 0] : [0, off];
+      const [w, d] = across ? [0.44, 0.95] : [0.95, 0.44];
+      m.box(k % 2 ? 0x56613f : 0x4d5838, w, lh - 0.01, d, x, y0 + lh / 2, z);
+      m.box(0x3d4630, w + 0.01, 0.03, d + 0.01, x, y0 + lh - 0.04, z);
+      // The stencilled band, and a rope handle at each end.
+      if (across) m.box(0xd8d4c4, 0.005, 0.05, d * 0.5, x + (off > 0 ? 0.223 : -0.223), y0 + lh * 0.55, z);
+      else m.box(0xd8d4c4, w * 0.5, 0.05, 0.005, x, y0 + lh * 0.55, z + (off > 0 ? 0.223 : -0.223));
+      for (const s of [-1, 1]) {
+        if (across) m.box(0x8a7a58, 0.1, 0.03, 0.02, x, y0 + lh * 0.7, z + s * (d / 2 + 0.01));
+        else m.box(0x8a7a58, 0.02, 0.03, 0.1, x + s * (w / 2 + 0.01), y0 + lh * 0.7, z);
+      }
+    }
+  }
+}
+
 /** One of this file's props in a group: the main mesh, and any parts the view moves by name ('mug', 'lid'). */
 function propGroup(shop: PropShop, name: string, make: (m: Mesher) => void, parts: Record<string, { at: readonly [number, number, number]; make: (m: Mesher) => void }> = {}): THREE.Group {
   const g = new THREE.Group();
@@ -1090,7 +1116,7 @@ export function lampGlassMaterial(): THREE.MeshStandardMaterial {
 // ------------------------------------------------------------------ what this file draws
 
 /** The prop kinds built here (the rest are missionView.ts's own, or File 4's). */
-export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge']);
+export const ART_PROPS = new Set(['crabber', 'trawler', 'nest', 'lamp', 'lobster_pot', 'bench', 'newspaper', 'sill', 'table', 'chair', 'pump', 'field_kitchen', 'barrel', 'ammo_stack', 'mug', 'stand', 'lectern', 'refreshments', 'pile', 'bollard', 'case', 'ledge']);
 
 /** Every text the mission's props will want painted, for the shop. */
 export function propTexts(props: readonly { kind: string; data?: Record<string, unknown> }[]): string[] {
@@ -1155,6 +1181,8 @@ export function buildArtProp(p: { id?: string; kind: string; data?: Record<strin
       return one(buildFieldKitchen);
     case 'barrel':
       return one(buildBarrel);
+    case 'ammo_stack':
+      return propGroup(shop, `ammo_stack:${num('h', 1.8)}`, (m) => buildAmmoStack(m, num('h', 1.8)));
     case 'mug':
       return propGroup(shop, 'mug-prop', () => {}, { mug: { at: [0, 0, 0], make: buildMug } });
     case 'stand':
