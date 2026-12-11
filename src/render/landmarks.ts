@@ -7,7 +7,7 @@ import { KINGSWEAR_LANDMARKS } from './landmarks67/kingswearPlan'; // Gull Brita
 // Gull Britannia: (churches) the churches and chapels as themselves (docs/1967/churches.md).
 import { CHURCH_LANDMARKS } from './landmarks67/churchPlan';
 import { addChurchPost } from './landmarks67/churchPosts';
-import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
+import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 
 /**
  * Landmarks drawn as themselves rather than as plain blocks. Each is matched to its OSM footprint by a point
@@ -170,6 +170,17 @@ export const LANDMARKS: LandmarkSpec[] = [
       return [
         { kind: 'tower', at: pos(endAlong), w, d: w, bearingDeg: brg, fromM: base, toM: base + h, top: 'pinnacles', walls: 0x7d776d, dressing: 0x9a9486, belfry: 'round' },
         { kind: 'kit', build: (kit) => churchDetails(kit, ring, base, _top, { ...SAVIOURS, skip: [{ at: pos(endAlong), r: 3.6 }, ...SAVIOURS.skip!] }) },
+        // Gull Britannia (the lead, for the owner, 11 December: "Add the parish notice"): the garrison's red flag on a
+        // staff in the north-west corner of the tower's leads (the staff a post in the collision; the cloth drawing
+        // only), clear of File 3's sergeant in the middle of the roof and of the survey's station on the east
+        // battlement. The parish's board below says whose staff it is (src/render/dressing: 'parish-flagstaff').
+        {
+          kind: 'kit',
+          build: (kit) => {
+            const [ce, cn] = pos(endAlong);
+            towerFlag(kit, ce + SAVIOURS_STAFF.de, cn + SAVIOURS_STAFF.dn, base + h, SAVIOURS_STAFF.height, 50, "St Saviour's flagstaff");
+          },
+        },
       ];
     },
     source: "St Saviour's church, Dartmouth (Grade I, Historic England list entry 1293197): a tall unbuttressed west tower (Historic England's description, as quoted in search results; the full entry could not be read from here) and a plain embattled tower (GENUKI; docs/SOURCES.md V5). The picture of the South Embankment by Tom Jolliffe, 2016 (Geograph 5221398, CC BY-SA 2.0, docs/SOURCES.md V3) shows it from the river in grey stone with pinnacles at its corners and a clock under the belfry. The tower's height (21 m), size and the clock's size and height are estimates from the picture (E); the nave's walls and slate roof follow the data's footprint.",
@@ -660,6 +671,9 @@ export const LANDMARKS: LandmarkSpec[] = [
  * with its ironwork of two lions across a tree; the gabled north porch's door; copings, apex crosses and the crested
  * ridge. Both porches are in the data's footprint already (the two small projections west of the transepts).
  */
+/** Gull Britannia (the lead): the flagstaff on St Saviour's tower: from the tower's middle (m east, m north), and its height. */
+export const SAVIOURS_STAFF = { de: -1.6, dn: 1.5, height: 7 } as const;
+
 const SAVIOURS: ChurchOpts = {
   stone: 0xb7ad96,
   walls: 0x7d776d,
