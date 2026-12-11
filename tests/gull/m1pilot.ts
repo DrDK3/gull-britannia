@@ -257,7 +257,9 @@ export function unseenRoute(world: World, seed = 7, home: (f: Flight) => void = 
   const t0 = p.t;
   const got = p.dropAndSnatch(() => m.dispatch.pos);
   p.note(`snatched: ${got} after ${(p.t - t0).toFixed(1)} s`);
-  p.climbOut(alongTheQuay(m), m.dispatch.home.pos.h + 18, 10);
+  // (garrison) A little further from the river wall than straight down the quay (0.15 rad): with the pump and the cook
+  // on the ground as drawn (World.groundAt, a few centimetres lower), the line straight down the quay was seen.
+  p.climbOut(alongTheQuay(m) + 0.15, m.dispatch.home.pos.h + 18, 10);
   p.note(`climbed out after ${(p.t - t0).toFixed(1)} s; sentry ${s.stateName}, suspicion ${s.suspicion.toFixed(0)}; spotted ${m.stats.spotted}`);
   awayRoundTheTown(p);
   home(f);

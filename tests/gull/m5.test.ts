@@ -15,7 +15,7 @@ import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/gam
 import { ItemState } from '../../src/gull/game/items';
 import { CIRCLE_TIME, M5_CONDITIONS, M5_MIST, M5_WATER, Mission5, WIND_SWINGS } from '../../src/gull/game/m5';
 import { Dog, LEAD, NOSE } from '../../src/gull/game/m5dog';
-import { BERTH_K, MID, TOWER, T_ARRIVE, T_DEPART, T_HOME, T_MID0, T_MID1, T_RETURN, ferryLocal, sAt } from '../../src/gull/game/m5ferry';
+import { BERTH_K, KULIK, MID, TOWER, T_ARRIVE, T_DEPART, T_HOME, T_MID0, T_MID1, T_RETURN, ferryLocal, sAt } from '../../src/gull/game/m5ferry';
 import { COAT_TIME, SERVICE, T_TRAIN, clockAt } from '../../src/gull/game/m5watch';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M5_STORY } from '../../src/gull/game/story';
@@ -110,7 +110,7 @@ describe('File 5: where everything stands', () => {
     const m = mission();
     const w = m.watch;
     for (const g of [w.voronova, w.dunayev, w.osipov, w.krull]) expect(Math.abs(g.pos.h - w.deck), g.id).toBeLessThan(0.05);
-    expect(w.kulik.pos.h).toBeCloseTo(w.deck + 1.4, 1);
+    expect(w.kulik.pos.h).toBeCloseTo(w.deck + KULIK.up, 1); // (garrison) on the ladder's third rung as drawn
     for (const g of [w.voronova, w.dunayev, w.osipov, w.krull]) {
       const l = ferryLocal(w.s, g.pos);
       expect(Math.abs(l.x), g.id).toBeLessThan(20);

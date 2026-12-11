@@ -836,7 +836,8 @@ export class Mission6 extends Mission {
     this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, jh), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.mother);
     // handoff: (squad) Starshina Filin on the pontoon by the gate, at attention (beats.ts gives him his salute).
-    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(-252.6, 352.4, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
+    // (garrison: a metre in from the pontoon's north edge; at 352.4 he stood over the water.)
+    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(-252.6, 351.4, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     // Mr Widger on the Embankment with his chips and the minute book; Mr Pinhay at the winch; the Marshal on the train.
     const wg = W.groundAt(M6.widger.e, M6.widger.n);
     this.widger = { id: 'clerk', style: 'civilian', pos: v3(M6.widger.e, M6.widger.n, wg), yaw: towards(M6.widger, M6.pontoon), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };

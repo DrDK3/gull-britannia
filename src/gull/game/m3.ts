@@ -103,12 +103,15 @@ export function standOn(W: World, e: number, n: number): number {
   return inFloat || riverSide || pontoon ? W.cellTop(e, n) : W.groundAt(e, n);
 }
 
+/** What Sgt Sorokin stands on, on the tower (m): a stack of ammunition boxes (the 'ammo_stack' prop, four layers). */
+const BARREL = 1.8;
+
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
   // At the north edge of its flat roof, over the street (review 3, T-1: from the middle the roof filled the first sight).
   nest: { e: -330, n: 302.6 },
-  /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof, his eye clear of the parapet. */
-  tower: { e: -413.6, n: 346.3, eye: 30.6 },
+  /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof (World.footAt), his eye just clear of the parapet. */
+  tower: { e: -413.6, n: 346.3 },
   float: { eMin: -336, eMax: -294, nMin: 369, nMax: 417 },
   /** Lt Voronova's post at the top of the Boat Float steps, the bollard she writes on, the edge she calls from. */
   post: { e: -289.0, n: 382.4 },
@@ -401,13 +404,18 @@ export class Mission3 extends Mission {
 
     // Sgt Sorokin on the tower. His own eyes do nothing: the glass is the rule (spotter.ts).
     const tw = M3.tower;
-    const stand = tw.eye - 1.75;
+    // (garrison) On a stack of ammunition boxes on the tower's roof as drawn (to see over the battlements), his eye 1.75 m over them.
+    // He stood before on nothing, at the merlons' height, with his eye at 30.6: it is now 0.25 m higher.
+    const roof = W.footAt(tw.e, tw.n);
+    const stand = roof + BARREL;
+    const eye = stand + 1.75;
+    this.addProp({ id: 'sorokin_barrel', kind: 'ammo_stack', pos: v3(tw.e, tw.n, roof), yaw: 0.3, data: { h: BARREL } });
     const so = new Guard('sorokin', 'Sgt Sorokin', this, this.rng);
     so.label = 'the tower';
     so.offDuty = true;
     so.canThrow = false;
     so.groundOverride = () => stand;
-    this.spotter = new Spotter(this, v3(tw.e, tw.n, tw.eye), sweep(W));
+    this.spotter = new Spotter(this, v3(tw.e, tw.n, eye), sweep(W));
     so.viewRange = this.spotter.range;
     so.fovDeg = this.spotter.widthDeg;
     so.routine = this.spotter.routineFor(tw);
