@@ -45,6 +45,47 @@ function bow(kit: Kit, F: Front, u: number, y0: number, y1: number, width: numbe
 }
 
 /**
+ * Gull Britannia (look3, review 4 U-18): a sash window drawn as geometry on a front, for a building whose own walls
+ * carry no painted windows (WIN.none): the glass just proud of the wall, the sash frames and meeting rail and the
+ * glazing bars (`across` by `down` panes), an architrave round it standing 0.08 m proud (so the glass reads as set
+ * back in a reveal), a stone sill standing out 0.14 m, and over it a flat arch of gauged brick or a segmental one.
+ * Drawing only (`kit` is the town's fine kit): nothing stands out more than a hand.
+ */
+function sash(kit: Kit, F: Front, u: number, sill: number, w: number, h: number, across: number, down: number, o: { head?: 'flat' | 'segmental' | 'none'; surround?: number; arch?: number; sillHex?: number } = {}): void {
+  const surround = o.surround ?? 0xf0ece0;
+  // The glass, the reveal's dark sides, the architrave.
+  F.box(kit, u, sill, 0.01, w, h, 0.02, GLASS);
+  for (const s of [-1, 1]) F.box(kit, u + s * (w / 2 + 0.03), sill, 0.04, 0.06, h, 0.08, 0x8f897c);
+  F.box(kit, u, sill + h, 0.04, w + 0.12, 0.05, 0.08, 0x8f897c);
+  for (const s of [-1, 1]) F.box(kit, u + s * (w / 2 + 0.12), sill - 0.02, 0.045, 0.12, h + 0.1, 0.09, surround);
+  // The sashes: the frame, the meeting rail half way, the bars.
+  for (const s of [-1, 1]) F.box(kit, u + s * (w / 2 - 0.035), sill, 0.035, 0.07, h, 0.05, WHITE);
+  F.box(kit, u, sill, 0.035, w, 0.08, 0.05, WHITE);
+  F.box(kit, u, sill + h - 0.07, 0.035, w, 0.07, 0.05, WHITE);
+  F.box(kit, u, sill + h / 2 - 0.03, 0.04, w, 0.06, 0.06, WHITE);
+  for (let i = 1; i < across; i++) F.box(kit, u - w / 2 + (w * i) / across, sill, 0.03, 0.03, h, 0.04, WHITE);
+  for (let j = 1; j < down; j++) if (j * 2 !== down) F.box(kit, u, sill + (h * j) / down - 0.015, 0.03, w, 0.03, 0.04, WHITE);
+  // The sill, and the head.
+  F.box(kit, u, sill - 0.12, 0.07, w + 0.36, 0.12, 0.14, o.sillHex ?? 0xd9d3c3);
+  const arch = o.arch ?? surround;
+  if (o.head === 'flat') {
+    F.box(kit, u, sill + h + 0.02, 0.04, w + 0.36, 0.3, 0.08, arch);
+    // The gauged voussoirs: a keystone a little proud and taller.
+    F.box(kit, u, sill + h + 0.0, 0.06, 0.2, 0.36, 0.1, arch);
+  } else if (o.head === 'segmental') {
+    const span = w + 0.36;
+    const rise = 0.16;
+    const R = (span * span) / (8 * rise) + rise / 2;
+    const half = Math.asin(span / 2 / R);
+    const ring = new THREE.Shape();
+    ring.absarc(0, 0, R + 0.26, Math.PI / 2 + half, Math.PI / 2 - half, true);
+    ring.absarc(0, 0, R, Math.PI / 2 - half, Math.PI / 2 + half, false);
+    const geo = new THREE.ExtrudeGeometry(ring, { depth: 0.08, bevelEnabled: false, curveSegments: 8 }).translate(0, -(R - rise) - rise, 0);
+    kit.add(geo, F.m(u, sill + h + rise + 0.02, 0), arch);
+  }
+}
+
+/**
  * The Royal Castle Hotel (BLB 1218065): two large curving bays on the first floor (late 18th century), the
  * machicolation under the castellated parapet (1840), flagstaffs on the end turrets. `base` and `top` as in its look
  * (the parapet stands at top − 2.9 m).
@@ -101,6 +142,19 @@ export function oldCustomHouseDetails(kit: Kit, base: number, top: number, ring:
     F.box(kit, u, top - 1.6, -2.2, 0.7, 2.9, 1.2, 0x9a4d3c);
     for (const dv of [-0.3, 0.3]) F.box(kit, u, top + 1.3, -2.2 + dv, 0.22, 0.4, 0.22, 0xa45a3c);
   }
+  // (look3, review 4 U-18) The front as the listing gives it, drawn in geometry (its walls carry no painted windows):
+  // 1:3:1, the ground floor's 16-pane sashes under flat arches either side of the door, the first floor's taller
+  // 12-pane sashes under low segmental arches, the shallow band at the second floor (c. 1930) and three 12-pane sashes
+  // over the centre. The door case and hood are above. Drawing only (the town's fine kit).
+  const thin = kit.thin;
+  const bays = [L / 10, (3 * L) / 10, L / 2, (7 * L) / 10, (9 * L) / 10];
+  for (const u of bays) if (u !== L / 2) sash(thin, F, u, base + 0.95, 1.0, 1.75, 4, 4, { head: 'flat', arch: 0xe2d6b8 });
+  for (const u of bays) sash(thin, F, u, base + 3.7, 1.1, 2.05, 3, 4, { head: 'segmental', arch: 0xe2d6b8 });
+  F.box(thin, L / 2, base + 6.1, 0.04, L, 0.2, 0.08, 0xf2eee4);
+  for (const u of bays.slice(1, 4)) sash(thin, F, u, base + 6.65, 1.0, 1.6, 3, 4, { head: 'none' });
+  // A plinth of tarred brick along the foot, and the left downpipe (its straps with the cherubs too small to draw).
+  F.box(thin, L / 2, base - 0.2, 0.03, L, 0.55, 0.06, 0x3e3b36);
+  F.box(thin, 0.3, base, 0.09, 0.1, eaves - base - 0.3, 0.1, 0x3a3a3a);
 }
 
 /** The Custom House, No. 3 (BLB 1208079): its wide door to the left and the stack at the right (north) end. */
@@ -112,6 +166,43 @@ export function customHouseDetails(kit: Kit, base: number, top: number, ring: [n
   F.box(kit, L * 0.24, base + 0.1, 0.06, 1.7, 2.9, 0.06, 0xf2eee4);
   F.box(kit, L * 0.24, base + 0.1, 0.09, 1.45, 2.3, 0.05, 0x23303d);
   F.box(kit, L * 0.24, base + 2.45, 0.09, 1.45, 0.45, 0.05, GLASS);
+  // (look3, review 4 U-18) The rest of the front as the listing gives it, in geometry (its walls carry no painted
+  // windows): the plastered ground floor with a plinth and a cornice over it, the 16-pane sash to the right, the narrow
+  // windows to the left of the bay (the lower under a low segmental arch), and the bay's glass parted into its two
+  // floors: the first floor's 12-pane sash flanked by 8-pane ones, the second's plain casements. Drawing only.
+  const thin = kit.thin;
+  const bu = L * 0.55;
+  F.box(thin, L / 2, base, 0.015, L, 2.75, 0.03, 0xe6e1d4);
+  F.box(thin, L / 2, base - 0.2, 0.035, L, 0.5, 0.07, 0x55524b);
+  F.box(thin, L / 2, base + 2.75, 0.05, L + 0.1, 0.16, 0.1, 0xf2eee4);
+  sash(thin, F, L * 0.85, base + 0.95, 0.9, 1.6, 4, 4, { head: 'none', surround: 0xf2eee4 });
+  sash(thin, F, L * 0.16, base + 3.35, 0.55, 1.7, 2, 4, { head: 'segmental', arch: 0xc9bfa8 });
+  sash(thin, F, L * 0.16, base + 6.25, 0.55, 1.3, 2, 2, { head: 'flat', arch: 0xc9bfa8 });
+  // The bay (src/render/landmarks.ts, an extra of kind 'bay': 2.4 m wide, 0.7 m out, from base + 2.9 to base + 8.2):
+  // a white floor band across all three faces and the bars over its glass.
+  const bw = 2.4;
+  const bd = 0.7;
+  const fw = bw / 2 - bd * 0.6;
+  const faces: [[number, number], [number, number], number][] = [[[-bw / 2, 0], [-fw, bd], 2], [[-fw, bd], [fw, bd], 3], [[fw, bd], [bw / 2, 0], 2]];
+  for (const [p0, p1, panes] of faces) {
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    const ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    const yaw = -ang;
+    // On the face's own outward normal, just in front of the bay's glass (0.12 out from the face's middle).
+    const mu = bu + (p0[0] + p1[0]) / 2 - Math.sin(ang) * 0.13;
+    const mv = (p0[1] + p1[1]) / 2 + Math.cos(ang) * 0.13;
+    const rot = new THREE.Euler(0, yaw, 0);
+    const y0 = base + 2.9;
+    const y1 = base + 8.2;
+    F.box(thin, mu, (y0 + y1) / 2 - 0.12, mv, len * 0.8, 0.24, 0.04, WHITE, rot);
+    for (const [a, b, dn] of [[y0 + 5.3 * 0.29, (y0 + y1) / 2 - 0.12, 4], [(y0 + y1) / 2 + 0.12, y0 + 5.3 * 0.81, 1]] as const) {
+      for (let i = 1; i < panes; i++) {
+        const du = (len * 0.66 * i) / panes - len * 0.33;
+        F.box(thin, mu + Math.cos(ang) * du, a, mv + Math.sin(ang) * du, 0.035, b - a, 0.04, WHITE, rot);
+      }
+      for (let j = 1; j < dn; j++) F.box(thin, mu, a + ((b - a) * j) / dn - 0.015, mv, len * 0.66, 0.03, 0.04, WHITE, rot);
+    }
+  }
   // The plastered brick chimneyshaft with pots at the right end, on the north party wall: File 1's chimney perch
   // (src/gull/game/m1.ts customChimney, (−325, 60)) stands on it, at the height the town's own stacks have
   // (up to 0.9 m over the ridge, pots 0.42 m; its foot below the slope there).
