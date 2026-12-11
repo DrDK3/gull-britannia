@@ -1,6 +1,6 @@
 # Agent afloat2 (backlog O-9, review finding T-9, owner decision D4)
 
-Branch `agent/afloat2`, from main d6d5550. The research, with sources and how sure each point is, is
+Branch `agent/afloat2`, from main d6d5550, merged with main 0e4bf2b (the jets' lamps; no conflict). The research, with sources and how sure each point is, is
 `docs/1967/moorings.md`; the pictures are in `docs/screenshots/afloat2/`; the picture steps and runners are in
 `tools/afloat2/` (`node tools/afloat2/mk.cjs views|tide|deck`, `bash tools/afloat2/run.sh <url> <out> <steps> [query]`).
 
