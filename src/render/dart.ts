@@ -373,6 +373,7 @@ export class DartScene {
         // Gull Britannia (agent townsfolk): the deckchairs and the rest of the dressing; the floating pontoons' decks.
         dressing: this.dressing?.pieces,
         floatingAt: f ? floatingDeckAt(f) : undefined,
+        railway: f?.railway, // Gull Britannia (ends): the people on Kingswear's platform
         detail: input.detail,
         era: input.era,
         // Gull Britannia: (surfaces) no parked vehicle stands in a house (the van in the eaves by St Saviour's).

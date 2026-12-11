@@ -11,6 +11,8 @@ import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HAL
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
+import { kingswearPlatformFolk } from './period/platformFolk';
+import type { RailwayFeatures } from '../sim/env/railway';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
@@ -194,6 +196,11 @@ export interface StreetLifeOptions {
   // Gull Britannia (agent townsfolk): the set-dressing's pieces (deckchairs to sit in, pots for the fishermen, and
   // everything else to keep out of), and where the floating pontoons are (for the queues on them).
   dressing?: readonly { kind: string; e: number; n: number; h: number; yaw: number }[];
+  /**
+   * Gull Britannia (ends): the map's railway (after src/gull/view/era1967.ts), for the people on Kingswear's platform
+   * (./period/platformFolk.ts). None without it.
+   */
+  railway?: RailwayFeatures;
   floatingAt?: (e: number, n: number) => boolean;
   // Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") what people's feet need
   // to know of the picture. All four are the scene's own (src/render/dart.ts); without them the street is as it was.
@@ -812,6 +819,22 @@ export class StreetLife {
         const g = 2_000_000 + k++;
         this.still.push({ e, n, y: d.h, floating: false, facing: d.yaw, person: { look, scale, ...dressPerson(look, grng), phase: 0, rate: 0, act, seed }, group: g, home: 0, cleared: false });
         if (act === DO.hold) this.crowdProps.push({ id: 'cup', e, n, y: d.h, yaw: d.yaw, scale, group: g });
+      }
+    }
+    // Gull Britannia (ends; O-1's leftover): the people on Kingswear's island platform, a porter, a ticket collector and
+    // passengers waiting (./period/platformFolk.ts), standing or on the platform's own seats (drawing only, not benches).
+    // Their places are a fixed plan clear of the trains; who they look like is on a stream of their own, so that nobody
+    // else's draws move and the same people stand on both presets. They are last of all, so nobody's index moves.
+    if (o.railway) {
+      const krng = createRng((o.seed ?? 4242) + 1864);
+      let k = 0;
+      for (const x of kingswearPlatformFolk(o.railway, (e, n) => o.groundAt(e, n))) {
+        const seed0 = krng.next();
+        const seed = x.child ? 0.71 + seed0 * 0.28 : x.look === LOOK.uniform ? 0.41 + seed0 * 0.28 : seed0;
+        const scale = x.child ? childScale(krng.next()) : statureScale(krng.next());
+        const g = 3_000_000 + k++;
+        this.still.push({ e: x.e, n: x.n, y: x.y, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, krng), phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: g, home: 0, cleared: false });
+        if (x.prop) this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.y, yaw: x.facing, scale, group: g });
       }
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
