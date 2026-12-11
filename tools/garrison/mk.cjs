@@ -27,12 +27,12 @@ const shot = (name, ...src) => src.map((s, i) => (i === src.length - 1 ? { eval:
 // The three places: Dartmouth station's post (North Embankment), the road into Sandquay's yard and S-197's berth,
 // Kingswear station's forecourt.
 const PLACES = {
-  station_air: 'S.at(-236, 474, 30, -272, 424)',
+  station_air: 'S.at(-238, 466, 24, -272, 424)',
   station_eye: 'S.look(-262, 446, 2.2, -280, 414)',
   sandquay_air: 'S.at(-150, 1238, 34, -212, 1176)',
   sandquay_yard: 'S.at(-322, 1214, 24, -350, 1182)',
   sandquay_eye: 'S.look(-333, 1202, 2.2, -350, 1181)',
-  kingswear_air: 'S.at(8, -12, 38, 48, 48)',
+  kingswear_air: 'S.at(22, 8, 32, 55, 46)',
   kingswear_eye: 'S.look(30, 50, 3, 55, 44)',
 }
 const places = Object.entries(PLACES).flatMap(([k, v]) => shot(k, v));

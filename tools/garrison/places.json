@@ -109,7 +109,7 @@
   "eval": "Object.assign(window.S, {\n tk() { return S.g.mission.world.movers.driver('garrison'); },\n tank(s) { const g = S.g; g.frozen = true; const m = g.mission; const t = S.tk(); t.setOut(); const mv = m.world.movers; let n = 0; while (t.tank.active && t.s < s && n < 60 * 1500) { mv.step(1 / 60, { waterLevel: m.world.waterLevel }); n++; } const p = t.tank.pose; return { s: +t.s.toFixed(1), at: [+p.e.toFixed(1), +p.n.toFixed(1)], held: t.held, secs: n / 60, enabled: t.enabled }; },\n tv(back, side, up, ahead) { const t = S.tk(); const p = t.tank.pose; const fe = Math.sin(p.heading), fn = Math.cos(p.heading); const e = p.e - fe * back + fn * side, n = p.n - fn * back - fe * side; return S.at(e, n, p.h + up, p.e + fe * (ahead || 0), p.n + fn * (ahead || 0)); },\n ride() { const g = S.g; g.frozen = true; const m = g.mission; const c = S.tk().tank; const h = c.topAt(c.pose.e, c.pose.n); const yaw = c.pose.heading + 0.6; m.gull.spawn({ e: c.pose.e, n: c.pose.n, h: h + 0.32 }, yaw, 0.05); m.gull.setMode(0); S.run(30); g.setCamera('chase'); S.run(20); return { top: +h.toFixed(2), riding: m.gull.riding === c.platform, mode: m.gull.mode }; },\n dark(id) { const g = S.g; g.frozen = false; g.startOperation(id); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); S.hide(); return g.mission.darkness ? g.mission.darkness() : 'day'; },\n}); 'ok'"
  },
  {
-  "eval": "S.at(-236, 474, 30, -272, 424)",
+  "eval": "S.at(-238, 466, 24, -272, 424)",
   "wait": 6000,
   "shot": "station_air"
  },
@@ -134,7 +134,7 @@
   "shot": "sandquay_eye"
  },
  {
-  "eval": "S.at(8, -12, 38, 48, 48)",
+  "eval": "S.at(22, 8, 32, 55, 46)",
   "wait": 6000,
   "shot": "kingswear_air"
  },

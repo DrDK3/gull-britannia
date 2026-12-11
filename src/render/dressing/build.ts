@@ -501,9 +501,15 @@ class Builder {
     this.box(m, 2 * H + 0.5, 0.14, 2 * H + 0.5, 0, D, 0, plank);
     const W = 2 * H + 0.3;
     const wall = 1.05;
-    for (const s of [-1, 1]) {
-      this.box(m, W, wall, 0.08, 0, D + wall / 2, s * (W / 2), 0x4c5a3e);
-      this.box(m, 0.08, wall, W, s * (W / 2), D + wall / 2, 0, 0x4c5a3e);
+    // The half walls in the garrison's red and white slats, as its sentry boxes: they read from the air.
+    const slats = 6;
+    for (let i = 0; i < slats; i++) {
+      const hex = i % 2 ? C.white : C.red;
+      const u = -W / 2 + (W / slats) * (i + 0.5);
+      for (const s of [-1, 1]) {
+        this.box(m, W / slats, wall, 0.08, u, D + wall / 2, s * (W / 2), hex);
+        this.box(m, 0.08, wall, W / slats, s * (W / 2), D + wall / 2, u, hex);
+      }
     }
     for (const x of [-W / 2, W / 2]) for (const z of [-W / 2, W / 2]) this.box(m, 0.12, TOWER.roof - D - 0.3, 0.12, x, (D + TOWER.roof - 0.3) / 2, z, wood);
     // A white band round the hut under the window, so it reads from the air; the roof a shallow pyramid of felt.
@@ -512,8 +518,8 @@ class Builder {
       this.box(m, 0.09, 0.14, W + 0.02, s * (W / 2), D + wall - 0.1, 0, C.white);
     }
     const roof = new THREE.ConeGeometry((W + 0.8) / Math.SQRT2, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, TOWER.roof - 0.25, 0);
-    this.kit.add(roof, m, 0x34302c);
-    this.box(m, W + 0.5, 0.06, W + 0.5, 0, TOWER.roof - 0.52, 0, 0x34302c);
+    this.kit.add(roof, m, C.red);
+    this.box(m, W + 0.5, 0.06, W + 0.5, 0, TOWER.roof - 0.52, 0, C.white);
     this.kit = this.things;
     // The ladder up the back.
     for (const s of [-1, 1]) this.box(m, 0.06, D + 1.0, 0.06, s * 0.25, (D + 1.0) / 2 - 0.05, H + 0.45, wood, new THREE.Euler(-0.12, 0, 0));
@@ -525,13 +531,19 @@ class Builder {
     // The garrison's flag on its staff at the roof's back corner (a post: piecePosts).
     const [sx, sz] = [H - 0.25, H - 0.25];
     this.cyl(m, 0.05, 0.04, TOWER.staff + 0.1, sx, TOWER.roof - 0.1 + (TOWER.staff + 0.1) / 2, sz, C.pole, 6);
-    this.cloths.push({ kind: 'free', pivot: new THREE.Vector3(sx, TOWER.roof + TOWER.staff - 0.2, sz).applyMatrix4(m), w: 1.8, h: 1.2, phase: p.e * 0.37 + p.n * 0.11, e: p.e, n: p.n });
+    this.cloths.push({ kind: 'free', pivot: new THREE.Vector3(sx, TOWER.roof + TOWER.staff - 0.2, sz).applyMatrix4(m), w: 2.7, h: 1.8, phase: p.e * 0.37 + p.n * 0.11, e: p.e, n: p.n });
     this.kit = this.solidKit;
   }
 
   /** Gull Britannia (agent garrison, second sitting): a flagstaff with the garrison's flag, `v` m tall (a post). */
   staff(p: Piece): void {
+    // The staff and its flag (flag()), the flag half as large again as the town's: it is meant to be seen.
     this.flag(p, p.v ?? 9);
+    const c = this.cloths[this.cloths.length - 1]!;
+    if (c.kind === 'free') {
+      c.w = 2.7;
+      c.h = 1.8;
+    }
     // A whitewashed ring of stones at its foot: the garrison's idea of a garden.
     const m = this.frame(p);
     for (let i = 0; i < 10; i++) {
