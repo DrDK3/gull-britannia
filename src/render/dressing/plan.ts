@@ -47,7 +47,12 @@ export type PieceKind =
   | 'roof'
   // Gull Britannia (agent agitprop): the garrison's news kiosks and poster columns (solid: on the ground).
   | 'kiosk'
-  | 'column';
+  | 'column'
+  // Gull Britannia (agent garrison): the guards on the stations and S-197's berth: a sandbagged post under a
+  // corrugated roof (solid), knife rests of barbed wire and a tea urn on a trestle (drawing only).
+  | 'sandbags'
+  | 'knife'
+  | 'urn';
 
 export const WALL_KINDS: ReadonlySet<PieceKind> = new Set(['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag']);
 
@@ -447,6 +452,25 @@ const ON_WALLS: readonly WallAsk[] = [
   ['poster', 'jumble', 60, 60, 1.5],
 ];
 
+/** Gull Britannia (agent garrison): the guards' posts at the two stations and S-197's berth (ON_GROUND). */
+export const GARRISON_POSTS: readonly GroundAsk[] = [
+  // Dartmouth station, from the north: the post on the Embankment's river side; the notice and the tea on the town's.
+  ['sandbags', -273, 407, 'road'],
+  ['knife', -272, 414, 0],
+  ['board', -286, 404, 'road', 'order-post'],
+  ['urn', -287, 397, 'road'],
+  // S-197's berth: the road into Sandquay's yard, where it leaves the College's (the quay itself is File 4's ground).
+  ['sandbags', -340, 1180, 'road'],
+  ['knife', -341, 1186, 'road'],
+  ['sentry', -330, 1176, 'road'],
+  ['board', -339, 1190, 'road', 'order-post'],
+  ['urn', -341, 1173, 'road'],
+  // Kingswear station: the forecourt by the road, south of the booking office.
+  ['sandbags', 42, 52, 'road'],
+  ['knife', 49, 49, 'road'],
+  ['board', 37, 55, 'road', 'order-post'],
+];
+
 /** Things standing on the ground. */
 const ON_GROUND: readonly GroundAsk[] = [
   // The Lower Ferry, Dartmouth: the box beside the slip, the barrier on its north side, a loudspeaker, a flag.
@@ -467,6 +491,12 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['barrier', -262, 726, 'road'],
   ['board', -271, 729, 'road', 'order-antigull'],
   ['speaker', -266, 744, 0],
+  // Gull Britannia (agent garrison, owner O-6: "the station and submarine to be well defended"): Dartmouth station's
+  // approach on the North Embankment (clear of Files 2 and 3), the road into Sandquay's yard (S-197's berth is File 4's
+  // ground), and
+  // Kingswear station's forecourt (clear of File 6 and the railway's envelope). Each: a sandbagged post, knife rests,
+  // the Guard Company's notice, a tea urn; the sentries are the street's people (src/render/population.ts GARRISON_MEN).
+  ...GARRISON_POSTS,
   // A loudspeaker on the South Embankment (clear of the parade) and one in the Market square.
   ['speaker', -292, 232, 90],
   ['speaker', -476, 402, 0],
@@ -676,7 +706,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
   for (const p of POLES) pieces.push({ kind: 'flag', e: p.e, n: p.n, yaw: 141 * DEG, h: p.base, v: p.height });
 
   for (const [kind, e, n, yawDeg, face, v] of ON_GROUND) {
-    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : 0.5;
+    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : kind === 'sandbags' ? 1.8 : kind === 'knife' ? 1.6 : kind === 'urn' ? 0.9 : 0.5;
     const s = groundSpot(town, e, n, room);
     if (!s) {
       miss(`${kind}${face ? ' ' + face : ''}: no room`, e, n);

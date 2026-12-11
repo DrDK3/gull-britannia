@@ -221,6 +221,19 @@ export const ORDERS: readonly Face[] = [
     ],
     'For the Commandant: A. GRUSHKOV, Colonel',
   ),
+  // Gull Britannia (agent garrison): on the guards' posts at the stations and S-197's berth.
+  order(
+    'order-post',
+    'ОХРАНЯЕМЫЙ ОБЪЕКТ',
+    'A GUARDED PLACE · THE GUARD COMPANY',
+    [
+      'Do not loiter. Loitering is for the garrison.',
+      'Do not feed the sentry. He has his tea.',
+      'Photographs on Form 22, in advance.',
+      'Gulls: see Form 36-T, in triplicate.',
+    ],
+    'For the Commandant: the Guard Company',
+  ),
   order(
     'order-kingswear',
     'ОБЪЯВЛЕНИЕ',

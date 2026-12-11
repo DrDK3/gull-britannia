@@ -2,15 +2,16 @@
  * Round "garrison" (owner, 10 Dec 2026: "I need to see occassional Russian tanks patrolling the streets."): the
  * garrison's tank, Tank 217, on its rounds. A driver of its own on the movers' home (movers.ts), not one more vehicle of
  * the road traffic: it keeps to a fixed round of the streets it fits, not a random walk of the town's roads; it has a
- * timetable (out every few minutes, and gone again); it stops at the junctions however clear they are; it turns round
- * by a three-point turn with a reverse into a side street; and everything else gives way to it, which the road traffic
- * does not do for its own. Deterministic and DOM-free: the round is built once from the street's plan, and the
- * timetable comes from the seed.
+ * timetable (out every few minutes, and gone again); it stops at the junctions however clear they are; and everything
+ * else gives way to it, which the road traffic does not do for its own. Deterministic and DOM-free: the round is built
+ * once from the street's plan, and the timetable comes from the seed.
  *
- * The round: down from the hill on the main road (the A379 from Townstal), along College Way and the North and South
- * Embankments (the 'p' and 's' roads, 6 m and more: the tank is 3.27 m over its tracks), past the station to the foot
- * of Duke Street, where it turns, and back up and away the same way. Nothing narrower; nowhere near the old town's
- * lanes, the Lower Ferry's slip or Kingswear's railway. About 1.9 km and seven minutes, then six or so away.
+ * The round, a loop: down from the hill on the main road (the A379 from Townstal), along College Way, by the back
+ * streets of the 'p' and 's' classes (6 m and more: the tank is 3.27 m over its tracks) to the foot of Duke Street, and
+ * home up the Embankment and the main road, each divided road on its own side. Nothing narrower; nowhere near the old
+ * town's lanes, the Lower Ferry's slip or Kingswear's railway. It pulls out round the bus at its stop and the coal
+ * lorry in Mayor's Avenue (PULL_OUT). About 2 km, and a quarter of an hour with its stops; then away for four to seven
+ * minutes.
  *
  * Who gives way: the road traffic keeps out of the tank's way ahead (RoadTraffic `keepOut`), walkers wait at its edge
  * (Townsfolk `keepOut`), and the tank waits for anyone already in its way, the gull on its feet included (its
@@ -26,6 +27,17 @@ import type { V3 } from './world';
 /** Where the round begins and ends (on the main road coming down from Townstal), and where it turns (Duke Street's foot). */
 export const PATROL_FROM = { e: -600, n: 706 };
 export const TURN_AT = { e: -284.4, n: 359.5 };
+/**
+ * Where it pulls out across the crown of the road, round something standing at its kerb (e, n; r, m: how far either
+ * way it keeps out; off, m: how far left of the road's line it drives there, negative to its right): the Western National single-decker at its stop on the North Embankment, and the coal lorry by
+ * Hawke's warehouses in Mayor's Avenue (src/render/period/street.ts), which stand the same on both presets.
+ */
+export const PULL_OUT: readonly { e: number; n: number; r: number; off: number }[] = [
+  { e: -258.6, n: 530, r: 9, off: -0.9 },
+  { e: -337, n: 554.5, r: 7, off: -1.4 },
+];
+/** Over how far it eases out and back (m). */
+const PULL_EASE = 10;
 /** The roads it keeps to: their classes, and the narrowest it fits (m). */
 const TANK_ROADS = new Set(['p', 's']);
 const MIN_WIDTH = 6;
@@ -210,6 +222,8 @@ export class TankPatrol implements MoverDriver {
   nextAt = 0;
   /** What it is waiting for now: a stop, someone in its way, or nothing. */
   held: 'stop' | 'gull' | 'car' | 'person' | undefined;
+  /** Who it is waiting for (a mover's id), if anyone. */
+  heldBy: string | undefined;
   /** What the gull has done to it this file: rides noticed, and whether Mother has seen it yet. */
   readonly stats = { rides: 0, whistles: 0, seen: false, waitedS: 0 };
   private rng: Rng;
@@ -301,7 +315,12 @@ export class TankPatrol implements MoverDriver {
         const p = pointOn(leg.road, leg.s0 + dir * x);
         const de = p.de * dir;
         const dn = p.dn * dir;
-        pts.push({ e: p.e - dn * off, n: p.n + de * off, vmax });
+        let o = off;
+        for (const q of PULL_OUT) {
+          const f = Math.min(1, Math.max(0, (Math.hypot(p.e - q.e, p.n - q.n) - q.r) / PULL_EASE));
+          o = Math.min(o, q.off + (off - q.off) * f);
+        }
+        pts.push({ e: p.e - dn * o, n: p.n + de * o, vmax });
       }
       const endPt = leg.road.pts[dir > 0 ? leg.road.pts.length - 1 : 0]!;
       if (li < legs.length - 1 && junctions.has(nodeKey(endPt))) stopAt.push(pts.length - 1);
@@ -530,18 +549,22 @@ export class TankPatrol implements MoverDriver {
    * person, a vehicle. What is under it now is not counted (it is going out of the way, or riding).
    */
   private inTheWay(ctx: MoverContext): { gap: number; why: 'gull' | 'car' | 'person' | undefined } {
+    this.heldBy = undefined;
     const look = 3 + this.v * this.v / (2 * BRAKE) + 3;
     const p = this.tank.pose;
     let gap = Infinity;
     let why: 'gull' | 'car' | 'person' | undefined;
-    const meet = (e: number, n: number, r: number, what: 'gull' | 'car' | 'person') => {
+    const meet = (e: number, n: number, r: number, what: 'gull' | 'car' | 'person', by?: string) => {
       if (Math.abs(e - p.e) > 24 || Math.abs(n - p.n) > 24) return;
       // A gull already under its hull's edge: not waited for (Mission.freeFromMovers puts it up into the air).
       if (what === 'gull' && this.bodyHolds(this.s, e, n, r * 0.5)) return;
+      // Nor anything behind its middle: going on takes it away from that (one waiting at its tail is not in its way).
+      if ((e - p.e) * Math.sin(p.heading) + (n - p.n) * Math.cos(p.heading) < 0) return;
       for (let x = 0; x <= look && x < gap; x += 0.5) {
         if (this.bodyHolds(this.s + x, e, n, r)) {
           gap = x - 0.6;
           why = what;
+          this.heldBy = by;
           return;
         }
       }
@@ -553,7 +576,7 @@ export class TankPatrol implements MoverDriver {
         if (!m.active || m.hidden || m === this.tank) continue;
         const q = m.pose;
         if (Math.abs(q.e - p.e) > 30 || Math.abs(q.n - p.n) > 30) continue;
-        if (m.kind === 'person') meet(q.e, q.n, 0.3, 'person');
+        if (m.kind === 'person') meet(q.e, q.n, 0.3, 'person', m.id);
         else {
           // A vehicle: along its middle line, bumper to bumper, its half width round.
           const dd = m.data as { halfLen?: number; halfWid?: number };
@@ -564,7 +587,7 @@ export class TankPatrol implements MoverDriver {
           const k = Math.max(1, Math.ceil((2 * (hl - hw)) / 1));
           for (let j = 0; j <= k; j++) {
             const a = -(hl - hw) + ((2 * (hl - hw)) * j) / k;
-            meet(q.e + fe * a, q.n + fn * a, hw, 'car');
+            meet(q.e + fe * a, q.n + fn * a, hw, 'car', m.id);
           }
         }
       }

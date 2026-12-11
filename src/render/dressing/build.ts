@@ -52,7 +52,7 @@ export interface Dressing {
 }
 
 /** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
-export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column']);
+export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column', 'sandbags']);
 
 const C = {
   red: 0xb8281c,
@@ -394,6 +394,72 @@ class Builder {
     }
   }
 
+  /**
+   * Gull Britannia (agent garrison): a sandbagged post. Three walls of bags in courses (the front to the road, with a
+   * slit), open behind; at the corners the bags go up as pillars to a corrugated iron roof. All solid and broad: no
+   * thin upright for the bake to miss. A perch, and a dry one.
+   */
+  sandbags(p: Piece): void {
+    const m = this.frame(p);
+    const W = 2.8;
+    const D = 2.2;
+    const bag = (x: number, y: number, z: number, along: 'x' | 'z', k: number) => {
+      const hex = [0x8f8160, 0x857756, 0x9a8b68][k % 3]!;
+      if (along === 'x') this.box(m, 0.56, 0.22, 0.34, x, y, z, hex);
+      else this.box(m, 0.34, 0.22, 0.56, x, y, z, hex);
+    };
+    for (let c = 0; c < 5; c++) {
+      const y = 0.11 + c * 0.22;
+      const off = c % 2 ? 0.28 : 0;
+      // The front, with a slit in the fourth course.
+      for (let i = 0; i < 5; i++) {
+        const x = -W / 2 + 0.28 + off + i * 0.56;
+        if (x > W / 2 - 0.2 || (c === 3 && Math.abs(x) < 0.5)) continue;
+        bag(x, y, -D / 2 + 0.17, 'x', i + c);
+      }
+      // The sides.
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bag(s * (W / 2 - 0.17), y, -D / 2 + 0.62 + (c % 2 ? 0.28 : 0) + i * 0.56, 'z', i + c + 1);
+    }
+    // Pillars of bags at the corners, up to the roof.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let c = 5; c < 8; c++) bag(sx * (W / 2 - 0.3), 0.11 + c * 0.22, sz * (D / 2 - 0.3), c % 2 ? 'x' : 'z', c);
+    // The roof: a sheet of corrugated iron, ribbed, a little rusty, and two bags on it against the wind.
+    const RY = 1.82;
+    this.box(m, W + 0.3, 0.04, D + 0.3, 0, RY, 0, 0x6d6a62, new THREE.Euler(0.05, 0, 0));
+    // (Solid: the same on both presets.)
+    for (let i = 0; i < 9; i++) this.box(m, 0.05, 0.03, D + 0.3, -W / 2 - 0.1 + i * ((W + 0.2) / 8), RY + 0.03, 0, i % 3 ? 0x7a756a : 0x8a5a3a, new THREE.Euler(0.05, 0, 0));
+    bag(-0.6, RY + 0.14, 0.2, 'x', 1);
+    bag(0.7, RY + 0.14, -0.3, 'z', 2);
+  }
+
+  /** Gull Britannia (agent garrison): a knife rest: two crossed trestles, a beam, and barbed wire wound round (drawing only). */
+  knife(p: Piece): void {
+    const m = this.frame(p);
+    const L = 3.0;
+    for (const x of [-L / 2, L / 2]) {
+      for (const s of [-1, 1]) this.box(m, 0.07, 1.45, 0.07, x, 0.6, 0, C.wood, new THREE.Euler(s * 0.75, 0, 0));
+    }
+    this.box(m, L + 0.2, 0.08, 0.08, 0, 0.62, 0, C.wood);
+    if (!this.low) {
+      // The wire: loops round the frame, dark and thin.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        this.box(m, L, 0.012, 0.012, 0, 0.62 + Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0x3a3a38);
+      }
+    }
+  }
+
+  /** Gull Britannia (agent garrison): the guard's tea: an urn on a trestle table, mugs, a tin of sugar (drawing only). */
+  urn(p: Piece): void {
+    const m = this.frame(p);
+    this.box(m, 1.5, 0.04, 0.6, 0, 0.76, 0, C.woodLight);
+    for (const x of [-0.6, 0.6]) for (const s of [-1, 1]) this.box(m, 0.04, 0.8, 0.04, x, 0.38, s * 0.22, C.wood, new THREE.Euler(s * 0.18, 0, 0));
+    this.cyl(m, 0.2, 0.22, 0.5, -0.3, 1.03, 0, 0x9aa0a2, 12);
+    this.cyl(m, 0.08, 0.2, 0.1, -0.3, 1.33, 0, 0x9aa0a2, 12);
+    this.box(m, 0.04, 0.04, 0.12, -0.3, 0.92, -0.24, C.brass);
+    for (let i = 0; i < 4; i++) this.cyl(m, 0.045, 0.04, 0.1, 0.1 + i * 0.14, 0.83, -0.08 + (i % 2) * 0.12, C.mug, 8);
+    this.cyl(m, 0.07, 0.07, 0.12, 0.6, 0.84, 0.12, C.red, 8);
+  }
+
   /** A bicycle in a frame `m` at (x, z), turned by `turn` (rad about y), leaning by `lean`. */
   bike(m: THREE.Matrix4, x: number, y: number, z: number, turn: number, lean = 0, plain = false, plate?: string): void {
     const local = m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeRotationZ(lean));
@@ -664,6 +730,12 @@ class Builder {
         return this.kiosk(p);
       case 'column':
         return this.column(p);
+      case 'sandbags':
+        return this.sandbags(p);
+      case 'knife':
+        return this.knife(p);
+      case 'urn':
+        return this.urn(p);
     }
   }
 }

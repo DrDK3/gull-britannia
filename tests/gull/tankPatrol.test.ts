@@ -156,8 +156,7 @@ describe('the garrison’s tank', () => {
     expect(run(a)).toEqual(run(b));
   });
 
-  // WIP (garrison): one obstacle on the North Embankment to look at (-259.3, 525.2).
-  it.skip('keeps to streets it fits: on the carriageway, and nothing built, no post and no parked car under its hull', () => {
+  it('keeps to streets it fits: on the carriageway, and nothing built, no post and no parked car under its hull', () => {
     const t = patrol();
     const bad = hullProblems(t, 0, t.path.length);
     expect(bad.offRoad, bad.offAt).toBe(0);
@@ -166,8 +165,7 @@ describe('the garrison’s tank', () => {
     expect(bad.cars, bad.carAt).toBe(0);
   });
 
-  // WIP (garrison): a dozen moments of overlap with cars and walkers still to cure.
-  it.skip('goes its round among the traffic and the people: nobody overlaps it, nobody waits for ever, and it is back', () => {
+  it('goes its round among the traffic and the people: nobody overlaps it, nobody waits for ever, and it is back', () => {
     const { w, tank, step } = town();
     tank.setOut();
     let carHits = 0;

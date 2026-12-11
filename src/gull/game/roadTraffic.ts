@@ -62,6 +62,8 @@ const HORN_TIMES = 3;
 const TANK_LOOK_M = 14;
 /** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
 const TANK_TURN_S = 8;
+/** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
+const TANK_BACK_MPS = 1.2;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
 
@@ -101,6 +103,8 @@ interface Drive {
   /** handoff: (garrison) Held by the garrison's tank now, and for how long (s). */
   forTank?: boolean;
   tankWait?: number;
+  /** handoff: (garrison) backing away from the tank, to turn round clear of it. */
+  backing?: boolean;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -456,12 +460,30 @@ export class RoadTraffic implements MoverDriver {
       const th = this.tankHeading?.();
       const facing = th !== undefined && Math.cos(th - m.pose.heading) < 0;
       d.tankWait = d.forTank && gap <= 0.5 && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
-      if (d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
+      if (d.backing || d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
         d.tankWait = 0;
         d.dir = d.dir === 1 ? -1 : 1;
-        d.next = this.choose(d);
-        if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
-        d.claim = undefined;
+        // Turned round, it is in the other lane: not if that puts it under the tank. Then it backs away up its own
+        // lane, slowly, until it can turn there (the tank waits for it).
+        const r = d.halfWid - 0.1;
+        const under = [-d.halfLen + d.halfWid, 0, d.halfLen - d.halfWid].some((x) => {
+          const q = this.lane(d, x);
+          return this.keepOut!(q.e, q.n, r) === 2;
+        });
+        if (under) {
+          d.dir = d.dir === 1 ? -1 : 1;
+          const room = (d.dir > 0 ? d.s : this.segs[d.seg]!.len - d.s) - d.halfLen;
+          d.backing = room > 0.1;
+          if (d.backing) {
+            d.v = 0;
+            d.s -= d.dir * Math.min(room, TANK_BACK_MPS * dt);
+          }
+        } else {
+          d.backing = false;
+          d.next = this.choose(d);
+          if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+          d.claim = undefined;
+        }
       }
       this.advance(d, d.v * dt);
       const p = this.poseOf(d);

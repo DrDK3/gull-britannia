@@ -9,7 +9,7 @@ import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './pe
 import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { arrangeCrowd, DO, inAreas, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
+import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
@@ -785,6 +785,26 @@ export class StreetLife {
       }
       for (const p of occ.props) if (out.has(p.group)) this.crowdProps.push({ ...p, scale: holders.get(at(p.group, p.e, p.n)) ?? 1 });
       this.occasionCount = this.still.filter((s) => s.occasion).length;
+    }
+    // Gull Britannia (agent garrison): the guards' posts' men (src/render/dressing/plan.ts GARRISON_POSTS): one in each
+    // sandbagged post looking out over its wall, one at each tea urn with a mug. On a stream of their own, from the
+    // dressing's plan (the same on both presets): they are solid, and nobody else's draws move.
+    {
+      const grng = createRng((o.seed ?? 4242) + 217);
+      let k = 0;
+      for (const d of o.dressing ?? []) {
+        if (d.kind !== 'sandbags' && d.kind !== 'urn') continue;
+        const [x, z] = d.kind === 'sandbags' ? [0.45, -0.35] : [0.2, 0.75];
+        const e = d.e + x * Math.cos(d.yaw) - z * Math.sin(d.yaw);
+        const n = d.n - x * Math.sin(d.yaw) - z * Math.cos(d.yaw);
+        const look = LOOK.garrison;
+        const seed = 0.05 + grng.next() * 0.3;
+        const scale = statureScale(grng.next());
+        const act = d.kind === 'urn' ? DO.hold : DO.idle;
+        const g = 2_000_000 + k++;
+        this.still.push({ e, n, y: d.h, floating: false, facing: d.yaw, person: { look, scale, ...dressPerson(look, grng), phase: 0, rate: 0, act, seed }, group: g, home: 0, cleared: false });
+        if (act === DO.hold) this.crowdProps.push({ id: 'cup', e, n, y: d.h, yaw: d.yaw, scale, group: g });
+      }
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
