@@ -115,7 +115,7 @@ export const M2_STORY: FileStory = {
     { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [say('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.', 'flavour')] },
     {
       id: 'm2.wing_intro',
-      when: 'First arrival within 40 m of the Wing’s roost on the hotel roof (beats.ts). The Wing’s lines are gull talk, shown as subtitles.',
+      when: 'The first hit of the run, the leader’s or the Wing’s (beats.ts; the fourth review, U-3). The Wing’s lines are gull talk, shown as subtitles.',
       lines: [
         say('gristle', 'Lead, Gristle. Say the word and I’ll do the Marshal personally.', 'flavour'),
         say('wimbush', 'I’ve been saving this since Tuesday, dear.', 'flavour'),

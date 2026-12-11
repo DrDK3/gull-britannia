@@ -17,7 +17,7 @@
  * Pure: no DOM and no clock of its own. The controller calls step(dt) with real seconds while the player is flying,
  * so a paused game pauses its messages, and a slowed game (the game-speed assist) does not slow the reading.
  */
-import type { Tone } from '../game/mission';
+import type { MissionEvent, Tone } from '../game/mission';
 
 /** Radio is read at about this many characters a second while flying… */
 export const READING_CPS = 15;
@@ -25,6 +25,16 @@ export const READING_CPS = 15;
 export const MIN_RADIO_S = 3;
 /** A pause between radio lines (seconds), so that a change of line is seen. */
 export const RADIO_GAP_S = 0.35;
+/**
+ * The radio's rule (U-3, the fourth review: nine lines in File 2's first ten seconds, four speakers at once). A line
+ * that tells the player what to do (urgent, or normal) goes before a line that is colour (flavour). Colour is said
+ * only into a quiet radio (nothing on the air or waiting, for COLOUR_QUIET_S), never over a lesson's prompt, and is
+ * dropped once it has waited COLOUR_STALE_S, or as soon as keeping it would leave more than RADIO_BACKLOG_S of reading
+ * waiting: a welcome said two minutes late is worse than none. Lines that teach are never dropped by this rule.
+ */
+export const RADIO_BACKLOG_S = 12;
+export const COLOUR_QUIET_S = 1.5;
+export const COLOUR_STALE_S = 15;
 /**
  * Toasts on show at once (review 3, T-2: three stacked under the orders were a wall of paper at the moments that matter).
  * A new toast replaces the one on show once that has been up for TOAST_MIN_S; until then it waits, and only the newest
@@ -36,6 +46,21 @@ export const TOAST_MIN_S = 1.5;
 
 export type RadioPriority = 'urgent' | 'normal' | 'flavour';
 const RANK: Record<RadioPriority, number> = { urgent: 0, normal: 1, flavour: 2 };
+
+/**
+ * Whether a batch of the mission's events comes at a moment when its radio lines are heard at once: with an alert
+ * (spotted, the ladder rising, the papers dropped), or in the last two minutes of the mission's clock (the courier has
+ * asked for his bill). The controller (game.ts) and the tests' stranger route the radio by it.
+ */
+export function momentIsUrgent(batch: readonly MissionEvent[], deadlineLeft: number | undefined, completed: boolean): boolean {
+  return (deadlineLeft !== undefined && deadlineLeft < 125 && !completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+}
+
+/** A line's priority on the radio: its own, as the story wrote it, made urgent at an urgent moment unless it is only flavour. */
+export function radioPriorityOf(asked: RadioPriority | undefined, urgent: boolean): RadioPriority {
+  const a = asked ?? 'normal';
+  return a !== 'flavour' && urgent ? 'urgent' : a;
+}
 
 /** How long a line stays up (seconds): reading time at `pace` (1 is normal; 1.5 is half as long again). */
 export function readingTime(text: string, pace = 1): number {
@@ -99,6 +124,8 @@ export interface LogEntry {
 
 interface QueuedRadio extends RadioView {
   priority: RadioPriority;
+  /** Cut off by an urgent line, and waiting to be heard again. */
+  cut?: boolean;
   /** Seconds spent waiting in the queue. */
   waited: number;
 }
@@ -126,6 +153,8 @@ export class MessageBus {
   private seq = 0;
   private radioNow: (Timed<QueuedRadio> & { total: number }) | undefined;
   private radioGap = 0;
+  /** Seconds since the last line went off the air (the radio quiet), for colour. */
+  private radioQuiet = Infinity;
   private readonly radioQueue: QueuedRadio[] = [];
   private lastRadio: QueuedRadio | undefined;
   private feed: Timed<ToastView>[] = [];
@@ -149,22 +178,52 @@ export class MessageBus {
 
   private enqueueRadio(line: QueuedRadio): void {
     const cur = this.radioNow;
-    if (!cur && this.radioGap <= 0 && !this.radioQueue.length) {
+    if (!cur && this.radioGap <= 0 && !this.radioQueue.length && (line.priority !== 'flavour' || this.colourMay())) {
+      this.showRadio(line);
+      return;
+    }
+    if (cur && cur.left === cur.total && cur.item.priority === 'flavour' && line.priority !== 'flavour') {
+      // Colour that went up this very moment, and a line that teaches arrives with it: the teaching first.
+      this.insertRadio({ ...cur.item, waited: 0 }, true);
       this.showRadio(line);
       return;
     }
     if (cur && line.priority === 'urgent' && cur.item.priority !== 'urgent') {
       // Interrupt. A line cut off in its first two thirds is heard again afterwards.
-      if (cur.left > cur.total / 3) this.insertRadio({ ...cur.item, waited: 0 }, true);
+      if (cur.left > cur.total / 3) this.insertRadio({ ...cur.item, waited: 0, cut: true }, true);
       this.showRadio(line);
+      this.makeRoom();
       return;
     }
     this.insertRadio(line, false);
+    this.makeRoom();
     // Too much waiting to be said: the least urgent, oldest line goes (it is still in the log).
     while (this.radioQueue.length > 5) {
       let drop = 0;
       for (let i = 1; i < this.radioQueue.length; i++) if (RANK[this.radioQueue[i]!.priority] > RANK[this.radioQueue[drop]!.priority]) drop = i;
       this.radioQueue.splice(drop, 1);
+    }
+  }
+
+  /**
+   * (U-3) Colour that no longer fits: while more than RADIO_BACKLOG_S of reading waits, the oldest colour goes. Lines
+   * that teach are held back by the mission until there is room (Mission.say), but urgent lines are not: while one is
+   * on the air or waiting and the reading still does not fit, a line it cut off goes, then the oldest that teaches.
+   * Each is still in the log.
+   */
+  private makeRoom(): void {
+    const q = this.radioQueue;
+    while (this.radioBacklog > RADIO_BACKLOG_S) {
+      const i = q.findIndex((x) => x.priority === 'flavour');
+      if (i < 0) break;
+      q.splice(i, 1);
+    }
+    const pressed = () => this.radioNow?.item.priority === 'urgent' || q.some((x) => x.priority === 'urgent');
+    while (this.radioBacklog > RADIO_BACKLOG_S && pressed()) {
+      let i = q.findIndex((x) => x.priority === 'normal' && x.cut);
+      if (i < 0) i = q.findIndex((x) => x.priority === 'normal');
+      if (i < 0) break;
+      q.splice(i, 1);
     }
   }
 
@@ -180,7 +239,13 @@ export class MessageBus {
     const total = Math.max(MIN_RADIO_S, this.measure(line.text) / READING_CPS) * this.pace;
     this.radioNow = { item: line, left: total, total };
     this.radioGap = 0;
+    this.radioQuiet = 0;
     this.dirty = true;
+  }
+
+  /** Whether colour may be said now: a quiet radio and no lesson's prompt on show. */
+  private colourMay(): boolean {
+    return this.radioQuiet >= COLOUR_QUIET_S && this.prompt?.kind !== 'lesson';
   }
 
   /** Say the last radio line again (the player asked). False when there has been none. */
@@ -200,6 +265,18 @@ export class MessageBus {
   /** Lines waiting to be said (tests). */
   get radioWaiting(): number {
     return this.radioQueue.length;
+  }
+
+  /** Reading waiting behind the line on the air (s, at this pace): every queued line's reading time. */
+  get radioBacklog(): number {
+    let s = 0;
+    for (const q of this.radioQueue) s += Math.max(MIN_RADIO_S, this.measure(q.text) / READING_CPS) * this.pace;
+    return s;
+  }
+
+  /** The priority of the line on the air (tests). */
+  get onAirPriority(): RadioPriority | undefined {
+    return this.radioNow?.item.priority;
   }
 
   // ------------------------------------------------------------------ feed, stamp, orders, prompt
@@ -299,8 +376,8 @@ export class MessageBus {
 
   private stepRadio(dt: number): void {
     for (const q of this.radioQueue) q.waited += dt;
-    // Flavour that has waited too long is no longer worth saying.
-    for (let i = this.radioQueue.length - 1; i >= 0; i--) if (this.radioQueue[i]!.priority === 'flavour' && this.radioQueue[i]!.waited > 20) this.radioQueue.splice(i, 1);
+    // Colour that has waited too long is no longer worth saying.
+    for (let i = this.radioQueue.length - 1; i >= 0; i--) if (this.radioQueue[i]!.priority === 'flavour' && this.radioQueue[i]!.waited > COLOUR_STALE_S) this.radioQueue.splice(i, 1);
     const cur = this.radioNow;
     if (cur) {
       cur.left -= dt;
@@ -310,12 +387,14 @@ export class MessageBus {
       this.dirty = true;
       return;
     }
+    this.radioQuiet += dt;
     if (this.radioGap > 0) {
       this.radioGap -= dt;
       if (this.radioGap > 0) return;
     }
-    const next = this.radioQueue.shift();
-    if (next) this.showRadio(next);
+    // (Colour, at the head of the queue, only when nothing that teaches is waiting: it waits for a quiet radio.)
+    const head = this.radioQueue[0];
+    if (head && (head.priority !== 'flavour' || this.colourMay())) this.showRadio(this.radioQueue.shift()!);
   }
 
   private stepFeed(dt: number): void {
@@ -390,6 +469,7 @@ export class MessageBus {
   clear(keepLog = false): void {
     this.radioNow = undefined;
     this.radioGap = 0;
+    this.radioQuiet = Infinity;
     this.radioQueue.length = 0;
     this.lastRadio = undefined;
     this.feed = [];

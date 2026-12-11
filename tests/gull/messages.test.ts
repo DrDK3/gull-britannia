@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FEED_MAX, MessageBus, MIN_RADIO_S, READING_CPS, TOAST_MIN_S, readingTime } from '../../src/gull/app/messages';
+import { COLOUR_QUIET_S, FEED_MAX, MessageBus, MIN_RADIO_S, RADIO_BACKLOG_S, READING_CPS, TOAST_MIN_S, readingTime } from '../../src/gull/app/messages';
 
 const DT = 1 / 60;
 
@@ -43,7 +43,7 @@ describe('radio at reading speed', () => {
     expect(bus.radioWaiting).toBe(0);
   });
 
-  it('an urgent line is heard at once; the line it cut off is heard again afterwards', () => {
+  it('an urgent line is heard at once; the line it cut off is heard again afterwards, and colour that no longer fits goes', () => {
     const bus = new MessageBus();
     bus.radio('Mother', LONG);
     bus.radio('Mother', 'The bakery in the cove has a pasty cooling on its sill. Tastier. Riskier.', 'flavour');
@@ -57,15 +57,17 @@ describe('radio at reading speed', () => {
       const t = bus.view.radio?.text;
       if (t && order[order.length - 1] !== t) order.push(t);
     });
-    expect(order.map((t) => t.slice(0, 12))).toEqual(['Pte. Borovsk', 'Good landing', 'The bakery i']);
+    // (U-3) The cut line and the colour would leave more than RADIO_BACKLOG_S waiting: the colour goes (to the log).
+    expect(order.map((t) => t.slice(0, 12))).toEqual(['Pte. Borovsk', 'Good landing']);
+    expect(bus.log.some((l) => l.text.startsWith('The bakery'))).toBe(true);
   });
 
   it('urgent before normal before flavour, and flavour that waits twenty seconds is dropped', () => {
     const bus = new MessageBus();
-    bus.radio('Mother', 'x'.repeat(140)); // on show for 9.3 s
+    bus.radio('Mother', 'x'.repeat(90)); // on show for 6 s
     bus.radio('Mother', 'Flavour one, which will have gone stale.', 'flavour');
     bus.radio('Mother', 'Normal one.');
-    bus.radio('Mother', 'y'.repeat(140)); // normal: another 9.3 s
+    bus.radio('Mother', 'y'.repeat(30)); // normal: another 3 s
     bus.radio('Mother', 'Urgent two.', 'urgent');
     bus.step(0);
     const order: string[] = [bus.view.radio!.text];
@@ -76,6 +78,57 @@ describe('radio at reading speed', () => {
     expect(order.map((t) => t.slice(0, 8))).toEqual(['Urgent t', 'xxxxxxxx', 'Normal o', 'yyyyyyyy']);
     // It was said, so it is in the log all the same.
     expect(bus.log.some((l) => l.text.startsWith('Flavour one'))).toBe(true);
+  });
+
+  it('(U-3) the radio rule: teaching before colour, colour on a quiet radio and never over a lesson, and no pile of colour', () => {
+    // Colour and a teaching line said in the same moment: the teaching is heard first.
+    const a = new MessageBus();
+    a.radio('Mrs Wimbush', 'Mind it, dear.', 'flavour');
+    a.radio('Mother', 'Into the chalk circle by the paddle box.');
+    a.step(0);
+    expect(a.view.radio?.text).toBe('Into the chalk circle by the paddle box.');
+    // Colour waits for the radio to have been quiet a moment.
+    let quietFor = 0;
+    let heardAfter = -1;
+    run(a, 12, () => {
+      if (a.view.radio?.text === 'Mind it, dear.' && heardAfter < 0) heardAfter = quietFor;
+      quietFor = a.view.radio ? 0 : quietFor + DT;
+    });
+    expect(heardAfter).toBeGreaterThanOrEqual(COLOUR_QUIET_S - 0.05);
+    // Not over a lesson's prompt.
+    const b = new MessageBus();
+    b.setPrompt({ id: 'takeoff', text: 'Hold {flap} to take off.', kind: 'lesson', nudged: false });
+    b.radio('Gristle', 'Lead. We’re in a net.', 'flavour');
+    run(b, 10);
+    expect(b.log.some((l) => l.text.startsWith('Lead. We’re'))).toBe(true);
+    expect(b.view.radio).toBeUndefined();
+    b.setPrompt(undefined);
+    let heard = false;
+    run(b, 5, () => (heard ||= b.view.radio?.text === 'Lead. We’re in a net.'));
+    expect(heard).toBe(true);
+    // Colour does not pile up behind teaching: past RADIO_BACKLOG_S of reading waiting, the oldest colour goes.
+    const c = new MessageBus();
+    c.radio('Mother', 'x'.repeat(140));
+    c.radio('Mother', 'y'.repeat(100));
+    for (let i = 0; i < 4; i++) c.radio('Gristle', `${'z'.repeat(60)} ${i}`, 'flavour');
+    expect(c.radioBacklog).toBeLessThanOrEqual(RADIO_BACKLOG_S);
+  });
+
+  it('(U-3) under urgent lines, a line they cut off goes first, then the oldest that teaches, while the reading does not fit', () => {
+    const bus = new MessageBus();
+    bus.radio('Mother', 'a'.repeat(100)); // on the air, 6.7 s
+    bus.radio('Mother', 'b'.repeat(90)); // waiting, 6 s
+    run(bus, 1);
+    bus.radio('Mother', 'Pte. Osipov has seen you. Break the line of sight, over the rooftops. They search where you were.', 'urgent');
+    bus.radio('Mother', 'The banner’s come down on the platform party. The lectern is unattended.', 'urgent');
+    expect(bus.radioBacklog).toBeLessThanOrEqual(RADIO_BACKLOG_S);
+    const heard: string[] = [];
+    run(bus, 40, () => {
+      const t = bus.view.radio?.text;
+      if (t && heard[heard.length - 1] !== t) heard.push(t);
+    });
+    expect(heard.map((t) => t.slice(0, 4))).toEqual(['Pte.', 'The ', 'bbbb']);
+    expect(bus.log.filter((l) => l.text.startsWith('aaaa'))).toHaveLength(1);
   });
 
   it('repeats the last line on request, and logs every line once with its time', () => {

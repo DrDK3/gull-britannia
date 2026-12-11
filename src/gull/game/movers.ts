@@ -55,6 +55,15 @@ export interface MoverSpec {
 /** A solid of a mover: a scenery solid that knows its mover (World.platformAt finds the platform by it). */
 export type MoverSolid = ScenerySolid & { mover: Mover };
 
+/** The kinds of mover that are alive: the town's people (a dog goes with its owner). Never a spot to land on (U-1). */
+export const ALIVE_KINDS: ReadonlySet<string> = new Set(['person']);
+
+/** Whether a solid of the scenery is part of something alive (a person). */
+export function isAlive(s: ScenerySolid): boolean {
+  const m = (s as Partial<MoverSolid>).mover;
+  return !!m && ALIVE_KINDS.has(m.kind);
+}
+
 /** Something said by a driver in a step, for the mission to pass on (a horn: Mission's 'car_horn' sound). */
 // handoff: (jets) the Air Regiment's low passes say what they did to the gull (jets.ts JetEvent).
 /**

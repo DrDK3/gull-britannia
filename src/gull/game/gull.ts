@@ -33,6 +33,7 @@
 import { World, type Contact, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
 import { POOP_GRAVITY, dropStep } from './flight/drop';
+import { isAlive } from './movers';
 
 export { POOP_GRAVITY };
 
@@ -74,6 +75,14 @@ const KITE_VERTICAL = 2;
 const FLARE_CLIMB = 1.5;
 /** The flare lifts from this fraction of the stall speed up (the wings pitched up, the tail fanned). */
 const FLARE_FROM = 0.7;
+/**
+ * U-2 (the fourth review): while {land} is held (and not {flap}) the gull rises no more than this over the lowest it
+ * has been since (m): the flare onto a ledge, and no more. Held into a headwind, the brake hangs the gull at the wind's
+ * speed, and the flare, which is the speed it is losing, never ran out: it climbed 1.5 m/s for as long as it was held.
+ */
+export const LAND_FLARE_M = 1;
+/** With {land} held and no flare in hand, it lets itself down over the ground at least this fast (m/s), rising air or not. */
+export const LAND_SINK = 2;
 const KITE_SPILL = 5;
 /** How long the long call lasts (s). */
 const CALL_TIME = 1.3;
@@ -390,6 +399,8 @@ export class Gull {
   braking = false;
   diving = false;
   landingAssist = false;
+  /** The lowest it has been since {land} was pressed (m ODN), or undefined while it is not held: the flare's floor. */
+  private landLow: number | undefined;
   scouting = false;
   controlsEnabled = true;
   perch: Perch | undefined;
@@ -893,6 +904,7 @@ export class Gull {
     const liftIn = c.flap && canFlap;
     this.flapHeld = c.flap;
     this.landingAssist = c.land;
+    this.landLow = c.land && !liftIn ? Math.min(this.landLow ?? this.pos.h, this.pos.h) : undefined;
     // (Just off its feet, the first beats carry it up before it can brake: LAUNCH_COMMIT.)
     this.braking = (c.back || c.land) && this.launchTimer <= LAUNCH_TIME - LAUNCH_COMMIT;
     this.diving = c.dive && !this.braking;
@@ -1158,8 +1170,17 @@ export class Gull {
     // height), so a gull that brakes just short of a ledge rises onto it rather than sinking into its face.
     // (The flare is the energy of its speed: from 8 m/s down to 5 a gull has 2 m of height in it. It flares from a
     // little under its stall, since the wings are pitched up and the tail fanned: FLARE_FROM.)
-    const flare = Math.max(0, Math.min(1, (hs - FLARE_FROM * P.stallSpeed) / 2.5));
+    // (Holding {land}, the flare is only the speed it is losing: a headwind's speed that it holds is not lost.)
+    const landing = c.land && !liftIn;
+    const flare = Math.max(0, Math.min(1, (hs - Math.max(FLARE_FROM * P.stallSpeed, landing ? vb : 0)) / 2.5));
     let up = -sinkTo + (FLARE_CLIMB + sinkTo) * flare;
+    if (landing) {
+      // Over the ground (the air's own rising counted): never above the flare's metre over the lowest it has been,
+      // and, with no flare in hand, down at LAND_SINK at least. Rising air is spilled, as a kiting gull spills it.
+      const room = (this.landLow ?? this.pos.h) + LAND_FLARE_M - this.pos.h;
+      const most = flare > 0 && room > 0 ? Math.min(FLARE_CLIMB, room * 3) : -LAND_SINK;
+      up = Math.min(up, most - w.h);
+    }
     // A hover is a burst: out of breath, the beats only slow the fall.
     if (liftIn) up += P.flapLift * P.climbFactor * (0.35 + 0.65 * Math.min(1, this.breath / 0.15));
     // Kiting, it holds its height in rising air by spilling what it does not need (wings part-folded, legs down):
@@ -1445,7 +1466,9 @@ export class Gull {
    */
   landingSpot(world: World): V3 | undefined {
     const eye = this.eye();
-    const hit = world.raycast(eye, add(eye, scale(this.lookDir(), LAND_ASSIST_REACH)));
+    // (U-1) The look passes through people: a head is never a spot to land on, nor a shoulder put on top of. A look
+    // that met a person's side was given at the top of them, and the assist stood the gull on a head.
+    const hit = world.raycast(eye, add(eye, scale(this.lookDir(), LAND_ASSIST_REACH)), 0, isAlive);
     if (!hit || hit.water || hit.normal.h < 0.75 || hit.point.h > this.pos.h + 1) return undefined;
     const at = v3(hit.point.e, hit.point.n, world.supportUnder(v3(hit.point.e, hit.point.n, hit.point.h + RADIUS + 0.1), RADIUS).h);
     if (!Number.isFinite(at.h) || Math.abs(at.h - hit.point.h) > 0.5) return undefined;

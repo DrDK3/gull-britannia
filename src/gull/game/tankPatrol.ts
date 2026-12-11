@@ -84,6 +84,15 @@ const CLAIM_M = 10;
 /** The timetable (s): the first round after this, and the time away between rounds. */
 export const FIRST_S: readonly [number, number] = [40, 90];
 export const AWAY_S: readonly [number, number] = [240, 420];
+/**
+ * U-6 (the fourth review: nobody met the tank in the first three minutes of any file). In a file that asks for it
+ * (`reset`'s `early`: File 1 and free flight, whose players begin by Dartmouth station), the first round begins
+ * EARLY_LEAD_M short of where it turns at Duke Street's foot, by the station, and sets out EARLY_S after the start (or
+ * as soon after as the file's lessons allow: `allowed`). From there it comes past the station and home along the
+ * Embankment where the player is, inside the first two minutes. Later rounds are as ever, from the hill.
+ */
+export const EARLY_LEAD_M = 110;
+export const EARLY_S: readonly [number, number] = [14, 26];
 /** A gull riding it is noticed after this long (s); the report follows (s). */
 export const NOTICE_RIDE_S = 2.5;
 const REPORT_AFTER_S = 2.5;
@@ -247,6 +256,10 @@ export class TankPatrol implements MoverDriver {
   roundName = 'full';
   /** In this file: its round is clear of the file's own ground. */
   enabled = true;
+  /** It may set out now (the mission says: not in a file's lessons). A round already out goes on. */
+  allowed = true;
+  /** (U-6) Where along the round the next round begins (m): part of the way along for an early first round. */
+  private startAt = 0;
   /** Where it is along the round (m), how fast it is going (m/s), how far it has gone in all (m: the tracks' phase). */
   s = 0;
   v = 0;
@@ -467,8 +480,12 @@ export class TankPatrol implements MoverDriver {
 
   // ------------------------------------------------------------------ the timetable
 
-  /** Back to the start of a file: away, the first round from the seed, kept off the file's own ground. */
-  reset(closed: readonly { e: number; n: number; r: number }[]): void {
+  /**
+   * Back to the start of a file: away, the first round from the seed, kept off the file's own ground. `early` (U-6):
+   * the first round begins by the station, soon after the start (EARLY_LEAD_M, EARLY_S), if the file's round is the
+   * full one.
+   */
+  reset(closed: readonly { e: number; n: number; r: number }[], early = false): void {
     this.rng = new Rng(this.seed);
     this.closed = closed;
     const round = this.roundFor(closed);
@@ -481,6 +498,12 @@ export class TankPatrol implements MoverDriver {
     this.held = undefined;
     this.tank.active = false;
     this.nextAt = this.rng.range(FIRST_S[0], FIRST_S[1]);
+    this.startAt = 0;
+    this.allowed = true;
+    if (early && this.roundName === 'full') {
+      this.nextAt = EARLY_S[0] + (this.nextAt - FIRST_S[0]) * ((EARLY_S[1] - EARLY_S[0]) / (FIRST_S[1] - FIRST_S[0]));
+      this.startAt = Math.max(0, this.turnAt * STEP - EARLY_LEAD_M);
+    }
     this.stats.rides = 0;
     this.stats.whistles = 0;
     this.stats.seen = false;
@@ -496,15 +519,18 @@ export class TankPatrol implements MoverDriver {
   /** Begin a round now (the tests, and a file that wants it on cue). */
   setOut(): void {
     if (!this.enabled) return;
-    this.s = 0;
+    const from = this.startAt;
+    this.startAt = 0;
+    this.s = from;
     this.v = 0;
     this.backOff = 0;
     this.heldWait = 0;
     this.nextStop = 0;
+    while (this.nextStop < this.stops.length && this.stops[this.nextStop]! * STEP < from) this.nextStop++;
     this.stopT = 0;
     this.rounds++;
     this.tank.active = true;
-    const p = this.poseAt(0);
+    const p = this.poseAt(from);
     this.tank.teleport(p.e, p.n, p.h, p.heading, p.pitch);
   }
 
@@ -587,7 +613,7 @@ export class TankPatrol implements MoverDriver {
     this.t += dt;
     const t = this.tank;
     if (!t.active) {
-      if (this.enabled && this.t >= this.nextAt) this.setOut();
+      if (this.enabled && this.allowed && this.t >= this.nextAt) this.setOut();
       return;
     }
     // What is in its way along the next stretch, and the stop ahead.

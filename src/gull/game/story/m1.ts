@@ -44,6 +44,12 @@ export const M1_STORY: FileStory = {
     { id: 'mackerel', text: 'Optional: see what the friend has left in the pot', optional: true },
   ],
 
+  // (U-5) The coach's prompt after the sentry is tagged, while the dispatch is the next order (Mission1.prompt).
+  toasts: {
+    planWait: 'He is watching the table. Wait for his back.',
+    planGo: 'His back is turned. The table is yours: go.',
+  },
+
   perches: {
     nest: { name: 'The Nest', hint: 'Home. Bring food here, then {interact}, and it goes in the pantry ledger.' },
     station: { name: 'Station roof', hint: 'Bayard’s Cove lies south along the river.' },

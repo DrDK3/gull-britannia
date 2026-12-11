@@ -760,7 +760,7 @@ export class Mission2 extends Mission {
   protected override onStart(): void {
     this.music('mission');
     this.sayLine('m2.start');
-    this.sayLine('m2.start', 1);
+    this.sayLine('m2.start', 1, undefined, () => this.objectiveState('scout') !== 'active'); // (U-3) moot once she is tagged
     this.say2(this.grushkov, G('calm')[0]!);
   }
 

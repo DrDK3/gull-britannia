@@ -8,7 +8,9 @@
  *   passes within HIT_R of it: knocked off its line, a squawk, nothing worse. Food (a crust, a chip, a biscuit) that
  *   lands is food lying: the gull may eat it, carry it, or lose it to another gull who comes down for it (THIEF_*).
  * - **A voice** (a shout, a whoop, a bark) carries: a soldier in earshot hears it (Mission.emitNoise), and the fuss is
- *   an incident for the alert ladder (`shout`, one incident, one rung, as a civilian's shout already is).
+ *   an incident for the alert ladder (`shout`, one incident, one rung, as a civilian's shout already is). One fuss is
+ *   one incident: cries heard within FUSS_S of the last that counted are the same fuss, heard and looked at, but no
+ *   rung more (U-1: File 2's stranger, swatted ten times, went to ALARMED on the town's noise alone).
  * - **Mother notices once** a file: the first feeding, the first kick, the first hit, the first shoo (story/common.ts).
  *
  * Being fed is worth what the food is worth (items.ts: a crust 6, a biscuit 8, a chip 15 and its bonus), as any food
@@ -30,6 +32,13 @@ const HIT_PUSH = 3;
 /** Food left lying draws another gull down: after THIEF_AFTER_S to twice that, with THIEF_ODDS, from overhead. */
 export const THIEF_AFTER_S = 4;
 export const THIEF_ODDS = 0.6;
+/** (U-7) A thief takes the gull's food at most once in this long (s): the next waits for it. */
+export const THIEF_GAP_S = 60;
+/**
+ * One fuss, one incident (U-1): a cry heard by a soldier within this of the last that raised the alert (s) is the same
+ * fuss. It is still heard (the soldier looks), but it is not another rung.
+ */
+export const FUSS_S = 20;
 /** What a thrown thing is as food when it lands. */
 const FOOD_OF: Readonly<Record<string, ItemKind>> = { crust: 'crust', chip: 'chip', biscuit: 'biscuit' };
 /** What each thing is called, for Mother. */
@@ -46,11 +55,15 @@ interface Fed {
 
 export class TownsfolkPlay {
   /** What the town has done to the gull in this file. */
-  readonly stats = { fed: 0, ate: 0, kicked: 0, pelted: 0, dodged: 0, shooed: 0, swatted: 0, stolen: 0, voices: 0, heard: 0 };
+  readonly stats = { fed: 0, ate: 0, kicked: 0, pelted: 0, dodged: 0, shooed: 0, swatted: 0, stolen: 0, voices: 0, heard: 0, fusses: 0 };
   /** Every answer given (townsfolk.ts Answer), in order, with the mission's time: for the tests. */
   readonly log: { t: number; answer: string; mover: string }[] = [];
   private readonly fed: Fed[] = [];
   private seq = 0;
+  /** When another gull last took the food (the mission's time), or never. */
+  private stolenAt = -Infinity;
+  /** When the last fuss raised the alert (the mission's time), or never. */
+  private fussAt = -Infinity;
 
   constructor(private readonly m: Mission) {}
 
@@ -89,12 +102,19 @@ export class TownsfolkPlay {
         this.stats.voices++;
         m.sfx(ev.sound, ev.at, -4);
         if (!ev.fuss) return;
-        // Heard by a soldier: an incident (one incident, one rung: alert.ts), and he comes to see (his own hearing).
-        const soldiers = m.guards.filter((g) => !g.civilian && !g.offDuty && dist(g.pos, ev.at) <= ev.carry).length;
-        if (soldiers > 0) {
+        // Heard by a soldier: once a fuss (FUSS_S) he comes to see (his own hearing), and the fuss is one incident on
+        // the ladder: his question, if it made him suspicious, or else the shout (alert.ts). Cries within the fuss
+        // turn his head and no more.
+        const soldiers = m.guards.filter((g) => !g.civilian && !g.offDuty && dist(g.pos, ev.at) <= ev.carry);
+        if (soldiers.length > 0) {
           this.stats.heard++;
-          m.raiseAlert('shout', HEAT.shout);
-          m.emitNoise(ev.at, ev.carry, 'shout');
+          if (m.elapsed - this.fussAt >= FUSS_S) {
+            this.fussAt = m.elapsed;
+            this.stats.fusses++;
+            const questions = m.stats.questions;
+            m.emitNoise(ev.at, ev.carry, 'shout');
+            if (m.stats.questions === questions) m.raiseAlert('shout', HEAT.shout);
+          } else for (const g of soldiers) g.glance(ev.at);
         }
         return;
       }
@@ -165,7 +185,8 @@ export class TownsfolkPlay {
         }
         continue;
       }
-      if (!f.thief && f.t >= f.thiefAt && dist(m.gull.pos, f.item.pos) > 0.8) {
+      if (!f.thief && f.t >= f.thiefAt && m.elapsed - this.stolenAt < THIEF_GAP_S) f.thiefAt = f.t + (THIEF_GAP_S - (m.elapsed - this.stolenAt));
+      if (!f.thief && f.t >= f.thiefAt && dist(m.gull.pos, f.item.pos) > 0.8 && !this.fed.some((o) => o.thief)) {
         const a = (this.seq + i) * 2.39996;
         const from = v3(f.item.pos.e + Math.sin(a) * 18, f.item.pos.n + Math.cos(a) * 18, f.item.pos.h + 12);
         f.thief = m.flock.sendThief(f.item.pos, from);
@@ -175,6 +196,7 @@ export class TownsfolkPlay {
         f.item.consume();
         f.thief = undefined;
         this.stats.stolen++;
+        this.stolenAt = m.elapsed;
         m.toast(`Another gull had the ${f.item.name.toLowerCase()}`, 'info');
         m.sayLineOnce('people_stolen', 'common.people_stolen');
         this.fed.splice(i, 1);

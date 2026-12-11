@@ -210,9 +210,12 @@ export class Narrator {
 
   private say(l: RadioLine): void {
     const m = this.m;
+    const n = m.events.length;
     m.say(tagOf(l.speaker), l.text, 5, l.priority);
-    // Ours: the chronicle marks it, and the estimate of the radio counts it like any other line.
-    this.chronicle.mine.add(m.events[m.events.length - 1]!);
+    // Ours: the chronicle marks it, and the estimate of the radio counts it like any other line. (A line that teaches
+    // may wait in the mission for room on the radio, U-3: it is counted when it goes, as anyone's.)
+    const e = m.events[n];
+    if (e) this.chronicle.mine.add(e);
   }
 
   // ------------------------------------------------------------------ detecting

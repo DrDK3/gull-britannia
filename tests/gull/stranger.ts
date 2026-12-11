@@ -1,0 +1,286 @@
+/**
+ * The stranger (agent firstminutes, from the fourth fresh-eyes review's `tools/review4/helper.js`): a file laid on the
+ * real town as the game lays it (the road's traffic, the street's people, the garrison's tank and the jets: the
+ * controller's `layMovers`), played by a dull, literal player through the player's inputs only, with the coach and the
+ * message bus stepped beside it as the controller steps them. It reads only the coach's prompt and the HUD's marker:
+ * it takes off when on its feet, steers at the marker, holds {land} within 20 m of it, holds {scout} when the prompt
+ * names it, and presses {interact}, {eat} or {signal} when the prompt names them. Nothing is placed.
+ *
+ * The figures the review gave (radio in bursts, swats, the tank never met) are measured with this, before and after.
+ */
+import { Coach } from '../../src/gull/game/coach';
+import { TANK_EARLY } from '../../src/gull/game/garrisonPlay';
+import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
+import { Jets } from '../../src/gull/game/jets';
+import { M3_WATER } from '../../src/gull/game/m3';
+import { M4_WATER } from '../../src/gull/game/m4boat';
+import { M5_WATER } from '../../src/gull/game/m5';
+import { M6_WATER } from '../../src/gull/game/m6';
+import type { Mission, MissionEvent } from '../../src/gull/game/mission';
+import { createMission } from '../../src/gull/game/operations';
+import type { TankPatrol } from '../../src/gull/game/tankPatrol';
+import type { Townsfolk } from '../../src/gull/game/townsfolk';
+import { MessageBus, momentIsUrgent, radioPriorityOf, readingTime } from '../../src/gull/app/messages';
+import { missionGround } from '../../src/render/period/crowd';
+import { WATER } from './m1world';
+import { addRoadTraffic, addTankPatrol, addTownsfolk } from './moverPlans';
+import { DT } from './pilot';
+import { realTown } from './realtown';
+
+/** Each file's water, as its conditions set it at the start (the pilots' own figures). */
+export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, free: WATER };
+
+/** The jets' seed as the controller gives it for a file's first sortie (game.ts layMovers). */
+export function jetSeed(id: string, sortie = 1): number {
+  let s = 0x1967;
+  for (const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
+  return (s + sortie * 0x9e3779b1) >>> 0;
+}
+
+export interface Laid {
+  m: Mission;
+  tank: TankPatrol;
+  folk: Townsfolk;
+  jets: Jets;
+}
+
+/**
+ * A file on the real town with the game's movers, as the controller lays them for it. `seed` is the mission's seed
+ * (the review's twenty starts); the tank keeps the game's own seed unless `tankSeed` is given, and the jets the
+ * controller's first sortie unless `jetsSeed` is.
+ */
+export function layFile(id: string, o: { seed?: number; weather?: 'calm' | 'breeze' | 'gale'; tankSeed?: number; jetsSeed?: number } = {}): Laid {
+  const w = realTown(FILE_WATER[id] ?? WATER);
+  const m = createMission(id, w, o.seed, o.weather);
+  const ground = missionGround(id, m);
+  addRoadTraffic(w, ground);
+  const folk = addTownsfolk(w, 'high', ground, m.occasion() ? id : undefined);
+  const tank = addTankPatrol(w, ground, o.tankSeed);
+  // As the controller resets it for the file (game.ts layMovers).
+  tank.reset(ground, TANK_EARLY[id] ?? false);
+  const jets = new Jets();
+  w.movers.add(jets);
+  jets.reset(id, o.jetsSeed ?? jetSeed(id));
+  return { m, tank, folk, jets };
+}
+
+/** Something the file said or played, with the mission's time. */
+export interface Said {
+  t: number;
+  type: MissionEvent['type'];
+  who: string;
+  text: string;
+  priority?: string;
+}
+
+/** The radio as the player reads it: each line's time on the air and how much reading was waiting behind it. */
+export interface RadioRead {
+  /** The most reading waiting (s, at the bus's pace) at any moment, and when. */
+  worstWait: number;
+  worstAt: number;
+  /** Lines that teach heard after a line that does not, though the teaching line was queued first or with it. */
+  teachBehind: { t: number; line: string; behind: string }[];
+  /** Lines said in the most crowded ten seconds of the mission's clock, and when that began. */
+  most10: number;
+  most10At: number;
+}
+
+/** The stranger, with the coach and the bus beside it. */
+export class Stranger {
+  readonly coach: Coach;
+  readonly bus = new MessageBus();
+  readonly said: Said[] = [];
+  /** Every line on the air, as shown: when it went up and its priority. */
+  readonly aired: { t: number; text: string; priority: string }[] = [];
+  /** The most reading waiting in the bus's queue (s), and when. */
+  worstWait = 0;
+  worstAt = 0;
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0 };
+  private onAir?: number;
+  /** Called after each step (tests watch the gull). */
+  each?: () => void;
+
+  constructor(readonly m: Mission) {
+    this.coach = new Coach(m);
+  }
+
+  get g() {
+    return this.m.gull;
+  }
+
+  /** One step of the game, as the controller steps it, holding these controls. */
+  step(c: Partial<GullControls> = {}): void {
+    const m = this.m;
+    m.step(DT, { ...NO_CONTROLS, ...c }, false);
+    this.coach.step(DT);
+    const batch = m.takeEvents();
+    if (batch.length) {
+      this.bus.now = m.elapsed;
+      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
+      for (const e of batch) {
+        if (e.type === 'radio') {
+          this.said.push({ t: m.elapsed, type: e.type, who: e.speaker, text: e.text, priority: e.priority });
+          this.bus.radio(e.speaker, e.text, radioPriorityOf(e.priority, urgent));
+        } else if (e.type === 'toast') {
+          this.said.push({ t: m.elapsed, type: e.type, who: e.tone, text: e.text });
+          this.bus.toast(e.text, e.tone);
+        } else if (e.type === 'banner') {
+          this.said.push({ t: m.elapsed, type: e.type, who: e.tone, text: e.text });
+          if (e.tone === 'bad' || e.tone === 'warn') this.bus.alert(e.text, e.tone, e.dur);
+          else this.bus.banner(e.text, e.tone, e.dur);
+        } else if (e.type === 'sfx') this.said.push({ t: m.elapsed, type: e.type, who: e.name, text: '' });
+      }
+    }
+    this.bus.setPrompt(this.coach.prompt());
+    this.bus.step(DT);
+    const r = this.bus.view.radio;
+    if (r && r.id !== this.onAir) {
+      this.onAir = r.id;
+      this.aired.push({ t: m.elapsed, text: r.text, priority: this.bus.onAirPriority ?? 'normal' });
+    }
+    const wait = this.bus.radioBacklog;
+    if (wait > this.worstWait) {
+      this.worstWait = wait;
+      this.worstAt = m.elapsed;
+    }
+    this.each?.();
+  }
+
+  private lookYaw(yaw: number, pitch: number): void {
+    const g = this.g;
+    const r = 3.2 * DT;
+    const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    g.look(Math.max(-r, Math.min(r, wrap(yaw - g.yaw))), Math.max(-r, Math.min(r, pitch - g.pitch)));
+  }
+
+  private lookAt(p: { e: number; n: number; h: number }): void {
+    const eye = this.g.eye();
+    this.lookYaw(Math.atan2(p.e - eye.e, p.n - eye.n), Math.atan2(p.h - eye.h, Math.max(Math.hypot(p.e - eye.e, p.n - eye.n), 0.1)));
+  }
+
+  private clearance(de: number, dn: number, reach: number): number {
+    const g = this.g;
+    let top = -Infinity;
+    for (let s = 2; s <= reach; s += 1.5) top = Math.max(top, this.m.world.cellTop(g.pos.e + de * s, g.pos.n + dn * s));
+    return top;
+  }
+
+  private nearestGuard(): { e: number; n: number; h: number } | undefined {
+    const p = this.g.pos;
+    let best: { e: number; n: number; h: number } | undefined;
+    let d = 140;
+    for (const x of this.m.guards) {
+      if (x.civilian) continue;
+      const k = Math.hypot(x.pos.e - p.e, x.pos.n - p.n);
+      if (k < d) {
+        d = k;
+        best = { e: x.pos.e, n: x.pos.n, h: x.pos.h + 1.5 };
+      }
+    }
+    return best;
+  }
+
+  /** The stranger's choice for one step (helper.js `brain`), then the step. */
+  think(): void {
+    const m = this.m;
+    const g = this.g;
+    const st = this.st;
+    const pr = this.coach.prompt()?.text ?? '';
+    const c: Partial<GullControls> = {};
+    const T = m.currentTarget();
+    const air = g.mode === Mode.Air;
+    if (st.scout > 0) {
+      st.scout -= DT;
+      c.scout = true;
+      if (st.scoutAt) this.lookAt(st.scoutAt);
+    } else if (!air) {
+      st.landing = 0;
+      if (/\{scout\}/.test(pr) && !st.scouted) {
+        st.scout = 5;
+        st.scouted = true;
+        st.scoutAt = this.nearestGuard() ?? T;
+      } else if (/\{(interact|eat|signal)\}/.test(pr) && st.pressed <= 0) {
+        const verb = pr.match(/\{(interact|eat|signal)\}/)![1];
+        if (verb === 'interact') m.interact();
+        else if (verb === 'eat') m.eat();
+        else m.signal();
+        st.pressed = 2.5;
+      } else {
+        st.ground += DT;
+        if (T) this.lookYaw(Math.atan2(T.e - g.pos.e, T.n - g.pos.n), 0.1);
+        if (st.ground > 2.5) c.flap = true;
+      }
+      st.pressed -= DT;
+    } else {
+      st.ground = 0;
+      st.scouted = false;
+      st.pressed -= DT;
+      if (/\{interact\}/.test(pr) && st.pressed <= 0) {
+        m.interact();
+        st.pressed = 2.5;
+      }
+      if (T) {
+        const de = T.e - g.pos.e;
+        const dn = T.n - g.pos.n;
+        const flat = Math.hypot(de, dn);
+        if (flat < 20 || st.landing > 0) {
+          if (/\{scout\}/.test(pr)) {
+            c.scout = true;
+            this.lookAt(T);
+          } else {
+            st.landing += DT;
+            c.land = true;
+            this.lookAt(T);
+            if (st.landing > 12) st.landing = 0;
+          }
+        } else {
+          const dh = Math.max(T.h + 4, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - g.pos.h;
+          const path = Math.max(-0.5, Math.min(0.45, Math.atan2(dh, Math.max(flat, 12))));
+          const view = g.flight === 'steady' && path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : path;
+          this.lookYaw(Math.atan2(de, dn), view);
+          if (g.airSpeed < 12.5) c.forward = true;
+          if (dh > 1.5 && g.airSpeed < 15) c.flap = true;
+        }
+      } else this.lookYaw(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);
+    }
+    this.step(c);
+  }
+
+  /** Play from the mission's start for `secs` of its clock. */
+  play(secs: number): void {
+    if (!this.m.running && this.m.elapsed === 0) this.m.start();
+    this.coach.step(0);
+    while (this.m.elapsed < secs && this.m.running) this.think();
+  }
+
+  /** The radio as read: the worst wait, any teaching line heard behind colour, and the busiest ten seconds. */
+  radio(): RadioRead {
+    const lines = this.said.filter((s) => s.type === 'radio');
+    let most10 = 0;
+    let most10At = 0;
+    for (const a of lines) {
+      const n = lines.filter((b) => b.t >= a.t && b.t < a.t + 10).length;
+      if (n > most10) {
+        most10 = n;
+        most10At = a.t;
+      }
+    }
+    // A line that teaches (not flavour) aired after a flavour line that was queued after it.
+    const teachBehind: RadioRead['teachBehind'] = [];
+    const queuedAt = new Map<string, number>();
+    for (const s of lines) if (!queuedAt.has(s.text)) queuedAt.set(s.text, s.t);
+    for (let i = 0; i < this.aired.length; i++) {
+      const a = this.aired[i]!;
+      if (a.priority === 'flavour') continue;
+      const q = queuedAt.get(a.text) ?? a.t;
+      for (let j = 0; j < i; j++) {
+        const b = this.aired[j]!;
+        if (b.priority !== 'flavour' || b.t < q) continue;
+        if ((queuedAt.get(b.text) ?? b.t) >= q) teachBehind.push({ t: a.t, line: a.text, behind: b.text });
+      }
+    }
+    return { worstWait: this.worstWait, worstAt: this.worstAt, teachBehind, most10, most10At };
+  }
+}
+
+export { readingTime };

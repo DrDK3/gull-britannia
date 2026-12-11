@@ -180,7 +180,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                     <b>
                       File {OPERATIONS.indexOf(o) + 1}: {o.title}
                     </b>
-                    {open && <span className="gb-fine"> — {o.blurb}</span>}
+                    {/* Every file its hook, open or not (U-17: a stranger knew only File 1 by more than its name). */}
+                    <span className="gb-fine"> — {o.blurb}</span>
                     {best && (
                       <span className="gb-best">
                         Best: {best.grade} ({best.total})
@@ -309,7 +310,8 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
         <div className="gb-dateline">{b.dateline}</div>
         <h2>{st.operationTitle}</h2>
         <div className="gb-brief-short">{paragraphs(b.short)}</div>
-        <h3 className="gb-h">Orders</h3>
+        {/* How many, in words: on a short screen the list runs past the card's foot (U-17). */}
+        <h3 className="gb-h">{ordersHeading(b.orders.length)}</h3>
         <ol className="gb-brief-orders">
           {b.orders.map((o) => (
             <li key={o}>
@@ -505,4 +507,10 @@ function RadioLog({ game }: { game: GullGame }) {
       ))}
     </ol>
   );
+}
+
+/** "Orders", with how many there are: "Four orders". */
+function ordersHeading(n: number): string {
+  const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+  return n === 1 ? 'One order' : `${words[n] ?? n} orders`;
 }

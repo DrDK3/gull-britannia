@@ -418,6 +418,8 @@ export class Mission6 extends Mission {
     // Lockdown from the start: the ladder begins at "searching" (and never falls below it: tick).
     this.alert.heat = 50;
     this.alert.minimum = 50;
+    // (U-11) And the plate and Mother's third line say why: the order about gulls after dark (story/m6.ts, m6.dark).
+    this.alert.standing = M6_STORY.toasts!.standing!;
     this.alert.update(0, false);
     this.stats.alertPeak = this.alert.peak;
     for (const g of this.guards) if (!g.civilian) g.vigilance = this.alert.level;
@@ -920,9 +922,9 @@ export class Mission6 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority } as MissionEvent;
-        if (delay <= 0) this.events.push(e);
-        else this.after(delay, () => this.events.push(e));
+        const e = () => this.say(tagOf(l.speaker), l.text, 5, l.priority); // (U-3) through say: a line that teaches waits for room
+        if (delay <= 0) e();
+        else this.after(delay, e);
         delay += 0.05;
       }
     }
@@ -1294,7 +1296,7 @@ export class Mission6 extends Mission {
     for (const n of this.npcs) n.phase += dt;
     // Beats from where the gull is.
     if (t > 3) this.beatOnce('m6.start');
-    if (g.isAirborne() && t > 8) this.beatOnce('m6.dark');
+    if (t > 3.2) this.beatOnce('m6.dark'); // (U-11) after the welcome (its second line goes at 3.05), in turn: why the alert stands at searching
     if (this.beak === this.warrant && dist2d(g.pos, M6.pontoon) < 40) this.beatOnce('m6.queue');
     if (dist2d(g.pos, M6.castle) < 100 && this.wimbushState !== 'waiting') this.beatOnce('m6.nelson');
     if (this.beak === this.warrant && dist(g.pos, this.utkin.pos) < 25) this.beatOnce('m6.utkin');
