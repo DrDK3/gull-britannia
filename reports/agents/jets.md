@@ -269,6 +269,23 @@ That is within the machine's noise. Nothing of the jets' is built before the tit
 
 **No bake is needed.** Nothing fixed moved, and the aircraft are a mover with no deck, so no solids.
 
+## Added by the lead on merging (view only)
+
+The lead's own pictures on both presets showed the aircraft right close to, and pale specks against a pale sky from
+across the harbour; head-on at 350 m an aircraft is a dot three pixels wide. Two things were added to
+`src/gull/view/jetsView.ts`, neither of which touches play:
+
+- **Exhaust.** Every aircraft trails a thin dark line about 240 m long (the engines of 1967 smoke at full power): one
+  instanced mesh of open tubes, 12 triangles a length, a length every 6 m lasting 2.2 s on the game's clock, laid
+  along the way the tail came (`*_exhaust_embankment.jpg`, `*_exhaust_going.jpg`, `*_exhaust_kingswear.jpg`).
+- **A landing lamp** under each nose, lit for the pass and put out on an aircraft that has met a gull: one set of
+  points, drawn at a fixed size, which is what a gull looking up-river sees first (`*_lamps_upriver.jpg`: three
+  lights over the far shore, 850 m off).
+- The smoke and the exhaust are cleared when a new file begins (the mission's clock starts again; without that, the
+  last file's smoke could come back at the same second of the next).
+
+Cost while a flight is about: two more draw calls and at most 1,600 triangles. Nothing while nothing flies.
+
 ## What is left
 
 - No camera shake on a pass or a strike. It was deliberately left out for reduced motion and comfort; a small one
