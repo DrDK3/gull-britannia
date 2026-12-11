@@ -733,6 +733,15 @@ export abstract class Mission implements GullHost, GuardHost {
     return s;
   }
 
+  /**
+   * Tests that step the controller's message bus alone, without the file's clock: the radio is clear now, so a line
+   * said next goes straight on the air.
+   */
+  radioCleared(): void {
+    this.teachLines.length = 0;
+    this.radioFree = Math.min(this.radioFree, this.elapsed);
+  }
+
   /** Lines that teach waiting for room on the radio (tests). */
   get radioHeld(): number {
     return this.held.length;
