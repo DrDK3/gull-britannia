@@ -51,7 +51,10 @@ export const M3_STORY: FileStory = {
     pontoon: { name: 'Ferry pontoon', hint: 'The Colonel, being photographed.' },
   },
 
-  toasts: { list: 'Search: boat %n% of 9', clock: 'Search reaches the Dorothy May (boat %n% of 9)', read: 'READ: the ring has been seen', carbon: 'The list is in the river. They have sent for the carbon' },
+  toasts: { list: 'Search: boat %n% of 9', clock: 'Search reaches the Dorothy May (boat %n% of 9)', read: 'READ: the ring has been seen', carbon: 'The list is in the river. They have sent for the carbon',
+    planWait: 'The glass is on the Boat Float. Wait for it to move on.',
+    planGo: 'The glass has moved on. The Dorothy May is yours: go.',
+  },
 
   radio: [
     {

@@ -76,6 +76,37 @@ export const AT_COLLAR = 1.6;
 export const QUESTION_SPELL = 4;
 
 /** Where things are in the town (e, n). */
+/**
+ * PS Duke of Devonshire's paddle boxes and funnel, in her own frame (across, up from the water, along her): the hub's
+ * height and the box's radius; the funnel's foot (m forward of her middle), its radius, its foot and top, and how far
+ * aft its top is raked (m). The drawing (view/m5props.ts) and her solids here and in free.ts are made from these.
+ */
+export const STEAMER_PADDLE = { hub: 0.5, r: 3.7 } as const;
+export const STEAMER_FUNNEL = { base: 1.8, r: 0.8, y0: 1.6, y1: 11.0, rake: 1.1 } as const;
+
+/**
+ * Her solids, from her middle and heading: the hull, the paddle boxes and sponsons (two steps under the arc), the
+ * saloon aft (its roof the station and File 5's perch, 3.9 m over the water) and the funnel (two lengths up its rake).
+ * `box(along, across, half across, half along, foot, top, tag)` and `cyl(along, across, r, foot, top, tag)` are the
+ * mission's, heights over the water.
+ */
+export function steamerSolids<T>(box: (a: number, c: number, hx: number, hy: number, h0: number, h1: number, tag: string) => T, cyl: (a: number, c: number, r: number, h0: number, h1: number, tag: string) => T): T[] {
+  const P = STEAMER_PADDLE;
+  const F = STEAMER_FUNNEL;
+  const top = P.hub + P.r;
+  const step = top - 1.6;
+  const chord = Math.sqrt(P.r * P.r - (step - P.hub) * (step - P.hub));
+  const mid = (F.y0 + F.y1) / 2;
+  return [
+    box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
+    box(0, 0, 7.2, P.r, 0.2, step, 'paddles'),
+    box(0, 0, 7.2, chord, step, top, 'paddles'),
+    box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
+    cyl(F.base - F.rake * 0.25, 0, F.r + 0.1, F.y0, mid, 'funnel'),
+    cyl(F.base - F.rake * 0.75, 0, F.r + 0.1, mid, F.y1, 'funnel'),
+  ];
+}
+
 export const M5 = {
   /** The Floating Bridge inn's roof, by the Dartmouth slip: Mrs Wimbush and the wheel. */
   inn: { e: -270.5, n: 955.75 },
@@ -281,7 +312,6 @@ export class Mission5 extends Mission {
     const sy = -s.yaw;
     const fw = (a: number, c: number) => ({ e: s.e + a * Math.sin(s.yaw) + c * Math.cos(s.yaw), n: s.n + a * Math.cos(s.yaw) - c * Math.sin(s.yaw) });
     const box = (a: number, c: number, hx: number, hy: number, h0: number, h1: number, tag: string) => ({ solid: this.box(fw(a, c).e, fw(a, c).n, sy, hx, hy, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 });
-    const funnel = fw(1.5, 0);
     this.addProp({
       id: 'steamer',
       kind: 'paddle_steamer',
@@ -289,12 +319,7 @@ export class Mission5 extends Mission {
       yaw: s.yaw,
       float: 0,
       data: { name: 'DUKE OF DEVONSHIRE' },
-      solids: [
-        box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
-        box(0, 0, 7.2, 3.2, 0.2, 3.6, 'paddles'),
-        box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
-        { solid: this.cyl(funnel.e, funnel.n, 0.75, wl + 1.6, wl + 8.6, 'funnel'), dh0: 1.6, dh1: 8.6 },
-      ],
+      solids: steamerSolids(box, (a, c, r, h0, h1, tag) => ({ solid: this.cyl(fw(a, c).e, fw(a, c).n, r, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 })),
     });
     // Her saloon's roof, aft: the whole crossing in view over her paddle box.
     const top = fw(-9, -1.5);
@@ -305,7 +330,7 @@ export class Mission5 extends Mission {
   steamerSpot(i: number): V3 {
     const s = M5.steamer;
     const c = 5 + i * 0.8;
-    return v3(s.e + c * Math.cos(s.yaw) + (i - 1) * Math.sin(s.yaw), s.n - c * Math.sin(s.yaw) + (i - 1) * Math.cos(s.yaw), this.world.waterLevel + 3.6 + 0.25);
+    return v3(s.e + c * Math.cos(s.yaw) + (i - 1) * Math.sin(s.yaw), s.n - c * Math.sin(s.yaw) + (i - 1) * Math.cos(s.yaw), this.world.waterLevel + STEAMER_PADDLE.hub + STEAMER_PADDLE.r + 0.25);
   }
 
   /** The Dartmouth slip's staff car, the Kingswear gate, Britannia Halt, Mrs Pascoe's sill, the Dorothy May. */

@@ -413,6 +413,71 @@ export class RoadNetwork {
   }
 
   /**
+   * Gull Britannia: (ends, look3's leftover) the nearest place on a footpath's drawn strip to (e, n), within `reach` m:
+   * the strip is drawn as straight quads between the profile's samples (every 3 m in the towns, 6 m in the country),
+   * so at a bend it cuts the corner of the map's line, and someone walking the line itself goes off its edge. The
+   * point is (e, n) itself where that is already inside the walk lane (the strip less a quarter metre each side),
+   * else the nearest point of the lane; `h` is the top of what is drawn there (the strip, or a road or another strip
+   * over it). Undefined away from footpaths.
+   */
+  pathLane(e: number, n: number, reach = 2): { e: number; n: number; h: number } | undefined {
+    const at = this.pathPlace(e, n, reach, 0.25);
+    if (!at) return undefined;
+    // What is drawn on top there: another path's strip over this one, or a road's carriageway or pavement it crosses.
+    const top = Math.max(at.h, this.pathTop(at.e, at.n) ?? -Infinity, this.surfaceAt(at.e, at.n, true) ?? -Infinity);
+    return { e: at.e, n: at.n, h: top };
+  }
+
+  /**
+   * Gull Britannia: (ends) the top of the highest footpath strip drawn over (e, n) (m ODN), as its quads are drawn
+   * (straight between the samples, level across); undefined off them. Where a path's line cuts a bend, `surfaceAt`
+   * reads the nearest sample's profile instead and may be a hand or two off what is drawn.
+   */
+  pathTop(e: number, n: number): number | undefined {
+    return this.pathPlace(e, n, 1e-6, 0)?.h;
+  }
+
+  private pathPlace(e: number, n: number, reach: number, margin: number): { e: number; n: number; h: number } | undefined {
+    const C = RoadNetwork.CELL;
+    const ci = Math.floor(e / C);
+    const cj = Math.floor(n / C);
+    let best: { e: number; n: number; h: number } | undefined;
+    let bestD = reach;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        const list = this.index.get((ci + di) * 100003 + cj + dj);
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const p = this.profiles[list[q]!]!;
+          if (p.c !== 'f' && p.c !== 'w') continue;
+          const k = list[q + 1]!;
+          if (k + 1 >= p.h.length) continue;
+          // The quad from sample k to k + 1, taken along its chord.
+          const ce = p.e[k + 1]! - p.e[k]!;
+          const cn = p.n[k + 1]! - p.n[k]!;
+          const L = Math.hypot(ce, cn);
+          if (L < 1e-6) continue;
+          const ue = ce / L;
+          const un = cn / L;
+          const t = Math.max(0, Math.min(L, (e - p.e[k]!) * ue + (n - p.n[k]!) * un));
+          const side = -(e - p.e[k]!) * un + (n - p.n[k]!) * ue;
+          const lane = Math.max(0, p.w - margin);
+          const off = Math.max(-lane, Math.min(lane, side));
+          const pe = p.e[k]! + ue * t - un * off;
+          const pn = p.n[k]! + un * t + ue * off;
+          const d = Math.hypot(pe - e, pn - n);
+          const h = p.h[k]! + ((p.h[k + 1]! - p.h[k]!) * t) / L;
+          // Where two strips overlap (a junction of paths), the higher is the one drawn on top.
+          if (d > bestD || (best && d === bestD && best.h >= h)) continue;
+          bestD = d;
+          best = { e: pe, n: pn, h };
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
    * The road's surface (m ODN) at (e, n): the carriageway, or a pavement's top; undefined off the roads. Cars and
    * walkers stand on it. Gull Britannia: (look3, review 4 U-14) with `drawnOnly`, a pavement counts only where one is
    * drawn (as `walkLane` reads it) or an apron is laid: the network gives a lane without one a pavement's width.

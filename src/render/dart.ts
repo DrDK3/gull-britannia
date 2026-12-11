@@ -363,6 +363,7 @@ export class DartScene {
         // quay's wall (owner, 10 Dec 2026: "People are walking in mid-air at times").
         feetAt: (e, n) => this.drawnGroundAt(e, n),
         footwayAt: (e, n, le, ln) => net.footway(e, n, le, ln),
+        pathLaneAt: (e, n, reach) => net.pathLane(e, n, reach), // Gull Britannia: (ends) footpath walkers on the strip as drawn
         quays: input.quays,
         deckAt,
         // On a fixed jetty people walk on its deck, not on the bed under it.
@@ -373,6 +374,7 @@ export class DartScene {
         // Gull Britannia (agent townsfolk): the deckchairs and the rest of the dressing; the floating pontoons' decks.
         dressing: this.dressing?.pieces,
         floatingAt: f ? floatingDeckAt(f) : undefined,
+        railway: f?.railway, // Gull Britannia (ends): the people on Kingswear's platform
         detail: input.detail,
         era: input.era,
         // Gull Britannia: (surfaces) no parked vehicle stands in a house (the van in the eaves by St Saviour's).
@@ -504,7 +506,9 @@ export class DartScene {
   drawnFootAt(e: number, n: number): number {
     const g = this.drawnGroundAt(e, n);
     const road = this.roadNet?.surfaceAt(e, n, true);
-    return road === undefined ? g : Math.max(g, road);
+    // (ends) and a footpath's strip as it is drawn, straight between its samples.
+    const path = this.roadNet?.pathTop(e, n);
+    return Math.max(g, road ?? -Infinity, path ?? -Infinity);
   }
 
   /** The towns' finer ground (4 m LIDAR), in chunks with a far LOD and skirts, sharing the drape material. */

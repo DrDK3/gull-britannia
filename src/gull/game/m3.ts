@@ -749,7 +749,22 @@ export class Mission3 extends Mission {
     const it = this.beak;
     if (this.running && it?.kind === 'annex' && this.world.isWater(this.gull.pos.e, this.gull.pos.n)) return '{interact} Let go of Annex A, into the river';
     if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
-    return super.prompt();
+    const base = super.prompt();
+    if (!this.running || this.objectiveState('scout') !== 'done' || this.tin.state !== ItemState.Placed || it || this.watch.pieceArmed) return base;
+    // (U-5) Once Voronova is tagged, the plan, unless something nearer is on offer (a snatch, food in the beak).
+    const p = this.gull.isPerched() ? this.gull.perch : undefined;
+    if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    return toast('m3', this.glassAway() ? 'planGo' : 'planWait');
+  }
+
+  /**
+   * (U-5) Whether the only eye on the Dorothy May is elsewhere now: Sorokin's glass is not on (nor panning to) a stop
+   * on the Boat Float, and could not see a gull on her wheelhouse from where it points. The party, the skipper and
+   * Voronova do not read legs; a gull on a boat is beneath their notice.
+   */
+  glassAway(): boolean {
+    if (this.sorokin.watchingNow && !this.spotter.holding) return false;
+    return !this.spotter.sees(v3(this.wheelhouseTop.e, this.wheelhouseTop.n, this.wheelhouseTop.h + 0.3));
   }
 
   protected override onTagged(g: Guard): void {

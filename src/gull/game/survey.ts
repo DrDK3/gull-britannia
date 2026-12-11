@@ -77,7 +77,10 @@ export const STATIONS: readonly Station[] = [
   S('goods-yard', 'The goods yard', 'kingswear', 232.4, 267.6, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
   // The river and the mouth.
   S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, moored below the Higher Ferry as a sailing school. She does not sail.', 'Her third summer here, and her last. Fix her while she floats.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
-  S('dartmouth-castle', 'Dartmouth Castle', 'river', 542, -688, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.']),
+  // Gull Britannia (ends): on the gun tower's leads inside its parapet, now that the tower is drawn
+  // (src/render/landmarks67/castle.ts CASTLE.square), clear of the flagstaff on the stair turret to the south; it stood
+  // on the Old Battery of 1861 at (542, -688), which File 6 keeps as its own perch.
+  S('dartmouth-castle', 'Dartmouth Castle', 'river', 531, -635, ['Dartmouth Castle, at the harbour mouth, with St Petrox beside it. Every ship in or out passes under it. So do we.']),
 ];
 
 /** How near the station's spot the gull must stand (m in plan; m above or below). */

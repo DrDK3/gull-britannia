@@ -164,15 +164,17 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
   }
 }
 
-/** The platform's boards, the signal box and the unit at the platform. */
-export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined): KingswearOut {
-  POSTS.length = 0;
-  LAMP_GLASS.length = 0;
-  ALOFT.length = 0;
+/**
+ * Kingswear's island platform as the picture lays it out (ends: the street's people on it, src/render/population.ts,
+ * stand by the same frame as its seats and lamps): the platform road (the main line from the buffers), its rail top,
+ * the platform's outline, and at s m from the buffers the point on the road, its heading, the unit vector to the
+ * platform's side and the platform's far edge (m from the road's centre); the platform's top there (m ODN).
+ */
+export function kingswearPlatform(features: RailwayFeatures, ground: (e: number, n: number) => number) {
   const r = new Railway(features);
   const main = r.main;
   const st = r.station;
-  if (!main || !st) return {};
+  if (!main || !st) return undefined;
   const prof = new TrackProfile(main, trackGround(ground));
   // The platform beside the platform road, 30 m out from the buffers.
   const p30 = pathPoint(main, 30);
@@ -198,6 +200,17 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     return { p, h, re: Math.cos(h) * side, rn: -Math.sin(h) * side, far };
   };
   const platformTop = (s: number) => prof.at(s) + 0.92;
+  return { main, prof, platform, at, platformTop };
+}
+
+/** The platform's boards, the signal box and the unit at the platform. */
+export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined): KingswearOut {
+  POSTS.length = 0;
+  LAMP_GLASS.length = 0;
+  ALOFT.length = 0;
+  const frame = kingswearPlatform(features, ground);
+  if (!frame) return {};
+  const { prof, at, platformTop } = frame;
 
   // Running-in boards: near the platform's back edge, facing the track.
   for (const s of [58, 104]) {

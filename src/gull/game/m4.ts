@@ -616,7 +616,30 @@ export class Mission4 extends Mission {
     if (this.running && !this.beak && this.nearSamovar()) return '{interact} Knock over the samovar';
     if (this.running && !this.beak && this.nearLever()) return '{interact} Pull the lever marked ALARM';
     if (this.running && this.beak === this.wheel && this.nearBoat(4) && this.aboard()) return 'Up the ramp, while Borovsky has his back to the hatch.';
-    return super.prompt();
+    const base = super.prompt();
+    if (!this.running || this.objectiveState('scout') !== 'done' || this.wheel.state !== ItemState.Placed || this.beak) return base;
+    // (U-5) Once Golubev is tagged, the plan, unless something nearer is on offer (a snatch, the samovar, the lever).
+    const p = this.gull.isPerched() ? this.gull.perch : undefined;
+    if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    return toast('m4', this.officeClear() ? 'planGo' : 'planWait');
+  }
+
+  /**
+   * (U-5) Whether the wireless office is the gull's now: Golubev is on his way aft with a bearing, or at the captain's
+   * elbow with his back to the office (or taken away by tea or the alarm), and no man below has the wheel in his eye.
+   * At his set his eyes are shut but his ears are twice anyone's, so that is never "go".
+   */
+  officeClear(): boolean {
+    const gol = this.watch.golubev;
+    const away = gol.offDuty || gol.isBusy() || (gol.state === GuardState.Routine && gol.routineStep === 2);
+    if (!away) return false;
+    const w = this.wheel.pos;
+    for (const c of this.watch.crew) {
+      if (this.watch.onDeck.has(c)) continue;
+      if (c === this.watch.chaikin && this.watch.atPeriscope()) continue;
+      if (c.watches(w)) return false;
+    }
+    return true;
   }
 
   private knockSamovar(): void {

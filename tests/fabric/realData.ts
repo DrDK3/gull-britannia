@@ -116,6 +116,7 @@ export function feetInput(t: RealTown) {
   return {
     feetAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? drawn(e, n) ?? t.groundAt(e, n),
     footwayAt: (e: number, n: number, le: number, ln: number) => t.net.footway(e, n, le, ln),
+    pathLaneAt: (e: number, n: number, reach?: number) => t.net.pathLane(e, n, reach),
     quays: t.quays,
     deckAt: fixedDeckAt(t.features),
   };
@@ -134,7 +135,8 @@ export function drawnFootInput(t: RealTown): (e: number, n: number) => number {
     f = (e, n) => {
       const g = ground(e, n);
       const road = t.net.surfaceAt(e, n, true);
-      return road === undefined ? g : Math.max(g, road);
+      // (ends) as drawnFootAt: and a footpath's strip as drawn.
+      return Math.max(g, road ?? -Infinity, t.net.pathTop(e, n) ?? -Infinity);
     };
     drawnFeet.set(t, f);
   }

@@ -50,7 +50,10 @@ export const M4_STORY: FileStory = {
     crates: { name: 'Crate stack', hint: 'Watch the man at the hatch. He turns to take each crate.' },
   },
 
-  toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop' },
+  toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop',
+    planWait: 'Golubev has the office. Wait for him to take a bearing aft.',
+    planGo: 'Golubev is aft with his bearing. The wheel is yours: go.',
+  },
 
   radio: [
     {

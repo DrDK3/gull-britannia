@@ -11,6 +11,8 @@ import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HAL
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
+import { kingswearPlatformFolk } from './period/platformFolk';
+import type { RailwayFeatures } from '../sim/env/railway';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
@@ -41,6 +43,8 @@ const SIDESTEP_MPS = 1;
 const CLIMB_MPS = 1.5;
 /** Gull Britannia: (the lead) feet this far above what is drawn under them are in the air (m). */
 export const FEET_UP_M = 0.25;
+/** Gull Britannia: (ends) how far a footpath's walker is looked for on the drawn strip (m): its line's spikes reach 4. */
+const PATH_SNAP_M = 6;
 /**
  * Gull Britannia: (look3, review 4 U-14) feet this far below the ground as drawn are in it (m), up to SUNK_MAX_M: a
  * pavement the road network has and the picture has not can lie under the bank beside a lane (the standers by Royal
@@ -194,6 +198,11 @@ export interface StreetLifeOptions {
   // Gull Britannia (agent townsfolk): the set-dressing's pieces (deckchairs to sit in, pots for the fishermen, and
   // everything else to keep out of), and where the floating pontoons are (for the queues on them).
   dressing?: readonly { kind: string; e: number; n: number; h: number; yaw: number }[];
+  /**
+   * Gull Britannia (ends): the map's railway (after src/gull/view/era1967.ts), for the people on Kingswear's platform
+   * (./period/platformFolk.ts). None without it.
+   */
+  railway?: RailwayFeatures;
   floatingAt?: (e: number, n: number) => boolean;
   // Gull Britannia: (the lead; owner, 10 Dec 2026: "People are walking in mid-air at times") what people's feet need
   // to know of the picture. All four are the scene's own (src/render/dart.ts); without them the street is as it was.
@@ -201,6 +210,11 @@ export interface StreetLifeOptions {
   feetAt?: (e: number, n: number) => number;
   /** How far out from a road's line someone on foot goes, on the side towards (le, ln) (src/render/roads.ts footway). */
   footwayAt?: (e: number, n: number, le: number, ln: number) => number | undefined;
+  /**
+   * Gull Britannia: (ends) the nearest place inside a footpath's drawn strip (src/render/roads.ts pathLane): someone
+   * walking a footpath keeps to the strip as it is drawn, which cuts the corners of the map's line.
+   */
+  pathLaneAt?: (e: number, n: number, reach?: number) => { e: number; n: number; h: number } | undefined;
   /** The quay walls' faces (land on the left going along each): nobody stands outside one, or in its coping. */
   quays?: readonly { line: readonly (readonly [number, number])[] }[];
   /** A fixed jetty's deck (m ODN) at (e, n): who stands on one is not at a quay's edge. */
@@ -814,6 +828,22 @@ export class StreetLife {
         if (act === DO.hold) this.crowdProps.push({ id: 'cup', e, n, y: d.h, yaw: d.yaw, scale, group: g });
       }
     }
+    // Gull Britannia (ends; O-1's leftover): the people on Kingswear's island platform, a porter, a ticket collector and
+    // passengers waiting (./period/platformFolk.ts), standing or on the platform's own seats (drawing only, not benches).
+    // Their places are a fixed plan clear of the trains; who they look like is on a stream of their own, so that nobody
+    // else's draws move and the same people stand on both presets. They are last of all, so nobody's index moves.
+    if (o.railway) {
+      const krng = createRng((o.seed ?? 4242) + 1864);
+      let k = 0;
+      for (const x of kingswearPlatformFolk(o.railway, (e, n) => o.groundAt(e, n))) {
+        const seed0 = krng.next();
+        const seed = x.child ? 0.71 + seed0 * 0.28 : x.look === LOOK.uniform ? 0.41 + seed0 * 0.28 : seed0;
+        const scale = x.child ? childScale(krng.next()) : statureScale(krng.next());
+        const g = 3_000_000 + k++;
+        this.still.push({ e: x.e, n: x.n, y: x.y, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, krng), phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: g, home: 0, cleared: false });
+        if (x.prop) this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.y, yaw: x.facing, scale, group: g });
+      }
+    }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
@@ -1226,7 +1256,13 @@ export class StreetLife {
     const fe = p.de * w.dir * w.v - p.dn * drift;
     const fn = p.dn * w.dir * w.v + p.de * drift;
     const fl = Math.hypot(fe, fn) || 1;
-    return { e: p.e - p.dn * across, n: p.n + p.de * across, de: fe / fl, dn: fn / fl };
+    const e = p.e - p.dn * across;
+    const n = p.n + p.de * across;
+    // (ends, look3's leftover) on a footpath, inside the strip as drawn: round a bend the map's line runs off it.
+    // A spike in the map's line (a vertex the samples step over) can run 4 m off it: look that far.
+    const lane = seg.c === 'f' || seg.c === 'w' ? this.o.pathLaneAt?.(e, n, PATH_SNAP_M) : undefined;
+    if (lane) return { e: lane.e, n: lane.n, de: fe / fl, dn: fn / fl };
+    return { e, n, de: fe / fl, dn: fn / fl };
   }
 
   /**
@@ -1311,7 +1347,9 @@ export class StreetLife {
    * Not on a deck.
    */
   private walkerFeet(e: number, n: number): number {
-    const y = this.feet(e, n);
+    const lane = this.o.pathLaneAt?.(e, n, 0.01);
+    // On a footpath, the top of its strip or of a road drawn over it (the network's profile reads the nearest sample).
+    const y = lane && Math.hypot(lane.e - e, lane.n - n) < 0.01 ? lane.h : this.feet(e, n);
     const under = this.drawnFoot?.(e, n);
     // (look3, review 4 U-14) half a hand, as the people standing are held: at a hand, walkers hung 0.15 to 0.25 m up.
     if (under === undefined || this.onDeck(e, n)) return y;

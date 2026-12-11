@@ -30,6 +30,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
     buildings: f.buildings.filter((b) => b.r.length >= 3).map((b) => b.r),
     dressing: planDressing(dressingInput(t)).pieces,
     floatingAt: floatingDeckAt(f),
+    railway: f.railway,
     apronAt: (e, n) => t.net.apronAt(e, n),
     ...feetInput(t),
     keepOut: walkKeepOut({ club: () => false, standAt: (e, n) => t.net.surfaceAt(e, n) ?? t.groundAt(e, n), deckAt }),
