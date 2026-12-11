@@ -298,13 +298,16 @@ export const BANNERS: readonly Face[] = [
     voice: 'garrison',
     style: 'banner',
     w: 36,
-    h: 3.6,
-    ppm: 44,
+    // handoff: (landmarks3) U-12, k11: the occupation's largest sign read from the river: deeper cloth (3.6 m to 6 m)
+    // and fewer words, still Russian first (the owner's rule), in place of a district's full title,
+    // which could not be read from 150 m. The words are the lead's to approve (reports/agents/landmarks3.md).
+    h: 6,
+    ppm: 28,
     flight: true,
     emblem: 'sickle',
     lines: [
-      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.3, font: 'condensed' },
-      { text: 'KOMMANDATURA OF THE SOUTH-WESTERN DISTRICT', size: 0.9, font: 'condensed' },
+      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.0, font: 'condensed' },
+      { text: 'KOMMANDATURA', size: 1.0, font: 'condensed' },
     ],
   },
   {

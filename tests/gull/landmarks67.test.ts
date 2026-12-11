@@ -24,8 +24,9 @@ describe('the 1967 landmarks', () => {
     const lm = buildLandmarks67({ buildings: f.buildings, railway: f.railway, ferries: f.ferries, ground, train: true });
     expect(lm.stats.modelled).toEqual(expect.arrayContaining(['butterwalk', 'bandstand', 'kingswear-booking-office', 'kingswear-railway']));
     expect(lm.stats.signs).toBeGreaterThanOrEqual(10);
-    // Cheap: well under 25 000 triangles, in a handful of meshes.
-    expect(lm.stats.triangles).toBeLessThan(25000);
+    // Cheap: in a handful of meshes. Gull Britannia (landmarks3): 25 000 before Dartmouth Castle (about 10 000) and the
+    // Pannier Market (about 6 500) were drawn here; the frame's budget is held by tests/e2e/budget.e2e.cjs.
+    expect(lm.stats.triangles).toBeLessThan(43000);
     let meshes = 0;
     lm.group.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh) meshes += 1;

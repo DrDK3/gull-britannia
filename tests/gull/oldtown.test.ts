@@ -26,8 +26,9 @@ describe('the old town', () => {
     for (const id of OLDTOWN_MODELLED) expect(MODELLED_67).toContain(id);
     const lm = buildLandmarks67({ buildings: f.buildings, ferries: f.ferries, ground, train: false });
     expect(lm.stats.modelled).toEqual(expect.arrayContaining(['seven-stars', 'cherub']));
-    // Still cheap: the whole 1967 landmark set stays under the earlier cap.
-    expect(lm.stats.triangles).toBeLessThan(25000);
+    // Still cheap: the whole 1967 landmark set without the train (landmarks3: with the castle and the market, which
+    // were 25 000 before them; the frame's budget is held by tests/e2e/budget.e2e.cjs).
+    expect(lm.stats.triangles).toBeLessThan(43000);
   });
 
   it("hangs every inn's 1967 name on its own wall, on a building that is not a shop", () => {

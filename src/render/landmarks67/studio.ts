@@ -6,7 +6,7 @@
  *   http://127.0.0.1:5444/landmarks67.html?show=butterwalk&view=street
  *
  *   show   butterwalk | castle | bayards | bandstand | newcomen | station | kingswear | signal | sevenstars |
- *          sevenstarsnorth | cherub
+ *          sevenstarsnorth | cherub | dartmouth | market
  *   view   street (from the street or quay) | gull (from above, at roof height and more) | top
  *   yaw    turns the camera round the subject (degrees)
  *   dist   distance multiplier
@@ -45,6 +45,9 @@ const SUBJECTS: Record<string, { at: [number, number, number]; street: [number, 
   sevenstars: { at: [-388, 316, 10], street: [-380, 299, 9], gull: [-372, 298, 22] },
   sevenstarsnorth: { at: [-386, 329, 10], street: [-392, 343, 9], gull: [-380, 350, 22] },
   cherub: { at: [-377, 265, 10], street: [-389, 275, 9], gull: [-394, 284, 20] },
+  // Gull Britannia: (landmarks3) Dartmouth Castle from the harbour, and from above the mouth.
+  dartmouth: { at: [530, -640, 10], street: [560, -606, 5], gull: [585, -600, 34] },
+  market: { at: [-492, 405, 3], street: [-470, 378, 3], gull: [-455, 370, 26] },
 };
 
 const stage = document.getElementById('stage')!;
