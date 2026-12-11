@@ -14,7 +14,7 @@ At an unexpected moment, a few minutes into free flight or into Files 1, 3 or 4,
    - The watch plate at the top of the screen says **"Jets up-river: go low · 12 s"** and counts down
      (`*_warning_plate.jpg`).
    - The gulls wheeling over the water drop to a few metres above it. "When the flock goes low, go low."
-   - The first time in a file, Mother says so (`*_flock_low.jpg`).
+   - The first time in a file, Mother says so (`*_flock_warning.jpg`, `*_flock_low.jpg`).
    - Where no flock is about (free flight has none of its own), three of the harbour's gulls are wheeling 60 m ahead
      of Scrumpy, over the water, and go low with the rest.
 2. **The pass.**
@@ -57,7 +57,8 @@ the default here):
 | `pair_roof` | The pair from a roof on the Dartmouth side (30° lens) |
 | `pair_air` | The pair from 30 m above and to the side: echelon, wingman late |
 | `warning_plate` | The plate, twelve seconds out, the gull at 11 m over the moorings |
-| `flock_low` | Mother's warning; the flock (status "flying with the gulls") gone low |
+| `flock_warning` | Mother's warning in flight, six seconds out; the status line "flying with the gulls" |
+| `flock_low` | The harbour's gulls skimming the water ahead of the pass, Scrumpy above them at 11 m |
 | `after_strike` | The gull tumbling, the toast, the rung (Suspicious), Mother |
 | `after_strike_away` | The struck lead climbing away down the harbour, smoking |
 | `after_wash` | The gull righting itself after the wash, Mother's line on the wash, "Alert: calm" |
@@ -209,9 +210,26 @@ Cost of a pass, on top of a normal frame:
 - plus the aircraft in the shadow cascades;
 - plus at most one call each for lights, smoke and feathers.
 
-BUDGET_TABLE
+Measured with `tools/budget.cjs` against main at c18b1a5 (with the trains), at two fixed views, on both presets:
 
-LOAD_TABLE
+| View, preset | Main: calls / triangles / programs | This branch |
+| --- | --- | --- |
+| s05_town_roofs_oblique, balanced | 972 / 8.09 M / 116 | 972 / 8.09 M / 120 |
+| s11_trots_midriver, balanced | 939 / 6.67 M / 120 | 939 / 6.67 M / 124 |
+| s05_town_roofs_oblique, performance | 421 / 3.50 M / 64 | 421 / 3.50 M / 66 |
+| s11_trots_midriver, performance | 474 / 3.19 M / 67 | 474 / 3.19 M / 69 |
+
+Draw calls and triangles do not change. The two to four extra shader programs are the jets' materials, compiled
+with the scene; the budget suite does not cap programs. Geometry and texture memory are unchanged to 0.1 MB.
+
+Load to the title screen (`tools/measure-load.cjs`, three runs each, default preset, on a shared machine):
+
+| | Runs (s) | Median (s) |
+| --- | --- | --- |
+| Main | 14.9, 12.5, 15.1 | 14.9 |
+| This branch | 11.3, 15.1, 14.0 | 14.0 |
+
+That is within the machine's noise. Nothing of the jets' is built before the title screen except three empty meshes.
 
 ## Tests
 
@@ -226,7 +244,7 @@ LOAD_TABLE
   - Never on feet or afloat; one rung and no top-out; the wash is not an incident; the remarks.
 - `tests/gull/jetsFiles.test.ts`: 16 tests. Files 1, 3 and 4 flown on the real town with the first pass forced at
   four moments.
-- The whole suite after merging main (with the trains): **TEST_COUNT**.
+- The whole suite after merging main (with the trains): **126 files, 1,170 tests, all passing** (main alone: 124 files, 1,120).
 
 ## Handoffs (`// handoff: (jets)`)
 
