@@ -363,7 +363,8 @@ export function posesClash(a: readonly Footprint[], b: readonly Footprint[]): bo
 // ------------------------------------------------------------------ what lies still on the river in 1967
 
 /** What a vessel lying still is, for the picture (src/render/afloat/lying1967.ts). */
-export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat';
+// Gull Britannia: (garrison) the boom and the picket boat off S-197's berth at Sandquay.
+export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat' | 'boom' | 'picket';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -396,6 +397,11 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   { id: 'tanker', what: 'tanker', kind: 'tanker', name: 'a coastal tanker at Sandquay', e: -234.7, n: 1082.1, heading: deg(155.6), length: 40, beam: 7.5 },
   { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(35, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
   { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(10.3, 0.6 + 5 / 2), length: 20, beam: 5 },
+  // Gull Britannia: (garrison, owner O-6: "the submarine to be well defended") the garrison's boom of floats off
+  // S-197's berth at Sandquay, 30 m out from her and clear of her way down the river in File 6, and its picket boat
+  // lying to its northern end. Not in 1967's sources: the occupation's.
+  { id: 'boom', what: 'boom', kind: 'boom', name: 'the garrison’s boom at Sandquay', e: -192, n: 1176, heading: deg(170), length: 64, beam: 1.4 },
+  { id: 'picket', what: 'picket boat', kind: 'picket', name: 'the garrison’s picket boat', e: -186.5, n: 1213, heading: deg(200), length: 11, beam: 3.2 },
 ];
 
 /** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */

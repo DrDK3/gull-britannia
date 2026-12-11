@@ -52,7 +52,21 @@ export interface Dressing {
 }
 
 /** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
-export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column']);
+export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column', 'sandbags', 'tower']);
+
+/** Gull Britannia (agent garrison): the watchtower: its legs' spread, its platform's height, its roof's top (m). */
+export const TOWER = { half: 1.25, deck: 4.2, roof: 6.5, staff: 3.2 };
+
+/**
+ * Gull Britannia (agent garrison): the thin uprights of a piece that the bake cannot see (the dressing is drawing
+ * only, its solid part baked whole), as posts in the piece's own frame: [x, z, from, to (m above its foot), radius].
+ * src/gull/view/heightCapture.ts gatherPosts gives them to the world.
+ */
+export function piecePosts(p: Pick<Piece, 'kind' | 'v'>): [number, number, number, number, number][] {
+  if (p.kind === 'tower') return [[TOWER.half - 0.25, TOWER.half - 0.25, TOWER.roof - 0.1, TOWER.roof + TOWER.staff, 0.06]];
+  if (p.kind === 'staff') return [[0, 0, 0, p.v ?? 9, 0.08]];
+  return [];
+}
 
 const C = {
   red: 0xb8281c,
@@ -394,6 +408,169 @@ class Builder {
     }
   }
 
+  /**
+   * Gull Britannia (agent garrison): a sandbagged post. Three walls of bags in courses (the front to the road, with a
+   * slit), open behind; at the corners the bags go up as pillars to a corrugated iron roof. All solid and broad: no
+   * thin upright for the bake to miss. A perch, and a dry one.
+   */
+  sandbags(p: Piece): void {
+    const m = this.frame(p);
+    const W = 2.8;
+    const D = 2.2;
+    const bag = (x: number, y: number, z: number, along: 'x' | 'z', k: number) => {
+      const hex = [0x8f8160, 0x857756, 0x9a8b68][k % 3]!;
+      if (along === 'x') this.box(m, 0.56, 0.22, 0.34, x, y, z, hex);
+      else this.box(m, 0.34, 0.22, 0.56, x, y, z, hex);
+    };
+    for (let c = 0; c < 5; c++) {
+      const y = 0.11 + c * 0.22;
+      const off = c % 2 ? 0.28 : 0;
+      // The front, with a slit in the fourth course.
+      for (let i = 0; i < 5; i++) {
+        const x = -W / 2 + 0.28 + off + i * 0.56;
+        if (x > W / 2 - 0.2 || (c === 3 && Math.abs(x) < 0.5)) continue;
+        bag(x, y, -D / 2 + 0.17, 'x', i + c);
+      }
+      // The sides.
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bag(s * (W / 2 - 0.17), y, -D / 2 + 0.62 + (c % 2 ? 0.28 : 0) + i * 0.56, 'z', i + c + 1);
+    }
+    // Pillars of bags at the corners, up to the roof.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let c = 5; c < 8; c++) bag(sx * (W / 2 - 0.3), 0.11 + c * 0.22, sz * (D / 2 - 0.3), c % 2 ? 'x' : 'z', c);
+    // The roof: a sheet of corrugated iron, ribbed, a little rusty, and two bags on it against the wind.
+    const RY = 1.82;
+    this.box(m, W + 0.3, 0.04, D + 0.3, 0, RY, 0, 0x6d6a62, new THREE.Euler(0.05, 0, 0));
+    // (Solid: the same on both presets.)
+    for (let i = 0; i < 9; i++) this.box(m, 0.05, 0.03, D + 0.3, -W / 2 - 0.1 + i * ((W + 0.2) / 8), RY + 0.03, 0, i % 3 ? 0x7a756a : 0x8a5a3a, new THREE.Euler(0.05, 0, 0));
+    bag(-0.6, RY + 0.14, 0.2, 'x', 1);
+    bag(0.7, RY + 0.14, -0.3, 'z', 2);
+  }
+
+  /** Gull Britannia (agent garrison): a knife rest: two crossed trestles, a beam, and barbed wire wound round (drawing only). */
+  knife(p: Piece): void {
+    const m = this.frame(p);
+    const L = 3.0;
+    for (const x of [-L / 2, L / 2]) {
+      for (const s of [-1, 1]) this.box(m, 0.07, 1.45, 0.07, x, 0.6, 0, C.wood, new THREE.Euler(s * 0.75, 0, 0));
+    }
+    this.box(m, L + 0.2, 0.08, 0.08, 0, 0.62, 0, C.wood);
+    if (!this.low) {
+      // The wire: loops round the frame, dark and thin.
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        this.box(m, L, 0.012, 0.012, 0, 0.62 + Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0x3a3a38);
+      }
+    }
+  }
+
+  /** Gull Britannia (agent garrison): the guard's tea: an urn on a trestle table, mugs, a tin of sugar (drawing only). */
+  urn(p: Piece): void {
+    const m = this.frame(p);
+    this.box(m, 1.5, 0.04, 0.6, 0, 0.76, 0, C.woodLight);
+    for (const x of [-0.6, 0.6]) for (const s of [-1, 1]) this.box(m, 0.04, 0.8, 0.04, x, 0.38, s * 0.22, C.wood, new THREE.Euler(s * 0.18, 0, 0));
+    this.cyl(m, 0.2, 0.22, 0.5, -0.3, 1.03, 0, 0x9aa0a2, 12);
+    this.cyl(m, 0.08, 0.2, 0.1, -0.3, 1.33, 0, 0x9aa0a2, 12);
+    this.box(m, 0.04, 0.04, 0.12, -0.3, 0.92, -0.24, C.brass);
+    for (let i = 0; i < 4; i++) this.cyl(m, 0.045, 0.04, 0.1, 0.1 + i * 0.14, 0.83, -0.08 + (i % 2) * 0.12, C.mug, 8);
+    this.cyl(m, 0.07, 0.07, 0.12, 0.6, 0.84, 0.12, C.red, 8);
+  }
+
+  /**
+   * Gull Britannia (agent garrison, second sitting): a watchtower of 1967's garrisons: four timber legs braced across,
+   * a plank platform at TOWER.deck with a hut of half walls and corner posts, a low-pitched roof of felt, a ladder up
+   * the back, a searchlight on the front rail looking at nothing in particular, and the garrison's flag on a staff at
+   * the roof's corner. Solid (the bake keeps it as one block, legs and all: the gull lands on its roof); the ladder,
+   * the searchlight and the flag are drawing, the staff a post (piecePosts).
+   */
+  tower(p: Piece): void {
+    const m = this.frame(p);
+    const H = TOWER.half;
+    const D = TOWER.deck;
+    const wood = 0x5e4a34;
+    const plank = 0x7a6448;
+    for (const x of [-H, H]) for (const z of [-H, H]) this.box(m, 0.2, D, 0.2, x, D / 2, z, wood);
+    // Braces: crossed on each side, below the platform.
+    for (const [x, z, along] of [[0, -H, 'x'], [0, H, 'x'], [-H, 0, 'z'], [H, 0, 'z']] as const) {
+      for (const s of [-1, 1]) {
+        const len = Math.hypot(2 * H, D * 0.8);
+        const a = Math.atan2(D * 0.8, 2 * H) * s;
+        if (along === 'x') this.box(m, len, 0.1, 0.08, x, D * 0.45, z, wood, new THREE.Euler(0, 0, a));
+        else this.box(m, 0.08, 0.1, len, x, D * 0.45, z, wood, new THREE.Euler(-a, 0, 0));
+      }
+    }
+    // The platform, the hut's half walls (planks, painted the garrison's green), its corner posts, the roof.
+    this.box(m, 2 * H + 0.5, 0.14, 2 * H + 0.5, 0, D, 0, plank);
+    const W = 2 * H + 0.3;
+    const wall = 1.05;
+    // The half walls in the garrison's red and white slats, as its sentry boxes: they read from the air.
+    const slats = 6;
+    for (let i = 0; i < slats; i++) {
+      const hex = i % 2 ? C.white : C.red;
+      const u = -W / 2 + (W / slats) * (i + 0.5);
+      for (const s of [-1, 1]) {
+        this.box(m, W / slats, wall, 0.08, u, D + wall / 2, s * (W / 2), hex);
+        this.box(m, 0.08, wall, W / slats, s * (W / 2), D + wall / 2, u, hex);
+      }
+    }
+    for (const x of [-W / 2, W / 2]) for (const z of [-W / 2, W / 2]) this.box(m, 0.12, TOWER.roof - D - 0.3, 0.12, x, (D + TOWER.roof - 0.3) / 2, z, wood);
+    // A white band round the hut under the window, so it reads from the air; the roof a shallow pyramid of felt.
+    for (const s of [-1, 1]) {
+      this.box(m, W + 0.02, 0.14, 0.09, 0, D + wall - 0.1, s * (W / 2), C.white);
+      this.box(m, 0.09, 0.14, W + 0.02, s * (W / 2), D + wall - 0.1, 0, C.white);
+    }
+    const roof = new THREE.ConeGeometry((W + 0.8) / Math.SQRT2, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, TOWER.roof - 0.25, 0);
+    this.kit.add(roof, m, C.red);
+    this.box(m, W + 0.5, 0.06, W + 0.5, 0, TOWER.roof - 0.52, 0, C.white);
+    this.kit = this.things;
+    // The ladder up the back.
+    for (const s of [-1, 1]) this.box(m, 0.06, D + 1.0, 0.06, s * 0.25, (D + 1.0) / 2 - 0.05, H + 0.45, wood, new THREE.Euler(-0.12, 0, 0));
+    for (let i = 1; i < 12; i++) this.box(m, 0.5, 0.04, 0.04, 0, i * 0.4, H + 0.45 - i * 0.4 * 0.12 + 0.24, wood);
+    // The searchlight on the front rail: a drum on a yoke, its glass pale.
+    this.box(m, 0.08, 0.35, 0.08, 0.6, D + wall + 0.15, -W / 2, C.iron);
+    this.cyl(m, 0.28, 0.28, 0.5, 0.6, D + wall + 0.55, -W / 2 - 0.1, 0x3d4640, 12, new THREE.Euler(Math.PI / 2, 0, 0));
+    this.cyl(m, 0.25, 0.25, 0.02, 0.6, D + wall + 0.55, -W / 2 - 0.36, 0xf4f0d8, 12, new THREE.Euler(Math.PI / 2, 0, 0));
+    // The garrison's flag on its staff at the roof's back corner (a post: piecePosts).
+    const [sx, sz] = [H - 0.25, H - 0.25];
+    this.cyl(m, 0.05, 0.04, TOWER.staff + 0.1, sx, TOWER.roof - 0.1 + (TOWER.staff + 0.1) / 2, sz, C.pole, 6);
+    this.cloths.push({ kind: 'free', pivot: new THREE.Vector3(sx, TOWER.roof + TOWER.staff - 0.2, sz).applyMatrix4(m), w: 2.7, h: 1.8, phase: p.e * 0.37 + p.n * 0.11, e: p.e, n: p.n });
+    this.kit = this.solidKit;
+  }
+
+  /** Gull Britannia (agent garrison, second sitting): a flagstaff with the garrison's flag, `v` m tall (a post). */
+  staff(p: Piece): void {
+    // The staff and its flag (flag()), the flag half as large again as the town's: it is meant to be seen.
+    this.flag(p, p.v ?? 9);
+    const c = this.cloths[this.cloths.length - 1]!;
+    if (c.kind === 'free') {
+      c.w = 2.7;
+      c.h = 1.8;
+    }
+    // A whitewashed ring of stones at its foot: the garrison's idea of a garden.
+    const m = this.frame(p);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      this.sphere(m, 0.14, 1, 0.6, 1, Math.cos(a) * 0.8, 0.05, Math.sin(a) * 0.8, C.white);
+    }
+  }
+
+  /** Gull Britannia (agent garrison, second sitting): barbed wire along a line `v` m long (x), on trestles (drawing only). */
+  wire(p: Piece): void {
+    const m = this.frame(p);
+    const L = p.v ?? 9;
+    const n = Math.max(2, Math.round(L / 3) + 1);
+    for (let i = 0; i < n; i++) {
+      const x = -L / 2 + (L * i) / (n - 1);
+      for (const s of [-1, 1]) this.box(m, 0.06, 1.35, 0.06, x, 0.6, 0, C.wood, new THREE.Euler(s * 0.6, 0, 0));
+    }
+    for (const [y, z] of [[1.05, 0], [0.75, -0.3], [0.75, 0.3], [0.4, -0.45], [0.4, 0.45]] as const) this.box(m, L, 0.014, 0.014, 0, y, z, 0x3a3a38);
+    if (!this.low) {
+      // The coils between the trestles.
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        this.box(m, L, 0.01, 0.01, 0, 0.62 + Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0x4a4a46);
+      }
+    }
+  }
+
   /** A bicycle in a frame `m` at (x, z), turned by `turn` (rad about y), leaning by `lean`. */
   bike(m: THREE.Matrix4, x: number, y: number, z: number, turn: number, lean = 0, plain = false, plate?: string): void {
     const local = m.clone().multiply(new THREE.Matrix4().makeTranslation(x, y, z)).multiply(new THREE.Matrix4().makeRotationY(turn)).multiply(new THREE.Matrix4().makeRotationZ(lean));
@@ -664,6 +841,18 @@ class Builder {
         return this.kiosk(p);
       case 'column':
         return this.column(p);
+      case 'sandbags':
+        return this.sandbags(p);
+      case 'knife':
+        return this.knife(p);
+      case 'urn':
+        return this.urn(p);
+      case 'tower':
+        return this.tower(p);
+      case 'staff':
+        return this.staff(p);
+      case 'wire':
+        return this.wire(p);
     }
   }
 }

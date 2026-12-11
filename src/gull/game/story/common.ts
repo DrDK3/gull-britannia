@@ -27,6 +27,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_swat', when: 'Swatted off a townsperson’s head, the first time in a file.', lines: [say('mother', 'That was a head, Scrumpy. Not a perch. Not in any file.')] },
   { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
+  // Round "garrison": the garrison's tank on its rounds (tankPatrol.ts, garrisonPlay.ts). Mother speaks once a file.
+  { id: 'common.garrison_tank', when: 'The garrison’s tank first comes near the gull in a file.', lines: [say('mother', 'Tank, medium, one, with L-plates. The garrison is learning to drive. Ride it if you like. Mind the commander.')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
   { id: 'jets.wash', when: 'Thrown about by an aircraft’s wash, the first time in a file.', lines: [say('mother', 'That was the wash. The next one may be the aeroplane. Lower, or on a roof.')] },

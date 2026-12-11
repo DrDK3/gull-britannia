@@ -123,6 +123,8 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   // Gull Britannia: (trains) the garrison's timetable board at Kingswear station.
   'РАСПИСАНИЕ': 'Timetable',
   'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО': 'On time · provisionally',
+  // Gull Britannia (agent garrison): the guards' posts' notice.
+  'ОХРАНЯЕМЫЙ ОБЪЕКТ': 'Guarded site (literally, a guarded object)',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
@@ -224,6 +226,23 @@ export const ORDERS: readonly Face[] = [
     ],
     'For the Commandant: A. GRUSHKOV, Colonel',
   ),
+  // Gull Britannia (agent garrison): on the guards' posts at the stations and S-197's berth.
+  // (At 240 pixels a metre, not 260: the atlas is full at 2048 px, and this is read from the pavement.)
+  {
+    ...order(
+      'order-post',
+      'ОХРАНЯЕМЫЙ ОБЪЕКТ',
+      'A GUARDED PLACE · THE GUARD COMPANY',
+      [
+        'Do not loiter. Loitering is for the garrison.',
+        'Do not feed the sentry. He has his tea.',
+        'Photographs on Form 22, in advance.',
+        'Gulls: see Form 36-T, in triplicate.',
+      ],
+      'For the Commandant: the Guard Company',
+    ),
+    ppm: 240,
+  },
   order(
     'order-kingswear',
     'ОБЪЯВЛЕНИЕ',

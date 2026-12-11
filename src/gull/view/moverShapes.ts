@@ -16,6 +16,8 @@ import { shapeOf, type ShapeOpts } from './solidShapes';
 
 /** As src/gull/view/heightCapture.ts reads the parked vehicles and the vessels lying still. */
 const CAR_SHAPE: ShapeOpts = { cell: 0.05, open: 0.3, slice: 0.2, floor: 0.05, bottom: 0, tol: 0.04 };
+/** (garrison) The tank, finer: its gun (15 cm across) is a perch, and an opening of 0.3 m would take it away. */
+const TANK_SHAPE: ShapeOpts = { cell: 0.05, open: 0.1, slice: 0.2, floor: 0.05, bottom: 0, tol: 0.04 };
 const SMALL_SHAPE: ShapeOpts = { cell: 0.05, open: 0, slice: 0.2, floor: 0.05, bottom: 0, tol: 0.04 };
 const VESSEL_SHAPE: ShapeOpts = { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 };
 /** The small boats (a launch) at a finer cell. */
@@ -48,7 +50,7 @@ function solidOnly(g: THREE.Object3D): THREE.Object3D {
 export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: readonly { id: string; kind: VesselKind; label: string; length: number; beam: number }[]): MoverShapesData {
   const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {}, stock: {} };
   for (const kind of Object.keys(STOCK).sort() as StockKind[]) out.stock[kind] = shapeToData(shapeOf(stockGeometry(kind), STOCK_SHAPE));
-  for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(shapeOf(vehicleGeometry(id, false), VEHICLE[id].kind === 'small' ? SMALL_SHAPE : CAR_SHAPE));
+  for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(shapeOf(vehicleGeometry(id, false), id === 'tank' ? TANK_SHAPE : VEHICLE[id].kind === 'small' ? SMALL_SHAPE : CAR_SHAPE));
   for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
     if (out.vessels[v.id]) continue;
     const m = vesselModels(v, FERRIES_1967);

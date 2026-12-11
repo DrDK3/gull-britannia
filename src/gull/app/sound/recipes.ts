@@ -421,6 +421,18 @@ export const LOOPS: Record<string, LoopRecipe> = {
     layers: [],
     events: [{ name: 'bell_buoy', every: [3, 7], gainDb: -4, rate: [0.97, 1.03] }],
   },
+  // Gull Britannia: (garrison) Tank 217 on its rounds: heard streets away before it comes round the corner.
+  src_tank: {
+    group: 'world',
+    note: 'The garrison’s tank: a big diesel grumbling, its tracks clattering and squealing (tone: speed).',
+    ref: 60,
+    layers: [
+      { src: 'osc', wave: 'sawtooth', f: 32, fTone: 1.5, detune: 18, filter: { type: 'lowpass', f: 160, q: 1.6, fTone: 320 }, gain: 0.05, gainTone: 0.04, lfo: { hz: 11, depth: 0.3, on: 'gain' } },
+      { src: 'osc', wave: 'square', f: 64, fTone: 1.5, filter: { type: 'lowpass', f: 260, q: 1 }, gain: 0.008, gainTone: 0.01 },
+      { src: 'noise', filter: { type: 'bandpass', f: 1300, q: 1.4, fTone: 600 }, gain: 0.002, gainTone: 0.03, lfo: { hz: 7.5, depth: 0.8, on: 'gain' } },
+    ],
+    events: [{ name: 'creak', every: [3, 7], gainDb: -10, rate: [1.6, 2.0] }],
+  },
   src_boom: {
     group: 'file6',
     note: 'The boom being raised: the drum turning, chain coming up.',

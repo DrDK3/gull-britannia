@@ -38,7 +38,8 @@ describe('where the dressing stands (the real town)', () => {
     expect(plan.missed).toEqual([]);
     const kinds = new Set(plan.pieces.map((p) => p.kind));
     for (const k of ['case', 'poster', 'banner', 'flag', 'sentry', 'barrier', 'speaker', 'queue', 'deckchair', 'aboard', 'board', 'roof'] as const) expect(kinds.has(k), k).toBe(true);
-    expect(plan.pieces.filter((p) => p.kind === 'sentry').length).toBe(3);
+    // Three, and the garrison's at the road into Sandquay's yard (agent garrison).
+    expect(plan.pieces.filter((p) => p.kind === 'sentry').length).toBe(4);
     expect(plan.pieces.filter((p) => p.kind === 'deckchair').length).toBeGreaterThanOrEqual(30);
   });
 
@@ -159,7 +160,7 @@ describe('where the dressing stands (the real town)', () => {
   it('gives each sentry box a flat roof a gull can land on, clear of walls and of every file', () => {
     const marks = setPieces();
     const boxes = plan.pieces.filter((p) => p.kind === 'sentry');
-    expect(boxes.length).toBe(3);
+    expect(boxes.length).toBe(4);
     for (const p of boxes) {
       const where = `sentry box at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`;
       // The ground under the box's four corners is level (within 0.4 m), so the lid is level too.
@@ -228,11 +229,15 @@ describe('where the dressing stands (the real town)', () => {
         // The post, and the boom's tip: raised at 80°, 5 m long, leaning 0.9 m back from the post's front (the road).
         spots.push([p.e, p.n, 'barrier post'], [p.e - Math.sin(p.yaw) * 0.9, p.n - Math.cos(p.yaw) * 0.9, 'barrier boom']);
       } else if (p.kind === 'speaker') spots.push([p.e, p.n, 'loudspeaker pole']);
+      // (agent garrison) the garrison's flagstaffs and watchtowers.
+      else if (p.kind === 'staff') spots.push([p.e, p.n, 'flagstaff']);
+      else if (p.kind === 'tower') spots.push([p.e, p.n, 'watchtower']);
       else if (p.kind === 'gateway') {
         for (const sgn of [-1, 1]) spots.push([p.e + (Math.cos(p.yaw) * sgn * p.v!) / 2, p.n - (Math.sin(p.yaw) * sgn * p.v!) / 2, 'gateway pole']);
       }
     }
-    expect(spots.length).toBe(2 * 3 + 4 + 2);
+    // (The garrison's barrier at Dartmouth station, three flagstaffs and three watchtowers: agent garrison.)
+    expect(spots.length).toBe(2 * 4 + 4 + 2 + 3 + 3);
     for (const [e, n, what] of spots) {
       const where = `${what} at (${e.toFixed(1)}, ${n.toFixed(1)})`;
       expect(town.onCarriageway(e, n, 0.2), where).toBe(false);

@@ -276,6 +276,9 @@ export interface Folk {
   splatted?: boolean;
 }
 
+/** handoff: (garrison) A walker caught between the tank and the end of their path squeezes by after this (s). */
+const PINNED_S = 4;
+
 export class Townsfolk implements MoverDriver {
   readonly name = 'people';
   readonly movers: Mover[] = [];
@@ -286,6 +289,11 @@ export class Townsfolk implements MoverDriver {
   readonly given: Record<string, number> = {};
   private readonly seed: number;
   private closed: readonly { e: number; n: number; r: number }[] = [];
+  /**
+   * handoff: (garrison) The garrison's tank (tankPatrol.ts TankPatrol.keepOut): 2 where its body is now, 1 where it is
+   * about to be, 0 elsewhere, `r` m round (e, n). Walkers wait at its edge.
+   */
+  keepOut?: (e: number, n: number, r: number) => number;
   private t = 0;
   private ticks = 0;
 
@@ -434,6 +442,59 @@ export class Townsfolk implements MoverDriver {
       const ahead = de * fe + dn * fn;
       if (ahead > 0 && ahead < GIVE_WAY_M + 0.3 && Math.abs(de * fn - dn * fe) < 0.5 && Math.abs(g.pos.h - p.h) < 1) v = 0;
     }
+    // handoff: (garrison) The garrison's tank coming: wait at the edge of its way (one already in it walks on, out of it).
+    let still = false;
+    let squeeze = false;
+    let pinned = false;
+    if (this.keepOut) {
+      const p = f.mover.pose;
+      const here = this.keepOut(p.e, p.n, 0.3);
+      // The way they go along their route, and the way they are stepping across it (to the footway on their side).
+      const a = this.o.routeAt(w.seg, w.s);
+      const b = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 0.5)));
+      const ul = Math.hypot(b.e - a.e, b.n - a.n) || 1;
+      const ue = (b.e - a.e) / ul;
+      const un = (b.n - a.n) / ul;
+      // The step across their road (the street's frame: its own direction, `across` to its left) to the footway on
+      // their side (`want`, as the street last worked it out): not into its hull; the step across waits.
+      const ww = w as Walk & { across?: number; want?: number };
+      if (here !== 2 && ww.across !== undefined && ww.want !== undefined) {
+        const to = w.dir * Math.sign(w.side || 1) * ww.want - ww.across;
+        const k = Math.sign(to) * w.dir;
+        if (Math.abs(to) > 0.02 && this.keepOut(p.e - un * k, p.n + ue * k, 0.3) === 2) still = true;
+      }
+      if (v > 0) {
+        const there = this.keepOut(p.e + ue, p.n + un, 0.3);
+        // Not into its way: they wait at its edge. One already in its way, walking into its hull, turns back; one
+        // under its hull's edge walks on, out of it.
+        if (there === 1 && here === 0) v = 0;
+        else if (there === 2 && here === 1) {
+          if ((w.dir === 1 ? w.s : len - w.s) > 1) {
+            // Back the way they came on the same footway (side turned with them: a walker keeps to their left of
+            // the way they go, and a turn of `dir` alone would send them across the street, into its way).
+            w.dir = w.dir === 1 ? -1 : 1;
+            w.side = -w.side;
+          } else {
+            // No way back (their path ends behind them): across the street to the side out of its way, and wait.
+            // (The street's frame: the route's own direction, and `across` to its left.)
+            const se = w.dir * ue;
+            const sn = w.dir * un;
+            const across = (p.e - a.e) * -sn + (p.n - a.n) * se;
+            const there2 = this.keepOut(p.e + sn * 2 * across, p.n - se * 2 * across, 0.3);
+            if (there2 < here) w.side = Math.abs(w.side) * (across > 0 ? -1 : 1) * w.dir;
+            // (garrison, second sitting) Caught there a while (a corner, the tank waiting for them): they squeeze by
+            // along its side, as people do, and it waits until they have.
+            const ww2 = w as Walk & { pinned?: number };
+            ww2.pinned = (ww2.pinned ?? 0) + dt;
+            pinned = true;
+            if (ww2.pinned < PINNED_S) v = 0;
+            else squeeze = true;
+          }
+        } else if (there === 2 && here === 0) v = 0;
+      }
+      if (!pinned) (w as Walk & { pinned?: number }).pinned = 0;
+      if (squeeze) still = false;
+    }
     if (v > 0) {
       // Not onto a file's own ground: turn back short of it (one already on it walks on, out of sight).
       if (this.closed.length && !w.inside) {
@@ -449,7 +510,7 @@ export class Townsfolk implements MoverDriver {
       }
     }
     w.v = v > 0 ? v : 0.01;
-    this.placeWalker(f, dt, far);
+    this.placeWalker(f, dt, far, still);
     if (this.closed.length) {
       const was = w.inside;
       const p = f.mover.pose;
@@ -460,10 +521,11 @@ export class Townsfolk implements MoverDriver {
   }
 
   /** Put a walker where their route and the pavement say, feet on what is drawn, easing up and down a step. */
-  private placeWalker(f: Folk, dt: number, far = false): void {
+  private placeWalker(f: Folk, dt: number, far = false, still = false): void {
     const w = f.walk!;
     w.wantEvery = far ? 2 : 0.5;
-    const at = this.o.walkAt(w, dt);
+    // (garrison) `still`: not a step across their road this time (the tank is there).
+    const at = this.o.walkAt(w, still ? 0 : dt);
     const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= (far ? FEET_FAR_M : FEET_EVERY_M);
     if (moved) {
       w.yTo = this.o.feet(at.e, at.n);
@@ -474,7 +536,7 @@ export class Townsfolk implements MoverDriver {
     const dy = yTo - (w.y ?? yTo);
     w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
     // Facing: the way they walk, unless they are minding the gull (think sets it).
-    const heading = f.phase === 'calm' || f.answer === 'flee' ? Math.atan2(at.de, at.dn) : f.facing;
+    const heading = (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
     if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;
     f.mover.place(at.e, at.n, w.y, heading);
   }

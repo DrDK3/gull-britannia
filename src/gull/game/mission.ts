@@ -16,6 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import type { Print } from './photographs';
 import { Rng } from './rng';
+import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
 import { JetsPlay } from './jetsPlay'; // handoff: (jets)
 import type { Jets } from './jets'; // handoff: (jets)
@@ -319,6 +320,8 @@ export abstract class Mission implements GullHost, GuardHost {
   ambient: AmbientGull[];
   /** Round "people": what the town's people do to the gull (townsfolkPlay.ts; their driver is townsfolk.ts). */
   readonly people = new TownsfolkPlay(this);
+  /** handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts). */
+  readonly garrison = new GarrisonPlay(this);
   /** handoff: (jets) What the Air Regiment's low passes do to the gull (jetsPlay.ts; their driver is jets.ts). */
   readonly jets = new JetsPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
@@ -793,7 +796,10 @@ export abstract class Mission implements GullHost, GuardHost {
       // handoff: (jets) a pass's warning, its roar, a strike and the wash.
       else if (ev.type === 'jet') this.jets.onEvent(ev);
       // (people) What the town's people do about the gull: only in play.
-      else if (this.running) this.people.onEvent(ev);
+      // handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts): only in play.
+      else if (ev.type === 'garrison') {
+        if (this.running) this.garrison.onEvent(ev);
+      } else if (this.running) this.people.onEvent(ev);
     }
     this.offTheTrain();
   }
@@ -1391,6 +1397,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     this.onSplat(at);
     if (!water) this.people.splat(at); // (people) a townsperson under it answers
+    if (!water) this.garrison.splat(at); // handoff: (garrison) on the garrison's tank, an incident with a form number
   }
 
   // ------------------------------------------------------------------ perception rules shared by all guards

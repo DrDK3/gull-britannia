@@ -61,7 +61,21 @@ export type MoverSolid = ScenerySolid & { mover: Mover };
  * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
  * have a radio line said (by its id).
  */
-export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | JetEvent;
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent | JetEvent;
+
+
+/**
+ * Round "garrison": what the garrison's tank did (tankPatrol.ts), for the mission to carry out: seen by the gull for
+ * the first time, the commander's whistle at a gull in its way, his shoo of a gull riding it, and his written report.
+ */
+export interface GarrisonEvent {
+  type: 'garrison';
+  what: 'seen' | 'shoo' | 'report' | 'whistle';
+  at: V3;
+  mover: string;
+  /** For a shoo: which way the gull is put off (m/s). */
+  push?: V3;
+}
 
 /**
  * Round "people": what a townsperson does to the gull, for the mission to carry out (townsfolk.ts). The driver

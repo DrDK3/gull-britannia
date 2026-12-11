@@ -205,6 +205,60 @@ export function tanker1967(length: number, beam: number): THREE.Group {
   return g;
 }
 
+/**
+ * Gull Britannia: (garrison) the boom off S-197's berth: a line of steel floats, alternately red and white so that it
+ * reads from the air, a wire hawser along their tops and a net hanging below, a marker buoy with a cage at each end.
+ */
+export function boom1967(length: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const n = Math.round(length / 2.4);
+  for (let i = 0; i < n; i++) {
+    const z = -length / 2 + 1.2 + (i * (length - 2.4)) / (n - 1);
+    kit.add(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 10).rotateX(Math.PI / 2), VMAT.paint, i % 2 ? 0xeeece4 : 0xb8281c, place(0, 0.18, z));
+  }
+  kit.rod(V(0, 0.78, -length / 2 + 0.6), V(0, 0.78, length / 2 - 0.6), 0.04, VMAT.paint, 0x2b2b2b, 5);
+  for (let z = -length / 2 + 1.2; z < length / 2 - 1; z += 2.4) kit.rod(V(0, 0.2, z), V(0, 0.78, z), 0.03, VMAT.paint, 0x2b2b2b, 4);
+  for (const s of [-1, 1]) {
+    const z = s * (length / 2 + 0.6);
+    kit.add(new THREE.CylinderGeometry(0.7, 0.8, 1.2, 12), VMAT.paint, 0xd8b44a, place(0, 0.3, z));
+    for (const a of [0, Math.PI / 2]) kit.box(0.06, 1.3, 1.1, VMAT.paint, 0x2b2b2b, 0, 1.5, z, a);
+  }
+  g.add(kit.build('boom'));
+  return g;
+}
+
+/**
+ * Gull Britannia: (garrison) the picket boat: an 11 m grey harbour launch of the garrison's, a wheelhouse aft of
+ * amidships with a searchlight on its roof, a canvas dodger forward, a lifebuoy, fenders out, the occupation's ensign.
+ * Lying to the boom, her crew below at their tea.
+ */
+export function picket1967(length: number, beam: number): THREE.Group {
+  const g = new THREE.Group();
+  const kit = new Kit();
+  const grey = 0x7d8488;
+  const h = hull(kit, {
+    length, beam, freeboard: 0.9, draft: 1.1, sheerBow: 0.5, sheerStern: 0.15, stemRake: 0.6, entry: 0.4, transom: 0.8, transomRake: -0.2, sternRise: 0.1,
+    flare: 0.08, bulwark: 0.25, colours: { bottom: 0x7a2420, boot: 0x2b2b2b, topsides: grey, deck: 0x6b6a64, bulwarkInside: grey },
+    bootTop: 0.15, stations: 18, sections: 10,
+  });
+  const L = length;
+  const wz = L * 0.08;
+  const wy = h.deck(wz);
+  cabin(kit, { z: wz, y: wy, length: L * 0.28, width: beam - 0.9, height: 1.7, rFront: 0.12, rBack: 0.12, colour: 0x9aa1a4, windows: [0.5, 0.85], front: [0.45, 0.9], roof: { overhang: 0.15, thickness: 0.08, colour: 0x5d6366 } });
+  // The searchlight on the wheelhouse roof, and a short mast with a lamp.
+  kit.add(new THREE.CylinderGeometry(0.2, 0.2, 0.25, 8), VMAT.paint, 0x3d4640, place(0, wy + 1.9, wz - L * 0.08));
+  kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12).rotateX(Math.PI / 2), VMAT.paint, 0x3d4640, place(0, wy + 2.2, wz - L * 0.1));
+  kit.rod(V(0, wy + 1.8, wz + L * 0.06), V(0, wy + 4.0, wz + L * 0.06), 0.04, VMAT.paint, 0xeeece4, 5);
+  // A dodger forward and a number on her bow.
+  kit.box(beam - 1.0, 0.5, 0.06, VMAT.paint, 0x5a5e4a, 0, h.deck(-L * 0.2) + 0.25, -L * 0.2);
+  lifebuoy(kit, beam / 2 - 0.25, wy + 0.9, wz + L * 0.1, 1);
+  for (const z of [-L * 0.15, L * 0.2]) for (const s of [-1, 1]) kit.add(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 8), VMAT.paint, 0x2b2b2b, place(s * (beam / 2 + 0.1), h.sheer(z) - 0.4, z));
+  ensign(g, kit, 0, h.sheer(L / 2 - 0.3), L / 2 - 0.4);
+  g.add(kit.build('picket'));
+  return g;
+}
+
 function modelOf(kind: LyingKind, length: number, beam: number, seed: number, name: string): THREE.Group {
   switch (kind) {
     case 'duke': {
@@ -221,6 +275,10 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
       return tanker1967(length, beam);
     case 'river-boat':
       return rds1967(length, beam, seed, false, name);
+    case 'boom':
+      return boom1967(length);
+    case 'picket':
+      return picket1967(length, beam);
   }
 }
 

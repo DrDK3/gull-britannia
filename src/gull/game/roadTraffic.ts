@@ -58,6 +58,14 @@ const ACCEL = 2;
 export const HORN_AFTER_S = 1.2;
 const HORN_EVERY_S = 5;
 const HORN_TIMES = 3;
+/** handoff: (garrison) How far ahead of its front a driver looks for the garrison's tank's way (m). */
+const TANK_LOOK_M = 14;
+/** handoff: (garrison) A claim on a junction held this long while stopped short of it is given up (s). */
+const CLAIM_HOLD_S = 3;
+/** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
+const TANK_TURN_S = 8;
+/** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
+const TANK_BACK_MPS = 1.2;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
 
@@ -94,6 +102,11 @@ interface Drive {
   /** The junction it has claimed (its node), and how far past it it has gone (m) since it went over. */
   claim?: string;
   past: number;
+  /** handoff: (garrison) Held by the garrison's tank now, and for how long (s). */
+  forTank?: boolean;
+  tankWait?: number;
+  /** handoff: (garrison) backing away from the tank, to turn round clear of it. */
+  backing?: boolean;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -129,6 +142,13 @@ export class RoadTraffic implements MoverDriver {
   private claims = new Map<string, string>();
   private rng: Rng;
   private readonly seed: number;
+  /**
+   * handoff: (garrison) The garrison's tank (tankPatrol.ts TankPatrol.keepOut): 2 where its body is now, 1 where it is
+   * about to be, 0 elsewhere, `r` m round (e, n). The traffic gives way to it.
+   */
+  keepOut?: (e: number, n: number, r: number) => number;
+  /** handoff: (garrison) Which way the tank is facing, while it is out. */
+  tankHeading?: () => number | undefined;
   /**
    * handoff: (trains) Places a driver stops short of while they are shut: a level crossing's gates (src/gull/game/
    * trains.ts). A vehicle already within `r` of one when it shuts drives on off it.
@@ -385,6 +405,27 @@ export class RoadTraffic implements MoverDriver {
         by = o;
       }
     }
+    // handoff: (garrison) The garrison's tank: never into its body; and out of its way ahead, unless already in it
+    // (then on, out of it). It goes by where its lane meets the tank's way (TankPatrol.keepOut).
+    const ko = this.keepOut;
+    d.forTank = false;
+    if (ko) {
+      const r = d.halfWid - 0.1;
+      const front = this.lane(d, d.halfLen);
+      const back = this.lane(d, -d.halfLen);
+      const inside = ko(p.e, p.n, r) > 0 || ko(front.e, front.n, r) > 0 || ko(back.e, back.n, r) > 0;
+      for (let x = 0; x <= TANK_LOOK_M && x - 1 < gap; x += 1) {
+        const q = this.lane(d, d.halfLen + x);
+        const k = ko(q.e, q.n, r);
+        if (k === 2 || (k === 1 && !inside)) {
+          gap = x - 1;
+          why = 'car';
+          by = undefined;
+          d.forTank = true;
+          break;
+        }
+      }
+    }
     return { gap, why, by };
   }
 
@@ -413,6 +454,15 @@ export class RoadTraffic implements MoverDriver {
       const r = this.room(m, ctx);
       let { gap, why } = r;
       let by = r.by?.id;
+      // handoff: (garrison) A claim on a junction not yet reached, held while stopped for something else a while: given
+      // up (and made again when it moves), or a ring of them, each waiting on the next, waits for ever.
+      const dd = d as Drive & { claimWait?: number };
+      dd.claimWait = d.claim !== undefined && d.past < 0 && d.v < 0.1 ? (dd.claimWait ?? 0) + dt : 0;
+      if (dd.claimWait > CLAIM_HOLD_S && d.claim !== undefined) {
+        if (this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+        d.claim = undefined;
+        dd.claimWait = 0;
+      }
       // A junction ahead: claim it, or wait short of it while another has it.
       const j = this.junction(m, d, gap);
       if (j && j.gap < gap) {
@@ -437,6 +487,36 @@ export class RoadTraffic implements MoverDriver {
       } else if (d.held !== 'gull') {
         d.waited = 0;
         d.horns = 0;
+      }
+      // handoff: (garrison) Stopped for the tank a while (nose to it, or behind it in its turn): the driver turns round
+      // (as at a dead end), sooner if it is coming at them.
+      const th = this.tankHeading?.();
+      const facing = th !== undefined && Math.cos(th - m.pose.heading) < 0;
+      d.tankWait = d.forTank && gap <= 0.5 && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
+      if (d.backing || d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
+        d.tankWait = 0;
+        d.dir = d.dir === 1 ? -1 : 1;
+        // Turned round, it is in the other lane: not if that puts it under the tank. Then it backs away up its own
+        // lane, slowly, until it can turn there (the tank waits for it).
+        const r = d.halfWid - 0.1;
+        const under = [-d.halfLen + d.halfWid, 0, d.halfLen - d.halfWid].some((x) => {
+          const q = this.lane(d, x);
+          return this.keepOut!(q.e, q.n, r) === 2;
+        });
+        if (under) {
+          d.dir = d.dir === 1 ? -1 : 1;
+          const room = (d.dir > 0 ? d.s : this.segs[d.seg]!.len - d.s) - d.halfLen;
+          d.backing = room > 0.1;
+          if (d.backing) {
+            d.v = 0;
+            d.s -= d.dir * Math.min(room, TANK_BACK_MPS * dt);
+          }
+        } else {
+          d.backing = false;
+          d.next = this.choose(d);
+          if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+          d.claim = undefined;
+        }
       }
       this.advance(d, d.v * dt);
       const p = this.poseOf(d);
@@ -463,7 +543,14 @@ export class RoadTraffic implements MoverDriver {
     const left = (d.dir > 0 ? seg.len - d.s : d.s) - d.halfLen;
     if (left > (d.v * d.v) / (2 * BRAKE) + CLAIM_AHEAD_M) return undefined;
     const holder = this.claims.get(node);
-    if (holder !== undefined && holder !== m.id) return { gap: left - CROSS_GAP_M - 2, by: holder };
+    if (holder !== undefined && holder !== m.id) {
+      // handoff: (garrison) Unless the one that has it has stopped for this one (it claimed it, and then this one came
+      // across its way): then this one goes, its own way being clear of it (room), or the two would wait for ever, and
+      // the tank behind them.
+      const h = this.movers.find((o) => o.id === holder);
+      const hd = h && this.d(h);
+      if (!(hd && hd.by === m.id && hd.v < 0.1)) return { gap: left - CROSS_GAP_M - 2, by: holder };
+    }
     // Held short of it by something else: no claim yet (the junction stays free for those who can use it).
     if (room < left + d.halfLen * 2) return undefined;
     this.claims.set(node, m.id);

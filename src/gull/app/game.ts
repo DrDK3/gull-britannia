@@ -50,6 +50,7 @@ import { fixedPart, MooringMovers, streamFromTide } from '../game/moorings'; // 
 import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
 import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
+import { TankPatrol } from '../game/tankPatrol'; // (garrison)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
@@ -901,6 +902,27 @@ export class GullGame {
       Object.assign(drawn, posedAs(f));
       return drawn;
     });
+    // (garrison) The garrison's tank on its rounds, now and then (src/gull/game/tankPatrol.ts): the traffic and the
+    // people give way to it, and it waits for them. Drawn by the street in the same batch as the traffic.
+    const tank = new TankPatrol({ plan: street.trafficPlan(), shape: moverShapes.vehicles.tank, roadAt: (e, n) => street.roadAt(e, n), others: [road.movers, folk.movers] });
+    world.movers.add(tank);
+    const keepOut = (e: number, n: number, r: number) => tank.keepOut(e, n, r);
+    road.keepOut = keepOut;
+    road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
+    folk.keepOut = keepOut;
+    const tp = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
+    const tankDrawn = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, phase: 0 };
+    street.garrisonFrom(() => {
+      if (!tank.tank.active) return undefined;
+      const d = tank.tank.drawn(this.drawAlpha, tp);
+      tankDrawn.e = d.e;
+      tankDrawn.n = d.n;
+      tankDrawn.h = d.h;
+      tankDrawn.heading = d.heading;
+      tankDrawn.pitch = d.pitch;
+      tankDrawn.phase = tank.phase;
+      return tankDrawn;
+    });
   }
 
   /**
@@ -929,6 +951,8 @@ export class GullGame {
     world.movers.driver<Trains>('trains')?.reset(seed);
     // (people) Everyone back where they were planned, off the file's own ground, and the file's occasion turned out.
     world.movers.driver<Townsfolk>('people')?.reset(missionGround(id, m), m.occasion() ? m.id : undefined, world.waterLevel);
+    // (garrison) The tank: off its timetable's first round, and not out at all in a file whose own ground it would cross.
+    world.movers.driver<TankPatrol>('garrison')?.reset(missionGround(id, m));
   }
 
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */

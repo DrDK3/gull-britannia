@@ -5,6 +5,8 @@
  * returns names and numbers; app/audio.ts makes them into sound. It never changes the game and never draws from Rng.
  */
 import { KNOT } from './flight/wind';
+import type { MoverDriver } from './movers';
+import type { TankPatrol } from './tankPatrol';
 import { inRoom, type Room, type V3 } from './world';
 
 /** A bed to play: its name, level (0 to 1), a tone (0 to 1: speed, wind…), and where it is, if it has a place. */
@@ -144,6 +146,10 @@ export function bedsFor(s: SceneState): Bed[] {
       case 'searchlight':
         if (src.data['on'] === true) out.push({ name: 'src_motor', key: `motor:${src.id}`, gain: 0.9 * outside * end, at });
         break;
+      case 'tank':
+        // (garrison) Tank 217 on its rounds: the diesel and the tracks, up with its speed.
+        out.push({ name: 'src_tank', key: `tank:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 5), at });
+        break;
       case 'boom': {
         out.push({ name: 'src_buoy', key: `buoy:${src.id}`, gain: 0.8 * outside * end, at });
         if (src.speed > 0.001) out.push({ name: 'src_boom', key: `boom:${src.id}`, gain: outside, at });
@@ -178,8 +184,8 @@ export interface SoundSubject {
     surfaceAt(e: number, n: number): { h: number; water: boolean };
     platformUnder?(p: V3, r: number): { id: string } | undefined;
     readonly windSpec?: { speed: number } | undefined;
-    /** handoff: (trains) What moves of itself (World.movers): the trains are heard where they are. */
-    readonly movers?: { readonly all: readonly { kind: string; solid: boolean; pose: { e: number; n: number; h: number }; vel: V3; id: string }[] };
+    /** What moves of itself (World.movers): handoff: (trains) the trains are heard where they are; (garrison) the tank. */
+    readonly movers?: { readonly all: readonly { kind: string; solid: boolean; pose: { e: number; n: number; h: number }; vel: V3; id: string }[]; driver<T extends MoverDriver>(name: string): T | undefined };
   };
   guards: readonly { pos: V3; moving: boolean; civilian: boolean }[];
   props: readonly { id: string; kind: string; pos: V3; visible?: boolean; data?: Record<string, unknown> }[];
@@ -316,6 +322,12 @@ export class SoundWatch {
       sources.push({ kind: p.kind, id: p.id, pos: p.pos, speed: p.kind === 'boom' ? boomMoving : sp, visible, data });
     }
 
+    // (garrison) The garrison's tank, while it is out on its rounds.
+    const tank = w.movers?.driver<TankPatrol>('garrison');
+    if (tank?.tank.active) {
+      const q = tank.tank.pose;
+      sources.push({ kind: 'tank', id: 'garrison', pos: { e: q.e, n: q.n, h: q.h + 1.5 }, speed: tank.v, visible: true, data: {} });
+    }
     // handoff: (trains) The branch's units and engines near the gull, as beds where they are (their horns, whistles and
     // joints are the trains' own cues, through the mission).
     for (const mv of w.movers?.all ?? []) {
@@ -421,4 +433,4 @@ export const WATCH_CUES = [
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank'];

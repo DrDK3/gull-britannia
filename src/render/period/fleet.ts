@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { paintMaterial } from './geom';
-import { VEHICLE, vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, tankGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
 /**
  * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
@@ -23,8 +23,8 @@ const small = (id: VehicleId) => VEHICLE[id].kind === 'small' && id !== 'combo' 
  */
 export class Fleet {
   readonly mesh: THREE.BatchedMesh;
-  private readonly geo = new Map<VehicleId, { near: number; far: number; range2: number }>();
-  private readonly items: { id: VehicleId; e: number; y: number; n: number; shown: boolean; lod: 0 | 1 }[] = [];
+  private readonly geo = new Map<VehicleId, { near: number; far: number; range2: number; phases?: number[] }>();
+  private readonly items: { id: VehicleId; e: number; y: number; n: number; shown: boolean; lod: 0 | 1; phase: number }[] = [];
   private readonly c = new THREE.Color();
 
   constructor(
@@ -40,6 +40,8 @@ export class Fleet {
     for (const id of unique) {
       verts += vehicleGeometry(id, true).getAttribute('position').count;
       verts += vehicleGeometry(id, false).getAttribute('position').count;
+      // Gull Britannia: (garrison) the tank's tracks at two more phases.
+      if (id === 'tank') verts += tankGeometry(1).getAttribute('position').count + tankGeometry(2).getAttribute('position').count;
     }
     this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
     this.mesh.sortObjects = false;
@@ -47,7 +49,8 @@ export class Fleet {
       const far = this.mesh.addGeometry(vehicleGeometry(id, true));
       const near = this.mesh.addGeometry(vehicleGeometry(id, false));
       const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
-      this.geo.set(id, { near, far, range2: range * range });
+      const phases = id === 'tank' ? [near, this.mesh.addGeometry(tankGeometry(1)), this.mesh.addGeometry(tankGeometry(2))] : undefined;
+      this.geo.set(id, { near, far, range2: range * range, phases });
     }
   }
 
@@ -58,7 +61,7 @@ export class Fleet {
     const i = this.mesh.addInstance(g.far);
     this.mesh.setColorAt(i, this.c.setHex(paint));
     this.mesh.setVisibleAt(i, false);
-    this.items[i] = { id, e: 0, y: 0, n: 0, shown: false, lod: 1 };
+    this.items[i] = { id, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0 };
     return i;
   }
 
@@ -80,6 +83,15 @@ export class Fleet {
     it.shown = true;
   }
 
+  /** Gull Britannia: (garrison) a tank's tracks at phase 0, 1 or 2 (near only): they seem to run as it goes. */
+  setPhase(i: number, phase: number): void {
+    const it = this.items[i]!;
+    const g = this.geo.get(it.id)!;
+    if (!g.phases || it.phase === phase) return;
+    it.phase = phase;
+    if (it.lod === 0) this.mesh.setGeometryIdAt(i, g.phases[phase]!);
+  }
+
   hide(i: number): void {
     this.items[i]!.shown = false;
     this.mesh.setVisibleAt(i, false);
@@ -97,7 +109,7 @@ export class Fleet {
       const g = this.geo.get(it.id)!;
       const lod: 0 | 1 = d2 < g.range2 ? 0 : 1;
       if (lod !== it.lod) {
-        this.mesh.setGeometryIdAt(i, lod === 0 ? g.near : g.far);
+        this.mesh.setGeometryIdAt(i, lod === 0 ? (g.phases?.[it.phase] ?? g.near) : g.far);
         it.lod = lod;
       }
     }

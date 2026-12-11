@@ -22,6 +22,10 @@ const VIEWS = {
   // goods yard (wagons, turntable, coal bays) from 60 m. Not in the e2e caps.
   g1_college_grounds: { free: true, cam: [[-380, 900, 45], [-700, 1030, 5]] },
   g2_kingswear_yard: { free: true, cam: [[120, 150, 62], [240, 270, 2]] },
+  // Agent garrison: the guards' post on the North Embankment, by Dartmouth station. Not in the e2e caps.
+  x1_garrison_post: { free: true, cam: [[-258, 424, 14], [-275, 404, 2]] },
+  // Agent garrison, second sitting: the boom and the picket boat off S-197's berth, the yard's tower beyond. Not in the caps.
+  x2_garrison_sandquay: { free: true, cam: [[-150, 1238, 34], [-212, 1176, 0]] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   // Agent parade2: down File 2's column from over the road's north end, the stand, band, companies and crowd in view.

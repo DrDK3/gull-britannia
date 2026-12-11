@@ -44,6 +44,7 @@ import { Lying1967 } from './afloat/lying1967';
 import { Woodland } from './trees';
 import { greenGround } from './green/ground'; // Gull Britannia: what grows on the ground
 import { buildDressing, type Dressing } from './dressing/build'; // Gull Britannia: the set-dressing of 1967
+import type { Piece } from './dressing/plan'; // Gull Britannia: (garrison) the dressing's pieces, for the bake's posts
 import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on the Guildhall, the inns, cottages
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
@@ -217,6 +218,11 @@ export class DartScene {
   }
   /** Gull Britannia: (solids) The moored ships and the channel marks, for their solids (heightCapture.ts gatherScenery). */
   private readonly ships: { obj: THREE.Object3D; e: number; n: number; heading: number }[] = [];
+  /** Gull Britannia: (garrison) the set-dressing's pieces as placed, for the collision bake's posts (gatherPosts). */
+  get dressingPieces(): readonly Piece[] {
+    return this.dressing?.pieces ?? [];
+  }
+
   /** handoff: (footing) The street's plan, read by the collision bake for its posts (src/gull/view/heightCapture.ts gatherPosts). */
   get streetLife(): StreetLife | undefined {
     return this.street;
