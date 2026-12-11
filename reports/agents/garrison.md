@@ -118,6 +118,20 @@ water). Balanced s05 sits 3 calls under its cap, as it did 6 under before; whoev
 
 No difference that stands out of the machine's noise; the branch was faster in the interleaved pair.
 
-### Trial bake
+### Trial bake (not committed; `public/geo` restored)
 
-(pending)
+Build, `bake:collision`, `bake:diff`, build, `npm test` (128 files, 1,183 tests passed on the baked grids, the jets'
+clearance test among them). 173 posts. `bake:diff` against HEAD: 374 cells in all, every one at the three places,
+every one up, none down:
+
+| grid | cells | squares of 20 m (south-west corner): cells, highest rise |
+| --- | --- | --- |
+| town (0.5 m) | 109 | (-280, 420) 64, 6.49 m; (-280, 400) 40, 1.99 m; (-300, 400) 5, 4.62 m |
+| north (0.5 m) | 121 | (-360, 1180) 62, 6.48 m; (-340, 1160) 25, 2.40 m; (-360, 1160) 24, 6.19 m; (-340, 1180) 10, 1.96 m |
+| kingswear (0.5 m) | 105 | (40, 40) 105, 7.44 m |
+| harbour (2 m) | 39 | the same squares |
+| college, castle | 0 | |
+
+The 6.5 m rises are the watchtowers' huts and roofs; the 2 m rises are the first sitting's sandbags, sentry box and knife
+rests, which main has never baked. The boom and the picket boat go in `collision.json` as scenery, not in the grids.
+**The lead must bake after merging.**
