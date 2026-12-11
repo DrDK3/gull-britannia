@@ -174,6 +174,8 @@ export class JetsPlay {
 
   /** A gull on its feet or afloat by the track: its feathers ruffled, and a word about it. Nothing worse. */
   private ruffle(): void {
+    // Already tumbling (struck by the aircraft ahead), or settling onto a perch: nothing more.
+    if (this.m.gull.mode === Mode.Tumble || this.m.gull.mode === Mode.Snap) return;
     this.stats.ruffled++;
     this.m.sfx('squawk', this.m.gull.pos, -8, 1.2);
   }

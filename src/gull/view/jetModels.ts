@@ -233,7 +233,7 @@ function su7(b: Builder, num: string): void {
   b.lathe([[z0 + 3.2, 0.0, 0.62], [z0 + 3.8, 0.36, 0.7], [z0 + 5.0, 0.4, 0.7], [z0 + 5.5, 0.26, 0.75]], 8, GLASS, 0.9);
   b.lathe([[z0 + 5.5, 0.26, 0.75], [z0 + 12.5, 0.2, 0.7], [z0 + 14, 0.0, 0.6]], 6, METAL);
   // 60° on the leading edge.
-  const wing: [number, number][] = [[0.8, -0.4], [4.45, 4.9], [4.45, 5.7], [0.8, 3.4]];
+  const wing: [number, number][] = [[0.8, -0.4], [4.65, 5.1], [4.65, 5.9], [0.8, 3.4]];
   b.panel(wing, -0.2, 0.14, METAL, true, -0.04);
   // Two fences a wing.
   for (const x of [2.0, 3.2]) {

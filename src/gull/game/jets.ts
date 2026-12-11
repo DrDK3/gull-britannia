@@ -46,9 +46,9 @@ export const JET_TYPES: Readonly<Record<JetTypeId, JetType>> = {
   // A delta with a tail: the slim front-line fighter, a shock cone in a round nose intake.
   mig21: { id: 'mig21', name: 'delta fighter', length: 14.1, span: 7.15, height: 4.1 },
   // The big swept fighter-bomber: 60° wings, a cone in the nose, a long fuselage.
-  su7: { id: 'su7', name: 'swept fighter-bomber', length: 16.8, span: 8.9, height: 4.8 },
+  su7: { id: 'su7', name: 'swept fighter-bomber', length: 16.8, span: 9.31, height: 5.0 },
   // The older swept fighter, by 1967 the second line's: an open round intake, fences on the wings, a tall fin.
-  mig17: { id: 'mig17', name: 'old swept fighter', length: 11.3, span: 9.6, height: 3.8 },
+  mig17: { id: 'mig17', name: 'old swept fighter', length: 11.26, span: 9.63, height: 3.8 },
 };
 
 /** How fast a pass is flown (m/s): about 400 km/h, 215 knots. A flypast's speed, with the flaps half down. */
@@ -427,7 +427,6 @@ export class Jets implements MoverDriver {
     const g = ctx.gull;
     let left = 0;
     for (const a of this.flight.aircraft) {
-      const m = a.mover;
       if (a.gone) continue;
       left++;
       if (g) this.meet(a, g.pos, ctx);
