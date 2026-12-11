@@ -108,5 +108,69 @@ describe('the town’s people, driven, on the real town', () => {
       expect(down).toEqual([]);
     });
   }
+
+  // (ends, look3's leftover) On the country footpaths a walker kept to the map's line, and the strip is drawn as straight
+  // pieces between the road network's samples (6 m apart in the country, 3 m in the towns): round a bend the line ran
+  // off the strip, and its walker stood beside it on the grass. At the hairpin above Dartmouth Castle's lane (−348,
+  // −351) and on the path over the hill at (273, −731), every footpath within 60 m is walked from end to end, both
+  // ways and on both sides of its line, as the game walks it: every step on the strip as drawn, and on its top.
+  for (const [E, N] of [[-348, -351], [273, -731]] as const) {
+    it(`walkers on the footpaths at (${E}, ${N}) keep to the strip as it is drawn`, () => {
+      const t = realTownData();
+      const beyond = drawnFootInput(t);
+      const ground = feetInput(t).feetAt;
+      const s = street('high');
+      let overStrip = 0;
+      let sunk = 0;
+      const segs = (s as unknown as { segs: { c: string; pts: [number, number][]; len: number }[] }).segs;
+      const near = segs.flatMap((g, i) => ((g.c === 'f' || g.c === 'w') && g.pts.some(([e, n]) => Math.hypot(e - E, n - N) < 60) ? [i] : []));
+      let looks = 0;
+      let worstOff = 0;
+      let worstUp = -Infinity;
+      let worstDown = Infinity;
+      let where = '';
+      let where2 = '';
+      let where3 = '';
+      for (const seg of near) {
+        for (const dir of [1, -1] as const) {
+          for (const side of [0.3, -0.3]) {
+            const len = s.routeLength(seg);
+            const wk = { seg, dir, s: dir > 0 ? 0 : len, v: 1.3, side };
+            for (let x = 0; x <= len; x += 0.1) {
+              wk.s = dir > 0 ? x : len - x;
+              const at = s.walkPlace(wk, 0.1 / 1.3);
+              const lane = t.net.pathLane(at.e, at.n, 3);
+              if (!lane) continue;
+              looks++;
+              const off = Math.hypot(lane.e - at.e, lane.n - at.n);
+              // On top of what is drawn there: the strip, or what lies over it (another path's strip, a road's crossing,
+              // the bank's ground where the strip dips under it); in the half-metre grids the bake's own top.
+              const drawn = w.cellSizeAt(at.e, at.n) <= 0.5 ? w.footAt(at.e, at.n)! : beyond(at.e, at.n);
+              const feet = s.feetOfWalker(at.e, at.n);
+              const dh = feet - drawn;
+              // Nor in the ground as drawn (the rule above: more than a storey under it is a tree's or a roof's bake).
+              const down = ground(at.e, at.n) - feet;
+              if (down > 0.1 && down < 1.2) sunk++;
+              if (Math.abs(drawn - lane.h) > 0.05) overStrip++;
+              if (off > worstOff) [worstOff, where] = [off, `off the strip by ${off.toFixed(2)} m at (${at.e.toFixed(1)}, ${at.n.toFixed(1)})`];
+              if (dh > worstUp) where2 = `${dh.toFixed(2)} at (${at.e.toFixed(1)}, ${at.n.toFixed(1)}) strip ${lane.h.toFixed(2)} drawn ${drawn.toFixed(2)}`;
+              worstUp = Math.max(worstUp, dh);
+              if (dh < worstDown && w.cellSizeAt(at.e, at.n) > 0.5) where3 = `${dh.toFixed(2)} at (${at.e.toFixed(1)}, ${at.n.toFixed(1)}) strip ${lane.h.toFixed(2)} drawn ${drawn.toFixed(2)}`;
+              // Under the bake's top in the half-metre grids is the town's rule (a bollard, a wall's foot, a tree): the
+              // ground as drawn holds them there (`sunk` above). Beyond them, on the strip and the roads as drawn.
+              if (w.cellSizeAt(at.e, at.n) > 0.5) worstDown = Math.min(worstDown, dh);
+            }
+          }
+        }
+      }
+      console.log(`(${E}, ${N}): ${near.length} footpaths, ${looks} steps; furthest off the strip ${worstOff.toFixed(2)} m (${where}); feet ${worstDown.toFixed(2)} to +${worstUp.toFixed(2)} m on what is drawn (${where3}; ${where2}); ${overStrip} steps where something else is drawn over the strip; ${sunk} in the ground`);
+      expect(sunk).toBe(0);
+      expect(near.length).toBeGreaterThanOrEqual(2);
+      expect(looks).toBeGreaterThan(1000);
+      expect(worstOff, where).toBeLessThan(0.02);
+      expect(worstUp).toBeLessThan(0.15);
+      expect(worstDown).toBeGreaterThan(-0.1);
+    });
+  }
 });
 

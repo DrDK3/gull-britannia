@@ -43,6 +43,8 @@ const SIDESTEP_MPS = 1;
 const CLIMB_MPS = 1.5;
 /** Gull Britannia: (the lead) feet this far above what is drawn under them are in the air (m). */
 export const FEET_UP_M = 0.25;
+/** Gull Britannia: (ends) how far a footpath's walker is looked for on the drawn strip (m): its line's spikes reach 4. */
+const PATH_SNAP_M = 6;
 /**
  * Gull Britannia: (look3, review 4 U-14) feet this far below the ground as drawn are in it (m), up to SUNK_MAX_M: a
  * pavement the road network has and the picture has not can lie under the bank beside a lane (the standers by Royal
@@ -208,6 +210,11 @@ export interface StreetLifeOptions {
   feetAt?: (e: number, n: number) => number;
   /** How far out from a road's line someone on foot goes, on the side towards (le, ln) (src/render/roads.ts footway). */
   footwayAt?: (e: number, n: number, le: number, ln: number) => number | undefined;
+  /**
+   * Gull Britannia: (ends) the nearest place inside a footpath's drawn strip (src/render/roads.ts pathLane): someone
+   * walking a footpath keeps to the strip as it is drawn, which cuts the corners of the map's line.
+   */
+  pathLaneAt?: (e: number, n: number, reach?: number) => { e: number; n: number; h: number } | undefined;
   /** The quay walls' faces (land on the left going along each): nobody stands outside one, or in its coping. */
   quays?: readonly { line: readonly (readonly [number, number])[] }[];
   /** A fixed jetty's deck (m ODN) at (e, n): who stands on one is not at a quay's edge. */
@@ -1249,7 +1256,13 @@ export class StreetLife {
     const fe = p.de * w.dir * w.v - p.dn * drift;
     const fn = p.dn * w.dir * w.v + p.de * drift;
     const fl = Math.hypot(fe, fn) || 1;
-    return { e: p.e - p.dn * across, n: p.n + p.de * across, de: fe / fl, dn: fn / fl };
+    const e = p.e - p.dn * across;
+    const n = p.n + p.de * across;
+    // (ends, look3's leftover) on a footpath, inside the strip as drawn: round a bend the map's line runs off it.
+    // A spike in the map's line (a vertex the samples step over) can run 4 m off it: look that far.
+    const lane = seg.c === 'f' || seg.c === 'w' ? this.o.pathLaneAt?.(e, n, PATH_SNAP_M) : undefined;
+    if (lane) return { e: lane.e, n: lane.n, de: fe / fl, dn: fn / fl };
+    return { e, n, de: fe / fl, dn: fn / fl };
   }
 
   /**
@@ -1334,7 +1347,9 @@ export class StreetLife {
    * Not on a deck.
    */
   private walkerFeet(e: number, n: number): number {
-    const y = this.feet(e, n);
+    const lane = this.o.pathLaneAt?.(e, n, 0.01);
+    // On a footpath, the top of its strip or of a road drawn over it (the network's profile reads the nearest sample).
+    const y = lane && Math.hypot(lane.e - e, lane.n - n) < 0.01 ? lane.h : this.feet(e, n);
     const under = this.drawnFoot?.(e, n);
     // (look3, review 4 U-14) half a hand, as the people standing are held: at a hand, walkers hung 0.15 to 0.25 m up.
     if (under === undefined || this.onDeck(e, n)) return y;
