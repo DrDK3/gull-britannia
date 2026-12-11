@@ -22,6 +22,7 @@
  * with the kind's shape) and sets each one's pose in `step` (`m.place(e, n, h, heading)`, or `m.active = false`), then
  * `world.movers.add(driver)`. The view draws each from `m.drawn(alpha)`. See reports/agents/movers.md.
  */
+import type { JetEvent } from './jets';
 import type { Shape } from './scenery';
 import type { Platform, ScenerySolid, V3 } from './world';
 
@@ -55,11 +56,12 @@ export interface MoverSpec {
 export type MoverSolid = ScenerySolid & { mover: Mover };
 
 /** Something said by a driver in a step, for the mission to pass on (a horn: Mission's 'car_horn' sound). */
+// handoff: (jets) the Air Regiment's low passes say what they did to the gull (jets.ts JetEvent).
 /**
  * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
  * have a radio line said (by its id).
  */
-export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent;
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | JetEvent;
 
 /**
  * Round "people": what a townsperson does to the gull, for the mission to carry out (townsfolk.ts). The driver

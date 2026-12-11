@@ -27,6 +27,15 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_swat', when: 'Swatted off a townsperson’s head, the first time in a file.', lines: [say('mother', 'That was a head, Scrumpy. Not a perch. Not in any file.')] },
   { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
+  // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
+  { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
+  { id: 'jets.wash', when: 'Thrown about by an aircraft’s wash, the first time in a file.', lines: [say('mother', 'That was the wash. The next one may be the aeroplane. Lower, or on a roof.')] },
+  {
+    id: 'jets.strike',
+    when: 'Struck by an aircraft, the first time in a file.',
+    lines: [say('mother', 'You have struck an aeroplane. The aeroplane came off worse. You will be named in the report.', 'urgent'), say('mother', 'One gull, one aircraft, one form. The garrison has it in writing now. Keep your head down for a while.')],
+  },
+  { id: 'jets.strike_again', when: 'Struck by an aircraft again in the same file.', lines: [say('mother', 'Again. The Air Regiment is running short of the form. Keep off the river when they come.', 'urgent')] },
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */
@@ -42,4 +51,11 @@ export const COMMON_REMARKS = {
   tea: { when: 'Tea spilled.', text: 'Tea, Soviet issue, was lost in the course of operations (mugs: %n%). No regret is recorded.' },
   landings: { when: 'Three tumbles or more.', text: 'Landings were described by an observer as ‘enthusiastic’. Further practice is recommended.' },
   headwear: { when: 'Struck by a thrown cap.', text: 'The operative was struck by enemy headwear (occasions: %n%). A claim for injury will not be entertained.' },
+  // handoff: (jets) the low passes (jetsPlay.ts remarks): one of these at most.
+  jets_strike: { when: 'Struck by an aircraft.', text: 'The operative was struck by an aircraft of the Air Regiment (occasions: %n%). The aircraft came off worse, and has said so on Form AV-17.' },
+  jets_wash: { when: 'Thrown about by aircraft, never struck.', text: 'The operative was blown about by low-flying aircraft (occasions: %n%). The aircraft did not notice. The Committee did.' },
+  jets_clear: { when: 'Aircraft passed, and the gull kept clear.', text: 'Low-flying aircraft passed (%n%). The operative kept low, as a gull does, and is in nobody’s report.' },
+  jets_parade: { when: 'File 2: no aircraft.', text: 'No aircraft flew. The Air Regiment was not invited to the parade, and has put that in writing.' },
+  jets_mist: { when: 'File 5: no aircraft.', text: 'No aircraft flew. Nothing flies low in a river mist, which the Section counts among the mist’s virtues.' },
+  jets_gale: { when: 'File 6: no aircraft.', text: 'No aircraft flew. The Air Regiment does not fly low in a gale. Section G does. This has been noted.' },
 } satisfies Record<string, CommitteeRemark>;
