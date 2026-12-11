@@ -200,7 +200,38 @@ Mrs Wimbush's moon side to the castle (429 s), **156 s at the castle** waiting f
 
 ### The end sheets
 
-(Filled from piece `e` below.)
+Every file ends on three sheets (four in File 6): the garrison's own paper (the INTERCEPTED carbon, with a photograph
+taken in the file's last frame), Mother's DEBRIEF, and the PERFORMANCE REVIEW with the Committee's remarks; File 6 adds
+AFTERWARDS. Pictures `e_m1_lost1_intercept` to `e_m6_won4_review` and `e_title_after`, each file won (and File 1 also
+lost) through the campaign suite's hooks, so the times read 0:00 and File 2's review reads B with "0 hits on the
+parade": those are the hooks', not a player's.
+
+- **The intercepted carbons are the best writing in the game and the best idea in it.** Borovsky's incident report
+  for a lost File 1 ("Gulls present (several). Gulls not given anything. RECOMMENDATION: None. A good day." with
+  Voronova's minute "'Several' is not a number. See me.", `e_m1_lost1_intercept`); the same report for a won one ("Table
+  present. Dispatch absent. … Perhaps fewer gulls."); Voronova's memorandum on THE GULL QUESTION (`e_m2_won1_intercept`);
+  OTLIV's return ("Crabs: 1 (escaped)."); S-197's deck log ("21.20 No bird. 21.24 No bird (second occasion)."); and File
+  6's three lines: "1. There is one gull. 2. I have counted. 3. Leave him alone." These are where the characters become
+  people, and they are seen only by a player who finishes.
+- **Each debrief hands on to the next file**: File 1's manifest names S-197 and sends for the Wing; File 2's Order names
+  OTLIV and Annex A; File 3 reveals the list is Section G's own register and that S-197's set would take the third
+  bearing; File 4 leaves Borovsky's leave in the in-tray; File 5 says "We were minuted" and that the Committee meets on
+  Friday; File 6 closes every thread. The story holds together across six files, which few games of this size manage.
+- **But the debriefs do not fit the sheet.** At 540 lines the long debriefs run under the button bar behind a fade, and
+  the sentence that carries the next file is the one cut: in File 3, "S-197, which carries the set that would take the
+  third, berths at Sandquay …" (`e_m3_won2_debrief`); in File 5, "The Committee meets on Friday to dissolve Section G.
+  S-197 sails on Friday evening …" (`e_m5_won2_debrief`); the INTERCEPTED sheets lose their signature
+  (`e_m2_won1_intercept`); the Compromised review's REMARKS OF THE COMMITTEE start under the bar
+  (`e_m1_lost4_review`). The text scrolls, but nothing says so. At 1080 lines it may fit; I did not take it there. (V-5)
+- **One photograph is a blur**: File 3's debrief, "The College. Mr Tozer within, with flask.", is a grey wall at close
+  range (`e_m3_won2_debrief`). The others are good: the cove's table with Borovsky (`e_m1_lost1_intercept`), the stand
+  with its flag (`e_m2_won1_intercept`), the Pannier Market (`e_m5_won2_debrief`).
+- **The review sheets** read well and grade generously; the Committee's remarks are funny on every one ("The Committee
+  is not clear what a cipher wheel is for, and does not wish to be told."). The Compromised review is kind ("The
+  operation was lost. The operative was not.") and its first button is "Try again".
+- **The end of the campaign** (`e_m6_won3_afterwards`, `e_title_after`): AFTERWARDS is five short paragraphs and lands
+  ("Mr Widger offers a chip. He does not minute it."). The title then says "The campaign is complete. Section G was
+  dissolved at ten o'clock, by minute. The gull was not consulted, and is still here." and shows each file's best grade.
 
 ### Free flight's survey
 
@@ -236,8 +267,9 @@ tone and form, and anything that changed between 1947 and 1967 is marked as infe
 
 **The game's pictures**, default preset and the balanced one (`h_`), at matching views where the photograph's place
 could be found: `k09_as_EPW024180`, `k10_as_EPW024214`, `k11_as_EAW007575`, `k13_as_EAW007576` (free cameras set to
-the photographs' standpoints by eye), and from the gull: `k01_from_embankment`, `k02_midriver_low`,
-`k03_square_slip_eye`, `k04_along_platform`, `k05_station_from_hill`, `k06_up_fore_street`, `k07_royal_dart_yacht_club`,
+the photographs' standpoints by eye; `k05_station_from_hill`, `k06_up_fore_street` and `k14_platform_from_shed` are
+free cameras too, at a gull's place, because the chase camera put the gull inside the hill or a wall), and from the gull: `k01_from_embankment`, `k02_midriver_low`,
+`k03_square_slip_eye`, `k04_along_platform`, `k07_royal_dart_yacht_club`,
 `k08_wharf_jetty`, `k12_hill_from_water`. **The two presets differ very little at Kingswear**: the balanced one has a
 little more ground detail and the same buildings (`h_k08` beside `k08`); every difference below is on both.
 
@@ -247,7 +279,7 @@ Loudest first. "Sure" means the photographs show it plainly and nothing I know o
 | --- | --- | --- | --- | --- |
 | K-1 | **The station's roofs.** The train shed and the goods shed have big pitched roofs that are the station's whole shape from the water: two long dark ridges along the shore. In the game the station reads from the river as a long grey wall and a pale flat box, with nothing above the eaves | `k08_wharf_jetty`, `k12_hill_from_water`, `k09_as_EPW024180` | EPW024180, EPW024212 | Sure of the form in 1928; the 1970 description still speaks of the overall roof, so likely in 1967 |
 | K-2 | **The village's roofs are dark.** In every photograph Kingswear is dark slate roofs over pale walls, a mottled hillside. In the game nearly every roof on the hill reads pale grey or white, and with the white walls the whole hill reads as one pale mass of boxes, more like a modern holiday development than a Devon village | `k01_from_embankment`, `k08_wharf_jetty`, `k12_hill_from_water` | EPW024214, EAW007576 | Sure of the tone; colour not judged |
-| K-3 | **A long modern slab over the yard.** The long terrace at about (273, 217) (building 3732) and its neighbours above the station read as three-storey slabs with identical rows of windows and flat white fronts, the most modern-looking thing in Kingswear (top right of `k08`). The audit already calls 3732 wrong (E-26) | `k08_wharf_jetty`, `k15_terrace_over_yard` | EPW024214 | Sure that nothing of that shape stood there |
+| K-3 | **A long modern slab over the yard.** The long terrace at about (273, 217) (building 3732) and its neighbours above the station read as three-storey slabs with identical rows of windows and flat white fronts, the most modern-looking thing in Kingswear (top right of `k08`). The audit already calls 3732 wrong (E-26) | `k08_wharf_jetty` | EPW024214 | Sure that nothing of that shape stood there |
 | K-4 | **The yard is a car park.** From the air the reclaimed land beside the line reads as one dark tarmac surface with a few wagons. The photographs show sidings full of wagons, the coal jetty with colliers alongside and its cranes. By 1967 the colliers and cranes had probably gone (inferred: the line's goods traffic was cut back in the 1960s), but the sidings, ballast and sheds would still break the surface | `k09_as_EPW024180`, `k04_along_platform` | EPW024180, EPW024212 | Sure for 1928; the 1967 state inferred |
 | K-5 | **The pontoon's barrel roof.** The ferry pontoon by the station has a curved roof that is the most distinctive shape on the shore in 1928; it is not prominent in the game | `k02_midriver_low`, `k12_hill_from_water` | EPW024180, EPW024210 | Sure for 1928; whether it lasted to 1967 not known |
 | K-6 | **The slope's gardens.** Above the houses in 1928 are terraced gardens, allotments and glasshouses in strips; in the game the same slope is lawn and round trees | `k10_as_EPW024214`, `k12_hill_from_water` | EPW024214 | Sure for 1928; likely fewer by 1967 (inferred) |
