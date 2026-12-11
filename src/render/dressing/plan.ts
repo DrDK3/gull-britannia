@@ -458,7 +458,7 @@ export const GARRISON_POSTS: readonly GroundAsk[] = [
   ['sandbags', -273, 407, 'road'],
   ['knife', -272, 414, 0],
   ['board', -286, 404, 'road', 'order-post'],
-  ['urn', -287, 397, 'road'],
+  ['urn', -288, 400, 'road'],
   // S-197's berth: the road into Sandquay's yard, where it leaves the College's (the quay itself is File 4's ground).
   ['sandbags', -340, 1180, 'road'],
   ['knife', -341, 1186, 'road'],

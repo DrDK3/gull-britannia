@@ -164,7 +164,8 @@ describe('File 2’s occasion: the town behind the rope', () => {
 
   it('leaves nothing in the air on the lower preset: every cup, cone and ball has its holder', () => {
     for (const l of [life, low]) {
-      const groups = new Set((l as unknown as { still: { group: number; occasion?: string }[] }).still.filter((x) => x.occasion).map((x) => x.group));
+      // (The occasion's people, and the garrison's men at their tea urns, groups from 2,000,000: agent garrison.)
+      const groups = new Set((l as unknown as { still: { group: number; occasion?: string }[] }).still.filter((x) => x.occasion || x.group >= 2_000_000).map((x) => x.group));
       const things = (l as unknown as { crowdProps: { group: number }[] }).crowdProps.filter((x) => x.group >= 1_000_000);
       expect(things.length).toBeGreaterThan(8);
       expect(things.filter((x) => !groups.has(x.group)).length).toBe(0);

@@ -120,6 +120,8 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'МИР': 'Peace',
   'ТРУД': 'Labour (and Trud, the trade unions’ daily, in the kiosks)',
   'ЧАЙ': 'Tea',
+  // Gull Britannia (agent garrison): the guards' posts' notice.
+  'ОХРАНЯЕМЫЙ ОБЪЕКТ': 'Guarded site (literally, a guarded object)',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
