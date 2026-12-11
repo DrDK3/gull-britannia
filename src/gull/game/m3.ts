@@ -103,7 +103,7 @@ export function standOn(W: World, e: number, n: number): number {
   return inFloat || riverSide || pontoon ? W.cellTop(e, n) : W.groundAt(e, n);
 }
 
-/** What Sgt Sorokin stands on, on the tower (m): two barrels, one on the other (the 'barrel' prop, `stack` 2). */
+/** What Sgt Sorokin stands on, on the tower (m): a stack of ammunition boxes (the 'ammo_stack' prop, four layers). */
 const BARREL = 1.8;
 
 /** Where things are (e, n). Heights come from the world. */
@@ -404,12 +404,12 @@ export class Mission3 extends Mission {
 
     // Sgt Sorokin on the tower. His own eyes do nothing: the glass is the rule (spotter.ts).
     const tw = M3.tower;
-    // (garrison) On two barrels on the tower's roof as drawn (to see over the battlements), his eye 1.75 m over them.
+    // (garrison) On a stack of ammunition boxes on the tower's roof as drawn (to see over the battlements), his eye 1.75 m over them.
     // He stood before on nothing, at the merlons' height, with his eye at 30.6: it is now 0.25 m higher.
     const roof = W.footAt(tw.e, tw.n);
     const stand = roof + BARREL;
     const eye = stand + 1.75;
-    this.addProp({ id: 'sorokin_barrel', kind: 'barrel', pos: v3(tw.e, tw.n, roof), yaw: 0, data: { stack: 2 } });
+    this.addProp({ id: 'sorokin_barrel', kind: 'ammo_stack', pos: v3(tw.e, tw.n, roof), yaw: 0.3, data: { h: BARREL } });
     const so = new Guard('sorokin', 'Sgt Sorokin', this, this.rng);
     so.label = 'the tower';
     so.offDuty = true;

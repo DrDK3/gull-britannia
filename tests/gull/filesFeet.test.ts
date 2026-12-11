@@ -22,7 +22,7 @@ const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, 
 
 /** Men a file stands on something it draws itself and does not make solid to the town's grid: not measured. */
 const ABOARD: Record<string, Record<string, string>> = {
-  m3: { sorokin: 'on two barrels on St Saviour’s tower (held below)' },
+  m3: { sorokin: 'on a stack of ammunition boxes on St Saviour’s tower (held below)' },
   m5: { kulik: 'on the tower ladder of the boat, the net ready' },
   m6: {
     sorokin: 'on S-197’s bridge at the searchlight (the file draws her, afloat)',
@@ -84,7 +84,7 @@ describe('the files’ people stand on the drawn town', () => {
     expect(worst, where).toBeLessThan(0.3);
   });
 
-  it('m3: Sgt Sorokin stands on his two barrels, and they on the tower’s roof as drawn', () => {
+  it('m3: Sgt Sorokin stands on his ammunition boxes, and they on the tower’s roof as drawn', () => {
     const w = realTown(M3_WATER);
     const m = createMission('m3', w, 7);
     const so = m.guards.find((g) => g.id === 'sorokin')!;

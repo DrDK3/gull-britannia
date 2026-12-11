@@ -108,8 +108,12 @@ export const PADDLE_STBD = { x0: -3, x1: 3, c0: 4.8, c1: 7.4, top: 2.6 };
 export const TOWER = { x0: 3.4, x1: 6.2, c0: -6, c1: -3.8, top: 6.2 };
 /** The chalk circle on the car deck, beside the port paddle box, and how far it reaches (m). */
 export const CIRCLE = { x: 0, c: -3.3, r: 1.25 };
-/** Where Kulik stands on the tower's ladder with his net (above the deck, m), and how far the net reaches. */
-export const KULIK = { x: 3.2, c: -3.4, up: 1.4 };
+/**
+ * Where Kulik stands on the tower's ladder with his net (above the deck, m). (garrison) On its third rung as drawn
+ * (src/gull/view/m5props.ts controlTower: rungs every 0.45 m from 0.3, the ladder's middle 0.3 m in from the tower's
+ * aft end, its rungs 0.08 m out from the inboard face): he stood before half a metre aft of the ladder, on nothing.
+ */
+export const KULIK = { x: 3.7, c: -3.55, up: 1.22 };
 
 export const PARTS: FerryPart[] = [
   // The pontoon: its deck, and the hull below it into the water.

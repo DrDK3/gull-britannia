@@ -352,12 +352,8 @@ function buildProp(p: Prop): THREE.Object3D {
       break;
     }
     case 'barrel': {
-      // (garrison) `stack`: barrels one on another (Sgt Sorokin's look-out on St Saviour's tower in File 3).
-      const stack = (p.data?.stack as number) ?? 1;
-      for (let s = 0; s < stack; s++) {
-        add(g, new THREE.CylinderGeometry(0.29, 0.29, 0.9, 12), M(0x6e4b2c), 0, 0.45 + s * 0.9);
-        for (const y of [0.15, 0.75]) add(g, new THREE.TorusGeometry(0.3, 0.015, 4, 16), MAT.iron, 0, y + s * 0.9).rotation.x = Math.PI / 2;
-      }
+      add(g, new THREE.CylinderGeometry(0.29, 0.29, 0.9, 12), M(0x6e4b2c), 0, 0.45);
+      for (const y of [0.15, 0.75]) add(g, new THREE.TorusGeometry(0.3, 0.015, 4, 16), MAT.iron, 0, y).rotation.x = Math.PI / 2;
       break;
     }
     case 'mug': {
