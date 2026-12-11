@@ -182,7 +182,7 @@
   "shot": "p12_station_60_dusk"
  },
  {
-  "eval": "S.plat(108, 3.3, -60)",
+  "eval": "S.plat(108, 3.3, 60)",
   "wait": 6000,
   "shot": "p13_platform_dusk"
  }

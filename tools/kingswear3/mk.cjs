@@ -78,13 +78,13 @@ const PAIRS = [
   G('p11_crossing', -25, 1305, 10, 20.6, 1332.8, 1),
   ...night.slice(0, 2),
   A('p12_station_60_dusk', 10, 40, 62, 200, 230),
-  P('p13_platform_dusk', 108, 3.3, -60),
+  P('p13_platform_dusk', 108, 3.3, 60),
 ];
 const files = {};
 files.pairs = [...prefix, helpers, cams, ...PAIRS];
 files.day = [...prefix, helpers, cams, ...Object.values(V).slice(0, 3), DMU_STAND, V.v04, V.v05, ...Object.values(V).slice(5), ...night];
 files.station = [...prefix, helpers, V.v03, DMU_STAND, V.v04, V.v05, V.v06, V.v07, V.v10];
 const byName = (n) => PAIRS.find((p) => p.shot === n);
-files.iter = [...prefix, helpers, cams, G('x07_platform2_wall', 128, 122, 3, 85, 95, 4), byName('p03_yard_from_river'), DMU_STAND, byName('p04_platform_north'), byName('p05_platform_south'), byName('p09_hillside'), A('x08_jetty', 0, 190, 12, 50, 150), L('x09_yard', 200, 230, 10, 280, 290), X.plan, night[0], night[1], P('x10_platform_dusk', 108, 3.3, -60), A('x11_station_dusk', 10, 40, 62, 200, 230)];
+files.iter = [...prefix, helpers, cams, G('x07_platform2_wall', 128, 122, 3, 85, 95, 4), byName('p03_yard_from_river'), DMU_STAND, byName('p04_platform_north'), byName('p05_platform_south'), byName('p09_hillside'), A('x08_jetty', 0, 190, 12, 50, 150), L('x09_yard', 200, 230, 10, 280, 290), X.plan, night[0], night[1], P('x10_platform_dusk', 108, 3.3, 60), A('x11_station_dusk', 10, 40, 62, 200, 230)];
 for (const [k, steps] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(files).join(' '));

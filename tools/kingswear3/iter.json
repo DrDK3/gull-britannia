@@ -162,7 +162,7 @@
   "eval": "S.hide()"
  },
  {
-  "eval": "S.plat(108, 3.3, -60)",
+  "eval": "S.plat(108, 3.3, 60)",
   "wait": 6000,
   "shot": "x10_platform_dusk"
  },

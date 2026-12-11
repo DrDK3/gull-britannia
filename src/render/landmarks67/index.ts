@@ -330,17 +330,22 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
 function stationLights(): { group: THREE.Group; setNight: (x: number) => void } | undefined {
   if (!LAMP_GLASS.length) return undefined;
   const parts: THREE.BufferGeometry[] = [];
-  const tint = (g: THREE.BufferGeometry, k: number) => {
-    const c = new THREE.Color(0xffc77a).multiplyScalar(k);
-    const n = g.getAttribute('position').count;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]!), 3));
+  // Each vertex's light: `k` at the middle, falling to nothing at `r` m out (a pool with no hard edge).
+  const tint = (g: THREE.BufferGeometry, k: number, r = Infinity) => {
+    const c = new THREE.Color(0xffc77a);
+    const p = g.getAttribute('position');
+    const col: number[] = [];
+    for (let i = 0; i < p.count; i++) {
+      const f = k * Math.pow(Math.max(0, 1 - Math.hypot(p.getX(i), p.getZ(i)) / r), 1.6);
+      col.push(c.r * f, c.g * f, c.b * f);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     return g.index ? g.toNonIndexed() : g;
   };
   for (const l of LAMP_GLASS) {
-    const pool = new THREE.CircleGeometry(3.6, 18).rotateX(-Math.PI / 2).translate(l.e, l.ground + 0.04, -l.n);
-    parts.push(tint(pool, 0.32));
-    const glow = new THREE.BoxGeometry(0.38, 0.54, 0.38).rotateY(Math.PI / 4).translate(l.e, l.y + 0.25, -l.n);
-    parts.push(tint(glow, 1));
+    const pool = tint(new THREE.CircleGeometry(4, 18).rotateX(-Math.PI / 2), 0.3, 4);
+    parts.push(pool.translate(l.e, l.ground + 0.04, -l.n));
+    parts.push(tint(new THREE.BoxGeometry(0.38, 0.54, 0.38), 1).rotateY(Math.PI / 4).translate(l.e, l.y + 0.25, -l.n));
   }
   const group = new THREE.Group();
   group.name = 'station-lights';
