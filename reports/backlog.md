@@ -10,23 +10,23 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 
 | # | What | Size | State |
 | --- | --- | --- | --- |
-| U-1 | The landing assist lands the gull on people's heads, and each swat heard by a soldier is an incident: File 2 went to ALARMED at about 60 s on swats alone (10 swats, 12 heard); 39 swats in 20 starts of File 1 (`b_m2_060s`) | S | Open |
-| U-2 | Holding {land} in a breeze climbs without end: 15 m to 150 m in 90 s, both flight styles; calm air lands at once (`b_free_060s`) | S–M | Open |
-| U-3 | Radio lines in bursts at the openings: File 2 nine lines in ten seconds, four speakers at 16.0 s; File 1 two at the lesson's end, four in eight seconds at the cove | S | Open |
-| U-4 | The HUD goes from one plate to five in a step when File 1's lesson ends (`a06_m1_010s`, `a06_m1_020s`) | S | Open |
-| U-5 | After the tag in File 1 nothing on screen says "wait for his back, then go"; the plan is one radio line among four | S | Open |
-| U-6 | Tank 217 is never met in the first three minutes of any file (0 in seven files and twenty starts of File 1); it sets out among the trees at (−494, 731) (`c01`) | S–M | Open |
-| U-7 | Lunch at the clerk's bench is a brawl: in 20 starts pelted 74, fed 135, food stolen 78, shooed 26 (`a06_m1_030s`) | S | Open |
-| U-8 | File 2's "Beak full" prompt invites the player to set down the inspection order for a bun | S | Open |
+| U-1 | The landing assist lands the gull on people's heads, and each swat heard by a soldier is an incident: File 2 went to ALARMED at about 60 s on swats alone (10 swats, 12 heard); 39 swats in 20 starts of File 1 (`b_m2_060s`) | S | Closed (firstminutes: the assist looks through people; one fuss, one incident) |
+| U-2 | Holding {land} in a breeze climbs without end: 15 m to 150 m in 90 s, both flight styles; calm air lands at once (`b_free_060s`) | S–M | Closed (firstminutes: `tests/gull/landhold.test.ts`) |
+| U-3 | Radio lines in bursts at the openings: File 2 nine lines in ten seconds, four speakers at 16.0 s; File 1 two at the lesson's end, four in eight seconds at the cove | S | Closed (firstminutes: the radio rule; `tests/gull/openings.test.ts`) |
+| U-4 | The HUD goes from one plate to five in a step when File 1's lesson ends (`a06_m1_010s`, `a06_m1_020s`) | S | Closed (firstminutes: `src/gull/app/arrival.ts`) |
+| U-5 | After the tag in File 1 nothing on screen says "wait for his back, then go"; the plan is one radio line among four | S | Closed for File 1 (firstminutes); Files 3 and 4 have the same hole, see `reports/agents/firstminutes.md` |
+| U-6 | Tank 217 is never met in the first three minutes of any file (0 in seven files and twenty starts of File 1); it sets out among the trees at (−494, 731) (`c01`) | S–M | Closed for File 1 and free flight (firstminutes); the other files are reported there |
+| U-7 | Lunch at the clerk's bench is a brawl: in 20 starts pelted 74, fed 135, food stolen 78, shooed 26 (`a06_m1_030s`) | S | Closed (firstminutes: one answer at a time, a thief a minute) |
+| U-8 | File 2's "Beak full" prompt invites the player to set down the inspection order for a bun | S | Closed (firstminutes) |
 | U-9 | The boom off S-197 and the posts' watchtowers are striped red and white like a modern barrier (`c05`, `c07`, `h_c07`) | S | Open |
 | U-10 | The jets' exhaust is drawn as hard grey rods; the aircraft are small and pale until overhead (`j03`, `j04`) | S | Open |
-| U-11 | File 6 opens SEARCHING and its sky does not change from 22.15 to 22.44 (T-14 unchanged; `b_m6_000s`, `o01`, `o02`) | S | Open |
+| U-11 | File 6 opens SEARCHING and its sky does not change from 22.15 to 22.44 (T-14 unchanged; `b_m6_000s`, `o01`, `o02`) | S | Alert half closed (firstminutes: the plate and Mother say why); sky half open (look3) |
 | U-12 | Named landmarks away from the water are still boxes: the castle, the Guildhall, the Pannier Market, the College's banner (T-6; `m02`, `m03`, `m07`, `k11`) | L | Open |
 | U-13 | Hills and woods low-poly; the umbrella pines above Kingswear (T-5; `k06`, `t40`, `t41`, `c26`) | M–L | Open |
 | U-14 | Walkers beyond the grids up to 1.4 m in the air (205, −817), (−1784, 3921); in town two to seven at a time up to 0.7 m | S | Open |
-| U-15 | The perch toast repeats on every landing on the same perch | S | Open |
+| U-15 | The perch toast repeats on every landing on the same perch | S | Closed (firstminutes) |
 | U-16 | File 3's Ready view is a field of roofs; nothing says low tide (`t21`) | S | Open |
-| U-17 | The title gives a hook only to File 1; the briefing's orders are cut off at the fourth line (`a02_title`, `a03_briefing_m1`) | S | Open |
+| U-17 | The title gives a hook only to File 1; the briefing's orders are cut off at the fourth line (`a02_title`, `a03_briefing_m1`) | S | Closed (firstminutes) |
 | U-18 | The Custom House front at the gull's eye is flat, where File 1's tag and theft happen (`a06_m1_090s`) | M | Open |
 | U-19 | T-8 unchanged and perhaps meant: the steady flight holds its height hands off; the owner to decide and close it | S | Open |
 
