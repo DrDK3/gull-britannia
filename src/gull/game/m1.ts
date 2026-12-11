@@ -540,6 +540,26 @@ export class Mission1 extends Mission {
     else if (p === this.lampPerch) this.sayLineOnce('lamp', 'm1.lamp');
   }
 
+  /**
+   * (U-5, the fourth review) After the sentry is tagged, while the dispatch is still to take (the marker is on it)
+   * and nothing nearer is on offer (a snatch, a delivery, food in the beak), the prompt says the plan in a line
+   * instead of the perch's description: wait for his back, and go when it is turned (every eye on the table looking
+   * elsewhere: his round, his tea, the pump; and the corporal's, once posted).
+   */
+  override prompt(): string {
+    const base = super.prompt();
+    if (!this.running || this.objectiveState('scout') !== 'done' || this.objectiveState('dispatch') !== 'active' || this.beak) return base;
+    const p = this.gull.isPerched() ? this.gull.perch : undefined;
+    if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    return M1_STORY.toasts![this.backTurned() ? 'planGo' : 'planWait']!;
+  }
+
+  /** Whether every eye on the dispatch's table is elsewhere now: the sentry's and, once posted, the corporal's. */
+  backTurned(): boolean {
+    const away = (g: Guard | undefined) => !g || g.offDuty || g.isBusy() || !g.watchingNow;
+    return away(this.sentry) && away(this.watch?.corporal);
+  }
+
   protected override onTagged(g: Guard): void {
     if (g === this.sentry) {
       this.completeObjective('scout');
