@@ -79,7 +79,16 @@ jobs:
           name: site
           path: dist
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        # `--with-deps` runs `apt-get update`, which fails when any package host on the runner's list refuses. On
+        # 11 December packages.microsoft.com answered 403 in two runs running, each time in one suite of the fifteen,
+        # and each time it stopped a release. Nothing Chromium needs comes from that host: try as it is; if that
+        # fails, without the lists that name it; and once more after a minute.
+        run: |
+          npx playwright install --with-deps chromium && exit 0
+          sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d/ | xargs -r sudo rm -f
+          npx playwright install --with-deps chromium && exit 0
+          sleep 60
+          npx playwright install --with-deps chromium
       - name: Run the suite (headless Chromium, software WebGL)
         run: npm run e2e -- --only ${{ matrix.suite }}.e2e
 
