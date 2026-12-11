@@ -33,8 +33,8 @@ const TRAIL_STEP = 6;
 const TRAIL_S = 3.2;
 const TRAIL_N = 3 * 60;
 /** The exhaust's darkness at the nozzle (its alpha before it thins), and its colour by day. */
-const TRAIL_ALPHA = 0.42;
-const TRAIL_DAY = new THREE.Color(0x56534c);
+const TRAIL_ALPHA = 0.66;
+const TRAIL_DAY = new THREE.Color(0x4f4c46);
 
 /**
  * The exhaust's shader: an open tube per length, lit by nothing (smoke at this size has no shading worth the cost),
@@ -304,7 +304,7 @@ export class JetsView {
       if (tp.t < 0 || age < 0 || age > TRAIL_S) continue;
       const u = age / TRAIL_S;
       const seed = this.slotSeed[i]!;
-      const r = (0.35 + 2.1 * u) * (0.85 + 0.3 * seed);
+      const r = (0.5 + 2.2 * u) * (0.85 + 0.3 * seed);
       this.v.set(tp.p.x + this.drift.x * age, tp.p.y + (seed - 0.5) * 0.6 * u, tp.p.z + this.drift.y * age);
       this.trail.setMatrixAt(tk, this.m4.compose(this.v, tp.q, this.s.set(r, r, TRAIL_STEP * 1.06)));
       this.trailLife.setX(tk, u);
