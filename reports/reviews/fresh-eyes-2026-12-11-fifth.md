@@ -174,6 +174,9 @@ the film at 412 s, a 984 m flight back to the Boat Float (126 s), the end at 555
 
 - **The ferry is a good set** (`m_m5_150_ferry_midriver`): the Higher Ferry under way, Mrs Wimbush's card ("Walk it,
   dear. Nobody flies a tin."), the plate "The ferry is a roof that moves. Land on her and she carries you."
+- **The Kingswear slip at 255 s** (`m_m5_255_kingswear_gate_dog`, placed): a queue of cars down the slip to the water,
+  the file's own countdown ("Mid-river ends 06.49 · 0:04") in red; Krull and his dog were not in the frame, so the
+  gate's moment is not pictured. The last cars of the queue look to stand in the water; I did not check it.
 - **Half the file is waiting.** Of 555 s, about 150 s are the ferry's crossing and 192 s the gate post. The waiting is
   watched (Krull, his dog, Borovsky at the gate within 2 m) and the lines are good, but nothing on screen counts it
   down or says "he will come to the gate".
@@ -189,6 +192,11 @@ Borovsky's hand at 209 s, **139 s on the Harbour Office roof** waiting for Mothe
 Mrs Wimbush's moon side to the castle (429 s), **156 s at the castle** waiting for S-197 to meet the chain (585 s), then
 **a 1.4 km flight home into the gale with the ring: 288 s** (591 to 879 s), the end at 913 s.
 
+- **Its middle, placed** (`m_m6_140_colonels_window`, `m_m6_205_pontoon_borovsky`, `m_m6_380_wimbush_key`,
+  `m_m6_580_castle_chain`): the prompt at the Colonel's window reads well ("The Colonel dozes. When his head drops, in
+  at the window: two pulls, as in File 1. Or spoil his tea."), and Borovsky, Kulik and Dunayev stand within 16 m of the
+  pontoon at 205 s. Because the gull was held on its start, these pictures also show V-4: the story's lines ran on to
+  "Leave the ring in the pot. Thank you, Scrumpy." with the warrant still in the in-tray.
 - **The sky now does what the story does** (`o01`, `o02`, `o03`: from a lit evening to deep dusk with the town's
   windows lit), and the alert plate says why it is SEARCHING ("GULLS REGARDED AFTER DARK").
 - **The last five minutes are a commute.** After the chain, the file's climax, the player flies 1.4 km against 34 knots
@@ -222,7 +230,7 @@ parade": those are the hooks', not a player's.
   third, berths at Sandquay …" (`e_m3_won2_debrief`); in File 5, "The Committee meets on Friday to dissolve Section G.
   S-197 sails on Friday evening …" (`e_m5_won2_debrief`); the INTERCEPTED sheets lose their signature
   (`e_m2_won1_intercept`); the Compromised review's REMARKS OF THE COMMITTEE start under the bar
-  (`e_m1_lost4_review`). The text scrolls, but nothing says so. At 1080 lines it may fit; I did not take it there. (V-5)
+  (`e_m1_lost4_review`). The text scrolls, but nothing says so. At 1080 lines it may fit; I did not take it there. (V-6)
 - **One photograph is a blur**: File 3's debrief, "The College. Mr Tozer within, with flask.", is a grey wall at close
   range (`e_m3_won2_debrief`). The others are good: the cove's table with Borovsky (`e_m1_lost1_intercept`), the stand
   with its flag (`e_m2_won1_intercept`), the Pannier Market (`e_m5_won2_debrief`).
@@ -389,13 +397,13 @@ For each: is it plainly true in a picture a stranger would take today? "Plainly"
 | O-1 | "Kingswear … correct for 1967" | **No, not yet.** The hill, the line and the jetty are in the right places; the look is still a pale modern waterfront | `k08_wharf_jetty`, `k12_hill_from_water`, `k09_as_EPW024180` | Section 4, K-1 to K-4: the station's pitched roofs, dark slate on the village, the long modern slab, the yard as sidings |
 | O-2 | "train movement for a provincial station" | **Not in my pictures.** No train was in the station at any moment I photographed; wagons stand in the yard (`k04`). I did not wait for one | `k04_along_platform` (wagons only) | Not judged; the trains' report has its own pictures. A stranger who flies over in the first minutes may see the same empty platform |
 | O-3 | Flags Russian with the Union Jack in the top left; banners clearly Russian | **Yes for flags, at a gull's eye.** The flag over Dartmouth station's watchtower is plainly red with the Union Flag in the canton and a gold hammer and sickle (`c05`). At 80 m (`k06_flag_royal_dart`) a flag is a red speck. **The banner is still unreadable** at the distances a player sees it (`k11_college_banner`) | `c05_post_dartmouth_station_eye`, `k06_flag_royal_dart`, `k11_college_banner` | The College's banner from where a player flies |
-| O-4 | Traffic, walkers and ferries solid; moorings with the stream | **Partly, in a picture.** Solidity is not something a still can show (the tests hold it). The moored boats lie to the stream, but every one of them trails a long wake, so from the air the whole moored fleet looks under way | `j03_jets_overhead`, `j04_jets_gone`, `m_m5_150_ferry_midriver` | The wakes behind boats at moorings (V-13) |
+| O-4 | Traffic, walkers and ferries solid; moorings with the stream | **Partly, in a picture.** Solidity is not something a still can show (the tests hold it). The moored boats lie to the stream, but every one of them trails a long wake, so from the air the whole moored fleet looks under way | `j03_jets_overhead`, `j04_jets_gone`, `m_m5_150_ferry_midriver` | The wakes behind boats at moorings (V-14) |
 | O-5 | People not in mid-air; people answer a gull | **Feet: yes.** Nobody in the air in any picture, and nobody more than 1.5 m over the grid in four counts on each preset (section 3). Reactions: a clerk with a speech line and a card at 40 s (`a06_m1_040s`); I did not catch a kick, a throw or a feed in a still | `u02_embankment_eye`, `a06_m1_040s`, counts in section 3 | A picture of a reaction; not judged |
 | O-6 | Tanks patrolling; station and submarine well defended | **Tank: yes, but only just.** In File 1 at 20 s the tank's turret is a green shape at the bottom right corner, half under the dialogue (`a06_m1_020s`); a stranger may not see it. **Dartmouth station: yes**, a timber watchtower with the flag over sandbags (`c05`). **The submarine: yes from the water**, the boom of dark drums and the grey picket boat (`c07_boom_picket_low`). **Kingswear's post**: my picture (`c08_post_kingswear_air`) does not show it, so not judged | `a06_m1_020s`, `c05`, `c07`, `c08` | The tank's entrance framed so the stranger sees it whole |
 | O-7 | Churches need greater detail | **Yes where seen.** St Petrox and the castle (`m07_castle_st_petrox`) and St Thomas's tower at Kingswear (`c08`) read as churches with towers and windows | `m07`, `c08` | Nothing at these distances |
 | O-8 | Real herring gull flight | **Cannot be shown in a still.** The figures are pinned in tests; the feel needs a real frame rate, which I did not have | — | Not judged |
 | O-9 | Boats in the marina | **Yes from the water**: a period fleet of mixed types, no two alike (`j03`, `j04`) | `j03`, `j04` | — |
-| O-10 | Jets on a low pass, a risk for gulls, with humour | **Yes**: a plate with a countdown ("Jets up-river: go low · 10 s"), Mother ("They do not stop for gulls."), then "Jets passing: stay low" and two aircraft in the river's line (`j01` to `j04`). Two things spoil it: during the warning the free-flight coach's prompt says the opposite ("Wind enough to kite. Turn to face it, over a wall or a ridge", `j01`), and the exhaust is long straight grey rods (`j04`) | `j01_jets_warning_plate`, `j03`, `j04` | The coach's prompt held while a warning is up (V-15); the exhaust (V-14) |
+| O-10 | Jets on a low pass, a risk for gulls, with humour | **Yes**: a plate with a countdown ("Jets up-river: go low · 10 s"), Mother ("They do not stop for gulls."), then "Jets passing: stay low" and two aircraft in the river's line (`j01` to `j04`). Two things spoil it: during the warning the free-flight coach's prompt says the opposite ("Wind enough to kite. Turn to face it, over a wall or a ridge", `j01`), and the exhaust is long straight grey rods (`j04`) | `j01_jets_warning_plate`, `j03`, `j04` | The coach's prompt held while a warning is up (V-16); the exhaust (V-15) |
 
 ## 6. Findings, ranked
 
@@ -440,16 +448,29 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
   castle with the ring), or turn the gale behind the gull for the run home; and give each wait something to do or a
   visible countdown. Consider a checkpoint at the broadcast.
 
-### V-4. The story's turns arrive in a radio box while the player is flying
+### V-4. File 6 plays its ending over a player who has done nothing, and then never ends
+
+- **Where:** File 6, from about 577 s, whatever the gull has done.
+- **How known:** measured. The literal stranger (two seeds, 1000 and 8919) never took the warrant; at 577 s the key and
+  the chain were marked failed, at 600 s the hand-over and the blessing; the skipper's "Good evening, Dorothy. Sit
+  down.", the Marshal's "There is nothing here to occupy." and Old Nelson's chain were said, and the file was still
+  running at 20 minutes with its first order open. A parked gull in the browser heard Mother's "Leave the ring in the
+  pot. Thank you, Scrumpy." at 580 s with the warrant still in the in-tray (`m_m6_580_castle_chain`).
+- **Why it matters:** the finale's payoff is spent on a player who has failed it, and nothing tells them so; there is
+  no Compromised sheet and no "Try again".
+- **Fix (S):** when the last ferry goes without Borovsky's warrant, the file is lost, with its own intercepted carbon;
+  the ending's lines wait on the objectives they belong to.
+
+### V-5. The story's turns arrive in a radio box while the player is flying
 
 - **Where:** File 3's "I've seen their list. It's in my handwriting." (58 s, on the flight home), File 5's "Nobody sold
   us, Scrumpy. We were minuted." (538 s, on a 984 m flight home), File 6's broadcast.
 - **How known:** timeline (when each line is said, and what the gull is doing).
 - **Why it matters:** these are the campaign's best lines and its plot. A line read at 15 characters a second while
-  steering is a line half read. The debriefs do tell the turn again, but that is the text V-5 finds cut off.
+  steering is a line half read. The debriefs do tell the turn again, but that is the text V-6 finds cut off.
 - **Fix (S):** hold each turn until the gull is on its feet or the file ends (`Mission.radioQuiet` and a "landed" test).
 
-### V-5. The story's long texts run under the fold: the briefing and the debriefs
+### V-6. The story's long texts run under the fold: the briefing and the debriefs
 
 - **Where:** File 1's briefing (its fourth order, `a03_briefing_m1`) and the end sheets: File 3's and File 5's debriefs
   lose exactly the sentence that sets up the next file (`e_m3_won2_debrief`, `e_m5_won2_debrief`), the INTERCEPTED
@@ -459,7 +480,7 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (S):** a "more below" mark and a scroll shadow, or the photograph above the text at small heights; and a test in
   the layout suite that each sheet's last line is visible or scrollable at 1280×720.
 
-### V-6. File 5 is half waiting, and one missed ferry loses it
+### V-7. File 5 is half waiting, and one missed ferry loses it
 
 - **Where:** File 5: 192 s on the Kingswear gate post (220 to 412 s) waiting for the dog with nothing counted down; one
   crossing of the Higher Ferry to set the wheel.
@@ -467,7 +488,7 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (M):** a plate that counts the dog's round ("Krull walks the dog to the gate · 2:40"), and a second crossing, or
   the ferry's return, before the file is lost.
 
-### V-7. A competent player meets no obstacle in Files 1, 3 and 4, and the campaign does not get harder
+### V-8. A competent player meets no obstacle in Files 1, 3 and 4, and the campaign does not get harder
 
 - **Where:** File 3 finished in 96 s on twenty seeds of twenty, File 1 in about 126 s, File 4 in about 206 s. The search
   party's typed list in File 3 ("The Dorothy May is ninth") never reaches the boat before the pilot is gone.
@@ -476,7 +497,7 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
   at the Dorothy May's end of the list on some seeds; in File 4, the wait for Golubev made a thing to do), and order the
   files so that difficulty rises. Decide first what length a file should be (see the questions in my report).
 
-### V-8. File 2 cannot be lost and gives no help after a miss
+### V-9. File 2 cannot be lost and gives no help after a miss
 
 - **Where:** File 2, the strike.
 - **How known:** the campaign suite says File 2 cannot be lost; the stranger (which cannot drop) ran the file for 20
@@ -484,14 +505,14 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (S):** after the second or third pass without a strike, Mother says how ("From above and ahead of her.
   {poop}."); and add a real-town pilot to `tests/gull/` so the file has a figure like the others.
 
-### V-9. Kingswear's waterfront still reads as modern white boxes
+### V-10. Kingswear's waterfront still reads as modern white boxes
 
 - **Where:** Kingswear from the river and the air; section 4, K-1 to K-4.
 - **How known:** seen, against the 1928 and 1947 photographs.
 - **Fix (L):** in order: the station's two pitched shed roofs, dark slate on the village's roofs, the long terrace
   (E-26) cut into houses or taken out, the yard's sidings and ballast in place of tarmac.
 
-### V-10. File 6's hand-over waits on the seed
+### V-11. File 6's hand-over waits on the seed
 
 - **Where:** the pontoon, Borovsky's hand (about 209 s).
 - **How known:** measured: five of twenty pilots gave up there (two: the queue never lined up by 325 s; three: he never
@@ -499,32 +520,32 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (S to investigate):** run the five seeds (listed in my report) with a longer wait and see whether the moment ever
   comes; if it can fail to come, make it come.
 
-### V-11. File 4 has 52 s of silence over the wireless office
+### V-12. File 4 has 52 s of silence over the wireless office
 
 - **Where:** File 4, 33 to 85 s, waiting for Golubev to leave.
 - **How known:** timeline (no line, no plate change).
 - **Fix (S):** a plate for Golubev's routine as File 1 has for the sentry ("Golubev · reports to the captain in 0:40"),
   or a line from him.
 
-### V-12. Seven plates at once over the cove
+### V-13. Seven plates at once over the cove
 
 - **Where:** File 1 at 90 s (`a06_m1_090s`).
 - **How known:** seen.
 - **Fix (M):** the photograph card and its quote go after 4 s; the orders shrink to the current one while the sentry's
   routine plate is up.
 
-### V-13. Every moored boat trails a wake, so the moored fleet looks under way
+### V-14. Every moored boat trails a wake, so the moored fleet looks under way
 
 - **Where:** the harbour from the air (`j03_jets_overhead`, `j04_jets_gone`).
 - **How known:** seen: each boat at a mooring has a long white streak astern, like a boat making way.
 - **Fix (S):** a boat at a mooring gets a small ripple at the bow and buoy, or none; the streak is for boats making way.
 
-### V-14. The jets' exhaust is long grey rods
+### V-15. The jets' exhaust is long grey rods
 
 - **Where:** `j03_jets_overhead`. **How known:** seen; review 4's U-10 is better but not done. **Fix (S):** a short,
   fading heat shimmer or a thin dark smoke that breaks up within a few lengths of the aircraft.
 
-### V-15. The coach tells the gull to climb while the jets' warning tells it to go low
+### V-16. The coach tells the gull to climb while the jets' warning tells it to go low
 
 - **Where:** free flight, a jet warning (`j01_jets_warning_plate`): the plate "Jets up-river: go low · 10 s", Mother
   ("When the flock goes low, go low."), and under them the coach's "Wind enough to kite. Turn to face it, over a wall or
@@ -532,20 +553,20 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **How known:** seen.
 - **Fix (S):** hold the coach's prompts while a warning is up.
 
-### V-16. File 3's debrief photograph is a grey blur
+### V-17. File 3's debrief photograph is a grey blur
 
 - **Where:** `e_m3_won2_debrief`, "The College. Mr Tozer within, with flask.": the camera is against a wall.
 - **How known:** seen (the file ended through the suite's hook; a played ending may frame it differently).
 - **Fix (S):** set the photograph's camera back from the College's front, and test that it sees the building.
 
-### V-17. The first second of a file may be black
+### V-18. The first second of a file may be black
 
 - **Where:** `a05_first_second` (and the fourth review's). **How known:** seen in a capture taken from a frozen script;
   the first picture after a file opens has come out black three times. Probably the capture, possibly a frame a player
   sees. **Fix (S to check):** look at it on a real GPU; if it is real, hold the last loading frame until the town has
   drawn once.
 
-### V-18. Two shop fronts read as modern: the tobacconist and Duke Street's blue boards
+### V-19. Two shop fronts read as modern: the tobacconist and Duke Street's blue boards
 
 - **Where:** the South Embankment's tobacconist (`u03_lower_street_low`), a full-width glazed blue-and-white front; and
   a storey-high wall of pale blue horizontal boards on Duke Street with the shop's name running up it at a slant
@@ -554,7 +575,7 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (M):** in `src/render/fabric/shops.ts`, keep glazing to a shop window with stall riser and pilasters, and a
   fascia board one storey high at most; take the boarded finish off. Count with `tests/fabric/facadeAudit.test.ts`.
 
-### V-19. Sandquay's yard is a bare grey plain
+### V-20. Sandquay's yard is a bare grey plain
 
 - **Where:** File 4's ground at a gull's eye (`u05_sandquay_yard_eye`): wide flat grey, one painted white curve, a yacht
   on legs, a pergola.
@@ -562,7 +583,7 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 - **Fix (M):** a working yard of 1967: slipway rails, timber stacks, a crane, cradles, drums, a shed door open; mind the
   bake.
 
-### V-20. Flying slowly and low, the gull's wings fill the screen
+### V-21. Flying slowly and low, the gull's wings fill the screen
 
 - **Where:** `u03_lower_street_low`, `u09_north_embankment_low`: at 5 m and a slow speed among buildings the chase camera
   sits so close that the wings hide the street.
@@ -574,10 +595,11 @@ days, L a week or more. "How known" says whether it was measured, seen in a pict
 1. **V-1: make a delivery land.** Every file the stranger came close to finishing ended beside the nest or beside Mrs
    Wimbush. The cheapest fix in the review, and it decides whether a stranger finishes.
 2. **V-2: show the table and say the verb** in File 1, the first file, where twenty strangers of twenty failed.
-3. **V-3 with V-6: cut the waiting and the commute** out of Files 5 and 6 (counted waits, the run home shortened or
-   turned downwind, a checkpoint at the half).
-4. **V-4 and V-5: let the story be read**: hold the turns until the gull is on its feet, and make the debriefs fit.
-5. **V-9: Kingswear's station roofs, dark slate, and the slab** (K-1 to K-3), the owner's own first sentence.
+3. **V-3, V-4 and V-7: make the last two files end well**: cut the waiting and the commute out of Files 5 and 6
+   (counted waits, the run home shortened or turned downwind, a checkpoint at the half), and let File 6 be lost, with
+   its own sheet, instead of playing its ending to a player who has not done it.
+4. **V-5 and V-6: let the story be read**: hold the turns until the gull is on its feet, and make the debriefs fit.
+5. **V-10: Kingswear's station roofs, dark slate, and the slab** (K-1 to K-3), the owner's own first sentence.
 
 ## The three best things
 

@@ -56,9 +56,9 @@ The scratch probes (`tests/gull/_probe*.test.ts`) were moved out of the tree bef
 
 1. **How long should a file be?** Files 1, 3 and 4 take a competent player two to three and a half minutes; File 6
    takes fifteen, of which ten are waiting or commuting. *Recommendation:* aim for five to eight minutes each, with one
-   obstacle in the middle of every quiet route, and cut File 6's tail (V-3, V-7).
+   obstacle in the middle of every quiet route, and cut File 6's tail (V-3, V-8).
 2. **Should File 2 be losable?** It cannot be lost today. *Recommendation:* keep it unlosable (it is the bombing-run
-   file and should be fun), but have Mother say how after two misses (V-8).
+   file and should be fun), but have Mother say how after two misses (V-9).
 3. **Should a file have checkpoints?** Losing File 6 at minute 12 starts it at minute 0. *Recommendation:* one
    checkpoint in Files 5 and 6, at the half.
 4. **Kingswear's next pass**: the station's roofs, dark slate and the modern slab are the loudest (K-1 to K-3).
