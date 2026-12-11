@@ -201,7 +201,7 @@ export const MODERN_ROADS_AT: readonly { at: Pt; source: string }[] = [
 
 /** Whether a named road (its polyline) is one of MODERN_ROADS, or any road is one of MODERN_ROADS_AT. */
 export function modernByName(name: string | undefined | null, line: readonly Pt[]): boolean {
-  // Gull Britannia (kingswear3): by place.
+  // handoff: (kingswear3) Gull Britannia: by place (era1967's road filter reads this).
   if (MODERN_ROADS_AT.some((m) => line.some((p) => Math.hypot(p[0] - m.at[0], p[1] - m.at[1]) < 1.5))) return true;
   if (!name) return false;
   return MODERN_ROADS.some((m) => m.name === name && (m.eMax === undefined || line.every((p) => p[0] <= m.eMax!)));

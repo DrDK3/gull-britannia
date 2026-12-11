@@ -160,6 +160,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
+    // handoff: (kingswear3) Gull Britannia: the platform lamps lit at dusk (stationLights below; DartScene.setDaylight).
     lights = stationLights();
     if (lights) group.add(lights.group);
   }

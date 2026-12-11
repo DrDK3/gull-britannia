@@ -281,7 +281,7 @@ export class DartScene {
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
       if (t) input = { ...base, town: { ...t, values: this.roadNet.carve(t.values) } };
     }
-    // Gull Britannia (kingswear3): Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
+    // handoff: (kingswear3) Gull Britannia: Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
     // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
     if (input.town && input.features?.railway) {
       const values = Float32Array.from(input.town.values);
@@ -1269,7 +1269,7 @@ export class DartScene {
     }
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
-      // Gull Britannia (kingswear3): Kingswear's platform lamps light at dusk (setDaylight).
+      // handoff: (kingswear3) Gull Britannia: Kingswear's platform lamps light at dusk (setDaylight).
       const landmarks67 = buildLandmarks67({
           buildings: f.buildings,
           railway: f.railway,
