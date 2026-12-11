@@ -52,7 +52,13 @@ export type PieceKind =
   // corrugated roof (solid), knife rests of barbed wire and a tea urn on a trestle (drawing only).
   | 'sandbags'
   | 'knife'
-  | 'urn';
+  | 'urn'
+  // Gull Britannia (agent garrison, second sitting): a watchtower on four legs with a hut and a searchlight, the
+  // garrison's flag on it (solid, its flagstaff a post); a flagstaff on its own (drawing; a post); a line of barbed
+  // wire on trestles (drawing only).
+  | 'tower'
+  | 'staff'
+  | 'wire';
 
 export const WALL_KINDS: ReadonlySet<PieceKind> = new Set(['case', 'poster', 'enamel', 'wallboard', 'banner', 'wallflag']);
 
@@ -469,6 +475,21 @@ export const GARRISON_POSTS: readonly GroundAsk[] = [
   ['sandbags', 42, 52, 'road'],
   ['knife', 49, 49, 'road'],
   ['board', 37, 55, 'road', 'order-post'],
+  // Second sitting: what makes each a defended place from the air. A watchtower with the garrison's flag, a flagstaff,
+  // the pole barrier, wire along a line. (`v` for a wire: its length, m; for a staff: its height, m.)
+  // Dartmouth station: the tower on the river's edge north of the station, wire along the edge, the staff and the
+  // barrier on the town's side of the road.
+  ['tower', -267, 437, 'road'],
+  ['wire', -267.5, 425, 90, undefined, 9],
+  ['staff', -285.5, 421, 'road', undefined, 9],
+  ['barrier', -284.5, 413, 'road'],
+  // Sandquay: the tower in the yard between the roads, the staff by the post, wire along the yard's side.
+  ['tower', -350, 1181, 'road'],
+  ['staff', -346, 1191, 'road', undefined, 9],
+  ['wire', -352, 1170, 'road', undefined, 9],
+  // Kingswear: the tower at the forecourt's far side, the staff by the post.
+  ['tower', 57, 42, 'road'],
+  ['staff', 49, 55, 'road', undefined, 9],
 ];
 
 /** Things standing on the ground. */
@@ -713,7 +734,7 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
   for (const p of POLES) pieces.push({ kind: 'flag', e: p.e, n: p.n, yaw: 141 * DEG, h: p.base, v: p.height });
 
   for (const [kind, e, n, yawDeg, face, v] of ON_GROUND) {
-    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : kind === 'sandbags' ? 1.8 : kind === 'knife' ? 1.6 : kind === 'urn' ? 0.9 : 0.5;
+    const room = kind === 'sentry' || kind === 'barrier' || kind === 'queue' ? 0.9 : kind === 'board' ? 0.9 : kind === 'sandbags' ? 1.8 : kind === 'knife' ? 1.6 : kind === 'urn' ? 0.9 : kind === 'tower' ? 1.9 : kind === 'wire' ? 1.0 : kind === 'staff' ? 0.4 : 0.5;
     const s = groundSpot(town, e, n, room);
     if (!s) {
       miss(`${kind}${face ? ' ' + face : ''}: no room`, e, n);

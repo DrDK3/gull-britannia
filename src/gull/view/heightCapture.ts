@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DartScene } from '../../render/dart';
 import { POLES } from '../../render/dressing/plan';
+import { piecePosts } from '../../render/dressing/build'; // handoff: (garrison) the watchtowers' and flagstaffs' posts
 import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: (churches)
 import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
 import { furnitureGeometry, type FurnitureId } from '../../render/period/furniture';
@@ -287,6 +288,13 @@ export function gatherPosts(dart: DartScene): Post[] {
     }
   }
   for (const p of POLES) put(p.e, p.n, p.base, p.base + p.height, 0.08);
+  // handoff: (garrison) the garrison's flagstaffs, on their own and on the watchtowers (dressing/build.ts piecePosts).
+  for (const p of dart.dressingPieces) {
+    for (const [x, z, h0, h1, r] of piecePosts(p)) {
+      const [e, n] = pieceToEN(p.e, p.n, p.yaw, x, z);
+      put(e, n, p.h + h0, p.h + h1, r);
+    }
+  }
   // Gull Britannia: (the lead) Kingswear's signals with their dolls, the platform's lamps and the water crane (round
   // "kingswear"), from the plan that draws them: filled when the landmarks are built, which is before any bake.
   for (const p of [...KINGSWEAR_POSTS, ...KINGSWEAR_ALOFT]) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
