@@ -32,10 +32,14 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 
 **The lead's plan for these rows (11 December).** No more than two agents at once.
 
-- Agent **firstminutes** (brief: `reports/agents/briefs/firstminutes.md`), started 11 December: the play findings, U-1,
-  U-2, U-3, U-4, U-5, U-6 and U-7, then U-8, U-15, U-17 and the alert half of U-11.
-- Next free slot, agent **look3**: U-9, U-10, the sky half of U-11, U-14, U-16 and U-18.
-- After that: U-12 (the castle first) and U-13 (the pines first).
+- Agent **firstminutes** (brief: `reports/agents/briefs/firstminutes.md`): the play findings, U-1 to U-8, U-15, U-17
+  and the alert half of U-11. **Merged by the lead and live, 11 December** (the lead changed the tank's entrance:
+  `reports/agents/firstminutes.md`, the note at its end). Its open questions are D26 to D29.
+- Agent **look3** (brief: `reports/agents/briefs/look3.md`), running: U-9, U-10, the sky half of U-11, U-14, U-16 and
+  U-18.
+- Agent **landmarks3** (brief: `reports/agents/briefs/landmarks3.md`), running: U-12, the castle first.
+- Next free slot, agent **green3** (brief: `reports/agents/briefs/green3.md`): U-13, the pines first.
+- After that: U-5's holes in Files 3 and 4, and people on Kingswear's platforms.
 - U-19 is decision D25 below. The reviewer's other three questions are D22 to D24.
 
 ## The owner, 11 December 2026
