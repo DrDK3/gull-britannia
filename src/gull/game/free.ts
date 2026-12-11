@@ -7,7 +7,7 @@
 import { windOf } from './flight/wind';
 import { Mode } from './gull';
 import { M1_CONDITIONS } from './m1';
-import { M5 } from './m5';
+import { M5, steamerSolids } from './m5';
 import { Mission } from './mission';
 import { tagOf } from './story';
 import { STATIONS, Survey, type Point, type Station, type SurveyRecord, type Threshold } from './survey';
@@ -73,7 +73,6 @@ export class FreeFlight extends Mission {
     const wl = this.world.waterLevel;
     const fw = (a: number, c: number) => ({ e: s.e + a * Math.sin(s.yaw) + c * Math.cos(s.yaw), n: s.n + a * Math.cos(s.yaw) - c * Math.sin(s.yaw) });
     const box = (a: number, c: number, hx: number, hy: number, h0: number, h1: number, tag: string) => ({ solid: this.box(fw(a, c).e, fw(a, c).n, -s.yaw, hx, hy, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 });
-    const funnel = fw(1.5, 0);
     this.addProp({
       id: 'duke',
       kind: 'paddle_steamer',
@@ -81,12 +80,7 @@ export class FreeFlight extends Mission {
       yaw: s.yaw,
       float: 0,
       data: { name: 'DUKE OF DEVONSHIRE' },
-      solids: [
-        box(0, 0, 3.6, 26, -1.5, 1.6, 'hull'),
-        box(0, 0, 7.2, 3.2, 0.2, 3.6, 'paddles'),
-        box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
-        { solid: this.cyl(funnel.e, funnel.n, 0.75, wl + 1.6, wl + 8.6, 'funnel'), dh0: 1.6, dh1: 8.6 },
-      ],
+      solids: steamerSolids(box, (a, c, r, h0, h1, tag) => ({ solid: this.cyl(fw(a, c).e, fw(a, c).n, r, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 })),
     });
     // handoff: (afloat) the scenery's own Duke of Devonshire (src/render/afloat/lying1967.ts): the mission draws her.
     this.hiddenVessels = ['PS Duke of Devonshire'];

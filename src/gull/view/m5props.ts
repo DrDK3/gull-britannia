@@ -17,6 +17,7 @@
  */
 import * as THREE from 'three';
 import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
+import { STEAMER_FUNNEL, STEAMER_PADDLE } from '../game/m5';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
@@ -718,7 +719,8 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
   const name = String(p.data?.['name'] ?? '');
   void name;
   const RAIL = 0xe9e6dc;
-  const FUNNEL = 0xd9cfa8;
+  // Cosens & Co.'s buff, as their Weymouth steamers wore it, with a black top (ends: it read as cream).
+  const FUNNEL = 0xc49a55;
   // A hull with a fine bow and a rounded stern: sections lofted along her.
   const N = 26;
   const half = (t: number) => 3.6 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), t > 0.5 ? 2.4 : 3.5)), 0.5);
@@ -754,22 +756,27 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
       // Her belting under the sponson, black.
       m.rod(C.black, 0.18, [s * 6.9, 1.2, zi], [s * 3.6, 0.9, zo], 4);
     }
-    // The paddle box: white, a dark rim round its curve, a fan of slots and a boss at the hub.
+    // The paddle box: white, standing 2.6 m over her deck and well clear of her side, so that it shows over the saloon
+    // and the boats from astern (ends: from there she read as a launch); a dark rim round its curve, a fan of radial
+    // vents and a boss at the hub. Her solids follow it (free.ts and m5.ts: 'paddles').
+    const PR = STEAMER_PADDLE.r;
+    const PY = STEAMER_PADDLE.hub;
     const shape = new THREE.Shape();
-    shape.absarc(0, 0.4, 3.2, 0, Math.PI, false);
-    shape.lineTo(-3.2, 0.2);
-    shape.lineTo(3.2, 0.2);
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: 3.4, bevelEnabled: false, curveSegments: 18 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.6 : -7.0, 0, 0);
+    shape.absarc(0, PY, PR, 0, Math.PI, false);
+    shape.lineTo(-PR, 0.2);
+    shape.lineTo(PR, 0.2);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 3.4, bevelEnabled: false, curveSegments: 22 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.6 : -7.0, 0, 0);
     m.add(geo, C.paint);
     const rim = new THREE.Shape();
-    rim.absarc(0, 0.4, 3.32, 0, Math.PI, false);
-    rim.absarc(0, 0.4, 2.98, Math.PI, 0, true);
-    m.add(new THREE.ExtrudeGeometry(rim, { depth: 3.6, bevelEnabled: false, curveSegments: 18 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.5 : -7.1, 0, 0), C.black);
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 8) * Math.PI * 0.64 + Math.PI * 0.18;
-      m.rod(C.black, 0.07, [s * 7.06, 0.4 + Math.sin(a) * 1.0, -Math.cos(a) * 1.0], [s * 7.06, 0.4 + Math.sin(a) * 2.7, -Math.cos(a) * 2.7], 4);
+    rim.absarc(0, PY, PR + 0.14, 0, Math.PI, false);
+    rim.absarc(0, PY, PR - 0.24, Math.PI, 0, true);
+    m.add(new THREE.ExtrudeGeometry(rim, { depth: 3.6, bevelEnabled: false, curveSegments: 22 }).rotateY(Math.PI / 2).translate(s > 0 ? 3.5 : -7.1, 0, 0), C.black);
+    // The vents: dark slots fanning out from the hub, as on every Cosens box.
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 10) * Math.PI * 0.8 + Math.PI * 0.1;
+      m.rod(C.black, 0.11, [s * 7.06, PY + Math.sin(a) * 1.15, -Math.cos(a) * 1.15], [s * 7.06, PY + Math.sin(a) * (PR - 0.45), -Math.cos(a) * (PR - 0.45)], 4);
     }
-    const boss = new THREE.CircleGeometry(0.75, 14, 0, Math.PI).rotateY((s * Math.PI) / 2).translate(s * 7.08, 0.4, 0);
+    const boss = new THREE.CircleGeometry(0.85, 14, 0, Math.PI).rotateY((s * Math.PI) / 2).translate(s * 7.08, PY, 0);
     m.add(boss, C.greenDark);
     // The name on a white band at the foot of the box (the atlas's board).
     const x = s * 7.09;
@@ -789,22 +796,26 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
   }
   // The bridge across between the paddle boxes, on their tops, with its rail and a canvas dodger; under it, amidships,
   // a small deckhouse with windows and a door.
-  m.box(C.woodPale, 14.2, 0.14, 1.5, 0, 3.6, 0.2);
-  m.box(C.paint, 14.3, 0.1, 0.08, 0, 3.55, 0.95);
-  for (let k = -7; k <= 7; k += 1.4) m.post(RAIL, 0.035, 0.035, 3.67, 4.6, k, -0.5, 4);
-  m.rod(RAIL, 0.045, [-7, 4.6, -0.5], [7, 4.6, -0.5], 4);
-  m.box(0xe4dcc6, 4.4, 0.7, 0.04, 0, 4.05, -0.52);
-  m.box(C.wood, 0.5, 0.95, 0.5, 0, 4.15, 0.3);
-  m.post(C.woodDark, 0.38, 0.38, 4.3, 4.36, 0, 0.0, 10);
+  const BY = STEAMER_PADDLE.hub + STEAMER_PADDLE.r;
+  m.box(C.woodPale, 14.2, 0.14, 1.5, 0, BY, 0.2);
+  m.box(C.paint, 14.3, 0.1, 0.08, 0, BY - 0.05, 0.95);
+  for (let k = -7; k <= 7; k += 1.4) m.post(RAIL, 0.035, 0.035, BY + 0.07, BY + 1.0, k, -0.5, 4);
+  m.rod(RAIL, 0.045, [-7, BY + 1.0, -0.5], [7, BY + 1.0, -0.5], 4);
+  m.box(0xe4dcc6, 4.4, 0.7, 0.04, 0, BY + 0.45, -0.52);
+  m.box(C.wood, 0.5, 0.95, 0.5, 0, BY + 0.55, 0.3);
+  m.post(C.woodDark, 0.38, 0.38, BY + 0.7, BY + 0.76, 0, 0.0, 10);
   m.box(C.cream, 3.2, 1.95, 1.4, 0, 2.6, 0.2);
   for (const s of [-1, 1]) m.box(C.glass, 0.04, 0.55, 0.8, s * 1.62, 2.95, 0.2);
   m.box(C.glass, 0.9, 0.55, 0.04, 0.8, 2.95, -0.52);
   m.box(C.woodDark, 0.8, 1.6, 0.04, -0.7, 2.4, 0.92);
-  // The funnel, tall and pale with a dark top, a steam pipe aft of it; ventilators either side.
-  m.post(FUNNEL, 0.75, 0.75, 1.6, 8.0, 0, -1.5, 18);
-  m.post(C.black, 0.78, 0.78, 8.0, 8.6, 0, -1.5, 18);
-  m.post(C.iron, 0.8, 0.8, 3.7, 3.85, 0, -1.5, 18);
-  m.rod(0xc9b98e, 0.09, [0, 1.6, -0.6], [0, 8.4, -0.62], 6);
+  // The funnel: tall, raked aft and buff with a black top, a band below the top and one at the bridge; the steam pipe
+  // close aft of it. Her solids follow it (STEAMER_FUNNEL).
+  const F = STEAMER_FUNNEL;
+  const fz = (y: number) => -F.base + ((y - F.y0) / (F.y1 - F.y0)) * F.rake;
+  m.rod(FUNNEL, F.r, [0, F.y0, fz(F.y0)], [0, F.y1 - 1.1, fz(F.y1 - 1.1)], 18);
+  m.rod(C.black, F.r + 0.03, [0, F.y1 - 1.1, fz(F.y1 - 1.1)], [0, F.y1, fz(F.y1)], 18);
+  for (const y of [F.y1 - 1.6, BY + 0.9]) m.rod(C.iron, F.r + 0.05, [0, y, fz(y)], [0, y + 0.14, fz(y + 0.14)], 18);
+  m.rod(0xc9b98e, 0.09, [0, F.y0, fz(F.y0) + F.r + 0.15], [0, F.y1 - 0.2, fz(F.y1 - 0.2) + F.r + 0.15], 6);
   for (const s of [-1, 1]) {
     m.post(C.paint, 0.22, 0.22, 1.6, 3.2, s * 1.7, -3.4, 8);
     m.add(new THREE.SphereGeometry(0.4, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).translate(s * 1.7, 3.35, -3.5), C.paint);
