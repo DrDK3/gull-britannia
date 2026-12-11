@@ -46,8 +46,10 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
   the survey's castle station, the paddle steamer, people on Kingswear's platform, the footpath walkers); File 3's nest
   not moved (D31). **Merged by the lead, 11 December**, with the lead's own mend to the trees (no mirror of the sky on
   bark or leaves: on the Smooth preset every trunk in a wood was a pale post).
-- Found by the lead and not yet looked into: the sky's reflection on other rough, dark surfaces on the Smooth preset
-  (roofs, tarred timber); the trees were the loud case. And the Duke's mast is not solid.
+- Looked into by the lead: whether the sky's reflection also washes other dark surfaces on the Smooth preset. It does
+  not: roofs, grass and far woods are lighter there than on Balanced by the same ratio with the sky's light off (a
+  slate roof 25 against 16 of 255 without it, 51 against 35 with it), so the difference is the shadows Smooth does not
+  cast beyond the gull, as designed. Only the trees needed the mend. Still open: the Duke's mast is not solid.
 - Agent **critic5** (brief: `reports/agents/briefs/critic5.md`), running: the fifth fresh-eyes review. Every file from its
   third minute to its end sheet, yesterday's work looked at by someone who did not build it, and Kingswear set beside
   period photographs.
