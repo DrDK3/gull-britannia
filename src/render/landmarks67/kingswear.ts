@@ -230,9 +230,8 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   // on its formation (src/render/layout67/kingswearFormation.ts): coursed rubble of the local grey stone with a dressed
   // coping and a parapet (E: the wall is in the 1928 photographs; its masonry judged from the station's other walls).
   // Solid.
-  // Laid in courses about 0.7 m high, each 2 m length of each course its own shade of the stone, so that the face reads
-  // as masonry from the platform and from the river: a skin over the body's face, two triangles a stone.
-  const STONE = [0x6f6862, 0x7a736a, 0x66605a, 0x746d65, 0x6b675f, 0x80786d];
+  // Laid in courses, each stone its own shade of the one grey, so that the face reads as masonry from the platform and
+  // from the river: a skin over the body's face, two triangles a stone.
   // One flat quad (scene space: e, y, -n), its front towards `toward`.
   const quad = (q: readonly (readonly [number, number, number])[], toward: THREE.Vector3, hex: number) => {
     const v = q.map(([e, y, n]) => new THREE.Vector3(e, y, -n));
@@ -243,8 +242,22 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     kit.add(g, new THREE.Matrix4(), hex);
   };
   const UP = new THREE.Vector3(0, 1, 0);
+  // (the lead) A number in 0…1 from three whole numbers, the same every time; and a stone's shade from one: the wall's
+  // grey within a few parts in a hundred, one stone in ten a shade darker or paler.
+  const hash3 = (a: number, b: number, c: number): number => {
+    let h = (Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 2147483647)) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const WALL_GREY = new THREE.Color(0x6e6861);
+  const stoneShade = (r: number): number => {
+    const odd = r < 0.05 ? 0.86 : r > 0.95 ? 1.12 : 1;
+    const k = (0.95 + 0.1 * ((r * 7919) % 1)) * odd;
+    return new THREE.Color(WALL_GREY.r * k, WALL_GREY.g * k, WALL_GREY.b * (k - 0.01)).getHex();
+  };
   for (const [i, w] of retainingWall(features.lines, ground).entries()) {
-    const shade = STONE[(i * 7) % STONE.length]!;
+    // (the lead) The body, the fill and the parapet in the wall's one grey, a shade apart from piece to piece.
+    const shade = stoneShade(0.2 + 0.6 * hash3(i, 0, 99));
     const band = (d0: number, d1: number, y0: number, y1: number, hex: number) => {
       const [p0, p1] = w.at(d0);
       const [q0, q1] = w.at(d1);
@@ -256,12 +269,20 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     const [s0, s1] = w.at(WALL.face - 0.015);
     const [i0] = w.at(WALL.face + 1);
     const out = new THREE.Vector3(s0[0] - i0[0], 0, -(s0[1] - i0[1]));
-    const courses = Math.max(1, Math.round((y1 - y0) / 0.7));
+    // Gull Britannia (the lead): stones a mason could lift. The first skin's were 0.7 m by 2 m in six plain shades, and
+    // from the platform the wall read as a patchwork of panels. Courses about a foot high, two or three stones to a
+    // piece, the joints broken from course to course, in shades of one stone with the odd darker or paler one.
+    const courses = Math.max(1, Math.round((y1 - y0) / 0.32));
     for (let c = 0; c < courses; c++) {
-      const h = ((i * 31 + c * 17 + ((i * c) % 5) * 7) >>> 0) % STONE.length;
       const ya = y0 + ((y1 - y0) * c) / courses;
       const yb = y0 + ((y1 - y0) * (c + 1)) / courses;
-      quad([[s0[0], ya, s0[1]], [s1[0], ya, s1[1]], [s1[0], yb, s1[1]], [s0[0], yb, s0[1]]], out, STONE[h]!);
+      const r0 = hash3(i, c, 0);
+      const cuts = (i + c) % 2 === 0 ? [0, 0.3 + 0.1 * r0, 0.64 + 0.1 * hash3(i, c, 1), 1] : [0, 0.44 + 0.14 * r0, 1];
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const pa = [s0[0] + (s1[0] - s0[0]) * cuts[k]!, s0[1] + (s1[1] - s0[1]) * cuts[k]!] as const;
+        const pb = [s0[0] + (s1[0] - s0[0]) * cuts[k + 1]!, s0[1] + (s1[1] - s0[1]) * cuts[k + 1]!] as const;
+        quad([[pa[0], ya, pa[1]], [pb[0], ya, pb[1]], [pb[0], yb, pb[1]], [pa[0], yb, pa[1]]], out, stoneShade(hash3(i, c, k + 2)));
+      }
     }
     // The fill behind, under the street's edge (./kingswearFormation.ts WALL): only its top is drawn (it is under the
     // street or the bank), in tiles 0.55 m across and 1 m along, each just under the street at its middle (the street
