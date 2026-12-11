@@ -2,10 +2,10 @@ import * as THREE from 'three';
 // Gull Britannia: the trees are drawn by kind (oak, elm, sycamore, garden tree, shrub, pine, yew) from the same
 // plan; shapes, kinds and the swaying material live in src/render/green/.
 import { flagMotionReduced } from './flagMotion';
-import { crownShape, isConiferKind, KIND_LEAF, kindTint, treeKind, type TreeKind } from './green/treeKinds';
+import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
-import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
+import { groundsTrees, inEstate, onCollegeLawn, type GroundsTree } from './green/grounds';
 
 /**
  * Woodland and hedgerow trees, where the satellite image (the terrain drape, Sentinel-2, 10 m) shows them: a
@@ -229,6 +229,8 @@ export class Woodland {
         // Gull Britannia (agent grounds): the College's grounds are laid out (its avenues and clumps, added below); only
         // the picture's own woods stand there besides.
         if (p < 0.5 && inEstate(x, y)) continue;
+        // Agent green3: the College's lawns open, their trees the avenues' and clumps' (green/grounds.ts).
+        if (onCollegeLawn(x, y)) continue;
         if (p < 0.5) {
           const ground0 = G(x, y);
           if (!(ground0 > SHORE_ODN)) continue;
@@ -285,9 +287,16 @@ export class Woodland {
     const dc: number[] = [];
     for (const [list, con] of [[broad, false], [conifer, true]] as const) {
       for (let o = 0; o < list.length; o += STRIDE) {
-        const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer: con }, this.density(list[o]!, list[o + 1]!));
+        const wood = this.density(list[o]!, list[o + 1]!);
+        const kind = treeKind({ e: list[o]!, n: list[o + 1]!, crown: list[o + 3]!, h: list[o + 4]!, conifer: con }, wood);
         const out = isConiferKind(kind) ? dc : db;
         for (let k = 0; k < STRIDE; k++) out.push(list[o + k]!);
+        // A wood's broadleaves drawn a little wider than planned, so the crowns close into one canopy (the bake's crown
+        // is the plan's, well inside what is drawn); a planned conifer drawn as a broadleaf in a wood takes a crown of
+        // its neighbours' kind. Width only: no tree is drawn taller than planned.
+        if (wood >= 0.3 && (kind === TreeKind.Oak || kind === TreeKind.Sycamore || kind === TreeKind.Elm)) out[out.length - 4]! *= con ? 1.7 : 1.18;
+        // A planned conifer in the hedges drawn as an elm: tall and narrow, but an elm's billowing head, not a spire.
+        else if (con && kind === TreeKind.Elm) out[out.length - 4]! *= 1.35;
         out.push(kind);
       }
     }
@@ -306,8 +315,10 @@ export class Woodland {
     kinds[k] = kind;
     shapes.set(crownShape(list[o]!, list[o + 1]!), k * 4);
     const [tr, tg, tb] = kindTint(kind, list[o + 6]!);
+    // Agent green3: the stand's own green over the tree's (several greens to a hillside).
+    const [sr, sg, sb] = kind === TreeKind.Yew || kind === TreeKind.Shrub ? [1, 1, 1] : standTint(list[o]!, list[o + 1]!);
     c.setHex(KIND_LEAF[kind]!, THREE.SRGBColorSpace);
-    c.setRGB(c.r * tr, c.g * tg, c.b * tb);
+    c.setRGB(c.r * tr * sr, c.g * tg * sg, c.b * tb * sb);
     m.setColorAt(k, c);
   }
 

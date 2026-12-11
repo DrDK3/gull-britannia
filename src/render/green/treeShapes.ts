@@ -313,7 +313,7 @@ export function coniferShape(near: boolean, close = false, shape?: readonly [num
       const d = out * (0.85 + 0.3 * hash(t, k, 4)) * (near ? 1 : 0.8);
       const rr = r * (0.9 + 0.2 * hash(t, k, 5)) * (near ? 1 : 1.25);
       const c = new THREE.Vector3(Math.sin(a) * d, y + 0.02 * (hash(t, k, 6) - 0.5), Math.cos(a) * d);
-      lobes.push({ c: [c.x, c.y, c.z], r: rr, sy: 0.4 + 0.06 * hash(t, k, 7), own: 0.6, reach: 1.4 });
+      lobes.push({ c: [c.x, c.y, c.z], r: rr, sy: 0.34 + 0.06 * hash(t, k, 7), own: 0.6, reach: 1.45 });
       pads.push({ c, tier: t + 1 });
     }
   });
@@ -450,6 +450,15 @@ const MORPH = /* glsl */ `
         p.y = clamp(p.y, 0.02, 0.97);
         p.xz *= 0.85 * (1.15 - 0.55 * p.y);
       } else p *= vec3(0.6, 0.3, 0.6);
+    }
+    // Agent green3: a broadleaf's own head (aShape, crownShape in ./treeKinds.ts): one side heavier, a little lean, so
+    // that a wood's crowns do not repeat and its edge against the sky is ragged.
+    if (k < 3.5) {
+      if (aPart > 0.5) {
+        float side = p.z / max(0.05, length(p.xz));
+        p.xz *= 1.0 + 0.4 * (aShape.z - 0.25) * side;
+      }
+      p.x += aShape.y * 0.7 * max(p.y - 0.1, 0.0);
     }
     transformed = p;
     treeRest = p;

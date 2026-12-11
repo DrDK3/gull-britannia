@@ -110,9 +110,9 @@ export function crownShape(e: number, n: number): [number, number, number, numbe
 
 /** Each kind's leaf colour (sRGB hex), before the per-tree variation: olive oak, dark elm, lighter ash. */
 export const KIND_LEAF: readonly number[] = [
-  0x3c4e26, // oak
+  0x46562a, // oak (agent green3: the yellower olive of oak in June)
   0x34492a, // elm
-  0x4d6229, // sycamore, ash
+  0x3b5531, // sycamore, ash (agent green3: cooler and bluer than the oaks)
   0x53692c, // garden tree (apple, cherry, lime)
   0x364b29, // shrub (laurel, escallonia, hawthorn)
   0x2a4433, // pine (Scots and Monterey: dark blue-green)
@@ -130,4 +130,30 @@ export function kindTint(kind: TreeKind, t: number): [number, number, number] {
   // Shrubs vary more: dark laurel to grey-green escallonia.
   if (kind === TreeKind.Shrub) return [v * (0.9 + 0.2 * t), v, v * (1.05 - 0.2 * t)];
   return [v, v * (0.98 + 0.04 * t), v];
+}
+
+/**
+ * Agent green3: a wood in June is several greens. The tint of a stand (multipliers on the leaf colour, about 0.86 to
+ * 1.14), smooth over some 60 m, so that a hillside of trees reads in patches of lighter and darker, yellower and bluer
+ * canopy (a stand of younger oak, a darker hollow of ash and holly), not one green.
+ */
+export function standTint(e: number, n: number): [number, number, number] {
+  const S = 62;
+  const noise = (k: number) => {
+    const x = e / S + (k === 31 ? 0.37 : 0);
+    const y = n / S + (k === 31 ? 0.71 : 0);
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const fx = x - i;
+    const fy = y - j;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const h = (a: number, b: number) => mixedHash(a * 0.25, b * 0.25, k);
+    const top = h(i, j) + (h(i + 1, j) - h(i, j)) * sx;
+    const bottom = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * sx;
+    return top + (bottom - top) * sy;
+  };
+  const light = 0.88 + 0.24 * noise(30);
+  const warm = noise(31) - 0.5;
+  return [light * (1 + 0.14 * warm), light, light * (1 - 0.2 * warm)];
 }
