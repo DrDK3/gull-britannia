@@ -11,8 +11,8 @@ import { JET_TYPES, type JetTypeId } from '../game/jets';
 
 type RGB = readonly [number, number, number];
 
-const METAL: RGB = [0.7, 0.72, 0.74];
-const METAL_DARK: RGB = [0.5, 0.52, 0.55];
+const METAL: RGB = [0.42, 0.44, 0.46];
+const METAL_DARK: RGB = [0.26, 0.27, 0.29];
 const GLASS: RGB = [0.16, 0.22, 0.27];
 const DARK: RGB = [0.08, 0.08, 0.09];
 const CONE: RGB = [0.32, 0.34, 0.33];
