@@ -1,6 +1,7 @@
 /**
  * Where a bake changed the collision grids: compares public/geo/collision-* with the copies at a git ref and lists
- * the changed cells by 20 m square, most changed first.
+ * the changed cells by 20 m square, most changed first; then says which of the lists beside the grids changed (the
+ * posts and the scenery's solids in collision.json).
  *
  *   npm run bake:diff            against HEAD (run it after a bake, before committing)
  *   npm run bake:diff -- main    against another ref
@@ -68,3 +69,40 @@ for (const g of metaNow.grids) {
   }
 }
 console.log(total ? `${total} cells changed in all.` : 'No cell changed.');
+
+// The lists beside the grids (collision.json): the posts, and the scenery's solids (parked cars, moorings, lying vessels,
+// arms). A change to a drawn model that is measured into a list (a lying vessel's, a car's) moves no cell at all, and
+// still needs the bake committed: a trial bake that read only the cells above once missed PS Duke of Devonshire's new
+// funnel.
+const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y);
+const count = (x: unknown) => (Array.isArray(x) ? x.length : x === undefined ? 0 : 1);
+let lists = 0;
+const A = metaThen as unknown as Record<string, unknown>;
+const B = metaNow as unknown as Record<string, unknown>;
+for (const key of new Set([...Object.keys(A), ...Object.keys(B)])) {
+  if (key === 'generated' || key === 'grids' || same(A[key], B[key])) continue;
+  lists++;
+  if (key !== 'scenery' || !Array.isArray(A[key]) || !Array.isArray(B[key])) {
+    console.log(`collision.json: "${key}" changed since ${ref} (${count(A[key])} entries then, ${count(B[key])} now)`);
+    continue;
+  }
+  const was = A[key] as Record<string, unknown>[];
+  const is = B[key] as Record<string, unknown>[];
+  for (const list of is) {
+    const before = was.find((x) => x['kind'] === list['kind']);
+    if (same(before, list)) continue;
+    const parts = Object.keys(list)
+      .filter((k) => !same(before?.[k], list[k]))
+      .map((k) => {
+        const u = before?.[k];
+        const v = list[k];
+        if (!Array.isArray(u) || !Array.isArray(v)) return k;
+        let differ = Math.abs(u.length - v.length);
+        for (let i = 0; i < Math.min(u.length, v.length); i++) if (!same(u[i], v[i])) differ++;
+        return `${k} (${differ} of ${v.length})`;
+      });
+    console.log(`collision.json: the scenery's "${String(list['kind'])}" changed since ${ref}: ${parts.join(', ')}`);
+  }
+  for (const list of was) if (!is.some((x) => x['kind'] === list['kind'])) console.log(`collision.json: the scenery's "${String(list['kind'])}" is gone since ${ref}`);
+}
+console.log(lists ? 'The lists changed: commit the bake even if no cell did.' : 'No list changed.');
