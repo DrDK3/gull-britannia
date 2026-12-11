@@ -5,7 +5,7 @@ import { flagMotionReduced } from './flagMotion';
 import { crownShape, isConiferKind, KIND_LEAF, kindTint, standTint, TreeKind, treeKind } from './green/treeKinds';
 import { broadleafShape, CLOSE_M, coniferShape, treeDepthMaterial, treeMaterial, type TreeUniforms } from './green/treeShapes';
 import { buildTownGreen, type TownGreen } from './green/townGreen';
-import { groundsTrees, inEstate, onCollegeLawn, type GroundsTree } from './green/grounds';
+import { groundsTrees, inEstate, type GroundsTree } from './green/grounds';
 
 /**
  * Woodland and hedgerow trees, where the satellite image (the terrain drape, Sentinel-2, 10 m) shows them: a
@@ -229,8 +229,6 @@ export class Woodland {
         // Gull Britannia (agent grounds): the College's grounds are laid out (its avenues and clumps, added below); only
         // the picture's own woods stand there besides.
         if (p < 0.5 && inEstate(x, y)) continue;
-        // Agent green3: the College's lawns open, their trees the avenues' and clumps' (green/grounds.ts).
-        if (onCollegeLawn(x, y)) continue;
         if (p < 0.5) {
           const ground0 = G(x, y);
           if (!(ground0 > SHORE_ODN)) continue;

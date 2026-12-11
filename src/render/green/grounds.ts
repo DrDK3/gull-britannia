@@ -94,13 +94,6 @@ export function inRing2(ring: readonly P2[], e: number, n: number): boolean {
 
 export const inEstate = (e: number, n: number): boolean => e > -1040 && e < -450 && n > 830 && n < 1045 && inRing2(COLLEGE_ESTATE, e, n);
 
-/**
- * Agent green3 (review U-13, t40): on the College's mown lawns themselves no tree of the picture's woods stands, only
- * the avenues' and the clumps' (the lawns were open, with specimen trees in groups and along the drives: grounds.md).
- * The picture's dark pixels there are the lawns' shade and the drives' trees, not a wood.
- */
-export const onCollegeLawn = (e: number, n: number): boolean => inEstate(e, n) && COLLEGE_LAWNS.some((l) => inRing2(l.ring, e, n));
-
 /** Avenues: trees in pairs along the drives, `gap` m apart along, `off` m either side of the line (E). */
 export const AVENUES: readonly { line: readonly P2[]; gap: number; off: number }[] = [
   // Prince of Wales Drive, from College Way up to Beatty Way (roads.json).
