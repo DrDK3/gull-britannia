@@ -31,9 +31,14 @@ Branch `agent/critic5` (from `lead/green3`, merged with `main` before hand-back)
 | Campaign length, played well | about 32 minutes of flying, more than half of it File 6 | Sum of the pilots' times, File 2 estimated at 110 s |
 | Waiting in a file | File 3: 0; File 4: 52 s; File 5: about 340 s; File 6: about 300 s plus a 288 s flight home | Timeline probe, one seed per file |
 | The literal stranger | 0 finishes in 42 runs: File 1 0/20 (never took the dispatch), File 3 0/5 (landed beside the nest), File 4 0/5 (stood 3 m off Mrs Wimbush), File 5 0/5 (missed the ferry), Files 2 and 6 unfinished at 20 minutes | Scratch probe of `stranger.ts`, whole files |
-| Pictures | see the hand-back message (counted with `ls docs/screenshots/review-5 \| wc -l`) | `tools/review5/run.sh` |
+| Pictures | 105 in `docs/screenshots/review-5/` | `ls docs/screenshots/review-5 \| wc -l`; made by `tools/review5/run.sh` |
 
 The scratch probes (`tests/gull/_probe*.test.ts`) were moved out of the tree before each commit and are not on the branch.
+
+## Checks
+
+After merging `origin/main` (which had changed no game code since my base): `npm run typecheck` exit 0, `npm run lint`
+exit 0, `npm test` exit 0 (140 files, 1,236 tests). Each to its own log, judged by the exit code.
 
 ## What I could not do or judge
 
