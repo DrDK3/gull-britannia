@@ -9,6 +9,8 @@ import { BUSY } from '../../src/render/period/crowd';
 import type { MoverContext, MoverEvent } from '../../src/gull/game/movers';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
+import { fixedDeckAt } from '../../src/render/dart';
+import { drawnFootInput, feetInput, realTownData } from '../fabric/realData';
 
 describe('the town’s people, driven, on the real town', () => {
   const w = realTown();
@@ -17,7 +19,7 @@ describe('the town’s people, driven, on the real town', () => {
   it('are the same people on both presets (they are solid)', () => {
     const hi = street('high').peoplePlan();
     // As the game does on either preset once the collision is loaded (addTownsfolk did it for the high one).
-    street('low').setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : undefined));
+    street('low').setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : drawnFootInput(realTownData())(e, n)));
     const lo = street('low').peoplePlan();
     expect(lo.standing.length).toBe(hi.standing.length);
     expect(lo.walkers.length).toBe(hi.walkers.length);
@@ -64,4 +66,47 @@ describe('the town’s people, driven, on the real town', () => {
     expect(Object.keys(folk.given).length).toBeGreaterThanOrEqual(5);
     expect(worst).toBeLessThan(0.3);
   });
+
+  // (look3, review 4 U-14: "walkers in mid-air") Everyone the game moves, near the gull or far from it, at the
+  // reviewer's four moments, against what is drawn: in the half-metre grids the bake's own top (World.footAt), beyond
+  // them the ground and roads as drawn (src/render/dart.ts drawnFootAt); and nobody in the ground itself. The far
+  // walkers once read their feet a metre apart and hung up to a metre over Kingswear's steps; the standers by Royal
+  // Avenue Gardens stood on a pavement the picture has not, two-thirds of a metre into the grass.
+  for (const detail of ['high', 'low'] as const) {
+    it(`${detail}: nobody in the air or in the ground over three minutes`, () => {
+      const t = realTownData();
+      const beyond = drawnFootInput(t);
+      const ground = feetInput(t).feetAt;
+      const deckAt = fixedDeckAt(t.features);
+      const town = addTownsfolk(w, detail);
+      const ctx: MoverContext = { t: 0, waterLevel: w.waterLevel, gull: { pos: { e: -330, n: 300, h: 40 }, onFoot: false, afloat: false, vel: { e: 0, n: 0, h: 0 } }, emit: () => {} };
+      const up: string[] = [];
+      const down: string[] = [];
+      let seen = 0;
+      const marks = new Set([0, 60 * 60, 120 * 60, 181 * 60]);
+      for (let i = 0; i <= 181 * 60; i++) {
+        if (i) town.step(1 / 60, ctx);
+        if (!marks.has(i)) continue;
+        for (const f of town.folk) {
+          if (f.home?.floating || !f.mover.active || f.away) continue;
+          const p = f.mover.pose;
+          if (deckAt(p.e, p.n) !== undefined) continue;
+          const fine = w.cellSizeAt(p.e, p.n) <= 0.5;
+          const under = fine ? w.footAt(p.e, p.n) : beyond(p.e, p.n);
+          if (under === undefined) continue;
+          seen++;
+          const where = `${f.walk ? 'walker' : 'stander'} (${p.e.toFixed(1)}, ${p.n.toFixed(1)}) at ${i / 60} s`;
+          if (p.h - under > 0.15) up.push(`${where}: ${(p.h - under).toFixed(2)} m up`);
+          // Kingswear's lanes are not yet baked on this branch: its cuttings are left to its own work.
+          const kingswear = p.e > 0 && p.e < 360 && p.n > 60 && p.n < 340;
+          if (!kingswear && ground(p.e, p.n) - p.h > 0.1 && ground(p.e, p.n) - p.h < 1.2) down.push(`${where}: ${(ground(p.e, p.n) - p.h).toFixed(2)} m down`);
+        }
+      }
+      console.log(`${detail}: ${seen} looks, ${up.length} in the air, ${down.length} in the ground`);
+      expect(seen).toBeGreaterThan(3000);
+      expect(up).toEqual([]);
+      expect(down).toEqual([]);
+    });
+  }
 });
+

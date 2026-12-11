@@ -120,3 +120,23 @@ export function feetInput(t: RealTown) {
     deckAt: fixedDeckAt(t.features),
   };
 }
+
+const drawnFeet = new WeakMap<RealTown, (e: number, n: number) => number>();
+
+/**
+ * (look3, review 4 U-14) What a walker's feet are on beyond the half-metre grids, as the game gives it
+ * (src/render/dart.ts DartScene.drawnFootAt): the ground as drawn, or a drawn carriageway's, pavement's or apron's top.
+ */
+export function drawnFootInput(t: RealTown): (e: number, n: number) => number {
+  let f = drawnFeet.get(t);
+  if (!f) {
+    const ground = feetInput(t).feetAt;
+    f = (e, n) => {
+      const g = ground(e, n);
+      const road = t.net.surfaceAt(e, n, true);
+      return road === undefined ? g : Math.max(g, road);
+    };
+    drawnFeet.set(t, f);
+  }
+  return f;
+}

@@ -155,9 +155,11 @@ const CLIMB_MPS = 1.5;
 /** Walkers further than this from the gull (m) are moved on every FAR_EVERY-th step, by that many steps' time. */
 export const FAR_M = 50;
 const FAR_EVERY = 4;
-/** A walker's feet are read afresh when they have gone this far (m). */
-const FEET_EVERY_M = 0.2;
-const FEET_FAR_M = 1;
+/**
+ * A walker's feet are read afresh when they have gone this far (m). (look3, review 4 U-14) The same far off: read
+ * every metre, a walker down a stepped path in Kingswear or above the Boat Float hung up to a metre over the steps.
+ */
+const FEET_EVERY_M = 0.12;
 
 /** Who answers how: a weighted list of answers for a kind of person, the first the most usual. */
 type Natures = readonly (readonly [Answer, number])[];
@@ -526,7 +528,7 @@ export class Townsfolk implements MoverDriver {
     w.wantEvery = far ? 2 : 0.5;
     // (garrison) `still`: not a step across their road this time (the tank is there).
     const at = this.o.walkAt(w, still ? 0 : dt);
-    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= (far ? FEET_FAR_M : FEET_EVERY_M);
+    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= FEET_EVERY_M;
     if (moved) {
       w.yTo = this.o.feet(at.e, at.n);
       w.feetS = w.s;
@@ -534,7 +536,8 @@ export class Townsfolk implements MoverDriver {
     }
     const yTo = w.yTo!;
     const dy = yTo - (w.y ?? yTo);
-    w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
+    // (look3, review 4 U-14) as fast up as down: up a stepped path at a walk they sank half a metre into the steps.
+    w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(2 * CLIMB_MPS * dt, dy)) : yTo;
     // Facing: the way they walk, unless they are minding the gull (think sets it).
     const heading = (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
     if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;
