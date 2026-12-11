@@ -976,6 +976,24 @@ export const BRITISH: readonly Face[] = [
       { text: 'Whist drive, Tuesdays, 7.30.', size: 0.5, font: 'serif', bold: false },
     ],
   },
+  // Gull Britannia (the lead, for the owner, 11 December: "Add the parish notice"): St Saviour's board in its
+  // churchyard, under the tower and the garrison's flag (src/render/landmarks.ts SAVIOURS_STAFF).
+  {
+    id: 'parish-flagstaff',
+    voice: 'parish',
+    style: 'parish',
+    w: 1.3,
+    h: 1.0,
+    ppm: 260,
+    lines: [
+      { text: 'ST SAVIOUR’S PARISH', size: 0.9, font: 'serif' },
+      { text: 'NOTICE', size: 1.0, font: 'serif' },
+      { text: 'The flag on the tower is the garrison’s.', size: 0.55, font: 'serif', bold: false },
+      { text: 'The flagstaff remains the parish’s,', size: 0.55, font: 'serif', bold: false },
+      { text: 'and is to be returned.', size: 0.55, font: 'serif', bold: false },
+      { text: 'The Churchwardens', size: 0.5, font: 'serif', bold: false },
+    ],
+  },
   {
     id: 'jumble',
     voice: 'parish',

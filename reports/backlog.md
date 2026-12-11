@@ -2,6 +2,20 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner, 11 December 2026
+
+The owner's words, in full:
+
+> I also wanto add random Russian jets from the era flying down the river on a low pass - this introduces the risk of bird strikes. Keep the humour, but introduce it as a risk for the gulls.
+
+And on the decisions D3 to D10 below: "Keep all the defaults for D3 to D10 and continue."
+
+And then: "Add the parish notice, and a strike should count as a rung".
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-10 | "random Russian jets from the era flying down the river on a low pass"; "the risk of bird strikes"; "Keep the humour, but introduce it as a risk for the gulls" | L | Agent jets, at the next free slot (no more than two agents at once). Aircraft of 1967 drawn as themselves, singly and in pairs, down the river at low level on the file's seed; a fair warning by ear and by eye (the roar, the flock going low, a plate, Mother once a file); a strike tumbles the gull, takes what it carries and its breath, and is never a death or the end of a file; the wash throws it about; a gull on its feet, perched, afloat or low over the water is safe; the flock shares the risk; the aeroplane comes off worse, on paper. **A strike is one rung on the alert ladder** (the owner, 11 December: "a strike should count as a rung"); the wash is not. |
+
 ## The owner's list of 10 December 2026
 
 The owner's words, in full. This list governs the work until it is done.
@@ -122,18 +136,20 @@ main at 9e4d6a7; step files in `tools/review2/`) ranks what a stranger meets now
 
 ## Needs the owner's decision
 
+D3 to D10 were decided by the owner on 11 December 2026: every recommended default stands. Only D2 (a tag the owner must add by hand) is open.
+
 | # | What | Detail | Size |
 | --- | --- | --- | --- |
 | D1 | ~~Mission 2's hour does not suit its tide~~ | **Resolved, 1 December 2026.** File 2 now plays at 18.30 on Wednesday 7 June, near a spring high water. The story has the garrison on parade since 10.55, waiting for the tide to bring the Marshal's launch alongside (`M2_CONDITIONS`, `docs/story/bible.md`). The tide's time and height are plausible, not from a 1967 table. To go back to the morning, restore the two times in `M2_CONDITIONS` and the dateline in `src/gull/game/story/m2.ts`. | Done |
 | D2 | **The `godot-v1` tag is not on GitHub** | Tag pushes are refused from the cloud session (HTTP 403). The Godot version is preserved as the branch `godot-v1-archive`. To add the tag: GitHub → Releases → Draft a new release → tag `godot-v1`, target `godot-v1-archive`. | 2 minutes |
-| D3 | **The gale in File 6** | A real herring gull cannot make headway into File 6's wind without help, so a gull flapping hard into 8 m/s and more does not tire (a game rule, `reports/agents/flight2.md`). The other roads: calm the file's wind to about 25 knots, or teach "go low, go in the lee" and let the wind bite. *Recommended: keep the allowance.* | Owner |
-| D4 | **Boats that change with the stream** | The harbour's 112 boats lie on fore-and-aft trots and only surge and sheer a little; the 56 on swinging moorings that come right round are all up-river, beyond where the gull may fly. Agent afloat2 is briefed to put a share of the harbour's fleet on swinging moorings so that the turn is seen in play. *Recommended: do so; say if the harbour should stay all trots.* | Owner |
-| D5 | **The people's answers to a gull** | A kick never touches the gull (a shove a yard into the air). A stolen crust costs only the crust. Both presets have the same 300 walkers (1% more triangles on the lower). A fuss in earshot of a soldier on duty is one rung on the alert ladder. *Recommended: keep all four* (`reports/agents/people.md`). | Owner |
-| D6 | **Churches** | St Saviour's aisles would be truer under roofs of their own, but Files 1 and 2 perch on the present roof (*keep the single roof*). St Clement's at Townstal is outside the collision grids (*leave it; no file goes there*). Headstones are drawing only (*keep*). An optional parish notice: "The flag on the tower is the garrison's. The flagstaff remains the parish's, and is to be returned." (*add it*). Clock hands stand at ten past ten in every file. | Owner |
-| D7 | **Kingswear, as drawn** | Six questions in `reports/agents/kingswear2.md` §12 (ghost sidings or plain cinders in the yard among them), each recommended "keep as drawn" until the third pass. | Owner |
-| D8 | **Front door** | File 3's nest could move to open the first view (*leave it*); the quiet HUD at a file's climax and the bill shown for 4 s (*keep*) (`reports/agents/frontdoor2.md`). | Owner |
-| D9 | **Fine ground on the default preset** | Tar, kerbs and setts close to cost 10 to 20% of frame time on a software renderer and 1.5 s of load (`reports/agents/streets.md`). *Recommended: keep it on.* | Owner |
-| D10 | **File 2's "Compromised" end and the warning's grace period** | Outstanding from the campaign review (`reports/agents/qa.md`). | Owner |
+| D3 | ~~The gale in File 6~~ | A real herring gull cannot make headway into File 6's wind without help, so a gull flapping hard into 8 m/s and more does not tire (a game rule, `reports/agents/flight2.md`). The other roads: calm the file's wind to about 25 knots, or teach "go low, go in the lee" and let the wind bite. *Recommended: keep the allowance.* **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): the allowance stays: a gull flapping hard into 8 m/s and more does not tire.** | Decided |
+| D4 | ~~Boats that change with the stream~~ | The harbour's 112 boats lie on fore-and-aft trots and only surge and sheer a little; the 56 on swinging moorings that come right round are all up-river, beyond where the gull may fly. Agent afloat2 is briefed to put a share of the harbour's fleet on swinging moorings so that the turn is seen in play. *Recommended: do so; say if the harbour should stay all trots.* **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): a share of the harbour's fleet goes onto swinging moorings (agent afloat2, task T-9).** | Decided |
+| D5 | ~~The people's answers to a gull~~ | A kick never touches the gull (a shove a yard into the air). A stolen crust costs only the crust. Both presets have the same 300 walkers (1% more triangles on the lower). A fuss in earshot of a soldier on duty is one rung on the alert ladder. *Recommended: keep all four* (`reports/agents/people.md`). **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): all four stay as built.** | Decided |
+| D6 | ~~Churches~~ | St Saviour's aisles would be truer under roofs of their own, but Files 1 and 2 perch on the present roof (*keep the single roof*). St Clement's at Townstal is outside the collision grids (*leave it; no file goes there*). Headstones are drawing only (*keep*). An optional parish notice: "The flag on the tower is the garrison's. The flagstaff remains the parish's, and is to be returned." (*add it*). Clock hands stand at ten past ten in every file. **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): as built: the single roof, St Clement's outside the grids, headstones drawing only, the clocks at ten past ten. ** **The parish notice is added (the owner, later the same day: "Add the parish notice"): the garrison's red flag flies from a staff on St Saviour's tower and the parish's board in the churchyard says whose staff it is.** | Decided |
+| D7 | ~~Kingswear, as drawn~~ | Six questions in `reports/agents/kingswear2.md` §12 (ghost sidings or plain cinders in the yard among them), each recommended "keep as drawn" until the third pass. **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): kept as drawn; the third pass (task 125) works from that.** | Decided |
+| D8 | ~~Front door~~ | File 3's nest could move to open the first view (*leave it*); the quiet HUD at a file's climax and the bill shown for 4 s (*keep*) (`reports/agents/frontdoor2.md`). **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): File 3's nest stays where it is; the quiet HUD and the bill's 4 s stay.** | Decided |
+| D9 | ~~Fine ground on the default preset~~ | Tar, kerbs and setts close to cost 10 to 20% of frame time on a software renderer and 1.5 s of load (`reports/agents/streets.md`). *Recommended: keep it on.* **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): it stays on.** | Decided |
+| D10 | ~~File 2's "Compromised" end and the warning's grace period~~ | Outstanding from the campaign review (`reports/agents/qa.md`). **Decided by the owner, 11 December 2026 ("Keep all the defaults for D3 to D10 and continue"): both stay as they play now.** | Decided |
 
 ## Mission 2
 
