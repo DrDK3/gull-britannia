@@ -58,6 +58,10 @@ const ACCEL = 2;
 export const HORN_AFTER_S = 1.2;
 const HORN_EVERY_S = 5;
 const HORN_TIMES = 3;
+/** handoff: (garrison) How far ahead of its front a driver looks for the garrison's tank's way (m). */
+const TANK_LOOK_M = 14;
+/** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
+const TANK_TURN_S = 8;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
 
@@ -94,6 +98,9 @@ interface Drive {
   /** The junction it has claimed (its node), and how far past it it has gone (m) since it went over. */
   claim?: string;
   past: number;
+  /** handoff: (garrison) Held by the garrison's tank now, and for how long (s). */
+  forTank?: boolean;
+  tankWait?: number;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -129,6 +136,13 @@ export class RoadTraffic implements MoverDriver {
   private claims = new Map<string, string>();
   private rng: Rng;
   private readonly seed: number;
+  /**
+   * handoff: (garrison) The garrison's tank (tankPatrol.ts TankPatrol.keepOut): 2 where its body is now, 1 where it is
+   * about to be, 0 elsewhere, `r` m round (e, n). The traffic gives way to it.
+   */
+  keepOut?: (e: number, n: number, r: number) => number;
+  /** handoff: (garrison) Which way the tank is facing, while it is out. */
+  tankHeading?: () => number | undefined;
 
   constructor(private readonly o: RoadTrafficInput) {
     this.seed = o.seed ?? 1967;
@@ -363,6 +377,27 @@ export class RoadTraffic implements MoverDriver {
         by = o;
       }
     }
+    // handoff: (garrison) The garrison's tank: never into its body; and out of its way ahead, unless already in it
+    // (then on, out of it). It goes by where its lane meets the tank's way (TankPatrol.keepOut).
+    const ko = this.keepOut;
+    d.forTank = false;
+    if (ko) {
+      const r = d.halfWid - 0.1;
+      const front = this.lane(d, d.halfLen);
+      const back = this.lane(d, -d.halfLen);
+      const inside = ko(p.e, p.n, r) > 0 || ko(front.e, front.n, r) > 0 || ko(back.e, back.n, r) > 0;
+      for (let x = 0; x <= TANK_LOOK_M && x - 1 < gap; x += 1) {
+        const q = this.lane(d, d.halfLen + x);
+        const k = ko(q.e, q.n, r);
+        if (k === 2 || (k === 1 && !inside)) {
+          gap = x - 1;
+          why = 'car';
+          by = undefined;
+          d.forTank = true;
+          break;
+        }
+      }
+    }
     return { gap, why, by };
   }
 
@@ -415,6 +450,18 @@ export class RoadTraffic implements MoverDriver {
       } else if (d.held !== 'gull') {
         d.waited = 0;
         d.horns = 0;
+      }
+      // handoff: (garrison) Stopped for the tank a while (nose to it, or behind it in its turn): the driver turns round
+      // (as at a dead end), sooner if it is coming at them.
+      const th = this.tankHeading?.();
+      const facing = th !== undefined && Math.cos(th - m.pose.heading) < 0;
+      d.tankWait = d.forTank && gap <= 0.5 && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
+      if (d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
+        d.tankWait = 0;
+        d.dir = d.dir === 1 ? -1 : 1;
+        d.next = this.choose(d);
+        if (d.claim !== undefined && this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+        d.claim = undefined;
       }
       this.advance(d, d.v * dt);
       const p = this.poseOf(d);

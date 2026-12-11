@@ -7,6 +7,7 @@ import { ferryStates } from '../../src/app/ferrySchedule';
 import { fixedPart, MooringMovers, moored, type StreamAt } from '../../src/gull/game/moorings';
 import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
+import { TankPatrol } from '../../src/gull/game/tankPatrol';
 import { Townsfolk } from '../../src/gull/game/townsfolk';
 import { listSolids, type SceneryList } from '../../src/gull/game/scenery';
 import type { World } from '../../src/gull/game/world';
@@ -54,7 +55,8 @@ export function vesselsSeen(): VesselState[] {
 
 /** What tools/movers-shapes.ts measures: every moving vehicle's kind, and every vessel. */
 export function moverShapeInputs(): { vehicles: VehicleId[]; vessels: VesselState[] } {
-  return { vehicles: [...new Set(roadPlan('high').vehicles.map((v) => v.id as VehicleId))], vessels: vesselsSeen() };
+  // (garrison) and the garrison's tank (src/gull/game/tankPatrol.ts).
+  return { vehicles: [...new Set([...roadPlan('high').vehicles.map((v) => v.id as VehicleId), 'tank' as VehicleId])], vessels: vesselsSeen() };
 }
 
 /** The road traffic, driven by the game, on a world (with the file's own ground closed, as the game closes it). */
@@ -125,4 +127,25 @@ export function addTownsfolk(w: World, detail: 'high' | 'low' = 'high', closed: 
   if (closed.length || occasion) folk.reset(closed, occasion, w.waterLevel);
   w.movers.add(folk);
   return folk;
+}
+
+/**
+ * Round "garrison": the garrison's tank on its rounds (src/gull/game/tankPatrol.ts), as the game builds it
+ * (src/gull/app/game.ts addMovers): the street's plan, waiting for the road traffic and the people already on the world.
+ */
+export function addTankPatrol(w: World, closed: readonly { e: number; n: number; r: number }[] = [], seed?: number): TankPatrol {
+  const s = street('high');
+  const others = (['road', 'people'] as const).flatMap((n) => { const d = w.movers.driver(n); return d ? [d.movers] : []; });
+  const tank = new TankPatrol({ plan: s.trafficPlan(), shape: shapes.vehicles.tank, roadAt: (e, n) => s.roadAt(e, n), others, seed });
+  if (closed.length) tank.reset(closed);
+  w.movers.add(tank);
+  const keepOut = (e: number, n: number, r: number) => tank.keepOut(e, n, r);
+  const road = w.movers.driver<RoadTraffic>('road');
+  if (road) {
+    road.keepOut = keepOut;
+    road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
+  }
+  const folk = w.movers.driver<Townsfolk>('people');
+  if (folk) folk.keepOut = keepOut;
+  return tank;
 }

@@ -16,6 +16,7 @@ import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
 import type { Print } from './photographs';
 import { Rng } from './rng';
+import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
@@ -314,6 +315,8 @@ export abstract class Mission implements GullHost, GuardHost {
   ambient: AmbientGull[];
   /** Round "people": what the town's people do to the gull (townsfolkPlay.ts; their driver is townsfolk.ts). */
   readonly people = new TownsfolkPlay(this);
+  /** handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts). */
+  readonly garrison = new GarrisonPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
   readonly alert = new AlertLadder();
   /** How much Scrumpy stands out from the other gulls now, 0 to 1, and the main reason as a short phrase. */
@@ -778,7 +781,10 @@ export abstract class Mission implements GullHost, GuardHost {
     for (const ev of mv.events) {
       if (ev.type === 'horn') this.sfx('car_horn', ev.at);
       // (people) What the town's people do about the gull: only in play.
-      else if (this.running) this.people.onEvent(ev);
+      // handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts): only in play.
+      else if (ev.type === 'garrison') {
+        if (this.running) this.garrison.onEvent(ev);
+      } else if (this.running) this.people.onEvent(ev);
     }
   }
 
@@ -1322,6 +1328,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     this.onSplat(at);
     if (!water) this.people.splat(at); // (people) a townsperson under it answers
+    if (!water) this.garrison.splat(at); // handoff: (garrison) on the garrison's tank, an incident with a form number
   }
 
   // ------------------------------------------------------------------ perception rules shared by all guards

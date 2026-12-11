@@ -41,7 +41,9 @@ export type VehicleId =
   | 'scooter'
   | 'bicycle'
   | 'pram'
-  | 'handcart';
+  | 'handcart'
+  // Gull Britannia: (garrison) the garrison's medium tank (tankParts): never parked or driven by the street's plan.
+  | 'tank';
 
 export type VehicleKind = 'car' | 'van' | 'lorry' | 'bus' | 'small';
 
@@ -88,6 +90,9 @@ export const PERIOD_PAINT = {
 } as const;
 
 const P = PERIOD_PAINT;
+/** Gull Britannia: (garrison) the garrison's dull green, and its mark's teal (the lozenge on its paperwork and caps). */
+export const GARRISON_GREEN = 0x4b5a3c;
+const GARRISON_TEAL = 0x2a8a86;
 /** The paints a private car wears. */
 export const CAR_PAINTS: readonly number[] = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.ermineWhite, P.goodwoodGreen, P.ambassadorBlue, P.beige, P.black, P.pearlGrey, P.primrose, P.maroon];
 
@@ -122,6 +127,9 @@ export const VEHICLES: readonly VehicleInfo[] = [
   info('bicycle', 'Bicycle', 'small', 1.8, 0.55, 1.0, 0, [P.black, P.maroon, P.goodwoodGreen]),
   info('pram', 'Pram', 'small', 1.1, 0.55, 1.0, 0, [P.trafalgarBlue, P.maroon, P.cream]),
   info('handcart', 'Hand cart', 'small', 2.3, 0.9, 0.9, 0, [P.goodwoodGreen, P.tartanRed]),
+  // Gull Britannia: (garrison) a Soviet medium tank of the 1950s as a 1967 garrison has one, generic to its type (no
+  // maker's mark): its hull and tracks are L × W; the gun reaches 2.9 m past the nose. Weight 0: never in the street's mix.
+  info('tank', 'Medium tank (the garrison’s)', 'lorry', 6.45, 3.27, 2.33, 0, [GARRISON_GREEN]),
 ];
 
 export const VEHICLE: Record<VehicleId, VehicleInfo> = Object.fromEntries(VEHICLES.map((v) => [v.id, v])) as Record<VehicleId, VehicleInfo>;
@@ -643,6 +651,140 @@ function scooter(k: Kit): void {
   k.box('body', 0.16, 0.14, 0.42, 0, 0.42, 0.3);
 }
 
+// ------------------------------------------------------------------ the garrison's tank (Gull Britannia: garrison)
+
+/** Lit segments of a seven-segment figure (a b c d e f g), for the white number on the turret. */
+const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
+
+/** The turret's number, in white, on the side at x (sign: which side), centred at (y, zNose), figures `h` high. */
+function turretNumber(k: Kit, text: string, x: number, y: number, zNose: number, h: number): void {
+  const w = h * 0.55;
+  const t = h * 0.14;
+  const side = Math.sign(x);
+  [...text].forEach((ch, i) => {
+    // Read from outside: along the side, front to back on the right (+x), back to front on the left.
+    const zc = zNose + side * (i - (text.length - 1) / 2) * (w + t * 2.2);
+    const on = SEGMENTS[ch] ?? '';
+    const seg = (c: string, dy: number, dz: number, vertical: boolean) => {
+      if (!on.includes(c)) return;
+      if (vertical) k.box('white', 0.02, h / 2 - t * 0.4, t, x, y + dy, zc + dz * side);
+      else k.box('white', 0.02, t, w, x, y + dy, zc);
+    };
+    seg('a', h / 2, 0, false);
+    seg('g', 0, 0, false);
+    seg('d', -h / 2, 0, false);
+    seg('b', h / 4, w / 2, true);
+    seg('c', -h / 4, w / 2, true);
+    seg('f', h / 4, -w / 2, true);
+    seg('e', -h / 4, -w / 2, true);
+  });
+}
+
+/** A learner's plate: white, a red L, facing forward (front) or back, centred at (x, y, zNose). */
+function learnerPlate(k: Kit, x: number, y: number, zNose: number, front: boolean): void {
+  const RED = 0xb3201b;
+  k.box('white', 0.3, 0.3, 0.02, x, y, zNose);
+  const out = front ? -0.012 : 0.012;
+  // Seen from in front the viewer's left is +x; from behind it is −x: the L reads right either way.
+  const left = front ? 1 : -1;
+  k.box('white', 0.04, 0.2, 0.01, x + left * 0.06, y + 0.01, zNose + out, RED);
+  k.box('white', 0.13, 0.045, 0.01, x + left * 0.0, y - 0.07, zNose + out, RED);
+}
+
+/**
+ * The garrison's medium tank, of the 1950s pattern a 1967 garrison would have: a low hull with a steep glacis, a domed
+ * turret set forward, a long gun with a fume extractor a third of the way back from the muzzle, five large road wheels
+ * a side with no return rollers, a drive sprocket at the rear, mudguards with stowage bins, a searchlight beside the
+ * gun, an unditching log across the back and two fuel drums on the rear plate. Generic to its type (CLAUDE.md rule 3).
+ * The commander stands in his cupola with his mug on the turret roof beside him; a learner's plate front and back; the
+ * turret's number in white and the garrison's teal lozenge; a parking ticket under the log.
+ *
+ * `phase` (0, 1, 2): the road wheels' holes and the track's links a third of a step on, so that the tracks seem to run
+ * as the fleet swaps the three (src/render/period/fleet.ts).
+ */
+/** Gull Britannia: (garrison) how far the tank goes for its tracks to move on a phase (m): 24° of a road wheel. */
+export const TRACK_PHASE_M = (0.41 * 2 * Math.PI) / 15;
+
+function tank(k: Kit, phase = 0): void {
+  const L = k.L;
+  const W = k.W;
+  const DECK = 1.42;
+  const tx = W / 2 - 0.29;
+  // The hull between the tracks: its side profile (lower plate, the glacis, the deck, the sloped rear).
+  const hull = polyShape([[0.15, 0.42], [0.0, 0.78], [1.35, DECK], [L - 0.38, DECK], [L - 0.05, 1.15], [L - 0.05, 0.6], [L - 0.4, 0.42]]);
+  k.profile('body', hull, 2.1, 0.02);
+  // Over the tracks: the hull's full width from the fenders up, and the mudguards the length of it.
+  k.profile('body', polyShape([[0.9, 0.96], [1.35, DECK], [L - 0.38, DECK], [L - 0.05, 1.15], [L - 0.05, 0.96]]), W - 0.1, 0.02);
+  k.pair('body', 0.6, 0.04, L + 0.08, tx, 0.95, L / 2);
+  // Stowage bins on the mudguards; external fuel tanks on the right one, aft.
+  for (const z of [3.9, 4.75]) k.box('body', 0.5, 0.34, 0.75, -tx, 1.14, z);
+  k.box('body', 0.5, 0.34, 0.75, tx, 1.14, 3.6);
+  if (!k.far) for (const z of [4.55, 5.4]) k.cyl('body', 0.2, 0.2, 0.75, 'z', tx, 1.18, z, 10);
+  // The tracks: bottom and top runs, round the idler in front and the sprocket behind.
+  for (const sx of [-1, 1]) {
+    const x = sx * tx;
+    k.box('tyre', 0.56, 0.08, L - 1.5, x, 0.04, L / 2);
+    k.box('tyre', 0.56, 0.06, L - 0.5, x, 0.88, L / 2);
+    k.cyl('tyre', 0.42, 0.42, 0.56, 'x', x, 0.48, 0.45, 12);
+    k.cyl('tyre', 0.42, 0.42, 0.56, 'x', x, 0.48, L - 0.45, 12);
+    // Five big road wheels, no return rollers; on the near model their holes and the track's links mark the turn.
+    for (let i = 0; i < 5; i++) {
+      const z = 1.12 + i * 1.06;
+      k.cyl('trim', 0.41, 0.41, 0.5, 'x', x, 0.42, z, k.far ? 8 : 16);
+      if (k.far) continue;
+      for (let j = 0; j < 5; j++) {
+        // Rolling forward (−z) the wheel's top goes forward: the holes turn back a third of a hole a phase.
+        const a = (2 * Math.PI * (j - phase / 3)) / 5;
+        k.box('black', 0.02, 0.09, 0.09, x + sx * 0.26, 0.42 + Math.cos(a) * 0.24, z + Math.sin(a) * 0.24);
+      }
+    }
+    // The links under the wheels lie still on the road as the hull goes over them: aft a third of a link a phase
+    // (TRACK_PHASE_M, the wheel's own turn of a phase at its rim).
+    if (!k.far) for (let i = 0; i < 9; i++) k.box('black', 0.04, 0.05, 0.1, x + sx * 0.285, 0.05, 0.85 + (i + phase / 3) * 3 * TRACK_PHASE_M);
+  }
+  // The turret: a low dome, set forward; the mantlet and the long gun, its fume extractor and muzzle.
+  const tz = 2.55;
+  k.sphere('body', 1, 1.12, 0.88, 1.18, 0, DECK, tz, 16);
+  k.box('body', 0.72, 0.5, 0.32, 0, 1.86, 1.42);
+  k.cyl('body', 0.075, 0.08, 4.25, 'z', 0, 1.88, -0.8, 10);
+  k.cyl('body', 0.13, 0.13, 0.6, 'z', 0, 1.88, -1.65, 12);
+  k.cyl('body', 0.095, 0.095, 0.12, 'z', 0, 1.88, -2.87, 10);
+  // The searchlight on the right of the gun.
+  k.cyl('body', 0.14, 0.14, 0.32, 'z', 0.48, 2.06, 1.45, 12);
+  if (!k.far) k.cyl('light', 0.11, 0.11, 0.02, 'z', 0.48, 2.06, 1.28, 12);
+  // The commander's cupola on the right, and the commander in it (a padded helmet); the loader's hatch shut.
+  k.cyl('body', 0.36, 0.38, 0.24, 'y', 0.42, 2.27, 2.95, 14);
+  k.box('canvas', 0.44, 0.5, 0.3, 0.42, 2.6, 2.95);
+  k.sphere('white', 0.12, 1, 1.1, 1, 0.42, 2.96, 2.93, 10, 0xd6a585);
+  k.sphere('black', 0.13, 1, 0.75, 1.05, 0.42, 3.02, 2.95, 10);
+  k.cyl('body', 0.3, 0.3, 0.06, 'y', -0.45, 2.27, 2.85, 12);
+  // His mug on the roof by the hatch (it never spills), and the wireless aerial.
+  k.cyl('white', 0.05, 0.045, 0.1, 'y', -0.05, 2.35, 3.45, 10);
+  if (!k.far) k.cyl('black', 0.012, 0.008, 2.4, 'y', -0.55, 3.45, 3.55, 4);
+  // The number in white on each side of the turret, and the garrison's teal lozenge behind it.
+  if (!k.far) {
+    for (const sx of [-1, 1]) {
+      turretNumber(k, '217', sx * 1.04, 1.82, tz - 0.05, 0.3);
+      k.cyl('white', 0.15, 0.15, 0.02, 'x', sx * 0.98, 1.84, tz + 0.75, 4, GARRISON_TEAL);
+    }
+  }
+  // The unditching log across the back, on its brackets; the two fuel drums on the rear plate.
+  k.cyl('wood', 0.13, 0.13, W - 0.2, 'x', 0, 1.62, L - 0.12, 10);
+  for (const sx of [-1, 1]) k.cyl('body', 0.29, 0.29, 0.86, 'x', sx * 0.62, 1.05, L + 0.22, 12);
+  // Under the log, a parking ticket. Learner's plates front and back.
+  if (!k.far) k.box('white', 0.1, 0.13, 0.01, 0.15, 1.38, L + 0.01, 0xf2e9a0);
+  learnerPlate(k, -tx, 1.15, -0.06, true);
+  learnerPlate(k, tx, 1.3, L + 0.05, false);
+}
+
+/** Gull Britannia: (garrison) the tank's parts at a phase of its tracks (0, 1, 2). */
+export function tankParts(phase: number, far = false): Part[] {
+  const v = VEHICLE.tank;
+  const k = new Kit(v.L, v.W, far);
+  tank(k, phase);
+  return k.parts;
+}
+
 const BUILD: Record<VehicleId, (k: Kit) => void> = {
   ado16: (k) => carFromSpec(k, SPECS.ado16!),
   minor,
@@ -671,6 +813,7 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
   bicycle: (k) => bicycle(k, 'roadster'),
   pram,
   handcart,
+  tank: (k) => tank(k, 0),
 };
 
 /** The parts of a vehicle, in its frame. `far`: the plain version for distance (no plates' letters, few segments). */
@@ -689,6 +832,18 @@ export function vehicleGeometry(id: VehicleId, far = false): THREE.BufferGeometr
   let g = cache.get(key);
   if (!g) {
     g = mergeParts(vehicleParts(id, far));
+    cache.set(key, g);
+  }
+  return g;
+}
+
+/** Gull Britannia: (garrison) the tank, near, at a phase of its tracks (0, 1, 2): cached as vehicleGeometry. */
+export function tankGeometry(phase: number): THREE.BufferGeometry {
+  if (phase === 0) return vehicleGeometry('tank', false);
+  const key = `tank:0:${phase}`;
+  let g = cache.get(key);
+  if (!g) {
+    g = mergeParts(tankParts(phase));
     cache.set(key, g);
   }
   return g;

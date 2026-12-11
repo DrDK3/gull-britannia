@@ -333,6 +333,9 @@ export class StreetLife {
   readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
   /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
   private readonly trafficStart: { id: VehicleId; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[] = [];
+  /** Gull Britannia: (garrison) the tank's place in the fleet, and where the game has it now (garrisonFrom). */
+  private tankIndex = -1;
+  private garrison?: () => { e: number; n: number; h: number; heading: number; pitch: number; phase: number } | undefined;
   /** Gull Britannia: (movers) where the game has each moving vehicle now (driveFrom), or unset: the street moves them itself. */
   private driven?: (i: number) => { e: number; n: number; h: number; heading: number; pitch: number } | undefined;
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
@@ -523,8 +526,9 @@ export class StreetLife {
     const parked = fitted;
     this.parkedCount = parked.length;
     this.parkedAt = parked.map((p) => [p.e, p.n] as const);
-    const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id)])];
-    this.fleet = new Fleet(ids, movingIds.length + parked.length, low);
+    // Gull Britannia: (garrison) and the garrison's tank, drawn where the game has it (garrisonFrom), in the same batch.
+    const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id), 'tank'])];
+    this.fleet = new Fleet(ids, movingIds.length + parked.length + 1, low);
     this.fleet.mesh.name = 'cars';
     movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!));
     for (const p of parked) {
@@ -546,6 +550,8 @@ export class StreetLife {
       this.m.compose(this.v.set(p.e, rest.h + 0.02, -p.n), this.q, this.sc);
       this.fleet.set(i, this.m);
     }
+    // Gull Britannia: (garrison) the tank: hidden until the game puts it somewhere (garrisonFrom).
+    this.tankIndex = this.fleet.add('tank', VEHICLE.tank.paints[0]!);
     // The buses on the bus park and at the stop: solid, so baked into the collision world (a roof to land on).
     if (this.plan.buses.length) {
       const geos = this.plan.buses.map((b) => {
@@ -990,6 +996,14 @@ export class StreetLife {
     this.driven = pose;
   }
 
+  /**
+   * Gull Britannia: (garrison) draw the garrison's tank where the game has it (src/gull/game/tankPatrol.ts), between the
+   * game's steps, with its tracks' phase (0 to 2), or nowhere while it is away.
+   */
+  garrisonFrom(pose?: () => { e: number; n: number; h: number; heading: number; pitch: number; phase: number } | undefined): void {
+    this.garrison = pose;
+  }
+
   /** Gull Britannia: (movers) the road's surface at (e, n) as the street stands its vehicles on it (m ODN). */
   roadAt(e: number, n: number): number {
     return this.heightAt(e, n);
@@ -1083,6 +1097,15 @@ export class StreetLife {
       this.fleet.set(i, this.m);
     });
     this.fleet.lod(cam, 0, this.cars.length);
+    // Gull Britannia: (garrison) the tank.
+    const tp = this.garrison?.();
+    if (tp && this.tankIndex >= 0) {
+      this.q.setFromEuler(this.eu.set(tp.pitch, -tp.heading, 0, 'YXZ'));
+      this.m.compose(this.v.set(tp.e, tp.h, -tp.n), this.q, this.sv.set(1, 1, 1));
+      this.fleet.set(this.tankIndex, this.m);
+      this.fleet.setPhase(this.tankIndex, tp.phase);
+      this.fleet.lod(cam, this.tankIndex, this.tankIndex + 1);
+    } else if (this.tankIndex >= 0) this.fleet.hide(this.tankIndex);
     // The parked ones: their detail only when the camera has moved a few metres.
     if (this.lastLod.distanceToSquared(cam) > 16) {
       this.lastLod.copy(cam);

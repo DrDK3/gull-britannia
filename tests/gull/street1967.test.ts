@@ -24,10 +24,14 @@ describe('1967 vehicles', () => {
       const b = near.boundingBox!;
       const size = b.getSize(new THREE.Vector3());
       // Length along z, width across x (mirrors and the sidecar aside), height up y: within 12% (bumpers, plates).
-      expect(size.z / v.L, `${v.id} length`).toBeGreaterThan(0.88);
-      expect(size.z / v.L, `${v.id} length`).toBeLessThan(1.12);
-      expect(size.y / v.H, `${v.id} height`).toBeGreaterThan(0.85);
-      expect(size.y / v.H, `${v.id} height`).toBeLessThan(1.15);
+      // handoff: (garrison) the tank's published length and height are its hull's and its turret roof's; with the gun
+      // forward it is 9.2 m long, and its wireless aerial stands 4.65 m from the road.
+      const L = v.id === 'tank' ? 9.2 : v.L;
+      const H = v.id === 'tank' ? 4.65 : v.H;
+      expect(size.z / L, `${v.id} length`).toBeGreaterThan(0.88);
+      expect(size.z / L, `${v.id} length`).toBeLessThan(1.12);
+      expect(size.y / H, `${v.id} height`).toBeGreaterThan(0.85);
+      expect(size.y / H, `${v.id} height`).toBeLessThan(1.15);
       if (v.kind !== 'small') expect(Math.abs(size.x / v.W - 1), `${v.id} width`).toBeLessThan(0.12);
       expect(far.getAttribute('position').count, `${v.id} far is plainer`).toBeLessThanOrEqual(near.getAttribute('position').count);
       expect(near.getAttribute('aPaint')).toBeDefined();

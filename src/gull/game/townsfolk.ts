@@ -286,6 +286,11 @@ export class Townsfolk implements MoverDriver {
   readonly given: Record<string, number> = {};
   private readonly seed: number;
   private closed: readonly { e: number; n: number; r: number }[] = [];
+  /**
+   * handoff: (garrison) The garrison's tank (tankPatrol.ts TankPatrol.keepOut): 2 where its body is now, 1 where it is
+   * about to be, 0 elsewhere, `r` m round (e, n). Walkers wait at its edge.
+   */
+  keepOut?: (e: number, n: number, r: number) => number;
   private t = 0;
   private ticks = 0;
 
@@ -433,6 +438,19 @@ export class Townsfolk implements MoverDriver {
       const dn = g.pos.n - p.n;
       const ahead = de * fe + dn * fn;
       if (ahead > 0 && ahead < GIVE_WAY_M + 0.3 && Math.abs(de * fn - dn * fe) < 0.5 && Math.abs(g.pos.h - p.h) < 1) v = 0;
+    }
+    // handoff: (garrison) The garrison's tank coming: wait at the edge of its way (one already in it walks on, out of it).
+    if (v > 0 && this.keepOut) {
+      // A step ahead of where they are on the pavement (the route's line may run down the middle of the street).
+      const p = f.mover.pose;
+      const ahead = { e: p.e + Math.sin(p.heading), n: p.n + Math.cos(p.heading) };
+      const there = this.keepOut(ahead.e, ahead.n, 0.3);
+      const here = this.keepOut(p.e, p.n, 0.3);
+      // Not into its way: they wait at its edge. One already in its way, walking into its hull, turns back; one under
+      // its hull's edge walks on, out of it.
+      if (there === 1 && here === 0) v = 0;
+      else if (there === 2 && here === 1) w.dir = w.dir === 1 ? -1 : 1;
+      else if (there === 2 && here === 0) v = 0;
     }
     if (v > 0) {
       // Not onto a file's own ground: turn back short of it (one already on it walks on, out of sight).
