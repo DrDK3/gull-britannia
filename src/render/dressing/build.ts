@@ -497,14 +497,17 @@ class Builder {
         else this.box(m, 0.08, 0.1, len, x, D * 0.45, z, wood, new THREE.Euler(-a, 0, 0));
       }
     }
-    // The platform, the hut's half walls (planks, painted the garrison's green), its corner posts, the roof.
+    // The platform, the hut's half walls (boards, painted the garrison's green), its corner posts, the roof.
     this.box(m, 2 * H + 0.5, 0.14, 2 * H + 0.5, 0, D, 0, plank);
     const W = 2 * H + 0.3;
     const wall = 1.05;
-    // The half walls in the garrison's red and white slats, as its sentry boxes: they read from the air.
+    // The half walls in boards painted the garrison's green, weathered unevenly (look3, review 4 U-9, decision D24:
+    // they were red and white like a modern barrier; the stripes are left to the barrier poles). Colour only: the
+    // tower's shape, and so the bake, is as it was.
     const slats = 6;
+    const greens = [0x3e4a33, 0x48553a, 0x3a452f, 0x44503a, 0x3c4831, 0x4a563d];
     for (let i = 0; i < slats; i++) {
-      const hex = i % 2 ? C.white : C.red;
+      const hex = greens[(i + Math.round(p.e)) % slats]!;
       const u = -W / 2 + (W / slats) * (i + 0.5);
       for (const s of [-1, 1]) {
         this.box(m, W / slats, wall, 0.08, u, D + wall / 2, s * (W / 2), hex);
@@ -512,14 +515,15 @@ class Builder {
       }
     }
     for (const x of [-W / 2, W / 2]) for (const z of [-W / 2, W / 2]) this.box(m, 0.12, TOWER.roof - D - 0.3, 0.12, x, (D + TOWER.roof - 0.3) / 2, z, wood);
-    // A white band round the hut under the window, so it reads from the air; the roof a shallow pyramid of felt.
+    // A capping rail of bare timber round the hut under the window; the roof a shallow pyramid of tarred felt over a
+    // fascia of the same green.
     for (const s of [-1, 1]) {
-      this.box(m, W + 0.02, 0.14, 0.09, 0, D + wall - 0.1, s * (W / 2), C.white);
-      this.box(m, 0.09, 0.14, W + 0.02, s * (W / 2), D + wall - 0.1, 0, C.white);
+      this.box(m, W + 0.02, 0.14, 0.09, 0, D + wall - 0.1, s * (W / 2), plank);
+      this.box(m, 0.09, 0.14, W + 0.02, s * (W / 2), D + wall - 0.1, 0, plank);
     }
     const roof = new THREE.ConeGeometry((W + 0.8) / Math.SQRT2, 0.5, 4, 1).rotateY(Math.PI / 4).translate(0, TOWER.roof - 0.25, 0);
-    this.kit.add(roof, m, C.red);
-    this.box(m, W + 0.5, 0.06, W + 0.5, 0, TOWER.roof - 0.52, 0, C.white);
+    this.kit.add(roof, m, 0x34332f);
+    this.box(m, W + 0.5, 0.06, W + 0.5, 0, TOWER.roof - 0.52, 0, 0x3a452f);
     this.kit = this.things;
     // The ladder up the back.
     for (const s of [-1, 1]) this.box(m, 0.06, D + 1.0, 0.06, s * 0.25, (D + 1.0) / 2 - 0.05, H + 0.45, wood, new THREE.Euler(-0.12, 0, 0));
