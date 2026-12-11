@@ -1846,6 +1846,9 @@ export abstract class Mission implements GullHost, GuardHost {
     }
   }
 
+  /** Tests: the lessons were skipped by hand (skipTutorial), so the HUD's plates are all up at once (app/arrival.ts). */
+  lessonsSkipped = false;
+
   /** When each perch's toast was last shown (the mission's time, s). */
   private readonly perchToastAt = new Map<string, number>();
 

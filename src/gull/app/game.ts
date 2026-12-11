@@ -1650,7 +1650,15 @@ export class GullGame {
     if (wasAir && !g.isAirborne()) this.input.unlatch('back');
     this.coach?.step(dt);
     this.drainEvents();
+    this.noteLessons(m);
     if (m instanceof FreeFlight) this.stepSurvey(m);
+  }
+
+  /** (U-4) When the file's lessons ended, on the mission's clock, for the plates' arrival (arrival.ts). */
+  private noteLessons(m: Mission): void {
+    if (m.lessonsSkipped) this.lessonsEndedAt = -Infinity;
+    else if (m.inLessons()) this.hadLessons = true;
+    else if (this.hadLessons && this.lessonsEndedAt === undefined) this.lessonsEndedAt = m.elapsed;
   }
 
   /** Free flight's survey: keep what is fixed, and hand over Mother's memorandum when one is due. */
@@ -2312,9 +2320,9 @@ export class GullGame {
     // File 1's flying lessons: only what the lesson needs (the prompt and Mother; the orders once airborne). The rest
     // comes in as they end: the gull's status, the wind and the courier's clock, which starts then (m1watch.ts).
     const lessons = m.inLessons() ? { orders: m.objectiveState('takeoff') === 'done' } : undefined;
-    // (U-4) The plates come in one at a time when the lessons end (arrival.ts), the courier's clock last.
-    if (lessons) this.hadLessons = true;
-    else if (this.hadLessons && this.lessonsEndedAt === undefined) this.lessonsEndedAt = m.elapsed;
+    // (U-4) The plates come in one at a time when the lessons end (arrival.ts), the courier's clock last: from the
+    // step they ended in (step: noteLessons).
+    this.noteLessons(m);
     const arriving = arrived(this.lessonsEndedAt === undefined ? undefined : m.elapsed - this.lessonsEndedAt);
     const radioSaid = this.messages.log.reduce((n, l) => n + (l.kind === 'radio' ? 1 : 0), 0);
     if (!lessons && this.radioFrom === undefined) this.radioFrom = Math.max(0, radioSaid - 1);

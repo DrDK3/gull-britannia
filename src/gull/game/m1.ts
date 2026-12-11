@@ -692,6 +692,7 @@ export class Mission1 extends Mission {
 
   /** Tests: skip the flying lesson (objectives as if perched on the station). Once only. */
   skipTutorial(): void {
+    this.lessonsSkipped = true;
     this.endLessons(false);
   }
 
