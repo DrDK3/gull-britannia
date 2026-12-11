@@ -30,6 +30,14 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 | U-18 | The Custom House front at the gull's eye is flat, where File 1's tag and theft happen (`a06_m1_090s`) | M | Open |
 | U-19 | T-8 unchanged and perhaps meant: the steady flight holds its height hands off; the owner to decide and close it | S | Open |
 
+**The lead's plan for these rows (11 December).** No more than two agents at once.
+
+- Agent **firstminutes** (brief: `reports/agents/briefs/firstminutes.md`), started 11 December: the play findings, U-1,
+  U-2, U-3, U-4, U-5, U-6 and U-7, then U-8, U-15, U-17 and the alert half of U-11.
+- Next free slot, agent **look3**: U-9, U-10, the sky half of U-11, U-14, U-16 and U-18.
+- After that: U-12 (the castle first) and U-13 (the pines first).
+- U-19 is decision D25 below. The reviewer's other three questions are D22 to D24.
+
 ## The owner, 11 December 2026
 
 The owner's words, in full:
@@ -166,7 +174,7 @@ main at 9e4d6a7; step files in `tools/review2/`) ranks what a stranger meets now
 
 ## Needs the owner's decision
 
-D3 to D10 were decided by the owner on 11 December 2026: every recommended default stands. D11 to D13 (the trains) were decided the same day ("Keep the defaults for D11 to D13 and continue"). D14 to D16 (the jets), D17 to D19 (the boats) and D20 to D21 (the garrison) are built with their recommended defaults and wait for the owner's word; D2 (a tag the owner must add by hand) is open.
+D3 to D10 were decided by the owner on 11 December 2026: every recommended default stands. D11 to D13 (the trains) were decided the same day ("Keep the defaults for D11 to D13 and continue"). D14 to D16 (the jets), D17 to D19 (the boats) and D20 to D21 (the garrison) are built with their recommended defaults and wait for the owner's word; D22 to D25 come from the fourth review's four questions and are being built with theirs; D2 (a tag the owner must add by hand) is open.
 
 | # | What | Detail | Size |
 | --- | --- | --- | --- |
@@ -191,6 +199,10 @@ D3 to D10 were decided by the owner on 11 December 2026: every recommended defau
 | D19 | **The garrison's launch carries no gun** | Grey launch 07 has a searchlight and the naval ensign and nothing that fires; a requisitioned yacht has a number on her bow and washing on her rail. *Recommended: no gun.* | Built with the default |
 | D20 | **How often the tank is out** | Tank 217 is out for about a quarter of an hour, then away four to seven minutes: about two-thirds of the time. Less, and a stranger may play a whole file and never see it. *Recommended: keep two-thirds.* | Built with the default |
 | D21 | **The boom and the picket boat when S-197 is away** | They lie off her berth in every file and in free flight, whether or not she is alongside. *Recommended: keep them; the berth is guarded either way.* | Built with the default |
+| D22 | **The town's fuss as an incident** (review 4, U-1) | A townsperson's cry heard by a soldier is a rung on the alert ladder, and at File 2's parade ten swats in a minute took the file to ALARMED on the town's noise alone. Being built: the landing assist never chooses a head, and cries within 20 s of each other are one fuss and one rung. The reviewer would go further and count no cry at the parade at all. *Recommended: one fuss, one rung, in every file; no special rule for the parade.* | Being built with the default (agent firstminutes) |
+| D23 | **Meeting Tank 217 early** (review 4, U-6) | Nobody met the tank in the first three minutes of any file. Being built: in File 1 and in free flight its first round begins part of the way along, so that it passes Dartmouth station and the Embankment inside the first two minutes; later rounds are as D20. *Recommended: yes.* | Being built with the default (agent firstminutes) |
+| D24 | **The paint of the boom and the watchtowers** (review 4, U-9) | Both are striped red and white, and the boom reads as a swimming bath's lane line. *Recommended: a boom of 1967 (dark steel floats and timber baulks), the towers in timber and garrison green, and the stripes kept for the barrier poles and the knife rests only.* | Waits for agent look3; will be built with the default |
+| D25 | **The steady flight holds its height hands off** (review 3, T-8; review 4, U-19) | Measured again: hands off, the default flight flies level until it meets the shore. That is the assist the owner kept as the default under O-8 ("Standard issue"); the natural flight glides at about 11:1 and comes down. *Recommended: it is meant; close T-8 and U-19.* | Treated as meant; rows stay open until the owner says |
 
 ## Mission 2
 
