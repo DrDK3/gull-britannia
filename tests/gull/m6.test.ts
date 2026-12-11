@@ -152,10 +152,11 @@ describe('File 6: the clocks and the gale', () => {
     expect(tOf('22.45')).toBe(600);
   });
 
-  it('flies through sunset: the sun two degrees up at the gate, down before the broadcast, three under at the last train', () => {
+  it('flies through sunset into deep dusk: the sun two degrees up at the gate, down before the broadcast, six under at the last train', () => {
     const m = createMission('m6', realTown(M6_WATER)) as Mission6;
     expect(m.sunRate).toBe(M6_SUN_RATE);
-    expect(M6_SUN_RATE).toBe(CLOCK_RATE);
+    // (look3, review 4 U-11) Half as fast again as the fiction's clock, so that the file ends in deep dusk.
+    expect(M6_SUN_RATE).toBeGreaterThan(CLOCK_RATE);
     // The river's traffic and the lights stay on the sky's older, slower rate.
     expect(m.skyRate).toBeLessThan(M6_SUN_RATE);
     const t0 = Date.parse(M6_CONDITIONS.startTime);
@@ -163,10 +164,11 @@ describe('File 6: the clocks and the gale', () => {
     expect(sunAt(0)).toBeGreaterThan(2);
     expect(sunAt(0)).toBeLessThan(3);
     expect(sunAt(T_BROADCAST)).toBeLessThan(0);
-    expect(sunAt(T_BROADCAST)).toBeGreaterThan(-1.5);
-    // Civil twilight throughout: the town can still be read (gullScene's twilight holds its light to here and beyond).
-    expect(sunAt(T_TRAIN)).toBeLessThan(-2.5);
-    expect(sunAt(T_TRAIN)).toBeGreaterThan(-4);
+    expect(sunAt(T_BROADCAST)).toBeGreaterThan(-4);
+    // The end of civil twilight at the last train, no further: the town and the castle can still be read (gullScene's
+    // twilight fill holds to here and thins only through nautical twilight).
+    expect(sunAt(T_TRAIN)).toBeLessThan(-5.5);
+    expect(sunAt(T_TRAIN)).toBeGreaterThan(-7);
   });
 
   it('strikes the Yacht Club\'s colours by the sun the player sees: flying at the gate, down before the broadcast', () => {

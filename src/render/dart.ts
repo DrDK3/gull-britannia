@@ -496,6 +496,17 @@ export class DartScene {
     return this.townDrawing()?.at(e, n) ?? this.groundAt(e, n);
   }
 
+  /**
+   * Gull Britannia: (look3, review 4 U-14) what a walker's feet are on at (e, n) where the collision bake is too coarse
+   * to say: the ground as drawn, or a drawn carriageway's, pavement's or apron's top over it. The same on both presets.
+   * (Standing on the network's pavements where none is drawn put walkers up to a metre and more in the air.)
+   */
+  drawnFootAt(e: number, n: number): number {
+    const g = this.drawnGroundAt(e, n);
+    const road = this.roadNet?.surfaceAt(e, n, true);
+    return road === undefined ? g : Math.max(g, road);
+  }
+
   /** The towns' finer ground (4 m LIDAR), in chunks with a far LOD and skirts, sharing the drape material. */
   private buildTownTerrain(material: THREE.Material): void {
     const town = this.input.town;

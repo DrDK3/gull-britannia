@@ -614,7 +614,8 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Painted Flemish-bond brick (A: cream), white sashes, a slate roof; three storeys in 1967 (a storey added c. 1930).
     walls: 0xe9dfc5,
     roof: SLATE,
-    win: WIN.sash,
+    // (look3, review 4 U-18) Its windows are geometry (oldCustomHouseDetails): sills, reveals, arches, bars.
+    win: WIN.none,
     extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => oldCustomHouseDetails(kit, base, top, ring, 13.0) }],
     source: "The Old Custom House, 4 Bayard's Cove (built 1737–39, 'the date 1739 is painted below' the door hood; Grade II, BLB 1197571): painted Flemish-bond brick, a 1:3:1 front with a pediment over the centre, a segmental hood on shaped brackets, brick stacks. Footprint matched by the listing's place and its 12.5 m front (docs/1967/landmarks.md §7). Colour A.",
   },
@@ -623,7 +624,8 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-324.0, 57.8],
     walls: 0xd8cfbb,
     roof: SLATE,
-    win: WIN.sash,
+    // (look3, review 4 U-18) Its windows are geometry (customHouseDetails).
+    win: WIN.none,
     extras: (base, top, ring) => {
       const [a, b] = facingDir(ring, 90);
       return [

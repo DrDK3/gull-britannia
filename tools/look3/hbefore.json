@@ -1,0 +1,118 @@
+[
+ {
+  "eval": "// The fourth fresh-eyes review's helper, run in the page by tools/review4/mk.cjs's step files (agent critic4).\n// It plays as a stranger would, through the player's own input path only: keys are sent as keyboard events to the\n// window (the game's own listeners take them), the view is turned through Gull.look at a mouse's rate (as\n// tests/gull/pilot.ts does). The game is held still (`frozen`) and stepped at 60 Hz from here, with the messages\n// stepped beside it, so a three-minute file takes minutes, not hours, on a software renderer. It never places the\n// gull except where a step says so in its own name (S.at, S.stand: pictures of things, never the first-minutes runs).\n(() => {\n  const g = window.__gull.game;\n  const LOOK_RATE = 3.2;\n  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));\n  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));\n  const S = {\n    g,\n    log: [],\n    held: new Set(),\n    key(code, down) {\n      if (down === this.held.has(code)) return;\n      if (down) this.held.add(code);\n      else this.held.delete(code);\n      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));\n    },\n    release() {\n      for (const c of [...this.held]) this.key(c, false);\n    },\n    instrument() {\n      if (g.__r4) return 'already';\n      g.__r4 = true;\n      const orig = g.onMissionEvent.bind(g);\n      g.onMissionEvent = (e, urgent) => {\n        const m = g.mission;\n        if (e.type === 'radio' || e.type === 'toast' || e.type === 'banner' || e.type === 'sfx' || e.type === 'print') S.log.push([+(m?.elapsed ?? 0).toFixed(1), e.type, e.speaker || e.tone || e.name || '', String(e.text || (e.print && e.print.id) || '').slice(0, 140)]);\n        return orig(e, urgent);\n      };\n      return 'ok';\n    },\n    run(n) {\n      for (let i = 0; i < n; i++) {\n        g.step(1 / 60);\n        // The prompt is the coach's choice, set by the frame's HUD pass in play; set here too, so it is not stale.\n        if (g.state.gate === 'flying') g.messages.setPrompt(g.coach?.prompt());\n        g.showMessages(1 / 60);\n      }\n    },\n    // ---- reading the screen\n    q(sel) {\n      return [...document.querySelectorAll(sel)].map((e) => e.innerText.trim().replace(/\\s+/g, ' ')).filter(Boolean).join(' | ');\n    },\n    hud() {\n      const m = g.mission;\n      const v = g.messages.view;\n      const st = g.state;\n      const cur = m?.objectives?.find((o) => o.state === 'active' && !o.optional);\n      const people = m?.people?.stats;\n      const tank = m?.world?.movers?.driver?.('garrison')?.stats;\n      return {\n        t: m ? +m.elapsed.toFixed(1) : null,\n        gate: st.gate,\n        screen: st.screen,\n        lesson: g.coach?.lessonId?.(),\n        prompt: v.prompt?.text,\n        radio: v.radio ? v.radio.speaker + ': ' + v.radio.text : undefined,\n        feed: v.feed.map((f) => f.text + (f.count > 1 ? ' x' + f.count : '')),\n        stamp: v.stamp?.text,\n        order: v.order ? v.order.change + ': ' + v.order.text : undefined,\n        objective: cur?.text,\n        alert: m?.alert?.name,\n        place: st.hud?.place?.name,\n        gull: m ? [Math.round(m.gull.pos.e), Math.round(m.gull.pos.n), +m.gull.pos.h.toFixed(1), m.gull.mode, +m.gull.airSpeed.toFixed(1)] : null,\n        people: people ? Object.entries(people).filter(([, n]) => n).map(([k, n]) => k + ':' + n).join(' ') : undefined,\n        jets: m?.jets?.stats ? Object.entries(m.jets.stats).filter(([, n]) => n).map(([k, n]) => k + ':' + n).join(' ') : undefined,\n        tank: tank ? JSON.stringify(tank) : undefined,\n        dom: { prompt: S.q('[data-hud=\"prompt\"]'), radio: S.q('[data-hud=\"radio\"]'), orders: S.q('[data-hud=\"orders\"]'), toast: S.q('.gb-toast') },\n      };\n    },\n    // ---- the stranger\n    lookYaw(yaw, pitch) {\n      const gu = g.mission.gull;\n      gu.look(clamp(wrap(yaw - gu.yaw), -LOOK_RATE / 60, LOOK_RATE / 60), clamp(pitch - gu.pitch, -LOOK_RATE / 60, LOOK_RATE / 60));\n    },\n    lookAt(p) {\n      const gu = g.mission.gull;\n      const eye = gu.eye ? gu.eye() : gu.pos;\n      this.lookYaw(Math.atan2(p.e - eye.e, p.n - eye.n), Math.atan2(p.h - eye.h, Math.max(Math.hypot(p.e - eye.e, p.n - eye.n), 0.1)));\n    },\n    clearance(de, dn, reach) {\n      const m = g.mission;\n      let top = -Infinity;\n      for (let s = 2; s <= reach; s += 1.5) top = Math.max(top, m.world.cellTop(m.gull.pos.e + de * s, m.gull.pos.n + dn * s));\n      return top;\n    },\n    nearestGuard() {\n      const m = g.mission;\n      const p = m.gull.pos;\n      let best;\n      let d = 1e9;\n      for (const x of m.guards || []) {\n        if (x.civilian) continue;\n        const k = Math.hypot(x.pos.e - p.e, x.pos.n - p.n);\n        if (k < d) {\n          d = k;\n          best = x;\n        }\n      }\n      return best && d < 140 ? { e: best.pos.e, n: best.pos.n, h: best.pos.h + 1.5 } : undefined;\n    },\n    st: null,\n    brain() {\n      const m = g.mission;\n      const gu = m.gull;\n      const st = (this.st ||= { ground: 0, scout: 0, scoutAt: null, scouted: false, pressed: 0, landing: 0 });\n      const pr = g.coach?.prompt()?.text || '';\n      const want = new Set();\n      const T = m.currentTarget ? m.currentTarget() : undefined;\n      const air = gu.mode === 1;\n      if (st.scout > 0) {\n        st.scout -= 1 / 60;\n        want.add('KeyT');\n        if (st.scoutAt) this.lookAt(st.scoutAt);\n      } else if (!air) {\n        st.landing = 0;\n        if (/\\{scout\\}/.test(pr) && !st.scouted) {\n          st.scout = 5;\n          st.scouted = true;\n          st.scoutAt = this.nearestGuard() || T;\n        } else if (/\\{(interact|eat|signal)\\}/.test(pr) && st.pressed <= 0) {\n          const code = { interact: 'KeyE', eat: 'KeyF', signal: 'KeyG' }[pr.match(/\\{(interact|eat|signal)\\}/)[1]];\n          this.key(code, true);\n          this.key(code, false);\n          st.pressed = 2.5;\n        } else {\n          st.ground += 1 / 60;\n          // Looks round for the marker first, then takes off towards it.\n          if (T) this.lookYaw(Math.atan2(T.e - gu.pos.e, T.n - gu.pos.n), 0.1);\n          if (st.ground > 2.5) want.add('Space');\n        }\n        st.pressed -= 1 / 60;\n      } else {\n        st.ground = 0;\n        st.scouted = false;\n        st.pressed -= 1 / 60;\n        if (/\\{interact\\}/.test(pr) && st.pressed <= 0) {\n          this.key('KeyE', true);\n          this.key('KeyE', false);\n          st.pressed = 2.5;\n        }\n        if (T) {\n          const de = T.e - gu.pos.e;\n          const dn = T.n - gu.pos.n;\n          const flat = Math.hypot(de, dn);\n          if (flat < 20 || st.landing > 0) {\n            // Close: the prompt's verb if it names one, else land by the marker (as the lessons taught).\n            if (/\\{scout\\}/.test(pr)) {\n              want.add('KeyT');\n              this.lookAt(T);\n            } else {\n              st.landing += 1 / 60;\n              want.add('KeyR');\n              this.lookAt(T);\n              if (st.landing > 12) st.landing = 0;\n            }\n          } else {\n            const dh = Math.max(T.h + 4, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - gu.pos.h;\n            const path = clamp(Math.atan2(dh, Math.max(flat, 12)), -0.5, 0.45);\n            const view = gu.flight === 'steady' && path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : path;\n            this.lookYaw(Math.atan2(de, dn), view);\n            if (gu.airSpeed < 12.5) want.add('KeyW');\n            if (dh > 1.5 && gu.airSpeed < 15) want.add('Space');\n          }\n        } else {\n          this.lookYaw(Math.atan2(gu.flyDir.e, gu.flyDir.n) + 0.6, 0);\n        }\n      }\n      for (const c of ['Space', 'KeyW', 'KeyR', 'KeyT']) this.key(c, want.has(c));\n    },\n    // Play as a stranger for `secs` of the game, a reading every `every` s. Returns the readings and what was said.\n    play(secs, every) {\n      g.frozen = true;\n      const out = [];\n      const from = this.log.length;\n      const n = Math.round(secs * 60);\n      for (let i = 1; i <= n; i++) {\n        if (g.state.screen !== 'playing') break;\n        if (g.state.gate === 'flying') this.brain();\n        this.run(1);\n        if (every && i % Math.round(every * 60) === 0) out.push(this.hud());\n      }\n      this.release();\n      this.run(1);\n      return { readings: out, said: this.log.slice(from) };\n    },\n    // ---- posing, for pictures of things (never in the first-minutes runs)\n    open(id, wind) {\n      g.messages.hold = false;\n      g.startOperation(id, wind);\n      g.begin('keys');\n      g.frozen = true;\n      if (g.mission.skipTutorial) g.mission.skipTutorial();\n      this.st = null;\n      this.run(30);\n      g.setCamera('chase');\n      return id;\n    },\n    at(e, n, h, te, tn, pitch) {\n      g.frozen = true;\n      const m = g.mission;\n      const yaw = Math.atan2(te - e, tn - n);\n      m.gull.spawn({ e, n, h }, yaw, pitch ?? -0.12);\n      m.gull.setMode(1);\n      m.gull.launched = true;\n      m.gull.airSpeed = 11.5;\n      m.gull.flyDir = { e: Math.sin(yaw), n: Math.cos(yaw), h: 0 };\n      g.setCamera('chase');\n      this.run(2);\n      m.gull.pos.e = e;\n      m.gull.pos.n = n;\n      m.gull.pos.h = h;\n      this.run(1);\n      return { e, n, h };\n    },\n    stand(e, n, te, tn) {\n      g.frozen = true;\n      const m = g.mission;\n      const yaw = Math.atan2(te - e, tn - n);\n      const h = Math.max(m.world.footAt(e, n), m.world.waterLevel);\n      m.gull.spawn({ e, n, h: h + 0.05 }, yaw, 0.05);\n      m.gull.setMode(0);\n      this.run(30);\n      g.setCamera('chase');\n      this.run(30);\n      return { gull: [+m.gull.pos.e.toFixed(1), +m.gull.pos.n.toFixed(1), +m.gull.pos.h.toFixed(2), m.gull.mode] };\n    },\n    cam(eye, look) {\n      g.frozen = true;\n      g.view.freeCamera(eye, look);\n      return 1;\n    },\n    until(fn, maxS) {\n      g.frozen = true;\n      let n = 0;\n      while (n < maxS * 60 && !fn(g.mission)) {\n        this.run(1);\n        n++;\n      }\n      return { ok: !!fn(g.mission), t: +(n / 60).toFixed(1) };\n    },\n    drv(name) {\n      return g.mission.world.movers.driver(name);\n    },\n    // Behind a moving thing, `back` m along its heading, `up` m above it, looking at it.\n    behind(p, back, up, side) {\n      const fe = Math.sin(p.heading);\n      const fn = Math.cos(p.heading);\n      const e = p.e - fe * back + fn * (side || 0);\n      const n = p.n - fn * back - fe * (side || 0);\n      return this.at(e, n, p.h + up, p.e, p.n, -Math.atan2(up, back) * 0.6);\n    },\n    // ---- the street's people: feet against the ground under them\n    feet() {\n      const m = g.mission;\n      const w = m.world;\n      const out = { n: 0, offGround: 0, offFoot: 0, worst: [] };\n      for (const mv of w.movers.all) {\n        if (mv.kind !== 'person') continue;\n        out.n++;\n        const p = mv.pose;\n        const gr = w.groundAt(p.e, p.n);\n        const ft = w.footAt(p.e, p.n);\n        const wl = w.waterLevel;\n        const dG = p.h - gr;\n        const dF = p.h - ft;\n        const onWater = Math.abs(p.h - wl) < 0.6 && gr < wl;\n        const off = Math.min(Math.abs(dG), Math.abs(dF));\n        if (Math.abs(dG) > 0.15) out.offGround++;\n        if (Math.abs(dF) > 0.15) out.offFoot++;\n        if (off > 0.15) out.worst.push([mv.id, +p.e.toFixed(1), +p.n.toFixed(1), +p.h.toFixed(2), +dG.toFixed(2), +dF.toFixed(2), onWater ? 'pontoon?' : '']);\n      }\n      out.worst.sort((a, b) => Math.min(Math.abs(b[4]), Math.abs(b[5])) - Math.min(Math.abs(a[4]), Math.abs(a[5])));\n      out.bad = out.worst.length;\n      out.worst = out.worst.slice(0, 40);\n      return out;\n    },\n    // Compact: the people more than `lim` m above (sign 1) or below (sign -1) what is drawn under their feet, by the\n    // grid's cell there (0.5 m fine, 2 m coarse), with the worst 18 as [e, n, off, cell, walker?].\n    feet3(sign, lim) {\n      const m = g.mission;\n      const w = m.world;\n      const folk = w.movers.driver('people')?.folk || [];\n      const byId = new Map(folk.map((f) => [f.mover, f]));\n      const out = { sign, lim, count: 0, fine: 0, coarse: 0, walkers: 0, list: [] };\n      for (const mv of w.movers.all) {\n        if (mv.kind !== 'person' || !mv.active) continue;\n        const f = byId.get(mv);\n        if (f?.away || f?.home?.floating) continue;\n        const p = mv.pose;\n        const d = (p.h - w.footAt(p.e, p.n)) * sign;\n        if (d <= lim) continue;\n        out.count++;\n        const cell = w.cellSizeAt(p.e, p.n);\n        if (cell <= 0.5) out.fine++;\n        else out.coarse++;\n        if (f?.walk) out.walkers++;\n        out.list.push([Math.round(p.e), Math.round(p.n), +(d * sign).toFixed(2), cell, f?.walk ? 'w' : 's']);\n      }\n      out.list.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]));\n      out.list = out.list.slice(0, 18);\n      return out;\n    },\n    // The same, sorted out: who floats on purpose (a pontoon's people), walkers and standers, how far off, and where\n    // (20 m squares). The reference is footAt (what is drawn under the feet); groundAt is given beside it.\n    feet2() {\n      const m = g.mission;\n      const w = m.world;\n      const folk = w.movers.driver('people')?.folk || [];\n      const byId = new Map(folk.map((f) => [f.mover, f]));\n      const res = { t: +m.elapsed.toFixed(0), n: 0, floating: 0, away: 0, up: { walk: 0, stand: 0 }, down: { walk: 0, stand: 0 }, upG: 0, downG: 0, bins: {}, squares: {}, examples: [] };\n      for (const mv of w.movers.all) {\n        if (mv.kind !== 'person' || !mv.active) continue;\n        const f = byId.get(mv);\n        if (f?.away) {\n          res.away++;\n          continue;\n        }\n        res.n++;\n        if (f?.home?.floating) {\n          res.floating++;\n          continue;\n        }\n        const p = mv.pose;\n        const dF = p.h - w.footAt(p.e, p.n);\n        const dG = p.h - w.groundAt(p.e, p.n);\n        if (dG > 0.15) res.upG++;\n        if (dG < -0.15) res.downG++;\n        const kind = f?.walk ? 'walk' : 'stand';\n        if (Math.abs(dF) <= 0.15) continue;\n        (dF > 0 ? res.up : res.down)[kind]++;\n        const bin = dF > 0 ? (dF < 0.5 ? 'up<0.5' : dF < 1.5 ? 'up<1.5' : 'up>=1.5') : dF > -0.5 ? 'down<0.5' : dF > -1.5 ? 'down<1.5' : 'down>=1.5';\n        res.bins[bin] = (res.bins[bin] || 0) + 1;\n        const sq = `${Math.floor(p.e / 20) * 20},${Math.floor(p.n / 20) * 20}`;\n        res.squares[sq] = (res.squares[sq] || 0) + 1;\n        if (res.examples.length < 400) res.examples.push([mv.id, +p.e.toFixed(1), +p.n.toFixed(1), +p.h.toFixed(2), +dF.toFixed(2), +dG.toFixed(2), f?.pose, f?.act]);\n      }\n      res.examples.sort((a, b) => Math.abs(b[4]) - Math.abs(a[4]));\n      res.examples = res.examples.slice(0, 60);\n      res.squares = Object.entries(res.squares).sort((a, b) => b[1] - a[1]).slice(0, 25);\n      return res;\n    },\n  };\n  window.S = S;\n  S.instrument();\n  return 'S ready';\n})();\n"
+ },
+ {
+  "eval": "// Agent look3's additions to the fourth review's helper (tools/review4/helper.js, loaded first as `S`).\n// S.sky(): push the sky to the scene now (the frame loop does it once a second in play, but not while a script holds\n// the game frozen, which is why the review's File 6 pictures all had the opening's sky).\n// S.drawn(e, n, h): the height of what is drawn under (e, n), by a ray down through the scene from h + 1.2 (m ODN), with\n// the name of what it met; people, the gull, water, sky and anything moving are left out, and a level of detail is\n// read at its finest level (what is drawn when the gull is near), whichever level the camera shows now.\n// S.feetDrawn(k): the street's people against the drawn ground: every one more than 0.15 m above or 0.1 m below\n// footAt, the worst k of them (and the ten worst inside the fine grids) measured against the drawn ground too.\n(() => {\n  const S = window.S;\n  const g = S.g;\n  const T = window.__gull.THREE;\n  const SKIP = /^(people|townspeople.*|crowd.*|player-gull.*|jets|water.*|clouds|rain|trains|traffic|cars|parked-cars|lying-1967|moorings|fleet|berthed-boats|boatfloat-boats|mission|props|m4-props|splats|worn-splats|wake|.*flag.*|.*label)$/;\n  S.sky = () => {\n    g.view.setWeather(g.sceneWeather());\n    return g.sceneWeather().sunElevationDeg;\n  };\n  const ray = new T.Raycaster();\n  const skipped = (o) => {\n    if (!o.isMesh) return true;\n    for (let x = o; x; x = x.parent) if (x.name && SKIP.test(x.name)) return true;\n    return false;\n  };\n  S.drawn = (e, n, h) => {\n    const v = g.view;\n    const top = v.toScene(e, n, h + 1.2, new T.Vector3());\n    const off = h + 1.2 - top.y;\n    ray.set(top, new T.Vector3(0, -1, 0));\n    ray.far = 40;\n    ray.camera = v.camera;\n    const hits = [];\n    // A level of detail is read at its finest (what is drawn when the gull is near), whichever level shows now.\n    const walk = (o, lod) => {\n      if ((!o.visible && !lod) || (o.name && SKIP.test(o.name))) return;\n      if (o.isLOD && o.levels.length) return walk(o.levels[0].object, true);\n      if (o.isMesh) o.raycast(ray, hits);\n      for (const c of o.children) walk(c, false);\n    };\n    walk(v.scene);\n    hits.sort((a, b) => a.distance - b.distance);\n    for (const x of hits) {\n      if (skipped(x.object)) continue;\n      return { h: +(x.point.y + off).toFixed(2), what: x.object.name || x.object.parent?.name || '?' };\n    }\n    return { h: null, what: 'nothing' };\n  };\n  S.feetDrawn = (k) => {\n    const m = g.mission;\n    const w = m.world;\n    const folk = w.movers.driver('people')?.folk || [];\n    const byId = new Map(folk.map((f) => [f.mover, f]));\n    const all = [];\n    for (const mv of w.movers.all) {\n      if (mv.kind !== 'person' || !mv.active) continue;\n      const f = byId.get(mv);\n      if (f?.away || f?.home?.floating) continue;\n      const p = mv.pose;\n      const r = S.drawn(p.e, p.n, p.h);\n      all.push({ p, foot: p.h - w.footAt(p.e, p.n), drawn: r.h === null ? null : p.h - r.h, what: r.what, cell: w.cellSizeAt(p.e, p.n), walk: !!f?.walk });\n    }\n    const row = (x) => [Math.round(x.p.e), Math.round(x.p.n), +x.p.h.toFixed(2), +x.foot.toFixed(2), x.drawn === null ? null : +x.drawn.toFixed(2), x.what, x.cell, x.walk ? 'w' : 's'];\n    const up = all.filter((x) => x.drawn !== null && x.drawn > 0.15).sort((a, b) => b.drawn - a.drawn);\n    const down = all.filter((x) => x.drawn !== null && x.drawn < -0.1).sort((a, b) => a.drawn - b.drawn);\n    return {\n      t: +m.elapsed.toFixed(0), people: all.length,\n      footAt: { above: all.filter((x) => x.foot > 0.15).length, below: all.filter((x) => x.foot < -0.1).length },\n      drawn: { above: up.length, below: down.length, none: all.filter((x) => x.drawn === null).length },\n      cols: 'e n h vsFoot vsDrawn drawnBy cell walk',\n      above: up.slice(0, k).map(row), below: down.slice(0, 6).map(row),\n      footAbove: all.filter((x) => x.foot > 0.15).sort((a, b) => b.foot - a.foot).slice(0, 8).map(row),\n    };\n  };\n  return 'look3 ready';\n})();\n"
+ },
+ {
+  "eval": "S.open('free', 'breeze'); 1"
+ },
+ {
+  "eval": "S.at(-150, 1150, 5, -192, 1185)",
+  "wait": 9000
+ },
+ {
+  "eval": "S.at(-150, 1150, 5, -192, 1185)",
+  "wait": 9000,
+  "shot": "before_h_c07_boom_picket_low"
+ },
+ {
+  "eval": "S.at(-55, 1110, 22, -192, 1180, -0.12)",
+  "wait": 9000,
+  "shot": "before_h_c07b_boom_150m"
+ },
+ {
+  "eval": "S.stand(-262, 418, -270, 432)",
+  "wait": 9000,
+  "shot": "before_h_c05_post_dartmouth_station_eye"
+ },
+ {
+  "eval": "S.at(-236, 404, 14, -267, 437)",
+  "wait": 9000,
+  "shot": "before_h_c04_post_dartmouth_station_air"
+ },
+ {
+  "eval": "(() => { const m = S.g.mission; S.at(-70, 330, m.world.waterLevel + 22, -40, 1040, 0.05); const j = S.drv('jets'); S.p0 = m.jets.stats.passes; j.nextAt = j.clock + 0.5; const r = S.until((m) => m.jets.stats.passes > S.p0, 5); S.run(150); return { r }; })()"
+ },
+ {
+  "eval": "(() => { const g = S.g.mission.gull; const r = S.until((m) => S.drv('jets').movers[0].active && S.drv('jets').movers[0].pose.n - g.pos.n < 700 && S.drv('jets').movers[0].pose.n > g.pos.n, 25); return { r, lead: [S.drv('jets').movers[0].pose.e, S.drv('jets').movers[0].pose.n, S.drv('jets').movers[0].pose.h].map(Math.round) }; })()",
+  "wait": 9000,
+  "shot": "before_h_j02_jets_coming_700m"
+ },
+ {
+  "eval": "(() => { const g = S.g.mission.gull; const r = S.until((m) => Math.hypot(S.drv('jets').movers[0].pose.e - g.pos.e, S.drv('jets').movers[0].pose.n - g.pos.n) < 160, 10); return { r, lead: [S.drv('jets').movers[0].pose.e, S.drv('jets').movers[0].pose.n, S.drv('jets').movers[0].pose.h].map(Math.round) }; })()",
+  "wait": 9000,
+  "shot": "before_h_j03_jets_overhead"
+ },
+ {
+  "eval": "S.run(90); 1",
+  "wait": 9000,
+  "shot": "before_h_j04_jets_gone"
+ },
+ {
+  "eval": "(() => { const m = S.g.mission; S.run(900); S.at(60, 700, m.world.waterLevel + 10, -250, 820, 0.02); const j = S.drv('jets'); S.p0 = m.jets.stats.passes; j.nextAt = j.clock + 0.5; S.until((m) => m.jets.stats.passes > S.p0, 5); const r = S.until((m) => { const a = S.drv('jets').movers[0]; m.gull.pos.e = 60; m.gull.pos.n = 700; m.gull.pos.h = m.world.waterLevel + 10; return a.active && a.pose.n < 930; }, 40); S.run(1); return { r, lead: [S.drv('jets').movers[0].pose.e, S.drv('jets').movers[0].pose.n, S.drv('jets').movers[0].pose.h].map(Math.round) }; })()",
+  "wait": 9000,
+  "shot": "before_h_j05_jets_against_hill"
+ },
+ {
+  "eval": "S.run(60); 1",
+  "wait": 9000,
+  "shot": "before_h_j06_jets_hill_after"
+ },
+ {
+  "eval": "S.open('free', 'breeze'); S.feetDrawn(14)"
+ },
+ {
+  "eval": "S.run(3600); S.feetDrawn(14)"
+ },
+ {
+  "eval": "S.run(3600); S.feetDrawn(14)"
+ },
+ {
+  "eval": "S.run(3660); S.feetDrawn(14)"
+ },
+ {
+  "eval": "(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation('m3'); return 1; })()"
+ },
+ {
+  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
+  "wait": 9000,
+  "shot": "before_h_t21_ready_m3"
+ },
+ {
+  "eval": "S.open('m1'); S.at(-309.5, 64.5, 8.2, -321, 52, -0.1)",
+  "wait": 9000,
+  "shot": "before_h_a06_custom_house_lamp"
+ },
+ {
+  "eval": "S.stand(-311.2, 49.5, -318, 51.6)",
+  "wait": 9000,
+  "shot": "before_h_a07_old_custom_house_eye"
+ },
+ {
+  "eval": "S.stand(-314.2, 61.2, -320.6, 59.4)",
+  "wait": 9000,
+  "shot": "before_h_a08_custom_house_eye"
+ },
+ {
+  "eval": "(() => { S.open('m6'); const el = S.sky(); S.at(-200, 200, 30, -300, 330); return { el, t: S.g.mission.elapsed }; })()",
+  "wait": 14000,
+  "shot": "before_h_o00_m6_start"
+ },
+ {
+  "eval": "(() => { S.until((m) => m.elapsed >= 300, 320); const el = S.sky(); S.at(-200, 200, 30, -300, 330); return { el, t: S.g.mission.elapsed, screen: S.g.state.screen }; })()",
+  "wait": 14000,
+  "shot": "before_h_o01_m6_middle"
+ },
+ {
+  "eval": "(() => { S.until((m) => m.elapsed >= 590, 300); const el = S.sky(); S.at(-200, 200, 30, -300, 330); return { el, t: S.g.mission.elapsed, screen: S.g.state.screen }; })()",
+  "wait": 14000,
+  "shot": "before_h_o02_m6_end"
+ },
+ {
+  "eval": "(() => { S.at(-60, -40, 40, 120, -560, -0.08); return 1; })()",
+  "wait": 12000,
+  "shot": "before_h_o03_m6_end_mouth"
+ }
+]

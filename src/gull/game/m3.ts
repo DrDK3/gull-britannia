@@ -301,11 +301,14 @@ export class Mission3 extends Mission {
     // The nest, on the flat roof above the South Embankment: it looks north over the Boat Float.
     const nest = v3(M3.nest.e, M3.nest.n, this.top(M3.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
-    // The first sight, held into the first second: from 4 m above and behind the gull at the roof's edge, high enough to
-    // see over the houses in front, down into the Boat Float at low water, the Dorothy May and the mud in the upper
-    // half, the gull right of the middle and clear of the plates at the foot (review 3, T-1: from 12 m up the gull was
-    // a speck on a large grey roof; tools/frontdoor2/gate.ts).
-    this.gateView = { toward: { e: -318, n: 392 }, dist: 4.5, up: 4, pitchDeg: 22, side: 2.4, hold: true };
+    // The first sight: from 4.5 m above and 5 m behind the gull at the roof's edge, high enough to see over the houses
+    // in front, down into the Boat Float at low water, the Dorothy May and the mud just above the middle, the gull low
+    // and right (review 3, T-1: from 12 m up the gull was a speck on a large grey roof; tools/frontdoor2/gate.ts).
+    // (look3, review 4 U-16) It looked 22 degrees down and the Boat Float fell under the Ready slip (the file's line
+    // runs to two rows): a field of roofs. Now 14 degrees: the float's mud and boats sit under the slip, the river
+    // and Kingswear beyond. It is not held into the first second (GateView.hold): a gull low enough for the mud to
+    // show would stand behind the radio's plate.
+    this.gateView = { toward: { e: -318, n: 392 }, dist: 5, up: 4.5, pitchDeg: 14, side: 2.4 };
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
     this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);

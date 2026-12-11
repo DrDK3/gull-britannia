@@ -5,7 +5,7 @@ import { planDressing } from '../../src/render/dressing/plan';
 import { drawnGround } from '../../src/render/fabric/groundFit';
 import { keepBehindQuays, QUAY_BENCH_ROOM_M, QUAY_ROOM_M } from '../../src/render/period/crowd';
 import { StreetLife } from '../../src/render/population';
-import { dressingInput, feetInput, realTownData } from '../fabric/realData';
+import { dressingInput, drawnFootInput, feetInput, realTownData } from '../fabric/realData';
 import { realTown } from './realtown';
 
 /**
@@ -140,7 +140,7 @@ describe('feet on the ground, on the real town', () => {
   for (const detail of ['low', 'high'] as const) {
     const life = town(detail) as unknown as Inside;
     // As the game gives it once the collision is loaded (src/gull/app/game.ts).
-    const stoodDown = life.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : undefined));
+    const stoodDown = life.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : drawnFootInput(realTownData())(e, n)));
     it(`${detail}: nobody stands outside a quay's wall or in its coping`, () => {
       const out: string[] = [];
       for (const s of life.still) {

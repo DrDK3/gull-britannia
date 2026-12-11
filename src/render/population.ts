@@ -41,6 +41,14 @@ const SIDESTEP_MPS = 1;
 const CLIMB_MPS = 1.5;
 /** Gull Britannia: (the lead) feet this far above what is drawn under them are in the air (m). */
 export const FEET_UP_M = 0.25;
+/**
+ * Gull Britannia: (look3, review 4 U-14) feet this far below the ground as drawn are in it (m), up to SUNK_MAX_M: a
+ * pavement the road network has and the picture has not can lie under the bank beside a lane (the standers by Royal
+ * Avenue Gardens were up to two-thirds of a metre into the grass). Deeper than that is a cellar or a cutting: left alone.
+ */
+export const FEET_DOWN_M = 0.08;
+const SUNK_MAX_M = 1.2;
+const KERB_UP_M = 0.3;
 /** The two towns, where most cars park and people walk (local metres, E). */
 export const TOWNS = [
   { name: 'Dartmouth', eMin: -720, eMax: -180, nMin: -40, nMax: 1000 },
@@ -1280,6 +1288,13 @@ export class StreetLife {
         const under = foot(x.e, x.n);
         if (under === undefined) continue;
         const gap = x.y - under;
+        // (look3) nor in the ground: up onto it as drawn.
+        const sunk = this.sunk(x.e, x.n, x.y);
+        if (sunk > 0) {
+          x.y += sunk;
+          moved++;
+          continue;
+        }
         if (gap <= FEET_UP_M / 2 || gap > 1.2) continue;
         x.y -= gap;
         moved++;
@@ -1292,13 +1307,33 @@ export class StreetLife {
 
   /**
    * Gull Britannia: (the lead) a walker's feet at (e, n): as `feet`, unless what is drawn under them lies lower by more
-   * than a hand and less than a storey (the road network has a surface there that the picture has not): then that.
+   * than half a hand and less than a storey (the road network has a surface there that the picture has not): then that.
    * Not on a deck.
    */
   private walkerFeet(e: number, n: number): number {
     const y = this.feet(e, n);
     const under = this.drawnFoot?.(e, n);
-    return under !== undefined && y - under > FEET_UP_M && y - under < 3 && !this.onDeck(e, n) ? under : y;
+    // (look3, review 4 U-14) half a hand, as the people standing are held: at a hand, walkers hung 0.15 to 0.25 m up.
+    if (under === undefined || this.onDeck(e, n)) return y;
+    const to = y - under > FEET_UP_M / 2 && y - under < 3 ? under : y;
+    // (look3) and never in the ground as drawn (where the bake reads a little under it, too).
+    return to + this.sunk(e, n, to, under);
+  }
+
+  /**
+   * Gull Britannia: (look3, review 4 U-14) how far feet at height y at (e, n) are into the ground as drawn (m), when that
+   * is more than FEET_DOWN_M and less than SUNK_MAX_M; else 0. Once the town's collision is loaded (as `walkerFeet`).
+   */
+  private sunk(e: number, n: number, y: number, drawn?: number): number {
+    if (!this.drawnFoot) return 0;
+    const g = this.o.feetAt?.(e, n);
+    const d = g === undefined ? 0 : g - y;
+    // A kerb's height or so below what is drawn under them (a pavement's top where they stand on the road's edge
+    // below it): up onto it. More than that may be a roof or a table over them, which the ground's own height is not.
+    const under = drawn ?? this.drawnFoot(e, n);
+    const k = under === undefined ? 0 : under - y;
+    const up = Math.max(d > FEET_DOWN_M && d < SUNK_MAX_M ? d : 0, k > FEET_DOWN_M && k < KERB_UP_M ? k : 0);
+    return up;
   }
 
   /** On a pier's or a pontoon's deck (a gangway is narrower than the bake's cells: its edge reads as the water below). */

@@ -206,23 +206,54 @@ export function tanker1967(length: number, beam: number): THREE.Group {
 }
 
 /**
- * Gull Britannia: (garrison) the boom off S-197's berth: a line of steel floats, alternately red and white so that it
- * reads from the air, a wire hawser along their tops and a net hanging below, a marker buoy with a cage at each end.
+ * Gull Britannia: (garrison) the boom off S-197's berth: a harbour boom of the time, not a lane line (review 4, U-9;
+ * decision D24). A row of steel drums, tarred black and rusting at the waterline, two of them with a white band and a
+ * stencilled number (a band and a block, which read as one from the shore), lashed between two timber baulks along
+ * their sides, a wire hawser over their tops with its droppers, the net's head rope and its corks along the berth side,
+ * and at each end a dan buoy: a black drum with a cage topmark and a red lamp in the cage.
+ * (look3) The solid shape is measured from this model (src/gull/view/solidShapes.ts): every part added here is thinner
+ * than the shape's `open` or inside the old drums' outline, so the measured shape is the same as the red and white
+ * boom's (checked by agent look3; no bake). Keep it so, or bake.
  */
 export function boom1967(length: number): THREE.Group {
   const g = new THREE.Group();
   const kit = new Kit();
   const n = Math.round(length / 2.4);
+  const TAR = [0x1f1e1d, 0x262321, 0x1b1c1d, 0x2b2622];
+  const RUST = 0x5b2f1d;
+  const step = (length - 2.4) / (n - 1);
   for (let i = 0; i < n; i++) {
-    const z = -length / 2 + 1.2 + (i * (length - 2.4)) / (n - 1);
-    kit.add(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 10).rotateX(Math.PI / 2), VMAT.paint, i % 2 ? 0xeeece4 : 0xb8281c, place(0, 0.18, z));
+    const z = -length / 2 + 1.2 + i * step;
+    // The drum (the old float's size: the boom's solid), tar black, a rust boot at the water.
+    kit.add(new THREE.CylinderGeometry(0.55, 0.55, 1.9, 10).rotateX(Math.PI / 2), VMAT.paint, TAR[(i * 7) % TAR.length]!, place(0, 0.18, z));
+    for (const sx of [-1, 1]) kit.box(0.02, 0.16, 1.84, VMAT.paint, RUST, sx * 0.535, 0.06, z);
+    // Two drums marked: a white band round the middle and a number block on the side towards the river.
+    if (i === 6 || i === n - 8) {
+      kit.add(new THREE.CylinderGeometry(0.556, 0.556, 0.3, 10, 1, true).rotateX(Math.PI / 2), VMAT.paint, 0xd8d4c6, place(0, 0.18, z - 0.45));
+      kit.box(0.02, 0.3, 0.5, VMAT.paint, 0xd8d4c6, 0.553, 0.32, z + 0.35);
+      kit.box(0.02, 0.3, 0.5, VMAT.paint, 0xd8d4c6, -0.553, 0.32, z + 0.35);
+    }
   }
+  // The timber baulks along both sides, lashed to the drums (weathered, almost black where the water reaches).
+  for (const s of [-1, 1]) {
+    kit.box(0.16, 0.18, length - 1.4, VMAT.paint, 0x4a3b2c, s * 0.5, 0.27, 0);
+    for (let i = 0; i < n; i++) kit.box(0.04, 0.3, 0.06, VMAT.paint, 0x2b2b2b, s * 0.56, 0.22, -length / 2 + 1.2 + i * step + 0.5);
+  }
+  // The wire hawser over the tops and its droppers, as before.
   kit.rod(V(0, 0.78, -length / 2 + 0.6), V(0, 0.78, length / 2 - 0.6), 0.04, VMAT.paint, 0x2b2b2b, 5);
   for (let z = -length / 2 + 1.2; z < length / 2 - 1; z += 2.4) kit.rod(V(0, 0.2, z), V(0, 0.78, z), 0.03, VMAT.paint, 0x2b2b2b, 4);
+  // The anti-submarine net's head rope on the berth side (-x), corks along it, its first mesh showing at the water.
+  kit.rod(V(-0.7, 0.06, -length / 2 + 0.8), V(-0.7, 0.06, length / 2 - 0.8), 0.025, VMAT.paint, 0x3a3a34, 4);
+  for (let z = -length / 2 + 2.4; z < length / 2 - 1.5; z += 1.2) kit.add(new THREE.SphereGeometry(0.07, 6, 4), VMAT.paint, 0x8a6a42, place(-0.7, 0.08, z));
+  for (let z = -length / 2 + 1.6; z < length / 2 - 1.2; z += 0.6) kit.rod(V(-0.7, 0.06, z), V(-0.7, -0.5, z + 0.3), 0.015, VMAT.paint, 0x33382f, 3);
+  // The dan buoys at the ends: a black drum, a cage topmark (the solid's post, as before), a red lamp inside it.
   for (const s of [-1, 1]) {
     const z = s * (length / 2 + 0.6);
-    kit.add(new THREE.CylinderGeometry(0.7, 0.8, 1.2, 12), VMAT.paint, 0xd8b44a, place(0, 0.3, z));
-    for (const a of [0, Math.PI / 2]) kit.box(0.06, 1.3, 1.1, VMAT.paint, 0x2b2b2b, 0, 1.5, z, a);
+    kit.add(new THREE.CylinderGeometry(0.7, 0.8, 1.2, 12), VMAT.paint, 0x1f1e1d, place(0, 0.3, z));
+    kit.add(new THREE.CylinderGeometry(0.72, 0.74, 0.22, 12, 1, true), VMAT.paint, RUST, place(0, 0.12, z));
+    kit.add(new THREE.CylinderGeometry(0.71, 0.71, 0.18, 12, 1, true), VMAT.paint, 0xd8d4c6, place(0, 0.66, z));
+    for (const a of [0, Math.PI / 2]) kit.box(0.06, 1.3, 1.1, VMAT.paint, 0x1b1b1b, 0, 1.5, z, a);
+    kit.add(new THREE.SphereGeometry(0.14, 8, 6), VMAT.paint, 0xe0402a, place(0, 1.95, z));
   }
   g.add(kit.build('boom'));
   return g;

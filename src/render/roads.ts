@@ -414,9 +414,10 @@ export class RoadNetwork {
 
   /**
    * The road's surface (m ODN) at (e, n): the carriageway, or a pavement's top; undefined off the roads. Cars and
-   * walkers stand on it.
+   * walkers stand on it. Gull Britannia: (look3, review 4 U-14) with `drawnOnly`, a pavement counts only where one is
+   * drawn (as `walkLane` reads it) or an apron is laid: the network gives a lane without one a pavement's width.
    */
-  surfaceAt(e: number, n: number): number | undefined {
+  surfaceAt(e: number, n: number, drawnOnly = false): number | undefined {
     const C = RoadNetwork.CELL;
     const ci = Math.floor(e / C);
     const cj = Math.floor(n / C);
@@ -436,9 +437,14 @@ export class RoadNetwork {
           const side = -ve * p.dn[k]! + vn * p.de[k]!;
           const lat = Math.abs(side);
           if (lat > p.w + p.pave || lat >= bestLat) continue;
-          bestLat = lat;
           // Interpolate the height along to the neighbouring sample.
           const k2 = along >= 0 ? Math.min(k + 1, p.h.length - 1) : Math.max(k - 1, 0);
+          if (drawnOnly && lat > p.w && !apronOn(p, k, k2, side)) {
+            const ok = this.pavedSides(list[q]!)[side < 0 ? 0 : 1];
+            const N = ok.length;
+            if (!(ok[k] === 1 && (ok[Math.max(0, k - 1)] === 1 || ok[Math.min(N - 1, k + 1)] === 1))) continue;
+          }
+          bestLat = lat;
           const span = Math.abs(p.s[k2]! - p.s[k]!) || 1;
           const h = p.h[k]! + ((p.h[k2]! - p.h[k]!) * Math.abs(along)) / span;
           // Gull Britannia: no kerb to step up where a parking apron takes the pavement's place.
