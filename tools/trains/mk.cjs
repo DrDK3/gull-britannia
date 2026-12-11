@@ -48,6 +48,8 @@ const V = {
   van: shot('stock_van', THROUGH_STAND, '(() => { const t = S.tr(); const r = t.rake; return S.side(r.head + 135, 8, 3.5, 8); })()'),
   // The gull riding a coach's roof.
   roof: shot('gull_on_coach_roof', THROUGH_STAND, 'S.roof(4)'),
+  // The garrison's timetable board by the booking office.
+  board: [...shot('timetable_board_a', 'S.look(19, 53, 2.2, 25, 61)'), ...shot('timetable_board_b', 'S.look(31, 68, 2.2, 25, 61)')],
   // The crossing closed to the road.
   cross: shot('crossing_closed', CROSSING, '(() => { const c = S.tr().crossingAt; return S.look(c.e - 26, c.n - 22, 9, c.e, c.n); })()'),
 };
@@ -58,11 +60,11 @@ const dusk = [
   ...shot('dusk_unit', DMU_STAND, 'S.plat(95, 3.3, -60)'),
 ];
 
-const all = Object.values(V).flat();
+const all = Object.entries(V).filter(([k]) => k !== 'board').map(([, v]) => v).flat();
 const files = {
   day: [...prefix, helpers, ...all, ...dusk],
   iter: [...prefix, helpers, ...V.a1, ...V.a2, ...V.coaches, ...V.dmu],
-  platform: [...prefix, helpers, ...V.a3, ...V.a4, ...dusk],
+  platform: [...prefix, helpers, ...V.board, ...V.a3, ...V.a4, ...dusk],
 };
 for (const [k, steps] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(files).join(' '));
