@@ -172,3 +172,28 @@ Test helpers: `tests/gull/stranger.ts` (`layFile`, `Stranger`), `tests/gull/m1st
    would change the file's design. I recommend keeping the lockdown.
 5. U-5's smaller holes in Files 3 and 4 are not fixed.
 6. A fuss now costs 20 on the ladder (the question) where it cost 30 (shout and question).
+
+## The lead's note on merging (11 December)
+
+Merged on `lead/firstminutes`. Type check, lint, build and the tests passed as handed over (139 files, 1,231 tests).
+
+**The tank's entrance was changed by the lead.** The review's stranger in the browser (`tools/review4`, default preset,
+180 s) still did not meet the tank in File 1 or in free flight (`garrison.stats.seen` 0 in both), although the pilots
+here met it in 18 and 20 starts of 20. The cause: File 1's lessons end at the first landing, the tank then needed 27 s
+to reach Duke Street's foot, and it turns north there; a player who does not linger has gone south to the bench and the
+cove by then, and it passes behind them. In free flight it passed within metres of a gull facing a wall.
+
+- `EARLY_LEAD_M` 110 → 50 (the longest lead hidden from the nest and from the air between the nest and the perch),
+  `EARLY_S` [14, 26] → [0.5, 1.5].
+- `GarrisonPlay.allowed`: where the first round is brought forward (`TankPatrol.early`) it sets out as the gull first
+  leaves the ground, lessons or no. It crosses the end of the street while the player learns to land. Nothing is said
+  of it during a lesson: Mother's line waits for the lessons to end and a quiet radio, and may be said up to 45 s after
+  the tank was last in view (`SEEN_FRESH_S`).
+- `inView`: within 25 m (`NEAR_M`) it is met whichever way the gull faces.
+- `tests/gull/tankEntrance.test.ts`: four brisk starts; not out while the gull sits on the nest, out within 2 s of
+  the take-off and out of the nest's sight, met within 20 s of the take-off.
+
+A brisk pilot on the real town (off after 0, 6 or 20 s on the nest, down on the roof, 0, 3 or 8 s there, then straight
+to the cove), 24 starts, measured with the set-out 2 to 6 s in and before it was tied to the take-off: met in all 24,
+0.3 to 8 s after the landing; Mother's line 29 to 43 s after the landing in 23, and not said in one (the radio was
+busy for longer than 45 s; she will say it at the next meeting).

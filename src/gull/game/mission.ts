@@ -912,7 +912,7 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (jets) a new pass may begin only in play, and not in a file's lessons.
     const jd = mv.driver<Jets>('jets');
     if (jd) jd.allowed = this.jets.allowed();
-    // (U-6) Nor does the tank set out in a file's lessons.
+    // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
     const td = mv.driver<TankPatrol>('garrison');
     if (td) td.allowed = this.garrison.allowed();
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });

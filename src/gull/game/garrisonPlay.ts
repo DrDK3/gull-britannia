@@ -3,8 +3,9 @@
  * tankPatrol.ts, decides; this does it). DOM-free and deterministic.
  *
  * - **Seen**: the first time the tank is near the gull (the driver's 'seen', SEEN_M) and in the player's view (in front
- *   of the gull within VIEW_HALF, nothing in the way), it is seen (`stats.seen`); Mother speaks once a file, when the
- *   radio is quiet (Mission.radioQuiet) and it is still in view (U-6). Everything else is the garrison's paperwork.
+ *   of the gull within VIEW_HALF, or within NEAR_M whichever way it faces, and nothing in the way), it is seen
+ *   (`stats.seen`); Mother speaks once a file, after the lessons, into a quiet radio (Mission.radioQuiet), while it is
+ *   in view or was within SEEN_FRESH_S (U-6). Everything else is the garrison's paperwork.
  * - **A whistle**: the commander blows his whistle at a gull standing in the road. It is only a whistle.
  * - **A shoo**: a gull riding it for a few seconds is waved off it (Gull.shove), never hurt.
  * - **A report**: the commander writes it down. A toast with the form's number; nothing else comes of it.
@@ -26,22 +27,35 @@ export const TANK_EARLY: Readonly<Record<string, boolean>> = { m1: true, free: t
 /** In the player's view: within this of the way the gull faces (rad), and this near (m). */
 export const VIEW_HALF = (65 * Math.PI) / 180;
 export const VIEW_M = 110;
+/** This near (m) it is met whichever way the gull faces: it is loud, and beside the player. */
+export const NEAR_M = 25;
+/** Mother may still speak of it this long after it was last in view (s): a radio that falls quiet late keeps the line. */
+export const SEEN_FRESH_S = 45;
 
 export class GarrisonPlay {
   readonly stats = { seen: 0, whistles: 0, shooed: 0, reports: 0, splats: 0 };
   /** The driver has said it is near: from now on it is looked for in the player's view. When it was first in view (s). */
   private near = false;
   seenAt: number | undefined;
+  /** When it was last in view (s), and whether the gull has yet left the ground. */
+  private lastSeenAt: number | undefined;
+  private flown = false;
 
   constructor(private readonly m: Mission) {}
 
-  /** The tank may set out now: in play, and not in a file's lessons (never on top of a lesson). */
+  /**
+   * The tank may set out now: in play, and not in a file's lessons. (The lead) Where the first round is brought forward
+   * (TankPatrol.early) it sets out as the gull first leaves the ground, lessons or no: it crosses the end of the street
+   * while the player learns to land, which is the premise in one picture. Nothing is said of it during a lesson (step).
+   */
   allowed(): boolean {
     const m = this.m;
-    return m.running && !m.inLessons();
+    if (!m.running) return false;
+    if (!m.inLessons()) return true;
+    return this.flown && !!this.driver?.early;
   }
 
-  /** Whether the tank is in the player's view: out, near, in front of the gull, and nothing in the way. */
+  /** Whether the tank is in the player's view: out, near, in front of the gull (or beside it), and nothing in the way. */
   inView(): boolean {
     const d = this.driver;
     if (!d || !d.tank.active || d.tank.hidden) return false;
@@ -52,24 +66,28 @@ export class GarrisonPlay {
     const far = Math.hypot(de, dn);
     if (far > VIEW_M) return false;
     const off = Math.abs(Math.atan2(Math.sin(Math.atan2(de, dn) - g.yaw), Math.cos(Math.atan2(de, dn) - g.yaw)));
-    if (far > 6 && off > VIEW_HALF) return false;
+    if (far > NEAR_M && off > VIEW_HALF) return false;
     const eye = g.eye();
     return this.m.world.lineOfSight(eye, { e: p.e, n: p.n, h: p.h + 2.2 }) || this.m.world.lineOfSight(eye, { e: p.e, n: p.n, h: p.h + 3.2 });
   }
 
-  /** Each step in play: the tank first in view is seen; Mother's line when the radio is quiet and it is still in view. */
+  /** Each step in play: the tank first in view is seen; Mother's line after the lessons, into a quiet radio. */
   step(): void {
     const m = this.m;
+    const g = m.gull;
+    if (!this.flown && g.isAirborne() && g.timeInMode > 0.3) this.flown = true;
     if (!this.near || m.hasSaid('garrison_seen')) return;
-    const view = this.inView();
-    if (!view) return;
-    if (this.seenAt === undefined) {
-      this.seenAt = m.elapsed;
-      this.stats.seen++;
-      const p = this.driver!.tank.pose;
-      m.sfx('whistle', { e: p.e, n: p.n, h: p.h + 2.6 }, -14, 0.8);
+    if (this.inView()) {
+      if (this.seenAt === undefined) {
+        this.seenAt = m.elapsed;
+        this.stats.seen++;
+        const p = this.driver!.tank.pose;
+        m.sfx('whistle', { e: p.e, n: p.n, h: p.h + 2.6 }, -14, 0.8);
+      }
+      this.lastSeenAt = m.elapsed;
     }
-    if (m.radioQuiet()) m.sayLineOnce('garrison_seen', 'common.garrison_tank');
+    if (this.lastSeenAt === undefined || m.elapsed - this.lastSeenAt > SEEN_FRESH_S) return;
+    if (!m.inLessons() && m.radioQuiet()) m.sayLineOnce('garrison_seen', 'common.garrison_tank');
   }
 
   get driver(): TankPatrol | undefined {
