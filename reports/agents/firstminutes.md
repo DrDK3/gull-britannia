@@ -197,3 +197,12 @@ A brisk pilot on the real town (off after 0, 6 or 20 s on the nest, down on the 
 to the cove), 24 starts, measured with the set-out 2 to 6 s in and before it was tied to the take-off: met in all 24,
 0.3 to 8 s after the landing; Mother's line 29 to 43 s after the landing in 23, and not said in one (the radio was
 busy for longer than 45 s; she will say it at the next meeting).
+
+**The review's stranger in the browser, after the change** (default preset, 960×540, `tools/review4`): File 1: the
+tank waits at (−332, 355) while the gull sits on the nest, is out at the take-off (4 s), first in view at 10.5 s as
+the gull lands 44 m from it, 23 m off at 16 s and 13 m off at 21 s, then away north past the station (441 n at 46 s).
+Mother's line was not said in that first minute: the radio was never quiet (the lessons, lunch, a sandal), and by its
+rule colour gives way; she says it at a later meeting. Free flight: out at 1 s, in view at 9.7 s at 80 m, Mother's line
+at 17.8 s, 30 m off at 30 s. Before the change both were 0 in 180 s. Pictures: `docs/screenshots/firstminutes/lead/`
+(`perf_m1_015s_tank_out_of_duke_street.jpg`, `perf_m1_020s_tank_below_the_roof.jpg`,
+`perf_free_020s_tank_and_mothers_line.jpg`).
