@@ -179,7 +179,7 @@ The steps are in `tools/look3/` (`mk.cjs` writes them and `run.sh` takes them, o
 | `npm run typecheck`, after the merge | exit 0 |
 | `npm run lint`, after the merge | exit 0 |
 | `npm test`, after the merge | 130 files, 1,203 passed, exit 0 (355 s). One earlier run under a browser: 1 failed, the tank's half-hour test timed out at 404 s against its 300 s limit; it passed alone |
-| Budget suite (`npm run e2e -- --only budget`) | FILL |
+| Budget suite (`npm run e2e -- --only budget`) | 32 of 32 passed. Performance: s05 413 calls of 435, 3.51 M triangles of 3.65 M; s08 687 of 730; m1 520 calls, 3.88 M of 4.20 M; m6 472 of 520. Balanced: s05 948 of 1000; s08 1307 of 1370; m1 1649 of 1750; m6 1847 of 1990. No shader errors |
 | CI run | FILL |
 
 No trial bake was needed: nothing solid moved. The boom's solid shape is identical, the towers changed colour only, the Custom House details are fine-only, and no bench moved.
