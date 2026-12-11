@@ -2,7 +2,8 @@
 
 Branch `agent/firstminutes`, from `origin/lead/next` (which holds `origin/main` at dff3393). Brief:
 `reports/agents/briefs/firstminutes.md`. All in `src/gull/` and `tests/gull/`; no scenery, no bake, nothing under
-`public/geo/`, no handoffs outside `src/gull/`.
+`public/geo/`. One handoff outside `src/gull/`: `tests/e2e/onboarding.e2e.cjs` clears the message bus by hand and now
+tells the mission so (`Mission.radioCleared()`), marked `// handoff: (firstminutes)`.
 
 ## What changed, item by item
 
@@ -136,7 +137,7 @@ then the oldest that teaches (in File 2's stranger run, "The marks on the roadâ€
 ## Interfaces others may need
 
 `Mission.say(speaker, text, dur, priority, moot?)` and `sayLine(id, n, vars, moot?)`; `RADIO_ROOM_S`,
-`teachWaiting()`, `radioHeld`, `radioQuiet()`, `lessonsSkipped`, `PERCH_TOAST_S`, `theName()`. `messages.ts`:
+`teachWaiting()`, `radioHeld`, `radioQuiet()`, `radioCleared()`, `lessonsSkipped`, `PERCH_TOAST_S`, `theName()`. `messages.ts`:
 `RADIO_BACKLOG_S`, `COLOUR_QUIET_S`, `COLOUR_STALE_S`, `momentIsUrgent`, `radioPriorityOf`, `radioBacklog`.
 `World.raycast(from, to, pad, through?)`; `movers.isAlive`. `townsfolkPlay`: `FUSS_S`, `THIEF_GAP_S`,
 `stats.fusses`; `townsfolk`: `ANSWER_GAP_S`; `Guard.glance(at)`. `TankPatrol.reset(closed, early)`, `allowed`;
@@ -150,6 +151,9 @@ Test helpers: `tests/gull/stranger.ts` (`layFile`, `Stranger`), `tests/gull/m1st
   `firststarts1/2` take about 100 s each and `openings` 75 s).
 - `npm run e2e -- http://127.0.0.1:4250/ --only layout`: first run 31 of 40 (the busiest state lacked the wind and the
   clock: the plates were arriving after `skipTutorial`); after `lessonsSkipped`, 40 of 40, exit 0.
+- `npm run e2e -- --only onboarding` (CI had failed its part d: the mission held the lines the suite timed): 46 of
+  47 after `radioCleared`; the one left is a. (12.1 s to the first input against 10 s, on this shared machine's
+  software renderer), which passed on CI.
 - Pictures, 960Ã—540, `docs/screenshots/firstminutes/`: File 1 at 10, 20 (both presets) and 30 s; the plan after the
   tag; the tank on the Embankment from the station roof with Mother's line (both presets); File 2 at 60 s; File 6 at
   4 s with the alert plate's reason. Staged by stepping the game with `game.step`'s parts and the message bus.
