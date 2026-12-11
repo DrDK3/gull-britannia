@@ -16,79 +16,7 @@
   "eval": "(() => { S.g.begin('keys'); S.g.frozen = true; S.run(30); return S.hud(); })()"
  },
  {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen === 'playing' ? (S.play(10, 10).readings.map((r) => [r.t, r.objective, r.alert, r.radio, r.gull])) : S.g.state.screen"
- },
- {
-  "eval": "S.g.state.screen"
+  "eval": "(() => { const g = S.g; g.frozen = true; g.mission.compromise(0.2); for (let i = 0; i < 900 && g.state.screen !== 'results'; i++) S.run(1); return g.state.screen; })()"
  },
  {
   "eval": "(() => { const c = document.querySelector('.gb-overlay [role=\"dialog\"]'); return c ? c.innerText.slice(0, 3000) : 'no card: ' + S.g.state.screen; })()",
@@ -116,11 +44,10 @@
  },
  {
   "eval": "(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(\"Try again\") && !x.disabled); if (!b) return 'no button ' + \"Try again\"; b.click(); return b.textContent.slice(0, 40); })()",
-  "wait": 2000
+  "wait": 4000
  },
  {
-  "eval": "new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate===\"ready\"){clearInterval(i);r(1)}},100)})",
-  "wait": 1500
+  "eval": "S.g.state.gate"
  },
  {
   "eval": "(() => { S.g.begin('keys'); S.g.frozen = true; S.run(30); return 1; })()"
