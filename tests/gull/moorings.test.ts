@@ -134,7 +134,8 @@ describe('swinging moorings', () => {
     const l = mooringList();
     const trots = l.things.filter((t) => t.buoy && !t.flood);
     expect(d.trots.length).toBe(trots.length);
-    expect(trots.length).toBeGreaterThan(100);
+    // Gull Britannia (afloat2): about half the harbour's boats now swing, so the trots hold some 64.
+    expect(trots.length).toBeGreaterThan(50);
     const f = new FreeFlight(w).init();
     f.start();
     const where = () => trots.map((t) => d.boatAt(t.buoy![0], t.buoy![1])!.pose);

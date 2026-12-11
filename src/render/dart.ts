@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import type { DartGeo } from '../sim/geo/dart';
 import type { NE } from '../sim/boat/forces';
 import { mooringSwingDeg } from '../sim/race/anchored';
-import { isTrotArea, trotBuoys, trotHeading } from '../sim/env/trots';
+import { mooringTrot, trotBuoys } from '../sim/env/trots'; // Gull Britannia (agent afloat2): a harbour mooring may swing
 import type { DartFeatures, ManifestFull } from '../app/geoLoader';
 import { ferryStates } from '../app/ferrySchedule';
 import { FIXED_BOATS, berthOccupancy, type Berth } from '../sim/env/marinas';
@@ -1381,7 +1381,7 @@ export class DartScene {
 
   /** Mooring buoys: one per swinging mooring, two per trot mooring (bow and stern, src/sim/env/trots.ts). */
   private buildMoorings(f: DartFeatures): THREE.InstancedMesh {
-    const count = f.moorings.reduce((k, m) => k + (isTrotArea(m.a) ? 2 : 1), 0);
+    const count = f.moorings.reduce((k, m) => k + (m.rf ? 0 : mooringTrot(m) !== undefined ? 2 : 1), 0); // Gull Britannia (agent afloat2): a rafted boat has none of her own
     const buoys = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }), count);
     buoys.name = 'moorings';
     buoys.frustumCulled = false;
@@ -1395,15 +1395,15 @@ export class DartScene {
     return buoys;
   }
 
-  private updateMoorings(u: DartUpdate): void {
+  private updateMoorings(u: DartUpdate, buoysToo = true): void {
     const f = this.features;
     if (!f || !this.boats || !this.buoys) return;
     const m = new THREE.Matrix4();
     let k = 0;
     f.moorings.forEach((b, i) => {
       const swingDeg = mooringSwingDeg(b.h);
-      const trot = trotHeading(b.a);
-      let pose = u.mooredPose?.({ n: b.n, e: b.e, l: b.l, swingDeg, area: b.a });
+      const trot = mooringTrot(b); // Gull Britannia (agent afloat2)
+      let pose = u.mooredPose?.({ n: b.n, e: b.e, l: b.l, swingDeg, area: trot === undefined ? undefined : b.a });
       if (!pose && trot !== undefined) pose = { n: b.n, e: b.e, heading: trot };
       if (!pose) {
         // No simulation pose: head to the stream, in slack water head to the wind; the buoy is at the bow end
@@ -1413,19 +1413,20 @@ export class DartScene {
         const back = b.l * 0.5 + 2;
         pose = { n: b.n - Math.cos(bowTo) * back, e: b.e - Math.sin(bowTo) * back, heading: bowTo };
       }
-      this.boats!.set(i, { n: pose.n, e: pose.e, heading: pose.heading, length: b.l, kind: b.k === 'motor' ? 'motor' : 'yacht', seed: b.h, visible: true });
+      this.boats!.set(i, { n: pose.n, e: pose.e, heading: pose.heading, length: b.l, kind: b.k === 'motor' ? 'motor' : 'yacht', seed: b.h, visible: true, variant: b.v }); // Gull Britannia (agent afloat2): her planned boat
       const mo = (this.mooredNow[i] ??= { n: 0, e: 0, heading: 0, l: 0 }); // Gull Britannia (agent water2)
       mo.n = pose.n;
       mo.e = pose.e;
       mo.heading = pose.heading;
       mo.l = b.l;
       // On a trot, her buoys ahead and astern on the row; on a swinging mooring, the one buoy.
-      for (const p of trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]) {
+      if (!buoysToo) return;
+      for (const p of b.rf ? [] : trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]) {
         m.makeTranslation(p.e, 0.05, -p.n);
         this.buoys!.setMatrixAt(k++, m);
       }
     });
-    this.buoys.instanceMatrix.needsUpdate = true;
+    if (buoysToo) this.buoys.instanceMatrix.needsUpdate = true;
   }
 
   /** Which marina and pontoon berths have a boat in them now (the run's traffic: boats out, visitors in). */
@@ -1679,11 +1680,12 @@ export class DartScene {
     this.kingswearLight?.update(u.camera, u.epochMs / 1000, this.daylight < 0.35, this.lightLetters);
     this.bayardsLight?.update(u.camera, u.epochMs / 1000, this.daylight < 0.35, this.lightLetters);
     for (const l of this.labels.children) l.position.y = (l.userData.baseY ??= l.position.y) - (l.userData.fixedToLand ? u.waterLevel : 0);
-    if (u.time - this.lastMooringUpdate > 2 || u.time < this.lastMooringUpdate) {
-      this.lastMooringUpdate = u.time;
-      this.updateMoorings(u);
-      if (u.traffic && u.traffic.berths.length === this.berths.length) this.updateBerths(u.traffic.berthsTaken(u.epochMs));
-    }
+    // Gull Britannia (agent afloat2): the moored boats every frame, where the game has them (they are movers, and a
+    // gull standing on one must not see her feet slide as the boat swings); their buoys and the berths every 2 s.
+    const tick = u.time - this.lastMooringUpdate > 2 || u.time < this.lastMooringUpdate;
+    if (tick) this.lastMooringUpdate = u.time;
+    this.updateMoorings(u, tick);
+    if (tick && u.traffic && u.traffic.berths.length === this.berths.length) this.updateBerths(u.traffic.berthsTaken(u.epochMs));
     this.boats?.setWind(u.windFromDir);
     this.boats?.update(u.camera);
     this.boats?.updateVanes(u.windAt, u.windSpeed ?? 5, u.time);

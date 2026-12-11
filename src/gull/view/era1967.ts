@@ -25,7 +25,10 @@ import type { RoadsData } from '../../render/population';
 import { drape1967 } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
-import { FIXED_AFLOAT_1967, STRUCTURES_1967, clearMoorings, ferries1967, piers1967 } from './river1967';
+import { FIXED_AFLOAT_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
+import { planFleet } from '../game/fleet67'; // Gull Britannia (agent afloat2): the moored fleet's plan
+import { ferryStates } from '../../sim/env/ferries';
+import { mooringTrot } from '../../sim/env/trots';
 
 /** Buildings by name (OpenStreetMap) that were not there in 1967. */
 export const MODERN_BUILDINGS = new Set([
@@ -177,11 +180,39 @@ export function data1967(d0: DartData): DartData {
   const f = features1967(d.features);
   const geo = d.geo;
   if (!geo) return { ...d, features: f };
-  const moorings = clearMoorings(
-    f.moorings,
-    { piers: f.piers, ground: (e, n) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) },
-    (n, e) => geo.streamPattern(n, e).tidal,
-    FIXED_AFLOAT_1967,
-  );
-  return { ...d, features: { ...f, moorings } };
+  return { ...d, features: { ...f, moorings: moorings1967(f, geo) } };
+}
+
+/** How many of the harbour's moorings among the trots swing to a single buoy (agent afloat2; the owner's D4). */
+export const HARBOUR_SWINGERS = 40;
+
+/**
+ * The moored fleet of 1967 on the 1967 features (`f`, from features1967) over the river's bed and stream (agent
+ * afloat2): each mooring given her boat (src/gull/game/fleet67.ts planFleet: the mix by place, no two neighbours alike,
+ * gaps, rafted pairs, the garrison's two), a share of the harbour's put on swinging moorings where each has room to come
+ * right round (river1967.ts chooseSwingers), then every boat that would lie through a pier, a quay, the bank, a vessel
+ * lying still or another boat left off her mooring (clearMoorings). The game, the bake and the tests all take this.
+ */
+export function moorings1967(f: DartFeatures, geo: { bedElevation(n: number, e: number): number; streamPattern(n: number, e: number): { tidal: { n: number; e: number } } }): DartFeatures['moorings'] {
+  const o = { piers: f.piers, ground: (e: number, n: number) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) };
+  const planned = planFleet(f.moorings, (e, n) => geo.bedElevation(n, e), (m) => mooringTrot(m));
+  const swung = chooseSwingers(planned, o, FIXED_AFLOAT_1967, ferryTracks(f), HARBOUR_SWINGERS);
+  return clearMoorings(swung, o, (n, e) => geo.streamPattern(n, e).tidal, FIXED_AFLOAT_1967);
+}
+
+/** Every place a ferry or a river boat lies or passes on a summer's day (every 30 s, 06.00 to 20.00), as footprints. */
+export function ferryTracks(f: DartFeatures): Footprint[] {
+  const seen = new Set<string>();
+  const out: Footprint[] = [];
+  for (let t = Date.parse('1967-06-03T06:00:00Z'); t < Date.parse('1967-06-03T20:00:00Z'); t += 30_000) {
+    for (const s of ferryStates(f.ferries, t, f.piers)) {
+      for (const p of s.parts) {
+        const key = `${s.id}:${Math.round(p.e)},${Math.round(p.n)},${Math.round(p.heading * 10)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ id: s.label, e: p.e, n: p.n, heading: p.heading, length: p.length, beam: p.beam });
+      }
+    }
+  }
+  return out;
 }

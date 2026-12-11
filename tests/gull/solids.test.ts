@@ -19,6 +19,7 @@ import { furnitureGeometry, type FurnitureId } from '../../src/render/period/fur
 import { OCCASION_M2 } from '../../src/render/period/crowd';
 import { addMoorings, testStream } from './moverPlans';
 import { Pilot } from './pilot';
+import { FLEET_67 } from '../../src/gull/game/fleet67';
 import { realScenery, realTown } from './realtown';
 import { planScenery, streetOf } from './sceneryPlans';
 
@@ -261,7 +262,10 @@ describe('moored boats', () => {
   // A yacht on a swinging mooring (a mast and a coachroof), and the tides of File 1 and of a high water.
   // In the play area, where the moorings are fore and aft (in trots) and do not swing; and one up the river beyond it,
   // on a swinging mooring (solid too, though no gull reaches it).
-  const yacht = () => boats().things.find((t) => boats().shapes[t.shape]!.p.length && (t.at[6] ?? 1) > 0.95 && t.at[1] < 1250 && t.at[1] > 0)!;
+  // (agent afloat2) a trot boat: since the owner's D4 some of the harbour's boats swing to a single buoy (movers);
+  // and a sloop, since the fleet is mixed (a launch's or a pinnace's deck is higher, a crabber has no coachroof).
+  const sloop = (shape: number) => FLEET_67[shape]?.id.startsWith('sloop') ?? false;
+  const yacht = () => boats().things.find((t) => !t.flood && sloop(t.shape) && boats().shapes[t.shape]!.p.length && (t.at[6] ?? 1) > 0.95 && t.at[1] < 1250 && t.at[1] > 0)!;
   const swinger = () => boats().things.find((t) => t.flood && boats().shapes[t.shape]!.p.length)!;
   for (const water of [0.6, 2.4]) {
     it(`at ${water} m: her hull stops a gull, her deck and coachroof hold one (within 0.05 m), her mast knocks one aside`, () => {

@@ -4,8 +4,10 @@
  * trots' layout and the Boat Float's slots.
  */
 import { describe, expect, it } from 'vitest';
-import { data1967, features1967 } from '../../src/gull/view/era1967';
-import { afloatClashes, hullClash, hullsOverlap, mooredPoses, type Footprint, type Obstacles } from '../../src/gull/view/river1967';
+import { data1967, features1967, ferryTracks } from '../../src/gull/view/era1967';
+import { afloatClashes, hullClash, hullsOverlap, mooredPoses, swingPoses, trotSweep, type Footprint, type Obstacles } from '../../src/gull/view/river1967';
+import { swingReach } from '../../src/gull/game/fleet67';
+import { mooringTrot } from '../../src/sim/env/trots';
 import { ferryStates } from '../../src/sim/env/ferries';
 import { ANNEX_A } from '../../src/gull/game/m3';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967 } from '../../src/gull/view/river1967';
@@ -42,7 +44,7 @@ const DOROTHY: Footprint = { id: 'Dorothy May', e: M1.dorothy.e, n: M1.dorothy.n
 
 function clashes(f: ReturnType<typeof features1967>, extra: readonly Footprint[], rings: readonly (readonly [number, number][])[]): [string, string][] {
   const boats: Footprint[][] = [
-    ...f.moorings.map((m) => mooredPoses(m, ebbAt(m.n, m.e))),
+    ...f.moorings.map((m) => mooredPoses(m, mooringTrot(m) !== undefined ? undefined : ebbAt(m.n, m.e))),
     ...boatFloatBoats().map((b) => [b]),
     // File 3's twelve boats in the middle of the basin (the Dorothy May among them, where she lies in every file).
     ...ANNEX_A.map((b) => [{ id: b.name, e: b.e, n: b.n, heading: b.yaw, length: 10, beam: 3.3 }]),
@@ -60,9 +62,36 @@ describe('the river afloat in 1967', () => {
     expect(found).toEqual([]);
   });
 
+  it('swings every boat on a single buoy right round (every 15°, her dinghy astern within) clear of everything', () => {
+    // (agent afloat2) Each boat comes round at her own pace, so her circle is kept clear of every other swinging
+    // boat's circle, of the trot boats as their lines let them surge and sheer, of the piers, the bank, the structures,
+    // S-197, the vessels lying still, the Boat Float, File 3's boats, the Dorothy May and the ferries' tracks.
+    const f = data1967(R.data).features!;
+    const o: Obstacles = { piers: f.piers, ground, rings: [submarine(), ...STRUCTURES_1967.map((s) => s.ring)] };
+    const others: Footprint[] = [...FIXED_AFLOAT_1967, ...boatFloatBoats(), ...ANNEX_A.map((b) => ({ id: b.name, e: b.e, n: b.n, heading: b.yaw, length: 10, beam: 3.3 })), DOROTHY, ...ferryTracks(f)];
+    const swingers = f.moorings.filter((m) => mooringTrot(m) === undefined);
+    const found: string[] = [];
+    for (const m of swingers) {
+      const id = `${m.e},${m.n}`;
+      const round = swingPoses(m);
+      const reach = swingReach(m.l, m.v);
+      const c = round.map((p) => hullClash(p, o)).find((x) => x);
+      if (c) found.push(`${id}: ${c}`);
+      for (const g of others) if (Math.hypot(g.e - m.e, g.n - m.n) < reach + g.length && round.some((p) => hullsOverlap(p, g))) found.push(`${id}: ${g.id}`);
+      for (const k of f.moorings) {
+        if (k === m) continue;
+        if (mooringTrot(k) === undefined) {
+          if (Math.hypot(k.e - m.e, k.n - m.n) < reach + swingReach(k.l, k.v)) found.push(`${id}: the circle of ${k.e},${k.n}`);
+        } else if (round.some((p) => hullsOverlap(p, trotSweep(k)!))) found.push(`${id}: the trot boat at ${k.e},${k.n}`);
+      }
+    }
+    console.log(`${swingers.length} boats on swinging moorings, ${swingers.filter((m) => /DHNA|Kingswear/.test(m.a)).length} of them in the harbour`);
+    expect(found).toEqual([]);
+  });
+
   it('lays the river boats alongside their landings, clear of the piers, the bank and the moored boats', () => {
     const f = data1967(R.data).features!;
-    const moored = f.moorings.map((m) => mooredPoses(m, ebbAt(m.n, m.e)));
+    const moored = f.moorings.map((m) => (mooringTrot(m) === undefined ? swingPoses(m) : mooredPoses(m, undefined)));
     const o: Obstacles = { piers: f.piers, ground, rings: [submarine()] };
     const found = new Map<string, string>();
     // A summer's day, every minute: each boat lying at a landing (the car ferries lie on their slips by design).

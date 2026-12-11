@@ -12,44 +12,29 @@ import { VEHICLE, vehicleParts, type VehicleId } from '../period/vehicles';
  *
  * Where: the forecourt by the Dart Marina's hotel at Sandquay, between the hotel's buildings and the river (the
  * marina and its 19-bedroom hotel opened in 1958 and 1961: docs/1967/sandquay.md; that guests and berth-holders
- * parked there is an assumption, E). Rows nose in, a car to every 2.6 m, a gap now and then.
+ * parked there is an assumption, E).
  */
 
-export interface CarRow {
-  /** First car's place, the way the row runs (bearing, deg), how many places, and the way the cars face (deg). */
-  e: number;
-  n: number;
-  alongDeg: number;
-  places: number;
-  facingDeg: number;
-}
-
-export const CAR_ROWS: readonly CarRow[] = [
-  { e: -265, n: 1006, alongDeg: 8, places: 9, facingDeg: 278 },
-  { e: -255.5, n: 1007, alongDeg: 8, places: 9, facingDeg: 98 },
+/**
+ * Gull Britannia (agent afloat2; the third review, T-9: "about twenty-five pale cars in neat rows on a large plain
+ * apron: it reads as a modern car park"): the apron is the marina's hard (src/render/sandquay67/plan.ts APRON), and
+ * only a few cars stand on it, against the buildings and the Ferry Office, each her own way: a guest's saloon or two, a
+ * yard van, the yard's lorry (a boat on her bed, drawn with the hard). Places guessed (E).
+ */
+export const PARKED: readonly { e: number; n: number; facingDeg: number; id: VehicleId; paint: number }[] = [
+  { e: -273.8, n: 1003.8, facingDeg: 262, id: 'minor', paint: 0 },
+  { e: -275.6, n: 1010.8, facingDeg: 281, id: 'rover', paint: 1 },
+  { e: -263.5, n: 1058.5, facingDeg: 203, id: 'bedford', paint: 1 },
+  { e: -265.5, n: 1047.5, facingDeg: 118, id: 'flatbed', paint: 0 },
+  { e: -283.5, n: 1022.5, facingDeg: 341, id: 'anglia', paint: 2 },
 ];
 
-const MIX: readonly VehicleId[] = ['minor', 'anglia', 'ado16', 'minor', 'bedford', 'anglia', 'ado16', 'minor'];
-
-const hash = (i: number, k: number) => {
-  const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-  return s - Math.floor(s);
-};
-
-/** The cars: place, facing (deg) and kind; about one place in six empty. */
+/** The cars: place, facing (deg), kind and paint. */
 export function plannedCars(): { e: number; n: number; facingDeg: number; id: VehicleId; paint: number }[] {
-  const out: { e: number; n: number; facingDeg: number; id: VehicleId; paint: number }[] = [];
-  CAR_ROWS.forEach((r, ri) => {
-    const a = (r.alongDeg * Math.PI) / 180;
-    for (let k = 0; k < r.places; k++) {
-      const i = ri * 100 + k;
-      if (hash(i, 1) < 0.17) continue;
-      const id = MIX[Math.floor(hash(i, 2) * MIX.length)]!;
-      const paints = VEHICLE[id].paints;
-      out.push({ e: r.e + Math.sin(a) * k * 2.6, n: r.n + Math.cos(a) * k * 2.6, facingDeg: r.facingDeg + (hash(i, 3) - 0.5) * 6, id, paint: paints[Math.floor(hash(i, 4) * paints.length)]! });
-    }
+  return PARKED.map((c) => {
+    const paints = VEHICLE[c.id].paints;
+    return { ...c, paint: paints[c.paint % paints.length]! };
   });
-  return out;
 }
 
 /** The merged mesh (null if there are no cars). `low`: the plain versions of the cars. */

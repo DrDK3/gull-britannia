@@ -16,7 +16,8 @@
  * Pure geometry: no three.js, no DOM.
  */
 import type { DartFeatures } from '../../app/geoLoader';
-import { isTrotArea, trotHeading } from '../../sim/env/trots';
+import { mooringTrot } from '../../sim/env/trots';
+import { FLEET_67, swingReach } from '../game/fleet67'; // Gull Britannia (agent afloat2)
 
 type Pier = DartFeatures['piers'][number];
 type Mooring = DartFeatures['moorings'][number];
@@ -319,7 +320,7 @@ export function mooredBeam(l: number): number {
  */
 export function mooredPoses(m: Mooring, ebb: { n: number; e: number } | undefined): Footprint[] {
   const beam = mooredBeam(m.l);
-  const trot = trotHeading(m.a);
+  const trot = mooringTrot(m); // Gull Britannia (agent afloat2): a harbour mooring may swing among the trots
   const id = `mooring ${m.e.toFixed(1)},${m.n.toFixed(1)}`;
   if (trot !== undefined) return [{ id, e: m.e, n: m.n, heading: trot, length: m.l, beam }];
   const dirs = ebb && Math.hypot(ebb.n, ebb.e) > 1e-6 ? [Math.atan2(-ebb.e, -ebb.n), Math.atan2(ebb.e, ebb.n)] : [0, Math.PI];
@@ -408,12 +409,117 @@ export function clearMoorings(moorings: readonly Mooring[], o: Obstacles, ebbAt:
   const kept: Mooring[] = [];
   const keptPoses: Footprint[][] = [];
   for (const m of moorings) {
-    const poses = mooredPoses(m, isTrotArea(m.a) ? undefined : ebbAt(m.n, m.e));
+    const poses = mooredPoses(m, mooringTrot(m) !== undefined ? undefined : ebbAt(m.n, m.e));
     if (poses.some((f) => hullClash(f, o))) continue;
     if (poses.some((f) => fixed.some((g) => hullsOverlap(f, g)))) continue;
-    if (keptPoses.some((q) => posesClash(poses, q))) continue;
+    // Gull Britannia (agent afloat2): a boat on a swinging mooring comes round at her own pace, so her whole circle
+    // (her dinghy astern within it) is kept clear of every other boat's, and of everything else, all round.
+    if (mooringTrot(m) === undefined) {
+      const round = swingPoses(m);
+      if (round.some((f) => hullClash(f, o) || fixed.some((g) => hullsOverlap(f, g)))) continue;
+      if (kept.some((k, i) => swingsInto(m, round, k, keptPoses[i]!))) continue;
+    } else if (kept.some((k, i) => (mooringTrot(k) === undefined ? swingsInto(k, swingPoses(k), m, poses) : posesClash(poses, keptPoses[i]!)))) continue;
     kept.push(m);
     keptPoses.push(poses);
   }
   return kept;
+}
+
+// ------------------------------------------------------------------ swinging moorings among the trots (agent afloat2)
+
+/** How many headings a swing is checked at, all round (every 15°). */
+export const SWING_STEPS = 24;
+/** How far a boat on a trot surges along her row and sheers (src/gull/game/moorings.ts SURGE_M, SHEER): her sweep. */
+const TROT_SURGE = 0.7;
+const TROT_SHEER = (4 * Math.PI) / 180;
+
+/**
+ * A boat on a swinging mooring at every heading round her buoy (every 15°), as a footprint that runs from her bow (a
+ * chain's length from the buoy) to her dinghy's transom when she tows one.
+ */
+export function swingPoses(m: Mooring, steps = SWING_STEPS): Footprint[] {
+  const t = m.v === undefined ? undefined : FLEET_67[m.v];
+  const extra = t ? ((t.aft - 5) * m.l) / 10 : 0;
+  const beam = mooredBeam(m.l);
+  const back = m.l * 0.5 + 2 + extra / 2;
+  const id = `mooring ${m.e.toFixed(1)},${m.n.toFixed(1)}`;
+  const out: Footprint[] = [];
+  for (let k = 0; k < steps; k++) {
+    const bowTo = (k / steps) * 2 * Math.PI;
+    out.push({ id, e: m.e - Math.sin(bowTo) * back, n: m.n - Math.cos(bowTo) * back, heading: bowTo, length: m.l + extra, beam });
+  }
+  return out;
+}
+
+/** Where a boat on a trot can be as her lines let her surge and sheer: her pose, longer and wider. */
+export function trotSweep(m: Mooring): Footprint | undefined {
+  const h = mooringTrot(m);
+  if (h === undefined) return undefined;
+  return { id: `mooring ${m.e.toFixed(1)},${m.n.toFixed(1)}`, e: m.e, n: m.n, heading: h, length: m.l + 2 * TROT_SURGE, beam: mooredBeam(m.l) + Math.sin(TROT_SHEER) * m.l };
+}
+
+/** A swinging boat (`m`, all round: `round`) and another boat (`k`, her poses) could touch. */
+function swingsInto(m: Mooring, round: readonly Footprint[], k: Mooring, kPoses: readonly Footprint[]): boolean {
+  if (mooringTrot(k) === undefined) return Math.hypot(m.e - k.e, m.n - k.n) < swingReach(m.l, m.v) + swingReach(k.l, k.v);
+  const sweep = trotSweep(k) ?? kPoses[0]!;
+  if (Math.hypot(m.e - sweep.e, m.n - sweep.n) > swingReach(m.l, m.v) + sweep.length) return false;
+  return round.some((f) => hullsOverlap(f, sweep));
+}
+
+/** How many boats on a trot one new swinging mooring may put off theirs (to give her room). */
+const MAX_PUT_OFF = 2;
+
+/**
+ * The harbour's swinging moorings (the owner's decision of 11 Dec 2026, D4): among the trots, small craft, launches
+ * and the smaller yachts are put on single buoys where there is room for them to come right round: each one's circle
+ * clear of every other swinging boat's circle, of the piers, the bank and the structures (`o`), of the vessels lying
+ * still and the files' own boats (`fixed`) and of the ferries' and river boats' tracks (`tracks`); a boat on a trot
+ * whose lines reach into the circle is put off her mooring (at most two for each, never a rafted pair or the
+ * garrison's). Up to `most` swing. Deterministic: the order is the boats' own (small first, then by place).
+ */
+export function chooseSwingers(moorings: readonly Mooring[], o: Obstacles, fixed: readonly Footprint[], tracks: readonly Footprint[], most: number): Mooring[] {
+  const list = moorings.map((m) => ({ ...m }));
+  const gone = new Set<number>();
+  const rafted = (m: Mooring) => m.rf || list.some((x) => x.rf && Math.hypot(x.e - m.e, x.n - m.n) < 8);
+  const prio = (m: Mooring) => {
+    const fam = m.v === undefined ? 'yacht' : FLEET_67[m.v]!.family;
+    const base = fam === 'small' ? 0 : fam === 'launch' || fam === 'naval' ? 0.25 : fam === 'garrison' ? 0.1 : fam === 'work' ? 0.9 : m.l < 9 ? 0.45 : 0.8;
+    const x = Math.sin(m.e * 12.9898 + m.n * 78.233) * 43758.5453;
+    return base + 0.6 * (x - Math.floor(x));
+  };
+  const order = list
+    .map((m, i) => ({ m, i }))
+    .filter(({ m }) => mooringTrot(m) !== undefined && !rafted(m) && !(m.v !== undefined && FLEET_67[m.v]!.id === 'requisitioned'))
+    .sort((a, b) => prio(a.m) - prio(b.m));
+  const swingers: Mooring[] = [];
+  for (const { m, i } of order) {
+    if (swingers.length >= most) break;
+    if (gone.has(i)) continue;
+    const reach = swingReach(m.l, m.v);
+    const c: Mooring = { ...m, sw: true };
+    if (swingers.some((s) => Math.hypot(s.e - m.e, s.n - m.n) < reach + swingReach(s.l, s.v) + 0.5)) continue;
+    const round = swingPoses(c);
+    if (round.some((f) => hullClash(f, o))) continue;
+    const nearBy = (g: Footprint) => Math.hypot(g.e - m.e, g.n - m.n) < reach + g.length;
+    if (fixed.some((g) => nearBy(g) && round.some((f) => hullsOverlap(f, g)))) continue;
+    if (tracks.some((g) => nearBy(g) && round.some((f) => hullsOverlap(f, g)))) continue;
+    const off: number[] = [];
+    let blocked = false;
+    list.forEach((k, j) => {
+      if (j === i || gone.has(j) || blocked) return;
+      if (mooringTrot(k) === undefined) {
+        if (Math.hypot(k.e - m.e, k.n - m.n) < reach + swingReach(k.l, k.v) + 0.5) blocked = true;
+        return;
+      }
+      const sw = trotSweep(k)!;
+      if (!nearBy(sw) || !round.some((f) => hullsOverlap(f, sw))) return;
+      if (rafted(k) || (k.v !== undefined && FLEET_67[k.v]!.family === 'garrison')) blocked = true;
+      else off.push(j);
+    });
+    if (blocked || off.length > MAX_PUT_OFF) continue;
+    for (const j of off) gone.add(j);
+    list[i] = c;
+    swingers.push(c);
+  }
+  return list.filter((_, j) => !gone.has(j));
 }

@@ -19,6 +19,7 @@ import { v3, type V3, type World } from '../../src/gull/game/world';
 import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { DT, Pilot } from './pilot';
 import { realTown } from './realtown';
+import { MAST_CEILING_ODN } from '../../src/gull/game/fleet67'; // handoff: (afloat2)
 
 const track = new RiverTrack();
 
@@ -134,6 +135,18 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     let worstScenery = Infinity;
     let worstHills = Infinity;
     let where = '';
+    // handoff: (afloat2) The moored boats are movers, which the world's scenery does not hold here: every aircraft is
+    // held 10 m over the ceiling their mastheads are kept under (src/gull/game/fleet67.ts MAST_CEILING_ODN,
+    // tests/gull/fleet67.test.ts) wherever it passes within 25 m of a mooring in the bake.
+    const moorings = (JSON.parse(readFileSync(fileURLToPath(new URL('../../public/geo/collision.json', import.meta.url)), 'utf8')) as { scenery?: { kind: string; things: { at: number[]; buoy?: number[] }[] }[] }).scenery?.find((l) => l.kind === 'moorings')?.things ?? [];
+    const cells = new Set(moorings.map((t) => `${Math.round((t.buoy ?? t.at)[0]! / 25)},${Math.round((t.buoy ?? t.at)[1]! / 25)}`));
+    const overMooring = (e: number, n: number) => {
+      const ce = Math.round(e / 25);
+      const cn = Math.round(n / 25);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (cells.has(`${ce + a},${cn + b}`)) return true;
+      return false;
+    };
+    let worstMast = Infinity;
     for (const f of EXTREMES) {
       for (let tau = 0; tau < track.length / PASS_SPEED + 2; tau += 0.05) {
         Jets.sweep(track, f, SLOTS, tau, (i, e, n, h, heading, bank) => {
@@ -150,6 +163,7 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
                 where = `grid at (${pe.toFixed(0)}, ${pn.toFixed(0)}) h ${ph.toFixed(1)}`;
               }
               for (const s of w.sceneryNear(pe, pn, 3)) worstScenery = Math.min(worstScenery, ph - s.h1);
+              if (overMooring(pe, pn)) worstMast = Math.min(worstMast, ph - MAST_CEILING_ODN);
             } else worstHills = Math.min(worstHills, ph - terrain(pe, pn));
           }
         });
@@ -157,6 +171,10 @@ describe('the Air Regiment’s low passes: the track on the real town', () => {
     }
     expect(worstGrid, where).toBeGreaterThan(10);
     expect(worstScenery).toBeGreaterThan(10);
+    expect(moorings.length).toBeGreaterThan(50);
+    // The ceiling is 26 m ODN; the tallest masthead the fleet draws is about 18 m at the highest water (fleet67.test.ts),
+    // so a wingtip 5 m over the ceiling is more than 10 m over any mast.
+    expect(worstMast, `${worstMast.toFixed(1)} m over the mast ceiling`).toBeGreaterThan(5);
     expect(worstHills).toBeGreaterThan(25);
   });
 

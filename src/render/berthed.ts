@@ -3,7 +3,8 @@ import { Kit, VMAT, cabin, hull, place } from './vessels';
 import { vaneYaw, windexGeometry } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 // Gull Britannia: the moored fleet of June 1967 (src/render/afloat/fleet1967.ts).
-import { MAST_TOP_1967, VARIANTS_1967, burgeeGeometry } from './afloat/fleet1967';
+import { VARIANTS_1967, burgeeGeometry } from './afloat/fleet1967';
+import { berthType } from '../gull/game/fleet67'; // Gull Britannia (agent afloat2): the berths' pick, as the bake's
 // Gull Britannia (agent water2): where each hull meets the water (src/render/afloat/skirt.ts).
 import { ContactSkirts } from './afloat/skirt';
 
@@ -23,6 +24,17 @@ export interface BoatSlot {
   /** Picks the model variant (hull and cover colours). */
   seed: number;
   visible: boolean;
+  /** Gull Britannia (agent afloat2): the variant itself (a mooring's planned boat, src/gull/game/fleet67.ts), not by seed. */
+  variant?: number;
+}
+
+/** Gull Britannia (agent afloat2): a variant as drawn: near model, far-off model, masthead (for the vane), tone. */
+interface Drawn {
+  kind: 'yacht' | 'motor';
+  make: () => THREE.Group;
+  far: () => THREE.BufferGeometry;
+  top?: { y: number; z: number };
+  tone?: number;
 }
 
 /** Gull Britannia (agent water2): how far off (m) a moored boat's contact with the water is drawn. */
@@ -150,9 +162,15 @@ const VARIANTS: { kind: 'yacht' | 'motor'; make: () => THREE.Group; tone?: numbe
 export class BerthedFleet {
   readonly group = new THREE.Group();
   private readonly slots: BoatSlot[] = [];
-  /** Per variant: one instanced mesh per material. */
-  private readonly near: THREE.InstancedMesh[][] = [];
-  private readonly far: Record<'yacht' | 'motor', THREE.InstancedMesh>;
+  /**
+   * Gull Britannia (agent afloat2): every variant's near model and far-off model drawn in one BatchedMesh per material
+   * (src/render/batch.ts's way): a draw call per material however many variants are in view, each boat placed and
+   * culled on her own. Per variant: [batch, geometry] of each near part, and of her far model.
+   */
+  private readonly batches: THREE.BatchedMesh[] = [];
+  private readonly geos: { near: [number, number][]; far: [number, number] }[] = [];
+  /** Per slot: her variant, her instances (near parts, far model), and how she is drawn now (0 not, 1 near, 2 far). */
+  private readonly inst: ({ v: number; near: [number, number][]; far: [number, number]; state: 0 | 1 | 2 } | undefined)[] = [];
   /** The sloops' masthead vanes (near ones only), pointing into the wind. */
   private readonly vanes: THREE.InstancedMesh;
   private readonly lastCam = new THREE.Vector3(Infinity, 0, 0);
@@ -163,9 +181,9 @@ export class BerthedFleet {
   /** Each vane's wind (where it comes from, rad; speed, m/s), read at most every VANE_READ_S. */
   private vaneWind: { fromDir: number; speed: number }[] = [];
   private vaneReadAt = -Infinity;
-  /** Gull Britannia: the variants drawn (today's or 1967's) and where their mastheads are. */
-  private readonly variants: typeof VARIANTS;
-  private readonly mastTop: { y: number; z: number };
+  /** Gull Britannia: the variants drawn (today's or 1967's). */
+  private readonly variants: readonly Drawn[];
+  private readonly era?: '1967';
   /** Gull Britannia (agent water2): each boat's contact with the water, one draw call, out to SKIRT_RANGE. */
   private readonly skirts: ContactSkirts;
 
@@ -173,37 +191,56 @@ export class BerthedFleet {
    * @param capacity most boats at once; `nearRange` (m): detailed models within it (fewer on a software
    * renderer), plain ones out to `farRange`.
    */
-  constructor(capacity: number, private readonly nearRange = 420, private readonly farRange = 3000, era?: '1967') {
+  constructor(private readonly capacity: number, private readonly nearRange = 420, private readonly farRange = 3000, era?: '1967') {
     this.group.name = 'berthed-boats';
+    this.era = era;
     // Gull Britannia: in 1967 the period's wooden boats, a burgee at the masthead instead of a windex.
-    this.variants = era === '1967' ? VARIANTS_1967 : VARIANTS;
-    this.mastTop = era === '1967' ? MAST_TOP_1967 : MAST_TOP;
-    for (const [vi, v] of this.variants.entries()) {
-      const g = v.make();
-      const meshes: THREE.InstancedMesh[] = [];
-      for (const c of g.children) {
-        const m = c as THREE.Mesh;
-        const im = new THREE.InstancedMesh(m.geometry, m.material, capacity);
-        im.count = 0;
-        im.frustumCulled = false;
-        // No shadows on them, as the plain far-off boats (owner review, 1 Nov 2026: on the owner's graphics card the
-        // detailed boats' painted hulls, which took shadows, drew black, while the far-off ones drew white).
-        im.receiveShadow = false;
-        im.name = `berthed-${v.kind}#${vi}`;
-        this.group.add(im);
-        meshes.push(im);
-      }
-      this.near.push(meshes);
-    }
-    const farMesh = (k: 'yacht' | 'motor') => {
-      const im = new THREE.InstancedMesh(farModel(k), VMAT.paint, capacity);
-      im.count = 0;
-      im.frustumCulled = false;
-      im.name = `berthed-far-${k}`;
-      this.group.add(im);
-      return im;
+    this.variants = era === '1967' ? VARIANTS_1967 : VARIANTS.map((v) => ({ ...v, far: () => farModel(v.kind), top: v.kind === 'yacht' ? MAST_TOP : undefined }));
+    // Every variant's parts by material, then one batch per material.
+    const byMat = new Map<THREE.Material, { geo: THREE.BufferGeometry; v: number; far: boolean }[]>();
+    const put = (mat: THREE.Material, geo: THREE.BufferGeometry, v: number, far: boolean) => {
+      let list = byMat.get(mat);
+      if (!list) byMat.set(mat, (list = []));
+      list.push({ geo, v, far });
     };
-    this.far = { yacht: farMesh('yacht'), motor: farMesh('motor') };
+    this.variants.forEach((d, v) => {
+      for (const c of d.make().children) {
+        const m = c as THREE.Mesh;
+        put(m.material as THREE.Material, m.geometry, v, false);
+      }
+      put(VMAT.paint, d.far(), v, true);
+      this.geos.push({ near: [], far: [-1, -1] });
+    });
+    for (const [mat, list] of byMat) {
+      // A batch's geometries must agree: all indexed or none, the same attributes.
+      const names = Object.keys(list[0]!.geo.attributes).filter((n) => list.every((x) => x.geo.getAttribute(n)));
+      const geos = list.map((x) => {
+        let g = x.geo.index ? x.geo.toNonIndexed() : x.geo;
+        if (Object.keys(g.attributes).some((n) => !names.includes(n))) {
+          g = g.clone();
+          for (const n of Object.keys(g.attributes)) if (!names.includes(n)) g.deleteAttribute(n);
+        }
+        return g;
+      });
+      const verts = geos.reduce((t, g) => t + g.getAttribute('position').count, 0);
+      // Each boat draws one of her variant's geometries on this material near, or her far model.
+      const batch = new THREE.BatchedMesh(capacity * (list.some((x) => x.far) ? 2 : 1), verts, 0, mat);
+      batch.name = `berthed-${this.batches.length}`;
+      batch.frustumCulled = false;
+      batch.sortObjects = false;
+      // No shadows on them (owner review, 1 Nov 2026: on the owner's graphics card the detailed boats' painted hulls,
+      // which took shadows, drew black, while the far-off ones drew white).
+      batch.receiveShadow = false;
+      const b = this.batches.length;
+      geos.forEach((g, k) => {
+        const id = batch.addGeometry(g);
+        const x = list[k]!;
+        if (x.far) this.geos[x.v]!.far = [b, id];
+        else this.geos[x.v]!.near.push([b, id]);
+      });
+      this.batches.push(batch);
+      this.group.add(batch);
+    }
     this.vanes = new THREE.InstancedMesh(era === '1967' ? burgeeGeometry() : windexGeometry(), new THREE.MeshStandardMaterial({ color: era === '1967' ? 0xa3202a : 0x1a1a1a, roughness: 0.6, side: THREE.DoubleSide }), capacity);
     this.vanes.count = 0;
     this.vanes.frustumCulled = false;
@@ -211,6 +248,31 @@ export class BerthedFleet {
     this.group.add(this.vanes);
     this.skirts = new ContactSkirts(capacity, 'berthed-skirts');
     this.group.add(this.skirts.mesh);
+  }
+
+  /** The variant a slot draws: her own, or by kind and seed (the berths; the bake picks the same: heightCapture.ts). */
+  private variantOf(s: BoatSlot): number {
+    if (s.variant !== undefined && s.variant < this.variants.length) return s.variant;
+    if (this.era === '1967') return berthType(s.kind, s.seed);
+    const list = this.variants.flatMap((v, i) => (v.kind === s.kind ? [i] : []));
+    return list[s.seed % list.length]!;
+  }
+
+  /** Slot i's instances for variant v (made, or remade when her variant changes), all hidden. */
+  private instancesFor(i: number, v: number): NonNullable<BerthedFleet['inst'][number]> {
+    const o = this.inst[i];
+    if (o && o.v === v) return o;
+    if (o) for (const [b, id] of [...o.near, o.far]) this.batches[b]!.deleteInstance(id);
+    const g = this.geos[v]!;
+    const add = ([b, geo]: [number, number]): [number, number] => {
+      const batch = this.batches[b]!;
+      const id = batch.addInstance(geo);
+      batch.setVisibleAt(id, false);
+      return [b, id];
+    };
+    const n = { v, near: g.near.map(add), far: add(g.far), state: 0 as const };
+    this.inst[i] = n;
+    return n;
   }
 
   /** Where the wind comes from (rad, compass); the vanes follow it in steps of a few degrees. */
@@ -223,8 +285,9 @@ export class BerthedFleet {
 
   /** Set (or add) slot i; drawn on the next update. */
   set(i: number, s: BoatSlot): void {
+    if (i >= this.capacity) return;
     const o = this.slots[i];
-    if (o && o.n === s.n && o.e === s.e && o.heading === s.heading && o.visible === s.visible && o.length === s.length) return;
+    if (o && o.n === s.n && o.e === s.e && o.heading === s.heading && o.visible === s.visible && o.length === s.length && o.variant === s.variant) return;
     this.slots[i] = { ...s };
     this.dirty = true;
   }
@@ -246,14 +309,16 @@ export class BerthedFleet {
     return this.slots.length;
   }
 
-  /** Assign boats to detailed or plain models by distance from the camera (when it has moved or boats changed). */
+  /**
+   * Assign boats to detailed or plain models by distance from the camera (when it has moved or boats changed). Gull
+   * Britannia (agent afloat2): a boat that has moved (the moorings' movers swing every step) is placed again in the
+   * same frame: `set` marks the fleet dirty, so nothing is drawn from an old pose.
+   */
   update(camera: THREE.Camera): void {
     const cam = camera.position;
     if (!this.dirty && cam.distanceTo(this.lastCam) < 15) return;
     this.dirty = false;
     this.lastCam.copy(cam);
-    const counts = this.near.map(() => 0);
-    const farCount = { yacht: 0, motor: 0 };
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const up = new THREE.Vector3(0, 1, 0);
@@ -265,60 +330,49 @@ export class BerthedFleet {
     const top = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
     const mv = new THREE.Matrix4();
-    const variantsOf = { yacht: this.variants.flatMap((v, i) => (v.kind === 'yacht' ? [i] : [])), motor: this.variants.flatMap((v, i) => (v.kind === 'motor' ? [i] : [])) };
     const r2 = this.nearRange * this.nearRange;
     const f2 = this.farRange * this.farRange;
     const s2 = SKIRT_RANGE * SKIRT_RANGE;
     const ms = new THREE.Matrix4();
     this.skirts.begin();
-    for (const s of this.slots) {
-      if (!s || !s.visible) continue;
+    for (let i = 0; i < this.slots.length; i++) {
+      const s = this.slots[i];
+      if (!s) continue;
+      const it = this.instancesFor(i, this.variantOf(s));
       // Ground plane distance (the camera's own group offsets do not matter at this scale).
       const dx = s.e - cam.x;
       const dz = -s.n - cam.z;
       const d2 = dx * dx + dz * dz;
-      if (d2 > f2) continue;
+      const state: 0 | 1 | 2 = !s.visible || d2 > f2 ? 0 : d2 < r2 ? 1 : 2;
+      if (state !== it.state) {
+        for (const [b, id] of it.near) this.batches[b]!.setVisibleAt(id, state === 1);
+        this.batches[it.far[0]]!.setVisibleAt(it.far[1], state === 2);
+        it.state = state;
+      }
+      if (state === 0) continue;
       q.setFromAxisAngle(up, -s.heading);
       pos.set(s.e, 0, -s.n);
       const k = s.length / REF;
       scl.set(k, k, k);
       m.compose(pos, q, scl);
-      // Gull Britannia (agent water2): her contact with the water; the tone of her topsides from her variant near to,
-      // a middling one for the plain far-off models.
-      if (d2 < s2) {
-        const list = variantsOf[s.kind];
-        const v = list[s.seed % list.length]!;
-        this.skirts.add(ms.compose(pos, q, one), s.length * 0.86, s.length * (s.kind === 'yacht' ? 0.29 : 0.31), d2 < r2 ? (this.variants[v]!.tone ?? 0.7) : 0.7);
-      }
-      if (d2 < r2) {
-        const list = variantsOf[s.kind];
-        const v = list[s.seed % list.length]!;
-        for (const im of this.near[v]!) im.setMatrixAt(counts[v]!, m);
-        counts[v]!++;
-        if (s.kind === 'yacht') {
-          top.set(0, this.mastTop.y, this.mastTop.z).applyMatrix4(m);
+      const d = this.variants[it.v]!;
+      // Gull Britannia (agent water2): her contact with the water, in the tone of her topsides.
+      if (d2 < s2) this.skirts.add(ms.compose(pos, q, one), s.length * 0.86, s.length * (s.kind === 'yacht' ? 0.29 : 0.31), d.tone ?? 0.7);
+      if (state === 1) {
+        for (const [b, id] of it.near) this.batches[b]!.setMatrixAt(id, m);
+        if (d.top) {
+          top.set(0, d.top.y, d.top.z).applyMatrix4(m);
           this.vanes.setMatrixAt(vaneCount++, mv.compose(top, qv, one));
           tops.push({ x: top.x, y: top.y, z: top.z, n: s.n, e: s.e });
         }
-      } else {
-        this.far[s.kind].setMatrixAt(farCount[s.kind]++, m);
-      }
-    }
-    this.near.forEach((meshes, v) => {
-      for (const im of meshes) {
-        im.count = counts[v]!;
-        im.instanceMatrix.needsUpdate = true;
-      }
-    });
-    for (const k of ['yacht', 'motor'] as const) {
-      this.far[k].count = farCount[k];
-      this.far[k].instanceMatrix.needsUpdate = true;
+      } else this.batches[it.far[0]]!.setMatrixAt(it.far[1], m);
     }
     this.vanes.count = vaneCount;
     this.vanes.instanceMatrix.needsUpdate = true;
     this.skirts.finish();
+    // The wind at each vane is read again when the vanes drawn change (not every frame a boat swings).
+    if (tops.length !== this.vaneTops.length) this.vaneReadAt = -Infinity;
     this.vaneTops = tops;
-    this.vaneReadAt = -Infinity;
   }
 
   /**
