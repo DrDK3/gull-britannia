@@ -266,7 +266,7 @@ const PINE_STUB = 0x57514b;
 const PINE_TIERS: readonly (readonly [number, number, number, number])[] = [
   [0.6, 0.21, 0.145, 3],
   [0.69, 0.19, 0.15, 3],
-  [0.78, 0.15, 0.145, 3],
+  [0.78, 0.15, 0.145, 2],
   [0.86, 0.09, 0.135, 2],
 ];
 /** The top of the trunk, and the crown's own head over it (tier 4). */
@@ -295,8 +295,8 @@ export function coniferShape(near: boolean, close = false, shape?: readonly [num
   b.limb(mid, top, 0.024, 0.01, near ? sides : 3, PINE_BARK_HIGH);
   if (near) {
     // Dead stubs of the lower limbs, short and drooping, on the shaded trunk.
-    for (let k = 0; k < 4; k++) {
-      const y = 0.26 + 0.075 * k + 0.02 * hash(k, 5, 1);
+    for (let k = 0; k < 3; k++) {
+      const y = 0.27 + 0.09 * k + 0.02 * hash(k, 5, 1);
       const a = k * 2.4 + 0.9;
       const len = 0.045 + 0.03 * hash(k, 5, 2);
       const from = new THREE.Vector3(0, y, 0);
@@ -318,8 +318,8 @@ export function coniferShape(near: boolean, close = false, shape?: readonly [num
     }
   });
   // The head: one rounded clump on the trunk's top, in the top tier.
-  const head = new THREE.Vector3(0.02, PINE_TOP + 0.005, -0.01);
-  lobes.push({ c: [head.x, head.y, head.z], r: near ? 0.11 : 0.13, sy: 0.55, own: 0.6 });
+  const head = new THREE.Vector3(0.02, PINE_TOP - 0.01, -0.01);
+  lobes.push({ c: [head.x, head.y, head.z], r: near ? 0.105 : 0.125, sy: 0.55, own: 0.6 });
   pads.push({ c: head, tier: 4 });
   if (near) {
     // Each clump on its own limb, from the trunk a little below it, rising out to the clump's underside.
@@ -337,7 +337,7 @@ export function coniferShape(near: boolean, close = false, shape?: readonly [num
   if (near && close) {
     lobes.forEach((l, i) => {
       b.curPad = [pads[i]!.c.x, pads[i]!.c.y, pads[i]!.c.z, pads[i]!.tier + 0.99];
-      b.sprays(l, i, centre, 9, 0.5);
+      b.sprays(l, i, centre, 9, 0.62);
     });
   }
   b.curPad = [0, 0, 0, 0];
@@ -444,11 +444,12 @@ const MORPH = /* glsl */ `
       }
       if (aShape.w > -0.5) p.x += aShape.y * max(p.y, 0.0);
     } else {
-      // Yew, cypress: the clumps stretched into a dense, tapering column from the ground.
+      // Yew, cypress: the broadleaf's clumps (agent green3: drawn with the broadleaf, so the pines' mesh holds pines
+      // only) stretched into a dense, tapering column from the ground.
       if (aPart > 0.5) {
-        p.y = 0.03 + (p.y - 0.6) * 2.7;
+        p.y = 0.02 + (p.y - 0.22) * 1.25;
         p.y = clamp(p.y, 0.02, 0.97);
-        p.xz *= 0.85 * (1.15 - 0.55 * p.y);
+        p.xz *= 0.62 * (1.15 - 0.6 * p.y);
       } else p *= vec3(0.6, 0.3, 0.6);
     }
     // Agent green3: a broadleaf's own head (aShape, crownShape in ./treeKinds.ts): one side heavier, a little lean, so

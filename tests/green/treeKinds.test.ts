@@ -38,7 +38,7 @@ describe('tree kinds', () => {
     const gardenFirs = count((i) => treeKind({ e: -i * 3.3, n: i * 1.7, crown: 4, h: 7, conifer: true }, 0));
     expect(gardenFirs[TreeKind.Pine]!).toBe(0);
     expect(gardenFirs[TreeKind.Yew]!).toBeGreaterThan(1400);
-    expect(isConiferKind(TreeKind.Pine) && isConiferKind(TreeKind.Yew) && !isConiferKind(TreeKind.Elm)).toBe(true);
+    expect(isConiferKind(TreeKind.Pine) && !isConiferKind(TreeKind.Yew) && !isConiferKind(TreeKind.Elm)).toBe(true);
   });
 
   it('gives no two neighbouring trees the same crown', () => {
@@ -85,7 +85,7 @@ describe('tree kinds', () => {
         if (part.getX(i) > 0.5) lowLeaf = Math.min(lowLeaf, pos.getY(i) - 10);
       }
       // The old crowns reached about 5 m out and to the tree's height.
-      expect(reach).toBeLessThan(5.6);
+      expect(reach).toBeLessThan(5.3);
       expect(top).toBeLessThan(p.h);
       const crown = (top - lowLeaf) / p.h;
       expect(crown).toBeGreaterThan(0.33);

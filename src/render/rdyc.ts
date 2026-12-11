@@ -1171,9 +1171,9 @@ export function buildRdycPines(groundAt: (e: number, n: number) => number): THRE
   for (const [i, p] of RDYC_PINES.entries()) {
     const y0 = groundAt(p.e, p.n) - 0.3;
     // [first live limb, lean, heavy side, missing tier]: the bare trunk long, as in the photographs.
-    const shape = [0.62 + 0.01 * i, 0.025 * Math.sin(i * 2.1), 0.22 + 0.06 * (i % 2), [0, 2, 0, 3][i]!] as const;
+    const shape = [0.59 + 0.01 * i, 0.025 * Math.sin(i * 2.1), 0.22 + 0.06 * (i % 2), [0, 2, 0, 3][i]!] as const;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.3 + i * 2.2);
-    const crown = 0.46 * p.h;
+    const crown = 0.42 * p.h;
     geos.push(coniferShape(true, false, shape).applyMatrix4(m.compose(new THREE.Vector3(p.e, y0, -p.n), q, new THREE.Vector3(crown, p.h, crown))));
   }
   const geo = mergeGeometries(geos);

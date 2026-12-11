@@ -89,8 +89,12 @@ export function treeKind(t: PlannedTree, wood: number): TreeKind {
   return r < 0.72 ? TreeKind.Oak : r < 0.94 ? TreeKind.Sycamore : TreeKind.Elm;
 }
 
-/** Kinds drawn with the conifer shape (the rest with the broadleaf). */
-export const isConiferKind = (k: TreeKind): boolean => k === TreeKind.Pine || k === TreeKind.Yew;
+/**
+ * Kinds drawn with the conifer shape (the rest with the broadleaf). Agent green3: the pine only; the yew and cypress
+ * column is the broadleaf's clumps squeezed (it needs no limbs or tiers), so the pines' tiered shape costs only where
+ * there are pines.
+ */
+export const isConiferKind = (k: TreeKind): boolean => k === TreeKind.Pine;
 
 /**
  * A tree's own crown (agent green3), from its place: four numbers handed to the shader per tree (`aShape`), so that no
