@@ -279,6 +279,45 @@
       out.worst = out.worst.slice(0, 40);
       return out;
     },
+    // The same, sorted out: who floats on purpose (a pontoon's people), walkers and standers, how far off, and where
+    // (20 m squares). The reference is footAt (what is drawn under the feet); groundAt is given beside it.
+    feet2() {
+      const m = g.mission;
+      const w = m.world;
+      const folk = w.movers.driver('people')?.folk || [];
+      const byId = new Map(folk.map((f) => [f.mover, f]));
+      const res = { t: +m.elapsed.toFixed(0), n: 0, floating: 0, away: 0, up: { walk: 0, stand: 0 }, down: { walk: 0, stand: 0 }, upG: 0, downG: 0, bins: {}, squares: {}, examples: [] };
+      for (const mv of w.movers.all) {
+        if (mv.kind !== 'person' || !mv.active) continue;
+        const f = byId.get(mv);
+        if (f?.away) {
+          res.away++;
+          continue;
+        }
+        res.n++;
+        if (f?.home?.floating) {
+          res.floating++;
+          continue;
+        }
+        const p = mv.pose;
+        const dF = p.h - w.footAt(p.e, p.n);
+        const dG = p.h - w.groundAt(p.e, p.n);
+        if (dG > 0.15) res.upG++;
+        if (dG < -0.15) res.downG++;
+        const kind = f?.walk ? 'walk' : 'stand';
+        if (Math.abs(dF) <= 0.15) continue;
+        (dF > 0 ? res.up : res.down)[kind]++;
+        const bin = dF > 0 ? (dF < 0.5 ? 'up<0.5' : dF < 1.5 ? 'up<1.5' : 'up>=1.5') : dF > -0.5 ? 'down<0.5' : dF > -1.5 ? 'down<1.5' : 'down>=1.5';
+        res.bins[bin] = (res.bins[bin] || 0) + 1;
+        const sq = `${Math.floor(p.e / 20) * 20},${Math.floor(p.n / 20) * 20}`;
+        res.squares[sq] = (res.squares[sq] || 0) + 1;
+        if (res.examples.length < 400) res.examples.push([mv.id, +p.e.toFixed(1), +p.n.toFixed(1), +p.h.toFixed(2), +dF.toFixed(2), +dG.toFixed(2), f?.pose, f?.act]);
+      }
+      res.examples.sort((a, b) => Math.abs(b[4]) - Math.abs(a[4]));
+      res.examples = res.examples.slice(0, 60);
+      res.squares = Object.entries(res.squares).sort((a, b) => b[1] - a[1]).slice(0, 25);
+      return res;
+    },
   };
   window.S = S;
   S.instrument();

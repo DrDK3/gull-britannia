@@ -100,5 +100,69 @@ pieces.c = things('');
 // h4. The same on the balanced preset (run.sh runs a piece named h… with ?quality=high).
 pieces.h4 = things('h_').filter((s) => !s.shot || /c0[13579]|c1[0357]|c2[01]/.test(s.shot));
 
+// j. Second look at what c's framings missed: a jet pass from the gull's own place over the river, a strike, the tank
+// in a street, a train from the air, the crossing at a gull's eye, Sandquay's yard, a moored boat close to.
+const lead = "S.drv('jets').movers[0].pose";
+pieces.j = [
+  { eval: helper },
+  { eval: "S.open('free', 'breeze'); 1" },
+  { eval: "(() => { const m = S.g.mission; S.at(-70, 330, m.world.waterLevel + 22, -40, 1040, 0.05); const j = S.drv('jets'); S.p0 = m.jets.stats.passes; j.nextAt = j.clock + 0.5; const r = S.until((m) => m.jets.stats.passes > S.p0, 5); S.run(150); return { r, hud: S.hud(), cue: m.jets.cue() }; })()", wait: W, shot: 'j01_jets_warning_plate' },
+  { eval: `(() => { const g = S.g.mission.gull; const r = S.until((m) => S.drv('jets').movers[0].active && ${lead}.n - g.pos.n < 700 && ${lead}.n > g.pos.n, 25); return { r, lead: [${lead}.e, ${lead}.n, ${lead}.h].map(Math.round), gull: [g.pos.e, g.pos.n, g.pos.h].map(Math.round), flock: S.g.mission.flock && S.g.mission.flock.circling && S.g.mission.flock.circling().length }; })()`, wait: W, shot: 'j02_jets_coming_700m' },
+  { eval: `(() => { const g = S.g.mission.gull; const r = S.until((m) => Math.hypot(${lead}.e - g.pos.e, ${lead}.n - g.pos.n) < 160, 10); return { r, lead: [${lead}.e, ${lead}.n, ${lead}.h].map(Math.round), gull: [g.pos.e, g.pos.n, g.pos.h].map(Math.round) }; })()`, wait: W, shot: 'j03_jets_overhead' },
+  { eval: `(() => { const g = S.g.mission.gull; S.run(90); return { stats: S.g.mission.jets.stats, hud: S.hud(), lead: [${lead}.e, ${lead}.n, ${lead}.h].map(Math.round) }; })()`, wait: W, shot: 'j04_jets_gone' },
+  // A strike: the gull put in the aircraft's way at its height, a pass forced.
+  { eval: "(() => { const m = S.g.mission; S.run(600); const j = S.drv('jets'); S.p0 = m.jets.stats.passes; j.nextAt = j.clock + 0.5; S.until((m) => m.jets.stats.passes > S.p0, 5); S.at(-25, 460, 44, -5, 780, 0); const r = S.until((m) => { m.gull.pos.e = -25; m.gull.pos.n = 460; m.gull.pos.h = 44; return m.jets.stats.strikes > 0 || Math.hypot(S.drv('jets').movers[0].pose.n - 460) < 3; }, 25); S.run(20); return { r, stats: m.jets.stats, alert: m.alert.name, mode: m.gull.mode, hud: S.hud() }; })()", wait: W, shot: 'j05_jets_strike' },
+  { eval: 'S.run(120); S.hud()', wait: W, shot: 'j06_jets_strike_after' },
+  // Tank 217 in a street, from just behind and above it at a gull's height.
+  { eval: "S.until((m) => { const t = S.drv('garrison').tank; return t.active && Math.hypot(t.pose.e + 330, t.pose.n - 520) < 190; }, 900)" },
+  { eval: "(() => { const p = S.drv('garrison').tank.pose; S.behind(p, 13, 4.5, 1.5); return [p.e, p.n, p.h]; })()", wait: W, shot: 'j07_tank_street' },
+  { eval: "(() => { S.run(30); const p = S.drv('garrison').tank.pose; S.behind(p, -16, 3, 6); return [p.e, p.n, p.h]; })()", wait: W, shot: 'j08_tank_street_front' },
+  // A train from the air, and the crossing shut at a gull's eye.
+  { eval: `S.until(${near(62, 112)}, 1500)` },
+  { eval: "(() => { const c = S.drv('trains').cars[0].pose; const w = S.g.mission.world; S.at(c.e - 45, c.n - 25, w.footAt(c.e, c.n) + 22, c.e, c.n, -0.35); return [c.e, c.n]; })()", wait: W, shot: 'j09_train_air' },
+  { eval: "S.until((m) => S.drv('trains').roadShut, 1500)" },
+  { eval: "(() => { const x = S.drv('trains').crossingAt; S.run(240); return [S.stand(x.e - 9, x.n - 7, x.e, x.n), x]; })()", wait: W, shot: 'j10_crossing_eye' },
+  // Sandquay's yard, from above its apron and on it.
+  { eval: 'S.at(-215, 1005, 14, -262, 1020, -0.3)', wait: W, shot: 'j11_sandquay_yard_air' },
+  { eval: 'S.stand(-245, 1004, -262, 1012)', wait: W, shot: 'j12_sandquay_yard_eye' },
+  // A moored boat close to (the nearest to the town's side), and two lying beside each other on a trot.
+  { eval: "(() => { const d = S.drv('moorings'); let b = null, best = 1e9; for (const v of d.movers) { const k = Math.hypot(v.pose.e + 150, v.pose.n - 480); if (k < best) { best = k; b = v; } } const p = b.pose; S.at(p.e + 9, p.n - 7, S.g.mission.world.waterLevel + 2.2, p.e, p.n, -0.05); return [b.id, p.e, p.n]; })()", wait: W, shot: 'j13_moored_boat_close' },
+];
+
+// f, hf. The people's feet against what is drawn under them, at four moments a minute apart, both presets.
+pieces.f = [{ eval: helper }, { eval: "S.open('free', 'breeze'); S.feet2()" }, { eval: 'S.run(3600); S.feet2()' }, { eval: 'S.run(3600); S.feet2()' }, { eval: 'S.run(3600); S.feet2()' }];
+pieces.hf = pieces.f;
+
+// t. The third review's views retaken under their own names, with its own helper and steps (tools/review3/*.json).
+const r3 = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'review3', `${p}.json`), 'utf8'));
+const shotStep = (p, name) => {
+  const s = r3(p).find((x) => x.shot === name);
+  if (!s) throw new Error(`no ${name} in review3/${p}`);
+  return s;
+};
+const helper3 = r3('c')[0].eval;
+const freeOpen = { eval: "S.open('free', 'breeze'); 1" };
+pieces.t = [{ eval: helper3 }];
+// Ready gates (T-1).
+for (const [id, name] of [['m1', 't04_ready_m1'], ['m3', 't21_ready_m3'], ['m4', 't22_ready_m4'], ['m6', 't24_ready_m6']]) {
+  pieces.t.push({ eval: `(() => { S.g.messages.hold = false; S.g.frozen = false; S.g.startOperation(${T(id)}); return 1; })()` }, { eval: ready, wait: 9000, shot: name });
+}
+pieces.t.push(
+  freeOpen,
+  ...['t38_free_higher_ferry', 't39_free_sandquay', 't40_free_college', 't41_free_castle'].map((n) => shotStep('e', n)),
+  freeOpen,
+  ...['t42_eye_quay', 't45_eye_swimming_boatfloat'].map((n) => shotStep('f', n)),
+  freeOpen,
+  ...['k01_seven_stars_air', 'k03_cherub_street', 'k04_shops_duke_street', 'k05_shops_lower_street_low', 'k06_flag_royal_dart', 'k11_college_banner'].map((n) => shotStep('k', n)),
+  ...['m02_guildhall', 'm03_pannier_market', 'm04_kingswear_station', 'm06_goods_yard', 'm07_castle_st_petrox', 'm08_duke_of_devonshire'].map((n) => shotStep('m', n)),
+  shotStep('n', 'n02_eye_boat_float_rail'),
+  ...['x01_seven_stars_front_east', 'x02_seven_stars_front_north', 'x07_moored_boat_close', 'x09c_boat_float_station_side'].map((n) => shotStep('x', n)),
+  shotStep('d', 't26_m2_parade'),
+  shotStep('d', 't31_m6_ferry'),
+  shotStep('f', 't47_night_m6_town'),
+  ...r3('o').slice(1),
+  ...r3('g').slice(1),
+);
+
 for (const [k, steps] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(pieces).map((k) => `${k}.json`).join(' '));
