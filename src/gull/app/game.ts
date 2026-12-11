@@ -681,7 +681,8 @@ export class GullGame {
     // The townspeople keep their feet on what is drawn under them (owner, 10 Dec 2026: "People are walking in mid-air
     // at times"): the baked town says what that is, where its grids are fine enough to say (half a metre).
     const world = this.world;
-    dart.streetLife?.setDrawnFoot((e, n) => (world.cellSizeAt(e, n) <= 0.5 ? world.footAt(e, n) : undefined));
+    // handoff: (look3, review 4 U-14) beyond the fine grids, the drawn ground and drawn roads (DartScene.drawnFootAt).
+    dart.streetLife?.setDrawnFoot((e, n) => (world.cellSizeAt(e, n) <= 0.5 ? world.footAt(e, n) : dart.drawnFootAt(e, n)));
     // handoff: (solids) The parked cars and what lies afloat: from the bake, or read from the scene as drawn.
     const geo = data.geo;
     this.scenery = baked?.scenery ?? gatherScenery(dart, (n, e) => geo.streamPattern(n, e).tidal);
@@ -1864,7 +1865,7 @@ export class GullGame {
       // handoff: (parade) File 2's Wing's box goes with the drop marker.
       if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
-      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion); // handoff: (jets)
+      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();

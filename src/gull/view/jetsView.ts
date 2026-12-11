@@ -25,16 +25,58 @@ const SMOKE_STEP = 5;
  * dark line 240 m long is what lets a gull across the harbour (or one the aircraft are coming straight at) see a pale
  * aeroplane against a pale sky. Lengths of TRAIL_STEP m, each lasting TRAIL_S s: one instanced mesh, 12 triangles a
  * length, drawn only while a flight is about.
+ * (look3, review 4 U-10) It was drawn as hard grey rods. Now each length is soft (TRAIL_GLSL): it fades to nothing at
+ * its edges as seen from wherever the eye is, thins as it ages and is gone at TRAIL_S, each length a little unlike its
+ * neighbours (its own seed), and it drifts downwind with the file's wind as it spreads.
  */
 const TRAIL_STEP = 6;
-const TRAIL_S = 2.2;
-const TRAIL_N = 3 * 44;
+const TRAIL_S = 3.2;
+const TRAIL_N = 3 * 60;
+/** The exhaust's darkness at the nozzle (its alpha before it thins), and its colour by day. */
+const TRAIL_ALPHA = 0.66;
+const TRAIL_DAY = new THREE.Color(0x4f4c46);
+
+/**
+ * The exhaust's shader: an open tube per length, lit by nothing (smoke at this size has no shading worth the cost),
+ * its alpha the length's age and seed times how square-on the tube's wall is to the eye, so its outline melts away.
+ * Fog as the scene's (FogExp2). Per instance: aLife (0 new … 1 gone) and aSeed (0 … 1).
+ */
+const TRAIL_VERT = /* glsl */ `
+  attribute float aLife;
+  attribute float aSeed;
+  varying float vAlpha;
+  varying float vEdge;
+  #include <fog_pars_vertex>
+  void main() {
+    vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+    vec3 nrm = normalize(normalMatrix * mat3(instanceMatrix) * vec3(position.xy, 0.0));
+    vEdge = abs(dot(nrm, normalize(-mvPosition.xyz)));
+    // In fast, thinning slowly, gone at the end; a length's own seed makes the line a little patchy.
+    float life = clamp(aLife, 0.0, 1.0);
+    vAlpha = smoothstep(0.0, 0.06, life) * pow(1.0 - life, 1.6) * (0.62 + 0.38 * aSeed);
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }`;
+const TRAIL_FRAG = /* glsl */ `
+  uniform vec3 uColour;
+  uniform float uAlpha;
+  varying float vAlpha;
+  varying float vEdge;
+  #include <fog_pars_fragment>
+  void main() {
+    float a = uAlpha * vAlpha * smoothstep(0.05, 0.85, vEdge);
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(uColour, a);
+    #include <fog_fragment>
+  }`;
+
 /** Feathers a puff throws. */
 const FEATHERS = 16;
 
 export class JetsView {
   readonly group = new THREE.Group();
-  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.35, flatShading: true });
+  // (look3, review 4 U-10) A tone darker than their paint, so that they read against a pale sky from across the harbour.
+  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a9a9a, roughness: 0.5, metalness: 0.3, flatShading: true });
   private readonly slots: { mesh: THREE.Mesh; key: string }[] = [];
   private readonly lights: THREE.Points;
   private readonly smoke: THREE.InstancedMesh;
@@ -45,6 +87,13 @@ export class JetsView {
   /** Gull Britannia (the lead): a landing lamp under each nose, lit for the pass: what a gull looking up-river sees first. */
   private readonly lamps: THREE.Points;
   private readonly trailAt: { p: THREE.Vector3; q: THREE.Quaternion; t: number }[] = [];
+  /** (look3) Each exhaust length's age (0 new … 1 gone) and its own seed, per instance (TRAIL_VERT). */
+  private readonly trailLife = new THREE.InstancedBufferAttribute(new Float32Array(TRAIL_N), 1);
+  private readonly trailSeed = new THREE.InstancedBufferAttribute(new Float32Array(TRAIL_N), 1);
+  private readonly slotSeed = new Float32Array(TRAIL_N);
+  private readonly trailMat: THREE.ShaderMaterial;
+  /** (look3) Where the wind blows the exhaust (scene x, z; m/s at the aircraft's height): `sync` sets it. */
+  private readonly drift = new THREE.Vector2();
   private trailNext = 0;
   /** Where each aircraft's tail was last drawn, for its exhaust. */
   private readonly wakes = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
@@ -102,8 +151,23 @@ export class JetsView {
     this.lamps.visible = false;
     this.group.add(this.lamps);
     // The exhaust: an open tube lying along the aircraft's way (z), scaled to each length's width.
-    const tg = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(Math.PI / 2);
-    this.trail = new THREE.InstancedMesh(tg, new THREE.MeshLambertMaterial({ color: 0x3a3833, transparent: true, opacity: 0.27, depthWrite: false, side: THREE.DoubleSide }), TRAIL_N);
+    const tg = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateX(Math.PI / 2);
+    tg.setAttribute('aLife', this.trailLife);
+    tg.setAttribute('aSeed', this.trailSeed);
+    for (let i = 0; i < TRAIL_N; i++) {
+      const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+      this.slotSeed[i] = x - Math.floor(x);
+    }
+    this.trailMat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uColour: { value: TRAIL_DAY.clone() }, uAlpha: { value: TRAIL_ALPHA } }]),
+      vertexShader: TRAIL_VERT,
+      fragmentShader: TRAIL_FRAG,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: true,
+    });
+    this.trail = new THREE.InstancedMesh(tg, this.trailMat, TRAIL_N);
     this.trail.name = 'jets';
     this.trail.count = 0;
     this.trail.frustumCulled = false;
@@ -121,9 +185,13 @@ export class JetsView {
   /**
    * Place everything between the last two steps (`alpha`); `dark` 0 day to 1 night; `dt` the frame's seconds; the
    * feathers in the air (`puffs`, with the mission's clock `now`); `still` under reduced motion (the feathers fall
-   * without fluttering).
+   * without fluttering); `wind` the file's wind, if any (speed at 10 m, m/s; where from, deg), which carries the exhaust.
    */
-  sync(alpha: number, toScene: ToScene, dark: number, dt: number, puffs?: readonly Puff[], now = 0, still = false): void {
+  sync(alpha: number, toScene: ToScene, dark: number, dt: number, puffs?: readonly Puff[], now = 0, still = false, wind?: { speed: number; fromDeg: number }): void {
+    // The wind at the aircraft's height (a fifth up on the 10 m figure), blowing towards fromDeg + 180.
+    const to = (((wind?.fromDeg ?? 0) + 180) * Math.PI) / 180;
+    const ws = (wind?.speed ?? 0) * 1.2;
+    this.drift.set(Math.sin(to) * ws, -Math.cos(to) * ws);
     // The smoke ages on the game's clock (`now`), so a paused game holds it as it is.
     const step = Math.max(0, now - this.clock);
     // A new file (its clock begins again): nothing of the last file's smoke or exhaust is left in the air.
@@ -227,17 +295,31 @@ export class JetsView {
     }
     this.smoke.count = k;
     this.smoke.instanceMatrix.needsUpdate = k > 0;
-    // The exhaust: thin at the nozzle, spreading as it ages, and thinning away to nothing at its end.
+    // The exhaust: thin at the nozzle, spreading as it ages and drifting downwind, its alpha (TRAIL_VERT) thinning to
+    // nothing by TRAIL_S. Each length keeps its slot's seed, so the line's patches stay where they were laid.
     let tk = 0;
-    for (const tp of this.trailAt) {
+    for (let i = 0; i < TRAIL_N; i++) {
+      const tp = this.trailAt[i]!;
       const age = now - tp.t;
       if (tp.t < 0 || age < 0 || age > TRAIL_S) continue;
       const u = age / TRAIL_S;
-      const r = (0.3 + 1.0 * u) * Math.min(1, (1 - u) / 0.4);
-      this.trail.setMatrixAt(tk++, this.m4.compose(tp.p, tp.q, this.s.set(r, r, TRAIL_STEP * 1.04)));
+      const seed = this.slotSeed[i]!;
+      const r = (0.5 + 2.2 * u) * (0.85 + 0.3 * seed);
+      this.v.set(tp.p.x + this.drift.x * age, tp.p.y + (seed - 0.5) * 0.6 * u, tp.p.z + this.drift.y * age);
+      this.trail.setMatrixAt(tk, this.m4.compose(this.v, tp.q, this.s.set(r, r, TRAIL_STEP * 1.06)));
+      this.trailLife.setX(tk, u);
+      // The seed travels with the length into whichever instance draws it.
+      this.trailSeed.setX(tk, seed);
+      tk++;
     }
     this.trail.count = tk;
     this.trail.instanceMatrix.needsUpdate = tk > 0;
+    if (tk > 0) {
+      this.trailLife.needsUpdate = true;
+      this.trailSeed.needsUpdate = true;
+      // Darker as the light goes (the smoke is lit by the sky).
+      (this.trailMat.uniforms['uColour']!.value as THREE.Color).copy(TRAIL_DAY).multiplyScalar(1 - 0.65 * Math.min(1, Math.max(0, dark)));
+    }
     // Feathers: each puff throws FEATHERS, out along the aircraft's way and falling, turning as they go.
     let f = 0;
     for (const p of puffs ?? []) {

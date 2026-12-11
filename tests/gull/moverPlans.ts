@@ -15,7 +15,7 @@ import type { StreetLife } from '../../src/render/population';
 import type { VehicleId } from '../../src/render/period/vehicles';
 import type { VesselState } from '../../src/sim/env/traffic';
 import shapes from '../../src/gull/game/moverShapes.json';
-import { realTownData } from '../fabric/realData';
+import { drawnFootInput, realTownData } from '../fabric/realData';
 import { realScenery } from './realtown';
 import { streetOf } from './sceneryPlans';
 
@@ -114,7 +114,7 @@ export function addMoorings(w: World, stream: StreamAt, t = 0): MooringMovers {
  */
 export function addTownsfolk(w: World, detail: 'high' | 'low' = 'high', closed: readonly { e: number; n: number; r: number }[] = [], occasion?: string): Townsfolk {
   const s = street(detail);
-  s.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : undefined));
+  s.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : drawnFootInput(realTownData())(e, n)));
   const plan = s.peoplePlan();
   const folk = new Townsfolk({
     standing: plan.standing,
