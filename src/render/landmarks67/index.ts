@@ -6,6 +6,8 @@ import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
+import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
+import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
@@ -24,7 +26,7 @@ import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
  */
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
-export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', ...OLDTOWN_MODELLED];
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED];
 
 export interface Landmarks67Input {
   buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
@@ -49,7 +51,7 @@ export interface Landmarks67 {
   /** Gull Britannia (kingswear3): 0 by day … 1 at night: Kingswear's platform lamps are lit. */
   setNight?: (x: number) => void;
   /** Counts for tests and the report. */
-  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[] };
+  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[]; castle?: CastleStats };
 }
 
 /** Kingswear's inns: a point inside the footprint, the bearing its board faces, its name. */
@@ -157,6 +159,35 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     buildCherub(kit, cb, input.ground, signs);
     modelled.push(CHERUB.id);
   }
+  // Gull Britannia: (landmarks3) Dartmouth Castle's gun tower (./castle.ts, docs/1967/castle.md), and the Ministry's
+  // notice by the path up to it (wording A: the Ministry of Public Building and Works had the castle from 1962).
+  let castle: CastleStats | undefined;
+  if (byId.get('dartmouth-castle')) {
+    castle = buildDartmouthCastle(kit, input.ground, (e, n, face, g) =>
+      standingBoard(kit, signs, e, n, face, g, {
+        ...STYLE.notice,
+        lines: [
+          { text: 'MINISTRY OF PUBLIC BUILDING AND WORKS', size: 0.75, font: 'serif' },
+          { text: 'DARTMOUTH CASTLE', size: 1.3, font: 'serif' },
+          { text: 'ANCIENT MONUMENT  ·  OPEN DAILY', size: 0.75, bold: false },
+          { text: 'ADMISSION 1s  ·  CHILDREN 6d', size: 0.75, bold: false },
+        ],
+        w: 1.8,
+        h: 1.1,
+      }),
+    );
+    modelled.push('dartmouth-castle');
+  }
+  // Gull Britannia: (landmarks3) the Guildhall's date, carved in its front gable (BLB 1218299: "the date 1849").
+  const gh = byId.get('guildhall');
+  if (gh) {
+    const [a, b] = facingDir(ccw(gh.r), 340, 40);
+    const F = new Front(a, b);
+    signs.push({ spec: { lines: [{ text: '1849', size: 1, font: 'serif' }], fg: '#4a4134', w: 1.3, h: 0.55 }, m: F.m(F.length / 2, 10.4 + 0.82, 0.08) });
+  }
+  // Gull Britannia: (landmarks3) the Pannier Market's ranges, its gate onto Victoria Road and the Market Court House.
+  const mk = buildMarket(kit, { ranges: byId.get(MARKET.ranges.id)?.r, gate: byId.get(MARKET.gate.id)?.r, court: byId.get(MARKET.court.id)?.r }, input.ground, signs);
+  if (mk.ranges) modelled.push('pannier-market');
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street);
@@ -320,7 +351,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
   triangles += kit.fine.pos.length / 9;
-  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards };
+  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards, castle };
   group.userData.stats = stats;
   return { group, stats, setNight: lights?.setNight };
 }

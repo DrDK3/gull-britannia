@@ -237,6 +237,41 @@ function stack(kit: Kit, F: Front, u: number, v: number, y0: number, top: number
   for (const du of [-w * 0.22, w * 0.22]) F.box(kit, u + du, top + 0.08, v, 0.2, 0.4, 0.2, C.pot);
 }
 
+/** Gull Britannia: (landmarks3) the Seven Stars' render, blocked as ashlar in a pale stone colour (A). */
+const SEVEN_STARS_RENDER = 0xddd0b2;
+
+/** Joints scored in a render to look like ashlar: courses 0.55 m high, blocks 1.1 m long, broken joint (drawing only). */
+function ashlarLines(kit: Kit, F: Front, u0: number, u1: number, y0: number, y1: number): void {
+  const t = kit.thin;
+  const ink = 0xb3a78c;
+  let k = 0;
+  for (let y = y0 + 0.55; y < y1 - 0.1; y += 0.55, k++) {
+    F.box(t, (u0 + u1) / 2, y, 0.005, u1 - u0, 0.025, 0.012, ink);
+    for (let u = u0 + (k % 2 ? 0.55 : 1.1); u < u1 - 0.2; u += 1.1) F.box(t, u, y - 0.55, 0.005, 0.025, 0.55, 0.012, ink);
+  }
+  void F;
+}
+
+/** An inn's hanging sign: a wrought-iron bracket out of the wall, a board of seven gilt stars on blue (drawing only). */
+function hangingSign(kit: Kit, F: Front, u: number, y: number): void {
+  const t = kit.thin;
+  const iron = 0x1c1c1c;
+  F.box(t, u, y + 1.35, 0.55, 0.06, 0.06, 1.1, iron);
+  F.box(t, u, y + 0.75, 0.05, 0.08, 0.7, 0.1, iron);
+  F.box(t, u, y + 1.02, 0.32, 0.04, 0.04, 0.75, iron, new THREE.Euler(0.62, 0, 0));
+  F.box(t, u, y + 1.12, 0.62, 0.05, 0.25, 0.04, iron);
+  F.box(t, u, y + 0.15, 0.62, 0.06, 0.95, 0.86, 0x1f2a4a);
+  F.box(t, u, y + 0.12, 0.62, 0.075, 1.01, 0.92, 0xb08c3e);
+  F.box(t, u, y + 0.15, 0.62, 0.08, 0.95, 0.86, 0x1f2a4a);
+  // Seven stars: a ring of six and one in the middle, each a small gilt cross of two bars turned 45° to each other.
+  for (let k = 0; k < 7; k++) {
+    const a = (k * Math.PI) / 3;
+    const dv = k === 6 ? 0 : Math.cos(a) * 0.27;
+    const dy = k === 6 ? 0 : Math.sin(a) * 0.27;
+    for (const r of [0, Math.PI / 4]) F.box(t, u, y + 0.62 + dy - 0.07, 0.62 + dv, 0.1, 0.14, 0.05, 0xd8b45a, new THREE.Euler(r, 0, 0));
+  }
+}
+
 export interface OldTownSite {
   r: readonly (readonly [number, number])[];
   b: number;
@@ -273,8 +308,10 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   const ridge = eaves + rise;
 
   // The body: the ground floor stepped back under the jetty; the upper storeys on the footprint.
-  kit.add(prismOf(stepBack(ring, F, J), low, y1), new THREE.Matrix4(), C.render);
-  kit.add(prismOf(ring, y1, eaves), new THREE.Matrix4(), C.render);
+  // Gull Britannia: (landmarks3, T-10) its plastered timber frame "lightly blocked to look like ashlar" (the listing), in
+  // a stone colour rather than the white of its neighbours (A: the colour), the blocking drawn on its two fronts.
+  kit.add(prismOf(stepBack(ring, F, J), low, y1), new THREE.Matrix4(), SEVEN_STARS_RENDER);
+  kit.add(prismOf(ring, y1, eaves), new THREE.Matrix4(), SEVEN_STARS_RENDER);
 
   // ---- Smith Street (south): the jetty on stone corbels at the side walls and a moulded bressummer, an oak door
   // under a low Tudor arch, a casement; above, the jettied storeys' windows (C20) and the name.
@@ -298,6 +335,10 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   windowOn(kit, F, L * 0.3, y2 + 0.75, 0, 1.2, 1.15, 3, 2);
   windowOn(kit, F, L * 0.72, y2 + 0.75, 0, 1.2, 1.15, 3, 2);
   boardOn(kit, signs, F, L / 2, y1 + 0.38, 0.02, 'SEVEN STARS', Math.min(4.2, L - 1.2), 0.5, '#f0e2b0', '#1e1f1d');
+  ashlarLines(kit, F, 0.3, L - 0.3, y1 + 0.95, eaves - 0.2);
+  // Gull Britannia: (landmarks3, T-10) the inn's hanging sign on a wrought-iron bracket over Smith Street: seven gilt
+  // stars on a dark blue board, both faces (drawing only; the town's oldest inn is known by it from up the street).
+  hangingSign(kit, F, L * 0.12, y1 + 1.0);
 
   // ---- The roof: hipped at Smith Street, half-hipped at Church Close, on deep eaves with a plastered soffit.
   const over = 0.55;
@@ -334,6 +375,8 @@ export function buildSevenStars(kit: Kit, site: OldTownSite, ground: (e: number,
   K.box(kit, K.length * 0.25, gBackFloor, 0.03, 0.9, 2.0, 0.06, C.door);
   windowOn(kit, K, K.length * 0.77, gBackFloor + 1.0, 0, 0.9, 1.0, 2, 2);
   boardOn(kit, signs, K, K.length / 2, y1 - 0.62, 0.02, 'SEVEN STARS', Math.min(3.0, L - 1.0), 0.36, '#f0e2b0', '#1e1f1d');
+  ashlarLines(kit, K, 0.2, K.length / 2 - 1.1, y1, eaves - 0.2);
+  ashlarLines(kit, K, K.length / 2 + 1.1, K.length - 0.2, y1, eaves - 0.2);
 
   // ---- The west side, on the lane: small 20th-century windows on each floor (E).
   const [wa, wb] = facingDir(ring, 270, 60);

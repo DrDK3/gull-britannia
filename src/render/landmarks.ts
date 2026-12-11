@@ -7,6 +7,9 @@ import { KINGSWEAR_LANDMARKS } from './landmarks67/kingswearPlan'; // Gull Brita
 // Gull Britannia: (churches) the churches and chapels as themselves (docs/1967/churches.md).
 import { CHURCH_LANDMARKS } from './landmarks67/churchPlan';
 import { addChurchPost } from './landmarks67/churchPosts';
+import { batteryDetails } from './landmarks67/castle'; // Gull Britannia: (landmarks3)
+import { MARKET_LANDMARKS } from './landmarks67/market'; // Gull Britannia: (landmarks3)
+import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 
 /**
@@ -112,30 +115,27 @@ export const LANDMARKS: LandmarkSpec[] = [
     roof: RUBBLE,
     win: WIN.slit,
     shape: 'f',
+    // Gull Britannia (landmarks3): in 1967 the gun tower is drawn as itself by ./landmarks67/castle.ts (the round tower,
+    // the square tower and its stair turret, the gun platforms, the rock): its id is in MODELLED_67, so the town's
+    // generator leaves this footprint out. Today's town still draws the block with battlements.
     parapet: 'battlements',
-    // The square tower rising behind the round gun tower, as the owner's photographs show it from the river.
-    // Gull Britannia (agent landmarks2): the square tower as a castle's (loops, a corbel table, a coped parapet), the
-    // gun tower's parapet coped, and its gunports round the water side low down (castleGunports).
-    extras: (base, top, ring) => [
-      { kind: 'tower', at: [523, -633], w: 8, d: 8, bearingDeg: 30, fromM: base, toM: top + 4.5, top: 'keep', walls: RUBBLE, dressing: 0x8b857a },
-      { kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.2, 1.0, 1.2, 3.2, [20, 200]) },
-    ],
     parapetCoping: 0x9a9488,
-    source: 'Dartmouth Castle gun tower (1481): stone artillery tower, round and square towers together at the water (Historic England photograph captions, via search; the owner\'s photographs). Battlement spacing and the square tower\'s height E.',
+    source: 'Dartmouth Castle and gun platforms to west and south (Grade I, list entry 1197563, read on British Listed Buildings): slatestone rubble with some local limestone and red sandstone detail, lead roof; a double tower, a small round tower and a square tower alongside it to the south-east, merging at a higher level; seven large rectangular ports near water level in the square tower\'s basement; a stair turret from its south side rising as a lookout; open batteries either side with thick crenellated parapets (docs/1967/castle.md). Heights E.',
   },
   {
     id: 'dartmouth-castle-battery',
     at: [544, -696],
-    walls: RUBBLE,
+    // Gull Britannia (landmarks3): snecked limestone with granite dressings (BLB 1297087), a little lighter than the
+    // castle's rubble; its three casemates to the sea and the emplacement of 1940 (./landmarks67/castle.ts). The heights,
+    // parapet and coping are unchanged: File 6's perch on it is where it was.
+    walls: 0x847f75,
     roof: RUBBLE,
     win: WIN.slit,
     shape: 'f',
     parapet: 'battlements',
-    // Gull Britannia (agent landmarks2): a Victorian battery's casemates to the sea, arched gun openings low down, and
-    // a coped parapet (castleGunports, battlements' coping); its slits as before (E, docs/1967/landmarks2.md).
-    extras: (base, _top, ring) => [{ kind: 'kit', build: (kit) => castleGunports(kit, ring, base + 2.0, 2.2, 1.6, 3.6, [60, 230]) }],
+    extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => batteryDetails(kit, ring, base, top) }],
     parapetCoping: 0x9a9488,
-    source: 'Dartmouth Castle, southern works (gun platforms): stone. Detail E.',
+    source: 'The Old Battery (Grade II*, list entry 1297087, read on British Listed Buildings): 1861, on the site of Lamberd\'s Bulwark; snecked limestone with granite ashlar dressings; square on plan; three casemates for 64-pounders facing south-east to the sea; on top, embrasures for two more guns, one taken by an octagonal painted brick emplacement of 1940 with a castellated parapet to disguise it as an antiquity. Sizes E.',
   },
   {
     id: 'st-saviours',
@@ -195,21 +195,26 @@ export const LANDMARKS: LandmarkSpec[] = [
     shape: 'g',
     // Two tall storeys under a slate roof, its ridge along Victoria Road (E: the heights).
     heights: { base: 1.6, eaves: 10.4, top: 15.0 },
-    extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => guildhallDetails(kit, ring, base, 10.4, top) }],
+    // Gull Britannia: (landmarks3) its coped front and end gables, the date in the front one (./landmarks67/guildhall.ts).
+    extras: (base, top, ring) => [{ kind: 'kit', build: (kit) => guildhallDetails(kit, ring, base, 10.4, top) }, { kind: 'kit', build: (kit) => void guildhallGables(kit, ring, 10.4, top) }],
     source:
       "The Guildhall, Victoria Road (Grade II, Historic England list entry 1218299, as quoted in research_notes/Dartmouth and the Dart in 1967/verification_town_everyday.md A4): \"Dated 1849. Local limestone rubble with Bathstone dressings; slate roof ... Restrained Tudor style. 2 storeys ... large central Tudor-arch doorway ... Balcony and steps both sides have ornate cast-iron railings ... 2 ventilators with small spires projecting through the ridge\"; exposed stone among rendered neighbours. Heights, window count and sizes E.",
   },
   {
     id: 'castle-tea-room',
     at: [535, -681],
-    walls: RUBBLE,
-    roof: SLATE,
+    // Gull Britannia (landmarks3): the listing (BLB 1297085): a cottage of 1856 with a lookout tower on its south side,
+    // two storeys of painted rubble under a flat roof with a castellated parapet on a corbel course, small casements.
+    // It was drawn as a gabled stone cottage (landmarks2). Painted white in 1967 (A); heights E.
+    walls: 0xe3ded3,
+    roof: 0x77736b,
     win: WIN.sash,
-    // Gull Britannia (agent landmarks2): a cottage of one storey and an attic under a gabled slate roof, not the data's
-    // 7.7 m flat-topped block that stood beside the castle like a town house (E: its height and roof).
-    shape: 'g',
-    heights: { base: 16.9, eaves: 19.9, top: 23.0 },
-    source: 'The castle\'s tea room (OSM): a stone building under slate, as the buildings round the castle are in the owner\'s photographs. Details E.',
+    shape: 'f',
+    parapet: 'corbelled-battlements',
+    parapetCoping: 0xc9c3b6,
+    heights: { base: 16.9, eaves: 22.2, top: 22.2 },
+    extras: (base) => [{ kind: 'tower', at: [534.5, -684.6], w: 3.2, d: 3.2, bearingDeg: 139, fromM: base, toM: 25.6, top: 'keep', walls: 0xe3ded3, dressing: 0xb9b3a6 }],
+    source: 'Castle Tearooms (Grade II, list entry 1297085, read on British Listed Buildings): dated 1856, mid-20th-century extension; originally a small cottage with a lookout tower; painted stone rubble, two storeys, flat roof with a castellated parapet on a corbel course, the lookout tower on the south side with its own embattled parapet; small casements. A tea room by the 1960s (Francis Frith lists a picture of 1967 titled "Castle and Tea Rooms", not seen). Heights E.',
   },
   {
     id: 'st-petrox',
@@ -644,6 +649,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   },
   // Gull Britannia: (oldtown) Dartmouth's old town as itself (src/render/landmarks67/oldtownPlan.ts, docs/1967/oldtown.md).
   ...OLDTOWN_LANDMARKS,
+  ...MARKET_LANDMARKS, // Gull Britannia: (landmarks3)
   // Gull Britannia: (kingswear2) Kingswear's chapel and school as themselves (src/render/landmarks67/kingswearPlan.ts).
   ...KINGSWEAR_LANDMARKS,
   // Gull Britannia: (churches) St Clement's at Townstal, St John the Baptist, St Barnabas, the Flavel and Foss Street
@@ -1505,34 +1511,8 @@ function pinnacledTower(kit: Kit, x: Extract<Extra, { kind: 'tower' }>, pinnacle
   }
 }
 
-/**
- * Gunports low in a castle's walls (Dartmouth Castle's gun tower of 1481, "round and square towers together at the
- * water", and the Victorian battery below it): dark round-headed openings in a dressed surround, `spacing` m apart, on
- * the walls whose outward bearing lies between `fromDeg` and `toDeg` (clockwise, the water side). Sizes E.
- */
-function castleGunports(kit: Kit, ring: readonly [number, number][], sill: number, h: number, w: number, spacing: number, [fromDeg, toDeg]: [number, number]): void {
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!;
-    const b = ring[(i + 1) % ring.length]!;
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (len < w + 1.2) continue;
-    const [oe, on] = outward(a, b);
-    const az = ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360;
-    if (az < fromDeg || az > toDeg) continue;
-    const face = Math.atan2(oe, on);
-    const count = Math.max(1, Math.floor(len / spacing));
-    for (let k = 0; k < count; k++) {
-      const f = (k + 0.5) / count;
-      const pe = a[0] + (b[0] - a[0]) * f;
-      const pn = a[1] + (b[1] - a[1]) * f;
-      const m = (dz: number) => new THREE.Matrix4().compose(new THREE.Vector3(pe + oe * dz, 0, -(pn + on * dz)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI - face, 0)), new THREE.Vector3(1, 1, 1));
-      kit.add(new THREE.PlaneGeometry(w + 0.5, h + 0.25).translate(0, sill + (h + 0.25) / 2 - 0.25, 0), m(0.04), 0x8b857a);
-      kit.add(new THREE.CircleGeometry((w + 0.5) / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.04), 0x8b857a);
-      kit.add(new THREE.PlaneGeometry(w, h).translate(0, sill + h / 2, 0), m(0.06), 0x161513);
-      kit.add(new THREE.CircleGeometry(w / 2, 10, 0, Math.PI).translate(0, sill + h, 0), m(0.06), 0x161513);
-    }
-  }
-}
+// Gull Britannia (landmarks3): castleGunports (landmarks2) is gone: the castle and the battery draw their own openings
+// (./landmarks67/castle.ts).
 
 /**
  * Gull Britannia (agent grounds): the Guildhall's ridge ventilators (along the ridge from the middle, m) and the stack
