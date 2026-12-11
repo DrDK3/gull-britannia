@@ -83,10 +83,13 @@ export const QUESTION_SPELL = 4;
  */
 export const STEAMER_PADDLE = { hub: 0.5, r: 3.7 } as const;
 export const STEAMER_FUNNEL = { base: 1.8, r: 0.8, y0: 1.6, y1: 11.0, rake: 1.1 } as const;
+/** Her mast, forward (the lead): m forward of her middle, its radius at the deck, its foot and truck over the water. */
+export const STEAMER_MAST = { at: 14, r: 0.12, y0: 1.6, y1: 13.5 } as const;
 
 /**
  * Her solids, from her middle and heading: the hull, the paddle boxes and sponsons (two steps under the arc), the
- * saloon aft (its roof the station and File 5's perch, 3.9 m over the water) and the funnel (two lengths up its rake).
+ * saloon aft (its roof the station and File 5's perch, 3.9 m over the water), the funnel (two lengths up its rake) and
+ * the mast forward.
  * `box(along, across, half across, half along, foot, top, tag)` and `cyl(along, across, r, foot, top, tag)` are the
  * mission's, heights over the water.
  */
@@ -104,6 +107,8 @@ export function steamerSolids<T>(box: (a: number, c: number, hx: number, hy: num
     box(-9, 0, 2.6, 5, 1.6, 3.9, 'saloon'),
     cyl(F.base - F.rake * 0.25, 0, F.r + 0.1, F.y0, mid, 'funnel'),
     cyl(F.base - F.rake * 0.75, 0, F.r + 0.1, mid, F.y1, 'funnel'),
+    // The mast is as solid as a lamp post ashore (it was drawing only, and a gull flew through it).
+    cyl(STEAMER_MAST.at, 0, STEAMER_MAST.r, STEAMER_MAST.y0, STEAMER_MAST.y1, 'mast'),
   ];
 }
 

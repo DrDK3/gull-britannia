@@ -13,7 +13,7 @@ import { Chronicle } from '../../src/gull/game/chronicle';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { CIRCLE_TIME, M5_CONDITIONS, M5_MIST, M5_WATER, Mission5, WIND_SWINGS } from '../../src/gull/game/m5';
+import { CIRCLE_TIME, M5, M5_CONDITIONS, M5_MIST, M5_WATER, Mission5, STEAMER_MAST, WIND_SWINGS } from '../../src/gull/game/m5';
 import { Dog, LEAD, NOSE } from '../../src/gull/game/m5dog';
 import { BERTH_K, KULIK, MID, TOWER, T_ARRIVE, T_DEPART, T_HOME, T_MID0, T_MID1, T_RETURN, ferryLocal, sAt } from '../../src/gull/game/m5ferry';
 import { COAT_TIME, SERVICE, T_TRAIN, clockAt } from '../../src/gull/game/m5watch';
@@ -137,6 +137,23 @@ describe('File 5: where everything stands', () => {
     const p = m.perchOf('steamer:box').pos;
     const eye = v3(p.e, p.n, p.h + 0.5);
     expect(m.lineOfSight(eye, m.watch.at(0, 0, 2))).toBe(true);
+  });
+
+  it('has a solid mast on the steamer: a gull cannot fly through it', () => {
+    const m = mission();
+    const s = M5.steamer;
+    const wl = m.world.waterLevel;
+    // Across her foredeck at the mast, well over her rail and under the truck; and the same line two metres aft of it.
+    const across = (along: number, h: number) => {
+      const at = (c: number) => v3(s.e + along * Math.sin(s.yaw) + c * Math.cos(s.yaw), s.n + along * Math.cos(s.yaw) - c * Math.sin(s.yaw), wl + h);
+      return m.world.raycast(at(-6), at(6));
+    };
+    for (const h of [5, 9, 13]) {
+      const hit = across(STEAMER_MAST.at, h);
+      expect(hit?.solid?.tag, `at ${h} m`).toBe('mast');
+    }
+    expect(across(STEAMER_MAST.at, STEAMER_MAST.y1 + 0.5)).toBeUndefined();
+    expect(across(STEAMER_MAST.at - 2, 9)).toBeUndefined();
   });
 });
 

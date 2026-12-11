@@ -49,7 +49,9 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 - Looked into by the lead: whether the sky's reflection also washes other dark surfaces on the Smooth preset. It does
   not: roofs, grass and far woods are lighter there than on Balanced by the same ratio with the sky's light off (a
   slate roof 25 against 16 of 255 without it, 51 against 35 with it), so the difference is the shadows Smooth does not
-  cast beyond the gull, as designed. Only the trees needed the mend. Still open: the Duke's mast is not solid.
+  cast beyond the gull, as designed. Only the trees needed the mend. The Duke's mast is now solid in File 5 and free
+  flight (`STEAMER_MAST`, `src/gull/game/m5.ts`; it already was where she lies in the scenery, through her measured
+  shape).
 - Agent **critic5** (brief: `reports/agents/briefs/critic5.md`), running: the fifth fresh-eyes review. Every file from its
   third minute to its end sheet, yesterday's work looked at by someone who did not build it, and Kingswear set beside
   period photographs.

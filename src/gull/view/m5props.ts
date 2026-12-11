@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
-import { STEAMER_FUNNEL, STEAMER_PADDLE } from '../game/m5';
+import { STEAMER_FUNNEL, STEAMER_MAST, STEAMER_PADDLE } from '../game/m5';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
@@ -839,7 +839,7 @@ function buildSteamer(g: THREE.Group, p: Prop): void {
   m.rod(RAIL, 0.04, [-2.7, 4.7, 14.0], [2.7, 4.7, 14.0], 4);
   lifebelt(m, [1.6, 2.9, 3.98], Math.PI, 0.33);
   // One tall mast forward, a yard across it, and its stays to the stem and aft to the bridge.
-  m.post(C.wood, 0.12, 0.07, 1.6, 13.5, 0, -14, 6);
+  m.post(C.wood, STEAMER_MAST.r, 0.07, STEAMER_MAST.y0, STEAMER_MAST.y1, 0, -STEAMER_MAST.at, 6); // solid: steamerSolids (game/m5.ts)
   m.rod(C.wood, 0.05, [-2.4, 10.8, -14], [2.4, 10.8, -14], 4);
   m.rod(C.rope, 0.02, [0, 13.2, -14], [0, 2.2, -25.4], 3);
   for (const s of [-1, 1]) m.rod(C.rope, 0.02, [0, 12.5, -14], [s * 3.2, 1.7, -11], 3);
