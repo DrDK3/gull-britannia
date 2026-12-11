@@ -33,6 +33,7 @@
 import { World, type Contact, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
 import { POOP_GRAVITY, dropStep } from './flight/drop';
+import { isAlive } from './movers';
 
 export { POOP_GRAVITY };
 
@@ -1465,7 +1466,9 @@ export class Gull {
    */
   landingSpot(world: World): V3 | undefined {
     const eye = this.eye();
-    const hit = world.raycast(eye, add(eye, scale(this.lookDir(), LAND_ASSIST_REACH)));
+    // (U-1) The look passes through people: a head is never a spot to land on, nor a shoulder put on top of. A look
+    // that met a person's side was given at the top of them, and the assist stood the gull on a head.
+    const hit = world.raycast(eye, add(eye, scale(this.lookDir(), LAND_ASSIST_REACH)), 0, isAlive);
     if (!hit || hit.water || hit.normal.h < 0.75 || hit.point.h > this.pos.h + 1) return undefined;
     const at = v3(hit.point.e, hit.point.n, world.supportUnder(v3(hit.point.e, hit.point.n, hit.point.h + RADIUS + 0.1), RADIUS).h);
     if (!Number.isFinite(at.h) || Math.abs(at.h - hit.point.h) > 0.5) return undefined;

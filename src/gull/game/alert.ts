@@ -121,6 +121,11 @@ export class AlertLadder {
 
   /** handoff: m6. Heat it never cools below, whatever the peak (File 6 starts at "searching" and stays there). */
   minimum = 0;
+  /**
+   * (U-11, the fourth review) Why the ladder stands where it does before anything has happened, for the alert plate:
+   * File 6's "after dark" (any gull flying after dark is to be regarded). Undefined in a file that opens calm.
+   */
+  standing: string | undefined;
 
   /** The heat below which it will not cool: one rung under the peak (and never below `minimum`). */
   get floor(): number {

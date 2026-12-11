@@ -126,6 +126,13 @@ export const NOTICE_UP_M = 5;
 /** The gull must go this far off before the same person will answer it again (m), and not sooner than this (s). */
 export const FORGET_M = 9;
 export const COOL_S = 6;
+/**
+ * One answer to the gull at a time (U-7, the fourth review: at the clerk's bench a stranger was hit, shooed, fed and
+ * robbed in fifteen seconds and could not tell which was its own doing). While one person is answering the gull, the
+ * others near by look at it, point or carry on; the next answer waits until this long after the last one's deed is
+ * done (s). Being stood on, or splatted, is answered at once all the same: that is the gull's own doing.
+ */
+export const ANSWER_GAP_S = 4;
 /** The chance a person gives their own nature at a meeting (else their second answer). */
 export const ODDS_NATURE = 0.7;
 /** How long the head turns to the gull before anything else (s): from NOTICE_S to twice it. */
@@ -296,6 +303,9 @@ export class Townsfolk implements MoverDriver {
   keepOut?: (e: number, n: number, r: number) => number;
   private t = 0;
   private ticks = 0;
+  /** (U-7) Who is answering the gull now, if anyone, and when the next answer may begin (the driver's clock, s). */
+  private answering: Folk | undefined;
+  private nextAnswerAt = 0;
 
   constructor(private readonly o: TownsfolkInput) {
     this.seed = o.seed ?? 1967;
@@ -345,6 +355,8 @@ export class Townsfolk implements MoverDriver {
     this.closed = closed;
     this.t = 0;
     this.ticks = 0;
+    this.answering = undefined;
+    this.nextAnswerAt = 0;
     for (const k of Object.keys(this.given)) delete this.given[k];
     const inside = (e: number, n: number, margin = 0) => closed.some((a) => (e - a.e) ** 2 + (n - a.n) ** 2 < (a.r + margin) ** 2);
     const clearedGroups = new Set<number>();
@@ -400,6 +412,13 @@ export class Townsfolk implements MoverDriver {
     this.ticks++;
     const g = ctx.gull;
     this.near.length = 0;
+    // (U-7) The answer in hand is over once its deed is done (its act ended, or it was put away): the next may follow
+    // ANSWER_GAP_S later.
+    const a = this.answering;
+    if (a && (a.away || a.phase === 'after' || a.phase === 'calm')) {
+      this.answering = undefined;
+      this.nextAnswerAt = this.t + ANSWER_GAP_S;
+    }
     for (const f of this.folk) {
       if (f.away) continue;
       const p = f.mover.pose;
@@ -416,6 +435,7 @@ export class Townsfolk implements MoverDriver {
       else {
         f.cool += dt;
         f.clear = true;
+        this.unlook(f);
       }
       if (f.walk) this.moveWalker(f, dt, ctx);
       else if (f.home!.floating && f.phase === 'calm') f.mover.place(p.e, p.n, f.home!.h + ctx.waterLevel, f.facing);
@@ -570,7 +590,19 @@ export class Townsfolk implements MoverDriver {
     if (f.phase === 'calm') {
       if (f.nature === 'ignore' && f.second === 'ignore' && !onHead) return;
       const noticed = onHead || (onFoot ? flat < NOTICE_FOOT_M && Math.abs(up) < 1.6 : flat < NOTICE_AIR_M && up > -1 && up < NOTICE_UP_M + tall);
-      if (!noticed || (!onHead && (!f.clear || f.cool < COOL_S))) return;
+      if (!noticed || (!onHead && (!f.clear || f.cool < COOL_S))) {
+        this.unlook(f);
+        return;
+      }
+      // (U-7) Someone else is answering the gull, or has just done: they look at it, and wait their turn. A walker
+      // carries on.
+      if (!onHead && (this.answering || this.t < this.nextAnswerAt)) {
+        if (f.home && flat > 0.05) {
+          f.pose = 'look';
+          f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 4);
+        }
+        return;
+      }
       this.meet(f, onFoot, flat, up, onHead);
       return;
     }
@@ -626,6 +658,7 @@ export class Townsfolk implements MoverDriver {
     else if (onHead) a = 'swat';
     else a = this.fit(f, a, onFoot, flat, up);
     f.answer = a;
+    if (a !== 'ignore') this.answering = f;
     f.noticeFor = onHead ? 0.15 : NOTICE_S * (1 + hash01(this.seed, f.i, f.met + 5000));
     this.given[a] = (this.given[a] ?? 0) + 1;
     this.next(f, 'notice');
@@ -645,6 +678,13 @@ export class Townsfolk implements MoverDriver {
   private next(f: Folk, phase: Phase): void {
     f.phase = phase;
     f.t = 0;
+  }
+
+  /** (U-7) One who was looking at the gull, waiting their turn, goes back to what they were doing. */
+  private unlook(f: Folk): void {
+    if (!f.home || f.phase !== 'calm' || f.pose !== 'look') return;
+    f.pose = 'own';
+    f.facing = f.home.facing;
   }
 
   private calm(f: Folk): void {

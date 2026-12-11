@@ -143,7 +143,11 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
   const radioHelp = h.radioHelp;
   // A quiet first minute: in File 1's lessons, only the prompt and Mother, and the orders once airborne.
   const quiet = !!h.lessons;
-  const showOrders = !h.lessons || h.lessons.orders;
+  const showOrders = (!h.lessons || h.lessons.orders) && (!h.arriving || h.arriving.orders);
+  // Just after the lessons, the plates come in one at a time (game/app arrival.ts): the status, the wind, the clock.
+  const statusIn = !h.arriving || h.arriving.status;
+  const windIn = !h.arriving || h.arriving.wind;
+  const clockIn = !h.arriving || h.arriving.clock;
   // The quiet HUD (review 1210, S-2), unless the player asked for the full one.
   const calm = !st.settings.fullHud;
   // The whole bill: on the full HUD always; on the quiet one on {orders}, and for a few seconds when the orders change
@@ -163,12 +167,12 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
     <div className={`gb-hudroot${flying && st.print && !climax ? ' gb-printing' : ''}${climax ? ' gb-climax' : ''}`} aria-hidden={!flying}>
       <div className="gb-hudgrid">
         <div className="gb-col-left">
-          {!quiet && climax && (
+          {!quiet && climax && statusIn && (
             <div className="gb-sr">
               Beak: {h.beak || 'empty'}. Height {Math.round(h.height)} m.{h.place ? ` ${h.place.name}.` : ''}
             </div>
           )}
-          {!quiet && !climax && (
+          {!quiet && !climax && statusIn && (
             <div className={`gb-plate gb-ruled gb-status gb-arrive ${calm ? 'gb-status-calm' : ''}`} data-hud="status">
               <div className="gb-beakrow">
                 <span className="gb-beak gb-nw">
@@ -221,7 +225,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               )}
             </div>
           )}
-          {h.wind && !quiet && <WindMark w={h.wind} hidden={(calm && !h.wind.worth) || climax} />}
+          {h.wind && !quiet && windIn && <WindMark w={h.wind} hidden={(calm && !h.wind.worth) || climax} />}
           {/* The file's photographs: a print of someone who has just come to matter, for a few seconds, under the status
               plate (a corner no other plate uses), then it goes to the file. The live region below reads its caption. */}
           {flying && st.print && !climax && (
@@ -241,7 +245,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
         <div className="gb-col-mid">
-          {((h.deadline && !quiet) || rung || h.cue) && (
+          {((h.deadline && !quiet && clockIn) || rung || h.cue) && (
             <div className="gb-plate gb-ruled gb-watch gb-arrive" data-hud="watch">
               {/* A mission's cue (File 2: the column between the white lines, and for how long; or how soon). The sign
                   and the words carry it as well as the colour. */}
@@ -250,7 +254,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
                   <Sign id={h.cue.live ? 'play' : 'ring'} /> {h.cue.text}
                 </div>
               )}
-              {h.deadline && !quiet && (
+              {h.deadline && !quiet && clockIn && (
                 <div className={`gb-clock ${urgent ? 'gb-urgent gb-bad' : ''}`}>
                   {urgent && <span aria-hidden="true">! </span>}
                   {h.deadline.label} {h.deadline.clock} · <b>{fmtTime(h.deadline.left)}</b>
@@ -259,6 +263,7 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               {rung && (
                 <div className={`gb-ladder ${TONE_CLASS[rung.tone]}`} data-level={h.alert.level}>
                   <span aria-hidden="true">{rung.sign}</span> Alert: {h.alert.name}
+                  {h.alert.why && <span className="gb-alert-why"> · {h.alert.why}</span>}
                   <span className="gb-rungs" role="img" aria-label={`Rung ${h.alert.level} of 3`}>
                     {[1, 2, 3].map((i) => (
                       <i key={i}>

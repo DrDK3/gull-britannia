@@ -1162,9 +1162,10 @@ export class World {
   /**
    * First point on the segment a→b inside the scenery, a solid or the water, or undefined. handoff: m5. With `ahead`
    * (s), a platform's solids are tested where they will be by then, and a point on one is given where that spot of
-   * it is now (a drop that will land on a moving deck is marked on the deck).
+   * it is now (a drop that will land on a moving deck is marked on the deck). With `through`, the scenery's solids it
+   * holds for are passed through, as if not there (the landing assist's look passes people: U-1).
    */
-  raycast(a: V3, b: V3, ahead = 0): { point: V3; normal: V3; water: boolean; solid?: Solid } | undefined {
+  raycast(a: V3, b: V3, ahead = 0, through?: (s: ScenerySolid) => boolean): { point: V3; normal: V3; water: boolean; solid?: Solid } | undefined {
     const d = dist(a, b);
     const steps = Math.max(1, Math.ceil(d / 0.2));
     // handoff: (solids) The scenery's solids the ray meets, found once for the whole ray (then which it meets first).
@@ -1174,6 +1175,7 @@ export class World {
     const scenery = any ? this.sceneryAlong(a, b, 0.25 + (ahead > 0 ? 15 * ahead : 0), this.nearB) : this.nearB;
     let k = 0;
     for (const s of scenery) {
+      if (through?.(s)) continue;
       const bk = back(s);
       if (bk ? segmentMeetsSolid(s, add(a, bk), add(b, bk)) : segmentMeetsSolid(s, a, b)) scenery[k++] = s;
     }

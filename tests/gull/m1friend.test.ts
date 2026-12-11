@@ -70,12 +70,13 @@ describe('the friend in the wheelhouse', () => {
     expect(m.completed).toBe(false);
     run(m, 1.5, undefined, ev);
     expect(m.mackerel.state).toBe(ItemState.Placed);
-    expect(radio(ev)).toContain(line('m1.mackerel'));
-    expect(radio(ev)).not.toContain(line('m1.delivered_no_lunch'));
     expect(m.objectiveState('mackerel')).toBe('active');
     // Left on the pot, the mackerel holds the review a while for the operative to take it, and then lets it go.
     run(m, FRIEND.holdForFish - 1, undefined, ev);
     expect(m.completed).toBe(false);
+    // Mother says whose it is, when the radio has room for it (U-3: a line that teaches waits its turn in the mission).
+    expect(radio(ev)).toContain(line('m1.mackerel'));
+    expect(radio(ev)).not.toContain(line('m1.delivered_no_lunch'));
     run(m, 6, () => m.finished, ev);
     expect(m.finished).toBe(true);
     expect(radio(ev).indexOf(line('m1.complete'))).toBeGreaterThan(radio(ev).indexOf(line('m1.mackerel')));
@@ -87,12 +88,15 @@ describe('the friend in the wheelhouse', () => {
     const ev: MissionEvent[] = [];
     m.interact();
     run(m, 5, () => m.mackerel.isGrabbable(), ev);
-    // The fish first, then lunch: "Now lunch. Regulations." comes after "The mackerel is yours."
-    const said = radio(ev);
-    expect(said.indexOf(line('m1.delivered_no_lunch'))).toBeGreaterThan(said.indexOf(line('m1.mackerel')));
     // Not taken, it waits there as long as lunch is wanted: the review does not come.
     run(m, 20, undefined, ev);
     expect(m.completed).toBe(false);
+    // (Lines that teach wait in the mission for room on the radio, U-3.)
+    run(m, 30, () => m.radioHeld === 0, ev);
+    // The fish first, then lunch: "Now lunch. Regulations." comes after "The mackerel is yours."
+    const said = radio(ev);
+    expect(said.indexOf(line('m1.mackerel'))).toBeGreaterThan(-1);
+    expect(said.indexOf(line('m1.delivered_no_lunch'))).toBeGreaterThan(said.indexOf(line('m1.mackerel')));
     // The lunch order points at it.
     const t = m.currentTarget();
     expect(t && Math.hypot(t.e - m.mackerel.pos.e, t.n - m.mackerel.pos.n)).toBeLessThan(3.5);

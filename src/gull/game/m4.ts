@@ -34,7 +34,7 @@ import { ItemState, type Item } from './items';
 import { buildEnclosure } from './enclosure';
 import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, JETTY, LAMP, LINK, M4_WATER, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
 import { M4Watch } from './m4watch';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type PoopTarget, type Prop } from './mission';
+import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
 import { M4_STORY, beat, fill, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
@@ -372,9 +372,9 @@ export class Mission4 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority } as MissionEvent;
-        if (delay <= 0) this.events.push(e);
-        else this.after(delay, () => this.events.push(e));
+        const e = () => this.say(tagOf(l.speaker), l.text, 5, l.priority); // (U-3) through say: a line that teaches waits for room
+        if (delay <= 0) e();
+        else this.after(delay, e);
       }
     });
   }

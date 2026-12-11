@@ -20,6 +20,7 @@ import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
 import { JetsPlay } from './jetsPlay'; // handoff: (jets)
 import type { Jets } from './jets'; // handoff: (jets)
+import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
@@ -276,6 +277,25 @@ export interface MissionStats {
 }
 
 /** Hovering: in the air and slower than this (m/s), no more than this far above a cordon's top (m). */
+/**
+ * (U-3, the fourth review) The most reading, at 15 characters a second, that may wait behind the radio's line on the
+ * air: a line that teaches waits in the mission past it (Mission.say). The message bus drops colour past the same
+ * figure (src/gull/app/messages.ts, RADIO_BACKLOG_S).
+ */
+export const RADIO_ROOM_S = 12;
+
+/** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
+export const PERCH_TOAST_S = 60;
+
+/** An item's name in a sentence: "the courier’s dispatch", "the Inspection Order" (a title keeps its capitals), "Annex A". */
+export function theName(name: string): string {
+  if (/^Annex /.test(name)) return name;
+  return /^[A-Z][a-z]+ [A-Z]/.test(name) ? `the ${name}` : `the ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+}
+
+/** A radio line's reading time at the bus's pace, and the gap after it, and the frames the bus takes to change (s). */
+const readSecs = (text: string) => Math.max(3, text.length / 15) + 0.35 + 0.05;
+
 const HOVER_SPEED = 6;
 const HOVER_ABOVE = 9;
 /** Sitting about counts as loitering this near a cordon's middle, or a soldier on duty (m). */
@@ -650,8 +670,100 @@ export abstract class Mission implements GullHost, GuardHost {
    * A line on the radio. `priority` (story/types.ts): an urgent line interrupts, a normal one waits its turn, flavour
    * is dropped when the radio is busy and its moment has passed. Without one the controller judges by the moment.
    */
-  say(speaker: string, text: string, dur = 5, priority?: Priority): void {
+  say(speaker: string, text: string, dur = 5, priority?: Priority, moot?: () => boolean): void {
+    // (U-3) A line that teaches waits here, not on the radio, while saying it now would leave more than RADIO_ROOM_S
+    // of reading waiting; it goes when there is room, in turn, unless it is moot by then (its order done). Urgent lines
+    // and urgent moments never wait, and colour is the message bus's to drop.
+    const read = readSecs(text);
+    if (this.running && !this.completed && priority !== 'urgent' && priority !== 'flavour' && !this.urgentMoment() && (this.held.length > 0 || this.teachWaiting() + read > RADIO_ROOM_S)) {
+      this.held.push({ speaker, text, dur, priority, moot });
+      return;
+    }
+    this.air(speaker, text, dur, priority);
+  }
+
+  private air(speaker: string, text: string, dur: number, priority: Priority | undefined): void {
     this.events.push({ type: 'radio', speaker, text, dur, priority });
+    // When the radio will be quiet again, read at 15 characters a second one line after another (the message bus's
+    // pace: src/gull/app/messages.ts), for a line that waits for a quiet radio (radioQuiet). Urgent lines interrupt.
+    const read = readSecs(text);
+    this.radioFree = priority === 'urgent' ? Math.max(this.radioFree, this.elapsed + read) : Math.max(this.radioFree, this.elapsed) + read;
+    if (priority === 'flavour') return;
+    // The bus's queue of lines that teach, as the bus will have it: an urgent line goes on at once, ahead of the rest,
+    // and the line it cuts off early in its reading is heard again in full after it.
+    const now = this.elapsed;
+    this.teachWaiting();
+    const q = this.teachLines;
+    const urgent = priority === 'urgent';
+    const line = { read, end: 0, urgent };
+    const cur = q[0];
+    if (urgent && cur && !cur.urgent && cur.end - cur.read <= now) {
+      const left = cur.end - now;
+      q.shift();
+      q.unshift(line);
+      if (left > cur.read / 3) q.splice(1, 0, { ...cur });
+      line.end = now + read;
+    } else {
+      let i = q.length;
+      if (urgent) {
+        i = cur && cur.end - cur.read <= now ? 1 : 0;
+        while (i < q.length && q[i]!.urgent) i++;
+      }
+      q.splice(i, 0, line);
+    }
+    let t = now;
+    for (let i = 0; i < q.length; i++) {
+      const l = q[i]!;
+      if (i === 0 && l.end - l.read <= now && l.end > now) t = l.end;
+      else t = (l.end = t + l.read);
+    }
+  }
+
+  /** Lines that teach, waiting for room on the radio (U-3). */
+  private readonly held: { speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }[] = [];
+  /** The radio's lines that teach, said and not yet read, as the bus will read them: each one's reading and end (s). */
+  private readonly teachLines: { read: number; end: number; urgent: boolean }[] = [];
+
+  /** Reading that teaches waiting behind the line on the air (s, at 15 characters a second), as the bus will have it. */
+  teachWaiting(): number {
+    const now = this.elapsed;
+    while (this.teachLines.length && this.teachLines[0]!.end <= now) this.teachLines.shift();
+    let s = 0;
+    for (const l of this.teachLines) if (l.end - l.read > now) s += l.read;
+    return s;
+  }
+
+  /** Lines that teach waiting for room on the radio (tests). */
+  get radioHeld(): number {
+    return this.held.length;
+  }
+
+  /** The controller makes a line urgent at such a moment (messages.ts, momentIsUrgent): it never waits here. */
+  private urgentMoment(): boolean {
+    const d = this.deadlineLeft;
+    return (d !== undefined && d < 125 && !this.completed) || this.events.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+  }
+
+  /** Held lines go on the air as room is made, in turn; a moot one is let go. */
+  private releaseHeld(): void {
+    while (this.held.length) {
+      const h = this.held[0]!;
+      if (h.moot?.()) {
+        this.held.shift();
+        continue;
+      }
+      if (this.running && !this.completed && !this.urgentMoment() && this.teachWaiting() + readSecs(h.text) > RADIO_ROOM_S) return;
+      this.held.shift();
+      this.air(h.speaker, h.text, h.dur, h.priority);
+    }
+  }
+
+  /** (U-6) When the radio's lines said so far will have been read (the mission's time, s). */
+  private radioFree = 0;
+
+  /** Whether the radio is quiet now, and has been a moment: nothing said is still being read. */
+  radioQuiet(): boolean {
+    return this.elapsed >= this.radioFree + 1.5;
   }
 
   sayOnce(key: string, speaker: string, text: string, dur = 5, priority?: Priority): void {
@@ -661,10 +773,10 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   /** The `n`th line of a story beat (story/), as written: its speaker's radio label and its priority; `%holes%` from `vars`. */
-  sayLine(id: string, n = 0, vars?: Record<string, string | number>): void {
+  sayLine(id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
     const l = beat(id).lines[n];
     if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
-    this.say(tagOf(l.speaker), vars ? fill(l.text, vars) : l.text, 5, l.priority);
+    this.say(tagOf(l.speaker), vars ? fill(l.text, vars) : l.text, 5, l.priority, moot);
   }
 
   sayLineOnce(key: string, id: string, n = 0, vars?: Record<string, string | number>): void {
@@ -725,10 +837,12 @@ export abstract class Mission implements GullHost, GuardHost {
     if (this.world.movers.all.length) this.freeFromMovers();
     this.flock.update(dt);
     if (!this.running) {
+      if (this.held.length) this.releaseHeld(); // (U-3) the file is over: what was waiting goes now, in turn
       this.stepItems(dt);
       return;
     }
     this.elapsed += dt;
+    if (this.held.length) this.releaseHeld(); // (U-3) lines that teach, waiting for room on the radio
     if (poop) this.gull.poop(this);
     // A long call, if the flight model reports one of its own (G also gives one: see signal).
     const called = this.gull.events as { longCall?: boolean; call?: boolean };
@@ -750,6 +864,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.stepPoops(dt);
     this.stepThrown(dt);
     this.people.step(dt); // (people) food lying, and whoever comes down for it
+    this.garrison.step(); // (U-6) the tank in the player's view, and Mother's line when the radio is quiet
     this.jets.step(dt); // handoff: (jets) the flock answers a pass
     this.updateTagging(dt);
     this.updateTension(dt);
@@ -788,6 +903,9 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (jets) a new pass may begin only in play, and not in a file's lessons.
     const jd = mv.driver<Jets>('jets');
     if (jd) jd.allowed = this.jets.allowed();
+    // (U-6) Nor does the tank set out in a file's lessons.
+    const td = mv.driver<TankPatrol>('garrison');
+    if (td) td.allowed = this.garrison.allowed();
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
       // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
@@ -1719,8 +1837,17 @@ export abstract class Mission implements GullHost, GuardHost {
     // T-2: at File 1's first landing the toast was a sixth plate saying the same thing).
     const done = this.objectives.filter((o) => o.state === 'done').length;
     this.onPerchedHook(p);
-    if (this.objectives.filter((o) => o.state === 'done').length === done) this.toast(`Perched: ${p.name}`, 'info');
+    // (U-15) Once for a perch, and not again for that perch within PERCH_TOAST_S: a gull hopping between two perches had
+    // forty-two toasts in a minute and a half.
+    const last = this.perchToastAt.get(p.id);
+    if (this.objectives.filter((o) => o.state === 'done').length === done && (last === undefined || this.elapsed - last >= PERCH_TOAST_S)) {
+      this.perchToastAt.set(p.id, this.elapsed);
+      this.toast(`Perched: ${p.name}`, 'info');
+    }
   }
+
+  /** When each perch's toast was last shown (the mission's time, s). */
+  private readonly perchToastAt = new Map<string, number>();
 
   onTookOff(): void {}
 
@@ -1809,7 +1936,8 @@ export abstract class Mission implements GullHost, GuardHost {
       const dp = this.dropInRange(it);
       if (dp) return `[E] ${it.isFood ? 'Stash' : 'Deliver'}: ${dp.label}`;
       const near = this.nearestItem(PROMPT_RANGE);
-      if (near?.isFood && it.isMission) return `Beak full — [E] set down the ${it.name.toLowerCase()} to take the ${near.name.toLowerCase()}`;
+      // (U-8) The file's own paper is never offered up for food: the prompt says what comes first.
+      if (near?.isFood && it.isMission) return `Beak full: ${theName(it.name)} first.`;
       if (it.isFood) return `[F] Eat ${it.name.toLowerCase()}   [E] Set down   (or stash it at the nest)`;
       return `[E] Set down ${it.name.toLowerCase()}`;
     }

@@ -53,7 +53,8 @@ export const M6_STORY: FileStory = {
     'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'The pot is on her afterdeck. The last drop.' },
   },
 
-  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light' },
+  // standing (U-11): why the alert plate reads searching from the first second.
+  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light', standing: 'gulls regarded after dark' },
 
   radio: [
     {
@@ -64,7 +65,7 @@ export const M6_STORY: FileStory = {
         say('mother', 'Three things first. Borovsky’s warrant is in the Colonel’s in-tray. It wants to be in Borovsky’s hand by a quarter to eleven.'),
       ],
     },
-    { id: 'm6.dark', when: 'First flight.', lines: [say('mother', 'They’ve ordered that any gull flying after dark is to be regarded. Fly low. Be regarded as little as possible.')] },
+    { id: 'm6.dark', when: 'After the welcome, in turn (the fourth review, U-11: why the alert plate reads searching from the first second).', lines: [say('mother', 'They’ve ordered that any gull flying after dark is to be regarded. Fly low. Be regarded as little as possible.')] },
     { id: 'm6.tag_voronova', when: 'Voronova tagged.', lines: [say('mother', 'Voronova. She has read the warrant. She thinks it should go. She won’t say so. She might do so.')] },
     { id: 'm6.voronova_window', when: 'The gull calls at the Adjutant’s window and she pins the warrant to her own frame.', lines: [aloud('voronova', 'I did not see this. I have seen it.'), say('mother', 'Well. I didn’t expect that. I should have.')] },
     { id: 'm6.got_warrant', when: 'The warrant in the beak.', lines: [say('mother', 'Do not eat it. That one especially. The ferry pontoon.')] },

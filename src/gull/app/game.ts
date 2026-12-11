@@ -51,6 +51,7 @@ import { RoadTraffic } from '../game/roadTraffic'; // (movers)
 import { RiverMovers } from '../game/riverTraffic'; // (movers)
 import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
 import { TankPatrol } from '../game/tankPatrol'; // (garrison)
+import { TANK_EARLY } from '../game/garrisonPlay'; // (U-6)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
@@ -64,7 +65,8 @@ import { SoundDriver } from './sound/driver'; // handoff: (sound) the soundscape
 import { BRIEFINGS, FREE_DATELINE, OPERATIONS, type Briefing } from './briefings';
 import { InputMap, PAD_LOOK_RATE, loadBindings, padChanges, readPad, saveBindings, trackpadSteer, type Device, type InputProfile, type PadLike } from './input';
 import { intersects, placeBox, type Box } from './labels';
-import { MessageBus, type MessageView, type RadioPriority } from './messages';
+import { arrived, type ArrivingPlate } from './arrival';
+import { MessageBus, momentIsUrgent, radioPriorityOf, type MessageView } from './messages';
 import { Narrator } from '../game/narrator';
 import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
@@ -153,12 +155,17 @@ export interface HudState {
    * orders once the gull is up. The other plates come in when the lessons end. Undefined: the whole HUD.
    */
   lessons?: { orders: boolean };
+  /**
+   * (U-4) Just after the lessons end: which plates have come in yet (arrival.ts), the orders first and the courier's
+   * clock last. Undefined: all of them.
+   */
+  arriving?: Record<ArrivingPlate, boolean>;
   /** Name the radio's own keys under the line: for its first lines once the whole HUD is up. */
   radioHelp: boolean;
   /** "Just a gull": how the gull looks to whoever thinks worst of it. The level in words, the main reason, 0 to 1. */
   conspicuous: { level: string; reason: string; value: number };
   /** The garrison's alert ladder: the rung (0 calm to 3 alarmed), its name, and how far up that rung (0 to 1). */
-  alert: { level: number; name: string; progress: number };
+  alert: { level: number; name: string; progress: number; why?: string };
   /** The clock from the fiction, while it runs: "Courier back", "13.30", and the seconds left. */
   deadline?: { label: string; clock: string; left: number };
   /** handoff: (parade) The mission's live cue (Mission.cue): File 2's column at the stand, or how soon it will be. */
@@ -498,6 +505,9 @@ export class GullGame {
    * lessons): the radio's own keys are named for the line then on show and the one after it.
    */
   private radioFrom: number | undefined;
+  /** (U-4) Whether this operation had lessons, and when they ended (the mission's time): the plates come in after. */
+  private hadLessons = false;
+  private lessonsEndedAt: number | undefined;
 
   constructor() {
     this.st = {
@@ -952,7 +962,8 @@ export class GullGame {
     // (people) Everyone back where they were planned, off the file's own ground, and the file's occasion turned out.
     world.movers.driver<Townsfolk>('people')?.reset(missionGround(id, m), m.occasion() ? m.id : undefined, world.waterLevel);
     // (garrison) The tank: off its timetable's first round, and not out at all in a file whose own ground it would cross.
-    world.movers.driver<TankPatrol>('garrison')?.reset(missionGround(id, m));
+    // (U-6) In File 1 and free flight its first round begins by the station, soon after the lessons.
+    world.movers.driver<TankPatrol>('garrison')?.reset(missionGround(id, m), TANK_EARLY[id] ?? false);
   }
 
   /** Compile the shaders of everything the mission can draw (vision cones and markers included). */
@@ -1005,6 +1016,8 @@ export class GullGame {
     for (const o of m.objectives) this.objSeen.set(o.id, o.state);
     this.orderId = m.currentOrder()?.id ?? '';
     this.radioFrom = undefined;
+    this.hadLessons = false;
+    this.lessonsEndedAt = undefined;
     this.billUntil = -1;
     this.windWorthAt = -1e9;
     this.gateHeld = undefined;
@@ -1679,8 +1692,7 @@ export class GullGame {
       this.messages.now = m.elapsed;
       // A radio line is urgent, and said at once, when it comes with an alert (spotted, the ladder rising, the papers
       // dropped), or in the last two minutes of the mission's clock (the courier has asked for his bill).
-      const left = m.deadlineLeft;
-      const urgent = (left !== undefined && left < 125 && !m.completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
       for (const e of batch) this.onMissionEvent(e, urgent);
     }
     this.noteObjectives(m);
@@ -1697,8 +1709,7 @@ export class GullGame {
       case 'radio': {
         // The line's own priority, as the story wrote it ('urgent', 'normal', 'flavour'). A line that comes with an
         // alert, or in the last minutes of the clock, is heard at once unless it is only flavour.
-        const asked: RadioPriority = e.priority ?? 'normal';
-        this.messages.radio(e.speaker, tokenise(e.text), asked !== 'flavour' && urgent ? 'urgent' : asked);
+        this.messages.radio(e.speaker, tokenise(e.text), radioPriorityOf(e.priority, urgent));
         break;
       }
       case 'toast':
@@ -2301,6 +2312,10 @@ export class GullGame {
     // File 1's flying lessons: only what the lesson needs (the prompt and Mother; the orders once airborne). The rest
     // comes in as they end: the gull's status, the wind and the courier's clock, which starts then (m1watch.ts).
     const lessons = m.inLessons() ? { orders: m.objectiveState('takeoff') === 'done' } : undefined;
+    // (U-4) The plates come in one at a time when the lessons end (arrival.ts), the courier's clock last.
+    if (lessons) this.hadLessons = true;
+    else if (this.hadLessons && this.lessonsEndedAt === undefined) this.lessonsEndedAt = m.elapsed;
+    const arriving = arrived(this.lessonsEndedAt === undefined ? undefined : m.elapsed - this.lessonsEndedAt);
     const radioSaid = this.messages.log.reduce((n, l) => n + (l.kind === 'radio' ? 1 : 0), 0);
     if (!lessons && this.radioFrom === undefined) this.radioFrom = Math.max(0, radioSaid - 1);
     const radioHelp = this.radioFrom !== undefined && radioSaid - this.radioFrom <= 2;
@@ -2323,7 +2338,7 @@ export class GullGame {
         distance,
         offscreen,
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
-        alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress },
+        alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress, why: m.alert.standing },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
         cue: m.cue() ?? m.jets.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
         noticers,
@@ -2332,6 +2347,7 @@ export class GullGame {
         survey: this.surveyHud(m),
         bill: this.billUntil > m.elapsed,
         lessons,
+        arriving,
         radioHelp,
       },
       objectives: m.objectives.filter((o) => o.state !== 'hidden').map((o) => ({ id: o.id, text: tokenise(o.text), state: o.state, optional: o.optional, current: o === order })),
