@@ -486,6 +486,9 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['barrier', 11, 79, 'road'],
   ['flag', 4, 81, 0],
   ['board', 6, 76, 'road', 'railway-ferry'],
+  // Gull Britannia: (trains) the garrison's timetable before the booking office, clear of the forecourt kept for the
+  // sentries (src/render/layout67/kingswearTrack.ts KEEP_CLEAR).
+  ['board', 25, 61, 'road', 'timetable-kingswear'],
   // The North Embankment's north end: the box, the barrier, the Anti-Gull Section's notice, a loudspeaker.
   ['sentry', -265, 739, 'road'],
   ['barrier', -262, 726, 'road'],
@@ -525,6 +528,10 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['aboard', 42, 60, 'road', 'chalk-teas'],
   // Kingswear: the parish board by St Thomas's.
   ['board', 56, 61, 'road', 'parish'],
+  // Gull Britannia (the lead, for the owner, 11 December): St Saviour's board in the churchyard east of the south
+  // porch, facing the street, the tower and the garrison's flag up to its left: whose flag, and whose flagstaff.
+  // (Not at the tower's foot: ground dressing keeps 12 m from File 3's sergeant, who stands on the tower.)
+  ['board', -400, 334.6, 'road', 'parish-flagstaff'],
   // Coal sacks by the coal lorry in Mayor's Avenue; a baker's bicycle in Foss Street; milk on doorsteps.
   ['coal', -340, 560, 'road'],
   ['bike', -456, 438, 'road'],

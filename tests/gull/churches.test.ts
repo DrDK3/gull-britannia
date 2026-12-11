@@ -8,10 +8,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { STATIONS } from '../../src/gull/game/survey';
+import { M3 } from '../../src/gull/game/m3';
 import { M6 } from '../../src/gull/game/m6route';
 import { Kit, LANDMARKS, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
 import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import { archRise, makeChurchGround, roofModel, setChurchGround } from '../../src/render/landmarks67/churches';
+import { realTown } from './realtown';
 
 const f = JSON.parse(readFileSync(new URL('../../public/geo/features.json', import.meta.url), 'utf8')) as DartFeatures;
 
@@ -75,6 +77,14 @@ describe('the churches and chapels', () => {
     expect(posts.some((p) => p.what.includes('Petrox'))).toBe(true);
     expect(posts.some((p) => p.what.includes('Thomas'))).toBe(true);
     for (const p of posts) expect(p.radius).toBeGreaterThan(0.05);
+    // St Saviour's flagstaff (the owner, 11 December: the parish's notice says whose it is): on the tower's leads as
+    // baked, clear of File 3's sergeant in the middle of the roof and of the survey's station on the east battlement.
+    const staff = posts.find((p) => p.what === "St Saviour's flagstaff")!;
+    expect(staff).toBeDefined();
+    expect(Math.abs(realTown().footAt(staff.e, staff.n) - staff.ground)).toBeLessThan(0.1);
+    expect(Math.hypot(staff.e - M3.tower.e, staff.n - M3.tower.n)).toBeGreaterThan(1.8);
+    const station = STATIONS.find((s) => s.id === 'st-saviours')!;
+    expect(Math.hypot(staff.e - station.e, staff.n - station.n)).toBeGreaterThan(3);
     // The headstones and paths are drawing only: everything in the churchyards is in the fine kit.
     expect(kit.fine.pos.length).toBeGreaterThan(10000);
   });

@@ -10,6 +10,8 @@ import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/ve
 import { vesselModels } from '../../render/traffic';
 import type { VesselKind } from '../../sim/env/traffic';
 import { shapeToData, type ShapeData } from '../game/scenery';
+import { STOCK, type StockKind } from '../game/trains';
+import { stockGeometry } from './trainModels';
 import { shapeOf, type ShapeOpts } from './solidShapes';
 
 /** As src/gull/view/heightCapture.ts reads the parked vehicles and the vessels lying still. */
@@ -29,7 +31,12 @@ export interface MoverShapesData {
   vessels: Record<string, ShapeData>;
   /** The Lower Ferry's tugs, by the vessel's id. */
   tugs: Record<string, ShapeData>;
+  /** handoff: (trains) The railway's stock by its kind (src/gull/game/trains.ts StockKind), from the rail top up. */
+  stock: Record<string, ShapeData>;
 }
+
+/** The railway's stock: a coach is long, so a coarser cell; the gaps between vehicles are not part of it. */
+const STOCK_SHAPE: ShapeOpts = { cell: 0.1, open: 0.3, slice: 0.5, floor: 0.05, bottom: 0, tol: 0.06 };
 
 /** Leave out what is not solid: the wake on the water, the lights, a label. */
 function solidOnly(g: THREE.Object3D): THREE.Object3D {
@@ -41,7 +48,8 @@ function solidOnly(g: THREE.Object3D): THREE.Object3D {
 
 /** Read every shape: the road vehicles named, and the vessels (each once, by id). */
 export function measureMoverShapes(vehicles: readonly VehicleId[], vessels: readonly { id: string; kind: VesselKind; label: string; length: number; beam: number }[]): MoverShapesData {
-  const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {} };
+  const out: MoverShapesData = { vehicles: {}, vessels: {}, tugs: {}, stock: {} };
+  for (const kind of Object.keys(STOCK).sort() as StockKind[]) out.stock[kind] = shapeToData(shapeOf(stockGeometry(kind), STOCK_SHAPE));
   for (const id of [...new Set(vehicles)].sort()) out.vehicles[id] = shapeToData(shapeOf(vehicleGeometry(id, false), id === 'tank' ? TANK_SHAPE : VEHICLE[id].kind === 'small' ? SMALL_SHAPE : CAR_SHAPE));
   for (const v of [...vessels].sort((a, b) => a.id.localeCompare(b.id))) {
     if (out.vessels[v.id]) continue;

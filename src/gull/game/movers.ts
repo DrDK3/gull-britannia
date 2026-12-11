@@ -55,7 +55,12 @@ export interface MoverSpec {
 export type MoverSolid = ScenerySolid & { mover: Mover };
 
 /** Something said by a driver in a step, for the mission to pass on (a horn: Mission's 'car_horn' sound). */
-export type MoverEvent = { type: 'horn'; at: V3; mover: string } | PersonEvent | GarrisonEvent;
+/**
+ * handoff: (trains) A horn may name its own sound ('train_horn', 'rail_joints', the guard's whistle); a driver may
+ * have a radio line said (by its id).
+ */
+export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string } | { type: 'line'; at: V3; mover: string; line: string } | PersonEvent | GarrisonEvent;
+
 
 /**
  * Round "garrison": what the garrison's tank did (tankPatrol.ts), for the mission to carry out: seen by the gull for

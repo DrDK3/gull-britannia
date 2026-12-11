@@ -147,6 +147,11 @@ export class RoadTraffic implements MoverDriver {
   keepOut?: (e: number, n: number, r: number) => number;
   /** handoff: (garrison) Which way the tank is facing, while it is out. */
   tankHeading?: () => number | undefined;
+  /**
+   * handoff: (trains) Places a driver stops short of while they are shut: a level crossing's gates (src/gull/game/
+   * trains.ts). A vehicle already within `r` of one when it shuts drives on off it.
+   */
+  readonly barriers: { e: number; n: number; r: number; shut: () => boolean }[] = [];
 
   constructor(private readonly o: RoadTrafficInput) {
     this.seed = o.seed ?? 1967;
@@ -342,6 +347,23 @@ export class RoadTraffic implements MoverDriver {
         if (Math.hypot(g.pos.e - q.e, g.pos.n - q.n) < reach) {
           gap = x - 0.3 - GULL_GAP_M;
           why = 'gull';
+          break;
+        }
+      }
+    }
+    // handoff: (trains) A level crossing's gates, shut across the road ahead.
+    for (const b of this.barriers) {
+      if (!b.shut() || Math.hypot(b.e - p.e, b.n - p.n) > LOOK_M + d.halfLen + b.r) continue;
+      const nose = this.lane(d, d.halfLen);
+      if (Math.hypot(nose.e - b.e, nose.n - b.n) < b.r) continue;
+      for (let x = 0; x <= LOOK_M + 1e-9; x += 0.5) {
+        const q = this.lane(d, d.halfLen + x);
+        if (Math.hypot(q.e - b.e, q.n - b.n) < b.r) {
+          if (x - 0.5 < gap) {
+            gap = x - 0.5;
+            why = 'car';
+            by = undefined;
+          }
           break;
         }
       }

@@ -120,6 +120,9 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'МИР': 'Peace',
   'ТРУД': 'Labour (and Trud, the trade unions’ daily, in the kiosks)',
   'ЧАЙ': 'Tea',
+  // Gull Britannia: (trains) the garrison's timetable board at Kingswear station.
+  'РАСПИСАНИЕ': 'Timetable',
+  'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО': 'On time · provisionally',
   // Gull Britannia (agent garrison): the guards' posts' notice.
   'ОХРАНЯЕМЫЙ ОБЪЕКТ': 'Guarded site (literally, a guarded object)',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
@@ -224,18 +227,22 @@ export const ORDERS: readonly Face[] = [
     'For the Commandant: A. GRUSHKOV, Colonel',
   ),
   // Gull Britannia (agent garrison): on the guards' posts at the stations and S-197's berth.
-  order(
-    'order-post',
-    'ОХРАНЯЕМЫЙ ОБЪЕКТ',
-    'A GUARDED PLACE · THE GUARD COMPANY',
-    [
-      'Do not loiter. Loitering is for the garrison.',
-      'Do not feed the sentry. He has his tea.',
-      'Photographs on Form 22, in advance.',
-      'Gulls: see Form 36-T, in triplicate.',
-    ],
-    'For the Commandant: the Guard Company',
-  ),
+  // (At 240 pixels a metre, not 260: the atlas is full at 2048 px, and this is read from the pavement.)
+  {
+    ...order(
+      'order-post',
+      'ОХРАНЯЕМЫЙ ОБЪЕКТ',
+      'A GUARDED PLACE · THE GUARD COMPANY',
+      [
+        'Do not loiter. Loitering is for the garrison.',
+        'Do not feed the sentry. He has his tea.',
+        'Photographs on Form 22, in advance.',
+        'Gulls: see Form 36-T, in triplicate.',
+      ],
+      'For the Commandant: the Guard Company',
+    ),
+    ppm: 240,
+  },
   order(
     'order-kingswear',
     'ОБЪЯВЛЕНИЕ',
@@ -248,6 +255,25 @@ export const ORDERS: readonly Face[] = [
     ],
     'For the Commandant: Movements Section',
   ),
+  // Gull Britannia: (trains) the garrison's timetable at Kingswear station, in two languages. Every train on the
+  // branch is the 10.15 (src/gull/game/trains.ts), and every one of them is on time, provisionally.
+  {
+    id: 'timetable-kingswear',
+    voice: 'garrison',
+    style: 'order',
+    w: 1.3,
+    h: 1.0,
+    ppm: 260,
+    lines: [
+      { text: 'РАСПИСАНИЕ', size: 1.25, font: 'sans' },
+      { text: 'KINGSWEAR · TRAINS', size: 0.95, font: 'serif' },
+      { text: '10.15  Paignton      ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: '10.15  Newton Abbot  ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: '10.15  Paddington    ON TIME (PROVISIONAL)', size: 0.6, font: 'serif', bold: false, align: 'left' },
+      { text: 'ВОВРЕМЯ · ПРЕДВАРИТЕЛЬНО', size: 0.62, font: 'sans' },
+      { text: 'For the Commandant: Movements Section', size: 0.55, font: 'serif', bold: false },
+    ],
+  },
   order(
     'order-antigull',
     'ВНИМАНИЕ',
@@ -989,6 +1015,24 @@ export const BRITISH: readonly Face[] = [
       { text: 'The garrison’s officer will judge the jam.', size: 0.5, font: 'serif', bold: false },
       { text: 'His decision is final.', size: 0.5, font: 'serif', bold: false },
       { text: 'Whist drive, Tuesdays, 7.30.', size: 0.5, font: 'serif', bold: false },
+    ],
+  },
+  // Gull Britannia (the lead, for the owner, 11 December: "Add the parish notice"): St Saviour's board in its
+  // churchyard, under the tower and the garrison's flag (src/render/landmarks.ts SAVIOURS_STAFF).
+  {
+    id: 'parish-flagstaff',
+    voice: 'parish',
+    style: 'parish',
+    w: 1.3,
+    h: 1.0,
+    ppm: 260,
+    lines: [
+      { text: 'ST SAVIOUR’S PARISH', size: 0.9, font: 'serif' },
+      { text: 'NOTICE', size: 1.0, font: 'serif' },
+      { text: 'The flag on the tower is the garrison’s.', size: 0.55, font: 'serif', bold: false },
+      { text: 'The flagstaff remains the parish’s,', size: 0.55, font: 'serif', bold: false },
+      { text: 'and is to be returned.', size: 0.55, font: 'serif', bold: false },
+      { text: 'The Churchwardens', size: 0.5, font: 'serif', bold: false },
     ],
   },
   {
