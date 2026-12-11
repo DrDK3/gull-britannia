@@ -35,6 +35,8 @@ export const STRIKE_KNOCK = 11;
 /** The wash: the push away from the track (m/s) at its edge and at its closest, and how fast down (m/s). */
 export const WASH_PUSH: [number, number] = [3.5, 9];
 export const WASH_DOWN: [number, number] = [2, 6];
+/** How long the wash throws the gull about (s): the push and the downdraft fade over it. */
+export const WASH_S = 0.9;
 /** How long the flock stays down after the warning (s): the warning and the pass over the harbour. */
 const LOW_S = WARN_S + 26;
 
@@ -67,6 +69,8 @@ export class JetsPlay {
   private passEnd = -Infinity;
   private straggler: AmbientGull | undefined;
   private scatterIn = 0;
+  /** The wash on the gull now: how long it has had it, which way it is pushed, how hard, and which wing it lifts. */
+  private buffet: { t: number; away: V3; push: number; down: number; side: number } | undefined;
   /** How many of the approach's swells have been played this pass. */
   private approach = APPROACH.length;
   private rng = new Rng(7);
@@ -151,9 +155,12 @@ export class JetsPlay {
         const push = WASH_PUSH[0] + (WASH_PUSH[1] - WASH_PUSH[0]) * c;
         const down = WASH_DOWN[0] + (WASH_DOWN[1] - WASH_DOWN[0]) * c;
         g.shove(v3(ev.away.e * push + ev.dir.e * 2, ev.away.n * push + ev.dir.n * 2, -down));
-        // Rolled away from the track: the wing nearer it lifted.
+        // Off balance for a moment: it flies as nature made it (Gull's STEADY_FALL) before it collects itself, and the
+        // downdraft and the shove carry it down and aside for WASH_S (step), rolling it.
+        g.launched = false;
+        g.timeInMode = 0;
         const side = Math.sign(ev.away.e * Math.cos(g.yaw) - ev.away.n * Math.sin(g.yaw)) || 1;
-        g.roll += side * (0.5 + 0.6 * c);
+        this.buffet = { t: 0, away: { ...ev.away }, push, down, side };
         m.sfx('jet_wash', g.pos, -4);
         m.sfx('squawk', g.pos, -6, 1.3);
         m.sayLineOnce('jets_wash', 'jets.wash');
@@ -171,9 +178,25 @@ export class JetsPlay {
     this.m.sfx('squawk', this.m.gull.pos, -8, 1.2);
   }
 
-  /** Each step in play: the flock answers the pass; the feathers settle. */
+  /** Each step in play: the wash throws the gull about; the flock answers the pass; the feathers settle. */
   step(dt: number): void {
     const m = this.m;
+    const b = this.buffet;
+    if (b) {
+      const g = m.gull;
+      b.t += dt;
+      if (b.t >= WASH_S || g.mode !== Mode.Air) this.buffet = undefined;
+      else {
+        // Down and aside, fading; never into what is below (it stops a metre over it).
+        const k = 1 - b.t / WASH_S;
+        const floor = m.world.surfaceAt(g.pos.e, g.pos.n).h + 1.5;
+        g.pos.e += b.away.e * b.push * k * dt;
+        g.pos.n += b.away.n * b.push * k * dt;
+        if (g.pos.h > floor) g.pos.h = Math.max(floor, g.pos.h - b.down * 2.2 * k * dt);
+        // Rolled away from the track, and rocked.
+        g.roll = b.side * (0.7 * k + 0.25 * Math.sin(b.t * 16) * k);
+      }
+    }
     for (let i = this.puffs.length - 1; i >= 0; i--) if (m.elapsed - this.puffs[i]!.t > JetsPlay.PUFF_S) this.puffs.splice(i, 1);
     // The roar coming down the river, until the aircraft are by.
     const sw = APPROACH[this.approach];

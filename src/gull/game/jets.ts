@@ -122,6 +122,8 @@ interface PathPoint {
   heading: number;
   pitch: number;
   kappa: number;
+  /** The bank flown there (rad, > 0 right wing down): bankFor(kappa), rolled into no faster than ROLL_RATE. */
+  bank: number;
 }
 
 /** The river's track, sampled every STEP_M metres along it. */
@@ -188,14 +190,23 @@ export class RiverTrack {
       }
       const a = raw[Math.max(0, i - 1)]!;
       const b = raw[Math.min(raw.length - 1, i + 1)]!;
-      this.pts.push({ ...raw[i]!, heading: heading[i]!, pitch: Math.atan2(b.h - a.h, 2 * S), kappa: k / c });
+      this.pts.push({ ...raw[i]!, heading: heading[i]!, pitch: Math.atan2(b.h - a.h, 2 * S), kappa: k / c, bank: bankFor(k / c) });
       if (!entry && raw[i]!.n <= ENTRY_N) entry = i * S;
     }
     this.entry = entry;
+    // The roll: no faster than ROLL_RATE, forwards and back (a pilot rolls out of a bend before the next).
+    const most = (ROLL_RATE / PASS_SPEED) * S;
+    for (const order of [1, -1]) {
+      const pts = order > 0 ? this.pts : [...this.pts].reverse();
+      for (let i = 1; i < pts.length; i++) {
+        const d = pts[i]!.bank - pts[i - 1]!.bank;
+        if (Math.abs(d) > most) pts[i]!.bank = pts[i - 1]!.bank + Math.sign(d) * most;
+      }
+    }
   }
 
   /** The track at `s` metres along it (clamped to its ends), interpolated. */
-  at(s: number, out: PathPoint = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0 }): PathPoint {
+  at(s: number, out: PathPoint = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0, bank: 0 }): PathPoint {
     const S = RiverTrack.STEP_M;
     const x = Math.max(0, Math.min(this.pts.length - 1.0001, s / S));
     const i = Math.floor(x);
@@ -210,6 +221,7 @@ export class RiverTrack {
     out.heading = a.heading + d * f;
     out.pitch = a.pitch + (b.pitch - a.pitch) * f;
     out.kappa = a.kappa + (b.kappa - a.kappa) * f;
+    out.bank = a.bank + (b.bank - a.bank) * f;
     return out;
   }
 }
@@ -299,6 +311,8 @@ const NUMBERS = ['07', '12', '17', '21', '24', '31', '36', '42', '48', '53', '57
 const G = 9.81;
 /** The most an aircraft banks in a bend (rad): 60°, a 2 g turn. */
 export const MAX_BANK = Math.PI / 3;
+/** The fastest an aircraft rolls from one bend into the next (rad/s): 80°, a steady roll for a pilot this low. */
+export const ROLL_RATE = (80 * Math.PI) / 180;
 /** The bank for a bend of curvature `kappa` at the pass's speed (rad, > 0 right wing down). */
 export const bankFor = (kappa: number): number => Math.max(-MAX_BANK, Math.min(MAX_BANK, Math.atan((PASS_SPEED * PASS_SPEED * kappa) / G)));
 
@@ -321,7 +335,7 @@ export class Jets implements MoverDriver {
   /** Seconds since the current flight's warning began. */
   private tau = 0;
   private readonly frames: Airframe[];
-  private readonly p = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0 };
+  private readonly p = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0, bank: 0 };
   /** The College on its hill (m): the lead waggles his wings as he comes abreast of it. */
   static readonly COLLEGE = { e: -630, n: 990 };
 
@@ -378,16 +392,17 @@ export class Jets implements MoverDriver {
     const nums = [...NUMBERS];
     const aircraft: Airframe[] = [];
     for (let i = 0; i < 3; i++) {
-      const a = this.frames[i]!;
-      const m = a.mover;
+      const m = this.movers[i]!;
       if (i >= count) {
         m.active = false;
         continue;
       }
       const k = Math.floor(r.next() * nums.length);
-      Object.assign(a, slots[i]!, { number: nums.splice(k, 1)[0]! });
-      m.data = { type: a.type.id, number: a.number, role: a.role };
-      aircraft.push(a);
+      // A fresh record for each flight (the log keeps them), on the same mover.
+      const fresh: Airframe = { ...slots[i]!, mover: m, number: nums.splice(k, 1)[0]! };
+      this.frames[i] = fresh;
+      m.data = { type: fresh.type.id, number: fresh.number, role: fresh.role };
+      aircraft.push(fresh);
     }
     const f: JetFlight = { n: this.flights.length + 1, t0: ctx.t, lateral: r.range(-28, 28), lift: r.range(0, 8), aircraft };
     this.flight = f;
@@ -457,7 +472,7 @@ export class Jets implements MoverDriver {
       if (a.smoking) a.climb += 8 * dt;
       const h = p.h + f.lift + a.up + a.climb;
       // Bank into the bend (right wing down for a right turn: the pose's roll is right side up, so negative).
-      const bank = bankFor(p.kappa);
+      const bank = p.bank;
       // The lead rocks his wings as he comes abreast of the College on its hill (two rocks, a second and a half).
       let wag = 0;
       if (a.role === 'lead' && !a.smoking) {
@@ -520,7 +535,8 @@ export class Jets implements MoverDriver {
       a.smoking = true;
       return;
     }
-    const w = (y / WASH_Y) ** 2 + (z / WASH_Z) ** 2;
+    // The wash is level, whatever the bank: low over the water is always below it.
+    const w = (flatY / WASH_Y) ** 2 + (dh / WASH_Z) ** 2;
     if (w <= 1) {
       const l = Math.hypot(de, dn) || 1;
       ctx.emit({ type: 'jet', what: 'wash', at: { e: gp.e, n: gp.n, h: gp.h }, mover: m.id, dir: way, away: { e: de / l, n: dn / l, h: 0 }, close: 1 - Math.sqrt(w) });
@@ -532,14 +548,14 @@ export class Jets implements MoverDriver {
    * whole swept path against the grids) and for the view's previews. Calls `fn` for each aircraft about.
    */
   static sweep(track: RiverTrack, f: Pick<JetFlight, 'lateral' | 'lift'>, slots: readonly Pick<Airframe, 'back' | 'right' | 'up' | 'type'>[], tau: number, fn: (i: number, e: number, n: number, h: number, heading: number, bank: number) => void): void {
-    const p = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0 };
+    const p = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, kappa: 0, bank: 0 };
     const s0 = track.entry - PASS_SPEED * WARN_S;
     slots.forEach((a, i) => {
       const s = s0 + PASS_SPEED * tau - a.back;
       if (s < 0 || s >= track.length) return;
       track.at(s, p);
       const right = f.lateral + a.right;
-      const bank = bankFor(p.kappa);
+      const bank = p.bank;
       fn(i, p.e + right * Math.cos(p.heading), p.n - right * Math.sin(p.heading), p.h + f.lift + a.up, p.heading, bank);
     });
   }
