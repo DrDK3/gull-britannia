@@ -299,14 +299,14 @@ export const BANNERS: readonly Face[] = [
     style: 'banner',
     w: 36,
     // handoff: (landmarks3) U-12, k11: the occupation's largest sign read from the river: deeper cloth (3.6 m to 6 m)
-    // and two words for its two lines, still Russian first (the owner's rule), in place of a district's full title,
+    // and fewer words, still Russian first (the owner's rule), in place of a district's full title,
     // which could not be read from 150 m. The words are the lead's to approve (reports/agents/landmarks3.md).
     h: 6,
-    ppm: 40,
+    ppm: 28,
     flight: true,
     emblem: 'sickle',
     lines: [
-      { text: 'КОМЕНДАТУРА', size: 1.0, font: 'condensed' },
+      { text: 'ВОЕННАЯ КОМЕНДАТУРА', size: 1.0, font: 'condensed' },
       { text: 'KOMMANDATURA', size: 1.2, font: 'condensed' },
     ],
   },

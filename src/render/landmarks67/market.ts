@@ -11,7 +11,7 @@ import type { Placed } from './signs';
  *    slate roofs hipped at the corners, with blind panels on their outer walls, granite arcades of nine bays on
  *    tapering posts towards the square (blocked on the east and west, partly on the north), and stone lateral stacks
  *    with tall diagonal red brick shafts (BLB 1297094). The south range along Victoria Road keeps the town's roofs (the
- *    survey's station is on one of them) and takes the market's walling (`MARKET_LANDMARKS`).
+ *    survey's station is on one of them) and its fronts on the road, shops by rule (A: as now).
  *  - The carriageway onto Victoria Road in the middle of the south side: a segmental arch with a gable above, and the
  *    double gates that curve down to the centre with an iron spiked crest, open on a market day.
  *  - The Market Court House in the middle of the square (BLB 1197497): two storeys, rectangular on an east-west axis, a
@@ -53,21 +53,13 @@ export const MARKET_MODELLED: readonly string[] = [MARKET.ranges.id, MARKET.gate
 
 const W = { none: 0 } as const;
 
-/** The market's entries for src/render/landmarks.ts LANDMARKS: three drawn here, and the south range re-typed. */
+/** The market's entries for src/render/landmarks.ts LANDMARKS, drawn here. */
 export const MARKET_LANDMARKS: LandmarkSpec[] = [
   { id: MARKET.ranges.id, at: MARKET.ranges.at, walls: SANDSTONE, roof: SLATE, win: W.none, source: 'The Pannier Market Buildings (Grade II, list entry 1297094, read on British Listed Buildings): drawn by src/render/landmarks67/market.ts.' },
   { id: MARKET.gate.id, at: MARKET.gate.at, walls: SANDSTONE, roof: SLATE, win: W.none, source: 'The Pannier Market: the carriageway onto Victoria Road (BLB 1297094), drawn by src/render/landmarks67/market.ts.' },
   { id: MARKET.court.id, at: MARKET.court.at, walls: SANDSTONE, roof: SLATE, win: W.none, source: 'The Market Court (Grade II, list entry 1197497, read on British Listed Buildings): drawn by src/render/landmarks67/market.ts.' },
-  // The south range either side of the carriageway: the town's own roofs (the survey's station stands on the east one),
-  // in the market's walling and with no shop windows: in 1967 these were the market's stalls and lock-ups (A).
-  ...([[-502.4, 385.5], [-495, 388.2], [-477.2, 394.4]] as P[]).map((at, k) => ({
-    id: `pannier-south-${k + 1}`,
-    at,
-    walls: SANDSTONE,
-    roof: SLATE,
-    win: W.none,
-    source: 'The Pannier Market, its south range on Victoria Road (BLB 1297094): brown local sandstone rubble, long low ranges with blind panels, slate roofs. The roofs are the data\'s.',
-  })),
+  // The south range either side of the carriageway is left to the town's generator: its fronts on Victoria Road are
+  // shops by rule (A: let as shops in 1967 as now), and the survey's station stands on its east roof.
 ];
 
 function hash(a: number, b: number): number {
