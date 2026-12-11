@@ -174,6 +174,26 @@ describe('trains', () => {
     expect(tr.spads).toEqual([]);
   });
 
+  it('marks every vehicle for a gull to be put off (data.alight) well before it goes into the tunnel', () => {
+    const tr = addTrains(undefined, 2);
+    const was = new Map<string, { active: boolean; alight: boolean }>();
+    let gone = 0;
+    let unmarked = 0;
+    run(tr, 40, () => {
+      for (const m of tr.movers) {
+        if (m.tag !== 'train') continue;
+        const w0 = was.get(m.id);
+        if (w0?.active && !m.active && tr.leg === 'out') {
+          gone++;
+          if (!w0.alight) unmarked++;
+        }
+        was.set(m.id, { active: m.active, alight: !!m.data['alight'] });
+      }
+    });
+    expect(gone, 'vehicles gone into the tunnel').toBeGreaterThan(5);
+    expect(unmarked).toBe(0);
+  });
+
   it('doors open after the train stops and slam before the whistle', () => {
     const tr = addTrains(undefined, 4);
     const at: string[] = [];

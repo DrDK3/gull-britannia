@@ -58,52 +58,105 @@ class TrainPilot extends Pilot {
 }
 
 describe('trains, flown', () => {
-  it('down onto a coach of the through train at the platform, and a ride of 50 m on it when it leaves', () => {
+  /**
+   * Board a train and ride it, hands off, to the end of the ride: she is put off before the edge of the file into
+   * clear air, turned for home, with Mother's word, never carried out of the file, into the tunnel or the hill.
+   */
+  function rideToTheEnd(board: (tr: Trains) => boolean, which: (tr: Trains) => Mover, lead: number): void {
     const w = realTown();
     const tr = new Trains(realTrainsInput());
-    // A morning whose through train has just come in: it stands while its engine runs round, five minutes and more.
-    // (The unit stands under the station's overall roof; the through train's coaches reach out beyond it.)
     let seed = 1;
-    for (; seed < 400; seed++) {
-      tr.reset(seed);
-      if (tr.leg === 'stand' && tr.through) break;
-    }
-    expect(tr.leg).toBe('stand');
+    for (; seed < 400 && !board(tr); seed++) tr.reset(seed);
+    expect(board(tr), 'a morning to board').toBe(true);
     w.movers.add(tr);
     const m = new FreeFlight(w).init();
     m.start();
+    const heard: string[] = [];
+    const say = m.say.bind(m);
+    m.say = (speaker, text, dur, priority) => {
+      heard.push(text);
+      say(speaker, text, dur, priority);
+    };
     const g = m.gull;
     const p = new TrainPilot(m);
-    // The fifth vehicle's roof, a coach out in the open.
-    const coach = tr.rake!.cars[4]!.mover;
-    const car = (): Mover => coach;
-    const roof = (): V3 => ({ e: car().pose.e, n: car().pose.n, h: car().topAt(car().pose.e, car().pose.n) });
+    const car = which(tr);
+    const roof = (): V3 => ({ e: car.pose.e + car.vel.e * lead, n: car.pose.n + car.vel.n * lead, h: car.topAt(car.pose.e, car.pose.n) });
     expect(p.takeOff()).toBe(true);
     expect(p.settleAt(roof, 120), 'down on the roof').toBe(true);
-    for (let i = 0; i < 60 && g.riding !== car().platform; i++) p.step();
-    expect(g.riding, `riding (leg ${tr.leg}) gull ${g.pos.e.toFixed(1)},${g.pos.n.toFixed(1)},${g.pos.h.toFixed(1)} roof ${roof().e.toFixed(1)},${roof().n.toFixed(1)},${roof().h.toFixed(1)} active ${car().active}`).toBe(car().platform);
-    expect(Math.abs(g.pos.h - 0.3 - roof().h)).toBeLessThan(0.2);
-    // Wait for the guard, then ride.
-    const from = { e: car().pose.e, n: car().pose.n };
-    let rode = 0;
-    for (let i = 0; i < 10 * 60 * 60 && rode < 50; i++) {
-      const was = { e: car().pose.e, n: car().pose.n };
-      p.step();
-      if (g.riding === car().platform) rode += Math.hypot(car().pose.e - was.e, car().pose.n - was.n);
-      else break;
-    }
-    expect(rode, `rode from (${from.e.toFixed(0)}, ${from.n.toFixed(0)}), leg ${tr.leg}`).toBeGreaterThanOrEqual(50);
-    expect(g.mode).toBe(Mode.Ground);
-    // Riding on, hands off, to the edge of the file and past it: she is left at the edge, never carried into the
-    // tunnel or the hill.
+    for (let i = 0; i < 60 && g.riding !== car.platform; i++) p.step();
+    expect(g.riding, `riding (leg ${tr.leg}) at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(car.platform);
+    // Hands off, to the end of the ride.
     const b = w.bounds;
-    for (let i = 0; i < 5 * 60 * 60; i++) {
+    const inside = () => Math.min(g.pos.e - b.eMin, b.eMax - g.pos.e, g.pos.n - b.nMin, b.nMax - g.pos.n);
+    // (On any of its vehicles: passing under the footbridge she may be held back onto the next one.)
+    const onTrain = () => g.mode === Mode.Ground && g.riding?.mover?.tag === 'train';
+    // (And over a coupling, between two vehicles, for a moment on neither.)
+    // Over the footbridge she hops up and over it; a player comes down on the train again (a car near her).
+    let rode = 0;
+    let hops = 0;
+    const offs: string[] = [];
+    for (;;) {
+      let off = 0;
+      for (let i = 0; i < 15 * 60 * 60 && off < 30; i++) {
+        const was = { e: g.pos.e, n: g.pos.n };
+        p.step();
+        rode += Math.hypot(g.pos.e - was.e, g.pos.n - was.n);
+        off = onTrain() ? 0 : off + 1;
+      }
+      offs.push(`${g.pos.e.toFixed(0)},${g.pos.n.toFixed(0)},${g.pos.h.toFixed(1)} top ${w.cellTop(g.pos.e, g.pos.n).toFixed(1)}`);
+      if (heard.some((t) => t.startsWith('That train is going to Paignton')) || hops >= 3) break;
+      hops++;
+      const near = tr.cars.slice().sort((x, y) => Math.hypot(x.pose.e - g.pos.e, x.pose.n - g.pos.n) - Math.hypot(y.pose.e - g.pos.e, y.pose.n - g.pos.n))[0]!;
+      const spot = (): V3 => ({ e: near.pose.e + near.vel.e * 0.25, n: near.pose.n + near.vel.n * 0.25, h: near.topAt(near.pose.e, near.pose.n) });
+      expect(p.settleAt(spot, 60), `down on the train again (hop ${hops}) from ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(true);
+      for (let i = 0; i < 60 && !onTrain(); i++) p.step();
+      expect(onTrain(), `on the train again (hop ${hops})`).toBe(true);
+    }
+    expect(rode, `offs ${offs.join(' | ')}; rode (m), leg ${tr.leg}, off at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)} mode ${g.mode} car top ${car.topAt(car.pose.e, car.pose.n).toFixed(1)} heard ${heard.join(' / ')}`).toBeGreaterThan(200);
+    expect(g.mode, 'put off into the air').toBe(Mode.Air);
+    expect(inside(), 'inside the file (m from its edge)').toBeGreaterThan(20);
+    expect(heard, offs.join(' | ')).toContain('That train is going to Paignton, Scrumpy. You are not.');
+    expect(heard.filter((t) => t.startsWith('That’s outside the operational area'))).toEqual([]);
+    // And on, hands off: she flies (or comes down) inside the file, clear of the ground, never back on the train.
+    for (let k = 0; k < 20 * 60; k++) {
       p.step();
       expect(Number.isFinite(g.pos.h)).toBe(true);
     }
-    expect(g.pos.n, `left at the edge (${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(1)}), leg ${tr.leg}`).toBeLessThanOrEqual(b.nMax + 1);
+    expect(inside()).toBeGreaterThan(-1);
     expect(g.pos.h).toBeGreaterThan(w.footAt(g.pos.e, g.pos.n) - 0.5);
-    expect(g.riding).not.toBe(car().platform);
+    expect(onTrain()).toBe(false);
+  }
+
+  it('down onto a coach of the through train at the platform, and a ride on it to the edge of the file', () => {
+    // A morning whose through train has just come in: it stands while its engine runs round, five minutes and more.
+    // (The unit stands under the station's overall roof; the through train's coaches reach out beyond it.)
+    let coach: Mover | undefined;
+    rideToTheEnd(
+      (tr) => {
+        const ok = tr.leg === 'stand' && tr.through;
+        if (ok) coach = tr.rake!.cars[4]!.mover;
+        return ok;
+      },
+      () => coach!,
+      0,
+    );
+  });
+
+  it('down onto the unit as it leaves the platform, and on out to the edge of the file', () => {
+    let trailer: Mover | undefined;
+    rideToTheEnd(
+      (tr) => {
+        // On its way out, its trailer clear of the station's overall roof (which a gull on the roof would meet).
+        if (tr.leg === 'stand' && !tr.through) {
+          for (let i = 0; i < 400 * 60 && !(tr.leg === 'out' && tr.rake!.head > 120); i++) tr.step(1 / 60, { t: i / 60, waterLevel: 0, emit: () => undefined });
+        }
+        const ok = tr.leg === 'out' && !tr.through && tr.rake!.head > 120 && tr.rake!.head < 140;
+        if (ok) trailer = tr.rake!.cars[1]!.mover;
+        return ok;
+      },
+      () => trailer!,
+      0.25,
+    );
   });
 
   it('holds the road’s traffic at the crossing’s gates while they are shut', () => {

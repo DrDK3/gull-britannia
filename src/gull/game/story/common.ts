@@ -19,6 +19,7 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.out_of_bounds', when: 'Leaving the operational area.', lines: [say('mother', 'That’s outside the operational area, Scrumpy. Come back to the harbour.')] },
   // handoff: (trains) said by src/gull/game/trains.ts, once a file. Every train on the branch is the 10.15.
   { id: 'trains.ten_fifteen', when: 'Near Kingswear’s platform while a train stands there, once a file.', lines: [say('mother', 'It is the 10.15. It has been the 10.15 for some time.')] },
+  { id: 'trains.off_the_train', when: 'Put off the roof of a train at the end of the ride (the trees, the file’s edge), once a file.', lines: [say('mother', 'That train is going to Paignton, Scrumpy. You are not.')] },
   // Round "people": the town answers the gull (townsfolkPlay.ts). Once a file each.
   { id: 'common.people_fed', when: 'A townsperson tosses food for the gull, the first time in a file.', lines: [say('mother', 'A civilian has given you a crust. Accept it. The Section does not refuse rations.')] },
   { id: 'common.people_kick', when: 'Kicked at by a townsperson, the first time in a file.', lines: [say('mother', 'He kicked at you. Missed, of course. Keep a yard from the shoes.')] },
