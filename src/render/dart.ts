@@ -1395,7 +1395,7 @@ export class DartScene {
     return buoys;
   }
 
-  private updateMoorings(u: DartUpdate): void {
+  private updateMoorings(u: DartUpdate, buoysToo = true): void {
     const f = this.features;
     if (!f || !this.boats || !this.buoys) return;
     const m = new THREE.Matrix4();
@@ -1420,12 +1420,13 @@ export class DartScene {
       mo.heading = pose.heading;
       mo.l = b.l;
       // On a trot, her buoys ahead and astern on the row; on a swinging mooring, the one buoy.
+      if (!buoysToo) return;
       for (const p of b.rf ? [] : trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]) {
         m.makeTranslation(p.e, 0.05, -p.n);
         this.buoys!.setMatrixAt(k++, m);
       }
     });
-    this.buoys.instanceMatrix.needsUpdate = true;
+    if (buoysToo) this.buoys.instanceMatrix.needsUpdate = true;
   }
 
   /** Which marina and pontoon berths have a boat in them now (the run's traffic: boats out, visitors in). */
@@ -1679,11 +1680,12 @@ export class DartScene {
     this.kingswearLight?.update(u.camera, u.epochMs / 1000, this.daylight < 0.35, this.lightLetters);
     this.bayardsLight?.update(u.camera, u.epochMs / 1000, this.daylight < 0.35, this.lightLetters);
     for (const l of this.labels.children) l.position.y = (l.userData.baseY ??= l.position.y) - (l.userData.fixedToLand ? u.waterLevel : 0);
-    if (u.time - this.lastMooringUpdate > 2 || u.time < this.lastMooringUpdate) {
-      this.lastMooringUpdate = u.time;
-      this.updateMoorings(u);
-      if (u.traffic && u.traffic.berths.length === this.berths.length) this.updateBerths(u.traffic.berthsTaken(u.epochMs));
-    }
+    // Gull Britannia (agent afloat2): the moored boats every frame, where the game has them (they are movers, and a
+    // gull standing on one must not see her feet slide as the boat swings); their buoys and the berths every 2 s.
+    const tick = u.time - this.lastMooringUpdate > 2 || u.time < this.lastMooringUpdate;
+    if (tick) this.lastMooringUpdate = u.time;
+    this.updateMoorings(u, tick);
+    if (tick && u.traffic && u.traffic.berths.length === this.berths.length) this.updateBerths(u.traffic.berthsTaken(u.epochMs));
     this.boats?.setWind(u.windFromDir);
     this.boats?.update(u.camera);
     this.boats?.updateVanes(u.windAt, u.windSpeed ?? 5, u.time);

@@ -24,6 +24,7 @@ import { VEHICLE, vehicleGeometry, type VehicleId } from '../../render/period/ve
 import { VARIANTS_1967 } from '../../render/afloat/fleet1967';
 import { mooringTrot } from '../../sim/env/trots';
 import { berthType } from '../game/fleet67'; // Gull Britannia (agent afloat2)
+import { HARD_POSTS } from '../../render/sandquay67/index'; // handoff: (afloat2) the masts on Sandquay's hard
 import { mooredPoses } from './river1967';
 import { shapeOf, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
@@ -294,6 +295,8 @@ export function gatherPosts(dart: DartScene): Post[] {
   for (const p of [...KINGSWEAR_POSTS, ...KINGSWEAR_ALOFT]) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
   // handoff: (churches) the churches' pinnacles' spirelets, finials, vanes and flagstaff, drawn in landmark-fine.
   for (const p of churchPosts()) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
+  // handoff: (afloat2) the masts of the boats on Sandquay's hard, filled when the yard is built (before any bake).
+  for (const p of HARD_POSTS) put(p.e, p.n, p.h0, p.h1, p.r);
   const [fe, fn] = rdycToEN(RDYC_FLAGSTAFF.frame[0], RDYC_FLAGSTAFF.frame[1]);
   put(fe, fn, RDYC_FRAME.floorOdn, RDYC_FRAME.floorOdn + 0.5, 0.24);
   put(fe, fn, RDYC_FRAME.floorOdn + 0.5, RDYC_FRAME.floorOdn + RDYC_FLAGSTAFF.height + 0.25, 0.11);

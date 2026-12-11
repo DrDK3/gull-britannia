@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
+import { PARKED } from '../layout67/carparks'; // Gull Britannia (agent afloat2): the yard's lorry, a boat on her bed
 import { hull, Kit as VesselKit } from '../vessels';
 import {
   BOLLARDS,
@@ -10,6 +11,13 @@ import {
   GANGWAY,
   HOTEL,
   LAID_UP,
+  APRON,
+  APRON_BOATS,
+  APRON_DINGHIES,
+  APRON_DRUMS,
+  APRON_SPARS,
+  APRON_TIMBER,
+  apron,
   NOSS_CRANES,
   NOSS_HULL,
   NOSS_JETTY,
@@ -432,6 +440,127 @@ function laidUp(level: (s: number) => number, kit: Kit): THREE.Group {
   return mergeByMaterial(items, 'sandquay67-boats');
 }
 
+
+// ------------------------------------------------------------------ the south apron as the marina's hard (agent afloat2)
+
+/** A fleet type's model by id (src/render/afloat/fleet1967.ts), her place and her bow's bearing (deg), lifted `lift` m. */
+function boatAt(id: string, length: number, e: number, n: number, ground: number, bearingDeg: number, lift: number, flip = false): { root: THREE.Object3D; m: THREE.Matrix4 } {
+  const root = VARIANTS_1967.find((v) => v.id === id)!.make();
+  const box = new THREE.Box3().setFromObject(root);
+  const k = length / 10;
+  const a = (bearingDeg * Math.PI) / 180;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yawToward(Math.sin(a), Math.cos(a)), flip ? Math.PI : 0, 'YXZ'));
+  const y = flip ? ground + lift + box.max.y * k : ground + lift - box.min.y * k;
+  return { root, m: new THREE.Matrix4().compose(V3(e, y, n), q, new THREE.Vector3(k, k, k)) };
+}
+
+/**
+ * The masts of the boats on the hard, as posts for the bake (src/gull/view/heightCapture.ts gatherPosts): filled when
+ * the yard is built, which is before any bake. Each: place, foot and top (m ODN), radius.
+ */
+export const HARD_POSTS: { e: number; n: number; h0: number; h1: number; r: number }[] = [];
+
+/**
+ * The apron south of the yard as the marina's hard (plan.ts APRON): boats on cradles, one under a tarpaulin, masts on
+ * trestles, dinghies stacked keel up, oil drums and timber; the yard's lorry with a dinghy on her bed. Solid after a
+ * bake, the same on both presets (nothing here reads the detail).
+ */
+function apronYard(kit: Kit, ground: (e: number, n: number) => number): THREE.Group {
+  HARD_POSTS.length = 0;
+  const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
+  const along = APRON.bearingDeg;
+  for (const b of APRON_BOATS) {
+    const [e, n] = apron(b.u, b.v);
+    const g = ground(e, n);
+    const k = b.length / 10;
+    const lift = 0.5;
+    const bd = along + b.turn;
+    const it = boatAt(b.type, b.length, e, n, g, bd, lift);
+    items.push(it);
+    const v = VARIANTS_1967.find((x) => x.id === b.type);
+    if (v?.top) {
+      const foot = it.m.elements[13]!;
+      const a0 = (bd * Math.PI) / 180;
+      HARD_POSTS.push({ e: e - Math.sin(a0) * v.top.z * k, n: n - Math.cos(a0) * v.top.z * k, h0: foot, h1: foot + v.top.y * k, r: 0.1 });
+    }
+    // The cradle: legs under her bilges, blocks under her keel.
+    const a = (bd * Math.PI) / 180;
+    for (const f of [-0.28, 0.22]) {
+      const ce = e + Math.sin(a) * f * b.length;
+      const cn = n + Math.cos(a) * f * b.length;
+      kit.box(ce, g, cn, 2.6 * k * 1.2, 0.3, 0.3, bd + 90, C.cradle);
+      kit.box(ce, g + 0.3, cn, 0.35, lift - 0.1 + 0.1, 0.45, bd, C.timberDark);
+      for (const side of [-1, 1]) kit.box(ce + Math.cos(a) * side * 1.3 * k, g, cn - Math.sin(a) * side * 1.3 * k, 0.12, lift + 1.25 * k, 0.12, bd, C.cradle);
+    }
+    if (b.tarp) {
+      // A tarpaulin over her from the sheer up, roped down, a ridge pole under it.
+      const h0 = g + lift + 1.55 * k;
+      kit.box(e, h0, n, 3.3 * k, 1.1 * k, 0.86 * b.length, bd, 0x4b5a3d);
+      kit.box(e, h0 + 1.1 * k, n, 0.6 * k, 0.25 * k, 0.8 * b.length, bd, 0x4b5a3d);
+      for (const f of [-0.3, 0, 0.3]) kit.box(e + Math.sin(a) * f * b.length, h0 - 0.3, n + Math.cos(a) * f * b.length, 3.4 * k, 1.5 * k, 0.05, bd, 0xc9b98f);
+    }
+  }
+  // Masts and spars on two trestles.
+  {
+    const s = APRON_SPARS;
+    for (const u of [s.u0 + 1, s.u1 - 1]) {
+      const [e, n] = apron(u, s.v);
+      const g = ground(e, n);
+      for (const side of [-1, 1]) kit.box(e + Math.cos((along * Math.PI) / 180) * side * 0.5, g, n - Math.sin((along * Math.PI) / 180) * side * 0.5, 0.1, 1.0, 0.1, along, C.timber);
+      kit.box(e, g + 0.9, n, 1.3, 0.12, 0.15, along, C.timber);
+    }
+    for (let i = 0; i < s.count; i++) {
+      const v = s.v + (i - (s.count - 1) / 2) * 0.28;
+      const [e0, n0] = apron(s.u0 + i * 0.6, v);
+      const [e1, n1] = apron(s.u1 - i * 0.4, v);
+      const y = ground((e0 + e1) / 2, (n0 + n1) / 2) + 1.1;
+      const a0 = V3(e0, y, n0);
+      const a1 = V3(e1, y, n1);
+      const m = new THREE.Matrix4().compose(a0.clone().lerp(a1, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), a1.clone().sub(a0).normalize()), new THREE.Vector3(1, 1, 1));
+      kit.add(new THREE.CylinderGeometry(0.07 + 0.02 * i, 0.1 + 0.02 * i, a0.distanceTo(a1), 6), m, i === 1 ? 0x8a6a3e : 0xb08a55);
+    }
+  }
+  // Dinghies stacked keel up on chocks.
+  {
+    const d = APRON_DINGHIES;
+    const [e, n] = apron(d.u, d.v);
+    const g = ground(e, n);
+    kit.box(e, g, n, 2.0, 0.25, 0.25, along + 90, C.timberDark);
+    for (let i = 0; i < d.count; i++) items.push(boatAt(i % 2 ? 'dinghy-white' : 'dinghy-varnish', 3.8 - i * 0.2, e, n, g, along + i * 8 - 8, 0.25 + i * 0.62, true));
+  }
+  // Oil drums: rust, black, faded blue.
+  APRON_DRUMS.forEach(([u, v], i) => {
+    const [e, n] = apron(u, v);
+    kit.add(new THREE.CylinderGeometry(0.29, 0.29, 0.88, 10), new THREE.Matrix4().makeTranslation(e, ground(e, n) + 0.44, -n), [C.rust, 0x232323, 0x34506b, C.rust, 0x4a4f2e, 0x232323][i % 6]!);
+  });
+  // Timber on bearers.
+  {
+    const t = APRON_TIMBER;
+    const [e, n] = apron(t.u, t.v);
+    const g = ground(e, n);
+    for (const du of [-1.4, 1.4]) {
+      const [be, bn] = apron(t.u + du, t.v);
+      kit.box(be, g, bn, 1.4, 0.15, 0.15, along + 90, C.timberDark);
+    }
+    const b = ((along + 90) * Math.PI) / 180;
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 4 - row; i++) {
+        const v = (i - (3 - row) / 2) * 0.3;
+        kit.box(e + Math.sin(b) * v, g + 0.15 + row * 0.16, n + Math.cos(b) * v, 0.28, 0.14, t.length - row * 0.3, along, row % 2 ? 0x8a6a48 : 0x9c7c58);
+      }
+    }
+  }
+  // The yard's lorry: a dinghy on chocks on her bed, aft of the cab.
+  const lorry = PARKED.find((c) => c.id === 'flatbed');
+  if (lorry) {
+    const a = (lorry.facingDeg * Math.PI) / 180;
+    const e = lorry.e - Math.sin(a) * 1.3;
+    const n = lorry.n - Math.cos(a) * 1.3;
+    items.push(boatAt('dinghy-varnish', 4.2, e, n, ground(lorry.e, lorry.n), lorry.facingDeg + 180, 1.35));
+  }
+  return mergeByMaterial(items, 'sandquay67-hard');
+}
+
 // ------------------------------------------------------------------ Noss
 
 function gabled(kit: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e: number, n: number) => number): void {
@@ -592,7 +721,8 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   hotelDetails(kit);
   quayFurniture(kit, level, low);
   const boats = laidUp(level, kit);
-  group.add(kit.mesh('sandquay67'), boats);
+  const hard = apronYard(kit, input.ground); // Gull Britannia (agent afloat2)
+  group.add(kit.mesh('sandquay67'), boats, hard);
   const nkit = new Kit();
   const vessels = nossYard(nkit, input.ground, low);
   group.add(nkit.mesh('noss67'), vessels);

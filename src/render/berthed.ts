@@ -370,8 +370,9 @@ export class BerthedFleet {
     this.vanes.count = vaneCount;
     this.vanes.instanceMatrix.needsUpdate = true;
     this.skirts.finish();
+    // The wind at each vane is read again when the vanes drawn change (not every frame a boat swings).
+    if (tops.length !== this.vaneTops.length) this.vaneReadAt = -Infinity;
     this.vaneTops = tops;
-    this.vaneReadAt = -Infinity;
   }
 
   /**

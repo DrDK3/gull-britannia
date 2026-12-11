@@ -290,3 +290,39 @@ export const NOSS_JETTY: readonly Pt[] = [
   [-262, 2045],
   [-272, 2140],
 ];
+
+// ------------------------------------------------------------------ the south apron as a boatyard's hard (agent afloat2)
+
+/**
+ * Gull Britannia (agent afloat2; the third review, T-9: "Sandquay ... reads as a modern car park"): the apron south of
+ * the yard, between the Higher Ferry's slip and the Ferry Office, as the marina's hard in June 1967: boats ashore on
+ * cradles, a hull under a tarpaulin, masts on trestles, a stack of dinghies, oil drums and timber; a few cars against
+ * the buildings, not in rows (src/render/layout67/carparks.ts). All of it guessed (docs/1967/moorings.md, Sandquay): a
+ * yacht marina of 1965 on a shipyard's old ground had its winter hard here or at the north end (dartmarina.com: "a
+ * hard-standing winter boat storage area" at the north end until 2003). Solid after a bake (the yard group is fixed
+ * scenery), the same on both presets; it keeps 3 m off the footway along the quay, where people walk.
+ *
+ * A frame on the apron's island between its service aisles: u metres along it (bearing 340°), v across (towards 070°).
+ */
+export const APRON = { at: [-252.5, 1013] as Pt, bearingDeg: 340 } as const;
+
+/** A point on the apron: u m along it, v across. */
+export function apron(u: number, v: number): [number, number] {
+  const a = (APRON.bearingDeg * Math.PI) / 180;
+  return [APRON.at[0] + Math.sin(a) * u + Math.cos(a) * v, APRON.at[1] + Math.cos(a) * u - Math.sin(a) * v];
+}
+
+/** Boats ashore: on a cradle (her keel on blocks, legs under her bilges), or under a tarpaulin; by the fleet's types. */
+export const APRON_BOATS: readonly { u: number; v: number; turn: number; type: string; length: number; tarp?: boolean }[] = [
+  { u: -9, v: -1.2, turn: 3, type: 'cutter-black', length: 9 },
+  { u: 1.5, v: -1.6, turn: -4, type: 'launch-green', length: 7.5 },
+  { u: 10.5, v: -0.8, turn: 2, type: 'dayboat-blue', length: 6.5, tarp: true },
+];
+/** Masts and spars on two trestles: u from, u to, v. */
+export const APRON_SPARS = { u0: -6, u1: 5, v: 3.4, count: 3 } as const;
+/** A stack of dinghies upside down on chocks (u, v, how many). */
+export const APRON_DINGHIES = { u: 18.5, v: 1.2, count: 3 } as const;
+/** Oil drums in a huddle (u, v of each). */
+export const APRON_DRUMS: readonly [number, number][] = [[7.5, 3.6], [8.2, 4.3], [8.9, 3.5], [7.7, 2.8], [-14.5, 2.4], [-13.8, 3.1]];
+/** Timber in a stack on bearers (u, v, length along u). */
+export const APRON_TIMBER = { u: -17, v: -1.4, length: 4 } as const;
