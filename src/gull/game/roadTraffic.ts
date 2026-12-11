@@ -510,7 +510,14 @@ export class RoadTraffic implements MoverDriver {
     const left = (d.dir > 0 ? seg.len - d.s : d.s) - d.halfLen;
     if (left > (d.v * d.v) / (2 * BRAKE) + CLAIM_AHEAD_M) return undefined;
     const holder = this.claims.get(node);
-    if (holder !== undefined && holder !== m.id) return { gap: left - CROSS_GAP_M - 2, by: holder };
+    if (holder !== undefined && holder !== m.id) {
+      // handoff: (garrison) Unless the one that has it has stopped for this one (it claimed it, and then this one came
+      // across its way): then this one goes, its own way being clear of it (room), or the two would wait for ever, and
+      // the tank behind them.
+      const h = this.movers.find((o) => o.id === holder);
+      const hd = h && this.d(h);
+      if (!(hd && hd.by === m.id && hd.v < 0.1)) return { gap: left - CROSS_GAP_M - 2, by: holder };
+    }
     // Held short of it by something else: no claim yet (the junction stays free for those who can use it).
     if (room < left + d.halfLen * 2) return undefined;
     this.claims.set(node, m.id);

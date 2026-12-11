@@ -12,6 +12,8 @@ import { AWAY_S, FIRST_S, HALF_WID, NOTICE_RIDE_S, TankPatrol, TURN_AT } from '.
 import { insideSolid2d, v3, type World } from '../../src/gull/game/world';
 import shapes from '../../src/gull/game/moverShapes.json';
 import { addRoadTraffic, addTankPatrol, addTownsfolk, roadPlan, street } from './moverPlans';
+import { createMission } from '../../src/gull/game/operations';
+import { missionGround } from '../../src/render/period/crowd';
 import { realTown } from './realtown';
 
 const DT = 1 / 60;
@@ -165,6 +167,41 @@ describe('the garrison’s tank', () => {
     expect(bad.cars, bad.carAt).toBe(0);
   });
 
+  it('goes out in every file: the full round where it keeps off the file’s ground, a short round where it would not', () => {
+    const t = patrol();
+    const seen = new Map<string, string>();
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+      const ground = missionGround(id, createMission(id, realTown()));
+      t.reset(ground);
+      expect(t.enabled, id).toBe(true);
+      seen.set(id, t.roundName);
+      for (const p of t.path) for (const a of ground) expect(Math.hypot(p.e - a.e, p.n - a.n), `${id} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`).toBeGreaterThan(a.r + HALF_WID + 2);
+      // Back where it began, round a junction at the turn (never back up the road it came by).
+      expect(Math.hypot(t.path[0]!.e - t.path[t.path.length - 1]!.e, t.path[0]!.n - t.path[t.path.length - 1]!.n), id).toBeLessThan(4);
+      expect(t.length, id).toBeGreaterThan(1500);
+      for (let i = 1; i < t.stops.length; i++) expect(t.stops[i]!).toBeGreaterThan(t.stops[i - 1]!);
+    }
+    // The files on the Embankments, the station and the parade have short rounds; File 1, File 4 and free flight the full one.
+    expect([seen.get('m1'), seen.get('m4'), seen.get('free')]).toEqual(['full', 'full', 'full']);
+    for (const id of ['m2', 'm3', 'm5', 'm6']) expect(seen.get(id), id).toMatch(/^short@/);
+  });
+
+  it('keeps to streets it fits on its short rounds too', () => {
+    const t = patrol();
+    const done = new Set<string>();
+    for (const id of ['m2', 'm3', 'm5', 'm6']) {
+      t.reset(missionGround(id, createMission(id, realTown())));
+      if (done.has(t.roundName)) continue;
+      done.add(t.roundName);
+      const bad = hullProblems(t, 0, t.path.length, 4);
+      expect(bad.offRoad, `${t.roundName}: ${bad.offAt}`).toBe(0);
+      expect(bad.low, `${t.roundName}: ${bad.lowAt}`).toBe(0);
+      expect(bad.posts, `${t.roundName}: ${bad.postAt}`).toBe(0);
+      expect(bad.cars, `${t.roundName}: ${bad.carAt}`).toBe(0);
+    }
+    expect(done.size).toBeGreaterThanOrEqual(1);
+  }, 240_000);
+
   it('goes its round among the traffic and the people: nobody overlaps it, nobody waits for ever, and it is back', () => {
     const { w, tank, step } = town();
     tank.setOut();
@@ -214,6 +251,41 @@ describe('the garrison’s tank', () => {
     // Away for a while, then out again.
     expect(tank.nextAt - tank.t).toBeGreaterThanOrEqual(AWAY_S[0] - 1);
   }, 240_000);
+
+  // Round "garrison", second sitting: half an hour of the town, its timetable as it runs (not set out by hand). Two of the
+  // traffic, each waiting short of a junction the other had claimed, once waited for ever, and the tank behind them.
+  for (const file of ['free', 'm3'] as const) {
+    it(`keeps its timetable for half an hour in ${file === 'free' ? 'free flight' : 'File 3 (its short round)'}: nobody, tank or traffic, waits for ever`, () => {
+      const { w, tank } = town();
+      if (file !== 'free') tank.reset(missionGround(file, createMission(file, realTown())));
+      const road = w.movers.driver('road')!;
+      const still = new Map<string, number>();
+      let carWorst = 0;
+      let carAt = '';
+      let tankWorst = 0;
+      let held = 0;
+      for (let i = 0; i < 30 * 60 * 60; i++) {
+        w.movers.step(DT, { t: 0, waterLevel: w.waterLevel, emit: () => {} });
+        held = tank.tank.active && tank.v < 0.05 && tank.held !== 'stop' ? held + DT : 0;
+        tankWorst = Math.max(tankWorst, held);
+        if (i % 60) continue;
+        for (const m of road.movers) {
+          if (!m.active) continue;
+          const d = m.data as { v: number; held?: string; by?: string };
+          const k = d.v < 0.05 && d.held === 'car' ? (still.get(m.id) ?? 0) + 1 : 0;
+          still.set(m.id, k);
+          if (k > carWorst) {
+            carWorst = k;
+            carAt = `${m.id} at (${m.pose.e.toFixed(0)}, ${m.pose.n.toFixed(0)}), waiting for ${d.by}`;
+          }
+        }
+      }
+      console.log(`${file} (${tank.roundName}): rounds ${tank.rounds}, the tank held at most ${tankWorst.toFixed(1)} s, a car at most ${carWorst} s (${carAt})`);
+      expect(tank.rounds).toBeGreaterThanOrEqual(2);
+      expect(tankWorst).toBeLessThan(30);
+      expect(carWorst, carAt).toBeLessThan(60);
+    }, 300_000);
+  }
 
   it('the traffic never drives into it, and nobody is left waiting for it for ever', () => {
     const { w, tank, step } = town();

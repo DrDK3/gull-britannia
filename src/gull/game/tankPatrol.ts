@@ -11,7 +11,9 @@
  * home up the Embankment and the main road, each divided road on its own side. Nothing narrower; nowhere near the old
  * town's lanes, the Lower Ferry's slip or Kingswear's railway. It pulls out round the bus at its stop and the coal
  * lorry in Mayor's Avenue (PULL_OUT). About 2 km, and a quarter of an hour with its stops; then away for four to seven
- * minutes.
+ * minutes. In a file whose own ground the round would cross (the parade, the station, the Embankment's files), it
+ * drives a short round instead (SHORT_TURNS: down College Way and the North Embankment, home the same way), so that it
+ * is seen in every file.
  *
  * Who gives way: the road traffic keeps out of the tank's way ahead (RoadTraffic `keepOut`), walkers wait at its edge
  * (Townsfolk `keepOut`), and the tank waits for anyone already in its way, the gull on its feet included (its
@@ -36,6 +38,20 @@ export const PULL_OUT: readonly { e: number; n: number; r: number; off: number }
   { e: -258.6, n: 530, r: 9, off: -0.9 },
   { e: -337, n: 554.5, r: 7, off: -1.4 },
 ];
+/**
+ * Where a short round may turn for home, in order (junctions of the roads it fits), in a file whose own ground the
+ * full round would cross (the parade, the station, Sandquay's yard): it does a smaller round of the upper town and the
+ * back streets instead, rather than none.
+ */
+export const SHORT_TURNS: readonly { e: number; n: number }[] = [
+  // Half way along the North Embankment, then home up the Embankment and College Way. (The back streets'
+  // junctions were tried: the way back down a back street is on the side its cars park, and the turns there put a
+  // track over the kerb.)
+  { e: -251.0, n: 627.9 },
+  { e: -261.9, n: 628.9 },
+];
+/** The shortest short round worth driving (m). */
+const SHORT_MIN_M = 1200;
 /** Over how far it eases out and back (m). */
 const PULL_EASE = 10;
 /** The roads it keeps to: their classes, and the narrowest it fits (m). */
@@ -88,6 +104,16 @@ interface Sample {
   heading: number;
   /** The most it may do here (m/s). */
   vmax: number;
+}
+
+/** A round: its path, stops, where it turns, its length, and its heights on the road (cached as they are asked for). */
+interface Round {
+  path: Sample[];
+  stops: number[];
+  turnAt: number;
+  length: number;
+  heights: Map<number, { h: number; pitch: number }>;
+  name: string;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -202,13 +228,15 @@ export class TankPatrol implements MoverDriver {
   readonly tank: Mover;
   readonly movers: Mover[];
   /** The round, sampled every STEP m: its middle's path, out, the turn, and back. */
-  readonly path: Sample[] = [];
+  path: Sample[] = [];
   /** Where it stops on the way (sample indices, in order): the junctions, and each change of direction in the turn. */
-  readonly stops: number[] = [];
+  stops: number[] = [];
   /** The sample where it turns for home (TURN_AT). */
   turnAt = 0;
   /** The length of the round (m). */
-  readonly length: number;
+  length = 0;
+  /** Which round it drives in this file: 'full' (to Duke Street's foot), or a short one (`short@e,n`, where it turns). */
+  roundName = 'full';
   /** In this file: its round is clear of the file's own ground. */
   enabled = true;
   /** Where it is along the round (m), how fast it is going (m/s), how far it has gone in all (m: the tracks' phase). */
@@ -234,7 +262,11 @@ export class TankPatrol implements MoverDriver {
   private whistles = 0;
   private rideT = 0;
   private shooed = -1;
-  private readonly heights = new Map<number, { h: number; pitch: number }>();
+  private heights = new Map<number, { h: number; pitch: number }>();
+  /** The rounds built so far, by the roads they keep off (the full round under ''). */
+  private readonly rounds_ = new Map<string, Round | null>();
+  private roads: Road[] = [];
+  private junctions = new Set<string>();
   private readonly halfLen: number;
   private readonly front: number;
   private closed: readonly { e: number; n: number; r: number }[] = [];
@@ -255,8 +287,9 @@ export class TankPatrol implements MoverDriver {
     this.tank.data = { halfLen: this.halfLen, halfWid: HALF_WID };
     this.tank.active = false;
     this.movers = [this.tank];
-    this.build();
-    this.length = (this.path.length - 1) * STEP;
+    this.prepare();
+    this.use(this.build(TURN_AT, new Set())!, 'full');
+    this.rounds_.set('', { path: this.path, stops: this.stops, turnAt: this.turnAt, length: this.length, heights: this.heights, name: 'full' });
     this.reset([]);
   }
 
@@ -267,14 +300,8 @@ export class TankPatrol implements MoverDriver {
    * and the way out, the shortest that keeps off the way back where there is another way (a divided road is driven on
    * its own side each way; Duke Street's foot is come to by the back streets and left by the Embankment).
    */
-  private route(): { legs: Leg[]; backLegs: Leg[] } {
-    const plan = this.o.plan;
-    const roads: Road[] = [];
-    for (const i of plan.drive) {
-      const sg = plan.segs[i]!;
-      if (!TANK_ROADS.has(sg.c) || (plan.widths[sg.c] ?? 0) < MIN_WIDTH) continue;
-      roads.push(roadOf(i, sg.c, sg.pts));
-    }
+  private route(turn: { e: number; n: number }, shut: ReadonlySet<number>): { legs: Leg[]; backLegs: Leg[] } {
+    const roads = this.roads.filter((r) => !shut.has(r.i));
     const byNode = new Map<string, Road[]>();
     for (const r of roads) for (const k of [r.a, r.b]) byNode.set(k, [...(byNode.get(k) ?? []), r]);
     // Where it starts: the nearest of its roads to PATROL_FROM.
@@ -287,12 +314,14 @@ export class TankPatrol implements MoverDriver {
         start = { road: r, s: q.s };
       }
     }
-    const goal = nodeKey([TURN_AT.e, TURN_AT.n]);
+    const goal = nodeKey([turn.e, turn.n]);
     const at = byNode.get(goal)?.[0];
     if (!start || !at) throw new Error('tankPatrol: no round (the street plan has no roads it fits there)');
+    // (A short round turns at a junction: come to by one road and left by another, never back up the road it came.)
     const turnPt: Pt = { road: at, s: at.a === goal ? 0 : at.len };
     const backLegs = shortest(byNode, turnPt, start, new Set());
     const legs = shortest(byNode, start, turnPt, new Set(backLegs.map((l) => l.road)));
+    if (legs[legs.length - 1]!.road === backLegs[0]!.road && shut.size) throw new Error('tankPatrol: no turn there');
     return { legs, backLegs };
   }
 
@@ -340,37 +369,89 @@ export class TankPatrol implements MoverDriver {
     return { pts: sm, stopAt };
   }
 
-  private build(): void {
+  /** The roads it fits, and the junctions (where three or more of the town's driven roads meet). */
+  private prepare(): void {
     const plan = this.o.plan;
-    // Junctions: where three or more of the town's driven roads meet.
+    for (const i of plan.drive) {
+      const sg = plan.segs[i]!;
+      if (!TANK_ROADS.has(sg.c) || (plan.widths[sg.c] ?? 0) < MIN_WIDTH) continue;
+      this.roads.push(roadOf(i, sg.c, sg.pts));
+    }
     const count = new Map<string, number>();
     for (const i of plan.drive) {
       const sg = plan.segs[i]!;
       for (const p of [sg.pts[0]!, sg.pts[sg.pts.length - 1]!]) count.set(nodeKey(p), (count.get(nodeKey(p)) ?? 0) + 1);
     }
-    const junctions = new Set([...count].filter(([, c]) => c >= 3).map(([k]) => k));
-    const { legs, backLegs } = this.route();
-    const round = this.lane([...legs, ...backLegs], junctions);
-    for (const p of round.pts) this.path.push({ e: p.e, n: p.n, heading: 0, vmax: p.vmax });
-    // Headings from the path itself.
-    for (let i = 0; i < this.path.length; i++) {
-      const a = this.path[Math.max(0, i - 4)]!;
-      const b = this.path[Math.min(this.path.length - 1, i + 4)]!;
-      this.path[i]!.heading = Math.atan2(b.e - a.e, b.n - a.n);
+    this.junctions = new Set([...count].filter(([, c]) => c >= 3).map(([k]) => k));
+  }
+
+  /** A round that turns for home at `turn`, on the roads it fits less those `shut`; undefined if there is none. */
+  private build(turn: { e: number; n: number }, shut: ReadonlySet<number>): Round | undefined {
+    let route: { legs: Leg[]; backLegs: Leg[] };
+    try {
+      route = this.route(turn, shut);
+    } catch {
+      return undefined;
     }
-    for (const i of round.stopAt) if (!this.stops.length || i > this.stops[this.stops.length - 1]!) this.stops.push(i);
+    const { legs, backLegs } = route;
+    const round = this.lane([...legs, ...backLegs], this.junctions);
+    const path: Sample[] = round.pts.map((p) => ({ e: p.e, n: p.n, heading: 0, vmax: p.vmax }));
+    // Headings from the path itself.
+    for (let i = 0; i < path.length; i++) {
+      const a = path[Math.max(0, i - 4)]!;
+      const b = path[Math.min(path.length - 1, i + 4)]!;
+      path[i]!.heading = Math.atan2(b.e - a.e, b.n - a.n);
+    }
+    const stops: number[] = [];
+    for (const i of round.stopAt) if (!stops.length || i > stops[stops.length - 1]!) stops.push(i);
     // Where it turns for home: the end of the way out.
     let k = 0;
     for (const l of legs) k += Math.round(Math.abs(l.s1 - l.s0) / STEP);
-    this.turnAt = Math.min(this.path.length - 1, k);
     // Slow round the corners: where the way turns more than 0.35 rad within 8 m.
-    for (let i = 0; i < this.path.length; i++) {
-      const p = this.path[i]!;
+    for (let i = 0; i < path.length; i++) {
+      const p = path[i]!;
       if (p.vmax <= CORNER_MPS) continue;
-      const a = this.path[Math.max(0, i - 16)]!;
-      const b = this.path[Math.min(this.path.length - 1, i + 16)]!;
+      const a = path[Math.max(0, i - 16)]!;
+      const b = path[Math.min(path.length - 1, i + 16)]!;
       if (Math.abs(wrap(b.heading - a.heading)) > 0.35) p.vmax = Math.min(p.vmax, CORNER_MPS);
     }
+    return { path, stops, turnAt: Math.min(path.length - 1, k), length: (path.length - 1) * STEP, heights: new Map(), name: '' };
+  }
+
+  private use(r: Round, name: string): void {
+    this.path = r.path;
+    this.stops = r.stops;
+    this.turnAt = r.turnAt;
+    this.length = r.length;
+    this.heights = r.heights;
+    this.roundName = name;
+  }
+
+  /** Whether a path keeps off the closed ground. */
+  private static clear(path: readonly Sample[], closed: readonly { e: number; n: number; r: number }[]): boolean {
+    return !path.some((p) => closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < (a.r + HALF_WID + 2) ** 2));
+  }
+
+  /**
+   * The round for a file: the full round if it keeps off the file's own ground; or else a short round, with the roads
+   * that cross that ground shut, turning for home at the first of SHORT_TURNS it can reach and leave by another road
+   * (at least SHORT_MIN_M long); or none.
+   */
+  private roundFor(closed: readonly { e: number; n: number; r: number }[]): { r: Round; name: string } | undefined {
+    const full = this.rounds_.get('')!;
+    if (TankPatrol.clear(full.path, closed)) return { r: full, name: 'full' };
+    const near = (r: Road) => r.pts.some(([e, n]) => closed.some((a) => (e - a.e) ** 2 + (n - a.n) ** 2 < (a.r + HALF_WID + 2 + 3) ** 2));
+    const shut = new Set(this.roads.filter(near).map((r) => r.i));
+    for (const t of SHORT_TURNS) {
+      const key = `${[...shut].sort((a, b) => a - b).join(',')}@${t.e},${t.n}`;
+      let r = this.rounds_.get(key);
+      if (r === undefined) {
+        r = this.build(t, shut) ?? null;
+        this.rounds_.set(key, r);
+      }
+      if (r && r.length >= SHORT_MIN_M && TankPatrol.clear(r.path, closed)) return { r, name: `short@${t.e},${t.n}` };
+    }
+    return undefined;
   }
 
   // ------------------------------------------------------------------ the timetable
@@ -379,7 +460,9 @@ export class TankPatrol implements MoverDriver {
   reset(closed: readonly { e: number; n: number; r: number }[]): void {
     this.rng = new Rng(this.seed);
     this.closed = closed;
-    this.enabled = !this.path.some((p) => closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < (a.r + HALF_WID + 2) ** 2));
+    const round = this.roundFor(closed);
+    this.enabled = !!round;
+    if (round) this.use(round.r, round.name);
     this.t = 0;
     this.s = 0;
     this.v = 0;
