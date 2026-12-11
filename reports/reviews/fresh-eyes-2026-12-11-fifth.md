@@ -58,7 +58,7 @@ not.
   - *the literal stranger* (`tests/gull/stranger.ts`, the fourth review's: follows the marker, holds {land} within 20 m
     of it, presses what the prompt names, nothing clever) playing **whole files** with the game's movers laid as the
     controller lays them, capped at 20 minutes of the file's clock: twenty seeds of File 1, five each of Files 2 to 5,
-    one of File 6 (the machine was shared; the rest did not fit).
+    two of File 6 (the machine was shared; the rest did not fit).
 
 ## 2. Every file from its third minute to its end sheet
 
@@ -86,7 +86,7 @@ s), and more than half of it is File 6. Files 1, 3 and 4 are each over in two to
 | 3 | 5 | 0 | Reached the Dorothy May at 11 s in all five and took the tin in four (157 to 221 s). Then it held {land} at the nest's marker and landed, each time, on another perch 2 to 8 m from the nest at about 17.7 m (the nest is at 16 m), took off, and landed there again, for 17 minutes. Two runs ended Compromised by Lockdown (the search reached the gull); three were still going at 20 minutes, because once the tin is out of the pot the file has no clock |
 | 4 | 5 | 0 | Aboard at 9 s in all five; the wheel taken in three (at 15 s); then it flew to Mrs Wimbush's marker on the hotel roof and stood 3 m off it, and never delivered; two runs were put out on the quay in a bucket at 481 s |
 | 5 | 5 | 0 | Never landed on the moving ferry with the wheel; Compromised at 267 s in all five ("The Marshal has let the skipper go regardless. He wanted his tea.") |
-| 6 | 1 | 0 | Rode the gale to 137 m over the castle; the warrant never taken; still going at 20 minutes |
+| 6 | 2 | 0 | Rode the gale to 140 to 160 m over the castle; the warrant never taken; the hand-over, key and chain marked failed at 577 to 600 s while the ending was said on the radio; still going at 20 minutes (V-4) |
 
 The stranger is dull on purpose, and a person would do better: they would see that they are 3 m from Mrs Wimbush and
 hop. But two of its failures are the game's, not the stranger's, and they are the most useful numbers in this

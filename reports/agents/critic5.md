@@ -13,7 +13,7 @@ Branch `agent/critic5` (from `lead/green3`, merged with `main` before hand-back)
     on the real baked town (File 2's pilot exists only on the stand-in town);
   - a timeline of one pilot run per file (objective changes, every line said, who stood within 40 m);
   - the literal stranger (`tests/gull/stranger.ts`) playing whole files: twenty seeds of File 1, five each of Files 2 to
-    5, one of File 6, capped at 20 minutes of the file's clock;
+    5, two of File 6, capped at 20 minutes of the file's clock;
   - pictures of each file's middle (placed for the picture; see below) and of every end sheet, each file won through the
     campaign suite's hooks and File 1 also lost.
 - **Yesterday's work retaken** under the fourth review's names (section 3), the ten ugliest and ten most modern things,
@@ -30,7 +30,7 @@ Branch `agent/critic5` (from `lead/green3`, merged with `main` before hand-back)
 | Pilots finishing | File 1: 18/20 (124–129 s); 3: 20/20 (96 s); 4: 20/20 (205–209 s); 5: 20/20 (555–557 s); 6: 15/20 (884–939 s); 2: the strike broke the parade 20/20 on the stand-in town | Scratch Vitest probe, seeds 1000 + 7919k, results in the scratch directory (`pilots.jsonl`) |
 | Campaign length, played well | about 32 minutes of flying, more than half of it File 6 | Sum of the pilots' times, File 2 estimated at 110 s |
 | Waiting in a file | File 3: 0; File 4: 52 s; File 5: about 340 s; File 6: about 300 s plus a 288 s flight home | Timeline probe, one seed per file |
-| The literal stranger | 0 finishes in 41 runs: File 1 0/20 (never took the dispatch), File 3 0/5 (landed beside the nest), File 4 0/5 (stood 3 m off Mrs Wimbush), File 5 0/5 (missed the ferry), Files 2 and 6 unfinished at 20 minutes | Scratch probe of `stranger.ts`, whole files |
+| The literal stranger | 0 finishes in 42 runs: File 1 0/20 (never took the dispatch), File 3 0/5 (landed beside the nest), File 4 0/5 (stood 3 m off Mrs Wimbush), File 5 0/5 (missed the ferry), Files 2 and 6 unfinished at 20 minutes | Scratch probe of `stranger.ts`, whole files |
 | Pictures | see the hand-back message (counted with `ls docs/screenshots/review-5 \| wc -l`) | `tools/review5/run.sh` |
 
 The scratch probes (`tests/gull/_probe*.test.ts`) were moved out of the tree before each commit and are not on the branch.
@@ -63,3 +63,6 @@ The scratch probes (`tests/gull/_probe*.test.ts`) were moved out of the tree bef
    checkpoint in Files 5 and 6, at the half.
 4. **Kingswear's next pass**: the station's roofs, dark slate and the modern slab are the loudest (K-1 to K-3).
    *Recommendation:* those three before any more detail elsewhere in Kingswear.
+5. **What happens when File 6's last ferry leaves without the warrant?** Today the file goes on, plays its ending on the
+   radio and never ends (V-4). *Recommendation:* it is lost there, with an intercepted carbon of its own, like the
+   other files.
