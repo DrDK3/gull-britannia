@@ -16,6 +16,8 @@ type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.V
 /** Smoke puffs an aircraft that met a gull leaves behind it, and how long each lasts (s). */
 const SMOKE_N = 48;
 const SMOKE_S = 2.4;
+/** A puff of smoke every this many metres of a smoking aircraft's way. */
+const SMOKE_STEP = 5;
 /** Feathers a puff throws. */
 const FEATHERS = 16;
 
@@ -36,7 +38,8 @@ export class JetsView {
   private readonly s = new THREE.Vector3();
   private readonly one = new THREE.Vector3(1, 1, 1);
   private clock = 0;
-  private smokeClock = 0;
+  /** Where each aircraft's tail was last drawn, for the smoke laid along its way. */
+  private readonly tails = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), ok: false, carry: 0 }));
 
   constructor(private readonly jets: Jets) {
     this.group.name = 'jets';
@@ -60,7 +63,7 @@ export class JetsView {
     this.lights.frustumCulled = false;
     this.lights.visible = false;
     this.group.add(this.lights);
-    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: 0x55575a, transparent: true, opacity: 0.55, depthWrite: false }), SMOKE_N);
+    this.smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0x66686c, transparent: true, opacity: 0.4, depthWrite: false }), SMOKE_N);
     this.smoke.name = 'jets';
     this.smoke.count = 0;
     this.smoke.frustumCulled = false;
@@ -97,6 +100,7 @@ export class JetsView {
       const mesh = slot.mesh;
       if (!a || a.gone || !a.mover.active) {
         mesh.visible = false;
+        this.tails[i]!.ok = false;
         return;
       }
       any = true;
@@ -115,17 +119,23 @@ export class JetsView {
         this.s.copy(p).applyMatrix4(mesh.matrix);
         lp.setXYZ(li++, this.s.x, this.s.y, this.s.z);
       }
-      // Smoke from the tail of an aircraft that met a gull, a puff every 50 ms.
-      if (a.smoking) {
-        this.smokeClock += dt;
-        while (this.smokeClock > 0.05) {
-          this.smokeClock -= 0.05;
+      // Smoke from the tail of an aircraft that met a gull: a puff every SMOKE_STEP m of its way, laid along the way it
+      // came (so a slow frame draws a trail, not a heap, and a held game lays none).
+      const tail = this.s.set(0, 0, a.type.length / 2).applyMatrix4(mesh.matrix);
+      const last = this.tails[i]!;
+      if (a.smoking && last.ok) {
+        const d = tail.distanceTo(last.p);
+        let k = 0;
+        for (let u = SMOKE_STEP - last.carry; u <= d && k < SMOKE_N; u += SMOKE_STEP, k++) {
           const sp = this.smokeAt[this.smokeNext]!;
-          sp.p.set(0, 0, a.type.length / 2).applyMatrix4(mesh.matrix);
-          sp.t = this.clock;
+          sp.p.copy(last.p).lerp(tail, d > 0 ? u / d : 1);
+          sp.t = this.clock - dt * (1 - (d > 0 ? u / d : 1));
           this.smokeNext = (this.smokeNext + 1) % SMOKE_N;
         }
+        last.carry = (last.carry + d) % SMOKE_STEP;
       }
+      last.p.copy(tail);
+      last.ok = a.smoking;
     });
     lp.needsUpdate = true;
     this.lights.geometry.setDrawRange(0, li);

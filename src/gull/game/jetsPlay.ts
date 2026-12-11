@@ -89,6 +89,24 @@ export class JetsPlay {
     return m.running && !m.completed && !m.finished && !m.inLessons() && !!JET_POLICY[m.id];
   }
 
+  /** Three gulls wheeling over the water near Scrumpy, unless three are already about within 250 m. */
+  private harbourGulls(): void {
+    const m = this.m;
+    const g = m.gull.pos;
+    const near = m.flock.circling().filter((b) => Math.hypot(b.pos.e - g.e, b.pos.n - g.n) < 250).length;
+    if (near >= 3) return;
+    const wl = m.world.waterLevel;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + m.gull.yaw;
+      const e = g.e + Math.sin(a) * 35;
+      const n = g.n + Math.cos(a) * 35;
+      if (!m.world.surfaceAt(e, n).water) continue;
+      const h = Math.min(Math.max(g.h, wl + 18), wl + 36);
+      for (let i = 0; i < 3 - near; i++) m.flock.addCircler(v3(e, n, h + i * 4), 10 + i * 4, i % 2 === 0);
+      return;
+    }
+  }
+
   onEvent(ev: JetEvent): void {
     const m = this.m;
     const g = m.gull;
@@ -105,7 +123,9 @@ export class JetsPlay {
         this.passEnd = Infinity;
         // The roar from up-river, heard wherever the gull is (it fills the valley), growing (step: APPROACH).
         this.approach = 0;
-        // The flock goes low; now and then one of them has not noticed.
+        // The flock goes low; now and then one of them has not noticed. Where none is wheeling near (free flight has no
+        // flock of its own), a few of the harbour's gulls are about over the water near Scrumpy, so the lesson is seen.
+        this.harbourGulls();
         const circling = m.flock.circling();
         this.straggler = circling.length && this.rng.next() < 0.5 ? circling[Math.floor(this.rng.next() * circling.length)] : undefined;
         m.flock.goLow(LOW_S, m.world.waterLevel + 4, this.straggler);

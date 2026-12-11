@@ -422,6 +422,9 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
       const x = play(seed);
       const wl = x.m.world.waterLevel;
       const birds = [0, 1, 2].map((i) => x.m.flock.addCircler(v3(-10 + i * 5, 760 - i * 40, wl + 34), 14, true));
+      // Scrumpy afloat among them (so these are the flock near her, and no harbour gulls join).
+      x.m.gull.spawn(v3(-5, 720, wl), 0, 0);
+      x.m.gull.setMode(Mode.Water);
       passNow(x);
       for (let i = 0; i < 40 * 60 && x.jets.flight; i++) x.p.step();
       caught += x.m.jets.stats.stragglers;
@@ -432,6 +435,20 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
     }
     expect(caught).toBeGreaterThan(1);
     expect(caught).toBeLessThan(10);
+  });
+
+  it('where no flock is about (free flight has none of its own), three of the harbour’s gulls are wheeling near Scrumpy over the water, and go low', () => {
+    const x = play(5);
+    const wl = x.m.world.waterLevel;
+    flying(x, v3(-60, 400, wl + 25), Math.PI);
+    const before = x.m.flock.circling().length;
+    passNow(x);
+    const g = x.m.gull.pos;
+    const near = x.m.flock.circling().filter((b) => Math.hypot(b.pos.e - g.e, b.pos.n - g.n) < 250);
+    expect(near.length).toBeGreaterThanOrEqual(3);
+    expect(x.m.flock.circling().length - before).toBe(3 - before);
+    x.p.hold(8);
+    for (const b of x.m.flock.circling()) expect(b.pos.h).toBeLessThan(wl + 12);
   });
 });
 
