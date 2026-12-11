@@ -132,6 +132,10 @@ pieces.j = [
 // f, hf. The people's feet against what is drawn under them, at four moments a minute apart, both presets.
 pieces.f = [{ eval: helper }, { eval: "S.open('free', 'breeze'); S.feet2()" }, { eval: 'S.run(3600); S.feet2()' }, { eval: 'S.run(3600); S.feet2()' }, { eval: 'S.run(3600); S.feet2()' }];
 pieces.hf = pieces.f;
+// f2. Who is off, and where (compact enough for the log): above by more than 0.15 m, and below by more than 0.5 m, at
+// four moments a minute apart; a picture of the worst place for each.
+pieces.f2 = [{ eval: helper }, { eval: "S.open('free', 'breeze'); 1" }];
+for (let k = 0; k < 4; k++) pieces.f2.push({ eval: `S.run(${k ? 3600 : 0}); [S.g.mission.elapsed.toFixed(0), S.feet3(1, 0.15)]` }, { eval: 'S.feet3(-1, 0.5)' });
 
 // t. The third review's views retaken under their own names, with its own helper and steps (tools/review3/*.json).
 const r3 = (p) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'review3', `${p}.json`), 'utf8'));

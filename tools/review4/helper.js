@@ -279,6 +279,32 @@
       out.worst = out.worst.slice(0, 40);
       return out;
     },
+    // Compact: the people more than `lim` m above (sign 1) or below (sign -1) what is drawn under their feet, by the
+    // grid's cell there (0.5 m fine, 2 m coarse), with the worst 18 as [e, n, off, cell, walker?].
+    feet3(sign, lim) {
+      const m = g.mission;
+      const w = m.world;
+      const folk = w.movers.driver('people')?.folk || [];
+      const byId = new Map(folk.map((f) => [f.mover, f]));
+      const out = { sign, lim, count: 0, fine: 0, coarse: 0, walkers: 0, list: [] };
+      for (const mv of w.movers.all) {
+        if (mv.kind !== 'person' || !mv.active) continue;
+        const f = byId.get(mv);
+        if (f?.away || f?.home?.floating) continue;
+        const p = mv.pose;
+        const d = (p.h - w.footAt(p.e, p.n)) * sign;
+        if (d <= lim) continue;
+        out.count++;
+        const cell = w.cellSizeAt(p.e, p.n);
+        if (cell <= 0.5) out.fine++;
+        else out.coarse++;
+        if (f?.walk) out.walkers++;
+        out.list.push([Math.round(p.e), Math.round(p.n), +(d * sign).toFixed(2), cell, f?.walk ? 'w' : 's']);
+      }
+      out.list.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]));
+      out.list = out.list.slice(0, 18);
+      return out;
+    },
     // The same, sorted out: who floats on purpose (a pontoon's people), walkers and standers, how far off, and where
     // (20 m squares). The reference is footAt (what is drawn under the feet); groundAt is given beside it.
     feet2() {

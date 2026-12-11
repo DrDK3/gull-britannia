@@ -80,3 +80,81 @@ Numbers for File 1's first three minutes (this run, read from the game): radio l
 toasts 51, of which 42 were the perch hops; photographs pinned 3; people: fed 1, pelted 1, shooed 0, swatted 0, gull's
 food stolen 1, 18 voices; one jet pass (warning at 140.5 s, no strike, no wash); the tank not seen; one train's brakes
 heard (137 s). Alert: calm throughout.
+
+## 2. Each file's first three minutes, as a stranger, with the new life in it
+
+Pictures: `b_<file>_000s`, `_060s`, `_120s`, `_180s` for Files 2 to 6 and free flight (`b_free_…`, breeze), and
+File 1's from section 1. Each file was begun from its Ready gate with the keyboard and played by the stranger described
+at the head for 180 s of the game; what was on screen was read every 5 s and everything the file said or played was
+logged with its time (`tools/review4/summarise.py` turns a run's log into the tables below). Counts are from the game's
+own queues, so they are exact for this one run of each file; they are not averages.
+
+### What interrupted the stranger, file by file (one run each, 180 s of the game)
+
+| File | Radio lines (most in any 10 s) | Alert banners | Toasts (+ pick-up and perch toasts) | Photographs | People | Jets | Tank | Trains heard | Alert at 180 s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 22 (5) | 0 | 8 (+43) | 3 | fed 1, pelted 1, food stolen 1; 18 voices, 15 shoo sounds | 1 warning, 1 pass | not met | 1 | calm |
+| 2 | 19 (9) | 11 | 10 (+16) | 2 | swatted 10, shooed 1; 14 voices, **12 heard by soldiers** | none (by design) | not met | 1 | searching (alarmed from 60 to 155 s) |
+| 3 | 11 (6) | 6 | 2 (+28) | 1 | none | 1 warning | not met | 1 | alarmed |
+| 4 | 7 (3) | 8 | 2 (+1) | 1 | none | 1 warning, 1 pass | not met | 1 (a horn) | searching (spotted at 13 s) |
+| 5 | 10 (6) | 0 | 2 (+76) | 2 | none | none (by design) | not met | 0 | calm |
+| 6 | 6 (3) | 0 | 1 | 0 | none | none (by design) | not met | 1 (a horn) | searching (from the first second) |
+| Free | 5 (2) | 0 | 0 | 0 | none | 1 warning, 1 pass | not met | 1 | calm |
+
+The "pick-up and perch" toasts are mostly the stranger's own doing: a literal player who lands by the marker over and
+over, or presses {interact} whenever a prompt names it, picks up and sets down the same thing (File 5: the cipher wheel
+38 times) and is told "Perched: …" on each landing. They are not a fault of the game as such, but they show that the
+same perch toast repeats on every landing on the same perch, every 2.5 to 5 s, for as long as a confused player hops.
+
+What the table says:
+
+- **Too much radio at the openings of Files 1 and 2.** File 2 queues nine lines inside ten seconds at its start: two
+  from Mother at 1.0 s, then Gristle, Mrs Wimbush, Old Nelson and the Padre all at 16.0 s, then three more from Mother
+  at 20.4 s. At about 15 characters a second that is a minute of reading queued in twenty seconds, while the gull is
+  being taught to signal and strike. File 1 has the same shape at a smaller size: two lines at 21.9 s the moment the
+  lesson ends, two at 43.5 s, four in eight seconds at the cove (63 to 70 s). Each line is good; their arrival is not.
+- **The people are where the new noise comes from, and it is only in the busy places.** In File 1 the clerk's bench
+  for lunch sits in the South Embankment's crowd: every stranger meets the people there. In File 2 the stranger who
+  goes down near the stand lands on heads (the landing assist takes a head for a perch: "That was a head, Scrumpy. Not
+  a perch.") and is swatted ten times; each swat's cry is heard by a soldier, so the people alone gave twelve incidents
+  on the alert ladder in about a minute, and File 2 went to ALARMED at about 60 s (read from the game's counters:
+  `people.stats.heard` is raised exactly where an incident is). Files 3 to 6 and free flight had no answer from the
+  people at all in three minutes.
+- **The jets are well judged.** One warning in Files 1, 3 and 4 and free flight, each after the file's opening (127 to
+  141 s), with Mother's line, a plate under the clock ("Jets up-river: go low · 2 s", `a06_m1_150s`), and nothing
+  struck. None in Files 2, 5 and 6, as the policy says. In twenty seeded starts of File 1 (below) every one had exactly
+  one pass in its first three minutes and none struck or washed the gull.
+- **The tank was never met.** In seven files' first three minutes and in twenty seeded starts of File 1 the tank's
+  "seen" flag never rose and it never whistled. It goes out 40 to 90 s after the start from the top of the main road
+  among the trees (`c01_tank_behind_low`: the chase camera behind it sees only trees). Mother's line about it ("Tank,
+  medium, one, with L-plates. The garrison is learning to drive. Ride it if you like. Mind the commander.") is one of
+  the best in the game and most strangers will not hear it.
+- **The trains are heard, not seen**, from every file but File 5: a horn or brakes across the river once in three
+  minutes. Right.
+- **The first beat of each file still comes first.** Nothing new arrived on top of a lesson: the jets never in
+  lessons, the people not near any file's nest. The one collision is File 2 above (the people's fuss at the parade).
+
+### File 1 in twenty seeded starts (measured in a test)
+
+A scratch Vitest on the real town (`realTown()`) with the game's road traffic, people, tank and jets laid as the game
+lays them for File 1 (`missionGround('m1', m)`), flown by `tests/gull/pilot.ts` with the player's inputs only: take off,
+land on the station roof (the lesson), scout three seconds, then straight at the HUD's marker and down by it with
+{land}, and on to the next, for 180 s. The pilot does not snatch, so after the lesson it hangs about the clerk's bench
+for two and a half minutes: the worst case for the people.
+
+| Of 20 starts | Count |
+| --- | --- |
+| On the station roof (the lesson) | 20, every one at 15 s |
+| Struck by a jet / washed | 0 / 0 (one pass in every start) |
+| Kicked | 0 |
+| Shooed | 26 (in 14 starts; most 5) |
+| Swatted (on a head) | 39 (in 18 starts) |
+| Pelted (hit by a thrown thing) | 74 (in every start; 1 to 8) |
+| Fed a crust or chip | 135 (in every start; 3 to 12) |
+| Food stolen by another gull | 78 |
+| Tank seen / whistled | 0 / 0 (it waited for traffic up to 11 s) |
+| Radio lines, toasts and banners | 330 (14 to 19 a start) |
+
+So a stranger who hangs about the bench is hit by something three or four times in two and a half minutes and fed
+seven times, and never held up in a way that stops the file. Nothing new makes File 1's first objective harder to
+find; the bench makes lunch busier than it needs to be for the first thing a stranger does after the lesson.
