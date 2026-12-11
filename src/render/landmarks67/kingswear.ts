@@ -6,7 +6,9 @@ import { Railway, pathPoint, type RailPath, type RailwayFeatures } from '../../s
 import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
-import { ALOFT, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
+import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
+import type { Pt } from '../layout67/plan';
+import { ALOFT, LAMP_GLASS, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
  * Kingswear station as a working British Railways terminus in June 1967 (docs/1967/landmarks.md §9).
@@ -166,6 +168,7 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
 /** The platform's boards, the signal box and the unit at the platform. */
 export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean): KingswearOut {
   POSTS.length = 0;
+  LAMP_GLASS.length = 0;
   ALOFT.length = 0;
   const r = new Railway(features);
   const main = r.main;
@@ -224,6 +227,31 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     POSTS.push({ what: 'bus stop', e, n, ground: +y.toFixed(2), height: 2.9, radius: 0.05 });
   }
 
+  // Gull Britannia (kingswear3): the retaining wall under Fore Street behind platform 2's road, now that the road lies
+  // on its formation (src/render/layout67/kingswearFormation.ts): coursed rubble of the local grey stone with a dressed
+  // coping (E: the form of the station's other walls; no photograph of this one). Solid.
+  for (const [i, w] of retainingWall(features.lines, ground).entries()) {
+    const shade = [0x6f6862, 0x7a736a, 0x69625b, 0x746d65][(i * 7) % 4]!;
+    const band = (d0: number, d1: number, y0: number, y1: number, hex: number) => {
+      const [p0, p1] = w.at(d0);
+      const [q0, q1] = w.at(d1);
+      kit.add(prismOf([p0, p1, q1, q0], y0, y1), new THREE.Matrix4(), hex);
+    };
+    band(WALL.face, WALL.face + WALL.back, FORMATION_ODN - 0.5, w.top - 0.12, shade);
+    // A footing course, proud of the face, and the coping.
+    band(WALL.face - 0.35, WALL.face + 0.1, FORMATION_ODN - 0.5, FORMATION_ODN + 1.1, 0x5f5953);
+    band(WALL.face - 0.12, WALL.face + 0.45, w.top - 0.14, w.top + 0.06, 0x9a958b);
+    // A parapet along the street's edge, 1 m high, coped.
+    band(WALL.face + 0.02, WALL.face + 0.38, w.top, w.top + 0.95, shade);
+    band(WALL.face - 0.04, WALL.face + 0.44, w.top + 0.95, w.top + 1.07, 0x9a958b);
+    // A pier every 8 m, proud of the face.
+    if (Math.round(w.s) % 8 === 0 && w.top - FORMATION_ODN > 2.5) {
+      const [p0, p1] = w.at(WALL.face - 0.45);
+      const [q0, q1] = w.at(WALL.face + 0.1);
+      const mid = (u: Pt, v: Pt, t: number): Pt => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t];
+      kit.add(prismOf([mid(p0, p1, 0.2), mid(p0, p1, 0.8), mid(q0, q1, 0.8), mid(q0, q1, 0.2)], FORMATION_ODN - 0.5, w.top - 0.2), new THREE.Matrix4(), 0x655e57);
+    }
+  }
   // Gull Britannia (kingswear): the signal box where the 25-inch sheet puts it, the footbridge, the signals, the
   // platform's furniture (./kingswearYard.ts).
   buildSignalBox(kit, ground, signs);

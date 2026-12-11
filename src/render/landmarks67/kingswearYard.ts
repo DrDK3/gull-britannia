@@ -56,6 +56,12 @@ export interface Post {
 export const POSTS: Post[] = [];
 
 /**
+ * Gull Britannia (kingswear3): the platform lamps' lanterns (their glass's foot, in the scene's height), filled as they
+ * are drawn and lit at night by ./index.ts `stationLights`.
+ */
+export const LAMP_GLASS: { e: number; n: number; y: number; ground: number }[] = [];
+
+/**
  * Gull Britannia: (the lead) uprights that start above the ground: a bracket signal's dolls, standing on its bracket.
  * For the collision's plan of posts only (src/gull/view/heightCapture.ts gatherPosts); `ground` is the doll's foot.
  */
@@ -275,6 +281,7 @@ export function platformLamp(kit: Kit, e: number, n: number, y: number): void {
   const k = kit.thin;
   k.box(e, y, n, 0.12, 3.2, 0.12, 0, C.lamp);
   k.box(e, y + 3.2, n, 0.34, 0.5, 0.34, 45, C.glass);
+  LAMP_GLASS.push({ e, n, y: y + 3.2, ground: y }); // Gull Britannia (kingswear3): lit at night (./index.ts)
   k.add(new THREE.ConeGeometry(0.3, 0.3, 4), new THREE.Matrix4().makeRotationY(Math.PI / 4).setPosition(e, y + 3.85, -n), C.lamp);
   POSTS.push({ what: 'platform lamp', e: +e.toFixed(2), n: +n.toFixed(2), ground: +y.toFixed(2), height: 4.0, radius: 0.1 });
 }

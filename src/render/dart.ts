@@ -53,6 +53,7 @@ import { MOORED_SHIPS, layEmbankmentAprons } from './period/street'; // Gull Bri
 import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
+import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull Britannia (kingswear3)
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
@@ -261,6 +262,8 @@ export class DartScene {
   private club?: RdycClub;
   /** The Royal Dart and its north wing (src/render/royalDart.ts). */
   private royalDart?: RoyalDart;
+  /** Gull Britannia (kingswear3): lights Kingswear's platform lamps (0 by day … 1 at night). */
+  private stationLights?: (x: number) => void;
 
   private readonly input: DartSceneInput;
   /** The roads (src/render/roads.ts): their surfaces, and the town ground cut and filled to them. */
@@ -277,6 +280,13 @@ export class DartScene {
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
       if (t) input = { ...base, town: { ...t, values: this.roadNet.carve(t.values) } };
+    }
+    // Gull Britannia (kingswear3): Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
+    // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
+    if (input.town && input.features?.railway) {
+      const values = Float32Array.from(input.town.values);
+      layKingswearFormation({ ...input.town.spec, values }, input.features.railway.lines);
+      input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
@@ -1259,8 +1269,8 @@ export class DartScene {
     }
     // handoff: (landmarks) Gull Britannia: the 1967 landmarks as themselves, with the unit at Kingswear's platform.
     if (this.input.era === '1967') {
-      this.fixed.add(
-        buildLandmarks67({
+      // Gull Britannia (kingswear3): Kingswear's platform lamps light at dusk (setDaylight).
+      const landmarks67 = buildLandmarks67({
           buildings: f.buildings,
           railway: f.railway,
           ferries: f.ferries,
@@ -1269,8 +1279,9 @@ export class DartScene {
           // Gull Britannia: (trains) the unit no longer stands at the platform for ever: the game's trains come and go
           // (src/gull/game/trains.ts, drawn by src/gull/view/trainsView.ts).
           train: false,
-        }).group,
-      );
+        });
+      this.fixed.add(landmarks67.group);
+      this.stationLights = landmarks67.setNight;
       // handoff: (layout) what stood in 1967 where today's map has something else (src/render/layout67/).
       this.fixed.add(
         buildLayout67({
@@ -1366,6 +1377,7 @@ export class DartScene {
     this.roofscape?.setNight(x * x * (3 - 2 * x));
     this.club?.setNight(x * x * (3 - 2 * x));
     this.royalDart?.setNight(x * x * (3 - 2 * x));
+    this.stationLights?.(x * x * (3 - 2 * x)); // Gull Britannia (kingswear3)
   }
 
   // ------------------------------------------------------------- piers etc.
