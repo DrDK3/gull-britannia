@@ -18,16 +18,16 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 | U-6 | Tank 217 is never met in the first three minutes of any file (0 in seven files and twenty starts of File 1); it sets out among the trees at (−494, 731) (`c01`) | S–M | Open |
 | U-7 | Lunch at the clerk's bench is a brawl: in 20 starts pelted 74, fed 135, food stolen 78, shooed 26 (`a06_m1_030s`) | S | Open |
 | U-8 | File 2's "Beak full" prompt invites the player to set down the inspection order for a bun | S | Open |
-| U-9 | The boom off S-197 and the posts' watchtowers are striped red and white like a modern barrier (`c05`, `c07`, `h_c07`) | S | Open |
-| U-10 | The jets' exhaust is drawn as hard grey rods; the aircraft are small and pale until overhead (`j03`, `j04`) | S | Open |
-| U-11 | File 6 opens SEARCHING and its sky does not change from 22.15 to 22.44 (T-14 unchanged; `b_m6_000s`, `o01`, `o02`) | S | Open |
+| U-9 | The boom off S-197 and the posts' watchtowers are striped red and white like a modern barrier (`c05`, `c07`, `h_c07`) | S | **Closed, 11 December (look3):** the boom is tar-black drums, timber baulks, a net's head rope and dan buoys (same solid shape, no bake); the towers timber and garrison green; stripes only on poles (the sentry boxes still striped: owner) |
+| U-10 | The jets' exhaust is drawn as hard grey rods; the aircraft are small and pale until overhead (`j03`, `j04`) | S | **Closed, 11 December (look3):** the exhaust is thin smoke in its own shader (soft edges, thinning, patchy, drifting downwind, gone in 3.2 s; one draw); the aircraft a tone darker |
+| U-11 | File 6 opens SEARCHING and its sky does not change from 22.15 to 22.44 (T-14 unchanged; `b_m6_000s`, `o01`, `o02`) | S | **Sky half closed, 11 December (look3):** the sky was moving in play (the review's frozen script never pushed it); File 6's sun now runs into deep dusk, six degrees under at the last train (`M6_SUN_RATE`); guard sight untouched. The alert half is firstminutes' |
 | U-12 | Named landmarks away from the water are still boxes: the castle, the Guildhall, the Pannier Market, the College's banner (T-6; `m02`, `m03`, `m07`, `k11`) | L | Open |
 | U-13 | Hills and woods low-poly; the umbrella pines above Kingswear (T-5; `k06`, `t40`, `t41`, `c26`) | M–L | Open |
-| U-14 | Walkers beyond the grids up to 1.4 m in the air (205, −817), (−1784, 3921); in town two to seven at a time up to 0.7 m | S | Open |
+| U-14 | Walkers beyond the grids up to 1.4 m in the air (205, −817), (−1784, 3921); in town two to seven at a time up to 0.7 m | S | **Mostly closed, 11 December (look3):** far walkers read their feet every 12 cm and climb as fast as they drop; beyond the fine grids the drawn ground and drawn roads; nobody left in the ground. In the browser 10–13 still read above by ray (most are the ray's, a few on country footpaths); see reports/agents/look3.md |
 | U-15 | The perch toast repeats on every landing on the same perch | S | Open |
-| U-16 | File 3's Ready view is a field of roofs; nothing says low tide (`t21`) | S | Open |
+| U-16 | File 3's Ready view is a field of roofs; nothing says low tide (`t21`) | S | **Closed in part, 11 December (look3):** the gate camera now shows the Boat Float's mud and boats through the gap in the roofs; moving the nest is for the owner |
 | U-17 | The title gives a hook only to File 1; the briefing's orders are cut off at the fourth line (`a02_title`, `a03_briefing_m1`) | S | Open |
-| U-18 | The Custom House front at the gull's eye is flat, where File 1's tag and theft happen (`a06_m1_090s`) | M | Open |
+| U-18 | The Custom House front at the gull's eye is flat, where File 1's tag and theft happen (`a06_m1_090s`) | M | **Closed, 11 December (look3):** both Custom Houses' fronts in geometry after their list entries (sashes with bars, reveals, sills, flat and segmental arches, bands, plinth, the bay); drawing only, no bake |
 | U-19 | T-8 unchanged and perhaps meant: the steady flight holds its height hands off; the owner to decide and close it | S | **Closed, 11 December: the owner says it is meant** (D25) |
 
 **The lead's plan for these rows (11 December).** No more than two agents at once.

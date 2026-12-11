@@ -1317,20 +1317,20 @@ export class StreetLife {
     if (under === undefined || this.onDeck(e, n)) return y;
     const to = y - under > FEET_UP_M / 2 && y - under < 3 ? under : y;
     // (look3) and never in the ground as drawn (where the bake reads a little under it, too).
-    return to + this.sunk(e, n, to);
+    return to + this.sunk(e, n, to, under);
   }
 
   /**
    * Gull Britannia: (look3, review 4 U-14) how far feet at height y at (e, n) are into the ground as drawn (m), when that
    * is more than FEET_DOWN_M and less than SUNK_MAX_M; else 0. Once the town's collision is loaded (as `walkerFeet`).
    */
-  private sunk(e: number, n: number, y: number): number {
+  private sunk(e: number, n: number, y: number, drawn?: number): number {
     if (!this.drawnFoot) return 0;
     const g = this.o.feetAt?.(e, n);
     const d = g === undefined ? 0 : g - y;
     // A kerb's height or so below what is drawn under them (a pavement's top where they stand on the road's edge
     // below it): up onto it. More than that may be a roof or a table over them, which the ground's own height is not.
-    const under = this.drawnFoot(e, n);
+    const under = drawn ?? this.drawnFoot(e, n);
     const k = under === undefined ? 0 : under - y;
     const up = Math.max(d > FEET_DOWN_M && d < SUNK_MAX_M ? d : 0, k > FEET_DOWN_M && k < KERB_UP_M ? k : 0);
     return up;
