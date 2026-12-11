@@ -40,7 +40,7 @@ const V = {
   a1: shot('arrive1_dartmouth', DMU_IN(420), DARTSIDE),
   a2: shot('arrive2_dartmouth', DMU_IN(150), DARTSIDE),
   a3: shot('arrive3_platform', DMU_IN(150), 'S.plat(110, 3.3, 60)'),
-  a4: shot('arrive4_platform', DMU_STAND, 'S.plat(95, 3.3, -60)'),
+  a4: shot('arrive4_platform', DMU_STAND, 'S.plat(108, 3.3, -60)'),
   // Each stock close to.
   dmu: shot('stock_dmu', DMU_STAND, 'S.side(50, -6, 3.2, -14)'),
   coaches: shot('stock_coaches', THROUGH_STAND, 'S.side(175, 9, 4, -18)'),
@@ -49,7 +49,7 @@ const V = {
   // The gull riding a coach's roof.
   roof: shot('gull_on_coach_roof', THROUGH_STAND, 'S.roof(4)'),
   // The garrison's timetable board by the booking office.
-  board: [...shot('timetable_board_a', 'S.look(19, 53, 2.2, 25, 61)'), ...shot('timetable_board_b', 'S.look(31, 68, 2.2, 25, 61)')],
+  board: [...shot('timetable_board_a', 'S.foot(19, 54, 25, 61)'), ...shot('timetable_board_b', 'S.foot(31, 67, 25, 61)')],
   // The crossing closed to the road.
   cross: shot('crossing_closed', CROSSING, '(() => { const c = S.tr().crossingAt; return S.look(c.e - 26, c.n - 22, 9, c.e, c.n); })()'),
 };
@@ -57,7 +57,7 @@ const dusk = [
   { eval: "(() => { const g = S.g; g.frozen = false; g.startOperation('m6'); g.begin('keys'); g.frozen = true; if (g.mission.skipTutorial) g.mission.skipTutorial(); S.run(30); return g.mission.darkness(); })()", wait: 3000 },
   { eval: 'S.hide()' },
   ...shot('dusk_lit_windows', THROUGH_STAND, 'S.side(175, 12, 6, -25)'),
-  ...shot('dusk_unit', DMU_STAND, 'S.plat(95, 3.3, -60)'),
+  ...shot('dusk_unit', DMU_STAND, 'S.plat(108, 3.3, -60)'),
 ];
 
 const all = Object.entries(V).filter(([k]) => k !== 'board').map(([, v]) => v).flat();
@@ -65,6 +65,7 @@ const files = {
   day: [...prefix, helpers, ...all, ...dusk],
   iter: [...prefix, helpers, ...V.a1, ...V.a2, ...V.coaches, ...V.dmu],
   platform: [...prefix, helpers, ...V.board, ...V.a3, ...V.a4, ...dusk],
+  again: [...prefix, helpers, ...V.board, ...V.a4, dusk[0], dusk[1], ...dusk.slice(-2)],
 };
 for (const [k, steps] of Object.entries(files)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(files).join(' '));

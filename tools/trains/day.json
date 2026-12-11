@@ -136,7 +136,7 @@
   "eval": "S.pose(1, \"t.leg === 'stand' && !t.through && t.legT > 20\", 1800)"
  },
  {
-  "eval": "S.plat(95, 3.3, -60)",
+  "eval": "S.plat(108, 3.3, -60)",
   "wait": 6000,
   "shot": "arrive4_platform"
  },
@@ -207,7 +207,7 @@
   "eval": "S.pose(1, \"t.leg === 'stand' && !t.through && t.legT > 20\", 1800)"
  },
  {
-  "eval": "S.plat(95, 3.3, -60)",
+  "eval": "S.plat(108, 3.3, -60)",
   "wait": 6000,
   "shot": "dusk_unit"
  }
