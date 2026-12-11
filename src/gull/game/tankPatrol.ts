@@ -26,8 +26,12 @@ import { Rng } from './rng';
 import { shapeFromData, type Shape, type ShapeData } from './scenery';
 import type { V3 } from './world';
 
-/** Where the round begins and ends (on the main road coming down from Townstal), and where it turns (Duke Street's foot). */
-export const PATROL_FROM = { e: -600, n: 706 };
+/**
+ * Where the round begins and ends (on the main road coming down from Townstal: the game's street has no road it fits
+ * further up, so it begins here in the game whatever is asked; the tests' street has, so this is where both begin),
+ * and where it turns (Duke Street's foot).
+ */
+export const PATROL_FROM = { e: -494, n: 731 };
 export const TURN_AT = { e: -284.4, n: 359.5 };
 /**
  * Where it pulls out across the crown of the road, round something standing at its kerb (e, n; r, m: how far either
@@ -698,15 +702,16 @@ export class TankPatrol implements MoverDriver {
     const g = ctx.gull;
     const p = this.tank.pose;
     const on = !!g && g.onFoot && g.pos.h > p.h + 0.8 && this.tank.topAt(g.pos.e, g.pos.n) > -Infinity && g.pos.h < this.tank.topAt(g.pos.e, g.pos.n) + 0.6;
+    // The report follows the shoo, whether the gull went or came straight back aboard.
+    if (this.shooed >= 0) {
+      this.shooed += dt;
+      if (this.shooed >= REPORT_AFTER_S) {
+        this.shooed = -1;
+        this.emit(ctx, 'report');
+      }
+    }
     if (!on) {
       this.rideT = 0;
-      if (this.shooed >= 0) {
-        this.shooed += dt;
-        if (this.shooed >= REPORT_AFTER_S) {
-          this.shooed = -1;
-          this.emit(ctx, 'report');
-        }
-      }
       return;
     }
     this.rideT += dt;

@@ -276,6 +276,9 @@ export interface Folk {
   splatted?: boolean;
 }
 
+/** handoff: (garrison) A walker caught between the tank and the end of their path squeezes by after this (s). */
+const PINNED_S = 4;
+
 export class Townsfolk implements MoverDriver {
   readonly name = 'people';
   readonly movers: Mover[] = [];
@@ -441,6 +444,8 @@ export class Townsfolk implements MoverDriver {
     }
     // handoff: (garrison) The garrison's tank coming: wait at the edge of its way (one already in it walks on, out of it).
     let still = false;
+    let squeeze = false;
+    let pinned = false;
     if (this.keepOut) {
       const p = f.mover.pose;
       const here = this.keepOut(p.e, p.n, 0.3);
@@ -477,10 +482,18 @@ export class Townsfolk implements MoverDriver {
             const across = (p.e - a.e) * -sn + (p.n - a.n) * se;
             const there2 = this.keepOut(p.e + sn * 2 * across, p.n - se * 2 * across, 0.3);
             if (there2 < here) w.side = Math.abs(w.side) * (across > 0 ? -1 : 1) * w.dir;
-            v = 0;
+            // (garrison, second sitting) Caught there a while (a corner, the tank waiting for them): they squeeze by
+            // along its side, as people do, and it waits until they have.
+            const ww2 = w as Walk & { pinned?: number };
+            ww2.pinned = (ww2.pinned ?? 0) + dt;
+            pinned = true;
+            if (ww2.pinned < PINNED_S) v = 0;
+            else squeeze = true;
           }
         } else if (there === 2 && here === 0) v = 0;
       }
+      if (!pinned) (w as Walk & { pinned?: number }).pinned = 0;
+      if (squeeze) still = false;
     }
     if (v > 0) {
       // Not onto a file's own ground: turn back short of it (one already on it walks on, out of sight).

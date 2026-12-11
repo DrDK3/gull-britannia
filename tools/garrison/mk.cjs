@@ -27,14 +27,14 @@ const shot = (name, ...src) => src.map((s, i) => (i === src.length - 1 ? { eval:
 // The three places: Dartmouth station's post (North Embankment), the road into Sandquay's yard and S-197's berth,
 // Kingswear station's forecourt.
 const PLACES = {
-  station_air: 'S.at(-222, 452, 34, -276, 398)',
-  station_eye: 'S.look(-258, 430, 2.2, -276, 404)',
-  sandquay_air: 'S.at(-290, 1245, 42, -275, 1172)',
-  sandquay_eye: 'S.look(-326, 1198, 2.2, -340, 1178)',
-  sandquay_water: 'S.at(-150, 1200, 22, -222, 1170)',
-  kingswear_air: 'S.at(95, 15, 30, 35, 58)',
-  kingswear_eye: 'S.look(58, 38, 2.2, 40, 55)',
-};
+  station_air: 'S.at(-228, 462, 26, -276, 414)',
+  station_eye: 'S.look(-262, 446, 2.2, -280, 414)',
+  sandquay_air: 'S.at(-150, 1238, 34, -212, 1176)',
+  sandquay_yard: 'S.at(-300, 1222, 26, -350, 1182)',
+  sandquay_eye: 'S.look(-333, 1202, 2.2, -350, 1181)',
+  kingswear_air: 'S.at(-30, 20, 30, 48, 50)',
+  kingswear_eye: 'S.look(36, 30, 2.2, 57, 44)',
+}
 const places = Object.entries(PLACES).flatMap(([k, v]) => shot(k, v));
 const TANK = [
   ...shot('tank_close', 'S.tank(300)', 'S.tv(-10, 9, 5, 0)'),
@@ -46,11 +46,11 @@ const TANK = [
 const DARK = [
   { eval: "S.dark('m4')", wait: 3000 },
   ...shot('m4_sandquay_air', PLACES.sandquay_air),
-  ...shot('m4_sandquay_water', PLACES.sandquay_water),
   ...shot('m4_sandquay_eye', PLACES.sandquay_eye),
   { eval: "S.dark('m6')", wait: 3000 },
   ...shot('m6_kingswear_air', PLACES.kingswear_air),
   ...shot('m6_station_air', PLACES.station_air),
+  ...shot('m6_kingswear_eye', PLACES.kingswear_eye),
 ];
 const files = {
   look: [...prefix, helpers, ...places, ...TANK, ...DARK],

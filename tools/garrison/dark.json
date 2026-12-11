@@ -113,17 +113,12 @@
   "wait": 3000
  },
  {
-  "eval": "S.at(-290, 1245, 42, -275, 1172)",
+  "eval": "S.at(-150, 1238, 34, -212, 1176)",
   "wait": 6000,
   "shot": "m4_sandquay_air"
  },
  {
-  "eval": "S.at(-150, 1200, 22, -222, 1170)",
-  "wait": 6000,
-  "shot": "m4_sandquay_water"
- },
- {
-  "eval": "S.look(-326, 1198, 2.2, -340, 1178)",
+  "eval": "S.look(-333, 1202, 2.2, -350, 1181)",
   "wait": 6000,
   "shot": "m4_sandquay_eye"
  },
@@ -132,13 +127,18 @@
   "wait": 3000
  },
  {
-  "eval": "S.at(95, 15, 30, 35, 58)",
+  "eval": "S.at(-30, 20, 30, 48, 50)",
   "wait": 6000,
   "shot": "m6_kingswear_air"
  },
  {
-  "eval": "S.at(-222, 452, 34, -276, 398)",
+  "eval": "S.at(-228, 462, 26, -276, 414)",
   "wait": 6000,
   "shot": "m6_station_air"
+ },
+ {
+  "eval": "S.look(36, 30, 2.2, 57, 44)",
+  "wait": 6000,
+  "shot": "m6_kingswear_eye"
  }
 ]

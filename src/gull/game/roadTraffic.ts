@@ -60,6 +60,8 @@ const HORN_EVERY_S = 5;
 const HORN_TIMES = 3;
 /** handoff: (garrison) How far ahead of its front a driver looks for the garrison's tank's way (m). */
 const TANK_LOOK_M = 14;
+/** handoff: (garrison) A claim on a junction held this long while stopped short of it is given up (s). */
+const CLAIM_HOLD_S = 3;
 /** handoff: (garrison) How long a driver waits nose to the tank before turning round (s). */
 const TANK_TURN_S = 8;
 /** handoff: (garrison) how fast a car backs away from the tank to turn round clear of it (m/s). */
@@ -452,6 +454,15 @@ export class RoadTraffic implements MoverDriver {
       const r = this.room(m, ctx);
       let { gap, why } = r;
       let by = r.by?.id;
+      // handoff: (garrison) A claim on a junction not yet reached, held while stopped for something else a while: given
+      // up (and made again when it moves), or a ring of them, each waiting on the next, waits for ever.
+      const dd = d as Drive & { claimWait?: number };
+      dd.claimWait = d.claim !== undefined && d.past < 0 && d.v < 0.1 ? (dd.claimWait ?? 0) + dt : 0;
+      if (dd.claimWait > CLAIM_HOLD_S && d.claim !== undefined) {
+        if (this.claims.get(d.claim) === m.id) this.claims.delete(d.claim);
+        d.claim = undefined;
+        dd.claimWait = 0;
+      }
       // A junction ahead: claim it, or wait short of it while another has it.
       const j = this.junction(m, d, gap);
       if (j && j.gap < gap) {
