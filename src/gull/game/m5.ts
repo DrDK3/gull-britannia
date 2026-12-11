@@ -448,10 +448,10 @@ export class Mission5 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = { type: 'radio', speaker: tagOf(l.speaker), text: l.text, dur: 5, priority: l.priority } as MissionEvent;
-        if (delay <= 0) this.events.push(e);
+        const e = () => this.say(tagOf(l.speaker), l.text, 5, l.priority); // (U-3) through say: a line that teaches waits for room
+        if (delay <= 0) e();
         else {
-          this.after(delay, () => this.events.push(e));
+          this.after(delay, e);
           // (Timers due together fire last-first: keep the lines in order.)
           delay += 0.05;
         }

@@ -312,6 +312,19 @@ export class Guard {
    * is on edge, and looks), a gull's long call (he glances up at it, and his round waits). Returns whether it reached
    * him.
    */
+  /**
+   * (U-1) A look toward a noise and no more: the street's fuss again, within the fuss he has already come to see
+   * (townsfolkPlay.ts, FUSS_S). False if he is in no state to hear it.
+   */
+  glance(at: V3): boolean {
+    if (this.civilian || this.offDuty || this.state === GuardState.Alert || this.isBusy()) return false;
+    if (this.state === GuardState.Routine || this.state === GuardState.Return) {
+      this.glanceAt = { ...at };
+      this.glanceTimer = 2.4;
+    }
+    return true;
+  }
+
   hearNoise(at: V3, kind: NoiseKind): boolean {
     if (this.civilian || this.offDuty || this.state === GuardState.Alert || this.isBusy()) return false;
     const calm = this.state === GuardState.Routine || this.state === GuardState.Return;

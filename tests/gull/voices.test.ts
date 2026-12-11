@@ -70,13 +70,19 @@ describe('voices in the scene', () => {
 });
 
 describe('the file’s own beats', () => {
-  it('File 2: the Wing speak on the roof under their own names, as flavour', () => {
+  it('File 2: the Wing speak under their own names, as flavour, at the first strike and not before (U-3)', () => {
     const m = new Mission2(m1World()).init();
     new Narrator(m).attach();
     m.start();
     const roost = m.roostPerch.pos;
-    const ev = steps(m, 2, (i) => i === 0 && stand(m, roost));
-    const wing = radios(ev).filter((r) => ['Gristle', 'Mrs Wimbush', 'Old Nelson', 'The Padre'].includes(r.speaker));
+    const wingOf = (ev: MissionEvent[]) => radios(ev).filter((r) => ['Gristle', 'Mrs Wimbush', 'Old Nelson', 'The Padre'].includes(r.speaker));
+    // On their roof among the orders: nothing yet.
+    expect(wingOf(steps(m, 2, (i) => i === 0 && stand(m, roost)))).toEqual([]);
+    // The first hit of the run.
+    const ev = steps(m, 2, (i) => {
+      if (i === 0) m.stats.hitsByTarget['marcher'] = 1;
+    });
+    const wing = wingOf(ev);
     expect(wing.map((r) => r.speaker)).toEqual(['Gristle', 'Mrs Wimbush', 'Old Nelson', 'The Padre']);
     for (const r of wing) expect(r.priority).toBe('flavour');
   });
@@ -85,7 +91,8 @@ describe('the file’s own beats', () => {
     const m = new Mission2(m1World()).init();
     new Narrator(m).attach();
     m.start();
-    const ev = steps(m, 3, (i) => {
+    // (Lines that teach wait in the mission for room on the radio, U-3: a minute lets them all through.)
+    const ev = steps(m, 60, (i) => {
       if (i === 10) m.sayLine('m2.miss');
       if (i === 60) m.sayLine('m2.broken');
     });

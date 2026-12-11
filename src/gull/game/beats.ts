@@ -213,8 +213,9 @@ export class FileBeats {
   private fileTwo(h: Happening[], t: number): void {
     const m = this.m;
     const g = m.gull;
-    const roost = m.perches.find((p) => p.id === 'roost');
-    if (roost && this.dist(roost.pos) < 40) this.play('m2.wing_intro');
+    // (U-3) The Wing's welcome waits for the first strike: the first hit of the run, the leader's or the Wing's. At the
+    // roost it came among the orders, nine lines in the first ten seconds.
+    if (h.some((e) => e.kind === 'hit')) this.play('m2.wing_intro');
     for (const [id, beatId] of [
       ['borovsky', 'm2.borovsky'],
       ['clerk', 'm2.clerk'],

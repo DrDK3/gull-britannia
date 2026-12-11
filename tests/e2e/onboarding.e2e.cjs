@@ -291,6 +291,9 @@ const stepUntil = (page, code, seconds) =>
     const g = window.__gull.game;
     const bus = g.messages;
     for (let i = 0; i < 3000 && (bus.view.radio || bus.radioWaiting); i++) bus.step(0.1);
+    // handoff: (firstminutes) The bus was cleared without the file's clock: the mission's own count of the radio's
+    // reading (Mission.say, U-3) is told so, or it holds the next lines for room that is already there.
+    g.mission.radioCleared();
     const a = 'The station is the little building on the Embankment, by the Boat Float. Follow the marker, and come in slowly.';
     const b = 'Better.';
     g.mission.say('Mother', a);
