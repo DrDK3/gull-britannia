@@ -40,6 +40,8 @@ export interface Landmarks67Input {
   storeys?: (b: Landmarks67Input['buildings'][number]) => StoreyLines | undefined;
   /** The unit at Kingswear's platform (true in the game; the studio may leave it out). */
   train?: boolean;
+  /** Gull Britannia (kingswear3): the streets' surface (m ODN) where there is a street, for the wall under Fore Street. */
+  street?: (e: number, n: number) => number | undefined;
 }
 
 export interface Landmarks67 {
@@ -157,7 +159,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   if (input.railway) {
-    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true);
+    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street);
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
     // handoff: (kingswear3) Gull Britannia: the platform lamps lit at dusk (stationLights below; DartScene.setDaylight).

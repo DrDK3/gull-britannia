@@ -165,7 +165,7 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
 }
 
 /** The platform's boards, the signal box and the unit at the platform. */
-export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean): KingswearOut {
+export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, ground: (e: number, n: number) => number, signs: Placed[], withTrain: boolean, street?: (e: number, n: number) => number | undefined): KingswearOut {
   POSTS.length = 0;
   LAMP_GLASS.length = 0;
   ALOFT.length = 0;
@@ -246,6 +246,24 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
     for (let c = 0; c < courses; c++) {
       const h = ((i * 31 + c * 17 + ((i * c) % 5) * 7) >>> 0) % STONE.length;
       band(WALL.face, WALL.face + WALL.back, y0 + ((y1 - y0) * c) / courses, y0 + ((y1 - y0) * (c + 1)) / courses, STONE[h]!);
+    }
+    // The fill behind, under the street's edge, its top just under the street (./kingswearFormation.ts WALL).
+    // In tiles 0.55 m across and 1 m along, each just under the street at its middle (the street steps at its kerbs).
+    const [f0, f1] = w.at(WALL.face + WALL.back - 0.1);
+    const [g0, g1] = w.at(WALL.face + WALL.back + WALL.fill);
+    const lerp = (u: readonly number[], v: readonly number[], t: number): [number, number] => [u[0]! + (v[0]! - u[0]!) * t, u[1]! + (v[1]! - u[1]!) * t];
+    const across = Math.round((WALL.fill + 0.1) / 0.55);
+    for (let x = 0; x < across; x++) {
+      for (const [t0, t1] of [[0, 0.5], [0.5, 1]] as const) {
+        const a0 = lerp(lerp(f0, g0, x / across), lerp(f1, g1, x / across), t0);
+        const a1 = lerp(lerp(f0, g0, x / across), lerp(f1, g1, x / across), t1);
+        const b0 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t0);
+        const b1 = lerp(lerp(f0, g0, (x + 1) / across), lerp(f1, g1, (x + 1) / across), t1);
+        const mid = lerp(lerp(a0, a1, 0.5), lerp(b0, b1, 0.5), 0.5);
+        const h = street?.(mid[0], mid[1]);
+        const topH = h === undefined ? w.top - 0.3 : Math.min(w.top - 0.12, h - 0.04);
+        kit.add(prismOf([a0, a1, b1, b0], FORMATION_ODN - 0.5, topH), new THREE.Matrix4(), shade);
+      }
     }
     // A footing course, proud of the face, and the coping.
     band(WALL.face - 0.35, WALL.face + WALL.back, FORMATION_ODN - 0.5, y0, 0x5f5953);

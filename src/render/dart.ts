@@ -1279,6 +1279,7 @@ export class DartScene {
           // Gull Britannia: (trains) the unit no longer stands at the platform for ever: the game's trains come and go
           // (src/gull/game/trains.ts, drawn by src/gull/view/trainsView.ts).
           train: false,
+          street: (e, n) => this.roadNet?.surfaceAt(e, n), // handoff: (kingswear3) the wall's fill keeps under Fore Street
         });
       this.fixed.add(landmarks67.group);
       this.stationLights = landmarks67.setNight;

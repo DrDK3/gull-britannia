@@ -21,8 +21,12 @@ export const FORMATION_ODN = 4.1;
 const CUT = { west: 5, east: 7.5 } as const;
 /** Only the station's length, where the bank stands over the road (n below this). */
 export const N_MAX = 190;
-/** The wall's face east of the road's centre line (m) and its thickness back into the bank (m). */
-export const WALL = { face: 3.3, back: 4.2 } as const;
+/**
+ * The wall's face east of the road's centre line (m), its thickness back into the bank (m), and how much further back
+ * a fill under the street's edge runs (m): the 4 m grid ramps down to the cut over about one cell behind it, and the
+ * fill holds the pavement up over that ramp (its top a little under the street's).
+ */
+export const WALL = { face: 3.3, back: 4.2, fill: 4.4 } as const;
 
 /**
  * How far along platform 2's road (m) the bank stands over the back siding: beyond it the ground falls away to the yard
