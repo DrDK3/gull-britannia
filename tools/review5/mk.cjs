@@ -138,7 +138,7 @@ pieces.hk2 = k2('h_');
 // start while the file's own clock runs to the moment a competent pilot reached (tests/gull/m*pilot.ts, the timeline in
 // the review), then put where that pilot was, looking where it looked. The objectives are not done; the people's rounds
 // and the clock are the file's own. `park` steps the file with the gull held on its spawn.
-const park = (t) => `(() => { const g = S.g; g.frozen = true; const m = g.mission; const p = { ...m.gull.pos }; while (m.elapsed < ${t}) { S.run(60); if (Math.hypot(m.gull.pos.e - p.e, m.gull.pos.n - p.n) > 3) { m.gull.spawn(p, m.gull.yaw, 0); m.gull.setMode(0); } } return +m.elapsed.toFixed(0); })()`;
+const park = (t) => `(() => { const g = S.g; g.frozen = true; const m = g.mission; const p = { ...m.gull.pos }; while (m.elapsed < ${t} && m.running) { S.run(60); if (Math.hypot(m.gull.pos.e - p.e, m.gull.pos.n - p.n) > 3) { m.gull.spawn(p, m.gull.yaw, 0); m.gull.setMode(0); } } return +m.elapsed.toFixed(0); })()`;
 const who = "(() => { const m = S.g.mission; const g = m.gull.pos; return { t: +m.elapsed.toFixed(0), hud: S.hud(), near: (m.guards || []).map((x) => [x.name, Math.round(Math.hypot(x.pos.e - g.e, x.pos.n - g.n, x.pos.h - g.h)), x.telling || '']).filter((x) => x[1] < 60).sort((a, b) => a[1] - b[1]).slice(0, 8) }; })()";
 const mid = (id, moments) => {
   const out = [{ eval: `S.open('${id}'); S.g.mission.elapsed` }];
@@ -171,7 +171,6 @@ pieces.m = [
   ]),
   ...mid('m5', [
     [150, "(() => { const f = S.g.mission.gull; return S.at(-135, 1072, 9, -149, 1090, -0.3); })()", 'm_m5_150_ferry_midriver'],
-    [400, 'S.at(-2, 1302, 6, 10, 1317, -0.2)', 'm_m5_400_kingswear_gate_dog'],
   ]),
   ...mid('m6', [
     [140, "(() => { S.sky(); return S.at(-742, 994, 75, -752, 1004, -0.2); })()", 'm_m6_140_colonels_window'],
@@ -179,6 +178,15 @@ pieces.m = [
     [380, "(() => { S.sky(); return S.at(-290, 170, 18, -300, 183, -0.2); })()", 'm_m6_380_wimbush_key'],
     [580, "(() => { S.sky(); return S.at(530, -676, 27, 600, -760, -0.1); })()", 'm_m6_580_castle_chain'],
   ]),
+];
+
+// mm. The rest of m after it stuck: a parked File 5 is lost at 267 s (the wheel never set), and the file's clock stops
+// there, so park now stops when the file ends. The gate is taken before the end, with Krull and his dog at their post.
+pieces.mm = [
+  { eval: helper },
+  { eval: look3 },
+  ...mid('m5', [[255, 'S.at(-2, 1302, 6, 10, 1317, -0.2)', 'm_m5_255_kingswear_gate_dog']]),
+  ...pieces.m.slice(pieces.m.findIndex((x) => x.eval && x.eval.includes("S.open('m6')"))),
 ];
 
 // u. Looking for the ugliest and the most modern things left, from where a player would be (free flight, a breeze).
