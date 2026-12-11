@@ -45,7 +45,7 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
 - Agent **ends** (brief: `reports/agents/briefs/ends.md`), running: the plan prompts in Files 3 and 4 (U-5), File 3's
   nest (D31), the survey's castle station and the paddle steamer (D34, D35), people on Kingswear's platforms, and the
   footpath walkers (U-14's leftover).
-- Agent **critic5** (brief: `reports/agents/briefs/critic5.md`), next: the fifth fresh-eyes review. Every file from its
+- Agent **critic5** (brief: `reports/agents/briefs/critic5.md`), running: the fifth fresh-eyes review. Every file from its
   third minute to its end sheet, yesterday's work looked at by someone who did not build it, and Kingswear set beside
   period photographs.
 - U-19 is decision D25 below. The reviewer's other three questions are D22 to D24.
