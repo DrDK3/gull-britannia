@@ -53,6 +53,8 @@ export const HEAT = {
   shout: 10,
   /** A long call that a soldier heard. */
   call: 4,
+  /** handoff: (jets) A gull struck an aircraft of the Air Regiment: one incident, one rung (owner, 11 Dec 2026). */
+  strike: 30,
 } as const;
 
 export type AlertIncident = keyof typeof HEAT | 'script';

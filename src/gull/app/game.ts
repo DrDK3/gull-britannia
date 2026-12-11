@@ -52,6 +52,8 @@ import { RiverMovers } from '../game/riverTraffic'; // (movers)
 import { Townsfolk, type Folk } from '../game/townsfolk'; // (people)
 import { TankPatrol } from '../game/tankPatrol'; // (garrison)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
+import { Jets } from '../game/jets'; // handoff: (jets)
+import { JetsView } from '../view/jetsView'; // handoff: (jets)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
@@ -367,6 +369,9 @@ export class GullGame {
   private drawAlpha = 1;
   /** (movers) The moorings' stream for the day (set with the day's tide in layMovers). */
   private mooringStream?: ReturnType<typeof streamFromTide>;
+  /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
+  private jetsView?: JetsView;
+  private sorties = 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
   /** (movers) Half the day's tidal range (m), for the moorings' stream. */
@@ -847,6 +852,13 @@ export class GullGame {
       river.reset(this.startEpoch, this.mission?.skyRate ?? 1, world.waterLevel, world.movers.t);
       world.movers.add(river);
     }
+    // handoff: (jets) The Air Regiment's low passes down the river (src/gull/game/jets.ts): a mover with no deck.
+    if (world && this.view) {
+      const jets = new Jets();
+      world.movers.add(jets);
+      this.jetsView = new JetsView(jets);
+      this.view.game.add(this.jetsView.group);
+    }
     const street = dart.streetLife;
     // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
     const traffic = street?.trafficPlan();
@@ -928,6 +940,11 @@ export class GullGame {
     world.movers.driver<MooringMovers>('moorings')?.reset(0, world.waterLevel);
     // The boats on the river by the file's own clock (its sky's rate: File 6's dusk runs fast), as the view's.
     world.movers.driver<RiverMovers>('river')?.reset(this.startEpoch, m.skyRate ?? 1, world.waterLevel, 0);
+    // handoff: (jets) The file's passes from its seed: the file's name and the sortie (every attempt its own), so that
+    // a player cannot set a watch by them.
+    let jseed = 0x1967;
+    for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
+    world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
     // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).
     let seed = 0;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
@@ -1828,6 +1845,7 @@ export class GullGame {
       // handoff: (parade) File 2's Wing's box goes with the drop marker.
       if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
+      this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion); // handoff: (jets)
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && this.settings.dropMarker) {
         const pred = m.dropPrediction();
@@ -2307,7 +2325,7 @@ export class GullGame {
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
-        cue: m.cue(), // handoff: (parade)
+        cue: m.cue() ?? m.jets.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },

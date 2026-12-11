@@ -18,6 +18,8 @@ import type { Print } from './photographs';
 import { Rng } from './rng';
 import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
+import { JetsPlay } from './jetsPlay'; // handoff: (jets)
+import type { Jets } from './jets'; // handoff: (jets)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
@@ -320,6 +322,8 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly people = new TownsfolkPlay(this);
   /** handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts). */
   readonly garrison = new GarrisonPlay(this);
+  /** handoff: (jets) What the Air Regiment's low passes do to the gull (jetsPlay.ts; their driver is jets.ts). */
+  readonly jets = new JetsPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
   readonly alert = new AlertLadder();
   /** How much Scrumpy stands out from the other gulls now, 0 to 1, and the main reason as a short phrase. */
@@ -746,6 +750,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.stepPoops(dt);
     this.stepThrown(dt);
     this.people.step(dt); // (people) food lying, and whoever comes down for it
+    this.jets.step(dt); // handoff: (jets) the flock answers a pass
     this.updateTagging(dt);
     this.updateTension(dt);
     this.updateStealth(dt);
@@ -780,11 +785,16 @@ export abstract class Mission implements GullHost, GuardHost {
   protected stepMovers(dt: number): void {
     const g = this.gull;
     const mv = this.world.movers;
+    // handoff: (jets) a new pass may begin only in play, and not in a file's lessons.
+    const jd = mv.driver<Jets>('jets');
+    if (jd) jd.allowed = this.jets.allowed();
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
       // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
       if (ev.type === 'horn') this.sfx(ev.sound ?? 'car_horn', ev.at);
       else if (ev.type === 'line') this.sayLine(ev.line);
+      // handoff: (jets) a pass's warning, its roar, a strike and the wash.
+      else if (ev.type === 'jet') this.jets.onEvent(ev);
       // (people) What the town's people do about the gull: only in play.
       // handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts): only in play.
       else if (ev.type === 'garrison') {
@@ -1198,10 +1208,13 @@ export abstract class Mission implements GullHost, GuardHost {
     return this.stats.food.reduce((a, f) => a + f.points + f.bonus + f.pantry, 0);
   }
 
-  /** Knocked by a guard or a thrown cap: tumble and drop what you carry. */
-  knockGull(_from: V3, dir: V3, strength: number): void {
+  /**
+   * Knocked by a guard or a thrown cap: tumble and drop what you carry. handoff: (jets) `cap` false: by something else
+   * (an aircraft), which the review does not count as headwear.
+   */
+  knockGull(_from: V3, dir: V3, strength: number, cap = true): void {
     this.gull.knock(dir, strength);
-    this.stats.knocked++;
+    if (cap) this.stats.knocked++;
     const it = this.beak;
     if (it) {
       this.beak = undefined;
@@ -1929,6 +1942,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (s.teaHits > 0) r.push(fill(REMARK.tea.text, { n: s.teaHits }));
     if (s.tumbles >= 3) r.push(REMARK.landings.text);
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));
+    r.push(...this.jets.remarks()); // handoff: (jets)
     return r;
   }
 
