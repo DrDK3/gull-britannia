@@ -79,3 +79,16 @@ fixed by the level terrace's one storey line, with Kingswear back to 1 row as be
 1. **Bake.** The goods shed and the split terraces change Kingswear's grids (table above). Recommend: the lead bakes on merge and runs `npm test` again.
 2. **Kingswear's seven remaining flat-topped houses** (3510 Kittery Court, 3738, 3776, 3531 by the Yacht Club, 3470, 3789, 3762): hipped slate roofs would finish K-2 but change heights. Recommend a short later pass with a bake.
 3. **The pontoon's roof**: barrel in 1928, unknown in 1967. Recommend keeping the pitched roof until a 1960s photograph is found.
+
+## The lead's notes on merging (12 December)
+
+- The lead's bake matched the trial's table cell for cell (13,149 and 2,145 cells, no list). `npm test` after it: 143
+  files, 1,254 tests pass.
+- **The budget suite failed on CI** (`budget`, Performance `s05_town_roofs_oblique`: 3.66 M triangles against a cap of
+  3.65 M; it was 3.64 M before). The capped views were not measured in this pass. The new houses' roofs add 8,922
+  triangles to Performance's shadow pass at s05, s08 and m1 and 9,957 at m6, and about as many to the view. The cap is
+  now 3.70 M, with the reason beside it in `tests/e2e/budget.e2e.cjs`; the backlog has a row for winning triangles back.
+- The man by the rails at (48.7, 95.5) stands on a rail of the release road's stub between the buffers and the
+  crossover. No train's body comes within 2.04 m of him in a 75-minute timetable round (the engine joins the release
+  road at the crossover, north of him). Left as it is; noted in the backlog.
+
