@@ -80,8 +80,29 @@ function plates(pfx) {
   return out;
 }
 
+/**
+ * V-13 at a fixed moment: File 1 with its lessons skipped, the gull over the cove 12 m up beside the sentry, the
+ * sentry tagged (his routine's plate up, the orders changing, his print due); a picture a second after and five after.
+ */
+function scene(pfx) {
+  const sentry = 'S.g.mission.sentry';
+  return [
+    { eval: helper, wait: 3000 },
+    { eval: press('File 1'), wait: 3000 },
+    { eval: press('Begin operation'), wait: 1000 },
+    { eval: ready, wait: 3000 },
+    { eval: press('Keyboard only'), wait: 2000 },
+    { eval: 'S.g.frozen = true; S.run(30); S.g.mission.skipTutorial(); S.g.mission.radioCleared(); S.run(60); 1' },
+    { eval: `(() => { const p = ${sentry}.pos; S.at(p.e + 9, p.n - 6, p.h + 12, p.e, p.n, -0.5); S.run(30); return [p.e, p.n]; })()` },
+    { eval: `(() => { const m = S.g.mission, s = ${sentry}; s.tagged = true; m.stats.tagged++; m.onTagged(s); S.run(60); return S.hud(); })()`, wait: W, shot: `${pfx}p2_m1_tagged_1s` },
+    { eval: 'S.run(240); S.hud()', wait: W, shot: `${pfx}p2_m1_tagged_5s` },
+    { eval: 'S.run(300); S.hud()', wait: W, shot: `${pfx}p2_m1_tagged_10s` },
+    { eval: "[...document.querySelectorAll('.gb-hud [class*=plate], .gb-hud section, .gb-hud aside, .gb-print')].map((e) => e.className + ': ' + e.innerText.slice(0, 60))" },
+  ];
+}
+
 const pfx = process.env.PFX || 'before_';
 const only = process.env.ONLY ? process.env.ONLY.split(',') : undefined;
-const pieces = { views: views(pfx, only), hviews: views(pfx.replace(/_$/, '_h_'), only), plates: plates(pfx), hplates: plates(pfx.replace(/_$/, '_h_')) };
+const pieces = { views: views(pfx, only), hviews: views(pfx.replace(/_$/, '_h_'), only), plates: plates(pfx), hplates: plates(pfx.replace(/_$/, '_h_')), scene: scene(pfx) };
 for (const [k, steps] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(steps, null, 1) + '\n');
 console.log('wrote', Object.keys(pieces).join(' '), 'prefix', pfx, only ? `only ${only}` : '');
