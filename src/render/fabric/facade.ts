@@ -459,16 +459,19 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float gL = vGround.x + vGround.y * ((bay + r.x) * bw - vWall.x);
             float gR = vGround.x + vGround.y * ((bay + r.y) * bw - vWall.x);
             float ok = inRun * (underWall ? 0.0 : 1.0) * gableOk * step(storeyY, vWall.z - 0.5) * step(max(gL, gR) + (shopFloor ? 0.0 : 0.4), sill) * step((storey + r.w) * ${S}, vWall.z - 0.25);
-            float outerA = (r.y - r.x) * (r.w - r.z);
-            float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fwU, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
-            float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
-            float innerP = fw > 0.0 ? aaBox(fu, r.x + fwU, r.y - fwU, wu) * aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv) : outerP;
             // Gull Britannia (kingswear5): the window itself fades to its share later than its details do, at about two
             // pixels a bay (from Dartmouth's Embankment, 300 to 500 m, a house still reads as rows of windows, not as a
             // plain painted wall); the pixel's own footprint smooths its edges (aaBox) until then.
-            float farW = smoothstep(0.3, 0.65, max(wu, wv));
-            inWin = mix(outerP, outerA, farW) * ok;
-            glass = mix(innerP, innerA, farW) * ok;
+            // Across and up fade apart: a bay goes to its share first, a storey's row of windows keeps its band (a
+            // darker line per floor) until the storey itself is under about a pixel and a half.
+            float farU = smoothstep(0.3, 0.65, wu);
+            float farV = smoothstep(0.45, 0.8, wv);
+            float oW = r.y - r.x;
+            float oH = r.w - r.z;
+            float iW = fw > 0.0 ? max(oW - 2.0 * fwU, 0.0) : oW;
+            float iH = fw > 0.0 ? max(oH - 2.8 * fw, 0.0) : oH;
+            inWin = mix(aaBox(fu, r.x, r.y, wu), oW, farU) * mix(aaBox(fv, r.z, r.w, wv), oH, farV) * ok;
+            glass = (fw > 0.0 ? mix(aaBox(fu, r.x + fwU, r.y - fwU, wu), iW, farU) * mix(aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv), iH, farV) : inWin / max(ok, 1e-4)) * ok;
             if (st < 1.5 && !shopFloor) {
               // Sashes: the meeting rail and a glazing bar up the middle; on older houses six panes to a sash.
               float mu = (r.x + r.y) * 0.5;

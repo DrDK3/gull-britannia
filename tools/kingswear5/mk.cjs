@@ -25,6 +25,9 @@ const views = [
   ['h02_south_shore', 'S.cam2([20, -270, 40], [200, -110, 15])'],
   ['h03_hill_houses', 'S.cam2([60, -70, 75], [210, 10, 55])'],
   ['h04_upper_house', 'S.cam2([250, -30, 115], [341, 61, 82])'],
+  ['h05_kittery_close', 'S.cam2([-25, -75, 12], [40, -48, 8])'],
+  ['h06_rdyc_house_close', 'S.cam2([-60, 45, 14], [0, 22, 6])'],
+  ['h07_double_pile', 'S.cam2([150, -15, 72], [190, 16, 58])'],
   // The man by the release road's stub.
   ['r01_release_stub', 'S.cam2([30, 112, 9], [48.7, 95.5, 3])'],
   // Dartmouth's hill from Kingswear (the facade's fade draws both banks).
@@ -34,7 +37,7 @@ const views = [
 const pick = only ? views.filter(([n]) => only.split(',').some((o) => n.startsWith(o))) : views;
 // The HUD and the world's labels are hidden: these are pictures of the town. A first shot warms the picture up (the
 // first frame after the title can be black).
-const hide = "const st = document.createElement('style'); st.textContent = '.gb-hudroot, .gb-guard, [data-label], [data-hud] { visibility: hidden !important; }'; document.head.appendChild(st); 1";
+const hide = "const st = document.createElement('style'); st.textContent = '.gb-hudroot, .gb-guard, .gb-marker, .gb-distance, .gb-ring, [data-label], [data-hud] { visibility: hidden !important; }'; document.head.appendChild(st); 1";
 const steps = [{ eval: helper }, { eval: kcam }, { eval: "S.open('free', 'breeze'); S.run(120); 1" }, { eval: hide }, { eval: 'S.at(-250, 245, 12, 80, 140)', wait: W, shot: pre + '_warm' }];
 for (const [name, ev] of pick) steps.push({ eval: ev, wait: W, shot: pre + name });
 process.stdout.write(JSON.stringify(steps, null, 1));
