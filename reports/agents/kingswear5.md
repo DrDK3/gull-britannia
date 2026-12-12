@@ -107,3 +107,26 @@ only those seven, the rings, the roofs' seeds, nobody within 2.6 m of a track on
 - **3738's north-west half and 3762's gap are now open ground**, as about 1960. Recommend: keep.
 - **The slope's gardens**: how many were still worked in 1967 is not known; they are drawn worked. Recommend: keep, as
   the photographs of 1928 show them and they break up a bare green slope.
+
+## The lead's notes on merging (12 December)
+
+- Merged on `lead/kingswear5` over main at f87aa9d (File 5's D51 fix). `npm run typecheck` 0, `npm run lint` 0,
+  `npm run build` 0.
+- **The bake is the lead's** (77c1ecd): `bake:diff` gives town, north, college and castle 0 cells; kingswear 6,292
+  cells in 16 squares of 20 m; harbour 885 cells in 35 squares; 7,177 in all; no list changed. The same as the trial
+  bake above, to the cell, and every square is at one of the seven houses.
+- After the bake: `npm test` 0, 153 files, 1,301 tests (1,155 s on a machine at load 8; nothing timed out). CI on
+  77c1ecd: all 20 jobs passed, the `budget` suite among them (6.1 minutes), no cap raised.
+- Read: `KINGSWEAR_HOUSES` and `kingswearParts`, the wall shader's `farU` and `farV`, `terraceRoof`, `keepOffTracks`,
+  the gardens' mask and paint, the shed's gable. No player-facing line is new or changed.
+- The lead's own pictures (ten views on both presets, 960×540, no "program not valid"; three of them also from a
+  build of main at f87aa9d for a before): `docs/screenshots/kingswear5/lead_*`. Riversea was a 65 m flat-topped slab
+  of four storeys and is two houses with a gap; the south slope's gardens read as terraced plots on both presets; the
+  double pile reads as a stone house with a valley; nobody stands on the release road's stub. The agent's pairs show
+  what they claim.
+- **Found, not from this pass (K-10 in the backlog):** the slope behind the terrace over the yard, left of the road
+  at about (170 to 190, 50 to 85), is painted a pale grey that reads as snow from the hill. It is the same on main
+  before this pass (`lead_l02_garden_hairpin_balanced_before.jpg`).
+- The station pontoon's roof from Kingswear's quay reads as a dark flat panel with a grid (K-5, D45: still open).
+- Recorded for the owner as D52 (3738's half and 3762's gap), D53 (the gardens as worked) and D54 (windows from 400 m
+  on the lower preset); D44 is built; V-10 is closed but for K-5 (D45) and K-7.
