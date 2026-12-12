@@ -96,23 +96,42 @@ not see declines to see a drip as well.
   - *The samovar*: everybody aft to the tea, Golubev included: the wheel while they mop (as built).
   - *The lever*: everybody on deck in their vests: the boat is empty (as built).
 - **What the screen says** (shipped words):
-  - Mother, once, the first time the gull is over or in the office with Golubev at his set: "Golubev will hear that
-    wheel come off. He won't leave his set tonight. Give him a reason." then "He keeps a log. I'd hate to see anything
-    happen to it."
-  - The plan's "wait", over the office while he listens: "Golubev will hear the wheel come off. From the pipe, {poop}
-    on his log: he takes it aft." "Go" while he is aft or at the tea or on deck: "Golubev is away from his set. The
-    wheel is yours: go." (the rule that "go" is never shown while an eye is on the wheel is kept).
-  - Golubev aloud, Chaikin aloud.
-- **Harder than File 3:** File 3 asks for one thing (a call) at the right moment (the glass away). File 4 asks for two
-  in order (the log, then the wheel) inside a window the player has opened and cannot reopen (the log spoils once), and
-  under ears that hear the wheel. A player who has made Osipov look away with a call has learnt that a man can be
-  moved by his own orders; Golubev is moved by his.
-- **Length expected:** the competent pilot about 150 to 160 s, a first-time player half as long again. Shorter than
-  before (the 55 s wait is gone), and well under D38's five to seven minutes. The stores' clock, the nudges and the par
-  are unchanged.
+  - Mother, once, the first time the gull is on the pipes over the office with Golubev at his set, the wheel and the
+    log untouched: "Golubev will hear that wheel come off. He won't leave his set tonight. He keeps a log. I'd hate to
+    see anything happen to it." (one line, not two).
+  - The plan, on the pipe over the office tagged or not (at his set Golubev is under the pipe run and cannot be seen,
+    so he is tagged only as his log takes him out by the door), and anywhere once he is tagged: "Golubev will hear the
+    wheel come off. From the pipe over his desk, {poop} on his log: he takes it aft." While he is away and no man below
+    has the wheel in his eye: "Golubev is away from his set. The wheel is yours: go." Away, but someone else looking:
+    "Golubev is away, but a man below has the wheel in his eye. Wait for him to look elsewhere." Back at his set with
+    the log spoiled: "Golubev is back at his set, and he will hear the wheel come off. Tea would take him aft: the
+    samovar." The plan stands over "Cipher wheel nearby", and File 4's hop lesson gives way to it on the pipes.
+  - Golubev aloud: "Hm? …The pipes. On my log." then, at the captain's elbow, "Captain. The pipes are dripping. On the
+    log." The captain: "The log is for things that happened." (already his line). Hearing the wheel come off: "The
+    machine! Not the machine!" (already his line). His routine's second step, "writes a bearing in his log", says
+    "Bearing two-one-five. And again. Two-one-five." (already his line).
+- **As built:** Golubev's round is two steps at his set (listens 34 s, writes in his log 6 s), his headphones on for
+  both. The log was moved 0.17 m aft along his desk (a -2.38): at a -2.55 a drop from over it fell inside his own
+  target's 0.62 m and hit him. A gull on its feet on the pipe run drops past the pipe's port edge (the pipe is 0.65 m
+  wide and a standing drop otherwise lands on it), so from the perch over the desk the drop lands on the log whichever
+  way the gull faces (`tests/gull/planprompt34.test.ts`, eight facings, no steering). He is away about seventeen
+  seconds (2.2 s regarding it, the walk aft at 0.7 of his pace, 9 s at the captain's elbow); his plate says "Looking
+  away" and the seconds while he is, and nothing at his set (he watches with no end to it). The wheel coming off is
+  `HEARD.lift`, 1.4 m (2.8 m to him at his set; the machine is 2.4 m away): a question.
+- **Also fixed:** a thing inside the boat is reached only from inside it. The grab's reach went through the casing,
+  and the literal stranger took the wheel standing on the deck above the office; the wheel's marker, from outside the
+  boat with the wheel still on its machine, is on the hatch.
+- **Harder than File 3:** File 3 asks for one thing (a call) at the right moment (the glass away). File 4 asks for
+  two in order (the log, then the wheel) inside a window the player opens and cannot reopen (the log spoils once; then
+  only the samovar or the lever), under ears that hear the wheel.
+- **Length:** the competent pilot 166 to 169 s (before 205 to 209 s): shorter, because the 55 s wait is gone and the
+  log takes three seconds. Down the conning tower 166 to 169 s (before 225 to 228 s). The samovar route is unchanged.
 
 ## The stranger in File 4 (lastfiles' finding)
 
-The literal stranger is taught two things a person does: when the prompt names {forward} it walks towards the marker
-however far it is, and when its walk is stopped and the prompt names {flap} it hops. The sill stays (the hop lesson is
-about it). Counts of twenty, before and after, are in `reports/agents/middles.md`.
+As built: the literal stranger (`tests/gull/stranger.ts`) walks towards a marker on its own level however far (40 m)
+when told to walk, holds {land} as it walks when told to, hops when its walk is stopped and the screen names {flap},
+and does {poop} when that is the first thing named. The sill stays. What the counts showed is in
+`reports/agents/middles.md`: the 13 of 20 starts on which it "took the wheel" before were all through the casing (the
+grab's reach went through the steel); with that closed it takes the wheel on none, because it flies at the hatch while
+Borovsky faces it and is seen on the way in. Teaching it to wait for his back is the next piece of work.

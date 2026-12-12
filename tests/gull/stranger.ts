@@ -5,7 +5,9 @@
  * message bus stepped beside it as the controller steps them. It reads only the coach's prompt and the HUD's marker:
  * it takes off when on its feet, steers at the marker, holds {land} within 20 m of it, holds {scout} when the prompt
  * names it, and presses {interact}, {eat}, {signal} or {call} when the prompt names them ({call}: agent middles, for
- * Osipov at the Dorothy May). Agent finish taught it three things
+ * Osipov at the Dorothy May; {poop} for File 4's log). Agent middles taught it to walk to a marker on its own level
+ * however far (40 m), told to walk; to hold {land} as it walks when told to; and to hop ({flap}) when its walk is
+ * stopped and the screen names {flap}. Agent finish taught it three things
  * the screen says in words: on its feet it does the first action a prompt names (holding {forward} towards the marker
  * when that is within 12 m; taking off at once for {flap}), and it stays put when the prompt says "Wait". Nothing is
  * placed.
@@ -99,7 +101,7 @@ export class Stranger {
   /** The most reading waiting in the bus's queue (s), and when. */
   worstWait = 0;
   worstAt = 0;
-  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0 };
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, stuck: 0 };
   private onAir?: number;
   /** Called after each step (tests watch the gull). */
   each?: () => void;
@@ -113,9 +115,9 @@ export class Stranger {
   }
 
   /** One step of the game, as the controller steps it, holding these controls. */
-  step(c: Partial<GullControls> = {}): void {
+  step(c: Partial<GullControls> = {}, poop = false): void {
     const m = this.m;
-    m.step(DT, { ...NO_CONTROLS, ...c }, false);
+    m.step(DT, { ...NO_CONTROLS, ...c }, poop);
     this.coach.step(DT);
     const batch = m.takeEvents();
     if (batch.length) {
@@ -192,6 +194,7 @@ export class Stranger {
     const st = this.st;
     const pr = this.coach.prompt()?.text ?? '';
     const c: Partial<GullControls> = {};
+    let poop = false;
     const T = m.currentTarget();
     // (finish) Gliding in to land is flying; tumbling is hands off. (It once held {flap} through a tumble, as on its
     // feet, and stood for ever after with the key held down, which the gull does not take as a fresh press.)
@@ -210,18 +213,27 @@ export class Stranger {
         st.scout = 5;
         st.scouted = true;
         st.scoutAt = this.nearestGuard() ?? T;
-      } else if (/^[^{]*\{(interact|eat|signal|call)\}/.test(pr) && st.pressed <= 0) {
-        // (middles) {call} too: File 3's Osipov counts gulls when he hears one.
-        const verb = pr.match(/\{(interact|eat|signal|call)\}/)![1];
+      } else if (/^[^{]*\{(interact|eat|signal|call|poop)\}/.test(pr) && st.pressed <= 0) {
+        // (middles) {call} too: File 3's Osipov counts gulls when he hears one. And {poop}: File 4's log, from the pipe.
+        const verb = pr.match(/\{(interact|eat|signal|call|poop)\}/)![1];
         if (verb === 'interact') m.interact();
         else if (verb === 'eat') m.eat();
         else if (verb === 'call') m.press('call');
+        else if (verb === 'poop') poop = true;
         else m.signal();
         st.pressed = 2.5;
-      } else if (/\{forward\}/.test(pr) && T && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) {
-        // (finish, V-1) Told to walk with the marker close by: it walks to the marker.
+      } else if (T && ((/\{forward\}/.test(pr) && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) || (/\{(forward|land)\}/.test(pr) && /\bwalk/i.test(pr) && this.walkable(T)))) {
+        // (finish, V-1) Told to walk with the marker close by: it walks to the marker. (middles) However far, as a
+        // person does, while the marker is on its own level (File 4: "walk there with {forward}", 24 m aft); told to
+        // hold {land} as it walks, it does (tiptoe); and when its walk is stopped and the screen names {flap}, it hops.
         this.lookYaw(Math.atan2(T.e - g.pos.e, T.n - g.pos.n), 0.1);
         c.forward = true;
+        if (/^[^{]*\{land\}/.test(pr)) c.land = true;
+        st.stuck = g.speed() < 0.2 ? st.stuck + DT : 0;
+        if (st.stuck > 0.8 && /\{flap\}/.test(pr)) {
+          c.flap = true;
+          st.stuck = 0;
+        }
       } else if (/\bWait\b/.test(pr)) {
         // (finish, V-2) Told to wait, it waits where it is, looking at the marker.
         st.ground = 0;
@@ -266,7 +278,14 @@ export class Stranger {
         }
       } else this.lookYaw(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);
     }
-    this.step(c);
+    this.step(c, poop);
+  }
+
+  /** (middles) A marker a walk away: within 12 m (finish), or within 40 m on the gull's own level. */
+  private walkable(T: { e: number; n: number; h: number }): boolean {
+    const g = this.g;
+    const flat = Math.hypot(T.e - g.pos.e, T.n - g.pos.n);
+    return flat < 40 && Math.abs(T.h - g.pos.h) < 2.5;
   }
 
   /** Play from the mission's start for `secs` of its clock. */

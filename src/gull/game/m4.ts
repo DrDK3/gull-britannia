@@ -19,6 +19,11 @@
  * - The clock is the stores (m4watch.ts): a crate every twenty seconds, Borovsky turning his back on the hatch to take
  *   each one; the Marshal on the casing near the end; the hatch shut after the last.
  *
+ * The middle (agent middles; docs/story/missions/middles.md): Golubev does not leave his set tonight, and a cipher
+ * wheel lifting off its spindle is a click in steel he hears from his set (HEARD.lift, twice for his ears). From the
+ * pipe over his desk, a drop on his log has him take it aft to the captain at arm's length (takeLogAft): that is the
+ * window. The samovar and the lever still empty the office.
+ *
  * The ways in, each found by watching: with the stores, down the hatch while Borovsky turns; down the conning tower,
  * past a captain who declines to see; overhead, along the pipes; the samovar, which takes everybody aft; and the lever
  * marked ALARM, which takes everybody up on deck in their vests.
@@ -32,7 +37,7 @@ import { Guard, GuardState, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { buildEnclosure } from './enclosure';
-import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, JETTY, LAMP, LINK, M4_WATER, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
+import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, JETTY, LAMP, LINK, M4_WATER, PIPES, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
 import { M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
@@ -67,11 +72,12 @@ export const M4_GUST = 0.3;
 
 export { M4_WATER };
 
-/** The step of Golubev's routine at the captain's elbow, reporting a bearing (m4watch.ts): the office is clear then. */
-const GOLUBEV_AFT = 2;
-
-/** Steel carries sound (m): feet on the plates, on tiptoe, a landing on them (with {land} held, a soft one), wings inside, a dropped wheel. */
-export const HEARD = { step: 6, tiptoe: 1.4, landing: 6, softLanding: 2.5, wings: 20, wheel: 30 } as const;
+/**
+ * Steel carries sound (m): feet on the plates, on tiptoe, a landing on them (with {land} held, a soft one), wings
+ * inside, a dropped wheel; (middles) a wheel lifted off the machine's spindle, a click Golubev at his set hears (the
+ * machine is 2.4 m from him, and he hears twice as far).
+ */
+export const HEARD = { step: 6, tiptoe: 1.4, landing: 6, softLanding: 2.5, wings: 20, wheel: 30, lift: 1.4 } as const;
 /** Golubev at his set, listening with his eyes shut, hears this much further; and sees only this close. */
 export const GOLUBEV_EARS = 2;
 export const EYES_SHUT = 1.6;
@@ -185,7 +191,8 @@ export class Mission4 extends Mission {
       id: 'hop',
       optional: true,
       // With the wheel in reach the snatch is the prompt, not the lesson.
-      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground && !(!m.beak && m.findGrabbable() === (m as Mission4).wheel),
+      // (middles) Nor on the pipes, where the plan's line is the one to read.
+      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground && !(m as Mission4).overhead() && !(!m.beak && m.findGrabbable() === (m as Mission4).wheel),
       // (lastfiles) Down the ramp with an empty beak, the way to the wheel is a walk: the lesson said only {flap}, and a
       // stranger on the ramp pressed it for two minutes, 24 m from the wheel.
       text: (m) => ((m as Mission4).walkToWheel() ? HOP_FAR : HOP_TEXT),
@@ -276,7 +283,9 @@ export class Mission4 extends Mission {
     const hatch = this.inside(SPOT.hatch, DECK);
     this.addObjective('aboard', O('aboard'), hatch);
     this.addObjective('scout', O('scout'), () => this.watch.golubev.headPosition(), true, 'hidden');
-    this.addObjective('wheel', O('wheel'), () => (this.wheel.state === ItemState.Placed ? this.wheel.pos : undefined), false, 'hidden');
+    // (middles) Out of the boat again with the wheel still on its machine, the marker is on the way in, the hatch: on
+    // the wheel itself it stood over the casing, and a stranger landed on the deck above it for two minutes.
+    this.addObjective('wheel', O('wheel'), () => (this.wheel.state !== ItemState.Placed ? undefined : this.aboard() ? this.wheel.pos : hatch), false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.roof.pos, false, 'hidden');
     this.addObjective('log', O('log'), log, true, 'hidden');
     this.addObjective('supper', O('supper'), undefined, true, 'active');
@@ -322,7 +331,8 @@ export class Mission4 extends Mission {
     const ramp = RAMP[4]!;
     this.addPerch('ramp', this.inside({ a: ramp.a0 + 0.15, c: 0 }, ramp.top), 'The crate ramp', 'Inside the hatch. Walk up it to leave, while Borovsky has his back turned.');
     this.addPerch('pipes', this.inside({ a: 20.8, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), P('pipes').name, P('pipes').hint);
-    this.addPerch('pipes:office', this.inside({ a: -3.9, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), 'Pipe run, wireless office', 'Over Golubev’s head. He listens; he does not look up.');
+    // (middles) Over his desk and his log: a drop from here lands on it (spawnPoop leans the gull over the pipe's edge).
+    this.addPerch('pipes:office', this.inside({ a: SPOT.log.a, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), 'Pipe run, wireless office', 'Over Golubev’s desk. He listens; he does not look up.');
     const hm = FITTINGS.find((f) => f.id === 'hammock')!;
     this.addPerch('hammock', this.inside({ a: (hm.a0 + hm.a1) / 2, c: (hm.c0 + hm.c1) / 2 }, hm.top), P('hammock').name, P('hammock').hint);
   }
@@ -421,6 +431,31 @@ export class Mission4 extends Mission {
   /** The gull is inside S-197. */
   aboard(p: V3 = this.gull.pos): boolean {
     return !!this.roomOf(p);
+  }
+
+  /**
+   * (middles) A thing inside the boat is reached from inside it, and a thing outside from outside: the grab's reach
+   * (a sphere) went through the casing, and the literal stranger took the wheel off its machine standing on the deck
+   * above it, 2.2 m up through the steel, on most of its starts.
+   */
+  override findGrabbable(): Item | undefined {
+    const it = super.findGrabbable();
+    return it && this.aboard(it.pos) === this.aboard() ? it : undefined;
+  }
+
+  override nearestItem(maxDist: number): Item | undefined {
+    const inside = this.aboard();
+    let best: Item | undefined;
+    let bd = maxDist;
+    for (const it of this.items) {
+      if (!it.isGrabbable() || this.aboard(it.pos) !== inside) continue;
+      const d = dist(this.gull.pos, it.pos);
+      if (d < bd) {
+        bd = d;
+        best = it;
+      }
+    }
+    return best;
   }
 
   /** The compartment the gull is in. */
@@ -574,6 +609,8 @@ export class Mission4 extends Mission {
     // Where Mother, or Old Nelson, has something to say about where the gull is.
     if (this.elapsed > 3) this.beatOnce('m4.wimbush');
     if (this.nearBoat(30) && !inside) this.beatOnce('m4.borovsky');
+    // (middles) Over the office with Golubev at his set, the wheel and his log still where they were: Mother on his ears.
+    if (inside && this.compartment() === 'wireless' && this.overhead() && this.watch.golubevListening() && !this.logSpoiled && this.wheel.state === ItemState.Placed) this.beatOnce('m4.ears');
     if (inside) {
       for (const s of [SPOT.stencilSmoking, SPOT.stencilEscape]) if (dist2d(g.pos, FRAME.at(s.a, s.c)) < 3) this.beatOnce('m4.nelson');
       const cushion = this.inside(SPOT.cushion, FLOOR + 0.6);
@@ -632,33 +669,49 @@ export class Mission4 extends Mission {
     if (this.running && !this.beak && this.nearLever()) return '{interact} Pull the lever marked ALARM';
     if (this.running && this.beak === this.wheel && this.nearBoat(4) && this.aboard()) return 'Up the ramp, while Borovsky has his back to the hatch.';
     const base = super.prompt();
-    if (!this.running || this.objectiveState('scout') !== 'done' || this.wheel.state !== ItemState.Placed || this.beak) return base;
+    if (!this.running || this.wheel.state !== ItemState.Placed || this.beak) return base;
+    // (middles) On the pipe over his office the plan is on screen tagged or not: at his set, under the pipe run, Golubev
+    // cannot be seen from it, and is tagged only once his log takes him out by the door.
+    if (this.objectiveState('scout') !== 'done' && !(this.onPipes() && this.compartment() === 'wireless')) return base;
     // (U-5) Once Golubev is tagged, the plan, unless something nearer is on offer (a snatch, the samovar, the lever).
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
-    if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
-    return toast('m4', this.officeClear() ? 'planGo' : 'planWait');
+    // (middles) "The wheel nearby" is no plan: from the pipe over the desk the plan says what to do about Golubev first.
+    const wheelNear = base === `${this.wheel.name} nearby — get closer and press [E]`;
+    if (base && !wheelNear && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
+    return toast('m4', this.planKey());
   }
 
-  /** Golubev's part of officeClear: at the captain's elbow with a bearing, or taken away by tea or the alarm. */
-  golubevAway(): boolean {
-    const gol = this.watch.golubev;
-    return gol.offDuty || gol.isBusy() || (gol.state === GuardState.Routine && gol.routineStep === GOLUBEV_AFT);
+  /** (middles) The plan's line: go; away but a man below has the wheel in his eye; at his set, the log or the tea. */
+  planKey(): 'planGo' | 'planEyes' | 'planWait' | 'planSpoilt' {
+    if (this.officeClear()) return 'planGo';
+    if (this.golubevAway()) return 'planEyes';
+    return this.logSpoiled ? 'planSpoilt' : 'planWait';
   }
 
   /**
-   * (V-12) Golubev's plate says what officeClear says of him: watching (at his set, or on his way) until he is at the
-   * captain's elbow, and how long until that changes. He watches nothing on his routine, so the plate had no clock.
+   * Golubev's part of officeClear: (middles) taken away by his log (on his way aft with it, or at the captain's elbow),
+   * by tea or by the alarm. At his set he never is: he does not leave it tonight.
+   */
+  golubevAway(): boolean {
+    const gol = this.watch.golubev;
+    return gol.offDuty || gol.isBusy() || this.watch.logAway();
+  }
+
+  /**
+   * (V-12) Golubev's plate says what officeClear says of him. (middles) At his set he is listening with no end to it,
+   * so the plate has no window then (its routine line still runs); while his log takes him aft, "Looking away" and the
+   * seconds until he turns back.
    */
   override watchWindow(g: Guard): { watching: boolean; left: number } | undefined {
     if (g !== this.watch.golubev) return super.watchWindow(g);
-    if (g.routineStep < 0) return undefined;
-    return { watching: !this.golubevAway(), left: g.windowLeftFor((i) => i !== GOLUBEV_AFT) };
+    if (!this.watch.logAway()) return undefined;
+    return { watching: false, left: Math.max(0, this.watch.logBackAt - this.elapsed) };
   }
 
   /**
-   * (U-5) Whether the wireless office is the gull's now: Golubev is on his way aft with a bearing, or at the captain's
-   * elbow with his back to the office (or taken away by tea or the alarm), and no man below has the wheel in his eye.
-   * At his set his eyes are shut but his ears are twice anyone's, so that is never "go".
+   * (U-5) Whether the wireless office is the gull's now: Golubev is away from his set (his log, the tea, the alarm),
+   * and no man below has the wheel in his eye. At his set his eyes are shut but his ears are twice anyone's and the
+   * wheel's click carries to him, so that is never "go".
    */
   officeClear(): boolean {
     if (!this.golubevAway()) return false;
@@ -701,6 +754,14 @@ export class Mission4 extends Mission {
 
   protected override onItemGrabbed(it: Item): void {
     if (it !== this.wheel) return;
+    // (middles) The wheel coming off its spindle: a click in steel. Golubev at his set hears it.
+    if (this.aboard(this.wheel.pos)) {
+      const before = this.heardByGolubev;
+      this.heardByGolubev = false;
+      this.steel(this.inside(SPOT.wheel, SPOT.wheel.h), HEARD.lift, false);
+      if (this.heardByGolubev) this.watch.golubev.say(pool('m4', 'golubev').alarmed[1]!, 3);
+      this.heardByGolubev ||= before;
+    }
     this.completeObjective('wheel');
     this.setObjective('deliver', 'active');
     this.boat.data = { ...this.boat.data, wheel: false };
@@ -713,6 +774,30 @@ export class Mission4 extends Mission {
     this.boat.data = { ...this.boat.data, log: true };
     this.completeObjective('log');
     this.beat('m4.log');
+    // (middles) He regards it, decides the pipes are dripping, and takes it aft: the window.
+    this.watch.takeLogAft();
+  }
+
+  /**
+   * (middles) A gull on its feet on the pipe run leans out over its port edge to drop (towards the desks and tables
+   * under it), so that a drop from the pipe over Golubev's desk lands on his log, whichever way the gull faces: from
+   * the pipe's top, the drop's ordinary start is on the pipe itself. Elsewhere, as the base mission drops.
+   */
+  override spawnPoop(pos: V3, vel: V3, fromFlock = false): void {
+    const g = this.gull;
+    if (!fromFlock && g.mode === Mode.Ground && this.onPipes()) {
+      const edge = this.inside({ a: FRAME.local(g.pos).a, c: PIPES.c0 - 0.08 }, pos.h);
+      super.spawnPoop(edge, v3(0, 0, -0.5), fromFlock);
+      return;
+    }
+    super.spawnPoop(pos, vel, fromFlock);
+  }
+
+  /** On its feet on top of the pipe run. */
+  onPipes(): boolean {
+    const g = this.gull;
+    const l = FRAME.local(g.pos);
+    return l.a > PIPES.a0 && l.a < PIPES.a1 && l.c > PIPES.c0 - 0.05 && l.c < PIPES.c1 + 0.05 && Math.abs(g.pos.h - RADIUS - PIPES.top) < 0.15;
   }
 
   protected override onFoodSecured(it: Item): void {
