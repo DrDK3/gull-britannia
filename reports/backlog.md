@@ -52,10 +52,13 @@ changed here.
   (`MATT`, `src/gull/view/finish.ts`; `tests/gull/finish.test.ts`; ten before and after pairs on both presets in
   `docs/screenshots/matt/`; drawing only, no bake). What it did not mend is kingswear4's: the long terraces' roofs
   still read pale beside their walls, and shade is still very blue.
-- Next, as slots come free: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11, with the checkpoints of D40);
-  then the look's rows (V-13, V-15, V-17, V-19 to V-21; V-14 is closed). The brief for the first is written and waits
-  for agent finish to hand back (it builds on finish's work): `reports/agents/briefs/lastfiles.md`. V-8 waits on D38. V-18 (a black first second) is to be
-  looked at on a real graphics card: the lead cannot.
+- Agent **lastfiles** (brief: `reports/agents/briefs/lastfiles.md`), running since 12 December on top of finish's
+  work: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11), the checkpoints of D40, and D46.
+- V-8 waits on D38. V-18 (a black first second) is to be looked at on a real graphics card: the lead cannot.
+- **The lead, 12 December: CI's unit tests are in three parts.** With finish's six new test files the one job that
+  ran type check, lint, tests and build ran into its 15-minute limit on a slow machine and was cancelled, so nothing
+  could reach `main`. The tests now run as three jobs beside the browser suites (`unit` in
+  `.github/workflows/ci.yml`), and the suites no longer wait for them.
 - The reviewer's five questions are D38 to D42 below.
 
 ## The fourth fresh-eyes review, 11 December 2026
