@@ -676,7 +676,7 @@ export class Mission4 extends Mission {
     // (U-5) Once Golubev is tagged, the plan, unless something nearer is on offer (a snatch, the samovar, the lever).
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     // (middles) "The wheel nearby" is no plan: from the pipe over the desk the plan says what to do about Golubev first.
-    const wheelNear = base === `${this.wheel.name} nearby — get closer and press [E]`;
+    const wheelNear = !!base?.startsWith(`${this.wheel.name} nearby — `);
     if (base && !wheelNear && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     return toast('m4', this.planKey());
   }
