@@ -40,6 +40,8 @@ const NEAR = 0.25;
 const BLEND_S = 0.6;
 /** How long the view takes to turn to what a perch is for (s). */
 const PERCH_TURN_S = 0.9;
+/** handoff: (wayin) In a room, how far the chase camera keeps from the gull when the walls press it in (m). */
+const ROOM_STAND_OFF = 1.1;
 const SUN_COLOUR = new THREE.Color();
 const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
 const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
@@ -931,6 +933,25 @@ export class GullScene {
     p.set(r.e + a * s + c * k, hh - this.waterLevel, -(r.n + a * k - c * s));
   }
 
+  /**
+   * handoff: (wayin) In a room the walls can bring the lens into the gull: on File 4's pipe run, looking across the boat
+   * at the log, the boom met the hull wall and the deckhead and stood the camera inside her. Where the clamped eye is
+   * nearer than ROOM_STAND_OFF, it goes back along the room's length, away from where she looks (or to the side with
+   * more room), until it is that far off. Rooms only: outdoors nothing changes.
+   */
+  private standOffInRoom(eye: THREE.Vector3, body: THREE.Vector3, look: THREE.Vector3, r: Room): void {
+    const d = eye.distanceTo(body);
+    if (d >= ROOM_STAND_OFF) return;
+    // The room's length in the scene (x = e, z = −n).
+    const ax = new THREE.Vector3(Math.sin(r.yaw), 0, -Math.cos(r.yaw));
+    const along = (eye.x - r.e) * ax.x + (eye.z + r.n) * ax.z;
+    const lookAlong = look.x * ax.x + look.z * ax.z;
+    const sign = Math.abs(lookAlong) > 0.2 ? -Math.sign(lookAlong) : along > 0 ? -1 : 1;
+    const back = Math.sqrt(ROOM_STAND_OFF * ROOM_STAND_OFF - Math.min(d * d, ROOM_STAND_OFF * ROOM_STAND_OFF * 0.99));
+    eye.addScaledVector(ax, sign * back);
+    this.clampToRoom(eye, r);
+  }
+
   private updateCamera(g: GullPose, env: GullSceneEnv): void {
     const dt = env.frameDt;
     const reduced = this.reducedMotion || this.systemReduced;
@@ -1017,6 +1038,7 @@ export class GullScene {
       if (!g.room && eye.y < 0.25) eye.y = 0.25;
       if (g.room) {
         this.clampToRoom(eye, g.room);
+        this.standOffInRoom(eye, body, look, g.room);
         wantFov += 8;
       }
       this.camera.position.copy(eye);

@@ -41,6 +41,13 @@ export const LOG_PACE = 0.7;
 /** The Marshal sets off with this many crates to go; his question takes this long (s). */
 export const MARSHAL_AT = 4;
 export const PIECE_TIME = 16;
+/**
+ * (wayin) Borovsky at the plank's end, taking a crate, his back to the hatch (s); the watch at the hatch after it is
+ * shorter by as much, so that his round keeps its length. It was 2.4 s at the plank and 9.2 s watching: with the walk
+ * back, a back of about five seconds, in which a newcomer who went when told could not get the wheel up the ramp and
+ * off the casing.
+ */
+export const TAKES_WAIT = 4.4;
 /** Borovsky's round: takes the crate at the plank, hands it down, watches the hatch. */
 const TAKES = 0;
 const HANDS = 1;
@@ -118,9 +125,10 @@ export class M4Watch implements StealthDirector {
     const hs = at(SPOT.hatchSide);
     b.area = { eMin: Math.min(pe.e, hs.e) - 3, eMax: Math.max(pe.e, hs.e) + 3, nMin: Math.min(pe.n, hs.n) - 3, nMax: Math.max(pe.n, hs.n) + 3 };
     b.routine = [
-      { ...pe, yaw: STBD, wait: 2.4, anim: 'idle', label: 'takes a crate at the plank, his back to the hatch' },
+      // (wayin) His back is turned for about seven seconds in twenty (TAKES_WAIT), and he watches the hatch for the rest.
+      { ...pe, yaw: STBD, wait: TAKES_WAIT, anim: 'idle', label: 'takes a crate at the plank, his back to the hatch' },
       { ...hs, yaw: PORT, wait: 3, anim: 'point', label: 'counts it, and hands it down' },
-      { ...hs, yaw: PORT, wait: 9.2, anim: 'sip', label: 'watches the hatch, with his tea', tell: { before: 1.5, say: 'Next one.' } },
+      { ...hs, yaw: PORT, wait: 11.6 - TAKES_WAIT, anim: 'sip', label: 'watches the hatch, with his tea', tell: { before: 1.5, say: 'Next one.' } },
     ];
     b.routineText = b.routineLabels().join(' · ');
     b.lines = { ...b.lines, ...guardLines(pool('m4', 'borovsky')) };

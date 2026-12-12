@@ -53,9 +53,26 @@ export const M4_STORY: FileStory = {
   toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop',
     // (middles) Golubev does not leave his set tonight, and he hears the wheel come off: his log takes him aft.
     planWait: 'Golubev will hear the wheel come off. From the pipe over his desk, {poop} on his log: he takes it aft.',
-    planGo: 'Golubev is away from his set. The wheel is yours: go.',
+    // (wayin) "Go" names the actions, as File 1's does, and the samovar the way to it.
+    planGo: 'Golubev is away from his set. Walk along the pipe to the wheel with {forward}, then {interact}.',
     planEyes: 'Golubev is away, but a man below has the wheel in his eye. Wait for him to look elsewhere.',
-    planSpoilt: 'Golubev is back at his set, and he will hear the wheel come off. Tea would take him aft: the samovar.',
+    planSpoilt: 'Golubev is back at his set, and he will hear the wheel come off. Tea would take him aft: walk to the samovar with {forward}.',
+    // (wayin) The way in, watched from the lamp: wait or go by Borovsky's back (Mission4.wayKey).
+    inWait: 'Borovsky is watching the hatch. Wait for his back.',
+    inSeen: 'Somebody on deck is watching you, not the hatch. Wait until he looks away.',
+    inGo: 'His back is turned. {flap} off, and hold {land} at the hatch.',
+    inGoAir: 'His back is turned. Hold {land} at the hatch.',
+    // (wayin) Inside, the quiet way: the pipe run, overhead.
+    wayPipes: 'Nobody below looks up. Onto the pipe run, to port: hold {forward} to walk.',
+    wayAlong: 'Along the pipe run to the wireless office: hold {forward} to walk. The pipes are quiet.',
+    // (wayin) Out with the wheel: the pipes, the ramp on his back, the river, round her bow.
+    outAlong: 'Back along the pipe run to the hatch: hold {forward} to walk. Don’t flap.',
+    outWait: 'Borovsky is watching the hatch. Wait for his back.',
+    outSeen: 'Somebody on deck is watching you. Wait until he looks away.',
+    outGo: 'His back is turned. Walk up the ramp and out with {forward}.',
+    outPort: 'Over her port side into the river: hold {forward} to walk.',
+    outPaddle: 'Paddle out from her side, beyond his eye, and on past her bow: hold {forward}.',
+    outAway: 'Clear of his eye and his ears. {flap} off, low over the water, to Mrs Wimbush.',
   },
 
   radio: [

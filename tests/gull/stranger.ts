@@ -10,7 +10,9 @@
  * stopped and the screen names {flap}. Agent finish taught it three things
  * the screen says in words: on its feet it does the first action a prompt names (holding {forward} towards the marker
  * when that is within 12 m; taking off at once for {flap}), and it stays put when the prompt says "Wait". Nothing is
- * placed.
+ * placed. Agent wayin taught it one word: told to "paddle" with {forward} (File 4: "Paddle round her bow, close under the
+ * casing: hold {forward}"), it holds {forward} towards the marker afloat, as it walks to one on its feet; a person
+ * told to paddle there with that key would do the same.
  *
  * The figures the review gave (radio in bursts, swats, the tank never met) are measured with this, before and after.
  */
@@ -222,7 +224,7 @@ export class Stranger {
         else if (verb === 'poop') poop = true;
         else m.signal();
         st.pressed = 2.5;
-      } else if (T && ((/\{forward\}/.test(pr) && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) || (/\{(forward|land)\}/.test(pr) && /\bwalk/i.test(pr) && this.walkable(T)))) {
+      } else if (T && ((/\{forward\}/.test(pr) && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) || (/\{(forward|land)\}/.test(pr) && /\b(walk|paddle)/i.test(pr) && this.walkable(T)))) {
         // (finish, V-1) Told to walk with the marker close by: it walks to the marker. (middles) However far, as a
         // person does, while the marker is on its own level (File 4: "walk there with {forward}", 24 m aft); told to
         // hold {land} as it walks, it does (tiptoe); and when its walk is stopped and the screen names {flap}, it hops.

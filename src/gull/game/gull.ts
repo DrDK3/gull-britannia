@@ -342,6 +342,11 @@ export interface Perch {
    * to look at it, once (Gull.faceSubject); the view follows. Without one it keeps looking the way it came.
    */
   look?: V3;
+  /**
+   * handoff: (wayin) A point the glide in comes down over (m ODN), as the curve's control point: File 4's crate ramp,
+   * down through the loading hatch, is come down onto from straight above the hatch, not through its coaming.
+   */
+  via?: V3;
 }
 
 /** The furthest a gull turned to a perch's subject looks down or up (rad). */
@@ -1458,6 +1463,8 @@ export class Gull {
 
   startSnap(p: Perch): void {
     this.startSnapTo(p.pos, p);
+    // handoff: (wayin) A perch that names its way in is glided onto over that point.
+    if (p.via) this.snap.ctrl = { ...p.via };
   }
 
   /**
