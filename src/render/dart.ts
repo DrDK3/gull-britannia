@@ -2,7 +2,7 @@ import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
-import { BUILDINGS_1967, inKingswear, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear
+import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -96,6 +96,11 @@ export interface DartSceneInput {
   geo: DartGeo;
   features?: DartFeatures;
   drape?: TexImageSource;
+  /**
+   * Gull Britannia: (the lead) the picture as it is drawn, where that differs from `drape`, which the plans read (the
+   * woods, the gardens, the ground's mask): src/render/layout67/ground.ts grassedDrape.
+   */
+  drapeDrawn?: TexImageSource;
   /** Finer ground over the towns (4 m), drawn in place of the 8 m grid there. */
   town?: { spec: { cell: number; nx: number; ny: number; e0: number; n0: number }; values: Float32Array };
   /** Signed distance to tidal water (watermask.png): the water surface is drawn only near tidal water. */
@@ -602,7 +607,7 @@ export class DartScene {
     const d = this.input.manifest.drape;
     let material: THREE.Material;
     if (this.input.drape) {
-      const tex = new THREE.Texture(this.input.drape);
+      const tex = new THREE.Texture(this.input.drapeDrawn ?? this.input.drape); // Gull Britannia: (the lead) drawn; the plans read `drape`
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       tex.needsUpdate = true;
@@ -837,6 +842,13 @@ export class DartScene {
       // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
       // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).
       const num = bData.k ?? idx;
+      // Gull Britannia (kingswear5): Kingswear's flat-topped houses as the ranges they had under slate (D44): each part is
+      // drawn as a building of its own, with its parent's number (one house, one front), base and no party walls.
+      const parts = this.input.era === '1967' && !cover.inside(idx) ? kingswearParts(bData) : undefined;
+      if (parts) {
+        for (const p of parts) jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t }, idx, num });
+        return;
+      }
       const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;
       if (terrace) split.add(idx); // Gull Britannia: (facades) its houses are lower than its outline: it hides no wall
       if (!terrace) jobs.push({ bData, idx, num });

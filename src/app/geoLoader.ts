@@ -90,6 +90,9 @@ export interface DartData {
   features?: DartFeatures;
   // handoff: (layout) a canvas too: Gull Britannia repaints the 1967 ground over it (src/render/layout67/ground.ts).
   drape?: ImageBitmap | HTMLImageElement | HTMLCanvasElement;
+  // Gull Britannia: (the lead) the picture as it is drawn, where that differs from the one the plans read
+  // (src/render/layout67/ground.ts grassedDrape): the woods' plan keeps reading `drape`, so no tree moves.
+  drapeDrawn?: HTMLCanvasElement;
   /** Town ground (m ODN), row-major from the south-west, when the data has it. */
   town?: { spec: TownGridSpec; values: Float32Array };
   minimapUrl?: string;

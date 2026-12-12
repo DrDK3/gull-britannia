@@ -22,7 +22,7 @@
  */
 import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
-import { drape1967 } from '../../render/layout67/ground';
+import { drape1967, grassedDrape } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
 import { FIXED_AFLOAT_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
@@ -165,16 +165,25 @@ export function features1967(f: DartFeatures): DartFeatures {
   };
 }
 
+/** The footprints of Kingswear's houses built after about 1960 (KINGSWEAR_LATER), which 1967 does not draw. */
+export function laterFootprints(f: DartFeatures): [number, number][][] {
+  return f.buildings.filter((b) => kingswearLater(b.r)).map((b) => b.r as [number, number][]);
+}
+
 /**
  * The data set as of 1967 (a shallow copy: grids and images are shared). With the ground, the moored boats that
  * would lie through a pier, a quay, the bank or another boat are left off their moorings (river1967.ts).
  */
 export function data1967(d0: DartData): DartData {
   // The roads, and the ground's colour, of 1967 (src/render/layout67/).
+  const drape = d0.drape && d0.manifest ? drape1967(d0.drape, d0.manifest.drape) : d0.drape;
   const d: DartData = {
     ...d0,
     roads: d0.roads && roads1967(d0.roads),
-    drape: d0.drape && d0.manifest ? drape1967(d0.drape, d0.manifest.drape) : d0.drape,
+    drape,
+    // The lead (K-10): today's picture shows the roofs of Kingswear's later houses, which are not drawn: grassed over
+    // in the picture as drawn. The plans read `drape`, so no tree moves and nothing is baked.
+    drapeDrawn: drape && d0.manifest && d0.features ? grassedDrape(drape, d0.manifest.drape, laterFootprints(d0.features)) : undefined,
   };
   if (!d.features) return d;
   const f = features1967(d.features);
