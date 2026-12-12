@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
  *
  * gull.css draws three of them (tick, cross, pointer) as masks for its ::before marks, from the same figures.
  */
-export type SignId = 'tick' | 'cross' | 'ring' | 'dot' | 'diamond' | 'triangle' | 'triangle-solid' | 'pointer' | 'play' | 'target' | 'warn';
+export type SignId = 'tick' | 'cross' | 'ring' | 'dot' | 'diamond' | 'triangle' | 'triangle-solid' | 'pointer' | 'play' | 'target' | 'warn' | 'down';
 
 const SHAPES: Record<SignId, ReactNode> = {
   tick: <path d="M2.5 8.8 6.3 12.6 13.5 3.6" />,
@@ -26,6 +26,7 @@ const SHAPES: Record<SignId, ReactNode> = {
       <path d="M8 1v3.4M8 11.6V15M1 8h3.4M11.6 8H15" />
     </>
   ),
+  down: <path className="gb-sign-solid" d="M2.4 4.6 13.6 4.6 8 12.4Z" />,
   warn: (
     <>
       <path d="M8 2.2 14.6 13.6 1.4 13.6Z" />
