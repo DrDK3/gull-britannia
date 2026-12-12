@@ -28,9 +28,12 @@ const SMOKE_STEP = 5;
  * (look3, review 4 U-10) It was drawn as hard grey rods. Now each length is soft (TRAIL_GLSL): it fades to nothing at
  * its edges as seen from wherever the eye is, thins as it ages and is gone at TRAIL_S, each length a little unlike its
  * neighbours (its own seed), and it drifts downwind with the file's wind as it spreads.
+ * (look4, review 5 V-15) Close to, 350 m of it still read as four long grey rods. Now it lasts TRAIL_S (0.9 s: about
+ * 100 m at 110 m/s, six or seven aircraft lengths), each length shrinks as it ages so that gaps open along the line,
+ * every other length (by its seed) is gone by half its life, and the rest scatter a little either side as they thin.
  */
 const TRAIL_STEP = 6;
-const TRAIL_S = 3.2;
+const TRAIL_S = 0.9;
 const TRAIL_N = 3 * 60;
 /** The exhaust's darkness at the nozzle (its alpha before it thins), and its colour by day. */
 const TRAIL_ALPHA = 0.66;
@@ -54,6 +57,8 @@ const TRAIL_VERT = /* glsl */ `
     // In fast, thinning slowly, gone at the end; a length's own seed makes the line a little patchy.
     float life = clamp(aLife, 0.0, 1.0);
     vAlpha = smoothstep(0.0, 0.06, life) * pow(1.0 - life, 1.6) * (0.62 + 0.38 * aSeed);
+    // (look4) Broken up: about half the lengths (by seed) thin out early, so the line ends in a few puffs, not a cut.
+    vAlpha *= 1.0 - smoothstep(0.2, 0.55, life) * step(aSeed, 0.5);
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }`;
@@ -305,8 +310,10 @@ export class JetsView {
       const u = age / TRAIL_S;
       const seed = this.slotSeed[i]!;
       const r = (0.5 + 2.2 * u) * (0.85 + 0.3 * seed);
-      this.v.set(tp.p.x + this.drift.x * age, tp.p.y + (seed - 0.5) * 0.6 * u, tp.p.z + this.drift.y * age);
-      this.trail.setMatrixAt(tk, this.m4.compose(this.v, tp.q, this.s.set(r, r, TRAIL_STEP * 1.06)));
+      // (look4) Scattered a little either way as it thins (by its seed), and shorter as it ages, so gaps open.
+      const side = (this.slotSeed[(i + 7) % TRAIL_N]! - 0.5) * 1.6 * u;
+      this.v.set(tp.p.x + this.drift.x * age + side, tp.p.y + (seed - 0.5) * 1.2 * u, tp.p.z + this.drift.y * age - side);
+      this.trail.setMatrixAt(tk, this.m4.compose(this.v, tp.q, this.s.set(r, r, TRAIL_STEP * (1.06 - 0.5 * u))));
       this.trailLife.setX(tk, u);
       // The seed travels with the length into whichever instance draws it.
       this.trailSeed.setX(tk, seed);
