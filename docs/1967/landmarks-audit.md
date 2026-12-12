@@ -226,8 +226,82 @@ bargeboards, and York House's framed gables had no framing. The roof's end now s
 carried over it as two slabs. And a listed front under its own gable (Holset House, No. 13 the Quay) had the wall
 shader's eaves board across the gable's foot as a dark band: such a front now has none (`FLAG.noBoard`).
 
-## 8. Still to do
+## 8. Foss Street, Market Street, Charles Street (done, 12 December)
 
-Duke Street beyond the Butterwalk, Foss Street, Market Street, Anzac Street, the rest of Smith Street (Nos 7, 9, 11, 14
-and 16), 12 Higher Street and Cherub Cottage, 1 Hornhill, Above Town, Victoria Road and the north of the town: 150 or so
-entries on buildings drawn by rule. Each needs matching by plan before a line is written.
+Before and after: `docs/screenshots/dec12/listed-foss-before-after.jpg`, `listed-market-before-after.jpg`,
+`listed-charles-before-after.jpg`.
+
+**What was wrong.** Foss Street was a street of one-storey shops under tall roofs: the data has nearly every house there
+6.9 m from its base to its top, which is a default and not a measurement, with eaves three to four and a half metres over
+the pavement. Every entry in the street counts three storeys. Market Street's inns and town houses were the same, and
+Charles Street's pairs of small houses of the 1830s (two storeys and attics) were bungalows.
+
+**The list's map points are offset, and the index with them.** Set against the outlines here, the entries' points lie
+about four metres west and two metres north of the houses they belong to (measured on the 54 houses of sections 2 to 6,
+which were matched by plan: with the points moved 4 m east and 2 m south, 43 fall inside their own outline; as given,
+30). A house in a terrace is five metres wide, so along a street that runs north and south `docs/1967/listed-index.md`
+is one house out about half the time. In Foss Street it had the Little Clock House one house north of the corner it
+stands on, No. 11 away from the corner of Union Street its entry describes, and Nos 22 and 24 (a pair, three windows
+wide between them) both in one outline 5.6 m wide. Each house below was matched by its place in the row, by the corners
+and widths its entry gives, and by the moved point: all three agree. Four houses are two outlines in the data (Nos 15, 17 and 19 Foss Street, and No. 4 Market Street), and each outline has a line.
+
+**Heights.** One house in the street has a measured height in the data: No. 19, 7.3 m from the pavement to its eaves and
+10.4 m to its ridge, on three storeys. The others are given about that (7.0 to 7.9 m to the eaves by what each entry says:
+an attic, a roof "between taller buildings"), not the 2.8 m a storey of the earlier sections. Charles Street's houses are
+given 5.0 to 5.2 m to the eaves on two storeys.
+
+### Foss Street's west side, from Victoria Road north
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1218164 | The Little Clock House, with 2 Victoria Road | 2802 | The corner shop of about 1825: plastered timber framing lined as ashlar, three storeys, the first floor jettied over the shop on both streets, hipped | A one-storey roughcast shop (eaves 3.9 m over the street) | Three storeys (eaves 10.2), lined stucco, the jetty on both streets, hipped |
+| 1208977 | 1 Foss Street | 2752 | Late eighteenth-century: a plastered front lined as ashlar, three storeys, plain eaves, the roof along the street | One storey (eaves 3 m over the street) | Three storeys (eaves 10.2) |
+| 1297108 | 3 Foss Street | 2750 | Eighteenth-century: three storeys and an attic, a timber cornice with a modillion frieze, a gabled dormer | One storey | Three storeys (eaves 10.4), the cornice, the dormer |
+| 1025282 | 5 Foss Street | 2751 | Late eighteenth-century: a plastered front, three storeys, its roof between taller neighbours | A storey and a half | Three low storeys (eaves 9.7) |
+| 1297109 | 11 Foss Street | 2723 | The corner of Union Street, of the 1820s: plastered fronts to both streets, the shop carried round the corner, a moulded timber cornice, hipped | A one-storey shop with a gable 8.5 m high at one end | Three storeys (eaves 10.1), a front to each street, the cornice, hipped |
+| 1209003 | 13 Foss Street | 2726 | About 1800, one window wide: a plastered front over a shop, three storeys, a modillion cornice | A storey and a half, slate-hung sides | Three storeys (eaves 10.3), the cornice |
+| 1197527 | 15 Foss Street | 2728, 2734 | Early nineteenth-century: a plastered front of sixteen-pane sashes, three storeys and an attic, the gable end and the back slate-hung | Two shops a storey and a half high | Three storeys (eaves 10.6), small panes, slate-hung behind |
+| 1209015 | 17 Foss Street | 2700, 2699 | About 1800: a timber-framed front hung with slate over the shop, twelve-pane sashes, slate-hung behind; its roof between taller buildings | A storey and a half, painted | Three low storeys (eaves 9.7), slate-hung over a plastered shop floor |
+| 1197528 | 19 Foss Street | 2697, 2668 | The corner on Broadstone, about 1800: plastered timber framing lined as ashlar, three storeys with a band at each floor, a front to each street, hipped towards Broadstone | Its true height (the data has it), roughcast | The same height, lined stucco with bands, a front to each street, hipped |
+
+### Foss Street's east side
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1355046 | 6 Foss Street | 2827 | Probably eighteenth-century, the back rebuilt after the bombing: a plastered timber-framed front over a wide shop, three storeys, plain eaves | A storey and a half, gabled to the street | Three storeys (eaves 10.1), the roof along the street |
+| 1197526 | 8 Foss Street | 2800 | Of the 1830s: three storeys and an attic, a bowed oriel on the first floor over the fascia, a modillion cornice, a gabled dormer | A storey and a half | Three storeys (eaves 10.4), the oriel (drawn canted), the cornice, the dormer |
+| 1208994 | 10 Foss Street | 2799 | Dated 1839, once a hotel, on the corner of Flavel Street: plastered fronts, three storeys, a shop and a carriage way | A storey and a half | Three storeys (eaves 10.1), lined stucco, hipped |
+| 1209498 | 20 Foss Street | 2722 | A seventeenth-century house behind a late nineteenth-century front: plastered, three storeys, a canted oriel over the shop, hipped | One storey, roughcast | Three storeys (eaves 10.4), the oriel, hipped |
+| 1297070, 1209507 | 22 and 24 Foss Street | 2725, 2727 | A pair of the mid nineteenth century, a game dealer's and a baker's by their fronts: plastered timber framing between rubble side walls, three storeys, one roof hipped at each end | A storey and a half; No. 22 brick | Three storeys (eaves 10.3), lined stucco; one roof with a gable at each end (a hip over two outlines cannot be drawn) |
+
+### Market Street's east side, Charles Street, Browns Hill
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1197498 | The Market House Inn, 1 Market Street | 2719 | Mid nineteenth-century: stucco on rubble, a square three-storey block, a timber box cornice and a parapet before low hipped roofs | Two storeys under a tall gabled roof | Three storeys (eaves 9.6), a low hipped roof, the cornice; its board (MARKET INN) between the upper windows |
+| 1297095 | 3 Market Street | 2698 | A shop and house: a plastered front, three storeys and attics, deep eaves, a gabled dormer | One storey | Three storeys (eaves 10.1), the dormer |
+| 1197499 | 4 Market Street | 2695, 2701 | A small elegant block on the corner of Union Street: stucco lined as ashlar, bowed between pilaster strips, three storeys, tall first-floor sashes, very deep eaves, hipped | Two cottages a storey and a half high | Three storeys (eaves 10.3), lined stucco, hipped (the bow, the pilasters and the little balconies are not drawn) |
+| 1197500 | The Royal Union Inn, 5 Market Street | 2694 | About 1830: a ground floor fronted in pale and dark green glazed tile late in the nineteenth century, slate-hung above, hipped | One storey, gabled | Three storeys (eaves 10.1), pale green below and slate-hung above, hipped; its board between the upper windows |
+| 1292484 | 6 Market Street | 2671 | A town house: a plastered ground floor and slate-hanging above, three storeys and an attic, French windows on a cast-iron balcony, deep eaves, a gabled dormer | A storey and a half, stucco | Three storeys (eaves 10.4), slate-hung above, the balcony, the dormer |
+| 1297096 | 7 Market Street | 2672 | Its pair: roughcast over a plastered ground floor, the same balcony | A storey and a half | Three storeys (eaves 10.4), roughcast, the balcony |
+| 1293211 | 1 and 2 Charles Street | 2589 | A pair of small houses of the 1830s: plastered rubble lined as ashlar, two storeys and an attic, two gabled dormers | One storey (eaves under 3 m over the street) | Two storeys (eaves 6.5), the two dormers |
+| 1197543 | 3 and 4 Charles Street | 2585 | The next pair: lined plaster, two storeys and attics, pilasters with moulded strings, a gabled dormer to No. 3 | One storey | Two storeys (eaves 6.7), the dormer |
+| 1208304 | 5 Charles Street | 2567 | One window wide: plastered rubble that has lost its stucco detail, two storeys and attics, a gabled dormer | A storey and a half, slate-hung | Two storeys (eaves 6.9), plastered, the dormer |
+| 1297076 | 6 Charles Street | 2563 | Two small houses made one: plastered rubble, two storeys, a plain two-window front | One storey | Two storeys (eaves 6.9) |
+| 1197537 | Grants Cottage, 6 Browns Hill | 2665 | Early eighteenth-century, done up in 1886: rubble with a stucco front lined as ashlar, three storeys, three windows, deep eaves, gabled | Two storeys, rubble | Three storeys (eaves 10.7), a stucco front to the hill |
+
+Estimated in this section: every colour; every height but No. 19's; the places of oriels and dormers along each front;
+that No. 6 Foss Street is the whole of outline 2827. Not drawn: shopfronts on Nos 3, 5 and 22 Foss Street and on No. 4
+Market Street's front (the data has no name for those outlines, so the rule makes them houses, and a line makes no
+shop); Nos 7 and 9 Foss Street and the houses between the listed ones (no entry: they stay as the data has them, a
+storey and a half); the bow of No. 4 Market Street and of No. 8's oriel; carved brackets, tiled stallboards, lamps;
+the brewery's panel on the Royal Union Inn (no trade names). Broadstone House (1197535) and the Sail Loft (1197529) are
+one flat outline in the data (2747) and are not drawn apart: the index has Broadstone House on 2735, the next house up
+the street, which is wrong.
+
+## 9. Still to do
+
+Duke Street beyond the Butterwalk, Anzac Street, the rest of Smith Street (Nos 7, 9, 11, 14 and 16), 12 Higher Street
+and Cherub Cottage, 1 Hornhill, Above Town, Victoria Road, Clarence Street and Clarence Hill, Newport Street and the
+north of the town: 120 or so entries on buildings drawn by rule. Each needs matching by plan before a line is written:
+move the entry's point 4 m east and 2 m south first, then check the row and the entry's words.

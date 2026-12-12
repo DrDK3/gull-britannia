@@ -70,6 +70,21 @@ function verticesIn(name: string, e0: number, e1: number, n0: number, n1: number
   return count;
 }
 
+/** Is the outline convex (no notch in it)? */
+function convex(ring: [number, number][]): boolean {
+  let sign = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const c = ring[(i + 2) % ring.length]!;
+    const z = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(z) < 0.05) continue;
+    if (sign && Math.sign(z) !== sign) return false;
+    sign = Math.sign(z);
+  }
+  return true;
+}
+
 describe('the listed houses', () => {
   it('names each house by its own number, at a point inside its outline, and none is a landmark', () => {
     expect(new Set(LISTED_HOUSES.map((h) => h.k)).size).toBe(LISTED_HOUSES.length);
@@ -98,9 +113,13 @@ describe('the listed houses', () => {
       // (A gable end's lower corner is a hand above the eaves where the outline is not square to the ridge.)
       const data = dataOf(h);
       const ridge = h.roof ? ('d' in h.roof ? h.roof.d : undefined) : data.s === 'g' ? data.d : undefined;
+      // (Under a gabled roof a wall set back in a notch of the outline is nearer the ridge and meets the slope higher
+      // up: Nos 1 and 2 Charles Street's back.)
+      const notched = ridge !== undefined && !convex(data.r as [number, number][]);
       for (const w of walls) {
         const end = ridge !== undefined && (facesBearing(w.brg, ridge) || facesBearing(w.brg, ridge + 180));
         expect(Math.min(w.top0, w.top1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeGreaterThan(h.eaves - 0.02);
+        if (notched && !(w.flags & STREET)) continue;
         expect(Math.min(w.top0, w.top1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(h.eaves + (end ? 0.3 : 0.05));
       }
     }
@@ -152,7 +171,7 @@ describe('the listed houses', () => {
     // These are the shops the rule made of these houses before the table had a line (a house in the low streets by the
     // water with a street under a wall, by its number: src/render/dart.ts shopFront).
     const shops = B.shops.map((s) => s.num).filter((k) => listedHouse(k));
-    expect(shops.sort((a, b) => a - b)).toEqual([2926, 2927, 2942, 2943, 2944, 2947, 2950, 2953, 2961, 2981, 2982, 2983, 2984, 2985, 2986, 2987, 2995, 2996, 2997, 3033, 3048, 3056, 3057, 3059, 3060, 3084, 3301, 3302]);
+    expect(shops.sort((a, b) => a - b)).toEqual([2668, 2697, 2698, 2699, 2701, 2722, 2723, 2726, 2727, 2728, 2734, 2752, 2799, 2800, 2802, 2827, 2926, 2927, 2942, 2943, 2944, 2947, 2950, 2953, 2961, 2981, 2982, 2983, 2984, 2985, 2986, 2987, 2995, 2996, 2997, 3033, 3048, 3056, 3057, 3059, 3060, 3084, 3301, 3302]);
   });
 
   it('shows framing only over a shop, and gives the bank its trade', () => {
