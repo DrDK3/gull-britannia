@@ -20,7 +20,7 @@ changed here.
 | V-7 | File 5 is half waiting (192 s on the gate post, nothing counted down), and one missed ferry loses it (stranger: 5 of 5 lost at 267 s) | M | Open |
 | V-8 | A competent player meets no obstacle in Files 1, 3 and 4 (126, 96 and 206 s on twenty seeds each), and the campaign does not get harder; only the waiting grows | L | Open |
 | V-9 | File 2 cannot be lost and gives no help after a missed strike; no pilot flies it on the real town | S | Open |
-| V-10 | Kingswear still reads as modern white boxes: no pitched station roofs, pale roofs on the village, the long slab (E-26), the yard as tarmac (review section 4, K-1 to K-9) | L | Open |
+| V-10 | Kingswear still reads as modern white boxes: no pitched station roofs, pale roofs on the village, the long slab (E-26), the yard as tarmac (review section 4, K-1 to K-9) | L | **Partly closed, 12 December (agent kingswear4; the lead's bake).** K-1: the train shed's roof darker and a solid stone goods shed with a slate roof beside it on the river side. K-3: 23 of Kingswear's long outlines are now houses, each with its own paint and roof, 3646, 3473 and 3494 among them. K-2: the roofs were already Dartmouth's slate; the pale look was the slabs and the sky's mirror (closed by the lead). K-4, K-8: the yard's cinders vary and its puddles are dull. Left: K-5 (the pontoon's roof: D45), K-6 (garden strips), K-7 (foreshore rocks), seven flat-topped houses (D44), the split houses' windows fade out beyond 120 m, 3646's red tiles on every one of its houses, and a man of the street's plan who stands on the rail of the release road's disused stub at (48.7, 95.5) (no train comes within 2 m of him in a timetable round: the lead's probe) |
 | V-11 | File 6's hand-over waits on the seed: 5 of 20 pilots gave up at Borovsky (queue never lined up; he never faced the gull); pilot or game not settled | S | Open |
 | V-12 | File 4 has 52 s with no line and no plate over the wireless office, waiting for Golubev | S | Open |
 | V-13 | Seven HUD plates at once over the cove in File 1 at 90 s (`a06_m1_090s`) | M | Open |
@@ -39,9 +39,11 @@ changed here.
   lands), V-2 (File 1's moment to steal), V-4 (File 6 is lost when its last ferry goes without the warrant: D42), V-5
   (the story's turns held until the gull is on its feet), V-6 (long texts show that there is more), V-12 and V-16. Its
   acceptance test is the review's own stranger: File 1 finished on 15 of 20 seeds, and every delivery made.
-- Agent **kingswear4** (brief: `reports/agents/briefs/kingswear4.md`), running: V-10 by the review's K-1 to K-5 and
-  K-8, loudest first: the station's two pitched roofs, dark roofs over pale walls, the long slab (E-26), the yard as
-  sidings, the platform, the pontoon's roof. The lead bakes.
+- Agent **kingswear4** (brief: `reports/agents/briefs/kingswear4.md`): **handed back, merged and baked by the lead,
+  12 December** (report: `reports/agents/kingswear4.md`; pictures: `docs/screenshots/kingswear4/`). The bake changed
+  13,149 cells of the Kingswear grid and 2,145 of the harbour's, all east of e = −60, and no list.
+- Agent **look4** (brief: `reports/agents/briefs/look4.md`), running since 12 December: V-19, V-20, V-21, V-13, V-15,
+  V-17 and the blue shade.
 - **The lead, 12 December: half of K-2 was light, not paint.** three.js gives every standard material a mirror of the
   sky, and at a gull's glancing angle it turned slate, timber, cinders and tarmac the sky's pale lilac. Measured on the
   default preset with the mirror off and nothing else changed: the wharf's jetty turns from lilac grey to timber brown,
@@ -50,8 +52,8 @@ changed here.
   `docs/screenshots/matt/`; drawing only, no bake). What it did not mend is kingswear4's: the long terraces' roofs
   still read pale beside their walls, and shade is still very blue.
 - Next, as slots come free: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11, with the checkpoints of D40);
-  then the look's rows (V-13, V-15, V-17, V-19 to V-21; V-14 is closed). The briefs are written and wait for a slot:
-  `reports/agents/briefs/lastfiles.md` and `reports/agents/briefs/look4.md`. V-8 waits on D38. V-18 (a black first second) is to be
+  then the look's rows (V-13, V-15, V-17, V-19 to V-21; V-14 is closed). The brief for the first is written and waits
+  for agent finish to hand back (it builds on finish's work): `reports/agents/briefs/lastfiles.md`. V-8 waits on D38. V-18 (a black first second) is to be
   looked at on a real graphics card: the lead cannot.
 - The reviewer's five questions are D38 to D42 below.
 
@@ -292,8 +294,11 @@ D3 to D10 were decided by the owner on 11 December 2026: every recommended defau
 | D38 | **How long should a file be?** (review 5) | A competent player finishes Files 1, 3 and 4 in two to three and a half minutes each and meets no obstacle; File 6 takes fifteen, ten of them waiting or flying home. *Recommended: five to eight minutes each, one thing in the middle of every quiet route that the player must get past, and File 6's tail cut (V-3, V-8).* | Open; nothing built yet |
 | D39 | **Should File 2 be losable?** (review 5) | It cannot be lost today, and gives no help after a missed strike. *Recommended: keep it unlosable (it is the bombing-run file and should be fun), and have Mother say how after two misses (V-9).* | Open; nothing built yet |
 | D40 | **Checkpoints** (review 5) | A file lost at its twelfth minute starts again at its first. *Recommended: one checkpoint in Files 5 and 6, at the half.* | Open; nothing built yet |
-| D41 | **Kingswear's next pass** (review 5) | Against the air photographs of 1928 and 1947 the station's pitched roofs are missing, the village's roofs read pale and a long modern slab stands over the yard. *Recommended: those three before any more detail in Kingswear.* | Open; **being built as recommended (agent kingswear4, 12 December)**; the lead has already taken the sky's mirror off matt surfaces, which was half of the pale roofs |
+| D41 | **Kingswear's next pass** (review 5) | Against the air photographs of 1928 and 1947 the station's pitched roofs are missing, the village's roofs read pale and a long modern slab stands over the yard. *Recommended: those three before any more detail in Kingswear.* | **Built as recommended, 12 December (agent kingswear4; see V-10):** the train shed's roof is dark, a goods shed stands beside it, and the long slabs are houses. Still open: the seven flat-topped houses (D44); the lead has already taken the sky's mirror off matt surfaces, which was half of the pale roofs |
 | D42 | **File 6 when the last ferry leaves without the warrant** (review 5) | Today the file plays its ending on the radio to a player who has done nothing, and then never ends. *Recommended: the file is lost there, with an intercepted carbon of its own, like the other files.* | Open; **being built as recommended (agent finish, 12 December)** |
+| D43 | **Kingswear's goods shed** (agent kingswear4) | A goods shed stood on the river side of the train shed (Wikipedia), and the air photographs of 1928 show a long pitched roof there. Whether it still stood in June 1967, two years after goods traffic ended, and its size (22 × 6.2 m, stone, slate roof) are assumed. *Recommended: keep it unless a photograph of the 1960s shows the wharf without it.* | Open; built as recommended |
+| D44 | **Kingswear's seven flat-topped houses** (agent kingswear4) | Seven houses still have flat tops and read as modern blocks (3510 Kittery Court, 3738, 3776, 3531 by the Yacht Club, 3470, 3789, 3762). *Recommended: hipped slate roofs on all seven in a short later pass, with its own bake.* | Open; nothing built yet |
+| D45 | **The station pontoon's roof** (review 5, K-5; agent kingswear4) | The pontoon's shelter had a barrel roof in 1928; nothing read shows what it had in the 1960s, and it is drawn with a pitched roof. *Recommended: keep the pitched roof until a photograph of the 1960s turns up.* | Open; nothing changed |
 
 ## Mission 2
 
