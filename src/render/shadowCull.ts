@@ -87,12 +87,30 @@ function reaches(o: THREE.Object3D, s: Slice): boolean {
   return sphereReaches(sphere.center, sphere.radius, s);
 }
 
+const tileBox = new THREE.Box3();
+
+/**
+ * (the lead) A tile of a town-wide mesh (tiles.ts) is flat and wide: 150 to 400 m across and a few storeys high.
+ * three.js culls it by its sphere, which stands as far above and below the tile as the tile is wide, so a tile across
+ * the river was drawn into the town's shadow map (Kingswear's new roofs took the lower preset over its cap that way)
+ * and a tile beside the view was drawn in it. Its box is the triangles' own, so a tile whose box is outside a pass's
+ * frustum has nothing in that pass: the picture is the same. Tiles only: their vertices are not moved by a shader.
+ */
+export function tileInFrustum(o: THREE.Object3D, f: THREE.Frustum): boolean {
+  if ((o.parent?.userData as { tiledFrom?: string } | undefined)?.tiledFrom === undefined) return true;
+  const bb = ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.boundingBox;
+  if (!bb) return true;
+  tileBox.copy(bb).applyMatrix4(o.matrixWorld).expandByScalar(PAD_M);
+  return f.intersectsBox(tileBox);
+}
+
 type Culls = { intersectsFrustum(f: THREE.Frustum): boolean };
 
 function patch(proto: Culls): void {
   const base = proto.intersectsFrustum;
   proto.intersectsFrustum = function (this: THREE.Object3D, f: THREE.Frustum): boolean {
     if (!base.call(this, f)) return false;
+    if (enabled && !tileInFrustum(this, f)) return false;
     const o = only.get(this);
     const s = slices.get(f);
     if (o) {
