@@ -308,6 +308,13 @@ function measure() {
           sizes: `body ${Math.round(b.height)} of ${body.scrollHeight}; last at ${Math.round(l.bottom)}`,
         };
       });
+    // (the lead) The plate comes when the page has measured the sheet as it settles (a photograph developing under it
+    // makes it longer, and that is measured on a frame): on CI's software renderer one sheet in fourteen was read
+    // before its plate was up (body 611 of 797, no plate). Wait for the settled sheet: short, or with its plate.
+    await waitFor(page, () => {
+      const body = document.querySelector('.gb-sheet .gb-sheet-body');
+      return !!body && (body.scrollHeight <= body.clientHeight + 4 || !!body.querySelector('.gb-more-below'));
+    }, null, 60000);
     const r = await read();
     check(`${name}: the last line is in view or "More below" is`, r.ok && r.cardIn && (r.lastIn || r.signIn) && (!r.scrolls || r.signIn), r.sizes ?? r.why);
     if (!r.ok || !r.scrolls) return;
