@@ -536,14 +536,27 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             bool blind = mod(floor(slook / 16.0), 2.0) > 0.5;
             bool noName = mod(floor(slook / 32.0), 2.0) > 0.5;
             float sh1 = fract(seed * 0.173);
-            vec3 board = sh1 < 0.3 ? vec3(0.04, 0.09, 0.06) : sh1 < 0.5 ? vec3(0.17, 0.04, 0.04) : sh1 < 0.7 ? vec3(0.04, 0.06, 0.13) : sh1 < 0.85 ? vec3(0.03, 0.03, 0.03) : vec3(0.62, 0.58, 0.48);
-            if (navy) board = vec3(0.05, 0.08, 0.2);
+            vec3 board = sh1 < 0.3 ? vec3(0.04, 0.09, 0.06) : sh1 < 0.5 ? vec3(0.17, 0.04, 0.04) : sh1 < 0.7 ? vec3(0.035, 0.042, 0.07) : sh1 < 0.85 ? vec3(0.03, 0.03, 0.03) : vec3(0.62, 0.58, 0.48);
+            // Gull Britannia: (look4, V-19) navy, not royal blue: in the sun the old blue read as a chain store's.
+            if (navy) board = vec3(0.04, 0.05, 0.09);
             // The joinery: the board's colour, or cream.
-            vec3 work = fract(seed * 0.41) > 0.6 ? vec3(0.78, 0.77, 0.72) : board * 1.5 + 0.015;
+            // Gull Britannia: (look4, V-19) the joinery in the board's own dark paint; cream only on a few black boards,
+            // and a light board has dark joinery (white bars and risers under a bright board over white render read as
+            // a convenience store of the 1990s).
+            vec3 work = sh1 >= 0.85 ? vec3(0.05, 0.07, 0.06) : (sh1 >= 0.7 && fract(seed * 0.41) > 0.6) ? vec3(0.78, 0.77, 0.72) : board * 1.5 + 0.015;
             // Along the run (m) and to its nearer end; across the bay (m).
             float uS = vWall.x;
             float toEnd = min(uS, wallLen - uS);
             float xb = fu * bw;
+            // Gull Britannia: (look4, V-19) a long front is cut into shopfronts of at most 7.5 m, each between its own
+            // pilasters with a console over each (a run of 12 m of glass from end to end read as a supermarket): the
+            // bays shared out evenly among the units, unit floor(bay · nU / nB).
+            float nU = max(1.0, ceil(wallLen / 7.5 - 0.02));
+            float unitOf = floor(bay * nU / nB + 1e-3);
+            float toUnit = 1e3;
+            if (bay > 0.5 && floor((bay - 1.0) * nU / nB + 1e-3) < unitOf) toUnit = xb;
+            if (bay < nB - 1.5 && floor((bay + 1.0) * nU / nB + 1e-3) > unitOf) toUnit = min(toUnit, bw - xb);
+            toEnd = min(toEnd, toUnit);
             float pil = aaBox(toEnd, -1.0, 0.26, wx);
             float sv = storeyY;
             // The shop's door bay (bit bay of aGround.z, as the houses' doors).
@@ -623,8 +636,18 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             if (trade > 0.5 && !noName && fascia > 0.01) {
               float textH = 0.36;
               float textW = textH * 8.0;
-              float scale = min(1.0, wallLen * 0.8 / textW);
-              vec2 tuv = vec2(uMid / (textW * scale) + 0.5, ((sv - 2.3) / (textH * scale)) + 0.5);
+              // Gull Britannia: (look4, V-19) the name over the shopfront with the door (the run's middle one where
+              // the door is on another front), level and centred between its consoles.
+              float doorBay = floor((nB - 1.0) * 0.5);
+              for (int k = 22; k >= 0; k--) {
+                if (float(k) < nB && mod(floor((vGround.z + 0.5) / exp2(float(k))), 2.0) > 0.5) doorBay = float(k);
+              }
+              float tU = floor(doorBay * nU / nB + 1e-3);
+              float b0 = ceil(tU * nB / nU - 1e-3);
+              float b1 = ceil((tU + 1.0) * nB / nU - 1e-3);
+              float unitLen = (b1 - b0) * bw;
+              float scale = min(1.0, (unitLen - 0.7) * 0.8 / textW);
+              vec2 tuv = vec2((uS - (b0 + b1) * 0.5 * bw) / (textW * scale) + 0.5, ((sv - 2.3) / (textH * scale)) + 0.5);
               if (tuv.x > 0.0 && tuv.x < 1.0 && tuv.y > 0.0 && tuv.y < 1.0) {
                 float slot = trade - 1.0;
                 float colA = floor(slot / 16.0);

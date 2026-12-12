@@ -17,6 +17,8 @@ import {
   APRON_DRUMS,
   APRON_SPARS,
   APRON_TIMBER,
+  APRON_WORK,
+  YARD_WORK,
   apron,
   NOSS_CRANES,
   NOSS_HULL,
@@ -116,6 +118,42 @@ const ID = new THREE.Matrix4();
 /** The yaw (about three.js's y) that turns a vessel model's bow (its -z) towards (de, dn) in the game's frame. */
 function yawToward(de: number, dn: number): number {
   return Math.atan2(-de, dn);
+}
+
+/** Whether (e, n) is inside a ring (even-odd). */
+function insideRing(r: readonly Pt[], e: number, n: number): boolean {
+  let inside = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [ei, ni] = r[i]!;
+    const [ej, nj] = r[j]!;
+    if (ni > n !== nj > n && e < ((ej - ei) * (n - ni)) / (nj - ni) + ei) inside = !inside;
+  }
+  return inside;
+}
+
+/** A square beam w thick from a to b (scene space). */
+function beam(kit: Kit, a: THREE.Vector3, b: THREE.Vector3, w: number, hex: number): void {
+  const d = b.clone().sub(a);
+  const m = new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, 1, 1));
+  kit.add(new THREE.BoxGeometry(w, d.length(), w), m, hex);
+}
+
+/** A lattice jib from foot to head (scene space), `w` m wide across `side` (a unit vector): two chords and diagonals. */
+function jib(kit: Kit, foot: THREE.Vector3, head: THREE.Vector3, side: THREE.Vector3, w: number, hex: number): void {
+  const half = side.clone().multiplyScalar(w / 2);
+  const len = foot.distanceTo(head);
+  const bays = Math.max(2, Math.round(len / 1.6));
+  for (const sgn of [-1, 1]) {
+    const o = half.clone().multiplyScalar(sgn);
+    beam(kit, foot.clone().add(o), head.clone().add(o.clone().multiplyScalar(0.4)), 0.11, hex);
+  }
+  for (let i = 0; i < bays; i++) {
+    const t0 = i / bays;
+    const t1 = (i + 1) / bays;
+    const p0 = foot.clone().lerp(head, t0).add(half.clone().multiplyScalar((i % 2 ? 1 : -1) * (1 - 0.6 * t0)));
+    const p1 = foot.clone().lerp(head, t1).add(half.clone().multiplyScalar((i % 2 ? -1 : 1) * (1 - 0.6 * t1)));
+    beam(kit, p0, p1, 0.06, hex);
+  }
 }
 
 function put(kit: Kit, t: Tris, hex: number): void {
@@ -275,10 +313,12 @@ function slipways(kit: Kit, level: (s: number) => number, low: boolean): void {
         const rb = sq(sl.s + side * 0.75, sl.c1);
         slab(kit, ra, rb, 0.1, h0 + 0.1, h1 + 0.1, 0.14, C.rail);
       }
-      // The winch at the head of the slip, under a little hood.
+      // The winch at the head of the slip, under a little hood (where a shed is not: look4).
       const [we, wn] = sq(sl.s, sl.c0 - 3);
-      kit.box(we, h0, wn, 1.4, 1.1, 1.0, SQ_OUT_DEG, 0x2f3533);
-      kit.box(we, h0 + 1.1, wn, 1.6, 0.12, 1.2, SQ_OUT_DEG, 0x4a4f4c);
+      if (!SANDQUAY_BUILDINGS.some((b) => insideRing(b.r, we, wn))) {
+        kit.box(we, h0, wn, 1.4, 1.1, 1.0, SQ_OUT_DEG, 0x2f3533);
+        kit.box(we, h0 + 1.1, wn, 1.6, 0.12, 1.2, SQ_OUT_DEG, 0x4a4f4c);
+      }
     }
     if (!low) {
       // A cradle's sleepers across the slip, where a boat would come up.
@@ -335,7 +375,7 @@ function chimney(kit: Kit): void {
 }
 
 /** Doors on the sheds: wide doors in the river gables of the pink and yellow sheds, smaller ones on the long sheds. */
-function doors(kit: Kit): void {
+function doors(kit: Kit, fine: Kit): void {
   for (const b of SANDQUAY_BUILDINGS) {
     const [p0, p1, p2, p3] = b.r as [number, number][];
     void p3;
@@ -344,7 +384,25 @@ function doors(kit: Kit): void {
       const mid: Pt = [(p2![0] + b.r[3]![0]) / 2, (p2![1] + b.r[3]![1]) / 2];
       const w = Math.hypot(p2![0] - b.r[3]![0], p2![1] - b.r[3]![1]);
       const o: Pt = [Math.sin((SQ_OUT_DEG * Math.PI) / 180) * 0.12, Math.cos((SQ_OUT_DEG * Math.PI) / 180) * 0.12];
-      kit.box(mid[0] + o[0], b.b, mid[1] + o[1], w * 0.62, (b.e ?? b.t) - b.b - 0.6, 0.14, SQ_ALONG_DEG, b.id === 'pink-shed' ? C.door : C.doorRed);
+      // look4 (V-20): the doors stand open on a dark shed, their leaves swung out (drawing only, in `fine`).
+      const dh = (b.e ?? b.t) - b.b - 0.6;
+      const dw = w * 0.5;
+      kit.box(mid[0] + o[0], b.b, mid[1] + o[1], dw, dh, 0.14, SQ_ALONG_DEG, 0x1d1b19);
+      const along = (SQ_ALONG_DEG * Math.PI) / 180;
+      for (const side of [-1, 1]) {
+        // Hinged at the opening's edge, swung out 25 degrees off the wall (they stay on the quay and inside the gable's width).
+        const he = mid[0] + Math.sin(along) * side * (dw / 2) + o[0];
+        const hn = mid[1] + Math.cos(along) * side * (dw / 2) + o[1];
+        const lw = dw / 2;
+        const out = (SQ_OUT_DEG * Math.PI) / 180;
+        const D25 = (25 * Math.PI) / 180;
+        const de = Math.cos(D25) * side * Math.sin(along) + Math.sin(D25) * Math.sin(out);
+        const dn = Math.cos(D25) * side * Math.cos(along) + Math.sin(D25) * Math.cos(out);
+        const turn = (Math.atan2(de, dn) * 180) / Math.PI;
+        const ce = he + de * (lw / 2);
+        const cn = hn + dn * (lw / 2);
+        fine.box(ce, b.b + 0.05, cn, 0.08, dh - 0.05, lw, turn, b.id === 'pink-shed' ? C.door : C.doorRed);
+      }
     } else if (b.id === 'long-shed-grey' || b.id === 'long-shed-cream' || b.id === 'engine-house') {
       // On the yard side (c1): two doors along it.
       for (const f of b.id === 'engine-house' ? [0.5] : [0.25, 0.7]) {
@@ -465,9 +523,8 @@ export const HARD_POSTS: { e: number; n: number; h0: number; h1: number; r: numb
  * trestles, dinghies stacked keel up, oil drums and timber; the yard's lorry with a dinghy on her bed. Solid after a
  * bake, the same on both presets (nothing here reads the detail).
  */
-function apronYard(kit: Kit, ground: (e: number, n: number) => number): THREE.Group {
-  HARD_POSTS.length = 0;
-  const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
+function apronYard(kit: Kit, ground: (e: number, n: number) => number, more: { root: THREE.Object3D; m: THREE.Matrix4 }[] = []): THREE.Group {
+  const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [...more]; // look4: the yard at work's boats merged here
   const along = APRON.bearingDeg;
   for (const b of APRON_BOATS) {
     const [e, n] = apron(b.u, b.v);
@@ -559,6 +616,262 @@ function apronYard(kit: Kit, ground: (e: number, n: number) => number): THREE.Gr
     items.push(boatAt('dinghy-varnish', 4.2, e, n, ground(lorry.e, lorry.n), lorry.facingDeg + 180, 1.35));
   }
   return mergeByMaterial(items, 'sandquay67-hard');
+}
+
+/**
+ * The yard at work (plan.ts APRON_WORK, YARD_WORK; agent look4, V-20): on the apron a boat under repair with staging,
+ * steel plate and timber, a mobile crane over a yacht on her cradle, a dinghy on trestles; in the north yard a derrick,
+ * drums and timber. Solid after a bake, the same on both presets; jibs, wires, guys and door leaves are drawn in `fine`
+ * (drawing only), and the masts are posts (HARD_POSTS).
+ */
+function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (e: number, n: number) => number): { root: THREE.Object3D; m: THREE.Matrix4 }[] {
+  const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
+  const along = APRON.bearingDeg;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  /** A point off (e, n): f m along bearing b and x m to its right. */
+  const off = (e: number, n: number, b: number, f: number, x: number): [number, number] => [e + Math.sin(rad(b)) * f + Math.cos(rad(b)) * x, n + Math.cos(rad(b)) * f - Math.sin(rad(b)) * x];
+  /** A boat's half beam at her model's scale (m). */
+  const halfBeam = (id: string, length: number) => {
+    const box = new THREE.Box3().setFromObject(VARIANTS_1967.find((v) => v.id === id)!.make());
+    return ((box.max.x - box.min.x) / 2) * (length / 10);
+  };
+  /** A trestle: two legs and a bar, across bearing b. */
+  const trestle = (e: number, n: number, g: number, b: number, h: number, w: number) => {
+    for (const x of [-w / 2, w / 2]) {
+      const [le, ln] = off(e, n, b, 0, x);
+      kit.box(le, g, ln, 0.09, h, 0.09, b, C.timber);
+    }
+    kit.box(e, g + h - 0.1, n, w + 0.2, 0.1, 0.12, b + 90, C.timber);
+  };
+
+  // A working boat under repair: on keel blocks, shored, staging along both sides.
+  {
+    const r = APRON_WORK.repair;
+    const [e, n] = apron(r.u, r.v);
+    const g = ground(e, n);
+    const bd = along + r.turn;
+    const lift = 0.6;
+    items.push(boatAt(r.type, r.length, e, n, g, bd, lift));
+    const hb = halfBeam(r.type, r.length);
+    for (const f of [-0.32, 0, 0.3]) {
+      const [be, bn] = off(e, n, bd, f * r.length, 0);
+      kit.box(be, g, bn, 0.5, lift, 0.6, bd, C.timberDark);
+    }
+    for (const side of [-1, 1]) {
+      for (const f of [-0.2, 0.15]) {
+        // A shore from the ground to her bilge.
+        const [fe, fn] = off(e, n, bd, f * r.length, side * (hb + 0.9));
+        const [te, tn] = off(e, n, bd, f * r.length, side * (hb * 0.85));
+        beam(kit, V3(fe, g, fn), V3(te, g + lift + 0.9, tn), 0.14, C.timber);
+      }
+      // The staging: trestles and two planks, a man's height below her sheer.
+      const x = side * (hb + 0.75);
+      for (const f of [-0.3, 0.05, 0.32]) {
+        const [te, tn] = off(e, n, bd, f * r.length, x);
+        trestle(te, tn, g, bd, 1.45, 0.7);
+      }
+      const [pe, pn] = off(e, n, bd, 0.01 * r.length, x);
+      kit.box(pe, g + 1.45, pn, 0.55, 0.06, 0.7 * r.length, bd, 0x9c8a6a);
+    }
+    // A ladder up to her, against the staging (drawing only).
+    const [le, ln] = off(e, n, bd, -0.1 * r.length, hb + 1.5);
+    const [lt, lu] = off(e, n, bd, -0.1 * r.length, hb + 1.05);
+    beam(fine, V3(le, g, ln), V3(lt, g + 1.5, lu), 0.08, C.timber);
+  }
+  // Steel plate stacked on bearers, each sheet a little askew.
+  {
+    const p = APRON_WORK.plate;
+    const [e, n] = apron(p.u, p.v);
+    const g = ground(e, n);
+    for (const du of [-0.8, 0.8]) {
+      const [be, bn] = apron(p.u + du, p.v);
+      kit.box(be, g, bn, 1.5, 0.12, 0.15, along + 90, C.timberDark);
+    }
+    for (let i = 0; i < p.count; i++) {
+      const [pe, pn] = apron(p.u + Math.sin(i * 2.1) * 0.12, p.v + Math.cos(i * 1.7) * 0.1);
+      kit.box(pe, g + 0.12 + i * 0.045, pn, 1.25, 0.04, 2.4, along + Math.sin(i * 1.3) * 3, [0x7a4a30, 0x585c5c, 0x6a4030, 0x4e4a46][i % 4]!);
+    }
+  }
+  // Timber baulks on bearers.
+  {
+    const t = APRON_WORK.baulks;
+    const [e, n] = apron(t.u, t.v);
+    const g = ground(e, n);
+    for (const du of [-1.8, 0, 1.8]) {
+      const [be, bn] = apron(t.u + du, t.v);
+      kit.box(be, g, bn, 1.7, 0.15, 0.15, along + 90, C.timberDark);
+    }
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 4 - row; i++) {
+        const [be, bn] = apron(t.u + row * 0.2, t.v + (i - (3 - row) / 2) * 0.36);
+        kit.box(be, g + 0.15 + row * 0.3, bn, 0.33, 0.3, t.length - row * 0.4, along, row % 2 ? 0x8f7250 : 0xa38660);
+      }
+    }
+  }
+  // A yacht on her cradle, waiting for the crane.
+  {
+    const b = APRON_WORK.waiting;
+    const [e, n] = apron(b.u, b.v);
+    const g = ground(e, n);
+    const k = b.length / 10;
+    const lift = 0.5;
+    const bd = along + b.turn;
+    const it = boatAt(b.type, b.length, e, n, g, bd, lift);
+    items.push(it);
+    const v = VARIANTS_1967.find((x) => x.id === b.type);
+    if (v?.top) {
+      const foot = it.m.elements[13]!;
+      HARD_POSTS.push({ e: e - Math.sin(rad(bd)) * v.top.z * k, n: n - Math.cos(rad(bd)) * v.top.z * k, h0: foot, h1: foot + v.top.y * k, r: 0.1 });
+    }
+    for (const f of [-0.28, 0.22]) {
+      const [ce, cn] = off(e, n, bd, f * b.length, 0);
+      kit.box(ce, g, cn, 2.6 * k * 1.2, 0.3, 0.3, bd + 90, C.cradle);
+      kit.box(ce, g + 0.3, cn, 0.35, lift, 0.45, bd, C.timberDark);
+      for (const side of [-1, 1]) {
+        const [le, ln] = off(ce, cn, bd, 0, side * 1.3 * k);
+        kit.box(le, g, ln, 0.12, lift + 1.25 * k, 0.12, bd, C.cradle);
+      }
+    }
+    // Slings ready under her, their eyes on the ground (drawing only).
+    for (const f of [-0.2, 0.18]) {
+      const [se, sn] = off(e, n, bd, f * b.length, 1.6 * k);
+      fine.box(se, g, sn, 1.2, 0.05, 0.12, bd + 90, 0x2a2a28);
+    }
+  }
+  // A mobile crane: chassis, cab and house solid; her jib, fall and hook drawing only.
+  {
+    const c = APRON_WORK.crane;
+    const [e, n] = apron(c.u, c.v);
+    const g = ground(e, n);
+    const bd = along + 180; // her cab towards the far end of the apron, her jib back over the yard
+    const yellow = 0xb8922c;
+    for (const f of [-2.6, -1.4, 1.6, 2.8]) {
+      for (const side of [-1, 1]) {
+        const [we, wn] = off(e, n, bd, f, side * 1.05);
+        kit.add(new THREE.CylinderGeometry(0.48, 0.48, 0.34, 10), new THREE.Matrix4().compose(V3(we, g + 0.48, wn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -rad(bd), Math.PI / 2, 'YXZ')), new THREE.Vector3(1, 1, 1)), 0x1e1e1c);
+      }
+    }
+    kit.box(e, g + 0.55, n, 2.3, 0.6, 7.6, bd, yellow);
+    const [ce, cn] = off(e, n, bd, 3.0, 0);
+    kit.box(ce, g + 1.15, cn, 2.2, 1.4, 1.5, bd, yellow);
+    kit.box(ce, g + 1.75, cn, 2.25, 0.55, 1.2, bd, 0x2e3a40); // the cab's glass
+    const [he, hn] = off(e, n, bd, -1.4, 0);
+    kit.box(he, g + 1.15, hn, 2.3, 1.7, 3.2, bd, yellow);
+    kit.box(he, g + 2.85, hn, 2.4, 0.12, 3.4, bd, 0x5a4a20);
+    // The jib from the house's front, back over the yard (along u, towards the waiting yacht).
+    const [fe, fn] = off(e, n, bd, 0.2, 0);
+    const foot = V3(fe, g + 2.4, fn);
+    const reach = c.jib * Math.cos(rad(c.rise));
+    const [je, jn] = off(fe, fn, bd, -reach, 0);
+    const head = V3(je, g + 2.4 + c.jib * Math.sin(rad(c.rise)), jn);
+    const [sx, sz] = off(0, 0, bd, 0, 1);
+    const side = V3(sx, 0, sz).normalize();
+    jib(fine, foot, head, side, 0.6, yellow);
+    // The fall: a wire to a hook block, hanging well clear of the yacht's mast.
+    const block = head.clone().setY(g + 4.2);
+    beam(fine, head, block, 0.04, 0x2a2a28);
+    fine.add(new THREE.BoxGeometry(0.35, 0.5, 0.25), new THREE.Matrix4().makeTranslation(block.x, block.y - 0.25, block.z), 0x9a2a1e);
+    // Her pendants, from the house's back to the jib's head.
+    const [ae, an] = off(e, n, bd, -2.8, 0);
+    beam(fine, V3(ae, g + 3.0, an), head, 0.04, 0x2a2a28);
+  }
+  // A hand cart, its handles down, a coil of rope in it.
+  {
+    const t = APRON_WORK.cart;
+    const [e, n] = apron(t.u, t.v);
+    const g = ground(e, n);
+    const bd = along + 70;
+    for (const side of [-1, 1]) {
+      const [we, wn] = off(e, n, bd, 0.3, side * 0.62);
+      kit.add(new THREE.CylinderGeometry(0.36, 0.36, 0.07, 10), new THREE.Matrix4().compose(V3(we, g + 0.36, wn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -rad(bd), Math.PI / 2, 'YXZ')), new THREE.Vector3(1, 1, 1)), C.timberDark);
+    }
+    kit.box(e, g + 0.45, n, 1.1, 0.3, 1.3, bd, 0x6e5a3a);
+    for (const side of [-1, 1]) {
+      const [he, hn] = off(e, n, bd, -1.0, side * 0.45);
+      const [ke, kn] = off(e, n, bd, -0.4, side * 0.45);
+      beam(kit, V3(ke, g + 0.55, kn), V3(he, g + 0.05, hn), 0.07, C.timberDark);
+    }
+    const [re, rn] = off(e, n, bd, 0.2, 0);
+    kit.add(new THREE.CylinderGeometry(0.38, 0.38, 0.22, 12), new THREE.Matrix4().makeTranslation(re, g + 0.86, -rn), 0xb9a57a);
+  }
+  // A dinghy the right way up on trestles, being painted.
+  {
+    const t = APRON_WORK.trestles;
+    const [e, n] = apron(t.u, t.v);
+    const g = ground(e, n);
+    for (const du of [-0.9, 0.9]) {
+      const [te, tn] = apron(t.u + du, t.v);
+      trestle(te, tn, g, along, 0.75, 1.1);
+    }
+    // Her hull in the yard's own kit (a box drawn in to a stem; the fleet's model costs 800 triangles a pass), white,
+    // her gunwale varnished.
+    const hullGeo = (w: number, h: number, l: number) => {
+      const geo = new THREE.BoxGeometry(w, h, l);
+      const pos = geo.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i);
+        const y = pos.getY(i);
+        if (z < 0) pos.setX(i, pos.getX(i) * (y > 0 ? 0.08 : 0.04)); // the stem
+        if (y < 0) pos.setX(i, pos.getX(i) * 0.55); // her bilges drawn in
+      }
+      return geo;
+    };
+    const m = new THREE.Matrix4().compose(V3(e, g + 0.75 + 0.27, n), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -rad(along + 4)), new THREE.Vector3(1, 1, 1));
+    kit.add(hullGeo(1.45, 0.55, 3.5), m, 0xe8e4d8);
+    kit.add(hullGeo(1.5, 0.06, 3.55), new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeTranslation(0, 0.3, 0)), 0x8a5a32);
+    const [pe, pn] = apron(t.u + 1.6, t.v + 0.9);
+    kit.add(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 8), new THREE.Matrix4().makeTranslation(pe, g + 0.09, -pn), 0x2f4f6f);
+  }
+  // The north yard: a derrick by the engine house, its mast a post.
+  {
+    const d = YARD_WORK.derrick;
+    const [e, n] = sq(d.s, d.c);
+    const g = level(d.s);
+    kit.box(e, g, n, 1.6, 0.5, 1.6, SQ_ALONG_DEG, C.concrete);
+    fine.add(new THREE.CylinderGeometry(0.14, 0.2, d.mast, 8), new THREE.Matrix4().makeTranslation(e, g + 0.5 + d.mast / 2, -n), 0x3d4448);
+    HARD_POSTS.push({ e, n, h0: g + 0.5, h1: g + 0.5 + d.mast, r: 0.2 });
+    const [te, tn] = sq(d.toward[0], d.toward[1]);
+    const len = Math.hypot(te - e, tn - n);
+    const ue = (te - e) / len;
+    const un = (tn - n) / len;
+    const foot = V3(e + ue * 0.3, g + 1.4, n + un * 0.3);
+    const reach = d.jib * Math.cos(rad(d.rise));
+    const head = V3(e + ue * reach, g + 1.4 + d.jib * Math.sin(rad(d.rise)), n + un * reach);
+    jib(fine, foot, head, new THREE.Vector3(un, 0, ue).normalize(), 0.5, 0x3d4448);
+    const top = V3(e, g + 0.5 + d.mast, n);
+    beam(fine, top, head, 0.04, 0x2a2a28);
+    beam(fine, head, head.clone().setY(g + 5.5), 0.04, 0x2a2a28);
+    fine.add(new THREE.BoxGeometry(0.3, 0.45, 0.25), new THREE.Matrix4().makeTranslation(head.x, g + 5.3, head.z), 0x9a2a1e);
+    // Two guys back to the yard (the others run to the engine house's wall).
+    for (const [gs, gc] of [[108.5, 14], [100.8, 21.6]] as const) {
+      const [ge, gn] = sq(gs, gc);
+      beam(fine, top, V3(ge, level(gs) + 0.2, gn), 0.035, 0x2a2a28);
+      kit.box(ge, level(gs), gn, 0.5, 0.25, 0.5, SQ_ALONG_DEG, C.concrete);
+    }
+    // The winch beside the derrick's foot.
+    const [we, wn] = sq(d.s - 1.9, d.c + 1.3);
+    kit.box(we, g, wn, 1.3, 1.0, 1.0, SQ_ALONG_DEG, 0x2f3533);
+  }
+  YARD_WORK.drums.forEach(([s, c], i) => {
+    const [e, n] = sq(s, c);
+    kit.add(new THREE.CylinderGeometry(0.29, 0.29, 0.88, 10), new THREE.Matrix4().makeTranslation(e, level(s) + 0.44, -n), [0x232323, C.rust, 0x34506b, 0x4a4f2e][i % 4]!);
+  });
+  {
+    const t = YARD_WORK.timber;
+    const g = level(t.s);
+    for (const c of [t.c0 + 0.8, (t.c0 + t.c1) / 2, t.c1 - 0.8]) {
+      const [be, bn] = sq(t.s, c);
+      kit.box(be, g, bn, 1.3, 0.15, 0.15, SQ_ALONG_DEG, C.timberDark);
+    }
+    const [e, n] = sq(t.s, (t.c0 + t.c1) / 2);
+    for (let row = 0; row < 3; row++) {
+      for (let i = 0; i < 3; i++) {
+        const [be, bn] = [e + Math.sin(rad(SQ_ALONG_DEG)) * (i - 1) * 0.34, n + Math.cos(rad(SQ_ALONG_DEG)) * (i - 1) * 0.34];
+        kit.box(be, g + 0.15 + row * 0.26, bn, 0.3, 0.26, t.c1 - t.c0 - row * 0.5, SQ_OUT_DEG, row % 2 ? 0x8f7250 : 0xa38660);
+      }
+    }
+  }
+  return items;
 }
 
 // ------------------------------------------------------------------ Noss
@@ -717,12 +1030,17 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   slipways(kit, level, low);
   gangway(kit, level);
   chimney(kit);
-  doors(kit);
+  const fine = new Kit(); // look4: drawing only (named so that the bake leaves it out: heightCapture.ts SKIP)
+  doors(kit, fine);
   hotelDetails(kit);
   quayFurniture(kit, level, low);
   const boats = laidUp(level, kit);
-  const hard = apronYard(kit, input.ground); // Gull Britannia (agent afloat2)
-  group.add(kit.mesh('sandquay67'), boats, hard);
+  HARD_POSTS.length = 0;
+  const work = yardAtWork(kit, fine, level, input.ground); // Gull Britannia (agent look4)
+  const hard = apronYard(kit, input.ground, work); // Gull Britannia (agent afloat2)
+  const fineMesh = fine.mesh('landmark-fine');
+  fineMesh.castShadow = false; // look4: wires, jibs and door leaves cost the shadow passes more than they give
+  group.add(kit.mesh('sandquay67'), boats, hard, fineMesh);
   const nkit = new Kit();
   const vessels = nossYard(nkit, input.ground, low);
   group.add(nkit.mesh('noss67'), vessels);

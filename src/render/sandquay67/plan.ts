@@ -204,7 +204,8 @@ export const CHIMNEY = { at: sq(105, 10.4), base: 3.0, top: 25, foot: 2.3, head:
 /** Two slipways from the yard into the river (yacht slips with a winch's rails), and a cradle with a boat on one. */
 export const SLIPS: readonly { s: number; width: number; c0: number; c1: number; rails: boolean }[] = [
   { s: 70, width: 5.5, c0: SQ_QUAY_C - 0.2, c1: 35.4, rails: true },
-  { s: 84, width: 6.5, c0: SQ_QUAY_C - 0.2, c1: 35.4, rails: false },
+  // look4 (V-20): the second slip's rails too, a cradle on them; its winch would stand inside the pink shed (index.ts).
+  { s: 84, width: 6.5, c0: SQ_QUAY_C - 0.2, c1: 35.4, rails: true },
 ];
 
 /** Laid-up yachts on the hard, on cradles (s, c, heading off the frame's out axis in degrees, length m). */
@@ -213,6 +214,7 @@ export const LAID_UP: readonly { s: number; c: number; turn: number; length: num
   { s: 65.4, c: 13.8, turn: 4, length: 8.4, variant: 1 },
   { s: 74.5, c: 13.6, turn: -3, length: 9.0, variant: 2 },
   { s: 70, c: 29.5, turn: 0, length: 8.0, variant: 1 },
+  { s: 84, c: 27.5, turn: 0, length: 10.5, variant: 3 }, // look4 (V-20): hauled up the second slip
 ];
 
 /** The gangway from the quay to the marina's walkway, where File 4's Marshal sets out (M4.pontoon[0]). */
@@ -326,3 +328,39 @@ export const APRON_DINGHIES = { u: 18.5, v: 1.2, count: 3 } as const;
 export const APRON_DRUMS: readonly [number, number][] = [[7.5, 3.6], [8.2, 4.3], [8.9, 3.5], [7.7, 2.8], [-14.5, 2.4], [-13.8, 3.1]];
 /** Timber in a stack on bearers (u, v, length along u). */
 export const APRON_TIMBER = { u: -17, v: -1.4, length: 4 } as const;
+
+/**
+ * Gull Britannia (agent look4; the fifth review, V-20: "Sandquay's yard is a bare grey plain"): the yard at work, all
+ * guessed. On the apron's west side a working boat under repair with staging along her, steel plate and timber; on its
+ * east side a mobile crane, a yacht waiting on her cradle and a dinghy on trestles being painted. In the north yard a
+ * derrick by the engine house, drums and a timber stack between the gabled sheds, whose river doors stand open.
+ * Nothing new comes south of s 77 or nearer the road than c 8 in the yard: File 4 plays between the wing's roof
+ * (s 41, c 8) and S-197's berth, and its guards look along that line (tests/gull/m4pilot.ts flies it on twenty seeds).
+ * On the apron it keeps 3 m off the quay's footway (v 13) and off the gull's eye in the review's picture (u -11, v 4).
+ */
+export const APRON_WORK = {
+  /** A working boat under repair on blocks, staging along both her sides. */
+  repair: { u: 4, v: -8, turn: 2, type: 'crabber-blue', length: 10 },
+  /** Steel plate stacked on bearers (u, v, plates). */
+  plate: { u: -4.5, v: -6.2, count: 9 },
+  /** Timber baulks on bearers. */
+  baulks: { u: 15.5, v: -7.2, length: 5 },
+  /** A hand cart with a coil of rope, beside the cutter. */
+  cart: { u: -8.6, v: 1.7 },
+  /** A yacht on her cradle, waiting for the crane. */
+  waiting: { u: 9, v: 9.4, turn: -3, type: 'sloop-white', length: 8 },
+  /** A mobile crane: her chassis along u, her jib raised over the waiting yacht (drawing only). */
+  crane: { u: 25, v: 8.6, jib: 12, rise: 34 },
+  /** A dinghy the right way up on trestles. */
+  trestles: { u: -6.5, v: 9.2 },
+} as const;
+
+/** The north yard at work (yard frame s, c). */
+export const YARD_WORK = {
+  /** A derrick by the engine house: its mast a post for the bake, its jib drawing only. */
+  derrick: { s: 104.3, c: 17.6, mast: 13, jib: 14, rise: 40, toward: [86, 27] as Pt },
+  /** Drums on the yard between the yellow shed and the chimney. */
+  drums: [[102.6, 12.8], [102.7, 13.5], [102.4, 14.2], [103.2, 13.1]] as readonly [number, number][],
+  /** Timber stacked between the pink and the yellow shed, out towards the quay. */
+  timber: { s: 90, c0: 9.5, c1: 17.5 },
+} as const;

@@ -242,8 +242,11 @@ export interface TakenPrint {
   url?: string;
 }
 
-/** How long a print stays on screen in play (s, while flying). */
-export const PRINT_S = 5.5;
+/**
+ * How long a print stays on screen in play (s, while flying). Gull Britannia: (look4, V-13) 4 s, not 5.5: over the
+ * cove in File 1 the print and its line made seven plates at once with the sentry's routine. It stays in the file.
+ */
+export const PRINT_S = 4;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
 const GATE_FRAMES = 4;
 /**
@@ -457,6 +460,8 @@ export class GullGame {
   private titleT = 0;
   /** Until when (the mission's clock) the quiet HUD shows the whole bill of orders; and when the wind last mattered. */
   private billUntil = -1;
+  /** (look4, V-13) The bill is up because the player asked for it ({orders}), not for a change of orders. */
+  private billAsked = false;
   /** The Ready gate's view is kept into the first second (GateView.hold): from where the look was when it began. */
   private gateHeld: { yaw: number; pitch: number; e: number; n: number } | undefined;
   private windWorthAt = -1e9;
@@ -1020,6 +1025,7 @@ export class GullGame {
     this.hadLessons = false;
     this.lessonsEndedAt = undefined;
     this.billUntil = -1;
+    this.billAsked = false;
     this.windWorthAt = -1e9;
     this.gateHeld = undefined;
     this.dropHintShown = 0;
@@ -1485,11 +1491,21 @@ export class GullGame {
     orders: () => this.toggleBill(),
   };
 
+  /**
+   * (look4, V-13) Whether the quiet HUD shows the whole bill: for a while after it is called or the orders change, but
+   * while a routine's plate is up (a tagged man's post, then tea) only when the player asked for it ({orders}).
+   */
+  private billShown(m: Mission, overlays: readonly GuardOverlay[]): boolean {
+    if (this.billUntil <= m.elapsed) this.billAsked = false;
+    return this.billUntil > m.elapsed && (this.billAsked || !overlays.some((o) => o.routine && (o.routineStep ?? -1) >= 0));
+  }
+
   /** The full bill of orders on the quiet HUD: for BILL_S of the mission's clock, or put away by a second press. */
   toggleBill(): void {
     const m = this.mission;
     if (!m) return;
     this.billUntil = this.billUntil > m.elapsed ? -1 : m.elapsed + BILL_S;
+    this.billAsked = this.billUntil > m.elapsed;
     this.publishHud(m);
   }
 
@@ -2354,7 +2370,9 @@ export class GullGame {
         wind,
         place: { id: where.id, name: where.name, town: where.town },
         survey: this.surveyHud(m),
-        bill: this.billUntil > m.elapsed,
+        // (look4, V-13) While a routine's plate is up (a tagged man's post, then tea), the orders keep to the one to
+        // act on: the whole bill only when the player asks for it ({orders}).
+        bill: this.billShown(m, overlays),
         lessons,
         arriving,
         radioHelp,
