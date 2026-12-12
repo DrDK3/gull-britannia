@@ -24,7 +24,7 @@ changed here.
 | V-11 | File 6's hand-over waits on the seed: 5 of 20 pilots gave up at Borovsky (queue never lined up; he never faced the gull); pilot or game not settled | S | Open |
 | V-12 | File 4 has 52 s with no line and no plate over the wireless office, waiting for Golubev | S | Open |
 | V-13 | Seven HUD plates at once over the cove in File 1 at 90 s (`a06_m1_090s`) | M | Open |
-| V-14 | Every moored boat trails a long wake, so the moored fleet looks under way (`j03_jets_overhead`) | S | Open |
+| V-14 | Every moored boat trails a long wake, so the moored fleet looks under way (`j03_jets_overhead`) | S | **Closed, 12 December (the lead):** it was the stream's mark, a V of broken water up to eight times the mark's size (25 m behind a 9 m yacht at mid-tide). It is now under a boat's length and fainter (`src/render/water.ts`); pairs on both presets in `docs/screenshots/streammarks/`. Drawing only |
 | V-15 | The jets' exhaust is four long straight grey rods close to (`j04_jets_gone`) | S | Open |
 | V-16 | During a jet warning the coach says "Wind enough to kite… over a wall or a ridge" while the plate and Mother say go low (`j01_jets_warning_plate`) | S | Open |
 | V-17 | File 3's debrief photograph ("The College. Mr Tozer within") is a grey blur | S | Open |
@@ -50,7 +50,8 @@ changed here.
   `docs/screenshots/matt/`; drawing only, no bake). What it did not mend is kingswear4's: the long terraces' roofs
   still read pale beside their walls, and shade is still very blue.
 - Next, as slots come free: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11, with the checkpoints of D40);
-  then the look's rows (V-13 to V-15, V-17, V-19 to V-21). V-8 waits on D38. V-18 (a black first second) is to be
+  then the look's rows (V-13, V-15, V-17, V-19 to V-21; V-14 is closed). The briefs are written and wait for a slot:
+  `reports/agents/briefs/lastfiles.md` and `reports/agents/briefs/look4.md`. V-8 waits on D38. V-18 (a black first second) is to be
   looked at on a real graphics card: the lead cannot.
 - The reviewer's five questions are D38 to D42 below.
 
