@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, childScale, dissolveBesideCamera, dressPerson, gaitRate, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
+import { ACT, childScale, dissolveBesideCamera, dressPerson, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
+import { GAIT_FLOATS, gaitInto, strideFor } from './gait';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
 import { Fleet } from './period/fleet';
@@ -234,6 +235,18 @@ export interface PersonDrawn {
   rate?: number;
 }
 
+/**
+ * Gull Britannia: (the lead) the walk's keeping (StreetLife.stepGait): five figures a person; how long a stride takes
+ * to follow a change of speed, and a walk to become a run (s); and the most strides a second legs make, walking and
+ * running (a child at a run is the quickest: about two).
+ */
+const GAIT_STATE = 5;
+const STRIDE_EASE_S = 0.2;
+const RUN_EASE_S = 0.15;
+const STRIDES_PER_S = 1.3;
+const RUN_STRIDES_PER_S = 2.2;
+const TAU = Math.PI * 2;
+
 /** One person standing, sitting or waiting (not walking): where, facing (compass), drawn as, cleared with (group). */
 interface Still {
   e: number;
@@ -368,6 +381,17 @@ export class StreetLife {
   driveWide: readonly number[] = [];
   /** Gull Britannia: (people) where the game has each of the street's people now (peopleFrom), or unset: the street moves them itself. */
   private peopled?: (k: number) => PersonDrawn | undefined;
+  /**
+   * Gull Britannia: (the lead; owner, 12 December 2026: "more natural and less stunted") each person's walk as it
+   * stands. `gaitBuf` is what the shader is given (sixteen figures a person: src/render/gait.ts); `gaitState` is where
+   * they were last frame (e, n), the gait's phase, the stride (m at the figure's built stature) and how far the going
+   * is a run; `gaitSeen` the frame they were last drawn in.
+   */
+  private gaitBuf = new Float32Array(0);
+  private gaitState = new Float64Array(0);
+  private gaitSeen = new Int32Array(0);
+  private gaitFrame = 0;
+  private gaitTime?: number;
 
   constructor(private readonly o: StreetLifeOptions) {
     this.rng = createRng(o.seed ?? 4242);
@@ -658,7 +682,7 @@ export class StreetLife {
       const r = walkRng.next();
       w.scale = child ? childScale(r) : statureScale(r);
       this.walkers.push(w);
-      this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, walkRng), phase: w.phase, rate: gaitRate(w.v, w.scale), act: ACT.walk, seed: child ? -seed : seed });
+      this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, walkRng), phase: 0, rate: 0, act: ACT.walk, seed: child ? -seed : seed });
     }
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
@@ -1122,6 +1146,51 @@ export class StreetLife {
     this.peopled = pose;
   }
 
+  /**
+   * Gull Britannia: (the lead) one person's walk for this frame, from where they are now. The gait's phase goes on
+   * by the distance they have covered (a stride's length to a turn), not by the clock, so a planted foot stays where
+   * it was put whatever their pace does; the stride follows their speed over a fifth of a second, so they set off
+   * and pull up through shorter steps, and someone standing has a stride of nothing. `pace` is what a walker first
+   * seen in mid-street is taken to be walking at (0: standing).
+   */
+  private stepGait(k: number, e: number, n: number, scale: number, running: boolean, pace: number, dt: number): void {
+    const st = this.gaitState;
+    const o = k * GAIT_STATE;
+    const fresh = this.gaitSeen[k] === this.gaitFrame - 1;
+    this.gaitSeen[k] = this.gaitFrame;
+    if (!fresh) {
+      st[o] = e;
+      st[o + 1] = n;
+      st[o + 3] = strideFor(pace, scale) / scale;
+      st[o + 4] = running ? 1 : 0;
+    } else if (dt > 0) {
+      const dist = Math.hypot(e - st[o]!, n - st[o + 1]!);
+      st[o] = e;
+      st[o + 1] = n;
+      // Put somewhere else (a file's restart, a rider set down) is not a step.
+      const moved = dist < 1.5 + 6 * dt ? dist : 0;
+      st[o + 3] = st[o + 3]! + (strideFor(moved / dt, scale, running) / scale - st[o + 3]!) * (1 - Math.exp(-dt / STRIDE_EASE_S));
+      st[o + 4] = st[o + 4]! + ((running ? 1 : 0) - st[o + 4]!) * (1 - Math.exp(-dt / RUN_EASE_S));
+      const stride = st[o + 3]! * scale;
+      // No quicker than legs go (setting off, the stride is still short: for a moment the feet give a little).
+      if (stride > 0.05 && moved > 0) st[o + 2] = (st[o + 2]! + Math.min((moved / stride) * TAU, (STRIDES_PER_S + (RUN_STRIDES_PER_S - STRIDES_PER_S) * st[o + 4]!) * TAU * dt)) % TAU;
+      if (st[o + 3]! < 0.004) st[o + 3] = 0;
+    }
+    const g = k * GAIT_FLOATS;
+    if (st[o + 3]! > 0) gaitInto(this.gaitBuf, g, st[o + 2]!, st[o + 3]!, st[o + 4]!);
+    else this.gaitBuf.fill(0, g, g + GAIT_FLOATS);
+  }
+
+  /** (the lead) Room for everyone's walk, each walker beginning on the foot the plan gave them. */
+  private gaitRoom(): void {
+    const total = this.walkers.length + this.still.length;
+    if (this.gaitSeen.length === total) return;
+    this.gaitBuf = new Float32Array(total * GAIT_FLOATS);
+    this.gaitState = new Float64Array(total * GAIT_STATE);
+    this.gaitSeen = new Int32Array(total).fill(-9);
+    this.walkers.forEach((w, k) => (this.gaitState[k * GAIT_STATE + 2] = w.phase));
+  }
+
   /** 0 at night … 1 by day: fewer cars and people after dark. */
   setDaylight(day: number): void {
     this.daylight = day;
@@ -1184,6 +1253,11 @@ export class StreetLife {
     this.people.begin();
     // Gull Britannia: (people) everyone where the game has them, posed as it says (it keeps them out by night too).
     const peopled = this.peopled;
+    // (the lead) The walk goes by the time since the last frame as it was (a script may step seconds at once).
+    this.gaitRoom();
+    this.gaitFrame++;
+    const dtGait = this.gaitTime === undefined ? 0 : Math.max(0, time - this.gaitTime);
+    this.gaitTime = time;
     if (peopled) {
       const nw = this.walkers.length;
       const total = nw + this.still.length;
@@ -1197,7 +1271,11 @@ export class StreetLife {
         Object.assign(look, who);
         look.act = p.act ?? who.act;
         look.phase = p.phase ?? who.phase;
-        look.rate = p.rate ?? who.rate;
+        look.rate = 0;
+        // (the lead) Whoever is moving walks or runs by how far they have come, whatever the game has them doing.
+        this.stepGait(k, p.e, p.n, who.scale, look.act === ACT.run, k < nw && look.act === ACT.walk ? this.walkers[k]!.v : 0, dtGait);
+        look.gait = this.gaitBuf;
+        look.gaitAt = k * GAIT_FLOATS;
         this.people.push(look, p.e, p.h, -p.n, p.facing, d2);
       }
       this.people.end();
@@ -1218,7 +1296,11 @@ export class StreetLife {
       const yTo = this.walkerFeet(at.e, at.n);
       const dy = yTo - (w.y ?? yTo);
       w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(CLIMB_MPS * dt, dy)) : yTo;
-      this.people.push(this.walkerLook[i]!, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
+      const wl = this.walkerLook[i]!;
+      this.stepGait(i, at.e, at.n, wl.scale, false, w.v, dtGait);
+      wl.gait = this.gaitBuf;
+      wl.gaitAt = i * GAIT_FLOATS;
+      this.people.push(wl, at.e, w.y, -at.n, Math.atan2(at.de, at.dn), d2);
     });
     const home = 1 - day;
     for (const x of this.still) {

@@ -14,10 +14,12 @@ import { dressingInput, feetInput, realTownData } from '../fabric/realData';
  * triangles that the dozens within a few metres of the camera cost little.
  */
 const tris = (g: THREE.BufferGeometry) => g.getAttribute('position').count / 3;
-const values = (g: THREE.BufferGeometry, name: string) => {
-  const a = g.getAttribute(name);
+// The part, the role and the option are one attribute's x, y and z (`aKind`: src/render/people.ts partsToGeometry).
+const KIND = { aPart: 0, aRole: 1, aOpt: 2 } as const;
+const values = (g: THREE.BufferGeometry, name: keyof typeof KIND) => {
+  const a = g.getAttribute('aKind');
   const s = new Set<number>();
-  for (let i = 0; i < a.count; i++) s.add(a.getX(i));
+  for (let i = 0; i < a.count; i++) s.add(a.getComponent(i, KIND[name]));
   return [...s].sort((x, y) => x - y);
 };
 const box = (g: THREE.BufferGeometry) => {

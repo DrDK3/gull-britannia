@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GAIT_FLOATS, LEG } from './gait';
 
 /**
  * People ashore: a jointed low-poly figure drawn by the thousand as instanced meshes, posed and animated on the
@@ -138,7 +139,12 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
       parts.push({ geo: sphere(0.062, 5, 3).scale(1, 1, 0.9).translate(ax - s * 0.008, P.shoulderY - 0.005, 0), part: arm, colour: 0xffffff, shirt: true });
       parts.push({ geo: sphere(0.036, 5, 3).scale(0.75, 1.35, 0.95).translate(ax, 0.815, -0.004), part: arm, colour: skin, role: ROLE.skin });
     } else {
-      parts.push({ geo: limb(ax, P.shoulderY, 0.86, 0.046, 0.038), part: arm, colour: 0xffffff, shirt: true });
+      // Gull Britannia: (the lead) a ring at the elbow, so the forearm turns there (the shader takes an arm's vertices
+      // under LEG.elbow as the forearm's): ten triangles an arm more than the one tube it was.
+      const tube = new THREE.CylinderGeometry(0.046, 0.038, P.shoulderY - 0.86, S(5), 2).translate(ax, (P.shoulderY + 0.86) / 2, 0);
+      const ty = tube.getAttribute('position');
+      for (let i = 0; i < ty.count; i++) if (Math.abs(ty.getY(i) - (P.shoulderY + 0.86) / 2) < 1e-4) ty.setY(i, LEG.elbow);
+      parts.push({ geo: tube, part: arm, colour: 0xffffff, shirt: true });
       parts.push({ geo: sphere(0.042, 5, 3).translate(ax, 0.82, 0), part: arm, colour: skin, role: ROLE.skin });
     }
   }
@@ -294,9 +300,15 @@ function partsToGeometry(parts: Part[], smooth = false): THREE.BufferGeometry {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  out.setAttribute('aPart', new THREE.Float32BufferAttribute(partA, 1));
-  out.setAttribute('aRole', new THREE.Float32BufferAttribute(roleA, 1));
-  out.setAttribute('aOpt', new THREE.Float32BufferAttribute(optA, 1));
+  // Gull Britannia: (the lead) the part, the role and the option in one attribute (`aKind`: x, y, z), which leaves
+  // room among a program's sixteen for the four that carry a walker's joints (iGaitA to iGaitD).
+  const kind = new Float32Array(partA.length * 3);
+  for (let i = 0; i < partA.length; i++) {
+    kind[i * 3] = partA[i]!;
+    kind[i * 3 + 1] = roleA[i]!;
+    kind[i * 3 + 2] = optA[i]!;
+  }
+  out.setAttribute('aKind', new THREE.BufferAttribute(kind, 3));
   out.computeBoundingSphere();
   return out;
 }
@@ -321,11 +333,19 @@ const glslColours = (name: string, list: readonly number[]) => {
 };
 
 const POSE_GLSL = /* glsl */ `
-attribute float aPart;
-attribute float aRole;
-attribute float aOpt;
+attribute vec3 aKind;
+#define aPart aKind.x
+#define aRole aKind.y
+#define aOpt aKind.z
 attribute vec4 iMotion;
 attribute vec3 iTone;
+// Gull Britannia: (the lead) a walker's joints for this frame (src/render/gait.ts G): A the right leg's hip, knee and
+// foot and the pelvis's rise; B the left leg's and how far the person is in stride (0 standing); C the trunk's twist,
+// roll and lean; D the arms' swing (right, left) and the elbows' bend.
+attribute vec4 iGaitA;
+attribute vec4 iGaitB;
+attribute vec4 iGaitC;
+attribute vec4 iGaitD;
 uniform float uPeopleTime;
 uniform float uPeopleIdle;
 ${glslColours('P_SKIN', SKIN)}
@@ -352,26 +372,30 @@ void personPose(inout vec3 p, inout vec3 n) {
   // Gull Britannia: a part of another option (a hat this one is not wearing) collapses to a point (optionOf).
   float opt = seed < 0.4 ? 1.0 : (seed < 0.7 ? 2.0 : 3.0);
   if (aOpt > 0.5 && abs(aOpt - opt) > 0.5) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); return; }
+  // Where the vertex is on the figure as built: which side of a joint it is on is read from this.
+  float restY = p.y;
   if (child > 0.5 && part > 6.5) p = vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0) + (p - vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0)) * 1.3;
   float t = uPeopleTime;
   // The idle clock: stopped under reduced motion (each person keeps the pose of its own seed).
   float ti = t * uPeopleIdle;
-  float gait = iMotion.x + t * iMotion.y;
-  // Gull Britannia: (people) running is walking, longer and quicker in the stride (its rate), leaning into it.
-  float running = act > 7.5 && act < 8.5 ? 1.0 : 0.0;
-  float walking = (act > 0.5 && act < 1.5) || running > 0.5 ? 1.0 : 0.0;
+  // Gull Britannia: (the lead; owner, 12 December 2026) the walk and the run are worked once a person a frame
+  // (src/render/gait.ts): each foot planted from its heel's strike to its toe's leaving, the knees, the pelvis, the
+  // hips and shoulders, the arms and their elbows. Here the parts are only turned by what it found. 0 standing, 1 in
+  // full stride: what a person does standing still fades out as they set off.
+  float walking = iGaitB.w;
   float answering = act > 8.5 ? 1.0 : 0.0;
   float sitting = act > 3.5 && act < 5.5 ? 1.0 : 0.0;
   float lounge = act > 4.5 && act < 5.5 ? 1.0 : 0.0;
   float fish = act > 5.5 && act < 6.5 ? 1.0 : 0.0;
   float hold = act > 6.5 && act < 7.5 ? 1.0 : 0.0;
-  // Legs: hips swing, knees flex in the swing; sitting, thighs forward and knees bent (in a deckchair, less bent).
-  float swing = walking * (0.42 + running * 0.3) * sin(gait);
+  // Legs: sitting, thighs forward and knees bent (in a deckchair, less bent).
   // (A positive turn about x swings a hanging limb forward, towards -z; a negative one tips an upright part forward.)
-  float hipL = swing + sitting * 1.5 - lounge * 0.2;
-  float hipR = -swing + sitting * 1.5 - lounge * 0.35;
-  float kneeL = -walking * 0.65 * max(0.0, -sin(gait - 0.6)) - sitting * 1.5 + lounge * 0.75;
-  float kneeR = -walking * 0.65 * max(0.0, sin(gait - 0.6)) - sitting * 1.5 + lounge * 0.95;
+  float hipL = iGaitB.x + sitting * 1.5 - lounge * 0.2;
+  float hipR = iGaitA.x + sitting * 1.5 - lounge * 0.35;
+  float kneeL = iGaitB.y - sitting * 1.5 + lounge * 0.75;
+  float kneeR = iGaitA.y - sitting * 1.5 + lounge * 0.95;
+  float footL = iGaitB.z;
+  float footR = iGaitA.z;
   // Gull Britannia: (people) a kick (the leg drawn back, then swung through) and a duck (down on the haunches).
   float pr = clamp(iMotion.x, 0.0, 1.0);
   float kickA = act > 8.5 && act < 9.5 ? 1.0 : 0.0;
@@ -383,8 +407,10 @@ void personPose(inout vec3 p, inout vec3 n) {
   hipR += duck * 0.9;
   kneeL -= duck * 1.3;
   kneeR -= duck * 1.3;
+  footL += duck * 0.4;
+  footR += duck * 0.4;
   // Standing still: the weight shifts from foot to foot now and then.
-  float still = 1.0 - walking - sitting;
+  float still = (1.0 - walking) * (1.0 - sitting);
   float shift = still * 0.05 * sin(ti * 0.37 + seed * 7.0);
   vec3 hipLp = vec3(-${PERSON.hipX.toFixed(3)}, ${PERSON.hipY.toFixed(3)}, 0.0);
   vec3 hipRp = vec3(${PERSON.hipX.toFixed(3)}, ${PERSON.hipY.toFixed(3)}, 0.0);
@@ -392,6 +418,13 @@ void personPose(inout vec3 p, inout vec3 n) {
   vec3 kneeRp = vec3(${PERSON.hipX.toFixed(3)}, ${PERSON.kneeY.toFixed(3)}, 0.0);
   if (part > 2.5 && part < 4.5) {
     bool left = part < 3.5;
+    // The foot turns at the ankle: it lies flat while the shin goes over it, and rolls from the heel to the toe.
+    if (restY < ${LEG.footTop.toFixed(3)}) {
+      vec3 ap = vec3(left ? -${PERSON.hipX.toFixed(3)} : ${PERSON.hipX.toFixed(3)}, ${LEG.ankle.toFixed(3)}, 0.0);
+      float fa = left ? footL : footR;
+      p = ap + pRotX(p - ap, fa);
+      n = pRotX(n, fa);
+    }
     vec3 kp = left ? kneeLp : kneeRp;
     float ka = left ? kneeL : kneeR;
     p = kp + pRotX(p - kp, ka);
@@ -404,13 +437,28 @@ void personPose(inout vec3 p, inout vec3 n) {
     p = hp + pRotX(p - hp, ha);
     n = pRotX(n, ha);
   }
-  // Arms: swing against the legs walking; chatting, the right hand gestures; leaning, both forward on the rail;
-  // fishing, both forward on the rod; holding, the right forward (a cup, a cone, a lead).
+#if PEOPLE_LOOK == 1
+  // Gull Britannia: (the lead) a skirt lies over the thighs of a woman sitting (it stood as a cone through her lap).
+  if (part < 0.5 && restY < 0.965 && sitting > 0.5) {
+    vec3 lp = vec3(0.0, 0.9, 0.0);
+    vec3 q = p - lp;
+    q.z *= 0.55;
+    float la = 0.5 * (hipL + hipR) * smoothstep(0.965, 0.87, restY);
+    p = lp + pRotX(q, la);
+    n = pRotX(n, la);
+  }
+#endif
+  // Arms: swing against the legs walking, the elbow bending as the hand comes forward; chatting, the right hand
+  // gestures from the elbow; leaning, both forward on the rail; fishing, both forward on the rod; holding, the right
+  // forward (a cup, a cone, a lead); sitting, the hands on the lap.
   float chat = act > 1.5 && act < 2.5 ? 1.0 : 0.0;
   float lean = act > 2.5 && act < 3.5 ? 1.0 : 0.0;
-  float armL = -swing * 0.9 + still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + sitting * 0.35 + fish * 0.85;
-  float armR = swing * 0.9 + still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + sitting * 0.35 + fish * 0.95 + hold * 0.8
-    + chat * (0.55 + 0.35 * sin(ti * 1.9 + seed * 5.0)) * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
+  float talk = chat * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
+  float armL = iGaitD.y + still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + sitting * 0.1 + fish * 0.85;
+  float armR = iGaitD.x + still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + sitting * 0.1 + fish * 0.95 + hold * 0.8
+    + talk * (0.32 + 0.16 * sin(ti * 1.9 + seed * 5.0));
+  float elbL = iGaitD.w + sitting * 0.9;
+  float elbR = iGaitD.z + sitting * 0.9 + talk * (1.05 + 0.35 * sin(ti * 1.9 + seed * 5.0 + 0.9));
   // Gull Britannia: (people) the arms in an answer: thrown back and over (a throw), out with something (an offer),
   // both up and waving (a shoo, a swat, fists at the sky), up at the gull (a point), to the brow (a salute), hugged in
   // (shielding the chips), over the head (a duck), out for balance (a kick).
@@ -423,11 +471,21 @@ void personPose(inout vec3 p, inout vec3 n) {
   float sal = act > 14.5 && act < 15.5 ? smoothstep(0.0, 0.3, pr) * (1.0 - smoothstep(0.85, 1.0, pr)) : 0.0;
   float lookUp = act > 15.5 && act < 16.5 ? 1.0 : 0.0;
   float shd = act > 16.5 && act < 17.5 ? smoothstep(0.0, 0.3, pr) : 0.0;
-  armL = armL * (1.0 - answering) + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0 + 1.6)) + shd * 0.9 + duck * 2.6 + kickA * 0.5 + thr * 0.4 + running * 0.25 * sin(gait);
-  armR = armR * (1.0 - answering) + thr * ta + off * oa + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0)) + pnt * 2.1 + sal * 2.5 + shd * 0.9 + duck * 2.6 - running * 0.25 * sin(gait);
+  armL = armL * (1.0 - answering) + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0 + 1.6)) + shd * 0.9 + duck * 2.6 + kickA * 0.5 + thr * 0.4;
+  armR = armR * (1.0 - answering) + thr * ta + off * oa + wav * (2.5 + 0.45 * sin(ti * 13.0 + seed * 3.0)) + pnt * 2.1 + sal * 1.9 + shd * 0.9 + duck * 2.6;
+  // The elbows in an answer: the hand to the brow (a salute), the forearms across the chest (shielding), over the head.
+  elbL = elbL * (1.0 - answering) + shd * 1.6 + duck * 1.0 + wav * 0.25;
+  elbR = elbR * (1.0 - answering) + sal * 2.0 + shd * 1.6 + duck * 1.0 + wav * 0.25;
   if (part > 4.5 && part < 6.5) {
     bool left = part < 5.5;
-    vec3 sp = vec3(left ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)}, ${PERSON.shoulderY.toFixed(3)}, 0.0);
+    float sx = left ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)};
+    if (restY < ${(LEG.elbow - 0.005).toFixed(3)}) {
+      vec3 ep = vec3(sx, ${LEG.elbow.toFixed(3)}, 0.0);
+      float ea = left ? elbL : elbR;
+      p = ep + pRotX(p - ep, ea);
+      n = pRotX(n, ea);
+    }
+    vec3 sp = vec3(sx, ${PERSON.shoulderY.toFixed(3)}, 0.0);
     float aa = left ? armL : armR;
     p = sp + pRotX(p - sp, aa);
     n = pRotX(n, aa);
@@ -443,19 +501,23 @@ void personPose(inout vec3 p, inout vec3 n) {
     p = np + pRotX(p - np, nod);
     n = pRotX(n, nod);
   }
-  // Upper body: leaning forward on the rail; back in a deckchair; a slight sway; the weight shift tilts the hips.
+  // Upper body: the hips turn with the leading leg and the shoulders against them (the head keeps its eyes ahead);
+  // leaning forward on the rail, into a walk and more into a run; back in a deckchair; over the standing leg.
   if (part < 0.5 || part > 4.5) {
     vec3 wp = vec3(0.0, 0.95, 0.0);
-    float bend = -(lean * 0.3 + walking * 0.05) + lounge * 0.55 - running * 0.15 - duck * 0.55 - shd * 0.35 - off * 0.15 + kickA * 0.12 + thr * (pr < 0.5 ? 0.15 : -0.2);
+    float tw = part > 6.5 ? 0.0 : (part > 4.5 ? -iGaitC.x : iGaitC.x * (1.0 - 2.0 * smoothstep(0.9, ${PERSON.shoulderY.toFixed(3)}, restY)));
+    p = pRotY(p, tw);
+    n = pRotY(n, tw);
+    float bend = -lean * 0.3 - iGaitC.z + lounge * 0.55 - duck * 0.55 - shd * 0.35 - off * 0.15 + kickA * 0.12 + thr * (pr < 0.5 ? 0.15 : -0.2);
     p = wp + pRotX(p - wp, bend);
     n = pRotX(n, bend);
-    float roll = shift + walking * 0.04 * sin(gait);
+    float roll = shift + iGaitC.y;
     p = wp + pRotZ(p - wp, roll);
     n = pRotZ(n, roll);
   }
-  // Sitting: down onto the seat (a deckchair's is lower); walking, a little bob.
+  // Sitting: down onto the seat (a deckchair's is lower). Walking: the pelvis rides on the legs.
   p.y -= sitting * ${(PERSON.hipY - PERSON.seatY).toFixed(3)} + lounge * 0.16 + duck * 0.2;
-  p.y += walking * 0.025 * abs(sin(gait));
+  p.y += iGaitA.w;
 }
 `;
 
@@ -711,7 +773,8 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);' + (far ? '' : BESIDE_CAMERA_GLSL));
   };
   // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
-  m.customProgramCacheKey = () => `people-v9-${look}${far ? '-far' : ''}`;
+  // (the lead) v10: the joints of the walk come as instance attributes (iGaitA to iGaitD), the part's kind as one.
+  m.customProgramCacheKey = () => `people-v10-${look}${far ? '-far' : ''}`;
   return m;
 }
 
@@ -720,6 +783,10 @@ export function peopleMesh(count: number, variant: number, name: string, geometr
   const geo = geometry ?? personPartsGeometry(variant);
   geo.setAttribute('iMotion', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, count) * 4), 4));
   geo.setAttribute('iTone', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, count) * 3), 3));
+  // Gull Britannia: (the lead) each person's sixteen figures of the walk (src/render/gait.ts G) in one buffer, read
+  // as four vec4s. All nothing is standing still.
+  const gait = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.max(1, count) * GAIT_FLOATS), GAIT_FLOATS);
+  for (const [k, name] of ['iGaitA', 'iGaitB', 'iGaitC', 'iGaitD'].entries()) geo.setAttribute(name, new THREE.InterleavedBufferAttribute(gait, 4, k * 4));
   const mesh = new THREE.InstancedMesh(geo, peopleMaterial(variant % LOOKS.length, far), Math.max(1, count));
   mesh.name = name;
   mesh.count = count;
@@ -732,11 +799,6 @@ export function setMotion(mesh: THREE.InstancedMesh, i: number, phase: number, r
   const a = mesh.geometry.getAttribute('iMotion') as THREE.InstancedBufferAttribute;
   a.setXYZW(i, phase, rate, act, seed);
   a.needsUpdate = true;
-}
-
-/** Gait rate (rad/s) for a walking speed (m/s) and a stature scale: a full cycle per stride. */
-export function gaitRate(speed: number, scale = 1): number {
-  return (2 * Math.PI * speed) / (PERSON.stride * scale);
 }
 
 /** A stature scale for a seeded random number in [0, 1): about 0.92 … 1.07 of 1.68 m (1.55 … 1.80 m). */
@@ -756,11 +818,16 @@ export interface DrawnPerson {
   b: number;
   /** Trousers, skin and hair (indices into TROUSERS, SKIN, HAIR). */
   tone: readonly [number, number, number];
+  /** How far through an answer to a gull the person is (0 to 1): the shader's `iMotion.x`. */
   phase: number;
+  /** Not read by the shader since the walk has been worked on the CPU (`gait`); kept for the callers that set it. */
   rate: number;
   act: number;
   /** In [0, 1); negative for a child. */
   seed: number;
+  /** Gull Britannia: (the lead) the walk's sixteen figures for this frame (src/render/gait.ts), at `gaitAt` in `gait`; none: standing. */
+  gait?: ArrayLike<number>;
+  gaitAt?: number;
 }
 
 /** A person's clothing colour and tones, seeded: one of the look's clothes, any trousers, skin and hair. */
@@ -843,6 +910,12 @@ export class PeopleDraw {
     col[i * 3] = p.r + (1 - p.r) * lift; col[i * 3 + 1] = p.g + (1 - p.g) * lift; col[i * 3 + 2] = p.b + (1 - p.b) * lift;
     const mo = (mesh.geometry.getAttribute('iMotion') as THREE.InstancedBufferAttribute).array as Float32Array;
     mo[i * 4] = p.phase; mo[i * 4 + 1] = p.rate; mo[i * 4 + 2] = p.act; mo[i * 4 + 3] = p.seed;
+    const ga = (mesh.geometry.getAttribute('iGaitA') as THREE.InterleavedBufferAttribute).data.array as Float32Array;
+    const go = i * GAIT_FLOATS;
+    if (p.gait) {
+      const from = p.gaitAt ?? 0;
+      for (let k = 0; k < GAIT_FLOATS; k++) ga[go + k] = p.gait[from + k]!;
+    } else ga.fill(0, go, go + GAIT_FLOATS);
     const to = (mesh.geometry.getAttribute('iTone') as THREE.InstancedBufferAttribute).array as Float32Array;
     to[i * 3] = p.tone[0]; to[i * 3 + 1] = p.tone[1]; to[i * 3 + 2] = p.tone[2];
   }
@@ -856,6 +929,7 @@ export class PeopleDraw {
       mesh.instanceColor!.needsUpdate = true;
       mesh.geometry.getAttribute('iMotion').needsUpdate = true;
       mesh.geometry.getAttribute('iTone').needsUpdate = true;
+      (mesh.geometry.getAttribute('iGaitA') as THREE.InterleavedBufferAttribute).data.needsUpdate = true;
     };
     this.near.forEach((m, k) => set(m, this.used[k]!));
     this.close.forEach((m, k) => set(m, this.closeUsed[k]!));

@@ -1,27 +1,32 @@
 /**
  * The walk and the run of the street's people (src/render/gait.ts; owner, 12 December 2026: "make people's movement
- * more natural and less stunted"). The shader's own lines are run here as JavaScript, and each foot is followed from
+ * more natural and less stunted"). The working the street draws from is run here, and each foot is followed from
  * the joints' angles back to the ground: a planted foot is on the ground and stays where it was put, a swinging one
  * clears it, the knee bends as a walker's does and never the wrong way, the pelvis rides 3 to 6 cm, the arms go
  * against the legs, and a stride of nothing is standing still.
  */
 import { describe, expect, it } from 'vitest';
-import { GAIT_GLSL, LEG, STRIDE, strideFor } from '../../src/render/gait';
+import { G, gaitInto, gaitTrace, LEG, STRIDE, strideFor } from '../../src/render/gait';
 
-const NAMES = ['gHipR', 'gKneeR', 'gFootR', 'gHipL', 'gKneeL', 'gFootL', 'gRise', 'gH', 'gTwist', 'gRoll', 'gLean', 'gArmR', 'gArmL', 'gElbR', 'gElbL', 'gPR', 'gPL', 'gStR', 'gStL', 'gUR', 'gUL', 'gSF', 'gF0'] as const;
-type Pose = Record<(typeof NAMES)[number], number>;
+interface Pose {
+  gHipR: number; gKneeR: number; gFootR: number; gHipL: number; gKneeL: number; gFootL: number;
+  gRise: number; gH: number; gTwist: number; gRoll: number; gLean: number;
+  gArmR: number; gArmL: number; gElbR: number; gElbL: number;
+  gPR: number; gPL: number; gStR: number; gStL: number; gUR: number; gUL: number; gSF: number; gF0: number;
+}
 
-const SHIMS = `
-const sin = Math.sin, cos = Math.cos, sqrt = Math.sqrt, acos = Math.acos, min = Math.min, max = Math.max;
-const atan = (y, x) => (x === undefined ? Math.atan(y) : Math.atan2(y, x));
-const fract = (x) => x - Math.floor(x);
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const mix = (a, b, t) => a + (b - a) * t;
-const step = (edge, x) => (x < edge ? 0 : 1);
-const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-`;
-// The shader's own lines, run as they stand: `float` is the only word of them that is not JavaScript.
-const gait = new Function('gPh', 'gS', 'gRun', SHIMS + GAIT_GLSL.replace(/\bfloat\s+/g, 'const ') + `return { ${NAMES.join(', ')} };`) as (ph: number, s: number, run: number) => Pose;
+/** The very working the street draws from, in double precision. */
+const out: number[] = new Array<number>(16).fill(0);
+function gait(ph: number, s: number, run: number): Pose {
+  gaitInto(out, 0, ph, s, run);
+  const t = gaitTrace;
+  return {
+    gHipR: out[G.hipR]!, gKneeR: out[G.kneeR]!, gFootR: out[G.footR]!, gHipL: out[G.hipL]!, gKneeL: out[G.kneeL]!, gFootL: out[G.footL]!,
+    gRise: out[G.rise]!, gH: t.h, gTwist: out[G.twist]!, gRoll: out[G.roll]!, gLean: out[G.lean]!,
+    gArmR: out[G.armR]!, gArmL: out[G.armL]!, gElbR: out[G.elbR]!, gElbL: out[G.elbL]!,
+    gPR: t.pR, gPL: t.pL, gStR: t.stR, gStL: t.stL, gUR: t.uR, gUL: t.uL, gSF: t.sf, gF0: t.f0,
+  };
+}
 
 interface Foot {
   /** Stance (1) or swing (0), the cycle's share gone since this heel struck, the foot's pitch. */

@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
-import { ACT, gaitRate } from '../../render/people'; // (people)
+import { ACT } from '../../render/people'; // (people)
 import type { PersonDrawn } from '../../render/population'; // (people)
 import { DynamicResolution } from '../../render/dynamicResolution';
 import { presetSettings, type GraphicsPreset } from '../../render/graphics';
@@ -2401,8 +2401,9 @@ export class GullGame {
 }
 
 /**
- * (people) How a townsperson of the game is drawn (src/render/people.ts ACT): their own act, walking, standing, or an
- * answer's pose, with how far through it they are as the gait's phase (rate 0); running strides at a run's rate.
+ * (people) How a townsperson of the game is drawn (src/render/people.ts ACT): their own act, walking, standing, running,
+ * or an answer's pose with how far through it they are (`phase`). The stride and the step are the street's
+ * (StreetLife.stepGait), from how far they have in fact come.
  */
 const POSE_ACT: Readonly<Record<string, number>> = { stand: ACT.idle, look: ACT.look, kick: ACT.kick, throw: ACT.throw, offer: ACT.offer, wave: ACT.wave, swat: ACT.wave, duck: ACT.duck, point: ACT.point, salute: ACT.salute, shield: ACT.shield };
 const ownPose = { act: undefined as number | undefined, phase: undefined as number | undefined, rate: undefined as number | undefined };
@@ -2419,7 +2420,6 @@ function posedAs(f: Folk): { act: number | undefined; phase: number | undefined;
   }
   if (f.pose === 'run') {
     o.act = ACT.run;
-    o.rate = gaitRate(3.2, f.scale);
     return o;
   }
   o.act = POSE_ACT[f.pose] ?? ACT.idle;
