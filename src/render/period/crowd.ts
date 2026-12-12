@@ -1,6 +1,7 @@
 import { STATIONS } from '../../gull/game/survey';
 import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
+import { LOUNGE } from '../sitting';
 
 /**
  * Gull Britannia (agent townsfolk): the seaside Saturday of June 1967 where a gull flies (fresh-eyes review R-2). The
@@ -379,8 +380,9 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   // ---- the deckchairs round the bandstand: about half taken, now and then a child on the grass in front.
   for (const s of o.seats) {
     if (r() > 0.66) continue;
-    // The sitter's hips are behind the chair's front bar: the person's origin a little back from the chair's.
-    const [e, n] = off(s.e, s.n, s.yaw, -0.12, 0);
+    // The sitter's hips are in the sling's hollow: the person's origin a little back from the chair's (the chair is
+    // drawn, and the sitter posed, about this figure: src/render/sitting.ts).
+    const [e, n] = off(s.e, s.n, s.yaw, -LOUNGE.origin, 0);
     people.push({ e, n, y: s.h, floating: false, where: 'seat', facing: s.yaw, act: DO.lounge, look: r() < 0.55 ? LOOK.woman : r() < 0.6 ? LOOK.man : LOOK.casual, child: false, group });
     mark(e, n);
     scene('deckchair');

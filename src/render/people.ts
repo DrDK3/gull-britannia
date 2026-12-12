@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GAIT_FLOATS, LEG } from './gait';
+import { LOUNGE, SIT } from './sitting';
 
 /**
  * People ashore: a jointed low-poly figure drawn by the thousand as instanced meshes, posed and animated on the
@@ -388,14 +389,15 @@ void personPose(inout vec3 p, inout vec3 n) {
   float lounge = act > 4.5 && act < 5.5 ? 1.0 : 0.0;
   float fish = act > 5.5 && act < 6.5 ? 1.0 : 0.0;
   float hold = act > 6.5 && act < 7.5 ? 1.0 : 0.0;
-  // Legs: sitting, thighs forward and knees bent (in a deckchair, less bent).
+  // Legs: sitting, the thighs along the seat and the feet flat on the ground a little ahead of the knees; in a
+  // deckchair, the thighs up to its front bar and the feet on the grass (src/render/sitting.ts: the chair's own side).
   // (A positive turn about x swings a hanging limb forward, towards -z; a negative one tips an upright part forward.)
-  float hipL = iGaitB.x + sitting * 1.5 - lounge * 0.2;
-  float hipR = iGaitA.x + sitting * 1.5 - lounge * 0.35;
-  float kneeL = iGaitB.y - sitting * 1.5 + lounge * 0.75;
-  float kneeR = iGaitA.y - sitting * 1.5 + lounge * 0.95;
-  float footL = iGaitB.z;
-  float footR = iGaitA.z;
+  float hipL = iGaitB.x + sitting * ${SIT.thigh.toFixed(4)} + lounge * ${(LOUNGE.thigh[0] - SIT.thigh).toFixed(4)};
+  float hipR = iGaitA.x + sitting * ${SIT.thigh.toFixed(4)} + lounge * ${(LOUNGE.thigh[1] - SIT.thigh).toFixed(4)};
+  float kneeL = iGaitB.y + sitting * ${SIT.knee.toFixed(4)} + lounge * ${(LOUNGE.knee[0] - SIT.knee).toFixed(4)};
+  float kneeR = iGaitA.y + sitting * ${SIT.knee.toFixed(4)} + lounge * ${(LOUNGE.knee[1] - SIT.knee).toFixed(4)};
+  float footL = iGaitB.z + sitting * ${SIT.foot.toFixed(4)} + lounge * ${(LOUNGE.foot[0] - SIT.foot).toFixed(4)};
+  float footR = iGaitA.z + sitting * ${SIT.foot.toFixed(4)} + lounge * ${(LOUNGE.foot[1] - SIT.foot).toFixed(4)};
   // Gull Britannia: (people) a kick (the leg drawn back, then swung through) and a duck (down on the haunches).
   float pr = clamp(iMotion.x, 0.0, 1.0);
   float kickA = act > 8.5 && act < 9.5 ? 1.0 : 0.0;
@@ -454,11 +456,13 @@ void personPose(inout vec3 p, inout vec3 n) {
   float chat = act > 1.5 && act < 2.5 ? 1.0 : 0.0;
   float lean = act > 2.5 && act < 3.5 ? 1.0 : 0.0;
   float talk = chat * smoothstep(-0.3, 0.3, sin(ti * 0.31 + seed * 3.0));
-  float armL = iGaitD.y + still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + sitting * 0.1 + fish * 0.85;
-  float armR = iGaitD.x + still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + sitting * 0.1 + fish * 0.95 + hold * 0.8
+  float lap = sitting * ${SIT.arm.toFixed(3)} + lounge * ${(LOUNGE.arm - SIT.arm).toFixed(3)};
+  float lapElbow = sitting * ${SIT.elbow.toFixed(3)} + lounge * ${(LOUNGE.elbow - SIT.elbow).toFixed(3)};
+  float armL = iGaitD.y + still * 0.04 * sin(ti * 0.5 + seed) + lean * 0.9 + lap + fish * 0.85;
+  float armR = iGaitD.x + still * 0.04 * sin(ti * 0.45 + seed * 2.0) + lean * 0.9 + lap + fish * 0.95 + hold * 0.8
     + talk * (0.32 + 0.16 * sin(ti * 1.9 + seed * 5.0));
-  float elbL = iGaitD.w + sitting * 0.9;
-  float elbR = iGaitD.z + sitting * 0.9 + talk * (1.05 + 0.35 * sin(ti * 1.9 + seed * 5.0 + 0.9));
+  float elbL = iGaitD.w + lapElbow;
+  float elbR = iGaitD.z + lapElbow + talk * (1.05 + 0.35 * sin(ti * 1.9 + seed * 5.0 + 0.9));
   // Gull Britannia: (people) the arms in an answer: thrown back and over (a throw), out with something (an offer),
   // both up and waving (a shoo, a swat, fists at the sky), up at the gull (a point), to the brow (a salute), hugged in
   // (shielding the chips), over the head (a duck), out for balance (a kick).
@@ -497,7 +501,8 @@ void personPose(inout vec3 p, inout vec3 n) {
     p = np + pRotY(p - np, yaw);
     n = pRotY(n, yaw);
     // Gull Britannia: (people) up at the gull (looking, pointing, waving at it), down behind the shoulders (shielding, ducking).
-    float nod = lean * -0.35 + lounge * 0.25 + lookUp * 0.4 + pnt * 0.45 + wav * 0.25 + sal * 0.1 - shd * 0.3 - duck * 0.4;
+    // In a deckchair most watch the band, the chin down from the canvas; one in five has the head back, dozing.
+    float nod = lean * -0.35 + lounge * (fract(seed * 7.3) > 0.8 ? 0.2 : -0.3) + lookUp * 0.4 + pnt * 0.45 + wav * 0.25 + sal * 0.1 - shd * 0.3 - duck * 0.4;
     p = np + pRotX(p - np, nod);
     n = pRotX(n, nod);
   }
@@ -508,15 +513,15 @@ void personPose(inout vec3 p, inout vec3 n) {
     float tw = part > 6.5 ? 0.0 : (part > 4.5 ? -iGaitC.x : iGaitC.x * (1.0 - 2.0 * smoothstep(0.9, ${PERSON.shoulderY.toFixed(3)}, restY)));
     p = pRotY(p, tw);
     n = pRotY(n, tw);
-    float bend = -lean * 0.3 - iGaitC.z + lounge * 0.55 - duck * 0.55 - shd * 0.35 - off * 0.15 + kickA * 0.12 + thr * (pr < 0.5 ? 0.15 : -0.2);
+    float bend = -lean * 0.3 - iGaitC.z + lounge * ${LOUNGE.back.toFixed(4)} - duck * 0.55 - shd * 0.35 - off * 0.15 + kickA * 0.12 + thr * (pr < 0.5 ? 0.15 : -0.2);
     p = wp + pRotX(p - wp, bend);
     n = pRotX(n, bend);
     float roll = shift + iGaitC.y;
     p = wp + pRotZ(p - wp, roll);
     n = pRotZ(n, roll);
   }
-  // Sitting: down onto the seat (a deckchair's is lower). Walking: the pelvis rides on the legs.
-  p.y -= sitting * ${(PERSON.hipY - PERSON.seatY).toFixed(3)} + lounge * 0.16 + duck * 0.2;
+  // Sitting: down onto the seat (a deckchair's hollow is lower). Walking: the pelvis rides on the legs.
+  p.y -= sitting * ${(PERSON.hipY - SIT.hipY).toFixed(3)} + lounge * ${(SIT.hipY - LOUNGE.hipY).toFixed(3)} + duck * 0.2;
   p.y += iGaitA.w;
 }
 `;

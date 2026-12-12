@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { flagFlutter, flagSwing, type FlagWind } from '../flagMotion';
+import { DECKCHAIR } from '../sitting';
 import { Kit } from '../landmarks';
 import { flagDroop, flagYaw } from '../vane';
 import { bicycle } from '../period/cycles';
@@ -638,19 +639,50 @@ class Builder {
     }
   }
 
+  /** A bar in the piece's side plane at `x`, from one [z, y] to another, `w` across and `d` thick. */
+  private bar(m: THREE.Matrix4, x: number, a: readonly [number, number], b: readonly [number, number], w: number, d: number, hex: number): void {
+    const dz = b[0] - a[0];
+    const dy = b[1] - a[1];
+    this.box(m, w, Math.hypot(dz, dy), d, x, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2, hex, new THREE.Euler(Math.atan2(dz, dy), 0, 0));
+  }
+
+  /** A strip of cloth from x0 to x1 between two [z, y] of the piece's side, seen from both its faces (four triangles). */
+  private strip(m: THREE.Matrix4, x0: number, x1: number, a: readonly [number, number], b: readonly [number, number], hex: number): void {
+    const c = [[x0, a[1], a[0]], [x1, a[1], a[0]], [x1, b[1], b[0]], [x0, b[1], b[0]]] as const;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2].flatMap((i) => [...c[i]!]), 3));
+    this.kit.add(g, m, hex);
+  }
+
+  /**
+   * Gull Britannia: (the lead; owner, 12 December 2026) a deckchair the right way round: it was drawn with its sling's
+   * high end over its front, so every chair in the Gardens had its back to the band and its sitter lay across the
+   * frame. The side is src/render/sitting.ts DECKCHAIR, which the people's shader sits them in.
+   */
   deckchair(p: Piece): void {
     const m = this.frame(p);
+    const D = DECKCHAIR;
     const colour = [C.red, C.canvasBlue, C.canvasGreen][p.v ?? 0]!;
-    // The frame: two side rails from the front foot up to the back, the back legs, the front bar.
-    const rail = new THREE.Euler(-0.95, 0, 0);
+    // The frames: the long one from the front foot to the top bar, the seat's from the back foot to the front bar,
+    // and (close to) the strut that props the one on the other.
+    const strutFoot: [number, number] = [D.backFoot[0] + (D.front[0] - D.backFoot[0]) * 0.08, D.backFoot[1] + (D.front[1] - D.backFoot[1]) * 0.08];
+    const strutHead: [number, number] = [D.frontFoot[0] + (D.top[0] - D.frontFoot[0]) * 0.68, D.frontFoot[1] + (D.top[1] - D.frontFoot[1]) * 0.68];
     for (const s of [-1, 1]) {
-      this.box(m, 0.03, 1.15, 0.04, s * 0.29, 0.48, 0.05, C.woodLight, rail);
-      this.box(m, 0.03, 0.75, 0.04, s * 0.29, 0.33, 0.25, C.woodLight, new THREE.Euler(0.55, 0, 0));
+      this.bar(m, s * D.railX, D.frontFoot, D.top, 0.03, 0.04, C.woodLight);
+      this.bar(m, s * (D.railX - 0.035), D.backFoot, D.front, 0.03, 0.04, C.woodLight);
+      if (!this.low) this.bar(m, s * (D.railX + 0.035), strutFoot, strutHead, 0.025, 0.03, C.woodLight);
     }
-    this.box(m, 0.6, 0.03, 0.03, 0, 0.36, -0.3, C.woodLight);
-    // The canvas sling in stripes: colour, white, colour, white, colour.
+    this.box(m, D.railX * 2 + 0.03, 0.035, 0.035, 0, D.top[1], D.top[0], C.woodLight);
+    this.box(m, D.railX * 2 - 0.04, 0.035, 0.035, 0, D.front[1], D.front[0], C.woodLight);
+    if (!this.low) {
+      this.box(m, D.railX * 2 + 0.03, 0.03, 0.035, 0, 0.02, D.frontFoot[0], C.woodLight);
+      this.box(m, D.railX * 2 - 0.04, 0.03, 0.035, 0, 0.02, D.backFoot[0], C.woodLight);
+    }
+    // The canvas in stripes (colour, white, colour, white, colour), slung from the top bar to the front bar.
+    const w = D.slingW / 5;
     for (let i = 0; i < 5; i++) {
-      this.box(m, 0.11, 1.0, 0.012, -0.22 + i * 0.11, 0.6, 0.08, i % 2 ? C.white : colour, new THREE.Euler(-0.9, 0, 0));
+      const x0 = -D.slingW / 2 + i * w;
+      for (const [a, b] of [[D.front, D.low], [D.low, D.back], [D.back, D.top]] as const) this.strip(m, x0, x0 + w, a, b, i % 2 ? C.white : colour);
     }
   }
 
@@ -859,6 +891,16 @@ class Builder {
         return this.wire(p);
     }
   }
+}
+
+/**
+ * Gull Britannia: (the lead) one piece as it is drawn, for a test: the corners of its drawing-only triangles in the
+ * scene's frame (x east, y up, z south), three numbers each.
+ */
+export function drawnPiece(p: Piece, low = false): readonly number[] {
+  const b = new Builder(low);
+  b.piece(p);
+  return b.kit.pos;
 }
 
 /** The painted faces as one mesh on the atlas. A face id `flag#i/n` takes the i-th of n vertical strips of the flag. */
