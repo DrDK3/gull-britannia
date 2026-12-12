@@ -381,6 +381,12 @@ export class Coach {
       this.reminder = undefined;
       return;
     }
+    // (V-16) While the jets' warning or pass is on, the watch plate has the floor: the coach holds its prompt, and the
+    // lesson's clocks (shown, rest, reminders) stand still, so nothing is taught or used up unseen.
+    if (this.jetsOn()) {
+      this.choose();
+      return;
+    }
     const s = this.sense;
     if (this.current) {
       s.shown += dt;
@@ -492,10 +498,15 @@ export class Coach {
     this.reminder = showing;
   }
 
+  /** (V-16) The jets' warning or pass is on (the watch plate's cue: JetsPlay.cue). */
+  jetsOn(): boolean {
+    return !!this.mission.jets.cue();
+  }
+
   /** What to show in the prompt slot now. */
   prompt(): CoachPrompt | undefined {
     const m = this.mission;
-    if (!m.running) return undefined;
+    if (!m.running || this.jetsOn()) return undefined;
     const l = this.current;
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
