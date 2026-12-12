@@ -1108,6 +1108,7 @@ export class Mission6 extends Mission {
     this.givenAt = this.elapsed;
     this.completeObjective('given');
     this.beatOnce('m6.given');
+    if (this.lostTo) this.after(2.5, () => this.beatOnce('m6.compromised'));
     this.nextSteps();
     const b = this.borovsky;
     b.carrying = undefined;
@@ -1658,13 +1659,16 @@ export class Mission6 extends Mission {
     const t = this.elapsed;
     if (!this.ferryGone && t >= T_FERRY) {
       this.ferryGone = true;
+      this.pascoe.anim = 'look_up';
+      if (this.givenAt < 0) {
+        // (V-4, the fifth review; D42) Without the warrant in Borovsky's hand the file is lost here, as the other files
+        // are lost, and none of the ending is said to a player who has not earned it.
+        this.lostAtTheFerry();
+        return;
+      }
+      // The ending's lines belong to the hand-over: the skipper greets Mrs Yeo aboard, and the Adjutant closes the file.
       this.beatOnce('m6.ferry');
       this.after(6, () => this.beatOnce('m6.voronova'));
-      if (this.givenAt < 0) {
-        this.setObjective('given', 'failed');
-        this.lost('ferry');
-      }
-      this.pascoe.anim = 'look_up';
     }
     // The skipper at his wheel, the Padre on her roof.
     this.skipper.yaw = FERRY_TRACK.at(this.fs).yaw;
@@ -1710,14 +1714,29 @@ export class Mission6 extends Mission {
     else this.deadline = ferry.at > t ? ferry : undefined;
   }
 
-  /** The operation is lost, and why: but the story goes on to the ring. */
+  /**
+   * (V-4) The last ferry has gone without the warrant: the hand-over, the blessing and whatever else was still to do are
+   * failed, Mother says so, and the file ends with its own sheets (the gate's return, the Committee's remarks).
+   */
+  private lostAtTheFerry(): void {
+    if (this.completed) return;
+    for (const o of this.objectives) if (o.state === 'active') o.state = 'failed';
+    this.setObjective('given', 'failed');
+    this.lostTo = 'ferry';
+    this.beatOnce('m6.lost_ferry');
+    this.compromise(7);
+  }
+
+  /** The operation is lost, and why: but the story goes on to the ring (the ferry's loss ends the file: lostAtTheFerry). */
   lost(why: NonNullable<Mission6['lostTo']>): void {
     if (this.lostTo) return;
     this.lostTo = why;
     this.outcome = 'compromised';
     this.banner('COMPROMISED', 'bad', 3);
     this.sfx('lost', undefined, -2);
-    this.after(2.5, () => this.beatOnce('m6.compromised'));
+    // (V-4) Mother's "never mind … thank you" is for an operative who has put the warrant in Borovsky's hand and has the
+    // ring still to bring home; before that it waits for the hand-over (give), and the ferry may end the file first.
+    if (this.givenAt >= 0) this.after(2.5, () => this.beatOnce('m6.compromised'));
     if (why === 'key') this.setObjective('key', 'failed');
     if (why === 'key' || why === 'lockdown') this.setObjective('chain', 'failed');
     this.ringOpens();
@@ -1767,7 +1786,11 @@ export class Mission6 extends Mission {
         this.lost('lockdown');
       },
       compromisedDebrief: () => M6_STORY.debrief.compromised,
-      compromisedRemarks: () => [remark('m6', 'Always.'), ...M6_STORY.committee.filter((c) => c.when === 'Always.').slice(1).map((c) => c.text)],
+      compromisedRemarks: () =>
+        this.lostTo === 'ferry'
+          ? // (V-4) No ring came home: the Committee remarks on the warrant instead.
+            M6_STORY.committee.filter((c) => (c.when === 'Always.' && !/ring/.test(c.text)) || c.when === 'The last ferry left without the warrant.').map((c) => c.text)
+          : [remark('m6', 'Always.'), ...M6_STORY.committee.filter((c) => c.when === 'Always.').slice(1).map((c) => c.text)],
     };
   }
 
