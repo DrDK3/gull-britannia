@@ -299,9 +299,117 @@ the brewery's panel on the Royal Union Inn (no trade names). Broadstone House (1
 one flat outline in the data (2747) and are not drawn apart: the index has Broadstone House on 2735, the next house up
 the street, which is wrong.
 
-## 9. Still to do
+## 9. Anzac Street, Smith Street, Collaford Lane, Higher Street, Above Town, Newcomen Road, Southtown (done, 12 December)
 
-Duke Street beyond the Butterwalk, Anzac Street, the rest of Smith Street (Nos 7, 9, 11, 14 and 16), 12 Higher Street
-and Cherub Cottage, 1 Hornhill, Above Town, Victoria Road, Clarence Street and Clarence Hill, Newport Street and the
-north of the town: 120 or so entries on buildings drawn by rule. Each needs matching by plan before a line is written:
-move the entry's point 4 m east and 2 m south first, then check the row and the entry's words.
+Before and after: `docs/screenshots/dec12/listed-centre2-before-after.jpg`, `listed-newcomen-before-after.jpg`,
+`listed-southtown-before-after.jpg`.
+
+**What was wrong.** The same as Foss Street's: round St Saviour's the data's default height had the old houses a storey
+or a storey and a half high (Victoria Road's corner had eaves 3 m over the pavement), where every entry counts three
+storeys. On the hill the data is better, since a house built into a slope has a measured height more often, and
+Newcomen Road and Southtown were mostly right in height and wrong in everything else: roughcast, painted or bare rubble
+fronts where the entries have stucco lined as ashlar, no bay windows, no cornices, gables where the entries have hips.
+
+**Matching.** By the rule of section 8: each entry's point moved 4 m east and 2 m south, then the house's place in its
+row and the entry's words. Where that differs from the index: Nos 1 and 3 Victoria Road are outlines 2792 and 2804 (the
+index has that pair and No. 2 Anzac Street all on 2804); No. 2 Anzac Street is 2793; Nos 1, 3 (the workshop) and 5 Anzac
+Street are 2821, 2838 and 2841, each one outline along the street from the index's; Nos 14 and 16 Smith Street are 2858
+and 2849, one outline east of the index's, each of them two houses back to back between Smith Street and Church Close; Cherub Cottage is 2920; No. 12 Higher Street is
+2923 and Cairn House 2910 behind it; on Newcomen Road Nos 21, 22, 26 and 27 are 3385, 3383, 3384 and 3386 (the index
+has two of them on 3390, which is a house in the court behind); the Old Chapel is 3413; Fairholme is 3314.
+
+**A line with its own storeys leaves its row.** A house given `storeys` or a `datum` takes its own floor lines, and the
+rule that lines a row's windows up along a street (`src/render/fabric/rows.ts`) no longer reaches it. So its floors are
+set by hand to meet its neighbours' (Nos 14 and 16 Smith Street, Nos 10 and 12 to 14 Above Town, Fairholme, No. 25
+Southtown), and where the data's heights were already right the line gives no storeys at all and keeps the rule's
+lines (Whiteknights and No. 17 Southtown). `tests/fabric/facadeAudit.test.ts` counts the pairs of neighbours out of
+line: 24 on streets (its cap is 25) and 208 in all (under 210).
+
+**Found on the way: a bay through no floors.** `bay` takes the floor it starts on and the floor it stops under, so a
+first-floor oriel is `1, 2` and a bay through the first and second floors `1, 3`. Written `1, 1` it drew nothing, and
+said nothing: fourteen bays of this section were so written, and so were the oriels of Nos 8 and 20 Foss Street in
+section 8, which that section's table already called drawn. All are drawn now (seen in the close pictures of this
+section), and `bay` refuses an empty range.
+
+### Victoria Road's corner and Anzac Street
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1297059 | 1 and 3 Victoria Road | 2792, 2804 | A pair of shops with houses over, about 1825: a timber-framed front hung with slate between plastered side walls, three storeys and attics, roofs hipped to the front | Two one-storey shops (eaves 3 m over the street) | Three storeys (eaves 10.2), slate-hung over the shops, hipped, a dormer each; No. 1's side to Anzac Street plastered |
+| 1207986 | 2 Anzac Street | 2793 | An eighteenth-century house: plastered rubble lined as ashlar, three storeys, two windows, a moulded eaves cornice, hipped | A one-storey shop | Three storeys (eaves 10.5), lined stucco, the cornice, hipped |
+| 1279474 | 1 Anzac Street | 2821 | Once a shop with a house over: roughcast over the shop, a slate-hung canted bay through the first and second floors, a modillion cornice | A storey and a half, painted | Three storeys (eaves 10.2), roughcast, the bay, the cornice |
+| 1197569 | William Henley's workshop, 3 Anzac Street | 2838 | A small late nineteenth-century workshop of painted rubble, two storeys, its roof between taller neighbours | A storey and a half | Two storeys (eaves 7.6), painted, low between its neighbours |
+| 1208039 | 5 Anzac Street | 2841 | Seventeenth-century, a shop with a house over: plastered timber framing, three storeys, one window wide, the upper floor jettied | A storey and a half | Three storeys (eaves 10.3), stucco, the top floor jettied |
+| 1297050 | 7 and 9 Anzac Street | 2839, 2843 | A pair of shops with houses over, probably eighteenth-century: plastered timber framing, three storeys, small-paned sashes to No. 7 | A storey and a half each | Three storeys (eaves 10.5 and 10.8, stepping up the street), stucco; No. 7 small-paned |
+
+### Smith Street, Church Close and Collaford Lane
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1292314 | 7 Smith Street | 2906 | A shop and house rebuilt about 1800 against an ancient side wall: plaster lined as ashlar with rusticated quoins, three storeys, hipped; the east end roughcast | One storey (eaves 3.9 m over the street), roughcast | Three storeys (eaves 17.5), lined stucco with quoins, roughcast sides, hipped |
+| 1292318 | 9 Smith Street | 2852 | About 1800: a plastered front lined as ashlar, three storeys, two twelve-pane sashes a floor, a drip course at the first floor | One storey, brick | Three storeys (eaves 18.8), lined stucco, small panes, the band |
+| 1210147 | 11 Smith Street | 2835 | Earlier nineteenth-century: a roughcast front over timber framing, two storeys, one twelve-pane sash over a shop, hipped | Two storeys, painted | The same height, roughcast, small panes |
+| 1197511 | 14 Smith Street | 2858 | Two small houses back to back made one, of the seventeenth century by their look: plastered timber framing, three storeys to Smith Street and four to Church Close below, jettied | A storey and a half to Smith Street | Four storeys from Church Close (eaves 19.2), three on Smith Street, stucco, small panes, the upper floors jettied to Smith Street |
+| 1210155 | 16 Smith Street | 2849 | Its neighbour, the same: three storeys to Smith Street, four behind, the gable end hung with slate | A storey and a half, slate-hung all over | Four storeys from Church Close (eaves 19.9), stucco fronts, slate-hung sides |
+| 1197545 | Town Cottage, 9 Church Close | 2837 | A small house of about 1800: painted rubble, two storeys and an attic, three windows, an attic window under a little pediment, hipped at both ends | Two storeys, bare rubble, gabled | Painted, small panes, hipped, the attic window as a dormer over the door |
+| 1197551 | Collaford House, 3 Collaford Lane | 2794 | A merchant's house leased in 1548 and remade in the seventeenth century: thick rubble side walls, a plastered timber front one window wide, two storeys over a basement that opens on the falling lane, the first floor jettied | A blind block with no front (the lane is no street in the data), a storey and a half | A front to the lane: three floors from its low end (eaves 14.6), stucco, the top floor jettied with a window bay, a gable to the lane with bargeboards |
+| 1208590 | Charity House, 2 Collaford Lane | 2795 | Its neighbour, mid seventeenth-century: rubble side walls, a timber-framed front, three storeys over a cellar, jettied at the first floor, framing exposed below | The same blind block | A front to the lane: three storeys (eaves 17.2), stucco, the first floor jettied with an oak bay, a gable with oak bargeboards |
+
+### Higher Street at Hornhill, and Above Town
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1292539 | Cherub Cottage, 10 Higher Street | 2920 | Eighteenth-century or a little later: stucco lined as ashlar, two storeys and an attic, three windows, a bow each side of the door, hipped | Two storeys, gabled | Two storeys (eaves 12.8), lined stucco, small panes, hipped |
+| 1297071 | 12 Higher Street | 2923 | A house over a shop, of 1904 against a much older side wall: slate-hung timber framing over a stucco shop on the corner, three storeys, a gable to the street with plain bargeboards | Two storeys, bare rubble | Three storeys (eaves 15.1), slate-hung over the shop on both streets, the gable and its bargeboards |
+| 1297072 | Cairn House, 3 Hornhill | 2910 | A house of 1632 rebuilt and raised a storey in 1904: stucco lined as ashlar, the top storey slate-hung, three storeys | A blind block (Hornhill's steps are no street in the data) | Fronts to the steps and to Higher Street: three storeys (eaves 16.0), slate-hung over stucco, hipped |
+| 1197567 | 10 Above Town | 2717 | About 1800: rubble painted on the front, three storeys, three windows, the top floor's a little shorter | Two storeys and a half (eaves 6.4 m over the street) | Three storeys (eaves 35.8), painted |
+| 1297089 | 12 and 14 Above Town | 2715 | A pair, probably of about 1800: plastered, No. 14's front lined as ashlar, three storeys | Two storeys | Three storeys (eaves 35.8, level with No. 10), lined stucco, small panes, a cornice, hipped |
+| 1297088 | 5 Above Town | 2773 | Earlier nineteenth-century: plastered rubble, two storeys over a half basement in front and three behind, twelve-pane sashes | A storey and a half on the street | Two storeys on the street (eaves 33.4), lined stucco, small panes, hipped |
+
+### Newcomen Road
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1297075 | The Old Chapel, Chapel Lane | 3413 | A Baptist chapel of 1824, enlarged in 1878: limestone rubble with a stucco front, tall round-headed windows, a hipped roof | A one-storey shed with a gable (eaves 2.7 m over its base) | Two tall storeys (eaves 20.8), rubble, hipped |
+| 1297097 | 20 Newcomen Road (the priest's house) | 3392 | Of 1868 to 1869 in the shell of almshouses of about 1630: coursed limestone rubble, a three-storey gable end to the road | Painted, a storey and a half at the road | Rubble, three storeys at the road (eaves 17.4), the gable to the road |
+| 1209857 | 21 Newcomen Road | 3385 | Earlier eighteenth-century, end on to the road: a plastered timber front lined as ashlar, three storeys, two windows, a square flat-roofed bay on the first floor, hipped | A storey and a half (eaves 3.9 m over the road), painted | Three storeys (eaves 17.4), lined stucco, small panes, a bay on the first floor, hipped |
+| 1197502 | 22 Newcomen Road | 3383 | Probably of 1792, the date on its conduit: plastered, three storeys and attics, the ground floor channelled | Its true height, bare rubble | The same height, stucco with a channelled ground floor, hipped, a dormer |
+| 1209867 | 26 Newcomen Road | 3384 | A shop with rooms over, earlier nineteenth-century: a roughcast two-window front, three storeys | Its true height, painted | The same height, roughcast, hipped, a cornice |
+| 1197503 | Harbour View, 27 Newcomen Road | 3386 | A merchant's house of about 1640 refronted in the nineteenth century: plaster lined as ashlar, three storeys, a canted bay on the first floor, modillion cornices, hipped | Its true height, painted | Lined stucco, the bay, the cornice, hipped |
+| 1209915 | 32 Newcomen Road | 3366 | Earlier nineteenth-century: a timber front, rusticated stucco below and slate-hanging above, three storeys and attics, a canted bay through the first and second floors, the open side wall pebble-dashed, hipped | Its true height, painted, gabled | Slate-hung over a channelled ground floor, the bay through two floors, roughcast sides, the cornice, hipped |
+| 1197504 | 35 and 36 Newcomen Road | 3355, 3356 | A pair of the mid nineteenth century: a plastered three-window front, three storeys and attics, a canted bay each on the first floor, deep eaves, hipped; the north side slate-hung | Two storeys, one stucco and one bare rubble | Three storeys (eaves 20.5), lined stucco, small panes, a bay each; No. 35's side slate-hung |
+| 1292387 | 37 Newcomen Road | 3346 | Probably eighteenth-century: stucco lined as ashlar, three storeys, three windows, bands at the floors, a canted bay at each end of the first floor, a modillion cornice, gabled | Two storeys and a half, roughcast | Three storeys (eaves 21.0), lined stucco with bands, the two bays, the cornice |
+
+### Southtown
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1197578 | Fairholme, 6 Southtown | 3314 | Probably mid nineteenth-century: stucco below and slate-hung timber framing above, three storeys, two flat-roofed canted bays through the first and second floors | Two storeys (eaves 5 m over the road), roughcast | Three storeys (eaves 24.7), slate-hung over stucco, the two bays, a cornice |
+| 1197579 | The Manor House, 14 Southtown | 3318 | A large late eighteenth-century house: stucco lined as ashlar, three storeys and attics, five windows, a band at the first floor, two large canted bays on the first floor, a modillion cornice | Four storeys by its height (eaves 11.2 m over the road), painted | Three tall storeys (eaves 29.2), lined stucco with bands, the two bays, the cornice |
+| 1217885 | Whiteknights, 16 Southtown | 3324 | Probably late eighteenth-century: stucco lined as ashlar, three storeys, three windows | Its true height, painted | Lined stucco, small panes, a cornice |
+| 1197580 | 17 Southtown | 3323 | About 1800: lined stucco, three storeys and attics, three twelve-pane sashes a floor | Its true height, painted | Lined stucco, small panes, a cornice |
+| 1197581 | 20 and 21 Southtown | 3273, 3275 | A pair of small houses of about 1820: lined stucco, three storeys, five bays between them | Two storeys and a half, one roughcast, one painted | Three storeys (eaves 29.8), lined stucco with bands, small panes |
+| 1292235 | 22 Southtown | 3276 | Late eighteenth-century: plaster lined as ashlar, three storeys, three windows, slate-hanging behind | Two storeys and a half, slate-hung over paint | Three storeys (eaves 29.9), lined stucco, slate-hung behind, a cornice |
+| 1197582 | 23 Southtown | 3268 | About 1800: lined stucco, canted bays through the first and second floors, a cornice at the ground floor's head and a modillion cornice at the eaves | Two storeys and a half, bare rubble | Three storeys (eaves 30.8), lined stucco with a band, the two bays, the cornice |
+| 1292240 | 24 Southtown | 3246 | About 1800: a roughcast front, slate-hung to the south end, three storeys, two large bow windows on the first floor, a modillion cornice, hipped | Its true height, painted | Roughcast, small panes, slate-hung sides, two bays on the first floor, the cornice |
+| 1292204 | 25 Southtown | 3247 | About 1800: plaster lined as ashlar, three storeys, three bays, two large bow windows on the first floor, a modillion cornice, hipped | Two storeys and a half, gabled | Three storeys (eaves 35.3, level with No. 24), lined stucco, the two bays, the cornice, hipped |
+
+Estimated in this section: every colour; every height not marked as the data's own (round St Saviour's the eaves are
+three to five metres over the data's); the places of bays and dormers along each front. Collaford House is drawn with
+three floors from the lane's low end, which is its basement and two storeys. Not drawn: bow windows as bows (Cherub
+Cottage's two are left out, Southtown's are drawn canted); Charity House's exposed framing; the Old Chapel's round-headed
+windows and its east side (it stands against the next outline there); doorcases, hoods, fanlights, railings, the
+conduits at Nos 22 Newcomen Road and Fairholme; Cairn House's slate is drawn from the first floor up, not on the top
+storey alone. Shops stay as the rule has them, since a line makes no shop: Nos 7, 9 and 11 Smith Street, Nos 26 and 27
+Newcomen Road and No. 1 Anzac Street have none, and the workshop at No. 3 keeps the shop its name gave it. No. 20
+Newcomen Road is one long range into the hill, not the priest's house and its link to the church apart. The houses
+between the listed ones have no entry and stay as the data has them. The Old Manse (Nos 49 and 50 Newcomen Road with
+36 and 37 Lower Street) is four outlines on two streets and is not yet matched.
+
+## 10. Still to do
+
+Duke Street beyond the Butterwalk, the Old Manse, Victoria Road beyond its corner, Clarence Street and Clarence Hill,
+Newport Street, Ridge Hill, Coombe Road and the north of the town, and Kingswear's lychgate, Priory gateway and Ashleigh
+Flat: 80 or so entries on buildings drawn by rule. Each needs matching by plan before a line is written: move the
+entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a house its own
+storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
