@@ -605,8 +605,10 @@ export class RailwayView {
     strip(SHED.from, SHED.to, Infinity, Infinity, () => platformTop + 3.2, (s) => eaves(s), C.boards);
     strip(SHED.from, SHED.to, Infinity, Infinity, () => platformTop + 3.0, () => platformTop + 3.2, C.post);
     // The north end: a boarded gable under the roof, with a deep boarded band below the eaves on a beam.
-    {
-      const s = SHED.to;
+    // Gull Britannia (kingswear5): the buffer end too, its gable only, over the concourse (the 1928 photograph EPW024180
+    // shows the shed's roof ending in a gable towards the forecourt, E): from the river and the hill the shed was an
+    // open-ended tunnel at that end.
+    for (const s of [SHED.to, SHED.from + 0.05]) {
       const q = side(s);
       if (q.far >= 2) {
         const wL = -2.6 - 0.4;
@@ -616,12 +618,13 @@ export class RailwayView {
         const y1 = eaves(s) - 0.18;
         const ya = eaves(s) + RIDGE - 0.05;
         const P = (w: number, y: number) => [q.p.e + q.re * w, y, -(q.p.n + q.rn * w)] as [number, number, number];
-        const tri = [...P(wL, y1), ...P(wR, y1), ...P(m, ya), ...P(wL, y0), ...P(wR, y0), ...P(wR, y1), ...P(wL, y0), ...P(wR, y1), ...P(wL, y1)];
+        const north = s === SHED.to;
+        const tri = [...P(wL, y1), ...P(wR, y1), ...P(m, ya), ...(north ? [...P(wL, y0), ...P(wR, y0), ...P(wR, y1), ...P(wL, y0), ...P(wR, y1), ...P(wL, y1)] : [])];
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
         g.computeVertexNormals();
         kit.add(g, M, C.boards);
-        kit.rod(V(...P(wL, y0)), V(...P(wR, y0)), 0.09, M, C.post, 4);
+        kit.rod(V(...P(wL, north ? y0 : y1)), V(...P(wR, north ? y0 : y1)), 0.09, M, C.post, 4);
       }
     }
     // Canopy beyond: lattice piers on the platform's middle, a shallow ridged roof over the platform, and a timber

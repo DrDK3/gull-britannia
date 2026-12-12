@@ -689,9 +689,9 @@ export const KINGSWEAR_HOUSES: readonly { at: Pt; k: number; what: string; parts
   {
     at: [190, 12],
     k: 3789,
-    what: 'a detached house as a double pile: two gabled ranges side by side with a valley between',
+    what: 'a detached house as a double pile: two gabled ranges side by side with a valley between, the east one a little forward',
     parts: [
-      { a: [182.3, 8.79], b: [187.06, 21.73], w: 8.75, eaves: 5.6, roof: 'g', pitch: 35 },
+      { a: [182.51, 9.35], b: [187.06, 21.73], w: 8.75, eaves: 5.6, roof: 'g', pitch: 35 },
       { a: [190.58, 5.75], b: [198.07, 26.1], w: 8.95, eaves: 5.6, roof: 'g', pitch: 35 },
     ],
   },
