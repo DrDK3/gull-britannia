@@ -17,7 +17,7 @@ import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
 import { fixedDeckAt } from '../../src/render/dart';
 import { notABuilding } from '../../src/render/landmarks';
 import { MOORED_SHIPS } from '../../src/render/period/street';
-import { withBayardsFort } from '../../src/render/bayards';
+import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
@@ -61,7 +61,9 @@ export function realTownData(): RealTown {
   const pads = layPads(features, town, geo, quays);
   if (pads.town) town = { ...town, values: pads.town };
   // As src/render/dart.ts: the quays filled behind, then the roads cut and filled.
-  const filled = quays.length ? fillBehindQuays(town, quays) : town.values;
+  const filled = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);
+  // As src/render/dart.ts: Bayard's Cove Fort's yard cut out of the cliff, before the roads read the ground.
+  layFortYard(t, filled);
   const sample = (values: Float32Array, e: number, n: number): number | undefined => {
     const x = (e - t.e0) / t.cell - 0.5;
     const y = (n - t.n0) / t.cell - 0.5;

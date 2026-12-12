@@ -133,10 +133,10 @@ export class BayardsLightView {
   readonly group = new THREE.Group();
   private readonly glow: SectorGlow;
 
-  /** `ground` is the ground's height (m ODN) at the light. */
-  constructor(ground: number) {
+  /** `ground` is the ground's height (m ODN) at the light. Gull Britannia: `at` stands it somewhere else (the fort's wall). */
+  constructor(ground: number, at?: { e: number; n: number }) {
     this.group.name = 'bayards-cove-light';
-    const c = lightLocal(BAYARDS_COVE_LIGHT);
+    const c = at ?? lightLocal(BAYARDS_COVE_LIGHT);
     const focal = Math.max(ground + 1.5, MHW_ODN + BAYARDS_COVE_LIGHT.focalAboveMHW);
     const white = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHex(0xeeede6, THREE.SRGBColorSpace), roughness: 0.6 });
     const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHex(0x23272b, THREE.SRGBColorSpace), roughness: 0.5, metalness: 0.3 });

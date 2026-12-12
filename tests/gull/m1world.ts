@@ -38,8 +38,8 @@ function m1Grid(): Grid {
       const e = e0 + (i + 0.5) * cell;
       let top = e < -300 || (e < -272 && n > 120) ? 3.5 : -2;
       if (e > -338 && e < -298 && n > 368 && n < 412) top = -1.3; // the Boat Float
-      const df = Math.hypot(e + 290, n + 13);
-      if (df < 7) top = df > 5.5 ? 8 : 3.4; // Bayard's Cove Fort
+      const df = Math.hypot(e + 290, n + 17.5);
+      if (df < 9) top = df > 7 ? 6.85 : 3.4; // Bayard's Cove Fort: its wall round its yard
       for (const [a, b, c, d, t] of blocks) if (e >= a && e <= b && n >= c && n <= d) top = Math.max(top, t);
       h[j * nx + i] = top;
     }

@@ -1,4 +1,4 @@
-import { buildBayardsCoveFort } from './bayards';
+import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
@@ -279,6 +279,13 @@ export class DartScene {
     // the town ground the terrain, buildings and everything else stand on.
     let input = input0;
     if (input0.town && input0.quays?.length) input = { ...input0, town: { ...input0.town, values: fillBehindQuays(input0.town, input0.quays) } };
+    // Gull Britannia: (the lead) Bayard's Cove Fort's yard is a platform cut out of the cliff (src/render/bayards.ts), cut
+    // before the roads read the ground, so that the footpath through the fort and Castle Steps lie on it as cut.
+    if (input.town) {
+      const values = Float32Array.from(input.town.values);
+      layFortYard(input.town.spec, values);
+      input = { ...input, town: { ...input.town, values } };
+    }
     if (input.roads) {
       const base = input;
       const t = base.town;
@@ -1659,7 +1666,9 @@ export class DartScene {
     this.labels.add(klab);
     // Bayard's Cove light on the Dartmouth shore (its place and sectors estimated: src/sim/env/shoreLights.ts).
     const bc = lightLocal(BAYARDS_COVE_LIGHT);
-    this.bayardsLight = new BayardsLightView(this.groundAt(bc.e, bc.n));
+    // Gull Britannia: (the lead) the light stands on the fort's wall-walk, not in its yard (the fort is its true size now).
+    const onFort = this.input.features?.buildings.some((b) => landmarkFor(b.r)?.id === 'bayards-fort') ? fortLightAt() : undefined;
+    this.bayardsLight = onFort ? new BayardsLightView(onFort.h, onFort) : new BayardsLightView(this.groundAt(bc.e, bc.n));
     this.fixed.add(this.bayardsLight.group);
     const blab = makeLabel("Bayard's Cove light (Fl WRG 2s)", '#bff5c8');
     blab.position.set(bc.e, this.groundAt(bc.e, bc.n) + 9, -bc.n);

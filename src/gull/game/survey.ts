@@ -52,7 +52,7 @@ export const STATIONS: readonly Station[] = [
   S('station', 'Dartmouth Station', 'waterfront', -277, 372, ['Dartmouth Station. Booking office, canopy, a balustrade with iron stars. It has never had a train.', 'You buy your ticket here and take the boat to the train. The railway calls this a station.']),
   S('lower-ferry', 'The Lower Ferry slip', 'waterfront', -298.75, 105, ['The Lower Ferry. Floats pushed across by the borough’s two new tugs, about six cars at a time. The borough has run it since 1946.']),
   S('custom-house', 'The Old Custom House', 'waterfront', -320.6, 59, ['The Old Custom House, Bayard’s Cove. Built 1737 to 1739; the date is painted under the door hood. Customs still use it.', 'Next door is the Custom House proper. Two custom houses side by side. The Crown likes to be sure.']),
-  S('bayards-fort', 'Bayard’s Cove Fort', 'waterfront', -291.75, -8.5, ['Bayard’s Cove Fort. Limestone, eleven gunports and most of a parapet. It has not had guns for some time. Neither have we.']),
+  S('bayards-fort', 'Bayard’s Cove Fort', 'waterfront', -282.4, -14.7, ['Bayard’s Cove Fort. Limestone, eleven gunports and some of a parapet. It has not had guns for some time. Neither have we.']),
   // The old town.
   S('boat-float', 'The Boat Float', 'old-town', -290, 389, ['The Boat Float, enclosed about 1889 when the Embankment was joined up. The road crosses its mouth on two iron girders.']),
   S('royal-castle', 'The Royal Castle Hotel', 'old-town', -375, 390.5, ['The Royal Castle Hotel. Two merchants’ houses of 1639 behind a front of 1840. The battlements came with the front.']),

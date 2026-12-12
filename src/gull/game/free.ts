@@ -49,7 +49,7 @@ export class FreeFlight extends Mission {
     this.gull.flyDir = this.gull.lookDir();
     this.gull.airSpeed = 12;
     this.addPerch('station', v3(-277, 372, this.world.cellTop(-277, 372)), 'Station roof');
-    this.addPerch('fort', this.world.highestNear(-290, -8.2, 1.5), 'Fort parapet');
+    this.addPerch('fort', this.world.highestNear(-282.4, -14.7, 0.7), 'Fort parapet');
     this.buildSteamer();
     // Every survey station is a perch: the landing assist finds it, and the gull settles on it.
     for (const s of STATIONS) {

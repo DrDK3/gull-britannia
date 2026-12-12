@@ -55,7 +55,8 @@ export const M1 = {
   customChimney: { e: -325, n: 60 },
   coveLamp: { e: -311.3, n: 63.5 },
   brixham: { e: -297.5, n: 52, yaw: 0.12 },
-  fortParapet: { e: -290, n: -8.2 },
+  /** The fort's wall where the parapet has gone and the head is flat (FORT_WALL, src/render/bayards.ts: corners 4 to 5). */
+  fortParapet: { e: -282.4, n: -14.7 },
   table: { e: -317.8, n: 58.2 },
   post: { e: -314.2, n: 56.6 },
   barrel: { e: -315.2, n: 54.2 },
@@ -226,7 +227,7 @@ export class Mission1 extends Mission {
     this.addPerch('church', v3(M1.churchRoof.e, M1.churchRoof.n, this.top(M1.churchRoof)), P('church').name, P('church').hint);
     this.gutterPerch = this.addPerch('gutter', v3(M1.customGutter.e, M1.customGutter.n, this.top(M1.customGutter)), P('gutter').name, P('gutter').hint);
     this.addPerch('chimney', this.world.highestNear(M1.customChimney.e, M1.customChimney.n, 1), P('chimney').name, P('chimney').hint);
-    this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 1.5), P('fort').name, P('fort').hint);
+    this.addPerch('fort', this.world.highestNear(M1.fortParapet.e, M1.fortParapet.n, 0.7), P('fort').name, P('fort').hint);
 
     // The quay lamp: a cast-iron post with a lantern, on the quay's edge.
     const lampBase = this.g(M1.coveLamp);

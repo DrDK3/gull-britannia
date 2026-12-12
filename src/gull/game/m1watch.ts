@@ -152,7 +152,7 @@ export class M1Watch implements StealthDirector {
     // Two on the Custom House roof, who stay put: the company that makes a gull on that roof nobody at all.
     f.addLoafer(top(gutter.e - 2.4, gutter.n + 1.6), EAST, true);
     f.addLoafer(top(chimney.e - 0.5, chimney.n + 3.2), 2.2, true);
-    const fort = W.highestNear(P.fortParapet.e + 2.5, P.fortParapet.n + 2, 1.5);
+    const fort = W.highestNear(P.fortParapet.e + 0.25, P.fortParapet.n - 2.6, 0.6);
     f.addLoafer(fort, 0.4);
     const wl = W.waterLevel;
     f.addCircler(v3(-296, 58, wl + 24), 13, true);

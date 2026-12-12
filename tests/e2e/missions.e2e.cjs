@@ -59,7 +59,7 @@ function suite() {
 
   // ---------------------------------------------------------------- the real town
   const w = game.world;
-  const roofs = { 'nest roof': [-330, 298], 'station roof': [-277, 372], 'Custom House': [-326, 60], 'fort parapet': [-290, -8.2], 'Royal Castle Hotel': [-372, 390] };
+  const roofs = { 'nest roof': [-330, 298], 'station roof': [-277, 372], 'Custom House': [-326, 60], 'fort parapet': [-282.4, -14.7], 'Royal Castle Hotel': [-372, 390] };
   for (const [k, [e, n]] of Object.entries(roofs)) {
     const top = w.highestNear(e, n, 1.5).h;
     check(`captured: ${k} stands above the quay`, top > w.groundAt(e, n) + 3, top.toFixed(1));

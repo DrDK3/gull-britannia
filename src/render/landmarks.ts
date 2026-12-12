@@ -264,12 +264,12 @@ export const LANDMARKS: LandmarkSpec[] = [
   {
     id: 'bayards-fort',
     at: [-290, -13],
-    // Drawn by src/render/bayards.ts (an open round tower with its gunports); the footprint is added in
-    // src/app/geoLoader.ts so that boats meet its wall.
+    // Drawn by src/render/bayards.ts (the wall round its yard, with the gunports and the two ways through); the
+    // footprint is added in src/app/geoLoader.ts so that boats meet its wall.
     walls: 0x8a8170,
     roof: 0x5c6e3a,
     win: WIN.none,
-    source: "Bayard's Cove Fort, Dartmouth: a small Tudor artillery blockhouse protecting the town quay, a round tower with eleven gunports for heavy guns round its ground floor close to sea level, managed by English Heritage (English Heritage; Historic England; Wikipedia; via search, 4 Nov 2026). Position 50.34789 N, 3.57749 W. Size and height judged from the owner's photographs (E).",
+    source: "Bayard's Cove Fort, Dartmouth: an artillery blockhouse of the early sixteenth century at the south end of the town quay; a platform cut out of the cliff, enclosed by a thick curving rubble wall standing into the estuary, never roofed; about 17.7 by 21.3 m outside, the river wall 1.8 m thick and 4.6 m high; eleven gunports close to the water, one made an entrance and one blocked; a doorway from the quay on the north under a two-centred arch; a wall-walk whose parapet has mostly fallen (the list entry, Grade I, 1208168; Wikipedia; read 12 Dec 2026). Laid out on the map's footpath through it, 16.5 m from the quay's lane to Castle Steps. The curve's line, the ports' places and the parapet's heights are estimates (E).",
   },
   {
     id: 'rdyc-north',
