@@ -9,9 +9,11 @@ import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './pe
 import { mergeParts, paintMaterial } from './period/geom';
 import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
-import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
+import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { kingswearPlatformFolk } from './period/platformFolk';
+import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
+import { inKingswear } from './layout67/plan'; // Gull Britannia (kingswear5)
 import type { RailwayFeatures } from '../sim/env/railway';
 import { flagMotionReduced } from './flagMotion';
 import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
@@ -337,7 +339,7 @@ export class StreetLife {
   private readonly eu = new THREE.Euler();
   private readonly roadUnder = (e: number, n: number): number => this.heightAt(e, n);
   /** (figures2) What arrangeCrowd did to the crowd: people turned, moved, and singles paired. */
-  arranged = { turned: 0, moved: 0, paired: 0, behindQuays: 0 };
+  arranged = { turned: 0, moved: 0, paired: 0, behindQuays: 0, offTracks: 0 };
   private counts0: { activities: Record<string, number>; furniture: number; buses: number; scenes: Record<string, number> } = { activities: {}, furniture: 0, buses: 0, scenes: {} };
   private readonly rng;
   private readonly m = new THREE.Matrix4();
@@ -702,6 +704,12 @@ export class StreetLife {
     // Gull Britannia: (the lead) nobody outside a quay's wall or in its coping: groups moved back whole, with their
     // things and their bench, on no stream (the benches are solid: a bench moved is a bake).
     if (o.quays?.length) this.arranged.behindQuays = keepBehindQuays(crowd, o.quays, (e, n) => o.deckAt?.(e, n) !== undefined || o.floatingAt?.(e, n) === true);
+    // Gull Britannia (kingswear5): nobody standing on Kingswear's track, used or not (2.6 m from each road's centre line,
+    // as the platform's people keep): groups moved off whole, on no stream, the same on both presets.
+    if (o.railway) {
+      const roads = kingswearTrackPlan(o.railway.lines).roads.map((r) => r.line).filter((l) => l.some(([e, n]) => inKingswear(e, n)));
+      this.arranged.offTracks = keepOffTracks(crowd, roads, this.standAt(fitted, placed.benches));
+    }
     const holders = new Map<string, number>();
     const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const x of crowd.people) {

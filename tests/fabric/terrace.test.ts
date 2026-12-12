@@ -182,18 +182,21 @@ describe('terraces of the real town', () => {
 
 describe('the houses of one terrace', () => {
   it('share the terrace\'s walling and roof; only a painted front\'s colour is a house\'s own', async () => {
-    const { facadeFor, terraceFacadeFor, FINISH } = await import('../../src/render/fabric/facade');
+    const { facadeFor, terraceFacadeFor, terraceRoof, FINISH } = await import('../../src/render/fabric/facade');
     const o = { storeys: 2, shop: false, garage: false };
     let painted = 0;
     let varied = 0;
     for (let parent = 0; parent < 400; parent++) {
       const base = facadeFor(parent, o);
-      expect(terraceFacadeFor(parent, parent, o)).toEqual(base);
+      // handoff: (kingswear5) each house's roof is its own slate (terraceRoof), not the outline's: one roof of red tile
+      // had run over every house of 3646 at Kingswear.
+      expect(terraceFacadeFor(parent, parent, o)).toEqual({ ...base, roof: terraceRoof(parent, parent) });
       const colours = new Set<string>();
       for (let i = 1; i < 8; i++) {
-        const h = terraceFacadeFor(parent, 1_000_000 + parent * 64 + i, o);
+        const own = 1_000_000 + parent * 64 + i;
+        const h = terraceFacadeFor(parent, own, o);
         expect(h.finish).toBe(base.finish);
-        expect(h.roof).toEqual(base.roof);
+        expect(h.roof).toEqual(terraceRoof(parent, own));
         expect(h.flags).toBe(base.flags);
         if (base.finish === FINISH.rubble || base.finish === FINISH.brick || base.finish === FINISH.slateAbove) expect(h.wall).toEqual(base.wall);
         colours.add(h.wall.join());

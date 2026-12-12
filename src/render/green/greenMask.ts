@@ -6,10 +6,12 @@
  *     public/geo/roads.json, drawn by hand in this file), and the College's lawns and field (./grounds.ts);
  *  G  a vegetable plot or allotment behind the houses (about one open garden plot in six; illustrative, E);
  *  B  the town: within about 30 m of a house (gardens and yards here, not fields and hedges);
- *  A  unused (255).
+ *  A  0 where Kingswear's slope is terraced gardens (src/render/layout67/plan.ts KINGSWEAR_GARDENS; agent kingswear5),
+ *     else 255.
  */
 
 import { COLLEGE_LAWNS } from './grounds';
+import { KINGSWEAR_GARDENS } from '../layout67/plan';
 
 export interface MaskBox {
   e0: number;
@@ -138,6 +140,17 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
     }
     return v;
   };
+  // Gull Britannia (kingswear5): Kingswear's terraced gardens, off its roads.
+  const gardenBoxes = KINGSWEAR_GARDENS.map((g) => {
+    const es = g.ring.map((p) => p[0]);
+    const ns = g.ring.map((p) => p[1]);
+    return [Math.min(...es), Math.max(...es), Math.min(...ns), Math.max(...ns)] as const;
+  });
+  const terracedAt = (e: number, n: number): boolean =>
+    KINGSWEAR_GARDENS.some((g, l) => {
+      const bx = gardenBoxes[l]!;
+      return e >= bx[0] && e <= bx[1] && n >= bx[2] && n <= bx[3] && inRing(g.ring, e, n);
+    }) && !input.onRoad?.(e, n);
   for (let j = 0; j < ny; j++) {
     const n = n0 + (j + 0.5) * cell;
     for (let i = 0; i < nx; i++) {
@@ -152,7 +165,7 @@ export function buildGreenMask(input: MaskInput, box: MaskBox = GREEN_BOX): Uint
       out[k * 4] = lawn;
       out[k * 4 + 1] = plot;
       out[k * 4 + 2] = town[k] ? 255 : 0;
-      out[k * 4 + 3] = 255;
+      out[k * 4 + 3] = !lawn && !footprint[k] && terracedAt(e, n) ? 0 : 255;
     }
   }
   return out;

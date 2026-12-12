@@ -2,7 +2,7 @@ import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
-import { BUILDINGS_1967, inKingswear, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear
+import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -837,6 +837,13 @@ export class DartScene {
       // Gull Britannia: the building's own number seeds its front, shop and chimneys, not its place in the list, so
       // taking a building out for 1967 leaves every other house as it was (src/gull/view/era1967.ts features1967).
       const num = bData.k ?? idx;
+      // Gull Britannia (kingswear5): Kingswear's flat-topped houses as the ranges they had under slate (D44): each part is
+      // drawn as a building of its own, with its parent's number (one house, one front), base and no party walls.
+      const parts = this.input.era === '1967' && !cover.inside(idx) ? kingswearParts(bData) : undefined;
+      if (parts) {
+        for (const p of parts) jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t }, idx, num });
+        return;
+      }
       const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;
       if (terrace) split.add(idx); // Gull Britannia: (facades) its houses are lower than its outline: it hides no wall
       if (!terrace) jobs.push({ bData, idx, num });

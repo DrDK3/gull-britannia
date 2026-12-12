@@ -88,6 +88,39 @@ const PAINT = /* glsl */ `
       vec3 vegCol = mix(soil, mix(crop, soil, 0.35 + 0.65 * (1.0 - gfine)), row * (1.0 - bare));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(lawnCol, vegCol, inner), plot * 0.9);
     }
+    // Gull Britannia (kingswear5): Kingswear's terraced gardens (the mask's alpha 0; review five, K-6): a terrace each
+    // 1.5 m of height, so the strips follow the contours; its downhill edge a low stone wall or a hedge; on each, plots
+    // of 9 m: beds in rows along the terrace, dug soil, rough grass, fruit bushes, now and then a glasshouse or a tarred
+    // shed roof. Paint only: nothing here stands or is solid.
+    float terr = (1.0 - gm.a) * (1.0 - gm.r) * (1.0 - tidal) * smoothstep(0.45, 0.6, vUpright);
+    if (terr > 0.01) {
+      float th = vGround.y / 1.5;
+      float band = floor(th);
+      float fh = fract(th);
+      float fwh = max(fwidth(th), 1e-4);
+      vec2 tc = floor(gp / 9.0);
+      vec2 tf = fract(gp / 9.0) * 9.0;
+      float kind = tHash(tc + vec2(band * 1.7, band * 0.31) + 5.3);
+      vec3 soilT = vec3(0.13, 0.068, 0.042) * (0.85 + 0.3 * tn);
+      vec3 cropT = vec3(0.05, 0.1, 0.028);
+      float rowT = smoothstep(0.35, 0.6, abs(fract(fh * 5.0) - 0.5) * 2.0);
+      vec3 bed = mix(mix(soilT, cropT, rowT), mix(soilT, cropT, 0.5), 1.0 - gfine);
+      vec3 grassT = vec3(0.1, 0.16, 0.045) * (0.88 + 0.24 * tn);
+      vec3 bush = mix(vec3(0.03, 0.06, 0.02), vec3(0.06, 0.1, 0.03), tNoise(gp * 0.9));
+      vec3 col = kind < 0.38 ? bed : kind < 0.52 ? soilT * 0.95 : kind < 0.76 ? grassT : bush;
+      // A glasshouse (white-painted bars over the glass) or a shed's tarred roof in the middle of some plots.
+      float mid = step(1.5, tf.x) * step(tf.x, 7.5) * step(0.3, fh) * step(fh, 0.92);
+      float bars = 1.0 - 0.35 * smoothstep(0.4, 0.5, abs(fract(gp.x / 0.6) - 0.5) * 2.0) * gfine;
+      if (kind > 0.88 && kind < 0.95) col = mix(col, vec3(0.36, 0.4, 0.4) * bars, mid);
+      else if (kind >= 0.95) col = mix(col, vec3(0.045, 0.043, 0.04), mid * step(3.0, tf.x) * step(tf.x, 6.0));
+      // The paths between plots, worn earth.
+      col = mix(col, vec3(0.14, 0.11, 0.075), (1.0 - smoothstep(0.5, 0.5 + length(fwidth(tf)), min(tf.x, 9.0 - tf.x))) * 0.8);
+      // The terrace's edge: its wall's coping or its hedge, along the downhill side.
+      float riser = 1.0 - smoothstep(0.14, 0.14 + fwh, fh);
+      vec3 edgeCol = tHash(vec2(band, floor(gp.x / 18.0)) + 2.1) < 0.55 ? vec3(0.17, 0.16, 0.14) * (0.9 + 0.2 * tn) : vec3(0.03, 0.055, 0.02);
+      col = mix(col, edgeCol, riser);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * col, terr * 0.92);
+    }
     // Fields and hedgebanks: outside the towns, on open, gentle ground above the shore. The picture shows the
     // real hedges as dark lines a pixel wide between the fields: a pixel darker than the four around it is a
     // hedge, drawn as a narrow, lumpy, dark bank; the field's own colour says what is in it.

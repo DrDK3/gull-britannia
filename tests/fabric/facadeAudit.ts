@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { DartScene, buildingCover } from '../../src/render/dart';
 import { landmarkFor, notABuilding } from '../../src/render/landmarks';
 import { TOWNS } from '../../src/render/population';
-import { BUILDINGS_1967 } from '../../src/render/layout67/plan';
+import { BUILDINGS_1967, kingswearParts } from '../../src/render/layout67/plan'; // handoff: (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
 import type { Terrace } from '../../src/render/fabric/terrace';
 import type { Surfaces } from '../../src/render/fabric/streetFit';
@@ -164,9 +164,15 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     rings.push({ r: ccw(b.r), drawn });
     if (!drawn) return;
     const num = b.k ?? idx;
-    const terrace = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, surfaces, given) : undefined;
     const ce = b.r.reduce((a, p) => a + p[0], 0) / b.r.length;
     const cn = b.r.reduce((a, p) => a + p[1], 0) / b.r.length;
+    // handoff: (kingswear5) a flat-topped Kingswear house drawn as its ranges (src/render/layout67/plan.ts KINGSWEAR_HOUSES).
+    const parts = kingswearParts(b);
+    if (parts) {
+      for (const p of parts) jobs.push({ ring: ccw(p.r as [number, number][]), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
+      return;
+    }
+    const terrace = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, surfaces, given) : undefined;
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
