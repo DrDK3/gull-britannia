@@ -135,3 +135,11 @@ and does {poop} when that is the first thing named. The sill stays. What the cou
 `reports/agents/middles.md`: the 13 of 20 starts on which it "took the wheel" before were all through the casing (the
 grab's reach went through the steel); with that closed it takes the wheel on none, because it flies at the hatch while
 Borovsky faces it and is seen on the way in. Teaching it to wait for his back is the next piece of work.
+
+**After agent wayin.** The stranger was not taught to wait for his back: the screen was. The way in and out is now on
+screen one thing at a time (docs/story/missions/m4.md, "On screen"): the bow to watch from, *wait* or *go* at the
+hatch by the same test as the guards' eyes, {land} at the hatch onto the crate ramp, the pipe run to the desk, and out
+with the wheel up the ramp, over her port side, out beyond Borovsky's eye and past her bow. The stranger learnt one
+word, "paddle" (it holds {forward} towards the marker afloat, as it does on "walk"). On the review's twenty starts it
+gets aboard unseen at 18 s, spoils the log and takes the wheel by 31 s, is out of the hatch at 59 s and delivers at
+112 s, every start Complete, A+, no rung (reports/agents/wayin.md).

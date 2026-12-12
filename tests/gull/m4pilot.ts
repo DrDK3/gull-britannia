@@ -303,6 +303,9 @@ export function outWithTheStores(f: Flight, patient = true, slip = true): boolea
   ] as const)
     if (!p.walkTo(a, c, 10, true, 0.3)) return fail(p, `in to ${a}`);
   p.note('at the ramp’s foot');
+  // (wayin) Impatient, it goes up as he turns back to the hatch with his crate: seen leaving it, and away with the
+  // wheel. (His back has been about seven seconds since agent wayin, and the old timing came up inside it, unseen.)
+  if (!patient && !p.wait(40, () => b.routineStep === 1)) return fail(p, 'his eye');
   if (!p.walkTo(20.4, 0, 8, false, 0.3)) return fail(p, 'up the ramp');
   p.note(`on the casing, h ${p.g.pos.h.toFixed(2)}`);
   if (!slip) return true;

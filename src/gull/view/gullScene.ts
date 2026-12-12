@@ -934,22 +934,32 @@ export class GullScene {
   }
 
   /**
-   * handoff: (wayin) In a room the walls can bring the lens into the gull: on File 4's pipe run, looking across the boat
-   * at the log, the boom met the hull wall and the deckhead and stood the camera inside her. Where the clamped eye is
-   * nearer than ROOM_STAND_OFF, it goes back along the room's length, away from where she looks (or to the side with
-   * more room), until it is that far off. Rooms only: outdoors nothing changes.
+   * handoff: (wayin) In a room the walls can bring the lens into the gull: on File 4's pipe run, under the deckhead and
+   * against a bulkhead, the boom was held right behind her head and she filled the picture (the lens inside her
+   * outline). Where the clamped eye is nearer than ROOM_STAND_OFF, it goes back along the room, away from where she
+   * looks; where a bulkhead stops that, out across the room beside her (over the passage), so that what she looks at
+   * is in the picture, and she is (true: the view then turns most of the way to her). Rooms only: out of doors nothing changes.
    */
-  private standOffInRoom(eye: THREE.Vector3, body: THREE.Vector3, look: THREE.Vector3, r: Room): void {
-    const d = eye.distanceTo(body);
-    if (d >= ROOM_STAND_OFF) return;
-    // The room's length in the scene (x = e, z = −n).
-    const ax = new THREE.Vector3(Math.sin(r.yaw), 0, -Math.cos(r.yaw));
-    const along = (eye.x - r.e) * ax.x + (eye.z + r.n) * ax.z;
-    const lookAlong = look.x * ax.x + look.z * ax.z;
-    const sign = Math.abs(lookAlong) > 0.2 ? -Math.sign(lookAlong) : along > 0 ? -1 : 1;
-    const back = Math.sqrt(ROOM_STAND_OFF * ROOM_STAND_OFF - Math.min(d * d, ROOM_STAND_OFF * ROOM_STAND_OFF * 0.99));
-    eye.addScaledVector(ax, sign * back);
+  private standOffInRoom(eye: THREE.Vector3, body: THREE.Vector3, look: THREE.Vector3, r: Room): boolean {
+    const need = (): number => {
+      const d = eye.distanceTo(body);
+      return d >= ROOM_STAND_OFF ? 0 : Math.sqrt(ROOM_STAND_OFF * ROOM_STAND_OFF - d * d);
+    };
+    if (!need()) return false;
+    // The room's length and width in the scene (x = e, z = −n).
+    const along = new THREE.Vector3(Math.sin(r.yaw), 0, -Math.cos(r.yaw));
+    const across = new THREE.Vector3(Math.cos(r.yaw), 0, Math.sin(r.yaw));
+    const lookAlong = look.x * along.x + look.z * along.z;
+    if (Math.abs(lookAlong) > 0.2) {
+      eye.addScaledVector(along, -Math.sign(lookAlong) * need());
+      this.clampToRoom(eye, r);
+    }
+    if (!need()) return false;
+    // Out across the room, to the side with more of it.
+    const side = (body.x - r.e) * across.x + (body.z + r.n) * across.z;
+    eye.addScaledVector(across, (side > 0 ? -1 : 1) * need());
     this.clampToRoom(eye, r);
+    return true;
   }
 
   private updateCamera(g: GullPose, env: GullSceneEnv): void {
@@ -1036,14 +1046,17 @@ export class GullScene {
       const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
       // Low behind a swimming gull, looking up: never under the water's skin (the grid's top there is the river bed).
       if (!g.room && eye.y < 0.25) eye.y = 0.25;
+      let beside = false;
       if (g.room) {
         this.clampToRoom(eye, g.room);
-        this.standOffInRoom(eye, body, look, g.room);
+        beside = this.standOffInRoom(eye, body, look, g.room);
         wantFov += 8;
       }
       this.camera.position.copy(eye);
       const ga = groundAim(r.aimAhead, this.groundK, this.rig.rise);
       const aim = this.toScene(target.e, target.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
+      // handoff: (wayin) Beside her in a room (standOffInRoom), the view turns most of the way to her, so both are in it.
+      if (beside) aim.lerp(body, 0.7);
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);
       this.camera.lookAt(aim);
       this.camera.up.set(0, 1, 0);
