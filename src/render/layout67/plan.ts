@@ -618,6 +618,19 @@ export const KINGSWEAR_ROOFS: readonly { at: Pt; rise: number; what: string }[] 
   { at: [405, 263], rise: 3.0, what: 'the terrace on Lower Contour Road, east' },
 ];
 
+/**
+ * Gull Britannia (kingswear4): Kingswear's ground, from the castle's woods to Waterhead Creek (the river between it and
+ * Dartmouth is 200 m and more wide): where a terrace on a level street is split into houses (src/render/fabric/
+ * terrace.ts `level`) and where a flat-topped house is given a hipped slate roof (kingswearHip).
+ */
+export const KINGSWEAR_BOX = { eMin: -60, eMax: 480, nMin: -260, nMax: 460 } as const;
+
+/** Whether (e, n) is on Kingswear's side of the river (KINGSWEAR_BOX). */
+export function inKingswear(e: number, n: number): boolean {
+  const B = KINGSWEAR_BOX;
+  return e >= B.eMin && e <= B.eMax && n >= B.nMin && n <= B.nMax;
+}
+
 /** The bearing (deg, in [0, 180)) of a ring's long axis (principal axis of its vertices). */
 export function axisDeg(ring: readonly Pt[]): number {
   const n = ring.length;

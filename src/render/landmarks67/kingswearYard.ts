@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HEAD_F, SILL_F } from '../fabric/streetFit';
 import type { Kit } from '../landmarks';
 import { hipRoofGeometry } from '../station';
-import { Front } from './front';
+import { Front, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
 import { DISCS, FOOTBRIDGE, SIGNAL_BOX, SIGNALS } from '../layout67/kingswearTrack';
 
@@ -318,6 +318,149 @@ export function waterCrane(kit: Kit, e: number, n: number, y: number, brg: numbe
   k.add(new THREE.CylinderGeometry(0.11, 0.13, 1.6, 8), new THREE.Matrix4().makeTranslation(te, y + 2.4, -tn), 0x2a2420);
   k.add(new THREE.CylinderGeometry(0.2, 0.18, 0.5, 8), new THREE.Matrix4().makeTranslation(e - Math.sin(t) * 0.8, y + 0.25, -(n - Math.cos(t) * 0.8)), 0x1a1a1a);
   POSTS.push({ what: 'water crane', e: +e.toFixed(2), n: +n.toFixed(2), ground: +y.toFixed(2), height: 3.4, radius: 0.3 });
+}
+
+/**
+ * Gull Britannia (kingswear4): the goods shed "on the river side of the main station train shed" (Wikipedia, Kingswear
+ * railway station: V that it stood there; it housed the gauge-conversion gang in 1892). Its form is that of the long
+ * pitched roof beside the train shed in Aerofilms' photographs of 1928 (Britain from Above EPW024180, EPW024212: E,
+ * read for form only): a long, narrow shed parallel to the platform road, its roof the second of the two ridges the
+ * station shows the river. That it still stood in June 1967, two years after the goods traffic ended, is assumed (A:
+ * no source of the 1960s was reached). Rubble of the local grey stone with dressed quoins, a slate roof with a
+ * ridge of clay tiles and coped gables, two sliding doors under a timber awning on the yard side, small windows high
+ * on the track side (A: a goods shed of the Great Western's country pattern).
+ *
+ * Where: `from` to `to` m along the platform road from the buffers (before them is the same straight line carried
+ * on), `inner` to `outer` m out from its centre line on the river side. Beyond the train shed's boarded side runs the
+ * release road, 3.2 m out: the inner wall keeps the trains' 2.5 m from it and the eaves' 0.4 m besides
+ * (reports/agents/trains.md); the far end keeps 1.4 m short of the nearest of the people who stand about the wharf by
+ * the street's plan, and the near end is on the wharf's level (tests/gull/kingswear4.test.ts). Solid: the bake takes it.
+ */
+export const GOODS_SHED = { from: -4, to: 18, inner: 6.2, outer: 12.4, wall: 4.4, rise: 2.5 } as const;
+
+/** The frame of the platform road at s m from the buffers: the point and the unit vector out to the river side. */
+export type RoadFrame = (s: number) => { p: { e: number; n: number }; re: number; rn: number };
+
+/** The platform road's frame as a straight line through its first 20 m, carried on before the buffers. */
+function straight(at: RoadFrame): RoadFrame {
+  const a = at(0);
+  const b = at(20);
+  const ue = (b.p.e - a.p.e) / 20;
+  const un = (b.p.n - a.p.n) / 20;
+  return (s) => ({ p: { e: a.p.e + ue * s, n: a.p.n + un * s }, re: a.re, rn: a.rn });
+}
+
+/** The goods shed's outline (e, n), counter-clockwise, from the platform road's frame. */
+export function goodsShedRing(road: RoadFrame): [number, number][] {
+  const G = GOODS_SHED;
+  const at = straight(road);
+  const pt = (s: number, w: number): [number, number] => {
+    const q = at(s);
+    // `re, rn` point to the platform (south-east): the river side is the other way.
+    return [q.p.e - q.re * w, q.p.n - q.rn * w];
+  };
+  const r: [number, number][] = [pt(G.from, G.inner), pt(G.to, G.inner), pt(G.to, G.outer), pt(G.from, G.outer)];
+  let a = 0;
+  for (let i = 0; i < 4; i++) a += r[i]![0] * r[(i + 1) % 4]![1] - r[(i + 1) % 4]![0] * r[i]![1];
+  return a >= 0 ? r : r.reverse();
+}
+
+/** The goods shed (see GOODS_SHED), standing on the lowest ground under it. Solid, but for the drawing-only trim. */
+export function buildGoodsShed(kit: Kit, road: RoadFrame, ground: (e: number, n: number) => number): void {
+  const G = GOODS_SHED;
+  const at = straight(road);
+  const q0 = at(G.from);
+  const q1 = at(G.to);
+  // The long walls as fronts: `yard` faces the river (outward), `track` faces the platform road.
+  const o = (q: typeof q0, w: number): [number, number] => [q.p.e - q.re * w, q.p.n - q.rn * w];
+  const yard = new Front(o(q1, G.outer), o(q0, G.outer));
+  const track = new Front(o(q0, G.inner), o(q1, G.inner));
+  const L = yard.length;
+  const W = G.outer - G.inner;
+  const ring = [o(q0, G.inner), o(q1, G.inner), o(q1, G.outer), o(q0, G.outer)];
+  const g = Math.min(...ring.map(([e, n]) => ground(e, n)), ...[0.25, 0.5, 0.75].map((f) => ground((ring[0]![0] + ring[2]![0]) / 2 + (f - 0.5) * (ring[1]![0] - ring[0]![0]), (ring[0]![1] + ring[2]![1]) / 2 + (f - 0.5) * (ring[1]![1] - ring[0]![1]))));
+  const eaves = g + G.wall;
+  const S = { stone: 0x77726a, quoin: 0x9a958b, plinth: 0x5f5a53, slate: 0x434447, ridge: 0x6a5446, door: 0x3e2a1e, doorLine: 0x2c1f16, awning: 0x4f4236, glass: 0x23292e, sill: 0x9a958b };
+  // Walls: the body in the stone's grey, a plinth course, quoins up each corner.
+  const body = (y0: number, y1: number, hex: number, grow = 0) => {
+    const ce = ring.reduce((a, p) => a + p[0], 0) / 4;
+    const cn = ring.reduce((a, p) => a + p[1], 0) / 4;
+    const grown = ring.map(([e, n]) => {
+      const d = Math.hypot(e - ce, n - cn) || 1;
+      return [e + ((e - ce) / d) * grow, n + ((n - cn) / d) * grow] as [number, number];
+    });
+    kit.add(prismOf(grown, y0, y1), new THREE.Matrix4(), hex);
+  };
+  body(g - 0.4, eaves, S.stone);
+  body(g - 0.4, g + 0.45, S.plinth, 0.06);
+  for (const F of [yard, track]) {
+    for (const u of [0.25, F.length - 0.25]) {
+      for (let y = g + 0.45, k = 0; y < eaves - 0.2; y += 0.42, k++) F.box(kit.thin, u + (k % 2 ? 0.1 : -0.1) * (u < 1 ? 1 : -1), y, 0.02, 0.62, 0.36, 0.05, S.quoin);
+    }
+  }
+  // The yard side: two sliding doors on their rails under a timber awning on brackets (the awning is solid: a perch).
+  for (const f of [0.3, 0.7]) {
+    const u = L * f;
+    yard.box(kit, u, g, 0.04, 3.0, 3.3, 0.1, S.door);
+    for (const x of [-0.75, 0, 0.75]) yard.box(kit.thin, u + x, g + 0.1, 0.1, 0.05, 3.1, 0.03, S.doorLine);
+    yard.box(kit.thin, u, g + 3.35, 0.12, 3.6, 0.1, 0.08, 0x2a2a2a);
+  }
+  yard.box(kit, L / 2, g + 3.75, 0.85, L * 0.72, 0.12, 1.7, S.awning, new THREE.Euler(0.12, 0, 0));
+  for (const f of [0.14, 0.5, 0.86]) yard.box(kit.thin, L * 0.5 + (f - 0.5) * L * 0.72, g + 3.2, 0.55, 0.1, 0.5, 1.0, S.awning, new THREE.Euler(-0.75, 0, 0));
+  // Small windows high on both long walls, between the doors and towards the ends.
+  for (const F of [yard, track]) {
+    const us = F === yard ? [0.1, 0.5, 0.9] : [0.12, 0.31, 0.5, 0.69, 0.88];
+    for (const f of us) {
+      const u = F.length * f;
+      F.box(kit.thin, u, g + 2.55, 0.02, 0.95, 1.1, 0.05, S.glass);
+      F.box(kit.thin, u, g + 2.45, 0.05, 1.15, 0.12, 0.1, S.sill);
+      F.box(kit.thin, u, g + 3.62, 0.03, 1.1, 0.14, 0.06, S.sill);
+    }
+  }
+  // The gables, the roof and its ridge. The ridge runs the length on the middle line, the slopes oversail the walls.
+  const mid = (G.inner + G.outer) / 2;
+  const P = (s: number, w: number, y: number) => {
+    const q = at(s);
+    return new THREE.Vector3(q.p.e - q.re * w, y, -(q.p.n - q.rn * w));
+  };
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, hex: number, k: Kit = kit) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flatMap((v) => v.toArray()), 3));
+    k.add(geo, new THREE.Matrix4(), hex);
+    const back = new THREE.BufferGeometry();
+    back.setAttribute('position', new THREE.Float32BufferAttribute([a, c, b, a, d, c].flatMap((v) => v.toArray()), 3));
+    k.add(back, new THREE.Matrix4(), hex);
+  };
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, hex: number) => {
+    for (const [x, y, z] of [[a, b, c], [a, c, b]] as const) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([x, y, z].flatMap((v) => v.toArray()), 3));
+      kit.add(geo, new THREE.Matrix4(), hex);
+    }
+  };
+  const ridgeY = eaves + G.rise;
+  for (const s of [G.from, G.to]) tri(P(s, G.inner, eaves), P(s, G.outer, eaves), P(s, mid, ridgeY), S.stone);
+  const over = 0.4;
+  // The eaves' height where the slope oversails the wall by `over`.
+  const eavesOut = eaves - (G.rise * over) / (W / 2);
+  for (const [w0, sign] of [[G.inner, -1], [G.outer, 1]] as const) {
+    const we = w0 + sign * over;
+    quad(P(G.from - 0.3, we, eavesOut), P(G.to + 0.3, we, eavesOut), P(G.to + 0.3, mid, ridgeY), P(G.from - 0.3, mid, ridgeY), S.slate);
+    // A darker line of slates along the eaves (the gutter's shadow) and a fascia.
+    quad(P(G.from - 0.3, we, eavesOut - 0.22), P(G.to + 0.3, we, eavesOut - 0.22), P(G.to + 0.3, we, eavesOut), P(G.from - 0.3, we, eavesOut), S.door, kit.thin);
+  }
+  // Ridge tiles and the gables' coping, drawing only.
+  for (const sgn of [-1, 1]) quad(P(G.from - 0.3, mid + sgn * 0.18, ridgeY - 0.06), P(G.to + 0.3, mid + sgn * 0.18, ridgeY - 0.06), P(G.to + 0.3, mid, ridgeY + 0.12), P(G.from - 0.3, mid, ridgeY + 0.12), S.ridge, kit.thin);
+  for (const s of [G.from - 0.15, G.to + 0.15]) {
+    for (const [w0, w1] of [[G.inner - 0.15, mid], [G.outer + 0.15, mid]] as const) {
+      quad(P(s, w0, eaves + 0.05), P(s, w1, ridgeY + 0.2), P(s + (s < G.to ? 0.3 : -0.3), w1, ridgeY + 0.2), P(s + (s < G.to ? 0.3 : -0.3), w0, eaves + 0.05), S.quoin, kit.thin);
+    }
+  }
+  // The gable ends: a loading door to the north-east (the yard), a small window to the south-west.
+  const ne = new Front(o(q1, G.inner), o(q1, G.outer));
+  ne.box(kit, W / 2, g, 0.04, 2.4, 3.0, 0.1, S.door);
+  const sw = new Front(o(q0, G.outer), o(q0, G.inner));
+  sw.box(kit.thin, W / 2, g + 2.6, 0.02, 0.9, 1.0, 0.05, S.glass);
 }
 
 /** A building's window rows as the town draws them: storeys of `storey` metres counted from `datum`, under `eaves`. */

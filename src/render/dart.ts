@@ -2,7 +2,7 @@ import { buildBayardsCoveFort } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
-import { BUILDINGS_1967, treelessAt } from './layout67/plan'; // handoff: (layout)
+import { BUILDINGS_1967, inKingswear, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -786,6 +786,9 @@ export class DartScene {
       anchors: WALL_ANCHORS,
       given: (b) => given.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1]),
       eaves: eaves0 + lift,
+      // Gull Britannia (kingswear4): Kingswear's terraces on its level contour roads are houses too, not slabs (K-3).
+      // Kingswear's wall pieces all hang about the station's forecourt, 7 m and more from its terraces (tests/gull/kingswear4.test.ts).
+      ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : {}),
     });
     return typeof t === 'string' ? undefined : t;
   }
@@ -942,11 +945,13 @@ export class DartScene {
       const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts));
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
       const eaves = eaves0 + fit.lift;
-      let datum = fit.datum;
+      // Gull Britannia (kingswear4): a house on a level terrace counts its storeys from the terrace's one level, and the
+      // row is already in line (src/render/fabric/terrace.ts House.datum).
+      let datum = house?.datum ?? fit.datum;
       const foot = fit.foot;
       // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
-      if (!look) {
+      if (!look && house?.datum === undefined) {
         const rowEdges = pts.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: pts[(i + 1) % pts.length]!, ground: (fit.faces[i]!.g0 + fit.faces[i]!.g1) / 2, main: i === fit.main }]));
         const aligned = rows.align(rowEdges, datum, STOREY_M / storeyScale, eaves);
         datum = aligned.datum;
