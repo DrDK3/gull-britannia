@@ -411,11 +411,22 @@ export function theGlint(seed = 7): Flight {
   opening(f);
   const lid = m.sardineLid;
   p.cruiseTo(v3(lid.pos.e + 14, lid.pos.n, lid.pos.h + 6), 4, 40, 18);
-  // The lid is on Borovsky's pavement: wait until he is down the far end.
-  // (In steady flight, left alone, the gull would fly on: it circles there, as a player waiting would.)
-  for (let i = 0; i < 60 * 60 && Math.hypot(b.pos.e - lid.pos.e, b.pos.n - lid.pos.n) <= 18; i++) {
+  // The lid is on Borovsky's pavement: wait until he is past it and walking away up the rail, as a careful player
+  // would, read twice a second. (Until the nest moved to the bank's roof the gull came here some seconds later, when
+  // he was already up the rail: now it comes as he leaves the lid's end, and has a quarter of a minute to wait.)
+  // (In steady flight, left alone, the gull would fly on: it circles there, as a player waiting would, and a circle
+  // costs height, so it beats its wings to keep the nine metres it came in at.)
+  const off = () => Math.hypot(b.pos.e - lid.pos.e, b.pos.n - lid.pos.n);
+  const keep = lid.pos.h + 9;
+  let was = off();
+  for (let i = 0; i < 150 * 60; i++) {
+    if (i % 30 === 29) {
+      const d = off();
+      if (d > 18 && d > was + 0.2) break;
+      was = d;
+    }
     if (p.g.mode === Mode.Air && p.g.flight === 'steady') p.circle();
-    p.step();
+    p.step({ flap: p.g.mode === Mode.Air && p.g.pos.h < keep });
   }
   const got = p.pressWhen(/Snatch sardine-tin lid/, () => v3(lid.pos.e, lid.pos.n, lid.pos.h + 0.4), 15);
   p.note(`lid: ${got}`);
@@ -430,8 +441,10 @@ export function theGlint(seed = 7): Flight {
   p.cruiseTo(v3(-258, 372, 3), 4, 20, 3);
   const ledge = perch(m, 'wall');
   p.settleOn(ledge, 30);
-  const ok = p.wait(160, () => m.spotter.holding?.why === 'shiny');
-  p.note(`the glass on the lid: ${ok}; glass ${p.glass()}`);
+  // In while the glass is on the lid, and not while the search party is beside her (the glass comes back to the lid
+  // every pass: a careful player lets a pass go by rather than lift the tin under the party's noses).
+  const ok = p.wait(260, () => m.spotter.holding?.why === 'shiny' && p.partyAway());
+  p.note(`the glass on the lid: ${ok}; glass ${p.glass()}; boat ${m.watch.boat}`);
   const landed = p.dashToBoat();
   p.note(`on the wheelhouse: ${landed}; glass ${p.glass()}`);
   const tin = p.takeTin();

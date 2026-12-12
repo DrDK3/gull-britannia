@@ -21,7 +21,8 @@
  *   call in his hearing turns him away to count them, aloud, for ten seconds (`heardCall`). The other ways move him too:
  *   he is the man sent for the carbon, the tower sends him to look at anything shiny, and the Wing make him shoo.
  * - The Boat Float's gulls: knots feeding on the mud (the company the tower reads first), loafers on the Embankment
- *   rail, circlers, a squabble on the nest roof, and two working the wake of a crabber in the channel.
+ *   rail, circlers, a squabble on a roof above the South Embankment, and two working the wake of a crabber in the
+ *   channel.
  *
  * DOM-free.
  */
@@ -252,8 +253,8 @@ export class M3Watch implements StealthDirector {
 
   /**
    * The Boat Float's gulls. Knots feeding on the mud where the tower can see (the company that is read first), one
-   * in the dead ground by the west wall, loafers on the Embankment rail, circlers, a squabble on the nest's roof, and
-   * two after a crabber working the channel.
+   * in the dead ground by the west wall, loafers on the Embankment rail, circlers, a squabble on a flat roof above the
+   * South Embankment (M3.squabble), and two after a crabber working the channel.
    */
   private addGulls(): void {
     const m = this.m;
@@ -274,8 +275,8 @@ export class M3Watch implements StealthDirector {
     f.addLoafer(v3(rail, 355.5, W.cellTop(rail, 355.5)), 2.6, true);
     f.addCircler(v3(-316, 396, wl + 24), 14, true);
     f.addCircler(v3(-262, 360, wl + 20), 16, false);
-    const nest = M3.nest;
-    f.addSquabble(v3(nest.e + 12, nest.n + 1, W.cellTop(nest.e + 12, nest.n + 1)), PI / 2, (e, n) => W.cellTop(e, n));
+    const sq = M3.squabble;
+    f.addSquabble(v3(sq.e, sq.n, W.cellTop(sq.e, sq.n)), PI / 2, (e, n) => W.cellTop(e, n));
     this.wake = new WakeTrack(v3(-236, 250, wl), v3(-232, 430, wl), 1.8, 0.45);
     f.addFollower(() => this.wake);
     f.addFollower(() => this.wake);

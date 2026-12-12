@@ -114,8 +114,13 @@ const OSIPOV_NUDGE = 6;
 
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
-  // At the north edge of its flat roof, over the street (review 3, T-1: from the middle the roof filled the first sight).
-  nest: { e: -330, n: 302.6 },
+  // On the lead flat on the bank's roof, on the Quay's south side (BANK_FLAT, src/render/fabric/listed.ts; the owner's
+  // O-11). It was on a flat roof above the South Embankment, forty metres south, when the bank was drawn as a shed of
+  // one storey: over the bank at its true three, that roof cannot see the Boat Float. Ten degrees from the nearest
+  // place the tower's glass stops on (the station's roof, the Embankment's roofs).
+  nest: { e: -320.89, n: 346.0 },
+  /** The flat roof above the South Embankment where the nest once was: the squabbling gulls still have it. */
+  squabble: { e: -318, n: 303.6 },
   /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof (World.footAt), his eye just clear of the parapet. */
   tower: { e: -413.6, n: 346.3 },
   float: { eMin: -336, eMax: -294, nMin: 369, nMax: 417 },
@@ -313,7 +318,7 @@ export class Mission3 extends Mission {
     this.parTime = 420;
     const W = this.world;
 
-    // The nest, on the flat roof above the South Embankment: it looks north over the Boat Float.
+    // The nest, on the lead flat on the bank's roof: it looks north over the Quay into the Boat Float.
     const nest = v3(M3.nest.e, M3.nest.n, this.top(M3.nest));
     this.spawnGull(v3(nest.e, nest.n, nest.h + 0.35), Math.atan2(ANNEX_A[8]!.e - nest.e, ANNEX_A[8]!.n - nest.n));
     // The first sight: from 4.5 m above and 5 m behind the gull at the roof's edge, high enough to see over the houses
@@ -323,7 +328,9 @@ export class Mission3 extends Mission {
     // runs to two rows): a field of roofs. Now 14 degrees: the float's mud and boats sit under the slip, the river
     // and Kingswear beyond. It is not held into the first second (GateView.hold): a gull low enough for the mud to
     // show would stand behind the radio's plate.
-    this.gateView = { toward: { e: -318, n: 392 }, dist: 5, up: 4.5, pitchDeg: 14, side: 2.4 };
+    // (O-11) From the bank's roof the float is twenty-five metres off, not seventy: 3.2 m up and 18 degrees down put
+    // its mud and boats across the middle, under the slip, and the gull low and right, clear of the radio's plate.
+    this.gateView = { toward: { e: -318, n: 392 }, dist: 5, up: 3.2, pitchDeg: 18, side: 2.4 };
     this.addProp({ id: 'nest', kind: 'nest', pos: nest, yaw: 0 });
     this.nestPerch = this.addPerch('nest', nest, P('nest').name, P('nest').hint);
     this.home = this.addDrop('home', v3(nest.e, nest.n, nest.h + 0.05), 'the nest', ['tin', 'food'], 'nest', 2.4);

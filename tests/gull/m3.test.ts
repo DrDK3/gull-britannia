@@ -18,6 +18,7 @@ import { netAt } from '../../src/gull/game/nets';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M3_STORY, line } from '../../src/gull/game/story';
 import { v3, type V3 } from '../../src/gull/game/world';
+import { BANK_FLAT } from '../../src/render/fabric/listed';
 import { climbTo } from './climb';
 import { realTown } from './realtown';
 
@@ -404,13 +405,53 @@ describe('File 3: nets', () => {
   });
 });
 
+describe('File 3 over the Quay as its list entries draw it (the owner\u2019s O-11)', () => {
+  it('the nest is on the bank\u2019s lead flat, level a metre each way along it, and off every stop of the glass', () => {
+    const m = mission();
+    const W = m.world;
+    expect(M3.nest.e).toBe(BANK_FLAT.e);
+    expect(M3.nest.n).toBe(BANK_FLAT.n);
+    const h = W.cellTop(M3.nest.e, M3.nest.n);
+    expect(h).toBeGreaterThan(14.9);
+    expect(h).toBeLessThan(15.2);
+    expect(m.nestPerch.pos.h).toBeCloseTo(h, 5);
+    // Along the ridge (it runs a little north of east) and across the flat.
+    for (const [de, dn] of [[1.2, 0.2], [-1.2, -0.2], [0.1, -0.6], [-0.1, 0.6]] as const) expect(Math.abs(W.footAt(M3.nest.e + de, M3.nest.n + dn) - h), `${de}, ${dn}`).toBeLessThan(0.1);
+    // The glass is six degrees wide: the nest is more than that from the middle of every place it stops on.
+    const eye = m.spotter.eye;
+    const brg = (p: { e: number; n: number }) => Math.atan2(p.e - eye.e, p.n - eye.n);
+    for (const s of m.spotter.points) expect((Math.abs(brg(M3.nest) - brg(s.at)) * 180) / Math.PI, s.label).toBeGreaterThan(m.spotter.widthDeg);
+  });
+
+  it('the tower reads the Boat Float over the roofs of Nos 8 and 9 the Quay with a hand to spare', () => {
+    const m = mission();
+    const W = m.world;
+    const eye = m.spotter.eye;
+    let read = 0;
+    for (const s of m.spotter.points) {
+      if (!s.watch) continue;
+      read++;
+      const d = Math.hypot(s.at.e - eye.e, s.at.n - eye.n);
+      // Over the houses between, from clear of the tower's own parapet to the Quay's roadway (the float's own walls
+      // and hulls are the file's dead ground, held above).
+      let least = Infinity;
+      for (let x = 10; x < 75; x += 0.25) {
+        const f = x / d;
+        least = Math.min(least, eye.h + (s.at.h - eye.h) * f - W.cellTop(eye.e + (s.at.e - eye.e) * f, eye.n + (s.at.n - eye.n) * f));
+      }
+      expect(least, s.label).toBeGreaterThan(0.3);
+    }
+    expect(read).toBe(4);
+  });
+});
+
 describe('File 3: Osipov standing by number nine (middles)', () => {
   it('watches her pot; a call in earshot has him count the gulls, facing away, about fourteen seconds, once in 25 s', () => {
     const m = mission();
     const o = m.watch.osipov;
     run(m, 2);
     expect(m.potWatched()).toBe(true);
-    // Too far off to hear: the nest is ninety metres up the hill.
+    // Too far off to hear: the nest is on the bank's roof, forty-five metres off and fifteen up.
     standAt(m, m.nestPerch.pos, 'nest');
     m.press('call');
     run(m, 2);
@@ -435,6 +476,9 @@ describe('File 3: Osipov standing by number nine (middles)', () => {
     run(m, 1);
     expect(m.stats.calls).toBe(3);
     expect(o.distractionKind()).not.toBe('count');
+    // And away: a gull that stays on her wheelhouse calling, with no other gull by it, is one he looks at instead
+    // (whether the knot on the mud is within company's reach of the wheelhouse that second is the flock's own draw).
+    standAt(m, m.nestPerch.pos, 'nest');
     run(m, 3);
     expect(m.watch.counts).toBe(1);
     expect(m.potWatched()).toBe(true);

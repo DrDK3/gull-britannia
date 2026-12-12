@@ -1290,6 +1290,8 @@ export class DartScene {
         // A stack rising through the roof near one end of the ridge, on houses (not garages or big buildings).
         if (!landmark && b.c !== 'garage' && Math.abs(area) / 2 <= 400 && rise >= 1) {
           const ends = [ridge.at(pts[0]!), ridge.at(pts[Math.floor(pts.length / 2)]!)];
+          // Gull Britannia: (the lead, O-11) a listed house may ask for its stack at the ridge's other end.
+          if (listed?.stackFar) ends.reverse();
           const [r0, r1] = ends as [[number, number], [number, number]];
           const span = Math.hypot(r1[0] - r0[0], r1[1] - r0[1]);
           const along: [number, number] = span > 0.5 ? [(r1[0] - r0[0]) / span, (r1[1] - r0[1]) / span] : [1, 0];

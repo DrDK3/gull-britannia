@@ -132,8 +132,8 @@ estimates from the entries' storeys at about 2.8 m a storey; no measured height 
 | 1292142, 1197514 | No. 13, with 1 Duke Street | 2943 | A merchant's house of about 1639, end on to the Quay with its side to Duke Street: plastered timber framing between stone party walls, each upper floor jettied, a plain tall gable | Eaves 6.0 m: one storey, slate-hung, its roof along the Quay | Three storeys and an attic (eaves 11.2, top 14.8), its gable to the Quay with bargeboards, jetties at both upper floors, cream; the shop it already was, now with its front and door on the Quay |
 | 1197587, 1197515 | No. 12, with 3 Duke Street | 2944 | The pair to No. 13, of 1639: three storeys and attics, jettied, two canted bays on the first floor, a plain tall gable to the Quay; 3 Duke Street is the same outline's gabled front on Duke Street | Eaves 5.5 m: a lean-to | Three storeys (eaves 11.1), a gable over each front, the two bays on the Quay and one on Duke Street, jetties, white |
 | 1297057 | No. 10 | 2942 | A narrow shop and house of the 1870s, end on to the Quay: painted brick, three storeys and attics, a canted bay through the first and second floors, hipped to the front with a gabled dormer | Eaves 5.9 m | Three storeys (eaves 11.4), the bay through two floors, the dormer, buff |
-| 1218051 | No. 9 | 2974 | Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors | Three low storeys | Four storeys (eaves 13.9), the bay, a cornice |
-| 1197586 | No. 8 | 2977 | Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor | Three low storeys | Four storeys (eaves 14.0), the broad bay, a cornice |
+| 1218051 | No. 9 | 2974 | Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors | Three low storeys | Four storeys (eaves 12.7: see File 3, below), the bay, a cornice |
+| 1197586 | No. 8 | 2977 | Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor | Three low storeys | Four storeys (eaves 12.7), the broad bay, a cornice |
 | 1292174 | No. 5 | 2981 | Red brick with painted dressings, probably late eighteenth-century: three storeys and attics, a band at the second floor, hipped to the Quay with a gabled dormer | Pale paint | Red brick with bands, three storeys (eaves 11.4), the dormer |
 
 The Royal Castle Hotel (No. 11) between them is a landmark of its own (`docs/1967/landmarks2.md`). Nos 6 and 7 (2980, 2978)
@@ -144,7 +144,7 @@ are not listed and are drawn by rule.
 | Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
 | --- | --- | --- | --- | --- | --- |
 | 1297056 | No. 4 the Quay | 3057 | A merchant's house of 1664 on the corner of Fairfax Place: timber-framed on its two shown sides, jettied, oriels on the gabled front to Fairfax Place, three gabled dormers on the long side to the Quay; three storeys and attics | One storey of shops under a large grey roof | Three storeys (eaves 11.4, top 14.8) with its framing shown over the shops, jetties, the oriel on the gabled front, the three dormers |
-| 1292198 | No. 2 the Quay, the bank | 3084 | A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end | One storey of shops by rule | Red brick with quoins and bands, three storeys (eaves 12.2), four dormers, a cornice; its front says BANK |
+| 1292198 | No. 2 the Quay, the bank | 3084 | A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end | One storey of shops by rule | Red brick with quoins and bands, three storeys (eaves 12.2, ridge 15.0), four dormers, a cornice; its front says BANK; a lead flat on its ridge (the game's own: see File 3, below) |
 | 1208895 | 29 Fairfax Place, the Stamp Office | 3059 | A merchant's house refronted in 1901 in an Elizabethan manner: framed panels and an oriel on the first floor, slate-hanging above, three storeys and an attic | Paint | Framing shown over the shop, the oriel, jetties, a dormer |
 | 1297106 | 28 Fairfax Place | 3060 | A merchant's house of about 1660, end on to the street: a narrow stuccoed front lined as ashlar, one sash to a floor, three storeys and an attic dormer in a hipped roof | Low | Three storeys (eaves 11.7), lined stucco, small panes, the dormer |
 | 1208881 | 16 and 17 Fairfax Place | 3048, 3056 | A pair of the mid or late eighteenth century: painted brick fronts of three storeys with a band at the second floor | Low | Three storeys (eaves 11.7), buff, bands, small panes |
@@ -195,6 +195,26 @@ Before and after: `docs/screenshots/dec12/listed-kingswear-before-after.jpg`.
 Not drawn: the church's lychgate and the Priory's gateway (two small listed structures with no outline in the data);
 Ashleigh Flat (one house inside a terrace the rule cuts). The Royal Dart Hotel and the station are drawn as themselves
 (`docs/1967/kingswear.md` and its four sequels).
+
+### What the Quay's true heights did to File 3
+
+File 3 was laid out over the town as the data had it, and two of its sight lines ran over houses that were drawn too low.
+
+- **The sergeant's glass.** Sgt Sorokin reads the Boat Float from St Saviour's tower over the roofs of Nos 8 and 9 the
+  Quay, sixty metres from him. At four full storeys (eaves 13.9 and 14.0, a stack on each ridge) they hid the middle of
+  the float from him by a metre and a half and the feeding gulls beside the Dorothy May altogether: the glass passed
+  over nothing, and the file's "in company" play was gone. They are drawn at four storeys of 2.5 m (eaves 12.7, ridge
+  13.6, no stack), which gives his line to the float's middle the half metre it had before. A real four-storey house of
+  the 1870s is nearer twelve metres to its parapet than ten: this is the game's compromise, and the estimate to change
+  first if the tower's own height is ever looked at.
+- **The nest.** The nest was on a flat roof above the South Embankment, and the file's first sight was the Boat Float
+  from it, over a bank that the data drew as one storey of shops (ridge 9.4). Over the bank at its true three storeys
+  and attics (ridge 15.0) that roof cannot see the float from any height under twelve metres, so the bank keeps its
+  height and **the nest is on the bank's roof**: on a boxed lead flat 3.4 m by 1.7 m on its ridge (`BANK_FLAT`,
+  `src/render/fabric/listed.ts`; `M3.nest`), twenty-five metres from the float's south wall and ten degrees from the
+  nearest place the glass stops. A flat on the roof of a bank of 1911 is common enough; that this bank had one is the
+  game's own. The bank's one stack stands at the east end of its ridge (`stackFar`) so that the tower is in plain view
+  from the nest. The squabbling gulls keep the old roof (`M3.squabble`).
 
 ## 7. Found on the way: every gable and dormer in the town
 

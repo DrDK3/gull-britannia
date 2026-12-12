@@ -58,6 +58,8 @@ export interface ListedHouse {
   top?: number;
   /** Its roof where the data's is not the entry's: hipped, or gabled with the ridge on this bearing. */
   roof?: { s: 'h' } | { s: 'g'; d: number };
+  /** A hipped roof's one stack at the other end of its ridge (the bank's: clear of the line from File 3's nest to the tower). */
+  stackFar?: true;
   /** The trade of its shop, where the rule makes it a shop (a word of src/render/fabric/shops.ts TRADES). */
   shop?: string;
   /** Drawn as its ranges (src/render/layout67/plan.ts KINGSWEAR_HOUSES): the line gives the walling only. */
@@ -317,6 +319,32 @@ function jetties(ring: Ring, deg: Face, h: ListedLevels, floors: readonly number
 }
 
 /** A moulded cornice under the eaves or the parapet of the wall that faces `deg`. Drawing only. */
+/**
+ * The bank's lead flat (BANK_FLAT): a boxed flat of lead on the ridge of its hipped roof, where File 3's nest is. Solid;
+ * its rolls and capping are drawing only. A flat on a bank's roof is common enough, but that this bank had one is the
+ * game's own (docs/1967/landmarks-audit.md): the nest's old roof, forty metres to the south, cannot see the Boat Float
+ * over the bank at its true three storeys.
+ */
+export const BANK_FLAT = { k: 3084, e: -320.89, n: 346.0, long: 3.4, wide: 1.7, over: 0.05 } as const;
+
+function leadFlat(ring: Ring, deg: Face, h: ListedLevels): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const [u, v] = F.uv(BANK_FLAT.e, BANK_FLAT.n);
+      const { long, wide, over } = BANK_FLAT;
+      // From where the slopes meet its sides (the roof falls from the ridge at the hip's own pitch) to just over the ridge.
+      const tall = 0.7;
+      F.box(kit, u, h.top + over - tall, v, long, tall, wide, LEAD);
+      const K = kit.thin;
+      F.box(K, u, h.top + over, v, long + 0.1, 0.03, wide + 0.1, 0x7a7e82);
+      for (let x = -long / 2 + 0.425; x < long / 2; x += 0.85) F.box(K, u + x, h.top + over + 0.03, v, 0.05, 0.035, wide + 0.06, 0x80858a);
+    },
+  };
+}
+
 function cornice(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
   const [a, b] = wallOf(ring, deg);
   return {
@@ -738,11 +766,11 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     also: [{ faces: QUAYSIDE }],
     storeys: 4,
     datum: 2.7,
-    eaves: 13.9,
-    top: 14.9,
+    eaves: 12.7,
+    top: 13.6,
     roof: { s: 'h' },
     extras: (h, ring) => [bay(ring, QUAYSIDE, 0.5, 2.8, h, 1, 3), cornice(ring, QUAYSIDE, h, JOINERY)],
-    note: 'Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors.',
+    note: "Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors. (Its eaves are kept at 12.7 m and its ridge at 13.6: File 3's sergeant on St Saviour's tower reads the Boat Float over this roof and No. 8's, and higher eaves, or a stack on the ridge, hide the float from him.)",
   },
   {
     k: 2977,
@@ -754,11 +782,11 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     also: [{ faces: QUAYSIDE }],
     storeys: 4,
     datum: 2.8,
-    eaves: 14.0,
-    top: 15.0,
+    eaves: 12.7,
+    top: 13.6,
     roof: { s: 'h' },
     extras: (h, ring) => [bay(ring, QUAYSIDE, 0.5, 3.6, h, 1, 2), cornice(ring, QUAYSIDE, h, JOINERY)],
-    note: 'Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor.',
+    note: "Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor. (Its eaves and ridge are kept low, as No. 9's.)",
   },
   {
     k: 2981,
@@ -812,6 +840,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     eaves: 12.2,
     top: 15.0,
     roof: { s: 'h' },
+    stackFar: true,
     shop: 'BANK',
     extras: (h, ring) => [
       dormer(ring, 351, 0.1, 0.26, h, JOINERY, h.roof),
@@ -819,8 +848,9 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
       dormer(ring, 351, 0.52, 0.68, h, JOINERY, h.roof),
       dormer(ring, 351, 0.74, 0.9, h, JOINERY, h.roof),
       cornice(ring, 351, h, 0xd9d2c0),
+      leadFlat(ring, 351, h),
     ],
-    note: 'A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end.',
+    note: "A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end. (The lead flat on its ridge is the game's own: File 3's nest is on it.)",
   },
   {
     k: 3059,
