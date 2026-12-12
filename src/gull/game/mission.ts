@@ -79,7 +79,12 @@ export type MissionEvent =
   | { type: 'splat'; at: V3; normal: V3; size: number; guard?: string }
   | { type: 'finished'; results: Results }
   /** One of the file's photographs is due (photographs.ts): the interface shows it when the screen is quiet. */
-  | { type: 'print'; print: Print };
+  | { type: 'print'; print: Print }
+  /**
+   * (lastfiles, D46) A story's turn is about to be said: the colour on the radio and queued behind it goes (it stays in
+   * the log), so that the plot is heard as the gull settles, not after the chatter.
+   */
+  | { type: 'colourOff' };
 
 export type ObjectiveState = 'active' | 'hidden' | 'done' | 'failed';
 
@@ -825,7 +830,19 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     const g = this.gull;
     const still = (g.mode === Mode.Ground || g.isPerched()) && g.mode !== Mode.Water;
-    if (still && this.radioQuiet() && this.held.length === 0) this.turns.shift()!();
+    if (!still || this.held.length > 0) return;
+    if (this.radioQuiet()) {
+      this.turns.shift()!();
+      return;
+    }
+    // (lastfiles, D46) Only colour between the gull and its turn: the colour goes, and the turn is said now. Nothing
+    // that teaches is dropped: a line that teaches on the air or waiting still has the radio first.
+    this.teachWaiting();
+    if (this.teachLines.length === 0) {
+      this.events.push({ type: 'colourOff' });
+      this.radioFree = this.elapsed;
+      this.turns.shift()!();
+    }
   }
 
   /** The file is over: every turn waiting is said now, in turn. */

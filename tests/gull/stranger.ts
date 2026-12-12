@@ -132,6 +132,7 @@ export class Stranger {
           if (e.tone === 'bad' || e.tone === 'warn') this.bus.alert(e.text, e.tone, e.dur);
           else this.bus.banner(e.text, e.tone, e.dur);
         } else if (e.type === 'sfx') this.said.push({ t: m.elapsed, type: e.type, who: e.name, text: '' });
+        else if (e.type === 'colourOff') this.bus.dropColour();
       }
     }
     this.bus.setPrompt(this.coach.prompt());

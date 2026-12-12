@@ -8,7 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import type { Item } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
-import type { Mission } from '../../src/gull/game/mission';
+import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
+import { M6_WATER, Mission6 } from '../../src/gull/game/m6';
+import { T_BROADCAST } from '../../src/gull/game/m6route';
+import type { DropPoint, Mission } from '../../src/gull/game/mission';
+import { MessageBus, momentIsUrgent, radioPriorityOf } from '../../src/gull/app/messages';
 import { v3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 
@@ -99,5 +103,105 @@ describe('the story’s turns wait to be read (V-5)', () => {
     step(m, 30, said);
     expect(said).toContain('TURN');
     expect(m.completed).toBe(false);
+  });
+
+  /**
+   * (lastfiles, D46) A turn waiting while the radio has only colour on it is said as the gull comes down: the colour
+   * goes (it is in the log), and the turn is heard within 10 s, as the player reads it (the controller's message bus).
+   */
+  const CHATTER = [
+    'Gristle here. I once followed a trawler to Brixham and back for a single herring. It was worth it.',
+    'Mrs Wimbush says the weather is closing in, and that she has said so since Tuesday.',
+    'Old Nelson would like it known that he can see perfectly well out of the left one.',
+  ];
+
+  /** Step the file with the controller's message bus beside it; what the bus shows on the radio, and when. */
+  function withBus(m: Mission): { bus: MessageBus; shown: { t: number; text: string }[]; run: (secs: number, until?: () => boolean) => void } {
+    const bus = new MessageBus();
+    const shown: { t: number; text: string }[] = [];
+    let last = -1;
+    const run = (secs: number, until?: () => boolean) => {
+      for (let i = 0; i < Math.round(secs / DT); i++) {
+        m.step(DT, NO_CONTROLS);
+        const batch = m.takeEvents();
+        bus.now = m.elapsed;
+        const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
+        for (const e of batch) {
+          if (e.type === 'radio') bus.radio(e.speaker, e.text, radioPriorityOf(e.priority, urgent));
+          else if (e.type === 'colourOff') bus.dropColour();
+        }
+        bus.step(DT);
+        const r = bus.view.radio;
+        if (r && r.id !== last) {
+          last = r.id;
+          shown.push({ t: m.elapsed, text: r.text });
+        }
+        if (until?.()) return;
+      }
+    };
+    return { bus, shown, run };
+  }
+
+  /** The turn waiting, the gull flying with colour on the radio, then down: seconds until the turn's line is shown. */
+  function heardAfterLanding(m: Mission, turnLine: string, down: () => void): number {
+    const { bus, shown, run } = withBus(m);
+    expect(m.turnWaiting()).toBe(true);
+    keepFlying(m);
+    run(0.5);
+    for (const c of CHATTER) m.say('gristle', c, 5, 'flavour');
+    keepFlying(m);
+    run(1);
+    // Colour said, on the air or waiting behind what is.
+    expect(bus.log.filter((l) => CHATTER.includes(l.text))).toHaveLength(CHATTER.length);
+    down();
+    const t0 = m.elapsed;
+    run(30, () => shown.some((s) => s.text.includes(turnLine)));
+    const at = shown.find((s) => s.text.includes(turnLine));
+    expect(at, shown.map((s) => `${s.t.toFixed(1)} ${s.text}`).join('\n')).toBeTruthy();
+    // The colour is still in the log.
+    for (const c of CHATTER) expect(bus.log.some((l) => l.text === c)).toBe(true);
+    return at!.t - t0;
+  }
+
+  it('(D46) File 3: the list in Mother’s handwriting is heard within 10 s of the gull coming down, the colour gone', () => {
+    const m = file3();
+    // The opening's lines read (a bus of its own here), so that only the colour is between the gull and its turn.
+    m.takeEvents();
+    m.radioCleared();
+    tinHomeInFlight(m);
+    const s = heardAfterLanding(m, 'Received.', () => m.gull.spawn(v3(m.home.pos.e, m.home.pos.n, m.home.pos.h + 0.35), 0, 0));
+    expect(s).toBeLessThan(10);
+  });
+
+  it('(D46) File 5: "We were minuted" begins within 10 s of the gull coming down, the colour gone', () => {
+    const m = new Mission5(realTown(M5_WATER), 7).init();
+    m.start();
+    m.skipTutorial();
+    m.lessonsSkipped = true;
+    m.takeEvents();
+    m.radioCleared();
+    keepFlying(m);
+    m.film.take();
+    (m as unknown as { onItemDelivered(i: Item, d: DropPoint): void }).onItemDelivered(m.film, m.pot);
+    const pot = m.pot.pos;
+    const s = heardAfterLanding(m, 'Received.', () => m.gull.spawn(v3(pot.e, pot.n, pot.h + 0.2), 0, 0));
+    expect(s).toBeLessThan(10);
+  });
+
+  it('(D46) File 6: Mother’s broadcast is heard within 10 s of the gull coming down, the colour gone', () => {
+    const m = new Mission6(realTown(M6_WATER), 7).init();
+    m.start();
+    m.skipTutorial();
+    m.lessonsSkipped = true;
+    const said: string[] = [];
+    while (m.elapsed < T_BROADCAST + 1) {
+      keepFlying(m);
+      step(m, 1, said);
+    }
+    m.takeEvents();
+    m.radioCleared();
+    const office = m.perchOf('office');
+    const s = heardAfterLanding(m, 'All stations', () => m.gull.spawn(v3(office.pos.e, office.pos.n, office.pos.h + 0.35), 0, 0));
+    expect(s).toBeLessThan(10);
   });
 });

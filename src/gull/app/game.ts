@@ -1749,6 +1749,10 @@ export class GullGame {
       case 'print':
         this.showQueue.push(e.print);
         break;
+      case 'colourOff':
+        // handoff: (lastfiles, D46) a story's turn is to be said: the colour goes first.
+        this.messages.dropColour();
+        break;
     }
   }
 
