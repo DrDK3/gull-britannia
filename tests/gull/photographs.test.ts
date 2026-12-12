@@ -12,7 +12,7 @@ import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
 import { createMission } from '../../src/gull/game/operations';
 import { CAST_PRINTS, END_PRINTS, GAP_S, Photographer, REVEAL_PRINTS, SIGHTED_M, clearLine, findShot, type Print } from '../../src/gull/game/photographs';
-import { v3, type World } from '../../src/gull/game/world';
+import { insideSolid2d, v3, type World } from '../../src/gull/game/world';
 import { realTown } from './realtown';
 
 const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER };
@@ -29,6 +29,36 @@ function sound(w: World, p: Print): void {
   expect(clearLine(w, eye, at), `${p.id}: a clear line to the subject`).toBe(true);
   expect(fov).toBeGreaterThanOrEqual(8);
   expect(fov).toBeLessThanOrEqual(60);
+  looksAtSomething(w, p);
+}
+
+/**
+ * (look4, review 5 V-17) The print looks at something: the camera is outside every solid; it is not looking all but
+ * straight down (findShot's last resort, which made File 3's College a grey blur of courtyard paving from 140 m up); and
+ * nothing of the town stands in the first two metres before the lens, at the middle of the print or at its corners
+ * (480 by 320): the subject is in the frame, not behind a wall the camera is against.
+ */
+function looksAtSomething(w: World, p: Print): void {
+  const { eye, at, fov } = p.shot;
+  for (const s of [...w.solids, ...w.sceneryNear(eye.e, eye.n, 12)]) {
+    expect(eye.h >= s.h0 && eye.h <= s.h1 && insideSolid2d(s, eye.e, eye.n), `${p.id}: the camera is outside ${'id' in s ? String(s.id) : 'a solid'}`).toBe(false);
+  }
+  const d = Math.hypot(at.e - eye.e, at.n - eye.n, at.h - eye.h);
+  expect(Math.hypot(at.e - eye.e, at.n - eye.n) / d, `${p.id}: not looking straight down`).toBeGreaterThan(0.35);
+  // The view's frame at the subject: right and up, half the print's height and width there.
+  const f = { e: (at.e - eye.e) / d, n: (at.n - eye.n) / d, h: (at.h - eye.h) / d };
+  const hl = Math.hypot(f.e, f.n);
+  const right = { e: f.n / hl, n: -f.e / hl, h: 0 };
+  const up = { e: -f.h * (f.e / hl), n: -f.h * (f.n / hl), h: hl };
+  const half = d * Math.tan((fov * Math.PI) / 360);
+  for (const [x, y] of [[0, 0], [-1.5, -1], [1.5, -1], [-1.5, 1], [1.5, 1]] as const) {
+    const t = { e: at.e + (right.e * x + up.e * y) * half, n: at.n + (right.n * x + up.n * y) * half, h: at.h + up.h * y * half };
+    const L = Math.hypot(t.e - eye.e, t.n - eye.n, t.h - eye.h);
+    for (let s = 0.25; s <= 2; s += 0.25) {
+      const q = { e: eye.e + ((t.e - eye.e) * s) / L, n: eye.n + ((t.n - eye.n) * s) / L, h: eye.h + ((t.h - eye.h) * s) / L };
+      expect(w.cellTop(q.e, q.n), `${p.id}: open before the lens (${x}, ${y}) at ${s} m`).toBeLessThan(q.h);
+    }
+  }
 }
 
 const prints = (evs: MissionEvent[]) => evs.filter((e): e is Extract<MissionEvent, { type: 'print' }> => e.type === 'print').map((e) => e.print);

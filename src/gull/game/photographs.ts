@@ -119,7 +119,9 @@ export const END_PRINTS: Record<string, Place> = {
   m1: { who: { prop: 'table', up: 0.8 }, caption: 'The table, Bayard’s Cove. 13.30 hrs. One dispatch short.', lost: 'The table, Bayard’s Cove. 13.30 hrs. Nothing missing.', frame: 7, dist: 15, up: 6 },
   m2: { who: { prop: 'stand', up: 2 }, caption: 'The reviewing stand. Parade dismissed, in part.', lost: 'The reviewing stand. Parade concluded as ordered.', frame: 16, dist: 30, up: 9 },
   m3: { who: { prop: 'dorothy:pot', up: 1 }, caption: 'The Dorothy May, low water. Tin recovered.', lost: 'The Dorothy May, low water. Tin removed.', frame: 12, dist: 24, up: 8 },
-  m4: { who: { prop: 's197', up: 2 }, caption: 'S-197 alongside, Sandquay. One wheel short.', lost: 'S-197 alongside, Sandquay. Complete.', frame: 22, dist: 45, up: 10 },
+  // (look4) A metre higher: 2 m over her middle was inside her own casing, every line to it crossed another of her
+  // hull's solids, and the print fell back to looking straight down from 45 m up (photographs.test looksAtSomething).
+  m4: { who: { prop: 's197', up: 3 }, caption: 'S-197 alongside, Sandquay. One wheel short.', lost: 'S-197 alongside, Sandquay. Complete.', frame: 22, dist: 45, up: 10 },
   m5: { who: { prop: 'ferry', up: 1.5 }, caption: 'The Floating Bridge. One fisherman returned.', lost: 'The Floating Bridge. One fisherman returned, regardless.', frame: 20, dist: 40, up: 10 },
   m6: { who: { prop: 's197', up: 2 }, caption: 'The harbour mouth. S-197 at the boom.', lost: 'The harbour mouth. S-197 outward bound.', frame: 30, dist: 60, up: 14 },
 };
@@ -128,7 +130,10 @@ export const END_PRINTS: Record<string, Place> = {
 export const REVEAL_PRINTS: Record<string, Place> = {
   m1: { who: { at: (m) => v3(-282, 1150, m.world.cellTop(-282, 1150) + 2) }, caption: 'Sandquay. Berth reserved: S-197.', frame: 30, dist: 70, up: 12, from: 75 },
   m2: { who: { at: (m) => v3(-317, 400, m.world.waterLevel + 1) }, caption: 'The Boat Float. Every boat on the list.', frame: 30, dist: 55, up: 18 },
-  m3: { who: { at: (m) => v3(-690, 1030, m.world.cellTop(-690, 1030) + 0.5) }, caption: 'The College. Mr Tozer within, with flask.', frame: 50, dist: 140, up: 25 },
+  // (look4, review 5 V-17) The College's river front, from the slope below it (141°, the way the front faces): the
+  // point was in a courtyard behind it, with no clear line from anywhere, and the print fell back to looking straight
+  // down on the courtyard's paving from 140 m: a grey blur. Now a point before the central block at half its height.
+  m3: { who: { at: () => v3(-631.2, 992.0, 63) }, caption: 'The College. Mr Tozer within, with flask.', frame: 45, dist: 130, up: 10, from: 152 },
   m5: { who: { at: (m) => v3(-476, 404, m.world.cellTop(-476, 404) + 0.5) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
 };
 
