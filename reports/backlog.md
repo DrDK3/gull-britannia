@@ -60,8 +60,14 @@ changed here.
 - Agent **kingswear5** (brief: `reports/agents/briefs/kingswear5.md`), running since 12 December: what the fourth
   pass left at Kingswear (the seven flat-topped houses of D44, the terraces' windows from across the river, 3646's red
   tiles, the man on the rail, the slope's gardens, the station once more against the photographs).
-- Next, when agent lastfiles has handed back: the middles of Files 1, 3 and 4 (V-8, D38, D47), built as D38
-  recommends unless the owner says otherwise; then a sixth fresh-eyes review.
+- Next, when agent lastfiles has handed back: agent **middles** (brief written: `reports/agents/briefs/middles.md`):
+  one thing in the middle of the quiet route of Files 3 and 4 that the player must get past by doing something (V-8),
+  made of each file's own machinery, File 4 harder than File 3; lengths as D38 recommends unless the owner says
+  otherwise (the competent pilot three and a half to five minutes in File 3, five to seven in File 4), and File 1 left
+  short and kind (D47). Then a sixth fresh-eyes review.
+- **The lead, 12 December: the long sheets' check is its own browser suite, `fold`.** The `layout` suite had reached
+  12 to 14 minutes on CI, and twice failed on a sheet read before the page had measured it (a frame's wait on a
+  software renderer, not a fault a player sees). `fold` took under five minutes on its first run.
 - V-18 (a black first second) is to be looked at on a real graphics card: the lead cannot.
 - **The lead, 12 December: CI's unit tests are in three parts.** With finish's six new test files the one job that
   ran type check, lint, tests and build ran into its 15-minute limit on a slow machine and was cancelled, so nothing

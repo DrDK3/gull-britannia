@@ -131,6 +131,11 @@ export const M2_STORY: FileStory = {
       when: 'A pass with no hits on the column.',
       lines: [say('mother', 'The Wing has bombed the Embankment. The Embankment was not the target. They’re coming round. Go again.'), say('gristle', 'Missed the entire army. Takes skill, that.', 'flavour')],
     },
+    {
+      id: 'm2.how',
+      when: 'The second pass of the Wing without a strike (lastfiles, V-9: File 2 gave no help after a miss). Once.',
+      lines: [say('mother', 'From above and ahead of them, Scrumpy. Along the column, between the white lines. {poop} when the marks are on the men.')],
+    },
     { id: 'm2.held_elsewhere', when: 'Enough hits, but not in front of the stand.', lines: [say('mother', 'Good hits, wrong place. They only break between the white lines, where the Colonel can see it happen.')] },
     {
       id: 'm2.held',

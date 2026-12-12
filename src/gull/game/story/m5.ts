@@ -51,7 +51,17 @@ export const M5_STORY: FileStory = {
     sill: { name: 'Mrs Pascoe’s sill', hint: 'Baking since six.' },
   },
 
-  toasts: { train: 'Britannia Halt: 07.05', clock: 'Train leaves Britannia Halt', circle: 'Out of the circle' },
+  toasts: {
+    train: 'Britannia Halt: 07.05',
+    clock: 'Train leaves Britannia Halt',
+    circle: 'Out of the circle',
+    // (lastfiles, V-7) The plate over the wait for the dog, and the second chance's toast.
+    ashore: 'Krull goes ashore at Kingswear',
+    gate: 'Krull at Borovsky’s gate',
+    held: 'Borovsky holds the dog',
+    papers: 'Krull finds his papers',
+    second: 'Mid-river is past. The return crossing, mid-river.',
+  },
 
   radio: [
     {
@@ -98,6 +108,19 @@ export const M5_STORY: FileStory = {
       id: 'm5.released',
       when: 'The skipper steps out of the circle.',
       lines: [aloud('skipper', 'Morning. Tell her the tide’s on the make.'), say('mother', 'Noted.'), say('mother', 'Now the dog.')],
+    },
+    {
+      id: 'm5.second',
+      when: 'Mid-river passes on the way out without the wheel: the exchange is put to the return crossing (lastfiles, V-7).',
+      lines: [
+        aloud('voronova', 'Paragraph nine. If the wheel is not received mid-river, it is received mid-river on the return.'),
+        say('mother', 'A second go. She turns round once Krull is off. Land on her at Kingswear while she’s still. The 07.05 still leaves at 07.05.'),
+      ],
+    },
+    {
+      id: 'm5.wait',
+      when: 'The skipper freed, the dog still aboard, and the gull on its feet a while (lastfiles, V-7: the wait, with a choice).',
+      lines: [say('mother', 'Krull goes ashore at Kingswear, through Borovsky’s gate. Or the dog might like lunch. Mrs Pascoe is baking.')],
     },
     { id: 'm5.netted', when: 'Kulik’s net comes down on the gull.', lines: [aloud('kulik', 'I’ve got it! Lieutenant, I’ve… do I keep it?'), say('mother', 'Paragraph six. I did mention it.', 'urgent')] },
     { id: 'm5.borovsky', when: 'Near Borovsky at the Kingswear gate.', lines: [aloud('borovsky', 'Here. A crust. Do not tell the Corporal. Do not tell anyone. Do not tell Mama.')] },

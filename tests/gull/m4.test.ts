@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, OPERATIONS } from '../../src/gull/app/briefings';
 import { RULES, fileRecord } from '../../src/gull/game/awards';
 import { Chronicle } from '../../src/gull/game/chronicle';
+import { Coach } from '../../src/gull/game/coach';
 import { GuardState, type Guard } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
@@ -433,4 +434,23 @@ describe('File 4: the samovar, the lever and the Marshal', () => {
     expect(m.watch.vestsPlayed).toBe(true);
     expect(m.earned()).toContain('m4.vests');
   });
+
+  it('down the ramp with an empty beak, the hop lesson says the wheel is a walk aft; in reach, the snatch is the prompt', () => {
+    // (lastfiles) The literal stranger landed on the ramp in seven of twenty starts and read only "{flap} is a hop".
+    const m = mission();
+    const coach = new Coach(m);
+    standAt(m, at(17.3, 0, FLOOR + 0.36), FRAME.heading(-1, 0));
+    run(m, 0.5);
+    coach.step(0);
+    expect(m.aboard()).toBe(true);
+    expect(coach.prompt()?.text).toMatch(/^The wheel is aft, in the wireless office: walk there with \{forward\}/);
+    const w = m.wheel.pos;
+    standAt(m, v3(w.e, w.n, w.h), 0);
+    run(m, 0.2);
+    for (let i = 0; i < 30 && m.findGrabbable() !== m.wheel; i++) run(m, 0.1);
+    coach.step(0);
+    expect(m.findGrabbable()).toBe(m.wheel);
+    expect(coach.prompt()?.text).not.toMatch(/deckhead/);
+  });
 });
+

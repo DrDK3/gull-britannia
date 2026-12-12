@@ -524,6 +524,16 @@ export class Guard {
     return hang < this.fovDeg * 0.5 && vang < this.gazeLimitDeg && vang > GAZE_FLOOR_DEG;
   }
 
+  /**
+   * (lastfiles, V-11) End the step he is waiting at in `left` seconds, if he is at it and on his round: a file keys one
+   * man's round to another's (File 6's Borovsky turns to the river when the corporal bends to a ticket).
+   */
+  cutStep(left: number): void {
+    if (this.state !== GuardState.Routine || !this.arrived || !this.routine.length) return;
+    const wait = this.routine[this.step]!.wait ?? 3;
+    this.stepTimer = Math.max(this.stepTimer, wait - left);
+  }
+
   /** Force the routine to a step (tests and mission scripting). */
   jumpToStep(i: number): void {
     this.step = i % this.routine.length;

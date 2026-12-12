@@ -279,6 +279,8 @@ export interface WingMark {
 
 /** A pass is over this long after the leader's last release (s), once every drop of the Wing's has landed. */
 const PASS_OVER = 3;
+/** (lastfiles, V-9) After this many passes without a strike Mother says how; after this many the ring helps (dropHelp). */
+export const STRIKE_HELP = { how: 2, ring: 4 } as const;
 
 /** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
 const P = (id: string) => perch('m2', id);
@@ -310,6 +312,8 @@ export class Mission2 extends Mission {
   private passHits = 0;
   /** Mother has already said how this pass went (enough hits, in the wrong place). */
   private passJudged = false;
+  /** (lastfiles, V-9) Passes of the Wing that did not break the formation: after two Mother says how, after four the ring helps. */
+  passesMissed = 0;
   /** The Wing has been signalled once from the roof: the call carries from anywhere now. */
   private wingCalled = false;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
@@ -815,6 +819,9 @@ export class Mission2 extends Mission {
           if (this.passHits === 0) this.sayLine('m2.miss');
           else this.formationHolds(false);
         }
+        this.passesMissed++;
+        // (V-9) After the second pass without a strike, how; once.
+        if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how');
         for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
@@ -1264,6 +1271,11 @@ export class Mission2 extends Mission {
       this.delivered = true;
       this.completeObjective('deliver');
     }
+  }
+
+  /** (V-9) After the fourth pass without a strike, the ring shows where a drop lands, and says so, until the strike. */
+  override dropHelp(): boolean {
+    return this.passesMissed >= STRIKE_HELP.ring && this.objectiveState('strike') === 'active';
   }
 
   override primaryDone(): boolean {

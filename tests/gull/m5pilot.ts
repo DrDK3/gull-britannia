@@ -150,6 +150,10 @@ export class FerryPilot extends Pilot {
     if (!this.chase(() => pot, 7, 3, seconds)) return false;
     for (let i = 0; i < 20 * 60; i++) {
       if (m.delivered) return true;
+      if (!m.beak) {
+        this.note(`the film is out of the beak (${m.film.state}) at ${m.film.pos.e.toFixed(1)},${m.film.pos.n.toFixed(1)},${m.film.pos.h.toFixed(1)}`);
+        return false;
+      }
       const g = this.g;
       const flat = Math.hypot(pot.e - g.pos.e, pot.n - g.pos.n);
       this.look(Math.atan2(pot.e - g.pos.e, pot.n - g.pos.n), -0.6);
@@ -280,6 +284,8 @@ export function krullsCoat(f: Flight): boolean {
   const { m, p } = f;
   const w = m.watch;
   if (!takeTheWheel(f) || !boardTheFerry(f) || !theExchange(f)) return false;
+  // (lastfiles) Until he stands reading his timetable, forward, his back to the circle: a still mark, and not over the dog.
+  p.wait(30, () => w.krull.routineStep === 0 && w.krull.atStep);
   if (!p.takeOff()) return fail(p, 'no take-off');
   if (!p.dropOn(() => w.krull.headPosition(), 7, 60)) return fail(p, 'never hit Krull');
   p.note('Krull hit');
@@ -367,6 +373,68 @@ export function thePasty(f: Flight): boolean {
   if (!p.wait(4, () => /film/.test(m.prompt()), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
   if (!p.press(/film/)) return fail(p, 'could not take the film');
   p.note(`film taken (${m.filmHow})`);
+  return home(f);
+}
+
+/**
+ * Over Krull standing still at the halt, and a drop on his coat: braking into the wind with the brake let off now and
+ * then to creep in, the gull aimed so that the drop's fall (it drifts downwind) lands on him.
+ */
+function onKrullStanding(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  const head = () => w.krull.headPosition();
+  if (!p.chase(head, 7, 10, 60)) return fail(p, 'not at the halt');
+  const hits = m.stats.hits;
+  for (let i = 0; i < 40 * 60 && m.stats.hits === hits; i++) {
+    const t = head();
+    const g = p.g;
+    const pred = m.dropPrediction();
+    const drift = pred && pred.point.h < t.h ? { e: pred.point.e - g.pos.e, n: pred.point.n - g.pos.n } : { e: 0, n: 0 };
+    const aim = v3(t.e - drift.e, t.n - drift.n, t.h);
+    const flat = Math.hypot(aim.e - g.pos.e, aim.n - g.pos.n);
+    p.lookAt(aim);
+    const onIt = !!pred?.onTarget && Math.hypot(pred.point.e - t.e, pred.point.n - t.n) < 1;
+    p.step({ back: !(flat > 0.3 && i % 30 < 20), forward: flat > 0.3, flap: g.pos.h < t.h + 5 }, onIt);
+  }
+  return m.stats.hits > hits || fail(p, 'never hit Krull');
+}
+
+/**
+ * (lastfiles, V-7) The second chance: the wheel taken, and mid-river let pass on the way out on purpose. She turns
+ * round at Kingswear once Krull is off; down on her there while she lies still, the wheel in the circle mid-river on
+ * the return, then back to the halt, a drop on Krull's coat, and the film while the dog is off the lead.
+ */
+export function theReturn(f: Flight): boolean {
+  const { m, p } = f;
+  const w = m.watch;
+  if (!takeTheWheel(f)) return false;
+  if (!p.wait(300, () => m.second, () => m.wheel.pos)) return fail(p, 'no second chance');
+  p.note('mid-river let pass: the return crossing');
+  if (!p.wait(200, () => w.s > 380)) return fail(p, 'she never reached Kingswear');
+  if (!boardTheFerry(f)) return false;
+  p.note('aboard at Kingswear');
+  if (!theExchange(f)) return false;
+  p.note('the exchange, on the return');
+  if (!p.takeOff()) return fail(p, 'no take-off');
+  if (!onKrullStanding(f)) return false;
+  p.note('Krull hit');
+  if (!p.wait(6, () => w.dog.doing === 'loose')) return fail(p, 'the dog not let off');
+  // Down on the dog's far side from Krull (he is scrubbing his coat, but he is close), and round to the collar.
+  const far = (k: number) => () => {
+    const c = w.dog.collar();
+    const kp = w.krull.pos;
+    const d = Math.hypot(c.e - kp.e, c.n - kp.n) || 1;
+    return v3(c.e + ((c.e - kp.e) / d) * k, c.n + ((c.n - kp.n) / d) * k, c.h);
+  };
+  if (!p.settleAt(far(2.5), 15)) return fail(p, 'could not land by the dog');
+  if (!p.walkTo(far(0.7), 0.5, 8)) return fail(p, 'not at the collar');
+  if (!p.wait(10, () => /film/.test(m.prompt()) || (p.walkTo(() => w.dog.collar(), 1.0, 0.1) && false), () => w.dog.collar())) return fail(p, `no prompt for the film: ${m.prompt()}`);
+  if (!p.press(/film/)) return fail(p, 'could not take the film');
+  p.note(`film taken (${m.filmHow})`);
+  // Straight up and away from him, on the far side: a gull with papers in his eye on the ground is a question.
+  p.lookAt(far(12)());
+  if (!p.takeOff()) return fail(p, 'no take-off with the film');
   return home(f);
 }
 

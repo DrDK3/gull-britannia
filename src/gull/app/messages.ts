@@ -250,6 +250,19 @@ export class MessageBus {
     this.dirty = true;
   }
 
+  /**
+   * (lastfiles, D46) A story's turn is to be said: the colour on the air and every line of colour waiting goes (each is
+   * still in the log). A line that teaches is never touched.
+   */
+  dropColour(): void {
+    for (let i = this.radioQueue.length - 1; i >= 0; i--) if (this.radioQueue[i]!.priority === 'flavour') this.radioQueue.splice(i, 1);
+    if (this.radioNow?.item.priority === 'flavour') {
+      this.radioNow = undefined;
+      this.radioGap = 0;
+      this.dirty = true;
+    }
+  }
+
   /** Whether colour may be said now: a quiet radio and no lesson's prompt on show. */
   private colourMay(): boolean {
     return this.radioQuiet >= COLOUR_QUIET_S && this.prompt?.kind !== 'lesson';

@@ -81,6 +81,10 @@ export const LEAD = { range: 10, time: 10, afterNoise: 3 } as const;
 export const QUESTION_SPELL = 4;
 /** Feet this far above the plates are overhead, where nobody looks (m). */
 export const OVERHEAD = 1.15;
+
+/** File 4's hop lesson, and the same lesson where the next thing is a walk along the deck to the wheel. */
+const HOP_TEXT = 'Under the deckhead {flap} is a hop. Face a ledge to hop up onto it.';
+const HOP_FAR = 'The wheel is aft, in the wireless office: walk there with {forward}. Under the deckhead {flap} is a hop.';
 /** Where the gull starts: this far east of Mrs Wimbush's point (m), near the roof's parapet over the quay. */
 export const M4_EDGE = 3.2;
 
@@ -180,8 +184,11 @@ export class Mission4 extends Mission {
     {
       id: 'hop',
       optional: true,
-      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground,
-      text: 'Under the deckhead {flap} is a hop. Face a ledge to hop up onto it.',
+      // With the wheel in reach the snatch is the prompt, not the lesson.
+      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground && !(!m.beak && m.findGrabbable() === (m as Mission4).wheel),
+      // (lastfiles) Down the ramp with an empty beak, the way to the wheel is a walk: the lesson said only {flap}, and a
+      // stranger on the ramp pressed it for two minutes, 24 m from the wheel.
+      text: (m) => ((m as Mission4).walkToWheel() ? HOP_FAR : HOP_TEXT),
       done: (m) => (m as Mission4).hops >= 2,
     },
     {
@@ -426,6 +433,11 @@ export class Mission4 extends Mission {
   onPlates(): boolean {
     const g = this.gull;
     return g.mode === Mode.Ground && !g.hopping && !!this.compartment() && Math.abs(g.pos.h - RADIUS - FLOOR) < 0.1;
+  }
+
+  /** Aboard, beak empty, and the wheel still on its desk out of reach: the next thing is a walk. */
+  walkToWheel(): boolean {
+    return !this.beak && this.wheel.state === ItemState.Placed && this.findGrabbable() !== this.wheel;
   }
 
   /** Up where nobody looks: on the pipes, a hammock, or flying near the deckhead. */

@@ -25,6 +25,8 @@ export class NightPilot extends Pilot {
   declare readonly m: Mission6;
   log: string[] = [];
   results: Results | undefined;
+  /** Every radio line said, with when (V-3: how long after the chain the story's last line comes). */
+  said: { t: number; text: string }[] = [];
   /** Print the log as it goes (debugging). */
   loud = false;
 
@@ -45,6 +47,7 @@ export class NightPilot extends Pilot {
     }
     for (const e of this.m.takeEvents()) {
       if (e.type === 'finished') this.results = e.results;
+      if (e.type === 'radio') this.said.push({ t: this.m.elapsed, text: e.text });
       if (this.loud && (e.type === 'radio' || e.type === 'banner')) this.note(`[${e.type}] ${(e as { text: string }).text}`);
     }
   }
@@ -164,6 +167,35 @@ export class NightPilot extends Pilot {
     return this.settleOn(p, Math.max(10, seconds - (this.m.elapsed - t0)), 1.5, true);
   }
 
+    /** Land on a spot in a gale as landInto does on a perch: down the wind beyond it, low, then up into the wind onto it. */
+  landAt(spot: V3, seconds = 120, beyond = 22): boolean {
+    const w = this.m.world.windSpec;
+    const to = w ? ((w.fromDeg + 180) * Math.PI) / 180 : 0;
+    // Low, where the gale is weaker (a gull high in it cannot make ground back up it).
+    const down = v3(spot.e + Math.sin(to) * beyond, spot.n + Math.cos(to) * beyond, this.m.world.waterLevel + 6);
+    const t0 = this.m.elapsed;
+    const g = this.g;
+    for (;;) {
+      if (this.m.elapsed - t0 >= seconds) return false;
+      const d = Math.hypot(down.e - g.pos.e, down.n - g.pos.n);
+      const closing = (g.vel.e * (down.e - g.pos.e) + g.vel.n * (down.n - g.pos.n)) / Math.max(d, 1e-3);
+      // (There but still high, off a roof up at the College: on round and down to it.)
+      const low = g.pos.h < down.h + 4;
+      if (this.chase(() => down, 0, low ? 8 + Math.max(0, closing - TURN_CARRY_FROM) : 0.01, 1 / 60, Infinity) && low) break;
+    }
+    if (!this.hugTo(v3(spot.e, spot.n, spot.h + 1.5), 4, Math.max(10, seconds - (this.m.elapsed - t0)))) return false;
+    // Then down onto it with the landing assist and the view on it, as settleOn does. (Down on the roof is enough: a
+    // pitched one is not walked up to the very spot.)
+    for (let i = 0; i < 15 * 60; i++) {
+      if (g.mode === Mode.Ground && Math.hypot(spot.e - g.pos.e, spot.n - g.pos.n) < 3.5) return true;
+      this.lookAt(spot);
+      if (g.mode === Mode.Air) this.step({ land: true });
+      else if (g.mode === Mode.Snap) this.step();
+      else this.step({ flap: i % 30 < 10 });
+    }
+    return false;
+  }
+
   /** Come down onto a spot: the landing assist with the view on it, then walk the rest. */
   settleAt(spot: () => V3, seconds = 25, above = 4): boolean {
     const g = this.g;
@@ -236,6 +268,11 @@ export function fresh(seed = 1967, loud = false): Flight {
 }
 
 export const perch = (m: Mission6, id: string) => m.perches.find((x) => x.id === id)!;
+
+/** The ridge of the shelter on the Embankment, 25 m west of the queue, where the pilot waits with the warrant (V-11). */
+export function waitingRoof(m: Mission6): V3 {
+  return v3(-276.5, 370, m.world.footAt(-276.5, 370));
+}
 
 export function fail(p: NightPilot, why: string): false {
   p.note(`FAILED: ${why}`);
@@ -382,13 +419,21 @@ export function theTea(f: Flight): boolean {
 export function intoHisHand(f: Flight): boolean {
   const { m, p } = f;
   if (m.beak !== m.warrant) return fail(p, 'no warrant to give');
-  if (!p.landInto(perch(m, 'dorothy:wheelhouse'), 150)) return fail(p, 'not on the Dorothy May');
-  p.note('waiting on the Dorothy May');
-  // The corporal starts on a ticket (12 s, head down); Borovsky turns to the river in the middle of it.
-  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9 && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 4;
-  if (!p.wait(120, ready, () => m.borovsky.pos)) return fail(p, 'the queue never lined up');
+  // (V-3) Out of the corporal's sight on the Embankment shelter's roof, 25 m off (it was the Dorothy May's wheelhouse;
+  // she lies at the castle now).
+  if (!p.landAt(waitingRoof(m), 150)) return fail(p, 'not on the shelter');
+  p.note('waiting on the shelter');
+  // (V-11) The cue the lesson names: the corporal's head goes down to a ticket (12 s); Borovsky turns to the river
+  // 2 s into it. (It was Borovsky's own clock as well, which on some seeds never lined up with the corporal's.)
+  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9;
+  if (!p.wait(60, ready, () => m.borovsky.pos)) return fail(p, 'the queue never lined up');
   if (!p.takeOff()) return fail(p, 'no take-off');
-  if (!p.settleOn(perch(m, 'pontoon'), 20, 2.5)) return fail(p, 'not on the rail');
+  // A hop down the wind off the shelter's ridge onto the rail: the landing assist with the view on it. (From the
+  // Dorothy May's wheelhouse in the Boat Float the way lay over this shelter, and on seeds 64352, 80190 and 96028 the
+  // pilot flew into it and lost the warrant.)
+  const rail = perch(m, 'pontoon');
+  if (!p.settleOn(rail, 20, 0.5)) return fail(p, 'not on the rail');
+  if (m.beak !== m.warrant) return fail(p, 'the warrant lost on the way');
   p.note('on the rail in front of him');
   // (As the prompt says when: a quick flight can be on the rail before he has turned from the queue.)
   if (!p.wait(12, () => m.borovskyFacing() && /Into/.test(m.prompt()), () => m.borovsky.pos)) return fail(p, 'he never faced the gull');
@@ -483,13 +528,16 @@ export function theWing(f: Flight): boolean {
   return toTheCastle(f);
 }
 
-/** Home to the Dorothy May against the wind, low over the water; over the pot, E: the ring. */
+/**
+ * (V-3) To the Dorothy May on her buoy off the castle steps, against the wind, low over the water; over the pot, E: the
+ * ring. (It was 1.4 km home up the river into the gale.)
+ */
 export function theRing(f: Flight): boolean {
   const { m, p } = f;
   if (!p.wait(30, () => m.objectiveState('ring') === 'active')) return fail(p, 'the ring never asked for');
   if (p.g.mode !== Mode.Air && !p.takeOff()) return fail(p, 'no take-off');
-  if (!p.lowRoute([{ e: 420, n: -560 }, { e: 120, n: -400 }, { e: -150, n: -150 }, { e: -230, n: 150 }], 3, 600)) return fail(p, 'not home up the river');
   const pot = m.pot.pos;
+  if (!p.lowRoute([{ e: pot.e, n: pot.n - 14 }], 3, 120)) return fail(p, 'not up to the Dorothy May');
   if (!p.chase(() => pot, 5, 3, 120)) return fail(p, 'not over the pot');
   for (let i = 0; i < 20 * 60; i++) {
     if (m.ringAt >= 0) break;
@@ -501,7 +549,10 @@ export function theRing(f: Flight): boolean {
       p.step();
       continue;
     }
-    p.step({ back: true, forward: flat > 2, flap: g.pos.h < pot.h + 1.5 });
+    // Steady flight holds its height: {land} brings it down onto her deck by the pot.
+    if (g.mode === Mode.Air) p.step({ back: true, forward: flat > 2, flap: g.pos.h < pot.h + 1.5, land: g.pos.h > pot.h + 4 });
+    else if (g.mode === Mode.Ground && flat > 1) p.step({ forward: true });
+    else p.step();
   }
   if (m.ringAt < 0) return fail(p, `no ring: ${m.prompt()}`);
   p.note('the ring in the pot');
