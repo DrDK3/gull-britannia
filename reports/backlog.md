@@ -2,6 +2,37 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The fifth fresh-eyes review, 11 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-11-fifth.md` (agent critic5; pictures in `docs/screenshots/review-5/`, step files
+in `tools/review5/`). V-n is its rank, by how much each matters to a stranger finishing and enjoying a file. Its
+verdicts on the fourth review's U-9 to U-18 are in the review's section 3, and on O-1 to O-10 in section 5; none is
+changed here.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| V-1 | Holding {land} at a delivery's marker lands the gull on the perch beside it and the hand-over never happens: the literal stranger, holding the item in 7 runs of Files 3 and 4, finished none (2 to 8 m off the nest; 3 m off Mrs Wimbush) | M | Open |
+| V-2 | File 1's moment to steal: from the Custom House gutter the chase camera shows slates, not the table, and "His back is turned. The table is yours: go." names no action; the stranger took the dispatch in 0 of 20 runs (`m_m1_060_window`) | S | Open |
+| V-3 | File 6's last five minutes are a 1.4 km flight home into the gale after the climax (585 to 879 s), with two waits of 139 s and 156 s before it; lost at minute 12, it starts at minute 0 | M | Open |
+| V-4 | File 6 plays its ending over a player who has done nothing, then never ends: the stranger never took the warrant, yet the hand-over, key and chain failed at 577 to 600 s, the skipper, the Marshal and Old Nelson were heard, and the file was still running at 20 minutes (2 runs); in the browser a parked gull heard "Thank you, Scrumpy" with the warrant untaken (`m_m6_580_castle_chain`) | S | Open |
+| V-5 | The story's turns ("It's in my handwriting", "We were minuted") arrive in a radio box while the gull is flying home | S | Open |
+| V-6 | Long texts run under the fold with no sign of more: the briefing's fourth order, and the debriefs' sentence that sets up the next file (`e_m3_won2_debrief`, `e_m5_won2_debrief`) at 540 lines | S | Open |
+| V-7 | File 5 is half waiting (192 s on the gate post, nothing counted down), and one missed ferry loses it (stranger: 5 of 5 lost at 267 s) | M | Open |
+| V-8 | A competent player meets no obstacle in Files 1, 3 and 4 (126, 96 and 206 s on twenty seeds each), and the campaign does not get harder; only the waiting grows | L | Open |
+| V-9 | File 2 cannot be lost and gives no help after a missed strike; no pilot flies it on the real town | S | Open |
+| V-10 | Kingswear still reads as modern white boxes: no pitched station roofs, pale roofs on the village, the long slab (E-26), the yard as tarmac (review section 4, K-1 to K-9) | L | Open |
+| V-11 | File 6's hand-over waits on the seed: 5 of 20 pilots gave up at Borovsky (queue never lined up; he never faced the gull); pilot or game not settled | S | Open |
+| V-12 | File 4 has 52 s with no line and no plate over the wireless office, waiting for Golubev | S | Open |
+| V-13 | Seven HUD plates at once over the cove in File 1 at 90 s (`a06_m1_090s`) | M | Open |
+| V-14 | Every moored boat trails a long wake, so the moored fleet looks under way (`j03_jets_overhead`) | S | Open |
+| V-15 | The jets' exhaust is four long straight grey rods close to (`j04_jets_gone`) | S | Open |
+| V-16 | During a jet warning the coach says "Wind enough to kite… over a wall or a ridge" while the plate and Mother say go low (`j01_jets_warning_plate`) | S | Open |
+| V-17 | File 3's debrief photograph ("The College. Mr Tozer within") is a grey blur | S | Open |
+| V-18 | The first second of a file is black in a capture (`a05_first_second`); player or capture not settled | S | Open |
+| V-19 | Two shop fronts read as modern: the tobacconist's full-width glazing and Duke Street's blue boarded wall (`u03_lower_street_low`, `u11_duke_street_eye`) | M | Open |
+| V-20 | Sandquay's yard, File 4's ground, is a bare grey plain at a gull's eye (`u05_sandquay_yard_eye`) | M | Open |
+| V-21 | Flying slowly at 5 m among buildings, the gull's wings fill the screen (`u03_lower_street_low`, `u09_north_embankment_low`) | S | Open |
+
 ## The fourth fresh-eyes review, 11 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-11-fourth.md` (agent critic4; pictures in `docs/screenshots/review-4/`, step
