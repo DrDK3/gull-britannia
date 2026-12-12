@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { castOnlyInto, setShadowCull, shadowCullFrame } from '../../src/render/shadowCull';
+import { tileMesh } from '../../src/render/tiles';
 
 /** A camera 20 m up at the origin looking north (−z), and the sun from the south-west at 38°. */
 function setup(mirror = false) {
@@ -105,5 +107,83 @@ describe('shadow caster culling (budget)', () => {
     expect(f.map((x) => detailed.intersectsFrustum(x))).toEqual([true, true, true]);
     expect(standIn.intersectsFrustum(f[2]!)).toBe(false);
     setShadowCull(true);
+  });
+});
+
+/** Low houses spread over a square `span` metres a side, merged into one mesh (as the roofscape is). */
+function flatTown(span: number, n = 400): THREE.Mesh {
+  const geos: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < n; i++) {
+    const g = new THREE.BoxGeometry(4, 6, 4);
+    g.translate(((i * 37) % 100) / 100 * span - span / 2, 3, ((i * 61) % 100) / 100 * span - span / 2);
+    geos.push(g);
+  }
+  const m = new THREE.Mesh(mergeGeometries(geos)!, new THREE.MeshStandardMaterial());
+  m.name = 'town';
+  return m;
+}
+
+/** A view from `up` metres over `c`, looking level to the north: it passes over whatever lies flat under it. */
+function over(c: THREE.Vector3, up: number): THREE.Frustum {
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.3, 25000);
+  camera.position.set(c.x, c.y + up, c.z);
+  camera.lookAt(c.x, c.y + up, c.z - 100);
+  camera.updateMatrixWorld();
+  return new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+}
+
+describe('a tile is culled by its box (the lead)', () => {
+  it('leaves a wide flat tile out of a pass that only its sphere reaches, and keeps it where its triangles are', () => {
+    setup(); // installs the culling
+    const whole = flatTown(1200);
+    const tiles = tileMesh(whole, 600, 100);
+    expect(tiles).not.toBe(whole);
+    tiles.updateMatrixWorld(true);
+    let tried = 0;
+    for (const t of tiles.children as THREE.Mesh[]) {
+      const bs = t.geometry.boundingSphere!;
+      if (bs.radius < 40) continue;
+      tried++;
+      // From 0.8 of its radius over its middle, looking level: the sphere is in the view, no triangle is.
+      const above = over(bs.center, bs.radius * 0.8);
+      setShadowCull(false);
+      expect(t.intersectsFrustum(above)).toBe(true); // three.js's own test, by the sphere
+      setShadowCull(true);
+      expect(t.intersectsFrustum(above)).toBe(false);
+      // From 2 m over its middle the houses in front are in the view.
+      const among = over(bs.center, 2 - bs.center.y);
+      expect(t.intersectsFrustum(among)).toBe(true);
+    }
+    expect(tried).toBeGreaterThan(4);
+  });
+
+  it('never drops a tile that has a triangle in the view (every tile, sixty views)', () => {
+    setup();
+    const tiles = tileMesh(flatTown(1200), 600, 100);
+    tiles.updateMatrixWorld(true);
+    const p = new THREE.Vector3();
+    for (let k = 0; k < 60; k++) {
+      const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 25000);
+      camera.position.set(((k * 131) % 1400) - 700, 2 + ((k * 17) % 90), ((k * 71) % 1400) - 700);
+      camera.lookAt(((k * 53) % 800) - 400, (k % 3) * 10, ((k * 29) % 800) - 400);
+      camera.updateMatrixWorld();
+      const f = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const t of tiles.children as THREE.Mesh[]) {
+        if (t.intersectsFrustum(f)) continue;
+        // Left out: then no corner of any of its triangles is in the view.
+        const pos = t.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) expect(f.containsPoint(p.fromBufferAttribute(pos, i))).toBe(false);
+      }
+    }
+  });
+
+  it('leaves a mesh that is not a tile to three.js’s own test', () => {
+    setup();
+    const whole = flatTown(300);
+    whole.updateMatrixWorld(true);
+    whole.geometry.computeBoundingSphere();
+    whole.geometry.computeBoundingBox();
+    const bs = whole.geometry.boundingSphere!;
+    expect(whole.intersectsFrustum(over(bs.center, bs.radius * 0.8))).toBe(true);
   });
 });

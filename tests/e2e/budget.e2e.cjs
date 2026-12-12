@@ -24,16 +24,17 @@ const { check, finish } = tally();
 /**
  * Caps per preset and view: draw calls and triangles per frame, all passes.
  *
- * 12 December 2026 (the lead): Performance s05's triangles raised from 3.65 M to 3.70 M. Kingswear's long outlines
- * drawn as houses (agent kingswear4; the fifth review's K-3) took the view from 3.64 M to 3.66 M on CI: 8,922
- * triangles more in the shadow pass at s05, s08 and m1 and 9,957 at m6 (the new houses' roofs, which Performance's
- * one shadow map takes in from across the river) and about as many in the view. Worth it for a Kingswear that is no
- * longer slabs. But the view has crept from 3.37 M since the caps were set (docs/perf/budget-after.md), and 3.70 M
- * is the 10 per cent the caps were given: the next thing that reaches this cap wins triangles back (reports/backlog.md).
+ * 12 December 2026 (the lead): Performance s05's triangles were raised from 3.65 M to 3.70 M for a day. Kingswear's
+ * long outlines drawn as houses (agent kingswear4; the fifth review's K-3) took the view from 3.64 M to 3.66 M: the
+ * new roofs were drawn into Dartmouth's shadow map from across the river. The cap is back at 3.65 M: a tile of a
+ * town-wide mesh is now culled by its box as well as its sphere (tileInFrustum, src/render/shadowCull.ts), which took
+ * this view to 3.54 M (s08 4.07 to 3.98 M, m1 4.02 to 3.96 M, m6 3.88 to 3.86 M) with the pictures the same. The
+ * view has still crept from 3.37 M since the caps were set (docs/perf/budget-after.md): what reaches a cap wins
+ * triangles back, and reports/backlog.md (P-5) says where they are.
  */
 const CAPS = {
   performance: {
-    s05_town_roofs_oblique: { calls: 435, tris: 3.7e6 },
+    s05_town_roofs_oblique: { calls: 435, tris: 3.65e6 },
     s08_lower_ferry: { calls: 730, tris: 4.15e6 },
     m1_opening: { calls: 595, tris: 4.2e6 },
     m6_opening: { calls: 520, tris: 4.05e6 },

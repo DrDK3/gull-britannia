@@ -162,3 +162,32 @@ Per group, mean over the 14 views above (calls / triangles, by pass):
 
 Memory (first view): geometry 190.3 → 188.6 MB in 1590 → 1526 geometries; textures 41.7 → 62.8 MB in 65 → 65.
 Game JavaScript per frame outside renderer.render (mean, software renderer): 4.5 → 4.4 ms.
+
+## 12 December 2026: a tile is culled by its box (the lead)
+
+three.js culls an object by its bounding sphere. A tile of a town-wide mesh is 150 to 400 m across and a few storeys
+high, so its sphere stands as far above and below it as it is wide: tiles beside the view were drawn in it, and tiles
+across the river were drawn into the shadow maps (Kingswear's new roofs were in Dartmouth's shadow map, which is how
+agent kingswear4's houses took the lower preset's town view over its cap). `tileInFrustum`
+(`src/render/shadowCull.ts`) now tests the tile's own box, 1.5 m larger all round, against the pass's frustum as
+well, in every pass. The box is the triangles' own, so a tile left out has nothing in that pass.
+
+Measured at 3ed302a (before) and with the change (after), the same five views in the same order, game frozen, 640×360
+(`tilebox-*.json` beside this file):
+
+| view | Performance calls | Performance triangles | Balanced calls | Balanced triangles |
+|---|---|---|---|---|
+| s05_town_roofs_oblique | 407 → 400 | 3.655 M → 3.537 M | 882 → 878 | 8.227 M → 8.203 M |
+| s08_lower_ferry | 676 → 671 | 4.074 M → 3.977 M | 1256 → 1250 | 8.157 M → 8.093 M |
+| m1_opening | 566 → 563 | 4.020 M → 3.955 M | 1608 → 1604 | 11.211 M → 11.175 M |
+| m6_opening | 465 → 464 | 3.880 M → 3.862 M | 1759 → 1757 | 13.641 M → 13.607 M |
+| s06_kingswear_station | 441 → 436 | 3.178 M → 3.078 M | 853 → 848 | 6.653 M → 6.625 M |
+
+Most of it is the lower preset's one shadow map (s05: 368 k → 263 k). Pictures: no channel of any pixel differs by
+more than 1 of 255 at any view on either preset, bar two pixels on the gull itself in File 1's opening on Balanced.
+A trial collision bake with the change moved no cell of any grid and no list.
+
+What the lower preset's shadow map still draws that it need not (s05): the cars on both ferries' decks, 31 k
+(instanced, moved every frame, so never culled: `src/render/deckLoad.ts`); the trains, 5 k (the same reason); the quay
+walls, 29 k, and the 1967 layout, 23 k (wide meshes under the tiling's 30,000 triangles, drawn whole). In the view,
+the woods are 1.43 M of 3.27 M: near chunks are 400 m squares drawn whole at 188 triangles a tree out to 850 m.
