@@ -280,6 +280,9 @@ export function audit(b: Built, layout: Layout, keep: (p: Piece) => boolean = ()
     // that is out by more than ROW_TOL once the ground's own step is taken off is a fault.
     for (const q of after(p)) {
       if (q.flag < 0.5 || sameBuilding(p, q) || q.zTop < 2.8) continue;
+      // handoff: (kingswear4) the houses of a terrace drawn level (src/render/fabric/terrace.ts House.datum) share
+      // one storey line by design: their windows are in line with each other whatever the ground does under them.
+      if (Math.abs(p.datum - q.datum) < 1e-3 && Math.abs(p.storeyH - q.storeyH) < 1e-3) continue;
       const step = Math.abs(q.g0 - p.g1);
       if (step > 0.3) continue;
       counts.rowPairs++;

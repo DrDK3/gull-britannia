@@ -7,7 +7,7 @@ import { buildM5Prop } from '../../gull/view/m5props';
 import { Front, ccw, prismOf } from './front';
 import { STYLE, type Placed } from './signs';
 import { FORMATION_ODN, WALL, retainingWall } from '../layout67/kingswearFormation'; // Gull Britannia (kingswear3)
-import { ALOFT, LAMP_GLASS, buildFootbridge, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
+import { ALOFT, LAMP_GLASS, buildFootbridge, buildGoodsShed, buildSignalBox, buildSignals, platformBarrow, platformLamp, platformSeat, POSTS, waterCrane } from './kingswearYard';
 
 /**
  * Kingswear station as a working British Railways terminus in June 1967 (docs/1967/landmarks.md §9).
@@ -327,6 +327,8 @@ export function buildKingswearRailway(kit: Kit, features: RailwayFeatures, groun
   // platform's furniture (./kingswearYard.ts).
   buildSignalBox(kit, ground, signs);
   buildFootbridge(kit, ground);
+  // Gull Britannia (kingswear4): the goods shed on the river side of the train shed (./kingswearYard.ts GOODS_SHED).
+  buildGoodsShed(kit, at, ground);
   buildSignals(kit, ground);
   // Lamps down the platform's middle beyond the canopy; seats against its back under the canopy and beyond; barrows.
   for (let s = 112; s <= 250; s += 20) {
