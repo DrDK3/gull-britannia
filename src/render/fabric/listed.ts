@@ -71,6 +71,8 @@ const GREY = 0xcfccc2;
 const JOINERY = 0xece8dd;
 const DARK = 0x2b2d2b;
 const IRON = 0x23262a;
+const GLASS = 0x1d2731;
+const LEAD = 0x6b6f73;
 const TILE = 0x8a5040;
 const SLATE_HUNG = 0x5d6268;
 /** The quay's side of Bayard's Cove's houses, and the sides of the houses round the lower ferry (bearings a wall faces). */
@@ -86,10 +88,64 @@ function piece(ring: Ring, deg: number, f0: number, f1: number): [[number, numbe
   return [at(f0), at(f1)];
 }
 
-/** A canted bay on the wall facing `deg`, at `f` along it, through the storeys `from` to `to` (0 is the ground floor). */
-function bay(ring: Ring, deg: number, f: number, width: number, h: ListedLevels, from: number, to: number): Extra {
+/**
+ * A canted bay window on the wall facing `deg`, at `f` along it, through the storeys `from` to `to` (0 is the ground
+ * floor): three faces of painted timber on a moulded base under a flat lead cap, and on every storey a sash to each face.
+ * The body, base and cap are solid; the sashes (frame, glass, meeting rail and glazing bars) are drawing only, so a
+ * change to the glazing is no bake.
+ */
+function bay(ring: Ring, deg: number, f: number, width: number, h: ListedLevels, from: number, to: number, body = h.wall): Extra {
   const [a, b] = facingDir(ring, deg, 40);
-  return { kind: 'bay', a, b, f, width, depth: 0.55, fromM: h.datum + h.storey * from + 0.5, toM: Math.min(h.eaves - 0.25, h.datum + h.storey * to - 0.25), walls: h.wall, frame: JOINERY };
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const uc = F.length * f;
+      const depth = 0.55;
+      const hw = width / 2;
+      const fw = hw - depth * 0.6;
+      const y0 = h.datum + h.storey * from + 0.3;
+      const y1 = Math.min(h.eaves - 0.25, h.datum + h.storey * to - 0.3);
+      if (y1 - y0 < 1.2) return;
+      // Base and cap: the bay's plan, a hand wider, as a slab.
+      const slab = (y: number, thick: number, over: number, hex: number) => {
+        const shape = new THREE.Shape([new THREE.Vector2(-hw - over, 0), new THREE.Vector2(-fw - over, depth + over), new THREE.Vector2(fw + over, depth + over), new THREE.Vector2(hw + over, 0)]);
+        kit.add(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }).rotateX(Math.PI / 2), F.m(uc, y + thick, 0), hex);
+      };
+      slab(y0 - 0.14, 0.14, 0.06, JOINERY);
+      slab(y0 - 0.32, 0.18, -0.1, body);
+      slab(y1, 0.16, 0.1, JOINERY);
+      slab(y1 + 0.16, 0.07, 0.02, LEAD);
+      const faces: [[number, number], [number, number]][] = [[[-hw, 0], [-fw, depth]], [[-fw, depth], [fw, depth]], [[fw, depth], [hw, 0]]];
+      for (const [p0, p1] of faces) {
+        const l = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        const turn = new THREE.Euler(0, -Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), 0);
+        const mu = uc + (p0[0] + p1[0]) / 2;
+        const mv = (p0[1] + p1[1]) / 2;
+        // A piece on the face: w along it, from y up `tall`, its back `out` proud of the face's middle line, `thick` deep.
+        const on = (k: Kit, du: number, y: number, w: number, tall: number, out: number, thick: number, hex: number) =>
+          k.add(new THREE.BoxGeometry(w, tall, thick).translate(du, tall / 2, out + thick / 2), F.m(mu, y, mv, turn), hex);
+        on(kit, 0, y0, l, y1 - y0, -0.06, 0.12, body);
+        for (let st = from; st < to; st++) {
+          const floor = h.datum + h.storey * st;
+          const sill = Math.max(y0 + 0.25, floor + 0.8);
+          const head = Math.min(y1 - 0.2, floor + Math.min(h.storey - 0.4, 2.2));
+          if (head - sill < 0.7) continue;
+          const gw = l - (l > 1 ? 0.3 : 0.2);
+          const gh = head - sill;
+          on(K, 0, sill - 0.07, gw + 0.14, gh + 0.14, 0.06, 0.02, JOINERY);
+          on(K, 0, sill, gw, gh, 0.06, 0.03, GLASS);
+          on(K, 0, sill - 0.12, gw + 0.24, 0.06, 0.06, 0.06, JOINERY);
+          // A sash of two lights: the meeting rail, a bar across each light, and upright bars every pane's width.
+          on(K, 0, sill + gh / 2 - 0.03, gw, 0.06, 0.1, 0.018, JOINERY);
+          for (const q of [0.25, 0.75]) on(K, 0, sill + gh * q - 0.015, gw, 0.03, 0.1, 0.015, JOINERY);
+          const panes = Math.max(1, Math.round(gw / 0.4));
+          for (let k = 1; k < panes; k++) on(K, -gw / 2 + (gw * k) / panes, sill, 0.03, gh, 0.1, 0.015, JOINERY);
+        }
+      }
+    },
+  };
 }
 
 /** A small gable standing on the eaves of the wall facing `deg` (a gabled dormer), from f0 to f1 of the wall. */
@@ -180,7 +236,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     front: { finish: FINISH.slateAbove, wall: 0xe2dccb, flags: FLAG.plinth },
     side: { finish: FINISH.paint },
     storeys: 3,
-    extras: (h, ring) => [bay(ring, 76, 0.5, 2.7, h, 1, 3), bargeboards(ring, 76, 76, h, JOINERY)],
+    extras: (h, ring) => [bay(ring, 76, 0.5, 2.7, h, 1, 3, JOINERY), bargeboards(ring, 76, 76, h, JOINERY)],
     note: 'About 1839, built against the fort when the quay was carried on to it: its gable to the river, plastered below and slate-hung above, a canted bay through two floors; plastered rubble sides.',
   },
   {
@@ -188,11 +244,11 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     at: [-298.6, 2.8],
     name: "No. 11, Bayard's Cove",
     entry: '1197573',
-    front: { finish: FINISH.slateAbove, wall: WHITE, flags: FLAG.quoins | FLAG.plinth },
+    front: { finish: FINISH.slateAbove, wall: WHITE, flags: FLAG.plinth },
     side: { finish: FINISH.paint },
     storeys: 2,
     extras: (h, ring) => [dormer(ring, QUAY, 0.34, 0.66, h, SLATE_HUNG, h.roof)],
-    note: 'A three-window front along the quay: plastered ground floor with quoins, the first floor slate-hung, and a gabled dormer in the middle of a roof that runs with the quay.',
+    note: 'A three-window front along the quay: plastered ground floor with quoins, the first floor slate-hung, and a gabled dormer in the middle of a roof that runs with the quay. The quoins are not drawn: the shader would carry them up over the slate.',
   },
   {
     k: 3283,
@@ -353,7 +409,7 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     storeys: 3,
     eaves: 10.6,
     top: 13.3,
-    extras: (h, ring) => [bay(ring, RIVER, 0.27, 1.9, h, 1, 2), bay(ring, RIVER, 0.73, 1.9, h, 1, 2)],
+    extras: (h, ring) => [bay(ring, RIVER, 0.27, 2.0, h, 1, 2, JOINERY), bay(ring, RIVER, 0.73, 2.0, h, 1, 2, JOINERY)],
     note: 'One room wide to the slip, plaster lined as ashlar; its long side to the river slate-hung above the ground floor, with two canted bays on the first floor.',
   },
   {
