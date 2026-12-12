@@ -62,5 +62,37 @@ for (const [id, t, who] of cast) {
   }
 }
 
+// p2. The same people from a free camera at a man's eye, 6 m off on the side towards the file's start (the open side,
+// most often), looking at the chest: can they be told apart? Pictures only; the gull is not moved.
+const face = `Object.assign(window.S, { face(name, d) { const m = S.g.mission; const x = m.guards.find((g) => g.name.includes(name)) || (m.npcs || []).find((g) => (g.id || '').includes(name.toLowerCase())); if (!x) return 'nobody ' + name; const s = S.start || m.gull.pos; const b = Math.atan2(s.e - x.pos.e, s.n - x.pos.n); const eye = [x.pos.e + Math.sin(b) * d, x.pos.n + Math.cos(b) * d, x.pos.h + 1.7]; S.cam(eye, [x.pos.e, x.pos.n, x.pos.h + 1.2]); return { who: x.name || x.id, at: [x.pos.e, x.pos.n, x.pos.h].map((v) => +v.toFixed(1)) }; } }); 'ok'`;
+const cast2 = [
+  ['m1', 20, ['Borovsky', 'Pascoe', 'Dunayev']],
+  ['m2', 5, ['Voronova', 'Osipov', 'Kulik']],
+  ['m3', 20, ['Sorokin']],
+  ['m5', 30, ['Krull']],
+  ['m6', 30, ['Grushkov', 'Borovsky']],
+];
+pieces.p2 = [{ eval: helper }, { eval: face }];
+for (const [id, t, who] of cast2) {
+  pieces.p2.push({ eval: `S.open('${id}'); S.start = { ...S.g.mission.gull.pos }; S.g.mission.elapsed` }, { eval: parkP(t) });
+  for (const name of who) pieces.p2.push({ eval: `S.face('${name}', 6)`, wait: W, shot: `p2_${id}_${name.toLowerCase()}_face` });
+}
+
+// c. Cars, boats and people of 1967 at a gull's eye, in free flight: the nearest of each kind to a spot, a free camera
+// 6 m off at 2 m up (a gull on a wall), looking at it. Pictures only.
+const near = `Object.assign(window.S, { near(drv, e, n, d, up) { const L = (S.drv(drv).movers || []).filter((x) => x.active !== false); let best, bd = 1e9; for (const x of L) { const k = Math.hypot(x.pose.e - e, x.pose.n - n); if (k < bd) { bd = k; best = x; } } if (!best) return 'none'; const p = best.pose; const b = Math.atan2(e - p.e, n - p.n); S.cam([p.e + Math.sin(b) * d, p.n + Math.cos(b) * d, p.h + up], [p.e, p.n, p.h + 1]); return { id: best.id, kind: best.kind, at: [p.e, p.n, p.h].map((v) => +v.toFixed(1)) }; } }); 'ok'`;
+pieces.c = [
+  { eval: helper },
+  { eval: near },
+  { eval: "S.open('free', 'breeze'); S.run(600); 1" },
+  { eval: "S.near('road', -270, 330, 6, 2)", wait: W, shot: 'c_car_embankment_6m' },
+  { eval: "S.near('road', -330, 470, 6, 2)", wait: W, shot: 'c_car_town_6m' },
+  { eval: "S.near('moorings', -240, 330, 7, 2)", wait: W, shot: 'c_boat_moored_6m' },
+  { eval: "S.near('river', -200, 300, 10, 3)", wait: W, shot: 'c_boat_river_10m' },
+  { eval: "S.near('people', -290, 330, 5, 1.6)", wait: W, shot: 'c_people_embankment_5m' },
+  { eval: "S.near('people', -320, 420, 5, 1.6)", wait: W, shot: 'c_people_town_5m' },
+  { eval: "S.near('garrison', -300, 500, 10, 3)", wait: W, shot: 'c_tank_10m' },
+];
+
 for (const [k, v] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log(Object.keys(pieces).join(' '));
