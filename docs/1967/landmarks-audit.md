@@ -30,6 +30,8 @@ opens through it and where. Not every stone.
 
 ## 2. Bayard's Cove, the row (done, 12 December)
 
+Before and after: `docs/screenshots/dec12/listed-row-before-after.jpg`.
+
 **How.** Each house is one line in `src/render/fabric/listed.ts`, by its own number, with what its entry says: the walling
 of its fronts and of its sides, its storeys counted from the street, its roof, and the one or two things that make it
 itself. The town's builder (`src/render/dart.ts`) draws it by the rule it draws every house by, with those in place of the
@@ -61,6 +63,8 @@ run back from the quay, as "gable to the front" requires; the data had them alon
 
 ## 3. The lower ferry (done, 12 December)
 
+Before and after: `docs/screenshots/dec12/listed-ferry-before-after.jpg`.
+
 **What was wrong.** The data has these houses' eaves three to five metres above the street, and they were drawn so: a row of
 one-storey sheds under large roofs, where every entry counts three storeys. Each now has eaves and a ridge for the storeys its
 entry counts, at about 2.6 m a storey from the street's level at its front (estimates: no measured height was found).
@@ -82,6 +86,8 @@ Estimated: every height in this table; every colour; that the Sunderland Terrace
 Tide's jetty over the slip, the Dartmouth Arms's ground-floor bar front, Island House's hipped corner.
 
 ## 4. Kingswear: the Ship Inn (drawn as an estimate; the owner is asked which building it is)
+
+Before and after: `docs/screenshots/dec12/listed-ship-inn-before-after.jpg`.
 
 The Ship Inn (Higher Street, beside the church) has no list entry in the parish's list as fetched, and no source within
 reach describes it or says which outline it is (Wikipedia's *Kingswear* names no inn; Frith's site refuses automated readers;
