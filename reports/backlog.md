@@ -2,6 +2,36 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The sixth fresh-eyes review, 12 December 2026
+
+`reports/reviews/fresh-eyes-2026-12-12-sixth.md` (agent critic6; pictures in `docs/screenshots/review-6/`, step files and
+the keyboard player in `tools/review6/`). W-n is its rank, by how much each matters to a stranger finishing and enjoying
+a file. Its verdicts on the fifth review's V-1 to V-21 are in the review's section 6, and on O-1 to O-10 in section 7;
+none is changed here. Files 3 and 4 were played after the middles were merged (66d70fc).
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| W-1 | The literal stranger finishes File 6 on 0 of 20 starts: it climbs at the Colonel's window (72 m up, 700 m into the gale), is blown south over the castle, and the coach's kite lesson tells it four times to hold {back}; nothing says the wind is weaker low on the water | M | Open |
+| W-2 | File 4: the stranger gets in on 18 of 20 starts and then stands at the crate ramp's foot, where the only words say how to leave (0 of 20 finish); by keyboard the reviewer was not aboard after 91 s ({land} takes the bow and the boom, not the hatch; "drop in then" names no action and never says now) (`kb_m4_*`). With agent wayin (D56) | M | Open |
+| W-3 | File 2 does not teach its strike: the one prompt naming {poop} counts as learnt after any drop, and Mother's "how" counts only passes in which the leader dropped, so it never comes; the stranger that drops when told finishes 4 of 20 (none by a strike), the one that never drops 3 of 20 | S | Open |
+| W-4 | Mother leaves on the last ferry at the Dartmouth pontoon (580 to 600 s) while every route has the gull at the castle, 1.2 km off; told in two radio lines and on the sheets, never seen | M | Open |
+| W-5 | The campaign is about 27 minutes of flying and does not get harder; the stranger finishes Files 1, 3 and 5 on every start, never alarmed (File 3's tin home by 32 s); the middles added a beat but no length (D38, D47, D55) | L | Open |
+| W-6 | The town answers a gull about once in a stranger's first five minutes on the files' own routes (one duck a run in File 1, 2.2 answers in File 5, none in File 6) | M | Open |
+| W-7 | The garrison's men are one man at 6 m and at the chase camera, and Voronova does not read as a woman on the stand (`p2_m2_kulik_face`, `p2_m2_voronova_face`) | M | Open |
+| W-8 | File 6 labels four radio lines with the cast's lowercase id ("wimbush", "gristle", "clerk", "kulik"; `m6.ts` 1068, 1076, 1213, 1437), one of them Mother's departure | S | Open |
+| W-9 | File 6 lost at the ferry still says its middle: the broadcast, Golubev's "She signed it" and Mother on the Committee, in the second after "That is that" | S | Open |
+| W-10 | File 3's set-up lines arrive after the tin is home for a player who reads the prompt; Tozer's name comes after the turn | S | Open |
+| W-11 | File 2's pile-up: nine lines (483 characters) in five seconds as the Wing drops, the file's best jokes among them | S | Open |
+| W-12 | File 5's radio is silent for 406 of 543 s (gaps of 134, 153 and 119 s) | S | Open |
+| W-13 | File 4 ends 54 s after the wheel is home, with nothing said | S | Open |
+| W-14 | Kingswear's Square: a cottage front with a door and a window is now a blank white wall, both presets (`k03_square_slip_eye`) | S | Open |
+| W-15 | The ground at a gull's eye reads as today: plain grey tarmac and paving, white lines, sky-blue puddles on a dry day (`c_people_embankment_5m`, `u05_sandquay_yard_eye`, `k04_along_platform`) | M | Open |
+| W-16 | Section G's toasts shout: "+25 CHIP BONUS!", "+40 FROM A FRIEND!", "Crashed! Dropped: …" (`mission.ts` 1505, 2095) | S | Open |
+| W-17 | Nothing new is given for finishing the campaign beyond the sheets, a medal and a line on the title | M | Open |
+| W-18 | Nothing plays a whole file at the keyboard's or the trackpad's turn rate; with the trackpad's the File 1 stranger finished 14 of 20 | M | Open |
+| W-19 | A landing prompt ("Hold {land} and look at the roof to land") stays over a gull standing on the Embankment | S | Open |
+| W-20 | File 4's title borrows "Das Boot" (a novel of 1973 and a film of 1981): after 1967, and a third party's title | S | Open (the owner's call) |
+
 ## The fifth fresh-eyes review, 11 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-11-fifth.md` (agent critic5; pictures in `docs/screenshots/review-5/`, step files
