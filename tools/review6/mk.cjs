@@ -35,5 +35,32 @@ for (let s = 10; s <= 120; s += 10) {
 }
 pieces.a.push({ eval: logAll });
 
+// u, r2, k, hk, k2, hk2, e, m: the fifth review's pieces, retaken unchanged under its names (its step files in
+// tools/review5/, the same helper), so that each picture sits beside its old one in docs/screenshots/review-5/.
+for (const k of ['u', 'r2', 'k', 'hk', 'k2', 'hk2', 'e', 'm']) pieces[k] = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'review5', `${k}.json`), 'utf8'));
+
+// p. The people at a gull's eye: each named person of each file met at 6 m on foot (S.stand) and from 25 m out and
+// 8 m up (S.at), placed for the picture only, with the file's lessons skipped and its clock run to `t` with the gull
+// parked on its start. `meet` finds the person by name among the file's guards and stands the gull `d` m from them on
+// the side `bearing` (deg) gives, looking at them.
+const meet = `Object.assign(window.S, { meet(name, d, up, bearing) { const m = S.g.mission; const x = m.guards.find((g) => g.name.includes(name)); if (!x) return 'nobody ' + name; const b = (bearing ?? 180) * Math.PI / 180; const e = x.pos.e + Math.sin(b) * d; const n = x.pos.n + Math.cos(b) * d; const r = up ? S.at(e, n, x.pos.h + up, x.pos.e, x.pos.n, -Math.atan2(up, d) * 0.7) : S.stand(e, n, x.pos.e, x.pos.n); return { who: x.name, at: [x.pos.e, x.pos.n, x.pos.h].map((v) => +v.toFixed(1)), state: x.state, gull: r }; } }); 'ok'`;
+const parkP = (t) => `(() => { const g = S.g; g.frozen = true; const m = g.mission; const p = { ...m.gull.pos }; while (m.elapsed < ${t} && m.running) { S.run(60); if (Math.hypot(m.gull.pos.e - p.e, m.gull.pos.n - p.n) > 3) { m.gull.spawn(p, m.gull.yaw, 0); m.gull.setMode(0); } } return +m.elapsed.toFixed(0); })()`;
+const cast = [
+  ['m1', 20, [['Borovsky', 90], ['Pascoe', 0], ['Dunayev', 180]]],
+  ['m2', 5, [['Voronova', 0], ['Osipov', 90]]],
+  ['m3', 20, [['Sorokin', 90], ['Voronova', 90]]],
+  ['m5', 30, [['Krull', 270], ['Voronova', 270]]],
+  ['m6', 30, [['Grushkov', 200], ['Borovsky', 0]]],
+];
+pieces.p = [{ eval: helper }, { eval: meet }];
+for (const [id, t, who] of cast) {
+  pieces.p.push({ eval: `S.open('${id}'); S.g.mission.elapsed` }, { eval: parkP(t) });
+  for (const [name, b] of who) {
+    const tag = name.toLowerCase();
+    pieces.p.push({ eval: `S.meet('${name}', 6, 0, ${b})`, wait: W, shot: `p_${id}_${tag}_6m` });
+    pieces.p.push({ eval: `S.meet('${name}', 25, 8, ${b})`, wait: W, shot: `p_${id}_${tag}_25m` });
+  }
+}
+
 for (const [k, v] of Object.entries(pieces)) fs.writeFileSync(path.join(__dirname, `${k}.json`), JSON.stringify(v, null, 1));
 console.log(Object.keys(pieces).join(' '));
