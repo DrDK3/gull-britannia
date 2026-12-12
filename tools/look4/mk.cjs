@@ -34,6 +34,9 @@ function views(pfx, only) {
     { eval: 'S.at(-300, 1150, 14, -300, 1200, -0.25)', wait: W, shot: s('q2_yard_from_roof'), k: 'q' },
     { eval: 'S.at(-225, 1172, 6, -300, 1190, -0.05)', wait: W, shot: s('q3_yard_from_berth'), k: 'q' },
     { eval: 'S.at(-230, 1130, 40, -310, 1190, -0.45)', wait: W, shot: s('q4_yard_air'), k: 'q' },
+    { eval: 'S.at(-243.8, 993.5, 12, -261, 1040.5, -0.3)', wait: W, shot: s('q5_apron_along'), k: 'q' },
+    { eval: 'S.at(-286, 1180, 11, -322, 1205, -0.2)', wait: W, shot: s('q6_north_yard'), k: 'q' },
+    { eval: 'S.at(-285, 1228, 16, -325, 1203, -0.3)', wait: W, shot: s('q7_derrick'), k: 'qd' },
     // 3. The camera low and slow (the review's u09; u03 is s1).
     { eval: 'S.at(-330, 600, 4, -310, 700)', wait: W, shot: s('c1_north_embankment_low'), k: 'c' },
     // The shade: eight views, Files 5 (mist) and 6 (dusk) among them (s2 is the Duke Street pavement).
@@ -58,7 +61,7 @@ function views(pfx, only) {
     { eval: press('On to the debrief'), wait: 8000, shot: s('e1_m3_debrief'), k: 'e' },
     { eval: card, k: 'e' },
   ];
-  return all.filter((x) => !x.k || !only || x.k === 'x' || only.includes(x.k)).map(({ k, ...x }) => x);
+  return all.filter((x) => !x.k || !only || x.k === 'x' || only.includes(x.k)).map(({ k: _k, ...x }) => x);
 }
 
 /** V-13: File 1 from the title as the review's stranger, to 90 s. */

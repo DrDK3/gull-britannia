@@ -58,6 +58,21 @@
   "shot": "before_h_q4_yard_air"
  },
  {
+  "eval": "S.at(-243.8, 993.5, 12, -261, 1040.5, -0.3)",
+  "wait": 9000,
+  "shot": "before_h_q5_apron_along"
+ },
+ {
+  "eval": "S.at(-286, 1180, 11, -322, 1205, -0.2)",
+  "wait": 9000,
+  "shot": "before_h_q6_north_yard"
+ },
+ {
+  "eval": "S.at(-285, 1228, 16, -325, 1203, -0.3)",
+  "wait": 9000,
+  "shot": "before_h_q7_derrick"
+ },
+ {
   "eval": "S.at(-330, 600, 4, -310, 700)",
   "wait": 9000,
   "shot": "before_h_c1_north_embankment_low"
