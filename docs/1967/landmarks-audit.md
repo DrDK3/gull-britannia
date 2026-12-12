@@ -214,7 +214,8 @@ File 3 was laid out over the town as the data had it, and two of its sight lines
   `src/render/fabric/listed.ts`; `M3.nest`), twenty-five metres from the float's south wall and ten degrees from the
   nearest place the glass stops. A flat on the roof of a bank of 1911 is common enough; that this bank had one is the
   game's own. The bank's one stack stands at the east end of its ridge (`stackFar`) so that the tower is in plain view
-  from the nest. The squabbling gulls keep the old roof (`M3.squabble`).
+  from the nest. The squabbling gulls keep the old roof (`M3.squabble`). The file's first sight from there:
+  `docs/screenshots/dec12/file3-first-sight.jpg`.
 
 ## 7. Found on the way: every gable and dormer in the town
 
