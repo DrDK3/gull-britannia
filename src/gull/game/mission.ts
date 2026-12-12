@@ -2127,6 +2127,14 @@ export abstract class Mission implements GullHost, GuardHost {
    * handoff: (parade) A line for the HUD's watch plate while it holds, and whether it is the moment itself (shown as
    * such): File 2's column at the stand. None by default.
    */
+  /**
+   * (lastfiles, V-9) The drop's ring and its "A drop lands here" shown whatever the drop marker's setting, and its label
+   * for as long as it is in the picture: File 2's help after four passes without a strike. None by default.
+   */
+  dropHelp(): boolean {
+    return false;
+  }
+
   cue(): { text: string; live: boolean } | undefined {
     return undefined;
   }

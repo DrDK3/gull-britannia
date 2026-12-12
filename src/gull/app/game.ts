@@ -1863,11 +1863,13 @@ export class GullGame {
       if (this.missionView) this.missionView.lampLight = m.darkness() ?? 0;
       v.lampLight = m.darkness() ?? 0; // handoff: (light) lit windows and ships' lights follow the operation's dark too.
       // handoff: (parade) File 2's Wing's box goes with the drop marker.
-      if (this.missionView) this.missionView.showWingBox = playing && this.settings.dropMarker;
+      // handoff: (lastfiles, V-9) File 2's help after four passes without a strike: the ring whatever the setting.
+      const dropHelp = m.dropHelp();
+      if (this.missionView) this.missionView.showWingBox = playing && (this.settings.dropMarker || dropHelp);
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
-      if (playing && this.settings.dropMarker) {
+      if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();
         // The plain ring (where a drop would land) only in flight, with something to drop, from 3 m or more: on a perch or
         // on the water it lay at the gull's feet and said nothing (review 1210, the pale rings). ON TARGET always shows.
@@ -1884,7 +1886,7 @@ export class GullGame {
           // it: a label at the screen's edge, or beside a ring that is under a plate, names nothing.
           if (m.elapsed - this.dropRingSeen > DROP_HINT_AGAIN_S) this.dropHintShown = Math.min(this.dropHintShown, DROP_HINT_S - DROP_HINT_AGAIN);
           this.dropRingSeen = m.elapsed;
-          const s = pred.onTarget || this.dropHintShown >= DROP_HINT_S ? undefined : v.screenOf(pred.point.e, pred.point.n, pred.point.h);
+          const s = pred.onTarget || (this.dropHintShown >= DROP_HINT_S && !dropHelp) ? undefined : v.screenOf(pred.point.e, pred.point.n, pred.point.h);
           if (s && !s.behind && Math.abs(s.x) < 0.9 && s.y < 0.9 && s.y > -0.62) {
             if (this.dropHintLast >= 0) this.dropHintShown += Math.max(0, Math.min(0.25, m.elapsed - this.dropHintLast));
             this.dropHintLast = m.elapsed;
