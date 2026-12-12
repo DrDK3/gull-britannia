@@ -59,6 +59,12 @@ export interface House {
    * the neighbour, whose roof the visible part of the wall rises from.
    */
   next: (number | 'hidden' | undefined)[];
+  /**
+   * Gull Britannia (kingswear4): on a level street (TerraceOptions.level), the level every house counts its storeys
+   * from, the same for all, so that each house's own street fit (which may find a road behind it) does not start its
+   * windows apart from its neighbour's.
+   */
+  datum?: number;
 }
 
 export interface Terrace {
@@ -387,6 +393,8 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   if (opt.given?.(bd)) return 'given';
   if (perched(ring) || perchNear(ring)) return 'perched';
   if (opt.anchors?.some(([e, n]) => distToRing(ring, e, n) < (opt.anchorMargin ?? ANCHOR_MARGIN_M))) return 'anchor';
+  // Gull Britannia (kingswear4): a terrace let in only by the nearer anchor margin is drawn level too (below).
+  const nearAnchor = opt.anchors?.some(([e, n]) => distToRing(ring, e, n) < ANCHOR_MARGIN_M) ?? false;
 
   // The fall: the ground along each long side fitted with a line; the street side (more road along it) leads.
   const sides = spine.chains.map((c) => sideSamples(c, spine, s));
@@ -397,7 +405,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const slope = street >= 0 ? slopes[street]! : (slopes[0]! + slopes[1]!) / 2;
   // Both sides must agree on the direction (a terrace across a hill has one side cut into it, but both fall along it).
   // Gull Britannia (kingswear4): with `level`, a terrace that does not fall is split all the same, at one level.
-  let flat = false;
+  let flat = !!opt.level && nearAnchor;
   if (Math.sign(slopes[0]!) !== Math.sign(slopes[1]!)) {
     if (!opt.level) return 'level';
     flat = true;
@@ -545,7 +553,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const out: House[] = houses.map((h) => {
     const e = h.level + storeys * storeyH - shift;
     const f = Math.max(1, (e - h.b) / storeyH);
-    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined) };
+    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum: Math.max(bd.b, h.level - shift) } : {}) };
   });
   // Party walls and stacks: on a cut, the taller house (the first on a tie) builds the wall above its neighbour's roof
   // and carries the stack; at the terrace's ends a gable on the parent's party wall has a stack, as has one end of a
