@@ -28,7 +28,7 @@ import { Guard, GuardState, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { NOSE } from './m5dog';
-import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, TOWER, T_MID1, ferryLocal, onCarDeck, onFerry } from './m5ferry';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
 import { HALT, HALT_YAW, M5Watch, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Prop } from './mission';
@@ -168,8 +168,18 @@ export class Mission5 extends Mission {
   readonly netMan = { caught: false };
   /** Why it was lost, if it was. */
   lostTo: 'net' | 'exchange' | 'early' | 'train' | 'lockdown' | undefined;
-  /** When mid-river ends (s): the exchange must be made by then. */
-  readonly midEnd = T_MID1;
+  /**
+   * (lastfiles, V-7) Mid-river passed on the way out without the wheel: the exchange is put to the return crossing,
+   * which turns round as soon as Krull is off (SECOND_DWELL). Missing that too loses the file.
+   */
+  second = false;
+  /** When mid-river begins and ends (s) on the crossing that counts: the exchange must be made between them. */
+  get midStart(): number {
+    return midThird(this.second ? this.watch.returnAt : undefined).t0;
+  }
+  get midEnd(): number {
+    return midThird(this.second ? this.watch.returnAt : undefined).t1;
+  }
   /** Seconds ridden on the ferry; seconds the dog has smelt the beak. */
   rode = 0;
   private readonly beatsPlayed = new Set<string>();
@@ -203,7 +213,7 @@ export class Mission5 extends Mission {
       id: 'circle',
       optional: true,
       when: (m) => m.beak === (m as Mission5).wheel && (m as Mission5).nearFerry(25),
-      text: (m) => ((m as Mission5).midRiver() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Wait on her until mid-river; the protocol says so.'),
+      text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : 'Wait on her until mid-river; the protocol says so.'),
       done: (m) => (m as Mission5).exchangeAt >= 0,
     },
     {
@@ -443,11 +453,17 @@ export class Mission5 extends Mission {
     return this.gull.riding === this.ferry;
   }
 
-  /** She is mid-river on her way out: the middle third of the crossing. */
+  /** She is mid-river on the crossing that counts: the middle third of the way out, or of the return (V-7). */
   midRiver(): boolean {
     const t = this.elapsed;
     const s = this.watch.s;
-    return t <= T_MID1 + 0.5 && s >= MID.s0 && s <= MID.s1;
+    if (s < MID.s0 || s > MID.s1) return false;
+    return this.second ? t >= this.watch.returnAt : t <= this.midEnd + 0.5;
+  }
+
+  /** (V-7) The wheel in the beak and the circle in reach to take it now. */
+  atCircle(): boolean {
+    return !!this.beak && this.dropInRange(this.beak) === this.circle;
   }
 
   dogDistance(): number {
@@ -550,12 +566,14 @@ export class Mission5 extends Mission {
   }
 
   /**
-   * (V-1) The landing assist does not bring the gull down in the chalk circle: the exchange is a step into it and
-   * straight out again, in the party's sight, and the file's own prompt says when ("Hold on to the wheel until
-   * mid-river."). The film's pot is a drop like any other.
+   * (V-1) The landing assist does not bring the gull down in the chalk circle before mid-river: the exchange is a step
+   * into it and straight out again, in the party's sight, and the file's own prompt says when ("Hold on to the wheel
+   * until mid-river."). (lastfiles, V-7) Mid-river it does: the literal stranger, aboard with the wheel from the eighth
+   * second, hopped from paddle box to paddle box beside the circle through both crossings and never reached it. The
+   * prompt in the circle names the way out ({flap}). The film's pot is a drop like any other.
    */
   override dropTakesNow(d: DropPoint): boolean {
-    return d !== this.circle;
+    return d !== this.circle || (this.midRiver() && !this.exchanged);
   }
 
   /** The circle takes the wheel only mid-river, by the protocol. */
@@ -628,7 +646,7 @@ export class Mission5 extends Mission {
     // The ferry's picture: her paddles turn while she moves; her ramps down at a berth.
     const moving = Math.hypot(this.ferry.vel.e, this.ferry.vel.n);
     const data = this.ferryProp.data!;
-    data['paddle'] = ((data['paddle'] as number) ?? 0) + dt * moving * 1.4 * Math.sign(t < 420 ? 1 : -1);
+    data['paddle'] = ((data['paddle'] as number) ?? 0) + dt * moving * 1.4 * Math.sign(t < w.returnAt ? 1 : -1);
     data['rampK'] = w.rampDown(1) ? 1 : 0;
     data['rampD'] = w.rampDown(-1) ? 1 : 0;
     this.netProp.pos = w.at(CIRCLE.x, CIRCLE.c);
@@ -651,6 +669,8 @@ export class Mission5 extends Mission {
     }
     if (this.delivered && !this.completed && t - this.deliveredAt > 16) this.completeMission(1);
     if (this.objectiveState('pasty') === 'active' && this.pastyTaken) this.completeObjective('pasty');
+    // (V-7) The wait for the dog, with a choice in it: the gate, or lunch.
+    if (this.leftCircleAt >= 0 && w.krullPhase === 'aboard' && this.film.state === ItemState.Placed && t - this.leftCircleAt > 30 && g.mode === Mode.Ground && this.radioQuiet()) this.beatOnce('m5.wait');
   }
 
   private deliveredAt = -1;
@@ -759,11 +779,18 @@ export class Mission5 extends Mission {
     void dt;
     if (!this.exchanged) {
       const third = MID.s1 - MID.s0;
-      if (!this.warnedMid && w.s > MID.s0 + third * 0.7 && this.elapsed < T_MID1 + 1) {
+      const t = this.elapsed;
+      const nearlyPast = this.second ? t >= w.returnAt && w.s < MID.s1 - third * 0.7 : w.s > MID.s0 + third * 0.7;
+      if (!this.warnedMid && nearlyPast && t < this.midEnd + 1) {
         this.warnedMid = true;
-        this.toast('Mid-river is nearly past. The circle, or the exchange is off.', 'bad');
+        // (V-7) The way out has a second chance; the return has none.
+        if (this.second) this.toast('Mid-river is nearly past. The circle, or the exchange is off.', 'bad');
+        else this.toast('Mid-river is nearly past. Miss it, and it is the return crossing.', 'warn');
       }
-      if (this.elapsed > T_MID1 + 0.5 && !this.lostTo) this.lost('exchange');
+      if (t > this.midEnd + 0.5 && !this.lostTo) {
+        if (this.second) this.lost('exchange');
+        else this.secondChance();
+      }
       return;
     }
     if (this.netFrom >= 0) {
@@ -781,6 +808,15 @@ export class Mission5 extends Mission {
       this.leftCircleAt = this.elapsed;
       this.release();
     } else if (this.elapsed - this.exchangeAt >= CIRCLE_TIME) this.net();
+  }
+
+  /** (V-7) Mid-river is past on the way out: the protocol puts the exchange to the return, and she turns round as soon as Krull is off. */
+  private secondChance(): void {
+    this.second = true;
+    this.warnedMid = false;
+    this.watch.returnAt = Math.min(this.watch.returnAt, T_ARRIVE + SECOND_DWELL);
+    this.toast(M5_STORY.toasts!['second']!, 'warn');
+    this.beatOnce('m5.second');
   }
 
   /** The skipper steps out of the circle: released. Voronova reads the next line, looks at the Marshal's car, and does not say it. */
@@ -832,8 +868,12 @@ export class Mission5 extends Mission {
 
   override prompt(): string {
     if (!this.running) return '';
-    if (this.beak === this.wheel && !this.exchanged && this.nearFerry(25)) return this.midRiver() ? '{interact} Set the wheel in the chalk circle, then out of it' : 'Hold on to the wheel until mid-river.';
-    if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return 'Out of the circle.';
+    if (this.beak === this.wheel && !this.exchanged && this.nearFerry(25)) {
+      if (!this.midRiver()) return 'Hold on to the wheel until mid-river.';
+      // (lastfiles, V-7) Out of reach of it, the way to it: {interact} there set nothing down.
+      return this.atCircle() ? '{interact} Set the wheel in the chalk circle, then out of it' : '{land} in the chalk circle by the port paddle box';
+    }
+    if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return '{flap} Out of the circle, smartly';
     if (!this.beak && this.film.isGrabbable() && dist(this.gull.pos, this.film.pos) < 2.6) return '{interact} Take the film from the collar';
     if (!this.beak && this.nearWimbush()) return '{interact} Take the wheel from Mrs Wimbush';
     if (this.beak === this.film && this.dropInRange(this.film)) return '{interact} Into the pot';

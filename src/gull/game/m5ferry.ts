@@ -43,6 +43,12 @@ export const T_ARRIVE = T_DEPART + T_CROSS;
 export const DWELL = 60;
 export const T_RETURN = T_ARRIVE + DWELL;
 export const T_HOME = T_RETURN + T_CROSS;
+/**
+ * (lastfiles, V-7) The second chance: if mid-river passes on the way out without the wheel, the protocol puts the
+ * exchange mid-river on the return, and she turns round as soon as Krull is off: this long at Kingswear (s). Her
+ * return's middle third then runs from T_ARRIVE + SECOND_DWELL + (T_MID0 − T_DEPART) to … + (T_MID1 − T_DEPART).
+ */
+export const SECOND_DWELL = 30;
 
 /** How far she has gone `tau` seconds into a crossing (m). */
 export function profile(tau: number): number {
@@ -54,12 +60,18 @@ export function profile(tau: number): number {
   return CROSSING - 0.5 * ACCEL * left * left;
 }
 
-/** Where her middle is along the route at mission time `t` (m). */
-export function sAt(t: number): number {
+/** Where her middle is along the route at mission time `t` (m), leaving Kingswear for home at `back`. */
+export function sAt(t: number, back = T_RETURN): number {
   if (t <= T_DEPART) return BERTH_D;
   if (t <= T_ARRIVE) return BERTH_D + profile(t - T_DEPART);
-  if (t <= T_RETURN) return BERTH_K;
-  return BERTH_K - profile(t - T_RETURN);
+  if (t <= back) return BERTH_K;
+  return BERTH_K - profile(t - back);
+}
+
+/** The middle third of a crossing (s): the way out, or the return leaving Kingswear at `back`. */
+export function midThird(back?: number): { t0: number; t1: number } {
+  if (back === undefined) return { t0: T_MID0, t1: T_MID1 };
+  return { t0: back + (T_MID0 - T_DEPART), t1: back + (T_MID1 - T_DEPART) };
 }
 
 /** The middle third of the outbound crossing, where the exchange is made: from and to (m along), and when (s). */

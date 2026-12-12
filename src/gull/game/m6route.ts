@@ -48,12 +48,18 @@ export const M6 = {
   /** The passenger ferry's pontoon at the end of the Town Jetty, its gate, and the queue between. */
   pontoon: { e: -246.5, n: 346.5 },
   gate: { e: -251.5, n: 318 },
-  /** The Harbour Office (the key), Bayard's Cove (Mrs Pascoe), the Dorothy May at her mooring (the pot). */
+  /** The Harbour Office (the key), Bayard's Cove (Mrs Pascoe). */
   office: { e: -302, n: 187 },
   pascoe: { e: -312.2, n: 42.1 },
-  dorothy: { e: -318, n: 392, yaw: 0.05 },
-  /** Mr Widger on the Embankment, with chips and the minute book. */
-  widger: { e: -262, n: 392 },
+  /**
+   * (lastfiles, V-3) The Dorothy May (the pot): not in the Boat Float tonight but on a buoy off the castle steps, under
+   * St Petrox, where the gull already is when the boat meets the chain (Tozer has the last ferry, so she lies there
+   * empty). Clear of S-197's channel by 20 m, in water at the last of the ebb (tested). The ring went 1.4 km home
+   * into the gale after the story had ended (the fifth review, V-3).
+   */
+  dorothy: { e: 485, n: -597, yaw: -0.45 },
+  /** Mr Widger, with chips and the minute book, on the slip below the castle: come to minute the boom. */
+  widger: { e: 497, n: -626.5 },
   /** Dartmouth Castle (the winch), St Petrox's tower, and the Kingswear side. */
   castle: { e: 546.1, n: -691.2 },
   winch: { e: 563.5, n: -694 },

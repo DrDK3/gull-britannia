@@ -14,7 +14,7 @@
  * - The searchlight (m6light.ts), a new perception rule: a beam that finds a gull at any height, unless it is low.
  * - Two moving platforms: S-197 under way down the channel (she turns with the river: World.turnPlatform) and the last
  *   ferry across to Kingswear. Both can be ridden.
- * - The wind rises from 22 knots to a gale of 34 by the time the boat meets the boom, then eases for the flight home.
+ * - The wind rises from 22 knots to a gale of 34 by the time the boat meets the boom, then eases once the chain is across (the ring is left off the castle steps, 100 m away).
  * - It cannot end badly for the story: a Compromised run still sends Borovsky home, Mother away, and the ring to the pot.
  *
  * DOM-free and deterministic.
@@ -103,7 +103,8 @@ export const M6_SUN_RATE = 6.5;
 export const WIND_STEPS = [
   { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
   { at: T_BROADCAST - 30, kn: 34, over: 150, say: 'Gale, thirty-four knots. Downriver is with it. Mind your drops: they carry.' },
-  { at: T_CHAIN + 25, kn: 20, over: 90, say: 'The wind is easing. It usually does, afterwards.' },
+  // (lastfiles, V-3) After the chain it drops quickly: the ring is 100 m up the wind from the castle now, not 1.4 km.
+  { at: T_CHAIN + 2, kn: 14, over: 20, say: 'The wind is easing. It usually does, afterwards.' },
 ] as const;
 /** How long the Wing over the bridge holds the light (s): they mob it, and he cannot take it off them. */
 export const WING_HOLD = 40;
@@ -117,10 +118,24 @@ export const LIGHT_SPELL = 8;
 export const DOZE = { awake: 26, asleep: 15, tell: 2 };
 /** The orderly's round with the tea (s): at the College door, along the terrace, pouring. */
 export const ORDERLY = { wait: 46, pour: 9 };
-/** The queue's round (s): Borovsky looks at the gate, then the river; Dunayev looks along the queue, then reads a ticket. */
-export const QUEUE = { gate: 15, river: 9 };
+/**
+ * The queue's round (s): Borovsky looks at the gate, then the river; Dunayev looks along the queue, then reads a ticket.
+ * (V-11) Borovsky turns to the river `turn` s after the corporal bends to a ticket (tickQueue), so that every round of
+ * the corporal's (24 s) has its moment; `gate` (a second longer than the corporal's round leaves him, so that the
+ * ticket always comes first) is how long he stares at it when the corporal is off his round.
+ * Both rounds were 24 s and ran side by side: a question that held the corporal up for 4 s put Borovsky's turn behind
+ * the ticket for good (the fifth review's seeds 1000 and 32676 never lined up).
+ */
+export const QUEUE = { gate: 16, river: 9, turn: 2 };
 /** Within this of Borovsky (m, in plan), and within this of his facing (rad), the warrant goes into his hand. */
 export const HAND = { reach: 2.2, facing: 0.8 };
+/**
+ * (lastfiles, V-3) After the ring the file ends AFTER_RING s later (Mr Widger's chip comes 9 s after it), or AFTER_TRAIN s
+ * after the last train has gone (the Marshal's line) if that is no more than TRAIN_WAIT s after the ring.
+ */
+export const AFTER_RING = 28;
+export const AFTER_TRAIN = 6;
+export const TRAIN_WAIT = 50;
 /** Near enough to the castle when the boat meets the boom (m). */
 export const AT_CASTLE = 170;
 
@@ -269,6 +284,8 @@ export class Mission6 extends Mission {
   private ferryRiders: Rider[] = [];
   private boatRiders: Rider[] = [];
   private boarded = 0;
+  /** The corporal had his head in a ticket at the last step. */
+  private ticketWas = false;
   private trainD = TRAIN_STOP;
   private voronovaErrand = -1;
   private grushkovGone = false;
@@ -307,7 +324,8 @@ export class Mission6 extends Mission {
       id: 'hand',
       optional: true,
       when: (m) => m.beak === (m as Mission6).warrant && dist2d(m.gull.pos, (m as Mission6).borovsky.pos) < 40,
-      text: 'Into his hand, not onto the boards: on the rail in front of him, while he faces you, {interact}.',
+      // (V-11) The cue the moment waits on: the corporal's head down in a ticket (tickQueue).
+      text: 'When the corporal bends to a ticket, Borovsky turns to the river. Be on the rail in front of him, and {interact}.',
       done: (m) => (m as Mission6).givenAt >= 0,
     },
     {
@@ -669,8 +687,8 @@ export class Mission6 extends Mission {
     this.addPerch('dorothy:wheelhouse', v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9), P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
     this.pot = this.addDrop('dorothy:pot', v3(potAt.e, potAt.n, potAt.h + 0.3), 'the Dorothy May’s pot', [], 'lobster_pot', 2.6);
     // Mr Widger's chip, offered after the ring (it is not there before).
-    const wg = W.groundAt(M6.widger.e, M6.widger.n);
-    this.chip = this.addItem('chip', v3(M6.widger.e + 0.7, M6.widger.n - 0.4, wg + 0.02), 0.3, 'Mr Widger');
+    const cp = this.chipSpot();
+    this.chip = this.addItem('chip', cp, 0.3, 'Mr Widger');
     this.chip.state = ItemState.Taken;
     // Kingswear station: the last train, a two-car diesel unit, at the platform; a lamp.
     const tp = STATION_LINE.at(this.trainD);
@@ -848,7 +866,7 @@ export class Mission6 extends Mission {
     this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(-252.6, 351.4, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     // Mr Widger on the Embankment with his chips and the minute book; Mr Pinhay at the winch; the Marshal on the train.
     const wg = W.groundAt(M6.widger.e, M6.widger.n);
-    this.widger = { id: 'clerk', style: 'civilian', pos: v3(M6.widger.e, M6.widger.n, wg), yaw: towards(M6.widger, M6.pontoon), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    this.widger = { id: 'clerk', style: 'civilian', pos: v3(M6.widger.e, M6.widger.n, wg), yaw: towards(M6.widger, M6.dorothy), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     const ph = W.groundAt(M6.winch.e - 1.2, M6.winch.n + 0.4);
     this.pinhay = { id: 'pinhay', style: 'civilian', pos: v3(M6.winch.e - 1.2, M6.winch.n + 0.4, ph), yaw: 1.9, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     const tp = STATION_LINE.at(this.trainD);
@@ -1027,7 +1045,7 @@ export class Mission6 extends Mission {
   override prompt(): string {
     if (!this.running) return '';
     const g = this.gull;
-    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'On the rail in front of him: wait until he faces you';
+    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'Wait on the rail. When the corporal reads a ticket, Borovsky turns to you';
     if (!this.beak && this.objectiveState('ring') === 'active' && dist2d(g.pos, this.pot.pos) < this.pot.radius && g.pos.h - this.pot.pos.h < 6) return '{interact} Leave the ring in the pot';
     if (this.warrantAt < 0 && this.voronovaErrand < 0 && !this.voronovaGone && dist(g.pos, this.perchOf('voronova').pos) < 3.5) return '{signal} Call at the Adjutant’s window';
     if (!this.moonSide && (this.wimbushState === 'going' || this.wimbushState === 'hiding') && dist(g.pos, this.wimbush.pos) < 30) return '{signal} Mrs Wimbush: take the moon side';
@@ -1164,12 +1182,22 @@ export class Mission6 extends Mission {
     this.after(9, () => {
       const c = this.chip;
       c.state = ItemState.Placed;
-      c.pos = v3(M6.widger.e + 0.7, M6.widger.n - 0.4, this.world.groundAt(M6.widger.e + 0.7, M6.widger.n - 0.4) + 0.02);
+      c.pos = this.chipSpot();
       c.home.pos = { ...c.pos };
       this.setObjective('chip', 'active');
       this.beatOnce('m6.widger');
     });
-    this.finishAt = this.elapsed + 32;
+    // (lastfiles, V-3) The ring is left beside the castle now, at about the chain: the file stays open for the last
+    // train (the Marshal's line) when that is not long to wait, and ends then.
+    const train = T_TRAIN + AFTER_TRAIN;
+    this.finishAt = Math.max(this.elapsed + AFTER_RING, train - this.elapsed <= TRAIN_WAIT ? train : 0);
+  }
+
+  /** Where Mr Widger offers his chip: on the slip at his feet, on the water's side. */
+  private chipSpot(): V3 {
+    const e = M6.widger.e - 0.3;
+    const n = M6.widger.n + 0.7;
+    return v3(e, n, this.world.groundAt(e, n) + 0.02);
   }
 
   protected override onItemGrabbed(it: Item): void {
@@ -1394,6 +1422,9 @@ export class Mission6 extends Mission {
     const t = this.elapsed;
     const d = this.dunayev;
     d.offDuty = d.state === GuardState.Routine && d.routineStep === 1 && d.atStep;
+    // (V-11) His head goes down to a ticket: Borovsky gives up on the gate and turns to the river.
+    if (d.offDuty && !this.ticketWas && this.givenAt < 0 && this.borovsky.routineStep === 0) this.borovsky.cutStep(QUEUE.turn);
+    this.ticketWas = d.offDuty;
     // Boarding: one at a time from BOARDING seconds before she goes; the old lady with the suitcase last.
     if (t >= T_FERRY - BOARDING) {
       const k = Math.floor((t - (T_FERRY - BOARDING)) / 5);
@@ -1662,7 +1693,11 @@ export class Mission6 extends Mission {
 
   private ringOpens(): void {
     if (this.objectiveState('ring') !== 'hidden') return;
-    this.after(this.lostTo ? 0.5 : 6, () => this.setObjective('ring', 'active'));
+    this.after(this.lostTo ? 0.5 : 6, () => {
+      this.setObjective('ring', 'active');
+      // (lastfiles, V-3) Where she is: not in the Boat Float tonight.
+      this.toast(M6_STORY.toasts!['dorothy']!, 'info');
+    });
   }
 
   /** The last ferry: she goes at 22.45 whatever has been done. */
@@ -1715,7 +1750,8 @@ export class Mission6 extends Mission {
     const toGo = Math.max(0, Math.round((S197_STOP_S - this.s) / 10) * 10);
     const boat = { label: (M6_STORY.toasts!['boat'] ?? 'S-197 meets the boom (%n% m to go)').replace('%n%', String(toGo)), clock: clockAt(T_CHAIN), at: T_CHAIN };
     const ferryMatters = this.givenAt < 0 && !this.ferryGone;
-    const boatMatters = t >= T_BROADCAST && this.chainAt < 0 && !this.boomDecided;
+    // (V-3) With the boom up she is still coming in to it while she eases: the plate counts her to the chain.
+    const boatMatters = t >= T_BROADCAST && this.chainAt < 0 && (!this.boomDecided || this.boomUp);
     if (ferryMatters && boatMatters) {
       this.clockFlip = t;
       this.deadline = Math.floor(t / 4) % 2 === 0 ? ferry : boat;

@@ -142,6 +142,10 @@ export class M5Watch implements StealthDirector {
   crustThrown = false;
   /** Lockdown. */
   lockdown = false;
+  /** When she leaves Kingswear for home (s): sooner if the exchange was put to the return crossing (V-7). */
+  returnAt = T_RETURN;
+  /** (V-7) When Krull's papers are done at the gate (s). */
+  papersUntil = -1;
   private papersDone = false;
   private gateUntil = -1;
   private liftUntil = -1;
@@ -288,7 +292,7 @@ export class M5Watch implements StealthDirector {
 
   /** The ferry moves (called by the mission before the gull's step): the party, the skipper, the dog and the Padre go with her. */
   moveFerry(t: number): V3 {
-    const s1 = sAt(t);
+    const s1 = sAt(t, this.returnAt);
     const deck1 = this.m.world.waterLevel + 1.0;
     const a = onFerry(this.s, 0, 0);
     const b = onFerry(s1, 0, 0);
@@ -400,6 +404,7 @@ export class M5Watch implements StealthDirector {
     if (this.krullPhase === 'ashore' && k.routineStep === 2 && k.atStep && !this.papersDone) {
       this.papersDone = true;
       this.krullPhase = 'gate';
+      this.papersUntil = m.elapsed + GATE_TIME;
       k.distractions['papers'] = [{ yaw: ASTERN, anim: 'read', wait: GATE_TIME, busy: true, say: pool('m5', 'krull').calm[2] }];
       k.startDistraction('papers');
       const b = this.borovsky;
@@ -512,11 +517,35 @@ export class M5Watch implements StealthDirector {
       return;
     }
     if (!m.exchanged) {
-      if (t < T_MID0) m.deadline = { label: 'Mid-river', clock: clockAt(T_MID0), at: T_MID0 };
+      const t0 = m.midStart;
+      if (t < t0) m.deadline = { label: m.second ? 'Mid-river, on the return' : 'Mid-river', clock: clockAt(t0), at: t0 };
       else m.deadline = { label: 'Mid-river ends', clock: clockAt(m.midEnd), at: m.midEnd };
       return;
     }
-    m.deadline = { label: M5_STORY.toasts!['clock']!, clock: '07.05', at: T_TRAIN };
+    // (V-7) The film taken, the train no longer matters.
+    if (m.film.state !== ItemState.Placed) {
+      m.deadline = undefined;
+      return;
+    }
+    // (V-7) What the player waits for, counted: Krull ashore, at the gate, through it; then the train.
+    const T = M5_STORY.toasts!;
+    const krullOff = T_ARRIVE + 3;
+    if (this.krullPhase === 'aboard' && t < krullOff) m.deadline = { label: T['ashore']!, clock: clockAt(krullOff), at: krullOff };
+    else if (this.krullPhase === 'ashore') {
+      // His walk to the gate, from where he is now (held up by the dog, it waits with him).
+      const k = this.krull;
+      let walk = 0;
+      let from: { e: number; n: number } = k.pos;
+      for (const st of k.routine.slice(k.routineStep, 3)) {
+        walk += Math.hypot(st.e - from.e, st.n - from.n);
+        from = st;
+      }
+      const eta = t + walk / k.walkSpeed + 0.5;
+      m.deadline = { label: T['gate']!, clock: clockAt(eta), at: eta };
+    }
+    else if (this.krullPhase === 'gate' && this.gateHold && this.gateUntil > t) m.deadline = { label: T['held']!, clock: clockAt(this.gateUntil), at: this.gateUntil };
+    else if (this.krullPhase === 'gate' && this.papersUntil > t) m.deadline = { label: T['papers']!, clock: clockAt(this.papersUntil), at: this.papersUntil };
+    else m.deadline = { label: T['clock']!, clock: '07.05', at: T_TRAIN };
   }
 
   // ------------------------------------------------------------------ the alert ladder
@@ -553,7 +582,7 @@ export class M5Watch implements StealthDirector {
   /** Where the ferry's Kingswear ramp is down (at her Kingswear berth) or her Dartmouth one (at Dartmouth). */
   rampDown(end: 1 | -1): boolean {
     const t = this.m.elapsed;
-    if (end === 1) return t >= T_ARRIVE - 1 && t <= T_RETURN + 1;
+    if (end === 1) return t >= T_ARRIVE - 1 && t <= this.returnAt + 1;
     return t <= T_DEPART + 1 || this.s <= BERTH_D + 0.01;
   }
 

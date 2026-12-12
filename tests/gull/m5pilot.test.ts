@@ -4,7 +4,8 @@
  * dog; and the file lost, by doing nothing and by staying in the circle.
  */
 import { describe, expect, it } from 'vitest';
-import { borovskysGate, fresh, krullsCoat, review, takeTheWheel, boardTheFerry, theExchange, thePadre, thePasty, type Flight } from './m5pilot';
+import { T_TRAIN } from '../../src/gull/game/m5watch';
+import { borovskysGate, fresh, krullsCoat, review, takeTheWheel, boardTheFerry, theExchange, thePadre, thePasty, theReturn, type Flight } from './m5pilot';
 
 function flown(route: (f: Flight) => boolean, seed?: number): Flight {
   const f = fresh(seed);
@@ -23,6 +24,8 @@ describe('File 5, flown', () => {
     expect(f.m.earned()).toContain('m5.good_dog');
     expect(r.approach?.title, f.p.log.join('\n')).toBe('Ghost');
     expect(f.m.hasPlayed('m5.borovsky_hold')).toBe(true);
+    // (V-7) Riding to Kingswear after the exchange, Mother says what there is to do while the dog is aboard.
+    expect(f.m.hasPlayed('m5.wait')).toBe(true);
   });
 
   it('Krull’s coat: a drop, the dog off the lead, a Saboteur', () => {
@@ -55,6 +58,17 @@ describe('File 5, flown', () => {
     expect(['Ghost', 'Shadow']).toContain(r.approach?.title);
   });
 
+  // (lastfiles, V-7) Mid-river let pass on the way out on purpose: the exchange on the return, the film before the 07.05.
+  for (const seed of [1000, 32676]) {
+    it(`a second chance (seed ${seed}): mid-river missed on the way out, the exchange on the return, and the file won`, () => {
+      const f = flown(theReturn, seed);
+      expect(f.p.results!.outcome).toBe('complete');
+      expect(f.m.second).toBe(true);
+      expect(f.m.filmAt).toBeLessThan(T_TRAIN);
+      expect(f.m.filmHow).toBe('coat');
+    });
+  }
+
   it('is lost by staying in the circle: paragraph six', () => {
     const f = fresh();
     expect(takeTheWheel(f) && boardTheFerry(f)).toBe(true);
@@ -70,9 +84,10 @@ describe('File 5, flown', () => {
     void theExchange;
   });
 
-  it('is lost by doing nothing: mid-river passes without the wheel', () => {
+  it('is lost by doing nothing: mid-river passes without the wheel, there and back', () => {
     const f = fresh();
-    expect(review(f, 300)).toBe(true);
+    expect(review(f, 700)).toBe(true);
+    expect(f.m.second).toBe(true);
     expect(f.p.results!.outcome).toBe('compromised');
     expect(f.m.lostTo).toBe('exchange');
   });

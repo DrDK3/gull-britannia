@@ -28,6 +28,7 @@ export const M6_STORY: FileStory = {
       'Private Borovsky’s leave was signed by the Marshal on Sunday. It has been in the Colonel’s in-tray since, under a paperweight. Borovsky has bought a ticket for the last ferry, 22.45 to Kingswear, for the last train. Without the warrant the corporal at the gate will not let him through. Their sergeant-major is back from his course and on the pontoon. He will not stop you. I should not count on more. It wants to be in his hand, not on the pontoon: he will want to have been given it.\n\n' +
       'S-197 slips from Sandquay at half past ten with the Kommandatura’s file on Dartmouth: OTLIV’s returns, Annex A, everything the Adjutant has written about you. Once she is past the castle it goes to people who are not bored and not fond of tea. In 1940 a boom was laid across the harbour mouth from the castle. Mr Pinhay, the custodian, has greased it every Friday since. He has the winch. The key was handed in to the Harbour Office in 1945. Mrs Wimbush has offered to carry it. There is a searchlight on S-197’s bridge, and a sergeant behind it who reads legs.\n\n' +
       'At half past ten I shall send one message. It will tell Mr Pinhay what he has waited twenty-seven years to hear, and it will give Michman Golubev his third bearing. I shan’t be here to mind.\n\n' +
+      'Mr Tozer has the last ferry tonight. He has left the Dorothy May on a buoy off the castle steps, with her pot.\n\n' +
       'Any gull flying after dark is to be regarded. Fly low.',
     signed: 'Dorothy May Yeo',
   },
@@ -54,7 +55,8 @@ export const M6_STORY: FileStory = {
   },
 
   // standing (U-11): why the alert plate reads searching from the first second.
-  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light', standing: 'gulls regarded after dark' },
+  // dorothy (lastfiles, V-3): where the pot is tonight, said as the ring's order opens.
+  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light', standing: 'gulls regarded after dark', dorothy: 'The Dorothy May is on a buoy off the castle steps. The ring goes in her pot.' },
 
   radio: [
     {
