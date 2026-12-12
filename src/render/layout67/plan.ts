@@ -619,6 +619,141 @@ export const KINGSWEAR_ROOFS: readonly { at: Pt; rise: number; what: string }[] 
 ];
 
 /**
+ * Gull Britannia (kingswear5): one range of a house drawn as its parts (KINGSWEAR_HOUSES): a rectangle `w` m wide about
+ * the line from `a` to `b`, its eaves `eaves` m above the building's base, under a hipped (`h`) or a gabled (`g`) slate
+ * roof pitched at `pitch` degrees, the ridge along a→b.
+ */
+export interface HousePart {
+  a: Pt;
+  b: Pt;
+  w: number;
+  eaves: number;
+  roof: 'h' | 'g';
+  pitch: number;
+}
+
+/**
+ * Gull Britannia (kingswear5): Kingswear's flat-topped houses of today's data (D44), each drawn as the ranges a house of
+ * its width had under slate: a hipped roof, a double pile with a valley, a main range with a lower wing. A point
+ * inside each footprint (`at`) and its number (`k`, for the test). Every one stands on both the six-inch sheet of about
+ * 1960 and the 25-inch of about 1904 (NLS, read for positions only: docs/1967/kingswear-fifth.md); the parts follow the
+ * sheets' outlines, so where today's footprint is larger than what the sheet of about 1960 hatches (3738, 3762's gap)
+ * only what it hatches is drawn. Drawing only: the list of buildings is unchanged and no house is renumbered; the
+ * heights change, so the bake follows. Forms and heights are A, but for Kittery Court (V: list entry 1308826, "three
+ * storeys", "gabled and hipped ends", "wing to north ... at right angles to main range, lower").
+ */
+export const KINGSWEAR_HOUSES: readonly { at: Pt; k: number; what: string; parts: readonly HousePart[] }[] = [
+  {
+    at: [33, -45],
+    k: 3510,
+    what: 'Kittery Court: the main range along the river, three storeys, hipped; the older wing to the north, lower and gabled',
+    parts: [
+      { a: [29.5, -36.5], b: [43.1, -61.6], w: 12.5, eaves: 9.0, roof: 'h', pitch: 30 },
+      { a: [31.23, -41.47], b: [41.92, -37.24], w: 9, eaves: 6.2, roof: 'g', pitch: 40 },
+    ],
+  },
+  {
+    at: [0, 25],
+    k: 3531,
+    what: 'the house above the Yacht Club: a hipped main range along the slope and a lower hipped wing to the south',
+    parts: [
+      { a: [-15.5, 25.0], b: [10.9, 25.7], w: 10.6, eaves: 6.2, roof: 'h', pitch: 30 },
+      { a: [-9.5, 9.9], b: [-9.6, 20.5], w: 11, eaves: 5.0, roof: 'h', pitch: 30 },
+    ],
+  },
+  {
+    at: [155, -109],
+    k: 3470,
+    what: 'a pair of villas under one hipped roof on Priory Street (two houses on the sheet of 1904)',
+    parts: [{ a: [145.4, -105.2], b: [165.7, -112.8], w: 14, eaves: 6.6, roof: 'h', pitch: 30 }],
+  },
+  {
+    at: [230, -120],
+    k: 3762,
+    what: 'Riversea and its neighbour: two houses on both sheets, a gap between, the larger with a gabled back wing',
+    parts: [
+      { a: [220.0, -120.45], b: [258, -121.0], w: 8.1, eaves: 9.5, roof: 'h', pitch: 35 },
+      { a: [219.8, -127.7], b: [243.3, -128.0], w: 7, eaves: 8.0, roof: 'g', pitch: 35 },
+      { a: [265, -121.1], b: [286.25, -121.5], w: 7.2, eaves: 9.5, roof: 'h', pitch: 35 },
+    ],
+  },
+  {
+    at: [228, -8],
+    k: 3776,
+    what: 'a house above Beacon Road: a gabled main range and a narrow lower wing behind',
+    parts: [
+      { a: [216.05, -5.9], b: [241.25, -12.8], w: 11, eaves: 5.6, roof: 'g', pitch: 35 },
+      { a: [219.4, -1.8], b: [222.1, 10.4], w: 5.2, eaves: 4.8, roof: 'g', pitch: 40 },
+    ],
+  },
+  {
+    at: [190, 12],
+    k: 3789,
+    what: 'a detached house as a double pile: two gabled ranges side by side with a valley between',
+    parts: [
+      { a: [182.3, 8.79], b: [187.06, 21.73], w: 8.75, eaves: 5.6, roof: 'g', pitch: 35 },
+      { a: [190.58, 5.75], b: [198.07, 26.1], w: 8.95, eaves: 5.6, roof: 'g', pitch: 35 },
+    ],
+  },
+  {
+    at: [342, 58],
+    k: 3738,
+    what: 'the house on Higher Contour Road: its south-east half, which the sheet of about 1960 hatches, hipped',
+    parts: [{ a: [335.16, 64.23], b: [345.59, 53.05], w: 13.5, eaves: 6.2, roof: 'h', pitch: 30 }],
+  },
+];
+
+/**
+ * Gull Britannia (kingswear5): Kingswear's terraced gardens on the slope (review five, K-6): where the 25-inch sheet of
+ * about 1904 letters allotment gardens or draws long garden plots, the photographs of 1928 (EPW024214, EPW024180) show
+ * strips of beds, walls and glasshouses, and the six-inch sheet of about 1960 shows no building (E). By June 1967 fewer
+ * were worked (A). Painted in the ground's shader (src/render/green/ground.ts, the green mask's alpha): drawing only,
+ * nothing stands, no tree moves. Houses and roads inside are left as they are (the mask keeps off them).
+ */
+export const KINGSWEAR_GARDENS: readonly { ring: Ring; what: string }[] = [
+  {
+    what: 'inside the hairpin of Church Hill: open garden on the sheet of about 1960',
+    ring: [[205, 40], [250, 45], [262, 70], [255, 98], [225, 102], [200, 90], [195, 60]],
+  },
+  {
+    what: 'the long plots between Beacon Road and the road above the shore, south of the village',
+    ring: [[205, -45], [330, -40], [332, -95], [260, -100], [205, -90]],
+  },
+];
+
+/** A house part's outline, counter-clockwise (e, n). */
+export function housePartRing(p: HousePart): Pt[] {
+  const de = p.b[0] - p.a[0];
+  const dn = p.b[1] - p.a[1];
+  const L = Math.hypot(de, dn) || 1;
+  // To the left of a→b.
+  const ne = (-dn / L) * (p.w / 2);
+  const nn = (de / L) * (p.w / 2);
+  return [
+    [p.a[0] - ne, p.a[1] - nn],
+    [p.b[0] - ne, p.b[1] - nn],
+    [p.b[0] + ne, p.b[1] + nn],
+    [p.a[0] + ne, p.a[1] + nn],
+  ];
+}
+
+/**
+ * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), each as a building of its own outline,
+ * base, eaves, ridge and roof; undefined for any other building.
+ */
+export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number }[] | undefined {
+  if (b.s !== 'f') return undefined;
+  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1]));
+  if (!fix) return undefined;
+  return fix.parts.map((p) => {
+    const e = b.b + p.eaves;
+    const rise = Math.tan((p.pitch * Math.PI) / 180) * (p.w / 2);
+    const d = ((Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]) * 180) / Math.PI + 360) % 360;
+    return { r: housePartRing(p), b: b.b, s: p.roof, d, e, t: e + rise };
+  });
+}
+
+/**
  * Gull Britannia (kingswear4): Kingswear's ground, from the castle's woods to Waterhead Creek (the river between it and
  * Dartmouth is 200 m and more wide): where a terrace on a level street is split into houses (src/render/fabric/
  * terrace.ts `level`) and where a flat-topped house is given a hipped slate roof (kingswearHip).

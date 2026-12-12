@@ -216,6 +216,84 @@ export function keepBehindQuays(
   return moved;
 }
 
+/**
+ * Gull Britannia (kingswear5): nobody of the crowd stands on Kingswear's track, used or not. Each group with anyone
+ * nearer a road's centre line than `room` (2.6 m, as the platform's own people keep: ./platformFolk.ts) is moved as one,
+ * square to that road and away from it, by as much as its nearest needs: its people, the things they hold and their
+ * bench. The move is kept only if every one of them then stands `room` clear of every road, and where `standAt` allows
+ * (clear of houses, vehicles and things); else the group goes the other way across the track, and failing that stays.
+ * No draw from any stream, so nobody else moves. Returns the groups moved. (A man stood on the release road's stub at
+ * (48.7, 95.5) on both presets: reports/agents/kingswear5.md.)
+ */
+export function keepOffTracks(
+  plan: { people: { e: number; n: number; y?: number; group: number; floating?: boolean }[]; props: { e: number; n: number; group: number }[]; benches: { e: number; n: number; y?: number; group: number }[] },
+  roads: readonly (readonly (readonly [number, number])[])[],
+  standAt: (e: number, n: number, room: number) => number | undefined,
+  room = TRACK_ROOM_M,
+): number {
+  if (!roads.length) return 0;
+  /** The nearest point of any road to (e, n): its distance and the unit vector from it to (e, n). */
+  const nearest = (e: number, n: number): { d: number; ue: number; un: number } => {
+    let best = { d: Infinity, ue: 0, un: 1 };
+    for (const line of roads) {
+      for (let i = 1; i < line.length; i++) {
+        const [ae, an] = line[i - 1]!;
+        const [be, bn] = line[i]!;
+        const de = be - ae;
+        const dn = bn - an;
+        const t = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+        const pe = ae + de * t;
+        const pn = an + dn * t;
+        const d = Math.hypot(e - pe, n - pn);
+        if (d < best.d) {
+          // On the line itself, the way is square to it (to its left).
+          const L = Math.hypot(de, dn) || 1;
+          best = d > 1e-6 ? { d, ue: (e - pe) / d, un: (n - pn) / d } : { d, ue: -dn / L, un: de / L };
+        }
+      }
+    }
+    return best;
+  };
+  const byGroup = new Map<number, { e: number; n: number; floating?: boolean }[]>();
+  for (const x of plan.people) {
+    const list = byGroup.get(x.group) ?? [];
+    list.push(x);
+    byGroup.set(x.group, list);
+  }
+  const moves = new Map<number, [number, number]>();
+  for (const [g, list] of byGroup) {
+    if (list.some((x) => x.floating)) continue;
+    let worst: { d: number; ue: number; un: number } | undefined;
+    for (const x of list) {
+      const q = nearest(x.e, x.n);
+      if (q.d < room && (!worst || q.d < worst.d)) worst = q;
+    }
+    if (!worst) continue;
+    const ok = (de: number, dn: number) => list.every((x) => nearest(x.e + de, x.n + dn).d >= room && standAt(x.e + de, x.n + dn, 0.3) !== undefined);
+    for (const by of [room - worst.d + 0.05, -(room + worst.d + 0.05)]) {
+      if (ok(worst.ue * by, worst.un * by)) {
+        moves.set(g, [worst.ue * by, worst.un * by]);
+        break;
+      }
+    }
+  }
+  if (!moves.size) return 0;
+  for (const list of [plan.people, plan.props, plan.benches] as { e: number; n: number; y?: number; group: number }[][]) {
+    for (const x of list) {
+      const m = moves.get(x.group);
+      if (!m) continue;
+      x.e += m[0];
+      x.n += m[1];
+      // Standing on the ground where they now are (a thing held keeps its holder's height: it has none here).
+      if (x.y !== undefined) x.y = standAt(x.e, x.n, 0.3) ?? x.y;
+    }
+  }
+  return moves.size;
+}
+
+/** How far a person standing about keeps from a railway road's centre line (m), as the platform's people do. */
+export const TRACK_ROOM_M = 2.6;
+
 /** A road's longest named line near a point, as a list of points with cumulative lengths. */
 function lineOf(roads: readonly RoadLine[], name: string, near: { e: number; n: number }): { pts: [number, number][]; cum: number[]; half: number }[] {
   const out: { pts: [number, number][]; cum: number[]; half: number }[] = [];

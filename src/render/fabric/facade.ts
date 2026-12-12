@@ -133,7 +133,11 @@ export function facadeFor(idx: number, o: { storeys: number; shop: boolean; gara
  * tile in it and one front of brick (lead, 4 Dec 2026).
  */
 export function terraceFacadeFor(parent: number, own: number, o: { storeys: number; shop: boolean; garage: boolean }): FacadeChoice {
-  const base = facadeFor(parent, o);
+  const base0 = facadeFor(parent, o);
+  // Gull Britannia (kingswear5): each house its own roof from the slate palette, by its own number: a terrace's houses
+  // were re-slated one by one, and a terrace whose outline drew red tile had it on every house (3646 over Kingswear's
+  // yard). Where the outline's roof is tile, one house in five keeps it.
+  const base = { ...base0, roof: terraceRoof(parent, own) };
   if (own === parent || base.finish === FINISH.rubble || base.finish === FINISH.brick) return base;
   const paints = WALLS.filter((x) => x.finish === base.finish);
   if (paints.length < 2) return base;
@@ -148,6 +152,16 @@ export function terraceFacadeFor(parent: number, own: number, o: { storeys: numb
   }
   const wall = lin(w.hex, ALBEDO);
   return { ...base, wall, side: base.side.wall === base.wall ? { ...base.side, wall } : base.side };
+}
+
+/**
+ * Gull Britannia (kingswear5): the roof of a terrace's house: a slate of the palette by the house's own number; red tile
+ * only where the terrace's outline drew tile, and then on one house in five (by the house's number).
+ */
+export function terraceRoof(parent: number, own: number): [number, number, number] {
+  const tiled = hash01(parent, 2) < 0.025;
+  if (tiled && hash01(own, 12) < 0.2) return lin(TILE);
+  return lin(ROOFS[Math.floor(hash01(own, 3) * ROOFS.length)]!);
 }
 
 /** The fascia lettering: one word per cell, white on transparent, cells of 512 by 64 px in a 1024 px texture. */
@@ -449,8 +463,12 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float innerA = fw > 0.0 ? max(r.y - r.x - 2.0 * fwU, 0.0) * max(r.w - r.z - 2.8 * fw, 0.0) : outerA;
             float outerP = aaBox(fu, r.x, r.y, wu) * aaBox(fv, r.z, r.w, wv);
             float innerP = fw > 0.0 ? aaBox(fu, r.x + fwU, r.y - fwU, wu) * aaBox(fv, r.z + fw * 1.4, r.w - fw * 1.4, wv) : outerP;
-            inWin = mix(outerP, outerA, far) * ok;
-            glass = mix(innerP, innerA, far) * ok;
+            // Gull Britannia (kingswear5): the window itself fades to its share later than its details do, at about two
+            // pixels a bay (from Dartmouth's Embankment, 300 to 500 m, a house still reads as rows of windows, not as a
+            // plain painted wall); the pixel's own footprint smooths its edges (aaBox) until then.
+            float farW = smoothstep(0.3, 0.65, max(wu, wv));
+            inWin = mix(outerP, outerA, farW) * ok;
+            glass = mix(innerP, innerA, farW) * ok;
             if (st < 1.5 && !shopFloor) {
               // Sashes: the meeting rail and a glazing bar up the middle; on older houses six panes to a sash.
               float mu = (r.x + r.y) * 0.5;
