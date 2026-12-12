@@ -101,6 +101,18 @@ the samovar, the tower; keep all three flying on twenty seeds). Two things parti
 - **The inside of S-197 must be shown to be seen.** The review could not photograph it. Whatever your middle is, take
   a picture of it from the chase camera as a player would have it, inside the boat, and put it in your report.
 
+## What agent lastfiles left in File 4 (12 December)
+
+Read its report's section "File 4 stranger". Of twenty literal strangers seven never get the wheel today: five drop
+down the hatch and stop on the crate ramp's perch, 24 m from the wheel (the stranger walks towards a marker only when
+it is within 12 m), and two of those that walk stop at the 0.3 m sill of the door between the torpedo room and the
+crew space, which a person would hop. `strangerFinishes34.test.ts` holds what it can today. While you are in the
+boat, make that route one a literal stranger gets down: you may teach the stranger (`tests/gull/stranger.ts`) to walk
+towards a far marker when the prompt names `{forward}`, and to hop when its walk is stopped and the prompt names
+`{flap}`, because a person does both; or take the sill out of the walk if nothing depends on it. Say which you did,
+and the count of twenty before and after. Agent lastfiles also noted that `Mission.prompt` still writes "[E]" and
+"[F]" in its own text, which the coach rewrites for the screen (`src/gull/game/coach.ts`): leave that as it is.
+
 ## What must not break
 
 - Game logic stays deterministic and DOM-free (rule 4); every objective by keyboard and by trackpad (rule 5).
