@@ -85,6 +85,11 @@ const TILE = 0x8a5040;
 export const STONE = lin(0x847d72, ALBEDO);
 export const SLATE_WALL = lin(0x4b4f55, ALBEDO);
 
+/** Gull Britannia: (the lead) a wall's paint from its sRGB colour, a roof of red tile, and a slate by a building's number (listed.ts). */
+export const paintOf = (hex: number): [number, number, number] => lin(hex, ALBEDO);
+export const TILE_ROOF = lin(TILE);
+export const slateRoof = (num: number): [number, number, number] => lin(ROOFS[Math.floor(hash01(num, 3) * ROOFS.length)]!);
+
 export interface FacadeChoice {
   /** Linear RGB, scaled to a wall's albedo. */
   wall: [number, number, number];

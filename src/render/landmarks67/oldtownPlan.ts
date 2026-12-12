@@ -82,8 +82,10 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     walls: 0xe3dac6,
     roof: SLATE,
     win: W.timberDark,
+    // Gull Britannia: (the lead, O-11) three storeys and attics by its entry; the data's eaves stand 4.9 m over the street.
+    heights: { base: 3.3, eaves: 11.3, top: 14.5 },
     source:
-      "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Drawn as a dark-timbered front over shops (the data names the footprint).",
+      "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Drawn as a dark-timbered front over shops (the data names the footprint). Three storeys and attics by the entry: the heights are estimated from that (E).",
   },
   {
     id: 'mansion-house',

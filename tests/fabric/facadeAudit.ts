@@ -63,6 +63,8 @@ export interface Built {
   rings: { r: [number, number][]; drawn: boolean }[];
   /** The shops as dart.ts built them (src/render/fabric/shops.ts). */
   shops: NonNullable<DartScene['shopsBuilt']>;
+  /** Everything the pass added to the scene (the walls' tiles, `landmark-details`, `landmark-fine`, the roofscape). */
+  fixed: THREE.Group;
 }
 
 const ccw = (r: readonly (readonly [number, number])[]): [number, number][] => {
@@ -176,7 +178,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [] };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], fixed: scene.fixed };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit
