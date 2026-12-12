@@ -373,8 +373,9 @@ describe('File 6: into his hand', () => {
     m.interact();
     expect(m.givenAt).toBe(-1);
     expect(m.beak).toBe(m.warrant);
-    // He turns to the river: given.
-    expect(run(m, 30, {}, () => m.borovskyFacing())).toBe(true);
+    // He turns to the river: given. (The corporal, with a paper in his sight, is off his round and reads no ticket:
+    // Borovsky turns when he has stared at the gate long enough, V-11.)
+    expect(run(m, 40, {}, () => m.borovskyFacing())).toBe(true);
     expect(/hand/.test(m.prompt())).toBe(true);
     m.interact();
     expect(m.givenAt).toBeGreaterThan(0);
@@ -382,6 +383,38 @@ describe('File 6: into his hand', () => {
     expect(m.objectiveState('given')).toBe('done');
     run(m, 15);
     expect(m.onFerryNow).toContain(m.borovsky);
+  });
+
+  it('(V-11) every ticket the corporal reads gives Borovsky’s turn to the river, however the corporal was held up', () => {
+    // Both rounds were 24 s and ran side by side: a question that held the corporal up for 4 s (seeds 1000 and 32676
+    // of the fifth review) put Borovsky's turn outside the ticket for good. Now the ticket starts the turn.
+    for (const late of [0, 2.2, 4.4, 7, 11.5, 17]) {
+      const m = mission(1000);
+      until(m, 60);
+      // Hold the corporal up, as a question does, for `late` seconds.
+      m.dunayev.jumpToStep(0);
+      m.dunayev.setRoutine(m.dunayev.routine);
+      run(m, late);
+      let reading = 0;
+      let both = 0;
+      const windows: number[] = [];
+      for (let i = 0; i < 300 * 60; i++) {
+        run(m, DT);
+        const r = m.dunayev.routineStep === 1 && m.dunayev.atStep;
+        const river = m.borovsky.routineStep === 1 && m.borovsky.atStep && Math.abs(Math.atan2(Math.sin(m.borovsky.facingYaw()), Math.cos(m.borovsky.facingYaw()))) < 0.3;
+        if (r) {
+          reading += DT;
+          if (river) both += DT;
+        } else if (reading > 0) {
+          windows.push(both);
+          reading = 0;
+          both = 0;
+        }
+      }
+      expect(windows.length, `late ${late}`).toBeGreaterThanOrEqual(11);
+      // Every ticket but a first one already under way: he faces the river for at least 7 s of it.
+      for (const w of windows.slice(1)) expect(w, `late ${late}: ${windows.map((x) => x.toFixed(1)).join(', ')}`).toBeGreaterThan(7);
+    }
   });
 });
 

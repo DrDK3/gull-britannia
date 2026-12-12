@@ -384,11 +384,19 @@ export function intoHisHand(f: Flight): boolean {
   if (m.beak !== m.warrant) return fail(p, 'no warrant to give');
   if (!p.landInto(perch(m, 'dorothy:wheelhouse'), 150)) return fail(p, 'not on the Dorothy May');
   p.note('waiting on the Dorothy May');
-  // The corporal starts on a ticket (12 s, head down); Borovsky turns to the river in the middle of it.
-  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9 && m.borovsky.routineStep === 0 && m.borovsky.stepTimeLeft < 4;
-  if (!p.wait(120, ready, () => m.borovsky.pos)) return fail(p, 'the queue never lined up');
+  // (V-11) The cue the lesson names: the corporal's head goes down to a ticket (12 s); Borovsky turns to the river
+  // 2 s into it. (It was Borovsky's own clock as well, which on some seeds never lined up with the corporal's.)
+  const ready = () => m.dunayev.routineStep === 1 && m.dunayev.atStep && m.dunayev.stepTimeLeft > 9;
+  if (!p.wait(60, ready, () => m.borovsky.pos)) return fail(p, 'the queue never lined up');
   if (!p.takeOff()) return fail(p, 'no take-off');
-  if (!p.settleOn(perch(m, 'pontoon'), 20, 2.5)) return fail(p, 'not on the rail');
+  // Up over the Embankment's lamps first, not through them (on seeds 64352, 80190 and 96028 a lamp took the warrant).
+  const rail = perch(m, 'pontoon');
+  for (let i = 0; i < 5 * 60 && p.g.pos.h < 11; i++) {
+    p.look(Math.atan2(rail.pos.e - p.g.pos.e, rail.pos.n - p.g.pos.n), 0.45);
+    p.step({ flap: true });
+  }
+  if (!p.settleOn(rail, 20, 6)) return fail(p, 'not on the rail');
+  if (m.beak !== m.warrant) return fail(p, 'the warrant lost on the way');
   p.note('on the rail in front of him');
   // (As the prompt says when: a quick flight can be on the rail before he has turned from the queue.)
   if (!p.wait(12, () => m.borovskyFacing() && /Into/.test(m.prompt()), () => m.borovsky.pos)) return fail(p, 'he never faced the gull');

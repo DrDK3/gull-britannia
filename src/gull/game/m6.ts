@@ -117,8 +117,15 @@ export const LIGHT_SPELL = 8;
 export const DOZE = { awake: 26, asleep: 15, tell: 2 };
 /** The orderly's round with the tea (s): at the College door, along the terrace, pouring. */
 export const ORDERLY = { wait: 46, pour: 9 };
-/** The queue's round (s): Borovsky looks at the gate, then the river; Dunayev looks along the queue, then reads a ticket. */
-export const QUEUE = { gate: 15, river: 9 };
+/**
+ * The queue's round (s): Borovsky looks at the gate, then the river; Dunayev looks along the queue, then reads a ticket.
+ * (V-11) Borovsky turns to the river `turn` s after the corporal bends to a ticket (tickQueue), so that every round of
+ * the corporal's (24 s) has its moment; `gate` (a second longer than the corporal's round leaves him, so that the
+ * ticket always comes first) is how long he stares at it when the corporal is off his round.
+ * Both rounds were 24 s and ran side by side: a question that held the corporal up for 4 s put Borovsky's turn behind
+ * the ticket for good (the fifth review's seeds 1000 and 32676 never lined up).
+ */
+export const QUEUE = { gate: 16, river: 9, turn: 2 };
 /** Within this of Borovsky (m, in plan), and within this of his facing (rad), the warrant goes into his hand. */
 export const HAND = { reach: 2.2, facing: 0.8 };
 /** Near enough to the castle when the boat meets the boom (m). */
@@ -269,6 +276,8 @@ export class Mission6 extends Mission {
   private ferryRiders: Rider[] = [];
   private boatRiders: Rider[] = [];
   private boarded = 0;
+  /** The corporal had his head in a ticket at the last step. */
+  private ticketWas = false;
   private trainD = TRAIN_STOP;
   private voronovaErrand = -1;
   private grushkovGone = false;
@@ -307,7 +316,8 @@ export class Mission6 extends Mission {
       id: 'hand',
       optional: true,
       when: (m) => m.beak === (m as Mission6).warrant && dist2d(m.gull.pos, (m as Mission6).borovsky.pos) < 40,
-      text: 'Into his hand, not onto the boards: on the rail in front of him, while he faces you, {interact}.',
+      // (V-11) The cue the moment waits on: the corporal's head down in a ticket (tickQueue).
+      text: 'When the corporal bends to a ticket, Borovsky turns to the river. Be on the rail in front of him, and {interact}.',
       done: (m) => (m as Mission6).givenAt >= 0,
     },
     {
@@ -1027,7 +1037,7 @@ export class Mission6 extends Mission {
   override prompt(): string {
     if (!this.running) return '';
     const g = this.gull;
-    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'On the rail in front of him: wait until he faces you';
+    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'Wait on the rail. When the corporal reads a ticket, Borovsky turns to you';
     if (!this.beak && this.objectiveState('ring') === 'active' && dist2d(g.pos, this.pot.pos) < this.pot.radius && g.pos.h - this.pot.pos.h < 6) return '{interact} Leave the ring in the pot';
     if (this.warrantAt < 0 && this.voronovaErrand < 0 && !this.voronovaGone && dist(g.pos, this.perchOf('voronova').pos) < 3.5) return '{signal} Call at the Adjutant’s window';
     if (!this.moonSide && (this.wimbushState === 'going' || this.wimbushState === 'hiding') && dist(g.pos, this.wimbush.pos) < 30) return '{signal} Mrs Wimbush: take the moon side';
@@ -1394,6 +1404,9 @@ export class Mission6 extends Mission {
     const t = this.elapsed;
     const d = this.dunayev;
     d.offDuty = d.state === GuardState.Routine && d.routineStep === 1 && d.atStep;
+    // (V-11) His head goes down to a ticket: Borovsky gives up on the gate and turns to the river.
+    if (d.offDuty && !this.ticketWas && this.givenAt < 0 && this.borovsky.routineStep === 0) this.borovsky.cutStep(QUEUE.turn);
+    this.ticketWas = d.offDuty;
     // Boarding: one at a time from BOARDING seconds before she goes; the old lady with the suitcase last.
     if (t >= T_FERRY - BOARDING) {
       const k = Math.floor((t - (T_FERRY - BOARDING)) / 5);
