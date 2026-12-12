@@ -1,10 +1,13 @@
 /**
  * (U-5, after planprompt.test.ts) Files 3 and 4 have the plan on screen after the tag, as File 1 has: one line while
  * the eye on the thing is on it, one when it is elsewhere. File 3: Sorokin's glass on the Boat Float, and the Dorothy
- * May's wheelhouse. File 4: Golubev at his set, and the wheel on the cipher machine. "Go" must be true: nothing could
- * see the gull at the thing then.
+ * May's wheelhouse. File 4: Golubev at his set (agent middles: all night, until his log takes him aft), and the wheel
+ * on the cipher machine. "Go" must be true: nothing could
+ * see the gull at the thing then. (middles) File 3 has a third line: the glass has moved on but Osipov, standing by
+ * number nine, has his eyes on her pot; "go" comes only while he is counting the gulls.
  */
 import { describe, expect, it } from 'vitest';
+import { Coach } from '../../src/gull/game/coach';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
@@ -18,8 +21,9 @@ const DT = 1 / 60;
 describe('File 3: the plan after Voronova is tagged', () => {
   const WAIT = M3_STORY.toasts!.planWait!;
   const GO = M3_STORY.toasts!.planGo!;
+  const CALL = M3_STORY.toasts!.planCall!;
 
-  it('says wait while the glass is on the Boat Float and go when it has moved on, and go is true', () => {
+  it('says wait while the glass is on the Boat Float, and call when it has moved on but Osipov has the pot', () => {
     const m = new Mission3(realTown(M3_WATER), 7).init();
     m.start();
     m.skipTutorial();
@@ -28,7 +32,7 @@ describe('File 3: the plan after Voronova is tagged', () => {
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
     expect(m.gull.isPerched()).toBe(true);
     // Untagged: the perch's own words.
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect([WAIT, GO, CALL]).not.toContain(m.prompt());
     m.watch.voronova.tagged = true;
     m.completeObjective('scout');
     const top = v3(m.wheelhouseTop.e, m.wheelhouseTop.n, m.wheelhouseTop.h + 0.3);
@@ -40,19 +44,20 @@ describe('File 3: the plan after Voronova is tagged', () => {
       m.takeEvents();
       const p = m.prompt();
       said.add(p);
-      expect(p).toBe(m.glassAway() ? GO : WAIT);
-      if (p === GO) {
+      expect(p).toBe(!m.glassAway() ? WAIT : m.potWatched() ? CALL : GO);
+      if (p !== WAIT) {
         goSteps++;
         expect(m.spotter.sees(top)).toBe(false);
       }
     }
-    expect(said).toEqual(new Set([WAIT, GO]));
+    // Nobody has counted the gulls: Osipov never takes his eyes off the pot.
+    expect(said).toEqual(new Set([WAIT, CALL]));
     // The window is real, and not the whole sweep.
     expect(goSteps / (120 * 60)).toBeGreaterThan(0.15);
     expect(goSteps / (120 * 60)).toBeLessThan(0.85);
   });
 
-  it('a gull that goes on "go" stands on the wheelhouse unread', () => {
+  it('a gull that calls on "call" gets "go", and stands on the wheelhouse unread with the lid up', () => {
     const m = new Mission3(realTown(M3_WATER), 11).init();
     m.start();
     m.skipTutorial();
@@ -65,18 +70,23 @@ describe('File 3: the plan after Voronova is tagged', () => {
     for (let i = 0; i < 120 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
-      const go = m.prompt() === GO;
+      const go = m.prompt() === CALL;
       if (!go) wasWait = true;
       else if (wasWait) break;
     }
-    expect(m.prompt()).toBe(GO);
+    expect(m.prompt()).toBe(CALL);
     m.gull.spawn(m.wheelhousePerch.pos, 0);
     m.gull.perch = m.wheelhousePerch;
     const reads = m.spotter.reads;
+    m.press('call');
     for (let i = 0; i < 4 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
     }
+    // He is counting: the glass is away and so are his eyes, which is the plan's "go".
+    expect(m.watch.counts).toBe(1);
+    expect(m.potClear()).toBe(true);
+    expect(m.lidOpen).toBe(true);
     expect(m.gull.isPerched()).toBe(true);
     expect(m.spotter.reads).toBe(reads);
   });
@@ -90,83 +100,183 @@ describe('File 3: the plan after Voronova is tagged', () => {
     m.watch.voronova.tagged = true;
     m.completeObjective('scout');
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
-    expect([WAIT, GO]).toContain(m.prompt());
+    expect([WAIT, GO, CALL]).toContain(m.prompt());
     m.tin.state = ItemState.Delivered;
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect([WAIT, GO, CALL]).not.toContain(m.prompt());
   });
 });
 
-describe('File 4: the plan after Golubev is tagged', () => {
+describe('File 4: the plan after Golubev is tagged (middles: he does not leave his set; his log takes him aft)', () => {
   const WAIT = M4_STORY.toasts!.planWait!;
   const GO = M4_STORY.toasts!.planGo!;
+  const EYES = M4_STORY.toasts!.planEyes!;
+  const SPOILT = M4_STORY.toasts!.planSpoilt!;
+  const PLAN = [WAIT, GO, EYES, SPOILT];
 
-  it('says wait while Golubev has the office and go when he is aft with his bearing, and go is true', () => {
+  /** On the pipe over his desk, facing `yaw`, on its feet. */
+  function onTheDesk(m: Mission4, yaw = 0): void {
+    const p = m.perches.find((x) => x.id === 'pipes:office')!;
+    m.gull.spawn(p.pos, yaw, 0);
+    m.gull.perch = p;
+  }
+
+  it('says wait all night while he is at his set; after the log, go while he is away, and go is true; then the samovar', () => {
     const m = new Mission4(realTown(M4_WATER), 7).init();
     m.start();
     m.gull.spawn(m.roofPerch.pos, 0);
     m.gull.perch = m.roofPerch;
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
     expect(m.gull.isPerched()).toBe(true);
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect(PLAN).not.toContain(m.prompt());
     const gol = m.watch.golubev;
     gol.tagged = true;
     m.completeObjective('scout');
+    // A hundred seconds on the roof: he never leaves his set, so it is never "go".
+    for (let i = 0; i < 100 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      m.takeEvents();
+      expect(m.prompt()).toBe(WAIT);
+      expect(m.golubevAway()).toBe(false);
+    }
+    // The log, from the pipe over his desk.
+    onTheDesk(m);
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    expect(m.prompt()).toBe(WAIT);
+    m.step(DT, NO_CONTROLS, true);
     const said = new Set<string>();
     let goSteps = 0;
-    let othersOnWheel = 0;
-    for (let i = 0; i < 100 * 60; i++) {
+    for (let i = 0; i < 40 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
       const p = m.prompt();
       said.add(p);
-      expect(p).toBe(m.officeClear() ? GO : WAIT);
-      const below = m.watch.crew.filter((c) => !m.watch.onDeck.has(c) && c !== gol && !(c === m.watch.chaikin && m.watch.atPeriscope()));
-      if (gol.routineStep === 2 && below.some((c) => c.watches(m.wheel.pos))) othersOnWheel++;
+      expect(p).toBe(M4_STORY.toasts![m.planKey()]);
       if (p === GO) {
         goSteps++;
-        expect(gol.routineStep).toBe(2);
-        expect(gol.watches(m.wheel.pos)).toBe(false);
-        for (const c of below) expect(c.watches(m.wheel.pos)).toBe(false);
+        expect(m.golubevAway()).toBe(true);
+        for (const c of m.watch.crew) if (!m.watch.onDeck.has(c) && !(c === m.watch.chaikin && m.watch.atPeriscope())) expect(c.watches(m.wheel.pos)).toBe(false);
       }
     }
-    expect(said).toEqual(new Set([WAIT, GO]));
-    expect(goSteps).toBeGreaterThan(5 * 60);
-    // "Golubev has the office" is the reason while he is aft: nobody else below has the wheel in his eye then, but for
-    // a moment as he goes (measured: 8 steps of 6,000, seed 7).
-    expect(othersOnWheel).toBeLessThan(30);
+    expect(m.logSpoiled).toBe(true);
+    expect(said.has(GO)).toBe(true);
+    // He is away about seventeen seconds; most of it is the gull's.
+    expect(goSteps).toBeGreaterThan(10 * 60);
+    expect(goSteps).toBeLessThan(20 * 60);
+    // Back at his set, the log spoiled: the samovar.
+    expect(m.watch.golubevListening()).toBe(true);
+    expect(m.prompt()).toBe(SPOILT);
   });
 
-  it('(V-12) Golubev’s plate says what the plan says of him: watching until he is aft, and the seconds are true', () => {
+  it('(coordinator, note 3) a drop from the perch on the pipe over his desk lands on the log, whichever way the gull faces', () => {
+    const world = realTown(M4_WATER);
+    for (let k = 0; k < 8; k++) {
+      const m = new Mission4(world, 7).init();
+      m.start();
+      m.skipTutorial();
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      onTheDesk(m, (k * Math.PI) / 4);
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      // {poop}, no steering.
+      m.step(DT, NO_CONTROLS, true);
+      for (let i = 0; i < 60 && !m.logSpoiled; i++) m.step(DT, NO_CONTROLS);
+      expect(m.logSpoiled, `facing ${k * 45}°`).toBe(true);
+      expect(m.stats.guardHits).toBe(0);
+      expect(m.stats.questions).toBe(0);
+      expect(m.watch.golubev.distractionKind()).toBe('log');
+    }
+  });
+
+  it('the wheel comes off its spindle with a click he hears at his set: a question; with him aft, nothing', () => {
+    const lift = (logFirst: boolean) => {
+      const m = new Mission4(realTown(M4_WATER), 7).init();
+      m.start();
+      m.skipTutorial();
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      if (logFirst) {
+        onTheDesk(m);
+        for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+        m.step(DT, NO_CONTROLS, true);
+        for (let i = 0; i < 9 * 60; i++) m.step(DT, NO_CONTROLS);
+        expect(m.golubevAway()).toBe(true);
+      }
+      // Over the machine on the pipe, reaching down for the wheel (as the pilot does).
+      const over = v3(m.wheel.pos.e, m.wheel.pos.n, 0);
+      const pipe = m.perches.find((x) => x.id === 'pipes:office')!;
+      m.gull.spawn(v3(over.e, over.n, pipe.pos.h), 0, 0);
+      m.gull.perch = undefined;
+      for (let i = 0; i < 20; i++) m.step(DT, NO_CONTROLS);
+      const q = m.stats.questions;
+      m.interact();
+      expect(m.beak).toBe(m.wheel);
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      return { m, q: m.stats.questions - q };
+    };
+    const atSet = lift(false);
+    expect(atSet.m.heardByGolubev).toBe(true);
+    expect(atSet.q).toBe(1);
+    const aft = lift(true);
+    expect(aft.m.heardByGolubev).toBe(false);
+    expect(aft.q).toBe(0);
+  });
+
+  it('(after D51) on the pipe over his desk, untagged, no lesson of the file stands over "{poop} on his log"', () => {
+    const m = new Mission4(realTown(M4_WATER), 7).init();
+    const coach = new Coach(m, m.lessons);
+    m.start();
+    m.skipTutorial();
+    for (let i = 0; i < 30; i++) {
+      m.step(DT, NO_CONTROLS);
+      coach.step(DT);
+    }
+    onTheDesk(m);
+    for (let i = 0; i < 20 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      coach.step(DT);
+      m.takeEvents();
+      if (i < 30) continue;
+      const p = coach.prompt();
+      expect(p?.kind).toBe('action');
+      expect(p?.text).toContain('on his log');
+    }
+    expect(m.watch.golubev.tagged).toBe(false);
+  });
+
+  it('(V-12) Golubev’s plate: no window at his set; with his log, "Looking away" and seconds that are true', () => {
     const m = new Mission4(realTown(M4_WATER), 7).init();
     m.start();
-    m.gull.spawn(m.roofPerch.pos, 0);
-    m.gull.perch = m.roofPerch;
+    m.skipTutorial();
     const gol = m.watch.golubev;
     gol.tagged = true;
     m.completeObjective('scout');
+    for (let i = 0; i < 60 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      expect(m.watchWindow(gol)).toBeUndefined();
+    }
+    onTheDesk(m);
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    m.step(DT, NO_CONTROLS, true);
     let shown = 0;
-    let flips = 0;
-    let was: boolean | undefined;
     let promised = Infinity;
-    for (let i = 0; i < 100 * 60; i++) {
+    let ended = false;
+    for (let i = 0; i < 30 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
       const w = m.watchWindow(gol);
-      if (!w) continue;
-      shown++;
-      // The plate's "Watching" is never beside a "go"; its "Looking away" is Golubev's part of the plan's test.
-      if (w.watching) expect(m.prompt()).toBe(WAIT);
-      expect(w.watching).toBe(!m.golubevAway());
-      if (was !== undefined && w.watching !== was) {
-        flips++;
-        // It changed when the plate said it would, to within a step or two.
-        expect(promised).toBeLessThan(0.1);
+      if (!w) {
+        if (shown && !ended) {
+          ended = true;
+          // It ended when the plate said it would, to within a step or two.
+          expect(promised).toBeLessThan(0.1);
+        }
+        continue;
       }
-      was = w.watching;
+      shown++;
+      expect(w.watching).toBe(false);
+      expect(m.golubevAway()).toBe(true);
       promised = w.left - DT;
     }
-    expect(shown).toBeGreaterThan(90 * 60);
-    expect(flips).toBeGreaterThanOrEqual(2);
+    expect(ended).toBe(true);
+    expect(shown).toBeGreaterThan(12 * 60);
   });
 
   it('gives way to the wheel in the beak', () => {
@@ -177,8 +287,8 @@ describe('File 4: the plan after Golubev is tagged', () => {
     m.watch.golubev.tagged = true;
     m.completeObjective('scout');
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
-    expect([WAIT, GO]).toContain(m.prompt());
+    expect(PLAN).toContain(m.prompt());
     m.wheel.state = ItemState.Delivered;
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect(PLAN).not.toContain(m.prompt());
   });
 });

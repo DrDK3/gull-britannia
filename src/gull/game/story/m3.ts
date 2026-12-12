@@ -54,6 +54,9 @@ export const M3_STORY: FileStory = {
   toasts: { list: 'Search: boat %n% of 9', clock: 'Search reaches the Dorothy May (boat %n% of 9)', read: 'READ: the ring has been seen', carbon: 'The list is in the river. They have sent for the carbon',
     planWait: 'The glass is on the Boat Float. Wait for it to move on.',
     planGo: 'The glass has moved on. The Dorothy May is yours: go.',
+    // (middles) Osipov stands by number nine: the one thing to do, and the plan when only he has the pot in his eye.
+    osipovWatch: 'Osipov is watching the pot, so the lid stays down. {call}: he counts the gulls.',
+    planCall: 'The glass has moved on, but Osipov is watching the pot. {call}: he counts the gulls.',
   },
 
   radio: [
@@ -107,6 +110,11 @@ export const M3_STORY: FileStory = {
         aloud('dunayev', 'Boat four. Next.'),
         say('gristle', 'Lovely speech. I’d follow him into the mud. He’s in it.', 'flavour'),
       ],
+    },
+    {
+      id: 'm3.osipov',
+      when: 'First time within 60 m of the Dorothy May while Osipov stands by her (middles).',
+      lines: [say('mother', 'Osipov is standing by the Dorothy May. He has the memorandum on gulls: they’re to be counted. Give him some.')],
     },
     { id: 'm3.in_glass', when: 'The gull is held in Sorokin’s glass for the first time (not yet read).', lines: [say('mother', 'He has you in the glass. Move, or be somebody else’s legs.', 'urgent')] },
     { id: 'm3.read', when: 'The gull is read: the ring is seen.', lines: [say('mother', 'He’s read the ring. They know which gull. Get under the wall.', 'urgent')] },
@@ -173,6 +181,7 @@ export const M3_STORY: FileStory = {
       afterwards: ['Lost him. Under the edge. Clever.', 'I will know him again. I think.', 'A ring. Somebody owns that bird.', 'Back to the roofs. Chimney. Chimney.', 'He is not a gull who loafs. Noted.', 'Patience. They all land in the end.'],
       extra: {
         glint: ['Ooh. What is that. What is that.'],
+        sendOsipov: ['Osipov! Something shining. Go and look at it!'],
         search: ['The roofs. Left to right.', 'Every chimney. Every gutter.'],
         lost: ['Gone under the edge.', 'Lost him.'],
       },
@@ -243,6 +252,13 @@ export const M3_STORY: FileStory = {
       suspicious: ['Gull on the wall. Not my boat.', 'I see it. I have decided it is a crab.', 'It has a plan. The Colonel has a photographer.'],
       alarmed: ['Now it is my boat! Halt!', 'Kulik! Give me your hand! Not that one!', 'After it! At a regulation depth!'],
       afterwards: ['Nothing happened. Agreed? Agreed.', 'Write: mud. Always write mud.', 'I pulled Kulik out. That is my war.'],
+      // (middles) Standing by number nine, with the memorandum on gulls in his pocket.
+      extra: {
+        count: ['Gulls. One. Two. Three. Several.', 'Several is not a number. Again. One…'],
+        counted: ['Counted. Several.'],
+        shiny: ['Something shining. On a roof. Noted.'],
+        carbon: ['The College. A carbon. Thirty-eight days.'],
+      },
     },
     {
       who: 'voronova',
@@ -251,7 +267,7 @@ export const M3_STORY: FileStory = {
       suspicious: ['Sergeant. That gull on the wall.', 'Why is a gull interested in boat nine?', 'It is the same one. I know it is the same one.'],
       alarmed: ['Boat nine! Now! Skip seven and eight!', 'The gull has something! Sergeant!', 'Corporal, the tin! The TIN!'],
       afterwards: ['Note the time. Continue.', 'One elderly fisherman. Detained, voluntarily.', 'There will be a full report. There always is.'],
-      extra: { carbon: ['The carbon, Corporal. From the College. Run.'] },
+      extra: { carbon: ['The carbon, Osipov. From the College. Run.'] },
     },
     {
       who: 'skipper',
@@ -260,6 +276,7 @@ export const M3_STORY: FileStory = {
       suspicious: ['You’ll be the one.', 'Lid’s open. Help yourself.', 'Quick about it.'],
       alarmed: ['Go on. Go on, then.', 'Off with you.', 'Not that way. Under the wall.'],
       afterwards: ['I’ll walk. I know the way.', 'Mind her for me.', 'She’ll float at four.'],
+      extra: { watched: ['Not with him looking, my handsome.'] },
     },
     {
       who: 'grushkov',

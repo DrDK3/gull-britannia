@@ -51,8 +51,11 @@ export const M4_STORY: FileStory = {
   },
 
   toasts: { crates: 'Crates left: %n%', clock: 'Hatch shuts (%n% crates left)', heavy: 'Heavy. Walk it, or hop',
-    planWait: 'Golubev has the office. Wait for him to take a bearing aft.',
-    planGo: 'Golubev is aft with his bearing. The wheel is yours: go.',
+    // (middles) Golubev does not leave his set tonight, and he hears the wheel come off: his log takes him aft.
+    planWait: 'Golubev will hear the wheel come off. From the pipe over his desk, {poop} on his log: he takes it aft.',
+    planGo: 'Golubev is away from his set. The wheel is yours: go.',
+    planEyes: 'Golubev is away, but a man below has the wheel in his eye. Wait for him to look elsewhere.',
+    planSpoilt: 'Golubev is back at his set, and he will hear the wheel come off. Tea would take him aft: the samovar.',
   },
 
   radio: [
@@ -107,6 +110,11 @@ export const M4_STORY: FileStory = {
       when: 'The wheel is in the beak.',
       lines: [say('mother', 'That’s the wheel. Walk it out the way you came. Gently.'), say('wimbush', 'Walk, dear. Don’t flap. Every flap goes round it like a spoon in a bucket.')],
     },
+    {
+      id: 'm4.ears',
+      when: 'Over the wireless office with Golubev at his set, the wheel and his log untouched (middles).',
+      lines: [say('mother', 'Golubev will hear that wheel come off. He won’t leave his set tonight. He keeps a log. I’d hate to see anything happen to it.')],
+    },
     { id: 'm4.log', when: 'The bearing log is spoiled.', lines: [say('mother', 'The bearings are now illegible. I couldn’t have put it better myself. I couldn’t have put it at all.')] },
     { id: 'm4.samovar', when: 'The samovar knocked over.', lines: [say('mother', 'Tea, on the deck plates. Everyone has gone aft to look at it. Tea does that to people.', 'urgent')] },
     { id: 'm4.alarm', when: 'The lever marked ALARM pulled.', lines: [aloud('crew', 'Which lever? Not THAT lever!'), say('mother', 'That was the alarm. They are all going up on deck. In their vests.', 'urgent')] },
@@ -155,7 +163,12 @@ export const M4_STORY: FileStory = {
       suspicious: ['I heard a wing. I know every sound she makes. That is not one.', 'Something on the plates. Small. Two feet.', 'Who is in the passage? Say your name.', 'Feathers. I hear feathers.', 'Do not touch the machine. Whoever you are.', 'A wing, again. Closer.'],
       alarmed: ['Bird! In my office!', 'The machine! Not the machine!', 'Captain! There is a… there is not a bird. There is a bird!', 'My log! Not on my log!', 'The wheel! It has a wheel!', 'Close the hatch! Close everything!'],
       afterwards: ['One wheel short. I heard it go. It walked.', 'Nine wheels. I will count again. Nine.', 'My log is… I will copy it out.', 'We do not log it. The captain says.', 'She will be sending tonight. I will not hear her properly.', 'Quiet, please. I am listening.'],
-      extra: { search: ['Under the table. Behind the set.', 'Listen. Everyone listen.'], lost: ['It has gone forward. I hear it.', 'Gone. Up. Out.'] },
+      extra: {
+        search: ['Under the table. Behind the set.', 'Listen. Everyone listen.'],
+        lost: ['It has gone forward. I hear it.', 'Gone. Up. Out.'],
+        // (middles) His log, spoiled from the pipes: he takes it aft to the captain at arm's length.
+        log: ['Hm? …The pipes. On my log.', 'Captain. The pipes are dripping. On the log.'],
+      },
     },
     {
       who: 'chaikin',

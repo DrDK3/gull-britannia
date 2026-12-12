@@ -9,7 +9,9 @@ import { layFile, Stranger } from './stranger';
 describe('the coach against the jets (V-16)', () => {
   it('free flight in a breeze, a pass forced: no prompt while the warning or the pass is on, prompts before and after', () => {
     const { m, jets } = layFile('free', { weather: 'breeze' });
-    jets.nextAt = 25;
+    // handoff (middles): the stranger now does {call} when a prompt names it, so by 25 s it had done every lesson free
+    // flight has; at 15 s the call and walk lessons are still to come when the pass is over.
+    jets.nextAt = 15;
     const s = new Stranger(m);
     let cueSteps = 0;
     let shownUnderCue: string[] = [];

@@ -110,7 +110,8 @@ export const SPOT = {
   set: { a: -2.95, c: -0.82 },
   officeDoor: { a: -4.1, c: -0.25 },
   wheel: { a: -5.3, c: -1.27, h: FLOOR + 0.97 },
-  log: { a: -2.55, c: -1.3, h: FLOOR + 0.77 },
+  // (middles) At the after end of his desk, 0.7 m from his head: a drop from the pipe over it misses him (was a -2.55).
+  log: { a: -2.38, c: -1.3, h: FLOOR + 0.77 },
   periscope: { a: -8, c: 0.35 },
   captain: { a: -8.7, c: -0.35 },
   chartTable: { a: -12.6, c: -0.55 },

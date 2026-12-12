@@ -15,6 +15,11 @@
  *   the Boat Float goes up at once. If the tin is still in the pot then, it goes up to the College under the
  *   Adjutant's arm: Compromised.
  * - The Wing, once out of their net, mob the search party for twenty seconds: everybody looks up, the tower included.
+ * - (middles) Pte Osipov stands by number nine: Annex A's note puts a man by a vessel with a person aboard until she is
+ *   searched, and only the Dorothy May has one (the skipper). His eyes are on her afterdeck, and the skipper will not
+ *   lift his pot's lid under them. Osipov carries the Adjutant's memorandum on gulls, which are to be counted: a long
+ *   call in his hearing turns him away to count them, aloud, for ten seconds (`heardCall`). The other ways move him too:
+ *   he is the man sent for the carbon, the tower sends him to look at anything shiny, and the Wing make him shoo.
  * - The Boat Float's gulls: knots feeding on the mud (the company the tower reads first), loafers on the Embankment
  *   rail, circlers, a squabble on the nest roof, and two working the wake of a crabber in the channel.
  *
@@ -30,7 +35,7 @@ import type { Mission3 } from './m3';
 import { ANNEX_A, DOROTHY, M3, standOn } from './m3';
 import type { StealthDirector } from './mission';
 import type { Rng } from './rng';
-import { M3_STORY, bark, barks, guardLines, pool, remark } from './story';
+import { M3_STORY, barks, guardLines, pool, remark } from './story';
 import { add, scale, sub, v3, type V3 } from './world';
 
 const PI = Math.PI;
@@ -44,6 +49,18 @@ export const CARBON_TIME = 90;
 export const MOB_TIME = 20;
 /** How long the set piece at boat nine lasts (s). */
 export const PIECE_TIME = 26;
+/** (middles) Osipov counting the gulls after a long call: the count, then the count again (s). */
+export const COUNT_TIME = 8;
+export const RECOUNT_TIME = 6;
+/** He hears a call this near (m; the long call carries 25 m to any soldier), and counts once in this long (s). */
+export const COUNT_HEARS = 25;
+export const COUNT_AGAIN = 25;
+/** Where he stands by the Dorothy May: aft of amidships and out on her port side, on the mud (along, across, m). */
+export const OSIPOV_AT = { along: -3, across: -2.6 };
+/** The places the party's three take at a boat (searchRound): the fourth place, her port side, was Osipov's. */
+const PARTY_ROLES = [0, 1, 3] as const;
+/** The lane of mud between her row and the south row, which a man walks along to get out of the Boat Float. */
+const LANE_N = 386.75;
 /** Her round, step by step: reads, writes, calls, takes up. */
 const READS = 0;
 const WRITES = 1;
@@ -95,6 +112,10 @@ export class M3Watch implements StealthDirector {
   voronova!: Guard;
   corporal!: Guard;
   party: Guard[] = [];
+  /** (middles) Pte Osipov, standing by number nine; when he last counted the gulls, and how often. */
+  osipov!: Guard;
+  countedAt = -100;
+  counts = 0;
   /** Annex A and its carbons: the one in use is `list`. */
   lists: Item[] = [];
   listIndex = 0;
@@ -179,11 +200,10 @@ export class M3Watch implements StealthDirector {
     v.guardedItem = this.list;
     v.postStep = READS;
 
-    // The search party: Dunayev, Kulik and two more, on the mud at boat one.
+    // The search party: Dunayev, Kulik and Lapin, on the mud at boat one. (Osipov stands by number nine: below.)
     const names: [string, string][] = [
       ['corporal', 'Cpl. Dunayev'],
       ['kulik', 'Pte. Kulik'],
-      ['osipov', 'Pte. Osipov'],
       ['lapin', 'Pte. Lapin'],
     ];
     names.forEach(([id, name], role) => {
@@ -195,7 +215,7 @@ export class M3Watch implements StealthDirector {
       s.runSpeed = 2.8;
       s.area = { eMin: -336, eMax: -284, nMin: 360, nMax: 418 };
       s.groundOverride = (e, n) => this.partyGround(s, e, n);
-      s.routine = this.searchRound(this.boat, role);
+      s.routine = this.searchRound(this.boat, PARTY_ROLES[role]!);
       s.routineText = s.routineLabels().join(' · ');
       if (id === 'corporal') s.lines = { ...s.lines, ...guardLines(pool('m3', 'dunayev')) };
       else if (id === 'kulik') s.lines = { ...s.lines, ...guardLines(pool('m3', 'kulik')) };
@@ -203,6 +223,7 @@ export class M3Watch implements StealthDirector {
     });
     this.corporal = this.party[0]!;
     this.nextCall = this.untilCall();
+    this.osipov = m.addGuard(this.sentry());
 
     // The Wing, under the net on the hotel roof.
     const hn = M3.hotelNet;
@@ -258,6 +279,90 @@ export class M3Watch implements StealthDirector {
     this.wake = new WakeTrack(v3(-236, 250, wl), v3(-232, 430, wl), 1.8, 0.45);
     f.addFollower(() => this.wake);
     f.addFollower(() => this.wake);
+  }
+
+  /**
+   * (middles) Pte Osipov, standing by number nine: on the mud off her port quarter, his eyes on her afterdeck (the
+   * skipper, and his pot). He has nothing else to do, which is why he is the man sent for the carbon.
+   */
+  private sentry(): Guard {
+    const m = this.m;
+    const s = new Guard('osipov', 'Pte. Osipov', m, m.rng);
+    s.label = 'standing by number nine';
+    s.viewRange = 14;
+    s.fovDeg = 100;
+    s.walkSpeed = 1.3;
+    s.runSpeed = 2.8;
+    s.area = { eMin: -336, eMax: -284, nMin: 360, nMax: 418 };
+    s.groundOverride = (e, n) => this.partyGround(s, e, n);
+    s.routine = [this.standBy()];
+    s.routineText = s.routineLabels().join(' · ');
+    s.lines = { ...s.lines, ...guardLines(pool('m3', 'osipov')) };
+    return s;
+  }
+
+  /** Where Osipov stands by the Dorothy May, facing her pot. */
+  standBy(): RoutineStep {
+    const at = this.osipovSpot();
+    const pot = this.m.potAt;
+    return { ...at, yaw: Math.atan2(pot.e - at.e, pot.n - at.n), wait: 600, anim: 'idle', label: 'stands by number nine, his eyes on her pot', watch: true };
+  }
+
+  osipovSpot(): { e: number; n: number } {
+    const b = ANNEX_A[DOROTHY - 1]!;
+    const fe = Math.sin(b.yaw);
+    const fn = Math.cos(b.yaw);
+    const { along, across } = OSIPOV_AT;
+    return { e: b.e + fe * along + fn * across, n: b.n + fn * along - fe * across };
+  }
+
+  /** Osipov is at his post by number nine (not sent off, not counting, not shooing). */
+  osipovStandsBy(): boolean {
+    const o = this.osipov;
+    return !this.pieceArmed && (o.state === GuardState.Routine || o.state === GuardState.Return || o.state === GuardState.Suspicious || o.state === GuardState.Investigate);
+  }
+
+  /**
+   * (middles) A long call was given at `at`. If Osipov heard it, and is standing by, and has not counted lately, he
+   * turns his back on the boat and counts the gulls in the air, for the memorandum: twice, since "several" is not a
+   * number. Returns whether he is counting.
+   */
+  heardCall(at: V3): boolean {
+    const o = this.osipov;
+    const m = this.m;
+    if (this.pieceArmed || o.offDuty) return false;
+    if (Math.hypot(o.pos.e - at.e, o.pos.n - at.n, o.pos.h - at.h) > COUNT_HEARS) return false;
+    if (o.state !== GuardState.Routine && o.state !== GuardState.Return) return false;
+    const lines = pool('m3', 'osipov').extra!;
+    if (m.elapsed - this.countedAt < COUNT_AGAIN) {
+      o.say(lines['counted']![0]!, 2.4);
+      return false;
+    }
+    this.countedAt = m.elapsed;
+    this.counts++;
+    // His back to the boat, his eyes on the sky over the Boat Float.
+    const pot = m.potAt;
+    const away = Math.atan2(o.pos.e - pot.e, o.pos.n - pot.n);
+    o.distractions['count'] = [
+      { yaw: away, anim: 'look_up', wait: COUNT_TIME, busy: true, say: lines['count']![0] },
+      { yaw: away, anim: 'look_up', wait: RECOUNT_TIME, busy: true, say: lines['count']![1] },
+    ];
+    o.startDistraction('count');
+    return true;
+  }
+
+  /** (middles) The tower has seen something shiny: Sorokin sends the man standing by number nine to look at it. */
+  sendToShiny(at: V3): void {
+    const o = this.osipov;
+    if (!this.osipovStandsBy() || o.state !== GuardState.Routine) return;
+    const look = Math.atan2(at.e - -306, at.n - LANE_N);
+    o.distractions['shiny'] = [
+      { e: o.pos.e, n: LANE_N, speed: 1.2 },
+      { e: -306, n: LANE_N, speed: 1.2 },
+      { yaw: look, anim: 'look_up', wait: 7, busy: true, say: pool('m3', 'osipov').extra!['shiny']![0] },
+      { e: o.pos.e, n: LANE_N, speed: 1 },
+    ];
+    o.startDistraction('shiny');
   }
 
   /** Where a member of the party stands: the deck of a boat he is aboard, else the mud (or the quay). */
@@ -473,14 +578,15 @@ export class M3Watch implements StealthDirector {
       this.armPiece();
       return;
     }
-    this.party.forEach((s, role) => s.setRoutine(this.searchRound(this.boat, role)));
+    this.party.forEach((s, i) => s.setRoutine(this.searchRound(this.boat, PARTY_ROLES[i]!)));
     if (this.clockShown) m.toast(m.listToast(this.boat), 'info');
   }
 
   /** The list is gone: Dunayev goes to the College for the carbon, and the list waits for him. */
   private sendForCarbon(): void {
     const m = this.m;
-    const c = this.corporal;
+    // (middles) The man with nothing to do goes: Osipov, standing by number nine.
+    const c = this.osipov;
     this.voronova.say(barks('m3', 'voronova', 'carbon')[0]!, 3.4);
     if (this.listIndex >= this.lists.length - 1) return;
     this.carbonOut = true;
@@ -490,6 +596,8 @@ export class M3Watch implements StealthDirector {
     this.voronova.setRoutine([{ ...M3.post, yaw: WEST, wait: 600, anim: 'idle', label: 'waits for the carbon' }]);
     const C = M3.college;
     const out: DistractionStep[] = [
+      { e: c.pos.e, n: LANE_N, speed: 2 },
+      { e: -300, n: LANE_N, speed: 2 },
       { e: -293.6, n: 381, speed: 2 },
       { e: -289.6, n: 379.4, speed: 2 },
       { e: -289, n: 366, speed: 2 },
@@ -505,10 +613,14 @@ export class M3Watch implements StealthDirector {
         anim: 'idle',
         then: () => this.carbonArrives(),
       },
+      // And back down to number nine (his routine takes him the last of the way).
+      { e: -293.6, n: 381, speed: 1.4 },
+      { e: -300, n: LANE_N, speed: 1.4 },
+      { e: this.osipovSpot().e, n: LANE_N, speed: 1.4 },
     ];
     c.distractions['carbon'] = out;
     c.startDistraction('carbon');
-    c.say(bark('m3', 'dunayev', 'search'), 2.5);
+    c.say(pool('m3', 'osipov').extra!['carbon']![0]!, 2.5);
   }
 
   private carbonArrives(): void {
@@ -561,7 +673,7 @@ export class M3Watch implements StealthDirector {
     m.after(5, () => m.beatOnce('m3.nelson'));
     // Everybody looks up: the party and the Adjutant stop to shoo, the Colonel shouts, and the tower watches.
     const at = this.mobCentre();
-    for (const s of [...this.party, this.voronova]) {
+    for (const s of [...this.party, this.osipov, this.voronova]) {
       if (s.state === GuardState.Distracted) continue;
       s.distractions['mob'] = [{ anim: s === this.voronova ? 'point' : 'shoo', wait: MOB_TIME, busy: true, say: s === this.voronova ? pool('m3', 'voronova').alarmed[1] : undefined }];
       s.startDistraction('mob');
@@ -590,7 +702,7 @@ export class M3Watch implements StealthDirector {
     m.deadline = undefined;
     this.party.forEach((s, role) => {
       if (s.state === GuardState.Distracted && s.distractionKind() === 'carbon') return;
-      s.setRoutine(this.searchRound(DOROTHY, role));
+      s.setRoutine(this.searchRound(DOROTHY, PARTY_ROLES[role]!));
       if (this.hurry) s.walkSpeed = 2.4;
     });
     if (m.tin.state === ItemState.Placed) this.voronova.say(pool('m3', 'voronova').suspicious[1]!, 3);
@@ -673,7 +785,8 @@ export class M3Watch implements StealthDirector {
         { e: M3.college.e, n: M3.college.n },
       ];
       sk.speech = { text: pool('m3', 'skipper').afterwards[1]!, t: 3 };
-      this.party.forEach((s, i) => {
+      [...this.party, this.osipov].forEach((s, i) => {
+        if (s === this.osipov && s.state === GuardState.Distracted && s.distractionKind() === 'carbon') return;
         const steps: DistractionStep[] = this.walkPath.map((p) => ({ e: p.e + (i % 2 ? 0.8 : -0.6), n: p.n + 1.2 + i * 0.9, speed: 0.9 }));
         steps.push({ anim: 'idle', wait: 600, busy: true });
         s.distractions['escort'] = steps;
