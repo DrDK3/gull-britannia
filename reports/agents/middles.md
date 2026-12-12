@@ -191,3 +191,36 @@ Each picture is taken from the chase camera.
   pilots and by the unit tests, but no stranger has ever spoilt the log in play.
 - Neither file reaches the brief's target length.
 - The balanced preset's frame cost of Osipov, the extra figure, was not measured with `tools/budget.cjs`.
+
+## The lead's notes on merging (12 December)
+
+- Merged on `lead/middles` over `main` 79d05c8. Nothing under `public/geo/` changed, so no bake.
+- **What I ran.** Type check 0, lint 0. `npm test` whole, with the review agent's browser and a long probe sharing the
+  machine: 1,304 of 1,310 in 2,092 s, the six failures all time-outs in the three long tests that time out under load
+  (`tankPatrol` four, `firststarts1` and `firststarts2` one each). Each alone, with
+  the machine quieter: `tankPatrol` 10 of 10 (439 s), `firststarts1` 1 of 1 (241 s), `firststarts2` 2 of 2 (265 s).
+- **What I read.** Every new and changed line in `story/m3.ts` and `story/m4.ts`, and the code that says them. The
+  voice holds; every line is under 140 characters and names actions by token. One doc comment in `m3.ts` sat over the
+  wrong method and is moved (no code changed).
+- **What I saw.** The agent's eight pictures, and my own on both presets. In a browser, with the
+  keys a player has, on the balanced and the performance preset at 960 by 540 (`docs/screenshots/middles/lead_*.jpg`; no
+  shader warning in either run): on the pipe over the desk the plan is on the screen; `{poop}` lands on the log
+  and the screen says "go" within two seconds; Golubev walks aft with it and is back at about 31 s, when the screen
+  names the samovar; in File 3 the prompt is the call, the call is heard, and the lid is up with "get beak-close to
+  the pot" on the screen three seconds later.
+- **A fault I found in the view, not of this agent's making.** On the pipe run the gull is 0.3 m under the deckhead,
+  the chase camera is held inside the room right behind its head, and looking down at the desk the gull is a black
+  shape across the middle of the screen on both presets (`lead_balanced_m4_pipe_plan.jpg`,
+  `lead_perf_m4_pipe_plan.jpg`): the lens is inside the hero's outline shell. The player cannot see the log they are
+  asked to hit. It was so before (the old route sat on this pipe for 55 s), and it matters more now that the pipe is
+  where the file's middle is played. It goes to agent wayin with the way in (`reports/agents/briefs/wayin.md`).
+  From a free camera the floor inside is drawn as water: that is the free camera only (`GullScene.render` hides the
+  river indoors for every camera a player has), so one of my pictures says so in its name.
+- **The grab through the casing** was the larger fault, and it was a player's fault too, not only the stranger's:
+  once in the hatchway and out again, the marker led along the casing to stand over the wheel, and the prompt offered
+  it through 2.2 m of steel. Closing it is right, and it is why the stranger's File 4 figure fell from 13 of 20 to 0.
+  The door is the next job: brief `reports/agents/briefs/wayin.md`, decision D56.
+- **Lengths.** Recorded as D55. I have not asked for the two second things yet: the sixth review will time a
+  first-time player through both files, and a pilot that knows the beat is not a stranger.
+- **Tests outside the brief** (`coachJets`, `narrator`, the `missions` browser suite): read, and each change follows
+  from the stranger now doing `{call}` or from Mother's new line; none loosens what the test holds.

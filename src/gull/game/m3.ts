@@ -754,12 +754,12 @@ export class Mission3 extends Mission {
     if (this.tin.state === ItemState.Placed) this.tin.locked = !this.lidOpen;
   }
 
-  /** (middles) Osipov, standing by number nine, has the Dorothy May's pot in his eye now. */
   /** (middles) Beside her, beak empty, with Osipov's eyes on the pot: the prompt is the call, and the lessons give way. */
   osipovPrompt(): boolean {
     return this.running && !this.beak && this.tin.state === ItemState.Placed && this.nearDorothy(8) && !this.watch.pieceArmed && this.potWatched();
   }
 
+  /** (middles) Osipov, standing by number nine, has the Dorothy May's pot in his eye now. */
   potWatched(): boolean {
     return this.watch.osipov.watches(v3(this.potAt.e, this.potAt.n, this.potAt.h + 0.3));
   }
