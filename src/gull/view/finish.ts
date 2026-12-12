@@ -136,6 +136,31 @@ export const MATT_GLSL = /* glsl */ `
 	reflectedLight.indirectSpecular *= 1.0 - smoothstep( ${f(MATT.gloss)}, ${f(MATT.matt)}, material.roughness );
 #endif`;
 
+/**
+ * Shade is lit twice by the sky (agent look4, after the fifth review: "a pavement in shade is sky blue"). The
+ * hemisphere light (gullScene.ts) is the sky's light and the ground's bounce, a pale blue above and a warm grey below;
+ * the environment's diffuse light (three.js's irradiance from `scene.environment`, the PMREM of the sky) is the sky's
+ * light again, the whole sphere of it, as saturated as the sky is drawn. Together the shaded side of a street came out
+ * the blue of the sky. The environment keeps its brightness on a surface but only SHADE.skyTint of its colour, so shade
+ * takes its tint from the hemisphere light alone: a cool grey under a blue sky, warmer where the sunlit ground bounces.
+ * Its mirror (the specular part) keeps the sky's own colour: glass and water still show a blue sky.
+ */
+export const SHADE = { skyTint: 0.3 } as const;
+
+/** What the environment's diffuse light becomes for a sky colour (linear RGB): the shader's rule, for tests. */
+export function shadeIrradiance(rgb: readonly [number, number, number]): [number, number, number] {
+  const y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  return rgb.map((c) => y + (c - y) * SHADE.skyTint) as [number, number, number];
+}
+
+/** GLSL: put before three.js's indirect specular in `lights_fragment_end` (standard materials only). */
+export const SHADE_GLSL = /* glsl */ `
+#ifdef STANDARD
+	// Gull Britannia (finish.ts): the sky lights shade once in colour (the hemisphere light), here only in brightness.
+	iblIrradiance = mix( vec3( dot( iblIrradiance, vec3( 0.2126, 0.7152, 0.0722 ) ) ), iblIrradiance, ${f(SHADE.skyTint)} );
+#endif
+`;
+
 let installed = false;
 
 /** Patch three.js's shader chunks (once, before anything is compiled). */
@@ -152,7 +177,9 @@ export function installFinish(): void {
   C.roughnessmap_fragment = `${C.roughnessmap_fragment}\n${WETLINE_GLSL}`;
   const end = C.lights_fragment_end!;
   if (!end.includes('RE_IndirectSpecular(')) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
-  C.lights_fragment_end = `${end}\n${MATT_GLSL}`;
+  const spec = '#if defined( RE_IndirectSpecular )';
+  if (!end.includes(spec)) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
+  C.lights_fragment_end = `${end.replace(spec, `${SHADE_GLSL}\n${spec}`)}\n${MATT_GLSL}`;
 }
 
 /** The renderer's tone mapping for the period-colour setting: the graded curve, or the curve alone. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { MATT, acesFit, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
+import { MATT, SHADE, acesFit, shadeIrradiance, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
@@ -52,6 +52,23 @@ describe('the finish (light)', () => {
     for (const r of [0, 0.22, 0.35, 0.55]) expect(skyMirror(r)).toBe(1);
     expect(skyMirror(0.7)).toBeCloseTo(0.5, 5);
     expect(MATT.gloss).toBeLessThan(MATT.matt);
+  });
+
+  it('lets the sky tint shade once: the environment’s diffuse light keeps its brightness and loses most of its blue', () => {
+    installFinish();
+    const end = (THREE.ShaderChunk as unknown as Record<string, string>).lights_fragment_end!;
+    // Once, before three.js hands the environment's irradiance to the indirect light, for standard materials alone.
+    expect(end.split('lights shade once').length - 1).toBe(1);
+    expect(end.indexOf('lights shade once')).toBeLessThan(end.indexOf('RE_IndirectSpecular('));
+    expect(SHADE.skyTint).toBeGreaterThan(0);
+    expect(SHADE.skyTint).toBeLessThan(0.5);
+    // A clear sky's light (linear): the same brightness, a grey with a little of its blue.
+    const sky: [number, number, number] = [0.32, 0.5, 0.95];
+    const lum = (c: readonly number[]) => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+    const out = shadeIrradiance(sky);
+    expect(lum(out)).toBeCloseTo(lum(sky), 6);
+    expect(out[2] - out[0]).toBeCloseTo((sky[2] - sky[0]) * SHADE.skyTint, 6);
+    expect(out[2]).toBeGreaterThan(out[0]);
   });
 
   it('the period colour is a setting, on unless turned off', () => {
