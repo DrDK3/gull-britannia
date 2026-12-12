@@ -421,7 +421,10 @@ void main() {
     vec2 d = vPlanar - tm.xy;
     float al = dot(d, sdir);
     float ac = abs(dot(d, sperp));
-    float tl = tm.z * (3.0 + 5.0 * tm.w);
+    // Gull Britannia (the lead, review 5's V-14): the mark is under a boat's length (it was up to eight times its
+    // size, 25 m behind a 9 m yacht at mid-tide), because from the air a long white V astern of every boat on the trots
+    // read as a fleet making way. A boat lying to her buoy leaves a patch of broken water under her stern, no more.
+    float tl = tm.z * (1.0 + 1.5 * tm.w);
     if (al < -tm.z || al > tl || ac > tm.z + 0.3 * max(al, 0.0)) continue;
     float v = exp(-pow((ac - 0.2 * max(al, 0.0) - 0.3 * tm.z) / (0.2 * tm.z + 0.05 * max(al, 0.0)), 2.0));
     float c = exp(-pow(ac / (0.35 * tm.z + 0.06 * max(al, 0.0)), 2.0)) * smoothstep(-0.6 * tm.z, 0.0, al);
@@ -761,7 +764,7 @@ void main() {
   // Wakes and the stream's marks: white broken by the same noise as the whitecaps.
   float churn = smoothstep(0.15, 0.65, breakup * 0.7 + lapN * 0.3);
   foam = max(foam, clamp(wakeFoam, 0.0, 1.0) * mix(0.4, 1.0, churn) * (1.0 - 0.45 * uNight));
-  foam = max(foam, tideMark * 0.3 * churn);
+  foam = max(foam, tideMark * 0.2 * churn); // Gull Britannia (the lead): fainter (was 0.3), with the shorter mark above
   // The calm lane a wake leaves mirrors the sky a little more.
   col = mix(col, skyCol, 0.1 * min(wakeCalm, 1.0) * fres);
   col = mix(col, vec3(0.92, 0.95, 0.96) * (0.06 + 0.94 * uLight) * (1.0 - 0.6 * uNight), foam * (0.3 + 0.7 * near));
