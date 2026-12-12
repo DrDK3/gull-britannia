@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, OPERATIONS } from '../../src/gull/app/briefings';
 import { RULES, fileRecord } from '../../src/gull/game/awards';
 import { Chronicle } from '../../src/gull/game/chronicle';
+import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
@@ -438,6 +439,36 @@ describe('File 5: the dog', () => {
     expect(m.film.locked).toBe(false);
     expect(w.krull.isBusy()).toBe(true);
     expect(m.noteworthiness(w.borovsky, 1)).toBe(0);
+  });
+
+  it('(D51) at the gate the lesson names the moment, and with the collar in reach the snatch is the prompt', () => {
+    // (the lead) The literal stranger stood beside the held dog at the gate, on every start, with the collar's lesson on
+    // the screen over the action, and was lost to the train.
+    const m = mission();
+    const coach = new Coach(m);
+    exchange(m);
+    // The lesson before it (the dog's nose) has had its ten seconds, as in play: the gull is beside him on the deck.
+    for (let i = 0; i < 12 * 60; i++) {
+      run(m, DT);
+      coach.step(DT);
+    }
+    const w = m.watch;
+    run(m, 400, {}, () => w.gateHold);
+    run(m, 1);
+    expect(m.heldAtGate()).toBe(true);
+    const d = w.dog.pos;
+    // Eight metres off, on its feet: the lesson, as the moment.
+    standAt(m, v3(d.e + 8, d.n, m.world.groundAt(d.e + 8, d.n)));
+    run(m, 0.3);
+    coach.step(0);
+    expect(m.collarInReach()).toBe(false);
+    expect(coach.prompt()?.text).toBe('Borovsky has the dog by the collar. {land} beside the dog, then {interact}.');
+    // Beside him: the action, not the lesson.
+    standAt(m, v3(d.e + 0.9, d.n, m.world.groundAt(d.e + 0.9, d.n)));
+    run(m, 0.2);
+    coach.step(0);
+    expect(m.collarInReach()).toBe(true);
+    expect(coach.prompt()?.text).toBe('{interact} Take the film from the collar');
   });
 
   it('takes the post to Rostock on the 07.05 if it is still on the collar', () => {

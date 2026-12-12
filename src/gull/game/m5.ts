@@ -129,6 +129,10 @@ const O = (id: string) => objectiveText('m5', id);
 /** Who says a beat's lines aloud in the scene: the cast's id to the game's. */
 const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', skipper: 'skipper', krull: 'krull', borovsky: 'borovsky', kulik: 'kulik', pascoe: 'baker', marshal: 'general', dunayev: 'corporal', osipov: 'osipov', grushkov: 'grushkov' };
 
+/** File 5's lesson at the dog, and the same lesson while Borovsky has him at the gate (D51). */
+const COLLAR_TEXT = 'The collar is in reach only while the dog stands still: eating, held, or off the lead.';
+const COLLAR_GO = 'Borovsky has the dog by the collar. {land} beside the dog, then {interact}.';
+
 /** How the film was taken: what the dog was doing. */
 export type FilmHow = 'pasty' | 'food' | 'borovsky' | 'coat' | 'padre' | 'other';
 
@@ -226,8 +230,11 @@ export class Mission5 extends Mission {
     {
       id: 'collar',
       optional: true,
-      when: (m) => (m as Mission5).exchangeAt >= 0 && (m as Mission5).dogDistance() < 12 && (m as Mission5).filmAt < 0,
-      text: 'The collar is in reach only while the dog stands still: eating, held, or off the lead.',
+      // (the lead, D51) With the collar in reach the snatch is the prompt, not the lesson: the literal stranger stood
+      // beside the held dog at the gate, on every start, with this lesson on the screen over the action.
+      when: (m) => (m as Mission5).exchangeAt >= 0 && (m as Mission5).dogDistance() < 12 && (m as Mission5).filmAt < 0 && !(m as Mission5).collarInReach(),
+      // While Borovsky has him at the gate (Krull head down in his papers), the lesson is the moment itself.
+      text: (m) => ((m as Mission5).heldAtGate() ? COLLAR_GO : COLLAR_TEXT),
       done: (m) => (m as Mission5).filmAt >= 0,
     },
   ];
@@ -459,6 +466,16 @@ export class Mission5 extends Mission {
     const s = this.watch.s;
     if (s < MID.s0 || s > MID.s1) return false;
     return this.second ? t >= this.watch.returnAt : t <= this.midEnd + 0.5;
+  }
+
+  /** (D51) The film on the collar, the dog standing still for it, and the gull near enough with an empty beak. */
+  collarInReach(): boolean {
+    return !this.beak && this.film.isGrabbable() && dist(this.gull.pos, this.film.pos) < 2.6;
+  }
+
+  /** (D51) Borovsky has the dog by the collar at his gate while Krull finds his papers: the quiet way's moment. */
+  heldAtGate(): boolean {
+    return this.watch.gateHold && this.watch.dog.doing === 'held' && this.film.state === ItemState.Placed;
   }
 
   /** (V-7) The wheel in the beak and the circle in reach to take it now. */
@@ -874,7 +891,7 @@ export class Mission5 extends Mission {
       return this.atCircle() ? '{interact} Set the wheel in the chalk circle, then out of it' : '{land} in the chalk circle by the port paddle box';
     }
     if (this.exchanged && this.leftCircleAt < 0 && this.netFrom < 0) return '{flap} Out of the circle, smartly';
-    if (!this.beak && this.film.isGrabbable() && dist(this.gull.pos, this.film.pos) < 2.6) return '{interact} Take the film from the collar';
+    if (this.collarInReach()) return '{interact} Take the film from the collar';
     if (!this.beak && this.nearWimbush()) return '{interact} Take the wheel from Mrs Wimbush';
     if (this.beak === this.film && this.dropInRange(this.film)) return '{interact} Into the pot';
     return super.prompt();
