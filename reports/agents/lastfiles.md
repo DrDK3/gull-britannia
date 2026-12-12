@@ -179,3 +179,21 @@ See the hand-back for the final run after merging `origin/main`.
 - Item 4: m2real 3/3; related 79/79.
 - D46: turns 6/6; related 135/135.
 - File 4 change: m4, m4pilot, strangerFinishes34, openings, coach and planprompt34 59/59.
+
+## The lead's notes on merging (12 December)
+
+- Merged on `lead/lastfiles` on top of look4's work. `npm run typecheck` 0, `npm run lint` 0, `npm test` 0: 151 files,
+  1,293 tests (898 s on a shared machine). CI on the branch: all 20 jobs passed. No bake: nothing in the fixed
+  scenery moved.
+- Every new and changed line read against the house voice and the 140-character limit: none changed. "Mr Tozer has the
+  last ferry tonight" agrees with the cast's own arc for him ("At the wheel of the last ferry, where he says good
+  evening").
+- The Dorothy May's new place, probed against the river's plan: no mooring within 80 m, the bed 6 m under File 6's
+  water, no lying vessel within 120 m, no clash with a pier, the bank or a structure. No jets fly in File 6 and the
+  Castle Ferry is not in 1967's river.
+- Pictures on both presets at 960×540 (`docs/screenshots/lastfiles/lead_*.jpg`): she reads off the castle's rocks at
+  the opening and at 200 s; Mr Widger stands on the drawn bank below the castle, small and dark at dusk, with his
+  chips; from her wheelhouse the castle and St Petrox are behind the gull.
+- One comment in `mission.ts` put back over its method (`cue`) after the merge.
+- Decisions recorded for the owner: D49 (her place), D50 (File 5's second crossing and the circle), D51 (the way to
+  the dog is said, not shown); D40 (checkpoints) not built, with the reason.
