@@ -794,7 +794,7 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
     const [re, rn] = off(e, n, bd, 0.2, 0);
     kit.add(new THREE.CylinderGeometry(0.38, 0.38, 0.22, 12), new THREE.Matrix4().makeTranslation(re, g + 0.86, -rn), 0xb9a57a);
   }
-  // A dinghy the right way up on trestles, half painted.
+  // A dinghy the right way up on trestles, being painted.
   {
     const t = APRON_WORK.trestles;
     const [e, n] = apron(t.u, t.v);
@@ -803,7 +803,22 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
       const [te, tn] = apron(t.u + du, t.v);
       trestle(te, tn, g, along, 0.75, 1.1);
     }
-    items.push(boatAt('dinghy-white', 3.6, e, n, g, along + 4, 0.75));
+    // Her hull in the yard's own kit (a box drawn in to a stem; the fleet's model costs 800 triangles a pass), white,
+    // her gunwale varnished.
+    const hullGeo = (w: number, h: number, l: number) => {
+      const geo = new THREE.BoxGeometry(w, h, l);
+      const pos = geo.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        const z = pos.getZ(i);
+        const y = pos.getY(i);
+        if (z < 0) pos.setX(i, pos.getX(i) * (y > 0 ? 0.08 : 0.04)); // the stem
+        if (y < 0) pos.setX(i, pos.getX(i) * 0.55); // her bilges drawn in
+      }
+      return geo;
+    };
+    const m = new THREE.Matrix4().compose(V3(e, g + 0.75 + 0.27, n), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -rad(along + 4)), new THREE.Vector3(1, 1, 1));
+    kit.add(hullGeo(1.45, 0.55, 3.5), m, 0xe8e4d8);
+    kit.add(hullGeo(1.5, 0.06, 3.55), new THREE.Matrix4().multiplyMatrices(m, new THREE.Matrix4().makeTranslation(0, 0.3, 0)), 0x8a5a32);
     const [pe, pn] = apron(t.u + 1.6, t.v + 0.9);
     kit.add(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 8), new THREE.Matrix4().makeTranslation(pe, g + 0.09, -pn), 0x2f4f6f);
   }
@@ -1023,7 +1038,9 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   HARD_POSTS.length = 0;
   const work = yardAtWork(kit, fine, level, input.ground); // Gull Britannia (agent look4)
   const hard = apronYard(kit, input.ground, work); // Gull Britannia (agent afloat2)
-  group.add(kit.mesh('sandquay67'), boats, hard, fine.mesh('landmark-fine'));
+  const fineMesh = fine.mesh('landmark-fine');
+  fineMesh.castShadow = false; // look4: wires, jibs and door leaves cost the shadow passes more than they give
+  group.add(kit.mesh('sandquay67'), boats, hard, fineMesh);
   const nkit = new Kit();
   const vessels = nossYard(nkit, input.ground, low);
   group.add(nkit.mesh('noss67'), vessels);
