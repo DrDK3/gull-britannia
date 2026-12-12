@@ -99,6 +99,13 @@ if (uGroundBox.z > 0.0) {
       vec3 flagC = vec3(0.74, 0.715, 0.67);
       float cind = step(-120.0, gp.x);
       vec3 looseC = mix(vec3(0.5, 0.46, 0.38), vec3(0.16, 0.152, 0.145), cind);
+      // Gull Britannia (kingswear4; review K-4): the idle yard at every distance, not one flat grey like tar: old ballast
+      // browner in broad drifts, and weed coming through the cinders in patches a few tens of metres across (a yard out
+      // of use since 1965: inferred).
+      if (cind > 0.0) {
+        looseC = mix(looseC, vec3(0.2, 0.172, 0.142), 0.6 * smoothstep(0.35, 0.7, tNoise(gp * 0.035 + 5.0)));
+        looseC = mix(looseC, vec3(0.1, 0.12, 0.062), 0.5 * smoothstep(0.55, 0.78, tNoise(gp * 0.06 + 13.0)));
+      }
       float slope = smoothstep(0.996, 0.975, vUpright);
       // Weed and slime on what the tide covers (a slip below high water).
       float weed = smoothstep(2.0, 1.2, vGround.y);
@@ -237,7 +244,9 @@ if (uGroundBox.z > 0.0) {
         }
       }
       gBumpH *= near * (1.0 - puddle);
-      gWet = puddle * (gc.r + gc.a * cind) * mid;
+      // Gull Britannia (kingswear4; review K-8): a puddle in the cinders is duller than one on tar (it mirrored the sky as
+      // two bright blue patches beside Kingswear's platform).
+      gWet = puddle * (gc.r + gc.a * cind * 0.4) * mid;
       vec3 pave = (tarC * gc.r + settsC * gc.g + flagC * gc.b + looseC * gc.a) / max(cover, 1e-3);
       // Edges: a line where each surface's distance is near zero. Where two surfaces meet it is a dark joint (a
       // channel); where paving meets earth, an edging of granite or concrete just inside it.

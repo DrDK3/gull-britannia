@@ -323,6 +323,15 @@ export interface TerraceOptions {
   given?: (b: TerraceSource) => boolean;
   /** The parent's eaves as drawn after src/render/fabric/streetFit.ts fitBuilding's lift (default: the data's). */
   eaves?: number;
+  /**
+   * Gull Britannia (kingswear4): split a terrace on a level street too, its houses all at one level (one storey line,
+   * one eaves): the same party walls, stacks and painted fronts as a stepped terrace, without the steps. Kingswear's
+   * long outlines on its contour roads (Fore Street, Lower Contour Road) were drawn as single slabs with one window
+   * grid and one paint, "the most modern-looking thing in Kingswear" (the fifth review, K-3). Off by default.
+   */
+  level?: boolean;
+  /** No dressing anchor within this of the outline (m; default ANCHOR_MARGIN_M). */
+  anchorMargin?: number;
 }
 
 /** Why an outline is not split (for the tests and the report), or undefined when it is. */
@@ -377,7 +386,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   if (opt.landmark?.(ring)) return 'landmark';
   if (opt.given?.(bd)) return 'given';
   if (perched(ring) || perchNear(ring)) return 'perched';
-  if (opt.anchors?.some(([e, n]) => distToRing(ring, e, n) < ANCHOR_MARGIN_M)) return 'anchor';
+  if (opt.anchors?.some(([e, n]) => distToRing(ring, e, n) < (opt.anchorMargin ?? ANCHOR_MARGIN_M))) return 'anchor';
 
   // The fall: the ground along each long side fitted with a line; the street side (more road along it) leads.
   const sides = spine.chains.map((c) => sideSamples(c, spine, s));
@@ -387,9 +396,17 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const street = roadShare[0]! >= 0.3 || roadShare[1]! >= 0.3 ? (roadShare[1]! > roadShare[0]! ? 1 : 0) : -1;
   const slope = street >= 0 ? slopes[street]! : (slopes[0]! + slopes[1]!) / 2;
   // Both sides must agree on the direction (a terrace across a hill has one side cut into it, but both fall along it).
-  if (Math.sign(slopes[0]!) !== Math.sign(slopes[1]!)) return 'level';
+  // Gull Britannia (kingswear4): with `level`, a terrace that does not fall is split all the same, at one level.
+  let flat = false;
+  if (Math.sign(slopes[0]!) !== Math.sign(slopes[1]!)) {
+    if (!opt.level) return 'level';
+    flat = true;
+  }
   const fall = Math.abs(slope) * L;
-  if (fall < MIN_FALL_M) return 'level';
+  if (fall < MIN_FALL_M) {
+    if (!opt.level) return 'level';
+    flat = true;
+  }
 
   // How many houses: about HOUSE_AIM_M wide, more where the street is steep, all within the width range.
   const nMin = Math.ceil(L / HOUSE_MAX_M);
@@ -406,7 +423,8 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
     const x = crossingsOf(ring, k);
     if (x.length !== 2) return false;
     const across = Math.hypot(x[1]![0] - x[0]![0], x[1]![1] - x[0]![1]);
-    return across <= 1.6 * W + 1 && across >= 0.5 * W;
+    // Gull Britannia (kingswear4): a level terrace may taper further (Kingswear's terrace over the yard narrows to a point).
+    return across <= 1.6 * W + 1 && across >= (flat ? 0.25 : 0.5) * W;
   };
   let cuts: Cut[] = [];
   for (let i = 1; i < N; i++) {
@@ -498,7 +516,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   });
   // The street steps one way along a terrace: the houses' levels made monotone in the direction of the fall (pooled
   // where a sample disagrees with its neighbours), so no house stands above the one uphill of it.
-  const mono = monotone(houses.map((h) => h.raw), houses.map((h) => h.weight), slope >= 0 ? 1 : -1);
+  const mono = flat ? houses.map(() => median(houses.map((h) => h.raw))) : monotone(houses.map((h) => h.raw), houses.map((h) => h.weight), slope >= 0 ? 1 : -1);
   for (const h of houses) {
     h.level = mono[h.i]!;
     h.b = Math.max(bd.b, Math.min(h.b, h.level));

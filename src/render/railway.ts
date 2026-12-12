@@ -517,7 +517,9 @@ export class RailwayView {
     // which turned a grey roof pale blue from above; the town's slates take about a third (roofscape.ts), and so
     // does this.
     const M = SHED_MAT;
-    const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x6b665f, lap: 0x56524c, ridge: 0x3a403f, cap: 0x5b5a55, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
+    // Gull Britannia (kingswear4): the sheets a weathered dark grey (asbestos sheet goes dark with lichen and soot), so that
+    // from the river the roof reads as a dark ridge beside the goods shed's slate, as in the 1928 photographs (form only).
+    const C = { post: 0x4a3526, truss: 0x56402c, iron: 0x26231f, sheet: 0x55524d, lap: 0x45423e, ridge: 0x3a403f, cap: 0x4d4c48, boards: 0xb9aa88, line: 0x8f8268, base: 0x5a4636 };
     for (let s = SHED.from + 1; s <= SHED.to; s += 4.6) {
       const q = side(s);
       if (q.far < 2) continue;
