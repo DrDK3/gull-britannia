@@ -549,6 +549,15 @@ export class Mission5 extends Mission {
     return this.mist.visibility();
   }
 
+  /**
+   * (V-1) The landing assist does not bring the gull down in the chalk circle: the exchange is a step into it and
+   * straight out again, in the party's sight, and the file's own prompt says when ("Hold on to the wheel until
+   * mid-river."). The film's pot is a drop like any other.
+   */
+  override dropTakesNow(d: DropPoint): boolean {
+    return d !== this.circle;
+  }
+
   /** The circle takes the wheel only mid-river, by the protocol. */
   override dropInRange(it: Item, slack = 1): DropPoint | undefined {
     const d = super.dropInRange(it, slack);

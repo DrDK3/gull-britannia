@@ -208,8 +208,8 @@ export class MessageBus {
   /**
    * (U-3) Colour that no longer fits: while more than RADIO_BACKLOG_S of reading waits, the oldest colour goes. Lines
    * that teach are held back by the mission until there is room (Mission.say), but urgent lines are not: while one is
-   * on the air or waiting and the reading still does not fit, a line it cut off goes, then the oldest that teaches.
-   * Each is still in the log.
+   * on the air or waiting and the reading still does not fit, a line it cut off goes, then the oldest that teaches,
+   * then the oldest urgent line waiting behind a newer one. Each is still in the log.
    */
   private makeRoom(): void {
     const q = this.radioQueue;
@@ -223,6 +223,13 @@ export class MessageBus {
       let i = q.findIndex((x) => x.priority === 'normal' && x.cut);
       if (i < 0) i = q.findIndex((x) => x.priority === 'normal');
       if (i < 0) break;
+      q.splice(i, 1);
+    }
+    // (finish) Urgent lines alone that still do not fit (an alarm's rungs in one second): the newest has the news, so
+    // the older ones waiting go.
+    while (this.radioBacklog > RADIO_BACKLOG_S) {
+      const i = q.findIndex((x) => x.priority === 'urgent');
+      if (i < 0 || !q.slice(i + 1).some((x) => x.priority === 'urgent')) break;
       q.splice(i, 1);
     }
   }

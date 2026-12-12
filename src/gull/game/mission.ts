@@ -304,6 +304,16 @@ const LOITER_NEAR_GUARD = 12;
 const GRAB_RANGE_GROUND = 1.5;
 const GRAB_RANGE_AIR = 2.6;
 const PROMPT_RANGE = 4.5;
+/**
+ * (V-1, the fifth review) A delivery lands. With what an order wants in the beak, {land} within this reach (m) of where
+ * it is wanted comes down at that drop's own standing place, over any other perch; and a gull on its feet hands it
+ * over from anywhere within HAND_OVER_M on the same level (HAND_OVER_DH), not only from one point.
+ */
+export const DELIVERY_REACH = 10;
+/** "You've dropped it" is said once in this spell (s), however often the beak is emptied in it. */
+const DROPPED_SPELL_S = 20;
+export const HAND_OVER_M = 3;
+export const HAND_OVER_DH = 1;
 
 export type GradeBand = [number, string, string];
 
@@ -645,6 +655,26 @@ export abstract class Mission implements GullHost, GuardHost {
     return undefined;
   }
 
+  /**
+   * (V-2) One of the file's own things that has been in the beak and is out of it again (dropped in a tumble, set down,
+   * put back by a guard) while the
+   * order that leads on is the one that wants it delivered: the marker goes back to it. Undefined with anything in the
+   * beak.
+   */
+  strayItem(): Item | undefined {
+    if (this.beak) return undefined;
+    for (const o of this.objectives) {
+      if (o.state !== 'active' || o.optional || !o.target) continue;
+      const t = typeof o.target === 'function' ? o.target() : o.target;
+      if (!t) continue;
+      for (const it of this.items) {
+        if (!it.isMission || !it.isGrabbable() || !this.lostFromBeak.has(it)) continue;
+        if (this.drops.some((d) => this.accepts(d, it) && dist(d.pos, t) < d.radius + 1)) return it;
+      }
+    }
+    return undefined;
+  }
+
   /** The order to act on now (the HUD's highlighted order): what is in the bill first, then the orders as listed. */
   currentOrder(): Objective | undefined {
     return this.carriedOrder() ?? this.objectives.find((o) => o.state === 'active' && !o.optional);
@@ -658,6 +688,9 @@ export abstract class Mission implements GullHost, GuardHost {
     const carried = this.carriedOrder()?.target;
     const to = typeof carried === 'function' ? carried() : carried;
     if (to) return to;
+    // (V-2) The file's own thing knocked out of the beak on the way: back to it first, not on to where it goes.
+    const stray = this.strayItem();
+    if (stray) return stray.pos;
     for (const o of this.objectives) {
       if (o.state !== 'active' || o.optional || !o.target) continue;
       const t = typeof o.target === 'function' ? o.target() : o.target;
@@ -1210,13 +1243,93 @@ export abstract class Mission implements GullHost, GuardHost {
   /** A drop point that would take the item from here: hovering above it counts (the gull lets go). */
   dropInRange(it: Item, slack = 1): DropPoint | undefined {
     const gp = this.gull.pos;
+    const onFeet = !this.gull.isAirborne();
     for (const d of this.drops) {
       if (!this.accepts(d, it)) continue;
       const horiz = dist2d(gp, d.pos);
       const dy = gp.h - d.pos.h;
       if (horiz < d.radius * slack && dy > -1.5 && dy < (d.radius + 2.5) * slack) return d;
+      // (V-1) On its feet beside it, on the same level: "at the nest" to anyone watching.
+      if (onFeet && slack <= 1 && horiz < HAND_OVER_M && Math.abs(dy) < HAND_OVER_DH) return d;
     }
     return undefined;
+  }
+
+  /**
+   * (V-2) A thing to take that the landing assist brings the gull down beside, looked at as the marker is: where it is
+   * (`mark`) and where the gull stands to take it (`place`): the file's own thing gone astray (strayItem), or the
+   * one the marker is on; File 1 stands the gull on the table beside its dispatch.
+   */
+  snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+    // The thing the marker stands on: one astray, or the order's own (File 3's tin once the lid is up).
+    let it = this.strayItem();
+    const t = it ? undefined : this.currentTarget();
+    if (t) it = this.items.find((x) => x.isMission && x.isGrabbable() && dist(x.pos, t) < 0.5);
+    if (!it) return undefined;
+    // Beside it, on the side the gull comes from, within a beak's reach; or on it, if there is nothing to stand on there.
+    const flat = Math.max(dist2d(from, it.pos), 1e-3);
+    const near = (k: number) => {
+      const e = it.pos.e + ((from.e - it.pos.e) / flat) * k;
+      const n = it.pos.n + ((from.n - it.pos.n) / flat) * k;
+      const foot = this.world.supportUnder(v3(e, n, it.pos.h + 0.5), GULL_R).h;
+      return Number.isFinite(foot) && foot <= it.pos.h + 0.1 && foot > it.pos.h - 0.6 ? v3(e, n, foot) : undefined;
+    };
+    const at = near(0.6) ?? near(0);
+    return { mark: it.pos, place: at && { id: 'drop:take', name: it.name, hint: '', pos: at } };
+  }
+
+  /** (V-1) Whether a drop would take what it accepts now (File 5's circle only mid-river): the landing assist's test. */
+  dropTakesNow(_d: DropPoint): boolean {
+    return true;
+  }
+
+  /**
+   * (V-1) The drop the order on hand wants what is in the beak taken to (carriedOrder's), if there is one: the place
+   * the marker stands on.
+   */
+  wantedDrop(): DropPoint | undefined {
+    const it = this.beak;
+    const o = this.carriedOrder();
+    if (!it || !o?.target) return undefined;
+    const t = typeof o.target === 'function' ? o.target() : o.target;
+    if (!t) return undefined;
+    let best: DropPoint | undefined;
+    let bd = Infinity;
+    for (const d of this.drops) {
+      if (!this.accepts(d, it)) continue;
+      const k = dist(d.pos, t);
+      if (k < d.radius + 1 && k < bd) {
+        bd = k;
+        best = d;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * (V-1) Where a gull stands to hand over at a drop: a perch on the drop itself (a nest's own); else what is drawn at
+   * the drop (a stand-in perch on the deck by a pot, in a chalk circle); else the nearest perch from which the drop
+   * takes it (a wheelhouse over a pot).
+   */
+  standingPlace(d: DropPoint): Perch | undefined {
+    const on = this.perches.find((p) => dist2d(p.pos, d.pos) < 1 && Math.abs(p.pos.h - d.pos.h) < 1);
+    if (on) return on;
+    const foot = this.world.supportUnder(v3(d.pos.e, d.pos.n, d.pos.h + 0.5), GULL_R).h;
+    if (Number.isFinite(foot) && foot >= d.pos.h - 1.4 && foot <= d.pos.h + 0.6) return { id: `drop:${d.id}`, name: d.label.charAt(0).toUpperCase() + d.label.slice(1), hint: '', pos: v3(d.pos.e, d.pos.n, foot) };
+    let best: Perch | undefined;
+    let bd = Infinity;
+    for (const p of this.perches) {
+      const horiz = dist2d(p.pos, d.pos);
+      const dy = p.pos.h + GULL_R + 0.03 - d.pos.h;
+      const takes = (horiz < d.radius && dy > -1.5 && dy < d.radius + 2.5) || (horiz < HAND_OVER_M && Math.abs(dy) < HAND_OVER_DH);
+      if (!takes) continue;
+      const k = Math.hypot(horiz, dy);
+      if (k < bd) {
+        bd = k;
+        best = p;
+      }
+    }
+    return best;
   }
 
   /** E: snatch, set down, deliver. */
@@ -1232,6 +1345,12 @@ export abstract class Mission implements GullHost, GuardHost {
       const near = this.dropInRange(it, 2.2);
       if (near && it.isMission) {
         this.toast(`Closer — right over ${near.label}`, 'warn');
+        return;
+      }
+      // (V-1) Beside where it is wanted, a press means "hand it over", never "drop it here".
+      const wanted = it.isMission ? this.wantedDrop() : undefined;
+      if (wanted && dist2d(this.gull.pos, wanted.pos) < DELIVERY_REACH) {
+        this.toast(`Closer. Walk up to ${wanted.label}.`, 'warn');
         return;
       }
       this.putDown(it);
@@ -1256,6 +1375,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (it.watched) this.thievingTimer = 6;
     const wasLoose = it.state === ItemState.Loose;
     it.hold();
+    this.lostFromBeak.delete(it);
     this.beak = it;
     this.sfx('grab', undefined, -2);
     if (it.isFood) this.toast(`Snatched: ${it.name}`, 'food');
@@ -1348,10 +1468,21 @@ export abstract class Mission implements GullHost, GuardHost {
       if (this.eatingItem === it) this.eatingItem = undefined;
       const l = Math.hypot(dir.e, dir.n, dir.h) || 1;
       it.drop(v3((dir.e / l) * 2, (dir.n / l) * 2, (dir.h / l) * 2 + 2));
+      this.lostFromBeak.add(it);
       this.toast(`Dropped: ${it.name}`, 'bad');
-      if (it.isMission) this.sayLine('common.dropped');
+      // (finish) Once in a spell, and no longer urgent: knocked twice in four seconds, Mother said it twice over the
+      // sighting's own urgent lines, and the radio backed up behind them (openings.test.ts).
+      // When the radio is already full (a sighting's lines), the red toast says it alone.
+      const text = beat('common.dropped').lines[0]!.text;
+      if (it.isMission && this.elapsed - this.droppedSaidAt >= DROPPED_SPELL_S && this.teachWaiting() + readSecs(text) <= RADIO_ROOM_S) {
+        this.droppedSaidAt = this.elapsed;
+        this.sayLine('common.dropped', 0, undefined, () => this.beak === it);
+      }
     }
   }
+
+  /** When Mother last said "You've dropped it" (the mission's time). */
+  private droppedSaidAt = -Infinity;
 
   spawnThrown(_g: Guard, from: V3): void {
     const g = this.gull;
@@ -1701,7 +1832,7 @@ export abstract class Mission implements GullHost, GuardHost {
       const id = this.alarmedBeat;
       if (now === AlertLevel.Alarmed && !this.alert.toppedOut && id && hasBeat(id)) {
         this.sayLine(id);
-        for (let i = 1; i < beat(id).lines.length; i++) this.sayLineOnce(`${id}:${i}`, id, i);
+        for (let i = 1; i < beat(id).lines.length; i++) if (this.alarmedLineApplies(i)) this.sayLineOnce(`${id}:${i}`, id, i);
       }
     } else this.toast(`Alert: ${ALERT_LEVEL_NAMES[now]}`, 'info');
     this.onAlertLevel(now, prev);
@@ -1712,6 +1843,11 @@ export abstract class Mission implements GullHost, GuardHost {
    * (alert.ts: one incident, one rung). Each file sets its own in `setup` (`'m1.alarmed'`).
    */
   protected alarmedBeat: string | undefined;
+
+  /** (finish) Whether the alarmed beat's line `i` (after the warning) applies now: File 1's mug, only on a dispatch on its table. */
+  protected alarmedLineApplies(_i: number): boolean {
+    return true;
+  }
 
   /**
    * The review reminds an operative who ate nothing that lunch is not optional. Not at supper or breakfast, and not in
@@ -1817,19 +1953,42 @@ export abstract class Mission implements GullHost, GuardHost {
   // ------------------------------------------------------------------ gull callbacks (GullHost)
 
   findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    const angleTo = (q: V3): number => {
+      const to = v3(q.e - from.e, q.n - from.n, q.h - from.h);
+      const d = Math.max(Math.hypot(to.e, to.n, to.h), 1e-6);
+      return (Math.acos(Math.max(-1, Math.min(1, (to.e * look.e + to.n * look.n + to.h * look.h) / d))) * 180) / Math.PI;
+    };
     let best: Perch | undefined;
     let bs = Infinity;
     for (const p of this.perches) {
       const to = v3(p.pos.e - from.e, p.pos.n - from.n, p.pos.h - from.h);
       const d = Math.hypot(to.e, to.n, to.h);
       if (d > maxDist || d < 0.2) continue;
-      const ang = (Math.acos(Math.max(-1, Math.min(1, (to.e * look.e + to.n * look.n + to.h * look.h) / d))) * 180) / Math.PI;
+      const ang = angleTo(p.pos);
       if (ang > maxAngleDeg) continue;
       if (!this.world.lineOfSight(from, v3(p.pos.e, p.pos.n, p.pos.h + 0.35))) continue;
       const score = ang + d * 0.8;
       if (score < bs) {
         bs = score;
         best = p;
+      }
+    }
+    // (V-1) Coming down with what an order wants, looking at where it is wanted (the marker) at least as much as at any
+    // other perch: there. Only for the assist's look, not the slow settle beside a perch.
+    if (maxDist >= DELIVERY_REACH) {
+      const d = this.wantedDrop();
+      const want = d && this.dropTakesNow(d) ? { mark: d.pos, place: this.standingPlace(d) } : this.beak ? undefined : this.snatchPlace(from);
+      const p = want?.place;
+      if (want && p && p !== best && dist(from, want.mark) < maxDist) {
+        const k = dist(from, p.pos);
+        // Right over the drop it is "in view" whatever the look; a thing to take is only where the gull looks (just
+        // up from beside it, going elsewhere, it is not taken back down to it: File 5's pasty on the paddle box).
+        const ang = d && dist2d(from, want.mark) < 2.5 ? 0 : angleTo(want.mark);
+        const inView = ang <= maxAngleDeg || (k < DELIVERY_REACH && ang < 90);
+        const rather = !best || ang <= angleTo(best.pos) + 5;
+        // Seen over the edge the gull stands at (a wheelhouse roof's): from its head, not its middle.
+        const eye = v3(from.e, from.n, from.h + 0.4);
+        if (k >= 0.2 && inView && rather && this.world.lineOfSight(eye, v3(p.pos.e, p.pos.n, p.pos.h + 0.35))) return p;
       }
     }
     return best;
@@ -1849,11 +2008,17 @@ export abstract class Mission implements GullHost, GuardHost {
     // (U-15) Once for a perch, and not again for that perch within PERCH_TOAST_S: a gull hopping between two perches had
     // forty-two toasts in a minute and a half.
     const last = this.perchToastAt.get(p.id);
-    if (this.objectives.filter((o) => o.state === 'done').length === done && (last === undefined || this.elapsed - last >= PERCH_TOAST_S)) {
+    if (!p.id.startsWith('drop:') && this.objectives.filter((o) => o.state === 'done').length === done && (last === undefined || this.elapsed - last >= PERCH_TOAST_S)) {
       this.perchToastAt.set(p.id, this.elapsed);
       this.toast(`Perched: ${p.name}`, 'info');
     }
   }
+
+  /**
+   * (V-2) The file's own things knocked or shaken out of the beak and not taken again: only those are ever "astray"
+   * (strayItem). One set down on purpose (File 5's pasty on the paddle box) is where the player meant it to be.
+   */
+  private readonly lostFromBeak = new Set<Item>();
 
   /** Tests: the lessons were skipped by hand (skipTutorial), so the HUD's plates are all up at once (app/arrival.ts). */
   lessonsSkipped = false;
@@ -1870,6 +2035,7 @@ export abstract class Mission implements GullHost, GuardHost {
       this.beak = undefined;
       if (this.eatingItem === it) this.eatingItem = undefined;
       it.drop(v3(0, 0, 2));
+      this.lostFromBeak.add(it);
       this.toast(`Crashed! Dropped: ${it.name}`, 'bad');
     } else if (this.stats.tumbles === 1) this.sayLine('common.tumble');
   }
@@ -1950,6 +2116,16 @@ export abstract class Mission implements GullHost, GuardHost {
       const near = this.nearestItem(PROMPT_RANGE);
       // (U-8) The file's own paper is never offered up for food: the prompt says what comes first.
       if (near?.isFood && it.isMission) return `Beak full: ${theName(it.name)} first.`;
+      // (V-1) The file's own thing, with an order waiting for it: where it goes, and the one way to get it there. Never
+      // "set it down" while it is wanted somewhere (a literal player sets it down in mid-air).
+      const wanted = it.isMission ? this.wantedDrop() : undefined;
+      if (wanted) {
+        const g = this.gull;
+        const flat = dist2d(g.pos, wanted.pos);
+        if (!g.isAirborne() && flat < DELIVERY_REACH && Math.abs(g.pos.h - wanted.pos.h) < 3) return `Hold {forward} to walk to ${wanted.label}, then {interact}.`;
+        const what = theName(it.name);
+        return `${what.charAt(0).toUpperCase()}${what.slice(1)} goes to ${wanted.label}. Hold {land} at the marker.`;
+      }
       if (it.isFood) return `[F] Eat ${it.name.toLowerCase()}   [E] Set down   (or stash it at the nest)`;
       return `[E] Set down ${it.name.toLowerCase()}`;
     }
