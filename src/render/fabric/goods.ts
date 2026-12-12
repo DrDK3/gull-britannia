@@ -383,9 +383,20 @@ function hairdresser(g: G, r: () => number) {
   rect(g, 66, 36, 108, 58, '#b9c6cc');
   ell(g, 360, 64, 40, 30, '#d0cfc8');
   rect(g, 352, 90, 16, 40, '#888');
-  rect(g, 0, 124, TW, 4, '#b8913c');
-  rect(g, 0, 128, TW, TH - 128, hsl(200, 0.2, 0.78));
-  for (let x = 0; x < TW; x += 10) rect(g, x, 128, 2, TH - 128, 'rgba(150,165,175,0.5)');
+  // Gull Britannia: (look4, V-19) a cream net, gathered in soft folds, over the lower part only: a pale blue curtain
+  // with even stripes across the whole window read from the street as boarding.
+  rect(g, 0, 140, TW, 4, '#b8913c');
+  g.fillStyle = 'rgba(232,226,210,0.9)';
+  g.fillRect(0, 144, TW, TH - 144);
+  g.lineWidth = 2;
+  for (let x = 0; x < TW; x += 11) {
+    g.strokeStyle = `rgba(175,165,145,${(0.25 + 0.35 * r()).toFixed(2)})`;
+    g.beginPath();
+    g.moveTo(x, 144);
+    g.quadraticCurveTo(x + 3 * Math.sin(x * 0.7), 190, x + 2 * Math.sin(x), TH);
+    g.stroke();
+  }
+  for (let x = 0; x < TW; x += 32) ell(g, x + 16, 168, 10, 7, 'rgba(190,180,160,0.55)');
   ell(g, 70, 190, 22, 20, '#2f6b33');
   rect(g, 58, 200, 24, 18, '#a0522d');
   card(g, 360, 212, 'SHAMPOO & SET 7/6', { w: 120, h: 24 });
