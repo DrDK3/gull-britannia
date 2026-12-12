@@ -118,11 +118,11 @@ export class Shops {
   }
 
   /**
-   * A shop's trade (1-based) and look for building `num`, its street fronts `edges`. `named`: the trade it must have
-   * (a fascia the data names), else by chance among those its neighbours do not have. `noName`: drawn as a landmark,
+   * A shop's trade (1-based) and look for building `num`, its street fronts `edges`. `trade`: the trade it must have
+   * (a listed house's), else by chance among those its neighbours do not have. `noName`: drawn as a landmark,
    * its own front with no lettering.
    */
-  take(num: number, edges: readonly { a: readonly [number, number]; b: readonly [number, number] }[], o: { noName?: boolean } = {}): { trade: number; look: number } {
+  take(num: number, edges: readonly { a: readonly [number, number]; b: readonly [number, number] }[], o: { noName?: boolean; trade?: string } = {}): { trade: number; look: number } {
     const near = this.neighbours(edges);
     const used = new Set(near.map((f) => f.trade));
     const sum = TRADE_LIST.reduce((a, t) => a + t.w, 0);
@@ -137,6 +137,9 @@ export class Shops {
     }
     let trade = first + 1;
     for (let k = 0; k < TRADE_LIST.length && used.has(trade); k++) trade = ((first + k + 1) % TRADE_LIST.length) + 1;
+    // Gull Britannia: (the lead, O-11) a shop whose trade is known (a listed house's: the bank on the Quay) has it.
+    const known = o.trade === undefined ? -1 : TRADE_LIST.findIndex((x) => x.word === o.trade);
+    if (known >= 0) trade = known + 1;
     const t = TRADE_LIST[trade - 1]!;
     // The look: riser, panes and blind by chance, stepped on past the neighbours'.
     const usedLooks = new Set(near.map((f) => f.look & 31));

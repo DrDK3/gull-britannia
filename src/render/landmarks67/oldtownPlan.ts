@@ -60,9 +60,12 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     roof: SLATE,
     win: W.timberDark,
     shape: 'g',
-    extras: (base, top, ring) => {
+    // Gull Britannia: (the lead, O-11) three storeys and an attic on Higher Street by its entry. The data's eaves (7.6 m)
+    // were half a metre over the pavement there: its front was a wall a metre high under a gable. Estimates.
+    heights: { base: 4.0, eaves: 15.4, top: 18.2, datum: 7.0, storeys: 3 },
+    extras: (_base, top, ring) => {
       const [a, b] = facingDir(ring, 270, 60);
-      return [{ kind: 'gables', a, b, count: 1, eavesM: Math.min(top - 2.6, base + 8.4), rise: 2.6, depth: 1.2, wall: 0x5d6268, roof: SLATE, board: 0x2a1f17, timber: 0x2a1f17 }];
+      return [{ kind: 'gables', a, b, count: 1, eavesM: top - 2.8, rise: 2.6, depth: 1.2, wall: 0x5d6268, roof: SLATE, board: 0x2a1f17, timber: 0x2a1f17 }];
     },
     source:
       "Tudor House, 5 Higher Street (about 1635, repaired about 1960; Grade II*, BLB 1209616): a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable on carved brackets; a C20 shopfront. Drawn by the generic generator as a dark-timbered front with a slate-hung gable to Higher Street. The footprint is matched by the listing's NGR alone (E).",
@@ -73,6 +76,9 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     walls: 0xe6dcc4,
     roof: SLATE,
     win: W.timberDark,
+    // Gull Britannia: (the lead, O-11) three storeys on Higher Street by its entry; the data's eaves stood 2.3 m over
+    // the pavement. Estimates.
+    heights: { base: 4.8, eaves: 15.0, top: 17.4, datum: 6.6, storeys: 3 },
     source:
       'The Shambles, 1 Higher Street (early/mid C17, repaired about 1955; Grade II, BLB 1292572): a jettied shopfront between corbelled side walls, a six-light oriel, close studding on the second floor, a hipped roof. Drawn as a dark-timbered front over shops. The footprint is matched by the NGR (E).',
   },

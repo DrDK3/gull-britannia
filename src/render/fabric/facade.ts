@@ -428,7 +428,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           bool shopStyle = (wstyle > 5.5 && wstyle < 6.5) || (wstyle > 7.5 && wstyle < 8.5) || wstyle > 8.5;
           bool navy = wstyle > 7.5 && wstyle < 8.5;
           bool timbered = wstyle > 8.5;
-          vec3 timberCol = wstyle > 9.5 ? vec3(0.93, 0.92, 0.9) : vec3(0.07, 0.07, 0.08);
+          // Gull Britannia: (the lead, O-11) dark framing is tarred oak, as dark as the jetties' beams drawn over it; at 0.07
+          // and a shade blue it was navy on every front in shade.
+          vec3 timberCol = wstyle > 9.5 ? vec3(0.93, 0.92, 0.9) : vec3(0.024, 0.021, 0.019);
           bool shopFloor = shopStyle && abs(storey) < 0.5;
           float st = wstyle;
           if (wstyle > 6.5 || (wstyle > 5.5 && wstyle < 6.5)) st = 1.0;
@@ -537,7 +539,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float d = mod(panel, 3.0) < 0.5 ? abs(tu - fv) : (mod(panel, 3.0) < 1.5 ? abs(tu - (1.0 - fv)) : 1.0);
             float brace = 1.0 - smoothstep(0.05, 0.05 + 2.0 * swu, d * 0.9);
             float timber = clamp(post + rails + brace, 0.0, 1.0);
-            diffuseColor.rgb = mix(diffuseColor.rgb, timberCol, mix(timber, 0.32, max(far, smoothstep(0.08, 0.2, swu))));
+            // Gull Britannia: (the lead, O-11) the framing keeps its lines until a post is about a pixel wide (a post is 0.16
+            // of its spacing); fading from half that, a framed front across a street was grey lines on grey.
+            diffuseColor.rgb = mix(diffuseColor.rgb, timberCol, mix(timber, 0.32, max(far, smoothstep(0.14, 0.32, swu))));
           }
           vec3 stoneCol = vec3(0.62, 0.6, 0.55);
           if (st > 3.5 && st < 4.5) {

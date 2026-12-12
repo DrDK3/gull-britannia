@@ -74,7 +74,10 @@ export interface LandmarkSpec extends Look {
   /** A point inside the footprint (local e, n). */
   at: [number, number];
   /** Heights (m ODN) to use instead of the data's, where photographs show the data is wrong (E). */
-  heights?: { base: number; eaves: number; top: number };
+  // Gull Britannia: (the lead, O-11) and, for a house on a hillside street, the street's level at its front and the
+  // storeys its entry counts from there to the eaves (Tudor House's and the Shambles' floors were counted from their
+  // backs, two storeys down the hill).
+  heights?: { base: number; eaves: number; top: number; datum?: number; storeys?: number };
   /** Extras, given the footprint's base and top (m ODN) and its ring (counter-clockwise). */
   extras?: (base: number, top: number, ring: [number, number][]) => Extra[];
   source: string;
@@ -1150,13 +1153,18 @@ export function buildExtra(kit: Kit, x: Extra): void {
       const hw = w / 2 - 0.15;
       // The gable's wall (a triangle a little proud of the front) and its two roof slopes running back into the roof.
       kit.add(prism([[-hw, 0, 0.12], [hw, 0, 0.12], [0, x.rise, 0.12]], [[-hw, 0, -x.depth], [hw, 0, -x.depth], [0, x.rise, -x.depth]], 'wall'), m, x.wall);
-      kit.add(prism([[-hw - 0.25, -0.05, 0.4], [hw + 0.25, -0.05, 0.4], [0, x.rise + 0.12, 0.4]], [[-hw - 0.25, -0.05, -x.depth], [hw + 0.25, -0.05, -x.depth], [0, x.rise + 0.12, -x.depth]], 'roof'), m, x.roof);
+      // Gull Britannia: (the lead, O-11) the roof's own end stops just behind the gable's face, and its verge is carried
+      // out over the face as two slabs: as one closed prism to 0.4 m out, its end hid the wall on every gable and dormer
+      // in the town (a white gable was drawn as a triangle of slate inside its bargeboards).
+      kit.add(prism([[-hw - 0.25, -0.05, 0.1], [hw + 0.25, -0.05, 0.1], [0, x.rise + 0.12, 0.1]], [[-hw - 0.25, -0.05, -x.depth], [hw + 0.25, -0.05, -x.depth], [0, x.rise + 0.12, -x.depth]], 'roof'), m, x.roof);
       // Bargeboards up both slopes, a finial at the apex.
       const slope = Math.hypot(hw + 0.25, x.rise + 0.17);
       const ang = Math.atan2(x.rise + 0.17, hw + 0.25);
       for (const sd of [-1, 1]) {
         const bm = new THREE.Matrix4().compose(new THREE.Vector3(sd * (hw + 0.25) / 2, x.rise / 2 - 0.02, 0.42), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -sd * ang)), new THREE.Vector3(1, 1, 1));
         kit.add(new THREE.BoxGeometry(slope, 0.28, 0.06), m.clone().multiply(bm), x.board);
+        const vm = new THREE.Matrix4().compose(new THREE.Vector3(sd * (hw + 0.25) / 2, x.rise / 2 - 0.02, 0.25), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -sd * ang)), new THREE.Vector3(1, 1, 1));
+        kit.add(new THREE.BoxGeometry(slope, 0.1, 0.32), m.clone().multiply(vm), x.roof);
       }
       kit.add(new THREE.BoxGeometry(0.1, 0.9, 0.1), m.clone().multiply(new THREE.Matrix4().makeTranslation(0, x.rise + 0.5, 0.42)), x.board);
       if (x.timber !== undefined) {

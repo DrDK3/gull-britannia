@@ -103,14 +103,110 @@ its door on it, the board on the blank band between its windows as before. The h
 **Open, for the owner:** which building the Ship Inn is, and anything of how it looked in 1967 (a photograph would settle
 it). Until then this is a village inn's plain front on the outline the board was already on.
 
-Also to check against their entries: Sarah Roope's Almshouses (1108542, by rule), Kittery Court (1308826, by rule), the
-lychgate and the Priory's gateway (not drawn), Church Park Cottages (1146576), the Royal Dart Hotel and the station (drawn as
-themselves in earlier passes: `docs/1967/kingswear.md` and its four sequels).
+## 5. Dartmouth's centre: the Quay, Fairfax Place, Higher Street (done, 12 December)
 
-## 5. Dartmouth's centre (to do)
+Before and after: `docs/screenshots/dec12/listed-quay-before-after.jpg`, `listed-fairfax-before-after.jpg`,
+`listed-higher-before-after.jpg`.
 
-Fifty-four entries fall on a building already drawn as a landmark and 206 on one drawn by rule (`docs/1967/listed-index.md`).
-The Butterwalk, the Royal Castle, the churches, the castle, the market and the Guildhall were each checked in earlier passes
-(`docs/1967/landmarks.md`, `landmarks2.md`, `oldtown.md`, `castle.md`, `churches.md`). Next in order of how much a stranger sees
-them: the Quay's listed fronts (Nos 4, 12 and 13), Fairfax Place, Duke Street beyond the Butterwalk, Higher Street's houses
-beside the Cherub, Smith Street, Foss Street.
+**What was wrong.** The same fault as round the lower ferry, in the middle of the town: the data has the Quay's west side,
+Fairfax Place and Higher Street a storey or a storey and a half high (eaves 5.5 to 9 m over a street at 2.5 to 7.5 m), where
+every entry counts three or four storeys. Nos 12 and 13 the Quay, two merchants' houses of 1639 beside the Royal Castle, were
+a lean-to and a slate-hung shed. The three timber-framed shops of 1880 at the head of Fairfax Place were one-storey shops
+under grey roofs. Tudor House's front on Higher Street was a wall a metre high.
+
+**A correction to the index.** On the west side of Fairfax Place the entries' points fall about 8 m west of the fronts, on
+the outlines behind, so `docs/1967/listed-index.md` has Nos 1 to 3 on the wrong buildings. Each house below was matched
+again from a plan of the outlines against the entry's own words (which street, which corner, how wide, what it adjoins).
+The index's number is not to be trusted where an entry's point is near an outline's edge.
+
+**How.** As sections 2 and 3: one line a house in `src/render/fabric/listed.ts`. New for this batch: a front named by the
+way it faces is a shop's front too, with the door on it (the Quay's west side is not a street wall by the road's line);
+a line may give a shop its trade (`shop`: the bank) and show its framing above the shop (`timber`: a shop by rule only);
+a listed house is never cut into houses by the terrace rule; jetties, cornices and porches join the kit. Heights are
+estimates from the entries' storeys at about 2.8 m a storey; no measured height was found.
+
+### The Quay's west side, from Duke Street south
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1292142, 1197514 | No. 13, with 1 Duke Street | 2943 | A merchant's house of about 1639, end on to the Quay with its side to Duke Street: plastered timber framing between stone party walls, each upper floor jettied, a plain tall gable | Eaves 6.0 m: one storey, slate-hung, its roof along the Quay | Three storeys and an attic (eaves 11.2, top 14.8), its gable to the Quay with bargeboards, jetties at both upper floors, cream; the shop it already was, now with its front and door on the Quay |
+| 1197587, 1197515 | No. 12, with 3 Duke Street | 2944 | The pair to No. 13, of 1639: three storeys and attics, jettied, two canted bays on the first floor, a plain tall gable to the Quay; 3 Duke Street is the same outline's gabled front on Duke Street | Eaves 5.5 m: a lean-to | Three storeys (eaves 11.1), a gable over each front, the two bays on the Quay and one on Duke Street, jetties, white |
+| 1297057 | No. 10 | 2942 | A narrow shop and house of the 1870s, end on to the Quay: painted brick, three storeys and attics, a canted bay through the first and second floors, hipped to the front with a gabled dormer | Eaves 5.9 m | Three storeys (eaves 11.4), the bay through two floors, the dormer, buff |
+| 1218051 | No. 9 | 2974 | Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors | Three low storeys | Four storeys (eaves 13.9), the bay, a cornice |
+| 1197586 | No. 8 | 2977 | Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor | Three low storeys | Four storeys (eaves 14.0), the broad bay, a cornice |
+| 1292174 | No. 5 | 2981 | Red brick with painted dressings, probably late eighteenth-century: three storeys and attics, a band at the second floor, hipped to the Quay with a gabled dormer | Pale paint | Red brick with bands, three storeys (eaves 11.4), the dormer |
+
+The Royal Castle Hotel (No. 11) between them is a landmark of its own (`docs/1967/landmarks2.md`). Nos 6 and 7 (2980, 2978)
+are not listed and are drawn by rule.
+
+### The Quay's south side, and Fairfax Place's east side behind it
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1297056 | No. 4 the Quay | 3057 | A merchant's house of 1664 on the corner of Fairfax Place: timber-framed on its two shown sides, jettied, oriels on the gabled front to Fairfax Place, three gabled dormers on the long side to the Quay; three storeys and attics | One storey of shops under a large grey roof | Three storeys (eaves 11.4, top 14.8) with its framing shown over the shops, jetties, the oriel on the gabled front, the three dormers |
+| 1292198 | No. 2 the Quay, the bank | 3084 | A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end | One storey of shops by rule | Red brick with quoins and bands, three storeys (eaves 12.2), four dormers, a cornice; its front says BANK |
+| 1208895 | 29 Fairfax Place, the Stamp Office | 3059 | A merchant's house refronted in 1901 in an Elizabethan manner: framed panels and an oriel on the first floor, slate-hanging above, three storeys and an attic | Paint | Framing shown over the shop, the oriel, jetties, a dormer |
+| 1297106 | 28 Fairfax Place | 3060 | A merchant's house of about 1660, end on to the street: a narrow stuccoed front lined as ashlar, one sash to a floor, three storeys and an attic dormer in a hipped roof | Low | Three storeys (eaves 11.7), lined stucco, small panes, the dormer |
+| 1208881 | 16 and 17 Fairfax Place | 3048, 3056 | A pair of the mid or late eighteenth century: painted brick fronts of three storeys with a band at the second floor | Low | Three storeys (eaves 11.7), buff, bands, small panes |
+
+### Fairfax Place's west side, from Church Close south
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1297104 | No. 1 | 2995, and 2997 behind | One of three shops built in 1880 in an elaborate timber-framed manner: every floor jettied, three storeys and an attic, the middle of the front carried up into a gable; turns the corner into Church Close; the back part grey limestone with brick dressings | One storey of shops under a hipped grey roof | Three storeys (eaves 11.8, top 14.4), framing over the shop on both streets, jetties, a framed gable over the middle of the front; the back part in rubble |
+| 1197520 | No. 2 | 2996 | The middle one of the three, built as a chemist: jettied, gabled, an oriel on the first floor, between stone party walls | The same | The same, with the oriel |
+| 1197521 | No. 3 | 2987 | The third, turning the corner into Smith Street: jettied and framed like the others, its middle bay gabled | The same | The same, framed to Smith Street too |
+| 1208829 | Fairfax House, Nos 5 and 6 | 2985 | A large stuccoed corner building of the mid nineteenth century in a modest Italianate manner: three storeys and attics, fronts to Fairfax Place and Smith Street | Low | Three storeys (eaves 12.0), stucco with quoins and bands, hipped |
+| 1297105 | No. 7 | 2986 | Stucco of the mid nineteenth century: three storeys, four windows wide, a moulded eaves cornice, hipped at each end | Low | Three storeys (eaves 11.6), the cornice |
+| 1208855 | No. 9 | 2984 | A seventeenth-century merchant's house end on to the street: a plastered, jettied front one window wide, three storeys, hipped to the front | Low | Three storeys, jetties, cream |
+| 1208871 | No. 10, with 2 Hornhill | 2982 | A merchant's house raised to four storeys: plastered, the second floor jettied, hipped to the street, a painted rubble side to Hornhill | Low | Four storeys (eaves 14.0), white, its side to Hornhill a front too |
+| 1197522 | Nos 11 and 12 | 2983 | Two shops of about 1864 made one: plastered, three storeys, two sixteen-pane sashes to a floor, a timber eaves cornice, hipped | Low | Three storeys (eaves 11.5), small panes, the cornice |
+
+### Higher Street, Smith Street, Church Close, Lower Street
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1209616 | Tudor House, 5 Higher Street | 2963 (`tudor-house`) | About 1635: a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable | Its eaves (7.6 m) half a metre over Higher Street's pavement: a wall a metre high under a gable | Three storeys and the attic gable on Higher Street (eaves 15.4, top 18.2), its floors counted from the street |
+| 1292572 | The Shambles, 1 Higher Street | 2949 (`the-shambles`) | Early or mid seventeenth-century: a jettied shopfront between corbelled side walls, close studding on the second floor | Eaves 2.3 m over the pavement | Three storeys on Higher Street (eaves 15.0, top 17.4) |
+| 1197530 | 7 and 9 Higher Street | 2961, 2950 | Two houses over shops, probably late eighteenth-century: roughcast, three storeys and attics, hipped to the street | One storey | Three storeys (eaves 15.8), roughcast, hipped |
+| 1197531 | 15 Higher Street | 2953 | Probably early nineteenth-century, next above the Cherub: a plastered front over roughcast rubble, three storeys, a timber eaves cornice | Low | Three storeys (eaves 16.0), the cornice |
+| 1197510 | 6 Smith Street | 2926 | A small seventeenth-century house end on to the street: a roughcast front one window wide, three storeys, hipped to the front under pantiles | Low, slate | Three storeys (eaves 15.2), roughcast, a tile roof |
+| 1197544 | Rose Cottage, 5 Church Close | 2927 | A small house of the early or mid seventeenth century facing the church: a smooth rendered front, three storeys, a canted bay through the first and second floors | Low | Three storeys, the bay |
+| 1293190 | 7 Church Close | 2947 | The house next to it, of the same age: jettied at every floor, its framing shown, canted bays, a full-width gable to the street over a jettied attic | Low, paint | Three storeys (eaves 14.8, top 17.3), framing over the shop, jetties, the bay, its gable to the street |
+| 1209670, 1297093 | 1 Lower Street, with 1 Mansion House Street | 3033 | The front and back blocks of a seventeenth-century merchant's house: plastered and lined as ashlar, three storeys and attics, hipped to Lower Street | Low | Three storeys (eaves 11.6), lined stucco, hipped |
+
+Estimated in this section: every height and every colour; the places of bays, dormers and gables along each front; that
+No. 4 the Quay showed its framing in 1967 (it was repaired in 1979 to 1983, and how much showed before is not known); that
+Tudor House and the Shambles go back at one height to their backs down the hill. Not drawn: Nos 8 and 9 the Quay's ground
+floors as shops (their fronts are not on a street by the road's line, and they were not shops by rule: they stay houses);
+carved brackets, pargeting and the oriels' glazing patterns; the Seven Stars and the Cherub are drawn as themselves
+(`docs/1967/oldtown.md`).
+
+## 6. Kingswear's other old buildings (done, 12 December)
+
+Before and after: `docs/screenshots/dec12/listed-kingswear-before-after.jpg`.
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1108542 | Sarah Roope's Almshouses | 3504 | Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof | Cut into four painted houses stepping down the hill, in white and pale green | One building in slate rubble, three storeys from the lower road (eaves 24.6, top 26.2), slate-hung ends, hipped |
+| 1146576 | Church Park Cottages | 3820 | Six coastguard cottages of 1866 above Waterhead Creek: stone rubble with dressed quoins, slate-hung ends, a steep slate roof with a gable over each first-floor window, four gabled porches | A plain rubble block standing 2.4 m above the bank at its front | Let down to a few steps above the bank (eaves 19.0, top 22.2); six gables over the first-floor windows, four porches, quoins |
+| 1308826 | Kittery Court | 3510 | A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north | Its ranges already drawn (`KINGSWEAR_HOUSES`), in paint | The same ranges in cream stucco |
+
+Not drawn: the church's lychgate and the Priory's gateway (two small listed structures with no outline in the data);
+Ashleigh Flat (one house inside a terrace the rule cuts). The Royal Dart Hotel and the station are drawn as themselves
+(`docs/1967/kingswear.md` and its four sequels).
+
+## 7. Found on the way: every gable and dormer in the town
+
+The kit's gable (`buildExtra`, `src/render/landmarks.ts`: used for every dormer and for the gables of York House, the
+South Embankment's yellow and pink houses, the Yacht Club and Tudor House) drew its roof as one closed block that reached
+0.4 m out over the gable's face, and the block's end hid the face: a white gable was a triangle of slate inside its
+bargeboards, and York House's framed gables had no framing. The roof's end now stops behind the face and the verge is
+carried over it as two slabs. And a listed front under its own gable (Holset House, No. 13 the Quay) had the wall
+shader's eaves board across the gable's foot as a dark band: such a front now has none (`FLAG.noBoard`).
+
+## 8. Still to do
+
+Duke Street beyond the Butterwalk, Foss Street, Market Street, Anzac Street, the rest of Smith Street (Nos 7, 9, 11, 14
+and 16), 12 Higher Street and Cherub Cottage, 1 Hornhill, Above Town, Victoria Road and the north of the town: 150 or so
+entries on buildings drawn by rule. Each needs matching by plan before a line is written.

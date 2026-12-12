@@ -40,7 +40,7 @@ export interface ListedHouse {
   /** Its list entry or entries ('-' where it has none). */
   entry: string;
   /** Its fronts (its street walls, and those of `also`): a FINISH, the paint or the plastered ground floor (sRGB), FLAG bits. */
-  front: { finish: number; wall: number; flags?: number };
+  front: { finish: number; wall: number; flags?: number; /** Its framing shown above the shop, dark on pale (a shop by rule only). */ timber?: 'dark' };
   /** Every other wall: a FINISH, and a colour where it is painted (the front's when none is given). */
   side: { finish: number; wall?: number };
   /** Walls that are fronts whether a street runs under them or not, by the bearing they face; in their own finish if given. */
@@ -58,6 +58,10 @@ export interface ListedHouse {
   top?: number;
   /** Its roof where the data's is not the entry's: hipped, or gabled with the ridge on this bearing. */
   roof?: { s: 'h' } | { s: 'g'; d: number };
+  /** The trade of its shop, where the rule makes it a shop (a word of src/render/fabric/shops.ts TRADES). */
+  shop?: string;
+  /** Drawn as its ranges (src/render/layout67/plan.ts KINGSWEAR_HOUSES): the line gives the walling only. */
+  parts?: true;
   /** What stands on its walls (src/render/landmarks.ts Extra; solid unless built into `kit.thin`). */
   extras?: (h: ListedLevels, ring: Ring) => Extra[];
   /** What the entry says it is, in the game's own words. */
@@ -75,15 +79,45 @@ const GLASS = 0x1d2731;
 const LEAD = 0x6b6f73;
 const TILE = 0x8a5040;
 const SLATE_HUNG = 0x5d6268;
+const BRICK = 0x8e4a3c;
+const RUBBLE = 0x8b857a;
+const OAK = 0x2a211a;
 /** The quay's side of Bayard's Cove's houses, and the sides of the houses round the lower ferry (bearings a wall faces). */
 const QUAY = 70;
+/** The fronts of the Quay's west side, and of Fairfax Place's two sides. */
+const QUAYSIDE = 78;
+const FAIRFAX_W = 92;
+const FAIRFAX_E = 268;
 const RIVER = 85;
 const SLIP_S = 174;
 const SLIP_N = 353;
 
+/** A wall of a house by the bearing it faces: the longest such, or the one whose middle is nearest a point (deg, e, n). */
+type Face = number | readonly [number, number, number];
+
+function wallOf(ring: Ring, face: Face): [[number, number], [number, number]] {
+  if (typeof face === 'number') return facingDir(ring, face, 40);
+  const [deg, e, n] = face;
+  let best: [[number, number], [number, number]] | undefined;
+  let bestD = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    // The ring is counter-clockwise: the outside is on the right of a to b.
+    const brg = (Math.atan2(b[1] - a[1], -(b[0] - a[0])) * 180) / Math.PI;
+    if (!facesBearing(brg, deg)) continue;
+    const d = Math.hypot((a[0] + b[0]) / 2 - e, (a[1] + b[1]) / 2 - n);
+    if (d < bestD) {
+      bestD = d;
+      best = [a, b];
+    }
+  }
+  return best ?? facingDir(ring, deg, 40);
+}
+
 /** The piece of the wall facing `deg` from f0 to f1 of its length. */
-function piece(ring: Ring, deg: number, f0: number, f1: number): [[number, number], [number, number]] {
-  const [a, b] = facingDir(ring, deg, 40);
+function piece(ring: Ring, deg: Face, f0: number, f1: number): [[number, number], [number, number]] {
+  const [a, b] = wallOf(ring, deg);
   const at = (f: number): [number, number] => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   return [at(f0), at(f1)];
 }
@@ -94,8 +128,8 @@ function piece(ring: Ring, deg: number, f0: number, f1: number): [[number, numbe
  * The body, base and cap are solid; the sashes (frame, glass, meeting rail and glazing bars) are drawing only, so a
  * change to the glazing is no bake.
  */
-function bay(ring: Ring, deg: number, f: number, width: number, h: ListedLevels, from: number, to: number, body = h.wall): Extra {
-  const [a, b] = facingDir(ring, deg, 40);
+function bay(ring: Ring, deg: Face, f: number, width: number, h: ListedLevels, from: number, to: number, body = h.wall): Extra {
+  const [a, b] = wallOf(ring, deg);
   return {
     kind: 'kit',
     build: (kit: Kit) => {
@@ -149,7 +183,7 @@ function bay(ring: Ring, deg: number, f: number, width: number, h: ListedLevels,
 }
 
 /** A small gable standing on the eaves of the wall facing `deg` (a gabled dormer), from f0 to f1 of the wall. */
-function dormer(ring: Ring, deg: number, f0: number, f1: number, h: ListedLevels, wall: number, roof: number): Extra {
+function dormer(ring: Ring, deg: Face, f0: number, f1: number, h: ListedLevels, wall: number, roof: number): Extra {
   const [a, b] = piece(ring, deg, f0, f1);
   const w = Math.hypot(b[0] - a[0], b[1] - a[1]);
   return { kind: 'gables', a, b, count: 1, eavesM: h.eaves - 0.05, rise: Math.min(1.5, w * 0.5), depth: 1.7, wall, roof, board: JOINERY };
@@ -160,8 +194,8 @@ function dormer(ring: Ring, deg: number, f0: number, f1: number, h: ListedLevels
  * on the bearing `ridge` (as src/render/dart.ts draws a gabled roof: the ridge over the middle of the outline).
  * Drawing only.
  */
-function bargeboards(ring: Ring, deg: number, ridge: number, h: ListedLevels, hex: number): Extra {
-  const [a, b] = facingDir(ring, deg, 40);
+function bargeboards(ring: Ring, deg: Face, ridge: number, h: ListedLevels, hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
   return {
     kind: 'kit',
     build: (kit: Kit) => {
@@ -221,6 +255,98 @@ function ironBalcony(ring: Ring, deg: number, h: ListedLevels): Extra {
         }
         const n = Math.max(2, Math.round(len / 0.34));
         for (let k = 0; k <= n; k++) F.box(K, u0 + ((u1 - u0) * k) / n, y, v0 + ((v1 - v0) * k) / n, 0.03, 0.96, 0.03, IRON);
+      }
+    },
+  };
+}
+
+/**
+ * A gable over the whole front that faces `deg`, standing on its eaves with its roof running back `depth` m into the
+ * house's own (a merchant's house end on to the street under a roof that runs with it), and an attic light in it.
+ * Solid, but for the light.
+ */
+function frontGable(ring: Ring, deg: Face, h: ListedLevels, rise: number, depth: number, wall: number, timber?: number, f0 = 0, f1 = 1): Extra[] {
+  const [a, b] = piece(ring, deg, f0, f1);
+  const gable: Extra = { kind: 'gables', a, b, count: 1, eavesM: h.eaves - 0.05, rise, depth, wall, roof: h.roof, board: timber ?? JOINERY, ...(timber !== undefined ? { timber } : {}) };
+  const light: Extra = {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      if (timber !== undefined || rise < 2.2) return;
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const y = h.eaves + 0.35;
+      F.box(K, F.length / 2, y - 0.06, 0.16, 1.02, 1.22, 0.03, JOINERY);
+      F.box(K, F.length / 2, y, 0.18, 0.9, 1.1, 0.03, GLASS);
+      F.box(K, F.length / 2, y + 0.52, 0.2, 0.9, 0.05, 0.02, JOINERY);
+      F.box(K, F.length / 2, y, 0.2, 0.04, 1.1, 0.02, JOINERY);
+    },
+  };
+  return [gable, light];
+}
+
+/** `count` small gables side by side over the wall that faces `deg`, each over a first-floor window. Solid. */
+function gablesOver(ring: Ring, deg: Face, h: ListedLevels, count: number, rise: number, wall: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return { kind: 'gables', a, b, count, eavesM: h.eaves - 0.6, rise, depth: 2.4, wall, roof: h.roof, board: JOINERY };
+}
+
+/**
+ * The jetties of a timber-framed front: at each of these floors a moulded beam across the wall that faces `deg`, a
+ * hand proud of it, on shaped brackets. Drawing only: the wall itself stays where the outline has it.
+ */
+function jetties(ring: Ring, deg: Face, h: ListedLevels, floors: readonly number[], hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const K = kit.thin;
+      for (const k of floors) {
+        const y = h.datum + h.storey * k;
+        if (y > h.eaves - 0.5) continue;
+        F.box(K, F.length / 2, y - 0.14, 0.07, F.length, 0.24, 0.14, hex);
+        F.box(K, F.length / 2, y + 0.1, 0.09, F.length, 0.05, 0.18, hex);
+        const n = Math.max(2, Math.round(F.length / 1.5));
+        for (let i = 0; i <= n; i++) {
+          const u = 0.12 + ((F.length - 0.24) * i) / n;
+          F.box(K, u, y - 0.44, 0.05, 0.12, 0.3, 0.1, hex);
+        }
+      }
+    },
+  };
+}
+
+/** A moulded cornice under the eaves or the parapet of the wall that faces `deg`. Drawing only. */
+function cornice(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      F.box(kit.thin, F.length / 2, h.eaves - 0.62, 0.05, F.length, 0.2, 0.1, hex);
+      F.box(kit.thin, F.length / 2, h.eaves - 0.42, 0.07, F.length, 0.1, 0.14, hex);
+    },
+  };
+}
+
+/** Gabled porches standing out from the wall that faces `deg`, at these places along it, each on a landing `drop` m deep. Solid. */
+function porches(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], foot: number, drop: number, wall: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      const F = new Front(a, b);
+      const w = 2.0;
+      const out = 1.3;
+      const tall = 2.3;
+      for (const f of at) {
+        const u = F.length * f;
+        F.box(kit, u, foot - drop, out / 2 + 0.2, w + 0.5, drop, out + 0.4, wall);
+        F.box(kit, u, foot, out / 2, w, tall, out, wall);
+        // The porch's own gabled roof, its ridge square to the wall.
+        const shape = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.15, 0), new THREE.Vector2(w / 2 + 0.15, 0), new THREE.Vector2(0, 1.0)]);
+        kit.add(new THREE.ExtrudeGeometry(shape, { depth: out + 0.15, bevelEnabled: false }), F.m(u, foot + tall, 0), h.roof);
+        F.box(kit.thin, u, foot, out + 0.02, 0.9, 1.95, 0.04, DARK);
       }
     },
   };
@@ -501,6 +627,492 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     side: { finish: FINISH.paint },
     note: 'The range next to it, taken as part of the inn (estimated).',
   },
+
+  // ---- Kingswear's other old houses.
+  {
+    k: 3504,
+    at: [60.8, 2.0],
+    name: "Sarah Roope's Almshouses, Kingswear",
+    entry: '1108542',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.slate },
+    storeys: 3,
+    datum: 16.4,
+    eaves: 24.6,
+    top: 26.2,
+    roof: { s: 'h' },
+    note: 'Five almshouses and a schoolroom of 1840 on the island between the two roads above the church: slate rubble, three storeys to the lower road, slate-hung at its south end, a hipped roof. One building: the terrace rule does not cut it.',
+  },
+  {
+    k: 3820,
+    at: [528.5, 377.4],
+    name: 'Church Park Cottages, Kingswear',
+    entry: '1146576',
+    front: { finish: FINISH.rubble, wall: RUBBLE, flags: FLAG.quoins },
+    side: { finish: FINISH.slate },
+    also: [{ faces: 326 }],
+    storeys: 2,
+    datum: 13.2,
+    eaves: 19.0,
+    top: 22.2,
+    extras: (h, ring) => [gablesOver(ring, 326, h, 6, 1.5, RUBBLE), porches(ring, 326, h, [0.085, 0.335, 0.665, 0.915], h.datum, 1.2, RUBBLE)],
+    note: 'Six coastguard cottages of 1866 above Waterhead Creek: stone rubble with dressed quoins, slate-hung ends, a steep slate roof with a gable over each first-floor window and four gabled porches. The data stands them 2.4 m above the bank before them; they are let down to a few steps above it.',
+  },
+  {
+    k: 3510,
+    at: [33, -45],
+    name: 'Kittery Court, Kingswear',
+    entry: '1308826',
+    front: { finish: FINISH.stucco, wall: CREAM },
+    side: { finish: FINISH.paint },
+    parts: true,
+    note: 'A stuccoed house on the edge of the river, three storeys, with an older and lower wing to the north: drawn as its ranges (KINGSWEAR_HOUSES); this line gives the stucco.',
+  },
+  // ---- The Quay's west side, from Duke Street south (Nos 13 to 5; the Royal Castle Hotel between is a landmark). The
+  // road's line is the Boat Float's side of the Quay, so these fronts are named by the way they face. The data has most
+  // of them a storey and a half high; the entries count three and four.
+  {
+    k: 2943,
+    at: [-372.5, 409.7],
+    name: 'No. 13, the Quay, with No. 1 Duke Street',
+    entry: '1292142, 1197514',
+    front: { finish: FINISH.paint, wall: CREAM },
+    side: { finish: FINISH.paint },
+    also: [{ faces: QUAYSIDE }],
+    storeys: 3,
+    datum: 2.6,
+    eaves: 11.2,
+    top: 14.8,
+    roof: { s: 'g', d: QUAYSIDE },
+    extras: (h, ring) => [jetties(ring, QUAYSIDE, h, [1, 2], JOINERY), jetties(ring, 352, h, [1, 2], JOINERY), bargeboards(ring, QUAYSIDE, QUAYSIDE, h, JOINERY)],
+    note: "A merchant's house of about 1639, end on to the Quay with its side to Duke Street: plastered timber framing between stone party walls, each upper floor jettied, a plain tall gable. No. 1 Duke Street is the back of the same outline.",
+  },
+  {
+    k: 2944,
+    at: [-372, 402.5],
+    name: 'No. 12, the Quay, with No. 3 Duke Street',
+    entry: '1197587, 1197515',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.paint },
+    also: [{ faces: QUAYSIDE }],
+    storeys: 3,
+    datum: 2.5,
+    eaves: 11.1,
+    top: 13.4,
+    roof: { s: 'h' },
+    extras: (h, ring) => [
+      ...frontGable(ring, QUAYSIDE, h, 3.3, 5, h.wall),
+      ...frontGable(ring, [351, -382.5, 411.5], h, 2.9, 5, h.wall),
+      bay(ring, QUAYSIDE, 0.27, 2.2, h, 1, 2),
+      bay(ring, QUAYSIDE, 0.73, 2.2, h, 1, 2),
+      bay(ring, [351, -382.5, 411.5], 0.5, 2.4, h, 1, 2),
+      jetties(ring, QUAYSIDE, h, [1, 2], JOINERY),
+      jetties(ring, [351, -382.5, 411.5], h, [1, 2], JOINERY),
+    ],
+    note: "The pair to No. 13, of 1639: three storeys and attics, jettied, two canted bays on the first floor and a plain tall gable to the Quay; No. 3 Duke Street, once the Steam Packet Inn, is the same outline's gabled front on Duke Street.",
+  },
+  {
+    k: 2942,
+    at: [-372, 380.6],
+    name: 'No. 10, the Quay',
+    entry: '1297057',
+    front: { finish: FINISH.paint, wall: BUFF, flags: FLAG.strings },
+    side: { finish: FINISH.paint },
+    also: [{ faces: QUAYSIDE }],
+    back: [220],
+    storeys: 3,
+    datum: 2.8,
+    eaves: 11.4,
+    top: 14.0,
+    roof: { s: 'h' },
+    extras: (h, ring) => [bay(ring, QUAYSIDE, 0.5, 2.6, h, 1, 3, JOINERY), dormer(ring, QUAYSIDE, 0.2, 0.8, h, h.wall, h.roof)],
+    note: 'A narrow shop and house of the 1870s, end on to the Quay: painted brick, three storeys and attics, a canted bay through the first and second floors, the roof hipped to the front with a gabled dormer.',
+  },
+  {
+    k: 2974,
+    at: [-365.9, 376.7],
+    name: 'No. 9, the Quay',
+    entry: '1218051',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.strings },
+    side: { finish: FINISH.paint },
+    also: [{ faces: QUAYSIDE }],
+    storeys: 4,
+    datum: 2.7,
+    eaves: 13.9,
+    top: 14.9,
+    roof: { s: 'h' },
+    extras: (h, ring) => [bay(ring, QUAYSIDE, 0.5, 2.8, h, 1, 3), cornice(ring, QUAYSIDE, h, JOINERY)],
+    note: 'Painted brick of the 1870s, four storeys to a parapet, a stuccoed canted bay through the first and second floors.',
+  },
+  {
+    k: 2977,
+    at: [-362.6, 370.8],
+    name: 'No. 8, the Quay',
+    entry: '1197586',
+    front: { finish: FINISH.paint, wall: CREAM, flags: FLAG.strings },
+    side: { finish: FINISH.paint },
+    also: [{ faces: QUAYSIDE }],
+    storeys: 4,
+    datum: 2.8,
+    eaves: 14.0,
+    top: 15.0,
+    roof: { s: 'h' },
+    extras: (h, ring) => [bay(ring, QUAYSIDE, 0.5, 3.6, h, 1, 2), cornice(ring, QUAYSIDE, h, JOINERY)],
+    note: 'Painted brick of about 1900, four storeys to a parapet, a broad bay window across the first floor.',
+  },
+  {
+    k: 2981,
+    at: [-358.1, 344.2],
+    name: 'No. 5, the Quay',
+    entry: '1292174',
+    front: { finish: FINISH.brick, wall: BRICK, flags: FLAG.strings },
+    side: { finish: FINISH.paint, wall: GREY },
+    back: [265],
+    storeys: 3,
+    datum: 2.8,
+    eaves: 11.4,
+    top: 14.4,
+    roof: { s: 'h' },
+    extras: (h, ring) => [dormer(ring, [77, -352.1, 342.3], 0.15, 0.85, h, JOINERY, h.roof)],
+    note: 'Red brick with painted dressings, probably of the late eighteenth century: three storeys and attics, a band at the second floor, the roof hipped to the Quay with a gabled dormer.',
+  },
+  // ---- The Quay's south side and the east side of Fairfax Place behind it.
+  {
+    k: 3057,
+    at: [-339.0, 343.3],
+    name: 'No. 4, the Quay',
+    entry: '1297056',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.rubble },
+    storeys: 3,
+    datum: 2.9,
+    eaves: 11.4,
+    top: 14.8,
+    roof: { s: 'g', d: 87 },
+    extras: (h, ring) => [
+      bay(ring, FAIRFAX_E, 0.5, 2.6, h, 1, 3, OAK),
+      jetties(ring, FAIRFAX_E, h, [1, 2], OAK),
+      jetties(ring, 352, h, [1, 2], OAK),
+      bargeboards(ring, FAIRFAX_E, 87, h, OAK),
+      dormer(ring, 352, 0.06, 0.3, h, WHITE, h.roof),
+      dormer(ring, 352, 0.38, 0.62, h, WHITE, h.roof),
+      dormer(ring, 352, 0.7, 0.94, h, WHITE, h.roof),
+    ],
+    note: "A merchant's house of 1664 on the corner of Fairfax Place: timber-framed on its two shown sides, jettied, with oriels on the gabled front to Fairfax Place and three gabled dormers on the long side to the Quay; three storeys and attics. (Its framing was repaired in 1979 to 1983; how much showed in 1967 is not known.)",
+  },
+  {
+    k: 3084,
+    at: [-320.3, 346.1],
+    name: 'No. 2, the Quay (the bank)',
+    entry: '1292198',
+    front: { finish: FINISH.brick, wall: BRICK, flags: FLAG.quoins | FLAG.strings | FLAG.rustic },
+    side: { finish: FINISH.brick },
+    storeys: 3,
+    datum: 2.9,
+    eaves: 12.2,
+    top: 15.0,
+    roof: { s: 'h' },
+    shop: 'BANK',
+    extras: (h, ring) => [
+      dormer(ring, 351, 0.1, 0.26, h, JOINERY, h.roof),
+      dormer(ring, 351, 0.32, 0.48, h, JOINERY, h.roof),
+      dormer(ring, 351, 0.52, 0.68, h, JOINERY, h.roof),
+      dormer(ring, 351, 0.74, 0.9, h, JOINERY, h.roof),
+      cornice(ring, 351, h, 0xd9d2c0),
+    ],
+    note: 'A bank of 1911: red brick with Portland stone dressings over a rusticated ground floor, three tall storeys and attics, four dormers in a steep roof hipped at each end.',
+  },
+  {
+    k: 3059,
+    at: [-336.7, 336.7],
+    name: 'No. 29 Fairfax Place (the Stamp Office)',
+    entry: '1208895',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.rubble },
+    storeys: 3,
+    datum: 3.0,
+    extras: (h, ring) => [bay(ring, FAIRFAX_E, 0.5, 2.8, h, 1, 2, OAK), jetties(ring, FAIRFAX_E, h, [1, 2], OAK), dormer(ring, FAIRFAX_E, 0.25, 0.75, h, SLATE_HUNG, h.roof)],
+    note: "A merchant's house refronted in 1901 in an Elizabethan manner: framed panels and an oriel on the first floor, slate-hanging above, three storeys and an attic under a roof that runs with the street.",
+  },
+  {
+    k: 3060,
+    at: [-334.0, 330.6],
+    name: 'No. 28 Fairfax Place',
+    entry: '1297106',
+    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.strings | FLAG.sixPane },
+    side: { finish: FINISH.rubble },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.7,
+    top: 14.0,
+    roof: { s: 'h' },
+    extras: (h, ring) => [dormer(ring, FAIRFAX_E, 0.2, 0.8, h, CREAM, h.roof)],
+    note: "A merchant's house of about 1660, end on to the street: a narrow stuccoed front lined as ashlar, one sash to a floor, three storeys and an attic dormer in a hipped roof.",
+  },
+  {
+    k: 3056,
+    at: [-339.1, 276.4],
+    name: 'No. 17 Fairfax Place',
+    entry: '1208881',
+    front: { finish: FINISH.paint, wall: BUFF, flags: FLAG.strings | FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.7,
+    top: 13.9,
+    note: 'One of a pair of the mid or late eighteenth century: a painted brick front of three storeys with a band at the second floor, the roof running with the street.',
+  },
+  {
+    k: 3048,
+    at: [-339.3, 271.0],
+    name: 'No. 16 Fairfax Place',
+    entry: '1208881',
+    front: { finish: FINISH.paint, wall: BUFF, flags: FLAG.strings | FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.7,
+    top: 13.9,
+    note: 'The other of the pair.',
+  },
+  // ---- Fairfax Place's west side, from Church Close south. Nos 1 to 3 are the three fronts of 1880 on the street;
+  // the list's points for them fall eight metres west, on the outlines behind.
+  {
+    k: 2995,
+    at: [-352.4, 329.1],
+    name: 'No. 1 Fairfax Place',
+    entry: '1297104',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.8,
+    top: 14.4,
+    roof: { s: 'g', d: 1 },
+    extras: (h, ring) => [...frontGable(ring, FAIRFAX_W, h, 2.4, 3, WHITE, OAK, 0.2, 0.8), jetties(ring, FAIRFAX_W, h, [1, 2], OAK), jetties(ring, [1, -353.3, 332.7], h, [1, 2], OAK)],
+    note: 'One of three shops built in 1880 in an elaborate timber-framed manner: every floor jettied, three storeys and an attic, the middle of the front carried up into a gable; this one turns the corner into Church Close.',
+  },
+  {
+    k: 2997,
+    at: [-357.6, 328.6],
+    name: 'No. 1 Fairfax Place (its back on Church Close)',
+    entry: '1297104',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.6,
+    eaves: 11.8,
+    top: 14.0,
+    roof: { s: 'h' },
+    note: 'The back part of No. 1 along Church Close: grey limestone with brick dressings.',
+  },
+  {
+    k: 2996,
+    at: [-355.0, 319.8],
+    name: 'No. 2 Fairfax Place',
+    entry: '1197520',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.8,
+    top: 14.4,
+    roof: { s: 'g', d: 1 },
+    extras: (h, ring) => [...frontGable(ring, FAIRFAX_W, h, 2.6, 3, WHITE, OAK, 0.2, 0.8), bay(ring, FAIRFAX_W, 0.5, 2.6, h, 1, 2, OAK), jetties(ring, FAIRFAX_W, h, [1, 2], OAK)],
+    note: 'The middle one of the three of 1880, built as a chemist: a jettied, gabled, timber-framed front with an oriel on the first floor, between stone party walls.',
+  },
+  {
+    k: 2987,
+    at: [-355.3, 311.1],
+    name: 'No. 3 Fairfax Place',
+    entry: '1197521',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.8,
+    top: 14.4,
+    roof: { s: 'g', d: 1 },
+    extras: (h, ring) => [...frontGable(ring, FAIRFAX_W, h, 2.4, 3, WHITE, OAK, 0.2, 0.8), jetties(ring, FAIRFAX_W, h, [1, 2], OAK), jetties(ring, 181, h, [1, 2], OAK)],
+    note: 'The third of 1880, turning the corner into Smith Street: jettied and timber-framed like the others, its middle bay gabled.',
+  },
+  {
+    k: 2985,
+    at: [-356.6, 295.5],
+    name: 'Fairfax House (Nos 5 and 6 Fairfax Place)',
+    entry: '1208829',
+    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.quoins | FLAG.strings },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.3,
+    eaves: 12.0,
+    top: 14.4,
+    roof: { s: 'h' },
+    note: 'A large stuccoed corner building of the mid nineteenth century in a modest Italianate manner: three storeys and attics, fronts to Fairfax Place and to Smith Street.',
+  },
+  {
+    k: 2986,
+    at: [-356.8, 285.6],
+    name: 'No. 7 Fairfax Place',
+    entry: '1297105',
+    front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.strings },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.6,
+    top: 13.8,
+    roof: { s: 'h' },
+    extras: (h, ring) => [cornice(ring, FAIRFAX_W, h, JOINERY)],
+    note: 'Stucco of the mid nineteenth century: three storeys, four windows wide, a moulded eaves cornice, the roof running with the street and hipped at each end.',
+  },
+  {
+    k: 2984,
+    at: [-358.1, 278.8],
+    name: 'No. 9 Fairfax Place',
+    entry: '1208855',
+    front: { finish: FINISH.paint, wall: CREAM },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.1,
+    eaves: 11.6,
+    top: 13.8,
+    roof: { s: 'h' },
+    extras: (h, ring) => [jetties(ring, FAIRFAX_W, h, [1, 2], JOINERY)],
+    note: "A seventeenth-century merchant's house end on to the street: a plastered, jettied front one window wide, three storeys, the roof hipped to the front.",
+  },
+  {
+    k: 2982,
+    at: [-359.9, 272.7],
+    name: 'No. 10 Fairfax Place, with No. 2 Hornhill',
+    entry: '1208871',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 182 }],
+    storeys: 4,
+    datum: 3.0,
+    eaves: 14.0,
+    top: 16.0,
+    roof: { s: 'h' },
+    extras: (h, ring) => [jetties(ring, FAIRFAX_W, h, [2], JOINERY)],
+    note: "A merchant's house raised to four storeys: plastered, the second floor jettied, the roof hipped to the street, its painted rubble side to Hornhill.",
+  },
+  {
+    k: 2983,
+    at: [-357.7, 262.8],
+    name: 'Nos 11 and 12 Fairfax Place',
+    entry: '1197522',
+    front: { finish: FINISH.paint, wall: WHITE, flags: FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.0,
+    eaves: 11.5,
+    top: 13.6,
+    roof: { s: 'h' },
+    extras: (h, ring) => [cornice(ring, FAIRFAX_W, h, JOINERY)],
+    note: 'Two shops of about 1864 made one: plastered, three storeys, two sixteen-pane sashes to a floor, a timber eaves cornice and a hipped roof.',
+  },
+  // ---- Higher Street, Smith Street, Church Close and Lower Street. On Higher Street the data has eaves two or three
+  // metres above the pavement on three-storey houses.
+  {
+    k: 2961,
+    at: [-372.9, 281.4],
+    name: 'No. 7 Higher Street',
+    entry: '1197530',
+    front: { finish: FINISH.roughcast, wall: GREY },
+    side: { finish: FINISH.roughcast },
+    storeys: 3,
+    datum: 7.4,
+    eaves: 15.8,
+    top: 17.8,
+    roof: { s: 'h' },
+    note: 'One of two houses over shops, probably of the late eighteenth century: roughcast, three storeys and attics, the roof hipped to the street.',
+  },
+  {
+    k: 2950,
+    at: [-373.4, 277.4],
+    name: 'No. 9 Higher Street',
+    entry: '1197530',
+    front: { finish: FINISH.roughcast, wall: GREY },
+    side: { finish: FINISH.roughcast },
+    storeys: 3,
+    datum: 7.5,
+    eaves: 15.8,
+    top: 17.8,
+    roof: { s: 'h' },
+    note: 'The other of the two.',
+  },
+  {
+    k: 2953,
+    at: [-377.1, 257.0],
+    name: 'No. 15 Higher Street',
+    entry: '1197531',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.roughcast },
+    storeys: 3,
+    datum: 7.8,
+    eaves: 16.0,
+    top: 18.0,
+    extras: (h, ring) => [cornice(ring, 267, h, JOINERY)],
+    note: 'Probably of the early nineteenth century, next above the Cherub: a plastered front over roughcast rubble, three storeys, a timber eaves cornice, a gabled roof that runs with the street.',
+  },
+  {
+    k: 2926,
+    at: [-381.5, 315.9],
+    name: 'No. 6 Smith Street',
+    entry: '1197510',
+    front: { finish: FINISH.roughcast, wall: WHITE },
+    side: { finish: FINISH.rubble },
+    tile: true,
+    storeys: 3,
+    datum: 7.0,
+    eaves: 15.2,
+    top: 17.2,
+    roof: { s: 'h' },
+    note: 'A small seventeenth-century house end on to the street: a roughcast front one window wide, three storeys, the roof hipped to the front and covered in pantiles.',
+  },
+  {
+    k: 2927,
+    at: [-380.9, 326.5],
+    name: 'Rose Cottage, No. 5 Church Close',
+    entry: '1197544',
+    front: { finish: FINISH.paint, wall: CREAM, flags: FLAG.sixPane },
+    side: { finish: FINISH.rubble },
+    storeys: 3,
+    datum: 7.0,
+    eaves: 15.2,
+    top: 17.2,
+    extras: (h, ring) => [bay(ring, 348, 0.45, 2.2, h, 1, 3, JOINERY)],
+    note: 'A small house of the early or mid seventeenth century facing the church: a smooth rendered front, three storeys, a canted bay through the first and second floors.',
+  },
+  {
+    k: 2947,
+    at: [-375.9, 326.9],
+    name: 'No. 7 Church Close',
+    entry: '1293190',
+    front: { finish: FINISH.paint, wall: WHITE, timber: 'dark' },
+    side: { finish: FINISH.rubble },
+    storeys: 3,
+    datum: 6.4,
+    eaves: 14.8,
+    top: 17.3,
+    roof: { s: 'g', d: 348 },
+    extras: (h, ring) => [jetties(ring, 348, h, [1, 2, 3], OAK), bay(ring, 348, 0.6, 2.0, h, 1, 3, OAK), bargeboards(ring, 348, 348, h, OAK)],
+    note: 'The house next to it, of the same age: jettied at every floor, its framing shown, canted bays, and a full-width gable to the street over a jettied attic.',
+  },
+  {
+    k: 3033,
+    at: [-346.1, 235.5],
+    name: 'No. 1 Lower Street, with No. 1 Mansion House Street',
+    entry: '1209670, 1297093',
+    front: { finish: FINISH.stucco, wall: WHITE },
+    side: { finish: FINISH.paint },
+    storeys: 3,
+    datum: 3.0,
+    eaves: 11.6,
+    top: 13.8,
+    roof: { s: 'h' },
+    note: "The front block and the back block of a seventeenth-century merchant's house, now two: plastered and lined as ashlar, three storeys and attics, the roof hipped to Lower Street.",
+  },
 ];
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));
@@ -517,7 +1129,7 @@ export function listedData<T extends { e?: number; t: number; s?: string; d?: nu
 
 /** The facade of a listed house: its entry's walling in place of the rule's draw; the rule's soot and nothing else. */
 export function listedFacade(rule: FacadeChoice, h: ListedHouse): FacadeChoice {
-  const wall = paintOf(h.front.wall);
+  const wall = h.front.finish === FINISH.rubble ? STONE : paintOf(h.front.wall);
   const side = h.side.finish === FINISH.rubble ? STONE : h.side.finish === FINISH.slate ? SLATE_WALL : paintOf(h.side.wall ?? h.front.wall);
   return { wall, roof: h.tile ? TILE_ROOF : slateRoof(h.k), finish: h.front.finish, flags: (h.front.flags ?? 0) | (rule.flags & FLAG.sooty), side: { wall: side, finish: h.side.finish } };
 }

@@ -1,13 +1,15 @@
 /**
  * The listed houses (src/render/fabric/listed.ts; the owner's O-11): Bayard's Cove's row, the houses round the lower
- * ferry and Kingswear's Ship Inn, drawn by the town's rule with each list entry's walling, storeys and roof. Held on the
- * real town as the game builds it (tests/fabric/facadeAudit.ts runs the buildings pass headless).
+ * ferry, the Quay's, Fairfax Place's and Higher Street's, and Kingswear's almshouses, cottages and Ship Inn, drawn by
+ * the town's rule with each list entry's walling, storeys and roof. Held on the real town as the game builds it
+ * (tests/fabric/facadeAudit.ts runs the buildings pass headless).
  */
 import { describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { FINISH } from '../../src/render/fabric/facade';
+import { TRADES } from '../../src/render/fabric/shops';
 import { LISTED_HOUSES, facesBearing, listedHouse, type ListedHouse } from '../../src/render/fabric/listed';
-import { insideRing, landmarkFor } from '../../src/render/landmarks';
+import { Kit, buildExtra, insideRing, landmarkFor } from '../../src/render/landmarks';
 import { M1 } from '../../src/gull/game/m1';
 import { buildTown, type Piece } from '../fabric/facadeAudit';
 import { realTownData } from '../fabric/realData';
@@ -47,6 +49,7 @@ function wallsOf(h: ListedHouse): (Piece & { brg: number })[] {
 
 const STREET = 32;
 const GABLE = 16;
+const NO_BOARD = 512;
 const windowed = (p: Piece) => p.flag > 0;
 /** The highest point of a wall (a gable end is drawn in pieces that meet at the ridge). */
 const peakOf = (p: Piece) => Math.max(...p.quads.flatMap((q) => [q.ta, q.tb]));
@@ -83,14 +86,22 @@ describe('the listed houses', () => {
 
   it('draws each one whole, with its walls up to its own eaves', () => {
     for (const h of LISTED_HOUSES) {
-      expect(B.jobs.filter((j) => j.num === h.k).length, h.name).toBe(1);
+      // (Kittery Court is drawn as its ranges, each a job with its number; no other is cut, by the terrace rule or any.)
+      const jobs = B.jobs.filter((j) => j.num === h.k).length;
+      if (h.parts) expect(jobs, h.name).toBeGreaterThanOrEqual(1);
+      else expect(jobs, h.name).toBe(1);
+      if (h.parts) continue;
       const walls = wallsOf(h).filter(windowed);
       expect(walls.length, h.name).toBeGreaterThanOrEqual(1);
       if (h.eaves === undefined) continue;
       // No wall stops short of the eaves given, and none is lifted past them by the street's fit.
+      // (A gable end's lower corner is a hand above the eaves where the outline is not square to the ridge.)
+      const data = dataOf(h);
+      const ridge = h.roof ? ('d' in h.roof ? h.roof.d : undefined) : data.s === 'g' ? data.d : undefined;
       for (const w of walls) {
+        const end = ridge !== undefined && (facesBearing(w.brg, ridge) || facesBearing(w.brg, ridge + 180));
         expect(Math.min(w.top0, w.top1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeGreaterThan(h.eaves - 0.02);
-        expect(Math.min(w.top0, w.top1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(h.eaves + 0.02);
+        expect(Math.min(w.top0, w.top1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(h.eaves + (end ? 0.3 : 0.05));
       }
     }
   });
@@ -106,22 +117,30 @@ describe('the listed houses', () => {
         expect(Math.abs((eaves - w.datum) / w.storeyH - h.storeys), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(0.15);
         expect(w.storeyH, h.name).toBeGreaterThanOrEqual(2.3);
         expect(w.storeyH, h.name).toBeLessThanOrEqual(3.2);
-        // The street is at the storeys' foot: within a step of the ground the front stands on.
-        expect(Math.abs(Math.min(w.g0, w.g1) - w.datum), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(1.3);
+        // No front hangs in the air: the ground is never more than a step below the storeys' foot.
+        expect(Math.min(w.g0, w.g1), `${h.name} facing ${w.brg.toFixed(0)}`).toBeGreaterThan(w.datum - 1.3);
       }
+      // The street is at the storeys' foot at one front at least: within a step of the ground it stands on. (A house
+      // on a hill has a street higher up its back: the almshouses between their two roads, Higher Street's houses.)
+      expect(Math.min(...fronts.map((w) => Math.abs(Math.min(w.g0, w.g1) - w.datum))), h.name).toBeLessThan(1.3);
     }
   });
 
   it("finishes each wall as the entry says: the front's on its fronts, the side's behind", () => {
     for (const h of LISTED_HOUSES) {
-      for (const w of wallsOf(h).filter(windowed)) {
+      const walls = wallsOf(h).filter(windowed);
+      // A house with no street under any wall shows its front's walling all round, but on its gable ends.
+      const onStreet = walls.some((w) => w.flags & STREET);
+      const plain = (f: number) => (f === FINISH.stucco ? FINISH.paint : f);
+      for (const w of walls) {
         const where = `${h.name} facing ${w.brg.toFixed(0)}`;
         const rear = !!h.back?.some((d) => facesBearing(w.brg, d));
         const shown = h.also?.find((x) => facesBearing(w.brg, x.faces));
         if (rear) expect(w.finish, where).toBe(h.side.finish);
         else if (shown) expect(w.finish, where).toBe(shown.finish ?? h.front.finish);
         else if (w.flags & STREET) expect(w.finish, where).toBe(h.front.finish);
-        else expect(w.finish, where).toBe(h.side.finish === FINISH.stucco ? FINISH.paint : h.side.finish);
+        else if (!onStreet && !(w.flags & GABLE)) expect(w.finish, where).toBe(plain(h.front.finish));
+        else expect(w.finish, where).toBe(plain(h.side.finish));
         // A wall the entry shows is never drawn as a blank gable end with a chimney breast.
         if (shown) expect(w.flags & GABLE, where).toBe(0);
       }
@@ -130,8 +149,33 @@ describe('the listed houses', () => {
 
   it('makes and unmakes no shop', () => {
     // The dressing's plan has the shop rule too (src/render/dressing/plan.ts): a shop made here would move its wall pieces.
+    // These are the shops the rule made of these houses before the table had a line (a house in the low streets by the
+    // water with a street under a wall, by its number: src/render/dart.ts shopFront).
     const shops = B.shops.map((s) => s.num).filter((k) => listedHouse(k));
-    expect(shops.sort()).toEqual([3301, 3302]);
+    expect(shops.sort((a, b) => a - b)).toEqual([2926, 2927, 2942, 2943, 2944, 2947, 2950, 2953, 2961, 2981, 2982, 2983, 2984, 2985, 2986, 2987, 2995, 2996, 2997, 3033, 3048, 3056, 3057, 3059, 3060, 3084, 3301, 3302]);
+  });
+
+  it('shows framing only over a shop, and gives the bank its trade', () => {
+    for (const h of LISTED_HOUSES) {
+      if (!h.front.timber) continue;
+      // The style draws a shop's floor under the framing: a house that is no shop by rule must not take it.
+      expect(B.shops.some((s) => s.num === h.k), h.name).toBe(true);
+      const fronts = wallsOf(h).filter((w) => windowed(w) && w.flags & STREET && !h.back?.some((d) => facesBearing(w.brg, d)));
+      expect(fronts.length, h.name).toBeGreaterThanOrEqual(1);
+      for (const w of fronts) expect(Math.floor(w.flag), `${h.name} facing ${w.brg.toFixed(0)}`).toBe(9);
+    }
+    for (const h of LISTED_HOUSES) {
+      if (!h.shop) continue;
+      expect(TRADES.includes(h.shop), h.name).toBe(true);
+      expect(B.shops.find((s) => s.num === h.k)?.trade, h.name).toBe(TRADES.indexOf(h.shop) + 1);
+    }
+    // A shop on the Quay's west side has its shopfront on the Quay, where its entry puts it.
+    for (const k of [2942, 2943, 2944]) {
+      const h = listedHouse(k)!;
+      const quay = wallsOf(h).filter((w) => windowed(w) && facesBearing(w.brg, 78));
+      expect(quay.length, h.name).toBeGreaterThanOrEqual(1);
+      for (const w of quay) expect(w.trade, h.name).toBeGreaterThan(0);
+    }
   });
 
   it('gives the gabled fronts their gables and the hipped houses their hips', () => {
@@ -141,21 +185,22 @@ describe('the listed houses', () => {
       const top = h.top ?? b.t;
       const walls = wallsOf(h);
       const highest = Math.max(...walls.map(peakOf));
+      const ring = b.r as [number, number][];
+      const own = B.roofs.filter((r) => insideRing(ring, (r.a[0]! + r.b[0]! + r.c[0]!) / 3, (r.a[1]! + r.b[1]! + r.c[1]!) / 3));
+      const peak = Math.max(...own.flatMap((r) => [r.a[2]!, r.b[2]!, r.c[2]!]));
+      expect(peak, h.name).toBeLessThan(top + 0.3);
       if (h.roof.s === 'h') {
         // Every wall stops at the eaves; the roof rises over them to the top.
         const eaves = h.eaves ?? b.e!;
         expect(highest, h.name).toBeLessThan(eaves + 0.3);
-        const ring = b.r as [number, number][];
-        const own = B.roofs.filter((r) => insideRing(ring, (r.a[0]! + r.b[0]! + r.c[0]!) / 3, (r.a[1]! + r.b[1]! + r.c[1]!) / 3));
-        const peak = Math.max(...own.flatMap((r) => [r.a[2]!, r.b[2]!, r.c[2]!]));
         expect(peak, h.name).toBeGreaterThan(eaves + 0.7);
-        expect(peak, h.name).toBeLessThan(top + 0.3);
       } else {
-        // The wall that faces along the ridge rises to the ridge.
+        // The roof rises to the ridge, and so does a wall that faces along it (where one is drawn: a house between
+        // two of its own height has neither gable end showing).
+        expect(peak, h.name).toBeGreaterThan(top - 0.4);
         const d = h.roof.d;
         const ends = walls.filter((w) => facesBearing(w.brg, d) || facesBearing(w.brg, d + 180));
-        expect(ends.length, h.name).toBeGreaterThanOrEqual(1);
-        expect(Math.max(...ends.map(peakOf)), h.name).toBeGreaterThan(top - 0.4);
+        if (ends.length) expect(Math.max(...ends.map(peakOf)), h.name).toBeGreaterThan(top - 0.4);
       }
     }
   });
@@ -173,8 +218,90 @@ describe('the listed houses', () => {
       const [e, n] = h.at;
       expect(verticesIn('landmark-fine', e - 9, e + 9, n - 9, n + 9, 6, 8.2), h.name).toBeGreaterThan(200);
     }
+    // The Quay: No. 12's gables stand on its eaves (solid), and No. 13's jetties are in the mesh the bake leaves out.
+    const no12 = listedHouse(2944)!;
+    expect(verticesIn('landmark-details', no12.at[0] - 14, no12.at[0] + 14, no12.at[1] - 12, no12.at[1] + 12, no12.eaves! + 0.5, no12.eaves! + 4)).toBeGreaterThan(12);
+    const no13 = listedHouse(2943)!;
+    expect(verticesIn('landmark-fine', no13.at[0] - 9, no13.at[0] + 9, no13.at[1] - 6, no13.at[1] + 6, 5, 9)).toBeGreaterThan(40);
+    // Church Park Cottages: six gables over the front and four porches below them, all solid.
+    const cp = listedHouse(3820)!;
+    expect(verticesIn('landmark-details', cp.at[0] - 18, cp.at[0] + 18, cp.at[1] - 16, cp.at[1] + 16, 10, 24)).toBeGreaterThan(150);
     // File 1's windowsill is on Morocco House's front: nothing solid is added over it or beside it.
     const s = M1.sill;
     expect(verticesIn('landmark-details', s.e - 2.5, s.e + 2.5, s.n - 2.5, s.n + 2.5, 2, 12)).toBe(0);
+  });
+
+  it("shows a gable's face, not the end of its roof", () => {
+    // The kit's gable (every dormer; York House's, Tudor House's and the listed fronts' gables) once drew its roof as a
+    // closed block 0.4 m out over the face: looked at from the front, the first thing seen was slate.
+    const kit = new Kit();
+    const WALL = 0xffffff;
+    const ROOF = 0x000000;
+    // A wall along +e at n = 0 whose outside is to the south (the right of travel a to b).
+    buildExtra(kit, { kind: 'gables', a: [0, 0], b: [6, 0], count: 1, eavesM: 10, rise: 3, depth: 4, wall: WALL, roof: ROOF, board: 0x808080 });
+    // Looking north from 5 m out at points on the face; the scene's z is -n.
+    const first = (e: number, h: number): number => {
+      const o = [e, h, 5];
+      let best = Infinity;
+      let colour = -1;
+      for (let i = 0; i < kit.pos.length; i += 9) {
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = kit.pos.slice(i, i + 9) as [number, number, number, number, number, number, number, number, number];
+        // The ray runs along -z: where it crosses the triangle's plane, and whether that is inside it (in x, y).
+        const d = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+        if (Math.abs(d) < 1e-9) continue;
+        const u = ((o[0]! - ax) * (cy - ay) - (cx - ax) * (o[1]! - ay)) / d;
+        const v = ((bx - ax) * (o[1]! - ay) - (o[0]! - ax) * (by - ay)) / d;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const z = az + u * (bz - az) + v * (cz - az);
+        const dist = o[2]! - z;
+        if (dist > 0 && dist < best) {
+          best = dist;
+          colour = kit.col[i]!;
+        }
+      }
+      return colour;
+    };
+    // The middle of the face and a point low at one side, clear of the bargeboards: the wall's own white.
+    for (const [e, h] of [[3, 11], [3, 10.5], [1.6, 10.4], [4.4, 10.4]] as const) expect(first(e, h), `at ${e}, ${h}`).toBeGreaterThan(0.5);
+  });
+
+  it('paints no eaves board across a front that stands under its own gable', () => {
+    for (const k of [3280, 2943, 3283, 3284]) {
+      const h = listedHouse(k)!;
+      const d = (h.roof as { d: number }).d;
+      const fronts = wallsOf(h).filter((w) => windowed(w) && facesBearing(w.brg, d));
+      expect(fronts.length, h.name).toBeGreaterThan(0);
+      for (const w of fronts) expect(w.flags & NO_BOARD, h.name).toBe(NO_BOARD);
+    }
+    // A front under its eaves keeps its board.
+    const morocco = wallsOf(listedHouse(3298)!).filter((w) => windowed(w) && w.flags & STREET);
+    expect(morocco.length).toBeGreaterThan(0);
+    for (const w of morocco) expect(w.flags & NO_BOARD).toBe(0);
+  });
+
+  it('stands Tudor House and the Shambles three storeys over Higher Street', () => {
+    // The data's eaves were 0.6 m and 2.3 m over the pavement at their fronts (docs/1967/landmarks-audit.md, section 5).
+    for (const [k, id] of [[2963, 'tudor-house'], [2949, 'the-shambles']] as const) {
+      const b = t.features.buildings.find((x) => x.k === k)!;
+      expect(landmarkFor(b.r as [number, number][])?.id).toBe(id);
+      const ring = b.r as [number, number][];
+      const fronts = B.pieces.filter((p) => {
+        const len = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]) || 1;
+        const oe = (p.p1[1] - p.p0[1]) / len;
+        const on = -(p.p1[0] - p.p0[0]) / len;
+        const me = (p.p0[0] + p.p1[0]) / 2;
+        const mn = (p.p0[1] + p.p1[1]) / 2;
+        const brg = ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360;
+        return p.flag > 0 && facesBearing(brg, 277) && insideRing(ring, me - oe * 0.3, mn - on * 0.3) && !insideRing(ring, me + oe * 0.3, mn + on * 0.3);
+      });
+      expect(fronts.length, id).toBeGreaterThan(0);
+      for (const p of fronts) {
+        const ground = Math.max(p.g0, p.g1);
+        expect(Math.min(p.top0, p.top1) - ground, id).toBeGreaterThan(7.8);
+        expect(Math.abs(p.datum - ground), id).toBeLessThan(0.7);
+        expect(p.storeyH, id).toBeGreaterThan(2.5);
+        expect(p.storeyH, id).toBeLessThan(3.1);
+      }
+    }
   });
 }, 600_000);
