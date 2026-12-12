@@ -33,6 +33,27 @@ changed here.
 | V-20 | Sandquay's yard, File 4's ground, is a bare grey plain at a gull's eye (`u05_sandquay_yard_eye`) | M | Open |
 | V-21 | Flying slowly at 5 m among buildings, the gull's wings fill the screen (`u03_lower_street_low`, `u09_north_embankment_low`) | S | Open |
 
+**The lead's plan for these rows (12 December).** No more than two agents at once.
+
+- Agent **finish** (brief: `reports/agents/briefs/finish.md`), running: a stranger finishes a file. V-1 (a delivery
+  lands), V-2 (File 1's moment to steal), V-4 (File 6 is lost when its last ferry goes without the warrant: D42), V-5
+  (the story's turns held until the gull is on its feet), V-6 (long texts show that there is more), V-12 and V-16. Its
+  acceptance test is the review's own stranger: File 1 finished on 15 of 20 seeds, and every delivery made.
+- Agent **kingswear4** (brief: `reports/agents/briefs/kingswear4.md`), running: V-10 by the review's K-1 to K-5 and
+  K-8, loudest first: the station's two pitched roofs, dark roofs over pale walls, the long slab (E-26), the yard as
+  sidings, the platform, the pontoon's roof. The lead bakes.
+- **The lead, 12 December: half of K-2 was light, not paint.** three.js gives every standard material a mirror of the
+  sky, and at a gull's glancing angle it turned slate, timber, cinders and tarmac the sky's pale lilac. Measured on the
+  default preset with the mirror off and nothing else changed: the wharf's jetty turns from lilac grey to timber brown,
+  Dartmouth station's roof to slate, the Embankment's road to tarmac. The mirror now fades with roughness, town-wide
+  (`MATT`, `src/gull/view/finish.ts`; `tests/gull/finish.test.ts`; ten before and after pairs on both presets in
+  `docs/screenshots/matt/`; drawing only, no bake). What it did not mend is kingswear4's: the long terraces' roofs
+  still read pale beside their walls, and shade is still very blue.
+- Next, as slots come free: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11, with the checkpoints of D40);
+  then the look's rows (V-13 to V-15, V-17, V-19 to V-21). V-8 waits on D38. V-18 (a black first second) is to be
+  looked at on a real graphics card: the lead cannot.
+- The reviewer's five questions are D38 to D42 below.
+
 ## The fourth fresh-eyes review, 11 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-11-fourth.md` (agent critic4; pictures in `docs/screenshots/review-4/`, step
@@ -83,9 +104,9 @@ verdicts on T-1 to T-15 are in the review's section 4; none is changed here.
   cast beyond the gull, as designed. Only the trees needed the mend. The Duke's mast is now solid in File 5 and free
   flight (`STEAMER_MAST`, `src/gull/game/m5.ts`; it already was where she lies in the scenery, through her measured
   shape).
-- Agent **critic5** (brief: `reports/agents/briefs/critic5.md`), running: the fifth fresh-eyes review. Every file from its
-  third minute to its end sheet, yesterday's work looked at by someone who did not build it, and Kingswear set beside
-  period photographs.
+- Agent **critic5** (brief: `reports/agents/briefs/critic5.md`): the fifth fresh-eyes review. **Handed back and merged,
+  12 December** (no game code changed): its rows are the section at the top of this file, its report
+  `reports/agents/critic5.md`.
 - U-19 is decision D25 below. The reviewer's other three questions are D22 to D24.
 
 ## The owner, 11 December 2026
@@ -267,6 +288,11 @@ D3 to D10 were decided by the owner on 11 December 2026: every recommended defau
 | D35 | **PS Duke of Devonshire reads as a white launch from astern** (agent landmarks3) | File 5's laid-up paddle steamer hides her paddle boxes from astern, and the gull covers her funnel. *Recommended: a taller raked funnel, paddle boxes proud of the hull, a mast forward.* | Open; **built as recommended, 11 December (agent ends):** an 11 m raked buff funnel with a black top, paddle boxes 4.2 m high with their vents standing over the saloon, the bridge on the box tops; her solids changed to match in both files. Her mast is drawing only |
 | D36 | **Groves on the half-wooded ground** (review 4, U-13 `t40`; agent green3) | Where the country is half wooded (the slope by the College above Sandquay, every wood's edge) the plan keeps each planting point by its own draw, so trees stand singly on grass and read as dots. Planting that ground in groves and glades would answer it, but it moves trees, and trees are solid: every grid outside the towns would change, and File 6's sight lines with them. *Recommended: do it as its own piece of work, with File 6's flights re-checked, after the loose ends.* | Open; not built |
 | D37 | **Three pines in ten** (agent green3) | The woods' conifers are now pines three times in ten and the gardens' are yews and cypresses, on the evidence of air photographs of 1928 (the only ones that could be read). *Recommended: keep it unless a photograph of the 1960s from the river says otherwise; the share is one number (`PINE_SHARE`).* | Open; built as recommended |
+| D38 | **How long should a file be?** (review 5) | A competent player finishes Files 1, 3 and 4 in two to three and a half minutes each and meets no obstacle; File 6 takes fifteen, ten of them waiting or flying home. *Recommended: five to eight minutes each, one thing in the middle of every quiet route that the player must get past, and File 6's tail cut (V-3, V-8).* | Open; nothing built yet |
+| D39 | **Should File 2 be losable?** (review 5) | It cannot be lost today, and gives no help after a missed strike. *Recommended: keep it unlosable (it is the bombing-run file and should be fun), and have Mother say how after two misses (V-9).* | Open; nothing built yet |
+| D40 | **Checkpoints** (review 5) | A file lost at its twelfth minute starts again at its first. *Recommended: one checkpoint in Files 5 and 6, at the half.* | Open; nothing built yet |
+| D41 | **Kingswear's next pass** (review 5) | Against the air photographs of 1928 and 1947 the station's pitched roofs are missing, the village's roofs read pale and a long modern slab stands over the yard. *Recommended: those three before any more detail in Kingswear.* | Open; **being built as recommended (agent kingswear4, 12 December)**; the lead has already taken the sky's mirror off matt surfaces, which was half of the pale roofs |
+| D42 | **File 6 when the last ferry leaves without the warrant** (review 5) | Today the file plays its ending on the radio to a player who has done nothing, and then never ends. *Recommended: the file is lost there, with an intercepted carbon of its own, like the other files.* | Open; **being built as recommended (agent finish, 12 December)** |
 
 ## Mission 2
 
