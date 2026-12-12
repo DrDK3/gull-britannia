@@ -2,7 +2,8 @@
  * (U-5, after planprompt.test.ts) Files 3 and 4 have the plan on screen after the tag, as File 1 has: one line while
  * the eye on the thing is on it, one when it is elsewhere. File 3: Sorokin's glass on the Boat Float, and the Dorothy
  * May's wheelhouse. File 4: Golubev at his set, and the wheel on the cipher machine. "Go" must be true: nothing could
- * see the gull at the thing then.
+ * see the gull at the thing then. (middles) File 3 has a third line: the glass has moved on but Osipov, standing by
+ * number nine, has his eyes on her pot; "go" comes only while he is counting the gulls.
  */
 import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
@@ -18,8 +19,9 @@ const DT = 1 / 60;
 describe('File 3: the plan after Voronova is tagged', () => {
   const WAIT = M3_STORY.toasts!.planWait!;
   const GO = M3_STORY.toasts!.planGo!;
+  const CALL = M3_STORY.toasts!.planCall!;
 
-  it('says wait while the glass is on the Boat Float and go when it has moved on, and go is true', () => {
+  it('says wait while the glass is on the Boat Float, and call when it has moved on but Osipov has the pot', () => {
     const m = new Mission3(realTown(M3_WATER), 7).init();
     m.start();
     m.skipTutorial();
@@ -28,7 +30,7 @@ describe('File 3: the plan after Voronova is tagged', () => {
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
     expect(m.gull.isPerched()).toBe(true);
     // Untagged: the perch's own words.
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect([WAIT, GO, CALL]).not.toContain(m.prompt());
     m.watch.voronova.tagged = true;
     m.completeObjective('scout');
     const top = v3(m.wheelhouseTop.e, m.wheelhouseTop.n, m.wheelhouseTop.h + 0.3);
@@ -40,19 +42,20 @@ describe('File 3: the plan after Voronova is tagged', () => {
       m.takeEvents();
       const p = m.prompt();
       said.add(p);
-      expect(p).toBe(m.glassAway() ? GO : WAIT);
-      if (p === GO) {
+      expect(p).toBe(!m.glassAway() ? WAIT : m.potWatched() ? CALL : GO);
+      if (p !== WAIT) {
         goSteps++;
         expect(m.spotter.sees(top)).toBe(false);
       }
     }
-    expect(said).toEqual(new Set([WAIT, GO]));
+    // Nobody has counted the gulls: Osipov never takes his eyes off the pot.
+    expect(said).toEqual(new Set([WAIT, CALL]));
     // The window is real, and not the whole sweep.
     expect(goSteps / (120 * 60)).toBeGreaterThan(0.15);
     expect(goSteps / (120 * 60)).toBeLessThan(0.85);
   });
 
-  it('a gull that goes on "go" stands on the wheelhouse unread', () => {
+  it('a gull that calls on "call" gets "go", and stands on the wheelhouse unread with the lid up', () => {
     const m = new Mission3(realTown(M3_WATER), 11).init();
     m.start();
     m.skipTutorial();
@@ -65,18 +68,23 @@ describe('File 3: the plan after Voronova is tagged', () => {
     for (let i = 0; i < 120 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
-      const go = m.prompt() === GO;
+      const go = m.prompt() === CALL;
       if (!go) wasWait = true;
       else if (wasWait) break;
     }
-    expect(m.prompt()).toBe(GO);
+    expect(m.prompt()).toBe(CALL);
     m.gull.spawn(m.wheelhousePerch.pos, 0);
     m.gull.perch = m.wheelhousePerch;
     const reads = m.spotter.reads;
+    m.press('call');
     for (let i = 0; i < 4 * 60; i++) {
       m.step(DT, NO_CONTROLS);
       m.takeEvents();
     }
+    // He is counting: the glass is away and so are his eyes, which is the plan's "go".
+    expect(m.watch.counts).toBe(1);
+    expect(m.potClear()).toBe(true);
+    expect(m.lidOpen).toBe(true);
     expect(m.gull.isPerched()).toBe(true);
     expect(m.spotter.reads).toBe(reads);
   });
@@ -90,9 +98,9 @@ describe('File 3: the plan after Voronova is tagged', () => {
     m.watch.voronova.tagged = true;
     m.completeObjective('scout');
     for (let i = 0; i < 60; i++) m.step(DT, NO_CONTROLS);
-    expect([WAIT, GO]).toContain(m.prompt());
+    expect([WAIT, GO, CALL]).toContain(m.prompt());
     m.tin.state = ItemState.Delivered;
-    expect([WAIT, GO]).not.toContain(m.prompt());
+    expect([WAIT, GO, CALL]).not.toContain(m.prompt());
   });
 });
 

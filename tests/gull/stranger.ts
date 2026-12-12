@@ -4,7 +4,8 @@
  * controller's `layMovers`), played by a dull, literal player through the player's inputs only, with the coach and the
  * message bus stepped beside it as the controller steps them. It reads only the coach's prompt and the HUD's marker:
  * it takes off when on its feet, steers at the marker, holds {land} within 20 m of it, holds {scout} when the prompt
- * names it, and presses {interact}, {eat} or {signal} when the prompt names them. Agent finish taught it three things
+ * names it, and presses {interact}, {eat}, {signal} or {call} when the prompt names them ({call}: agent middles, for
+ * Osipov at the Dorothy May). Agent finish taught it three things
  * the screen says in words: on its feet it does the first action a prompt names (holding {forward} towards the marker
  * when that is within 12 m; taking off at once for {flap}), and it stays put when the prompt says "Wait". Nothing is
  * placed.
@@ -209,10 +210,12 @@ export class Stranger {
         st.scout = 5;
         st.scouted = true;
         st.scoutAt = this.nearestGuard() ?? T;
-      } else if (/^[^{]*\{(interact|eat|signal)\}/.test(pr) && st.pressed <= 0) {
-        const verb = pr.match(/\{(interact|eat|signal)\}/)![1];
+      } else if (/^[^{]*\{(interact|eat|signal|call)\}/.test(pr) && st.pressed <= 0) {
+        // (middles) {call} too: File 3's Osipov counts gulls when he hears one.
+        const verb = pr.match(/\{(interact|eat|signal|call)\}/)![1];
         if (verb === 'interact') m.interact();
         else if (verb === 'eat') m.eat();
+        else if (verb === 'call') m.press('call');
         else m.signal();
         st.pressed = 2.5;
       } else if (/\{forward\}/.test(pr) && T && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) {

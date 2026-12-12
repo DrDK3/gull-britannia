@@ -114,8 +114,11 @@ describe('File 3, flown by a pilot with the player’s inputs only, on the real 
     const r = p.results;
     expect(r, story(f)).toBeDefined();
     expect(r!.outcome).toBe('compromised');
-    // One incident, one rung (alert.ts): a read after the ladder has cooled climbs one rung, not back to its own; five.
-    expect(f.reads.length, story(f)).toBe(5);
+    // One incident, one rung (alert.ts): a read after the ladder has cooled climbs one rung, not back to its own. Five
+    // reads, or four and the search party sure of the gull knocked down among them (middles: with Osipov at number
+    // nine, a man more is on the mud by the mast's boat).
+    expect(f.reads.length, story(f)).toBeGreaterThanOrEqual(4);
+    expect(f.reads.length, story(f)).toBeLessThanOrEqual(5);
     expect(m.watch.lockdown).toBe(true);
     expect(m.alert.peak).toBe(3);
     // Five reads take a few sweeps of the glass; the review well before the clock's 9.7 minutes.

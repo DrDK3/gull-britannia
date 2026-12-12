@@ -40,19 +40,28 @@ off it, at a moment when Sorokin's glass is also off the Boat Float.
     Osipov walks to the foot of the steps and looks up at the roof until the glass lets the lid go.
   - *The Wing*: Osipov shoos with the rest of the party for twenty seconds.
 - **What the screen says** (the shipped words):
-  - Mother, once, the first time the gull is within 60 m of the Dorothy May: "A man stands by the Dorothy May while
-    Tozer is aboard. Osipov. He watches the pot, so the lid stays down." then "He carries the Adjutant's memorandum on
-    gulls. Gulls are to be counted. Give him some to count."
-  - The prompt beside her while he watches: "Osipov is watching the pot, so the lid stays down. {call}: he counts the
-    gulls."
+  - The prompt beside her while he watches (within 8 m, beak empty): "Osipov is watching the pot, so the lid stays
+    down. {call}: he counts the gulls." File 3's lessons give way to it (the glass's lesson only while the glass is
+    not on the gull that moment; the tag's while the prompt holds).
+  - Mother, once, only when the gull has had that prompt in front of it for six seconds without calling: "Osipov is
+    standing by the Dorothy May. He has the memorandum on gulls: they're to be counted. Give him some." (Said on the
+    approach at first, it pushed the opening's radio past twelve seconds of reading at 70 s.)
   - The plan after Voronova's tag, which keeps the rule that "go" is never shown while an eye is on the thing: "wait"
-    while the glass is on the Boat Float; "Glass away. Osipov has the pot in his eye: {call}, and he counts the gulls."
-    while only Osipov watches; "go" only when neither does.
-  - Osipov aloud while counting, and his tag plate's step ("counts the gulls, for the memorandum").
-- **Length expected:** the competent pilot about 100 to 110 s (the call costs about ten seconds; the rest of the route
-  is as it was); a first-time player half as long again. This is under the three and a half minutes D38 recommends:
-  the file is fuller, not much longer, and I did not pad it. The clock (a boat every seventy seconds, the Dorothy May
-  ninth) is unchanged, and so are the nudges and the par.
+    while the glass is on the Boat Float (unchanged); "The glass has moved on, but Osipov is watching the pot. {call}: he
+    counts the gulls." while only Osipov watches; "go" (unchanged) only when neither does.
+  - Osipov aloud while counting: "Gulls. One. Two. Three. Several." then "Several is not a number. Again. One…"; heard
+    again within 25 s: "Counted. Several."; sent by the glint: "Something shining. On a roof. Noted."; sent for the
+    carbon: "The College. A carbon. Thirty-eight days."
+  - Voronova, sending him: "The carbon, Osipov. From the College. Run." (was "…Corporal…"). Sorokin, from the tower:
+    "Osipov! Something shining. Go and look at it!" The skipper, with the gull on his wheelhouse under Osipov's eye
+    (every 8 s at most): "Not with him looking, my handsome."
+- **As built:** he counts for fourteen seconds (8 and 6: at ten, the literal stranger, who calls on the prompt and is
+  then held by the glass's lesson, took the tin as the count ended and was seen flying off with it on 18 seeds of 20).
+  A gull still at the open pot when he turns back is questioned, by the file's ordinary rules.
+- **Length:** the competent pilot's quiet route came out at 94 s, not 100 to 110: the pilot calls from the
+  wheelhouse as the glass leaves, and the lid comes up at once, so the beat costs it nothing it was not already
+  waiting for. The beat is in the middle and must be done, but it does not lengthen this file for a player who
+  knows it. The clock, the nudges and the par are unchanged.
 
 ## File 4, Das Boot, Das Gull
 

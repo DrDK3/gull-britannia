@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, OPERATIONS } from '../../src/gull/app/briefings';
 import { ALERT_RUNGS } from '../../src/gull/game/alert';
+import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
@@ -317,7 +318,7 @@ describe('File 3: the list and its clock', () => {
     expect(m.watch.pieceArmed).toBe(true);
   });
 
-  it('stops while the list is in the river: Dunayev fetches the carbon, about ninety seconds', () => {
+  it('stops while the list is in the river: Osipov fetches the carbon, about ninety seconds', () => {
     const m = mission();
     const v = m.watch.voronova;
     const L = m.watch.list;
@@ -332,7 +333,12 @@ describe('File 3: the list and its clock', () => {
     expect(m.watch.listDrowned).toBe(1);
     expect(m.stats.theftDiscovered).toBe(false);
     run(m, 20, {}, () => m.watch.carbonOut);
-    expect(m.watch.corporal.distractionKind()).toBe('carbon');
+    // (middles) Osipov runs for it, and so leaves number nine's pot unwatched while he is gone.
+    expect(m.watch.osipov.distractionKind()).toBe('carbon');
+    const t0 = m.elapsed;
+    run(m, 15, {}, () => !m.potWatched());
+    expect(m.potWatched()).toBe(false);
+    expect(m.elapsed - t0).toBeLessThan(12);
     run(m, 200, {}, () => m.watch.boat > 2);
     // The next call came a carbon's trip later than it would have.
     expect(m.elapsed - called).toBeGreaterThan(CYCLE + CARBON_TIME - 15);
@@ -398,12 +404,80 @@ describe('File 3: nets', () => {
   });
 });
 
+describe('File 3: Osipov standing by number nine (middles)', () => {
+  it('watches her pot; a call in earshot has him count the gulls, facing away, about fourteen seconds, once in 25 s', () => {
+    const m = mission();
+    const o = m.watch.osipov;
+    run(m, 2);
+    expect(m.potWatched()).toBe(true);
+    // Too far off to hear: the nest is ninety metres up the hill.
+    standAt(m, m.nestPerch.pos, 'nest');
+    m.press('call');
+    run(m, 2);
+    expect(m.stats.calls).toBe(1);
+    expect(o.distractionKind()).not.toBe('count');
+    expect(m.watch.counts).toBe(0);
+    standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
+    m.press('call');
+    run(m, 0.5);
+    expect(o.distractionKind()).toBe('count');
+    // Away again (a gull still at her open pot when he turns back is a gull he has questions for).
+    standAt(m, m.nestPerch.pos, 'nest');
+    const t0 = m.elapsed;
+    run(m, 30, {}, () => m.potWatched());
+    const counting = m.elapsed - t0;
+    expect(counting).toBeGreaterThan(12);
+    expect(counting).toBeLessThan(17);
+    expect(m.watch.counts).toBe(1);
+    // Counted: a second call inside the 25 s is answered, not counted.
+    standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
+    m.press('call');
+    run(m, 1);
+    expect(m.stats.calls).toBe(3);
+    expect(o.distractionKind()).not.toBe('count');
+    run(m, 3);
+    expect(m.watch.counts).toBe(1);
+    expect(m.potWatched()).toBe(true);
+  });
+});
+
+describe('File 3: Osipov\u2019s prompt is on the screen (middles, after D51)', () => {
+  it('no lesson of the file stands over "{call}: he counts the gulls" unless the glass is on the gull that moment', () => {
+    const m = mission();
+    const coach = new Coach(m, m.lessons);
+    standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
+    let shown = 0;
+    const heard: string[] = [];
+    // A whole sweep of the glass and more, standing on her wheelhouse as a stranger would, reading the prompt.
+    for (let i = 0; i < 75 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      coach.step(DT);
+      for (const e of m.takeEvents()) if (e.type === 'radio') heard.push(e.text);
+      if (!m.osipovPrompt()) continue;
+      const p = coach.prompt();
+      if (m.spotter.sees(m.gull.pos)) continue;
+      expect(p?.kind).toBe('action');
+      expect(p?.text).toContain('he counts the gulls');
+      shown++;
+    }
+    expect(shown).toBeGreaterThan(20 * 60);
+    // Uncalled, Mother says why after a few seconds of it, once.
+    expect(heard.filter((t) => t === line('m3.osipov')).length).toBe(1);
+  });
+});
+
 describe('File 3: the skipper and the tin', () => {
   it('keeps the lid of his pot down until a gull stands on his wheelhouse, and puts it down again after', () => {
     const m = mission();
     expect(m.tin.isGrabbable()).toBe(false);
     standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
     run(m, 1);
+    // (middles) Not under Osipov's eye: he is counting the gulls once the gull has called.
+    expect(m.potWatched()).toBe(true);
+    expect(m.lidOpen).toBe(false);
+    m.press('call');
+    run(m, 1);
+    expect(m.watch.osipov.distractionKind()).toBe('count');
     expect(m.lidOpen).toBe(true);
     expect(m.tin.isGrabbable()).toBe(true);
     expect(m.objectiveState('boat')).toBe('done');
@@ -416,6 +490,7 @@ describe('File 3: the skipper and the tin', () => {
   it('home at the nest before boat nine: the list jumps to her, the set piece plays, and then the review', () => {
     const m = mission();
     standAt(m, m.wheelhouseTop, 'dorothy:wheelhouse');
+    m.press('call');
     run(m, 1);
     m.gull.spawn(v3(m.potAt.e, m.potAt.n + 0.6, m.potAt.h + 0.3), Math.PI);
     m.interact();
