@@ -57,7 +57,12 @@ changed here.
   still read pale beside their walls, and shade is still very blue.
 - Agent **lastfiles** (brief: `reports/agents/briefs/lastfiles.md`), running since 12 December on top of finish's
   work: Files 2, 5 and 6's length and waits (V-3, V-7, V-9, V-11), the checkpoints of D40, and D46.
-- V-8 waits on D38. V-18 (a black first second) is to be looked at on a real graphics card: the lead cannot.
+- Agent **kingswear5** (brief: `reports/agents/briefs/kingswear5.md`), running since 12 December: what the fourth
+  pass left at Kingswear (the seven flat-topped houses of D44, the terraces' windows from across the river, 3646's red
+  tiles, the man on the rail, the slope's gardens, the station once more against the photographs).
+- Next, when agent lastfiles has handed back: the middles of Files 1, 3 and 4 (V-8, D38, D47), built as D38
+  recommends unless the owner says otherwise; then a sixth fresh-eyes review.
+- V-18 (a black first second) is to be looked at on a real graphics card: the lead cannot.
 - **The lead, 12 December: CI's unit tests are in three parts.** With finish's six new test files the one job that
   ran type check, lint, tests and build ran into its 15-minute limit on a slow machine and was cancelled, so nothing
   could reach `main`. The tests now run as three jobs beside the browser suites (`unit` in
