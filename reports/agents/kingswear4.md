@@ -57,7 +57,7 @@ not touch, also rose (1.74 → 1.98 s), so part of it is the shared machine; the
 
 ## Checks
 
-The exit codes are in the hand-back. `tests/fabric/facadeAudit.test.ts` first failed (town rows out of line 38, cap 25);
+After merging `origin/main` (b52364a; it merged cleanly): `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0, `npm test` 0 (143 files, 1,254 tests). With the trial bake in place: build 0, `npm test` 0 (143 files), then `git checkout -- public/geo`. `tests/fabric/facadeAudit.test.ts` first failed (town rows out of line 38, cap 25);
 fixed by the level terrace's one storey line, with Kingswear back to 1 row as before.
 
 ## Handoffs
