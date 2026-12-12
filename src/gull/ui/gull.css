@@ -622,6 +622,25 @@ body,
   padding: 28px 32px;
 }
 
+/* (finish, V-6) More below than the card shows: a plate at the body's foot, in words and a sign, never colour alone. */
+.gb-more-below {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  margin: 8px auto -8px;
+  padding: 3px 12px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  pointer-events: none;
+}
+
 .gb-sheet-foot {
   margin: 0;
   padding: 12px 32px 18px;

@@ -52,6 +52,11 @@ function until(m: Mission6, t: number): void {
   run(m, Math.max(0, t - m.elapsed));
 }
 
+/** The warrant in Borovsky's hand, as the file's own hand-over puts it there: a test that runs past the last ferry. */
+function handOver(m: Mission6): void {
+  (m as unknown as { give(): void }).give();
+}
+
 function standAt(m: Mission6, p: V3, yaw = 0): void {
   m.gull.spawn(v3(p.e, p.n, p.h + RADIUS + 0.02), yaw);
 }
@@ -190,6 +195,7 @@ describe('File 6: the clocks and the gale', () => {
 
   it('the wind rises to a gale of 34 knots by the time the boat comes, and eases after the boom', () => {
     const m = mission();
+    handOver(m);
     expect(m.world.windSpec!.speed / KNOT).toBeCloseTo(22, 0);
     until(m, T_BROADCAST + 130);
     expect(m.world.windSpec!.speed / KNOT).toBeGreaterThan(33);
@@ -385,13 +391,24 @@ describe('File 6: the last ferry, the boom, the end', () => {
     until(m, T_FERRY - 1);
     expect(m.onFerryNow).toContain(m.mother);
     expect(m.boarding).toBe(m.passengers.length + 1);
-    const fs = m.fs;
-    until(m, T_FERRY + 30);
-    expect(m.fs).toBeGreaterThan(fs + 20);
+    // (V-4) Without the warrant the file ends at the ferry, so she is watched under way with it given (a minute early).
+    const given = mission();
+    until(given, T_FERRY - 60);
+    handOver(given);
+    until(given, T_FERRY - 1);
+    const fs = given.fs;
+    until(given, T_FERRY + 30);
+    expect(given.fs).toBeGreaterThan(fs + 20);
     // Riders go with her.
-    expect(Math.hypot(m.mother.pos.e - m.onFerry(0, 0, 0).e, m.mother.pos.n - m.onFerry(0, 0, 0).n)).toBeLessThan(9);
-    expect(m.lostTo === 'ferry' || m.lostTo === 'key').toBe(true);
-    expect(m.hasPlayed('m6.ferry')).toBe(true);
+    expect(Math.hypot(given.mother.pos.e - given.onFerry(0, 0, 0).e, given.mother.pos.n - given.onFerry(0, 0, 0).n)).toBeLessThan(9);
+    expect(given.hasPlayed('m6.ferry')).toBe(true);
+    until(m, T_FERRY + 30);
+    // (V-4) Lost there: no ending to a gull that did nothing, and the file over.
+    expect(m.lostTo).toBe('ferry');
+    expect(m.outcome).toBe('compromised');
+    expect(m.finished).toBe(true);
+    expect(m.hasPlayed('m6.lost_ferry')).toBe(true);
+    expect(m.hasPlayed('m6.ferry')).toBe(false);
   });
 
   it('S-197 turns with the channel, carrying her crew, and her searchlight is lit once she slips', () => {
@@ -421,6 +438,7 @@ describe('File 6: the last ferry, the boom, the end', () => {
   it('the ring in the pot finishes the file; the review has its lines, and Form 7G its entries', () => {
     const m = mission();
     const chron = new Chronicle(m);
+    handOver(m);
     until(m, T_BROADCAST + 7);
     m.moonSide = true;
     until(m, T_CHAIN + 20);

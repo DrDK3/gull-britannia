@@ -2254,7 +2254,6 @@ export class GullGame {
       const st = gd.state;
       const icon = st === GuardState.Alert ? '!' : st === GuardState.Suspicious || st === GuardState.Investigate || st === GuardState.Search ? '?' : st === GuardState.Distracted ? '…' : '';
       const onRound = gd.tagged && gd.routine.length > 1;
-      const minds = onRound && gd.routine.some((s) => s.watch);
       const tag = g.scouting && !gd.tagged ? m.tagProgressOf(gd) : undefined;
       if (!gd.tagged && !icon && !gd.speech && !(tag && tag > 0)) continue;
       near.push({
@@ -2263,8 +2262,9 @@ export class GullGame {
         routine: onRound ? gd.routineLabels() : undefined,
         routineStep: onRound ? gd.routineStep : -1,
         stepLeft: onRound ? gd.stepTimeLeft : undefined,
-        watching: minds && gd.routineStep >= 0 ? gd.watchingNow : undefined,
-        windowLeft: minds && gd.routineStep >= 0 ? gd.windowTimeLeft : undefined,
+        // (finish, V-12) The file's own answer (File 4's Golubev: the plan prompt's test).
+        watching: onRound ? m.watchWindow(gd)?.watching : undefined,
+        windowLeft: onRound ? m.watchWindow(gd)?.left : undefined,
         telling: gd.tagged ? gd.telling : undefined,
         state: gd.stateName,
         suspicion: gd.suspicion / 100,

@@ -131,6 +131,22 @@ describe('radio at reading speed', () => {
     expect(bus.log.filter((l) => l.text.startsWith('aaaa'))).toHaveLength(1);
   });
 
+  it('(finish) urgent lines alone that do not fit: the older ones waiting go, the newest and the one on the air stay', () => {
+    const bus = new MessageBus();
+    bus.radio('Mother', 'They are wondering about gulls. He will look higher now, and check the sky before he moves.', 'urgent');
+    bus.radio('Mother', 'Pte. Borovsky has noticed it’s gone. Jumpy for a while: any gull near will draw the eye.', 'urgent');
+    bus.radio('Mother', 'Pte. Borovsky has seen you. Break the line of sight, over the rooftops. They search where you were last seen.', 'urgent');
+    expect(bus.radioBacklog).toBeLessThanOrEqual(RADIO_BACKLOG_S);
+    const heard: string[] = [];
+    run(bus, 30, () => {
+      const t = bus.view.radio?.text;
+      if (t && heard[heard.length - 1] !== t) heard.push(t);
+    });
+    expect(heard.map((t) => t.slice(0, 12))).toEqual(['They are won', 'Pte. Borovsk']);
+    expect(heard[1]).toContain('has seen you');
+    expect(bus.log).toHaveLength(3);
+  });
+
   it('repeats the last line on request, and logs every line once with its time', () => {
     const bus = new MessageBus();
     expect(bus.repeatLast()).toBe(false);

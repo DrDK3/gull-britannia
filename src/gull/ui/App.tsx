@@ -16,6 +16,7 @@ import { FeedbackLink } from './Share';
 import { Sign } from './Sign';
 import { ControlsList, Keys, PadContext, PadHints } from './keys';
 import { PadMenus } from './padNav';
+import { SheetBody } from './SheetBody';
 
 export function App({ game }: { game: GullGame }) {
   const host = useRef<HTMLDivElement>(null);
@@ -305,7 +306,7 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
     ));
   return (
     <Card label={`Briefing: ${st.operationTitle}`} className="gb-dossier gb-sheet" onClose={() => game.toTitle()}>
-      <div className="gb-sheet-body">
+      <SheetBody label={`Briefing: ${st.operationTitle}`} focusable>
         <div className="gb-stamp">{b.file}</div>
         <div className="gb-dateline">{b.dateline}</div>
         <h2>{st.operationTitle}</h2>
@@ -328,7 +329,7 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
             <p className="gb-signed">{b.signed}</p>
           </div>
         )}
-      </div>
+      </SheetBody>
       <div className="gb-actions gb-sheet-foot">
         <button className="gb-primary" data-autofocus onClick={() => game.startOperation(st.operation!)}>
           Begin operation

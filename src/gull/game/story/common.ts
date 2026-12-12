@@ -7,7 +7,7 @@ import { say, type CommitteeRemark, type RadioBeat } from './types';
 
 export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.eat_paper', when: 'Trying to eat a mission paper (once per kind of paper).', lines: [say('mother', 'Do NOT eat the %item%, Scrumpy.')] },
-  { id: 'common.dropped', when: 'The mission paper knocked from the beak.', lines: [say('mother', 'You’ve dropped it. Get it back before they do.', 'urgent')] },
+  { id: 'common.dropped', when: 'The mission paper knocked from the beak.', lines: [say('mother', 'You’ve dropped it. Get it back before they do.')] },
   { id: 'common.cap_hit', when: 'Hit by a thrown cap, the first time.', lines: [say('mother', 'He threw his cap at you. Low and slow is how they get you. Climb away.')] },
   { id: 'common.spotted', when: 'Seen for the first time in a file.', lines: [say('mother', '%who% has seen you. Break the line of sight, over the rooftops. They search where you were last seen.', 'urgent')] },
   { id: 'common.lost', when: 'A guard loses sight of the gull, the first time.', lines: [say('mother', 'Lost you. They’ll search where they last saw you, then go back to their rounds.')] },

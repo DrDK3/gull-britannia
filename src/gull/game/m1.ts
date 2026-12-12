@@ -16,7 +16,7 @@
  */
 import { windOf } from './flight/wind';
 import { Guard, GuardState } from './guard';
-import type { Perch } from './gull';
+import { RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
@@ -551,12 +551,36 @@ export class Mission1 extends Mission {
     if (!this.running || this.objectiveState('scout') !== 'done' || this.objectiveState('dispatch') !== 'active' || this.beak) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
-    return M1_STORY.toasts![this.backTurned() ? 'planGo' : 'planWait']!;
+    return M1_STORY.toasts![this.backTurned() ? (this.gull.isAirborne() ? 'planGoAir' : 'planGo') : 'planWait']!;
   }
 
-  /** Whether every eye on the dispatch's table is elsewhere now: the sentry's and, once posted, the corporal's. */
+  /** (finish) "He means to weigh the dispatch down with his mug": only while there is a dispatch on the table to weigh. */
+  protected override alarmedLineApplies(i: number): boolean {
+    return i !== 1 || this.dispatch.state === ItemState.Placed;
+  }
+
+  /**
+   * (V-2) The dispatch on its table: {land} looking at its marker brings the gull down on the table beside it, within
+   * a beak's reach, rather than on the gutter or the lamp it was also looking past.
+   */
+  override snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+    const d = this.dispatch;
+    const wanted = this.objectiveState('dispatch') === 'active' || this.strayItem() === d;
+    if (this.beak || !wanted || d.state !== ItemState.Placed || Math.hypot(d.pos.e - M1.table.e, d.pos.n - M1.table.n) > 1) return super.snatchPlace(from);
+    const tb = M1.table;
+    const at = { e: tb.e, n: tb.n - 0.3 };
+    const top = this.world.supportUnder(v3(at.e, at.n, d.pos.h + 0.6), GULL_RADIUS).h;
+    if (!Number.isFinite(top) || Math.abs(top - (d.pos.h - 0.01)) > 0.3) return { mark: d.pos, place: undefined };
+    return { mark: d.pos, place: { id: 'drop:table', name: 'The courier’s table', hint: '', pos: v3(at.e, at.n, top) } };
+  }
+
+  /**
+   * Whether every eye on the dispatch's table is elsewhere now: the sentry's and, once posted, the corporal's, and
+   * neither has the gull itself in his eye.
+   */
   backTurned(): boolean {
-    const away = (g: Guard | undefined) => !g || g.offDuty || g.isBusy() || !g.watchingNow;
+    // (finish, V-2) Nor on the gull: a man who has it in his eye (it stared at him) sees it go to the table.
+    const away = (g: Guard | undefined) => !g || g.offDuty || g.isBusy() || (!g.watchingNow && !g.noticing);
     return away(this.sentry) && away(this.watch?.corporal);
   }
 

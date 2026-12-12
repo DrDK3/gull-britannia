@@ -149,6 +149,11 @@ export const M6_STORY: FileStory = {
       lines: [say('mother', 'Never mind. The Marshal will see to the boy, and the boom was only ever a gesture.'), say('mother', 'Leave the ring in the pot. Thank you, Scrumpy.')],
     },
     {
+      id: 'm6.lost_ferry',
+      when: 'The last ferry leaves without the warrant in Borovsky’s hand: the file is lost there (V-4).',
+      lines: [say('mother', 'The ferry has gone, and Borovsky is still on the pontoon. That is that. Come home, Scrumpy.', 'urgent')],
+    },
+    {
       id: 'm6.alarmed',
       when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission): Lockdown is one sighting away.',
       lines: [say('mother', 'They are alarmed, Scrumpy. One more sighting and the garrison shuts everything. Go low and go quiet. It passes.', 'urgent')],
@@ -280,6 +285,17 @@ export const M6_STORY: FileStory = {
         when: 'Compromised.',
         body: ['1. There is one gull.', '2. I have counted.', '3. It does not matter now. The file has gone.', 'Leave him alone. Lt I. P. Voronova'],
       },
+      {
+        when: 'The last ferry left without the warrant (V-4).',
+        body: [
+          'PONTOON GATE. RETURN OF PASSENGERS, LAST FERRY. Cpl. Dunayev.',
+          '22.41 Pte Borovsky. Ticket, yes. Warrant, no. Stood aside. Rules.',
+          '22.44 Lady, one. Suitcase, one. Heavy. Noted.',
+          '22.45 Ferry departed. Borovsky, on pontoon. Correct.',
+          '22.46 Gull, one. On rail. Paper, none. Regarded.',
+        ],
+        footnote: 'Minute by Lt Voronova: Pte Borovsky to take the 07.05. The warrant is in the Colonel’s tray. It always is.',
+      },
     ],
   },
 
@@ -289,6 +305,7 @@ export const M6_STORY: FileStory = {
     { when: 'Always.', text: 'Mrs Yeo has resigned. Her letter states that she has no preference, provided the result is the same. The Committee has minuted this and does not understand it.' },
     { when: 'The boom was raised.', text: 'A boom of 1940 has been raised by the custodian of Dartmouth Castle. The Committee was not aware that it owned a boom. It does not.' },
     { when: 'No food eaten.', text: 'The operative did not lunch. This is the only irregularity on his file. It is allowed to stand.' },
+    { when: 'The last ferry left without the warrant.', text: 'A leave warrant was found in the Commandant’s in-tray at 22.45. The Committee notes that this is where leave warrants are kept.' },
   ],
 
   personnel: [

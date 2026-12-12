@@ -21,6 +21,7 @@ import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
 import { PrintFigure } from './Print';
+import { SheetBody } from './SheetBody';
 import { FeedbackLink, ShareRow } from './Share';
 
 type Step = 'intercept' | 'debrief' | 'epilogue' | 'review';
@@ -34,9 +35,9 @@ export function Sheet({ label, className = '', onClose, body, foot }: { label: s
     <div className="gb-overlay">
       <div ref={ref} className={`gb-card gb-sheet ${className}`} role="dialog" aria-modal="true" aria-label={label} aria-describedby={id}>
         {/* The body scrolls and holds no control of its own: it takes the focus so that the keyboard can scroll it. */}
-        <div className="gb-sheet-body" id={id} tabIndex={0} role="group" aria-label={label}>
+        <SheetBody id={id} label={label} focusable>
           {body}
-        </div>
+        </SheetBody>
         <div className="gb-actions gb-sheet-foot">
           {foot}
           <PadHints back={!!onClose} />

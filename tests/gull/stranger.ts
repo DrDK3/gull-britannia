@@ -4,7 +4,10 @@
  * controller's `layMovers`), played by a dull, literal player through the player's inputs only, with the coach and the
  * message bus stepped beside it as the controller steps them. It reads only the coach's prompt and the HUD's marker:
  * it takes off when on its feet, steers at the marker, holds {land} within 20 m of it, holds {scout} when the prompt
- * names it, and presses {interact}, {eat} or {signal} when the prompt names them. Nothing is placed.
+ * names it, and presses {interact}, {eat} or {signal} when the prompt names them. Agent finish taught it three things
+ * the screen says in words: on its feet it does the first action a prompt names (holding {forward} towards the marker
+ * when that is within 12 m; taking off at once for {flap}), and it stays put when the prompt says "Wait". Nothing is
+ * placed.
  *
  * The figures the review gave (radio in bursts, swats, the tank never met) are measured with this, before and after.
  */
@@ -188,8 +191,14 @@ export class Stranger {
     const pr = this.coach.prompt()?.text ?? '';
     const c: Partial<GullControls> = {};
     const T = m.currentTarget();
-    const air = g.mode === Mode.Air;
-    if (st.scout > 0) {
+    // (finish) Gliding in to land is flying; tumbling is hands off. (It once held {flap} through a tumble, as on its
+    // feet, and stood for ever after with the key held down, which the gull does not take as a fresh press.)
+    const air = g.mode === Mode.Air || g.mode === Mode.Snap;
+    // (finish) It lets go of {scout} when the screen stops asking for it (the tag is done): held on, it stared.
+    if (!/\{scout\}/.test(pr)) st.scout = 0;
+    if (g.mode === Mode.Tumble) {
+      st.ground = 0;
+    } else if (st.scout > 0) {
       st.scout -= DT;
       c.scout = true;
       if (st.scoutAt) this.lookAt(st.scoutAt);
@@ -199,23 +208,33 @@ export class Stranger {
         st.scout = 5;
         st.scouted = true;
         st.scoutAt = this.nearestGuard() ?? T;
-      } else if (/\{(interact|eat|signal)\}/.test(pr) && st.pressed <= 0) {
+      } else if (/^[^{]*\{(interact|eat|signal)\}/.test(pr) && st.pressed <= 0) {
         const verb = pr.match(/\{(interact|eat|signal)\}/)![1];
         if (verb === 'interact') m.interact();
         else if (verb === 'eat') m.eat();
         else m.signal();
         st.pressed = 2.5;
+      } else if (/\{forward\}/.test(pr) && T && Math.hypot(T.e - g.pos.e, T.n - g.pos.n) < 12) {
+        // (finish, V-1) Told to walk with the marker close by: it walks to the marker.
+        this.lookYaw(Math.atan2(T.e - g.pos.e, T.n - g.pos.n), 0.1);
+        c.forward = true;
+      } else if (/\bWait\b/.test(pr)) {
+        // (finish, V-2) Told to wait, it waits where it is, looking at the marker.
+        st.ground = 0;
+        if (T) this.lookYaw(Math.atan2(T.e - g.pos.e, T.n - g.pos.n), 0.1);
       } else {
         st.ground += DT;
         if (T) this.lookYaw(Math.atan2(T.e - g.pos.e, T.n - g.pos.n), 0.1);
-        if (st.ground > 2.5) c.flap = true;
+        // (finish, V-2) Told {flap} first, it goes at once.
+        if (st.ground > 2.5 || /^[^{]*\{flap\}/.test(pr)) c.flap = true;
       }
       st.pressed -= DT;
     } else {
       st.ground = 0;
       st.scouted = false;
       st.pressed -= DT;
-      if (/\{interact\}/.test(pr) && st.pressed <= 0) {
+      // In the air too it does the first thing named, and only that: {interact} after "{land} on it" waits for the landing.
+      if (/^[^{]*\{interact\}/.test(pr) && st.pressed <= 0) {
         m.interact();
         st.pressed = 2.5;
       }
@@ -284,3 +303,41 @@ export class Stranger {
 }
 
 export { readingTime };
+
+/** What became of one whole file played by the stranger (agent finish: the fifth review's method, as a kept test). */
+export interface WholeRun {
+  seed: number;
+  /** 'complete' or 'compromised' when the file ended; 'running' when the cap (or the give-up) came first. */
+  outcome: 'complete' | 'compromised' | 'running';
+  /** When the file's own thing first came into the beak (s), or -1. */
+  got: number;
+  /** When the order that wants it delivered was done (s), or -1. */
+  delivered: number;
+  t: number;
+}
+
+/**
+ * The stranger plays file `id` on `seed` from its first second: until the file ends, or `cap` s of its clock, or (with
+ * `giveUp`) that many seconds without the file's own thing in the beak, or (with `untilDelivered`) the delivery made.
+ */
+export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: number; untilDelivered?: boolean; deliver: string }): WholeRun {
+  const { m } = layFile(id, { seed });
+  const s = new Stranger(m);
+  let got = -1;
+  let delivered = -1;
+  s.each = () => {
+    if (got < 0 && m.beak?.isMission) got = m.elapsed;
+    if (delivered < 0 && m.objectiveState(o.deliver) === 'done') delivered = m.elapsed;
+  };
+  m.start();
+  while (m.running && m.elapsed < o.cap) {
+    s.play(Math.min(o.cap, m.elapsed + 5));
+    if (o.giveUp && got < 0 && m.elapsed > o.giveUp) break;
+    if (o.untilDelivered && delivered >= 0) break;
+  }
+  const outcome = m.finished || m.completed ? m.outcome : 'running';
+  return { seed, outcome, got, delivered, t: m.elapsed };
+}
+
+/** The review's twenty starts (reports/agents/critic5.md, "The numbers"). */
+export const REVIEW_SEEDS: readonly number[] = Array.from({ length: 20 }, (_, k) => 1000 + 7919 * k);
