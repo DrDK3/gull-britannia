@@ -315,9 +315,13 @@ function measure() {
       const body = document.querySelector('.gb-sheet .gb-sheet-body');
       body.scrollTop = body.scrollHeight;
     });
-    await waitFor(page, () => !document.querySelector('.gb-more-below'), null, 5000);
+    // (the lead) The plate goes when the page next handles its scroll event, which waits for a frame: on CI's software
+    // renderer, with the sheet's photographs developing under it, that was more than five seconds in four sheets of
+    // seven (the sizes showed the scroll at its end and the plate still up). A minute, as this suite's other waits have.
+    const t0 = Date.now();
+    await waitFor(page, () => !document.querySelector('.gb-more-below'), null, 60000);
     const e = await read();
-    check(`${name}: scrolled to the end, the last line is in view and the plate has gone`, e.lastIn && !e.signIn, e.sizes);
+    check(`${name}: scrolled to the end, the last line is in view and the plate has gone`, e.lastIn && !e.signIn, `${e.sizes}; ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
