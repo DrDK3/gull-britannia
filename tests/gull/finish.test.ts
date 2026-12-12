@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { acesFit, displayMapGlsl, installFinish, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
+import { MATT, acesFit, displayMapGlsl, installFinish, skyMirror, toneCurve, toneMappingFor } from '../../src/gull/view/finish';
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
@@ -38,6 +38,20 @@ describe('the finish (light)', () => {
     // The haze is read from the sky through the same curve, graded or not.
     expect(displayMapGlsl(true)).toContain('periodGrade( color )');
     expect(displayMapGlsl(false)).not.toContain('color = periodGrade');
+  });
+
+  it('takes the mirror of the sky off matt surfaces and leaves it on glossy ones', () => {
+    installFinish();
+    const end = (THREE.ShaderChunk as unknown as Record<string, string>).lights_fragment_end!;
+    // Once only, after three.js's own indirect light, and for standard materials alone (the others have no roughness).
+    expect(end.split('no mirror of the sky').length - 1).toBe(1);
+    expect(end.indexOf('RE_IndirectSpecular(')).toBeLessThan(end.indexOf('no mirror of the sky'));
+    expect(end).toMatch(/#ifdef STANDARD\s+\/\/[^\n]*\n\s*reflectedLight\.indirectSpecular \*= 1\.0 - smoothstep\( 0\.55000, 0\.85000, material\.roughness \);\s+#endif/);
+    // Slate, render, rubble and the ground (0.85 and rougher): none. Glass, the wet line, varnish (0.55 and under): all.
+    for (const r of [0.85, 0.9, 0.92, 1]) expect(skyMirror(r)).toBe(0);
+    for (const r of [0, 0.22, 0.35, 0.55]) expect(skyMirror(r)).toBe(1);
+    expect(skyMirror(0.7)).toBeCloseTo(0.5, 5);
+    expect(MATT.gloss).toBeLessThan(MATT.matt);
   });
 
   it('the period colour is a setting, on unless turned off', () => {

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 
 /**
- * How the picture is finished (agent light): the tone curve, the period colour, and the wet line at the water's edge.
- * All three are folded into the shaders every lit material already runs, so they cost a few instructions a pixel and
- * no pass of their own (nothing here draws the screen a second time). Visual only.
+ * How the picture is finished (agent light): the tone curve, the period colour, the wet line at the water's edge, and
+ * (the lead) no mirror of the sky on a matt surface. All are folded into the shaders every lit material already runs,
+ * so they cost a few instructions a pixel and no pass of their own (nothing here draws the screen a second time).
+ * Visual only.
  *
  * The tone curve. three.js's ACES filmic curve (the Hill fit of the RRT and ODT) has a deep toe: a surface at 1% of
  * white comes out at 3 of 255, so a slate roof in shade at dusk read as black under a bright sky (backlog F-11). Our
@@ -107,6 +108,34 @@ export const WETLINE_GLSL = /* glsl */ `
 }
 #endif`;
 
+/**
+ * No mirror of the sky on a matt surface (the lead, after the fifth review's K-2: "the village's roofs are dark").
+ * three.js gives every standard material a reflection of the environment, and its fit leaves even the roughest surface
+ * a good share of the sky's brightness at a glancing angle. A gull sees every roof, quay and deck at a glance, so dark
+ * slate, tarred timber, cinders and tarmac all came out the pale lilac of the sky, and a hillside of slate roofs over
+ * rendered walls read as one mass of white boxes. Measured on the default preset with the mirror off: the wharf's
+ * jetty turns from lilac grey to timber brown and the town's roofs to slate, with nothing else changed.
+ *
+ * The mirror now fades with roughness: whole at MATT.gloss and under (glass, the wet line, paint, varnish, chrome),
+ * none at MATT.matt and over (slate, render, rubble, timber, the ground). The sky still lights the surface (the diffuse
+ * term), and the sun's own glint is direct light and stays. A material's own `envMapIntensity` does nothing here: with
+ * `scene.environment` three.js reads `scene.environmentIntensity` for every material.
+ */
+export const MATT = { gloss: 0.55, matt: 0.85 } as const;
+
+/** How much of the sky's mirror a surface of this roughness keeps (1 = all, 0 = none): the shader's rule, for tests. */
+export function skyMirror(roughness: number): number {
+  const t = Math.min(1, Math.max(0, (roughness - MATT.gloss) / (MATT.matt - MATT.gloss)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** GLSL: appended to three.js's `lights_fragment_end` (standard materials only: the others have no roughness). */
+export const MATT_GLSL = /* glsl */ `
+#ifdef STANDARD
+	// Gull Britannia (finish.ts): no mirror of the sky on a matt surface.
+	reflectedLight.indirectSpecular *= 1.0 - smoothstep( ${f(MATT.gloss)}, ${f(MATT.matt)}, material.roughness );
+#endif`;
+
 let installed = false;
 
 /** Patch three.js's shader chunks (once, before anything is compiled). */
@@ -121,6 +150,9 @@ export function installFinish(): void {
     .replace(fit, TONE_CURVE_GLSL.trim())
     .replace(CUSTOM_STUB, `${GRADE_GLSL}\nvec3 CustomToneMapping( vec3 color ) { return periodGrade( ACESFilmicToneMapping( color ) ); }`);
   C.roughnessmap_fragment = `${C.roughnessmap_fragment}\n${WETLINE_GLSL}`;
+  const end = C.lights_fragment_end!;
+  if (!end.includes('RE_IndirectSpecular(')) throw new Error('finish.ts: three.js lights_fragment_end chunk changed');
+  C.lights_fragment_end = `${end}\n${MATT_GLSL}`;
 }
 
 /** The renderer's tone mapping for the period-colour setting: the graded curve, or the curve alone. */
