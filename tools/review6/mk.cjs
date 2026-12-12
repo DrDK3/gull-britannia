@@ -1,13 +1,12 @@
 // Writes the step files for the sixth fresh-eyes review (agent critic6): node tools/review6/mk.cjs
 // Then, one at a time (tools/review6/run.sh waits for the machine's browser to be free and makes the JPEGs):
 //   tools/review6/run.sh http://127.0.0.1:4260/ a b …
-// The page helper is tools/review6/helper.js (the fourth review's stranger, unchanged), with tools/look3/helper.js's
-// S.sky() loaded after it where a frozen script needs the sky pushed.
+// The page helper is tools/review6/helper.js (the fourth review's stranger, unchanged); the fifth review's step files
+// (copied for the retaken pieces) carry tools/look3/helper.js's S.sky() themselves.
 const fs = require('fs');
 const path = require('path');
 const T = (s) => JSON.stringify(s);
 const helper = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf8');
-const look3 = fs.readFileSync(path.join(__dirname, '..', 'look3', 'helper.js'), 'utf8');
 const press = (text) => `(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.includes(${T(text)}) && !x.disabled); if (!b) return 'no button ' + ${T(text)}; b.click(); return b.textContent.slice(0, 40); })()`;
 const ready = 'new Promise(r=>{const i=setInterval(()=>{if(S.g.state.gate==="ready"){clearInterval(i);r(1)}},100)})';
 const W = 9000;
