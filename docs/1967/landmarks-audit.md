@@ -22,6 +22,7 @@ opens through it and where. Not every stone.
 | Drawn before | A round drum 13 m across and 9 m tall at the quay's end, with eleven round-headed ports painted on it all round and a door on its landward side. Judged from photographs of the river front alone |
 | What it is | A platform cut out of the cliff at the south end of the town quay, enclosed by a thick curving wall of limestone rubble that stands out into the estuary; never roofed. About 17.7 by 21.3 m outside and 16 by 15.5 m inside; the river wall 1.8 m thick and 4.6 m high. Eleven gunports close to the water, splayed inside and rebated outside for shutters; one made into an entrance, one blocked. A plain doorway from the quay on the north under an uneven two-centred arch with a hood mould. A wall-walk whose parapet has mostly fallen, its lowest courses on small corbels; putlog holes; the remains of steps to the wall-walk; sockets in the cliff for the timbers of lean-to buildings that have gone |
 | Drawn now | `src/render/bayards.ts`. A wall 1.8 m thick in twelve stretches from the cliff along the north side, round the river side and back to the cliff: 18.3 m from east to west and 19.3 m from north to south outside, its head 3.4 m above the yard with up to 1.2 m of parapet left on it and a stretch where none is left. The doorway from the quay (1.9 m wide, a pointed arch, a hood mould) and the way out to Castle Steps (a square-headed opening: the port that was made an entrance) are where the map's footpath goes through, 16.5 m apart; people walk through both. Nine open gunports with rebates outside and splays inside, which can be seen through from the yard to the river and back; the blocked port in the south wall. Corbels under the parapet, putlog holes in two rows, the weed the tide leaves at the wall's foot. The yard at the quay's level; the cliff at its back as bare rock with five sockets, a shelf of turf over it; seven steps left of the flight to the wall-walk |
+| The quay's end | The quay's setts are carried on past the last house to the fort's wall and the foot of the steps (`bayards-cove-quay`, `src/render/ground67/areas.ts`: the ring stopped at n 24 and left a wedge of bare green before the doorway). Across the yard the map's footpath is drawn as the floor trodden a shade paler, not as the town's flags (`PATH_WORN`, `src/render/roads.ts`). The cliff is drawn as the rock itself, in thin beds dipping south with joints and seeps (as plain facets it read as cast concrete) |
 | The ground | The town grid's five cells under the yard's landward end are cut down to the quay's level before the roads read the ground (`layFortYard`): the 4 m grid had the hillside running 5 m into the yard |
 | In play | The gull's perch and the survey's station are on the wall's head where the parapet has gone, over the river (`M1.fortParapet`). The harbour's light stands on the wall-walk at the north-east corner, not in the yard |
 | Estimated | The curve's exact line; which nine ports are where; the parapet's height stretch by stretch; the place of the steps and of the sockets; that the way out to Castle Steps is the port that was made an entrance; the doorway's size. That there was a light here in 1967 is the sailing simulator's, not checked |
@@ -59,9 +60,12 @@ two Custom Houses.
 
 ## 4. Kingswear (to do)
 
-The Ship Inn (Higher Street, beside the church) has no list entry in the parish's list as fetched. The game hangs its board on
-the end of a long four-storey terrace (`INNS`, `src/render/landmarks67/index.ts`), which is not the inn. To do: find what it
-was (photographs of the 1950s and 1960s), give it its own outline's worth of the terrace, its height and its front.
+The Ship Inn (Higher Street, beside the church) has no list entry in the parish's list as fetched, and no source within
+reach describes it (Wikipedia's *Kingswear* names no inn; Frith's site refuses automated readers). Its building is `k` 3499,
+an outline of 10.3 by 6 m south of Higher Street at the church's north-east corner (base 13.7, eaves 18.5, top 22.2 m), next
+to 3497; the long terrace across the street (3494) is not the inn, though from the Square it hides it. The game hangs the
+inn's board on 3499's north-west end (`INNS`, `src/render/landmarks67/index.ts`). To do: look at it as drawn from Higher
+Street, and give it an inn's front (a painted front, a door on the street, its name on the wall), marked as estimated.
 
 Also to check against their entries: Sarah Roope's Almshouses (1108542, by rule), Kittery Court (1308826, by rule), the
 lychgate and the Priory's gateway (not drawn), Church Park Cottages (1146576), the Royal Dart Hotel and the station (drawn as

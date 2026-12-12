@@ -230,7 +230,7 @@ const WHITE: RGB = [1, 1, 1];
 /** The yard side of the wall, out of the weather; the weed the tide leaves; moss on the wall's head; a hood mould. */
 const SHADE: RGB = [0.84, 0.84, 0.83];
 const WEED: RGB = [0.42, 0.45, 0.36];
-const MOSS: RGB = [0.7, 0.78, 0.55];
+const MOSS: RGB = [0.74, 0.77, 0.66];
 const DRESSED: RGB = [1.28, 1.25, 1.16];
 const TIDE = { dark: 1.2, clear: 2.2 };
 
@@ -463,17 +463,20 @@ export function buildBayardsCoveFort(): THREE.Group {
     return { n: nN + (nS - nN) * f, top, e, y: [...ROWS, top] };
   });
   const rockTone = (k: number, r: number): RGB => {
-    const v = 0.075 + hash(k * 1.7 + r * 3.3) * 0.05;
+    const v = 0.2 + hash(k * 1.7 + r * 3.3) * 0.09;
     // Ivy and weed where water runs: more of it towards the top.
-    return hash(k * 7.9 + r * 5.1) < 0.12 + r * 0.14 ? [v * 0.55, v * 0.85, v * 0.35] : [v, v * 0.97, v * 0.9];
+    return hash(k * 7.9 + r * 5.1) < 0.06 + r * 0.1 ? [v * 0.6, v * 0.85, v * 0.42] : [v, v * 0.97, v * 0.9];
   };
-  const SKIRT: RGB = [0.07, 0.068, 0.062];
+  // The rock's picture lies once across the whole face (./fortRockTex).
+  const cliffFoot = ROWS[0]!;
+  const rockUv = (k: number, y: number): Pt => [k / (CL - 1), (y - cliffFoot) / (8.2 - cliffFoot)];
+  const SKIRT: RGB = [0.16, 0.155, 0.14];
   const NONE: Pt[] = [[0, 0], [0, 0], [0, 0], [0, 0]];
   for (let k = 0; k + 1 < CL; k++) {
     const a = line[k]!;
     const b = line[k + 1]!;
     for (let r = 0; r < 3; r++) {
-      rock.quad(P(a.e[r]!, a.n, a.y[r]!), P(b.e[r]!, b.n, b.y[r]!), P(b.e[r + 1]!, b.n, b.y[r + 1]!), P(a.e[r + 1]!, a.n, a.y[r + 1]!), [1, 0.2, 0], NONE, [rockTone(k, r), rockTone(k + 1, r), rockTone(k + 1, r + 1), rockTone(k, r + 1)]);
+      rock.quad(P(a.e[r]!, a.n, a.y[r]!), P(b.e[r]!, b.n, b.y[r]!), P(b.e[r + 1]!, b.n, b.y[r + 1]!), P(a.e[r + 1]!, a.n, a.y[r + 1]!), [1, 0.2, 0], [rockUv(k, a.y[r]!), rockUv(k + 1, b.y[r]!), rockUv(k + 1, b.y[r + 1]!), rockUv(k, a.y[r + 1]!)], [rockTone(k, r), rockTone(k + 1, r), rockTone(k + 1, r + 1), rockTone(k, r + 1)]);
     }
     // The shelf, and its edge where the hillside does not reach it.
     const wa = shelfWest(a.n);
@@ -526,7 +529,7 @@ export function buildBayardsCoveFort(): THREE.Group {
   }
 
   // Grey local limestone and slate in rough, uneven courses with dark joints (agent landmarks2's rubble); the cliff is
-  // the same stone unworked: bare facets, each corner its own tone.
+  // the rock itself: facets with its beds and joints drawn across them (as plain facets it read as cast concrete).
   const tex = fortRubbleTex();
   const mesh = (acc: Acc, material: THREE.Material, name: string) => {
     const m = new THREE.Mesh(acc.geometry(), material);
@@ -536,7 +539,7 @@ export function buildBayardsCoveFort(): THREE.Group {
     return m;
   };
   mesh(stone, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xd8d6d0 : 0x8a8a84, roughness: 0.95, vertexColors: true }), 'bayards-wall');
-  mesh(rock, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-cliff');
+  mesh(rock, new THREE.MeshStandardMaterial({ map: fortRockTex() ?? null, color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-cliff');
   mesh(plain, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-yard');
   mesh(dark, new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 1 }), 'bayards-holes').castShadow = false;
   return g;
@@ -577,6 +580,79 @@ function fortRubbleTex(): THREE.Texture | undefined {
       y += h;
     }
   });
+}
+
+/** Whether (e, n) is inside the fort's outer face (the map's footpath there is drawn as the yard's own trodden floor). */
+export function inBayardsFort(e: number, n: number): boolean {
+  let inside = false;
+  for (let i = 0, j = FORT_WALL.length - 1; i < FORT_WALL.length; j = i++) {
+    const [ae, an] = FORT_WALL[i]!.at;
+    const [be, bn] = FORT_WALL[j]!.at;
+    if (an > n !== bn > n && e < ae + ((n - an) / (bn - an)) * (be - ae)) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Bare rock for the cliff, once across its whole face (512 px to about 17 m): the Dart's slates in thin beds dipping to
+ * the south, joints across them, weathered patches and dark seeps from the turf above (E: the look of a cut face in
+ * this stone; nobody has drawn this one).
+ */
+function fortRockTex(): THREE.Texture | undefined {
+  let seed = 23;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  return canvasTex(
+    'bayards-rock',
+    512,
+    128,
+    (g) => {
+      g.fillStyle = '#a7a39b';
+      g.fillRect(0, 0, 512, 128);
+      // The beds, in a frame turned to their dip.
+      g.save();
+      g.translate(256, 64);
+      g.rotate(0.21);
+      for (let y = -140; y < 140; ) {
+        const h = 2 + rnd() * 7;
+        for (let x = -300; x < 300; ) {
+          const w = 30 + rnd() * 110;
+          const v = 132 + rnd() * 70;
+          const warm = rnd() < 0.3 ? 9 : 0;
+          g.fillStyle = `rgb(${Math.round(v + warm)}, ${Math.round(v + warm * 0.3)}, ${Math.round(v - 4 - warm * 0.5)})`;
+          g.fillRect(x, y, w + 1, h + 1);
+          // A joint across the bed where one block ends, now and then running on through the next beds.
+          g.fillStyle = 'rgba(38, 36, 33, 0.75)';
+          g.fillRect(x + w - 0.6, y - (rnd() < 0.25 ? h * (1 + rnd() * 2) : 0), 1.2, h * (rnd() < 0.25 ? 3 : 1));
+          x += w;
+        }
+        // The bedding plane under it: a dark line, thicker where a bed has weathered back.
+        g.fillStyle = `rgba(30, 29, 27, ${0.45 + rnd() * 0.4})`;
+        g.fillRect(-300, y + h - 0.5, 600, rnd() < 0.2 ? 2 : 1);
+        y += h;
+      }
+      g.restore();
+      // Weathered patches, lighter and darker.
+      for (let k = 0; k < 70; k++) {
+        const v = rnd() < 0.5 ? 40 : 215;
+        g.fillStyle = `rgba(${v}, ${v}, ${v - 6}, ${0.05 + rnd() * 0.09})`;
+        g.beginPath();
+        g.ellipse(rnd() * 512, rnd() * 128, 8 + rnd() * 34, 4 + rnd() * 12, rnd() * 0.6, 0, Math.PI * 2);
+        g.fill();
+      }
+      // Seeps down the face from the turf (the top of the picture is the top of the cliff).
+      for (let k = 0; k < 16; k++) {
+        const x = rnd() * 512;
+        const len = 30 + rnd() * 80;
+        const grad = g.createLinearGradient(0, 0, 0, len);
+        const rust = rnd() < 0.35;
+        grad.addColorStop(0, rust ? 'rgba(88, 62, 38, 0.5)' : 'rgba(28, 32, 24, 0.55)');
+        grad.addColorStop(1, 'rgba(40, 38, 32, 0)');
+        g.fillStyle = grad;
+        g.fillRect(x, 0, 3 + rnd() * 9, len);
+      }
+    },
+    false,
+  );
 }
 
 /**

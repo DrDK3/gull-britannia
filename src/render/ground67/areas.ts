@@ -148,13 +148,18 @@ export const GROUND_AREAS: readonly GroundArea[] = [
   },
   {
     id: 'bayards-cove-quay',
-    // Between the street and the quay wall.
+    // Between the street and the quay wall, and (the lead) on past the last house to the fort's wall and the foot of
+    // the steps: the ring stopped at n 24, and the quay's end before the fort's doorway was a wedge of bare green.
     ring: [
       [-318, 96],
       [-299, 101],
       [-291, 76],
       [-292, 40],
       [-297, 24],
+      [-284.5, -6.5],
+      [-288.7, -8.2],
+      [-300.2, -11],
+      [-300.6, -1.5],
       [-311, 28],
     ],
     surface: 'setts',

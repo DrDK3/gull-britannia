@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
+import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 
 /**
  * The roads, built as roads rather than ribbons laid on the ground. Each road (OSM via Overture, roads.json) is
@@ -678,6 +679,9 @@ export class RoadNetwork {
     const PAVING = lin(0x847f77);
     const GRAVEL = lin(0x8f8571);
     const PATH_TOWN = lin(0x8a857d);
+    // Gull Britannia: (the lead) a path across a floor of earth (Bayard's Cove Fort's yard): the floor itself, trodden a
+    // shade paler. The town's flags laid from the doorway to the way out read as a concrete walk across the yard.
+    const PATH_WORN = lin(0x676359);
     const BANK = lin(0x5d5a47);
     const WALL = lin(0x8a8276);
     const S = ROAD_STYLE;
@@ -757,7 +761,7 @@ export class RoadNetwork {
         if (path) {
           // Gull Britannia (roads): not where it crosses a carriageway. Today's map draws a footway across the road at
           // every crossing point; laid as a pale strip over the tar it read as a modern painted crossing.
-          strip(p, k0, k1, -p.w, p.w, h, h, town ? PATH_TOWN : GRAVEL, KIND.path, undefined, (k) => !this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, -p.w));
+          strip(p, k0, k1, -p.w, p.w, h, h, inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL, KIND.path, undefined, (k) => !this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, -p.w));
           continue;
         }
         // The carriageway, level across.
