@@ -51,7 +51,7 @@ export const STRIDE = { k: 1.22, maxWalk: 1.7, maxRun: 2.35 } as const;
 const f = (x: number) => x.toFixed(4);
 
 /** A runner's knee (radians of bend): at the strike, as the toe leaves, and how much more in the middle of the stance. */
-const RUN = { strike: 0.28, off: 0.6, give: 0.53 } as const;
+const RUN = { strike: 0.28, off: 0.7, give: 0.5 } as const;
 
 /** See the header. Scalars only; every name begins with `g`. */
 export const GAIT_GLSL = /* glsl */ `
@@ -92,10 +92,12 @@ ${['R', 'L'].map(plant).join('')}
   float gFlexW = gUl < 0.3 ? gFlexA : mix(0.0756 * gA, gFlex5, gT5 * gT5);
   float gRw = ${f(LEG.link * 2)} * cos(0.5 * gFlexW);
   float gHw = gLy + sqrt(max(0.01, gRw * gRw - gLx * gLx));
-  // Running: the knee is a little bent at the strike, gives deeply in the middle of the short stance and is still
-  // bent as the toe leaves; the body is thrown up from the toe and comes down a little lower on the other foot.
+  // Running: the knee is a little bent at the strike, gives at once and deeply through the short stance, and
+  // straightens fast at the last as the toe pushes off (still bent as it leaves); the body is thrown up from the toe
+  // and comes down a little lower on the other foot.
   float gTr = clamp(gUl / gSF, 0.0, 1.0);
-  float gRr = ${f(LEG.link * 2)} * cos(0.5 * gA * (mix(${f(RUN.strike)}, ${f(RUN.off)}, gTr) + ${f(RUN.give)} * sin(3.14159265 * gTr)));
+  float gTs = max(0.0, sin(3.14159265 * gTr));
+  float gRr = ${f(LEG.link * 2)} * cos(0.5 * gA * (mix(${f(RUN.strike)}, ${f(RUN.off)}, gTr) + ${f(RUN.give / 2)} * (gTs + sqrt(gTs))));
   float gRr1 = ${f(LEG.link * 2)} * cos(${f(RUN.strike / 2)} * gA);
   float gRr2 = ${f(LEG.link * 2)} * cos(${f(RUN.off / 2)} * gA);
   float gHsR = gA1y + sqrt(max(0.01, gRr1 * gRr1 - gA1x * gA1x));
