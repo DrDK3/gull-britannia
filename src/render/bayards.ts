@@ -231,7 +231,7 @@ const WHITE: RGB = [1, 1, 1];
 const SHADE: RGB = [0.84, 0.84, 0.83];
 const WEED: RGB = [0.42, 0.45, 0.36];
 const MOSS: RGB = [0.7, 0.78, 0.55];
-const DRESSED: RGB = [1.08, 1.06, 1.0];
+const DRESSED: RGB = [1.28, 1.25, 1.16];
 const TIDE = { dark: 1.2, clear: 2.2 };
 
 const hash = (i: number) => {
@@ -447,53 +447,59 @@ export function buildBayardsCoveFort(): THREE.Group {
     plain.tri(a, b, c, UP, YARD);
   }
 
-  // The cliff at the back, cut for the platform: a rock face that leans back a little, ragged along its top, with a
-  // shelf of turf behind it as far as the hillside.
+  // The cliff at the back, cut for the platform: bare rock in facets, leaning back a little, ragged along its top and
+  // weeded, with a shelf of turf behind it as far as the hillside.
   const nN = first.a[1] + ((F.cliffE - first.a[0]) / first.d[0]) * first.d[1] - 0.3;
   const nS = last.b[1] + ((F.cliffE - last.b[0]) / last.d[0]) * last.d[1] + 0.3;
-  const CL = 9;
+  const CL = 11;
+  const ROWS = [F.floorM - 0.3, F.floorM + 1.3, F.floorM + 2.8];
+  const LEAN = [0.6, 0.36, 0.16, 0];
   const line = Array.from({ length: CL }, (_, k) => {
     const f = k / (CL - 1);
-    const n = nN + (nS - nN) * f;
     const edge = k === 0 || k === CL - 1;
-    return { n, e: F.cliffE + (edge ? 0 : (hash(k * 5.3) - 0.5) * 0.7), top: edge ? 7.95 : 7.55 + hash(k * 2.9 + 4) * 0.65 };
+    const top = edge ? 7.95 : 7.5 + hash(k * 2.9 + 4) * 0.7;
+    // Each row's place east of the cliff's line, and its height: the rock's own unevenness, none at the two ends.
+    const e = LEAN.map((lean, r) => F.cliffE + lean + (edge ? 0 : (hash(k * 5.3 + r * 17.1) - 0.5) * 0.5));
+    return { n: nN + (nS - nN) * f, top, e, y: [...ROWS, top] };
   });
-  const rockUv = (v: V3): Pt => [v[2] / 6, v[1] / 3];
+  const rockTone = (k: number, r: number): RGB => {
+    const v = 0.075 + hash(k * 1.7 + r * 3.3) * 0.05;
+    // Ivy and weed where water runs: more of it towards the top.
+    return hash(k * 7.9 + r * 5.1) < 0.12 + r * 0.14 ? [v * 0.55, v * 0.85, v * 0.35] : [v, v * 0.97, v * 0.9];
+  };
+  const SKIRT: RGB = [0.07, 0.068, 0.062];
+  const NONE: Pt[] = [[0, 0], [0, 0], [0, 0], [0, 0]];
   for (let k = 0; k + 1 < CL; k++) {
     const a = line[k]!;
     const b = line[k + 1]!;
-    const bulge = (j: number) => 0.25 + (hash(j * 9.7) - 0.5) * 0.3;
-    const foot = [P(a.e + 0.55, a.n, F.floorM - 0.3), P(b.e + 0.55, b.n, F.floorM - 0.3)] as const;
-    const mid = [P(a.e + bulge(k), a.n, F.floorM + 2.1), P(b.e + bulge(k + 1), b.n, F.floorM + 2.1)] as const;
-    const head = [P(a.e, a.n, a.top), P(b.e, b.n, b.top)] as const;
-    const east: V3 = [1, 0.2, 0];
-    const tone = (j: number): RGB => {
-      const v = 0.86 + hash(j * 1.7) * 0.2;
-      return [v, v, v];
-    };
-    rock.quad(foot[0], foot[1], mid[1], mid[0], east, [rockUv(foot[0]), rockUv(foot[1]), rockUv(mid[1]), rockUv(mid[0])], [tone(k), tone(k + 1), tone(k + 20), tone(k + 21)]);
-    rock.quad(mid[0], mid[1], head[1], head[0], east, [rockUv(mid[0]), rockUv(mid[1]), rockUv(head[1]), rockUv(head[0])], [tone(k + 20), tone(k + 21), tone(k + 40), tone(k + 41)]);
+    for (let r = 0; r < 3; r++) {
+      rock.quad(P(a.e[r]!, a.n, a.y[r]!), P(b.e[r]!, b.n, b.y[r]!), P(b.e[r + 1]!, b.n, b.y[r + 1]!), P(a.e[r + 1]!, a.n, a.y[r + 1]!), [1, 0.2, 0], NONE, [rockTone(k, r), rockTone(k + 1, r), rockTone(k + 1, r + 1), rockTone(k, r + 1)]);
+    }
     // The shelf, and its edge where the hillside does not reach it.
     const wa = shelfWest(a.n);
     const wb = shelfWest(b.n);
     const A = P(wa.e, a.n, wa.h);
     const B = P(wb.e, b.n, wb.h);
-    plain.quad(head[0], head[1], B, A, UP, [[0, 0], [0, 0], [0, 0], [0, 0]], [TURF, TURF, TURF_DARK, TURF_DARK]);
-    rock.quad(A, B, P(wb.e, b.n, wb.h - 3), P(wa.e, a.n, wa.h - 3), [-1, 0, wb.e > wa.e ? 1 : 0], [rockUv(A), rockUv(B), [rockUv(B)[0], rockUv(B)[1] - 1], [rockUv(A)[0], rockUv(A)[1] - 1]], [0.8, 0.8, 0.8]);
+    plain.quad(P(a.e[3]!, a.n, a.top), P(b.e[3]!, b.n, b.top), B, A, UP, NONE, [TURF, TURF, TURF_DARK, TURF_DARK]);
+    rock.quad(A, B, P(wb.e, b.n, wb.h - 3), P(wa.e, a.n, wa.h - 3), [-1, 0, wb.e > wa.e ? 1 : 0], NONE, SKIRT);
   }
   for (const end of [line[0]!, line[CL - 1]!]) {
     // The shelf's two ends, over the walls.
     const w = shelfWest(end.n);
-    const north = end === line[0];
-    const a = P(end.e, end.n, end.top);
-    const b = P(w.e, end.n, w.h);
-    rock.quad(a, b, P(w.e, end.n, w.h - 3), P(end.e, end.n, end.top - 3), [0, 0, north ? -1 : 1], [rockUv(a), rockUv(b), [rockUv(b)[0], rockUv(b)[1] - 1], [rockUv(a)[0], rockUv(a)[1] - 1]], [0.8, 0.8, 0.8]);
+    rock.quad(P(end.e[3]!, end.n, end.top), P(w.e, end.n, w.h), P(w.e, end.n, w.h - 3), P(end.e[3]!, end.n, end.top - 3), [0, 0, end === line[0] ? -1 : 1], NONE, SKIRT);
   }
-  // Sockets for the timbers of the lean-to buildings that stood against the cliff.
+  // Sockets for the timbers of the lean-to buildings that stood against the cliff: a row of small dark squares.
   for (let k = 0; k < 5; k++) {
-    const n = nN + (nS - nN) * (0.22 + k * 0.13);
-    const e = F.cliffE + 0.62;
-    const y = F.floorM + 2.45;
+    const f = (0.2 + k * 0.14) * (CL - 1);
+    const c = Math.floor(f);
+    const a = line[c]!;
+    const b = line[c + 1]!;
+    const n = a.n + (b.n - a.n) * (f - c);
+    const y = F.floorM + 2.3;
+    // On the face between the second and third rows (a little proud, since the facets are not flat).
+    const g2 = (y - ROWS[1]!) / (ROWS[2]! - ROWS[1]!);
+    const at2 = (q: { e: number[] }) => q.e[1]! + (q.e[2]! - q.e[1]!) * g2;
+    const e = at2(a) + (at2(b) - at2(a)) * (f - c) + 0.07;
     dark.quad(P(e, n - 0.11, y), P(e, n + 0.11, y), P(e, n + 0.11, y + 0.24), P(e, n - 0.11, y + 0.24), [1, 0, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], WHITE);
   }
 
@@ -520,7 +526,7 @@ export function buildBayardsCoveFort(): THREE.Group {
   }
 
   // Grey local limestone and slate in rough, uneven courses with dark joints (agent landmarks2's rubble); the cliff is
-  // the same stone unworked, so the same picture at twice the size and darker.
+  // the same stone unworked: bare facets, each corner its own tone.
   const tex = fortRubbleTex();
   const mesh = (acc: Acc, material: THREE.Material, name: string) => {
     const m = new THREE.Mesh(acc.geometry(), material);
@@ -530,16 +536,16 @@ export function buildBayardsCoveFort(): THREE.Group {
     return m;
   };
   mesh(stone, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xd8d6d0 : 0x8a8a84, roughness: 0.95, vertexColors: true }), 'bayards-wall');
-  mesh(rock, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0x9c9a94 : 0x6a6964, roughness: 1, vertexColors: true }), 'bayards-cliff');
+  mesh(rock, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-cliff');
   mesh(plain, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-yard');
   mesh(dark, new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 1 }), 'bayards-holes').castShadow = false;
   return g;
 }
 
 /** The yard's trodden earth and gravel; the shelf's turf (linear RGB, as vertex colours). */
-const YARD: RGB = [0.2, 0.19, 0.16];
-const TURF: RGB = [0.1, 0.17, 0.05];
-const TURF_DARK: RGB = [0.075, 0.13, 0.04];
+const YARD: RGB = [0.095, 0.088, 0.072];
+const TURF: RGB = [0.05, 0.068, 0.026];
+const TURF_DARK: RGB = [0.04, 0.055, 0.022];
 
 /** Where the shelf behind the cliff meets the hillside, and how high (it keeps off Castle Steps at its south-west). */
 function shelfWest(n: number): { e: number; h: number } {
@@ -554,13 +560,13 @@ function fortRubbleTex(): THREE.Texture | undefined {
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   return canvasTex('bayards-rubble', 256, 128, (g) => {
-    g.fillStyle = '#4a4843';
+    g.fillStyle = '#5b5852';
     g.fillRect(0, 0, 256, 128);
     for (let y = 0; y < 128; ) {
       const h = 7 + rnd() * 9;
       for (let x = -rnd() * 20; x < 256; ) {
         const w = 12 + rnd() * 30;
-        const v = 120 + rnd() * 70;
+        const v = 126 + rnd() * 46;
         const warm = rnd() < 0.35 ? 10 : 0;
         const blue = rnd() < 0.2 ? 8 : 0;
         g.fillStyle = `rgb(${Math.round(v + warm)}, ${Math.round(v + warm * 0.4)}, ${Math.round(v - warm * 0.6 + blue)})`;
