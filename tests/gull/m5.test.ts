@@ -15,7 +15,7 @@ import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/gam
 import { ItemState } from '../../src/gull/game/items';
 import { CIRCLE_TIME, M5, M5_CONDITIONS, M5_MIST, M5_WATER, Mission5, STEAMER_MAST, WIND_SWINGS } from '../../src/gull/game/m5';
 import { Dog, LEAD, NOSE } from '../../src/gull/game/m5dog';
-import { BERTH_K, KULIK, MID, TOWER, T_ARRIVE, T_DEPART, T_HOME, T_MID0, T_MID1, T_RETURN, ferryLocal, sAt } from '../../src/gull/game/m5ferry';
+import { BERTH_K, KULIK, MID, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, T_HOME, T_MID0, T_MID1, T_RETURN, ferryLocal, midThird, sAt } from '../../src/gull/game/m5ferry';
 import { COAT_TIME, SERVICE, T_TRAIN, clockAt } from '../../src/gull/game/m5watch';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { M5_STORY } from '../../src/gull/game/story';
@@ -302,10 +302,43 @@ describe('File 5: the exchange', () => {
     expect(m.outcome).toBe('compromised');
   });
 
-  it('is off if mid-river passes without the wheel', () => {
+  it('(V-7) is put to the return crossing if mid-river passes without the wheel, and is off if that passes too', () => {
     const m = mission();
     until(m, T_MID1 + 2);
+    expect(m.lostTo).toBeUndefined();
+    expect(m.second).toBe(true);
+    expect(m.hasPlayed('m5.second')).toBe(true);
+    // She turns round once Krull is off, and the plate counts to mid-river on the return.
+    const back = T_ARRIVE + SECOND_DWELL;
+    expect(m.watch.returnAt).toBe(back);
+    expect(m.deadline?.label).toBe('Mid-river, on the return');
+    expect(m.deadline?.at).toBeCloseTo(midThird(back).t0, 5);
+    until(m, T_ARRIVE + 10);
+    expect(m.watch.krullPhase).not.toBe('aboard');
+    until(m, back + 5);
+    expect(m.watch.s).toBeLessThan(BERTH_K);
+    until(m, midThird(back).t0 + 1);
+    expect(m.midRiver()).toBe(true);
+    expect(m.deadline?.label).toBe('Mid-river ends');
+    // Its middle third ends before the 07.05: the last moment for the wheel, and the train after it.
+    expect(midThird(back).t1).toBeLessThan(T_TRAIN);
+    until(m, midThird(back).t1 + 1);
     expect(m.lostTo).toBe('exchange');
+  });
+
+  it('(V-7) counts the wait for the dog: Krull ashore, at the gate, his papers or Borovsky, then the train', () => {
+    const m = mission();
+    exchange(m);
+    const seen = new Map<string, number>();
+    while (m.elapsed < T_ARRIVE + 60 && !m.completed) {
+      run(m, 1 / 60);
+      const d = m.deadline;
+      if (d && !seen.has(d.label)) seen.set(d.label, d.at);
+    }
+    expect(seen.get('Krull goes ashore at Kingswear')).toBeCloseTo(T_ARRIVE + 3, 5);
+    expect(seen.has('Krull at Borovsky’s gate')).toBe(true);
+    expect(seen.has('Borovsky holds the dog') || seen.has('Krull finds his papers')).toBe(true);
+    expect([...seen.keys()]).toContain(M5_STORY.toasts!['clock']);
   });
 });
 
