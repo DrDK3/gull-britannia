@@ -2,6 +2,20 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner's list of 12 December 2026
+
+The owner's words, in full. With the list of 10 December, this governs the work until it is done.
+
+> All landmark old buildings in Dartmouth and Kingswear need to be more accurate - for example, and not limited to, Bayards Cove Fort, The Ship Inn and old buildings around the lower ferry. Also, please check the people on deckchairs in the park. Also, please make people's movement more natural and less stunted.
+
+No more than two agents work at once. When this list arrived agents critic6 (the sixth review) and wayin (File 4's way in) were running, so the lead began the three himself: the audit and the research for O-11, and O-12 and O-13 whole.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-11 | "All landmark old buildings in Dartmouth and Kingswear need to be more accurate - for example, and not limited to, Bayards Cove Fort, The Ship Inn and old buildings around the lower ferry" | L | Begun by the lead, 12 December: an audit of every landmark old building against its list entry and photographs (`docs/1967/landmarks-audit.md`), pictures of each as drawn, then one agent for Dartmouth and one for Kingswear as slots come free |
+| O-12 | "please check the people on deckchairs in the park" | S | The lead, 12 December |
+| O-13 | "please make people's movement more natural and less stunted" | M | The lead, 12 December |
+
 ## The fifth fresh-eyes review, 11 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-11-fifth.md` (agent critic5; pictures in `docs/screenshots/review-5/`, step files
