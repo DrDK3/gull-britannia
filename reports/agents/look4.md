@@ -329,3 +329,20 @@ The two are within noise: one run of the three was 16.7 s.
   repairs, a crane, slips in use. Shipbuilding (steel plate aside) is left to Noss. If you want it more industrial,
   the place for that is Noss.
 - **The trial bake** is the table above. The bake must be taken again, by you.
+
+## The lead's notes on merging (12 December)
+
+- Merged on `lead/look4` on top of agent finish's work, the three-part unit tests in CI and the tiles' box test
+  (`reports/backlog.md`, P-5). The merge was clean.
+- **The bake, taken by the lead:** 587 cells of the north grid in 7 squares and 57 of the harbour's in 8, all in the
+  yard and on the apron; posts 175 to 177; town, college, Kingswear and castle: no cell. The trial had 593 and 59: the
+  difference is the dinghy on trestles, redrawn after it, as the report said it would be.
+- **Checks on the baked tree:** type check 0, lint 0, build 0, `npm test` 0 (149 files, 1,278 tests, 891 s on a busy
+  machine).
+- **Pictures, the lead's own, both presets, 960×540, no "program not valid":** `lead_*.jpg` beside the agent's. The
+  apron reads as a yard at work from above and from the ground; the north yard has its yacht on the slip and its
+  derrick; the Embankment's and the Butterwalk's shade is a neutral grey; the lower street's and Duke Street's fronts
+  are cut into shopfronts in dark paint.
+- **The budget.** The agent's figures were taken before the tiles' box test: with it, Performance s05 was 3.54 M
+  before Sandquay's 2,300, against a cap put back to 3.65 M.
+- **For the owner:** D48 in the backlog (Sandquay as a working yard, against the research's marina).
