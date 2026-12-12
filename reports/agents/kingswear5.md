@@ -124,9 +124,11 @@ only those seven, the rings, the roofs' seeds, nobody within 2.6 m of a track on
   of four storeys and is two houses with a gap; the south slope's gardens read as terraced plots on both presets; the
   double pile reads as a stone house with a valley; nobody stands on the release road's stub. The agent's pairs show
   what they claim.
-- **Found, not from this pass (K-10 in the backlog):** the slope behind the terrace over the yard, left of the road
-  at about (170 to 190, 50 to 85), is painted a pale grey that reads as snow from the hill. It is the same on main
-  before this pass (`lead_l02_garden_hairpin_balanced_before.jpg`).
+- **Found, not from this pass (K-10 in the backlog), and mended by the lead the same day:** the slope behind the
+  terrace over the yard, at about (170 to 190, 50 to 85), was a pale blot that read as snow from the hill, on main
+  before this pass too (`lead_l02_garden_hairpin_balanced_before.jpg`). It was today's picture showing the roofs of
+  two of `KINGSWEAR_LATER`'s houses. The picture as drawn is grassed over under all 38 (`grassedDrape`); no tree
+  moved and nothing was baked (`lead_k10_*`).
 - The station pontoon's roof from Kingswear's quay reads as a dark flat panel with a grid (K-5, D45: still open).
 - Recorded for the owner as D52 (3738's half and 3762's gap), D53 (the gardens as worked) and D54 (windows from 400 m
   on the lower preset); D44 is built; V-10 is closed but for K-5 (D45) and K-7.

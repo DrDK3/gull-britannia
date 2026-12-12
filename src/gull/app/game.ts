@@ -662,7 +662,7 @@ export class GullGame {
     this.applyConditions(M1_CONDITIONS);
     this.publish({ progress: 'Raising the town…', loaded: 0.2, issues });
     await nextFrame();
-    const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967' });
+    const dart = new DartScene({ manifest: data.manifest, geo: data.geo, features: data.features, drape: data.drape, drapeDrawn: data.drapeDrawn, town: data.town, waterMask: data.waterMask, roads: data.roads, quays: data.quays, detail: this.flags.bake ? 'high' : view.quality, era: '1967' });
     this.dart = dart;
     performance.mark('gb:scene');
     const baked = await bakedP;

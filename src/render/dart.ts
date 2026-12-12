@@ -96,6 +96,11 @@ export interface DartSceneInput {
   geo: DartGeo;
   features?: DartFeatures;
   drape?: TexImageSource;
+  /**
+   * Gull Britannia: (the lead) the picture as it is drawn, where that differs from `drape`, which the plans read (the
+   * woods, the gardens, the ground's mask): src/render/layout67/ground.ts grassedDrape.
+   */
+  drapeDrawn?: TexImageSource;
   /** Finer ground over the towns (4 m), drawn in place of the 8 m grid there. */
   town?: { spec: { cell: number; nx: number; ny: number; e0: number; n0: number }; values: Float32Array };
   /** Signed distance to tidal water (watermask.png): the water surface is drawn only near tidal water. */
@@ -602,7 +607,7 @@ export class DartScene {
     const d = this.input.manifest.drape;
     let material: THREE.Material;
     if (this.input.drape) {
-      const tex = new THREE.Texture(this.input.drape);
+      const tex = new THREE.Texture(this.input.drapeDrawn ?? this.input.drape); // Gull Britannia: (the lead) drawn; the plans read `drape`
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       tex.needsUpdate = true;
