@@ -135,7 +135,8 @@ const SCENES: Record<string, Stage> = {
       stand(m, v3(r.e, r.n, m.world.groundAt(r.e, r.n) + 0.3));
       void b;
     },
-    seconds: 12,
+    // (middles) Within 60 m of the Dorothy May Mother first says that Osipov is standing by her: the moment waits for her.
+    seconds: 20,
   },
   pantry_first: { stage: (m) => m.stats.food.push(food('chip', 'stashed')) },
   pantry_third: { memory: { heard: ['pantry_first'], counts: { stashes: 2 } }, stage: (m) => m.stats.food.push(food('chip', 'stashed')) },

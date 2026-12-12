@@ -241,6 +241,10 @@ function suite() {
   const wh = m.wheelhouseTop;
   m.gull.spawn({ e: wh.e, n: wh.n, h: wh.h + 0.3 }, Math.PI);
   m.gull.perch = m.perches.find((p) => p.id === 'dorothy:wheelhouse');
+  // (middles) Osipov has his eye on the pot: the long call sets him counting gulls, and the lid comes up.
+  step(60);
+  check('m3: Osipov is watching the pot, and the lid stays down', m.potWatched() && !m.lidOpen, m.prompt());
+  m.press('call');
   check('m3: the skipper lifts the lid for a gull on his wheelhouse', until(3, () => m.lidOpen));
   m.gull.spawn({ e: m.potAt.e, n: m.potAt.n + 0.7, h: m.potAt.h + 0.4 }, Math.PI);
   step(5);

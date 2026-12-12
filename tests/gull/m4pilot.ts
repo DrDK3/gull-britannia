@@ -232,21 +232,32 @@ export function inWithTheStores(f: Flight): boolean {
 }
 
 /**
- * From the pipe run over the wireless office: when Golubev goes to report a bearing, down onto the cipher machine's
- * table (quiet), take the wheel, and down to the plates on tiptoe (a soft landing).
+ * From the pipe run over the wireless office (agent middles): Golubev does not leave his set tonight and would hear the
+ * wheel come off, so first a drop on his log from the pipe over his desk; while he takes it aft to the captain, along
+ * the pipe to the machine, the wheel, and down to the plates on tiptoe (a soft landing).
  */
 export function takeTheWheel(f: Flight): boolean {
   const { m, p } = f;
   const g = m.watch.golubev;
-  if (!p.alongPipes(SPOT.wheel.a + 0.1, 5)) return fail(p, 'along to the machine');
-  if (!p.tag(g, 6)) return fail(p, 'tag Golubev');
+  // At his set Golubev is under the pipe run, out of the gull's sight: along the pipe to over his desk.
+  if (!p.alongPipes(SPOT.log.a, 6)) return fail(p, 'over his desk');
   p.wait(60, () => m.watch.golubevListening());
-  // Golubev goes to report a bearing; the captain is at his periscope or his chart; Krull is at his valves (his back
-  // to the passage) with time to spare, or aft at the gauge.
+  // Krull at his valves (his back to the passage) with time to spare, or aft at the gauge: the way down is clear.
   const k = m.watch.krull;
-  const clear = () => (k.routineStep === 0 && k.atStep && k.stepTimeLeft > 9) || (k.routineStep === 2 && k.atStep && k.stepTimeLeft > 5);
-  if (!p.wait(200, () => g.routineStep === 2 && g.atStep && g.stepTimeLeft > 6 && clear())) return fail(p, "Golubev goes");
-  p.note('Golubev gone to report');
+  const clear = () => (k.routineStep === 0 && k.atStep && k.stepTimeLeft > 12) || (k.routineStep === 2 && k.atStep && k.stepTimeLeft > 8);
+  if (!p.wait(120, () => clear())) return fail(p, 'Krull');
+  // The log: one drop, from where the gull stands (the plan names it).
+  p.note(`plan: ${m.prompt()}`);
+  p.step({}, true);
+  if (!p.wait(2, () => m.logSpoiled)) return fail(p, 'the log');
+  p.note('the log');
+  // He takes it aft by the door, and is in the gull's sight there: tagged as he goes.
+  p.wait(4, () => m.lineOfSight(p.g.eye(), g.headPosition()) && FRAME.local(g.pos).a < -3.6, g.headPosition());
+  if (!p.tag(g, 4)) return fail(p, 'tag Golubev');
+  // Go once he is in the control room, out of earshot of a soft landing in the passage.
+  if (!p.wait(10, () => m.officeClear() && FRAME.local(g.pos).a < -8.5)) return fail(p, 'Golubev goes');
+  p.note('Golubev takes his log aft');
+  if (!p.alongPipes(SPOT.wheel.a + 0.1, 5)) return fail(p, 'along to the machine');
   // The wheel is on its machine just below the pipe: reach down for it.
   for (let i = 0; i < 30 && m.beak !== m.wheel; i++) {
     if (!p.press(/Snatch cipher wheel/i)) {

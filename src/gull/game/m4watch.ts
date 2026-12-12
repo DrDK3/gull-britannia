@@ -8,9 +8,10 @@
  * - Each rung the alert ladder climbs hurries the stores: two crates at the next hand-down. At the top (Lockdown) the
  *   hatches are shut at once.
  * - Below, two ratings take each crate off the ramp and stow it in the tubes (in step with Borovsky, so that when he
- *   has his back to the hatch they have theirs to it); Golubev listens at his set with his eyes shut and goes to the
- *   control room to report a bearing; the captain at his periscope and his chart; Kptlt Krull reads the valves'
- *   labels; the helmsman; the cook; a man at the mess table writing home.
+ *   has his back to the hatch they have theirs to it); Golubev listens at his set with his eyes shut and writes his
+ *   bearings in his log, and (agent middles) does not leave his set tonight unless something is done to his log: then
+ *   he takes it aft to the captain at arm's length (takeLogAft); the captain at his periscope and his chart; Kptlt
+ *   Krull reads the valves' labels; the helmsman; the cook; a man at the mess table writing home.
  * - The samovar knocked over: everybody below goes aft to the galley for twenty seconds, Golubev included.
  * - The lever marked ALARM: everybody below goes up on deck, in vests, for thirty seconds.
  * - The Marshal and Col. Grushkov come along the pontoon with four crates to go; on the casing the Marshal asks
@@ -33,6 +34,10 @@ export const CYCLE = 20;
 /** How long the crew stay on deck for the alarm, and aft for the tea (s). */
 export const ON_DECK = 30;
 export const TEA_TIME = 20;
+/** (middles) Golubev with his spoiled log: regarding it, then at the captain's elbow with it (s); his pace with it. */
+export const LOG_REGARD = 2.2;
+export const LOG_AT_CAPTAIN = 9;
+export const LOG_PACE = 0.7;
 /** The Marshal sets off with this many crates to go; his question takes this long (s). */
 export const MARSHAL_AT = 4;
 export const PIECE_TIME = 16;
@@ -169,12 +174,11 @@ export class M4Watch implements StealthDirector {
       { ...at(SPOT.chartTable), yaw: PORT, wait: 9, anim: 'read', label: 'at the chart table' },
     ], guardLines(pool('m4', 'chaikin')));
     this.chaikin.style = 'officer';
-    const door = at(SPOT.officeDoor);
+    // (middles) He does not leave his set tonight: Mother's set is due on the air for his third bearing, and the Marshal
+    // is aboard at half past. He listens, and he writes in his log; his headphones are on for both.
     this.golubev = crew('golubev', 'Michman Golubev', 'the wireless operator', [
-      { ...at(SPOT.set), yaw: PORT, wait: 32, anim: 'read', label: 'listens at his set, eyes shut' },
-      { ...door, yaw: AFT, wait: 0.05, label: 'out of the office' },
-      { ...at({ a: -11.0, c: -0.4 }), yaw: AFT, wait: 8, anim: 'point', label: 'reports a bearing to the captain', say: pool('m4', 'golubev').calm[1] },
-      { ...door, yaw: BOW, wait: 0.05, label: 'back to his set' },
+      { ...at(SPOT.set), yaw: PORT, wait: 34, anim: 'read', label: 'listens at his set, eyes shut' },
+      { ...at(SPOT.set), yaw: PORT, wait: 6, anim: 'read', label: 'writes a bearing in his log', say: pool('m4', 'golubev').calm[1] },
     ], guardLines(pool('m4', 'golubev')));
     this.krull = crew('krull', 'Kptlt Krull', 'the German liaison', [
       { ...at(SPOT.valves), yaw: STBD, wait: 18, anim: 'read', label: 'reads a valve’s label' },
@@ -244,7 +248,50 @@ export class M4Watch implements StealthDirector {
   /** Golubev is at his set with his headphones on: eyes shut, ears wide open. */
   golubevListening(): boolean {
     const g = this.golubev;
-    return g.state === GuardState.Routine && g.routineStep === 0 && g.atStep;
+    return g.state === GuardState.Routine && g.atStep;
+  }
+
+  /** (middles) When Golubev, gone aft with his log, will turn back for his set (mission time, s); -1 if he has not. */
+  logBackAt = -1;
+
+  /** (middles) Golubev is on his way aft with his log, or at the captain's elbow with it: not yet turned back. */
+  logAway(): boolean {
+    return this.golubev.distractionKind() === 'log' && this.m.elapsed < this.logBackAt;
+  }
+
+  /**
+   * (middles) Something on his log, from the pipes: he opens his eyes, regards it, decides the pipes are dripping and
+   * takes it aft to the captain at arm's length, as regulations require. Busy all the way there and at the captain's
+   * elbow (his eyes on the log, his ears off); on the way back his eyes are his own. Only from his set, calm.
+   */
+  takeLogAft(): boolean {
+    const m = this.m;
+    const g = this.golubev;
+    if (!this.golubevListening()) return false;
+    const lines = pool('m4', 'golubev').extra!['log']!;
+    const door = at(SPOT.officeDoor);
+    const elbow = at({ a: -11.0, c: -0.4 });
+    const pace = g.walkSpeed * LOG_PACE;
+    const out = Math.hypot(door.e - g.pos.e, door.n - g.pos.n) / pace + Math.hypot(elbow.e - door.e, elbow.n - door.n) / pace;
+    this.logBackAt = m.elapsed + LOG_REGARD + out + LOG_AT_CAPTAIN;
+    const set = at(SPOT.set);
+    g.distractions['log'] = [
+      { yaw: PORT, anim: 'look_up', wait: LOG_REGARD, busy: true, say: lines[0] },
+      { e: door.e, n: door.n, speed: LOG_PACE, busy: true },
+      { e: elbow.e, n: elbow.n, speed: LOG_PACE, busy: true },
+      {
+        yaw: AFT,
+        anim: 'point',
+        wait: LOG_AT_CAPTAIN,
+        busy: true,
+        say: lines[1],
+        then: () => this.chaikin.say(pool('m4', 'chaikin').calm[5]!, 3),
+      },
+      { e: door.e, n: door.n },
+      { e: set.e, n: set.n, yaw: PORT },
+    ];
+    g.startDistraction('log');
+    return true;
   }
 
   // ------------------------------------------------------------------ each step

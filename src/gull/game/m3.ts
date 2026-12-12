@@ -11,6 +11,10 @@
  * - The hotel and station roofs are netted (nets.ts), and Pte Borovsky walks the Embankment with a shrimp net.
  * - The clock is the list: a boat every seventy seconds, a boat skipped for every rung of the alert ladder (m3watch.ts).
  *
+ * (middles) Pte Osipov stands by number nine with his eyes on her pot, and the skipper will not lift its lid under them.
+ * A long call in his hearing sets him counting gulls for the memorandum (m3watch.ts `heardCall`); every other way moves
+ * him too. The quiet route is one thing done at the right moment: the call, while the tower's glass is elsewhere.
+ *
  * The ways to the tin, each found by watching: under the Embankment wall, out of the tower's reach, and in when the
  * glass has moved on; in company, among the gulls feeding on the mud; the list, put in the river (the search stops for
  * the carbon); the glint, a sardine-tin lid on a roof he sweeps; and the Wing, let out of their net to mob the search.
@@ -105,6 +109,8 @@ export function standOn(W: World, e: number, n: number): number {
 
 /** What Sgt Sorokin stands on, on the tower (m): a stack of ammunition boxes (the 'ammo_stack' prop, four layers). */
 const BARREL = 1.8;
+/** (middles) Seconds beside her with Osipov's prompt up, uncalled, before Mother says why. */
+const OSIPOV_NUDGE = 6;
 
 /** Where things are (e, n). Heights come from the world. */
 export const M3 = {
@@ -199,6 +205,10 @@ export class Mission3 extends Mission {
   lidOpen = false;
   private lidDelay = 0;
   private lidClose = 0;
+  /** When the skipper last said why the lid stays down (mission time). */
+  private lidRefused = -100;
+  /** (middles) How long the gull has had Osipov's prompt in front of it, uncalled (s). */
+  private osipovDwell = 0;
   /** Pulls on the peg of the hotel net (two free the Wing). */
   pegPulls = 0;
   delivered = false;
@@ -221,14 +231,19 @@ export class Mission3 extends Mission {
     {
       id: 'glass',
       optional: true,
-      when: (m) => (m as Mission3).spotter.inRange(m.gull.pos) && m.elapsed > 12,
+      // (middles) Beside the Dorothy May with Osipov's eyes on her pot, the call is the prompt, unless the glass is on
+      // the gull this moment.
+      when: (m) => {
+        const m3 = m as Mission3;
+        return m3.spotter.inRange(m.gull.pos) && m.elapsed > 12 && !(m3.osipovPrompt() && !m3.spotter.sees(m.gull.pos));
+      },
       text: 'The tower reads the legs of a gull standing in his glass: fly while it is on you.',
       done: (m, s) => s.shown > 9 || (m as Mission3).spotter.passedOver > 0,
     },
     {
       id: 'tag',
       optional: true,
-      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 120),
+      when: (m) => m.objectiveState('scout') === 'active' && guardInSight(m, 'voronova', 120) && !(m as Mission3).osipovPrompt(),
       text: 'Keep {scout} on Lt Voronova until she is tagged.',
       done: (m) => m.objectiveState('scout') !== 'active',
     },
@@ -579,6 +594,10 @@ export class Mission3 extends Mission {
     if (Math.hypot(g.pos.e - hotel.e, g.pos.n - hotel.n) < 75 && this.elapsed > 8) this.beatOnce('m3.nets');
     if (this.elapsed > 20 && g.isAirborne() && Math.abs(g.pos.e - M3.rail.e) < 60 && g.pos.n > 300 && g.pos.n < 420) this.beatOnce('m3.wall');
     if (Math.hypot(g.pos.e - M3.tower.e, g.pos.n - M3.tower.n) < 40) this.beatOnce('m3.padre');
+    // (middles) Mother on the man standing by her, when the prompt has been up a while and the gull has not called: a
+    // stranger who reads the prompt and calls hears nothing more (the opening's radio is full enough).
+    this.osipovDwell = this.osipovPrompt() ? this.osipovDwell + dt : 0;
+    if (this.osipovDwell > OSIPOV_NUDGE && W.counts === 0) this.beatOnce('m3.osipov');
     if (this.objectiveState('boat') === 'active' && this.onDorothy()) {
       this.completeObjective('boat');
       this.setObjective('tin', 'active');
@@ -609,7 +628,14 @@ export class Mission3 extends Mission {
       else if (e.kind === 'shiny') {
         this.glintUsed = this.glintUsed || this.sardineLid.state !== ItemState.Placed;
         so.say(pool('m3', 'sorokin').extra!['glint']![0]!, 3);
-        if (this.glintUsed) this.beatOnce('m3.glint');
+        if (this.glintUsed) {
+          this.beatOnce('m3.glint');
+          // (middles) And he sends the man standing by number nine to look at it.
+          if (this.watch.osipovStandsBy()) {
+            this.after(2.4, () => so.say(pool('m3', 'sorokin').extra!['sendOsipov']![0]!, 3));
+            this.watch.sendToShiny(e.item.pos);
+          }
+        }
       }
     }
     s.events.length = 0;
@@ -687,11 +713,25 @@ export class Mission3 extends Mission {
     }
   }
 
-  /** The skipper lifts the lid of his pot for a gull on his wheelhouse, and puts it down when it has gone. */
+  /**
+   * The skipper lifts the lid of his pot for a gull on his wheelhouse, and puts it down when it has gone. (middles) Not
+   * while Osipov has his eyes on it: then he says so, and a lid that is up goes down.
+   */
   private tickLid(dt: number): void {
     const W = this.watch;
     const busy = W.pieceStarted;
-    if (!busy && this.onWheelhouse()) {
+    const watched = this.tin.state === ItemState.Placed && this.potWatched();
+    if (watched && this.lidOpen) {
+      this.lidOpen = false;
+      this.skipper.anim = 'stir';
+    }
+    if (!busy && watched && this.onWheelhouse()) {
+      this.lidDelay += dt;
+      if (this.lidDelay > 0.8 && this.elapsed - this.lidRefused > 8) {
+        this.lidRefused = this.elapsed;
+        this.skipper.speech = { text: pool('m3', 'skipper').extra!['watched']![0]!, t: 3 };
+      }
+    } else if (!busy && this.onWheelhouse()) {
       this.lidDelay += dt;
       this.lidClose = 8;
       if (!this.lidOpen && this.lidDelay > 0.8) {
@@ -712,6 +752,23 @@ export class Mission3 extends Mission {
     }
     this.pot.data = { open: this.lidOpen };
     if (this.tin.state === ItemState.Placed) this.tin.locked = !this.lidOpen;
+  }
+
+  /** (middles) Beside her, beak empty, with Osipov's eyes on the pot: the prompt is the call, and the lessons give way. */
+  osipovPrompt(): boolean {
+    return this.running && !this.beak && this.tin.state === ItemState.Placed && this.nearDorothy(8) && !this.watch.pieceArmed && this.potWatched();
+  }
+
+  /** (middles) Osipov, standing by number nine, has the Dorothy May's pot in his eye now. */
+  potWatched(): boolean {
+    return this.watch.osipov.watches(v3(this.potAt.e, this.potAt.n, this.potAt.h + 0.3));
+  }
+
+  /** (middles) The long call: and Osipov, if he hears it, counts the gulls. */
+  override longCall(): void {
+    const before = this.stats.calls;
+    super.longCall();
+    if (this.stats.calls > before) this.watch.heardCall(this.gull.pos);
   }
 
   override onLanded(water: boolean): void {
@@ -748,13 +805,20 @@ export class Mission3 extends Mission {
     if (this.running && !this.beak && !this.watch.wingFree && this.nearPeg()) return this.pegPulls ? '{interact} Pull the peg again' : '{interact} Pull the peg';
     const it = this.beak;
     if (this.running && it?.kind === 'annex' && this.world.isWater(this.gull.pos.e, this.gull.pos.n)) return '{interact} Let go of Annex A, into the river';
+    // (middles) Beside her with Osipov's eyes on the pot, the one thing to do.
+    if (this.osipovPrompt()) return toast('m3', 'osipovWatch');
     if (this.running && !it && this.tin.state === ItemState.Placed && this.tin.locked && this.nearDorothy(3)) return 'The lid is down. The skipper lifts it for a gull on his wheelhouse.';
     const base = super.prompt();
     if (!this.running || this.objectiveState('scout') !== 'done' || this.tin.state !== ItemState.Placed || it || this.watch.pieceArmed) return base;
     // (U-5) Once Voronova is tagged, the plan, unless something nearer is on offer (a snatch, food in the beak).
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
-    return toast('m3', this.glassAway() ? 'planGo' : 'planWait');
+    return toast('m3', !this.glassAway() ? 'planWait' : this.potWatched() ? 'planCall' : 'planGo');
+  }
+
+  /** (middles) Nothing has its eye on the Dorothy May's pot: the glass is elsewhere, and Osipov is not looking. */
+  potClear(): boolean {
+    return this.glassAway() && !this.potWatched();
   }
 
   /**

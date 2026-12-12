@@ -190,7 +190,12 @@ export class FloatPilot extends Pilot {
   /** On the wheelhouse: wait for the skipper's lid, then step off aft and take the tin. */
   takeTin(seconds = 12): boolean {
     const m = this.m;
-    if (!this.wait(4, () => m.lidOpen)) return false;
+    // (middles) With Osipov's eyes on the pot the lid stays down: the long call, as the prompt says, and he counts.
+    if (m.potWatched()) {
+      this.note(`Osipov watching: the call (prompt "${m.prompt()}")`);
+      m.press('call');
+    }
+    if (!this.wait(5, () => m.lidOpen)) return false;
     const pot = m.potAt;
     return this.pressWhen(/Snatch tobacco tin/, () => v3(pot.e, pot.n, pot.h + 0.5), seconds) && m.beak === m.tin;
   }
