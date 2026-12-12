@@ -47,6 +47,8 @@ export const M1_STORY: FileStory = {
   // (U-5) The coach's prompt after the sentry is tagged, while the dispatch is the next order (Mission1.prompt).
   toasts: {
     planWait: 'He is watching the table. Wait for his back.',
+    // (the lead) No eye on the table, but one on the gull (it stared at him, or hung about): "watching the table" was false.
+    planSeen: 'He is watching you, not the table. Wait until he looks away.',
     // (V-2, the fifth review) "go" said how: the stranger, twenty of twenty, never took the dispatch.
     planGo: 'His back is turned. {flap} off, {land} on the table, {interact} to take the dispatch.',
     planGoAir: 'His back is turned. {land} on the table, then {interact} to take the dispatch.',

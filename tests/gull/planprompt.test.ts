@@ -13,6 +13,7 @@ import { m1World } from './m1world';
 const DT = 1 / 60;
 const WAIT = M1_STORY.toasts!.planWait!;
 const GO = M1_STORY.toasts!.planGo!;
+const SEEN = M1_STORY.toasts!.planSeen!;
 
 function run(m: Mission1, seconds: number, until?: () => boolean): boolean {
   for (let i = 0; i < seconds * 60; i++) {
@@ -49,6 +50,18 @@ describe('File 1: the plan after the tag', () => {
     // At the river wall, looking out: go.
     expect(run(m, 60, () => s.stepIndex() === 2 && s.currentStep() !== undefined && Math.hypot(s.pos.e - M1.river.e, s.pos.n - M1.river.n) < 0.3)).toBe(true);
     expect(m.prompt()).toBe(GO);
+    // (the lead) His back turned, but the gull itself in his eye: not "go", and not "watching the table" either.
+    s.noticing = true;
+    expect(m.backTurned()).toBe(false);
+    expect(m.prompt()).toBe(SEEN);
+    s.noticing = false;
+    expect(m.prompt()).toBe(GO);
+    // Watching the table, and the gull too: the table's line stands.
+    expect(run(m, 90, () => m.tableWatched())).toBe(true);
+    s.noticing = true;
+    expect(m.prompt()).toBe(WAIT);
+    s.noticing = false;
+    expect(run(m, 90, () => m.backTurned())).toBe(true);
     // With the dispatch in the bill, the delivery leads again.
     m.gull.spawn(v3(M1.table.e + 0.9, M1.table.n + 0.1, 3.8), -Math.PI / 2);
     run(m, 0.3);

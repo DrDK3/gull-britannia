@@ -1799,8 +1799,8 @@ export class Mission6 extends Mission {
       compromisedDebrief: () => M6_STORY.debrief.compromised,
       compromisedRemarks: () =>
         this.lostTo === 'ferry'
-          ? // (V-4) No ring came home: the Committee remarks on the warrant instead.
-            M6_STORY.committee.filter((c) => (c.when === 'Always.' && !/ring/.test(c.text)) || c.when === 'The last ferry left without the warrant.').map((c) => c.text)
+          ? // (V-4) No ring came home: the Committee remarks on the warrant instead; (the lead) in the tray still, or out of it.
+            M6_STORY.committee.filter((c) => (c.when === 'Always.' && !/ring/.test(c.text)) || c.when === (this.warrantAt >= 0 ? 'The last ferry left with the warrant out of its tray.' : 'The last ferry left without the warrant.')).map((c) => c.text)
           : [remark('m6', 'Always.'), ...M6_STORY.committee.filter((c) => c.when === 'Always.').slice(1).map((c) => c.text)],
     };
   }

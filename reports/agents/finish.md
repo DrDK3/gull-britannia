@@ -167,3 +167,25 @@ After merging `origin/main` (b52364a), each to its own log:
   file; the alternative is to cut colour for it.
 - "Go" in File 1 now waits while the sentry has the gull in his eye. A player who stares at him from the lamp sees
   "He is watching the table. Wait for his back." although he is watching the gull; a line of its own would be clearer.
+
+## The lead's notes on merging (12 December)
+
+- Merged on top of Kingswear's fourth pass and its bake: `npm run typecheck` 0, `npm run lint` 0, `npm test` 0 (149
+  files, 1,273 tests), `npm run build` 0.
+- The stranger's twenty starts of File 1, run again by the lead with the changes below in: 20 of 20, at 93 to 95 s.
+- **File 6's lost sheets said the warrant never left its tray** ("Paper, none", "The warrant is in the Colonel's
+  tray. It always is.", "found in the Commandant's in-tray"). That is right for a gull that did nothing, and wrong for
+  the commoner loss, a player who took the warrant and was late (the review's five pilots that failed at Borovsky had
+  it in the beak). The carbon and the Committee's remark now have a second copy for a warrant that left the tray
+  (`RULES.m6.intercept` gives 2 when `warrantAt >= 0`; `tests/gull/m6.test.ts`).
+- **File 1's "wait" when he is watching the gull**: the prompt is now `planSeen` when no eye is on the table but one is
+  on the gull (`Mission1.tableWatched`; `tests/gull/planprompt.test.ts`). It keeps the word "Wait", which the literal
+  stranger acts on.
+
+| Where | The lead's new lines |
+| --- | --- |
+| File 1, plan prompt, no eye on the table but one on the gull | He is watching you, not the table. Wait until he looks away. |
+| File 6, the carbon's last entry, warrant taken and not given | 22.46 Gull, one. Late. Regarded. |
+| File 6, that carbon's footnote | Minute by Lt Voronova: Pte Borovsky to take the 07.05. The Colonel’s tray is one warrant short. I have not asked the gull. |
+| File 6, committee remark, same | A leave warrant left the Commandant’s in-tray by gull and was not delivered in time. The Committee observes that it still travelled faster than the minutes. |
+

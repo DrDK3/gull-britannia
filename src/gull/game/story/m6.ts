@@ -296,6 +296,19 @@ export const M6_STORY: FileStory = {
         ],
         footnote: 'Minute by Lt Voronova: Pte Borovsky to take the 07.05. The warrant is in the Colonel’s tray. It always is.',
       },
+      {
+        // (the lead) The commoner loss: the warrant taken from the tray and still not in his hand at 22.45. The carbon
+        // above would say "Paper, none" and "in the Colonel's tray" to a player who had it in the beak.
+        when: 'The last ferry left with the warrant out of its tray and not in Borovsky’s hand.',
+        body: [
+          'PONTOON GATE. RETURN OF PASSENGERS, LAST FERRY. Cpl. Dunayev.',
+          '22.41 Pte Borovsky. Ticket, yes. Warrant, no. Stood aside. Rules.',
+          '22.44 Lady, one. Suitcase, one. Heavy. Noted.',
+          '22.45 Ferry departed. Borovsky, on pontoon. Correct.',
+          '22.46 Gull, one. Late. Regarded.',
+        ],
+        footnote: 'Minute by Lt Voronova: Pte Borovsky to take the 07.05. The Colonel’s tray is one warrant short. I have not asked the gull.',
+      },
     ],
   },
 
@@ -306,6 +319,7 @@ export const M6_STORY: FileStory = {
     { when: 'The boom was raised.', text: 'A boom of 1940 has been raised by the custodian of Dartmouth Castle. The Committee was not aware that it owned a boom. It does not.' },
     { when: 'No food eaten.', text: 'The operative did not lunch. This is the only irregularity on his file. It is allowed to stand.' },
     { when: 'The last ferry left without the warrant.', text: 'A leave warrant was found in the Commandant’s in-tray at 22.45. The Committee notes that this is where leave warrants are kept.' },
+    { when: 'The last ferry left with the warrant out of its tray.', text: 'A leave warrant left the Commandant’s in-tray by gull and was not delivered in time. The Committee observes that it still travelled faster than the minutes.' },
   ],
 
   personnel: [

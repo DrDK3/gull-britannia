@@ -435,6 +435,36 @@ describe('File 6: the last ferry, the boom, the end', () => {
     expect(m.objectiveState('chain')).toBe('failed'); // (the gull stayed at the nest)
   });
 
+  it('(the lead) lost at the ferry, the sheets say where the warrant was: in the tray still, or out of it and late', () => {
+    const lostAtFerry = (taken: boolean) => {
+      const m = mission();
+      const chron = new Chronicle(m);
+      // Out of the tray at the fifth second, and never in his hand (the pilots that failed at Borovsky had it in the beak).
+      if (taken) m.warrantAt = 5;
+      let results;
+      for (let i = 0; i < (T_FERRY + 60) * 60 && !results; i++) {
+        m.step(DT, { ...NO_CONTROLS });
+        chron.step();
+        for (const e of m.takeEvents()) if (e.type === 'finished') results = e.results;
+      }
+      expect(results, taken ? 'taken' : 'in the tray').toBeTruthy();
+      expect(m.lostTo).toBe('ferry');
+      return { rec: fileRecord(m, chron.facts, results!)!, remarks: results!.remarks as string[] };
+    };
+    const inTray = lostAtFerry(false);
+    expect(inTray.rec.intercept.body.join(' ')).toMatch(/Paper, none/);
+    expect(inTray.rec.intercept.footnote).toMatch(/is in the Colonel’s tray/);
+    expect(inTray.remarks.some((x) => /found in the Commandant’s in-tray/.test(x))).toBe(true);
+    const late = lostAtFerry(true);
+    // Nothing on these sheets says the paper stayed where it was: the player took it.
+    expect(late.rec.intercept.body.join(' ')).toMatch(/Gull, one\. Late/);
+    expect(late.rec.intercept.body.join(' ')).not.toMatch(/Paper, none/);
+    expect(late.rec.intercept.footnote).toMatch(/one warrant short/);
+    expect(late.remarks.some((x) => /by gull and was not delivered in time/.test(x))).toBe(true);
+    expect(late.remarks.some((x) => /found in the Commandant’s in-tray/.test(x))).toBe(false);
+    for (const r of [inTray, late]) expect(r.remarks.some((x) => /wireless ring/.test(x))).toBe(false);
+  });
+
   it('the ring in the pot finishes the file; the review has its lines, and Form 7G its entries', () => {
     const m = mission();
     const chron = new Chronicle(m);

@@ -551,7 +551,16 @@ export class Mission1 extends Mission {
     if (!this.running || this.objectiveState('scout') !== 'done' || this.objectiveState('dispatch') !== 'active' || this.beak) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
-    return M1_STORY.toasts![this.backTurned() ? (this.gull.isAirborne() ? 'planGoAir' : 'planGo') : 'planWait']!;
+    const t = M1_STORY.toasts!;
+    if (this.backTurned()) return t[this.gull.isAirborne() ? 'planGoAir' : 'planGo']!;
+    // (the lead) Not "go", and no eye on the table: then the eye is on the gull itself, and the prompt says so.
+    return t[this.tableWatched() ? 'planWait' : 'planSeen']!;
+  }
+
+  /** Whether an eye is on the dispatch's table now: the sentry's or, once posted, the corporal's (on duty and not busy). */
+  tableWatched(): boolean {
+    const on = (g: Guard | undefined) => !!g && !g.offDuty && !g.isBusy() && g.watchingNow;
+    return on(this.sentry) || on(this.watch?.corporal);
   }
 
   /** (finish) "He means to weigh the dispatch down with his mug": only while there is a dispatch on the table to weigh. */

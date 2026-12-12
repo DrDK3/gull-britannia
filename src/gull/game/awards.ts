@@ -154,8 +154,9 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm6.saluted': (m) => m.objectiveState('given') === 'done',
     },
     // The Adjutant's last memorandum: as written, or, when the file went (the boat sailed with it), the short one.
-    // (V-4) The last ferry gone without the warrant: the pontoon gate's return, in Dunayev's hand.
-    intercept: (m, _f, r) => ((m as Mission6).lostTo === 'ferry' ? 1 : r.outcome === 'compromised' || (m as Mission6).lostTo ? 0 : undefined),
+    // (V-4) The last ferry gone without the warrant: the pontoon gate's return, in Dunayev's hand; (the lead) and its
+    // other copy when the warrant had left the tray (taken, and not in Borovsky's hand in time).
+    intercept: (m, _f, r) => ((m as Mission6).lostTo === 'ferry' ? ((m as Mission6).warrantAt >= 0 ? 2 : 1) : r.outcome === 'compromised' || (m as Mission6).lostTo ? 0 : undefined),
     // The mission's own review carries the Committee's remarks for File 6 (Mission6.remarks).
     remarks: () => ({ first: [], last: [] }),
   },
