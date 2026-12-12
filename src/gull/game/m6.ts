@@ -209,6 +209,8 @@ export class Mission6 extends Mission {
   warrantAt = -1;
   givenAt = -1;
   blessed = false;
+  /** (V-5) 22.30 has come: the broadcast is said, or waits to be. */
+  private broadcastDue = false;
   wimbushState: WimbushState = 'waiting';
   moonSide = false;
   /** Times the light has held Mrs Wimbush, and seconds she has been lit. */
@@ -1306,10 +1308,19 @@ export class Mission6 extends Mission {
     if (dist2d(g.pos, M6.castle) < 100 && this.wimbushState !== 'waiting') this.beatOnce('m6.nelson');
     if (this.beak === this.warrant && dist(g.pos, this.utkin.pos) < 25) this.beatOnce('m6.utkin');
     // Mother's last broadcast, at 22.30 whatever has been done: the third bearing, and her resignation.
-    if (t >= T_BROADCAST && !this.hasPlayed('m6.broadcast')) {
-      this.beatOnce('m6.broadcast');
-      this.after(7, () => this.beatOnce('m6.golubev'));
-      this.after(13, () => this.beatOnce('m6.resign'));
+    // (V-5) The broadcast is the plot: at 22.30 it waits for the gull to be down and the radio quiet (or the file's end).
+    if (t >= T_BROADCAST && !this.broadcastDue) {
+      this.broadcastDue = true;
+      this.sayTurn(() => {
+        this.beatOnce('m6.broadcast');
+        if (this.turnsFlushing) {
+          this.beatOnce('m6.golubev');
+          this.beatOnce('m6.resign');
+          return;
+        }
+        this.after(7, () => this.beatOnce('m6.golubev'));
+        this.after(13, () => this.beatOnce('m6.resign'));
+      });
     }
     // The Padre's blessing: perched on the ferry's rail while Borovsky is aboard, before she goes.
     if (!this.blessed && g.perch?.id === 'ferry:rail' && g.mode === Mode.Ground && this.ferryRiders.includes(this.borovsky) && t < T_FERRY) {

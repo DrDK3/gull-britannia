@@ -878,7 +878,8 @@ export class Mission5 extends Mission {
       this.deliveredAt = this.elapsed;
       this.completeObjective('deliver');
       it.take();
-      this.beatOnce('m5.delivered');
+      // (V-5) "We were minuted" is the plot: said when the gull is down and the radio quiet.
+      this.sayTurn(() => this.beatOnce('m5.delivered'));
     }
   }
 

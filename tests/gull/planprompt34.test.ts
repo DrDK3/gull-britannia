@@ -136,6 +136,39 @@ describe('File 4: the plan after Golubev is tagged', () => {
     expect(othersOnWheel).toBeLessThan(30);
   });
 
+  it('(V-12) Golubev’s plate says what the plan says of him: watching until he is aft, and the seconds are true', () => {
+    const m = new Mission4(realTown(M4_WATER), 7).init();
+    m.start();
+    m.gull.spawn(m.roofPerch.pos, 0);
+    m.gull.perch = m.roofPerch;
+    const gol = m.watch.golubev;
+    gol.tagged = true;
+    m.completeObjective('scout');
+    let shown = 0;
+    let flips = 0;
+    let was: boolean | undefined;
+    let promised = Infinity;
+    for (let i = 0; i < 100 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      m.takeEvents();
+      const w = m.watchWindow(gol);
+      if (!w) continue;
+      shown++;
+      // The plate's "Watching" is never beside a "go"; its "Looking away" is Golubev's part of the plan's test.
+      if (w.watching) expect(m.prompt()).toBe(WAIT);
+      expect(w.watching).toBe(!m.golubevAway());
+      if (was !== undefined && w.watching !== was) {
+        flips++;
+        // It changed when the plate said it would, to within a step or two.
+        expect(promised).toBeLessThan(0.1);
+      }
+      was = w.watching;
+      promised = w.left - DT;
+    }
+    expect(shown).toBeGreaterThan(90 * 60);
+    expect(flips).toBeGreaterThanOrEqual(2);
+  });
+
   it('gives way to the wheel in the beak', () => {
     const m = new Mission4(realTown(M4_WATER), 7).init();
     m.start();

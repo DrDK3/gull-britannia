@@ -797,7 +797,8 @@ export class Mission3 extends Mission {
     this.delivered = true;
     this.homeEarly = this.watch.boat < 8;
     this.completeObjective('home');
-    this.beat('m3.home');
+    // (V-5) The list in Mother's handwriting is the plot: said when the gull is down and the radio quiet.
+    this.sayTurn(() => this.beat('m3.home'));
     this.watch.onTinHome();
   }
 

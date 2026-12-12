@@ -469,12 +469,20 @@ export class Guard {
    * player waits on. 0 off the routine, or if the routine never changes.
    */
   get windowTimeLeft(): number {
+    return this.windowLeftFor((i) => !!this.routine[i]!.watch);
+  }
+
+  /**
+   * (finish, V-12) The same clock for a file's own idea of which steps are watching ones (`watching(i)` of step i):
+   * File 4's Golubev, who watches nothing but is "away" only at the captain's elbow.
+   */
+  windowLeftFor(watching: (i: number) => boolean): number {
     if (this.routineStep < 0) return 0;
-    const now = !!this.routine[this.step]!.watch;
+    const now = watching(this.step);
     let t = this.timeLeftIn(this.step, true);
     for (let k = 1; k < this.routine.length; k++) {
       const i = (this.step + k) % this.routine.length;
-      if (!!this.routine[i]!.watch !== now) return t;
+      if (watching(i) !== now) return t;
       t += this.timeLeftIn(i, false);
     }
     return 0;

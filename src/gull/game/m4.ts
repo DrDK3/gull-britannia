@@ -67,6 +67,9 @@ export const M4_GUST = 0.3;
 
 export { M4_WATER };
 
+/** The step of Golubev's routine at the captain's elbow, reporting a bearing (m4watch.ts): the office is clear then. */
+const GOLUBEV_AFT = 2;
+
 /** Steel carries sound (m): feet on the plates, on tiptoe, a landing on them (with {land} held, a soft one), wings inside, a dropped wheel. */
 export const HEARD = { step: 6, tiptoe: 1.4, landing: 6, softLanding: 2.5, wings: 20, wheel: 30 } as const;
 /** Golubev at his set, listening with his eyes shut, hears this much further; and sees only this close. */
@@ -624,15 +627,29 @@ export class Mission4 extends Mission {
     return toast('m4', this.officeClear() ? 'planGo' : 'planWait');
   }
 
+  /** Golubev's part of officeClear: at the captain's elbow with a bearing, or taken away by tea or the alarm. */
+  golubevAway(): boolean {
+    const gol = this.watch.golubev;
+    return gol.offDuty || gol.isBusy() || (gol.state === GuardState.Routine && gol.routineStep === GOLUBEV_AFT);
+  }
+
+  /**
+   * (V-12) Golubev's plate says what officeClear says of him: watching (at his set, or on his way) until he is at the
+   * captain's elbow, and how long until that changes. He watches nothing on his routine, so the plate had no clock.
+   */
+  override watchWindow(g: Guard): { watching: boolean; left: number } | undefined {
+    if (g !== this.watch.golubev) return super.watchWindow(g);
+    if (g.routineStep < 0) return undefined;
+    return { watching: !this.golubevAway(), left: g.windowLeftFor((i) => i !== GOLUBEV_AFT) };
+  }
+
   /**
    * (U-5) Whether the wireless office is the gull's now: Golubev is on his way aft with a bearing, or at the captain's
    * elbow with his back to the office (or taken away by tea or the alarm), and no man below has the wheel in his eye.
    * At his set his eyes are shut but his ears are twice anyone's, so that is never "go".
    */
   officeClear(): boolean {
-    const gol = this.watch.golubev;
-    const away = gol.offDuty || gol.isBusy() || (gol.state === GuardState.Routine && gol.routineStep === 2);
-    if (!away) return false;
+    if (!this.golubevAway()) return false;
     const w = this.wheel.pos;
     for (const c of this.watch.crew) {
       if (this.watch.onDeck.has(c)) continue;

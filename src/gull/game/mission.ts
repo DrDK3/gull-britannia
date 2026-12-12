@@ -800,6 +800,44 @@ export abstract class Mission implements GullHost, GuardHost {
     }
   }
 
+  /**
+   * (V-5) The story's turns, waiting to be said: a turn is the campaign's plot in a line (File 3's list in Mother's
+   * handwriting, File 5's minutes, File 6's broadcast), and the player who is steering home does not read it. Each
+   * waits until the gull is on its feet or perched and the radio is quiet, or until the file ends; none is dropped.
+   */
+  private readonly turns: (() => void)[] = [];
+
+  /** (V-5) Say a story's turn (`play` says it) when it can be read: see `turns`. */
+  sayTurn(play: () => void): void {
+    this.turns.push(play);
+    if (this.completed) this.flushTurns();
+  }
+
+  /** Whether a turn waits to be said. */
+  turnWaiting(): boolean {
+    return this.turns.length > 0;
+  }
+
+  private releaseTurn(): void {
+    if (this.completed) {
+      this.flushTurns();
+      return;
+    }
+    const g = this.gull;
+    const still = (g.mode === Mode.Ground || g.isPerched()) && g.mode !== Mode.Water;
+    if (still && this.radioQuiet() && this.held.length === 0) this.turns.shift()!();
+  }
+
+  /** The file is over: every turn waiting is said now, in turn. */
+  private flushTurns(): void {
+    this.turnsFlushing = true;
+    while (this.turns.length) this.turns.shift()!();
+    this.turnsFlushing = false;
+  }
+
+  /** True while the file's end says the turns still waiting: a turn with lines to follow says them at once. */
+  protected turnsFlushing = false;
+
   /** (U-6) When the radio's lines said so far will have been read (the mission's time, s). */
   private radioFree = 0;
 
@@ -885,6 +923,7 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     this.elapsed += dt;
     if (this.held.length) this.releaseHeld(); // (U-3) lines that teach, waiting for room on the radio
+    if (this.turns.length) this.releaseTurn();
     if (poop) this.gull.poop(this);
     // A long call, if the flight model reports one of its own (G also gives one: see signal).
     const called = this.gull.events as { longCall?: boolean; call?: boolean };
@@ -2076,6 +2115,15 @@ export abstract class Mission implements GullHost, GuardHost {
   protected onPress(_action: ActionId): void {}
 
   /**
+   * (finish, V-12) For a tagged man's plate: whether he is watching what he minds now, and for how many seconds more
+   * (the routine's `watch` steps). A file whose plan prompt has its own test gives the same answer here.
+   */
+  watchWindow(g: Guard): { watching: boolean; left: number } | undefined {
+    if (g.routineStep < 0 || !g.routine.some((s) => s.watch)) return undefined;
+    return { watching: g.watchingNow, left: g.windowTimeLeft };
+  }
+
+  /**
    * handoff: (parade) A line for the HUD's watch plate while it holds, and whether it is the moment itself (shown as
    * such): File 2's column at the stand. None by default.
    */
@@ -2148,6 +2196,7 @@ export abstract class Mission implements GullHost, GuardHost {
 
   completeMission(delay = 2.5): void {
     if (this.completed) return;
+    this.flushTurns(); // (V-5) the file ends: its turns are said, never dropped
     this.completed = true;
     this.finishTimer = delay;
   }
