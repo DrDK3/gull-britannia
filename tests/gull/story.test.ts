@@ -283,4 +283,32 @@ describe('the story', () => {
     expect(missing).toEqual([]);
     expect(asked).toBeGreaterThanOrEqual(0);
   });
+
+  // Review 6, W-8 and W-16: File 6 labelled four lines "wimbush", "gristle", "clerk" and "kulik", and two of Section
+  // G's toasts shouted.
+  it('names a speaker written in the code by the cast\u2019s tag, and shouts no toast', () => {
+    const files = readdirSync(join(ROOT, 'src/gull/game')).filter((f) => f.endsWith('.ts')).map((f) => `src/gull/game/${f}`);
+    const ids: string[] = [];
+    const loud: string[] = [];
+    let said = 0;
+    let toasts = 0;
+    for (const f of files) {
+      const src = readFileSync(join(ROOT, f), 'utf8');
+      for (const m of src.matchAll(/\.say\(\s*(tagOf\('([a-z]+)'\)|'([^']*)'|[A-Za-z_.]+)/g)) {
+        said++;
+        if (m[2] !== undefined) expect(CAST_IDS, `${f}: tagOf('${m[2]}')`).toContain(m[2]);
+        // A name written out is a name as the radio shows it, never a cast id.
+        if (m[3] !== undefined && (CAST_IDS as readonly string[]).includes(m[3])) ids.push(`${f}: say('${m[3]}')`);
+      }
+      for (const m of src.matchAll(/\.toast\(\s*(`[^`]*`|'[^']*'|"[^"]*")/g)) {
+        toasts++;
+        // (What is worked out inside ${…} is code, and its ! is TypeScript's.)
+        if (m[1]!.replace(/\$\{[^}]*\}/g, '').includes('!')) loud.push(`${f}: ${m[1]}`);
+      }
+    }
+    expect(ids).toEqual([]);
+    expect(loud).toEqual([]);
+    expect(said).toBeGreaterThan(4);
+    expect(toasts).toBeGreaterThan(20);
+  });
 });

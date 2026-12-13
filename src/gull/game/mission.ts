@@ -1502,7 +1502,7 @@ export abstract class Mission implements GullHost, GuardHost {
     const pantry = how === 'stashed' ? Math.round(it.food * 0.5) : 0;
     this.stats.food.push({ kind: it.kind, name: it.name, points: it.food, bonus: it.bonus, bonusName: it.bonusName, how, pantry });
     this.toast(`+${it.food} FOOD — ${it.name} ${how}`, 'food');
-    if (it.bonus > 0) this.toast(`+${it.bonus} ${it.bonusName.toUpperCase()}!`, 'food');
+    if (it.bonus > 0) this.toast(`+${it.bonus} ${it.bonusName.toUpperCase()}`, 'food'); // (review 6 W-16) Section G does not shout
     if (pantry > 0) this.toast(`+${pantry} RESISTANCE PANTRY`, 'food');
     this.onFoodSecured(it, how);
   }
@@ -2092,7 +2092,7 @@ export abstract class Mission implements GullHost, GuardHost {
       if (this.eatingItem === it) this.eatingItem = undefined;
       it.drop(v3(0, 0, 2));
       this.lostFromBeak.add(it);
-      this.toast(`Crashed! Dropped: ${it.name}`, 'bad');
+      this.toast(`Crashed. Dropped: ${it.name}`, 'bad');
     } else if (this.stats.tumbles === 1) this.sayLine('common.tumble');
   }
 

@@ -10,7 +10,7 @@ import type { Item } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
 import { M6_WATER, Mission6 } from '../../src/gull/game/m6';
-import { T_BROADCAST } from '../../src/gull/game/m6route';
+import { T_BROADCAST, T_FERRY } from '../../src/gull/game/m6route';
 import type { DropPoint, Mission } from '../../src/gull/game/mission';
 import { MessageBus, momentIsUrgent, radioPriorityOf } from '../../src/gull/app/messages';
 import { v3 } from '../../src/gull/game/world';
@@ -204,4 +204,24 @@ describe('the story’s turns wait to be read (V-5)', () => {
     const s = heardAfterLanding(m, 'All stations', () => m.gull.spawn(v3(office.pos.e, office.pos.n, office.pos.h + 0.35), 0, 0));
     expect(s).toBeLessThan(10);
   });
+
+  // Review 6, W-9: the stranger never came down, the ferry went without the warrant, and in the second after "That is
+  // that" the radio said the broadcast, Golubev's bearing and Mother on the Committee.
+  it('(W-9) File 6 lost at the ferry with the broadcast still waiting: the file’s middle is not said over its loss', () => {
+    const m = new Mission6(realTown(M6_WATER), 7).init();
+    m.start();
+    m.skipTutorial();
+    m.lessonsSkipped = true;
+    const said: string[] = [];
+    while (m.elapsed < T_FERRY + 10 && !m.finished) {
+      keepFlying(m);
+      step(m, 1, said);
+    }
+    expect(m.lostTo).toBe('ferry');
+    expect(m.hasPlayed('m6.lost_ferry')).toBe(true);
+    expect(m.turnWaiting()).toBe(false);
+    for (const middle of ['m6.broadcast', 'm6.golubev', 'm6.resign']) expect(m.hasPlayed(middle), middle).toBe(false);
+    expect(said.some((x) => x.includes('All stations'))).toBe(false);
+    expect(said.some((x) => x.includes('That is that'))).toBe(true);
+  }, 120_000);
 });

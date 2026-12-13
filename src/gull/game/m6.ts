@@ -1065,7 +1065,7 @@ export class Mission6 extends Mission {
     if (!this.moonSide && this.wimbushState !== 'waiting' && this.wimbushState !== 'arrived' && dist(g.pos, this.wimbush.pos) < 30) {
       this.moonSide = true;
       this.toast('Mrs Wimbush takes the moon side: low, under the trees. Slower, and out of the light.', 'good');
-      this.say('wimbush', 'The moon side. Very well, dear. Mind, it’s further than it looks.', 5);
+      this.say(tagOf('wimbush'), 'The moon side. Very well, dear. Mind, it’s further than it looks.', 5);
       return true;
     }
     // At the nest: the Wing.
@@ -1073,7 +1073,7 @@ export class Mission6 extends Mission {
       for (const w of this.wing) w.scramble();
       this.wingSignalled = true;
       this.toast('The Wing follows. Lead them over S-197’s bridge and the light goes up to them.', 'good');
-      this.say('gristle', 'Lead. We follow.', 4);
+      this.say(tagOf('gristle'), 'Lead. We follow.', 4);
       return true;
     }
     return false;
@@ -1210,7 +1210,7 @@ export class Mission6 extends Mission {
     } else if (it === this.chip) {
       this.chipTaken = true;
       this.completeObjective('chip');
-      this.say('clerk', 'Go on. State chips. The state won’t miss one.', 4);
+      this.say(tagOf('clerk'), 'Go on. State chips. The state won’t miss one.', 4);
     }
   }
 
@@ -1340,6 +1340,9 @@ export class Mission6 extends Mission {
     if (t >= T_BROADCAST && !this.broadcastDue) {
       this.broadcastDue = true;
       this.sayTurn(() => {
+        // (review 6 W-9) Lost at the ferry with the broadcast still waiting for the gull to come down: the file's
+        // middle is not said over its loss, in the second after "That is that".
+        if (this.lostTo === 'ferry') return;
         this.beatOnce('m6.broadcast');
         if (this.turnsFlushing) {
           this.beatOnce('m6.golubev');
@@ -1434,7 +1437,7 @@ export class Mission6 extends Mission {
         who.pos = spot;
         who.yaw = FERRY_TRACK.at(this.fs).yaw;
         this.ferryRiders.push(who);
-        if (who === this.mother) this.say('kulik', 'Madam. Ticket. …Go on.', 3);
+        if (who === this.mother) this.say(tagOf('kulik'), 'Madam. Ticket. …Go on.', 3);
         this.boarded++;
       }
     }
