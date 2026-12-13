@@ -81,7 +81,7 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
       ];
     },
     source:
-      "Tudor House, 5 Higher Street (about 1635, repaired about 1960; Grade II*, BLB 1209616): a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable on carved brackets; a C20 shopfront. Drawn by the generic generator as a dark-timbered front with a slate-hung gable to Higher Street. The footprint is matched by the listing's NGR alone (E).",
+      "Tudor House, 5 Higher Street (about 1635, repaired about 1960; Grade II*, BLB 1209616): a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable on carved brackets; a C20 shopfront. Its front is drawn after the entry by ./oldHouses.ts: a wide first-floor oriel of ten lights on brackets with a light either side, two oriels on the second floor under a slate lean-to, a three-light casement in the slate-hung attic. The entry's middle part is two storeys and its rear one; the outline is drawn three storeys throughout. The footprint is matched by the listing's NGR alone (E).",
   },
   {
     id: 'the-shambles',
@@ -94,7 +94,7 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     heights: { base: 4.8, eaves: SHAMBLES.eaves, top: SHAMBLES.top, datum: SHAMBLES.datum, storeys: 3 },
     extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => shamblesFront(kit, ring, SHAMBLES) }],
     source:
-      'The Shambles, 1 Higher Street (early/mid C17, repaired about 1955; Grade II, BLB 1292572): a jettied shopfront between corbelled side walls, a six-light oriel, close studding on the second floor, a hipped roof. Drawn as a dark-timbered front over shops. The footprint is matched by the NGR (E).',
+      "The Shambles, 1 Higher Street (early/mid C17, repaired about 1955; Grade II, BLB 1292572): a jettied shopfront between corbelled side walls, a six-light oriel, close studding on the second floor, a hipped roof. Its front is drawn after the entry by ./oldHouses.ts over a shop by rule; its roof is the data's gable, not the entry's hip. The house is two outlines: the back part on Smith Street is a listed line (src/render/fabric/listed.ts). The footprint is matched by the NGR (E).",
   },
   {
     id: 'agincourt-house',
@@ -106,7 +106,7 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     heights: { base: 3.3, eaves: AGINCOURT.eaves, top: AGINCOURT.top, datum: AGINCOURT.datum, storeys: 3 },
     extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => agincourtFront(kit, ring, AGINCOURT) }],
     source:
-      "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Drawn as a dark-timbered front over shops (the data names the footprint). Three storeys and attics by the entry: the heights are estimated from that (E).",
+      "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Its front is drawn after the entry by ./oldHouses.ts over shops by rule (the data names the footprint). Three storeys and attics by the entry: the heights are estimated from that (E).",
   },
   {
     id: 'mansion-house',
