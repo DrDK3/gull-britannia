@@ -699,10 +699,11 @@ three-storey bay under a flat roof, and the whole is drawn as York House, after 
 Embankment row (3113 to 3116) is drawn after the same photographs; which of its outlines is No. 4 and which Raleigh
 Court is not settled (the entry's Raleigh Court is three rooms wide, and each outline is 6.3 m). The Royal Castle Hotel
 and the Butterwalk were looked at again in pictures and left. So were the Seven Stars and the Cherub, St Saviour's, St
-Petrox, the Flavel church, St John's and St Barnabas, the Guildhall, the market, Dartmouth station, the castle and the
-Old Battery, the College, the Royal Dart Hotel and Kingswear's Square: each has its own research (`docs/1967/oldtown.md`,
-`churches.md`, `castle.md`, the Kingswear notes), and nothing was seen in them that an entry contradicts at a glance.
-That is a look, not a second audit of each.
+Petrox, the Flavel church, St John's, the Guildhall, the market, Dartmouth station, the castle and the Old Battery,
+the College, the Royal Dart Hotel, Kingswear's Square, and Kingswear Castle from the river: each has its own research
+(`docs/1967/oldtown.md`, `churches.md`, `castle.md`, the Kingswear notes), and nothing was seen in them that an entry
+contradicts at a glance. That is a look from one or two sides, not a second audit of each; St Barnabas was seen only
+through a gap between houses.
 
 **The bake** changed 2,111 cells in nine 20 m squares, all at these five houses, and no list. **The audit of rows**
 stands at 23 street pairs of 25 allowed and 204 in all of 210.
