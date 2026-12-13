@@ -8,7 +8,7 @@ import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
 import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
-import { buildLychgate, buildMemorial, buildMilepost, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
+import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
@@ -150,6 +150,10 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (byId.has('st-saviours')) {
     buildSavioursShaft(kit, input.ground);
     modelled.push('st-saviours-shaft');
+  }
+  if (byId.has('st-petrox')) {
+    buildPetroxShaft(kit, input.ground);
+    modelled.push('st-petrox-shaft');
   }
   if (byId.has('pannier-market')) {
     buildTrough(kit, input.ground);

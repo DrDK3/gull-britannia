@@ -241,7 +241,7 @@ export const LANDMARKS: LandmarkSpec[] = [
     // Gull Britannia (churches): the tower's top is 23.3 m as before (the data's top); the stair turret, the low offset
     // buttresses, the west window, the windows of the listing and the twin gables (BLB 1297086, docs/1967/churches.md).
     extras: (base, top, ring) => [
-      { kind: 'tower', at: [500, -645], w: 5, d: 5, bearingDeg: 75, fromM: base, toM: PETROX_TOWER_TOP, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
+      { kind: 'tower', at: PETROX_TOWER.at, w: PETROX_TOWER.w, d: PETROX_TOWER.w, bearingDeg: PETROX_TOWER.bearingDeg, fromM: base, toM: PETROX_TOWER_TOP, top: 'embattled', walls: RUBBLE, dressing: 0x8b857a },
       { kind: 'kit', build: (kit) => petroxDetails(kit, ring, base, top) },
     ],
     source: 'St Petrox church (Grade I, list entry 1297086): rebuilt and enlarged 1641 (date plaque, only the "41" legible); local limestone and slatestone rubble, mostly roughcast, stone bare on the tower and the west end; nave and chancel with full-length aisles, a west tower of two stages with low offset buttresses and a stair tower on the south up to an embattled parapet; arch-headed mullioned and transomed three-light windows with Tudor-arched lights and no hoods, a four-light window at the east end of the north aisle, intersecting tracery in the chancel\'s east window; the main door Tudor-arched in the west end of the north aisle; slate roof. Twin gables E; sizes E.',
@@ -718,6 +718,16 @@ const THOMAS: ChurchOpts = {
 
 /** St Petrox's tower top (the data's top, m ODN): File 6's perch is on its parapet (src/gull/game/m6route.ts). */
 export const PETROX_TOWER_TOP = 23.3;
+/**
+ * Gull Britannia: (the lead, O-11) St Petrox's west tower stands where the church's own outline puts it: the square
+ * that stands out of the middle of its west end (5.6 m; the 1.5 m of outline south of it is the stair turret's). Until
+ * 13 December it was drawn 5.6 m north-west of there, outside the outline, on the footpath and in front of the church's
+ * own west door (docs/1967/landmarks-audit.md §17). `ground` is the turf at its west face (13.5 m at the north corner,
+ * 15.4 m at the south: the hillside the church is set into), which its west window and its buttress are set by: the
+ * church's base in the data (7.6 m) is the ground at its east end. File 6's perch is on it: `M6.petrox`
+ * (src/gull/game/m6route.ts) is this point, held by tests/gull/churches.test.ts.
+ */
+export const PETROX_TOWER = { at: [502.8, -648.9] as [number, number], w: 5.6, bearingDeg: 75, ground: { north: 13.5, south: 15.4 } };
 
 function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: number): void {
   const stone = 0xb0a891;
@@ -729,7 +739,7 @@ function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: 
     walls,
     roof: SLATE,
     side: { w: 1.8, lights: 3, arch: 'tudor', transom: true, sill: 1.2 },
-    skip: [{ at: [500, -645], r: 3.6 }],
+    skip: [{ at: PETROX_TOWER.at, r: 4.3 }],
     doors: [{ at: [504.15, -643.45], w: 1.2, h: 2.4, arch: 'tudor', plaque: true }],
     gableWins: multiGableWindows(ring, 77, 2, 38, eaves, [
       { w: 1.6, lights: 3, arch: 'pointed', tracery: 'intersecting', sill: 1.6 },
@@ -737,9 +747,13 @@ function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: 
     ]),
     yard: { count: 26, reach: 9 },
   });
-  stairTurret(kit, [500, -645], 5, 75, 165, base, PETROX_TOWER_TOP + 0.9, RUBBLE, 0x8b857a, "St Petrox's vane");
-  towerButtresses(kit, [500, -645], 5, 75, [255], base, 3.2, RUBBLE, 0x8b857a);
-  towerWest(kit, [500, -645], 5, 75, 255, base, { w: 1.7, lights: 4, arch: 'drop', tracery: 'perp' }, base + 4.6, base + 6.4, 0x8b857a, false);
+  const T = PETROX_TOWER;
+  stairTurret(kit, T.at, T.w, T.bearingDeg, 165, base, PETROX_TOWER_TOP + 0.9, RUBBLE, 0x8b857a, "St Petrox's vane");
+  // One low buttress, at the west face's north corner: the footpath passes the south corner within a buttress's reach.
+  towerButtresses(kit, T.at, T.w, T.bearingDeg, [255], T.ground.north, 3.2, RUBBLE, 0x8b857a, 'start');
+  // The four-light west window, clear of the turf at the face's higher end.
+  const sill = T.ground.south + 1.4;
+  towerWest(kit, T.at, T.w, T.bearingDeg, 255, base, { w: 1.7, lights: 4, arch: 'drop', tracery: 'perp' }, sill, sill + 1.8, 0x8b857a, false);
 }
 
 /** Footprints in the building data that are not there (src/sim/env/notBuildings.ts): not drawn, not solid. */

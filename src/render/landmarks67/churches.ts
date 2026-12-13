@@ -945,12 +945,13 @@ export function stairTurret(kit: Kit, at: P, w: number, brg: number, faceDeg: nu
 }
 
 /** Low offset buttresses at a tower's corners on the faces toward `degs` (St Petrox). */
-export function towerButtresses(kit: Kit, at: P, w: number, brg: number, degs: readonly number[], base: number, up: number, walls: number, stone: number): void {
+export function towerButtresses(kit: Kit, at: P, w: number, brg: number, degs: readonly number[], base: number, up: number, walls: number, stone: number, only?: 'start' | 'end'): void {
   const faces = towerFaces(at, w, brg);
   for (const deg of degs) {
     const f = faceToward(faces, deg);
     const M = frame(f);
-    for (const x of [0.4, f.len - 0.4]) buttress(kit, M, x, base - 0.3, base + up, stone, walls);
+    // (the lead, O-11) `only`: the one corner of each face, counted as the faces run (anticlockwise from above).
+    for (const x of only === 'start' ? [0.4] : only === 'end' ? [f.len - 0.4] : [0.4, f.len - 0.4]) buttress(kit, M, x, base - 0.3, base + up, stone, walls);
   }
 }
 

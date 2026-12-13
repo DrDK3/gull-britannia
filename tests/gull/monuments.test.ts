@@ -1,19 +1,22 @@
 /**
  * The list's small monuments (src/render/landmarks67/monuments.ts): the war memorial cross, Kingswear's lychgate, the
- * market's horse trough, the milepost and St Saviour's cross shaft, on the real town.
+ * market's horse trough, the milepost and the cross shafts by St Saviour's and St Petrox's, on the real town; and the
+ * footpath past St Petrox's tower, which ran through it while the tower stood off its outline.
  */
 import { describe, expect, it } from 'vitest';
-import { Kit, insideRing } from '../../src/render/landmarks';
+import { Kit, PETROX_TOWER, insideRing } from '../../src/render/landmarks';
 import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import {
   LYCHGATE,
   MEMORIAL,
   MILEPOST,
+  PETROX_SHAFT,
   SAVIOURS_SHAFT,
   TROUGH,
   buildLychgate,
   buildMemorial,
   buildMilepost,
+  buildPetroxShaft,
   buildSavioursShaft,
   buildTrough,
   frameToEN,
@@ -108,11 +111,16 @@ describe('the small monuments', () => {
     expect(sh.solid.pos.length).toBe(0);
     expect(top(sh.thin) - t.groundAt(...SAVIOURS_SHAFT.at)).toBeCloseTo(SAVIOURS_SHAFT.height, 2);
     count(sh);
-    expect(triangles).toBeLessThan(1500);
-    for (const k of [m, l, tr, mp, sh]) for (const v of [...k.solid.pos, ...k.thin.pos]) expect(Number.isFinite(v)).toBe(true);
+    const ps = kits();
+    buildPetroxShaft(ps.solid, t.groundAt);
+    expect(ps.solid.pos.length).toBe(0);
+    expect(top(ps.thin) - t.groundAt(...PETROX_SHAFT.at)).toBeCloseTo(PETROX_SHAFT.height + PETROX_SHAFT.rise, 2);
+    count(ps);
+    expect(triangles).toBeLessThan(1600);
+    for (const k of [m, l, tr, mp, sh, ps]) for (const v of [...k.solid.pos, ...k.thin.pos]) expect(Number.isFinite(v)).toBe(true);
     // Their thin uprights are posts for the collision's plan.
     const posts = churchPosts().map((p) => p.what);
-    expect(posts).toEqual(expect.arrayContaining(['the war memorial cross', "Kingswear's milepost", "St Saviour's cross shaft"]));
+    expect(posts).toEqual(expect.arrayContaining(['the war memorial cross', "Kingswear's milepost", "St Saviour's cross shaft", "St Petrox's cross shaft"]));
   });
 
   it('stands each outside every building, and the wall-side ones beside their walls', () => {
@@ -122,6 +130,7 @@ describe('the small monuments', () => {
       ['trough', TROUGH.at, 0.4],
       ['milepost', MILEPOST.at, 0.15],
       ['shaft', SAVIOURS_SHAFT.at, 0.15],
+      ['petrox shaft', PETROX_SHAFT.at, 0.15],
     ];
     const toRing = (ring: readonly (readonly [number, number])[], e: number, n: number) => {
       let best = Infinity;
@@ -144,7 +153,7 @@ describe('the small monuments', () => {
       }
       expect(nearest, name).toBeGreaterThan(r);
       // The milepost is "immediately south of" its hotel, the shaft a foot from the church, the trough 2 m off the market.
-      if (name === 'milepost' || name === 'shaft') expect(nearest, name).toBeLessThan(0.7);
+      if (name === 'milepost' || name.endsWith('shaft')) expect(nearest, name).toBeLessThan(0.7);
       if (name === 'trough') expect(nearest, name).toBeLessThan(2.2);
     }
   });
@@ -157,6 +166,7 @@ describe('the small monuments', () => {
         ['trough', TROUGH.at, 1.2, 1.4],
         ['milepost', MILEPOST.at, 0.7, 0.8],
         ['shaft', SAVIOURS_SHAFT.at, 0.7, 0.8],
+        ['petrox shaft', PETROX_SHAFT.at, 0.7, 0.8],
       ];
       const inGate = (e: number, n: number) => {
         const [x, z] = inFrame(LYCHGATE.at, LYCHGATE.along, e, n);
@@ -197,6 +207,7 @@ describe('the small monuments', () => {
     // The milepost and the shaft are posts.
     expect(w.postsNear(MILEPOST.at[0], MILEPOST.at[1], 0.5).length).toBeGreaterThan(0);
     expect(w.postsNear(SAVIOURS_SHAFT.at[0], SAVIOURS_SHAFT.at[1], 0.5).length).toBeGreaterThan(0);
+    expect(w.postsNear(PETROX_SHAFT.at[0], PETROX_SHAFT.at[1], 0.5).length).toBeGreaterThan(0);
     // The lychgate's roof over the path, and its walls either side.
     const L = LYCHGATE;
     expect(w.cellTop(...L.at)).toBeGreaterThan(L.level + L.eaves + L.rise - 0.4);
@@ -240,4 +251,62 @@ describe('the small monuments', () => {
     // It was a metre at once, where the level strip left the falling ground.
     expect(worst).toBeLessThan(0.4);
   });
+
+  // E-27: St Petrox's tower was drawn 5.6 m north-west of the square the church's outline gives it, on the footpath
+  // from the road to the castle, and people walked through it.
+  it('lets the footpath past St Petrox pass its tower, which stands on the church\u2019s own outline', () => {
+    const T = PETROX_TOWER;
+    const b = (T.bearingDeg * Math.PI) / 180;
+    /** Along the church's axis (east) and across it (south) from the tower's middle. */
+    const inTower = (e: number, n: number): [number, number] => {
+      const de = e - T.at[0];
+      const dn = n - T.at[1];
+      return [Math.sin(b) * de + Math.cos(b) * dn, Math.cos(b) * de - Math.sin(b) * dn];
+    };
+    // The tower is the square that stands out of the church's west end: every corner on or inside the outline.
+    const church = t.features.buildings.find((x) => insideRing(x.r as [number, number][], 512, -646))!;
+    const ring = church.r as [number, number][];
+    const edge = (e: number, n: number) => {
+      let best = Infinity;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i]!;
+        const c = ring[(i + 1) % ring.length]!;
+        const l2 = (c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2 || 1;
+        const f = Math.max(0, Math.min(1, ((e - a[0]) * (c[0] - a[0]) + (n - a[1]) * (c[1] - a[1])) / l2));
+        best = Math.min(best, Math.hypot(e - a[0] - (c[0] - a[0]) * f, n - a[1] - (c[1] - a[1]) * f));
+      }
+      return best;
+    };
+    for (const [su, sv] of [[-1, -1], [-1, 1], [1, 1], [1, -1]] as const) {
+      const e = T.at[0] + (Math.sin(b) * su * T.w) / 2 + (Math.cos(b) * sv * T.w) / 2;
+      const n = T.at[1] + (Math.cos(b) * su * T.w) / 2 - (Math.sin(b) * sv * T.w) / 2;
+      expect(insideRing(ring, e, n) || edge(e, n) < 0.35, `corner ${su}, ${sv} at ${e.toFixed(1)}, ${n.toFixed(1)}`).toBe(true);
+    }
+    // Its west face is the outline's, and the shaft a foot from it.
+    const [su, sv] = inTower(...PETROX_SHAFT.at);
+    expect(-su - T.w / 2).toBeGreaterThan(0.25);
+    expect(-su - T.w / 2).toBeLessThan(0.6);
+    expect(Math.abs(sv)).toBeLessThan(T.w / 2);
+    for (const detail of ['high', 'low'] as const) {
+      const s = street(detail);
+      let beside = 0;
+      let nearest = Infinity;
+      for (let k = 0; k < 4000; k++) {
+        const len = s.routeLength(k);
+        if (!(len > 0)) continue;
+        for (let x = 0; x <= len; x += 0.2) {
+          const p = s.routeAt(k, x);
+          if (Math.hypot(p.e - T.at[0], p.n - T.at[1]) > 12) continue;
+          const [u, v] = inTower(p.e, p.n);
+          // How far outside the tower's square (negative inside it).
+          const out = Math.max(Math.abs(u), Math.abs(v)) - T.w / 2;
+          nearest = Math.min(nearest, out);
+          if (out < 3) beside++;
+        }
+      }
+      // A walker is a quarter of a metre round: the path passes the tower's south-west corner half a metre off.
+      expect(nearest, `${detail}: the path's nearest to the tower`).toBeGreaterThan(0.35);
+      expect(beside, `${detail}: the path still passes the tower`).toBeGreaterThan(10);
+    }
+  }, 300_000);
 });

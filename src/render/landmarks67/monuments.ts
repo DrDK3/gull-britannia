@@ -31,6 +31,12 @@ export const TROUGH = { at: [-511.06, 396.0] as [number, number], along: 340.1 }
 export const MILEPOST = { at: [19.65, 45.9] as [number, number], faces: 191.4, height: 1.18 };
 /** The cross shaft by St Saviour's east wall. */
 export const SAVIOURS_SHAFT = { at: [-375.79, 343.0] as [number, number], height: 1.25 };
+/**
+ * The cross shaft a foot west of St Petrox's tower (list entry 1197564): a granite shaft of 1.4 m, its corners chamfered,
+ * its top reduced, in a socket stone on a later plinth (`rise`: the two together). 1.2 m along the tower's west face
+ * from its north corner, clear of the footpath (the entry gives no place along the face).
+ */
+export const PETROX_SHAFT = { at: [499.27, -648.19] as [number, number], height: 1.4, rise: 0.46 };
 
 const C = {
   granite: 0x8f8d88,
@@ -266,4 +272,21 @@ export function buildSavioursShaft(kit: Kit, ground: (e: number, n: number) => n
   thin.add(new THREE.CylinderGeometry(0.105, 0.14, h - 0.14, 8, 1).rotateY(Math.PI / 8).translate(0, g + (h - 0.14) / 2, 0), m, C.granite);
   slab(thin, m, -0.1, 0.1, g + h - 0.14, g + h, -0.1, 0.1, C.granite);
   addChurchPost({ what: "St Saviour's cross shaft", e, n, ground: g - 0.5, height: h + 0.5, radius: 0.14 });
+}
+
+/** St Petrox's cross shaft (or the pedestal of a sundial: the entry does not decide), on its socket stone and plinth. */
+export function buildPetroxShaft(kit: Kit, ground: (e: number, n: number) => number): void {
+  const [e, n] = PETROX_SHAFT.at;
+  const g = ground(e, n);
+  // Square to the tower's west face (the church's axis is 75 degrees).
+  const m = frameAt(e, n, 75);
+  const thin = kit.thin;
+  const { height: h, rise } = PETROX_SHAFT;
+  // The plinth goes into the turf: the hillside falls a foot across it.
+  slab(thin, m, -0.3, 0.3, g - 0.5, g + 0.2, -0.3, 0.3, C.graniteDark);
+  slab(thin, m, -0.22, 0.22, g + 0.2, g + rise, -0.22, 0.22, C.granite);
+  const top = g + rise + h;
+  thin.add(new THREE.CylinderGeometry(0.1, 0.13, h - 0.16, 8, 1).rotateY(Math.PI / 8).translate(0, g + rise + (h - 0.16) / 2, 0), m, C.granitePale);
+  slab(thin, m, -0.07, 0.07, top - 0.16, top, -0.07, 0.07, C.granitePale);
+  addChurchPost({ what: "St Petrox's cross shaft", e, n, ground: g - 0.5, height: rise + h + 0.5, radius: 0.14 });
 }

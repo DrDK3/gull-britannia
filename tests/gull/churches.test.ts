@@ -10,7 +10,7 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { STATIONS } from '../../src/gull/game/survey';
 import { M3 } from '../../src/gull/game/m3';
 import { M6 } from '../../src/gull/game/m6route';
-import { Kit, LANDMARKS, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
+import { Kit, LANDMARKS, PETROX_TOWER, PETROX_TOWER_TOP, WIN, buildExtra, landmarkFor } from '../../src/render/landmarks';
 import { churchPosts } from '../../src/render/landmarks67/churchPosts';
 import { archRise, makeChurchGround, roofModel, setChurchGround } from '../../src/render/landmarks67/churches';
 import { realTown } from './realtown';
@@ -102,7 +102,9 @@ describe('the churches and chapels', () => {
   it('keep the perches and stations they carry: St Saviour\'s tower and roof, St Petrox\'s tower', () => {
     const sv = STATIONS.find((s) => s.id === 'st-saviours')!;
     expect([sv.e, sv.n]).toEqual([-411.25, 346]);
-    expect(M6.petrox).toEqual({ e: 500, n: -645 });
+    // File 6's perch is on the tower, wherever the tower stands (the lead, O-11: on the church's own outline).
+    expect(M6.petrox).toEqual({ e: PETROX_TOWER.at[0], n: PETROX_TOWER.at[1] });
+    expect(PETROX_TOWER.at).toEqual([502.8, -648.9]);
     const petrox = LANDMARKS.find((l) => l.id === 'st-petrox')!;
     // The tower's top is the data's top, as before; the nave and aisle are roofed lower than it.
     expect(PETROX_TOWER_TOP).toBe(23.3);
