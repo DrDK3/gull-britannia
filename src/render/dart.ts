@@ -937,7 +937,8 @@ export class DartScene {
         return (a >= 0 ? [...ring] : [...ring].reverse()) as [number, number][];
       })();
       if (look?.shape === 'g' && b0.t - b0.b > 3) {
-        const bearing = longAxisDeg(ring);
+        // Gull Britannia: (the lead, O-11) or on the bearing its look gives, where the outline is nearly square.
+        const bearing = look.ridgeDeg ?? longAxisDeg(ring);
         const t = (bearing * Math.PI) / 180;
         const across = ring.map(([e, n]) => e * Math.cos(t) - n * Math.sin(t));
         const width = Math.max(...across) - Math.min(...across);
@@ -956,6 +957,8 @@ export class DartScene {
           buildExtra(kit, { kind: 'tower', at, w: 5, d: 5, bearingDeg: bearing, fromM: b0.b, toM: top, top: 'battlements', walls: 0x8a8378, dressing: 0x9d978b });
         }
       } else if (look?.shape === 'f') b = { ...b0, s: 'f' };
+      // Gull Britannia: (the lead, O-11) a landmark hipped by its entry, from the eaves its heights give.
+      else if (look?.shape === 'h' && hSpec) b = { ...b0, s: 'h' };
       if (look) {
         // On a roof sloping up from the parapet ('p'), the parapet stands at the eaves.
         const top = look.shape === 'p' ? b.t - (look.roofDrop ?? 3) : b.t;

@@ -1,9 +1,10 @@
 import { facingDir, type LandmarkSpec } from '../landmarks';
+import { agincourtFront, mansionHouseFront, oldPostOfficeFront, shamblesFront, tudorHouseFront } from './oldHouses';
 
 /**
  * Gull Britannia (oldtown): Dartmouth's old town as a Dartmothian would look for it in June 1967 (docs/1967/oldtown.md).
- * Pure data, no three.js: which of the data's footprints are which buildings, and what kind of building each is. Two
- * kinds of entry:
+ * Which of the data's footprints are which buildings, and what kind of building each is (the re-typed houses' fronts
+ * are drawn after their list entries by ./oldHouses.ts, called here only when a footprint is drawn). Two kinds of entry:
  *
  *  - **Built as themselves** (`OLDTOWN_MODELLED`): the generic house generator leaves the footprint out and
  *    ./oldtown.ts draws the building (the Seven Stars, the Cherub). Their looks here only match their footprints.
@@ -16,6 +17,13 @@ import { facingDir, type LandmarkSpec } from '../landmarks';
 
 const W = { none: 0, sash: 1, tall: 2, brickAndStone: 4, slateHung: 7, timberDark: 9, timberLight: 10 } as const;
 const SLATE = 0x4a4743;
+// Gull Britannia: (the lead, O-11) the levels the re-typed houses' fronts are drawn at: the street at the front, a
+// storey, the eaves and the ridge (m above datum). Estimates, from the storeys their entries count.
+const TUDOR = { datum: 7.0, storey: 2.8, eaves: 15.4, top: 18.2 } as const;
+const SHAMBLES = { datum: 6.6, storey: 2.8, eaves: 15.0, top: 17.4 } as const;
+const AGINCOURT = { datum: 3.4, storey: 2.8, eaves: 11.8, top: 15.0 } as const;
+const MANSION = { datum: 3.0, storey: 3.0, eaves: 12.0, top: 14.4 } as const;
+const POST_OFFICE = { datum: 2.9, storey: 3.0, eaves: 11.9, top: 14.9 } as const;
 
 /** The Seven Stars, 8 Smith Street: the data's footprint (counter-clockwise from the south-east corner). */
 export const SEVEN_STARS = {
@@ -62,10 +70,15 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     shape: 'g',
     // Gull Britannia: (the lead, O-11) three storeys and an attic on Higher Street by its entry. The data's eaves (7.6 m)
     // were half a metre over the pavement there: its front was a wall a metre high under a gable. Estimates.
-    heights: { base: 4.0, eaves: 15.4, top: 18.2, datum: 7.0, storeys: 3 },
+    heights: { base: 4.0, eaves: TUDOR.eaves, top: TUDOR.top, datum: TUDOR.datum, storeys: 3 },
+    // (the lead, O-11) Its front by its entry (./oldHouses.ts): the attic is hung with slate, so its gable has no
+    // framing of its own; the bargeboards are the old carved ones.
     extras: (_base, top, ring) => {
       const [a, b] = facingDir(ring, 270, 60);
-      return [{ kind: 'gables', a, b, count: 1, eavesM: top - 2.8, rise: 2.6, depth: 1.2, wall: 0x5d6268, roof: SLATE, board: 0x2a1f17, timber: 0x2a1f17 }];
+      return [
+        { kind: 'gables', a, b, count: 1, eavesM: top - 2.8, rise: 2.6, depth: 1.2, wall: 0x5d6268, roof: SLATE, board: 0x2a1f17 },
+        { kind: 'kit', build: (kit) => tudorHouseFront(kit, ring, TUDOR) },
+      ];
     },
     source:
       "Tudor House, 5 Higher Street (about 1635, repaired about 1960; Grade II*, BLB 1209616): a one-bay timber front, jettied, with oriels and a slate-hung attic under a gable on carved brackets; a C20 shopfront. Drawn by the generic generator as a dark-timbered front with a slate-hung gable to Higher Street. The footprint is matched by the listing's NGR alone (E).",
@@ -78,7 +91,8 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     win: W.timberDark,
     // Gull Britannia: (the lead, O-11) three storeys on Higher Street by its entry; the data's eaves stood 2.3 m over
     // the pavement. Estimates.
-    heights: { base: 4.8, eaves: 15.0, top: 17.4, datum: 6.6, storeys: 3 },
+    heights: { base: 4.8, eaves: SHAMBLES.eaves, top: SHAMBLES.top, datum: SHAMBLES.datum, storeys: 3 },
+    extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => shamblesFront(kit, ring, SHAMBLES) }],
     source:
       'The Shambles, 1 Higher Street (early/mid C17, repaired about 1955; Grade II, BLB 1292572): a jettied shopfront between corbelled side walls, a six-light oriel, close studding on the second floor, a hipped roof. Drawn as a dark-timbered front over shops. The footprint is matched by the NGR (E).',
   },
@@ -89,7 +103,8 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     roof: SLATE,
     win: W.timberDark,
     // Gull Britannia: (the lead, O-11) three storeys and attics by its entry; the data's eaves stand 4.9 m over the street.
-    heights: { base: 3.3, eaves: 11.3, top: 14.5 },
+    heights: { base: 3.3, eaves: AGINCOURT.eaves, top: AGINCOURT.top, datum: AGINCOURT.datum, storeys: 3 },
+    extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => agincourtFront(kit, ring, AGINCOURT) }],
     source:
       "Agincourt House, 27 Lower Street (medieval, rebuilt mid-C17, restored 1930–40; Grade II, BLB 1209713): a timber-framed front jettied on corbelled stone side walls, slate-hung second floor with oriels, small shops below; today's Bayards Cove Inn. Drawn as a dark-timbered front over shops (the data names the footprint). Three storeys and attics by the entry: the heights are estimated from that (E).",
   },
@@ -98,18 +113,29 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
     at: [-335.8, 247.2],
     walls: 0xe8e1d0,
     roof: SLATE,
-    win: W.sash,
+    // Gull Britannia: (the lead, O-11) three storeys under a hipped roof by its entry, where the data's eaves (8.8 m)
+    // gave two under a gable, and its front in geometry (./oldHouses.ts), so its walls carry no painted windows.
+    win: W.none,
+    shape: 'h',
+    heights: { base: 2.5, eaves: MANSION.eaves, top: MANSION.top, datum: MANSION.datum, storeys: 3 },
+    extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => mansionHouseFront(kit, ring, MANSION) }],
     source:
-      'The Mansion House, Mansion House Street (1736, for Captain Edward Ashe; renovated 1979; Grade II*, BLB 1197496): three storeys, a symmetrical five-window plastered front, round-headed sashes, a hipped slate roof. Drawn as plain stucco with sashes. The 12.6 m plot is matched by the NGR and the five-window front (E).',
+      'The Mansion House, Mansion House Street (1736, for Captain Edward Ashe; renovated 1979; Grade II*, BLB 1197496): three storeys, a symmetrical five-window plastered front lined out as ashlar, a round-headed doorway between side lights and round-headed ground-floor sashes with triple keystones, a plat band at the first floor, a roof hipped at both ends. The 12.6 m plot is matched by the NGR and the five-window front (E); the heights are estimated from the three storeys (E).',
   },
   {
     id: 'old-post-office',
     at: [-301.7, 271.9],
     walls: 0xa0523e,
     roof: SLATE,
-    win: W.brickAndStone,
+    // Gull Britannia: (the lead, O-11) three storeys by its entry under a roof that runs with the street, where the
+    // data gave two and a half under a gable to the Embankment; its front in geometry (./oldHouses.ts).
+    win: W.none,
+    shape: 'g',
+    ridgeDeg: 0,
+    heights: { base: 2.4, eaves: POST_OFFICE.eaves, top: POST_OFFICE.top, datum: POST_OFFICE.datum, storeys: 3 },
+    extras: (_base, _top, ring) => [{ kind: 'kit', build: (kit) => oldPostOfficeFront(kit, ring, POST_OFFICE) }],
     source:
-      'The Old Post Office, 9 South Embankment (about 1890 by the list, 1908 by E. H. Back by another source: a conflict; Grade II, BLB 1197576): a three-storey Italianate front of red brick and limestone with Bath stone dressings, a slate roof along the street. Drawn as red brick with stone dressings. The footprint is matched by the NGR (E).',
+      'The Old Post Office, 9 South Embankment (about 1890 by the list, 1908 by E. H. Back by another source: a conflict; Grade II, BLB 1197576): a three-storey Italianate front of four windows in red brick on a limestone base with Bath stone dressings, round heads on the ground and second floors, a deep cornice and a low parapet, a slate roof along the street between gable ends; the south side rendered. The footprint is matched by the NGR (E); the heights are estimated from the three storeys (E).',
   },
 ];
 

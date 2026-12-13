@@ -3280,6 +3280,21 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     side: { finish: FINISH.brick, wall: BRICK },
     note: 'The sanatorium of 1899 to 1905 by the architect of the College itself, above College Way: three parallel ward wings and an administrative block joined by corridors, in red brick with stone dressings under slate. The data has the plan; its walls were painted. Drawn in brick with bands and quoins at the heights the data gives, flat-topped as the data has it.',
   },
+  // ---- Batch nine: found while the buildings drawn as landmarks were read against their entries again
+  // (docs/1967/landmarks-audit.md, section 15).
+  {
+    k: 2967,
+    at: [-366.7, 295.9],
+    name: 'The Shambles, No. 1 Higher Street: its back part on Smith Street',
+    entry: '1292572',
+    front: { finish: FINISH.stucco, wall: CREAM },
+    side: { finish: FINISH.stucco, wall: CREAM },
+    storeys: 4,
+    eaves: 15.0,
+    top: 17.4,
+    roof: { s: 'g', d: 94 },
+    note: "The back part of the house whose front is on Higher Street (drawn as a landmark): rendered brick of the late nineteenth century, built when Smith Street was widened. The street falls towards Lower Street, so the cellar opens on it here as a shop, with the house's three floors over it under the one roof that runs back from the front. The data had it a storey and a half high, five metres under the front's eaves. Heights are the front's own; the colour is an estimate.",
+  },
 ];
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));

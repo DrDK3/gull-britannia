@@ -59,7 +59,10 @@ export interface Look {
   roof: number;
   win: number;
   /** Roof override: 'p' perimeter slopes round a flat top (large complex ranges), 'g' gable on the long axis, 'f' flat. */
-  shape?: 'p' | 'g' | 'f';
+  // Gull Britannia: (the lead, O-11) and 'h', hipped at both ends from the eaves its heights give (the Mansion House).
+  shape?: 'p' | 'g' | 'f' | 'h';
+  /** Gull Britannia: (the lead, O-11) for 'g': the ridge's bearing, where the outline's long axis is not the roof's (a nearly square plan). */
+  ridgeDeg?: number;
   /** For 'p' and 'g': eaves below the data's top (m). */
   roofDrop?: number;
   parapet?: 'battlements' | 'corbelled-battlements' | 'cornice-balustrade';
