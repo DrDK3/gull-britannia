@@ -708,13 +708,47 @@ through a gap between houses.
 **The bake** changed 2,111 cells in nine 20 m squares, all at these five houses, and no list. **The audit of rows**
 stands at 23 street pairs of 25 allowed and 204 in all of 210.
 
-## 15. Still to do
+## 15. The list's small monuments (done, 13 December)
+
+The list has 71 entries that are not houses. Most are drawn already (the six telephone kiosks, the bandstand, the Boat
+Float and its lamps, the quay walls) or lie beyond play. Five more are now drawn, each where its entry's grid reference
+falls, moved to open ground clear of the street's people (`src/render/landmarks67/monuments.ts`,
+`tests/gull/monuments.test.ts`):
+
+| Entry | What it is | How it is drawn | Estimated |
+| --- | --- | --- | --- |
+| 1449537 | The Dartmouth war memorial cross in Royal Avenue Gardens: granite, a plain Latin cross about 5 m on a slightly shouldered square pedestal on two octagonal steps | At (-341.5, 450.5), 36 m west of the bandstand, its front to the path. Steps and pedestal solid; the cross drawing only, with a post for its shaft; a wreath on the upper step. **Its faces are plain: the names on it are real people's, and no inscription is drawn** | Every size but the 5 m; the place within the gardens (the reference falls 4 m from it, among the people standing on the lawn) |
+| 1324861 | Kingswear's lychgate of about 1847, south of St Thomas of Canterbury: two rubble side walls with coped gables and kneelers, a slate roof on posts with curved braces inside the walls, a small lancet in the west gable | On the churchyard path at (61.6, 28.2), between its two trees: the ridge runs from wall to wall across the path, and one walks in under the eaves. Walls, roof, floor and steps solid; the oak and the lancet drawing only | Every size; that it stands 8 m up the path from Church Hill rather than at the road's edge |
+| 1208308 | The horse trough of 1898 west of the Pannier Market: granite, on two squared blocks, its projecting end rounded, the north end raised in curves with a small basin on its outer side, bollards against the feet on the street side | On the pavement against the market's west wall at (-511.1, 396.0), solid. Its lettering names a real person and is not drawn | Every size; the ogee curves are a round head |
+| 1108545 | The milepost of the early 19th century on the lower ferry's slip, south of the Royal Dart Hotel: a rectangular granite post | Against the hotel's south wall at (19.65, 45.9): drawing only, and a post. Its distances are too small to draw | Its size |
+| 1297077 | The cross shaft, probably of the 15th century, east of St Saviour's vestry: one piece of granite about 1.25 m high, tapering a little, its corners chamfered | By the church's east wall at (-375.8, 343.0): drawing only, and a post | Which part of the east end is the vestry |
+
+**The churchyard path at Kingswear.** The footpath from Church Hill to the church is drawn as a level strip at 16.0 m
+while the ground under its first ten metres falls away to the road: the strip began a metre in the air at (61, 25.5), and
+whoever walked it stepped up a metre at once. The lychgate stands there on a stone floor at the strip's level, with the
+path carried on stone 1.6 m to the head of four steps down to the ground by the road; `tests/gull/monuments.test.ts`
+walks the path from the road to the church and holds every step under 0.4 m (it was 1.0 m).
+
+**The bake**: 128 cells in five squares (the memorial 52 of the town's half-metre cells, the trough 4 beside the
+market's eaves, the lychgate 64 of Kingswear's, and 8 of the harbour's 2 m cells under the memorial and the gate), and
+three posts more (180). Nothing else moved.
+
+**Found and not put right: the footpath at St Petrox runs through the tower.** The map's path from the castle's car
+park to the church passes the west end at (497.1, -646.4), and the tower drawn at (500, -645), 5 m square, stands on
+1.3 m of it: the strip goes in at the tower's north face and comes out at its west, and the walkers' route with
+it. Moving the path is a change to the ground the roads cut (a bake, and File 6's flights, which begin on that tower);
+moving the tower moves File 6's perch. It needs doing with File 6 in hand. The cross shaft west of that tower (entry
+1197564) waits for it: its place is where the strip runs now.
+
+## 16. Still to do
 
 Nos 31 and 33 Crowthers Hill: the outline at the list's point is 3.7 m by 2.8 m, which no pair of houses is, and it is
-drawn as a narrow two-storey house between its neighbours until someone can say where the pair stands. Duke Street
-beyond the Butterwalk. Townstal Farmhouse and Kingswear's torpedo battery of 1940, both beyond play. Kingswear's
-lychgate and Priory gateway, the gateway to Speedwell House on Lower Street, the lime kilns at Warfleet and the conduits:
-gateways, kilns and stones, not houses, and a list entry's point is three to six metres out, which is the whole of a
-lychgate; each needs its place from a map before it is drawn. Each match of a house is still to be made by plan: move
+drawn as a narrow two-storey house between its neighbours until someone can say where the pair stands. Townstal
+Farmhouse and Kingswear's torpedo battery of 1940, both beyond play. St Petrox's footpath and its cross shaft (§15).
+Kingswear's Priory gateway (its point falls on a road junction), the gateway to Speedwell House on Lower Street (the
+3.8 m front at (-344, 201) is a guess, and a shop by rule), the lime kilns and the bridge at Warfleet, the conduits, the
+lamp posts and the fortalice's walls: a list entry's point is three to six metres out, which is the whole of a gateway;
+each needs its place from a map before it is drawn. A second audit, entry by entry, of the churches, the castle, the
+market, the Guildhall and Kingswear's landmarks. Each match of a house is still to be made by plan: move
 the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a house its own
 storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
