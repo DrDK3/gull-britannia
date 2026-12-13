@@ -367,4 +367,50 @@ describe('the listed houses', () => {
       }
     }
   });
+
+  it('stands the Mansion House, the Old Post Office and Agincourt House three storeys over their streets, each with its front drawn', () => {
+    // The data's eaves gave the Mansion House two storeys under a gable and the Post Office two and a half under a
+    // gable to the Embankment (docs/1967/landmarks-audit.md, section 15). Their fronts are geometry in the fine kit.
+    const fine = B.fixed.getObjectByName('landmark-fine') as THREE.Mesh;
+    const pos = fine.geometry.getAttribute('position');
+    const houses = [[3053, 'mansion-house', 180], [3117, 'old-post-office', 90], [3341, 'agincourt-house', 87], [2963, 'tudor-house', 277], [2949, 'the-shambles', 277]] as const;
+    for (const [k, id, faces] of houses) {
+      const b = t.features.buildings.find((x) => x.k === k)!;
+      expect(landmarkFor(b.r as [number, number][])?.id).toBe(id);
+      const ring = b.r as [number, number][];
+      const fronts = B.pieces.filter((p) => {
+        const len = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]) || 1;
+        const oe = (p.p1[1] - p.p0[1]) / len;
+        const on = -(p.p1[0] - p.p0[0]) / len;
+        const me = (p.p0[0] + p.p1[0]) / 2;
+        const mn = (p.p0[1] + p.p1[1]) / 2;
+        const brg = ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360;
+        return len > 4 && facesBearing(brg, faces) && insideRing(ring, me - oe * 0.3, mn - on * 0.3) && !insideRing(ring, me + oe * 0.3, mn + on * 0.3);
+      });
+      expect(fronts.length, id).toBeGreaterThan(0);
+      for (const p of fronts) {
+        const ground = Math.max(p.g0, p.g1);
+        expect(Math.min(p.top0, p.top1) - ground, id).toBeGreaterThan(7.8);
+        // An eaves wall, level from end to end: the Post Office's roof runs with its street, the Mansion House's is hipped.
+        if (k === 3053 || k === 3117 || k === 3341) expect(Math.abs(p.top0 - p.top1), id).toBeLessThan(0.4);
+        // The front's own pieces: within a hand of the wall's face, along it, above the street.
+        const len = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]);
+        const ue = (p.p1[0] - p.p0[0]) / len;
+        const un = (p.p1[1] - p.p0[1]) / len;
+        let on = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const de = pos.getX(i) - p.p0[0];
+          const dn = -pos.getZ(i) - p.p0[1];
+          const u = de * ue + dn * un;
+          const v = de * un - dn * ue;
+          if (u > -0.3 && u < len + 0.3 && v > 0.005 && v < 0.7) on++;
+        }
+        expect(on, `${id}: its front's pieces`).toBeGreaterThan(300);
+      }
+    }
+    // The Shambles' back part on Smith Street stands to its front's eaves, under the one roof.
+    const back = wallsOf(listedHouse(2967)!).filter((w) => w.flags & STREET);
+    expect(back.length).toBeGreaterThan(0);
+    for (const w of back) expect(Math.min(w.top0, w.top1)).toBeGreaterThan(14.8);
+  });
 }, 600_000);
