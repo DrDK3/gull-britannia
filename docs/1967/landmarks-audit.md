@@ -497,10 +497,93 @@ Cottage (2550), Newport Street and Bells Court (2584), the Floating Bridge Inn (
 of 2645, whose entry is otherwise delisted). They need the table to take a house of a terrace, which is a piece of
 work of its own.
 
-## 11. Still to do
+## 11. Victoria Road's west end and Ford, the Old Manse, the warehouses, Warfleet and Weeke Hill (done, 13 December)
 
-The outlines of several houses above; the Old Manse; Duke Street beyond the Butterwalk; Newport Street; Warfleet (the
-pottery, Warfleet House and Lodge, Gunfield); Ford and the west end of Victoria Road; and Kingswear's lychgate, Priory
-gateway and Ashleigh Flat: 50 or so entries on buildings drawn by rule. Each needs matching by plan before a line is
+Before and after: `docs/screenshots/dec12/listed-ford-before-after.jpg`, `listed-manse-before-after.jpg`,
+`listed-warfleet-before-after.jpg`.
+
+**What was wrong.** West of the Market the data's default height had flattened every house on a slope: Nos 1 to 4 Ford
+were 2.4 m to the eaves, Ford House 3.2 m over its road, Nos 91 and 93 Victoria Road had their eaves at the ground
+behind them. The Old Manse, which stands two storeys to Newcomen Road and four to Lower Street beside the lower ferry's
+approach, was four outlines each a storey high. At Warfleet the old brewery, Warfleet House and Gunfield were
+flat-topped blocks, and Gunfield's floor was at the road behind it, so its garden front was a wall with one row of
+windows at the top.
+
+**Matching.** By the rule of section 8. The terrace of ten on Victoria Road (Nos 63 to 81) is ten outlines, one a
+house, from 2356 at the east end to 2303 at the west: the index has the eight between on one of them (2330). The
+outline east of No. 63 (2366) and the short one west of No. 81 (2301) are not of the terrace. The Old Manse is four
+outlines, two on each street (2990 and 2989 above, 3034 and 3035 below); the index has it on 2990 alone. Not matched:
+Cherub Cottage, which the index has on 2908, is 2920 and already had its line; Nos 31 and 33 Crowthers Hill fall on
+2627, an outline 3.7 m by 2.8 m, which is not a pair of houses, and stay with the rule.
+
+**Heights.** The terrace stands back from Victoria Road behind its gardens with Lake Street behind it, so the road's
+line puts a street under its back walls and none under its fronts: each front is named, and the row is drawn from one
+datum (3.5 m) with storeys of 2.8 m, two on the eight houses and three on the end ones, which keeps the unlisted house
+at its east end in line with it. The Old Manse is drawn 14.3 m to the eaves on all four outlines: 2.7 m storeys on Lower
+Street, where its floors meet the next shop's, and two tall storeys above Newcomen Road. Gunfield's road is 3 m above
+its garden: its floor is put at the garden's level and its eaves a storey above the road. The facade audit is at 24
+pairs out of line on streets and 203 in all (it was 24 and 207).
+
+### Victoria Road's west end and Ford
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1292066, 1218271 | 63 and 81 Victoria Road | 2356, 2303 | The two ends of a terrace of ten of the middle of the nineteenth century: plastered rubble two windows wide with a band at the first floor, three storeys, hipped, taller than the houses between | No. 63 cut into three stepped pieces by the terrace rule; No. 81 the height of its neighbours | Three storeys (eaves 11.9), lined stucco with the band, hipped, a floor over the row |
+| 1197592 | 65 to 79 Victoria Road | 2353, 2342, 2339, 2334, 2332, 2330, 2309, 2307 | Eight houses between them: plastered fronts with the band, a round-headed door and two windows each, two storeys and attics, a continuous mansard with two gabled dormers to a house | Two storeys and a strip of blank wall, painted or roughcast by the rule, no dormers | Two storeys (eaves 9.1) in four colours of stucco, the band, two dormers each under one long roof |
+| 1197636 | 91 and 93 Victoria Road | 2191 | About 1840, terraced into the slope: plaster lined as ashlar, three windows to the road and to each side, two storeys over a cellar at the upper end and three at the lower, a curved bay upstairs, deep eaves, hipped | A storey and a half, its eaves at the ground behind | Three storeys from the road (eaves 14.2), stucco, the bay at the upper floor (canted), hipped |
+| 1197593 | Mariners' Homes, 85 to 89 Victoria Road | 2198 | Homes for poor mariners, rebuilt 1810, restored 1962: painted rubble, the upper floors of the front slate-hung, three storeys, a canted bay the whole height at each end of the main block | Two storeys, painted | Three storeys (eaves 13.7), slate-hung above a painted ground floor to the north, two bays the whole height |
+| 1218293 | 99 and 99A Victoria Road | 2159 | A pair of the middle of the century, now one: plaster lined as ashlar with pilasters, two storeys, the west end slate-hung, the east end with a canted bay upstairs and wavy bargeboards | The right height, bare rubble | Stucco, the west end slate-hung, the bay and the bargeboards on the east end |
+| 1297061 | Ford House, 44 Victoria Road | 2145 | About 1840: plastered rubble, two storeys over a basement that shows to the garden, French windows on an iron balcony there, a gabled dormer, hipped | One storey to the road (3.2 m), bare rubble | Two storeys to the road (eaves 17.8), three to the garden with the balcony and the dormer, stucco, hipped |
+| 1197525 | 27 and 27A Ford | 2129 | About 1840: plastered rubble lined as ashlar, two storeys with attics, French windows under a verandah, hipped at both ends | A storey and three quarters, painted | Two storeys (eaves 18.0), stucco, a verandah of five bays, hipped |
+| 1208943, 1197524, 1208959 | 1 to 4 Ford | 2192 | Three cottages in a row under one roof, roughcast and pebbledashed: canted bays the whole height, dormers | One storey (2.4 m to the eaves) | Two storeys (eaves 9.9), roughcast, three bays and three dormers |
+
+### Above the town, and the Old Manse
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1390879 | Captain Jago's House, 17 South Ford Road | 2580 | About 1860: stuccoed rubble, two storeys and attic, an east front of three bays with a portico and a gabled storey over it, hipped | The right height, bare rubble, gabled | Stucco to the road and the east, hipped, a gabled porch on the east front |
+| 1207960 | Balmoral House, 26 and 28 Above Town | 2705 | Early nineteenth-century, one room wide: plastered framing over painted rubble, three storeys, a front of one window with a curved bay at the first floor, the entrance front of four bays to the south, hipped | Two storeys, painted | Three storeys (eaves 37.7), stucco on both fronts, the bay (canted), hipped |
+| 1297099 | The Old Manse, 49 and 50 Newcomen Road with 36 and 37 Lower Street | 2990, 2989, 3034, 3035 | A pair of houses of about 1864 over a pair with shops: plaster on a limestone plinth and two storeys under gables to Newcomen Road; squared limestone and four storeys to Lower Street, with stone shop fronts and a jettied gabled bay | Four outlines each one storey: a shop and a shed on Lower Street, a low wall with a roof on Newcomen Road | Eaves 14.3 on all four: two storeys under three gables above, four storeys of stone below with the jettied gable; No. 37 keeps its shop |
+
+### The warehouses and Ridge Hill
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1253862 | The western warehouse behind Mayors Avenue | 3008 | A warehouse end on to the street, rebuilt in the nineteenth century over a vaulted basement far older: rubble with stone piers, hipped front and back | 2.4 m to the eaves, roughcast | Rubble, 5.6 m to the eaves, hipped |
+| 1209781 | The sail loft warehouse, 12 Mayors Avenue | 3024 | A long warehouse of about 1800: rubble with stone piers the whole height, the upper floors boarded, three storeys | Two storeys, painted | Three storeys (eaves 11.5), rubble |
+| 1292327 | Combecote and Hill House, 31 Ridge Hill | 2606 | A large house of the eighteenth century, lengthened about 1860: a plastered garden front of five windows and three, a band, hoodmoulds and a cornice, a canted bay at the newer end, two storeys with attics | One storey (2.4 m) | Two storeys (eaves 40.2), stucco with the band and cornice to the garden, the bay |
+
+### Warfleet and Weeke Hill
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1197637 | The pottery at Warfleet (the brewery of 1819) | 3541 | Rubble with low arched openings, built down the slope: four storeys and attics, the middle of its long front under a gable, deep eaves, gable-ended | A flat-topped block 10 m high, painted | Four storeys of rubble (eaves 20.2), a gabled roof, the gable on the west front |
+| 1218349 | Warfleet House | 3538 | About 1870, Victorian Gothic: painted rubble with stone windows, two storeys with attics on a broken plan, gabled wings | A flat-topped block, slate-hung above | Painted, a hipped roof from 29.9 to 33.3 m, a gable to the river and one to the north |
+| 1297044 | Warfleet Lodge | 3535 | Its ballroom and billiard room, castellated Tudor: plastered rubble, two tall storeys, three windows with a canted bay, string courses, battlements hiding the roof | One storey under a pitched roof | Two storeys (eaves 31.6), grey stucco with the strings, battlements, the bay |
+| 1208259 | Gunfield, Castle Road | 3753 | About 1840, a hotel by 1967: plaster lined as ashlar, two storeys with attics to the garden, a canted bay the whole height, gables over the upper windows | A flat-topped block, its windows counted from the road behind | Its floor at the garden (14.2), eaves 20.0, stucco, hipped, the bay and five gabled dormers to the river |
+| 1197638 | Rock Cottage, Weeke Hill | 3197 | The 1820s: rubble with brick dressings, the street front slate-hung, the garden front stripped to stone, two storeys | A storey and three quarters, painted | Two storeys (eaves 41.9), slate-hung to the south, rubble elsewhere, its roof turned to put the eaves over the front |
+| 1218363 | Woodlands, Weeke Hill | 3198 | The 1820s: plaster lined as ashlar, a garden front of three windows behind a verandah of five bays, two storeys with attics, two dormers | The right height, painted | Stucco to the garden, the verandah, two dormers |
+| 1218355 | Gothic Cottage, Weeke Hill | 2265 | The 1840s, Tudor Gothic: painted rubble, a canted bay each side below and a gable over each window above, zig-zag bargeboards, one end slate-hung above | A storey and a half, painted | Two storeys (eaves 74.6), the two bays, two gables on the eaves, bargeboards, the south-west end slate-hung above |
+
+**Estimates, and what is not drawn.** Every eaves, datum and colour. Which side of the Mariners' Homes is the front is
+taken from its address (Victoria Road, to its north); which wall of Rock Cottage is its street front is worked out
+from the entry's "right (east) garden front"; which wall of Warfleet House is its front is not known, and its two
+gables are an impression of a house of gabled wings. The terrace's mansard is a plain pitch. Curved bays are canted.
+Ford House's street front is all but blind in its entry and has the rule's windows here. Not drawn: the verandah of
+Nos 91 and 93 (the ground climbs a storey along that wall) and the end bay of No. 27 Ford; the boarded upper floors and
+hoists of the sail loft; the pottery's bridge to Weeke Hill and its arched openings; Warfleet House's porch, traceried
+bays and crested ridge; Gothic Cottage's porch; the stone shop front of No. 36 Lower Street, where the rule has no
+shop. The pottery is named for what it was in 1967 and its name is not drawn (rule 3). Battlements and verandahs are
+drawing only.
+
+**Left to the rule.** Ashleigh Flat on Kingswear's Fore Street (3637) is an outline of several houses, like those at
+the foot of section 10.
+
+## 12. Still to do
+
+The outlines that are several houses in the data (the foot of section 10, and Ashleigh Flat): the table cannot yet take
+one house of a terrace. Duke Street beyond the Butterwalk and Newport Street; Nos 31 and 33 Crowthers Hill, whose
+outline in the data is not the pair; Kingswear's lychgate and Priory gateway, the gateway to Speedwell House on Lower
+Street and the conduits, which are gateways and stones, not houses. Each needs matching by plan before a line is
 written: move the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a
 house its own storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
