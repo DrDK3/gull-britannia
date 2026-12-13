@@ -96,6 +96,16 @@ export const HOUSE_AIM_M = 5.5;
 export const MAX_STEP_M = 1.8;
 /** Neighbours' streets never differ by this much (m): such a terrace is left whole. */
 export const MAX_NEIGHBOUR_STEP_M = 2.8;
+/**
+ * Gull Britannia: (the lead, review 6 W-14) a level row let down below its street by more than LET_DOWN_MAX_M has no
+ * whole ground-floor window there and no door (the wall's shader wants a sill 0.4 m clear of the ground, and a sill is
+ * 0.48 m over its floor). Where the street's ground along it is within STREET_LEVEL_M of its level, it stands at the
+ * street instead, with as many storeys as its front holds: none lower than LOW_STOREY_M (the builder's own least:
+ * src/render/dart.ts `storeyScale`) nor taller than the row's own.
+ */
+export const LET_DOWN_MAX_M = 0.44;
+export const STREET_LEVEL_M = 0.6;
+export const LOW_STOREY_M = 2.4;
 /** No perch within this of the outline (m). */
 export const PERCH_MARGIN_M = 8;
 /** No dressing anchor within this of the outline (m): a wall piece may be hung up to about 23 m from its anchor. */
@@ -539,7 +549,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
       const c = r[(j + 1) % r.length]!;
       b = Math.min(b, s.groundAt(a[0], a[1]), s.groundAt((a[0] + c[0]) / 2, (a[1] + c[1]) / 2));
     }
-    return { i, ring: r, cut, w: w.join(''), raw, weight: Math.max(1, use.length), level: raw, b, d: bearingOf(spine.at((lo + hi) / 2).t) };
+    return { i, ring: r, cut, w: w.join(''), raw, high: use.length ? Math.max(...use.map((x) => x.g)) : raw, weight: Math.max(1, use.length), level: raw, b, d: bearingOf(spine.at((lo + hi) / 2).t) };
   });
   // The street steps one way along a terrace: the houses' levels made monotone in the direction of the fall (pooled
   // where a sample disagrees with its neighbours), so no house stands above the one uphill of it.
@@ -569,11 +579,29 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   // stay) until the highest house's eaves meet the cap; never so far that a front's eaves come within MIN_FRONT_M +
   // 0.3 m of its pavement (streetFit would raise it again).
   const shift = opt.storeys ? 0 : Math.max(0, Math.min(top + storeys * storeyH - cap, storeys * storeyH - MIN_FRONT_M - 0.3));
+  // Gull Britannia: (the lead, review 6 W-14) a level row let down so far that its ground floor is in the ground at
+  // its street shows no door there, and where the parent's base stops the floors short the floor above has no room
+  // under the eaves either: a blank wall (the cottages on Kingswear's Square). Where the street is level along the
+  // row, the row stands at it, on the street's highest ground (a step up to a door where it is lower), with the
+  // storeys its front holds. Drawing only: no eaves, roof or base changes.
+  const streetHigh = Math.max(...houses.map((h) => h.high));
+  const atStreet = flat && !opt.storeys && shift > LET_DOWN_MAX_M && streetHigh - top <= STREET_LEVEL_M;
   const out: House[] = houses.map((h) => {
     const own = opt.storeysOf?.(h.i);
     const e = own ? h.level + own * storeyH : h.level + storeys * storeyH - shift;
-    const f = Math.max(1, (e - h.b) / storeyH);
-    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum: Math.max(bd.b, h.level - (own ? 0 : shift)) } : {}) };
+    let f = Math.max(1, (e - h.b) / storeyH);
+    let datum = Math.max(bd.b, h.level - (own ? 0 : shift));
+    if (atStreet && !own) {
+      datum = Math.max(bd.b, streetHigh);
+      const front = e - datum;
+      // A top floor's window wants 0.81 of a storey under the eaves, a ground floor's 0.94.
+      const room = (n: number) => (n === 1 ? 0.94 : n - 0.19);
+      let n = storeys;
+      while (n > 1 && room(n) * LOW_STOREY_M > front) n--;
+      const each = Math.min(Math.max(front / n, LOW_STOREY_M), storeyH, front / room(n));
+      f = Math.max(1, (e - h.b) / each);
+    }
+    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum } : {}) };
   });
   // Party walls and stacks: on a cut, the taller house (the first on a tie) builds the wall above its neighbour's roof
   // and carries the stack; at the terrace's ends a gable on the parent's party wall has a stack, as has one end of a

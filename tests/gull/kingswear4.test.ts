@@ -10,8 +10,9 @@ import { KINGSWEAR_BOX, inKingswear, inside } from '../../src/render/layout67/pl
 import { kingswearPlatformFolk } from '../../src/render/period/platformFolk';
 import { WALL_ANCHORS, WALL_KINDS, planDressing, ringDistance } from '../../src/render/dressing/plan';
 import { landmarkFor } from '../../src/render/landmarks';
-import { fitBuilding, type P2, type Surfaces } from '../../src/render/fabric/streetFit';
-import { planTerrace, ringArea } from '../../src/render/fabric/terrace';
+import { faceProfile, fitBuilding, type P2, type Surfaces } from '../../src/render/fabric/streetFit';
+import { LET_DOWN_MAX_M, LOW_STOREY_M, STREET_LEVEL_M, planTerrace, ringArea } from '../../src/render/fabric/terrace';
+import { doorBaysOn } from '../../src/render/fabric/bays';
 import { BUILDINGS_1967 } from '../../src/render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
 import { street } from './moverPlans';
@@ -130,5 +131,72 @@ describe('Kingswear 1967: terraces on the level roads are houses', () => {
     console.log(`Kingswear: ${split.length} terraces drawn as houses (${split.join(' ')})`);
     // The review's slabs (E-26, K-3): 3646 by the yard, 3473 and 3494 over the station.
     for (const k of [3646, 3473, 3494]) expect(split).toContain(k);
+  }, 300_000);
+
+  // The lead, review 6 W-14: the cottages on the Square (building 3515) were let down 2.2 m to keep two storeys under
+  // their eaves, the parent's base stopped the floor short at 2.7 m, and neither floor had a whole window or a door.
+  it('stands a row at its street where it had been let down below a level one, with the storeys its front holds', () => {
+    const rows: { k: number; shift: number; datum: number; level: number }[] = [];
+    let atStreet = 0;
+    let square: ReturnType<typeof planTerrace> | undefined;
+    for (const b of t.features.buildings) {
+      if (!b.r.every(([e, n]) => inKingswear(e, n))) continue;
+      let a = 0;
+      for (let i = 0; i < b.r.length; i++) a += b.r[i]![0] * b.r[(i + 1) % b.r.length]![1] - b.r[(i + 1) % b.r.length]![0] * b.r[i]![1];
+      const ring = (a >= 0 ? b.r : [...b.r].reverse()) as P2[];
+      if (ringArea(ring) < 150) continue;
+      const eaves0 = b.s ? (b.e ?? b.t) : b.t;
+      const lift = fitBuilding({ ring, b: b.b, eaves: eaves0, t: b.t }, S).lift;
+      const given = (x: { r: readonly (readonly [number, number])[] }) => GIVEN.some((g) => g.r[0]![0] === x.r[0]![0] && g.r[0]![1] === x.r[0]![1]);
+      const r = planTerrace({ ...b, k: b.k ?? 0 }, S, { landmark: (q) => !!landmarkFor(q), anchors: WALL_ANCHORS, given, eaves: eaves0 + lift, level: true, anchorMargin: 3 });
+      if (typeof r === 'string') continue;
+      if (b.k === 3515) square = r;
+      // A row that steps down its street is not this rule's. A level one has one storey line, as before.
+      const datum = r.houses[0]!.datum;
+      if (datum === undefined) continue;
+      for (const h of r.houses) expect(h.datum, `row ${b.k}`).toBeCloseTo(datum, 6);
+      if (r.shift <= LET_DOWN_MAX_M) continue;
+      // The row's level at its street: where its eaves would be with no let-down, less its storeys.
+      const storeyH = b.f ? Math.max(2.4, (eaves0 - b.b) / b.f) : 2.8;
+      const level = r.houses[0]!.e + r.shift - r.storeys * storeyH;
+      rows.push({ k: b.k ?? -1, shift: r.shift, datum, level });
+      if (datum < level - 1e-6) continue; // still let down: its street is not level along it
+      atStreet++;
+      expect(datum - level, `row ${b.k}`).toBeLessThanOrEqual(STREET_LEVEL_M + 1e-6);
+      for (const h of r.houses) {
+        const storey = (h.e - h.b) / h.f;
+        const front = h.e - datum;
+        expect(storey, `row ${b.k}`).toBeGreaterThanOrEqual(LOW_STOREY_M - 1e-6);
+        expect(storey, `row ${b.k}`).toBeLessThanOrEqual(storeyH + 1e-6);
+        // A ground-floor window whole under the eaves (its head at 0.85 of the storey, a quarter of a metre clear).
+        expect(front, `row ${b.k}`).toBeGreaterThanOrEqual(0.94 * storey - 1e-6);
+      }
+    }
+    console.log(`Kingswear: ${rows.length} level rows let down by more than ${LET_DOWN_MAX_M} m, ${atStreet} now stand at their street`);
+    // Nine of the seventeen on the data of December 2026: a change here is a change to the rule's reach.
+    expect(atStreet).toBeGreaterThanOrEqual(8);
+    expect(atStreet).toBeLessThan(rows.length);
+
+    // The Square's cottages: one storey from the Square's own level, and a door can stand on its north front.
+    expect(typeof square).toBe('object');
+    if (!square || typeof square === 'string') return;
+    const datum = square.houses[0]!.datum!;
+    expect(datum).toBeGreaterThan(3.1);
+    expect(datum).toBeLessThan(3.5);
+    let doors = 0;
+    for (const h of square.houses) {
+      expect((h.e - h.b) / h.f).toBeCloseTo(2.8, 1);
+      for (let j = 0; j < h.ring.length; j++) {
+        if (h.w[j] === '1') continue;
+        const p0 = h.ring[j]!;
+        const p1 = h.ring[(j + 1) % h.ring.length]!;
+        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+        // Its fronts on the Square: the walls that face north of west to north of east.
+        const out = [(p1[1] - p0[1]) / len, -(p1[0] - p0[0]) / len];
+        if (out[1]! < 0.5 || len < 2.5) continue;
+        doors += doorBaysOn(faceProfile(S, p0, p1), 0, len, len, datum, h.e).length;
+      }
+    }
+    expect(doors).toBeGreaterThanOrEqual(3);
   }, 300_000);
 });
