@@ -406,10 +406,101 @@ Newcomen Road is one long range into the hill, not the priest's house and its li
 between the listed ones have no entry and stay as the data has them. The Old Manse (Nos 49 and 50 Newcomen Road with
 36 and 37 Lower Street) is four outlines on two streets and is not yet matched.
 
-## 10. Still to do
+## 10. Victoria Road, Clarence Street, Ridge Hill, Coombe Road, Clarence Hill and Browns Hill (done, 12 December)
 
-Duke Street beyond the Butterwalk, the Old Manse, Victoria Road beyond its corner, Clarence Street and Clarence Hill,
-Newport Street, Ridge Hill, Coombe Road and the north of the town, and Kingswear's lychgate, Priory gateway and Ashleigh
-Flat: 80 or so entries on buildings drawn by rule. Each needs matching by plan before a line is written: move the
-entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a house its own
-storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
+Before and after: `docs/screenshots/dec12/listed-victoria-before-after.jpg`, `listed-clarence-before-after.jpg`,
+`listed-north-before-after.jpg`.
+
+**What was wrong.** Victoria Road was laid out about 1830 over the mill pool, and its south side is a street of
+three-storey houses of 1830 to 1860; the data had them three to four and a half metres to the eaves, so the street was
+a row of cottages with shop windows. Clarence Street's north end was the same (a three-storey Georgian row at four and
+a half metres), and Nos 41 and 43, which stand between Clarence Street and Undercliff a floor and a half below it, had
+their eaves at Clarence Street's pavement: from the street the house was a roof lying on the ground. Coombe Road's
+three villas of about 1850 were one storey high, and Summerland on Browns Hill was 2.9 m to the eaves on three storeys
+and attics.
+
+**Matching.** By the rule of section 8. Where it differs from the index: No. 15 Victoria Road is 2674 (the corner of
+Lake Street, where its entry has the old house door) and No. 17 is 2633, each one outline east of the index's; Nos 25
+and 27 are 2611 (a pair three windows wide in 7 m; the index's 2590 is the hotel that the entry says took over No. 27's
+shop); No. 35 is 2549, the corner with three windows to its return (the index's 2546 is the house round the corner);
+Nos 37 and 39 are 2533 and 2517. On Clarence Street Nos 32 and 30 are 3001 and 3028 (fronts of 6.8 and 9.0 m: three
+windows and four, the smaller the higher number, as the entry has them; the index's 3006 is the L-shaped house next up
+the street); Southfleet House is 3087, the end of its row with the bare end wall of its entry (the index has 3021, the
+next house in); the Captains House is 3093, end on to the street and 5.7 m wide, and No. 16 is 3136 beside it, three
+windows wide (the index has both on 3090, a building in the yard behind). Nos 41 and 43 Clarence Street are two
+outlines, 2896 on the street and 2891 on Undercliff, which is the entry's No. 5 Undercliff.
+
+**Heights.** Victoria Road's south side has one house the data has measured (No. 35: 6.6 m to the eaves, 10.4 m to the
+ridge). The row is drawn 7.8 m to the eaves on three storeys from one datum, end to end, so that its floors run
+through: at 7.2 m its floors were out of line with the unlisted houses round its two corners, which keep the rule's
+2.8 m storeys. Clarence Street's row is drawn 7.6 m. The facade audit is at 24 pairs out of line on streets and 207 in
+all (it was 24 and 208).
+
+### Victoria Road
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1218200 | 15 Victoria Road | 2674 | A shop with a house over, about 1830, on Lake Street's corner: a plastered timber front two windows wide, a low parapet, hipped to the corner (the entry counts two storeys and describes a second floor) | A storey and a half over the shop | Three storeys (eaves 9.3), stucco, small panes, hipped |
+| 1197590 | 17 Victoria Road | 2633 | Its pair: a roughcast timber front two windows wide over a shop, three storeys, gabled to the west | A storey and a bit, painted | Three storeys, roughcast, rubble sides (no shop: the rule makes none) |
+| 1218211 | The Windjammer (the Commercial Hotel), 23 Victoria Road | 2608 | A public house of about 1830: a plastered front three windows wide with rusticated quoins, three storeys, deep eaves, a roof taller than its neighbours with two slate-hung dormers | One storey under a tall roof | Three storeys, lined stucco with quoins, the eaves cornice, two slate-hung dormers, the tallest roof of its row |
+| 1297060 | 25 and 27 Victoria Road | 2611 | A pair of narrow houses with shops put in: a plastered timber front lined as ashlar, three windows wide between the two, three storeys and attics, a low parapet | A one-storey shop | Three storeys over the shop, lined stucco, rubble sides |
+| 1292086 | 35 Victoria Road | 2549 | Mid nineteenth-century, on a corner: a plastered front three windows wide, three storeys, hipped to the corner, three windows to the return | Its measured height, painted, gabled | Three storeys (eaves 9.3, 1.2 m over the measurement), stucco, small panes, hipped |
+| 1197591 | 37 and 39 Victoria Road | 2533, 2517 | A pair, each the mirror of the other: a roughcast front three windows wide between them, three storeys and attics, shops put in | A storey and a half each, one a shop | Three storeys, roughcast; No. 37 keeps its shop, No. 39 has none |
+| 1218252 | 41 Victoria Road | 2521 | Mid nineteenth-century: roughcast, three windows wide, strings and bands at each floor, three storeys and attics behind a parapet, hipped | A storey and a half, painted, gabled | Three storeys, roughcast with the bands, hipped |
+| 1218186 | 12 Victoria Road | 2539 | A house of about 1830 (the Municipal Offices when listed): a plastered front three windows wide between end pilasters, two storeys, hipped at both ends, the west end slate-hung | One storey (eaves 3.2 m over the street) | Two tall storeys (eaves 7.2), stucco, small panes, the west end slate-hung |
+| 1197589 | The club, 8 Victoria Road | 2598 | Two or three houses of about 1830 made one: lined stucco between end pilasters, two storeys, small-paned sashes under hoodmoulds, a moulded cornice and parapet round to Charles Street | One storey (eaves 3 m) | Two tall storeys (eaves 7.2), lined stucco, the cornice on both streets, hipped |
+
+### Clarence Street
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1293077 | Southernhay, 48 Clarence Street | 2870 | About 1800: plastered rubble, the front lined as ashlar, three windows wide, three storeys and attic, two dormers | The right height, bare rubble | Lined stucco, small panes, two dormers |
+| 1293072 | Colbourne House, 40 Clarence Street | 2889 | Later eighteenth-century: bare red brick, two windows wide, bands at each floor, three storeys, a gabled dormer | The right height, stucco | Red brick with the bands, small panes, the dormer |
+| 1197550 | 41 and 43 Clarence Street with 5 Undercliff | 2896, 2891 | Early nineteenth-century: plastered rubble, two windows wide, three storeys and attic to Clarence Street with iron balconies at the first floor and a bracketed cornice, five storeys behind, hipped | Eaves at Clarence Street's pavement; one storey to Undercliff | Three storeys to Clarence Street (eaves 16.5), five to Undercliff, stucco, the balcony and cornice, a hipped roof on each half |
+| 1297080 | 30 and 32 Clarence Street | 3028, 3001 | A pair of the earlier eighteenth century: plastered rubble lined as ashlar, seven windows between them (four and three), three storeys and attics, gable-ended | A storey and a half; one painted, one brick | Three storeys (eaves 14.5), lined stucco, small panes |
+| 1208563 | Southfleet House, 24 Clarence Street | 3087 | About 1800: rubble with brick dressings, its stucco front since removed, three windows wide, three storeys, a bare end wall | A storey and a half, bare rubble | Three storeys (eaves 13.4), a stucco front (as it would have been in 1967), rubble sides |
+| 1197549 | The Captains House, 18 Clarence Street | 3093 | The 1730s, end on to the street: a painted brick front three windows wide with bands, rubble sides, one slate-hung above, three storeys, hipped, a gabled dormer | A storey and a half, bare rubble | Three storeys (eaves 13.2), painted with the bands, hipped, the dormer, the south side slate-hung above |
+| 1208548 | 16 Clarence Street | 3136 | Earlier nineteenth-century: plaster lined as ashlar with rusticated quoins, three windows wide, three storeys, gable-ended, the north end bare rubble | A storey and a half, roughcast | Three storeys (eaves 12.9), lined stucco with quoins, rubble sides |
+
+### Ridge Hill and Coombe Road
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1197507 | The Old Bakery, 2 Clarence Street | 3134 | Earlier eighteenth-century, a shop and bakehouse below from the nineteenth: a plastered front two windows wide, three storeys, deep bracketed eaves, hipped to the street, bare rubble to the north | The right height, painted, gabled | Stucco front, rubble sides, the eaves cornice, hipped |
+| 1210024 | The Ship in Dock Inn, 1 and 1A Ridge Hill | 3139 | Rebuilt in 1871 on a house of 1656: plastered rubble lined as ashlar, four windows wide, three storeys, gabled up the hill and hipped round the corner in a curve | Two storeys, no front (no street under a wall) | Three storeys (eaves 13.3), stucco fronts to Ridge Hill and round the corner, hipped |
+| 1297101 | Newcomen Cottage, 4 Ridge Hill | 2939 | Built in 1866 in the manner of the seventeenth-century merchants' houses, with old oriels and framing reused: sandstone and rubble below, framing and slate-hanging above, two storeys and attics, slate-hung gables | A plain painted block, hipped | Slate-hung above a plastered ground floor on its east and south fronts, a slate-hung gable and an oak oriel on each, rubble elsewhere |
+| 1208684, 1197553, 1208691 | Dartbank, 23 Coombe Road and Primrose House | 3014, 3015, 3152 | Three villas of about 1850 in a row: stucco lined as ashlar with rusticated quoins, two storeys, two windows wide over a verandah (six bays, five, six), hipped | One storey each (eaves 3 to 4 m), painted or bare rubble | Two tall storeys (eaves 12.8, 12.8, 12.2), stucco with quoins, each with its verandah, hipped |
+
+### Clarence Hill and Browns Hill
+
+| Entry | House | Building | What the entry says it is | Drawn before | Drawn now |
+| --- | --- | --- | --- | --- | --- |
+| 1197548 | 34 Clarence Hill | 2472 | Later eighteenth-century, one room deep: a rendered front three windows wide with rusticated quoins, three storeys, hipped, the east end slate-hung above | Two storeys, painted, gabled | Three storeys (eaves 32.5), stucco with quoins, slate-hung ends, hipped |
+| 1197538 | Summerland, 17 Browns Hill | 2518 | About 1830: plastered rubble three windows wide, three storeys and attic, a canted bay through two floors, an iron balcony across the first floor, two dormers, hipped | One storey (eaves 2.9 m) | Three storeys (eaves 25.9), stucco, the bay, the balcony, two dormers, hipped |
+| 1197541 | Mount Flagon House, 28 Browns Hill | 2562 | About 1800: plastered rubble lined as ashlar, three storeys, two bow windows on the first floor, hipped | Two and a half storeys, painted, slate-hung ends | Three storeys (eaves 24.2), stucco, two bays on the first floor (canted), hipped |
+
+**Estimates, and what is not drawn.** Every eaves, datum and colour; the storey heights (7.8 m on Victoria Road, 7.6 m
+on Clarence Street, 3 m a storey for the villas). No. 15 Victoria Road is drawn three storeys against its entry's count
+of two, because the entry goes on to describe its second floor and its pair has three. Southfleet House is drawn with
+the stucco its entry says has been removed, on the guess that it was stripped after 1967. Newcomen Cottage is an
+impression: two gables and two oriels where the entry describes two main fronts of salvaged work, and its timber
+first floor is drawn slate-hung with the gables. The Ship in Dock's gable up the hill is not drawn (a hipped roof takes
+its curved corner), nor its date plaque. Verandahs are drawing only, like the balconies: a gull passes through them.
+Shops stay as the rule has them: Nos 17 and 39 Victoria Road and the Old Bakery have none. The club's name is not
+drawn (rule 3). Not drawn: pilasters, hoodmoulds, doorcases, fanlights, parapets as parapets, the flat-roofed dormers
+of Nos 41 and 43 Clarence Street.
+
+**Left to the rule, because one outline in the data is several houses.** A line is never cut into houses by the terrace
+rule, so a line on one of these would undo its houses: Nos 3 to 13 Ridge Hill (3020), Nos 13 to 21 Coombe Road and
+Coombe Villa (2881), Nos 27 to 33 Clarence Hill with No. 30 Browns Hill (2515), Alma and Alma Cottage (2482), Bay Tree
+Cottage (2550), Newport Street and Bells Court (2584), the Floating Bridge Inn (3177), No. 16 Clarence Hill (the front
+of 2645, whose entry is otherwise delisted). They need the table to take a house of a terrace, which is a piece of
+work of its own.
+
+## 11. Still to do
+
+The outlines of several houses above; the Old Manse; Duke Street beyond the Butterwalk; Newport Street; Warfleet (the
+pottery, Warfleet House and Lodge, Gunfield); Ford and the west end of Victoria Road; and Kingswear's lychgate, Priory
+gateway and Ashleigh Flat: 50 or so entries on buildings drawn by rule. Each needs matching by plan before a line is
+written: move the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a
+house its own storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.

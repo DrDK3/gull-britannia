@@ -171,7 +171,7 @@ describe('the listed houses', () => {
     // These are the shops the rule made of these houses before the table had a line (a house in the low streets by the
     // water with a street under a wall, by its number: src/render/dart.ts shopFront).
     const shops = B.shops.map((s) => s.num).filter((k) => listedHouse(k));
-    expect(shops.sort((a, b) => a - b)).toEqual([2668, 2697, 2698, 2699, 2701, 2722, 2723, 2726, 2727, 2728, 2734, 2752, 2792, 2793, 2799, 2800, 2802, 2804, 2827, 2838, 2839, 2841, 2843, 2923, 2926, 2927, 2942, 2943, 2944, 2947, 2950, 2953, 2961, 2981, 2982, 2983, 2984, 2985, 2986, 2987, 2995, 2996, 2997, 3033, 3048, 3056, 3057, 3059, 3060, 3084, 3301, 3302]);
+    expect(shops.sort((a, b) => a - b)).toEqual([2533, 2611, 2668, 2674, 2697, 2698, 2699, 2701, 2722, 2723, 2726, 2727, 2728, 2734, 2752, 2792, 2793, 2799, 2800, 2802, 2804, 2827, 2838, 2839, 2841, 2843, 2923, 2926, 2927, 2942, 2943, 2944, 2947, 2950, 2953, 2961, 2981, 2982, 2983, 2984, 2985, 2986, 2987, 2995, 2996, 2997, 3033, 3048, 3056, 3057, 3059, 3060, 3084, 3301, 3302]);
   });
 
   it('shows framing only over a shop, and gives the bank its trade', () => {
