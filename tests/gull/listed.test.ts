@@ -101,10 +101,19 @@ describe('the listed houses', () => {
 
   it('draws each one whole, with its walls up to its own eaves', () => {
     for (const h of LISTED_HOUSES) {
-      // (Kittery Court is drawn as its ranges, each a job with its number; no other is cut, by the terrace rule or any.)
+      // (Kittery Court and Dartmouth's two blocks are drawn as their ranges, each a job with its number; a row is cut
+      // into its houses, the first with the row's number; no other is cut, by the terrace rule or any.)
       const jobs = B.jobs.filter((j) => j.num === h.k).length;
       if (h.parts) expect(jobs, h.name).toBeGreaterThanOrEqual(1);
       else expect(jobs, h.name).toBe(1);
+      if (h.row) {
+        // Its other houses: numbered from the row's (src/render/fabric/terrace.ts houseNumber), two at least.
+        const houses = B.jobs.filter((j) => j.num > 1_000_000 && Math.floor((j.num - 1_000_000) / 64) === h.k).length;
+        expect(houses, h.name).toBeGreaterThanOrEqual(1);
+        // A row has no heights of its own: each house has its own.
+        expect([h.datum, h.eaves, h.top, h.roof, h.parts], h.name).toEqual([undefined, undefined, undefined, undefined, undefined]);
+        expect(h.storeys, h.name).toBeDefined();
+      }
       if (h.parts) continue;
       const walls = wallsOf(h).filter(windowed);
       expect(walls.length, h.name).toBeGreaterThanOrEqual(1);
@@ -133,7 +142,9 @@ describe('the listed houses', () => {
       for (const w of fronts) {
         const eaves = Math.min(w.top0, w.top1);
         // (A gable's corner is a hand above the eaves where the outline is not square to the ridge.)
-        expect(Math.abs((eaves - w.datum) / w.storeyH - h.storeys), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(0.15);
+        // (A row's houses step with their street and take their neighbours' floor lines where a front goes straight on,
+        // by up to 0.9 m: src/render/fabric/rows.ts.)
+        expect(Math.abs((eaves - w.datum) / w.storeyH - h.storeys), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(h.row ? 0.35 : 0.15);
         expect(w.storeyH, h.name).toBeGreaterThanOrEqual(2.3);
         expect(w.storeyH, h.name).toBeLessThanOrEqual(3.2);
         // No front hangs in the air: the ground is never more than a step below the storeys' foot.

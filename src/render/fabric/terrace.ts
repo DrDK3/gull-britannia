@@ -338,6 +338,12 @@ export interface TerraceOptions {
   level?: boolean;
   /** No dressing anchor within this of the outline (m; default ANCHOR_MARGIN_M). */
   anchorMargin?: number;
+  /**
+   * Gull Britannia: (the lead, O-11) the storeys every house shows at its street, where a list entry counts them
+   * (src/render/fabric/listed.ts `row`): in place of the count from the parent's eaves, and the staircase is not let
+   * down to the parent's (the data's eaves on Ridge Hill held a storey and a half).
+   */
+  storeys?: number;
 }
 
 /** Why an outline is not split (for the tests and the report), or undefined when it is. */
@@ -545,11 +551,11 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const cap = pitched ? eavesP : eavesP - rise / 2;
   // Every house shows the same storeys at its street: counted at the highest house, at least two.
   const top = Math.max(...houses.map((h) => h.level));
-  const storeys = Math.max(2, Math.round((cap - top) / storeyH));
+  const storeys = opt.storeys ?? Math.max(2, Math.round((cap - top) / storeyH));
   // Where the parent is lower than that at its high end, the whole staircase is let down together (so the steps
   // stay) until the highest house's eaves meet the cap; never so far that a front's eaves come within MIN_FRONT_M +
   // 0.3 m of its pavement (streetFit would raise it again).
-  const shift = Math.max(0, Math.min(top + storeys * storeyH - cap, storeys * storeyH - MIN_FRONT_M - 0.3));
+  const shift = opt.storeys ? 0 : Math.max(0, Math.min(top + storeys * storeyH - cap, storeys * storeyH - MIN_FRONT_M - 0.3));
   const out: House[] = houses.map((h) => {
     const e = h.level + storeys * storeyH - shift;
     const f = Math.max(1, (e - h.b) / storeyH);

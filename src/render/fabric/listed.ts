@@ -62,10 +62,21 @@ export interface ListedHouse {
   stackFar?: true;
   /** The trade of its shop, where the rule makes it a shop (a word of src/render/fabric/shops.ts TRADES). */
   shop?: string;
-  /** Drawn as its ranges (src/render/layout67/plan.ts KINGSWEAR_HOUSES): the line gives the walling only. */
+  /** Drawn as its ranges (src/render/layout67/plan.ts KINGSWEAR_HOUSES, TOWN_BLOCKS): the line gives the walling, and what stands on each range. */
   parts?: true;
-  /** What stands on its walls (src/render/landmarks.ts Extra; solid unless built into `kit.thin`). */
-  extras?: (h: ListedLevels, ring: Ring) => Extra[];
+  /**
+   * The outline is a row of houses: the terrace rule cuts it as it cuts any terrace (src/render/fabric/terrace.ts), and
+   * every house takes this line's walling and extras, `storeys` high at its own step of the street. A row has no `datum`,
+   * `eaves`, `top` or `roof` of its own: each house has its own.
+   */
+  row?: true;
+  /** A row's painted fronts, house by house from the low end of its long axis, taken in turn (the front's colour when none). */
+  paints?: readonly number[];
+  /**
+   * What stands on its walls (src/render/landmarks.ts Extra; solid unless built into `kit.thin`). `i` is the house of a
+   * row (0 at the low end of its long axis) or the range of a house drawn as its parts, and the ring is that house's.
+   */
+  extras?: (h: ListedLevels, ring: Ring, i?: number) => Extra[];
   /** What the entry says it is, in the game's own words. */
   note: string;
 }
@@ -104,6 +115,8 @@ const VIC_N = 160;
 const CLAR_SE = 335;
 /** The glazed tile of an inn's ground floor (pale green; the entry's brewery panel is not drawn: no trade names). */
 const TILE_GREEN = 0xa3b392;
+/** Yellow stock brick (Paradise Point at Warfleet). */
+const YELLOW_BRICK = 0xc7b78d;
 
 /** A wall of a house by the bearing it faces: the longest such, or the one whose middle is nearest a point (deg, e, n). */
 type Face = number | readonly [number, number, number];
@@ -3057,6 +3070,146 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     extras: (h, ring) => [bay(ring, 150, 0.25, 2.2, h, 0, 1), bay(ring, 150, 0.75, 2.2, h, 0, 1), gablesOver(ring, 150, h, 2, 1.3, h.wall), bargeboards(ring, 239, 60, h, JOINERY), bargeboards(ring, 59, 60, h, JOINERY)],
     note: 'Of the 1840s in a Tudor Gothic: painted rubble, two windows wide, a canted bay each side on the ground floor and a gable over each window above, zig-zag bargeboards (drawn plain), one end slate-hung above the first floor. Its porch is not drawn. The data had it a storey and a half.',
   },
+  // ---- Batch seven: outlines that are more than one house. A row on a hill that the terrace rule cuts keeps its houses
+  // and takes its line as a row (`row`); a pair on one outline is one line; a flat-topped block round a yard is drawn
+  // as its ranges (src/render/layout67/plan.ts TOWN_BLOCKS). The data had Ridge Hill's houses a storey and a half high
+  // and Clarence Hill's terrace with its eaves below its own pavement.
+  {
+    k: 3020,
+    at: [-332.9, 705.1],
+    name: 'Nos 3 to 13, Ridge Hill',
+    entry: '1210034, 1292356, 1197508, 1297102',
+    front: { finish: FINISH.stucco, wall: WHITE },
+    side: { finish: FINISH.roughcast },
+    row: true,
+    paints: [CREAM, CREAM, WHITE, BUFF, WHITE, GREY],
+    storeys: 2,
+    note: 'Three small plastered houses of the mid nineteenth century stepping up the hill, each of two storeys and two windows, and above them an older house of painted brick. The data has one outline, which the terrace rule cuts into six fronts; each is two storeys at its own step of the street. The brick house is drawn as two of them, and its attics and third storey at the top end are not drawn.',
+  },
+  {
+    k: 2584,
+    at: [-524.2, 473.9],
+    name: 'Nos 11 and 12, Newport Street, and Bells Court',
+    entry: '1209982, 1210003',
+    front: { finish: FINISH.stucco, wall: WHITE },
+    side: { finish: FINISH.rubble },
+    row: true,
+    paints: [WHITE, CREAM, GREY, WHITE, BUFF, CREAM, WHITE],
+    storeys: 3,
+    note: 'The north-west side of Newport Street: a pair rebuilt in 1897 and a former public house with a carriageway, each of three storeys in stucco lined as ashlar on stone rubble, at the low end of a row the data has as one outline. The whole row is drawn in stucco at three storeys; the carriageway is not drawn.',
+  },
+  {
+    k: 2515,
+    at: [-565.6, 497.7],
+    name: 'Nos 27 to 33, Clarence Hill, and No. 30, Browns Hill',
+    entry: '1208498, 1297079, 1208512, 1293093, 1208253',
+    front: { finish: FINISH.stucco, wall: WHITE, flags: FLAG.strings | FLAG.sixPane },
+    side: { finish: FINISH.roughcast },
+    storeys: 2,
+    datum: 24.9,
+    eaves: 30.5,
+    top: 33.3,
+    note: 'A terrace of the 1840s on the south side of Clarence Hill: stucco on rubble in a plain Tudor manner, two storeys and attics to the hill and a basement more to the gardens behind, roughcast at the back. The data had its eaves below its own pavement. Drawn as one range of two storeys from the hill; the attic dormers are of this century and are not drawn.',
+  },
+  {
+    k: 2482,
+    at: [-600.5, 490.5],
+    name: 'Alma and Alma Cottage, Browns Hill',
+    entry: '1197539, 1197540',
+    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.quoins | FLAG.sixPane },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 170 }, { faces: 79 }],
+    storeys: 3,
+    datum: 23.9,
+    eaves: 32.3,
+    top: 34.9,
+    roof: { s: 'h' },
+    extras: (h, ring) => [bay(ring, 170, 0.15, 2.4, h, 1, 2), bay(ring, 170, 0.5, 2.4, h, 1, 2)],
+    note: 'Two houses on one outline at the corner of Browns Hill and Clarence Hill: Alma, of the early nineteenth century, plastered and lined as ashlar with a garden front of four windows to the south, and Alma Cottage at its east end with its front to Browns Hill; each of three storeys under deep eaves. The terrace rule had cut them into five small fronts a storey high. Drawn as one hipped range with two first-floor bays to the garden; the verandah, the balconies and the cottage flat roof are not drawn.',
+  },
+  {
+    k: 2645,
+    at: [-496, 552],
+    name: 'No. 16, Clarence Hill, and Mount Galpine',
+    entry: '1208484, 1197547',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.rubble },
+    extras: (h, ring) => [...frontGable(ring, [150, -498.5, 544.8], h, 2.6, 3, WHITE, OAK), jetties(ring, [150, -498.5, 544.8], h, [1, 2], OAK)],
+    note: 'The entrance wing of Mount Galpine, made in the late nineteenth century from the timbers of a demolished house of 1629: a tall and narrow framed front of three storeys with two jetties under a carved gable. Drawn as a framed gable and two jetties on the west end of the street front; the house behind keeps the data heights, and its own entry describes nothing.',
+  },
+  {
+    k: 2881,
+    at: [-382.0, 862.7],
+    name: 'Coombe Villa and Nos 13 to 21, Coombe Road',
+    entry: '1208669, 1293043, 1197552',
+    front: { finish: FINISH.stucco, wall: CREAM, flags: FLAG.strings },
+    side: { finish: FINISH.roughcast },
+    also: [{ faces: 124 }],
+    storeys: 2,
+    datum: 6.2,
+    eaves: 11.8,
+    top: 14.6,
+    roof: { s: 'h' },
+    extras: (h, ring) => [verandah(ring, 124, h, 2, JOINERY, 1.7, 0.01, 0.12)],
+    note: 'A terrace of the 1850s over the river: a villa at each end and four pairs between, two storeys of stucco lined as ashlar under one slate roof hipped at both ends, the south villa with a verandah on plain posts. The data has a flat-topped block. Drawn as one range; the round-headed doors and windows are not drawn.',
+  },
+  {
+    k: 2747,
+    at: [-450, 503],
+    name: 'The Sail Loft, Foss Street, and Broadstone House',
+    entry: '1197529, 1197535',
+    front: { finish: FINISH.brick, wall: BRICK },
+    side: { finish: FINISH.rubble },
+    also: [{ faces: 205 }],
+    back: [298, 262, 158, 28],
+    parts: true,
+    extras: (h, ring, i) => (i === 1 ? [bay(ring, 208, 0.2, 2.6, h, 0, 3, BRICK), bay(ring, 208, 0.8, 2.6, h, 0, 3, BRICK)] : []),
+    note: 'A warehouse of limestone rubble on an east and west line, cut down from three storeys to two after bomb damage, and behind it a house of the late eighteenth century with a front of red brick to its garden, three storeys with a full-height canted bay each side of the door, its side wall of rubble on the street. The data has one flat-topped triangle for both. Drawn as its ranges (TOWN_BLOCKS): the warehouse, the house and the lower wing between.',
+  },
+  {
+    k: 3177,
+    at: [-286, 945],
+    name: 'The Floating Bridge Inn and Nos 25 and 25A, Coombe Road',
+    entry: '1297083',
+    front: { finish: FINISH.slateAbove, wall: WHITE },
+    side: { finish: FINISH.paint },
+    also: [{ faces: 156 }],
+    parts: true,
+    extras: (h, ring) => [bay(ring, 156, 0.9, 2.4, h, 1, 2)],
+    note: 'Two houses and the public house by the higher ferry: one long range of painted rubble, two storeys, slate-hung above, with a canted bay to the first floor at the inn end. The data has a flat-topped block 44 m across that takes in the later extensions behind. Drawn as the one range along the road (TOWN_BLOCKS); the yard behind is open.',
+  },
+  {
+    k: 3520,
+    at: [17.8, -496.3],
+    name: 'Paradise Point and Oriel House, Warfleet',
+    entry: '1292025',
+    front: { finish: FINISH.brick, wall: YELLOW_BRICK },
+    side: { finish: FINISH.brick, wall: YELLOW_BRICK },
+    also: [{ faces: 210 }],
+    storeys: 2,
+    datum: 14.8,
+    eaves: 20.4,
+    top: 23.4,
+    roof: { s: 'h' },
+    extras: (h, ring) => [...frontGable(ring, 120, h, 3.2, 5, h.wall), ...frontGable(ring, [300, 7.9, -488.7], h, 2.6, 4, h.wall), gablesOver(ring, [210, 3.65, -499.65], h, 1, 1.6, h.wall)],
+    note: 'A large house of about 1855 over the river north of Warfleet Creek, with a billiard room block of about 1900 at one corner: yellow brick, two storeys with attics under many gables with pierced bargeboards. The terrace rule had cut it into four small houses a storey and a half high. Drawn as one house with a gable to the river, one to the west and one over its entrance; the verandah and balcony round its north corner and the slate-hung service end are not drawn.',
+  },
+  {
+    k: 2185,
+    at: [-780, 511],
+    name: 'The Keep, Mount Boone',
+    entry: '1197501',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    also: [{ faces: 139 }],
+    storeys: 2,
+    datum: 58.9,
+    eaves: 64.5,
+    top: 66.4,
+    roof: { s: 'h' },
+    extras: (h, ring) => [battlements(ring, h, 0x8b857a)],
+    note: 'A house of 1850 in its own grounds above the town, in a castle manner: brown stone rubble with brick dressings, two storeys with attics, battlements all round. The data had it a storey and a half of paint. Drawn in rubble at two storeys with battlements; its three drum turrets of three storeys and its pointed windows are not drawn.',
+  },
 ];
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));
@@ -3072,8 +3225,10 @@ export function listedData<T extends { e?: number; t: number; s?: string; d?: nu
 }
 
 /** The facade of a listed house: its entry's walling in place of the rule's draw; the rule's soot and nothing else. */
-export function listedFacade(rule: FacadeChoice, h: ListedHouse): FacadeChoice {
-  const wall = h.front.finish === FINISH.rubble ? STONE : paintOf(h.front.wall);
+export function listedFacade(rule: FacadeChoice, h: ListedHouse, i?: number): FacadeChoice {
+  // (A row's houses take its paints in turn.)
+  const paint = h.paints && i !== undefined ? h.paints[i % h.paints.length]! : h.front.wall;
+  const wall = h.front.finish === FINISH.rubble ? STONE : paintOf(paint);
   const side = h.side.finish === FINISH.rubble ? STONE : h.side.finish === FINISH.slate ? SLATE_WALL : paintOf(h.side.wall ?? h.front.wall);
   return { wall, roof: h.tile ? TILE_ROOF : slateRoof(h.k), finish: h.front.finish, flags: (h.front.flags ?? 0) | (rule.flags & FLAG.sooty), side: { wall: side, finish: h.side.finish } };
 }

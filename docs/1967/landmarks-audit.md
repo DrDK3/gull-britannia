@@ -579,11 +579,58 @@ drawing only.
 **Left to the rule.** Ashleigh Flat on Kingswear's Fore Street (3637) is an outline of several houses, like those at
 the foot of section 10.
 
-## 12. Still to do
+## 12. Outlines that are more than one house, Paradise Point and The Keep (done, 13 December)
 
-The outlines that are several houses in the data (the foot of section 10, and Ashleigh Flat): the table cannot yet take
-one house of a terrace. Duke Street beyond the Butterwalk and Newport Street; Nos 31 and 33 Crowthers Hill, whose
-outline in the data is not the pair; Kingswear's lychgate and Priory gateway, the gateway to Speedwell House on Lower
-Street and the conduits, which are gateways and stones, not houses. Each needs matching by plan before a line is
-written: move the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a
-house its own storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
+**What was wrong.** Where the data has several houses as one outline, the table could not take them: a line stopped the
+terrace rule cutting the outline, and one line cannot be two houses of different heights. So the worst of them were
+left: Ridge Hill's row stood a storey and a half high (its eaves 3.5 m over its own doorsteps); the terrace on Clarence
+Hill had its eaves *below* its own pavement; Alma, one house with a cottage at its end, was cut into five fronts a
+storey high; Coombe Road's terrace of ten, the Sail Loft with Broadstone House, and the Floating Bridge Inn were
+flat-topped blocks; Paradise Point at Warfleet was cut into four small houses; The Keep was a storey and a half of
+paint.
+
+**Three ways in, by what the outline is.**
+
+- **A row that steps with its street** keeps the terrace rule's houses and takes its line as a row (`row: true`,
+  `src/render/fabric/listed.ts`): every house has the line's walling, its fronts painted in turn from `paints`, and is
+  `storeys` high at its own step of the street (`TerraceOptions.storeys`, `src/render/fabric/terrace.ts`: the count is
+  the entry's, not what the data's eaves would hold, and the staircase is not let down to the data's eaves). The houses
+  line up with their neighbours as any terrace's do. A row has no `datum`, `eaves`, `top` or `roof`: each house has its
+  own.
+- **A pair, or a terrace on the level under one roof,** is one plain line, which also stops the terrace rule cutting it
+  (Alma with Alma Cottage, Clarence Hill's terrace, Coombe Road's, Paradise Point).
+- **A flat-topped block round a yard** is drawn as the ranges its entry describes (`TOWN_BLOCKS`,
+  `src/render/layout67/plan.ts`, by the mechanism made for Kingswear's wide houses), with `parts: true` on its line for
+  the walling; `extras` is told which range it is asked about. A block drawn as ranges no longer hides its neighbours'
+  walls (the inn's neighbour had two holes in its side until it was told).
+
+| House (number) | Entry | What the entry says | Drawn now | Estimated |
+| --- | --- | --- | --- | --- |
+| Nos 3 to 13, Ridge Hill (3020) | 1210034, 1292356, 1197508, 1297102 | three small plastered houses of the mid nineteenth century stepping up the hill, two storeys and two windows each; above them an older house of painted brick, two storeys with attics | a row of six fronts in stucco, each two storeys at its own step, painted in turn | six fronts for four houses (the rule's even widths); the brick house as two fronts; its attics and its third storey at the top end not drawn |
+| Nos 11 and 12, Newport Street, and Bells Court (2584) | 1209982, 1210003 | a pair rebuilt in 1897 and a former public house with a carriageway: three storeys, stucco lined as ashlar on rubble | a row of twelve fronts in stucco at three storeys (0.6 m taller than the data's eaves let the rule make them) | the whole row takes the line, the unlisted houses up the street with it; the carriageway not drawn |
+| Nos 27 to 33, Clarence Hill, and No. 30, Browns Hill (2515) | 1208498, 1297079, 1208512, 1293093, 1208253 | a terrace of the 1840s: stucco in a plain Tudor manner, two storeys and attics to the hill, a basement more behind, roughcast at the back | one range: stucco with string courses to the hill, roughcast behind, two storeys from the pavement (eaves 30.5 m; the data had 23.6 m under a pavement at 25) | the pavement's level; one range for five houses; the dormers (of this century) not drawn |
+| Alma and Alma Cottage, Browns Hill (2482) | 1197539, 1197540 | Alma: early nineteenth century, plastered and lined as ashlar with quoins, three storeys and attic, a garden front of four windows with a verandah, balconies and two first-floor bays, hipped; Alma Cottage at its end: three storeys, front to Browns Hill, a flat roof behind a parapet | one hipped range of three storeys in stucco with quoins, fronts to the garden and to Browns Hill, two first-floor bays to the garden | which end is the cottage (by its blind return to Clarence Hill); the heights; verandah, balconies and the cottage's flat roof not drawn |
+| No. 16, Clarence Hill, with Mount Galpine (2645) | 1208484, 1197547 | the entrance wing of Mount Galpine, made late in the nineteenth century of timbers from a house of 1629: a tall narrow framed front of three storeys, two jetties, a carved gable. (Mount Galpine's own entry describes nothing: rebuilt since listing) | a framed gable and two jetties on the west end of the street front; the house behind as the data has it | that the west of the three pieces of the front is No. 16 (it is 5.9 m wide, and the list's point falls on that end) |
+| Coombe Villa and Nos 13 to 21, Coombe Road (2881) | 1208669, 1293043, 1197552 | a terrace of the 1850s: a villa at each end and four pairs between, two storeys, stucco lined as ashlar, slate roof hipped at each end, the south villa behind a verandah | one range of two storeys in stucco under a hipped roof, a verandah of two bays at the south end | one range for ten houses (the rule does not cut a terrace on level ground outside Kingswear); round-headed doors and windows not drawn |
+| The Sail Loft, Foss Street, and Broadstone House (2747) | 1197529, 1197535 | a warehouse of limestone rubble on an east and west line, three storeys cut to two after bomb damage, coped gable to the west; behind it a late eighteenth-century house with a red brick front of three storeys to its garden, a full-height canted bay each side of the door, its side wall of rubble on the street; the house's later wing joins the two | three ranges: the warehouse (two storeys, rubble, gabled), the house (three storeys, hipped, brick to the garden with two full-height bays, rubble to the street) and a lower wing between | where each range stands in the triangle (the notch in its west side read as the house's garden, which the entries put beside both); depths; the wing's height |
+| The Floating Bridge Inn and Nos 25 and 25A, Coombe Road (3177) | 1297083 | two houses and the public house: painted rubble, two storeys, the first floor slate-hung, a canted bay to the first floor at the inn end; the extensions behind are of this century | one range 35 m long along the road, two storeys, slate-hung above, gabled, a first-floor bay at the inn end; the yard behind open | the range's depth (7.5 m); that none of the extensions stood in 1967 |
+| Paradise Point and Oriel House, Warfleet (3520) | 1292025 | a large house of about 1855 with a billiard room block of about 1900: yellow brick, two storeys with attics, many gables with pierced bargeboards, a verandah and balcony round the north corner, a slate-hung service end | one house of two storeys in yellow brick, a gable to the river, one to the west and one over the entrance | which side the entrance is on (taken as the south-west, from the road); verandah, balcony and the slate-hung end not drawn |
+| The Keep, Mount Boone (2185) | 1197501 | a house of 1850 in a castle manner: brown rubble with brick dressings, two storeys with attics, battlements, three drum turrets of three storeys | rubble, two storeys, battlements all round | which wall is the front (the south-east, over the town); the drum turrets and pointed windows not drawn |
+
+Pictures (top row before, bottom row after): `docs/screenshots/dec12/listed-rows-before-after.jpg`,
+`listed-blocks-before-after.jpg`.
+
+**The audit of rows** (`tests/fabric/facadeAudit.test.ts`) stands at 24 street pairs out of line of 25 allowed and 205
+in all of 210: two more than before this batch, where a house made taller now meets a neighbour it did not line up with.
+
+## 13. Still to do
+
+One house of a terrace whose neighbours are not listed: the table has a line for a whole outline or a whole row, not
+for one of a row's houses (Bay Tree Cottage on Roseville Street, four storeys in a row of two; Ashleigh Flat on
+Kingswear's Fore Street, slate-hung over a plastered ground floor). Nos 8 and 10 Newport Street and Newlands, on the
+south-east side, whose outlines have not been matched. Duke Street beyond the Butterwalk; Nos 31 and 33 Crowthers Hill,
+whose outline in the data is not the pair; Townstal Farmhouse, beyond play; Kingswear's lychgate and Priory gateway,
+the gateway to Speedwell House on Lower Street, the lime kilns at Warfleet and the conduits, which are gateways, kilns
+and stones, not houses. Each needs matching by plan before a line is written: move the entry's point 4 m east and 2 m
+south first, then check the row and the entry's words; and give a house its own storeys only where the data's height is
+wrong, lining its floors up with its neighbours' by hand.

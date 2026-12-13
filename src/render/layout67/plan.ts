@@ -704,6 +704,32 @@ export const KINGSWEAR_HOUSES: readonly { at: Pt; k: number; what: string; parts
 ];
 
 /**
+ * Gull Britannia: (the lead, O-11) Dartmouth's flat-topped blocks that are listed buildings round a yard, each drawn as
+ * the ranges its list entry describes, as KINGSWEAR_HOUSES are (src/render/fabric/listed.ts gives each its walling).
+ * What an entry calls a later extension is left out, so part of each outline is open yard. Where each range stands in
+ * its outline, its depth and its heights are E (docs/1967/landmarks-audit.md §12). The roofs are in the grids: a change
+ * is a bake.
+ */
+export const TOWN_BLOCKS: readonly { at: Pt; k: number; what: string; parts: readonly HousePart[] }[] = [
+  {
+    at: [-450, 503],
+    k: 2747,
+    what: 'the Sail Loft on Foss Street and Broadstone House: the old warehouse east and west, two storeys since the war; the brick house of three storeys facing its garden; the lower crosswing between them',
+    parts: [
+      { a: [-459.96, 495.13], b: [-439.77, 503.35], w: 7.2, eaves: 5.9, roof: 'g', pitch: 35 },
+      { a: [-459.85, 503.4], b: [-454.94, 512.68], w: 9.1, eaves: 8.7, roof: 'h', pitch: 30 },
+      { a: [-451.78, 502.52], b: [-448.97, 507.82], w: 6, eaves: 5.9, roof: 'h', pitch: 35 },
+    ],
+  },
+  {
+    at: [-286, 945],
+    k: 3177,
+    what: 'the Floating Bridge Inn and the two houses beside it on Coombe Road: one long range of two storeys along the road (the extensions behind are later)',
+    parts: [{ a: [-302.2, 932.54], b: [-269.8, 946.64], w: 7.5, eaves: 5.9, roof: 'g', pitch: 38 }],
+  },
+];
+
+/**
  * Gull Britannia (kingswear5): Kingswear's terraced gardens on the slope (review five, K-6): where the 25-inch sheet of
  * about 1904 letters allotment gardens or draws long garden plots, the photographs of 1928 (EPW024214, EPW024180) show
  * strips of beds, walls and glasshouses, and the six-inch sheet of about 1960 shows no building (E). By June 1967 fewer
@@ -738,12 +764,12 @@ export function housePartRing(p: HousePart): Pt[] {
 }
 
 /**
- * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), each as a building of its own outline,
- * base, eaves, ridge and roof; undefined for any other building.
+ * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
+ * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
 export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number }[] | undefined {
   if (b.s !== 'f') return undefined;
-  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1]));
+  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1]));
   if (!fix) return undefined;
   return fix.parts.map((p) => {
     const e = b.b + p.eaves;

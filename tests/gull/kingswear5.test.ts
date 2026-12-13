@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { GREEN_BOX, buildGreenMask, maskAt } from '../../src/render/green/greenMask';
 import { kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
-import { KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, housePartRing, inKingswear, inside, kingswearParts } from '../../src/render/layout67/plan';
+import { KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, TOWN_BLOCKS, housePartRing, inKingswear, inside, kingswearParts } from '../../src/render/layout67/plan';
 import { terraceRoof } from '../../src/render/fabric/facade';
 import { ringArea } from '../../src/render/fabric/terrace';
 import { street } from './moverPlans';
@@ -46,7 +46,8 @@ function shareInside(ring: readonly (readonly [number, number])[], outer: readon
 describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
   it('finds each house by its point and its number, and draws it as pitched parts within its outline', () => {
     expect(KINGSWEAR_HOUSES.map((h) => h.k).sort()).toEqual([3470, 3510, 3531, 3738, 3762, 3776, 3789]);
-    for (const h of KINGSWEAR_HOUSES) {
+    expect(TOWN_BLOCKS.map((h) => h.k).sort()).toEqual([2747, 3177]);
+    for (const h of [...KINGSWEAR_HOUSES, ...TOWN_BLOCKS]) {
       const found = t.features.buildings.filter((b) => inside(b.r, h.at[0], h.at[1]));
       expect(found.map((b) => b.k), h.what).toEqual([h.k]);
       const b = found[0]!;
@@ -75,11 +76,12 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
   it('leaves every other building as it was', () => {
     let n = 0;
     for (const b of t.features.buildings) if (kingswearParts(b)) n++;
-    expect(n).toBe(KINGSWEAR_HOUSES.length);
+    // (And Dartmouth's two listed blocks: the Sail Loft with Broadstone House, the Floating Bridge Inn.)
+    expect(n).toBe(KINGSWEAR_HOUSES.length + TOWN_BLOCKS.length);
   });
 
   it('gives each part a counter-clockwise rectangle about its line', () => {
-    for (const h of KINGSWEAR_HOUSES) {
+    for (const h of [...KINGSWEAR_HOUSES, ...TOWN_BLOCKS]) {
       for (const p of h.parts) {
         const r = housePartRing(p);
         expect(ringArea(r as [number, number][])).toBeCloseTo(p.w * Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]), 3);
