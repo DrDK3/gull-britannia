@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
 import { FINISH } from '../../src/render/fabric/facade';
 import { TRADES } from '../../src/render/fabric/shops';
-import { LISTED_HOUSES, facesBearing, listedHouse, type ListedHouse } from '../../src/render/fabric/listed';
+import { LISTED_HOUSES, facesBearing, listedHouse, listedRowHouse, type ListedHouse } from '../../src/render/fabric/listed';
 import { Kit, buildExtra, insideRing, landmarkFor } from '../../src/render/landmarks';
 import { M1 } from '../../src/gull/game/m1';
 import { buildTown, type Piece } from '../fabric/facadeAudit';
@@ -45,6 +45,16 @@ function wallsOf(h: ListedHouse): (Piece & { brg: number })[] {
     out.push({ ...p, brg: ((Math.atan2(oe, on) * 180) / Math.PI + 360) % 360 });
   }
   return out;
+}
+
+/** Which house of a row a wall is on (0 has the row's number; src/render/fabric/terrace.ts houseNumber). */
+function houseOf(h: ListedHouse, w: Piece): number {
+  const len = Math.hypot(w.p1[0] - w.p0[0], w.p1[1] - w.p0[1]) || 1;
+  const e = (w.p0[0] + w.p1[0]) / 2 - ((w.p1[1] - w.p0[1]) / len) * 0.3;
+  const n = (w.p0[1] + w.p1[1]) / 2 + ((w.p1[0] - w.p0[0]) / len) * 0.3;
+  const job = B.jobs.find((j) => (j.num === h.k || (j.num > 1_000_000 && Math.floor((j.num - 1_000_000) / 64) === h.k)) && insideRing(j.ring as [number, number][], e, n));
+  if (!job) throw new Error(`${h.name}: a wall on no house of the row`);
+  return job.num === h.k ? 0 : (job.num - 1_000_000) % 64;
 }
 
 const STREET = 32;
@@ -112,8 +122,13 @@ describe('the listed houses', () => {
         expect(houses, h.name).toBeGreaterThanOrEqual(1);
         // A row has no heights of its own: each house has its own.
         expect([h.datum, h.eaves, h.top, h.roof, h.parts], h.name).toEqual([undefined, undefined, undefined, undefined, undefined]);
-        expect(h.storeys, h.name).toBeDefined();
-      }
+        // Its storeys are the entry's, or the rule's own count with a house or two of its own (`houses`).
+        expect(h.storeys !== undefined || h.houses !== undefined, h.name).toBe(true);
+        // A house named in `houses` is one of the row's.
+        for (const i of Object.keys(h.houses ?? {}).map(Number)) {
+          expect(B.jobs.filter((j) => j.num === (i === 0 ? h.k : 1_000_000 + h.k * 64 + i)).length, `${h.name}, house ${i}`).toBe(1);
+        }
+      } else expect([h.level, h.houses], h.name).toEqual([undefined, undefined]);
       if (h.parts) continue;
       const walls = wallsOf(h).filter(windowed);
       expect(walls.length, h.name).toBeGreaterThanOrEqual(1);
@@ -136,11 +151,19 @@ describe('the listed houses', () => {
 
   it("counts each front's storeys as its entry does, from the street to the eaves", () => {
     for (const h of LISTED_HOUSES) {
-      if (h.storeys === undefined) continue;
+      if (h.storeys === undefined && !h.houses) continue;
       const fronts = wallsOf(h).filter((w) => windowed(w) && (w.flags & STREET || h.also?.some((x) => facesBearing(w.brg, x.faces))));
       expect(fronts.length, h.name).toBeGreaterThanOrEqual(1);
       for (const w of fronts) {
         const eaves = Math.min(w.top0, w.top1);
+        // (A house of a row with its own count stands taller or lower than its neighbours.)
+        const tall = h.row ? h.houses?.[houseOf(h, w)]?.tall : undefined;
+        if (tall !== undefined) {
+          expect(Math.abs((eaves - w.datum) / w.storeyH - tall), `${h.name} facing ${w.brg.toFixed(0)}`).toBeLessThan(0.15);
+          expect(w.storeyH, h.name).toBeGreaterThanOrEqual(2.3);
+          continue;
+        }
+        if (h.storeys === undefined) continue;
         // (A gable's corner is a hand above the eaves where the outline is not square to the ridge.)
         // (A row's houses step with their street and take their neighbours' floor lines where a front goes straight on,
         // by up to 0.9 m: src/render/fabric/rows.ts.)
@@ -157,22 +180,32 @@ describe('the listed houses', () => {
   });
 
   it("finishes each wall as the entry says: the front's on its fronts, the side's behind", () => {
-    for (const h of LISTED_HOUSES) {
-      const walls = wallsOf(h).filter(windowed);
-      // A house with no street under any wall shows its front's walling all round, but on its gable ends.
-      const onStreet = walls.some((w) => w.flags & STREET);
-      const plain = (f: number) => (f === FINISH.stucco ? FINISH.paint : f);
-      for (const w of walls) {
-        const where = `${h.name} facing ${w.brg.toFixed(0)}`;
-        const rear = !!h.back?.some((d) => facesBearing(w.brg, d));
-        const shown = h.also?.find((x) => facesBearing(w.brg, x.faces));
-        if (rear) expect(w.finish, where).toBe(h.side.finish);
-        else if (shown) expect(w.finish, where).toBe(shown.finish ?? h.front.finish);
-        else if (w.flags & STREET) expect(w.finish, where).toBe(h.front.finish);
-        else if (!onStreet && !(w.flags & GABLE)) expect(w.finish, where).toBe(plain(h.front.finish));
-        else expect(w.finish, where).toBe(plain(h.side.finish));
-        // A wall the entry shows is never drawn as a blank gable end with a chimney breast.
-        if (shown) expect(w.flags & GABLE, where).toBe(0);
+    for (const row of LISTED_HOUSES) {
+      const all = wallsOf(row).filter(windowed);
+      // (A row's houses are each a house: one with no street under any wall of its own shows its front's walling all
+      // round, and one named in `houses` has its own walling.)
+      const groups = new Map<number, typeof all>();
+      for (const w of all) {
+        const i = row.row ? houseOf(row, w) : 0;
+        groups.set(i, [...(groups.get(i) ?? []), w]);
+      }
+      for (const [i, walls] of groups) {
+        const h = row.row ? listedRowHouse(row, i) : row;
+        // A house with no street under any wall shows its front's walling all round, but on its gable ends.
+        const onStreet = walls.some((w) => w.flags & STREET);
+        const plain = (f: number) => (f === FINISH.stucco ? FINISH.paint : f);
+        for (const w of walls) {
+          const where = `${h.name} facing ${w.brg.toFixed(0)}`;
+          const rear = !!h.back?.some((d) => facesBearing(w.brg, d));
+          const shown = h.also?.find((x) => facesBearing(w.brg, x.faces));
+          if (rear) expect(w.finish, where).toBe(h.side.finish);
+          else if (shown) expect(w.finish, where).toBe(shown.finish ?? h.front.finish);
+          else if (w.flags & STREET) expect(w.finish, where).toBe(h.front.finish);
+          else if (!onStreet && !(w.flags & GABLE)) expect(w.finish, where).toBe(plain(h.front.finish));
+          else expect(w.finish, where).toBe(plain(h.side.finish));
+          // A wall the entry shows is never drawn as a blank gable end with a chimney breast.
+          if (shown) expect(w.flags & GABLE, where).toBe(0);
+        }
       }
     }
   });

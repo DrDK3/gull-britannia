@@ -62,7 +62,7 @@ import { baysFor, doorBaysOn, runsOf, shopDoorBayOn } from './fabric/bays'; // G
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
 import { FINISH, FLAG, STONE, facadeFor, facadeMaterial, inShopStreets, paintOf, terraceFacadeFor } from './fabric/facade';
-import { facesBearing, listedData, listedFacade, listedHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
+import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } from './fabric/listed'; // Gull Britannia: (the lead) the listed houses as their entries describe them
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
@@ -805,6 +805,11 @@ export class DartScene {
       given: (b) => given.some((x) => x.r[0]![0] === b.r[0]![0] && x.r[0]![1] === b.r[0]![1]),
       eaves: eaves0 + lift,
       ...(own?.storeys ? { storeys: own.storeys } : {}),
+      ...(own?.level !== undefined ? { levelAt: own.level } : {}),
+      ...(own?.houses ? { storeysOf: (i: number) => own.houses?.[i]?.tall } : {}),
+      // (A listed row is houses whatever hangs within 25 m of it: only a piece on its own wall keeps it whole. The
+      // regatta's poster on Foss Street is 22 m from Newport Street's south-east side.)
+      ...(own?.row ? { anchorMargin: 3 } : {}),
       // Gull Britannia (kingswear4): Kingswear's terraces on its level contour roads are houses too, not slabs (K-3).
       // Kingswear's wall pieces all hang about the station's forecourt, 7 m and more from its terraces (tests/gull/kingswear4.test.ts).
       ...(ring.every(([e, n]) => inKingswear(e, n)) ? { level: true, anchorMargin: 3 } : {}),
@@ -886,7 +891,9 @@ export class DartScene {
       const b0 = hSpec ? { ...bData, b: hSpec.base, t: hSpec.top, e: hSpec.eaves } : bData;
       // Gull Britannia: (the lead, O-11) a listed house drawn as its entry describes it (src/render/fabric/listed.ts).
       // A house of a listed row takes the row's line (its number is the outline's, which a house's own is not).
-      const listed = this.input.era === '1967' && !spec ? listedHouse(house ? (bData.k ?? idx) : num) : undefined;
+      // One of its houses may have its own walling (`houses`; its own storeys are in the terrace's plan).
+      const row = this.input.era === '1967' && !spec && house ? listedHouse(bData.k ?? idx) : undefined;
+      const listed = this.input.era === '1967' && !spec ? (house ? row && listedRowHouse(row, house.i) : listedHouse(num)) : undefined;
       let b = b0;
       const cx = ring.reduce((a, p) => a + p[0], 0) / ring.length;
       const cn = ring.reduce((a, p) => a + p[1], 0) / ring.length;
@@ -980,7 +987,9 @@ export class DartScene {
       // How the building meets its street (src/render/fabric/streetFit.ts): storeys counted from the pavement at its
       // street front, the house raised where its front would otherwise have its eaves at the pavement, walls down to
       // the lowest ground round them. Landmarks and buildings a mission perches on keep their heights.
-      const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts));
+      // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
+      // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
+      const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
       const eaves = eaves0 + fit.lift;
       // Gull Britannia (kingswear4): a house on a level terrace counts its storeys from the terrace's one level, and the

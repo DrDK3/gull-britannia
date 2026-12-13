@@ -66,10 +66,22 @@ export interface ListedHouse {
   parts?: true;
   /**
    * The outline is a row of houses: the terrace rule cuts it as it cuts any terrace (src/render/fabric/terrace.ts), and
-   * every house takes this line's walling and extras, `storeys` high at its own step of the street. A row has no `datum`,
-   * `eaves`, `top` or `roof` of its own: each house has its own.
+   * every house takes this line's walling and extras, `storeys` high at its own step of the street (the rule's own count
+   * where none is given). A row has no `datum`, `eaves`, `top` or `roof` of its own: each house has its own.
    */
   row?: true;
+  /**
+   * A row on a level street: the level every house stands at (m above datum). For a row the rule would step by a lane
+   * climbing behind it (Roseville Street) or would not cut at all (Newport Street's south-east side); its eaves are
+   * then its storeys over this level, whatever road runs along its back.
+   */
+  level?: number;
+  /**
+   * A row's houses that differ from the rest, by their place in it (0 at the start of the terrace's spine): a house's own
+   * walling, and `tall`, its own storeys at the street, which make it taller or lower than its neighbours (Bay Tree
+   * Cottage, four storeys at the end of a row of two; Ashleigh Flat, three among cottages of two and a half).
+   */
+  houses?: Readonly<Record<number, { front?: ListedHouse['front']; side?: ListedHouse['side']; tall?: number }>>;
   /** A row's painted fronts, house by house from the low end of its long axis, taken in turn (the front's colour when none). */
   paints?: readonly number[];
   /**
@@ -3210,6 +3222,64 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     extras: (h, ring) => [battlements(ring, h, 0x8b857a)],
     note: 'A house of 1850 in its own grounds above the town, in a castle manner: brown stone rubble with brick dressings, two storeys with attics, battlements all round. The data had it a storey and a half of paint. Drawn in rubble at two storeys with battlements; its three drum turrets of three storeys and its pointed windows are not drawn.',
   },
+  // Batch eight: rows on level streets, and one house that differs from the rest of its row. Newport Street's
+  // south-east side stood a storey and a half over its street; Roseville Street's row was stepped by the lane that
+  // climbs behind it, with four metres of blank wall under its windows on the street it fronts.
+  {
+    k: 2607,
+    at: [-502.5, 468.2],
+    name: 'Nos 8 and 10, Newport Street, and Newlands',
+    entry: '1209972, 1197505',
+    front: { finish: FINISH.stucco, wall: WHITE },
+    side: { finish: FINISH.roughcast },
+    also: [{ faces: 324 }],
+    back: [144],
+    row: true,
+    level: 3,
+    paints: [CREAM, WHITE, WHITE, GREY, CREAM, WHITE, BUFF, WHITE, CREAM],
+    storeys: 3,
+    note: 'The south-east side of Newport Street: three small houses of the early or mid nineteenth century, one room wide and one deep, three storeys in stucco and roughcast on rubble, in a row the data has as one outline sixty metres long. The street is level here, so the row is given its level and cut into houses; all are drawn at three storeys.',
+  },
+  {
+    k: 2550,
+    at: [-550.9, 441.4],
+    name: 'Bay Tree Cottage and its row, Roseville Street',
+    entry: '1197509',
+    front: { finish: FINISH.paint, wall: WHITE },
+    side: { finish: FINISH.roughcast },
+    also: [{ faces: 155 }],
+    row: true,
+    level: 2.2,
+    paints: [WHITE, CREAM, GREY, WHITE, CREAM],
+    storeys: 2,
+    houses: { 4: { tall: 4, front: { finish: FINISH.roughcast, wall: CREAM } } },
+    extras: (h, ring, i) => (i === 4 ? [bay(ring, 155, 0.5, 2.2, h, 2, 3), ironBalcony(ring, 155, h)] : []),
+    note: 'A house of about 1830 at the west end of a row on the north side of Roseville Street: four storeys and one window wide, plastered below and roughcast above, a cast-iron balcony at the first floor and a canted bay at the second. The row fronts Roseville Street, which is level, with a lane climbing behind it; it is given the street as its level, two storeys, and the cottage stands two storeys over its neighbours.',
+  },
+  {
+    k: 3637,
+    at: [234.9, 173.6],
+    name: 'Ashleigh Flat and its terrace, Fore Street, Kingswear',
+    entry: '1146653',
+    front: { finish: FINISH.rubble, wall: RUBBLE },
+    side: { finish: FINISH.rubble },
+    row: true,
+    houses: {
+      3: { front: { finish: FINISH.slateAbove, wall: WHITE }, tall: 3 },
+      4: { front: { finish: FINISH.slateAbove, wall: WHITE }, tall: 3 },
+    },
+    extras: (h, ring, i) => (i === 3 || i === 4 ? [cornice(ring, 338, h, JOINERY)] : []),
+    note: 'A house of about 1800 in a terrace on Fore Street, once a shop: three storeys and three windows wide, the ground floor plastered and the two floors over it hung with slate, under an eaves cornice. It is the two middle fronts of the seven the terrace is cut into, and stands a metre over the cottages either side; the rest stay rubble, as the rule drew them.',
+  },
+  {
+    k: 2032,
+    at: [-1015, 730],
+    name: 'The hospital of the Britannia Royal Naval College',
+    entry: '1297082',
+    front: { finish: FINISH.brick, wall: BRICK, flags: FLAG.strings | FLAG.quoins },
+    side: { finish: FINISH.brick, wall: BRICK },
+    note: 'The sanatorium of 1899 to 1905 by the architect of the College itself, above College Way: three parallel ward wings and an administrative block joined by corridors, in red brick with stone dressings under slate. The data has the plan; its walls were painted. Drawn in brick with bands and quoins at the heights the data gives, flat-topped as the data has it.',
+  },
 ];
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));
@@ -3217,6 +3287,13 @@ const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));
 /** The listed house with this number, if the table has one. */
 export function listedHouse(k: number): ListedHouse | undefined {
   return BY_NUMBER.get(k);
+}
+
+/** A listed row's line as one of its houses takes it: the row's, with the house's own walling where it has one. */
+export function listedRowHouse(h: ListedHouse, i: number): ListedHouse {
+  const own = h.houses?.[i];
+  if (!own?.front && !own?.side) return h;
+  return { ...h, front: own.front ?? h.front, side: own.side ?? h.side, ...(own.front ? { paints: undefined } : {}) };
 }
 
 /** A building's data with a listed house's heights and roof in place of the data's. */

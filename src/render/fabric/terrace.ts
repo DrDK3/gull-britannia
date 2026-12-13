@@ -344,6 +344,17 @@ export interface TerraceOptions {
    * down to the parent's (the data's eaves on Ridge Hill held a storey and a half).
    */
   storeys?: number;
+  /**
+   * Gull Britannia: (the lead, O-11) the one level every house stands at (m above datum): a listed row on a level
+   * street that the rule would step by the lane climbing behind it (Roseville Street), or would not cut at all (a
+   * level street outside Kingswear: Newport Street's south-east side). The row is cut as `level` cuts one.
+   */
+  levelAt?: number;
+  /**
+   * Gull Britannia: (the lead, O-11) a house of a listed row that stands taller or lower than the rest: its own
+   * storeys at its street, by its place in the row (Bay Tree Cottage, four storeys at the end of a row of two).
+   */
+  storeysOf?: (i: number) => number | undefined;
 }
 
 /** Why an outline is not split (for the tests and the report), or undefined when it is. */
@@ -411,14 +422,16 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   const slope = street >= 0 ? slopes[street]! : (slopes[0]! + slopes[1]!) / 2;
   // Both sides must agree on the direction (a terrace across a hill has one side cut into it, but both fall along it).
   // Gull Britannia (kingswear4): with `level`, a terrace that does not fall is split all the same, at one level.
-  let flat = !!opt.level && nearAnchor;
+  // (A listed row given its level is level whatever the ground about it does.)
+  const level = !!opt.level || opt.levelAt !== undefined;
+  let flat = (!!opt.level && nearAnchor) || opt.levelAt !== undefined;
   if (Math.sign(slopes[0]!) !== Math.sign(slopes[1]!)) {
-    if (!opt.level) return 'level';
+    if (!level) return 'level';
     flat = true;
   }
   const fall = Math.abs(slope) * L;
   if (fall < MIN_FALL_M) {
-    if (!opt.level) return 'level';
+    if (!level) return 'level';
     flat = true;
   }
 
@@ -530,7 +543,7 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   });
   // The street steps one way along a terrace: the houses' levels made monotone in the direction of the fall (pooled
   // where a sample disagrees with its neighbours), so no house stands above the one uphill of it.
-  const mono = flat ? houses.map(() => median(houses.map((h) => h.raw))) : monotone(houses.map((h) => h.raw), houses.map((h) => h.weight), slope >= 0 ? 1 : -1);
+  const mono = flat ? houses.map(() => opt.levelAt ?? median(houses.map((h) => h.raw))) : monotone(houses.map((h) => h.raw), houses.map((h) => h.weight), slope >= 0 ? 1 : -1);
   for (const h of houses) {
     h.level = mono[h.i]!;
     h.b = Math.max(bd.b, Math.min(h.b, h.level));
@@ -557,9 +570,10 @@ export function planTerrace(bd: TerraceSource, s: Surfaces, opt: TerraceOptions 
   // 0.3 m of its pavement (streetFit would raise it again).
   const shift = opt.storeys ? 0 : Math.max(0, Math.min(top + storeys * storeyH - cap, storeys * storeyH - MIN_FRONT_M - 0.3));
   const out: House[] = houses.map((h) => {
-    const e = h.level + storeys * storeyH - shift;
+    const own = opt.storeysOf?.(h.i);
+    const e = own ? h.level + own * storeyH : h.level + storeys * storeyH - shift;
     const f = Math.max(1, (e - h.b) / storeyH);
-    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum: Math.max(bd.b, h.level - shift) } : {}) };
+    return { i: h.i, k: houseNumber(bd.k ?? 0, h.i), ring: h.ring, w: h.w, cut: h.cut.map((c) => c >= 0), b: h.b, e, t: e + rise, d: h.d, f, stack: h.ring.map(() => false), next: h.ring.map(() => undefined), ...(flat ? { datum: Math.max(bd.b, h.level - (own ? 0 : shift)) } : {}) };
   });
   // Party walls and stacks: on a cut, the taller house (the first on a tie) builds the wall above its neighbour's roof
   // and carries the stack; at the terrace's ends a gable on the parent's party wall has a stack, as has one end of a
