@@ -659,7 +659,55 @@ Pictures (top row before, bottom row after): `docs/screenshots/dec12/listed-leve
 three storeys in the terrace's own height (storeys of 2.4 m beside its neighbours' 2.8 m), which put it out of line with
 the cottage beside it; it is a metre taller instead, on its neighbours' floor lines.
 
-## 14. Still to do
+## 14. The houses drawn as landmarks, against their own entries (done, 13 December)
+
+**What was wrong.** The old houses that are landmarks by name keep the town's builder for their walls and roofs, and
+until now took their fronts from the wall's shader: one painted pattern for every "dark-timbered front", one for every
+sash. Read again against their entries, two stood at the wrong height under the wrong roof, and none of the five had the
+front its entry describes.
+
+- The Mansion House stood two storeys under a gable (eaves 8.8 m over a street at 3 m). The entry has three storeys
+  and a roof hipped at both ends.
+- The Old Post Office stood two and a half storeys with a gable to the Embankment. The entry has three storeys and a
+  roof along the street between gable ends, behind a cornice and a parapet. Its outline is 13.0 m by 12.5 m, and the
+  builder took the longer side for the ridge.
+- Tudor House, the Shambles and Agincourt House each had the same painted framing and sashes.
+- The Shambles is two outlines. Its back part on Smith Street (2967) stood a storey and a half high behind a
+  three-storey front.
+
+**What a landmark's look can now say** (`src/render/landmarks.ts`; the builder in `src/render/dart.ts`).
+
+- `shape: 'h'`: a hipped roof on the builder's own walls, at the look's `heights`.
+- `ridgeDeg`: for a gabled roof, the ridge's bearing, where the outline's longer side is not the roof's.
+- An extra of kind `kit` that draws the front after the entry: `src/render/landmarks67/oldHouses.ts`. Plaster, framing,
+  lights, sashes, bands and cornices lie a hand proud of the wall and are drawing only; an oriel's body and a dormer
+  are solid. A front drawn so has its painted windows off (`WIN.none`), or covers them floor by floor above a shop
+  that is still the wall's own.
+
+| House (number) | Entry | What the entry says | Drawn now | Estimated, and not drawn |
+| --- | --- | --- | --- | --- |
+| The Mansion House (3053) | 1197496 | a town house of 1736: three storeys, a symmetrical front of five windows in plaster lined out as ashlar, a round-headed doorway between side lights, round-headed ground-floor sashes with keystones, a plat band at the first floor, tall first-floor sashes (the left two blind), short second-floor sashes, plain eaves, a roof hipped at both ends | three storeys of 3.0 m (eaves 12.0 m, ridge 14.4 m) under a hipped roof; the front in geometry: plinth, plat band, eaves board, the plaster's lines, five bays of sashes as the entry has them, the doorway with its fanlight and side lights | every height and every size of an opening; the colour; its rear and its interior are not drawn |
+| The Old Post Office, No. 9 South Embankment (3117) | 1197576 | about 1890: a three-storey Italianate front of four windows, red brick on a limestone base with Bath stone dressings, round heads on the ground and second floors, a doorway at one end, a deep cornice and a low parapet, a slate roof along the street between gable ends, the south side rendered | three storeys of 3.0 m (eaves 11.9 m, ridge 14.9 m), the ridge north and south; the front in geometry: base, strings, quoins, cornice, brick parapet and coping, four bays with the doorway at the left, hoods on the first floor; the south side rendered, with two sashes | every height and size; that the doorway is at the left end; the entry's second, blocked doorway is not drawn |
+| Tudor House, No. 5 Higher Street (2963) | 1209616 | about 1635: a one-bay timber front of three storeys and an attic, jettied at each floor between corbelled side walls, a wide first-floor oriel in a continuous range of lights, two oriels above, a slate-hung attic under a gable carried forward on carved brackets; a twentieth-century shopfront | the heights as before (three storeys on Higher Street, eaves 15.4 m); the front in geometry over a shop by rule: small-panel framing on two floors, jetties and corbels, the oriel of ten lights on five brackets with a light either side, two oriels under a slate lean-to, a three-light casement in the slate-hung gable | every size; the carving; the entry's middle part is two storeys and its rear one, and the outline is drawn three storeys throughout |
+| The Shambles, No. 1 Higher Street (2949, and 2967 behind it) | 1292572 | an early seventeenth-century merchant's house: three storeys, jettied between corbelled side walls, a six-light first-floor oriel, close studding on the second floor, a hipped roof | the front in geometry over a shop by rule: small-panel framing each side of the six-light oriel, close studding and two casements above, jetties and corbels; the side to Smith Street blind render; the back part four storeys to Smith Street, which is two metres lower (eaves 15.0 m, the front's), in render with sashes over its shop | every size; the roof is the data's gable, not the entry's hip; that the back outline is part of the house (the list's point is on the front one) |
+| Agincourt House, No. 27 Lower Street (3341) | 1209713 | medieval, rebuilt in the mid seventeenth century and restored in 1930 to 1940: a timber-framed front jettied on the corbelled ends of stone side walls, a slate-hung second floor with oriels, small shops below | half a metre taller (eaves 11.8 m); the front in geometry over shops by rule: a deep jetty over a crossbeam on two posts, framing and two mullioned and transomed windows on the first floor, the second floor hung with slate with two oriels, a flat-roofed dormer | every size; the dormer; its courtyard and galleries behind are not drawn |
+
+Pictures (top row before, bottom row after): `docs/screenshots/dec12/landmark-fronts-before-after.jpg`.
+
+**Read and left as drawn.** York House with No. 1 the Quay is one outline (3112): the entry's No. 1 is a lower
+three-storey bay under a flat roof, and the whole is drawn as York House, after the owner's photographs. The South
+Embankment row (3113 to 3116) is drawn after the same photographs; which of its outlines is No. 4 and which Raleigh
+Court is not settled (the entry's Raleigh Court is three rooms wide, and each outline is 6.3 m). The Royal Castle Hotel
+and the Butterwalk were looked at again in pictures and left. So were the Seven Stars and the Cherub, St Saviour's, St
+Petrox, the Flavel church, St John's and St Barnabas, the Guildhall, the market, Dartmouth station, the castle and the
+Old Battery, the College, the Royal Dart Hotel and Kingswear's Square: each has its own research (`docs/1967/oldtown.md`,
+`churches.md`, `castle.md`, the Kingswear notes), and nothing was seen in them that an entry contradicts at a glance.
+That is a look, not a second audit of each.
+
+**The bake** changed 2,111 cells in nine 20 m squares, all at these five houses, and no list. **The audit of rows**
+stands at 23 street pairs of 25 allowed and 204 in all of 210.
+
+## 15. Still to do
 
 Nos 31 and 33 Crowthers Hill: the outline at the list's point is 3.7 m by 2.8 m, which no pair of houses is, and it is
 drawn as a narrow two-storey house between its neighbours until someone can say where the pair stands. Duke Street

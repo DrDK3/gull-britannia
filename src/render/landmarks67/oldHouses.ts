@@ -9,7 +9,7 @@ import { Front } from './front';
  * Office. A front is laid over its wall a hand proud of it: plaster and framing, mullioned lights, sashes in their
  * architraves, bands and cornices are drawing only (the fine kit: flat pieces of two triangles wherever nothing shows
  * of their thickness); an oriel's body and a dormer are solid. Each entry was read for what the house is, and no text,
- * plan or picture of it is copied; every size is an estimate (docs/1967/landmarks-audit.md §15).
+ * plan or picture of it is copied; every size is an estimate (docs/1967/landmarks-audit.md §14).
  */
 
 /** The street's level at a front, a storey's height, the eaves and the ridge (m above datum). */
