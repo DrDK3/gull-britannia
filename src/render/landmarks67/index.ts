@@ -8,6 +8,7 @@ import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
 import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
+import { buildLychgate, buildMemorial, buildMilepost, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
@@ -140,6 +141,24 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     const c: [number, number] = [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
     buildBandstand(kit, c, Math.max(bs.b, input.ground(c[0], c[1])));
     modelled.push('bandstand');
+  }
+  // Gull Britannia: (the lead, O-11) the list's small monuments (./monuments.ts), each where its neighbour is drawn.
+  if (bs) {
+    buildMemorial(kit, input.ground);
+    modelled.push('war-memorial');
+  }
+  if (byId.has('st-saviours')) {
+    buildSavioursShaft(kit, input.ground);
+    modelled.push('st-saviours-shaft');
+  }
+  if (byId.has('pannier-market')) {
+    buildTrough(kit, input.ground);
+    modelled.push('horse-trough');
+  }
+  if (byId.has('royal-dart-hotel')) {
+    buildLychgate(kit, input.ground);
+    buildMilepost(kit, input.ground);
+    modelled.push('lychgate', 'milepost');
   }
   // Kingswear: the booking office, the platform's boards, the signal box, the unit.
   const bo = byId.get('kingswear-booking-office');
