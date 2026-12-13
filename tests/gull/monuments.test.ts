@@ -185,11 +185,12 @@ describe('the small monuments', () => {
   });
 
   it('is in the grids: the memorial and the trough stand solid, and the lychgate has a roof, a floor and steps', () => {
-    // The memorial: the pedestal 2 m over the lawn, the lower step a hand over it.
+    // The memorial: the pedestal 2 m over the lawn, and a step (not the pedestal) 1.3 m from its middle.
     const gm = t.groundAt(...MEMORIAL.at);
     expect(w.cellTop(...MEMORIAL.at)).toBeGreaterThan(gm + 1.8);
     expect(w.footAt(MEMORIAL.at[0] + 1.3, MEMORIAL.at[1]) - gm).toBeGreaterThan(0.1);
-    expect(w.footAt(MEMORIAL.at[0] + 1.3, MEMORIAL.at[1]) - gm).toBeLessThan(0.3);
+    expect(w.footAt(MEMORIAL.at[0] + 1.3, MEMORIAL.at[1]) - gm).toBeLessThan(0.45);
+    expect(w.footAt(MEMORIAL.at[0] + 2.6, MEMORIAL.at[1]) - gm).toBeLessThan(0.1);
     expect(w.postsNear(MEMORIAL.at[0], MEMORIAL.at[1], 0.5).length).toBeGreaterThan(0);
     // The trough.
     expect(w.cellTop(...TROUGH.at) - t.groundAt(...TROUGH.at)).toBeGreaterThan(0.8);

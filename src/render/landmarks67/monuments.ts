@@ -33,12 +33,12 @@ export const MILEPOST = { at: [19.65, 45.9] as [number, number], faces: 191.4, h
 export const SAVIOURS_SHAFT = { at: [-375.79, 343.0] as [number, number], height: 1.25 };
 
 const C = {
-  granite: 0x9d9b95,
-  granitePale: 0xaaa69d,
-  graniteDark: 0x8a8882,
-  rubble: 0x857c6f,
-  ashlar: 0xb3ac9c,
-  paving: 0x8f8a80,
+  granite: 0x8f8d88,
+  granitePale: 0x9b9891,
+  graniteDark: 0x7d7b76,
+  rubble: 0x6f6c66,
+  ashlar: 0x9a958a,
+  paving: 0x7f7b73,
   slate: 0x4a4743,
   ridge: 0x3f3d3a,
   oak: 0x4b3b2b,
