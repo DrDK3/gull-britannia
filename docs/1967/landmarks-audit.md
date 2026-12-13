@@ -617,8 +617,10 @@ paint.
 | Paradise Point and Oriel House, Warfleet (3520) | 1292025 | a large house of about 1855 with a billiard room block of about 1900: yellow brick, two storeys with attics, many gables with pierced bargeboards, a verandah and balcony round the north corner, a slate-hung service end | one house of two storeys in yellow brick, a gable to the river, one to the west and one over the entrance | which side the entrance is on (taken as the south-west, from the road); verandah, balcony and the slate-hung end not drawn |
 | The Keep, Mount Boone (2185) | 1197501 | a house of 1850 in a castle manner: brown rubble with brick dressings, two storeys with attics, battlements, three drum turrets of three storeys | rubble, two storeys, battlements all round | which wall is the front (the south-east, over the town); the drum turrets and pointed windows not drawn |
 
-Pictures (top row before, bottom row after): `docs/screenshots/dec12/listed-rows-before-after.jpg`,
-`listed-blocks-before-after.jpg`.
+Pictures (top row before, bottom row after): `docs/screenshots/dec12/listed-rows-before-after.jpg` (Ridge Hill; Newport
+Street; Alma with Clarence Hill's terrace beside it), `listed-blocks-before-after.jpg` (Broadstone House and the Sail
+Loft; the Floating Bridge Inn; Coombe Road's terrace) and `listed-houses-before-after.jpg` (No. 16 Clarence Hill;
+Paradise Point; The Keep).
 
 **The audit of rows** (`tests/fabric/facadeAudit.test.ts`) stands at 24 street pairs out of line of 25 allowed and 205
 in all of 210: two more than before this batch, where a house made taller now meets a neighbour it did not line up with.
