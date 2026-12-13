@@ -731,7 +731,8 @@ walks the path from the road to the church and holds every step under 0.4 m (it 
 
 **The bake**: 128 cells in five squares (the memorial 52 of the town's half-metre cells, the trough 4 beside the
 market's eaves, the lychgate 64 of Kingswear's, and 8 of the harbour's 2 m cells under the memorial and the gate), and
-three posts more (180). Nothing else moved.
+three posts more (180). Nothing else moved. Seen on both presets; before and after in
+`docs/screenshots/dec12/monuments-before-after.jpg` (the lychgate from the south and the west, the memorial, the trough).
 
 **Found and not put right: the footpath at St Petrox runs through the tower.** The map's path from the castle's car
 park to the church passes the west end at (497.1, -646.4), and the tower drawn at (500, -645), 5 m square, stands on
