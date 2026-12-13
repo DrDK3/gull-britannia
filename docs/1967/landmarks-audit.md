@@ -625,14 +625,47 @@ Paradise Point; The Keep).
 **The audit of rows** (`tests/fabric/facadeAudit.test.ts`) stands at 24 street pairs out of line of 25 allowed and 205
 in all of 210: two more than before this batch, where a house made taller now meets a neighbour it did not line up with.
 
-## 13. Still to do
+## 13. Rows on level streets, and one house that differs from its row (done, 13 December)
 
-One house of a terrace whose neighbours are not listed: the table has a line for a whole outline or a whole row, not
-for one of a row's houses (Bay Tree Cottage on Roseville Street, four storeys in a row of two; Ashleigh Flat on
-Kingswear's Fore Street, slate-hung over a plastered ground floor). Nos 8 and 10 Newport Street and Newlands, on the
-south-east side, whose outlines have not been matched. Duke Street beyond the Butterwalk; Nos 31 and 33 Crowthers Hill,
-whose outline in the data is not the pair; Townstal Farmhouse, beyond play; Kingswear's lychgate and Priory gateway,
-the gateway to Speedwell House on Lower Street, the lime kilns at Warfleet and the conduits, which are gateways, kilns
-and stones, not houses. Each needs matching by plan before a line is written: move the entry's point 4 m east and 2 m
-south first, then check the row and the entry's words; and give a house its own storeys only where the data's height is
-wrong, lining its floors up with its neighbours' by hand.
+**What was wrong.** Three rows the last batch could not take. Newport Street's south-east side, sixty metres of it one
+outline, stood a storey and a half over its street as one unbroken range: the terrace rule cuts only a row that falls
+along its street, and this street is level. Roseville Street's north side was cut, but stepped by the lane that climbs
+behind it, so that on the street it fronts every house's windows began three to four metres up a blank wall. And a line
+could not say that one house of a row is not like the rest: Bay Tree Cottage is four storeys at the end of a row of two,
+Ashleigh Flat is slate-hung among rubble cottages.
+
+**What a row's line can now say** (`src/render/fabric/listed.ts`; the terrace's plan in `src/render/fabric/terrace.ts`).
+
+- `level`: the level of the street the row fronts. The rule then cuts the row whatever the ground about it does
+  (`TerraceOptions.levelAt`), every house stands at that level, and a road along the row's back no longer lifts its
+  eaves (the street's fit keeps the heights of a row given its level).
+- `houses`: the houses that differ, by their place in the row: their own walling, and `tall`, their own storeys, which
+  the terrace's plan takes (`TerraceOptions.storeysOf`), so the party walls and stacks between a tall house and a low
+  one come out as between any two.
+- A row need not give `storeys`: without them the rule's own count stands and no height changes but a `tall` house's.
+- Only a piece hung on a row's own wall keeps it whole now (3 m, not 25 m: the regatta's poster on Foss Street is 22 m
+  from Newport Street's row).
+
+| House (number) | Entry | What the entry says | Drawn now | Estimated |
+| --- | --- | --- | --- | --- |
+| Nos 8 and 10, Newport Street, and Newlands (2607) | 1209972, 1197505 | three small houses of the early or mid nineteenth century, each one room wide and one deep: three storeys, two windows, stucco and roughcast on rubble, gable-ended roof | a row of ten fronts at three storeys (eaves 11.4 m; the data had 7.2 m over a street at 3 m), stucco to the street painted in turn, roughcast behind | which three of the ten they are (not needed: all ten are drawn alike); that the unlisted houses of the row are three storeys too; the street's level |
+| Bay Tree Cottage and its row, Roseville Street (2550) | 1197509 | a house of about 1830 to 1840, No. 8 on the north side: four storeys and one window wide, plastered below and roughcast above, a cast-iron balcony at the first floor, a canted bay at the second, its roof hipped at the left and gabled at the right | the row of five on Roseville Street's level, two storeys (eaves 7.8 m, as the data has them), with the cottage at its west end four storeys (13.4 m) in roughcast, its bay and balcony to the street | that the cottage is the west end house (the list's point is on it, and a hip at its left puts it at the row's left end seen from the street); every colour; its single-storey extension and the hip are not drawn |
+| Ashleigh Flat and its terrace, Fore Street, Kingswear (3637) | 1146653 | a house of about 1800 with terraced houses adjoining, once a shop: three storeys, three windows, the ground floor plastered, the two floors over it slate-hung, a hipped roof with an eaves cornice | the two middle fronts of the terrace's seven (9.3 m of frontage, where the outline turns) slate-hung over a white ground floor at three full storeys (25.6 m; the cottages either side 24.4 m), a cornice under the eaves; the other five fronts rubble as before | that it is those two fronts (the list's point is on the line between them; three windows want more than one front's 5 m); its height; the hip and the shop windows are not drawn |
+| The hospital of the Britannia Royal Naval College (2032) | 1297082 | the sanatorium of 1899 to 1905 by the College's own architect: three parallel ward wings and an administrative block joined by corridors, red brick with stone dressings, slate roofs | red brick with bands and quoins, on the data's plan and at the data's heights | nothing new; its pitched slate roofs, balconies and water tower are not drawn (the data has it flat-topped) |
+
+Pictures (top row before, bottom row after): `docs/screenshots/dec12/listed-level-rows-before-after.jpg`.
+
+**The audit of rows** stands at 24 street pairs of 25 allowed and 204 in all of 210. Ashleigh Flat was first drawn with
+three storeys in the terrace's own height (storeys of 2.4 m beside its neighbours' 2.8 m), which put it out of line with
+the cottage beside it; it is a metre taller instead, on its neighbours' floor lines.
+
+## 14. Still to do
+
+Nos 31 and 33 Crowthers Hill: the outline at the list's point is 3.7 m by 2.8 m, which no pair of houses is, and it is
+drawn as a narrow two-storey house between its neighbours until someone can say where the pair stands. Duke Street
+beyond the Butterwalk. Townstal Farmhouse and Kingswear's torpedo battery of 1940, both beyond play. Kingswear's
+lychgate and Priory gateway, the gateway to Speedwell House on Lower Street, the lime kilns at Warfleet and the conduits:
+gateways, kilns and stones, not houses, and a list entry's point is three to six metres out, which is the whole of a
+lychgate; each needs its place from a map before it is drawn. Each match of a house is still to be made by plan: move
+the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a house its own
+storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
