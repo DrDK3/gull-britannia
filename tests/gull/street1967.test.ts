@@ -132,9 +132,11 @@ describe('the townspeople of 1967', () => {
       const opt = g.getAttribute('aKind');
       const seen = new Set<number>();
       for (let i = 0; i < opt.count; i++) seen.add(opt.getZ(i));
-      expect([...seen].sort(), `look ${v}`).toEqual([0, 1, 2, 3]);
+      // (O-39) The garrison has a fourth: the rifle, sling and pouch of a man on patrol (`ARMED_SEED`), worn over any of the three.
+      expect([...seen].sort(), `look ${v}`).toEqual(v === 8 ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]);
     }
     expect([optionOf(0.1), optionOf(0.5), optionOf(0.9)]).toEqual([1, 2, 3]);
+    expect([optionOf(1.1), optionOf(1.5), optionOf(1.9)]).toEqual([1, 2, 3]);
   });
 });
 
