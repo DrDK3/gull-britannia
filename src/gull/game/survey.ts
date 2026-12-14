@@ -76,7 +76,7 @@ export const STATIONS: readonly Station[] = [
   // WAGONS, carriage-1 at 18.4 m), where the chase camera sees the yard; it was on the turntable's girders.
   S('goods-yard', 'The goods yard', 'kingswear', 232.4, 267.6, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
   // The river and the mouth.
-  S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, moored below the Higher Ferry as a sailing school. She does not sail.', 'Her third summer here, and her last. Fix her while she floats.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
+  S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, on a buoy below the Higher Ferry. The garrison has lit her boiler.', 'She sails when the form is stamped. Fixed, wherever she happens to be.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
   // Gull Britannia (ends): on the gun tower's leads inside its parapet, now that the tower is drawn
   // (src/render/landmarks67/castle.ts CASTLE.square), clear of the flagstaff on the stair turret to the south; it stood
   // on the Old Battery of 1861 at (542, -688), which File 6 keeps as its own perch.

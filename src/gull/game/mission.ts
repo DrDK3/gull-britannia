@@ -25,6 +25,7 @@ import { JetsPlay } from './jetsPlay'; // handoff: (jets)
 import type { Jets } from './jets'; // handoff: (jets)
 import { HelicoptersPlay } from './helicoptersPlay'; // (helicopters)
 import type { Helicopters } from './helicopters'; // (helicopters)
+import { STEAMER_LYING, type SteamerRun } from './steamer'; // (the lead, O-38)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
@@ -331,6 +332,8 @@ export type GradeBand = [number, string, string];
 const TRAIN_OFF_M = 30;
 /** (O-46) Inside a carriage: Mother's warning this long before the guard shuts the doors (s); the file is lost when the train is going this fast with the gull shut in (m/s). */
 const DOORS_WARN_S = 15;
+/** (the lead, O-38) Mother remarks on the paddle steamer under way when the gull is within this of her (m). */
+const STEAMER_SEEN_M = 600;
 const CARRIED_OFF_AT = 1.2;
 
 export abstract class Mission implements GullHost, GuardHost {
@@ -1015,6 +1018,16 @@ export abstract class Mission implements GullHost, GuardHost {
     // (helicopters) nor a helicopter's visit; and neither begins while the other is about.
     const hd = mv.driver<Helicopters>('helicopters');
     if (hd) hd.allowed = this.helis.allowed();
+    // (the lead, O-38) The paddle steamer sails in this file: the scenery's ship lying at her buoy is left out, and
+    // Mother remarks on her once, into a quiet radio, when the gull is where it can see her go.
+    const sd = mv.driver<SteamerRun>('steamer');
+    if (sd?.sails) {
+      if (!this.hidden.includes(STEAMER_LYING)) this.hiddenVessels = [...this.hidden, STEAMER_LYING];
+      if (sd.underWay && this.running && !this.completed && !this.inLessons() && !this.said.has('steamer_off') && this.radioQuiet()) {
+        const sp = sd.ship.pose;
+        if (Math.hypot(sp.e - g.pos.e, sp.n - g.pos.n) < STEAMER_SEEN_M) this.sayLineOnce('steamer_off', 'steamer.off');
+      }
+    }
     // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
     const td = mv.driver<TankPatrol>('garrison');
     if (td) td.allowed = this.garrison.allowed();

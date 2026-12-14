@@ -51,7 +51,7 @@ export interface CaptureArea {
 // hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
