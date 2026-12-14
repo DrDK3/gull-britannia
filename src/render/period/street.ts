@@ -1,6 +1,7 @@
 import { notABuilding } from '../../sim/env/notBuildings';
 import type { FurnitureId } from './furniture';
 import type { VehicleId } from './vehicles';
+import { floatWall, onFloatWall } from '../boatfloatPlan';
 
 /**
  * Where the 1967 street's fixed things stand (docs/1967/wheels.md): the listed kiosks and lamp posts at their
@@ -54,6 +55,12 @@ export const KEEP_CLEAR: readonly { e: number; n: number; r: number; why: string
   { e: -23.6, n: 80, r: 14, why: 'File 6: Kingswear slip' },
   { e: 67, n: 92, r: 14, why: 'File 6: Kingswear station' },
 ];
+
+/**
+ * The Boat Float's bays on The Quay: along the west wall from `s0` m north of its south end, every `pitch` m, a car's
+ * middle `back` m behind the wall's face (its nose a pace from the rail), ending short of the steps.
+ */
+export const FLOAT_BAYS = { s0: 2, pitch: 2.7, back: 2.9 };
 
 export const clearOfMissions = (e: number, n: number, margin = 0): boolean => KEEP_CLEAR.every((k) => Math.hypot(e - k.e, n - k.n) > k.r + margin);
 
@@ -154,7 +161,7 @@ export const LISTED: readonly Placement<FurnitureId>[] = [
   { id: 'k6', e: 13.8, n: 38.8, yaw: Math.PI },
   // The Boat Float's two lamp posts: 1 m west of its steps, and 1 m south of it.
   { id: 'lampFloat', e: -342.1, n: 391.0, yaw: 0 },
-  { id: 'lampFloat', e: -305.4, n: 361.8, yaw: Math.PI / 2 },
+  { id: 'lampFloat', e: -305.4, n: 361.1, yaw: Math.PI / 2 },
   // The Bayard's type on Bayard's Hill, 0.4 m east of the Newcomen Road embankment (not the two "reset" on the Cove c. 1975).
   { id: 'lampBayard', e: -338.1, n: 78.0, yaw: 0 },
 ];
@@ -434,10 +441,17 @@ export function planStreet(
       }
     }
   }
-  // The Boat Float's south side: cars nose to the basin between The Quay and its rail, clear of the listed lamp.
-  for (let e = -336; e <= -312; e += 2.7) {
+  // The Boat Float's west side (The Quay): cars nose to the basin along its rail, south of the steps. (the lead, 14 Dec
+  // 2026: they stood along the south side, on a bank the survey's ground ran out into the basin; the south quay as
+  // built is a pavement's width, src/render/boatfloatPlan.ts. The draws are as they were, bay for bay, so that no
+  // other car in the town changes.)
+  const west = floatWall('west');
+  let bay = 0;
+  for (let e = -336; e <= -312; e += 2.7, bay++) {
     if (rng.next() < 0.25 || !clearOfMissions(e, 363.6, 3)) continue;
-    park({ id: pickWeighted(rng, mix), e, n: 363.6, yaw: 0, spare: 0.33 });
+    const id = pickWeighted(rng, mix);
+    const [pe, pn] = onFloatWall(west, FLOAT_BAYS.s0 + bay * FLOAT_BAYS.pitch, -FLOAT_BAYS.back);
+    if (clearOfMissions(pe, pn, 3)) park({ id, e: pe, n: pn, yaw: Math.atan2(west.re, west.rn), spare: 0.33 });
   }
   // Cars waiting for the ferries (a seeded mix; a van at the back of the longer queues).
   for (const q of FERRY_QUEUES) {

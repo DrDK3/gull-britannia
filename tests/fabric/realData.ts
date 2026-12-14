@@ -21,6 +21,7 @@ import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
+import { layBoatFloat, levelBoatFloat, squareBoatFloatCorners } from '../../src/render/boatfloatPlan';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -64,6 +65,8 @@ export function realTownData(): RealTown {
   const filled = quays.length ? fillBehindQuays(town, quays) : Float32Array.from(town.values);
   // As src/render/dart.ts: Bayard's Cove Fort's yard cut out of the cliff, before the roads read the ground.
   layFortYard(t, filled);
+  // As src/render/dart.ts: the Boat Float's quays made level before the roads read the ground.
+  const floatBed = levelBoatFloat(t, filled);
   const sample = (values: Float32Array, e: number, n: number): number | undefined => {
     const x = (e - t.e0) / t.cell - 0.5;
     const y = (n - t.n0) / t.cell - 0.5;
@@ -81,6 +84,8 @@ export function realTownData(): RealTown {
   const carved = net.carve(filled);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
+  // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.
+  layBoatFloat(t, carved, floatBed);
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);
@@ -114,7 +119,10 @@ export function feetInput(t: RealTown) {
     return rdycForeshore(spec.e0 + (ii + 0.5) * spec.cell, spec.n0 + (jj + 0.5) * spec.cell, t.town.values[jj * spec.nx + ii]!);
   };
   const walls = t.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r);
-  const drawn = drawnGround(spec, z, snapToWalls(spec, t.town.values, walls, t.quays));
+  const snap = snapToWalls(spec, t.town.values, walls, t.quays);
+  // As src/render/dart.ts: the Boat Float's corners drawn square.
+  squareBoatFloatCorners(spec, t.town.values, snap);
+  const drawn = drawnGround(spec, z, snap);
   return {
     feetAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? drawn(e, n) ?? t.groundAt(e, n),
     footwayAt: (e: number, n: number, le: number, ln: number) => t.net.footway(e, n, le, ln),

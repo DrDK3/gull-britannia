@@ -12,7 +12,7 @@ import { ferryStates } from '../../src/sim/env/ferries';
 import { dartBerths } from '../../src/sim/env/traffic';
 import { ANNEX_A } from '../../src/gull/game/m3';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STATION_PONTOON, STRUCTURES_1967 } from '../../src/gull/view/river1967';
-import { Boatfloat, boatfloatWalls, missingBasinWalls } from '../../src/render/boatfloat';
+import { Boatfloat } from '../../src/render/boatfloat';
 import { FRAME, LENGTH } from '../../src/gull/game/m4boat';
 import { M1 } from '../../src/gull/game/m1';
 import { riverData } from './riverData';
@@ -26,9 +26,7 @@ const ebbAt = (n: number, e: number) => {
 
 /** The Boat Float's small boats, laid along its walls as the scene lays them. */
 function boatFloatBoats(): Footprint[] {
-  const walls = boatfloatWalls(R.quays);
-  const extra = missingBasinWalls(walls, ground);
-  return new Boatfloat([...walls, ...extra], R.quays, ground).footprints();
+  return new Boatfloat(R.quays, ground).footprints();
 }
 
 /** S-197 at Sandquay (File 4): her hull's outline, about 7 m in the beam. */

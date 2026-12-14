@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { shared } from '../../render/dispose';
+import { boatfloatStoneAt } from '../../render/boatfloatPlan';
 
 /** A box round the basin's floor (e, n): what is sampled. */
 export interface MudArea {
@@ -17,13 +18,13 @@ export interface MudArea {
   nMax: number;
 }
 
-/** The basin of the Boat Float (src/render/boatfloat.ts BOATFLOAT_EDGE, inside its walls). */
-export const BOAT_FLOAT_MUD: MudArea = { eMin: -340, eMax: -291, nMin: 366, nMax: 422 };
+/** The basin of the Boat Float (src/render/boatfloatPlan.ts BOATFLOAT_RIM: a box round its four walls). */
+export const BOAT_FLOAT_MUD: MudArea = { eMin: -348, eMax: -288, nMin: 360, nMax: 426 };
 
-/** Where the tide comes in under the Embankment (boatfloat.ts BOATFLOAT_ARCH.basin), and how the channel winds. */
-const ARCH: readonly [number, number] = [-292, 404];
+/** Where the tide comes in under the Embankment's bridge (boatfloatPlan.ts BOATFLOAT_BRIDGE), and how the channel winds. */
+const ARCH: readonly [number, number] = [-290, 402];
 const CHANNEL: readonly (readonly [number, number])[] = [
-  [-292, 404],
+  [-290, 402],
   [-298, 401],
   [-305, 397.2],
   [-313, 397.4],
@@ -78,7 +79,8 @@ export class MudFlat {
     const hs: number[] = [];
     for (let j = 0; j <= ny; j++) {
       for (let i = 0; i <= nx; i++) {
-        const h = top(area.eMin + i * cell, area.nMin + j * cell);
+        // The slip's and the steps' stone is not mud (src/render/boatfloatPlan.ts): left out, as the walls are.
+        const h = boatfloatStoneAt(area.eMin + i * cell, area.nMin + j * cell) ? 99 : top(area.eMin + i * cell, area.nMin + j * cell);
         raw[j * (nx + 1) + i] = h;
         hs.push(h);
       }

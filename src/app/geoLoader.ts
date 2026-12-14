@@ -6,6 +6,7 @@ import type { RoadsData } from '../render/population';
 import { rdycForeshore, rdycPlatformAt } from '../render/rdyc';
 import { EMBANKMENT_FRONT, KINGSWEAR_WHARF_WALL } from '../render/ground67/areas'; // Gull Britannia (agent ground; the lead)
 import { fillBehindQuays, quayWalls, type QuayWall, type TownGrid } from '../sim/env/quays';
+import { BOATFLOAT_RULE_OFF_M, boatfloatDepth, boatfloatQuays, layBoatFloat, levelBoatFloat } from '../render/boatfloatPlan'; // Gull Britannia: the Boat Float's plan of 1967
 import { layPads } from './pads';
 
 /** public/geo/features.json (written by tools/geodata/build.py); local metres, rounded to 0.1 m. */
@@ -252,6 +253,9 @@ export function physicsGround(town: TownGrid, quays: readonly QuayWall[]): TownG
       values[k] = rdycPlatformAt(e, n) ?? rdycForeshore(e, n, values[k]!);
     }
   }
+  // Gull Britannia: the Boat Float's quays level and the basin cut to its four walls, as the picture draws it
+  // (src/render/boatfloatPlan.ts).
+  if (quays.length) layBoatFloat(t, values, levelBoatFloat(t, values));
   return { ...t, values };
 }
 
@@ -268,7 +272,10 @@ export function townQuays(town: TownGrid, f: DartFeatures): QuayWall[] {
   const club = (e: number, n: number) => [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]].some(([de, dn]) => rdycPlatformAt(e + de!, n + dn!) !== undefined);
   // Gull Britannia: the Embankment's own front counts as a town's front, houses near or not (ground67/areas.ts).
   const front = EMBANKMENT_FRONT.slice(1).map((p, k) => [[EMBANKMENT_FRONT[k]![0], EMBANKMENT_FRONT[k]![1]], [p[0], p[1]]] as [number, number][]);
-  const walls = quayWalls(town, [...f.buildings.map((b) => b.r), ...front], (e, n) => club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
+  // Gull Britannia: (the lead; owner, 14 Dec 2026) the Boat Float's four walls are its plan's (src/render/boatfloatPlan.ts),
+  // not the contour's: the rule is kept off its rim, and the plan's walls are added below.
+  const float = (e: number, n: number) => boatfloatDepth(e, n) > -BOATFLOAT_RULE_OFF_M;
+  const walls = quayWalls(town, [...f.buildings.map((b) => b.r), ...front], (e, n) => float(e, n) || club(e, n) || slips.some(([se, sn]) => Math.hypot(e - se, n - sn) < 18) || rocks.some(([le, ln]) => Math.hypot(e - le, n - ln) < 70));
   // Gull Britannia: Kingswear's railway wharf had a wall in 1967 (src/render/ground67/areas.ts; agent ground).
-  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }];
+  return [...walls, { line: KINGSWEAR_WHARF_WALL.line.map((p) => [p[0], p[1]] as [number, number]), top: KINGSWEAR_WHARF_WALL.top }, ...boatfloatQuays()];
 }

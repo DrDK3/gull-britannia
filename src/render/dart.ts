@@ -11,7 +11,8 @@ import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
 import { buildStation } from './station';
-import { Boatfloat, boatfloatWalls, missingBasinWalls } from './boatfloat';
+import { Boatfloat } from './boatfloat';
+import { hasBoatFloat, layBoatFloat, levelBoatFloat, squareBoatFloatCorners } from './boatfloatPlan'; // Gull Britannia: (the lead) the Boat Float's plan of 1967
 import * as THREE from 'three';
 import type { DartGeo } from '../sim/geo/dart';
 import type { NE } from '../sim/boat/forces';
@@ -290,6 +291,15 @@ export class DartScene {
       layFortYard(input.town.spec, values);
       input = { ...input, town: { ...input.town, values } };
     }
+    // Gull Britannia: (the lead; owner, 14 Dec 2026) the Boat Float's quays made level before the roads read the ground,
+    // and the basin cut to its four walls after them (src/render/boatfloatPlan.ts). Only where the plan's walls are
+    // among the quays (a test's stand-in town has no Boat Float).
+    let floatBed: Float32Array | undefined;
+    if (input.town && hasBoatFloat(input.quays)) {
+      const values = Float32Array.from(input.town.values);
+      floatBed = levelBoatFloat(input.town.spec, values);
+      input = { ...input, town: { ...input.town, values } };
+    }
     if (input.roads) {
       const base = input;
       const t = base.town;
@@ -302,6 +312,12 @@ export class DartScene {
     if (input.town && input.features?.railway) {
       const values = Float32Array.from(input.town.values);
       layKingswearFormation({ ...input.town.spec, values }, input.features.railway.lines);
+      input = { ...input, town: { ...input.town, values } };
+    }
+    // Gull Britannia: (the lead) the Boat Float cut to its four walls, after the roads: their corridors stood in it.
+    if (input.town && floatBed) {
+      const values = Float32Array.from(input.town.values);
+      layBoatFloat(input.town.spec, values, floatBed);
       input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
@@ -324,17 +340,13 @@ export class DartScene {
       this.maskDistance = readWaterMask(s, wm.image);
     }
     this.buildTerrain();
-    let basinWalls: QuayWall[] = [];
     if (input.quays?.length) {
       this.fixed.add(quayMesh(input.quays));
-      // The Boatfloat's railings, ladders, arch and small boats (src/render/boatfloat.ts).
-      const bfWalls = boatfloatWalls(input.quays);
-      if (bfWalls.length) {
-        // Its walls all round (where the quay rule left banks), drawn as the other quays are.
-        const extra = missingBasinWalls(bfWalls, (e, n) => this.groundAt(e, n));
-        if (extra.length) this.fixed.add(quayMesh(extra));
-        basinWalls = extra; // Gull Britannia: (the lead) the tree plan below keeps off the pavement behind them too
-        this.boatfloat = new Boatfloat([...bfWalls, ...extra], input.quays, (e, n) => this.groundAt(e, n));
+      // The Boatfloat's railings, ladders, slip, steps, bridge and small boats (src/render/boatfloat.ts). Its four
+      // walls are the plan's, among the town's quay walls (src/app/geoLoader.ts `townQuays`); a town without them (a
+      // test's stand-in) has no Boat Float.
+      if (hasBoatFloat(input.quays)) {
+        this.boatfloat = new Boatfloat(input.quays, (e, n) => this.drawnGroundAt(e, n));
         this.fixed.add(this.boatfloat.fixed);
         this.floating.add(this.boatfloat.floating);
       }
@@ -413,7 +425,7 @@ export class DartScene {
       // Gull Britannia: (the lead) the level ground behind a quay wall is paved (ground67's rule: tar to QUAY_TAR_M
       // from the face): the tree plan invents no garden shrub on it. The Boat Float's own walls count (the shrub of
       // review T-7 stood 4 m behind its east wall, 20 m from the river's). A laid lawn is not paved (the mask's own rule).
-      const walls = [...(input.quays ?? []), ...basinWalls].map((q) => {
+      const walls = (input.quays ?? []).map((q) => {
         let e0 = Infinity, e1 = -Infinity, n0 = Infinity, n1 = -Infinity;
         for (const [e, n] of q.line) {
           e0 = Math.min(e0, e);
@@ -499,6 +511,8 @@ export class DartScene {
     // the heights, and groundAt, are unchanged. At full detail only (the far levels are too coarse to show it).
     const walls = this.features ? this.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '')).map((b) => b.r) : [];
     const snap = snapToWalls(t, town.values, walls, this.input.quays ?? []);
+    // Gull Britannia: (the lead) the Boat Float's four corners drawn square (src/render/boatfloatPlan.ts).
+    if (hasBoatFloat(this.input.quays)) squareBoatFloatCorners(t, town.values, snap);
     return (this.townDrawn = { z, snap, at: drawnGround(t, z, snap) });
   }
 

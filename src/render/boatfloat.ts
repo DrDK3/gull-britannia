@@ -5,89 +5,21 @@ import { Batches } from './batch'; // Gull Britannia (agent budget)
 import { Kit as LKit } from './landmarks';
 import { Kit, VMAT, hull, place, type Hull } from './vessels';
 import type { QuayWall } from '../sim/env/quays';
-import { BANK_ODN, hullSamples, hullsOverlap } from '../gull/view/river1967';
+import { hullSamples, hullsOverlap } from '../gull/view/river1967';
+import { BOATFLOAT_BRIDGE, BOATFLOAT_SLIP, BOATFLOAT_STEPS, BOATFLOAT_WALLS, boatfloatDepth, boatfloatKeepClear, floatWall, onFloatWall, slipHeight, type FloatWall } from './boatfloatPlan';
 
 /**
- * The Boatfloat, Dartmouth: the walled basin behind the South Embankment where small boats lie (Historic England
- * 'The Boat Float', as quoted in search results: reclaimed land on its north, west and south sides, the Embankment of
- * about 1889 its east side; docs/SOURCES.md V14). As the owner's photographs of 12 Nov 2026 show it: stone walls
- * green with weed below high water, iron ladders down them, black railings along the top, the arch under the
- * Embankment that lets the tide in and out, and the basin full of small boats - launches and dinghies under canvas
- * covers (Gull Britannia: 1967's wooden boats) - lying close along the walls, afloat at high water and on the mud at low.
+ * The Boatfloat, Dartmouth: the walled basin behind the South Embankment where small boats lie. Its plan (the four
+ * straight walls of a trapezoid, the slip down the east side, the steps on the west, the bridge to the river) is in
+ * src/render/boatfloatPlan.ts, with what it rests on. As the owner's photographs of 12 Nov 2026 show it: stone walls
+ * green with weed below high water, iron ladders down them, black railings along the top, and the basin full of small
+ * boats - launches and dinghies under canvas covers (Gull Britannia: 1967's wooden boats) - lying close along the
+ * walls, afloat at high water and on the mud at low.
  *
- * The walls are the town's quay walls inside the basin (src/sim/env/quays.ts); the boats, the railing, the ladders
- * and the arch are added here. Where the arch is (its north-east corner) is judged from the photographs, and the
- * number of boats, their sizes and colours are estimates (E). Visual only: no boat can reach the basin.
+ * The walls are the town's quay walls (the plan's, src/app/geoLoader.ts `townQuays`); the boats, the railing, the
+ * ladders, the slip, the steps and the bridge's girders are added here. The number of boats, their sizes and colours
+ * are estimates (E). No boat can reach the basin: the bridge's opening is drawn on the two wall faces.
  */
-
-/** The basin (local e, n): a box round it. */
-export const BOATFLOAT_BOX = { eMin: -348, eMax: -286, nMin: 360, nMax: 428 };
-/** Where the arch opens on the river wall and on the basin's wall (E: the basin's north-east corner). */
-export const BOATFLOAT_ARCH = { river: [-268, 404] as [number, number], basin: [-292, 404] as [number, number], width: 4.2 };
-
-const inBox = (e: number, n: number) => e >= BOATFLOAT_BOX.eMin && e <= BOATFLOAT_BOX.eMax && n >= BOATFLOAT_BOX.nMin && n <= BOATFLOAT_BOX.nMax;
-
-/**
- * The basin's edge (local e, n), going round it with the water on the right (clockwise from its north-west
- * corner), from the 4 m ground: the line where its floor meets the rim. E: about a metre either way.
- */
-export const BOATFLOAT_EDGE: [number, number][] = [[-338, 421], [-292, 420], [-293, 367], [-340, 368]];
-
-/**
- * Walls round the basin where the town's quay walls leave a gap (the 4 m ground smooths them into banks, and the
- * quay rule builds walls only where houses stand near): every 2 m along its edge farther than 3 m from a wall
- * already there, topped at the ground 3 m behind (2.6–4.2 m ODN, E).
- */
-export function missingBasinWalls(existing: readonly QuayWall[], ground: (e: number, n: number) => number): QuayWall[] {
-  // Within 3 m of a wall already there (of its line, not only its points).
-  const near = (e: number, n: number) =>
-    existing.some((w) =>
-      w.line.some((p, i) => {
-        const q = w.line[i + 1];
-        if (!q) return Math.hypot(p[0] - e, p[1] - n) < 3;
-        const le = q[0] - p[0];
-        const ln = q[1] - p[1];
-        const l2 = le * le + ln * ln || 1;
-        const t = Math.max(0, Math.min(1, ((e - p[0]) * le + (n - p[1]) * ln) / l2));
-        return Math.hypot(p[0] + le * t - e, p[1] + ln * t - n) < 3;
-      }),
-    );
-  const out: QuayWall[] = [];
-  for (let i = 0; i < BOATFLOAT_EDGE.length; i++) {
-    const [e0, n0] = BOATFLOAT_EDGE[i]!;
-    const [e1, n1] = BOATFLOAT_EDGE[(i + 1) % BOATFLOAT_EDGE.length]!;
-    const len = Math.hypot(e1 - e0, n1 - n0);
-    const ue = (e1 - e0) / len;
-    const un = (n1 - n0) / len;
-    let run: [number, number][] = [];
-    let tops: number[] = [];
-    const flush = () => {
-      if (run.length >= 2) out.push({ line: run, top: Math.max(2.6, Math.min(4.2, tops.reduce((a, x) => a + x, 0) / tops.length)) });
-      run = [];
-      tops = [];
-    };
-    for (let d = 0; d <= len + 1e-6; d += 2) {
-      const e = e0 + ue * d;
-      const n = n0 + un * d;
-      if (near(e, n)) {
-        flush();
-        continue;
-      }
-      run.push([e, n]);
-      // Behind the wall: the left of travel.
-      tops.push(ground(e - un * 3, n + ue * 3));
-    }
-    flush();
-  }
-  return out;
-}
-
-/** The quay walls that line the basin (their points inside its box). */
-export function boatfloatWalls(quays: readonly QuayWall[]): QuayWall[] {
-  return quays
-    .map((q) => ({ ...q, line: q.line.filter(([e, n]) => inBox(e, n)) }))
-    .filter((q) => q.line.length >= 2);
-}
 
 interface Slot {
   e: number;
@@ -137,7 +69,8 @@ const shade = (c: number, k = 0.55) => (Math.round(((c >> 16) & 255) * k) << 16)
 /** Segments of each painter line. */
 const PAINTER_SEG = 4;
 
-const KEEP_CLEAR = [{ id: 'middle', e: -314.5, n: 392, heading: Math.PI / 2, length: 30, beam: 31 }];
+// The Dorothy May's rows in the middle (File 3), and the plan's slip, steps and channel.
+const KEEP_CLEAR = [{ id: 'middle', e: -314.5, n: 392, heading: Math.PI / 2, length: 30, beam: 31 }, ...boatfloatKeepClear()];
 
 /** A thin band along a line of points (the lands of the planking, a gunwale), facing outwards from x = 0. */
 function band(kit: Kit, pts: readonly THREE.Vector3[], h: number, colour: number): void {
@@ -293,10 +226,54 @@ export function smallBoat(i: number): THREE.Group {
   return g;
 }
 
+/** Where a wall's railing runs (metres along it): left open at the head of the slip and of the steps. */
+function railRuns(w: FloatWall): [number, number][] {
+  if (w.side === 'north') return [[0, w.len - BOATFLOAT_SLIP.width - 0.3]];
+  if (w.side === 'west') return [[0, BOATFLOAT_STEPS.landing + 0.1], [BOATFLOAT_STEPS.s1 - 0.1, w.len]];
+  return [[0, w.len]];
+}
+
+/** Where a wall's iron ladders are (metres along it): clear of the slip, the bridge and the steps. */
+function ladderAt(w: FloatWall): number[] {
+  if (w.side === 'north') return [w.len * 0.3, w.len * 0.72];
+  if (w.side === 'east') return [w.len * 0.56, w.len * 0.86];
+  if (w.side === 'south') return [w.len * 0.5];
+  return [w.len * 0.25, w.len * 0.8];
+}
+
+const STONE = 0x8d8578;
+const STONE_WET = 0x4f5340;
+/** Below this (m ODN) the stone is wet and weedy, as the walls are (src/render/quays.ts). */
+const WEED_ODN = 2.0;
+
 /**
- * The Boatfloat's dressing. `walls` are its quay walls (boatfloatWalls), `riverWalls` all the town's (for the arch on
- * the river face), `ground` the ground or bed (m ODN). Boats go in `floating` (the water at y = 0), the rest in
- * `fixed` (m ODN).
+ * A block of stone against a wall: from `sA` to `sB` along it and `o0` to `o1` out from its face, its top falling from
+ * `hA` to `hB`, its sides down to `base`. Every face is drawn (it stands in the open on the mud at low water).
+ */
+function block(kit: LKit, w: FloatWall, sA: number, sB: number, o0: number, o1: number, hA: number, hB: number, base: number, hex: number): void {
+  const at = (s: number, o: number, h: number): [number, number, number] => {
+    const [e, n] = onFloatWall(w, s, o);
+    return [e, h, -n];
+  };
+  const tri: number[] = [];
+  // Seen from outside, each quad's corners go round anticlockwise.
+  const quad = (p: number[], q: number[], r: number[], t: number[]) => tri.push(...p, ...q, ...r, ...p, ...r, ...t);
+  const a0 = at(sA, o0, hA), a1 = at(sA, o1, hA), b0 = at(sB, o0, hB), b1 = at(sB, o1, hB);
+  const a0b = at(sA, o0, base), a1b = at(sA, o1, base), b0b = at(sB, o0, base), b1b = at(sB, o1, base);
+  const g = new THREE.BufferGeometry();
+  quad(a0, a1, b1, b0); // the top
+  quad(a1, a1b, b1b, b1); // the side out in the basin
+  quad(a0, b0, b0b, a0b); // the side at the wall
+  quad(a0, a0b, a1b, a1); // the end at sA
+  quad(b0, b1, b1b, b0b); // the end at sB
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+  // The winding above is for a wall whose basin side is on the right of its direction; computeVertexNormals follows it.
+  kit.add(g, new THREE.Matrix4(), hex);
+}
+
+/**
+ * The Boatfloat's dressing. `riverWalls` are all the town's quay walls (for the bridge's opening on the river face),
+ * `ground` the bed as it is drawn (m ODN). Boats go in `floating` (the water at y = 0), the rest in `fixed` (m ODN).
  */
 export class Boatfloat {
   readonly fixed = new THREE.Group();
@@ -306,77 +283,99 @@ export class Boatfloat {
   /** Gull Britannia (agent water2): where each boat afloat meets the water (src/render/afloat/skirt.ts). */
   private readonly skirts: ContactSkirts;
 
-  constructor(walls: readonly QuayWall[], riverWalls: readonly QuayWall[], ground: (e: number, n: number) => number) {
+  constructor(riverWalls: readonly QuayWall[], ground: (e: number, n: number) => number) {
     this.fixed.name = 'boatfloat';
     this.floating.name = 'boatfloat-boats';
     const kit = new LKit();
     const rings: { e: number; n: number; h: number; brg: number }[] = [];
     let k = 0;
-    for (const w of walls) {
-      const pts = w.line;
-      let run = 0;
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const [e0, n0] = pts[i]!;
-        const [e1, n1] = pts[i + 1]!;
-        const len = Math.hypot(e1 - e0, n1 - n0);
-        if (len < 0.2) continue;
-        const ue = (e1 - e0) / len;
-        const un = (n1 - n0) / len;
-        // The water is on the right of the wall's line, the land on its left.
-        const re = un;
-        const rn = -ue;
-        const brg = (Math.atan2(ue, un) * 180) / Math.PI;
-        // Black railing along the top, set back 0.3 m: posts every 2 m, a top rail and a middle rail.
-        const se = (e0 + e1) / 2 - re * 0.3;
-        const sn = (n0 + n1) / 2 - rn * 0.3;
-        kit.box(se, w.top + 1.0, sn, 0.06, 0.06, len, brg, 0x15171a);
-        kit.box(se, w.top + 0.5, sn, 0.04, 0.04, len, brg, 0x15171a);
-        for (let d = 0; d < len; d += 2) kit.box(e0 + ue * d - re * 0.3, w.top, n0 + un * d - rn * 0.3, 0.07, 1.04, 0.07, 0, 0x15171a);
-        // A steel ladder down the wall every 25 m or so.
-        run += len;
-        if (run > 25) {
-          run = 0;
-          const le = (e0 + e1) / 2 + re * 0.12;
-          const ln = (n0 + n1) / 2 + rn * 0.12;
-          const bottom = Math.min(w.top - 1, ground(le + re * 2, ln + rn * 2));
-          for (const s of [-0.22, 0.22]) kit.box(le + ue * s, bottom, ln + un * s, 0.05, w.top + 0.8 - bottom, 0.05, brg, 0x202326);
-          for (let y = bottom + 0.2; y < w.top; y += 0.3) kit.box(le, y, ln, 0.04, 0.04, 0.44, brg, 0x202326);
-        }
-        // Boats every 2.6 m or so where the basin's floor is low enough. Gull Britannia (agent closeup): in runs of
-        // five, stern to the wall (bows out), bows to the wall, or alongside it; each on her painter to a ring in it.
-        for (let d = 1.3; d < len; d += 2.6) {
-          const spec = SMALL_BOATS[k % SMALL_BOATS.length]!;
-          const style = Math.floor(k / 5) % 3;
-          const along = style === 2;
-          const off = along ? spec.beam / 2 + 0.7 : spec.length / 2 + 0.9;
-          const be = e0 + ue * d + re * off;
-          const bn = n0 + un * d + rn * off;
-          const bed = ground(be, bn);
-          if (!inBox(be, bn) || bed > 1.6) continue;
-          // The models' bows point along -z (north at heading 0): out from the wall, in to it, or along it.
-          const out = Math.atan2(re, rn);
-          const heading = (along ? Math.atan2(ue, un) : style === 1 ? out + Math.PI : out) + (((k * 37) % 11) - 5) * (along ? 0.01 : 0.03);
-          // Gull Britannia: clear of the boats already laid (hull outlines, with a hand's breadth between), of the
-          // walls and of the Dorothy May's row in the middle (owner, 2 Dec 2026: "boats are merged").
-          const fp = { id: '', e: be, n: bn, heading, length: spec.length, beam: spec.beam + 0.3 };
-          if (this.slots.some((s) => hullsOverlap(fp, { id: '', e: s.e, n: s.n, heading: s.heading, length: s.length, beam: s.beam + 0.3 }))) continue;
-          if (hullSamples(fp).some(([e, n]) => ground(e, n) > BANK_ODN)) continue;
-          if (KEEP_CLEAR.some((c) => hullsOverlap(fp, c))) continue;
-          const obj = smallBoat(k);
-          obj.position.set(be, 0, -bn);
-          obj.rotation.y = -heading;
-          // The painter: from the end nearest the wall (the bow when she lies alongside) to a ring in the wall's face,
-          // 0.4 m under its top, abreast of her or a little ahead.
-          const tieZ = style === 0 ? spec.length / 2 - 0.1 : -spec.length / 2 + 0.1;
-          const ahead = along ? d + spec.length / 2 + 0.6 : d;
-          const ring: [number, number, number] = [e0 + ue * ahead + re * 0.04, n0 + un * ahead + rn * 0.04, w.top - 0.4];
-          rings.push({ e: ring[0], n: ring[1], h: ring[2], brg });
-          // Gull Britannia (agent budget): drawn through one batch per material (below), not added one by one.
-          this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012), length: spec.length, beam: spec.beam, tie: [0, 0.5, tieZ], ring });
-          k++;
+    for (const w of BOATFLOAT_WALLS) {
+      const { ue, un, re, rn, len } = w;
+      const [e0, n0] = w.a;
+      const brg = (Math.atan2(ue, un) * 180) / Math.PI;
+      // Black railing along the top, set back 0.3 m: posts every 2 m or so, a top rail and a middle rail.
+      for (const [s0, s1] of railRuns(w)) {
+        const [me, mn] = onFloatWall(w, (s0 + s1) / 2, -0.3);
+        kit.box(me, w.top + 1.0, mn, 0.06, 0.06, s1 - s0, brg, 0x15171a);
+        kit.box(me, w.top + 0.5, mn, 0.04, 0.04, s1 - s0, brg, 0x15171a);
+        const posts = Math.max(1, Math.round((s1 - s0) / 2));
+        for (let i = 0; i <= posts; i++) {
+          const [pe, pn] = onFloatWall(w, s0 + ((s1 - s0) * i) / posts, -0.3);
+          kit.box(pe, w.top, pn, 0.07, 1.04, 0.07, brg, 0x15171a);
         }
       }
+      // Iron ladders down the wall.
+      for (const s of ladderAt(w)) {
+        const [le, ln] = onFloatWall(w, s, 0.12);
+        const bottom = Math.min(w.top - 1, ground(le + re * 2, ln + rn * 2));
+        for (const side of [-0.22, 0.22]) kit.box(le + ue * side, bottom, ln + un * side, 0.05, w.top + 0.8 - bottom, 0.05, brg, 0x202326);
+        for (let y = bottom + 0.2; y < w.top; y += 0.3) kit.box(le, y, ln, 0.04, 0.04, 0.44, brg, 0x202326);
+      }
+      // Boats every 2.6 m or so where the basin's floor is low enough. Gull Britannia (agent closeup): in runs of
+      // five, stern to the wall (bows out), bows to the wall, or alongside it; each on her painter to a ring in it.
+      for (let d = 1.3; d < len; d += 2.6) {
+        const spec = SMALL_BOATS[k % SMALL_BOATS.length]!;
+        const style = Math.floor(k / 5) % 3;
+        const along = style === 2;
+        const off = along ? spec.beam / 2 + 0.7 : spec.length / 2 + 0.9;
+        const be = e0 + ue * d + re * off;
+        const bn = n0 + un * d + rn * off;
+        const bed = ground(be, bn);
+        // Where a boat lies is the plan's alone (the bed only says how high she rests): the same whoever asks.
+        // The models' bows point along -z (north at heading 0): out from the wall, in to it, or along it.
+        const out = Math.atan2(re, rn);
+        const heading = (along ? Math.atan2(ue, un) : style === 1 ? out + Math.PI : out) + (((k * 37) % 11) - 5) * (along ? 0.01 : 0.03);
+        // Gull Britannia: clear of the boats already laid (hull outlines, with a hand's breadth between), of the
+        // walls, of the Dorothy May's row in the middle (owner, 2 Dec 2026: "boats are merged"), and of the slip, the
+        // steps and the channel in from the bridge.
+        const fp = { id: '', e: be, n: bn, heading, length: spec.length, beam: spec.beam + 0.3 };
+        if (this.slots.some((s) => hullsOverlap(fp, { id: '', e: s.e, n: s.n, heading: s.heading, length: s.length, beam: s.beam + 0.3 }))) continue;
+        if (hullSamples(fp).some(([e, n]) => boatfloatDepth(e, n) < 0.25)) continue;
+        if (KEEP_CLEAR.some((c) => hullsOverlap(fp, c))) continue;
+        const obj = smallBoat(k);
+        obj.position.set(be, 0, -bn);
+        obj.rotation.y = -heading;
+        // The painter: from the end nearest the wall (the bow when she lies alongside) to a ring in the wall's face,
+        // 0.4 m under its top, abreast of her or a little ahead.
+        const tieZ = style === 0 ? spec.length / 2 - 0.1 : -spec.length / 2 + 0.1;
+        const ahead = Math.min(len - 0.3, along ? d + spec.length / 2 + 0.6 : d);
+        const ring: [number, number, number] = [e0 + ue * ahead + re * 0.04, n0 + un * ahead + rn * 0.04, w.top - 0.4];
+        rings.push({ e: ring[0], n: ring[1], h: ring[2], brg });
+        // Gull Britannia (agent budget): drawn through one batch per material (below), not added one by one.
+        this.slots.push({ e: be, n: bn, heading, bed, obj, heel: (k % 2 ? 1 : -1) * (0.05 + ((k * 29) % 5) * 0.012), length: spec.length, beam: spec.beam, tie: [0, 0.5, tieZ], ring });
+        k++;
+      }
     }
+    // The slip down the east side and the steps on the west (src/render/boatfloatPlan.ts): solid stone, dry above high
+    // water and weedy below it.
+    const stone = new LKit();
+    const base = -3;
+    {
+      const E = floatWall('east');
+      const S = BOATFLOAT_SLIP;
+      // Its head, level with the north quay; then the ramp, in two lengths at the weed line.
+      const sWeed = S.s0 + ((S.top - WEED_ODN) / (S.top - S.foot)) * (S.s1 - S.s0);
+      block(stone, E, 0, S.s0, 0, S.width, S.top, S.top, base, STONE);
+      block(stone, E, S.s0, sWeed, 0, S.width, S.top, WEED_ODN, base, STONE);
+      block(stone, E, sWeed, S.s1, 0, S.width, WEED_ODN, S.foot, base, STONE_WET);
+      // Stone ribs across it for the feet of whoever hauls a boat up, every metre and a half.
+      for (let s = S.s0 + 1.2; s < S.s1 - 0.5; s += 1.5) {
+        const [ce, cn] = onFloatWall(E, s, S.width / 2);
+        stone.box(ce, slipHeight(s + 0.07) - 0.02, cn, S.width - 0.3, 0.09, 0.14, ((Math.atan2(E.ue, E.un) * 180) / Math.PI), s < sWeed ? STONE : STONE_WET);
+      }
+    }
+    {
+      const W = floatWall('west');
+      const T = BOATFLOAT_STEPS;
+      block(stone, W, T.landing, T.s1, 0, T.width, W.top, W.top, base, STONE);
+      const going = (T.landing - T.s0) / T.risers;
+      for (let i = 1; i < T.risers; i++) {
+        const h = W.top - (i * (W.top - BOATFLOAT_SLIP.foot)) / T.risers;
+        block(stone, W, T.landing - i * going, T.landing - (i - 1) * going, 0, T.width, h, h, base, h < WEED_ODN ? STONE_WET : STONE);
+      }
+    }
+    const stoneMesh = stone.mesh('boatfloat-stone');
+    this.fixed.add(stoneMesh);
     // Gull Britannia (agent budget): the boats in a batch per material, two draw calls instead of one or two each.
     this.batches = new Batches(this.slots.map((s) => s.obj), 'boatfloat-boats');
     this.floating.add(this.batches.group);
@@ -403,11 +402,12 @@ export class Boatfloat {
     this.floating.add(this.painters);
     this.placeBoats();
     this.fixed.add(kit.mesh('boatfloat-rails'));
-    // The arch: on the river wall and on the basin's, a dark opening under a ring of lighter stone.
-    for (const [which, at] of [['river', BOATFLOAT_ARCH.river], ['basin', BOATFLOAT_ARCH.basin]] as const) {
-      const face = nearestFace(which === 'river' ? riverWalls : walls, at);
-      if (face) this.fixed.add(archMesh(face, BOATFLOAT_ARCH.width));
-    }
+    // The bridge: its opening under a flat iron arch, on the basin's east wall and on the river wall.
+    const E = floatWall('east');
+    const [be, bn] = onFloatWall(E, BOATFLOAT_BRIDGE.s);
+    this.fixed.add(bridgeFace({ e: be, n: bn, ue: E.ue, un: E.un, top: E.top }));
+    const river = nearestFace(riverWalls.filter((q) => q.line.every(([e, n]) => boatfloatDepth(e, n) < -6)), BOATFLOAT_BRIDGE.river);
+    if (river) this.fixed.add(bridgeFace(river));
   }
 
   /**
@@ -510,37 +510,68 @@ function nearestFace(walls: readonly QuayWall[], at: [number, number]): { e: num
   return best;
 }
 
-/** A round-headed opening in a wall face (dark), with a ring of voussoirs round it, just proud of the face. */
-function archMesh(f: { e: number; n: number; ue: number; un: number; top: number }, width: number): THREE.Object3D {
-  const r = width / 2;
-  const crown = f.top - 0.5;
-  const spring = crown - r;
-  const foot = -2.5;
+/**
+ * The bridge's opening on a wall face: dark under a flat segmental arch, the cast-iron girder over it (deep at the
+ * abutments, its soffit the arch, its top flange at the road), and a pier of dressed stone each side. Drawn just proud
+ * of the face; nothing goes through.
+ */
+function bridgeFace(f: { e: number; n: number; ue: number; un: number; top: number }): THREE.Object3D {
+  const B = BOATFLOAT_BRIDGE;
+  const r = B.span / 2;
+  const spring = f.top - B.spring;
+  const crown = spring + B.rise;
+  const foot = -3;
+  // The soffit: a circle's arc through the two springings and the crown.
+  const R = (r * r + B.rise * B.rise) / (2 * B.rise);
+  const cy = crown - R;
+  const half = Math.asin(r / R);
+  const arc = (shape: THREE.Shape | THREE.Path, fromLeft: boolean) => shape.absarc(0, cy, R, Math.PI / 2 + (fromLeft ? half : -half), Math.PI / 2 + (fromLeft ? -half : half), fromLeft);
   const opening = new THREE.Shape();
   opening.moveTo(-r, foot);
   opening.lineTo(-r, spring);
-  opening.absarc(0, spring, r, Math.PI, 0, true);
+  arc(opening, true);
   opening.lineTo(r, foot);
   opening.lineTo(-r, foot);
-  const ring = new THREE.Shape();
-  const R = r + 0.45;
-  ring.moveTo(-R, spring);
-  ring.absarc(0, spring, R, Math.PI, 0, true);
-  ring.lineTo(r, spring);
-  ring.absarc(0, spring, r, 0, Math.PI, false);
-  ring.lineTo(-R, spring);
+  // The girder's web, from the soffit up to the road, bearing 0.5 m on each abutment.
+  const yTop = f.top + 0.28;
+  const web = new THREE.Shape();
+  web.moveTo(-r - 0.5, spring - 0.1);
+  web.lineTo(-r, spring);
+  arc(web, true);
+  web.lineTo(r + 0.5, spring - 0.1);
+  web.lineTo(r + 0.5, yTop);
+  web.lineTo(-r - 0.5, yTop);
+  web.lineTo(-r - 0.5, spring - 0.1);
   const g = new THREE.Group();
-  g.name = 'boatfloat-arch';
+  g.name = 'boatfloat-bridge';
   // Local +z faces out over the water (the right of the wall's direction), local +x along the wall.
   const re = f.un;
   const rn = -f.ue;
   const rotY = Math.atan2(re, -rn);
-  const dark = new THREE.Mesh(new THREE.ShapeGeometry(opening, 16), new THREE.MeshStandardMaterial({ color: 0x0b0d0e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-  const stone = new THREE.Mesh(new THREE.ShapeGeometry(ring, 16), new THREE.MeshStandardMaterial({ color: 0xa69c8a, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
-  for (const m of [dark, stone]) {
-    m.position.set(f.e + re * 0.06, 0, -(f.n + rn * 0.06));
+  const flat = (shape: THREE.Shape, colour: number, off: number, roughness = 0.9) => {
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 20), new THREE.MeshStandardMaterial({ color: colour, roughness, polygonOffset: true, polygonOffsetFactor: -2 - off * 20, polygonOffsetUnits: -4 - off * 40 }));
+    m.position.set(f.e + re * off, 0, -(f.n + rn * off));
     m.rotation.y = rotY;
     g.add(m);
+  };
+  const rect = (x0: number, y0: number, x1: number, y1: number) => {
+    const sh = new THREE.Shape();
+    sh.moveTo(x0, y0);
+    sh.lineTo(x1, y0);
+    sh.lineTo(x1, y1);
+    sh.lineTo(x0, y1);
+    sh.lineTo(x0, y0);
+    return sh;
+  };
+  flat(opening, 0x0b0d0e, 0.06, 1);
+  // Iron, painted black-green and gone matt: the web, then its flanges and stiffeners a little prouder.
+  flat(web, 0x1b2320, 0.07);
+  flat(rect(-r - 0.5, yTop - 0.14, r + 0.5, yTop), 0x252e2a, 0.09);
+  for (let x = -r; x <= r + 1e-6; x += B.span / 6) {
+    const y0 = cy + Math.sqrt(Math.max(0, R * R - x * x)) + 0.02;
+    flat(rect(x - 0.05, y0, x + 0.05, yTop - 0.14), 0x252e2a, 0.09);
   }
+  // The abutments: dressed stone piers each side, from the bed to the girder's bearing.
+  for (const sd of [-1, 1]) flat(rect(sd * (r + 0.55) - 0.3, foot, sd * (r + 0.55) + 0.3, spring - 0.1), 0xa69c8a, 0.07, 0.95);
   return g;
 }

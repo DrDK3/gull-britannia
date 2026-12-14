@@ -2,7 +2,7 @@
  * Mission 3 — Low Tide, in the Boat Float at spring low water.
  *
  * Every boat in the Boat Float is on the mud, and a search party is working through them in the order of a typed list
- * (Annex A, on Lt Voronova's clipboard at the top of the steps). The Dorothy May is ninth. In her lobster pot is a
+ * (Annex A, on Lt Voronova's clipboard at the Boat Float's rail). The Dorothy May is ninth. In her lobster pot is a
  * tobacco tin holding every dispatch Section G has sent her. Bring it home to the nest before they reach her.
  *
  * What makes it File 3 (the level brief is docs/story/missions/m3.md):
@@ -74,7 +74,7 @@ export interface BoatSpot {
  * Annex A: the boats in the order of the list. The Dorothy May is ninth, at her mooring of Files 1 and 2.
  *
  * The town's own small boats lie stern-to along every wall of the Boat Float (src/render/boatfloat.ts), so the twelve
- * on the list lie in three rows across the middle of the basin, four abreast: the south row from the steps westward,
+ * on the list lie in three rows across the middle of the basin, four abreast: the south row from the Embankment side westward,
  * up the west side, the north row eastward, the Dorothy May, and the rest. Each lies with her stern away from the
  * Dorothy May's row, where the search party stands to read her name.
  */
@@ -124,11 +124,15 @@ export const M3 = {
   /** Sgt Sorokin on St Saviour's tower: he stands on the tower's roof (World.footAt), his eye just clear of the parapet. */
   tower: { e: -413.6, n: 346.3 },
   float: { eMin: -336, eMax: -294, nMin: 369, nMax: 417 },
-  /** Lt Voronova's post at the top of the Boat Float steps, the bollard she writes on, the edge she calls from. */
+  /**
+   * Lt Voronova's post at the Boat Float's rail on the Embankment side, the bollard she writes on, the edge she calls
+   * from. (The basin's steps are on its west wall and its slip in the north-east corner: src/render/boatfloatPlan.ts.
+   * Her place was called "the steps" until 14 Dec 2026; the perch's id still is.)
+   */
   post: { e: -289.0, n: 382.4 },
   bollard: { e: -288.4, n: 385.3 },
   edge: { e: -290.2, n: 381.6 },
-  /** The lamp standard at the top of the steps (in the town as drawn). */
+  /** The lamp standard by her post (in the town as drawn). */
   lamp: { e: -290, n: 388.5 },
   /** The Royal Castle Hotel: the netted part of its roof, and the strip at its east edge that is not (the peg is there). */
   hotelNet: { e: -374, n: 390.5, hx: 8, hy: 8.5 },
@@ -159,7 +163,7 @@ export const M3 = {
 };
 
 /**
- * The tower's sweep, about 55 s round: the hotel, the Boat Float north, middle and steps, the station, the Embankment
+ * The tower's sweep, about 55 s round: the hotel, the Boat Float north, middle and east, the station, the Embankment
  * roofs and chimneys, and the middle again. The away part (station to chimneys) is the window for the Boat Float.
  */
 function sweep(W: World): SweepPoint[] {
@@ -168,7 +172,7 @@ function sweep(W: World): SweepPoint[] {
     { at: top(-370, 392), hold: 4, label: 'the hotel roof' },
     { at: top(-312, 410), hold: 5, label: 'the Boat Float, north', watch: true },
     { at: top(-316, 392, 1.5), hold: 6, label: 'the Boat Float, middle', watch: true },
-    { at: top(-298, 380), hold: 5, label: 'the Boat Float steps', watch: true },
+    { at: top(-298, 380), hold: 5, label: 'the Boat Float, east', watch: true },
     { at: top(-282, 370), hold: 4, label: 'the station roof' },
     { at: top(-306, 328), hold: 5, label: 'the Embankment roofs' },
     { at: top(-338, 322), hold: 4, label: 'the chimneys' },
@@ -387,7 +391,7 @@ export class Mission3 extends Mission {
     const peg = { e: Math.max(rp.e - 1.1, hn.e + hn.hx), n: rp.n };
     this.addProp({ id: 'peg', kind: 'peg', pos: v3(peg.e, peg.n, this.top(peg)), yaw: 0, data: { pulls: 0 } });
 
-    // The bollard at the top of the steps, where the list is put down to be written on.
+    // The bollard at her post, where the list is put down to be written on.
     const bo = M3.bollard;
     const boh = this.g(bo);
     this.addProp({ id: 'bollard', kind: 'bollard', pos: v3(bo.e, bo.n, boh), yaw: 0, solids: [{ solid: this.cyl(bo.e, bo.n, 0.2, boh, boh + 0.6), dh0: 0, dh1: 0 }] });
@@ -449,7 +453,7 @@ export class Mission3 extends Mission {
     this.sorokin = this.addGuard(so);
     this.spotter.syncGuard(so);
 
-    // Private Borovsky, the Anti-Gull Section: the Embankment rail, the station's net, the steps.
+    // Private Borovsky, the Anti-Gull Section: the Embankment rail, the station's net, the Boat Float's rail.
     const b = new Guard('borovsky_net', 'Pte. Borovsky', this, this.rng);
     b.label = 'the net man';
     b.viewRange = 16;
@@ -462,7 +466,7 @@ export class Mission3 extends Mission {
       { e: r - 3.6, n: 338, yaw: 0, wait: 4, anim: 'look_up', label: 'the rail, south', say: pool('m3', 'borovsky').calm[0] },
       { e: r, n: 362, yaw: WEST, wait: 5, anim: 'look_up', label: 'the station’s net' },
       { e: r, n: 378, yaw: 0, wait: 4, anim: 'idle', label: 'the rail, north' },
-      { e: -286.6, n: 387.2, yaw: WEST, wait: 5, anim: 'look_up', label: 'the steps', say: pool('m3', 'borovsky').calm[3] },
+      { e: -286.6, n: 387.2, yaw: WEST, wait: 5, anim: 'look_up', label: 'the Boat Float rail', say: pool('m3', 'borovsky').calm[3] },
       { e: r, n: 370, yaw: PI, wait: 3, anim: 'idle', label: 'back down the rail' },
     ];
     b.routineText = b.routineLabels().join(' · ');

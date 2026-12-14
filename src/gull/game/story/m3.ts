@@ -25,7 +25,7 @@ export const M3_STORY: FileStory = {
     dossier:
       'Operative SCRUMPY,\n\n' +
       'Low water today is the lowest of the month. The Boat Float has dried, and every boat in it is sitting on the mud where she cannot be moved. The Kommandatura has chosen this hour for Operation OTLIV, the Ebb: a search of every vessel on the Dart, taken in the order of a list of premises at Annex A of the Inspection Order.\n\n' +
-      'The search party is led by Corporal Dunayev, whom you met on Saturday, with three privates of No. 4 Section. Their sergeant-major, who knows mud, is on the ferry pontoon with the Colonel and a photographer. The list is on Lieutenant Voronova’s clipboard at the top of the Boat Float steps. The Dorothy May is ninth. At their rate of working that is about ten minutes.\n\n' +
+      'The search party is led by Corporal Dunayev, whom you met on Saturday, with three privates of No. 4 Section. Their sergeant-major, who knows mud, is on the ferry pontoon with the Colonel and a photographer. The list is on Lieutenant Voronova’s clipboard at the Boat Float’s rail, on the Embankment side. The Dorothy May is ninth. At their rate of working that is about ten minutes.\n\n' +
       'In the Dorothy May’s pot, under the bait, is a tobacco tin. It holds every dispatch Section G has placed there since 1965, which is careless of somebody. It is to come home to the nest. Nobody searches a gull’s nest. It is not on the list.\n\n' +
       'The Adjutant has been given her nets. The roofs of the hotel and the station are netted, and the Wing with them. A Sergeant Sorokin is on St Saviour’s tower with binoculars, looking at the legs of gulls. You have a ring on one of yours. It is Section G property, on loan, and he must not read it. He cannot read a leg in flight.\n\n' +
       'The skipper of the Dorothy May will be aboard. He will not leave her. You are not to ask him to.',
@@ -47,7 +47,7 @@ export const M3_STORY: FileStory = {
     'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'He lifts the pot’s lid for any gull that lands here.' },
     wall: { name: 'Embankment wall', hint: 'Below the top of the wall the tower cannot see you.' },
     roost: { name: 'Royal Castle Hotel roof', hint: 'Netted. The Wing are under it.' },
-    steps: { name: 'Boat Float steps', hint: 'The list is on her clipboard. She puts it down to write.' },
+    steps: { name: 'Boat Float lamp', hint: 'The list is on her clipboard. She puts it down to write.' },
     pontoon: { name: 'Ferry pontoon', hint: 'The Colonel, being photographed.' },
   },
 
