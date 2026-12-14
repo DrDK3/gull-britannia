@@ -13,6 +13,7 @@ import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
+import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
 
 /**
  * Gull Britannia: the places by which anyone would know this is Dartmouth and Kingswear in June 1967
@@ -248,11 +249,11 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
       return Math.max(...across) - Math.min(...across);
     })();
     const g = input.ground(ce, cn);
-    const top = g + 0.45 + 3.2;
+    const top = g + STATION_DIMS.plinth + STATION_DIMS.wall;
     const frame = new THREE.Matrix4().compose(new THREE.Vector3(ce, g, -cn), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -t), new THREE.Vector3(1, 1, 1));
     const place = (x: number, y: number, yaw: number) => frame.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y - g, 0));
-    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'BRITISH  RAILWAYS', size: 1 }], w: 6.4, h: 0.5 }, m: place(W / 2 + 0.12, top - 0.55, Math.PI / 2) });
-    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'DARTMOUTH', size: 1 }], w: 4.2, h: 0.36 }, m: place(-(W / 2 + 2.47), top - 0.73, -Math.PI / 2) });
+    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'BRITISH  RAILWAYS', size: 1 }], w: 5.4, h: 0.4 }, m: place(W / 2 + 0.12, top - 0.36, Math.PI / 2) });
+    signs.push({ spec: { ...STYLE.br, lines: [{ text: 'DARTMOUTH', size: 1 }], w: 4.2, h: 0.36 }, m: place(-(W / 2 + STATION_DIMS.canopy + 0.07), top - 0.24 - STATION_DIMS.canopy * STATION_DIMS.canopySlope - 0.18, -Math.PI / 2) });
   }
   // Bayard's Cove: the Custom House's board, and 1739 painted under the Old Custom House's hood.
   const ch = byId.get('custom-house');
