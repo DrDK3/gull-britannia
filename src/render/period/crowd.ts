@@ -2,6 +2,7 @@ import { STATIONS } from '../../gull/game/survey';
 import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
 import { LOUNGE } from '../sitting';
+import { nameKey, placeRng, streamBase } from './streams';
 
 /**
  * Gull Britannia (agent townsfolk): the seaside Saturday of June 1967 where a gull flies (fresh-eyes review R-2). The
@@ -318,12 +319,25 @@ function pointAt(line: { pts: [number, number][]; cum: number[] }, s: number): {
   return { e: a[0] + (b[0] - a[0]) * f, n: a[1] + (b[1] - a[1]) * f, de: (b[0] - a[0]) / l, dn: (b[1] - a[1]) / l };
 }
 
+/**
+ * How far up a place's own draw the garrison off duty and the postman go (the bands start at 0.78, 0.8 and 0.78): about
+ * nine pairs of the garrison and a postman or two in the town, with no count kept from place to place.
+ */
+const GARRISON_AT_RAIL = 0.82;
+const GARRISON_IN_SQUARE = 0.84;
+const POSTMAN_AT = 0.805;
+
 const ROAD_HALF: Record<string, number> = { p: 3.25, s: 3, t: 2.75, u: 2.25, r: 2.25, l: 2, v: 1.5, w: 2, f: 0.9, x: 0.75 };
 
 /** Plan the crowd. */
 export function planCrowd(o: CrowdInput): CrowdPlan {
-  const rng = o.rng;
+  // Every place decides on a stream of its own (src/render/period/streams.ts): one number is taken from the stream
+  // given, and what is planned at a seat, a step along a rail or a pavement, or in an open place depends on that place.
+  const base = streamBase(o.rng);
+  let rng: { next(): number } = o.rng;
   const r = () => rng.next();
+  /** From here on, the stream of the place at (e, n) for the decision `what`. */
+  const here = (what: number, e: number, n: number, ...more: number[]) => (rng = placeRng(base, what, e, n, ...more));
   const people: CrowdPerson[] = [];
   const props: CrowdProp[] = [];
   const scenes: Record<string, number> = {};
@@ -377,8 +391,16 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   /** A point `fwd` m ahead and `right` m to the right of (e, n) facing `yaw`. */
   const off = (e: number, n: number, yaw: number, fwd: number, right: number): [number, number] => [e + Math.sin(yaw) * fwd + Math.cos(yaw) * right, n + Math.cos(yaw) * fwd - Math.sin(yaw) * right];
 
+  // ---- the deckchair attendant, at his board before anybody else is anywhere.
+  if (o.seats.length) {
+    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(BANDSTAND[0] - ATTENDANT.e, BANDSTAND[1] - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
+    if (a) scene('deckchair attendant');
+    group++;
+  }
+
   // ---- the deckchairs round the bandstand: about half taken, now and then a child on the grass in front.
   for (const s of o.seats) {
+    here(1, s.e, s.n);
     if (r() > 0.66) continue;
     // The sitter's hips are in the sling's hollow: the person's origin a little back from the chair's (the chair is
     // drawn, and the sitter posed, about this figure: src/render/sitting.ts).
@@ -396,15 +418,11 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
     }
     group++;
   }
-  if (o.seats.length) {
-    const a = put(ATTENDANT.e, ATTENDANT.n, { facing: Math.atan2(BANDSTAND[0] - ATTENDANT.e, BANDSTAND[1] - ATTENDANT.n), act: DO.idle, look: LOOK.uniform, opt: 2, child: false, colour: 0x2a3550 }, 0.3, 0.6);
-    if (a) scene('deckchair attendant');
-    group++;
-  }
 
   // ---- fishermen at their pots and nets.
   where = 'gear';
   for (const g of o.gear) {
+    here(2, g.e, g.n);
     for (let k = 0; k < 2; k++) {
       const a = r() * Math.PI * 2;
       const e = g.e + Math.sin(a) * 1.6;
@@ -416,14 +434,17 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   }
 
   // ---- the river's edge: leaning on the rail, watching, crabbing children, a man fishing, the garrison with tea.
-  let garrisonPairs = 0;
-  const maxGarrison = 7;
+  // The garrison off duty and the postman were once counted and capped across the town, so that one pair more at one
+  // rail was one fewer at another. Each place now decides for itself, and the chance is set for about as many.
   for (const rail of RAILS) {
     for (const line of lineOf(o.roads, rail.road, rail.near)) {
       const len = line.cum[line.cum.length - 1]!;
-      for (let s = 1.5; s < len - 1; s += rail.pitch * (0.8 + 0.4 * r())) {
-        if (r() > keep * rail.fill) continue;
+      // The steps along a line are the line's own; what is at a step is that step's.
+      const steps = placeRng(base, 3, line.pts[0]![0], line.pts[0]![1], nameKey(rail.road));
+      for (let s = 1.5; s < len - 1; s += rail.pitch * (0.8 + 0.4 * steps.next())) {
         const c = pointAt(line, s);
+        here(4, c.e, c.n);
+        if (r() > keep * rail.fill) continue;
         // The river side: whichever side's ground 14 m off is lower.
         const lg = o.ground(c.e - c.dn * 14, c.n + c.de * 14);
         const rg = o.ground(c.e + c.dn * 14, c.n - c.de * 14);
@@ -506,7 +527,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
             prop('bucket', ...off(e, n, facing, -0.2, 0.55), f.y, facing);
             scene('fishing off the quay');
           }
-        } else if (x < 0.86 && garrisonPairs < maxGarrison) {
+        } else if (x < GARRISON_AT_RAIL) {
           // Two of the garrison off duty, with tea or an ice cream, looking at the river.
           const [e2, n2] = [e + Math.sin(along) * 0.7, n + Math.cos(along) * 0.7];
           const what: PropId = r() < 0.55 ? 'cup' : 'cone';
@@ -515,7 +536,6 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
           if (a && b) {
             prop(what, a.e, a.n, a.y, a.facing);
             if (b.act === DO.hold) prop(what, b.e, b.n, b.y, b.facing);
-            garrisonPairs++;
             scene('garrison off duty');
           }
         } else {
@@ -534,13 +554,14 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   }
 
   // ---- the pavements: twos and threes talking, window shoppers, a mother and child, a dog on a lead, the postman.
-  let postmen = 0;
   for (const pave of PAVEMENTS) {
     for (const line of lineOf(o.roads, pave.road, pave.near)) {
       const len = line.cum[line.cum.length - 1]!;
-      for (let s = 1; s < len - 1; s += pave.pitch * (0.7 + 0.6 * r())) {
-        if (r() > keep * 0.42) continue;
+      const steps = placeRng(base, 5, line.pts[0]![0], line.pts[0]![1], nameKey(pave.road));
+      for (let s = 1; s < len - 1; s += pave.pitch * (0.7 + 0.6 * steps.next())) {
         const c = pointAt(line, s);
+        here(6, c.e, c.n);
+        if (r() > keep * 0.42) continue;
         const side = r() < 0.5 ? 1 : -1;
         // On the pavement beyond the kerb: its middle where there is room, nearer the kerb or the wall where it is narrow
         // (Duke Street, under the Butterwalk).
@@ -584,11 +605,8 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
             prop('dog', e, n, m.y, m.facing);
             scene('a dog on a lead');
           }
-        } else if (x < 0.8 && postmen < (o.low ? 1 : 2)) {
-          if (put(e, n, { facing: along, act: DO.idle, look: LOOK.uniform, opt: 2, child: false })) {
-            postmen++;
-            scene('postman');
-          }
+        } else if (x < POSTMAN_AT) {
+          if (put(e, n, { facing: along, act: DO.idle, look: LOOK.uniform, opt: 2, child: false })) scene('postman');
         } else {
           if (put(e, n, { facing: r() * Math.PI * 2, act: DO.idle, look: civilian(), child: r() < 0.1 })) scene('standing about');
         }
@@ -600,6 +618,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
   // ---- the open places: groups talking, children with a ball, people with cases at the station.
   for (const sq of SQUARES) {
     const want = Math.round(sq.groups * keep * 0.8);
+    here(7, sq.e, sq.n);
     for (let k = 0, tries = 0; k < want && tries < want * 12; tries++) {
       const a = r() * Math.PI * 2;
       const d = Math.sqrt(r()) * sq.r;
@@ -638,14 +657,13 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
           prop('case', ...off(e, n, p.facing, 0.05, 0.42), p.y, p.facing + Math.PI / 2);
           scene('waiting with a case');
         }
-      } else if (x < 0.88 && garrisonPairs < maxGarrison + 2) {
+      } else if (x < GARRISON_IN_SQUARE) {
         const turn = r() * Math.PI * 2;
         const what: PropId = r() < 0.5 ? 'cup' : 'cone';
         const g1 = put(e, n, { facing: turn, act: DO.hold, look: LOOK.garrison, child: false });
         const g2 = g1 && put(e + Math.sin(turn) * 0.9, n + Math.cos(turn) * 0.9, { facing: turn + Math.PI, act: DO.chat, look: LOOK.garrison, child: false });
         if (g1 && g2) {
           prop(what, g1.e, g1.n, g1.y, g1.facing);
-          garrisonPairs++;
           scene('garrison off duty');
         }
       } else {
@@ -679,7 +697,11 @@ const STATION_CLEAR = 2;
  * the survey's stations are as clear as before). Things held move with their holder; things set down, with the group.
  */
 export function arrangeCrowd(plan: Pick<CrowdPlan, 'people' | 'props'>, o: { standAt: CrowdInput['standAt']; rng: { next(): number } }): { people: CrowdPerson[]; props: CrowdProp[]; turned: number; moved: number; paired: number } {
-  const r = () => o.rng.next();
+  // A group's turn, a single person's step: each on the stream of where the plan put them (src/render/period/streams.ts).
+  const base = streamBase(o.rng);
+  let rng: { next(): number } = o.rng;
+  const r = () => rng.next();
+  const here = (what: number, e: number, n: number) => (rng = placeRng(base, what, e, n));
   const people = plan.people.map((p) => ({ ...p }));
   const props = plan.props.map((p) => ({ ...p }));
   const planting = planAvenueGardens(BANDSTAND);
@@ -747,6 +769,7 @@ export function arrangeCrowd(plan: Pick<CrowdPlan, 'people' | 'props'>, o: { sta
   for (const [, idx] of groups) {
     const first = people[idx[0]!]!;
     if (first.where === undefined || first.where === 'seat' || first.where === 'gear' || !idx.every((i) => standing(people[i]!))) continue;
+    here(8, plan.people[idx[0]!]!.e, plan.people[idx[0]!]!.n);
     const adults = idx.filter((i) => !people[i]!.child);
     if (first.where === 'rail') {
       // Two or three at the rail: one turns from the river to the others.
@@ -820,6 +843,7 @@ export function arrangeCrowd(plan: Pick<CrowdPlan, 'people' | 'props'>, o: { sta
     if (taken.has(i)) continue;
     taken.add(i);
     const p = people[i]!;
+    here(9, plan.people[i]!.e, plan.people[i]!.n);
     let best = -1;
     let bd = 5.5;
     for (const j of lone) {

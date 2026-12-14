@@ -12,6 +12,7 @@ import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueu
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
+import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
 import { inKingswear } from './layout67/plan'; // Gull Britannia (kingswear5)
@@ -697,6 +698,8 @@ export class StreetLife {
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
     // or just standing; and queues at the ferry landings.
     const placed = placePeople(o, peopleRng);
+    // Gull Britannia: (the lead) who each of them is (the look, the clothes, the stature) is drawn at their own place.
+    const dressBase = streamBase(peopleRng);
     let group = 0;
     // Gull Britannia (agent townsfolk): nobody of a queue in a house (the Dittisham slip's queue ran into one).
     const inHouse = o.buildings ? clearOfBuildings(o.buildings, [0.25, 0.25]) : undefined;
@@ -704,11 +707,12 @@ export class StreetLife {
     const queueFrom = placed.people.length - (placed.activities.queueing ?? 0);
     for (const [i, x] of placed.people.entries()) {
       if (inHouse && !x.floating && !inHouse(x.e, x.n, 0)) continue;
-      const look = pickLook(peopleRng);
-      const seed = peopleRng.next();
+      const own = placeRng(dressBase, 1, x.e, x.n);
+      const look = pickLook(own);
+      const seed = own.next();
       const child = look === 2 && optionOf(seed) === 3 && x.act !== ACT.sit;
-      const scale = child ? childScale(peopleRng.next()) : x.scale;
-      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, peopleRng), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: peopleRng.next() * 0.85, cleared: false, queue: i >= queueFrom || undefined });
+      const scale = child ? childScale(own.next()) : x.scale;
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look, scale, ...dressPerson(look, own), phase: 0, rate: 0, act: x.act, seed: child ? -seed : seed }, group: group++, home: own.next() * 0.85, cleared: false, queue: i >= queueFrom || undefined });
     }
     this.counts0.activities = placed.activities;
     // Gull Britannia (agent townsfolk): the crowd of a June Saturday where a gull flies (src/render/period/crowd.ts),
@@ -746,16 +750,17 @@ export class StreetLife {
     const holders = new Map<string, number>();
     const at = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const x of crowd.people) {
-      const seed0 = peopleRng.next();
+      const own = placeRng(dressBase, 2, x.e, x.n);
+      const seed0 = own.next();
       // The option asked for (the postman's cap): a seed in its range (src/render/people.ts optionOf).
       const seed = x.opt === 1 ? seed0 * 0.39 : x.opt === 2 ? 0.41 + seed0 * 0.28 : x.opt === 3 ? 0.71 + seed0 * 0.28 : x.child ? 0.71 + seed0 * 0.28 : seed0;
-      const dress = dressPerson(x.look, peopleRng);
+      const dress = dressPerson(x.look, own);
       if (x.colour !== undefined) {
         const c = new THREE.Color(x.colour);
         Object.assign(dress, { r: c.r, g: c.g, b: c.b });
       }
-      const scale = x.child ? childScale(peopleRng.next()) : statureScale(peopleRng.next());
-      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look: x.look, scale, ...dress, phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: group + x.group, home: peopleRng.next() * 0.85, cleared: false });
+      const scale = x.child ? childScale(own.next()) : statureScale(own.next());
+      this.still.push({ e: x.e, n: x.n, y: x.y, floating: x.floating, facing: x.facing, person: { look: x.look, scale, ...dress, phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: group + x.group, home: own.next() * 0.85, cleared: false });
       holders.set(at(x.group, x.e, x.n), scale);
     }
     // A thing held is drawn at its holder's stature.
@@ -1585,11 +1590,15 @@ function towardsWater(groundAt: (e: number, n: number) => number, e: number, n: 
  * sitters on benches facing the water (quays), others standing about; queues at the ferry landings facing the
  * boat. Illustrative (E).
  */
-export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt' | 'floatingAt'>, rng: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
+export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt' | 'floatingAt'>, given: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
   const people: Placed[] = [];
   const benches: { e: number; n: number; y: number; facing: number }[] = [];
   const activities: Record<string, number> = { chatting: 0, watching: 0, sitting: 0, standing: 0, queueing: 0 };
+  // Gull Britannia: (the lead) every standing spot and every queue decides on a stream of its own
+  // (src/render/period/streams.ts): a wall moved at one quay once moved the benches of every other.
+  const base = streamBase(given);
   for (const p of o.standing ?? []) {
+    const rng = placeRng(base, 1, p.e, p.n);
     const r = rng.next();
     const water = p.floating ? undefined : towardsWater(o.groundAt, p.e, p.n, p.deck);
     if (r < 0.32) {
@@ -1622,6 +1631,7 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
   // Gull Britannia (agent townsfolk): a June Saturday's queues are longer (6 to 12), now and then two abreast, and
   // the passenger ferries' and river boats' landings, on floating pontoons, have theirs on the pontoon's deck.
   for (const q of o.queues ?? []) {
+    const rng = placeRng(base, 2, q.e, q.n);
     const k = 6 + Math.floor(rng.next() * 7);
     const facing = Math.atan2(q.de, q.dn);
     for (let i = 0, row = 0; i < k; i++) {
