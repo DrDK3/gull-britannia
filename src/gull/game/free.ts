@@ -4,6 +4,7 @@
  * stood on for a moment is fixed, with a stamp, a sound and a word from Mother. The marker shows the nearest station
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
+import { CRUISER } from './cruiser';
 import { windOf } from './flight/wind';
 import { Mode } from './gull';
 import { M1_CONDITIONS } from './m1';
@@ -18,6 +19,9 @@ import { v3, type V3, type World } from './world';
 const WIND_EDGE = 220;
 /** After a threshold's radio line, this long before its memorandum is handed over (s, mission time). */
 const MEMO_AFTER = 3;
+/** Within this far of the cruiser in the Range (m), Mother says what she is: once a flight. */
+export const CRUISER_SAID_M = 380;
+export const CRUISER_LINE = 'That is the cruiser Protokol. Twelve six-inch guns, 1,250 men and, we are told, one samovar. Do not sit on the guns.';
 
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
@@ -28,6 +32,8 @@ export class FreeFlight extends Mission {
   pin = true;
   /** A memorandum Mother has sent and the controller has not yet shown (it clears it with `takeMemo`). */
   private memo?: Threshold;
+  /** Whether Mother has said what the cruiser in the Range is (once a flight). */
+  private cruiserSaid = false;
   /** Where each station's spot is, as set up (a station afloat is read from its perch, which follows the tide). */
   private readonly spots = new Map<string, V3>();
 
@@ -145,6 +151,10 @@ export class FreeFlight extends Mission {
   protected override tick(dt: number): void {
     const g = this.gull;
     const mother = tagOf('mother');
+    if (!this.cruiserSaid && Math.hypot(g.pos.e - CRUISER.e, g.pos.n - CRUISER.n) < CRUISER_SAID_M) {
+      this.cruiserSaid = true;
+      this.say(mother, CRUISER_LINE, 6, 'normal');
+    }
     for (const ev of this.survey.step(dt, { pos: g.pos, standing: g.mode === Mode.Ground })) {
       if (ev.type === 'fixed') {
         this.sfx('objective', undefined, -3);

@@ -211,9 +211,9 @@ describe('File 6: the clocks and the gale', () => {
     for (let i = 0; i < 60 * 60; i++) {
       m.step(DT, { ...NO_CONTROLS });
       m.takeEvents();
-      const b = m.world.bounds;
       const p = m.gull.pos;
-      worst = Math.max(worst, b.eMin - p.e, p.e - b.eMax, b.nMin - p.n, p.n - b.nMax);
+      // How far outside the play area (the Range off the mouth is part of it: World.edgeRoom).
+      worst = Math.max(worst, -m.world.edgeRoom(p.e, p.n));
     }
     expect(worst).toBeLessThan(60);
   });

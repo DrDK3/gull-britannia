@@ -127,8 +127,8 @@ describe('the Air Regiment’s low passes: the schedule', () => {
 
 describe('the Air Regiment’s low passes: the track on the real town', () => {
   const w = realTown();
-  const B = w.bounds;
-  const inside = (e: number, n: number) => e > B.eMin && e < B.eMax && n > B.nMin && n < B.nMax;
+  // The play area is more than one box (src/gull/game/playArea.ts): the Range, and the cruiser in it, are inside.
+  const inside = (e: number, n: number) => w.inPlay(e, n);
 
   it('keeps every aircraft of every pass 10 m clear of everything the grids and the scenery hold, and 25 m over the hills beyond', () => {
     let worstGrid = Infinity;

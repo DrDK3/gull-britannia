@@ -54,9 +54,9 @@ const gale = (seed?: number) => {
 };
 const UP = (WEATHERS.gale.windFromDeg * Math.PI) / 180;
 const outside = (m: FreeFlight) => {
-  const b = m.world.bounds;
   const p = m.gull.pos;
-  return Math.max(b.eMin - p.e, p.e - b.eMax, b.nMin - p.n, p.n - b.nMax);
+  // How far outside the play area, whichever of its boxes is nearest (World.edgeRoom).
+  return -m.world.edgeRoom(p.e, p.n);
 };
 
 describe('the weather choice', () => {

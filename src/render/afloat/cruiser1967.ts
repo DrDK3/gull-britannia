@@ -4,7 +4,7 @@ import { ensign, lettering } from '../traffic';
 import { shared } from '../dispose';
 import {
   AFTER, BOATS, BREAKWATER, BREAK_Z, BRIDGE, CAPSTANS, CRANES, CRUISER, DECKHOUSE, DECK_EDGE, FOCSLE_Y, FUNNEL, FUNNELS, GALLEY_VENT, HALF_LENGTH, MAINMAST, MOUNT100, MOUNT37, MOUNTS_100,
-  MOUNTS_37, PLATFORMS, PLATFORM_THICK, QUARTER_Y, SHELTER_Y, SIDE_DIRECTOR, SIDE_DIRECTORS, STAFFS, TIER2_Y, TURRET, TURRETS, deckAt, deckHalfAt, type Turret,
+  MOUNTS_37, PLATFORMS, PLATFORM_THICK, QUARTER_Y, SHELTER_Y, SIDE_DIRECTOR, SIDE_DIRECTORS, STAFFS, TIER2_Y, TURRET, TURRETS, cruiserParts, deckAt, deckHalfAt, type Turret,
 } from '../../gull/game/cruiser';
 
 /**
@@ -27,9 +27,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const PAINT = shared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }));
 
 const C = {
-  grey: 0x7c878d,
-  greyDark: 0x626c72,
-  greyLight: 0x8d989d,
+  grey: 0x58636a,
+  greyDark: 0x434c52,
+  greyLight: 0x6c777e,
   deck: 0x6a3b30,
   deckWorn: 0x5a3229,
   boot: 0x191a1b,
@@ -75,11 +75,11 @@ function block(bottom: THREE.Vector3[], top: THREE.Vector3[]): THREE.BufferGeome
   return geometryOf(pos);
 }
 
-/** The stations the hull is lofted through: the deck edge's own, and one every 5 m between. */
-function stations(z0: number, z1: number): number[] {
+/** The stations the hull is lofted through: the deck edge's own, and (near) one every 5 m between. */
+function stations(z0: number, z1: number, fine: boolean): number[] {
   const set = new Set<number>([z0, z1]);
   for (const [z] of DECK_EDGE) if (z > z0 && z < z1) set.add(z);
-  for (let z = Math.ceil(z0 / 5) * 5; z < z1; z += 5) if (z > z0) set.add(z);
+  if (fine) for (let z = Math.ceil(z0 / 5) * 5; z < z1; z += 5) if (z > z0) set.add(z);
   return [...set].sort((a, b) => a - b);
 }
 
@@ -97,7 +97,7 @@ const BOOT_TOP = 0.5;
 const KEEL = -1.2;
 
 /** The shell from below the water to the deck edge, the decks and the bulkhead at the break. */
-function hullInto(kit: Kit): void {
+function hullInto(kit: Kit, fine = true): void {
   const side: number[] = [];
   const boot: number[] = [];
   const under: number[] = [];
@@ -127,8 +127,8 @@ function hullInto(kit: Kit): void {
       quad(deck, V(-ha, y(za), za), V(ha, y(za), za), V(hb, y(zb), zb), V(-hb, y(zb), zb), V(0, 1, 0));
     }
   };
-  run(stations(-HALF_LENGTH, BREAK_Z), (z) => deckAt(Math.min(z, BREAK_Z - 1e-6)));
-  run(stations(BREAK_Z, HALF_LENGTH), () => QUARTER_Y);
+  run(stations(-HALF_LENGTH, BREAK_Z, fine), (z) => deckAt(Math.min(z, BREAK_Z - 1e-6)));
+  run(stations(BREAK_Z, HALF_LENGTH, fine), () => QUARTER_Y);
   kit.add(geometryOf(side), PAINT, C.grey);
   kit.add(geometryOf(boot), PAINT, C.boot);
   kit.add(geometryOf(under), PAINT, C.under);
@@ -271,9 +271,34 @@ function star(r: number): THREE.BufferGeometry {
   return g;
 }
 
-/** The cruiser, built once: one painted mesh, her number and name, and her ensign and jack on pivots the wind turns. */
+/** Beyond this far from the eye (m) she is drawn plain (`farModel`): from the town she is 1.5 km and more away. */
+export const CRUISER_FAR_M = 900;
+
+/**
+ * Her far model: the hull lofted through the deck edge's own stations and every solid part of her plan as a plain box
+ * or drum (some 2,500 triangles for the near model's 17,600). No rails, aerials, scuttles or lettering.
+ */
+function farModel(): THREE.Object3D {
+  const kit = new Kit();
+  hullInto(kit, false);
+  for (const q of cruiserParts()) {
+    if (q.what === 'hull' || q.what === 'capstan' || q.what === 'galley ventilator' || q.what.endsWith('staff')) continue;
+    const colour = q.what === 'boat' ? C.greyLight : /barbette|ring|platform|rangefinder|mast|crane/.test(q.what) ? C.greyDark : C.grey;
+    if (q.kind === 'box') box(kit, q.x0, q.x1, q.z0, q.z1, q.y0, q.y1, colour);
+    else drum(kit, q.x, q.z, Math.max(q.r, 0.3), q.y0, q.y1, colour, q.r < 1 ? 5 : 8);
+  }
+  // The funnels' black tops.
+  for (const f of FUNNELS) box(kit, -FUNNEL.x + 0.05, FUNNEL.x - 0.05, f.z - FUNNEL.half + FUNNEL.rake - 0.05, f.z + FUNNEL.half + FUNNEL.rake + 0.05, f.top - FUNNEL.cap, f.top + 0.02, C.black);
+  return kit.build('cruiser-far');
+}
+
+/**
+ * The cruiser, built once: one painted mesh near and a plainer one far (a THREE.LOD, which the renderer switches by
+ * the eye's distance), her number and name, and her ensign and jack on pivots the wind turns.
+ */
 export function cruiser1967(): THREE.Group {
   const g = new THREE.Group();
+  const near = new THREE.Group();
   const kit = new Kit();
   hullInto(kit);
   const D = FOCSLE_Y;
@@ -306,7 +331,7 @@ export function cruiser1967(): THREE.Group {
   for (const q of PLATFORMS) drum(kit, 0, q.z, q.r, q.top - PLATFORM_THICK, q.top, C.greyDark, 16);
   directorInto(kit, B.director.z, B.director.r, B.tower.top, B.director.top, B.director.arms);
   // The foremast: a pole with struts to the tower, a yard, and the air-warning aerial at its head.
-  rod(kit, V(0, B.conning.top, B.mast.z), V(0, B.mast.top, B.mast.z), B.mast.r, C.greyDark, 8);
+  rod(kit, V(0, B.tier3.top, B.mast.z), V(0, B.mast.top, B.mast.z), B.mast.r, C.greyDark, 8);
   for (const s of [-1, 1]) rod(kit, V(s * 1.2, B.tower.top - 0.2, B.tower.z + 0.6), V(0, 33.5, B.mast.z), 0.1, C.greyDark);
   rod(kit, V(-5.5, 34, B.mast.z), V(5.5, 34, B.mast.z), 0.07, C.greyDark);
   aerial(kit, 35.4, B.mast.z, 6.4, 1.7);
@@ -366,7 +391,7 @@ export function cruiser1967(): THREE.Group {
     const bk = m.z - m.dir * l;
     kit.add(block([V(m.x - w, y0, f), V(m.x + w, y0, f), V(m.x + w, y0, bk), V(m.x - w, y0, bk)], [V(m.x - w + 0.5, y1, f - m.dir * 1.0), V(m.x + w - 0.5, y1, f - m.dir * 1.0), V(m.x + w - 0.3, y1, bk), V(m.x - w + 0.3, y1, bk)]), PAINT, C.grey);
     for (const k of [-0.55, 0.55]) {
-      kit.rod(V(m.x + k, y0 + 1.15, f - m.dir * 0.4), V(m.x + k, y0 + 1.6, f + m.dir * MOUNT100.barrel), 0.085, PAINT, C.greyDark, 6);
+      kit.rod(V(m.x + k, y0 + 1.15, f - m.dir * 0.4), V(m.x + k, y0 + 1.6, f + m.dir * MOUNT100.barrel), 0.11, PAINT, C.black, 6);
       kit.rod(V(m.x + k, y0 + 1.15, f - m.dir * 0.2), V(m.x + k, y0 + 1.25, f + m.dir * 0.9), 0.2, PAINT, C.canvas, 6);
     }
   }
@@ -383,7 +408,7 @@ export function cruiser1967(): THREE.Group {
     // The twin mount: a cradle and two barrels, trained outboard and up.
     const s = Math.sign(m.x);
     box(kit, m.x - 0.45, m.x + 0.45, m.z - 0.5, m.z + 0.5, m.y + 0.06, m.y + 1.0, C.greyDark);
-    for (const k of [-0.22, 0.22]) rod(kit, V(m.x, m.y + 1.0, m.z + k), V(m.x + s * 2.3, m.y + 2.0, m.z + k), 0.045, C.black, 5);
+    for (const k of [-0.22, 0.22]) rod(kit, V(m.x, m.y + 1.0, m.z + k), V(m.x + s * 2.3, m.y + 2.0, m.z + k), 0.06, C.black, 5);
   }
   for (const d of SIDE_DIRECTORS) {
     drum(kit, d.x, d.z, SIDE_DIRECTOR.r, D, SIDE_DIRECTOR.top, C.grey, 12);
@@ -470,7 +495,7 @@ export function cruiser1967(): THREE.Group {
   }
 
   const body = kit.build('cruiser');
-  g.add(body);
+  near.add(body);
 
   // ---- her number on her bows, her name on her quarters (no canvas, in tests: nothing drawn)
   for (const s of [-1, 1]) {
@@ -481,7 +506,7 @@ export function cruiser1967(): THREE.Group {
       num.rotation.order = 'YXZ';
       num.rotation.y = h.yaw;
       num.rotation.x = h.tilt;
-      g.add(num);
+      near.add(num);
     }
     const name = lettering(CRUISER.cyrillic, 7.2, 0.8, '#c8a64a', '700 150px Georgia, "Times New Roman", serif');
     if (name) {
@@ -490,9 +515,14 @@ export function cruiser1967(): THREE.Group {
       name.rotation.order = 'YXZ';
       name.rotation.y = h.yaw;
       name.rotation.x = h.tilt;
-      g.add(name);
+      near.add(name);
     }
   }
+  const lod = new THREE.LOD();
+  lod.name = 'cruiser-lod';
+  lod.addLevel(near, 0);
+  lod.addLevel(farModel(), CRUISER_FAR_M, 0.05);
+  g.add(lod);
   g.name = 'cruiser';
   return g;
 }

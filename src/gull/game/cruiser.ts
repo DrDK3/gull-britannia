@@ -304,11 +304,13 @@ export function cruiserParts(): CruiserPart[] {
   out.push(cyl('tower mast', 0, B.tower.z, B.tower.r, B.conning.top, B.tower.top));
   out.push(cyl('main director', 0, B.director.z, B.director.r, B.tower.top, B.director.top));
   out.push(box('rangefinder', -B.director.arms, B.director.arms, B.director.z - 0.4, B.director.z + 0.4, B.director.top - 1.7, B.director.top - 0.9));
-  out.push(cyl('foremast', 0, B.mast.z, B.mast.r, B.conning.top, B.mast.top));
+  // The foremast is stepped on the pilot house's roof, abaft the tower.
+  out.push(cyl('foremast', 0, B.mast.z, B.mast.r, B.tier3.top, B.mast.top));
   for (const q of PLATFORMS) out.push(cyl(q.what, 0, q.z, q.r, q.top - PLATFORM_THICK, q.top));
   // The funnels, the boats between them and their cranes.
   for (const f of FUNNELS) out.push(...funnelParts(f));
-  for (const b of BOATS) out.push(box('boat', b.x0, b.x1, b.z0, b.z1, b.y0, b.y1));
+  // (A boat is solid down to the deck: nothing gets in under her between her cradles.)
+  for (const b of BOATS) out.push(box('boat', b.x0, b.x1, b.z0, b.z1, SHELTER_Y, b.y1));
   for (const c of CRANES) out.push(cyl('boat crane', c.x, c.z, c.r, SHELTER_Y, c.top));
   out.push(cyl('galley ventilator', GALLEY_VENT.x, GALLEY_VENT.z, GALLEY_VENT.r, SHELTER_Y, GALLEY_VENT.top));
   // The mainmast and the after superstructure.
@@ -348,13 +350,26 @@ export function cruiserParts(): CruiserPart[] {
 
 const cm = (v: number) => Math.round(v * 100) / 100;
 
+/**
+ * A round part this thick or thicker (m) is listed as three boxes, an octagon: the world meets a listed post as a
+ * post (a glancing knock, never a tumble: World.collidePost), which is right for a mast and wrong for a barbette.
+ */
+export const ROUND_AS_BOXES_M = 1;
+const OCT = Math.tan(Math.PI / 8);
+
 /** Her solid shape as the bake lists it (boxes [x0, x1, z0, z1, y0, y1], posts [x, z, y0, y1, r]). */
 export function cruiserShape(): ShapeData {
   const b: number[][] = [];
   const p: number[][] = [];
   for (const q of cruiserParts()) {
     if (q.kind === 'box') b.push([q.x0, q.x1, q.z0, q.z1, q.y0, q.y1].map(cm));
-    else p.push([q.x, q.z, q.y0, q.y1, q.r].map(cm));
+    else if (q.r < ROUND_AS_BOXES_M) p.push([q.x, q.z, q.y0, q.y1, q.r].map(cm));
+    else {
+      const d = q.r * Math.SQRT1_2;
+      b.push([q.x - q.r, q.x + q.r, q.z - q.r * OCT, q.z + q.r * OCT, q.y0, q.y1].map(cm));
+      b.push([q.x - q.r * OCT, q.x + q.r * OCT, q.z - q.r, q.z + q.r, q.y0, q.y1].map(cm));
+      b.push([q.x - d, q.x + d, q.z - d, q.z + d, q.y0, q.y1].map(cm));
+    }
   }
   return { b, p };
 }
