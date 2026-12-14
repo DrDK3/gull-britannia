@@ -496,6 +496,15 @@ function buildItem(kind: ItemKind): THREE.Object3D {
       add(g, new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), MAT.iron, 0, 0.065, 0, false).rotation.z = Math.PI / 2;
       break;
     }
+    case 'chips': {
+      // File 7: Mr Tozer's chips in a page of the tide table: an open parcel of newsprint, and the chips.
+      const page = add(g, new THREE.BoxGeometry(0.2, 0.012, 0.16), MAT.paper, 0, 0.006, 0, false);
+      page.rotation.y = 0.2;
+      for (const sx of [-1, 1]) add(g, new THREE.BoxGeometry(0.012, 0.05, 0.15), MAT.paper, sx * 0.085, 0.03, 0, false).rotation.set(0, 0.2, -sx * 0.5);
+      for (let i = 0; i < 4; i++) add(g, new THREE.BoxGeometry(0.15, 0.004, 0.006), M(0x55565c), 0, 0.0125, -0.055 + i * 0.036, false).rotation.y = 0.2;
+      for (let i = 0; i < 7; i++) add(g, new THREE.BoxGeometry(0.1, 0.022, 0.022), MAT.chip, -0.02 + (i % 3) * 0.02, 0.026 + Math.floor(i / 3) * 0.02, -0.04 + (i % 4) * 0.026, false).rotation.set(0, 0.5 + i * 0.9, 0.06);
+      break;
+    }
     case 'warrant':
       // File 6: a leave warrant, folded once, the Marshal's red stamp on it.
       add(g, new THREE.BoxGeometry(0.2, 0.01, 0.14), MAT.paper, 0, 0.005, 0, false);
@@ -777,6 +786,16 @@ export class MissionView {
     const wing = mission.allies.length;
     this.flock = new GullFlock(wing + AMBIENT_MAX);
     this.group.add(this.flock.mesh);
+    // File 7's gull of the Baltic Fleet (Larus fuscus fuscus): the same bird with a back nearly black.
+    const baltic = mission.allies.findIndex((a) => a.callsign === 'Chaikin');
+    if (baltic >= 0) {
+      const mantle = new THREE.Color(PAL.mantle);
+      const dark = new THREE.Color(0x24272c);
+      this.flock.tint(baltic, (c) => {
+        const d = Math.hypot(c.r - mantle.r, c.g - mantle.g, c.b - mantle.b);
+        if (d < 0.14) c.lerp(dark, 1 - d / 0.14);
+      });
+    }
     for (let i = AMBIENT_MAX - 1; i >= 0; i--) this.ambientFree.push(wing + i);
     this.walkPhase = new Float32Array(wing + AMBIENT_MAX);
     this.footing = new Float64Array((wing + AMBIENT_MAX) * 4).fill(NaN);

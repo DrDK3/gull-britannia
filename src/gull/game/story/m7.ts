@@ -3,8 +3,9 @@
  *
  * For the story: Section G is dissolved and Mother has resigned (File 6); a cruiser has come about the submarine and
  * will fire a full practice over the town at eleven, in chalk; her company does not go to stations without tea; she has
- * one samovar. Nobody is under orders. Level brief, and what this file does and does not take from the owner's request:
- * docs/story/missions/m7.md.
+ * one samovar. Nobody is under orders. Nobody aboard the Dorothy May knows the way in either: a gull of the cruiser's
+ * own does, Seaman (Gull) Chaikin, who taps from under her bows in cipher and in Russian (story/m7decode.ts). Level
+ * brief, and what this file does and does not take from the owner's request: docs/story/missions/m7.md.
  */
 import { aloud, say, type FileStory } from './types';
 
@@ -13,7 +14,7 @@ export const M7_STORY: FileStory = {
   number: 7,
   title: 'Elevenses',
   district: 'The Range',
-  blurb: 'A cruiser, a practice at eleven, and one samovar. Down her side, under her guns.',
+  blurb: 'A cruiser, a practice at eleven, one samovar, and a gull who wants to come over. He does not squawk in English.',
   date: '1967-06-17',
   hour: '10.50',
 
@@ -21,21 +22,24 @@ export const M7_STORY: FileStory = {
     file: 'SECTION G / FILE 7',
     dateline: 'THE RANGE, OFF DARTMOUTH · SATURDAY 17 JUNE 1967 · 10.50 HRS · SECTION DISSOLVED',
     brief:
-      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a full practice over the town: every gun, chalk rounds. Her company will not go to stations without tea. She has one samovar, under the galley ventilator.\n\nThe Wing has tried. Mother is on the Dorothy May, privately.',
-    orders: ['Come in over her bows, low.', 'Fly down her port side, under her deck.', 'Climb at the ladder. One on the galley ventilator.', 'Before eleven.'],
+      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a full practice over the town: every gun, chalk rounds. Her company will not go to stations without tea. She has one samovar.\n\nThe Wing has tried, and is white. Nobody knows the way in but a gull of hers, on a punt under her bows, who has been tapping at us since dawn. Mother is on the Dorothy May, privately.',
+    orders: ['Take Mr Tozer’s chips to the gull under her bows. Low, dead ahead of her.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
     dossier:
       'Scrumpy,\n\n' +
       'This is not a file. I have numbered it 7 because things want numbering.\n\n' +
       'The cruiser Protokol arrived on Friday night about a submarine. She is 210 metres of grey paint with twelve six-inch guns, and at eleven this morning she fires a full practice over Dartmouth: chalk rounds, every gun, twenty minutes. Nobody will be hurt. Everything will be white. Mrs Pascoe has her washing out. The regatta bunting went up on Thursday.\n\n' +
-      'Her Captain’s Standing Order No. 1, which Mr Tozer had from a bumboat man, is that the ship’s company does not go to action stations without tea. She has 1,250 men and one samovar: forty litres, in the galley, under the galley ventilator, port side, at the foot of the after funnel. The ventilator is open. It is about two metres across. One on the samovar and there is no tea.\n\n' +
-      'Within three hundred yards every gun she has bears on a flying gull, and her gunnery officer has waited six years for a target. She cannot fire over her own bows, low down. Nor at anything under her own side, below her deck. Three store lighters lie along her port side; the way between is nine metres wide. There are booms across it. One gun tub overlooks the ventilator.\n\n' +
-      'Mr Tozer has us at anchor between the castles, dead ahead of her. It is the one place she cannot fire at, and he says it is where the bass are.\n\n' +
-      'The Wing went out at first light without being asked, and came back white. They are sitting on the first lighter. They may be asked.\n\n' +
+      'Her Captain’s Standing Order No. 1, which Mr Tozer had from a bumboat man, is that the ship’s company does not go to action stations without tea. She has 1,250 men and one samovar: forty litres, somewhere in her. One on the samovar and there is no tea.\n\n' +
+      'Within three hundred yards every gun she has bears on a flying gull, and her gunnery officer has waited six years for a target. The Wing went out at first light without being asked, and came back white. They are sitting on a store lighter at her side. They may be asked.\n\n' +
+      'Mr Tozer has us at anchor between the castles, dead ahead of her. Nothing has fired at us here, and he says it is where the bass are.\n\n' +
+      'There is a gull on the painters’ punt under her bows. He is one of theirs: Baltic, dark in the back, a ring on his leg. Nothing fires at him either. Since ten past six he has been tapping a spoon on a paint tin, at us, in Morse. I have it all down. It is not English, and as it stands it is not Russian. I think he wants to come over. I think he knows the ship.\n\n' +
+      'Mr Tozer says nobody ever came over for nothing, and has done him some chips. They are on the wheelhouse. They are not for you.\n\n' +
       'You are not under orders. Neither am I.',
     signed: 'Dorothy May Yeo',
   },
 
   objectives: [
+    { id: 'chips', text: 'Take the chips to the gull under her bows: low, dead ahead of her' },
+    { id: 'code', text: 'Find out what he is saying' },
     { id: 'bows', text: 'Come in over her bows, low: she cannot fire ahead' },
     { id: 'side', text: 'Fly down her port side, under her deck, inside the lighters' },
     { id: 'vent', text: 'Climb at the ladder. One on the galley ventilator' },
@@ -44,12 +48,15 @@ export const M7_STORY: FileStory = {
   ],
 
   perches: {
-    'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'Mother is aboard. The cruiser is dead ahead: the one way she cannot fire.' },
+    'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'Mother is aboard. The cruiser is dead ahead: nothing has fired this way.' },
+    punt: { name: 'The painters’ punt', hint: 'Under her bows. No gun bears here. He knows it.' },
     lighter: { name: 'The first lighter', hint: 'The Wing, resting. No gun bears here.' },
   },
 
   toasts: {
     tea: 'Tea, then stations, at 11.00',
+    met: 'Chips: accepted. He is tapping again',
+    more: 'Mr Tozer has put more chips on the wheelhouse',
     chalked: 'CHALKED: marked by the cruiser. It brushes off',
     near: 'Chalk, close. Get low, or under her side',
     wide: 'The cruiser claims a gull. The claim is disputed',
@@ -69,12 +76,30 @@ export const M7_STORY: FileStory = {
       when: 'The file opens, on the Dorothy May’s wheelhouse.',
       lines: [
         say('mother', 'Morning, Scrumpy. Mother here. Privately. There is no Section. There is a wireless.'),
-        say('mother', 'One on her samovar, down the galley ventilator, before eleven. No tea, no practice.'),
+        say('mother', 'At eleven she chalks the town. She will not go to stations without tea. One samovar. No tea, no practice.'),
+      ],
+    },
+    {
+      id: 'm7.gull',
+      when: 'After the welcome, in turn: the gull under her bows, and the chips.',
+      lines: [
+        say('mother', 'A gull on the punt under her bows. One of hers. He has tapped at us since dawn, and nothing fires at him.'),
+        say('mother', 'Mr Tozer’s chips are at your feet: {interact}. Take them to him. Low, and dead ahead of her.'),
+      ],
+    },
+    { id: 'm7.eat', when: 'The lead tries to eat the chips.', lines: [say('mother', 'Those are his, Scrumpy. I know. I do know.')] },
+    { id: 'm7.unread', when: 'His signal’s sheet is put away unread.', lines: [say('mother', 'He is still tapping. When you are ready: {interact}, on the punt.')] },
+    {
+      id: 'm7.read',
+      when: 'His signal is read: the way in, as orders.',
+      lines: [
+        say('mother', 'So. Down her port side, below her deck, inside the lighters. Nothing bears there. Climb at the ladder.'),
+        say('mother', 'The galley ventilator is over the ladder, by the gun tub. One, before eleven. He will mind the chips.'),
       ],
     },
     {
       id: 'm7.rule',
-      when: 'After the welcome, in turn: the rule of the guns.',
+      when: 'After the welcome, when the signal was read before the file opened (tests of the run): the rule of the guns.',
       lines: [
         say('mother', 'Inside three hundred yards every gun bears on a flying gull. Except dead ahead, low. And under her side.'),
         say('mother', 'Follow the mark. In over her bows, under seven metres. Then down her port side, below her deck.'),
@@ -90,8 +115,8 @@ export const M7_STORY: FileStory = {
         say('padre', 'For what they are about to receive. They received it on the breakwater.', 'flavour'),
       ],
     },
-    { id: 'm7.seen', when: 'The guns have the gull in sight for the first time.', lines: [say('mother', 'They have seen you. Down, and dead ahead of her, or under her side. Chalk in a moment.', 'urgent')] },
-    { id: 'm7.chalked', when: 'The first burst that marks the gull.', lines: [say('mother', 'Marked. It brushes off. Get low and come in over her bows again.')] },
+    { id: 'm7.seen', when: 'The guns have the gull in sight for the first time.', lines: [say('mother', 'They have seen you. Down, and dead ahead of her. Chalk in a moment.', 'urgent')] },
+    { id: 'm7.chalked', when: 'The first burst that marks the gull.', lines: [say('mother', 'Marked. It brushes off. Get low, and dead ahead of her. Nothing fires there.')] },
     { id: 'm7.arc', when: 'Inside her range, dead ahead and low, for the first time. Dropped if the gull is under her side before it can be said.', lines: [say('mother', 'Good. She cannot fire over her own bows. Stay under seven metres. Keep her stem dead ahead.')] },
     { id: 'm7.side', when: 'Under her port side for the first time. Dropped if the ladder is astern before it can be said.', lines: [say('mother', 'Under her side. Nothing bears. Stay below her deck. It is her lee: get your wind back for the climb.')] },
     {
@@ -292,6 +317,14 @@ export const M7_STORY: FileStory = {
         when: 'The samovar hit, and Gristle came without being asked.',
         text: 'The Protokol’s practice of 17 June was postponed at 10.58 for want of tea, and cancelled at noon for want of a samovar. She weighed at 14.00. Dartmouth is the colour it was. A second gull was seen on the sights of a gun tub at the material time. Nobody asked it to be there. Nothing has been said, and nothing will be. There is no Section, so there is no report. This is not it.',
       },
+      {
+        when: 'Added to either of the above when his signal was read.',
+        text: 'Seaman (Gull) Chaikin, late of the Baltic Fleet, is aboard the Dorothy May. He asked for asylum and was given chips. Both are understood to be permanent. He has been shown the kettle and has not left it.',
+      },
+      {
+        when: 'Added to either of the above when the samovar was hit and his signal never read.',
+        text: 'A gull of the Baltic Fleet who had signalled from under her bows since dawn was not answered. He came over at 10.59 all the same and is aboard the Dorothy May. Chips were mentioned, by him, at length. Nobody aboard can say in what language.',
+      },
     ],
   },
   lost: 'The operation was lost. The operative was not. Nothing is filed: there is no Section to file it. The town is white until Tuesday, and the samovar goes on again at 10.40.',
@@ -327,6 +360,7 @@ export const M7_STORY: FileStory = {
     { when: 'The samovar was hit.', text: 'The Committee did not authorise the cancellation of a naval gunnery practice, and accepts no thanks for it.' },
     { when: 'The practice was fired.', text: 'The room above the Market is white. The Committee has resolved to describe this as redecoration.' },
     { when: 'The Wing was asked.', text: 'The Committee observes that the Bomber Wing was never on its books either.' },
+    { when: 'The signal was read.', text: 'A seaman of a foreign navy has been given asylum and chips by a Section that does not exist. The Committee has no heading for this, and has opened one.' },
   ],
 
   personnel: [
@@ -338,6 +372,8 @@ export const M7_STORY: FileStory = {
     { id: 'm7.clean', kind: 'citation', title: 'The Colour He Went Out', text: 'Returned from a firing practice unmarked. The only one of the Wing who did.', when: 'The samovar hit, and never chalked.' },
     { id: 'm7.early', kind: 'citation', title: 'Before The Boil', text: 'Hit with five minutes in hand. The tea had not been poured, and was not.', when: 'The samovar hit before 10.55.' },
     { id: 'm7.chalked', kind: 'reprimand', title: 'Whitewashed', text: 'Was marked with chalk on more than two occasions. It brushes off. It was not brushed off.', when: 'Chalked more than twice.' },
+    { id: 'm7.walkin', kind: 'citation', title: 'The Walk-In', text: 'Took chips to a seaman of the Baltic Fleet and came back with a cruiser’s ventilation.', when: 'His signal read.' },
+    { id: 'm7.ownwork', kind: 'citation', title: 'Own Work', text: 'Read a signal in cipher and in Russian without asking Mother. Mother has noted that she was not asked.', when: 'His signal read without help.' },
     { id: 'm7.deck', kind: 'reprimand', title: 'Wet Paint', text: 'Stood on a cruiser’s deck long enough to be hosed off it.', when: 'Swept off her deck.' },
   ],
 

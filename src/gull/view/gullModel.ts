@@ -286,6 +286,23 @@ export class GullFlock {
     }
   }
 
+  /**
+   * Repaint gull `i` for good: each of its vertices' colours through `f`, in place (File 7's gull of the Baltic Fleet
+   * has a dark back). The flock is one geometry of `capacity` copies, each with its own colours.
+   */
+  tint(i: number, f: (c: THREE.Color) => void): void {
+    const col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+    if (!col || i < 0 || i >= this.capacity) return;
+    const n = col.count / Math.max(1, this.capacity);
+    const c = new THREE.Color();
+    for (let v = Math.round(i * n); v < Math.round((i + 1) * n); v++) {
+      c.fromBufferAttribute(col, v);
+      f(c);
+      col.setXYZ(v, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  }
+
   /** Draw gull `i` this frame: its centre (in the frame of the mesh's parent), compass heading, flight-path pitch. */
   place(i: number, pos: THREE.Vector3, yaw: number, pitch: number, a: GullAnim, dt: number, scale = 1): void {
     const st = this.states[i];

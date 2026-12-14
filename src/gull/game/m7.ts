@@ -24,16 +24,26 @@
  * Under her side is her lee: the breath comes back there (LEE_BREATH_S), so that the climb at the ladder can be made
  * by a gull that worked all the way in.
  *
+ * Before any of it, the walk-in (the owner's codebreaking task; decode.ts, story/m7decode.ts). Nobody aboard the
+ * Dorothy May knows the way in. A gull of the cruiser's own, Seaman (Gull) Chaikin, sits on the painters' punt under
+ * her bows (PUNT), where nothing bears, and has tapped at them since dawn. The lead takes him Mr Tozer's chips (an
+ * item of the file's own, so the marker and the landing lead to him); given them, his signal's sheet is wanted
+ * (`takeDecode`: the controller puts it up and pauses the game), and read, it is the orders: her port side, under the
+ * booms, the ladder, the galley's ventilator. The sheet put away unread, {interact} on the punt has it again. A lead
+ * who knows the way already may leave him tapping; he comes over all the same. `skipWalkIn` is for tests of the run.
+ *
  * Everything is deterministic: the scatter of the bursts is from the mission's Rng. The rounds are drawn by the tank's
  * gunnery view, from the same list (GarrisonPlay.shots).
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, MOUNT37, MOUNTS_37, TIER2_Y, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { windOf } from './flight/wind';
+import { Decoder } from './decode';
 import { Mode, RADIUS, type Gull, type GullProfile } from './gull';
-import { Mission, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
+import { ItemState, type Item } from './items';
+import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
 import { AllyGull, AllyState } from './parade';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { M7_STORY, barks, objectiveText, perch, remark, tagOf, toast, type CastId } from './story';
 import { v3, type Solid, type V3, type World } from './world';
 
@@ -102,6 +112,16 @@ export const LEE_BREATH_S = 4;
 export const VENT_R = 0.95;
 /** The opening of the mark's gate: this far ahead of her stem the marker first leads (m). */
 export const GATE_AHEAD_M = 190;
+
+/**
+ * The painters' punt under her bows (her frame): two drums and a few planks on a line from her stem, where Seaman
+ * (Gull) Chaikin sits and taps. Dead ahead of her and low, so nothing bears on it. `top` is its planks over the water.
+ */
+export const PUNT = { x: -4.5, z: -(HALF_LENGTH + 7), halfL: 1.5, halfW: 0.85, top: 0.42 } as const;
+/** His chips, knocked out of the beak or left lying, are on the wheelhouse again after this long (s). */
+export const CHIPS_BACK_S = 12;
+/** Within this of the punt's middle on its feet, {interact} has his signal's sheet again (m). */
+export const PUNT_REACH_M = 3;
 
 /** The rule of the guns. */
 export const GUNS = {
@@ -233,10 +253,25 @@ export class Mission7 extends Mission {
   private talkN = 0;
   /** The lessons of the way in that have been said (not `lessons`: the coach reads that name off a mission). */
   private readonly taught = new Set<string>();
+  /** The walk-in: his chips have reached him (`met`), and his signal has been read (`read`: the way in is known). */
+  met = false;
+  read = false;
+  /** The file was begun with the signal already read (tests of the run itself). */
+  walkInSkipped = false;
+  readonly decoder: Decoder;
+  private decodeWanted = false;
+  chaikin!: Wingman;
+  chips!: Item;
+  puntDrop!: DropPoint;
+  private house = v3();
+  private chipsLoose = 0;
+  private tapT = 2.5;
+  private cameUnder = false;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
     world.setWind(windOf(M7_CONDITIONS, seed, 0.08));
+    this.decoder = new Decoder(seed);
   }
 
   // ------------------------------------------------------------------ places
@@ -304,6 +339,9 @@ export class Mission7 extends Mission {
     this.npcs.push({ id: 'mother', style: 'civilian', pos: aft(1.6, -0.7), yaw: toShip, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     this.npcs.push({ id: 'skipper', style: 'civilian', pos: aft(2.6, 0.8), yaw: toShip + 0.5, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0.4, moving: false });
     this.spawnGull(v3(house.e, house.n, house.h + RADIUS + 0.03), toShip, M7_PROFILE);
+    this.house = house;
+    // Mr Tozer's chips, in a page of the tide table, on the wheelhouse roof at the gull's feet.
+    this.chips = this.addItem('chips', v3(house.e + Math.cos(dm.yaw) * 0.45, house.n - Math.sin(dm.yaw) * 0.45, house.h + 0.02), dm.yaw, 'Mr Tozer’s');
     // The first sight: over the gull to the cruiser in the Range.
     this.gateView = { toward: { e: CRUISER.e, n: CRUISER.n }, dist: 6, up: 2.6, pitchDeg: -2, side: -1.4 };
 
@@ -377,6 +415,23 @@ export class Mission7 extends Mission {
       }
       this.addProp({ id: 'ladder', kind: 'ship_ladder', pos: v3(c.e, c.n, wl), yaw: H, float: 0, data: { len: LADDER.z1 - LADDER.z0, top, foot: LADDER.foot, out: LADDER.out }, solids });
     }
+    {
+      // The painters' punt under her bows, and the gull on it. His own random stream: the guns' scatter is the mission's.
+      const c = cruiserAt(PUNT.x, PUNT.z);
+      this.addProp({
+        id: 'punt',
+        kind: 'paint_punt',
+        pos: v3(c.e, c.n, wl),
+        yaw: H,
+        float: 0,
+        data: { halfL: PUNT.halfL, halfW: PUNT.halfW, top: PUNT.top, stemX: -PUNT.x, stemZ: -HALF_LENGTH - PUNT.z },
+        solids: [{ solid: this.box(c.e, c.n, -H, PUNT.halfW, PUNT.halfL, wl - 0.25, wl + PUNT.top, 'punt'), dh0: -0.25, dh1: PUNT.top }],
+      });
+      this.chaikin = new Wingman('Chaikin', this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.22), new Rng(4127), H);
+      this.allies.push(this.chaikin);
+      this.addPerch('punt', this.at(PUNT.x, PUNT.z - 0.75, PUNT.top), P('punt').name, P('punt').hint, this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.3));
+      this.puntDrop = this.addDrop('punt', this.at(PUNT.x, PUNT.z - 0.15, PUNT.top), 'the gull on the punt', ['chips'], 'nest', 2.4);
+    }
     // The steam that comes up the ventilator afterwards (drawing only).
     const vt = this.ventTop();
     this.steam = this.addProp({ id: 'steam', kind: 'vent_steam', pos: vt, yaw: 0, float: GALLEY_VENT.top, data: { on: false, since: 0 } });
@@ -402,8 +457,12 @@ export class Mission7 extends Mission {
     const lp = this.at(-(LIGHTER_IN + LIGHTER.beam / 2), L1.z1 - LIGHTER.stackAft - 2.5, LIGHTER.stack);
     this.addPerch('lighter', lp, P('lighter').name, P('lighter').hint, this.ladderMark());
 
-    // The orders. The marker leads to the gate off her bows, then her stem, then the ladder, then the ventilator.
-    this.addObjective('bows', O('bows'), () => this.gate());
+    // The orders. First the walk-in: the chips to the gull on the punt, and his signal. Read, it is the rest: her side
+    // from her stem to the ladder, then the ventilator. (`bows` is the way in when the walk-in is skipped: the marker
+    // leads to the gate off her bows.)
+    this.addObjective('chips', O('chips'), () => (this.chips.state === ItemState.Placed || this.chips.state === ItemState.Loose ? this.chips.pos : this.puntDrop.pos));
+    this.addObjective('code', O('code'), () => this.puntDrop.pos, false, 'hidden');
+    this.addObjective('bows', O('bows'), () => this.gate(), false, 'hidden');
     this.addObjective('side', O('side'), () => this.stem(), false, 'hidden');
     this.addObjective('vent', O('vent'), () => this.ventTop(), false, 'hidden');
     this.addObjective('ask', O('ask'), undefined, true);
@@ -425,9 +484,107 @@ export class Mission7 extends Mission {
     this.music('m7');
     this.sayLine('m7.start');
     this.sayLine('m7.start', 1);
-    this.sayLine('m7.rule');
-    this.sayLine('m7.rule', 1);
+    if (this.read) {
+      this.sayLine('m7.rule');
+      this.sayLine('m7.rule', 1);
+    } else {
+      this.sayLine('m7.gull');
+      this.sayLine('m7.gull', 1);
+    }
     this.toast(T('tea'), 'info');
+  }
+
+  // ------------------------------------------------------------------ the walk-in
+
+  /**
+   * For tests of the run itself: the file as it stands once his signal has been read (the chips given, the way in
+   * known, the first order the way in over her bows). Before `start`.
+   */
+  skipWalkIn(): this {
+    this.walkInSkipped = true;
+    this.met = this.read = true;
+    this.chips.deliverTo(this.puntDrop.pos);
+    for (const id of ['chips', 'code']) this.setObjective(id, 'done');
+    this.setObjective('bows', 'active');
+    return this;
+  }
+
+  /** On the punt, or as good as: on its feet within PUNT_REACH_M of its middle. */
+  atPunt(): boolean {
+    const g = this.gull;
+    const c = this.puntDrop.pos;
+    return !g.isAirborne() && Math.hypot(g.pos.e - c.e, g.pos.n - c.n) < PUNT_REACH_M && Math.abs(g.pos.h - c.h) < 1.5;
+  }
+
+  /** His signal's sheet is wanted (the controller puts it up and pauses the game): handed over once each time. */
+  takeDecode(): Decoder | undefined {
+    if (!this.decodeWanted) return undefined;
+    this.decodeWanted = false;
+    return this.decoder;
+  }
+
+  /** The sheet is put away. Read, the way in is known and the orders say it; unread, he is still tapping. */
+  decodeClosed(): void {
+    if (this.read || !this.met) return;
+    if (!this.decoder.solved) {
+      this.sayLineOnce('m7.unread', 'm7.unread');
+      return;
+    }
+    this.read = true;
+    this.completeObjective('code');
+    if (this.hit || this.fired) return;
+    // He came in over her bows to get here: that order is done, unsaid.
+    this.setObjective('bows', 'done');
+    this.setObjective('side', 'active');
+    this.sayLine('m7.read');
+    this.sayLine('m7.read', 1);
+    this.lesson('m7.lane', () => this.pastLadder || inCruiser(this.gull.pos.e, this.gull.pos.n).z > BOOMS[1]!.z);
+  }
+
+  protected override onItemDelivered(it: Item, d: DropPoint): void {
+    if (it !== this.chips || d !== this.puntDrop || this.met) return;
+    this.met = true;
+    this.completeObjective('chips');
+    this.setObjective('code', 'active');
+    this.toast(T('met'), 'good');
+    this.decodeWanted = true;
+  }
+
+  /** On the punt with nothing in the beak and his signal unread: the sheet again. */
+  override interact(): void {
+    if (this.running && this.met && !this.read && !this.beak && this.atPunt()) {
+      this.decodeWanted = true;
+      return;
+    }
+    super.interact();
+  }
+
+  /** The chips are not the lead's. */
+  override eat(): void {
+    if (this.running && this.beak === this.chips) {
+      this.sayLineOnce('m7.eat', 'm7.eat');
+      return;
+    }
+    super.eat();
+  }
+
+  private tickWalkIn(dt: number): void {
+    if (this.read || this.hit || this.fired) return;
+    // His chips, knocked out of the beak or left lying: Mr Tozer puts more on the wheelhouse.
+    if (!this.met && this.chips.state === ItemState.Loose) {
+      this.chipsLoose += dt;
+      if (this.chipsLoose > CHIPS_BACK_S) {
+        this.chipsLoose = 0;
+        this.chips.placeHome();
+        this.toast(T('more'), 'info');
+      }
+    } else this.chipsLoose = 0;
+    // He taps, a few times a minute: a spoon on a paint tin, heard from the punt.
+    this.tapT -= dt;
+    if (this.tapT <= 0) {
+      this.tapT = 5;
+      this.sfx('morse_tin', this.puntDrop.pos, -3);
+    }
   }
 
   // ------------------------------------------------------------------ the guns
@@ -507,7 +664,7 @@ export class Mission7 extends Mission {
     // has room for it (the lane is eight seconds long: what is said in it is said before it).
     if (this.sight === 'ahead') {
       this.lesson('m7.arc', () => this.sight === 'under' || this.pastLadder);
-      if (inCruiser(g.pos.e, g.pos.n).z > -HALF_LENGTH - LANE_SAID_M) this.lesson('m7.lane', () => this.pastLadder || inCruiser(g.pos.e, g.pos.n).z > BOOMS[1]!.z);
+      if (this.read && inCruiser(g.pos.e, g.pos.n).z > -HALF_LENGTH - LANE_SAID_M) this.lesson('m7.lane', () => this.pastLadder || inCruiser(g.pos.e, g.pos.n).z > BOOMS[1]!.z);
     }
     // The bursts in the air.
     for (let i = this.bursts.length - 1; i >= 0; i--) {
@@ -584,18 +741,22 @@ export class Mission7 extends Mission {
     const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
     // The lee of her side: the breath comes back.
     if (flying && this.sight === 'under') g.breath = Math.min(1, g.breath + dt / LEE_BREATH_S);
-    // Under her side for the first time: the first order is done.
-    if (flying && this.sight === 'under' && x < 0 && this.objectiveState('bows') === 'active') {
-      this.completeObjective('bows');
-      this.setObjective('side', 'active');
-      this.setObjectiveTarget('side', () => this.ladderMark());
+    // Under her side for the first time with the way in known: the way in over her bows is done, and the marker goes
+    // on to the ladder.
+    if (flying && this.sight === 'under' && x < 0 && this.read && !this.cameUnder) {
+      this.cameUnder = true;
+      if (this.objectiveState('bows') === 'active') this.completeObjective('bows');
+      if (this.objectiveState('side') !== 'done') {
+        this.setObjective('side', 'active');
+        this.setObjectiveTarget('side', () => this.ladderMark());
+      }
       this.lesson('m7.side', () => this.pastLadder);
     }
     // The lead is coming in: inside the arc ahead of her within COMING_M of her stem, or under her port side. That is
     // when Gristle goes, so that he is on the sights as the lead climbs: asked, or on the third pass unasked.
     // Aft along her, as a gull flying in over her bows goes (m/s).
     const closing = -(g.vel.e * Math.sin(CRUISER.heading) + g.vel.n * Math.cos(CRUISER.heading));
-    const coming = flying && x < 0.5 * SIDE_X && closing > 3 && ((this.sight === 'ahead' && z > -HALF_LENGTH - COMING_M) || (this.sight === 'under' && z < LADDER.z0));
+    const coming = this.read && flying && x < 0.5 * SIDE_X && closing > 3 && ((this.sight === 'ahead' && z > -HALF_LENGTH - COMING_M) || (this.sight === 'under' && z < LADDER.z0));
     if (coming && !this.gristle.flying && !this.gristle.away && this.tubBlind <= 0) {
       if (this.wanted) {
         this.wanted = false;
@@ -746,6 +907,7 @@ export class Mission7 extends Mission {
     const g = this.gull;
     this.steam.pos = this.ventTop();
     this.tickWing(dt);
+    this.tickWalkIn(dt);
     this.tickGuns(dt);
     this.tickPass(dt);
     this.tickDeck(dt);
@@ -806,6 +968,14 @@ export class Mission7 extends Mission {
     this.bursts.length = 0;
     this.completeObjective('vent');
     for (const id of ['bows', 'side']) if (this.objectiveState(id) !== 'done') this.setObjective(id, 'done');
+    // A lead who knew the way and left him tapping: those orders were not done. He comes over all the same.
+    for (const id of ['chips', 'code']) if (this.objectiveState(id) !== 'done') this.setObjective(id, 'failed');
+    if (this.chips.state === ItemState.Held) this.beak = undefined;
+    this.after(3, () => {
+      const h = this.house;
+      const sit = v3(h.e - Math.cos(M7.dorothy.yaw) * 0.5, h.n + Math.sin(M7.dorothy.yaw) * 0.5, h.h + 0.22);
+      this.chaikin.send([this.at(PUNT.x, PUNT.z - 25, 3), v3(sit.e, sit.n, sit.h + 2.5), sit], sit);
+    });
     if (this.objectiveState('clean') === 'active') this.completeObjective('clean');
     this.toast(T('hit'), 'good');
     this.sfx('tea', this.ventTop(), 2);
@@ -860,8 +1030,11 @@ export class Mission7 extends Mission {
   override prompt(): string {
     if (!this.running || this.hit || this.fired) return super.prompt();
     const g = this.gull;
+    if (!this.read && !this.beak && this.atPunt()) return this.met ? 'His signal again: {interact}.' : super.prompt();
+    if (this.read && !this.walkInSkipped && !this.cameUnder && this.atPunt()) return 'Go: {flap}. Down her port side, below her deck, inside the lighters.';
     if (g.isAirborne()) {
-      if (this.sight === 'seen') return 'Seen. Get low, dead ahead of her, or under her side.';
+      if (this.sight === 'seen') return this.read ? 'Seen. Get low, dead ahead of her, or under her side.' : 'Seen. Get low, and dead ahead of her.';
+      if (!this.read) return this.sight === 'ahead' && this.beak === this.chips && !this.dropInRange(this.chips) ? 'Under seven metres, her stem dead ahead. The punt is under her bows: hold {land} at the marker.' : super.prompt();
       if (this.inLane()) {
         const { z } = inCruiser(g.pos.e, g.pos.n);
         if (z < LADDER.z0 - 6) return 'Stay below her deck, under the booms. Climb at the ladder.';
@@ -885,6 +1058,7 @@ export class Mission7 extends Mission {
     const left = this.hit ? TEA_S - this.hitAt : 0;
     return [
       ['One in the samovar', this.hit ? 600 : 0],
+      ['A signal from a gull, read', this.read && !this.walkInSkipped ? 100 : 0],
       ['First pass', first ? 250 : 0],
       ['Nobody on the gun tub', this.hit && !this.hitBlind ? 200 : 0],
       ['Returned the colour he went out', this.hit && this.tally.chalked === 0 ? 200 : 0],
@@ -906,6 +1080,7 @@ export class Mission7 extends Mission {
     const r = M7_STORY.committee.filter((c) => c.when === 'Always.').map((c) => c.text);
     if (this.hit) r.push(remark('m7', 'The samovar was hit.'));
     if (this.asked) r.push(remark('m7', 'The Wing was asked.'));
+    if (this.read && !this.walkInSkipped) r.push(remark('m7', 'The signal was read.'));
     return r;
   }
 
@@ -924,12 +1099,16 @@ export class Mission7 extends Mission {
     add('early', this.hit && this.hitAt < TEA_S - 300);
     add('chalked', this.tally.chalked > 2);
     add('deck', this.tally.swept > 0);
+    add('walkin', this.read && !this.walkInSkipped);
+    add('ownwork', this.read && !this.walkInSkipped && this.decoder.helped === 0);
     return out;
   }
 
   override debriefText(): string {
     if (this.outcome === 'compromised') return M7_STORY.debrief.compromised;
-    return this.unasked ? M7_STORY.debrief.alt![0]!.text : M7_STORY.debrief.standard;
+    const base = this.unasked ? M7_STORY.debrief.alt![0]!.text : M7_STORY.debrief.standard;
+    // The gull from under her bows comes over either way: asked, or left tapping.
+    return this.walkInSkipped ? base : `${base} ${M7_STORY.debrief.alt![this.read ? 1 : 2]!.text}`;
   }
 }
 

@@ -4,7 +4,7 @@
  */
 import { World, add, scale, v3, type V3 } from './world';
 
-export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit';
+export type ItemKind = 'chip' | 'pasty' | 'crust' | 'fishhead' | 'bun' | 'dispatch' | 'document' | 'worm' | 'crab' | 'sandwich' | 'tin' | 'annex' | 'lid' | 'wheel' | 'potato' | 'film' | 'warrant' | 'mackerel' | 'sugar' | 'biscuit' | 'chips';
 
 /** Taken: gone for good with someone who is not a guard (the courier has his dispatch back). */
 export const ItemState = { Placed: 0, Held: 1, Loose: 2, CarriedByGuard: 3, Delivered: 4, Consumed: 5, Taken: 6 } as const;
@@ -41,6 +41,9 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   sugar: { name: 'Sugar bowl', heldScale: 0.7 },
   // handoff: (people) a tea biscuit, shared by the garrison off duty.
   biscuit: { name: 'Tea biscuit', food: 8, heldScale: 0.9 },
+  // File 7: Mr Tozer's chips, in a page of the tide table, for a gull of the Baltic Fleet (the file's own: carried and
+  // given, never eaten by the one who carries them).
+  chips: { name: 'Chips in newspaper', mission: true, heldScale: 0.8 },
 };
 
 export class Item {

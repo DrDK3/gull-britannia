@@ -1,7 +1,7 @@
 /**
  * File 7's props (src/gull/game/m7.ts), drawn: the three store lighters along the cruiser's port side, the two boat
  * booms and the whaler at the first, the painting stage on her side, the accommodation ladder that is the mark to
- * climb at, and the steam that comes up the galley's ventilator afterwards.
+ * climb at, the painters' punt under her bows, and the steam that comes up the galley's ventilator afterwards.
  *
  * Every prop's frame is the cruiser's own (the mission gives each her heading): −z towards her bows, +x to starboard
  * (towards her, for whatever lies in the lane), y up from the prop's `pos`, which is on the water. Sizes come from the
@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { LIGHTER, WHALER } from '../game/m7';
 import type { Prop } from '../game/mission';
 
-export const M7_PROPS = new Set(['lighter', 'boat_boom', 'whaler', 'paint_stage', 'ship_ladder', 'vent_steam']);
+export const M7_PROPS = new Set(['lighter', 'boat_boom', 'whaler', 'paint_stage', 'ship_ladder', 'vent_steam', 'paint_punt']);
 
 const C = {
   tar: 0x1d2023,
@@ -192,6 +192,87 @@ function ladder(p: Prop): THREE.Group {
   return g;
 }
 
+/**
+ * The painters' punt under her bows: planks on two oil drums, made fast to her stem by a long painter. A tin of grey
+ * and the spoon that has been tapping on it since dawn; a long-handled brush; and a seaman's cap with nobody under
+ * it, because the seaman under it is a gull.
+ */
+function punt(p: Prop): THREE.Group {
+  const g = new THREE.Group();
+  const hl = Number(p.data?.halfL ?? 1.5);
+  const hw = Number(p.data?.halfW ?? 0.85);
+  const top = Number(p.data?.top ?? 0.42);
+  const drum = mat(C.tar, 0.9);
+  for (const x of [-hw + 0.32, hw - 0.32]) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, hl * 2 - 0.3, 12), drum);
+    d.rotation.x = Math.PI / 2;
+    d.position.set(x, top - 0.36, 0);
+    d.castShadow = true;
+    g.add(d);
+    for (const z of [-hl * 0.55, hl * 0.55]) {
+      const hoop = new THREE.Mesh(new THREE.CylinderGeometry(0.315, 0.315, 0.05, 12), mat(C.iron));
+      hoop.rotation.x = Math.PI / 2;
+      hoop.position.set(x, top - 0.36, z);
+      g.add(hoop);
+    }
+  }
+  // Bearers across the drums, then the planks along, each a little out of true and one shorter than the rest.
+  const wood = mat(C.plank);
+  for (const z of [-hl + 0.3, 0, hl - 0.3]) box(g, mat(C.spar), -hw, hw, top - 0.1, top - 0.05, z - 0.06, z + 0.06, false);
+  const n = 6;
+  for (let k = 0; k < n; k++) {
+    const x0 = -hw + (k * 2 * hw) / n;
+    const short = k === 4 ? 0.22 : 0;
+    box(g, k % 2 ? wood : mat(0x8c7a5a), x0 + 0.01, x0 + (2 * hw) / n - 0.01, top - 0.05, top, -hl + (k % 3) * 0.03, hl - short - (k % 2) * 0.04);
+  }
+  // Splashes of the cruiser's grey on the planks, where a brush has been put down.
+  const grey = mat(C.grey, 0.95);
+  for (const [x, z, r] of [
+    [0.3, 0.5, 0.16],
+    [-0.4, -0.3, 0.1],
+    [0.1, 1.0, 0.08],
+  ] as const) {
+    const blot = new THREE.Mesh(new THREE.CircleGeometry(r, 9), grey);
+    blot.rotation.x = -Math.PI / 2;
+    blot.position.set(x, top + 0.004, z);
+    g.add(blot);
+  }
+  // The tin, with its wire handle down, and the spoon across it.
+  const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.2, 10), mat(C.pot, 0.5));
+  tin.position.set(0.36, top + 0.1, 1.05);
+  tin.castShadow = true;
+  g.add(tin);
+  const paint = new THREE.Mesh(new THREE.CircleGeometry(0.092, 10), grey);
+  paint.rotation.x = -Math.PI / 2;
+  paint.position.set(0.36, top + 0.196, 1.05);
+  g.add(paint);
+  rod(g, mat(0xb9bcc0, 0.45), new THREE.Vector3(0.2, top + 0.215, 0.98), new THREE.Vector3(0.42, top + 0.205, 1.12), 0.012);
+  // The brush on its long handle, lying along the planks.
+  rod(g, mat(C.spar), new THREE.Vector3(-0.55, top + 0.03, -1.1), new THREE.Vector3(-0.42, top + 0.03, 0.7), 0.018);
+  box(g, grey, -0.6, -0.5, top + 0.005, top + 0.06, -1.24, -1.08, false);
+  // The cap: a flat blue crown, a black band and two ribbons down the planks.
+  const cap = new THREE.Group();
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.045, 14), mat(0x1c2740, 0.9));
+  crown.position.y = 0.062;
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14), mat(0x0d0e11, 0.9));
+  band.position.y = 0.02;
+  cap.add(crown, band);
+  for (const dx of [-0.03, 0.03]) {
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.2), mat(0x0d0e11, 0.9));
+    r.position.set(dx, 0.004, 0.2);
+    r.rotation.y = dx * 6;
+    cap.add(r);
+  }
+  cap.position.set(-0.3, top, 1.05);
+  cap.rotation.y = 0.5;
+  g.add(cap);
+  // The painter, from a ring at the punt's end up to her stem.
+  const sx = Number(p.data?.stemX ?? 4.5);
+  const sz = Number(p.data?.stemZ ?? 7);
+  rod(g, mat(C.rope), new THREE.Vector3(0, top, hl - 0.05), new THREE.Vector3(sx, 2.4, sz), 0.02);
+  return g;
+}
+
 const STEAM_N = 9;
 
 /** The steam up the ventilator: puffs that rise, widen and thin, once there is anything to steam about. */
@@ -220,6 +301,8 @@ export function buildM7Prop(p: Prop): THREE.Object3D {
       return stage(p);
     case 'ship_ladder':
       return ladder(p);
+    case 'paint_punt':
+      return punt(p);
     default:
       return steam();
   }
