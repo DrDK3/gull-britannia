@@ -8,6 +8,8 @@
 import { ferryQueues, fixedDeckAt, floatingDeckAt, standingSpots, walkKeepOut } from '../../src/render/dart';
 import { planDressing } from '../../src/render/dressing/plan';
 import { StreetLife } from '../../src/render/population';
+import { platformLevel, trainShedSolids } from '../../src/render/railway';
+import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { moorings1967 } from '../../src/gull/view/era1967';
 import { sceneryLists } from '../../src/gull/view/heightCapture';
 import { berthOccupancy } from '../../src/sim/env/marinas';
@@ -39,7 +41,7 @@ export function streetOf(detail: 'high' | 'low'): StreetLife {
 
 const cache = new Map<string, SceneryList[]>();
 
-/** The lists for one preset: 'cars', 'moorings' and 'arms' (the Boat Float's and the vessels' empty). */
+/** The lists for one preset: 'cars', 'moorings', 'arms' and 'station' (the Boat Float's and the vessels' empty). */
 export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   const hit = cache.get(detail);
   if (hit) return hit;
@@ -52,7 +54,10 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
     .filter((b) => b.u < berthOccupancy(b.style, 5))
     .map((b) => ({ n: b.n, e: b.e, heading: b.heading, length: b.length, kind: b.kind, seed: b.id * 7 + 3, visible: true }));
   const street = streetOf(detail);
-  const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding() });
+  // Kingswear's train shed and canopy, from the platform road's own frame (the game takes them from the drawn station).
+  const kp = f.railway ? kingswearPlatform(f.railway, t.groundAt) : undefined;
+  const station = kp?.platform ? trainShedSolids(kp.main, kp.prof, kp.platform, platformLevel(kp.main, kp.prof, kp.platform)).boxes : [];
+  const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding(), station });
   cache.set(detail, lists);
   return lists;
 }

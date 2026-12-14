@@ -16,6 +16,7 @@ import { MAST } from '../../render/green/grounds';
 import { piecePosts } from '../../render/dressing/build'; // handoff: (garrison) the watchtowers' and flagstaffs' posts
 import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: (churches)
 import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
+import { SHED_SOLIDS, type ShedBox } from '../../render/railway'; // Gull Britannia: (the lead, O-45) the train shed's roofs, walls and posts
 import { furnitureGeometry, type FurnitureId } from '../../render/period/furniture';
 import { RDYC_FLAGSTAFF, RDYC_FRAME, rdycToEN } from '../../render/rdyc';
 import type { Grid, Post } from '../game/world';
@@ -46,9 +47,11 @@ export interface CaptureArea {
 }
 
 /** Objects that move, or are not solid, by name (src/render/population.ts and friends). */
+// (the lead, O-45) 'train-shed': Kingswear's train shed and canopy are roofs with the platform under them. The grids
+// hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
@@ -309,6 +312,8 @@ export function gatherPosts(dart: DartScene): Post[] {
   // Gull Britannia: (the lead) Kingswear's signals with their dolls, the platform's lamps and the water crane (round
   // "kingswear"), from the plan that draws them: filled when the landmarks are built, which is before any bake.
   for (const p of [...KINGSWEAR_POSTS, ...KINGSWEAR_ALOFT]) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
+  // (the lead, O-45) the train shed's posts on the platform side and the canopy's piers (src/render/railway.ts).
+  for (const p of SHED_SOLIDS.posts) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
   // handoff: (churches) the churches' pinnacles' spirelets, finials, vanes and flagstaff, drawn in landmark-fine.
   for (const p of churchPosts()) put(p.e, p.n, p.ground, p.ground + p.height, p.radius);
   // handoff: (afloat2) the masts of the boats on Sandquay's hard, filled when the yard is built (before any bake).
@@ -469,7 +474,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
-  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [] });
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: SHED_SOLIDS.boxes });
 }
 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
@@ -486,6 +491,8 @@ export interface SceneryInput {
   ebbAt: (n: number, e: number) => { n: number; e: number } | undefined;
   /** The street furniture as it stands (StreetLife.furnitureStanding), for the arms it holds out (FURNITURE_ARMS). */
   furniture: readonly { id: FurnitureId; e: number; n: number; yaw: number; foot: number }[];
+  /** (the lead, O-45) Kingswear's train shed and canopy as level boxes (src/render/railway.ts trainShedSolids). */
+  station?: readonly ShedBox[];
 }
 
 /** The lists of gatherScenery, from its input. */
@@ -584,5 +591,23 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     });
   }
   out.push({ kind: 'arms', tag: 'arm', sight: false, afloat: false, shapes: armShapes, things: arms });
+
+  // (the lead, O-45) Kingswear's train shed and canopy: roofs, boarded walls and gables, each a level box with the air
+  // under it, where the height grids could only hold a block to the ground. A shape for each size of box.
+  const roofShapes: ShapeData[] = [];
+  const roofShape = new Map<string, number>();
+  const roofs: SceneryThing[] = [];
+  for (const b of input.station ?? []) {
+    const dims = [r2(b.hx), r2(b.hz), r2(b.h1 - b.h0)] as const;
+    const key = dims.join(':');
+    let k = roofShape.get(key);
+    if (k === undefined) {
+      k = roofShapes.length;
+      roofShape.set(key, k);
+      roofShapes.push({ b: [[-dims[0], dims[0], -dims[1], dims[1], 0, dims[2]]], p: [] });
+    }
+    roofs.push({ shape: k, at: [r2(b.e), r2(b.n), r4(b.heading), r2(b.h0)] });
+  }
+  out.push({ kind: 'station', tag: 'roof', sight: true, afloat: false, shapes: roofShapes, things: roofs });
   return out;
 }

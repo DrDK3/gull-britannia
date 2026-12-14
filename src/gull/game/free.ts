@@ -13,7 +13,7 @@ import { Mission } from './mission';
 import { tagOf } from './story';
 import { STATIONS, Survey, type Point, type Station, type SurveyRecord, type Threshold } from './survey';
 import { WEATHERS, weatherWind, type WeatherId } from './weather';
-import { v3, type V3, type World } from './world';
+import { insideSolid2d, v3, type V3, type World } from './world';
 
 /** How far in from the edge of the play area the weather slackens (world.windEdge, m). */
 const WIND_EDGE = 220;
@@ -64,7 +64,14 @@ export class FreeFlight extends Mission {
       // cell: the finer bake catches a finial or a chimney pot in the cell, which a gull cannot stand on. The spot itself moves
       // onto that (standOn), a few centimetres in from its edge.
       const q = [-0.25, 0, 0.25];
-      const at = this.world.standOn(s.e, s.n, Math.max(...q.flatMap((de) => q.map((dn) => this.world.footAt(s.e + de, s.n + dn)))));
+      const foot = Math.max(...q.flatMap((de) => q.map((dn) => this.world.footAt(s.e + de, s.n + dn))));
+      // A roof with air under it is the scenery's solid and no cell of the grids (Kingswear's train shed, tag 'roof'):
+      // a station over one stands on the roof, not on the platform below it.
+      const roof = this.world
+        .sceneryNear(s.e, s.n, 0)
+        .filter((x) => x.tag === 'roof' && insideSolid2d(x, s.e, s.n))
+        .reduce((m, x) => Math.max(m, x.h1), -Infinity);
+      const at = roof > foot + 1 ? v3(s.e, s.n, roof) : this.world.standOn(s.e, s.n, foot);
       this.spots.set(s.id, at);
       if (!this.perches.some((p) => Math.hypot(p.pos.e - at.e, p.pos.n - at.n) < 1.6 && Math.abs(p.pos.h - at.h) < 1)) this.addPerch(`survey:${s.id}`, at, s.name);
     }
