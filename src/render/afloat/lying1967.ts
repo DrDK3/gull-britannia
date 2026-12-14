@@ -6,6 +6,7 @@ import { flagYaw } from '../vane';
 import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
 import { K67, nameOnHull, rds1967 } from './ferries1967';
+import { cruiser1967 } from './cruiser1967';
 
 /**
  * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
@@ -310,6 +311,8 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
       return boom1967(length);
     case 'picket':
       return picket1967(length, beam);
+    case 'cruiser':
+      return cruiser1967();
   }
 }
 

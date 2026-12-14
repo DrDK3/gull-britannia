@@ -18,6 +18,7 @@
 import type { DartFeatures } from '../../app/geoLoader';
 import { mooringTrot } from '../../sim/env/trots';
 import { FLEET_67, swingReach } from '../game/fleet67'; // Gull Britannia (agent afloat2)
+import { CRUISER } from '../game/cruiser';
 
 type Pier = DartFeatures['piers'][number];
 type Mooring = DartFeatures['moorings'][number];
@@ -364,7 +365,7 @@ export function posesClash(a: readonly Footprint[], b: readonly Footprint[]): bo
 
 /** What a vessel lying still is, for the picture (src/render/afloat/lying1967.ts). */
 // Gull Britannia: (garrison) the boom and the picket boat off S-197's berth at Sandquay.
-export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat' | 'boom' | 'picket';
+export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat' | 'boom' | 'picket' | 'cruiser';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -402,6 +403,10 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   // lying to its northern end. Not in 1967's sources: the occupation's.
   { id: 'boom', what: 'boom', kind: 'boom', name: 'the garrison’s boom at Sandquay', e: -192, n: 1176, heading: deg(170), length: 64, beam: 1.4 },
   { id: 'picket', what: 'picket boat', kind: 'picket', name: 'the garrison’s picket boat', e: -186.5, n: 1213, heading: deg(200), length: 11, beam: 3.2 },
+  // Gull Britannia: (the owner, 14 December 2026) the cruiser at anchor in the Range, 250 m outside the castles, her
+  // bow to the harbour: a light cruiser of Project 68bis under an invented name (src/gull/game/cruiser.ts, D61). Her
+  // solid shape is her plan's own, not measured from the drawing (src/gull/view/heightCapture.ts).
+  { id: CRUISER.id, what: 'cruiser', kind: 'cruiser', name: CRUISER.name, e: CRUISER.e, n: CRUISER.n, heading: CRUISER.heading, length: CRUISER.length, beam: CRUISER.beam },
 ];
 
 /** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */

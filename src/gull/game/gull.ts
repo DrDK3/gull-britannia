@@ -1567,9 +1567,11 @@ export class Gull {
 
   private boundsStep(dt: number, world: World, host: GullHost): void {
     this.boundTimer = Math.max(0, this.boundTimer - dt);
-    const b = world.bounds;
     const p = this.pos;
-    const inside = (e: number, n: number) => e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax;
+    const inside = (e: number, n: number) => world.inPlay(e, n);
+    // The box the gull is in, or the nearest to it (the play area may be several: World.bounds): it turns for that
+    // box's middle.
+    const b = world.homeBox(p.e, p.n);
     const ce = (b.eMin + b.eMax) / 2;
     const cn = (b.nMin + b.nMax) / 2;
     // Fast over the ground (a gale behind it), the turn back is a wide one: it starts before the edge, a metre for
