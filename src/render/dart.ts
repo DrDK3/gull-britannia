@@ -2,6 +2,7 @@ import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
+import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
@@ -905,7 +906,11 @@ export class DartScene {
       if (ring.length < 3) return;
       if (cover.inside(idx)) return;
       // A landmark may correct the data's heights where photographs show them wrong (src/render/landmarks.ts).
-      const spec = landmarkFor(ring);
+      // Gull Britannia: (the lead, O-22) the College is a landmark drawn as its ranges: each range has the landmark's
+      // walls, slate and windows, and its own roof (not the slopes round a flat top the whole outline was given).
+      const whole = part !== undefined ? landmarkFor(buildings[idx]!.r) : undefined;
+      const ranged = whole?.id === 'brnc' ? whole : undefined;
+      const spec = landmarkFor(ring) ?? ranged;
       const hSpec = spec?.heights;
       const b0 = hSpec ? { ...bData, b: hSpec.base, t: hSpec.top, e: hSpec.eaves } : bData;
       // Gull Britannia: (the lead, O-11) a listed house drawn as its entry describes it (src/render/fabric/listed.ts).
@@ -936,7 +941,7 @@ export class DartScene {
       const noss = !spec && Math.hypot(ce0 - NOSS.centre[0], cn0 - NOSS.centre[1]) < NOSS.radius && b.b < 8;
       const town = TOWNS.some((t) => ce0 >= t.eMin && ce0 <= t.eMax && cn0 >= t.nMin && cn0 <= t.nMax);
       const shop = !spec && !church && !chapel && !!b.n && town && b.b < 8 && (b.c === null || b.c === 'retail' || b.c === 'commercial') && !notAShop(b.n); // Gull Britannia: civic buildings and inns are not shops
-      const look: Look | undefined = spec ?? (noss ? NOSS.look : church || chapel ? { walls: 0x8a8378, roof: 0x3d4148, win: WIN.tall, shape: 'g' } : undefined);
+      const look: Look | undefined = (ranged ? { ...ranged, shape: undefined, parapet: undefined } : spec) ?? (noss ? NOSS.look : church || chapel ? { walls: 0x8a8378, roof: 0x3d4148, win: WIN.tall, shape: 'g' } : undefined);
       const landmark = !!look;
       // The facade (src/render/fabric/facade.ts): a landmark's own colours, else the 1967 palette and a finish.
       // Gull Britannia: (terraces) the houses of one terrace share its walling and roof; a painted front's colour is its own.
@@ -982,8 +987,13 @@ export class DartScene {
         // On a roof sloping up from the parapet ('p'), the parapet stands at the eaves.
         const top = look.shape === 'p' ? b.t - (look.roofDrop ?? 3) : b.t;
         if (look.parapet === 'battlements' || look.parapet === 'corbelled-battlements') battlements(kit, ccwRing, top, look.walls, look.parapet === 'corbelled-battlements', look.parapetCoping); // Gull Britannia (agent landmarks2): a coping
-        if (spec?.extras) {
+        // (A landmark in ranges has its extras once, from the whole building's base, top and outline.)
+        if (spec?.extras && !ranged) {
           for (const x of spec.extras(b0.b, b0.t, ccwRing)) buildExtra(kit, x);
+        } else if (ranged?.extras && part === 0) {
+          const all = buildings[idx]!;
+          for (const x of ranged.extras(all.b, all.t, all.r as [number, number][])) buildExtra(kit, x);
+          collegeDetails(kit);
         }
       }
       // Counter-clockwise (in e, n) so that wall normals face out; party-wall flags follow the ring.

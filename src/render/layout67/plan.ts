@@ -630,6 +630,10 @@ export interface HousePart {
   eaves: number;
   roof: 'h' | 'g';
   pitch: number;
+  /** (the lead, O-22) Its own ground above the building's base (m), where the building climbs a hill: `eaves` is from there. */
+  base?: number;
+  /** (the lead, O-22) Its storeys from its ground to its eaves, where they are not the town's 2.8 m. */
+  floors?: number;
 }
 
 /**
@@ -767,17 +771,80 @@ export function housePartRing(p: HousePart): Pt[] {
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's
  * (TOWN_BLOCKS), each as a building of its own outline, base, eaves, ridge and roof; undefined for any other building.
  */
-export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number }[] | undefined {
+export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number }[] | undefined {
   if (b.s !== 'f') return undefined;
-  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1]));
+  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
   if (!fix) return undefined;
   return fix.parts.map((p) => {
-    const e = b.b + p.eaves;
+    const base = b.b + (p.base ?? 0);
+    const e = base + p.eaves;
     const rise = Math.tan((p.pitch * Math.PI) / 180) * (p.w / 2);
     const d = ((Math.atan2(p.b[0] - p.a[0], p.b[1] - p.a[1]) * 180) / Math.PI + 360) % 360;
-    return { r: housePartRing(p), b: b.b, s: p.roof, d, e, t: e + rise };
+    return { r: housePartRing(p), b: base, s: p.roof, d, e, t: e + rise, ...(p.floors ? { f: p.floors } : {}) };
   });
 }
+
+/**
+ * Gull Britannia: (the lead, O-22) the Britannia Royal Naval College's frame: `u` metres along its river front from its
+ * south-west end (the data's corner at (-693.0, 949.1)) to its north-east (150 m, bearing 50.7°), `v` metres back
+ * from the front, up the hill.
+ */
+export const COLLEGE_FRAME = { o: [-693.0, 949.1] as Pt, u: [0.7733, 0.634] as Pt, v: [-0.634, 0.7733] as Pt, length: 150 } as const;
+export function collegeAt(u: number, v: number): Pt {
+  const F = COLLEGE_FRAME;
+  return [F.o[0] + F.u[0] * u + F.v[0] * v, F.o[1] + F.u[1] * u + F.v[1] * v];
+}
+
+/** A range of the College: `u0`…`u1` by `v0`…`v1` in its frame, its ridge along `along`; `ground` and `eaves` in m ODN. */
+function collegeRange(u0: number, u1: number, v0: number, v1: number, along: 'u' | 'v', ground: number, eaves: number, roof: 'h' | 'g', pitch: number, floors: number): HousePart {
+  const mu = (u0 + u1) / 2;
+  const mv = (v0 + v1) / 2;
+  const [a, b, w] = along === 'u' ? [collegeAt(u0, mv), collegeAt(u1, mv), v1 - v0] : [collegeAt(mu, v0), collegeAt(mu, v1), u1 - u0];
+  return { a, b, w, base: ground - COLLEGE_BASE, eaves: eaves - ground, roof, pitch, floors };
+}
+const COLLEGE_BASE = 55;
+
+/**
+ * Gull Britannia: (the lead, O-22) the College as its ranges. Today's data has it as one outline of 118 corners with
+ * a flat top 18 m up, which was drawn as slopes round a flat roof; Sir Aston Webb's building of 1899 to 1905 (list
+ * entry 1208626, read for what it is: a central entrance block between long wings that end in pavilions, each with a
+ * tower; brick with Portland stone, slate roofs) is ranges under pitched slate. The ranges follow the data's outline
+ * in the College's own frame: the front range of 150 m, the pavilions at
+ * its ends (the larger to the south-west, with its bay to the front), the hall running back from the middle between
+ * two lower flanks, the long range across the back and the blocks behind it, each from the ground it stands on (the
+ * hill rises 15 m from the parade ground to the back). Every height, which range is gabled and which hipped, and the
+ * storeys are estimates (docs/1967/landmarks-audit.md). The roofs are in the grids: a change is a bake.
+ */
+export const COLLEGE: { at: Pt; k: number; what: string; parts: readonly HousePart[] } = {
+  at: [-640, 1000],
+  k: 2381,
+  what: 'the Britannia Royal Naval College: the front range, the entrance block, the two pavilions, the hall and its flanks, the range across the back and the blocks behind',
+  parts: [
+    // The front range (its entrance at the middle is stone on its wall: src/render/landmarks67/college.ts).
+    collegeRange(0, 150, 0, 12.5, 'u', 55.5, 69.5, 'g', 38, 3),
+    // The south-west pavilion: its front range, its bay to the front, the hall behind.
+    collegeRange(-48.7, 0, -8.5, 12.5, 'u', 57, 70.5, 'h', 36, 3),
+    collegeRange(-17, 0, -15.6, -8.5, 'u', 56.5, 70.5, 'h', 40, 3),
+    collegeRange(-48.7, -12, 12.5, 31.7, 'u', 59.5, 70.5, 'h', 36, 2),
+    // The north-east pavilion, the long range behind it and its crosswing.
+    collegeRange(151.8, 170, -15, 19, 'v', 55, 69.5, 'h', 36, 3),
+    collegeRange(163.4, 172, 19, 79, 'v', 57, 67.5, 'g', 40, 2),
+    collegeRange(141.7, 163.4, 42, 55, 'u', 60, 68, 'h', 36, 2),
+    // The hall behind the entrance (the Quarterdeck), between two lower flanks.
+    collegeRange(68, 84, 12.5, 82, 'v', 57.5, 71, 'g', 40, 2),
+    collegeRange(59, 68, 12.5, 82, 'v', 57.5, 66.5, 'h', 36, 2),
+    collegeRange(84, 93.5, 12.5, 82, 'v', 57.5, 66.5, 'h', 36, 2),
+    // Behind the front range, either side of the hall.
+    collegeRange(112, 152, 12.5, 22, 'u', 57, 66, 'h', 36, 2),
+    collegeRange(112.2, 131.9, 22, 30.8, 'u', 58.5, 66, 'h', 36, 2),
+    collegeRange(12.3, 44.7, 12.5, 29.5, 'u', 58.5, 67, 'h', 36, 2),
+    // The range across the back, and the blocks behind it.
+    collegeRange(24.7, 145.1, 82, 95, 'u', 62.5, 73.5, 'g', 38, 2),
+    collegeRange(106.7, 129.4, 95, 117.7, 'u', 64.5, 72.5, 'h', 32, 2),
+    collegeRange(79.2, 102.1, 95, 117, 'u', 66.5, 74, 'h', 32, 2),
+    collegeRange(32.7, 62, 95, 111, 'u', 69, 76, 'h', 34, 2),
+  ],
+};
 
 /**
  * Gull Britannia (kingswear4): Kingswear's ground, from the castle's woods to Waterhead Creek (the river between it and
