@@ -9,8 +9,10 @@
  *  - A name put into a line at play time is written `%who%` (never `{who}`, which would read as an action).
  */
 
-export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6';
-export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'];
+export type FileId = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7';
+export const FILE_IDS: FileId[] = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'];
+/** The campaign proper ends with this file (the logbook, the share card, the last brass); File 7 is a postscript to it. */
+export const LAST_FILE: FileId = 'm6';
 
 /** Everyone who speaks, is spoken of, or has a file. `CAST` in cast.ts has one entry for each. */
 export type CastId =
@@ -46,7 +48,13 @@ export type CastId =
   | 'golubev'
   | 'krull'
   | 'oberst'
-  | 'crew';
+  | 'crew'
+  // The cruiser Protokol (File 7)
+  | 'lebedev'
+  | 'sinitsyn'
+  | 'drozdov'
+  | 'petukhov'
+  | 'vorobyov';
 
 export type Side = 'section-g' | 'wing' | 'town' | 'garrison' | 'boat';
 

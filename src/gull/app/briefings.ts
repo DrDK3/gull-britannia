@@ -10,7 +10,7 @@
  * Paragraphs are separated by a blank line. Name actions as `{action}` (actions.ts), never keys.
  */
 
-import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory } from '../game/story';
+import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY } from '../game/story';
 
 export interface Briefing {
   file: string;
@@ -37,6 +37,7 @@ export const BRIEFINGS: Record<string, Briefing> = {
   m4: fromStory(M4_STORY),
   m5: fromStory(M5_STORY),
   m6: fromStory(M6_STORY),
+  m7: fromStory(M7_STORY),
 };
 
 /** The words a player sees before choosing to read on: the short text and the orders. */
@@ -59,4 +60,6 @@ export const OPERATIONS: OperationInfo[] = [
   { id: 'm4', title: M4_STORY.title, blurb: M4_STORY.blurb, playable: true },
   { id: 'm5', title: M5_STORY.title, blurb: M5_STORY.blurb, playable: true },
   { id: 'm6', title: M6_STORY.title, blurb: M6_STORY.blurb, playable: true },
+  // A postscript (docs/story/missions/m7.md): it opens when File 6 is done; the campaign still ends at File 6.
+  { id: 'm7', title: M7_STORY.title, blurb: M7_STORY.blurb, playable: true },
 ];

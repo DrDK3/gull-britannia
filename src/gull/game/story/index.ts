@@ -10,14 +10,15 @@ import { M3_STORY } from './m3';
 import { M4_STORY } from './m4';
 import { M5_STORY } from './m5';
 import { M6_STORY } from './m6';
+import { M7_STORY } from './m7';
 import { REACTIVE } from './reactive';
 import type { BarkPool, CastId, FileId, FileStory, RadioBeat, RadioLine } from './types';
 
 export * from './types';
 export { CAST, CAST_IDS, COMMON_RADIO, COMMON_REMARKS, GENERIC_BARKS, PERSONNEL_FILE, QUIET_VOICES, REACTIVE, STANDING_ORDERS, castFor };
-export { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY };
+export { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, M7_STORY };
 
-export const STORY: Record<FileId, FileStory> = { m1: M1_STORY, m2: M2_STORY, m3: M3_STORY, m4: M4_STORY, m5: M5_STORY, m6: M6_STORY };
+export const STORY: Record<FileId, FileStory> = { m1: M1_STORY, m2: M2_STORY, m3: M3_STORY, m4: M4_STORY, m5: M5_STORY, m6: M6_STORY, m7: M7_STORY };
 
 /** Every beat of the campaign by id, the base mission's included. */
 const BEATS = new Map<string, RadioBeat>();
