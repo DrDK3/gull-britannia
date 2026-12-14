@@ -67,6 +67,13 @@ needed here), and from the bake's own ground (`World.footAt` over the same box).
 
 ## 1. The Boat Float
 
+> **Done by the lead on 14 December** (`src/render/boatfloatPlan.ts`, `docs/1967/landmarks-audit.md` §18, `CLAUDE.md`):
+> the four walls on the sheets' corners, the slip, the steps, the iron bridge, level quays and square corners, the cars
+> at The Quay's rail. Do not redo it. What is left here for you: the channel under the road is not modelled (the
+> opening is drawn on both wall faces); what stood on the rim in 1967 (railings, chains or nothing) is not known and
+> today's railings are kept; the listed lamp posts are the street's own model. The rest of this section is as it was
+> written before the work, for the sources.
+
 The inner harbour between the Quay and the Embankment, entered under the Embankment's road by a bridge. Drawn by
 `src/render/boatfloat.ts`, with its boats in the scenery's lists (the bake's `boatfloat`, 56 things) and the quay
 walls by `src/render/quays.ts`. Settle from the sheets and photographs: its outline and corners; the walls (stone,

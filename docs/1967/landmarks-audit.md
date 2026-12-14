@@ -802,3 +802,62 @@ north-west corner and 15.4 m at its south-west without the shelf the real church
 aisle's windows are behind the bank. The footpath's strip floats about 0.75 m over that ground beside the tower (the
 open matter of paths on steep ground). A cut platform for the church and its yard would mend all three: a change to the
 ground under File 6's opening, a bake, and File 6's flights in hand.
+
+## 18. The Boat Float (done, 14 December)
+
+The owner, 14 December: "The boat float is not drawn correctly - please ensure this is historically accurate."
+
+**What was wrong.** The basin was the survey's ground: a 4 m grid that runs every wall out into a bank, so its corners
+were round. The quay rule (a wall along the waterline's contour where houses stand near) found walls on parts of it,
+and the rest were added on a rectangle up to 8 m off the true corners. The roads' corridors and the quays' fill stood
+on the banks: the south quay reached 4 m into the basin, and a second wall inside the north and east walls cut the
+north-east strip off as a trench full of water, which is where the slip is. The bridge to the river was painted as a
+round stone arch. Nine cars were planned on the false south bank, most of them half over its edge and so not drawn.
+
+**The sources.** The 1:2,500 sheet of about 1904 and the six-inch sheet of about 1960 (National Library of Scotland,
+resampled into the game's frame at 5 px/m: the station's outline on the old sheet lies on today's within a metre),
+the list entry for the basin's walls (read for what the thing is; no text, plan or picture copied), the list entry for
+the lamp post beside the steps, and the survey's own ground read before the roads and the fill change it.
+
+| The record | Drawn (`src/render/boatfloatPlan.ts`, `src/render/boatfloat.ts`) |
+| --- | --- |
+| Both sheets: four straight walls of a trapezoid, wider at its north end | `BOATFLOAT_RIM`: north-west (-347.3, 415.0), north-east (-288.2, 425.8), south-east (-292.9, 363.1), south-west (-332.2, 360.1). 60.1 m along the north wall, 39.4 m along the south, 62.9 m and 56.9 m down the east and west |
+| The entry: coursed limestone with some granite | The town's quay walls (`src/render/quays.ts`), weedy below high water, with their coping |
+| The 1904 sheet letters "Slip" inside the north-east corner along the east wall; the entry has a ramp down the east side | `BOATFLOAT_SLIP`: a stone ramp 3.2 m wide against the east wall, from the north quay's level at the corner to the mud 20 m south, with ribs across it for the feet |
+| The 1904 sheet marks steps on the west wall at about n 386 to 393; the entry has a flight of steps on the west side; another entry has a lamp post a metre west of the steps | `BOATFLOAT_STEPS`: a landing at the quay and a flight of 17 risers falling south along the wall to the mud; the listed lamp at (-342.1, 391.0) is 1.4 m behind the wall at the landing |
+| The entry: the road crosses the channel to the river on a pair of cast-iron girders, a flat segmental arch below | `BOATFLOAT_BRIDGE`: on the basin's east wall and on the river wall, a dark opening 4.6 m wide under a flat arc, the iron web and its flanges over it, a dressed stone pier each side. Nothing goes through: the channel under the road is not modelled |
+
+**How the corners were found.** Each wall's bank in the survey's 4 m ground crosses half its height along a straight
+line; the four lines meet at (-347.4, 415.6), (-288.1, 427.5), (-292.9, 363.1) and (-332.2, 360.1), within a metre or
+two of the old sheet's corners with no shift. The north wall is drawn 1.3 m south of that, so that the footpath the
+map has along it lies on the quay and not in the water. The survey's river wall is notched at n 402, where the channel
+comes out; the bridge's opening is drawn there and the slip ends 1.2 m short of it.
+
+**The ground.** The walls are four of the town's quay walls (`townQuays`, `src/app/geoLoader.ts`), and the contour's
+rule is kept 9 m off the rim. Before the roads read the ground the quays round the basin are made level and the basin
+is filled to its walls' tops (`levelBoatFloat`): a road or a path along the rim read its own level half way down the
+bank, and the walk along the north wall dipped a metre. After the roads the basin is cut to the mud (`layBoatFloat`:
+-0.4 m at the walls' feet, the survey's own floor where that is lower, -1.45 m in the middle, which is File 3's mud).
+A cell whose centre is within 0.75 m inside a face stays at the quay's level, and the four corners are drawn square
+(`squareBoatFloatCorners`): both mend what the drawn triangles did at a wall that lies askew of the grid (a pit in the
+quay behind the face, a bank of earth across each corner). The same steps are in the tests' real town
+(`tests/fabric/realData.ts`) and the physics' ground (`physicsGround`).
+
+**Estimates (E).** The quays' levels (2.9 m; 3.1 m on the Embankment's side); the mud's level at the walls; the slip's
+width, length and gradient (about 1 in 6); the steps' width, the number of risers and that they fall southward; the
+bridge's span and the depth of its girders; the black railings round the rim and the iron ladders (what stood on the
+rim in 1967 is not known: today's railings are kept); how many small boats lay there and of what kinds.
+
+**The cars.** The nine bays of the south side are on The Quay's west rail now (`FLOAT_BAYS`, `src/render/period/
+street.ts`), noses to the basin, south of the steps: the south quay as built is a pavement's width, with the road
+against it. The draws are as they were, so no other car in the town changed. A car there stands on the ground as it is
+drawn (`Placement.quay`). That cars parked at that rail in 1967 is assumed.
+
+**File 3.** Lt Voronova's post, her bollard, the lamp and the edge she calls from are on the Embankment's quay as
+before, 1.0 to 2.8 m behind the east wall's face, and the twelve boats of Annex A are on the survey's mud as before.
+Her place was called "the Boat Float steps", and there are none on that side: the briefing now has her "at the Boat
+Float's rail, on the Embankment side", the perch is "Boat Float lamp" (its id is still `steps`), the tower's sweep
+names "the Boat Float, east" and Pte Borovsky's stop "the Boat Float rail".
+
+**Not done.** The channel under the road (a gull cannot fly through to the river); the listed lamp post south of the
+basin is the street's own model; the granite among the limestone.

@@ -592,7 +592,9 @@ export class StreetLife {
       // that sank one axle in the tar. What leans on a wall (a bicycle) keeps its lean and takes the street's pitch.
       const info = VEHICLE[p.id];
       const w = wheelsOf(info.L, info.W, info.kind === 'small' || p.lean !== undefined);
-      const rest = restOn(stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
+      // (the lead) A car at a quay's rail stands on the ground as drawn (Placement.quay).
+      const feet = p.quay ? o.feetAt : undefined;
+      const rest = restOn(feet ? (e, n) => Math.max(stand(e, n), feet(e, n)) : stand, p.e, p.n, p.yaw, w.halfBase, w.halfTrack);
       // Not a place to park: a wheel over a quay's edge (a van stood half over the Boat Float). It keeps its place in
       // the plan (the people's plan reads it, and the benches follow that), and is simply not drawn.
       // Gull Britannia: (solids) `h`, the height its middle is drawn at (m ODN), for its solid shape.

@@ -30,6 +30,12 @@ export interface Placement<T extends string> {
    * out, not slid along its own length as a car at a kerb is: that is across the road, and it stood in the traffic.
    */
   bay?: true;
+  /**
+   * Gull Britannia: a car at a quay's rail (the Boat Float's bays). It stands on the ground as it is drawn: the grid's
+   * own slope runs down through a quay wall from a cell behind its face, and a car a pace from the rail was stood nose
+   * down on it, in the quay.
+   */
+  quay?: true;
 }
 
 export interface RoadLine {
@@ -451,7 +457,7 @@ export function planStreet(
     if (rng.next() < 0.25 || !clearOfMissions(e, 363.6, 3)) continue;
     const id = pickWeighted(rng, mix);
     const [pe, pn] = onFloatWall(west, FLOAT_BAYS.s0 + bay * FLOAT_BAYS.pitch, -FLOAT_BAYS.back);
-    if (clearOfMissions(pe, pn, 3)) park({ id, e: pe, n: pn, yaw: Math.atan2(west.re, west.rn), spare: 0.33 });
+    if (clearOfMissions(pe, pn, 3)) park({ id, e: pe, n: pn, yaw: Math.atan2(west.re, west.rn), spare: 0.33, bay: true, quay: true });
   }
   // Cars waiting for the ferries (a seeded mix; a van at the back of the longer queues).
   for (const q of FERRY_QUEUES) {
