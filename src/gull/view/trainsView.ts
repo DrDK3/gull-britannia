@@ -11,7 +11,11 @@ import * as THREE from 'three';
 import { Exhaust } from '../../render/railway';
 import type { Mover, MoverPose } from '../game/movers';
 import { STOCK, type StockKind, type Trains } from '../game/trains';
-import { armGeometry, gateGeometry, stockGeometry } from './trainModels';
+import { CAR, CARS, isCar } from '../game/carriage';
+import { LEAF_OF, armGeometry, gateGeometry, leafGeometry, stockGeometry, type LeafLivery } from './trainModels';
+
+/** (O-46) How far a slam door stands open (rad from shut). */
+const DOOR_OPEN_RAD = 1.7;
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
@@ -47,6 +51,10 @@ export class TrainsView {
   private readonly gates: THREE.InstancedMesh;
   private readonly arms: THREE.InstancedMesh;
   private readonly exhaust = new Exhaust();
+  /** (O-46) The carriages' door leaves, one instance a door, by livery: each swings on its hinge with the game's doors. */
+  private readonly leaves = new Map<LeafLivery, THREE.InstancedMesh>();
+  private readonly carM = new THREE.Matrix4();
+  private readonly leafM = new THREE.Matrix4();
   private readonly pose: MoverPose = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
   private readonly m4 = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
@@ -71,6 +79,17 @@ export class TrainsView {
       im.count = 0;
       im.frustumCulled = false;
       this.meshes.set(kind, im);
+      this.group.add(im);
+    }
+    const doors = new Map<LeafLivery, number>();
+    for (const m of trains.movers) if (isCar(m.kind)) doors.set(LEAF_OF[m.kind], (doors.get(LEAF_OF[m.kind]) ?? 0) + 4 * CARS[m.kind].doors.length);
+    for (const [livery, n] of doors) {
+      const im = new THREE.InstancedMesh(leafGeometry(livery), mat, n);
+      im.name = 'trains';
+      im.castShadow = true;
+      im.count = 0;
+      im.frustumCulled = false;
+      this.leaves.set(livery, im);
       this.group.add(im);
     }
     this.gates = new THREE.InstancedMesh(gateGeometry(gateLen), mat, trains.gates.length);
@@ -99,15 +118,35 @@ export class TrainsView {
     if (hidden) return;
     this.lit.value = Math.max(0, Math.min(1, (dark - 0.25) / 0.45));
     for (const im of this.meshes.values()) im.count = 0;
+    for (const im of this.leaves.values()) im.count = 0;
     let lead: Mover | undefined;
     for (const m of this.trains.movers) {
       const im = this.meshes.get(m.kind as StockKind);
       if (!im || !m.active) continue;
       m.drawn(alpha, this.pose);
       im.setMatrixAt(im.count++, this.matrixOf(this.pose, toScene));
+      if (isCar(m.kind)) {
+        // Its doors: the platform side's as far open as the game has them, the other side's shut.
+        const lm = this.leaves.get(LEAF_OF[m.kind])!;
+        const plan = CARS[m.kind];
+        const side = this.trains.platformSide(m);
+        this.carM.copy(this.m4);
+        for (const sx of [-1, 1]) {
+          const turn = sx === side ? sx * this.trains.ajar * DOOR_OPEN_RAD : 0;
+          const x = sx * (CAR.width / 2 - CAR.wall / 2);
+          for (const d of plan.doors) {
+            // A pair of leaves: one hung at each side of the doorway, swinging out and apart.
+            this.leafM.makeRotationY(turn).setPosition(x, 0, d - CAR.door / 2 - plan.len / 2);
+            lm.setMatrixAt(lm.count++, this.leafM.premultiply(this.carM));
+            this.leafM.makeRotationY(Math.PI - turn).setPosition(x, 0, d + CAR.door / 2 - plan.len / 2);
+            lm.setMatrixAt(lm.count++, this.leafM.premultiply(this.carM));
+          }
+        }
+      }
       if ((m.kind === 'dmu-motor' || m.kind === 'loco') && (!lead || Math.hypot(m.vel.e, m.vel.n) > Math.hypot(lead.vel.e, lead.vel.n))) lead = m;
     }
     for (const im of this.meshes.values()) im.instanceMatrix.needsUpdate = true;
+    for (const im of this.leaves.values()) im.instanceMatrix.needsUpdate = true;
     this.trains.gates.forEach((g, i) => {
       g.drawn(alpha, this.pose);
       this.gates.setMatrixAt(i, this.matrixOf(this.pose, toScene));

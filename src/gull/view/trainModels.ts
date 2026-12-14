@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { Kit, mergeParts, polyShape } from '../../render/period/geom';
 import type { StockKind } from '../game/trains';
 import { STOCK } from '../game/trains';
+import { CAR, CARS, carSeats, type CarKind } from '../game/carriage';
 
 /** Liveries (sRGB hex, E: as period colour photographs read). */
 export const LIVERY = {
@@ -26,6 +27,13 @@ export const LIVERY = {
   roof: 0x5a5c5c,
   under: 0x1e1e1e,
   bogie: 0x262626,
+  // (O-46) Inside a carriage: painted panelling, the floor's lino, the seats' moquette, daylight in a window.
+  panel: 0xd9cfb4,
+  ceiling: 0xe4dfd0,
+  lino: 0x6a5a48,
+  moquetteGreen: 0x35503c,
+  moquetteRed: 0x6d2b2c,
+  daylight: 0xcbdbe2,
   lining: 0xc8a650,
   black: 0x161616,
   buffer: 0x8a8d90,
@@ -83,10 +91,103 @@ function roofAndFrame(k: Kit, z0: number, z1: number): void {
   k.box('black', 2.3, 0.45, z1 - z0 - 3, 0, 0.78, (z0 + z1) / 2, LIVERY.under);
 }
 
+/** A saloon window's sill and head, and the bar of its sliding ventilator (m above the rail). */
+const WINDOW = { y0: 1.95, y1: 2.8, bar: 2.56 };
+
+/** The stretches of a side between its doorways (z from the nose), from the body's end to its end. */
+function wallRuns(kind: CarKind, from: number, to: number): [number, number][] {
+  const out: [number, number][] = [];
+  let a = from;
+  for (const d of CARS[kind].doors) {
+    if (d - CAR.door / 2 > a) out.push([a, d - CAR.door / 2]);
+    a = d + CAR.door / 2;
+  }
+  if (to > a) out.push([a, to]);
+  return out;
+}
+
+/** A band along both sides (a lining, a livery's stripe), left out across every doorway. */
+function band(k: Kit, kind: CarKind, role: 'body' | 'cream', thick: number, h: number, from: number, to: number, x: number, y: number, colour: number): void {
+  for (const [a, b] of wallRuns(kind, from, to)) k.pair(role, thick, h, b - a, x, y, (a + b) / 2, colour);
+}
+
+/**
+ * (O-46) A passenger vehicle's body with an inside, by the game's plan (src/gull/game/carriage.ts): the two sides as
+ * the body's own outline with a doorway cut at every door, and between them the floor, the ends and the roof as one
+ * shell round the saloon; panelling, a ceiling, lino, the seats, and each window seen from inside as a pane of
+ * daylight. The door leaves are not part of it (leafGeometry: they swing).
+ */
+function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moquette: number): void {
+  const p = CARS[kind];
+  const L = k.L;
+  const outline = bodyOutline(L, cabNose);
+  const rect = (z0: number, z1: number, y0: number, y1: number) => {
+    const h = new THREE.Path();
+    h.moveTo(z0, y0);
+    h.lineTo(z0, y1);
+    h.lineTo(z1, y1);
+    h.lineTo(z1, y0);
+    h.closePath();
+    return h;
+  };
+  for (const sx of [-1, 1]) {
+    const side = polyShape(outline);
+    for (const d of p.doors) side.holes.push(rect(d - CAR.door / 2, d + CAR.door / 2, CAR.floor, CAR.doorHead));
+    // Near to, a window is an opening: the river from inside, the seats from the platform. (Solid all the same: the
+    // game's wall has no window in it, which is the glass.)
+    if (!k.far) for (const [z, w] of p.windows) side.holes.push(rect(z - w / 2, z + w / 2, WINDOW.y0, WINDOW.y1));
+    k.profile('body', side, CAR.wall, 0, sx * (W / 2 - CAR.wall / 2), colour);
+  }
+  const shell = polyShape(outline);
+  shell.holes.push(rect(p.from, p.to, CAR.floor, CAR.ceiling));
+  k.profile('body', shell, W - 2 * CAR.wall, 0, 0, colour);
+  const inner = W / 2 - CAR.wall;
+  const mid = (p.from + p.to) / 2;
+  const len = p.to - p.from;
+  // The floor's lino, the ceiling, the two ends' panelling.
+  k.box('body', 2 * inner, 0.012, len, 0, CAR.floor + 0.006, mid, LIVERY.lino);
+  k.box('body', 2 * inner, 0.012, len, 0, CAR.ceiling - 0.006, mid, LIVERY.ceiling);
+  for (const z of [p.from + 0.006, p.to - 0.006]) k.box('body', 2 * inner, CAR.ceiling - CAR.floor, 0.012, 0, (CAR.floor + CAR.ceiling) / 2, z, LIVERY.panel);
+  // The sides' panelling between the doorways and over them.
+  for (const d of p.doors) k.pair('body', 0.012, CAR.ceiling - CAR.doorHead, CAR.door, inner - 0.006, (CAR.doorHead + CAR.ceiling) / 2, d, LIVERY.panel);
+  if (k.far) {
+    // From far off: dark glass outside (a "paint" part), a pane of daylight inside.
+    band(k, kind, 'body', 0.012, CAR.ceiling - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + CAR.ceiling) / 2, LIVERY.panel);
+    for (const [z, w] of p.windows) {
+      k.pair('body', 0.03, WINDOW.y1 - WINDOW.y0, w, W / 2 + 0.004, (WINDOW.y0 + WINDOW.y1) / 2, z);
+      k.pair('body', 0.012, WINDOW.y1 - WINDOW.y0, w, inner - 0.014, (WINDOW.y0 + WINDOW.y1) / 2, z, LIVERY.daylight);
+    }
+  } else {
+    // Near to: panelling under the windows, over them and between them, and each window's ventilator bar.
+    band(k, kind, 'body', 0.012, WINDOW.y0 - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + WINDOW.y0) / 2, LIVERY.panel);
+    band(k, kind, 'body', 0.012, CAR.ceiling - WINDOW.y1, p.from, p.to, inner - 0.006, (WINDOW.y1 + CAR.ceiling) / 2, LIVERY.panel);
+    for (const [a, b] of wallRuns(kind, p.from, p.to)) {
+      let z = a;
+      const piece = (to: number) => {
+        if (to - z > 0.01) k.pair('body', 0.012, WINDOW.y1 - WINDOW.y0, to - z, inner - 0.006, (WINDOW.y0 + WINDOW.y1) / 2, (z + to) / 2, LIVERY.panel);
+      };
+      for (const [wz, ww] of [...p.windows].sort((m, n) => m[0] - n[0])) {
+        if (wz + ww / 2 <= a || wz - ww / 2 >= b) continue;
+        piece(wz - ww / 2);
+        z = wz + ww / 2;
+      }
+      piece(b);
+    }
+    for (const [z, w] of p.windows) k.pair('chrome', 0.03, 0.035, w, W / 2 - CAR.wall / 2, WINDOW.bar, z, LIVERY.buffer);
+  }
+  // The seats: a pair of cushions under a back, each side of the gangway.
+  for (const q of carSeats(kind)) {
+    const x = (q.x0 + q.x1) / 2;
+    const w = q.x1 - q.x0;
+    k.box('body', w, CAR.seat - CAR.floor, 2 * q.deep + CAR.backThick, x, (CAR.floor + CAR.seat) / 2, q.zn, moquette);
+    k.box('body', w, CAR.back - CAR.seat, CAR.backThick, x, (CAR.seat + CAR.back) / 2, q.zn, moquette);
+  }
+}
+
 /** A unit's driving motor car: its cab at the nose, a gangwayless inner end, compartment doors down each side. */
 function dmuMotor(k: Kit): void {
   const L = k.L;
-  k.profile('body', polyShape(bodyOutline(L, true)), W, 0.04, 0, LIVERY.muGreen);
+  hollowBody(k, 'dmu-motor', LIVERY.muGreen, true, LIVERY.moquetteGreen);
   roofAndFrame(k, 0.6, L - 0.4);
   // The cab front: two windscreens, a headcode box between them over a small yellow panel, marker lamps.
   const zf = 0.36;
@@ -99,11 +200,11 @@ function dmuMotor(k: Kit): void {
   k.box('black', 0.7, 0.18, 0.04, -0.62, 3.1, zf - 0.01, LIVERY.black);
   if (!k.far) k.box('cream', 0.5, 0.06, 0.02, -0.62, 3.1, zf - 0.035);
   // The cab's side windows and doors; the saloon's windows and doors to each bay.
+  // (O-46: the saloon's doorways and windows are the plan's, drawn with the body; the cab's are here.)
   windows(k, 0.7, 2.2, 1, 0.8, 2.05, 2.8);
-  windows(k, 3.0, L - 0.8, 8, 1.5);
-  doors(k, [2.4, ...Array.from({ length: 8 }, (_, i) => 3.0 + ((L - 3.8) / 8) * (i + 0.5) + ((L - 3.8) / 16))]);
+  doors(k, [2.4]);
   // A lining band at the waist (cream), as the period's units had.
-  k.pair('cream', 0.01, 0.04, L - 1.2, W / 2 + 0.005, 1.75, L / 2 + 0.2, LIVERY.lining);
+  band(k, 'dmu-motor', 'cream', 0.01, 0.04, 0.8, L - 0.4, W / 2 + 0.005, 1.75, LIVERY.lining);
   bogies(k, STOCK['dmu-motor'].half);
   // Under the floor: the engine and its radiator (black boxes).
   k.box('black', 1.8, 0.55, 3.2, 0, 0.75, L / 2 - 1.5, LIVERY.under);
@@ -114,11 +215,9 @@ function dmuMotor(k: Kit): void {
 /** The unit's trailer: doors to every bay, a gangwayless end each side. */
 function dmuTrailer(k: Kit): void {
   const L = k.L;
-  k.profile('body', polyShape(bodyOutline(L, false)), W, 0.04, 0, LIVERY.muGreen);
+  hollowBody(k, 'dmu-trailer', LIVERY.muGreen, false, LIVERY.moquetteGreen);
   roofAndFrame(k, 0.6, L - 0.6);
-  windows(k, 0.9, L - 0.9, 10, 1.3);
-  doors(k, Array.from({ length: 11 }, (_, i) => 0.9 + ((L - 1.8) / 10) * i));
-  k.pair('cream', 0.01, 0.04, L - 1.2, W / 2 + 0.005, 1.75, L / 2, LIVERY.lining);
+  band(k, 'dmu-trailer', 'cream', 0.01, 0.04, 0.6, L - 0.6, W / 2 + 0.005, 1.75, LIVERY.lining);
   bogies(k, STOCK['dmu-trailer'].half);
   buffers(k, 0.38, 1);
   buffers(k, L - 0.38, -1);
@@ -158,17 +257,14 @@ function loco(k: Kit): void {
 function coach(k: Kit, blueGrey: boolean): void {
   const L = k.L;
   const body = blueGrey ? LIVERY.railBlue : LIVERY.maroon;
-  k.profile('body', polyShape(bodyOutline(L, false)), W, 0.04, 0, body);
+  const kind: CarKind = blueGrey ? 'coach-bg' : 'coach-maroon';
+  hollowBody(k, kind, body, false, LIVERY.moquetteRed);
   roofAndFrame(k, 0.6, L - 0.6);
-  if (blueGrey) k.pair('body', 0.01, 1.05, L - 0.9, W / 2 + 0.003, 2.37, L / 2, LIVERY.pearlGrey);
+  if (blueGrey) band(k, kind, 'body', 0.01, 1.05, 0.45, L - 0.45, W / 2 + 0.003, 2.37, LIVERY.pearlGrey);
   else {
-    k.pair('cream', 0.01, 0.03, L - 1.0, W / 2 + 0.004, 1.85, L / 2, LIVERY.lining);
-    k.pair('cream', 0.01, 0.03, L - 1.0, W / 2 + 0.004, 2.95, L / 2, LIVERY.lining);
+    band(k, kind, 'cream', 0.01, 0.03, 0.5, L - 0.5, W / 2 + 0.004, 1.85, LIVERY.lining);
+    band(k, kind, 'cream', 0.01, 0.03, 0.5, L - 0.5, W / 2 + 0.004, 2.95, LIVERY.lining);
   }
-  windows(k, 1.6, L - 1.6, 8, 1.55);
-  doors(k, [1.05, L - 1.05, L / 2]);
-  // The door droplights at the ends.
-  for (const z of [1.05, L - 1.05]) k.pair('body', 0.03, 0.55, 0.5, W / 2 + 0.004, 2.45, z);
   gangway(k, 0.38, 1);
   gangway(k, L - 0.38, -1);
   bogies(k, STOCK['coach-maroon'].half);
@@ -218,6 +314,39 @@ export function stockGeometry(kind: StockKind): THREE.BufferGeometry {
     g = mergeParts(k.parts, true);
     cache.set(kind, g);
   }
+  return g;
+}
+
+/** A door leaf's liveries: the unit's green, a coach's maroon, a coach's blue and grey. */
+export type LeafLivery = 'green' | 'maroon' | 'bg';
+export const LEAF_OF: Readonly<Record<CarKind, LeafLivery>> = { 'dmu-motor': 'green', 'dmu-trailer': 'green', 'coach-maroon': 'maroon', 'coach-bg': 'bg' };
+
+const leaves = new Map<LeafLivery, THREE.BufferGeometry>();
+
+/**
+ * (O-46) One leaf of a doorway's pair, hung at its edge: the hinge is the model's y axis, the leaf runs from it along +z, its
+ * foot at the carriage's floor and its head at the doorway's (heights above the rail, as the vehicle's own model), so
+ * that the vehicle's matrix, a move to the hinge and a turn about y put it in its doorway, shut or swung out. A
+ * droplight in its upper half (a "paint" part: dark glass by day, lit after dark), a handle, its livery's bands.
+ */
+export function leafGeometry(livery: LeafLivery): THREE.BufferGeometry {
+  let g = leaves.get(livery);
+  if (g) return g;
+  const parts: { geo: THREE.BufferGeometry; role: 'body' | 'cream' | 'chrome'; colour?: number }[] = [];
+  const T = 0.05;
+  const w = CAR.door / 2 - 0.015;
+  const put = (role: 'body' | 'cream' | 'chrome', thick: number, y0: number, y1: number, z0: number, z1: number, colour?: number) =>
+    parts.push({ geo: new THREE.BoxGeometry(thick, y1 - y0, z1 - z0).translate(0, (y0 + y1) / 2, (z0 + z1) / 2), role, colour });
+  const body = livery === 'green' ? LIVERY.muGreen : livery === 'maroon' ? LIVERY.maroon : LIVERY.railBlue;
+  put('body', T, CAR.floor, CAR.doorHead, 0.015, 0.015 + w, body);
+  if (livery === 'bg') put('body', T + 0.008, 1.845, 2.895, 0.015, 0.015 + w, LIVERY.pearlGrey);
+  else if (livery === 'green') put('cream', T + 0.008, 1.73, 1.77, 0.015, 0.015 + w, LIVERY.lining);
+  else for (const y of [1.85, 2.95]) put('cream', T + 0.008, y - 0.015, y + 0.015, 0.015, 0.015 + w, LIVERY.lining);
+  // The droplight (no colour: the trains' glass) and the handle by the leaf's free edge.
+  put('body', T + 0.016, 2.1, 2.8, 0.1, 0.015 + w - 0.08);
+  put('chrome', T + 0.05, 1.9, 1.96, w - 0.1, w - 0.02, LIVERY.buffer);
+  g = mergeParts(parts, true);
+  leaves.set(livery, g);
   return g;
 }
 
