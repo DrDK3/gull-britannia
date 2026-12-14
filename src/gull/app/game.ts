@@ -78,6 +78,8 @@ import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/a
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
 import { loadProgress, loadSurvey, saveProgress, saveSurvey, type Progress } from './progress';
 import { FreeFlight } from '../game/free';
+import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
+import type { DecodeView } from '../game/decode';
 import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
 
@@ -323,6 +325,8 @@ export interface GameState {
   survey: SurveyRecord;
   /** A memorandum from Mother on the survey, shown in the pause sheet until it is closed. */
   surveyMemo?: Threshold['id'];
+  /** File 7: the signal from a gull being read, shown over the pause sheet until it is put away (decode.ts). */
+  decode?: DecodeView;
   /** The file's photographs taken this visit, in the order taken (not saved: they go with the page). */
   prints: TakenPrint[];
   /** The print on show in play, if any. */
@@ -1066,7 +1070,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, print: undefined });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined });
     this.publishHud(m);
   }
 
@@ -1103,7 +1107,7 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music('title');
     this.messages.clear();
-    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, print: undefined });
+    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1710,6 +1714,7 @@ export class GullGame {
     this.drainEvents();
     this.noteLessons(m);
     if (m instanceof FreeFlight) this.stepSurvey(m);
+    else if (m instanceof Mission7) this.stepDecode(m);
   }
 
   /** (U-4) When the file's lessons ended, on the mission's clock, for the plates' arrival (arrival.ts). */
@@ -1732,6 +1737,36 @@ export class GullGame {
       this.publish({ surveyMemo: memo.id });
       this.pause('survey');
     }
+  }
+
+  /** File 7: when the mission wants its signal read, the sheet goes up over a paused game (nothing is on the clock). */
+  private stepDecode(m: Mission7): void {
+    const d = m.takeDecode();
+    if (!d) return;
+    this.publish({ decode: d.view() });
+    this.pause('orders');
+  }
+
+  /** A move on the decode sheet: the wheel turned or set, a scrap chosen, Mother asked. The sheet shows the result. */
+  decode(move: { turn: number } | { turnTo: number } | { set: true } | { choose: number } | { ask: true }): void {
+    const m = this.mission;
+    if (!(m instanceof Mission7) || !this.st.decode) return;
+    const d = m.decoder;
+    if ('turn' in move) d.turn(move.turn);
+    else if ('turnTo' in move) d.turnTo(move.turnTo);
+    else if ('set' in move) d.set();
+    else if ('choose' in move) d.choose(move.choose);
+    else d.ask();
+    this.publish({ decode: d.view() });
+  }
+
+  /** The decode sheet is put away: the mission is told, and the game goes on. */
+  closeDecode(): void {
+    if (!this.st.decode) return;
+    const m = this.mission;
+    this.publish({ decode: undefined });
+    if (m instanceof Mission7) m.decodeClosed();
+    this.resume();
   }
 
   /** The survey's memorandum is read: back to flying, or on to the logbook. */

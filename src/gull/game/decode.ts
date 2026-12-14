@@ -81,7 +81,8 @@ export class Decoder {
     const rng = new Rng((Math.imul(seed | 0, 0x9e3779b1) + 97) >>> 0);
     this.key = 3 + Math.floor(rng.next() * 20);
     this.tapped = shiftText(M7_DECODE.plain, this.key);
-    const pool = [...M7_DECODE.words.flatMap((w) => [w.en, ...Object.keys(w.decoys)]), ...M7_DECODE.spare];
+    // Every scrap of the English half, once each (a decoy of one word may be a spare as well).
+    const pool = [...new Set([...M7_DECODE.words.flatMap((w) => [w.en, ...Object.keys(w.decoys)]), ...M7_DECODE.spare])];
     for (const w of M7_DECODE.words) {
       const opts = [w.en, ...Object.keys(w.decoys)];
       const rest = pool.filter((s) => !opts.includes(s));

@@ -1,0 +1,220 @@
+/**
+ * File 7's walk-in: the sheet on which a signal from a gull is read (the rules are game/decode.ts, the words
+ * game/story/m7decode.ts). It goes up over the pause sheet when the chips are handed over, and nothing is on the
+ * clock while it is up.
+ *
+ * Two things to do, and then the reading. The wheel: turn it until what he tapped is Russian (it begins with tea).
+ * The dumb show: each Russian word is read back to him, he shows what it means, and the player picks the scrap of the
+ * phrasebook's English half that fits. Every control is a button or a slider in the sheet's foot, so the keyboard,
+ * the trackpad and the pad reach them all; the picture of the wheel says nothing that the words beside it do not, and
+ * it does not move by itself (nothing here is animated).
+ */
+import { useEffect } from 'react';
+import type { GameState, GullGame } from '../app/game';
+import { WHEEL_N, type DecodeView } from '../game/decode';
+import { M7_DECODE } from '../game/story/m7decode';
+import { Sheet } from './EndOfFile';
+import { Sign } from './Sign';
+
+const LETTERS = Array.from({ length: WHEEL_N }, (_, i) => String.fromCharCode(65 + i));
+const STEP_DEG = 360 / WHEEL_N;
+
+/** A point on a ring of the wheel: letter `i` of 26, clockwise from the top. */
+function ringAt(i: number, r: number): { x: number; y: number } {
+  const a = (i / WHEEL_N) * 2 * Math.PI;
+  return { x: Math.round(Math.sin(a) * r * 100) / 100, y: Math.round(-Math.cos(a) * r * 100) / 100 };
+}
+
+/**
+ * The rubbing of the wheel, on a jam-pot lid: his letters round the rim, and the rubbing inside them, turned by the
+ * setting, so that under each letter he tapped is the letter it reads as.
+ */
+function Wheel({ setting }: { setting: number }) {
+  return (
+    <svg className="gb-wheel" viewBox="-112 -112 224 224" aria-hidden="true" focusable="false">
+      <circle className="gb-wheel-lid" r="108" />
+      <circle className="gb-wheel-rim" r="82" />
+      {LETTERS.map((ch, i) => {
+        const p = ringAt(i, 95);
+        return (
+          <text key={ch} className="gb-wheel-out" x={p.x} y={p.y} transform={`rotate(${i * STEP_DEG} ${p.x} ${p.y})`}>
+            {ch}
+          </text>
+        );
+      })}
+      <g transform={`rotate(${setting * STEP_DEG})`}>
+        <circle className="gb-wheel-rub" r="80" />
+        {LETTERS.map((ch, i) => {
+          const p = ringAt(i, 68);
+          return (
+            <text key={ch} className="gb-wheel-in" x={p.x} y={p.y} transform={`rotate(${i * STEP_DEG} ${p.x} ${p.y})`}>
+              {ch}
+            </text>
+          );
+        })}
+        {LETTERS.map((ch, i) => {
+          const a = ringAt(i + 0.5, 80);
+          const b = ringAt(i + 0.5, 56);
+          return <line key={ch} className="gb-wheel-tick" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+        })}
+        <circle className="gb-wheel-hub" r="6" />
+        <text className="gb-wheel-jam" x="0" y="-26">
+          DAMSON
+        </text>
+        <text className="gb-wheel-jam" x="0" y="30">
+          1966
+        </text>
+      </g>
+      {/* The mark at the top: his letter over the letter it reads as. */}
+      <path className="gb-wheel-mark" d="M-9 -112 9 -112 0 -101Z" />
+    </svg>
+  );
+}
+
+function Note({ text, signed }: { text: string; signed: string }) {
+  return (
+    <div className="gb-memo">
+      {text.split('\n\n').map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      <p className="gb-hand">
+        <span className="gb-sr">Signed by hand: </span>
+        {signed}
+      </p>
+    </div>
+  );
+}
+
+/** What was said last: Mother's remark, typed, or what he did, as a direction. */
+function Remark({ d }: { d: DecodeView }) {
+  const his = d.remark.who === 'chaikin';
+  return (
+    <p className={`gb-decode-remark ${his ? 'gb-decode-his' : ''}`} role="status" aria-live="polite" data-decode-remark={d.remark.who}>
+      {!his && <b>Mother: </b>}
+      {d.remark.text}
+    </p>
+  );
+}
+
+export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
+  const d = st.decode;
+  const tried = d?.word?.options.filter((o) => o.tried).length ?? 0;
+  const at = d ? `${d.stage}:${d.index}:${tried}` : '';
+  const stage = d?.stage;
+  // A step done takes its button away, and a scrap tried is struck out: the focus goes to the next thing to press.
+  useEffect(() => {
+    const card = document.querySelector<HTMLElement>('.gb-decode');
+    if (!card) return;
+    const a = document.activeElement;
+    if (a instanceof HTMLElement && card.contains(a) && !(a as HTMLButtonElement).disabled) return;
+    card.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [at]);
+  // A new stage is a new page: read from its top.
+  useEffect(() => {
+    document.querySelector<HTMLElement>('.gb-decode .gb-sheet-body')?.scrollTo?.(0, 0);
+  }, [stage]);
+  if (!d) return null;
+  const close = () => game.closeDecode();
+  const text = d.stage === 'wheel' ? M7_DECODE.wheel : d.stage === 'mime' ? M7_DECODE.mime : M7_DECODE.done;
+  const asked = d.helped > 0 && <p className="gb-fine">Steps done by Mother: {d.helped}.</p>;
+  return (
+    <Sheet
+      label={M7_DECODE.title}
+      className={`gb-dossier gb-form7g gb-decode gb-decode-${d.stage}`}
+      onClose={close}
+      body={
+        <div data-decode={d.stage} data-decode-setting={d.setting} data-decode-index={d.index}>
+          <div className="gb-stamp">{text.stamp}</div>
+          <h2>{M7_DECODE.title}</h2>
+          <p className="gb-decode-head">{M7_DECODE.heading}</p>
+          <Note text={text.note} signed={text.signed} />
+          {d.stage === 'wheel' && (
+            <div className="gb-decode-work">
+              <Wheel setting={d.setting} />
+              <div>
+                <p className="gb-decode-label">As he tapped it</p>
+                <p className="gb-decode-tape">{d.tapped}</p>
+                <p className="gb-decode-label">
+                  The wheel at {d.setting} of {WHEEL_N - 1}: it reads
+                </p>
+                <p className={`gb-decode-tape ${d.crib ? 'gb-decode-crib' : ''}`} data-decode-reads>
+                  {d.crib && (
+                    <>
+                      <Sign id="tick" />{' '}
+                    </>
+                  )}
+                  {d.reads}
+                </p>
+              </div>
+            </div>
+          )}
+          {d.stage === 'mime' && d.word && (
+            <div className="gb-decode-show">
+              <p className="gb-decode-label">
+                Word {d.index + 1} of {d.total}, read back to him
+              </p>
+              <p className="gb-decode-word">{d.word.ru}</p>
+              <p className="gb-decode-mime">{d.word.mime}</p>
+              <p className="gb-decode-label">The signal so far</p>
+              <p className="gb-decode-tape">{d.reading}</p>
+            </div>
+          )}
+          {d.stage === 'done' && (
+            <>
+              <p className="gb-decode-label">The signal</p>
+              <p className="gb-decode-tape gb-decode-read" data-decode-reading>
+                {d.reading}
+              </p>
+              <dl className="gb-form-particulars">
+                <div>
+                  <dt>From</dt>
+                  <dd>{M7_DECODE.done.particulars}</dd>
+                </div>
+              </dl>
+            </>
+          )}
+          {d.stage !== 'done' && <Remark d={d} />}
+          {asked}
+        </div>
+      }
+      foot={
+        d.stage === 'wheel' ? (
+          <>
+            <label className="gb-decode-turn">
+              <span>The wheel</span>
+              <input type="range" min={0} max={WHEEL_N - 1} step={1} value={d.setting} aria-valuetext={`Setting ${d.setting}. It reads: ${d.reads.split('.')[0]}`} onChange={(e) => game.decode({ turnTo: +e.target.value })} />
+            </label>
+            <button onClick={() => game.decode({ turn: -1 })}>Back one</button>
+            <button data-autofocus onClick={() => game.decode({ turn: 1 })}>
+              On one
+            </button>
+            <button className={d.crib ? 'gb-primary' : ''} data-decode-set onClick={() => game.decode({ set: true })}>
+              That is it
+            </button>
+            <button data-decode-ask onClick={() => game.decode({ ask: true })}>
+              Ask Mother
+            </button>
+            <button onClick={close}>Put it away</button>
+          </>
+        ) : d.stage === 'mime' && d.word ? (
+          <>
+            {d.word.options.map((o, i) => (
+              <button key={`${d.index}:${o.text}`} disabled={o.tried} data-decode-option={i} data-autofocus={!o.tried && d.word!.options.findIndex((x) => !x.tried) === i ? true : undefined} onClick={() => game.decode({ choose: i })}>
+                {o.text}
+                {o.tried && <span className="gb-sr"> (tried: no)</span>}
+              </button>
+            ))}
+            <button data-decode-ask onClick={() => game.decode({ ask: true })}>
+              Ask Mother
+            </button>
+            <button onClick={close}>Put it away</button>
+          </>
+        ) : (
+          <button className="gb-primary" data-autofocus data-decode-go onClick={close}>
+            Go
+          </button>
+        )
+      }
+    />
+  );
+}

@@ -24,8 +24,9 @@ interface Play {
   results?: Results;
 }
 
+/** The file with his signal already read: these are tests of the run (the walk-in's are in m7walkin.test.ts). */
 function play(seed = 7): Play {
-  const m = new Mission7(realTown(M7_WATER), seed).init();
+  const m = new Mission7(realTown(M7_WATER), seed).init().skipWalkIn();
   m.start();
   m.gull.controlsEnabled = true;
   return { m, said: [], toasts: [] };

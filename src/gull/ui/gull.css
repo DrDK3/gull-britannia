@@ -962,6 +962,174 @@ body,
 }
 
 /*
+ * File 7's decode sheet (Decode.tsx), on Form 7G's paper: Mother's note, the rubbing of the wheel on a jam-pot lid
+ * beside the signal as tapped and as it reads, then the dumb show a word at a time. Nothing moves by itself. A scrap
+ * already tried is struck through as well as dimmed.
+ */
+.gb-decode {
+  max-width: 760px;
+}
+
+.gb-decode-head {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+}
+
+.gb-decode-work {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 18px;
+  align-items: start;
+  margin: 12px 0 4px;
+}
+
+.gb-wheel {
+  display: block;
+  width: 200px;
+  height: 200px;
+}
+
+.gb-wheel-lid {
+  fill: #c2bcab;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.gb-wheel-rim {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+.gb-wheel-rub {
+  fill: var(--paper-light);
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.gb-wheel text {
+  font-family: var(--type);
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+}
+
+.gb-wheel text.gb-wheel-in {
+  fill: #1c3570;
+}
+
+.gb-wheel text.gb-wheel-jam {
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  fill: var(--ink-soft);
+}
+
+.gb-wheel-tick {
+  stroke: #1c3570;
+  stroke-width: 0.6;
+  opacity: 0.55;
+}
+
+.gb-wheel-hub {
+  fill: var(--ink);
+}
+
+.gb-wheel-mark {
+  fill: var(--stamp);
+}
+
+.gb-decode-label {
+  margin: 0;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.gb-decode-tape {
+  margin: 2px 0 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--paper-edge);
+  background: var(--paper-light);
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.gb-decode-tape.gb-decode-crib {
+  border: 2px solid var(--p-good);
+  padding: 5px 7px;
+}
+
+.gb-decode-tape.gb-decode-crib .gb-sign {
+  color: var(--p-good);
+}
+
+.gb-decode-tape.gb-decode-read {
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+.gb-decode-show {
+  margin: 12px 0 4px;
+}
+
+.gb-decode-word {
+  margin: 2px 0 4px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.gb-decode-mime {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.gb-decode-remark {
+  min-height: 2.9em;
+  margin: 10px 0 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--stamp);
+  background: var(--paper-light);
+}
+
+.gb-decode-remark.gb-decode-his {
+  border-left-color: var(--p-info);
+  font-style: italic;
+}
+
+.gb-decode-turn {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 12px;
+}
+
+.gb-decode-turn input[type='range'] {
+  flex: 1 1 auto;
+}
+
+.gb-decode .gb-sheet-foot button:disabled {
+  text-decoration: line-through;
+}
+
+@media (max-width: 620px) {
+  .gb-decode-work {
+    grid-template-columns: 1fr;
+  }
+
+  .gb-wheel {
+    width: 170px;
+    height: 170px;
+    margin: 0 auto;
+  }
+}
+
+/*
  * Key caps: the label of an action's current binding, wherever text names an action, and the pad's buttons alike. A
  * typewriter key: square, ruled in the text's colour, heavier along the bottom. On paper it is lighter paper; in flight
  * it takes the accent (.gb-prompt) or the plate's ink.

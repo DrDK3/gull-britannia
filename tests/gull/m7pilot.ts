@@ -8,6 +8,7 @@ import { HALF_LENGTH, deckHalfAt, inCruiser } from '../../src/gull/game/cruiser'
 import { Mode } from '../../src/gull/game/gull';
 import { LADDER, M7_WATER, Mission7, SIDE_X, TUB, type Sight } from '../../src/gull/game/m7';
 import type { Results } from '../../src/gull/game/mission';
+import { M7_DECODE } from '../../src/gull/game/story/m7decode';
 import type { V3 } from '../../src/gull/game/world';
 import { Pilot } from './pilot';
 import { realTown } from './realtown';
@@ -51,8 +52,10 @@ export interface Run {
   p: RangePilot;
 }
 
-export function fresh(seed = 1967): Run {
+/** A fresh file: with his signal read already (the run's own tests), or from the chips on the wheelhouse (`walkIn`). */
+export function fresh(seed = 1967, walkIn = false): Run {
   const m = new Mission7(realTown(M7_WATER), seed).init();
+  if (!walkIn) m.skipWalkIn();
   m.start();
   m.gull.controlsEnabled = true;
   return { m, p: new RangePilot(m) };
@@ -80,6 +83,60 @@ export function runIn(r: Run): boolean {
     leg(r, 'bow', at(-(deckHalfAt(-80) + 4), -80, 3.2), 4, 20) &&
     leg(r, 'lane', at(-(SIDE_X + 4.5), -58, 3.0), 4, 20) &&
     // Inside the whaler at the first boom, outside the painters' stage at the second, under both.
+    leg(r, 'boom1', at(-(SIDE_X + 3.0), -40, 2.6), 3, 20) &&
+    leg(r, 'boom2', at(-(SIDE_X + 5.2), -14, 2.6), 3, 20) &&
+    leg(r, 'ladder', at(-(SIDE_X + 4.5), LADDER.z0 - 2, 3.0), 3, 20)
+  );
+}
+
+/**
+ * The walk-in, with the player's inputs: the chips off the wheelhouse, out to the mark ahead of her, in low and dead
+ * ahead where nothing bears, down on the punt with {land} on the marker, and handed over.
+ */
+export function walkIn(r: Run): boolean {
+  const { m, p } = r;
+  const g = m.gull;
+  m.interact();
+  p.step();
+  if (m.beak !== m.chips) {
+    p.note('the chips: NOT TAKEN');
+    return false;
+  }
+  const mark = m.puntDrop.pos;
+  if (!(up(r) && leg(r, 'gate', m.gate(), 14, 90) && leg(r, 'punt', { e: mark.e, n: mark.n, h: mark.h + 4 }, 14, 60))) return false;
+  for (let i = 0; i < 20 * 60 && !m.atPunt(); i++) {
+    p.lookAt(mark);
+    p.step(g.mode === Mode.Air ? { land: true } : {});
+  }
+  p.note(`on the punt: ${m.atPunt() ? 'down' : 'NOT DOWN'}`);
+  if (!m.atPunt()) return false;
+  m.interact();
+  p.step();
+  return m.met;
+}
+
+/** His signal, read as a player who needs no help reads it: the wheel to tea, then each word's own scrap. */
+export function readSignal(r: Run): boolean {
+  const d = r.m.takeDecode();
+  if (!d) return false;
+  d.turnTo(d.key);
+  d.set();
+  for (let i = 0; i < 20 && !d.solved; i++) {
+    const v = d.view();
+    d.choose(v.word!.options.findIndex((o) => o.text === M7_DECODE.words[v.index]!.en));
+  }
+  r.m.decodeClosed();
+  return r.m.read;
+}
+
+/** From the punt: round her port bow under her flare and down the lane to the ladder. */
+export function runFromPunt(r: Run): boolean {
+  const { m } = r;
+  const at = (x: number, z: number, y: number) => m.at(x, z, y);
+  return (
+    up(r) &&
+    leg(r, 'bow', at(-(deckHalfAt(-80) + 4), -80, 3.2), 4, 30) &&
+    leg(r, 'lane', at(-(SIDE_X + 4.5), -58, 3.0), 4, 20) &&
     leg(r, 'boom1', at(-(SIDE_X + 3.0), -40, 2.6), 3, 20) &&
     leg(r, 'boom2', at(-(SIDE_X + 5.2), -14, 2.6), 3, 20) &&
     leg(r, 'ladder', at(-(SIDE_X + 4.5), LADDER.z0 - 2, 3.0), 3, 20)

@@ -10,6 +10,7 @@ import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
+import { DecodeCard } from './Decode';
 import { FORM_27G, STATIONS } from '../game/survey';
 import { SettingsTabs } from './Settings';
 import { FeedbackLink } from './Share';
@@ -417,6 +418,8 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
   const tab = free && st.pauseTab === 'orders' ? 'survey' : !free && st.pauseTab === 'survey' ? 'orders' : st.pauseTab;
   // Mother's memorandum on the survey comes first, over the pause sheet, until it is read.
   if (st.surveyMemo) return <MemoCard game={game} st={st} />;
+  // File 7's signal from a gull, likewise: read, or put away, before anything else.
+  if (st.decode) return <DecodeCard game={game} st={st} />;
   return (
     <Card label="Paused" className="gb-menu gb-pause" adjust={!confirm && tab === 'settings'} onClose={() => (confirm ? setConfirm(undefined) : game.toReady())}>
       <div className="gb-stamp">Paused</div>
