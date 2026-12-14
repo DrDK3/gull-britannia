@@ -119,30 +119,59 @@ export function ensignGeometry(naval: boolean): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
   const nor: number[] = [];
-  /** A patch z0…z1 along the fly, y0…y1 up the hoist, `layer` skins out from the cloth, on both faces. */
-  const patch = (z0: number, z1: number, y0: number, y1: number, layer: number, c: THREE.Color) => {
+  /**
+   * A shape on the cloth, as a fan about its first point: points (z along the fly, y up the hoist), `layer` skins out
+   * from the cloth, on both faces, each wound to face out (a skin wound the wrong way is not drawn, and the eye sees
+   * the far face's plain field through the cloth).
+   */
+  const fan = (pts: readonly (readonly [number, number])[], layer: number, c: THREE.Color) => {
     for (const s of [-1, 1]) {
       const x = s * 0.002 * (layer + 1);
-      const q = s > 0 ? [[z0, y0], [z1, y0], [z1, y1], [z0, y0], [z1, y1], [z0, y1]] : [[z0, y0], [z1, y1], [z1, y0], [z0, y0], [z0, y1], [z1, y1]];
-      for (const [z, y] of q) {
-        pos.push(x, y!, z!);
-        col.push(c.r, c.g, c.b);
-        nor.push(s, 0, 0);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [a, b, d] = [pts[0]!, pts[i]!, pts[i + 1]!];
+        // Seen from +x the fly runs to the left: a triangle anticlockwise in (z, y) faces -x.
+        const acw = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0]) > 0;
+        const tri = acw === s < 0 ? [a, b, d] : [a, d, b];
+        for (const [z, y] of tri) {
+          pos.push(x, y, z);
+          col.push(c.r, c.g, c.b);
+          nor.push(s, 0, 0);
+        }
       }
     }
   };
+  const patch = (z0: number, z1: number, y0: number, y1: number, layer: number, c: THREE.Color) => fan([[z0, y0], [z1, y0], [z1, y1], [z0, y1]], layer, c);
+  /** A five-pointed star, point up, `r` from its middle to a point. */
+  const star = (z: number, y: number, r: number, layer: number, c: THREE.Color) => {
+    const ring: [number, number][] = [[z, y]];
+    for (let i = 0; i <= 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const k = i % 2 === 0 ? r : r * 0.42;
+      ring.push([z + Math.sin(a) * k, y + Math.cos(a) * k]);
+    }
+    fan(ring, layer, c);
+  };
   patch(0, L, -H / 2, H / 2, 0, naval ? WHITE : RED);
-  // The canton: the upper hoist quarter, the white cross and saltire as one cross of bars, the red cross over it.
-  const [cz, cy] = [L * 0.245, H / 4];
-  patch(0, L * 0.49, 0, H / 2, 1, BLUE);
-  patch(0, L * 0.49, cy - 0.026, cy + 0.026, 2, WHITE);
-  patch(cz - 0.026, cz + 0.026, 0, H / 2, 2, WHITE);
-  patch(0, L * 0.49, cy - 0.015, cy + 0.015, 3, RED);
-  patch(cz - 0.015, cz + 0.015, 0, H / 2, 3, RED);
+  // The canton: the upper hoist quarter. The saltire as two white bands corner to corner, the white cross over them
+  // and the red cross over that: the Union Flag as far as a cloth half a metre long can show it.
+  const [cw, ch] = [L * 0.49, H / 2];
+  const [cz, cy] = [cw / 2, ch / 2];
+  patch(0, cw, 0, ch, 1, BLUE);
+  fan([[0, 0], [cw, ch - 0.03], [cw, ch], [0, 0.03]], 2, WHITE);
+  fan([[0, ch - 0.03], [cw, 0], [cw, 0.03], [0, ch]], 2, WHITE);
+  patch(0, cw, cy - 0.026, cy + 0.026, 3, WHITE);
+  patch(cz - 0.026, cz + 0.026, 0, ch, 3, WHITE);
+  patch(0, cw, cy - 0.015, cy + 0.015, 4, RED);
+  patch(cz - 0.015, cz + 0.015, 0, ch, 4, RED);
+  // The mark in the fly: the gold star of the red flag (over a gold bar, for the hammer and sickle under it on the
+  // large flags), or the white ensign's red star over its blue band along the foot.
   if (naval) {
     patch(0, L, -H / 2, -H / 2 + 0.055, 1, BLUE);
-    patch(L * 0.755 - 0.05, L * 0.755 + 0.05, -0.03, 0.07, 1, RED);
-  } else patch(L * 0.755 - 0.055, L * 0.755 + 0.055, -0.085, 0.025, 1, GOLD);
+    star(L * 0.755, 0.035, 0.07, 1, RED);
+  } else {
+    star(L * 0.755, 0.01, 0.062, 1, GOLD);
+    patch(L * 0.755 - 0.05, L * 0.755 + 0.05, -0.105, -0.08, 1, GOLD);
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

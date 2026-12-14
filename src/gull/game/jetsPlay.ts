@@ -83,10 +83,11 @@ export class JetsPlay {
     return this.m.world.movers.driver<Jets>('jets');
   }
 
-  /** May a new pass begin now? In play, not in a file's lessons, not once the file is done. */
+  /** May a new pass begin now? In play, not in a file's lessons, not once the file is done, no helicopter about. */
   allowed(): boolean {
     const m = this.m;
-    return m.running && !m.completed && !m.finished && !m.inLessons() && !!JET_POLICY[m.id];
+    // (helicopters) Nor while a helicopter is about on the river: one thing in the air at a time (helicoptersPlay.ts).
+    return m.running && !m.completed && !m.finished && !m.inLessons() && !!JET_POLICY[m.id] && !m.helis.about();
   }
 
   /** Three gulls wheeling over the water near Scrumpy, unless three are already about within 250 m. */

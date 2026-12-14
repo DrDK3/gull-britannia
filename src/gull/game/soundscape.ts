@@ -7,6 +7,7 @@
 import { KNOT } from './flight/wind';
 import type { MoverDriver } from './movers';
 import type { TankPatrol } from './tankPatrol';
+import type { Helicopters } from './helicopters';
 import { inRoom, type Room, type V3 } from './world';
 
 /** A bed to play: its name, level (0 to 1), a tone (0 to 1: speed, wind…), and where it is, if it has a place. */
@@ -149,6 +150,10 @@ export function bedsFor(s: SceneState): Bed[] {
       case 'tank':
         // (garrison) Tank 217 on its rounds: the diesel and the tracks, up with its speed.
         out.push({ name: 'src_tank', key: `tank:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 5), at });
+        break;
+      case 'helicopter':
+        // (helicopters) The blades and the engine: louder and higher as it gathers way.
+        out.push({ name: 'src_heli', key: `heli:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(0.35 + src.speed / 60), at });
         break;
       case 'boom': {
         out.push({ name: 'src_buoy', key: `buoy:${src.id}`, gain: 0.8 * outside * end, at });
@@ -328,6 +333,12 @@ export class SoundWatch {
       const q = tank.tank.pose;
       sources.push({ kind: 'tank', id: 'garrison', pos: { e: q.e, n: q.n, h: q.h + 1.5 }, speed: tank.v, visible: true, data: {} });
     }
+    // (helicopters) A helicopter on the river, wherever it is: heard long before it is seen.
+    const heli = w.movers?.driver<Helicopters>('helicopters');
+    if (heli?.flight && heli.mover.active) {
+      const q = heli.mover.pose;
+      sources.push({ kind: 'helicopter', id: 'heli', pos: { e: q.e, n: q.n, h: q.h }, speed: heli.flight.v, visible: true, data: {} });
+    }
     // handoff: (trains) The branch's units and engines near the gull, as beds where they are (their horns, whistles and
     // joints are the trains' own cues, through the mission).
     for (const mv of w.movers?.all ?? []) {
@@ -433,4 +444,4 @@ export const WATCH_CUES = [
 ];
 
 /** Every bed name bedsFor can ask for. */
-export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank'];
+export const SCAPE_BEDS = ['bed_water', 'bed_town', 'bed_wind', 'bed_air', 'bed_rigging', 'bed_gale', 'bed_gulls', 'bed_hull', 'bed_mud', 'bed_search', 'bed_fog', 'bed_boots', 'bed_boots_steel', 'src_sub', 'src_paddles', 'src_diesel', 'src_launch', 'src_motor', 'src_buoy', 'src_boom', 'src_tank', 'src_heli'];

@@ -55,6 +55,8 @@ import { TANK_EARLY } from '../game/garrisonPlay'; // (U-6)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
+import { Helicopters } from '../game/helicopters'; // (helicopters)
+import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
@@ -381,6 +383,8 @@ export class GullGame {
   private mooringStream?: ReturnType<typeof streamFromTide>;
   /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
   private jetsView?: JetsView;
+  /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
+  private helisView?: HelicoptersView;
   private sorties = 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
@@ -874,6 +878,11 @@ export class GullGame {
       world.movers.add(jets);
       this.jetsView = new JetsView(jets);
       this.view.game.add(this.jetsView.group);
+      // (helicopters) And its helicopters (src/gull/game/helicopters.ts): one at a time, standing over the river.
+      const helis = new Helicopters();
+      world.movers.add(helis);
+      this.helisView = new HelicoptersView(helis);
+      this.view.game.add(this.helisView.group);
     }
     const street = dart.streetLife;
     // handoff: (trains) The Kingswear branch's trains (src/gull/game/trains.ts), the same on both presets.
@@ -961,6 +970,8 @@ export class GullGame {
     let jseed = 0x1967;
     for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
+    // (helicopters) The helicopters' visits likewise, on a stream of their own.
+    world.movers.driver<Helicopters>('helicopters')?.reset(id, (jseed * 7 + this.sorties * 0x85ebca6b) >>> 0);
     // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).
     let seed = 0;
     for (const ch of id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
@@ -1888,6 +1899,7 @@ export class GullGame {
       if (this.missionView) this.missionView.showWingBox = playing && (this.settings.dropMarker || dropHelp);
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
+      this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();
@@ -2371,7 +2383,7 @@ export class GullGame {
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress, why: m.alert.standing },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
-        cue: m.cue() ?? m.jets.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
+        cue: m.cue() ?? m.jets.cue() ?? m.helis.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },

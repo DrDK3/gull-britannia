@@ -218,6 +218,8 @@ export const RECIPES: Record<string, Recipe> = {
   jet_pass: { group: 'world', note: 'Jets going over low: a tearing roar that drops in pitch as they pass.', len: 3.5, ref: 300, caption: 'Jets roar overhead', layers: [hiss(0.25, 3.2, 0.46, lp(1400, 0.9, 220), { color: 'brown' }), hiss(0.15, 1.6, 0.2, bp(3200, 1.5, 700)), hiss(0.05, 0.9, 0.12, hp(4000)), tone('sawtooth', [[0, 1900], [1.6, 820]], 0.1, 1.8, 0.05, { filter: lp(2600, 1) })] },
   jet_away: { group: 'world', note: 'The jets going away down the river to the sea: a rumble that fades.', len: 3.5, caption: 'Jets going away to sea', layers: [hiss(0.3, 3.1, 0.3, lp(320, 0.8, 140), { color: 'brown' })] },
   jet_wash: { group: 'world', note: 'Caught in a jet’s wash: a hard buffet of air.', len: 1.2, ref: 30, caption: 'Jet wash', layers: [hiss(0.04, 1.1, 0.42, bp(500, 0.7, 180), { color: 'brown' }), hiss(0.02, 0.5, 0.18, hp(1800))] },
+  // Gull Britannia: (helicopters) under a helicopter's rotor (src/gull/game/helicoptersPlay.ts).
+  heli_wash: { group: 'world', note: 'Under a helicopter’s rotor: a heavy, beating gust.', len: 1.2, ref: 30, caption: 'Rotor downwash', layers: [hiss(0.04, 1.1, 0.4, bp(360, 0.7, 150), { color: 'brown' }), hiss(0.02, 0.6, 0.14, hp(1500))] },
   jet_strike: { group: 'world', note: 'A bird strike: a thump on the airframe, the engine coughing twice, feathers.', len: 2.2, ref: 120, caption: 'Bird strike', layers: [tone('sine', [[0, 120], [0.2, 45]], 0.003, 0.3, 0.4), hiss(0.002, 0.12, 0.3, lp(1200)), ...[0.45, 0.9].flatMap((at) => [hiss(0.01, 0.22, 0.3, lp(500), { at, color: 'brown' }), tone('square', [[0, 90], [0.15, 60]], 0.005, 0.2, 0.08, { at, filter: lp(700) })]), hiss(0.05, 0.9, 0.08, bp(4200, 2), { at: 1.1 })] },
   feathers: { group: 'world', note: 'A puff of feathers and an indignant gull.', len: 0.9, ref: 25, caption: 'Feathers fly', layers: [...[0, 0.12, 0.27].map((at) => hiss(0.01, 0.16, 0.16, bp(3800, 1.6), { at })), tone('triangle', [[0, 1250], [0.4, 900]], 0.02, 0.4, 0.08, { at: 0.3 })] },
   // handoff: (trains) the Kingswear branch (src/gull/game/trains.ts): the guard's whistle before the off, the doors
@@ -432,6 +434,19 @@ export const LOOPS: Record<string, LoopRecipe> = {
       { src: 'noise', filter: { type: 'bandpass', f: 1300, q: 1.4, fTone: 600 }, gain: 0.002, gainTone: 0.03, lfo: { hz: 7.5, depth: 0.8, on: 'gain' } },
     ],
     events: [{ name: 'creak', every: [3, 7], gainDb: -10, rate: [1.6, 2.0] }],
+  },
+  // Gull Britannia: (helicopters) a helicopter on the river (src/gull/game/helicopters.ts): the slap of its blades,
+  // twelve to the second, over an engine's drone; heard from across the harbour.
+  src_heli: {
+    group: 'world',
+    note: 'A helicopter: the slap of its blades over the drone of its engine (tone: its speed).',
+    ref: 140,
+    caption: 'Helicopter',
+    layers: [
+      { src: 'noise', color: 'brown', filter: { type: 'lowpass', f: 220, q: 0.9, fTone: 300 }, gain: 0.1, gainTone: 0.13, lfo: { hz: 12, depth: 0.9, on: 'gain' } },
+      { src: 'osc', wave: 'sawtooth', f: 48, fTone: 1.12, detune: 9, filter: { type: 'lowpass', f: 190, q: 1.2 }, gain: 0.035, gainTone: 0.045, lfo: { hz: 12, depth: 0.5, on: 'gain' } },
+      { src: 'noise', filter: { type: 'bandpass', f: 1700, q: 1.1 }, gain: 0.005, gainTone: 0.009, lfo: { hz: 12, depth: 0.95, on: 'gain' } },
+    ],
   },
   src_boom: {
     group: 'file6',

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { JET_TYPES, type JetTypeId } from '../game/jets';
 
-type RGB = readonly [number, number, number];
+export type RGB = readonly [number, number, number];
 
 const METAL: RGB = [0.42, 0.44, 0.46];
 const METAL_DARK: RGB = [0.26, 0.27, 0.29];
@@ -19,8 +19,8 @@ const CONE: RGB = [0.32, 0.34, 0.33];
 const RED: RGB = [0.78, 0.07, 0.06];
 const WHITE: RGB = [0.94, 0.94, 0.92];
 
-/** A heap of flat-shaded triangles with colours. */
-class Builder {
+/** A heap of flat-shaded triangles with colours. (helicopters) Exported: the helicopters are built from it too (heliModels.ts). */
+export class Builder {
   readonly pos: number[] = [];
   readonly col: number[] = [];
 
@@ -157,8 +157,11 @@ const SEG_AT: Record<string, [number, number, number, number]> = {
   g: [0, 0.5, 0.6, 0.5],
 };
 
-/** The nose number in red, on both sides of the nose: `z` the middle of the number along the nose, `r` the nose's radius there. */
-function noseNumber(b: Builder, num: string, z: number, r: number, h: number): void {
+/**
+ * The nose number in red, on both sides of the nose: `z` the middle of the number along the nose, `r` the nose's radius
+ * there. (helicopters) In another paint (`rgb`) and at another height (`y`) for a helicopter's side.
+ */
+export function noseNumber(b: Builder, num: string, z: number, r: number, h: number, rgb: RGB = RED, y = 0): void {
   const w = 0.11 * h;
   for (const side of [1, -1]) {
     // Reading left to right on each side: seen from the right (+x) the reader's right is the nose (−z); seen from the
@@ -168,7 +171,7 @@ function noseNumber(b: Builder, num: string, z: number, r: number, h: number): v
       const u0 = (i - num.length / 2) * 0.85 * h + 0.1 * h;
       for (const s of SEGS[ch] ?? '') {
         const [u1, v1, u2, v2] = SEG_AT[s]!;
-        const p = (u: number, v: number) => new THREE.Vector3(side * (r + 0.015), (v - 0.5) * h, z + dir * (u0 + u * h));
+        const p = (u: number, v: number) => new THREE.Vector3(side * (r + 0.015), y + (v - 0.5) * h, z + dir * (u0 + u * h));
         const a = p(u1, v1);
         const c = p(u2, v2);
         const along = new THREE.Vector3().subVectors(c, a);
@@ -178,8 +181,8 @@ function noseNumber(b: Builder, num: string, z: number, r: number, h: number): v
         const q2 = c.clone().add(across);
         const q3 = c.clone().sub(across);
         const q4 = a.clone().sub(across);
-        b.quad(q1, q2, q3, q4, RED);
-        b.quad(q4, q3, q2, q1, RED);
+        b.quad(q1, q2, q3, q4, rgb);
+        b.quad(q4, q3, q2, q1, rgb);
       }
     });
   }

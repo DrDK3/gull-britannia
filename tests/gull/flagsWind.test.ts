@@ -140,6 +140,20 @@ describe("a moored boat's ensign", () => {
       let port = 0;
       for (let i = 0; i < nor.count; i++) if (nor.getX(i) < 0) port++;
       expect(port).toBe(nor.count / 2);
+      // Each triangle is wound to face the way its skin lies, and the paint is over the field on both faces: a skin
+      // wound the wrong way is not drawn, and the eye then sees the far face's plain field through the cloth (as the
+      // first pictures had it: a red flag with nothing on it).
+      const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+      for (let i = 0; i < pos.count; i += 3) {
+        a.fromBufferAttribute(pos, i);
+        b.fromBufferAttribute(pos, i + 1).sub(a);
+        c.fromBufferAttribute(pos, i + 2).sub(a);
+        const faces = b.cross(c).x;
+        expect(Math.sign(faces)).toBe(Math.sign(a.x));
+        expect(Math.sign(nor.getX(i))).toBe(Math.sign(a.x));
+        const isField = same(col.getX(i), col.getY(i), col.getZ(i), field) && Math.abs(Math.abs(a.x) - 0.002) < 1e-6;
+        if (!isField) expect(Math.abs(a.x)).toBeGreaterThan(0.003);
+      }
     }
   });
 

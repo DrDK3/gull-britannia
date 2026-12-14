@@ -38,6 +38,19 @@ export const COMMON_RADIO: RadioBeat[] = [
     lines: [say('mother', 'You have struck an aeroplane. The aeroplane came off worse. You will be named in the report.', 'urgent'), say('mother', 'One gull, one aircraft, one form. The garrison has it in writing now. Keep your head down for a while.')],
   },
   { id: 'jets.strike_again', when: 'Struck by an aircraft again in the same file.', lines: [say('mother', 'Again. The Air Regiment is running short of the form. Keep off the river when they come.', 'urgent')] },
+  // Round "helicopters": the Air Regiment's helicopters on the river (src/gull/game/helicoptersPlay.ts).
+  { id: 'heli.warn', when: 'A helicopter first comes to the harbour in a file.', lines: [say('mother', 'Helicopter on the river, Scrumpy. It will stand in the air and look at things. Go round it, never under it. Keep off the blades.', 'urgent')] },
+  { id: 'heli.wash', when: 'Blown down under a helicopter’s rotor, the first time in a file.', lines: [say('mother', 'That is its downwash. It is a fan with a crew. Round it, Scrumpy, not under it.')] },
+  {
+    id: 'heli.strike',
+    when: 'Among a helicopter’s blades, the first time in a file.',
+    lines: [say('mother', 'You have flown into a helicopter. It is going home to count its blades. You will be in the report.', 'urgent'), say('mother', 'One gull, one helicopter, one form, with an annex. Keep your head down for a while.')],
+  },
+  { id: 'heli.strike_again', when: 'Among a helicopter’s blades again in the same file.', lines: [say('mother', 'Again. They keep a list of helicopters with gull in them, and it is getting long. Leave the next one alone.', 'urgent')] },
+  { id: 'heli.at_embankment', when: 'A helicopter comes to a stand off the Embankment, once a file, into a quiet radio.', lines: [say('mother', 'It is counting the boats on the moorings. It counted them yesterday. The numbers did not agree.', 'flavour')] },
+  { id: 'heli.at_kingswear', when: 'A helicopter comes to a stand off Kingswear station, once a file, into a quiet radio.', lines: [say('mother', 'It is checking the train against the timetable, from above. The train is the 10.15. It is always the 10.15.', 'flavour')] },
+  { id: 'heli.at_sandquay', when: 'A helicopter comes to a stand off Sandquay, once a file, into a quiet radio.', lines: [say('mother', 'It is inspecting the boom. The boom is where it was. This will be confirmed in writing.', 'flavour')] },
+  { id: 'heli.at_castle', when: 'A helicopter comes to a stand between the castles, once a file, into a quiet radio.', lines: [say('mother', 'It is watching the sea for the Royal Navy. There is a form for sighting one. It has never been used.', 'flavour')] },
 ];
 
 /** The Committee's standing remarks on every review, by what happened. */
@@ -60,4 +73,6 @@ export const COMMON_REMARKS = {
   jets_parade: { when: 'File 2: no aircraft.', text: 'No aircraft flew. The Air Regiment was not invited to the parade, and has put that in writing.' },
   jets_mist: { when: 'File 5: no aircraft.', text: 'No aircraft flew. Nothing flies low in a river mist, which the Section counts among the mist’s virtues.' },
   jets_gale: { when: 'File 6: no aircraft.', text: 'No aircraft flew. The Air Regiment does not fly low in a gale. Section G does. This has been noted.' },
+  // (helicopters) a helicopter met at close quarters (helicoptersPlay.ts remarks).
+  heli_strike: { when: 'Among a helicopter’s blades.', text: 'The operative met a helicopter of the Air Regiment at close quarters (occasions: %n%). Its crew describe the gull as ‘deliberate’. The Committee makes no comment.' },
 } satisfies Record<string, CommitteeRemark>;

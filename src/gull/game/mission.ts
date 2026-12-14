@@ -20,6 +20,8 @@ import { GarrisonPlay } from './garrisonPlay';
 import { TownsfolkPlay } from './townsfolkPlay';
 import { JetsPlay } from './jetsPlay'; // handoff: (jets)
 import type { Jets } from './jets'; // handoff: (jets)
+import { HelicoptersPlay } from './helicoptersPlay'; // (helicopters)
+import type { Helicopters } from './helicopters'; // (helicopters)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
@@ -359,6 +361,8 @@ export abstract class Mission implements GullHost, GuardHost {
   readonly garrison = new GarrisonPlay(this);
   /** handoff: (jets) What the Air Regiment's low passes do to the gull (jetsPlay.ts; their driver is jets.ts). */
   readonly jets = new JetsPlay(this);
+  /** (helicopters) What a helicopter's visit does to the gull (helicoptersPlay.ts; its driver is helicopters.ts). */
+  readonly helis = new HelicoptersPlay(this);
   /** The garrison's memory of the gull: calm, suspicious, searching, alarmed (alert.ts). */
   readonly alert = new AlertLadder();
   /** How much Scrumpy stands out from the other gulls now, 0 to 1, and the main reason as a short phrase. */
@@ -964,6 +968,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.people.step(dt); // (people) food lying, and whoever comes down for it
     this.garrison.step(); // (U-6) the tank in the player's view, and Mother's line when the radio is quiet
     this.jets.step(dt); // handoff: (jets) the flock answers a pass
+    this.helis.step(dt); // (helicopters) the downwash on a gull under the rotor
     this.updateTagging(dt);
     this.updateTension(dt);
     this.updateStealth(dt);
@@ -1001,6 +1006,9 @@ export abstract class Mission implements GullHost, GuardHost {
     // handoff: (jets) a new pass may begin only in play, and not in a file's lessons.
     const jd = mv.driver<Jets>('jets');
     if (jd) jd.allowed = this.jets.allowed();
+    // (helicopters) nor a helicopter's visit; and neither begins while the other is about.
+    const hd = mv.driver<Helicopters>('helicopters');
+    if (hd) hd.allowed = this.helis.allowed();
     // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
     const td = mv.driver<TankPatrol>('garrison');
     if (td) td.allowed = this.garrison.allowed();
@@ -1011,6 +1019,8 @@ export abstract class Mission implements GullHost, GuardHost {
       else if (ev.type === 'line') this.sayLine(ev.line);
       // handoff: (jets) a pass's warning, its roar, a strike and the wash.
       else if (ev.type === 'jet') this.jets.onEvent(ev);
+      // (helicopters) a helicopter's arrival, its blades and its downwash.
+      else if (ev.type === 'heli') this.helis.onEvent(ev);
       // (people) What the town's people do about the gull: only in play.
       // handoff: (garrison) What the garrison's tank does about the gull (garrisonPlay.ts): only in play.
       else if (ev.type === 'garrison') {
@@ -2333,6 +2343,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (s.tumbles >= 3) r.push(REMARK.landings.text);
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));
     r.push(...this.jets.remarks()); // handoff: (jets)
+    r.push(...this.helis.remarks()); // (helicopters)
     return r;
   }
 

@@ -130,7 +130,7 @@ const GLOW_FRAG = /* glsl */ `
   }`;
 const GLOW_SIZE = new THREE.Vector2();
 
-function glowPoints(
+export function glowPoints(
   geometry: THREE.BufferGeometry,
   o: { sizeM: number; minPx: number; maxPx: number; colour: number; alpha: number; colours?: boolean; aimed?: boolean },
 ): THREE.Points {
