@@ -222,9 +222,12 @@ const SCENES: Record<string, Stage> = {
     },
     seconds: 20,
   },
-  // File 5: a pasty in the beak, a dozen metres from the dog on the ferry's deck (out of his nose).
+  // File 5: a pasty in the beak, a dozen metres from the dog on the ferry's deck (out of her nose). Mother's first
+  // sight of the dog is two lines now (who Comrade Coco was), so the narrator waits longer for a quiet radio, and by
+  // then the ferry's own gulls are company: that moment is set aside here, as in File 2's scenes.
   dog_food: {
     file: 'm5',
+    mute: ['among_friends'],
     stage: (m) => {
       const m5 = m as Mission5;
       const d = m5.watch.dog.pos;
@@ -232,7 +235,7 @@ const SCENES: Record<string, Stage> = {
       m5.pasty.hold();
       m5.beak = m5.pasty;
     },
-    seconds: 12,
+    seconds: 22,
   },
   // File 6: high over the river after dark, against the sky.
   night_high: {

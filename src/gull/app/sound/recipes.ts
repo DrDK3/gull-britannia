@@ -188,7 +188,7 @@ export const RECIPES: Record<string, Recipe> = {
   boot: { group: 'people', note: 'A soldier’s boot on the street.', len: 0.1, ref: 12, layers: [hiss(0.002, 0.06, 0.2, lp(700)), tone('sine', [[0, 110], [0.06, 70]], 0.002, 0.06, 0.12)] },
   boot_steel: { group: 'file4', note: 'A sea boot on a steel deck.', len: 0.3, ref: 12, layers: [hiss(0.002, 0.05, 0.18, lp(900)), tone('sine', 820, 0.002, 0.25, 0.04), tone('sine', 1310, 0.002, 0.2, 0.03)] },
   tell: { group: 'people', note: 'A man’s tell: he is about to turn. A small clearing of the throat.', len: 0.3, layers: [hiss(0.02, 0.1, 0.25, bp(500, 3)), tone('sawtooth', [[0, 120], [0.16, 105]], 0.03, 0.18, 0.25, { at: 0.06, filter: bp(700, 4) })] },
-  bark: { group: 'file5', note: 'Oberst the dachshund: two short yaps.', len: 0.3, ref: 20, caption: 'Dog barks', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
+  bark: { group: 'file5', note: 'Comrade Coco the dachshund: two short yaps, in German.', len: 0.3, ref: 20, caption: 'Dog barks, nobody listens', layers: [0, 0.17].flatMap((at) => [tone('sawtooth', [[0, 620], [0.1, 380]], 0.005, 0.09, 0.4, { at, filter: { type: 'bandpass', f: 1100, q: 2.5, track: true } }), hiss(0.003, 0.05, 0.12, bp(1800, 1.5), { at })]) },
 
   // ---- the mission's own cues
   deliver: { group: 'mission', note: 'Delivered.', len: 0.65, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },

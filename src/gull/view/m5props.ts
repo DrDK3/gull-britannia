@@ -1,6 +1,6 @@
 /**
  * File 5's props (src/gull/game/m5.ts), drawn: the Higher Ferry as she was in 1967 (the floating bridge No. 7 of
- * 1960), the chalk circle on her deck, Kulik's net, Oberst the dachshund, the laid-up paddle steamer, the Marshal's
+ * 1960), the chalk circle on her deck, Kulik's net, Comrade Coco the dachshund, the laid-up paddle steamer, the Marshal's
  * staff car, the Kingswear gate, Britannia Halt and the 07.05.
  *
  * Round 4 of the art (reports/Dartmouth and the Dart in 1967.md): the floating bridge is a flat steel pontoon, white
@@ -245,7 +245,7 @@ function makeMats() {
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }),
     chalk: new THREE.MeshBasicMaterial({ color: 0xf4f3ee }),
     poop: M(0xf4f3ea, 0.35),
-    // Gull Britannia (agent figures2): Oberst is black and tan (buildDog), his collar and lead red, the canister brass.
+    // Gull Britannia (agent figures2): Comrade Coco is black and tan (buildDog), his collar and lead red, the canister brass.
     dog: M(0xb8783a, 0.7),
     dogDark: M(0x1c1613, 0.55),
     collar: M(0xc0281c, 0.45),
@@ -536,10 +536,10 @@ const CHAIN_GEO = shared(
   })(),
 );
 
-// ------------------------------------------------------------------ Oberst
+// ------------------------------------------------------------------ Comrade Coco
 
 /**
- * Gull Britannia (agent figures2): Oberst drawn half as large again as life (fresh-eyes review S-3: "a few brown pixels
+ * Gull Britannia (agent figures2): Comrade Coco drawn half as large again as life (fresh-eyes review S-3: "a few brown pixels
  * at a man's feet"), so that he reads from 20 m: a gull's-eye comedy, and the file is named after him. Black and tan,
  * not red: a red-brown dog is the grey of the deck and the road in luminance and vanishes; black over tan stands off
  * both. The game's dog (src/gull/game/m5dog.ts) is unchanged: his place, collar and reach are where they were.

@@ -345,6 +345,25 @@ export function splitWalkable(pts: readonly [number, number][], keepOut: (e: num
   return out;
 }
 
+
+/**
+ * Gull Britannia: (the lead, O-37; owner, 14 Dec 2026: "There is a random building in the road running alongside
+ * coronation park") Outlines that are no longer built (src/gull/view/era1967.ts LATER_AT) and still keep the moving
+ * traffic off the road they lay in. Taking the sliver of an outline out of the middle of the road beside Coronation
+ * Park opened that road to the traffic, and with it re-dealt all 58 vehicles (seeded picks over the roads driven) and
+ * gave the garrison's tank a new round, on which it met a kerb, a man standing and no way home in File 3
+ * (tests/gull/tankPatrol.test.ts). So that road stays as it was to whatever drives, until the roads are next worked on
+ * with the tank's round and the traffic's tests in hand (reports/backlog.md, O-16).
+ */
+export const ROAD_GHOSTS: readonly (readonly (readonly [number, number])[])[] = [
+  [
+    [-343.3, 739.9],
+    [-343.5, 739.1],
+    [-328, 731.7],
+    [-327.6, 732.4],
+  ],
+];
+
 /** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
 export class StreetLife {
   readonly fixed = new THREE.Group();
@@ -477,7 +496,8 @@ export class StreetLife {
     const driveAll = [...this.drive];
     if (o.buildings) {
       // Its middle, not the whole footprint: in the old town's lanes a vehicle passes close under the houses.
-      const clear = clearOfBuildings(o.buildings, [1.9, 0.75]);
+      // Gull Britannia: (the lead, O-37) and of what once closed a road and is no longer built (ROAD_GHOSTS).
+      const clear = clearOfBuildings([...o.buildings, ...ROAD_GHOSTS], [1.9, 0.75]);
       const blocked = (i: number) => {
         const s = this.segs[i]!;
         const side = Math.min(1.6, ROAD_WIDTH[s.c]! / 4);

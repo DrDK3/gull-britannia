@@ -158,7 +158,7 @@ export class Mission5 extends Mission {
   filmAt = -1;
   filmHow: FilmHow | undefined;
   delivered = false;
-  /** The pasty taken from Mrs Pascoe's sill; Oberst ate it. */
+  /** The pasty taken from Mrs Pascoe's sill; Comrade Coco ate it. */
   pastyTaken = false;
   pastyEaten = false;
   /** Krull's coat hit; the Padre finished. */
@@ -784,7 +784,7 @@ export class Mission5 extends Mission {
     this.dogTagged = true;
     this.stats.tagged++;
     this.sfx('tag', undefined, -2);
-    this.toast('TAGGED: Oberst', 'info');
+    this.toast('TAGGED: Comrade Coco', 'info');
     this.beatOnce('m5.dog');
     this.beatOnce('m5.tagged_dog');
   }

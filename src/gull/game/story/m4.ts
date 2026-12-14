@@ -224,10 +224,10 @@ export const M4_STORY: FileStory = {
     {
       who: 'krull',
       role: 'npc',
-      calm: ['Nobody reads the manual. I am the manual.', 'This says: do not open while submerged. Whoever wrote it was right.', 'Oberst. Sleep. Good dog.'],
-      suspicious: ['Something is in the passage. It is not a rating.', 'Oberst is sniffing. Oberst does not sniff for nothing.', 'Kapitän, I think you have a visitor.'],
-      alarmed: ['That is a gull. In a U-boat. I will write to Rostock.', 'Oberst! Sitz! Not the gull!', 'Do not pull that lever. Nobody pull that lever.'],
-      afterwards: ['I will write to Rostock. Rostock will not reply.', 'The label says alarm. It meant alarm.', 'Oberst slept through it. Oberst is wiser than all of us.'],
+      calm: ['Nobody reads the manual. I am the manual.', 'This says: do not open while submerged. Whoever wrote it was right.', 'Coco. Schlaf. Good dog.'],
+      suspicious: ['Something is in the passage. It is not a rating.', 'Coco is sniffing. Coco does not sniff for nothing.', 'Kapitän, I think you have a visitor.'],
+      alarmed: ['That is a gull. In a U-boat. I will write to Rostock.', 'Coco! Sitz! Not the gull!', 'Do not pull that lever. Nobody pull that lever.'],
+      afterwards: ['I will write to Rostock. Rostock will not reply.', 'The label says alarm. It meant alarm.', 'Coco slept through it. Coco is wiser than all of us.'],
     },
     {
       who: 'marshal',

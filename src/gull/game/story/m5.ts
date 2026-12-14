@@ -26,7 +26,7 @@ export const M5_STORY: FileStory = {
       'Operative SCRUMPY,\n\n' +
       'On Monday morning there was a typed note in the Dorothy May’s pot, addressed to the Dorothy May, both of her. Nobody but Section G has ever used that pot. The Adjutant is better at her job than her Colonel deserves.\n\n' +
       'She proposes an exchange: Mr Tozer for the wheel you took from S-197, on the Higher Ferry’s first crossing this morning, before the public is allowed aboard, mid-river. Her protocol runs to eleven paragraphs. The wheel is to be placed in a chalk circle beside the port paddle box. The prisoner then steps out of it. Paragraph six provides that the courier, which is to say you, is then to be detained, by a Private Kulik with a net on the ladder of the control tower. Be out of the circle smartly.\n\n' +
-      'Kapitänleutnant Krull, of the East German Volksmarine, is crossing to catch the 07.05 from Britannia Halt with his dachshund, Oberst. The dog carries the week’s post to Rostock in a canister on his collar, on microfilm. A dog cannot look up. A dog can smell lunch at some distance. Mrs Pascoe bakes from six.\n\n' +
+      'Kapitänleutnant Krull, of the East German Volksmarine, is crossing to catch the 07.05 from Britannia Halt with his dachshund, Comrade Coco, formerly of the Woofen SS. She barks in German, which means nobody listens to her. She carries the week’s post to Rostock in a canister on her collar, on microfilm. A dog cannot look up. A dog can smell lunch at some distance. Mrs Pascoe bakes from six.\n\n' +
       'The Colonel’s staff car will be aboard, with the Marshal in it. It has not started since March. It has been pushed.\n\n' +
       'The film is to come to the Dorothy May’s pot, which, I find, is ours again.',
     signed: 'MOTHER, for the Committee',
@@ -77,9 +77,16 @@ export const M5_STORY: FileStory = {
       when: 'The wheel collected.',
       lines: [say('wimbush', 'Mind it, dear. I’ve grown fond of it.', 'flavour'), say('mother', 'Into the chalk circle by the paddle box. Then out of it, smartly. Paragraph six has a net in it.')],
     },
-    { id: 'm5.dog', when: 'First sight of Oberst.', lines: [say('mother', 'That’s Kapitänleutnant Krull and his dog. The dog has the post. A dog can’t look up. A dog can smell lunch.')] },
-    { id: 'm5.tagged_dog', when: 'Oberst tagged.', lines: [say('mother', 'The collar has a canister on it. Rostock, by the 07.05 from Britannia Halt. I should like to read Rostock’s post.')] },
-    { id: 'm5.smelt', when: 'Oberst smells food in the beak for the first time.', lines: [say('mother', 'He’s smelt your lunch. He’ll follow it anywhere he can walk. Which is a use for lunch.')] },
+    {
+      id: 'm5.dog',
+      when: 'First sight of Comrade Coco.',
+      lines: [
+        say('mother', 'That’s Kapitänleutnant Krull and Comrade Coco. The dog has the post. A dog can’t look up. A dog can smell lunch.'),
+        say('mother', 'She was in the Woofen SS. She barks in German, so nobody has listened to her since.', 'flavour'),
+      ],
+    },
+    { id: 'm5.tagged_dog', when: 'Comrade Coco tagged.', lines: [say('mother', 'The collar has a canister on it. Rostock, by the 07.05 from Britannia Halt. I should like to read Rostock’s post.')] },
+    { id: 'm5.smelt', when: 'Comrade Coco smells food in the beak for the first time.', lines: [say('mother', 'She’s smelt your lunch. She’ll follow it anywhere she can walk. Which is a use for lunch.')] },
     {
       id: 'm5.pasty',
       when: 'A pasty taken from Mrs Pascoe’s sill.',
@@ -193,7 +200,7 @@ export const M5_STORY: FileStory = {
         'We pushed the staff car aboard. The Marshal waved. Lapin bowed. Nobody started it.',
         'A ferry with paddles. I have guarded worse. A cheese depot.',
         'Stand still and nothing is your fault. Even on a ferry.',
-        'The dog is the only one here with sense. He is asleep.',
+        'The dog is the only one here with sense. She is asleep.',
         'A fisherman for a wheel. Fair. I would want the fisherman.',
         'Kulik. The net is not a hat.',
       ],
@@ -219,10 +226,10 @@ export const M5_STORY: FileStory = {
     {
       who: 'krull',
       role: 'npc',
-      calm: ['Oberst. Sitz. …Not you, Colonel. The dog.', 'The 07.05 to Paignton, then the post to Rostock. Rostock will not reply.', 'This ferry has paddles. Nobody told me it has paddles.', 'Oberst does not like boats. Oberst does not like anything without pastry.'],
-      suspicious: ['Oberst smells something. Oberst always smells something.', 'Why is that gull following my dog?', 'Lieutenant, is a gull permitted near the post?'],
-      alarmed: ['Oberst! The canister!', 'That is diplomatic post! That is a GULL!', 'Oberst, come! …He is eating. He will not come.'],
-      afterwards: ['It planned for the dog. Nobody plans for the dog.', 'I will write to Rostock. On paper. Carried by me.', 'Oberst had a pasty. Oberst is content. I am not.'],
+      calm: ['Coco. Sitz. …She was in the Woofen SS. She does not sit for the Navy.', 'The 07.05 to Paignton, then the post to Rostock. Rostock will not reply.', 'This ferry has paddles. Nobody told me it has paddles.', 'Coco does not like boats. Coco does not like anything without pastry.'],
+      suspicious: ['Coco smells something. Coco always smells something.', 'Why is that gull following my dog?', 'Lieutenant, is a gull permitted near the post?'],
+      alarmed: ['Coco! The canister!', 'That is diplomatic post! That is a GULL!', 'Coco, komm! …She is eating. She will not come.'],
+      afterwards: ['It planned for the dog. Nobody plans for the dog.', 'I will write to Rostock. On paper. Carried by me.', 'Coco had a pasty. Coco is content. I am not.'],
     },
     {
       who: 'skipper',

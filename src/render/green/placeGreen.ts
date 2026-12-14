@@ -124,8 +124,40 @@ const RAG_PATHS: readonly (readonly [number, number])[][] = [
 ];
 
 /**
- * Flower beds and Cordyline palms in the Royal Avenue Gardens: beds every 9 m along each side of the paths, 3 m
- * off; a palm at every third bed's place on alternate sides. Only on the lawn, clear of the bandstand.
+ * Gull Britannia (the lead; owner, 14 Dec 2026: "Please remove any flower beds from the middle of pavements"): the
+ * paving a bed must keep its whole oval off, as lines and how far the paving reaches from each (m). The Gardens' own
+ * paths are drawn 1.9 m wide and up to 0.4 m to one side of the lines copied here; the path in from the north is not
+ * one beds are set along; the North Embankment's carriageway and west pavement reach 4.9 m from its line. A path ran
+ * out to the Embankment's very line, and the beds set beside its last yards lay on the Embankment's pavement.
+ */
+const RAG_PAVING: readonly { line: readonly (readonly [number, number])[]; half: number }[] = [
+  ...RAG_PATHS.map((line) => ({ line, half: 1.35 })),
+  { line: [[-290, 527], [-287, 522], [-276, 514]], half: 1.35 },
+  { line: [[-248, 626], [-250, 573], [-252, 551], [-259, 513], [-278, 429], [-284, 360]], half: 4.9 },
+];
+/** Grass kept between a bed's edge and any paving, and inside the lawn's edge (m). */
+const BED_ROOM = 0.4;
+
+/** Is the bed's whole oval, and BED_ROOM round it, on the lawn and off every path and pavement? */
+function bedOnGrass(lawn: readonly (readonly [number, number])[], b: Spot): boolean {
+  const s = Math.sin(b.yaw);
+  const c = Math.cos(b.yaw);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const along = Math.cos(a) * (BED_HALF.along + BED_ROOM);
+    const across = Math.sin(a) * (BED_HALF.across + BED_ROOM);
+    // As onBed: the long axis is (sin yaw, −cos yaw) on the ground, the short one (cos yaw, sin yaw).
+    const e = b.e + along * s + across * c;
+    const n = b.n - along * c + across * s;
+    if (!inRing(lawn, e, n) || RAG_PAVING.some((p) => nearLine(p.line, e, n) < p.half)) return false;
+  }
+  return true;
+}
+
+/**
+ * Flower beds and Cordyline palms in the Royal Avenue Gardens: beds every 9 m along each side of the paths, 3.4 m
+ * off and lying along them; a palm at every third bed's place on alternate sides. Only on the lawn, clear of the
+ * bandstand, and with the whole of each bed on grass (bedOnGrass).
  */
 export function planAvenueGardens(bandstand: readonly [number, number]): { beds: Spot[]; palms: Spot[] } {
   const lawn = LAWNS[0]!.ring;
@@ -145,15 +177,17 @@ export function planAvenueGardens(bandstand: readonly [number, number]): { beds:
           const off = 3.4;
           const e = ea + ue * d - un * off * side;
           const n = na + un * d + ue * off * side;
-          if (!inRing(lawn, e, n) || Math.hypot(e - bandstand[0], n - bandstand[1]) < 10) continue;
-          // Clear of the other paths (2.5 m).
-          if (RAG_PATHS.some((p) => nearLine(p, e, n) < 2.2)) continue;
+          if (Math.hypot(e - bandstand[0], n - bandstand[1]) < 10) continue;
+          // The bed lies along its path. It is drawn turned `yaw` from the scene's z, which is south (onBed): given the
+          // path's own bearing it lay mirrored, which on the diagonal paths was across them.
+          const bed: Spot = { e, n, yaw: Math.atan2(ue, -un), v: cellHash(k, 5, 92) };
+          if (!bedOnGrass(lawn, bed)) continue;
           if (k % 3 === 0) {
             const pe = e - un * 2.2 * side;
             const pn = n + ue * 2.2 * side;
-            if (inRing(lawn, pe, pn) && !RAG_PATHS.some((p) => nearLine(p, pe, pn) < 2)) palms.push({ e: pe, n: pn, yaw: k * 1.7, v: cellHash(k, 3, 91) });
+            if (inRing(lawn, pe, pn) && !RAG_PAVING.some((p) => nearLine(p.line, pe, pn) < p.half + 0.65)) palms.push({ e: pe, n: pn, yaw: k * 1.7, v: cellHash(k, 3, 91) });
           }
-          beds.push({ e, n, yaw: Math.atan2(ue, un), v: cellHash(k, 5, 92) });
+          beds.push(bed);
         }
       }
     }
@@ -161,9 +195,8 @@ export function planAvenueGardens(bandstand: readonly [number, number]): { beds:
   // A round bed at the bandstand's foot on the four quarters.
   for (let q = 0; q < 4; q++) {
     const a = (q / 4) * Math.PI * 2 + Math.PI / 4;
-    const e = bandstand[0] + Math.cos(a) * 8;
-    const n = bandstand[1] + Math.sin(a) * 8;
-    if (inRing(lawn, e, n) && !RAG_PATHS.some((p) => nearLine(p, e, n) < 2)) beds.push({ e, n, yaw: a, v: 0.1 + 0.2 * q });
+    const bed: Spot = { e: bandstand[0] + Math.cos(a) * 8, n: bandstand[1] + Math.sin(a) * 8, yaw: a, v: 0.1 + 0.2 * q };
+    if (bedOnGrass(lawn, bed)) beds.push(bed);
   }
   return { beds, palms };
 }

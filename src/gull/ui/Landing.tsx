@@ -15,7 +15,7 @@ const BASE = import.meta.env.BASE_URL;
 const HERO = { src: 'shots/01_over_dartmouth.jpg', alt: 'A herring gull glides over the river towards the painted houses of Dartmouth.', caption: 'File 1. Over the river, on Section G business.' };
 /** Further down. */
 const PICTURES = [
-  { src: 'shots/06_the_dachshund_exchange.jpg', alt: 'The gull rides the floating bridge across the Dart, past a soldier and a dachshund.', caption: 'File 5. The dachshund cannot look up. He can smell lunch.' },
+  { src: 'shots/06_the_dachshund_exchange.jpg', alt: 'The gull rides the floating bridge across the Dart, past a soldier and a dachshund.', caption: 'File 5. Comrade Coco cannot look up. She can smell lunch.' },
   { src: 'shots/08_the_intercept.jpg', alt: 'An intercepted deck log, typed in carbon: "21.24 No bird (second occasion)."', caption: 'Afterwards, the other side files its paperwork.' },
 ];
 

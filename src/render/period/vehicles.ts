@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bicycle, handcart, pram } from './cycles';
-import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part } from './geom';
+import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part, type Role } from './geom';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -656,20 +656,87 @@ function scooter(k: Kit): void {
 /** Lit segments of a seven-segment figure (a b c d e f g), for the white number on the turret. */
 const SEGMENTS: Record<string, string> = { '0': 'abcdef', '1': 'bc', '2': 'abdeg', '3': 'abcdg', '4': 'bcfg', '5': 'acdfg', '6': 'acdefg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg' };
 
-/** The turret's number, in white, on the side at x (sign: which side), centred at (y, zNose), figures `h` high. */
-function turretNumber(k: Kit, text: string, x: number, y: number, zNose: number, h: number): void {
+/** Gull Britannia: (the lead, O-30) the tank's length, and how far back from its nose the turret ring's centre is (m). */
+const TANK_L = 6.45;
+const TANK_RING = 2.55;
+
+/**
+ * Gull Britannia: (the lead; owner, 14 Dec 2026: "the tank livery is floating, where it needs to be set on the tank
+ * itself") The turret is a dome (tankTurret): its middle and half-axes (m; z from the nose). What is painted on it is
+ * laid on its surface in small pieces, not held flat beside it: flat, the number stood 0.17 m off the dome at its top
+ * and sank into it at its foot.
+ */
+const DOME = { y: 1.42, z: TANK_RING, rx: 1.12, ry: 0.88, rz: 1.18 };
+
+/** How far out the dome's surface is (m from the centre line) at height y, zNose from the nose. */
+function domeX(y: number, zNose: number): number {
+  return DOME.rx * Math.sqrt(Math.max(0, 1 - ((y - DOME.y) / DOME.ry) ** 2 - ((zNose - DOME.z) / DOME.rz) ** 2));
+}
+
+/** The dome's top (m from the road) over (x, zNose); undefined beyond its edge. */
+function domeTop(x: number, zNose: number): number | undefined {
+  const a = 1 - (x / DOME.rx) ** 2 - ((zNose - DOME.z) / DOME.rz) ** 2;
+  return a > 0 ? DOME.y + DOME.ry * Math.sqrt(a) : undefined;
+}
+
+/**
+ * Paint on the turret's side `sx` (±1): triangles given as (y, zNose) corners, cut small and each corner put on the
+ * dome's surface, a hair proud of it (the dome is drawn in flat facets up to 2 cm inside the true curve).
+ */
+function domePaint(k: Kit, sx: number, tris: readonly (readonly [number, number])[][], colour: number): void {
+  const pos: number[] = [];
+  const put = (p: readonly [number, number]) => pos.push(sx * (domeX(p[0], p[1]) + 0.008), p[0], k.z(p[1]));
+  const cut = (t: readonly (readonly [number, number])[], depth: number): void => {
+    const [a, b, c] = t as [readonly [number, number], readonly [number, number], readonly [number, number]];
+    const long = Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
+    if (long <= 0.07 || depth >= 4) {
+      // Facing out: seen from +x a turn from +y towards +z is anticlockwise.
+      const out = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0;
+      const order = out === sx > 0 ? [a, b, c] : [a, c, b];
+      for (const v of order) put(v);
+      return;
+    }
+    const m = (u: readonly [number, number], v: readonly [number, number]): [number, number] => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+    const ab = m(a, b);
+    const bc = m(b, c);
+    const ca = m(c, a);
+    cut([a, ab, ca], depth + 1);
+    cut([ab, b, bc], depth + 1);
+    cut([ca, bc, c], depth + 1);
+    cut([ab, bc, ca], depth + 1);
+  };
+  for (const t of tris) cut(t, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  k.add('white', g, colour);
+}
+
+/** A rectangle (y0 to y1, z0 to z1 from the nose) as two triangles for domePaint. */
+function rect(y0: number, y1: number, z0: number, z1: number): (readonly [number, number])[][] {
+  return [
+    [[y0, z0], [y1, z0], [y1, z1]],
+    [[y0, z0], [y1, z1], [y0, z1]],
+  ];
+}
+
+/** The turret's number, in white, painted on the side `sx` (±1) of the dome, centred at (y, zNose), figures `h` high. */
+function turretNumber(k: Kit, text: string, sx: number, y: number, zNose: number, h: number): void {
   const w = h * 0.55;
   const t = h * 0.14;
   // Read from outside: seen from the right (+x) the reader's right is the nose (−z), so the digits run back to front
   // there and front to back on the left; a digit's right-hand strokes are on the reader's right.
-  const side = -Math.sign(x);
+  const side = -sx;
+  const tris: (readonly [number, number])[][] = [];
   [...text].forEach((ch, i) => {
     const zc = zNose + side * (i - (text.length - 1) / 2) * (w + t * 2.2);
     const on = SEGMENTS[ch] ?? '';
     const seg = (c: string, dy: number, dz: number, vertical: boolean) => {
       if (!on.includes(c)) return;
-      if (vertical) k.box('white', 0.02, h / 2 - t * 0.4, t, x, y + dy, zc + dz * side);
-      else k.box('white', 0.02, t, w, x, y + dy, zc);
+      const hy = vertical ? (h / 2 - t * 0.4) / 2 : t / 2;
+      const hz = vertical ? t / 2 : w / 2;
+      const z = zc + (vertical ? dz * side : 0);
+      tris.push(...rect(y + dy - hy, y + dy + hy, z - hz, z + hz));
     };
     seg('a', h / 2, 0, false);
     seg('g', 0, 0, false);
@@ -679,6 +746,17 @@ function turretNumber(k: Kit, text: string, x: number, y: number, zNose: number,
     seg('f', h / 4, -w / 2, true);
     seg('e', -h / 4, -w / 2, true);
   });
+  domePaint(k, sx, tris, 0xf2f0ea);
+}
+
+/** A round bar from a to b, each (x, y, zNose): r0 thick at a, r1 at b. */
+function tube(k: Kit, role: Role, a: readonly [number, number, number], b: readonly [number, number, number], r0: number, r1 = r0, seg = 6, colour?: number): void {
+  const va = new THREE.Vector3(a[0], a[1], k.z(a[2]));
+  const vb = new THREE.Vector3(b[0], b[1], k.z(b[2]));
+  const d = vb.clone().sub(va);
+  const g = new THREE.CylinderGeometry(r1, r0, d.length(), k.far ? 4 : seg, 1);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+  k.add(role, g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2), colour);
 }
 
 /** A learner's plate: white, a red L, facing forward (front) or back, centred at (x, y, zNose). */
@@ -743,18 +821,19 @@ function tankHull(k: Kit, phase: number): void {
     // (TRACK_PHASE_M, the wheel's own turn of a phase at its rim).
     if (!k.far) for (let i = 0; i < 9; i++) k.box('black', 0.04, 0.05, 0.1, x + sx * 0.285, 0.05, 0.85 + (i + phase / 3) * 3 * TRACK_PHASE_M);
   }
-  // The unditching log across the back, on its brackets; the two fuel drums on the rear plate.
+  // The unditching log across the back, on its two brackets from the rear deck; the two fuel drums on the rear plate.
   k.cyl('wood', 0.13, 0.13, W - 0.2, 'x', 0, 1.62, L - 0.12, 10);
+  for (const sx of [-1, 1]) k.box('trim', 0.06, 0.36, 0.1, sx * 0.95, 1.36, L - 0.12);
   for (const sx of [-1, 1]) k.cyl('body', 0.29, 0.29, 0.86, 'x', sx * 0.62, 1.05, L + 0.22, 12);
-  // Under the log, a parking ticket. Learner's plates front and back.
-  if (!k.far) k.box('white', 0.1, 0.13, 0.01, 0.15, 1.38, L + 0.01, 0xf2e9a0);
-  learnerPlate(k, -tx, 1.15, -0.06, true);
-  learnerPlate(k, tx, 1.3, L + 0.05, false);
+  // (O-36: nothing of its livery hangs in the air.) On the rear plate between the drums, a parking ticket. Learner's
+  // plates: the front one stands on the left mudguard's lip with a stay behind it, the back one is bolted to the
+  // right of the rear plate, its foot on the mudguard.
+  if (!k.far) k.box('white', 0.1, 0.13, 0.01, 0, 1.0, L - 0.022, 0xf2e9a0);
+  learnerPlate(k, -tx, 1.12, 0, true);
+  if (!k.far) k.strut('trim', 0.012, 1.2, 0.15, 0.98, 0.03, 0.02, -tx);
+  learnerPlate(k, tx, 1.14, L - 0.015, false);
 }
 
-/** Gull Britannia: (the lead, O-30) the tank's length, and how far back from its nose the turret ring's centre is (m). */
-const TANK_L = 6.45;
-const TANK_RING = 2.55;
 /**
  * Gull Britannia: (the lead, O-30: "Please have tanks attempt to fire at gulls if they are seen.") The turret turns and
  * the gun lifts, so the model is three parts: the hull, the turret (it turns about the ring's centre) and the gun with
@@ -767,28 +846,106 @@ const TANK_RING = 2.55;
 export const TANK_GUN = { ringZ: TANK_RING - TANK_L / 2, trunnion: [0, 1.88, 1.58 - TANK_L / 2] as const, muzzleZ: -2.93 - TANK_L / 2 };
 export type TankPart = 'all' | 'hull' | 'turret' | 'gun';
 
+/** The commander's place: the middle of his cupola (x, zNose). */
+const CUPOLA = { x: 0.42, z: 2.95, rim: 2.39 };
+const SKIN = 0xd6a585;
+/** A tank crew's dark overall, and the black of the padded helmet. */
+const OVERALL = 0x3a4046;
+const HELMET = 0x17181a;
+
+/**
+ * Gull Britannia: (the lead; owner, 14 Dec 2026: "The gunner in the tank needs improvement, currently it is a block,
+ * and should have a 1960 style headset for communications") The man in the cupola, from the waist up: a tank crew's
+ * dark overall, his forearms on the rim, and the padded helmet the armoured troops wore through the 1960s, which is
+ * its own headset: three padded ribs over the crown and a pad across the brow, flaps over the ears with the
+ * earphones in them, goggles pushed up, the throat microphone on its band, and the lead from the right ear to the
+ * switch box on his chest and down into the turret. He faces the bow. The plain model keeps the figure and the helmet.
+ */
+function tankCommander(k: Kit): void {
+  const X = CUPOLA.x;
+  const Z = CUPOLA.z;
+  const at = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(X + x, y, k.z(Z + z));
+  const seg = k.far ? 6 : 12;
+  // The trunk, wider at the shoulders than the waist and flat front to back; the shoulders; the collar.
+  k.add('canvas', at(new THREE.CylinderGeometry(0.2, 0.165, 0.5, seg).scale(1, 1, 0.62), 0, 2.6, 0), OVERALL);
+  k.add('canvas', at(new THREE.SphereGeometry(1, seg, 6).scale(0.235, 0.075, 0.125), 0, 2.82, 0), OVERALL);
+  k.add('canvas', at(new THREE.CylinderGeometry(0.068, 0.08, 0.05, seg), 0, 2.865, 0));
+  // Arms: down and out to the elbows, forward to the hands on the cupola's rim.
+  for (const sx of [-1, 1]) {
+    const shoulder: [number, number, number] = [X + sx * 0.215, 2.8, Z];
+    const elbow: [number, number, number] = [X + sx * 0.3, 2.53, Z - 0.09];
+    const hand: [number, number, number] = [X + sx * 0.17, CUPOLA.rim + 0.045, Z - 0.3];
+    tube(k, 'canvas', shoulder, elbow, 0.058, 0.05, 8, OVERALL);
+    tube(k, 'canvas', elbow, hand, 0.05, 0.04, 8, OVERALL);
+    k.add('canvas', new THREE.SphereGeometry(0.052, 8, 6).translate(elbow[0], elbow[1], k.z(elbow[2])), OVERALL);
+    k.add('white', new THREE.SphereGeometry(0.045, 8, 6).scale(1, 0.8, 1.2).translate(hand[0], hand[1], k.z(hand[2])), SKIN);
+  }
+  // The neck and the head.
+  k.add('white', at(new THREE.CylinderGeometry(0.05, 0.054, 0.1, seg), 0, 2.9, 0), SKIN);
+  k.add('white', at(new THREE.SphereGeometry(0.105, seg, k.far ? 5 : 8).scale(0.94, 1.12, 1.02), 0, 3.0, -0.01), SKIN);
+  // The helmet: a padded cap tipped back, low over the nape and clear of the face, and the flaps over the ears.
+  const cap = new THREE.SphereGeometry(0.128, seg, k.far ? 4 : 7, 0, Math.PI * 2, 0, Math.PI / 2 + 0.1).scale(1, 1.05, 1.08).rotateX(0.38);
+  k.add('black', at(cap, 0, 3.015, 0.012), HELMET);
+  for (const sx of [-1, 1]) k.add('black', at(new THREE.SphereGeometry(0.06, 8, 6).scale(0.45, 1.3, 1.05), sx * 0.103, 2.972, 0.008), HELMET);
+  k.add('black', at(new THREE.BoxGeometry(0.15, 0.1, 0.03), 0, 2.93, 0.108), HELMET);
+  if (k.far) return;
+  k.add('white', at(new THREE.SphereGeometry(0.02, 6, 4).scale(0.8, 1.2, 1), 0, 2.985, -0.118), 0xc8946f);
+  // The three padded ribs over the crown, bow to nape, and the pad across the brow.
+  for (const x of [-0.058, 0, 0.058]) {
+    const low = x === 0 ? 0 : 0.014;
+    tube(k, 'black', [X + x, 3.07 - low, Z - 0.11], [X + x, 3.156 - low, Z + 0.005], 0.021, 0.021, 6, HELMET);
+    tube(k, 'black', [X + x, 3.156 - low, Z + 0.005], [X + x, 3.06 - low, Z + 0.13], 0.021, 0.021, 6, HELMET);
+  }
+  tube(k, 'black', [X - 0.088, 3.056, Z - 0.112], [X + 0.088, 3.056, Z - 0.112], 0.023, 0.023, 6, HELMET);
+  // The earphones in the flaps; the goggles pushed up on the brow pad; the chin strap.
+  for (const sx of [-1, 1]) {
+    k.add('trim', at(new THREE.CylinderGeometry(0.04, 0.04, 0.026, 10).rotateZ(Math.PI / 2), sx * 0.122, 2.985, 0.008), 0x34373b);
+    k.add('trim', at(new THREE.CylinderGeometry(0.034, 0.034, 0.03, 10).rotateX(Math.PI / 2), sx * 0.042, 3.1, -0.118), 0x8a8f94);
+    k.add('glass', at(new THREE.CylinderGeometry(0.027, 0.027, 0.034, 10).rotateX(Math.PI / 2), sx * 0.042, 3.1, -0.119));
+    tube(k, 'black', [X + sx * 0.1, 2.94, Z - 0.02], [X, 2.893, Z - 0.088], 0.009, 0.009, 4, HELMET);
+  }
+  // The throat microphone: a band round the neck with its two buttons against the throat.
+  k.add('seat', at(new THREE.CylinderGeometry(0.056, 0.056, 0.022, 10), 0, 2.912, 0), 0x3b2a20);
+  for (const sx of [-1, 1]) k.add('black', at(new THREE.CylinderGeometry(0.017, 0.017, 0.03, 6).rotateX(Math.PI / 2), sx * 0.03, 2.912, -0.05));
+  // The lead: from the right earphone down to the switch box on his chest, and from the box into the turret.
+  tube(k, 'black', [X + 0.125, 2.955, Z + 0.01], [X + 0.14, 2.84, Z - 0.07], 0.009, 0.009, 4);
+  tube(k, 'black', [X + 0.14, 2.84, Z - 0.07], [X + 0.075, 2.7, Z - 0.135], 0.009, 0.009, 4);
+  k.add('black', at(new THREE.BoxGeometry(0.075, 0.095, 0.04), 0.075, 2.66, -0.132));
+  tube(k, 'black', [X + 0.085, 2.62, Z - 0.135], [X + 0.1, CUPOLA.rim, Z - 0.12], 0.009, 0.009, 4);
+}
+
 /** The turret: a low dome, set forward, and what is on it. */
 function tankTurret(k: Kit): void {
-  const DECK = 1.42;
   const tz = TANK_RING;
-  k.sphere('body', 1, 1.12, 0.88, 1.18, 0, DECK, tz, 16);
-  // The searchlight on the right of the gun.
+  k.sphere('body', 1, DOME.rx, DOME.ry, DOME.rz, 0, DOME.y, tz, 16);
+  // The searchlight on the right of the gun, on its bracket from the turret's front.
   k.cyl('body', 0.14, 0.14, 0.32, 'z', 0.48, 2.06, 1.45, 12);
   if (!k.far) k.cyl('light', 0.11, 0.11, 0.02, 'z', 0.48, 2.06, 1.28, 12);
-  // The commander's cupola on the right, and the commander in it (a padded helmet); the loader's hatch shut.
-  k.cyl('body', 0.36, 0.38, 0.24, 'y', 0.42, 2.27, 2.95, 14);
-  k.box('canvas', 0.44, 0.5, 0.3, 0.42, 2.6, 2.95);
-  k.sphere('white', 0.12, 1, 1.1, 1, 0.42, 2.96, 2.93, 10, 0xd6a585);
-  k.sphere('black', 0.13, 1, 0.75, 1.05, 0.42, 3.02, 2.95, 10);
-  k.cyl('body', 0.3, 0.3, 0.06, 'y', -0.45, 2.27, 2.85, 12);
-  // His mug on the roof by the hatch (it never spills), and the wireless aerial.
-  k.cyl('white', 0.05, 0.045, 0.1, 'y', -0.05, 2.35, 3.45, 10);
-  if (!k.far) k.cyl('black', 0.012, 0.008, 2.4, 'y', -0.55, 3.45, 3.55, 4);
-  // The number in white on each side of the turret, and the garrison's teal lozenge behind it.
+  tube(k, 'body', [0.48, 2.04, 1.58], [0.48, 1.95, 2.0], 0.05, 0.05, 6);
+  // The commander's cupola on the right and the loader's hatch, shut, on the left: each a drum sunk into the dome all
+  // round (as rings they stood clear of it at their outer edges). The commander's lid stands open behind him.
+  k.cyl('body', 0.36, 0.38, 0.5, 'y', CUPOLA.x, CUPOLA.rim - 0.25, CUPOLA.z, 14);
+  k.cyl('body', 0.3, 0.3, 0.42, 'y', -0.45, 2.09, 2.85, 12);
+  k.add('body', new THREE.CylinderGeometry(0.31, 0.31, 0.05, k.far ? 8 : 14).rotateX(Math.PI / 2 + 0.35).translate(CUPOLA.x, CUPOLA.rim + 0.29, k.z(CUPOLA.z + 0.475)));
+  tankCommander(k);
+  // His mug on the turret's crown by the cupola (it never spills), and the wireless aerial on its base at the back.
+  k.cyl('white', 0.05, 0.045, 0.1, 'y', -0.04, (domeTop(-0.04, 2.6) ?? 2.3) + 0.045, 2.6, 10);
+  if (!k.far) {
+    const foot = domeTop(-0.55, 3.4) ?? 1.85;
+    k.cyl('black', 0.03, 0.045, 0.14, 'y', -0.55, foot + 0.05, 3.4, 6);
+    k.cyl('black', 0.008, 0.012, 4.65 - foot, 'y', -0.55, (4.65 + foot) / 2, 3.4, 4);
+  }
+  // The number in white on each side of the turret and the garrison's teal lozenge behind it, painted on the dome.
   if (!k.far) {
     for (const sx of [-1, 1]) {
-      turretNumber(k, '217', sx * 1.04, 1.82, tz - 0.05, 0.3);
-      k.cyl('white', 0.15, 0.15, 0.02, 'x', sx * 0.98, 1.84, tz + 0.75, 4, GARRISON_TEAL);
+      turretNumber(k, '217', sx, 1.82, tz - 0.05, 0.3);
+      const [y, z, r] = [1.84, tz + 0.72, 0.15];
+      domePaint(k, sx, [
+        [[y, z], [y + r, z], [y, z + r]],
+        [[y, z], [y, z + r], [y - r, z]],
+        [[y, z], [y - r, z], [y, z - r]],
+        [[y, z], [y, z - r], [y + r, z]],
+      ], GARRISON_TEAL);
     }
   }
 }

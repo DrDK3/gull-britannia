@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildGreenMask, cellHash, inRing, LAWNS, maskAt, type MaskBox } from '../../src/render/green/greenMask';
-import { HEDGE_BENDS, hedgeFit, isField, nearLine, planAvenueGardens, planGardens, planHedges, planHerds, type Ground } from '../../src/render/green/placeGreen';
+import { BED_HALF, HEDGE_BENDS, hedgeFit, isField, nearLine, planAvenueGardens, planGardens, planHedges, planHerds, type Ground } from '../../src/render/green/placeGreen';
 import { BANDSTAND } from '../../src/render/landmarks67/bandstand';
+import { realTownData } from '../fabric/realData';
 
 /** A stand-in landscape: green fields everywhere, a dark hedge along n = 105 and e = 205, one house at the origin. */
 function landscape(over: Partial<Ground> = {}): Ground {
@@ -96,6 +97,51 @@ describe('placing the green', () => {
       expect(inRing(LAWNS[0]!.ring, b.e, b.n)).toBe(true);
       expect(Math.hypot(b.e - BANDSTAND.at[0], b.n - BANDSTAND.at[1])).toBeGreaterThan(6);
     }
+  });
+
+  // The lead; owner, 14 Dec 2026: "Please remove any flower beds from the middle of pavements." Three beds lay on the
+  // North Embankment's pavement, where a path of the Gardens runs out to the road's line, and every bed beside a
+  // diagonal path lay across it, not along it (the plan gave the path's bearing to a model turned from the south).
+  it('keeps every bed of the Gardens on grass as the town draws it, lying along its path', () => {
+    const t = realTownData();
+    const paved = (e: number, n: number) => t.net.apronAt(e, n) !== undefined || t.net.surfaceAt(e, n, true) !== undefined || t.net.pathTop(e, n) !== undefined;
+    const { beds, palms } = planAvenueGardens(BANDSTAND.at);
+    expect(beds.length).toBeGreaterThanOrEqual(24);
+    // The paths of the Gardens as the map has them (public/geo/roads.json, footways inside the lawn).
+    const paths = t.roads.roads.filter((r) => r.c === 'f' && r.l.some(([e, n]) => inRing(LAWNS[0]!.ring, e, n)));
+    expect(paths.length).toBeGreaterThanOrEqual(4);
+    for (const b of beds) {
+      const where = `bed at ${b.e.toFixed(1)}, ${b.n.toFixed(1)}`;
+      // The long axis as drawn: (sin yaw, −cos yaw) on the ground.
+      const ax = [Math.sin(b.yaw), -Math.cos(b.yaw)] as const;
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const along = Math.cos(a) * (BED_HALF.along + 0.25);
+        const across = Math.sin(a) * (BED_HALF.across + 0.25);
+        const e = b.e + along * ax[0] - across * ax[1];
+        const n = b.n + along * ax[1] + across * ax[0];
+        expect(paved(e, n), `${where}: paving at ${e.toFixed(1)}, ${n.toFixed(1)}`).toBe(false);
+        expect(inRing(LAWNS[0]!.ring, e, n), where).toBe(true);
+      }
+      // Beside a path (not one of the four at the bandstand's foot): parallel to the nearest stretch of it.
+      if (Math.hypot(b.e - BANDSTAND.at[0], b.n - BANDSTAND.at[1]) < 9) continue;
+      let best = Infinity;
+      let cross = 1;
+      for (const r of paths) {
+        for (let s = 0; s + 1 < r.l.length; s++) {
+          const [p, q] = [r.l[s]!, r.l[s + 1]!];
+          const d = nearLine([p, q], b.e, b.n);
+          if (d >= best) continue;
+          best = d;
+          const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          cross = Math.abs((ax[0] * (q[1] - p[1]) - ax[1] * (q[0] - p[0])) / len);
+        }
+      }
+      expect(best, where).toBeLessThan(5);
+      // Within 12 degrees of the path's own line (the plan's lines are copied by hand to the metre).
+      expect(cross, where).toBeLessThan(Math.sin((12 * Math.PI) / 180));
+    }
+    for (const p of palms) expect(paved(p.e, p.n), `palm at ${p.e.toFixed(1)}, ${p.n.toFixed(1)}`).toBe(false);
   });
 
   it('draws hedgebanks along the dark lines of the picture, not across the fields or in the town', () => {
