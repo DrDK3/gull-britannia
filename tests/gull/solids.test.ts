@@ -265,7 +265,9 @@ describe('moored boats', () => {
   // (agent afloat2) a trot boat: since the owner's D4 some of the harbour's boats swing to a single buoy (movers);
   // and a sloop, since the fleet is mixed (a launch's or a pinnace's deck is higher, a crabber has no coachroof).
   const sloop = (shape: number) => FLEET_67[shape]?.id.startsWith('sloop') ?? false;
-  const yacht = () => boats().things.find((t) => !t.flood && sloop(t.shape) && boats().shapes[t.shape]!.p.length && (t.at[6] ?? 1) > 0.95 && t.at[1] < 1250 && t.at[1] > 0)!;
+  // (the lead, 14 December) The largest sloops in the list were visitors' berths at the station pontoons, which 1967
+  // no longer lays (src/sim/env/marinas.ts NO_BERTHS); the largest on a trot is nine-tenths and more of full size.
+  const yacht = () => boats().things.find((t) => !t.flood && sloop(t.shape) && boats().shapes[t.shape]!.p.length && (t.at[6] ?? 1) > 0.92 && t.at[1] < 1250 && t.at[1] > 0)!;
   const swinger = () => boats().things.find((t) => t.flood && boats().shapes[t.shape]!.p.length)!;
   for (const water of [0.6, 2.4]) {
     it(`at ${water} m: her hull stops a gull, her deck and coachroof hold one (within 0.05 m), her mast knocks one aside`, () => {
