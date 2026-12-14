@@ -54,8 +54,12 @@ describe('Sandquay in 1967', () => {
     });
     // Gull Britannia (kingswear2): less Kingswear's later houses, which keep their numbers but are not drawn.
     expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length + f.buildings.filter((b) => !was.has(b.r)).length);
-    expect(LATER_AT.length).toBe(1);
+    expect(LATER_AT.length).toBe(2);
     expect(f.buildings.some((b) => b.n === 'Ferry Office')).toBe(false);
+    // (the lead; owner, 14 Dec 2026: "a random building in the road running alongside coronation park") The sliver
+    // of an outline along the middle of the road on the park's south-west side is not drawn, and nothing else is there.
+    expect(f.buildings.some((b) => b.n === 'Fishermen\u2019s Store' || b.n === "Fishermen's Store")).toBe(false);
+    expect(f.buildings.some((b) => Math.hypot(centre(b.r)[0] + 335.6, centre(b.r)[1] - 735.8) < 6)).toBe(false);
     // Every building listed after the two removed ones sits one or two places up the list, with its number unchanged.
     expect(moved).toBeGreaterThan(2000);
   });

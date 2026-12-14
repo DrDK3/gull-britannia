@@ -75,6 +75,10 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   // Today's data has it on the marina's pontoons (2.5 m high over a base 2.4 m under datum): in 1967's river its roof
   // lay awash under the yard's timber jetty. The yard's plans still call the place by its name.
   { e: -241.9, n: 1070.3, why: 'the Ferry Office on the pontoons of the marina of today, south of Sandquay' },
+  // (the lead; owner, 14 Dec 2026: "There is a random building in the road running alongside coronation park") Today's
+  // data has a "Fishermen's Store" here as a sliver 16 m long and under a metre wide, and it lies along the middle of
+  // the road on the park's south-west side: a wall five metres high down the white line.
+  { e: -335.6, n: 735.8, why: 'a sliver of an outline lying along the middle of the road beside Coronation Park' },
 ];
 
 /** Is this outline one of LATER_AT's? */

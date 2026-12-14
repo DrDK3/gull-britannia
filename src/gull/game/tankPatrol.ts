@@ -108,6 +108,8 @@ export const EARLY_LEAD_M = 50;
 export const EARLY_S: readonly [number, number] = [0.5, 1.5];
 /** A gull riding it is noticed after this long (s); the report follows (s). */
 export const NOTICE_RIDE_S = 2.5;
+/** How far a standing gull's feet reach from its middle (m): the gull's own radius (gull.ts). */
+const RIDER_FOOT_M = 0.3;
 const REPORT_AFTER_S = 2.5;
 /** A gull in the way on its feet: the whistle after this long (s), then again, three times at most. */
 const WHISTLE_S = 2;
@@ -1090,11 +1092,24 @@ export class TankPatrol implements MoverDriver {
     }
   }
 
+  /**
+   * The highest of it under a gull standing at (e, n): a gull stands on whatever its feet reach (its own radius), so
+   * one beside the cupola is on the commander's shoulder, or his helmet, and is as much aboard as one on the turret.
+   */
+  private topUnderFeet(e: number, n: number): number {
+    let top = this.topOf(e, n);
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      top = Math.max(top, this.topOf(e + Math.cos(a) * RIDER_FOOT_M, n + Math.sin(a) * RIDER_FOOT_M));
+    }
+    return top;
+  }
+
   /** A gull riding it: the commander notices, shoos it off, and reports it. */
   private riders(dt: number, ctx: MoverContext): void {
     const g = ctx.gull;
     const p = this.tank.pose;
-    const top = g ? this.topOf(g.pos.e, g.pos.n) : -Infinity;
+    const top = g ? this.topUnderFeet(g.pos.e, g.pos.n) : -Infinity;
     const on = !!g && g.onFoot && g.pos.h > p.h + 0.8 && top > -Infinity && g.pos.h < top + 0.6;
     this.ridden = on;
     // The report follows the shoo, whether the gull went or came straight back aboard.
