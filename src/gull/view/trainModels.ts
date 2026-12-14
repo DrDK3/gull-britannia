@@ -91,6 +91,9 @@ function roofAndFrame(k: Kit, z0: number, z1: number): void {
   k.box('black', 2.3, 0.45, z1 - z0 - 3, 0, 0.78, (z0 + z1) / 2, LIVERY.under);
 }
 
+/** A saloon window's sill and head, and the bar of its sliding ventilator (m above the rail). */
+const WINDOW = { y0: 1.95, y1: 2.8, bar: 2.56 };
+
 /** The stretches of a side between its doorways (z from the nose), from the body's end to its end. */
 function wallRuns(kind: CarKind, from: number, to: number): [number, number][] {
   const out: [number, number][] = [];
@@ -130,6 +133,9 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
   for (const sx of [-1, 1]) {
     const side = polyShape(outline);
     for (const d of p.doors) side.holes.push(rect(d - CAR.door / 2, d + CAR.door / 2, CAR.floor, CAR.doorHead));
+    // Near to, a window is an opening: the river from inside, the seats from the platform. (Solid all the same: the
+    // game's wall has no window in it, which is the glass.)
+    if (!k.far) for (const [z, w] of p.windows) side.holes.push(rect(z - w / 2, z + w / 2, WINDOW.y0, WINDOW.y1));
     k.profile('body', side, CAR.wall, 0, sx * (W / 2 - CAR.wall / 2), colour);
   }
   const shell = polyShape(outline);
@@ -142,13 +148,32 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
   k.box('body', 2 * inner, 0.012, len, 0, CAR.floor + 0.006, mid, LIVERY.lino);
   k.box('body', 2 * inner, 0.012, len, 0, CAR.ceiling - 0.006, mid, LIVERY.ceiling);
   for (const z of [p.from + 0.006, p.to - 0.006]) k.box('body', 2 * inner, CAR.ceiling - CAR.floor, 0.012, 0, (CAR.floor + CAR.ceiling) / 2, z, LIVERY.panel);
-  // The sides' panelling between the doorways and over them, and the windows as panes of daylight.
-  band(k, kind, 'body', 0.012, CAR.ceiling - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + CAR.ceiling) / 2, LIVERY.panel);
+  // The sides' panelling between the doorways and over them.
   for (const d of p.doors) k.pair('body', 0.012, CAR.ceiling - CAR.doorHead, CAR.door, inner - 0.006, (CAR.doorHead + CAR.ceiling) / 2, d, LIVERY.panel);
-  // Each window: dark glass outside (a "paint" part), a pane of daylight inside.
-  for (const [z, w] of p.windows) {
-    k.pair('body', 0.03, 0.85, w, W / 2 + 0.004, 2.375, z);
-    k.pair('body', 0.012, 0.85, w, inner - 0.014, 2.375, z, LIVERY.daylight);
+  if (k.far) {
+    // From far off: dark glass outside (a "paint" part), a pane of daylight inside.
+    band(k, kind, 'body', 0.012, CAR.ceiling - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + CAR.ceiling) / 2, LIVERY.panel);
+    for (const [z, w] of p.windows) {
+      k.pair('body', 0.03, WINDOW.y1 - WINDOW.y0, w, W / 2 + 0.004, (WINDOW.y0 + WINDOW.y1) / 2, z);
+      k.pair('body', 0.012, WINDOW.y1 - WINDOW.y0, w, inner - 0.014, (WINDOW.y0 + WINDOW.y1) / 2, z, LIVERY.daylight);
+    }
+  } else {
+    // Near to: panelling under the windows, over them and between them, and each window's ventilator bar.
+    band(k, kind, 'body', 0.012, WINDOW.y0 - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + WINDOW.y0) / 2, LIVERY.panel);
+    band(k, kind, 'body', 0.012, CAR.ceiling - WINDOW.y1, p.from, p.to, inner - 0.006, (WINDOW.y1 + CAR.ceiling) / 2, LIVERY.panel);
+    for (const [a, b] of wallRuns(kind, p.from, p.to)) {
+      let z = a;
+      const piece = (to: number) => {
+        if (to - z > 0.01) k.pair('body', 0.012, WINDOW.y1 - WINDOW.y0, to - z, inner - 0.006, (WINDOW.y0 + WINDOW.y1) / 2, (z + to) / 2, LIVERY.panel);
+      };
+      for (const [wz, ww] of [...p.windows].sort((m, n) => m[0] - n[0])) {
+        if (wz + ww / 2 <= a || wz - ww / 2 >= b) continue;
+        piece(wz - ww / 2);
+        z = wz + ww / 2;
+      }
+      piece(b);
+    }
+    for (const [z, w] of p.windows) k.pair('chrome', 0.03, 0.035, w, W / 2 - CAR.wall / 2, WINDOW.bar, z, LIVERY.buffer);
   }
   // The seats: a pair of cushions under a back, each side of the gangway.
   for (const q of carSeats(kind)) {
