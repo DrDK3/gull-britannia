@@ -622,6 +622,17 @@ export const LANDMARKS: LandmarkSpec[] = [
     source: "The data's flat roof over Kingswear's platform road: the train shed itself is drawn by src/render/railway.ts, so this is not drawn (it would fill the shed).",
   },
   {
+    // Gull Britannia: (the lead, O-45) the data has a second flat roof, the canopy's: a strip 68 m by 7.6 m over the
+    // platform north of the shed. The town's builder stood it on the platform as a block from the ground to 7.7 m,
+    // under the canopy that is drawn ("part of the platform at the station is blocked off").
+    id: 'kingswear-canopy-roof',
+    at: [75, 101],
+    walls: 0x6e2b22,
+    roof: 0x5d6166,
+    win: WIN.none,
+    source: "The data's flat roof over Kingswear's platform north of the shed: the canopy is drawn by src/render/railway.ts, so this is not drawn (it would fill the platform under it).",
+  },
+  {
     id: 'old-custom-house',
     at: [-320.8, 49.5],
     // Painted Flemish-bond brick (A: cream), white sashes, a slate roof; three storeys in 1967 (a storey added c. 1930).

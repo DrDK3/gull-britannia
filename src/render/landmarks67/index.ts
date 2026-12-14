@@ -28,7 +28,7 @@ import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
  */
 
 /** Landmark ids drawn here, so the town's building loop leaves their footprints out (src/render/dart.ts MODELLED). */
-export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED];
+export const MODELLED_67: readonly string[] = ['butterwalk-1', 'butterwalk-2', 'butterwalk-3', 'butterwalk-4', 'bandstand', 'kingswear-booking-office', 'kingswear-shed-roof', 'kingswear-canopy-roof', ...OLDTOWN_MODELLED, 'dartmouth-castle', ...MARKET_MODELLED];
 
 export interface Landmarks67Input {
   buildings: readonly { r: readonly (readonly [number, number])[]; b: number; t: number; n?: string | null }[];
