@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { DartFeatures } from '../../src/app/geoLoader';
 import { M4 } from '../../src/gull/game/m4';
-import { features1967, modernBuilding, roads1967 } from '../../src/gull/view/era1967';
+import { LATER_AT, features1967, laterAt, modernBuilding, roads1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
 import { AREAS, KINGSWEAR_LATER, inside, kingswearLater } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
@@ -34,7 +34,8 @@ describe('Sandquay in 1967', () => {
     let n = 0;
     for (const b of today.buildings) {
       // Gull Britannia (kingswear2): Kingswear's later houses keep their numbers too (KINGSWEAR_LATER).
-      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kingswearLater(b.r)) continue;
+      // (the lead, O-16) and so do the single buildings of LATER_AT (the Ferry Office in the river).
+      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kingswearLater(b.r) && !laterAt(b.r)) continue;
       was.set(b.r, n++);
     }
     // The numbers were settled at this count. A new rule that removes a building must not lower it: mark the area
@@ -52,7 +53,9 @@ describe('Sandquay in 1967', () => {
       if (b.k !== i) moved++;
     });
     // Gull Britannia (kingswear2): less Kingswear's later houses, which keep their numbers but are not drawn.
-    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length + f.buildings.filter((b) => !was.has(b.r)).length);
+    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length + f.buildings.filter((b) => !was.has(b.r)).length);
+    expect(LATER_AT.length).toBe(1);
+    expect(f.buildings.some((b) => b.n === 'Ferry Office')).toBe(false);
     // Every building listed after the two removed ones sits one or two places up the list, with its number unchanged.
     expect(moved).toBeGreaterThan(2000);
   });

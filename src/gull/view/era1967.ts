@@ -66,6 +66,23 @@ export const MODERN_BUILDINGS = new Set([
  */
 const MODERN_AT: readonly { name: string; e: number; n: number; r: number }[] = [{ name: 'Spar', e: -1928, n: -32, r: 60 }];
 
+/**
+ * (the lead; owner, 14 Dec 2026: "houses are in the water") Single buildings of today's data that June 1967 does not
+ * draw, by the middle of each (within 4 m). Each keeps its number, as an area marked keepNumbers does, so every other
+ * house keeps its front, its shop and its chimneys.
+ */
+export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
+  // Today's data has it on the marina's pontoons (2.5 m high over a base 2.4 m under datum): in 1967's river its roof
+  // lay awash under the yard's timber jetty. The yard's plans still call the place by its name.
+  { e: -241.9, n: 1070.3, why: 'the Ferry Office on the pontoons of the marina of today, south of Sandquay' },
+];
+
+/** Is this outline one of LATER_AT's? */
+export function laterAt(ring: readonly (readonly [number, number])[]): boolean {
+  const [e, n] = centre(ring);
+  return LATER_AT.some((m) => Math.hypot(e - m.e, n - m.n) < 4);
+}
+
 
 /** Share of the moored boats kept (by a fixed hash, so the same boats every time). */
 export const MOORINGS_KEPT = 0.42;
@@ -99,6 +116,8 @@ export function modernBuilding(b: DartFeatures['buildings'][number], numbering =
   if (area && !(numbering && area.keepNumbers)) return true;
   // Gull Britannia (kingswear2): Kingswear's later houses go, keeping their numbers (as an area marked keepNumbers).
   if (!numbering && kingswearLater(b.r)) return true;
+  // (the lead, O-16) and the single buildings named in LATER_AT.
+  if (!numbering && laterAt(b.r)) return true;
   if (!b.n) return false;
   if (MODERN_BUILDINGS.has(b.n)) return true;
   return MODERN_AT.some((m) => m.name === b.n && Math.hypot(e - m.e, n - m.n) < m.r);

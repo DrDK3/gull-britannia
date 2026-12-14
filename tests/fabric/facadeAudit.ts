@@ -63,6 +63,8 @@ export interface Built {
   rings: { r: [number, number][]; drawn: boolean }[];
   /** The shops as dart.ts built them (src/render/fabric/shops.ts). */
   shops: NonNullable<DartScene['shopsBuilt']>;
+  /** The numbers of the buildings drawn on a river wall (src/render/fabric/streetFit.ts, "at the tide"). */
+  tidal: number[];
   /** Everything the pass added to the scene (the walls' tiles, `landmark-details`, `landmark-fine`, the roofscape). */
   fixed: THREE.Group;
 }
@@ -92,6 +94,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     terraceOf(b: unknown, num: number, s: Surfaces, given: unknown): Terrace | undefined;
     fixed: THREE.Group;
     shopsBuilt?: DartScene['shopsBuilt'];
+    tidalBuilt?: number[];
   };
   scene.buildBuildings(t.features);
   const pieces: Piece[] = [];
@@ -178,7 +181,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });
-  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], fixed: scene.fixed };
+  return { pieces, roofs, jobs, rings, shops: scene.shopsBuilt ?? [], tidal: scene.tidalBuilt ?? [], fixed: scene.fixed };
 }
 
 // ------------------------------------------------------------------------------------------------ the audit

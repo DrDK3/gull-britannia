@@ -223,6 +223,69 @@ export function hash01(a: number, b: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+// ------------------------------------------------------------------------------------------------- at the tide
+
+/**
+ * Gull Britannia: (the lead; owner, 14 Dec 2026: "there are also areas where houses are in the water, for example
+ * towards Dartmouth castle") a house whose wall stands in the tide stands on a river wall.
+ *
+ * Along Southtown, below Warfleet Road and on the way to the castle the data's outlines reach past the bank, and the
+ * ground under their river walls is the foreshore: the walls were drawn down to it as the house itself, render,
+ * windows and all, with a ground floor's windows at the waterline or under it. The real houses there rise from the
+ * river on walls of local stone, with the house on top. So: a wall's foot is *in the tide* where the ground it faces
+ * is under TIDE_ODN, no road or pavement, and the river's bed (ground under BED_ODN) lies within RIVER_REACH_M; a building with
+ * TIDAL_MIN_M of wall or more in the tide is *tidal*. A tidal building's walls believe the ground at the river to be
+ * RIVER_WALL_ODN (no window is drawn that would be cut by it, and no door opens over the water), what is drawn of a
+ * wall under that is rubble (FLAG.riverWall, src/render/fabric/facade.ts), and without a street to take its ground
+ * floor from, its ground floor is the river wall's top. Drawing only: no height is changed. The levels are estimates
+ * (E): high water springs about +2.3 m ODN, the Embankments' copings about +3 m.
+ */
+export const TIDE_ODN = 2.3;
+export const RIVER_WALL_ODN = 3.0;
+const BED_ODN = 0.3;
+const RIVER_REACH_M = 6;
+export const TIDAL_MIN_M = 3;
+const REACH: readonly P2[] = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.cos((k * Math.PI) / 4) * RIVER_REACH_M, Math.sin((k * Math.PI) / 4) * RIVER_REACH_M] as const);
+
+/** Is the river's bed within reach of (e, n)? */
+export const atRiver = (groundAt: (e: number, n: number) => number, e: number, n: number): boolean => REACH.some(([de, dn]) => groundAt(e + de, n + dn) < BED_ODN);
+
+/**
+ * Metres of a building's walls (ring counter-clockwise, party walls left out) whose foot is in the tide. A road, a
+ * pavement or a slip outside a wall is no tide: the low streets by the Boat Float lie under high water behind the
+ * Embankment.
+ */
+export function wallInTide(ring: readonly P2[], s: Surfaces, party?: (i: number) => boolean): number {
+  const groundAt = (e: number, n: number) => s.groundAt(e, n);
+  let wet = 0;
+  for (let i = 0; i < ring.length; i++) {
+    if (party?.(i)) continue;
+    const p0 = ring[i]!;
+    const p1 = ring[(i + 1) % ring.length]!;
+    const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    if (len < 0.5) continue;
+    const ue = (p1[0] - p0[0]) / len;
+    const un = (p1[1] - p0[1]) / len;
+    for (let q = 0.5; q < len; q += 1) {
+      const e = p0[0] + ue * q + un * FACE_OUT_M;
+      const n = p0[1] + un * q - ue * FACE_OUT_M;
+      if (groundAt(e, n) < TIDE_ODN && s.surfaceAt(e, n) === undefined && atRiver(groundAt, e, n)) wet++;
+    }
+  }
+  return wet;
+}
+
+/** The ground a tidal building's walls believe: the river wall's top wherever the ground at the river is under it. */
+export function onRiverWall(s: Surfaces): Surfaces {
+  return {
+    surfaceAt: (e, n) => s.surfaceAt(e, n),
+    groundAt: (e, n) => {
+      const g = s.groundAt(e, n);
+      return g < RIVER_WALL_ODN && atRiver(s.groundAt, e, n) ? RIVER_WALL_ODN : g;
+    },
+  };
+}
+
 /** Fit one building to its street (see the file's comment). `fixed` keeps its heights (a landmark, a perch). */
 export function fitBuilding(bd: FitBuilding, s: Surfaces, fixed = false): Fit {
   const ring = bd.ring;

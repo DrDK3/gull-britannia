@@ -57,7 +57,7 @@ import { layKingswearFormation } from './layout67/kingswearFormation'; // Gull B
 import { buildRdycClub, buildRdycPines, buildRdycPontoonGear, rdycForeshore, rdycKeepOut, rdycPlatformAt, type RdycClub } from './rdyc';
 import { buildRoyalDart, passengerPierAsDrawn, type RoyalDart } from './royalDart';
 import { MASK_MARGIN_M } from './water';
-import { faceProfile, fitBuilding, hash01, perched, type Surfaces } from './fabric/streetFit';
+import { RIVER_WALL_ODN, TIDAL_MIN_M, faceProfile, fitBuilding, hash01, onRiverWall, perched, wallInTide, type Surfaces } from './fabric/streetFit';
 import { baysFor, doorBaysOn, runsOf, shopDoorBayOn } from './fabric/bays'; // Gull Britannia: (facades) windows on whole bays of each straight front
 import { Rows } from './fabric/rows'; // Gull Britannia: (facades) storey lines along a row
 import { Shops, shopCode } from './fabric/shops'; // Gull Britannia: (shopfronts) no two neighbours alike
@@ -242,6 +242,8 @@ export class DartScene {
   private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
   /** Gull Britannia: (shopfronts) the shops as built: trade, front, street fronts, door (tests/fabric/facadeAudit.ts). */
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
+  /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
+  tidalBuilt: number[] = [];
   /** The Kingswear light (src/render/kingswearLight.ts), and the daylight (0 night … 1 day) its light follows. */
   private kingswearLight?: KingswearLightView;
   /** Bayard's Cove light (src/render/kingswearLight.ts). */
@@ -848,6 +850,7 @@ export class DartScene {
     const cover = buildingCover(buildings);
     const roadNet = this.roadNet;
     const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => this.groundAt(e, n) };
+    const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
     // Gull Britannia: (terraces, E-25) a terrace mapped as one long outline on a hill is drawn as houses that step down
     // with the street (src/render/fabric/terrace.ts), each with its own number, base, eaves and gable, the ridge along
     // the terrace. The list of buildings is not changed: the houses are drawn in their parent's place.
@@ -860,6 +863,7 @@ export class DartScene {
     // (an inn's name board, src/render/landmarks67/): storeys of `storey` metres counted from `datum`, under `eaves`.
     const storeyLines = new Map<number, { datum: number; storey: number; eaves: number }>();
     this.shopsBuilt = [];
+    this.tidalBuilt = [];
     const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
     // Gull Britannia: (churches) where the churchyards' ground is, and what is free of buildings and roads, for the
     // headstones and paths that src/render/landmarks67/churches.ts lays round a church.
@@ -999,6 +1003,13 @@ export class DartScene {
       // row is already in line (src/render/fabric/terrace.ts House.datum).
       let datum = listed?.datum ?? hSpec?.datum ?? house?.datum ?? fit.datum;
       const foot = fit.foot;
+      // Gull Britannia: (the lead, O-16) a house with a wall in the tide stands on a river wall (streetFit.ts, "at the
+      // tide"): its walls believe the river wall's top at the river, and without a street to take its ground floor
+      // from, that is its ground floor. Drawing only. Landmarks are drawn by their own entries.
+      const tidal = this.input.era === '1967' && !look && wallInTide(pts, surfaces, party) >= TIDAL_MIN_M;
+      const believed = tidal ? tideSurfaces : surfaces;
+      if (tidal && fit.main < 0 && listed?.datum === undefined && hSpec?.datum === undefined && house?.datum === undefined) datum = Math.max(datum, RIVER_WALL_ODN);
+      if (tidal) this.tidalBuilt.push(num);
       // Gull Britannia: (the lead, O-11) a listed house's storeys are its entry's, counted from its street to its eaves
       // (and a landmark's, where its heights give them).
       // (A listed row's houses are as many storeys as its entry counts by the terrace's plan, and line up with their
@@ -1132,14 +1143,17 @@ export class DartScene {
         const tradeHere = shopWall && shopOf ? shopCode(shopOf.trade, shopOf.look) : 0; // Gull Britannia: (shopfronts) trade and front
         // The ground the wall faces along its length (relative to the datum, in storey units): the wall is drawn in
         // pieces between the profile's points, so no window is drawn that the ground would cut and doors stand on it.
-        const profile: [number, number][] = windows ? faceProfile(surfaces, p0, p1) : [[0, foot], [1, foot]];
+        // Gull Britannia: (the lead, O-16) a tidal building's walls believe the river wall's top at the river, windows or
+        // none, and are rubble under it; a door stands on the real ground only (none opens over the water).
+        const profile: [number, number][] = windows || tidal ? faceProfile(believed, p0, p1) : [[0, foot], [1, foot]];
+        if (tidal) flags |= FLAG.riverWall;
         // Front doors (src/render/fabric/streetFit.ts doorBays): where the ground lets one stand, about every other
         // bay on a street face and one in seven elsewhere, and always one on the main street front. A bit per bay
         // (bit k for the k-th bay from the wall's start; the shader reads bit bay + 1).
         let doors = 0;
         if (windows) {
           // Gull Britannia: (facades) the run's bays whose middles stand on this piece (bit k for the run's bay k).
-          const ok = doorBaysOn(profile, runStart, len, runLen, datum, eaves);
+          const ok = doorBaysOn(tidal ? faceProfile(surfaces, p0, p1) : profile, runStart, len, runLen, datum, eaves);
           const odds = street ? 0.45 : 0.14;
           let chosen = ok.filter((k) => hash01(num * 131 + edge, k) < odds);
           if (!chosen.length && edge === fit.main && ok.length) chosen = [ok[Math.floor(hash01(num, edge) * ok.length)]!];

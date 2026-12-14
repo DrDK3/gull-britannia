@@ -27,7 +27,7 @@ import { TRADE_LIST } from './shops';
 export const FINISH = { paint: 0, roughcast: 1, rubble: 2, slate: 3, brick: 4, stucco: 5, slateAbove: 6 } as const;
 /** Facade flags (bits of aFace.y). */
 // Gull Britannia: (churches) noBoard: a stone church or chapel, with no painted board along its eaves.
-export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512 } as const;
+export const FLAG = { quoins: 1, strings: 2, rustic: 4, plinth: 8, gable: 16, street: 32, sixPane: 64, darkJoinery: 128, sooty: 256, noBoard: 512, riverWall: 1024 } as const;
 
 /** Plain trade lettering for fascias (rule 3: no brand, no person's name): src/render/fabric/shops.ts. */
 export { TRADES } from './shops';
@@ -304,7 +304,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             bumpH = mix(0.5, fract(rowF), kRb) * 0.7 + 0.25 * mix(0.1, step(0.9, fract(colB)), kRb * kCb) + 0.15 * bNoise(vec2(rf.x, rf.y) * 9.0) * kRb;
             bumpK = vec3(1.0, 25.0, 220.0);
           } else if (vWall.z > 0.0) {
-            float fin = vWall.y < -2.0 * ${S} ? 2.0 : floor(vFace.x + 0.5); // Gull Britannia: the retaining wall under a house (below)
+            // Gull Britannia: the retaining wall under a house, and the river wall under one at the tide (below)
+            float fin = vWall.y < -2.0 * ${S} || (hasBit(floor(vFace.y + 0.5), ${FLAG.riverWall.toFixed(1)}) && vWall.y < vGround.x) ? 2.0 : floor(vFace.x + 0.5);
             bool rub = fin > 1.5 && fin < 2.5;
             bool rough = fin > 0.5 && fin < 1.5;
             vec2 bf = rub ? vec2(2.6, 11.0) : rough ? vec2(19.0, 41.0) : vec2(7.0, 23.0);
@@ -334,10 +335,17 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           // stands on: a retaining wall of local rubble with no windows. On a steep street a house's wall is carried
           // down to the lowest ground round it (streetFit.ts); with windows all the way down, a house above Crowthers
           // Hill read as a seven-storey block.
-          bool underWall = storeyY < -2.0 * ${S};
+          // Gull Britannia: (the lead, O-16) and a wall that stands in the tide is a river wall up to the ground it
+          // believes (streetFit.ts onRiverWall: the river wall's top), weedy under high water (vBWorld.y is metres
+          // above datum: the fixed scenery is built in them).
+          bool riverWall = hasBit(flags, ${FLAG.riverWall.toFixed(1)}) && storeyY < vGround.x;
+          bool underWall = storeyY < -2.0 * ${S} || riverWall;
           if (underWall) {
             fin = 2.0;
             diffuseColor.rgb = vec3(0.152, 0.136, 0.113) * (0.9 + 0.2 * fract(seed * 0.13));
+            // The quay walls' own stone and weed line (src/render/quays.ts: 0x7a736a, weedy under +2.0 m), so a house's
+            // river wall and the quay beside it are one waterfront.
+            if (riverWall) diffuseColor.rgb = vec3(0.195, 0.171, 0.144) * (0.92 + 0.16 * fract(seed * 0.13)) * mix(vec3(1.0), vec3(0.5, 0.52, 0.42), smoothstep(2.15, 1.9, vBWorld.y + 0.12 * bNoise(vec2(vWall.x * 0.7, seed))));
           }
           float cv = storeyY / ${S};
           float storey = floor(cv);

@@ -8,6 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import { BAY, baysFor, runsOf, sashHalf } from '../../src/render/fabric/bays';
 import { audit, buildTown, gaps, shopAudit, type Layout, type Piece } from './facadeAudit';
+import { FLAG } from '../../src/render/fabric/facade';
+import { listedHouse } from '../../src/render/fabric/listed';
+import { RIVER_WALL_ODN, TIDE_ODN, atRiver } from '../../src/render/fabric/streetFit';
+import { M4_WATER } from '../../src/gull/game/m4boat';
+import { M5_WATER } from '../../src/gull/game/m5';
+import { realTownData } from './realData';
 
 /**
  * Measured on main before this round (4b7caaa, 9 Dec 2026) with this audit: main's src/render/dart.ts built headless and
@@ -137,6 +143,55 @@ describe('the facades audit, on the real town', () => {
   it('gives every shop a door', () => {
     expect(shops.shops).toBeGreaterThan(150);
     expect(shops.doorless).toBe(0);
+  });
+
+  // Houses at the tide (owner, 14 Dec 2026: "there are also areas where houses are in the water, for example towards
+  // Dartmouth castle"): along Southtown, below Warfleet Road and on the way to the castle the outlines reach past the
+  // bank, and the houses were drawn down to the foreshore, windows at the waterline. Each now stands on a river wall
+  // (src/render/fabric/streetFit.ts, "at the tide").
+  it('stands a house at the tide on a river wall', () => {
+    const t = realTownData();
+    const tidal = new Set(built.tidal);
+    // Southtown's five, the two below Warfleet Road, the one by the Lower Ferry's old yard and the one towards the castle.
+    for (const k of [3256, 3258, 3259, 3260, 3261, 3234, 3569, 3593, 3720]) expect(tidal.has(k), `building ${k}`).toBe(true);
+    expect(tidal.size).toBeGreaterThanOrEqual(15);
+    expect(tidal.size).toBeLessThanOrEqual(30);
+    console.log('at the tide:', JSON.stringify([...tidal].sort((a, b) => a - b)));
+    // No listed house is among them: the Quay's, Bayard's Cove's and the Lower Ferry's stand on their quays, and a low
+    // street by the Boat Float is no tide. One shop is (No. 3110, with a wall over the Boat Float's north-east corner),
+    // and keeps its door on its street ('gives every shop a door').
+    for (const k of tidal) expect(listedHouse(k), `listed ${k}`).toBeUndefined();
+    expect(built.shops.filter((sh) => tidal.has(sh.num)).map((sh) => sh.num)).toEqual([3110]);
+    // The river wall's top is clear of the highest water any file plays at.
+    expect(RIVER_WALL_ODN).toBeGreaterThanOrEqual(Math.max(M4_WATER, M5_WATER) + 0.5);
+    // Their walls: where a wall's foot is in the tide it believes the river wall's top (so no window is cut by it
+    // and none is under it), carries no door, and still reaches down to the bed.
+    const bit = (p: Piece) => Math.floor(p.flags / FLAG.riverWall) % 2 === 1;
+    const flagged = built.pieces.filter(bit);
+    expect(flagged.length).toBeGreaterThan(60);
+    let inTide = 0;
+    for (const p of flagged) {
+      const len = Math.hypot(p.p1[0] - p.p0[0], p.p1[1] - p.p0[1]);
+      if (len < 2.4) continue;
+      const ue = (p.p1[0] - p.p0[0]) / len;
+      const un = (p.p1[1] - p.p0[1]) / len;
+      const wetAt = (q: number) => {
+        const e = p.p0[0] + ue * q + un * 0.8;
+        const n = p.p0[1] + un * q - ue * 0.8;
+        return t.groundAt(e, n) < TIDE_ODN - 0.3 && t.net.surfaceAt(e, n) === undefined && atRiver(t.groundAt, e, n);
+      };
+      const wet0 = wetAt(0.4) && wetAt(1.0);
+      const wet1 = wetAt(len - 0.4) && wetAt(len - 1.0);
+      if (wet0) expect(p.g0, `wall at ${p.p0.map((x) => x.toFixed(1)).join(', ')}`).toBeGreaterThanOrEqual(RIVER_WALL_ODN - 0.05);
+      if (wet1) expect(p.g1, `wall at ${p.p1.map((x) => x.toFixed(1)).join(', ')}`).toBeGreaterThanOrEqual(RIVER_WALL_ODN - 0.05);
+      if (wet0 && wet1 && wetAt(len / 2)) {
+        inTide++;
+        expect(p.doors, `a door over the water at ${p.p0.map((x) => x.toFixed(1)).join(', ')}`).toBe(0);
+        expect(Math.min(p.bot0, p.bot1)).toBeLessThan(TIDE_ODN);
+      }
+    }
+    // Nine walls stand wholly in it (the rest only at one end, or along a slip).
+    expect(inTide).toBeGreaterThanOrEqual(8);
   });
 
   it('makes no two neighbouring shopfronts alike', () => {

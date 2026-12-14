@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { landmarkFor } from '../../src/render/landmarks';
 import { TOWNS } from '../../src/render/population';
 import { doorBaysOn } from '../../src/render/fabric/bays';
-import { STOREY, faceProfile, fitBuilding, measureFace, perched, profileAt, type Drawn, type P2 } from '../../src/render/fabric/streetFit';
+import { RIVER_WALL_ODN, STOREY, TIDAL_MIN_M, atRiver, faceProfile, fitBuilding, measureFace, onRiverWall, perched, profileAt, wallInTide, type Drawn, type P2 } from '../../src/render/fabric/streetFit';
 import { realTownData } from './realData';
 
 interface Tally {
@@ -93,5 +93,44 @@ describe('houses meet their streets', () => {
   it('raises few buildings, and by little', () => {
     expect(s.lifted.length).toBeLessThan(s.buildings * 0.3);
     for (const x of s.lifted) expect(x.lift).toBeLessThanOrEqual(3.5);
+  });
+});
+
+// Gull Britannia: (the lead; owner, 14 Dec 2026: "there are also areas where houses are in the water")
+describe('a house at the tide', () => {
+  // A bank at e = 0: the river's bed (-1 m) to the west, a garden at +4 m to the east.
+  const bank = (e: number) => (e < 0 ? -1 : 4);
+  const house: P2[] = [[-2, 0], [6, 0], [6, 8], [-2, 8]];
+  const shore = { surfaceAt: () => undefined, groundAt: (e: number) => bank(e) };
+
+  it('knows the wall that stands in it', () => {
+    // The west wall (8 m) and the two metres of each side wall beyond the bank.
+    expect(wallInTide(house, shore)).toBeGreaterThanOrEqual(10);
+    expect(wallInTide(house, shore)).toBeLessThanOrEqual(14);
+    // A party wall is no wall of its own (the ring is counter-clockwise: edge 3 is the west wall).
+    expect(wallInTide(house, shore, (i) => i === 3)).toBeLessThanOrEqual(6);
+    // A house up the garden is dry.
+    expect(wallInTide(house.map(([e, n]) => [e + 12, n] as P2), shore)).toBe(0);
+    // A slip or a quayside road outside the wall is no tide, however low it lies.
+    expect(wallInTide(house, { surfaceAt: () => 1.2, groundAt: (e: number) => bank(e) })).toBe(0);
+    expect(TIDAL_MIN_M).toBeGreaterThanOrEqual(2);
+  });
+
+  it('is not misled by low ground away from the river', () => {
+    // The low town: streets at +1.5 m, no river bed in reach.
+    const low = () => 1.5;
+    expect(atRiver(low, 0, 0)).toBe(false);
+    expect(wallInTide(house, { surfaceAt: () => undefined, groundAt: low })).toBe(0);
+    expect(onRiverWall({ surfaceAt: () => undefined, groundAt: low }).groundAt(0, 0)).toBe(1.5);
+  });
+
+  it('believes the river wall at the river and the ground everywhere else', () => {
+    const s = onRiverWall({ surfaceAt: () => undefined, groundAt: (e) => bank(e) });
+    expect(s.groundAt(-1, 4)).toBe(RIVER_WALL_ODN);
+    expect(s.groundAt(-20, 4)).toBe(RIVER_WALL_ODN);
+    expect(s.groundAt(3, 4)).toBe(4);
+    expect(s.groundAt(30, 4)).toBe(4);
+    // A slip's or a road's surface is left as it is.
+    expect(onRiverWall({ surfaceAt: () => 1.2, groundAt: (e) => bank(e) }).surfaceAt(-1, 4)).toBe(1.2);
   });
 });
