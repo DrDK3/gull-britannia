@@ -77,6 +77,19 @@ describe('who answers how', () => {
     for (const a of all) expect(ANSWERS).toContain(a);
   });
 
+  // (the lead, 14 December) Who someone standing is to a gull is theirs by where they stand (Folk.key). By their place
+  // in the list, seven people fewer by the Boat Float re-dealt the whole town: File 1's table lost the child who
+  // chases, and twenty starts of the file failed for a wall built 40 m away.
+  it('deals someone standing the same nature whoever else is about', () => {
+    const row = Array.from({ length: 60 }, (_, k) => stand(-20 - k * 1.5, 3 + (k % 5), { look: k % 4 }));
+    const who = (list: StandingPlan[]) => new Map(quay(list).folk.folk.map((f) => [`${f.home!.e},${f.home!.n}`, `${f.nature}/${f.second}`]));
+    const all = who(row);
+    const fewer = who(row.filter((_, k) => k !== 3 && k !== 17 && k !== 40));
+    expect(fewer.size).toBe(57);
+    for (const [at, nature] of fewer) expect(nature, at).toBe(all.get(at));
+    expect(new Set(all.values()).size).toBeGreaterThan(5);
+  });
+
   it('gives each person a nature of their own, seeded, and the same answer most times but not always', () => {
     const people = Array.from({ length: 400 }, (_, i) => stand(-40 + (i % 20) * 2, -40 + Math.floor(i / 20) * 4, { look: i % 4, act: i % 7 === 0 ? ACTS.sit : ACTS.idle }));
     const a = quay(people).folk;

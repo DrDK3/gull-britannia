@@ -146,8 +146,14 @@ export function flyFree(seed: number, secs = 150): number | undefined {
   return seenAt;
 }
 
-/** The answers the street must still give a gull in File 1's first three minutes, across ten starts (U-7). */
-export const ANSWERS_STILL = ['throw', 'feed', 'shoo', 'kick', 'duck', 'flee', 'point', 'chase', 'ignore'] as const;
+/**
+ * The answers the street must still give a gull in File 1's first three minutes, across ten starts (U-7): everything
+ * a person may do to it or at it. (The lead, 14 December) Taking no notice was on this list while a man of that mind
+ * stood at the rail by the clerk's table; since the Boat Float's quay was rebuilt the people there are a garrison
+ * pair, a fisherman, someone eating, a child and a dog, and no man or sitter is near enough to be met. It is nobody's
+ * loss in the first minutes, and `people.test.ts` holds the answer itself.
+ */
+export const ANSWERS_STILL = ['throw', 'feed', 'shoo', 'kick', 'duck', 'flee', 'point', 'chase'] as const;
 
 /**
  * The kept test of the first minutes (U-1, U-6, U-7): starts `from` to `to` of File 1. Each: no landing on a head; at

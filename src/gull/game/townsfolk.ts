@@ -165,6 +165,12 @@ const CLIMB_MPS = 1.5;
  * 1.4 m up in the air for a second, and went up it as far under the turf), the feet keep to the ground.
  */
 const FEET_LAG_M = 0.25;
+/**
+ * Ground that rises or falls by more than this in the metre walked is steep (a bank, a flight of steps), and there the
+ * feet keep within FEET_STEEP_LAG_M of it.
+ */
+const STEEP = 0.7;
+const FEET_STEEP_LAG_M = 0.08;
 /** Walkers further than this from the gull (m) are moved on every FAR_EVERY-th step, by that many steps' time. */
 export const FAR_M = 50;
 const FAR_EVERY = 4;
@@ -230,6 +236,11 @@ const pickWeighted = (list: Natures, r: number): Answer => {
 };
 
 /** A number in [0, 1) from a seed and two counters: each person's own stream, whatever anyone else does. */
+/** A standing person's own number: where they stand, to the centimetre (Folk.key). */
+export function placeKey(e: number, n: number): number {
+  return (Math.imul(Math.round(e * 100), 73856093) ^ Math.imul(Math.round(n * 100), 19349663)) >>> 0;
+}
+
 function hash01(seed: number, a: number, b: number): number {
   let h = (seed ^ Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca77)) >>> 0;
   h = Math.imul(h ^ (h >>> 16), 0x7feb352d) >>> 0;
@@ -254,11 +265,23 @@ interface Walk extends WalkState {
   feetSlope?: number;
   /** Inside a file's own ground: not about until they are out of it. */
   inside: boolean;
+  /**
+   * (the lead) Stood aside out of the tank's way: how far off their own way they are (m east and north), and how far
+   * they mean to be (nothing, once it has gone by).
+   */
+  aside?: { e: number; n: number; toE: number; toN: number };
 }
 
 /** One of the town's people, in the game. */
 export interface Folk {
   readonly i: number;
+  /**
+   * (the lead) Their own number for every draw that is theirs (who they are to a gull, which answer this time, what
+   * they throw): for one standing, where they stand, so that a change to the town re-deals nobody but those it
+   * moves; for a walker, their place in the plan. By their place in the list, seven people fewer by the Boat Float
+   * re-dealt the whole town, and File 1's table lost the child who chases and the man who takes no notice.
+   */
+  readonly key: number;
   readonly mover: Mover;
   readonly look: number;
   readonly child: boolean;
@@ -300,6 +323,14 @@ export interface Folk {
 
 /** handoff: (garrison) A walker caught between the tank and the end of their path squeezes by after this (s). */
 const PINNED_S = 4;
+/**
+ * (the lead) One caught so steps aside out of its way, at this pace (m/s), no further than this (m), to a place this
+ * clear of its way (m) and on the level with where they stand (within ASIDE_LEVEL_M and a sixth of the way gone).
+ */
+const ASIDE_MPS = 1.3;
+const ASIDE_MAX_M = 6;
+const ASIDE_ROOM_M = 0.5;
+const ASIDE_LEVEL_M = 0.35;
 
 export class Townsfolk implements MoverDriver {
   readonly name = 'people';
@@ -345,7 +376,7 @@ export class Townsfolk implements MoverDriver {
       const mover = new Mover({ id: `walker:${i}`, kind: 'person', shape: shape(tall), tag: 'person', sight: false });
       const p = { look: w.look, child: w.child, act: ACTS.walk, nature: w.nature, second: w.second };
       const walk: Walk = { seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, pace: w.v, inside: false };
-      this.folk.push({ i, mover, look: w.look, child: w.child, scale: w.scale, act: ACTS.walk, ...natureOf(p, i), walk, group: -1, away: false, facing: 0, pose: 'walk', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      this.folk.push({ i, key: i, mover, look: w.look, child: w.child, scale: w.scale, act: ACTS.walk, ...natureOf(p, i), walk, group: -1, away: false, facing: 0, pose: 'walk', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
       this.movers.push(mover);
       i++;
     }
@@ -354,8 +385,9 @@ export class Townsfolk implements MoverDriver {
       const tall = 1.68 * s.scale * (sitting ? 0.75 : 1);
       const mover = new Mover({ id: `person:${i}`, kind: 'person', shape: shape(tall), tag: 'person', sight: false });
       // An occasion's crowd watches its parade: they answer nobody (File 2 has its own way with them).
-      const nat = s.occasion ? { kind: 'occasion', nature: 'ignore' as Answer, second: 'ignore' as Answer } : natureOf(s, i);
-      this.folk.push({ i, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      const key = placeKey(s.e, s.n);
+      const nat = s.occasion ? { kind: 'occasion', nature: 'ignore' as Answer, second: 'ignore' as Answer } : natureOf(s, key);
+      this.folk.push({ i, key, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
       this.movers.push(mover);
       i++;
     }
@@ -481,7 +513,13 @@ export class Townsfolk implements MoverDriver {
     let still = false;
     let squeeze = false;
     let pinned = false;
-    if (this.keepOut) {
+    let aside = false;
+    if (this.keepOut && w.aside) {
+      // (Their own way waits meanwhile: no step along it, and none across their road.)
+      v = 0;
+      still = true;
+      aside = this.keepAside(w, f.mover.pose, len, dt);
+    } else if (this.keepOut) {
       const p = f.mover.pose;
       const here = this.keepOut(p.e, p.n, 0.3);
       // The way they go along their route, and the way they are stepping across it (to the footway on their side).
@@ -523,7 +561,12 @@ export class Townsfolk implements MoverDriver {
             ww2.pinned = (ww2.pinned ?? 0) + dt;
             pinned = true;
             if (ww2.pinned < PINNED_S) v = 0;
-            else squeeze = true;
+            else if (this.stepAside(w, p, ue, un)) {
+              // (the lead) Not through its hull: their way on may cross its corner (a road's end where it turns, and
+              // one walked through its bow). They step aside, it goes by, they step back.
+              v = 0;
+              aside = true;
+            } else squeeze = true;
           }
         } else if (there === 2 && here === 0) v = 0;
       }
@@ -552,7 +595,59 @@ export class Townsfolk implements MoverDriver {
       w.inside = this.closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < a.r * a.r);
       if (was !== w.inside) f.mover.active = !w.inside;
     }
-    if (f.phase === 'calm') f.pose = v > 0 ? 'walk' : 'stand';
+    if (f.phase === 'calm') f.pose = v > 0 || aside ? 'walk' : 'stand';
+  }
+
+  /**
+   * (the lead) A place to stand aside for the tank: the nearest to either hand of their way that is out of its way by
+   * ASIDE_ROOM_M, on the level with where they are (not a roof, a wall's top, a quay's edge or the water) and reached
+   * without going under its hull. False where there is none (they squeeze by, as before).
+   */
+  private stepAside(w: Walk, p: { e: number; n: number }, ue: number, un: number): boolean {
+    const here = this.o.feet(p.e, p.n);
+    let best: number | undefined;
+    for (const hand of [1, -1]) {
+      for (let k = 0.5; k <= ASIDE_MAX_M && (best === undefined || k < Math.abs(best)); k += 0.5) {
+        const e = p.e - un * k * hand;
+        const n = p.n + ue * k * hand;
+        if (Math.abs(this.o.feet(e, n) - here) > ASIDE_LEVEL_M + k / 6 || this.keepOut!(e, n, 0.25) === 2) break;
+        if (this.keepOut!(e, n, ASIDE_ROOM_M) === 0) {
+          best = k * hand;
+          break;
+        }
+      }
+    }
+    if (best === undefined) return false;
+    w.aside = { e: 0, n: 0, toE: -un * best, toN: ue * best };
+    return true;
+  }
+
+  /**
+   * (the lead) One stood aside for the tank: on to their place aside, there until their own way is clear of it, then
+   * back. Whether they are stepping (not standing).
+   */
+  private keepAside(w: Walk, p: { e: number; n: number }, len: number, dt: number): boolean {
+    const as = w.aside!;
+    const be = p.e - as.e;
+    const bn = p.n - as.n;
+    const a = this.o.routeAt(w.seg, w.s);
+    const b = this.o.routeAt(w.seg, Math.max(0, Math.min(len, w.s + w.dir * 0.5)));
+    const ul = Math.hypot(b.e - a.e, b.n - a.n) || 1;
+    const clear = this.keepOut!(be, bn, 0.3) === 0 && this.keepOut!(be + (b.e - a.e) / ul, bn + (b.n - a.n) / ul, 0.3) === 0;
+    if (clear) as.toE = as.toN = 0;
+    const de = as.toE - as.e;
+    const dn = as.toN - as.n;
+    const d = Math.hypot(de, dn);
+    const go = ASIDE_MPS * dt;
+    if (d <= go) {
+      as.e = as.toE;
+      as.n = as.toN;
+      if (clear) w.aside = undefined;
+      return false;
+    }
+    as.e += (de / d) * go;
+    as.n += (dn / d) * go;
+    return true;
   }
 
   /** Put a walker where their route and the pavement say, feet on what is drawn, easing up and down a step. */
@@ -561,26 +656,44 @@ export class Townsfolk implements MoverDriver {
     w.wantEvery = far ? 2 : 0.5;
     // (garrison) `still`: not a step across their road this time (the tank is there).
     const at = this.o.walkAt(w, still ? 0 : dt);
-    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= (far ? FEET_FAR_M : FEET_EVERY_M);
-    if (moved) {
+    // (the lead, 14 December) Near the gull too the feet run straight between where they are read and the next
+    // reading ahead: held as read between the two, a walker down the bank at the foot of Castle Steps (4.7 m in 2 m)
+    // stood 0.3 m over it before the next reading, and the feet's ease after it made that 1.4 m.
+    const every = far ? FEET_FAR_M : FEET_EVERY_M;
+    const as = w.aside;
+    let pe = at.e;
+    let pn = at.n;
+    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= every;
+    if (as) {
+      // (the lead) Stood aside for the tank: off their way, their feet read where they stand, and read afresh on
+      // their way once they are back.
+      pe += as.e;
+      pn += as.n;
+      w.feetAt = this.o.feet(pe, pn);
+      w.feetSlope = 0;
+      w.feetS = undefined;
+    } else if (moved) {
       w.feetAt = this.o.feet(at.e, at.n);
       const go = Math.hypot(at.de, at.dn);
-      w.feetSlope = far && go > 0.5 ? (this.o.feet(at.e + (at.de / go) * FEET_FAR_M, at.n + (at.dn / go) * FEET_FAR_M) - w.feetAt) / FEET_FAR_M : 0;
+      w.feetSlope = go > 0.5 ? (this.o.feet(at.e + (at.de / go) * every, at.n + (at.dn / go) * every) - w.feetAt) / every : 0;
       // A step of more than a storey ahead is not a slope (a wall's top, a quay's edge): hold the feet as read.
-      if (Math.abs(w.feetSlope * FEET_FAR_M) > 1.5) w.feetSlope = 0;
+      if (Math.abs(w.feetSlope * every) > 1.5) w.feetSlope = 0;
       w.feetS = w.s;
       w.feetSeg = w.seg;
     }
-    w.yTo = w.feetAt! + w.feetSlope! * Math.min(FEET_FAR_M, Math.abs(w.s - w.feetS!));
+    w.yTo = w.feetAt! + w.feetSlope! * Math.min(every, Math.abs(w.s - (w.feetS ?? w.s)));
     const yTo = w.yTo!;
     const dy = yTo - (w.y ?? yTo);
     // (look3, review 4 U-14) as fast up as down: up a stepped path at a walk they sank half a metre into the steps.
     w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(2 * CLIMB_MPS * dt, dy)) : yTo;
-    w.y = Math.max(yTo - FEET_LAG_M, Math.min(yTo + FEET_LAG_M, w.y));
+    const lag = Math.abs(w.feetSlope!) > STEEP ? FEET_STEEP_LAG_M : FEET_LAG_M;
+    w.y = Math.max(yTo - lag, Math.min(yTo + lag, w.y));
     // Facing: the way they walk, unless they are minding the gull (think sets it).
-    const heading = (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
+    // (One stepping aside for the tank faces the way they step.)
+    const stepping = as && Math.hypot(as.toE - as.e, as.toN - as.n) > 0.05;
+    const heading = stepping ? Math.atan2(as.toE - as.e, as.toN - as.n) : (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
     if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;
-    f.mover.place(at.e, at.n, w.y, heading);
+    f.mover.place(pe, pn, w.y, heading);
   }
 
   // ------------------------------------------------------------------ minding the gull
@@ -674,14 +787,14 @@ export class Townsfolk implements MoverDriver {
     f.clear = false;
     f.cool = 0;
     f.done = false;
-    const r = hash01(this.seed, f.i, f.met);
+    const r = hash01(this.seed, f.key, f.met);
     let a: Answer = r < ODDS_NATURE ? f.nature : f.second;
     if (forced) a = forced;
     else if (onHead) a = 'swat';
     else a = this.fit(f, a, onFoot, flat, up);
     f.answer = a;
     if (a !== 'ignore') this.answering = f;
-    f.noticeFor = onHead ? 0.15 : NOTICE_S * (1 + hash01(this.seed, f.i, f.met + 5000));
+    f.noticeFor = onHead ? 0.15 : NOTICE_S * (1 + hash01(this.seed, f.key, f.met + 5000));
     this.given[a] = (this.given[a] ?? 0) + 1;
     this.next(f, 'notice');
   }
@@ -693,7 +806,7 @@ export class Townsfolk implements MoverDriver {
     if (a === 'chase' && !onFoot) return 'point';
     if (a === 'throw' && flat < 1.6 && onFoot) return f.look === LOOK.man ? 'kick' : 'shoo';
     if (a === 'dog' && !onFoot) return 'point';
-    if (a === 'salute' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.i, f.met + 9000) < 0.4) return 'feed';
+    if (a === 'salute' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.key, f.met + 9000) < 0.4) return 'feed';
     return a;
   }
 
@@ -749,7 +862,7 @@ export class Townsfolk implements MoverDriver {
           } else ctx.emit({ type: 'voice', at: head, sound: 'stomp', carry: 8, fuss: false, mover: id });
           return;
         case 'throw': {
-          const what = missileOf(f, hash01(this.seed, f.i, f.met + 300));
+          const what = missileOf(f, hash01(this.seed, f.key, f.met + 300));
           const vel = lob(head, g.pos, g.vel, THROW_MPS);
           if (!vel) return;
           ctx.emit({ type: 'throw', at: { e: head.e + ue * 0.3, n: head.n + un * 0.3, h: head.h + 0.15 }, vel, what, food: what === 'crust' || what === 'chip', aimed: true, mover: id });
@@ -764,7 +877,7 @@ export class Townsfolk implements MoverDriver {
           const vel = lob(head, to, undefined, Math.max(3.5, Math.min(6, short * 1.6)), true);
           if (!vel) return;
           f.fed++;
-          const what = f.look === LOOK.garrison ? 'biscuit' : hash01(this.seed, f.i, f.met + 700) < 0.25 ? 'chip' : 'crust';
+          const what = f.look === LOOK.garrison ? 'biscuit' : hash01(this.seed, f.key, f.met + 700) < 0.25 ? 'chip' : 'crust';
           ctx.emit({ type: 'throw', at: { e: head.e + ue * 0.3, n: head.n + un * 0.3, h: head.h - 0.3 }, vel, what, food: true, aimed: false, mover: id });
           answered();
           return;
