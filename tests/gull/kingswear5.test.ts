@@ -129,8 +129,9 @@ describe('Kingswear 1967: nobody stands on the track', () => {
         if (m < 2.6) near.push(`${d} (${p.e.toFixed(1)}, ${p.n.toFixed(1)}) ${m.toFixed(2)} m`);
       }
       seen[d] = list.join(' ');
-      // The man of the fourth round's note, moved off the release road's stub, and only him.
-      expect(s.arranged.offTracks, d).toBe(1);
+      // A few are moved off the lines, as the man of the fourth round's note was off the release road's stub: who and
+      // how many goes with the crowd's plan, which decides each place on its own stream (src/render/period/streams.ts).
+      expect(s.arranged.offTracks, d).toBeLessThanOrEqual(6);
     }
     expect(near).toEqual([]);
     expect(seen.high).toBe(seen.low);

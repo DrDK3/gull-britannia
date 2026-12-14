@@ -492,7 +492,7 @@ export function planCrowd(o: CrowdInput): CrowdPlan {
           scene('on a bench by the rail');
           return true;
         };
-        if (x < 0.15 && bench()) {
+        if (x < 0.2 && bench()) {
           // (placed)
         } else if (x < 0.24) {
           if (put(e, n, { facing: facing + (r() - 0.5) * 0.3, act: DO.lean, look: civilian(), child: false })) scene('leaning on the rail');

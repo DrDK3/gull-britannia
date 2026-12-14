@@ -273,6 +273,8 @@ interface Still {
 
 /** Nobody stands on bare ground lower than this (m ODN, src/render/dart.ts WALK_DRY_ODN): the river's edge at springs. */
 const DRY_ODN = 2.3;
+/** Gull Britannia: how far a road's level may be over the drawn ground under a person standing on it (m). */
+const STAND_OVER_M = 0.6;
 /** Gull Britannia (agent figures2): within this of the camera (m), people are drawn in their close form (people.ts `fine`). */
 export const CLOSE_RANGE = 7;
 
@@ -987,7 +989,12 @@ export class StreetLife {
       if (o.buildings && !clearOf(o.buildings, room + 0.15)(e, n, 0)) return undefined;
       if (cars.length && !clearOf(cars, room + 0.2)(e, n, 0)) return undefined;
       const surface = o.surfaceAt?.(e, n);
-      if (surface !== undefined) return surface;
+      if (surface !== undefined) {
+        // Gull Britannia: (the lead) a road's level reaches past what is drawn of it where the ground falls away at its
+        // side (Fore Street over Kingswear's platforms, where three stood 2 m up in the air): nobody stands there.
+        const drawn = o.deckAt?.(e, n) === undefined ? o.feetAt?.(e, n) : undefined;
+        return drawn !== undefined && surface - drawn > STAND_OVER_M ? undefined : surface;
+      }
       // Bare ground: only well clear of walls, where the drawn ground and the terrain agree, and above the tide.
       // (parade2) An occasion's crowd stands on its pavement against the fronts, as people do.
       if (!nearWalls && o.buildings && !clearOf(o.buildings, 4)(e, n, 0)) return undefined;
@@ -1590,7 +1597,7 @@ function towardsWater(groundAt: (e: number, n: number) => number, e: number, n: 
  * sitters on benches facing the water (quays), others standing about; queues at the ferry landings facing the
  * boat. Illustrative (E).
  */
-export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt' | 'floatingAt'>, given: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
+export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | 'groundAt' | 'floatingAt' | 'deckAt'>, given: { next(): number }): { people: Placed[]; benches: { e: number; n: number; y: number; facing: number }[]; activities: Record<string, number> } {
   const people: Placed[] = [];
   const benches: { e: number; n: number; y: number; facing: number }[] = [];
   const activities: Record<string, number> = { chatting: 0, watching: 0, sitting: 0, standing: 0, queueing: 0 };
@@ -1604,10 +1611,19 @@ export function placePeople(o: Pick<StreetLifeOptions, 'standing' | 'queues' | '
     if (r < 0.32) {
       // A group of two or three, facing the middle.
       const k = rng.next() < 0.5 ? 2 : 3;
-      const turn = rng.next() * Math.PI * 2;
+      const turn0 = rng.next() * Math.PI * 2;
+      const rad = k === 2 ? 0.45 : 0.55;
+      // Gull Britannia: (the lead) all of it on the planks or the quay: a spot at a jetty's edge once had one of its
+      // three standing on the air beside the deck. The group is turned until it fits; where it cannot, one stands alone.
+      const footing = (e: number, n: number) => (p.floating ? (o.floatingAt?.(e, n) ?? true) : o.deckAt?.(e, n) !== undefined || o.groundAt(e, n) > p.deck - 0.6);
+      const turn = [0, 1, 2, 3, 4, 5, 6, 7].map((j) => turn0 + (j * Math.PI) / 8).find((t) => [...Array(k).keys()].every((i) => footing(p.e + Math.sin(t + (i * 2 * Math.PI) / k) * rad, p.n + Math.cos(t + (i * 2 * Math.PI) / k) * rad)));
+      if (turn === undefined) {
+        people.push({ e: p.e, n: p.n, y: p.deck, floating: p.floating, facing: turn0, scale: statureScale(rng.next()), act: ACT.idle });
+        activities.standing!++;
+        continue;
+      }
       for (let i = 0; i < k; i++) {
         const a = turn + (i * 2 * Math.PI) / k;
-        const rad = k === 2 ? 0.45 : 0.55;
         people.push({ e: p.e + Math.sin(a) * rad, n: p.n + Math.cos(a) * rad, y: p.deck, floating: p.floating, facing: a + Math.PI, scale: statureScale(rng.next()), act: ACT.chat });
         activities.chatting!++;
       }

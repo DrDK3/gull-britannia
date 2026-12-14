@@ -158,10 +158,11 @@ describe('the facades audit, on the real town', () => {
     expect(tidal.size).toBeLessThanOrEqual(30);
     console.log('at the tide:', JSON.stringify([...tidal].sort((a, b) => a - b)));
     // No listed house is among them: the Quay's, Bayard's Cove's and the Lower Ferry's stand on their quays, and a low
-    // street by the Boat Float is no tide. One shop is (No. 3110, with a wall over the Boat Float's north-east corner),
-    // and keeps its door on its street ('gives every shop a door').
+    // street by the Boat Float is no tide. Nor is any shop: No. 3110 was, with a wall over the Boat Float's north-east
+    // corner as the survey's bank had it, until the Float was given its own walls and a level quay behind them
+    // (src/render/boatfloatPlan.ts).
     for (const k of tidal) expect(listedHouse(k), `listed ${k}`).toBeUndefined();
-    expect(built.shops.filter((sh) => tidal.has(sh.num)).map((sh) => sh.num)).toEqual([3110]);
+    expect(built.shops.filter((sh) => tidal.has(sh.num)).map((sh) => sh.num)).toEqual([]);
     // The river wall's top is clear of the highest water any file plays at.
     expect(RIVER_WALL_ODN).toBeGreaterThanOrEqual(Math.max(M4_WATER, M5_WATER) + 0.5);
     // Their walls: where a wall's foot is in the tide it believes the river wall's top (so no window is cut by it
