@@ -11,7 +11,8 @@ import { Guard } from '../../src/gull/game/guard';
 import { Mode } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { Mission } from '../../src/gull/game/mission';
-import { ACTS, ANSWERS, kindOf, LOOK, lob, NATURES, Townsfolk, type Answer, type StandingPlan, type WalkerPlan } from '../../src/gull/game/townsfolk';
+import { ACTS, ANSWERS, kindOf, LOOK, lob, NATURES, Townsfolk, UP_FROM_M, type Answer, type StandingPlan, type WalkerPlan } from '../../src/gull/game/townsfolk';
+import { DECKCHAIR, LOUNGE } from '../../src/render/sitting';
 import { v3, type V3 } from '../../src/gull/game/world';
 import { testWorld } from './helpers';
 import { Pilot } from './pilot';
@@ -329,5 +330,71 @@ describe('the town answers the gull, flown', () => {
     expect(Math.max(...a.trace)).toBeLessThan(-5 - 0.45);
     expect(Math.max(...a.trace)).toBeGreaterThan(-5 - 1.5);
     expect(run().trace).toEqual(a.trace);
+  });
+});
+
+// (the lead; owner, 14 December 2026: "when people stand up from sitting in the deck chairs, they stand in the middle
+// of the chair - please correct this")
+describe('getting up from a seat', () => {
+  it('stands a sitter clear before the chair as it is drawn', () => {
+    // The sitter's own place is LOUNGE.origin behind the chair's; the chair's front foot is before it. On their feet a
+    // body (0.2 m to its front and back) is wholly before that foot, and no more than a stride from the seat.
+    const footBefore = LOUNGE.origin - DECKCHAIR.frontFoot[0];
+    expect(UP_FROM_M.lounge - 0.2).toBeGreaterThan(footBefore + 0.1);
+    expect(UP_FROM_M.lounge).toBeLessThan(1);
+    expect(UP_FROM_M.sit).toBeGreaterThan(0.45);
+    expect(UP_FROM_M.sit).toBeLessThan(0.7);
+  });
+
+  for (const [name, act, by] of [['a deckchair', ACTS.lounge, UP_FROM_M.lounge], ['a bench', ACTS.sit, UP_FROM_M.sit]] as const) {
+    it(`gets up from ${name} to a place before it, never in it, and sits down again where they sat`, () => {
+      // The seat faces east, the gull walks up from the east: whoever sits there shoos it, standing.
+      const { folk, p } = quay([stand(-24, 3, { act, facing: Math.PI / 2, look: LOOK.man, nature: 'shoo', second: 'shoo' })], v3(-14, 3, QUAY + 0.3));
+      const f = folk.folk[0]!;
+      expect(f.up).toEqual({ e: -24 + by, n: expect.closeTo(3, 9) });
+      let up = 0;
+      let down = 0;
+      let wrong = 0;
+      for (let i = 0; i < 25 * 60; i++) {
+        const g = p.g;
+        p.look(Math.atan2(-21.5 - g.pos.e, 3 - g.pos.n), -0.2);
+        p.step({ forward: g.mode === Mode.Ground && g.pos.e > -21.5 && i < 8 * 60, back: false });
+        const at = f.mover.pose;
+        const seated = f.pose === 'own';
+        const want = seated ? -24 : -24 + by;
+        if (Math.abs(at.e - want) > 1e-6 || Math.abs(at.n - 3) > 1e-6) wrong++;
+        if (seated) down++;
+        else up++;
+        // Once the gull has been shooed and they are sitting again, the gull walks off east and the test is over.
+        if (up > 0 && seated && f.phase === 'calm' && i > 10 * 60) break;
+      }
+      expect(up, 'they got up').toBeGreaterThan(30);
+      expect(down, 'and sat').toBeGreaterThan(30);
+      expect(wrong, 'frames in the wrong place').toBe(0);
+      expect(f.pose).toBe('own');
+      expect(f.mover.pose.e).toBeCloseTo(-24, 6);
+      expect(f.facing).toBeCloseTo(Math.PI / 2, 6);
+    });
+  }
+
+  it('leaves a sitter in the seat while they only wait their turn to answer', () => {
+    // Two on one bench line, the gull between them: one answers, the other waits, and the one who waits stays seated.
+    const { folk, p } = quay([
+      stand(-24, 3, { act: ACTS.sit, facing: Math.PI / 2, look: LOOK.man, nature: 'shoo', second: 'shoo' }),
+      stand(-24, 4.2, { act: ACTS.sit, facing: Math.PI / 2, look: LOOK.woman, nature: 'shoo', second: 'shoo' }),
+    ], v3(-22.6, 3.6, QUAY + 0.3));
+    let both = 0;
+    let waitingUp = 0;
+    let anyUp = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      p.step();
+      const [a, b] = folk.folk;
+      if (a!.pose !== 'own' || b!.pose !== 'own') anyUp++;
+      if (a!.pose !== 'own' && b!.pose !== 'own') both++;
+      for (const f of [a!, b!]) if (f.phase === 'calm' && f.pose !== 'own') waitingUp++;
+    }
+    expect(anyUp, 'one of them answered').toBeGreaterThan(30);
+    expect(both, 'both on their feet at once').toBe(0);
+    expect(waitingUp, 'up without an answer of their own').toBe(0);
   });
 });

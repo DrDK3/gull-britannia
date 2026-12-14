@@ -58,6 +58,24 @@ When this list arrived the agents' pool was spent until 15 December, so the lead
 | O-27 | "Please ensure all flags and ensigns are consistent and change direction with the wind" | M | **Live** (main 6799b30). The dressing's flags already followed the wind; three kinds did not: the towers' flags (St Saviour's, the castle's, the churches'), which were rigid cloths on one bearing; the moored boats' ensigns, which were part of each model and so pointed wherever she lay; and File 2's corner pennants. All three are now cloths the wind drives, the same on both presets. The moored ensign is the red flag with the Union canton (a saltire and cross) and a gold star, or the naval one in white with a blue foot; its faces were first wound inside out and showed plain red, which the test now holds. `tests/gull/flagsWind.test.ts`. Not done: church weathervanes still point one way |
 | O-28 | "I want to add historically accurate Russian helicopters to the air traffic" | M | **Live** (main 6799b30). Three machines of June 1967: the Mi-4 transport, the Mi-6 heavy and the Navy's Ka-15 with two rotors on one mast (`docs/1967/helicopters.md`: the Ka-25 and Mi-8 are too late for that June; the Mi-6's length and span are from memory and marked so). One at a time comes along the river, stands over open water for half a minute and goes on. The risk is the jets' in a new shape: go round it, never under it, keep off the blades. A strike is one rung and paperwork; the downwash only pushes. `tests/gull/helicopters.test.ts` flies all 24 visits on the real town. The owner's choices are D59 |
 
+### The owner's second message of 14 December 2026
+
+The owner's words, in full, sent while the College was being built:
+
+> when people stand up from sitting in the deck chairs, they stand in the middle of the chair - please correct this.
+>
+> Please have tanks attempt to fire at gulls if they are seen.
+>
+> Please add an historically accurate russian battleship stationed at the mouth of the river dart towards the bay, please also extend the flight area to allow access to and fly over of the ship. I want to create a bombing mission that mimics the Star Wars Episode IV attack on the death star.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-29 | "when people stand up from sitting in the deck chairs, they stand in the middle of the chair - please correct this" | S | **Built** (lead/college, the lead). Someone sitting who answered the gull was drawn on their feet where they sat: in a deckchair that is the middle of its frame, on a bench the seat itself. A sitter now gets up to a place before the seat (`UP_FROM_M`, `src/gull/game/townsfolk.ts`: 0.82 m before a deckchair's sitter, clear of its front foot; 0.55 m before a bench's) and sits down again where they sat, and nobody gets up only to wait their turn to answer. `tests/gull/people.test.ts` |
+| O-30 | "Please have tanks attempt to fire at gulls if they are seen" | M | Open (task 37). Tank 217 never fires today (`TankPatrol`, `GarrisonPlay`); what a shot is, and what it costs a gull, is a decision to record when it is built |
+| O-31 | "Please add an historically accurate russian battleship stationed at the mouth of the river dart towards the bay" | L | Open (task 38). The Soviet Navy had no battleship in commission in June 1967; its big-gun ship of that year is a cruiser of the Sverdlov type. To be researched and the choice recorded as a decision |
+| O-32 | "please also extend the flight area to allow access to and fly over of the ship" | L | Open (task 38), with O-21 (the flight area up river) |
+| O-33 | "I want to create a bombing mission that mimics the Star Wars Episode IV attack on the death star" | L | Open (task 38). By rule 3 nothing is taken from the film itself (no names, lines, music or look): the file is the game's own, in that shape: a low run down a defended channel to drop on one small opening |
+
 ## The owner's list of 12 December 2026
 
 The owner's words, in full. With the list of 10 December, this governs the work until it is done.

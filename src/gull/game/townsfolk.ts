@@ -184,6 +184,15 @@ const FAR_EVERY = 4;
 const FEET_EVERY_M = 0.12;
 const FEET_FAR_M = 0.3;
 
+/**
+ * (the lead; owner, 14 December 2026: "when people stand up from sitting in the deck chairs, they stand in the middle
+ * of the chair") How far before their seat a sitter stands when they get up (m, along the way the seat faces, from
+ * where they sit): clear of a deckchair's front foot (src/render/sitting.ts DECKCHAIR.frontFoot is 0.49 m before the
+ * sitter, and a body is 0.2 m to its front), and of a bench's front edge and the sitter's own knees.
+ * tests/gull/sitting.test.ts holds the two to the chair as drawn.
+ */
+export const UP_FROM_M = { lounge: 0.82, sit: 0.55 } as const;
+
 /** Who answers how: a weighted list of answers for a kind of person, the first the most usual. */
 type Natures = readonly (readonly [Answer, number])[];
 export const NATURES: Readonly<Record<string, Natures>> = {
@@ -295,6 +304,8 @@ export interface Folk {
   readonly second: Answer;
   /** Where they stand as planned (a walker: undefined) and the way they face. */
   readonly home?: { e: number; n: number; h: number; facing: number; floating: boolean };
+  /** A sitter's place on their feet: before the seat they are planned in (UP_FROM_M). */
+  readonly up?: { e: number; n: number };
   readonly walk?: Walk;
   readonly occasion?: string;
   readonly group: number;
@@ -387,7 +398,9 @@ export class Townsfolk implements MoverDriver {
       // An occasion's crowd watches its parade: they answer nobody (File 2 has its own way with them).
       const key = placeKey(s.e, s.n);
       const nat = s.occasion ? { kind: 'occasion', nature: 'ignore' as Answer, second: 'ignore' as Answer } : natureOf(s, key);
-      this.folk.push({ i, key, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
+      const upBy = s.act === ACTS.lounge ? UP_FROM_M.lounge : s.act === ACTS.sit ? UP_FROM_M.sit : 0;
+      const up = upBy > 0 ? { e: s.e + Math.sin(s.facing) * upBy, n: s.n + Math.cos(s.facing) * upBy } : undefined;
+      this.folk.push({ i, key, mover, look: s.look, child: s.child, scale: s.scale, act: s.act, prop: s.prop, ...nat, home: { e: s.e, n: s.n, h: s.h, facing: s.facing, floating: s.floating }, up, occasion: s.occasion, group: s.group, away: !!s.occasion, facing: s.facing, pose: 'own', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
       this.movers.push(mover);
       i++;
     }
@@ -485,7 +498,10 @@ export class Townsfolk implements MoverDriver {
         this.unlook(f);
       }
       if (f.walk) this.moveWalker(f, dt, ctx);
-      else if (f.home!.floating && f.phase === 'calm') f.mover.place(p.e, p.n, f.home!.h + ctx.waterLevel, f.facing);
+      else {
+        if (f.up) this.seat(f, ctx);
+        if (f.home!.floating && f.phase === 'calm') f.mover.place(p.e, p.n, f.home!.h + ctx.waterLevel, f.facing);
+      }
     }
   }
 
@@ -730,9 +746,9 @@ export class Townsfolk implements MoverDriver {
         return;
       }
       // (U-7) Someone else is answering the gull, or has just done: they look at it, and wait their turn. A walker
-      // carries on.
+      // carries on, and a sitter stays in the seat (nobody gets up only to wait).
       if (!onHead && (this.answering || this.t < this.nextAnswerAt)) {
-        if (f.home && flat > 0.05) {
+        if (f.home && !f.up && flat > 0.05) {
           f.pose = 'look';
           f.facing = turnTo(f.facing, Math.atan2(de, dn), dt * 4);
         }
@@ -976,6 +992,20 @@ export class Townsfolk implements MoverDriver {
     f.mover.place(e, n, y, f.facing);
   }
 
+  /**
+   * A sitter is in the seat while at their own business and on their feet before it while they mind the gull (`up`):
+   * got up where they sat, they stood in the middle of the chair. The change is made at once, with the pose's own
+   * (nothing on their head is carried along). One running at the gull, or walking back, is where they have got to.
+   */
+  private seat(f: Folk, ctx: MoverContext): void {
+    if (f.answer === 'chase' && (f.phase === 'act' || f.phase === 'after')) return;
+    const h = f.home!;
+    const to = f.pose === 'own' ? h : f.up!;
+    const p = f.mover.pose;
+    if (Math.abs(to.e - p.e) < 1e-4 && Math.abs(to.n - p.n) < 1e-4) return;
+    f.mover.teleport(to.e, to.n, h.floating ? h.h + ctx.waterLevel : h.h, f.facing);
+  }
+
   /** Back to where they stood, at a walk. */
   private goHome(f: Folk, dt: number): void {
     const h = f.home!;
@@ -998,6 +1028,7 @@ export class Townsfolk implements MoverDriver {
   private atHome(f: Folk): boolean {
     const h = f.home!;
     const p = f.mover.pose;
+    if (f.up && Math.hypot(f.up.e - p.e, f.up.n - p.n) < 0.03) return true;
     return Math.hypot(h.e - p.e, h.n - p.n) < 0.03;
   }
 
