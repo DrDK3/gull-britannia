@@ -1,5 +1,5 @@
 /**
- * File 7's walk-in: the words of Seaman (Gull) Chaikin's signal and of the sheet it is read on (decode.ts has the rules).
+ * File 7's walk-in: the words of Seaman (Gull) Baklanov's signal and of the sheet it is read on (decode.ts has the rules).
  *
  * The owner asked for a codebreaking task with a Russian gull who has stowed away aboard the cruiser, wants to come
  * over, knows the ship, and does not squawk in English. He is invented (chaika is a gull, and the file's officers
@@ -29,7 +29,7 @@ export interface DecodeWordText {
 
 export const M7_DECODE = {
   title: 'Signal from a gull',
-  heading: 'TAKEN DOWN BY D.M.Y. · 06.10 TO 10.49 · SPOON ON PAINT TIN',
+  heading: 'TAKEN DOWN BY HAND · 06.10 TO 10.49 · SPOON ON PAINT TIN',
   /** What he tapped, deciphered: Russian in our letters. */
   plain: 'CHAI V ODINNADTSAT. NOS SLEP. LEVYI BORT, POD VYSTRELAMI. TRAP. NAD NIM VENTILYATOR KAMBUZA. SAMOVAR ODIN. PROSHU UBEZHISHCHA. CHIPS.',
   crib: 'CHAI',
@@ -133,6 +133,6 @@ export const M7_DECODE = {
     stamp: 'Read',
     note: 'That is the way in, from one who lives in it. The last word needed no book.\n\nRead it once more, and go. Eleven has not moved.',
     signed: 'D.M.Y.',
-    particulars: 'Seaman (Gull) Chaikin. Baltic Fleet, not on its books. Came aboard at Kronstadt in a ventilator. Buckwheat porridge, three hundred days.',
+    particulars: 'Seaman (Gull) Baklanov. Baltic Fleet, not on its books. Came aboard at Kronstadt in a ventilator. Buckwheat porridge, three hundred days.',
   },
 } as const;

@@ -4,7 +4,7 @@
  * For the story: Section G is dissolved and Mother has resigned (File 6); a cruiser has come about the submarine and
  * will fire a full practice over the town at eleven, in chalk; her company does not go to stations without tea; she has
  * one samovar. Nobody is under orders. Nobody aboard the Dorothy May knows the way in either: a gull of the cruiser's
- * own does, Seaman (Gull) Chaikin, who taps from under her bows in cipher and in Russian (story/m7decode.ts). Level
+ * own does, Seaman (Gull) Baklanov, who taps from under her bows in cipher and in Russian (story/m7decode.ts). Level
  * brief, and what this file does and does not take from the owner's request: docs/story/missions/m7.md.
  */
 import { aloud, say, type FileStory } from './types';
@@ -22,8 +22,8 @@ export const M7_STORY: FileStory = {
     file: 'SECTION G / FILE 7',
     dateline: 'THE RANGE, OFF DARTMOUTH · SATURDAY 17 JUNE 1967 · 10.50 HRS · SECTION DISSOLVED',
     brief:
-      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a full practice over the town: every gun, chalk rounds. Her company will not go to stations without tea. She has one samovar.\n\nThe Wing has tried, and is white. Nobody knows the way in but a gull of hers, on a punt under her bows, who has been tapping at us since dawn. Mother is on the Dorothy May, privately.',
-    orders: ['Take Mr Tozer’s chips to the gull under her bows. Low, dead ahead of her.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
+      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.',
+    orders: ['Take the chips to the gull under her bows, low.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
     dossier:
       'Scrumpy,\n\n' +
       'This is not a file. I have numbered it 7 because things want numbering.\n\n' +
@@ -319,7 +319,7 @@ export const M7_STORY: FileStory = {
       },
       {
         when: 'Added to either of the above when his signal was read.',
-        text: 'Seaman (Gull) Chaikin, late of the Baltic Fleet, is aboard the Dorothy May. He asked for asylum and was given chips. Both are understood to be permanent. He has been shown the kettle and has not left it.',
+        text: 'Seaman (Gull) Baklanov, late of the Baltic Fleet, is aboard the Dorothy May. He asked for asylum and was given chips. Both are understood to be permanent. He has been shown the kettle and has not left it.',
       },
       {
         when: 'Added to either of the above when the samovar was hit and his signal never read.',

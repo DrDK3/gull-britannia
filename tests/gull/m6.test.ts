@@ -81,8 +81,8 @@ describe('File 6: registered', () => {
     expect(createMission('m6', realTown(M6_WATER))).toBeInstanceOf(Mission6);
   });
 
-  it('comes sixth and last on the title screen, after File 5, with its briefing from the story', () => {
-    expect(OPERATIONS.map((o) => o.id)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
+  it('comes sixth on the title screen, after File 5 and before the postscript, with its briefing from the story', () => {
+    expect(OPERATIONS.map((o) => o.id)).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']);
     expect(OPERATIONS[5]!.playable).toBe(true);
     expect(BRIEFINGS['m6']!.short).toBe(M6_STORY.briefing.brief);
     expect(BRIEFINGS['m6']!.orders.length).toBe(4);

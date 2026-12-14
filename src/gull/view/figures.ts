@@ -304,6 +304,12 @@ export const LOOKS: Record<string, FigureLook> = {
   crew1: { ...RATING, id: 'crew1', height: 1.8, girth: 0.9, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.2 },
   crew2: { ...RATING, id: 'crew2', height: 1.7, girth: 1.06, hair: PAL.hairDark, skin: PAL.skinRuddy, moustache: 1, brows: 0.3 },
   crew3: { ...RATING, id: 'crew3', height: 1.77, girth: 0.94, hair: PAL.hairBrown, brows: 0.1, capBack: 0.25 },
+  // File 7, the cruiser Protokol. Snr Lt Sinitsyn, gunnery: the navy jacket and white cap cover, young, lean, eager.
+  sinitsyn: { ...NAVAL, id: 'sinitsyn', height: 1.8, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.5, moustache: 0, face: 0.94 },
+  // Seaman Vorobyov, port lookout: the square collar and the round cap, small and upright.
+  vorobyov: { ...RATING, id: 'vorobyov', height: 1.68, girth: 0.9, hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.2 },
+  // Michman Drozdov, boatswain: broad and weathered, a moustache, his cap pushed back, sleeves rolled for the paint.
+  drozdov: { ...RATING, id: 'drozdov', height: 1.75, girth: 1.14, shoulders: 1.08, belly: 0.4, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.4, moustache: 1, capBack: 0.3, rolledSleeves: true },
   // File 5. Pte Kulik on the ferry's tower ladder: young, thin, a cap too big for him, his net for paragraph six.
   kulik: { ...SOLDIER, id: 'kulik', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, right: 'net' },
   // Kulik on File 4's stores chain: his own face, and no net (the chain passes crates).

@@ -140,7 +140,7 @@ describe('the result cards', () => {
       const ops = layoutCampaignCard(c, measure);
       checkLayout(ops, measure, 'Form 7G complete');
       expect(ops.some((o) => o.kind === 'text' && o.text === 'CAMPAIGN COMPLETE')).toBe(true);
-      expect(ops.filter((o) => o.kind === 'text' && /^file\.\d$/.test(o.id))).toHaveLength(6);
+      expect(ops.filter((o) => o.kind === 'text' && /^file\.\d$/.test(o.id))).toHaveLength(FILE_IDS.length);
     });
   }
 

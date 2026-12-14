@@ -61,7 +61,9 @@ describe('the files’ people stand on the drawn town', () => {
       if (anim === 'sit' || who in aboard) return;
       // Inside a vessel's rooms (File 4's boat): on her floor, which the file draws.
       if (w.roomAt(p.e, p.n, p.h + 1)) return;
-      if (w.cellSizeAt(p.e, p.n) > 0.5) return;
+      // (File 7's people are all aboard the cruiser, in the Range's 2 m cells: her decks are the plan's solids, which
+      // supportUnder reads whatever the cell's size.)
+      if (w.cellSizeAt(p.e, p.n) > 0.5 && id !== 'm7') return;
       const ground = under(w, p);
       if (!Number.isFinite(ground)) return;
       checked++;

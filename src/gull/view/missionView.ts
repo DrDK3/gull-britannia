@@ -787,7 +787,7 @@ export class MissionView {
     this.flock = new GullFlock(wing + AMBIENT_MAX);
     this.group.add(this.flock.mesh);
     // File 7's gull of the Baltic Fleet (Larus fuscus fuscus): the same bird with a back nearly black.
-    const baltic = mission.allies.findIndex((a) => a.callsign === 'Chaikin');
+    const baltic = mission.allies.findIndex((a) => a.callsign === 'Baklanov');
     if (baltic >= 0) {
       const mantle = new THREE.Color(PAL.mantle);
       const dark = new THREE.Color(0x24272c);

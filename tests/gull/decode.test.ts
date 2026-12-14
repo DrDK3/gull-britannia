@@ -103,7 +103,7 @@ describe('the dumb show', () => {
     // A scrap with no answer of its own: he says no himself.
     const other = d.view().word!.options.findIndex((o) => !o.tried && o.text !== M7_DECODE.words[5]!.en);
     expect(d.choose(other)).toBe(false);
-    expect(d.view().remark.who).toBe('chaikin');
+    expect(d.view().remark.who).toBe('baklanov');
     expect(M7_DECODE.mime.no).toContain(d.view().remark.text);
     expect(d.view().index).toBe(5);
     expect(d.choose(right(d))).toBe(true);

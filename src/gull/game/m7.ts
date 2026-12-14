@@ -25,7 +25,7 @@
  * by a gull that worked all the way in.
  *
  * Before any of it, the walk-in (the owner's codebreaking task; decode.ts, story/m7decode.ts). Nobody aboard the
- * Dorothy May knows the way in. A gull of the cruiser's own, Seaman (Gull) Chaikin, sits on the painters' punt under
+ * Dorothy May knows the way in. A gull of the cruiser's own, Seaman (Gull) Baklanov, sits on the painters' punt under
  * her bows (PUNT), where nothing bears, and has tapped at them since dawn. The lead takes him Mr Tozer's chips (an
  * item of the file's own, so the marker and the landing lead to him); given them, his signal's sheet is wanted
  * (`takeDecode`: the controller puts it up and pauses the game), and read, it is the orders: her port side, under the
@@ -115,7 +115,7 @@ export const GATE_AHEAD_M = 190;
 
 /**
  * The painters' punt under her bows (her frame): two drums and a few planks on a line from her stem, where Seaman
- * (Gull) Chaikin sits and taps. Dead ahead of her and low, so nothing bears on it. `top` is its planks over the water.
+ * (Gull) Baklanov sits and taps. Dead ahead of her and low, so nothing bears on it. `top` is its planks over the water.
  */
 export const PUNT = { x: -4.5, z: -(HALF_LENGTH + 7), halfL: 1.5, halfW: 0.85, top: 0.42 } as const;
 /** His chips, knocked out of the beak or left lying, are on the wheelhouse again after this long (s). */
@@ -260,7 +260,7 @@ export class Mission7 extends Mission {
   walkInSkipped = false;
   readonly decoder: Decoder;
   private decodeWanted = false;
-  chaikin!: Wingman;
+  baklanov!: Wingman;
   chips!: Item;
   puntDrop!: DropPoint;
   private house = v3();
@@ -427,8 +427,8 @@ export class Mission7 extends Mission {
         data: { halfL: PUNT.halfL, halfW: PUNT.halfW, top: PUNT.top, stemX: -PUNT.x, stemZ: -HALF_LENGTH - PUNT.z },
         solids: [{ solid: this.box(c.e, c.n, -H, PUNT.halfW, PUNT.halfL, wl - 0.25, wl + PUNT.top, 'punt'), dh0: -0.25, dh1: PUNT.top }],
       });
-      this.chaikin = new Wingman('Chaikin', this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.22), new Rng(4127), H);
-      this.allies.push(this.chaikin);
+      this.baklanov = new Wingman('Baklanov', this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.22), new Rng(4127), H);
+      this.allies.push(this.baklanov);
       this.addPerch('punt', this.at(PUNT.x, PUNT.z - 0.75, PUNT.top), P('punt').name, P('punt').hint, this.at(PUNT.x, PUNT.z + 0.8, PUNT.top + 0.3));
       this.puntDrop = this.addDrop('punt', this.at(PUNT.x, PUNT.z - 0.15, PUNT.top), 'the gull on the punt', ['chips'], 'nest', 2.4);
     }
@@ -974,7 +974,7 @@ export class Mission7 extends Mission {
     this.after(3, () => {
       const h = this.house;
       const sit = v3(h.e - Math.cos(M7.dorothy.yaw) * 0.5, h.n + Math.sin(M7.dorothy.yaw) * 0.5, h.h + 0.22);
-      this.chaikin.send([this.at(PUNT.x, PUNT.z - 25, 3), v3(sit.e, sit.n, sit.h + 2.5), sit], sit);
+      this.baklanov.send([this.at(PUNT.x, PUNT.z - 25, 3), v3(sit.e, sit.n, sit.h + 2.5), sit], sit);
     });
     if (this.objectiveState('clean') === 'active') this.completeObjective('clean');
     this.toast(T('hit'), 'good');

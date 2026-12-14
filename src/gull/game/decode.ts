@@ -51,7 +51,7 @@ export interface DecodeView {
   /** At this setting the signal begins with the crib. */
   crib: boolean;
   /** Who said the last thing, and what. */
-  remark: { who: 'mother' | 'chaikin'; text: string };
+  remark: { who: 'mother' | 'baklanov'; text: string };
   /** The dumb show: which word of how many, the word in hand, and what has been found. */
   index: number;
   total: number;
@@ -145,7 +145,7 @@ export class Decoder {
       this.tried[this.index]!.add(option);
       this.misses++;
       const own = w.decoys[text];
-      this.remark = own ? { who: 'mother', text: own } : { who: 'chaikin', text: M7_DECODE.mime.no[this.noN++ % M7_DECODE.mime.no.length]! };
+      this.remark = own ? { who: 'mother', text: own } : { who: 'baklanov', text: M7_DECODE.mime.no[this.noN++ % M7_DECODE.mime.no.length]! };
       return false;
     }
     this.advance(w.found);

@@ -118,12 +118,12 @@ describe('File 7: the walk-in', () => {
     expect(m.gull.pos.h - RADIUS).toBeCloseTo(wl + PUNT.top, 1);
     expect(m.tally.bursts).toBe(0);
     expect(m.sight).not.toBe('seen');
-    const c = inCruiser(m.chaikin.pos.e, m.chaikin.pos.n);
+    const c = inCruiser(m.baklanov.pos.e, m.baklanov.pos.n);
     expect(Math.abs(c.x - PUNT.x)).toBeLessThan(PUNT.halfW);
     expect(Math.abs(c.z - PUNT.z)).toBeLessThan(PUNT.halfL);
-    expect(m.chaikin.pos.h - wl).toBeGreaterThan(PUNT.top);
-    expect(m.chaikin.pos.h - wl).toBeLessThan(PUNT.top + 0.5);
-    expect(m.allies).toContain(m.chaikin);
+    expect(m.baklanov.pos.h - wl).toBeGreaterThan(PUNT.top);
+    expect(m.baklanov.pos.h - wl).toBeLessThan(PUNT.top + 0.5);
+    expect(m.allies).toContain(m.baklanov);
   });
 
   it('handed over on the punt, the sheet is wanted once; put away unread he is still tapping, and the same press has it up again', () => {
@@ -232,7 +232,7 @@ describe('File 7: the walk-in', () => {
     expect(m.earned()).not.toContain('m7.walkin');
     expect(m.debriefText()).toBe(`${M7_STORY.debrief.standard} ${M7_STORY.debrief.alt![2]!.text}`);
     // He has left the punt for the Dorothy May.
-    expect(Math.hypot(m.chaikin.pos.e - m.puntDrop.pos.e, m.chaikin.pos.n - m.puntDrop.pos.n)).toBeGreaterThan(5);
+    expect(Math.hypot(m.baklanov.pos.e - m.puntDrop.pos.e, m.baklanov.pos.n - m.puntDrop.pos.n)).toBeGreaterThan(5);
     // The sheet is never wanted afterwards.
     expect(m.takeDecode()).toBeUndefined();
   });

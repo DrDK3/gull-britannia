@@ -59,7 +59,9 @@ function keyNames(text: string): string[] {
     .replace(/\{[a-zA-Z]+\}/g, ' ')
     .replace(/Section G\b/gi, 'Section')
     // An initial: "Private G. Borovsky".
-    .replace(/\b[A-Z]\. (?=[A-Z][a-z])/g, '');
+    .replace(/\b[A-Z]\. (?=[A-Z][a-z])/g, '')
+    // File 7's signal, Russian in our letters: "V" is its word for "at".
+    .replace(/\bCHAI V ODINNADTSAT\b/g, 'CHAI ODINNADTSAT');
   const found: string[] = [];
   const all = (re: RegExp) => {
     for (const m of t.matchAll(re)) found.push(m[0].trim());
@@ -85,6 +87,8 @@ describe('player-facing text', () => {
     expect(keyNames('Section G regulations: S-197 berths at Sandquay. A gull has… never mind.')).toEqual([]);
     expect(keyNames('The table is watched by one sentry, Private G. Borovsky.')).toEqual([]);
     expect(keyNames('Hold {scout} on him, then {interact}. I’m afraid so.')).toEqual([]);
+    expect(keyNames('CHAI V ODINNADTSAT. NOS SLEP.')).toEqual([]);
+    expect(keyNames('NOS V SLEP.')).toEqual(['V']);
   });
 
   it('no mission, coach or briefing string names a key', () => {

@@ -87,7 +87,7 @@ function Note({ text, signed }: { text: string; signed: string }) {
 
 /** What was said last: Mother's remark, typed, or what he did, as a direction. */
 function Remark({ d }: { d: DecodeView }) {
-  const his = d.remark.who === 'chaikin';
+  const his = d.remark.who === 'baklanov';
   return (
     <p className={`gb-decode-remark ${his ? 'gb-decode-his' : ''}`} role="status" aria-live="polite" data-decode-remark={d.remark.who}>
       {!his && <b>Mother: </b>}
