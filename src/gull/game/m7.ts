@@ -25,7 +25,7 @@
  * gunnery view, from the same list (GarrisonPlay.shots).
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
-import { CRUISER, GALLEY_VENT, HALF_LENGTH, MOUNT37, MOUNTS_37, SHELTER_Y, TIER2_Y, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
+import { CRUISER, GALLEY_VENT, HALF_LENGTH, MOUNT37, MOUNTS_37, TIER2_Y, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { windOf } from './flight/wind';
 import { Mode, RADIUS, type Gull, type GullProfile } from './gull';
 import { Mission, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
@@ -559,7 +559,6 @@ export class Mission7 extends Mission {
   private tickPass(dt: number): void {
     const g = this.gull;
     const { x, z } = inCruiser(g.pos.e, g.pos.n);
-    const y = g.pos.h - this.world.waterLevel;
     const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
     // Under her side for the first time: the first order is done.
     if (flying && this.sight === 'under' && x < 0 && this.objectiveState('bows') === 'active') {
@@ -599,7 +598,6 @@ export class Mission7 extends Mission {
       const v = inCruiser(g.pos.e, g.pos.n);
       const gone = Math.hypot(v.x - GALLEY_VENT.x, v.z - GALLEY_VENT.z) > 85 || (!flying && this.passT > 2) || (this.pastLadder && z < LADDER.z0 - 30);
       if (gone && !this.inLane()) this.endPass();
-      void y;
     }
   }
 
@@ -872,6 +870,24 @@ export class Mission7 extends Mission {
     if (this.hit) r.push(remark('m7', 'The samovar was hit.'));
     if (this.asked) r.push(remark('m7', 'The Wing was asked.'));
     return r;
+  }
+
+  /** The citations and reprimands this run has earned (story/m7.ts `personnel`), for the awards' rules. */
+  earned(): string[] {
+    const out: string[] = [];
+    const add = (id: string, yes: boolean) => {
+      if (yes) out.push(`m7.${id}`);
+    };
+    add('tea', this.hit);
+    add('first', this.hit && this.hitPass === 1);
+    add('unassisted', this.hit && !this.hitBlind);
+    add('asked', this.asked);
+    add('unsignalled', this.unasked);
+    add('clean', this.hit && this.tally.chalked === 0);
+    add('early', this.hit && this.hitAt < TEA_S - 300);
+    add('chalked', this.tally.chalked > 2);
+    add('deck', this.tally.swept > 0);
+    return out;
   }
 
   override debriefText(): string {

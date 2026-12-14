@@ -26,6 +26,7 @@ import { PAL } from './palette';
 import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (parade2)
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
+import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from './payoffProps';
 
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
@@ -188,6 +189,8 @@ function buildProp(p: Prop): THREE.Object3D {
   if (M5_PROPS.has(p.kind)) return buildM5Prop(p);
   // File 6's College wing, ferry, boom, beam and moon (m6props.ts).
   if (M6_PROPS.has(p.kind)) return buildM6Prop(p);
+  // File 7's lighters, booms, ladder and steam (m7props.ts).
+  if (M7_PROPS.has(p.kind)) return buildM7Prop(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -1034,6 +1037,7 @@ export class MissionView {
       } else if (M4_PROPS.has(p.kind)) syncM4Prop(o, p, dt);
       else if (M5_PROPS.has(p.kind)) syncM5Prop(o, p, dt, p.kind === 'floating_bridge' ? m.world.wind(p.pos.e, p.pos.n, p.pos.h + 8) : undefined);
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
+      else if (M7_PROPS.has(p.kind)) syncM7Prop(o, p, dt);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;

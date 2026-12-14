@@ -32,6 +32,7 @@ const TRACK_LABEL: Record<string, string> = {
   m4: 'File 4, a submarine at night',
   m5: 'File 5, dawn in the mist',
   m6: 'File 6, the gale',
+  m7: 'File 7, the Range',
   free: 'Free flight',
   results: 'The review',
   results_lost: 'The review, compromised',

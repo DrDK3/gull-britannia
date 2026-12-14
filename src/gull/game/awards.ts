@@ -15,6 +15,7 @@ import type { Mission3 } from './m3';
 import type { Mission4 } from './m4';
 import type { Mission5 } from './m5';
 import type { Mission6 } from './m6';
+import type { Mission7 } from './m7';
 import { FILE_IDS, STORY, line, type FileId, type PersonnelEntry } from './story';
 
 /** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
@@ -42,6 +43,9 @@ const earned5 = (id: string): AwardRule => (m) => (m as Mission5).earned().inclu
 
 /** File 6 likewise (Mission6.earned: the warrant on time, asked, the glass, the key, the Wing, the fast, the chip). */
 const earned6 = (id: string): AwardRule => (m) => (m as Mission6).earned().includes(id);
+
+/** File 7 likewise (Mission7.earned: the tea, the first pass, the tub, the Wing, the chalk, the hose). */
+const earned7 = (id: string): AwardRule => (m) => (m as Mission7).earned().includes(id);
 
 /** The rules for each file built so far. */
 export const RULES: Partial<Record<FileId, FileRules>> = {
@@ -158,6 +162,13 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
     // other copy when the warrant had left the tray (taken, and not in Borovsky's hand in time).
     intercept: (m, _f, r) => ((m as Mission6).lostTo === 'ferry' ? ((m as Mission6).warrantAt >= 0 ? 2 : 1) : r.outcome === 'compromised' || (m as Mission6).lostTo ? 0 : undefined),
     // The mission's own review carries the Committee's remarks for File 6 (Mission6.remarks).
+    remarks: () => ({ first: [], last: [] }),
+  },
+  m7: {
+    awards: Object.fromEntries(STORY.m7.personnel.map((p) => [p.id, earned7(p.id)])),
+    // The galley's log: as written, or, when the practice was fired, the other morning's.
+    intercept: (_m, _f, r) => (r.outcome === 'compromised' ? 0 : undefined),
+    // The mission's own review carries the Committee's remarks (Mission7.remarks).
     remarks: () => ({ first: [], last: [] }),
   },
 };

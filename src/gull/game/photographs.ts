@@ -112,6 +112,11 @@ export const CAST_PRINTS: Record<string, Sitter[]> = {
     { key: 'pinhay', who: { npc: 'pinhay' }, caption: 'Subject: PINHAY, Mr. Keeper of the boom.', line: ['pinhay', 'Greased every Friday since 1940. Nobody asked. Nobody said stop.'] },
     { key: 'chaikin', who: { npc: 'chaikin' }, caption: 'Subject: CHAIKIN, Capt. Commanding S-197. Not amused.', line: ['chaikin', 'There is no bird. There cannot be a bird. We are a submarine.'] },
   ],
+  m7: [
+    { key: 'sinitsyn', who: { npc: 'sinitsyn' }, caption: 'Subject: SINITSYN, Snr Lt. Gunnery officer. Six years.', line: ['sinitsyn', 'Practice at eleven hundred. All guns. I have waited six years.'] },
+    { key: 'drozdov', who: { npc: 'drozdov' }, caption: 'Subject: DROZDOV, Michman. Boatswain. The paint is his.', line: ['drozdov', 'Grey, Seaman. The same grey. There is only one grey.'] },
+    { key: 'gristle', who: { ally: 'Gristle' }, caption: 'Subject: GRISTLE. Not asked.', line: ['gristle', 'Nobody asked. I’m on the tub anyway. Say nothing.'], frame: 1.8 },
+  ],
 };
 
 /** Each file's end sheet: one place, as the file left it. */
@@ -124,6 +129,7 @@ export const END_PRINTS: Record<string, Place> = {
   m4: { who: { prop: 's197', up: 3 }, caption: 'S-197 alongside, Sandquay. One wheel short.', lost: 'S-197 alongside, Sandquay. Complete.', frame: 22, dist: 45, up: 10 },
   m5: { who: { prop: 'ferry', up: 1.5 }, caption: 'The Floating Bridge. One fisherman returned.', lost: 'The Floating Bridge. One fisherman returned, regardless.', frame: 20, dist: 40, up: 10 },
   m6: { who: { prop: 's197', up: 2 }, caption: 'The harbour mouth. S-197 at the boom.', lost: 'The harbour mouth. S-197 outward bound.', frame: 30, dist: 60, up: 14 },
+  m7: { who: { prop: 'steam', up: 3 }, caption: 'Cruiser Protokol, the Range. 10.58 hrs. Tea: nil.', lost: 'Cruiser Protokol, the Range. 11.00 hrs. Practice as ordered.', frame: 30, dist: 62, up: 16 },
 };
 
 /** What a file's debrief reveals that can be photographed, beside the debrief. */
