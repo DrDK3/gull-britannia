@@ -170,7 +170,7 @@ describe('the garrison’s tank', () => {
   it('goes out in every file: the full round where it keeps off the file’s ground, a short round where it would not', () => {
     const t = patrol();
     const seen = new Map<string, string>();
-    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']) {
       const ground = missionGround(id, createMission(id, realTown()));
       t.reset(ground);
       expect(t.enabled, id).toBe(true);
@@ -182,7 +182,7 @@ describe('the garrison’s tank', () => {
       for (let i = 1; i < t.stops.length; i++) expect(t.stops[i]!).toBeGreaterThan(t.stops[i - 1]!);
     }
     // The files on the Embankments, the station and the parade have short rounds; File 1, File 4 and free flight the full one.
-    expect([seen.get('m1'), seen.get('m4'), seen.get('free')]).toEqual(['full', 'full', 'full']);
+    expect([seen.get('m1'), seen.get('m4'), seen.get('m7'), seen.get('free')]).toEqual(['full', 'full', 'full', 'full']);
     for (const id of ['m2', 'm3', 'm5', 'm6']) expect(seen.get(id), id).toMatch(/^short@/);
   });
 
@@ -259,7 +259,7 @@ describe('the garrison’s tank', () => {
     const standing = street('high').peoplePlan().standing;
     const tank = patrol();
     const rounds = new Set<string>();
-    for (const file of ['free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'] as const) {
+    for (const file of ['free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'] as const) {
       const closed = file === 'free' ? [] : missionGround(file, createMission(file, realTown()));
       tank.reset(closed);
       if (!tank.enabled) continue;

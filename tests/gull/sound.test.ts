@@ -62,7 +62,7 @@ describe('the sound inventory', () => {
     const { music } = askedFor();
     const missing = [...music.keys()].filter((n) => n !== 'mission' && n !== 'chase' && !TRACKS[n]);
     expect(missing).toEqual([]);
-    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free', 'title', 'results', 'epilogue']) expect(TRACKS[f], f).toBeDefined();
+    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free', 'title', 'results', 'epilogue']) expect(TRACKS[f], f).toBeDefined();
   });
 
   it('keeps every one-shot inside its stated length, and its layers at a sensible level', () => {

@@ -89,6 +89,17 @@ describe('File 7: registered', () => {
     expect(g.mode).toBe(Mode.Ground);
     expect(Math.hypot(g.pos.e - M7.dorothy.e, g.pos.n - M7.dorothy.n)).toBeLessThan(3);
     expect(m.sightOf(g.pos)).toBe('far');
+    // She lies between the castles in open water, dead ahead of the cruiser: from her wheelhouse to the cruiser's stem
+    // a gull under seven metres is never in a gun's arc, and nothing but water is in the way.
+    expect(m.world.cellTop(M7.dorothy.e, M7.dorothy.n)).toBeLessThan(m.world.waterLevel);
+    const stem = m.at(0, -HALF_LENGTH, 4);
+    for (let t = 0.03; t < 1; t += 0.01) {
+      const p = v3(g.pos.e + (stem.e - g.pos.e) * t, g.pos.n + (stem.n - g.pos.n) * t, m.world.waterLevel + 4);
+      expect(['far', 'ahead'], `t ${t.toFixed(2)}`).toContain(m.sightOf(p));
+      expect(m.world.cellTop(p.e, p.n), `t ${t.toFixed(2)}`).toBeLessThan(m.world.waterLevel + 0.6);
+    }
+    // And nothing afloat lies within twenty metres of her.
+    expect(m.world.sceneryNear(M7.dorothy.e, M7.dorothy.n, 20)).toEqual([]);
     expect(m.npcs.some((n) => n.id === 'mother')).toBe(true);
     expect(m.objectiveState('bows')).toBe('active');
     expect(m.objectiveState('side')).toBe('hidden');

@@ -117,7 +117,7 @@ describe('the Air Regiment’s low passes: the schedule', () => {
 
   it('flies in Files 1, 3 and 4 and free flight; not in File 2 (the parade), File 5 (the mist) or File 6 (the gale)', () => {
     for (const f of ['m1', 'm3', 'm4', 'free']) expect(JET_POLICY[f], f).toBeDefined();
-    for (const f of ['m2', 'm5', 'm6']) {
+    for (const f of ['m2', 'm5', 'm6', 'm7']) {
       expect(JET_POLICY[f], f).toBeUndefined();
       expect(NO_JETS_WHY[f], f).toBeDefined();
       expect(runDriver(f, 3, 900).warns).toEqual([]);
@@ -524,7 +524,7 @@ describe('the Air Regiment’s low passes: what a strike and the wash cost', () 
   it('the review says what the passes did, and why a file had none', () => {
     const x = play(2);
     expect(x.m.jets.remarks()).toEqual([]);
-    for (const [id, word] of [['m2', /parade/], ['m5', /mist/], ['m6', /gale/]] as const) {
+    for (const [id, word] of [['m2', /parade/], ['m5', /mist/], ['m6', /gale/], ['m7', /practice/]] as const) {
       const r = (x.m.jets as unknown as { m: { id: string } }).m;
       const was = r.id;
       r.id = id;

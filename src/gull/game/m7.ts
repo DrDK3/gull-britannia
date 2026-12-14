@@ -88,6 +88,8 @@ export const LADDER = { z0: -9, z1: -2, out: 1.25, foot: 0.7 } as const;
 export const TUB = MOUNTS_37.find((m) => m.x < 0 && m.z === 19)!;
 /** Gristle on its sights: for this long (s) the tub lays as slowly as GUNS.layBlind. */
 export const TUB_BLIND_S = 40;
+/** The lane is described when the lead is inside the arc within this of her stem (m). */
+export const LANE_SAID_M = 150;
 /** He leaves the lighter when the lead is inside the arc ahead of her within this of her stem (m), or under her side. */
 export const COMING_M = 140;
 /**
@@ -229,6 +231,8 @@ export class Mission7 extends Mission {
   private readonly sailors: Npc[] = [];
   private talkT = 9;
   private talkN = 0;
+  /** The lessons of the way in that have been said (not `lessons`: the coach reads that name off a mission). */
+  private readonly taught = new Set<string>();
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -272,11 +276,12 @@ export class Mission7 extends Mission {
     this.title = M7_STORY.title;
     this.lunchExpected = false;
     this.parTime = 210;
+    this.alarmedBeat = 'm7.alarmed';
     const W = this.world;
     const wl = W.waterLevel;
     const H = CRUISER.heading;
 
-    // The Dorothy May on her buoy off the castle steps, as File 6 left her: the start, with Mother aboard.
+    // The Dorothy May at anchor between the castles, dead ahead of the cruiser (M7.dorothy): the start, with Mother aboard.
     const dm = M7.dorothy;
     const deck = 0.95;
     this.addProp({
@@ -420,7 +425,6 @@ export class Mission7 extends Mission {
     this.music('m7');
     this.sayLine('m7.start');
     this.sayLine('m7.start', 1);
-    this.sayLine('m7.start', 2);
     this.sayLine('m7.rule');
     this.sayLine('m7.rule', 1);
     this.toast(T('tea'), 'info');
@@ -497,9 +501,14 @@ export class Mission7 extends Mission {
         if (this.seenFor >= GUNS.lay) this.aloud('sinitsyn', 'afterwards');
         this.seenFor = 0;
       }
-      if (was === 'seen' && this.sight === 'ahead') this.sayLineOnce('m7.arc', 'm7.arc');
     }
-    if (this.sight === 'ahead') this.sayLineOnce('m7.arc', 'm7.arc');
+    void was;
+    // The lessons of the way in, each once, and each dropped if the gull is past what it is about before the radio
+    // has room for it (the lane is eight seconds long: what is said in it is said before it).
+    if (this.sight === 'ahead') {
+      this.lesson('m7.arc', () => this.sight === 'under' || this.pastLadder);
+      if (inCruiser(g.pos.e, g.pos.n).z > -HALF_LENGTH - LANE_SAID_M) this.lesson('m7.lane', () => this.pastLadder || inCruiser(g.pos.e, g.pos.n).z > BOOMS[1]!.z);
+    }
     // The bursts in the air.
     for (let i = this.bursts.length - 1; i >= 0; i--) {
       const b = this.bursts[i]!;
@@ -580,7 +589,7 @@ export class Mission7 extends Mission {
       this.completeObjective('bows');
       this.setObjective('side', 'active');
       this.setObjectiveTarget('side', () => this.ladderMark());
-      this.sayLineOnce('m7.side', 'm7.side');
+      this.lesson('m7.side', () => this.pastLadder);
     }
     // The lead is coming in: inside the arc ahead of her within COMING_M of her stem, or under her port side. That is
     // when Gristle goes, so that he is on the sights as the lead climbs: asked, or on the third pass unasked.
@@ -603,10 +612,6 @@ export class Mission7 extends Mission {
         this.pastLadder = false;
         this.passT = 0;
         this.tally.passes++;
-      }
-      if (this.tally.passes === 1) {
-        if (z > BOOMS[0]!.z - 26 && z < BOOMS[0]!.z) this.sayLineOnce('m7.boom1', 'm7.boom1');
-        if (z > BOOMS[1]!.z - 18 && z < BOOMS[1]!.z) this.sayLineOnce('m7.boom2', 'm7.boom2');
       }
       if (z >= LADDER.z0 - 6 && !this.pastLadder) {
         this.pastLadder = true;
@@ -753,6 +758,13 @@ export class Mission7 extends Mission {
     if (m >= TEA_S - 300 && m < TEA_S - 290) this.sayLineOnce('m7.five', 'm7.five');
     if (m >= TEA_S - 60) this.sayLineOnce('m7.one', 'm7.one');
     if (m >= TEA_S) this.practice();
+  }
+
+  /** A lesson of the way in: said once, and not at all if `moot` by the time the radio has room for it. */
+  private lesson(id: string, moot: () => boolean): void {
+    if (this.taught.has(id)) return;
+    this.taught.add(id);
+    this.sayLine(id, 0, undefined, () => moot() || this.hit || this.fired);
   }
 
   private sayOnceBeat(id: string, n: number): void {
@@ -921,9 +933,17 @@ export class Mission7 extends Mission {
   }
 }
 
-/** File 7's fixed places. The Dorothy May lies where File 6 left her (m6route.ts M6.dorothy). */
+/** How far ahead of the cruiser's stem the Dorothy May lies (m), and how far to port of her line. */
+export const DOROTHY_AHEAD_M = 300;
+const DOROTHY_AT = cruiserAt(-20, -(HALF_LENGTH + DOROTHY_AHEAD_M));
+
+/**
+ * File 7's fixed places. The Dorothy May has dropped down from File 6's buoy off the castle steps (from where the
+ * castle's headland hides the Range) and lies at anchor between the castles, dead ahead of the cruiser and head to the
+ * ebb as she is: the one bearing on which no gun bears, and beyond their range. Mr Tozer chose it.
+ */
 export const M7 = {
-  dorothy: { e: 485, n: -597, yaw: -0.45 },
+  dorothy: { e: DOROTHY_AT.e, n: DOROTHY_AT.n, yaw: CRUISER.heading - 2 * Math.PI + 0.06 },
 } as const;
 
 /** A solid of the file's own, for tests: every one the lane holds. */

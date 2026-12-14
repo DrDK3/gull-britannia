@@ -29,6 +29,7 @@ export const M7_STORY: FileStory = {
       'The cruiser Protokol arrived on Friday night about a submarine. She is 210 metres of grey paint with twelve six-inch guns, and at eleven this morning she fires a full practice over Dartmouth: chalk rounds, every gun, twenty minutes. Nobody will be hurt. Everything will be white. Mrs Pascoe has her washing out. The regatta bunting went up on Thursday.\n\n' +
       'Her Captain’s Standing Order No. 1, which Mr Tozer had from a bumboat man, is that the ship’s company does not go to action stations without tea. She has 1,250 men and one samovar: forty litres, in the galley, under the galley ventilator, port side, at the foot of the after funnel. The ventilator is open. It is about two metres across. One on the samovar and there is no tea.\n\n' +
       'Within three hundred yards every gun she has bears on a flying gull, and her gunnery officer has waited six years for a target. She cannot fire over her own bows, low down. Nor at anything under her own side, below her deck. Three store lighters lie along her port side; the way between is nine metres wide. There are booms across it. One gun tub overlooks the ventilator.\n\n' +
+      'Mr Tozer has us at anchor between the castles, dead ahead of her. It is the one place she cannot fire at, and he says it is where the bass are.\n\n' +
       'The Wing went out at first light without being asked, and came back white. They are sitting on the first lighter. They may be asked.\n\n' +
       'You are not under orders. Neither am I.',
     signed: 'Dorothy May Yeo',
@@ -43,7 +44,7 @@ export const M7_STORY: FileStory = {
   ],
 
   perches: {
-    'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'Mother is aboard. The cruiser is to seaward.' },
+    'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'Mother is aboard. The cruiser is dead ahead: the one way she cannot fire.' },
     lighter: { name: 'The first lighter', hint: 'The Wing, resting. No gun bears here.' },
   },
 
@@ -68,8 +69,7 @@ export const M7_STORY: FileStory = {
       when: 'The file opens, on the Dorothy May’s wheelhouse.',
       lines: [
         say('mother', 'Morning, Scrumpy. Mother here. Privately. There is no Section. There is a wireless.'),
-        say('mother', 'The cruiser fires a practice at eleven. Chalk rounds, every gun, over the town.'),
-        say('mother', 'She will not go to stations without tea. One samovar, under the galley ventilator. One on it.'),
+        say('mother', 'One on her samovar, down the galley ventilator, before eleven. No tea, no practice.'),
       ],
     },
     {
@@ -92,11 +92,14 @@ export const M7_STORY: FileStory = {
     },
     { id: 'm7.seen', when: 'The guns have the gull in sight for the first time.', lines: [say('mother', 'They have seen you. Down, and dead ahead of her, or under her side. Chalk in a moment.', 'urgent')] },
     { id: 'm7.chalked', when: 'The first burst that marks the gull.', lines: [say('mother', 'Marked. It brushes off. Get low and come in over her bows again.')] },
-    { id: 'm7.arc', when: 'Inside her range, dead ahead and low, for the first time.', lines: [say('mother', 'Good. She cannot fire over her own bows. Stay under seven metres. Keep her stem dead ahead.')] },
-    { id: 'm7.side', when: 'Under her port side for the first time.', lines: [say('mother', 'Under her side. Nothing bears. Stay below her deck. It is her lee: get your wind back for the climb.')] },
-    { id: 'm7.boom1', when: 'Coming up to the first boat boom.', lines: [say('mother', 'Boat boom ahead, with a whaler under its outer end. Keep in by her side.')] },
-    { id: 'm7.boom2', when: 'Coming up to the second boat boom.', lines: [say('mother', 'Second boom. Painters on a stage against her side. Keep out by the lighters.')] },
-    { id: 'm7.ladder', when: 'Abreast the accommodation ladder, in the lane, on the first pass.', lines: [say('mother', 'The ladder. Climb now. Over the gun tub, by the after funnel. Let go on the ventilator.', 'urgent')] },
+    { id: 'm7.arc', when: 'Inside her range, dead ahead and low, for the first time. Dropped if the gull is under her side before it can be said.', lines: [say('mother', 'Good. She cannot fire over her own bows. Stay under seven metres. Keep her stem dead ahead.')] },
+    { id: 'm7.side', when: 'Under her port side for the first time. Dropped if the ladder is astern before it can be said.', lines: [say('mother', 'Under her side. Nothing bears. Stay below her deck. It is her lee: get your wind back for the climb.')] },
+    {
+      id: 'm7.lane',
+      when: 'Coming in over her bows, within 150 m of her stem: the lane, before it is flown (it is eight seconds long). Dropped if the second boom is already astern.',
+      lines: [say('mother', 'Two booms cross the lane. Under both. In by her side at the first: there is a whaler. Out by the lighters at the second.')],
+    },
+    { id: 'm7.ladder', when: 'Abreast the accommodation ladder, in the lane, on the first pass.', lines: [say('mother', 'The ladder. Climb. Now.', 'urgent')] },
     {
       id: 'm7.miss',
       when: 'A drop lands aboard her near the ventilator, and not in it (one line, by how many have).',
@@ -126,6 +129,11 @@ export const M7_STORY: FileStory = {
       lines: [aloud('sinitsyn', 'There is a gull on the sight! Sitting on it! I cannot lay!'), say('mother', 'The tub is blind while he sits there. Forty seconds. Go.')],
     },
     { id: 'm7.deck', when: 'Swept off her deck by the hose for the first time.', lines: [say('mother', 'Do not stand on her. The boatswain has a hose, and feelings about paint.')] },
+    {
+      id: 'm7.alarmed',
+      when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission). In this file chalk never takes it further.',
+      lines: [say('mother', 'She is at action stations for one gull. It is still only chalk. The clock is what loses this. Get low.', 'urgent')],
+    },
     { id: 'm7.five', when: 'Five minutes to eleven.', lines: [say('mother', 'Ten fifty-five. The samovar is on the boil. Five minutes.')] },
     { id: 'm7.one', when: 'One minute to eleven.', lines: [say('mother', 'One minute. This pass or none.', 'urgent')] },
     {
@@ -286,7 +294,7 @@ export const M7_STORY: FileStory = {
       },
     ],
   },
-  lost: 'The practice was fired. The town is white until Tuesday. The samovar goes on again tomorrow at 10.40.',
+  lost: 'The operation was lost. The operative was not. Nothing is filed: there is no Section to file it. The town is white until Tuesday, and the samovar goes on again at 10.40.',
 
   intercept: {
     id: 'm7.intercept',

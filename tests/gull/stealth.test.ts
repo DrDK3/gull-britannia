@@ -558,7 +558,7 @@ describe('The alert ladder', () => {
     for (const e of m.takeEvents()) if (e.type === 'radio') said.push(e.text);
     expect(said).toContain(line('m1.alarmed'));
     expect(m.alert.toppedOut).toBe(false);
-    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] as const) {
+    for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'] as const) {
       const b = STORY[f].radio.find((r) => r.id === `${f}.alarmed`);
       expect(b, f).toBeDefined();
       expect(b!.lines[0]!.speaker).toBe('mother');

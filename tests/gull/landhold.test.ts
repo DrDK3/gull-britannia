@@ -20,7 +20,7 @@ import { FILE_WATER } from './stranger';
 /** The winds: free flight's three weathers and each file's own. */
 const WINDS: { name: string; make: () => Mission }[] = [
   ...WEATHER_IDS.map((w) => ({ name: `free ${w}`, make: () => createMission('free', realTown(FILE_WATER.free), 1, w) })),
-  ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6'].map((id) => ({ name: id, make: () => createMission(id, realTown(FILE_WATER[id]), 1) })),
+  ...['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'].map((id) => ({ name: id, make: () => createMission(id, realTown(FILE_WATER[id]), 1) })),
 ];
 /** Over the town (the review's spot, by the station) and over the river off the South Embankment. */
 const PLACES = [

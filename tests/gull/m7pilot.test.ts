@@ -37,11 +37,12 @@ describe('File 7, flown', () => {
     expect(res.outcome).toBe('complete');
     expect(['A+', 'A']).toContain(res.grade);
     expect(m.earned()).toEqual(expect.arrayContaining(['m7.tea', 'm7.first', 'm7.unassisted', 'm7.early']));
-    // The lessons of the first pass were each said, in order, before the hit.
-    const order = ['m7.arc', 'm7.side', 'm7.boom1', 'm7.boom2', 'm7.ladder'].map((id) => p.said.indexOf(line(id)));
-    expect(order.every((i) => i >= 0), JSON.stringify(order)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(p.said).toContain(line('m7.hit', 1));
+    // Off the wheelhouse at once, the opening is still being read on the way in: the word to climb is said at the
+    // ladder all the same, and no lesson of the way in is said stale, after the hit.
+    expect(p.said).toContain(line('m7.ladder'));
+    const hitAt = p.said.indexOf(line('m7.hit', 1));
+    expect(hitAt).toBeGreaterThan(0);
+    for (const id of ['m7.arc', 'm7.lane', 'm7.side']) expect(p.said.indexOf(line(id)), id).toBeLessThan(hitAt);
     expect(p.said).toContain(line('m7.lead'));
     expect(p.said).not.toContain(line('m7.compromised'));
   });
@@ -82,7 +83,13 @@ describe('File 7, flown', () => {
     const { m, p } = r;
     m.signal();
     expect(m.asked).toBe(true);
+    // A player who hears Mother out before leaving the wheelhouse has every lesson of the way in, in order.
+    p.hold(40);
+    expect(m.gristle.flying).toBe(false);
     must(r, runIn(r), 'the run in');
+    const order = ['m7.rule', 'm7.arc', 'm7.lane', 'm7.side', 'm7.ladder'].map((id) => p.said.indexOf(line(id)));
+    expect(order.every((i) => i >= 0), JSON.stringify(order)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
     // He left the lighter as the lead came in over her bows, and the tub is blind with time in hand.
     expect(m.tubBlind, p.log.join('\n')).toBeGreaterThan(20);
     must(r, climbAndDrop(r), 'the drop');

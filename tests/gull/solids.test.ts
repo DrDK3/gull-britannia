@@ -347,7 +347,7 @@ describe('moored boats', () => {
 });
 
 describe('what each file needs is not shut in', () => {
-  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']) {
     it(`${id}: no perch, item, drop, guard's post or station inside or under a car or a boat`, () => {
       // handoff: (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): checked where a
       // full ebb, the slack and a full flood put them.

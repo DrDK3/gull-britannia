@@ -11,13 +11,14 @@ import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4';
 import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
+import { M7_WATER, type Mission7 } from '../../src/gull/game/m7';
 import { createMission } from '../../src/gull/game/operations';
 import { dirOf, insideSolid2d, v3, type V3, type World } from '../../src/gull/game/world';
 import { ChaseRig, clearFraction, gateCamera, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen, seen, underSlip } from './cameraFrame';
 import { realTown } from './realtown';
 
-const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER };
+const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER };
 const files = new Map<string, Mission>();
 function file(id: string): Mission {
   let m = files.get(id);
@@ -64,10 +65,12 @@ const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
     const c = m.guards.find((g) => g.id === 'corporal')!.pos;
     return v3(c.e, c.n, c.h + 1.5);
   }],
+  // Her foremast, over her bridge: the cruiser in the Range, to seaward of the Dorothy May.
+  m7: ['the cruiser in the Range', (m) => (m as Mission7).at(0, -28, 34)],
 };
 
 describe('the first sight of every file (Mission.gateView)', () => {
-  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) {
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']) {
     it(`${id}: the gull in front, ${SUBJECTS[id]![0]} beyond it, from a place clear of the scenery`, () => {
       const m = file(id);
       const v = m.gateView;
@@ -108,8 +111,9 @@ describe('perches that look at their subject (Perch.look)', () => {
     m4: ['lamp', 'crates', 'bow', 'roof'],
     m5: ['steamer:box'],
     m6: ['window', 'voronova', 'pavilion:roof', 'pontoon', 'castle', 'petrox'],
+    m7: ['dorothy:wheelhouse', 'lighter'],
   };
-  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) {
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']) {
     it(`${id}: every look point is in sight of its perch`, () => {
       const m = file(id);
       for (const pid of MUST[id]!) expect(m.perches.find((p) => p.id === pid)?.look, `${id} ${pid}`).toBeDefined();

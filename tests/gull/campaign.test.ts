@@ -14,13 +14,14 @@ import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4';
 import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
+import { M7_WATER } from '../../src/gull/game/m7';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { STORY, hasBeat, type FileId } from '../../src/gull/game/story';
 import { realTown } from './realtown';
 
 const ROOT = join(__dirname, '../..');
 const FILES = OPERATION_IDS.filter((id) => id !== 'free') as FileId[];
-const WATER: Partial<Record<FileId, number>> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER };
+const WATER: Partial<Record<FileId, number>> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER };
 
 /** A file's own source: the mission and the modules beside it that share its name (m3.ts, m3watch.ts…). */
 function sourceOf(id: FileId): string {
@@ -30,8 +31,8 @@ function sourceOf(id: FileId): string {
 }
 
 describe('The campaign, as a chain', () => {
-  it('has six files, in order, the same in operations.ts, the title screen and the story', () => {
-    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
+  it('has six files and a postscript, in order, the same in operations.ts, the title screen and the story', () => {
+    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']);
     expect(OPERATIONS.map((o) => o.id)).toEqual(FILES);
     expect(OPERATIONS.every((o) => o.playable)).toBe(true);
     FILES.forEach((id, i) => {
@@ -64,7 +65,7 @@ describe('The campaign, as a chain', () => {
   it.each(FILES)('%s: has a story line for every beat it plays, a start, a Compromised end and a warning at “alarmed”', (id) => {
     const src = sourceOf(id);
     const asked = new Set<string>();
-    for (const x of src.matchAll(/\b(?:beat|beatOnce|sayLine|sayLineOnce|line|played|hasPlayed)\(\s*(?:'[^']*',\s*)?'(m[1-6]\.[a-z0-9_]+|common\.[a-z0-9_]+)'/g)) asked.add(x[1]!);
+    for (const x of src.matchAll(/\b(?:beat|beatOnce|sayLine|sayLineOnce|line|played|hasPlayed)\(\s*(?:'[^']*',\s*)?'(m[1-7]\.[a-z0-9_]+|common\.[a-z0-9_]+)'/g)) asked.add(x[1]!);
     // The first argument of sayLineOnce is a key, not a beat: the pattern above takes the second when there are two.
     const missing = [...asked].filter((b) => !hasBeat(b));
     expect(missing, id).toEqual([]);

@@ -156,7 +156,7 @@ describe('the Air Regiment’s helicopters: the schedule', () => {
   });
 
   it('visits Files 1, 3 and 4 once at most and free flight often; not File 2, 5 or 6; and never stands over a file’s own ground', () => {
-    for (const id of ['m2', 'm5', 'm6']) {
+    for (const id of ['m2', 'm5', 'm6', 'm7']) {
       expect(HELI_POLICY[id]).toBeUndefined();
       expect(runDriver(id, 4, 900).helis.flights).toHaveLength(0);
     }
