@@ -553,7 +553,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           }
           vec3 stoneCol = vec3(0.62, 0.6, 0.55);
           if (st > 3.5 && st < 4.5) {
-            float band = (1.0 - step(0.07, fv)) + step(vWall.z - 0.6, storeyY);
+            // Gull Britannia: (the lead, O-22) the stone at the top is the cornice, not everything over it: a gable end
+            // above its eaves is brick (the College's bay and its chapel had white triangles for gables).
+            float band = (1.0 - step(0.07, fv)) + step(vWall.z - 0.6, storeyY) * (1.0 - step(vWall.z + 0.12, storeyY));
             diffuseColor.rgb = mix(diffuseColor.rgb, stoneCol, clamp(band, 0.0, 1.0) * step(0.5, storeyY));
           }
           // ---------------------------------------------------------------- the shopfront

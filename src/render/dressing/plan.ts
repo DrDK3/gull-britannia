@@ -567,11 +567,14 @@ const MILK: readonly [number, number][] = [
 /** The banners: on the College's river front, the Guildhall, the South Embankment, Kingswear's hotel wing. */
 const BANNERS: readonly { face: string; e: number; n: number; facing: number; top: number; width: number; v?: number }[] = [
   // The College's front (azimuth 141°) is 150 m long, from (-693, 949) to (-577, 1044); the tower is at its middle.
-  { face: 'banner-college', e: -650, n: 984, facing: 141, top: 69.2, width: 36 },
-  { face: 'banner-tea', e: -664, n: 973, facing: 141, top: 69.2, width: 3.4 },
-  { face: 'banner-tea', e: -606, n: 1020, facing: 141, top: 69.2, width: 3.4 },
+  // Gull Britannia: (the lead, O-22) the entrance at the front's middle is stone now (64 m to 86 m along it), so the
+  // great banner hangs on the south-west wing (14 m to 50 m), under the cornice, with a tea banner either side of
+  // the entrance and the Premier on the north-east wing.
+  { face: 'banner-college', e: -668.3, n: 969.4, facing: 141, top: 68.6, width: 36 },
+  { face: 'banner-tea', e: -649.5, n: 984.7, facing: 141, top: 68.6, width: 3.4 },
+  { face: 'banner-tea', e: -620.5, n: 1008.5, facing: 141, top: 68.6, width: 3.4 },
   // Gull Britannia (agent agitprop): the Premier's large portrait, east of the tower (the bare half of the front).
-  { face: 'premier-banner', e: -620.5, n: 1008.3, facing: 141, top: 69.2, width: 7 },
+  { face: 'premier-banner', e: -612.2, n: 1015.4, facing: 141, top: 68.6, width: 7 },
   // The Guildhall's front on Victoria Road.
   { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
   // The South Embankment, seen from the river.
@@ -588,8 +591,9 @@ const GATEWAYS: readonly { face: string; e: number; n: number; facing: number; w
 /** Flags on the College's parapet either side of the tower, and over the Guildhall. */
 // Gull Britannia: (footing) exported for the collision bake's posts (src/gull/view/heightCapture.ts gatherPosts).
 export const POLES: readonly { e: number; n: number; base: number; height: number }[] = [
-  { e: -648, n: 993, base: 73, height: 7 },
-  { e: -630, n: 1008, base: 73, height: 7 },
+  // Gull Britannia: (the lead, O-22) on the front range's ridge (74.4 m), either side of the entrance.
+  { e: -648.6, n: 993.6, base: 74.2, height: 7 },
+  { e: -629.4, n: 1009.3, base: 74.2, height: 7 },
 ];
 
 // ------------------------------------------------------------------------- the occupation's agitprop (agitprop)

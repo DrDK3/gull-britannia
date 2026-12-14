@@ -810,9 +810,11 @@ const COLLEGE_BASE = 55;
  * entry 1208626, read for what it is: a central entrance block between long wings that end in pavilions, each with a
  * tower; brick with Portland stone, slate roofs) is ranges under pitched slate. The ranges follow the data's outline
  * in the College's own frame: the front range of 150 m, the pavilions at
- * its ends (the larger to the south-west, with its bay to the front), the hall running back from the middle between
- * two lower flanks, the long range across the back and the blocks behind it, each from the ground it stands on (the
- * hill rises 15 m from the parade ground to the back). Every height, which range is gabled and which hipped, and the
+ * its ends (the larger to the south-west, with its gabled bay to the front; the Captain's house to the north-east,
+ * with the chapel behind it, which the data also has as an outline of its own inside this one and which was not
+ * drawn at all), the hall running back from the middle between two lower flanks, the blocks behind the front range
+ * with their courts open, the long range across the back and the blocks behind it, each from the ground it stands on
+ * (the hill rises 15 m from the parade ground to the back). Every height, which range is gabled and which hipped, and the
  * storeys are estimates (docs/1967/landmarks-audit.md). The roofs are in the grids: a change is a bake.
  */
 export const COLLEGE: { at: Pt; k: number; what: string; parts: readonly HousePart[] } = {
@@ -820,29 +822,52 @@ export const COLLEGE: { at: Pt; k: number; what: string; parts: readonly HousePa
   k: 2381,
   what: 'the Britannia Royal Naval College: the front range, the entrance block, the two pavilions, the hall and its flanks, the range across the back and the blocks behind',
   parts: [
-    // The front range (its entrance at the middle is stone on its wall: src/render/landmarks67/college.ts).
-    collegeRange(0, 150, 0, 12.5, 'u', 55.5, 69.5, 'g', 38, 3),
-    // The south-west pavilion: its front range, its bay to the front, the hall behind.
-    collegeRange(-48.7, 0, -8.5, 12.5, 'u', 57, 70.5, 'h', 36, 3),
-    collegeRange(-17, 0, -15.6, -8.5, 'u', 56.5, 70.5, 'h', 40, 3),
-    collegeRange(-48.7, -12, 12.5, 31.7, 'u', 59.5, 70.5, 'h', 36, 2),
-    // The north-east pavilion, the long range behind it and its crosswing.
-    collegeRange(151.8, 170, -15, 19, 'v', 55, 69.5, 'h', 36, 3),
-    collegeRange(163.4, 172, 19, 79, 'v', 57, 67.5, 'g', 40, 2),
-    collegeRange(141.7, 163.4, 42, 55, 'u', 60, 68, 'h', 36, 2),
-    // The hall behind the entrance (the Quarterdeck), between two lower flanks.
+    // 0: the front range's south-west wing (25 and 26 are its middle, where the entrance is stone on its wall, and
+    // its north-east wing: three ranges under one roof, so that the middle has a bay at the front's centre).
+    collegeRange(0, 64, 0, 12.5, 'u', 55.5, 69.5, 'g', 38, 3),
+    // 1 to 3: the south-west pavilion: its front range, its bay with a gable to the river, the hall behind.
+    collegeRange(-48.7, 0, -8.5, 12.5, 'u', 56.5, 70.5, 'h', 36, 3),
+    collegeRange(-17, -0.3, -15.6, 2, 'v', 56, 70.5, 'g', 40, 3),
+    collegeRange(-48.7, -12, 12.5, 31.7, 'u', 59, 70.5, 'h', 36, 2),
+    // 4: the north-east pavilion (the Captain's house), before the chapel.
+    collegeRange(150.5, 170, -15, 6, 'v', 55, 69.5, 'h', 36, 3),
+    // 5 and 6: the chapel behind it (the data's College Chapel, an outline of its own inside the College's): the nave
+    // along the front's line under a steep roof, and its transept.
+    collegeRange(150, 182, 6, 17.4, 'u', 54.5, 68.5, 'g', 50, 1),
+    collegeRange(171.2, 177.3, 1.4, 21.4, 'v', 54.5, 66.5, 'g', 50, 1),
+    // 7 and 8: the long range behind the chapel and its crosswing.
+    collegeRange(163.4, 172.3, 21.4, 79, 'v', 57, 67.5, 'g', 40, 2),
+    collegeRange(141.7, 163.4, 42, 55, 'u', 59.5, 68, 'h', 36, 2),
+    // 9 to 11: the hall behind the entrance (the Quarterdeck), between two lower flanks.
     collegeRange(68, 84, 12.5, 82, 'v', 57.5, 71, 'g', 40, 2),
     collegeRange(59, 68, 12.5, 82, 'v', 57.5, 66.5, 'h', 36, 2),
     collegeRange(84, 93.5, 12.5, 82, 'v', 57.5, 66.5, 'h', 36, 2),
-    // Behind the front range, either side of the hall.
-    collegeRange(112, 152, 12.5, 22, 'u', 57, 66, 'h', 36, 2),
-    collegeRange(112.2, 131.9, 22, 30.8, 'u', 58.5, 66, 'h', 36, 2),
-    collegeRange(12.3, 44.7, 12.5, 29.5, 'u', 58.5, 67, 'h', 36, 2),
-    // The range across the back, and the blocks behind it.
-    collegeRange(24.7, 145.1, 82, 95, 'u', 62.5, 73.5, 'g', 38, 2),
-    collegeRange(106.7, 129.4, 95, 117.7, 'u', 64.5, 72.5, 'h', 32, 2),
-    collegeRange(79.2, 102.1, 95, 117, 'u', 66.5, 74, 'h', 32, 2),
-    collegeRange(32.7, 62, 95, 111, 'u', 69, 76, 'h', 34, 2),
+    // 12 to 18: the blocks behind the front range, either side of the hall, with the courts between them left open.
+    collegeRange(139.2, 151.9, 12.5, 21.9, 'u', 57, 66, 'h', 36, 2),
+    collegeRange(115, 128.8, 12.5, 22.4, 'v', 57, 66, 'h', 36, 2),
+    collegeRange(112.2, 131.9, 22.4, 30.8, 'u', 58.5, 66, 'h', 36, 2),
+    collegeRange(95.2, 105.4, 12.5, 18.6, 'u', 57.2, 63.6, 'h', 34, 2),
+    collegeRange(44.6, 59, 11.7, 26.4, 'u', 57.5, 66.5, 'h', 36, 2),
+    collegeRange(20.9, 39.3, 12.5, 29.5, 'v', 58, 67, 'h', 36, 2),
+    collegeRange(1.5, 12.3, 12.5, 26.5, 'v', 57.5, 66, 'h', 36, 2),
+    // 19: the block behind the south-west pavilion's hall.
+    collegeRange(-12, 1.5, 26.6, 37.8, 'u', 59, 66.5, 'h', 36, 2),
+    // 20 to 24: the range across the back, higher up the hill at its south-west end, and the blocks behind it.
+    collegeRange(59, 145.2, 82, 94.7, 'u', 62.5, 73.5, 'g', 38, 2),
+    collegeRange(24.7, 59, 81.5, 96.8, 'u', 66, 75.5, 'g', 38, 2),
+    collegeRange(103, 129.5, 104.9, 117.7, 'u', 65.5, 73, 'h', 34, 2),
+    collegeRange(79.2, 102.1, 105.2, 117, 'u', 67, 74, 'h', 34, 2),
+    collegeRange(52.2, 62, 96.8, 113.1, 'v', 69, 76, 'h', 34, 2),
+    // 25 and 26: the front range's middle, which breaks forward of the wings by 0.6 m (so its bays are its own and
+    // the wings' grids end at its corners), and its north-east wing.
+    collegeRange(64, 86, -0.6, 13.4, 'u', 55.5, 69.5, 'g', 38, 3),
+    collegeRange(86, 150, 0, 12.5, 'u', 55.5, 69.5, 'g', 38, 3),
+    // 27: the link from the range across the back to the block behind its north-east end (22), east of their court.
+    collegeRange(116.8, 124.6, 94.7, 104.9, 'v', 64.5, 72.5, 'h', 36, 2),
+    // 28: and the link to the middle block (23), west of the court.
+    collegeRange(81.1, 96.8, 94.7, 105.2, 'v', 66, 73.5, 'h', 34, 2),
+    // 29: the south-west block's second range (24 is its first).
+    collegeRange(32.7, 42.2, 96.8, 109.7, 'v', 70, 76.5, 'h', 34, 2),
   ],
 };
 
