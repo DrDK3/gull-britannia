@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { DartScene } from '../../render/dart';
 import { POLES } from '../../render/dressing/plan';
+import { MAST } from '../../render/green/grounds';
 import { piecePosts } from '../../render/dressing/build'; // handoff: (garrison) the watchtowers' and flagstaffs' posts
 import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: (churches)
 import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
@@ -291,6 +292,12 @@ export function gatherPosts(dart: DartScene): Post[] {
     }
   }
   for (const p of POLES) put(p.e, p.n, p.base, p.base + p.height, 0.08);
+  // Gull Britannia: (the lead, O-22) the College's mast on the parade ground (src/render/green/grounds.ts MAST: drawn
+  // under the woodland's group, which the bake leaves out, so a gull flew through 24 m of mast). Its yard, gaff and
+  // shrouds stay drawing only.
+  const mastFoot = dart.groundAt(MAST.at[0], MAST.at[1]);
+  put(MAST.at[0], MAST.at[1], mastFoot, mastFoot + MAST.height * 0.5, 0.2);
+  put(MAST.at[0], MAST.at[1], mastFoot + MAST.height * 0.5, mastFoot + MAST.height, 0.12);
   // handoff: (garrison) the garrison's flagstaffs, on their own and on the watchtowers (dressing/build.ts piecePosts).
   for (const p of dart.dressingPieces) {
     for (const [x, z, h0, h1, r] of piecePosts(p)) {
