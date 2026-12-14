@@ -160,18 +160,48 @@ export const LISTED: readonly Placement<FurnitureId>[] = [
 ];
 
 /**
- * The vehicle ferries' approaches, where cars wait in the left lane for the next crossing (docs/1967/wheels.md §5):
- * each a line along the road (from roads.json) ending at the top of the slip, the gap left before it (the ramp and
- * the ferry's loading space) and how many wait. Moving traffic keeps off these lines (src/render/population.ts).
+ * The vehicle ferries' slips, which moving traffic keeps off (src/render/population.ts: a driver on one would go down
+ * it into the river and turn round there): each a line along the road (from roads.json) ending at the foot of the
+ * slip, where the ferry's ramp comes down at low water. Until 14 December 2026 the waiting cars stood on these lines
+ * (the owner: "cars appear to be in the water while waiting for the upper ferry": four of the five at each of the
+ * Higher Ferry's slips stood on ground under high water). The points moving traffic keeps off are unchanged.
  */
-export const FERRY_QUEUES: readonly { why: string; line: readonly [number, number][]; gap: number; count: number }[] = [
+export const FERRY_SLIPS: readonly FerryLine[] = [
   { why: 'Lower Ferry, Dartmouth (the float and tug)', line: [[-325, 107], [-318, 103], [-301, 104], [-295, 103]], gap: 8, count: 4 },
   { why: 'Higher Ferry, Dartmouth (Coombe Road)', line: [[-249, 941], [-246, 943], [-224, 975]], gap: 9, count: 5 },
   { why: 'Higher Ferry, Kingswear (Bridge Road)', line: [[16, 1392], [19, 1380], [23, 1364], [24, 1351], [24, 1342], [21, 1333], [-7, 1292]], gap: 9, count: 6 },
 ];
 
-/** Where the cars wait on a ferry approach: back from the slip every 5.2 m, 1.5 m left of the line, noses to the slip. */
-export function ferryQueue(q: (typeof FERRY_QUEUES)[number]): { e: number; n: number; yaw: number }[] {
+/**
+ * Where cars wait for the vehicle ferries (docs/1967/wheels.md §5): each a line along the road (from roads.json)
+ * ending where the first car stops, the gap left before that end, how many wait, and how far left of the line they
+ * stand (`off`, m; 1.5 if not given). Every car stands above high water, whatever the tide (QUEUE_DRY_ODN;
+ * tests/gull/ferryQueues.test.ts):
+ * - the Lower Ferry's on its short slip, whose head is dry;
+ * - the Higher Ferry's at Dartmouth along the north kerb of Coombe Road's link to Sandquay Road, at the head of the
+ *   slip (Coombe Road was widened in 1969 to hold this queue: in 1967 it stood at the kerb), clear of the main
+ *   road's lanes and of the garrison's tank;
+ * - the Higher Ferry's at Kingswear in Bridge Road on the landward side of Britannia Crossing, short of its gates
+ *   (nothing stands within 9.5 m of a gate's hinge: reports/agents/trains.md).
+ */
+export const FERRY_QUEUES: readonly FerryLine[] = [
+  { why: 'Lower Ferry, Dartmouth (the float and tug)', line: [[-325, 107], [-318, 103], [-301, 104], [-295, 103]], gap: 8, count: 4 },
+  { why: 'Higher Ferry, Dartmouth (Coombe Road, at the kerb)', line: [[-291, 929], [-260, 943], [-256, 945]], gap: 1, count: 5, off: 1.4 },
+  { why: 'Higher Ferry, Kingswear (Bridge Road, short of the crossing)', line: [[16, 1392], [19, 1380], [23, 1364], [24, 1351], [24, 1342]], gap: 3.3, count: 6 },
+];
+/** The lowest ground under a waiting car's wheel (m ODN): the highest water of any file (File 4, 2.26) and a quarter of a metre. */
+export const QUEUE_DRY_ODN = 2.5;
+
+export interface FerryLine {
+  why: string;
+  line: readonly [number, number][];
+  gap: number;
+  count: number;
+  off?: number;
+}
+
+/** Where the cars wait on a line: back from its end every 5.2 m, `off` m left of it (1.5), noses to the ferry. */
+export function ferryQueue(q: FerryLine): { e: number; n: number; yaw: number }[] {
   const one = [{ c: 'p', l: q.line as [number, number][], n: 'x' }];
   let len = 0;
   for (let i = 1; i < q.line.length; i++) len += Math.hypot(q.line[i]![0] - q.line[i - 1]![0], q.line[i]![1] - q.line[i - 1]![1]);
@@ -179,7 +209,7 @@ export function ferryQueue(q: (typeof FERRY_QUEUES)[number]): { e: number; n: nu
   for (let k = 0; k < q.count; k++) {
     const s = len - q.gap - 2.2 - k * 5.2;
     if (s < 2) break;
-    out.push(besideRoad(one, 'x', s / len, 1.5)!);
+    out.push(besideRoad(one, 'x', s / len, q.off ?? 1.5)!);
   }
   return out;
 }

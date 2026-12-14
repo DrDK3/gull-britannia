@@ -25,7 +25,7 @@ import type { RoadsData } from '../../render/population';
 import { drape1967, grassedDrape } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
-import { FIXED_AFLOAT_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
+import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
 import { planFleet } from '../game/fleet67'; // Gull Britannia (agent afloat2): the moored fleet's plan
 import { ferryStates } from '../../sim/env/ferries';
 import { mooringTrot } from '../../sim/env/trots';
@@ -206,7 +206,10 @@ export function moorings1967(f: DartFeatures, geo: { bedElevation(n: number, e: 
   const o = { piers: f.piers, ground: (e: number, n: number) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) };
   const planned = planFleet(f.moorings, (e, n) => geo.bedElevation(n, e), (m) => mooringTrot(m));
   const swung = chooseSwingers(planned, o, FIXED_AFLOAT_1967, ferryTracks(f), HARBOUR_SWINGERS);
-  return clearMoorings(swung, o, (n, e) => geo.streamPattern(n, e).tidal, FIXED_AFLOAT_1967);
+  // The lead (the owner's list of 14 December): no boat lies beside the station pontoons or under their bridges. Asked
+  // after the swinging moorings are chosen, so that the choice, and every other boat's place, is as it was.
+  const clear = { ...o, rings: [...o.rings, ...LANDINGS_CLEAR_1967.map((s) => s.ring)] };
+  return clearMoorings(swung, clear, (n, e) => geo.streamPattern(n, e).tidal, FIXED_AFLOAT_1967);
 }
 
 /** Every place a ferry or a river boat lies or passes on a summer's day (every 30 s, 06.00 to 20.00), as footprints. */

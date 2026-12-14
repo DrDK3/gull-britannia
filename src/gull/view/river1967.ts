@@ -407,6 +407,40 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
 /** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */
 export const STRUCTURES_1967: readonly { name: string; ring: [number, number][] }[] = [];
 
+/** A rectangle about a line (its ends drawn out by `ends` m), `left` and `right` m either side of it going a to b. */
+function about(a: readonly [number, number], b: readonly [number, number], ends: number, left: number, right: number): [number, number][] {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const ue = (b[0] - a[0]) / l;
+  const un = (b[1] - a[1]) / l;
+  // Left of the way from a to b is (-un, ue).
+  const at = (along: number, side: number): [number, number] => [a[0] + ue * along - un * side, a[1] + un * along + ue * side];
+  return [at(-ends, left), at(l + ends, left), at(l + ends, -right), at(-ends, -right)];
+}
+
+/**
+ * Water kept clear of moored boats at the railway's two station pontoons (the owner, 14 December 2026: "there is a
+ * boat stuck in the jetty on the Dartmouth side"). Two of today's moorings lie beside the Dartmouth pontoon, a hull's
+ * width off each face, and were given boats of 1967: one under the bridge from the quay, her mast through its deck,
+ * and one on the river face, under the roof's eaves and where the passenger ferry comes alongside. Each pontoon keeps
+ * LANDING_CLEAR m of water off its shore face and its ends and FERRY_ROOM m off its river face (the ferry lies 3 m
+ * off it, 4.1 m in the beam: ferries1967), and its bridge keeps BRIDGE_CLEAR m either side of its middle line.
+ */
+export const LANDING_CLEAR = 4;
+export const FERRY_ROOM = 9;
+export const BRIDGE_CLEAR = 4.5;
+export const LANDINGS_CLEAR_1967: readonly { name: string; ring: [number, number][] }[] = [STATION_PONTOON, KINGSWEAR_PONTOON].flatMap((p, k) => {
+  const who = k === 0 ? 'Dartmouth station pontoon' : 'Kingswear station pontoon';
+  const [a, b] = [p.line[0]!, p.line[1]!];
+  // The shore is on the side the bridge comes from.
+  const side = (b[0] - a[0]) * (p.bridge.shore[1] - a[1]) - (b[1] - a[1]) * (p.bridge.shore[0] - a[0]) > 0 ? 'left' : 'right';
+  const shore = p.width / 2 + LANDING_CLEAR;
+  const river = p.width / 2 + FERRY_ROOM;
+  return [
+    { name: `the water about the ${who}`, ring: about(a, b, LANDING_CLEAR, side === 'left' ? shore : river, side === 'left' ? river : shore) },
+    { name: `the water under the bridge to the ${who}`, ring: about(p.bridge.shore, p.bridge.pontoon, 0, BRIDGE_CLEAR, BRIDGE_CLEAR) },
+  ];
+});
+
 /**
  * The moorings whose boats lie clear: of the piers, the quays and the bank, the fixed boats and structures, and the
  * moorings kept before them (on trots, the rows were laid 16 m apart: every other boat on a crowded row goes).

@@ -8,7 +8,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -365,7 +365,7 @@ export class StreetLife {
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
-  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0 };
+  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0 };
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
   readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
   /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
@@ -418,8 +418,10 @@ export class StreetLife {
       }
       if (WALK.has(s.c) || (PAVEMENT.has(s.c) && inTown(s.pts[0]![0], s.pts[0]![1]))) this.walk.push(i);
     });
-    // Moving traffic keeps off the ferry approaches, where the waiting cars stand in its lane.
-    const waiting = FERRY_QUEUES.flatMap((q) => ferryQueue(q));
+    // Moving traffic keeps off the ferries' slips (it would drive down them into the river). Gull Britannia: by the
+    // slips' own lines, not by where the cars now wait (above high water, at the kerb: ./period/street.ts), so the
+    // roads driven, and every seeded draw after them, are as they were.
+    const waiting = FERRY_SLIPS.flatMap((q) => ferryQueue(q));
     const queued = (i: number) => {
       const s = this.segs[i]!;
       for (let x = 0; x <= s.len; x += 2) {
@@ -514,7 +516,10 @@ export class StreetLife {
     // Gull Britannia: (movers) the plan as made, for the game to drive (trafficPlan).
     this.trafficStart = this.cars.map((c, k) => ({ id: movingIds[k]!, seg: c.seg, dir: c.dir, s: c.s, v: c.v, halfBase: c.halfBase ?? 1.2 }));
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
-    const kerb: { e: number; n: number; yaw: number; bend?: boolean }[] = [];
+    const kerb: { e: number; n: number; yaw: number; bend?: boolean; queue?: boolean }[] = [];
+    // Gull Britannia: a kerb's car where a ferry's queue stands gives its place to the queue (left out below, after
+    // the seeded draws, as a car on a bend is).
+    const queueing = FERRY_QUEUES.flatMap((q) => ferryQueue(q));
     for (const i of driveAll) {
       const s = this.segs[i]!;
       if (!(s.c === 'r' || s.c === 'l' || s.c === 'u') || !inTown(s.pts[0]![0], s.pts[0]![1])) continue;
@@ -530,7 +535,8 @@ export class StreetLife {
         const a = along(s, Math.max(0, x - 5));
         const b = along(s, Math.min(s.len, x + 5));
         const bend = a.de * b.de + a.dn * b.dn < Math.cos(Math.PI / 6);
-        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend });
+        const queue = queueing.some((c) => Math.hypot(c.e - e, c.n - n) < 4.6);
+        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend, queue });
       }
     }
     // Gull Britannia: planned as the higher preset parks them (170 at the kerbs, the Embankments' bays seven in ten
@@ -539,7 +545,7 @@ export class StreetLife {
     while (kerb.length > 170) kerb.splice(Math.floor(parkRng.next() * kerb.length), 1);
     this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), parkRng, CAR_MIX, o.apronAt);
     const mix = parkedMix(CAR_MIX);
-    const planned: (Placement<VehicleId> & { bend?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
+    const planned: (Placement<VehicleId> & { bend?: boolean; queue?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
     // handoff: (surfaces) a vehicle that overlaps a building is slid along its kerb up to 3 m clear of it, or left
     // out. The paints are drawn for every planned vehicle first, so the seeded stream after this is unchanged.
     const moving0 = movingIds.map((id) => paintFor(this.rng, id));
@@ -556,6 +562,7 @@ export class StreetLife {
     const fitted: (Placement<VehicleId> & { paint: number; home: boolean })[] = [];
     planned.forEach((p, k) => {
       if (p.bend) return void this.vehiclesFitted.onBends++;
+      if (p.queue) return void this.vehiclesFitted.forQueues++;
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
       for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {

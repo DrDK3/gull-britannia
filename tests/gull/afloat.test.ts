@@ -10,7 +10,7 @@ import { swingReach } from '../../src/gull/game/fleet67';
 import { mooringTrot } from '../../src/sim/env/trots';
 import { ferryStates } from '../../src/sim/env/ferries';
 import { ANNEX_A } from '../../src/gull/game/m3';
-import { FIXED_AFLOAT_1967, STRUCTURES_1967 } from '../../src/gull/view/river1967';
+import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STATION_PONTOON, STRUCTURES_1967 } from '../../src/gull/view/river1967';
 import { Boatfloat, boatfloatWalls, missingBasinWalls } from '../../src/render/boatfloat';
 import { FRAME, LENGTH } from '../../src/gull/game/m4boat';
 import { M1 } from '../../src/gull/game/m1';
@@ -60,6 +60,26 @@ describe('the river afloat in 1967', () => {
     const found = clashes(f, FIXED_AFLOAT_1967, STRUCTURES_1967.map((s) => s.ring));
     if (found.length) console.log(found.slice(0, 30));
     expect(found).toEqual([]);
+  });
+
+  it('lays no boat beside the railway’s station pontoons or under their bridges', () => {
+    // (the owner, 14 December 2026: "there is a boat stuck in the jetty on the Dartmouth side") Two of today's
+    // moorings lie a hull's width off each face of the Dartmouth pontoon, and two by Kingswear's: their boats lay
+    // under the bridge from the quay, a mast through its deck, and where the passenger ferry comes alongside.
+    const f = data1967(R.data).features!;
+    const rings = LANDINGS_CLEAR_1967.map((r) => r.ring);
+    expect(rings.length).toBe(4);
+    for (const m of f.moorings) {
+      const poses = mooringTrot(m) === undefined ? [...swingPoses(m), ...mooredPoses(m, ebbAt(m.n, m.e))] : mooredPoses(m, undefined);
+      expect(poses.map((p) => hullClash(p, { piers: [], rings })).find((x) => x), `the boat at ${m.e.toFixed(1)}, ${m.n.toFixed(1)}`).toBeUndefined();
+    }
+    for (const [e, n] of [[-233.9, 346.7], [-220.8, 345.6], [-28.6, 78.3], [-11.9, 82.9]]) expect(f.moorings.some((m) => Math.hypot(m.e - e!, m.n - n!) < 4), `no boat at ${e}, ${n}`).toBe(false);
+    // Those four and no other: 141 boats were moored before.
+    expect(f.moorings.length).toBe(137);
+    // The ferry's own berth on the Dartmouth pontoon's river face is inside the water kept for her.
+    const end = f.ferries.find((x) => x.name === 'Dartmouth Pedestrian Ferry')!.route.at(-1)!;
+    expect(Math.hypot(end[0] - STATION_PONTOON.centre[0], end[1] - STATION_PONTOON.centre[1])).toBeLessThan(9);
+    expect(hullClash({ id: 'the ferry', e: end[0], n: end[1], heading: (7 * Math.PI) / 180, length: 17.6, beam: 4.1 }, { piers: [], rings: [rings[0]!] })).toBe('structure');
   });
 
   it('swings every boat on a single buoy right round (every 15°, her dinghy astern within) clear of everything', () => {
