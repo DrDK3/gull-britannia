@@ -104,7 +104,7 @@ export const CAST_PRINTS: Record<string, Sitter[]> = {
   ],
   m5: [
     { key: 'wimbush', who: { ally: 'Mrs Wimbush' }, caption: 'Subject: Mrs WIMBUSH, with the wheel.', line: ['wimbush', 'Walk it, dear. Nobody flies a tin.'], frame: 1.8 },
-    { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: OBERST (dachshund). Carries the post.', line: ['krull', 'Oberst. Sitz. …Not you, Colonel. The dog.'], frame: 1.6 },
+    { key: 'oberst', who: { prop: 'oberst', up: 0.25 }, caption: 'Subject: COMRADE COCO (dachshund). Ex-Woofen SS. Carries the post.', line: ['krull', 'Coco. Sitz. …She was in the Woofen SS. She does not sit for the Navy.'], frame: 1.6 },
     { key: 'skipper', who: { npc: 'skipper' }, caption: 'Subject: TOZER, fisherman. Held for exchange.' },
   ],
   m6: [

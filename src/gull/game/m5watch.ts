@@ -1,5 +1,5 @@
 /**
- * File 5's people and its clock: the ferry's crossing, the exchange party aboard, Kapitänleutnant Krull and Oberst,
+ * File 5's people and its clock: the ferry's crossing, the exchange party aboard, Kapitänleutnant Krull and Comrade Coco,
  * Borovsky at the Kingswear gate, the Padre's service, and the 07.05 from Britannia Halt.
  *
  * - The clock is the ferry (m5ferry.ts): she leaves the Dartmouth slip at 06.40, takes six minutes, lies at Kingswear
@@ -212,7 +212,7 @@ export class M5Watch implements StealthDirector {
     // Pte Kulik on the tower's ladder with his net, watching the circle.
     this.kulik = aboard('kulik', 'Pte. Kulik', 'the net', [step(KULIK.x, KULIK.c, face(KULIK.x, KULIK.c, cx, cc), 600, 'on the tower ladder, the net ready', { anim: 'idle' })], guardLines(pool('m5', 'dunayev')), { viewRange: 12, fovDeg: 90 });
     this.kulik.groundOverride = () => this.deck + KULIK.up;
-    // Kapitänleutnant Krull, with Oberst at heel, forward, towards Kingswear and his train.
+    // Kapitänleutnant Krull, with Comrade Coco at heel, forward, towards Kingswear and his train.
     this.krull = aboard('krull', 'Kptlt Krull', 'the German liaison', [
       step(12, 1.8, AHEAD, 20, 'reads the 07.05’s timetable', { anim: 'read', say: pool('m5', 'krull').calm[1] }),
       step(10.5, 3.6, RIGHT, 10, 'looks at the river, the dog at heel', { anim: 'idle' }),
@@ -258,7 +258,7 @@ export class M5Watch implements StealthDirector {
     this.pascoe = { id: 'baker', style: 'civilian', pos: v3(door.e, door.n, W.groundAt(door.e, door.n)), yaw: 2.4, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     m.npcs.push(this.skipper, this.marshal, this.grushkov, this.pascoe);
 
-    // Oberst, at heel.
+    // Comrade Coco, at heel.
     const k = this.krull.pos;
     this.dog = new Dog(v3(k.e + 0.6, k.n - 0.2, this.deck));
     this.dog.yaw = AHEAD;

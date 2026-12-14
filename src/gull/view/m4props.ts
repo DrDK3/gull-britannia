@@ -1420,7 +1420,7 @@ function buildInside(m: Mesher, ia: Atlas): void {
   for (let q = 0; q < 5; q++) m.box(0x3d5a3f, 0.05, 1.5, 0.12, -0.45 + (q % 2) * 0.05, fy + 1.0 + 0.6, -(3.4 + q * 0.12));
   m.rod(C.brass, 0.012, [-0.45, cy - 0.12, -3.2], [-0.45, cy - 0.12, -4.0], 4);
   gauge(m, ia, [0.9, fy + 1.9, -3.97], 0.12, 'z+');
-  // Oberst asleep on the cushion.
+  // Comrade Coco asleep on the cushion.
   const dx = SPOT.cushion.c;
   const dz = -SPOT.cushion.a;
   const dy = Y(bn.top) + 0.21;

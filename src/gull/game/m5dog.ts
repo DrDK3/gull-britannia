@@ -1,25 +1,25 @@
 /**
- * Oberst, Kapitänleutnant Krull's dachshund: File 5's new archetype, a watcher who cannot watch.
+ * Comrade Coco, Kapitänleutnant Krull's dachshund: File 5's new archetype, a watcher who cannot watch.
  *
- * - He cannot look up more than 10° above the level, and cannot climb: a gull on a rail or a box is beyond him.
- * - He smells food in a beak at 8 m and food on the ground at 15 m, and goes for it wherever he can walk, dragging
- *   his master on the lead, barking. A bark turns the heads of the people near him to where he points (the mission
- *   makes them look). He ignores a gull with nothing to eat.
- * - Food on the ground that he can reach, he eats; while he eats he will not come, and his collar is within reach.
- * - On the lead he walks at heel; let off it (his master has a coat to clean) he noses about where he was.
+ * - She cannot look up more than 10° above the level, and cannot climb: a gull on a rail or a box is beyond her.
+ * - She smells food in a beak at 8 m and food on the ground at 15 m, and goes for it wherever she can walk, dragging
+ *   her master on the lead, barking. A bark turns the heads of the people near her to where she points (the mission
+ *   makes them look). She ignores a gull with nothing to eat.
+ * - Food on the ground that she can reach, she eats; while she eats she will not come, and her collar is within reach.
+ * - On the lead she walks at heel; let off it (her master has a coat to clean) she noses about where she was.
  *
- * His collar carries the week's post to Rostock in a canister (the mission's item): it can be taken only while he
- * stands still for it (eating, held, let off the lead, or up in his master's arms).
+ * Her collar carries the week's post to Rostock in a canister (the mission's item): it can be taken only while she
+ * stands still for it (eating, held, let off the lead, or up in her master's arms).
  *
  * DOM-free and deterministic.
  */
 import { ItemState, type Item } from './items';
 import { dist, dist2d, v3, type V3 } from './world';
 
-/** What he smells at, and how far (m); how far his eyes go above the level (degrees). */
+/** What she smells at, and how far (m); how far her eyes go above the level (degrees). */
 export const NOSE = { beak: 8, ground: 15 } as const;
 export const DOG_GAZE_DEG = 10;
-/** The lead (m), his paces (m/s), how long he eats (s), how often he barks while he wants something (s). */
+/** The lead (m), her paces (m/s), how long she eats (s), how often she barks while she wants something (s). */
 export const LEAD = 2.2;
 export const TROT = 1.5;
 export const PULL = 1.25;

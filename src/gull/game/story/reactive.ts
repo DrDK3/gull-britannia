@@ -400,7 +400,7 @@ export const REACTIVE: ReactiveMoment[] = [
     when: 'Carrying food within 15 m of the dog when not trying to lure him.',
     repeat: 'file',
     files: ['m5'],
-    variants: [say('mother', 'He can smell what you’re carrying. Either use it or eat it.'), say('mother', 'A dachshund has noticed your lunch. That is either a problem or a plan.')],
+    variants: [say('mother', 'She can smell what you’re carrying. Either use it or eat it.'), say('mother', 'A dachshund has noticed your lunch. That is either a problem or a plan.')],
   },
   {
     id: 'night_high',
