@@ -30,7 +30,7 @@
  *   {forward} still flaps hard for speed, {flap} climbs, the view still dives and zooms; the wind is the same wind.
  * - 'natural': every wingbeat is the player's. Let go and it glides at its slowest sink.
  */
-import { World, type Contact, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle } from './world';
+import { World, type Contact, type Platform, type V3, v3, add, sub, scale, dot, len, norm, dist, dirOf, wrapAngle, lerpAngle, segmentMeetsSolid } from './world';
 import { G, dragAccel, glideSink, liftLimit } from './flight/aero';
 import { POOP_GRAVITY, dropStep } from './flight/drop';
 import { isAlive } from './movers';
@@ -379,6 +379,36 @@ export interface GullEvents {
 }
 
 const noEvents = (): GullEvents => ({ flap: false, land: false, splash: false, bonk: false, skim: false, poop: false, hop: false, call: false, longCall: false, jump: false, hopLanded: false });
+
+/** How far to the side of the straight line a glide's arc may pass (m): its middle is carried on by up to 3 m. */
+const SNAP_ARC_REACH = 4;
+/** The end of a glide left out of the test (m from where the gull's middle comes to rest, a third of a metre over the spot). */
+const SNAP_END_M = 0.45;
+
+/**
+ * Whether the glide from `from` by `ctrl` to `to` (the landing assist's curve) keeps out of these solids, by its
+ * middle line. Its last half metre is not asked: it ends a hand over the very thing it lands on.
+ */
+function snapClear(from: V3, ctrl: V3, to: V3, solids: readonly Parameters<typeof segmentMeetsSolid>[0][]): boolean {
+  const at = (t: number) => {
+    const a = add(from, scale(sub(ctrl, from), t));
+    const b = add(ctrl, scale(sub(to, ctrl), t));
+    return add(a, scale(sub(b, a), t));
+  };
+  const N = 24;
+  let a = from;
+  for (let i = 1; i <= N; i++) {
+    let b = at(i / N);
+    const da = dist(a, to);
+    if (da <= SNAP_END_M) break;
+    const db = dist(b, to);
+    if (db < SNAP_END_M) b = add(a, scale(sub(b, a), (da - SNAP_END_M) / Math.max(da - db, 1e-6)));
+    for (const s of solids) if (segmentMeetsSolid(s, a, b)) return false;
+    if (db < SNAP_END_M) break;
+    a = b;
+  }
+  return true;
+}
 
 export class Gull {
   profile: GullProfile = { ...STANDARD_PROFILE };
@@ -915,24 +945,17 @@ export class Gull {
 
     // Landing assist: glide onto a perch in view, or onto any flat spot the view rests on (a ledge, a rail, a deck).
     if (this.landingAssist) {
+      // (Not through a roof with air under it: startSnapTo. A perch on Kingswear's shed seen from under it is no
+      // place to glide to, and the view's own spot is tried next.)
       const p = host.findPerch(this.pos, this.lookDir(), 18, 42);
-      if (p) {
-        this.startSnap(p);
-        return;
-      }
+      if (p && this.startSnap(p, world)) return;
       const spot = this.landingSpot(world);
-      if (spot) {
-        this.startSnapTo(spot);
-        return;
-      }
+      if (spot && this.startSnapTo(spot, undefined, world)) return;
     }
     // A slow hover down near a perch settles onto it (not while climbing away).
     if (this.airSpeed < 5 && this.landCooldown <= 0 && !liftIn && (this.braking || this.sink > 0.5)) {
       const near = host.findPerch(this.pos, this.lookDir(), 1.8, 180);
-      if (near && !(near === this.leftPerch && this.leftPerchT > 0)) {
-        this.startSnap(near);
-        return;
-      }
+      if (near && !(near === this.leftPerch && this.leftPerchT > 0) && this.startSnap(near, world)) return;
     }
 
     // Inertia: when the wind about the gull changes (a gust, the lee of a roof), its speed over the ground carries on
@@ -1456,8 +1479,8 @@ export class Gull {
     }
   }
 
-  startSnap(p: Perch): void {
-    this.startSnapTo(p.pos, p);
+  startSnap(p: Perch, world?: World): boolean {
+    return this.startSnapTo(p.pos, p, world);
   }
 
   /**
@@ -1488,15 +1511,29 @@ export class Gull {
     return undefined;
   }
 
-  /** Glide in to land at a point (on its top surface), on a perch if it is one. */
-  startSnapTo(at: V3, p?: Perch): void {
+  /**
+   * Glide in to land at a point (on its top surface), on a perch if it is one. Given the world, the glide keeps out of
+   * a roof with air under it (tag 'roof': Kingswear's train shed and canopy), since the glide itself meets nothing:
+   * its arc rose through the shed's gable on the way to a spot seen through the open end under it. The arc if it is
+   * clear of such a roof; else the straight line, which is the look's own; and where that is not clear either (the
+   * perch on the roof, from under it) there is no glide, and this answers false.
+   */
+  startSnapTo(at: V3, p?: Perch, world?: World): boolean {
     const from = { ...this.pos };
     const to = v3(at.e, at.n, at.h + RADIUS + 0.03);
     const d = dist(from, to);
     const mid = scale(add(from, to), 0.5);
-    const ctrl = add(add(mid, v3(0, 0, Math.min(2.5, Math.max(0.3, d * 0.12)))), scale(this.flyDir, Math.min(d * 0.2, 3)));
+    let ctrl = add(add(mid, v3(0, 0, Math.min(2.5, Math.max(0.3, d * 0.12)))), scale(this.flyDir, Math.min(d * 0.2, 3)));
+    if (world) {
+      const roofs = world.sceneryAlong(from, to, SNAP_ARC_REACH).filter((s) => s.tag === 'roof');
+      if (roofs.length && !snapClear(from, ctrl, to, roofs)) {
+        if (!snapClear(from, mid, to, roofs)) return false;
+        ctrl = mid;
+      }
+    }
     this.snap = { from, ctrl, to, t: 0, dur: Math.min(1.8, Math.max(0.35, d / 9)), perch: p };
     this.setMode(Mode.Snap);
+    return true;
   }
 
   private snapStep(dt: number, host: GullHost, world?: World): void {
