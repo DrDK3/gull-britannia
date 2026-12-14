@@ -893,7 +893,7 @@ export class DartScene {
       const parts = this.input.era === '1967' && !cover.inside(idx) ? kingswearParts(bData) : undefined;
       if (parts) {
         split.add(idx); // Gull Britannia: (the lead, O-11) its ranges stand in part of its outline: it hides no neighbour's wall
-        parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t }, idx, num, part }));
+        parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}) }, idx, num, part }));
         return;
       }
       const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;

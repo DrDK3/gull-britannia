@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLLEGE, collegeAt, inside, kingswearParts } from '../../src/render/layout67/plan';
 import { ENTRANCE, RANGE, STAIR, TERRACE, collegeFronts } from '../../src/render/landmarks67/college';
+import { BAY_WIDE, baysFor } from '../../src/render/fabric/bays';
 import { realTownData } from '../fabric/realData';
 
 const t = realTownData();
@@ -96,6 +97,16 @@ describe('the College as its ranges (O-22)', () => {
     const [u1] = uv(...collegeAt(ENTRANCE.u1, 0));
     expect((u0 + u1) / 2).toBeCloseTo(75, 1);
     expect(ENTRANCE.bays % 2).toBe(1);
+    // The list entry's count: a main range of 37 bays, five of them the entrance block's. The walls' own bays (the
+    // wall shader's, for this style) give it, and each range has three storeys to its eaves.
+    const fronts = collegeFronts().slice(0, 3);
+    const bays = fronts.map((f) => baysFor(Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]), BAY_WIDE).n);
+    expect(bays).toEqual([16, 5, 16]);
+    expect(bays[1]).toBe(ENTRANCE.bays);
+    for (const i of [RANGE.west, RANGE.centre, RANGE.east]) {
+      expect(parts[i]!.f).toBe(3);
+      expect((parts[i]!.e - parts[i]!.b) / 3).toBeGreaterThan(4.2);
+    }
     // The middle breaks forward of the wings, so no straight front has two grids (tests/fabric/facadeAudit.test.ts).
     expect(ENTRANCE.out).toBeGreaterThan(0.45);
   });

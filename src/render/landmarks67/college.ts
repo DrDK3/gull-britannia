@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Kit } from '../landmarks';
-import { baysFor } from '../fabric/bays';
+import { BAY_WIDE, baysFor } from '../fabric/bays';
 import { COLLEGE, collegeAt } from '../layout67/plan';
 import { Front } from './front';
 
@@ -15,7 +15,7 @@ import { Front } from './front';
  *  - The stone ground floor of the fronts towards the river: a plinth, piers between the windows (which are the
  *    wall's own, so the piers follow its bays: src/render/fabric/bays.ts), a keystone over each and a band above.
  *  - String courses at the floors and a cornice at the eaves along the same fronts.
- *  - The entrance: the seven bays of the front's middle range with stone piers below, engaged columns in two tiers
+ *  - The entrance: the five bays of the front's middle range with stone piers below, engaged columns in two tiers
  *    above, an entablature to each, a balustraded parapet and a pediment before the clock tower, and the door.
  *  - Brick stacks with stone caps on the front range and the pavilions.
  *  - The terrace: the level before the front carried out on a retaining wall over the bank the survey has there (the
@@ -84,33 +84,36 @@ export function collegeFronts(): StoneFront[] {
 }
 
 /** The entrance: the front's middle range, in the front's own u (m from its south-west end), `out` m before the wings. */
-export const ENTRANCE = { u0: 64, u1: 86, out: 0.6, bays: 7, proud: 0.55, sill: 0.6 } as const;
+export const ENTRANCE = { u0: 64, u1: 86, out: 0.6, bays: 5, proud: 0.55, sill: 0.6 } as const;
 
 function stoneFloor(kit: Kit, w: StoneFront): void {
   const F = new Front(w.a, w.b);
   const L = F.length;
-  const { n, w: bw } = baysFor(L);
+  const { n, w: bw } = baysFor(L, BAY_WIDE);
   const from = w.from ?? 0;
   const to = w.to ?? L;
   const storey = (w.eaves - w.ground) / w.floors;
   const thin = kit.thin;
   const mid = (from + to) / 2;
   const len = to - from;
-  // The wall's window in each bay: 0.3 to 0.7 of the bay, 0.3 to 0.8 of the storey (facade.ts, the brick and stone style).
-  const sill = w.ground + 0.3 * storey - 0.12;
-  const head = w.ground + 0.8 * storey + 0.12;
+  // The wall's window in each bay: 1.5 m wide at the bay's middle, 0.3 to 0.8 of the storey (facade.ts, the brick
+  // and stone style: a quarter to three-quarters of a 3 m bay, kept in metres whatever the bay).
+  const sill = w.ground + 0.3 * storey - 0.08;
+  const head = w.ground + 0.8 * storey + 0.08;
   const band = w.ground + storey;
-  const half = Math.min(0.2 * bw + 0.12, bw / 2 - 0.3);
+  const half = Math.min(0.75 + 0.08, bw / 2 - 0.3);
   // The plinth to the sills, and the stone over the heads to the band.
   F.box(thin, mid, w.ground - 1.2, 0.07, len, sill - w.ground + 1.2, 0.14, PORTLAND);
   F.box(thin, mid, head, 0.07, len, band - head, 0.14, PORTLAND);
-  // The piers between the windows, with a channel's shadow across each at its thirds.
+  // The piers between the windows, channelled: a shadow across each at every sixth of its height (a flat strip a
+  // hair before the stone: two triangles a channel).
   for (let i = 0; i <= n; i++) {
     const lo = Math.max(from, i === 0 ? 0 : (i - 0.5) * bw + half);
     const hi = Math.min(to, i === n ? L : (i + 0.5) * bw - half);
+    // (Bay i's window is centred at (i + 0.5) bays: pier i stands between window i - 1 and window i.)
     if (hi - lo < 0.2) continue;
     F.box(thin, (lo + hi) / 2, sill, 0.07, hi - lo, head - sill, 0.14, PORTLAND);
-    for (const k of [1, 2]) F.box(thin, (lo + hi) / 2, sill + ((head - sill) * k) / 3, 0.142, hi - lo, 0.06, 0.006, PORTLAND_SHADE);
+    for (let k = 1; k < 6; k++) thin.add(new THREE.PlaneGeometry(hi - lo, 0.06), F.m((lo + hi) / 2, sill + ((head - sill) * k) / 6, 0.146), PORTLAND_SHADE);
   }
   // A keystone over each window, the band at the first floor, the string courses above and the cornice.
   for (let i = 0; i < n; i++) {
@@ -149,7 +152,7 @@ function entrance(kit: Kit): void {
   // The ground floor: a stone pier before each pier of the wall, and a podium course over them.
   for (let i = 0; i <= E.bays; i++) F.box(kit, E.u0 + i * bw, w.ground - 1.2, E.proud / 2 + 0.14, 0.95, first - w.ground + 1.2 - 0.3, E.proud, PORTLAND);
   F.box(kit, mid, first - 0.3, E.proud / 2 + 0.1, len + 1.6, 0.55, E.proud + 0.2, PORTLAND);
-  // Two tiers of engaged columns, in pairs at the ends and beside the middle three bays, each tier under its entablature.
+  // Two tiers of engaged columns, in pairs at the ends and either side of the middle bay, each tier under its entablature.
   for (const [y0, y1] of [[first + 0.25, second - 0.45], [second + 0.25, w.eaves - 0.55]] as const) {
     for (let i = 0; i <= E.bays; i++) {
       const u = E.u0 + i * bw;
@@ -167,7 +170,7 @@ function entrance(kit: Kit): void {
   F.box(kit, mid, top + 1.0, 0.25, len + 1.5, 0.22, 0.5, PORTLAND);
   for (let i = 0; i <= E.bays; i++) F.box(kit, E.u0 + i * bw, top + 0.25, 0.25, 0.5, 0.75, 0.44, PORTLAND);
   for (let u = E.u0 + 0.6; u < E.u1 - 0.4; u += 0.6) F.box(thin, u, top + 0.25, 0.25, 0.18, 0.75, 0.18, PORTLAND_SHADE);
-  const pw = 3 * bw + 1.2;
+  const pw = 2 * bw + 1.2;
   F.box(kit, mid, top, 0.3, pw, 1.5, 0.6, PORTLAND);
   F.gable(kit, mid, top + 1.5, 0, 0.62, pw + 0.5, 2.1, PORTLAND);
   F.box(thin, mid, top + 0.35, 0.61, pw - 1.4, 0.8, 0.02, PORTLAND_SHADE);
