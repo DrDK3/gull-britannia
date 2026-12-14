@@ -20,6 +20,11 @@ export const COMMON_RADIO: RadioBeat[] = [
   // handoff: (trains) said by src/gull/game/trains.ts, once a file. Every train on the branch is the 10.15.
   { id: 'trains.ten_fifteen', when: 'Near Kingswear’s platform while a train stands there, once a file.', lines: [say('mother', 'It is the 10.15. It has been the 10.15 for some time.')] },
   { id: 'trains.off_the_train', when: 'Put off the roof of a train at the end of the ride (the trees, the file’s edge), once a file.', lines: [say('mother', 'That train is going to Paignton, Scrumpy. You are not.')] },
+  // (O-46) Inside a carriage (Mission.aboardTheTrain): a word on getting in, a warning before the doors, and the end.
+  { id: 'trains.aboard', when: 'The gull first gets inside a carriage standing at the platform, once a file.', lines: [say('mother', 'You are aboard the 10.15, Scrumpy. It leaves when the guard says. Be on the platform when he does.')] },
+  { id: 'trains.doors_soon', when: 'Inside a carriage with fifteen seconds until the guard shuts the doors, each departure.', lines: [say('mother', 'The guard has his whistle out. Off that train, Scrumpy. By the door you came in.', 'urgent')] },
+  { id: 'trains.doors_shut', when: 'The doors are shut for the off with the gull inside.', lines: [say('mother', 'The doors are shut. Section G does not operate in Paignton. Nobody does.', 'urgent')] },
+  { id: 'trains.carried_off', when: 'The train leaves with the gull inside: the file is lost.', lines: [say('mother', 'The 10.15 has left, and you with it. File closed. We start again from the top.', 'urgent')] },
   // Round "people": the town answers the gull (townsfolkPlay.ts). Once a file each.
   { id: 'common.people_fed', when: 'A townsperson tosses food for the gull, the first time in a file.', lines: [say('mother', 'A civilian has given you a crust. Accept it. The Section does not refuse rations.')] },
   { id: 'common.people_kick', when: 'Kicked at by a townsperson, the first time in a file.', lines: [say('mother', 'He kicked at you. Missed, of course. Keep a yard from the shoes.')] },
@@ -61,6 +66,7 @@ export const COMMON_RADIO: RadioBeat[] = [
 /** The Committee's standing remarks on every review, by what happened. */
 export const COMMON_REMARKS = {
   compromised: { when: 'The operation was Compromised.', text: 'The operation is recorded as Compromised. The operative is recorded as present, uninjured and unrepentant.' },
+  carried: { when: 'Carried off inside the train (O-46).', text: 'The operative left the operational area by the 10.15 to Paignton, inside it. No ticket was held. The file is recorded as Compromised.' },
   ghost: { when: 'Never seen, no question mark.', text: 'The operative was at all times indistinguishable from an ordinary gull. The Committee can offer no higher praise.' },
   wondered: { when: 'Never seen, but a question mark.', text: 'The operative was never identified, though a gull was thought of, once or twice, in a tone the Committee does not care for.' },
   seen: { when: 'Seen three times or more.', text: 'The operative was observed on %n% occasions. The Committee reminds all ranks that the ‘S’ in ‘Section G’ does not stand for ‘Seen’.' },

@@ -1525,7 +1525,7 @@ export class Gull {
     const mid = scale(add(from, to), 0.5);
     let ctrl = add(add(mid, v3(0, 0, Math.min(2.5, Math.max(0.3, d * 0.12)))), scale(this.flyDir, Math.min(d * 0.2, 3)));
     if (world) {
-      const roofs = world.sceneryAlong(from, to, SNAP_ARC_REACH).filter((s) => s.tag === 'roof');
+      const roofs = world.sceneryAlong(from, to, SNAP_ARC_REACH).filter((s) => s.tag === 'roof' || s.tag === 'train');
       if (roofs.length && !snapClear(from, ctrl, to, roofs)) {
         if (!snapClear(from, mid, to, roofs)) return false;
         ctrl = mid;

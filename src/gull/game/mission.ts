@@ -11,6 +11,9 @@ import { AmbientFlock, type AmbientGull } from './ambient';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
 import { DROP_IMPACT, Gull, Mode, RADIUS as GULL_R, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
+import { CAR, CARS, inCar, isCar } from './carriage';
+import type { Trains } from './trains';
+import type { Mover } from './movers';
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
 import { Item, ItemState, type ItemKind } from './items';
 import type { AllyGull, Marcher } from './parade';
@@ -326,6 +329,9 @@ export type GradeBand = [number, string, string];
 
 /** handoff: (trains) A gull riding a train is put off it this far (m) inside the file's edge. */
 const TRAIN_OFF_M = 30;
+/** (O-46) Inside a carriage: Mother's warning this long before the guard shuts the doors (s); the file is lost when the train is going this fast with the gull shut in (m/s). */
+const DOORS_WARN_S = 15;
+const CARRIED_OFF_AT = 1.2;
 
 export abstract class Mission implements GullHost, GuardHost {
   id = 'm0';
@@ -1029,7 +1035,79 @@ export abstract class Mission implements GullHost, GuardHost {
         if (this.running) this.garrison.onEvent(ev);
       } else if (this.running) this.people.onEvent(ev);
     }
+    this.aboardTheTrain();
     this.offTheTrain();
+  }
+
+  /** (O-46) The carriage the gull is inside, whether its doors have been shut on her, and what has been said this call. */
+  private inCarriage?: Mover;
+  private sealedIn = false;
+  private doorsWarned = false;
+  private doorsWere = false;
+  /** (O-46) Carried off inside the train: the file was lost to the 10.15 (the review says so). */
+  carriedOff = false;
+
+  /**
+   * (O-46; the owner, 14 December 2026: "It should also be able to access the interior of the train. If it leaves with
+   * the gull on board, it should lead to an end game and the need for the player to start again.") A passenger
+   * vehicle standing at Kingswear's platform has its doors open (trains.ts, carriage.ts), and a gull may go in. Mother
+   * says so once; with fifteen seconds to the guard's shutting them she says to get off; shut in, the gull has until
+   * the train is moving, and then the file is lost: every open order fails and the review offers another go. A gull in
+   * a doorway as the doors shut is put on the side of it she is nearer.
+   */
+  protected aboardTheTrain(): void {
+    const tr = this.world.movers.driver<Trains>('trains');
+    if (!tr || this.completed) return;
+    const g = this.gull;
+    const open = tr.doorsOpen;
+    if (this.doorsWere && !open) this.clearOfDoors(tr);
+    this.doorsWere = open;
+    const car = g.mode === Mode.Snap ? undefined : tr.carAt(g.pos);
+    if (!car) {
+      // Out of it: by a door in time, or never in. (Shut in, there is no way out.)
+      this.inCarriage = undefined;
+      this.sealedIn = false;
+      this.doorsWarned = false;
+      return;
+    }
+    if (!this.inCarriage && this.running) this.sayLineOnce('trains.aboard', 'trains.aboard');
+    this.inCarriage = car;
+    if (!this.running) return;
+    const left = tr.doorsShutIn();
+    if (open && left !== undefined && left <= DOORS_WARN_S && !this.doorsWarned) {
+      this.doorsWarned = true;
+      this.sayLine('trains.doors_soon');
+      this.banner('DOORS SHUTTING', 'warn', 3);
+    }
+    if (!open && !this.sealedIn) {
+      this.sealedIn = true;
+      this.sayLine('trains.doors_shut');
+      this.banner('DOORS SHUT', 'bad', 3);
+    }
+    if (this.sealedIn && tr.leaving > CARRIED_OFF_AT) {
+      this.carriedOff = true;
+      for (const o of this.objectives) if (o.state === 'active') o.state = 'failed';
+      this.sayLine('trains.carried_off');
+      this.compromise(6);
+    }
+  }
+
+  /** (O-46) The doors have just shut: a gull standing in a doorway is put clear of the leaf, in or out, whichever she is nearer. */
+  private clearOfDoors(tr: Trains): void {
+    const g = this.gull;
+    for (const m of tr.movers) {
+      if (!m.solid || !isCar(m.kind) || Math.hypot(g.pos.e - m.pose.e, g.pos.n - m.pose.n) > m.radius + 1) continue;
+      const q = inCar(m.kind, m.pose, g.pos);
+      const side = tr.platformSide(m);
+      const hw = CAR.width / 2;
+      const across = q.x * side;
+      if (across < hw - CAR.wall - GULL_R || across > hw + GULL_R || q.y < CAR.floor - 0.3 || q.y > CAR.doorHead + GULL_R) continue;
+      if (!CARS[m.kind].doors.some((d) => Math.abs(q.zn - d) < CAR.door / 2 + GULL_R)) continue;
+      const to = across >= hw - CAR.wall / 2 ? hw + GULL_R + 0.05 : hw - CAR.wall - GULL_R - 0.03;
+      const dx = (to - across) * side;
+      g.pos = v3(g.pos.e + dx * Math.cos(m.pose.heading), g.pos.n - dx * Math.sin(m.pose.heading), g.pos.h);
+      return;
+    }
   }
 
   /**
@@ -1042,6 +1120,8 @@ export abstract class Mission implements GullHost, GuardHost {
     const g = this.gull;
     const m = g.mode === Mode.Ground ? g.riding?.mover : undefined;
     if (!m || m.tag !== 'train') return;
+    // (O-46) Inside it, she goes where it goes: aboardTheTrain ends the file.
+    if (this.inCarriage) return;
     // Something over the line just ahead: a footbridge (low) she hops up and over, going the train's way; anything
     // taller (a bank of trees, a cutting's side, as the grids have them) ends the ride as the file's edge does.
     const W = this.world;
@@ -2331,7 +2411,8 @@ export abstract class Mission implements GullHost, GuardHost {
   private baseRemarks(): string[] {
     const r: string[] = [];
     const s = this.stats;
-    if (this.outcome === 'compromised') r.push(REMARK.compromised.text);
+    if (this.carriedOff) r.push(REMARK.carried.text);
+    else if (this.outcome === 'compromised') r.push(REMARK.compromised.text);
     else if (s.spotted === 0 && s.questions === 0) r.push(REMARK.ghost.text);
     else if (s.spotted === 0) r.push(REMARK.wondered.text);
     else if (s.spotted >= 3) r.push(fill(REMARK.seen.text, { n: s.spotted }));
