@@ -9,7 +9,7 @@
  *
  * So, after the roads have cut and filled the ground: every grid point under a house or within HILL_CUT.reach of its
  * walls is lowered until HILL_CUT.show of wall stands above it, never below the ground its lowest walls stand on
- * (a house is not undermined, and a hardstanding at the water is not dug away) nor below the river walls' tops
+ * (a house is not undermined, and a hardstanding at the water is not dug away) nor below the quays' level
  * (HILL_CUT.floor) nor below a step under any house's ground floor beside its walls (HILL_CUT.guard: no house is
  * undermined by its neighbour's shelf), never by more than HILL_CUT.deepest,
  * and never where a road, a pavement or a footpath has set the ground. What is left behind the house is a bank
@@ -66,10 +66,11 @@ export const HILL_CUT = {
   guard: 4,
   step: 0.3,
   /**
-   * No shelf is cut lower than this (m ODN), the river walls' tops (RIVER_WALL_ODN, src/render/fabric/streetFit.ts):
-   * nobody digs a yard under high water, and a low house by the river gained a wall in the tide by it.
+   * No shelf is cut lower than this (m ODN), the quays' own level: nobody digs a yard under the quay beside it, a
+   * low house by the river gained a wall in the tide by it (under RIVER_WALL_ODN, src/render/fabric/streetFit.ts),
+   * and no tree grows under 3.2 m (SHORE_ODN, src/render/trees.ts), so a tree would have gone with the ground.
    */
-  floor: 3.0,
+  floor: 3.4,
 } as const;
 
 function inside(ring: readonly (readonly [number, number])[], x: number, y: number): boolean {

@@ -474,6 +474,7 @@ export class DartScene {
         pixels,
         drape: input.manifest.drape,
         groundAt: (e, n) => this.groundAt(e, n),
+        planGroundAt: (e, n) => this.streetGroundAt(e, n), // Gull Britannia: (the lead, O-44) the plan's slopes, before the shelves
         buildings: f?.buildings.map((b) => b.r),
         // handoff: (layout) in 1967, no garden trees on the yards and fields of src/render/layout67/plan.ts.
         onRoad: roads
