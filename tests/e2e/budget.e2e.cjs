@@ -89,8 +89,17 @@ const benchesDrawn = (page) =>
         o.getMatrixAt(i, m);
         p.setFromMatrixPosition(m);
         let top = -1e9;
-        for (const [de, dn] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) top = Math.max(top, g.world.groundAt(p.x + de, -p.z + dn));
-        out.push({ at: `${p.x.toFixed(1)},${(-p.z).toFixed(1)}`, rise: +(top - p.y).toFixed(2) });
+        // A bench on a jetty's deck (the Town Jetty's, since the people's plan has a stream for each place) stands
+        // over the foreshore: where a person stands there (groundAt) is the bed under the deck, so what is drawn
+        // under the point (footAt) is read as well, and counts when it is a bench's height over the bench's feet.
+        let deck = -1e9;
+        for (const [de, dn] of [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) {
+          top = Math.max(top, g.world.groundAt(p.x + de, -p.z + dn));
+          const d = g.world.footAt(p.x + de, -p.z + dn) - p.y;
+          if (d <= 1.1) deck = Math.max(deck, d);
+        }
+        const rise = top - p.y;
+        out.push({ at: `${p.x.toFixed(1)},${(-p.z).toFixed(1)}`, rise: +(rise < 0.3 && deck >= 0.3 ? deck : rise).toFixed(2) });
       }
     });
     return out;
