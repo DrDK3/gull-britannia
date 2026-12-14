@@ -109,8 +109,10 @@ export const LANDMARKS: LandmarkSpec[] = [
     // the towers with cupolas on the pavilions at each end of the front (the owner's photographs from the river).
     extras: (base, top) => [
       { kind: 'tower', at: [-639.4, 1002.1], w: 9, d: 9, bearingDeg: 50.7, fromM: base, toM: top + 13, top: 'clock-cupola', walls: BRICK, dressing: PORTLAND },
-      { kind: 'tower', at: [-704, 926], w: 6, d: 6, bearingDeg: 50.7, fromM: base, toM: top + 5, top: 'clock-cupola', walls: BRICK, dressing: PORTLAND },
-      { kind: 'tower', at: [-561, 1046], w: 6, d: 6, bearingDeg: 50.7, fromM: base, toM: top + 5, top: 'clock-cupola', walls: BRICK, dressing: PORTLAND },
+      // Gull Britannia: (the lead, O-22) the pavilions have pitched roofs now (ridges at 78 m and 76.6 m): their towers
+      // stand 4 m and more over them.
+      { kind: 'tower', at: [-704, 926], w: 6, d: 6, bearingDeg: 50.7, fromM: base, toM: top + 9, top: 'clock-cupola', walls: BRICK, dressing: PORTLAND },
+      { kind: 'tower', at: [-561, 1046], w: 6, d: 6, bearingDeg: 50.7, fromM: base, toM: top + 9, top: 'clock-cupola', walls: BRICK, dressing: PORTLAND },
     ],
     source: 'Britannia Royal Naval College (Aston Webb, 1899–1905): Flemish-bond brick with Portland stone dressings, slate roofs, a central entrance block with a balustraded parapet and a central clock tower (Historic England list entry 1208626, via search; photographs, including the owner\'s from the river). Tower and cupola proportions E.',
   },

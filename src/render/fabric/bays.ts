@@ -22,16 +22,24 @@ export const MIN_WALL = 2.2;
 /** Edges meeting at less than this turn (degrees) are one straight front. */
 export const RUN_TURN_DEG = 8;
 
-/** The bays of a run of length L: how many, and their width (m). */
-export function baysFor(L: number): { n: number; w: number } {
-  if (!(L >= MIN_WALL)) return { n: 0, w: BAY };
-  const n = Math.max(1, Math.floor(L / BAY + 0.5));
+/**
+ * Gull Britannia: (the lead, O-22) the bay of a great house in brick and stone (m): the College's list entry counts 37
+ * bays along its main range, which is 150 m, five of them the entrance block's. The walls of that style
+ * (WIN.brickAndStone, src/render/landmarks.ts: the College alone) are divided by this and not by BAY.
+ */
+export const BAY_WIDE = 4.05;
+
+/** The bays of a run of length L: how many, and their width (m). `bay` is the bay before stretching (BAY_WIDE for the College). */
+export function baysFor(L: number, bay: number = BAY): { n: number; w: number } {
+  if (!(L >= MIN_WALL)) return { n: 0, w: bay };
+  const n = Math.max(1, Math.floor(L / bay + 0.5));
   return { n, w: L / n };
 }
 
-/** GLSL: the number of bays of a run of length L, as baysFor. */
+/** GLSL: the number of bays of a run of length L, as baysFor (bayCountWide: with BAY_WIDE). */
 export const BAYS_GLSL = `
 float bayCount(float L) { return L < ${MIN_WALL.toFixed(2)} ? 0.0 : max(1.0, floor(L / ${BAY.toFixed(2)} + 0.5)); }
+float bayCountWide(float L) { return L < ${MIN_WALL.toFixed(2)} ? 0.0 : max(1.0, floor(L / ${BAY_WIDE.toFixed(2)} + 0.5)); }
 `;
 
 /** Half the width of a sash window (m), by the house's seed (0..99): 1.0 to 1.2 m wide. */

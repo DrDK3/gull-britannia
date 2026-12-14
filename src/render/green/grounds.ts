@@ -42,7 +42,9 @@ export function paradeRing(inset = 0): [number, number][] {
  * places; a naval college's mast with a yard and a gaff, and a dais with a rail, as at the naval schools).
  */
 export const MAST = { at: paradeAt(0, PARADE.width / 2 - 2), height: 24 } as const;
-export const SALUTING_BASE = { at: paradeAt(0, -PARADE.width / 2 + 3), bearingDeg: RANGE_DEG, w: 5, d: 3.2, h: 0.7 } as const;
+// Gull Britannia: (the lead, O-22) the terrace's wall now stands 20 m before the range and the stair comes down at the
+// middle (src/render/landmarks67/college.ts), so the dais stands on the tar beside the stair's foot, not under it.
+export const SALUTING_BASE = { at: paradeAt(15, -PARADE.width / 2 + 13), bearingDeg: RANGE_DEG, w: 5, d: 3.2, h: 0.7 } as const;
 
 /** Cricket fields, June: a square in the middle, a boundary round it (E: size and place on the level ground). */
 export const CRICKET: readonly { e: number; n: number; r: number; bearingDeg: number }[] = [

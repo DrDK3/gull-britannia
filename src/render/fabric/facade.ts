@@ -424,7 +424,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           // ---------------------------------------------------------------- openings
           // Gull Britannia: (facades) whole bays fitted to the run (src/render/fabric/bays.ts), each a little wider or
           // narrower than ${B} m; the openings keep their widths in metres (kB scales a 3 m bay's fractions to this one).
-          float nB = bayCount(wallLen);
+          // Gull Britannia: (the lead, O-22) a great house in brick and stone has its own, wider bay (bays.ts BAY_WIDE).
+          float nB = wstyle > 3.5 && wstyle < 4.5 ? bayCountWide(wallLen) : bayCount(wallLen);
           float bw = wallLen / max(nB, 1.0);
           float kB = ${B} / bw;
           float cu = vWall.x / bw;
@@ -461,7 +462,7 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
             float fw = 0.04;
             if (st > 1.5 && st < 2.5) { r = vec4(0.4, 0.6, 0.12, 0.92); fw = 0.025; }
             else if (st > 2.5 && st < 3.5) { r = vec4(0.47, 0.53, 0.35, 0.72); fw = 0.0; }
-            else if (st > 3.5 && st < 4.5) { r = vec4(0.3, 0.7, 0.3, 0.8); fw = 0.03; }
+            else if (st > 3.5 && st < 4.5) { r = vec4(0.25, 0.75, 0.3, 0.8); fw = 0.03; }
             else if (st > 4.5 && st < 5.5) { r = vec4(0.06, 0.94, 0.12, 0.92); fw = 0.015; }
             // A gable end: a small window in a bay of some floors, clear of the chimney breast up its middle.
             if (gableWall && st < 1.5) r = vec4(0.39, 0.61, 0.3, 0.72);
@@ -553,7 +554,9 @@ export function facadeMaterial(uniforms: { uNight: { value: number } }, low = fa
           }
           vec3 stoneCol = vec3(0.62, 0.6, 0.55);
           if (st > 3.5 && st < 4.5) {
-            float band = (1.0 - step(0.07, fv)) + step(vWall.z - 0.6, storeyY);
+            // Gull Britannia: (the lead, O-22) the stone at the top is the cornice, not everything over it: a gable end
+            // above its eaves is brick (the College's bay and its chapel had white triangles for gables).
+            float band = (1.0 - step(0.07, fv)) + step(vWall.z - 0.6, storeyY) * (1.0 - step(vWall.z + 0.12, storeyY));
             diffuseColor.rgb = mix(diffuseColor.rgb, stoneCol, clamp(band, 0.0, 1.0) * step(0.5, storeyY));
           }
           // ---------------------------------------------------------------- the shopfront

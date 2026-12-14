@@ -76,8 +76,9 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
   it('leaves every other building as it was', () => {
     let n = 0;
     for (const b of t.features.buildings) if (kingswearParts(b)) n++;
-    // (And Dartmouth's two listed blocks: the Sail Loft with Broadstone House, the Floating Bridge Inn.)
-    expect(n).toBe(KINGSWEAR_HOUSES.length + TOWN_BLOCKS.length);
+    // (And Dartmouth's two listed blocks: the Sail Loft with Broadstone House, the Floating Bridge Inn; and the College,
+    // which tests/gull/college.test.ts holds.)
+    expect(n).toBe(KINGSWEAR_HOUSES.length + TOWN_BLOCKS.length + 1);
   });
 
   it('gives each part a counter-clockwise rectangle about its line', () => {

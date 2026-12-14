@@ -861,3 +861,57 @@ names "the Boat Float, east" and Pte Borovsky's stop "the Boat Float rail".
 
 **Not done.** The channel under the road (a gull cannot fly through to the river); the listed lamp post south of the
 basin is the street's own model; the granite among the limestone.
+
+## 19. The Britannia Royal Naval College (done, 14 December)
+
+The owner, 14 December: "Please ensure BRNC is historically accurate; this is an important historic landmark."
+
+**What was wrong.** The College is one outline of 118 corners in the data, with one base (55 m) and one top (73 m).
+It was drawn as that outline pushed up: a single flat-topped block with slopes round its edge, courts and all under
+one lid, and a balustrade round it. Its walls had the town's storeys of 2.8 m and bays of 3 m, so the river front was
+five floors of small windows, fifty to the row. The chapel has an outline of its own inside the College's, which the
+builder hides as a building inside a taller one, so there was no chapel. The bank before the front was bare turf:
+no terrace, no wall, no stair. The Kommandatura's banners hung over the entrance.
+
+**The sources.** The building's list entry (read for what the building is; no text, plan or picture copied), the
+data's own outline and the chapel's, the survey's ground before the front, and the map's ways there: three short
+ways of steps and two paths between them, which are the stair's three flights. The College's grounds (the parade
+ground, the mast, the avenues) were drawn earlier from the same entry (`src/render/green/grounds.ts`).
+
+| The record | Drawn (`COLLEGE` in `src/render/layout67/plan.ts`, `src/render/landmarks67/college.ts`) |
+| --- | --- |
+| Brick in Flemish bond with Portland stone dressings, under slate | Thirty ranges to the outline, each with its own pitched slate roof (hipped or gabled), in the landmark's brick. The courts between them are open. 95 per cent of the outline is covered and 2 per cent of the ranges lies outside it |
+| A main range of 37 bays facing the river: an entrance block of five bays between wings | The front is three ranges in one line, 150 m: a wing of 16 bays, the entrance block of five (22 m, standing 0.6 m forward) and a wing of 16. The walls of this style have a bay of 4.05 m (`BAY_WIDE`, `src/render/fabric/bays.ts`), which gives the entry's count, and three storeys of 4.7 m |
+| The ground floor of stone, channelled | A plinth, piers between the wall's own windows with five channels across each, a keystone over each window and a band at the first floor, on the twelve walls that face the river (`collegeFronts`). String courses and a cornice above |
+| The entrance block: engaged porticos in two tiers, a balustraded parapet | Stone piers at the bay lines, a podium course, two tiers of engaged columns (in pairs at the ends and either side of the middle bay), an entablature to each tier, a balustraded parapet, a pediment before the tower and a round-headed door up three steps |
+| A large stone cupola with a clock over the entrance; a tower on each pavilion | The landmark's three towers as before (the clock tower is free flight's survey station and is not moved); the two end towers 4 m taller |
+| A pavilion at each end: the wardroom's to the south-west, the Captain's house to the north-east with the chapel beside it | The south-west pavilion with a gabled bay to the river and a hall behind; the north-east pavilion; the chapel as a nave and a transept on its own outline (which the builder cannot draw itself: it is inside the College's) |
+| Tall brick stacks | Eight on the front range's ridge, two on each pavilion |
+| A terrace before the front on a wall with round-headed arches, and a stair up from the parade ground to the entrance | The level before the front carried out 20 m to a retaining wall that stands 3.1 m and more over the parade ground, with a blind arch every 4.4 m, pilasters and a parapet; two flights down from the terrace either side of a balcony to a landing, and one broad flight of twelve steps from the landing to the tar |
+
+**The ground.** No ground is cut. The survey has a bank where the wall should stand: level to 9 or 10 m before the
+front, falling to the parade ground at 20 m. The wall is drawn at the bank's foot, 8 m before its head, and the
+terrace is a filled deck over the bank. The terrace is within 0.3 m of the turf at its back. The stair lies where the
+map's ways are (roads 738, 753, 755 and 757 of the tests' town), so people walking them stand on its treads.
+
+**The Kommandatura's dressing.** The long banner, the two "tea" banners and the Premier's portrait hang under the
+cornice clear of the entrance block; the two flagpoles stand on the front range's ridge; the saluting base is on the
+tar beside the stair's foot. The parade ground's mast is a post now (it was drawing only).
+
+**Solid.** Roofs, walls, stacks, the terrace, its parapets, the balcony and the stair; the entrance's piers,
+entablatures, parapet and pediment. Drawing only: the stone facing (0.14 m proud), bands, keystones, channels,
+columns and the arches' recesses.
+
+**Estimates (E).** Every height: the eaves of each range over its own ground (14 m on the front, 7 to 13.5 m
+behind), every roof's pitch (34 to 50 degrees) and whether it is hipped or gabled; which parts of the outline behind
+the front are ranges and which are courts (read from the outline's own shape, not from a plan of the College); the
+storey's height; the windows' size (1.5 by 2.3 m); the columns' number and spacing; the terrace's length (118 m),
+its distance from the front and the height of its wall; the arches' spacing; the stair's widths, its landing and
+the number of its steps; the stacks' places. The wings are drawn 16 bays each where the entry has 13 and the ends
+apart: the three end bays of each wing are not drawn as a block of their own.
+
+**Not done.** The great hall behind the entrance is a plain gabled range with the wall's own windows. The chapel has
+the brick walls' windows, not traceried ones, and no bellcote. No dormers on the front's roof. The gymnasium, the
+hospital's grounds and the later blocks up the hill are as the data and the listed table have them. The curving
+drives up to the terrace's ends are today's road as mapped. The College's boat sheds at Sandquay still stand in the
+water as drawn.
