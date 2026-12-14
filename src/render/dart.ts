@@ -1,8 +1,8 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
-import { cutBehindHouses, roadPoints } from './layout67/hillCut';
-import { hillCutSkips } from './layout67/hillCutSkips';
+import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
+import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
@@ -303,17 +303,25 @@ export class DartScene {
       floatBed = levelBoatFloat(input.town.spec, values);
       input = { ...input, town: { ...input.town, values } };
     }
+    let shelves: { uncut: Float32Array; cut: Float32Array } | undefined;
     if (input.roads) {
       const base = input;
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
       if (t) {
-        const carved = this.roadNet.carve(t.values);
+        const reached = new Uint8Array(t.values.length);
+        const carved = this.roadNet.carve(t.values, reached);
         // Gull Britannia: (the lead; owner, 14 Dec 2026) a shelf cut for every house on a hillside, after the roads:
         // src/render/layout67/hillCut.ts. (A copy: `carve` gives back its input where there is no town grid.)
         const values = Float32Array.from(carved);
-        if (base.features) cutBehindHouses(t.spec, values, base.features.buildings, roadPoints(t.values, carved), hillCutSkips);
+        if (base.features) {
+          const street = { ...base, town: { ...t, values: carved } };
+          const roadNet = this.roadNet;
+          const asLeft = { surfaceAt: (e: number, n: number) => roadNet.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(street, e, n) ?? base.geo.bedElevation(n, e) };
+          cutBehindHouses(t.spec, values, housesToCut(base.features.buildings, asLeft, base.era === '1967'), roadPoints(reached));
+        }
+        shelves = { uncut: carved, cut: values };
         input = { ...base, town: { ...t, values } };
       }
     }
@@ -331,6 +339,8 @@ export class DartScene {
       input = { ...input, town: { ...input.town, values } };
     }
     this.input = input;
+    // Gull Britannia: (the lead, O-44) the ground without the houses' shelves, for the terrace rule alone.
+    if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
@@ -485,6 +495,16 @@ export class DartScene {
   readonly tiled: Record<string, number>;
 
   // ------------------------------------------------------------------ terrain
+
+  /**
+   * Gull Britannia: (the lead, O-44) the ground as the roads left it, before a shelf was cut for any house
+   * (src/render/layout67/hillCut.ts): what the terrace rule reads, so that a shelf never makes or unmakes a terrace.
+   */
+  private streetInput?: DartSceneInput;
+  streetGroundAt(e: number, n: number): number {
+    if (!this.streetInput) return this.groundAt(e, n);
+    return rdycPlatformAt(e, n) ?? townGround(this.streetInput, e, n) ?? this.input.geo.bedElevation(n, e);
+  }
 
   /** Ground (m ODN) as the picture draws it: the towns' 4 m grid where there is one, else the 8 m grid. */
   groundAt(e: number, n: number): number {
@@ -876,6 +896,8 @@ export class DartScene {
     const roadNet = this.roadNet;
     const surfaces: Surfaces = { surfaceAt: (e, n) => roadNet?.surfaceAt(e, n), groundAt: (e, n) => this.groundAt(e, n) };
     const tideSurfaces = onRiverWall(surfaces); // Gull Britannia: (the lead, O-16) the ground a house at the tide believes
+    // Gull Britannia: (the lead, O-44) the terrace rule reads the ground as the roads left it, not the houses' shelves.
+    const streetSurfaces: Surfaces = { surfaceAt: surfaces.surfaceAt, groundAt: (e, n) => this.streetGroundAt(e, n) };
     // Gull Britannia: (terraces, E-25) a terrace mapped as one long outline on a hill is drawn as houses that step down
     // with the street (src/render/fabric/terrace.ts), each with its own number, base, eaves and gable, the ridge along
     // the terrace. The list of buildings is not changed: the houses are drawn in their parent's place.
@@ -905,7 +927,7 @@ export class DartScene {
         parts.forEach((p, part) => jobs.push({ bData: { ...bData, r: p.r as [number, number][], w: undefined, s: p.s, d: p.d, b: p.b, e: p.e, t: p.t, ...(p.f ? { f: p.f } : {}) }, idx, num, part }));
         return;
       }
-      const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, surfaces, given) : undefined;
+      const terrace = this.input.era === '1967' && bData.r.length >= 4 && !cover.inside(idx) ? this.terraceOf(bData, num, streetSurfaces, given) : undefined;
       if (terrace) split.add(idx); // Gull Britannia: (facades) its houses are lower than its outline: it hides no wall
       if (!terrace) jobs.push({ bData, idx, num });
       else for (const house of terrace.houses) jobs.push({ bData: { ...bData, r: house.ring as [number, number][], w: house.w, s: 'g', d: house.d, b: house.b, e: house.e, t: house.t, f: house.f }, idx, num: house.k, house, terrace });
@@ -1031,6 +1053,7 @@ export class DartScene {
       // Gull Britannia: (the lead, O-11) a listed row given its level keeps its houses' heights too: the road along its
       // back is no front of theirs (Roseville Street's row, with a lane four metres up behind it).
       const fit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, surfaces, landmark || perched(pts) || (!!house && row?.level !== undefined));
+      const streetFit = fitBuilding({ ring: pts, b: b.b, eaves: eaves0, t: b.t, party }, streetSurfaces, true);
       if (fit.lift > 0) b = { ...b, t: b.t + fit.lift, e: b.e !== undefined ? b.e + fit.lift : undefined };
       const eaves = eaves0 + fit.lift;
       // Gull Britannia (kingswear4): a house on a level terrace counts its storeys from the terrace's one level, and the
@@ -1054,7 +1077,10 @@ export class DartScene {
       // Gull Britannia: (facades) a house whose front goes straight on from a neighbour's takes the neighbour's storey
       // lines, stepped by the ground between them (src/render/fabric/rows.ts): drawing only, no height changes.
       if (!look && house?.datum === undefined) {
-        const rowEdges = pts.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: pts[(i + 1) % pts.length]!, ground: (fit.faces[i]!.g0 + fit.faces[i]!.g1) / 2, main: i === fit.main }]));
+        // Gull Britannia: (the lead, O-44) the ground between two fronts is the street's, as the roads left it: behind a
+        // row the houses' shelves are level where the hill fell, and read on them 22 more pairs of neighbours came
+        // out of line (tests/fabric/facadeAudit.test.ts).
+        const rowEdges = pts.flatMap((p, i) => (party(i) ? [] : [{ a: p, b: pts[(i + 1) % pts.length]!, ground: (streetFit.faces[i]!.g0 + streetFit.faces[i]!.g1) / 2, main: i === fit.main }]));
         const aligned = ownLines ? { datum, storey: STOREY_M / storeyScale } : rows.align(rowEdges, datum, STOREY_M / storeyScale, eaves);
         datum = aligned.datum;
         storeyScale = STOREY_M / aligned.storey;

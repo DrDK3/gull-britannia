@@ -67,12 +67,12 @@ describe('a shelf cut behind a house on a hill (hillCut)', () => {
   it('leaves the ground a road has set, a shed, and a house truly deep in its hill', () => {
     const slope = 0.6;
     const h = house(slope, 10, 5.5);
-    // A road along the back: every point north of n = 50 was set by it.
-    const before = hill(slope);
-    const after = Float32Array.from(before);
-    for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) if ((j + 0.5) * G.cell > 50) after[j * G.nx + i]! += 0.01;
+    // A road along the back: every point north of n = 50 is within its reach, lowered by it or not.
+    const after = hill(slope);
+    const reached = new Uint8Array(after.length);
+    for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) if ((j + 0.5) * G.cell > 50) reached[j * G.nx + i] = 1;
     const v = Float32Array.from(after);
-    cutBehindHouses(G, v, [h], roadPoints(before, after));
+    cutBehindHouses(G, v, [h], roadPoints(reached));
     for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) if ((j + 0.5) * G.cell > 50) expect(v[j * G.nx + i]).toBe(after[j * G.nx + i]);
     // A shed (under HILL_CUT.minArea) is no house.
     const w = hill(slope);
@@ -97,5 +97,43 @@ describe('a shelf cut behind a house on a hill (hillCut)', () => {
     cutBehindHouses(G, v2, [b, a], none);
     expect(v1).toEqual(v2);
     expect(a.e! - at(v1, 54, 50.4)).toBeGreaterThan(HILL_CUT.show - 0.35);
+  });
+
+  it('never undermines the house above: the ground beside it stays at its ground floor', () => {
+    const slope = 0.5;
+    // A low house, and a house 6 m up the hill behind it whose ground floor is the ground at its own front (n = 56).
+    const lower = house(slope, 10, 3);
+    const datum = 10 + 56 * slope;
+    const upper: CutBuilding = { r: [[50, 56], [58, 56], [58, 64], [50, 64]], b: datum, t: datum + 8, e: datum + 6, datum };
+    const alone = hill(slope);
+    cutBehindHouses(G, alone, [lower], none);
+    // Alone, the low house's shelf takes the ground before the upper house's front down by 2 m and more.
+    expect(at(hill(slope), 54, 55.2) - at(alone, 54, 55.2)).toBeGreaterThan(2);
+    for (const order of [[lower, upper], [upper, lower]]) {
+      const v = hill(slope);
+      const was = Float32Array.from(v);
+      cutBehindHouses(G, v, order, none);
+      // With it there, the ground before its front is as the hill left it, whichever is asked first,
+      for (let e = 51; e <= 57; e += 2) expect(at(v, e, 55.2), `e ${e}`).toBeCloseTo(at(was, e, 55.2), 5);
+      // and the low house still has more of its back wall showing than the hill left it.
+      expect(at(v, 54, 50.4)).toBeLessThan(at(was, 54, 50.4) - 0.5);
+    }
+  });
+
+  it('stands a house on the ground its lowest walls stand on, not on one corner over a bank', () => {
+    // A level quay at 3.4 m with the foreshore beyond e = 60, and a low house whose east corner overhangs the edge.
+    const v = new Float32Array(G.nx * G.ny);
+    for (let j = 0; j < G.ny; j++) for (let i = 0; i < G.nx; i++) v[j * G.nx + i] = (i + 0.5) * G.cell > 60 ? 0.5 : 3.4;
+    const was = Float32Array.from(v);
+    const shed: CutBuilding = { r: [[30, 40], [59.5, 40], [59.5, 48], [30, 48]], b: 0.5, t: 6.5, e: 5 };
+    // Its eaves less HILL_CUT.show is under the quay: on the lowest point of its outline the quay round it was dug away.
+    expect(cutBehindHouses(G, v, [shed], none).points).toBe(0);
+    expect(v).toEqual(was);
+    // Nor is any shelf cut under the river walls' tops (HILL_CUT.floor).
+    const w = hill(0.5);
+    for (let k = 0; k < w.length; k++) w[k] = w[k]! - 28;
+    const low = Float32Array.from(w);
+    cutBehindHouses(G, w, [{ r: [[50, 40], [58, 40], [58, 50], [50, 50]], b: 2, t: 6, e: 4 }], none);
+    for (let k = 0; k < w.length; k++) if (w[k]! < low[k]!) expect(w[k]!).toBeGreaterThanOrEqual(HILL_CUT.floor - 1e-6);
   });
 });

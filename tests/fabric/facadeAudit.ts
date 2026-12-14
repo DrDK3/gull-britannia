@@ -83,6 +83,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
     input: { era: '1967', detail: 'high', features: t.features, roads: t.roads, geo: t.geo },
     roadNet: t.net,
     groundAt: t.groundAt,
+    streetGroundAt: t.streetGroundAt,
     fixed: new THREE.Group(),
     buildingUniforms: { uNight: { value: 0 } },
     ensigns: [],
@@ -159,7 +160,8 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
   // The jobs as dart.ts makes them: outlines whole, or a hillside terrace as its houses.
   const f = t.features;
   const cover = buildingCover(f.buildings);
-  const surfaces: Surfaces = { surfaceAt: (e, n) => t.net.surfaceAt(e, n), groundAt: t.groundAt };
+  // As src/render/dart.ts: the terrace rule reads the ground as the roads left it, before the houses' shelves.
+  const streetSurfaces: Surfaces = { surfaceAt: (e, n) => t.net.surfaceAt(e, n), groundAt: t.streetGroundAt };
   const given = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
   const jobs: Built['jobs'] = [];
   const rings: Built['rings'] = [];
@@ -177,7 +179,7 @@ export function buildTown(Scene: { prototype: object } = DartScene): Built {
       for (const p of parts) jobs.push({ ring: ccw(p.r as [number, number][]), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
       return;
     }
-    const terrace = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, surfaces, given) : undefined;
+    const terrace = b.r.length >= 4 ? scene.terraceOf.call(fake, b, num, streetSurfaces, given) : undefined;
     if (terrace) for (const h of terrace.houses) jobs.push({ ring: ccw(h.ring), num: h.k, town: inTown(ce, cn) });
     else jobs.push({ ring: ccw(b.r), num, town: inTown(ce, cn) && !landmarkFor(b.r) });
   });

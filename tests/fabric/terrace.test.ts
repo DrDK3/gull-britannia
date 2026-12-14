@@ -86,7 +86,8 @@ describe('cutting a terrace', () => {
 
 describe('terraces of the real town', () => {
   const T = realTownData();
-  const S: Surfaces = { surfaceAt: (e, n) => T.net.surfaceAt(e, n), groundAt: T.groundAt };
+  // As src/render/dart.ts: the terrace rule reads the ground as the roads left it, before the houses' shelves.
+  const S: Surfaces = { surfaceAt: (e, n) => T.net.surfaceAt(e, n), groundAt: T.streetGroundAt };
   const split: { k: number; at: [number, number]; t: Terrace; ring: P2[] }[] = [];
   const why: Record<string, number> = {};
   const steps: number[] = [];

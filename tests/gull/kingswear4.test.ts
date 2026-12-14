@@ -98,6 +98,8 @@ describe('Kingswear 1967: the goods shed', () => {
 describe('Kingswear 1967: terraces on the level roads are houses', () => {
   const GIVEN = [...BUILDINGS_1967, ...SANDQUAY_BUILDINGS];
   const S: Surfaces = { surfaceAt: (e, n) => t.net.surfaceAt(e, n), groundAt: t.groundAt };
+  // As src/render/dart.ts: the terrace rule reads the ground as the roads left it, before the houses' shelves.
+  const ST: Surfaces = { surfaceAt: S.surfaceAt, groundAt: t.streetGroundAt };
   const stand = (e: number, n: number) => Math.max(t.groundAt(e, n), t.net.surfaceAt(e, n) ?? -Infinity);
   const dressing = planDressing({ buildings: t.features.buildings, roads: t.roads.roads, stand });
   const walls = dressing.pieces.filter((p) => WALL_KINDS.has(p.kind));
@@ -121,9 +123,9 @@ describe('Kingswear 1967: terraces on the level roads are houses', () => {
       const ring = (a >= 0 ? b.r : [...b.r].reverse()) as P2[];
       if (ringArea(ring) < 150) continue;
       const eaves0 = b.s ? (b.e ?? b.t) : b.t;
-      const lift = fitBuilding({ ring, b: b.b, eaves: eaves0, t: b.t }, S).lift;
+      const lift = fitBuilding({ ring, b: b.b, eaves: eaves0, t: b.t }, ST).lift;
       const given = (x: { r: readonly (readonly [number, number])[] }) => GIVEN.some((g) => g.r[0]![0] === x.r[0]![0] && g.r[0]![1] === x.r[0]![1]);
-      const r = planTerrace({ ...b, k: b.k ?? 0 }, S, { landmark: (q) => !!landmarkFor(q), anchors: WALL_ANCHORS, given, eaves: eaves0 + lift, level: true, anchorMargin: 3 });
+      const r = planTerrace({ ...b, k: b.k ?? 0 }, ST, { landmark: (q) => !!landmarkFor(q), anchors: WALL_ANCHORS, given, eaves: eaves0 + lift, level: true, anchorMargin: 3 });
       if (typeof r === 'string') continue;
       split.push(b.k ?? -1);
       for (const p of walls) expect(ringDistance(b.r, p.e, p.n), `${p.kind} by ${b.k}`).toBeGreaterThan(3);
@@ -146,9 +148,9 @@ describe('Kingswear 1967: terraces on the level roads are houses', () => {
       const ring = (a >= 0 ? b.r : [...b.r].reverse()) as P2[];
       if (ringArea(ring) < 150) continue;
       const eaves0 = b.s ? (b.e ?? b.t) : b.t;
-      const lift = fitBuilding({ ring, b: b.b, eaves: eaves0, t: b.t }, S).lift;
+      const lift = fitBuilding({ ring, b: b.b, eaves: eaves0, t: b.t }, ST).lift;
       const given = (x: { r: readonly (readonly [number, number])[] }) => GIVEN.some((g) => g.r[0]![0] === x.r[0]![0] && g.r[0]![1] === x.r[0]![1]);
-      const r = planTerrace({ ...b, k: b.k ?? 0 }, S, { landmark: (q) => !!landmarkFor(q), anchors: WALL_ANCHORS, given, eaves: eaves0 + lift, level: true, anchorMargin: 3 });
+      const r = planTerrace({ ...b, k: b.k ?? 0 }, ST, { landmark: (q) => !!landmarkFor(q), anchors: WALL_ANCHORS, given, eaves: eaves0 + lift, level: true, anchorMargin: 3 });
       if (typeof r === 'string') continue;
       if (b.k === 3515) square = r;
       // A row that steps down its street is not this rule's. A level one has one storey line, as before.

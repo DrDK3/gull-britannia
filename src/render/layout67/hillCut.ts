@@ -8,8 +8,10 @@
  * eaves or over them: 3 per cent of all the wall drawn showed under a metre, and from above a roof ran into the grass.
  *
  * So, after the roads have cut and filled the ground: every grid point under a house or within HILL_CUT.reach of its
- * walls is lowered until HILL_CUT.show of wall stands above it, never below the lowest ground at the house's walls
- * (a house is not undermined, and a hardstanding at the water is not dug away), never by more than HILL_CUT.deepest,
+ * walls is lowered until HILL_CUT.show of wall stands above it, never below the ground its lowest walls stand on
+ * (a house is not undermined, and a hardstanding at the water is not dug away) nor below the river walls' tops
+ * (HILL_CUT.floor) nor below a step under any house's ground floor beside its walls (HILL_CUT.guard: no house is
+ * undermined by its neighbour's shelf), never by more than HILL_CUT.deepest,
  * and never where a road, a pavement or a footpath has set the ground. What is left behind the house is a bank
  * from the old ground down to the shelf, a grid cell wide: a cutting. Heights of buildings are not changed.
  *
@@ -33,6 +35,11 @@ export interface CutBuilding {
   b: number;
   t: number;
   e?: number;
+  /**
+   * Its ground floor (m ODN), where it has one to keep: the pavement at its street front, or its entry's own. No
+   * shelf, its own or a neighbour's, is cut lower than a step under it within HILL_CUT.guard of its walls.
+   */
+  datum?: number;
 }
 
 export const HILL_CUT = {
@@ -47,8 +54,22 @@ export const HILL_CUT = {
   slack: 0.3,
   /** No grid point is lowered by more than this (m): deeper, the house is truly below its ground (E). */
   deepest: 7,
+  /** The ground a house stands on is this share of the way up the ground along its walls, by length (see below). */
+  lowest: 0.2,
   /** Outlines smaller than this (m²) are sheds and kiosks, left as they are. */
   minArea: 20,
+  /**
+   * A house is not undermined: within `guard` m of its walls (a cell of the grid) the ground is not cut lower than
+   * `step` m under its ground floor (CutBuilding.datum). A lower neighbour's shelf left a listed house's garden
+   * front 1.6 m in the air on Ridge Hill.
+   */
+  guard: 4,
+  step: 0.3,
+  /**
+   * No shelf is cut lower than this (m ODN), the river walls' tops (RIVER_WALL_ODN, src/render/fabric/streetFit.ts):
+   * nobody digs a yard under high water, and a low house by the river gained a wall in the tide by it.
+   */
+  floor: 3.0,
 } as const;
 
 function inside(ring: readonly (readonly [number, number])[], x: number, y: number): boolean {
@@ -93,6 +114,31 @@ function sample(g: CutGrid, values: Float32Array, e: number, n: number): number 
   return (values[k]! * (1 - fx) + values[k + 1]! * fx) * (1 - fy) + (values[k + g.nx]! * (1 - fx) + values[k + g.nx + 1]! * fx) * fy;
 }
 
+/** Every grid point inside `r` or within `reach` m of it. */
+function pointsNear(g: CutGrid, r: readonly (readonly [number, number])[], reach: number, fn: (v: number) => void): void {
+  let e0 = Infinity;
+  let e1 = -Infinity;
+  let n0 = Infinity;
+  let n1 = -Infinity;
+  for (const [e, n] of r) {
+    e0 = Math.min(e0, e);
+    e1 = Math.max(e1, e);
+    n0 = Math.min(n0, n);
+    n1 = Math.max(n1, n);
+  }
+  const i0 = Math.max(0, Math.floor((e0 - reach - g.e0) / g.cell - 0.5));
+  const i1 = Math.min(g.nx - 1, Math.ceil((e1 + reach - g.e0) / g.cell - 0.5));
+  const j0 = Math.max(0, Math.floor((n0 - reach - g.n0) / g.cell - 0.5));
+  const j1 = Math.min(g.ny - 1, Math.ceil((n1 + reach - g.n0) / g.cell - 0.5));
+  for (let j = j0; j <= j1; j++) {
+    const n = g.n0 + (j + 0.5) * g.cell;
+    for (let i = i0; i <= i1; i++) {
+      const e = g.e0 + (i + 0.5) * g.cell;
+      if (inside(r, e, n) || toRing(r, e, n) <= reach) fn(j * g.nx + i);
+    }
+  }
+}
+
 /**
  * Cut the shelves into `values` (in place). `fixed(v)` is true for a grid point the roads have set (left alone);
  * `skip(b)` leaves a building out (a landmark on its own ground). Returns what was done.
@@ -106,24 +152,25 @@ export function cutBehindHouses<B extends CutBuilding>(
 ): { houses: number; points: number; deepest: number } {
   const was = Float32Array.from(values);
   const C = HILL_CUT;
+  // No house is undermined by its neighbour's shelf: beside its walls the ground is not cut below its ground floor.
+  const keep = new Float32Array(values.length).fill(-Infinity);
+  for (const b of buildings) {
+    if (b.datum === undefined || b.r.length < 3 || skip(b)) continue;
+    const floor = b.datum - C.step;
+    pointsNear(g, b.r, C.guard, (v) => {
+      if (floor > keep[v]!) keep[v] = floor;
+    });
+  }
   let houses = 0;
   for (const b of buildings) {
     const r = b.r;
     if (r.length < 3 || area(r) < C.minArea || skip(b)) continue;
-    let e0 = Infinity;
-    let e1 = -Infinity;
-    let n0 = Infinity;
-    let n1 = -Infinity;
-    let low = Infinity;
+    const along: number[] = [];
     let high = -Infinity;
     let off = false;
     for (let i = 0; i < r.length && !off; i++) {
       const [ae, an] = r[i]!;
       const [be, bn] = r[(i + 1) % r.length]!;
-      e0 = Math.min(e0, ae);
-      e1 = Math.max(e1, ae);
-      n0 = Math.min(n0, an);
-      n1 = Math.max(n1, an);
       const steps = Math.max(1, Math.ceil(Math.hypot(be - ae, bn - an)));
       for (let s = 0; s < steps; s++) {
         const h = sample(g, was, ae + ((be - ae) * s) / steps, an + ((bn - an) * s) / steps);
@@ -131,32 +178,26 @@ export function cutBehindHouses<B extends CutBuilding>(
           off = true;
           break;
         }
-        low = Math.min(low, h);
+        along.push(h);
         high = Math.max(high, h);
       }
     }
-    if (off) continue;
-    const shelf = Math.max(low, (b.e ?? b.t) - C.show);
+    if (off || !along.length) continue;
+    // The ground its lowest walls stand on: a metre in every five of the outline is at or under it (not the very
+    // lowest point: one corner over a quay's edge or a bank is not where the house stands).
+    along.sort((a, c) => a - c);
+    const low = along[Math.floor(C.lowest * (along.length - 1))]!;
+    const shelf = Math.max(low, (b.e ?? b.t) - C.show, C.floor);
     if (high <= shelf + C.slack) continue;
-    const i0 = Math.max(0, Math.floor((e0 - C.reach - g.e0) / g.cell - 0.5));
-    const i1 = Math.min(g.nx - 1, Math.ceil((e1 + C.reach - g.e0) / g.cell - 0.5));
-    const j0 = Math.max(0, Math.floor((n0 - C.reach - g.n0) / g.cell - 0.5));
-    const j1 = Math.min(g.ny - 1, Math.ceil((n1 + C.reach - g.n0) / g.cell - 0.5));
     let cut = false;
-    for (let j = j0; j <= j1; j++) {
-      const n = g.n0 + (j + 0.5) * g.cell;
-      for (let i = i0; i <= i1; i++) {
-        const v = j * g.nx + i;
-        if (fixed(v) || was[v]! <= shelf + C.slack) continue;
-        const e = g.e0 + (i + 0.5) * g.cell;
-        if (!inside(r, e, n) && toRing(r, e, n) > C.reach) continue;
-        const to = Math.max(shelf, was[v]! - C.deepest);
-        if (to < values[v]!) {
-          values[v] = to;
-          cut = true;
-        }
+    pointsNear(g, r, C.reach, (v) => {
+      if (fixed(v) || was[v]! <= shelf + C.slack) return;
+      const to = Math.min(was[v]!, Math.max(shelf, was[v]! - C.deepest, keep[v]!));
+      if (to < values[v]!) {
+        values[v] = to;
+        cut = true;
       }
-    }
+    });
     if (cut) houses++;
   }
   let points = 0;
@@ -170,9 +211,23 @@ export function cutBehindHouses<B extends CutBuilding>(
   return { houses, points, deepest };
 }
 
-/** The grid points the roads' cut and fill set (`before` and `after` RoadNetwork.carve), as `cutBehindHouses` wants them. */
-export function roadPoints(before: Float32Array, after: Float32Array): (v: number) => boolean {
-  const set = new Uint8Array(after.length);
-  for (let v = 0; v < after.length; v++) if (after[v] !== before[v]) set[v] = 1;
-  return (v) => set[v] === 1;
+/**
+ * The grid points the roads keep (`reached` as `RoadNetwork.carve` marks it: within a road's corridor or a footpath's
+ * edge, lowered or not), as `cutBehindHouses` wants them. A footpath lowers the ground only where it stood higher, so
+ * a point already under a path is the roads' too: cut further, it left the path's strip in the air over the shelf.
+ */
+export function roadPoints(reached: Uint8Array): (v: number) => boolean {
+  return (v) => reached[v] === 1;
+}
+
+/**
+ * The ground as it would be without the shelves: the roads' ground (`uncut`) wherever a shelf was cut (`cut`) and no
+ * later rule has set the point since (`final`), else the ground as it is. The terrace rule reads this (which long
+ * outline steps down its street is the street's business: read on the cut ground, a shelf behind a block made it a
+ * terrace, or unmade one, by flattening its uphill side); everything that is drawn or stood reads the cut ground.
+ */
+export function withoutShelves(uncut: Float32Array, cut: Float32Array, final: Float32Array): Float32Array {
+  const out = Float32Array.from(final);
+  for (let v = 0; v < out.length; v++) if (cut[v]! < uncut[v]! && final[v] === cut[v]) out[v] = uncut[v]!;
+  return out;
 }
