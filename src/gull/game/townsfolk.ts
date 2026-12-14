@@ -159,6 +159,12 @@ export const FEEDS_EACH = 2;
 const GIVE_WAY_M = 0.9;
 /** How fast a walker's feet rise or fall with the ground (m/s): as src/render/population.ts CLIMB_MPS. */
 const CLIMB_MPS = 1.5;
+/**
+ * The most a walker's feet may be off the ground under them while they ease (m). Easing is for a kerb or a step; down
+ * a bank that falls faster than the easing follows (the foot of Castle Steps falls 4.7 m in 2 m: a walker came down it
+ * 1.4 m up in the air for a second, and went up it as far under the turf), the feet keep to the ground.
+ */
+const FEET_LAG_M = 0.25;
 /** Walkers further than this from the gull (m) are moved on every FAR_EVERY-th step, by that many steps' time. */
 export const FAR_M = 50;
 const FAR_EVERY = 4;
@@ -570,6 +576,7 @@ export class Townsfolk implements MoverDriver {
     const dy = yTo - (w.y ?? yTo);
     // (look3, review 4 U-14) as fast up as down: up a stepped path at a walk they sank half a metre into the steps.
     w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(2 * CLIMB_MPS * dt, dy)) : yTo;
+    w.y = Math.max(yTo - FEET_LAG_M, Math.min(yTo + FEET_LAG_M, w.y));
     // Facing: the way they walk, unless they are minding the gull (think sets it).
     const heading = (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
     if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;

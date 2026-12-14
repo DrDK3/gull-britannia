@@ -81,3 +81,12 @@ and only then decide what to keep.
   Kingswear's driven roads is made once, and you say what moved.
 - Rails, sleepers and ballast are drawn in one merged mesh; keep the draw calls and triangles where they are or
   win them back (`s06_kingswear_station` on both presets).
+
+## Since this brief was written (the lead, 14 December)
+
+- The standing crowd is planned place by place now (`src/render/period/streams.ts`; `CLAUDE.md`, "Every place of the
+  people's plans"): a change at the station moves only the people beside it. Walkers, vehicles and kerb parking are
+  still picks over the whole road list.
+- The crowd keeps off the goods shed by rule (`StreetLife.standAt`, `sheds`): a new structure of yours that the map
+  has no outline for goes in the same list, or somebody will be stood in it.
+- Nobody stands on Fore Street's level where it reaches out over the platforms (`STAND_OVER_M`).

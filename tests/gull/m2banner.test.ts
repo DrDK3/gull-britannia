@@ -218,16 +218,26 @@ export function bannerRun(world: World, seed = 11, wait = 0): BannerFlight {
   const front = () => v3(M2.stand.e - M2.stand.w / 2 - 1.0, doc().n - 0.6, doc().h + 0.4);
   approach(p, front, () => Math.hypot(g.pos.e - front().e, g.pos.n - front().n) < 1.2, 12);
   p.note(`at the front: ${g.pos.e.toFixed(1)} ${g.pos.n.toFixed(1)} ${(g.pos.h - m.deckTop).toFixed(1)} above the deck`);
+  const lectern = { ...front() };
   const got = p.pressWhen(/Snatch/, v3(doc().e, doc().n, doc().h + 0.2), 10);
   p.note(`snatched: ${got} (${m.beak?.name ?? 'nothing'}); taken during ${m.orderTakenDuring}; spotted ${m.stats.spotted}`);
-  // Away low and fast to the west-south-west for 3 s, then round to the Boat Float. (The bird climbs at about 2.5 m/s:
-  // a climb straight out west kept it in Kulik's and the Lieutenant's view for four seconds with the Order in its beak.)
-  for (let i = 0; i < 3 * 60; i++) {
-    p.look(-2.0, 0.15);
-    p.step(g.mode === Mode.Air ? { forward: true, flap: true } : { flap: i % 20 < 10 });
+  // Away: round on a wingtip (braking while the bird is more than 50 degrees off its line), then fast at a point 19 m
+  // off the front of the stand and 2 m south of the lectern; then wide of Kulik to the Boat Float. Once the banner is
+  // down Kulik looks west from the north end and Osipov east from the south end, and the Lieutenant, out from under
+  // the cloth five seconds after the hitch, walks south to look at the rope. The way out is the wedge between her eye
+  // and his: west by south, and no further north than the lectern. (It once flew west-south-west for 3 s by the clock:
+  // a pilot that slipped the hitch on its first pass, as the town of December's bake has it, was 16 m off in her eye
+  // with the Order in its beak; and one that took the Order flying north went 6 m north before it turned, into his.)
+  const out = v3(M2.stand.e - M2.stand.w / 2 - 18.7, lectern.n - 2.1, 0);
+  for (let i = 0; i < 6 * 60 && g.pos.e > out.e + 1.5; i++) {
+    const want = Math.atan2(out.e - g.pos.e, out.n - g.pos.n);
+    p.look(want, 0.15);
+    const off = Math.abs(Math.atan2(Math.sin(want - g.yaw), Math.cos(want - g.yaw)));
+    p.step(g.mode === Mode.Air ? (off > 0.9 ? { back: true } : { forward: true, flap: true }) : { flap: i % 20 < 10 });
   }
   p.note(`away to ${(g.pos.h - m.deckTop).toFixed(1)} m over the deck at ${g.pos.e.toFixed(0)} ${g.pos.n.toFixed(0)}; spotted ${m.stats.spotted}`);
   const pot = m.pot.pos;
+  p.cruiseTo(v3(M2.stand.e - 30, M2.stand.n + 12, 25), 6, 30);
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   const delivered = p.pressWhen(/Deliver/, pot, 30);
   p.note(`delivered: ${delivered}`);

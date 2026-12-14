@@ -137,3 +137,18 @@ and paths here are agent `roads`'s to connect; tell the lead where a path's line
 
 The Boat Float and the station first (every player starts in sight of them), then the College (seen from
 everywhere), then Warfleet. A place done well is worth more than four begun.
+
+## Since this brief was written (the lead, 14 December)
+
+The lead has done the first two places while the agents' pool was spent: **the Boat Float** (O-14,
+`src/render/boatfloatPlan.ts`, `docs/1967/landmarks-audit.md` §18) and **Dartmouth station's building** (O-23,
+`src/render/station.ts`). Do not redo them. What is left of this brief, in order:
+
+1. **The station's jetty and covered pontoon of 1967** (the rest of O-23; `reports/backlog.md`): today's 108 m
+   pontoon is still drawn, and File 6's ferry queue stands on it (`src/gull/game/m6.ts`, `m6route.ts`). The research
+   is in `docs/1967/afloat.md` (a fixed jetty 4.1 by 23.8 m, a steel bridge, a roofed timber pontoon 21.3 by 9.1 m).
+2. **The College** (O-22). Its list entry is 1208626: read it for what the building is.
+3. **Warfleet and the way to the castle** (O-25).
+
+The standing crowd is planned place by place now (`CLAUDE.md`, "Every place of the people's plans"), so a landmark
+changed moves only the people beside it.

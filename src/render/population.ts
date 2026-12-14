@@ -13,7 +13,11 @@ import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueu
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
 import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the lead)
+import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
+import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
+import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
+import { goodsShedRing } from './landmarks67/kingswearYard'; // Gull Britannia: (the lead)
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
 import { inKingswear } from './layout67/plan'; // Gull Britannia (kingswear5)
 import type { RailwayFeatures } from '../sim/env/railway';
@@ -275,6 +279,11 @@ interface Still {
 const DRY_ODN = 2.3;
 /** Gull Britannia: how far a road's level may be over the drawn ground under a person standing on it (m). */
 const STAND_OVER_M = 0.6;
+/**
+ * Gull Britannia: (the lead) how near the tank's hull a person of the crowd may be stood, body and all (m): a body of
+ * 0.3 m, and 0.3 m to spare for an arrangement that turns a group or a stander who is shooed a step.
+ */
+const TANK_CLEAR_M = 0.6;
 /** Gull Britannia (agent figures2): within this of the camera (m), people are drawn in their close form (people.ts `fine`). */
 export const CLOSE_RANGE = 7;
 
@@ -376,6 +385,8 @@ export class StreetLife {
   /** Gull Britannia: (garrison) the tank's place in the fleet, and where the game has it now (garrisonFrom). */
   private tankIndex = -1;
   private garrison?: () => { e: number; n: number; h: number; heading: number; pitch: number; phase: number } | undefined;
+  /** Gull Britannia: (the lead) whether the tank's hull would come within r of (e, n) on any of its rounds (TankPatrol.sweep). */
+  private tankSweep: (e: number, n: number, r: number) => boolean = () => false;
   /** Gull Britannia: (movers) where the game has each moving vehicle now (driveFrom), or unset: the street moves them itself. */
   private driven?: (i: number) => { e: number; n: number; h: number; heading: number; pitch: number } | undefined;
   /** Road segments the moving traffic keeps off, their lane running through a building (handoff: (surfaces)). */
@@ -518,6 +529,9 @@ export class StreetLife {
     }
     // Gull Britannia: (movers) the plan as made, for the game to drive (trafficPlan).
     this.trafficStart = this.cars.map((c, k) => ({ id: movingIds[k]!, seg: c.seg, dir: c.dir, s: c.s, v: c.v, halfBase: c.halfBase ?? 1.2 }));
+    // Gull Britannia: (the lead) where the garrison's tank ever drives, from the same plan the game gives it: nobody
+    // of the crowd is stood within its hull's reach (standAt, TANK_CLEAR_M).
+    this.tankSweep = new TankPatrol({ plan: this.trafficPlan(), shape: moverShapes.vehicles.tank, roadAt: (e, n) => this.roadAt(e, n) }).sweep();
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
     const kerb: { e: number; n: number; yaw: number; bend?: boolean; queue?: boolean }[] = [];
     // Gull Britannia: a kerb's car where a ferry's queue stands gives its place to the queue (left out below, after
@@ -930,9 +944,13 @@ export class StreetLife {
    */
   private standAt(parked: readonly Placement<VehicleId>[], benches: readonly { e: number; n: number }[], nearWalls = false): (e: number, n: number, room: number) => number | undefined {
     const o = this.o;
+    // Gull Britannia: (the lead) what a landmark builds where the map has no outline: Kingswear's goods shed, which a
+    // man of the station forecourt's crowd stood a foot from the end wall of.
+    const frame = o.railway ? kingswearPlatform(o.railway, (e, n) => o.groundAt(e, n)) : undefined;
+    const sheds: [number, number][][] = frame ? [goodsShedRing(frame.at)] : [];
     const rooms = new Map<number, (e: number, n: number, yaw: number) => boolean>();
     const clearOf = (rings: readonly (readonly (readonly [number, number])[])[], room: number) => {
-      const k = Math.round(room * 20) + (rings === o.buildings ? 0 : 1000);
+      const k = Math.round(room * 20) + (rings === o.buildings ? 0 : rings === sheds ? 2000 : 1000);
       let f = rooms.get(k);
       if (!f) rooms.set(k, (f = clearOfBuildings(rings, [room, room])));
       return f;
@@ -986,8 +1004,10 @@ export class StreetLife {
     return (e, n, room) => {
       if (o.keepOut?.(e, n)) return undefined;
       if (onCarriageway(e, n, room) || nearThing(e, n, room)) return undefined;
+      if (this.tankSweep(e, n, TANK_CLEAR_M)) return undefined;
       if (o.buildings && !clearOf(o.buildings, room + 0.15)(e, n, 0)) return undefined;
       if (cars.length && !clearOf(cars, room + 0.2)(e, n, 0)) return undefined;
+      if (sheds.length && !clearOf(sheds, room + 0.4)(e, n, 0)) return undefined;
       const surface = o.surfaceAt?.(e, n);
       if (surface !== undefined) {
         // Gull Britannia: (the lead) a road's level reaches past what is drawn of it where the ground falls away at its

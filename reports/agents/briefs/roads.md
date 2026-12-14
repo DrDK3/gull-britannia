@@ -76,3 +76,18 @@ feet read the roads as drawn, so a mended road mends more than its own look.
   `src/render/population.ts`): benches are solid and placed by the people's plan; say what moved.
 - The Embankments' parking aprons (`layEmbankmentAprons`) and the ferry queues (`FERRY_QUEUES`, `FERRY_SLIPS`,
   `src/render/period/street.ts`) are the lead's of this week: read the note in `CLAUDE.md` before touching either.
+
+## Since this brief was written (the lead, 14 December)
+
+- **The people's plans are now local.** Every spot, line, square and group of the standing crowd decides on a random
+  stream of its own place (`src/render/period/streams.ts`; `CLAUDE.md`, "Every place of the people's plans"): a road
+  you move changes the people and the benches only beside it. The 300 walkers, the 58 vehicles and the kerbs'
+  parked cars are still picks over the whole road list: any change to the roads reshuffles them everywhere, the
+  parked cars are solid, so it is one bake at the end with every file's flights in hand. If you can give the kerb
+  parking and the traffic a stream by road in the same way, do, and say so.
+- **Nobody stands in the tank's reach** (`TankPatrol.sweep`): if its round moves with your roads, the crowd follows by
+  itself, and `tests/gull/tankPatrol.test.ts` ("finds nobody standing") tells you.
+- **Castle Steps** (found by a walker): the footpath goes down a bank that falls 4.7 m in 2 m at (-320, 27.5) behind
+  Bayard's Cove with no steps drawn. It is yours: a flight of steps, solid, with File 1's flights in hand.
+- The Boat Float (`src/render/boatfloatPlan.ts`) and Dartmouth station (`src/render/station.ts`) are done: leave their
+  ground and walls as they are, and read their two notes in `CLAUDE.md`.

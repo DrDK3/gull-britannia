@@ -82,3 +82,10 @@ hand back: all of it binds and is not repeated here), then `docs/1967/layout.md`
 - File 4 plays at Sandquay, at the south edge of your ground, and the jets pass over it: nothing new and tall by
   the water within their 10 m (`tests/gull/jets.test.ts`), nothing that changes File 4's sight lines
   (`tests/gull/m4pilot.ts`).
+
+## Since this brief was written (the lead, 14 December)
+
+The standing crowd is planned place by place now (`src/render/period/streams.ts`; `CLAUDE.md`, "Every place of the
+people's plans"): growing the box no longer moves a person or a bench in the old town. The walkers, the vehicles and
+the kerbs' parked cars are still picks over the whole road list, so new roads in the box reshuffle those everywhere
+(parked cars are solid: one bake, every file's flights).

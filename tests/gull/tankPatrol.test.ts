@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import type { MoverEvent } from '../../src/gull/game/movers';
-import { AWAY_S, FIRST_S, HALF_WID, NOTICE_RIDE_S, TankPatrol, TURN_AT } from '../../src/gull/game/tankPatrol';
+import { AWAY_S, FIRST_S, HALF_WID, HULL_HALF, NOTICE_RIDE_S, TankPatrol, TURN_AT } from '../../src/gull/game/tankPatrol';
 import { insideSolid2d, v3, type World } from '../../src/gull/game/world';
 import shapes from '../../src/gull/game/moverShapes.json';
 import { addRoadTraffic, addTankPatrol, addTownsfolk, roadPlan, street } from './moverPlans';
@@ -250,6 +250,47 @@ describe('the garrison’s tank', () => {
     expect(longestHeld).toBeLessThan(30);
     // Away for a while, then out again.
     expect(tank.nextAt - tank.t).toBeGreaterThanOrEqual(AWAY_S[0] - 1);
+  }, 240_000);
+
+  // The lead, December: a man of a group talking on the Boat Float's quay stood 1.92 m from its line, where its hull and
+  // his body reach 1.94 m. It waited for him, backed off, came on again thirty-five times, and never got home. The
+  // street's plan now stands nobody of the crowd in its hull's reach (TankPatrol.sweep, StreetLife.standAt).
+  it('finds nobody standing in its hull’s reach on any round it drives: the full round, and each file’s own', () => {
+    const standing = street('high').peoplePlan().standing;
+    const tank = patrol();
+    const rounds = new Set<string>();
+    for (const file of ['free', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'] as const) {
+      const closed = file === 'free' ? [] : missionGround(file, createMission(file, realTown()));
+      tank.reset(closed);
+      if (!tank.enabled) continue;
+      rounds.add(tank.roundName);
+      const cells = new Map<number, number[]>();
+      tank.path.forEach((q, i) => {
+        const k = Math.floor(q.e / 8) * 100003 + Math.floor(q.n / 8);
+        const list = cells.get(k) ?? [];
+        list.push(i);
+        cells.set(k, list);
+      });
+      for (const p of standing) {
+        // The file's own ground is cleared of its people, and the round keeps off it.
+        if (closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < (a.r + 1) ** 2)) continue;
+        for (let i = -1; i <= 1; i++) {
+          for (let j = -1; j <= 1; j++) {
+            for (const q of cells.get((Math.floor(p.e / 8) + i) * 100003 + Math.floor(p.n / 8) + j) ?? []) {
+              const a = tank.path[q]!;
+              const de = p.e - a.e;
+              const dn = p.n - a.n;
+              const along = de * Math.sin(a.heading) + dn * Math.cos(a.heading);
+              const across = de * Math.cos(a.heading) - dn * Math.sin(a.heading);
+              const inReach = Math.abs(along) <= HULL_HALF + 0.3 && Math.abs(across) <= HALF_WID + 0.3;
+              expect(inReach, `${file} (${tank.roundName}): someone at (${p.e.toFixed(1)}, ${p.n.toFixed(1)}), ${across.toFixed(2)} m from its line`).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    console.log(`rounds looked at: ${[...rounds].join('; ')}`);
+    expect(rounds.size).toBeGreaterThanOrEqual(2);
   }, 240_000);
 
   // Round "garrison", second sitting: half an hour of the town, its timetable as it runs (not set out by hand). Two of the

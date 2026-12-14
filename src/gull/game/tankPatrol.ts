@@ -483,6 +483,48 @@ export class TankPatrol implements MoverDriver {
     return undefined;
   }
 
+  /**
+   * Where its hull ever goes: whether its body would come within `r` of (e, n) on the full round or on a short round
+   * (each of SHORT_TURNS, with no road shut: a file's own short round is one of these, since the roads a file shuts
+   * are about its own ground and the short rounds keep to the north of it). The street's plan stands nobody of the
+   * crowd there (StreetLife.standAt, src/render/population.ts). A walker gets out of its way and a car drives on, but
+   * a man talking at a kerb stands where he is: the tank waited for one on the Boat Float's quay, backed off, came on
+   * again, and never got home.
+   */
+  sweep(): (e: number, n: number, r: number) => boolean {
+    const CELL = 8;
+    const cells = new Map<number, number[]>();
+    const paths = [this.rounds_.get('')!.path, ...SHORT_TURNS.map((t) => this.build(t, new Set())?.path ?? [])];
+    for (const path of paths) {
+      // Every second sample: half a metre apart, which the test below allows for along the hull.
+      for (let i = 0; i < path.length; i += 2) {
+        const p = path[i]!;
+        const k = Math.floor(p.e / CELL) * 100003 + Math.floor(p.n / CELL);
+        let list = cells.get(k);
+        if (!list) cells.set(k, (list = []));
+        list.push(p.e, p.n, Math.sin(p.heading), Math.cos(p.heading));
+      }
+    }
+    return (e, n, r) => {
+      const ce = Math.floor(e / CELL);
+      const cn = Math.floor(n / CELL);
+      for (let i = -1; i <= 1; i++) {
+        for (let j = -1; j <= 1; j++) {
+          const list = cells.get((ce + i) * 100003 + cn + j);
+          if (!list) continue;
+          for (let q = 0; q < list.length; q += 4) {
+            const de = e - list[q]!;
+            const dn = n - list[q + 1]!;
+            const fe = list[q + 2]!;
+            const fn = list[q + 3]!;
+            if (Math.abs(de * fe + dn * fn) <= HULL_HALF + r + 0.25 && Math.abs(de * fn - dn * fe) <= HALF_WID + r) return true;
+          }
+        }
+      }
+      return false;
+    };
+  }
+
   // ------------------------------------------------------------------ the timetable
 
   /**
