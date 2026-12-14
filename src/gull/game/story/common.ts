@@ -29,6 +29,10 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
   // Round "garrison": the garrison's tank on its rounds (tankPatrol.ts, garrisonPlay.ts). Mother speaks once a file.
   { id: 'common.garrison_tank', when: 'The garrison’s tank first comes near the gull in a file.', lines: [say('mother', 'Tank, medium, one, with L-plates. The garrison is learning to drive. Ride it if you like. Mind the commander.')] },
+  // (owner, 14 Dec 2026) The tank's gun (garrisonPlay.ts): the warning, a round that missed, a round that did not.
+  { id: 'common.garrison_gun', when: 'The tank first lays its gun on the gull in a file.', lines: [say('mother', 'The tank has seen you and is laying its gun. Practice rounds, chalk. Get behind a roof, or keep moving across it.', 'urgent')] },
+  { id: 'common.garrison_missed', when: 'The tank’s first round at the gull in a file misses.', lines: [say('mother', 'It missed. One practice round, chalk, written off. Do not sit still and make it easy for them.')] },
+  { id: 'common.garrison_chalked', when: 'The gull is chalked by the tank’s round, the first time in a file.', lines: [say('mother', 'Chalked by a tank. You are white already, so it does not show. It is in their report all the same.', 'urgent')] },
   // handoff: (jets) the Air Regiment's low passes down the river (src/gull/game/jetsPlay.ts).
   { id: 'jets.warn', when: 'The first warning of a low pass in a file.', lines: [say('mother', 'Aircraft coming down the river, Scrumpy. When the flock goes low, go low. Or sit on something. They do not stop for gulls.', 'urgent')] },
   { id: 'jets.wash', when: 'Thrown about by an aircraft’s wash, the first time in a file.', lines: [say('mother', 'That was the wash. The next one may be the aeroplane. Lower, or on a roof.')] },
@@ -73,6 +77,9 @@ export const COMMON_REMARKS = {
   jets_parade: { when: 'File 2: no aircraft.', text: 'No aircraft flew. The Air Regiment was not invited to the parade, and has put that in writing.' },
   jets_mist: { when: 'File 5: no aircraft.', text: 'No aircraft flew. Nothing flies low in a river mist, which the Section counts among the mist’s virtues.' },
   jets_gale: { when: 'File 6: no aircraft.', text: 'No aircraft flew. The Air Regiment does not fly low in a gale. Section G does. This has been noted.' },
+  // (owner, 14 Dec 2026) the tank's gunnery (garrisonPlay.ts remarks): one of these at most.
+  tank_chalked: { when: 'Chalked by the tank’s practice round.', text: 'The operative was marked with chalk by Tank 217 (occasions: %n%). The gunner has been commended. The Section finds this hard to forgive.' },
+  tank_missed: { when: 'Fired on by the tank, never chalked.', text: 'Tank 217 fired on the operative (rounds, practice, chalk: %n%) and marked the town instead. The rounds have been written off.' },
   // (helicopters) a helicopter met at close quarters (helicoptersPlay.ts remarks).
   heli_strike: { when: 'Among a helicopter’s blades.', text: 'The operative met a helicopter of the Air Regiment at close quarters (occasions: %n%). Its crew describe the gull as ‘deliberate’. The Committee makes no comment.' },
 } satisfies Record<string, CommitteeRemark>;

@@ -22,7 +22,7 @@ import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britanni
 import { inKingswear } from './layout67/plan'; // Gull Britannia (kingswear5)
 import type { RailwayFeatures } from '../sim/env/railway';
 import { flagMotionReduced } from './flagMotion';
-import { VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
+import { TANK_GUN, VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
  * Street life: the roads and footways (OSM via Overture, public/geo/roads.json) drawn on the ground, cars
@@ -230,6 +230,25 @@ export interface StreetLifeOptions {
 }
 
 /** Gull Britannia: (people) a person as the game has them now: where, facing (compass), and their pose (ACT, gait phase and rate; unset: their own). */
+/**
+ * Gull Britannia: (garrison) where the game has the garrison's tank now, with its tracks' phase (0 to 2); (the lead,
+ * O-30) its turret's traverse from the bow (rad, clockwise from above), its gun's elevation (rad) and its recoil (1 at
+ * the shot, running out to 0).
+ */
+export interface TankDrawn {
+  e: number;
+  n: number;
+  h: number;
+  heading: number;
+  pitch: number;
+  phase: number;
+  traverse?: number;
+  elevation?: number;
+  recoil?: number;
+}
+/** How far the gun comes back at the shot (m). */
+const TANK_RECOIL_M = 0.32;
+
 export interface PersonDrawn {
   e: number;
   n: number;
@@ -384,7 +403,11 @@ export class StreetLife {
   private readonly trafficStart: { id: VehicleId; seg: number; dir: 1 | -1; s: number; v: number; halfBase: number }[] = [];
   /** Gull Britannia: (garrison) the tank's place in the fleet, and where the game has it now (garrisonFrom). */
   private tankIndex = -1;
-  private garrison?: () => { e: number; n: number; h: number; heading: number; pitch: number; phase: number } | undefined;
+  private turretIndex = -1;
+  private gunIndex = -1;
+  private readonly tm = new THREE.Matrix4();
+  private readonly tm2 = new THREE.Matrix4();
+  private garrison?: () => TankDrawn | undefined;
   /** Gull Britannia: (the lead) whether the tank's hull would come within r of (e, n) on any of its rounds (TankPatrol.sweep). */
   private tankSweep: (e: number, n: number, r: number) => boolean = () => false;
   /** Gull Britannia: (movers) where the game has each moving vehicle now (driveFrom), or unset: the street moves them itself. */
@@ -600,7 +623,7 @@ export class StreetLife {
     this.parkedAt = parked.map((p) => [p.e, p.n] as const);
     // Gull Britannia: (garrison) and the garrison's tank, drawn where the game has it (garrisonFrom), in the same batch.
     const ids = [...new Set<VehicleId>([...movingIds, ...parked.map((p) => p.id), 'tank'])];
-    this.fleet = new Fleet(ids, movingIds.length + parked.length + 1, low);
+    this.fleet = new Fleet(ids, movingIds.length + parked.length + 3, low);
     this.fleet.mesh.name = 'cars';
     movingIds.forEach((id, k) => this.fleet.add(id, moving0[k]!));
     for (const p of parked) {
@@ -626,6 +649,9 @@ export class StreetLife {
     }
     // Gull Britannia: (garrison) the tank: hidden until the game puts it somewhere (garrisonFrom).
     this.tankIndex = this.fleet.add('tank', VEHICLE.tank.paints[0]!);
+    // Gull Britannia: (the lead, O-30) its turret and its gun, each turned about its own place (TANK_GUN).
+    this.turretIndex = this.fleet.add('tank', VEHICLE.tank.paints[0]!, 'turret');
+    this.gunIndex = this.fleet.add('tank', VEHICLE.tank.paints[0]!, 'gun');
     // The buses on the bus park and at the stop: solid, so baked into the collision world (a roof to land on).
     if (this.plan.buses.length) {
       const geos = this.plan.buses.map((b) => {
@@ -1131,7 +1157,7 @@ export class StreetLife {
    * Gull Britannia: (garrison) draw the garrison's tank where the game has it (src/gull/game/tankPatrol.ts), between the
    * game's steps, with its tracks' phase (0 to 2), or nowhere while it is away.
    */
-  garrisonFrom(pose?: () => { e: number; n: number; h: number; heading: number; pitch: number; phase: number } | undefined): void {
+  garrisonFrom(pose?: () => TankDrawn | undefined): void {
     this.garrison = pose;
   }
 
@@ -1280,8 +1306,22 @@ export class StreetLife {
       this.m.compose(this.v.set(tp.e, tp.h, -tp.n), this.q, this.sv.set(1, 1, 1));
       this.fleet.set(this.tankIndex, this.m);
       this.fleet.setPhase(this.tankIndex, tp.phase);
-      this.fleet.lod(cam, this.tankIndex, this.tankIndex + 1);
-    } else if (this.tankIndex >= 0) this.fleet.hide(this.tankIndex);
+      // (the lead, O-30) The turret, turned about the ring's centre; the gun with it, tipped about its trunnions and
+      // back along its own line by its recoil.
+      const ring = TANK_GUN.ringZ;
+      const [, ty, tz] = TANK_GUN.trunnion;
+      this.tm.makeTranslation(0, 0, ring);
+      this.m.multiply(this.tm).multiply(this.tm2.makeRotationY(-(tp.traverse ?? 0))).multiply(this.tm.makeTranslation(0, 0, -ring));
+      this.fleet.set(this.turretIndex, this.m);
+      this.m.multiply(this.tm.makeTranslation(0, ty, tz)).multiply(this.tm2.makeRotationX(tp.elevation ?? 0));
+      this.m.multiply(this.tm.makeTranslation(0, -ty, -tz + (tp.recoil ?? 0) * TANK_RECOIL_M));
+      this.fleet.set(this.gunIndex, this.m);
+      this.fleet.lod(cam, this.tankIndex, this.gunIndex + 1);
+    } else if (this.tankIndex >= 0) {
+      this.fleet.hide(this.tankIndex);
+      this.fleet.hide(this.turretIndex);
+      this.fleet.hide(this.gunIndex);
+    }
     // The parked ones: their detail only when the camera has moved a few metres.
     if (this.lastLod.distanceToSquared(cam) > 16) {
       this.lastLod.copy(cam);

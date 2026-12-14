@@ -18,7 +18,17 @@
  * Who gives way: the road traffic keeps out of the tank's way ahead (RoadTraffic `keepOut`), walkers wait at its edge
  * (Townsfolk `keepOut`), and the tank waits for anyone already in its way, the gull on its feet included (its
  * commander blows his whistle). It is solid and a platform: a gull may ride it, turret, gun and engine deck; after a
- * few seconds the commander notices, shoos it, and reports it in writing. It never fires; its gun never moves.
+ * few seconds the commander notices, shoos it, and reports it in writing.
+ *
+ * The gun (owner, 14 Dec 2026: "Please have tanks attempt to fire at gulls if they are seen."). The mission tells the
+ * driver where the commander last saw the gull (`target`: garrisonPlay.ts, which has the world and so the sight
+ * lines); the driver does the rest. It halts, the turret comes round and the gun is laid (TRAVERSE_RPS, ELEVATE_RPS,
+ * within ELEVATION), it holds its aim HOLD_S and never fires sooner than LAY_MIN_S after the warning, and then it
+ * fires one practice round (chalk: the garrison is not trusted with anything else in the town), waits for the smoke,
+ * stows the gun and drives on. ROUNDS_A_ROUND rounds a round of the streets, GUN_COOL_S between shots. A target lost
+ * for LOST_S, out of the gun's elevation for OUT_S, or not still for GIVE_UP_S, and it stands down without a shot.
+ * The turret's dome is round and stays with the hull's solids; the gun is a mover of its own ('garrison:gun'), a bar
+ * that turns and lifts as it is drawn, so a gull can still perch on it and is carried round.
  */
 import { Mover, type GarrisonEvent, type MoverContext, type MoverDriver } from './movers';
 import type { RoadPlan } from './roadTraffic';
@@ -106,6 +116,80 @@ const WHISTLE_EVERY_S = 6;
 const SEEN_M = 90;
 /** How far the tank goes for its tracks to move on a phase (m): src/render/period/vehicles.ts TRACK_PHASE_M. */
 export const TRACK_PHASE_M = (0.41 * 2 * Math.PI) / 15;
+
+// ------------------------------------------------------------------ the gun (owner, 14 Dec 2026)
+
+/** What the gun is doing: stowed, being laid on the gull, the smoke after a shot, coming back to its rest. */
+export type GunState = 'rest' | 'laying' | 'smoke' | 'stow';
+/** Why it stood down without a shot: the gull out of sight, over (or under) what the gun can be laid to, or never still. */
+export type StandDown = 'lost' | 'high' | 'low' | 'restless';
+/**
+ * The turret ring's centre and the gun's trunnions in the tank's frame (m: bow at −z from the hull's middle, y from
+ * the road), and from the trunnions to the muzzle: as the model has them (src/render/period/vehicles.ts TANK_GUN,
+ * which tests/gull/tankGun.test.ts holds to these).
+ */
+export const TURRET_Z = -0.675;
+export const TRUNNION = { z: -1.645, y: 1.88 } as const;
+export const BARREL_M = 4.51;
+/** The turret's traverse and the gun's elevation (rad/s), and the elevation's limits (rad: −3° to +18°). */
+export const TRAVERSE_RPS = 0.4;
+export const ELEVATE_RPS = 0.22;
+export const ELEVATION: readonly [number, number] = [-0.052, 0.314];
+/** Over the engine deck (the turret more than this far round, rad) the gun is not let below the level. */
+const REAR_ARC = 2.0;
+/** Laid: within this of the line to the target (rad), for HOLD_S, and never sooner than LAY_MIN_S after the warning. */
+export const ALIGN_RAD = 0.035;
+export const HOLD_S = 0.7;
+export const LAY_MIN_S = 3.5;
+/** It gives up: the target out of sight this long, out of the gun's elevation this long, or not laid on in this long (s). */
+export const LOST_S = 2;
+export const OUT_S = 3.5;
+export const GIVE_UP_S = 10;
+/** After a shot: the smoke clears (s); then the gun is stowed, and it drives on once the turret is within STOW_RAD. */
+export const SMOKE_S = 2.2;
+const STOW_RAD = 0.35;
+/** Between engagements (s), and the practice rounds it carries on a round of the streets. */
+export const GUN_COOL_S = 25;
+export const ROUNDS_A_ROUND = 3;
+/** The gun's recoil runs out in this long (s: for the drawing). */
+const RECOIL_S = 0.6;
+/** The barrel as a solid: half its width, and its under and upper sides from the road at rest (m). */
+const BARREL = { half: 0.1, y0: 1.76, y1: 1.98 } as const;
+
+/**
+ * The tank's measured shape without its gun (the measured shape is a field of columns from the road up, so the gun at
+ * rest was a wall 0.2 m thick ahead of the hull): the gun's columns are taken out, and the glacis under it put back at
+ * the height of the hull beside it.
+ */
+export function hullWithoutGun(d: ShapeData): ShapeData {
+  const isGun = (b: readonly number[]) => Math.abs(b[0]!) <= 0.16 && Math.abs(b[1]!) <= 0.16 && b[3]! <= TRUNNION.z - 0.3;
+  const gun = d.b.filter(isGun);
+  if (!gun.length) return d;
+  const hull = d.b.filter((b) => !isGun(b));
+  const half = Math.max(...gun.map((b) => Math.max(-b[0]!, b[1]!)));
+  const fill: number[][] = [];
+  // Each slice of the hull that ends at the gun's side: the same height across under the gun.
+  for (const b of hull) {
+    if (Math.abs(b[1]! + half) > 0.06 || b[0]! >= b[1]!) continue;
+    if (!gun.some((g) => g[2]! <= b[2]! + 1e-6 && g[3]! >= b[3]! - 1e-6)) continue;
+    fill.push([b[1]!, -b[1]!, b[2]!, b[3]!, b[4]!, b[5]!]);
+  }
+  return { b: [...hull, ...fill], p: d.p };
+}
+
+/**
+ * The gun as a solid of its own: a bar from the mantlet to the muzzle, in the frame of the turret ring's centre, in
+ * GUN_PIECES lengths (a mover's box stays level and is lifted by its middle: short lengths follow a gun that is
+ * laid upwards to a hand's breadth).
+ */
+const GUN_PIECES = 6;
+export function gunShape(): ShapeData {
+  const z1 = TRUNNION.z - TURRET_Z - 0.3;
+  const z0 = TRUNNION.z - TURRET_Z - BARREL_M;
+  const b: number[][] = [];
+  for (let k = 0; k < GUN_PIECES; k++) b.push([-BARREL.half, BARREL.half, z0 + ((z1 - z0) * k) / GUN_PIECES, z0 + ((z1 - z0) * (k + 1)) / GUN_PIECES, BARREL.y0, BARREL.y1]);
+  return { b, p: [] };
+}
 
 export interface TankPatrolInput {
   plan: RoadPlan;
@@ -274,12 +358,25 @@ export class TankPatrol implements MoverDriver {
   t = 0;
   /** When the next round begins (s). */
   nextAt = 0;
-  /** What it is waiting for now: a stop, someone in its way, or nothing. */
-  held: 'stop' | 'gull' | 'car' | 'person' | undefined;
+  /** What it is waiting for now: a stop, someone in its way, its own gun, or nothing. */
+  held: 'stop' | 'gull' | 'car' | 'person' | 'gun' | undefined;
   /** Who it is waiting for (a mover's id), if anyone. */
   heldBy: string | undefined;
   /** What the gull has done to it this file: rides noticed, and whether Mother has seen it yet. */
-  readonly stats = { rides: 0, whistles: 0, seen: false, waitedS: 0, backed: 0 };
+  readonly stats = { rides: 0, whistles: 0, seen: false, waitedS: 0, backed: 0, lays: 0, shots: 0, stoodDown: 0 };
+  /** The gun as a solid: it turns with the turret and lifts with the elevation (placeGun). */
+  readonly gunMover: Mover;
+  /**
+   * Where the commander last saw the gull (m ODN), from the mission each step (GarrisonPlay.gunnery): the gun is laid
+   * on it. Nothing: no gull in his sight, or the mission will not have it (a file's lessons, a file with no gunnery).
+   */
+  target: V3 | undefined;
+  /**
+   * The gun now: its state; the turret's traverse from the bow (rad, clockwise from above) and the gun's elevation
+   * over the hull's deck (rad); its recoil (1 at the shot, running out to 0); the rounds left this round of the
+   * streets; how long it has been laying, laid, without its target and out of its elevation (s).
+   */
+  readonly gun = { state: 'rest' as GunState, traverse: 0, elevation: 0, recoil: 0, rounds: ROUNDS_A_ROUND, layT: 0, laid: 0, lostT: 0, outT: 0, smokeT: 0, coolUntil: 0 };
   private rng: Rng;
   private readonly seed: number;
   private nextStop = 0;
@@ -289,6 +386,8 @@ export class TankPatrol implements MoverDriver {
   private heldWait = 0;
   private backOff = 0;
   private whistles = 0;
+  /** A gull is on it now (hull, turret or gun). */
+  ridden = false;
   private rideT = 0;
   private shooed = -1;
   private heights = new Map<number, { h: number; pitch: number }>();
@@ -312,10 +411,13 @@ export class TankPatrol implements MoverDriver {
     }
     this.front = -z0;
     this.halfLen = Math.max(HULL_HALF, z1);
-    this.tank = new Mover({ id: 'garrison:tank', kind: 'tank', shape, tag: 'car', sight: true });
+    // The hull and turret are one solid; the gun is its own, so that it turns (hullWithoutGun, gunShape).
+    this.tank = new Mover({ id: 'garrison:tank', kind: 'tank', shape: shapeFromData(hullWithoutGun(o.shape)), tag: 'car', sight: true });
     this.tank.data = { halfLen: this.halfLen, halfWid: HALF_WID };
     this.tank.active = false;
-    this.movers = [this.tank];
+    this.gunMover = new Mover({ id: 'garrison:gun', kind: 'tank', shape: shapeFromData(gunShape()), tag: 'car', sight: false });
+    this.gunMover.active = false;
+    this.movers = [this.tank, this.gunMover];
     this.prepare();
     this.use(this.build(TURN_AT, new Set())!, 'full');
     this.rounds_.set('', { path: this.path, stops: this.stops, turnAt: this.turnAt, length: this.length, heights: this.heights, name: 'full' });
@@ -544,6 +646,13 @@ export class TankPatrol implements MoverDriver {
     this.rounds = 0;
     this.held = undefined;
     this.tank.active = false;
+    this.gunMover.active = false;
+    this.target = undefined;
+    this.stowAtOnce();
+    this.gun.coolUntil = 0;
+    this.stats.lays = 0;
+    this.stats.shots = 0;
+    this.stats.stoodDown = 0;
     this.nextAt = this.rng.range(FIRST_S[0], FIRST_S[1]);
     this.startAt = 0;
     this.allowed = true;
@@ -580,6 +689,10 @@ export class TankPatrol implements MoverDriver {
     this.tank.active = true;
     const p = this.poseAt(from);
     this.tank.teleport(p.e, p.n, p.h, p.heading, p.pitch);
+    this.stowAtOnce();
+    this.gun.rounds = ROUNDS_A_ROUND;
+    this.gunMover.active = true;
+    this.placeGun(true);
   }
 
   /** The tracks' phase now (0, 1, 2), for the drawing. */
@@ -676,7 +789,10 @@ export class TankPatrol implements MoverDriver {
     const toStop = stopS - this.s;
     if (toStop < Infinity) may = Math.min(may, Math.sqrt(2 * BRAKE * Math.max(0, toStop)));
     if (way.gap < Infinity) may = Math.min(may, Math.sqrt(2 * BRAKE * Math.max(0, way.gap)));
-    this.held = way.gap <= 0.05 ? way.why : toStop <= 0.05 ? 'stop' : undefined;
+    // The gun: it halts to lay and fire, and until the turret is nearly home again.
+    const gunHalts = this.stepGun(dt, ctx);
+    if (gunHalts) may = 0;
+    this.held = way.gap <= 0.05 ? way.why : toStop <= 0.05 ? 'stop' : gunHalts && this.v < 0.05 ? 'gun' : undefined;
     // At a stop: wait there, then on when the way is clear.
     if (toStop <= 0.05) {
       this.v = 0;
@@ -689,7 +805,7 @@ export class TankPatrol implements MoverDriver {
       this.v = may < this.v ? Math.max(may, this.v - 3 * BRAKE * dt) : Math.min(may, this.v + ACCEL * dt);
       if (way.gap <= 0.05) this.v = 0;
     }
-    if (this.held && this.held !== 'stop') this.stats.waitedS += dt;
+    if (this.held && this.held !== 'stop' && this.held !== 'gun') this.stats.waitedS += dt;
     this.gullInTheWay(dt, ctx, way.why === 'gull' && this.v < 0.2);
     // Nose to nose with a car in a junction, or a walker caught at a corner, neither able to go on: after a while it
     // backs off a few metres, slowly, to let them by, if nothing is behind it. The garrison is learning to drive.
@@ -711,12 +827,15 @@ export class TankPatrol implements MoverDriver {
     if (this.s >= this.length - 1e-6) {
       // Over the hill and away.
       t.active = false;
+      this.gunMover.active = false;
+      this.stowAtOnce();
       this.nextAt = this.t + this.rng.range(AWAY_S[0], AWAY_S[1]);
       this.v = 0;
       return;
     }
     const p = this.poseAt(this.s);
     t.place(p.e, p.n, p.h, p.heading, p.pitch);
+    this.placeGun();
     this.riders(dt, ctx);
     if (!this.stats.seen && ctx.gull && Math.hypot(ctx.gull.pos.e - p.e, ctx.gull.pos.n - p.n) < SEEN_M) {
       this.stats.seen = true;
@@ -727,6 +846,166 @@ export class TankPatrol implements MoverDriver {
   private emit(ctx: MoverContext, what: GarrisonEvent['what'], push?: V3): void {
     const p = this.tank.pose;
     ctx.emit({ type: 'garrison', what, at: { e: p.e, n: p.n, h: p.h + 2.6 }, mover: this.tank.id, push });
+  }
+
+  // ------------------------------------------------------------------ the gun
+
+  /** The gun home at once (a new round, a reset): no turning seen. */
+  private stowAtOnce(): void {
+    const g = this.gun;
+    g.state = 'rest';
+    g.traverse = 0;
+    g.elevation = 0;
+    g.recoil = 0;
+    g.layT = 0;
+    g.laid = 0;
+    g.lostT = 0;
+    g.outT = 0;
+    g.smokeT = 0;
+  }
+
+  /** It may be called on now: out, at rest, cooled, with a round left. */
+  get gunReady(): boolean {
+    const g = this.gun;
+    return this.tank.active && !this.tank.hidden && g.state === 'rest' && g.rounds > 0 && this.t >= g.coolUntil;
+  }
+
+  /** The turret ring's centre on the ground plan and its level on the road (m ODN), from the hull's pose. */
+  ringAt(): V3 {
+    const p = this.tank.pose;
+    return { e: p.e - TURRET_Z * Math.sin(p.heading), n: p.n - TURRET_Z * Math.cos(p.heading), h: p.h - TURRET_Z * Math.sin(p.pitch) };
+  }
+
+  /**
+   * Where the gun is and points now, at a traverse and an elevation (its own, unless given): the trunnions, the
+   * muzzle, the way it points (a unit vector), its compass heading and its elevation over the level (rad).
+   */
+  gunPose(traverse = this.gun.traverse, elevation = this.gun.elevation): { pivot: V3; muzzle: V3; dir: V3; heading: number; up: number } {
+    const p = this.tank.pose;
+    const ring = this.ringAt();
+    const heading = p.heading + traverse;
+    const arm = TURRET_Z - TRUNNION.z;
+    // The hull's pitch lifts a gun that points along it, and not one laid across it.
+    const up = elevation + p.pitch * Math.cos(traverse);
+    const pivot = { e: ring.e + Math.sin(heading) * arm, n: ring.n + Math.cos(heading) * arm, h: ring.h + TRUNNION.y + arm * Math.sin(p.pitch) * Math.cos(traverse) };
+    const dir = { e: Math.sin(heading) * Math.cos(up), n: Math.cos(heading) * Math.cos(up), h: Math.sin(up) };
+    return { pivot, muzzle: { e: pivot.e + dir.e * BARREL_M, n: pivot.n + dir.n * BARREL_M, h: pivot.h + dir.h * BARREL_M }, dir, heading, up };
+  }
+
+  /**
+   * The traverse and elevation that would lay the gun on a point, and whether the gun can be laid so: 'high' or 'low'
+   * when the point is over or under what its elevation reaches (it is then laid as near as it goes).
+   */
+  layFor(at: V3): { traverse: number; elevation: number; out?: 'high' | 'low' } {
+    const p = this.tank.pose;
+    const ring = this.ringAt();
+    const traverse = wrap(Math.atan2(at.e - ring.e, at.n - ring.n) - p.heading);
+    const arm = TURRET_Z - TRUNNION.z;
+    const far = Math.max(0.5, Math.hypot(at.e - ring.e, at.n - ring.n) - arm);
+    const want = Math.atan2(at.h - (ring.h + TRUNNION.y), far) - p.pitch * Math.cos(traverse);
+    const lo = Math.abs(traverse) > REAR_ARC ? Math.max(0, ELEVATION[0]) : ELEVATION[0];
+    const elevation = Math.max(lo, Math.min(ELEVATION[1], want));
+    return { traverse, elevation, out: want > ELEVATION[1] + 0.01 ? 'high' : want < lo - 0.01 ? 'low' : undefined };
+  }
+
+  /** Bring the turret and the gun towards a traverse and an elevation at their rates: are they there (ALIGN_RAD)? */
+  private slew(to: { traverse: number; elevation: number }, dt: number): boolean {
+    const g = this.gun;
+    const dT = wrap(to.traverse - g.traverse);
+    g.traverse = wrap(g.traverse + Math.max(-TRAVERSE_RPS * dt, Math.min(TRAVERSE_RPS * dt, dT)));
+    // Coming round over the engine deck the gun is brought up to the level first.
+    const floor = Math.abs(g.traverse) > REAR_ARC ? Math.max(0, ELEVATION[0]) : ELEVATION[0];
+    const wantE = Math.max(floor, to.elevation);
+    const dE = wantE - g.elevation;
+    g.elevation += Math.max(-ELEVATE_RPS * dt, Math.min(ELEVATE_RPS * dt, dE));
+    return Math.abs(wrap(to.traverse - g.traverse)) <= ALIGN_RAD && Math.abs(to.elevation - g.elevation) <= ALIGN_RAD;
+  }
+
+  private gunSays(ctx: MoverContext, what: 'lay' | 'shot' | 'standDown', why?: StandDown): void {
+    const a = this.gunPose();
+    ctx.emit({ type: 'garrison', what, at: a.muzzle, mover: this.tank.id, dir: a.dir, why });
+  }
+
+  private standDown(ctx: MoverContext, why: StandDown): void {
+    this.gun.state = 'stow';
+    this.stats.stoodDown++;
+    this.gunSays(ctx, 'standDown', why);
+  }
+
+  /**
+   * The gun's step: whether the tank must stand still for it. At rest it is called on by a target (the warning: 'lay');
+   * laying, it follows the target and fires when it has been laid HOLD_S, the tank is still and LAY_MIN_S have gone
+   * since the warning ('shot': the mission finds where the round goes); then the smoke, then home.
+   */
+  private stepGun(dt: number, ctx: MoverContext): boolean {
+    const g = this.gun;
+    g.recoil = Math.max(0, g.recoil - dt / RECOIL_S);
+    const tgt = this.target;
+    switch (g.state) {
+      case 'rest':
+        if (!tgt || !this.gunReady) return false;
+        g.state = 'laying';
+        g.layT = 0;
+        g.laid = 0;
+        g.lostT = 0;
+        g.outT = 0;
+        this.stats.lays++;
+        this.gunSays(ctx, 'lay');
+        return true;
+      case 'laying': {
+        g.layT += dt;
+        if (!tgt) {
+          g.laid = 0;
+          g.lostT += dt;
+          if (g.lostT >= LOST_S) this.standDown(ctx, 'lost');
+          return true;
+        }
+        g.lostT = 0;
+        const to = this.layFor(tgt);
+        const there = this.slew(to, dt);
+        g.outT = to.out ? g.outT + dt : 0;
+        g.laid = there && !to.out && this.v < 0.05 ? g.laid + dt : 0;
+        if (to.out && g.outT >= OUT_S) this.standDown(ctx, to.out);
+        else if (g.laid >= HOLD_S && g.layT >= LAY_MIN_S) {
+          g.rounds--;
+          g.recoil = 1;
+          g.state = 'smoke';
+          g.smokeT = 0;
+          this.stats.shots++;
+          this.gunSays(ctx, 'shot');
+        } else if (g.layT >= GIVE_UP_S) this.standDown(ctx, 'restless');
+        return true;
+      }
+      case 'smoke':
+        g.smokeT += dt;
+        if (g.smokeT >= SMOKE_S) g.state = 'stow';
+        return true;
+      case 'stow':
+        if (this.slew({ traverse: 0, elevation: 0 }, dt)) {
+          g.traverse = 0;
+          g.elevation = 0;
+          g.state = 'rest';
+          g.coolUntil = this.t + GUN_COOL_S;
+        }
+        return Math.abs(g.traverse) > STOW_RAD;
+    }
+  }
+
+  /** Put the gun's solid where the gun is drawn: at the ring's centre, turned with the turret, tipped with the gun. */
+  private placeGun(jump = false): void {
+    const a = this.gunPose();
+    const ring = this.ringAt();
+    const arm = TURRET_Z - TRUNNION.z;
+    // A mover tips about its own middle; the gun tips about its trunnions, `arm` ahead of the ring's centre (which
+    // the hull's own pitch has already lifted: gunPose).
+    const h = a.pivot.h - TRUNNION.y - arm * Math.sin(a.up);
+    if (jump) this.gunMover.teleport(ring.e, ring.n, h, a.heading, a.up);
+    else this.gunMover.place(ring.e, ring.n, h, a.heading, a.up);
+  }
+
+  /** The top of the tank, gun and all, at (e, n) (m ODN), or −Infinity. */
+  private topOf(e: number, n: number): number {
+    return Math.max(this.tank.topAt(e, n), this.gunMover.active ? this.gunMover.topAt(e, n) : -Infinity);
   }
 
   /**
@@ -815,7 +1094,9 @@ export class TankPatrol implements MoverDriver {
   private riders(dt: number, ctx: MoverContext): void {
     const g = ctx.gull;
     const p = this.tank.pose;
-    const on = !!g && g.onFoot && g.pos.h > p.h + 0.8 && this.tank.topAt(g.pos.e, g.pos.n) > -Infinity && g.pos.h < this.tank.topAt(g.pos.e, g.pos.n) + 0.6;
+    const top = g ? this.topOf(g.pos.e, g.pos.n) : -Infinity;
+    const on = !!g && g.onFoot && g.pos.h > p.h + 0.8 && top > -Infinity && g.pos.h < top + 0.6;
+    this.ridden = on;
     // The report follows the shoo, whether the gull went or came straight back aboard.
     if (this.shooed >= 0) {
       this.shooed += dt;
@@ -844,7 +1125,7 @@ export class TankPatrol implements MoverDriver {
   splatAt(at: V3): boolean {
     const t = this.tank;
     if (!t.active || t.hidden) return false;
-    const top = t.topAt(at.e, at.n);
+    const top = this.topOf(at.e, at.n);
     return top > -Infinity && at.h <= top + 0.3 && at.h >= t.pose.h - 0.1;
   }
 }

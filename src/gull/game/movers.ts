@@ -80,11 +80,20 @@ export type MoverEvent = { type: 'horn'; at: V3; mover: string; sound?: string }
  */
 export interface GarrisonEvent {
   type: 'garrison';
-  what: 'seen' | 'shoo' | 'report' | 'whistle';
+  /**
+   * (owner, 14 Dec 2026) The gun: 'lay', it has seen the gull and is laying its gun (the warning); 'shot', it has
+   * fired (`at` the muzzle, `dir` the way the gun points: the mission finds where the round goes); 'standDown', it
+   * gave up without a shot (`why`).
+   */
+  what: 'seen' | 'shoo' | 'report' | 'whistle' | 'lay' | 'shot' | 'standDown';
   at: V3;
   mover: string;
   /** For a shoo: which way the gull is put off (m/s). */
   push?: V3;
+  /** For the gun: the way it points (a unit vector). */
+  dir?: V3;
+  /** For a stand-down: the target lost, over or under the gun's elevation, or never still. */
+  why?: 'lost' | 'high' | 'low' | 'restless';
 }
 
 /**

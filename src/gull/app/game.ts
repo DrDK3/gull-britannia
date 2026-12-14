@@ -55,6 +55,7 @@ import { TANK_EARLY } from '../game/garrisonPlay'; // (U-6)
 import moverShapes from '../game/moverShapes.json'; // (movers) read from the drawn models by tools/movers-shapes.ts
 import { Jets } from '../game/jets'; // handoff: (jets)
 import { JetsView } from '../view/jetsView'; // handoff: (jets)
+import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
 import { Trains } from '../game/trains'; // handoff: (trains)
@@ -383,6 +384,7 @@ export class GullGame {
   private mooringStream?: ReturnType<typeof streamFromTide>;
   /** handoff: (jets) The Air Regiment's low passes, drawn where the game has them; and how many files have been laid (each its own sortie). */
   private jetsView?: JetsView;
+  private gunneryView?: GunneryView;
   /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
   private helisView?: HelicoptersView;
   private sorties = 0;
@@ -884,6 +886,9 @@ export class GullGame {
       world.movers.add(jets);
       this.jetsView = new JetsView(jets);
       this.view.game.add(this.jetsView.group);
+      // (the lead, O-30) The tank's practice rounds in the air: the flash, the smoke, the chalk.
+      this.gunneryView = new GunneryView();
+      this.view.game.add(this.gunneryView.group);
       // (helicopters) And its helicopters (src/gull/game/helicopters.ts): one at a time, standing over the river.
       const helis = new Helicopters();
       world.movers.add(helis);
@@ -942,7 +947,7 @@ export class GullGame {
     road.tankHeading = () => (tank.tank.active ? tank.tank.pose.heading : undefined);
     folk.keepOut = keepOut;
     const tp = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, roll: 0 };
-    const tankDrawn = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, phase: 0 };
+    const tankDrawn = { e: 0, n: 0, h: 0, heading: 0, pitch: 0, phase: 0, traverse: 0, elevation: 0, recoil: 0 };
     street.garrisonFrom(() => {
       if (!tank.tank.active) return undefined;
       const d = tank.tank.drawn(this.drawAlpha, tp);
@@ -952,6 +957,10 @@ export class GullGame {
       tankDrawn.heading = d.heading;
       tankDrawn.pitch = d.pitch;
       tankDrawn.phase = tank.phase;
+      // (the lead, O-30) The turret and the gun as the driver has them.
+      tankDrawn.traverse = tank.gun.traverse;
+      tankDrawn.elevation = tank.gun.elevation;
+      tankDrawn.recoil = tank.gun.recoil;
       return tankDrawn;
     });
   }
@@ -1914,6 +1923,7 @@ export class GullGame {
       if (this.missionView) this.missionView.showWingBox = playing && (this.settings.dropMarker || dropHelp);
       this.missionView?.sync(dt, v.camera, alpha, { pos: this.model.billPosition(), yaw: pose.yaw });
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
+      this.gunneryView?.sync(m.garrison.shots, m.elapsed, (e, n, h, out) => v.toScene(e, n, h, out), this.settings.reducedMotion, m.world.windSpec); // (the lead, O-30)
       this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && (this.settings.dropMarker || dropHelp)) {
@@ -2398,7 +2408,7 @@ export class GullGame {
         conspicuous: { level: m.conspicuousLevel, reason: m.conspicuousReason, value: m.conspicuousness },
         alert: { level: m.alert.level, name: m.alert.name, progress: m.alert.progress, why: m.alert.standing },
         deadline: m.deadline && left !== undefined && m.running && !m.completed ? { label: m.deadline.label, clock: m.deadline.clock, left } : undefined,
-        cue: m.cue() ?? m.jets.cue() ?? m.helis.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
+        cue: m.cue() ?? m.jets.cue() ?? m.helis.cue() ?? m.garrison.cue(), // handoff: (parade); handoff: (jets) the warning of a low pass
         noticers,
         wind,
         place: { id: where.id, name: where.name, town: where.town },

@@ -706,7 +706,7 @@ function learnerPlate(k: Kit, x: number, y: number, zNose: number, front: boolea
 /** Gull Britannia: (garrison) how far the tank goes for its tracks to move on a phase (m): 24° of a road wheel. */
 export const TRACK_PHASE_M = (0.41 * 2 * Math.PI) / 15;
 
-function tank(k: Kit, phase = 0): void {
+function tankHull(k: Kit, phase: number): void {
   const L = k.L;
   const W = k.W;
   const DECK = 1.42;
@@ -743,13 +743,35 @@ function tank(k: Kit, phase = 0): void {
     // (TRACK_PHASE_M, the wheel's own turn of a phase at its rim).
     if (!k.far) for (let i = 0; i < 9; i++) k.box('black', 0.04, 0.05, 0.1, x + sx * 0.285, 0.05, 0.85 + (i + phase / 3) * 3 * TRACK_PHASE_M);
   }
-  // The turret: a low dome, set forward; the mantlet and the long gun, its fume extractor and muzzle.
-  const tz = 2.55;
+  // The unditching log across the back, on its brackets; the two fuel drums on the rear plate.
+  k.cyl('wood', 0.13, 0.13, W - 0.2, 'x', 0, 1.62, L - 0.12, 10);
+  for (const sx of [-1, 1]) k.cyl('body', 0.29, 0.29, 0.86, 'x', sx * 0.62, 1.05, L + 0.22, 12);
+  // Under the log, a parking ticket. Learner's plates front and back.
+  if (!k.far) k.box('white', 0.1, 0.13, 0.01, 0.15, 1.38, L + 0.01, 0xf2e9a0);
+  learnerPlate(k, -tx, 1.15, -0.06, true);
+  learnerPlate(k, tx, 1.3, L + 0.05, false);
+}
+
+/** Gull Britannia: (the lead, O-30) the tank's length, and how far back from its nose the turret ring's centre is (m). */
+const TANK_L = 6.45;
+const TANK_RING = 2.55;
+/**
+ * Gull Britannia: (the lead, O-30: "Please have tanks attempt to fire at gulls if they are seen.") The turret turns and
+ * the gun lifts, so the model is three parts: the hull, the turret (it turns about the ring's centre) and the gun with
+ * its mantlet (it tips about its trunnions). These are the ring's centre, the trunnions (x, y, z) and the muzzle in the
+ * merged model's frame (m: z from the hull's middle with the bow at −z, y from the road). The driver's figures are
+ * these (src/gull/game/tankPatrol.ts TURRET_Z, TRUNNION, BARREL_M; tests/gull/tankGun.test.ts holds the two together),
+ * and the street turns the parts about them (src/render/population.ts). Whole and at rest ('all') it is the tank as it
+ * was, which is what its solid shape is measured from (src/gull/view/moverShapes.ts).
+ */
+export const TANK_GUN = { ringZ: TANK_RING - TANK_L / 2, trunnion: [0, 1.88, 1.58 - TANK_L / 2] as const, muzzleZ: -2.93 - TANK_L / 2 };
+export type TankPart = 'all' | 'hull' | 'turret' | 'gun';
+
+/** The turret: a low dome, set forward, and what is on it. */
+function tankTurret(k: Kit): void {
+  const DECK = 1.42;
+  const tz = TANK_RING;
   k.sphere('body', 1, 1.12, 0.88, 1.18, 0, DECK, tz, 16);
-  k.box('body', 0.72, 0.5, 0.32, 0, 1.86, 1.42);
-  k.cyl('body', 0.075, 0.08, 4.25, 'z', 0, 1.88, -0.8, 10);
-  k.cyl('body', 0.13, 0.13, 0.6, 'z', 0, 1.88, -1.65, 12);
-  k.cyl('body', 0.095, 0.095, 0.12, 'z', 0, 1.88, -2.87, 10);
   // The searchlight on the right of the gun.
   k.cyl('body', 0.14, 0.14, 0.32, 'z', 0.48, 2.06, 1.45, 12);
   if (!k.far) k.cyl('light', 0.11, 0.11, 0.02, 'z', 0.48, 2.06, 1.28, 12);
@@ -769,20 +791,27 @@ function tank(k: Kit, phase = 0): void {
       k.cyl('white', 0.15, 0.15, 0.02, 'x', sx * 0.98, 1.84, tz + 0.75, 4, GARRISON_TEAL);
     }
   }
-  // The unditching log across the back, on its brackets; the two fuel drums on the rear plate.
-  k.cyl('wood', 0.13, 0.13, W - 0.2, 'x', 0, 1.62, L - 0.12, 10);
-  for (const sx of [-1, 1]) k.cyl('body', 0.29, 0.29, 0.86, 'x', sx * 0.62, 1.05, L + 0.22, 12);
-  // Under the log, a parking ticket. Learner's plates front and back.
-  if (!k.far) k.box('white', 0.1, 0.13, 0.01, 0.15, 1.38, L + 0.01, 0xf2e9a0);
-  learnerPlate(k, -tx, 1.15, -0.06, true);
-  learnerPlate(k, tx, 1.3, L + 0.05, false);
 }
 
-/** Gull Britannia: (garrison) the tank's parts at a phase of its tracks (0, 1, 2). */
-export function tankParts(phase: number, far = false): Part[] {
+/** The mantlet and the long gun, its fume extractor a third of the way back from the muzzle, and the muzzle's ring. */
+function tankGun(k: Kit): void {
+  k.box('body', 0.72, 0.5, 0.32, 0, 1.86, 1.42);
+  k.cyl('body', 0.075, 0.08, 4.25, 'z', 0, 1.88, -0.8, 10);
+  k.cyl('body', 0.13, 0.13, 0.6, 'z', 0, 1.88, -1.65, 12);
+  k.cyl('body', 0.095, 0.095, 0.12, 'z', 0, 1.88, -2.87, 10);
+}
+
+function tank(k: Kit, phase = 0, part: TankPart = 'all'): void {
+  if (part === 'all' || part === 'hull') tankHull(k, phase);
+  if (part === 'all' || part === 'turret') tankTurret(k);
+  if (part === 'all' || part === 'gun') tankGun(k);
+}
+
+/** Gull Britannia: (garrison) the tank's parts at a phase of its tracks (0, 1, 2); (O-30) all of it, or one part. */
+export function tankParts(phase: number, far = false, part: TankPart = 'all'): Part[] {
   const v = VEHICLE.tank;
   const k = new Kit(v.L, v.W, far);
-  tank(k, phase);
+  tank(k, phase, part);
   return k.parts;
 }
 
@@ -845,6 +874,20 @@ export function tankGeometry(phase: number): THREE.BufferGeometry {
   let g = cache.get(key);
   if (!g) {
     g = mergeParts(tankParts(phase));
+    cache.set(key, g);
+  }
+  return g;
+}
+
+/**
+ * Gull Britannia: (the lead, O-30) one part of the tank in the whole model's frame (the hull at a phase of its tracks;
+ * the turret; the gun), near or plain: cached as vehicleGeometry.
+ */
+export function tankPartGeometry(part: Exclude<TankPart, 'all'>, phase = 0, far = false): THREE.BufferGeometry {
+  const key = `tank:${part}:${far ? 1 : 0}:${part === 'hull' ? phase : 0}`;
+  let g = cache.get(key);
+  if (!g) {
+    g = mergeParts(tankParts(part === 'hull' ? phase : 0, far, part));
     cache.set(key, g);
   }
   return g;

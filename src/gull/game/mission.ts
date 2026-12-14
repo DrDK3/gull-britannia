@@ -1012,6 +1012,8 @@ export abstract class Mission implements GullHost, GuardHost {
     // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
     const td = mv.driver<TankPatrol>('garrison');
     if (td) td.allowed = this.garrison.allowed();
+    // (owner, 14 Dec 2026) and where its commander last saw the gull, for his gun.
+    this.garrison.gunnery(dt);
     mv.step(dt, { waterLevel: this.world.waterLevel, gull: { pos: g.pos, onFoot: g.mode === Mode.Ground, afloat: g.mode === Mode.Water, vel: g.vel } });
     for (const ev of mv.events) {
       // handoff: (trains) a driver's own sound (the train's horn, its joints, the guard's whistle), and a radio line.
@@ -2344,6 +2346,7 @@ export abstract class Mission implements GullHost, GuardHost {
     if (s.knocked > 0) r.push(fill(REMARK.headwear.text, { n: s.knocked }));
     r.push(...this.jets.remarks()); // handoff: (jets)
     r.push(...this.helis.remarks()); // (helicopters)
+    r.push(...this.garrison.remarks()); // (owner, 14 Dec 2026) the tank's gunnery
     return r;
   }
 

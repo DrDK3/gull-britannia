@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { paintMaterial } from './geom';
-import { VEHICLE, tankGeometry, vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
 /**
  * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
@@ -23,8 +23,9 @@ const small = (id: VehicleId) => VEHICLE[id].kind === 'small' && id !== 'combo' 
  */
 export class Fleet {
   readonly mesh: THREE.BatchedMesh;
-  private readonly geo = new Map<VehicleId, { near: number; far: number; range2: number; phases?: number[] }>();
-  private readonly items: { id: VehicleId; e: number; y: number; n: number; shown: boolean; lod: 0 | 1; phase: number }[] = [];
+  /** By a vehicle's id; the tank's turret and gun under 'tank:turret' and 'tank:gun' (Gull Britannia: O-30). */
+  private readonly geo = new Map<string, { near: number; far: number; range2: number; phases?: number[] }>();
+  private readonly items: { id: VehicleId; key: string; e: number; y: number; n: number; shown: boolean; lod: 0 | 1; phase: number }[] = [];
   private readonly c = new THREE.Color();
 
   constructor(
@@ -37,31 +38,49 @@ export class Fleet {
   ) {
     const unique = [...new Set(ids)];
     let verts = 0;
+    const count = (g: THREE.BufferGeometry) => g.getAttribute('position').count;
     for (const id of unique) {
-      verts += vehicleGeometry(id, true).getAttribute('position').count;
-      verts += vehicleGeometry(id, false).getAttribute('position').count;
-      // Gull Britannia: (garrison) the tank's tracks at two more phases.
-      if (id === 'tank') verts += tankGeometry(1).getAttribute('position').count + tankGeometry(2).getAttribute('position').count;
+      if (id === 'tank') {
+        // Gull Britannia: (garrison) the tank's tracks at three phases; (O-30) its hull, turret and gun apart, so that
+        // the turret turns and the gun lifts.
+        for (const phase of [0, 1, 2]) verts += count(tankPartGeometry('hull', phase));
+        verts += count(tankPartGeometry('hull', 0, true));
+        for (const part of ['turret', 'gun'] as const) verts += count(tankPartGeometry(part)) + count(tankPartGeometry(part, 0, true));
+        continue;
+      }
+      verts += count(vehicleGeometry(id, true));
+      verts += count(vehicleGeometry(id, false));
     }
     this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
     this.mesh.sortObjects = false;
     for (const id of unique) {
+      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
+      if (id === 'tank') {
+        const phases = [0, 1, 2].map((phase) => this.mesh.addGeometry(tankPartGeometry('hull', phase)));
+        this.geo.set(id, { near: phases[0]!, far: this.mesh.addGeometry(tankPartGeometry('hull', 0, true)), range2: range * range, phases });
+        for (const part of ['turret', 'gun'] as const) {
+          this.geo.set(`tank:${part}`, { near: this.mesh.addGeometry(tankPartGeometry(part)), far: this.mesh.addGeometry(tankPartGeometry(part, 0, true)), range2: range * range });
+        }
+        continue;
+      }
       const far = this.mesh.addGeometry(vehicleGeometry(id, true));
       const near = this.mesh.addGeometry(vehicleGeometry(id, false));
-      const range = small(id) ? Math.min(SMALL_NEAR, nearRange) : plainOnly ? PLAIN_NEAR : nearRange;
-      const phases = id === 'tank' ? [near, this.mesh.addGeometry(tankGeometry(1)), this.mesh.addGeometry(tankGeometry(2))] : undefined;
-      this.geo.set(id, { near, far, range2: range * range, phases });
+      this.geo.set(id, { near, far, range2: range * range });
     }
   }
 
-  /** A new vehicle (hidden until placed). */
-  add(id: VehicleId, paint: number): number {
-    const g = this.geo.get(id);
-    if (!g) throw new Error(`fleet has no ${id}`);
+  /**
+   * A new vehicle (hidden until placed). Gull Britannia: (O-30) `part`: the tank's turret or its gun, each an instance
+   * of its own beside the tank's hull.
+   */
+  add(id: VehicleId, paint: number, part?: 'turret' | 'gun'): number {
+    const key = part ? `${id}:${part}` : id;
+    const g = this.geo.get(key);
+    if (!g) throw new Error(`fleet has no ${key}`);
     const i = this.mesh.addInstance(g.far);
     this.mesh.setColorAt(i, this.c.setHex(paint));
     this.mesh.setVisibleAt(i, false);
-    this.items[i] = { id, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0 };
+    this.items[i] = { id, key, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0 };
     return i;
   }
 
@@ -86,7 +105,7 @@ export class Fleet {
   /** Gull Britannia: (garrison) a tank's tracks at phase 0, 1 or 2 (near only): they seem to run as it goes. */
   setPhase(i: number, phase: number): void {
     const it = this.items[i]!;
-    const g = this.geo.get(it.id)!;
+    const g = this.geo.get(it.key)!;
     if (!g.phases || it.phase === phase) return;
     it.phase = phase;
     if (it.lod === 0) this.mesh.setGeometryIdAt(i, g.phases[phase]!);
@@ -106,7 +125,7 @@ export class Fleet {
       const d2 = (it.e - cam.x) ** 2 + (it.n - cam.z) ** 2;
       const vis = d2 < f2;
       if (this.mesh.getVisibleAt(i) !== vis) this.mesh.setVisibleAt(i, vis);
-      const g = this.geo.get(it.id)!;
+      const g = this.geo.get(it.key)!;
       const lod: 0 | 1 = d2 < g.range2 ? 0 : 1;
       if (lod !== it.lod) {
         this.mesh.setGeometryIdAt(i, lod === 0 ? (g.phases?.[it.phase] ?? g.near) : g.far);
