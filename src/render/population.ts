@@ -18,6 +18,7 @@ import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
+import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
 import { goodsShedRing } from './landmarks67/kingswearYard'; // Gull Britannia: (the lead)
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
@@ -1000,6 +1001,20 @@ export class StreetLife {
         const g = LOOKOUT_GROUP + k;
         this.still.push({ e: x.e, n: x.n, y: x.h, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, lrng), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
         this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.h, yaw: x.facing, scale, group: g });
+      });
+    }
+    // Gull Britannia: (the lead, O-43; owner, 14 Dec 2026: "Please have a Russian folk band in the park band stand")
+    // the garrison's folk ensemble on the bandstand in Royal Avenue Gardens (./period/band.ts): a fixed plan on no
+    // stream, after everyone else, so that nobody's index moves and both presets have the same five. Only in the
+    // whole town (a test's small street has no bandstand).
+    if (o.railway) {
+      BANDSMEN.forEach((x, k) => {
+        const at = bandsmanAt(x);
+        const g = BAND_GROUP + k;
+        // The side cap square on the head or pushed back (the seed's share: src/render/people.ts optionOf).
+        const seed = x.opt === 1 ? 0.12 + 0.05 * k : 0.45 + 0.04 * k;
+        this.still.push({ e: at.e, n: at.n, y: BAND.floor, floating: false, facing: at.facing, person: { look: BAND_LOOK, scale: x.scale, ...dressAs(BAND_LOOK, k, [0, k * 2 + 1, k + 2]), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
+        this.crowdProps.push({ id: x.prop, e: at.e, n: at.n, y: BAND.floor, yaw: at.facing, scale: x.scale, group: g });
       });
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.

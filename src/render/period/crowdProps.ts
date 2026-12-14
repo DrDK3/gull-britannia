@@ -6,7 +6,7 @@ import { mergeParts, type Part } from './geom';
 /**
  * Gull Britannia (agent townsfolk): the crowd's things, drawn in one merged mesh: the fisherman's rod and line, a
  * crabbing line, buckets, a ball, a dog and its lead, a cup of tea, an ice cream, a suitcase, a shopping basket, a lookout's
- * field glasses. Each
+ * field glasses, and the garrison's band's balalaikas, bayan, contrabass balalaika and tambourine. Each
  * is built in its holder's frame (x to the right, y up from the feet, facing -z) at the holder's stature, where the
  * hands of src/render/people.ts's poses are: `hold` puts the right hand about 1.0 m up and 0.4 m ahead, `fish` and
  * `lean` both hands about 1.0 m up and 0.45 m ahead.
@@ -98,7 +98,75 @@ function parts(id: PropId, k: number, low: boolean): Part[] {
       out.push({ geo: box(0.05, 0.016, 0.03, 0, 1.6, -0.18), role: 'trim', colour: 0x1b1d1c });
       return out;
     }
+    // Gull Britannia: (the lead, O-43) the garrison's folk ensemble (./band.ts). Each instrument is built upright in
+    // its own frame (the neck up +y, its face towards -z, the way its player faces), turned about z so that the neck
+    // leans to the player's left, and put where the `fish` pose has both hands (1.0 m up, 0.45 m ahead).
+    case 'balalaika':
+      return balalaika(0.24, 0.09, 0.42, (58 * Math.PI) / 180, V(0.1, 1.0, -0.27), false);
+    case 'contrabass':
+      // The big one stands on a spike at its lower corner, before the player and a little to his right.
+      return balalaika(0.56, 0.26, 0.6, (40 * Math.PI) / 180, V(0.05, 0.62, -0.44), true);
+    case 'bayan': {
+      // The button accordion, on the chest: red bellows between two black ends, the buttons pale on each.
+      const y = 1.12;
+      const z = -0.25;
+      const out: Part[] = [
+        { geo: box(0.2, 0.33, 0.17, 0, y, z), role: 'trim', colour: 0x7a1f1f },
+        { geo: box(0.1, 0.36, 0.19, -0.15, y, z), role: 'trim', colour: 0x16161a },
+        { geo: box(0.1, 0.36, 0.19, 0.15, y, z), role: 'trim', colour: 0x16161a },
+        { geo: box(0.05, 0.27, 0.012, 0.15, y, z - 0.1), role: 'trim', colour: 0xe8e4d8 },
+        { geo: box(0.06, 0.2, 0.012, -0.15, y, z - 0.1), role: 'trim', colour: 0xcfcabb },
+      ];
+      // The folds of the bellows, and the straps over the shoulders.
+      for (const x of [-0.06, 0, 0.06]) out.push({ geo: box(0.012, 0.34, 0.178, x, y, z), role: 'trim', colour: 0x3a0f10 });
+      for (const sx of [-1, 1]) out.push({ geo: rodBetween(V(sx * 0.13, y + 0.16, z + 0.06), V(sx * 0.14, 1.46, -0.02), 0.012, 3), role: 'trim', colour: 0x2a1c12 });
+      return out;
+    }
+    case 'tambourine': {
+      // In the right hand (`hold`), its skin to the lawn: a wooden hoop, a pale skin, brass jingles round the rim.
+      const c = V(0.19, 1.13, -0.47);
+      const seg = low ? 8 : 12;
+      const out: Part[] = [
+        { geo: new THREE.CylinderGeometry(0.13, 0.13, 0.05, seg, 1).rotateX(Math.PI / 2).translate(c.x, c.y, c.z), role: 'trim', colour: 0x8a5a2a },
+        { geo: new THREE.CylinderGeometry(0.115, 0.115, 0.054, seg, 1).rotateX(Math.PI / 2).translate(c.x, c.y, c.z), role: 'trim', colour: 0xe8dcc0 },
+      ];
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + 0.4;
+        out.push({ geo: box(0.03, 0.03, 0.02, c.x + Math.sin(a) * 0.132, c.y + Math.cos(a) * 0.132, c.z), role: 'trim', colour: 0xc8b560 });
+      }
+      return out;
+    }
   }
+}
+
+/**
+ * Gull Britannia: (the lead, O-43) a balalaika of body radius `r` (its three corners' distance from its middle),
+ * `deep` front to back, with a neck `neck` long: the three-cornered body with its pale face and dark back, the sound
+ * hole, the neck and the head with its pegs, leant `lean` (rad) to the player's left about its middle at `at`. With
+ * `spike`, a rod from its lowest corner to the floor (the contrabass).
+ */
+function balalaika(r: number, deep: number, neck: number, lean: number, at: THREE.Vector3, spike: boolean): Part[] {
+  // A three-sided prism on its side: one corner up (the neck's), its faces to -z and +z.
+  const prism = (rad: number, d: number, z: number) => new THREE.CylinderGeometry(rad, rad, d, 3, 1).rotateX(-Math.PI / 2).translate(0, 0, z);
+  const w = r * 0.15;
+  const own: { geo: THREE.BufferGeometry; colour: number }[] = [
+    { geo: prism(r, deep * 0.5, deep * 0.25), colour: 0x5a2f18 },
+    { geo: prism(r * 0.96, deep * 0.5, -deep * 0.25), colour: 0xd2a25a },
+    { geo: new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.006, 8, 1).rotateX(Math.PI / 2).translate(0, -r * 0.08, -deep * 0.5 - 0.002), colour: 0x1c130c },
+    { geo: new THREE.BoxGeometry(w, neck + r * 0.25, w * 0.8).translate(0, r * 0.88 + neck / 2, -deep * 0.2), colour: 0x2e1b10 },
+    { geo: new THREE.BoxGeometry(w * 1.7, r * 0.42, w * 0.7).translate(0, r + neck + r * 0.16, -deep * 0.2 + w * 0.2), colour: 0x2e1b10 },
+    // The dark corner above the sound hole that every such instrument has.
+    { geo: prism(r * 0.3, 0.006, -deep * 0.5 - 0.002).translate(0, r * 0.62, 0), colour: 0x3a1a12 },
+  ];
+  for (const sx of [-1, 1]) own.push({ geo: new THREE.BoxGeometry(w * 0.6, w * 0.45, w * 0.45).translate(sx * w * 1.1, r + neck + r * 0.2, -deep * 0.2 + w * 0.2), colour: 0xd8d2c0 });
+  const out: Part[] = own.map((p) => ({ geo: p.geo.rotateZ(lean).translate(at.x, at.y, at.z), role: 'trim' as const, colour: p.colour }));
+  if (spike) {
+    // The lowest of the two lower corners after the lean, and the floor under it.
+    const a = (210 * Math.PI) / 180 + lean;
+    const corner = new THREE.Vector3(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r, at.z);
+    out.push({ geo: rodBetween(corner, new THREE.Vector3(corner.x, 0, corner.z), 0.012, 4), role: 'trim', colour: 0x2a2a2c });
+  }
+  return out;
 }
 
 /** All the crowd's things in one geometry (frame: x east, y m ODN, z = -north), or undefined if there are none. */

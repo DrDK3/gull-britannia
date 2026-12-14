@@ -3,6 +3,8 @@ import { inPlanting, planAvenueGardens } from '../green/placeGreen';
 import { clearOfMissions, type RoadLine } from './street';
 import { LOUNGE } from '../sitting';
 import { nameKey, placeRng, streamBase } from './streams';
+import { BAND } from './band'; // Gull Britannia: (the lead, O-43)
+import { folkBandIn } from '../../gull/game/folkBand'; // Gull Britannia: (the lead, O-43)
 
 /**
  * Gull Britannia (agent townsfolk): the seaside Saturday of June 1967 where a gull flies (fresh-eyes review R-2). The
@@ -22,7 +24,7 @@ export const LOOK = { man: 0, woman: 1, casual: 2, uniform: 3, garrison: 4 } as 
 /** Activities, as src/render/people.ts ACT. */
 export const DO = { idle: 0, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, watch: 18 } as const;
 
-export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline' | 'glasses';
+export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline' | 'glasses' | 'balalaika' | 'bayan' | 'contrabass' | 'tambourine';
 
 export interface CrowdPerson {
   e: number;
@@ -1106,6 +1108,9 @@ export const FILE_GROUND: Readonly<Record<string, readonly ClearArea[]>> = {
 };
 
 /** The ground an operation's crowd keeps off: its fixed places, and round its people, rounds, props and items. */
+/** (the lead, O-43) The bandstand, in the files the garrison's band does not play in (src/gull/game/folkBand.ts). */
+const bandAway = (id: string): ClearArea[] => (folkBandIn(id) ? [] : [{ e: BAND.at[0], n: BAND.at[1], r: BAND.clear }]);
+
 export function missionGround(id: string, m?: {
   guards?: readonly { pos: { e: number; n: number }; routine?: readonly { e: number; n: number }[] }[];
   npcs?: readonly { pos: { e: number; n: number } }[];
@@ -1114,7 +1119,7 @@ export function missionGround(id: string, m?: {
   marchers?: readonly { pos: { e: number; n: number } }[];
 }): ClearArea[] {
   if (id === 'free' || !m) return [];
-  const out: ClearArea[] = [...(FILE_GROUND[id] ?? [])];
+  const out: ClearArea[] = [...(FILE_GROUND[id] ?? []), ...bandAway(id)];
   for (const g of m.guards ?? []) {
     // A guard and their round, with room for what they look at close by: nobody of the town stands where it would
     // be unclear who is watching.

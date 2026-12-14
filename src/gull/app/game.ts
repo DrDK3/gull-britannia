@@ -19,6 +19,8 @@ import * as THREE from 'three';
 import { loadDartData, type DartData } from '../../app/geoLoader';
 import { DartScene } from '../../render/dart';
 import { missionGround } from '../../render/period/crowd'; // handoff: (townsfolk)
+import { BAND } from '../../render/period/band'; // (the lead, O-43)
+import { folkBandIn } from '../game/folkBand'; // (the lead, O-43)
 import { ACT } from '../../render/people'; // (people)
 import type { PersonDrawn } from '../../render/population'; // (people)
 import { DynamicResolution } from '../../render/dynamicResolution';
@@ -1995,6 +1997,10 @@ export class GullGame {
     const occ = m?.occasion();
     this.dart?.setOccasion(occ ? m!.id : undefined, occ?.stirred);
     this.audio.setMusicSource(band ? 1 - Math.min(1, Math.max(0, (Math.hypot(band.e - cam.x, band.n + cam.z) - 20) / 130)) : undefined);
+    // (the lead, O-43) The garrison's folk ensemble on the bandstand, in the files it plays in: whole within
+    // BAND.full m, gone at BAND.earshot.
+    const folk = playing && m && folkBandIn(m.id) ? 1 - Math.min(1, Math.max(0, (Math.hypot(BAND.at[0] - cam.x, BAND.at[1] + cam.z) - BAND.full) / (BAND.earshot - BAND.full))) : 0;
+    this.audio.setFolkBand(folk);
     const wind = env?.wind(t, pose?.n ?? 260, pose?.e ?? -300);
     const dart = this.dart;
     let windFromDir = wind ? Math.atan2(-wind.e, -wind.n) : (235 * Math.PI) / 180;

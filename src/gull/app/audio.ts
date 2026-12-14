@@ -14,7 +14,7 @@
 import type { V3 } from '../game/world';
 import type { Bed } from '../game/soundscape';
 import { LOOPS, RECIPES, distanceGain, type Recipe } from './sound/recipes';
-import { TRACKS, barNotes, beatSeconds, noteRecipe, type Note } from './sound/score';
+import { TRACKS, barNotes, beatSeconds, beatSecondsAt, folkPlace, noteRecipe, type Note } from './sound/score';
 import { Synth, masterChain, type LoopHandle } from './sound/synth';
 
 const dB = (g: number) => Math.pow(10, g / 20);
@@ -23,6 +23,14 @@ const dB = (g: number) => Math.pow(10, g / 20);
 export const VOICE_CAP = 24;
 /** Beds at once, at most (the loudest win). */
 export const BED_CAP = 12;
+/**
+ * (the lead, O-43) The folk ensemble on the bandstand: its level beside it (of the music's volume), how fast the
+ * file's own bed gives way as it nears, how near it must be for its caption, and the caption.
+ */
+const FOLK_LEVEL = 0.75;
+const FOLK_DUCK = 1.8;
+const FOLK_CAPTION_NEAR = 0.3;
+export const FOLK_CAPTION = 'A balalaika band, getting faster';
 /** A caption for the same sound is not repeated within this many seconds. */
 const CAPTION_GAP = 8;
 
@@ -70,6 +78,15 @@ export class GameAudio {
   /** File 2's band (setMusicSource): how near it is, and the beats [from, to) of a falter. */
   private bandNear: number | undefined;
   private falter: [number, number] = [-1, -1];
+  /**
+   * (the lead, O-43) The garrison's folk ensemble on the bandstand (setFolkBand): how near it is (0: out of earshot or
+   * not playing), its own bus, and its own beat: it keeps its own time, faster each time round (score.ts FOLK).
+   */
+  private folkNear = 0;
+  private folkBus?: GainNode;
+  private folkBeat = 0;
+  private folkNext = 0;
+  private folkCache?: { bar: number; notes: Note[] };
   /** The listener (the camera), for distance, and which way it faces (compass yaw, rad), for left and right. */
   listener: V3 = { e: 0, n: 0, h: 0 };
   listenerYaw = 0;
@@ -99,6 +116,9 @@ export class GameAudio {
       this.worldBus.connect(this.air);
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
+      this.folkBus = ctx.createGain();
+      this.folkBus.gain.value = 0;
+      this.folkBus.connect(this.master);
       this.applyVolumes();
       this.timer = setInterval(() => this.schedule(), 40);
       const t = this.track;
@@ -310,6 +330,50 @@ export class GameAudio {
     this.bandNear = near === undefined ? undefined : Math.max(0, Math.min(1, near));
   }
 
+  /**
+   * Gull Britannia: (the lead, O-43) the garrison's folk ensemble on the bandstand in Royal Avenue Gardens, heard by
+   * how near the listener is: 0 (out of earshot, or no band in this file) to 1 (at the bandstand). It is music in the
+   * scene, so it follows the music's volume and is silent in the pause menu; near it, the file's own bed gives way.
+   */
+  setFolkBand(near: number): void {
+    const was = this.folkNear;
+    this.folkNear = Math.max(0, Math.min(1, near));
+    if (was < FOLK_CAPTION_NEAR && this.folkNear >= FOLK_CAPTION_NEAR && this.onCaption) {
+      const now = this.ctx?.currentTime ?? 0;
+      if (now - (this.captioned.get('folk') ?? -1e9) >= CAPTION_GAP) {
+        this.captioned.set('folk', now);
+        this.onCaption(FOLK_CAPTION);
+      }
+    }
+  }
+
+  /** The folk ensemble's notes for the next fifth of a second, at its level for how near it is. */
+  private scheduleFolk(now: number): void {
+    if (!this.folkBus) return;
+    const heard = this.folkNear > 0 && !this.pausedNow && this.vol.music > 0 && this.vol.master > 0;
+    this.folkBus.gain.setTargetAtTime(heard ? this.vol.music * FOLK_LEVEL * this.folkNear * this.folkNear : 0, now, 0.15);
+    if (!heard) {
+      this.folkNext = 0;
+      return;
+    }
+    // Coming into earshot (or after the tab was hidden): where the performance has got to by the clock.
+    if (this.folkNext < now - 0.25) {
+      const at = folkPlace(now + 0.05);
+      this.folkBeat = at.beat;
+      this.folkNext = now + 0.05 + at.wait;
+    }
+    const bars = TRACKS.folk!.bars;
+    while (this.folkNext < now + 0.2) {
+      const bar = Math.floor(this.folkBeat / 4) % bars;
+      const spb = beatSecondsAt('folk', bar);
+      if (this.folkCache?.bar !== bar) this.folkCache = { bar, notes: barNotes('folk', bar) };
+      const b = this.folkBeat % 4;
+      for (const n of this.folkCache.notes) if (n.beat >= b && n.beat < b + 1) this.synth!.play(noteRecipe(n, spb), this.folkBus, this.folkNext + (n.beat - b) * spb);
+      this.folkNext += spb;
+      this.folkBeat++;
+    }
+  }
+
   /** The band stops for two bars from the next bar line, all but the bass drum (the 'band_falter' sound, m2.ts). */
   private bandFalter(): void {
     const from = Math.ceil(this.beat / 4) * 4;
@@ -378,6 +442,7 @@ export class GameAudio {
         }
       }
     }
+    this.scheduleFolk(now);
     if (!this.track) return;
     // After the tab was hidden (timers throttled) the schedule is far behind: start again from now, not with a burst.
     if (this.nextBeat < now - 0.25) this.nextBeat = now + 0.05;
@@ -396,7 +461,11 @@ export class GameAudio {
         for (const n0 of notes) {
           if (n0.beat < b || n0.beat >= b + 1) continue;
           const n = file ? this.asBand(n0, this.beat) : n0;
-          if (n) this.synth!.play(noteRecipe(n, spb), this.musicBus!, this.nextBeat + (n.beat - b) * spb);
+          // (the lead, O-43) Near the bandstand the file's own bed gives way to the band there.
+          // The band's own loudness goes by the square of its nearness; the file's bed gives way sooner (gone by
+          // 0.55 of the way in), so that two tunes in two keys are never heard at one strength.
+          const duck = file ? Math.max(0, 1 - FOLK_DUCK * this.folkNear) : 1;
+          if (n && duck > 0.05) this.synth!.play(noteRecipe(duck < 1 ? { ...n, vel: n.vel * duck } : n, spb), this.musicBus!, this.nextBeat + (n.beat - b) * spb);
         }
       }
       this.nextBeat += spb;

@@ -216,6 +216,9 @@ export const NATURES: Readonly<Record<string, Natures>> = {
   // (the lead, O-47) A lookout on a church tower, field glasses in hand: a gull is reported or saluted, and never
   // shoved: nobody is shooed off a tower, and the survey's station beside him stays a place to land.
   lookout: [['point', 0.55], ['salute', 0.45]],
+  // (the lead, O-43) The garrison's folk ensemble on the bandstand: they are playing, and play on. (A gull cannot
+  // come among them: the bandstand is solid from its floor to its roof, and it is the roof a gull lands on.)
+  band: [['ignore', 1]],
   // (the lead, O-39) A foot patrol, rifles slung: a gull is a matter for a report or, in case it is somebody's, a
   // salute. Neither leaves the beat, and neither is a shove: a patrol is to be seen, not to be in the way.
   patrol: [['salute', 0.5], ['point', 0.5]],
@@ -230,6 +233,7 @@ export function kindOf(p: { look: number; child: boolean; act: number; prop?: st
   if (p.child) return 'child';
   if (p.patrol) return 'patrol';
   if (p.prop === 'glasses') return 'lookout';
+  if (p.prop === 'balalaika' || p.prop === 'bayan' || p.prop === 'contrabass' || p.prop === 'tambourine') return 'band';
   if (p.prop === 'dog') return 'dog';
   if (p.act === ACTS.lounge) return 'deckchair';
   if (p.act === ACTS.fish || p.prop === 'rod' || p.prop === 'crabline' || p.prop === 'bucket') return 'fisherman';
