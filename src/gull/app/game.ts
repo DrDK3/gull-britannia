@@ -448,6 +448,12 @@ export class GullGame {
   private dropRingSeen = -1e9;
   private dropHint = false;
   private readonly dynRes = new DynamicResolution();
+  /**
+   * A step of the dynamic resolution, waiting for the next frame's draw. Resizing the canvas clears it: taken after the
+   * draw, each step showed one frame of nothing (a second of it on a slow machine, which is where steps are taken).
+   */
+  private scaleDue: number | undefined;
+  private scaleTaken = false;
   private fpsAcc = { n: 0, t: 0, fps: 0 };
   private publishT = 0;
   private weatherT = 0;
@@ -1566,6 +1572,7 @@ export class GullGame {
     if (!v) return;
     v.applyGraphics(presetSettings(p, v.graphics.cameraMotion), true);
     this.dynRes.reset(performance.now());
+    this.scaleDue = undefined;
     v.setDynamicScale(1);
     this.publish({ graphics: p });
   }
@@ -1622,6 +1629,11 @@ export class GullGame {
     // Messages keep real time (a slow frame does not shorten a line's reading time by much), and stop with the game.
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
+    if (this.scaleDue !== undefined) {
+      this.view?.setDynamicScale(this.scaleDue);
+      this.scaleDue = undefined;
+      this.scaleTaken = true;
+    }
     this.renderFrame(dt);
     this.afterDraw(now, raw * 1000);
     this.fpsAcc.n++;
@@ -1637,11 +1649,14 @@ export class GullGame {
       this.dynRes.skipWindow(now);
       return;
     }
-    const a = this.dynRes.frame(now, frameMs);
-    if (a?.kind === 'scale') {
-      this.view?.setDynamicScale(a.scale);
+    // The frame that took a step is not counted: the resize is a one-off cost.
+    if (this.scaleTaken) {
+      this.scaleTaken = false;
       this.dynRes.skipWindow(performance.now());
+      return;
     }
+    const a = this.dynRes.frame(now, frameMs);
+    if (a?.kind === 'scale') this.scaleDue = a.scale;
   }
 
   private snapPrev(): void {
