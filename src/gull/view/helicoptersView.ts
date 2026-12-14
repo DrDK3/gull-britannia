@@ -20,12 +20,14 @@ const SMOKE_N = 24;
 const SMOKE_S = 2.6;
 const SMOKE_EVERY = 0.14;
 /** The spray's ring is this many rotor radii across at its outer edge, and is raised only by a machine slower than this (m/s). */
-const SPRAY_R = 1.5;
+const SPRAY_R = 1.6;
 const SPRAY_V = 9;
+/** The ring's inner edge, as a share of its outer. */
+const SPRAY_INNER = 0.4;
 
 export class HelicoptersView {
   readonly group = new THREE.Group();
-  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.05, flatShading: true, side: THREE.DoubleSide });
+  private readonly material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, flatShading: true, side: THREE.DoubleSide });
   private readonly body: THREE.Mesh;
   private readonly mains: THREE.Mesh[];
   private readonly tail: THREE.Mesh;
@@ -64,10 +66,19 @@ export class HelicoptersView {
     this.mains = [part(this.material, false), part(this.material, false)];
     this.tail = part(this.material, false);
     // What the eye sees of a turning rotor: a thin dark disc.
-    this.disc = part(new THREE.MeshBasicMaterial({ color: 0x1c1f1a, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide }), false);
-    this.disc.geometry = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
-    this.spray = part(new THREE.MeshBasicMaterial({ color: 0xf4f7f6, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }), false);
-    this.spray.geometry = new THREE.RingGeometry(0.55, 1, 40).rotateX(-Math.PI / 2);
+    this.disc = part(new THREE.MeshBasicMaterial({ color: 0x1c1f1a, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), false);
+    this.disc.geometry = new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2);
+    // The spray: a ring that fades to nothing at both its edges (a ring with hard edges read as a mark painted on the water).
+    this.spray = part(new THREE.MeshBasicMaterial({ color: 0xf4f7f6, vertexColors: true, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }), false);
+    const ring = new THREE.RingGeometry(SPRAY_INNER, 1, 48, 4).rotateX(-Math.PI / 2);
+    const rp = ring.getAttribute('position');
+    const fade = new Float32Array(rp.count * 4);
+    for (let i = 0; i < rp.count; i++) {
+      const u = (Math.hypot(rp.getX(i), rp.getZ(i)) - SPRAY_INNER) / (1 - SPRAY_INNER);
+      fade.set([1, 1, 1, Math.sin(Math.PI * Math.max(0, Math.min(1, u)))], i * 4);
+    }
+    ring.setAttribute('color', new THREE.Float32BufferAttribute(fade, 4));
+    this.spray.geometry = ring;
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 3), 3));
     lg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array([1, 0.12, 0.1, 0.15, 1, 0.3, 1, 1, 0.95]), 3));
@@ -163,7 +174,7 @@ export class HelicoptersView {
         const r = R * SPRAY_R * pulse;
         this.spray.matrix.compose(this.v, this.q.identity(), this.s.set(r, 1, r));
         this.spray.matrixWorldNeedsUpdate = true;
-        (this.spray.material as THREE.MeshBasicMaterial).opacity = 0.26 * (1 - f.v / SPRAY_V) * Math.min(1, t.blow + 0.2);
+        (this.spray.material as THREE.MeshBasicMaterial).opacity = 0.42 * (1 - f.v / SPRAY_V) * Math.min(1, t.blow + 0.2);
         this.spray.visible = true;
       }
       // Smoke from the engine of a machine that met a gull, laid as it goes (a held game lays none).

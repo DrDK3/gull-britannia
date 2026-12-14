@@ -11,15 +11,19 @@ import * as THREE from 'three';
 import { HELI_TYPES, type HeliTypeId } from '../game/helicopters';
 import { Builder, noseNumber, type RGB } from './jetModels';
 
-const GREEN: RGB = [0.2, 0.25, 0.15];
-const GREEN_DARK: RGB = [0.14, 0.18, 0.11];
-const NAVY: RGB = [0.4, 0.45, 0.49];
-const NAVY_DARK: RGB = [0.27, 0.31, 0.35];
-const GLASS: RGB = [0.12, 0.18, 0.23];
-const DARK: RGB = [0.07, 0.07, 0.08];
-const BLADE: RGB = [0.16, 0.17, 0.16];
-const TIP: RGB = [0.82, 0.78, 0.62];
-const YELLOW: RGB = [0.85, 0.7, 0.15];
+// Colours are linear, as the jets' are: a dark olive green is about a twentieth of white, not a fifth (drawn at a
+// fifth, the first machine was the green of a mint).
+const GREEN: RGB = [0.06, 0.085, 0.04];
+const GREEN_DARK: RGB = [0.038, 0.054, 0.027];
+const NAVY: RGB = [0.19, 0.23, 0.26];
+const NAVY_DARK: RGB = [0.105, 0.13, 0.15];
+const GLASS: RGB = [0.13, 0.19, 0.25];
+/** Glazing against a pale body: darker, or the Navy's cabin is all one grey. */
+const GLASS_DEEP: RGB = [0.04, 0.07, 0.105];
+const DARK: RGB = [0.016, 0.016, 0.019];
+const BLADE: RGB = [0.035, 0.037, 0.035];
+const TIP: RGB = [0.7, 0.5, 0.08];
+const YELLOW: RGB = [0.8, 0.55, 0.05];
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 /** A box between two corners. */
@@ -121,7 +125,7 @@ function mi4(b: Builder, num: string): void {
     strut(b, V(side * 1.82, -1.6, 0.8), V(side * 0.95, -0.5, 0.6), 0.09, GREEN_DARK);
     strut(b, V(side * 1.82, -1.6, 0.8), V(side * 0.8, -1.4, 1.3), 0.07, GREEN_DARK);
   }
-  stars(b, 0.36, 0.42, 8.4, 0.3, { y: -1.62, z: 0.2, r: 0.55 });
+  stars(b, 0.39, 0.38, 7.6, 0.22, { y: -1.62, z: 0.2, r: 0.55 });
   noseNumber(b, num, 2.0, 1.0, 0.5, YELLOW, -0.2);
 }
 
@@ -154,20 +158,20 @@ function mi6(b: Builder, num: string): void {
     strut(b, V(side * 3.6, -3.6, 1.6), V(side * 1.35, -2.9, 0.2), 0.14, GREEN_DARK);
   }
   strut(b, V(0, -4.04, -8.6), V(0, -3.2, -8.5), 0.16, GREEN_DARK);
-  stars(b, 0.68, 0.14, 13.6, 0.5, { y: -3.32, z: 0.5, r: 0.95 });
+  stars(b, 0.78, -0.17, 11.5, 0.42, { y: -3.32, z: 0.5, r: 0.95 });
   noseNumber(b, num, -6.7, 1.6, 0.8, YELLOW, -1.5);
 }
 
 /** The Navy's small one: a glazed cabin for two, the engine behind them, a short boom with twin fins, four wheels. */
 function ka15(b: Builder, num: string): void {
   // The cabin, glazed forward; the engine's bay behind it; the short boom.
-  b.lathe([[-2.2, 0.0, -0.42], [-2.05, 0.4, -0.42], [-1.4, 0.68, -0.4], [-0.55, 0.72, -0.38], [0.7, 0.68, -0.35], [1.5, 0.45, -0.2], [2.1, 0.2, 0.0], [3.75, 0.11, 0.14], [3.95, 0.0, 0.15]], 12, (z) => (z < -0.55 ? GLASS : NAVY), 1.08);
+  b.lathe([[-2.2, 0.0, -0.42], [-2.05, 0.4, -0.42], [-1.4, 0.68, -0.4], [-0.55, 0.72, -0.38], [0.7, 0.68, -0.35], [1.5, 0.45, -0.2], [2.1, 0.2, 0.0], [3.75, 0.11, 0.14], [3.95, 0.0, 0.15]], 12, (z) => (z < -0.55 ? GLASS_DEEP : NAVY), 1.08);
   // The cabin's frame: a roof and a keel through the glazing, and the doors' posts.
   box(b, -0.06, 0.06, 0.28, 0.4, -2.0, -0.5, NAVY);
   box(b, -0.74, 0.74, -1.18, -1.05, -1.9, -0.5, NAVY);
   for (const side of [1, -1]) box(b, side * 0.7 - 0.03, side * 0.7 + 0.03, -1.1, 0.3, -0.62, -0.5, NAVY);
   // The engine's cowl behind the cabin, its cooling slots dark; the mast, tall, for two rotors.
-  port(b, 0.705, -0.3, 0.45, 0.24, NAVY_DARK);
+  port(b, 0.7, -0.3, 0.52, 0.2, NAVY_DARK);
   post(b, 0, -0.1, 0.3, 2.0, 0.09, DARK);
   post(b, 0, -0.1, 0.3, 0.62, 0.22, NAVY_DARK);
   // The tailplane across the boom's end with a fin at each tip.
@@ -181,7 +185,7 @@ function ka15(b: Builder, num: string): void {
     strut(b, V(side * 0.78, -1.3, 0.35), V(side * 0.55, -0.75, 0.3), 0.06, NAVY_DARK);
   }
   strut(b, V(0, -0.1, 3.0), V(0, -0.55, 3.5), 0.04, NAVY_DARK);
-  stars(b, 0.5, -0.38, 1.25, 0.2);
+  stars(b, 0.72, -0.55, 0.0, 0.17);
   noseNumber(b, num, 2.9, 0.14, 0.24, YELLOW, 0.08);
 }
 
