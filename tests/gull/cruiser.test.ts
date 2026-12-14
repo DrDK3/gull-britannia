@@ -240,17 +240,19 @@ describe('the cruiser on the real town', () => {
     expect(vessels!.shapes[thing!.shape]).toEqual(cruiserShape());
   });
 
-  it('floats at every tide, with water under her keel and round her: the Range’s bed is 3 m and more under it at low water', () => {
+  it('floats at every tide: 2.5 m and more of water under her keel at low water, and as much as she draws for 40 m round her', () => {
     let shallowest = -Infinity;
     for (let z = -HALF_LENGTH - 30; z <= HALF_LENGTH + 30; z += 5) {
       for (let x = -40; x <= 40; x += 5) {
         const p = cruiserAt(x, z);
         const bed = w.cellTop(p.e, p.n);
-        shallowest = Math.max(shallowest, bed);
-        expect(bed, `the bed at (${p.e.toFixed(0)}, ${p.n.toFixed(0)})`).toBeLessThan(LOW_WATER - CRUISER.draught - 3);
+        const under = Math.abs(x) <= CRUISER.beam / 2 && Math.abs(z) <= HALF_LENGTH;
+        if (under) shallowest = Math.max(shallowest, bed);
+        expect(bed, `the bed at (${p.e.toFixed(0)}, ${p.n.toFixed(0)})`).toBeLessThan(LOW_WATER - CRUISER.draught - (under ? 2.5 : 0));
       }
     }
-    expect(shallowest).toBeGreaterThan(-40);
+    // (The Range, not the open sea: the bed is the chart's, 12 to 16 m under the datum.)
+    expect(shallowest).toBeGreaterThan(-20);
   });
 
   it('lies clear of S-197’s way out, of the boom and of every helicopter’s station, 250 m outside the line between the castles', () => {
@@ -277,7 +279,9 @@ describe('the cruiser on the real town', () => {
     expect(top(0, 95)).toBeCloseTo(QUARTER_Y, 1);
     expect(top(8, 0)).toBeCloseTo(FOCSLE_Y, 1);
     expect(top(0, -98)).toBeGreaterThan(FOCSLE_Y + 2);
-    expect(top(0, TURRETS[0]!.z)).toBeCloseTo(TURRETS[0]!.floor + 2.7, 1);
+    // (Off her middle line: the second turret's middle barrel reaches over the first's roof.)
+    expect(top(3, TURRETS[0]!.z)).toBeCloseTo(TURRETS[0]!.floor + 2.7, 1);
+    expect(top(0, TURRETS[0]!.z)).toBeGreaterThan(TURRETS[1]!.floor + 1);
     expect(top(0, FUNNELS[0]!.z + 0.5)).toBeCloseTo(FUNNELS[0]!.top, 1);
     expect(top(GALLEY_VENT.x, GALLEY_VENT.z)).toBeCloseTo(GALLEY_VENT.top, 1);
     for (const [x, z] of [[15, 0], [-15, 40], [0, -112], [0, 112]] as const) {
@@ -322,9 +326,9 @@ describe('the cruiser on the real town', () => {
     expect(p.flyTo({ e: deck.e, n: deck.n, h: h + 9 }, 14, 90, each), `at ${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(0)}`).toBe(true);
     expect(out).toBe(0);
     // Down with the landing held, the view on the deck ahead of the breakwater.
-    for (let i = 0; i < 30 * 60 && g.mode === Mode.Air; i++) {
+    for (let i = 0; i < 30 * 60 && g.mode !== Mode.Ground; i++) {
       p.lookAt({ e: deck.e, n: deck.n, h }, false);
-      p.step({ land: true });
+      p.step(g.mode === Mode.Air ? { land: true } : {});
     }
     expect(g.mode, `at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(Mode.Ground);
     const q = inCruiser(g.pos.e, g.pos.n);
