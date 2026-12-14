@@ -18,8 +18,11 @@
  * So the way in is over her bows, low, and down her port side between her hull and three store lighters (LIGHTERS): a
  * lane LANE_M wide under two boat booms, to the accommodation ladder (LADDER), where the gull climbs over the deck
  * edge and the gun tub abreast the after funnel (TUB) and lets go on the ventilator (GALLEY_VENT). The tub is the gun
- * that bears there. Gristle, asked with the signal or unasked on the third pass, sits on its sights (TUB_BLIND_S), and
- * the lay there is GUNS.layBlind.
+ * that bears there. Gristle, asked with the signal or unasked on the third pass, leaves the lighter as the lead comes
+ * in (COMING_M) and sits on its sights (TUB_BLIND_S), and the lay there is GUNS.layBlind.
+ *
+ * Under her side is her lee: the breath comes back there (LEE_BREATH_S), so that the climb at the ladder can be made
+ * by a gull that worked all the way in.
  *
  * Everything is deterministic: the scatter of the bursts is from the mission's Rng. The rounds are drawn by the tank's
  * gunnery view, from the same list (GarrisonPlay.shots).
@@ -85,6 +88,14 @@ export const LADDER = { z0: -9, z1: -2, out: 1.25, foot: 0.7 } as const;
 export const TUB = MOUNTS_37.find((m) => m.x < 0 && m.z === 19)!;
 /** Gristle on its sights: for this long (s) the tub lays as slowly as GUNS.layBlind. */
 export const TUB_BLIND_S = 40;
+/** He leaves the lighter when the lead is inside the arc ahead of her within this of her stem (m), or under her side. */
+export const COMING_M = 140;
+/**
+ * The lee of her side: flying under it, a gull has all its breath back in this many seconds (gull.ts `breath`), however
+ * hard it is working. A rule of this file, not the bird's: the climb at the ladder is 10 m in 30, which a gull out of
+ * breath cannot make (5 m), and one that held its wingbeat all the way in over her bows arrives with none.
+ */
+export const LEE_BREATH_S = 4;
 /** A drop within this of the ventilator's middle goes down it (m): the trunk's mouth and its cowl. */
 export const VENT_R = 0.95;
 /** The opening of the mark's gate: this far ahead of her stem the marker first leads (m). */
@@ -206,6 +217,8 @@ export class Mission7 extends Mission {
   gristle!: Wingman;
   asked = false;
   unasked = false;
+  /** Asked, and waiting on the lighter for the lead to come in. */
+  wanted = false;
   tubBlind = 0;
   /** The pass on which it was hit, and whether anybody was on the tub then. */
   hitPass = 0;
@@ -369,8 +382,8 @@ export class Mission7 extends Mission {
     this.sailor('sinitsyn', this.at(-4.9, -34, TIER2_Y), H - Math.PI / 2, 'idle', 0, 'officer');
     this.sailor('vorobyov', this.at(-5.1, -30, TIER2_Y), H - Math.PI / 2, 'attention', 0.3);
     this.sailor('drozdov', this.at(-(SIDE_X - 1.4), LADDER.z0 - 3, deckAt(LADDER.z0)), H - Math.PI / 2, 'idle', 0.6);
-    this.sailor('layer', this.at(TUB.x - 0.45, TUB.z - 0.5, TUB.y + 0.25), H - Math.PI / 2, 'idle', 0.2);
-    this.sailor('loader', this.at(TUB.x + 0.45, TUB.z + 0.5, TUB.y + 0.25), H - Math.PI / 2, 'idle', 0.7);
+    this.sailor('layer', this.at(TUB.x - 0.45, TUB.z - 0.5, TUB.y), H - Math.PI / 2, 'idle', 0.2);
+    this.sailor('loader', this.at(TUB.x + 0.45, TUB.z + 0.5, TUB.y), H - Math.PI / 2, 'idle', 0.7);
 
     // The Wing, on the first lighter's stack: chalked, resting. Gristle is the one that can be asked.
     const L1 = LIGHTERS[0]!;
@@ -560,6 +573,8 @@ export class Mission7 extends Mission {
     const g = this.gull;
     const { x, z } = inCruiser(g.pos.e, g.pos.n);
     const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
+    // The lee of her side: the breath comes back.
+    if (flying && this.sight === 'under') g.breath = Math.min(1, g.breath + dt / LEE_BREATH_S);
     // Under her side for the first time: the first order is done.
     if (flying && this.sight === 'under' && x < 0 && this.objectiveState('bows') === 'active') {
       this.completeObjective('bows');
@@ -567,18 +582,27 @@ export class Mission7 extends Mission {
       this.setObjectiveTarget('side', () => this.ladderMark());
       this.sayLineOnce('m7.side', 'm7.side');
     }
+    // The lead is coming in: inside the arc ahead of her within COMING_M of her stem, or under her port side. That is
+    // when Gristle goes, so that he is on the sights as the lead climbs: asked, or on the third pass unasked.
+    // Aft along her, as a gull flying in over her bows goes (m/s).
+    const closing = -(g.vel.e * Math.sin(CRUISER.heading) + g.vel.n * Math.cos(CRUISER.heading));
+    const coming = flying && x < 0.5 * SIDE_X && closing > 3 && ((this.sight === 'ahead' && z > -HALF_LENGTH - COMING_M) || (this.sight === 'under' && z < LADDER.z0));
+    if (coming && !this.gristle.flying && !this.gristle.away && this.tubBlind <= 0) {
+      if (this.wanted) {
+        this.wanted = false;
+        this.sendGristle();
+      } else if (!this.asked && !this.unasked && this.tally.missed >= PASS_HELP.unasked) {
+        this.unasked = true;
+        this.sayLine('m7.unasked');
+        this.sendGristle();
+      }
+    }
     if (flying && this.inLane()) {
       if (!this.onPass) {
         this.onPass = true;
         this.pastLadder = false;
         this.passT = 0;
         this.tally.passes++;
-        // The third pass, and nobody has asked: Gristle goes anyway.
-        if (!this.asked && !this.unasked && this.tally.missed >= PASS_HELP.unasked && !this.gristle.flying && !this.gristle.away) {
-          this.unasked = true;
-          this.sayLine('m7.unasked');
-          this.sendGristle();
-        }
       }
       if (this.tally.passes === 1) {
         if (z > BOOMS[0]!.z - 26 && z < BOOMS[0]!.z) this.sayLineOnce('m7.boom1', 'm7.boom1');
@@ -627,16 +651,17 @@ export class Mission7 extends Mission {
   protected override onSignal(): boolean {
     if (this.hit || this.fired) return true;
     const w = this.gristle;
-    if (w.flying || w.away) {
-      this.toast(this.tubBlind > 0 ? T('tub') : 'Gristle is on his way', 'info');
+    if (w.flying || w.away || this.wanted) {
+      this.toast(T(this.tubBlind > 0 ? 'tub' : this.wanted ? 'waiting' : 'coming'), 'info');
       return true;
     }
     this.asked = true;
+    // He goes when the lead comes in (tickPass), not before: forty seconds on the sights is all he will sit.
+    this.wanted = true;
     this.sfx('flock', undefined, -2);
     if (this.objectiveState('ask') === 'active') this.completeObjective('ask');
     this.sayLineOnce('m7.ask', 'm7.ask');
     this.sayLineOnce('m7.ask1', 'm7.ask', 1);
-    this.sendGristle();
     return true;
   }
 

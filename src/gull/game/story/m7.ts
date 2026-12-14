@@ -55,6 +55,8 @@ export const M7_STORY: FileStory = {
     swept: 'Swept off her deck by the boatswain’s hose',
     tub: 'Gristle is on the gun tub’s sights: it cannot lay',
     tubOff: 'The gun tub can lay again',
+    coming: 'Gristle is on his way to the gun tub',
+    waiting: 'Gristle goes when you come in over her bows',
     deck: 'On her deck. Not in the ventilator',
     hit: 'In the samovar. Forty litres',
     cease: 'The cruiser has ceased firing',
@@ -91,7 +93,7 @@ export const M7_STORY: FileStory = {
     { id: 'm7.seen', when: 'The guns have the gull in sight for the first time.', lines: [say('mother', 'They have seen you. Down, and dead ahead of her, or under her side. Chalk in a moment.', 'urgent')] },
     { id: 'm7.chalked', when: 'The first burst that marks the gull.', lines: [say('mother', 'Marked. It brushes off. Get low and come in over her bows again.')] },
     { id: 'm7.arc', when: 'Inside her range, dead ahead and low, for the first time.', lines: [say('mother', 'Good. She cannot fire over her own bows. Stay under seven metres. Keep her stem dead ahead.')] },
-    { id: 'm7.side', when: 'Under her port side for the first time.', lines: [say('mother', 'Under her side. Nothing bears. Stay below her deck. The lighters are on your right.')] },
+    { id: 'm7.side', when: 'Under her port side for the first time.', lines: [say('mother', 'Under her side. Nothing bears. Stay below her deck. It is her lee: get your wind back for the climb.')] },
     { id: 'm7.boom1', when: 'Coming up to the first boat boom.', lines: [say('mother', 'Boat boom ahead, with a whaler under its outer end. Keep in by her side.')] },
     { id: 'm7.boom2', when: 'Coming up to the second boat boom.', lines: [say('mother', 'Second boom. Painters on a stage against her side. Keep out by the lighters.')] },
     { id: 'm7.ladder', when: 'Abreast the accommodation ladder, in the lane, on the first pass.', lines: [say('mother', 'The ladder. Climb now. Over the gun tub, by the after funnel. Let go on the ventilator.', 'urgent')] },
@@ -115,7 +117,7 @@ export const M7_STORY: FileStory = {
     {
       id: 'm7.ask',
       when: 'The Wing is asked with the signal.',
-      lines: [say('mother', 'They heard.'), say('gristle', 'Asked. Finally. I’ll sit on the tub’s sights. You do the clever part.')],
+      lines: [say('mother', 'They heard.'), say('gristle', 'Asked. Finally. Come in over her bows and I’ll sit on the tub’s sights. You do the clever part.')],
     },
     { id: 'm7.unasked', when: 'The third pass begins and nobody has asked the Wing: Gristle goes anyway.', lines: [say('gristle', 'Nobody asked. I’m on the tub anyway. Say nothing.')] },
     {
