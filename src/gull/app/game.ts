@@ -59,7 +59,7 @@ import { JetsView } from '../view/jetsView'; // handoff: (jets)
 import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
-import { SteamerRun } from '../game/steamer'; // (the lead, O-38)
+import { STEAMER_LYING, SteamerRun } from '../game/steamer'; // (the lead, O-38)
 import { SteamerView } from '../view/steamerView'; // (the lead, O-38)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
@@ -1004,7 +1004,10 @@ export class GullGame {
     for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
     // (the lead, O-38) The paddle steamer: whether she sails in this file, and when, from the same seed.
-    world.movers.driver<SteamerRun>('steamer')?.reset(id, (jseed * 13 + this.sorties * 0xc2b2ae35) >>> 0, world.waterLevel);
+    const duke = world.movers.driver<SteamerRun>('steamer');
+    duke?.reset(id, (jseed * 13 + this.sorties * 0xc2b2ae35) >>> 0, world.waterLevel);
+    // Where she sails the scenery's ship lying still is left out from the first frame, before the first step of play.
+    if (duke?.sails && !m.hiddenVessels.includes(STEAMER_LYING)) m.hiddenVessels = [...m.hiddenVessels, STEAMER_LYING];
     // (helicopters) The helicopters' visits likewise, on a stream of their own.
     world.movers.driver<Helicopters>('helicopters')?.reset(id, (jseed * 7 + this.sorties * 0x85ebca6b) >>> 0);
     // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).

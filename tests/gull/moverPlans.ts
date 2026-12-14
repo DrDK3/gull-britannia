@@ -7,6 +7,7 @@ import { ferryStates } from '../../src/app/ferrySchedule';
 import { fixedPart, MooringMovers, moored, type StreamAt } from '../../src/gull/game/moorings';
 import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
+import { SteamerRun } from '../../src/gull/game/steamer';
 import { TankPatrol } from '../../src/gull/game/tankPatrol';
 import { Townsfolk } from '../../src/gull/game/townsfolk';
 import { listSolids, type SceneryList } from '../../src/gull/game/scenery';
@@ -148,4 +149,18 @@ export function addTankPatrol(w: World, closed: readonly { e: number; n: number;
   const folk = w.movers.driver<Townsfolk>('people');
   if (folk) folk.keepOut = keepOut;
   return tank;
+}
+
+/**
+ * Round "steamer": PS Duke of Devonshire on her round (src/gull/game/steamer.ts), as the game builds her
+ * (src/gull/app/game.ts addMovers): giving way to the river's timetabled boats where the world has them. She sails
+ * as the file `fileId` has her (STEAMER_POLICY), on `seed`.
+ */
+export function addSteamer(w: World, fileId = 'free', seed = 1): SteamerRun {
+  const steamer = new SteamerRun();
+  const river = w.movers.driver<RiverMovers>('river');
+  if (river) steamer.others = () => river.movers;
+  steamer.reset(fileId, seed, w.waterLevel);
+  w.movers.add(steamer);
+  return steamer;
 }

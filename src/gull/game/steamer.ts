@@ -263,6 +263,8 @@ export type SteamerPhase = 'lying' | 'astern' | 'checked' | 'round' | 'in';
 const LOOK_S = 45;
 const LOOK_EVERY_S = 3;
 const NEAR_M = 14;
+/** Going on must bring her this much nearer another vessel than lying where she is would, before she holds back (m). */
+const GAIN_M = 1;
 /** She looks again this often (s). */
 const THINK_S = 0.5;
 /** Coming in, she is at her cruise for this far up from the pool (m), then slow through the gap to her buoy. */
@@ -369,35 +371,34 @@ export class SteamerRun implements MoverDriver {
   }
 
   /**
-   * Is her way clear for the next LOOK_S seconds? Every vessel she is told of is taken on at its speed now; she is
-   * taken on at hers. A vessel that would come within NEAR_M of her hull then, and is not that near already, stops
-   * her before she gets there; one that would meet her even if she stopped where she is does not (stopping would not
-   * help: she goes on and clears the water).
+   * Is her way clear for the next LOOK_S seconds? Every vessel she is told of is taken on at its speed now, and she
+   * twice: going on at hers, and lying where she is. She holds back for one she would come within NEAR_M of (hull to
+   * hull, end on) by going on, when lying where she is would keep her further from it; one that would come as near
+   * to her where she lies is no reason to stop (stopping would not help: she goes on and clears the water).
    */
   clearAhead(): boolean {
     const others = this.others();
     if (!others.length) return true;
     const half = STEAMER_SIZE.length / 2;
     const speed = Math.max(this.v, 1);
+    const here = this.ship.pose;
     for (const o of others) {
       if (!o.active || o.hidden) continue;
-      const here = this.ship.pose;
       const reach = half + o.radius + NEAR_M;
       // Far off and not coming this way in the time: not looked at.
       const d0 = Math.hypot(o.pose.e - here.e, o.pose.n - here.n);
       const closing = Math.hypot(o.vel.e, o.vel.n) + speed;
       if (d0 > reach + closing * LOOK_S) continue;
-      if (d0 < reach) continue; // already that near: go on
-      let meets = false;
-      let meetsIfStopped = false;
+      let go = Infinity;
+      let stay = d0;
       for (let t = LOOK_EVERY_S; t <= LOOK_S; t += LOOK_EVERY_S) {
         const oe = o.pose.e + o.vel.e * t;
         const on = o.pose.n + o.vel.n * t;
         const me = this.ahead(speed * t, this.q);
-        if (Math.hypot(oe - me.e, on - me.n) < reach) meets = true;
-        if (Math.hypot(oe - here.e, on - here.n) < reach) meetsIfStopped = true;
+        go = Math.min(go, Math.hypot(oe - me.e, on - me.n));
+        stay = Math.min(stay, Math.hypot(oe - here.e, on - here.n));
       }
-      if (meets && !meetsIfStopped) return false;
+      if (go < reach && go < stay - GAIN_M) return false;
     }
     return true;
   }
