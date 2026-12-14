@@ -40,6 +40,7 @@ import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
 import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
+import { PLAY_BOUNDS } from '../game/playArea';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
@@ -108,7 +109,9 @@ const WIND_HOLD_S = 3;
 /** The play area: Dartmouth, the harbour and Kingswear (local metres). */
 // handoff: m6. To the harbour mouth: past Dartmouth Castle to the edge of the baked town (e 600) and a little beyond it
 // over the water (the scene's own terrain), and down to n −820, so that File 6's boom and the castle can be flown round.
-export const PLAY_BOUNDS = { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 };
+// Gull Britannia: (the owner, 14 December 2026) and out of the mouth to the cruiser in the Range: the area is two
+// boxes now, in src/gull/game/playArea.ts (the tests' real town reads the same).
+export { PLAY_BOUNDS };
 /**
  * Collision grids: 2 m over the play area, 0.5 m over the old town and the quays. handoff: (footing) And 0.5 m over the
  * other places a player lands (the North Embankment, the Higher Ferry and Sandquay; the College's front; Kingswear's
@@ -122,6 +125,9 @@ export const CAPTURE_AREAS: CaptureArea[] = [
   { e0: -720, n0: 900, e1: -540, n1: 1080, cell: 0.5, ss: 4, name: 'college' },
   { e0: -40, n0: -60, e1: 260, n1: 300, cell: 0.5, ss: 4, name: 'kingswear' },
   { e0: 480, n0: -760, e1: 600, n1: -620, cell: 0.5, ss: 4, name: 'castle' },
+  // The Range off the river's mouth, out to the cruiser and the cliffs either side (playArea.ts RANGE_BOX, 40 m wider).
+  // Listed after the harbour: where the two overlap, the harbour's grid is read (World sorts by cell, and keeps order).
+  { e0: 380, n0: -1540, e1: 1460, n1: -560, cell: 2, ss: 4, name: 'range' },
 ];
 
 export type Screen = 'loading' | 'title' | 'briefing' | 'playing' | 'results' | 'error';

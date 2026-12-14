@@ -336,6 +336,14 @@ interface CellPart {
   h: number;
 }
 
+/** A box of the play area (local metres). */
+export interface PlayBox {
+  eMin: number;
+  eMax: number;
+  nMin: number;
+  nMax: number;
+}
+
 export class World {
   readonly grids: Grid[];
   /** handoff: (solids) The water's level (m ODN); setting it floats the scenery afloat (ScenerySolid.float). */
@@ -362,7 +370,12 @@ export class World {
   /** Ground where no grid reaches (m ODN), e.g. SailSim's terrain function. */
   private readonly beyond: (e: number, n: number) => number;
   /** Where the play area ends (soft limit, handled by the gull). */
-  readonly bounds: { eMin: number; eMax: number; nMin: number; nMax: number };
+  /**
+   * The play area: one box, or that box and others that reach out of it (`also`: the Range off the river's mouth,
+   * src/gull/game/playArea.ts). Ask `inPlay`, `edgeRoom`, `roomTowards` and `homeFrom` rather than reading the box.
+   */
+  readonly bounds: PlayBox & { also?: readonly PlayBox[] };
+  private readonly boxes: readonly PlayBox[];
 
   /** Bare ground where people walk (no roofs or tree crowns), m ODN. */
   private readonly ground?: (e: number, n: number) => number;
@@ -395,7 +408,49 @@ export class World {
     this.ground = o.ground;
     const g = this.grids[this.grids.length - 1];
     this.bounds = o.bounds ?? (g ? { eMin: g.e0, eMax: g.e0 + g.nx * g.cell, nMin: g.n0, nMax: g.n0 + g.ny * g.cell } : { eMin: -1e4, eMax: 1e4, nMin: -1e4, nMax: 1e4 });
+    this.boxes = [this.bounds, ...(this.bounds.also ?? [])];
     if (o.posts) this.addPosts(o.posts);
+  }
+
+  // ------------------------------------------------------------------ the play area
+
+  /** Whether (e, n) is in the play area: in any of its boxes. */
+  inPlay(e: number, n: number): boolean {
+    for (const b of this.boxes) if (e >= b.eMin && e <= b.eMax && n >= b.nMin && n <= b.nMax) return true;
+    return false;
+  }
+
+  /** How far inside the play area (e, n) is (m): the most room any of its boxes gives it; 0 or less outside. */
+  edgeRoom(e: number, n: number): number {
+    let best = -Infinity;
+    for (const b of this.boxes) best = Math.max(best, Math.min(e - b.eMin, b.eMax - e, n - b.nMin, b.nMax - n));
+    return best;
+  }
+
+  /** How far (e, n) may go east (de > 0), west, north (dn > 0) or south before it leaves the play area (m; 0 outside). */
+  roomTowards(e: number, n: number, de: number, dn: number): number {
+    let best = 0;
+    for (const b of this.boxes) {
+      if (e < b.eMin || e > b.eMax || n < b.nMin || n > b.nMax) continue;
+      best = Math.max(best, de > 0 ? b.eMax - e : de < 0 ? e - b.eMin : dn > 0 ? b.nMax - n : n - b.nMin);
+    }
+    return best;
+  }
+
+  /** The box (e, n) is in, or the nearest to it: a gull turned back makes for its middle and is kept inside it. */
+  homeBox(e: number, n: number): PlayBox {
+    let best = this.boxes[0]!;
+    let d = Infinity;
+    for (const b of this.boxes) {
+      // Inside: the deeper the better (negative). Outside: the distance to it.
+      const out = Math.hypot(Math.max(b.eMin - e, 0, e - b.eMax), Math.max(b.nMin - n, 0, n - b.nMax));
+      const k = out > 0 ? out : -Math.min(e - b.eMin, b.eMax - e, n - b.nMin, b.nMax - n);
+      if (k < d) {
+        d = k;
+        best = b;
+      }
+    }
+    return best;
   }
 
   // ------------------------------------------------------------------ posts (handoff: footing)
@@ -624,12 +679,9 @@ export class World {
     const w = this.windField.at(e, n, h, ahead);
     const m = this.windEdge;
     if (m > 0) {
-      const b = this.bounds;
       const k = (d: number) => Math.max(0, Math.min(1, d / m));
-      if (w.e > 0) w.e *= k(b.eMax - e);
-      else w.e *= k(e - b.eMin);
-      if (w.n > 0) w.n *= k(b.nMax - n);
-      else w.n *= k(n - b.nMin);
+      w.e *= k(this.roomTowards(e, n, w.e > 0 ? 1 : -1, 0));
+      w.n *= k(this.roomTowards(e, n, 0, w.n > 0 ? 1 : -1));
     }
     return w;
   }

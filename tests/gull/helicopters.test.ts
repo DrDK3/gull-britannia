@@ -241,8 +241,8 @@ describe('the Air Regiment’s helicopters: a visit', () => {
 
 describe('the Air Regiment’s helicopters: every visit on the real town', () => {
   const w = realTown();
-  const B = w.bounds;
-  const inside = (e: number, n: number) => e > B.eMin && e < B.eMax && n > B.nMin && n < B.nMax;
+  // The play area is more than one box (src/gull/game/playArea.ts): the Range, and the cruiser in it, are inside.
+  const inside = (e: number, n: number) => w.inPlay(e, n);
 
   it('stands over open water at every station: the whole of its rotor and its downwash, for the largest machine', () => {
     const R = HELI_TYPES.mi6.rotor / 2 + WASH_PAD + 6;

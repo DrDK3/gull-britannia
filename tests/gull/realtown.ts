@@ -19,6 +19,7 @@ import { decodeGridPlanes } from '../../src/sim/geo/pack';
 import { WATER } from './m1world';
 import { readInt16LE } from '../../src/gull/view/collisionData';
 import { addSceneryLists, type Lie, type SceneryList } from '../../src/gull/game/scenery';
+import { PLAY_BOUNDS } from '../../src/gull/game/playArea';
 
 /** The grids' directory. `GULL_GEO_DIR` points the tests at another bake of the town (an older one, say): a route that
  * only holds on one bake is too finely balanced, since every change of roofs changes the wind's lee. */
@@ -102,7 +103,7 @@ export function realScenery(): SceneryList[] {
  */
 export function realTown(waterLevel = WATER, lie: Lie = 'ebb'): World {
   const { grids, posts, scenery } = load();
-  const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: { eMin: -1150, eMax: 640, nMin: -820, nMax: 1350 }, posts });
+  const w = new World({ grids, waterLevel, beyond: levelBeyond(grids), bounds: PLAY_BOUNDS, posts });
   addSceneryLists(w, scenery, lie);
   return w;
 }

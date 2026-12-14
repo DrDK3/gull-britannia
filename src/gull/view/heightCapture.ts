@@ -30,6 +30,7 @@ import { HARD_POSTS } from '../../render/sandquay67/index'; // handoff: (afloat2
 import { mooredPoses } from './river1967';
 import { shapeOf, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
+import { CRUISER, cruiserShape } from '../game/cruiser';
 
 export interface CaptureArea {
   e0: number;
@@ -558,7 +559,9 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   const vesselShapes: ShapeData[] = [];
   for (const v of [...af.lying.map((l) => ({ ...l, group: l.name as string | undefined })), ...af.ships.map((sh) => ({ ...sh, group: undefined }))]) {
     vessels.push({ shape: vesselShapes.length, at: [r2(v.e), r2(v.n), r4(v.heading), 0], group: v.group });
-    vesselShapes.push(shapeToData(shapeOf(v.obj, VESSEL_SHAPE)));
+    // The cruiser's shape is her plan's own (src/gull/game/cruiser.ts): her drawing is made from the same figures, and a
+    // measured shape would be one box a slice over everything that stands on her deck.
+    vesselShapes.push(v.group === CRUISER.name ? cruiserShape() : shapeToData(shapeOf(v.obj, VESSEL_SHAPE)));
   }
   out.push({ kind: 'vessels', tag: 'vessel', sight: true, afloat: true, shapes: vesselShapes, things: vessels });
 

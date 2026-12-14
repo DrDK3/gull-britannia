@@ -1064,8 +1064,8 @@ export abstract class Mission implements GullHost, GuardHost {
         break;
       }
     }
-    const b = W.bounds;
-    const edge = Math.min(g.pos.e - b.eMin, b.eMax - g.pos.e, g.pos.n - b.nMin, b.nMax - g.pos.n);
+    const b = W.homeBox(g.pos.e, g.pos.n);
+    const edge = W.edgeRoom(g.pos.e, g.pos.n);
     if (!blocked && edge > TRAIN_OFF_M && !m.data['alight']) return;
     // Turned for home: back along the line she came by (clear: she has just come through it), or, at the file's edge,
     // towards its middle.
