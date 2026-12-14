@@ -13,12 +13,18 @@ import { dartBerths } from '../../src/sim/env/traffic';
 import { ANNEX_A } from '../../src/gull/game/m3';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STATION_PONTOON, STRUCTURES_1967 } from '../../src/gull/view/river1967';
 import { Boatfloat } from '../../src/render/boatfloat';
+import { BOATFLOAT_FLOOR_ODN, boatfloatDepth } from '../../src/render/boatfloatPlan';
 import { FRAME, LENGTH } from '../../src/gull/game/m4boat';
 import { M1 } from '../../src/gull/game/m1';
 import { riverData } from './riverData';
 
 const R = riverData();
-const ground = (e: number, n: number) => R.geo.bedElevation(n, e);
+/**
+ * The ground as drawn. Inside the Boat Float's rim that is its floor: the walls are drawn upright on the plan's lines
+ * (src/render/boatfloatPlan.ts), while the grid's own ground slopes through each wall over a cell, and a boat lying
+ * 0.3 m off the face would read as aground on it.
+ */
+const ground = (e: number, n: number) => (boatfloatDepth(e, n) > 0 ? Math.min(BOATFLOAT_FLOOR_ODN, R.geo.bedElevation(n, e)) : R.geo.bedElevation(n, e));
 const ebbAt = (n: number, e: number) => {
   const t = R.geo.streamPattern(n, e).tidal;
   return Math.hypot(t.n, t.e) > 1e-6 ? t : undefined;
