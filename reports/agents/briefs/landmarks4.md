@@ -20,6 +20,51 @@ Four places, each known to everyone who knows the town. For each: your own pictu
 and the street, on both presets; what a person who knew it in the 1960s would call wrong; the record; then the
 mend, loudest first.
 
+## What the lead found on 14 December (read before you start)
+
+Measured from the 1:2,500 sheet of about 1904 and the six-inch sheet of about 1960, resampled into the game's frame
+with `tools/kingswear/sheet.py` (`25_inch/devon2nd` at zoom 18 and `os/britain10knatgrid` at zoom 16, the box
+-370 300 -190 460 at 5 px/m: the station's outline on the old sheet lies on today's within a metre, so no shift is
+needed here), and from the bake's own ground (`World.footAt` over the same box).
+
+- **The Boat Float is a trapezoid, and the game's edge is a rectangle.** The sheets and today's roads agree on its
+  corners: north-west (-346, 414), north-east (-287, 427), south-east (-293, 364), south-west (-332, 360). The west
+  wall slants, the north wall rises to the east, and the basin is 59 m wide at its north end and 39 m at its south.
+  `BOATFLOAT_EDGE` (`src/render/boatfloat.ts`) has (-338, 421), (-292, 420), (-293, 367), (-340, 368): up to 8 m out
+  at three corners. The terrain under it is the true shape, so the railings, the missing walls and the boats are
+  laid on a line the ground does not follow.
+- **The slip down the east side is walled off.** The list entry: "A flight of steps lead down to the water on the
+  west side and there is a ramp down the east side." The 1904 sheet letters "Slip" inside the north-east corner, a
+  strip along the east wall. In the baked ground it is there (a strip at e -290 to -288 from n 432 to n 400, 0.5 to
+  2.5 m), but a wall is drawn between it and the basin at e -292, so it is a trench.
+- **The bridge is iron, not an arch.** The entry: "the road bridges a channel connecting the float to the River
+  Dart ... carried on a pair of large cast-iron girders fashioned with a flat segmental arch below." The game paints
+  a round-headed stone arch on each wall face (`archMesh`).
+- **Also in the entry:** limestone with some granite, coursed; the west wall of larger blocks, vertical to a
+  projecting plinth; the other walls slightly battered with no plinth; a small blocked arch towards the west end of
+  the north wall; a listed cast-iron lamp post a metre south of the float (octagonal pedestal, foliage, two fluted
+  arms).
+- **The long jetty at the station is today's.** The data's fixed pier "Town Jetty" is a 23 m arm from the quay and a
+  head 108 m long. Wikipedia (Dartmouth railway station): in 1986 "the covered wooden pontoon was removed and
+  replaced by a larger open concrete and steel pontoon". Both old sheets show only the station, a jetty about 25 m
+  long from the building's south end, and the pontoon (21 by 9 m, lying north and south) at its end, its middle
+  about 30 m from the building. The game keeps the whole Town Jetty (`pierStood1967`; `tests/gull/era1967.test.ts`
+  expects it) and floats the covered pontoon beyond its head, 44 m out. For 1967 the head should go and the
+  pontoon come in to the end of the jetty. **File 6's queue stands on that head** (`M6.pontoon`, `M6.gate`,
+  `src/gull/game/m6route.ts`; the rail in `m6props.ts`), two of the Steamboat Company's boats lie against it
+  (`src/render/afloat/lying1967.ts`), four ferry routes end on it (`ferries1967`, `src/sim/env/landings.ts`) and the
+  street's people walk it: moving them is the work. It needs File 6's flights in hand and a bake.
+- **The station building is the list's "Embankment Bistro / Former Dartmouth Station"** (the owner's "pontoon
+  café"). The entry: timber-framed in large panels with middle rails, painted, on a brick plinth; one storey, a
+  six-bay front; two original front doorways (the bay right of centre and the right end bay); a canopy with a timber
+  valance across the front on cast-iron brackets, roofed with corrugated iron and glass; a timber box cornice; a
+  hipped roof with a flat top for ventilators inside a cast-iron balustrade, each standard with a large star and
+  taller finials at each end; at the south end a covered approach to the landing stage under a pitched
+  corrugated-iron roof on a single iron upright. Wikipedia: it stood partly on oak piles over the river until the
+  Embankment was moved outward in 1986. `src/render/station.ts` draws it in today's colours from the owner's
+  photographs of 2026: for 1967 it wants the Western Region's paint, no restaurant's windows, and the two doors.
+- Francis Frith's site refuses automated reading (403): do not try it.
+
 ## 1. The Boat Float
 
 The inner harbour between the Quay and the Embankment, entered under the Embankment's road by a bridge. Drawn by
