@@ -104,9 +104,9 @@ The owner's words, in full:
 | # | What | Size | State |
 | --- | --- | --- | --- |
 | O-44 | "Houses on hills seem to appear buried into the hip at the rear of the house." (Read as: buried into the hill at the rear.) | L | Open |
-| O-45 | "Part of the platform at the station is blocked off - the gull should be able to fly under the canopy and walk or fly across the platform." | M | Open |
+| O-45 | "Part of the platform at the station is blocked off - the gull should be able to fly under the canopy and walk or fly across the platform." | M | **Built** (the lead, `lead/dec14e`). Two things blocked it. The train shed was baked into the height grids, where a roof is a block down to the ground. And the data has a second flat "roof" outline over the canopy's platform (building 3487, 3.4 to 7.7 m), which the town's builder drew as a slab 2.5 m over the paving. Now the shed and canopy are out of the grids and solid as a plan with air under it (`trainShedSolids`, the bake's `station` list, tag `roof`); both outlines are undrawn (`kingswear-shed-roof`, `kingswear-canopy-roof`); the landing assist sees such a roof from below as an underside and its glide keeps out of it. `tests/gull/trainShed.test.ts` flies in under the north gable, lands, walks across, presses up at the roof, flies the canopy's length under it and lands on the roof. Left: the glide's check is for tagged roofs only (File 4's hull and other solids are as before) |
 | O-46 | "It should also be able to access the interior of the train. If it leaves with the gull oil board, it should lead to an end game and the need for the player to start again." (Read as: with the gull on board.) | M | Open |
-| O-47 | "There should be a lookout on top of the church in the town and one in Kingswear." | M | Open |
+| O-47 | "There should be a lookout on top of the church in the town and one in Kingswear." | M | **Built** (the lead, `lead/dec14e`): a man of the garrison with field glasses at the parapet of St Saviour's tower and another on St Thomas's at Kingswear (`src/render/period/lookouts.ts`), the same on both presets, solid, and they answer a gull only by pointing or saluting. File 3 keeps its own sergeant on St Saviour's and clears the lookout there. `tests/gull/lookouts.test.ts` |
 
 ## The owner's list of 12 December 2026
 
