@@ -2,9 +2,10 @@
  * PS Duke of Devonshire: her figures, her solids, and her round of the harbour (the owner, 14 December 2026: "the
  * paddle steamer by the Higher Ferry doesn't seem to move").
  *
- * **The history, and the game's choice (reports/backlog.md D66).** In June 1967 she was a sailing school's
- * accommodation ship on a buoy below the Higher Ferry and never moved under her own steam again; the last Dart
- * paddler in service had stopped in 1965. In the game's 1967 the garrison has her boiler lit for "cultural
+ * **The history, and the game's choice (reports/backlog.md D66).** By the research (research_notes, "Dartmouth and
+ * the Dart in 1967", verification_river_railway.md) she lay on the Kingswear side just below the Higher Ferry as a
+ * sailing school's ship from February 1965 until she was towed away in October 1968, and no paddle steamer on the
+ * Dart was in steam that summer. In the game's 1967 the garrison has her boiler lit for "cultural
  * excursions": she backs out past the ferry, turns, steams down the fairway to turn again off the town, and comes back
  * to her buoy. File 5 (dawn, before her day begins) and the night files leave her lying where the scenery has her.
  *
