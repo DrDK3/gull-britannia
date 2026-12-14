@@ -734,22 +734,71 @@ market's eaves, the lychgate 64 of Kingswear's, and 8 of the harbour's 2 m cells
 three posts more (180). Nothing else moved. Seen on both presets; before and after in
 `docs/screenshots/dec12/monuments-before-after.jpg` (the lychgate from the south and the west, the memorial, the trough).
 
-**Found and not put right: the footpath at St Petrox runs through the tower.** The map's path from the castle's car
-park to the church passes the west end at (497.1, -646.4), and the tower drawn at (500, -645), 5 m square, stands on
-1.3 m of it: the strip goes in at the tower's north face and comes out at its west, and the walkers' route with
-it. Moving the path is a change to the ground the roads cut (a bake, and File 6's flights, which begin on that tower);
-moving the tower moves File 6's perch. It needs doing with File 6 in hand. The cross shaft west of that tower (entry
-1197564) waits for it: its place is where the strip runs now.
+**Found, and put right the same day (§17): the footpath at St Petrox ran through the tower.** The map's path from the
+castle's car park to the church passes the west end at (497.1, -646.4), and the tower drawn at (500, -645), 5 m square,
+stood on 1.3 m of it: the strip went in at the tower's north face and came out at its west, and the walkers' route with
+it. The path was right and the tower was not.
 
 ## 16. Still to do
 
 Nos 31 and 33 Crowthers Hill: the outline at the list's point is 3.7 m by 2.8 m, which no pair of houses is, and it is
 drawn as a narrow two-storey house between its neighbours until someone can say where the pair stands. Townstal
-Farmhouse and Kingswear's torpedo battery of 1940, both beyond play. St Petrox's footpath and its cross shaft (§15).
+Farmhouse and Kingswear's torpedo battery of 1940, both beyond play. St Petrox's church in its slope (§17, E-28).
 Kingswear's Priory gateway (its point falls on a road junction), the gateway to Speedwell House on Lower Street (the
 3.8 m front at (-344, 201) is a guess, and a shop by rule), the lime kilns and the bridge at Warfleet, the conduits, the
 lamp posts and the fortalice's walls: a list entry's point is three to six metres out, which is the whole of a gateway;
-each needs its place from a map before it is drawn. A second audit, entry by entry, of the churches, the castle, the
-market, the Guildhall and Kingswear's landmarks. Each match of a house is still to be made by plan: move
+each needs its place from a map before it is drawn. The churches, the castle, the market, the Guildhall, the Royal
+Castle Hotel, York House, the two stations and the Royal Dart Hotel were read against their entries again on 13 December
+from the pictures in hand: St Petrox's tower was the one thing out of place (§17); the Guildhall's buttresses and taller
+left bay, and the blocked doorway in the north side of St Petrox's tower, are in their entries and not drawn. Each match
+of a house is still to be made by plan: move
 the entry's point 4 m east and 2 m south first, then check the row and the entry's words; and give a house its own
 storeys only where the data's height is wrong, lining its floors up with its neighbours' by hand.
+
+## 17. St Petrox's tower on the church's own outline (done, 13 December)
+
+**What was wrong.** The church's outline in the data (building 3809) has a projection at its west end 5.6 m along the
+church's axis and 7.1 m across it: the tower, 5.6 m square, with the strip its stair turret stands on along its south
+side. The tower was drawn as a thing of its own, 5 m square, centred on (500, -645): 4.8 m north-west of that square,
+half off the outline, on the footpath (§15), and across the west end of the north aisle, where the entry (1297086) puts
+the church's main doorway under its plaque. Nobody on the path could see that door.
+
+**What is drawn now** (`PETROX_TOWER`, `src/render/landmarks.ts`; `tests/gull/monuments.test.ts`,
+`tests/gull/churches.test.ts`):
+
+| The entry says | Drawn |
+| --- | --- |
+| A tower of two stages | The outline's own square: centre (502.8, -648.9), 5.6 m, its faces at 75 degrees with the church's axis. Its top is where it was (23.3 m, battlements to 24.85 m) |
+| A stair tower projecting from the south side to the embattled parapet | On the south face, to 0.9 m over the tower's top, with the vane |
+| Low offset buttresses | One at the north-west corner, where the turf is 13.5 m; the south-west corner is in the bank (15.4 m) and has none |
+| A four-light west window | In the west face, its sill 1.4 m over the turf at the face's south end (the ground rises 1.9 m along the face; it had been half in the turf) |
+| The main doorway in the west end of the north aisle, under a weathered plaque | Was drawn already at (504.15, -643.45), behind the tower; it is in plain view from the path now |
+| A blocked doorway in the tower's north side | Not drawn |
+
+**The cross shaft** (entry 1197564: granite, about 1.4 m, its corners chamfered, its top reduced, in a socket stone on a
+later plinth, about 0.3 m west of the tower; a late medieval cross shaft or the pedestal of a sundial) stands at
+(499.27, -648.19), 0.43 m from the west face and 1.2 m along it from the north corner, 1.07 m from the path's centre
+line. Drawing only, and a post (`PETROX_SHAFT`, `buildPetroxShaft`, `src/render/landmarks67/monuments.ts`). Where along
+the face it stands is a guess.
+
+**The footpath** is as the map has it, and nothing of the ground was changed. Its centre line passes 1.76 m from the
+tower's north-west corner and 0.48 m from its south-west, so the strip runs along the foot of the west face as the real
+path does; the walkers' routes keep outside the tower's square on both presets (the test asks 0.35 m).
+
+**File 6.** `M6.petrox` (`src/gull/game/m6route.ts`) is the tower's centre and the perch is the highest thing within
+4 m of it, as before: a merlon of the west parapet, now at (499.55, -648.19, h 24.85), 4.5 m from where it was
+(497.23, -644.27) and at the same height. No scripted flight lands on it; the view from it down the river's mouth is as
+it was.
+
+**The bake**: 275 cells of the castle's half-metre grid and 21 of the harbour's 2 m cells, all in the two 20 m squares
+round the tower, and one post more (181). Seen on both presets; before and after in
+`docs/screenshots/dec12/petrox-before-after.jpg` (top: the west end from the path, before and after; bottom: the
+shaft by the west face, and the tower from the south-west).
+
+**Found and not put right: the church stands in the hillside as the terrain has it (E-28).** The data's base for the
+whole church is 7.6 m, the level of its east end over the castle, and the terrain climbs to 13.5 m at the tower's
+north-west corner and 15.4 m at its south-west without the shelf the real church stands on. So the tower shows 8 to
+10 m of its height on its west side, the west doorway's sill is where the turf happens to cross it, and the south
+aisle's windows are behind the bank. The footpath's strip floats about 0.75 m over that ground beside the tower (the
+open matter of paths on steep ground). A cut platform for the church and its yard would mend all three: a change to the
+ground under File 6's opening, a bake, and File 6's flights in hand.
