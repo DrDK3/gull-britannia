@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, place } from './vessels';
-import { vaneYaw, windexGeometry } from './vane';
+import { flagDroop, vaneYaw, windexGeometry } from './vane';
 import { flagSwing, trueWindAt, type WindAt } from './flagMotion';
 // Gull Britannia: the moored fleet of June 1967 (src/render/afloat/fleet1967.ts).
-import { VARIANTS_1967, burgeeGeometry } from './afloat/fleet1967';
+import { VARIANTS_1967, burgeeGeometry, ensignGeometry, type EnsignAt } from './afloat/fleet1967';
 import { berthType } from '../gull/game/fleet67'; // Gull Britannia (agent afloat2): the berths' pick, as the bake's
 // Gull Britannia (agent water2): where each hull meets the water (src/render/afloat/skirt.ts).
 import { ContactSkirts } from './afloat/skirt';
@@ -44,6 +44,7 @@ const SKIRT_RANGE = 700;
 const REF = 10;
 /** How often the vanes read the wind (s). */
 const VANE_READ_S = 0.1;
+const ENSIGN_SCRATCH = { fall: new THREE.Matrix4(), scale: new THREE.Vector3() };
 const VANE_SCRATCH = { q: new THREE.Quaternion(), p: new THREE.Vector3(), m: new THREE.Matrix4(), up: new THREE.Vector3(0, 1, 0), one: new THREE.Vector3(1, 1, 1) };
 
 /** The sloop's mast top (model frame): its wind vane stands here. */
@@ -181,6 +182,16 @@ export class BerthedFleet {
   /** Each vane's wind (where it comes from, rad; speed, m/s), read at most every VANE_READ_S. */
   private vaneWind: { fromDir: number; speed: number }[] = [];
   private vaneReadAt = -Infinity;
+  /**
+   * Gull Britannia (the lead, for the owner, 14 December 2026: "all flags and ensigns … change direction with the
+   * wind"): the 1967 boats' ensigns, flown from the staff at each stern in the wind where she lies (near boats only,
+   * as the vanes): the harbour's red flag [0] and the garrison's white ensign [1], an instanced cloth each
+   * (fleet1967.ts ensignGeometry). Where each variant's staff is (her model's frame), and the ensigns drawn now.
+   */
+  private readonly ensigns: THREE.InstancedMesh[] = [];
+  private readonly ensignAt: (EnsignAt | undefined)[] = [];
+  private flown: { x: number; y: number; z: number; n: number; e: number; k: number; naval: boolean }[] = [];
+  private flownWind: { fromDir: number; speed: number }[] = [];
   /** Gull Britannia: the variants drawn (today's or 1967's). */
   private readonly variants: readonly Drawn[];
   private readonly era?: '1967';
@@ -204,7 +215,9 @@ export class BerthedFleet {
       list.push({ geo, v, far });
     };
     this.variants.forEach((d, v) => {
-      for (const c of d.make().children) {
+      const model = d.make();
+      this.ensignAt[v] = model.userData.ensign as EnsignAt | undefined;
+      for (const c of model.children) {
         const m = c as THREE.Mesh;
         put(m.material as THREE.Material, m.geometry, v, false);
       }
@@ -246,6 +259,18 @@ export class BerthedFleet {
     this.vanes.frustumCulled = false;
     this.vanes.name = 'berthed-vanes';
     this.group.add(this.vanes);
+    if (era === '1967') {
+      // Cloth: matt, both faces in the geometry, no shadow cast or taken (a third of a metre of flag).
+      const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+      for (const naval of [false, true]) {
+        const mesh = new THREE.InstancedMesh(ensignGeometry(naval), cloth, capacity);
+        mesh.count = 0;
+        mesh.frustumCulled = false;
+        mesh.name = naval ? 'berthed-ensigns-naval' : 'berthed-ensigns';
+        this.ensigns.push(mesh);
+        this.group.add(mesh);
+      }
+    }
     this.skirts = new ContactSkirts(capacity, 'berthed-skirts');
     this.group.add(this.skirts.mesh);
   }
@@ -326,6 +351,7 @@ export class BerthedFleet {
     const scl = new THREE.Vector3();
     let vaneCount = 0;
     const tops: typeof this.vaneTops = [];
+    const flown: typeof this.flown = [];
     const qv = new THREE.Quaternion().setFromAxisAngle(up, vaneYaw(this.windFrom));
     const top = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
@@ -365,14 +391,21 @@ export class BerthedFleet {
           this.vanes.setMatrixAt(vaneCount++, mv.compose(top, qv, one));
           tops.push({ x: top.x, y: top.y, z: top.z, n: s.n, e: s.e });
         }
+        const en = this.ensignAt[it.v];
+        if (en && this.ensigns.length) {
+          top.set(0, en.y, en.z).applyMatrix4(m);
+          flown.push({ x: top.x, y: top.y, z: top.z, n: s.n, e: s.e, k: k * en.k, naval: en.naval });
+        }
       } else this.batches[it.far[0]]!.setMatrixAt(it.far[1], m);
     }
     this.vanes.count = vaneCount;
     this.vanes.instanceMatrix.needsUpdate = true;
     this.skirts.finish();
     // The wind at each vane is read again when the vanes drawn change (not every frame a boat swings).
-    if (tops.length !== this.vaneTops.length) this.vaneReadAt = -Infinity;
+    if (tops.length !== this.vaneTops.length || flown.length !== this.flown.length) this.vaneReadAt = -Infinity;
     this.vaneTops = tops;
+    this.flown = flown;
+    this.flyEnsigns(0, 5);
   }
 
   /**
@@ -383,12 +416,14 @@ export class BerthedFleet {
    */
   updateVanes(windAt: WindAt | undefined, speed: number, time: number): void {
     const tops = this.vaneTops;
-    if (!tops.length) return;
-    if (time - this.vaneReadAt >= VANE_READ_S || time < this.vaneReadAt || this.vaneWind.length !== tops.length) {
+    if (!tops.length && !this.flown.length) return;
+    if (time - this.vaneReadAt >= VANE_READ_S || time < this.vaneReadAt || this.vaneWind.length !== tops.length || this.flownWind.length !== this.flown.length) {
       this.vaneReadAt = time;
       const fallback = { fromDir: this.windFrom, speed };
       this.vaneWind = tops.map((t) => trueWindAt(windAt, t.n, t.e, fallback));
+      this.flownWind = this.flown.map((t) => trueWindAt(windAt, t.n, t.e, fallback));
     }
+    this.flyEnsigns(time, speed);
     const q = VANE_SCRATCH.q;
     const p = VANE_SCRATCH.p;
     const m = VANE_SCRATCH.m;
@@ -399,6 +434,39 @@ export class BerthedFleet {
       this.vanes.setMatrixAt(i, m.compose(p.set(t.x, t.y, t.z), q, VANE_SCRATCH.one));
     }
     this.vanes.instanceMatrix.needsUpdate = true;
+  }
+
+  /**
+   * Each drawn ensign in its wind: the hoist on the staff, the fly downwind and hunting a little about it, fallen by
+   * its distance from the hoist as the wind drops (vane.ts flagDroop: limp in a calm). A boat lying still feels the
+   * true wind. Before the wind has been read (a frame the fleet was placed in), each flies in `setWind`'s.
+   */
+  private flyEnsigns(time: number, speed: number): void {
+    if (!this.ensigns.length) return;
+    const count = [0, 0];
+    const q = VANE_SCRATCH.q;
+    const m = VANE_SCRATCH.m;
+    const fall = ENSIGN_SCRATCH.fall;
+    for (let i = 0; i < this.flown.length; i++) {
+      const t = this.flown[i]!;
+      const w = this.flownWind[i] ?? { fromDir: this.windFrom, speed };
+      const d = flagDroop(w.speed);
+      // Columns: the cloth's normal, the hoist (plumb), the fly (fallen by d).
+      fall.set(1, 0, 0, 0, 0, 1, -Math.sin(d), 0, 0, 0, Math.cos(d), 0, 0, 0, 0, 1);
+      q.setFromAxisAngle(VANE_SCRATCH.up, vaneYaw(w.fromDir) + flagSwing(w.speed, time, t.e * 0.7 + t.n * 0.3, 0.1));
+      m.compose(VANE_SCRATCH.p.set(t.x, t.y, t.z), q, ENSIGN_SCRATCH.scale.setScalar(t.k)).multiply(fall);
+      const which = t.naval ? 1 : 0;
+      this.ensigns[which]!.setMatrixAt(count[which]!++, m);
+    }
+    this.ensigns.forEach((mesh, which) => {
+      mesh.count = count[which]!;
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  /** How many ensigns are flying now (the red flag, the white ensign), for tests. */
+  get ensignsFlying(): [number, number] {
+    return [this.ensigns[0]?.count ?? 0, this.ensigns[1]?.count ?? 0];
   }
 
   /** Triangles a full detailed model has (for tests and budgets). */

@@ -24,7 +24,7 @@ import { OCCASION_M2 } from '../../render/period/crowd';
 import { flagFlutter } from '../../render/flagMotion';
 import { flagDroop } from '../../render/vane';
 import { ENSIGN_INK, hammerSickle, harbourEnsign, navalEnsign, star5 } from '../../render/occupationEnsigns';
-import { M2, RANKS } from '../game/m2';
+import { M2, RANKS, paradeE } from '../game/m2';
 import { Mesher } from './props';
 
 const RED = 0xb3261e;
@@ -46,6 +46,11 @@ const STAFF_H = 9.0;
 const FLAG_L = 2.4;
 const FLAG_H = 1.5;
 const BUNTING_AT = 6.0;
+/**
+ * The white posts at the corners of the saluting base (missionView.ts buildParadeLines draws them): how far out from
+ * the column's line they stand, their height, and the red pennant at each head (m).
+ */
+export const BASE_POSTS = { out: 3.55, height: 4.6, pennant: { l: 0.8, h: 0.5 } } as const;
 
 type Ground = (e: number, n: number) => number;
 type WindFn = (e: number, n: number, h: number) => { e: number; n: number; h: number };
@@ -243,6 +248,16 @@ export class ParadeDressing {
       // white: the owner's ruling of 10 December 2026 leaves no flag in the town that is not the occupation's.
       sheet(p, s.flag === 'garrison' ? REGION.red : REGION.naval, 10, 5, false);
     });
+
+    // ------------------------------------------------------------ the saluting base's corner pennants
+    // (the lead, for the owner, 14 December 2026: "all flags and ensigns … change direction with the wind") the red
+    // pennant at the head of each corner post: until then a board fixed pointing along the road.
+    for (const n of [M2.zoneSouth, M2.zoneNorth])
+      for (const side of [-1, 1]) {
+        const e = paradeE(n) + side * BASE_POSTS.out;
+        const p = patch('flag', new THREE.Vector3(e, at(e, n) + BASE_POSTS.height - 0.05, -n), new THREE.Vector3(1, 0, 0), BASE_POSTS.pennant.l, BASE_POSTS.pennant.h, n * 0.7 + side);
+        sheet(p, REGION.pennants[0]!, 4, 2, false);
+      }
 
     // ------------------------------------------------------------ the rope on posts
     for (const line of OCCASION_M2.ropes) {

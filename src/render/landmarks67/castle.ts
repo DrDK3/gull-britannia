@@ -311,8 +311,8 @@ export function buildDartmouthCastle(kit: Kit, ground: (e: number, n: number) =>
   loop(kit, tEast, tEast.length / 2, 18.2, 1.0, S.red);
   for (const F of tFronts) parapet(kit, F, 0, F.length, T.top, 0.9, 0.45, S.square, 0.62, 1.1);
   kit.add(new THREE.ShapeGeometry(new THREE.Shape(tr.map(([e, n]) => new THREE.Vector2(e, n)))).applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, T.top + 0.02, 0, -1, 0, 0, 0, 0, 0, 1)), new THREE.Matrix4(), S.lead);
-  // The garrison's flag on a staff on the turret's leads (a post: ./churchPosts.ts), flying off the land.
-  towerFlag(kit, tc[0], tc[1], T.top, CASTLE.staff, 60, "Dartmouth Castle's flagstaff");
+  // The garrison's flag on a staff on the turret's leads (a post: ./churchPosts.ts), flown in the wind by the dressing.
+  towerFlag(kit, tc[0], tc[1], T.top, CASTLE.staff, "Dartmouth Castle's flagstaff");
 
   // ---- the round tower: battered foot, limestone below and slatestone above, crenellated
   const rc = R.c;

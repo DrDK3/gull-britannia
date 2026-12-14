@@ -32,6 +32,12 @@ export interface DressingInput {
   apron?: (e: number, n: number) => boolean;
   /** The lower preset: leave out the smallest clutter and the boxes' contents. */
   low?: boolean;
+  /**
+   * Gull Britannia (the lead, for the owner, 14 December 2026): flags flown from staffs drawn elsewhere (the towers':
+   * src/render/landmarks67/churchPosts.ts towerCloths), each the top of its hoist (m ODN) and its size. They fly with
+   * the garrison's own, in the wind where each is, on both presets.
+   */
+  cloths?: readonly { e: number; n: number; top: number; w: number; h: number }[];
 }
 
 export interface Dressing {
@@ -976,6 +982,7 @@ export function buildDressing(input: DressingInput): Dressing {
   const b = new Builder(low);
   const pieces = plan.pieces.filter((p) => !(low && (p.fine || p.kind === 'bottles')));
   for (const p of pieces) b.piece(p);
+  for (const c of input.cloths ?? []) b.cloths.push({ kind: 'free', pivot: new THREE.Vector3(c.e, c.top, -c.n), w: c.w, h: c.h, phase: c.e * 0.37 + c.n * 0.11, e: c.e, n: c.n });
 
   const used = new Set<string>(b.quads.map((q) => q.face.split('#')[0]!));
   if (b.cloths.length) used.add('flag');

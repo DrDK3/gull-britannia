@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Kit } from '../landmarks';
-import { addChurchPost } from './churchPosts';
+import { addChurchPost, addTowerCloth } from './churchPosts';
 
 /**
  * Gull Britannia (churches): the churches and chapels of 1967 drawn as themselves (docs/1967/churches.md). Geometry
@@ -443,44 +443,22 @@ export function weathervane(kit: Kit, e: number, n: number, y: number, what: str
   addChurchPost({ what, e, n, ground: y, height: 2.3, radius: 0.08 });
 }
 
-/** The occupation's red flag (src/render/occupationEnsigns.ts ENSIGN_INK), its Union Flag in the canton. */
-const FLAG = { red: 0xb3261e, white: 0xf2efe6, blue: 0x1c2f70, gold: 0xf2c14e };
+/** A tower flag's fly and hoist (m): the size of the garrison's own on its staffs (src/render/dressing/build.ts). */
+export const TOWER_FLAG = { w: 2.7, h: 1.8 } as const;
 
 /**
  * A flagstaff on a tower roof with the red flag of the occupation flying (the owner's ruling of 10 December: any flag
- * is the red flag, the Union Flag in its upper hoist; src/render/occupationEnsigns.ts). Cloth as thin boxes in the
- * vertex colours, so no texture and no draw call; drawing only, the staff a post.
+ * is the red flag, the Union Flag in its upper hoist; src/render/occupationEnsigns.ts). The staff and its ball are
+ * drawn here, and the staff is a post; the cloth is flown by the dressing's flags in the true wind (./churchPosts.ts
+ * addTowerCloth; the owner, 14 December: every flag turns with the wind. Until then it was thin boxes fixed on one
+ * bearing, with a star where every other flag has the hammer and sickle).
  */
-export function towerFlag(kit: Kit, e: number, n: number, y: number, height: number, flyDeg: number, what: string): void {
+export function towerFlag(kit: Kit, e: number, n: number, y: number, height: number, what: string): void {
   const t = kit.thin;
   t.add(new THREE.CylinderGeometry(0.05, 0.08, height, 8), new THREE.Matrix4().makeTranslation(e, y + height / 2, -n), 0xe9e6dc);
   t.add(new THREE.SphereGeometry(0.1, 8, 6), new THREE.Matrix4().makeTranslation(e, y + height + 0.06, -n), GILT, true);
   addChurchPost({ what, e, n, ground: y, height, radius: 0.08 });
-  const L = 2.0;
-  const H = 1.0;
-  const top = y + height - 0.25;
-  // Two panels at a small angle, as cloth hanging out in a breeze (E).
-  const f = (u: number) => [e + Math.sin(flyDeg * DEG) * u + Math.cos(flyDeg * DEG) * 0.12 * Math.sin(u * 2.4), n + Math.cos(flyDeg * DEG) * u - Math.sin(flyDeg * DEG) * 0.12 * Math.sin(u * 2.4)] as P;
-  const piece = (u0: number, u1: number, y0: number, y1: number, hex: number, dz = 0) => {
-    const [e0, n0] = f(u0);
-    const [e1, n1] = f(u1);
-    const brg = (Math.atan2(e1 - e0, n1 - n0) * 180) / Math.PI;
-    const len = Math.hypot(e1 - e0, n1 - n0);
-    const ox = Math.cos(brg * DEG) * dz;
-    const on = -Math.sin(brg * DEG) * dz;
-    t.box((e0 + e1) / 2 + ox, y0, (n0 + n1) / 2 + on, 0.025 + Math.abs(dz) * 2, y1 - y0, len, brg, hex);
-  };
-  for (const [u0, u1] of [[0.05, L / 2], [L / 2, L]] as const) piece(u0, u1, top - H, top, FLAG.red);
-  // The canton: blue, the white saltire and cross, the red cross (simplified for its size).
-  for (const dz of [-0.016, 0.016]) {
-    piece(0.05, L / 2, top - H / 2, top, FLAG.blue, dz);
-    piece(0.05, L / 2, top - H / 4 - 0.07, top - H / 4 + 0.07, FLAG.white, dz * 1.2);
-    piece(L / 4 - 0.06, L / 4 + 0.06, top - H / 2, top, FLAG.white, dz * 1.2);
-    piece(0.05, L / 2, top - H / 4 - 0.035, top - H / 4 + 0.035, FLAG.red, dz * 1.4);
-    piece(L / 4 - 0.03, L / 4 + 0.03, top - H / 2, top, FLAG.red, dz * 1.4);
-    // The gold star in the fly.
-    piece(L * 0.72, L * 0.8, top - H * 0.38, top - H * 0.24, FLAG.gold, dz * 1.2);
-  }
+  addTowerCloth({ what, e, n, top: y + height - 0.15, w: TOWER_FLAG.w, h: TOWER_FLAG.h });
 }
 
 // ------------------------------------------------------------------ the church's body
@@ -930,7 +908,7 @@ export function westTower(kit: Kit, o: { at: P; w: number; brg: number; base: nu
   const MW = frame(west);
   drawDoor(kit, MW, west.len / 2, o.base, 1.4, 2.9, 'pointed', 0x8f5a48);
   drawWindow(kit, MW, west.len / 2, o.base + 4.0, o.base + 6.6, { w: 2.4, lights: 4, arch: 'drop', tracery: 'perp', transom: false, hood: true }, o.stone);
-  if (o.flag) towerFlag(kit, o.at[0] - 0.6, o.at[1] - 0.6, o.top + 0.05, 7, 50, `${o.what} flagstaff`);
+  if (o.flag) towerFlag(kit, o.at[0] - 0.6, o.at[1] - 0.6, o.top + 0.05, 7, `${o.what} flagstaff`);
 }
 
 /** A stair turret out from a tower's face, up to its parapet, with a vane (St Petrox: BLB 1297086). */

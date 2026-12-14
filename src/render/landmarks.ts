@@ -184,7 +184,7 @@ export const LANDMARKS: LandmarkSpec[] = [
           kind: 'kit',
           build: (kit) => {
             const [ce, cn] = pos(endAlong);
-            towerFlag(kit, ce + SAVIOURS_STAFF.de, cn + SAVIOURS_STAFF.dn, base + h, SAVIOURS_STAFF.height, 50, "St Saviour's flagstaff");
+            towerFlag(kit, ce + SAVIOURS_STAFF.de, cn + SAVIOURS_STAFF.dn, base + h, SAVIOURS_STAFF.height, "St Saviour's flagstaff");
           },
         },
       ];

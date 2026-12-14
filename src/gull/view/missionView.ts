@@ -23,7 +23,7 @@ import { M4_PROPS, buildM4Prop, m4CrateGeometry, m4PropsMaterial, syncM4Prop } f
 import { RIG_LAMP } from './rig';
 import { MistLayer } from './mistLayer';
 import { PAL } from './palette';
-import { ParadeDressing } from './paradeDressing'; // handoff: (parade2)
+import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (parade2)
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { buildPayoffItem, buildPayoffProp, syncPayoffProp } from './payoffProps';
@@ -1565,8 +1565,9 @@ export class MissionView {
 /**
  * The saluting base on the Embankment road (File 2): whitewashed kerb stones along both sides of the road between the
  * white lines (M2.zoneSouth to zoneNorth, where the middle of the column must be for a strike to count), a white line
- * across the road at each end, and a white post with a red pennant at each corner. In metres above datum (the caller
- * lifts it to the scene's water level), one mesh, about 1,300 triangles.
+ * across the road at each end, and a white post at each corner (its red pennant is cloth, flown in the wind by
+ * paradeDressing.ts). In metres above datum (the caller lifts it to the scene's water level), one mesh, about 1,300
+ * triangles.
  */
 function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): void {
   const WHITE = 0xf2efe6;
@@ -1589,7 +1590,7 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
   // The lines across the road (raised a touch so that they do not flicker on it), and at each a pair of tall posts
   // with a string of red and white pennants between them over the road: from flying height the kerb stones are lost
   // among the road's own white paint, and the two strings read as the gates of the stretch (lead, 4 Dec 2026).
-  const POST_M = 4.6;
+  const POST_M = BASE_POSTS.height;
   const PENNANTS = 13;
   for (const n of [M2.zoneSouth, M2.zoneNorth]) {
     for (let k = -3; k <= 3; k++) {
@@ -1598,9 +1599,8 @@ function buildParadeLines(m: Mesher, ground: (e: number, n: number) => number): 
     }
     const tops: [number, number][] = [];
     for (const side of [-1, 1]) {
-      const [x, y, z] = at(side * (half + 0.45), n);
+      const [x, y, z] = at(side * BASE_POSTS.out, n);
       m.post(WHITE, 0.07, 0.07, y, y + POST_M, x, z);
-      m.box(RED, 0.03, 0.5, 0.8, x, y + POST_M - 0.3, z + (n === M2.zoneSouth ? -0.42 : 0.42));
       tops.push([x, y + POST_M - 0.7]);
     }
     const [[xa, ya], [xb, yb]] = tops as [[number, number], [number, number]];
