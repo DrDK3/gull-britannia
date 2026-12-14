@@ -1264,6 +1264,10 @@ export class World {
         }
         // handoff: (movers) On a mover, the spot of it that will be there, where that spot is now.
         const q = lerp3(p0, p1, hi);
+        // A roof with air under it (tag 'roof': Kingswear's train shed), met from underneath: its underside, facing
+        // down. Given at its top, the landing assist took a look up at the roof for a place to stand, and put the gull
+        // through it.
+        if (s.tag === 'roof' && p0.h < s.h0 && q.h < s.h0 + 0.01) return { point: { ...q, h: s.h0 }, normal: v3(0, 0, -1), water: false, solid: s };
         return { point: { ...q, h: s.h1 }, normal: v3(0, 0, 1), water: false, solid: s };
       }
       const top = this.footAt(p.e, p.n);
