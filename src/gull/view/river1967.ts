@@ -419,11 +419,13 @@ function about(a: readonly [number, number], b: readonly [number, number], ends:
 
 /**
  * Water kept clear of moored boats at the railway's two station pontoons (the owner, 14 December 2026: "there is a
- * boat stuck in the jetty on the Dartmouth side"). Two of today's moorings lie beside the Dartmouth pontoon, a hull's
- * width off each face, and were given boats of 1967: one under the bridge from the quay, her mast through its deck,
- * and one on the river face, under the roof's eaves and where the passenger ferry comes alongside. Each pontoon keeps
- * LANDING_CLEAR m of water off its shore face and its ends and FERRY_ROOM m off its river face (the ferry lies 3 m
- * off it, 4.1 m in the beam: ferries1967), and its bridge keeps BRIDGE_CLEAR m either side of its middle line.
+ * boat stuck in the jetty on the Dartmouth side"). The boats that lay there were visitors' berths, which a floating
+ * stage is given on both sides (src/sim/env/marinas.ts NO_BERTHS now leaves a station's pontoon out): one under the
+ * bridge from the quay, her mast through its deck, and one on the river face, under the roof's eaves and where the
+ * passenger ferry comes alongside. These rings are the guard on the moorings' side (no mooring lies in them today):
+ * each pontoon keeps LANDING_CLEAR m of water off its shore face and its ends and FERRY_ROOM m off its river face (the
+ * ferry lies 3 m off it, 4.1 m in the beam: ferries1967), and its bridge keeps BRIDGE_CLEAR m either side of its
+ * middle line.
  */
 export const LANDING_CLEAR = 4;
 export const FERRY_ROOM = 9;

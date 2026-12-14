@@ -55,8 +55,14 @@ const SIZES: Record<string, { yacht: [number, number]; motor: [number, number] }
   'Dart Marina': { yacht: [9, 14], motor: [9, 15] },
 };
 const DEFAULT_SIZES = { yacht: [8, 13] as [number, number], motor: [8, 14] as [number, number] };
-/** Not for yachts and motor boats. */
-const NO_BERTHS = /dinghy|steps|landing|rnli|lifeboat|ferry|hire|riverboat|commercial|fishing|depot|toastrack|jetty|scrub|fuel|slip/i;
+/**
+ * Not for yachts and motor boats.
+ * Gull Britannia: (the lead; owner, 14 Dec 2026: "There is a boat stuck in the jetty on the Dartmouth side") nor a
+ * railway station's pontoon (src/gull/view/river1967.ts): the Kingswear ferry lies at its river face and its bridge
+ * crosses the water behind it. As floating stages they were given visitors' berths on both sides, and in June four
+ * were taken: a yacht lay half under the Dartmouth stage's roof, and another's mast stood through the bridge.
+ */
+const NO_BERTHS = /dinghy|steps|landing|rnli|lifeboat|ferry|hire|riverboat|commercial|fishing|depot|toastrack|jetty|scrub|fuel|slip|station/i;
 
 type Seg = { a: [number, number]; b: [number, number]; w: number; pier: number; k: number };
 

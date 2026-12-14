@@ -225,7 +225,8 @@ export function moorings1967(f: DartFeatures, geo: { bedElevation(n: number, e: 
   const o = { piers: f.piers, ground: (e: number, n: number) => geo.bedElevation(n, e), rings: STRUCTURES_1967.map((s) => s.ring) };
   const planned = planFleet(f.moorings, (e, n) => geo.bedElevation(n, e), (m) => mooringTrot(m));
   const swung = chooseSwingers(planned, o, FIXED_AFLOAT_1967, ferryTracks(f), HARBOUR_SWINGERS);
-  // The lead (the owner's list of 14 December): no boat lies beside the station pontoons or under their bridges. Asked
+  // The lead (the owner's list of 14 December): no boat is moored beside the station pontoons or under their bridges
+  // (a guard: none is today; the boats that lay there were visitors' berths, src/sim/env/marinas.ts NO_BERTHS). Asked
   // after the swinging moorings are chosen, so that the choice, and every other boat's place, is as it was.
   const clear = { ...o, rings: [...o.rings, ...LANDINGS_CLEAR_1967.map((s) => s.ring)] };
   return clearMoorings(swung, clear, (n, e) => geo.streamPattern(n, e).tidal, FIXED_AFLOAT_1967);

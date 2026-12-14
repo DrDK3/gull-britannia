@@ -9,6 +9,7 @@ import { afloatClashes, hullClash, hullsOverlap, mooredPoses, swingPoses, trotSw
 import { swingReach } from '../../src/gull/game/fleet67';
 import { mooringTrot } from '../../src/sim/env/trots';
 import { ferryStates } from '../../src/sim/env/ferries';
+import { dartBerths } from '../../src/sim/env/traffic';
 import { ANNEX_A } from '../../src/gull/game/m3';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STATION_PONTOON, STRUCTURES_1967 } from '../../src/gull/view/river1967';
 import { Boatfloat, boatfloatWalls, missingBasinWalls } from '../../src/render/boatfloat';
@@ -62,19 +63,23 @@ describe('the river afloat in 1967', () => {
     expect(found).toEqual([]);
   });
 
-  it('lays no boat beside the railway’s station pontoons or under their bridges', () => {
-    // (the owner, 14 December 2026: "there is a boat stuck in the jetty on the Dartmouth side") Two of today's
-    // moorings lie a hull's width off each face of the Dartmouth pontoon, and two by Kingswear's: their boats lay
-    // under the bridge from the quay, a mast through its deck, and where the passenger ferry comes alongside.
+  it('berths no boat at the railway’s station pontoons, and moors none beside them', () => {
+    // (the owner, 14 December 2026: "There is a boat stuck in the jetty on the Dartmouth side") As floating stages the
+    // two station pontoons were given visitors' berths on both sides (src/sim/env/marinas.ts), and in June four of the
+    // eight were taken: a yacht lay half under the Dartmouth stage's roof, and another's mast stood through the bridge
+    // from the quay. 1967 has no marina and no visitors' pontoon: no berth is laid anywhere.
     const f = data1967(R.data).features!;
+    expect(f.piers.filter((p) => /station pontoon/.test(p.name ?? '')).length).toBe(2);
+    expect(dartBerths({ piers: f.piers, marinas: f.marinas ?? [], geo: R.geo }).length).toBe(0);
+    // Nor may a mooring's boat lie in the water kept about each pontoon and under each bridge (none does today).
     const rings = LANDINGS_CLEAR_1967.map((r) => r.ring);
     expect(rings.length).toBe(4);
     for (const m of f.moorings) {
       const poses = mooringTrot(m) === undefined ? [...swingPoses(m), ...mooredPoses(m, ebbAt(m.n, m.e))] : mooredPoses(m, undefined);
       expect(poses.map((p) => hullClash(p, { piers: [], rings })).find((x) => x), `the boat at ${m.e.toFixed(1)}, ${m.n.toFixed(1)}`).toBeUndefined();
     }
+    // Where the four berthed boats lay.
     for (const [e, n] of [[-233.9, 346.7], [-220.8, 345.6], [-28.6, 78.3], [-11.9, 82.9]]) expect(f.moorings.some((m) => Math.hypot(m.e - e!, m.n - n!) < 4), `no boat at ${e}, ${n}`).toBe(false);
-    // Those four and no other: 141 boats were moored before.
     expect(f.moorings.length).toBe(137);
     // The ferry's own berth on the Dartmouth pontoon's river face is inside the water kept for her.
     const end = f.ferries.find((x) => x.name === 'Dartmouth Pedestrian Ferry')!.route.at(-1)!;
