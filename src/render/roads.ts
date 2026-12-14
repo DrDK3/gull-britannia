@@ -589,8 +589,10 @@ export class RoadNetwork {
    * Cut and fill the town ground (a copy of `values`) to the roads that lie in it: every grid point within the
    * road's width, its pavements and `corridor` m beyond is set just below the road surface there (the nearest road
    * wins where corridors overlap). Returns the new values.
+   * Gull Britannia: (the lead, O-44) `reached`, if given, is marked at every grid point within a road's corridor or a
+   * footpath's edge, lowered or not: the ground there is the roads' own, and the houses' shelves keep off it.
    */
-  carve(values: Float32Array): Float32Array {
+  carve(values: Float32Array, reached?: Uint8Array): Float32Array {
     const t = this.town;
     if (!t) return values;
     const out = new Float32Array(values);
@@ -619,6 +621,7 @@ export class RoadNetwork {
             if (lat > R) continue;
             const d = Math.hypot(along, lat);
             const v = j * t.nx + i;
+            if (reached) reached[v] = 1;
             if (d >= best[v]!) continue;
             best[v] = d;
             // Just below the carriageway across the whole corridor (pavements are drawn on top of it): set any
@@ -648,6 +651,7 @@ export class RoadNetwork {
             const vn = gn - n;
             if (Math.abs(ve * p.de[k]! + vn * p.dn[k]!) > S.step || Math.abs(-ve * p.dn[k]! + vn * p.de[k]!) > R) continue;
             const v = j * t.nx + i;
+            if (reached) reached[v] = 1;
             out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
           }
         }

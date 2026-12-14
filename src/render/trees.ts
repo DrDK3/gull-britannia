@@ -25,6 +25,13 @@ export interface WoodlandInput {
   drape: { nx: number; ny: number; cell: number; e0: number; n0: number };
   /** Ground (m ODN) where the picture draws it. */
   groundAt(e: number, n: number): number;
+  /**
+   * Gull Britannia: (the lead, O-44) the ground the plan reads for its slopes, where that is not the ground as drawn:
+   * the ground before a shelf was cut behind any house (src/render/layout67/hillCut.ts). A garden's tree is likelier
+   * on a steep plot, and read on the shelves' banks a tree grew at a house's gable where there was none: the trees
+   * are solid and File 6 looks between them, so the plan stays as it was and each tree stands on the ground as cut.
+   */
+  planGroundAt?(e: number, n: number): number;
   /** Building footprints (e, n rings): no trees in them. */
   buildings?: [number, number][][];
   /** On a road (no tree there). */
@@ -219,6 +226,7 @@ export class Woodland {
     const con: number[] = [];
     const towns = this.input.towns ?? [];
     const G = (e: number, n: number) => this.input.groundAt(e, n);
+    const P = this.input.planGroundAt ? (e: number, n: number) => this.input.planGroundAt!(e, n) : G; // Gull Britannia: (O-44)
     for (let n = cn; n < cn + CHUNK; n += SPACING) {
       for (let e = ce; e < ce + CHUNK; e += SPACING) {
         const x = e + (hash(e, n, 1) - 0.5) * SPACING * 0.9;
@@ -230,9 +238,9 @@ export class Woodland {
         // the picture's own woods stand there besides.
         if (p < 0.5 && inEstate(x, y)) continue;
         if (p < 0.5) {
-          const ground0 = G(x, y);
+          const ground0 = P(x, y);
           if (!(ground0 > SHORE_ODN)) continue;
-          const slope = Math.hypot(G(x + 3, y) - G(x - 3, y), G(x, y + 3) - G(x, y - 3)) / 6;
+          const slope = Math.hypot(P(x + 3, y) - P(x - 3, y), P(x, y + 3) - P(x, y - 3)) / 6;
           if (town) {
             // Gardens: a tree or a shrub on most open plots, more on the steep gardens of the hillsides (E).
             const g = 0.5 + 0.3 * Math.min(1, slope / 0.5);

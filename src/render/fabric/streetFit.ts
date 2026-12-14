@@ -88,6 +88,9 @@ export interface Fit {
   main: number;
 }
 
+/** A wall's foot is read this far outside it, along its length (m). */
+const FOOT_OUT_M = 0.4;
+
 /** The ground a point outside a building stands on: a road or pavement there, else the ground. */
 export const faceGround = (s: Surfaces, e: number, n: number): number => s.surfaceAt(e, n) ?? s.groundAt(e, n);
 
@@ -300,6 +303,14 @@ export function fitBuilding(bd: FitBuilding, s: Surfaces, fixed = false): Fit {
     faces.push(f);
     foot = Math.min(foot, f.g0 - 0.3, f.g1 - 0.3);
     const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+    // Gull Britannia: (the lead, O-44) and the ground along the wall between its ends, just outside it: a shelf cut
+    // behind a house (src/render/layout67/hillCut.ts) can be lower at a wall's middle than at both its ends, and the
+    // wall stopped short of it (a gap under the wall that the eye saw through).
+    for (let q = 1; q < len; q += 2) {
+      const e = p0[0] + ((p1[0] - p0[0]) * q) / len;
+      const n = p0[1] + ((p1[1] - p0[1]) * q) / len;
+      foot = Math.min(foot, s.groundAt(e + ((p1[1] - p0[1]) / len) * FOOT_OUT_M, n - ((p1[0] - p0[0]) / len) * FOOT_OUT_M) - 0.3);
+    }
     if (f.street && len > mainLen) {
       main = i;
       mainLen = len;
