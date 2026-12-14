@@ -202,3 +202,22 @@ export function aboard(kind: CarKind, pose: { e: number; n: number; h: number; h
   const c = CARS[kind];
   return Math.abs(q.x) < CAR.width / 2 - r && q.zn > c.from - r && q.zn < c.to + r && q.y > CAR.floor - 0.2 && q.y < CAR.ceiling + 0.1;
 }
+
+/**
+ * The inside of a vehicle as a box in the world: its middle, the way it lies, half its length and width, its floor and
+ * its ceiling. The mission keeps one room of the world on the carriage the gull is in (still air, a hop for a take-off,
+ * the chase camera inside the walls).
+ */
+export function carRoom(kind: CarKind, pose: { e: number; n: number; h: number; heading: number }): { e: number; n: number; yaw: number; halfLen: number; halfWid: number; h0: number; h1: number } {
+  const p = CARS[kind];
+  const z = (p.from + p.to) / 2 - p.len / 2;
+  return {
+    e: pose.e - z * Math.sin(pose.heading),
+    n: pose.n - z * Math.cos(pose.heading),
+    yaw: pose.heading,
+    halfLen: (p.to - p.from) / 2,
+    halfWid: CAR.width / 2,
+    h0: pose.h + CAR.floor - 0.2,
+    h1: pose.h + CAR.ceiling + 0.1,
+  };
+}

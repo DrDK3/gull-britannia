@@ -279,6 +279,22 @@ describe('a carriage at Kingswear', () => {
     for (let i = 0; i < 30; i++) p.step();
     expect(g.riding, where()).toBe(car.platform);
     expect(heard).toContain('You are aboard the 10.15, Scrumpy. It leaves when the guard says. Be on the platform when he does.');
+    // The carriage is a room of the world while she is in it: still air, windows on the river, the camera inside.
+    const room = m.world.roomAt(g.pos.e, g.pos.n, g.pos.h);
+    expect(room?.id).toBe('carriage');
+    expect(room?.view && room.open).toBe(true);
+    expect(m.world.wind(g.pos.e, g.pos.n, g.pos.h)).toEqual({ e: 0, n: 0, h: 0 });
+    // {flap} under its roof is a hop, not a take-off: she is on its floor again after it.
+    p.hold(0.15, { flap: true });
+    let up = 0;
+    for (let i = 0; i < 120; i++) {
+      p.step();
+      up = Math.max(up, g.pos.h - R - (car.pose.h + CAR.floor));
+      expect(g.mode, where()).toBe(Mode.Ground);
+      expect(tr.carAt(g.pos), where()).toBe(car);
+    }
+    expect(up, 'the hop (m)').toBeGreaterThan(0.2);
+    expect(up).toBeLessThan(CAR.ceiling - CAR.floor - 2 * R);
     // Along the gangway and back: the floor all the way.
     const plan = CARS['dmu-trailer'];
     const q0 = inCar('dmu-trailer', car.pose, g.pos);
@@ -294,6 +310,8 @@ describe('a carriage at Kingswear', () => {
     // Out again by the door she came in.
     expect(walk(outside(), 12), where()).toBe(true);
     expect(tr.carAt(g.pos), where()).toBeUndefined();
+    expect(m.world.roomAt(g.pos.e, g.pos.n, g.pos.h)).toBeUndefined();
+    expect(m.world.rooms).toEqual([]);
     // The train goes without her, and the file goes on.
     const gone = () => tr.leg === 'away' || (tr.leg === 'out' && Math.hypot(car.pose.e - g.pos.e, car.pose.n - g.pos.n) > 250);
     for (let i = 0; i < 420 * 60 && !gone(); i++) p.step();
@@ -326,7 +344,8 @@ describe('a carriage at Kingswear', () => {
     let rode = 0;
     for (let i = 0; i < 40 * 60 && !m.carriedOff; i++) {
       const was = { ...g.pos };
-      p.step();
+      // Hopping about as it starts gets her nowhere: there is no way out through a wall, a seat or the roof.
+      p.step({ flap: i % 80 < 8, forward: i % 160 < 60 });
       rode += Math.hypot(g.pos.e - was.e, g.pos.n - was.n);
       expect(tr.carAt(g.pos, 0.3), where()).toBe(car);
     }

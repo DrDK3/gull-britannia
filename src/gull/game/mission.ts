@@ -11,7 +11,7 @@ import { AmbientFlock, type AmbientGull } from './ambient';
 import { BENEATH_NOTICE, JUST_A_GULL, NOTE_PER_CONSPICUOUS, STARE_DIST, conspicuousLevel, conspicuousness, type Conspicuousness, type GullFacts } from './conspicuous';
 import { dropStep } from './flight/drop';
 import { DROP_IMPACT, Gull, Mode, RADIUS as GULL_R, type GullControls, type GullHost, type GullProfile, type Perch } from './gull';
-import { CAR, CARS, inCar, isCar } from './carriage';
+import { CAR, CARS, carRoom, inCar, isCar, type CarKind } from './carriage';
 import type { Trains } from './trains';
 import type { Mover } from './movers';
 import { FLAP_HEARING, Guard, GuardState, gullNoise, type GuardHost, type GuardStateId, type NoiseKind } from './guard';
@@ -28,7 +28,7 @@ import type { Helicopters } from './helicopters'; // (helicopters)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
-import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Solid, type V3 } from './world';
+import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Room, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
 
@@ -1057,12 +1057,14 @@ export abstract class Mission implements GullHost, GuardHost {
    */
   protected aboardTheTrain(): void {
     const tr = this.world.movers.driver<Trains>('trains');
-    if (!tr || this.completed) return;
+    if (!tr) return;
     const g = this.gull;
     const open = tr.doorsOpen;
-    if (this.doorsWere && !open) this.clearOfDoors(tr);
+    if (this.doorsWere && !open && !this.completed) this.clearOfDoors(tr);
     this.doorsWere = open;
     const car = g.mode === Mode.Snap ? undefined : tr.carAt(g.pos);
+    this.keepCarRoom(car);
+    if (this.completed) return;
     if (!car) {
       // Out of it: by a door in time, or never in. (Shut in, there is no way out.)
       this.inCarriage = undefined;
@@ -1093,6 +1095,38 @@ export abstract class Mission implements GullHost, GuardHost {
   }
 
   /** (O-46) The doors have just shut: a gull standing in a doorway is put clear of the leaf, in or out, whichever she is nearer. */
+  /**
+   * (O-46) The carriage the gull is in is a room of the world while she is in it, and goes where the vehicle goes: the
+   * air in it is still, {flap} under its roof is a hop, and the chase camera stays inside its walls (it has windows:
+   * the river is still drawn).
+   */
+  private readonly carRoom: Room = { id: 'carriage', name: 'the carriage', e: 0, n: 0, yaw: 0, halfLen: 0, halfWid: 0, h0: 0, h1: 0, view: true, open: true };
+  private carRoomOn = false;
+
+  private keepCarRoom(car: Mover | undefined): void {
+    if (car && isCar(car.kind)) {
+      Object.assign(this.carRoom, carRoom(car.kind, car.pose));
+      if (!this.carRoomOn) this.world.addRoom(this.carRoom);
+      this.carRoomOn = true;
+    } else if (this.carRoomOn) {
+      this.world.removeRoom(this.carRoom);
+      this.carRoomOn = false;
+    }
+  }
+
+  /** (O-46) A gull caught in something solid of the carriage she is in (a seat's back as the train starts) is put back in its gangway, not out on its roof. */
+  private backInTheGangway(car: Mover): void {
+    const g = this.gull;
+    const kind = car.kind as CarKind;
+    const plan = CARS[kind];
+    const q = inCar(kind, car.pose, g.pos);
+    const z = Math.max(plan.from + 0.5, Math.min(plan.to - 0.5, q.zn)) - plan.len / 2;
+    g.perch = undefined;
+    g.pos = v3(car.pose.e - z * Math.sin(car.pose.heading), car.pose.n - z * Math.cos(car.pose.heading), car.pose.h + CAR.floor + GULL_R + 0.02);
+    g.setMode(Mode.Ground);
+    g.vel = v3(car.vel.e, car.vel.n, 0);
+  }
+
   private clearOfDoors(tr: Trains): void {
     const g = this.gull;
     for (const m of tr.movers) {
@@ -1171,6 +1205,11 @@ export abstract class Mission implements GullHost, GuardHost {
     if (g.mode === Mode.Snap) return;
     const c = this.world.movers.caught(g.pos, GULL_R);
     if (!c) return;
+    // (O-46) Inside a carriage there is no way out through its roof.
+    if (this.inCarriage && this.inCarriage.solid && isCar(this.inCarriage.kind)) {
+      this.backInTheGangway(this.inCarriage);
+      return;
+    }
     const v = c.mover.vel;
     g.perch = undefined;
     g.pos = v3(g.pos.e, g.pos.n, Math.max(g.pos.h, c.top) + GULL_R + 0.25);

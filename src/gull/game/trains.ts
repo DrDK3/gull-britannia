@@ -923,6 +923,7 @@ export class Trains implements MoverDriver {
         // A gull on its roof is put off well before the mouth (Mission.offTheTrain).
         m.data['alight'] = r.path === this.main && mid > this.tunnel[0] - 150 && mid < this.tunnel[1];
         const leaves = this.doorsOf.get(m);
+        if (leaves) for (const d of leaves) d.data['alight'] = m.data['alight'];
         if (inTunnel) {
           m.active = false;
           if (leaves) for (const d of leaves) d.active = false;

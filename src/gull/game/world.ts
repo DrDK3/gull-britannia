@@ -269,6 +269,8 @@ export interface Room {
   h0: number;
   h1: number;
   view?: boolean;
+  /** A room with windows (a railway carriage): the river outside it is still drawn. */
+  open?: boolean;
 }
 
 /** Is (e, n, h) inside the room (with `margin` metres of slack above and below)? */
@@ -694,6 +696,12 @@ export class World {
   addRoom(r: Room): Room {
     this.rooms.push(r);
     return r;
+  }
+
+  /** Take a room away again (the carriage the gull has left). */
+  removeRoom(r: Room): void {
+    const i = this.rooms.indexOf(r);
+    if (i >= 0) this.rooms.splice(i, 1);
   }
 
   /** The room (e, n, h) is in, if any: the first that holds it, `margin` metres of slack above and below. */

@@ -630,7 +630,7 @@ export class GullScene {
       this.water.setPuffsNE(env.puffs ?? []);
     }
     // Inside a room the river is outside the walls: its surface (which may lie above the floor) is not drawn.
-    const indoors = !!g?.room && this.mode !== 'free';
+    const indoors = !!g?.room && !g.room.open && this.mode !== 'free';
     this.water.mesh.visible = this.water.farMesh.visible = !indoors;
     // Gull Britannia (agent water, round 2): the waves' lengths follow the sea where the picture is: at the gull, or at a
     // free camera (the survey views and screenshots looked at Start Bay with the river's short chop).
