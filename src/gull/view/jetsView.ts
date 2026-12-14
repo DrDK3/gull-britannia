@@ -75,6 +75,93 @@ const TRAIL_FRAG = /* glsl */ `
     #include <fog_fragment>
   }`;
 
+/**
+ * A light as a round, soft point (the owner, 14 December: from up-river each aircraft had "a white square in front" of
+ * it. A point is drawn square, and the landing lamp was five pixels of it at any distance: larger than the aircraft a
+ * kilometre off). `sizeM` is the glow's width in the world (0: a fixed size, `maxPx`), drawn between `minPx` and
+ * `maxPx` across, in CSS pixels: far off it is a pinpoint, close to a small glare. Colours per point with `colours`.
+ * With `aimed`, each point has the way its lamp looks (the attribute `aim`, in the points' own frame) and is seen only
+ * from in front of it: a landing lamp throws its beam ahead, and from behind the aircraft there is nothing to see.
+ */
+/** The cosine of the angle off a lamp's beam at which it is whole, and at which it is gone. */
+export const AIM_WHOLE = 0.64;
+export const AIM_GONE = 0.17;
+const GLOW_VERT = /* glsl */ `
+  uniform float uHalfH;
+  uniform float uPx;
+  uniform float uSizeM;
+  uniform float uMin;
+  uniform float uMax;
+  uniform vec3 uColour;
+  varying vec3 vColour;
+  varying float vSeen;
+  #ifdef AIMED
+    attribute vec3 aim;
+  #endif
+  void main() {
+    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    float across = uSizeM > 0.0 ? uSizeM * uHalfH * projectionMatrix[1][1] / max(-mvPosition.z, 0.1) : uMax * uPx;
+    gl_PointSize = clamp(across, uMin * uPx, uMax * uPx);
+    vColour = uColour;
+    #ifdef USE_COLOR
+      vColour *= color;
+    #endif
+    vSeen = 1.0;
+    #ifdef AIMED
+      vec3 at = (modelMatrix * vec4(position, 1.0)).xyz;
+      float facing = dot(normalize(cameraPosition - at), normalize(mat3(modelMatrix) * aim));
+      // Whole within about 50 degrees of the beam, gone by 80: from abeam and from behind the lamp is not seen.
+      vSeen = smoothstep(${AIM_GONE.toFixed(2)}, ${AIM_WHOLE.toFixed(2)}, facing);
+      if (vSeen <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    #endif
+  }`;
+const GLOW_FRAG = /* glsl */ `
+  uniform float uAlpha;
+  varying vec3 vColour;
+  varying float vSeen;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float a = uAlpha * vSeen * (1.0 - smoothstep(0.45, 1.0, d));
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(vColour, a);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const GLOW_SIZE = new THREE.Vector2();
+
+function glowPoints(
+  geometry: THREE.BufferGeometry,
+  o: { sizeM: number; minPx: number; maxPx: number; colour: number; alpha: number; colours?: boolean; aimed?: boolean },
+): THREE.Points {
+  const material = new THREE.ShaderMaterial({
+    defines: o.aimed ? { AIMED: '' } : {},
+    uniforms: {
+      uHalfH: { value: 360 },
+      uPx: { value: 1 },
+      uSizeM: { value: o.sizeM },
+      uMin: { value: o.minPx },
+      uMax: { value: o.maxPx },
+      uColour: { value: new THREE.Color(o.colour) },
+      uAlpha: { value: o.alpha },
+    },
+    vertexShader: GLOW_VERT,
+    fragmentShader: GLOW_FRAG,
+    vertexColors: !!o.colours,
+    transparent: true,
+    depthWrite: false,
+  });
+  const points = new THREE.Points(geometry, material);
+  // The picture's own height and pixel ratio, whichever picture it is (the view, or the water's mirror).
+  points.onBeforeRender = (renderer) => {
+    const target = renderer.getRenderTarget();
+    material.uniforms.uHalfH!.value = (target ? target.height : renderer.getDrawingBufferSize(GLOW_SIZE).y) / 2;
+    material.uniforms.uPx!.value = target ? 1 : renderer.getPixelRatio();
+    material.uniformsNeedUpdate = true;
+  };
+  return points;
+}
+
 /** Feathers a puff throws. */
 const FEATHERS = 16;
 
@@ -131,7 +218,7 @@ export class JetsView {
     const lc = new Float32Array(jets.movers.length * 3 * 3);
     for (let i = 0; i < jets.movers.length; i++) lc.set([1, 0.12, 0.1, 0.15, 1, 0.3, 1, 1, 0.95], i * 9);
     lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
-    this.lights = new THREE.Points(lg, new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, vertexColors: true, depthWrite: false }));
+    this.lights = glowPoints(lg, { sizeM: 0, minPx: 3.5, maxPx: 3.5, colour: 0xffffff, alpha: 1, colours: true });
     this.lights.name = 'jets';
     this.lights.frustumCulled = false;
     this.lights.visible = false;
@@ -150,7 +237,10 @@ export class JetsView {
     this.group.add(this.feathers);
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(jets.movers.length * 3), 3));
-    this.lamps = new THREE.Points(pg, new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, color: 0xfff6d8, depthWrite: false, fog: false }));
+    pg.setAttribute('aim', new THREE.Float32BufferAttribute(new Float32Array(jets.movers.length * 3), 3));
+    // A glare 1.8 m across, seen from ahead of the aircraft only: a pinpoint from a kilometre down the river, six
+    // pixels at most close to, and nothing at all from up the river as the flight goes away.
+    this.lamps = glowPoints(pg, { sizeM: 1.8, minPx: 2, maxPx: 6, colour: 0xfff6d8, alpha: 0.95, aimed: true });
     this.lamps.name = 'jets';
     this.lamps.frustumCulled = false;
     this.lamps.visible = false;
@@ -211,6 +301,7 @@ export class JetsView {
     const lp = this.lights.geometry.getAttribute('position') as THREE.BufferAttribute;
     let li = 0;
     const pp = this.lamps.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const pa = this.lamps.geometry.getAttribute('aim') as THREE.BufferAttribute;
     let pi = 0;
     this.slots.forEach((slot, i) => {
       const a = air[i];
@@ -239,6 +330,9 @@ export class JetsView {
       }
       // The landing lamp, under the nose (an aircraft that met a gull has other things on its mind, and puts it out).
       if (!a.smoking) {
+        // It looks the way the aircraft goes (the model's nose is at -z), a little down.
+        this.s.set(0, -0.12, -1).normalize().transformDirection(mesh.matrix);
+        pa.setXYZ(pi, this.s.x, this.s.y, this.s.z);
         this.s.set(0, -0.85, -a.type.length * 0.42).applyMatrix4(mesh.matrix);
         pp.setXYZ(pi++, this.s.x, this.s.y, this.s.z);
       }
@@ -285,6 +379,7 @@ export class JetsView {
     this.lights.geometry.setDrawRange(0, li);
     this.lights.visible = any && dark > 0.25;
     pp.needsUpdate = true;
+    pa.needsUpdate = true;
     this.lamps.geometry.setDrawRange(0, pi);
     this.lamps.visible = pi > 0;
     // The smoke: grows and thins as it ages; drawn while any of it is young.
