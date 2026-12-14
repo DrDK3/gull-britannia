@@ -21,6 +21,8 @@ import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
+import { cutBehindHouses, roadPoints } from '../../src/render/layout67/hillCut';
+import { hillCutSkips } from '../../src/render/layout67/hillCutSkips';
 import { layBoatFloat, levelBoatFloat, squareBoatFloatCorners } from '../../src/render/boatfloatPlan';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
 
@@ -82,6 +84,8 @@ export function realTownData(): RealTown {
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
   const carved = net.carve(filled);
+  // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
+  cutBehindHouses(t, carved, features.buildings, roadPoints(filled, carved), hillCutSkips);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.

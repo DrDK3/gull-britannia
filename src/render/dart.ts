@@ -1,6 +1,8 @@
 import { buildBayardsCoveFort, fortLightAt, layFortYard } from './bayards';
 // handoff: (landmarks) the 1967 landmarks and their lettering (docs/1967/landmarks.md).
 import { MODELLED_67, buildLandmarks67 } from './landmarks67';
+import { cutBehindHouses, roadPoints } from './layout67/hillCut';
+import { hillCutSkips } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
@@ -306,7 +308,14 @@ export class DartScene {
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
-      if (t) input = { ...base, town: { ...t, values: this.roadNet.carve(t.values) } };
+      if (t) {
+        const carved = this.roadNet.carve(t.values);
+        // Gull Britannia: (the lead; owner, 14 Dec 2026) a shelf cut for every house on a hillside, after the roads:
+        // src/render/layout67/hillCut.ts. (A copy: `carve` gives back its input where there is no town grid.)
+        const values = Float32Array.from(carved);
+        if (base.features) cutBehindHouses(t.spec, values, base.features.buildings, roadPoints(t.values, carved), hillCutSkips);
+        input = { ...base, town: { ...t, values } };
+      }
     }
     // handoff: (kingswear3) Gull Britannia: Kingswear's platform 2 road on its formation, cut after the roads (Fore Street's
     // corridor had laid the street's level over it): src/render/layout67/kingswearFormation.ts.
