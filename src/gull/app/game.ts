@@ -59,6 +59,8 @@ import { JetsView } from '../view/jetsView'; // handoff: (jets)
 import { GunneryView } from '../view/gunneryView'; // (the lead, O-30) the tank's practice rounds
 import { Helicopters } from '../game/helicopters'; // (helicopters)
 import { HelicoptersView } from '../view/helicoptersView'; // (helicopters)
+import { STEAMER_LYING, SteamerRun } from '../game/steamer'; // (the lead, O-38)
+import { SteamerView } from '../view/steamerView'; // (the lead, O-38)
 import { Trains } from '../game/trains'; // handoff: (trains)
 import { trainsInput } from '../view/trainPlan'; // handoff: (trains)
 import { TrainsView } from '../view/trainsView'; // handoff: (trains)
@@ -397,6 +399,7 @@ export class GullGame {
   private gunneryView?: GunneryView;
   /** (helicopters) The Air Regiment's helicopter on the river, drawn where the game has it. */
   private helisView?: HelicoptersView;
+  private steamerView?: SteamerView;
   private sorties = 0;
   /** handoff: (trains) Kingswear's trains, gates and moving signal arms, drawn where the game has them. */
   private trainsView?: TrainsView;
@@ -889,6 +892,15 @@ export class GullGame {
       const river = new RiverMovers({ routes: features.ferries, piers: features.piers, shapes: moverShapes });
       river.reset(this.startEpoch, this.mission?.skyRate ?? 1, world.waterLevel, world.movers.t);
       world.movers.add(river);
+      // (the lead, O-38) PS Duke of Devonshire on her round of the harbour (src/gull/game/steamer.ts): she gives way to
+      // the river's timetabled boats.
+      const steamer = new SteamerRun();
+      steamer.others = () => river.movers;
+      world.movers.add(steamer);
+      if (this.view) {
+        this.steamerView = new SteamerView(steamer);
+        this.view.game.add(this.steamerView.group);
+      }
     }
     // handoff: (jets) The Air Regiment's low passes down the river (src/gull/game/jets.ts): a mover with no deck.
     if (world && this.view) {
@@ -995,6 +1007,11 @@ export class GullGame {
     let jseed = 0x1967;
     for (const ch of id) jseed = (jseed * 31 + ch.charCodeAt(0)) >>> 0;
     world.movers.driver<Jets>('jets')?.reset(id, (jseed + ++this.sorties * 0x9e3779b1) >>> 0);
+    // (the lead, O-38) The paddle steamer: whether she sails in this file, and when, from the same seed.
+    const duke = world.movers.driver<SteamerRun>('steamer');
+    duke?.reset(id, (jseed * 13 + this.sorties * 0xc2b2ae35) >>> 0, world.waterLevel);
+    // Where she sails the scenery's ship lying still is left out from the first frame, before the first step of play.
+    if (duke?.sails && !m.hiddenVessels.includes(STEAMER_LYING)) m.hiddenVessels = [...m.hiddenVessels, STEAMER_LYING];
     // (helicopters) The helicopters' visits likewise, on a stream of their own.
     world.movers.driver<Helicopters>('helicopters')?.reset(id, (jseed * 7 + this.sorties * 0x85ebca6b) >>> 0);
     // handoff: (trains) The branch's train where the file's seed puts it (on its way in, or standing at the platform).
@@ -1966,6 +1983,13 @@ export class GullGame {
       this.jetsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt, m.jets.puffs, m.elapsed, this.settings.reducedMotion, m.world.windSpec); // handoff: (jets); (look3) the wind carries the exhaust
       this.gunneryView?.sync(m.garrison.shots, m.elapsed, (e, n, h, out) => v.toScene(e, n, h, out), this.settings.reducedMotion, m.world.windSpec); // (the lead, O-30)
       this.helisView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, m.elapsed, this.settings.reducedMotion, { level: m.world.waterLevel, over: (e, n) => m.world.surfaceAt(e, n).water }); // (helicopters)
+      if (this.steamerView) {
+        // (the lead, O-38) The paddle steamer's smoke goes down the wind: the wind's `fromDeg` is where it blows from.
+        const ws = m.world.windSpec;
+        const wr = (((ws?.fromDeg ?? 225) + 180) * Math.PI) / 180;
+        const wv = ws?.speed ?? 0;
+        this.steamerView.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.elapsed, this.settings.reducedMotion, { e: Math.sin(wr) * wv, n: Math.cos(wr) * wv });
+      }
       this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), m.darkness() ?? 0, dt); // handoff: (trains)
       if (playing && (this.settings.dropMarker || dropHelp)) {
         const pred = m.dropPrediction();

@@ -5,7 +5,8 @@ import { mergeParts, type Part } from './geom';
 
 /**
  * Gull Britannia (agent townsfolk): the crowd's things, drawn in one merged mesh: the fisherman's rod and line, a
- * crabbing line, buckets, a ball, a dog and its lead, a cup of tea, an ice cream, a suitcase, a shopping basket. Each
+ * crabbing line, buckets, a ball, a dog and its lead, a cup of tea, an ice cream, a suitcase, a shopping basket, a lookout's
+ * field glasses. Each
  * is built in its holder's frame (x to the right, y up from the feet, facing -z) at the holder's stature, where the
  * hands of src/render/people.ts's poses are: `hold` puts the right hand about 1.0 m up and 0.4 m ahead, `fish` and
  * `lean` both hands about 1.0 m up and 0.45 m ahead.
@@ -84,6 +85,19 @@ function parts(id: PropId, k: number, low: boolean): Part[] {
       ];
     case 'basket':
       return [{ geo: box(0.34, 0.2, 0.22, 0, 0.72, 0), role: 'trim', colour: 0xa8844e }];
+    case 'glasses': {
+      // Gull Britannia: (the lead, O-47) a lookout's field glasses, held to the eyes (the people's `watch` pose brings
+      // both hands to 1.58 m up and 0.19 m ahead): two barrels with their prism housings, a bridge, and the strap
+      // down to the collar. Prismatic service glasses of the time, drawn plain: no maker's mark.
+      const out: Part[] = [];
+      for (const s of [-1, 1]) {
+        out.push({ geo: new THREE.CylinderGeometry(0.021, 0.027, 0.13, low ? 5 : 7, 1).rotateX(Math.PI / 2).translate(s * 0.052, 1.6, -0.215), role: 'trim', colour: 0x1b1d1c });
+        out.push({ geo: box(0.07, 0.05, 0.06, s * 0.062, 1.6, -0.165), role: 'trim', colour: 0x232624 });
+        out.push({ geo: rodBetween(V(s * 0.09, 1.585, -0.15), V(s * 0.1, 1.44, -0.07), 0.006, 3), role: 'trim', colour: 0x4a3524 });
+      }
+      out.push({ geo: box(0.05, 0.016, 0.03, 0, 1.6, -0.18), role: 'trim', colour: 0x1b1d1c });
+      return out;
+    }
   }
 }
 

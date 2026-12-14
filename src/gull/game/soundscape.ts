@@ -8,6 +8,7 @@ import { KNOT } from './flight/wind';
 import type { MoverDriver } from './movers';
 import type { TankPatrol } from './tankPatrol';
 import type { Helicopters } from './helicopters';
+import type { SteamerRun } from './steamer';
 import { inRoom, type Room, type V3 } from './world';
 
 /** A bed to play: its name, level (0 to 1), a tone (0 to 1: speed, wind…), and where it is, if it has a place. */
@@ -133,6 +134,10 @@ export function bedsFor(s: SceneState): Bed[] {
       }
       case 'floating_bridge':
         out.push({ name: 'src_paddles', key: `paddles:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 1.1), at });
+        break;
+      case 'paddle_steamer':
+        // (the lead, O-38) PS Duke of Devonshire on her round: the same floats on the water, slower and further off.
+        out.push({ name: 'src_paddles', key: `paddles:${src.id}`, gain: 0.8 * outside * end, tone: clamp01(src.speed / 3.2), at });
         break;
       case 'dmu':
         out.push({ name: 'src_diesel', key: `dmu:${src.id}`, gain: 0.9 * outside * end, tone: clamp01(src.speed / 8), at });
@@ -332,6 +337,12 @@ export class SoundWatch {
     if (tank?.tank.active) {
       const q = tank.tank.pose;
       sources.push({ kind: 'tank', id: 'garrison', pos: { e: q.e, n: q.n, h: q.h + 1.5 }, speed: tank.v, visible: true, data: {} });
+    }
+    // (the lead, O-38) The paddle steamer under way: her paddles' beat, up with her speed.
+    const duke = w.movers?.driver<SteamerRun>('steamer');
+    if (duke?.underWay && duke.ship.solid && duke.v > 0.15) {
+      const q = duke.ship.pose;
+      sources.push({ kind: 'paddle_steamer', id: 'duke', pos: { e: q.e, n: q.n, h: q.h + 1 }, speed: duke.v, visible: true, data: {} });
     }
     // (helicopters) A helicopter on the river, wherever it is: heard long before it is seen.
     const heli = w.movers?.driver<Helicopters>('helicopters');

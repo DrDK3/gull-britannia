@@ -47,7 +47,7 @@ export type Pose = 'walk' | 'stand' | 'own' | 'look' | 'run' | 'kick' | 'throw' 
 /** The looks of the street (src/render/people.ts LOOKS): a man in a jacket, a woman, shirtsleeves, a uniform, the garrison. */
 export const LOOK = { man: 0, woman: 1, shirtsleeves: 2, uniform: 3, garrison: 4 } as const;
 /** What the street's people are doing as planned (src/render/people.ts ACT): the ones the driver needs to know. */
-export const ACTS = { idle: 0, walk: 1, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7 } as const;
+export const ACTS = { idle: 0, walk: 1, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, watch: 18 } as const;
 
 /** One of the street's people standing, sitting or waiting, as planned (StreetLife.peoplePlan). */
 export interface StandingPlan {
@@ -204,6 +204,9 @@ export const NATURES: Readonly<Record<string, Natures>> = {
   food: [['guard', 0.55], ['flee', 0.2], ['shoo', 0.25]],
   luggage: [['guard', 0.35], ['flee', 0.3], ['shoo', 0.35]],
   garrison: [['salute', 0.45], ['feed', 0.3], ['shoo', 0.25]],
+  // (the lead, O-47) A lookout on a church tower, field glasses in hand: a gull is reported or saluted, and never
+  // shoved: nobody is shooed off a tower, and the survey's station beside him stays a place to land.
+  lookout: [['point', 0.55], ['salute', 0.45]],
   uniform: [['shoo', 0.6], ['point', 0.25], ['salute', 0.15]],
   man: [['kick', 0.25], ['throw', 0.25], ['shoo', 0.25], ['duck', 0.15], ['ignore', 0.1]],
   woman: [['flee', 0.3], ['feed', 0.3], ['shoo', 0.25], ['duck', 0.15]],
@@ -213,6 +216,7 @@ export const NATURES: Readonly<Record<string, Natures>> = {
 /** The kind of person, for NATURES. */
 export function kindOf(p: { look: number; child: boolean; act: number; prop?: string }): string {
   if (p.child) return 'child';
+  if (p.prop === 'glasses') return 'lookout';
   if (p.prop === 'dog') return 'dog';
   if (p.act === ACTS.lounge) return 'deckchair';
   if (p.act === ACTS.fish || p.prop === 'rod' || p.prop === 'crabline' || p.prop === 'bucket') return 'fisherman';
@@ -822,7 +826,8 @@ export class Townsfolk implements MoverDriver {
     if (a === 'chase' && !onFoot) return 'point';
     if (a === 'throw' && flat < 1.6 && onFoot) return f.look === LOOK.man ? 'kick' : 'shoo';
     if (a === 'dog' && !onFoot) return 'point';
-    if (a === 'salute' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.key, f.met + 9000) < 0.4) return 'feed';
+    // (A lookout keeps his biscuits: his hands are full of field glasses.)
+    if (a === 'salute' && f.kind !== 'lookout' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.key, f.met + 9000) < 0.4) return 'feed';
     return a;
   }
 
@@ -866,7 +871,7 @@ export class Townsfolk implements MoverDriver {
     const up = g.pos.h - p.h;
     const footy = g.onFoot && Math.abs(up) < 1.2;
     const id = f.mover.id;
-    const answered = () => ctx.emit({ type: 'answer', at: head, answer: a, mover: id });
+    const answered = () => ctx.emit({ type: 'answer', at: head, answer: a, mover: id, kind: f.kind });
     if (start) {
       switch (a) {
         case 'kick':

@@ -24,6 +24,7 @@
 import { Mover, type MoverContext, type MoverDriver } from './movers';
 import { Rng } from './rng';
 import { shapeFromData, type Shape, type ShapeData } from './scenery';
+import { aboard, carShape, doorShape, isCar, type CarKind } from './carriage';
 
 export type Pt = readonly [number, number];
 
@@ -235,6 +236,14 @@ export interface PlatformCall {
 }
 
 const GATE_LEN = 6.6;
+/**
+ * Platform 1 is to the right of the running line going out from the buffers (+1), so a vehicle whose nose points out
+ * has it on its +x side and one whose nose points at the buffers on its −x (tests/gull/carriage.test.ts holds the
+ * open doorways to the platform's side on the real town).
+ */
+const PLATFORM_SIDE = 1;
+/** A door swings open or shut in this long (s): for the drawing; a doorway is solid until its doors are open. */
+const DOOR_SWING_S = 0.9;
 
 /** The level crossing's gate, hinged at its post: a box in its own frame along −z from the hinge (Mover's bow). */
 function gateShape(len: number): Shape {
@@ -289,6 +298,13 @@ export class Trains implements MoverDriver {
   /** Rail joints: distance run since the last (m). */
   private joint = 0;
   private callNow: PlatformCall | undefined;
+  /**
+   * (O-46) A passenger vehicle's doors: two movers a vehicle, the leaves of its −x and of its +x side, solid while
+   * that side's doors are shut. The platform's side opens for a call (`callNow.doorsOpen`); the other never does.
+   */
+  private readonly doorsOf = new Map<Mover, readonly [Mover, Mover]>();
+  /** How far open the platform side's doors are drawn (0 shut to 1 open). */
+  ajar = 0;
   private rng = new Rng(1967);
   /** Each signal passed at danger (a test's tripwire; it never happens). */
   readonly spads: string[] = [];
@@ -355,10 +371,19 @@ export class Trains implements MoverDriver {
       if (!data) throw new Error(`trains: no shape for ${kind} (run tools/movers-shapes.ts)`);
       const list: Mover[] = [];
       for (let i = 0; i < count; i++) {
-        const m = new Mover({ id: `train:${kind}:${i}`, kind, shape: shapeFromData(data), tag: 'train', sight: true, group: 'railway' });
+        // (O-46) A passenger vehicle is hollow, by its plan (./carriage.ts); the engine and the van are as measured.
+        const m = new Mover({ id: `train:${kind}:${i}`, kind, shape: isCar(kind) ? carShape(kind) : shapeFromData(data), tag: 'train', sight: true, group: 'railway' });
         m.active = false;
         list.push(m);
         this.movers.push(m);
+        if (isCar(kind)) {
+          const leaves = ([-1, 1] as const).map((side) => new Mover({ id: `train:${kind}:${i}:doors:${side > 0 ? 'r' : 'l'}`, kind: 'train-doors', shape: doorShape(kind, side), tag: 'train', sight: true, group: 'railway' }));
+          for (const d of leaves) {
+            d.active = false;
+            this.movers.push(d);
+          }
+          this.doorsOf.set(m, [leaves[0]!, leaves[1]!]);
+        }
       }
       this.pool.set(kind, list);
     }
@@ -402,10 +427,42 @@ export class Trains implements MoverDriver {
     return this.callNow;
   }
 
+  /** (O-46) Are the platform side's doors open now (a call at the platform, between their opening and the guard's shutting them)? */
+  get doorsOpen(): boolean {
+    return !!this.callNow?.doorsOpen;
+  }
+
+  /**
+   * (O-46) How long until the doors are shut for the off (s), while a train stands at the platform about to leave with
+   * its doors open; undefined otherwise (no train, a through train whose engine has still to run round, doors shut).
+   */
+  doorsShutIn(): number | undefined {
+    const departing = (this.leg === 'stand' && !this.through) || this.leg === 'stand2';
+    if (!departing || !this.callNow?.doorsOpen) return undefined;
+    return Math.max(0, this.standFor(this.leg) - this.legT - TIMES.doorsBefore);
+  }
+
+  /** (O-46) The passenger vehicle a point is inside (between its walls, on or over its floor, under its roof), if any. */
+  carAt(p: { e: number; n: number; h: number }, r = 0): Mover | undefined {
+    for (const m of this.doorsOf.keys()) if (m.solid && Math.hypot(p.e - m.pose.e, p.n - m.pose.n) < m.radius && aboard(m.kind as CarKind, m.pose, p, r)) return m;
+    return undefined;
+  }
+
+  /** (O-46) Which side of a vehicle the platform is on (+1 its +x, −1 its −x) while it stands on the running line. */
+  platformSide(m: Mover): 1 | -1 {
+    return m.data['platform'] === 1 ? 1 : -1;
+  }
+
+  /** (O-46) Is the train on its way out (the leg after the off), and how fast (m/s)? */
+  get leaving(): number {
+    return this.leg === 'out' && this.rake ? this.rake.v : 0;
+  }
+
   /** A file starts: the train where the seed puts it, the gates open, every signal on. */
   reset(seed: number): void {
     this.rng = new Rng((seed >>> 0) ^ 0x7e1d);
     this.said = false;
+    this.ajar = 0;
     this.spads.length = 0;
     this.gate = 0;
     for (const k of Object.keys(this.arms)) {
@@ -655,6 +712,9 @@ export class Trains implements MoverDriver {
         }
       }
     }
+    // (O-46) The doors swing: open for a call, shut for the off and whenever the train is not standing at the platform.
+    const want = this.callNow?.doorsOpen ? 1 : 0;
+    this.ajar = want > this.ajar ? Math.min(1, this.ajar + dt / DOOR_SWING_S) : Math.max(0, this.ajar - dt / DOOR_SWING_S);
     // The signalman and the crossing keeper.
     this.work(dt);
     // Moving legs.
@@ -862,8 +922,11 @@ export class Trains implements MoverDriver {
         const inTunnel = r.path === this.main && mid > this.tunnel[0] + 3 && mid < this.tunnel[1] - 3;
         // A gull on its roof is put off well before the mouth (Mission.offTheTrain).
         m.data['alight'] = r.path === this.main && mid > this.tunnel[0] - 150 && mid < this.tunnel[1];
+        const leaves = this.doorsOf.get(m);
+        if (leaves) for (const d of leaves) d.data['alight'] = m.data['alight'];
         if (inTunnel) {
           m.active = false;
+          if (leaves) for (const d of leaves) d.active = false;
           continue;
         }
         const a = r.path.at(mid - k.half);
@@ -880,9 +943,30 @@ export class Trains implements MoverDriver {
         if (jump || !m.active) m.teleport(e, n, h, heading, pitch);
         else m.place(e, n, h, heading, pitch);
         m.active = true;
+        // (O-46) Its doors go with it: each side's leaves solid unless that side is the platform's and open.
+        if (leaves) {
+          const side = (plus ? 1 : -1) * PLATFORM_SIDE;
+          m.data['platform'] = side;
+          const open = r.path === this.main && !!this.callNow?.doorsOpen;
+          leaves.forEach((d, i) => {
+            const shut = !(open && (i === 1 ? 1 : -1) === side);
+            if (shut) {
+              if (jump || !d.active) d.teleport(e, n, h, heading, pitch);
+              else d.place(e, n, h, heading, pitch);
+            }
+            d.active = shut;
+          });
+        }
       }
     }
-    for (const list of this.pool.values()) for (const m of list) if (!seen.has(m)) m.active = false;
+    for (const list of this.pool.values()) {
+      for (const m of list) {
+        if (seen.has(m)) continue;
+        m.active = false;
+        const leaves = this.doorsOf.get(m);
+        if (leaves) for (const d of leaves) d.active = false;
+      }
+    }
     // The gates, swung by the keeper.
     this.gates.forEach((m, i) => {
       const hg = this.hinge[i]!;

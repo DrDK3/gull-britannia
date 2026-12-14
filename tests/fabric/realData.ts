@@ -21,6 +21,8 @@ import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
 import { layKingswearFormation } from '../../src/render/layout67/kingswearFormation';
+import { cutBehindHouses, roadPoints, withoutShelves } from '../../src/render/layout67/hillCut';
+import { housesToCut } from '../../src/render/layout67/hillCutSkips';
 import { layBoatFloat, levelBoatFloat, squareBoatFloatCorners } from '../../src/render/boatfloatPlan';
 import { decodeGridPlanes, isGzip } from '../../src/sim/geo/pack';
 
@@ -40,6 +42,8 @@ export interface RealTown {
   net: RoadNetwork;
   /** The ground as the picture draws it (m ODN): the carved 4 m town grid, else the 8 m grid. */
   groundAt(e: number, n: number): number;
+  /** The ground before a shelf was cut for any house (src/render/layout67/hillCut.ts): what the terrace rule reads. */
+  streetGroundAt(e: number, n: number): number;
   /** The quay walls (src/sim/env/quays.ts), and the town grid after the quays' fill and the roads' cut. */
   quays: ReturnType<typeof townQuays>;
   town: { spec: { e0: number; n0: number; cell: number; nx: number; ny: number }; values: Float32Array };
@@ -81,7 +85,13 @@ export function realTownData(): RealTown {
   };
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
-  const carved = net.carve(filled);
+  const reached = new Uint8Array(filled.length);
+  const carved = net.carve(filled, reached);
+  // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
+  const uncut = Float32Array.from(carved);
+  const asLeft = { surfaceAt: (e: number, n: number) => net.surfaceAt(e, n), groundAt: (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(uncut, e, n) ?? geo.bedElevation(n, e) };
+  cutBehindHouses(t, carved, housesToCut(features.buildings, asLeft), roadPoints(reached));
+  const cut = Float32Array.from(carved);
   // handoff: (kingswear3) as src/render/dart.ts: Kingswear's platform 2 road on its formation, after the roads.
   if (features.railway) layKingswearFormation({ ...t, values: carved }, features.railway.lines);
   // As src/render/dart.ts: the Boat Float cut to its four walls, after the roads.
@@ -89,7 +99,10 @@ export function realTownData(): RealTown {
   const groundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(carved, e, n) ?? geo.bedElevation(n, e);
   // As src/render/dart.ts: the Embankments' parking aprons, laid before anything is stood on the street.
   layEmbankmentAprons(net, roads.roads, groundAt, features.buildings);
-  cached = { features, roads, net, groundAt, quays, town: { spec: t, values: carved }, geo };
+  // As src/render/dart.ts (`streetGroundAt`): the ground without the houses' shelves, which the terrace rule reads.
+  const street = withoutShelves(uncut, cut, carved);
+  const streetGroundAt = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(street, e, n) ?? geo.bedElevation(n, e);
+  cached = { features, roads, net, groundAt, streetGroundAt, quays, town: { spec: t, values: carved }, geo };
   return cached;
 }
 

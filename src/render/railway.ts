@@ -20,8 +20,212 @@ const PLATFORM_HEIGHT = 0.92; // above the rail top
  * 100 feet (30 m)" (Wikipedia, Kingswear railway station: V); the canopy beyond it over the older part of the platform,
  * short of the 1929 extension, to about 100 m from the buffers (E). docs/1967/kingswear.md §2.
  */
-const SHED = { from: 0, to: 31 };
-const CANOPY = { from: 31, to: 100 };
+export const SHED = { from: 0, to: 31 };
+export const CANOPY = { from: 31, to: 100 };
+
+/**
+ * Gull Britannia: (the lead, O-45; owner, 14 Dec 2026: "Part of the platform at the station is blocked off - the gull
+ * should be able to fly under the canopy and walk or fly across the platform") The shed's and the canopy's figures (m),
+ * shared by the drawing (RailwayView.buildShed) and by what is solid of them (trainShedSolids). The collision's height
+ * grids are heights and nothing else: baked into them, the shed was a block 31 m long from its ridge to the ground
+ * and the canopy a slab 70 m long on a wall, and the platform under both could not be reached. So the mesh
+ * 'train-shed' is left out of the grids (src/gull/view/heightCapture.ts SKIP) and its roof, boarded walls, gables,
+ * posts and piers are given to the world as solids with the air under them (sceneryLists 'station', gatherPosts).
+ */
+export const SHED_FORM = {
+  /** The outer (track side) wall, from the platform road's centre line. */
+  wallW: -2.6,
+  /** The platform side's screen and posts, beyond the platform's far edge. */
+  sideOut: 0.3,
+  /** The roof's overhang beyond both. */
+  overhang: 0.4,
+  /** Eaves above the rail, the ridge's capping above the eaves, the slopes' foot below them. */
+  eaves: 5.2,
+  ridge: 2.3,
+  cap: 2.24,
+  drip: 0.18,
+  /** The platform side is boarded from this far over the platform up to the eaves. */
+  screenFrom: 3.0,
+  /** The north gable's boarded band below the eaves: over a train's roof and a gull riding on it (3.9 m and 0.6 m). */
+  band: 0.5,
+  /** Posts along both sides, from 1 m and every `postEvery`. */
+  postEvery: 4.6,
+  postR: 0.13,
+} as const;
+export const CANOPY_FORM = {
+  /** Its edge over the platform road, from the road's centre line; the far edge is the shed's (sideOut). */
+  nearW: 1.2,
+  /** Its top over the platform at the near edge and at the far one. */
+  nearUp: 3.55,
+  farUp: 3.85,
+  /** The valance's band below each edge. */
+  valance: 0.26,
+  /** Piers down the platform's middle, from 3 m and every `pierEvery`, to `pierUp` over the platform. */
+  pierEvery: 6,
+  pierUp: 3.4,
+  pierR: 0.11,
+} as const;
+
+/** A level box of the shed's solids: its middle (e, n), the compass heading of its length (rad), half its width across and half its length, and its levels (m ODN). */
+export interface ShedBox {
+  e: number;
+  n: number;
+  heading: number;
+  hx: number;
+  hz: number;
+  h0: number;
+  h1: number;
+}
+/** A post or a pier: where, its foot (m ODN), height and radius. */
+export interface ShedPost {
+  e: number;
+  n: number;
+  ground: number;
+  height: number;
+  radius: number;
+}
+
+/** At `s` m along the platform road: the point, the heading, the unit vector to the platform's side and its far edge. */
+export function shedFrame(main: RailPath, ring: readonly (readonly [number, number])[], s: number): { p: { e: number; n: number }; re: number; rn: number; far: number; h: number } {
+  const a = pathPoint(main, s - 1);
+  const b = pathPoint(main, s + 1);
+  const h = Math.atan2(b.e - a.e, b.n - a.n);
+  const re = Math.cos(h);
+  const rn = -Math.sin(h);
+  const p = pathPoint(main, s);
+  let far = 0;
+  let dir = 1;
+  for (const sign of [1, -1]) {
+    for (let w = 1; w < 14; w += 0.5) {
+      const e = p.e + re * w * sign;
+      const n = p.n + rn * w * sign;
+      if (pointInRing(e, n, ring as [number, number][]) && w > far) {
+        far = w;
+        dir = sign;
+      }
+    }
+  }
+  return { p, re: re * dir, rn: rn * dir, far, h };
+}
+
+/**
+ * The shed's own frame at `s`: `shedFrame`, but over its last 2 m the width it has before them. The platform widens
+ * there for the canopy, and a shed that took its width from the platform flared and twisted its ridge at the north
+ * gable (the roof was drawn so, to a gable 3 m wider than the shed).
+ */
+export function shedSide(main: RailPath, ring: readonly (readonly [number, number])[], s: number): ReturnType<typeof shedFrame> {
+  const q = shedFrame(main, ring, s);
+  return s > SHED.to - 2 && s <= SHED.to + 1e-6 ? { ...q, far: shedFrame(main, ring, SHED.to - 2).far } : q;
+}
+
+/** A platform's top (m ODN): the mean of the rail's level nearest each of its corners, and the platform's height. */
+export function platformLevel(main: RailPath, prof: { at(s: number): number }, ring: readonly (readonly [number, number])[]): number {
+  let top = 0;
+  for (const [e, n] of ring) {
+    let best = { s: 0, d: Infinity };
+    for (let s = 0; s < Math.min(main.length, 400); s += 2) {
+      const p = pathPoint(main, s);
+      const d = Math.hypot(p.e - e, p.n - n);
+      if (d < best.d) best = { s, d };
+    }
+    top += prof.at(best.s);
+  }
+  return top / Math.max(1, ring.length) + PLATFORM_HEIGHT;
+}
+
+/** The roof's level over the eaves' foot at `w` across the shed, where the platform's far edge is `far`. */
+function shedRoofUp(w: number, far: number): number {
+  const F = SHED_FORM;
+  const mid = (far + F.sideOut + F.wallW) / 2;
+  const half = far + F.sideOut + F.overhang - mid;
+  return -F.drip + (F.cap + F.drip) * Math.max(0, 1 - Math.abs(w - mid) / half);
+}
+
+/**
+ * What is solid of the train shed and the canopy, as level boxes and posts: the roof's two slopes and its ridge as
+ * steps 0.4 m wide (under 0.2 m apart: a gull walks up them), the outer wall from the ballast to the eaves, the platform
+ * side's screen from 3 m over the platform, the two gables (the north one's band stops over a train's roof), the
+ * canopy's roof and the band of its valances; the shed's posts on the platform side and the canopy's piers. Ties,
+ * trusses, bracing and the valances' teeth are drawing only. Every box is level, so the platform road's fall along the
+ * shed is taken in 2 m lengths.
+ */
+export function trainShedSolids(main: RailPath, prof: { at(s: number): number }, ring: readonly (readonly [number, number])[], platformTop: number): { boxes: ShedBox[]; posts: ShedPost[] } {
+  const F = SHED_FORM;
+  const C = CANOPY_FORM;
+  const boxes: ShedBox[] = [];
+  const posts: ShedPost[] = [];
+  const STEP_W = 0.4;
+  const THICK = 0.3;
+  /** A box across the shed from w0 to w1, from s0 to s1 along it, in the frame at their middle. */
+  const put = (s0: number, s1: number, w0: number, w1: number, h0: number, h1: number) => {
+    const q = shedFrame(main, ring, (s0 + s1) / 2);
+    const w = (w0 + w1) / 2;
+    // A centimetre over along the shed, so that two lengths meet with no crack between them for a foot to find.
+    boxes.push({ e: q.p.e + q.re * w, n: q.p.n + q.rn * w, heading: q.h, hx: Math.abs(w1 - w0) / 2, hz: Math.abs(s1 - s0) / 2 + 0.01, h0, h1 });
+  };
+  /** The roof's steps across at `far`: [w0, w1, the step's top over the eaves]. */
+  const steps = (far: number): [number, number, number][] => {
+    const wL = F.wallW - F.overhang;
+    const wR = far + F.sideOut + F.overhang;
+    const n = Math.max(2, Math.ceil((wR - wL) / STEP_W));
+    const out: [number, number, number][] = [];
+    for (let k = 0; k < n; k++) {
+      const w0 = wL + ((wR - wL) * k) / n;
+      const w1 = wL + ((wR - wL) * (k + 1)) / n;
+      out.push([w0, w1, shedRoofUp((w0 + w1) / 2, far)]);
+    }
+    return out;
+  };
+  for (let s = SHED.from; s < SHED.to - 1e-6; s += 2) {
+    const s1 = Math.min(SHED.to, s + 2);
+    const sm = (s + s1) / 2;
+    const q = shedSide(main, ring, sm);
+    if (q.far < 2) continue;
+    const rail = prof.at(sm);
+    const eaves = rail + F.eaves;
+    for (const [w0, w1, up] of steps(q.far)) put(s, s1, w0 - 0.005, w1 + 0.005, eaves + up - THICK, eaves + up);
+    put(s, s1, F.wallW - 0.1, F.wallW + 0.1, rail - RAIL_TOP, eaves);
+    put(s, s1, q.far + F.sideOut - 0.1, q.far + F.sideOut + 0.1, platformTop + F.screenFrom, eaves);
+  }
+  // The gables: the north end's from its band up, the buffer end's from the eaves up, each under the roof's steps.
+  for (const [s, from] of [[SHED.to, -F.band], [SHED.from + 0.05, -F.drip]] as const) {
+    const q = shedSide(main, ring, s);
+    if (q.far < 2) continue;
+    const eaves = prof.at(s) + F.eaves;
+    for (const [w0, w1, up] of steps(q.far)) if (up > from + 0.05) put(s - 0.1, s + 0.1, w0, w1, eaves + from, eaves + up);
+  }
+  for (let s = SHED.from + 1; s <= SHED.to; s += F.postEvery) {
+    const q = shedSide(main, ring, s);
+    if (q.far < 2) continue;
+    const w = q.far + F.sideOut;
+    posts.push({ e: q.p.e + q.re * w, n: q.p.n + q.rn * w, ground: platformTop, height: prof.at(s) + F.eaves - platformTop, radius: F.postR });
+  }
+  // The canopy: its roof in two steps across, and the band of the valance at each edge.
+  for (let s = CANOPY.from; s < CANOPY.to - 1e-6; s += 2) {
+    const s1 = Math.min(CANOPY.to, s + 2);
+    const q = shedFrame(main, ring, (s + s1) / 2);
+    if (q.far < 2) continue;
+    const wR = q.far + F.sideOut;
+    const mid = (C.nearW + wR) / 2;
+    const up = (w: number) => C.nearUp + ((C.farUp - C.nearUp) * (w - C.nearW)) / (wR - C.nearW);
+    put(s, s1, C.nearW, mid, platformTop + up(C.nearW) - C.valance, platformTop + up((C.nearW + mid) / 2));
+    put(s, s1, mid, wR, platformTop + up(mid) - 0.2, platformTop + up((mid + wR) / 2));
+    put(s, s1, wR - 0.06, wR + 0.06, platformTop + C.farUp - C.valance, platformTop + C.farUp);
+  }
+  for (let s = CANOPY.from + 3; s <= CANOPY.to; s += C.pierEvery) {
+    const q = shedFrame(main, ring, s);
+    if (q.far < 2) continue;
+    const w = (1.6 + q.far) / 2;
+    posts.push({ e: q.p.e + q.re * w, n: q.p.n + q.rn * w, ground: platformTop, height: C.pierUp, radius: C.pierR });
+  }
+  return { boxes, posts };
+}
+
+/**
+ * The shed's solids as last built (RailwayView.buildShed), for the collision bake (src/gull/view/heightCapture.ts):
+ * filled when the railway is drawn, which is before any bake. Empty where no shed is drawn (today's railway is the same).
+ */
+export const SHED_SOLIDS: { boxes: ShedBox[]; posts: ShedPost[] } = { boxes: [], posts: [] };
 
 /**
  * Gull Britannia (kingswear): the bridge over the mouth of Waterhead Creek (the "Waterhead Viaduct" of the c. 1960
@@ -477,28 +681,16 @@ export class RailwayView {
     const main = this.railway.main!;
     const prof = this.mainProfile!;
     const kit = new Kit();
-    // Which side of the platform road the platform lies, and how wide it is there.
-    const side = (s: number) => {
-      const a = pathPoint(main, s - 1);
-      const b = pathPoint(main, s + 1);
-      const h = Math.atan2(b.e - a.e, b.n - a.n);
-      const re = Math.cos(h);
-      const rn = -Math.sin(h);
-      const p = pathPoint(main, s);
-      let far = 0;
-      let dir = 1;
-      for (const sign of [1, -1]) {
-        for (let w = 1; w < 14; w += 0.5) {
-          const e = p.e + re * w * sign;
-          const n = p.n + rn * w * sign;
-          if (pointInRing(e, n, ring) && w > far) {
-            far = w;
-            dir = sign;
-          }
-        }
-      }
-      return { p, re: re * dir, rn: rn * dir, far, h };
-    };
+    // Which side of the platform road the platform lies, and how wide it is there: the shed's own width under the
+    // shed (shedSide), the platform's under the canopy, which is drawn last.
+    let canopy = false;
+    const side = (s: number) => (canopy ? shedFrame(main, ring, s) : shedSide(main, ring, s));
+    // Gull Britannia: (the lead, O-45) what is solid of it, for the bake: once, for the platform the shed stands on.
+    if (side(SHED.from + 1).far >= 2) {
+      const solid = trainShedSolids(main, prof, ring, platformTop);
+      SHED_SOLIDS.boxes = solid.boxes;
+      SHED_SOLIDS.posts = solid.posts;
+    }
     const rail = (s: number) => prof.at(s);
     const eaves = (s: number) => rail(s) + 5.2;
     const cross = (s: number, w: number, y: number) => {
@@ -536,6 +728,14 @@ export class RailwayView {
       // The iron-rod bracing: from the tie's middle to each rafter's middle.
       for (const w of [wL, wR]) kit.rod(cross(s, mid, eaves(s)), cross(s, (w + mid) / 2, eaves(s) + 1.15), 0.022, M, C.iron, 4);
     }
+    // Gull Britannia: (the lead, O-45) every 2 m from s0 and at s1 itself: the sheets stopped a metre short of each end
+    // (the shed's roof at 30 m of its 31, the canopy's at 99 of 100), a slot of sky before the north gable.
+    const along = (s0: number, s1: number): number[] => {
+      const out: number[] = [];
+      for (let s = s0; s < s1 - 1e-6; s += 2) out.push(s);
+      out.push(s1);
+      return out;
+    };
     /** A quad strip from a list of point pairs (each pair across the strip), in the shed's material. */
     const sheet = (pairs: number[][], colour: number) => {
       const pos = pairs.flat();
@@ -550,7 +750,7 @@ export class RailwayView {
     /** A band between two lines along the shed (w, y at each s). */
     const strip = (s0: number, s1: number, w0: number, w1: number, y0: (s: number) => number, y1: (s: number) => number, colour: number) => {
       const pairs: number[][] = [];
-      for (let s = s0; s <= s1 + 1e-6; s += 2) {
+      for (const s of along(s0, s1)) {
         const q = side(s);
         if (q.far < 2) continue;
         for (const [w, y] of [[w0, y0(s)], [w1, y1(s)]] as const) {
@@ -573,7 +773,7 @@ export class RailwayView {
       };
       const band = (f0: number, f1: number, colour: number, lift = 0) => {
         const pairs: number[][] = [];
-        for (let s = SHED.from; s <= SHED.to + 1e-6; s += 2) {
+        for (const s of along(SHED.from, SHED.to)) {
           const q = side(s);
           if (q.far < 2) continue;
           for (const f of [f0, f1]) {
@@ -589,7 +789,7 @@ export class RailwayView {
     // The glazed ridge (grimy glass) and its capping.
     for (const [half, y, colour] of [[0.75, 2.15, C.ridge], [0.18, 2.24, C.cap]] as const) {
       const pairs: number[][] = [];
-      for (let s = SHED.from; s <= SHED.to + 1e-6; s += 2) {
+      for (const s of along(SHED.from, SHED.to)) {
         const q = side(s);
         if (q.far < 2) continue;
         const m = midW(s);
@@ -614,7 +814,9 @@ export class RailwayView {
         const wL = -2.6 - 0.4;
         const wR = q.far + 0.3 + 0.4;
         const m = midW(s);
-        const y0 = eaves(s) - 1.1;
+        // Gull Britannia: (the lead, O-45) the band was 0.92 m deep, down to 0.2 m over a unit's roof: it is solid now,
+        // and stops 0.8 m over the roof, so a gull riding in on a train is not swept off at the door.
+        const y0 = eaves(s) - SHED_FORM.band;
         const y1 = eaves(s) - 0.18;
         const ya = eaves(s) + RIDGE - 0.05;
         const P = (w: number, y: number) => [q.p.e + q.re * w, y, -(q.p.n + q.rn * w)] as [number, number, number];
@@ -627,6 +829,7 @@ export class RailwayView {
         kit.rod(V(...P(wL, north ? y0 : y1)), V(...P(wR, north ? y0 : y1)), 0.09, M, C.post, 4);
       }
     }
+    canopy = true;
     // Canopy beyond: lattice piers on the platform's middle, a shallow ridged roof over the platform, and a timber
     // valance with a sawtooth edge along both long sides (A: the Western Region's pattern; the list entry names only
     // the piers). Its lowest point over the platform road is 4.07 m above the rails, clear of a unit's 3.9 m.

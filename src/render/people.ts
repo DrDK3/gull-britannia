@@ -30,11 +30,12 @@ export const PERSON = {
  * Activities, as the shader knows them. Gull Britannia (agent townsfolk): `lounge` is sitting back in a deckchair,
  * `fish` both hands forward on a rod, `hold` the right hand forward (a cup of tea, an ice cream, a lead).
  */
-export const ACT = { idle: 0, walk: 1, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, run: 8, kick: 9, throw: 10, offer: 11, wave: 12, duck: 13, point: 14, salute: 15, look: 16, shield: 17 } as const;
+export const ACT = { idle: 0, walk: 1, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, run: 8, kick: 9, throw: 10, offer: 11, wave: 12, duck: 13, point: 14, salute: 15, look: 16, shield: 17, watch: 18 } as const;
 // Gull Britannia: (people) `run` to `shield` are a townsperson's answers to a gull (src/gull/game/townsfolk.ts Pose).
 // Running strides as walking does (its gait at a run's rate); for the others the instance's gait phase is how far
 // through the answer they are (0 to 1, rate 0): the wind-up to the half, the act after. Waving arms hold still under
-// "reduce motion", as the idle movement does.
+// "reduce motion", as the idle movement does. `watch` (the lead, O-47) is a lookout's own act: both hands up to the
+// eyes with the field glasses (src/render/period/crowdProps.ts 'glasses'), the head held still.
 
 const PART = { body: 0, thighL: 1, thighR: 2, shinL: 3, shinR: 4, armL: 5, armR: 6, head: 7 } as const;
 
@@ -480,6 +481,13 @@ void personPose(inout vec3 p, inout vec3 n) {
   // The elbows in an answer: the hand to the brow (a salute), the forearms across the chest (shielding), over the head.
   elbL = elbL * (1.0 - answering) + shd * 1.6 + duck * 1.0 + wav * 0.25;
   elbR = elbR * (1.0 - answering) + sal * 2.0 + shd * 1.6 + duck * 1.0 + wav * 0.25;
+  // Gull Britannia: (the lead, O-47) a lookout: the upper arms forward and the forearms folded back and up, which
+  // brings both hands before the eyes (0.2 m over the shoulders, 0.19 m ahead), where the glasses are drawn.
+  float watch = act > 17.5 && act < 18.5 ? 1.0 : 0.0;
+  armL += watch * 1.25;
+  armR += watch * 1.25;
+  elbL += watch * 2.25;
+  elbR += watch * 2.25;
   if (part > 4.5 && part < 6.5) {
     bool left = part < 5.5;
     float sx = left ? -${PERSON.shoulderX.toFixed(3)} : ${PERSON.shoulderX.toFixed(3)};

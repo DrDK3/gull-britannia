@@ -120,6 +120,8 @@ export class TownsfolkPlay {
       }
       case 'answer':
         this.log.push({ t: m.elapsed, answer: ev.answer, mover: ev.mover });
+        // (the lead, O-47) A lookout on a tower has pointed the gull out, or saluted it: Mother, once a file.
+        if (ev.kind === 'lookout') m.sayLineOnce('people_lookout', 'common.people_lookout');
         return;
     }
   }

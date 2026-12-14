@@ -46,7 +46,7 @@ export const M5_STORY: FileStory = {
     inn: { name: 'The Floating Bridge roof', hint: 'Mrs Wimbush, with the wheel.' },
     tower: { name: 'Ferry control tower', hint: 'The Padre’s pulpit, this morning. Kulik is on the ladder with a net.' },
     paddlebox: { name: 'Port paddle box', hint: 'The chalk circle is beside it.' },
-    steamer: { name: 'Duke of Devonshire', hint: 'A laid-up paddle steamer with a view of the whole crossing.' },
+    steamer: { name: 'Duke of Devonshire', hint: 'A paddle steamer at her buoy, with a view of the whole crossing.' },
     halt: { name: 'Britannia Halt', hint: 'The 07.05 leaves from here. So does the post.' },
     sill: { name: 'Mrs Pascoe’s sill', hint: 'Baking since six.' },
   },

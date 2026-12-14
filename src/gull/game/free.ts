@@ -6,14 +6,14 @@
  */
 import { CRUISER } from './cruiser';
 import { windOf } from './flight/wind';
-import { Mode } from './gull';
+import { Mode, type Perch } from './gull';
 import { M1_CONDITIONS } from './m1';
-import { M5, steamerSolids } from './m5';
+import { STEAMER_BERTH, STEAMER_LYING, STEAMER_ROOF, steamerSolids, type SteamerRun } from './steamer';
 import { Mission } from './mission';
 import { tagOf } from './story';
 import { STATIONS, Survey, type Point, type Station, type SurveyRecord, type Threshold } from './survey';
 import { WEATHERS, weatherWind, type WeatherId } from './weather';
-import { v3, type V3, type World } from './world';
+import { insideSolid2d, v3, type V3, type World } from './world';
 
 /** How far in from the edge of the play area the weather slackens (world.windEdge, m). */
 const WIND_EDGE = 220;
@@ -34,6 +34,9 @@ export class FreeFlight extends Mission {
   private memo?: Threshold;
   /** Whether Mother has said what the cruiser in the Range is (once a flight). */
   private cruiserSaid = false;
+  /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
+  private duke?: SteamerRun;
+  private dukePerch?: Perch;
   /** Where each station's spot is, as set up (a station afloat is read from its perch, which follows the tide). */
   private readonly spots = new Map<string, V3>();
 
@@ -64,7 +67,14 @@ export class FreeFlight extends Mission {
       // cell: the finer bake catches a finial or a chimney pot in the cell, which a gull cannot stand on. The spot itself moves
       // onto that (standOn), a few centimetres in from its edge.
       const q = [-0.25, 0, 0.25];
-      const at = this.world.standOn(s.e, s.n, Math.max(...q.flatMap((de) => q.map((dn) => this.world.footAt(s.e + de, s.n + dn)))));
+      const foot = Math.max(...q.flatMap((de) => q.map((dn) => this.world.footAt(s.e + de, s.n + dn))));
+      // A roof with air under it is the scenery's solid and no cell of the grids (Kingswear's train shed, tag 'roof'):
+      // a station over one stands on the roof, not on the platform below it.
+      const roof = this.world
+        .sceneryNear(s.e, s.n, 0)
+        .filter((x) => x.tag === 'roof' && insideSolid2d(x, s.e, s.n))
+        .reduce((m, x) => Math.max(m, x.h1), -Infinity);
+      const at = roof > foot + 1 ? v3(s.e, s.n, roof) : this.world.standOn(s.e, s.n, foot);
       this.spots.set(s.id, at);
       if (!this.perches.some((p) => Math.hypot(p.pos.e - at.e, p.pos.n - at.n) < 1.6 && Math.abs(p.pos.h - at.h) < 1)) this.addPerch(`survey:${s.id}`, at, s.name);
     }
@@ -75,11 +85,15 @@ export class FreeFlight extends Mission {
    * scenery's own left out): solid, afloat, and a survey station on her saloon roof.
    */
   private buildSteamer(): void {
-    const s = M5.steamer;
+    const s = STEAMER_BERTH;
     const wl = this.world.waterLevel;
     const fw = (a: number, c: number) => ({ e: s.e + a * Math.sin(s.yaw) + c * Math.cos(s.yaw), n: s.n + a * Math.cos(s.yaw) - c * Math.sin(s.yaw) });
     const box = (a: number, c: number, hx: number, hy: number, h0: number, h1: number, tag: string) => ({ solid: this.box(fw(a, c).e, fw(a, c).n, -s.yaw, hx, hy, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 });
-    this.addProp({
+    // (the lead, O-38) Where the world has her as a mover (src/gull/game/steamer.ts: the game, and the tests that add
+    // her), she sails, and the station rides her saloon roof (movePlatforms). Elsewhere she is the prop she was.
+    this.duke = this.world.movers.driver<SteamerRun>('steamer');
+    if (this.duke && !this.duke.sails) this.duke.reset('free', 1, wl);
+    if (!this.duke) this.addProp({
       id: 'duke',
       kind: 'paddle_steamer',
       pos: v3(s.e, s.n, wl),
@@ -89,12 +103,26 @@ export class FreeFlight extends Mission {
       solids: steamerSolids(box, (a, c, r, h0, h1, tag) => ({ solid: this.cyl(fw(a, c).e, fw(a, c).n, r, wl + h0, wl + h1, tag), dh0: h0, dh1: h1 })),
     });
     // handoff: (afloat) the scenery's own Duke of Devonshire (src/render/afloat/lying1967.ts): the mission draws her.
-    this.hiddenVessels = ['PS Duke of Devonshire'];
+    this.hiddenVessels = [STEAMER_LYING];
     const station = STATIONS.find((x) => x.afloat?.prop === 'duke');
-    const top = fw(-9, -1.5);
+    const top = fw(-STEAMER_ROOF.aft, -STEAMER_ROOF.port);
     // Her perch is named for her prop (duke:…), so it follows the tide with her (Mission.updateFloating).
-    const p = this.addPerch('duke:survey', v3(top.e, top.n, wl + (station?.afloat?.up ?? 3.9)), station?.name ?? 'PS Duke of Devonshire');
+    const p = this.addPerch('duke:survey', v3(top.e, top.n, wl + (station?.afloat?.up ?? STEAMER_ROOF.up)), station?.name ?? 'PS Duke of Devonshire');
+    this.dukePerch = p;
     if (station) this.spots.set(station.id, p.pos);
+  }
+
+  /** (the lead, O-38) The station on the steamer goes where she goes: her saloon roof, wherever she is on her round. */
+  protected override movePlatforms(_dt: number): void {
+    const d = this.duke;
+    const p = this.dukePerch;
+    if (!d || !p || !d.ship.active) return;
+    const q = d.ship.pose;
+    const sin = Math.sin(q.heading);
+    const cos = Math.cos(q.heading);
+    p.pos.e = q.e - STEAMER_ROOF.aft * sin - STEAMER_ROOF.port * cos;
+    p.pos.n = q.n - STEAMER_ROOF.aft * cos + STEAMER_ROOF.port * sin;
+    p.pos.h = q.h + STEAMER_ROOF.up;
   }
 
   /** Where a station's spot is now. */

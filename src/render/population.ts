@@ -16,6 +16,7 @@ import { placeRng, streamBase } from './period/streams'; // Gull Britannia: (the
 import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the lead) where the tank's hull ever goes
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
+import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
 import { goodsShedRing } from './landmarks67/kingswearYard'; // Gull Britannia: (the lead)
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
@@ -951,6 +952,21 @@ export class StreetLife {
         this.still.push({ e: x.e, n: x.n, y: x.y, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, krng), phase: 0, rate: 0, act: x.act, seed: x.child ? -seed : seed }, group: g, home: 0, cleared: false });
         if (x.prop) this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.y, yaw: x.facing, scale, group: g });
       }
+    }
+    // Gull Britannia: (the lead, O-47; owner, 14 Dec 2026: "There should be a lookout on top of the church in the town
+    // and one in Kingswear") the garrison's lookouts on the two church towers, field glasses to their eyes
+    // (./period/lookouts.ts): a fixed plan on a stream of its own, after everyone else, so that nobody's index moves
+    // and both presets have the same two men. Only in the whole town, which is given its railway (a test's small
+    // street has neither tower).
+    if (o.railway) {
+      const lrng = createRng((o.seed ?? 4242) + 1967);
+      LOOKOUTS.forEach((x, k) => {
+        const seed = 0.05 + lrng.next() * 0.3;
+        const scale = statureScale(lrng.next());
+        const g = LOOKOUT_GROUP + k;
+        this.still.push({ e: x.e, n: x.n, y: x.h, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, lrng), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
+        this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.h, yaw: x.facing, scale, group: g });
+      });
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
