@@ -2,6 +2,62 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner's list of 14 December 2026
+
+The owner's words, in full, from what was live on 14 December (main 472ab0e). With the lists of 10 and 12 December, this governs the work until it is done.
+
+> The following is based on what I can see live at the moment - you will need to check to see what has already been addressed:
+>
+> The boat float is not drawn correctly - please ensure this is historically accurate.
+>
+> There is a boat stuck in the jetty on the Dartmouth side.
+>
+> Some roads are not drawn correctly, with buildings set in the road in places and roads left incomplete in others - there are also areas where houses are in the water, for example towards Dartmouth castle. Please check for accuracy, connect and correct all roads and paths.
+>
+> Please ensure lower and higher contour roads in Kingswear are historically accurate in detail.
+>
+> Train lines are not drawn or configured correctly.
+>
+> The train station and platform area are not drawn correctly.
+>
+> Victoria Road and the upper end of Dartmouth are not historically accurately, please fix this.
+>
+> Please extend the flight area to the top of the hill in Dartmouth and over toward old mill creek (I want flight enable across this area, as a future update will include new levels incorporating Dittisham) - please ensure old mill creek is historically accurate.
+>
+> Please ensure BRNC is historically accurate; this is an important historic landmark.
+>
+> Please ensure the pontoon cafe is historically accurate - this is a well known building.
+>
+> Cars appear to be in the water while waiting for the upper ferry - this needs to be fixed.
+>
+> Please ensure Warfleet and the area to the castle is historically accurate.
+>
+> Please check the jets, they appear to have a white square in front of them when looking at them from up river at a distance.
+>
+> Please ensure all flags and ensigns are consistent and change direction with the wind.
+>
+> I want to add historically accurate Russian helicopters to the air traffic
+
+When this list arrived the agents' pool was spent until 15 December, so the lead began with the faults that can be found and mended from the code and a picture (O-15, O-16's houses in the water, O-24, O-26), and wrote the briefs for the rest.
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-14 | "The boat float is not drawn correctly - please ensure this is historically accurate" | M | Open |
+| O-15 | "There is a boat stuck in the jetty on the Dartmouth side" | S | Open |
+| O-16 | "Some roads are not drawn correctly, with buildings set in the road in places and roads left incomplete in others - there are also areas where houses are in the water, for example towards Dartmouth castle. Please check for accuracy, connect and correct all roads and paths" | L | Open |
+| O-17 | "Please ensure lower and higher contour roads in Kingswear are historically accurate in detail" | M | Open |
+| O-18 | "Train lines are not drawn or configured correctly" | M | Open |
+| O-19 | "The train station and platform area are not drawn correctly" | M | Open |
+| O-20 | "Victoria Road and the upper end of Dartmouth are not historically accurately, please fix this" | L | Open |
+| O-21 | "Please extend the flight area to the top of the hill in Dartmouth and over toward old mill creek (I want flight enable across this area, as a future update will include new levels incorporating Dittisham) - please ensure old mill creek is historically accurate" | L | Open |
+| O-22 | "Please ensure BRNC is historically accurate; this is an important historic landmark" | L | Open |
+| O-23 | "Please ensure the pontoon cafe is historically accurate - this is a well known building" | M | Open |
+| O-24 | "Cars appear to be in the water while waiting for the upper ferry - this needs to be fixed" | S | Open |
+| O-25 | "Please ensure Warfleet and the area to the castle is historically accurate" | M | Open |
+| O-26 | "Please check the jets, they appear to have a white square in front of them when looking at them from up river at a distance" | S | Open |
+| O-27 | "Please ensure all flags and ensigns are consistent and change direction with the wind" | M | Open |
+| O-28 | "I want to add historically accurate Russian helicopters to the air traffic" | M | Open |
+
 ## The owner's list of 12 December 2026
 
 The owner's words, in full. With the list of 10 December, this governs the work until it is done.
