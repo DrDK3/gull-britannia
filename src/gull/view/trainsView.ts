@@ -82,7 +82,7 @@ export class TrainsView {
       this.group.add(im);
     }
     const doors = new Map<LeafLivery, number>();
-    for (const m of trains.movers) if (isCar(m.kind)) doors.set(LEAF_OF[m.kind], (doors.get(LEAF_OF[m.kind]) ?? 0) + 2 * CARS[m.kind].doors.length);
+    for (const m of trains.movers) if (isCar(m.kind)) doors.set(LEAF_OF[m.kind], (doors.get(LEAF_OF[m.kind]) ?? 0) + 4 * CARS[m.kind].doors.length);
     for (const [livery, n] of doors) {
       const im = new THREE.InstancedMesh(leafGeometry(livery), mat, n);
       im.name = 'trains';
@@ -133,8 +133,12 @@ export class TrainsView {
         this.carM.copy(this.m4);
         for (const sx of [-1, 1]) {
           const turn = sx === side ? sx * this.trains.ajar * DOOR_OPEN_RAD : 0;
+          const x = sx * (CAR.width / 2 - CAR.wall / 2);
           for (const d of plan.doors) {
-            this.leafM.makeRotationY(turn).setPosition(sx * (CAR.width / 2 - CAR.wall / 2), 0, d - CAR.door / 2 - plan.len / 2);
+            // A pair of leaves: one hung at each side of the doorway, swinging out and apart.
+            this.leafM.makeRotationY(turn).setPosition(x, 0, d - CAR.door / 2 - plan.len / 2);
+            lm.setMatrixAt(lm.count++, this.leafM.premultiply(this.carM));
+            this.leafM.makeRotationY(Math.PI - turn).setPosition(x, 0, d + CAR.door / 2 - plan.len / 2);
             lm.setMatrixAt(lm.count++, this.leafM.premultiply(this.carM));
           }
         }

@@ -114,7 +114,7 @@ function band(k: Kit, kind: CarKind, role: 'body' | 'cream', thick: number, h: n
  * shell round the saloon; panelling, a ceiling, lino, the seats, and each window seen from inside as a pane of
  * daylight. The door leaves are not part of it (leafGeometry: they swing).
  */
-function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moquette: number, panes: readonly (readonly [number, number])[]): void {
+function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moquette: number): void {
   const p = CARS[kind];
   const L = k.L;
   const outline = bodyOutline(L, cabNose);
@@ -145,7 +145,11 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
   // The sides' panelling between the doorways and over them, and the windows as panes of daylight.
   band(k, kind, 'body', 0.012, CAR.ceiling - CAR.floor, p.from, p.to, inner - 0.006, (CAR.floor + CAR.ceiling) / 2, LIVERY.panel);
   for (const d of p.doors) k.pair('body', 0.012, CAR.ceiling - CAR.doorHead, CAR.door, inner - 0.006, (CAR.doorHead + CAR.ceiling) / 2, d, LIVERY.panel);
-  for (const [z, w] of panes) k.pair('body', 0.012, 0.85, w, inner - 0.014, 2.375, z, LIVERY.daylight);
+  // Each window: dark glass outside (a "paint" part), a pane of daylight inside.
+  for (const [z, w] of p.windows) {
+    k.pair('body', 0.03, 0.85, w, W / 2 + 0.004, 2.375, z);
+    k.pair('body', 0.012, 0.85, w, inner - 0.014, 2.375, z, LIVERY.daylight);
+  }
   // The seats: a pair of cushions under a back, each side of the gangway.
   for (const q of carSeats(kind)) {
     const x = (q.x0 + q.x1) / 2;
@@ -155,16 +159,10 @@ function hollowBody(k: Kit, kind: CarKind, colour: number, cabNose: boolean, moq
   }
 }
 
-/** The middles and lengths of a row of `n` windows between z0 and z1, each `w` long. */
-function paneRow(z0: number, z1: number, n: number, w: number): [number, number][] {
-  const step = (z1 - z0) / n;
-  return Array.from({ length: n }, (_, i) => [z0 + step * (i + 0.5), w]);
-}
-
 /** A unit's driving motor car: its cab at the nose, a gangwayless inner end, compartment doors down each side. */
 function dmuMotor(k: Kit): void {
   const L = k.L;
-  hollowBody(k, 'dmu-motor', LIVERY.muGreen, true, LIVERY.moquetteGreen, paneRow(3.0, L - 0.8, 8, 1.2));
+  hollowBody(k, 'dmu-motor', LIVERY.muGreen, true, LIVERY.moquetteGreen);
   roofAndFrame(k, 0.6, L - 0.4);
   // The cab front: two windscreens, a headcode box between them over a small yellow panel, marker lamps.
   const zf = 0.36;
@@ -177,9 +175,8 @@ function dmuMotor(k: Kit): void {
   k.box('black', 0.7, 0.18, 0.04, -0.62, 3.1, zf - 0.01, LIVERY.black);
   if (!k.far) k.box('cream', 0.5, 0.06, 0.02, -0.62, 3.1, zf - 0.035);
   // The cab's side windows and doors; the saloon's windows and doors to each bay.
-  // (O-46: the saloon's doors are real doorways with leaves that swing; a window between each pair, 1.2 m long.)
+  // (O-46: the saloon's doorways and windows are the plan's, drawn with the body; the cab's are here.)
   windows(k, 0.7, 2.2, 1, 0.8, 2.05, 2.8);
-  windows(k, 3.0, L - 0.8, 8, 1.2);
   doors(k, [2.4]);
   // A lining band at the waist (cream), as the period's units had.
   band(k, 'dmu-motor', 'cream', 0.01, 0.04, 0.8, L - 0.4, W / 2 + 0.005, 1.75, LIVERY.lining);
@@ -193,9 +190,8 @@ function dmuMotor(k: Kit): void {
 /** The unit's trailer: doors to every bay, a gangwayless end each side. */
 function dmuTrailer(k: Kit): void {
   const L = k.L;
-  hollowBody(k, 'dmu-trailer', LIVERY.muGreen, false, LIVERY.moquetteGreen, paneRow(0.9, L - 0.9, 10, 1.0));
+  hollowBody(k, 'dmu-trailer', LIVERY.muGreen, false, LIVERY.moquetteGreen);
   roofAndFrame(k, 0.6, L - 0.6);
-  windows(k, 0.9, L - 0.9, 10, 1.0);
   band(k, 'dmu-trailer', 'cream', 0.01, 0.04, 0.6, L - 0.6, W / 2 + 0.005, 1.75, LIVERY.lining);
   bogies(k, STOCK['dmu-trailer'].half);
   buffers(k, 0.38, 1);
@@ -237,15 +233,13 @@ function coach(k: Kit, blueGrey: boolean): void {
   const L = k.L;
   const body = blueGrey ? LIVERY.railBlue : LIVERY.maroon;
   const kind: CarKind = blueGrey ? 'coach-bg' : 'coach-maroon';
-  // (O-46: the windows are 1.3 m long, so that the middle door's doorway falls between two of them.)
-  hollowBody(k, kind, body, false, LIVERY.moquetteRed, paneRow(1.6, L - 1.6, 8, 1.3));
+  hollowBody(k, kind, body, false, LIVERY.moquetteRed);
   roofAndFrame(k, 0.6, L - 0.6);
   if (blueGrey) band(k, kind, 'body', 0.01, 1.05, 0.45, L - 0.45, W / 2 + 0.003, 2.37, LIVERY.pearlGrey);
   else {
     band(k, kind, 'cream', 0.01, 0.03, 0.5, L - 0.5, W / 2 + 0.004, 1.85, LIVERY.lining);
     band(k, kind, 'cream', 0.01, 0.03, 0.5, L - 0.5, W / 2 + 0.004, 2.95, LIVERY.lining);
   }
-  windows(k, 1.6, L - 1.6, 8, 1.3);
   gangway(k, 0.38, 1);
   gangway(k, L - 0.38, -1);
   bogies(k, STOCK['coach-maroon'].half);
@@ -305,7 +299,7 @@ export const LEAF_OF: Readonly<Record<CarKind, LeafLivery>> = { 'dmu-motor': 'gr
 const leaves = new Map<LeafLivery, THREE.BufferGeometry>();
 
 /**
- * (O-46) One slam door's leaf, hung at its edge: the hinge is the model's y axis, the leaf runs from it along +z, its
+ * (O-46) One leaf of a doorway's pair, hung at its edge: the hinge is the model's y axis, the leaf runs from it along +z, its
  * foot at the carriage's floor and its head at the doorway's (heights above the rail, as the vehicle's own model), so
  * that the vehicle's matrix, a move to the hinge and a turn about y put it in its doorway, shut or swung out. A
  * droplight in its upper half (a "paint" part: dark glass by day, lit after dark), a handle, its livery's bands.
@@ -315,7 +309,7 @@ export function leafGeometry(livery: LeafLivery): THREE.BufferGeometry {
   if (g) return g;
   const parts: { geo: THREE.BufferGeometry; role: 'body' | 'cream' | 'chrome'; colour?: number }[] = [];
   const T = 0.05;
-  const w = CAR.door - 0.03;
+  const w = CAR.door / 2 - 0.015;
   const put = (role: 'body' | 'cream' | 'chrome', thick: number, y0: number, y1: number, z0: number, z1: number, colour?: number) =>
     parts.push({ geo: new THREE.BoxGeometry(thick, y1 - y0, z1 - z0).translate(0, (y0 + y1) / 2, (z0 + z1) / 2), role, colour });
   const body = livery === 'green' ? LIVERY.muGreen : livery === 'maroon' ? LIVERY.maroon : LIVERY.railBlue;
@@ -324,8 +318,8 @@ export function leafGeometry(livery: LeafLivery): THREE.BufferGeometry {
   else if (livery === 'green') put('cream', T + 0.008, 1.73, 1.77, 0.015, 0.015 + w, LIVERY.lining);
   else for (const y of [1.85, 2.95]) put('cream', T + 0.008, y - 0.015, y + 0.015, 0.015, 0.015 + w, LIVERY.lining);
   // The droplight (no colour: the trains' glass) and the handle by the leaf's free edge.
-  put('body', T + 0.016, 2.1, 2.8, 0.14, 0.015 + w - 0.12);
-  put('chrome', T + 0.05, 1.9, 1.96, w - 0.13, w - 0.03, LIVERY.buffer);
+  put('body', T + 0.016, 2.1, 2.8, 0.1, 0.015 + w - 0.08);
+  put('chrome', T + 0.05, 1.9, 1.96, w - 0.1, w - 0.02, LIVERY.buffer);
   g = mergeParts(parts, true);
   leaves.set(livery, g);
   return g;

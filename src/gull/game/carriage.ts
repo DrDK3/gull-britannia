@@ -32,12 +32,16 @@ export const CAR = {
   /** The roof comes down at each end: this far along, to this height. */
   crown: 0.35,
   crownTop: 3.6,
-  /** A doorway's width and its head. */
-  door: 0.84,
+  /**
+   * A doorway's width and its head. A slam door of the time was some 0.7 m wide, which a gull 0.6 m across cannot be
+   * steered through: the game's doorways are 1.2 m, a pair of leaves each, and there are fewer of them (a choice for
+   * play, not a record).
+   */
+  door: 1.2,
   doorHead: 3.2,
   /** Seats: the gangway between them, a cushion's top, a back's top and thickness, a cushion's depth at most. */
-  aisle: 0.7,
-  seat: 1.72,
+  aisle: 0.9,
+  seat: 1.75,
   back: 2.3,
   backThick: 0.1,
   cushion: 0.45,
@@ -52,22 +56,37 @@ export interface CarPlan {
   from: number;
   to: number;
   doors: readonly number[];
+  /** Its windows, the same on both sides: each one's middle (zn) and length. */
+  windows: readonly (readonly [number, number])[];
   /** A unit's cab: a closed block from the body's end to here (zn), its front raked. */
   cab?: number;
 }
 
 const LEN = 20.4;
-const bays = (from: number, pitch: number, first: number, count: number) => Array.from({ length: count }, (_, i) => Math.round((from + pitch * (first + i)) * 1000) / 1000);
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+/**
+ * A side as a row of `n` equal bays from `from` to `to`: a doorway in each bay named in `doors`, a window `w` long in
+ * each of the others.
+ */
+function bays(from: number, to: number, n: number, doors: readonly number[], w: number): Pick<CarPlan, 'doors' | 'windows'> {
+  const mid = (i: number) => r3(from + ((to - from) / n) * (i + 0.5));
+  return { doors: doors.map(mid), windows: Array.from({ length: n }, (_, i) => i).filter((i) => !doors.includes(i)).map((i) => [mid(i), w] as const) };
+}
 
 export const CARS: Readonly<Record<CarKind, CarPlan>> = {
-  // A unit's driving motor car: the cab, then a door between each pair of the saloon's eight windows.
-  'dmu-motor': { len: LEN, cab: 2.9, from: 3.0, to: LEN - CAR.end - CAR.endWall, doors: bays(3.0, (LEN - 3.8) / 8, 1, 7) },
-  // Its trailer: ten windows, a door between each pair.
-  'dmu-trailer': { len: LEN, from: CAR.end + CAR.endWall, to: LEN - CAR.end - CAR.endWall, doors: bays(0.9, (LEN - 1.8) / 10, 1, 9) },
-  // A Mark 1 coach: a door at each end and one in the middle.
-  'coach-maroon': { len: LEN, from: CAR.end + CAR.endWall, to: LEN - CAR.end - CAR.endWall, doors: [1.05, LEN / 2, LEN - 1.05] },
-  'coach-bg': { len: LEN, from: CAR.end + CAR.endWall, to: LEN - CAR.end - CAR.endWall, doors: [1.05, LEN / 2, LEN - 1.05] },
+  // A unit's driving motor car: the cab, then eight bays, three of them doorways.
+  'dmu-motor': { len: LEN, cab: 2.9, from: 3.0, to: LEN - CAR.end - CAR.endWall, ...bays(3.0, LEN - 0.8, 8, [1, 4, 6], 1.4) },
+  // Its trailer: ten bays, three of them doorways.
+  'dmu-trailer': { len: LEN, from: CAR.end + CAR.endWall, to: LEN - CAR.end - CAR.endWall, ...bays(0.9, LEN - 0.9, 10, [1, 4, 8], 1.2) },
+  // A Mark 1 coach: a doorway at each end and one in the middle, three windows between each pair.
+  'coach-maroon': coach(),
+  'coach-bg': coach(),
 };
+
+function coach(): CarPlan {
+  const row = (a: number, b: number) => Array.from({ length: 3 }, (_, i) => [r3(a + ((b - a) / 3) * (i + 0.5)), 1.5] as const);
+  return { len: LEN, from: CAR.end + CAR.endWall, to: LEN - CAR.end - CAR.endWall, doors: [1.2, LEN / 2, LEN - 1.2], windows: [...row(2.0, 9.4), ...row(LEN - 9.4, LEN - 2.0)] };
+}
 
 export const isCar = (kind: string): kind is CarKind => kind in CARS;
 
