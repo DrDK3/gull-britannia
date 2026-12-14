@@ -175,7 +175,9 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
 
   const idx = OPERATIONS.findIndex((o) => o.id === r.missionId);
   // A compromised operation is not done: it opens no further file, and the first thing offered is another go.
-  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable) : undefined;
+  const nextOp = !lost && idx >= 0 ? OPERATIONS.slice(idx + 1).find((o) => o.playable && !o.postscript) : undefined;
+  // After the campaign's last file, its postscript: offered second, since the campaign has ended and says so first.
+  const postscript = !lost && idx >= 0 && !nextOp && !OPERATIONS[idx]!.postscript ? OPERATIONS.slice(idx + 1).find((o) => o.playable && o.postscript) : undefined;
   const remarks = [...(rec?.remarks.first ?? []), ...r.remarks, ...(rec?.remarks.last ?? [])];
   const share = shareResult(r, rec, SITE_URL);
   return (
@@ -265,6 +267,11 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
             ) : (
               <button className="gb-primary" data-autofocus onClick={() => game.toTitle()}>
                 Back to the files
+              </button>
+            )}
+            {postscript && (
+              <button data-postscript onClick={() => game.showBriefing(postscript.id)}>
+                Postscript: {postscript.title}
               </button>
             )}
             {retry}

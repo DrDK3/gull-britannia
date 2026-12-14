@@ -153,7 +153,7 @@ describe('terraces of the real town', () => {
 
   it('splits nothing a mission perches on, and lists the split outlines within 40 m of a perch, item or round', () => {
     const near: string[] = [];
-    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']) {
       const m = createMission(id, realTown());
       const pts: { what: string; e: number; n: number; perch: boolean }[] = [];
       for (const p of m.perches) pts.push({ what: `${id} perch ${p.id}`, e: p.pos.e, n: p.pos.n, perch: true });

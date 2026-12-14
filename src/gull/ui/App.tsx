@@ -143,7 +143,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook'>('menu');
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
-  const ops = OPERATIONS.filter((o) => o.playable);
+  // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
+  const ops = OPERATIONS.filter((o, i) => o.playable && (!o.postscript || unlocked(i)));
   const surveyed = st.survey.fixed.length;
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;

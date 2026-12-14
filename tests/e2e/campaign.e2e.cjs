@@ -8,6 +8,7 @@
 //  c. A Compromised end (each file that can be lost is lost once first) unlocks nothing: every sheet offers "Try again" first, nothing is filed, and
 //     "Try again" starts the file over.
 //  d. File 6 offers no next file, and the title screen then says the campaign is complete, with every file open.
+//  f. The postscript (File 7) is listed once File 6 is done, is offered second on File 6's review, and ends as a file does.
 //  e. Progress survives a reload. "Unlock all operations" (Settings, Assists) opens every file on a fresh profile.
 //
 //   node tests/e2e/campaign.e2e.cjs <url>
@@ -16,6 +17,8 @@ const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, sheet, s
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
 const TITLES = ['A Chip Off the Old Block', 'The Inspection', 'Low Tide', 'Das Boot, Das Gull', 'The Dachshund Exchange', 'The Last Ferry'];
+/** File 7, the postscript: listed once File 6 is done, and offered second on File 6's review. */
+const POSTSCRIPT = 'Elevenses';
 // File 2 cannot be lost in play, so it is not lost here.
 const LOSE_FIRST = new Set([1, 3, 4, 5, 6]);
 
@@ -119,7 +122,10 @@ async function throughTheEnd(page, n) {
     const rv = end.review;
     check(`b. File ${n}: the review files it`, rv.outcome === 'complete' && rv.done.includes(id) && JSON.parse(rv.stored ?? '{}').done?.includes(id), `done ${rv.done}`);
     if (n < 6) check(`b. File ${n}: the review offers File ${n + 1} first`, rv.buttons[0] === `Proceed to File ${n + 1}: ${TITLES[n]}` && rv.focus === rv.buttons[0], rv.buttons.join(' | '));
-    else check('d. File 6: the last file offers no next file', !rv.buttons.some((b) => /Proceed/.test(b)) && rv.buttons[0] === 'Back to the files', rv.buttons.join(' | '));
+    else {
+      check('d. File 6: the last file offers no next file', !rv.buttons.some((b) => /Proceed/.test(b)) && rv.buttons[0] === 'Back to the files', rv.buttons.join(' | '));
+      check('d. File 6: the review offers the postscript, second', rv.buttons[1] === `Postscript: ${POSTSCRIPT}`, rv.buttons.join(' | '));
+    }
     await clickNow(page, 'Form 7G');
     await sheetIs(page, 'form');
     const pages = await page.evaluate(() => [...document.querySelectorAll('[data-file]')].map((e) => e.getAttribute('data-file')));
@@ -137,18 +143,35 @@ async function throughTheEnd(page, n) {
   await waitScreen(page, 'title');
   files = await fileButtons(page);
   check('d. the title screen says the campaign is complete', !!(await page.$('[data-campaign-complete]')));
-  check('d. every file is open', files.length === 6 && files.every((f) => f.open), JSON.stringify(files));
+  check('d. every file is open, and the postscript is listed with them', files.length === 7 && files.every((f) => f.open), JSON.stringify(files));
+
+  // f. The postscript, from the title screen: it ends as any file does, is filed, and offers nothing after it.
+  await clickNow(page, `File 7: ${POSTSCRIPT}`);
+  check('f. File 7: its briefing comes up', (await waitScreen(page, 'briefing', 30000)) && (await page.evaluate(() => window.__gull.game.state.operation)) === 'm7');
+  await clickNow(page, 'Begin operation');
+  await waitGate(page, 'ready', 60000);
+  await clickNow(page, 'Keyboard only');
+  check('f. File 7: flying', await waitGate(page, 'flying', 30000));
+  check('f. File 7: the end of the file comes up', (await win(page, 7)) === 'results');
+  const post = await throughTheEnd(page, 7);
+  check('f. File 7: intercept, debrief, review, in that order', post.order === 'intercept > debrief > review', post.order);
+  check('f. File 7: the review files it and offers no next file', post.review.outcome === 'complete' && post.review.done.includes('m7') && !post.review.buttons.some((b) => /Proceed|Postscript/.test(b)) && post.review.buttons[0] === 'Back to the files', `done ${post.review.done}; ${post.review.buttons.join(' | ')}`);
+  await page.evaluate(() => {
+    window.__gull.game.frozen = false;
+  });
+  await clickNow(page, 'Back to the files');
+  await waitScreen(page, 'title');
 
   // e. Progress survives a reload.
   await reload(page);
   await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
   files = await fileButtons(page);
   const kept = await page.evaluate(() => ({ done: window.__gull.game.state.saved.done, pages: Object.keys(JSON.parse(localStorage.getItem('gull-britannia.personnel.v1') ?? '{}').files ?? {}) }));
-  check('e. after a reload: six files done, all open, the campaign complete', kept.done.length === 6 && files.every((f) => f.open) && !!(await page.$('[data-campaign-complete]')), JSON.stringify(kept));
+  check('e. after a reload: seven files done, all open, the campaign complete', kept.done.length === 7 && files.length === 7 && files.every((f) => f.open) && !!(await page.$('[data-campaign-complete]')), JSON.stringify(kept));
   await clickNow(page, 'Form 7G');
   await sheetIs(page, 'form');
   const pages = await page.evaluate(() => document.querySelectorAll('[data-file]').length);
-  check('e. after a reload: Form 7G still has six pages', pages === 6, `${pages}`);
+  check('e. after a reload: Form 7G still has seven pages', pages === 7, `${pages}`);
   await clickNow(page, 'Close the file');
 
   // e. "Unlock all operations", on a fresh profile.
@@ -159,7 +182,7 @@ async function throughTheEnd(page, n) {
   await reload(page);
   await page.waitForFunction(() => window.__gull?.game.state.screen === 'title', null, { timeout: 360000, polling: 200 });
   files = await fileButtons(page);
-  check('e. progress cleared: File 1 alone again', files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
+  check('e. progress cleared: six files listed, File 1 alone open again', files.length === 6 && files.filter((f) => f.open).map((f) => f.n).join() === '1', JSON.stringify(files));
   await clickNow(page, 'Settings');
   await clickNow(page, 'Assists');
   const box = page.locator('label:has-text("Unlock all operations") input');
@@ -167,7 +190,7 @@ async function throughTheEnd(page, n) {
   await box.check();
   await clickNow(page, 'Back');
   files = await fileButtons(page);
-  check('e. "Unlock all operations" opens every file, with nothing on file', files.length === 6 && files.every((f) => f.open) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0, JSON.stringify(files));
+  check('e. "Unlock all operations" opens every file and lists the postscript, with nothing on file', files.length === 7 && files.every((f) => f.open) && (await page.evaluate(() => window.__gull.game.state.saved.done.length)) === 0, JSON.stringify(files));
   await clickNow(page, 'Settings');
   await page.locator('label:has-text("Unlock all operations") input').uncheck();
   await clickNow(page, 'Back');

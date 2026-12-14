@@ -50,6 +50,8 @@ export interface OperationInfo {
   title: string;
   blurb: string;
   playable: boolean;
+  /** A file after the campaign's end: listed once it is open, and never offered as the next file from a review. */
+  postscript?: boolean;
 }
 
 /** The campaign. Only playable operations are offered on the title screen. */
@@ -61,5 +63,5 @@ export const OPERATIONS: OperationInfo[] = [
   { id: 'm5', title: M5_STORY.title, blurb: M5_STORY.blurb, playable: true },
   { id: 'm6', title: M6_STORY.title, blurb: M6_STORY.blurb, playable: true },
   // A postscript (docs/story/missions/m7.md): it opens when File 6 is done; the campaign still ends at File 6.
-  { id: 'm7', title: M7_STORY.title, blurb: M7_STORY.blurb, playable: true },
+  { id: 'm7', title: M7_STORY.title, blurb: M7_STORY.blurb, playable: true, postscript: true },
 ];

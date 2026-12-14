@@ -20,7 +20,7 @@ const town = new Town(input);
 /** Every guard (and every point of his rounds), perch, item and drop point of the six files and free flight. */
 function setPieces(): { what: string; e: number; n: number; guard: boolean }[] {
   const out: { what: string; e: number; n: number; guard: boolean }[] = [];
-  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+  for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']) {
     const m = createMission(id, realTown());
     for (const g of m.guards) {
       out.push({ what: `${id} ${g.name}`, e: g.pos.e, n: g.pos.n, guard: true });
@@ -216,7 +216,7 @@ describe('where the dressing stands (the real town)', () => {
   it('keeps every barrier, boom and pole off the roads the vehicles drive and the routes the guards walk', () => {
     // Each guard's round, as the segments he walks between its points.
     const routes: [readonly [number, number], readonly [number, number], string][] = [];
-    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'free']) {
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']) {
       for (const g of createMission(id, realTown()).guards) {
         const pts: [number, number][] = [[g.pos.e, g.pos.n], ...g.routine.filter((s) => s.e !== undefined && s.n !== undefined).map((s) => [s.e!, s.n!] as [number, number])];
         for (let i = 1; i < pts.length; i++) routes.push([pts[i - 1]!, pts[i]!, `${id} ${g.name}`]);
