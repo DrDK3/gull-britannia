@@ -87,6 +87,9 @@ export interface WalkerPlan {
   child: boolean;
   nature?: Answer;
   second?: Answer;
+  /** (the lead, O-39) One of the garrison's foot patrols, and the place in this list of the one they walk with. */
+  patrol?: boolean;
+  mate?: number;
 }
 
 /** A walker's place on their route, as StreetLife.walkPlace reads it (it may keep its working on the object). */
@@ -157,6 +160,12 @@ export const THROW_MPS = 9;
 export const FEEDS_EACH = 2;
 /** A walker waits for a gull on its feet this close ahead of them (m). */
 const GIVE_WAY_M = 0.9;
+/**
+ * (the lead, O-39) A patrol's two walk in file this far apart (m), and mind each other while they are within
+ * MATE_REACH_M along the same street.
+ */
+export const MATE_GAP_M = 1.4;
+const MATE_REACH_M = 12;
 /** How fast a walker's feet rise or fall with the ground (m/s): as src/render/population.ts CLIMB_MPS. */
 const CLIMB_MPS = 1.5;
 /**
@@ -207,6 +216,9 @@ export const NATURES: Readonly<Record<string, Natures>> = {
   // (the lead, O-47) A lookout on a church tower, field glasses in hand: a gull is reported or saluted, and never
   // shoved: nobody is shooed off a tower, and the survey's station beside him stays a place to land.
   lookout: [['point', 0.55], ['salute', 0.45]],
+  // (the lead, O-39) A foot patrol, rifles slung: a gull is a matter for a report or, in case it is somebody's, a
+  // salute. Neither leaves the beat, and neither is a shove: a patrol is to be seen, not to be in the way.
+  patrol: [['salute', 0.5], ['point', 0.5]],
   uniform: [['shoo', 0.6], ['point', 0.25], ['salute', 0.15]],
   man: [['kick', 0.25], ['throw', 0.25], ['shoo', 0.25], ['duck', 0.15], ['ignore', 0.1]],
   woman: [['flee', 0.3], ['feed', 0.3], ['shoo', 0.25], ['duck', 0.15]],
@@ -214,8 +226,9 @@ export const NATURES: Readonly<Record<string, Natures>> = {
 };
 
 /** The kind of person, for NATURES. */
-export function kindOf(p: { look: number; child: boolean; act: number; prop?: string }): string {
+export function kindOf(p: { look: number; child: boolean; act: number; prop?: string; patrol?: boolean }): string {
   if (p.child) return 'child';
+  if (p.patrol) return 'patrol';
   if (p.prop === 'glasses') return 'lookout';
   if (p.prop === 'dog') return 'dog';
   if (p.act === ACTS.lounge) return 'deckchair';
@@ -283,6 +296,14 @@ interface Walk extends WalkState {
    * they mean to be (nothing, once it has gone by).
    */
   aside?: { e: number; n: number; toE: number; toN: number };
+  /**
+   * (the lead, O-39) A patrol's other soldier (their place among the folk), and whether this one is held up on their
+   * own account (the gull, the tank, an answer): the mate stands while they are, and does not hold them up in turn.
+   */
+  mate?: number;
+  held?: boolean;
+  /** When they last turned about of their own accord (s): the other soldier turns with whoever turned last. */
+  turned?: number;
 }
 
 /** One of the town's people, in the game. */
@@ -389,8 +410,8 @@ export class Townsfolk implements MoverDriver {
     for (const w of o.walkers) {
       const tall = 1.68 * w.scale;
       const mover = new Mover({ id: `walker:${i}`, kind: 'person', shape: shape(tall), tag: 'person', sight: false });
-      const p = { look: w.look, child: w.child, act: ACTS.walk, nature: w.nature, second: w.second };
-      const walk: Walk = { seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, pace: w.v, inside: false };
+      const p = { look: w.look, child: w.child, act: ACTS.walk, nature: w.nature, second: w.second, patrol: w.patrol };
+      const walk: Walk = { seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, pace: w.v, inside: false, mate: w.mate };
       this.folk.push({ i, key: i, mover, look: w.look, child: w.child, scale: w.scale, act: ACTS.walk, ...natureOf(p, i), walk, group: -1, away: false, facing: 0, pose: 'walk', progress: 0, phase: 'calm', t: 0, met: 0, fed: 0, cool: COOL_S, clear: true, done: false, noticeFor: NOTICE_S });
       this.movers.push(mover);
       i++;
@@ -445,7 +466,7 @@ export class Townsfolk implements MoverDriver {
       } else {
         const w = f.walk!;
         const p = plans[f.i]!;
-        for (const k of Object.keys(w)) if (!['seg', 'dir', 's', 'v', 'side', 'pace', 'inside'].includes(k)) delete w[k];
+        for (const k of Object.keys(w)) if (!['seg', 'dir', 's', 'v', 'side', 'pace', 'inside', 'mate'].includes(k)) delete w[k];
         w.seg = p.seg;
         w.dir = p.dir;
         w.s = p.s;
@@ -515,6 +536,16 @@ export class Townsfolk implements MoverDriver {
   private moveWalker(f: Folk, dt: number, ctx: MoverContext, far = false): void {
     const w = f.walk!;
     const len = this.o.routeLength(w.seg);
+    // (the lead, O-39) A patrol turns about together: whoever turned last (a street's end, the tank, a file's
+    // ground) is followed, on the same footway.
+    const other = w.mate === undefined ? undefined : this.folk[w.mate]?.walk;
+    const mate = other && other.seg === w.seg && Math.abs(other.s - w.s) < MATE_REACH_M ? other : undefined;
+    if (mate && mate.dir !== w.dir && (mate.turned ?? -1) > (w.turned ?? -1)) {
+      w.dir = mate.dir;
+      w.side = Math.abs(w.side) * (mate.side < 0 ? -1 : 1);
+      w.turned = mate.turned;
+    }
+    const dir0 = w.dir;
     let v = 0;
     if (f.phase === 'calm') v = w.pace;
     else if ((f.answer === 'flee' || f.answer === 'chase') && f.phase === 'act') v = f.answer === 'flee' ? RUN_MPS : CHASE_MPS;
@@ -593,6 +624,19 @@ export class Townsfolk implements MoverDriver {
       if (!pinned) (w as Walk & { pinned?: number }).pinned = 0;
       if (squeeze) still = false;
     }
+    // (the lead, O-39) A patrol keeps together. While the other soldier is held up on their own account, this one
+    // stands; going the same way, the one behind makes up or loses what the gap is out by.
+    let forMate = false;
+    if (v > 0 && mate) {
+      if (mate.held) {
+        v = 0;
+        forMate = true;
+      } else if (mate.dir === w.dir && (mate.s - w.s) * w.dir > 0) {
+        const out = (mate.s - w.s) * w.dir - MATE_GAP_M;
+        v *= Math.max(0.6, Math.min(1.3, 1 + 0.5 * out));
+      }
+    }
+    if (w.mate !== undefined) w.held = v <= 0 && !forMate;
     if (v > 0) {
       // Not onto a file's own ground: turn back short of it (one already on it walks on, out of sight).
       if (this.closed.length && !w.inside) {
@@ -607,6 +651,7 @@ export class Townsfolk implements MoverDriver {
         w.dir = w.dir === 1 ? -1 : 1;
       }
     }
+    if (w.dir !== dir0) w.turned = this.t;
     w.v = v > 0 ? v : 0.01;
     this.placeWalker(f, dt, far, still);
     if (this.closed.length) {

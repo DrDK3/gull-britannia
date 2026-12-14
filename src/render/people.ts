@@ -75,6 +75,8 @@ export const LOOKS: readonly Look[] = [
 
 /** Which of a look's three options an instance's seed (0…1) shows: the shader makes the same choice. */
 export function optionOf(seed: number): 1 | 2 | 3 {
+  // (the lead, O-39) The seed's fraction: a seed of 1 and over is someone armed (OPT_ARMED).
+  seed -= Math.floor(seed);
   return seed < 0.4 ? 1 : seed < 0.7 ? 2 : 3;
 }
 
@@ -85,9 +87,15 @@ interface Part {
   shirt?: boolean;
   /** Gull Britannia (agent townsfolk): the person's own trousers, skin or hair (ROLE). */
   role?: number;
-  /** Shown only with this option (1…3); absent: always. */
+  /** Shown only with this option (1…3), or only on someone armed (OPT_ARMED); absent: always. */
   opt?: number;
 }
+
+/**
+ * Gull Britannia: (the lead, O-39) a part shown only on someone armed: an instance whose seed is 1 or more
+ * (ARMED_SEED, src/render/period/patrols.ts). The seed's fraction still picks the option, as for everyone.
+ */
+const OPT_ARMED = 4;
 
 /** (figures2) A round shape turned from a profile of (radius, height), bottom to top, with `seg` sides. */
 const lathe = (profile: readonly (readonly [number, number])[], seg: number) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
@@ -184,6 +192,17 @@ export function personPartsGeometry(variant = 0, lookOf?: number, fine = false):
     parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.07, 0.05, S(7), 1).translate(0, 1.44, 0), part: PART.body, colour: 0xe8e4d8 });
     parts.push({ geo: new THREE.CylinderGeometry(0.152, 0.152, 0.05, S(7), 1).scale(1, 1, 0.62).translate(0, 0.96, 0), part: PART.body, colour: 0x5a3a22 });
     for (const x of [-0.08, 0.08]) parts.push({ geo: new THREE.BoxGeometry(0.07, 0.07, 0.015).translate(x, 1.3, -0.108), part: PART.body, colour: 0x5d5a3b });
+    // (the lead, O-39) On patrol: a rifle slung muzzle up behind the right shoulder (a wooden stock and fore-end, the
+    // barrel dark above them), on a webbing sling that comes over the shoulder and down the chest to the belt, and an
+    // ammunition pouch on the belt. A plain rifle of no named pattern. All of it rides the trunk.
+    // The rifle is built about the shoulder (y 1.4) and leans its muzzle a little outboard.
+    const slung = (geo: THREE.BufferGeometry) => geo.rotateZ(-0.06).translate(0.15, 1.4, 0.13);
+    parts.push({ geo: slung(new THREE.BoxGeometry(0.045, 0.45, 0.06).translate(0, -0.455, 0)), part: PART.body, colour: 0x6b4526, opt: OPT_ARMED });
+    parts.push({ geo: slung(new THREE.BoxGeometry(0.03, 0.27, 0.035).translate(0, -0.095, -0.006)), part: PART.body, colour: 0x6b4526, opt: OPT_ARMED });
+    parts.push({ geo: slung(new THREE.CylinderGeometry(0.011, 0.011, 0.55, S(5), 1).translate(0, 0.045, 0.006)), part: PART.body, colour: 0x222325, opt: OPT_ARMED });
+    parts.push({ geo: new THREE.BoxGeometry(0.03, 0.5, 0.012).translate(0.115, 1.23, -0.114), part: PART.body, colour: 0x8c7d57, opt: OPT_ARMED });
+    parts.push({ geo: new THREE.BoxGeometry(0.03, 0.012, 0.25).translate(0.125, 1.497, 0.01), part: PART.body, colour: 0x8c7d57, opt: OPT_ARMED });
+    parts.push({ geo: new THREE.BoxGeometry(0.09, 0.08, 0.035).translate(-0.085, 0.95, -0.092), part: PART.body, colour: 0x4a3320, opt: OPT_ARMED });
   }
   if (uniform) {
     // Silver buttons down the tunic.
@@ -371,9 +390,14 @@ void personPose(inout vec3 p, inout vec3 n) {
   // a third larger, as a child's is to its height).
   float child = iMotion.w < 0.0 ? 1.0 : 0.0;
   float seed = abs(iMotion.w);
-  // Gull Britannia: a part of another option (a hat this one is not wearing) collapses to a point (optionOf).
+  // Gull Britannia: (the lead, O-39) a seed of 1 and over is someone armed; its fraction is the seed as before.
+  float armed = seed >= 1.0 ? 1.0 : 0.0;
+  seed = fract(seed);
+  // Gull Britannia: a part of another option (a hat this one is not wearing) collapses to a point (optionOf); so
+  // does what only someone armed carries (OPT_ARMED) on anyone who is not.
   float opt = seed < 0.4 ? 1.0 : (seed < 0.7 ? 2.0 : 3.0);
-  if (aOpt > 0.5 && abs(aOpt - opt) > 0.5) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); return; }
+  bool gone = aOpt > 3.5 ? armed < 0.5 : (aOpt > 0.5 && abs(aOpt - opt) > 0.5);
+  if (gone) { p = vec3(0.0); n = vec3(0.0, 1.0, 0.0); return; }
   // Where the vertex is on the figure as built: which side of a joint it is on is read from this.
   float restY = p.y;
   if (child > 0.5 && part > 6.5) p = vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0) + (p - vec3(0.0, ${PERSON.neckY.toFixed(3)}, 0.0)) * 1.3;
@@ -779,7 +803,7 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
     shader.uniforms.uPeopleIdle = peopleIdle;
     shader.vertexShader = POSE_GLSL + DETAIL_VERT + shader.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal);\nvec3 posedPos = vec3(position);\npersonPose(posedPos, objectNormal);\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
-      .replace('#include <begin_vertex>', `vec3 transformed = posedPos;\nvRest = position;\nvRole = aRole;\nvPart = aPart;\nvSeed = abs(iMotion.w);\nvHair = P_HAIR[int(iTone.z) % ${HAIR.length}];`)
+      .replace('#include <begin_vertex>', `vec3 transformed = posedPos;\nvRest = position;\nvRole = aRole;\nvPart = aPart;\nvSeed = fract(abs(iMotion.w));\nvHair = P_HAIR[int(iTone.z) % ${HAIR.length}];`)
       .replace('#include <color_vertex>', 'vColor = vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb *= color.rgb * personTone();\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aRole > 0.5 && aRole < 1.5 ? 1.0 : 0.0);\n#endif');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + DETAIL_FRAG)
@@ -849,6 +873,13 @@ export function dressPerson(look: number, rng: { next(): number }): Pick<DrawnPe
   const c = new THREE.Color(clothes[Math.floor(rng.next() * clothes.length)]!);
   const tone: [number, number, number] = [Math.floor(rng.next() * TROUSERS.length), Math.floor(rng.next() * SKIN.length), Math.floor(rng.next() * HAIR.length)];
   return { r: c.r, g: c.g, b: c.b, tone };
+}
+
+/** Gull Britannia: (the lead, O-39) a person dressed by plan, not by a stream: the look's clothes by number, and the tones. */
+export function dressAs(look: number, clothes: number, tone: [number, number, number]): Pick<DrawnPerson, 'r' | 'g' | 'b' | 'tone'> {
+  const list = LOOKS[look]!.clothes;
+  const c = new THREE.Color(list[clothes % list.length]!);
+  return { r: c.r, g: c.g, b: c.b, tone: [tone[0] % TROUSERS.length, tone[1] % SKIN.length, tone[2] % HAIR.length] };
 }
 
 /**
