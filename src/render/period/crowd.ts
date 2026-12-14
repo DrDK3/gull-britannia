@@ -20,9 +20,9 @@ import { nameKey, placeRng, streamBase } from './streams';
 /** Looks, as src/render/people.ts LOOKS: man in a jacket, woman, shirtsleeves, uniform, garrison off duty. */
 export const LOOK = { man: 0, woman: 1, casual: 2, uniform: 3, garrison: 4 } as const;
 /** Activities, as src/render/people.ts ACT. */
-export const DO = { idle: 0, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7 } as const;
+export const DO = { idle: 0, chat: 2, lean: 3, sit: 4, lounge: 5, fish: 6, hold: 7, watch: 18 } as const;
 
-export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline';
+export type PropId = 'rod' | 'bucket' | 'ball' | 'dog' | 'cup' | 'cone' | 'case' | 'basket' | 'crabline' | 'glasses';
 
 export interface CrowdPerson {
   e: number;

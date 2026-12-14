@@ -108,7 +108,7 @@ export type PersonEvent =
   /** A sound a person makes (a shout, a whoop, a bark), and how far it carries (m): a soldier in earshot hears it. */
   | { type: 'voice'; at: V3; sound: string; carry: number; fuss: boolean; mover: string }
   /** A person answered the gull: what they did (for Mother, once each, and the tests). */
-  | { type: 'answer'; at: V3; answer: string; mover: string };
+  | { type: 'answer'; at: V3; answer: string; mover: string; kind?: string };
 
 /** What a driver may know of the world in a step. */
 export interface MoverContext {
