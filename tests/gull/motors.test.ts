@@ -113,7 +113,8 @@ describe('the motors of 1967', () => {
         standingNow: () => [number, number][];
         furnitureStanding: () => { id: string; e: number; n: number }[];
       };
-      expect(s.garrisonParked.length).toBe(11);
+      // Eleven, and the two at the missile battery on the hill (O-54).
+      expect(s.garrisonParked.length).toBe(13);
       // The town's cars that gave way: six on 15 Dec 2026 (three under the lorry across the South Embankment's bays).
       expect(s.garrisonDisplaced.length).toBeLessThanOrEqual(8);
       plans.push(JSON.stringify(s.garrisonDisplaced) + JSON.stringify(s.garrisonParked.map((m) => [m.id, m.e.toFixed(2), m.n.toFixed(2), m.yaw.toFixed(3)])));

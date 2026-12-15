@@ -24,6 +24,7 @@ import { LOOKOUT_GROUP } from '../../src/render/period/lookouts';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { drawnFootInput, realTownData } from '../fabric/realData';
+import { BATTERY_CREW } from '../../src/gull/game/battery';
 
 function band(detail: 'high' | 'low') {
   const w = realTown();
@@ -40,7 +41,8 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
     expect(men.length).toBe(5);
     expect(BANDSMEN.length).toBe(5);
     // (O-59) Only the permit checks' people come after them (src/gull/game/checkpoints.ts).
-    const n = plan.standing.length - CHECKPOINT_PEOPLE;
+    // (O-54) and after them the missile batteries' crews (src/gull/game/battery.ts).
+    const n = plan.standing.length - CHECKPOINT_PEOPLE - BATTERY_CREW.length;
     expect(men.map((m) => m.i)).toEqual([n - 5, n - 4, n - 3, n - 2, n - 1]);
     // The lookouts are next before them, as they were last before.
     expect(plan.standing.slice(n - 7, n - 5).map((x) => x.group)).toEqual([LOOKOUT_GROUP, LOOKOUT_GROUP + 1]);
