@@ -114,7 +114,7 @@ export const SANDQUAY_BUILDINGS: readonly Building67[] = [
     c: null,
     look: { walls: CREAM, roof: RED_TILE, win: 'sash' },
     source:
-      'The hotel of June 1961, 19 bedrooms, made from the yard\'s offices and workshops (dartmarina.com/history; Devon survey); "a long three-storey cream building with a red roof" (Simplon postcard, via the research report). Its place along the road is inferred from the c. 1960 sheet and File 4; today\'s hotel stands further south by the ferry, and the 1961 one may have been there',
+      'The yard\'s long range of offices and workshops along the road (the c. 1960 sheet), converted with the rest of the yard\'s offices and workshops to residential accommodation in 1958-61 (Devon survey; dartmarina.com/history, via the research report); "a long three-storey cream building with a red roof" (Simplon postcard, via the research report). (sandquay-o49) The hotel\'s main house is the building by the ferry, where it has run since 1961 (src/render/landmarks.ts dart-marina-hotel); this range, "old offices" when it came down in 2003-06, is drawn as part of the same conversion, which File 4 calls the hotel (A)',
     confidence: 'inferred',
   },
   {
