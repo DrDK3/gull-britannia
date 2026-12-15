@@ -43,16 +43,18 @@ export const NOW: Readonly<Record<string, number>> = {
   'building:carriageway': 37,
   'building:pavement': 41,
   'end:gap': 33,
-  'end:steps': 0,
+  // One flight lies wholly on a carriageway and is not drawn.
+  'end:steps': 1,
   // Up from 3: the roads that led into Townstal's later estates (docs/1967/roads.md) now end where those went.
   'end:stub': 10,
   'end:building': 0,
   'end:water': 8,
   'end:dead end': 94,
-  'floating m': 204,
+  'floating m': 218,
   'floating over 1 m, m': 9,
-  'buried m': 732,
-  'buried over 1 m, m': 166,
+  // About as on main: the paths' benches bury less, two levels in one 4 m cell still bury.
+  'buried m': 796,
+  'buried over 1 m, m': 178,
   'wall:footway in building': 37,
   'wall:path in building': 7,
   'wall:over a quay wall': 1,

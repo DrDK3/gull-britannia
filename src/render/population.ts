@@ -603,7 +603,8 @@ export class StreetLife {
         const queue = queueing.some((c) => Math.hypot(c.e - e, c.n - n) < 4.6);
         // handoff: (roads) Gull Britannia: nor where the garrison's tank drives (left out below, after the draws): when
         // Townstal's later roads went, the draws put a car at its home on the A379, under its hull for the whole round.
-        const tank = this.tankSweep(e, n, 0.9);
+        const [fe, fn, le, ln] = [p.de * 2.3, p.dn * 2.3, -p.dn * 1.0, p.de * 1.0];
+        const tank = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => this.tankSweep(e + fe * a! + le * b!, n + fn * a! + ln * b!, 0.3));
         kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend, queue, tank });
       }
     }

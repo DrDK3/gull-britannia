@@ -1269,7 +1269,8 @@ export class RoadNetwork {
         const off = Math.max(0, p.w - 0.2);
         let g = -Infinity;
         for (const o of [-off, 0, off]) g = Math.max(g, sample(p.e[k]! + le * o, p.n[k]! + ln * o));
-        if (g > p.h[k]!) p.h[k] = g + 0.02;
+        // Not more than half a metre: more is a wall or a cliff's foot in the 4 m grid (Bayard's Cove Fort's yard), not turf.
+        if (g > p.h[k]! && g - p.h[k]! <= 0.5) p.h[k] = g + 0.02;
       }
     }
     return out;
