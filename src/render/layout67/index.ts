@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Kit } from '../landmarks';
 import { buildCarParks } from './carparks';
 import { AREAS, FIELD_HEDGES, inside, jettyParts, LAMPS, SIDINGS, TURNTABLE, WHARF_JETTY, WAGONS, WHARF_ROAD, YARD_THINGS, along, lineLength, type Pt, type WagonKind } from './plan';
+import { kingswearTrackPlan, type MapLine } from './kingswearTrack'; // Gull Britannia (kingswear6)
+import { TrackProfile, trackGround } from '../railway';
 
 /**
  * Gull Britannia: what stood in June 1967 where today's map has something else (docs/1967/layout.md), drawn from
@@ -21,6 +23,13 @@ export interface Layout67Input {
   free?: (e: number, n: number) => boolean;
   /** Today's (1967-filtered) building footprints: hedgebanks keep 1.5 m off them. */
   buildings?: readonly (readonly Pt[])[];
+  /**
+   * Gull Britannia (kingswear6): the railway's lines of 1967 (src/gull/view/era1967.ts). Given, the yard's roads are
+   * read from Kingswear's plan (./kingswearTrack.ts) and drawn as track with the rest of the railway
+   * (src/render/railway.ts); here stand only their buffer stops and wagons. Without it (a test), the sidings' points
+   * (./plan.ts SIDINGS) are drawn here as before.
+   */
+  railway?: readonly MapLine[];
 }
 
 export interface Layout67 {
@@ -363,13 +372,48 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   const kit = new Kit();
   const tracks = new Map<string, { lv: { s: number[]; h: number[] }; len: number; line: readonly Pt[] }>();
   let sidingsM = 0;
-  for (const sd of SIDINGS) {
-    const t = track(kit, sd.line, ground, low);
-    tracks.set(sd.id, { ...t, line: sd.line });
-    sidingsM += t.len;
-    if (sd.buffer) {
-      const p = along(sd.line, t.len - 1.2);
-      bufferStop(kit, p.e, p.n, p.de, p.dn, levelAt(t.lv, t.len - 1.2) + 0.32);
+  const plan = input.railway ? kingswearTrackPlan(input.railway) : undefined;
+  if (plan) {
+    // The rail top as src/render/railway.ts lays it, for the stops and the wagons.
+    const tg = trackGround(ground);
+    const railTop = (line: readonly Pt[]) => {
+      const pts = line.map((p) => [p[0], p[1]] as [number, number]);
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+      const prof = new TrackProfile({ pts, cum, length: cum[cum.length - 1]!, tunnels: [] }, tg);
+      const len = lineLength(line);
+      const lv = { s: [] as number[], h: [] as number[] };
+      for (let x = 0; x <= len + 1e-6; x += 1) {
+        lv.s.push(x);
+        lv.h.push(prof.at(x) - 0.32);
+      }
+      return { lv, len };
+    };
+    for (const r of plan.roads) {
+      if (r.id === 'wharf-road' || r.id === 'running') continue;
+      const t = railTop(r.line);
+      tracks.set(r.id, { ...t, line: r.line });
+      if (SIDINGS.some((x) => x.id === r.id) || r.id.startsWith('yard')) sidingsM += t.len;
+    }
+    // A stop at every road's dead end (the wharf road's rails end flush in its setts).
+    for (const b of plan.buffers) {
+      const t = tracks.get(b.road);
+      if (!t) continue;
+      const atEnd = Math.hypot(t.line[0]![0] - b.e, t.line[0]![1] - b.n) > 1;
+      const s = atEnd ? t.len - 1.2 : 1.2;
+      const p = along(t.line, s);
+      const sgn = atEnd ? 1 : -1;
+      bufferStop(kit, p.e, p.n, p.de * sgn, p.dn * sgn, levelAt(t.lv, s) + 0.32);
+    }
+  } else {
+    for (const sd of SIDINGS) {
+      const t = track(kit, sd.line, ground, low);
+      tracks.set(sd.id, { ...t, line: sd.line });
+      sidingsM += t.len;
+      if (sd.buffer) {
+        const p = along(sd.line, t.len - 1.2);
+        bufferStop(kit, p.e, p.n, p.de, p.dn, levelAt(t.lv, t.len - 1.2) + 0.32);
+      }
     }
   }
   turntable(kit, ground, low);

@@ -74,7 +74,8 @@ export const STATIONS: readonly Station[] = [
   S('royal-dart', 'The Royal Dart Hotel', 'kingswear', 15, 56.5, ['The Royal Dart Hotel, about 1850, with a clock tower. It belongs to the railway. The trains stop next door.']),
   // Gull Britannia (kingswear): on the roof of a stored van on the carriage sidings (src/render/layout67/plan.ts
   // WAGONS, carriage-1 at 18.4 m), where the chase camera sees the yard; it was on the turntable's girders.
-  S('goods-yard', 'The goods yard', 'kingswear', 232.4, 267.6, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
+  // Gull Britannia (kingswear6): the carriage sidings are spokes of the turntable now; the van at 20.4 m from its rim.
+  S('goods-yard', 'The goods yard', 'kingswear', 242.9, 272.3, ['The goods yard, idle since goods traffic ended in 1965. Rust on the rails. The paperwork, presumably, continues.']),
   // The river and the mouth.
   S('duke', 'PS Duke of Devonshire', 'river', 0, 0, ['PS Duke of Devonshire, of 1896. A paddle steamer from Weymouth, on a buoy below the Higher Ferry. The garrison has lit her boiler.', 'She sails when the form is stamped. Fixed, wherever she happens to be.'], { skill: true, afloat: { prop: 'duke', up: 3.9 } }),
   // Gull Britannia (ends): on the gun tower's leads inside its parapet, now that the tower is drawn

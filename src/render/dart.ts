@@ -1487,6 +1487,7 @@ export class DartScene {
           detail: this.input.detail,
           free: (e, n) => this.roadNet?.surfaceAt(e, n) === undefined,
           buildings: this.input.features?.buildings.map((b) => b.r),
+          railway: f.railway?.lines, // handoff: (kingswear6) the yard's roads, stops and wagons from Kingswear's plan of 1967
         }).group,
       );
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
