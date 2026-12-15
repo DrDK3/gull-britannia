@@ -5,6 +5,7 @@
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
 import { BATTERY_LINES } from './battery';
+import { MARKET_LINE, inMarketYard } from './market';
 import { CRUISER } from './cruiser';
 import { windOf } from './flight/wind';
 import { Mode, type Perch } from './gull';
@@ -215,6 +216,11 @@ export class FreeFlight extends Mission {
       if (this.placesSaid.has(id) || Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) >= b.r) continue;
       this.placesSaid.add(id);
       this.say(mother, b.line, 6, 'normal');
+    }
+    // (market, O-65) The Pannier Market on market day, the first time the gull stands in its yard.
+    if (!this.placesSaid.has('market') && g.mode === Mode.Ground && inMarketYard(g.pos.e, g.pos.n)) {
+      this.placesSaid.add('market');
+      this.say(mother, MARKET_LINE, 6, 'normal');
     }
     for (const ev of this.survey.step(dt, { pos: g.pos, standing: g.mode === Mode.Ground })) {
       if (ev.type === 'fixed') {

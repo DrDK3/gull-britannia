@@ -4,6 +4,9 @@
  * house. src/render/dart.ts draws them as plain fronts with sashes. No name is painted on them.
  */
 const PUBLIC_HOUSES = [
+  'george and dragon', // handoff: (market, O-66) Mayor's Avenue
+  'the george and dragon',
+  'george & dragon',
   'the cherub',
   'seven stars',
   'the dolphin inn',

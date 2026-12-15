@@ -8,6 +8,7 @@ import { Front, ccw } from './front';
 import { buildBookingOffice, buildKingswearRailway } from './kingswear';
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
 import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
+import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the George & Dragon
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
@@ -210,9 +211,18 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     signs.push({ spec: { lines: [{ text: '1849', size: 1, font: 'serif' }], fg: '#4a4134', w: 1.3, h: 0.55 }, m: F.m(F.length / 2, 10.4 + 0.82, 0.08) });
   }
   // Gull Britannia: (landmarks3) the Pannier Market's ranges, its gate onto Victoria Road and the Market Court House.
-  const mk = buildMarket(kit, { ranges: byId.get(MARKET.ranges.id)?.r, gate: byId.get(MARKET.gate.id)?.r, court: byId.get(MARKET.court.id)?.r }, input.ground, signs);
-  if (mk.ranges) modelled.push('pannier-market');
+  // Gull Britannia: (market) its open parts (arcades, carriageways, the Court House's arcade, the stalls) are drawn as
+  // `market`, which the bake leaves out: what is solid of them is the plan's list (src/gull/game/market.ts marketList).
+  if (byId.has(MARKET.ranges.id)) {
+    const open = new Kit();
+    open.fine = kit.fine;
+    buildMarket(kit, open, input.ground, signs);
+    modelled.push('pannier-market');
+    if (open.pos.length) group.add(open.mesh('market'));
+  }
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
+  // Gull Britannia: (market, O-66) the George & Dragon's hanging sign and the garrison's notice by its door.
+  if (buildGeorge(kit, input.buildings, signs, input.ground, innBoards.find((x) => x.text === GEORGE.text)?.h)) modelled.push('george & dragon');
   if (input.railway) {
     const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street);
     if (k.train) group.add(k.train);

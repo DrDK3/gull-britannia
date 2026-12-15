@@ -155,6 +155,8 @@ export const INN_BOARDS: readonly { at: [number, number]; face: number; text: st
   // rounded corner of pieces under 3 m and the board went on the south wall, against the house behind.
   { at: [-303, 709], face: 0, text: 'SHIP IN DOCK' },
   { at: [-269, 957], face: 90, text: 'FLOATING BRIDGE INN' }, // "Floating Bridge Inn, Sand Quay" in 1923
+  // Gull Britannia: (market, O-66) Mayor's Avenue: the board on the front to the avenue (./george.ts GEORGE).
+  { at: [-393.5, 536.8], face: 145, text: 'GEORGE & DRAGON' },
 ];
 
 export { W as OLDTOWN_WIN, SLATE as OLDTOWN_SLATE };
