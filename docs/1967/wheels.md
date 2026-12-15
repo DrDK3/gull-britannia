@@ -263,3 +263,65 @@ there. Moving traffic keeps off the queues.
 - No dated 1960s photograph of the Embankment was opened (Francis Frith search returned only a c.1950 Higher
   Ferry view, [D7010](https://www.francisfrith.com/dartmouth/dartmouth-the-floating-bridge-c1950_d7010)).
 - No Western National bus-stop flag, no Embankment lamp column of 1967, no Dartmouth newsagent's position.
+
+## 11. The garrison's motor transport, and the marks that tell the town's cars apart (agent `motors`, 15 December 2026)
+
+The owner: "we should see Soviet military lorries parked alongside Morris Minors, Ford Anglias and Austin Cambridges."
+The Soviet Army of June 1967 had no British cars and the town had no Soviet lorries; the game's garrison brings its
+own. What follows is what each type is, its date into service, its size and what of it is guessed. Every vehicle is
+generic to its type: no maker's badge, name or plate of the period is drawn (rule 3). Their numbers (142, 308, 251,
+057) and the teal lozenge are the game's own, painted flat on the cab doors as the tank's 217 is on its turret.
+
+| Game id | Type (of the kind of) | In service | L × W × H (m) | Wheelbase, tyres | Read from | Conf. |
+| --- | --- | --- | --- | --- | --- | --- |
+| `zil6` | 6×6 general-service lorry, 2½ t, bonneted, timber body under a canvas tilt (ZIL-157) | series production from 18 September 1958 (ZIL-157K from 1961); the Army's standard lorry until the Ural-375 replaced it in 1979 | 6.93 × 2.32 × 2.74 (cab 2.36; over the tilt the game draws 2.9, **A**) | 3.665 + 1.12 m; single tyres all round with the pressure system, Ø about 1.08 (**A**, from 12.00-18) | [ZIL-157](https://en.wikipedia.org/wiki/ZIL-157), infobox and history read | **E** for the dates and sizes |
+| `zilbox` | the same chassis with a closed box body (a wireless or workshop body), a mast carried along the roof | as above | 6.93 × 2.32 × 3.15 (**A**: the box's height and windows are guessed) | as above | the box bodies on this chassis are a common type; no page opened gives one's size | **A** |
+| `gaz66` | 4×4 forward-control lorry, 2 t, cab over the engine, bed under a tilt (GAZ-66) | 1964 (the first series, GAZ-66-1, 1964–68) | 5.805 × 2.322 × 2.52 (tilt) | 3.30 m; single tyres Ø about 1.08 (**A**) | [GAZ-66](https://en.wikipedia.org/wiki/GAZ-66), infobox and variants read | **E** |
+| `gaz69` | 4×4 field car, canvas hood, flat-sided tub, flared front wings (GAZ-69) | 1953 (GAZ to 1956, then UAZ to 1972) | 3.85 × 1.75 × 1.95 | 2.30 m; Ø about 0.76 (**A**, from 6.50-16) | [GAZ-69](https://en.wikipedia.org/wiki/GAZ-69), infobox read | **E** |
+
+Left out, and why: the **ZIL-131** (6×6, the ZIL-157's successor) is marginal: Wikipedia gives "introduced in 1966"
+and its article cites a description of it as "a new vehicle" in a motoring magazine of April 1967, so an occupying
+garrison would not yet have it in June 1967 (**A**). The **Ural-375D** (1964, 7.35 × 2.96 × 2.98: [Ural-375](https://en.wikipedia.org/wiki/Ural-375))
+was in service, but a third big lorry would cost more triangles than it adds to what a player can tell apart; the
+wireless lorry on the ZIL's chassis is the "special vehicle" instead. The **UAZ-469** (1972) is too late. The tank
+(the garrison's own, 1950s pattern) is as it was.
+
+**Shapes (what a player should see from 15 to 80 m).** `zil6`: a long bonnet between two big flared wings with the
+lamps in pods on top of them, a tall grille of upright bars, an upright square cab with a two-pane flat screen, three
+axles of big single tyres, a timber body under an olive tilt with its bows showing as ribs. `zilbox`: the same front, a
+tall box behind with small windows and the mast lying along its roof. `gaz66`: no bonnet at all, a flat cab face with
+the grille's slots under the screen and the lamps in the wings at the lower corners, two axles, the bed high over them.
+`gaz69`: a small flat-sided field car with separate front wings, an upright flat screen and an olive hood, its spare
+on the tail. Paint: the garrison's green (`GARRISON_GREEN`), tilts a darker olive (**A**: Soviet vehicles of the
+period were in a dull protective green; the exact shade is a choice).
+
+**Where they stand** (`GARRISON_MOTORS`, `src/render/period/street.ts`; a fixed plan, laid after the street's draws,
+the same on both presets): a `zil6` parked along the South Embankment's quay across three of the nose-in bays (a lorry
+does not fit one, and a garrison lorry is left where it is left), a `gaz69` nose to the river two bays down from the
+Harbour Master's boards, a `gaz69` in the bay beside Dartmouth station's post, a `gaz66` across the North
+Embankment's bays by the mackerel trips, a line of five at the Kommandatura on the parade ground's range side (noses
+to the river), and one at each of the other guarded places (a GAZ-66 kind on Sandquay's hard inside the gate, a field car on the level behind the Steam Packet at Kingswear). The British car
+whose place one takes gives way (`vehiclesFitted.forGarrison`); no other car moves. They do not drive: the 58 moving
+vehicles are seeded picks and the same 58 must drive on both presets (§9); whether any should is the owner's to say.
+
+**The town's cars: the marks now modelled as shape** (`src/render/period/vehicles.ts`, both the near and the plain
+far model; **E** for the marks, from §3's checklist and each model's Wikipedia article; every dimension of a mark is
+**A**):
+
+- Every body is rounded in plan and over its waist by its own measure (`taperGeometry`): the Minor and the Rover a
+  great deal, the Mini's tumblehome strong, the Cortina and the Victor slab-sided.
+- **Minor:** the doors narrower than the humped front and rear wings (1.40 against 1.52 m), the ridge down the
+  bonnet, the round tail. **Traveller:** the same front and the ash frame. **Anglia:** the long nose falling to
+  the grille, hooded lamps, the rear window raked forward under the roof's peak, small fins. **Farina (the
+  Cambridge):** long straight fins rising to the tail, hooded lamps, the side flash in the second tone. **Mini:**
+  the sill seam standing out (kept on the far model), the box on ten-inch wheels. **Herald:** the bonnet's seam
+  across the scuttle and down the flanks, canted fins. **Victor:** the screen wrapped to an upright pillar, hooded
+  lamps, the flash. **Rover:** the tall grille standing proud in its surround. **Cortina:** round tail lamps
+  standing out of the tail, a crest along the rear wings.
+- **Two tones** where the model had them (§3, "Colours"): the Anglia, Mini, Farina, Minx, Herald and Victor are each
+  seen in some of their paints with a pale roof (`TWO_TONE`, the model's `second`). **A** which paints.
+- **More of the period's colours:** Monaco red, Pompadour blue, sea-foam turquoise, Spruce green (Ford), Signal red,
+  powder blue, Conifer green (Triumph), Speedwell blue (the early Mini), Quartz blue (Rootes); each make draws from its
+  own list. **Low** on every hex, as before. Neighbours of the same model within 12 m do not wear the same paint.
+- **Finish by part:** chrome and glass take the light and keep the sky's mirror (roughness under 0.55), tyres,
+  canvas and tilts are matt (`ROLE_FINISH`, `src/render/period/geom.ts`).

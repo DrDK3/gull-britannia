@@ -8,7 +8,7 @@ import { createRng } from '../sim/math/rng';
 import { Fleet } from './period/fleet';
 import { furnitureGeometry, HEADLINES, placardSheet, placardTexture } from './period/furniture';
 import { mergeParts, paintMaterial } from './period/geom';
-import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
+import { clearOfBuildings, clearOfMissions, FERRY_QUEUES, FERRY_SLIPS, ferryQueue, footprintHalf, footprintsMeet, garrisonMotors, PARKED_HALF, parkedMix, planStreet, REST_OFF, restOn, wheelsOf, type Placement, type StreetPlan } from './period/street';
 // Gull Britannia (agent townsfolk): the seaside Saturday where a gull flies (src/render/period/crowd.ts).
 import { arrangeCrowd, DO, inAreas, LOOK, keepBehindQuays, keepOffTracks, nearBusy, planCrowd, planOccasion, rowsOf, type ClearArea, type CrowdProp } from './period/crowd';
 import { crowdPropsGeometry } from './period/crowdProps';
@@ -26,7 +26,7 @@ import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britanni
 import { inKingswear } from './layout67/plan'; // Gull Britannia (kingswear5)
 import type { RailwayFeatures } from '../sim/env/railway';
 import { flagMotionReduced } from './flagMotion';
-import { TANK_GUN, VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
+import { GARRISON_GREEN, TANK_GUN, VEHICLE, VEHICLES, vehicleParts, type VehicleId } from './period/vehicles';
 
 /**
  * Street life: the roads and footways (OSM via Overture, public/geo/roads.json) drawn on the ground, cars
@@ -429,7 +429,11 @@ export class StreetLife {
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
-  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0 };
+  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0, forGarrison: 0 };
+  /** Gull Britannia: (motors) the garrison's vehicles as parked (GARRISON_MOTORS), for the tests. */
+  garrisonParked: readonly (Placement<VehicleId> & { why: string })[] = [];
+  /** Gull Britannia: (motors) the town's parked cars that gave way to them, as planned (for the tests and the report). */
+  readonly garrisonDisplaced: { id: VehicleId; e: number; n: number }[] = [];
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
   readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
   /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
@@ -636,12 +640,21 @@ export class StreetLife {
       if (k >= kerb.length && p.spare !== undefined && parkRng.next() < p.spare) home[k] = true;
     });
     const clear = o.buildings ? clearOfBuildings(o.buildings) : undefined;
+    // Gull Britannia: (motors) the garrison's lorries and field cars, by their own fixed plan after every draw: a car of
+    // the plan whose footprint a garrison vehicle's meets gives way to it (as a car does to a ferry's queue).
+    const motors = garrisonMotors(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), GARRISON_GREEN);
+    this.garrisonParked = motors;
+    const motorFeet = motors.map((m) => ({ e: m.e, n: m.n, yaw: m.yaw, h: footprintHalf(VEHICLE[m.id].L, VEHICLE[m.id].W, true) }));
     // Every vehicle of the plan, fitted; `home` marked those the lower preset did not draw (before round "solids").
     const fitted: (Placement<VehicleId> & { paint: number; home: boolean })[] = [];
     planned.forEach((p, k) => {
       if (p.bend) return void this.vehiclesFitted.onBends++;
       if (p.queue) return void this.vehiclesFitted.forQueues++;
       if (p.tank) return void this.vehiclesFitted.forTank++;
+      if (motorFeet.some((m) => footprintsMeet(m, { e: p.e, n: p.n, yaw: p.yaw, h: PARKED_HALF }))) {
+        this.garrisonDisplaced.push({ id: p.id, e: p.e, n: p.n });
+        return void this.vehiclesFitted.forGarrison++;
+      }
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
       for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {
@@ -657,6 +670,14 @@ export class StreetLife {
     // Gull Britannia: (solids) every fitted vehicle is drawn on both presets. A parked car is solid to the gull
     // (src/gull/game/scenery.ts), and the solid street must not depend on the preset: on the lower preset a gull met
     // cars it could not see, or flew through ones it could. `home` is kept so that the plan's seeded stream is as before.
+    for (const m of motors) fitted.push({ ...m, paint: m.paint!, home: false });
+    // Gull Britannia: (motors) no two neighbours at a kerb the same model in the same paint, where the model has more:
+    // a paint drawn again beside its twin moves on along the model's list (after every draw: no stream is touched).
+    fitted.forEach((p, k) => {
+      const list = VEHICLE[p.id].paints;
+      const twins = () => fitted.some((q, j) => j < k && q.id === p.id && q.paint === p.paint && Math.hypot(q.e - p.e, q.n - p.n) < 12);
+      for (let i = 0; i < list.length && twins(); i++) p.paint = list[(list.indexOf(p.paint) + 1) % list.length]!;
+    });
     const parked = fitted;
     this.parkedCount = parked.length;
     this.parkedAt = parked.map((p) => [p.e, p.n] as const);
@@ -1115,7 +1136,8 @@ export class StreetLife {
     };
     // The parked vehicles' footprints.
     const cars = parked.map((p) => {
-      const [a, b] = p.id === 'bicycle' || p.id === 'pram' || p.id === 'handcart' ? [1, 0.4] : PARKED_HALF;
+      // Gull Britannia: (motors) a garrison lorry by its own size.
+      const [a, b] = p.id === 'bicycle' || p.id === 'pram' || p.id === 'handcart' ? [1, 0.4] : footprintHalf(VEHICLE[p.id].L, VEHICLE[p.id].W, VEHICLE[p.id].kind === 'military');
       const ue = Math.sin(p.yaw), un = Math.cos(p.yaw);
       return ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).map(([s, t]) => [p.e + ue * a * s + un * b * t, p.n + un * a * s - ue * b * t] as const);
     });
