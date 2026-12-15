@@ -20,7 +20,7 @@ import { WHARF_JETTY, jettyParts } from '../../src/render/layout67/plan';
 import { GANGWAY_BOARD, flotillaModel } from '../../src/render/afloat/patrol1967';
 import { RUSSIAN } from '../../src/render/dressing/texts';
 import { shapeOf } from '../../src/gull/view/solidShapes';
-import { FreeFlight, PLACE_LINES } from '../../src/gull/game/free';
+import { FLOTILLA_PLACE, FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { v3 } from '../../src/gull/game/world';
 import { realScenery, realTown } from './realtown';
@@ -162,8 +162,33 @@ describe('the flotilla: its plan', () => {
     for (const l of GANGWAY_BOARD.lines) if ('ru' in l) expect(RUSSIAN[l.text], l.text).toBeDefined();
     expect(FLOTILLA_LINE.length).toBeLessThan(140);
     expect(FLOTILLA_LINE).not.toMatch(/!/);
-    expect(PLACE_LINES.find((p) => p.id === 'flotilla')?.line).toBe(FLOTILLA_LINE);
+    expect(FLOTILLA_PLACE.line).toBe(FLOTILLA_LINE);
   });
+
+  it('has Mother say it once in free flight, near either group, and not again at the other', () => {
+    const m = new FreeFlight(realTown()).init();
+    m.start();
+    const heard: string[] = [];
+    const say = m.say.bind(m);
+    m.say = (speaker, text, dur, priority) => {
+      heard.push(text);
+      say(speaker, text, dur, priority);
+    };
+    const g = m.gull;
+    const p = new Pilot(m);
+    const step = (s: number) => {
+      for (let i = 0; i < s * 60; i++) p.step({});
+    };
+    step(2);
+    expect(heard.filter((t) => t === FLOTILLA_LINE)).toHaveLength(0);
+    for (const v of FLOTILLA.filter((x) => x.kind !== 'crabber')) {
+      g.spawn(v3(v.e + 30, v.n, m.world.waterLevel + 25), 0, 0);
+      g.setMode(Mode.Air);
+      g.launched = true;
+      step(2);
+    }
+    expect(heard.filter((t) => t === FLOTILLA_LINE)).toHaveLength(1);
+  }, 60_000);
 
   it('stands at a wall the data has where the plan says', () => {
     const R = riverData();

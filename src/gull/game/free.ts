@@ -40,9 +40,10 @@ export const PLACE_LINES: readonly { id: string; at: readonly (readonly [number,
     r: 220,
     line: 'Old Mill Creek. No sentries, no forms, no tea. Section G is keeping it for later.',
   },
-  // Gull Britannia: (flotilla, O-57) the garrison's patrol vessels and their crabbers, the first time near either group.
-  { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE },
 ];
+/** (flotilla, O-57) The garrison's patrol vessels and their crabbers: said the first time a flight comes near either
+ * group, as a place's line (kept out of PLACE_LINES, which a flight over the hill and the creek hears in full). */
+export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE };
 
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
@@ -206,7 +207,7 @@ export class FreeFlight extends Mission {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
     }
-    for (const p of PLACE_LINES) {
+    for (const p of [...PLACE_LINES, FLOTILLA_PLACE]) {
       if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
       this.placesSaid.add(p.id);
       this.say(mother, p.line, 6, 'normal');

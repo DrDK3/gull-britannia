@@ -57,7 +57,7 @@ Project 183 (`p183`): length, beam, draught, the guns and the tubes **E**; their
 position, the tripod with the radar's dome (her navigation radar is named on the page; its look is A), the stovepipe
 and the depth charges at the stern **A**. Her forward twin mount is under its canvas.
 
-Numbers: the small craft carried numbers, not names (A). Hers are invented: 41 on the torpedo boat. No real ship's.
+Numbers: the small craft carried numbers, not names (A). Theirs are invented: 41 on the torpedo boat, 138 on the submarine chaser. No real ship's.
 
 The ensign is the occupation's naval ensign (`src/render/occupationEnsigns.ts`), flown from a staff aft in the wind
 where she lies (a pivot named `ensign`, as the cruiser's), larger than a small boat's.
@@ -86,7 +86,22 @@ The group is 25 m north of the Boat Float's bridge (its mouth stays open), 65 m 
 jetty, 100 m from the helicopters' station off the Embankment, clear of every mooring (none lies within 30 m of this
 wall) and of every ferry's and river boat's track on a summer's day (`tests/gull/afloat.test.ts`).
 
-**Kingswear**: to follow the track plan of 1967 (the lead's instruction).
+**Kingswear: the outer face of the railway jetty's T-head** (`WHARF_JETTY`, `src/render/layout67/plan.ts`, kept as
+it was at the lead's word; the head is 32 m along its face, centred on (30.6, 170.9), its outer face looking 318°).
+The water off the head is the deepest along that shore in the game's ground: the bake's bed is −7.7 to −8.4 m ODN
+within 15 m of it, so the submarine chaser (2.2 m) floats at every tide with more than 3 m under her keel. She lies
+against the head, 3.8 m from its face to her middle line, her bow at 228° (down-river along the face); **two crabbers
+lie outside her**, one abreast of her, the next outside that, both afloat. Here the crabbers have come to her: the
+garrison's sailors step straight onto the jetty, and the crab boats need a form to land their catch across her deck
+(the board says so). There is no brow drawn: she lies against the head's timber, which is her gangway (A).
+
+The group is more than 120 m from every mooring's swing, clear of the trains' roads, the jetty's own root and the
+ferries' routes, and 39 m and more from the helicopters' station off Kingswear station (`tests/gull/flotilla.test.ts`,
+`afloat.test.ts`, `kingswear3.test.ts`). Read against the track plan of 1967 (`kingswearRoads67.ts` on the lead's branch `lead/track67`, read and not
+merged): the nearest of its roads, the wharf's setts and the `wharf` line along the river wall, is about 52 m from any
+hull, and every hull is afloat, so the trains' rule (2.5 m from a centre line) and the new one for trees (4 m,
+`RAIL_TREES_M`) do not reach it. The free water along the wharf wall itself was not used: nobody has measured it
+against that plan, and the jetty's head is the one place with water enough that is not in doubt.
 
 ## Not done, and why
 
