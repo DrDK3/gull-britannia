@@ -12,7 +12,11 @@
  * when that is within 12 m; taking off at once for {flap}), and it stays put when the prompt says "Wait". Nothing is
  * placed. Agent wayin taught it one word: told to "paddle" with {forward} (File 4: "Paddle round her bow, close under the
  * casing: hold {forward}"), it holds {forward} towards the marker afloat, as it walks to one on its feet; a person
- * told to paddle there with that key would do the same.
+ * told to paddle there with that key would do the same. The lead taught it two readings for File 2's strike (W-3): in
+ * the air it presses {poop} when that is the first thing named, a reaction's time (0.3 s) after it reads it; and a
+ * prompt that begins "Fly" and names no {land} is an order to fly, so it steers at the marker and does not land at it,
+ * and keeps its track on the marker in a cross wind (a person told to fly along a road sees it slide sideways under
+ * them, and turns into the wind).
  *
  * The figures the review gave (radio in bursts, swats, the tank never met) are measured with this, before and after.
  */
@@ -35,6 +39,9 @@ import { WATER } from './m1world';
 import { addRoadTraffic, addTankPatrol, addTownsfolk } from './moverPlans';
 import { DT } from './pilot';
 import { realTown } from './realtown';
+
+/** How long after reading "{poop}" the stranger presses it (s): a person's reaction (Mission2's RUN.lead is the same). */
+const REACTION_S = 0.3;
 
 /** Each file's water, as its conditions set it at the start (the pilots' own figures). */
 export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, free: WATER };
@@ -104,7 +111,7 @@ export class Stranger {
   /** The most reading waiting in the bus's queue (s), and when. */
   worstWait = 0;
   worstAt = 0;
-  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, stuck: 0 };
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, stuck: 0, react: 0, crab: 0 };
   private onAir?: number;
   /** Called after each step (tests watch the gull). */
   each?: () => void;
@@ -257,11 +264,24 @@ export class Stranger {
         m.interact();
         st.pressed = 2.5;
       }
+      // (W-3) {poop} named first, in the air: pressed a reaction's time after it is read (File 2's "{poop} now.").
+      const drop = /^[^{]*\{poop\}/.test(pr);
+      if (drop && st.pressed <= 0) {
+        st.react += DT;
+        if (st.react >= REACTION_S) {
+          poop = true;
+          st.pressed = 2.5;
+          st.react = 0;
+        }
+      } else if (!drop) st.react = 0;
+      // (W-3) Told to fly (the prompt begins "Fly" and names no {land}), or to drop: it does not land at the marker.
+      const flyOn = drop || (/^Fly\b/.test(pr) && !/\{land\}/.test(pr));
+      if (flyOn) st.landing = 0;
       if (T) {
         const de = T.e - g.pos.e;
         const dn = T.n - g.pos.n;
         const flat = Math.hypot(de, dn);
-        if (flat < 20 || st.landing > 0) {
+        if (!flyOn && (flat < 20 || st.landing > 0)) {
           if (/\{scout\}/.test(pr)) {
             c.scout = true;
             this.lookAt(T);
@@ -275,7 +295,15 @@ export class Stranger {
           const dh = Math.max(T.h + 4, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - g.pos.h;
           const path = Math.max(-0.5, Math.min(0.45, Math.atan2(dh, Math.max(flat, 12))));
           const view = g.flight === 'steady' && path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : path;
-          this.lookYaw(Math.atan2(de, dn), view);
+          // (W-3) Told to fly at the marker, it keeps its track on it, not its beak: it sees the road slide sideways
+          // under it in a cross wind and turns into the wind until it does not (File 2's run along the column, where
+          // pointed at the marker it flew 7 m downwind of the men all the way). Elsewhere it points and drifts, as before.
+          const bearing = Math.atan2(de, dn);
+          if (flyOn && Math.hypot(g.vel.e, g.vel.n) > 4) {
+            const slip = Math.atan2(Math.sin(bearing - Math.atan2(g.vel.e, g.vel.n)), Math.cos(bearing - Math.atan2(g.vel.e, g.vel.n)));
+            st.crab = Math.abs(slip) < 0.5 ? Math.max(-0.6, Math.min(0.6, st.crab + slip * 2 * DT)) : st.crab * (1 - 2 * DT);
+          } else st.crab = 0;
+          this.lookYaw(bearing + st.crab, view);
           if (g.airSpeed < 12.5) c.forward = true;
           if (dh > 1.5 && g.airSpeed < 15) c.flap = true;
         }

@@ -60,6 +60,12 @@ export const M2_STORY: FileStory = {
     // the white lines, and for how many seconds more; or how soon it will be.
     cueLive: 'COLUMN AT THE STAND · %s% s',
     cueDue: 'Column at the stand in %s% s',
+    // (W-3) The strike's plan on the prompt (Mission2.strikeKey). Only the moment names {poop}: a line that names an
+    // action is read as an order to do it now.
+    strikeRound: 'Fly on along the road. The Wing is forming up behind you.',
+    strikeNotYet: 'Fly the road and hold your drop. The column is not between the white lines yet.',
+    strikeAlong: 'Fly along the column, over the men. Hold your drop until the Wing’s marks are on them.',
+    strikeNow: '{poop} now.',
   },
 
   radio: [
@@ -130,6 +136,11 @@ export const M2_STORY: FileStory = {
       id: 'm2.miss',
       when: 'A pass with no hits on the column.',
       lines: [say('mother', 'The Wing has bombed the Embankment. The Embankment was not the target. They’re coming round. Go again.'), say('gristle', 'Missed the entire army. Takes skill, that.', 'flavour')],
+    },
+    {
+      id: 'm2.dry',
+      when: 'The first pass over the column between the lines with the Wing behind and nothing dropped (W-3). Once.',
+      lines: [say('mother', 'Over them, and nothing dropped. The Wing drops when you drop, Scrumpy: {poop}, when the marks are on the men.')],
     },
     {
       id: 'm2.how',

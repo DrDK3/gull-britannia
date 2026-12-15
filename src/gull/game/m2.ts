@@ -282,6 +282,48 @@ const PASS_OVER = 3;
 /** (lastfiles, V-9) After this many passes without a strike Mother says how; after this many the ring helps (dropHelp). */
 export const STRIKE_HELP = { how: 2, ring: 4 } as const;
 
+/**
+ * (W-3, the sixth review) The run. The strike's marker used to stand on the column's head, where a literal player held
+ * {land} and came down among the men; the one prompt that named {poop} named it wherever the gull was. Now the marker
+ * leads a run along the road over the column, and the screen names {poop} only when a drop let go a reaction's time
+ * from now would break the formation.
+ */
+export const RUN = {
+  /** The ends of the run, on the road's crown (m north): clear air at the marker's height, and room to turn. */
+  south: 232,
+  north: 396,
+  /** Within this of an end the run turns round (m). */
+  turn: 10,
+  /** A gull this far from the road's crown, or on its feet, is shown the nearer end; nearer, the lead ahead (m). */
+  near: 25,
+  /** How far ahead of the gull along the road the marker leads (m). */
+  ahead: 24,
+  /** The marker's height over the road (m). */
+  h: 8,
+  /** "Now" is said this long before the moment (s): a reader's reaction. */
+  lead: 0.3,
+  /** Of the Wing's eight marks, how many on the men make "now": two to spare over HITS_TO_BREAK (a drop scatters). */
+  marks: HITS_TO_BREAK + 2,
+  /** "Now" stays up at least this long (s), and is looked for only within this of the column (m). */
+  hold: 0.6,
+  reach: 60,
+  /** "Along the column" is said from this long before the column is between the lines (s). */
+  due: 6,
+  /** A pass: within `over` m of the column's middle (flat), then `gone` m from it; with nothing dropped, a dry one. */
+  over: 9,
+  gone: 28,
+  /**
+   * The Wing is formed up when each is within this of its place behind the leader (m). (Within 1.5 m, as beats.ts
+   * has it for m2.formed, a gull still closing on its place put five marks on the men and two drops.)
+   */
+  formed: 0.5,
+  /** The run's speed (m/s) for working the wind's push on a drop, and how often that is worked (s). */
+  speed: 12,
+  driftEvery: 0.5,
+} as const;
+/** What the screen says of the strike while it is to be made (Mission2.strikeKey). */
+export type StrikeKey = 'round' | 'notYet' | 'along' | 'now';
+
 /** File 2's words (story/m2.ts): perches, objectives and the Commandant's lines, by name. */
 const P = (id: string) => perch('m2', id);
 const O = (id: string) => objectiveText('m2', id);
@@ -314,6 +356,16 @@ export class Mission2 extends Mission {
   private passJudged = false;
   /** (lastfiles, V-9) Passes of the Wing that did not break the formation: after two Mother says how, after four the ring helps. */
   passesMissed = 0;
+  /** (W-3) Which way the run goes (+1 north), and "now" on the screen until this (mission seconds). */
+  runDir = -1;
+  private nowUntil = -100;
+  private strikeMemo: { t: number; key: StrikeKey | undefined } = { t: -1, key: undefined };
+  private driftMemo = { t: -100, east: 0 };
+  /** (W-3) Over the column between the lines with the Wing behind, and whether a pass was being judged as it came over. */
+  private overColumn = false;
+  private overDry = false;
+  /** Passes over the column with nothing dropped. */
+  dryPasses = 0;
   /** The Wing has been signalled once from the roof: the call carries from anywhere now. */
   private wingCalled = false;
   private poseTimers = new Map<Npc, { t: number; then: string }>();
@@ -531,7 +583,7 @@ export class Mission2 extends Mission {
 
     this.addObjective('scout', O('scout'), v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
     this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
-    this.addObjective('strike', O('strike'), () => this.anchor(), false, 'hidden');
+    this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
     this.addObjective('document', O('document'), () => this.document.pos, false, 'hidden');
     this.addObjective('deliver', O('deliver'), this.pot.pos, false, 'hidden');
     this.addObjective('bun', O('bun'), undefined, true);
@@ -825,6 +877,7 @@ export class Mission2 extends Mission {
         for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
+    this.tickRun();
     this.tickBanner();
     this.tickSamovar();
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
@@ -1003,7 +1056,7 @@ export class Mission2 extends Mission {
    * lets go, and the drop falling as drops fall (dropStep), against what will be where by then. Empty unless the
    * Wing is on the wing with a load and the leader in the air with a drop to give. Reads only: changes nothing.
    */
-  wingPrediction(): WingMark[] {
+  wingPrediction(lead = 0): WingMark[] {
     const out: WingMark[] = [];
     const g = this.gull;
     if (!this.flockOut || g.mode !== Mode.Air || g.payload <= 0) return out;
@@ -1015,7 +1068,8 @@ export class Mission2 extends Mission {
       if (!a.canRelease(along.length)) return;
       const slot = a.slotPosition(g);
       for (const d of along) {
-        const t = a.releaseDelay(d, closing);
+        // (W-3) With a `lead`, as if the leader let go that much later, flying on as it flies now.
+        const t = a.releaseDelay(d, closing) + lead;
         // On the leader's wing it flies the leader's velocity, closing on its slot (AllyGull.update, gain 3).
         const k = Math.exp(-3 * t);
         const from = v3(slot.e + (a.pos.e - slot.e) * k + g.vel.e * t, slot.n + (a.pos.n - slot.n) * k + g.vel.n * t, slot.h + (a.pos.h - slot.h) * k + g.vel.h * t - 0.25);
@@ -1143,7 +1197,145 @@ export class Mission2 extends Mission {
 
   override prompt(): string {
     if (this.nearHitch()) return '{interact} Slip the clove hitch';
-    return super.prompt();
+    // (W-3) The strike's plan, for whoever flies without the lessons (with them, the coach's `strike` shows the same).
+    return this.strikeWords() ?? super.prompt();
+  }
+
+  // ------------------------------------------------------------------ the run (W-3)
+
+  /** The middle of the column on the road (game coordinates, at the men's feet). */
+  private columnMid(): V3 {
+    const n = this.columnN();
+    const e = paradeE(n);
+    return v3(e, n, this.world.groundAt(e, n));
+  }
+
+  /**
+   * The strike's marker (RUN): the nearer end of the run for a gull on its feet or away from the road, and for one
+   * flying the road a point on its crown `ahead` m before it, the way the run goes. Followed, it brings a gull along
+   * the column from end to end, and back.
+   */
+  runMarker(): V3 {
+    const g = this.gull;
+    const R = RUN;
+    const off = Math.abs(g.pos.e - paradeE(g.pos.n));
+    let n: number;
+    if (!g.isAirborne() || off > R.near) n = Math.abs(g.pos.n - R.north) <= Math.abs(g.pos.n - R.south) ? R.north : R.south;
+    else n = Math.max(R.south, Math.min(R.north, g.pos.n + this.runDir * R.ahead));
+    // The line to fly is upwind of the crown by the wind's push on a drop, so that over the marker's line the marks
+    // fall on the men (0.8 m in the file's breeze from the leader's height: pointed down the crown, the Wing's two
+    // tracks fell between the files).
+    const e = paradeE(n) - this.runDrift();
+    return v3(e, n, this.world.groundAt(paradeE(n), n) + R.h);
+  }
+
+  /**
+   * How far east of the road's crown a drop comes down that is let go over it on the run, from the leader's height
+   * (m): the wind's push on the way down, by the drop's own sums (dropStep). Worked twice a second.
+   */
+  private runDrift(): number {
+    const R = RUN;
+    if (this.elapsed - this.driftMemo.t < R.driftEvery) return this.driftMemo.east;
+    const n0 = (M2.zoneSouth + M2.zoneNorth) / 2;
+    const road = this.world.groundAt(paradeE(n0), n0);
+    const g = this.gull;
+    const h = g.isAirborne() ? Math.max(g.pos.h, road + 3) : road + R.h;
+    let p = v3(paradeE(n0), n0, h);
+    let v = v3(this.runDir * R.speed * M2.paradeLine.slope, this.runDir * R.speed, -1);
+    for (let i = 0; i < 4.8 / PREDICT_DT && p.h > road; i++) {
+      const next = dropStep(this.world, p, v, PREDICT_DT, (i + 0.5) * PREDICT_DT);
+      p = next.p;
+      v = next.v;
+    }
+    this.driftMemo = { t: this.elapsed, east: p.e - paradeE(p.n) };
+    return this.driftMemo.east;
+  }
+
+  /**
+   * What the screen says of the strike while it is to be made and the leader is in the air: the Wing not yet back on
+   * the leader's wing ('round'), the column not between the white lines ('notYet'), the run ('along'), and the moment
+   * ('now': a drop let go RUN.lead s from now would put RUN.marks of the Wing's eight on the men, between the lines).
+   * Only 'now' names {poop}. Worked once a step.
+   */
+  strikeKey(): StrikeKey | undefined {
+    if (!this.running || this.completed || this.objectiveState('strike') !== 'active' || !this.gull.isAirborne()) return undefined;
+    if (this.strikeMemo.t === this.elapsed) return this.strikeMemo.key;
+    const key = this.workStrikeKey();
+    this.strikeMemo = { t: this.elapsed, key };
+    return key;
+  }
+
+  private workStrikeKey(): StrikeKey {
+    const R = RUN;
+    if (!this.flockOut || this.releaseTime >= 0 || !this.wingFormed()) return 'round';
+    const live = this.inZone();
+    if (!live) return this.chaosTimer <= 0 && this.reformTimer <= 0 && this.zoneForecast(true) < R.due ? 'along' : 'notYet';
+    if (this.elapsed < this.nowUntil) return 'now';
+    const g = this.gull.pos;
+    const c = this.columnMid();
+    if (this.gull.payload > 0 && Math.hypot(g.e - c.e, g.n - c.n) < R.reach && this.zoneForecast(false) > 1) {
+      if (this.wingPrediction(R.lead).filter((k) => k.onTarget).length >= R.marks) {
+        this.nowUntil = this.elapsed + R.hold;
+        return 'now';
+      }
+    }
+    return 'along';
+  }
+
+  /** The whole Wing on the leader's wing with its load, each in its place (RUN.formed): its marks can be believed. */
+  wingFormed(): boolean {
+    const g = this.gull;
+    return this.allies.every((a) => {
+      if (!a.canRelease(this.alongFor(a).length)) return false;
+      const at = a.slotPosition(g);
+      return Math.hypot(a.pos.e - at.e, a.pos.n - at.n, a.pos.h - at.h) < RUN.formed;
+    });
+  }
+
+  /**
+   * The strike's words for the prompt, or nothing: a nearer prompt (the Order in reach, a bun) comes first, except at
+   * the moment itself.
+   */
+  strikeWords(): string | undefined {
+    const key = this.strikeKey();
+    if (!key || this.nearHitch()) return undefined;
+    if (key !== 'now' && super.prompt()) return undefined;
+    return toast('m2', key === 'now' ? 'strikeNow' : key === 'along' ? 'strikeAlong' : key === 'round' ? 'strikeRound' : 'strikeNotYet');
+  }
+
+  /** The run's direction, and a pass over the column with nothing dropped (W-3: Mother's help never came to it). */
+  private tickRun(): void {
+    if (this.objectiveState('strike') !== 'active') {
+      this.overColumn = false;
+      return;
+    }
+    const g = this.gull;
+    const R = RUN;
+    if (g.isAirborne()) {
+      // The run goes the way the gull is flying the road, and turns round at each end.
+      if (g.pos.n > R.north - R.turn) this.runDir = -1;
+      else if (g.pos.n < R.south + R.turn) this.runDir = 1;
+      else if (Math.abs(g.vel.n) > 6 && Math.abs(g.vel.n) > 2 * Math.abs(g.vel.e)) this.runDir = g.vel.n > 0 ? 1 : -1;
+    }
+    const c = this.columnMid();
+    const flat = Math.hypot(g.pos.e - c.e, g.pos.n - c.n);
+    const formed = this.flockOut && this.wingFormed();
+    if (!this.overColumn) {
+      if (g.isAirborne() && formed && this.inZone() && flat < R.over) {
+        this.overColumn = true;
+        this.overDry = this.releaseTime < 0;
+      }
+      return;
+    }
+    if (this.releaseTime >= 0) this.overDry = false;
+    if (flat < R.gone) return;
+    this.overColumn = false;
+    if (!this.overDry) return;
+    // Over them, and nothing dropped: a pass all the same, so that the help comes (the first time, in a line of its own).
+    this.dryPasses++;
+    this.passesMissed++;
+    if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how');
+    else if (this.dryPasses === 1) this.sayLineOnce('dry', 'm2.dry');
   }
 
   /** Seen is a Hooligan; a diversion (the banner, the samovar) or a hit on a watcher, a Saboteur; and so on. */

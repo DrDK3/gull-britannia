@@ -198,6 +198,9 @@ export const CALL_LESSON: Lesson = {
  * The lessons of each operation. Mission 1 is the flying school: take off, steer, land, look and scout, snatch.
  * Mission 2 adds its own verbs: signal, and release with the Wing.
  */
+/** File 2's plan for its strike, if the mission has one to show now. */
+const strikeWords = (m: Mission): string | undefined => (m as { strikeWords?: () => string | undefined }).strikeWords?.();
+
 export const LESSONS: Record<string, Lesson[]> = {
   m1: [
     {
@@ -296,9 +299,13 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'strike',
       optional: true,
-      when: (m) => m.objectiveState('strike') === 'active' && m.gull.isAirborne(),
-      text: 'Fly along the column and {poop}: the Wing drops when you do.',
-      done: (m) => m.stats.drops > 0 || m.objectiveState('strike') === 'done',
+      // (W-3, the sixth review) The strike's plan, in the mission's words (Mission2.strikeWords): it names {poop} only
+      // at the moment a drop would break the formation, and is learnt by the strike, not by any drop anywhere. (It was
+      // "Fly along the column and {poop}", wherever the gull was, and gone after one drop off the Wing's roof.)
+      when: (m) => !!strikeWords(m),
+      text: (m) => strikeWords(m) ?? '',
+      patience: 1e9,
+      done: (m) => m.objectiveState('strike') === 'done',
     },
   ],
 };
