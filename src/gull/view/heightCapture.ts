@@ -31,7 +31,7 @@ import { mooringTrot } from '../../sim/env/trots';
 import { berthType } from '../game/fleet67'; // Gull Britannia (agent afloat2)
 import { HARD_POSTS } from '../../render/sandquay67/index'; // handoff: (afloat2) the masts on Sandquay's hard
 import { mooredPoses } from './river1967';
-import { shapeOf, type ShapeOpts } from './solidShapes';
+import { shapeOf, trimEnds, type ShapeOpts } from './solidShapes';
 import { shapeToData, type SceneryList, type SceneryThing, type ShapeData } from '../game/scenery';
 import { CRUISER, cruiserShape } from '../game/cruiser';
 
@@ -507,7 +507,7 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     let k = carShape.get(id);
     if (k === undefined) {
       k = carShapes.length;
-      carShapes.push(shapeToData(shapeOf(vehicleGeometry(id, false), VEHICLE[id].kind === 'small' ? SMALL_SHAPE : CAR_SHAPE)));
+      carShapes.push(shapeToData(VEHICLE[id].kind === 'small' ? shapeOf(vehicleGeometry(id, false), SMALL_SHAPE) : trimEnds(shapeOf(vehicleGeometry(id, false), CAR_SHAPE))));
       carShape.set(id, k);
     }
     return k;

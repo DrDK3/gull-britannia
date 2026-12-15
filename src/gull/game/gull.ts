@@ -773,8 +773,15 @@ export class Gull {
     }
     // A hop carries on in the air as it began; the keys only nudge it.
     if (!this.hopping || (dl > 0.1 && this.vel.h < 0.5)) {
-      this.vel.e = moveToward(this.vel.e, want.e, accel * dt);
-      this.vel.n = moveToward(this.vel.n, want.n, accel * dt);
+      // Towards the wanted velocity along the line to it, not east and north apart: taken an axis at a time, a gull
+      // walking aslant into a wall that lies askew of the map crept along it by the map's axes, and against a car
+      // parked at 64 degrees it slid to port while walking to starboard.
+      const de = want.e - this.vel.e;
+      const dn = want.n - this.vel.n;
+      const d = Math.hypot(de, dn);
+      const k = d <= accel * dt ? 1 : (accel * dt) / d;
+      this.vel.e += de * k;
+      this.vel.n += dn * k;
     }
     if (onWater) this.vel.h = (world.waterLevel + 0.12 + Math.sin(this.timeInMode * 2) * 0.04 - this.pos.h) * 6;
     else this.vel.h -= GRAVITY * dt;

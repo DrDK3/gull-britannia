@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { paintMaterial } from './geom';
-import { VEHICLE, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, bodyPaint, isTwoTone, tankPartGeometry, vehicleGeometry, type VehicleId } from './vehicles';
 
 /**
  * Gull Britannia (agent closeup): the small things on the pavement (bicycles, the pram, the hand cart) have their near
@@ -50,6 +50,8 @@ export class Fleet {
       }
       verts += count(vehicleGeometry(id, true));
       verts += count(vehicleGeometry(id, false));
+      // Gull Britannia: (motors) a two-tone model's second shape (its roof in the second tone).
+      if (VEHICLE[id].second !== undefined) verts += count(vehicleGeometry(id, true, true)) + count(vehicleGeometry(id, false, true));
     }
     this.mesh = new THREE.BatchedMesh(Math.max(1, capacity), Math.max(3, verts), 0, paintMaterial());
     this.mesh.sortObjects = false;
@@ -66,6 +68,7 @@ export class Fleet {
       const far = this.mesh.addGeometry(vehicleGeometry(id, true));
       const near = this.mesh.addGeometry(vehicleGeometry(id, false));
       this.geo.set(id, { near, far, range2: range * range });
+      if (VEHICLE[id].second !== undefined) this.geo.set(`${id}:two`, { near: this.mesh.addGeometry(vehicleGeometry(id, false, true)), far: this.mesh.addGeometry(vehicleGeometry(id, true, true)), range2: range * range });
     }
   }
 
@@ -74,11 +77,12 @@ export class Fleet {
    * of its own beside the tank's hull.
    */
   add(id: VehicleId, paint: number, part?: 'turret' | 'gun'): number {
-    const key = part ? `${id}:${part}` : id;
+    // Gull Britannia: (motors) a two-tone paint (TWO_TONE) takes the model's two-tone shape.
+    const key = part ? `${id}:${part}` : isTwoTone(paint) && this.geo.has(`${id}:two`) ? `${id}:two` : id;
     const g = this.geo.get(key);
     if (!g) throw new Error(`fleet has no ${key}`);
     const i = this.mesh.addInstance(g.far);
-    this.mesh.setColorAt(i, this.c.setHex(paint));
+    this.mesh.setColorAt(i, this.c.setHex(bodyPaint(paint)));
     this.mesh.setVisibleAt(i, false);
     this.items[i] = { id, key, e: 0, y: 0, n: 0, shown: false, lod: 1, phase: 0 };
     return i;

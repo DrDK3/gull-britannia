@@ -48,6 +48,77 @@ export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
   amber: 0xf2a32c,
 };
 
+/**
+ * Gull Britannia: (motors) how each role's surface differs from the material's own (roughness, metalness), for the
+ * vehicles (mergeParts' `finish`): chrome and glass take the light (roughness under installFinish's 0.55, so they keep
+ * the sky's mirror), tyres, canvas and the load are matt. The body keeps the material's figures.
+ */
+export const ROLE_FINISH: Record<Role, readonly [number, number]> = {
+  body: [-0.08, 0],
+  glass: [-0.4, 0],
+  tyre: [0.42, -0.15],
+  trim: [0, 0],
+  light: [-0.3, 0],
+  tail: [-0.3, 0],
+  chrome: [-0.36, 0.7],
+  plate: [0.2, 0],
+  cream: [0, 0],
+  wood: [0.05, 0],
+  canvas: [0.42, -0.15],
+  black: [0.25, -0.1],
+  load: [0.45, -0.15],
+  white: [0, 0],
+  flash: [0, 0],
+  seat: [0.3, -0.1],
+  amber: [-0.3, 0],
+};
+
+/**
+ * Gull Britannia: (motors) a car's body is drawn from its side profile at one width, which made every model the same
+ * slab seen from above. `taper` rounds it after the fact: the sides drawn in towards the nose and the tail (in plan)
+ * and above the waist (tumblehome), each by up to the metres given, easing in over its length. A slab-sided car (the
+ * Cortina) has little; a jelly mould (the Minor) a lot.
+ */
+export interface Taper {
+  /** Drawn in at the very nose (m each side), easing to nothing `noseLen` (m) back. */
+  nose?: number;
+  noseLen?: number;
+  tail?: number;
+  tailLen?: number;
+  /** Drawn in at `crown` (m up), easing from nothing at `belt`. */
+  top?: number;
+  belt?: number;
+  crown?: number;
+}
+
+/** Draw a part's sides in by `t` (see Taper): in the vehicle's frame, `L` long, `W` wide. Returns the geometry. */
+export function taperGeometry(g: THREE.BufferGeometry, L: number, W: number, t: Taper): THREE.BufferGeometry {
+  const pos = g.getAttribute('position');
+  const half = W / 2;
+  const noseLen = t.noseLen ?? 0.6;
+  const tailLen = t.tailLen ?? 0.6;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const zn = pos.getZ(i) + L / 2;
+    let inset = 0;
+    if (t.nose) {
+      const u = 1 - zn / noseLen;
+      if (u > 0) inset += t.nose * Math.min(1, u) ** 2;
+    }
+    if (t.tail) {
+      const u = 1 - (L - zn) / tailLen;
+      if (u > 0) inset += t.tail * Math.min(1, u) ** 2;
+    }
+    if (t.top && t.belt !== undefined && t.crown !== undefined && y > t.belt) inset += t.top * Math.min(1, (y - t.belt) / (t.crown - t.belt)) ** 2;
+    if (inset > 0) pos.setX(i, x * Math.max(0.3, 1 - inset / half));
+  }
+  pos.needsUpdate = true;
+  g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  return g;
+}
+
 export interface Part {
   geo: THREE.BufferGeometry;
   role: Role;
@@ -58,6 +129,11 @@ export interface Part {
 /** Collects the parts of one model, with the helpers to place them by distance from the nose. */
 export class Kit {
   readonly parts: Part[] = [];
+  /**
+   * Gull Britannia: (motors) a two-tone car's second colour (a cream or white roof): set, the parts a model gives as
+   * its second tone take it as a fixed colour; unset, they take the body's paint.
+   */
+  tone2?: number;
   constructor(
     /** Length (m): z from the nose runs 0…L. */
     readonly L: number,
@@ -107,9 +183,13 @@ export class Kit {
     this.add(role, g, colour);
   }
 
-  /** A side profile extruded across `width`, centred at x (default 0). */
-  profile(role: Role, shape: THREE.Shape, width: number, bevel = 0, x = 0, colour?: number): void {
-    this.add(role, extrudeSide(shape, width, this.L, this.far ? Math.min(bevel, 0.03) : bevel, this.far ? 2 : 5, this.far ? 1 : 2).translate(x, 0, 0), colour);
+  /**
+   * A side profile extruded across `width`, centred at x (default 0). Gull Britannia: (motors) `taper` rounds it in
+   * plan and over the waist (taperGeometry), in the whole vehicle's width.
+   */
+  profile(role: Role, shape: THREE.Shape, width: number, bevel = 0, x = 0, colour?: number, taper?: Taper): void {
+    const g = extrudeSide(shape, width, this.L, this.far ? Math.min(bevel, 0.03) : bevel, this.far ? 2 : 5, this.far ? 1 : 2).translate(x, 0, 0);
+    this.add(role, taper ? taperGeometry(g.index ? g.toNonIndexed() : g, this.L, this.W, taper) : g, colour);
   }
 
   /** A wheel at (x, z) of radius r: tyre and, near, a chrome hubcap on the outside face. */
@@ -245,8 +325,11 @@ export function extrudeSide(shape: THREE.Shape, width: number, L: number, bevel:
  * Parts merged into one non-indexed geometry with `position`, `normal`, `color` (the role's colour; white where the
  * paint shows) and `aPaint` (1 on the body).
  */
-export function mergeParts(parts: readonly Part[], paintWhite = true): THREE.BufferGeometry {
+export function mergeParts(parts: readonly Part[], paintWhite = true, finish = false): THREE.BufferGeometry {
   const pos: number[] = [];
+  // Gull Britannia: (motors) `aFinish`, each vertex's roughness and metalness against the material's (ROLE_FINISH):
+  // every merged geometry has it (zero unless `finish`), so that one batch can hold any of them.
+  const fin: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
   const paint: number[] = [];
@@ -264,6 +347,8 @@ export function mergeParts(parts: readonly Part[], paintWhite = true): THREE.Buf
       nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
       col.push(c.r, c.g, c.b);
       paint.push(isPaint);
+      const f = finish ? ROLE_FINISH[p.role] : undefined;
+      fin.push(f ? f[0] : 0, f ? f[1] : 0);
     }
   }
   const out = new THREE.BufferGeometry();
@@ -271,6 +356,7 @@ export function mergeParts(parts: readonly Part[], paintWhite = true): THREE.Buf
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   out.setAttribute('aPaint', new THREE.Float32BufferAttribute(paint, 1));
+  out.setAttribute('aFinish', new THREE.Float32BufferAttribute(fin, 2));
   out.computeBoundingSphere();
   out.computeBoundingBox();
   return out;
@@ -288,9 +374,11 @@ export function placed(geo: THREE.BufferGeometry, m: THREE.Matrix4): THREE.Buffe
 export function paintMaterial(opts: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15, ...opts });
   m.onBeforeCompile = (shader) => {
-    shader.vertexShader = 'attribute float aPaint;\n' + shader.vertexShader.replace(
+    // Gull Britannia: (motors) aFinish (mergeParts): chrome and glass that take the light, matt tyres and canvas.
+    shader.vertexShader = 'attribute float aPaint;\nattribute vec2 aFinish;\nvarying vec2 vFinish;\n' + shader.vertexShader.replace(
       '#include <color_vertex>',
       [
+        'vFinish = aFinish;',
         'vColor = vec4(1.0);',
         '#ifdef USE_COLOR',
         'vColor.rgb *= color.rgb;',
@@ -303,7 +391,10 @@ export function paintMaterial(opts: THREE.MeshStandardMaterialParameters = {}): 
         '#endif',
       ].join('\n'),
     );
+    shader.fragmentShader = 'varying vec2 vFinish;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + vFinish.x, 0.06, 1.0 );')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = clamp( metalnessFactor + vFinish.y, 0.0, 1.0 );');
   };
-  m.customProgramCacheKey = () => 'period-paint-v1';
+  m.customProgramCacheKey = () => 'period-paint-v2';
   return m;
 }
