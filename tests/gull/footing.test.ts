@@ -270,6 +270,44 @@ describe('on foot: down from the steady wing, along the street, up a kerb and aw
   });
 });
 
+describe('on foot against a wall that lies askew of the map', () => {
+  // The owner's parked cars (O-51): a gull walking aslant into the stern of a car parked at 64 degrees crept to port
+  // while walking to starboard, because the walk's velocity was eased east and north apart.
+  it('slides along the wall the way it walks, at the pace of the walk along it, whatever the wall’s bearing', () => {
+    for (const yaw of [0, 0.45, 1.12, 2.0, 2.7, -0.8]) {
+      for (const side of [-1, 1]) {
+        const w = street();
+        // A wall 16 m long, 2 m through and 1.5 m high; its long face is 3 m before the gull.
+        w.addScenery([{ kind: 'box', e: 0, n: 30, yaw, hx: 8, hy: 1, h0: 2, h1: 3.5, group: 'wall', tag: 'stand-in' }]);
+        const along = (q: V3) => q.e * Math.cos(yaw) + (q.n - 30) * Math.sin(yaw);
+        const into = (q: V3) => -q.e * Math.sin(yaw) + (q.n - 30) * Math.cos(yaw);
+        const host = new TestHost();
+        const g = new Gull();
+        // Square on to the face is the compass heading -yaw; the walk is 0.35 rad to one side of it.
+        const heading = -yaw + side * 0.35;
+        g.spawn(v3(4 * Math.sin(yaw), 30 - 4 * Math.cos(yaw), 2 + RADIUS), heading, 0);
+        for (let i = 0; i < 30; i++) step(g, w, host);
+        expect(g.mode, `yaw ${yaw} side ${side}`).toBe(Mode.Ground);
+        let deepest = -Infinity;
+        let at2 = 0;
+        for (let i = 0; i < 4 * 60; i++) {
+          look(g, heading, 0);
+          step(g, w, host, { forward: true });
+          deepest = Math.max(deepest, into(g.pos));
+          if (i === 2 * 60) at2 = along(g.pos);
+        }
+        // Never into the wall, still at its face, and over the last two seconds it went along the face the way it
+        // walked at the walk's own pace along it (2.4 m/s by the sine of 0.35: 0.82 m/s).
+        expect(deepest, `yaw ${yaw} side ${side}`).toBeLessThan(-1 - RADIUS + 0.02);
+        expect(into(g.pos), `yaw ${yaw} side ${side}`).toBeGreaterThan(-1 - RADIUS - 0.02);
+        const pace = (side * (along(g.pos) - at2)) / 2;
+        expect(pace, `yaw ${yaw} side ${side}`).toBeGreaterThan(0.7);
+        expect(pace, `yaw ${yaw} side ${side}`).toBeLessThan(0.95);
+      }
+    }
+  });
+});
+
 describe('the ambient gulls keep out of the buildings', () => {
   it('a gull circling where a house stands lifts over its roof', () => {
     const flock = new AmbientFlock(3);

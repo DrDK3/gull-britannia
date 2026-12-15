@@ -588,3 +588,94 @@ export function clearOfBuildings(rings: readonly (readonly (readonly [number, nu
     return true;
   };
 }
+
+// ------------------------------------------------------------------ the garrison's motor transport (Gull Britannia: motors)
+
+/**
+ * Where the garrison leaves its lorries and field cars (docs/1967/wheels.md §11): a fixed plan on no stream, the same
+ * on both presets, laid after the street's draws so that no British car moves but those whose place a lorry takes.
+ * `bay`: in the Embankment's nose-in bay nearest (e, n); `across`: a lorry parked along the quay across the three bays
+ * about the one nearest (e, n), as a lorry that does not fit a bay is left; `here`: at (e, n), its nose to `yawDeg`.
+ */
+export interface MotorAsk {
+  id: VehicleId;
+  at: 'bay' | 'across' | 'here';
+  e: number;
+  n: number;
+  yawDeg?: number;
+  why: string;
+}
+
+/** The parade ground's frame (src/render/green/grounds.ts PARADE): along the range at 50.7°, across towards the river. */
+const PARADE_AT = (a: number, c: number): [number, number] => {
+  const u = (50.7 * Math.PI) / 180;
+  return [-615 + Math.sin(u) * a + Math.cos(u) * c, 973 + Math.cos(u) * a - Math.sin(u) * c];
+};
+const KOMMANDATURA_LINE: readonly VehicleId[] = ['zil6', 'zilbox', 'gaz66', 'zil6', 'gaz69'];
+/**
+ * The line is dressed by its noses, on the tar before the College's terrace: the terrace's wall (a filled deck of the
+ * landmark, in no building's outline) has its face 10.5 m to the range side of the parade ground's middle line, and the
+ * longest lorry's tail stands 1.5 m off it. Each type's half length (m; tests/gull/motors.test.ts holds them to the
+ * catalogue). At 11 m to the range side, as first planned, the five stood inside the terrace with their noses out of
+ * its arches.
+ */
+export const KOMMANDATURA_NOSES_C = -2;
+export const KOMMANDATURA_HALF: Readonly<Partial<Record<VehicleId, number>>> = { zil6: 3.465, zilbox: 3.465, gaz66: 2.9, gaz69: 1.925 };
+
+export const GARRISON_MOTORS: readonly MotorAsk[] = [
+  { id: 'zil6', at: 'across', e: -284.5, n: 168, why: 'the South Embankment: a lorry across three bays among the town’s cars' },
+  { id: 'gaz69', at: 'bay', e: -286, n: 208, why: 'the South Embankment: a field car nose to the river by the Harbour Master’s boards' },
+  { id: 'gaz69', at: 'bay', e: -270, n: 427, why: 'Dartmouth station’s post: the officer’s car in the bay beside the sandbags' },
+  { id: 'gaz66', at: 'across', e: -262, n: 520, why: 'the North Embankment, by the mackerel trips: a lorry across the bays among the cars' },
+  ...KOMMANDATURA_LINE.map((id, i): MotorAsk => {
+    const [e, n] = PARADE_AT(-52 + i * 4.2, KOMMANDATURA_NOSES_C - KOMMANDATURA_HALF[id]!);
+    return { id, at: 'here', e, n, yawDeg: 140.7, why: 'the Kommandatura: a line on the parade ground before the terrace, backs to its wall, noses dressed and to the river' };
+  }),
+  { id: 'gaz66', at: 'here', e: -351.5, n: 1192, yawDeg: 120, why: 'Sandquay’s post: on the yard’s hard, inside the gate and clear of the road' },
+  // On the level patch before the church's west door, nose to the lane: at (54, 54), heading 210, as first planned, its
+  // port side stood 0.6 m into the churchyard's bank.
+  { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the Steam Packet, up from the sandbags' },
+];
+
+/** Half a parked thing's footprint along and across (m): a military type's own, with a hand spare; else PARKED_HALF. */
+export function footprintHalf(L: number, W: number, military: boolean): readonly [number, number] {
+  return military ? [L / 2 + 0.15, W / 2 + 0.1] : PARKED_HALF;
+}
+
+/** Whether two parked footprints (centre, compass yaw of the nose, half along and across) meet: separating axes. */
+export function footprintsMeet(a: { e: number; n: number; yaw: number; h: readonly [number, number] }, b: { e: number; n: number; yaw: number; h: readonly [number, number] }): boolean {
+  const axes = [a.yaw, a.yaw + Math.PI / 2, b.yaw, b.yaw + Math.PI / 2];
+  const corners = (p: typeof a) => {
+    const ue = Math.sin(p.yaw), un = Math.cos(p.yaw);
+    return ([[1, 1], [1, -1], [-1, -1], [-1, 1]] as const).map(([s, t]) => [p.e + ue * p.h[0] * s + un * p.h[1] * t, p.n + un * p.h[0] * s - ue * p.h[1] * t] as const);
+  };
+  const ca = corners(a);
+  const cb = corners(b);
+  for (const ax of axes) {
+    const ue = Math.sin(ax), un = Math.cos(ax);
+    const pa = ca.map(([e, n]) => e * ue + n * un);
+    const pb = cb.map(([e, n]) => e * ue + n * un);
+    if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return false;
+  }
+  return true;
+}
+
+/** The garrison's vehicles placed (GARRISON_MOTORS), each a parked placement with its own paint and `military` set. */
+export function garrisonMotors(roads: readonly RoadLine[], ground: (e: number, n: number) => number, paint: number): (Placement<VehicleId> & { military: true; why: string })[] {
+  const bays: { e: number; n: number; yaw: number }[] = [];
+  for (const name of BAY_ROADS) for (const r of roads) if (r.n === name && r.l.length >= 2) bays.push(...riverBays(r, 0, 1, BAY.pitch, BAY.depth, ground));
+  const nearest = (e: number, n: number) => bays.reduce((a, b) => (Math.hypot(b.e - e, b.n - n) < Math.hypot(a.e - e, a.n - n) ? b : a));
+  const out: (Placement<VehicleId> & { military: true; why: string })[] = [];
+  for (const m of GARRISON_MOTORS) {
+    if (m.at === 'here') {
+      out.push({ id: m.id, e: m.e, n: m.n, yaw: ((m.yawDeg ?? 0) * Math.PI) / 180, paint, military: true, why: m.why });
+      continue;
+    }
+    if (!bays.length) continue;
+    const b = nearest(m.e, m.n);
+    // Across the bays: along the quay, its nose the way the traffic beside it runs (the bay's yaw is to the river).
+    const yaw = m.at === 'bay' ? b.yaw : b.yaw + Math.PI / 2;
+    out.push({ id: m.id, e: b.e, n: b.n, yaw, paint, bay: true, military: true, why: m.why });
+  }
+  return out;
+}

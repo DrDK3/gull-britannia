@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bicycle, handcart, pram } from './cycles';
-import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part, type Role } from './geom';
+import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part, type Role, type Taper } from './geom';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -43,9 +43,16 @@ export type VehicleId =
   | 'pram'
   | 'handcart'
   // Gull Britannia: (garrison) the garrison's medium tank (tankParts): never parked or driven by the street's plan.
-  | 'tank';
+  | 'tank'
+  // Gull Britannia: (motors) the garrison's motor transport (docs/1967/wheels.md §11): never in the street's mix; parked
+  // by a fixed plan of its own (GARRISON_MOTORS, src/render/period/street.ts).
+  | 'zil6'
+  | 'zilbox'
+  | 'gaz66'
+  | 'gaz69';
 
-export type VehicleKind = 'car' | 'van' | 'lorry' | 'bus' | 'small';
+/** Gull Britannia: (motors) 'military': the garrison's motor transport, out of the street's mix and the traffic. */
+export type VehicleKind = 'car' | 'van' | 'lorry' | 'bus' | 'small' | 'military';
 
 export interface VehicleInfo {
   id: VehicleId;
@@ -58,15 +65,32 @@ export interface VehicleInfo {
   H: number;
   /** Relative frequency on the street (cars), from the reference's mix (E). */
   weight: number;
-  /** Paints it is seen in (sRGB hex). */
+  /** Paints it is seen in (sRGB hex; with TWO_TONE set, the same paint with the model's second tone). */
   paints: readonly number[];
+  /** Gull Britannia: (motors) a two-tone model's second colour (its roof, and on some its flash or fins). */
+  second?: number;
+  /** Gull Britannia: (motors) a military type's first year in service (docs/1967/wheels.md §11): none after 1967. */
+  since?: number;
 }
 
-/** 1960s British paint, as read from modern chip reproductions (docs/1967/wheels.md, low confidence on the hex). */
+/**
+ * Gull Britannia: (motors) a paint with this bit set is worn two-tone (the model's `second` on its roof): the fleet
+ * draws that model's two-tone shape and the body takes the paint without the bit. Only in a model's own list, never in
+ * CAR_PAINTS (the ferries' decks take those as they are).
+ */
+export const TWO_TONE = 0x1000000;
+export const isTwoTone = (paint: number): boolean => paint >= TWO_TONE;
+export const bodyPaint = (paint: number): number => paint % TWO_TONE;
+
+/**
+ * 1960s British paint, as read from modern chip reproductions (docs/1967/wheels.md, low confidence on the hex).
+ * Gull Britannia: (motors) and the reds, blues, greens, the Anglia's primrose and sea-foam turquoise and the Herald's
+ * powder blue, so that a street is not all grey and black (§3, "Colours").
+ */
 export const PERIOD_PAINT = {
   oldEnglishWhite: 0xebe3cc,
   almondGreen: 0x9db39a,
-  tartanRed: 0x8a2320,
+  tartanRed: 0x9a2420,
   smokeGrey: 0x7a817e,
   trafalgarBlue: 0x2d3c58,
   islandBlue: 0x8aa6bb,
@@ -76,7 +100,7 @@ export const PERIOD_PAINT = {
   goodwoodGreen: 0x3a5340,
   limeGreen: 0xb5c78f,
   ambassadorBlue: 0x41608a,
-  primrose: 0xe6d78c,
+  primrose: 0xe8d77e,
   beige: 0xc9b98f,
   black: 0x1d1f22,
   pearlGrey: 0xb8bfc2,
@@ -87,30 +111,50 @@ export const PERIOD_PAINT = {
   telephoneGreen: 0x3e5a3c,
   tillingGreen: 0x1f4a33,
   cream: 0xe6dcbc,
+  monacoRed: 0xa3221f,
+  pompadourBlue: 0x3c5e93,
+  seaFoam: 0x7fc0b4,
+  spruceGreen: 0x3e6b58,
+  signalRed: 0xb3271d,
+  powderBlue: 0x9dbad6,
+  coniferGreen: 0x2f4f37,
+  speedwellBlue: 0x7d9ec8,
+  quartzBlue: 0x5a7ea8,
+  snowberryWhite: 0xf0eee6,
+  tweedGrey: 0x6d6b63,
 } as const;
 
 const P = PERIOD_PAINT;
 /** Gull Britannia: (garrison) the garrison's dull green, and its mark's teal (the lozenge on its paperwork and caps). */
 export const GARRISON_GREEN = 0x4b5a3c;
 const GARRISON_TEAL = 0x2a8a86;
+/** Gull Britannia: (motors) the garrison's lorries' tarpaulins: a greener, darker olive than the town's canvas. */
+const TILT = 0x59603f;
 /** The paints a private car wears. */
-export const CAR_PAINTS: readonly number[] = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.ermineWhite, P.goodwoodGreen, P.ambassadorBlue, P.beige, P.black, P.pearlGrey, P.primrose, P.maroon];
+export const CAR_PAINTS: readonly number[] = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.ermineWhite, P.goodwoodGreen, P.ambassadorBlue, P.beige, P.black, P.pearlGrey, P.primrose, P.maroon, P.monacoRed, P.pompadourBlue, P.seaFoam, P.spruceGreen];
+const T = TWO_TONE;
+/** Gull Britannia: (motors) each maker's colours of the years (docs/1967/wheels.md §3): BMC, Ford, Rootes, Triumph, Vauxhall. */
+const BMC: readonly number[] = [P.oldEnglishWhite, P.almondGreen, P.tartanRed, P.smokeGrey, P.trafalgarBlue, P.islandBlue, P.damaskRed, P.connaughtGreen, P.black, P.snowberryWhite, P.tweedGrey];
+const FORD: readonly number[] = [P.ermineWhite, P.monacoRed, P.pompadourBlue, P.limeGreen, P.goodwoodGreen, P.spruceGreen, P.black, P.seaFoam, P.primrose];
+const ROOTES: readonly number[] = [P.pearlGrey, P.quartzBlue, P.black, P.maroon, P.beige, P.tartanRed, P.seaFoam];
+const TRIUMPH: readonly number[] = [P.signalRed, P.powderBlue, P.coniferGreen, P.snowberryWhite, P.black, P.primrose];
+const VAUXHALL: readonly number[] = [P.ambassadorBlue, P.black, P.islandBlue, P.maroon, P.pearlGrey, P.connaughtGreen, P.beige, P.limeGreen];
 
-const info = (id: VehicleId, name: string, kind: VehicleKind, L: number, W: number, H: number, weight: number, paints: readonly number[] = CAR_PAINTS): VehicleInfo => ({ id, name, kind, L, W, H, weight, paints });
+const info = (id: VehicleId, name: string, kind: VehicleKind, L: number, W: number, H: number, weight: number, paints: readonly number[] = CAR_PAINTS, more: Partial<VehicleInfo> = {}): VehicleInfo => ({ id, name, kind, L, W, H, weight, paints, ...more });
 
-/** The catalogue, in the studio's order. */
+/** The catalogue, in the studio's order. Gull Britannia: (motors) new types only at the end (the street's draws). */
 export const VEHICLES: readonly VehicleInfo[] = [
-  info('ado16', 'BMC 1100 saloon', 'car', 3.73, 1.53, 1.35, 16),
-  info('minor', 'Morris Minor 1000', 'car', 3.76, 1.52, 1.52, 13),
-  info('traveller', 'Minor Traveller', 'car', 3.78, 1.52, 1.55, 4),
-  info('anglia', 'Anglia 105E', 'car', 3.91, 1.42, 1.42, 11),
-  info('mini', 'Mini', 'car', 3.05, 1.41, 1.35, 10),
-  info('cortina', 'Cortina Mk 1', 'car', 4.27, 1.59, 1.44, 7),
-  info('farina', 'Farina saloon (A55/A60)', 'car', 4.44, 1.61, 1.49, 7),
-  info('minx', 'Hillman Minx', 'car', 4.12, 1.54, 1.49, 5),
-  info('imp', 'Hillman Imp', 'car', 3.53, 1.53, 1.38, 4),
-  info('herald', 'Triumph Herald', 'car', 3.86, 1.52, 1.32, 6),
-  info('victor', 'Vauxhall Victor FB', 'car', 4.39, 1.63, 1.42, 6),
+  info('ado16', 'BMC 1100 saloon', 'car', 3.73, 1.53, 1.35, 16, BMC),
+  info('minor', 'Morris Minor 1000', 'car', 3.76, 1.52, 1.52, 13, [...BMC, P.maroon, P.almondGreen, P.tartanRed]),
+  info('traveller', 'Minor Traveller', 'car', 3.78, 1.52, 1.55, 4, BMC),
+  info('anglia', 'Anglia 105E', 'car', 3.91, 1.42, 1.42, 11, [...FORD, P.primrose | T, P.seaFoam | T, P.pompadourBlue | T, P.monacoRed | T], { second: P.ermineWhite }),
+  info('mini', 'Mini', 'car', 3.05, 1.41, 1.35, 10, [P.tartanRed, P.speedwellBlue, P.oldEnglishWhite, P.almondGreen, P.smokeGrey, P.islandBlue, P.black, P.connaughtGreen, P.tartanRed | T, P.speedwellBlue | T, P.almondGreen | T], { second: P.oldEnglishWhite }),
+  info('cortina', 'Cortina Mk 1', 'car', 4.27, 1.59, 1.44, 7, FORD),
+  info('farina', 'Farina saloon (A55/A60)', 'car', 4.44, 1.61, 1.49, 7, [...BMC, P.tartanRed | T, P.islandBlue | T, P.almondGreen | T, P.damaskRed | T, P.smokeGrey | T, P.trafalgarBlue | T], { second: P.oldEnglishWhite }),
+  info('minx', 'Hillman Minx', 'car', 4.12, 1.54, 1.49, 5, [...ROOTES, P.quartzBlue | T, P.maroon | T, P.seaFoam | T], { second: P.pearlGrey }),
+  info('imp', 'Hillman Imp', 'car', 3.53, 1.53, 1.38, 4, ROOTES),
+  info('herald', 'Triumph Herald', 'car', 3.86, 1.52, 1.32, 6, [...TRIUMPH, P.signalRed | T, P.powderBlue | T, P.coniferGreen | T], { second: P.snowberryWhite }),
+  info('victor', 'Vauxhall Victor FB', 'car', 4.39, 1.63, 1.42, 6, [...VAUXHALL, P.ambassadorBlue | T, P.maroon | T], { second: P.ermineWhite }),
   info('rover', 'Rover P4', 'car', 4.53, 1.68, 1.6, 3, [P.black, P.smokeGrey, P.maroon, P.connaughtGreen, P.pearlGrey]),
   info('landrover', 'Land Rover Series II', 'car', 3.62, 1.68, 1.97, 4, [P.pastelGreen, P.bronzeGreen, P.smokeGrey]),
   info('minorvan', 'Minor van (Post Office)', 'van', 3.78, 1.52, 1.7, 3, [P.postOfficeRed, P.postOfficeRed, P.telephoneGreen]),
@@ -130,11 +174,28 @@ export const VEHICLES: readonly VehicleInfo[] = [
   // Gull Britannia: (garrison) a Soviet medium tank of the 1950s as a 1967 garrison has one, generic to its type (no
   // maker's mark): its hull and tracks are L × W; the gun reaches 2.9 m past the nose. Weight 0: never in the street's mix.
   info('tank', 'Medium tank (the garrison’s)', 'lorry', 6.45, 3.27, 2.33, 0, [GARRISON_GREEN]),
+  // Gull Britannia: (motors) the garrison's motor transport of June 1967, generic to type (docs/1967/wheels.md §11):
+  // published overall sizes (H: over the tilt). Weight 0 and their own kind: never in the street's mix or the traffic.
+  info('zil6', 'General-service lorry, 6×6, with tilt (ZIL-157 kind)', 'military', 6.93, 2.32, 2.9, 0, [GARRISON_GREEN], { since: 1958 }),
+  info('zilbox', 'Box-bodied wireless lorry, 6×6 (ZIL-157 kind)', 'military', 6.93, 2.32, 3.15, 0, [GARRISON_GREEN], { since: 1958 }),
+  info('gaz66', 'Forward-control lorry, 4×4, with tilt (GAZ-66 kind)', 'military', 5.8, 2.32, 2.52, 0, [GARRISON_GREEN], { since: 1964 }),
+  info('gaz69', 'Field car, 4×4, canvas hood (GAZ-69 kind)', 'military', 3.85, 1.75, 1.95, 0, [GARRISON_GREEN], { since: 1953 }),
 ];
 
 export const VEHICLE: Record<VehicleId, VehicleInfo> = Object.fromEntries(VEHICLES.map((v) => [v.id, v])) as Record<VehicleId, VehicleInfo>;
 
 // ------------------------------------------------------------------ cars from their side profile
+
+/** Gull Britannia: (motors) tail fins: a blade along each rear wing's top from (z0, y0) to (z1, y1), `w` across, `h` deep, `inn` in from the side. */
+interface Fin {
+  z0: number;
+  y0: number;
+  z1: number;
+  y1: number;
+  w?: number;
+  h?: number;
+  inn?: number;
+}
 
 interface CarSpec {
   L: number;
@@ -149,7 +210,7 @@ interface CarSpec {
   /** Where the roof (body colour) starts over the glass, and the B-pillars (z) between the side windows. */
   roofY: number;
   bPillars: number[];
-  /** How far the glass is set in from each side (tumblehome). */
+  /** How far the glass is set in from each side of the body (tumblehome). */
   inset?: number;
   sill?: number;
   noseY?: number;
@@ -157,22 +218,39 @@ interface CarSpec {
   bumperY: number;
   lamps: { y: number; x: number; r?: number; z?: number };
   grille: { w: number; h: number; y: number; slats?: number; role?: 'chrome' | 'trim' };
-  tails: { y: number; x: number; round?: boolean };
+  tails: { y: number; x: number; round?: boolean; r?: number };
   /** Rear plate height (a square plate under the boot on some). */
   rearPlateY?: number;
   smooth?: boolean;
+  /** Gull Britannia: (motors) the body rounded in plan and over the waist (taperGeometry): the jelly mould or the slab. */
+  taper?: Taper;
+  /** (motors) The body's own width, where the wings are separate and stand out past it (the Minor's). */
+  bodyW?: number;
+  /** (motors) Tail fins. */
+  fins?: Fin;
+  /** (motors) Hooded headlamps: the wing's front carried forward over each lamp by this much (m). */
+  hoods?: number;
+  /** (motors) A flash along each side, from z0 to z1, centred at y, h high: the second tone on a two-tone car, else a chrome strip. */
+  flash?: { z0: number; z1: number; y: number; h: number };
+}
+
+/** Gull Britannia: (motors) what a two-tone car wears in its second tone (Kit.tone2): fixed, so the paint does not show. */
+function tone(k: Kit): { role: Role; colour?: number } {
+  return { role: 'body', colour: k.tone2 };
 }
 
 function carFromSpec(k: Kit, s: CarSpec): void {
-  const { L, W, r } = s;
+  const { L, r } = s;
+  const W = s.bodyW ?? s.W;
   const sill = s.sill ?? 0.26;
   const inset = s.inset ?? 0.13;
-  k.profile('body', bodyShape(s.top, L, s.axles, r + 0.05, sill, { noseY: s.noseY, tailY: s.tailY, smooth: s.smooth, archY: r }), W, 0.07);
+  k.profile('body', bodyShape(s.top, L, s.axles, r + 0.05, sill, { noseY: s.noseY, tailY: s.tailY, smooth: s.smooth, archY: r }), W, 0.07, 0, undefined, s.taper);
   // The glass, set in; the roof over it in the body's colour (the cabin clipped above the window tops); pillars.
   const gw = W - 2 * inset;
   k.profile('glass', polyShape(s.cabin, 0.025), gw, 0.03);
   const roof = clipAbove(s.cabin, s.roofY);
-  if (roof.length >= 3) k.profile('body', polyShape(roof.map(([z, y]) => [z, y + 0.012] as [number, number]), 0.025), gw + 0.03, 0.03);
+  const t2 = tone(k);
+  if (roof.length >= 3) k.profile(t2.role, polyShape(roof.map(([z, y]) => [z, y + 0.012] as [number, number]), 0.025), gw + 0.03, 0.03, 0, t2.colour);
   const belt = Math.min(s.cabin[0]![1], s.cabin[s.cabin.length - 1]![1]);
   const px = gw / 2 + 0.008;
   if (!k.far) {
@@ -182,83 +260,121 @@ function carFromSpec(k: Kit, s: CarSpec): void {
     const c0 = s.cabin[s.cabin.length - 1]!;
     const c1 = s.cabin[s.cabin.length - 2]!;
     for (const x of [-px, px]) {
-      k.strut('body', a0[0] + 0.04, a0[1], a1[0] + 0.03, Math.min(a1[1], s.roofY), 0.02, 0.07, x);
-      k.strut('body', c0[0] - 0.04, c0[1], c1[0] - 0.03, Math.min(c1[1], s.roofY), 0.02, 0.09, x);
-      for (const b of s.bPillars) k.strut('body', b, belt, b, s.roofY, 0.02, 0.08, x);
+      k.strut(t2.role, a0[0] + 0.04, a0[1], a1[0] + 0.03, Math.min(a1[1], s.roofY), 0.02, 0.07, x, t2.colour);
+      k.strut(t2.role, c0[0] - 0.04, c0[1], c1[0] - 0.03, Math.min(c1[1], s.roofY), 0.02, 0.09, x, t2.colour);
+      for (const b of s.bPillars) k.strut(t2.role, b, belt, b, s.roofY, 0.02, 0.08, x, t2.colour);
     }
   }
+  // Fins, hoods over the lamps, the flash.
+  if (s.fins) {
+    const f = s.fins;
+    for (const sx of [-1, 1]) k.strut('body', f.z0, f.y0, f.z1, f.y1, f.w ?? 0.06, f.h ?? 0.09, sx * (W / 2 - (f.inn ?? 0.05)));
+  }
+  const lz = s.lamps.z ?? -0.01;
+  const lr = s.lamps.r ?? 0.09;
+  if (s.hoods) for (const sx of [-1, 1]) k.box('body', lr * 2.5, lr * 0.75, s.hoods + 0.06, sx * s.lamps.x, s.lamps.y + lr * 0.95, lz - s.hoods / 2 + 0.03);
+  if (s.flash) {
+    const f = s.flash;
+    if (k.tone2 !== undefined) k.pair('body', 0.014, f.h, f.z1 - f.z0, W / 2 + 0.004, f.y, (f.z0 + f.z1) / 2, k.tone2);
+    if (!k.far) for (const dy of k.tone2 !== undefined ? [-f.h / 2, f.h / 2] : [0]) k.pair('chrome', 0.012, 0.018, f.z1 - f.z0, W / 2 + 0.008, f.y + dy, (f.z0 + f.z1) / 2);
+  }
   // Wheels, bumpers, grille, lamps, plates.
-  const track = W - 0.2;
+  const track = s.W - 0.2;
   for (const a of s.axles) k.axle(a, r, track, 0.17);
-  k.bumper(-0.03, s.bumperY, W - 0.04, true);
-  k.bumper(L + 0.03, s.bumperY, W - 0.04, false);
+  k.bumper(-0.03, s.bumperY, s.W - 0.04, true);
+  k.bumper(L + 0.03, s.bumperY, s.W - 0.04, false);
   const g = s.grille;
   k.box(g.role ?? 'chrome', g.w, g.h, 0.05, 0, g.y, 0.0);
   if (!k.far && g.slats) for (let i = 0; i < g.slats; i++) k.box('black', g.w - 0.04, (g.h / g.slats) * 0.4, 0.02, 0, g.y - g.h / 2 + (g.h / g.slats) * (i + 0.5), -0.022);
-  k.headlamps(s.lamps.z ?? -0.01, s.lamps.y, s.lamps.x, s.lamps.r);
+  k.headlamps(lz, s.lamps.y, s.lamps.x, lr);
   for (const sx of [-1, 1]) {
-    if (s.tails.round) k.cyl('tail', 0.06, 0.06, 0.04, 'z', sx * s.tails.x, s.tails.y, L, 10);
-    else k.box('tail', 0.12, 0.09, 0.04, sx * s.tails.x, s.tails.y, L);
+    if (s.tails.round) {
+      // (motors) round lamps stand out of the tail as a shape (the Cortina's), a chrome ring round each.
+      const tr = s.tails.r ?? 0.06;
+      k.cyl('tail', tr, tr, 0.06, 'z', sx * s.tails.x, s.tails.y, L + 0.01, 12);
+      if (!k.far) k.cyl('chrome', tr * 1.18, tr * 1.18, 0.04, 'z', sx * s.tails.x, s.tails.y, L - 0.005, 12);
+    } else k.box('tail', 0.12, 0.09, 0.04, sx * s.tails.x, s.tails.y, L);
   }
   k.plate(-0.08, s.bumperY - 0.01, true);
   k.plate(L + 0.02, s.rearPlateY ?? s.bumperY + 0.17, false, 0.36, 0.1, 5);
 }
 
 const SPECS: Partial<Record<VehicleId, CarSpec>> = {
+  // The 1100: a tall glasshouse almost the car's length, thin pillars, a short stubby boot with cropped fins.
   ado16: {
     L: 3.73, W: 1.53, r: 0.265, axles: [0.62, 3.0],
     top: [[0.03, 0.6], [0.25, 0.74], [0.95, 0.8], [3.3, 0.84], [3.71, 0.85]],
     cabin: [[0.98, 0.8], [1.5, 1.27], [1.66, 1.345], [2.95, 1.345], [3.12, 1.27], [3.27, 0.84]],
-    roofY: 1.28, bPillars: [2.05],
+    roofY: 1.28, bPillars: [2.05], inset: 0.11,
+    taper: { nose: 0.07, noseLen: 0.7, tail: 0.04, top: 0.05, belt: 0.55, crown: 0.85 },
+    fins: { z0: 3.15, y0: 0.83, z1: 3.71, y1: 0.9, w: 0.05, h: 0.06 },
     bumperY: 0.4, lamps: { y: 0.64, x: 0.56, r: 0.085 }, grille: { w: 0.86, h: 0.2, y: 0.56, slats: 4 },
     tails: { y: 0.72, x: 0.62 }, rearPlateY: 0.6,
   },
+  // The Minor: a jelly mould. The doors narrower than the humped wings front and back, round in plan, a round roof
+  // and a tail that drops in one curve.
   minor: {
     L: 3.76, W: 1.52, r: 0.3, axles: [0.72, 2.9],
     top: [[0.04, 0.5], [0.3, 0.6], [0.9, 0.7], [1.15, 0.84], [3.15, 0.88], [3.5, 0.74], [3.74, 0.56]],
     cabin: [[1.12, 0.84], [1.52, 1.34], [1.82, 1.49], [2.6, 1.51], [3.05, 1.33], [3.38, 0.9]],
-    roofY: 1.33, bPillars: [2.15], tailY: 0.52,
-    bumperY: 0.38, lamps: { y: 0.77, x: 0.58, r: 0.085, z: 0.09 }, grille: { w: 0.4, h: 0.32, y: 0.56, slats: 5 },
+    roofY: 1.33, bPillars: [2.15], tailY: 0.52, bodyW: 1.4, inset: 0.08,
+    taper: { nose: 0.14, noseLen: 0.9, tail: 0.2, tailLen: 1.0, top: 0.07, belt: 0.5, crown: 0.88 },
+    bumperY: 0.38, lamps: { y: 0.77, x: 0.58, r: 0.085, z: 0.09 }, grille: { w: 0.62, h: 0.2, y: 0.58, slats: 5 },
     tails: { y: 0.62, x: 0.6 }, rearPlateY: 0.52,
   },
+  // The Anglia: a long nose falling to the grille, the lamps under hoods, the rear window raked the other way (its top,
+  // 3.02, further back than its foot) under the roof's peak, and small fins.
   anglia: {
     L: 3.91, W: 1.42, r: 0.28, axles: [0.72, 3.02],
-    top: [[0.03, 0.6], [0.2, 0.73], [1.3, 0.84], [3.0, 0.86], [3.6, 0.9], [3.89, 0.88]],
-    // The rear window raked the other way: its top (2.99) further back than its foot (2.76).
-    cabin: [[1.32, 0.84], [1.86, 1.35], [2.0, 1.42], [2.99, 1.42], [2.76, 0.88]],
-    roofY: 1.33, bPillars: [2.45],
-    bumperY: 0.4, lamps: { y: 0.66, x: 0.5, r: 0.09 }, grille: { w: 0.78, h: 0.18, y: 0.55, slats: 3 },
-    tails: { y: 0.78, x: 0.58 }, rearPlateY: 0.6,
+    top: [[0.03, 0.56], [0.2, 0.7], [1.3, 0.84], [3.0, 0.86], [3.6, 0.9], [3.89, 0.88]],
+    cabin: [[1.32, 0.84], [1.86, 1.35], [2.0, 1.42], [3.02, 1.42], [2.76, 0.88]],
+    roofY: 1.33, bPillars: [2.45], inset: 0.11,
+    taper: { nose: 0.08, noseLen: 0.7, tail: 0.03, top: 0.04, belt: 0.55, crown: 0.86 },
+    hoods: 0.09, fins: { z0: 3.25, y0: 0.86, z1: 3.89, y1: 0.96, w: 0.06, h: 0.08 },
+    bumperY: 0.4, lamps: { y: 0.66, x: 0.5, r: 0.09, z: 0.06 }, grille: { w: 0.78, h: 0.18, y: 0.55, slats: 3 },
+    tails: { y: 0.8, x: 0.58 }, rearPlateY: 0.6,
   },
+  // The Mini: a box on ten-inch wheels at its corners, strong tumblehome, the seams outside.
   mini: {
     L: 3.05, W: 1.41, r: 0.24, axles: [0.48, 2.52],
     top: [[0.03, 0.58], [0.16, 0.72], [0.65, 0.8], [2.9, 0.86], [3.03, 0.82]],
     cabin: [[0.68, 0.82], [1.05, 1.27], [1.16, 1.35], [2.55, 1.35], [2.74, 1.22], [2.88, 0.86]],
-    roofY: 1.27, bPillars: [1.75], sill: 0.24,
+    roofY: 1.27, bPillars: [1.75], sill: 0.24, inset: 0.12,
+    taper: { nose: 0.05, noseLen: 0.4, tail: 0.03, tailLen: 0.4, top: 0.09, belt: 0.5, crown: 0.86 },
     bumperY: 0.36, lamps: { y: 0.66, x: 0.5, r: 0.085 }, grille: { w: 0.56, h: 0.2, y: 0.53, slats: 4 },
     tails: { y: 0.66, x: 0.6 }, rearPlateY: 0.52,
   },
+  // The Cortina: a slab, flat roof and straight waist, the grille the car's width, round lamps standing out of its tail.
   cortina: {
     L: 4.27, W: 1.59, r: 0.29, axles: [0.78, 3.27],
     top: [[0.03, 0.66], [0.15, 0.78], [1.3, 0.84], [3.6, 0.86], [4.25, 0.86]],
     cabin: [[1.4, 0.86], [1.88, 1.38], [1.98, 1.44], [3.05, 1.44], [3.15, 1.38], [3.55, 0.86]],
     roofY: 1.36, bPillars: [2.48], smooth: true,
+    taper: { nose: 0.03, tail: 0.02, top: 0.03, belt: 0.6, crown: 0.86 },
+    fins: { z0: 3.45, y0: 0.86, z1: 4.25, y1: 0.9, w: 0.05, h: 0.05, inn: 0.04 },
     bumperY: 0.42, lamps: { y: 0.64, x: 0.6, r: 0.085 }, grille: { w: 1.36, h: 0.2, y: 0.64, slats: 3 },
-    tails: { y: 0.7, x: 0.6, round: true },
+    tails: { y: 0.72, x: 0.58, round: true, r: 0.075 },
   },
+  // The Farina saloon: three boxes, long straight fins to the tail, hooded lamps, a flat boot deck; the flash.
   farina: {
     L: 4.44, W: 1.61, r: 0.31, axles: [0.8, 3.35],
-    top: [[0.03, 0.66], [0.22, 0.8], [1.4, 0.86], [3.4, 0.88], [4.0, 0.93], [4.42, 0.97]],
+    top: [[0.03, 0.66], [0.22, 0.8], [1.4, 0.86], [3.4, 0.88], [4.0, 0.92], [4.42, 0.95]],
     cabin: [[1.46, 0.86], [1.96, 1.4], [2.12, 1.49], [3.15, 1.49], [3.5, 1.3], [3.74, 0.9]],
     roofY: 1.4, bPillars: [2.6],
+    taper: { nose: 0.05, tail: 0.02, top: 0.04, belt: 0.55, crown: 0.9 },
+    hoods: 0.08, fins: { z0: 3.2, y0: 0.9, z1: 4.42, y1: 1.07, w: 0.08, h: 0.1, inn: 0.06 },
+    flash: { z0: 2.62, z1: 4.32, y: 0.76, h: 0.1 },
     bumperY: 0.42, lamps: { y: 0.7, x: 0.6, r: 0.09 }, grille: { w: 0.78, h: 0.3, y: 0.6, slats: 5 },
-    tails: { y: 0.86, x: 0.66 },
+    tails: { y: 0.9, x: 0.66 },
   },
   minx: {
     L: 4.12, W: 1.54, r: 0.3, axles: [0.76, 3.2],
     top: [[0.03, 0.66], [0.25, 0.8], [1.3, 0.86], [3.5, 0.88], [3.95, 0.9], [4.1, 0.88]],
     cabin: [[1.36, 0.86], [1.86, 1.4], [2.02, 1.49], [2.95, 1.49], [3.34, 1.26], [3.55, 0.88]],
     roofY: 1.4, bPillars: [2.45],
+    taper: { nose: 0.06, tail: 0.04, top: 0.05, belt: 0.55, crown: 0.88 },
+    fins: { z0: 3.4, y0: 0.86, z1: 4.1, y1: 0.96, w: 0.05, h: 0.07 },
+    flash: { z0: 1.0, z1: 4.0, y: 0.66, h: 0.06 },
     bumperY: 0.42, lamps: { y: 0.7, x: 0.57, r: 0.09 }, grille: { w: 0.7, h: 0.24, y: 0.58, slats: 5 },
     tails: { y: 0.8, x: 0.62 },
   },
@@ -267,81 +383,122 @@ const SPECS: Partial<Record<VehicleId, CarSpec>> = {
     top: [[0.03, 0.56], [0.2, 0.66], [0.9, 0.74], [3.0, 0.82], [3.51, 0.8]],
     cabin: [[0.95, 0.74], [1.45, 1.3], [1.56, 1.38], [2.6, 1.38], [3.22, 1.18], [3.34, 0.82]],
     roofY: 1.3, bPillars: [2.05],
+    taper: { nose: 0.06, tail: 0.04, top: 0.06, belt: 0.5, crown: 0.82 },
     bumperY: 0.36, lamps: { y: 0.58, x: 0.55, r: 0.085 }, grille: { w: 1.0, h: 0.04, y: 0.5 },
     tails: { y: 0.66, x: 0.6 }, rearPlateY: 0.56,
   },
+  // The Herald: low and narrow, the whole front tipping forward on its hinge (the seam across the scuttle and down the
+  // flanks), a slim roof on thin pillars, canted fins at the tail.
   herald: {
     L: 3.86, W: 1.52, r: 0.28, axles: [0.58, 2.9],
     top: [[0.03, 0.62], [0.12, 0.72], [1.3, 0.8], [3.3, 0.82], [3.62, 0.87], [3.84, 0.9]],
     cabin: [[1.36, 0.8], [1.8, 1.26], [1.9, 1.32], [2.9, 1.32], [3.02, 1.26], [3.2, 0.82]],
-    roofY: 1.25, bPillars: [2.38], noseY: 0.5,
+    roofY: 1.25, bPillars: [2.38], noseY: 0.5, inset: 0.15,
+    taper: { nose: 0.06, tail: 0.04, top: 0.04, belt: 0.55, crown: 0.82 },
+    fins: { z0: 3.15, y0: 0.84, z1: 3.84, y1: 0.98, w: 0.07, h: 0.07, inn: 0.07 },
     bumperY: 0.38, lamps: { y: 0.64, x: 0.58, r: 0.085 }, grille: { w: 0.7, h: 0.14, y: 0.52, slats: 3 },
-    tails: { y: 0.8, x: 0.62 }, rearPlateY: 0.56,
+    tails: { y: 0.82, x: 0.62 }, rearPlateY: 0.56,
   },
+  // The Victor: long and clean, a low roof, the screen wrapped round to an upright pillar, hooded lamps, a long flat boot.
   victor: {
     L: 4.39, W: 1.63, r: 0.29, axles: [0.78, 3.32],
     top: [[0.03, 0.66], [0.2, 0.8], [1.45, 0.84], [3.6, 0.86], [4.37, 0.85]],
-    cabin: [[1.5, 0.84], [2.0, 1.36], [2.12, 1.42], [3.05, 1.42], [3.44, 1.2], [3.7, 0.86]],
+    cabin: [[1.5, 0.84], [1.53, 1.14], [2.0, 1.36], [2.12, 1.42], [3.05, 1.42], [3.44, 1.2], [3.7, 0.86]],
     roofY: 1.34, bPillars: [2.6],
+    taper: { nose: 0.04, tail: 0.03, top: 0.04, belt: 0.6, crown: 0.86 },
+    hoods: 0.06, flash: { z0: 0.3, z1: 4.2, y: 0.7, h: 0.07 },
     bumperY: 0.42, lamps: { y: 0.66, x: 0.62, r: 0.09 }, grille: { w: 1.3, h: 0.16, y: 0.6, slats: 3 },
     tails: { y: 0.74, x: 0.66 },
   },
+  // The Rover: big, round and upright, a tall chrome grille, a high roof.
   rover: {
     L: 4.53, W: 1.68, r: 0.33, axles: [0.8, 3.57],
     top: [[0.03, 0.7], [0.3, 0.88], [1.35, 0.96], [3.5, 0.98], [4.2, 0.88], [4.51, 0.7]],
     cabin: [[1.46, 0.96], [1.9, 1.47], [2.1, 1.6], [3.2, 1.6], [3.74, 1.3], [4.0, 0.99]],
     roofY: 1.47, bPillars: [2.75], tailY: 0.6,
-    bumperY: 0.46, lamps: { y: 0.82, x: 0.6, r: 0.1 }, grille: { w: 0.44, h: 0.44, y: 0.72, slats: 7 },
+    taper: { nose: 0.14, noseLen: 0.9, tail: 0.2, tailLen: 1.1, top: 0.08, belt: 0.55, crown: 0.98 },
+    bumperY: 0.46, lamps: { y: 0.82, x: 0.6, r: 0.1 }, grille: { w: 0.42, h: 0.52, y: 0.76, slats: 7 },
     tails: { y: 0.82, x: 0.68 }, rearPlateY: 0.66,
   },
 };
 
-/** The Minor's humped front wings standing above the low bonnet, with the headlamps in their fronts. */
+/**
+ * The Minor's humped front wings standing above the low bonnet, with the headlamps in their fronts. Gull Britannia:
+ * (motors) and the rear wings over the back wheels, both wider than the doors between them, rounded as the body is.
+ */
 function minorWings(k: Kit): void {
   const r = 0.3;
+  const taper = SPECS.minor!.taper;
   const top: [number, number][] = [[0.06, 0.66], [0.2, 0.85], [0.5, 0.87], [0.95, 0.82], [1.3, 0.84]];
-  for (const sx of [-1, 1]) k.profile('body', bodyShape(top, 1.34, [0.72], r + 0.05, 0.26, { noseY: 0.46, tailY: 0.7, archY: r }), 0.36, 0.08, sx * (k.W / 2 - 0.18));
+  for (const sx of [-1, 1]) k.profile('body', bodyShape(top, 1.34, [0.72], r + 0.05, 0.26, { noseY: 0.46, tailY: 0.7, archY: r }), 0.36, 0.08, sx * (k.W / 2 - 0.18), undefined, taper);
 }
 
-/** The Minor's front half (saloon, Traveller, van). */
+function minorRearWings(k: Kit, L: number): void {
+  const r = 0.3;
+  const top: [number, number][] = [[2.42, 0.66], [2.62, 0.8], [3.15, 0.82], [3.5, 0.68]];
+  for (const sx of [-1, 1]) k.profile('body', bodyShape(top, L - 0.08, [2.9], r + 0.05, 0.3, { start: 2.32, noseY: 0.45, tailY: 0.5, archY: r }), 0.3, 0.07, sx * (k.W / 2 - 0.15), undefined, SPECS.minor!.taper);
+}
+
+/** The Minor's front half (saloon, Traveller, van): the wings, and the ridge down the middle of the bonnet. */
 function minorFront(k: Kit): void {
   minorWings(k);
+  k.strut('body', 0.28, 0.62, 1.12, 0.86, 0.07, 0.04, 0);
+  if (!k.far) k.strut('chrome', 0.3, 0.645, 1.1, 0.875, 0.025, 0.02, 0);
 }
 
 function mini(k: Kit): void {
   carFromSpec(k, SPECS.mini!);
+  // The external seams: a vertical flange at each A-pillar and a lip along each sill (the lip kept at a distance).
+  k.pair('body', 0.04, 0.04, 2.0, k.W / 2 - 0.02, 0.27, 1.52);
   if (k.far) return;
-  // The external seams: a vertical flange at each A-pillar and a lip along each sill; sliding side windows' runner.
-  k.pair('body', 0.03, 0.52, 0.03, k.W / 2 + 0.005, 0.56, 0.66);
-  k.pair('body', 0.03, 0.03, 2.0, k.W / 2 + 0.005, 0.27, 1.52);
+  k.pair('body', 0.03, 0.52, 0.03, k.W / 2 - 0.03, 0.56, 0.66);
+  // The door hinges outside, and the moustache over the grille.
+  for (const y of [0.52, 0.74]) k.pair('chrome', 0.03, 0.05, 0.06, k.W / 2 - 0.02, y, 0.72);
+  k.box('chrome', 0.62, 0.03, 0.04, 0, 0.64, -0.01);
 }
 
 function anglia(k: Kit): void {
   carFromSpec(k, SPECS.anglia!);
+  // The roof's peak, out over the backward-raked rear window.
+  const s = SPECS.anglia!;
+  const t2 = tone(k);
+  k.box(t2.role, s.W - 2 * (s.inset ?? 0.13) + 0.03, 0.04, 0.16, 0, 1.425, 3.0, t2.colour);
   // The crease along the flanks.
   if (!k.far) k.pair('chrome', 0.015, 0.02, 2.6, k.W / 2 + 0.002, 0.72, 2.3);
 }
 
 function farina(k: Kit): void {
   carFromSpec(k, SPECS.farina!);
-  // Long straight fins from the rear doors to the tail.
-  for (const sx of [-1, 1]) k.strut('body', 3.3, 0.9, 4.42, 1.03, 0.05, 0.08, sx * (k.W / 2 - 0.05));
 }
 
 function herald(k: Kit): void {
   carFromSpec(k, SPECS.herald!);
-  for (const sx of [-1, 1]) k.strut('body', 3.2, 0.84, 3.84, 0.96, 0.05, 0.06, sx * (k.W / 2 - 0.06));
+  // The bonnet's seam: across the scuttle and down each flank to the nose (the whole front lifts on its hinge).
+  const W = k.W;
+  k.box('trim', W - 0.2, 0.03, 0.03, 0, 0.815, 1.32);
+  k.pair('trim', 0.02, 0.03, 1.28, W / 2 + 0.004, 0.66, 0.68);
 }
 
 function minx(k: Kit): void {
   carFromSpec(k, SPECS.minx!);
-  for (const sx of [-1, 1]) k.strut('body', 3.4, 0.86, 4.1, 0.95, 0.04, 0.06, sx * (k.W / 2 - 0.05));
-  if (!k.far) k.pair('chrome', 0.015, 0.02, 3.0, k.W / 2 + 0.002, 0.66, 2.1);
+}
+
+function cortina(k: Kit): void {
+  carFromSpec(k, SPECS.cortina!);
+  // The round tail lamps' bars (the badge-like cross is a shape of the lamp's lens, not a mark).
+  if (!k.far) for (const sx of [-1, 1]) k.box('chrome', 0.012, 0.15, 0.012, sx * 0.58, 0.72, 4.305);
+}
+
+function rover(k: Kit): void {
+  carFromSpec(k, SPECS.rover!);
+  // The tall grille stands proud of the nose in its own chrome surround.
+  k.box('chrome', 0.5, 0.6, 0.1, 0, 0.76, 0.04);
 }
 
 function minor(k: Kit): void {
   carFromSpec(k, SPECS.minor!);
   minorFront(k);
+  minorRearWings(k, SPECS.minor!.L);
 }
 
 function traveller(k: Kit): void {
@@ -354,16 +511,19 @@ function traveller(k: Kit): void {
     bPillars: [2.15],
     tailY: 0.8,
     rearPlateY: 0.54,
+    taper: { ...SPECS.minor!.taper, tail: 0.03, tailLen: 0.4 },
   };
   carFromSpec(k, s);
   minorFront(k);
+  minorRearWings(k, s.L);
   // The ash frame outside the rear body: rails along it and uprights between the windows.
-  const x = k.W / 2 - 0.13 + 0.02;
+  const bw = s.bodyW ?? k.W;
+  const x = bw / 2 - (s.inset ?? 0.13) + 0.02;
   for (const sx of [-1, 1]) {
-    for (const y of [0.88, 1.2, 1.46]) k.box('wood', 0.04, 0.06, 1.66, sx * (y === 0.88 ? k.W / 2 + 0.01 : x), y, 2.93);
+    for (const y of [0.88, 1.2, 1.46]) k.box('wood', 0.04, 0.06, 1.66, sx * (y === 0.88 ? bw / 2 + 0.01 : x), y, 2.93);
     for (const zz of [2.12, 2.7, 3.25, 3.74]) k.box('wood', 0.04, 0.62, 0.06, sx * x, 1.17, zz);
   }
-  for (const y of [0.9, 1.46]) k.box('wood', k.W - 0.2, 0.06, 0.04, 0, y, 3.78);
+  for (const y of [0.9, 1.46]) k.box('wood', bw - 0.2, 0.06, 0.04, 0, y, 3.78);
   k.box('wood', 0.06, 0.6, 0.04, 0, 1.18, 3.78);
 }
 
@@ -377,15 +537,16 @@ function minorVan(k: Kit): void {
     bPillars: [],
     tailY: 0.6,
     rearPlateY: 0.5,
+    taper: { nose: 0.14, noseLen: 0.9, top: 0.05, belt: 0.5, crown: 0.88 },
   };
   carFromSpec(k, s);
   minorFront(k);
   // The box body behind the cab: tall, square, rounded at the roof's edge; two doors at the back.
-  k.profile('body', polyShape([[1.95, 0.27], [3.77, 0.27], [3.77, 1.58], [3.7, 1.68], [2.05, 1.7], [1.95, 1.6]], 0.02), k.W, 0.05);
+  k.profile('body', polyShape([[1.95, 0.27], [3.77, 0.27], [3.77, 1.58], [3.7, 1.68], [2.05, 1.7], [1.95, 1.6]], 0.02), k.W - 0.06, 0.05);
   if (!k.far) {
     k.box('trim', 0.02, 1.2, 0.02, 0, 0.95, 3.785);
     // Plain gold lettering on the side (no crown or cipher): a strip of letters.
-    for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) k.box('cream', 0.006, 0.08, 0.1, sx * (k.W / 2 + 0.002), 1.15, 2.2 + i * 0.16);
+    for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) k.box('cream', 0.006, 0.08, 0.1, sx * ((k.W - 0.06) / 2 + 0.002), 1.15, 2.2 + i * 0.16);
   }
 }
 
@@ -972,19 +1133,244 @@ export function tankParts(phase: number, far = false, part: TankPart = 'all'): P
   return k.parts;
 }
 
+// ------------------------------------------------------------------ the garrison's motor transport (Gull Britannia: motors)
+
+/**
+ * A white figure painted flat on a door (seven segments as thin plates, a hair proud of the panel at ±x), centred at
+ * (y, zNose), `h` high, read from outside on side `sx` (±1): from the right (+x) the reader's right is the nose.
+ */
+function doorNumber(k: Kit, text: string, sx: number, x: number, y: number, zNose: number, h: number): void {
+  const w = h * 0.55;
+  const t = h * 0.15;
+  const side = -sx;
+  [...text].forEach((ch, i) => {
+    const zc = zNose + side * (i - (text.length - 1) / 2) * (w + t * 2.2);
+    const on = SEGMENTS[ch] ?? '';
+    const seg = (c: string, dy: number, dz: number, vertical: boolean) => {
+      if (!on.includes(c)) return;
+      const hy = vertical ? h / 2 - t * 0.4 : t;
+      const hz = vertical ? t : w;
+      k.box('white', 0.006, hy, hz, sx * x, y + dy, zc + (vertical ? dz * side : 0), 0xf2f0ea);
+    };
+    seg('a', h / 2, 0, false);
+    seg('g', 0, 0, false);
+    seg('d', -h / 2, 0, false);
+    seg('b', h / 4, w / 2, true);
+    seg('c', -h / 4, w / 2, true);
+    seg('f', h / 4, -w / 2, true);
+    seg('e', -h / 4, -w / 2, true);
+  });
+}
+
+/** The garrison's teal lozenge painted flat on a panel at ±x, centred at (y, zNose), `r` from its middle to a corner. */
+function doorLozenge(k: Kit, sx: number, x: number, y: number, zNose: number, r: number): void {
+  k.add('white', new THREE.BoxGeometry(0.006, r * Math.SQRT2, r * Math.SQRT2).rotateX(Math.PI / 4).translate(sx * x, y, k.z(zNose)), GARRISON_TEAL);
+}
+
+/** A military wheel: a big single tyre with a plain disc in the body's green and its hub (no chrome). */
+function armyAxle(k: Kit, zNose: number, r: number, track: number, width: number): void {
+  for (const sx of [-1, 1]) {
+    const x = (sx * track) / 2;
+    k.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
+    k.cyl('body', r * 0.55, r * 0.55, 0.02, 'x', x + sx * (width / 2 + 0.006), r, zNose, 10);
+    if (!k.far) k.cyl('trim', r * 0.2, r * 0.22, 0.08, 'x', x + sx * (width / 2 + 0.03), r, zNose, 8);
+  }
+}
+
+/** The ZIL-157's kind (docs/1967/wheels.md §11): its axles (z from the nose), tyre and where the cab and the body are. */
+const ZIL = { r: 0.54, axles: [1.05, 4.715, 5.835], track: 1.78, tyreW: 0.32, cab0: 1.88, cab1: 2.95, cabW: 2.06, cabTop: 2.36, frame: 1.0 } as const;
+
+/**
+ * The bonneted 6×6's front: chassis, bumper, the long bonnet between two big flared wings with the lamps in pods on
+ * them, a tall grille of upright bars, the cab with its two flat panes, the number on the doors.
+ */
+function zilFront(k: Kit, num: string): void {
+  const W = k.W;
+  const Z = ZIL;
+  k.box('black', 0.9, 0.24, k.L - 0.4, 0, Z.frame - 0.06, k.L / 2 + 0.05);
+  k.box('body', W - 0.16, 0.2, 0.16, 0, 0.78, 0.1);
+  // The wings: a skirt down in front of and behind each front wheel, flared over it.
+  const wing = polyShape([[0.22, 0.86], [0.28, 1.14], [0.55, 1.3], [1.45, 1.33], [1.9, 1.16], [1.9, 0.92], [1.68, 0.92], [1.6, 1.16], [0.52, 1.16], [0.45, 0.86]], 0.03);
+  for (const sx of [-1, 1]) k.profile('body', wing, 0.46, 0.04, sx * (W / 2 - 0.23));
+  // The bonnet, a little crowned, and the grille's face in the body's green with dark slots between its bars.
+  k.profile('body', polyShape([[0.14, 0.92], [0.14, 1.58], [0.24, 1.66], [1.9, 1.72], [1.9, 0.92]], 0.03), 1.08, 0.05);
+  k.box('body', 0.98, 0.74, 0.05, 0, 1.22, 0.13);
+  for (let i = 0; i < (k.far ? 4 : 9); i++) k.box('black', k.far ? 0.12 : 0.05, 0.6, 0.02, -0.4 + (i * 0.8) / (k.far ? 3 : 8), 1.22, 0.1);
+  // Lamps in pods on the wings beside the bonnet.
+  for (const sx of [-1, 1]) k.cyl('body', 0.12, 0.13, 0.26, 'z', sx * 0.72, 1.44, 0.5, 12);
+  k.headlamps(0.37, 1.44, 0.72, 0.1);
+  // The cab: upright, square, a flat roof; two flat panes in front, the door's window, a step under it.
+  k.profile('body', polyShape([[Z.cab0, 0.95], [Z.cab0, 1.72], [Z.cab0 + 0.1, 2.28], [Z.cab0 + 0.2, Z.cabTop], [Z.cab1, Z.cabTop], [Z.cab1, 0.95]], 0.02), Z.cabW, 0.04);
+  k.profile('glass', polyShape([[Z.cab0 - 0.005, 1.78], [Z.cab0 + 0.09, 2.24], [Z.cab0 + 0.14, 2.24], [Z.cab0 + 0.14, 1.78]]), Z.cabW - 0.22, 0.01);
+  k.strut('body', Z.cab0 + 0.005, 1.76, Z.cab0 + 0.1, 2.26, 0.07, 0.05, 0);
+  k.pair('glass', 0.02, 0.44, 0.5, Z.cabW / 2 + 0.002, 2.0, Z.cab0 + 0.55);
+  k.pair('black', 0.26, 0.05, 0.42, W / 2 - 0.2, 0.86, Z.cab0 + 0.5);
+  for (const sx of [-1, 1]) {
+    doorNumber(k, num, sx, Z.cabW / 2 + 0.003, 1.42, Z.cab0 + 0.52, 0.24);
+    doorLozenge(k, sx, Z.cabW / 2 + 0.003, 1.42, Z.cab0 + 0.9, 0.09);
+  }
+  if (!k.far) {
+    // The jerrican on the step behind the cab, the wing mirrors on their arms.
+    k.box('body', 0.16, 0.34, 0.24, W / 2 - 0.15, 1.2, Z.cab1 + 0.05);
+    for (const sx of [-1, 1]) {
+      k.strut('black', Z.cab0 + 0.1, 1.9, Z.cab0 - 0.05, 2.05, 0.02, 0.02, sx * (Z.cabW / 2 + 0.12));
+      k.box('black', 0.03, 0.18, 0.12, sx * (Z.cabW / 2 + 0.16), 2.08, Z.cab0 - 0.06);
+    }
+    k.plate(0.0, 0.78, true, 0.5, 0.11, 6);
+  }
+  for (const a of Z.axles) armyAxle(k, a, Z.r, Z.track, Z.tyreW);
+  // Rear wings over the tandem.
+  k.box('black', W - 0.05, 0.05, 1.9, 0, 1.16, 5.27);
+  for (const sx of [-1, 1]) k.box('tail', 0.1, 0.08, 0.04, sx * (W / 2 - 0.2), 1.05, k.L);
+  if (!k.far) k.plate(k.L + 0.02, 1.05, false, 0.36, 0.11, 5);
+}
+
+/** A cargo bed of timber boards in the green from z0 to the tail, its floor at `floor`, sides `side` high. */
+function cargoBed(k: Kit, z0: number, floor: number, side: number): void {
+  const W = k.W;
+  const L = k.L;
+  const len = L - z0;
+  const zc = z0 + len / 2;
+  k.box('body', W - 0.04, 0.1, len, 0, floor, zc);
+  k.pair('body', 0.05, side, len, W / 2 - 0.045, floor + side / 2, zc);
+  k.box('body', W - 0.04, side, 0.05, 0, floor + side / 2, L - 0.025);
+  k.box('body', W - 0.04, side + 0.12, 0.05, 0, floor + side / 2 + 0.06, z0 + 0.025);
+  // The boards' joints.
+  if (!k.far) for (const y of [floor + side * 0.35, floor + side * 0.7]) k.pair('black', 0.012, 0.02, len - 0.1, W / 2 - 0.016, y, zc);
+}
+
+/** A canvas tilt over a bed's bows, from z0 to z1 (z from the nose), from `foot` up to `top`. */
+function tilt(k: Kit, z0: number, z1: number, foot: number, top: number): void {
+  k.profile('canvas', polyShape([[z0, foot], [z0, top - 0.08], [z0 + 0.08, top], [z1 - 0.08, top], [z1, top - 0.08], [z1, foot]], 0.025), k.W - 0.02, 0.05, 0, TILT);
+  // The bows under the canvas show as ribs; the lashing along the foot.
+  if (!k.far) {
+    const n = Math.max(2, Math.round((z1 - z0) / 0.9));
+    for (let i = 1; i < n; i++) k.box('canvas', k.W + 0.008, 0.03, 0.05, 0, top + 0.002, z0 + ((z1 - z0) * i) / n, 0x4d5337);
+    k.pair('canvas', 0.02, 0.03, z1 - z0 - 0.1, k.W / 2, foot + 0.05, (z0 + z1) / 2, 0x3f4430);
+  }
+}
+
+/** The ZIL-157's kind: a 6×6 general-service lorry, a wooden bed under a canvas tilt. */
+function zil6(k: Kit): void {
+  zilFront(k, '142');
+  cargoBed(k, 3.0, 1.38, 0.58);
+  tilt(k, 3.03, k.L - 0.02, 1.9, 2.9);
+}
+
+/** The same chassis with a box body (a wireless lorry): small windows, a door at the back, the mast lying along the roof. */
+function zilBox(k: Kit): void {
+  zilFront(k, '308');
+  const W = k.W;
+  const L = k.L;
+  k.profile('body', polyShape([[3.0, 1.32], [3.0, 3.05], [3.08, 3.15], [L - 0.08, 3.15], [L, 3.05], [L, 1.32]], 0.02), W, 0.04);
+  for (const z of [3.6, 5.8]) k.pair('glass', 0.02, 0.36, 0.5, W / 2 + 0.002, 2.45, z);
+  // The door at the back and its ladder; the mast and its feet along the roof; a cable drum.
+  k.box('trim', 0.8, 1.6, 0.02, -0.4, 2.15, L + 0.01);
+  k.cyl('body', 0.05, 0.05, 3.2, 'z', 0.7, 3.24, 4.9, 8);
+  for (const z of [3.4, 6.4]) k.box('black', 0.12, 0.1, 0.08, 0.7, 3.2, z);
+  if (!k.far) {
+    for (let i = 0; i < 5; i++) k.box('black', 0.45, 0.03, 0.04, -0.4, 0.95 + i * 0.12, L + 0.12);
+    k.pair('black', 0.03, 0.62, 0.04, 0.2, 1.17, L + 0.12);
+    for (const sx of [-1, 1]) doorLozenge(k, sx, W / 2 + 0.003, 2.45, 4.7, 0.16);
+    k.cyl('black', 0.03, 0.03, 0.25, 'y', -0.8, 3.27, 3.5, 6);
+  }
+}
+
+/**
+ * The GAZ-66's kind: a 4×4 with the cab over its engine, a short snub front with the lamps in the separate wings at its
+ * lower corners, two big single tyres a side, a high bed under a tilt.
+ */
+function gaz66(k: Kit): void {
+  const W = k.W;
+  const L = k.L;
+  const r = 0.54;
+  const cabW = 2.04;
+  const cab1 = 1.66;
+  k.box('black', 0.9, 0.24, L - 0.4, 0, 0.92, L / 2);
+  // The cab: a flat face leaning back a little, rounded into the roof.
+  k.profile('body', polyShape([[0.06, 0.9], [0.06, 1.55], [0.12, 2.3], [0.26, 2.44], [cab1, 2.44], [cab1, 0.9]], 0.02), cabW, 0.05);
+  k.profile('glass', polyShape([[0.05, 1.62], [0.11, 2.22], [0.2, 2.22], [0.2, 1.62]]), cabW - 0.24, 0.01);
+  k.strut('body', 0.06, 1.6, 0.12, 2.24, 0.08, 0.05, 0);
+  k.pair('glass', 0.02, 0.5, 0.55, cabW / 2 + 0.002, 1.9, 0.75);
+  // Below the screen the grille's slots; the wings at the lower corners, the lamps in their faces; the bumper.
+  k.box('body', 1.3, 0.5, 0.05, 0, 1.18, 0.04);
+  for (let i = 0; i < (k.far ? 3 : 8); i++) k.box('black', k.far ? 0.16 : 0.06, 0.36, 0.02, -0.5 + (i * 1.0) / (k.far ? 2 : 7), 1.18, 0.01);
+  const wing = polyShape([[-0.08, 0.84], [-0.08, 1.28], [0.05, 1.36], [1.55, 1.36], [1.68, 1.2], [1.68, 0.92], [1.62, 0.92], [1.55, 1.2], [0.6, 1.2], [0.55, 0.84]], 0.02);
+  for (const sx of [-1, 1]) k.profile('body', wing, 0.42, 0.04, sx * (W / 2 - 0.21));
+  k.headlamps(-0.09, 1.08, W / 2 - 0.21, 0.09);
+  k.box('body', W - 0.2, 0.16, 0.14, 0, 0.74, -0.05);
+  k.pair('black', 0.24, 0.05, 0.36, cabW / 2 - 0.1, 0.82, 0.9);
+  for (const sx of [-1, 1]) {
+    doorNumber(k, '251', sx, cabW / 2 + 0.003, 1.32, 0.78, 0.22);
+    doorLozenge(k, sx, cabW / 2 + 0.003, 1.32, 1.3, 0.08);
+  }
+  if (!k.far) {
+    for (const sx of [-1, 1]) {
+      k.strut('black', 0.3, 2.0, 0.12, 2.1, 0.02, 0.02, sx * (cabW / 2 + 0.1));
+      k.box('black', 0.03, 0.2, 0.12, sx * (cabW / 2 + 0.14), 2.12, 0.1);
+    }
+    k.plate(-0.13, 0.74, true, 0.5, 0.11, 6);
+    k.plate(L + 0.02, 1.1, false, 0.36, 0.11, 5);
+  }
+  armyAxle(k, 1.1, r, 1.8, 0.34);
+  armyAxle(k, 4.4, r, 1.8, 0.34);
+  // The bed sits high over the wheels (its floor at 1.4 m), under its tilt.
+  cargoBed(k, 1.75, 1.4, 0.55);
+  tilt(k, 1.78, L - 0.02, 1.9, 2.52);
+  for (const sx of [-1, 1]) k.box('tail', 0.1, 0.08, 0.04, sx * (W / 2 - 0.2), 1.12, L);
+}
+
+/** The GAZ-69's kind: a field car, flat-sided tub, flared front wings with the lamps in them, a canvas hood. */
+function gaz69(k: Kit): void {
+  const W = k.W;
+  const L = k.L;
+  const r = 0.38;
+  const tub = W - 0.12;
+  k.box('black', 0.8, 0.16, L - 0.3, 0, 0.5, L / 2);
+  // The tub, the bonnet between the wings, and the wings flared out over the front wheels with the lamps in their fronts.
+  k.profile('body', polyShape([[0.1, 0.48], [0.1, 0.96], [1.3, 1.04], [L - 0.04, 1.04], [L - 0.04, 0.48]], 0.02), tub, 0.04);
+  const wing = polyShape([[0.0, 0.62], [0.03, 0.9], [0.2, 0.98], [1.0, 1.0], [1.3, 0.8], [1.3, 0.6], [1.12, 0.6], [1.06, 0.74], [0.42, 0.74], [0.36, 0.62]], 0.02);
+  for (const sx of [-1, 1]) k.profile('body', wing, 0.3, 0.04, sx * (W / 2 - 0.15));
+  k.headlamps(-0.02, 0.86, W / 2 - 0.15, 0.085);
+  k.box('body', 0.62, 0.36, 0.04, 0, 0.82, 0.08);
+  for (let i = 0; i < (k.far ? 3 : 7); i++) k.box('black', k.far ? 0.1 : 0.04, 0.28, 0.02, -0.24 + (i * 0.48) / (k.far ? 2 : 6), 0.82, 0.055);
+  k.box('body', W - 0.1, 0.12, 0.1, 0, 0.52, 0.0);
+  // The flat screen in its frame, and the canvas hood over all of the back.
+  k.box('glass', tub - 0.16, 0.42, 0.04, 0, 1.3, 1.32);
+  k.box('body', tub, 0.05, 0.06, 0, 1.53, 1.32);
+  k.pair('body', 0.05, 0.5, 0.06, tub / 2 - 0.03, 1.3, 1.32);
+  k.profile('canvas', polyShape([[1.36, 1.02], [1.36, 1.86], [1.46, 1.95], [L - 0.18, 1.95], [L - 0.1, 1.86], [L - 0.1, 1.02]], 0.02), tub + 0.02, 0.04, 0, TILT);
+  if (!k.far) k.pair('glass', 0.02, 0.26, 0.5, tub / 2 + 0.012, 1.55, 2.0);
+  for (const sx of [-1, 1]) {
+    doorNumber(k, '057', sx, tub / 2 + 0.003, 0.78, 1.85, 0.2);
+    doorLozenge(k, sx, tub / 2 + 0.003, 0.78, 2.4, 0.07);
+  }
+  // The spare on the back, the jerrican beside it.
+  k.cyl('tyre', 0.36, 0.36, 0.2, 'z', 0, 0.98, L + 0.06, 14);
+  k.cyl('body', 0.2, 0.2, 0.22, 'z', 0, 0.98, L + 0.06, 8);
+  if (!k.far) k.box('body', 0.18, 0.34, 0.14, -0.6, 0.72, L + 0.04);
+  armyAxle(k, 0.75, r, W - 0.3, 0.2);
+  armyAxle(k, 3.05, r, W - 0.3, 0.2);
+  for (const sx of [-1, 1]) k.box('tail', 0.08, 0.07, 0.04, sx * (tub / 2 - 0.08), 0.7, L - 0.03);
+  if (!k.far) {
+    k.plate(-0.04, 0.52, true, 0.5, 0.11, 6);
+    k.plate(L - 0.02, 0.56, false, 0.36, 0.11, 5);
+  }
+}
+
 const BUILD: Record<VehicleId, (k: Kit) => void> = {
   ado16: (k) => carFromSpec(k, SPECS.ado16!),
   minor,
   traveller,
   anglia,
   mini,
-  cortina: (k) => carFromSpec(k, SPECS.cortina!),
+  cortina,
   farina,
   minx,
   imp: (k) => carFromSpec(k, SPECS.imp!),
   herald,
   victor: (k) => carFromSpec(k, SPECS.victor!),
-  rover: (k) => carFromSpec(k, SPECS.rover!),
+  rover,
   landrover: landRover,
   minorvan: minorVan,
   bedford,
@@ -1001,24 +1387,35 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
   pram,
   handcart,
   tank: (k) => tank(k, 0),
+  zil6,
+  zilbox: zilBox,
+  gaz66,
+  gaz69,
 };
 
-/** The parts of a vehicle, in its frame. `far`: the plain version for distance (no plates' letters, few segments). */
-export function vehicleParts(id: VehicleId, far = false): Part[] {
+/**
+ * The parts of a vehicle, in its frame. `far`: the plain version for distance (no plates' letters, few segments).
+ * Gull Britannia: (motors) `two`: a two-tone model in its two tones (its `second` on the roof).
+ */
+export function vehicleParts(id: VehicleId, far = false, two = false): Part[] {
   const v = VEHICLE[id];
   const k = new Kit(v.L, v.W, far);
+  if (two && v.second !== undefined) k.tone2 = v.second;
   BUILD[id](k);
   return k.parts;
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
 
-/** A vehicle merged into one geometry (colour + aPaint), cached: share it, do not dispose it. */
-export function vehicleGeometry(id: VehicleId, far = false): THREE.BufferGeometry {
-  const key = `${id}:${far ? 1 : 0}`;
+/**
+ * A vehicle merged into one geometry (colour + aPaint + aFinish), cached: share it, do not dispose it. Gull Britannia:
+ * (motors) `two`: the two-tone model (vehicleParts); its shape is the one-tone model's.
+ */
+export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.BufferGeometry {
+  const key = `${id}:${far ? 1 : 0}${two ? ':2' : ''}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(vehicleParts(id, far));
+    g = mergeParts(vehicleParts(id, far, two), true, true);
     cache.set(key, g);
   }
   return g;
@@ -1030,7 +1427,7 @@ export function tankGeometry(phase: number): THREE.BufferGeometry {
   const key = `tank:0:${phase}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(tankParts(phase));
+    g = mergeParts(tankParts(phase), true, true);
     cache.set(key, g);
   }
   return g;
@@ -1044,7 +1441,7 @@ export function tankPartGeometry(part: Exclude<TankPart, 'all'>, phase = 0, far 
   const key = `tank:${part}:${far ? 1 : 0}:${part === 'hull' ? phase : 0}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(tankParts(part === 'hull' ? phase : 0, far, part));
+    g = mergeParts(tankParts(part === 'hull' ? phase : 0, far, part), true, true);
     cache.set(key, g);
   }
   return g;

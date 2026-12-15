@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import { paintMaterial } from './geom';
-import { VEHICLE, VEHICLES, vehicleGeometry, type VehicleId } from './vehicles';
+import { VEHICLE, VEHICLES, bodyPaint, isTwoTone, vehicleGeometry, type VehicleId } from './vehicles';
 import { FURNITURE, furnitureGeometry, type FurnitureId } from './furniture';
 import { LOOKS, peopleMesh, setMotion, ACT } from '../people';
 
@@ -37,6 +37,9 @@ const SHEETS: Record<string, () => string[]> = {
   vans: () => VEHICLES.filter((v) => v.kind === 'van' || v.kind === 'lorry').map((v) => 'v:' + v.id),
   buses: () => VEHICLES.filter((v) => v.kind === 'bus').map((v) => 'v:' + v.id),
   small: () => VEHICLES.filter((v) => v.kind === 'small').map((v) => 'v:' + v.id),
+  // Gull Britannia: (motors) the garrison's motor transport, and the owner's kerb: a lorry between a Minor and an Anglia.
+  military: () => VEHICLES.filter((v) => v.kind === 'military').map((v) => 'v:' + v.id),
+  kerb: () => ['v:minor', 'v:zil6', 'v:anglia', 'v:farina', 'v:gaz69', 'v:mini', 'v:gaz66', 'v:herald'],
   vehicles: () => VEHICLES.map((v) => 'v:' + v.id),
   furniture: () => FURNITURE.map((f) => 'f:' + f.id),
   people: () => LOOKS.map((_, i) => 'p:' + i),
@@ -97,9 +100,11 @@ function subject(id: string): Subject {
   let label: string;
   if (kind === 'v') {
     const v = VEHICLE[name as VehicleId];
-    const mesh = new THREE.InstancedMesh(vehicleGeometry(v.id, far), material, 1);
+    // Gull Britannia: (motors) `paint`: which of the model's paints (two-tone ones last in its list).
+    const paint = v.paints[(q.get('paint') !== null ? Number(q.get('paint')) : subjectIndex * 5) % v.paints.length]!;
+    const mesh = new THREE.InstancedMesh(vehicleGeometry(v.id, far, isTwoTone(paint)), material, 1);
     mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(turn));
-    mesh.setColorAt(0, new THREE.Color(v.paints[(subjectIndex * 5) % v.paints.length]!));
+    mesh.setColorAt(0, new THREE.Color(bodyPaint(paint)));
     label = `${v.name} · ${v.L.toFixed(2)} × ${v.W.toFixed(2)} × ${v.H.toFixed(2)} m`;
     object = mesh;
   } else if (kind === 'f') {
