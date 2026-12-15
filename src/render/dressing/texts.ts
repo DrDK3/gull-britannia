@@ -169,6 +169,9 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'ПОЗОР': 'Shame (the word at the head of a board of shame)',
   'В БУДУЩЕМ ГОДУ': 'Next year',
   'НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК': 'People’s maritime festival',
+  // Gull Britannia: (flotilla) the board at a patrol vessel's gangway (src/render/afloat/patrol1967.ts): standard words.
+  'ТРАП': 'Gangway (a ship’s ladder or brow)',
+  'ПОСТОРОННИМ ВХОД ВОСПРЕЩЁН': 'No entry to unauthorised persons (the standard notice)',
 };
 
 /**

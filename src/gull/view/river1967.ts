@@ -18,6 +18,7 @@
 import type { DartFeatures } from '../../app/geoLoader';
 import { mooringTrot } from '../../sim/env/trots';
 import { FLEET_67, swingReach } from '../game/fleet67'; // Gull Britannia (agent afloat2)
+import { FLOTILLA } from '../game/flotilla';
 import { CRUISER } from '../game/cruiser';
 
 type Pier = DartFeatures['piers'][number];
@@ -368,7 +369,8 @@ export function posesClash(a: readonly Footprint[], b: readonly Footprint[]): bo
 
 /** What a vessel lying still is, for the picture (src/render/afloat/lying1967.ts). */
 // Gull Britannia: (garrison) the boom and the picket boat off S-197's berth at Sandquay.
-export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat' | 'boom' | 'picket' | 'cruiser';
+// Gull Britannia: (flotilla) the garrison's patrol vessels and the crabbers alongside them (src/gull/game/flotilla.ts).
+export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster' | 'tanker' | 'river-boat' | 'boom' | 'picket' | 'cruiser' | 'flotilla';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -393,7 +395,7 @@ function alongQuay(t: number, off: number): { e: number; n: number; heading: num
  * - A small coastal tanker alongside at Sandquay with the College's fuel (E: on the marina's front, clear of S-197).
  * - Two of the Steamboat Company's white motor vessels alongside the quay by the station, bows up-river.
  */
-export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: string })[] = [
+export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: string; bed?: number })[] = [
   { id: 'Duke of Devonshire', what: 'paddle steamer', kind: 'duke', name: 'PS Duke of Devonshire', e: 22, n: 1236, heading: deg(18), length: 52, beam: 14 },
   { id: 'Totnes Castle', what: 'paddle steamer', kind: 'paddler-sheds', name: 'PS Totnes Castle', e: -150, n: 820, heading: deg(350), length: 34.7, beam: 8.5 },
   { id: 'Kingswear Castle', what: 'paddle steamer', kind: 'paddler-laid-up', name: 'PS Kingswear Castle', e: -760, n: 1405, heading: deg(100), length: 34.7, beam: 8.5 },
@@ -410,6 +412,10 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   // bow to the harbour: a light cruiser of Project 68bis under an invented name (src/gull/game/cruiser.ts, D61). Her
   // solid shape is her plan's own, not measured from the drawing (src/gull/view/heightCapture.ts).
   { id: CRUISER.id, what: 'cruiser', kind: 'cruiser', name: CRUISER.name, e: CRUISER.e, n: CRUISER.n, heading: CRUISER.heading, length: CRUISER.length, beam: CRUISER.beam },
+  // Gull Britannia: (flotilla, the owner, 15 December 2026: O-57) the garrison's patrol vessels with the town's crabbers
+  // alongside, one group on each side of the river (src/gull/game/flotilla.ts). A crabber that takes the mud at the
+  // wall's foot has her `bed`: the waterline at which she sits on it.
+  ...FLOTILLA.map((v) => ({ id: v.id, what: v.kind === 'crabber' ? 'crabber' : 'patrol vessel', kind: 'flotilla' as const, name: v.name, e: v.e, n: v.n, heading: v.heading, length: v.length, beam: v.beam, bed: v.bed })),
 ];
 
 /** Structures of 1967 on the water (the station pontoon, the Kingswear landing): solid outlines. */

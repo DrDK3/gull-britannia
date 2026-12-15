@@ -219,7 +219,7 @@ export class DartScene {
     moorings: readonly DartFeatures['moorings'][number][];
     berths: readonly BoatSlot[];
     boatfloat: readonly { k: number; obj: THREE.Object3D; e: number; n: number; heading: number; bed: number }[];
-    lying: readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number }[];
+    lying: readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number; bed?: number }[];
     ships: readonly { obj: THREE.Object3D; e: number; n: number; heading: number }[];
   } {
     const off = this.features?.moorings.length ?? 0;
@@ -1928,7 +1928,7 @@ export class DartScene {
       if (u.hideVessels?.length) states = states.filter((v) => !u.hideVessels!.includes(v.name));
       this.vesselsNow = states; // Gull Britannia (agent water): for the water's wakes
       this.lying?.hide(u.hideVessels); // handoff: (afloat) those a mission draws itself
-      this.lying?.update(wind, u.windAt, u.time); // Gull Britannia: their ensigns and pennants in the wind where they lie
+      this.lying?.update(wind, u.windAt, u.time, u.waterLevel); // Gull Britannia: their ensigns and pennants in the wind where they lie (flotilla: and the tide, for a crabber on the mud)
       this.traffic.update(states, u.time, u.camera, u.showLabels, u.windSpeed !== undefined ? { fromDir: u.windFromDir, speed: u.windSpeed, at: u.windAt } : undefined, u.waterLevel);
     }
     // Lights: flash groups within the period (e.g. Fl G 5s: one 0.5 s flash every 5 s).
