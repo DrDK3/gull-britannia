@@ -86,8 +86,9 @@ describe('layout 1967: Kingswear goods yard', () => {
     const lines = today.railway!.lines;
     for (const s of SIDINGS) {
       const len = lineLength(s.line);
-      // A turnout parts slowly: a 1-in-8 leaves 3.6 m between centres about 29 m on.
-      for (let x = 25; x <= len; x += 1) {
+      // A turnout parts slowly: a 1-in-8 leaves 3.6 m between centres about 29 m on. A road with no stop (the wharf's
+      // of 1967) runs into another by a turnout at its far end, and closes in again over its last 40 m.
+      for (let x = 25; x <= (s.buffer ? len : len - 40); x += 1) {
         const p = along(s.line, x);
         let best = Infinity;
         for (const l of lines) for (let i = 1; i < l.line.length; i++) {

@@ -13,10 +13,13 @@ is 3.9 m; the exhaust rises above that but is not solid):
 | Road | From | To |
 | --- | --- | --- |
 | Platform 1 road (the running line) | the buffers at (20.9, 72.3) | the edge of the file and on to Greenway tunnel |
-| The crossover | (68.8, 104.4) | (103.7, 131.4) |
-| The release road (platform 2's) | the crossover | its north end, where the second road over the bridge begins |
-| The road over the bridge | (226.5, 361.8) | (225.1, 423.1) |
-| The Hoodown siding | its junction with the running line | (220.4, 453.0), where the engine stops |
+| The crossover | (68.8, 104.4) | (103.2, 131.1) |
+| The release road (3.4 m on the river side of platform 1's) | the crossover's end at (103.2, 131.1) | (226.5, 361.8), where the second road over the bridge begins |
+| The road over the bridge | (226.5, 361.8) | (224.8, 451.9), on the Hoodown road |
+| The Hoodown road | its points on the running line at (229.7, 408.6) | (220.9, 481.9), where the engine stops (the road runs on, 8 m off the running line, back into it at (233.2, 590.0)) |
+
+Gull Britannia (kingswear6): the roads of 1967 are laid by rule (`src/render/layout67/kingswearRoads67.ts`) and the
+rows above are theirs; the release road no longer runs through the shed's outer wall.
 
 The body is 2.94 m wide (1.47 m each side); on the station's curves a 20.4 m vehicle's middle or ends throw a further
 0.4 m, so the swept edge is about 1.9 m from the centre line; 2.5 m leaves room for a sentry's elbow. Platform 1's

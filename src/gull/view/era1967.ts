@@ -24,6 +24,7 @@ import type { DartData, DartFeatures } from '../../app/geoLoader';
 import type { RoadsData } from '../../render/population';
 import { drape1967, grassedDrape } from '../../render/layout67/ground';
 import { BUILDINGS_1967, clearedAt, kingswearLater, modernByName, roof1967 } from '../../render/layout67/plan';
+import { railwayLines1967 } from '../../render/layout67/kingswearTrack'; // Gull Britannia (kingswear6)
 import { SANDQUAY_BUILDINGS } from '../../render/sandquay67/plan';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967, STRUCTURES_1967, chooseSwingers, clearMoorings, ferries1967, piers1967, type Footprint } from './river1967';
 import { planFleet } from '../game/fleet67'; // Gull Britannia (agent afloat2): the moored fleet's plan
@@ -187,7 +188,8 @@ export function features1967(f: DartFeatures): DartFeatures {
     marinas: [],
     moorings,
     ferries: ferries1967(f.ferries),
-    railway: f.railway && { ...f.railway, stations: f.railway.stations.filter((s) => !MODERN_STATIONS.has(s.name)) },
+    // Gull Britannia (kingswear6): Kingswear's roads of 1967, laid by rule in place of today's (kingswearTrack.ts).
+    railway: f.railway && { ...f.railway, lines: railwayLines1967(f.railway.lines), stations: f.railway.stations.filter((s) => !MODERN_STATIONS.has(s.name)) },
   };
 }
 
