@@ -3,6 +3,7 @@
  * one that falls just short), the case as kept between visits (its round trip, an old save, bad values), the watch's
  * reading of a run, and File 1 flown by the pilot to its sheet earning its medal.
  */
+import { BATTERY_LINES } from '../../src/gull/game/battery';
 import { describe, expect, it } from 'vitest';
 import { Mode, RADIUS } from '../../src/gull/game/gull';
 import { CRUISER, cruiserAt, deckAt } from '../../src/gull/game/cruiser';
@@ -53,6 +54,7 @@ const CASES: Record<string, { earns: Tally; cls: number; short: Tally[] }> = {
   survey: { earns: tally('free', { surveyFixed: STATIONS.length }), cls: 3, short: [tally('free', { surveyFixed: SURVEY_AT[0]! - 1 }), tally('m1', { surveyFixed: STATIONS.length })] },
   cupola: { earns: tally('m4', { cupola: true }), cls: 1, short: [tally('m4')] },
   forecastle: { earns: tally('free', { focsle: true }), cls: 1, short: [tally('free')] },
+  batteries: { earns: tally('free', { batteries: ['s75', 's125'] }), cls: 1, short: [tally('free', { batteries: ['s75'] })] },
   tunnel: { earns: tally('m5', { trainRoofOff: true }), cls: 1, short: [tally('m5', { rode: ['train'] })] },
   season: { earns: tally('free', { rode: ['ferry', 'steamer', 'road', 'train', 'tank'] }), cls: 3, short: [tally('free', { rode: ['ferry'] })] },
   sortie: { earns: tally('free', { longestWing: SORTIE_AT[2] }), cls: 3, short: [tally('free', { longestWing: SORTIE_AT[0] - 0.1 })] },
@@ -255,6 +257,25 @@ describe('the watch', () => {
     w.step(1 / 60);
     expect(w.take()).toEqual([{ id: 'forecastle', cls: 1 }]);
     expect(Math.hypot(fwd.e - CRUISER.e, fwd.n - CRUISER.n)).toBeGreaterThan(80);
+  });
+
+  it('sees the two missile batteries in free flight only, each within its own radius', () => {
+    const { m, g, w } = run();
+    g.setMode(Mode.Air);
+    const [hill, park] = BATTERY_LINES;
+    g.pos = v3(hill!.at[0], hill!.at[1], 60);
+    w.step(1 / 60);
+    expect(w.tally.batteries).toEqual([]); // File 1: not counted
+    (m as unknown as { id: string }).id = 'free';
+    g.pos = v3(hill!.at[0] + hill!.r + 1, hill!.at[1], 60);
+    w.step(1 / 60);
+    expect(w.tally.batteries).toEqual([]);
+    g.pos = v3(hill!.at[0] + hill!.r - 1, hill!.at[1], 60);
+    w.step(1 / 60);
+    expect(w.take()).toEqual([]);
+    g.pos = v3(park!.at[0], park!.at[1] - park!.r + 1, 60);
+    w.step(1 / 60);
+    expect(w.take()).toEqual([{ id: 'batteries', cls: 1 }]);
   });
 
   it('counts a ride only under way, standing, for long enough; and a train’s roof left by the gull herself', () => {

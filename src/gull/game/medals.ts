@@ -18,6 +18,7 @@
  * MedalWatch) and one test in tests/gull/medals.test.ts that earns it and fails to.
  */
 import { CAR } from './carriage';
+import { BATTERY_LINES } from './battery';
 import { BREAKWATER, CRUISER, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { Mode, RADIUS } from './gull';
 import type { Mission, Results } from './mission';
@@ -38,7 +39,7 @@ export type Ribbon = readonly (readonly [string, number])[];
 export type MedalShape = 'disc' | 'oval' | 'octagon' | 'lozenge' | 'shield' | 'scallop' | 'hexagon' | 'form';
 
 /** What is struck on its face. */
-export type Emblem = 'gull' | 'wave' | 'tower' | 'anchor' | 'wheel' | 'cup' | 'key' | 'folder' | 'theodolite' | 'ship' | 'rails' | 'ticket' | 'clock' | 'plumb' | 'crumb' | 'boot' | 'feather' | 'hat';
+export type Emblem = 'gull' | 'wave' | 'tower' | 'anchor' | 'wheel' | 'cup' | 'key' | 'folder' | 'theodolite' | 'ship' | 'rails' | 'ticket' | 'clock' | 'plumb' | 'crumb' | 'boot' | 'feather' | 'hat' | 'missile';
 
 export interface Medal {
   id: string;
@@ -118,6 +119,8 @@ export interface Tally {
   focsle: boolean;
   /** Stood on the College cupola. */
   cupola: boolean;
+  /** The garrison's missile batteries come near in free flight (battery.ts BATTERY_LINES: within each one's radius). */
+  batteries: string[];
   /** What the town did (townsfolkPlay.ts): food given, kicks, swats off a head, food taken by another gull. */
   fed: number;
   kicked: number;
@@ -136,7 +139,7 @@ export interface Tally {
 }
 
 export function emptyTally(op: string): Tally {
-  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, carriedOff: false, counted: 0, paradeBroken: 0 };
+  return { op, spotted: 0, questions: 0, watcherHits: 0, filesDone: [], surveyFixed: 0, longestWing: 0, longestFall: 0, rode: [], trainRoofOff: false, focsle: false, cupola: false, batteries: [], fed: 0, kicked: 0, swatted: 0, stolen: 0, chalked: 0, jetStrikes: 0, heliStrikes: 0, carriedOff: false, counted: 0, paradeBroken: 0 };
 }
 
 /** How many of `at` (ascending) `n` reaches: the class. */
@@ -185,6 +188,7 @@ export const MEDALS: readonly Medal[] = [
   // ---- Section G: flying
   { id: 'cupola', name: 'The Cupola Clasp', issuer: 'section', ribbon: [[MAROON, 1], [CREAM, 1], [NAVY, 3], [CREAM, 1], [MAROON, 1]], shape: 'octagon', emblem: 'clock', citation: 'For a landing on the College cupola without damage to the clock, or to the College.', hint: 'Stand on the cupola of the College above the river. It is higher than it looks.', rule: (t) => yes(t.cupola) },
   { id: 'forecastle', name: 'The Forecastle Clasp', issuer: 'section', ribbon: [[SLATE, 3], [BILLRED, 1], [SLATE, 3]], shape: 'oval', emblem: 'anchor', citation: 'For standing on a foreign cruiser’s forecastle, uninvited, and not being asked to leave.', hint: 'Stand on the forecastle of the cruiser in the Range, ahead of her guns.', rule: (t) => yes(t.focsle) },
+  { id: 'batteries', name: 'The Map Correction', issuer: 'section', ribbon: [[OLIVE, 2], [CREAM, 1], [BILLRED, 1], [CREAM, 1], [OLIVE, 2]], shape: 'lozenge', emblem: 'missile', citation: 'For marking on the map two installations the garrison maintains are not on it.', hint: 'Free flight: the garrison keeps missiles in two places. See both in one flight.', where: ['free'], rule: (t) => yes(t.batteries.length >= BATTERY_LINES.length) },
   { id: 'tunnel', name: 'The Tunnel Clasp', issuer: 'section', ribbon: [[RUST, 2], [CREAM, 1], [RUST, 2]], shape: 'hexagon', emblem: 'rails', citation: 'For leaving the roof of a moving train before the tunnel, unassisted and without a ticket.', hint: 'Ride the roof of a train out of Kingswear, and get off by yourself before the tunnel.', rule: (t) => yes(t.trainRoofOff) },
   { id: 'season', name: 'The Season Ticket', issuer: 'section', classes: ['Single', 'Return', 'Season'], ribbon: [[SEA, 1], [STRAW, 1], [SEA, 1], [STRAW, 1], [SEA, 1], [STRAW, 1], [SEA, 1]], shape: 'lozenge', emblem: 'ticket', citation: 'For travel on public and other conveyances while they were under way, standing.', hint: 'Ride, on your feet, something that is going somewhere. Then something else.', rule: (t) => reach(t.rode.length, SEASON_AT) },
   { id: 'sortie', name: 'The Long Sortie', issuer: 'section', classes: ['Two Minutes', 'Five Minutes', 'Ten Minutes'], ribbon: [[SKY, 3], [NAVY, 1], [SKY, 3]], shape: 'disc', emblem: 'gull', citation: 'For a long time on the wing without sitting down, which the Committee has also attempted.', hint: 'Stay in the air without touching anything. Two minutes will do to begin with.', rule: (t) => reach(t.longestWing, SORTIE_AT) },
@@ -433,6 +437,7 @@ export class MedalWatch {
       if (!t.focsle) t.focsle = this.onForecastle();
       if (!t.cupola) t.cupola = this.onCupola();
     }
+    if (m.id === 'free') for (const b of BATTERY_LINES) if (!t.batteries.includes(b.id) && Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) < b.r) t.batteries.push(b.id);
     this.readRide(dt);
   }
 
