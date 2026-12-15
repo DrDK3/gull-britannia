@@ -19,7 +19,7 @@ const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn,
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
-const TITLES = ['A Chip Off the Old Block', 'The Inspection', 'Low Tide', 'Das Boot, Das Gull', 'The Dachshund Exchange', 'The Last Ferry'];
+const TITLES = ['A Chip Off the Old Block', 'The Inspection', 'Low Tide', 'Watch Your Steppe', 'The Dachshund Exchange', 'The Last Ferry'];
 /** File 7, the postscript: listed once File 6 is done, and offered second on File 6's review. */
 const POSTSCRIPT = 'Elevenses';
 // File 2 cannot be lost in play, so it is not lost here.

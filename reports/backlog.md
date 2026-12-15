@@ -2,6 +2,17 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner's second message of 15 December 2026
+
+The owner's words, in full (sent after the notices and the permit checks went live, in answer to the lead's question about File 4's title):
+
+> Please make Noss historically accurate and improve graphic fidelity of cranes etc. Das Boot level - please create a new Russian-focuse play on words
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-60 | Noss accurate for 1967, and the cranes and the rest of the yard's plant drawn at a higher fidelity | L | **Agent `noss`**, launched 15 December (brief `reports/agents/briefs/noss.md`): from the record first (the air photograph of 1928, EPW024184, which has the works' gables to the river, a tall derrick on the point and ships built in the open inside staging; the sheet of about 1960), then a kit of yard plant (lattice towers and jibs, cabs, sheerlegs, a derrick, staging, ways) in which what is drawn is what is solid, then the yard by the record. Sandquay's two cranes may be redrawn with the kit as drawing only. Solid: a bake. |
+| O-61 | File 4 ("the Das Boot level"): a new title, a Russian-focused play on words | S | **Built** (the lead, `lead/steppe`): **"Watch Your Steppe"**. The file is the one about feet: steel deck plates that ring, a man who listens with his eyes shut, a heavy wheel that must be walked. The words are nobody's title. The story, the tests, the README, the press page and the level brief say it; the reviews and reports of before keep the old name as a record. Others thought of and left: "Nyet a Sound", "Red Herring", "And Quiet Flows the Dart" (a novel's title bent: the fault W-20 found in the old one). One line to change (`src/gull/game/story/m4.ts`). Closes W-20. |
+
 ## The owner's list of 15 December 2026
 
 The owner's words, in full (sent while File 1's plan was being mended):
@@ -195,7 +206,7 @@ none is changed here. Files 3 and 4 were played after the middles were merged (6
 | W-17 | Nothing new is given for finishing the campaign beyond the sheets, a medal and a line on the title | M | **In part**: a finished campaign now lists a postscript, File 7 "Elevenses" (O-33, O-40; live, main 52c3d45). Nothing else is given |
 | W-18 | Nothing plays a whole file at the keyboard's or the trackpad's turn rate; with the trackpad's the File 1 stranger finished 14 of 20 | M | **Done for File 1** (the lead, `lead/pad`). The stranger has a turn rate (`Stranger.turn`, `MOUSE_TURN` 3.2 rad/s, `TRACKPAD_TURN` 1.8 and 1.08). File 1 whole on the review's twenty starts at the trackpad's rate, before: 19 of 20 finished, one compromised at 190 s and one took 277 s; and at either rate the gull was heard and spotted with the dispatch on every start, because the plan said "go" the instant the sentry's back turned, four metres from the table. Now "go" waits until he is out of earshot (`Mission1.outOfEarshot`, `GO`, the line `planSoon`), the take-off is named first for a gull on its feet with the thing, and at the river wall he hears a wingbeat only right beside him (`RoutineStep.hears`). After: 20 of 20 at the trackpad's rate and 20 of 20 at the mouse's, every one unseen ("ghost"), in 102 to 132 s. `tests/gull/unseen1.test.ts`. Files 2 to 6 at the trackpad's rate, six starts each: all finish (`reports/agents/pad.md`); the test player cannot work File 7's decoding card at any rate. Left: none of Files 2 to 6 is held by a test at that rate; a hunted gull whose dropped dispatch lies by the sentry is still led back under his arm by the marker. |
 | W-19 | A landing prompt ("Hold {land} and look at the roof to land") stays over a gull standing on the Embankment | S | **Done** by the lead, 15 December (`reports/agents/radio.md`). `{land}` never climbs, so a gull that came down short of the station’s roof was told to hold it, sank, was told to take off, and so on. A gull that has been down with the landing lesson up, and is under the roof, is told to climb over it first (`LAND_CLIMB`, for `LAND_CLIMB_S` of each flight). A literal player put down at 36 places round the station: 31 reached the roof in 30 s before (five looped, twelve take-offs each), 35 within 8 s now; the one left stands on the canopy against the wall and failed before too. The review’s trackpad stranger makes the first landing on 20 of 20 starts. `tests/gull/landlesson.test.ts`. Left: on one start (seed 24757) the trackpad stranger is still tumbling about Bayard’s Cove with the dispatch at 200 s |
-| W-20 | File 4's title borrows "Das Boot" (a novel of 1973 and a film of 1981): after 1967, and a third party's title | S | Open (the owner's call) |
+| W-20 | File 4's title borrows "Das Boot" (a novel of 1973 and a film of 1981): after 1967, and a third party's title | S | **Closed** by the owner, 15 December: a new title, "Watch Your Steppe" (O-61) |
 
 ## The fifth fresh-eyes review, 11 December 2026
 
