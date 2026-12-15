@@ -1032,6 +1032,13 @@ export class Kit {
    */
   fine?: Kit;
 
+  /**
+   * Gull Britannia (the lead, O-62): the ground as drawn under a point (m ODN), where the builder knows it: the town's
+   * builder sets it on its kit and on the fine kit (src/render/dart.ts), so that a garden's walls and steps can follow
+   * a bank (`frontGarden`, src/render/fabric/listed.ts). A kit without one (the studio page, a test) has no ground.
+   */
+  ground?: (e: number, n: number) => number;
+
   /** The kit for drawing-only detail (see `fine`). */
   get thin(): Kit {
     return this.fine ?? this;

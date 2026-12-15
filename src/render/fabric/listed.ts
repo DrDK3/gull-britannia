@@ -102,6 +102,9 @@ const DARK = 0x2b2d2b;
 const IRON = 0x23262a;
 const GLASS = 0x1d2731;
 const LEAD = 0x6b6f73;
+/** Concrete steps and paths, and a garden's weathered rendered walls (kingswear6). */
+const PAVING = 0x9a968d;
+const GARDEN_WALL = 0x8e8a80;
 const TILE = 0x8a5040;
 const SLATE_HUNG = 0x5d6268;
 const BRICK = 0x8e4a3c;
@@ -397,7 +400,7 @@ function cornice(ring: Ring, deg: Face, h: ListedLevels, hex: number): Extra {
 }
 
 /** Gabled porches standing out from the wall that faces `deg`, at these places along it, each on a landing `drop` m deep. Solid. */
-function porches(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], foot: number, drop: number, wall: number): Extra {
+function porches(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], foot: number, drop: number, wall: number, pairs: readonly number[] = []): Extra {
   const [a, b] = wallOf(ring, deg);
   return {
     kind: 'kit',
@@ -413,7 +416,9 @@ function porches(ring: Ring, deg: Face, h: ListedLevels, at: readonly number[], 
         // The porch's own gabled roof, its ridge square to the wall.
         const shape = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.15, 0), new THREE.Vector2(w / 2 + 0.15, 0), new THREE.Vector2(0, 1.0)]);
         kit.add(new THREE.ExtrudeGeometry(shape, { depth: out + 0.15, bevelEnabled: false }), F.m(u, foot + tall, 0), h.roof);
-        F.box(kit.thin, u, foot, out + 0.02, 0.9, 1.95, 0.04, DARK);
+        // (the lead, O-62) A pair's doors side by side under the one hood, where `pairs` names this porch.
+        if (pairs.includes(f)) for (const side of [-0.5, 0.5]) F.box(kit.thin, u + side, foot, out + 0.02, 0.8, 1.95, 0.04, DARK);
+        else F.box(kit.thin, u, foot, out + 0.02, 0.9, 1.95, 0.04, DARK);
       }
     },
   };
@@ -3295,7 +3300,132 @@ export const LISTED_HOUSES: readonly ListedHouse[] = [
     roof: { s: 'g', d: 94 },
     note: "The back part of the house whose front is on Higher Street (drawn as a landmark): rendered brick of the late nineteenth century, built when Smith Street was widened. The street falls towards Lower Street, so the cellar opens on it here as a shop, with the house's three floors over it under the one roof that runs back from the front. The data had it a storey and a half high, five metres under the front's eaves. Heights are the front's own; the colour is an estimate.",
   },
+  ...thirtiesTerraces(),
 ];
+
+/**
+ * Gull Britannia (kingswear6, O-62; the lead): the garden before a house of the 1930s on a bank above its road, `depth`
+ * m from its front wall to the road's edge: a low rendered wall down each side of the plot, a wall along the road with
+ * a gap at each gate, and a flight of concrete steps from each gate up to the doors at `f` along the front. All of it
+ * follows the ground as drawn where the kit knows it (`Kit.ground`): on a straight line from the floor to the road the
+ * steps were under the turf on the upper half of Spittis Park's bank and in the air over the lower. Without a ground
+ * (the studio page) it is that straight line, the road `drop` m below the floor. `depth` is measured to the road's own
+ * strip (`RoadNetwork.surfaceAt`): Orchard Terrace's was first given as 10.8 m where the tar begins at 7.2 m, and its
+ * wall and steps stood across half the road. Drawing only (`kit.thin`): nothing here is solid, so a change is no bake.
+ */
+function frontGarden(ring: Ring, deg: Face, h: ListedLevels, gates: readonly number[], walls: readonly number[], depth: number, drop: number, wall: number): Extra {
+  const [a, b] = wallOf(ring, deg);
+  return {
+    kind: 'kit',
+    build: (kit: Kit) => {
+      if (depth < 1.5) return;
+      const F = new Front(a, b);
+      const K = kit.thin;
+      const top = h.datum - 0.15;
+      const road = top - Math.max(0, drop);
+      const bank = (u: number, v: number): number => {
+        const [e, n] = F.en(u, v);
+        return kit.ground?.(e, n) ?? top + ((road - top) * v) / depth;
+      };
+      // A side wall, in pieces of about a metre down the bank: its top 0.6 m over the ground, its foot 0.9 m under it.
+      const pieces = Math.max(2, Math.round(depth / 1.0));
+      const side = (u: number) => {
+        for (let k = 0; k < pieces; k++) {
+          const v0 = 0.25 + ((depth - 0.25) * k) / pieces;
+          const v1 = 0.25 + ((depth - 0.25) * (k + 1)) / pieces;
+          const y0 = bank(u, v0);
+          const y1 = bank(u, v1);
+          const run = Math.hypot(v1 - v0, y1 - y0);
+          K.add(new THREE.BoxGeometry(0.22, 1.5, run + 0.06).translate(0, -0.15, run / 2), F.m(u, y0, v0, new THREE.Euler(Math.atan2(y0 - y1, v1 - v0), 0, 0)), wall);
+        }
+      };
+      for (const w of walls) side(Math.min(F.length - 0.12, Math.max(0.12, F.length * w)));
+      // The wall along the road, with a gap at each gate, in lengths of 3 m or less that step with the road.
+      const cuts = [0, ...gates.flatMap((g) => [F.length * g - 0.6, F.length * g + 0.6]), F.length];
+      for (let k = 0; k + 1 < cuts.length; k += 2) {
+        const from = cuts[k]!;
+        const to = cuts[k + 1]!;
+        const n = Math.max(1, Math.ceil((to - from) / 3));
+        for (let q = 0; q < n; q++) {
+          const u0 = from + ((to - from) * q) / n;
+          const u1 = from + ((to - from) * (q + 1)) / n;
+          F.box(K, (u0 + u1) / 2, bank((u0 + u1) / 2, depth - 0.15) - 0.8, depth - 0.15, u1 - u0, 1.7, 0.24, wall);
+        }
+      }
+      // The steps: a tread every 0.4 m from the gate up the bank to the porch's foot (1.75 m out), each on the ground
+      // or, by the house, on the flight that climbs to the door from it (never steeper than 0.8 in 1).
+      const from = 1.75;
+      const foot = top - 0.32;
+      const treads = Math.max(1, Math.round((depth - 0.3 - from) / 0.4));
+      const going = (depth - 0.3 - from) / treads;
+      for (const g of gates) {
+        const u = F.length * g;
+        for (let k = 0; k < treads; k++) {
+          const v = from + going * (k + 0.5);
+          const ground = bank(u, v);
+          const y = Math.max(ground, foot - (v - from) * 0.8) + 0.03;
+          F.box(K, u, ground - 0.6, v, 1.0, y - ground + 0.6, going + 0.04, PAVING);
+        }
+      }
+    },
+  };
+}
+
+/**
+ * Gull Britannia (kingswear6, O-62): the owner's "Spittis Park and Orchard Park": "terrace houses on the right hand side
+ * of lower contour road as you go up the road away from the lower ferry. They were built in the 1930s and are still
+ * there today." By today's postcodes (the lead): Spittis Park (TQ6 0AP) is the outline of 73 m on the bank above the
+ * road, and Orchard Terrace (the owner's Orchard Park: "Yes, Orchard Terrace is what I meant"; TQ6 0AW, Nos 1 to 5)
+ * is the outline end to end with it and just below (V for which outlines). On the six-inch sheet of about
+ * 1960 both are hatched with their plots ruled down to the road, and on the sheets of the 1900s the ground is fields
+ * (NLS, read for positions only: docs/1967/kingswear6.md, E). Drawn as South Devon built a terrace in the 1930s (A):
+ * two storeys of cream roughcast under red tile, a canted bay to each house through both floors, each pair's doors
+ * together under one gabled hood, and a garden down the bank to the road with its walls, gates and steps.
+ */
+function thirtiesTerraces(): ListedHouse[] {
+  // (Inside a function: LISTED_HOUSES, above, calls it while the module is still being read.)
+  const walling = { front: { finish: FINISH.roughcast, wall: CREAM }, side: { finish: FINISH.roughcast, wall: CREAM }, tile: true } as const;
+  // Spittis Park: twelve houses (sales records name Nos 1 to 11; 73.4 m is 6.1 m a house at twelve), drawn as three
+  // blocks of four that step up the bank (src/render/layout67/plan.ts KINGSWEAR_HOUSES): a level terrace of twelve
+  // hung its lowest house 1.9 m over the ground at its corner. Its road is 22.7 to 24.3 m at the garden's foot, its tar 10.7 to
+  // 11.6 m out from the front wall.
+  const spittis: ListedHouse = {
+    k: 3684,
+    at: [405.4, 262.7],
+    name: 'Spittis Park, Lower Contour Road, Kingswear',
+    entry: '-',
+    ...walling,
+    also: [{ faces: 333 }],
+    parts: true,
+    extras: (h, ring) => [
+      ...[0, 1, 2, 3].map((q) => bay(ring, 333, q / 4 + (q % 2 ? 0.16 : 0.09), 2.0, h, 0, 2)),
+      porches(ring, 333, h, [0.25, 0.75], h.datum, 0.3, h.wall, [0.25, 0.75]),
+      frontGarden(ring, 333, h, [0.25, 0.75], [0, 0.25, 0.5, 0.75, 1], 10.7, h.datum - 23.6, GARDEN_WALL),
+    ],
+    note: 'A terrace of twelve houses of the 1930s on the bank above Lower Contour Road: two storeys of roughcast under red tile, in three blocks of four that step up the bank, a canted bay to each house, each pair of doors under one hood, gardens with steps down to the road.',
+  };
+  // Orchard Terrace: five houses of 4.5 m on one level, a floor over the bank at the front (24.2 m); the road is 22.2 m,
+  // its tar 7.2 m out from the front wall (the lead: measured on the road's own strip). Pairs' doors at 0.2 and 0.6 of the front; the fifth house's at 0.85.
+  const orchard: ListedHouse = {
+    k: 3670,
+    at: [358.4, 239.5],
+    name: 'Orchard Terrace, Lower Contour Road, Kingswear',
+    entry: '-',
+    ...walling,
+    also: [{ faces: 333 }],
+    storeys: 2,
+    datum: 24.2,
+    eaves: 29.6,
+    top: 33.3,
+    extras: (h, ring) => [
+      ...[0.08, 0.32, 0.48, 0.72, 0.95].map((f) => bay(ring, 333, f, 1.6, h, 0, 2)),
+      porches(ring, 333, h, [0.2, 0.6, 0.85], h.datum, 0.3, h.wall, [0.2, 0.6]),
+      frontGarden(ring, 333, h, [0.2, 0.6, 0.85], [0, 0.2, 0.4, 0.6, 0.8, 1], 7.1, h.datum - 22.2, GARDEN_WALL),
+    ],
+    note: 'Orchard Terrace (the owner\'s Orchard Park): five small houses of the 1930s below Spittis Park, two storeys of roughcast under red tile, a canted bay to each, the doors in pairs under hoods, gardens with steps down to Lower Contour Road. The data had one gabled house.',
+  };
+  return [spittis, orchard];
+}
 
 const BY_NUMBER = new Map(LISTED_HOUSES.map((h) => [h.k, h]));
 
