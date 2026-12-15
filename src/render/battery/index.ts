@@ -62,14 +62,14 @@ export const BATTERY_PAINT = {
   missileDark: 0x5b5e58,
   black: 0x232323,
   rubber: 0x1e1e1e,
-  turf: 0x5d7038,
+  turf: 0x4c5a30,
   earth: 0x6e5c40,
   bagA: 0xa69872,
   bagB: 0x968a66,
   track: 0x8f8572,
   concrete: 0x8a877e,
   wire: 0x4a4744,
-  post: 0x9a968c,
+  post: 0x6e675a,
   red: 0xa8322a,
   white: 0xe2ded2,
   glass: 0x24303a,
@@ -526,7 +526,7 @@ function track(k: Kits, s: BatterySite, ground: (e: number, n: number) => number
   ribbon(k.fine, smooth([siteRing(s, s.gate, s.wire + 4), siteRing(s, s.gate, (s.wire + inner) / 2), siteRing(s, s.gate, inner)], 2), w, ground, P.track);
 }
 
-/** The wire: concrete posts round the ring, three strands (two on the low preset), and the gate's barrier. */
+/** The wire: weathered concrete posts round the ring, three strands (two on the low preset), and the gate's barrier. */
 function wire(k: Kits, s: BatterySite, ground: (e: number, n: number) => number): void {
   const gap = ((s.gateWidth / 2) * 180) / (Math.PI * s.wire);
   const span = 360 - 2 * gap;
