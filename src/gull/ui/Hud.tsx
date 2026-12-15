@@ -3,7 +3,9 @@ import { fmtTime } from '../game/mission';
 import { CAST, castFor } from '../game/story';
 import { windSide } from '../game/weather';
 import { Keys } from './keys';
+import { MedalToast } from './MedalCase';
 import { PrintFigure } from './Print';
+import { medalById, titleOf, type Award } from '../game/medals';
 import { Sign, type SignId } from './Sign';
 
 const TONE_CLASS: Record<string, string> = { good: 'gb-good', food: 'gb-food', warn: 'gb-warn', bad: 'gb-bad', info: 'gb-info' };
@@ -275,6 +277,8 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
               )}
             </div>
           )}
+          {/* (medals, O-64) An award, one at a time, when nothing that matters more is on the screen (game.ts stepMedals). */}
+          {flying && st.medal && !m.stamp && <MedalToast a={st.medal} />}
           {m.stamp && (
             <div className={`gb-plate gb-stamp-hud ${TONE_CLASS[m.stamp.tone] ?? ''}`} key={m.stamp.id} data-hud="stamp" data-kind={m.stamp.kind} role="alert">
               {toneSign(m.stamp.tone)} {m.stamp.text}
@@ -369,6 +373,9 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
           )}
         </div>
       </div>
+      <div className="gb-sr" role="status" aria-live="polite" data-medal-said>
+        {flying && st.medal ? medalSaid(st.medal) : ''}
+      </div>
       <div className="gb-sr" role="status" aria-live="polite" data-print-said>
         {flying && st.print ? `Photograph. ${st.print.caption}${st.print.line ? ` ${st.print.line.speaker}: ${st.print.line.text}` : ''}` : ''}
       </div>
@@ -441,4 +448,10 @@ export function Hud({ game, st }: { game: GullGame; st: GameState }) {
       {st.tension === 2 && <div className="gb-vignette" />}
     </div>
   );
+}
+
+/** (medals) What a screen reader hears when an award is shown: "Awarded: The Long Sortie, Two Minutes." */
+function medalSaid(a: Award): string {
+  const m = medalById(a.id);
+  return m ? `${m.issuer === 'garrison' ? 'Issued by the garrison' : 'Awarded'}: ${titleOf(m, a.cls)}.` : '';
 }
