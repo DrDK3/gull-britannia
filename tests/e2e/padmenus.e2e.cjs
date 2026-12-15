@@ -181,7 +181,8 @@ const RIGHT = 15;
   f = await ok('p2. title, D-pad up');
   check('p2. title: up comes back to File 1', /File 1/.test(f.name), f.name);
   // Credits: A opens, the right stick scrolls, B closes.
-  check('p2. the D-pad reaches Credits', !!(await focusTo(/^Credits/, DOWN)));
+  // (medals) Credits stands beside Settings now, in the right-hand column: down to it, or down to Settings and across.
+  check('p2. the D-pad reaches Credits', !!((await focusTo(/^Credits/, DOWN)) || ((await focusTo(/^Settings/, DOWN, 16)) && (await focusTo(/^Credits/, RIGHT, 2)))));
   await tap(A);
   await ok('p2. credits');
   const top0 = await state(() => document.querySelector('.gb-card').scrollTop);
