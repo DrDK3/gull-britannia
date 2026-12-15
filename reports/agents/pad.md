@@ -53,11 +53,40 @@ stood 2.5 s, took off and was knocked down again, for two minutes.
   6 m.
 - `tests/gull/planprompt.test.ts`: through a round the plate is wait, wait for his ears, go, by `backTurned()` and
   `outOfEarshot()`; "go" never within 7 m nor with under 3 s left.
-- Type check, lint and the full unit tests: see the commit that closes this note.
+- `npm run typecheck` and `npm run lint`: exit 0. The full unit tests: 188 of 190 files and 1,659 of 1,661 tests on
+  the first run; the two failures were both File 4 and both from the change to the test player's landing, which
+  was then narrowed to the one case it was made for; the fifteen files that use the test player then passed
+  (one of them alone, after a time-out under load), and the branch's CI ran everything again.
+
+## The other files at the trackpad's rate
+
+Six of the review's starts each, the stranger turning at 1.8 rad/s, played to the end:
+
+| File | Finished | Time | Notes |
+| --- | --- | --- | --- |
+| 2 | 6 of 6 | 74 to 97 s | unseen on all six |
+| 3 | 6 of 6 | 61 s | unseen on all six |
+| 4 | 6 of 6 | 144 s | unseen on all six |
+| 5 | 6 of 6 | 292 s (three starts), 528 s (three, by the second crossing) | questioned four or five times on every start, as at the mouse's rate |
+| 6 | 6 of 6 | 673 to 699 s | unseen on three, seen on three |
+| 7 | 0 of 6 | lost at 607 s | not a matter of the hand: the test player cannot work the decoding card, so the file's clock runs out. File 7 has its own pilot (`tests/gull/m7*.test.ts`) |
+
+So no file but the first was losing a trackpad player to the turn rate. One thing seen on the way: leaving S-197
+with the wheel, a player who is told "over her port side into the river" and instead flies straight at the hotel
+roof passes the men on the jetty and is seen on two starts in six. The prompt asks for the river and the next line
+says flying with the wheel is loud, so this is the file as designed; it is noted because the test player's old
+habit of holding {land} there is what keeps `strangerFinishes34.test.ts` unseen.
+
+## Pictures
+
+`go` and `too late` were looked at on the plate at 960 by 540 from the Custom House gutter, the sentry at the river
+wall with seven and three seconds of his back left. The `out of earshot` line was not photographed (the shot landed
+a second late, on "go"); the plate is the same one, and `planprompt.test.ts` holds its words and its moment.
 
 ## Left
 
-- Files 2 to 7 have not been played whole at the trackpad's rate.
+- Files 2 to 6 were played at the trackpad's rate on six starts, not twenty, and none is held by a test at that rate.
+- The literal stranger cannot play File 7 at all (the decoding card).
 - A hunted gull whose dropped dispatch lies by the sentry is led back under his arm by the marker and the "Snatch"
   prompt. While a man has the gull in his eye the plate could say to put a roof between them.
 - The keyboard's turn rate is not played either.
