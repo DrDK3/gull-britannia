@@ -49,8 +49,8 @@ function innFront(ring: readonly (readonly [number, number])[], faceDeg: number)
 
 /**
  * The hanging sign and the notice, on the front the name board is on. `boardY` is the name board's foot (from
- * buildInnBoards); the sign's bracket comes out of the wall 1.2 m from the front's west end, its board's foot 0.4 m
- * under the name board's, and the notice is at eye height 1.6 m from the east end.
+ * buildInnBoards); the sign's bracket comes out of the wall 1.2 m from the front's west end, its board's foot 0.2 m
+ * under the name board's (at the first floor), and the notice is at eye height 1.6 m from the east end.
  */
 export function buildGeorge(kit: Kit, buildings: readonly { r: readonly (readonly [number, number])[]; b: number }[], signs: Placed[], ground: (e: number, n: number) => number, boardY?: number): boolean {
   const site = buildings.find((b) => insideRing(b.r, GEORGE.at[0], GEORGE.at[1]));
@@ -61,7 +61,7 @@ export function buildGeorge(kit: Kit, buildings: readonly { r: readonly (readonl
   const L = F.length;
   const u = 1.2;
   const gFoot = ground(...F.en(u, 0.8));
-  const y = Math.max(gFoot + 2.6, (boardY ?? site.b + 2.95) - 0.4);
+  const y = Math.max(gFoot + 2.8, (boardY ?? site.b + 2.95) - 0.2);
   const iron = 0x1c1c1c;
   // The bracket: an arm out of the wall, a stay under it, the hooks.
   F.box(t, u, y + 1.35, 0.55, 0.06, 0.06, 1.1, iron);
