@@ -5,7 +5,8 @@ import type { RailwayFeatures } from '../../sim/env/railway';
 import { buildBandstand } from './bandstand';
 import { BUTTERWALK, buildButterwalk } from './butterwalk';
 import { Front, ccw } from './front';
-import { buildBookingOffice, buildKingswearRailway } from './kingswear';
+import { buildBookingOffice, buildKingswearRailway, kingswearPlatform } from './kingswear';
+import { platformLevel } from '../railway'; // Gull Britannia (station67)
 import { buildDartmouthCastle, type CastleStats } from './castle'; // Gull Britannia: (landmarks3)
 import { MARKET, MARKET_MODELLED, buildMarket } from './market'; // Gull Britannia: (landmarks3)
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
@@ -169,7 +170,10 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   const bo = byId.get('kingswear-booking-office');
   if (bo) {
     const c = bo.r.reduce((a, p) => [a[0] + p[0] / bo.r.length, a[1] + p[1] / bo.r.length], [0, 0]);
-    buildBookingOffice(kit, bo.r, Math.max(bo.b, input.ground(c[0]!, c[1]!)), bo.t, signs);
+    // Gull Britannia (station67): its platform side's doors open on the platform's level.
+    const kp = input.railway ? kingswearPlatform(input.railway, input.ground) : undefined;
+    const top = kp?.platform ? platformLevel(kp.main, kp.prof, kp.platform) : undefined;
+    buildBookingOffice(kit, bo.r, Math.max(bo.b, input.ground(c[0]!, c[1]!)), bo.t, signs, top);
     modelled.push('kingswear-booking-office');
   }
   // Gull Britannia: (oldtown) the Seven Stars and the Cherub (./oldtown.ts, docs/1967/oldtown.md).
@@ -214,7 +218,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
   if (mk.ranges) modelled.push('pannier-market');
   const innBoards = buildInnBoards(kit, input.buildings, INN_BOARDS, signs, { storeys: input.storeys, ground: input.ground });
   if (input.railway) {
-    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street);
+    const k = buildKingswearRailway(kit, input.railway, input.ground, signs, input.train ?? true, input.street, input.buildings.map((b) => b.r));
     if (k.train) group.add(k.train);
     modelled.push('kingswear-railway');
     // handoff: (kingswear3) Gull Britannia: the platform lamps lit at dusk (stationLights below; DartScene.setDaylight).

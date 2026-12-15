@@ -15,7 +15,7 @@ import { POLES } from '../../render/dressing/plan';
 import { MAST } from '../../render/green/grounds';
 import { piecePosts } from '../../render/dressing/build'; // handoff: (garrison) the watchtowers' and flagstaffs' posts
 import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: (churches)
-import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
+import { ALOFT as KINGSWEAR_ALOFT, FOOTBRIDGE_SOLIDS, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
 import { SHED_SOLIDS, type ShedBox } from '../../render/railway'; // Gull Britannia: (the lead, O-45) the train shed's roofs, walls and posts
 import { plantList } from '../game/plant'; // (noss) the yard's plant
 import { batteryList } from '../game/battery'; // (battery) the missile batteries
@@ -477,7 +477,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
-  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: SHED_SOLIDS.boxes });
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: [...SHED_SOLIDS.boxes, ...FOOTBRIDGE_SOLIDS.boxes] }); // (station67) and Kingswear's footbridge, with the air under it
 }
 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */

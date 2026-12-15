@@ -132,6 +132,9 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
   'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ': 'Order · Punctuality · Tea',
+  // Gull Britannia (station67): the garrison's name board at Kingswear station's front (src/render/landmarks67/kingswear.ts).
+  'СТАНЦИЯ': 'Station',
+  'КИНГСУИР': 'Kingswear, in Russian letters',
   // The Premier's posters: standard slogans of the period, each as it stood on posters and banners.
   'СЛАВА ТРУДУ': 'Glory to labour',
   'МИРУ — МИР': 'Peace to the world',

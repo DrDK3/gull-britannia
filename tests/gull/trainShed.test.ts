@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import { CANOPY, CANOPY_FORM, SHED, SHED_FORM, platformLevel, shedFrame, shedSide, trainShedSolids, type ShedBox } from '../../src/render/railway';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
+import { footbridgePlan } from '../../src/render/landmarks67/kingswearYard';
 import { FreeFlight } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { insideSolid2d, v3 } from '../../src/gull/game/world';
@@ -128,7 +129,8 @@ describe('the train shed and the canopy on the real town', () => {
     expect(list, 'collision.json has a station list').toBeDefined();
     expect(list!.tag).toBe('roof');
     expect(list!.sight).toBe(true);
-    expect(list!.things.length).toBe(trainShedSolids(kp.main, kp.prof, kp.platform, top).boxes.length);
+    // (station67) and the footbridge's deck, girders, landing and stair (tests/gull/station67.test.ts).
+    expect(list!.things.length).toBe(trainShedSolids(kp.main, kp.prof, kp.platform, top).boxes.length + footbridgePlan(t.groundAt).boxes.length);
   });
 
   it('has the platform in its grids under both: the paving from the buffers to the canopy’s end, but for a kiosk and a poster column', () => {
