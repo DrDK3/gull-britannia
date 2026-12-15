@@ -399,7 +399,7 @@ export function buildLayout67(input: Layout67Input): Layout67 {
   jetty(kit, fine, ground); // Gull Britannia (kingswear3)
   let hedgeM = 0;
   for (const a of AREAS) {
-    if (a.ground !== 'field') continue;
+    if (a.ground !== 'field' || a.hedged === false) continue; // Gull Britannia: (roads) hedged
     const xs = a.ring.map((p) => p[0]);
     const ys = a.ring.map((p) => p[1]);
     const [e0, e1, n0, n1] = [Math.min(...xs) - 30, Math.max(...xs) + 30, Math.min(...ys) - 30, Math.max(...ys) + 30];

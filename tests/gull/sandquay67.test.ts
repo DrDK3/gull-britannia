@@ -35,7 +35,9 @@ describe('Sandquay in 1967', () => {
     for (const b of today.buildings) {
       // Gull Britannia (kingswear2): Kingswear's later houses keep their numbers too (KINGSWEAR_LATER).
       // (the lead, O-16) and so do the single buildings of LATER_AT (the Ferry Office in the river).
-      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kingswearLater(b.r) && !laterAt(b.r)) continue;
+      // (roads) and so do the houses of every area marked keepNumbers (Townstal's later estates).
+      const kept = AREAS.some((a) => a.keepNumbers && a.buildings !== false && inside(a.ring, ...centre(b.r)));
+      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kept && !kingswearLater(b.r) && !laterAt(b.r)) continue;
       was.set(b.r, n++);
     }
     // The numbers were settled at this count. A new rule that removes a building must not lower it: mark the area
@@ -53,7 +55,10 @@ describe('Sandquay in 1967', () => {
       if (b.k !== i) moved++;
     });
     // Gull Britannia (kingswear2): less Kingswear's later houses, which keep their numbers but are not drawn.
-    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length + f.buildings.filter((b) => !was.has(b.r)).length);
+    // (roads) and less Townstal's later estates, whose houses keep their numbers too (the areas townstal-* and two more).
+    const estates = today.buildings.filter((b) => AREAS.some((a) => a.keepNumbers && a.id !== 'sandquay' && a.buildings !== false && inside(a.ring, ...centre(b.r)))).length;
+    expect(estates).toBe(150);
+    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length - estates + f.buildings.filter((b) => !was.has(b.r)).length);
     // (the lead, O-21) and the commercial building of 2023 on Noss Creek's mud (tests/gull/creek67.test.ts).
     expect(LATER_AT.length).toBe(3);
     expect(f.buildings.some((b) => b.n === 'Ferry Office')).toBe(false);
