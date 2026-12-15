@@ -199,7 +199,7 @@ export function rdycPlatformAt(e: number, n: number): number | undefined {
 
 // ------------------------------------------------------------------ textures (browser only)
 
-export type Key = 'brick' | 'render' | 'slate' | 'trim' | 'glass' | 'stone' | 'coping' | 'paving' | 'lead' | 'pot' | 'canvas' | 'sign' | 'name' | 'steel' | 'navy';
+export type Key = 'brick' | 'render' | 'slate' | 'trim' | 'glass' | 'stone' | 'coping' | 'paving' | 'lead' | 'pot' | 'canvas' | 'sign' | 'name' | 'steel' | 'navy' | 'varnish' | 'timber' | 'brass';
 
 /** Texture repeat (m) per material: u, v. */
 const SCALE: Partial<Record<Key, [number, number]>> = {
@@ -367,6 +367,11 @@ function makeMaterials(): Record<Key, THREE.MeshStandardMaterial> {
     name: tex(signTex('rdyc-name', 'ROYAL DART YACHT CLUB', '#1d3557', '#f4f4f0', 512, 48), 0xf4f4f0, { roughness: 0.5 }),
     steel: m(0xa8adb2, { roughness: 0.45, metalness: 0.6 }),
     navy: m(0x1d3557, { roughness: 0.6 }),
+    // Gull Britannia: (the lead, O-41) the terrace of 1967: varnished planking (it shines: src/gull/view/finish.ts),
+    // bare teak and oak, and the starting gun's brass.
+    varnish: m(0x874c24, { roughness: 0.45, side: THREE.DoubleSide }),
+    timber: m(0x7a5a3a, { roughness: 0.9 }),
+    brass: m(0xb89040, { roughness: 0.35, metalness: 0.8 }),
   };
 }
 
@@ -715,8 +720,11 @@ export interface RdycClub {
   triangles: number;
 }
 
-/** The clubhouse, terrace and sea wall (src/render/dart.ts adds them in place of the plain footprint). */
-export function buildRdycClub(): RdycClub {
+/**
+ * The clubhouse, terrace and sea wall (src/render/dart.ts adds them in place of the plain footprint).
+ * Gull Britannia: (the lead, O-41) with `era1967` the terrace is June 1967's and not the photographs' (`terrace1967`).
+ */
+export function buildRdycClub(era1967 = false): RdycClub {
   const b = new Builder();
   const EAVES = 6.6;
   const LOW = 6.0;
@@ -930,7 +938,8 @@ export function buildRdycClub(): RdycClub {
       for (let k = 0; k < steps; k++) {
         const p: [number, number] = [a[0] + ((c[0] - a[0]) * k) / steps + ie, a[1] + ((c[1] - a[1]) * k) / steps + inn];
         const q: [number, number] = [a[0] + ((c[0] - a[0]) * (k + 1)) / steps + ie, a[1] + ((c[1] - a[1]) * (k + 1)) / steps + inn];
-        if (gap((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) continue;
+        // (O-41) In 1967 there is no pontoon and no gangway: the rail runs unbroken.
+        if (!era1967 && gap((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) continue;
         b.beamEN('trim', p, q, 0.06, terraceY + 0.95, terraceY + 1.03);
         b.beamEN('trim', p, q, 0.04, terraceY + 0.5, terraceY + 0.55);
         b.add('trim', new THREE.BoxGeometry(0.07, 1.03, 0.07), new THREE.Matrix4().makeTranslation(p[0], terraceY + 0.515, -p[1]));
@@ -948,6 +957,8 @@ export function buildRdycClub(): RdycClub {
       b.add(parasol ? 'navy' : 'canvas', new THREE.ConeGeometry(1.3, 0.45, 8, 1, true), new THREE.Matrix4().makeTranslation(p.x, G + 2.25, p.z));
     }
   };
+  if (era1967) terrace1967(b);
+  else {
   table(-12.4, -4.6, 1);
   table(-11.0, -7.4, 0);
   table(-9.0, -1.3, null);
@@ -962,6 +973,7 @@ export function buildRdycClub(): RdycClub {
     // A scalloped valance on the open sides.
     b.wall('canvas', x0, y1, x1, y1, 2.2, 2.5, 0, 1);
     b.wall('canvas', x0, y0, x0, y1, 2.2, 2.5, -1, 0);
+  }
   }
   // The flagstaff (the ensign is added by dart.ts): white, with a yard and a gaff.
   const [fx, fy] = RDYC_FLAGSTAFF.frame;
@@ -986,6 +998,121 @@ export function buildRdycClub(): RdycClub {
     flagstaff: { at: [fe, fn], fromM: G, height: fh },
     triangles: b.tris,
   };
+}
+
+/**
+ * Gull Britannia: (the lead, O-41) an open clinker dinghy of the day, as one skin seen from both sides: the transom at
+ * x = 0 and the stem at x = `L`, the keel on y = 0, `B` in the beam and `D` deep amidships, with a sheer that lifts to
+ * the stem. Thwarts and gunwales are the caller's.
+ */
+export function clinkerHull(L: number, B: number, D: number): THREE.BufferGeometry {
+  const N = 9;
+  const M = 6;
+  const ring = (i: number): THREE.Vector3[] => {
+    const t = i / N;
+    const half = (B / 2) * Math.min(1, 0.78 + 0.55 * t) * Math.pow(1 - t * t * t, 0.9);
+    const gunwale = D + 0.2 * t * t;
+    const keel = 0.14 * t * t * t;
+    const out: THREE.Vector3[] = [];
+    for (let j = 0; j <= M; j++) {
+      const a = (Math.PI * j) / M;
+      out.push(new THREE.Vector3(L * t, gunwale - (gunwale - keel) * Math.pow(Math.sin(a), 0.8), -half * Math.cos(a)));
+    }
+    return out;
+  };
+  const pos: number[] = [];
+  const tri = (a: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) => pos.push(a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+  for (let i = 0; i < N; i++) {
+    const r0 = ring(i);
+    const r1 = ring(i + 1);
+    for (let j = 0; j < M; j++) {
+      tri(r0[j]!, r1[j]!, r1[j + 1]!);
+      tri(r0[j]!, r1[j + 1]!, r0[j + 1]!);
+    }
+  }
+  // The transom: a fan from the middle of its top edge.
+  const t0 = ring(0);
+  const mid = new THREE.Vector3(0, D, 0);
+  for (let j = 0; j < M; j++) tri(mid, t0[j + 1]!, t0[j]!);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
+/** Where the starting gun stands on the terrace, and the dinghies (frame x, y; `a` the way the stem points, rad from +x). */
+export const RDYC_1967 = {
+  gun: [-15.4, 1.3] as [number, number],
+  dinghies: [
+    { x: -8.2, y: -9.3, a: 0.06, up: true },
+    { x: -8.0, y: -7.3, a: -0.04, up: true },
+    { x: -7.9, y: -5.3, a: 0.02, up: false },
+  ],
+  tables: [[-12.4, -4.6], [-11.0, -7.4], [-9.0, -1.3], [-5.8, -1.3]] as [number, number][],
+} as const;
+
+/**
+ * Gull Britannia: (the lead, O-41; owner, 14 Dec 2026: "Please ensure RDYC and surrounding buildings are historically
+ * accurate") the club's terrace in June 1967. The photographs the club is drawn from are of 2026: their white frame
+ * marquee, the parasols and the pontoon's gangway are today's. In 1967 a club of this kind kept its members' dinghies
+ * on the hard before the house, started its races with a gun, and sat on plain slatted furniture. So: three clinker
+ * dinghies where the marquee is (two on chocks with their spars lashed along the thwarts, one turned over on trestles
+ * for her bottom to be painted), the brass starting gun on a stone block at the river rail, and the four tables
+ * without parasols, their seats of bare timber. All of it is solid (the bake takes the whole club). What the club's
+ * terrace held that summer is not recorded in anything this project could read: every piece is an estimate (E), of the
+ * kind and the date and no more (docs/1967/rdyc.md).
+ */
+function terrace1967(b: Builder): void {
+  for (const [x, y] of RDYC_1967.tables) {
+    const p = P(x, y, 0);
+    b.add('timber', new THREE.CylinderGeometry(0.45, 0.45, 0.05, 10), new THREE.Matrix4().makeTranslation(p.x, G + 0.74, p.z));
+    b.add('timber', new THREE.CylinderGeometry(0.04, 0.04, 0.74, 5), new THREE.Matrix4().makeTranslation(p.x, G + 0.37, p.z));
+    for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]] as const) {
+      b.box('timber', x + dx, y + dy, 0.4, 0.4, 0.4, 0.05);
+      b.box('timber', x + dx * 1.26, y + dy * 1.26, 0.4, dx ? 0.04 : 0.4, dy ? 0.04 : 0.4, 0.45);
+      for (const [lx, ly] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]] as const) b.box('timber', x + dx + lx, y + dy + ly, 0, 0.04, 0.04, 0.4);
+    }
+  }
+  // The dinghies: 3.6 m, 1.45 m in the beam.
+  const L = 3.6;
+  const B = 1.45;
+  const D = 0.5;
+  const hull = clinkerHull(L, B, D);
+  for (const d of RDYC_1967.dinghies) {
+    const yaw = new THREE.Quaternion().setFromAxisAngle(UP, b.f.th + d.a);
+    const at = (along: number, across: number, h: number) => P(d.x + along * Math.cos(d.a) - across * Math.sin(d.a), d.y + along * Math.sin(d.a) + across * Math.cos(d.a), h);
+    const one = new THREE.Vector3(1, 1, 1);
+    if (d.up) {
+      // On two chocks, her keel 0.18 m off the paving.
+      const lift = 0.18;
+      b.add('varnish', hull, new THREE.Matrix4().compose(at(0, 0, lift), yaw, one));
+      for (const along of [0.7, 2.5]) b.add('timber', new THREE.BoxGeometry(0.16, lift + 0.1, 0.9), new THREE.Matrix4().compose(at(along, 0, (lift + 0.1) / 2), yaw, one));
+      // Three thwarts, the stern sheets, and the gunwales' rubbing strakes are the skin's own edge.
+      for (const [along, wide] of [[0.25, 0.95], [1.35, 1.3], [2.3, 1.05]] as const) b.add('varnish', new THREE.BoxGeometry(0.22, 0.03, wide), new THREE.Matrix4().compose(at(along, 0, lift + D - 0.16), yaw, one));
+      // Mast and boom lashed along the thwarts, the mast's heel over the transom.
+      b.add('varnish', new THREE.CylinderGeometry(0.03, 0.04, 4.6, 6).rotateZ(Math.PI / 2), new THREE.Matrix4().compose(at(1.9, 0.18, lift + D - 0.1), yaw, one));
+      b.add('varnish', new THREE.CylinderGeometry(0.025, 0.025, 2.6, 6).rotateZ(Math.PI / 2), new THREE.Matrix4().compose(at(1.6, -0.2, lift + D - 0.1), yaw, one));
+      // A cotton cover's worth of sail, rolled, in the stern.
+      b.add('canvas', new THREE.CylinderGeometry(0.1, 0.1, 1.5, 6).rotateZ(Math.PI / 2), new THREE.Matrix4().compose(at(1.3, -0.2, lift + D - 0.02), yaw, one));
+    } else {
+      // Turned over on two trestles, her gunwales 0.7 m up: the bottom is white lead paint.
+      const over = new THREE.Quaternion().setFromAxisAngle(UP, b.f.th + d.a).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI));
+      const top = 0.7 + D + 0.05;
+      b.add('trim', hull, new THREE.Matrix4().compose(at(0, 0, top), over, one));
+      for (const along of [0.6, 2.4]) {
+        b.add('timber', new THREE.BoxGeometry(0.1, 0.08, 1.6), new THREE.Matrix4().compose(at(along, 0, 0.66), yaw, one));
+        for (const across of [-0.7, 0.7]) b.add('timber', new THREE.BoxGeometry(0.08, 0.66, 0.08), new THREE.Matrix4().compose(at(along, across, 0.33), yaw, one));
+      }
+    }
+  }
+  // The starting gun: a small brass signal cannon on an oak carriage, on a stone block, laid over the rail to the river.
+  const [gx, gy] = RDYC_1967.gun;
+  b.box('coping', gx, gy, 0, 0.9, 0.7, 0.62);
+  b.box('timber', gx, gy, 0.62, 0.62, 0.3, 0.14);
+  for (const sy of [-1, 1]) b.box('timber', gx, gy + sy * 0.13, 0.76, 0.5, 0.05, 0.14);
+  const gp = P(gx - 0.08, gy, 0);
+  const west = new THREE.Quaternion().setFromAxisAngle(UP, b.f.th).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2 - 0.1));
+  b.add('brass', new THREE.CylinderGeometry(0.05, 0.075, 0.7, 10), new THREE.Matrix4().compose(new THREE.Vector3(gp.x, G + 0.98, gp.z), west, new THREE.Vector3(1, 1, 1)));
+  b.add('brass', new THREE.SphereGeometry(0.06, 8, 6), new THREE.Matrix4().makeTranslation(...P(gx + 0.27, gy, 0.94).toArray()));
 }
 
 /** A small dinghy's hull: its outline from above (transom at x = 0, bow at x = 3.0), 0.3 m deep with rounded edges. */
