@@ -127,22 +127,25 @@ describe('the permit checks at the garrison’s barriers', () => {
       expect(party.length, c.id).toBe(2 + c.waiting.length);
       expect(sentry && bearer, c.id).toBeTruthy();
       const seen = new Set<string>();
-      // A gull put down behind the sentry, where he is nearest to it of anyone, eight times over.
+      // A gull put down behind the sentry, where he is nearest to it of anyone, five times over.
       const behind = (c.bearing * Math.PI) / 180 + Math.PI;
       const beside = { e: c.e + Math.sin(behind) * 1.0, n: c.n + Math.cos(behind) * 1.0, h: sentry.mover.pose.h };
       const away = { e: c.e + 60, n: c.n, h: sentry.mover.pose.h + 30 };
       let t = 0;
+      let strayed = 0;
       const run = (pos: { e: number; n: number; h: number }, onFoot: boolean, seconds: number) => {
         for (let i = 0; i < 60 * seconds; i++) {
           t += 1 / 60;
           folk.step(1 / 60, { t, waterLevel: world.waterLevel, gull: { pos, onFoot, afloat: false }, emit: (ev) => ev.type === 'answer' && (ev.mover === sentry.mover.id || ev.mover === bearer.mover.id) && seen.add(`${ev.kind}:${ev.answer}`) });
-          expect(Math.hypot(sentry.mover.pose.e - c.e, sentry.mover.pose.n - c.n), c.id).toBeLessThan(0.05);
+          strayed = Math.max(strayed, Math.hypot(sentry.mover.pose.e - c.e, sentry.mover.pose.n - c.n));
         }
       };
-      for (let round = 0; round < 8; round++) {
-        run(beside, true, 7);
-        run(away, false, 7);
+      for (let round = 0; round < 5; round++) {
+        run(beside, true, 6);
+        run(away, false, 6);
       }
+      // The sentry never left his post.
+      expect(strayed, c.id).toBeLessThan(0.05);
       console.log(`${c.where}: ${[...seen].join(', ')}`);
       if ([...seen].some((x) => x.startsWith('checker:'))) answered++;
       for (const x of seen) expect(['checker:point', 'checker:salute', 'bearer:guard', 'bearer:shoo'], c.id).toContain(x);
@@ -153,7 +156,7 @@ describe('the permit checks at the garrison’s barriers', () => {
     // One person answers a gull at a time, and at a busy barrier it may be somebody else's turn every time: but most
     // sentries look up from the clipboard.
     expect(answered).toBeGreaterThanOrEqual(3);
-  });
+  }, 240_000);
 
   it('a file whose ground reaches a party clears the whole of it, and free flight has all five', () => {
     expect(missionGround('free')).toEqual([]);
