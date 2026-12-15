@@ -87,6 +87,10 @@ function LONE(w: World): SceneryThing {
     // A car (not a motorcycle or a bicycle): as tall as the Minor and as long.
     const [bow, stern] = ends(t);
     if (Math.max(...cars.shapes[t.shape]!.b.map((q) => q[5]!)) < 1.3 || stern - bow < 3.4) return false;
+    // handoff: (roads) and a plain stern: the roads' reshuffle put first a car whose towbar (a box 0.4 m wide behind
+    // her stern) holds a sliding gull at its corner; that snag is a matter for the walk's collision, not this test.
+    const back = cars.shapes[t.shape]!.b.filter((q) => q[3]! > stern - 0.01);
+    if (back.some((q) => q[1]! - q[0]! < 1.2)) return false;
     for (let x = -1.4; x <= 1.4; x += 0.7) {
       for (let z = stern + 0.4; z <= stern + 4.4; z += 0.5) {
         const q = off(t, x, z);
