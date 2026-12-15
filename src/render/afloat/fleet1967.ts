@@ -343,10 +343,11 @@ function motorSailer(topsides: number): THREE.Group {
 /**
  * A crabber: deep forefoot, high sheer forward, a small wheelhouse aft, a short mizzen with a steadying sail, a pot-hauler.
  * Gull Britannia: (flotilla) exported: the crabbers lying alongside the garrison's patrol vessels are the fleet's own,
- * and `extra` adds their deck's load to the same kit (one draw a material, not two).
+ * and `extra` adds their deck's load to the same kit (one draw a material, not two); `flat` draws glass in the paint.
  */
-export function crabber(topsides: number, house: number, extra?: (kit: Kit) => void): THREE.Group {
+export function crabber(topsides: number, house: number, extra?: (kit: Kit) => void, flat = false): THREE.Group {
   const kit = new Kit();
+  kit.flat = flat;
   const L = REF;
   const beam = 3.4;
   const h = hull(kit, {

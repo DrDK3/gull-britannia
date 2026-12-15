@@ -184,6 +184,7 @@ export function p183(v: FlotillaVessel, land: number): THREE.Group {
   const g = new THREE.Group();
   const near = new THREE.Group();
   const kit = new Kit();
+  kit.flat = true;
   const L = P183.length;
   const h = hull(kit, {
     length: L, beam: P183.beam, freeboard: 1.45, draft: P183.draught, sheerBow: 0.75, sheerStern: 0.05, stemRake: 1.6, entry: 0.42, transom: 0.86, transomRake: -0.15,
@@ -250,6 +251,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   const g = new THREE.Group();
   const near = new THREE.Group();
   const kit = new Kit();
+  kit.flat = true;
   const L = P122.length;
   const h = hull(kit, {
     length: L, beam: P122.beam, freeboard: 1.75, draft: P122.draught, sheerBow: 1.7, sheerStern: 0.25, stemRake: 2.2, entry: 0.4, transom: 0.7, transomRake: -0.6, sternRise: 0.1,
@@ -369,7 +371,7 @@ export function crabberAlongside(v: FlotillaVessel): THREE.Group {
       kit.add(new THREE.SphereGeometry(0.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1.3), VMAT.canvas, 0x5d6b52, place(0, dy + 0.1, -0.6));
     }
     for (const s of [-1, 1]) for (const z of [-2.5, 1.5]) kit.add(new THREE.CylinderGeometry(0.13, 0.13, 0.5, 6), VMAT.paint, 0x2b2b2b, place(s * 1.85, dy - 0.35, z));
-  });
+  }, true);
   m.scale.setScalar(k);
   near.add(m);
   const farMesh = new THREE.Mesh(farGeometry(crabberFar(top, house)), VMAT.paint);
