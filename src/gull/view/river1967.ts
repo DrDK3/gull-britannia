@@ -59,6 +59,9 @@ const MODERN_FIXED_AT: readonly { what: string; e: number; n: number; r: number 
       [-302, 2208], [-316, 2146.7], [-322, 2078], [-292.5, 2158], [-288, 2150.5], [-290.5, 2084.5], [-268, 2176], [-281.7, 2114.7], [-255, 2170.3],
     ] as const
   ).map(([e, n]) => ({ what: 'Noss marina walkway', e, n, r: 4 })),
+  // handoff: (noss) the marina's access bridge from the quay's corner out west with its dog-leg (2023): it ran over the
+  // building berth's ways, and the yard of 1967 had no such thing (docs/1967/noss.md).
+  { what: 'Noss marina access', e: -280.6, n: 2039.4, r: 4 },
   // The walkway left in mid-river off the North Embankment, in 8-10 m of water: today's deep-water stage's.
   { what: 'mid-river walkway', e: -174.5, n: 569, r: 6 },
 ];

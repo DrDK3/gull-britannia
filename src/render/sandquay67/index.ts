@@ -4,7 +4,7 @@ import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
 import { PARKED } from '../layout67/carparks'; // Gull Britannia (agent afloat2): the yard's lorry, a boat on her bed
 import { hull, Kit as VesselKit } from '../vessels';
-import { buildPlant } from '../plant'; // Gull Britannia (agent noss): the yard's plant as machines
+import { buildPlant, lattice } from '../plant'; // Gull Britannia (agent noss): the yard's plant as machines
 import {
   BOLLARDS,
   CHIMNEY,
@@ -142,22 +142,13 @@ function beam(kit: Kit, a: THREE.Vector3, b: THREE.Vector3, w: number, hex: numb
   kit.add(new THREE.BoxGeometry(w, d.length(), w), m, hex);
 }
 
-/** A lattice jib from foot to head (scene space), `w` m wide across `side` (a unit vector): two chords and diagonals. */
+/**
+ * A lattice jib from foot to head (scene space), `w` m wide across `side` (a unit vector). Gull Britannia (agent
+ * noss): four chords and Warren bracing in every face, from the plant's kit (src/render/plant/), drawing only as before
+ * (the kit given is the yard's fine work): the solid shapes and posts of Sandquay's cranes are unchanged.
+ */
 function jib(kit: Kit, foot: THREE.Vector3, head: THREE.Vector3, side: THREE.Vector3, w: number, hex: number): void {
-  const half = side.clone().multiplyScalar(w / 2);
-  const len = foot.distanceTo(head);
-  const bays = Math.max(2, Math.round(len / 1.6));
-  for (const sgn of [-1, 1]) {
-    const o = half.clone().multiplyScalar(sgn);
-    beam(kit, foot.clone().add(o), head.clone().add(o.clone().multiplyScalar(0.4)), 0.11, hex);
-  }
-  for (let i = 0; i < bays; i++) {
-    const t0 = i / bays;
-    const t1 = (i + 1) / bays;
-    const p0 = foot.clone().lerp(head, t0).add(half.clone().multiplyScalar((i % 2 ? 1 : -1) * (1 - 0.6 * t0)));
-    const p1 = foot.clone().lerp(head, t1).add(half.clone().multiplyScalar((i % 2 ? -1 : 1) * (1 - 0.6 * t1)));
-    beam(kit, p0, p1, 0.06, hex);
-  }
+  lattice({ near: kit, fine: kit, low: false }, foot, head, w, w * 0.85, w * 0.45, w * 0.4, hex, { side, bay: 1.4, chord: 0.055, brace: 0.028 });
 }
 
 function put(kit: Kit, t: Tris, hex: number): void {
