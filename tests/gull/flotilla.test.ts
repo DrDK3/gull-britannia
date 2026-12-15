@@ -26,6 +26,8 @@ import { v3 } from '../../src/gull/game/world';
 import { realScenery, realTown } from './realtown';
 import { riverData } from './riverData';
 import { Pilot } from './pilot';
+import { kingswearTrackPlan, RAIL_TREES_M } from '../../src/render/layout67/kingswearTrack';
+import { realTownData } from '../fabric/realData';
 
 /** A point in a vessel's frame (x starboard, z aft) on the map. */
 function at(v: FlotillaVessel, x: number, z: number): { e: number; n: number } {
@@ -119,6 +121,22 @@ describe('the flotilla: its plan', () => {
       return c;
     };
     for (const v of kw) for (const p of hullPoints(v, 0.5)) for (const part of jettyParts()) expect(inRing(part.ring, p.e, p.n), `${v.id} in the jetty`).toBe(false);
+  });
+
+  it('lies well off every road of Kingswear’s track plan of 1967 (the trains’ 2.5 m and the trees’ 4 m are ashore)', () => {
+    const roads = kingswearTrackPlan(realTownData().features.railway!.lines).roads;
+    expect(roads.length).toBeGreaterThanOrEqual(15);
+    const seg = (e: number, n: number, a: readonly number[], b: readonly number[]) => {
+      const dx = b[0]! - a[0]!;
+      const dy = b[1]! - a[1]!;
+      const t = Math.max(0, Math.min(1, ((e - a[0]!) * dx + (n - a[1]!) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(e - a[0]! - t * dx, n - a[1]! - t * dy);
+    };
+    let least = Infinity;
+    for (const v of FLOTILLA.filter((x) => x.group === 'kingswear'))
+      for (const p of hullPoints(v, 1))
+        for (const r of roads) for (let i = 1; i < r.line.length; i++) least = Math.min(least, seg(p.e, p.n, r.line[i - 1]!, r.line[i]!));
+    expect(least).toBeGreaterThan(10 * RAIL_TREES_M);
   });
 
   it('keeps clear of the helicopters’ stations, S-197’s way out, the station pontoons and the Boat Float’s mouth', () => {
