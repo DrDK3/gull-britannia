@@ -731,25 +731,43 @@ export function buildRdycClub(era1967 = false): RdycClub {
 
   // ---- west wing and the central block: red brick, x -12.1..9, y 0..9.6, gable to the river (west), hip east.
   b.wall('brick', -12.1, 0, -12.1, 9.6, 0, EAVES, -1, 0);
-  b.wall('brick', -12.1, 0, 0, 0, 0, EAVES, 0, -1);
-  b.wall('brick', -12.1, 9.6, 6, 9.6, 0, EAVES, 0, 1);
+  // Gull Britannia: (agent contour; owner, 15 Dec 2026: "RDYC is not historically accurate - this is an old building")
+  // in 1967 the house is the club's of 1881 alone (CLUB_1967, docs/1967/kingswear-sixth.md): the long brick block on
+  // the quay with its river gable and the lower range behind it, and a gable to the south over the hard. Today's white
+  // south wing and the north wing are not drawn: the sheets of about 1904 and 1960 have neither.
+  b.wall('brick', -12.1, 0, era1967 ? 9 : 0, 0, 0, EAVES, 0, -1);
+  b.wall('brick', -12.1, 9.6, era1967 ? 9 : 6, 9.6, 0, EAVES, 0, 1);
   roof(b, { x0: -12.1, x1: 9, y0: 0, y1: 9.6, axis: 'x', eaves: EAVES, slope: PITCH.main, lo: 'gable', hi: 'hip', wallKey: 'brick' });
-  // ---- the south wing: white render, x 0..9, y -10.2..2.3, gable to the south; its ridge runs into the main roof.
-  b.wall('render', 0, -10.2, 0, 0, 0, EAVES, -1, 0);
-  b.wall('render', 0, -10.2, 9, -10.2, 0, EAVES, 0, -1);
-  b.wall('render', 9, -10.2, 9, 2.3, 0, EAVES, 1, 0);
-  roof(b, { x0: 0, x1: 9, y0: -10.2, y1: 4.2, axis: 'y', eaves: EAVES, slope: PITCH.wing, lo: 'gable', hi: 'none', wallKey: 'render' });
+  if (era1967) {
+    // The central block's east end above the lower range's roof, and the gable to the south over the hard (seen in
+    // the air photograph of 1928), flush with the south wall: red brick, its ridge running back into the main roof.
+    const g = CLUB_1967.southGable;
+    b.wall('brick', 9, 0, 9, 2.3, 0, EAVES, 1, 0);
+    b.wall('brick', 9, 2.3, 9, 9.6, LOW - 0.3, EAVES, 1, 0);
+    roof(b, { x0: g.x0, x1: g.x1, y0: -0.25, y1: 4.6, axis: 'y', eaves: EAVES, slope: PITCH.main, lo: 'gable', hi: 'none', wallKey: 'brick' });
+  } else {
+    // ---- the south wing: white render, x 0..9, y -10.2..2.3, gable to the south; its ridge runs into the main roof.
+    b.wall('render', 0, -10.2, 0, 0, 0, EAVES, -1, 0);
+    b.wall('render', 0, -10.2, 9, -10.2, 0, EAVES, 0, -1);
+    b.wall('render', 9, -10.2, 9, 2.3, 0, EAVES, 1, 0);
+    roof(b, { x0: 0, x1: 9, y0: -10.2, y1: 4.2, axis: 'y', eaves: EAVES, slope: PITCH.wing, lo: 'gable', hi: 'none', wallKey: 'render' });
+  }
   // ---- the east wing (x 9..18, y 2.3..9.7) and the north wing (x 6..12.5, y 9.6..16.5): lower, hipped, brick.
   b.wall('brick', 9, 2.3, 18, 2.3, 0, LOW, 0, -1);
   b.wall('brick', 18, 2.3, 18, 9.7, 0, LOW, 1, 0);
-  b.wall('brick', 12.5, 9.7, 18, 9.7, 0, LOW, 0, 1);
+  b.wall('brick', era1967 ? 9 : 12.5, 9.7, 18, 9.7, 0, LOW, 0, 1);
   roof(b, { x0: 9, x1: 18, y0: 2.3, y1: 9.7, axis: 'x', eaves: LOW, slope: PITCH.low, lo: 'hip', hi: 'hip', wallKey: 'brick' });
-  b.wall('brick', 6, 9.6, 6, 16.5, 0, LOW, -1, 0);
-  b.wall('brick', 6, 16.5, 12.5, 16.5, 0, LOW, 0, 1);
-  b.wall('brick', 12.5, 9.7, 12.5, 16.5, 0, LOW, 1, 0);
-  roof(b, { x0: 6, x1: 12.5, y0: 9.6, y1: 16.5, axis: 'y', eaves: LOW, slope: PITCH.low, lo: 'hip', hi: 'hip', wallKey: 'brick' });
+  if (!era1967) {
+    b.wall('brick', 6, 9.6, 6, 16.5, 0, LOW, -1, 0);
+    b.wall('brick', 6, 16.5, 12.5, 16.5, 0, LOW, 0, 1);
+    b.wall('brick', 12.5, 9.7, 12.5, 16.5, 0, LOW, 1, 0);
+    roof(b, { x0: 6, x1: 12.5, y0: 9.6, y1: 16.5, axis: 'y', eaves: LOW, slope: PITCH.low, lo: 'hip', hi: 'hip', wallKey: 'brick' });
+  }
   // A white string course at first-floor level and a plinth, on the brick.
-  for (const [x0, y0, x1, y1, ox, oy] of [[-12.1, 0, -12.1, 9.6, -1, 0], [-12.1, 0, 0, 0, 0, -1], [-12.1, 9.6, 6, 9.6, 0, 1]] as const) {
+  const courses: (readonly [number, number, number, number, number, number])[] = era1967
+    ? [[-12.1, 0, -12.1, 9.6, -1, 0], [-12.1, 0, 9, 0, 0, -1], [-12.1, 9.6, 9, 9.6, 0, 1], [9, 2.3, 18, 2.3, 0, -1], [18, 2.3, 18, 9.7, 1, 0], [9, 9.7, 18, 9.7, 0, 1]]
+    : [[-12.1, 0, -12.1, 9.6, -1, 0], [-12.1, 0, 0, 0, 0, -1], [-12.1, 9.6, 6, 9.6, 0, 1]];
+  for (const [x0, y0, x1, y1, ox, oy] of courses) {
     b.wall('trim', x0 + ox * 0.03, y0 + oy * 0.03, x1 + ox * 0.03, y1 + oy * 0.03, 3.4, 3.55, ox, oy);
     b.wall('coping', x0 + ox * 0.04, y0 + oy * 0.04, x1 + ox * 0.04, y1 + oy * 0.04, 0, 0.45, ox, oy);
   }
@@ -765,7 +783,7 @@ export function buildRdycClub(era1967 = false): RdycClub {
   b.add('lead', new THREE.CylinderGeometry(0.03, 0.09, 1.2, 6), new THREE.Matrix4().makeTranslation(tc.x, G + top + 5.2, tc.z));
   b.add('lead', new THREE.SphereGeometry(0.12, 8, 6), new THREE.Matrix4().makeTranslation(tc.x, G + top + 5.0, tc.z));
   // Its windows, looking west, south-west and south: tall and narrow, white-framed, on each floor.
-  for (const deg of [180, 225, 270]) {
+  for (const deg of era1967 ? [180, 225, 270, 315] : [180, 225, 270]) {
     const a = (deg * Math.PI) / 180;
     const ox = Math.cos(a);
     const oy = Math.sin(a);
@@ -798,7 +816,10 @@ export function buildRdycClub(era1967 = false): RdycClub {
     face(front[1]!, back[1]!, h0, h1, 'glass');
     face(back[0]!, front[0]!, 4.15, h0, 'trim');
     face(front[1]!, back[1]!, 4.15, h0, 'trim');
-    b.sign('sign', [bx - 0.02, 5.8], [bx - 0.02, 3.8], 4.15, h0);
+    // (contour) In 1967 the apron is panelled and painted, as the rest of the bay: the navy board with the club's
+    // initials is today's.
+    if (era1967) face(front[0]!, front[1]!, 4.15, h0, 'trim');
+    else b.sign('sign', [bx - 0.02, 5.8], [bx - 0.02, 3.8], 4.15, h0);
     for (const [p, q] of [[back[0]!, front[0]!], [front[0]!, front[1]!], [front[1]!, back[1]!]] as const) {
       const n = 3;
       for (let k = 0; k <= n; k++) {
@@ -837,32 +858,47 @@ export function buildRdycClub(era1967 = false): RdycClub {
     windowAt(b, x, 9.6, 0, 1, 1.1, 0.9, 2.5);
     windowAt(b, x, 9.6, 0, 1, 1.1, 4.2, 5.8);
   }
-  for (const y of [-4.6, -7.6]) {
-    windowAt(b, 0, y, -1, 0, 1.6, 0.4, 2.7, 'door');
-    windowAt(b, 0, y, -1, 0, 1.1, 4.2, 5.9);
+  if (era1967) {
+    // The south gable over the hard: a pair of tall windows each floor, a round light in the apex; a door to the hard.
+    const g = CLUB_1967.southGable;
+    const mid = (g.x0 + g.x1) / 2;
+    for (const x of [mid - 1.6, mid + 1.6]) windowAt(b, x, 0, 0, -1, 1.15, 4.2, 5.9);
+    windowAt(b, mid - 1.6, 0, 0, -1, 1.2, 0.9, 2.6);
+    windowAt(b, mid + 1.6, 0, 0, -1, 1.5, 0.05, 2.6, 'door');
+    windowAt(b, mid, 0, 0, -1, 0.7, 8.1, 9.1);
+    windowAt(b, 7.6, 9.6, 0, 1, 1.1, 0.9, 2.5);
+    windowAt(b, 7.6, 9.6, 0, 1, 1.1, 4.2, 5.8);
+    for (const x of [11, 13.5, 16]) windowAt(b, x, 9.7, 0, 1, 1.0, 1.0, 2.4);
+  } else {
+    for (const y of [-4.6, -7.6]) {
+      windowAt(b, 0, y, -1, 0, 1.6, 0.4, 2.7, 'door');
+      windowAt(b, 0, y, -1, 0, 1.1, 4.2, 5.9);
+    }
+    for (const x of [2.2, 6.8]) {
+      windowAt(b, x, -10.2, 0, -1, 1.2, 0.9, 2.6);
+      windowAt(b, x, -10.2, 0, -1, 1.1, 4.2, 5.8);
+    }
+    windowAt(b, 4.5, -10.2, 0, -1, 0.8, 8.0, 9.0);
+    for (const y of [-7, -3]) {
+      windowAt(b, 9, y, 1, 0, 1.1, 0.9, 2.5);
+      windowAt(b, 9, y, 1, 0, 1.1, 4.2, 5.6);
+    }
+    for (const x of [11, 15]) windowAt(b, x, 9.7, 0, 1, 1.0, 1.0, 2.4);
+    for (const y of [12.5, 15]) windowAt(b, 6, y, -1, 0, 1.0, 1.0, 2.4);
+    for (const x of [8, 10.5]) windowAt(b, x, 16.5, 0, 1, 1.0, 1.0, 2.4);
   }
-  for (const x of [2.2, 6.8]) {
-    windowAt(b, x, -10.2, 0, -1, 1.2, 0.9, 2.6);
-    windowAt(b, x, -10.2, 0, -1, 1.1, 4.2, 5.8);
-  }
-  windowAt(b, 4.5, -10.2, 0, -1, 0.8, 8.0, 9.0);
-  for (const y of [-7, -3]) {
-    windowAt(b, 9, y, 1, 0, 1.1, 0.9, 2.5);
-    windowAt(b, 9, y, 1, 0, 1.1, 4.2, 5.6);
-  }
-  for (const x of [11, 15]) windowAt(b, x, 9.7, 0, 1, 1.0, 1.0, 2.4);
   for (const y of [4.5, 7.5]) windowAt(b, 18, y, 1, 0, 1.0, 1.0, 2.4);
   for (const x of [11.5, 15.5]) windowAt(b, x, 2.3, 0, -1, 1.0, 1.0, 2.4);
-  for (const y of [12.5, 15]) windowAt(b, 6, y, -1, 0, 1.0, 1.0, 2.4);
-  for (const x of [8, 10.5]) windowAt(b, x, 16.5, 0, 1, 1.0, 1.0, 2.4);
 
   // ---- the balcony: first floor, along the west wing's south side and round the turret down the south wing's west face.
   {
     const hb = 3.45;
-    const slab: [number, number][] = [[-12.1, 0], [-12.1, -2.6], [-2.6, -2.6], [-2.6, -10.2], [0, -10.2], [0, 0]];
+    // (contour) In 1967 the veranda and the balcony over it run along the river block's south side only, to the
+    // turret (the air photograph of 1928 shows a dark open ground floor there; the depth and the posts are E).
+    const slab: [number, number][] = era1967 ? [[-12.1, 0], [-12.1, -2.6], [-2.9, -2.6], [-2.9, 0]] : [[-12.1, 0], [-12.1, -2.6], [-2.6, -2.6], [-2.6, -10.2], [0, -10.2], [0, 0]];
     b.poly('trim', slab.map(([x, y]) => P(x, y, hb + 0.18)), UP);
     b.poly('trim', slab.map(([x, y]) => P(x, y, hb)), UP.clone().negate());
-    const edge: [number, number][] = [[-12.1, 0], [-12.1, -2.6], [-2.6, -2.6], [-2.6, -10.2], [0, -10.2]];
+    const edge: [number, number][] = era1967 ? [[-12.1, 0], [-12.1, -2.6], [-2.9, -2.6], [-2.9, 0]] : [[-12.1, 0], [-12.1, -2.6], [-2.6, -2.6], [-2.6, -10.2], [0, -10.2]];
     for (let i = 0; i < edge.length - 1; i++) {
       const [x0, y0] = edge[i]!;
       const [x1, y1] = edge[i + 1]!;
@@ -887,7 +923,8 @@ export function buildRdycClub(era1967 = false): RdycClub {
   // ---- chimneys.
   chimney(b, -8, 7.6, 8, 13.8);
   chimney(b, 1.5, 5.4, 9, 14.0);
-  chimney(b, 7.4, -6.0, 7, 12.6);
+  if (era1967) chimney(b, 7.6, 1.2, 8, 13.4);
+  else chimney(b, 7.4, -6.0, 7, 12.6);
   chimney(b, 17.0, 6.0, 5, 10.6, 0.65, 1.1);
 
   // ---- the terrace: paved at floor level from the sea wall to the buildings, a white rail along the wall top.
@@ -900,6 +937,19 @@ export function buildRdycClub(era1967 = false): RdycClub {
     const c = RDYC_PLATFORM[(i + 1) % RDYC_PLATFORM.length]!;
     const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
     b.quad('stone', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
+  }
+  // Gull Britannia: (agent contour) in 1967 the south wing's place is the club's hard at the terrace's level (the 1904
+  // sheet letters "Slip" on it). Drawn, not laid in the ground: RDYC_PLATFORM is the ground's rule for both eras, and
+  // widened it re-dealt the town's walkers (tests/gull/peopleTown.test.ts).
+  if (era1967) {
+    const hard = CLUB_1967.hard;
+    b.poly('paving', hard.map(([e, n]) => new THREE.Vector3(e, terraceY + 0.01, -n)), UP);
+    for (let i = 0; i < hard.length; i++) {
+      const a = hard[i]!;
+      const c = hard[(i + 1) % hard.length]!;
+      const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
+      b.quad('coping', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
+    }
   }
   // The sea wall: rubble stone from below the bed to a granite coping, the club's stretch and on south.
   const seaWall = (pts: [number, number][], topM: number, foot = -4.5) => {
@@ -1038,6 +1088,21 @@ export function clinkerHull(L: number, B: number, D: number): THREE.BufferGeomet
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return g;
 }
+
+/**
+ * Gull Britannia: (agent contour) the clubhouse as it stood in June 1967 (docs/1967/kingswear-sixth.md): the OS 25-inch
+ * sheet of about 1904 and the six-inch of about 1960 both draw it as one long block on the quay, the river block and
+ * the lower range behind it in line (V), with the hard open to the south of it (the 1904 sheet letters "Slip" there) and
+ * open ground between it and the house to the north; the air photograph of 1928 (EPW024180) shows the river gable, the
+ * turret's cone and a second, smaller gable facing south over the hard (E). Today's rendered south wing and the north
+ * wing are later (the club's own record has the house refurbished in 1974 and redeveloped in 1991). The south gable's
+ * width (frame x) is E.
+ */
+export const CLUB_1967 = {
+  southGable: { x0: 1.2, x1: 7.8 },
+  /** The hard where today's south wing stands (e, n), beside the terrace: drawn at the terrace's level in 1967. */
+  hard: [[-1.0, -15.0], [-0.6, -15.4], [7.6, -13.5], [6.0, -3.0], [3.0, -2.0], [2.0, -14.2]] as readonly (readonly [number, number])[],
+} as const;
 
 /** Where the starting gun stands on the terrace, and the dinghies (frame x, y; `a` the way the stem points, rad from +x). */
 export const RDYC_1967 = {

@@ -120,14 +120,24 @@ const leftNormal = (p: readonly [number, number], q: readonly [number, number]):
 
 // ------------------------------------------------------------------ materials
 
-let matCache: Record<Key, THREE.MeshStandardMaterial> | undefined;
-function materials(): Record<Key, THREE.MeshStandardMaterial> {
-  if (matCache) return matCache;
+const matCaches = new Map<boolean, Record<Key, THREE.MeshStandardMaterial>>();
+/**
+ * Gull Britannia: (agent contour; owner, 15 Dec 2026, "buildings around RDYC") with `era1967` the navy base band, the
+ * navy fascia and its white sign are not drawn as today's bar has them: the hotel of 1967 is stucco all over, its
+ * rusticated ground floor the stucco's own stone colour (list entry 1146644), and its name is painted dark on a cream
+ * board (the board's colours are A).
+ */
+function materials(era1967 = false): Record<Key, THREE.MeshStandardMaterial> {
+  const hit = matCaches.get(era1967);
+  if (hit) return hit;
   const m = (color: number, opts: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, envMapIntensity: 0.4, ...opts });
   const tex = (t: THREE.Texture | undefined, tint: number, fallback: number, opts: THREE.MeshStandardMaterialParameters = {}) => (t ? m(tint, { map: t, ...opts }) : m(fallback, opts));
   const trim = m(0xf6f5f0, { roughness: 0.6 });
   const render = tex(renderTex(), 0xf9edcf, 0xede2c4);
-  matCache = {
+  const navyOr = era1967 ? 0xd9ceb2 : 0x1d2b45;
+  const signFg = era1967 ? '#1f2a22' : '#ffffff';
+  const signBg = era1967 ? '#efe4c6' : '#1d2b45';
+  const cache: Record<Key, THREE.MeshStandardMaterial> = {
     // Cream render, as all four photographs show it.
     render,
     brick: render,
@@ -142,16 +152,17 @@ function materials(): Record<Key, THREE.MeshStandardMaterial> {
     // Gull Britannia: slate in 1967 (the zinc is the recent conversion's), and the grey tented canopy.
     lead: m(0x5d5a55, { roughness: 0.6, metalness: 0.05, envMapIntensity: 0.15 }),
     pot: m(0xa65a3a),
-    sign: tex(signTex('royal-dart-sign', 'ROYAL DART HOTEL', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
-    name: tex(signTex('royal-dart-name', 'ROYAL DART HOTEL', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
+    sign: tex(signTex(era1967 ? 'royal-dart-sign-67' : 'royal-dart-sign', 'ROYAL DART HOTEL', signFg, signBg, 512, 64), 0xffffff, navyOr, { roughness: 0.5 }),
+    name: tex(signTex(era1967 ? 'royal-dart-name-67' : 'royal-dart-name', 'ROYAL DART HOTEL', signFg, signBg, 512, 64), 0xffffff, navyOr, { roughness: 0.5 }),
     steel: m(0x2c3036, { roughness: 0.6 }),
-    navy: m(0x1d2b45, { roughness: 0.6 }),
+    navy: m(navyOr, { roughness: era1967 ? 0.9 : 0.6 }),
     // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967; the hotel uses none of them.
     varnish: m(0x9a5a2a, { roughness: 0.4 }),
     timber: m(0x7a5a3a, { roughness: 0.9 }),
     brass: m(0xb89040, { roughness: 0.35, metalness: 0.8 }),
   };
-  return matCache;
+  matCaches.set(era1967, cache);
+  return cache;
 }
 
 // ------------------------------------------------------------------ the building
@@ -485,14 +496,14 @@ export interface RoyalDart {
 }
 
 /** The Royal Dart and its north wing (src/render/dart.ts adds them in place of the plain footprints). */
-export function buildRoyalDart(wingRing?: readonly (readonly [number, number])[]): RoyalDart {
+export function buildRoyalDart(wingRing?: readonly (readonly [number, number])[], era1967 = false): RoyalDart {
   const b = new Builder(F);
   mainBlock(b);
   bay(b);
   rearRange(b);
   if (wingRing && wingRing.length >= 3) wing(b, wingRing);
   // The glass is shared by every window of the building; it glows at night.
-  const mats = materials();
+  const mats = materials(era1967);
   const group = b.build(mats, 'royal-dart');
   const glass = mats.glass;
   glass.emissive.setHex(0xffc27a);

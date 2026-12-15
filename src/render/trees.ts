@@ -37,6 +37,11 @@ export interface WoodlandInput {
   /** On a road (no tree there). */
   onRoad?: (e: number, n: number) => boolean;
   /**
+   * Gull Britannia: (agent contour) where no tree of any kind stands, a wood's included: the drawn roads on Kingswear's
+   * hill, where Higher Contour Road runs through the wood and the picture's canopy over it planted trunks in the road.
+   */
+  keepOff?: (e: number, n: number) => boolean;
+  /**
    * Gull Britannia: (the lead) on the paved ground behind a quay wall: no garden tree or shrub is invented there (the
    * picture's own trees keep theirs; the 10 m picture cannot tell warm pavement from straw, so it is not asked).
    */
@@ -255,6 +260,7 @@ export class Woodland {
         const ground = G(x, y);
         if (!(ground > SHORE_ODN)) continue;
         if ((town || garden) && this.input.onRoad?.(x, y)) continue;
+        if (this.input.keepOff?.(x, y)) continue; // Gull Britannia: (agent contour)
         // Gull Britannia: (the lead) no invented shrub on a paved quay. One stood on the pavement by the Boat Float's
         // rail, under the survey's station: the gull had to stand on its crown, which the close camera does not draw
         // from inside, so it stood on air (review T-7).
