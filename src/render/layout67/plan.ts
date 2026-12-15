@@ -324,7 +324,7 @@ export const MODERN_ROADS: readonly { name: string; eMax?: number; source: strin
   { name: 'College Way', eMax: -490, source: 'not on the c. 1960 sheet across the valley; opened 1969 (verified report)' },
   { name: 'Mount Boone Way', source: 'not on the c. 1960 sheet; EPC bands from 1967-75' },
   { name: 'Redwalls Meadow', source: 'not on the c. 1960 sheet; EPC bands from 1976-82' },
-  // Gull Britannia: (roads) the estate roads of Townstal's later estates (the areas townstal-* above), whole: a piece
+  // handoff: (roads) Gull Britannia: the estate roads of Townstal's later estates (the areas townstal-* above), whole: a piece
   // left outside an area was a dead end into a field. Archway Drive's first 100 m keeps the old road's line, but the old
   // road beyond it is not in the data, so it goes too (docs/1967/roads.md).
   ...['Archway Drive', 'Hermitage Road', 'Mill Crescent', 'Creek Road', 'Badger Close'].map((name) => ({ name, source: 'not on the c. 1960 sheet: fields (townstal-archway)' })),

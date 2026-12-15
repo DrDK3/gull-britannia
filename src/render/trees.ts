@@ -53,7 +53,7 @@ export interface WoodlandInput {
 }
 
 const CHUNK = 400;
-/** Gull Britannia: (roads) how far a trunk keeps from a road's or a path's edge (m). */
+/** handoff: (roads) Gull Britannia: how far a trunk keeps from a road's or a path's edge (m). */
 export const ROAD_CLEAR_M = 0.6;
 const SPACING = 8.5;
 const NEAR_M = 850;
@@ -256,7 +256,7 @@ export class Woodland {
         if (garden ? this.footprint.has(cellKey(Math.floor(x / 4), Math.floor(y / 4))) : this.occupied.has(cellKey(Math.floor(x / 8), Math.floor(y / 8)))) continue;
         const ground = G(x, y);
         if (!(ground > SHORE_ODN)) continue;
-        // Gull Britannia: (roads; the owner, 15 Dec 2026: "Some are broken, incomplete and have bushes growing in them")
+        // handoff: (roads) Gull Britannia: (the owner, 15 Dec 2026: "Some are broken, incomplete and have bushes growing in them")
         // no tree or shrub on a road or a path, in the woods as in the towns, nor with its trunk within a hand of one's edge:
         // a wood's trees were planted on its lanes and paths (Gallants Bower's, Swannaton Road's), and a trunk 0.4 m
         // inside an edge read as a bush in the road. A wood's lanes and paths are now open rides under the canopy.

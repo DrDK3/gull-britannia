@@ -867,7 +867,7 @@ export function landmarkFor(ring: readonly (readonly [number, number])[]): Landm
 }
 
 /**
- * Gull Britannia: (roads) an outline whose ground floor is an open arcade over the pavement (the Butterwalk's four
+ * handoff: (roads) Gull Britannia: an outline whose ground floor is an open arcade over the pavement (the Butterwalk's four
  * houses on Duke Street, on granite columns): the street's pavement runs under it, so a road is not narrowed for it
  * (`RoadNetwork.fitToBuildings`, src/render/roads.ts).
  */

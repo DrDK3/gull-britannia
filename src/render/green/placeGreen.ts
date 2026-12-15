@@ -298,7 +298,7 @@ export function planHedges(g: Ground, box: { e0: number; e1: number; n0: number;
         if (i2 < 0 || j2 < 0 || i2 >= nx || j2 >= ny || !hedge[j2 * nx + i2]) continue;
         // A diagonal only where the square's sides do not already join the two.
         if (di !== 0 && dj !== 0 && (hedge[j * nx + i2] || hedge[j2 * nx + i])) continue;
-        // Gull Britannia: (roads) not where the length would lie on a road or a path: a lane's tar is a dark line between
+        // handoff: (roads) Gull Britannia: not where the length would lie on a road or a path: a lane's tar is a dark line between
         // two fields in the picture, as a hedge is, and lengths of hedgebank were laid down the middle of the lanes.
         if (g.onRoad && [0.15, 0.3, 0.5, 0.7, 0.85].some((f) => g.onRoad!(e + di * cell * f, n + dj * cell * f))) continue;
         out.push([e, n, e + di * cell, n + dj * cell]);

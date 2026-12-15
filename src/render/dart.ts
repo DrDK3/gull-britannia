@@ -309,7 +309,7 @@ export class DartScene {
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
-      // Gull Britannia: (roads) each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
+      // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
       if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
       if (t) {
         const reached = new Uint8Array(t.values.length);
@@ -571,7 +571,7 @@ export class DartScene {
     const road = this.roadNet?.surfaceAt(e, n, true);
     // (ends) and a footpath's strip as it is drawn, straight between its samples.
     const path = this.roadNet?.pathTop(e, n);
-    // Gull Britannia: (roads) and a flight of steps' tread.
+    // handoff: (roads) Gull Britannia: and a flight of steps' tread.
     const steps = this.roadNet?.stepsTop(e, n);
     return Math.max(g, road ?? -Infinity, path ?? -Infinity, steps ?? -Infinity);
   }

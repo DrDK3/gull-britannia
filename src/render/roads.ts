@@ -1245,9 +1245,11 @@ export class RoadNetwork {
       const v = j * t.nx + i;
       return (out[v]! * (1 - fx) + out[v + 1]! * fx) * (1 - fy) + (out[v + t.nx]! * (1 - fx) + out[v + t.nx + 1]! * fx) * fy;
     };
+    // Kingswear's paths are left as they were (agent contour's ground).
     for (const p of this.profiles) {
       if (!p.carved || p.c !== 'f') continue;
       for (let k = 0; k < p.h.length; k++) {
+        if (inKingswear(p.e[k]!, p.n[k]!)) continue;
         const le = -p.dn[k]!;
         const ln = p.de[k]!;
         const off = Math.max(0, p.w - 0.2);
