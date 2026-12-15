@@ -5,7 +5,7 @@
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
 import { BATTERY_LINES } from './battery';
-import { MARKET_LINE, inMarketYard } from './market';
+import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import { CRUISER } from './cruiser';
 import { windOf } from './flight/wind';
 import { Mode, type Perch } from './gull';
@@ -81,6 +81,8 @@ export class FreeFlight extends Mission {
     this.gull.airSpeed = 12;
     this.addPerch('station', v3(-277, 372, this.world.cellTop(-277, 372)), 'Station roof');
     this.addPerch('fort', this.world.highestNear(-282.4, -14.7, 0.7), 'Fort parapet');
+    // (market, O-65) The Pannier Market's perches, from its plan.
+    for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
     this.buildSteamer();
     // Every survey station is a perch: the landing assist finds it, and the gull settles on it.
     for (const s of STATIONS) {

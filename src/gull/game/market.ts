@@ -76,7 +76,7 @@ export const MARKET_PLAN = {
   /** The south carriageway's gable: its eaves over the ranges', its pitch (deg), its piers' thickness, the arch. */
   gable: { eaves: 5.2, pitch: 48, pier: 0.7, over: 0.25, spring: 3.9, crown: 4.65 },
   /** The north carriageway's arch in the outer wall (m ODN). */
-  northArch: { spring: 3.3, crown: 4.05 },
+  northArch: { spring: 3.7, crown: 4.35 },
   /** The covered way to Market Street at the south-east corner, between the corner pavilion and the east range (v). */
   passage: { v0: 6.25, v1: 8.58 },
   /** The Market Court House in the middle of the yard: its outline (u, v), first floor, eaves and ridge (m ODN). */
@@ -266,7 +266,7 @@ export function courtArches(side: 'long' | 'west' | 'east'): { bays: number; wid
 }
 
 /** The steps of the court house's east end: two flights up to a landing before the court's door. */
-export const COURT_STEPS = { landingW: 2.6, landingD: 2.0, rise: 0.36, tread: 0.3, flightW: 1.1 } as const;
+export const COURT_STEPS = { landingW: 2.6, landingD: 1.3, rise: 0.36, tread: 0.3, flightW: 1.1 } as const;
 
 /**
  * What is solid of the market's open parts, its Court House and its market day, in (e, n): level boxes and posts. The
@@ -332,8 +332,8 @@ export function marketSolids(ground: (e: number, n: number) => number): MarketSo
       box('wall', o.s1, o.s1 + 0.45, outer + inward * P.wall, inner - inward * 0.5, MARKET_FOOT, E);
     } else {
       // The covered way: a beam at each end under the eaves.
-      box('lintel', o.s0, o.s1, P.W - 0.5, P.W, E - P.lintel - 0.15, E);
-      box('lintel', o.s0, o.s1, Y.u1, Y.u1 + 0.5, E - P.lintel, E);
+      box('lintel', o.s0, o.s1, P.W - 0.5, P.W, E - 0.3, E);
+      box('lintel', o.s0, o.s1, Y.u1, Y.u1 + 0.5, E - 0.3, E);
     }
   }
   // The stacks on the outer walls over the open parts (the others are drawn in the closed ranges, and baked).
@@ -523,6 +523,38 @@ export function marketList(ground: (e: number, n: number) => number): SceneryLis
     things.push({ shape: k, at: [cm(p.e), cm(p.n), 0, cm(p.h0)], group: 'market' });
   }
   return { kind: 'market', tag: 'roof', sight: true, afloat: false, shapes, things };
+}
+
+/** A perch of the market (m ODN): on the plan's solids, so the same before and after a bake. */
+export interface MarketPerch {
+  id: string;
+  name: string;
+  e: number;
+  n: number;
+  h: number;
+}
+
+/**
+ * The market's perches: the top of the greengrocer's awning in the yard, the landing at the head of the Court House's
+ * steps, and the ridge of the gable over the south carriageway onto Victoria Road.
+ */
+export function marketPerches(ground: (e: number, n: number) => number): MarketPerch[] {
+  const { boxes } = marketSolids(ground);
+  const near = (b: MarketBox, e: number, n: number) => Math.hypot(b.e - e, b.n - n) < 0.6;
+  const greens = STALLS.find((s) => s.id === 'greens')!;
+  const [au, av] = stallPoint(greens, 0, 0.3);
+  const [ae, an] = marketAt(au, av);
+  const awning = boxes.find((b) => b.what === 'awning' && near(b, ae, an))!;
+  const landing = boxes.find((b) => b.what === 'landing')!;
+  const gu = (SOUTH_GATE.u0 + SOUTH_GATE.u1) / 2;
+  const [ge, gn] = marketAt(gu, (SOUTH_GATE.v0 + SOUTH_GATE.v1) / 2);
+  const ridge = Math.max(...boxes.filter((b) => b.what === 'roof' && Math.hypot(b.e - ge, b.n - gn) < 0.4).map((b) => b.h1));
+  const [le, ln] = [landing.e, landing.n];
+  return [
+    { id: 'market:awning', name: 'Market stall awning', e: awning.e, n: awning.n, h: awning.h1 },
+    { id: 'market:steps', name: 'Court House steps', e: le, n: ln, h: landing.h1 },
+    { id: 'market:gate', name: 'Market gate', e: ge, n: gn, h: ridge },
+  ];
 }
 
 // ------------------------------------------------------------------ the people of the market day
