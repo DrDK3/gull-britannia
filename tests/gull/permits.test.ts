@@ -16,6 +16,7 @@ import { inAreas, missionGround } from '../../src/render/period/crowd';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { dressingInput, drawnFootInput, realTownData } from '../fabric/realData';
+import { BATTERY_CREW } from '../../src/gull/game/battery';
 
 function parties(detail: 'high' | 'low') {
   const w = realTown();
@@ -38,7 +39,8 @@ describe('the permit checks at the garrison’s barriers', () => {
     expect(CHECKPOINT_PEOPLE).toBe(22);
     expect(people.filter((p) => p.prop === 'clipboard').length).toBe(5);
     expect(people.filter((p) => p.prop === 'permit').length).toBe(5);
-    const n = plan.standing.length;
+    // (O-54) Only the missile batteries' crews come after them (src/gull/game/battery.ts).
+    const n = plan.standing.length - BATTERY_CREW.length;
     expect(people.map((p) => p.i)).toEqual(Array.from({ length: CHECKPOINT_PEOPLE }, (_, k) => n - CHECKPOINT_PEOPLE + k));
     const low = parties('low');
     expect(low.s.permitsLeftOut).toEqual([]);

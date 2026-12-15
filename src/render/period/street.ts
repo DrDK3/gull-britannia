@@ -635,6 +635,11 @@ export const GARRISON_MOTORS: readonly MotorAsk[] = [
   // On the level patch before the church's west door, nose to the lane: at (54, 54), heading 210, as first planned, its
   // port side stood 0.6 m into the churchyard's bank.
   { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the Steam Packet, up from the sandbags' },
+  // Gull Britannia: (battery, O-54) the missile battery on the hill (src/gull/game/battery.ts S75_SITE, 22 m east and
+  // 26 m west of its middle): the lorry that draws the transloaders, by the track beside the generators, and a box
+  // body by the control cabins. Each on the open field inside the wire, clear of every piece of the battery.
+  { id: 'zil6', at: 'here', e: -1193, n: -358, yawDeg: 0, why: 'the missile battery on the hill: the transloaders’ lorry, by the generators' },
+  { id: 'zilbox', at: 'here', e: -1241, n: -342, yawDeg: 180, why: 'the missile battery on the hill: a box body by the control cabins' },
 ];
 
 /** Half a parked thing's footprint along and across (m): a military type's own, with a hand spare; else PARKED_HALF. */

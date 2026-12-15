@@ -17,6 +17,7 @@ import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the le
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
+import { BATTERY_CREW, BATTERY_CREW_GROUP, crewAt } from '../gull/game/battery'; // Gull Britannia: (battery) the batteries' crews
 import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/checkpoints'; // Gull Britannia: (the lead, O-59)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
@@ -1108,6 +1109,23 @@ export class StreetLife {
             this.crowdProps.push({ id: 'case', e: ce, n: cn, y: stand(ce, cn, 0.1) ?? y, yaw: side, scale: 1, group: g });
           }
         });
+      });
+    }
+    // Gull Britannia: (battery; owner, 15 Dec 2026, O-54) the missile batteries' crews (../gull/game/battery.ts
+    // BATTERY_CREW): a fixed plan on no shared stream (who they look like is on one of their own), after everyone else,
+    // so that nobody's index moves and both presets have the same men. Each stands inside his wire on the ground as
+    // drawn, with field glasses (he points a gull out or salutes it, as a lookout does) or the duty officer's clipboard.
+    if (o.railway) {
+      const brng = createRng((o.seed ?? 4242) + 1754);
+      BATTERY_CREW.forEach((x, k) => {
+        const [e, n] = crewAt(x);
+        const y = o.groundAt(e, n);
+        const facing = (x.facing * Math.PI) / 180;
+        const seed = 0.05 + brng.next() * 0.3;
+        const scale = statureScale(brng.next());
+        const g = BATTERY_CREW_GROUP + k;
+        this.still.push({ e, n, y, floating: false, facing, person: { look: LOOK.garrison, scale, ...dressPerson(LOOK.garrison, brng), phase: 0, rate: 0, act: x.prop === 'glasses' ? DO.watch : DO.hold, seed }, group: g, home: 0, cleared: false });
+        this.crowdProps.push({ id: x.prop, e, n, y, yaw: facing, scale, group: g });
       });
     }
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
