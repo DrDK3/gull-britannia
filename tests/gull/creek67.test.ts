@@ -13,7 +13,7 @@ import { GREEN_BOX } from '../../src/render/green/greenMask';
 import { greenGround } from '../../src/render/green/ground';
 import { LANDMARKS, NOSS, WIN, landmarkFor } from '../../src/render/landmarks';
 import { AREAS, inside, treelessAt } from '../../src/render/layout67/plan';
-import { NOSS_CRANES, NOSS_GROUND, NOSS_SHEDS, NOSS_SLIPS, SHEERLEGS, nossShedAt } from '../../src/render/sandquay67/plan';
+import { NOSS_GROUND, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, nossShedAt } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -89,7 +89,7 @@ describe('Noss works in 1967', () => {
 
   it('stands every shed on the ground it is given, clear of what is kept, of the cranes, the sheerlegs and the slip', () => {
     const t = realTownData();
-    expect(NOSS_SHEDS.length).toBe(10);
+    expect(NOSS_SHEDS.length).toBe(12);
     for (const s of NOSS_SHEDS) {
       let lo = Infinity;
       let hi = -Infinity;
@@ -107,10 +107,10 @@ describe('Noss works in 1967', () => {
       expect(s.eaves - hi, s.id).toBeGreaterThan(2.2);
       expect(s.ridge, s.id).toBeGreaterThan(s.eaves + 1);
     }
-    for (const c of NOSS_CRANES) expect(nossShedAt(c.at[0], c.at[1], 3)).toBe(false);
-    expect(nossShedAt(SHEERLEGS.foot[0], SHEERLEGS.foot[1], 3)).toBe(false);
+    for (const c of NOSS_PLANT) expect(nossShedAt(c.at[0], c.at[1], 3), c.id).toBe(false);
+    // (noss) The building berth's head is at the works' doors (docs/1967/noss.md): it runs up to them and not into them.
     for (const sl of NOSS_SLIPS) {
-      for (let f = 0; f <= 1; f += 0.1) expect(nossShedAt(sl.from[0] + (sl.to[0] - sl.from[0]) * f, sl.from[1] + (sl.to[1] - sl.from[1]) * f, sl.width / 2 + 2)).toBe(false);
+      for (let f = 0; f <= 1; f += 0.1) expect(nossShedAt(sl.from[0] + (sl.to[0] - sl.from[0]) * f, sl.from[1] + (sl.to[1] - sl.from[1]) * f, f === 0 ? 0.5 : sl.width / 2 + 2)).toBe(false);
     }
   });
 
@@ -124,8 +124,8 @@ describe('Noss works in 1967', () => {
     const t = realTownData();
     // Its edge keeps off the foreshore (the highest water any file plays at is under 2.5 m).
     for (const [e, n] of NOSS_GROUND) expect(t.groundAt(e, n), `(${e}, ${n})`).toBeGreaterThan(2.0);
-    // The big building's three bays, its wing and the south shed are on it.
-    for (const id of ['machine-shop', 'plate-shed', 'works-bay-3', 'works-north', 'south-shed', 'south-shed-west']) {
+    // The big building's bays, its wing and the south shed are on it.
+    for (const id of ['works-bay-1', 'works-bay-2', 'works-bay-3', 'works-bay-4', 'works-big-shed', 'works-north', 'south-shed', 'south-shed-west']) {
       const s = NOSS_SHEDS.find((x) => x.id === id)!;
       expect(inside(NOSS_GROUND, s.at[0], s.at[1]), id).toBe(true);
     }

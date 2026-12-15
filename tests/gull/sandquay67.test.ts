@@ -7,7 +7,7 @@ import { landmarkFor } from '../../src/render/landmarks';
 import { AREAS, KINGSWEAR_LATER, inside, kingswearLater } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
 import { buildSandquay67 } from '../../src/render/sandquay67';
-import { CHIMNEY, GANGWAY, HOTEL, NOSS_CRANES, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
+import { CHIMNEY, GANGWAY, HOTEL, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -163,7 +163,8 @@ describe('Sandquay in 1967', () => {
 
   it('builds without a document, within its budget', () => {
     const y = buildSandquay67({ ground: () => 3.8, detail: 'high' });
-    expect(y.stats.meshes).toBeLessThanOrEqual(10);
+    // (noss) Noss's plant is three meshes (near, fine, far: one LOD) and its fine work a fourth (drawing only).
+    expect(y.stats.meshes).toBeLessThanOrEqual(14);
     expect(y.stats.triangles).toBeLessThan(120000);
     const low = buildSandquay67({ ground: () => 3.8, detail: 'low' });
     expect(low.stats.triangles).toBeLessThan(y.stats.triangles);
@@ -187,7 +188,7 @@ describe('Noss in 1967', () => {
         pts.push([e, n + sl.width / 2], [e, n - sl.width / 2]);
       }
     }
-    for (const c of NOSS_CRANES) pts.push([c.at[0], c.at[1]]);
+    for (const c of NOSS_PLANT) pts.push([c.at[0], c.at[1]]);
     for (const [e, n] of pts) for (const b of kept) expect(inside(b.r, e, n), `(${e.toFixed(1)}, ${n.toFixed(1)})`).toBe(false);
   });
 });
