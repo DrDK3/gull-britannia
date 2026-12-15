@@ -219,22 +219,27 @@ function stripsInBuildings(t: RealTown, ids: number[], at: ReturnType<typeof bui
 function endsOf(t: RealTown, ids: number[], drawnRoads: RoadsData['roads'], allToday: RoadsData['roads'], at: ReturnType<typeof buildingsOf>['at']): Fault[] {
   const net = t.net;
   const lines = new Buckets<{ i: number; r: RoadsData['roads'][number]; w: number }>();
-  const flightAt = (r: RoadsData['roads'][number]) => net.flights.find((f) => f.p.e[0] === r.l[0]![0] && f.p.n[0] === r.l[0]![1]);
+  // A line's profile by its place in the lines (`src`), or, on a network without it, by its first point.
+  const bySrc = new Map<number, RoadProfile>();
+  for (const q of [...net.profiles, ...net.flights.map((f) => f.p)]) if ((q as { src?: number }).src !== undefined) bySrc.set((q as { src: number }).src, q);
+  const profileOf = (r: RoadsData['roads'][number], i: number, flight: boolean) =>
+    bySrc.size ? bySrc.get(i) : (flight ? net.flights.map((f) => f.p) : net.profiles).find((q) => q.e[0] === r.l[0]![0] && q.n[0] === r.l[0]![1]);
+  const flightAt = (r: RoadsData['roads'][number], i: number) => (profileOf(r, i, true)?.c === 'x' ? profileOf(r, i, true) : undefined);
   drawnRoads.forEach((r, i) => {
     if (r.l.length < 2) return;
     if (r.c === 'x') {
-      const f = flightAt(r);
+      const f = flightAt(r, i);
       if (!f) return;
       const x = box(r.l as P[]);
-      lines.add({ i, r, w: f.p.w }, x.e0, x.n0, x.e1, x.n1);
+      lines.add({ i, r, w: f.w }, x.e0, x.n0, x.e1, x.n1);
       return;
     }
     const x = box(r.l as P[]);
-    const p = net.profiles.find((q) => q.e[0] === r.l[0]![0] && q.n[0] === r.l[0]![1]);
+    const p = profileOf(r, i, false);
     lines.add({ i, r, w: (p?.w ?? 1) + (p?.pave ?? 0) }, x.e0, x.n0, x.e1, x.n1);
   });
   const steps = new Buckets<RoadsData['roads'][number]>();
-  for (const r of drawnRoads) if (r.c === 'x' && r.l.length >= 2 && !flightAt(r)) {
+  for (const [i, r] of drawnRoads.entries()) if (r.c === 'x' && r.l.length >= 2 && !flightAt(r, i)) {
     const x = box(r.l as P[]);
     steps.add(r, x.e0, x.n0, x.e1, x.n1);
   }
@@ -537,7 +542,8 @@ function growthOf(t: RealTown, ids: number[]): Fault[] {
 export function auditRoads(t: RealTown, today: RoadsData, opts: { growth?: boolean } = {}): RoadAudit {
   const ids = scoped(t.net);
   const { at } = buildingsOf(t);
-  const drawnRoads = t.roads.roads;
+  // The lines as drawn (the data's, with the ends that stopped short joined: RoadNetwork.lines).
+  const drawnRoads = (t.net as { lines?: RoadsData['roads'] }).lines ?? t.roads.roads;
   return {
     roads: ids.length,
     inBuilding: stripsInBuildings(t, ids, at),

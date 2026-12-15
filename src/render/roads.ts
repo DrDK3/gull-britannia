@@ -121,6 +121,8 @@ export type RoadProfile = Profile;
 
 interface Profile {
   c: string;
+  /** Gull Britannia: (roads) its line's place in `RoadNetwork.lines` (and in the data's roads). */
+  src: number;
   /** The road's name ('' for none). */
   name: string;
   /** Samples: position, unit direction, height (m ODN) of the carriageway; marking factor (0 at junctions … 1). */
@@ -195,6 +197,105 @@ const gauss = (x: number, s: number) => Math.exp(-(x * x) / (2 * s * s));
 /** Gull Britannia: whether the step of profile `p` between samples k and k2 has a parking apron on the side of `side`. */
 const apronOn = (p: Profile, k: number, k2: number, side: number): boolean => k !== k2 && p.apron[k] !== 0 && p.apron[k] === p.apron[k2] && p.apron[k]! > 0 === side > 0;
 
+/** Gull Britannia: (roads) the longest gap between a road's or a path's end and the line it stops short of that is closed (m). */
+export const JOIN_GAP_M = 8;
+
+/**
+ * Gull Britannia: (roads; the owner, 15 Dec 2026: "some roads are incomplete ... Some are broken") the data's lines
+ * often stop a few metres short of the road they meet (a service road at Townstal, a close's mouth, the paths at
+ * Church Close and up from the Lower Ferry): drawn as they are, each ended in a blunt end on the verge. Each end of a
+ * road or path that is not on another line, and has one within JOIN_GAP_M of its edge more or less ahead of it, is
+ * carried on to that line's edge (0.3 m into it). The flights of steps keep their own ends, but a path may be carried
+ * to one. Copies: the data is not changed, so the traffic, the parking and the walkers, which read the data, are as
+ * they were; only what is drawn and carved is joined.
+ */
+export function joinNearEnds(roads: RoadsData['roads']): RoadsData['roads'] {
+  const out = roads.map((r) => ({ ...r, l: r.l.map((q) => [q[0]!, q[1]!] as [number, number]) }));
+  const half = (r: (typeof out)[number]) => roadWidth(r.c, r.n ?? undefined, r.l[0]![0], r.l[0]![1]) / 2;
+  const B = 25;
+  const cells = new Map<string, number[]>();
+  out.forEach((r, i) => {
+    if (r.l.length < 2) return;
+    const seen = new Set<string>();
+    // Every 10 m along each stretch, so that a long straight stretch is found from its middle too.
+    const pts: [number, number][] = [];
+    for (let a = 0; a < r.l.length; a++) {
+      const [ea, na] = r.l[a]!;
+      pts.push([ea!, na!]);
+      const b = r.l[a + 1];
+      if (!b) continue;
+      const m = Math.floor(Math.hypot(b[0]! - ea!, b[1]! - na!) / 10);
+      for (let q = 1; q <= m; q++) pts.push([ea! + ((b[0]! - ea!) * q) / (m + 1), na! + ((b[1]! - na!) * q) / (m + 1)]);
+    }
+    for (const [e, n] of pts) {
+      for (let de = -1; de <= 1; de++) {
+        for (let dn = -1; dn <= 1; dn++) {
+          const k = `${Math.floor(e / B) + de},${Math.floor(n / B) + dn}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const l = cells.get(k);
+          if (l) l.push(i);
+          else cells.set(k, [i]);
+        }
+      }
+    }
+  });
+  /** The nearest point of line `l` to (e, n), leaving out the stretch within `skip` m of the point itself along it. */
+  const nearest = (l: readonly (readonly number[])[], e: number, n: number) => {
+    let best = { d: Infinity, e: 0, n: 0 };
+    for (let a = 0; a + 1 < l.length; a++) {
+      const [ea, na] = l[a]!;
+      const [eb, nb] = l[a + 1]!;
+      const de = eb! - ea!;
+      const dn = nb! - na!;
+      const L2 = de * de + dn * dn || 1;
+      const t = Math.max(0, Math.min(1, ((e - ea!) * de + (n - na!) * dn) / L2));
+      const pe = ea! + de * t;
+      const pn = na! + dn * t;
+      const d = Math.hypot(e - pe, n - pn);
+      if (d < best.d) best = { d, e: pe, n: pn };
+    }
+    return best;
+  };
+  out.forEach((r, i) => {
+    if (r.c === 'x' || r.l.length < 2) return;
+    for (const end of [0, 1]) {
+      const l = r.l;
+      const [e, n] = end === 0 ? l[0]! : l[l.length - 1]!;
+      const [pe, pn] = end === 0 ? l[1]! : l[l.length - 2]!;
+      const len = Math.hypot(e - pe, n - pn) || 1;
+      const ue = (e - pe) / len;
+      const un = (n - pn) / len;
+      let joined = false;
+      let best: { gap: number; e: number; n: number; reach: number } | undefined;
+      for (const j of cells.get(`${Math.floor(e / B)},${Math.floor(n / B)}`) ?? []) {
+        const o = out[j]!;
+        if (o.l.length < 2) continue;
+        // Its own line counts only away from this end (a loop back onto itself).
+        const line = j === i ? (end === 0 ? o.l.slice(2) : o.l.slice(0, -2)) : o.l;
+        if (line.length < 2) continue;
+        const q = nearest(line, e, n);
+        const h = half(o);
+        if (q.d <= Math.max(0.5, h)) {
+          joined = true;
+          break;
+        }
+        const gap = q.d - h;
+        if (gap > JOIN_GAP_M || j === i) continue;
+        // Not behind it: never back along the road's own last stretch.
+        if (((q.e - e) * ue + (q.n - n) * un) / q.d < 0) continue;
+        if (!best || gap < best.gap) best = { gap, e: q.e, n: q.n, reach: Math.max(0, h - 0.3) };
+      }
+      if (joined || !best) continue;
+      const d = Math.hypot(best.e - e, best.n - n);
+      const to: [number, number] = [best.e + ((e - best.e) / d) * best.reach, best.n + ((n - best.n) / d) * best.reach];
+      if (end === 0) l.unshift(to);
+      else l.push(to);
+    }
+  });
+  return out;
+}
+
 /** Height priority by class (m): main roads over side streets over service roads and car parks. */
 const CLASS_LIFT: Record<string, number> = { p: 0.035, s: 0.03, t: 0.025, u: 0.02, r: 0.015, l: 0.012, v: 0.008, w: 0.004, f: 0 };
 
@@ -208,8 +309,13 @@ export class RoadNetwork {
    * `ground(e, n)` is the picture's ground before any carving; `town` the grid that will be carved (roads inside it
    * are carved, the rest ride on the ground).
    */
+  /** Gull Britannia: (roads) the lines as drawn: the data's, with the ends that stopped short joined (`joinNearEnds`). */
+  readonly lines: RoadsData['roads'];
+
   constructor(data: RoadsData, ground: (e: number, n: number) => number, private readonly town?: GroundGrid) {
     const S = ROAD_STYLE;
+    data = { ...data, roads: joinNearEnds(data.roads) };
+    this.lines = data.roads;
     // Junctions of the roads (not the footpaths): where three or more road ends or through-vertices meet. Each
     // keeps the widest reach (half carriageway and a pavement) of the roads that meet there.
     const key = (e: number, n: number) => `${Math.round(e * 2)},${Math.round(n * 2)}`;
@@ -246,7 +352,7 @@ export class RoadNetwork {
     };
     const inGrid = (e: number, n: number) => !!town && e > town.e0 + 8 && n > town.n0 + 8 && e < town.e0 + town.nx * town.cell - 8 && n < town.n0 + town.ny * town.cell - 8;
 
-    for (const r of data.roads) {
+    for (const [src, r] of data.roads.entries()) {
       if (r.c === 'x' || r.l.length < 2) continue;
       // Cumulative length, then samples every `step` m (and at every vertex where the road turns sharply).
       const cum = [0];
@@ -268,6 +374,7 @@ export class RoadNetwork {
       const N = steps + 1;
       const p: Profile = {
         c: r.c,
+        src,
         name: r.n ?? '',
         e: new Float64Array(N),
         n: new Float64Array(N),
@@ -379,7 +486,7 @@ export class RoadNetwork {
       }
     }
     // Gull Britannia: (roads) the flights of steps, once every road and path has its level: each meets what it joins.
-    for (const r of data.roads) if (r.c === 'x' && r.l.length >= 2) this.addFlight(r.l, ground, inGrid);
+    for (const [src, r] of data.roads.entries()) if (r.c === 'x' && r.l.length >= 2) this.addFlight(src, r.l, ground, inGrid);
   }
 
   /**
@@ -526,7 +633,7 @@ export class RoadNetwork {
    * it meets there (a road, a pavement, a path) and the difference eased along the flight, then risers placed where the
    * smoothed line has climbed or fallen most of a rise since the last tread, none nearer the last than `going`.
    */
-  private addFlight(line: readonly (readonly [number, number])[], ground: (e: number, n: number) => number, inGrid: (e: number, n: number) => boolean): void {
+  private addFlight(src: number, line: readonly (readonly [number, number])[], ground: (e: number, n: number) => number, inGrid: (e: number, n: number) => boolean): void {
     const mid = line[line.length >> 1]!;
     if (inKingswear(mid[0], mid[1])) return;
     // The map has some flights twice over (Castle Steps is a way and again a line beside it): the first is drawn.
@@ -556,6 +663,7 @@ export class RoadNetwork {
     const town = inTown(e0, n0);
     const p: Profile = {
       c: 'x',
+      src,
       name: '',
       e: new Float64Array(N),
       n: new Float64Array(N),
