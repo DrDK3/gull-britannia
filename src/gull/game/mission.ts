@@ -890,10 +890,10 @@ export abstract class Mission implements GullHost, GuardHost {
     this.say(tagOf(l.speaker), vars ? fill(l.text, vars) : l.text, 5, l.priority, moot);
   }
 
-  sayLineOnce(key: string, id: string, n = 0, vars?: Record<string, string | number>): void {
+  sayLineOnce(key: string, id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
     if (this.said.has(key)) return;
     this.said.add(key);
-    this.sayLine(id, n, vars);
+    this.sayLine(id, n, vars, moot);
   }
 
   hasSaid(key: string): boolean {

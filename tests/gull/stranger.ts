@@ -13,7 +13,7 @@
  * placed. Agent wayin taught it one word: told to "paddle" with {forward} (File 4: "Paddle round her bow, close under the
  * casing: hold {forward}"), it holds {forward} towards the marker afloat, as it walks to one on its feet; a person
  * told to paddle there with that key would do the same. The lead taught it two readings for File 2's strike (W-3): in
- * the air it presses {poop} when that is the first thing named, a reaction's time (0.3 s) after it reads it; and a
+ * the air it presses {poop} when the prompt begins with it, a reaction's time (0.3 s) after it reads it; and a
  * prompt that begins "Fly" and names no {land} is an order to fly, so it steers at the marker and does not land at it,
  * and keeps its track on the marker in a cross wind (a person told to fly along a road sees it slide sideways under
  * them, and turns into the wind).
@@ -264,8 +264,10 @@ export class Stranger {
         m.interact();
         st.pressed = 2.5;
       }
-      // (W-3) {poop} named first, in the air: pressed a reaction's time after it is read (File 2's "{poop} now.").
-      const drop = /^[^{]*\{poop\}/.test(pr);
+      // (W-3) A prompt that begins with {poop}, in the air (File 2's "{poop} now."): pressed a reaction's time after it
+      // is read. (Only at the head of the line: File 4's "From the pipe over his desk, {poop} on his log" is not an
+      // order to a gull on the wing.)
+      const drop = /^\{poop\}/.test(pr);
       if (drop && st.pressed <= 0) {
         st.react += DT;
         if (st.react >= REACTION_S) {

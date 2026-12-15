@@ -312,6 +312,8 @@ export const RUN = {
   /** A pass: within `over` m of the column's middle (flat), then `gone` m from it; with nothing dropped, a dry one. */
   over: 9,
   gone: 28,
+  /** No dry pass is begun within this of the Wing's last pass being judged (s): that was the same pass, let go early. */
+  afterJudged: 10,
   /**
    * The Wing is formed up when each is within this of its place behind the leader (m). (Within 1.5 m, as beats.ts
    * has it for m2.formed, a gull still closing on its place put five marks on the men and two drops.)
@@ -364,6 +366,8 @@ export class Mission2 extends Mission {
   /** (W-3) Over the column between the lines with the Wing behind, and whether a pass was being judged as it came over. */
   private overColumn = false;
   private overDry = false;
+  /** When the Wing's last pass was judged (mission seconds): a gull over the column just after it is not on a new pass. */
+  private judgedAt = -100;
   /** Passes over the column with nothing dropped. */
   dryPasses = 0;
   /** The Wing has been signalled once from the roof: the call carries from anywhere now. */
@@ -872,8 +876,9 @@ export class Mission2 extends Mission {
           else this.formationHolds(false);
         }
         this.passesMissed++;
+        this.judgedAt = now;
         // (V-9) After the second pass without a strike, how; once.
-        if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how');
+        if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how', 0, undefined, () => this.objectiveState('strike') !== 'active');
         for (const a of this.allies) a.comeRound(this.anchor());
       }
     }
@@ -1017,8 +1022,10 @@ export class Mission2 extends Mission {
     if (this.objectiveState('signal') !== 'done') {
       this.completeObjective('signal');
       if (this.objectiveState('strike') === 'hidden') this.setObjective('strike', 'active');
-      this.sayLine('m2.signalled');
-      this.sayLine('m2.signalled', 1);
+      // (W-3) Moot once the strike is made: a player who breaks the formation on the first run is not told how after it.
+      const struck = () => this.objectiveState('strike') !== 'active';
+      this.sayLine('m2.signalled', 0, undefined, struck);
+      this.sayLine('m2.signalled', 1, undefined, struck);
     }
     return true;
   }
@@ -1147,7 +1154,8 @@ export class Mission2 extends Mission {
       const k = this.hitch();
       const c = this.bannerCorner();
       const mid = v3((k.e + c.e) / 2, (k.n + c.n) / 2, (k.h + c.h) / 2);
-      if (this.looksAt(mid, BANNER.seenRange, BANNER.seenCone)) this.sayLineOnce('banner_seen', 'm2.banner_seen');
+      // (W-3) Moot once the Order is off the lectern or the banner is down (it was said after both to a quick player).
+      if (this.looksAt(mid, BANNER.seenRange, BANNER.seenCone)) this.sayLineOnce('banner_seen', 'm2.banner_seen', 0, undefined, () => this.bannerDown || this.document.state !== ItemState.Placed);
       return;
     }
     const fall = Math.min(1, (this.elapsed - this.bannerDownAt) / BANNER.fall);
@@ -1321,7 +1329,7 @@ export class Mission2 extends Mission {
     const flat = Math.hypot(g.pos.e - c.e, g.pos.n - c.n);
     const formed = this.flockOut && this.wingFormed();
     if (!this.overColumn) {
-      if (g.isAirborne() && formed && this.inZone() && flat < R.over) {
+      if (g.isAirborne() && formed && this.inZone() && flat < R.over && this.elapsed - this.judgedAt > R.afterJudged) {
         this.overColumn = true;
         this.overDry = this.releaseTime < 0;
       }
@@ -1334,8 +1342,9 @@ export class Mission2 extends Mission {
     // Over them, and nothing dropped: a pass all the same, so that the help comes (the first time, in a line of its own).
     this.dryPasses++;
     this.passesMissed++;
-    if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how');
-    else if (this.dryPasses === 1) this.sayLineOnce('dry', 'm2.dry');
+    const struck = () => this.objectiveState('strike') !== 'active';
+    if (this.passesMissed === STRIKE_HELP.how) this.sayLineOnce('how', 'm2.how', 0, undefined, struck);
+    else if (this.dryPasses === 1) this.sayLineOnce('dry', 'm2.dry', 0, undefined, struck);
   }
 
   /** Seen is a Hooligan; a diversion (the banner, the samovar) or a hit on a watcher, a Saboteur; and so on. */
@@ -1454,7 +1463,8 @@ export class Mission2 extends Mission {
       this.completeObjective('document');
       this.setObjective('deliver', 'active');
       if (this.objectiveState('strike') === 'active') this.setObjective('strike', 'done');
-      this.sayLine('m2.got_order');
+      // (W-3) Moot once it is delivered: held back by a full radio, it came with "The Order is aboard" (15 s of reading).
+      this.sayLine('m2.got_order', 0, undefined, () => this.delivered);
     }
   }
 
