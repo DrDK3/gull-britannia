@@ -1392,7 +1392,12 @@ export class RoadNetwork {
           // Gull Britannia (roads): not where it crosses a carriageway. Today's map draws a footway across the road at
           // every crossing point; laid as a pale strip over the tar it read as a modern painted crossing.
           const crossing = (k: number) => this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, -p.w);
-          strip(p, k0, k1, -p.w, p.w, h, h, inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL, KIND.path, undefined, (k) => !crossing(k));
+          // Gull Britannia: (roads) a piece is left out where both its ends touch the carriageway or either is half a
+          // metre into it, not wherever one end does: a path's end joined to a road (0.3 m into it) lost its last
+          // whole piece, and the walkers who read the path's top walked half a metre over the turf there.
+          const deep = (k: number) => this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, 0.5);
+          const piece = (k: number) => !(crossing(k) && crossing(k + 1)) && !deep(k) && !deep(k + 1);
+          strip(p, k0, k1, -p.w, p.w, h, h, inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL, KIND.path, undefined, undefined, piece);
           // Gull Britannia: (roads) a bank down from each edge (a stone wall in the towns) where the path stands over the
           // ground beside it, as a road has: a path along a bank above a road, or across a slope steeper than the town's
           // 4 m ground can follow, floated with nothing under its edge (by up to 3 m in the castle's woods).
