@@ -89,8 +89,15 @@ describe('the Yacht Club’s terrace in 1967', () => {
       if (y < -0.1 && y > -0.4 && x > CLUB_1967.southGable.x0 - 0.1 && x < CLUB_1967.southGable.x1 + 0.1) apex = Math.max(apex, pos.getY(i) - 3.3);
     }
     expect(apex).toBeGreaterThan(10);
-    // Its hard is the terrace's level where the wing stood.
-    for (const [x, y] of [[2, -5], [6, -9], [4, -2]] as const) expect(rdycPlatformAt(...rdycToEN(x, y))).toBe(3.3);
+    // Its hard is drawn at the terrace's level where the wing stood (e, n).
+    const club = buildRdycClub(true).group;
+    club.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    for (const [e, n] of [[1.5, -13], [5, -9], [4.5, -4]] as const) {
+      ray.set(new THREE.Vector3(e, 40, -n), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(club, true)[0];
+      expect(hit?.point.y, `hard at ${e}, ${n}`).toBeCloseTo(3.31, 1);
+    }
   });
 
   it('has an unbroken rail where today’s gangway lands', () => {

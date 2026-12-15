@@ -161,11 +161,8 @@ export function rdycKeepOut(footprint: readonly (readonly [number, number])[], m
 /** The terrace (and the ground behind the wall to the north) at the club's floor level: the wall, then inland round the buildings. */
 export const RDYC_PLATFORM: [number, number][] = [
   ...SEA_WALL,
-  // Gull Britannia: (agent contour) on round the south wing's outline, so that in 1967, when the wing is not there,
-  // its place is the club's hard at the terrace's level (the 1904 sheet letters "Slip" on it); today the wing stands on it.
-  [-0.6, -15.4],
-  [7.6, -13.5],
-  [6.0, -3.0],
+  [-1.0, -15.0],
+  [2.0, -14.2],
   [3.0, -2.0],
   [2.0, 10.0],
   [-6.0, 12.0],
@@ -941,6 +938,19 @@ export function buildRdycClub(era1967 = false): RdycClub {
     const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
     b.quad('stone', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
   }
+  // Gull Britannia: (agent contour) in 1967 the south wing's place is the club's hard at the terrace's level (the 1904
+  // sheet letters "Slip" on it). Drawn, not laid in the ground: RDYC_PLATFORM is the ground's rule for both eras, and
+  // widened it re-dealt the town's walkers (tests/gull/peopleTown.test.ts).
+  if (era1967) {
+    const hard = CLUB_1967.hard;
+    b.poly('paving', hard.map(([e, n]) => new THREE.Vector3(e, terraceY + 0.01, -n)), UP);
+    for (let i = 0; i < hard.length; i++) {
+      const a = hard[i]!;
+      const c = hard[(i + 1) % hard.length]!;
+      const out = new THREE.Vector3(c[1] - a[1], 0, c[0] - a[0]);
+      b.quad('coping', new THREE.Vector3(a[0], -1, -a[1]), new THREE.Vector3(c[0], -1, -c[1]), new THREE.Vector3(c[0], terraceY, -c[1]), new THREE.Vector3(a[0], terraceY, -a[1]), out);
+    }
+  }
   // The sea wall: rubble stone from below the bed to a granite coping, the club's stretch and on south.
   const seaWall = (pts: [number, number][], topM: number, foot = -4.5) => {
     for (let i = 0; i < pts.length - 1; i++) {
@@ -1090,6 +1100,8 @@ export function clinkerHull(L: number, B: number, D: number): THREE.BufferGeomet
  */
 export const CLUB_1967 = {
   southGable: { x0: 1.2, x1: 7.8 },
+  /** The hard where today's south wing stands (e, n), beside the terrace: drawn at the terrace's level in 1967. */
+  hard: [[-1.0, -15.0], [-0.6, -15.4], [7.6, -13.5], [6.0, -3.0], [3.0, -2.0], [2.0, -14.2]] as readonly (readonly [number, number])[],
 } as const;
 
 /** Where the starting gun stands on the terrace, and the dinghies (frame x, y; `a` the way the stem points, rad from +x). */
