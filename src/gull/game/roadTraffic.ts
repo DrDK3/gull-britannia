@@ -91,6 +91,8 @@ const TURN_MIN = 0.2;
  * standing, and its speed over TURN_RADIUS_M more when moving.
  */
 const OFFSET_EASE_M = 2;
+/** A body more than this off its lane's bearing (rad) is still swinging round: one behind it keeps behind what it sees. */
+const SWING = 0.6;
 const TURN_STILL = 0.9;
 const TURN_RADIUS_M = 2.5;
 
@@ -138,6 +140,14 @@ interface Drive {
   /** (smooth) Where smoothing had its middle a step ago, the jump being taken up (m), and the heading shown (rad). */
   sm?: { e: number; n: number };
   offE: number;
+  /**
+   * (smooth) Where it is on its lane's own line, and the way that runs there: what every driver's decisions go by
+   * (room, across, the tank), as they did when that was where a vehicle was drawn. Decided on the smoothed poses, three
+   * at a junction each mid-turn took each other to be across their ways, and stood for good.
+   */
+  at: { e: number; n: number; heading: number };
+  /** (smooth) Its body is still coming round (more than SWING rad off its lane's bearing): seen by one behind it. */
+  swing: boolean;
   offN: number;
   yaw?: number;
 }
@@ -251,10 +261,11 @@ export class RoadTraffic implements MoverDriver {
       const bus = m.kind === 'bus';
       const keep = m.data as { halfLen: number; halfWid: number };
       const seg = this.segs[v.seg]!;
-      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0, prev: -1, prevDir: 1, offE: 0, offN: 0 };
+      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0, prev: -1, prevDir: 1, offE: 0, offN: 0, at: { e: 0, n: 0, heading: 0 }, swing: false };
       m.data = d as unknown as Record<string, unknown>;
       m.active = !this.closed.has(v.seg) && seg.len > 0;
       d.next = this.choose(d);
+      this.setAt(d);
       if (m.active) {
         const p = this.poseOf(d);
         d.sm = { e: p.e, n: p.n };
@@ -373,6 +384,14 @@ export class RoadTraffic implements MoverDriver {
   private readonly axF: [number, number] = [0, 0];
   private readonly axR: [number, number] = [0, 0];
   private readonly legs: { seg: Seg; dir: 1 | -1 }[] = [];
+
+  /** (smooth) Where a vehicle is on its lane's own line, and the way the lane runs there (Drive.at). */
+  private setAt(d: Drive): void {
+    const p = this.lane(d);
+    d.at.e = p.e;
+    d.at.n = p.n;
+    d.at.heading = Math.atan2(p.de, p.dn);
+  }
 
   /** A road's lane is this far left of its line (m): a quarter of its width, 1.6 m at most. */
   private sideOf(seg: Seg): number {
@@ -516,13 +535,15 @@ export class RoadTraffic implements MoverDriver {
    */
   private room(m: Mover, ctx: MoverContext): { gap: number; why: 'gull' | 'car' | undefined; by?: Mover } {
     const d = this.d(m);
-    const p = m.pose;
+    // (smooth) By where it is on its lane, not by where its body is shown coming round: Drive.at.
+    const p = d.at;
+    const ph = m.pose.h;
     let gap = Infinity;
     let why: 'gull' | 'car' | undefined;
     let by: Mover | undefined;
     const g = ctx.gull;
     // The gull, on its feet, about the road's level (not on a wall, a roof, or this vehicle's own roof).
-    if (g && g.onFoot && Math.hypot(g.pos.e - p.e, g.pos.n - p.n) < LOOK_M + d.halfLen + 3 && g.pos.h - 0.3 < p.h + 0.9 && g.pos.h > p.h - 1.5) {
+    if (g && g.onFoot && Math.hypot(g.pos.e - p.e, g.pos.n - p.n) < LOOK_M + d.halfLen + 3 && g.pos.h - 0.3 < ph + 0.9 && g.pos.h > ph - 1.5) {
       const reach = d.halfWid + 0.55;
       for (let x = 0; x <= LOOK_M + 1e-9; x += 0.5) {
         const q = this.lane(d, d.halfLen + x);
@@ -555,11 +576,28 @@ export class RoadTraffic implements MoverDriver {
     const fn = Math.cos(p.heading);
     for (const o of this.movers) {
       if (o === m || !o.active) continue;
-      const q = o.pose;
+      const od = this.d(o);
+      const q = od.at;
       const re = q.e - p.e;
       const rn = q.n - p.n;
       if (Math.abs(re) > 30 || Math.abs(rn) > 30) continue;
-      const od = this.d(o);
+      // (smooth) One whose body is still swinging round ahead (turning about at a road's end, on its way back by
+      // its lane's reckoning): this one keeps behind what is seen of it, while it moves. It waits for nobody on this
+      // account, so no ring of waiting comes of it.
+      if (od.swing && od.v > 0.05) {
+        const sp = o.pose;
+        const ae = sp.e - p.e;
+        const an = sp.n - p.n;
+        const ahead = ae * fe + an * fn;
+        if (ahead > 0 && Math.abs(ae * fn - an * fe) < d.halfWid + od.halfLen) {
+          const x = ahead - d.halfLen - od.halfLen - 1;
+          if (x < gap) {
+            gap = x;
+            why = 'car';
+            by = o;
+          }
+        }
+      }
       const same = Math.cos(q.heading - p.heading);
       if (same >= 0.5) {
         const ahead = re * fe + rn * fn;
@@ -611,7 +649,7 @@ export class RoadTraffic implements MoverDriver {
 
   /** How far ahead of its front (m) a vehicle can go before its way meets another's body (Infinity: it does not, within CROSS_LOOK_M). */
   private across(d: Drive, o: Mover, od: Drive): number {
-    const q = o.pose;
+    const q = od.at;
     const ue = Math.sin(q.heading);
     const un = Math.cos(q.heading);
     const reach = d.halfWid + od.halfWid + 0.2;
@@ -673,7 +711,7 @@ export class RoadTraffic implements MoverDriver {
       // handoff: (garrison) Stopped for the tank a while (nose to it, or behind it in its turn): the driver turns round
       // (as at a dead end), sooner if it is coming at them.
       const th = this.tankHeading?.();
-      const facing = th !== undefined && Math.cos(th - m.pose.heading) < 0;
+      const facing = th !== undefined && Math.cos(th - d.at.heading) < 0;
       d.tankWait = d.forTank && gap <= 0.5 && d.v < 0.1 ? (d.tankWait ?? 0) + dt : 0;
       if (d.backing || d.tankWait > (facing ? TANK_TURN_S : 2 * TANK_TURN_S)) {
         d.tankWait = 0;
@@ -701,6 +739,7 @@ export class RoadTraffic implements MoverDriver {
         }
       }
       this.advance(d, d.v * dt);
+      this.setAt(d);
       const p = this.poseOf(d);
       // (smooth) A jump smoothing did not foresee is taken up and let go as it drives on; the body comes round to
       // its heading at a rate a vehicle can turn at.
@@ -709,14 +748,19 @@ export class RoadTraffic implements MoverDriver {
         d.offE += d.sm.e - p.e;
         d.offN += d.sm.n - p.n;
       }
-      d.sm = { e: p.e, n: p.n };
+      if (d.sm) {
+        d.sm.e = p.e;
+        d.sm.n = p.n;
+      } else d.sm = { e: p.e, n: p.n };
       const k = Math.exp(-ds / OFFSET_EASE_M);
       d.offE = Math.abs(d.offE) < 1e-4 ? 0 : d.offE * k;
       d.offN = Math.abs(d.offN) < 1e-4 ? 0 : d.offN * k;
       const yaw0 = d.yaw ?? p.heading;
       const turn = Math.atan2(Math.sin(p.heading - yaw0), Math.cos(p.heading - yaw0));
       const most = (TURN_STILL + Math.abs(d.v) / TURN_RADIUS_M) * dt;
-      d.yaw = yaw0 + Math.max(-most, Math.min(most, turn));
+      const yaw = yaw0 + Math.max(-most, Math.min(most, turn));
+      d.yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      d.swing = Math.cos(d.yaw - d.at.heading) < Math.cos(SWING);
       m.place(p.e + d.offE, p.n + d.offN, p.h, d.yaw, p.pitch);
     }
   }
