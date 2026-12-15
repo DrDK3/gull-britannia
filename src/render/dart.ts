@@ -10,7 +10,7 @@ import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terr
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
-import { buildBatteries } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
+import { buildBatteries, updateBatteries } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
 import { insideBatteryWire } from '../gull/game/battery'; // Gull Britannia: (battery) nobody walks inside the wire
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
@@ -29,7 +29,7 @@ import { FIXED_BOATS, berthOccupancy, type Berth } from '../sim/env/marinas';
 import { BerthedFleet, type BoatSlot } from './berthed';
 import { PONTOON, buildPontoons, type Pontoons } from './pontoons';
 import { ClubBurgee, ClubEnsign } from './clubEnsign';
-import { trueWindAt, type WindAt } from './flagMotion';
+import { flagMotionReduced, trueWindAt, type WindAt } from './flagMotion'; // Gull Britannia: (battery) the radar stands still under reduced motion
 import { ShipBuoysView } from './mosaique';
 import { MOSAIQUE, SHIP_BUOYS, mooredBerth } from '../sim/env/shipBuoys';
 import { buildIslets } from './islets';
@@ -247,6 +247,7 @@ export class DartScene {
   /** The main-stream ship buoys and the superyacht on them (src/render/mosaique.ts). */
   private shipBuoys?: ShipBuoysView;
   private dressing?: Dressing; // Gull Britannia: the set-dressing of 1967 (its flags fly with the wind)
+  private batteries?: THREE.Group; // Gull Britannia: (battery) the missile batteries (the early-warning radar turns)
   /** Gull Britannia: (shopfronts) the shops as built: trade, front, street fronts, door (tests/fabric/facadeAudit.ts). */
   shopsBuilt?: { num: number; trade: number; look: number; edges: [[number, number], [number, number]][]; door?: { edge: number; k: number } }[];
   /** Gull Britannia: (the lead, O-16) the numbers of the buildings drawn on a river wall (streetFit.ts, "at the tide"), for the tests. */
@@ -1495,7 +1496,8 @@ export class DartScene {
       this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
       // Gull Britannia: (battery) the garrison's missile batteries on the hill and in Coronation Park (src/render/battery/),
       // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
-      this.fixed.add(buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group);
+      this.batteries = buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group;
+      this.fixed.add(this.batteries);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
       this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), apron: (e, n) => this.roadNet?.apronAt(e, n) !== undefined, low: this.input.detail === 'low', cloths: towerCloths() });
       this.fixed.add(this.dressing.group, this.dressing.solid);
@@ -1896,6 +1898,7 @@ export class DartScene {
     for (const en of this.ensigns) en.update(colours, trueWindAt(u.windAt, en.at.n, en.at.e, wind), u.time);
     for (const b of this.burgees) b.update(colours, trueWindAt(u.windAt, b.at.n, b.at.e, wind), u.time);
     this.dressing?.update(u.time, (e, n) => trueWindAt(u.windAt, n, e, wind)); // Gull Britannia: the garrison's flags
+    if (this.batteries) updateBatteries(this.batteries, u.time, flagMotionReduced()); // Gull Britannia: (battery)
     if (this.shipBuoys) {
       const at = this.shipBuoys.flagsAt;
       this.shipBuoys.update(colours, trueWindAt(u.windAt, at.n, at.e, wind), u.time, u.camera);

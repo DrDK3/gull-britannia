@@ -85,8 +85,14 @@ interface Kits {
   near: Kit;
   fine: Kit;
   far: Kit;
+  /** The early-warning radar's head, which turns: drawn about its mast's top (`spinAt`). */
+  spin: Kit;
+  spinAt?: THREE.Vector3;
   low: boolean;
 }
+
+/** The early-warning radar's turn (rad/s): about six turns a minute (A). */
+export const P12_TURN = (2 * Math.PI) / 10;
 
 /** A cylinder about an axis from a to b (scene space), radius r at a and rb at b. */
 function cyl(kit: Kit, a: THREE.Vector3, b: THREE.Vector3, r: number, hex: number, seg = 10, rb = r): void {
@@ -394,24 +400,26 @@ function drawCabin(k: Kits, p: Extract<Piece, { kind: CabinKind }>, base: number
     const top = foot.clone().setY(base + P12_MAST.top);
     cyl(k.near, foot, top, P12_MAST.r, P.green, 8);
     const look = axes(p.bearing + 20);
+    k.spinAt = top.clone();
+    const spin = { near: k.spin, fine: k.spin };
     const fw = 8.4;
     const fh = 3.0;
     const fc = top.clone().addScaledVector(look.a, 0.3);
-    frameBox(k.near, fc, look.c, UP, look.a, fw, 0.12, 0.12, P.darkGreen);
-    frameBox(k.near, fc.clone().setY(fc.y + fh / 2), look.c, UP, look.a, fw, 0.1, 0.1, P.darkGreen);
-    frameBox(k.near, fc.clone().setY(fc.y - fh / 2), look.c, UP, look.a, fw, 0.1, 0.1, P.darkGreen);
-    for (const s of [-1, 1]) frameBox(k.near, fc.clone().addScaledVector(look.c, (s * fw) / 2), look.c, UP, look.a, 0.1, fh, 0.1, P.darkGreen);
-    strut(k.near, foot.clone().setY(top.y - 1.8), fc.clone().addScaledVector(look.c, -fw / 2), 0.05, P.darkGreen, 4);
-    strut(k.near, foot.clone().setY(top.y - 1.8), fc.clone().addScaledVector(look.c, fw / 2), 0.05, P.darkGreen, 4);
+    frameBox(spin.near, fc, look.c, UP, look.a, fw, 0.12, 0.12, P.darkGreen);
+    frameBox(spin.near, fc.clone().setY(fc.y + fh / 2), look.c, UP, look.a, fw, 0.1, 0.1, P.darkGreen);
+    frameBox(spin.near, fc.clone().setY(fc.y - fh / 2), look.c, UP, look.a, fw, 0.1, 0.1, P.darkGreen);
+    for (const s of [-1, 1]) frameBox(spin.near, fc.clone().addScaledVector(look.c, (s * fw) / 2), look.c, UP, look.a, 0.1, fh, 0.1, P.darkGreen);
+    strut(spin.near, foot.clone().setY(top.y - 1.8), fc.clone().addScaledVector(look.c, -fw / 2), 0.05, P.darkGreen, 4);
+    strut(spin.near, foot.clone().setY(top.y - 1.8), fc.clone().addScaledVector(look.c, fw / 2), 0.05, P.darkGreen, 4);
     const cols = 6;
     for (let i = 0; i < cols; i++) for (let j = 0; j < 3; j++) {
       const y0 = fc.clone().addScaledVector(look.c, -fw / 2 + ((i + 0.5) * fw) / cols).setY(fc.y - fh / 2 + ((j + 0.5) * fh) / 3);
       const tip = y0.clone().addScaledVector(look.a, 2.4);
-      strut(k.near, y0, tip, 0.03, P.darkGreen, 3);
+      strut(spin.near, y0, tip, 0.03, P.darkGreen, 3);
       if (!k.low) for (let x = 0.3; x <= 2.3; x += 0.4) {
         const q = y0.clone().addScaledVector(look.a, x);
         const half = 0.42 - x * 0.06;
-        strut(k.fine, q.clone().addScaledVector(look.c, -half), q.clone().addScaledVector(look.c, half), 0.012, P.white, 3);
+        strut(spin.fine, q.clone().addScaledVector(look.c, -half), q.clone().addScaledVector(look.c, half), 0.012, P.white, 3);
       }
     }
   } else if (p.kind === 'snr125') {
@@ -548,7 +556,7 @@ function wire(k: Kits, s: BatterySite, ground: (e: number, n: number) => number)
 
 /** One site drawn: its LOD (near and far) and its triangles. */
 function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats: { near: number; fine: number; far: number } } {
-  const k: Kits = { near: new Kit(), fine: new Kit(), far: new Kit(), low: input.low === true };
+  const k: Kits = { near: new Kit(), fine: new Kit(), far: new Kit(), spin: new Kit(), low: input.low === true };
   const ground = input.ground;
   for (const p of sitePieces(s)) {
     const base = pieceBase(p, ground);
@@ -568,6 +576,15 @@ function buildSite(s: BatterySite, input: BatteryInput): { lod: THREE.LOD; stats
   const fineMesh = k.fine.mesh('battery-fine');
   fineMesh.castShadow = false;
   near.add(nearMesh, fineMesh);
+  if (k.spinAt && k.spin.pos.length) {
+    // The turning head: its geometry about the mast's top, the mesh at the top, turned by `updateBatteries`.
+    const spin = k.spin.mesh('battery-spin');
+    spin.castShadow = false;
+    spin.geometry.translate(-k.spinAt.x, -k.spinAt.y, -k.spinAt.z);
+    spin.position.copy(k.spinAt).sub(new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]));
+    spin.userData.spin = true;
+    near.add(spin);
+  }
   const farMesh = k.far.mesh('battery-far');
   farMesh.castShadow = false;
   const c = new THREE.Vector3(s.centre[0], ground(s.centre[0], s.centre[1]), -s.centre[1]);
@@ -590,6 +607,16 @@ export function buildBatteries(input: BatteryInput): BatteriesDrawn {
     stats[s.id] = d.stats;
   }
   return { group, stats };
+}
+
+/**
+ * Turn the early-warning radar's head by the clock (s): drawing only. Under reduced motion it stands still, looking
+ * where it was built to look.
+ */
+export function updateBatteries(group: THREE.Object3D, time: number, still: boolean): void {
+  group.traverse((o) => {
+    if (o.userData.spin) o.rotation.y = still ? 0 : -((time * P12_TURN) % (2 * Math.PI));
+  });
 }
 
 /** For the tests: the near and the fine kits' meshes of a site, unplaced (scene space, heights m ODN). */
