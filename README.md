@@ -8,7 +8,7 @@ A free, single-player seagull stealth comedy that plays in the browser. You are 
 
 | | |
 | --- | --- |
-| ![File 3, Low Tide: the Boat Float on the mud](public/shots/03_low_tide.jpg) | ![File 4: S-197 alongside at Sandquay](public/shots/04_das_boot_das_gull.jpg) |
+| ![File 3, Low Tide: the Boat Float on the mud](public/shots/03_low_tide.jpg) | ![File 4: S-197 alongside at Sandquay](public/shots/04_watch_your_steppe.jpg) |
 | ![File 5: the floating bridge, the courier and his dog](public/shots/06_the_dachshund_exchange.jpg) | ![The other side's paperwork, intercepted](public/shots/08_the_intercept.jpg) |
 
 ## Play
@@ -28,7 +28,7 @@ Six files, played in order (each opens the next; *Unlock all operations* in Sett
 | 1 | **A Chip Off the Old Block** | Bayard's Cove. One sentry, one dispatch, one lunch. Learn to fly, then take the courier's dispatch from the table outside the Custom House, unseen or by distraction. | 5 min |
 | 2 | **The Inspection** | The South Embankment. A parade, a lectern, a flock. Scout the stand, signal the Bomber Wing, lead a strike on the column, take the Inspection Order in the chaos. | 6 min |
 | 3 | **Low Tide** | The Boat Float at low water. Twelve boats, one list, one tin. Reach the *Dorothy May* without being read through Sgt Sorokin's glass. | 7 min |
-| 4 | **Das Boot, Das Gull** | Sandquay at dusk. A submarine, an open hatch, twenty-four crates. Go below decks and come out with the cipher wheel. | 7 min |
+| 4 | **Watch Your Steppe** | Sandquay at dusk. A submarine, an open hatch, twenty-four crates. Go below decks and come out with the cipher wheel. | 7 min |
 | 5 | **The Dachshund Exchange** | The Higher Ferry, first crossing, in mist. A wheel for a fisherman, and a dog with the post. | 9 min |
 | 6 | **The Last Ferry** | The whole harbour, after dark, in a rising gale. A warrant, a key, a chain, the last ferry. | 14 min |
 | 7 | **Elevenses** (postscript) | The Range, off the mouth. A cruiser, a stowaway gull who wants to come over and squawks no English, a signal to read with the cipher wheel and a dumb show, then one run down her blind side to the galley's ventilator before tea. | 3½ min |
