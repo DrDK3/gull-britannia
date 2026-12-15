@@ -146,6 +146,10 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
   const ops = OPERATIONS.filter((o, i) => o.playable && (!o.postscript || unlocked(i)));
   const surveyed = st.survey.fixed.length;
+  // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
+  // File 6, and File 1 again when there is nothing left to do.
+  const nextAt = ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
+  const first = nextAt < 0 ? 0 : nextAt;
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
   return (
@@ -169,7 +173,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               const best = st.saved.best[o.id];
               // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs
               // for a screen reader), so that every file and every button is in view at 960×540.
-              const next = i === ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
+              const next = i === nextAt;
               const open = unlocked(i);
               // A locked file is one line, its title only: the reason is said once, above the first of them.
               const firstLocked = i === ops.findIndex((_, j) => !unlocked(j));
@@ -180,7 +184,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                       Finish the previous operation to open the next file.
                     </p>
                   )}
-                  <button className={open ? (i === 0 ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === 0 ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
+                  <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
                     <b>
                       File {OPERATIONS.indexOf(o) + 1}: {o.title}
                     </b>

@@ -21,7 +21,7 @@ Each operation opens on the scene with a **Click to fly** card: nothing moves an
 
 ## The campaign
 
-Six files, played in order (each opens the next; *Unlock all operations* in Settings opens them all), and free flight.
+Six files, played in order (each opens the next; *Unlock all operations* in Settings opens them all), a postscript that is listed once File 6 is done, and free flight.
 
 | # | File | Where, and what | Par |
 | --- | --- | --- | --- |
@@ -31,6 +31,7 @@ Six files, played in order (each opens the next; *Unlock all operations* in Sett
 | 4 | **Das Boot, Das Gull** | Sandquay at dusk. A submarine, an open hatch, twenty-four crates. Go below decks and come out with the cipher wheel. | 7 min |
 | 5 | **The Dachshund Exchange** | The Higher Ferry, first crossing, in mist. A wheel for a fisherman, and a dog with the post. | 9 min |
 | 6 | **The Last Ferry** | The whole harbour, after dark, in a rising gale. A warrant, a key, a chain, the last ferry. | 14 min |
+| 7 | **Elevenses** (postscript) | The Range, off the mouth. A cruiser, a stowaway gull who wants to come over and squawks no English, a signal to read with the cipher wheel and a dumb show, then one run down her blind side to the galley's ventilator before tea. | 3½ min |
 
 The campaign is about an hour at par; one and a half to two hours the first time through, with retries. **Free flight** gives you the harbour with no orders, in calm, breeze or gale.
 
