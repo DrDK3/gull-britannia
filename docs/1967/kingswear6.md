@@ -50,3 +50,50 @@ the doors.
   doors of Nos 1 and 2 and of Nos 3 and 4 in pairs and No. 5's alone, gardens 10.8 m down to the road at 22.2 m.
 
 The bays and hoods are solid (a bake); the gardens' walls and steps are drawing only.
+
+## The track plan
+
+The owner's notes: "Train lines are not drawn or configured correctly." "The train station and platform area are not
+drawn correctly." This round reads the station's roads from the record, lists where the game differed, and lays the
+roads of 1967 by rule.
+
+### Sources read
+
+| Source | Host | What it gave |
+| --- | --- | --- |
+| OS 25-inch Devon, second edition, about 1904 | mapseries-tilesets.s3.amazonaws.com (NLS layer `25_inch/devon2nd`), registered to today's outlines with a shift of (−1, −2) m by `tools/kingswear/sheet.py` | The roads along the river wall converging with the rest at about n 290; the turntable at about (232, 250) with short spokes to its north-east; "S.B." at about (219, 257); the wharf's jetty and cranes (**E**, for 1904) |
+| OS six-inch National Grid, about 1960 | the same bucket (`os/britain10knatgrid`), shift (+1, +1) | The turntable at (233, 243); the roads beyond it leaving its rim to the north-east at bearings of about 21°, 37° and 52° from its centre, ending about n 270 to 300; double track over the Waterhead bridge; one road beside the running line north of the creek, closing in about n 560 to 600 (**E**, for about 1960) |
+| Historic England list entry 1308783 | read at britishlistedbuildings.co.uk (historicengland.org.uk refused earlier rounds) | "Train shed over platforms and line adjoining north west", boarded sides, timber trusses, corrugated asbestos with a glazed ridge; the platform "extends to north east" under a canopy on iron lattice piers (**V**) |
+| Aerofilms EPW024180, EPW024210, EPW024212, EPW024214 (1928), EAW007575, EAW007576 (1947) | britainfromabove.org.uk, 580-pixel images | The shed, the yard full of wagons, the jetty; too small to count rails (**E**, form only) |
+| Wikipedia, "Kingswear railway station" | read in earlier rounds (`docs/1967/kingswear.md`); refused this round (429) | The 1928 double bridge at Waterhead, Platform 2 lifted after 1968, goods ended 14 June 1965 (**V**) |
+
+No source of the 1960s was found that counts the yard's roads in June 1967; the 1961 signalling diagram (RMweb) was
+not reachable.
+
+### The record's plan against the game's (before this round)
+
+| What | The record | The game before | Now |
+| --- | --- | --- | --- |
+| Release road | Beside platform 1's road at the usual centres (about 3.4 m; **A** for the figure) | 3.06 to 3.12 m off it, and through the shed's outer wall for its first 31 m | 3.4 m off it from the crossover to the bridge (`TRACK_CENTRES`) |
+| Crossover | Two turnouts of about 1 in 7 (**A**) | A straight diagonal | Eased in by a half-cosine over `easeLength(3.4, 7)` + 6 m |
+| Wharf-side road | Roads along the wall (1904, **E**) | 1.61 m from the release road, joined to nothing | Two road widths out, easing in to 3.4 m and into the release road by a turnout |
+| Yard roads | Spokes of the turntable (1904 and 1960, **E**) | Four roads in a fan, one beginning in mid-air, roads meeting at 10 to 25° with no points | Three spokes from the table's rim (21°, 37°, 52°), each to a buffer stop |
+| Wharf line | Along the wall into the station's roads (1904, **E**) | Joined nothing | From the setts' last bend round onto the wall's line and into the release road (radius 150 m) |
+| North of the creek | One road beside the running line, closing in about n 590 (1960, **E**) | Three of today's roads 1.8 to 7 m beside it | One: the Hoodown road, out of the running line at (229.7, 408.6), 8 m off it, back in at (233.2, 590.0); the second road over the bridge joins it |
+| Corners | Railway curves | Kinks up to 24.6° between the map's points | The running and platform roads' corners eased (`easeMain`); every laid road 100 m radius or more, the wharf-side's 78 m |
+| Buffer stops | At every dead end | None drawn | One at every road end that joins nothing (not at the turntable) |
+| Turnouts | Long timbers under both roads, a crossing with check rails | Two sets of sleepers through each other | Long timbers under both roads where centres are under 3 m apart; check rails at the crossing (`src/render/railway.ts`) |
+
+Rails are at 1.435 m gauge (**V**), sleepers 2.6 m every 0.75 m (**A**), on a ballast shoulder (as before).
+
+### What was moved for it (each the least it takes)
+
+- Yard lamps: three, to 2.8 m from every road (one stood in platform 2's four-foot, one beside the wharf's road).
+- Discs: two, to 1.8 m from the release and wharf-side roads (they were 1.2 and 1.6 m off).
+- Platform 1's starter: to the river side of the release road, 2.6 m from it (it stood between the two roads, 1.7 m
+  from each; **A** where it stood).
+- The home bracket: 1.5 m west, 3.0 m from the nearest road (it was 4.5 m from every road after the throat eased).
+- The signal box: 0.2 m west of where the 1904 sheet writes "S.B.", 2.3 m clear of platform 2's road.
+- The survey's goods-yard station: onto the stored van on carriage siding 1, 20.4 m from the table's rim.
+- Wagons and yard things: onto the new roads, none within 5 m of the table's rim (where the spokes are closer than
+  3.3 m).
