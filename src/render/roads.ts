@@ -1396,8 +1396,47 @@ export class RoadNetwork {
           // metre into it, not wherever one end does: a path's end joined to a road (0.3 m into it) lost its last
           // whole piece, and the walkers who read the path's top walked half a metre over the turf there.
           const deep = (k: number) => this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, 0.5);
-          const piece = (k: number) => !(crossing(k) && crossing(k + 1)) && !deep(k) && !deep(k + 1);
-          strip(p, k0, k1, -p.w, p.w, h, h, inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL, KIND.path, undefined, undefined, piece);
+          // Kingswear's paths are drawn as they were (agent contour's ground): a piece touching a carriageway is left out.
+          const kw = inKingswear(p.e[km]!, p.n[km]!);
+          const piece = (k: number) => (kw ? !crossing(k) && !crossing(k + 1) : !(crossing(k) && crossing(k + 1)) && !deep(k) && !deep(k + 1));
+          const pathColour = inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL;
+          strip(p, k0, k1, -p.w, p.w, h, h, pathColour, KIND.path, undefined, undefined, piece);
+          // A piece with one end off the carriageway and the other in it is drawn from the carriageway's edge (found by
+          // halving), so the path meets the tar with no gap and lays no strip across it.
+          for (let k = k0; k < k1 && !kw; k++) {
+            if (piece(k)) continue;
+            const offA = !crossing(k);
+            if (offA === !crossing(k + 1)) continue;
+            const [kOff, kIn] = offA ? [k, k + 1] : [k + 1, k];
+            let lo = 0;
+            let hi = 1;
+            for (let it = 0; it < 12; it++) {
+              const m = (lo + hi) / 2;
+              const me = p.e[kOff]! + (p.e[kIn]! - p.e[kOff]!) * m;
+              const mn = p.n[kOff]! + (p.n[kIn]! - p.n[kOff]!) * m;
+              if (this.onOtherCarriageway(me, mn, pi, 0)) hi = m;
+              else lo = m;
+            }
+            if (lo < 0.05) continue;
+            const pick = (arr: Float64Array | Float32Array, f: (a: number, b: number) => number) => (offA ? [arr[kOff]!, f(arr[kOff]!, arr[kIn]!)] : [f(arr[kOff]!, arr[kIn]!), arr[kOff]!]);
+            const mix = (a: number, b: number) => a + (b - a) * lo;
+            const keep = (a: number) => a;
+            const sub = {
+              ...p,
+              e: Float64Array.from(pick(p.e, mix)),
+              n: Float64Array.from(pick(p.n, mix)),
+              h: Float64Array.from(pick(p.h, mix)),
+              de: Float64Array.from(pick(p.de, keep)),
+              dn: Float64Array.from(pick(p.dn, keep)),
+              s: Float64Array.from(pick(p.s, mix)),
+              mark: Float32Array.from(pick(p.mark, keep)),
+              wl: Float32Array.from(pick(p.wl, keep)),
+              wr: Float32Array.from(pick(p.wr, keep)),
+              pl: Float32Array.from(pick(p.pl, keep)),
+              pr: Float32Array.from(pick(p.pr, keep)),
+            };
+            strip(sub, 0, 1, -p.w, p.w, (q) => sub.h[q]!, (q) => sub.h[q]!, pathColour, KIND.path);
+          }
           // Gull Britannia: (roads) a bank down from each edge (a stone wall in the towns) where the path stands over the
           // ground beside it, as a road has: a path along a bank above a road, or across a slope steeper than the town's
           // 4 m ground can follow, floated with nothing under its edge (by up to 3 m in the castle's woods).
