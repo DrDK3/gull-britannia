@@ -111,6 +111,8 @@ export const OUT_WAIT_A = 16.2;
 const PIPE_MID_C = (PIPES.c0 + PIPES.c1) / 2;
 /** (wayin) Over the desk: this close along the pipe to the log, a drop lands on it (m). */
 export const OVER_DESK = 0.25;
+/** The sheet waits for the file's last lines to be read, this long after the wheel is home at most (seconds). */
+export const LAST_WORDS_S = 20;
 /** (wayin) Out in the river with the wheel, past her bow: this far forward a flight to Mrs Wimbush keeps out of every
  * man's ears on deck (a, m: 18 m off Borovsky's hatch on the line to her roof). */
 export const PADDLE_TO_A = 40;
@@ -183,6 +185,8 @@ export class Mission4 extends Mission {
   rampPerch!: Perch;
   delivered = false;
   deliveredEarly = false;
+  /** When the wheel came home (-1 before). */
+  deliveredAt = -1;
   logSpoiled = false;
   supperDone = false;
   /** A man of the crew has raised the alarm about a bird (Alert): they have admitted it. */
@@ -671,7 +675,7 @@ export class Mission4 extends Mission {
     }
     for (const n of this.npcs) n.phase += dt;
     if (this.objectiveState('supper') === 'active') this.setObjectiveTarget('supper', undefined);
-    if (this.delivered && !this.completed && this.watch.pieceDone()) this.completeMission(3);
+    if (this.delivered && !this.completed && this.watch.pieceDone() && this.lastWordsRead()) this.completeMission(3);
   }
 
   /** The wheel weighs the gull down: slow and low on the wing, short hops, a slower walk; loud when it flaps. */
@@ -1059,8 +1063,19 @@ export class Mission4 extends Mission {
     if (!this.admitted) this.completeObjective('unseen');
     // Mrs Wimbush has it: she will see it home.
     this.wheel.take();
+    this.deliveredAt = this.elapsed;
     this.beat('m4.delivered');
+    if (this.watch.leaveGiven) this.beat('m4.leave');
     this.watch.onWheelHome();
+  }
+
+  /**
+   * The file's last lines have been read (W-13): the sheet waits for the radio, `LAST_WORDS_S` after the wheel is home
+   * at most. A wheel brought home after the Marshal's scene once ended the file under Mrs Wimbush's first word.
+   */
+  private lastWordsRead(): boolean {
+    if (this.elapsed - this.deliveredAt > LAST_WORDS_S) return true;
+    return this.radioHeld === 0 && this.teachFree() <= this.elapsed + 0.5;
   }
 
   /**

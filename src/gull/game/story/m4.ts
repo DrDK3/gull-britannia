@@ -151,7 +151,17 @@ export const M4_STORY: FileStory = {
     {
       id: 'm4.delivered',
       when: 'The wheel is on the hotel roof.',
-      lines: [say('wimbush', 'Give it here, dear. I’ll see it home.'), say('mother', 'Received. And Borovsky has been given leave. I shouldn’t count on the Colonel’s ‘in due course’.')],
+      lines: [say('wimbush', 'Give it here, dear. I’ll see it home.'), say('mother', 'Received.')],
+    },
+    {
+      id: 'm4.relay',
+      when: 'The Marshal’s question, for a gull that is aboard or too far off to read it over their heads.',
+      lines: [say('mother', 'The Marshal is at her hatch. He has asked the sentry whether he is happy. The sentry said no.')],
+    },
+    {
+      id: 'm4.leave',
+      when: 'The wheel is home and the Colonel has said “in due course”.',
+      lines: [say('mother', 'Borovsky has been given leave. I shouldn’t count on the Colonel’s ‘in due course’.')],
     },
     {
       id: 'm4.compromised',
