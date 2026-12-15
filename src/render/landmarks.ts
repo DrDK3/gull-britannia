@@ -524,11 +524,13 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-289, 1033],
     // Gull Britannia: (sandquay) in 1967 not today's white hotel front with its balconies (the refurbishment of
     // 1994-97): a plain rendered building of the old yard by the ferry, sash windows, flat roof (docs/1967/sandquay.md).
-    walls: 0xcfcbc0,
+    // (sandquay-o49) The hotel of 1961 itself, by the record (the hotel has run here since; the old offices at the north
+    // end were pulled down in 2003-06 while it ran on): in the cream of the mid-1960s postcard, not the yard's grey.
+    walls: 0xe9dfc0,
     roof: 0x585d63,
     win: WIN.sash,
     shape: 'f',
-    source: 'Dart Marina Hotel, Sandquay (Overture place 50.35719, -3.57733; its building is the nearest footprint): rooms with river views, some with balconies (venue listing, via search). Gull Britannia: drawn as of 1967, without the balconies, its use then not known.',
+    source: 'Dart Marina Hotel, Sandquay (Overture place 50.35719, -3.57733; its building is the nearest footprint): rooms with river views, some with balconies (venue listing, via search). Gull Britannia: drawn as of 1967, without the balconies; the hotel of June 1961, made from the yard\'s offices and workshops (Devon Historic Coastal and Market Towns Survey; docs/1967/sandquay.md), cream as a postcard of the mid-1960s has it (A).',
   },
   // ---- Noss on Dart (the former Philip & Son shipyard): the owner's photographs of 5 Nov 2026 (P5).
   {

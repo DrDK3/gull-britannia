@@ -4,10 +4,10 @@ import type { DartFeatures } from '../../src/app/geoLoader';
 import { M4 } from '../../src/gull/game/m4';
 import { LATER_AT, features1967, laterAt, modernBuilding, roads1967 } from '../../src/gull/view/era1967';
 import { landmarkFor } from '../../src/render/landmarks';
-import { AREAS, KINGSWEAR_LATER, inside, kingswearLater } from '../../src/render/layout67/plan';
+import { AREAS, KINGSWEAR_LATER, housePartRing, inside, kingswearLater, kingswearParts } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
 import { buildSandquay67 } from '../../src/render/sandquay67';
-import { CHIMNEY, GANGWAY, HOTEL, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
+import { CHIMNEY, GANGWAY, HOTEL, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BLOCKS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -190,5 +190,44 @@ describe('Noss in 1967', () => {
     }
     for (const c of NOSS_PLANT) pts.push([c.at[0], c.at[1]]);
     for (const [e, n] of pts) for (const b of kept) expect(inside(b.r, e, n), `(${e.toFixed(1)}, ${n.toFixed(1)})`).toBe(false);
+  });
+});
+
+describe('The west side of Sandquay Road in 1967 (agent sandquay-o49)', () => {
+  const ringArea = (r: readonly (readonly [number, number])[]) => r.reduce((a, p, i) => a + p[0] * r[(i + 1) % r.length]![1] - r[(i + 1) % r.length]![0] * p[1], 0) / 2;
+  it('draws the two flat-topped outlines on the bank as pitched ranges on the ground they stand on', () => {
+    const t = realTownData();
+    for (const h of SANDQUAY_BLOCKS) {
+      const found = t.features.buildings.filter((b) => inside(b.r, h.at[0], h.at[1]));
+      expect(found.map((b) => b.k), h.what).toEqual([h.k]);
+      const b = found[0]!;
+      expect(b.s).toBe('f');
+      const parts = kingswearParts(b)!;
+      expect(parts).toHaveLength(h.parts.length);
+      for (const p of parts) {
+        // In the outline, with a slate roof's pitch, never over the data's top.
+        let inn = 0;
+        for (const [e, n] of p.r) if (inside(b.r, e, n)) inn++;
+        expect(inn, `${h.k}`).toBeGreaterThanOrEqual(3);
+        expect(p.t - p.e).toBeGreaterThan(2);
+        expect(p.t).toBeLessThan(b.t + 1);
+        // Its base within a metre of the ground under its lowest corner; its back wall into the bank by no more than a
+        // storey and a bit (the upper terrace's lane is behind it, 3 m above its front), with more than a storey clear above that.
+        const g = p.r.map(([e, n]) => t.groundAt(e, n));
+        expect(Math.abs(p.b - Math.min(...g)), `${h.k} base ${p.b.toFixed(1)} ground ${g.map((x) => x.toFixed(1)).join(' ')}`).toBeLessThan(1);
+        expect(Math.max(...g) - p.b, `${h.k}`).toBeLessThan(3.5);
+        expect(p.e - Math.max(...g), `${h.k}`).toBeGreaterThan(4);
+        // At most three storeys over its own ground: no block of eight storeys facing the road.
+        expect(p.e - p.b).toBeLessThanOrEqual(8.4);
+        expect(Math.abs(ringArea(p.r))).toBeGreaterThan(100);
+      }
+    }
+  });
+
+  it('is nowhere near File 4: the yard is across the road', () => {
+    for (const h of SANDQUAY_BLOCKS) for (const p of h.parts) for (const [e, n] of housePartRing(p)) {
+      expect(sqOf(e, n)[1], `${h.k}`).toBeLessThan(-8);
+      expect(Math.hypot(e - M4.roof.e, n - M4.roof.n)).toBeGreaterThan(30);
+    }
   });
 });

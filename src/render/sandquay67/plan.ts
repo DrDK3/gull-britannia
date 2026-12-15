@@ -16,6 +16,7 @@
  */
 
 import type { Machine } from '../../gull/game/plant';
+import type { HousePart } from '../layout67/plan';
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -113,7 +114,7 @@ export const SANDQUAY_BUILDINGS: readonly Building67[] = [
     c: null,
     look: { walls: CREAM, roof: RED_TILE, win: 'sash' },
     source:
-      'The hotel of June 1961, 19 bedrooms, made from the yard\'s offices and workshops (dartmarina.com/history; Devon survey); "a long three-storey cream building with a red roof" (Simplon postcard, via the research report). Its place along the road is inferred from the c. 1960 sheet and File 4; today\'s hotel stands further south by the ferry, and the 1961 one may have been there',
+      'The yard\'s long range of offices and workshops along the road (the c. 1960 sheet), converted with the rest of the yard\'s offices and workshops to residential accommodation in 1958-61 (Devon survey; dartmarina.com/history, via the research report); "a long three-storey cream building with a red roof" (Simplon postcard, via the research report). (sandquay-o49) The hotel\'s main house is the building by the ferry, where it has run since 1961 (src/render/landmarks.ts dart-marina-hotel); this range, "old offices" when it came down in 2003-06, is drawn as part of the same conversion, which File 4 calls the hotel (A)',
     confidence: 'inferred',
   },
   {
@@ -238,6 +239,48 @@ export const DINGHIES: readonly { s: number; c: number; turn: number; length: nu
 
 /** Where today's buildings go: the terrace of 2003-06 and the hotel's later block between it and the road (by centre). */
 export const SANDQUAY_AREA: Ring = [sq(-24, -1.0), sq(115, -1.0), sq(115, 45), sq(-24, 45)];
+
+// ------------------------------------------------------------------ the west side of Sandquay Road (agent sandquay-o49)
+
+/**
+ * Two flat-topped outlines of today's data on the bank west of Sandquay Road, drawn as the pitched ranges that stood
+ * there by 1960 (docs/1967/sandquay.md, "The west side of the road"), by the mechanism of Kingswear's flat-topped houses
+ * (src/render/layout67/plan.ts `kingswearParts`): a point inside each outline, its number, its parts. Drawing only for
+ * the plans (the list of buildings, the numbers, the shelves cut behind houses and the people's plans are unchanged);
+ * the roofs are in the grids, so a change is a bake. Neither is near File 4's ground (the yard is across the road).
+ *
+ * - 2886, at the foot of the College's ground where the road turns up to it: today's outline runs 44 m up a bank of one
+ *   in two from the road, and its top (28 m) is the hill's, so it was drawn as a block of eight storeys facing the road.
+ *   The six-inch sheet of about 1960 hatches only its first 20 m, on the level ground by the road (E); the 1947 air
+ *   photograph (EAW007575) has low buildings there and nothing tall (E, for 1947). Drawn as two ranges of two storeys
+ *   side by side on that level, under slate (A for the form, the height and the roofs).
+ * - 3017, the upper of the two levels of terraces on the bank ("terraced housing was begun on the west side of
+ *   Sandquay Road in the early 20th century and by the 1950s it had been built at two different levels": the Devon
+ *   Historic Coastal and Market Towns Survey, E), 71 m long and 8.5 m deep, hatched on the sheet of about 1960 (E); the
+ *   data had a flat-topped block 13 m high. Drawn as three blocks of the terrace, three storeys under slate, each a
+ *   little lower than the last as its lane falls north (A).
+ */
+export const SANDQUAY_BLOCKS: readonly { at: Pt; k: number; what: string; parts: readonly HousePart[] }[] = [
+  {
+    at: [-380, 1180],
+    k: 2886,
+    what: 'the buildings at the foot of the College\'s ground: two ranges of two storeys side by side on the level by the road',
+    parts: [
+      { a: [-369.43, 1174.68], b: [-376.74, 1191.13], w: 9, base: 0.6, eaves: 6.2, roof: 'g', pitch: 35 },
+      { a: [-377.66, 1171.02], b: [-384.97, 1187.47], w: 9, base: 0.6, eaves: 6.2, roof: 'g', pitch: 35 },
+    ],
+  },
+  {
+    at: [-348, 1114],
+    k: 3017,
+    what: 'the upper terrace on the bank west of Sandquay Road: three blocks of three storeys stepping down to the north',
+    parts: [
+      { a: [-335.18, 1081.97], b: [-343.67, 1103.5], w: 8.2, base: 1.5, eaves: 8.4, roof: 'g', pitch: 35 },
+      { a: [-343.67, 1103.5], b: [-352.33, 1125.5], w: 8.2, base: 1.9, eaves: 8.4, roof: 'g', pitch: 35 },
+      { a: [-352.33, 1125.5], b: [-360.82, 1147.03], w: 8.2, base: 0.6, eaves: 8.4, roof: 'g', pitch: 35 },
+    ],
+  },
+];
 
 // ------------------------------------------------------------------ Noss
 
@@ -453,7 +496,7 @@ export const APRON_TIMBER = { u: -17, v: -1.4, length: 4 } as const;
 
 /**
  * Gull Britannia (agent look4; the fifth review, V-20: "Sandquay's yard is a bare grey plain"): the yard at work, all
- * guessed. On the apron's west side a working boat under repair with staging along her, steel plate and timber; on its
+ * guessed. On the apron's west side a working boat under repair with staging along her, planking and timber; on its
  * east side a mobile crane, a yacht waiting on her cradle and a dinghy on trestles being painted. In the north yard a
  * derrick by the engine house, drums and a timber stack between the gabled sheds, whose river doors stand open.
  * Nothing new comes south of s 77 or nearer the road than c 8 in the yard: File 4 plays between the wing's roof
@@ -463,8 +506,11 @@ export const APRON_TIMBER = { u: -17, v: -1.4, length: 4 } as const;
 export const APRON_WORK = {
   /** A working boat under repair on blocks, staging along both her sides. */
   repair: { u: 4, v: -8, turn: 2, type: 'crabber-blue', length: 10 },
-  /** Steel plate stacked on bearers (u, v, plates). */
-  plate: { u: -4.5, v: -6.2, count: 9 },
+  /**
+   * (sandquay-o49, D48) Sawn planking for her stacked on bearers (u, v, layers). It was steel plate, which is a
+   * shipyard's: the record has the steel work moved to Noss in 1958 and Sandquay a yacht marina (docs/1967/sandquay.md).
+   */
+  planking: { u: -4.5, v: -6.2, count: 9 },
   /** Timber baulks on bearers. */
   baulks: { u: 15.5, v: -7.2, length: 5 },
   /** A hand cart with a coil of rope, beside the cutter. */
