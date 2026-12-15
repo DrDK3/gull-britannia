@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { GREEN_BOX, buildGreenMask, maskAt } from '../../src/render/green/greenMask';
 import { kingswearTrackPlan } from '../../src/render/layout67/kingswearTrack';
+import { SANDQUAY_BLOCKS } from '../../src/render/sandquay67/plan';
 import { KINGSWEAR_GARDENS, KINGSWEAR_HOUSES, TOWN_BLOCKS, housePartRing, inKingswear, inside, kingswearParts } from '../../src/render/layout67/plan';
 import { terraceRoof } from '../../src/render/fabric/facade';
 import { ringArea } from '../../src/render/fabric/terrace';
@@ -78,7 +79,8 @@ describe('Kingswear 1967: the seven flat-topped houses (D44)', () => {
     for (const b of t.features.buildings) if (kingswearParts(b)) n++;
     // (And Dartmouth's two listed blocks: the Sail Loft with Broadstone House, the Floating Bridge Inn; and the College,
     // which tests/gull/college.test.ts holds.)
-    expect(n).toBe(KINGSWEAR_HOUSES.length + TOWN_BLOCKS.length + 1);
+    // handoff: (sandquay-o49) and the two outlines on the bank west of Sandquay Road (SANDQUAY_BLOCKS: tests/gull/sandquay67.test.ts).
+    expect(n).toBe(KINGSWEAR_HOUSES.length + TOWN_BLOCKS.length + SANDQUAY_BLOCKS.length + 1);
   });
 
   it('gives each part a counter-clockwise rectangle about its line', () => {

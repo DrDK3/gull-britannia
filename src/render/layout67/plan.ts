@@ -11,7 +11,7 @@
  * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club.
  */
 
-import { NOSS_GROUND, SANDQUAY_AREA, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
+import { NOSS_GROUND, SANDQUAY_AREA, SANDQUAY_BLOCKS, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -944,7 +944,9 @@ export function housePartRing(p: HousePart): Pt[] {
  */
 export function kingswearParts(b: { r: readonly Pt[]; b: number; s?: string }): { r: Pt[]; b: number; s: 'h' | 'g'; d: number; e: number; t: number; f?: number }[] | undefined {
   if (b.s !== 'f') return undefined;
-  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
+  // handoff: (sandquay-o49) and two flat-topped outlines on the bank west of Sandquay Road (src/render/sandquay67/plan.ts
+  // SANDQUAY_BLOCKS), drawn as the pitched ranges the sheet of about 1960 has there.
+  const fix = KINGSWEAR_HOUSES.find((x) => inside(b.r, x.at[0], x.at[1])) ?? TOWN_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? SANDQUAY_BLOCKS.find((x) => inside(b.r, x.at[0], x.at[1])) ?? (inside(b.r, COLLEGE.at[0], COLLEGE.at[1]) ? COLLEGE : undefined);
   if (!fix) return undefined;
   return fix.parts.map((p) => {
     const base = b.b + (p.base ?? 0);

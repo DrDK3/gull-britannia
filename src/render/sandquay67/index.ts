@@ -615,7 +615,7 @@ function apronYard(kit: Kit, ground: (e: number, n: number) => number, more: { r
 
 /**
  * The yard at work (plan.ts APRON_WORK, YARD_WORK; agent look4, V-20): on the apron a boat under repair with staging,
- * steel plate and timber, a mobile crane over a yacht on her cradle, a dinghy on trestles; in the north yard a derrick,
+ * planking and timber, a mobile crane over a yacht on her cradle, a dinghy on trestles; in the north yard a derrick,
  * drums and timber. Solid after a bake, the same on both presets; jibs, wires, guys and door leaves are drawn in `fine`
  * (drawing only), and the masts are posts (HARD_POSTS).
  */
@@ -673,9 +673,10 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
     const [lt, lu] = off(e, n, bd, -0.1 * r.length, hb + 1.05);
     beam(fine, V3(le, g, ln), V3(lt, g + 1.5, lu), 0.08, C.timber);
   }
-  // Steel plate stacked on bearers, each sheet a little askew.
+  // (sandquay-o49, D48) Sawn planking stacked on bearers, five boards to a layer, each layer a little askew: a yacht
+  // yard's stock for a wooden boat's repair (it was steel plate, a shipyard's, which went to Noss in 1958).
   {
-    const p = APRON_WORK.plate;
+    const p = APRON_WORK.planking;
     const [e, n] = apron(p.u, p.v);
     const g = ground(e, n);
     for (const du of [-0.8, 0.8]) {
@@ -683,8 +684,10 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
       kit.box(be, g, bn, 1.5, 0.12, 0.15, along + 90, C.timberDark);
     }
     for (let i = 0; i < p.count; i++) {
-      const [pe, pn] = apron(p.u + Math.sin(i * 2.1) * 0.12, p.v + Math.cos(i * 1.7) * 0.1);
-      kit.box(pe, g + 0.12 + i * 0.045, pn, 1.25, 0.04, 2.4, along + Math.sin(i * 1.3) * 3, [0x7a4a30, 0x585c5c, 0x6a4030, 0x4e4a46][i % 4]!);
+      for (let j = 0; j < 5; j++) {
+        const [pe, pn] = apron(p.u + Math.sin(i * 2.1) * 0.08, p.v + (j - 2) * 0.245 + Math.cos(i * 1.7) * 0.05);
+        kit.box(pe, g + 0.12 + i * 0.045, pn, 0.23, 0.04, 2.4, along + Math.sin(i * 1.3 + j) * 1.5, [0xa38660, 0x9a7d58, 0xb09370, 0x8f7250][(i + j) % 4]!);
+      }
     }
   }
   // Timber baulks on bearers.
