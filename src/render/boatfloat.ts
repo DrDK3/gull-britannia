@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Gull Britannia (agent water2): the boats' contact with the water.
 import { ContactSkirts } from './afloat/skirt';
 import { Batches } from './batch'; // Gull Britannia (agent budget)
@@ -542,17 +543,24 @@ function bridgeFace(f: { e: number; n: number; ue: number; un: number; top: numb
   web.lineTo(r + 0.5, yTop);
   web.lineTo(-r - 0.5, yTop);
   web.lineTo(-r - 0.5, spring - 0.1);
-  const g = new THREE.Group();
-  g.name = 'boatfloat-bridge';
   // Local +z faces out over the water (the right of the wall's direction), local +x along the wall.
   const re = f.un;
   const rn = -f.ue;
   const rotY = Math.atan2(re, -rn);
-  const flat = (shape: THREE.Shape, colour: number, off: number, roughness = 0.9) => {
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 20), new THREE.MeshStandardMaterial({ color: colour, roughness, polygonOffset: true, polygonOffsetFactor: -2 - off * 20, polygonOffsetUnits: -4 - off * 40 }));
-    m.position.set(f.e + re * off, 0, -(f.n + rn * off));
-    m.rotation.y = rotY;
-    g.add(m);
+  // Gull Britannia: (the lead, 15 December 2026) one mesh a face, its layers told apart by their own colours and by
+  // how far each stands off the wall. As a mesh and a material a layer the two faces were 24 draws for under 500
+  // triangles, in File 1's opening view, which was one draw under its cap (tests/e2e/budget.e2e.cjs).
+  const layers: THREE.BufferGeometry[] = [];
+  const tint = new THREE.Color();
+  const flat = (shape: THREE.Shape, colour: number, off: number) => {
+    const geo = new THREE.ShapeGeometry(shape, 20);
+    geo.applyMatrix4(new THREE.Matrix4().makeRotationY(rotY).setPosition(f.e + re * off, 0, -(f.n + rn * off)));
+    tint.set(colour);
+    const n = geo.getAttribute('position').count;
+    const c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) c.set([tint.r, tint.g, tint.b], i * 3);
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    layers.push(geo);
   };
   const rect = (x0: number, y0: number, x1: number, y1: number) => {
     const sh = new THREE.Shape();
@@ -563,15 +571,18 @@ function bridgeFace(f: { e: number; n: number; ue: number; un: number; top: numb
     sh.lineTo(x0, y0);
     return sh;
   };
-  flat(opening, 0x0b0d0e, 0.06, 1);
-  // Iron, painted black-green and gone matt: the web, then its flanges and stiffeners a little prouder.
+  flat(opening, 0x0b0d0e, 0.06);
+  // Iron, painted black-green and gone matt: the web, then its flanges and stiffeners prouder (5 cm: in one mesh the
+  // depth buffer must tell them from the web at a few hundred metres).
   flat(web, 0x1b2320, 0.07);
-  flat(rect(-r - 0.5, yTop - 0.14, r + 0.5, yTop), 0x252e2a, 0.09);
+  flat(rect(-r - 0.5, yTop - 0.14, r + 0.5, yTop), 0x252e2a, 0.12);
   for (let x = -r; x <= r + 1e-6; x += B.span / 6) {
     const y0 = cy + Math.sqrt(Math.max(0, R * R - x * x)) + 0.02;
-    flat(rect(x - 0.05, y0, x + 0.05, yTop - 0.14), 0x252e2a, 0.09);
+    flat(rect(x - 0.05, y0, x + 0.05, yTop - 0.14), 0x252e2a, 0.12);
   }
   // The abutments: dressed stone piers each side, from the bed to the girder's bearing.
-  for (const sd of [-1, 1]) flat(rect(sd * (r + 0.55) - 0.3, foot, sd * (r + 0.55) + 0.3, spring - 0.1), 0xa69c8a, 0.07, 0.95);
-  return g;
+  for (const sd of [-1, 1]) flat(rect(sd * (r + 0.55) - 0.3, foot, sd * (r + 0.55) + 0.3, spring - 0.1), 0xa69c8a, 0.07);
+  const face = new THREE.Mesh(mergeGeometries(layers, false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -3.4, polygonOffsetUnits: -6.8 }));
+  face.name = 'boatfloat-bridge';
+  return face;
 }
