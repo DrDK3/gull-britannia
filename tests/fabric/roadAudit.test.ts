@@ -10,20 +10,23 @@ import { realTownData } from './realData';
 import type { RoadsData } from '../../src/render/population';
 
 /**
- * Measured on main (171744d, 15 December 2026) with this audit and the tests' real town reading the roads of 1967 (it
- * had read today's: tests/fabric/realData.ts).
+ * Measured on main (171744d, 15 December 2026) with this audit, the tests' real town reading the roads of 1967 (it had
+ * read today's: tests/fabric/realData.ts) and main's own rule for the faces drawn down a road's edge (only beside a road
+ * with no pavement outside the town grid; none beside a footpath). Floating and buried are metres of a line's length.
  */
 export const BEFORE: Readonly<Record<string, number>> = {
   'building:carriageway': 37,
-  'building:pavement': 241,
+  'building:pavement': 240,
   'end:gap': 52,
   'end:steps': 46,
   'end:stub': 3,
   'end:building': 1,
   'end:water': 8,
   'end:dead end': 111,
-  floating: 283,
-  buried: 86,
+  'floating m': 7406,
+  'floating over 1 m, m': 4816,
+  'buried m': 794,
+  'buried over 1 m, m': 187,
   'wall:footway in building': 269,
   'wall:path in building': 7,
   'wall:over a quay wall': 1,
@@ -35,8 +38,31 @@ export const BEFORE: Readonly<Record<string, number>> = {
   'growth:palm': 0,
 };
 
-/** Where this round left them: no count may rise above these. */
-export const NOW: Readonly<Record<string, number>> = { ...BEFORE };
+/** Where this round left them (agent roads, 15 December 2026): no count may rise above these. */
+export const NOW: Readonly<Record<string, number>> = {
+  'building:carriageway': 37,
+  'building:pavement': 41,
+  'end:gap': 33,
+  'end:steps': 0,
+  // Up from 3: the roads that led into Townstal's later estates (docs/1967/roads.md) now end where those went.
+  'end:stub': 10,
+  'end:building': 0,
+  'end:water': 8,
+  'end:dead end': 94,
+  'floating m': 204,
+  'floating over 1 m, m': 9,
+  'buried m': 732,
+  'buried over 1 m, m': 166,
+  'wall:footway in building': 37,
+  'wall:path in building': 7,
+  'wall:over a quay wall': 1,
+  'wall:bank with no steps': 0,
+  'growth:tree': 0,
+  'growth:bush': 0,
+  'growth:hedge': 0,
+  'growth:bed': 0,
+  'growth:palm': 0,
+};
 
 describe('the roads and paths of Dartmouth (the roads audit)', () => {
   const t = realTownData();

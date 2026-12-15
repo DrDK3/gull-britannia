@@ -1191,9 +1191,16 @@ export class RoadNetwork {
               continue;
             }
             const d = Math.hypot(along, lat) + (own ? 0 : CORRIDOR_TIER);
+            const level = RoadNetwork.levelAlong(p, k, along) - PATH_UNDER;
+            // Under two paths' own strips (the zigzags up the castle's cliff), the lower of the two: neither is buried.
+            if (own && pathBest[v]! < CORRIDOR_TIER) {
+              out[v] = Math.min(out[v]!, level);
+              pathBest[v] = Math.min(pathBest[v]!, d);
+              continue;
+            }
             if (d >= pathBest[v]!) continue;
             pathBest[v] = d;
-            out[v] = RoadNetwork.levelAlong(p, k, along) - PATH_UNDER;
+            out[v] = level;
           }
         }
       }
@@ -1224,6 +1231,29 @@ export class RoadNetwork {
             out[v] = Math.min(out[v]!, low);
           }
         }
+      }
+    }
+    // Gull Britannia: (roads) a footpath the 4 m ground still rises over at an edge (a crest, a hollow, where two
+    // paths or a road share a cell) is lifted to stand on it: a path is never under the turf beside it.
+    const sample = (e: number, n: number): number => {
+      const x = Math.max(0, Math.min(t.nx - 1.001, (e - t.e0) / t.cell - 0.5));
+      const y = Math.max(0, Math.min(t.ny - 1.001, (n - t.n0) / t.cell - 0.5));
+      const i = Math.floor(x);
+      const j = Math.floor(y);
+      const fx = x - i;
+      const fy = y - j;
+      const v = j * t.nx + i;
+      return (out[v]! * (1 - fx) + out[v + 1]! * fx) * (1 - fy) + (out[v + t.nx]! * (1 - fx) + out[v + t.nx + 1]! * fx) * fy;
+    };
+    for (const p of this.profiles) {
+      if (!p.carved || p.c !== 'f') continue;
+      for (let k = 0; k < p.h.length; k++) {
+        const le = -p.dn[k]!;
+        const ln = p.de[k]!;
+        const off = Math.max(0, p.w - 0.2);
+        let g = -Infinity;
+        for (const o of [-off, 0, off]) g = Math.max(g, sample(p.e[k]! + le * o, p.n[k]! + ln * o));
+        if (g > p.h[k]!) p.h[k] = g + 0.02;
       }
     }
     return out;
