@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Kit, VMAT, cabin, hull, lifebuoy, place, rail, type Hull } from '../vessels';
-import { ensign } from '../traffic';
-import { nameOnHull } from './ferries1967';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ensign, lettering } from '../traffic';
+import { nameStrip } from './ferries1967';
 import { crabber, crabberFar, farGeometry } from './fleet1967';
 import { P122, P183, type FlotillaVessel } from '../../gull/game/flotilla';
 
@@ -134,6 +135,16 @@ function boardAt(g: THREE.Group, kit: Kit, side: number, x: number, y: number, z
   }
 }
 
+/** Her pennant number on both bows, as `nameOnHull` paints a name, but one mesh and one texture for both sides. */
+function pennant(g: THREE.Group, h: Hull, text: string, z: number, o: { width: number; height: number; drop: number; colour: string; font: string }): void {
+  const m = lettering(text, o.width, o.height, o.colour, o.font);
+  if (!m) return;
+  m.geometry.dispose();
+  m.geometry = mergeGeometries([nameStrip(h, z, o.width, o.height, o.drop, -1), nameStrip(h, z, o.width, o.height, o.drop, 1)], false) ?? m.geometry;
+  m.name = 'pennant';
+  g.add(m);
+}
+
 /** A line of washing between two points: shirts, a striped vest (telnyashka), a towel. */
 function washing(kit: Kit, a: THREE.Vector3, b: THREE.Vector3): void {
   kit.rod(a, b, 0.01, VMAT.paint, 0xdddddd, 3);
@@ -234,7 +245,7 @@ export function p183(v: FlotillaVessel, land: number): THREE.Group {
   lifebuoy(kit, land * (h.deckHalf(-4.5) - 0.05), dk(-4.5) + 0.7, -4.5, land);
   const body = kit.build('patrol-183');
   near.add(body);
-  nameOnHull(near, h, v.pennant ?? '', -L * 0.34, { width: 1.6, height: 0.8, drop: 0.55, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  pennant(near, h, v.pennant ?? '', -L * 0.34, { width: 1.6, height: 0.8, drop: 0.55, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
   const far = farShape(L, P183.beam, 1.3, [[-2.2, 4.2, 1.3, 3.8, 2.8, GREY], [0.6, 0.4, 1.3, P183.mastTop, 0.3, GREY], [5.5, 7.8, 1.3, 2.4, 4.6, GREY_DARK]]);
   g.add(lod(near, far, 'patrol-183-lod'));
   g.name = 'patrol-183';
@@ -335,7 +346,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   for (const s of [-1, 1]) lifebuoy(kit, s * (h.deckHalf(12) - 0.05), dk(12) + 0.9, 12, s);
   const body = kit.build('patrol-122');
   near.add(body);
-  nameOnHull(near, h, v.pennant ?? '', -L * 0.36, { width: 3.2, height: 1.3, drop: 1.1, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
+  pennant(near, h, v.pennant ?? '', -L * 0.36, { width: 3.2, height: 1.3, drop: 1.1, colour: '#eceae2', font: '700 220px Arial, Helvetica, sans-serif' });
   const far = farShape(L, P122.beam, 1.75, [
     [-14, 34, 1.75, 2.8, 5.2, GREY], [-6, 6.5, 2.8, 7.1, 4.4, GREY], [-1.5, 0.5, 2.8, P122.mastTop, 0.4, GREY], [3.8, 2.4, 2.8, 7.4, 1.7, GREY], [14.5, 7, 1.75, 3.9, 3.8, GREY],
   ]);
