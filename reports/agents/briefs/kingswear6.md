@@ -58,15 +58,14 @@ and only then decide what to keep.
    stood, the fences along the river, the retaining wall under Fore Street. `src/render/landmarks67/kingswear.ts`,
    `kingswearPlan.ts`, `kingswearYard.ts`. The garrison's post and tower stand in the forecourt and behind the inn
    (`GARRISON_POSTS`): work round them or move them with their tests.
-4. **Lower Contour Road and Higher Contour Road, in detail.** Both run north from the village along the hill above
-   the line. From the sheets and the photographs: each road's line, width and gradient; where each begins and how
-   it joins Fore Street, Church Hill, Brixham Road and the other; the retaining walls above and below; which houses
-   stood on each in June 1967 (the villas of the 1890s to 1930s and what is later: `KINGSWEAR_LATER`, numbers kept;
-   `docs/1967/kingswear-fifth.md` has the 38 houses already taken out), their heights from the road (a house below
-   the road shows a storey less to it: `datum`, `src/render/fabric/listed.ts`), garden walls, steps down to the
-   lower road and the station, and the view between the houses that the road is known for. Set the drawn roads
-   against that (`public/geo/roads.json`, `RoadNetwork`, `src/render/roads.ts`; the road's carve into the hill),
-   and mend line, width, walls and houses. The gardens of the slope are paint (`KINGSWEAR_GARDENS`).
+4. **The contour roads: what agent `contour` left** (15 December: `reports/agents/contour.md`,
+   `docs/1967/kingswear-sixth.md`). Lower Contour Road and Higher Contour Road below their junction are cut into
+   the hill, sixteen later houses are out (`KINGSWEAR_LATER`) and the chapel at the fork is a chapel. Still to do,
+   where the record gives it: Higher Contour Road north of the junction, which still rides on the hill; the
+   retaining walls above and below the roads, the garden walls and the steps down to the station; the houses'
+   heights from each road (a house below the road shows a storey less to it: `datum`,
+   `src/render/fabric/listed.ts`). `tests/gull/contour.test.ts` counts what is wrong with Kingswear's roads: make
+   its numbers smaller, never larger. The gardens of the slope are paint (`KINGSWEAR_GARDENS`).
 5. With what is left: the creek's head at Waterhead (the mill, the bridge, the houses), Hoodown, and the shore
    road to the Higher Ferry.
 

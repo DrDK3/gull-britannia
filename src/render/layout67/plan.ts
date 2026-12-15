@@ -523,6 +523,27 @@ export const KINGSWEAR_LATER: readonly { at: Pt; was: number }[] = [
   { at: [390.7, 171.1], was: 3769 },
   { at: [342.6, 176.1], was: 3755 },
   { at: [379.9, 290.2], was: 3766 },
+  // Gull Britannia: (agent contour; owner, 15 Dec 2026: "Spittis Park and Orchard Park on lower contour road are not
+  // historically accurate") the houses along Lower and Higher Contour Roads, Wood Lane and Upper Wood Lane on neither
+  // sheet, at two registrations of the sheet of about 1960 (docs/1967/kingswear-sixth.md §4): one between Wood Lane and
+  // Lower Contour Road, and fifteen on the slope north-east of the village, where both sheets have strip gardens and
+  // plots. Confidence as above (medium; low for which of them carry the two names, which no source reached gives).
+  { at: [422.2, 236.8], was: 3779 },
+  { at: [517.4, 265.6], was: 3906 },
+  { at: [547.5, 294.9], was: 3911 },
+  { at: [564.0, 383.0], was: 3915 },
+  { at: [596.7, 303.1], was: 3923 },
+  { at: [611.1, 312.2], was: 3933 },
+  { at: [622.6, 351.1], was: 3934 },
+  { at: [631.0, 446.7], was: 3940 },
+  { at: [648.2, 434.1], was: 3942 },
+  { at: [656.3, 470.5], was: 3949 },
+  { at: [685.3, 430.1], was: 3958 },
+  { at: [691.2, 415.0], was: 3960 },
+  { at: [647.8, 281.3], was: 3946 },
+  { at: [666.7, 277.8], was: 3951 },
+  { at: [686.5, 310.7], was: 3959 },
+  { at: [745.0, 295.5], was: 3973 },
 ];
 
 /** Whether a footprint is one of KINGSWEAR_LATER (built after about 1960). */
@@ -537,7 +558,7 @@ export function kingswearLater(ring: Ring): boolean {
     n0 = Math.min(n0, n);
     n1 = Math.max(n1, n);
   }
-  if (e1 < 60 || e0 > 420 || n1 < -130 || n0 > 300) return false;
+  if (e1 < 60 || e0 > 760 || n1 < -130 || n0 > 480) return false; // (contour) out to the contour roads' north-east end
   return KINGSWEAR_LATER.some((x) => x.at[0] > e0 && x.at[0] < e1 && x.at[1] > n0 && x.at[1] < n1 && inside(ring, x.at[0], x.at[1]));
 }
 
@@ -1027,6 +1048,18 @@ export const COLLEGE: { at: Pt; k: number; what: string; parts: readonly HousePa
  * terrace.ts `level`) and where a flat-topped house is given a hipped slate roof (kingswearHip).
  */
 export const KINGSWEAR_BOX = { eMin: -60, eMax: 480, nMin: -260, nMax: 460 } as const;
+
+/**
+ * Gull Britannia: (agent contour) Kingswear and its hill out past the contour roads' north-east end (Lower and Higher
+ * Contour Roads meet at (835, 515)): where no tree is planted in a drawn road (src/render/trees.ts `keepOff`).
+ */
+export const KINGSWEAR_HILL = { eMin: -60, eMax: 900, nMin: -260, nMax: 600 } as const;
+
+/** Whether (e, n) is in KINGSWEAR_HILL. */
+export function onKingswearHill(e: number, n: number): boolean {
+  const B = KINGSWEAR_HILL;
+  return e >= B.eMin && e <= B.eMax && n >= B.nMin && n <= B.nMax;
+}
 
 /** Whether (e, n) is on Kingswear's side of the river (KINGSWEAR_BOX). */
 export function inKingswear(e: number, n: number): boolean {

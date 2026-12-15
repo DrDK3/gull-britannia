@@ -104,6 +104,30 @@ export const ZEBRAS: readonly { road: string; e: number; n: number }[] = [{ road
  * to the slip with the cars queueing on it (reports/Dartmouth and the Dart in 1967.md: the queue on Coombe Road, the
  * road widened for it in 1969). A road lying wholly inside a box is plain.
  */
+/**
+ * Gull Britannia: (agent contour) a road east of the river (every point at e > CONTOUR_EAST_M) with CONTOUR_IN_GRID of
+ * its length in the towns' grid is carved there as a road wholly in it is. Only Lower Contour Road and the lower length
+ * of Higher Contour Road are so (Dartmouth's roads out of the grid are left as they were).
+ */
+export const CONTOUR_EAST_M = 150;
+export const CONTOUR_IN_GRID = 0.85;
+/**
+ * Gull Britannia: (agent contour) and north of Kingswear's south edge (KINGSWEAR_BOX's), for the footpaths' rule in
+ * `carve`: by the castle the paths that cross the car park's road are left as they were (File 6 plays there).
+ */
+export const CONTOUR_SOUTH_M = -260;
+function mostlyInGrid(l: readonly (readonly [number, number])[], inGrid: (e: number, n: number) => boolean): boolean {
+  if (!l.every(([e]) => e > CONTOUR_EAST_M)) return false;
+  let all = 0;
+  let inside = 0;
+  for (let i = 1; i < l.length; i++) {
+    const d = Math.hypot(l[i]![0] - l[i - 1]![0], l[i]![1] - l[i - 1]![1]);
+    all += d;
+    if (inGrid((l[i]![0] + l[i - 1]![0]) / 2, (l[i]![1] + l[i - 1]![1]) / 2)) inside += d;
+  }
+  return all > 0 && inside >= CONTOUR_IN_GRID * all;
+}
+
 const PLAIN: readonly { e0: number; n0: number; e1: number; n1: number }[] = [{ e0: -300, n0: 895, e1: -215, n1: 985 }];
 /** Surface kinds (aKind.x). */
 const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, zebra: 6, apron: 7 } as const;
@@ -369,7 +393,10 @@ export class RoadNetwork {
         return [p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f] as const;
       };
       // Every 3 m in the towns (carved into the finer ground), every 6 m in the country.
-      const carved = inGrid(r.l[0]![0], r.l[0]![1]) && inGrid(r.l[r.l.length - 1]![0], r.l[r.l.length - 1]![1]);
+      // Gull Britannia: (agent contour) and a road on Kingswear's hill that runs almost all its length in the grid: Lower
+      // and Higher Contour Roads end 40 m past its edge, and riding on the ground (no lower than either edge) they stood
+      // up to 2 m over the hillside below them for 600 m (tests/gull/contour.test.ts).
+      const carved = (inGrid(r.l[0]![0], r.l[0]![1]) && inGrid(r.l[r.l.length - 1]![0], r.l[r.l.length - 1]![1])) || (!!this.town && mostlyInGrid(r.l, inGrid));
       const steps = Math.max(1, Math.ceil(len / (carved ? S.step : 2 * S.step)));
       const N = steps + 1;
       const p: Profile = {
@@ -1166,6 +1193,24 @@ export class RoadNetwork {
             out[v] = RoadNetwork.levelAlong(p, k, along) - S.under;
           }
         }
+      }
+    }
+    // Gull Britannia: (agent contour) a footpath east of the river, on Kingswear's side north of the castle's ground,
+    // that crosses a carved road's corridor comes down to it.
+    // Its profile is read from the ground before the roads are cut, and the corridor is laid level with the road, so
+    // where today's map draws a path beside Lower Contour Road its strip stood up to 2.8 m over the cut
+    // (tests/gull/contour.test.ts). Dartmouth's paths are left as they were.
+    for (const p of this.profiles) {
+      if (!p.carved || (p.c !== 'f' && p.c !== 'w')) continue;
+      for (let k = 0; k < p.h.length; k++) {
+        if (!(p.e[k]! > CONTOUR_EAST_M && p.n[k]! > CONTOUR_SOUTH_M)) continue;
+        const i = Math.round((p.e[k]! - t.e0) / t.cell - 0.5);
+        const j = Math.round((p.n[k]! - t.n0) / t.cell - 0.5);
+        if (i < 0 || j < 0 || i >= t.nx || j >= t.ny) continue;
+        const v = j * t.nx + i;
+        if (best[v] === Infinity) continue;
+        const road = out[v]! + S.under + 0.04;
+        if (p.h[k]! > road) p.h[k] = road;
       }
     }
     // Gull Britannia: footpaths (not carved above) lower the ground within a grid cell of their edges to just under
