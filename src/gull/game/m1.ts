@@ -566,7 +566,10 @@ export class Mission1 extends Mission {
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     const t = M1_STORY.toasts!;
-    if (this.backTurned()) return this.outOfEarshot() ? t[this.gull.isAirborne() ? 'planGoAir' : 'planGo']! : t.planSoon!;
+    if (this.backTurned()) {
+      const now = this.goNow();
+      return now === 'go' ? t[this.gull.isAirborne() ? 'planGoAir' : 'planGo']! : now === 'late' ? t.planLate! : t.planSoon!;
+    }
     // (the lead) Not "go", and no eye on the table: then the eye is on the gull itself, and the prompt says so.
     return t[this.tableWatched() ? 'planWait' : 'planSeen']!;
   }
@@ -615,9 +618,21 @@ export class Mission1 extends Mission {
    * looking away still to come; a man busy with something (his tunic, the pump) hears nothing.
    */
   outOfEarshot(): boolean {
-    const clear = (g: Guard | undefined) =>
-      !g || g.offDuty || g.isBusy() || (Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) > GO.earshot && (g.routineStep < 0 || g.windowTimeLeft >= GO.left));
-    return clear(this.sentry) && clear(this.watch?.corporal);
+    return this.goNow() === 'go';
+  }
+
+  /**
+   * 'go', or why not yet: 'near' (a man on his feet and unoccupied within earshot of the table) or 'late' (every man
+   * is out of earshot, but one has under `GO.left` seconds of looking away left: too late for this round).
+   */
+  goNow(): 'go' | 'near' | 'late' {
+    let late = false;
+    for (const g of [this.sentry, this.watch?.corporal]) {
+      if (!g || g.offDuty || g.isBusy()) continue;
+      if (Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) <= GO.earshot) return 'near';
+      if (g.routineStep >= 0 && g.windowTimeLeft < GO.left) late = true;
+    }
+    return late ? 'late' : 'go';
   }
 
   protected override onTagged(g: Guard): void {

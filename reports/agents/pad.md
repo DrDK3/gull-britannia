@@ -25,11 +25,13 @@ stood 2.5 s, took off and was knocked down again, for two minutes.
 
 ## What changed
 
-- **"Go" waits for his ears.** `Mission1.outOfEarshot()` (`GO = { earshot: FLAP_HEARING + 1, left: 3 }`,
+- **"Go" waits for his ears.** `Mission1.goNow()` (`GO = { earshot: FLAP_HEARING + 1, left: 3 }`,
   `src/gull/game/m1.ts`): every man on his round is 7 m or more from the table and has 3 s of looking away still to
-  come; a man busy with something hears nothing. With his back turned and that not yet so, the plate says
-  `planSoon`: "His back is turned. Wait until he is out of earshot." "Go" is on the screen for about five seconds a
-  round at the river wall and about two at the fort side.
+  come; a man busy with something hears nothing. With his back turned and a man still near, the plate says
+  `planSoon`: "His back is turned. Wait until he is out of earshot." With every man away but under 3 s left it says
+  `planLate`: "He is about to look back. Wait for his next round." Through one round of 47.4 s the plate reads:
+  wait 16.4 s, out of earshot 4.5 s, **go 5.2 s** (the river wall), too late 3.0 s, wait 9.9 s, out of earshot
+  2.1 s, **go 3.4 s** (the fort side), too late 3.0 s.
 - **At the river wall he listens to the river.** `RoutineStep.hears` (`src/gull/game/guard.ts`) is how much of a
   wingbeat's reach a man hears while he stands at a step; File 1's river wall has `RIVER_HEARS` (0.5: his plain
   hearing, 3 m). The straight line from the table to the teapot passes 5.2 m behind him there. Walking to the wall

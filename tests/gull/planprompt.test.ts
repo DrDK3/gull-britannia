@@ -4,7 +4,8 @@
  * between the Quay lamp and the Custom House gutter for a minute and a half.
  *
  * (W-18, the sixth review) A back turned is not a man gone: between "wait" and "go" the plan says to wait until he is
- * out of earshot of the table (Mission1.outOfEarshot), since a wingbeat is heard at six metres and he turns at four.
+ * out of earshot of the table (Mission1.goNow), since a wingbeat is heard at six metres and he turns at four; and with
+ * under three seconds of his back left it says that it is too late for this round.
  */
 import { describe, expect, it } from 'vitest';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
@@ -17,6 +18,7 @@ const DT = 1 / 60;
 const WAIT = M1_STORY.toasts!.planWait!;
 const GO = M1_STORY.toasts!.planGo!;
 const SOON = M1_STORY.toasts!.planSoon!;
+const LATE = M1_STORY.toasts!.planLate!;
 const SEEN = M1_STORY.toasts!.planSeen!;
 
 function run(m: Mission1, seconds: number, until?: () => boolean): boolean {
@@ -50,15 +52,22 @@ describe('File 1: the plan after the tag', () => {
       m.step(DT, NO_CONTROLS);
       const p = m.prompt();
       said.add(p);
-      expect(p).toBe(m.backTurned() ? (m.outOfEarshot() ? GO : SOON) : WAIT);
+      expect(p).toBe(m.backTurned() ? { go: GO, near: SOON, late: LATE }[m.goNow()] : WAIT);
+      expect(m.outOfEarshot()).toBe(m.goNow() === 'go');
       // "Go" is never said with him in earshot of the table, nor with under three seconds of his back left.
       if (p === GO) {
         expect(fromTable()).toBeGreaterThan(GO_RULE.earshot);
         expect(s.windowTimeLeft).toBeGreaterThanOrEqual(GO_RULE.left);
       }
       if (p === SOON && fromTable() < 5) soonNear++;
+      // "Out of earshot" is never asked of a man who already is; "too late" only of one who is.
+      if (p === SOON) expect(fromTable()).toBeLessThanOrEqual(GO_RULE.earshot);
+      if (p === LATE) {
+        expect(fromTable()).toBeGreaterThan(GO_RULE.earshot);
+        expect(s.windowTimeLeft).toBeLessThan(GO_RULE.left);
+      }
     }
-    expect(said).toEqual(new Set([WAIT, SOON, GO]));
+    expect(said).toEqual(new Set([WAIT, SOON, GO, LATE]));
     // His back turned beside the table, four metres off: the plan says to wait for his ears.
     expect(soonNear).toBeGreaterThan(30);
     // At the river wall, looking out: go.
