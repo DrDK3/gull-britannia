@@ -4,6 +4,7 @@
  * stood on for a moment is fixed, with a stamp, a sound and a word from Mother. The marker shows the nearest station
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
+import { BATTERY_LINES } from './battery';
 import { CRUISER } from './cruiser';
 import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
@@ -211,6 +212,13 @@ export class FreeFlight extends Mission {
       if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
       this.placesSaid.add(p.id);
       this.say(mother, p.line, 6, 'normal');
+    }
+    // (battery, O-54) The missile batteries, the first time a flight comes near each.
+    for (const b of BATTERY_LINES) {
+      const id = `battery:${b.id}`;
+      if (this.placesSaid.has(id) || Math.hypot(g.pos.e - b.at[0], g.pos.n - b.at[1]) >= b.r) continue;
+      this.placesSaid.add(id);
+      this.say(mother, b.line, 6, 'normal');
     }
     for (const ev of this.survey.step(dt, { pos: g.pos, standing: g.mode === Mode.Ground })) {
       if (ev.type === 'fixed') {
