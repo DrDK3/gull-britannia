@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GARRISON_GREEN, TWO_TONE, VEHICLE, VEHICLES, vehicleGeometry, type VehicleId } from '../../src/render/period/vehicles';
-import { KEEP_CLEAR, clearOfBuildings, footprintHalf } from '../../src/render/period/street';
+import { KEEP_CLEAR, REST_OFF, clearOfBuildings, footprintHalf } from '../../src/render/period/street';
 import moverShapes from '../../src/gull/game/moverShapes.json';
 import { realTownData } from '../fabric/realData';
 import { streetOf } from './sceneryPlans';
@@ -103,16 +103,21 @@ describe('the motors of 1967', () => {
     for (const detail of ['high', 'low'] as const) {
       const s = streetOf(detail) as unknown as {
         garrisonParked: { id: VehicleId; e: number; n: number; yaw: number }[];
-        parkedRest: { id: string; e: number; n: number }[];
+        parkedRest: { id: string; e: number; n: number; off: number }[];
+        garrisonDisplaced: { id: VehicleId; e: number; n: number }[];
         tankSweep: (e: number, n: number, r: number) => boolean;
       };
       expect(s.garrisonParked.length).toBe(11);
-      plans.push(JSON.stringify(s.garrisonParked.map((m) => [m.id, m.e.toFixed(2), m.n.toFixed(2), m.yaw.toFixed(3)])));
+      // The town's cars that gave way: six on 15 Dec 2026 (three under the lorry across the South Embankment's bays).
+      expect(s.garrisonDisplaced.length).toBeLessThanOrEqual(8);
+      plans.push(JSON.stringify(s.garrisonDisplaced) + JSON.stringify(s.garrisonParked.map((m) => [m.id, m.e.toFixed(2), m.n.toFixed(2), m.yaw.toFixed(3)])));
       for (const m of s.garrisonParked) {
         const v = VEHICLE[m.id];
         const h = footprintHalf(v.L, v.W, true);
         const where = `${m.id} at (${m.e.toFixed(1)}, ${m.n.toFixed(1)})`;
-        expect(s.parkedRest.some((p) => p.id === m.id && Math.hypot(p.e - m.e, p.n - m.n) < 0.01), where).toBe(true);
+        const rest = s.parkedRest.find((p) => p.id === m.id && Math.hypot(p.e - m.e, p.n - m.n) < 0.01);
+        expect(rest, where).toBeDefined();
+        expect(rest!.off, `${where}: drawn on its ground`).toBeLessThanOrEqual(REST_OFF);
         expect(clear(m.e, m.n, m.yaw), where).toBe(true);
         expect(KEEP_CLEAR.every((k) => Math.hypot(k.e - m.e, k.n - m.n) > k.r + h[0]), where).toBe(true);
         const near = t.roads.roads.filter((r) => ['p', 's', 't', 'u', 'r', 'l'].includes(r.c) && r.l.some(([x, y]) => Math.hypot(x - m.e, y - m.n) < 200));

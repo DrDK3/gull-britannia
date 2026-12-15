@@ -432,6 +432,8 @@ export class StreetLife {
   readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0, forGarrison: 0 };
   /** Gull Britannia: (motors) the garrison's vehicles as parked (GARRISON_MOTORS), for the tests. */
   garrisonParked: readonly (Placement<VehicleId> & { why: string })[] = [];
+  /** Gull Britannia: (motors) the town's parked cars that gave way to them, as planned (for the tests and the report). */
+  readonly garrisonDisplaced: { id: VehicleId; e: number; n: number }[] = [];
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
   readonly parkedRest: { id: VehicleId; e: number; n: number; yaw: number; pitch: number; roll: number; off: number; h: number }[] = [];
   /** Gull Britannia: (movers) each moving vehicle as planned: its kind, road, way, place and speed. */
@@ -649,7 +651,10 @@ export class StreetLife {
       if (p.bend) return void this.vehiclesFitted.onBends++;
       if (p.queue) return void this.vehiclesFitted.forQueues++;
       if (p.tank) return void this.vehiclesFitted.forTank++;
-      if (motorFeet.some((m) => footprintsMeet(m, { e: p.e, n: p.n, yaw: p.yaw, h: PARKED_HALF }))) return void this.vehiclesFitted.forGarrison++;
+      if (motorFeet.some((m) => footprintsMeet(m, { e: p.e, n: p.n, yaw: p.yaw, h: PARKED_HALF }))) {
+        this.garrisonDisplaced.push({ id: p.id, e: p.e, n: p.n });
+        return void this.vehiclesFitted.forGarrison++;
+      }
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.
       for (const d of p.bay ? [] : [1, -1, 2, -2, 3, -3]) {
