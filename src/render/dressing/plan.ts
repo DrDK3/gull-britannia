@@ -458,6 +458,44 @@ const ON_WALLS: readonly WallAsk[] = [
   ['poster', 'jumble', 60, 60, 1.5],
 ];
 
+/**
+ * Gull Britannia (the lead; the owner's list of 15 December 2026, O-55, O-56, O-58). Order No. 119, the gulls'
+ * curfew, in a case on the South Embankment, in Lower Street and in Kingswear's square; "Dartmouth gulls only" as a
+ * plate where a gull comes into the town (the two ferries, the Market); the curfew's bill, the Cultural Section's
+ * two bills and next year's festival in the shopping streets and at Kingswear.
+ *
+ * These are drawing only, and must stay so: they give the terrace rule no anchor (WALL_ANCHORS below). An anchor
+ * within 25 m keeps a long outline whole, which changes its roofs, and roofs are in the collision grids. So a piece
+ * of this list is hung only on an outline the rule leaves whole anyway (tests/fabric/terrace.test.ts and
+ * tests/gull/kingswear4.test.ts hold every wall piece off the outlines drawn as houses): if one lands on a terrace,
+ * move its anchor, do not add it to the anchors.
+ */
+export const LATER_WALLS: readonly WallAsk[] = [
+  ['case', 'order-gulls', -297, 231, 1.55, 87],
+  ['case', 'order-gulls', -350, 172, 1.55],
+  ['case', 'order-gulls', 39.5, 55.5, 1.55, 311],
+  ['enamel', 'gulls-only', -306, 106, 2.7],
+  ['enamel', 'gulls-only', -470, 400, 2.7],
+  // On the booking office's road side, between two of its windows and under the canopy's valance (placed by eye from
+  // a picture: the station is a landmark, and the plan does not know its windows).
+  ['wallboard', 'gulls-only', 38.91, 67.75, 1.6, 148, undefined, 'Kingswear Railway Station'],
+  ['poster', 'gulls-curfew', -452, 445, 1.5],
+  ['poster', 'gulls-curfew', -560, 366, 1.5],
+  ['poster', 'gulls-curfew', -350, 190, 1.5],
+  ['poster', 'gulls-curfew', 40, 49, 1.5],
+  ['poster', 'poster-beatles', -440, 408, 1.5],
+  ['poster', 'poster-beatles', -346, 160, 1.5],
+  ['poster', 'poster-beatles', 38, 58, 1.5],
+  ['poster', 'poster-stones', -450, 452, 1.5],
+  ['poster', 'poster-stones', -580, 350, 1.5],
+  ['poster', 'poster-stones', -488, 372, 1.5],
+  ['poster', 'poster-stones', 36.5, 50.5, 1.5, 311],
+  ['poster', 'poster-festival', -381, 425, 1.5, 75],
+  ['poster', 'poster-festival', -420, 410, 1.5],
+  ['poster', 'poster-festival', -308, 110, 1.5],
+  ['poster', 'poster-festival', 30, 58, 1.5],
+];
+
 /** Gull Britannia (agent garrison): the guards' posts at the two stations and S-197's berth (ON_GROUND). */
 export const GARRISON_POSTS: readonly GroundAsk[] = [
   // Dartmouth station, from the north: the post on the Embankment's river side; the notice and the tea on the town's.
@@ -579,6 +617,15 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
   { face: 'banner-guildhall', e: -646.5, n: 323, facing: 340, top: 7.2, width: 15 },
   // The South Embankment, seen from the river.
   { face: 'banner-embankment', e: -292, n: 200, facing: 77, top: 11.4, width: 13 },
+];
+/**
+ * Gull Britannia (the lead; the owner's list of 15 December 2026): "Dartmouth gulls only" on the South Embankment,
+ * where a gull coming over from Kingswear reads it (O-55); next year's festival over Royal Avenue Gardens (O-58).
+ * As LATER_WALLS: no anchor for the terrace rule, and so on outlines it leaves whole.
+ */
+const LATER_BANNERS: typeof BANNERS = [
+  { face: 'banner-gulls', e: -292.5, n: 271.7, facing: 90, top: 11.45, width: 11 },
+  { face: 'banner-festival', e: -313, n: 573.5, facing: 139, top: 12.4, width: 16 },
 ];
 
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */
@@ -706,13 +753,13 @@ export function planDressing(input: PlanInput, bandstand: readonly [number, numb
     }
     return undefined;
   };
-  for (const [kind, face, e, n, lift, facing, v, on] of ON_WALLS) {
+  for (const [kind, face, e, n, lift, facing, v, on] of [...ON_WALLS, ...LATER_WALLS]) {
     const p = wallPiece(kind, face, e, n, lift, facing, on);
     if (p) pieces.push(v === undefined ? p : { ...p, v });
     else miss(`${kind} ${face}: no open wall`, e, n);
   }
 
-  for (const b of BANNERS) {
+  for (const b of [...BANNERS, ...LATER_BANNERS]) {
     const w = wallSpot(town, b.e, b.n, b.width, 12, b.facing);
     if (!w) {
       miss(`banner ${b.face}: no wall`, b.e, b.n);

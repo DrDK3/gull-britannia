@@ -155,6 +155,18 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   'ВЕСТНИК КОМЕНДАТУРЫ': 'The Kommandatura’s Bulletin (invented)',
   // The Cinema: the Film Section's picture. "You only wait twice": one word from the 1967 film's Russian title.
   'ЖДЁШЬ ТОЛЬКО ДВАЖДЫ': 'You only wait twice (the Film Section’s picture: invented)',
+  // Gull Britannia (the lead; the owner's list of 15 December 2026): the gulls' curfew and travel restriction, the
+  // Cultural Section's two bills and next year's festival.
+  'ПРИКАЗ № 119': 'Order No. 119',
+  'КОМЕНДАНТСКИЙ ЧАС': 'Curfew (literally, the commandant’s hour)',
+  'ДЛЯ ЧАЕК': 'For gulls (the curfew’s second line)',
+  'ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК': 'For Dartmouth gulls only',
+  'ТОЛЬКО ДЛЯ': 'Only for… (the line above, set on two lines)',
+  'ДАРТМУТСКИХ ЧАЕК': '…Dartmouth gulls (its second line)',
+  'НОВАЯ ПЛАСТИНКА': 'A new record (a gramophone record)',
+  'ПОЗОР': 'Shame (the word at the head of a board of shame)',
+  'В БУДУЩЕМ ГОДУ': 'Next year',
+  'НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК': 'People’s maritime festival',
 };
 
 /**
@@ -372,6 +384,38 @@ export const BANNERS: readonly Face[] = [
       { text: 'SOUTH-WESTERN DISTRICT', size: 0.8, font: 'condensed' },
     ],
   },
+  // Gull Britannia (the lead; the owner, 15 December 2026, O-55): "travel restrictions 'Dartmouth Gulls Only'", where
+  // a gull coming over from Kingswear reads it.
+  {
+    id: 'banner-gulls',
+    voice: 'garrison',
+    style: 'banner',
+    w: 11,
+    h: 1.9,
+    ppm: 60,
+    flight: true,
+    emblem: 'sickle',
+    lines: [
+      { text: 'ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК', size: 1.1, font: 'condensed' },
+      { text: 'DARTMOUTH GULLS ONLY', size: 1.1, font: 'condensed' },
+    ],
+  },
+  // (O-58) "signs for Coming next year 'Dartmouth People's Maritime Festival'": the Regatta, under new management.
+  {
+    id: 'banner-festival',
+    voice: 'garrison',
+    style: 'banner',
+    w: 16,
+    h: 2.8,
+    ppm: 46,
+    flight: true,
+    emblem: 'sickle',
+    lines: [
+      { text: 'НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК', size: 1.05, font: 'condensed' },
+      { text: 'COMING NEXT YEAR', size: 0.62, font: 'condensed' },
+      { text: 'DARTMOUTH PEOPLE’S MARITIME FESTIVAL', size: 1.0, font: 'condensed' },
+    ],
+  },
 ];
 
 export const FLAG: Face = { id: 'flag', voice: 'garrison', style: 'flag', w: 1.8, h: 1.2, ppm: 120, lines: [] };
@@ -556,11 +600,163 @@ export const POSTERS: readonly Face[] = [
   },
 ];
 
-// ------------------------------------------------------------------------------------------- the Premier
+// ------------------------------------------------------------------------- the owner's list of 15 December
 
 const CREAM = '#f1e7cc';
 const INK_DARK = '#1c1f26';
 const SKIN = '#efd2a8';
+const NIGHT = '#1f2a3c';
+const MOON = '#e9dfb4';
+
+/**
+ * Gull Britannia (the lead; the owner, 15 December 2026, O-55): "Bilingual English and Russian notices announcing
+ * curfews for Gulls and travel restrictions 'Dartmouth Gulls Only'". Order No. 119 in the cases, the curfew as a
+ * bill, and the restriction as a plate at the ferries and the stations (and as a banner over the river: BANNERS).
+ * Form 17 is the townspeople's travel permit (order-kingswear); 17-G is the gulls'.
+ */
+export const GULL_NOTICES: readonly Face[] = [
+  {
+    ...order(
+      'order-gulls',
+      'ПРИКАЗ № 119',
+      'CURFEW FOR GULLS · ORDER No. 119',
+      [
+        'Gulls will be at roost from 21.00 to 06.00.',
+        'The harbour is for Dartmouth gulls only.',
+        'Visiting gulls apply on Form 17-G, in person.',
+        'A gull cannot read. This is no excuse.',
+      ],
+      'For the Commandant: the Anti-Gull Section',
+    ),
+    ppm: 240,
+  },
+  {
+    id: 'gulls-curfew',
+    voice: 'garrison',
+    style: 'poster',
+    bg: NIGHT,
+    fg: '#f0e7cf',
+    w: 0.62,
+    h: 0.88,
+    ppm: 300,
+    // A moon, and a gull across it that should be at roost.
+    art: [
+      { kind: 'oval', x: 0.32, y: 0.378, w: 0.36, h: 0.254, ink: MOON },
+      { kind: 'gull', x: 0.16, y: 0.41, w: 0.68, h: 0.19, ink: NIGHT },
+    ],
+    lines: [
+      { text: 'КОМЕНДАНТСКИЙ ЧАС', size: 0.62, font: 'condensed', fg: GOLD },
+      { text: 'ДЛЯ ЧАЕК', size: 0.62, font: 'condensed', fg: GOLD },
+      { text: 'CURFEW', size: 1.15, font: 'condensed' },
+      { text: '', size: 2.3 },
+      { text: 'FOR GULLS', size: 1.15, font: 'condensed' },
+      { text: '21.00 TO 06.00', size: 0.8, font: 'condensed', fg: GOLD },
+      { text: 'ORDER No. 119', size: 0.56, font: 'condensed' },
+    ],
+  },
+  {
+    id: 'gulls-only',
+    voice: 'garrison',
+    style: 'checkpoint',
+    w: 1.3,
+    h: 0.86,
+    ppm: 220,
+    // Four heavy lines and no small print (the permit is in Order No. 119): thin letters on the first plate went
+    // pale at the height it hangs at.
+    lines: [
+      { text: 'ТОЛЬКО ДЛЯ', size: 0.8, font: 'sans' },
+      { text: 'ДАРТМУТСКИХ ЧАЕК', size: 0.8, font: 'sans' },
+      { text: 'DARTMOUTH', size: 1, font: 'sans', fg: INK_DARK },
+      { text: 'GULLS ONLY', size: 1, font: 'sans', fg: INK_DARK },
+    ],
+  },
+];
+
+/**
+ * (O-56) The Cultural Section's two bills, at the owner's asking: "promotional posters announcing new albums by the
+ * Comrade Beatles: 'Comrade Pepper's Happy Queue Club Band'" and "posters denouncing the Rolling Stones". Words
+ * only, in the garrison's own plain poster letters: no likeness, no lettering or device of either band, no member's
+ * name and nothing of any record's sleeve (decision D74; the test holds it). Thirty-two and six was a long-player's
+ * price in 1967.
+ */
+export const RECORD_BILLS: readonly Face[] = [
+  {
+    id: 'poster-beatles',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#e8b93c',
+    fg: '#1c1f26',
+    // A quad crown sheet (30 by 40 inches), as a record's bill was: the first, smaller one could not be read from
+    // the pavement.
+    w: 0.76,
+    h: 1.02,
+    ppm: 270,
+    art: [{ kind: 'sun', x: 0, y: 0.1, w: 1, h: 0.42, ink: '#f3d477' }],
+    lines: [
+      { text: 'НОВАЯ ПЛАСТИНКА', size: 0.62, font: 'condensed', fg: RED },
+      { text: 'THE COMRADE', size: 0.9, font: 'slab' },
+      { text: 'BEATLES', size: 1.5, font: 'slab', fg: RED },
+      { text: '“COMRADE PEPPER’S', size: 0.66, font: 'serif' },
+      { text: 'HAPPY QUEUE', size: 0.66, font: 'serif' },
+      { text: 'CLUB BAND”', size: 0.66, font: 'serif' },
+      { text: 'A new long-player. 32s. 6d.', size: 0.46, font: 'serif', bold: false },
+      { text: 'Thirteen songs. Twelve approved.', size: 0.46, font: 'serif', bold: false },
+      { text: 'THE CULTURAL SECTION', size: 0.46, font: 'sans' },
+    ],
+  },
+  {
+    id: 'poster-stones',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#efe9da',
+    fg: '#1b1b1b',
+    w: 0.76,
+    h: 1.02,
+    ppm: 270,
+    art: [
+      { kind: 'block', x: 0, y: 0, w: 1, h: 0.235, ink: '#1b1b1b' },
+      { kind: 'band', x: 0, y: 0.3, w: 1, h: 0.36, ink: '#e3c9bf' },
+    ],
+    lines: [
+      { text: 'ПОЗОР', size: 1.35, font: 'condensed', fg: '#efe9da' },
+      { text: 'THE ROLLING STONES', size: 0.72, font: 'slab' },
+      { text: 'ARE', size: 0.5, font: 'slab' },
+      { text: 'DENOUNCED', size: 1.2, font: 'slab', fg: RED },
+      { text: 'Not on the approved list.', size: 0.48, font: 'serif', bold: false },
+      { text: 'Satisfaction has not been authorised.', size: 0.48, font: 'serif', bold: false },
+      { text: 'A rolling stone gathers no coupons.', size: 0.48, font: 'serif', bold: false },
+      { text: 'THE CULTURAL SECTION', size: 0.46, font: 'sans' },
+    ],
+  },
+];
+
+/** (O-58) Next year's festival: the bill for walls and columns (the banner is in BANNERS). */
+export const FESTIVAL: readonly Face[] = [
+  {
+    id: 'poster-festival',
+    voice: 'garrison',
+    style: 'poster',
+    bg: '#23507a',
+    fg: '#f3ead2',
+    w: 0.66,
+    h: 0.9,
+    ppm: 300,
+    art: [{ kind: 'sun', x: 0, y: 0.5, w: 1, h: 0.5, ink: '#2c5f8e' }],
+    lines: [
+      { text: 'В БУДУЩЕМ ГОДУ', size: 0.62, font: 'condensed', fg: GOLD },
+      { text: 'COMING NEXT YEAR', size: 0.62, font: 'condensed' },
+      { text: 'DARTMOUTH', size: 0.95, font: 'slab' },
+      { text: 'PEOPLE’S MARITIME', size: 0.8, font: 'slab' },
+      { text: 'FESTIVAL', size: 1.4, font: 'slab', fg: GOLD },
+      { text: 'Formerly the Royal Regatta.', size: 0.48, font: 'serif', bold: false },
+      { text: 'Rowing · Sailing · Queueing', size: 0.48, font: 'serif', bold: false },
+      { text: 'Fireworks subject to Form 12.', size: 0.48, font: 'serif', bold: false },
+    ],
+  },
+];
+
+// ------------------------------------------------------------------------------------------- the Premier
+
 
 /** The Premier's portrait in a box (shares of the face). */
 const premier = (x: number, y: number, w: number, h: number, v = 0, ink = INK_DARK, ink2 = RED): Art => ({ kind: 'premier', x, y, w, h, v, ink, ink2, skin: SKIN });
@@ -1204,7 +1400,7 @@ export const ROOF: Face = {
 };
 
 /** Every face, once. */
-export const FACES: readonly Face[] = [...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...PREMIER_POSTERS, ...KIOSK, ...BRITISH, ...TRADE, ...FILMS, ROOF];
+export const FACES: readonly Face[] = [...ORDERS, ...BANNERS, FLAG, ...CHECKPOINT, ...POSTERS, ...GULL_NOTICES, ...RECORD_BILLS, ...FESTIVAL, ...PREMIER_POSTERS, ...KIOSK, ...BRITISH, ...TRADE, ...FILMS, ROOF];
 
 export const faceById = (id: string): Face => {
   const f = FACES.find((x) => x.id === id);

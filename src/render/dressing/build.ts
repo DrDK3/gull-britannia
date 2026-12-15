@@ -801,8 +801,10 @@ class Builder {
     this.cyl(m, COLUMN_CORNICE_R, 0.06, 0.5, 0, H1 + 0.14 + 0.25, 0, C.green, 12);
     this.sphere(m, 0.08, 1, 1, 1, 0, H1 + 0.68, 0, C.brass, 6);
     const sets: readonly (readonly string[])[] = [
-      ['film-twice', 'premier-labour', 'order-column', 'premier-overtake', 'film-carbon', 'premier-ready'],
-      ['premier-gossip', 'order-column', 'film-twice', 'premier-plan', 'premier-labour', 'poster-feed'],
+      // Gull Britannia (the lead; the owner's list of 15 December 2026): the Cultural Section's two bills by The
+      // Cinema; next year's festival, the gulls' curfew and the new record in the Gardens.
+      ['film-twice', 'poster-beatles', 'order-column', 'premier-overtake', 'film-carbon', 'poster-stones'],
+      ['premier-gossip', 'order-column', 'poster-festival', 'premier-plan', 'gulls-curfew', 'poster-beatles'],
     ];
     const set = sets[(p.v ?? 0) % sets.length]!;
     const r = R + 0.008;
