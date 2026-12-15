@@ -222,6 +222,11 @@ export const NATURES: Readonly<Record<string, Natures>> = {
   // (the lead, O-39) A foot patrol, rifles slung: a gull is a matter for a report or, in case it is somebody's, a
   // salute. Neither leaves the beat, and neither is a shove: a patrol is to be seen, not to be in the way.
   patrol: [['salute', 0.5], ['point', 0.5]],
+  // (the lead, O-59) A sentry reading permits at a barrier (./checkpoints.ts), clipboard in hand: he has a queue,
+  // and a gull is at most a matter for the margin. And whoever is holding out a permit keeps hold of it and keeps
+  // their place: nobody gives up the head of a queue for a gull.
+  checker: [['point', 0.5], ['salute', 0.5]],
+  bearer: [['guard', 0.6], ['shoo', 0.4]],
   uniform: [['shoo', 0.6], ['point', 0.25], ['salute', 0.15]],
   man: [['kick', 0.25], ['throw', 0.25], ['shoo', 0.25], ['duck', 0.15], ['ignore', 0.1]],
   woman: [['flee', 0.3], ['feed', 0.3], ['shoo', 0.25], ['duck', 0.15]],
@@ -233,6 +238,8 @@ export function kindOf(p: { look: number; child: boolean; act: number; prop?: st
   if (p.child) return 'child';
   if (p.patrol) return 'patrol';
   if (p.prop === 'glasses') return 'lookout';
+  if (p.prop === 'clipboard') return 'checker';
+  if (p.prop === 'permit') return 'bearer';
   if (p.prop === 'balalaika' || p.prop === 'bayan' || p.prop === 'contrabass' || p.prop === 'tambourine') return 'band';
   if (p.prop === 'dog') return 'dog';
   if (p.act === ACTS.lounge) return 'deckchair';
@@ -875,8 +882,8 @@ export class Townsfolk implements MoverDriver {
     if (a === 'chase' && !onFoot) return 'point';
     if (a === 'throw' && flat < 1.6 && onFoot) return f.look === LOOK.man ? 'kick' : 'shoo';
     if (a === 'dog' && !onFoot) return 'point';
-    // (A lookout keeps his biscuits: his hands are full of field glasses.)
-    if (a === 'salute' && f.kind !== 'lookout' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.key, f.met + 9000) < 0.4) return 'feed';
+    // (A lookout keeps his biscuits: his hands are full of field glasses. So are a sentry's, of clipboard.)
+    if (a === 'salute' && f.kind !== 'lookout' && f.kind !== 'checker' && f.fed < FEEDS_EACH && onFoot && hash01(this.seed, f.key, f.met + 9000) < 0.4) return 'feed';
     return a;
   }
 

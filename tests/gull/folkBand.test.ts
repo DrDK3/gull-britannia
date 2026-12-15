@@ -17,6 +17,7 @@ import { ACTS, kindOf, LOOK, NATURES } from '../../src/gull/game/townsfolk';
 import { v3 } from '../../src/gull/game/world';
 import { BANDSTAND } from '../../src/render/landmarks67/bandstand';
 import { BAND, BAND_GROUP, BAND_PROPS, BANDSMEN, bandsmanAt } from '../../src/render/period/band';
+import { CHECKPOINT_PEOPLE } from '../../src/gull/game/checkpoints';
 import { DO, inAreas, missionGround } from '../../src/render/period/crowd';
 import { crowdPropsGeometry } from '../../src/render/period/crowdProps';
 import { LOOKOUT_GROUP } from '../../src/render/period/lookouts';
@@ -29,7 +30,7 @@ function band(detail: 'high' | 'low') {
   const s = street(detail);
   s.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : drawnFootInput(realTownData())(e, n)));
   const plan = s.peoplePlan();
-  return { w, plan, men: plan.standing.map((x, i) => ({ ...x, i })).filter((x) => x.group >= BAND_GROUP) };
+  return { w, plan, men: plan.standing.map((x, i) => ({ ...x, i })).filter((x) => x.group >= BAND_GROUP && x.group < BAND_GROUP + BANDSMEN.length) };
 }
 
 describe('the garrison’s folk ensemble on the bandstand', () => {
@@ -38,7 +39,8 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
   it('is five of the ranks with their instruments, after everyone else, the same on both presets', () => {
     expect(men.length).toBe(5);
     expect(BANDSMEN.length).toBe(5);
-    const n = plan.standing.length;
+    // (O-59) Only the permit checks' people come after them (src/gull/game/checkpoints.ts).
+    const n = plan.standing.length - CHECKPOINT_PEOPLE;
     expect(men.map((m) => m.i)).toEqual([n - 5, n - 4, n - 3, n - 2, n - 1]);
     // The lookouts are next before them, as they were last before.
     expect(plan.standing.slice(n - 7, n - 5).map((x) => x.group)).toEqual([LOOKOUT_GROUP, LOOKOUT_GROUP + 1]);
@@ -131,7 +133,7 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
     expect(NATURES.band!.map(([a]) => a)).toEqual(['ignore']);
     const world = realTown();
     const folk = addTownsfolk(world);
-    const five = folk.folk.filter((f) => f.group >= BAND_GROUP);
+    const five = folk.folk.filter((f) => f.group >= BAND_GROUP && f.group < BAND_GROUP + BANDSMEN.length);
     expect(five.length).toBe(5);
     for (const f of five) expect([f.kind, f.nature, f.second]).toEqual(['band', 'ignore', 'ignore']);
     const roof = { e: BAND.at[0], n: BAND.at[1], h: world.footAt(BAND.at[0], BAND.at[1]) };
@@ -156,7 +158,7 @@ describe('the garrison’s folk ensemble on the bandstand', () => {
     expect(missionGround('free')).toEqual([]);
     const world = realTown();
     const folk = addTownsfolk(world);
-    const five = folk.folk.filter((f) => f.group >= BAND_GROUP);
+    const five = folk.folk.filter((f) => f.group >= BAND_GROUP && f.group < BAND_GROUP + BANDSMEN.length);
     for (const id of ['m1', 'm3', 'm4'] as const) {
       const m = createMission(id, realTown(), 1);
       const ground = missionGround(id, m);
