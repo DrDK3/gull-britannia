@@ -8,7 +8,7 @@ import { fileRecord } from '../../src/gull/game/awards';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { M2, Mission2, SAMOVAR } from '../../src/gull/game/m2';
+import { LAP, M2, Mission2, SAMOVAR } from '../../src/gull/game/m2';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { line } from '../../src/gull/game/story';
@@ -115,7 +115,7 @@ describe('the Marshal’s samovar', () => {
     m.interact();
     expect(m.document.state).toBe(ItemState.Delivered);
     let r: Results | undefined;
-    for (let i = 0; i < 6 * 60 && !r; i++) {
+    for (let i = 0; i < (LAP.cap + 5) * 60 && !r; i++) {
       m.step(DT, NO_CONTROLS);
       for (const e of m.takeEvents()) if (e.type === 'finished') r = e.results;
     }
@@ -225,7 +225,7 @@ export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   const pot = m.pot.pos;
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   p.note(`delivered: ${p.pressWhen(/Deliver/, pot, 30)}`);
-  p.hold(8, {}, () => !!p.results);
+  p.hold(LAP.cap + 5, {}, () => !!p.results); // (W-11) the flight home, then the sheet
   return { p, m, n };
 }
 

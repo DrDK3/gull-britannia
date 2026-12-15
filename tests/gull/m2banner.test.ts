@@ -9,7 +9,7 @@ import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { BANNER, M2, Mission2, paradeE } from '../../src/gull/game/m2';
+import { BANNER, LAP, M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { Narrator } from '../../src/gull/game/narrator';
 import { line } from '../../src/gull/game/story';
@@ -142,7 +142,7 @@ describe('the banner and its clove hitch', () => {
     m.interact();
     expect(m.document.state).toBe(ItemState.Delivered);
     let r: Results | undefined;
-    for (let i = 0; i < 6 * 60 && !r; i++) {
+    for (let i = 0; i < (LAP.cap + 5) * 60 && !r; i++) {
       m.step(DT, NO_CONTROLS);
       for (const e of m.takeEvents()) if (e.type === 'finished') r = e.results;
     }
@@ -241,7 +241,7 @@ export function bannerRun(world: World, seed = 11, wait = 0): BannerFlight {
   p.cruiseTo(v3(pot.e, pot.n, pot.h + 3), 16, 90);
   const delivered = p.pressWhen(/Deliver/, pot, 30);
   p.note(`delivered: ${delivered}`);
-  p.hold(8, {}, () => !!p.results);
+  p.hold(LAP.cap + 5, {}, () => !!p.results); // (W-11) the flight home, then the sheet
   return { p, m, n };
 }
 

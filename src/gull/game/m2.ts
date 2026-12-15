@@ -281,6 +281,15 @@ export interface WingMark {
 const PASS_OVER = 3;
 /** (lastfiles, V-9) After this many passes without a strike Mother says how; after this many the ring helps (dropHelp). */
 export const STRIKE_HELP = { how: 2, ring: 4 } as const;
+/**
+ * (W-11) The flight home. With the Order aboard the file runs on while the radio has its say: Mother's lines, then the
+ * Wing's (the story's `m2.home`), each said as the one before it is read (within `lead` seconds), the Padre's grace
+ * last; then the sheet. It ends `cap` seconds after the delivery at the latest, and nothing in it can be lost. Before,
+ * the sheet came three seconds after the delivery with two of Mother's lines unread, and a player who took the Order
+ * in under a minute heard none of the Wing at all: every line of theirs was colour, and the radio was never quiet.
+ * These three are not colour: they are the file's last words, and wait their turn like any line.
+ */
+export const LAP = { cap: 40, lead: 0.5 } as const;
 
 /**
  * (W-3, the sixth review) The run. The strike's marker used to stand on the column's head, where a literal player held
@@ -351,6 +360,9 @@ export class Mission2 extends Mission {
   private flockOut = false;
   private releaseTime = -100;
   delivered = false;
+  /** (W-11) When the Order came aboard (the mission's time, s), and how many of the Wing's lines home have been said. */
+  private deliveredAt = -1;
+  private lapLines = 0;
   private speechT = 0;
   private theftAnnounced = false;
   private passHits = 0;
@@ -892,10 +904,24 @@ export class Mission2 extends Mission {
       this.say2(this.grushkov, G('theft')[0]!, 4);
       this.pose2(this.grushkov, 'outrage', 6);
     }
-    if (this.delivered && !this.completed) {
+    if (this.delivered && !this.completed) this.tickLap();
+  }
+
+  /** (W-11) The flight home: see LAP. */
+  private tickLap(): void {
+    if (this.deliveredAt < 0) {
+      this.deliveredAt = this.elapsed;
       this.sayLine('m2.delivered');
-      this.completeMission(3);
+      // The file is won, and the flight home changes nothing on its sheet: nobody on the Embankment has eyes for a
+      // gull now, and the Order is not missed until the sheet is up.
+      for (const g of this.guards) g.offDuty = true;
+      return;
     }
+    const lines = beat('m2.home').lines.length;
+    const late = this.elapsed - this.deliveredAt > LAP.cap;
+    if (!late && (this.radioHeld > 0 || this.teachFree() > this.elapsed + LAP.lead)) return;
+    if (!late && this.lapLines < lines) this.sayLine('m2.home', this.lapLines++);
+    else this.completeMission(3);
   }
 
   updateParade(dt: number): void {

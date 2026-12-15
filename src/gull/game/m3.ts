@@ -529,10 +529,30 @@ export class Mission3 extends Mission {
         delay += Math.max(2.6, l.text.length / 15);
       } else {
         // On the radio, as the story writes it: its speaker's label and its priority.
-        if (delay <= 0) this.sayLine(id, i);
-        else this.after(delay, () => this.sayLine(id, i));
+        const moot = this.mootFor(id);
+        if (delay <= 0) this.sayLine(id, i, undefined, moot);
+        else this.after(delay, () => this.sayLine(id, i, undefined, moot));
       }
     });
+  }
+
+  /**
+   * (W-10) When a beat that sets the file up has nothing left to say: a line of it still waiting for room on the radio
+   * then is dropped (Mission.say). A player who reads the prompt has the tin home in half a minute, and heard the man
+   * on the tower, the ring, the wall and "Home, Scrumpy" one after another when it was all over.
+   */
+  private mootFor(id: string): (() => boolean) | undefined {
+    switch (id) {
+      case 'm3.tagged':
+        return () => this.delivered || this.tin.state !== ItemState.Placed;
+      case 'm3.sorokin':
+      case 'm3.wall':
+      case 'm3.nets':
+      case 'm3.got_tin':
+        return () => this.delivered;
+      default:
+        return undefined;
+    }
   }
 
   /** A beat that is played once in the operation, whatever sets it off again. */
@@ -612,7 +632,9 @@ export class Mission3 extends Mission {
     if (this.objectiveState('boat') === 'active' && this.onDorothy()) {
       this.completeObjective('boat');
       this.setObjective('tin', 'active');
-      this.beat('m3.boat');
+      // (W-10) Mother's aside is for a quiet radio; the skipper's own word is over his head either way. Queued behind
+      // the opening, it was heard a second after the tin was home.
+      this.beat('m3.boat', 0, this.radioQuiet() ? undefined : 0);
     }
     // The lunch objective points at the nearest thing to eat, or home with food in the beak.
     if (this.objectiveState('lunch') === 'active') {
@@ -873,7 +895,17 @@ export class Mission3 extends Mission {
     this.homeEarly = this.watch.boat < 8;
     this.completeObjective('home');
     // (V-5) The list in Mother's handwriting is the plot: said when the gull is down and the radio quiet.
-    this.sayTurn(() => this.beat('m3.home'));
+    // (W-10) And after the skipper has been named. With the tin home the party comes straight for him (onTinHome), and
+    // the file ends on that: "Received." now, his name as he is taken, then whose typing put him on the list. Before,
+    // the turn came first and a player learnt who "him" was when the file was over.
+    if (this.watch.named) this.sayTurn(() => this.beat('m3.home'));
+    else {
+      this.sayLine('m3.home', 0);
+      this.sayTurn(
+        () => this.beat('m3.home', 1),
+        () => this.watch.named,
+      );
+    }
     this.watch.onTinHome();
   }
 

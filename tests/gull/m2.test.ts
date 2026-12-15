@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
-import { M2, Mission2, paradeE } from '../../src/gull/game/m2';
+import { LAP, M2, Mission2, paradeE } from '../../src/gull/game/m2';
 import type { Mission, Results } from '../../src/gull/game/mission';
 import { AllyState, MarchState } from '../../src/gull/game/parade';
 import { v3 } from '../../src/gull/game/world';
@@ -114,7 +114,8 @@ describe('Mission 2 on the South Embankment', () => {
     m.interact();
     expect(m.document.state).toBe(ItemState.Delivered);
     let r: Results | undefined;
-    run(m, 5, {}, () => (r = results(m)) !== undefined);
+    // (W-11) The sheet comes after the flight home.
+    run(m, LAP.cap + 5, {}, () => (r = results(m)) !== undefined);
     expect(r).toBeDefined();
     const line = (s: string) => r!.lines.find((l) => l[0].startsWith(s))?.[1];
     expect(line('Formation broken')).toBe(400);

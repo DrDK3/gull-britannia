@@ -141,6 +141,8 @@ export class M3Watch implements StealthDirector {
   wake!: WakeTrack;
   /** The set piece: armed (boat nine called), started (the party is there), and its clock. */
   pieceArmed = false;
+  /** (W-10) Mother has said the skipper's name, as he is taken: the turn (the list in her handwriting) waits for it. */
+  named = false;
   pieceStarted = false;
   pieceT = 0;
   private armedAt = 0;
@@ -770,6 +772,7 @@ export class M3Watch implements StealthDirector {
       if (m.outcome === 'compromised') return;
       if (m.delivered || this.tinTaken || m.tin.state === ItemState.Held) m.beat('m3.taken', 2, 2);
       else m.beat('m3.taken', 2);
+      this.named = true;
     }
     // Every gull in the Boat Float goes up at once.
     if (at(13)) {

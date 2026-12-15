@@ -204,7 +204,8 @@ function suite() {
   m.interact();
   check('m2: delivered', m.delivered);
   screen = '';
-  for (let i = 0; i < 300 && screen !== 'results'; i++) {
+  // (W-11) The flight home first: Mother's lines and the Wing's three, 40 s at the most, then the sheet.
+  for (let i = 0; i < 3000 && screen !== 'results'; i++) {
     game.step(DT);
     screen = game.state.screen;
   }

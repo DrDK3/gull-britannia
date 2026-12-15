@@ -192,6 +192,15 @@ export const M2_STORY: FileStory = {
       ],
     },
     {
+      id: 'm2.home',
+      when: 'After the Order is aboard, on the flight home: the Wing, each line as the one before it is read, the Padre last. Then the file ends (review 6, W-11). Not colour: the file’s last words.',
+      lines: [
+        say('nelson', 'A fleet action. I shall put it in the history.'),
+        say('wimbush', 'Tuesday’s is all gone, dear. Do record it.'),
+        say('padre', 'For what they have received, may they be truly thankful.'),
+      ],
+    },
+    {
       id: 'm2.compromised',
       when: 'Not yet built. Lockdown: Voronova takes the Order indoors.',
       lines: [say('mother', 'She’s taken the Order indoors under her arm. Break off, Bomber lead.', 'urgent'), say('mother', 'Mrs Wimbush is following it to a window. I did not ask her to. One doesn’t.')],

@@ -295,6 +295,12 @@ export interface MissionStats {
  * figure (src/gull/app/messages.ts, RADIO_BACKLOG_S).
  */
 export const RADIO_ROOM_S = 12;
+/**
+ * (W-10) A line with a `moot` test is kept in the mission until the radio will read it within this long (s): once on
+ * the radio a line cannot be taken back, and one said with ten seconds of reading before it was heard when its order
+ * was done (File 3's "Home, Scrumpy", a second after the tin was home).
+ */
+export const MOOT_LEAD_S = 0.5;
 
 /** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
 export const PERCH_TOAST_S = 60;
@@ -727,11 +733,25 @@ export abstract class Mission implements GullHost, GuardHost {
     // of reading waiting; it goes when there is room, in turn, unless it is moot by then (its order done). Urgent lines
     // and urgent moments never wait, and colour is the message bus's to drop.
     const read = readSecs(text);
-    if (this.running && !this.completed && priority !== 'urgent' && priority !== 'flavour' && !this.urgentMoment() && (this.held.length > 0 || this.teachWaiting() + read > RADIO_ROOM_S)) {
+    if (
+      this.running &&
+      !this.completed &&
+      priority !== 'urgent' &&
+      priority !== 'flavour' &&
+      !this.urgentMoment() &&
+      (this.held.length > 0 || this.teachWaiting() + read > RADIO_ROOM_S || (!!moot && this.teachFree() > this.elapsed + MOOT_LEAD_S))
+    ) {
       this.held.push({ speaker, text, dur, priority, moot });
       return;
     }
     this.air(speaker, text, dur, priority);
+  }
+
+  /** When the radio will have read every line that teaches said so far, as the bus will have it (the mission's time, s). */
+  protected teachFree(): number {
+    this.teachWaiting();
+    const q = this.teachLines;
+    return q.length ? q[q.length - 1]!.end : this.elapsed;
   }
 
   private air(speaker: string, text: string, dur: number, priority: Priority | undefined): void {
@@ -814,6 +834,8 @@ export abstract class Mission implements GullHost, GuardHost {
         continue;
       }
       if (this.running && !this.completed && !this.urgentMoment() && this.teachWaiting() + readSecs(h.text) > RADIO_ROOM_S) return;
+      // (W-10) A line that may be moot goes on only when it will be read at once: until then it can still be let go.
+      if (this.running && !this.completed && !this.urgentMoment() && h.moot && this.teachFree() > this.elapsed + MOOT_LEAD_S) return;
       this.held.shift();
       this.air(h.speaker, h.text, h.dur, h.priority);
     }
@@ -823,12 +845,13 @@ export abstract class Mission implements GullHost, GuardHost {
    * (V-5) The story's turns, waiting to be said: a turn is the campaign's plot in a line (File 3's list in Mother's
    * handwriting, File 5's minutes, File 6's broadcast), and the player who is steering home does not read it. Each
    * waits until the gull is on its feet or perched and the radio is quiet, or until the file ends; none is dropped.
+   * (W-10) A turn may also wait for its own moment in the story (`ready`): File 3's, for the skipper to be named.
    */
-  private readonly turns: (() => void)[] = [];
+  private readonly turns: { play: () => void; ready?: () => boolean }[] = [];
 
-  /** (V-5) Say a story's turn (`play` says it) when it can be read: see `turns`. */
-  sayTurn(play: () => void): void {
-    this.turns.push(play);
+  /** (V-5) Say a story's turn (`play` says it) when it can be read, and not before it is `ready`: see `turns`. */
+  sayTurn(play: () => void, ready?: () => boolean): void {
+    this.turns.push({ play, ready });
     if (this.completed) this.flushTurns();
   }
 
@@ -845,8 +868,10 @@ export abstract class Mission implements GullHost, GuardHost {
     const g = this.gull;
     const still = (g.mode === Mode.Ground || g.isPerched()) && g.mode !== Mode.Water;
     if (!still || this.held.length > 0) return;
+    const next = this.turns[0]!;
+    if (next.ready && !next.ready()) return;
     if (this.radioQuiet()) {
-      this.turns.shift()!();
+      this.turns.shift()!.play();
       return;
     }
     // (lastfiles, D46) Only colour between the gull and its turn: the colour goes, and the turn is said now. Nothing
@@ -855,14 +880,14 @@ export abstract class Mission implements GullHost, GuardHost {
     if (this.teachLines.length === 0) {
       this.events.push({ type: 'colourOff' });
       this.radioFree = this.elapsed;
-      this.turns.shift()!();
+      this.turns.shift()!.play();
     }
   }
 
   /** The file is over: every turn waiting is said now, in turn. */
   private flushTurns(): void {
     this.turnsFlushing = true;
-    while (this.turns.length) this.turns.shift()!();
+    while (this.turns.length) this.turns.shift()!.play();
     this.turnsFlushing = false;
   }
 

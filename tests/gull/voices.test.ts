@@ -112,6 +112,9 @@ describe('the file’s own beats', () => {
     expect(m.marshalHits.leader).toBe(1);
     expect(m.general.speech?.text).toBe('Ha.');
     expect(m.voronova.speech?.text).toContain('The Marshal laughed');
+    // (W-10) Mother's remark is said in its turn: the opening's second line may be moot, so it is still in the
+    // mission's hands, and what is said after it waits behind it.
+    steps(m, 12, undefined, ev);
     expect(radios(ev).map((r) => r.text)).toContain(line('m2.marshal_hit'));
   });
 

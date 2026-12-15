@@ -5,7 +5,7 @@
  * the fourth the ring shows where a drop lands until the strike.
  */
 import { describe, expect, it } from 'vitest';
-import { STRIKE_HELP } from '../../src/gull/game/m2';
+import { LAP, STRIKE_HELP } from '../../src/gull/game/m2';
 import { aPass, fresh, review, theOrder, theStrike, toTheRoost } from './m2real';
 
 const HOW = 'From above and ahead of them';
@@ -17,7 +17,8 @@ describe('File 2 on the real town (V-9)', () => {
       const ok = toTheRoost(f) && theStrike(f) && theOrder(f) && review(f);
       expect(ok, f.p.log.join('\n')).toBe(true);
       expect(f.p.results!.outcome).toBe('complete');
-      expect(f.m.elapsed).toBeLessThan(140);
+      // (W-11) With the flight home, which is not flying to be done: the radio's last words, then the sheet.
+      expect(f.m.elapsed).toBeLessThan(140 + LAP.cap);
     });
   }
 
