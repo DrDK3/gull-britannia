@@ -41,8 +41,9 @@ export const GANGWAY_BOARD = {
     { text: 'ТРАП', size: 1.3, ru: true },
     { text: 'GANGWAY', size: 0.9 },
     { text: 'ПОСТОРОННИМ ВХОД ВОСПРЕЩЁН', size: 0.6, ru: true },
-    { text: 'CROSSING THE CRAB BOATS: FORM 7-K', size: 0.55 },
-    { text: 'IN TRIPLICATE. CRABS TO BE DECLARED.', size: 0.55 },
+    { text: 'SAILORS CROSSING A CRAB BOAT: FORM 7-K', size: 0.5 },
+    { text: 'CRAB BOATS’ CREWS CROSSING: FORM 7-L', size: 0.5 },
+    { text: 'IN TRIPLICATE. CRABS TO BE DECLARED.', size: 0.5 },
   ],
 } as const;
 
@@ -327,7 +328,7 @@ export function p122(v: FlotillaVessel, land: number): THREE.Group {
   // Life: washing from the after deckhouse to the ensign staff, fenders, the brow and the board.
   washing(kit, V(-land * 1.4, dk(az) + 3.2, az + 3), V(-land * 0.3, dk(25.4) + 2.6, 25.2));
   fenders(kit, h, land, [-14, -6, 2, 10, 18]);
-  brow(kit, land, land * (h.deckHalf(11) - 0.1), dk(11) + 0.1, 11, 1.9, 0.6);
+  // (No brow: her deck is under the jetty's at low water and over it at high; her ladder is the jetty's.)
   boardAt(near, kit, land, land * (h.deckHalf(9.6) - 0.15), dk(9.6), 9.6);
   for (const s of [-1, 1]) lifebuoy(kit, s * (h.deckHalf(12) - 0.05), dk(12) + 0.9, 12, s);
   const body = kit.build('patrol-122');

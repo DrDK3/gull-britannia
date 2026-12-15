@@ -118,13 +118,43 @@ function dartmouth(): FlotillaVessel[] {
 }
 
 /**
+ * Kingswear: the railway's timber jetty (src/render/layout67/plan.ts WHARF_JETTY; its T-head, 32 m along a bearing of
+ * 48°, faces the river to 318°), where coasters came alongside: deep water at the head (the bake: −8 m ODN at its face).
+ * The submarine chaser lies to the head's outer face, her bow to 228°, and the crabbers lie outside her. Copied here as
+ * figures (the game may not import the drawing's plan); tests/gull/flotilla.test.ts holds them to jettyParts().
+ */
+export const JETTY_HEAD = { e: 30.584, n: 170.895, along: 48, out: 318, halfWidth: 3.5, halfLength: 16 } as const;
+/** From the head's outer face to each one's middle line (m): the submarine chaser, then two crabbers. */
+export const KINGSWEAR_OFF = { patrol: 3.8, inner: 9.5, outer: 13.75 } as const;
+
+function kingswear(): FlotillaVessel[] {
+  const J = JETTY_HEAD;
+  const ae = Math.sin(deg(J.along));
+  const an = Math.cos(deg(J.along));
+  const oe = Math.sin(deg(J.out));
+  const on = Math.cos(deg(J.out));
+  const pt = (t: number, off: number) => ({ e: J.e + oe * (J.halfWidth + off) + ae * t, n: J.n + on * (J.halfWidth + off) + an * t });
+  const bow = deg(J.along + 180);
+  const p = pt(-1, KINGSWEAR_OFF.patrol);
+  const cr = (t: number, off: number, l: number) => ({ ...pt(t, off), length: l, beam: (CRABBER.beam * l) / CRABBER.ref, draught: (CRABBER.draught * l) / CRABBER.ref });
+  const a = cr(-4, KINGSWEAR_OFF.inner, 11);
+  const b = cr(1, KINGSWEAR_OFF.outer, 11.5);
+  return [
+    // Her bow to 228°: the jetty is on her port side.
+    { id: 'patrol-kingswear', name: 'the garrison’s submarine chaser 138', kind: 'patrol-122', group: 'kingswear', e: p.e, n: p.n, heading: bow, land: -1, length: P122.length, beam: P122.beam, draught: P122.draught, pennant: '138' },
+    { id: 'crabber-kingswear-in', name: 'the crabber outside the submarine chaser', kind: 'crabber', group: 'kingswear', e: a.e, n: a.n, heading: bow, land: -1, length: a.length, beam: a.beam, draught: a.draught, paint: 2, deck: 'pots' },
+    { id: 'crabber-kingswear-out', name: 'the crabber outside the crabber', kind: 'crabber', group: 'kingswear', e: b.e, n: b.n, heading: bow, land: -1, length: b.length, beam: b.beam, draught: b.draught, paint: 0, deck: 'nets' },
+  ];
+}
+
+/**
  * Where a crabber takes the mud (m ODN: her waterline then), from the baked ground under her keel and her draught
  * (tests/gull/flotilla.test.ts holds each to the bake within 0.15 m).
  */
 export const FLOTILLA_BEDS: Readonly<Record<string, number>> = { 'crabber-dartmouth-in': -1.0, 'crabber-dartmouth-out': -1.65 };
 
 /** Every vessel of the two groups. */
-export const FLOTILLA: readonly FlotillaVessel[] = [...dartmouth()].map((v) => (FLOTILLA_BEDS[v.id] !== undefined ? { ...v, bed: FLOTILLA_BEDS[v.id] } : v));
+export const FLOTILLA: readonly FlotillaVessel[] = [...dartmouth(), ...kingswear()].map((v) => (FLOTILLA_BEDS[v.id] !== undefined ? { ...v, bed: FLOTILLA_BEDS[v.id] } : v));
 
 /** Mother, the first time a gull comes within FLOTILLA_SAID_M of a group in free flight. */
 export const FLOTILLA_SAID_M = 70;

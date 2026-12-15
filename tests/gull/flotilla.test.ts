@@ -10,12 +10,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CRABBER, DARTMOUTH_OFF, EMBANKMENT_WALL, FLOTILLA, FLOTILLA_BEDS, FLOTILLA_LINE, LOW_WATER_ODN, P122, P183, offWall, type FlotillaVessel } from '../../src/gull/game/flotilla';
+import { CRABBER, DARTMOUTH_OFF, EMBANKMENT_WALL, FLOTILLA, JETTY_HEAD, KINGSWEAR_OFF, FLOTILLA_BEDS, FLOTILLA_LINE, LOW_WATER_ODN, P122, P183, offWall, type FlotillaVessel } from '../../src/gull/game/flotilla';
 import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967 } from '../../src/gull/view/river1967';
 import { HELI_STATIONS } from '../../src/gull/game/helicopters';
 import { S197_TRACK } from '../../src/gull/game/m6route';
 import { MAST_CEILING_ODN } from '../../src/gull/game/fleet67';
 import { BOATFLOAT_BRIDGE } from '../../src/render/boatfloatPlan';
+import { WHARF_JETTY, jettyParts } from '../../src/render/layout67/plan';
 import { GANGWAY_BOARD, flotillaModel } from '../../src/render/afloat/patrol1967';
 import { RUSSIAN } from '../../src/render/dressing/texts';
 import { shapeOf } from '../../src/gull/view/solidShapes';
@@ -91,6 +92,35 @@ describe('the flotilla: its plan', () => {
     expect(p.land).toBe(side);
   });
 
+  it('lays the Kingswear group at the railway jetty’s head: the submarine chaser to its face, the crabbers outside her', () => {
+    const [, head] = jettyParts();
+    expect(head.e).toBeCloseTo(JETTY_HEAD.e, 2);
+    expect(head.n).toBeCloseTo(JETTY_HEAD.n, 2);
+    expect(head.bearing).toBe(JETTY_HEAD.along);
+    expect(head.width / 2).toBe(JETTY_HEAD.halfWidth);
+    expect((WHARF_JETTY.bearing + 360) % 360).toBe(JETTY_HEAD.out);
+    const out = (v: FlotillaVessel) => {
+      const t = (JETTY_HEAD.out * Math.PI) / 180;
+      return (v.e - JETTY_HEAD.e) * Math.sin(t) + (v.n - JETTY_HEAD.n) * Math.cos(t) - JETTY_HEAD.halfWidth;
+    };
+    const kw = FLOTILLA.filter((v) => v.group === 'kingswear').sort((a, b) => out(a) - out(b));
+    expect(kw.map((v) => v.kind)).toEqual(['patrol-122', 'crabber', 'crabber']);
+    expect(out(kw[0]!)).toBeCloseTo(KINGSWEAR_OFF.patrol, 5);
+    expect(out(kw[0]!) - kw[0]!.beam / 2, 'her fenders’ room off the face').toBeGreaterThan(0.3);
+    for (let i = 0; i + 1 < kw.length; i++) {
+      const gap = out(kw[i + 1]!) - kw[i + 1]!.beam / 2 - (out(kw[i]!) + kw[i]!.beam / 2);
+      expect(gap, `${kw[i]!.id} / ${kw[i + 1]!.id}`).toBeGreaterThan(0.2);
+      expect(gap).toBeLessThan(1.5);
+    }
+    // Nothing of any of them in the jetty.
+    const inRing = (r: readonly (readonly [number, number])[], e: number, n: number) => {
+      let c = false;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i]![1] > n !== r[j]![1] > n && e < ((r[j]![0] - r[i]![0]) * (n - r[i]![1])) / (r[j]![1] - r[i]![1]) + r[i]![0]) c = !c;
+      return c;
+    };
+    for (const v of kw) for (const p of hullPoints(v, 0.5)) for (const part of jettyParts()) expect(inRing(part.ring, p.e, p.n), `${v.id} in the jetty`).toBe(false);
+  });
+
   it('keeps clear of the helicopters’ stations, S-197’s way out, the station pontoons and the Boat Float’s mouth', () => {
     for (const v of FLOTILLA) {
       const pts = hullPoints(v, 1);
@@ -150,12 +180,12 @@ describe('the flotilla on the real town', () => {
     for (const v of FLOTILLA) {
       let keel = -Infinity;
       for (const p of hullPoints(v, 0.5)) if (Math.abs(p.x) < 0.2 * v.beam && Math.abs(p.z) < 0.35 * v.length) keel = Math.max(keel, w.cellTop(p.e, p.n));
-      if (v.kind === 'crabber') {
-        expect(v.bed, v.id).toBeDefined();
+      if (v.bed !== undefined) {
+        // A crabber at a wall's foot (never a patrol vessel), where the plan says she takes the mud.
+        expect(v.kind).toBe('crabber');
         expect(Math.abs(keel + v.draught - v.bed!), `${v.id}: takes the mud at ${(keel + v.draught).toFixed(2)}`).toBeLessThan(0.15);
         expect(FLOTILLA_BEDS[v.id]).toBe(v.bed);
       } else {
-        expect(v.bed).toBeUndefined();
         expect(keel, `${v.id}: the bed under her keel`).toBeLessThan(LOW_WATER_ODN - v.draught - 0.25);
       }
       // Every point of her outline is over water, not the quay.
@@ -180,7 +210,8 @@ describe('the flotilla on the real town', () => {
       m.start();
       const g = m.gull;
       const wl = m.world.waterLevel;
-      const quay = offWall(EMBANKMENT_WALL, 23 + (v.kind === 'crabber' ? 12 : 0), -3);
+      // From the Embankment beside the Dartmouth group, or the jetty's head at Kingswear.
+      const quay = v.group === 'dartmouth' ? offWall(EMBANKMENT_WALL, 23 + (v.kind === 'crabber' ? 12 : 0), -3) : { e: JETTY_HEAD.e + 8 * Math.sin((JETTY_HEAD.along * Math.PI) / 180), n: JETTY_HEAD.n + 8 * Math.cos((JETTY_HEAD.along * Math.PI) / 180) };
       g.spawn(v3(quay.e, quay.n, m.world.footAt(quay.e, quay.n) + 0.05), Math.atan2(v.e - quay.e, v.n - quay.n), 0);
       g.setMode(Mode.Ground);
       const p = new Pilot(m);
