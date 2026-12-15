@@ -622,15 +622,13 @@ export interface Siding {
  * OpenStreetMap's (src/render/railway.ts); these are the lines that are not there today.
  */
 export const SIDINGS: readonly Siding[] = [
-  { id: 'wharf', line: [[118, 160], [150, 190], [176, 224], [190, 252]], buffer: true },
-  // Each leaves the eastern running line, or another siding, at its first point.
-  { id: 'turntable-road', line: [[198, 207], [225, 237]], buffer: false },
-  { id: 'carriage-1', line: [[220, 254], [240, 276], [256, 296], [264, 308]], buffer: true },
-  { id: 'carriage-2', line: [[232, 267], [254, 284], [274, 302]], buffer: true },
-  { id: 'yard-1', line: [[244, 279], [266, 286], [288, 306]], buffer: true },
-  // Gull Britannia (kingswear3): a fifth road of the fan the c. 1960 sheet draws (docs/1967/kingswear-audit.md §3: "a
-  // fan of five or six roads"; the game had four), off yard-1 towards the creek (E: its line).
-  { id: 'yard-2', line: [[266, 286], [292, 301], [316, 320]], buffer: true },
+  // Gull Britannia (kingswear6): what is laid is ./kingswearRoads67.ts roads1967 (smooth, each out of its parent by a
+  // turnout); these are its points, kept for a test that builds the yard without the railway's lines.
+  { id: 'wharf', line: [[100, 153], [135, 177], [172, 221], [200, 270], [224, 320]], buffer: false },
+  { id: 'turntable-road', line: [[192, 198], [225.4, 236.6]], buffer: false },
+  { id: 'carriage-1', line: [[235.5, 253.2], [254.2, 301.9]], buffer: true },
+  { id: 'carriage-2', line: [[238.0, 251.9], [260.9, 282.3]], buffer: true },
+  { id: 'yard-1', line: [[239.8, 250.1], [266.7, 271.1]], buffer: true },
 ];
 
 /**
@@ -685,28 +683,26 @@ export type WagonKind = 'open' | 'coal' | 'sheeted' | 'van' | 'brake';
  * road's setts (src/render/ground67/areas.ts WHARF_RAILS). Distance along the line (m), about 6.4 m a wagon.
  */
 export const WAGONS: readonly { siding: string; s: number; kind: WagonKind }[] = [
-  { siding: 'yard-1', s: 20, kind: 'open' },
-  { siding: 'yard-1', s: 26.4, kind: 'open' },
-  { siding: 'yard-1', s: 32.8, kind: 'van' },
-  { siding: 'yard-1', s: 39.6, kind: 'brake' },
-  // Gull Britannia (kingswear3): on the fan's fifth road.
-  { siding: 'yard-2', s: 22, kind: 'open' },
-  { siding: 'yard-2', s: 28.4, kind: 'open' },
-  { siding: 'yard-2', s: 34.8, kind: 'sheeted' },
-  { siding: 'wharf', s: 30, kind: 'open' },
-  { siding: 'wharf', s: 36.4, kind: 'sheeted' },
-  { siding: 'wharf', s: 42.8, kind: 'open' },
-  { siding: 'wharf', s: 49.2, kind: 'sheeted' },
-  { siding: 'wharf', s: 60, kind: 'open' },
-  { siding: 'wharf', s: 66.4, kind: 'sheeted' },
-  { siding: 'wharf', s: 106, kind: 'brake' },
-  { siding: 'carriage-1', s: 12, kind: 'van' },
-  { siding: 'carriage-1', s: 18.4, kind: 'van' },
-  { siding: 'carriage-1', s: 24.8, kind: 'van' },
-  { siding: 'carriage-1', s: 31.6, kind: 'brake' },
-  { siding: 'carriage-2', s: 14, kind: 'sheeted' },
-  { siding: 'carriage-2', s: 20.4, kind: 'open' },
-  { siding: 'carriage-2', s: 26.8, kind: 'open' },
+  // Gull Britannia (kingswear6): the yard's roads are spokes of the turntable now (./kingswearRoads67.ts), measured
+  // from its rim; no wagon stands within 5 m of the rim, where the spokes are closer than 3.3 m.
+  { siding: 'yard-1', s: 10.5, kind: 'open' },
+  { siding: 'yard-1', s: 16.9, kind: 'open' },
+  { siding: 'yard-1', s: 23.3, kind: 'van' },
+  { siding: 'yard-1', s: 29.6, kind: 'brake' },
+  { siding: 'wharf', s: 49, kind: 'open' },
+  { siding: 'wharf', s: 55.4, kind: 'sheeted' },
+  { siding: 'wharf', s: 61.8, kind: 'open' },
+  { siding: 'wharf', s: 68.2, kind: 'sheeted' },
+  { siding: 'wharf', s: 79, kind: 'open' },
+  { siding: 'wharf', s: 85.4, kind: 'sheeted' },
+  { siding: 'wharf', s: 125, kind: 'brake' },
+  { siding: 'carriage-1', s: 14, kind: 'van' },
+  { siding: 'carriage-1', s: 20.4, kind: 'van' },
+  { siding: 'carriage-1', s: 26.8, kind: 'van' },
+  { siding: 'carriage-1', s: 33.6, kind: 'brake' },
+  { siding: 'carriage-2', s: 12, kind: 'sheeted' },
+  { siding: 'carriage-2', s: 18.4, kind: 'open' },
+  { siding: 'carriage-2', s: 24.8, kind: 'open' },
   { siding: 'wharf-road', s: 55, kind: 'sheeted' },
   { siding: 'wharf-road', s: 61.4, kind: 'open' },
   { siding: 'wharf-road', s: 67.8, kind: 'open' },
@@ -726,26 +722,28 @@ export const WHARF_ROAD: readonly Pt[] = [
  * four-wheeled platform barrow. `s` along the named line, `c` metres to its left (positive) or right.
  */
 export const YARD_THINGS: readonly { line: 'wharf' | 'wharf-road' | 'yard-1' | 'carriage-2'; s: number; c: number; kind: 'coal-bay' | 'sleepers' | 'drums' | 'fish-boxes' | 'crates' | 'barrow' }[] = [
-  { line: 'wharf', s: 76, c: 6.5, kind: 'coal-bay' },
-  { line: 'wharf', s: 83, c: 6.5, kind: 'coal-bay' },
-  { line: 'wharf', s: 90, c: 6.5, kind: 'coal-bay' },
-  { line: 'wharf', s: 22, c: 5.5, kind: 'drums' },
-  { line: 'wharf', s: 52, c: -4.5, kind: 'crates' },
+  { line: 'wharf', s: 95, c: 6.5, kind: 'coal-bay' },
+  { line: 'wharf', s: 102, c: 6.5, kind: 'coal-bay' },
+  { line: 'wharf', s: 109, c: 6.5, kind: 'coal-bay' },
+  { line: 'wharf', s: 41, c: 5.5, kind: 'drums' },
+  { line: 'wharf', s: 71, c: -4.5, kind: 'crates' },
   { line: 'wharf-road', s: 40, c: 4.5, kind: 'fish-boxes' },
   { line: 'wharf-road', s: 46, c: 4.8, kind: 'fish-boxes' },
   { line: 'wharf-road', s: 78, c: 4.2, kind: 'barrow' },
-  { line: 'wharf-road', s: 84, c: -4.5, kind: 'crates' },
+  { line: 'wharf-road', s: 80, c: -4.5, kind: 'crates' },
   { line: 'yard-1', s: 10, c: 4.5, kind: 'sleepers' },
-  { line: 'yard-1', s: 46, c: -4, kind: 'drums' },
+  { line: 'yard-1', s: 31, c: -4.5, kind: 'drums' },
 ];
 
 /** Yard lamps: tall posts with a lantern (Western Region pattern, assumed). */
 export const LAMPS: readonly Pt[] = [
-  [200, 210],
+  // Gull Britannia (kingswear6): each moved the least it takes to stand 2.8 m from every road of 1967 (one stood in
+  // platform 2's four-foot, one beside the wharf's road).
+  [197.2, 211.2],
   [226, 230],
-  [262, 280],
+  [262.7, 279.8],
   [252, 304],
-  [140, 186],
+  [142.2, 184.7],
 ];
 
 /** A point and unit direction at distance s along a line. */

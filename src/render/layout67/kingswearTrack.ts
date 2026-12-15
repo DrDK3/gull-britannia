@@ -12,7 +12,7 @@
  * src/render/landmarks67/kingswearYard.ts from these same constants.
  */
 import { WHARF_ROAD, type Pt } from './plan';
-import { Spine, easeMain, roads1967, type P2 } from './kingswearRoads67';
+import { Spine, TURNTABLE_67, easeMain, roads1967, type P2 } from './kingswearRoads67';
 
 /** A railway line of the map data (src/sim/env/railway.ts RailwayFeatures['lines'][number]); `id` is a road of 1967's plan. */
 export interface MapLine {
@@ -58,10 +58,9 @@ const ROAD_KEYS: readonly { id: string; name: string; from: Pt; to: Pt; mark: Ma
 const YARD_KEYS: readonly { id: string; name: string; mark: Mark; note: string }[] = [
   { id: 'wharf', name: 'Yard: the wharf line along the river wall', mark: 'E', note: 'on to the flush rails of the wharf road; north into the release road (the 1904 sheet)' },
   { id: 'turntable-road', name: 'Yard: the turntable road', mark: 'E', note: 'the 65 ft turntable of 1928 (V), on both sheets' },
-  { id: 'carriage-1', name: 'Yard: carriage siding 1', mark: 'A', note: 'the c. 1960 sheet\'s fan; idle since goods ended 14 June 1965, with stored wagons (A)' },
+  { id: 'carriage-1', name: 'Yard: carriage siding 1', mark: 'A', note: 'a spoke of the turntable, as the c. 1960 sheet has the roads beyond it; idle since goods ended 14 June 1965, with stored wagons (A)' },
   { id: 'carriage-2', name: 'Yard: carriage siding 2', mark: 'A', note: 'as carriage siding 1' },
   { id: 'yard-1', name: 'Yard: yard road 1', mark: 'A', note: 'as carriage siding 1' },
-  { id: 'yard-2', name: 'Yard: yard road 2', mark: 'A', note: 'as carriage siding 1' },
 ];
 
 /** The single running line north (map line ending at the station throat), kept up to Britannia Crossing. */
@@ -71,7 +70,8 @@ const RUNNING = { id: 'running', name: '12. The single line north, over Waterhea
 export const BRITANNIA_CROSSING = { e: 20.6, n: 1332.8, road: 'Bridge Road', gates: 2 } as const;
 
 /** The signal box (V: 1894, new frame 1960, closed 20 October 1968): where the 25-inch sheet of about 1904 writes "S.B.". */
-export const SIGNAL_BOX = { e: 216.8, n: 257, bearing: 22, length: 7.0, width: 3.6 };
+// Gull Britannia (kingswear6): 0.2 m west of where the sheet writes it, to stand 2.3 m clear of platform 2's road of 1967.
+export const SIGNAL_BOX = { e: 216.6, n: 257.1, bearing: 22, length: 7.0, width: 3.6 };
 
 /** The 1895 footbridge from the foot of Fore Street over the yard to the shore (its deck m ODN; trestles at s m along). */
 export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, deck: 9.6, width: 1.9, stairTo: [165.4, 223.6] as const, trestles: [15.5, 45.6] };
@@ -81,8 +81,8 @@ export const FOOTBRIDGE = { a: [206.5, 181] as const, b: [171, 232] as const, de
  * quadrant). `facing`: the bearing a driver who reads it is travelling. `governs`: the moves it gives.
  */
 export const SIGNALS: readonly { id: string; e: number; n: number; height: number; arms: number; facing: number; governs: string }[] = [
-  { id: 'home', e: 234.0, n: 334, height: 7.5, arms: 3, facing: 190, governs: 'arrivals off the single line: into platform 1, platform 2, or the yard (one arm each)' },
-  { id: 'p1-starter', e: 201.3, n: 235.5, height: 6.0, arms: 1, facing: 25, governs: 'departures from platform 1 to the single line' },
+  { id: 'home', e: 232.5, n: 333.8, height: 7.5, arms: 3, facing: 190, governs: 'arrivals off the single line: into platform 1, platform 2, or the yard (one arm each)' },
+  { id: 'p1-starter', e: 197.1, n: 236.8, height: 6.0, arms: 1, facing: 25, governs: 'departures from platform 1 to the single line' },
   // The 1961 diagram (RMweb via search, E) has platform 2's starter part-way along the platform with a route
   // indicator (main, sidings) and a disc to the turntable and carriage sidings; it is drawn at the island's end (A).
   { id: 'p2-starter', e: 213.4, n: 244.5, height: 6.0, arms: 1, facing: 22, governs: 'departures from platform 2 to the single line, or into the sidings' },
@@ -91,11 +91,12 @@ export const SIGNALS: readonly { id: string; e: number; n: number; height: numbe
 /**
  * Ground discs at the points (A): shunting moves over the point nearest each. Gull Britannia (kingswear2): each moved
  * the least it takes to stand 1.7 to 2.2 m from every road (two stood in the four-foot, 0.1 and 0.6 m off a road).
+ * Gull Britannia (kingswear6): and two again for the roads of 1967 (1.2 and 1.6 m off the release and wharf roads).
  */
 export const DISCS: readonly { e: number; n: number; facing: number }[] = [
   { e: 107.5, n: 127.8, facing: 230 },
-  { e: 130.7, n: 152.2, facing: 225 },
-  { e: 188.4, n: 212.4, facing: 210 },
+  { e: 128.1, n: 154.5, facing: 225 },
+  { e: 192.2, n: 210.9, facing: 210 },
   { e: 196.9, n: 208.4, facing: 35 },
 ];
 
@@ -153,7 +154,7 @@ function distToLine(e: number, n: number, line: readonly (readonly [number, numb
 }
 
 /** The ids of the roads of 1967 that are laid by rule (./kingswearRoads67.ts), and so drawn as lines of their own. */
-export const LAID_1967 = ['crossover', 'release', 'over-bridge', 'hoodown', 'wharf-side', 'platform-2', 'back-siding', 'turntable-road', 'carriage-1', 'carriage-2', 'yard-1', 'yard-2', 'wharf'] as const;
+export const LAID_1967 = ['crossover', 'release', 'over-bridge', 'hoodown', 'wharf-side', 'platform-2', 'back-siding', 'turntable-road', 'carriage-1', 'carriage-2', 'yard-1', 'wharf'] as const;
 
 function findLine<T extends MapLine>(lines: readonly T[], from: Pt, to: Pt, used?: Set<number>): number {
   return lines.findIndex((l, j) => !used?.has(j) && ((near(l.line[0]!, from, 3) && near(l.line[l.line.length - 1]!, to, 3)) || (near(l.line[0]!, to, 3) && near(l.line[l.line.length - 1]!, from, 3))));
@@ -209,7 +210,10 @@ export function kingswearTrackPlan(lines0: readonly MapLine[], platform?: readon
   for (const k of ROAD_KEYS) {
     const l = byId(k.id);
     if (!l) continue;
-    roads.push({ id: k.id, name: k.name, line: l.line.map((p) => [p[0], p[1]] as Pt), laid1967: true, mark: k.mark, note: k.note });
+    // Each from its key's end (the buffers for the platform roads), whichever way the map drew it.
+    const line = l.line.map((p) => [p[0], p[1]] as Pt);
+    if (Math.hypot(line.at(-1)![0] - k.from[0], line.at(-1)![1] - k.from[1]) < Math.hypot(line[0]![0] - k.from[0], line[0]![1] - k.from[1])) line.reverse();
+    roads.push({ id: k.id, name: k.name, line, laid1967: true, mark: k.mark, note: k.note });
   }
   const runLine = byId('running');
   if (runLine) {
@@ -239,8 +243,8 @@ export function kingswearTrackPlan(lines0: readonly MapLine[], platform?: readon
       }
       if (other) points.push({ e: end[0], n: end[1], road: r.id, joins: other.id });
       else if (end[1] < 400 && !(r.id === 'running' && end === r.line[r.line.length - 1])) {
-        // The turntable road ends at the turntable's bridge, not at a stop.
-        if (r.id !== 'turntable-road') buffers.push({ e: end[0], n: end[1], road: r.id });
+        // The turntable road and the spokes end at the turntable's rim, not at a stop.
+        if (Math.hypot(end[0] - TURNTABLE_67.e, end[1] - TURNTABLE_67.n) > TURNTABLE_67.r + 0.6) buffers.push({ e: end[0], n: end[1], road: r.id });
       }
     }
   }

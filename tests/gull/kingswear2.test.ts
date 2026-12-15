@@ -105,8 +105,11 @@ describe('Kingswear 1967: the track plan', () => {
     const at = (id: string) => plan.buffers.filter((b) => b.road === id).length;
     expect(at('platform-1')).toBe(1);
     expect(at('platform-2')).toBe(1);
-    expect(at('release')).toBe(1);
-    expect(at('wharf')).toBe(1);
+    // Gull Britannia (kingswear6): the release road and the wharf's of 1967 end at points (the crossover, the bridge's
+    // road; the setts and the release road); every siding ends at a stop.
+    expect(at('release')).toBe(0);
+    expect(at('wharf')).toBe(0);
+    for (const id of ['wharf-side', 'back-siding', 'carriage-1', 'carriage-2', 'yard-1']) expect(at(id), id).toBe(1);
     expect(at('turntable-road')).toBe(0); // it ends on the turntable
     expect(plan.points.length).toBeGreaterThanOrEqual(8);
     for (const p of plan.points) expect(dist(p.e, p.n, road(p.joins)!.line)).toBeLessThan(1);
@@ -130,7 +133,7 @@ describe('Kingswear 1967: the track plan', () => {
     }
     expect(DRAWN_SIGNALS).toBe(SIGNALS);
     expect(DRAWN_FOOTBRIDGE).toBe(FOOTBRIDGE);
-    expect(SIGNAL_BOX.e).toBeCloseTo(216.8);
+    expect(SIGNAL_BOX.e).toBeCloseTo(216.6);
   });
 
   it('leaves the garrison\'s places clear of the plan\'s roads where they are off the track', () => {

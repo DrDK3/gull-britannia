@@ -21,6 +21,9 @@
 export type P2 = readonly [number, number];
 
 /** Between the centres of two parallel roads (m): 1.435 gauge + 0.07 two rail heads... + the six-foot (1.829 m). */
+/** The 65 ft turntable of 1928 (E) and its bridge's bearing (./plan.ts TURNTABLE: layout67 draws the table so). */
+export const TURNTABLE_67 = { e: 232, n: 244, r: 9.9, bearing: 42 } as const;
+
 export const TRACK_CENTRES = 3.4;
 
 /** A polyline with distance along it, a smoothed tangent and a signed offset (positive to the left, going along). */
@@ -328,21 +331,14 @@ export const PLAN_1967 = {
   backSiding: [[136.0, 138.5], [156.4, 151.9], [168.4, 160.8], [183.5, 172.8], [199.3, 186.7]] as P2[],
   /** The turntable road, out of platform 2's road to the turntable's bridge (E: the 65 ft table of 1928 at (232, 244)). */
   turntableFrom: [198.0, 207.0] as P2,
-  /** The carriage sidings and the yard's roads: a ladder off platform 2's road towards Waterhead (E: the fan on the
-   * c. 1960 sheet, between the turntable and the creek; the number of roads and their stops are A). The first turns out
-   * of platform 2's road here onto the fan's heading; each of the others leaves the road before it `toe` m from that
-   * road's own toe and runs `gap` m to the right of it; `stop` is each buffer stop's distance along the fan. */
-  fan: {
-    from: [216.0, 244.0] as P2,
-    heading: 27,
-    radius: 120,
-    gap: 3.6,
-    roads: [
-      { id: 'carriage-1', toe: 0, stop: 50 },
-      { id: 'carriage-2', toe: 20, stop: 50 },
-      { id: 'yard-1', toe: 23, stop: 46 },
-    ],
-  },
+  /** The carriage sidings and the yard's roads: spokes of the turntable towards Waterhead (E: on the c. 1960 sheet the
+   * roads north-east of the table leave its rim, as the 1904 sheet's short spokes do; their bearings from the table's
+   * centre and their lengths are read off that sheet at about 2 m, A). `to`: the buffer stop's distance from the centre. */
+  spokes: [
+    { id: 'carriage-1', bearing: 21, to: 62 },
+    { id: 'carriage-2', bearing: 37, to: 48 },
+    { id: 'yard-1', bearing: 52, to: 44 },
+  ],
   /** The wharf's line along the river wall, from the flush rails in the wharf's setts (./plan.ts WHARF_ROAD) north into
    * the release road (E: on the 1904 sheet the roads along the wall run north and close in with the rest at about n 290):
    * a long curve from the setts' heading onto the wall's, a straight, then a trailing turnout's curve into the release
@@ -426,7 +422,7 @@ export function roads1967(mainLine: readonly P2[], p2map?: readonly P2[]): Laid[
   // The turntable road: out of platform 2's road on a curve onto its bridge's line, which passes the table's centre at
   // 42 degrees (./plan.ts TURNTABLE; layout67's turntable lies so); it ends at the pit's edge. The toe is found where a
   // curve of R from it comes onto that line.
-  const TT = { e: 232, n: 244, r: 9.9, bearing: 42 };
+  const TT = TURNTABLE_67;
   const tb = (TT.bearing * Math.PI) / 180;
   const ttAxis: Pose = { e: TT.e, n: TT.n, h: tb };
   const ttSide = (pt: { e: number; n: number }) => (pt.e - TT.e) * Math.cos(tb) - (pt.n - TT.n) * Math.sin(tb);
@@ -448,21 +444,12 @@ export function roads1967(mainLine: readonly P2[], p2map?: readonly P2[]): Laid[
   const ttEnd = { e: TT.e - Math.sin(tb) * TT.r, n: TT.n - Math.cos(tb) * TT.r };
   const toPit = Math.max(0.5, (ttEnd.e - tt.end.e) * Math.sin(tb) + (ttEnd.n - tt.end.n) * Math.cos(tb));
   add('turntable-road', [...tt.line, ...lay({ ...tt.end, h: ttAxis.h }, [{ L: toPit }]).line.slice(1)]);
-  // The fan: the first road turns out of platform 2's road onto the fan's heading; the rest each out of the one before.
-  const F = P.fan;
-  const fh = (F.heading * Math.PI) / 180;
-  const qf = p2s.project(F.from[0], F.from[1]);
-  const toe0 = poseOn(p2s, qf.s);
-  const first = lay(toe0, [{ R: F.radius, deg: (turn(toe0.h, fh) * 180) / Math.PI }]);
-  const axis: Pose = { ...first.end, h: fh };
-  let parent = add(F.roads[0]!.id, [...first.line, ...lay(axis, [{ L: F.roads[0]!.stop }]).line.slice(1)]);
-  let toeS = 0;
-  F.roads.slice(1).forEach((r, i) => {
-    toeS += r.toe;
-    const toe = poseOn(parent, toeS);
-    parent = add(r.id, branchTo(toe, F.radius - 20, axis, F.gap * (i + 1), r.stop));
-    toeS = 0;
-  });
+  // The spokes: each from the table's rim straight out to its stop (an engine turned on the table runs off onto one).
+  for (const k of P.spokes) {
+    const h = (k.bearing * Math.PI) / 180;
+    const at = (r: number): P2 => [TT.e + Math.sin(h) * r, TT.n + Math.cos(h) * r];
+    add(k.id, [at(TT.r), at((TT.r + k.to) / 2), at(k.to)]);
+  }
   // The wharf's line: the setts' heading, a long bend onto the wall's, and on into the release road.
   const W = P.wharf;
   const bent = lay({ e: W.from[0], n: W.from[1], h: (W.heading * Math.PI) / 180 }, [W.bend, { L: W.along }]);
