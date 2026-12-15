@@ -262,19 +262,29 @@ export function shapeOf(model: THREE.Object3D | THREE.BufferGeometry, o: ShapeOp
 
 /**
  * Gull Britannia: (motors) a road vehicle's shape with nothing narrow standing out past its ends: a box narrower than
- * `narrow` (m across) is cut back to the bow and the stern of the wide ones. A number plate, an over-rider, a spare
+ * `narrow` (m across) where it stands alone is cut back to the bow and the stern of the whole body. A number plate, an over-rider, a spare
  * wheel or a ladder on a tail read as a box a hand's breadth deep past the stern, and a gull walking along it caught
  * at its corner (reports/agents/roads.md: "a towbar"). What is drawn there stays drawn; only the solid is cut.
  */
 export function trimEnds(shape: Shape, narrow = 1.2): Shape {
-  const wide = shape.boxes.filter((b) => b.x1 - b.x0 >= narrow);
-  if (!wide.length) return shape;
-  const bow = Math.min(...wide.map((b) => b.z0));
-  const stern = Math.max(...wide.map((b) => b.z1));
+  // The bow and the stern are where the body is whole across: the union of the boxes over a slice of its length is
+  // `narrow` or wider. Single boxes will not do: a bonnet between humped wings is several narrow columns.
+  const cuts = [...new Set(shape.boxes.flatMap((b) => [b.z0, b.z1]))].sort((a, b) => a - b);
+  let bow = Infinity, stern = -Infinity;
+  for (let i = 1; i < cuts.length; i++) {
+    const z = (cuts[i - 1]! + cuts[i]!) / 2;
+    const spans = shape.boxes.filter((b) => b.z0 <= z && b.z1 >= z).map((b) => [b.x0, b.x1] as const).sort((a, b) => a[0] - b[0]);
+    let across = 0, from = 0, to = -Infinity;
+    for (const [a, b] of spans) {
+      if (a > to) { if (to > -Infinity) across += to - from; from = a; to = b; } else to = Math.max(to, b);
+    }
+    if (to > -Infinity) across += to - from;
+    if (across >= narrow) { bow = Math.min(bow, cuts[i - 1]!); stern = Math.max(stern, cuts[i]!); }
+  }
+  if (!(stern > bow)) return shape;
   const boxes: ShapeBox[] = [];
   for (const b of shape.boxes) {
-    if (b.x1 - b.x0 >= narrow) boxes.push(b);
-    else if (Math.min(b.z1, stern) - Math.max(b.z0, bow) > 0.01) boxes.push({ ...b, z0: Math.max(b.z0, bow), z1: Math.min(b.z1, stern) });
+    if (Math.min(b.z1, stern) - Math.max(b.z0, bow) > 0.01) boxes.push({ ...b, z0: Math.max(b.z0, bow), z1: Math.min(b.z1, stern) });
   }
   return { boxes, posts: shape.posts };
 }
