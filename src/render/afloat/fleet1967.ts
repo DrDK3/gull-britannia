@@ -340,8 +340,11 @@ function motorSailer(topsides: number): THREE.Group {
   return built(kit, 'motor-sailer-1967');
 }
 
-/** A crabber: deep forefoot, high sheer forward, a small wheelhouse aft, a short mizzen with a steadying sail, a pot-hauler. */
-function crabber(topsides: number, house: number): THREE.Group {
+/**
+ * A crabber: deep forefoot, high sheer forward, a small wheelhouse aft, a short mizzen with a steadying sail, a pot-hauler.
+ * Gull Britannia: (flotilla) exported: the crabbers lying alongside the garrison's patrol vessels are the fleet's own.
+ */
+export function crabber(topsides: number, house: number): THREE.Group {
   const kit = new Kit();
   const L = REF;
   const beam = 3.4;
@@ -425,7 +428,7 @@ function greyLaunch(number?: string): THREE.Group {
 }
 
 /** A far-off model's plan (model frame, 10 m long): hull colour, deck, houses, masts, a boom with its cover, a tender. */
-interface FarPlan {
+export interface FarPlan {
   hull: number;
   deck: number;
   free: number;
@@ -442,7 +445,7 @@ interface FarPlan {
 }
 
 /** Far off: a plain hull in her own colours, her houses, masts and cover as boxes; one vertex-coloured geometry. */
-function farGeometry(p: FarPlan): THREE.BufferGeometry {
+export function farGeometry(p: FarPlan): THREE.BufferGeometry {
   const kit = new Kit();
   const L = REF;
   const B = p.beam / 2;
@@ -486,7 +489,8 @@ const yachtFar = (hull: number, top: number, cover: number, o: { tender?: number
   tender: o.tender,
 });
 const launchFar = (hull: number, house: number, tender?: number): FarPlan => ({ hull, deck: BUFF_DECK, free: 1.0, beam: 3.0, houses: [[-1.4, 3.8, 1.15, 2.3, house]], masts: [[-2.2, 3.5]], tender });
-const crabberFar = (hull: number, house: number): FarPlan => ({ hull, deck: 0x6b5a48, free: 1.1, beam: 3.4, houses: [[2.2, 1.6, 1.75, 1.7, house], [-1.0, 0.8, 1.0, 1.4, 0x5a4a35]], masts: [[4.2, 5.4], [-3, 4.8]] });
+// Gull Britannia: (flotilla) exported for the crabbers alongside the patrol vessels.
+export const crabberFar = (hull: number, house: number): FarPlan => ({ hull, deck: 0x6b5a48, free: 1.1, beam: 3.4, houses: [[2.2, 1.6, 1.75, 1.7, house], [-1.0, 0.8, 1.0, 1.4, 0x5a4a35]], masts: [[4.2, 5.4], [-3, 4.8]] });
 
 const MAKERS: Record<string, Omit<Variant1967, keyof BoatType>> = {
   'cutter-black': { make: () => cutter({ topsides: BLACK, bottom: RED_BOTTOM, cover: COVER_BUFF, tender: 0x8a5a32, top: 12.2 }), far: () => farGeometry(yachtFar(BLACK, 12.2, COVER_BUFF, { tender: 0x8a5a32 })), top: { y: 12.2, z: -1.4 }, tone: 0 },

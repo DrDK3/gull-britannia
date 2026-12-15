@@ -567,7 +567,9 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
   const vessels: SceneryThing[] = [];
   const vesselShapes: ShapeData[] = [];
   for (const v of [...af.lying.map((l) => ({ ...l, group: l.name as string | undefined })), ...af.ships.map((sh) => ({ ...sh, group: undefined }))]) {
-    vessels.push({ shape: vesselShapes.length, at: [r2(v.e), r2(v.n), r4(v.heading), 0], group: v.group });
+    // Gull Britannia: (flotilla) a crabber at a wall's foot takes the mud at low water: her bed.
+    const bed = 'bed' in v && v.bed !== undefined ? r2(v.bed) : undefined;
+    vessels.push({ shape: vesselShapes.length, at: [r2(v.e), r2(v.n), r4(v.heading), 0], group: v.group, ...(bed !== undefined ? { bed } : {}) });
     // The cruiser's shape is her plan's own (src/gull/game/cruiser.ts): her drawing is made from the same figures, and a
     // measured shape would be one box a slice over everything that stands on her deck.
     vesselShapes.push(v.group === CRUISER.name ? cruiserShape() : shapeToData(shapeOf(v.obj, VESSEL_SHAPE)));

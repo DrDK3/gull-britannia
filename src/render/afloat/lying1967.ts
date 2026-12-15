@@ -7,6 +7,8 @@ import { buildM5Prop } from '../../gull/view/m5props';
 import { FIXED_AFLOAT_1967, type LyingKind } from '../../gull/view/river1967';
 import { K67, nameOnHull, rds1967 } from './ferries1967';
 import { cruiser1967 } from './cruiser1967';
+import { flotillaModel } from './patrol1967';
+import { FLOTILLA } from '../../gull/game/flotilla';
 
 /**
  * The vessels lying still on the river in June 1967 (src/gull/view/river1967.ts FIXED_AFLOAT_1967, from
@@ -291,7 +293,7 @@ export function picket1967(length: number, beam: number): THREE.Group {
   return g;
 }
 
-function modelOf(kind: LyingKind, length: number, beam: number, seed: number, name: string): THREE.Group {
+function modelOf(kind: LyingKind, length: number, beam: number, seed: number, name: string, id: string): THREE.Group {
   switch (kind) {
     case 'duke': {
       // File 5's model of her, with her name; its y = 0 is her waterline.
@@ -313,6 +315,11 @@ function modelOf(kind: LyingKind, length: number, beam: number, seed: number, na
       return picket1967(length, beam);
     case 'cruiser':
       return cruiser1967();
+    case 'flotilla': {
+      // Gull Britannia: (flotilla) the patrol vessels and their crabbers (src/render/afloat/patrol1967.ts).
+      const v = FLOTILLA.find((f) => f.id === id)!;
+      return flotillaModel(v, v.land);
+    }
   }
 }
 
@@ -326,7 +333,7 @@ export class Lying1967 {
   constructor() {
     this.group.name = 'lying-1967';
     FIXED_AFLOAT_1967.forEach((b, i) => {
-      const m = modelOf(b.kind, b.length, b.beam, 17 + i * 5, b.id.toUpperCase());
+      const m = modelOf(b.kind, b.length, b.beam, 17 + i * 5, b.id.toUpperCase(), b.id);
       m.name = `lying:${b.id}`;
       m.position.set(b.e, 0, -b.n);
       m.rotation.y = -b.heading;
@@ -336,19 +343,26 @@ export class Lying1967 {
       });
       this.group.add(m);
       this.byName.set(b.name, m);
+      if (b.bed !== undefined) this.grounding.push({ obj: m, bed: b.bed });
     });
   }
 
+  /** Gull Britannia: (flotilla) the vessels that take the mud at low water, with the waterline at which each does. */
+  private readonly grounding: { obj: THREE.Object3D; bed: number }[] = [];
+
   /** Gull Britannia: (solids) each vessel by her name, where she lies, for her solid shape. */
-  get vessels(): readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number }[] {
-    return FIXED_AFLOAT_1967.map((b) => ({ name: b.name, obj: this.byName.get(b.name)!, e: b.e, n: b.n, heading: b.heading }));
+  get vessels(): readonly { name: string; obj: THREE.Object3D; e: number; n: number; heading: number; bed?: number }[] {
+    return FIXED_AFLOAT_1967.map((b) => ({ name: b.name, obj: this.byName.get(b.name)!, e: b.e, n: b.n, heading: b.heading, bed: b.bed }));
   }
 
   /**
    * Their flags in the true wind where each lies (a vessel lying still feels no other): downwind, hung from the hoist,
    * limp in a calm (flagMotion.ts). Until December 2026 they flew aft whatever the wind did.
    */
-  update(wind: FlagWind, windAt: WindAt | undefined, time: number): void {
+  update(wind: FlagWind, windAt: WindAt | undefined, time: number, waterLevel?: number): void {
+    // Gull Britannia: (flotilla) a crabber at the wall's foot sits on the mud when the tide has gone (the group is at the
+    // water's level; she stays at her bed's).
+    if (waterLevel !== undefined) for (const g of this.grounding) g.obj.position.y = Math.max(0, g.bed - waterLevel);
     for (const f of this.flags) {
       if (!f.of.visible) continue;
       const w = trueWindAt(windAt, f.n, f.e, wind);
