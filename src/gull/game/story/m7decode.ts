@@ -45,6 +45,8 @@ export const M7_DECODE = {
     notYet: 'That does not say CHAI, Scrumpy.',
     given: 'Give it here. There: CHAI. Set it.',
     start: 'As he tapped it. Turn the wheel.',
+    /** The button under her note: on to the work. */
+    go: 'To the wheel',
   },
   mime: {
     stamp: 'In Russian',
@@ -56,6 +58,7 @@ export const M7_DECODE = {
     /** His answer to a wrong scrap that has none of its own, in turn. */
     no: ['He shakes his head.', 'No. He does it again, slower.', 'He looks at Mr Tozer. Mr Tozer shrugs.', 'He taps NYET. That one I knew.'],
     given: 'I shall do this one.',
+    go: 'Read him the first word',
   },
   /** The English half's scraps that belong to no word of his: the book of 1943 expected to be asking for coal. */
   spare: ['coal', 'a convoy', 'twelve', 'the wardroom', 'an anchor', 'fog'],

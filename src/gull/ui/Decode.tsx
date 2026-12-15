@@ -8,8 +8,13 @@
  * phrasebook's English half that fits. Every control is a button or a slider in the sheet's foot, so the keyboard,
  * the trackpad and the pad reach them all; the picture of the wheel says nothing that the words beside it do not, and
  * it does not move by itself (nothing here is animated).
+ *
+ * Each of the two begins with Mother's note on a page of its own, and the work is the page after it: with the note
+ * above it, the wheel and what it reads were under the fold at 960×540, where the keyboard's focus is in the foot.
+ * What changes with a move (the wheel and its reading, the word and what he does, what was said) is brought into
+ * view on a screen too short for the page.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameState, GullGame } from '../app/game';
 import { WHEEL_N, type DecodeView } from '../game/decode';
 import { M7_DECODE } from '../game/story/m7decode';
@@ -101,6 +106,13 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
   const tried = d?.word?.options.filter((o) => o.tried).length ?? 0;
   const at = d ? `${d.stage}:${d.index}:${tried}` : '';
   const stage = d?.stage;
+  // The stage whose note has been read (this time the sheet is up). A stage already under way when the sheet comes up
+  // again (the wheel turned, a word found, a scrap tried) goes straight to its work; "Her note" has the note again.
+  const [noted, setNoted] = useState<string>('');
+  const [again, setAgain] = useState(false);
+  const underWay = !!d && (d.stage === 'mime' ? d.index > 0 || tried > 0 : d.stage === 'wheel' && d.setting !== 0);
+  const note = !!d && d.stage !== 'done' && (again || (noted !== d.stage && !underWay));
+  const page = `${stage}:${note}`;
   // A step done takes its button away, and a scrap tried is struck out: the focus goes to the next thing to press.
   useEffect(() => {
     const card = document.querySelector<HTMLElement>('.gb-decode');
@@ -108,11 +120,17 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
     const a = document.activeElement;
     if (a instanceof HTMLElement && card.contains(a) && !(a as HTMLButtonElement).disabled) return;
     card.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
-  }, [at]);
-  // A new stage is a new page: read from its top.
+  }, [at, page]);
+  // A new page is read from its top; a move on the same page brings what it changed into view.
+  const moved = d ? `${d.setting}:${d.index}:${tried}:${d.remark.text}` : '';
+  const shown = useRef('');
   useEffect(() => {
-    document.querySelector<HTMLElement>('.gb-decode .gb-sheet-body')?.scrollTo?.(0, 0);
-  }, [stage]);
+    const body = document.querySelector<HTMLElement>('.gb-decode .gb-sheet-body');
+    if (!body) return;
+    if (shown.current !== page) body.scrollTo?.(0, 0);
+    else body.querySelector<HTMLElement>('[data-decode-live]')?.scrollIntoView?.({ block: 'nearest' });
+    shown.current = page;
+  }, [page, moved]);
   if (!d) return null;
   const close = () => game.closeDecode();
   const text = d.stage === 'wheel' ? M7_DECODE.wheel : d.stage === 'mime' ? M7_DECODE.mime : M7_DECODE.done;
@@ -120,16 +138,16 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
   return (
     <Sheet
       label={M7_DECODE.title}
-      className={`gb-dossier gb-form7g gb-decode gb-decode-${d.stage}`}
+      className={`gb-dossier gb-form7g gb-decode gb-decode-at-${d.stage}`}
       onClose={close}
       body={
-        <div data-decode={d.stage} data-decode-setting={d.setting} data-decode-index={d.index}>
+        <div data-decode={d.stage} data-decode-note={note || undefined} data-decode-setting={d.setting} data-decode-index={d.index}>
           <div className="gb-stamp">{text.stamp}</div>
           <h2>{M7_DECODE.title}</h2>
           <p className="gb-decode-head">{M7_DECODE.heading}</p>
-          <Note text={text.note} signed={text.signed} />
-          {d.stage === 'wheel' && (
-            <div className="gb-decode-work">
+          {(note || d.stage === 'done') && <Note text={text.note} signed={text.signed} />}
+          {d.stage === 'wheel' && !note && (
+            <div className="gb-decode-work" data-decode-live>
               <Wheel setting={d.setting} />
               <div>
                 <p className="gb-decode-label">As he tapped it</p>
@@ -148,8 +166,8 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
               </div>
             </div>
           )}
-          {d.stage === 'mime' && d.word && (
-            <div className="gb-decode-show">
+          {d.stage === 'mime' && d.word && !note && (
+            <div className="gb-decode-show" data-decode-live>
               <p className="gb-decode-label">
                 Word {d.index + 1} of {d.total}, read back to him
               </p>
@@ -173,28 +191,54 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
               </dl>
             </>
           )}
-          {d.stage !== 'done' && <Remark d={d} />}
+          {d.stage !== 'done' && !note && <Remark d={d} />}
           {asked}
         </div>
       }
       foot={
-        d.stage === 'wheel' ? (
+        note ? (
           <>
-            <label className="gb-decode-turn">
+            <button
+              key="work"
+              className="gb-primary"
+              data-autofocus
+              data-decode-work
+              onClick={() => {
+                setNoted(d.stage);
+                setAgain(false);
+              }}
+            >
+              {d.stage === 'wheel' ? M7_DECODE.wheel.go : M7_DECODE.mime.go}
+            </button>
+            <button key="away" onClick={close}>
+              Put it away
+            </button>
+          </>
+        ) : d.stage === 'wheel' ? (
+          <>
+            <label key="turn" className="gb-decode-turn">
               <span>The wheel</span>
               <input type="range" min={0} max={WHEEL_N - 1} step={1} value={d.setting} aria-valuetext={`Setting ${d.setting}. It reads: ${d.reads.split('.')[0]}`} onChange={(e) => game.decode({ turnTo: +e.target.value })} />
             </label>
-            <button onClick={() => game.decode({ turn: -1 })}>Back one</button>
-            <button data-autofocus onClick={() => game.decode({ turn: 1 })}>
+            {/* Every control has its key: a control must never become another under the focus (unkeyed, "On one" became "Put it away"). */}
+            <button key="back" onClick={() => game.decode({ turn: -1 })}>
+              Back one
+            </button>
+            <button key="on" data-autofocus onClick={() => game.decode({ turn: 1 })}>
               On one
             </button>
-            <button className={d.crib ? 'gb-primary' : ''} data-decode-set onClick={() => game.decode({ set: true })}>
+            <button key="set" className={d.crib ? 'gb-primary' : ''} data-decode-set onClick={() => game.decode({ set: true })}>
               That is it
             </button>
-            <button data-decode-ask onClick={() => game.decode({ ask: true })}>
+            <button key="ask" data-decode-ask onClick={() => game.decode({ ask: true })}>
               Ask Mother
             </button>
-            <button onClick={close}>Put it away</button>
+            <button key="note" data-decode-note-again onClick={() => setAgain(true)}>
+              Her note
+            </button>
+            <button key="away" onClick={close}>
+              Put it away
+            </button>
           </>
         ) : d.stage === 'mime' && d.word ? (
           <>
@@ -204,13 +248,15 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
                 {o.tried && <span className="gb-sr"> (tried: no)</span>}
               </button>
             ))}
-            <button data-decode-ask onClick={() => game.decode({ ask: true })}>
+            <button key="ask" data-decode-ask onClick={() => game.decode({ ask: true })}>
               Ask Mother
             </button>
-            <button onClick={close}>Put it away</button>
+            <button key="away" onClick={close}>
+              Put it away
+            </button>
           </>
         ) : (
-          <button className="gb-primary" data-autofocus data-decode-go onClick={close}>
+          <button key="go" className="gb-primary" data-autofocus data-decode-go onClick={close}>
             Go
           </button>
         )

@@ -9,10 +9,13 @@
 //     "Try again" starts the file over.
 //  d. File 6 offers no next file, and the title screen then says the campaign is complete, with every file open.
 //  f. The postscript (File 7) is listed once File 6 is done, is offered second on File 6's review, and ends as a file does.
+//  g. File 7's walk-in: the sheet on which the gull's signal is read comes up when his chips are handed over, the
+//     game is paused under it, and it is read by the keyboard alone: the wheel turned and set, each word chosen, and
+//     "Go" puts it away and the file goes on. No serious or critical violation on either page of it.
 //  e. Progress survives a reload. "Unlock all operations" (Settings, Assists) opens every file on a fresh profile.
 //
 //   node tests/e2e/campaign.e2e.cjs <url>
-const { launch, openGame, tally, waitGate, waitScreen, clickNow, drawn, sheet, sheetIs, reload } = require('./lib.cjs');
+const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn, scanner, sheet, sheetIs, reload } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -152,6 +155,94 @@ async function throughTheEnd(page, n) {
   await waitGate(page, 'ready', 60000);
   await clickNow(page, 'Keyboard only');
   check('f. File 7: flying', await waitGate(page, 'flying', 30000));
+
+  // g. The walk-in's sheet, by the keyboard alone. The chips are handed over for the test (tests/gull/m7walkin.test.ts
+  // carries them there); everything after is key presses on what has the focus.
+  const scan = scanner(page, check, 'g.');
+  const dec = await page.evaluate(() => {
+    const g = window.__gull.game;
+    const m = g.mission;
+    g.frozen = true;
+    m.skipTutorial?.();
+    m.chips.deliverTo(m.puntDrop.pos);
+    m.onItemDelivered(m.chips, m.puntDrop);
+    for (let i = 0; i < 5 && !g.state.decode; i++) g.step(1 / 60);
+    return { up: !!g.state.decode, paused: g.state.paused, key: m.decoder.key };
+  });
+  const decodeAt = () =>
+    page.evaluate(() => {
+      const c = document.querySelector('.gb-decode');
+      const a = document.activeElement;
+      const d = window.__gull.game.state.decode;
+      return { stage: d?.stage, setting: d?.setting, index: d?.index, total: d?.total, crib: d?.crib, focus: a?.textContent?.trim() ?? '', inside: !!(c && a && c.contains(a)), dialog: c?.getAttribute('role'), note: !!document.querySelector('[data-decode-note]'), remark: document.querySelector('[data-decode-remark]')?.textContent ?? '' };
+    });
+  const stageIs = (stage) => waitFor(page, (s) => window.__gull.game.state.decode?.stage === s, stage, 15000);
+  check('g. his chips handed over: the sheet is up over a paused game', dec.up && dec.paused && (await waitFor(page, () => !!document.querySelector('.gb-decode'), undefined, 15000)), JSON.stringify(dec));
+  let at = await decodeAt();
+  check('g. the sheet is a dialog: Mother’s note first, the focus on "To the wheel"', at.dialog === 'dialog' && at.inside && at.note && at.focus === 'To the wheel' && at.stage === 'wheel' && at.setting === 0, JSON.stringify(at));
+  await scan('the signal, her note');
+  await page.keyboard.press('Enter');
+  await waitFor(page, () => !document.querySelector('[data-decode-note]') && !!document.querySelector('.gb-wheel'), undefined, 15000);
+  await drawn(page, 1);
+  at = await decodeAt();
+  check('g. on to the wheel: the focus is on "On one"', at.inside && !at.note && at.focus === 'On one', JSON.stringify(at));
+  // The wheel and what it reads are in view at this size, with nothing to scroll.
+  const inView = await page.evaluate(() => {
+    const body = document.querySelector('.gb-decode .gb-sheet-body').getBoundingClientRect();
+    const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+    const w = r('.gb-wheel');
+    const reads = r('[data-decode-reads]');
+    const rem = r('[data-decode-remark]');
+    return { body: [Math.round(body.top), Math.round(body.bottom)], wheel: w && [Math.round(w.top), Math.round(w.bottom)], reads: reads && [Math.round(reads.top), Math.round(reads.bottom)], remark: rem && [Math.round(rem.top), Math.round(rem.bottom)] };
+  });
+  check('g. the wheel, what it reads and what Mother says are all in view', !!inView.wheel && !!inView.reads && !!inView.remark && [inView.wheel, inView.reads, inView.remark].every((x) => x[0] >= inView.body[0] - 1 && x[1] <= inView.body[1] + 1), JSON.stringify(inView));
+  await scan('the signal, at the wheel');
+  // "That is it" at the wrong setting: Mother says not yet, and the sheet stays where it is.
+  const said = at.remark;
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await waitFor(page, (was) => (document.querySelector('[data-decode-remark]')?.textContent ?? was) !== was, said, 15000);
+  at = await decodeAt();
+  check('g. set at the wrong place: still the wheel, and Mother says so', at.stage === 'wheel' && at.focus === 'That is it' && /^Mother: /.test(at.remark) && at.remark !== said, JSON.stringify(at));
+  await page.keyboard.press('Shift+Tab');
+  for (let i = 0; i < dec.key; i++) await page.keyboard.press('Enter');
+  await waitFor(page, (k) => window.__gull.game.state.decode?.setting === k, dec.key, 15000);
+  at = await decodeAt();
+  check('g. "On one" pressed to his setting: the signal begins with the crib, and it is ticked', at.crib && at.setting === dec.key && (await page.locator('[data-decode-reads].gb-decode-crib').count()) === 1, JSON.stringify(at));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  check('g. "That is it": on to the dumb show', await stageIs('mime'));
+  await waitFor(page, () => !!document.querySelector('[data-decode-note]') && document.activeElement?.hasAttribute('data-decode-work'), undefined, 15000);
+  at = await decodeAt();
+  check('g. the dumb show: Mother’s note first, the focus on its button', at.inside && at.note && at.focus === 'Read him the first word', JSON.stringify(at));
+  await page.keyboard.press('Enter');
+  await waitFor(page, () => !document.querySelector('[data-decode-note]') && document.activeElement?.hasAttribute('data-decode-option'), undefined, 15000);
+  at = await decodeAt();
+  check('g. the dumb show: the focus is on the first scrap', at.inside && !at.note && at.index === 0 && at.total >= 3 && (await page.evaluate(() => document.activeElement?.getAttribute('data-decode-option') === '0')), JSON.stringify(at));
+  await scan('the signal, the dumb show');
+  // Each word: Enter on the scrap that has the focus; a wrong one is struck out and the focus goes to the next.
+  let presses = 0;
+  let lost = 0;
+  for (let i = 0; i < at.total * 4 && (await decodeAt()).stage === 'mime'; i++) {
+    const before = await page.evaluate(() => JSON.stringify(window.__gull.game.state.decode));
+    await page.keyboard.press('Enter');
+    presses++;
+    await waitFor(page, (b) => JSON.stringify(window.__gull.game.state.decode) !== b, before, 15000);
+    await drawn(page, 1);
+    const now = await decodeAt();
+    if (!now.inside || (now.stage === 'mime' && !(await page.evaluate(() => document.activeElement?.hasAttribute('data-decode-option') && !document.activeElement.disabled)))) lost++;
+  }
+  check('g. every word chosen with Enter alone, the focus never lost', (await stageIs('done')) && lost === 0, `${presses} presses, focus lost ${lost} times`);
+  at = await decodeAt();
+  check('g. read: the focus is on "Go"', at.inside && at.focus === 'Go' && (await page.locator('[data-decode-reading]').count()) === 1, JSON.stringify(at));
+  await page.keyboard.press('Enter');
+  const after = await page.evaluate(() => {
+    const g = window.__gull.game;
+    const m = g.mission;
+    for (let i = 0; i < 5; i++) g.step(1 / 60);
+    return { up: !!g.state.decode, paused: g.state.paused, read: m.read, code: m.objectives.find((o) => o.id === 'code')?.state, sheet: !!document.querySelector('.gb-decode') };
+  });
+  check('g. "Go" puts it away: the game goes on, and the signal is read', !after.up && !after.paused && after.read === true && after.code === 'done', JSON.stringify(after));
   check('f. File 7: the end of the file comes up', (await win(page, 7)) === 'results');
   const post = await throughTheEnd(page, 7);
   check('f. File 7: intercept, debrief, review, in that order', post.order === 'intercept > debrief > review', post.order);
