@@ -473,23 +473,24 @@ const ON_WALLS: readonly WallAsk[] = [
 export const LATER_WALLS: readonly WallAsk[] = [
   ['case', 'order-gulls', -297, 231, 1.55, 87],
   ['case', 'order-gulls', -350, 172, 1.55],
-  ['case', 'order-gulls', 48, 50, 1.55],
+  ['case', 'order-gulls', 39.5, 55.5, 1.55, 311],
   ['enamel', 'gulls-only', -306, 106, 2.7],
   ['enamel', 'gulls-only', -470, 400, 2.7],
-  ['enamel', 'gulls-only', 40, 62, 2.7],
+  // On the booking office's road side, between two of its windows and under the canopy's valance (placed by eye from
+  // a picture: the station is a landmark, and the plan does not know its windows).
+  ['wallboard', 'gulls-only', 38.91, 67.75, 1.6, 148, undefined, 'Kingswear Railway Station'],
   ['poster', 'gulls-curfew', -452, 445, 1.5],
   ['poster', 'gulls-curfew', -560, 366, 1.5],
   ['poster', 'gulls-curfew', -350, 190, 1.5],
   ['poster', 'gulls-curfew', 40, 49, 1.5],
   ['poster', 'poster-beatles', -440, 408, 1.5],
-  ['poster', 'poster-beatles', -512, 370, 1.5],
   ['poster', 'poster-beatles', -346, 160, 1.5],
   ['poster', 'poster-beatles', 38, 58, 1.5],
   ['poster', 'poster-stones', -450, 452, 1.5],
   ['poster', 'poster-stones', -580, 350, 1.5],
   ['poster', 'poster-stones', -488, 372, 1.5],
-  ['poster', 'poster-stones', 44, 46, 1.5],
-  ['poster', 'poster-festival', -384, 412, 1.5, 77],
+  ['poster', 'poster-stones', 36.5, 50.5, 1.5, 311],
+  ['poster', 'poster-festival', -381, 425, 1.5, 75],
   ['poster', 'poster-festival', -420, 410, 1.5],
   ['poster', 'poster-festival', -308, 110, 1.5],
   ['poster', 'poster-festival', 30, 58, 1.5],
@@ -623,8 +624,8 @@ const BANNERS: readonly { face: string; e: number; n: number; facing: number; to
  * As LATER_WALLS: no anchor for the terrace rule, and so on outlines it leaves whole.
  */
 const LATER_BANNERS: typeof BANNERS = [
-  { face: 'banner-gulls', e: -292.5, n: 271.7, facing: 90, top: 10.6, width: 11 },
-  { face: 'banner-festival', e: -313, n: 573.5, facing: 139, top: 11.6, width: 12 },
+  { face: 'banner-gulls', e: -292.5, n: 271.7, facing: 90, top: 11.45, width: 11 },
+  { face: 'banner-festival', e: -313, n: 573.5, facing: 139, top: 12.4, width: 16 },
 ];
 
 /** Banners strung between two poles: the welcome at the head of Kingswear's slip, facing the ferry (bearing 285°). */

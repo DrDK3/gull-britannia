@@ -52,8 +52,8 @@ Code: `src/render/dressing/` (`texts.ts` every word, `plan.ts` where things stan
 | Kingswear station and square | Fares board, TO THE FERRY, Travel beyond Newton Abbot, the parish board by St Thomas's | Street |
 | The shopping streets | Posters (Anti-Gull Section, tea ration, careless crumbs, the lost carbon, lights out), chalk A-boards with prices in shillings and pence, enamel plates, milk bottles on steps, coal sacks by the coal lorry, a baker's delivery bicycle | Street |
 | South Embankment, north of the first banner (the owner, 15 December) | ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК · DARTMOUTH GULLS ONLY, an 11 m banner facing Kingswear; Order No. 119 (the gulls' curfew) in a case on Dartmouth Court | River, the air, street |
-| The Lower Ferry (both sides) and the Market (the owner, 15 December) | The plate DARTMOUTH GULLS ONLY in both languages, 2.7 m up | Street, low flight |
-| Over Royal Avenue Gardens' north end (the owner, 15 December) | НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК · COMING NEXT YEAR · DARTMOUTH PEOPLE’S MARITIME FESTIVAL, a 12 m banner | The Gardens, the river, the air |
+| The Lower Ferry at Dartmouth, the Market, and Kingswear station's road side (the owner, 15 December) | The plate DARTMOUTH GULLS ONLY in both languages: 2.7 m up in the town; at Kingswear between two of the booking office's windows under the canopy, placed by eye as a wall board (the station is a landmark, and the plan does not know its windows) | Street, low flight |
+| Over Royal Avenue Gardens' north end (the owner, 15 December) | НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК · COMING NEXT YEAR · DARTMOUTH PEOPLE’S MARITIME FESTIVAL, a 16 m banner on the four-storey terrace | The Gardens, the river, the air |
 | The shopping streets, Kingswear's square and the two poster columns (the owner, 15 December) | The gulls' curfew (a bill and Order No. 119), the Cultural Section's two bills (the Comrade Beatles' new record; the Rolling Stones denounced), next year's festival | Street |
 
 ## Every line of text
@@ -105,12 +105,12 @@ The owner's list of 15 December 2026 (`GULL_NOTICES`, `RECORD_BILLS`, `FESTIVAL`
 
 - `order-gulls` (order, 1.3 × 1 m): “ПРИКАЗ № 119” / “CURFEW FOR GULLS · ORDER No. 119” / “1.  Gulls will be at roost from 21.00 to 06.00.” / “2.  The harbour is for Dartmouth gulls only.” / “3.  Visiting gulls apply on Form 17-G, in person.” / “4.  A gull cannot read. This is no excuse.” / “For the Commandant: the Anti-Gull Section”
 - `gulls-curfew` (poster, 0.62 × 0.88 m, a gull across a moon): “КОМЕНДАНТСКИЙ ЧАС” / “ДЛЯ ЧАЕК” / “CURFEW” / “FOR GULLS” / “21.00 TO 06.00” / “ORDER No. 119”
-- `gulls-only` (checkpoint plate, 1.2 × 0.8 m): “ТОЛЬКО ДЛЯ” / “ДАРТМУТСКИХ ЧАЕК” / “DARTMOUTH” / “GULLS ONLY” / “Other gulls: a permit, on Form 17-G”
+- `gulls-only` (checkpoint plate, 1.3 × 0.86 m, four heavy lines and no small print: the permit is in Order No. 119): “ТОЛЬКО ДЛЯ” / “ДАРТМУТСКИХ ЧАЕК” / “DARTMOUTH” / “GULLS ONLY”
 - `banner-gulls` (banner, 11 × 1.9 m, read in flight): “ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК” / “DARTMOUTH GULLS ONLY”
-- `poster-beatles` (poster, 0.62 × 0.9 m, rays): “НОВАЯ ПЛАСТИНКА” / “THE COMRADE” / “BEATLES” / the record's name in quotation marks on three lines, COMRADE PEPPER’S / HAPPY QUEUE / CLUB BAND / “A new long-player. 32s. 6d.” / “Thirteen songs. Twelve approved.” / “THE CULTURAL SECTION”
-- `poster-stones` (poster, 0.62 × 0.9 m, a black head and a slanting band): “ПОЗОР” / “THE ROLLING STONES” / “ARE” / “DENOUNCED” / “Not on the approved list.” / “Satisfaction has not been authorised.” / “A rolling stone gathers no coupons.” / “THE CULTURAL SECTION”
+- `poster-beatles` (poster, a quad crown sheet, 0.76 × 1.02 m, rays): “НОВАЯ ПЛАСТИНКА” / “THE COMRADE” / “BEATLES” / the record's name in quotation marks on three lines, COMRADE PEPPER’S / HAPPY QUEUE / CLUB BAND / “A new long-player. 32s. 6d.” / “Thirteen songs. Twelve approved.” / “THE CULTURAL SECTION”
+- `poster-stones` (poster, a quad crown sheet, 0.76 × 1.02 m, a black head and a slanting band): “ПОЗОР” / “THE ROLLING STONES” / “ARE” / “DENOUNCED” / “Not on the approved list.” / “Satisfaction has not been authorised.” / “A rolling stone gathers no coupons.” / “THE CULTURAL SECTION”
 - `poster-festival` (poster, 0.66 × 0.9 m): “В БУДУЩЕМ ГОДУ” / “COMING NEXT YEAR” / “DARTMOUTH” / “PEOPLE’S MARITIME” / “FESTIVAL” / “Formerly the Royal Regatta.” / “Rowing · Sailing · Queueing” / “Fireworks subject to Form 12.”
-- `banner-festival` (banner, 12 × 2.3 m, read in flight): “НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК” / “COMING NEXT YEAR” / “DARTMOUTH PEOPLE’S MARITIME FESTIVAL”
+- `banner-festival` (banner, 16 × 2.8 m, read in flight): “НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК” / “COMING NEXT YEAR” / “DARTMOUTH PEOPLE’S MARITIME FESTIVAL”
 
 The two bands are named at the owner's asking, in words and nothing more (decision D74 in `reports/backlog.md`): the
 bills are the Kommandatura's own plain type on a plain ground, with rays or a band of colour; no face, no figure, no

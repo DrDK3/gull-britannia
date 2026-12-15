@@ -405,9 +405,9 @@ export const BANNERS: readonly Face[] = [
     id: 'banner-festival',
     voice: 'garrison',
     style: 'banner',
-    w: 12,
-    h: 2.3,
-    ppm: 56,
+    w: 16,
+    h: 2.8,
+    ppm: 46,
     flight: true,
     emblem: 'sickle',
     lines: [
@@ -602,6 +602,9 @@ export const POSTERS: readonly Face[] = [
 
 // ------------------------------------------------------------------------- the owner's list of 15 December
 
+const CREAM = '#f1e7cc';
+const INK_DARK = '#1c1f26';
+const SKIN = '#efd2a8';
 const NIGHT = '#1f2a3c';
 const MOON = '#e9dfb4';
 
@@ -655,15 +658,16 @@ export const GULL_NOTICES: readonly Face[] = [
     id: 'gulls-only',
     voice: 'garrison',
     style: 'checkpoint',
-    w: 1.2,
-    h: 0.8,
+    w: 1.3,
+    h: 0.86,
     ppm: 220,
+    // Four heavy lines and no small print (the permit is in Order No. 119): thin letters on the first plate went
+    // pale at the height it hangs at.
     lines: [
-      { text: 'ТОЛЬКО ДЛЯ', size: 0.72, font: 'condensed' },
-      { text: 'ДАРТМУТСКИХ ЧАЕК', size: 0.72, font: 'condensed' },
-      { text: 'DARTMOUTH', size: 0.9, font: 'condensed' },
-      { text: 'GULLS ONLY', size: 0.9, font: 'condensed' },
-      { text: 'Other gulls: a permit, on Form 17-G', size: 0.46, font: 'sans', bold: false },
+      { text: 'ТОЛЬКО ДЛЯ', size: 0.8, font: 'sans' },
+      { text: 'ДАРТМУТСКИХ ЧАЕК', size: 0.8, font: 'sans' },
+      { text: 'DARTMOUTH', size: 1, font: 'sans', fg: INK_DARK },
+      { text: 'GULLS ONLY', size: 1, font: 'sans', fg: INK_DARK },
     ],
   },
 ];
@@ -682,9 +686,11 @@ export const RECORD_BILLS: readonly Face[] = [
     style: 'poster',
     bg: '#e8b93c',
     fg: '#1c1f26',
-    w: 0.62,
-    h: 0.9,
-    ppm: 300,
+    // A quad crown sheet (30 by 40 inches), as a record's bill was: the first, smaller one could not be read from
+    // the pavement.
+    w: 0.76,
+    h: 1.02,
+    ppm: 270,
     art: [{ kind: 'sun', x: 0, y: 0.1, w: 1, h: 0.42, ink: '#f3d477' }],
     lines: [
       { text: 'НОВАЯ ПЛАСТИНКА', size: 0.62, font: 'condensed', fg: RED },
@@ -704,9 +710,9 @@ export const RECORD_BILLS: readonly Face[] = [
     style: 'poster',
     bg: '#efe9da',
     fg: '#1b1b1b',
-    w: 0.62,
-    h: 0.9,
-    ppm: 300,
+    w: 0.76,
+    h: 1.02,
+    ppm: 270,
     art: [
       { kind: 'block', x: 0, y: 0, w: 1, h: 0.235, ink: '#1b1b1b' },
       { kind: 'band', x: 0, y: 0.3, w: 1, h: 0.36, ink: '#e3c9bf' },
@@ -751,9 +757,6 @@ export const FESTIVAL: readonly Face[] = [
 
 // ------------------------------------------------------------------------------------------- the Premier
 
-const CREAM = '#f1e7cc';
-const INK_DARK = '#1c1f26';
-const SKIN = '#efd2a8';
 
 /** The Premier's portrait in a box (shares of the face). */
 const premier = (x: number, y: number, w: number, h: number, v = 0, ink = INK_DARK, ink2 = RED): Art => ({ kind: 'premier', x, y, w, h, v, ink, ink2, skin: SKIN });
