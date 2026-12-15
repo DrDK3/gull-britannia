@@ -5,7 +5,7 @@ import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut'
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
 import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
-import { BUILDINGS_1967, inKingswear, kingswearParts, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
+import { BUILDINGS_1967, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -481,6 +481,8 @@ export class DartScene {
           ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         onQuay: input.era === '1967' ? onQuay : undefined,
+        // Gull Britannia: (agent contour) no wood's tree in a drawn road on Kingswear's hill.
+        keepOff: roads ? (e, n) => onKingswearHill(e, n) && roads.surfaceAt(e, n) !== undefined : undefined,
         towns: TOWNS,
         bare: this.coastBare,
         blocks: input.detail !== 'low', // Gull Britannia (agent budget): blocks only with the cascades (src/render/trees.ts)
@@ -1448,7 +1450,7 @@ export class DartScene {
     // The Royal Dart and its north wing as themselves, from the owner's photographs (src/render/royalDart.ts).
     if (f.buildings.some((b) => landmarkFor(b.r)?.id === 'royal-dart-hotel')) {
       const wing = f.buildings.find((b) => landmarkFor(b.r)?.id === 'royal-dart-wing');
-      this.royalDart = buildRoyalDart(wing?.r);
+      this.royalDart = buildRoyalDart(wing?.r, this.input.era === '1967'); // Gull Britannia: (agent contour) the hotel's 1967 paint
       this.fixed.add(this.royalDart.group);
     }
     // Bayard's Cove Fort as itself (src/render/bayards.ts).

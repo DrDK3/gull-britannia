@@ -13,33 +13,40 @@ const SLATE = 0x4a4743;
 
 export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
   {
-    // The 25-inch sheet of about 1904 letters "Methodist Chapel (Wesleyan)" against this footprint on Brixham Road
-    // (the building beside the lettering to the south was not there in 1904). It keeps the data's gabled heights.
+    // The 25-inch sheet of about 1904 letters "Methodist Chapel (Wesleyan)" against this footprint, which stands between
+    // Lower Contour Road and Wood Lane at their foot with its gable end to the junction (the building beside the
+    // lettering to the south was not there in 1904).
+    // Gull Britannia: (agent contour; owner, 15 Dec 2026: "The church on lower contour road is not historically
+    // accurate") drawn as a chapel of its kind and date and no longer as a cream cottage: walls of the local grey
+    // slatestone rubble with freestone dressings, as the parish church's (A), the eaves raised to a hall's (the data's
+    // 3.3 m was a cottage's), a steep slate roof with copings, a pointed door to the junction under a pair of pointed
+    // lights and a round window in the gable, pointed windows down the sides (A: no photograph of it reached).
     id: 'kingswear-chapel',
-    stone: true, // handoff: (churches) no painted eaves board on the chapel
+    stone: true,
     at: [289, 198.4],
-    walls: 0xd3cab3,
+    walls: 0x77726a,
     roof: SLATE,
-    // Gull Britannia: (churches) a chapel's front to Brixham Road: a round-headed door and window over it, a blank date
-    // stone, round-headed windows down the sides, in freestone (A: the form of a village Wesleyan chapel; no photograph).
     win: W.none,
     shape: 'g',
+    heights: { base: 20.7, eaves: 25.2, top: 29.4 },
     extras: (base, top, ring) => [
       {
         kind: 'kit',
         build: (kit) =>
           churchDetails(kit, ring, base, top, {
-            stone: 0xd9d2c0,
-            walls: 0xd3cab3,
+            eaves: 25.2,
+            stone: 0xcfc6b0,
+            walls: 0x77726a,
             roof: SLATE,
-            side: { w: 1.1, lights: 1, arch: 'round', sill: 1.4, maxH: 2.8 },
-            front: { deg: 233, win: { w: 1.6, lights: 2, arch: 'round', sill: 1.2 }, door: { w: 1.3, lights: 1, arch: 'round' }, datestone: true },
+            side: { w: 1.0, lights: 1, arch: 'pointed', sill: 1.5, maxH: 3.0, hood: true },
+            bay: 3.6,
+            front: { deg: 233, win: { w: 2.2, lights: 2, arch: 'pointed', sill: 1.9, hood: true }, door: { w: 1.2, lights: 1, arch: 'pointed' }, datestone: true, oculus: true },
             copings: true,
           }),
       },
     ],
     source:
-      'Kingswear\'s Wesleyan Methodist chapel: "Methodist Chapel (Wesleyan)" on the OS 25-inch sheet of about 1904 (NLS tiles, read for its position, E). Colour-washed render under slate with tall windows, as a village chapel of the period (A: no photograph reached).',
+      'Kingswear\'s Wesleyan Methodist chapel, at the foot of Lower Contour Road: "Methodist Chapel (Wesleyan)" on the OS 25-inch sheet of about 1904 (NLS tiles, read for its position, E); standing on the six-inch of about 1960 (E). Grey slatestone rubble with freestone dressings under slate, a gabled front with a porch and pointed windows, as a village Wesleyan chapel of the later nineteenth century (A: no photograph reached); its heights E.',
   },
   {
     // "School" on the 1904 sheet beside this footprint, "Sch" on the c. 1960 sheet; today's data has it a flat-topped
