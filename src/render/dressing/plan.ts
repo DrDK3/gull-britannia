@@ -6,6 +6,7 @@ import { WIN, landmarkFor } from '../landmarks';
 import { KEEP_CLEAR, type RoadLine } from '../period/street';
 import { notAShop } from './civic';
 import { faceById } from './texts';
+import { BATTERY_SITES, gateBoard } from '../../gull/game/battery'; // Gull Britannia (agent battery)
 
 /**
  * Gull Britannia: where the set-dressing stands (docs/1967/dressing.md). Pure: positions from the town's footprints,
@@ -596,6 +597,11 @@ const ON_GROUND: readonly GroundAsk[] = [
   // Coal sacks by the coal lorry in Mayor's Avenue; a baker's bicycle in Foss Street; milk on doorsteps.
   ['coal', -340, 560, 'road'],
   ['bike', -456, 438, 'road'],
+  // Gull Britannia (agent battery, O-54): the board outside each missile battery's gate, facing out (battery.ts).
+  ...BATTERY_SITES.map((x): GroundAsk => {
+    const b = gateBoard(x);
+    return ['board', b.e, b.n, b.facing, 'order-battery'];
+  }),
 ];
 
 /** Doorsteps that get milk: street points by terraces (two bottles at the wall's foot). */

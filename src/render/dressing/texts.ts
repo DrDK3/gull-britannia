@@ -127,6 +127,8 @@ export const RUSSIAN: Readonly<Record<string, string>> = {
   // Gull Britannia (agent garrison): the guards' posts' notice.
   'ОХРАНЯЕМЫЙ ОБЪЕКТ': 'Guarded site (literally, a guarded object)',
   'НЕ КОРМИТЬ ЧАЕК': 'Do not feed the gulls',
+  // Gull Britannia (agent battery): the missile batteries' gates. The usual words on a military site's fence.
+  'ЗАПРЕТНАЯ ЗОНА': 'Prohibited zone',
   'БРАТСКАЯ ПОМОЩЬ': 'Fraternal assistance',
   'ДОБРО ПОЖАЛОВАТЬ': 'Welcome',
   'ПОРЯДОК · ПУНКТУАЛЬНОСТЬ · ЧАЙ': 'Order · Punctuality · Tea',
@@ -299,6 +301,22 @@ export const ORDERS: readonly Face[] = [
     ],
     'G. BOROVSKY, Private, the Anti-Gull Section',
   ),
+  // Gull Britannia (agent battery, O-54): at the gates of the missile batteries (src/gull/game/battery.ts).
+  {
+    ...order(
+      'order-battery',
+      'ЗАПРЕТНАЯ ЗОНА',
+      'A MISSILE BATTERY · THE AIR DEFENCE TROOP',
+      [
+        'Engages bombers. Lesser aircraft: Form 9-PVO.',
+        'Gulls are not aircraft, pending a ruling.',
+        'Do not lean on the missiles.',
+        'The samovar is not part of the battery.',
+      ],
+      'For the Commandant: the Air Defence Troop',
+    ),
+    ppm: 200,
+  },
 ];
 
 /**

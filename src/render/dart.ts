@@ -10,6 +10,8 @@ import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terr
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
 import { buildSandquay67 } from './sandquay67'; // Gull Britannia: (sandquay)
+import { buildBatteries } from './battery'; // Gull Britannia: (battery) the garrison's missile batteries
+import { insideBatteryWire } from '../gull/game/battery'; // Gull Britannia: (battery) nobody walks inside the wire
 import { NOSS_HALL_AT, buildNossLettering } from './noss';
 import { ROYAL_CASTLE_AT, buildRoyalCastleLettering } from './royalCastle';
 import { buildFrontSign } from './signs';
@@ -1491,6 +1493,9 @@ export class DartScene {
       );
       // Gull Britannia: (sandquay) Sandquay's yard and Noss's shipyard as they were in 1967 (src/render/sandquay67/).
       this.fixed.add(buildSandquay67({ ground: (e, n) => this.groundAt(e, n), detail: this.input.detail }).group);
+      // Gull Britannia: (battery) the garrison's missile batteries on the hill and in Coronation Park (src/render/battery/),
+      // solid by their plan (src/gull/game/battery.ts, the bake's `battery` list).
+      this.fixed.add(buildBatteries({ ground: (e, n) => this.groundAt(e, n), low: this.input.detail === 'low' }).group);
       // Gull Britannia: who is in charge, and what year it is: notices, banners, checkpoints, bills (src/render/dressing/).
       this.dressing = buildDressing({ buildings: f.buildings, roads: this.input.roads?.roads ?? [], ground: (e, n) => Math.max(this.groundAt(e, n), this.roadNet?.apronAt(e, n) ?? -Infinity), surfaceAt: (e, n) => this.roadNet?.surfaceAt(e, n), apron: (e, n) => this.roadNet?.apronAt(e, n) !== undefined, low: this.input.detail === 'low', cloths: towerCloths() });
       this.fixed.add(this.dressing.group, this.dressing.solid);
@@ -2313,7 +2318,8 @@ export function walkKeepOut(o: {
   deckAt: (e: number, n: number) => number | undefined;
   tidal?: (e: number, n: number) => boolean;
 }): (e: number, n: number) => boolean {
-  return (e, n) => o.club(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
+  // Gull Britannia: (battery) nor inside a missile battery's wire (src/gull/game/battery.ts).
+  return (e, n) => o.club(e, n) || insideBatteryWire(e, n) || (o.deckAt(e, n) === undefined && (o.tidal?.(e, n) ?? true) && o.standAt(e, n) < WALK_DRY_ODN);
 }
 
 /**
