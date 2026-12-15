@@ -124,7 +124,7 @@ export function MedalFigure({ m, cls = 1, state, size = 72 }: { m: Medal; cls?: 
   if (m.shape === 'form') return <FormStamp m={m} state={state} size={size} />;
   if (state === 'secret')
     return (
-      <svg className="gb-medal-art gb-medal-secret" width={w} height={size} viewBox="0 0 60 100" aria-hidden="true" focusable="false">
+      <svg className="gb-medal-art gb-art-secret" width={w} height={size} viewBox="0 0 60 100" aria-hidden="true" focusable="false">
         <defs>
           <pattern id={`h${id}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect width="5" height="5" fill="#d8cfb9" />
@@ -137,7 +137,7 @@ export function MedalFigure({ m, cls = 1, state, size = 72 }: { m: Medal; cls?: 
     );
   if (state === 'open')
     return (
-      <svg className="gb-medal-art gb-medal-open" width={w} height={size} viewBox="0 0 60 100" aria-hidden="true" focusable="false">
+      <svg className="gb-medal-art gb-art-open" width={w} height={size} viewBox="0 0 60 100" aria-hidden="true" focusable="false">
         <g fill="none" stroke="#5f5847" strokeWidth="1.4" strokeDasharray="3 2.5">
           <rect x="12" y="2" width="36" height="30" />
           <path d={shapePath(m.shape)} />
