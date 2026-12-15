@@ -718,7 +718,6 @@ export const WHARF_ROAD: readonly Pt[] = [
   [52, 123],
   [76, 139],
   [100, 153],
-  [118, 160],
 ];
 
 /**
