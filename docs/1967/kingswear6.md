@@ -44,9 +44,12 @@ the doors.
   1930s frontage, **A**), drawn as three blocks of four under hipped roofs that step up the bank, their floors at
   28.0, 29.6 and 29.8 m, the ground at their fronts (`KINGSWEAR_HOUSES` in `src/render/layout67/plan.ts`;
   `thirtiesTerraces` in `src/render/fabric/listed.ts`). One level terrace of twelve could not stand on that bank: its
-  lowest house hung 1.9 m over the ground at its corner. Its gardens run 10.7 m down to the road at 23.6 m.
+  lowest house hung 1.9 m over the ground at its corner. Its gardens run 10.7 m down to the road's tar (which begins 10.7 to 11.6 m from the front wall, at 22.7 to 24.3 m).
 - **Orchard Terrace (the owner's Orchard Park)** (k 3670) was one gabled house. It is five houses of 4.5 m on one floor level (24.2 m, the bank
   at its front), two storeys to eaves at 29.6 m under the data's own gabled ridge (33.3 m), a bay to each house, the
-  doors of Nos 1 and 2 and of Nos 3 and 4 in pairs and No. 5's alone, gardens 10.8 m down to the road at 22.2 m.
+  doors of Nos 1 and 2 and of Nos 3 and 4 in pairs and No. 5's alone, gardens 7.1 m down to the road at 22.2 m (the
+  lead: first drawn 10.8 m deep, across half the road; the tar begins 7.2 m from the front wall).
 
-The bays and hoods are solid (a bake); the gardens' walls and steps are drawing only.
+The bays and hoods are solid (a bake); the gardens' walls and steps are drawing only, and follow the ground as drawn
+(`Kit.ground`, set by the town's builder), each tread on the turf and each wall with its foot in it. A pair's hood has
+its two doors side by side.
