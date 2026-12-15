@@ -161,6 +161,47 @@ function findLine<T extends MapLine>(lines: readonly T[], from: Pt, to: Pt, used
 }
 
 /**
+ * (the lead; the owner, 15 December 2026, of the roads: "have bushes growing in them") How near a road's centre line
+ * a tree or a shrub may stand (m), and whether a point is that near any of `lines`. The plan of 1967 lays sidings (the
+ * Hoodown road, the yard's spokes) where the picture of today is green, and the woods' and the gardens' plans stood
+ * trees and shrubs on the rails and between the Hoodown road and the running line.
+ */
+export const RAIL_TREES_M = 4;
+export function nearRails(lines: readonly (readonly (readonly [number, number])[])[], within: number): (e: number, n: number) => boolean {
+  const CELL = 16;
+  const key = (i: number, j: number): number => i * 100003 + j;
+  const buckets = new Map<number, number[]>();
+  for (const line of lines) {
+    for (let k = 1; k < line.length; k++) {
+      const [ae, an] = line[k - 1]!;
+      const [be, bn] = line[k]!;
+      const i1 = Math.floor((Math.max(ae, be) + within) / CELL);
+      const j1 = Math.floor((Math.max(an, bn) + within) / CELL);
+      for (let i = Math.floor((Math.min(ae, be) - within) / CELL); i <= i1; i++) {
+        for (let j = Math.floor((Math.min(an, bn) - within) / CELL); j <= j1; j++) {
+          let b = buckets.get(key(i, j));
+          if (!b) buckets.set(key(i, j), (b = []));
+          b.push(ae, an, be, bn);
+        }
+      }
+    }
+  }
+  return (e, n) => {
+    const b = buckets.get(key(Math.floor(e / CELL), Math.floor(n / CELL)));
+    if (!b) return false;
+    for (let k = 0; k < b.length; k += 4) {
+      const ae = b[k]!;
+      const an = b[k + 1]!;
+      const de = b[k + 2]! - ae;
+      const dn = b[k + 3]! - an;
+      const t = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+      if (Math.hypot(e - ae - de * t, n - an - dn * t) < within) return true;
+    }
+    return false;
+  };
+}
+
+/**
  * Gull Britannia (kingswear6): the railway's lines as of June 1967. Today's map lines at Kingswear (the station, the
  * yard, Waterhead and Hoodown) are replaced by the roads of 1967 laid by rule (./kingswearRoads67.ts), each with its
  * `id`; platform 1's road and the running line are kept (they get their ids) and every line elsewhere is as it was.

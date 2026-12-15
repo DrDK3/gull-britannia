@@ -4,6 +4,7 @@ import { MODELLED_67, buildLandmarks67 } from './landmarks67';
 import { cutBehindHouses, roadPoints, withoutShelves } from './layout67/hillCut';
 import { housesToCut } from './layout67/hillCutSkips';
 import { buildLayout67 } from './layout67'; // handoff: (layout)
+import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Britannia: (the lead, O-18) no trees on the rails
 import { collegeDetails } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { BUILDINGS_1967, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
@@ -472,6 +473,9 @@ export class DartScene {
         }
         return false;
       };
+      // Gull Britannia: (the lead, O-18) no tree or shrub on Kingswear's railway of 1967 (the roads its plan laid, each
+      // with a name of its own), nor within RAIL_TREES_M of a road's centre line: nearRails.
+      const onRails = nearRails(input.era === '1967' ? (f?.railway?.lines ?? []).filter((l) => !l.tunnel && (l as { id?: string }).id !== undefined).map((l) => l.line) : [], RAIL_TREES_M);
       this.woodland = new Woodland({
         pixels,
         drape: input.manifest.drape,
@@ -480,8 +484,8 @@ export class DartScene {
         buildings: f?.buildings.map((b) => b.r),
         // handoff: (layout) in 1967, no garden trees on the yards and fields of src/render/layout67/plan.ts.
         onRoad: roads
-          ? (e, n) => roads.surfaceAt(e, n) !== undefined || roads.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
-          : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
+          ? (e, n) => roads.surfaceAt(e, n) !== undefined || roads.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n)
+          : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)) || onRails(e, n),
         onQuay: input.era === '1967' ? onQuay : undefined,
         // Gull Britannia: (agent contour) no wood's tree in a drawn road on Kingswear's hill.
         keepOff: roads ? (e, n) => onKingswearHill(e, n) && roads.surfaceAt(e, n) !== undefined : undefined,
