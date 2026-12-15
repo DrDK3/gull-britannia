@@ -121,6 +121,29 @@ export function along(seg: Seg, s: number): { e: number; n: number; de: number; 
   return { e: p0[0] + (p1[0] - p0[0]) * f, n: p0[1] + (p1[1] - p0[1]) * f, de: (p1[0] - p0[0]) / l, dn: (p1[1] - p0[1]) / l };
 }
 
+/**
+ * Gull Britannia: (the lead; owner, 15 December 2026: "traffic should be smoother when changing direction") a walking
+ * route's point with its corners rounded: the mean of its line WALK_ROUND_M each way (its two ends, and the middle
+ * twice), and the way it runs there as the chord between those ends, which comes round as the walker walks and never
+ * at once. On the line itself someone 3 m out from it was moved a metre sideways in one frame at a bend of twenty
+ * degrees, and turned with it.
+ */
+export const WALK_ROUND_M = 2;
+export function alongRounded(seg: Seg, s: number): { e: number; n: number; de: number; dn: number } {
+  const m = along(seg, s);
+  const a = along(seg, s - WALK_ROUND_M);
+  const b = along(seg, s + WALK_ROUND_M);
+  const de = b.e - a.e;
+  const dn = b.n - a.n;
+  const l = Math.hypot(de, dn);
+  if (l < 0.05) return m;
+  m.e = (a.e + 2 * m.e + b.e) / 4;
+  m.n = (a.n + 2 * m.n + b.n) / 4;
+  m.de = de / l;
+  m.dn = dn / l;
+  return m;
+}
+
 // ------------------------------------------------------------------ models
 
 function merge(parts: { geo: THREE.BufferGeometry; colour: number }[]): THREE.BufferGeometry {
@@ -1587,7 +1610,8 @@ export class StreetLife {
    */
   private walkAt(w: Mover, dt = 0): { e: number; n: number; de: number; dn: number } {
     const seg = this.segs[w.seg]!;
-    const p = along(seg, w.s);
+    // (the lead, O-63) Round the route's corners, not on its line: alongRounded.
+    const p = alongRounded(seg, w.s);
     const sgn = w.side < 0 ? -1 : 1;
     // Left of travel is (-dn, de) with (de, dn) the way they go; `across` is kept in the segment's own frame.
     const want = w.dir * sgn * this.outFor(w);
