@@ -51,6 +51,10 @@ Code: `src/render/dressing/` (`texts.ts` every word, `plan.ts` where things stan
 | Boards on posts along the Embankment and in Zion Place and the streets, and on the wall at the Lower Ferry | The premier's posters, no two alike | Street, low flight |
 | Kingswear station and square | Fares board, TO THE FERRY, Travel beyond Newton Abbot, the parish board by St Thomas's | Street |
 | The shopping streets | Posters (Anti-Gull Section, tea ration, careless crumbs, the lost carbon, lights out), chalk A-boards with prices in shillings and pence, enamel plates, milk bottles on steps, coal sacks by the coal lorry, a baker's delivery bicycle | Street |
+| South Embankment, north of the first banner (the owner, 15 December) | ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК · DARTMOUTH GULLS ONLY, an 11 m banner facing Kingswear; Order No. 119 (the gulls' curfew) in a case on Dartmouth Court | River, the air, street |
+| The Lower Ferry (both sides) and the Market (the owner, 15 December) | The plate DARTMOUTH GULLS ONLY in both languages, 2.7 m up | Street, low flight |
+| Over Royal Avenue Gardens' north end (the owner, 15 December) | НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК · COMING NEXT YEAR · DARTMOUTH PEOPLE’S MARITIME FESTIVAL, a 12 m banner | The Gardens, the river, the air |
+| The shopping streets, Kingswear's square and the two poster columns (the owner, 15 December) | The gulls' curfew (a bill and Order No. 119), the Cultural Section's two bills (the Comrade Beatles' new record; the Rolling Stones denounced), next year's festival | Street |
 
 ## Every line of text
 
@@ -96,6 +100,32 @@ shouts once (HALT!).
 The premier, K. K. Kipyatkov (from *kipyatok*, the boiling water of the samovar), is invented: a round face, round
 spectacles, a hat and a glass of tea in its metal holder, drawn in two or three flat inks. No real leader's name or
 likeness; the tests forbid the real ones.
+
+The owner's list of 15 December 2026 (`GULL_NOTICES`, `RECORD_BILLS`, `FESTIVAL` and two of `BANNERS` in `texts.ts`):
+
+- `order-gulls` (order, 1.3 × 1 m): “ПРИКАЗ № 119” / “CURFEW FOR GULLS · ORDER No. 119” / “1.  Gulls will be at roost from 21.00 to 06.00.” / “2.  The harbour is for Dartmouth gulls only.” / “3.  Visiting gulls apply on Form 17-G, in person.” / “4.  A gull cannot read. This is no excuse.” / “For the Commandant: the Anti-Gull Section”
+- `gulls-curfew` (poster, 0.62 × 0.88 m, a gull across a moon): “КОМЕНДАНТСКИЙ ЧАС” / “ДЛЯ ЧАЕК” / “CURFEW” / “FOR GULLS” / “21.00 TO 06.00” / “ORDER No. 119”
+- `gulls-only` (checkpoint plate, 1.2 × 0.8 m): “ТОЛЬКО ДЛЯ” / “ДАРТМУТСКИХ ЧАЕК” / “DARTMOUTH” / “GULLS ONLY” / “Other gulls: a permit, on Form 17-G”
+- `banner-gulls` (banner, 11 × 1.9 m, read in flight): “ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК” / “DARTMOUTH GULLS ONLY”
+- `poster-beatles` (poster, 0.62 × 0.9 m, rays): “НОВАЯ ПЛАСТИНКА” / “THE COMRADE” / “BEATLES” / the record's name in quotation marks on three lines, COMRADE PEPPER’S / HAPPY QUEUE / CLUB BAND / “A new long-player. 32s. 6d.” / “Thirteen songs. Twelve approved.” / “THE CULTURAL SECTION”
+- `poster-stones` (poster, 0.62 × 0.9 m, a black head and a slanting band): “ПОЗОР” / “THE ROLLING STONES” / “ARE” / “DENOUNCED” / “Not on the approved list.” / “Satisfaction has not been authorised.” / “A rolling stone gathers no coupons.” / “THE CULTURAL SECTION”
+- `poster-festival` (poster, 0.66 × 0.9 m): “В БУДУЩЕМ ГОДУ” / “COMING NEXT YEAR” / “DARTMOUTH” / “PEOPLE’S MARITIME” / “FESTIVAL” / “Formerly the Royal Regatta.” / “Rowing · Sailing · Queueing” / “Fireworks subject to Form 12.”
+- `banner-festival` (banner, 12 × 2.3 m, read in flight): “НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК” / “COMING NEXT YEAR” / “DARTMOUTH PEOPLE’S MARITIME FESTIVAL”
+
+The two bands are named at the owner's asking, in words and nothing more (decision D74 in `reports/backlog.md`): the
+bills are the Kommandatura's own plain type on a plain ground, with rays or a band of colour; no face, no figure, no
+member's name, neither band's lettering or device, and nothing of any record's sleeve. The test forbids members'
+names, the real record's title and the record companies. What the bills say is about lists, coupons and
+authorisation, and nothing about anybody. Thirty-two shillings and sixpence was a long-player's price in 1967.
+
+**These pieces must stay drawing only.** A wall piece's anchor within 25 m keeps a long outline from being drawn as
+separate houses (`WALL_ANCHORS`, `src/render/fabric/terrace.ts`), which changes roofs, and roofs are in the collision
+grids. The pieces of 15 December are in `LATER_WALLS` and the later banners, which give the rule no anchor; the tests
+(`tests/fabric/terrace.test.ts`, `tests/gull/kingswear4.test.ts`) then hold every wall piece off the outlines drawn as
+houses. A new wall piece goes into `LATER_WALLS`, and if it lands on a terrace its anchor is moved.
+
+**The one texture is 2048 px wide and at most 2560 px high** (`ATLAS_MAX_H`, `src/render/dressing/atlas.ts`): 2,368 px
+are used. It was 2048 × 2048 and full; its height is now a whole number of 64 px rows, not a power of two.
 
 ### press
 
@@ -203,3 +233,10 @@ villain, title or line from any real film series.
 - ИЮНЬ 1967: June 1967
 - ВЕСТНИК КОМЕНДАТУРЫ: The Kommandatura’s Bulletin (invented)
 - ЖДЁШЬ ТОЛЬКО ДВАЖДЫ: You only wait twice (the Film Section’s picture: invented)
+- ПРИКАЗ № 119: Order No. 119
+- КОМЕНДАНТСКИЙ ЧАС: Curfew (literally, the commandant’s hour); with ДЛЯ ЧАЕК under it, for gulls
+- ТОЛЬКО ДЛЯ ДАРТМУТСКИХ ЧАЕК: For Dartmouth gulls only (on the plate, set on two lines: ТОЛЬКО ДЛЯ / ДАРТМУТСКИХ ЧАЕК)
+- НОВАЯ ПЛАСТИНКА: A new record (a gramophone record)
+- ПОЗОР: Shame (the word at the head of a board of shame)
+- В БУДУЩЕМ ГОДУ: Next year
+- НАРОДНЫЙ МОРСКОЙ ПРАЗДНИК: People’s maritime festival
