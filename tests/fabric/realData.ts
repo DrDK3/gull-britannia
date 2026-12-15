@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import type { DartFeatures, ManifestFull } from '../../src/app/geoLoader';
 import { townQuays, townWithoutWater } from '../../src/app/geoLoader';
 import { layPads } from '../../src/app/pads';
-import { features1967 } from '../../src/gull/view/era1967';
+import { features1967, roads1967 } from '../../src/gull/view/era1967';
 import { layEmbankmentAprons } from '../../src/render/period/street';
 import { RoadNetwork } from '../../src/render/roads';
 import type { RoadsData } from '../../src/render/population';
@@ -57,7 +57,9 @@ export function realTownData(): RealTown {
   const manifest = JSON.parse(read('manifest.json').toString()) as ManifestFull;
   const geo = new DartGeo(manifest, grid(manifest.elevation), grid(manifest.current));
   const features = features1967(withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures));
-  const roads = JSON.parse(read('roads.json').toString()) as RoadsData;
+  // (roads) The roads of 1967, as the game has them (src/gull/view/era1967.ts data1967): today's were read here, so the
+  // tests' town carved and planned College Way, Mount Boone Way and the other roads the game takes out.
+  const roads = roads1967(JSON.parse(read('roads.json').toString()) as RoadsData);
   const t = manifest.town!;
   const raw = new Int16Array(grid(t));
   let town = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };

@@ -115,6 +115,9 @@ const KIND = { carriageway: 0, kerb: 1, pavement: 2, bank: 3, path: 4, wall: 5, 
  */
 export const APRON_REACH = 8.2;
 
+/** Gull Britannia (roads): a road's drawn profile, read by the roads audit (tests/fabric/roadAudit.ts). */
+export type RoadProfile = Profile;
+
 interface Profile {
   c: string;
   /** The road's name ('' for none). */
@@ -341,6 +344,19 @@ export class RoadNetwork {
   }
 
   private readonly pavedCache = new Map<number, [Uint8Array, Uint8Array]>();
+
+  /**
+   * Gull Britannia (roads): whether a pavement is drawn on side `side` (+1 left of travel, -1 right) of profile `pi` at
+   * sample k: as `footway` reads it, between two samples that both have one, and not under a parking apron.
+   */
+  pavementDrawn(pi: number, side: number, k: number): boolean {
+    const p = this.profiles[pi]!;
+    if (p.pave <= 0) return false;
+    const ok = this.pavedSides(pi)[side < 0 ? 0 : 1];
+    const N = ok.length;
+    const drawn = ok[k] === 1 && (ok[Math.max(0, k - 1)] === 1 || ok[Math.min(N - 1, k + 1)] === 1);
+    return drawn && !(apronOn(p, k, Math.min(N - 1, k + 1), side) || apronOn(p, Math.max(0, k - 1), k, side));
+  }
 
   /**
    * Gull Britannia (roads): where each side's pavement is drawn along profile `pi` ([right of travel, left]; 1 at a
