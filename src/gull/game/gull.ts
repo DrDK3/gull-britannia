@@ -179,10 +179,12 @@ const STEADY_DOWNHILL = -0.35;
  * HEADWIND_FLOOR of it: in a gale at height it stands still or slips back slowly; low down, where the air is slower,
  * it makes ground; in the lee, more.
  *
- * (W-1) Flapping hard, it still makes GALE_WAY.way m/s over the ground into any headwind up to GALE_WAY.to m/s, and
- * from there less by a straight line, down to the floor at GALE_WAY.end. A game rule, as the floor is: held to within
- * a metre a second of sixteen and eighteen, a gull that overshot File 6's pontoon in the gale hung 45 m down the wind
- * of it for as long as the player cared to hold the key. Up high, in twenty and more, it still stands or slips back.
+ * (W-1) File 6's rule, and File 6's alone (`Gull.galeWay`, which its mission sets): flapping hard, the gull still
+ * makes GALE_WAY.way m/s over the ground into any headwind up to GALE_WAY.to m/s, and from there less by a straight
+ * line, down to the floor at GALE_WAY.end. Held to within a metre a second of sixteen and eighteen, a gull that
+ * overshot the pontoon in that file's gale hung 45 m down the wind of it for as long as the player cared to hold the
+ * key, with the last ferry leaving. Up high, in twenty and more, it still stands or slips back. Free flight's gale is
+ * the bird's own: nothing is owed there, and tests/gull/weather.test.ts holds it as hard as it was.
  */
 const HEADWIND_HELP: readonly (readonly [number, number])[] = [
   [5, 0],
@@ -191,8 +193,9 @@ const HEADWIND_HELP: readonly (readonly [number, number])[] = [
 ];
 const HEADWIND_FLOOR = -1;
 const GALE_WAY = { way: 3.5, to: 18, end: 23 } as const;
-/** What flapping hard keeps of a headwind, over the ground (m/s; negative: slipping back): GALE_WAY. */
-function headwindFloor(headwind: number): number {
+/** What flapping hard keeps of a headwind, over the ground (m/s; negative: slipping back): the floor, or GALE_WAY. */
+function headwindFloor(headwind: number, way: boolean): number {
+  if (!way) return HEADWIND_FLOOR;
   const k = Math.max(0, Math.min(1, (headwind - GALE_WAY.to) / (GALE_WAY.end - GALE_WAY.to)));
   return GALE_WAY.way + (HEADWIND_FLOOR - GALE_WAY.way) * k;
 }
@@ -201,8 +204,8 @@ function headwindFloor(headwind: number): number {
 const GALE_FROM = 8;
 const GALE_SPAN = 4;
 
-/** The speed through the air a wingbeat can still add to, in this headwind (m/s). */
-export function flapLimit(base: number, headwind: number): number {
+/** The speed through the air a wingbeat can still add to, in this headwind (m/s); `way`: with File 6's GALE_WAY. */
+export function flapLimit(base: number, headwind: number, way = false): number {
   const k = HEADWIND_HELP;
   let help = 0;
   if (headwind >= k[k.length - 1]![0]) help = k[k.length - 1]![1];
@@ -215,7 +218,7 @@ export function flapLimit(base: number, headwind: number): number {
         break;
       }
     }
-  return Math.max(base + help, headwind + headwindFloor(headwind));
+  return Math.max(base + help, headwind + headwindFloor(headwind, way));
 }
 
 /**
@@ -442,6 +445,8 @@ export class Gull {
   ownFlap = false;
   /** The style of flight (see the top of this file). The mission sets it from the settings when it starts. */
   flight: FlightStyle = DEFAULT_FLIGHT;
+  /** (W-1) Flapping hard it keeps its way into a gale (GALE_WAY): File 6 sets it, and no other file. */
+  galeWay = false;
   braking = false;
   diving = false;
   landingAssist = false;
@@ -1044,7 +1049,7 @@ export class Gull {
     // that a step down is a step down and a knock is a knock; then it collects itself.
     const steady =
       this.flight === 'steady' && (this.launched || this.timeInMode > STEADY_FALL) && !(world.rooms.length > 0 && world.roomAt(this.pos.e, this.pos.n, this.pos.h));
-    const flapMax = flapLimit(P.flapMaxSpeed, headwind);
+    const flapMax = flapLimit(P.flapMaxSpeed, headwind, this.galeWay);
     let V = len(va);
     let gamma = V > 0.3 ? Math.asin(Math.max(-1, Math.min(1, va.h / V))) : this.gamma;
     let psi = Math.hypot(va.e, va.n) > 0.3 ? Math.atan2(va.e, va.n) : this.yaw;

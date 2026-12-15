@@ -13,6 +13,7 @@ import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, flapLimit, type GullControls } from '../../src/gull/game/gull';
 import { HAND, M6_WATER, Mission6, PAV, PAV_FLOOR, PAV_PLAN, PLAN_6, RAIL_HOP_M, WIND_STEPS } from '../../src/gull/game/m6';
 import { M6_WAY, WAY } from '../../src/gull/game/m6route';
+import { createMission } from '../../src/gull/game/operations';
 import { toast } from '../../src/gull/game/story';
 import { dist, dist2d, v3, type V3 } from '../../src/gull/game/world';
 import { fresh, inAtTheWindow } from './m6pilot';
@@ -132,15 +133,22 @@ describe('File 6: the way up to the College (W-1)', () => {
     expect(WIND_STEPS[0].kn).toBe(28);
   });
 
-  it('flapping hard, a gull makes way into a gale up to eighteen metres a second, and none into twenty-three', () => {
-    // Unchanged below the gale: the breeze's help, to its most at 11 m/s.
-    expect(flapLimit(17.5, 0)).toBeCloseTo(17.5, 6);
-    expect(flapLimit(17.5, 11)).toBeCloseTo(21.1, 6);
-    expect(flapLimit(17.5, 13.2)).toBeCloseTo(18.4, 6);
-    for (const hw of [15, 16, 17, 18]) expect(flapLimit(17.5, hw) - hw, `${hw} m/s`).toBeGreaterThanOrEqual(3.5 - 1e-9);
-    expect(flapLimit(17.5, 20.5) - 20.5).toBeGreaterThan(0);
-    expect(flapLimit(17.5, 20.5) - 20.5).toBeLessThan(3.5);
-    for (const hw of [23, 26, 30]) expect(flapLimit(17.5, hw) - hw, `${hw} m/s`).toBeCloseTo(-1, 6);
+  it('flapping hard in File 6, a gull makes way into a gale up to eighteen metres a second, and none into twenty-three', () => {
+    // Unchanged below the gale, with the rule or without: the breeze's help, to its most at 11 m/s.
+    for (const way of [false, true]) {
+      expect(flapLimit(17.5, 0, way)).toBeCloseTo(17.5, 6);
+      expect(flapLimit(17.5, 11, way)).toBeCloseTo(21.1, 6);
+      expect(flapLimit(17.5, 13.2, way)).toBeCloseTo(18.4, 6);
+    }
+    for (const hw of [15, 16, 17, 18]) expect(flapLimit(17.5, hw, true) - hw, `${hw} m/s`).toBeGreaterThanOrEqual(3.5 - 1e-9);
+    expect(flapLimit(17.5, 20.5, true) - 20.5).toBeGreaterThan(0);
+    expect(flapLimit(17.5, 20.5, true) - 20.5).toBeLessThan(3.5);
+    for (const hw of [23, 26, 30]) expect(flapLimit(17.5, hw, true) - hw, `${hw} m/s`).toBeCloseTo(-1, 6);
+    // It is File 6's rule and no other file's: free flight's gale is the bird's own (tests/gull/weather.test.ts).
+    for (const hw of [19.5, 21, 23, 30]) expect(flapLimit(17.5, hw) - hw, `${hw} m/s, the bird's own`).toBeCloseTo(-1, 6);
+    expect(flapLimit(17.5, 17) - 17).toBeCloseTo(1.4, 6);
+    expect(createMission('m6', realTown(), 5).gull.galeWay).toBe(true);
+    for (const id of ['m1', 'm4', 'free'] as const) expect(createMission(id, realTown(), 5).gull.galeWay, id).toBe(false);
   });
 });
 

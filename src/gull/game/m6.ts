@@ -385,6 +385,8 @@ export class Mission6 extends Mission {
     // At the harbour mouth the gale blows out of the play area: near its edge the air slackens, so that a gull left to
     // the weather is turned back, not carried off (World.windEdge, as free flight's gale).
     world.windEdge = 60;
+    // (W-1) Tonight the gull keeps its way into the gale's gusts (GALE_WAY, gull.ts): the file has a ferry to catch.
+    this.gull.galeWay = true;
     this.skyRate = M6_SKY_RATE;
     this.sunRate = M6_SUN_RATE;
   }
