@@ -36,6 +36,7 @@ import {
   FERRY_BERTH_D,
   FERRY_TRACK,
   M6,
+  M6_WAY,
   S197_BOOM_S,
   S197_EASE,
   S197_HALF,
@@ -53,6 +54,7 @@ import {
   WIMBUSH_MOON_SPEED,
   WIMBUSH_SPEED,
   WIMBUSH_STOP,
+  WAY,
   WIMBUSH_STOPS,
   clockAt,
   ferryAt,
@@ -101,7 +103,7 @@ export const M6_SKY_RATE = 1.6;
 export const M6_SUN_RATE = 6.5;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
-  { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low over the water is quickest upwind.' },
+  { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low is quickest upwind: on the water, or close over the roofs.' },
   { at: T_BROADCAST - 30, kn: 34, over: 150, say: 'Gale, thirty-four knots. Downriver is with it. Mind your drops: they carry.' },
   // (lastfiles, V-3) After the chain it drops quickly: the ring is 100 m up the wind from the castle now, not 1.4 km.
   { at: T_CHAIN + 2, kn: 14, over: 20, say: 'The wind is easing. It usually does, afterwards.' },
@@ -222,6 +224,10 @@ export class Mission6 extends Mission {
   // ---- the story so far
   warrantHow: WarrantHow | undefined;
   warrantAt = -1;
+  /** (W-1) The way up to the College: the next mark of M6_WAY, whether the gull has been up, and the mark as it stands. */
+  private wayAt = 0;
+  private wayOver = false;
+  private wayTo: V3 | undefined;
   givenAt = -1;
   blessed = false;
   /** (V-5) 22.30 has come: the broadcast is said, or waits to be. */
@@ -299,6 +305,18 @@ export class Mission6 extends Mission {
   /** File 6's lessons: no new verbs; each earlier lesson again, briefly, where it is needed, and the light. */
   readonly lessons: Lesson[] = [
     {
+      // (W-1) The first leg, in words, for as long as the gull is on the way up (tickWay): low, and the wingbeat held.
+      // At the window's own height a gull's cruise is 12 m/s into 17 and more; close over the roofs and the hill, with
+      // {forward} held, it makes five to eight over the ground.
+      id: 'upwind',
+      optional: true,
+      air: true,
+      when: (m) => (m as Mission6).onTheWay(),
+      text: 'Fly low to the marker and hold {forward}: the gale is weaker near the ground.',
+      patience: 1e9,
+      done: (m) => (m as Mission6).warrantAt >= 0,
+    },
+    {
       id: 'low',
       optional: true,
       // (Not above 40 m, where Mother says as much herself: story/reactive.ts, night_high.)
@@ -343,6 +361,9 @@ export class Mission6 extends Mission {
       done: (m) => (m as Mission6).ringAt >= 0,
     },
   ];
+
+  /** (W-1) Kiting is not taught tonight: "hold {back} and hang in it" was said four times to a gull going backwards. */
+  readonly noKite = true;
 
   constructor(world: World, seed = 1967) {
     super(world, seed);
@@ -430,7 +451,8 @@ export class Mission6 extends Mission {
     // Objectives, in the story's order.
     // (Each marker gives way when the gull is close: the prompt and the people take over.)
     const away = (p: V3, r: number) => (dist(this.gull.pos, p) > r ? p : undefined);
-    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? away(this.warrant.pos, 12) : undefined));
+    // (W-1) Until the gull has been up to the College the marker stands on the way there, mark by mark (tickWay).
+    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? (this.wayTo ?? away(this.warrant.pos, 12)) : undefined));
     this.addObjective('given', O('given'), () => away(this.borovsky.pos, 10), false, 'hidden');
     this.addObjective('key', O('key'), () => away(this.wimbush.pos, 25), false, 'hidden');
     this.addObjective('chain', O('chain'), v3(M6.castle.e, M6.castle.n, 24), false, 'hidden');
@@ -1320,6 +1342,7 @@ export class Mission6 extends Mission {
     const t = this.elapsed;
     const g = this.gull;
     this.windSteps();
+    this.tickWay();
     this.tickCollege(dt);
     this.tickQueue();
     this.tickWing(dt);
@@ -1368,6 +1391,61 @@ export class Mission6 extends Mission {
       this.completeMission(1.5);
     }
     this.updateDeadline();
+  }
+
+  /**
+   * (W-1) The way up to the College (M6_WAY): which mark the marker stands on now. The way is the line from the nest
+   * through the marks to the Commandant's wing; the marker stands on the end of the piece the gull is nearest (the
+   * next, within WAY.reach of that end), so a gull that cuts a corner is shown the mark ahead of it, and it goes back
+   * a mark only for a gull blown WAY.back off the piece it was on. On the last piece the marker is the warrant's own,
+   * and the way is over within WAY.there of the wing; a gull blown WAY.again from it with the warrant still in the
+   * tray is on the way again.
+   */
+  private tickWay(): void {
+    this.wayTo = undefined;
+    if (this.warrantAt >= 0 || this.warrant.state !== ItemState.Placed) {
+      this.wayOver = true;
+      return;
+    }
+    const g = this.gull.pos;
+    const wing = PAV.at(1, 0);
+    const off = dist2d(g, wing);
+    if (off < WAY.there) this.wayOver = true;
+    else if (off > WAY.again) this.wayOver = false;
+    if (this.wayOver) return;
+    const nest = this.perchOf('nest').pos;
+    /** How far the gull is from piece `i` of the way: from the mark before it (the nest) to mark `i` (the wing). */
+    const offPiece = (i: number): number => {
+      const a = i ? M6_WAY[i - 1]! : nest;
+      const b = M6_WAY[i] ?? wing;
+      const ue = b.e - a.e;
+      const un = b.n - a.n;
+      const k = Math.max(0, Math.min(1, ((g.e - a.e) * ue + (g.n - a.n) * un) / (ue * ue + un * un)));
+      return Math.hypot(a.e + ue * k - g.e, a.n + un * k - g.n);
+    };
+    let best = Infinity;
+    let at = 0;
+    for (let i = 0; i <= M6_WAY.length; i++) {
+      const d = offPiece(i);
+      if (d < best) {
+        best = d;
+        at = i;
+      }
+    }
+    while (at < M6_WAY.length && Math.hypot(M6_WAY[at]!.e - g.e, M6_WAY[at]!.n - g.n) < WAY.reach) at++;
+    if (at >= this.wayAt || offPiece(this.wayAt) > WAY.back) this.wayAt = at;
+    const p = M6_WAY[this.wayAt];
+    if (p) this.wayTo = v3(p.e, p.n, this.world.footAt(p.e, p.n) + 1);
+  }
+
+  /** (W-1) The gull is on its way up to the College: the marker stands on the way's marks, the last piece included. */
+  onTheWay(): boolean {
+    return !this.wayOver;
+  }
+
+  /** (W-1) The way's mark the marker stands on (none on the last piece: the marker is the warrant's own). */
+  wayMark(): V3 | undefined {
+    return this.wayTo;
   }
 
   /** The wind rises through the file, and eases after the boom. */

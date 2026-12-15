@@ -71,6 +71,32 @@ export const M6 = {
   station: { e: 70.9, n: 96.8 },
 };
 
+/**
+ * (W-1, the sixth review) The way up to the College against the gale, as marks for the HUD's marker: straight up the
+ * wind from the nest (the wing bears 329 degrees from it and the gale is from 335), over Coronation Park and up the
+ * hillside a little east of the line, where the ground is lower, each mark a metre over what is drawn there. A stranger
+ * flew at the window's own marker, 72 m up and 700 m off, where the gale is 17 m/s and more against a cruise of 12, was
+ * blown back past the nest and out to sea, and never saw the College (0 of 20 starts). Close over the roofs and the
+ * hill the air is 8 to 13 m/s, and a gull that holds its wingbeat makes 5 to 8 m/s over the ground.
+ *
+ * Up the river on the water and then up the hill, as the pilot flies (tests/gull/m6pilot.ts), was tried first: the
+ * river is easy, but the 500 m across the wind up the hill is not, and one start of three never got up it (a gull
+ * crabbing across a gale has no headwind to speak of on its beak, so its burst runs out: gull.ts, GALE_FROM).
+ */
+export const M6_WAY: readonly { e: number; n: number }[] = [
+  { e: -448, n: 510 },
+  { e: -485, n: 628 },
+  { e: -557, n: 748 },
+  { e: -620, n: 850 },
+  { e: -672, n: 935 },
+];
+/**
+ * The way's reach (m, on the plan): a mark is passed within `reach` of it; the way is over within `there` of the
+ * Commandant's wing, and a gull blown `again` from the wing is on it again; the marker goes back a mark only for a gull
+ * more than `back` off the piece it was on (or it flips between two marks at a corner, and the gull with it).
+ */
+export const WAY = { reach: 40, there: 45, again: 320, back: 100 } as const;
+
 /** A polyline with distances along it. */
 export class Track {
   readonly pts: readonly { e: number; n: number }[];

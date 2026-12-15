@@ -306,7 +306,8 @@ export class Stranger {
             st.crab = Math.abs(slip) < 0.5 ? Math.max(-0.6, Math.min(0.6, st.crab + slip * 2 * DT)) : st.crab * (1 - 2 * DT);
           } else st.crab = 0;
           this.lookYaw(bearing + st.crab, view);
-          if (g.airSpeed < 12.5) c.forward = true;
+          // (W-1) Told to fly on and to hold {forward} (File 6's way up the river into the gale), it holds it.
+          if (g.airSpeed < 12.5 || (/^Fly\b/.test(pr) && /[Hh]old \{forward\}/.test(pr))) c.forward = true;
           if (dh > 1.5 && g.airSpeed < 15) c.flap = true;
         }
       } else this.lookYaw(Math.atan2(g.flyDir.e, g.flyDir.n) + 0.6, 0);

@@ -81,6 +81,8 @@ export interface Reminder {
 /** A mission that brings its own lessons. */
 export interface Teaches {
   lessons: Lesson[];
+  /** Kiting is not taught in this operation, whatever the wind (File 6's gale: nothing hangs in it and gets anywhere). */
+  noKite?: boolean;
 }
 
 export interface CoachPrompt {
@@ -329,8 +331,8 @@ export const REMINDERS: Reminder[] = [
 function lessonsOf(m: Mission): Lesson[] {
   const own = (m as Partial<Teaches>).lessons;
   const list = own ?? LESSONS[m.id] ?? [];
-  // Kiting is taught wherever the wind allows it, after the operation's own lessons.
-  return list.some((l) => l.id === KITE_LESSON.id) ? list : [...list, KITE_LESSON];
+  // Kiting is taught wherever the wind allows it, after the operation's own lessons (unless the operation says not).
+  return (m as Partial<Teaches>).noKite || list.some((l) => l.id === KITE_LESSON.id) ? list : [...list, KITE_LESSON];
 }
 
 export class Coach {
