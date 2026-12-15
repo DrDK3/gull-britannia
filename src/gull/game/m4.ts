@@ -1,5 +1,5 @@
 /**
- * Mission 4 — Das Boot, Das Gull. Sandquay, below the College, at dusk.
+ * Mission 4 — Watch Your Steppe. Sandquay, below the College, at dusk.
  *
  * S-197, an elderly German-built submarine, lies against the fuel jetty at Sandquay taking on stores: twenty-four
  * crates, passed along the jetty by a chain of six soldiers and handed down her forward hatch by Pte Borovsky, who

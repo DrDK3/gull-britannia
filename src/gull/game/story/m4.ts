@@ -1,5 +1,5 @@
 /**
- * File 4: Das Boot, Das Gull. Sandquay, Sunday 11 June 1967, 21.10.
+ * File 4: Watch Your Steppe. Sandquay, Sunday 11 June 1967, 21.10.
  *
  * For the story: inside S-197, where steel carries every sound and the captain will not see a bird; a wheel for the
  * exchange; Golubev's two bearings; and the Marshal asks Borovsky whether he is happy. Level brief:
@@ -10,7 +10,7 @@ import { aloud, aside, say, type FileStory } from './types';
 export const M4_STORY: FileStory = {
   id: 'm4',
   number: 4,
-  title: 'Das Boot, Das Gull',
+  title: 'Watch Your Steppe',
   district: 'Sandquay, below the College',
   blurb: 'Sandquay. A submarine, an open hatch, twenty-four crates.',
   date: '1967-06-11',

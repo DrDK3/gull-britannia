@@ -268,7 +268,7 @@ function suite() {
   check('m3: boat nine: the set piece, then the review', screen === 'results' && m.watch.pieceDone() && r3.outcome === 'complete', r3 && `${r3.grade} ${r3.total}`);
   check('m3: the tin is home and the review says so', r3 && r3.lines.some((l) => l[0].startsWith('The tin brought home') && l[1] === 500) && r3.lines.some((l) => l[0].startsWith('Stealth: never') && l[1] === 300));
 
-  // ---------------------------------------------------------------- File 4, Das Boot, Das Gull
+  // ---------------------------------------------------------------- File 4, Watch Your Steppe
   game.startOperation('m4');
   game.begin('keys');
   m = game.mission;

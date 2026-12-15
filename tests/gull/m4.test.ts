@@ -81,7 +81,7 @@ describe('File 4: registered', () => {
     expect(M4_WATER - odn(Date.parse(M4_CONDITIONS.startTime) + 15 * 60e3)).toBeLessThan(0.2);
     const m = createMission('m4', realTown(M4_WATER));
     expect(m).toBeInstanceOf(Mission4);
-    expect(m.title).toBe('Das Boot, Das Gull');
+    expect(m.title).toBe('Watch Your Steppe');
   });
 
   it('comes fourth on the title screen, after File 3, with its briefing from the story', () => {

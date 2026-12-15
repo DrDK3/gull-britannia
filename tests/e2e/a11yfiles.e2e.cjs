@@ -79,7 +79,7 @@ const { check, finish } = tally();
     g.showBriefing('m4');
   });
   check('File 4: its briefing comes up', await waitScreen(page, 'briefing', 15000));
-  check('File 4: the briefing is Das Boot, Das Gull, at Sandquay', /Das Boot, Das Gull/.test(await page.textContent('body')) && /SANDQUAY/.test(await page.textContent('body')));
+  check('File 4: the briefing is Watch Your Steppe, at Sandquay', /Watch Your Steppe/.test(await page.textContent('body')) && /SANDQUAY/.test(await page.textContent('body')));
   await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('File 4 briefing, full dossier');
