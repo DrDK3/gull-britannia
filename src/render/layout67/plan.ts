@@ -786,7 +786,6 @@ export const KINGSWEAR_ROOFS: readonly { at: Pt; rise: number; what: string }[] 
   { at: [268, 183], rise: 3.0, what: 'the terrace on Lower Contour Road at Brixham Road' },
   { at: [273, 217], rise: 3.0, what: 'the terrace below Lower Contour Road over the yard' },
   { at: [346, 210], rise: 3.0, what: 'the block on Lower Contour Road' },
-  { at: [405, 263], rise: 3.0, what: 'the terrace on Lower Contour Road, east' },
 ];
 
 /**
@@ -818,6 +817,20 @@ export interface HousePart {
  * storeys", "gabled and hipped ends", "wing to north ... at right angles to main range, lower").
  */
 export const KINGSWEAR_HOUSES: readonly { at: Pt; k: number; what: string; parts: readonly HousePart[] }[] = [
+  // Gull Britannia (kingswear6, O-62): Spittis Park, the terrace of the 1930s on the bank above Lower Contour Road
+  // (src/render/fabric/listed.ts thirtiesTerraces): twelve houses in three blocks of four, each a step higher up the
+  // bank, two storeys under hipped red tile (A). It was a gabled block of three storeys (KINGSWEAR_ROOFS took it for a
+  // Victorian terrace).
+  {
+    at: [405.4, 262.7],
+    k: 3684,
+    what: 'Spittis Park: a terrace of the 1930s above Lower Contour Road, in three blocks of four stepping up the bank',
+    parts: [
+      { a: [372.7, 246.05], b: [394.52, 257.13], w: 7.2, base: 2.0, eaves: 5.6, roof: 'h', pitch: 30, floors: 2 },
+      { a: [394.52, 257.13], b: [416.33, 268.22], w: 7.2, base: 3.6, eaves: 5.6, roof: 'h', pitch: 30, floors: 2 },
+      { a: [416.33, 268.22], b: [438.15, 279.3], w: 7.2, base: 3.8, eaves: 5.6, roof: 'h', pitch: 30, floors: 2 },
+    ],
+  },
   {
     at: [33, -45],
     k: 3510,
