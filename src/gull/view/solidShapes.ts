@@ -259,3 +259,22 @@ export function shapeOf(model: THREE.Object3D | THREE.BufferGeometry, o: ShapeOp
   for (const q of open) boxes.push({ x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, y0: o.bottom, y1: q.y1 });
   return { boxes, posts };
 }
+
+/**
+ * Gull Britannia: (motors) a road vehicle's shape with nothing narrow standing out past its ends: a box narrower than
+ * `narrow` (m across) is cut back to the bow and the stern of the wide ones. A number plate, an over-rider, a spare
+ * wheel or a ladder on a tail read as a box a hand's breadth deep past the stern, and a gull walking along it caught
+ * at its corner (reports/agents/roads.md: "a towbar"). What is drawn there stays drawn; only the solid is cut.
+ */
+export function trimEnds(shape: Shape, narrow = 1.2): Shape {
+  const wide = shape.boxes.filter((b) => b.x1 - b.x0 >= narrow);
+  if (!wide.length) return shape;
+  const bow = Math.min(...wide.map((b) => b.z0));
+  const stern = Math.max(...wide.map((b) => b.z1));
+  const boxes: ShapeBox[] = [];
+  for (const b of shape.boxes) {
+    if (b.x1 - b.x0 >= narrow) boxes.push(b);
+    else if (Math.min(b.z1, stern) - Math.max(b.z0, bow) > 0.01) boxes.push({ ...b, z0: Math.max(b.z0, bow), z1: Math.min(b.z1, stern) });
+  }
+  return { boxes, posts: shape.posts };
+}
