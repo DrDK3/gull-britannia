@@ -54,6 +54,10 @@ the yard and the bungalow up the lane are today's outlines as houses; the sheet 
 
 ## Noss: the sheet against the picture
 
+**Since superseded for the yard by `noss.md`** (agent noss, 15 December 2026): the works' bays now run back from the
+quay, gables to the river, after the air photograph of 1928; the berth, the cranes, the derrick and the sheerlegs are
+drawn as machines from a plan that is also their solid shape.
+
 Noss is across the river from the creek and was the Dart's shipyard in 1967. The sandquay agent drew a yard at work
 there (two corrugated sheds, a slip with a hull in red lead, sheerlegs, two cranes, a jetty) and it read well from the
 river. From the air, laid over the sheet, four things were wrong.

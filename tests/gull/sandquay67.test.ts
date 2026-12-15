@@ -7,7 +7,7 @@ import { landmarkFor } from '../../src/render/landmarks';
 import { AREAS, KINGSWEAR_LATER, inside, kingswearLater } from '../../src/render/layout67/plan';
 import type { RoadsData } from '../../src/render/population';
 import { buildSandquay67 } from '../../src/render/sandquay67';
-import { CHIMNEY, GANGWAY, HOTEL, NOSS_CRANES, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
+import { CHIMNEY, GANGWAY, HOTEL, NOSS_PLANT, NOSS_SHEDS, NOSS_SLIPS, SANDQUAY_BUILDINGS, SLIPS, SQ_QUAY_C, sq, sqOf, yardRing } from '../../src/render/sandquay67/plan';
 import { realTownData } from '../fabric/realData';
 
 const GEO = new URL('../../public/geo/', import.meta.url);
@@ -35,7 +35,9 @@ describe('Sandquay in 1967', () => {
     for (const b of today.buildings) {
       // Gull Britannia (kingswear2): Kingswear's later houses keep their numbers too (KINGSWEAR_LATER).
       // (the lead, O-16) and so do the single buildings of LATER_AT (the Ferry Office in the river).
-      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kingswearLater(b.r) && !laterAt(b.r)) continue;
+      // (roads) and so do the houses of every area marked keepNumbers (Townstal's later estates).
+      const kept = AREAS.some((a) => a.keepNumbers && a.buildings !== false && inside(a.ring, ...centre(b.r)));
+      if (modernBuilding(b) && !inside(area.ring, ...centre(b.r)) && !kept && !kingswearLater(b.r) && !laterAt(b.r)) continue;
       was.set(b.r, n++);
     }
     // The numbers were settled at this count. A new rule that removes a building must not lower it: mark the area
@@ -53,7 +55,10 @@ describe('Sandquay in 1967', () => {
       if (b.k !== i) moved++;
     });
     // Gull Britannia (kingswear2): less Kingswear's later houses, which keep their numbers but are not drawn.
-    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length + f.buildings.filter((b) => !was.has(b.r)).length);
+    // (roads) and less Townstal's later estates, whose houses keep their numbers too (the areas townstal-* and two more).
+    const estates = today.buildings.filter((b) => AREAS.some((a) => a.keepNumbers && a.id !== 'sandquay' && a.buildings !== false && inside(a.ring, ...centre(b.r)))).length;
+    expect(estates).toBe(150);
+    expect(f.buildings.length).toBe(5313 - KINGSWEAR_LATER.length - LATER_AT.length - estates + f.buildings.filter((b) => !was.has(b.r)).length);
     // (the lead, O-21) and the commercial building of 2023 on Noss Creek's mud (tests/gull/creek67.test.ts).
     expect(LATER_AT.length).toBe(3);
     expect(f.buildings.some((b) => b.n === 'Ferry Office')).toBe(false);
@@ -158,7 +163,8 @@ describe('Sandquay in 1967', () => {
 
   it('builds without a document, within its budget', () => {
     const y = buildSandquay67({ ground: () => 3.8, detail: 'high' });
-    expect(y.stats.meshes).toBeLessThanOrEqual(10);
+    // (noss) Noss's plant is three meshes (near, fine, far: one LOD) and its fine work a fourth (drawing only).
+    expect(y.stats.meshes).toBeLessThanOrEqual(14);
     expect(y.stats.triangles).toBeLessThan(120000);
     const low = buildSandquay67({ ground: () => 3.8, detail: 'low' });
     expect(low.stats.triangles).toBeLessThan(y.stats.triangles);
@@ -182,7 +188,7 @@ describe('Noss in 1967', () => {
         pts.push([e, n + sl.width / 2], [e, n - sl.width / 2]);
       }
     }
-    for (const c of NOSS_CRANES) pts.push([c.at[0], c.at[1]]);
+    for (const c of NOSS_PLANT) pts.push([c.at[0], c.at[1]]);
     for (const [e, n] of pts) for (const b of kept) expect(inside(b.r, e, n), `(${e.toFixed(1)}, ${n.toFixed(1)})`).toBe(false);
   });
 });

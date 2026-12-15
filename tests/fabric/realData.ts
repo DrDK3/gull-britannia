@@ -8,15 +8,15 @@ import { gunzipSync } from 'node:zlib';
 import type { DartFeatures, ManifestFull } from '../../src/app/geoLoader';
 import { townQuays, townWithoutWater } from '../../src/app/geoLoader';
 import { layPads } from '../../src/app/pads';
-import { features1967 } from '../../src/gull/view/era1967';
+import { features1967, roads1967 } from '../../src/gull/view/era1967';
 import { layEmbankmentAprons } from '../../src/render/period/street';
 import { RoadNetwork } from '../../src/render/roads';
 import type { RoadsData } from '../../src/render/population';
 import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
 import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
 import { fixedDeckAt } from '../../src/render/dart';
-import { notABuilding } from '../../src/render/landmarks';
-import { MOORED_SHIPS } from '../../src/render/period/street';
+import { notABuilding, overThePavement } from '../../src/render/landmarks';
+import { MOORED_SHIPS, standingHouses } from '../../src/render/period/street';
 import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
@@ -57,7 +57,9 @@ export function realTownData(): RealTown {
   const manifest = JSON.parse(read('manifest.json').toString()) as ManifestFull;
   const geo = new DartGeo(manifest, grid(manifest.elevation), grid(manifest.current));
   const features = features1967(withBayardsFort(JSON.parse(read('features.json').toString()) as DartFeatures));
-  const roads = JSON.parse(read('roads.json').toString()) as RoadsData;
+  // (roads) The roads of 1967, as the game has them (src/gull/view/era1967.ts data1967): today's were read here, so the
+  // tests' town carved and planned College Way, Mount Boone Way and the other roads the game takes out.
+  const roads = roads1967(JSON.parse(read('roads.json').toString()) as RoadsData);
   const t = manifest.town!;
   const raw = new Int16Array(grid(t));
   let town = { spec: t, values: Float32Array.from(raw, (v) => v * t.scale) };
@@ -85,6 +87,8 @@ export function realTownData(): RealTown {
   };
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
+  // As src/render/dart.ts: each road's kerbs and pavements kept out of the house fronts, before the cut.
+  net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
   const carved = net.carve(filled, reached);
   // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
@@ -159,7 +163,8 @@ export function drawnFootInput(t: RealTown): (e: number, n: number) => number {
       const g = ground(e, n);
       const road = t.net.surfaceAt(e, n, true);
       // (ends) as drawnFootAt: and a footpath's strip as drawn.
-      return Math.max(g, road ?? -Infinity, t.net.pathTop(e, n) ?? -Infinity);
+      // (roads) and a flight of steps' tread.
+      return Math.max(g, road ?? -Infinity, t.net.pathTop(e, n) ?? -Infinity, t.net.stepsTop(e, n) ?? -Infinity);
     };
     drawnFeet.set(t, f);
   }

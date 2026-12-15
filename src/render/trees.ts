@@ -58,6 +58,8 @@ export interface WoodlandInput {
 }
 
 const CHUNK = 400;
+/** handoff: (roads) Gull Britannia: how far a trunk keeps from a road's or a path's edge (m). */
+export const ROAD_CLEAR_M = 0.6;
 const SPACING = 8.5;
 const NEAR_M = 850;
 const FAR_M = 2300;
@@ -259,7 +261,11 @@ export class Woodland {
         if (garden ? this.footprint.has(cellKey(Math.floor(x / 4), Math.floor(y / 4))) : this.occupied.has(cellKey(Math.floor(x / 8), Math.floor(y / 8)))) continue;
         const ground = G(x, y);
         if (!(ground > SHORE_ODN)) continue;
-        if ((town || garden) && this.input.onRoad?.(x, y)) continue;
+        // handoff: (roads) Gull Britannia: (the owner, 15 Dec 2026: "Some are broken, incomplete and have bushes growing in them")
+        // no tree or shrub on a road or a path, in the woods as in the towns, nor with its trunk within a hand of one's edge:
+        // a wood's trees were planted on its lanes and paths (Gallants Bower's, Swannaton Road's), and a trunk 0.4 m
+        // inside an edge read as a bush in the road. A wood's lanes and paths are now open rides under the canopy.
+        if (this.input.onRoad && [[0, 0], [ROAD_CLEAR_M, 0], [-ROAD_CLEAR_M, 0], [0, ROAD_CLEAR_M], [0, -ROAD_CLEAR_M]].some(([de, dn]) => this.input.onRoad!(x + de!, y + dn!))) continue;
         if (this.input.keepOff?.(x, y)) continue; // Gull Britannia: (agent contour)
         // Gull Britannia: (the lead) no invented shrub on a paved quay. One stood on the pavement by the Boat Float's
         // rail, under the survey's station: the gull had to stand on its crown, which the close camera does not draw

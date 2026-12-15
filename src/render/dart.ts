@@ -54,7 +54,7 @@ import { notAShop } from './dressing/civic'; // Gull Britannia: no shopfront on 
 import { BUMP_GLSL, bumpBlock } from './bump';
 import { StreetLife, TOWNS, type RoadsData } from './population';
 import type { ClearArea } from './period/crowd'; // Gull Britannia (agent townsfolk)
-import { MOORED_SHIPS, layEmbankmentAprons } from './period/street'; // Gull Britannia: the Embankments' parking aprons
+import { MOORED_SHIPS, layEmbankmentAprons, standingHouses } from './period/street'; // Gull Britannia: the Embankments' parking aprons
 import { quayMesh } from './quays';
 import { fillBehindQuays, type QuayWall } from '../sim/env/quays';
 import { RoadNetwork } from './roads';
@@ -77,7 +77,7 @@ import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
 import { makeChurchGround, setChurchGround } from './landmarks67/churches'; // Gull Britannia: (churches)
-import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding } from './landmarks';
+import { Kit, NOSS, WIN, battlements, buildExtra, corniceBalustrade, insetRingAdaptive, landmarkFor, longAxisDeg, simplifyRing, type Look, notABuilding, overThePavement } from './landmarks';
 
 /**
  * The River Dart scene, built from public/geo (see docs/GEODATA.md). Vertical frame: the water surface stays
@@ -309,6 +309,8 @@ export class DartScene {
       const t = base.town;
       const raw = (e: number, n: number) => rdycPlatformAt(e, n) ?? townGround(base, e, n) ?? base.geo.bedElevation(n, e);
       this.roadNet = new RoadNetwork(base.roads!, raw, t?.spec ? { e0: t.spec.e0, n0: t.spec.n0, cell: t.spec.cell, nx: t.spec.nx, ny: t.spec.ny } : undefined);
+      // handoff: (roads) Gull Britannia: each road's kerbs and pavements kept out of the house fronts beside it, before the cut.
+      if (base.features) this.roadNet.fitToBuildings(standingHouses(base.features.buildings.filter((b) => !overThePavement(b.r))));
       if (t) {
         const reached = new Uint8Array(t.values.length);
         const carved = this.roadNet.carve(t.values, reached);
@@ -478,7 +480,7 @@ export class DartScene {
         buildings: f?.buildings.map((b) => b.r),
         // handoff: (layout) in 1967, no garden trees on the yards and fields of src/render/layout67/plan.ts.
         onRoad: roads
-          ? (e, n) => roads.surfaceAt(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
+          ? (e, n) => roads.surfaceAt(e, n) !== undefined || roads.stepsTop(e, n) !== undefined || rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n))
           : (e, n) => rdycPlatformAt(e, n) !== undefined || (input.era === '1967' && treelessAt(e, n)),
         onQuay: input.era === '1967' ? onQuay : undefined,
         // Gull Britannia: (agent contour) no wood's tree in a drawn road on Kingswear's hill.
@@ -571,7 +573,9 @@ export class DartScene {
     const road = this.roadNet?.surfaceAt(e, n, true);
     // (ends) and a footpath's strip as it is drawn, straight between its samples.
     const path = this.roadNet?.pathTop(e, n);
-    return Math.max(g, road ?? -Infinity, path ?? -Infinity);
+    // handoff: (roads) Gull Britannia: and a flight of steps' tread.
+    const steps = this.roadNet?.stepsTop(e, n);
+    return Math.max(g, road ?? -Infinity, path ?? -Infinity, steps ?? -Infinity);
   }
 
   /** The towns' finer ground (4 m LIDAR), in chunks with a far LOD and skirts, sharing the drape material. */

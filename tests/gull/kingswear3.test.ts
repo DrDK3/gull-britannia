@@ -1,4 +1,5 @@
 /** Kingswear's third round (agent kingswear3; docs/1967/kingswear-third.md), on the real map data without a browser. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { swingReach } from '../../src/gull/game/fleet67';
 import { PASS_H } from '../../src/gull/game/jets';
@@ -9,6 +10,8 @@ import { mooringTrot } from '../../src/sim/env/trots';
 import { realTownData } from '../fabric/realData';
 
 const t = realTownData();
+// handoff: (roads) today's roads: the tests' real town now reads the roads of 1967, which no longer have these lanes.
+const todayRoads = (JSON.parse(readFileSync(new URL('../../public/geo/roads.json', import.meta.url), 'utf8')) as { roads: { n?: string; l: [number, number][] }[] }).roads;
 const lines = t.features.railway!.lines;
 const plan = kingswearTrackPlan(lines);
 
@@ -85,7 +88,7 @@ describe('Kingswear 1967: the station\'s ground', () => {
 
   it('takes out today\'s car-park lanes on the wharf, and nothing else of Kingswear\'s', () => {
     for (const m of MODERN_ROADS_AT) {
-      const hits = t.roads.roads.filter((r) => r.l.some(([e, n]) => Math.hypot(e - m.at[0], n - m.at[1]) < 1.5));
+      const hits = todayRoads.filter((r) => r.l.some(([e, n]) => Math.hypot(e - m.at[0], n - m.at[1]) < 1.5));
       expect(hits.length, m.source).toBeGreaterThan(0);
       for (const r of hits) expect(modernByName(r.n, r.l)).toBe(true);
     }

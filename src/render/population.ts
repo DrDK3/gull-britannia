@@ -429,7 +429,7 @@ export class StreetLife {
   /** The fixed street as planned (src/render/period/street.ts), for tests and the studio. */
   readonly plan: StreetPlan;
   /** Parked vehicles that stood in a building: slid clear along the kerb, or left out (handoff: (surfaces)). */
-  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forGarrison: 0 };
+  readonly vehiclesFitted = { moved: 0, dropped: 0, onBends: 0, offGround: 0, forQueues: 0, forTank: 0, forGarrison: 0 };
   /** Gull Britannia: (motors) the garrison's vehicles as parked (GARRISON_MOTORS), for the tests. */
   garrisonParked: readonly (Placement<VehicleId> & { why: string })[] = [];
   /** How each parked vehicle rests (restOn), for the tools and the tests: one with `off` over REST_OFF is not drawn. */
@@ -592,7 +592,7 @@ export class StreetLife {
     // of the crowd is stood within its hull's reach (standAt, TANK_CLEAR_M).
     this.tankSweep = new TankPatrol({ plan: this.trafficPlan(), shape: moverShapes.vehicles.tank, roadAt: (e, n) => this.roadAt(e, n) }).sweep();
     // Parked along the town streets on the left kerb, about one space in two taken; then the planned street.
-    const kerb: { e: number; n: number; yaw: number; bend?: boolean; queue?: boolean }[] = [];
+    const kerb: { e: number; n: number; yaw: number; bend?: boolean; queue?: boolean; tank?: boolean }[] = [];
     // Gull Britannia: a kerb's car where a ferry's queue stands gives its place to the queue (left out below, after
     // the seeded draws, as a car on a bend is).
     const queueing = FERRY_QUEUES.flatMap((q) => ferryQueue(q));
@@ -612,7 +612,11 @@ export class StreetLife {
         const b = along(s, Math.min(s.len, x + 5));
         const bend = a.de * b.de + a.dn * b.dn < Math.cos(Math.PI / 6);
         const queue = queueing.some((c) => Math.hypot(c.e - e, c.n - n) < 4.6);
-        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend, queue });
+        // handoff: (roads) Gull Britannia: nor where the garrison's tank drives (left out below, after the draws): when
+        // Townstal's later roads went, the draws put a car at its home on the A379, under its hull for the whole round.
+        const [fe, fn, le, ln] = [p.de * 2.3, p.dn * 2.3, -p.dn * 1.0, p.de * 1.0];
+        const tank = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => this.tankSweep(e + fe * a! + le * b!, n + fn * a! + ln * b!, 0.3));
+        kerb.push({ e, n, yaw: Math.atan2(p.de, p.dn), bend, queue, tank });
       }
     }
     // Gull Britannia: planned as the higher preset parks them (170 at the kerbs, the Embankments' bays seven in ten
@@ -621,7 +625,7 @@ export class StreetLife {
     while (kerb.length > 170) kerb.splice(Math.floor(parkRng.next() * kerb.length), 1);
     this.plan = planStreet(o.roads.roads, (e, n) => Math.max(o.groundAt(e, n), o.surfaceAt?.(e, n) ?? -Infinity), parkRng, CAR_MIX, o.apronAt);
     const mix = parkedMix(CAR_MIX);
-    const planned: (Placement<VehicleId> & { bend?: boolean; queue?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
+    const planned: (Placement<VehicleId> & { bend?: boolean; queue?: boolean; tank?: boolean })[] = [...kerb.map((k) => ({ id: pick(parkRng, mix), ...k })), ...this.plan.parked];
     // handoff: (surfaces) a vehicle that overlaps a building is slid along its kerb up to 3 m clear of it, or left
     // out. The paints are drawn for every planned vehicle first, so the seeded stream after this is unchanged.
     const moving0 = movingIds.map((id) => paintFor(this.rng, id));
@@ -644,6 +648,7 @@ export class StreetLife {
     planned.forEach((p, k) => {
       if (p.bend) return void this.vehiclesFitted.onBends++;
       if (p.queue) return void this.vehiclesFitted.forQueues++;
+      if (p.tank) return void this.vehiclesFitted.forTank++;
       if (motorFeet.some((m) => footprintsMeet(m, { e: p.e, n: p.n, yaw: p.yaw, h: PARKED_HALF }))) return void this.vehiclesFitted.forGarrison++;
       if (!clear || clear(p.e, p.n, p.yaw)) return void fitted.push({ ...p, paint: paints[k]!, home: home[k]! });
       // Gull Britannia: a bay car is not slid along its own length (across the road, into the traffic): left out.

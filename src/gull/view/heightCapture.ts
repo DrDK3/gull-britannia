@@ -17,6 +17,8 @@ import { piecePosts } from '../../render/dressing/build'; // handoff: (garrison)
 import { churchPosts } from '../../render/landmarks67/churchPosts'; // handoff: (churches)
 import { ALOFT as KINGSWEAR_ALOFT, POSTS as KINGSWEAR_POSTS } from '../../render/landmarks67/kingswearYard'; // Gull Britannia: (the lead) Kingswear's posts
 import { SHED_SOLIDS, type ShedBox } from '../../render/railway'; // Gull Britannia: (the lead, O-45) the train shed's roofs, walls and posts
+import { plantList } from '../game/plant'; // (noss) the yard's plant
+import { NOSS_PLANT } from '../../render/sandquay67/plan'; // (noss)
 import { furnitureGeometry, type FurnitureId } from '../../render/period/furniture';
 import { RDYC_FLAGSTAFF, RDYC_FRAME, rdycToEN } from '../../render/rdyc';
 import type { Grid, Post } from '../game/world';
@@ -51,7 +53,7 @@ export interface CaptureArea {
 // hold heights only, so what is solid of them is listed with the air under it (sceneryLists 'station', gatherPosts).
 // Parked cars are left out too: how many are drawn depends on the scenery detail, and the baked world must suit all.
 // handoff: (jets) the Air Regiment's aircraft fly; never solid.
-const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run']); // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
+const SKIP = new Set(['cars', 'parked-cars', 'walkers', 'people-on-quays', 'people-on-pontoons', 'woodland', 'dressing', 'crowd-things', 'landmark-fine', 'layout67-fine', 'trains', 'jets', 'helicopters', 'train-shed', 'steamer-run', 'plant']); // (noss) a yard's plant is solid by its plan (sceneryLists 'plant') // (grounds) the goods yard's drums, boxes and crates are drawing only // handoff: (landmarks2) finials and vanes are drawing only // handoff: (dressing) the set-dressing is drawing only // handoff: (trains) the trains move (src/gull/view/trainsView.ts)
 
 /**
  * Whether an object of the fixed scenery is left out of the solid town, by its name. The townspeople
@@ -609,5 +611,8 @@ export function sceneryLists(input: SceneryInput): SceneryList[] {
     roofs.push({ shape: k, at: [r2(b.e), r2(b.n), r4(b.heading), r2(b.h0)] });
   }
   out.push({ kind: 'station', tag: 'roof', sight: true, afloat: false, shapes: roofShapes, things: roofs });
+  // (noss) the yard's plant at Noss: cranes, the derrick and the sheerlegs, as level boxes with the air under them and
+  // posts, from the plan that draws them (src/gull/game/plant.ts, src/render/sandquay67/plan.ts NOSS_PLANT).
+  out.push(plantList(NOSS_PLANT));
   return out;
 }

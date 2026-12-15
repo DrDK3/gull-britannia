@@ -4,6 +4,7 @@ import { Kit } from '../landmarks';
 import { VARIANTS_1967 } from '../afloat/fleet1967';
 import { PARKED } from '../layout67/carparks'; // Gull Britannia (agent afloat2): the yard's lorry, a boat on her bed
 import { hull, Kit as VesselKit } from '../vessels';
+import { buildPlant, lattice } from '../plant'; // Gull Britannia (agent noss): the yard's plant as machines
 import {
   BOLLARDS,
   CHIMNEY,
@@ -20,14 +21,17 @@ import {
   APRON_WORK,
   YARD_WORK,
   apron,
-  NOSS_CRANES,
+  NOSS_BERTH,
   NOSS_HULL,
   NOSS_JETTY,
+  NOSS_PLANT,
+  NOSS_QUAY,
+  NOSS_RAILS,
   NOSS_SHEDS,
-  NOSS_SLIPS,
+  berthAt,
+  berthTop,
   QUAY_LAMPS,
   SANDQUAY_BUILDINGS,
-  SHEERLEGS,
   SLIPS,
   SQ_ALONG_DEG,
   SQ_OUT_DEG,
@@ -138,22 +142,13 @@ function beam(kit: Kit, a: THREE.Vector3, b: THREE.Vector3, w: number, hex: numb
   kit.add(new THREE.BoxGeometry(w, d.length(), w), m, hex);
 }
 
-/** A lattice jib from foot to head (scene space), `w` m wide across `side` (a unit vector): two chords and diagonals. */
+/**
+ * A lattice jib from foot to head (scene space), `w` m wide across `side` (a unit vector). Gull Britannia (agent
+ * noss): four chords and Warren bracing in every face, from the plant's kit (src/render/plant/), drawing only as before
+ * (the kit given is the yard's fine work): the solid shapes and posts of Sandquay's cranes are unchanged.
+ */
 function jib(kit: Kit, foot: THREE.Vector3, head: THREE.Vector3, side: THREE.Vector3, w: number, hex: number): void {
-  const half = side.clone().multiplyScalar(w / 2);
-  const len = foot.distanceTo(head);
-  const bays = Math.max(2, Math.round(len / 1.6));
-  for (const sgn of [-1, 1]) {
-    const o = half.clone().multiplyScalar(sgn);
-    beam(kit, foot.clone().add(o), head.clone().add(o.clone().multiplyScalar(0.4)), 0.11, hex);
-  }
-  for (let i = 0; i < bays; i++) {
-    const t0 = i / bays;
-    const t1 = (i + 1) / bays;
-    const p0 = foot.clone().lerp(head, t0).add(half.clone().multiplyScalar((i % 2 ? 1 : -1) * (1 - 0.6 * t0)));
-    const p1 = foot.clone().lerp(head, t1).add(half.clone().multiplyScalar((i % 2 ? -1 : 1) * (1 - 0.6 * t1)));
-    beam(kit, p0, p1, 0.06, hex);
-  }
+  lattice({ near: kit, fine: kit, low: false }, foot, head, w, w * 0.85, w * 0.45, w * 0.4, hex, { side, bay: 1.4, chord: 0.055, brace: 0.028 });
 }
 
 function put(kit: Kit, t: Tris, hex: number): void {
@@ -876,31 +871,57 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
 
 // ------------------------------------------------------------------ Noss
 
-function gabled(kit: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e: number, n: number) => number): void {
+const NC = {
+  doors: 0x3a4240,
+  doorFrame: 0x2b2e2d,
+  roofLight: 0xaab3b2,
+  corrugation: 0x000000,
+  quay: 0x77706a,
+  coping: 0x9a948a,
+  fender: 0x3e3226,
+  ways: 0x4f4334,
+  groundway: 0x8a867c,
+  block: 0x5b4a38,
+  staging: 0x7d6a52,
+  plank: 0x9a8566,
+};
+
+/** A darker tone of a colour (k < 1). */
+function shade(hex: number, k: number): number {
+  const c = (sh: number) => Math.max(0, Math.min(255, Math.round(((hex >> sh) & 255) * k)));
+  return (c(16) << 16) | (c(8) << 8) | c(0);
+}
+
+/**
+ * A shed of corrugated sheeting: walls down to the lowest ground under it, a ridged roof with roof lights, the
+ * corrugations as shadowed ribs, and on the gable that faces the quay (its south-west end; `doors`) tall sliding doors
+ * under a lintel. Solid as baked (the walls and the roof); the ribs, lights and door frames are a hand proud.
+ */
+function gabled(kit: Kit, fine: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e: number, n: number) => number): void {
   const t = (s.bearing * Math.PI) / 180;
   const ue = Math.sin(t);
   const un = Math.cos(t);
   const at = (a: number, c: number): Pt => [s.at[0] + ue * a + un * c, s.at[1] + un * a - ue * c];
-  // Walls down to the lowest ground under the shed.
   let lo = s.base;
   for (const [a, c] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const) {
     const p = at(a * s.len, c * s.wid);
     lo = Math.min(lo, ground(p[0], p[1]) - 0.3);
   }
   kit.box(s.at[0], lo, s.at[1], s.wid, s.eaves - lo, s.len, s.bearing, s.walls);
-  // The roof: two sloping planes and the gable triangles.
   const rise = s.ridge - s.eaves;
   const half = s.wid / 2 + 0.4;
   const slope = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
   for (const side of [-1, 1]) {
     const [ce, cn] = at(0, (side * half) / 2);
-    const m = new THREE.Matrix4().compose(
-      V3(ce, s.eaves + rise / 2, cn),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')),
-      new THREE.Vector3(1, 1, 1),
-    );
+    const m = new THREE.Matrix4().compose(V3(ce, s.eaves + rise / 2, cn), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
     kit.add(new THREE.BoxGeometry(slope, 0.15, s.len + 0.6), m, s.roof);
+    // Roof lights: a pale band of glazed sheets along each slope, a third of the way up.
+    if (s.len > 20) {
+      const [le, ln] = at(0, (side * half) * 0.62);
+      const lm = new THREE.Matrix4().compose(V3(le, s.eaves + rise * 0.38 + 0.1, ln), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, side * ang, 'YXZ')), new THREE.Vector3(1, 1, 1));
+      fine.add(new THREE.BoxGeometry(slope * 0.22, 0.04, s.len - 4), lm, NC.roofLight);
+    }
   }
   const gab = new Tris();
   for (const end of [-1, 1]) {
@@ -912,94 +933,246 @@ function gabled(kit: Kit, s: (typeof NOSS_SHEDS)[number], ground: (e: number, n:
     gab.tri(V3(r[0], s.eaves, r[1]), V3(l[0], s.eaves, l[1]), V3(top[0], s.ridge, top[1]));
   }
   put(kit, gab, s.walls);
-  // Corrugations read as vertical stripes on the long walls: dark bands every 2.5 m.
-  for (let a = -s.len / 2 + 1.5; a < s.len / 2 - 1; a += 2.5) {
+  // Corrugations: shadowed ribs every 1.2 m along the long walls (every 2.4 m on the lower preset's far sheds).
+  const rib = shade(s.walls, 0.72);
+  for (let a = -s.len / 2 + 0.8; a < s.len / 2 - 0.4; a += 1.2) {
     for (const side of [-1, 1]) {
-      const p = at(a, side * (s.wid / 2 + 0.03));
-      kit.box(p[0], lo, p[1], 0.06, s.eaves - lo, 0.35, s.bearing + 90, 0x5a5e5e);
+      const p = at(a, side * (s.wid / 2 + 0.02));
+      fine.box(p[0], lo, p[1], 0.04, s.eaves - lo, 0.22, s.bearing + 90, rib);
     }
+  }
+  // The south-west gable (the end at -len/2, towards the quay and the berth): tall doors under a lintel.
+  if (s.id.startsWith('works-')) {
+    const g = at(-s.len / 2 - 0.05, 0);
+    const dw = Math.min(s.wid - 3, 9 + (s.wid > 20 ? 5 : 0));
+    const dh = Math.min(s.eaves - s.base - 1.2, s.wid > 20 ? 9 : 6);
+    kit.box(g[0], s.base, g[1], dw, dh, 0.12, s.bearing, NC.doors);
+    for (const c of [-dw / 2, 0, dw / 2]) {
+      const p = at(-s.len / 2 - 0.12, c);
+      fine.box(p[0], s.base, p[1], 0.25, dh, 0.1, s.bearing, NC.doorFrame);
+    }
+    const lt = at(-s.len / 2 - 0.12, 0);
+    fine.box(lt[0], s.base + dh, lt[1], dw + 0.8, 0.35, 0.14, s.bearing, NC.doorFrame);
+    // The door's runner rail above, carried past the opening.
+    fine.box(lt[0], s.base + dh + 0.45, lt[1], dw * 2, 0.12, 0.12, s.bearing, NC.doorFrame);
   }
 }
 
-function nossYard(kit: Kit, ground: (e: number, n: number) => number, low: boolean): THREE.Group {
-  for (const s of NOSS_SHEDS) gabled(kit, s, ground);
-  // The open end of the building shed faces down the slips: a dark opening.
-  const bs = NOSS_SHEDS.find((s) => s.id === 'building-shed');
-  if (bs) {
-    const t = (bs.bearing * Math.PI) / 180;
-    const e = bs.at[0] - Math.sin(t) * (bs.len / 2 + 0.05);
-    const n = bs.at[1] - Math.cos(t) * (bs.len / 2 + 0.05);
-    kit.box(e, bs.base, n, bs.wid * 0.8, bs.eaves - bs.base - 1, 0.2, bs.bearing, 0x1e2020);
+/** A polyline (e, n) resampled to points no more than `step` m apart. */
+function along2(line: readonly Pt[], step: number): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1]!;
+    const b = line[i]!;
+    const k = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+    for (let j = 0; j < k; j++) out.push([a[0] + ((b[0] - a[0]) * j) / k, a[1] + ((b[1] - a[1]) * j) / k]);
   }
-  // Slipways down into the river, with keel blocks; a hull on the first.
-  const vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
-  for (const sl of NOSS_SLIPS) {
-    const h0 = ground(sl.from[0], sl.from[1]);
-    const h1 = -2;
-    slab(kit, sl.from, sl.to, sl.width, h0 + 0.05, h1, 0.8, C.slip);
-    const len = Math.hypot(sl.to[0] - sl.from[0], sl.to[1] - sl.from[1]);
-    const ue = (sl.to[0] - sl.from[0]) / len;
-    const un = (sl.to[1] - sl.from[1]) / len;
-    const bearing = (Math.atan2(ue, un) * 180) / Math.PI;
-    for (let x = 3; x < len - 3; x += low ? 6 : 3) {
-      const h = h0 + ((h1 - h0) * x) / len;
-      kit.box(sl.from[0] + ue * x, h, sl.from[1] + un * x, 1.0, 0.6, 0.6, bearing, C.timberDark);
-    }
-    if (sl.hull) {
-      const k = new VesselKit();
-      const H = NOSS_HULL;
-      hull(k, { length: H.length, beam: H.beam, freeboard: H.depth, draft: 2.6, sheerBow: 1.4, sheerStern: 0.8, stemRake: 1.4, entry: 0.34, transom: 0.6, transomRake: -0.6, colours: { bottom: C.redLead, boot: C.redLead, topsides: 0x5b5f60, deck: 0x6b5a48 }, stations: 24, sections: 10 });
-      const root = k.build('noss-hull');
-      // On the blocks, about a third of the way down, bow up the slip (model bow towards -z).
-      const x = len * 0.38;
-      const h = h0 + ((h1 - h0) * x) / len;
-      const pitch = Math.atan2(h0 - h1, len);
-      const m = new THREE.Matrix4().compose(
-        V3(sl.from[0] + ue * x, h + 0.6 + 2.6, sl.from[1] + un * x),
-        new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yawToward(-ue, -un), 0, 'YXZ')),
-        new THREE.Vector3(1, 1, 1),
-      );
-      vessels.push({ root, m });
-      // Staging along her sides: poles and planks.
-      for (let z = -H.length / 2 + 3; z < H.length / 2 - 2; z += 5) {
-        for (const side of [-1, 1]) {
-          const px = sl.from[0] + ue * (x + z) + un * side * (H.beam / 2 + 1.2);
-          const pn = sl.from[1] + un * (x + z) - ue * side * (H.beam / 2 + 1.2);
-          const ph = h0 + ((h1 - h0) * (x + z)) / len;
-          kit.box(px, ph, pn, 0.15, 7.5, 0.15, bearing, C.timber);
-        }
-      }
-    }
-  }
-  // The sheerlegs: two raking legs and a back stay, at the water's edge.
-  const { foot, toward, height } = SHEERLEGS;
-  const g0 = Math.max(2.5, ground(foot[0], foot[1]));
-  const de = toward[0] - foot[0];
-  const dn = toward[1] - foot[1];
-  const dl = Math.hypot(de, dn);
-  const head: Pt = [foot[0] + (de / dl) * 9, foot[1] + (dn / dl) * 9];
-  const across: Pt = [dn / dl, -de / dl];
-  const leg = (a: THREE.Vector3, b: THREE.Vector3, r: number) => {
-    const len = a.distanceTo(b);
-    const m = new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()), new THREE.Vector3(1, 1, 1));
-    kit.add(new THREE.CylinderGeometry(r, r * 1.2, len, 6), m, C.crane);
+  out.push(line[line.length - 1]!);
+  return out;
+}
+
+/**
+ * The quay wall along the yard's river face: a face of masonry down into the mud, the coping, a level apron behind it
+ * over the bank, timber fenders, bollards and iron ladders. Leaves a gap where the berth's ways run down to the water.
+ */
+function nossQuay(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): void {
+  const { line, coping } = NOSS_QUAY;
+  const pts = along2(line, 2);
+  const face = new Tris();
+  const top = new Tris();
+  const weed = new Tris();
+  const inBerth = (e: number, n: number) => {
+    const t = (NOSS_BERTH.bearing * Math.PI) / 180;
+    const de = e - NOSS_BERTH.head[0];
+    const dn = n - NOSS_BERTH.head[1];
+    const c = de * Math.cos(t) - dn * Math.sin(t);
+    return Math.abs(c) < NOSS_BERTH.width / 2 + 1;
   };
-  const top = V3(head[0], g0 + height, head[1]);
-  for (const side of [-1, 1]) leg(V3(foot[0] + across[0] * side * 7, g0, foot[1] + across[1] * side * 7), top, 0.45);
-  leg(V3(foot[0] - (de / dl) * 22, g0, foot[1] - (dn / dl) * 22), top, 0.25);
-  // The cranes: a lattice tower read as a dark mast, a cab and a jib.
-  for (const c of NOSS_CRANES) {
-    const g = Math.max(2.5, ground(c.at[0], c.at[1]));
-    kit.box(c.at[0], g, c.at[1], 3.2, 0.8, 3.2, c.bearing, C.crane);
-    kit.box(c.at[0], g + 0.8, c.at[1], 1.2, c.height - 0.8, 1.2, c.bearing, C.crane);
-    kit.box(c.at[0], g + c.height, c.at[1], 2.6, 2.4, 3.4, c.bearing, 0x8a8a7e);
-    const t = (c.bearing * Math.PI) / 180;
-    const je = c.at[0] + Math.sin(t) * (c.jib / 2);
-    const jn = c.at[1] + Math.cos(t) * (c.jib / 2);
-    slab(kit, [c.at[0], c.at[1]], [c.at[0] + Math.sin(t) * c.jib, c.at[1] + Math.cos(t) * c.jib], 0.8, g + c.height + 1.8, g + c.height + 7, 0.8, C.crane);
-    // The hook's fall.
-    kit.box(je + Math.sin(t) * (c.jib / 2 - 0.5), g + 6, jn + Math.cos(t) * (c.jib / 2 - 0.5), 0.06, c.height - 2, 0.06, 0, 0x222222);
+  let bollard = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (inBerth(m[0], m[1])) continue;
+    const de = b[0] - a[0];
+    const dn = b[1] - a[1];
+    const l = Math.hypot(de, dn);
+    // Landward: to the left of the line's direction (it runs south-east with the river on its right).
+    const le = -dn / l;
+    const ln = de / l;
+    const back = 6;
+    const foot = Math.min(ground(a[0] - le * 3, a[1] - ln * 3), -1.5) - 1;
+    face.quad(V3(a[0], coping, a[1]), V3(a[0], 0.6, a[1]), V3(b[0], 0.6, b[1]), V3(b[0], coping, b[1]));
+    weed.quad(V3(a[0], 0.6, a[1]), V3(a[0], foot, a[1]), V3(b[0], foot, b[1]), V3(b[0], 0.6, b[1]));
+    top.quad(V3(a[0], coping, a[1]), V3(b[0], coping, b[1]), V3(b[0] + le * back, coping, b[1] + ln * back), V3(a[0] + le * back, coping, a[1] + ln * back));
+    // The coping: granite blocks a hand proud of the face.
+    const bearing = (Math.atan2(de, dn) * 180) / Math.PI;
+    kit.box(m[0] - le * 0.25, coping - 0.05, m[1] - ln * 0.25, 0.9, 0.3, l + 0.02, bearing, NC.coping);
+    // Fenders every 4 m, bollards every 12 m, a ladder every 30 m.
+    bollard += l;
+    if (Math.round(bollard) % 4 === 0) fine.box(m[0] - le * -0.0 + -le * 0.2, -1.0, m[1] - ln * 0.2, 0.3, coping - 0.6 + 1.0, 0.3, bearing, NC.fender);
+    if (Math.round(bollard) % 12 === 0) {
+      const p: Pt = [m[0] + le * 0.9, m[1] + ln * 0.9];
+      const c = new THREE.Matrix4().compose(V3(p[0], coping + 0.35, p[1]), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1));
+      kit.add(new THREE.CylinderGeometry(0.2, 0.24, 0.7, low ? 6 : 10), c, C.bollard);
+      kit.add(new THREE.CylinderGeometry(0.3, 0.3, 0.08, low ? 6 : 10), new THREE.Matrix4().compose(V3(p[0], coping + 0.72, p[1]), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.bollard);
+    }
+    if (Math.round(bollard) % 30 === 0) {
+      for (const sgn of [-0.22, 0.22]) {
+        const p: Pt = [m[0] - le * 0.12 + (de / l) * sgn, m[1] - ln * 0.12 + (dn / l) * sgn];
+        fine.box(p[0], -1.5, p[1], 0.05, coping + 1.5 + 0.9, 0.05, bearing, 0x2a2a2a);
+      }
+      for (let h = -1.2; h < coping; h += 0.35) fine.box(m[0] - le * 0.12, h, m[1] - ln * 0.12, 0.03, 0.03, 0.44, bearing, 0x2a2a2a);
+    }
   }
+  put(kit, face, NC.quay);
+  put(kit, top, C.concrete);
+  put(kit, weed, C.weed);
+}
+
+/** Rails on sleepers along a polyline (drawing only): `gauge` m between the two rails. */
+function rails(fine: Kit, line: readonly Pt[], gauge: number, ground: (e: number, n: number) => number, level?: number): void {
+  const pts = along2(line, 3);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1]!;
+    const b = pts[i]!;
+    const de = b[0] - a[0];
+    const dn = b[1] - a[1];
+    const l = Math.hypot(de, dn);
+    const bearing = (Math.atan2(de, dn) * 180) / Math.PI;
+    const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const h = level ?? ground(m[0], m[1]);
+    for (const sgn of [-1, 1]) {
+      const re = (dn / l) * (sgn * gauge) / 2;
+      const rn = (-de / l) * (sgn * gauge) / 2;
+      fine.box(m[0] + re, h + 0.02, m[1] + rn, 0.09, 0.13, l + 0.02, bearing, C.rail);
+    }
+    if (gauge < 3) fine.box(m[0], h - 0.02, m[1], gauge + 0.9, 0.06, 0.6, bearing, 0x3a332c);
+  }
+}
+
+/**
+ * The building berth: a concrete groundway with two timber ways down it to the quay's edge and on into the river, keel
+ * blocks, a hull in red lead on them with shores along her bilges, and staging round her of timber uprights and
+ * planks at three levels; beside her a plate rack, a timber stack, a hand winch and a capstan.
+ */
+function nossBerth(kit: Kit, fine: Kit, vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[], ground: (e: number, n: number) => number, low: boolean): void {
+  const B = NOSS_BERTH;
+  const t = (B.bearing * Math.PI) / 180;
+  const ue = Math.sin(t);
+  const un = Math.cos(t);
+  const P = (s: number, c: number, h: number) => {
+    const [e, n] = berthAt(s, c);
+    return V3(e, h, n);
+  };
+  const ground2 = new Tris();
+  const ways = new Tris();
+  const step = 2;
+  for (let s = 0; s < B.toe - 1e-6; s += step) {
+    const s1 = Math.min(B.toe, s + step);
+    const h0 = berthTop(s);
+    const h1 = berthTop(s1);
+    const w = B.width / 2;
+    ground2.quad(P(s, -w, h0 - 0.12), P(s1, -w, h1 - 0.12), P(s1, w, h1 - 0.12), P(s, w, h0 - 0.12));
+    // Its sides down to the ground or the mud.
+    for (const c of [-w, w]) {
+      const g0 = Math.min(h0 - 0.12, ground(...berthAt(s, c)) - 0.2);
+      const g1 = Math.min(h1 - 0.12, ground(...berthAt(s1, c)) - 0.2);
+      ground2.quad(P(s, c, h0 - 0.12), P(s, c, g0 - 0.5), P(s1, c, g1 - 0.5), P(s1, c, h1 - 0.12));
+    }
+    for (const c of [-2.2, 2.2]) {
+      ways.quad(P(s, c - 0.45, h0 + 0.2), P(s1, c - 0.45, h1 + 0.2), P(s1, c + 0.45, h1 + 0.2), P(s, c + 0.45, h0 + 0.2));
+      ways.quad(P(s, c - 0.45, h0 + 0.2), P(s, c - 0.45, h0 - 0.12), P(s1, c - 0.45, h1 - 0.12), P(s1, c - 0.45, h1 + 0.2));
+      ways.quad(P(s, c + 0.45, h0 - 0.12), P(s, c + 0.45, h0 + 0.2), P(s1, c + 0.45, h1 + 0.2), P(s1, c + 0.45, h1 - 0.12));
+    }
+  }
+  put(kit, ground2, NC.groundway);
+  put(kit, ways, NC.ways);
+  const H = NOSS_HULL;
+  const bearing = B.bearing;
+  // Keel blocks every 1.5 m under her (every 3 m on the lower preset).
+  for (let s = H.from + 1; s < H.from + H.length - 1; s += low ? 3 : 1.5) {
+    const [e, n] = berthAt(s, 0);
+    kit.box(e, berthTop(s) - 0.1, n, 1.2, H.blocks + 0.1, 0.5, bearing, NC.block);
+  }
+  // The hull: plated, all in red lead; bow up the berth, on the blocks.
+  const k = new VesselKit();
+  hull(k, { length: H.length, beam: H.beam, freeboard: H.depth, draft: 2.6, sheerBow: 1.4, sheerStern: 0.8, stemRake: 1.4, entry: 0.34, transom: 0.6, transomRake: -0.6, colours: { bottom: C.redLead, boot: C.redLead, topsides: 0x8a3d28, deck: 0x6b5a48 }, stations: 24, sections: 10 });
+  const root = k.build('noss-hull');
+  const mid = H.from + H.length / 2;
+  const pitch = Math.atan2(1, 40);
+  const [me, mn] = berthAt(mid, 0);
+  const keel = berthTop(mid) + H.blocks;
+  const m = new THREE.Matrix4().compose(V3(me, keel + 2.6, mn), new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yawToward(-ue, -un), 0, 'YXZ')), new THREE.Vector3(1, 1, 1));
+  vessels.push({ root, m });
+  // Shores from the groundway up to her bilges, and staging round her: uprights, ledgers and planks.
+  for (let s = H.from + 3; s < H.from + H.length - 2; s += low ? 6 : 3) {
+    const k0 = berthTop(s) + H.blocks;
+    for (const sgn of [-1, 1]) {
+      const a = P(s, sgn * (H.beam / 2 + 1.6), berthTop(s));
+      const b = P(s, sgn * (H.beam / 2 - 0.6), k0 + 1.4);
+      const d = b.clone().sub(a);
+      const q = new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, 1, 1));
+      fine.add(new THREE.BoxGeometry(0.2, d.length(), 0.2), q, NC.block);
+    }
+  }
+  const stagingOut = H.beam / 2 + 2.2;
+  for (let s = H.from - 1; s <= H.from + H.length + 1; s += low ? 5 : 2.5) {
+    const g = berthTop(s);
+    for (const sgn of [-1, 1]) {
+      const [e, n] = berthAt(s, sgn * stagingOut);
+      fine.box(e, g - 0.1, n, 0.14, H.depth + H.blocks + 3.2, 0.14, bearing, NC.staging);
+    }
+  }
+  for (const lift of [2.2, 4.4, 6.6]) {
+    for (const sgn of [-1, 1]) {
+      const a = H.from - 1;
+      const b = H.from + H.length + 1;
+      const ha = berthTop(a) + lift;
+      const hb = berthTop(b) + lift;
+      const [ea, na] = berthAt(a, sgn * (stagingOut - 0.5));
+      const [eb, nb] = berthAt(b, sgn * (stagingOut - 0.5));
+      // A run of planks a metre wide, sloping with the berth; the ledger under it.
+      slab(fine, [ea, na], [eb, nb], 0.9, ha, hb, 0.06, NC.plank);
+      const [la, lna] = berthAt(a, sgn * stagingOut);
+      const [lb, lnb] = berthAt(b, sgn * stagingOut);
+      slab(fine, [la, lna], [lb, lnb], 0.12, ha - 0.06, hb - 0.06, 0.16, NC.staging);
+    }
+  }
+  // A plate rack, a timber stack, a hand winch and a capstan at the berth's head.
+  const yard = (s: number, c: number) => {
+    const [e, n] = berthAt(s, c);
+    return { e, n, h: ground(e, n) };
+  };
+  const rk = yard(4, -9);
+  for (const sgn of [-1, 1]) {
+    const [e, n] = berthAt(4 + sgn * 1.6, -9);
+    kit.box(e, rk.h, n, 0.15, 2.4, 0.15, bearing, C.ironGrey);
+  }
+  kit.box(rk.e, rk.h + 2.3, rk.n, 0.15, 0.15, 3.4, bearing, C.ironGrey);
+  for (let i = 0; i < (low ? 3 : 6); i++) {
+    const [e, n] = berthAt(4, -9.3 + i * 0.12);
+    const pm = new THREE.Matrix4().compose(V3(e, rk.h + 1.1, n), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, 0.2, 'YXZ')), new THREE.Vector3(1, 1, 1));
+    kit.add(new THREE.BoxGeometry(0.03, 2.2, 3.0), pm, i % 2 ? C.rust : NC.groundway);
+  }
+  const tb = yard(1, 10);
+  for (let row = 0; row < 4; row++) kit.box(tb.e, tb.h + row * 0.3, tb.n, 2.4 - row * 0.2, 0.28, 5.0, bearing, row % 2 ? 0x8f7250 : 0xa38660);
+  const wn = yard(-1, -4);
+  kit.box(wn.e, wn.h, wn.n, 1.2, 0.9, 0.9, bearing + 90, C.ironGrey);
+  kit.add(new THREE.CylinderGeometry(0.28, 0.28, 0.9, 10), new THREE.Matrix4().compose(V3(wn.e, wn.h + 1.1, wn.n), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -t, Math.PI / 2, 'YXZ')), new THREE.Vector3(1, 1, 1)), C.soot);
+  const cp = yard(-1, 4);
+  kit.add(new THREE.CylinderGeometry(0.32, 0.45, 0.9, 12), new THREE.Matrix4().compose(V3(cp.e, cp.h + 0.45, cp.n), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.soot);
+  kit.add(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12), new THREE.Matrix4().compose(V3(cp.e, cp.h + 0.95, cp.n), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1)), C.soot);
+}
+
+function nossYard(kit: Kit, fine: Kit, ground: (e: number, n: number) => number, low: boolean): { vessels: THREE.Group; plant: THREE.Object3D } {
+  for (const s of NOSS_SHEDS) gabled(kit, fine, s, ground);
+  const vessels: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
+  nossBerth(kit, fine, vessels, ground, low);
+  nossQuay(kit, fine, ground, low);
+  for (const r of NOSS_RAILS) rails(fine, r.line, r.gauge, ground, r.gauge > 3 ? NOSS_PLANT.find((m) => m.id === 'noss-portal-crane')?.base : undefined);
+  // The plant: cranes, the derrick and the sheerlegs as machines (src/render/plant/), solid by their plan.
+  const plant = buildPlant(NOSS_PLANT, { low, ground, name: 'plant' });
   // The jetty at Higher Noss Point: timber on piles.
   for (let i = 1; i < NOSS_JETTY.length; i++) {
     const a = NOSS_JETTY[i - 1]!;
@@ -1014,8 +1187,7 @@ function nossYard(kit: Kit, ground: (e: number, n: number) => number, low: boole
       }
     }
   }
-  // (A ship alongside for repair would rise and fall with the tide: it belongs with the boats afloat, not here.)
-  return mergeByMaterial(vessels, 'noss67-vessels');
+  return { vessels: mergeByMaterial(vessels, 'noss67-vessels'), plant: plant.group };
 }
 
 // ------------------------------------------------------------------ build
@@ -1042,8 +1214,11 @@ export function buildSandquay67(input: Sandquay67Input): Sandquay67 {
   fineMesh.castShadow = false; // look4: wires, jibs and door leaves cost the shadow passes more than they give
   group.add(kit.mesh('sandquay67'), boats, hard, fineMesh);
   const nkit = new Kit();
-  const vessels = nossYard(nkit, input.ground, low);
-  group.add(nkit.mesh('noss67'), vessels);
+  const nfine = new Kit(); // (noss) drawing only: ribs, door frames, fenders, ladders, rails, shores and staging
+  const noss = nossYard(nkit, nfine, input.ground, low);
+  const nfineMesh = nfine.mesh('landmark-fine');
+  nfineMesh.castShadow = false;
+  group.add(nkit.mesh('noss67'), noss.vessels, nfineMesh, noss.plant);
   let triangles = 0;
   let meshes = 0;
   group.traverse((o) => {

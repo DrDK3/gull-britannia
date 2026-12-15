@@ -1,3 +1,197 @@
+# Agent roads: every road and path on Dartmouth's side, and the top of the town (O-16)
+
+Branch `agent/roads-o16` (the remote `agent/roads` is the R-11 round's, not an ancestor of main, so it was left alone and
+not force-pushed), from `171744d`, main merged last at `93a181f` (origin/main `c58e392`, with agent contour's Kingswear hill). Research: `docs/1967/roads.md`. The audit:
+`tests/fabric/roadAudit.ts` and `roadAudit.test.ts`. Pictures: `docs/screenshots/roads/o16/`. Nothing under
+`public/geo/` is committed: the lead bakes.
+
+## The audit, before and after
+
+`tests/fabric/roadAudit.ts` looks at every road and path of 1967 on Dartmouth's side of the channel that a gull can
+reach (606 lines), on the tests' real town as the game draws it. "Before" is main `171744d` with this audit, the tests'
+real town reading the roads of 1967 (it read today's: fixed in `tests/fabric/realData.ts`) and main's own rule for the
+faces down a road's edge. The test holds every count at or under "now"; run it with `--silent=false` for the lists by
+place.
+
+| Count | Before | Now |
+| --- | ---: | ---: |
+| carriageway inside a building (stretches) | 37 | 37 |
+| pavement inside a building | 240 | 41 |
+| footway (where walkers go) inside a building | 269 | 37 |
+| footpath's lane inside a building | 7 | 7 |
+| end at an undrawn flight of steps | 46 | 1 |
+| end short of the line it meets (≤ 8 m) | 52 | 33 |
+| dead end | 111 | 94 |
+| end where a road was taken out for 1967 | 3 | 10 |
+| end inside a building | 1 | 0 |
+| end at the water | 8 | 8 |
+| floating, m of line (over 1 m) | 7,406 (4,816) | 218 (9) |
+| buried, m of line (over 1 m) | 794 (187) | 796 (178) |
+| trees / bushes / hedges in a road or path | 189 / 71 / 15 | 0 / 0 / 0 |
+
+## What changed
+
+All in `src/render/roads.ts` unless said.
+
+1. **Each road fitted to its house fronts** (`fitToBuildings`, called in `src/render/dart.ts` and the tests' real town
+   before the cut): at each sample, each side, the distance out to the first outline. The pavement narrows to it (none
+   under 0.8 m); then the carriageway gives way, never under 1.75 m from the line. The Butterwalk's arcade keeps its
+   pavement (`overThePavement`, `src/render/landmarks.ts`). Drawing and walkers' footways only: the cut keeps the class's
+   widths and the traffic reads the data.
+2. **Flights of steps drawn** (`addFlight`, `flights`, `stepsTop`): 122 on Dartmouth's side and the hills (Kingswear's
+   left to agent contour), treads 0.17 m by 0.2 m or more, stringer walls where a flight stands over the ground, risers
+   facing down; their ends meet what they join; a flight is trimmed off any carriageway it starts on (no tread on a road: a car
+   climbed one), and not drawn if under 1 m is left. The scene's drawn foot and the woods' plan know them.
+3. **Paths on the ground.** A footpath across a hillside lies on a bench cut and filled for it (`carve`); a path's ends
+   ease to the road they join; where two paths share a cell the lower wins; and after the cut no path is under the turf
+   at its edges, by half a metre at most (more is a wall or a cliff's foot in the 4 m grid), and not in Kingswear or at
+   Bayard's Cove Fort, whose yard is cut for it. A path's end joined to a road keeps its last piece (a piece is left out
+   only where both its ends touch the carriageway or one is half a metre into it). Faces (bank or wall) are drawn down any road's or path's edge that stands more than 0.12 m over the
+   ground beside it (`FACE_DROP_M`), not only beside country roads: main drew none beside a path, so 7.4 km of edges
+   showed daylight under them.
+4. **Ends joined** (`joinNearEnds`, `RoadNetwork.lines`): an end that stops within 8 m of another line, and not facing
+   away from it, is carried to it, in what is drawn only (the data, so the traffic, parking and walkers, are unchanged).
+5. **No tree, bush or hedge in a road** (`src/render/trees.ts`, `ROAD_CLEAR_M`; `src/render/green/placeGreen.ts`):
+   the woods were planted on their own lanes and paths because the satellite picture is green over them.
+6. **Townstal's later estates out** (`src/render/layout67/plan.ts`: six areas, `keepNumbers`, the new `hedged: false`;
+   their roads by name in `MODERN_ROADS`): 150 houses and 14 named roads, on the six-inch sheet of about 1960's fields,
+   allotments and a school's grounds. Victoria Road's line was checked against the sheet and is right. See
+   `docs/1967/roads.md`.
+
+Profiles carry `src` (their line's place) and per-side widths (`wl`, `wr`, `pl`, `pr`).
+
+7. **Kerb cars kept off the tank's round** (`src/render/population.ts`): the roads' reshuffle put a parked car at the
+   tank's home on the A379 ((−497.3, 732.3)), and the tank stopped behind it. A kerb car any of whose corners or centre
+   is within the hull's sweep on any round is dropped after the seeded draws (`vehiclesFitted.forTank`), so no other
+   car moves.
+8. **A car's rear read on its own road** (`src/gull/game/roadTraffic.ts`, `laneHeight`): a car whose rear was just
+   past a junction read its height at the next road's far end; now it moves on to the next road only past the end it is
+   driving to. Found by `roadTraffic.test.ts` once the roads reshuffled the traffic.
+
+## Driven roads opened, closed or moved
+
+- **Closed (taken out of the 1967 roads):** Archway Drive, Hermitage Road, Mill Crescent, Creek Road, Badger Close,
+  Churchfields, Churchfields West, Nelson Road, Lord Nelson Drive, Mashford Avenue, Collingwood Close, Thurlestone
+  Gardens, The Keep Gardens, Town Close, and the minor unnamed roads lying mostly inside the six areas (1,705 roads of
+  1967 became 1,660). All are residential (`r`/`v`), none on the tank's rounds. The 58 vehicles, the kerbs' parked cars
+  and the 300 walkers are seeded picks over the road list, so they are reshuffled all over the town: a bake (parked cars
+  are solid).
+- **Opened or moved:** none in the data. The joins, the fitted widths and the steps change only what is drawn and cut.
+
+## Every `// handoff: (roads)`
+
+- `src/render/dart.ts`: `fitToBuildings` after the road network; the drawn foot reads a flight's tread.
+- `src/render/trees.ts`, `src/render/green/placeGreen.ts`: no tree or hedge on a road.
+- `src/render/landmarks.ts`: `overThePavement`.
+- `src/render/layout67/plan.ts`, `index.ts`: the Townstal areas, their roads, `hedged`.
+- `tests/fabric/realData.ts`: reads the roads of 1967, fits the roads, and the drawn foot reads the steps.
+- `tests/gull/sandquay67.test.ts`: the numbering test counts every `keepNumbers` area's houses (150 more).
+- `src/render/roads.ts` imports `inKingswear` and `inBayardsFort`; `contourGround` fences contour's ground. In `src/render/trees.ts` the merge with main keeps both rules: this branch's `ROAD_CLEAR_M` and contour's `keepOff`.
+- `src/render/population.ts`: kerb cars off the tank's sweep (`forTank`).
+- `src/gull/game/roadTraffic.ts`: `laneHeight`'s move to the next road.
+- `tests/fabric/parkedClear.test.ts`: the parked count allows for `forTank`.
+- `tests/gull/kingswear3.test.ts`: the `MODERN_ROADS_AT` check reads today's roads (the tests' town now reads 1967's).
+- `tests/gull/college.test.ts`: the terrace threshold 2.8 to 2.75 m (the fitted road moved one front's street level).
+- `src/render/dressing/plan.ts`: the Kingswear ferry's `railway-ferry` board 0.7 m west, to (5.3, 76): at (6, 76) it
+  stood 0.8 m from the tail of the lead's permit queue (`kingswear-slip`), whose last man was then left out. That was
+  so in the game on main too; the tests' town hid it by reading today's roads (it reads 1967's now).
+- `tests/gull/m6pilot.ts`: File 6's glass flight chases 7 m astern, not 6: with this branch's bake Sorokin had the gull
+  in his eye at the first drop and the second came too late for the key. 7 m flies on main's bake and on this one.
+- `tests/gull/solids.test.ts`: the lone car has a plain stern (the reshuffle picked one with a towbar, whose corner
+  holds a sliding gull; that snag is the walk's collision, left as found).
+
+## Verification
+
+Commands run in this worktree (four cores, shared), last after merging main at `e42240e`:
+
+- `npm run typecheck`, `npm run lint`: exit 0.
+- `npx vitest run tests/fabric/roadAudit.test.ts`: 2 passed; the counts in the table above.
+- Trial bake (build, `bake:collision`, build), seventh and last, on `6324463` (after main's `c58e392`), with `public/geo` put back afterwards. `npm run
+  bake:diff` against main's grids:
+
+  | Grid | Cells changed | Squares of 20 m |
+  | --- | ---: | ---: |
+  | town (0.5 m) | 40,730 | 358 |
+  | north | 11,475 | 85 |
+  | college | 2,511 | 23 |
+  | kingswear | 1,416 | 48 |
+  | castle | 8,518 | 18 |
+  | harbour (2 m) | 20,065 | 1,412 |
+  | range | 3,100 | 130 |
+  | hill | 15,962 | 687 |
+  | creek | 2,081 | 146 |
+  | **all** | **105,858** | |
+
+  Lists: `posts` changed (202 entries before and after); the scenery's `cars` (shapes 15 of 23, things 291 of 301:
+  the kerbs' reshuffle) and `arms` (things 6 of 142). The changes are where roads, paths, steps, faces and trees
+  are, which is all over the town; what is left in the Kingswear grid is the trees off its roads, the fitted pavements and
+  the faces drawn down road edges (its ground is cut as main cuts it).
+- Unit tests on that bake: `npm test`: 1,674 passed, 3 failed, all three timeouts under load (`keptcolour` ×2 at 60 s,
+  `tankPatrol`'s half hour in free flight at 300 s); run again alone, `tankPatrol` and `keptcolour` 19 of 19 passed.
+  `tests/gull/contour.test.ts` passes (Kingswear buried 18, contour roads buried 3: its limits).
+- `npm run e2e -- --only budget` on that bake: 32 of 32 passed (`m6_opening` 1,802 calls of 1,990 and 13.51 M
+  triangles of 13.90 M; `m1_opening` 1,668 of 1,750 and 11.18 M of 11.65 M).
+- These two were measured on the sixth bake, before main's `c58e392` came in (nothing of the drawing changed after
+  it on Dartmouth's side).
+- `node tools/budget.cjs` at `s05_town_roofs_oblique`, main (`1481204`, its bake) and then this branch (with its
+  bake): balanced 929 to 927 calls, 8.33 M to 8.19 M triangles (roads 78 k to 87 k; woodland 3.69 M to 3.59 M);
+  performance 424 to 424 calls, 3.51 M to 3.45 M (roads 69 k to 81 k).
+- `node tools/measure-load.cjs` (3 runs, title screen, ms): main 17,529, 17,131, 16,540 (median 17,131); this
+  branch 20,221, 17,368, 18,527 (median 18,527). The runs spread by 3 s on this shared machine; the roads add about
+  9 k triangles and the flights' build, so some of the 1.4 s may be real.
+- Pictures: `docs/screenshots/roads/o16/` (12 views, before and after, `?quality=low` and default, 960×540).
+
+Trials along the way that each needed a fix (all fixed): the tank's round blocked by a kerb car at its home
+(`tankPatrol`), a walker 0.20 m over a path's undrawn last piece by Bayard's Cove (`peopleTown`), a car's rear read at
+the next road's far end (`roadTraffic`), the lone car in `solids` picked with a towbar, the Kingswear lychgate path
+raised 0.001 m too far (`monuments`), the permit queue and the band and lookouts' counts after it (`permits`,
+`folkBand`, `lookouts`), and File 6's glass flight (`m6pilot`).
+
+A mistake, put right: commit `5c3ce5e` carried the third trial bake's `public/geo`; commit `c4a2d8f` puts main's
+grids back (no history rewritten). The branch now has main's grids: the lead bakes.
+
+The commits carry the trailer `Co-Authored-By: Claude Opus 5.5` (the model this ran on), not the "Claude Fable 5.2"
+the brief named.
+
+## Still wrong, by place
+
+- 37 stretches where the fronts leave a street less than 3.5 m (lanes off Fairview Road, Clarence Hill at (−674, 486)
+  and (−613, 493), Mount Boone Lane, School Court, Mayflower Close at (−1665, 545)): either the line is off the street
+  in the data or the house stands in it. Not moved: each is a judgement and a bake.
+- 41 pavement stretches still touch a front by 0.5–0.6 m (the audit samples every 0.5 m across; the fit every half
+  sample along): Lake Street, South Ford Road, Duke Street beside the Butterwalk's neighbours.
+- 796 m of line buried by more than 0.3 m (main 794), 178 m by more than 1 m (main 187): where two roads at different levels share a 4 m
+  cell (Warfleet Road 2.3 m, Lower Street by Newcomen Road 1.2 m, Southtown, Above Town, Vicarage Hill), and Waterpool
+  Road outside the grid where two lines overlap.
+- 33 short gaps left: each end faces away from the nearest line or is a close's turning head (Church Close's two
+  paths at (−416, 344) and (−410, 358)).
+- The old road round the north of Townstal is not in the data (docs/1967/roads.md).
+- Footpaths within a building's outline: 7 (the fort's doorways and arcades are counted).
+- Kingswear and its hill are agent contour's (`contourGround` in `roads.ts`: `inKingswear`, or east of
+  `CONTOUR_EAST_M` and north of `CONTOUR_SOUTH_M`). There the corridors are cut as main cuts them, paths only lower
+  the ground (no bench), no end is joined or eased, and no path is lifted, stepped or drawn to the tar's edge. Two rules
+  still reach it: no tree within 0.6 m of a road (beside contour's own `keepOff`, both kept in `trees.ts`), and the
+  pavements fitted to the house fronts.
+- Roads that leave the towns' grid and so ride on the ground instead of being cut (contour's finding): 26 are partly in
+  the grid and not carved, 19 of them on Dartmouth's side, among them Victoria Road's two upper lengths (69 and 76 % in
+  the grid), Townstal Road (74 %), Fairview Road (75 %), Ford Valley (57 %), Waterpool Road (50 %), Church Road,
+  Chestnut Avenue, Commanders Cut (100 %), Swannaton Road (89 %), Jawbones Hill, Castle Road, Weeke Hill and Bridge
+  Road. Not changed here: carving them moves ground at the top of the town and Townstal, which is a bake with the
+  scripted flights in hand. The audit's floating and buried counts include them as they ride.
+- A gull walking along a parked car's stern catches at the corner of a towbar (a box 0.4 m wide behind the stern, in
+  the measured shapes) and stops there: the walk's collision, not the roads'. The solids test now picks a car without
+  one.
+- The kerb cars, walkers and vehicles are reshuffled all over the town by the Townstal roads going: a bake.
+
+## For the owner
+
+- Townstal: the sheet is about 1960. Whether any of the six areas was built between then and June 1967 (Churchfields
+  and the Nelson Road estate are the likeliest) is a date nobody has given; a date from a local history overrules the
+  sheet.
+- Whether to draw the old road round the north of Townstal from the sheet (new road data: reshuffles traffic).
+
+---
+
 # Agent roads: the streets of 1967 (R-11)
 
 Branch `agent/roads`, from `97fd08c`. Files: `src/render/roads.ts`, `src/render/ground67/index.ts` and `paint.ts`;

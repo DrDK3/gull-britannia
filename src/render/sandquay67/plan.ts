@@ -15,6 +15,8 @@
  * says so), 'inferred' (read from the c. 1960 Ordnance Survey sheet or reasoned from a source), 'guessed'.
  */
 
+import type { Machine } from '../../gull/game/plant';
+
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
 export type Confidence = 'verified' | 'inferred' | 'guessed';
@@ -264,26 +266,32 @@ export interface NossShed {
 }
 
 /**
- * The works in corrugated iron on its level ground (3.5-6 m). The main building is drawn as three bays side by side
- * along the quay (bearing 139 degrees), their north-west ends stepped as the sheet's north side is, and a wing running
- * north; the south shed as a long range by the sidings and a wider one on its river side; two small stores up the
- * bank, one by Noss Creek and a hut at the jetty's root. Footprints are read from the sheet to about 5 m (inferred);
- * how the big building was roofed, every height and every colour are guessed, and so is which shop was which (the
- * ids are labels). The first two were once drawn 20 m south-west of the sheet's building, on the quay's sidings, with
- * garden plots where the works stood (the lead, O-21).
+ * The works in corrugated iron on its level ground (3.5-6 m), after docs/1967/noss.md. The main building is a row of
+ * gabled bays side by side along the quay, their ridges running back from it and their gable ends, with the big doors,
+ * towards the quay and the building berth, as the air photograph of 1928 has them (Historic England, EPW024184); the
+ * row's footprint, stepped at its back, is the six-inch sheet's of about 1960 (E). The largest bay, at the south-east
+ * end, is roofed in pale sheeting and the lower bays north-west of it in dark (the photograph, 39 years early: A for
+ * 1967). A wing runs north; the south shed is a long range by the sidings and a wider one on its river side; two
+ * long black timber sheds up the bank (the photograph); a shed by Noss Creek and a hut at the jetty's root. Every
+ * height and every colour is an estimate, and so is which shop was which (the ids are labels).
  */
 export const NOSS_SHEDS: readonly NossShed[] = [
-  { id: 'machine-shop', at: [-187.4, 2047.1], len: 80, wid: 14.3, bearing: 139, base: 4.4, eaves: 11, ridge: 15, walls: 0x7e8282, roof: 0x5f6466, confidence: 'inferred' },
-  { id: 'plate-shed', at: [-179.5, 2060.0], len: 71, wid: 14.3, bearing: 139, base: 4.6, eaves: 10.5, ridge: 14.4, walls: 0x8c8a82, roof: 0x666a6b, confidence: 'inferred' },
-  { id: 'works-bay-3', at: [-170.1, 2070.2], len: 50, wid: 13, bearing: 139, base: 4.8, eaves: 9.6, ridge: 13.2, walls: 0x85857f, roof: 0x60656a, confidence: 'inferred' },
+  // The row of bays, in a frame along the quay's front (from (-222, 2073), u towards 139 degrees, v back towards 49).
+  { id: 'works-bay-1', at: [-204.3, 2077.8], len: 29, wid: 12, bearing: 49, base: 4.6, eaves: 8.4, ridge: 11.2, walls: 0x6f7472, roof: 0x4c5254, confidence: 'inferred' },
+  { id: 'works-bay-2', at: [-191.2, 2072.6], len: 42, wid: 13, bearing: 49, base: 4.7, eaves: 9.0, ridge: 12.2, walls: 0x7c807d, roof: 0x575c5e, confidence: 'inferred' },
+  { id: 'works-bay-3', at: [-182.7, 2062.8], len: 42, wid: 13, bearing: 49, base: 4.7, eaves: 9.0, ridge: 12.2, walls: 0x737775, roof: 0x4f5456, confidence: 'inferred' },
+  { id: 'works-bay-4', at: [-172.5, 2051.1], len: 42, wid: 18, bearing: 49, base: 4.7, eaves: 9.8, ridge: 13.8, walls: 0x7e8282, roof: 0x5c6163, confidence: 'inferred' },
+  { id: 'works-big-shed', at: [-163.2, 2031.3], len: 30, wid: 24, bearing: 49, base: 4.7, eaves: 12.2, ridge: 17.6, walls: 0x8c8e8a, roof: 0x9a9d9b, confidence: 'inferred' },
   { id: 'works-north', at: [-135, 2095], len: 56, wid: 18, bearing: 170, base: 5, eaves: 11.6, ridge: 15.6, walls: 0x80837f, roof: 0x5f6466, confidence: 'inferred' },
   { id: 'south-shed', at: [-92.5, 1926], len: 80, wid: 15, bearing: 0, base: 5.2, eaves: 11.5, ridge: 15, walls: 0x7e8282, roof: 0x666a6b, confidence: 'inferred' },
   { id: 'south-shed-west', at: [-113.5, 1920], len: 26, wid: 34, bearing: 90, base: 3.4, eaves: 9.5, ridge: 14.5, walls: 0x8c8a82, roof: 0x5f6466, confidence: 'inferred' },
-  { id: 'stores-1', at: [-107.5, 2040], len: 18, wid: 16, bearing: 139, base: 14.2, eaves: 18.6, ridge: 21.4, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
-  { id: 'stores-2', at: [-84.5, 2031.5], len: 15, wid: 13, bearing: 139, base: 16.2, eaves: 20.2, ridge: 22.6, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
+  // The long black timber sheds up the bank (the photograph of 1928); tarred boarding, dark roofs.
+  { id: 'stores-1', at: [-107.5, 2040], len: 18, wid: 16, bearing: 139, base: 14.2, eaves: 18.6, ridge: 21.4, walls: 0x2d2b28, roof: 0x3f4244, confidence: 'inferred' },
+  { id: 'stores-2', at: [-84.5, 2031.5], len: 15, wid: 13, bearing: 139, base: 16.2, eaves: 20.2, ridge: 22.6, walls: 0x2d2b28, roof: 0x3f4244, confidence: 'inferred' },
   { id: 'creek-shed', at: [-41, 2071], len: 30, wid: 20, bearing: 15, base: 3.4, eaves: 8.4, ridge: 11.6, walls: 0x85857f, roof: 0x60656a, confidence: 'inferred' },
   { id: 'jetty-hut', at: [-245, 2105], len: 10, wid: 10, bearing: 139, base: 3.2, eaves: 6.2, ridge: 8, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
 ];
+
 
 /** Is (e, n) under one of the works' sheds, or within `margin` m of its walls? (No tree is planted there.) */
 export function nossShedAt(e: number, n: number, margin = 2): boolean {
@@ -328,19 +336,77 @@ export const NOSS_GROUND: Ring = [
 ];
 
 /**
- * The building slip at the north end, between the works and the river (the apprentice's memoir: ships "built in the
- * open, on inclined slipways", mostly at the north end), about 1 in 9 into the river: guessed in place.
+ * The building berth at the north-west end, as the air photograph of 1928 has it (a steel hull on a berth in the open
+ * by the point, inside a forest of staging, a tall derrick beside it) and the six-inch sheet of about 1960 hints (two
+ * parallel lines along the shore from the jetty's root): E for the place, A for June 1967. On today's ground the berth
+ * runs from the works' front straight out to the corner of the quay (bearing 229), its ways at 1 in 40 to the quay's
+ * edge (`dry`, m along it) and then at 1 in 10 under the water to their toe. `from` is the berth's head, `to` the toe.
  */
-export const NOSS_SLIPS: readonly { from: Pt; to: Pt; width: number; hull: boolean }[] = [{ from: [-222, 2021], to: [-284, 2011], width: 12, hull: true }];
+export const NOSS_BERTH = { head: [-215, 2062] as Pt, bearing: 229, dry: 50, toe: 86, width: 12, top: 4.7 } as const;
+/** The ways' top (m ODN) `s` metres down the berth from its head. */
+export function berthTop(s: number): number {
+  const B = NOSS_BERTH;
+  return s <= B.dry ? B.top - s / 40 : B.top - B.dry / 40 - (s - B.dry) / 10;
+}
+/** A point of the berth: `s` m down it, `c` m to its right (towards the point and the derrick). */
+export function berthAt(s: number, c: number): [number, number] {
+  const t = (NOSS_BERTH.bearing * Math.PI) / 180;
+  return [NOSS_BERTH.head[0] + Math.sin(t) * s + Math.cos(t) * c, NOSS_BERTH.head[1] + Math.cos(t) * s - Math.sin(t) * c];
+}
+export const NOSS_SLIPS: readonly { from: Pt; to: Pt; width: number; hull: boolean }[] = [{ from: NOSS_BERTH.head, to: berthAt(NOSS_BERTH.toe, 0), width: NOSS_BERTH.width, hull: true }];
 
-/** A hull on the slip, plated and in red lead (unsourced for June 1967, plausible: research report). */
-export const NOSS_HULL = { length: 36, beam: 8.2, depth: 4.0 } as const;
+/**
+ * A steel hull on the berth in red lead, plated, no superstructure yet, bow up the berth (a ship is launched stern
+ * first), on keel blocks 1.3 m over the ways, `from`..`from + length` metres down it. The firm built coasters, tugs,
+ * ferries and lightvessels in the 1960s (Wikipedia, "Philip and Son", via docs/1967/creek.md): a hull of 36 m is of
+ * that kind. Unsourced for June 1967 (A). No name on her.
+ */
+export const NOSS_HULL = { length: 36, beam: 8.2, depth: 4.0, from: 6, blocks: 1.3 } as const;
 
-/** Sheerlegs at the water's edge by the works (the apprentice's memoir: a 100-ton fixed sheerlegs), and cranes. */
-export const SHEERLEGS = { foot: [-257, 2062] as Pt, toward: [-290, 2066] as Pt, height: 28 } as const;
-export const NOSS_CRANES: readonly { at: Pt; height: number; jib: number; bearing: number }[] = [
-  { at: [-236, 2092], height: 22, jib: 22, bearing: 290 },
-  { at: [-236, 2032], height: 20, jib: 20, bearing: 235 },
+/**
+ * The yard's plant (src/gull/game/plant.ts draws and makes solid each of them from these figures; docs/1967/noss.md):
+ * - the derrick on the point beside the berth, as the photograph of 1928 has it (a tall guyed mast, its lattice boom
+ *   raking over the hull): E for 1928, A that it stood in 1967; mast 26 m;
+ * - a portal crane on rails along the berth's other side (a lattice tower on a four-legged portal, a luffing jib): the
+ *   kind a yard of the 1950s and 1960s put beside a berth; A;
+ * - a steam crane on the quay's siding (the apprentice's memoir: "steam cranes on rails"), slewed out over the quay
+ *   wall to a lighter; A for its place;
+ * - the sheerlegs on the river face by the jetty (the memoir: a fixed sheerlegs said to lift 100 tons), leaning out
+ *   over the jetty: A for its place and its height.
+ * Bases are the ground under each (m ODN) as the game draws it.
+ */
+export const NOSS_PLANT: readonly Machine[] = [
+  {
+    kind: 'derrick', id: 'noss-derrick', at: [-246.2, 2052.1], base: 3.6, mast: 26, boom: 24, slew: 114, luff: 54,
+    guys: [[49, 20], [4, 20], [274, 14], [229, 15]], hook: 9, load: 'frame', paint: 0x262626,
+  },
+  {
+    kind: 'jib-crane', id: 'noss-portal-crane', at: [-221.6, 2039.1], base: 4.1, rails: 229, gauge: 6, portal: 6, tower: 8,
+    slew: 319, jib: 20, luff: 45, house: [3.4, 5.0, 3.0], hook: 13, load: 'plate', paint: 0x5c6466, housePaint: 0x8a8d84,
+  },
+  {
+    kind: 'jib-crane', id: 'noss-steam-crane', at: [-196, 2008.6], base: 3.8, rails: 111, gauge: 1.435, portal: 0, tower: 0,
+    slew: 206, jib: 13, luff: 38, house: [2.8, 3.8, 2.6], steam: true, hook: -1.5, paint: 0x7c3523, housePaint: 0x2a2a28,
+  },
+  {
+    kind: 'sheerlegs', id: 'noss-sheerlegs', at: [-253, 2092], base: 3.3, toward: 270, height: 28, reach: 11, spread: 5, back: 22,
+    hook: 2, paint: 0x7a3524,
+  },
+];
+
+/** The quay wall along the yard's river face south-east of the berth, on today's shore: its line and coping (m ODN). */
+export const NOSS_QUAY: { line: readonly Pt[]; coping: number } = {
+  line: [[-252, 2033], [-240, 2027], [-228, 2019.5], [-216, 2011.5], [-204, 2003], [-192, 1999], [-180, 1996], [-168, 1990], [-156, 1979], [-146, 1970]],
+  coping: 3.9,
+};
+
+/**
+ * The yard's sidings (drawing only: nothing runs on them): the quay's line along the wall, the portal crane's rails
+ * along the berth, and the curve into the works' front, as the sheet of about 1960 has a line inside the quay (E).
+ */
+export const NOSS_RAILS: readonly { line: readonly Pt[]; gauge: number }[] = [
+  { line: [[-232, 2026], [-222, 2020.2], [-210, 2014], [-196, 2008.6], [-186, 2005.5], [-174, 2001.5], [-162, 1995], [-150, 1984.5]], gauge: 1.435 },
+  { line: [berthAt(-2, -13), berthAt(36, -13)], gauge: 6 },
 ];
 
 /** The jetty at Higher Noss Point (the sheet's "Jetty"): timber on piles. */
