@@ -60,7 +60,7 @@ than the record**: the hill's ring is 52 m (record 60 to 100); the park's 22 m i
 grey, all matt. Five articles (the P-12, P-15, 2K11, 2K12, ZSU-23-4) were refused once by Wikipedia's rate limit and
 not asked for again.
 
-## Trial bake (after merging `origin/main` at 40aa643)
+## Trial bake (after merging `origin/main` at 423d19b, Kingswear's track plan; first done on 40aa643 with the same result)
 
 `npm run build`, `npm run bake:collision` (exit 0), `npm run bake:diff` (exit 0), `npm run build`:
 
@@ -106,13 +106,23 @@ batteries load nothing and build in the scene's own build.
   picture run).
 - `npm test` on the trial bake: 1689 passed, 9 failed, every one a timeout (`firststarts1`, `firststarts2`, `keptcolour`
   ×2, `monuments`, `peopleTown`, `tankPatrol` ×3) while my budget run had a browser going beside it; `solids` passed.
-  Re-run alone: see the last section. `jets`, `helicopters`, `camera`, `photographs`, `cruiser`, `motors` and every
+  Re-run alone: 34 of 36 passed; `keptcolour` File 5 and `tankPatrol` free flight timed out again under other agents'
+  load (89 s and 336 s against 60 s and 300 s). On the same machine back to back, `keptcolour` File 5 takes 44 to 52 s
+  on `origin/main` and 44 to 45 s on this branch: the timeouts are the machine, not the batteries. After merging the
+  smooth traffic (dcc35af), with the trial bake: `battery`, `townsfolk`, `people`, `peopleTown`, `tankPatrol`,
+  `motors`, `solids`, `streams`, `monuments`, `folkBand`, `lookouts`, `permits` and the `free` tests, 111/111.
+  After merging the track plan (423d19b) and baking again: `battery`, `solids`, `motors` 36/36.
+- `npm run e2e -- --only budget` on the final tree with the trial bake: 32 of 32 (balanced `m1_opening` 11.41M
+  triangles under 11.65M, 1675 calls under 1750; `m6_opening` 13.65M under 13.90M). `jets`, `helicopters`, `camera`, `photographs`, `cruiser`, `motors` and every
   file's scripted flights passed on the bake. No file's ground is within 300 m of either site (the nearest, File 3's
   Boat Float and File 2's station, are about 420 m from the park).
 - Tests changed for the crew: `motors.test.ts` (13 garrison cars parked), and the standing-people index in
   `folkBand.test.ts`, `lookouts.test.ts` and `permits.test.ts` (the crew come last).
 - Pictures: both presets, 60 m up, the nearest road at 1.8 m, a gull's height and from far; looked at each. From them I
   darkened the turf of the revetments (it read lime) and the wire's posts (they read white).
+
+Neither site is within 30 m of Kingswear's railway or looks along it (both are on the Dartmouth side, the hill 1.3 km
+from the river), so the track plan needed no other check.
 
 ## Handoffs (files outside the new ones, each named by the brief)
 
