@@ -115,3 +115,18 @@ dartmarina.com, francisfrith.com and dartmouth-history.org.uk refused with 403 a
 3. **Things one photograph from the owner would settle:** whether the north range was hotel rooms or the marina's
    offices in 1967, and its colours; where the chimney stood (on the yard by the engine house, or west of the road as
    in 1947); what the two blocks on the bank looked like (walling, storeys); the pink and yellow sheds' places.
+
+## The lead's part (15 December)
+
+- Merged on `lead/sandquay49` over `main` ef30e6b (the cars of 1967). `npm run typecheck` exit 0, `npm run lint` exit 0.
+- The bake (build, `bake:collision`, `bake:diff`, build): the north grid 2,477 cells in 8 squares, the harbour 436 in
+  16, every other grid 0; 2,913 cells in all and no list changed: the trial bake's figures to the cell.
+- On the baked tree: `sandquay67`, `kingswear5`, `motors`, `m4`, `m4pilot`, `garrisonPosts`, `photographs`,
+  `filesFeet`, `planprompt34`, `fabric/facadeAudit`, `fabric/hillCut`: 11 files, 119 tests, all pass.
+- Pictures of my own at 960×540 on both presets, from the road at 1.8 m and from a gull's height (six kept beside the
+  agent's as `lead_*.png`): the two ranges at the College's foot, the upper terrace from the road at both ends and
+  from the air, the hotel from the road and the river, the planking, the reach from mid-river. No shader warning.
+  What they show that is still wrong is older than this work: the bank under the upper terrace is lumpy turf heaped
+  against its ground floor (the backlog's O-49, "Left").
+- The backlog: O-49 built, D48 amended, D78 (which building File 4 calls the hotel) open. `CLAUDE.md`: the yard's
+  bullet names `SANDQUAY_BLOCKS` and the planking.
