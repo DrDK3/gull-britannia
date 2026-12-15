@@ -111,7 +111,10 @@ export const RIVER_PATH: readonly (readonly [number, number, number])[] = [
   [1450, -2300, 380],
 ];
 
-/** The play area's up-river edge (m north): where the warning counts down to. */
+/**
+ * Where the warning counts down to (m north): the harbour's up-river edge, at the Higher Ferry. (O-21) The play area
+ * goes on up-river to Noss, and an aircraft touches nothing there (`meet`): the files' warnings keep their length.
+ */
 const ENTRY_N = 1350;
 
 interface PathPoint {
@@ -528,6 +531,9 @@ export class Jets implements MoverDriver {
     const z = dh * Math.cos(rr) + flatY * Math.sin(rr);
     const dist = Math.hypot(de, dn, dh);
     ctx.emit({ type: 'jet', what: 'pass', at: { e: ce, n: cn, h: ch }, mover: m.id, dist });
+    // (O-21) Up-river of where the warning counts down to (the creek's mouth, Noss), a gull has had less than its
+    // twelve seconds, and the flight is still coming down to its height: it is heard there and touches nothing.
+    if (a.s < this.track.entry) return;
     const half = a.type.span / 2 + STRIKE_PAD;
     const way = { ...fb };
     if ((y / half) ** 2 + (z / STRIKE_Z) ** 2 <= 1) {

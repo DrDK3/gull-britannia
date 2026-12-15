@@ -134,6 +134,10 @@ export const CAPTURE_AREAS: CaptureArea[] = [
   // The Range off the river's mouth, out to the cruiser and the cliffs either side (playArea.ts RANGE_BOX, 40 m wider).
   // Listed after the harbour: where the two overlap, the harbour's grid is read (World sorts by cell, and keeps order).
   { e0: 380, n0: -1540, e1: 1460, n1: -560, cell: 2, ss: 4, name: 'range' },
+  // (O-21) The hill west of the town and the head of Old Mill Creek; the creek's mouth and the river up to Noss
+  // (playArea.ts HILL_BOX and CREEK_BOX, 40 m wider). They meet the harbour's grid at its west and north edges.
+  { e0: -2240, n0: -860, e1: -1200, n1: 2540, cell: 2, ss: 4, name: 'hill' },
+  { e0: -1200, n0: 1340, e1: 680, n1: 2540, cell: 2, ss: 4, name: 'creek' },
 ];
 
 export type Screen = 'loading' | 'title' | 'briefing' | 'playing' | 'results' | 'error';

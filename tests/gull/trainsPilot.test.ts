@@ -86,8 +86,9 @@ describe('trains, flown', () => {
     for (let i = 0; i < 60 && g.riding !== car.platform; i++) p.step();
     expect(g.riding, `riding (leg ${tr.leg}) at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(car.platform);
     // Hands off, to the end of the ride.
-    const b = w.bounds;
-    const inside = () => Math.min(g.pos.e - b.eMin, b.eMax - g.pos.e, g.pos.n - b.nMin, b.nMax - g.pos.n);
+    // (O-21) The file's edge is the play area's, which is more than one box: north of the Higher Ferry the line runs on
+    // by Noss inside it, and the ride with it.
+    const inside = () => w.edgeRoom(g.pos.e, g.pos.n);
     // (On any of its vehicles: passing under the footbridge she may be held back onto the next one.)
     const onTrain = () => g.mode === Mode.Ground && g.riding?.mover?.tag === 'train';
     // (And over a coupling, between two vehicles, for a moment on neither.)

@@ -343,6 +343,31 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
     expect(x.m.jets.remarks()[0]).toMatch(/Form AV-17/);
   });
 
+  it('up-river of the Higher Ferry, where the warning is short, a gull in the lead’s way is passed and not touched (O-21)', () => {
+    const x = play(4);
+    passNow(x);
+    x.p.hold(2.5);
+    // Off Noss, four seconds into the pass: head-on into him at his own height, as in the strike above.
+    const L = leadAt(x.jets, 4);
+    expect(L.n).toBeGreaterThan(1700);
+    expect(x.m.world.inPlay(L.e, L.n)).toBe(true);
+    flying(x, v3(L.e, L.n, L.h), L.heading + Math.PI);
+    const crust = give(x.m, x.m.gull.pos);
+    for (let i = 0; i < 6 * 60 && x.jets.flight; i++) {
+      const a = x.jets.flight.aircraft[0]!.mover.pose;
+      const g = x.m.gull;
+      if (a.n > g.pos.n) x.p.fly(Math.atan2(a.e - g.pos.e, a.n - g.pos.n), 0);
+      x.p.step();
+    }
+    const passed = x.events.filter((e) => e.what === 'pass');
+    expect(passed.length).toBeGreaterThan(0);
+    expect(Math.min(...passed.map((e) => (e as { dist: number }).dist))).toBeLessThan(6);
+    expect(x.events.filter((e) => e.what === 'strike' || e.what === 'wash')).toEqual([]);
+    expect(x.m.jets.stats.strikes + x.m.jets.stats.washes).toBe(0);
+    expect(x.m.beak).toBe(crust);
+    expect(x.m.gull.mode).toBe(Mode.Air);
+  });
+
   it('a gull beside the track is caught in the wash: thrown down and aside, and keeps what it carries', () => {
     const x = play(5);
     passNow(x);
@@ -354,11 +379,17 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
     const crust = give(x.m, x.m.gull.pos);
     let h0 = 0;
     let lowest = Infinity;
-    for (let i = 0; i < 40 * 60 && x.jets.flight; i++) {
+    // (Hands off, and for eight seconds after the wash: left longer it flies on up-river into the hill by the Higher
+    // Ferry, which the old edge of the play area once turned it from.)
+    let after = 0;
+    for (let i = 0; i < 40 * 60 && x.jets.flight && after < 8 * 60; i++) {
       const washed = x.m.jets.stats.washes;
       x.p.step();
       if (x.m.jets.stats.washes > washed && !h0) h0 = x.m.gull.pos.h;
-      if (h0) lowest = Math.min(lowest, x.m.gull.pos.h);
+      if (h0) {
+        after++;
+        lowest = Math.min(lowest, x.m.gull.pos.h);
+      }
     }
     expect(x.m.jets.stats.strikes).toBe(0);
     expect(x.m.jets.stats.washes).toBeGreaterThan(0);
@@ -400,8 +431,11 @@ describe('the Air Regiment’s low passes, in play on the real town', () => {
       expect(x.m.gull.pos.h - x.m.world.waterLevel).toBeLessThan(SAFE_LOW + 2);
     });
     it(`a gull in the way at the warning at n ${n} that does nothing about it is struck or washed`, () => {
+      // (O-21) Flying up-river into him from n 1300 it meets him beyond the Higher Ferry, where he touches nothing
+      // (the test above this block); from 150 m further down it meets him in the harbour.
+      const from = Math.min(n, 1150);
       const s = (() => {
-        for (let q = track.entry; q < track.length; q += 2) if (track.at(q).n <= n) return q;
+        for (let q = track.entry; q < track.length; q += 2) if (track.at(q).n <= from) return q;
         return track.entry;
       })();
       const x = escape(s, 'none');

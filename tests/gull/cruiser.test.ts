@@ -190,7 +190,7 @@ describe('the cruiser: her plan', () => {
 
 describe('the flight area out to the cruiser', () => {
   it('is the harbour’s box and the Range’s, joined across the river’s mouth', () => {
-    expect(PLAY_BOUNDS.also).toEqual([RANGE_BOX]);
+    expect(PLAY_BOUNDS.also).toContain(RANGE_BOX);
     // The two overlap between the castles: a doorway 200 m wide and more.
     const e0 = Math.max(PLAY_BOUNDS.eMin, RANGE_BOX.eMin);
     const e1 = Math.min(PLAY_BOUNDS.eMax, RANGE_BOX.eMax);
@@ -221,9 +221,11 @@ describe('the flight area out to the cruiser', () => {
     expect(w.roomTowards(560, -720, 0, -1)).toBeCloseTo(-720 - RANGE_BOX.nMin, 6);
     expect(w.roomTowards(560, -720, 1, 0)).toBeCloseTo(RANGE_BOX.eMax - 560, 6);
     expect(w.roomTowards(300, -720, 0, -1)).toBeCloseTo(-720 - PLAY_BOUNDS.nMin, 6);
-    // A gull over the Range is brought back into the Range; one over the town into the harbour's box.
+    // A gull over the Range is brought back into the Range; one over the town, or east of Kingswear's hill, into the
+    // harbour's box (west of the town it is over the hill's own box: tests/gull/flightArea.test.ts).
     expect(w.homeBox(1500, -1000)).toBe(RANGE_BOX);
-    expect(w.homeBox(-1300, 400).eMin).toBe(PLAY_BOUNDS.eMin);
+    expect(w.homeBox(-300, 350).eMin).toBe(PLAY_BOUNDS.eMin);
+    expect(w.homeBox(900, 400).eMin).toBe(PLAY_BOUNDS.eMin);
   });
 });
 

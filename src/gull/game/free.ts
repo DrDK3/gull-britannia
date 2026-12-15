@@ -16,7 +16,7 @@ import { WEATHERS, weatherWind, type WeatherId } from './weather';
 import { insideSolid2d, v3, type V3, type World } from './world';
 
 /** How far in from the edge of the play area the weather slackens (world.windEdge, m). */
-const WIND_EDGE = 220;
+export const WIND_EDGE = 220;
 /** After a threshold's radio line, this long before its memorandum is handed over (s, mission time). */
 const MEMO_AFTER = 3;
 /** Within this far of the cruiser in the Range (m), Mother says what she is: once a flight. */
