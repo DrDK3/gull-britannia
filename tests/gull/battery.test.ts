@@ -237,9 +237,9 @@ describe('the missile batteries', () => {
       for (const m of batteryMeshes({ ground, low })) {
         const n = (x: { geometry: { getAttribute(a: string): { count: number } } }) => x.geometry.getAttribute('position').count / 3;
         const [near, fine, far] = [n(m.near), n(m.fine), n(m.far)];
-        // The hill: about 40,000 triangles near, the park about 16,000; far, a tenth.
-        expect(near + fine, `${m.site} ${low ? 'low' : 'high'}`).toBeLessThan(m.site === 's75' ? 48_000 : 20_000);
-        expect(far, m.site).toBeLessThan(m.site === 's75' ? 5_000 : 2_500);
+        // The hill: about 15,700 triangles near (15 Dec 2026), the park about 10,100; far, a twentieth.
+        expect(near + fine, `${m.site} ${low ? 'low' : 'high'}`).toBeLessThan(m.site === 's75' ? 20_000 : 13_000);
+        expect(far, m.site).toBeLessThan(m.site === 's75' ? 1_500 : 800);
         for (const mesh of [m.near, m.fine, m.far]) for (const v of mesh.geometry.getAttribute('position').array as Float32Array) expect(Number.isFinite(v)).toBe(true);
       }
     }
