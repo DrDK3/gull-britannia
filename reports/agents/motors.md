@@ -93,6 +93,9 @@ which is now harmless.
 | street1967, closeup, solids, townsfolk, streams, tankPatrol, tankEntrance, tankGun, garrisonPosts (before the bake) | 75 of 79; the 4 failures were `solids.test.ts`'s parked cars against main's bake (see below) |
 | full `npm test` with the trial bake in place | exit 1: 1687 of 1688 tests, 194 of 195 files; the one failure is below ("Still wrong") |
 
+**CI on babfd00**: type check, lint and build, all 17 browser suites (`budget` among them) and unit parts 1 and 3
+pass; unit part 2 fails on the four parked-car tests of `solids.test.ts` alone, as expected before the lead's bake.
+
 **Outlines.** The test rasterises each car's far model at 5 cm from the side and from above and sums the cells that
 differ: the least of any pair was 0.50 m² on main (Farina and Victor), 0.60 m² now (Farina and Victor; Minor and
 Traveller 0.64, Cortina and Minx 0.67); the median pair 2.25 → 2.26 m². The test holds 0.55. That is a measure of
