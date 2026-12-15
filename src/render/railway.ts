@@ -325,8 +325,17 @@ const MAT = {
 // Gull Britannia (the lead): Kingswear's train shed: matt, two-sided, and taking the sky as the town's slates do.
 const SHED_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.35 });
 
+/**
+ * Gull Britannia (kingswear6): what a turnout does to a road's sleepers and ballast at a point (`re`, `rn`: the unit
+ * vector to the road's right). `skip`: the road leaving lies on its parent's timbers here; `length`, `shift`: the
+ * sleeper is a long timber under both roads (m, and its centre m to the right); `drop`: the leaving road's ballast top
+ * is let down a little under its parent's, so that the two do not fight for the same pixels.
+ */
+type TurnoutAt = (e: number, n: number, re: number, rn: number) => { skip: boolean; length: number; shift: number; drop: number };
+const PLAIN: ReturnType<TurnoutAt> = { skip: false, length: 2.6, shift: 0, drop: 0 };
+
 /** Ballast shoulder, sleepers and rails along a path (not in tunnels); sleepers only where `sleepersAt` allows. */
-function buildTrack(path: RailPath, prof: TrackProfile, group: THREE.Group, sleepers: THREE.Matrix4[], sleepersAt: (e: number, n: number) => boolean = () => true): void {
+function buildTrack(path: RailPath, prof: TrackProfile, group: THREE.Group, sleepers: THREE.Matrix4[], sleepersAt: (e: number, n: number) => boolean = () => true, turnout: TurnoutAt = () => PLAIN): void {
   const pos: number[] = [];
   const idx: number[] = [];
   const railPos: number[] = [];
@@ -350,9 +359,10 @@ function buildTrack(path: RailPath, prof: TrackProfile, group: THREE.Group, slee
     const re = Math.cos(h);
     const rn = -Math.sin(h);
     const top = prof.at(x) - RAIL_TOP;
+    const here = turnout(p.e, p.n, re, rn);
     // Ballast: a trapezoid (top 2.6 m, foot 4 m, 0.45 m deep) - four vertices across.
     const base = pos.length / 3;
-    for (const [off, dy] of [[-2.0, -0.45], [-1.3, 0.02], [1.3, 0.02], [2.0, -0.45]] as const) pos.push(p.e + re * off, top + dy, -(p.n + rn * off));
+    for (const [off, dy] of [[-2.0, -0.45], [-1.3, 0.02], [1.3, 0.02], [2.0, -0.45]] as const) pos.push(p.e + re * off, top + dy - here.drop, -(p.n + rn * off));
     if (prev) for (let k = 0; k < 3; k++) idx.push(prev.l + k, base + k, prev.l + k + 1, prev.l + k + 1, base + k, base + k + 1);
     prev = { l: base, r: base + 3 };
     // Rails: head 0.07 wide, 0.16 deep, at half the gauge either side.
@@ -378,7 +388,11 @@ function buildTrack(path: RailPath, prof: TrackProfile, group: THREE.Group, slee
     // Sleepers every 0.75 m (two to a step and a bit; drawn as instances).
     for (let k = 0; k < step && sleepersAt(p.e, p.n); k += 0.75) {
       const sp = pathPoint(path, Math.min(path.length, x + k));
-      sleepers.push(new THREE.Matrix4().compose(new THREE.Vector3(sp.e, top + 0.1, -sp.n), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3(1, 1, 1)));
+      // Gull Britannia (kingswear6): at a turnout the parent's sleepers are long timbers under both roads, and the
+      // road leaving has none of its own until it is clear of them.
+      const t = turnout(sp.e, sp.n, re, rn);
+      if (t.skip) continue;
+      sleepers.push(new THREE.Matrix4().compose(new THREE.Vector3(sp.e + re * t.shift, top + 0.1, -(sp.n + rn * t.shift)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3(t.length / 2.6, 1, 1)));
     }
   }
   const mk = (p: number[], i: number[], m: THREE.Material, name: string) => {
@@ -576,16 +590,12 @@ export class RailwayView {
     ground = trackGround(ground);
     // Every line, as track; the main path and loop keep their profiles for the trains.
     const r = this.railway;
-    if (r.main) {
-      this.mainProfile = new TrackProfile(r.main, ground);
-      buildTrack(r.main, this.mainProfile, this.group, sleepers, sleepersAt);
-      for (const [a, b] of r.main.tunnels) {
-        portal(r.main, this.mainProfile, a, -1, this.group);
-        portal(r.main, this.mainProfile, b, 1, this.group);
-      }
-    }
+    if (r.main) this.mainProfile = new TrackProfile(r.main, ground);
     if (r.loop) this.loopProfile = new TrackProfile(r.loop, ground);
     const inMain = (l: { line: [number, number][] }) => r.main && l.line.every(([e, n]) => r.main!.pts.some(([pe, pn]) => Math.hypot(pe - e, pn - n) < 0.5));
+    // Gull Britannia (kingswear6): every road first, then its turnouts (a road's end on another road's middle), then
+    // the track, so that each turnout is drawn as one: long timbers, the roads' ballast one over the other, check rails.
+    const roads: { path: RailPath; prof: TrackProfile }[] = [];
     for (const l of features.lines) {
       if (l.tunnel || inMain(l)) continue;
       const pts = l.line;
@@ -595,8 +605,19 @@ export class RailwayView {
         return { pts, cum, length: cum[cum.length - 1]!, tunnels: [] };
       })();
       if (path.length < 4) continue;
-      buildTrack(path, new TrackProfile(path, ground), this.group, sleepers, sleepersAt);
+      roads.push({ path, prof: new TrackProfile(path, ground) });
     }
+    const all = [...(r.main && this.mainProfile ? [{ path: r.main, prof: this.mainProfile }] : []), ...roads];
+    const junctions = findTurnouts(all.map((x) => x.path));
+    for (const x of roads) buildTrack(x.path, x.prof, this.group, sleepers, sleepersAt, turnoutAt(x.path, junctions));
+    if (r.main && this.mainProfile) {
+      buildTrack(r.main, this.mainProfile, this.group, sleepers, sleepersAt, turnoutAt(r.main, junctions));
+      for (const [a, b] of r.main.tunnels) {
+        portal(r.main, this.mainProfile, a, -1, this.group);
+        portal(r.main, this.mainProfile, b, 1, this.group);
+      }
+    }
+    checkRails(junctions, new Map(all.map((x) => [x.path, x.prof])), this.group);
     if (sleepers.length) {
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.14, 0.26), MAT.sleeper, sleepers.length);
       sleepers.forEach((m, i) => im.setMatrixAt(i, m));
@@ -936,4 +957,121 @@ function pointInRing(e: number, n: number, ring: [number, number][]): boolean {
     if (ni > n !== nj > n && e < ((ej - ei) * (n - ni)) / (nj - ni) + ei) inside = !inside;
   }
   return inside;
+}
+
+/**
+ * Gull Britannia (kingswear6): turnouts. A road whose end lies on another road's line (within 0.6 m, and not at that
+ * road's own end: two lines end to end are one road) leaves it there; `child` leaves `parent` at its start (`atStart`)
+ * or its end.
+ */
+interface Turnout {
+  child: RailPath;
+  parent: RailPath;
+  atStart: boolean;
+}
+
+/** The nearest point of a path's line to (e, n): its distance, and whether it is one of the line's two ends. */
+function nearLine(p: RailPath, e: number, n: number): { d: number; s: number; end: boolean } {
+  let best = { d: Infinity, s: 0, end: false };
+  for (let i = 1; i < p.pts.length; i++) {
+    const [ae, an] = p.pts[i - 1]!;
+    const [be, bn] = p.pts[i]!;
+    const de = be - ae;
+    const dn = bn - an;
+    const L2 = de * de + dn * dn || 1;
+    const t = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / L2));
+    const d = Math.hypot(e - (ae + de * t), n - (an + dn * t));
+    if (d < best.d) best = { d, s: p.cum[i - 1]! + t * Math.sqrt(L2), end: (i === 1 && t === 0) || (i === p.pts.length - 1 && t === 1) };
+  }
+  return best;
+}
+
+function findTurnouts(paths: readonly RailPath[]): Turnout[] {
+  const out: Turnout[] = [];
+  for (const child of paths) {
+    for (const atStart of [true, false]) {
+      const [e, n] = atStart ? child.pts[0]! : child.pts[child.pts.length - 1]!;
+      for (const parent of paths) {
+        if (parent === child) continue;
+        const q = nearLine(parent, e, n);
+        if (q.d < 0.6 && q.s > 1 && q.s < parent.length - 1) {
+          out.push({ child, parent, atStart });
+          break;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** Centres closer than this share timbers: a 2.6 m sleeper under each road no longer fits between them. */
+const TIMBERED_M = 3.0;
+
+function turnoutAt(path: RailPath, junctions: readonly Turnout[]): TurnoutAt {
+  const asChild = junctions.filter((j) => j.child === path);
+  const asParent = junctions.filter((j) => j.parent === path);
+  if (!asChild.length && !asParent.length) return () => PLAIN;
+  return (e, n, re, rn) => {
+    for (const j of asChild) {
+      const d = nearLine(j.parent, e, n).d;
+      if (d < TIMBERED_M) return { skip: true, length: 2.6, shift: 0, drop: 0.015 };
+    }
+    let length = 2.6;
+    let shift = 0;
+    for (const j of asParent) {
+      const q = nearLine(j.child, e, n);
+      // Not before the toe: there the nearest of the child is its end, and the parent's sleepers are plain.
+      if (q.d >= TIMBERED_M || q.end) continue;
+      const c = pathPoint(j.child, q.s);
+      const side = Math.sign((c.e - e) * re + (c.n - n) * rn) || 1;
+      // From the far side of this road to the far side of the other: both roads' 2.6 m sleepers in one timber.
+      const lo = Math.min(-1.3, side * q.d - 1.3, shift - length / 2);
+      const hi = Math.max(1.3, side * q.d + 1.3, shift + length / 2);
+      length = hi - lo;
+      shift = (hi + lo) / 2;
+    }
+    return { skip: false, length, shift, drop: 0 };
+  };
+}
+
+/**
+ * Check rails: at the crossing, where the inner rails of the two roads cross (centres a gauge and a rail apart), a short
+ * rail just inside each road's outer rail keeps the wheels to their side of the crossing's gap.
+ */
+function checkRails(junctions: readonly Turnout[], profiles: ReadonlyMap<RailPath, TrackProfile>, group: THREE.Group): void {
+  const at: THREE.Matrix4[] = [];
+  const crossing = GAUGE + 0.07;
+  const lay = (path: RailPath, s: number, awayFrom: { e: number; n: number }) => {
+    const prof = profiles.get(path);
+    if (!prof) return;
+    const a = pathPoint(path, Math.max(0, s - 1));
+    const b = pathPoint(path, Math.min(path.length, s + 1));
+    const p = pathPoint(path, s);
+    const h = Math.atan2(b.e - a.e, b.n - a.n);
+    const re = Math.cos(h);
+    const rn = -Math.sin(h);
+    const side = -(Math.sign((awayFrom.e - p.e) * re + (awayFrom.n - p.n) * rn) || 1);
+    const off = side * (GAUGE / 2 - 0.045 - 0.035);
+    const top = prof.at(s) - RAIL_TOP;
+    at.push(new THREE.Matrix4().compose(new THREE.Vector3(p.e + re * off, top + 0.24, -(p.n + rn * off)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -h), new THREE.Vector3(1, 1, 1)));
+  };
+  for (const j of junctions) {
+    // Walk out from the toe to where the centres are a crossing's width apart.
+    const dir = j.atStart ? 1 : -1;
+    const s0 = j.atStart ? 0 : j.child.length;
+    for (let k = 0.5; k < Math.min(60, j.child.length); k += 0.25) {
+      const c = pathPoint(j.child, s0 + dir * k);
+      const q = nearLine(j.parent, c.e, c.n);
+      if (q.d < crossing) continue;
+      lay(j.child, s0 + dir * k, pathPoint(j.parent, q.s));
+      lay(j.parent, q.s, c);
+      break;
+    }
+  }
+  if (!at.length) return;
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.07, 0.14, 4.0), MAT.rail, at.length);
+  at.forEach((m, i) => im.setMatrixAt(i, m));
+  im.name = 'check-rails';
+  im.receiveShadow = true;
+  group.add(im);
 }

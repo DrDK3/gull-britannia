@@ -217,12 +217,11 @@ function turn(a: number, b: number): number {
 export function runInto(from: Pose, into: Spine, R: number, maxL = 300): P2[] | undefined {
   const tryL = (L: number): { d: number; line: P2[] } => {
     // The arc turns the road to the heading `into` has where the straight ends, nearly: two passes settle it.
-    let deg = 0;
     let res = lay(from, [{ L }, { R, deg: 0.001 }]);
     for (let k = 0; k < 4; k++) {
       const q = into.project(res.end.e, res.end.n);
       const t = into.tangent(q.s, 2);
-      deg = (turn(from.h, Math.atan2(t.ue, t.un)) * 180) / Math.PI;
+      const deg = (turn(from.h, Math.atan2(t.ue, t.un)) * 180) / Math.PI;
       res = lay(from, [{ L }, { R, deg }]);
     }
     return { d: into.project(res.end.e, res.end.n).d, line: res.line };
