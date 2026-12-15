@@ -145,8 +145,9 @@ export const REVEAL_PRINTS: Record<string, Place> = {
   // down on the courtyard's paving from 140 m: a grey blur. Now a point before the central block at half its height.
   m3: { who: { at: () => v3(-631.2, 992.0, 63) }, caption: 'The College. Mr Tozer within, with flask.', frame: 45, dist: 130, up: 10, from: 152 },
   // handoff: (market) the room above the market is the Court House's upper storey, in the yard's middle (its walls are
-  // the market's scenery list, not the grids): the subject is at its windows, 1.2 m under the eaves.
-  m5: { who: { at: () => v3(...COURT_ROOM, MARKET_PLAN.court.eaves - 1.2) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
+  // the market's scenery list, not the grids): the subject is at its windows, 1.2 m under the eaves
+  // (or on the grid's top, where a bake before the market's has the Court House a block).
+  m5: { who: { at: (m) => v3(...COURT_ROOM, Math.max(MARKET_PLAN.court.eaves - 1.2, m.world.cellTop(...COURT_ROOM) + 0.5)) }, caption: 'The Pannier Market. The room above it. Tuesdays.', frame: 22, dist: 45, up: 14 },
 };
 
 /** Which way `who` faces (compass, rad), where that is known: a portrait is taken from the front. */
