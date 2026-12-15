@@ -866,6 +866,15 @@ export function landmarkFor(ring: readonly (readonly [number, number])[]): Landm
   return LANDMARKS.find((l) => insideRing(ring, l.at[0], l.at[1]));
 }
 
+/**
+ * Gull Britannia: (roads) an outline whose ground floor is an open arcade over the pavement (the Butterwalk's four
+ * houses on Duke Street, on granite columns): the street's pavement runs under it, so a road is not narrowed for it
+ * (`RoadNetwork.fitToBuildings`, src/render/roads.ts).
+ */
+export function overThePavement(ring: readonly (readonly [number, number])[]): boolean {
+  return landmarkFor(ring)?.id.startsWith('butterwalk-') ?? false;
+}
+
 /** Bearing (deg, clockwise from north) of a footprint's long axis (principal axis of its vertices). */
 export function longAxisDeg(ring: readonly (readonly [number, number])[]): number {
   const n = ring.length;

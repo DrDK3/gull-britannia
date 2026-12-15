@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { RoadNetwork, type RoadProfile } from '../../src/render/roads';
 import { modernRoad } from '../../src/gull/view/era1967';
-import { notABuilding } from '../../src/render/landmarks';
+import { notABuilding, overThePavement } from '../../src/render/landmarks';
 import { MOORED_SHIPS } from '../../src/render/period/street';
 import { TOWNS } from '../../src/render/population';
 import { HILL_BOX, CREEK_BOX, RANGE_BOX, PLAY_BOUNDS } from '../../src/gull/game/playArea';
@@ -164,7 +164,7 @@ export function scoped(net: RoadNetwork): number[] {
 }
 
 export function buildingsOf(t: RealTown) {
-  const list = t.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? ''));
+  const list = t.features.buildings.filter((b) => b.r.length >= 3 && !notABuilding(b.r) && !MOORED_SHIPS.has(b.n ?? '') && !overThePavement(b.r));
   const idx = new Buckets<(typeof list)[number]>();
   for (const b of list) {
     const x = box(b.r);
@@ -219,14 +219,22 @@ function stripsInBuildings(t: RealTown, ids: number[], at: ReturnType<typeof bui
 function endsOf(t: RealTown, ids: number[], drawnRoads: RoadsData['roads'], allToday: RoadsData['roads'], at: ReturnType<typeof buildingsOf>['at']): Fault[] {
   const net = t.net;
   const lines = new Buckets<{ i: number; r: RoadsData['roads'][number]; w: number }>();
+  const flightAt = (r: RoadsData['roads'][number]) => net.flights.find((f) => f.p.e[0] === r.l[0]![0] && f.p.n[0] === r.l[0]![1]);
   drawnRoads.forEach((r, i) => {
-    if (r.l.length < 2 || r.c === 'x') return;
+    if (r.l.length < 2) return;
+    if (r.c === 'x') {
+      const f = flightAt(r);
+      if (!f) return;
+      const x = box(r.l as P[]);
+      lines.add({ i, r, w: f.p.w }, x.e0, x.n0, x.e1, x.n1);
+      return;
+    }
     const x = box(r.l as P[]);
     const p = net.profiles.find((q) => q.e[0] === r.l[0]![0] && q.n[0] === r.l[0]![1]);
     lines.add({ i, r, w: (p?.w ?? 1) + (p?.pave ?? 0) }, x.e0, x.n0, x.e1, x.n1);
   });
   const steps = new Buckets<RoadsData['roads'][number]>();
-  for (const r of drawnRoads) if (r.c === 'x' && r.l.length >= 2) {
+  for (const r of drawnRoads) if (r.c === 'x' && r.l.length >= 2 && !flightAt(r)) {
     const x = box(r.l as P[]);
     steps.add(r, x.e0, x.n0, x.e1, x.n1);
   }
@@ -326,9 +334,11 @@ function levels(t: RealTown, ids: number[]): { floating: Fault[]; buried: Fault[
         const top = p.h[k]!;
         for (const off of [0, side * Math.max(0, p.w - 0.2)]) under = Math.max(under, t.groundAt(...at(off)) - top);
         if (paved) under = Math.max(under, t.groundAt(...at(side * (p.w + p.pave - 0.2))) - (top + 0.12));
-        // A face is drawn down from a pavement's back (at full detail), from a bank of a road that rides on the ground,
-        // and from a parking apron's edge.
-        const face = paved || (!path && !p.carved && p.pave <= 0) || p.apron[k] !== 0;
+        // A face is drawn down from a pavement's back, from a parking apron's edge, and from any other edge of a road or
+        // a path that stands over the ground beside it (src/render/roads.ts, FACE_DROP_M): where it is drawn the edge
+        // does not float. Read where it is not: a path's edge across another road's carriageway, a lone sample.
+        const drop = (q: number) => q >= 0 && q < N && p.h[q]! - t.groundAt(p.e[q]! - p.dn[q]! * side * p.w * 1.15, p.n[q]! + p.de[q]! * side * p.w * 1.15) > 0.12;
+        const face = paved || p.apron[k] !== 0 || (drop(k) && (drop(k - 1) || drop(k + 1)));
         if (!face) over = Math.max(over, top - beside(...at(side * (p.w + 0.25))));
       }
       if (under > 0.3) {
@@ -451,7 +461,7 @@ function drapePixels(): Uint8ClampedArray {
 function growthOf(t: RealTown, ids: number[]): Fault[] {
   const net = t.net;
   const manifest = JSON.parse(readFileSync(new URL('../../public/geo/manifest.json', import.meta.url), 'utf8')) as { drape: { nx: number; ny: number; cell: number; e0: number; n0: number } };
-  const onRoad = (e: number, n: number) => net.surfaceAt(e, n) !== undefined;
+  const onRoad = (e: number, n: number) => net.surfaceAt(e, n) !== undefined || net.stepsTop(e, n) !== undefined;
   const wood = new Woodland({
     pixels: drapePixels(),
     drape: manifest.drape,
@@ -548,8 +558,11 @@ export function counts(a: RoadAudit): Record<string, number> {
   return {
     ...Object.fromEntries(Object.entries(strips).map(([k, v]) => [`building:${k}`, v])),
     ...Object.fromEntries(Object.entries(ends).map(([k, v]) => [`end:${k}`, v])),
-    floating: a.floating.length,
-    buried: a.buried.length,
+    // Metres of road and path, not stretches: a long stretch mended in part is more stretches and fewer metres.
+    'floating m': Math.round(a.floating.reduce((x, f) => x + (f.along ?? 0), 0)),
+    'buried m': Math.round(a.buried.reduce((x, f) => x + (f.along ?? 0), 0)),
+    'floating over 1 m, m': Math.round(a.floating.reduce((x, f) => x + (f.by > 1 ? (f.along ?? 0) : 0), 0)),
+    'buried over 1 m, m': Math.round(a.buried.reduce((x, f) => x + (f.by > 1 ? (f.along ?? 0) : 0), 0)),
     ...Object.fromEntries(Object.entries(walls).map(([k, v]) => [`wall:${k}`, v])),
     ...Object.fromEntries(Object.entries(growth).map(([k, v]) => [`growth:${k}`, v])),
   };

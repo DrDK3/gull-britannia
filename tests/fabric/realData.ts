@@ -15,8 +15,8 @@ import type { RoadsData } from '../../src/render/population';
 import { rdycForeshore, rdycPlatformAt } from '../../src/render/rdyc';
 import { drawnGround, snapToWalls } from '../../src/render/fabric/groundFit';
 import { fixedDeckAt } from '../../src/render/dart';
-import { notABuilding } from '../../src/render/landmarks';
-import { MOORED_SHIPS } from '../../src/render/period/street';
+import { notABuilding, overThePavement } from '../../src/render/landmarks';
+import { MOORED_SHIPS, standingHouses } from '../../src/render/period/street';
 import { layFortYard, withBayardsFort } from '../../src/render/bayards';
 import { fillBehindQuays } from '../../src/sim/env/quays';
 import { DartGeo } from '../../src/sim/geo/dart';
@@ -87,6 +87,8 @@ export function realTownData(): RealTown {
   };
   const rawGround = (e: number, n: number) => rdycPlatformAt(e, n) ?? sample(filled, e, n) ?? geo.bedElevation(n, e);
   const net = new RoadNetwork(roads, rawGround, { e0: t.e0, n0: t.n0, cell: t.cell, nx: t.nx, ny: t.ny });
+  // As src/render/dart.ts: each road's kerbs and pavements kept out of the house fronts, before the cut.
+  net.fitToBuildings(standingHouses(features.buildings.filter((b) => !overThePavement(b.r))));
   const reached = new Uint8Array(filled.length);
   const carved = net.carve(filled, reached);
   // As src/render/dart.ts: a shelf cut for every house on a hillside, after the roads (src/render/layout67/hillCut.ts).
@@ -161,7 +163,8 @@ export function drawnFootInput(t: RealTown): (e: number, n: number) => number {
       const g = ground(e, n);
       const road = t.net.surfaceAt(e, n, true);
       // (ends) as drawnFootAt: and a footpath's strip as drawn.
-      return Math.max(g, road ?? -Infinity, t.net.pathTop(e, n) ?? -Infinity);
+      // (roads) and a flight of steps' tread.
+      return Math.max(g, road ?? -Infinity, t.net.pathTop(e, n) ?? -Infinity, t.net.stepsTop(e, n) ?? -Infinity);
     };
     drawnFeet.set(t, f);
   }
