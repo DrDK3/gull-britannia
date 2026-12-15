@@ -210,15 +210,22 @@ describe('the flotilla on the real town', () => {
       m.start();
       const g = m.gull;
       const wl = m.world.waterLevel;
-      // From the Embankment beside the Dartmouth group, or the jetty's head at Kingswear.
-      const quay = v.group === 'dartmouth' ? offWall(EMBANKMENT_WALL, 23 + (v.kind === 'crabber' ? 12 : 0), -3) : { e: JETTY_HEAD.e + 8 * Math.sin((JETTY_HEAD.along * Math.PI) / 180), n: JETTY_HEAD.n + 8 * Math.cos((JETTY_HEAD.along * Math.PI) / 180) };
-      g.spawn(v3(quay.e, quay.n, m.world.footAt(quay.e, quay.n) + 0.05), Math.atan2(v.e - quay.e, v.n - quay.n), 0);
+      // From the nearest perch: Dartmouth station's roof (File 1's first landing), or the jetty's root at Kingswear.
+      const from = v.group === 'dartmouth' ? { e: -277, n: 372 } : { e: 49.6, n: 149.7 };
+      g.spawn(v3(from.e, from.n, m.world.footAt(from.e, from.n) + 0.05), Math.atan2(v.e - from.e, v.n - from.n), 0);
       g.setMode(Mode.Ground);
       const p = new Pilot(m);
       expect(p.takeOff()).toBe(true);
-      const mid = at(v, 0, v.kind === 'crabber' ? -0.15 * v.length : -0.35 * v.length);
-      const deckH = Math.max(m.world.footAt(mid.e, mid.n), wl);
-      expect(p.flyTo({ e: mid.e, n: mid.n, h: deckH + 7 }, 6, 60), `at ${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(0)}`).toBe(true);
+      // A crabber's wheelhouse roof (the fleet's: 0.22 of her length aft of her middle), a patrol vessel's foredeck,
+      // come at along her own line from off whichever end is nearer the perch (a crabber from astern, over her mizzen
+      // and onto her wheelhouse: from ahead, the next crabber's masthead is the nearer perch), where the water is open.
+      const mid = at(v, 0, v.kind === 'crabber' ? 0.22 * v.length : -0.35 * v.length);
+      const deckH = Math.max(m.world.surfaceAt(mid.e, mid.n).h, wl);
+      const k = v.kind === 'crabber' ? 1 : Math.hypot(at(v, 0, -v.length).e - from.e, at(v, 0, -v.length).n - from.n) < Math.hypot(at(v, 0, v.length).e - from.e, at(v, 0, v.length).n - from.n) ? -1 : 1;
+      const far = at(v, 0, k * (v.length / 2 + 30));
+      const near = at(v, 0, k * (v.length / 2 + (v.kind === 'crabber' ? 4 : 8)));
+      expect(p.flyTo({ e: far.e, n: far.n, h: deckH + 6 }, 4, 60), `at ${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(0)}`).toBe(true);
+      expect(p.flyTo({ e: near.e, n: near.n, h: deckH + (v.kind === 'crabber' ? 1 : 2) }, 3, 30)).toBe(true);
       for (let i = 0; i < 30 * 60 && g.mode !== Mode.Ground; i++) {
         p.lookAt({ e: mid.e, n: mid.n, h: deckH }, false);
         p.step(g.mode === Mode.Air ? { land: true } : {});
@@ -231,7 +238,7 @@ describe('the flotilla on the real town', () => {
       const dn = g.pos.n - v.n;
       const x = de * c - dn * s;
       const z = -(de * s + dn * c);
-      expect(Math.abs(x), 'across her').toBeLessThan(v.beam / 2 + 0.2);
+      expect(Math.abs(x), `across her: landed at ${g.pos.h.toFixed(2)}, deck read ${deckH.toFixed(2)}, z ${z.toFixed(1)}`).toBeLessThan(v.beam / 2 + 0.2);
       expect(Math.abs(z), 'along her').toBeLessThan(v.length / 2 + 0.2);
       expect(g.pos.h - wl, 'over the water').toBeGreaterThan(0.5);
     }, 120_000);
