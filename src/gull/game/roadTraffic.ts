@@ -68,6 +68,31 @@ const TANK_TURN_S = 8;
 const TANK_BACK_MPS = 1.2;
 /** The steepest a vehicle is tipped on the road (rad): as src/render/period/street.ts restOn. */
 const PITCH_MAX = 0.28;
+/**
+ * Round "smooth" (the owner, 15 Dec 2026: "traffic should be smoother when changing direction"). A vehicle's lane is
+ * straight pieces that do not meet: at a bend, a junction or a dead end the lane's point jumped sideways (3.2 m at the
+ * worst) and its heading with it (a right angle, or right round, in one step). A vehicle now stands on the mean of its
+ * lane over TURN_W m each way from each axle (`smoothAt`: exact, so it moves without steps), which rounds every
+ * corner and makes a U of a dead end, and it points from its back axle to its front one.
+ */
+export const TURN_W = 3;
+/**
+ * A driver slows for a turn: the sideways push it will take (m/s²) sets the speed through a turn of a given angle
+ * (`turnSpeed`), and it brakes for one ahead this gently (m/s²).
+ */
+const TURN_LAT = 2;
+const TURN_BRAKE = 2.5;
+/** A turn of less than this (rad, over the length a vehicle turns in) is not slowed for. */
+const TURN_MIN = 0.2;
+/**
+ * What smoothing cannot foresee (a driver turned round by the tank in the middle of a road, a way chosen at the far
+ * end of a road shorter than a vehicle looks) is taken up, not shown: the jump is kept as an offset that goes as it
+ * drives on (by 1/e every OFFSET_EASE_M m), and the body comes round to its heading no faster than TURN_STILL rad/s
+ * standing, and its speed over TURN_RADIUS_M more when moving.
+ */
+const OFFSET_EASE_M = 2;
+const TURN_STILL = 0.9;
+const TURN_RADIUS_M = 2.5;
 
 interface Seg {
   c: string;
@@ -107,6 +132,14 @@ interface Drive {
   tankWait?: number;
   /** handoff: (garrison) backing away from the tank, to turn round clear of it. */
   backing?: boolean;
+  /** (smooth) The road it came off and the way it went along it (−1: none yet); the same road after turning round. */
+  prev: number;
+  prevDir: 1 | -1;
+  /** (smooth) Where smoothing had its middle a step ago, the jump being taken up (m), and the heading shown (rad). */
+  sm?: { e: number; n: number };
+  offE: number;
+  offN: number;
+  yaw?: number;
 }
 
 const nodeKey = (p: readonly [number, number]) => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`;
@@ -218,12 +251,14 @@ export class RoadTraffic implements MoverDriver {
       const bus = m.kind === 'bus';
       const keep = m.data as { halfLen: number; halfWid: number };
       const seg = this.segs[v.seg]!;
-      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0 };
+      const d: Drive = { seg: v.seg, dir: v.dir, s: v.s, v: v.v, cruise: v.v, bus, halfBase: v.halfBase, halfLen: keep.halfLen, halfWid: keep.halfWid, next: -1, waited: 0, horns: 0, held: undefined, past: 0, prev: -1, prevDir: 1, offE: 0, offN: 0 };
       m.data = d as unknown as Record<string, unknown>;
       m.active = !this.closed.has(v.seg) && seg.len > 0;
       d.next = this.choose(d);
       if (m.active) {
         const p = this.poseOf(d);
+        d.sm = { e: p.e, n: p.n };
+        d.yaw = p.heading;
         m.teleport(p.e, p.n, p.h, p.heading, p.pitch);
       }
     });
@@ -322,14 +357,157 @@ export class RoadTraffic implements MoverDriver {
 
   /** Where a vehicle stands: on its lane, on the road under its two axles, pitched to them. */
   private poseOf(d: Drive): { e: number; n: number; h: number; heading: number; pitch: number } {
-    const p = this.lane(d);
-    const heading = Math.atan2(p.de, p.dn);
     const hb = d.halfBase;
+    // (smooth) Each axle on its lane as smoothed; the body between them, pointing from the back one to the front one.
+    const f = this.smoothAt(d, hb, this.axF);
+    const r = this.smoothAt(d, -hb, this.axR);
+    const along = Math.hypot(f[0] - r[0], f[1] - r[1]);
+    const heading = along > 0.05 ? Math.atan2(f[0] - r[0], f[1] - r[1]) : (d.yaw ?? Math.atan2(this.lane(d).de, this.lane(d).dn));
     const front = this.laneHeight(d, hb);
     const rear = this.laneHeight(d, -hb);
     const pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, Math.atan2(front - rear, 2 * hb)));
     // As the street draws a moving vehicle: 2 cm over the road (src/render/population.ts update).
-    return { e: p.e, n: p.n, h: (front + rear) / 2 + 0.02, heading, pitch };
+    return { e: (f[0] + r[0]) / 2, n: (f[1] + r[1]) / 2, h: (front + rear) / 2 + 0.02, heading, pitch };
+  }
+
+  private readonly axF: [number, number] = [0, 0];
+  private readonly axR: [number, number] = [0, 0];
+  private readonly legs: { seg: Seg; dir: 1 | -1 }[] = [];
+
+  /** A road's lane is this far left of its line (m): a quarter of its width, 1.6 m at most. */
+  private sideOf(seg: Seg): number {
+    return Math.min(1.6, (this.o.plan.widths[seg.c] ?? 4) / 4);
+  }
+
+  /**
+   * (smooth) A vehicle's way as legs, each a road and the way along it: the road it came off (if any), the one it is
+   * on, and the one it will take (at a dead end, this one again the other way: it turns round). Returns how far along
+   * the legs its middle is (m from the first leg's start).
+   */
+  private route(d: Drive): number {
+    const legs = this.legs;
+    legs.length = 0;
+    const seg = this.segs[d.seg]!;
+    let at = d.dir > 0 ? d.s : seg.len - d.s;
+    if (d.prev >= 0) {
+      const ps = this.segs[d.prev]!;
+      legs.push({ seg: ps, dir: d.prevDir });
+      at += ps.len;
+    }
+    legs.push({ seg, dir: d.dir });
+    if (d.next >= 0) {
+      const ns = this.segs[d.next]!;
+      const end = d.dir > 0 ? seg.b : seg.a;
+      legs.push({ seg: ns, dir: ns.a === end ? 1 : -1 });
+    } else legs.push({ seg, dir: d.dir > 0 ? -1 : 1 });
+    return at;
+  }
+
+  /** (smooth) The integral of a leg's lane point over the way from `a` to `b` m along it, added to `acc`. */
+  private legSum(seg: Seg, dir: 1 | -1, a: number, b: number, acc: [number, number]): void {
+    const side = this.sideOf(seg) * dir;
+    const s0 = dir > 0 ? a : seg.len - b;
+    const s1 = dir > 0 ? b : seg.len - a;
+    let i = 1;
+    while (i < seg.cum.length - 1 && seg.cum[i]! <= s0) i++;
+    for (; i < seg.cum.length; i++) {
+      const c0 = seg.cum[i - 1]!;
+      const c1 = seg.cum[i]!;
+      const lo = Math.max(s0, c0);
+      const hi = Math.min(s1, c1);
+      if (hi > lo) {
+        const l = c1 - c0;
+        const p0 = seg.pts[i - 1]!;
+        const p1 = seg.pts[i]!;
+        const ue = (p1[0] - p0[0]) / l;
+        const un = (p1[1] - p0[1]) / l;
+        const mid = (lo + hi) / 2 - c0;
+        acc[0] += (hi - lo) * (p0[0] + ue * mid - un * side);
+        acc[1] += (hi - lo) * (p0[1] + un * mid + ue * side);
+      }
+      if (c1 >= s1) break;
+    }
+  }
+
+  /**
+   * (smooth) The lane's point `x` m on from a vehicle's middle (behind it: negative), as the mean of the lane over
+   * TURN_W m each way along its way: the legs' lanes as they are (in pieces, with gaps between them), and straight on
+   * beyond what is known of its way. Worked exactly, piece by piece, so the point moves with no steps.
+   */
+  private smoothAt(d: Drive, x: number, out: [number, number]): [number, number] {
+    const at = this.route(d) + x;
+    let q0 = at - TURN_W;
+    const q1 = at + TURN_W;
+    out[0] = 0;
+    out[1] = 0;
+    const legs = this.legs;
+    // Before the first leg: straight back from its start.
+    if (q0 < 0) {
+      const l = legs[0]!;
+      const p = this.lanePoint(l.seg, l.dir, l.dir > 0 ? 0 : l.seg.len);
+      const hi = Math.min(q1, 0);
+      const mid = (q0 + hi) / 2;
+      out[0] += (hi - q0) * (p.e + p.de * mid);
+      out[1] += (hi - q0) * (p.n + p.dn * mid);
+      q0 = hi;
+    }
+    let from = 0;
+    for (const l of legs) {
+      const to = from + l.seg.len;
+      if (q1 > from && q0 < to) this.legSum(l.seg, l.dir, Math.max(q0, from) - from, Math.min(q1, to) - from, out);
+      from = to;
+    }
+    // Past the last leg: straight on from its end.
+    if (q1 > from) {
+      const l = legs[legs.length - 1]!;
+      const p = this.lanePoint(l.seg, l.dir, l.dir > 0 ? l.seg.len : 0);
+      const lo = Math.max(q0, from);
+      const mid = (lo + q1) / 2 - from;
+      out[0] += (q1 - lo) * (p.e + p.de * mid);
+      out[1] += (q1 - lo) * (p.n + p.dn * mid);
+    }
+    out[0] /= 2 * TURN_W;
+    out[1] /= 2 * TURN_W;
+    return out;
+  }
+
+  /** (smooth) The way a vehicle's lane goes `x` m on from its middle (a compass bearing, rad): straight on beyond what is known. */
+  private bearingAt(d: Drive, at: number): number {
+    const legs = this.legs;
+    let from = 0;
+    for (let i = 0; i < legs.length; i++) {
+      const l = legs[i]!;
+      const to = from + l.seg.len;
+      if (at < to || i === legs.length - 1) {
+        const t = Math.max(0, Math.min(l.seg.len, at - from));
+        const p = along(l.seg, l.dir > 0 ? t : l.seg.len - t);
+        return Math.atan2(p.de * l.dir, p.dn * l.dir);
+      }
+      from = to;
+    }
+    return 0;
+  }
+
+  /**
+   * (smooth) The speed a driver may have now for the turns ahead (m/s; Infinity: none to slow for): each turn is
+   * taken at the speed that pushes sideways by TURN_LAT, a right angle at about 3.3 m/s and a turn right round at
+   * about 2.3, and braked for at TURN_BRAKE. A turn is what the lane's bearing changes by over the length a vehicle
+   * turns in (its smoothing and its wheelbase), so a bend drawn as many small corners counts as one.
+   */
+  private turnSpeed(d: Drive): number {
+    const c = TURN_W + d.halfBase;
+    const at = this.route(d);
+    const reach = (d.cruise * d.cruise) / (2 * TURN_BRAKE) + 2;
+    let may = Infinity;
+    for (let x = 0; x <= reach; x += 2) {
+      const a = this.bearingAt(d, at + x - c);
+      const b = this.bearingAt(d, at + x + c);
+      const th = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+      if (th < TURN_MIN) continue;
+      const vc2 = (TURN_LAT * 2 * c) / th;
+      may = Math.min(may, Math.sqrt(vc2 + 2 * TURN_BRAKE * x));
+    }
+    return may;
   }
 
   /**
@@ -474,10 +652,12 @@ export class RoadTraffic implements MoverDriver {
       }
       d.by = why === 'car' ? by : undefined;
       // The speed it may have and still stop in the room it has.
-      const may = gap === Infinity ? d.cruise : Math.max(0, Math.min(d.cruise, Math.sqrt(2 * BRAKE * Math.max(0, gap))));
+      const room = gap === Infinity ? d.cruise : Math.max(0, Math.min(d.cruise, Math.sqrt(2 * BRAKE * Math.max(0, gap))));
+      // (smooth) And for the turns ahead: slower into a corner, a junction's turn or the turn round at a dead end.
+      const may = Math.min(room, this.turnSpeed(d));
       d.v = may < d.v ? Math.max(may, d.v - BRAKE_MAX * dt) : Math.min(may, d.v + ACCEL * dt);
       if (gap <= 0) d.v = 0;
-      d.held = may < d.cruise ? why : undefined;
+      d.held = room < d.cruise ? why : undefined;
       // Stopped for the gull: wait, and then the horn.
       if (d.held === 'gull' && d.v < 0.3) {
         d.waited += dt;
@@ -522,7 +702,22 @@ export class RoadTraffic implements MoverDriver {
       }
       this.advance(d, d.v * dt);
       const p = this.poseOf(d);
-      m.place(p.e, p.n, p.h, p.heading, p.pitch);
+      // (smooth) A jump smoothing did not foresee is taken up and let go as it drives on; the body comes round to
+      // its heading at a rate a vehicle can turn at.
+      const ds = Math.abs(d.v) * dt;
+      if (d.sm && Math.hypot(p.e - d.sm.e, p.n - d.sm.n) > 1.8 * ds + 0.04) {
+        d.offE += d.sm.e - p.e;
+        d.offN += d.sm.n - p.n;
+      }
+      d.sm = { e: p.e, n: p.n };
+      const k = Math.exp(-ds / OFFSET_EASE_M);
+      d.offE = Math.abs(d.offE) < 1e-4 ? 0 : d.offE * k;
+      d.offN = Math.abs(d.offN) < 1e-4 ? 0 : d.offN * k;
+      const yaw0 = d.yaw ?? p.heading;
+      const turn = Math.atan2(Math.sin(p.heading - yaw0), Math.cos(p.heading - yaw0));
+      const most = (TURN_STILL + Math.abs(d.v) / TURN_RADIUS_M) * dt;
+      d.yaw = yaw0 + Math.max(-most, Math.min(most, turn));
+      m.place(p.e + d.offE, p.n + d.offN, p.h, d.yaw, p.pitch);
     }
   }
 
@@ -570,12 +765,17 @@ export class RoadTraffic implements MoverDriver {
     const end = d.s > seg.len ? seg.b : seg.a;
     const over = d.s > seg.len ? d.s - seg.len : -d.s;
     if (d.next < 0) {
+      // (smooth) Round at the dead end: the way behind it is this road, the way it came.
+      d.prev = d.seg;
+      d.prevDir = d.dir;
       d.dir = d.dir === 1 ? -1 : 1;
       d.s = d.s > seg.len ? seg.len - over : over;
       d.next = this.choose(d);
       return;
     }
     const ns = this.segs[d.next]!;
+    d.prev = d.seg;
+    d.prevDir = d.dir;
     d.seg = d.next;
     if (ns.a === end) {
       d.dir = 1;
