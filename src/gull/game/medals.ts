@@ -290,6 +290,33 @@ export function enterAwards(c: MedalCase, awards: readonly Award[], op: string):
   return { next: fresh.length ? { version: 1, held } : c, fresh };
 }
 
+/**
+ * A save from before the medals: what its progress already proves is entered, quietly (no ceremony). Each file closed
+ * has its medal's lowest class (how it was closed was not kept), six closed have the Closed Folder, and the survey
+ * its class by the stations fixed. Nothing held is lowered; a case that holds all this already comes back unchanged.
+ */
+export function backfill(c: MedalCase, filesDone: readonly string[], surveyFixed: number): MedalCase {
+  const awards: Award[] = [];
+  const firstOf: Record<string, string> = {};
+  for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']) {
+    if (!filesDone.includes(f)) continue;
+    awards.push({ id: `file.${f}`, cls: 1 });
+    firstOf[`file.${f}`] = f;
+  }
+  if (CAMPAIGN_FILES.every((f) => filesDone.includes(f))) {
+    awards.push({ id: 'campaign', cls: 1 });
+    firstOf['campaign'] = 'm6';
+  }
+  const s = reach(surveyFixed, SURVEY_AT);
+  if (s > 0) {
+    awards.push({ id: 'survey', cls: s });
+    firstOf['survey'] = 'free';
+  }
+  let next = c;
+  for (const a of awards) next = enterAwards(next, [a], firstOf[a.id]!).next;
+  return next;
+}
+
 /** "9 of 26": how many medals are held. */
 export const heldCount = (c: MedalCase): number => MEDALS.filter((m) => c.held[m.id]).length;
 

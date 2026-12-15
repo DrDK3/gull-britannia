@@ -80,7 +80,8 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadProgress, loadSurvey, saveProgress, saveSurvey, type Progress } from './progress';
+import { loadMedals, loadProgress, loadSurvey, saveMedals, saveProgress, saveSurvey, type Progress } from './progress';
+import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import type { DecodeView } from '../game/decode';
@@ -149,7 +150,7 @@ export type Gate = 'ready' | 'flying' | 'paused';
  */
 export type InputMode = InputProfile;
 /** The pause menu's pages. */
-export type PauseTab = 'orders' | 'controls' | 'log' | 'settings' | 'survey';
+export type PauseTab = 'orders' | 'controls' | 'log' | 'settings' | 'survey' | 'medals';
 
 export interface HudState {
   speedKmh: number;
@@ -266,6 +267,8 @@ export interface TakenPrint {
  * cove in File 1 the print and its line made seven plates at once with the sentry's routine. It stays in the file.
  */
 export const PRINT_S = 4;
+/** (medals, O-64) How long an award stays on screen in play (s): in free flight it is the whole ceremony. */
+export const MEDAL_S = 4.5;
 /** Frames drawn at a Ready gate before its prints are taken (the first frames of a file are slow by nature). */
 const GATE_FRAMES = 4;
 /**
@@ -339,6 +342,12 @@ export interface GameState {
   prints: TakenPrint[];
   /** The print on show in play, if any. */
   print?: TakenPrint;
+  /** (medals, O-64) The medal case, as saved (game/medals.ts). */
+  medals: MedalCase;
+  /** The award on show in play, if any (one at a time, MEDAL_S). */
+  medal?: Award;
+  /** What the run on the end sheet earned, each marked new where it was new to the case. */
+  runMedals?: RunAward[];
 }
 
 /** Let the page paint (a progress message) before a long synchronous step. */
@@ -430,6 +439,10 @@ export class GullGame {
   /** Prints due on screen in play, waiting for a quiet moment; the one on show, and for how long more (s). */
   private showQueue: Print[] = [];
   private printLeft = 0;
+  /** (medals) The run's watch, the awards waiting to be shown, and how long the one on show has left (s). */
+  private medalWatch?: MedalWatch;
+  private medalQueue: Award[] = [];
+  private medalLeft = 0;
   /** Not before this (ms, performance clock): the next print is taken (the gate's picture and the sheet come first). */
   private printNotBefore = 0;
   /** Tests: the print on screen stays up, whatever else comes (the layout suite stages it beside everything). */
@@ -576,7 +589,11 @@ export class GullGame {
       personnel: loadPersonnel(),
       graphics: 'balanced',
       prints: [],
+      medals: { version: 1, held: {} },
     };
+    // (medals) The case, with what an older save's progress already proves (progress.ts loadMedals).
+    this.st.medals = loadMedals(this.st.saved, this.st.survey);
+    saveMedals(this.st.medals);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 5;
@@ -1067,6 +1084,10 @@ export class GullGame {
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
     if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
+    // (medals, O-64) What the run earns, read off the mission as it goes (it changes nothing that is played).
+    if (this.medalWatch?.m !== m) this.medalWatch = new MedalWatch(m, { filesDone: this.st.saved.done, held: this.st.medals }).attach();
+    this.medalQueue = [];
+    this.medalLeft = 0;
     // The cast's prints are taken while the Ready slip is up, where everyone stands at the gate (once a visit each).
     if (this.photographer?.m !== m) this.photographer = new Photographer(m).attach();
     this.developing?.pend.drop();
@@ -1093,7 +1114,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
-    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined });
+    this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
     this.publishHud(m);
   }
 
@@ -1112,6 +1133,8 @@ export class GullGame {
     this.coach = undefined;
     if (this.narrator) saveNarratorMemory(this.narratorMemory);
     this.narrator = undefined;
+    this.medalWatch = undefined;
+    this.medalQueue = [];
     this.photographer = undefined;
     this.developing?.pend.drop();
     this.developing = undefined;
@@ -1130,7 +1153,7 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music('title');
     this.messages.clear();
-    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined });
+    this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined });
   }
 
   /** Start the operation again, and take control at once (the click on Restart or Try again allows it). */
@@ -1150,6 +1173,14 @@ export class GullGame {
       personnel = enterOnFile(personnel, record);
       savePersonnel(personnel);
     }
+    // (medals) The file's end: its outcome and the review's figures decide the file's own medal and its class.
+    const mw = m && this.medalWatch?.m === m ? this.medalWatch : undefined;
+    if (mw) {
+      mw.finish(r);
+      this.enterMedals(mw.take(), r.missionId);
+    }
+    const runMedals = mw?.runAwards();
+    this.medalQueue = [];
     const saved: Progress = { done: [...this.st.saved.done], best: { ...this.st.saved.best } };
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     if (r.outcome !== 'compromised') {
@@ -1184,7 +1215,7 @@ export class GullGame {
     // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
     const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, runMedals });
   }
 
   /**
@@ -1671,6 +1702,7 @@ export class GullGame {
     // Messages keep real time (a slow frame does not shorten a line's reading time by much), and stop with the game.
     if (flying) this.showMessages(Math.min(Math.max(raw, 0), 0.25));
     if (flying) this.stepPrint(Math.min(Math.max(raw, 0), 0.25));
+    if (flying) this.stepMedals(Math.min(Math.max(raw, 0), 0.25));
     if (this.scaleDue !== undefined) {
       this.view?.setDynamicScale(this.scaleDue);
       this.scaleDue = undefined;
@@ -2177,6 +2209,42 @@ export class GullGame {
     this.showQueue.shift();
     this.printLeft = PRINT_S;
     this.publish({ print: taken });
+  }
+
+  /** (medals) Enter awards on the case and keep it; each new one or raised goes into the queue to be shown in play. */
+  private enterMedals(got: Award[], op: string): void {
+    if (!got.length) return;
+    const { next, fresh } = enterAwards(this.st.medals, got, op);
+    if (!fresh.length) return;
+    saveMedals(next);
+    this.publish({ medals: next });
+    for (const a of fresh) this.medalQueue.push({ id: a.id, cls: a.cls });
+  }
+
+  /**
+   * (medals, O-64) An award in play: taken from the watch as it is earned, then shown one at a time for MEDAL_S, with a
+   * small sound, when the screen allows: never over a lesson or its prompt, the jets' or a helicopter's warning, a
+   * story's turn waiting to be said, a print, or an alert or banner. One on show gives way to any of them, and comes
+   * back whole when they have gone. The radio is not used (it has its rule).
+   */
+  private stepMedals(dt: number): void {
+    const m = this.mission;
+    const w = this.medalWatch;
+    if (!m || !w || w.m !== m) return;
+    this.enterMedals(w.take(), m.id);
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!m.jets.cue() || !!m.helis.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp;
+    if (this.st.medal) {
+      this.medalLeft -= dt;
+      if (busy && this.medalLeft > 0) this.medalQueue.unshift(this.st.medal);
+      if (busy || this.medalLeft <= 0) this.publish({ medal: undefined });
+      return;
+    }
+    const next = this.medalQueue[0];
+    if (!next || busy) return;
+    this.medalQueue.shift();
+    this.medalLeft = MEDAL_S;
+    this.audio.play('medal', undefined, -4);
+    this.publish({ medal: next });
   }
 
   setAnchor(id: string, el: HTMLElement | null): void {

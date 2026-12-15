@@ -10,6 +10,8 @@ import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
 import { Hud, Speaker } from './Hud';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
+import { MedalCaseBody, MedalCaseSheet } from './MedalCase';
+import { MEDALS, heldCount } from '../game/medals';
 import { DecodeCard } from './Decode';
 import { FORM_27G, STATIONS } from '../game/survey';
 import { SettingsTabs } from './Settings';
@@ -140,7 +142,7 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook'>('menu');
+  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals'>('menu');
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
@@ -152,6 +154,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   const first = nextAt < 0 ? 0 : nextAt;
   if (view === 'personnel') return <Form7G st={st} onClose={() => setView('menu')} />;
   if (view === 'logbook') return <Logbook st={st} onClose={() => setView('menu')} />;
+  if (view === 'medals') return <MedalCaseSheet st={st} onClose={() => setView('menu')} />;
   return (
     // A new view is a new card, so that the focus moves into it (to its data-autofocus control).
     <Card key={view} label="Gull Britannia" className="gb-menu" overlay="gb-title" adjust={view === 'settings'} onClose={view === 'menu' ? undefined : () => setView('menu')}>
@@ -218,6 +221,10 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
               </span>
             </button>
+            {/* (medals, O-64) Beside Controls, with Credits beside Settings: no row more than before at 960×540. */}
+            <button className="gb-half" onClick={() => setView('medals')} data-medals>
+              Medal case<span className="gb-fine"> — {heldCount(st.medals)} of {MEDALS.length} held</span>
+            </button>
             <button className="gb-half" onClick={() => setView('controls')}>
               Controls
             </button>
@@ -230,7 +237,9 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
             >
               Settings
             </button>
-            <button onClick={() => setView('credits')}>Credits, licences and privacy</button>
+            <button className="gb-half" onClick={() => setView('credits')}>
+              Credits<span className="gb-fine">, licences and privacy</span>
+            </button>
             <FeedbackLink where="title" />
           </div>
           {/* The licence lines under both columns, at the folder's foot (review 3: in the right-hand column they ran off
@@ -406,6 +415,7 @@ const PAUSE_TABS: [PauseTab, string][] = [
   ['orders', 'Orders'],
   ['controls', 'Controls'],
   ['log', 'Radio log'],
+  ['medals', 'Medals'],
   ['settings', 'Settings'],
 ];
 /** Free flight's notebook has the survey's logbook as well. */
@@ -454,6 +464,7 @@ function PauseMenu({ game, st }: { game: GullGame; st: GameState }) {
               </>
             )}
             {tab === 'log' && <RadioLog game={game} />}
+            {tab === 'medals' && <MedalCaseBody medals={st.medals} />}
             {tab === 'settings' && <SettingsTabs game={game} st={st} inPause />}
           </div>
           <FeedbackLink where="pause" />

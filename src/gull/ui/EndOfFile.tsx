@@ -20,6 +20,7 @@ import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
 import { PadHints } from './keys';
+import { MedalCaseSheet, RunHonours } from './MedalCase';
 import { PrintFigure } from './Print';
 import { SheetBody } from './SheetBody';
 import { FeedbackLink, ShareRow } from './Share';
@@ -54,6 +55,7 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   const steps: Step[] = rec ? (story?.epilogue ? ['intercept', 'debrief', 'epilogue', 'review'] : ['intercept', 'debrief', 'review']) : ['review'];
   const [at, setAt] = useState(0);
   const [form, setForm] = useState(false);
+  const [cased, setCased] = useState(false);
   if (!r) return null;
   const step = steps[Math.min(at, steps.length - 1)]!;
   const lost = r.outcome === 'compromised';
@@ -93,6 +95,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
   };
 
   if (form) return <Form7G st={st} record={rec} onClose={() => setForm(false)} />;
+  // (medals) The medal case, from the review's "Honours and awards".
+  if (cased) return <MedalCaseSheet st={st} onClose={() => setCased(false)} />;
 
   // The file's photographs for these sheets (game/photographs.ts): how it ended, beside the intercept; what the debrief
   // reveals, beside the debrief. Taken as the sheet comes up; "Developing" until then.
@@ -248,6 +252,8 @@ export function EndOfFile({ game, st }: { game: GullGame; st: GameState }) {
           ) : (
             r.debrief && <p className="gb-debrief">{r.debrief}</p>
           )}
+          {/* (medals, O-64) What this run earned, the new ones marked; the whole case a button away. */}
+          {st.runMedals && <RunHonours run={st.runMedals} onOpen={() => setCased(true)} />}
           <FeedbackLink where="review" />
         </>
       }

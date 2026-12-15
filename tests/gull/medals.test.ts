@@ -18,6 +18,7 @@ import {
   SEASON_AT,
   SORTIE_AT,
   SURVEY_AT,
+  backfill,
   emptyCase,
   emptyTally,
   earned,
@@ -163,6 +164,16 @@ describe('the medal case, as kept', () => {
     // A bad entry is ignored; the good ones beside it stand.
     const r = readCase({ version: 1, held: { 'file.m1': { cls: 9, first: 'm1' }, sortie: { cls: 'two' }, crumb: { cls: 0 }, nope: { cls: 1, first: 'm1' }, plumb: { cls: 1, first: 'Atlantis', raised: 3 } } });
     expect(r.held).toEqual({ 'file.m1': { cls: 3, first: 'm1' }, plumb: { cls: 1, first: 'free' } });
+  });
+
+  it('enters what an old save’s progress proves, quietly, and lowers nothing', () => {
+    const c = backfill(emptyCase(), [...CAMPAIGN_FILES, 'free'], 15);
+    expect(Object.keys(c.held).sort()).toEqual(['campaign', 'file.m1', 'file.m2', 'file.m3', 'file.m4', 'file.m5', 'file.m6', 'survey']);
+    expect(c.held['file.m4']).toEqual({ cls: 1, first: 'm4' });
+    expect(c.held['survey']).toEqual({ cls: 2, first: 'free' });
+    const kept = enterAwards(emptyCase(), [{ id: 'file.m1', cls: 3 }], 'm1').next;
+    expect(backfill(kept, ['m1'], 0)).toBe(kept);
+    expect(backfill(emptyCase(), [], 7)).toEqual(emptyCase());
   });
 });
 
