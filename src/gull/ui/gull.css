@@ -496,26 +496,35 @@ body,
   }
 
   /*
-   * Seven files (the postscript is listed): every file on one line, the next one to play too, and a little closer,
-   * so that the seventh is in view (it was cut at the fold). The hooks stay for a screen reader.
+   * Seven files (the postscript is listed): the rows a little lower (38 px, not 44), so that the seventh is in view
+   * with its line (it was cut at the fold).
    */
   .gb-menu-files:has(> button:nth-of-type(7)) > button {
+    min-height: 38px;
     padding-top: 4px;
     padding-bottom: 4px;
   }
 
-  .gb-menu-files:has(> button:nth-of-type(7)) > button > .gb-fine {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* "The campaign is complete" under the lesser buttons, where there is room, not above the files, where there is none. */
+  .gb-menu-cols > .gb-complete {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    margin: 10px 0 0;
   }
 
-  .gb-menu-files:has(> button:nth-of-type(7)) > .gb-complete {
-    margin: 2px 0 4px;
-    line-height: 1.3;
+  .gb-menu-cols:has(> .gb-complete) > .gb-menu-files {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .gb-menu-cols:has(> .gb-complete) > .gb-menu-more {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gb-menu-cols:has(> .gb-complete) > .gb-credits {
+    grid-row: 3;
   }
 }
 
@@ -1120,6 +1129,10 @@ body,
   background: var(--paper-light);
 }
 
+.gb-decode-show > .gb-decode-remark {
+  margin: 0 0 10px;
+}
+
 .gb-decode-remark.gb-decode-his {
   border-left-color: var(--p-info);
   font-style: italic;
@@ -1138,6 +1151,29 @@ body,
 
 .gb-decode .gb-sheet-foot button:disabled {
   text-decoration: line-through;
+}
+
+/*
+ * A short screen (960×540): on the two pages of work the sheet's head is a line less and closer, so that the wheel,
+ * what it reads and what was said are in view with nothing to scroll (the focus is in the foot).
+ */
+@media (max-height: 600px) {
+  .gb-decode [data-decode]:not([data-decode-note]):not([data-decode='done']) > .gb-decode-head {
+    display: none;
+  }
+
+  .gb-decode h2 {
+    margin: 2px 0 4px;
+  }
+
+  .gb-decode-work,
+  .gb-decode-show {
+    margin-top: 6px;
+  }
+
+  .gb-decode-remark {
+    margin-top: 4px;
+  }
 }
 
 @media (max-width: 620px) {

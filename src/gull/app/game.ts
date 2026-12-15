@@ -2433,7 +2433,10 @@ export class GullGame {
       }
     }
     // Where the gull is, by name. The name follows the mission's clock, so it holds still while the game does.
-    const where = this.places.step(g.pos.e, g.pos.n, world.isWater(g.pos.e, g.pos.n), Math.max(0, m.elapsed - this.placeT));
+    // The water is the grid's own (the ground under the water's level), whatever floats on it: a gull standing on a
+    // boat, the cruiser's deck or the painters' punt is on the river or the sea, not in "Devon".
+    const onWater = world.cellTop(g.pos.e, g.pos.n) <= world.waterLevel;
+    const where = this.places.step(g.pos.e, g.pos.n, onWater, Math.max(0, m.elapsed - this.placeT));
     this.placeT = m.elapsed;
     // A gust coming is heard as well as seen: a swelling rush as the cue goes up.
     const gusting = wind?.gustIn !== undefined;

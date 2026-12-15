@@ -157,13 +157,14 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       {view === 'menu' && (
         // One column on the left of the screen, the town and a gull on the rest (gull.css, game.ts titleCamera).
         <div className="gb-menu-cols">
+          {/* Beside the files, not above them, on a short wide screen (gull.css): with the postscript listed, the seventh file was under the fold at 960×540. */}
+          {done.includes('m6') && (
+            <p className="gb-fine gb-complete" data-campaign-complete>
+              The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
+            </p>
+          )}
           <div className="gb-menu-files">
             <h2 className="gb-h">Operations</h2>
-            {done.includes('m6') && (
-              <p className="gb-fine gb-complete" data-campaign-complete>
-                The campaign is complete. Section G was dissolved at ten o’clock, by minute. The gull was not consulted, and is still here.
-              </p>
-            )}
             {ops.map((o, i) => {
               const best = st.saved.best[o.id];
               // The file to play next: on a short screen only its line is said in full (gull.css; the rest keep theirs

@@ -173,6 +173,8 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
               </p>
               <p className="gb-decode-word">{d.word.ru}</p>
               <p className="gb-decode-mime">{d.word.mime}</p>
+              {/* What was said to the last try, before the signal so far: on a short screen it is the tape that is cut. */}
+              <Remark d={d} />
               <p className="gb-decode-label">The signal so far</p>
               <p className="gb-decode-tape">{d.reading}</p>
             </div>
@@ -191,7 +193,7 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
               </dl>
             </>
           )}
-          {d.stage !== 'done' && !note && <Remark d={d} />}
+          {d.stage === 'wheel' && !note && <Remark d={d} />}
           {asked}
         </div>
       }
