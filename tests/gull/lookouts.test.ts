@@ -13,6 +13,7 @@ import { STATIONS } from '../../src/gull/game/survey';
 import { ACTS, kindOf, LOOK, NATURES } from '../../src/gull/game/townsfolk';
 import { inAreas, missionGround } from '../../src/render/period/crowd';
 import { LOOKOUT_GROUP, LOOKOUTS } from '../../src/render/period/lookouts';
+import { CHECKPOINT_PEOPLE } from '../../src/gull/game/checkpoints';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { drawnFootInput, realTownData } from '../fabric/realData';
@@ -30,8 +31,10 @@ describe('the lookouts on the two church towers', () => {
 
   it('are two, the same on both presets, and the last of the street’s standing people', () => {
     expect(men.length).toBe(2);
-    // (O-43) Only the garrison's band on the bandstand comes after them (src/render/period/band.ts: five).
-    expect(men.map((m) => m.i)).toEqual([plan.standing.length - 7, plan.standing.length - 6]);
+    // (O-43, O-59) Only the garrison's band on the bandstand (src/render/period/band.ts: five) and the permit checks'
+    // people (src/gull/game/checkpoints.ts) come after them.
+    const n = plan.standing.length - CHECKPOINT_PEOPLE;
+    expect(men.map((m) => m.i)).toEqual([n - 7, n - 6]);
     expect(lookouts('low').men).toEqual(men);
     for (const [k, m] of men.entries()) {
       const x = LOOKOUTS[k]!;

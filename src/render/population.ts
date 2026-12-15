@@ -17,6 +17,7 @@ import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the le
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
+import { CHECKPOINT_GROUP, CHECKPOINTS, checkpointSpots } from '../gull/game/checkpoints'; // Gull Britannia: (the lead, O-59)
 import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
 import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
@@ -368,6 +369,9 @@ export const ROAD_GHOSTS: readonly (readonly (readonly [number, number])[])[] = 
 ];
 
 /** Moving and parked vehicles, street furniture and people. Seeded, so a screenshot is the same each time. */
+/** Gull Britannia: (the lead, O-59) the room each of a permit check's people is given by the street (m). */
+const PERMIT_ROOM_M = 0.3;
+
 export class StreetLife {
   readonly fixed = new THREE.Group();
   readonly floating = new THREE.Group();
@@ -394,6 +398,11 @@ export class StreetLife {
   private readonly propsGroup = new THREE.Group();
   private propsMaterial?: THREE.Material;
   private cleared: readonly ClearArea[] = [];
+  /**
+   * Gull Britannia: (the lead, O-59) whoever of the permit checks' plan (../gull/game/checkpoints.ts) the street
+   * could not stand where the plan has them: none, on the real town (tests/gull/permits.test.ts).
+   */
+  readonly permitsLeftOut: string[] = [];
   private drawnFoot?: (e: number, n: number) => number | undefined;
   /** Gull Britannia (agent parade2): the occasion turned out for now (its people drawn), and whether it has gone wrong. */
   private occasion?: string;
@@ -1019,6 +1028,39 @@ export class StreetLife {
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
     const benches = [...placed.benches, ...crowd.benches];
+    // Gull Britannia: (the lead, O-59; owner, 15 Dec 2026: "Please have Travel permits being checked at military
+    // checkpoints") the garrison's permit checks (../gull/game/checkpoints.ts): at five of its barriers a sentry with
+    // a clipboard, a townsperson holding out a permit, and a short queue behind. A fixed plan; who they look like is
+    // on a stream of their own; they come after everyone else, so that nobody's index moves and both presets have the
+    // same people. Each stands where the street may stand anybody (off the carriageway, clear of the tank's reach,
+    // of walls, cars and furniture); one who may not is left out and named. Each checkpoint is one group, so a file
+    // that clears one of a party clears it all. Only in the whole town (a test's small street has no barrier).
+    if (o.railway) {
+      const prng = createRng((o.seed ?? 4242) + 1759);
+      const stand = this.standAt(fitted, benches, true);
+      CHECKPOINTS.forEach((c, k) => {
+        const g = CHECKPOINT_GROUP + k;
+        checkpointSpots(c).forEach((x, i) => {
+          const look = x.look === 'garrison' ? LOOK.garrison : LOOK[x.look];
+          const seed = x.look === 'garrison' ? 0.05 + prng.next() * 0.3 : prng.next();
+          const scale = statureScale(prng.next());
+          const dress = dressPerson(look, prng);
+          const y = stand(x.e, x.n, PERMIT_ROOM_M);
+          if (y === undefined) return void this.permitsLeftOut.push(`${c.id}: the ${x.role} at (${x.e.toFixed(1)}, ${x.n.toFixed(1)})`);
+          // The sentry and the bearer each hold something out; of those waiting, every other one has turned to talk.
+          const act = x.role !== 'waiting' ? DO.hold : i % 2 ? DO.chat : DO.idle;
+          this.still.push({ e: x.e, n: x.n, y, floating: false, facing: x.facing, person: { look, scale, ...dress, phase: 0, rate: 0, act, seed }, group: g, home: 0, cleared: false });
+          if (x.role !== 'waiting') this.crowdProps.push({ id: x.role === 'sentry' ? 'clipboard' : 'permit', e: x.e, n: x.n, y, yaw: x.facing, scale, group: g });
+          if (x.withCase) {
+            // Their suitcase, set down at their right hand, end on to the queue.
+            const side = x.facing + Math.PI / 2;
+            const ce = x.e + Math.sin(side) * 0.42;
+            const cn = x.n + Math.cos(side) * 0.42;
+            this.crowdProps.push({ id: 'case', e: ce, n: cn, y: stand(ce, cn, 0.1) ?? y, yaw: side, scale: 1, group: g });
+          }
+        });
+      });
+    }
     // Gull Britannia: (the lead) whoever and whatever was stood on the bare ground stands on it as it is drawn: by a
     // wall the grid's slope and the drawn ground differ (src/render/fabric/groundFit.ts drawnGround).
     if (o.feetAt) {
