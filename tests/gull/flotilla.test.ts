@@ -1,0 +1,208 @@
+/**
+ * The garrison's patrol vessels and the crabbers alongside them (the owner, 15 December 2026, O-57;
+ * src/gull/game/flotilla.ts, docs/1967/patrol.md).
+ *
+ * Each type is held to the record's figures; each group to its wall, with the crabbers between the wall and the patrol
+ * vessel; on the real town the patrol vessel floats at the lowest water any file plays at and each crabber takes the
+ * mud where the plan says; every hull keeps clear of the helicopters' stations, S-197's way out, the station pontoons and
+ * the Boat Float's mouth, and every mast stays under the jets' ceiling; the measured solid shape hangs nothing over her
+ * side; the bake lists each; and a gull flown from the quay stands on every deck.
+ */
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { CRABBER, DARTMOUTH_OFF, EMBANKMENT_WALL, FLOTILLA, FLOTILLA_BEDS, FLOTILLA_LINE, LOW_WATER_ODN, P122, P183, offWall, type FlotillaVessel } from '../../src/gull/game/flotilla';
+import { FIXED_AFLOAT_1967, LANDINGS_CLEAR_1967 } from '../../src/gull/view/river1967';
+import { HELI_STATIONS } from '../../src/gull/game/helicopters';
+import { S197_TRACK } from '../../src/gull/game/m6route';
+import { MAST_CEILING_ODN } from '../../src/gull/game/fleet67';
+import { BOATFLOAT_BRIDGE } from '../../src/render/boatfloatPlan';
+import { GANGWAY_BOARD, flotillaModel } from '../../src/render/afloat/patrol1967';
+import { RUSSIAN } from '../../src/render/dressing/texts';
+import { shapeOf } from '../../src/gull/view/solidShapes';
+import { FreeFlight, PLACE_LINES } from '../../src/gull/game/free';
+import { Mode } from '../../src/gull/game/gull';
+import { v3 } from '../../src/gull/game/world';
+import { realScenery, realTown } from './realtown';
+import { riverData } from './riverData';
+import { Pilot } from './pilot';
+
+/** A point in a vessel's frame (x starboard, z aft) on the map. */
+function at(v: FlotillaVessel, x: number, z: number): { e: number; n: number } {
+  const s = Math.sin(v.heading);
+  const c = Math.cos(v.heading);
+  return { e: v.e - s * z + c * x, n: v.n - c * z - s * x };
+}
+/** Points over her hull's outline (a box to her length and beam). */
+function hullPoints(v: FlotillaVessel, step = 0.5, inset = 0): { e: number; n: number; x: number; z: number }[] {
+  const out: { e: number; n: number; x: number; z: number }[] = [];
+  for (let z = -v.length / 2 + inset; z <= v.length / 2 - inset; z += step) for (let x = -v.beam / 2 + inset; x <= v.beam / 2 - inset; x += step / 2) out.push({ ...at(v, x, z), x, z });
+  return out;
+}
+const patrols = FLOTILLA.filter((v) => v.kind !== 'crabber');
+/** The highest water any file plays at (m ODN, about: a spring tide's high water), for the masts. */
+const HIGH_WATER_ODN = 2.8;
+
+describe('the flotilla: its plan', () => {
+  it('draws two types of 1967 to the record’s figures, both built before June 1967', () => {
+    expect([P122.length, P122.beam, P122.draught]).toEqual([52.24, 6.55, 2.2]);
+    expect([P183.length, P183.beam, P183.draught]).toEqual([25.5, 6.18, 1.24]);
+    for (const t of [P122, P183]) expect(t.built[1]).toBeLessThan(1967);
+    for (const v of patrols) {
+      const t = v.kind === 'patrol-122' ? P122 : P183;
+      expect([v.length, v.beam, v.draught]).toEqual([t.length, t.beam, t.draught]);
+      expect(v.pennant, v.id).toMatch(/^\d{2,3}$/);
+    }
+    // The crabbers are the moored fleet's, scaled to their length.
+    for (const v of FLOTILLA.filter((x) => x.kind === 'crabber')) expect(v.beam).toBeCloseTo((CRABBER.beam * v.length) / CRABBER.ref, 5);
+  });
+
+  it('is in the river’s list of vessels lying still, by its own place', () => {
+    for (const v of FLOTILLA) {
+      const b = FIXED_AFLOAT_1967.find((x) => x.id === v.id);
+      expect(b, v.id).toBeDefined();
+      expect([b!.e, b!.n, b!.heading, b!.bed]).toEqual([v.e, v.n, v.heading, v.bed]);
+    }
+  });
+
+  it('lays each group at its wall: the crabbers between the wall and the patrol vessel, abreast her, touching nobody', () => {
+    const dart = FLOTILLA.filter((v) => v.group === 'dartmouth');
+    expect(dart.filter((v) => v.kind === 'crabber').length).toBeGreaterThanOrEqual(2);
+    const W = EMBANKMENT_WALL;
+    const off = (v: FlotillaVessel) => {
+      const L = Math.hypot(W.b[0] - W.a[0], W.b[1] - W.a[1]);
+      const ue = (W.b[0] - W.a[0]) / L;
+      const un = (W.b[1] - W.a[1]) / L;
+      return (v.e - W.a[0]) * un - (v.n - W.a[1]) * ue;
+    };
+    const sorted = [...dart].sort((a, b) => off(a) - off(b));
+    expect(sorted.at(-1)!.kind).toBe('patrol-183');
+    // Side by side: each one's outer side inside the next one's inner side, 0.2 to 1.5 m apart (fenders).
+    for (let i = 0; i + 1 < sorted.length; i++) {
+      const gap = off(sorted[i + 1]!) - sorted[i + 1]!.beam / 2 - (off(sorted[i]!) + sorted[i]!.beam / 2);
+      expect(gap, `${sorted[i]!.id} / ${sorted[i + 1]!.id}`).toBeGreaterThan(0.2);
+      expect(gap).toBeLessThan(1.5);
+    }
+    expect(off(sorted[0]!) - sorted[0]!.beam / 2, 'the inner crabber off the wall').toBeGreaterThan(0.3);
+    expect(off(sorted.at(-1)!)).toBeCloseTo(DARTMOUTH_OFF.patrol, 5);
+    // The patrol vessel's gangway is on the crabbers' side.
+    const p = sorted.at(-1)!;
+    const toWall = offWall(W, 0, 0);
+    const side = Math.sign((toWall.e - p.e) * Math.cos(p.heading) - (toWall.n - p.n) * Math.sin(p.heading));
+    expect(p.land).toBe(side);
+  });
+
+  it('keeps clear of the helicopters’ stations, S-197’s way out, the station pontoons and the Boat Float’s mouth', () => {
+    for (const v of FLOTILLA) {
+      const pts = hullPoints(v, 1);
+      for (const [id, s] of Object.entries(HELI_STATIONS)) expect(Math.min(...pts.map((p) => Math.hypot(p.e - s.e, p.n - s.n))), `${v.id} / ${id}`).toBeGreaterThan(27 + 12);
+      let s197 = Infinity;
+      for (let t = 0; t <= S197_TRACK.length; t += 2) {
+        const q = S197_TRACK.at(t);
+        s197 = Math.min(s197, ...pts.map((p) => Math.hypot(p.e - q.e, p.n - q.n)));
+      }
+      expect(s197, `${v.id} / S-197`).toBeGreaterThan(12);
+      for (const r of LANDINGS_CLEAR_1967) expect(Math.min(...pts.flatMap((p) => r.ring.map((q) => Math.hypot(p.e - q[0], p.n - q[1])))), `${v.id} / ${r.name}`).toBeGreaterThan(30);
+      expect(Math.min(...pts.map((p) => Math.hypot(p.e - BOATFLOAT_BRIDGE.river[0], p.n - BOATFLOAT_BRIDGE.river[1]))), `${v.id} / the Boat Float’s bridge`).toBeGreaterThan(15);
+    }
+  });
+
+  it('keeps every mast under the jets’ ceiling at high water', () => {
+    for (const t of [P122, P183]) expect(HIGH_WATER_ODN + t.mastTop).toBeLessThan(MAST_CEILING_ODN);
+  });
+
+  it('hangs nothing of her solid over her side, and keeps her mast and her decks solid', () => {
+    for (const v of FLOTILLA) {
+      const m = flotillaModel(v, v.land);
+      const lod = m.children.find((c) => (c as THREE.LOD).isLOD) as THREE.LOD;
+      lod.levels[1]!.object.visible = false;
+      const sh = shapeOf(m, { cell: 0.2, open: 0.5, slice: 1, floor: 0.1, bottom: -1, tol: 0.08, bin: 0.25 });
+      for (const b of sh.boxes) {
+        expect(Math.max(-b.x0, b.x1), `${v.id}: a box over her side`).toBeLessThan(v.beam / 2 + 0.5);
+        expect(Math.max(-b.z0, b.z1), `${v.id}: a box past her ends`).toBeLessThan(v.length / 2 + 2.5);
+      }
+      // Her deck amidships is solid, and her mast stands as a post.
+      expect(sh.boxes.some((b) => b.x0 < 0 && b.x1 > 0 && b.z0 < 0.5 && b.z1 > -0.5 && b.y1 > 0.6), `${v.id}: her deck`).toBe(true);
+      expect(sh.posts.length, `${v.id}: her mast`).toBeGreaterThan(0);
+      if (v.kind === 'patrol-183') expect(Math.max(...sh.posts.map((p) => p.y1))).toBeGreaterThan(P183.mastTop - 0.6);
+      if (v.kind === 'patrol-122') expect(Math.max(...sh.posts.map((p) => p.y1))).toBeGreaterThan(P122.mastTop - 0.6);
+    }
+  });
+
+  it('speaks the garrison’s Russian at the gangway, and Mother once, under 140 characters', () => {
+    for (const l of GANGWAY_BOARD.lines) if ('ru' in l) expect(RUSSIAN[l.text], l.text).toBeDefined();
+    expect(FLOTILLA_LINE.length).toBeLessThan(140);
+    expect(FLOTILLA_LINE).not.toMatch(/!/);
+    expect(PLACE_LINES.find((p) => p.id === 'flotilla')?.line).toBe(FLOTILLA_LINE);
+  });
+
+  it('stands at a wall the data has where the plan says', () => {
+    const R = riverData();
+    const near = (e: number, n: number) => Math.min(...R.quays.flatMap((q) => q.line.map((p) => Math.hypot(p[0] - e, p[1] - n))));
+    expect(near(...EMBANKMENT_WALL.a)).toBeLessThan(0.3);
+    expect(near(...EMBANKMENT_WALL.b)).toBeLessThan(0.3);
+  });
+});
+
+describe('the flotilla on the real town', () => {
+  const w = realTown();
+
+  it('floats the patrol vessel at the lowest water any file plays at, and sits each crabber on the mud where the plan says', () => {
+    for (const v of FLOTILLA) {
+      let keel = -Infinity;
+      for (const p of hullPoints(v, 0.5)) if (Math.abs(p.x) < 0.2 * v.beam && Math.abs(p.z) < 0.35 * v.length) keel = Math.max(keel, w.cellTop(p.e, p.n));
+      if (v.kind === 'crabber') {
+        expect(v.bed, v.id).toBeDefined();
+        expect(Math.abs(keel + v.draught - v.bed!), `${v.id}: takes the mud at ${(keel + v.draught).toFixed(2)}`).toBeLessThan(0.15);
+        expect(FLOTILLA_BEDS[v.id]).toBe(v.bed);
+      } else {
+        expect(v.bed).toBeUndefined();
+        expect(keel, `${v.id}: the bed under her keel`).toBeLessThan(LOW_WATER_ODN - v.draught - 0.25);
+      }
+      // Every point of her outline is over water, not the quay.
+      for (const p of hullPoints(v, 1, 0.3)) expect(w.cellTop(p.e, p.n), `${v.id} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)})`).toBeLessThan(0.5);
+    }
+  });
+
+  it('is in the bake’s list of vessels, each by her name', () => {
+    const vessels = realScenery().find((l) => l.kind === 'vessels')!;
+    for (const v of FLOTILLA) {
+      const t = vessels.things.find((x) => x.group === v.name);
+      expect(t, `${v.name}: run bake:collision`).toBeDefined();
+      expect(t!.at[0]).toBeCloseTo(v.e, 1);
+      expect(t!.at[1]).toBeCloseTo(v.n, 1);
+      expect(t!.bed).toBe(v.bed);
+    }
+  });
+
+  for (const v of FLOTILLA) {
+    it(`is stood on: a gull from the quay lands on ${v.name}`, () => {
+      const m = new FreeFlight(realTown()).init();
+      m.start();
+      const g = m.gull;
+      const wl = m.world.waterLevel;
+      const quay = offWall(EMBANKMENT_WALL, 23 + (v.kind === 'crabber' ? 12 : 0), -3);
+      g.spawn(v3(quay.e, quay.n, m.world.footAt(quay.e, quay.n) + 0.05), Math.atan2(v.e - quay.e, v.n - quay.n), 0);
+      g.setMode(Mode.Ground);
+      const p = new Pilot(m);
+      expect(p.takeOff()).toBe(true);
+      const mid = at(v, 0, v.kind === 'crabber' ? -0.15 * v.length : -0.35 * v.length);
+      const deckH = Math.max(m.world.footAt(mid.e, mid.n), wl);
+      expect(p.flyTo({ e: mid.e, n: mid.n, h: deckH + 7 }, 6, 60), `at ${g.pos.e.toFixed(0)}, ${g.pos.n.toFixed(0)}, ${g.pos.h.toFixed(0)}`).toBe(true);
+      for (let i = 0; i < 30 * 60 && g.mode !== Mode.Ground; i++) {
+        p.lookAt({ e: mid.e, n: mid.n, h: deckH }, false);
+        p.step(g.mode === Mode.Air ? { land: true } : {});
+      }
+      expect(g.mode, `at ${g.pos.e.toFixed(1)}, ${g.pos.n.toFixed(1)}, ${g.pos.h.toFixed(1)}`).toBe(Mode.Ground);
+      // On her: inside her outline, on her deck, not in the water beside her.
+      const s = Math.sin(v.heading);
+      const c = Math.cos(v.heading);
+      const de = g.pos.e - v.e;
+      const dn = g.pos.n - v.n;
+      const x = de * c - dn * s;
+      const z = -(de * s + dn * c);
+      expect(Math.abs(x), 'across her').toBeLessThan(v.beam / 2 + 0.2);
+      expect(Math.abs(z), 'along her').toBeLessThan(v.length / 2 + 0.2);
+      expect(g.pos.h - wl, 'over the water').toBeGreaterThan(0.5);
+    }, 120_000);
+  }
+});

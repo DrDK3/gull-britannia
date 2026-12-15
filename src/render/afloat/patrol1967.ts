@@ -21,8 +21,8 @@ import { P122, P183, type FlotillaVessel } from '../../gull/game/flotilla';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Soviet naval grey of the 1960s (A: a light blue-grey), the boot topping, the bottom, the deck. */
-const GREY = 0x8a9399;
-const GREY_DARK = 0x6f787e;
+const GREY = 0x7b858b;
+const GREY_DARK = 0x636c72;
 const BOOT = 0x1d1f21;
 const BOTTOM = 0x7a2a20;
 const DECK = 0x5f625f;
@@ -116,8 +116,9 @@ function fenders(kit: Kit, h: Hull, side: number, zs: number[]): void {
 function brow(kit: Kit, side: number, x0: number, y0: number, z: number, span: number, drop: number): void {
   const a = V(x0, y0, z);
   const b = V(x0 + side * span, y0 - drop, z);
-  kit.add(new THREE.BoxGeometry(span + 0.4, 0.06, 0.6), VMAT.paint, 0x8a7a5a, place((a.x + b.x) / 2, (a.y + b.y) / 2, z, 0, 0, side * Math.atan2(-drop, span)));
-  for (const dz of [-0.3, 0.3]) kit.rod(V(a.x, a.y + 0.9, z + dz), V(b.x, b.y + 0.9, z + dz), 0.012, VMAT.paint, 0xd8d4c6, 3);
+  kit.add(new THREE.BoxGeometry(span + 0.4, 0.06, 0.2), VMAT.paint, 0x8a7a5a, place((a.x + b.x) / 2, (a.y + b.y) / 2, z, 0, 0, side * Math.atan2(-drop, span)));
+  // One hand rope, over the plank's after edge (narrow, so that the measured shape leaves the brow out).
+  kit.rod(V(a.x, a.y + 0.85, z + 0.05), V(b.x, b.y + 0.85, z + 0.05), 0.012, VMAT.paint, 0xd8d4c6, 3);
 }
 
 /** The board at the gangway on her rail, facing the crabbers (side), and the stovepipe and washing: life aboard. */

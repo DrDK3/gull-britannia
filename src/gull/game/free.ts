@@ -5,6 +5,7 @@
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
 import { CRUISER } from './cruiser';
+import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
 import { Mode, type Perch } from './gull';
 import { M1_CONDITIONS } from './m1';
@@ -39,6 +40,8 @@ export const PLACE_LINES: readonly { id: string; at: readonly (readonly [number,
     r: 220,
     line: 'Old Mill Creek. No sentries, no forms, no tea. Section G is keeping it for later.',
   },
+  // Gull Britannia: (flotilla, O-57) the garrison's patrol vessels and their crabbers, the first time near either group.
+  { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE },
 ];
 
 export class FreeFlight extends Mission {
