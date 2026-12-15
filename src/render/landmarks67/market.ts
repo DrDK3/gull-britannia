@@ -65,7 +65,7 @@ const DEG = Math.PI / 180;
 const SANDSTONE = 0x7f6a56;
 const GREEN_STONE = 0x6f6f5e;
 const GRANITE = 0xaaa69c;
-const SLATE = 0x4a4743;
+const SLATE = 0x41454b; // a little cooler than the spec colour: flat, without the town roofs' texture, 0x4a4743 read brown in the sun
 const BRICK = 0x9a4d3c;
 const DARK = 0x16181a;
 const IRON = 0x1b1c1e;
@@ -266,12 +266,12 @@ function roofClosedOf(r: RangeRoof): [number, number][] {
   if (r.side === 's') open.push([SOUTH_GATE.u0, SOUTH_GATE.u1]);
   open.sort((x, y) => x[0] - y[0]);
   const out: [number, number][] = [];
-  let at = -Infinity;
+  let at = r.s0 - P.over - 1;
   for (const [a, b] of open) {
     if (a > at) out.push([at, a]);
     at = Math.max(at, b);
   }
-  out.push([at, Infinity]);
+  out.push([at, r.s1 + P.over + 1]);
   return out;
 }
 
