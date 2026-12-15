@@ -19,6 +19,7 @@
 import { ACTION_IDS, actionsIn, defaultLabel, type ActionId } from './actions';
 import { Mode } from './gull';
 import type { Mission } from './mission';
+import { toast } from './story';
 
 /** What the player has been doing since the lesson on show went up. Times in seconds. */
 export interface CoachSense {
@@ -303,7 +304,8 @@ export const LESSONS: Record<string, Lesson[]> = {
       // at the moment a drop would break the formation, and is learnt by the strike, not by any drop anywhere. (It was
       // "Fly along the column and {poop}", wherever the gull was, and gone after one drop off the Wing's roof.)
       when: (m) => !!strikeWords(m),
-      text: (m) => strikeWords(m) ?? '',
+      // (Shown only while the mission has words for it: the plan's first line stands in for a lesson's text otherwise.)
+      text: (m) => strikeWords(m) ?? toast('m2', 'strikeUp'),
       patience: 1e9,
       done: (m) => m.objectiveState('strike') === 'done',
     },
