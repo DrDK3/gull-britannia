@@ -1415,7 +1415,8 @@ export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.
   const key = `${id}:${far ? 1 : 0}${two ? ':2' : ''}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(vehicleParts(id, far, two), true, true);
+    // (the lead) the garrison's transport and its tank are in matt service paint (geom.ts MATT_PAINT).
+    g = mergeParts(vehicleParts(id, far, two), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
     cache.set(key, g);
   }
   return g;
@@ -1427,7 +1428,7 @@ export function tankGeometry(phase: number): THREE.BufferGeometry {
   const key = `tank:0:${phase}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(tankParts(phase), true, true);
+    g = mergeParts(tankParts(phase), true, 'matt');
     cache.set(key, g);
   }
   return g;
@@ -1441,7 +1442,7 @@ export function tankPartGeometry(part: Exclude<TankPart, 'all'>, phase = 0, far 
   const key = `tank:${part}:${far ? 1 : 0}:${part === 'hull' ? phase : 0}`;
   let g = cache.get(key);
   if (!g) {
-    g = mergeParts(tankParts(part === 'hull' ? phase : 0, far, part), true, true);
+    g = mergeParts(tankParts(part === 'hull' ? phase : 0, far, part), true, 'matt');
     cache.set(key, g);
   }
   return g;
