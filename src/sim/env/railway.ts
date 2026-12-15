@@ -13,6 +13,8 @@ export interface RailLine {
   name: string;
   line: [number, number][];
   tunnel: boolean;
+  /** Gull Britannia (kingswear6): a road of Kingswear's plan of 1967 (src/render/layout67/kingswearTrack.ts). */
+  id?: string;
 }
 
 export interface RailStation {

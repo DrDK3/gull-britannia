@@ -182,6 +182,23 @@ const STEEP = 0.7;
 const FEET_STEEP_LAG_M = 0.08;
 /** Walkers further than this from the gull (m) are moved on every FAR_EVERY-th step, by that many steps' time. */
 export const FAR_M = 50;
+/**
+ * (the lead; owner, 15 December 2026: "traffic should be smoother when changing direction") A walker turns as a person
+ * does and is never moved at once. They come round to the way they go at WALK_TURN (rad/s; RUN_TURN running off);
+ * more than TURN_HOLD (rad) off it, they stand and turn first, and walk on when they face it (a street's end, the tank
+ * in their way). Where their way has them somewhere else all at once (a path's strip found or lost, an answer that
+ * took them off it) they walk there, at CATCH_UP times their pace at most and CATCH_UP_MIN (m/s) at least, feet read
+ * where they are; only LAG_GIVE_UP_M off it are they put there. Before, a walker faced about in one frame at every
+ * route's end (2,952 turns of over 45 degrees in five minutes of the town) and was moved sideways at every bend.
+ */
+export const WALK_TURN = 4;
+export const RUN_TURN = 9;
+export const TURN_HOLD = 0.8;
+export const CATCH_UP = 1.6;
+export const CATCH_UP_MIN = 1.4;
+const LAG_FEET_M = 0.05;
+const LAG_FACE_M = 0.3;
+const LAG_GIVE_UP_M = 12;
 const FAR_EVERY = 4;
 /**
  * A walker's feet are read afresh when they have gone this far (m), or FEET_FAR_M when far from the gull. (look3, review
@@ -302,6 +319,10 @@ interface Walk extends WalkState {
   feetSlope?: number;
   /** Inside a file's own ground: not about until they are out of it. */
   inside: boolean;
+  /** (the lead, O-63) Put somewhere once; standing to turn before they walk on; walking to where their way has them. */
+  shown?: boolean;
+  turning?: boolean;
+  catching?: boolean;
   /**
    * (the lead) Stood aside out of the tank's way: how far off their own way they are (m east and north), and how far
    * they mean to be (nothing, once it has gone by).
@@ -571,6 +592,8 @@ export class Townsfolk implements MoverDriver {
       const ahead = de * fe + dn * fn;
       if (ahead > 0 && ahead < GIVE_WAY_M + 0.3 && Math.abs(de * fn - dn * fe) < 0.5 && Math.abs(g.pos.h - p.h) < 1) v = 0;
     }
+    // (the lead, O-63) Facing about (a street's end, the tank, a start): they stand and turn before they walk on.
+    if (v > 0 && w.turning && f.answer !== 'chase') v = 0;
     // handoff: (garrison) The garrison's tank coming: wait at the edge of its way (one already in it walks on, out of it).
     let still = false;
     let squeeze = false;
@@ -671,7 +694,7 @@ export class Townsfolk implements MoverDriver {
       w.inside = this.closed.some((a) => (p.e - a.e) ** 2 + (p.n - a.n) ** 2 < a.r * a.r);
       if (was !== w.inside) f.mover.active = !w.inside;
     }
-    if (f.phase === 'calm') f.pose = v > 0 || aside ? 'walk' : 'stand';
+    if (f.phase === 'calm') f.pose = v > 0 || aside || w.catching ? 'walk' : 'stand';
   }
 
   /**
@@ -739,12 +762,46 @@ export class Townsfolk implements MoverDriver {
     const as = w.aside;
     let pe = at.e;
     let pn = at.n;
-    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= every;
     if (as) {
-      // (the lead) Stood aside for the tank: off their way, their feet read where they stand, and read afresh on
-      // their way once they are back.
       pe += as.e;
       pn += as.n;
+    }
+    // (the lead, O-63) The way they face, and the way to where their way has them: they come round to it as a person
+    // does, stand to turn when it is behind them, and are walked, never moved, to a place that has jumped.
+    const stepping = !!as && Math.hypot(as.toE - as.e, as.toN - as.n) > 0.05;
+    const calm = f.phase === 'calm' || f.answer === 'flee';
+    const was = f.mover.pose;
+    const first = dt <= 0 || !w.shown;
+    w.shown = true;
+    const toE = pe - was.e;
+    const toN = pn - was.n;
+    const to = first ? 0 : Math.hypot(toE, toN);
+    let want = f.facing;
+    if (stepping) want = Math.atan2(as.toE - as.e, as.toN - as.n);
+    else if (calm && to > LAG_FACE_M && to < LAG_GIVE_UP_M) want = Math.atan2(toE, toN);
+    else if (calm && Math.hypot(at.de, at.dn) > 0.5) want = Math.atan2(at.de, at.dn);
+    let heading = want;
+    let hold = false;
+    if (!first && (calm || stepping)) {
+      heading = turnTo(was.heading, want, (f.answer === 'flee' && f.phase !== 'calm' ? RUN_TURN : WALK_TURN) * dt);
+      hold = Math.abs(Math.atan2(Math.sin(want - heading), Math.cos(want - heading))) > TURN_HOLD;
+    }
+    w.turning = hold;
+    let lag = 0;
+    if (!first && to < LAG_GIVE_UP_M) {
+      const going = calm || stepping || (f.answer === 'chase' && f.phase === 'act');
+      const cap = hold || !going ? 0 : Math.max(CATCH_UP * w.v, CATCH_UP_MIN) * dt;
+      if (to > cap) {
+        pe = was.e + (cap > 0 ? (toE / to) * cap : 0);
+        pn = was.n + (cap > 0 ? (toN / to) * cap : 0);
+        lag = to - cap;
+      }
+    }
+    w.catching = lag > LAG_FEET_M && !hold;
+    const moved = w.feetSeg !== w.seg || w.feetS === undefined || Math.abs(w.s - w.feetS) >= every;
+    if (as || lag > LAG_FEET_M) {
+      // (the lead) Stood aside for the tank, or off their way on the way back to it: their feet read where they
+      // stand, and read afresh on their way once they are back.
       w.feetAt = this.o.feet(pe, pn);
       w.feetSlope = 0;
       w.feetS = undefined;
@@ -762,13 +819,11 @@ export class Townsfolk implements MoverDriver {
     const dy = yTo - (w.y ?? yTo);
     // (look3, review 4 U-14) as fast up as down: up a stepped path at a walk they sank half a metre into the steps.
     w.y = dt > 0 && Math.abs(dy) < 1.5 ? yTo - dy + Math.max(-2 * CLIMB_MPS * dt, Math.min(2 * CLIMB_MPS * dt, dy)) : yTo;
-    const lag = Math.abs(w.feetSlope!) > STEEP ? FEET_STEEP_LAG_M : FEET_LAG_M;
-    w.y = Math.max(yTo - lag, Math.min(yTo + lag, w.y));
+    const feetLag = Math.abs(w.feetSlope!) > STEEP ? FEET_STEEP_LAG_M : FEET_LAG_M;
+    w.y = Math.max(yTo - feetLag, Math.min(yTo + feetLag, w.y));
     // Facing: the way they walk, unless they are minding the gull (think sets it).
     // (One stepping aside for the tank faces the way they step.)
-    const stepping = as && Math.hypot(as.toE - as.e, as.toN - as.n) > 0.05;
-    const heading = stepping ? Math.atan2(as.toE - as.e, as.toN - as.n) : (f.phase === 'calm' || f.answer === 'flee') && Math.hypot(at.de, at.dn) > 0.5 ? Math.atan2(at.de, at.dn) : f.facing;
-    if (f.phase === 'calm' || f.answer === 'flee') f.facing = heading;
+    if (calm) f.facing = heading;
     f.mover.place(pe, pn, w.y, heading);
   }
 
