@@ -110,6 +110,11 @@ export const ZEBRAS: readonly { road: string; e: number; n: number }[] = [{ road
  */
 export const CONTOUR_EAST_M = 150;
 export const CONTOUR_IN_GRID = 0.85;
+/**
+ * Gull Britannia: (agent contour) and north of Kingswear's south edge (KINGSWEAR_BOX's), for the footpaths' rule in
+ * `carve`: by the castle the paths that cross the car park's road are left as they were (File 6 plays there).
+ */
+export const CONTOUR_SOUTH_M = -260;
 function mostlyInGrid(l: readonly (readonly [number, number])[], inGrid: (e: number, n: number) => boolean): boolean {
   if (!l.every(([e]) => e > CONTOUR_EAST_M)) return false;
   let all = 0;
@@ -653,14 +658,15 @@ export class RoadNetwork {
         }
       }
     }
-    // Gull Britannia: (agent contour) a footpath east of the river that crosses a carved road's corridor comes down to it.
+    // Gull Britannia: (agent contour) a footpath east of the river, on Kingswear's side north of the castle's ground,
+    // that crosses a carved road's corridor comes down to it.
     // Its profile is read from the ground before the roads are cut, and the corridor is laid level with the road, so
     // where today's map draws a path beside Lower Contour Road its strip stood up to 2.8 m over the cut
     // (tests/gull/contour.test.ts). Dartmouth's paths are left as they were.
     for (const p of this.profiles) {
       if (!p.carved || (p.c !== 'f' && p.c !== 'w')) continue;
       for (let k = 0; k < p.h.length; k++) {
-        if (!(p.e[k]! > CONTOUR_EAST_M)) continue;
+        if (!(p.e[k]! > CONTOUR_EAST_M && p.n[k]! > CONTOUR_SOUTH_M)) continue;
         const i = Math.round((p.e[k]! - t.e0) / t.cell - 0.5);
         const j = Math.round((p.n[k]! - t.n0) / t.cell - 0.5);
         if (i < 0 || j < 0 || i >= t.nx || j >= t.ny) continue;
