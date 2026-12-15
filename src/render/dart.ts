@@ -1448,7 +1448,7 @@ export class DartScene {
     // The Royal Dart and its north wing as themselves, from the owner's photographs (src/render/royalDart.ts).
     if (f.buildings.some((b) => landmarkFor(b.r)?.id === 'royal-dart-hotel')) {
       const wing = f.buildings.find((b) => landmarkFor(b.r)?.id === 'royal-dart-wing');
-      this.royalDart = buildRoyalDart(wing?.r);
+      this.royalDart = buildRoyalDart(wing?.r, this.input.era === '1967'); // Gull Britannia: (agent contour) the hotel's 1967 paint
       this.fixed.add(this.royalDart.group);
     }
     // Bayard's Cove Fort as itself (src/render/bayards.ts).
