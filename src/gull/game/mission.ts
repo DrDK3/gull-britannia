@@ -1273,7 +1273,7 @@ export abstract class Mission implements GullHost, GuardHost {
     let blocked = false;
     if (sp > 0.3) {
       const here = W.cellTop(g.pos.e, g.pos.n);
-      // (station67) and a roof the grids leave out with the air under it (Kingswear's footbridge, the shed's gable),
+      // handoff: (station67) and a roof the grids leave out with the air under it (Kingswear's footbridge, the shed's gable),
       // when its underside is low enough to meet her: its top, as though the grids held it.
       const over = (e: number, n: number): number => {
         let top = -Infinity;

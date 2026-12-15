@@ -129,7 +129,7 @@ describe('the train shed and the canopy on the real town', () => {
     expect(list, 'collision.json has a station list').toBeDefined();
     expect(list!.tag).toBe('roof');
     expect(list!.sight).toBe(true);
-    // (station67) and the footbridge's deck, girders, landing and stair (tests/gull/station67.test.ts).
+    // handoff: (station67) and the footbridge's deck, girders, landing and stair (tests/gull/station67.test.ts).
     expect(list!.things.length).toBe(trainShedSolids(kp.main, kp.prof, kp.platform, top).boxes.length + footbridgePlan(t.groundAt).boxes.length);
   });
 

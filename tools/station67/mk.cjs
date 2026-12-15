@@ -14,11 +14,12 @@ const PLACES = {
   plat_north: 'S.look(31.5, 76.0, 1.8, 90, 113)',
   plat_far: 'S.look(150, 158, 1.8, 200, 215)',
   // From Fore Street before the booking office.
-  road: 'S.look(44, 55, 1.8, 33, 71)',
+  road: 'S.look(39.5, 62.2, 1.8, 33, 73)',
   // A gull's height: over the river side, over the yard, and at the footbridge.
   gull_river: 'S.look(-5, 140, 35, 60, 85)',
   gull_yard: 'S.look(150, 120, 30, 60, 85)',
-  bridge: 'S.look(160, 175, 6, 195, 205)',
+  bridge: 'S.look(178, 186, 3.5, 200, 222)',
+  bridge_side: 'S.look(150, 225, 5, 190, 200)',
   bridge_air: 'S.look(210, 230, 25, 185, 200)',
 };
 const shots = Object.entries(PLACES).map(([k, v]) => ({ eval: `${v}; S.hide(); S.sky()`, wait: W, shot: k }));

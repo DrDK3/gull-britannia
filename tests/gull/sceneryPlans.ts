@@ -58,7 +58,7 @@ export function planScenery(detail: 'high' | 'low' = 'high'): SceneryList[] {
   // Kingswear's train shed and canopy, from the platform road's own frame (the game takes them from the drawn station).
   const kp = f.railway ? kingswearPlatform(f.railway, t.groundAt) : undefined;
   const station = kp?.platform ? trainShedSolids(kp.main, kp.prof, kp.platform, platformLevel(kp.main, kp.prof, kp.platform)).boxes : [];
-  // (station67) and the footbridge's deck, girders, landing and stair, with the air under them.
+  // handoff: (station67) and the footbridge's deck, girders, landing and stair, with the air under them.
   if (f.railway) station.push(...footbridgePlan(t.groundAt).boxes);
   const lists = sceneryLists({ parked: street.parkedRest, ground: t.groundAt, moorings, berths, boatfloat: [], lying: [], ships: [], ebbAt: (n, e) => geo.streamPattern(n, e).tidal, furniture: street.furnitureStanding(), station });
   cache.set(detail, lists);

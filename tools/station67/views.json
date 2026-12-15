@@ -124,7 +124,7 @@
   "shot": "plat_far"
  },
  {
-  "eval": "S.look(44, 55, 1.8, 33, 71); S.hide(); S.sky()",
+  "eval": "S.look(39.5, 62.2, 1.8, 33, 73); S.hide(); S.sky()",
   "wait": 6000,
   "shot": "road"
  },
@@ -139,9 +139,14 @@
   "shot": "gull_yard"
  },
  {
-  "eval": "S.look(160, 175, 6, 195, 205); S.hide(); S.sky()",
+  "eval": "S.look(178, 186, 3.5, 200, 222); S.hide(); S.sky()",
   "wait": 6000,
   "shot": "bridge"
+ },
+ {
+  "eval": "S.look(150, 225, 5, 190, 200); S.hide(); S.sky()",
+  "wait": 6000,
+  "shot": "bridge_side"
  },
  {
   "eval": "S.look(210, 230, 25, 185, 200); S.hide(); S.sky()",

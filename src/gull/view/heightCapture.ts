@@ -477,7 +477,7 @@ const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
  * vessels lying still and the moored ships. Plain data, rounded to the centimetre.
  */
 export function gatherScenery(dart: DartScene, ebbAt: (n: number, e: number) => { n: number; e: number } | undefined): SceneryList[] {
-  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: [...SHED_SOLIDS.boxes, ...FOOTBRIDGE_SOLIDS.boxes] }); // (station67) and Kingswear's footbridge, with the air under it
+  return sceneryLists({ parked: dart.streetLife?.parkedRest ?? [], ground: (e, n) => dart.groundAt(e, n), ...dart.afloat, ebbAt, furniture: dart.streetLife?.furnitureStanding() ?? [], station: [...SHED_SOLIDS.boxes, ...FOOTBRIDGE_SOLIDS.boxes] }); // handoff: (station67) and Kingswear's footbridge, with the air under it
 }
 
 /** What the scenery's solids are read from: the scene's plans (gatherScenery), or the same plans built by a test. */
