@@ -325,7 +325,8 @@ describe('the garrison’s tank', () => {
       expect(tank.rounds).toBeGreaterThanOrEqual(2);
       expect(tankWorst).toBeLessThan(30);
       expect(carWorst, carAt).toBeLessThan(60);
-    }, 300_000);
+      // Half an hour of the town: 156 to 187 s on CI as a rule, and 309 s on a slow machine with the same figures printed.
+    }, 600_000);
   }
 
   it('the traffic never drives into it, and nobody is left waiting for it for ever', () => {

@@ -81,7 +81,8 @@ None. The brief gave me the shared files I touched (`game.ts`, `progress.ts`, `A
 - **Two things the branch's own CI run found** (49664584480), put right here:
   1. `padmenus`: Credits stands beside Settings now, so D-pad down alone no longer comes to it. The check takes the route the logbook's check already takes (down to Settings, then right). The menu itself is as the agent built it.
   2. `keptcolour.test.ts`, File 5's whole flight: 64 s against the default 60 s on a slow CI machine (45 and 51 s on the two runs before, the whole part 571 s against 405 and 452 s). No watcher is attached in a unit test (`Mission.watchers` is empty there), so this is the machine and not the medals; that test and File 4's beside it (43 to 50 s) now have 120 s.
-- **Not done:** the pad's suite run here to the end (the machine was loaded by two agents and the pad's taps repeated; CI is its judge).
+- **The pad's suite here:** stopped at 20 of 99 with none failed, the way to Credits among them (the machine was loaded by two agents and the pad's taps repeated); on CI (run 49668535171) it passed whole.
+- **The combined branch's first CI run** (49668535171): 20 of 21 jobs passed; `tankPatrol.test.ts`, half an hour of free flight's town, took 309 s against its 300 s on a machine where the whole part took 748 s (380 to 486 s before). It printed the same figures as every run before (two rounds, the tank held 8.6 s at most, a car 13 s), and the movers' step measured here costs the same on `main` and on this branch (6.47 s and 6.60 s of processor a minute of play, six minutes each): the machine, not the vessels. The two half-hour tests have 600 s now.
 
 ## For the owner (D81; the agent wrote D80, which the patrol vessels took first)
 
