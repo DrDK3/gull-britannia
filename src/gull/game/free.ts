@@ -22,6 +22,24 @@ const MEMO_AFTER = 3;
 /** Within this far of the cruiser in the Range (m), Mother says what she is: once a flight. */
 export const CRUISER_SAID_M = 380;
 export const CRUISER_LINE = 'That is the cruiser Protokol. Twelve six-inch guns, 1,250 men and, we are told, one samovar. Do not sit on the guns.';
+/**
+ * (O-21) The hill's top and the creek, the first time a flight comes within `r` metres of any of a place's points: once
+ * a flight each. (Townstal's point is by its church; the creek's run from its mouth's flats to the mill at its head.)
+ */
+export const PLACE_LINES: readonly { id: string; at: readonly (readonly [number, number])[]; r: number; line: string }[] = [
+  { id: 'townstal', at: [[-1400, 560]], r: 300, line: 'Townstal, the top of the town. From up here the occupation is quite small, Scrumpy. Remember that.' },
+  {
+    id: 'creek',
+    at: [
+      [-1000, 1500],
+      [-1400, 1330],
+      [-1700, 1150],
+      [-1880, 975],
+    ],
+    r: 220,
+    line: 'Old Mill Creek. No sentries, no forms, no tea. Section G is keeping it for later.',
+  },
+];
 
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
@@ -34,6 +52,8 @@ export class FreeFlight extends Mission {
   private memo?: Threshold;
   /** Whether Mother has said what the cruiser in the Range is (once a flight). */
   private cruiserSaid = false;
+  /** (O-21) Which of PLACE_LINES she has said. */
+  private readonly placesSaid = new Set<string>();
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
   private duke?: SteamerRun;
   private dukePerch?: Perch;
@@ -182,6 +202,11 @@ export class FreeFlight extends Mission {
     if (!this.cruiserSaid && Math.hypot(g.pos.e - CRUISER.e, g.pos.n - CRUISER.n) < CRUISER_SAID_M) {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
+    }
+    for (const p of PLACE_LINES) {
+      if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
+      this.placesSaid.add(p.id);
+      this.say(mother, p.line, 6, 'normal');
     }
     for (const ev of this.survey.step(dt, { pos: g.pos, standing: g.mode === Mode.Ground })) {
       if (ev.type === 'fixed') {

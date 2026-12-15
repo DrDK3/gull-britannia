@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CREEK_BOX, HILL_BOX, PLAY_BOUNDS, RANGE_BOX } from '../../src/gull/game/playArea';
-import { FreeFlight, WIND_EDGE } from '../../src/gull/game/free';
+import { FreeFlight, PLACE_LINES, WIND_EDGE } from '../../src/gull/game/free';
 import { Mode } from '../../src/gull/game/gull';
 import { v3, type PlayBox } from '../../src/gull/game/world';
 import { realTown } from './realtown';
@@ -109,6 +109,12 @@ describe('the flight area to the hilltop and Old Mill Creek (O-21)', () => {
     g.flyDir = g.lookDir();
     g.airSpeed = 12;
     const p = new Pilot(m);
+    const heard: string[] = [];
+    const say = m.say.bind(m);
+    m.say = (speaker, text, dur, priority) => {
+      heard.push(text);
+      say(speaker, text, dur, priority);
+    };
     let out = 0;
     let turned = 0;
     let lastYaw = g.yaw;
@@ -132,6 +138,12 @@ describe('the flight area to the hilltop and Old Mill Creek (O-21)', () => {
     // (A real flight: four and a half kilometres at a gull's cruise.)
     expect(m.elapsed).toBeGreaterThan(300);
     expect(out, 'out of the play area').toBe(0);
+    // Mother says where it is, once each, and never that it is out of bounds.
+    for (const pl of PLACE_LINES) {
+      expect(pl.line.length, pl.id).toBeLessThan(140);
+      expect(heard.filter((t) => t === pl.line), pl.id).toHaveLength(1);
+    }
+    expect(heard.filter((t) => t.startsWith('That’s outside the operational area'))).toEqual([]);
     expect(turned, 'turned round by an edge').toBe(0);
     expect(m.running).toBe(true);
   }, 240_000);

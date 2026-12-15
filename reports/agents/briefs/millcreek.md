@@ -89,3 +89,36 @@ The standing crowd is planned place by place now (`src/render/period/streams.ts`
 people's plans"): growing the box no longer moves a person or a bench in the old town. The walkers, the vehicles and
 the kerbs' parked cars are still picks over the whole road list, so new roads in the box reshuffle those everywhere
 (parked cars are solid: one bake, every file's flights).
+
+## Since this brief was written (the lead, 15 December): the flight is open, and the map above was wrong
+
+Step 1 is done by the lead (`reports/agents/creek.md`; `CLAUDE.md`, "The play area is four boxes"). Do not redo it:
+build on it.
+
+- **The boxes.** `HILL_BOX` (e −2200 to −900, n −800 to 1350) and `CREEK_BOX` (e −2200 to 640, n 1100 to 2500) are in
+  `PLAY_BOUNDS.also` (`src/gull/game/playArea.ts`), each joined to the next by more than the wind's edge. The 2 m
+  grids `hill` and `creek` lie under them (`CAPTURE_AREAS`). The whole bake takes about 40 s here (build 19 s, bake
+  39 s), not the many minutes this brief feared; the two grids are 1.0 MB. A fine 0.5 m grid where a player will
+  land (step 4) is still yours.
+- **Where things are, by the baked ground, not by my first guess.** The creek's mouth is at about (−500 to −700,
+  1450 to 1700), with drying flats to (−1100, 1800); from there it runs south-west as one long arm, by (−1400, 1330)
+  and (−1700, 1150), to its head at about (−1900, 950), where the ground is at the tide's level. The mill's
+  buildings are about (−1800, 1150). Townstal's church is about (−1400, 560) by the projection (check it against
+  `churchPlan.ts`); the ground there is 97 to 109 m. The highest ground of the hill is (−970, −370), 182 m, which
+  was inside the old box all along. Noss is on the east bank at about (−300 to 0, 1700 to 2200).
+- **What the first pictures show** (`reports/agents/creek.md` lists them): the hill and the creek are drawn and
+  solid, with today's buildings; a long building stands in the water at the creek's head; nothing moves on the
+  hill, because the moving traffic keeps to the old box and 300 m round it by fixed numbers
+  (`src/render/population.ts`, "the moving traffic keeps to the roads in and about the play area"): widening that
+  is a seeded pick over more roads, which re-deals the 58 vehicles all over the town.
+- **The aircraft.** The jets' warning still counts down to the Higher Ferry, and up-river of it an aircraft touches
+  nothing (`Jets.meet`); a flight appears about 100 m beyond the north edge, 110 m up (decision D69). The
+  helicopters' stations are as they were. Anything tall you add by the river north of the ferry is under the jets'
+  line all the same (`tests/gull/jets.test.ts` flies every slot against the grids, the new ones too).
+- **The train.** A gull riding a train is still put off at Hoodown, (230, 449), where the grids hold trees over the
+  line; the line itself runs on inside the play area to n 2470 before its edge would end the ride.
+- **Mother.** In free flight she says where the hilltop and the creek are, once each (`PLACE_LINES`,
+  `src/gull/game/free.ts`). If you move what the lines are about, move their points.
+- **Tests.** `tests/gull/flightArea.test.ts` holds the seams, the grids and a flight by the player's inputs from the
+  town to Townstal, the creek's head, its mouth, Noss and home. A test that leaves a gull flying hands off can no
+  longer count on the old north or west edge to turn it.
