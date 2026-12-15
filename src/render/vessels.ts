@@ -62,13 +62,30 @@ function applyGlass(): void {
 // ------------------------------------------------------------------ kit
 
 const COLOUR = new THREE.Color();
+/** Gull Britannia: (flotilla) a window's colour in a flat kit's paint. */
+const FLAT_GLASS = 0x26313a;
 
 /** Parts collected per material, merged at the end into one mesh per material. */
 export class Kit {
   private readonly parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  /**
+   * Gull Britannia: (flotilla) glass, steel and rubber drawn in the paint, as their own colours (dark glass), so that a
+   * vessel is one draw for its paint and one for its canvas: the garrison's patrol vessels and the crabbers alongside
+   * them lie in File 1's opening view, under the budget's cap of draws.
+   */
+  flat = false;
 
   /** Add a part (its transform baked in); painted materials take `colour` as vertex colour unless it has one. */
   add(geo: THREE.BufferGeometry, material: THREE.Material, colour?: number, m?: THREE.Matrix4): this {
+    if (this.flat && (material === VMAT.glass || material === VMAT.steel || material === VMAT.rubber)) {
+      const c = material === VMAT.glass ? FLAT_GLASS : (colour ?? (material as THREE.MeshStandardMaterial).color.getHex(THREE.SRGBColorSpace));
+      material = VMAT.paint;
+      colour = c;
+      if (geo.getAttribute('color')) {
+        geo = geo.clone();
+        geo.deleteAttribute('color');
+      }
+    }
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
     if (!g.getAttribute('normal')) g.computeVertexNormals();

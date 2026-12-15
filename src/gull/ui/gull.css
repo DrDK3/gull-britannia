@@ -2730,3 +2730,141 @@ body.gb-hud-paper .gb-ruled {
 .gb-printing .gb-drop {
   z-index: 5;
 }
+
+/* ---------------------------------------------------------------- medals (O-64) */
+
+/*
+ * The medal case: a grid of slips on the paper, each a medal (drawn in code, ui/MedalArt.tsx) and its words. Held ones
+ * on light paper with a solid rule; the rest dashed. The garrison's forms sit apart, each ruled down its left edge as a
+ * form is, with its Russian heading over its English one at the same size.
+ */
+.gb-medal-sheet {
+  max-width: 780px;
+}
+
+.gb-medal-count {
+  font-size: 1.15rem;
+  margin: 0 0 6px;
+}
+
+.gb-medals {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 4px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 10px;
+}
+
+.gb-medal {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  background: var(--paper-light);
+  color: var(--ink);
+}
+
+.gb-medal-open,
+.gb-medal-secret {
+  border-style: dashed;
+  background: var(--paper);
+}
+
+.gb-forms .gb-medal {
+  border-left: 5px solid var(--ink-soft);
+}
+
+.gb-medal-art {
+  flex: none;
+}
+
+.gb-medal-text {
+  min-width: 0;
+}
+
+.gb-medal-text p {
+  margin: 2px 0;
+}
+
+.gb-card .gb-medal-name {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gb-medal-class {
+  font-weight: 700;
+  color: var(--p-info);
+}
+
+.gb-form-head {
+  display: flex;
+  flex-direction: column;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+/* A Russian line is never smaller than the English under it. */
+.gb-form-ru,
+.gb-form-no {
+  font-size: 1rem;
+}
+
+.gb-form-ru {
+  font-weight: 700;
+}
+
+/* The end sheet's "Honours and awards": one line each, the ribbon at its head. */
+.gb-honours-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 8px;
+}
+
+.gb-honours-list li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 4px 0;
+}
+
+.gb-honours-list .gb-ribbon-bar {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.2em;
+}
+
+/* The award in play: an ink plate under the watch, its ribbon at the left. It fades in; under reduced motion it simply appears. */
+.gb-hudroot .gb-medal-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.45em 0.9em;
+  max-width: 38vw;
+  animation: gb-fade 0.3s ease-out both;
+}
+
+.gb-medal-toast-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.gb-medal-toast .gb-ribbon-bar {
+  flex: none;
+  height: 1.6em;
+  width: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-hudroot .gb-medal-toast {
+    animation: none;
+  }
+}
+
+.gb-reduced .gb-medal-toast {
+  animation: none;
+}

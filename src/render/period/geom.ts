@@ -53,6 +53,13 @@ export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
  * vehicles (mergeParts' `finish`): chrome and glass take the light (roughness under installFinish's 0.55, so they keep
  * the sky's mirror), tyres, canvas and the load are matt. The body keeps the material's figures.
  */
+/**
+ * Gull Britannia: (the lead) a body in service paint (mergeParts' `finish: 'matt'`): the garrison's green is matt, at
+ * installFinish's 0.85 and over, so it takes no mirror of the sky. With a car's gloss the lorries were a pale blue
+ * green wherever the sky lit them more than the sun (the performance preset, which has no shadow on them).
+ */
+export const MATT_PAINT: readonly [number, number] = [0.38, -0.15];
+
 export const ROLE_FINISH: Record<Role, readonly [number, number]> = {
   body: [-0.08, 0],
   glass: [-0.4, 0],
@@ -325,7 +332,7 @@ export function extrudeSide(shape: THREE.Shape, width: number, L: number, bevel:
  * Parts merged into one non-indexed geometry with `position`, `normal`, `color` (the role's colour; white where the
  * paint shows) and `aPaint` (1 on the body).
  */
-export function mergeParts(parts: readonly Part[], paintWhite = true, finish = false): THREE.BufferGeometry {
+export function mergeParts(parts: readonly Part[], paintWhite = true, finish: boolean | 'matt' = false): THREE.BufferGeometry {
   const pos: number[] = [];
   // Gull Britannia: (motors) `aFinish`, each vertex's roughness and metalness against the material's (ROLE_FINISH):
   // every merged geometry has it (zero unless `finish`), so that one batch can hold any of them.
@@ -347,7 +354,7 @@ export function mergeParts(parts: readonly Part[], paintWhite = true, finish = f
       nor.push(ns.getX(i), ns.getY(i), ns.getZ(i));
       col.push(c.r, c.g, c.b);
       paint.push(isPaint);
-      const f = finish ? ROLE_FINISH[p.role] : undefined;
+      const f = finish ? (finish === 'matt' && p.role === 'body' ? MATT_PAINT : ROLE_FINISH[p.role]) : undefined;
       fin.push(f ? f[0] : 0, f ? f[1] : 0);
     }
   }
