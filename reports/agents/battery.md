@@ -152,3 +152,13 @@ None is marked `// handoff:` in the code, since the brief named each place; they
 3. The S-125's two rails (the four-rail launcher is later, by the article's dates).
 4. Whether the launchers should follow the jets as they pass (left unbuilt: the tank already lays its gun on the
    gull, and one such joke is enough).
+
+## The lead's pass (15 December)
+
+- Baked on `lead/battery` (main 423d19b): no cell of any grid changed; `cars` 306 to 308 with none gone (the two
+  lorries at (-1193, -358) and (-1241, -342)); `battery` new, 386 things, 25 shapes.
+- The lead's own pictures on both presets: each site from its road at 1.8 m, from its gate, from a gull's height and
+  from the air, and from inside the wire.
+- Changed from them: the way in stopped 4 m outside the wire, in the grass. It now runs from the road (the hill, 13 m
+  beyond the wire) or the park's path (13.5 m) through the gate to the ring (`BatterySite.way`; drawing only, no bake).
+

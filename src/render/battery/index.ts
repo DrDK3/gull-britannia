@@ -522,8 +522,9 @@ function track(k: Kits, s: BatterySite, ground: (e: number, n: number) => number
     // The cable from the middle to the launcher, along the ground.
     ribbon(k.fine, [siteRing(s, b, 3), siteRing(s, b, s.ring - 2)], 0.1, ground, P.black, 0.09);
   }
-  // The way in from the gate to the ring.
-  ribbon(k.fine, smooth([siteRing(s, s.gate, s.wire + 4), siteRing(s, s.gate, (s.wire + inner) / 2), siteRing(s, s.gate, inner)], 2), w, ground, P.track);
+  // The way in, from the road or the path outside (`way` beyond the wire: it stopped 4 m out, in the grass) through
+  // the gate to the ring.
+  ribbon(k.fine, smooth([siteRing(s, s.gate, s.wire + s.way), siteRing(s, s.gate, s.wire), siteRing(s, s.gate, (s.wire + inner) / 2), siteRing(s, s.gate, inner)], 2), w, ground, P.track);
 }
 
 /** The wire: weathered concrete posts round the ring, three strands (two on the low preset), and the gate's barrier. */

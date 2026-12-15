@@ -148,6 +148,8 @@ export interface BatterySite {
   wire: number;
   gate: number;
   gateWidth: number;
+  /** How far beyond the wire the way in runs on the gate's bearing: to the edge of the road or path it leaves (m). */
+  way: number;
   /** The rest, in the site's own frame (x east, y north of the middle; bearing). */
   cabins: readonly { kind: CabinKind; id: string; x: number; y: number; bearing: number }[];
 }
@@ -164,6 +166,7 @@ export const S75_SITE: BatterySite = {
   wire: 74,
   gate: 230,
   gateWidth: 5,
+  way: 13,
   cabins: [
     { kind: 'snr75', id: 'antenna', x: 0, y: 0, bearing: 150 },
     { kind: 'cabin', id: 'control', x: -14, y: 7, bearing: 0 },
@@ -189,6 +192,7 @@ export const S125_SITE: BatterySite = {
   wire: 34,
   gate: 270,
   gateWidth: 4,
+  way: 13.5,
   cabins: [
     { kind: 'snr125', id: 'antenna', x: 0, y: 0, bearing: 165 },
     { kind: 'cabin', id: 'control', x: -11, y: -1, bearing: 0 },
