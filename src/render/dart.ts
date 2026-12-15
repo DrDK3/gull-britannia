@@ -886,6 +886,9 @@ export class DartScene {
     const kit = new Kit();
     // Gull Britannia (agent landmarks2): drawing-only detail (finials, vanes) in its own mesh, which the bake leaves out.
     kit.fine = new Kit();
+    // Gull Britannia (the lead, O-62): a garden's walls and steps follow the ground as drawn (Kit.ground).
+    kit.ground = (e, n) => this.groundAt(e, n);
+    kit.fine.ground = kit.ground;
     // Gull Britannia: stacks, pots, ridge tiles and aerials for 1967 (src/render/fabric/roofscape.ts), two draw calls.
     const roofscape = new Roofscape(this.input.detail === 'low');
     this.roofscape = roofscape;
