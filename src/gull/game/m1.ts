@@ -15,7 +15,7 @@
  * they stand on the town (roofs, quay) so they match the picture.
  */
 import { windOf } from './flight/wind';
-import { Guard, GuardState } from './guard';
+import { FLAP_HEARING, Guard, GuardState } from './guard';
 import { RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Watch } from './m1watch';
@@ -133,6 +133,19 @@ export function friendPose(t: number): { door: number; reach: number; holds: '' 
 /** File 1's words (story/m1.ts): perches, objectives and Private Borovsky's lines, by name. */
 /** A gull this near the courier's table (m, on the map) has found the cove by itself: its lessons end there. */
 const OWN_WAY_M = 100;
+
+/**
+ * (W-18) When the plan may say "go" (Mission1.outOfEarshot): each man this far from the table (m; a metre beyond where a
+ * wingbeat is heard) and with this long still to look away (s; the gull needs a second to come down and one to go).
+ */
+export const GO = { earshot: FLAP_HEARING + 1, left: 3 } as const;
+/**
+ * (W-18) What the sentry hears of a wingbeat at the river wall, looking out (RoutineStep.hears): his plain hearing and
+ * no more. The straight way from the table to the pot passes 5.2 m behind him there, inside FLAP_HEARING: a player at
+ * the mouse's turn rate, who flies that line, was heard and spotted on every start, and one at the trackpad's, whose
+ * wider turn passes at 6.8 m, on none.
+ */
+export const RIVER_HEARS = 0.5;
 
 const P = (id: string) => perch('m1', id);
 const O = (id: string) => objectiveText('m1', id);
@@ -337,7 +350,7 @@ export class Mission1 extends Mission {
     s.routine = [
       { ...M1.post, yaw: WEST, wait: 4, anim: 'idle', say: B('post'), label: 'post', watch: true },
       { ...teaSpot, yaw: toTable(teaSpot), wait: 4, anim: 'sip', say: B('tea'), label: 'tea', watch: true },
-      { ...M1.river, yaw: EAST, wait: 6.5, anim: 'idle', say: B('river'), label: 'river wall', tell: { before: 1.6, say: B('tellRiver'), anim: 'stretch' } },
+      { ...M1.river, yaw: EAST, wait: 6.5, anim: 'idle', say: B('river'), label: 'river wall', hears: RIVER_HEARS, tell: { before: 1.6, say: B('tellRiver'), anim: 'stretch' } },
       { ...M1.river, yaw: toTable(M1.river), wait: 2.5, anim: 'idle', label: 'looks back', watch: true },
       { ...M1.post, yaw: WEST, wait: 2, anim: 'idle', label: 'post', watch: true },
       { ...M1.corner, yaw: SOUTH + 0.25, wait: 3, anim: 'idle', say: B('corner'), label: 'fort side', tell: { before: 1.5, say: B('tellCorner'), anim: 'stretch' } },
@@ -553,7 +566,10 @@ export class Mission1 extends Mission {
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
     if (base && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     const t = M1_STORY.toasts!;
-    if (this.backTurned()) return t[this.gull.isAirborne() ? 'planGoAir' : 'planGo']!;
+    if (this.backTurned()) {
+      const now = this.goNow();
+      return now === 'go' ? t[this.gull.isAirborne() ? 'planGoAir' : 'planGo']! : now === 'late' ? t.planLate! : t.planSoon!;
+    }
     // (the lead) Not "go", and no eye on the table: then the eye is on the gull itself, and the prompt says so.
     return t[this.tableWatched() ? 'planWait' : 'planSeen']!;
   }
@@ -592,6 +608,31 @@ export class Mission1 extends Mission {
     // (finish, V-2) Nor on the gull: a man who has it in his eye (it stared at him) sees it go to the table.
     const away = (g: Guard | undefined) => !g || g.offDuty || g.isBusy() || (!g.watchingNow && !g.noticing);
     return away(this.sentry) && away(this.watch?.corporal);
+  }
+
+  /**
+   * (W-18) Whether "go" is honest now. A back turned is not a man gone: the sentry turns from the table and walks
+   * past it, four metres off, and a gull that lands on it and takes off again is heard (FLAP_HEARING) and then seen.
+   * The plan said "go" the moment he turned, and a player who did as told was spotted with the dispatch on every
+   * start. Each man who is on his feet and unoccupied must be out of earshot of the table, with `GO.left` seconds of
+   * looking away still to come; a man busy with something (his tunic, the pump) hears nothing.
+   */
+  outOfEarshot(): boolean {
+    return this.goNow() === 'go';
+  }
+
+  /**
+   * 'go', or why not yet: 'near' (a man on his feet and unoccupied within earshot of the table) or 'late' (every man
+   * is out of earshot, but one has under `GO.left` seconds of looking away left: too late for this round).
+   */
+  goNow(): 'go' | 'near' | 'late' {
+    let late = false;
+    for (const g of [this.sentry, this.watch?.corporal]) {
+      if (!g || g.offDuty || g.isBusy()) continue;
+      if (Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) <= GO.earshot) return 'near';
+      if (g.routineStep >= 0 && g.windowTimeLeft < GO.left) late = true;
+    }
+    return late ? 'late' : 'go';
   }
 
   protected override onTagged(g: Guard): void {

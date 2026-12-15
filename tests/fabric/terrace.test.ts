@@ -10,7 +10,7 @@ import { SANDQUAY_BUILDINGS } from '../../src/render/sandquay67/plan';
 import { WALL_ANCHORS, WALL_KINDS, planDressing, ringDistance } from '../../src/render/dressing/plan';
 import { PERCHED, fitBuilding, type P2, type Surfaces } from '../../src/render/fabric/streetFit';
 import { HOUSE_MAX_M, HOUSE_MIN_M, PERCH_MARGIN_M, planTerrace, ringArea, type Terrace, type TerraceSource } from '../../src/render/fabric/terrace';
-import { realTownData } from './realData';
+import { dressingInput, realTownData } from './realData';
 import { createMission } from '../../src/gull/game/operations';
 import { realTown } from '../gull/realtown';
 
@@ -123,6 +123,17 @@ describe('terraces of the real town', () => {
 
   it('splits the hillside terraces', () => {
     expect(split.length).toBeGreaterThan(80);
+  });
+
+  // Gull Britannia (the lead, 15 December 2026): the later wall pieces (LATER_WALLS, the later banners) give the rule
+  // no anchor, so that they change no roof and need no bake; they must then hang on outlines it leaves whole. (The
+  // test further down plans the dressing on the bare town; this one plans what the game plans.)
+  it('has no wall piece of the dressing, as the game plans it, on an outline drawn as houses', () => {
+    const plan = planDressing(dressingInput(T));
+    expect(plan.missed).toEqual([]);
+    const walls = plan.pieces.filter((p) => WALL_KINDS.has(p.kind));
+    expect(walls.length).toBeGreaterThan(60);
+    for (const s of split) for (const p of walls) expect(ringDistance(s.ring, p.e, p.n), `${p.kind} ${p.face ?? ''} at (${p.e.toFixed(1)}, ${p.n.toFixed(1)}) by ${s.k}`).toBeGreaterThan(0.6);
   });
 
   it('cuts each exactly, into houses of an even width in range, numbered uniquely', () => {

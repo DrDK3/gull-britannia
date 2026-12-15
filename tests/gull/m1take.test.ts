@@ -64,6 +64,14 @@ describe('File 1: the moment to steal (V-2)', () => {
       seen = m.backTurned();
     }
     expect(seen).toBe(true);
+    // (W-18) His back turned beside the table is not yet "go": the plate waits for his ears.
+    expect(new Coach(m).prompt()?.text).toBe(M1_STORY.toasts!.planSoon);
+    let gone = false;
+    for (let i = 0; i < 20 * 60 && !gone; i++) {
+      step(m, 1);
+      gone = m.backTurned() && m.outOfEarshot();
+    }
+    expect(gone).toBe(true);
     expect(new Coach(m).prompt()?.text).toBe(GO);
   });
 

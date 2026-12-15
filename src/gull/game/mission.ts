@@ -2437,7 +2437,12 @@ export abstract class Mission implements GullHost, GuardHost {
         const flat = dist2d(g.pos, wanted.pos);
         if (!g.isAirborne() && flat < DELIVERY_REACH && Math.abs(g.pos.h - wanted.pos.h) < 3) return `Hold {forward} to walk to ${wanted.label}, then {interact}.`;
         const what = theName(it.name);
-        return `${what.charAt(0).toUpperCase()}${what.slice(1)} goes to ${wanted.label}. Hold {land} at the marker.`;
+        const goes = `${what.charAt(0).toUpperCase()}${what.slice(1)} goes to ${wanted.label}.`;
+        // (W-18) On its feet in the open with the thing, a long way from where it goes: the first thing named is the
+        // take-off. Told only "hold {land} at the marker", a literal player stood on the courier's table with the
+        // dispatch in its beak for as long as it took to read the line, and on two starts in twenty the sentry turned.
+        if (!g.isAirborne() && g.mode !== Mode.Tumble && !this.world.roomAt(g.pos.e, g.pos.n, g.pos.h + 0.2)) return `Hold {flap} to take off. ${goes}`;
+        return `${goes} Hold {land} at the marker.`;
       }
       if (it.isFood) return `[F] Eat ${it.name.toLowerCase()}   [E] Set down   (or stash it at the nest)`;
       return `[E] Set down ${it.name.toLowerCase()}`;

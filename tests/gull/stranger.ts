@@ -33,6 +33,7 @@ import type { Mission, MissionEvent } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
 import type { TankPatrol } from '../../src/gull/game/tankPatrol';
 import type { Townsfolk } from '../../src/gull/game/townsfolk';
+import { TRACKPAD_RATE } from '../../src/gull/app/input';
 import { MessageBus, momentIsUrgent, radioPriorityOf, readingTime } from '../../src/gull/app/messages';
 import { missionGround } from '../../src/render/period/crowd';
 import { WATER } from './m1world';
@@ -101,6 +102,14 @@ export interface RadioRead {
   most10At: number;
 }
 
+/** A hand on a mouse turns the view about as fast as this (rad/s). */
+export const MOUSE_TURN = { yaw: 3.2, pitch: 3.2 } as const;
+/**
+ * (W-18) The trackpad's profile with the pointer at the picture's edge (`trackpadSteer`, src/gull/app/input.ts): the
+ * slowest the view turns for any player, and slower still up and down.
+ */
+export const TRACKPAD_TURN = { yaw: TRACKPAD_RATE, pitch: TRACKPAD_RATE * 0.6 } as const;
+
 /** The stranger, with the coach and the bus beside it. */
 export class Stranger {
   readonly coach: Coach;
@@ -111,10 +120,12 @@ export class Stranger {
   /** The most reading waiting in the bus's queue (s), and when. */
   worstWait = 0;
   worstAt = 0;
-  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, stuck: 0, react: 0, crab: 0 };
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, landEmpty: false, stuck: 0, react: 0, crab: 0 };
   private onAir?: number;
   /** Called after each step (tests watch the gull). */
   each?: () => void;
+  /** How fast it turns its view (rad/s): a mouse's by default; `TRACKPAD_TURN` for the slowest hand the game allows. */
+  turn: { yaw: number; pitch: number } = MOUSE_TURN;
 
   constructor(readonly m: Mission) {
     this.coach = new Coach(m);
@@ -165,9 +176,10 @@ export class Stranger {
 
   private lookYaw(yaw: number, pitch: number): void {
     const g = this.g;
-    const r = 3.2 * DT;
+    const ry = this.turn.yaw * DT;
+    const rp = this.turn.pitch * DT;
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-    g.look(Math.max(-r, Math.min(r, wrap(yaw - g.yaw))), Math.max(-r, Math.min(r, pitch - g.pitch)));
+    g.look(Math.max(-ry, Math.min(ry, wrap(yaw - g.yaw))), Math.max(-rp, Math.min(rp, pitch - g.pitch)));
   }
 
   private lookAt(p: { e: number; n: number; h: number }): void {
@@ -283,7 +295,17 @@ export class Stranger {
         const de = T.e - g.pos.e;
         const dn = T.n - g.pos.n;
         const flat = Math.hypot(de, dn);
+        // (W-18) A landing begun with an empty beak at the file's thing is over when the thing is in the beak (snatched
+        // on the wing) and the marker has gone elsewhere (the pot, 300 m off). It once held {land} on, and came down
+        // by the sentry. Only that case: told "over her port side into the river" with the wheel in its beak
+        // (File 4), it holds {land} down to the water though the marker has gone to the roof, which is what the
+        // prompt asks; flying straight at the roof from her side it is seen from the jetty on two starts in six.
+        if (st.landing > 0 && st.landEmpty && m.beak?.isMission && flat >= 20 && st.landAt && Math.hypot(T.e - st.landAt.e, T.n - st.landAt.n) > 25) st.landing = 0;
         if (!flyOn && (flat < 20 || st.landing > 0)) {
+          if (st.landing === 0) {
+            st.landAt = { e: T.e, n: T.n };
+            st.landEmpty = !m.beak;
+          }
           if (/\{scout\}/.test(pr)) {
             c.scout = true;
             this.lookAt(T);
@@ -383,9 +405,10 @@ export interface WholeRun {
  * The stranger plays file `id` on `seed` from its first second: until the file ends, or `cap` s of its clock, or (with
  * `giveUp`) that many seconds without the file's own thing in the beak, or (with `untilDelivered`) the delivery made.
  */
-export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: number; untilDelivered?: boolean; deliver: string }): WholeRun {
+export function wholeFile(id: string, seed: number, o: { cap: number; giveUp?: number; untilDelivered?: boolean; deliver: string; turn?: { yaw: number; pitch: number } }): WholeRun {
   const { m } = layFile(id, { seed });
   const s = new Stranger(m);
+  if (o.turn) s.turn = o.turn;
   let got = -1;
   let delivered = -1;
   s.each = () => {

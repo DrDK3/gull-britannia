@@ -52,6 +52,10 @@ export const M1_STORY: FileStory = {
     // (V-2, the fifth review) "go" said how: the stranger, twenty of twenty, never took the dispatch.
     planGo: 'His back is turned. {flap} off, {land} on the table, {interact} to take the dispatch.',
     planGoAir: 'His back is turned. {land} on the table, then {interact} to take the dispatch.',
+    // (W-18) His back turned, and still beside the table: he hears a gull land there, and one take off.
+    planSoon: 'His back is turned. Wait until he is out of earshot.',
+    // (W-18) Out of earshot, with under three seconds of his back left: too late for this round.
+    planLate: 'He is about to look back. Wait for his next round.',
   },
 
   perches: {
