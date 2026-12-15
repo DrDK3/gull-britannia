@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, OPERATIONS } from '../../src/gull/app/briefings';
 import { RULES } from '../../src/gull/game/awards';
-import { Coach } from '../../src/gull/game/coach';
+import { Coach, NO_SENSE } from '../../src/gull/game/coach';
 import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4';
 import { M5_WATER } from '../../src/gull/game/m5';
@@ -53,7 +53,7 @@ describe('The campaign, as a chain', () => {
     expect(b.orders.length).toBeGreaterThan(0);
     // Its lessons, or none: the coach can be built on it, and each lesson has words.
     const coach = new Coach(m);
-    for (const l of coach.lessons) expect((typeof l.text === 'string' ? l.text : l.text(m)).length, `${id} ${l.id}`).toBeGreaterThan(0);
+    for (const l of coach.lessons) expect((typeof l.text === 'string' ? l.text : l.text(m, NO_SENSE)).length, `${id} ${l.id}`).toBeGreaterThan(0);
     // Its personnel rules: one for each entry in the story.
     const rules = RULES[id];
     expect(rules, id).toBeDefined();

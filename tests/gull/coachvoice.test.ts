@@ -4,7 +4,7 @@
  * finding 9, File 6): no lesson may share five words in a row with anything said on the radio.
  */
 import { describe, expect, it } from 'vitest';
-import { LESSONS, type Lesson, type Teaches } from '../../src/gull/game/coach';
+import { LAND_CLIMB, LESSONS, NO_SENSE, type Lesson, type Teaches } from '../../src/gull/game/coach';
 import { OPERATION_IDS, createMission } from '../../src/gull/game/operations';
 import { REACTIVE, allRadio } from '../../src/gull/game/story';
 import { realTown } from './realtown';
@@ -43,7 +43,8 @@ describe('the coach and the radio', () => {
       const list: Lesson[] = [...(LESSONS[id] ?? []), ...own];
       for (const l of list) {
         lessons++;
-        const texts = [typeof l.text === 'function' ? l.text(m) : l.text, l.nudge ?? ''];
+        const texts = [typeof l.text === 'function' ? l.text(m, NO_SENSE) : l.text, (typeof l.nudge === 'function' ? l.nudge(m, NO_SENSE) : l.nudge) ?? ''];
+        if (l.id === 'land') texts.push(LAND_CLIMB);
         for (const t of texts) for (const r of runs(t)) if (said.has(r)) clashes.push(`${id}/${l.id}: “${r}” is also in ${said.get(r)}`);
       }
     }

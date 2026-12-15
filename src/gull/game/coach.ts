@@ -124,6 +124,8 @@ export function tokenise(text: string): string {
 }
 
 const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, downs: 0, aloft: 0 };
+/** A lesson that has only just come up: for whoever reads a lesson's text outside play (a test, a list of what is taught). */
+export const NO_SENSE: Readonly<CoachSense> = ZERO;
 const RELAUNCH = 'Hold {flap} to take off.';
 /** Half-angle of "ahead" for the steering lesson (rad). */
 const AHEAD = 0.26;

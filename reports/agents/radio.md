@@ -45,6 +45,24 @@ over a lesson's prompt, and File 5's "Wait on her until mid-river" is a lesson's
   30 s before (five looped, with twelve take-offs each), 35 within 8 s now. A lesson's `text` and `nudge` may now read
   the coach's senses (`CoachSense.downs`, `aloft`).
 
+## How it was verified
+
+- `npm run typecheck` and `npm run lint`: clean.
+- `npm test` on the branch before the landing lesson went in: 187 of 188 files, 1,654 of 1,656 tests; the two that
+  failed (`stealth.test.ts`) waited 8 s for File 2's sheet, which now comes after the flight home, and wait 50 s now.
+  After it: the coach's four files, File 1's tests, `firststarts1`, `firststarts2`, `openings`, `strangerFinishes1`,
+  `stealth`, `landlesson`, `keptcolour`, `lastwords`, File 5's tests: all pass. The whole suite again on CI.
+- `tests/gull/keptcolour.test.ts` (8 tests): the kept queue's rules; the bus says colour over an idle lesson and over
+  no other; File 5 by the literal stranger (Coco's line the first colour on the air, within 4 s of her name; every
+  aside once, before the exchange; no silence over 45 s before it; Krull's relay after the film; nothing after the
+  delivery); File 4 on two starts (received, relay, leave, in that order; the sheet within 40 s of the wheel; no
+  silence over 10 s; the Marshal's walk under 20 s).
+- `tests/gull/lastwords.test.ts`: Files 2 and 3 after the thing is home.
+- `tests/gull/landlesson.test.ts` (3 tests): the first approach as before; six places down by the station, each on
+  the roof within 15 s; the climb gives way after `LAND_CLIMB_S` in the air.
+- Pictures, 960 by 540: File 5's deck with "She was in the Woofen SS…" on the radio over "Wait on her until
+  mid-river"; File 4's Marshal on the jetty 8 m short of the plank, and at her hatch with the leave line on the radio.
+
 ## Interfaces others need
 
 - Write scene-setting as `aside('mother', '…')`; write a remark on the moment as `say(…, 'flavour')`.
