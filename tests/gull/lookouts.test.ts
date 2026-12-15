@@ -17,6 +17,7 @@ import { CHECKPOINT_PEOPLE } from '../../src/gull/game/checkpoints';
 import { addTownsfolk, street } from './moverPlans';
 import { realTown } from './realtown';
 import { drawnFootInput, realTownData } from '../fabric/realData';
+import { BATTERY_CREW } from '../../src/gull/game/battery';
 
 function lookouts(detail: 'high' | 'low') {
   const w = realTown();
@@ -33,7 +34,8 @@ describe('the lookouts on the two church towers', () => {
     expect(men.length).toBe(2);
     // (O-43, O-59) Only the garrison's band on the bandstand (src/render/period/band.ts: five) and the permit checks'
     // people (src/gull/game/checkpoints.ts) come after them.
-    const n = plan.standing.length - CHECKPOINT_PEOPLE;
+    // (O-54) and after them the missile batteries' crews (src/gull/game/battery.ts).
+    const n = plan.standing.length - CHECKPOINT_PEOPLE - BATTERY_CREW.length;
     expect(men.map((m) => m.i)).toEqual([n - 7, n - 6]);
     expect(lookouts('low').men).toEqual(men);
     for (const [k, m] of men.entries()) {
