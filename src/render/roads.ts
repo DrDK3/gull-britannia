@@ -1259,11 +1259,14 @@ export class RoadNetwork {
       const v = j * t.nx + i;
       return (out[v]! * (1 - fx) + out[v + 1]! * fx) * (1 - fy) + (out[v + t.nx]! * (1 - fx) + out[v + t.nx + 1]! * fx) * fy;
     };
-    // Kingswear's paths are left as they were (agent contour's ground).
+    // Kingswear's paths are left as they were (agent contour's ground), and so is the way through Bayard's Cove Fort,
+    // whose yard is cut for it (`layFortYard`) and walked at its own floor.
+    const nearBayardsFort = (e: number, n: number): boolean =>
+      inBayardsFort(e, n) || inBayardsFort(e + 4, n) || inBayardsFort(e - 4, n) || inBayardsFort(e, n + 4) || inBayardsFort(e, n - 4);
     for (const p of this.profiles) {
       if (!p.carved || p.c !== 'f') continue;
       for (let k = 0; k < p.h.length; k++) {
-        if (inKingswear(p.e[k]!, p.n[k]!)) continue;
+        if (inKingswear(p.e[k]!, p.n[k]!) || nearBayardsFort(p.e[k]!, p.n[k]!)) continue;
         const le = -p.dn[k]!;
         const ln = p.de[k]!;
         const off = Math.max(0, p.w - 0.2);
