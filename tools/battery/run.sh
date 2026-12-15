@@ -8,7 +8,7 @@ DIST=$1 OUT=$2 STEPS=$3
 if curl -s -o /dev/null http://127.0.0.1:4266/; then echo "port 4266 is already served: stopping" >&2; exit 1; fi
 quiet=0
 while [ $quiet -lt 2 ]; do
-  if [ "$(pgrep -f chrom | wc -l)" -eq 0 ]; then quiet=$((quiet + 1)); else quiet=0; fi
+  if [ "$(pgrep -f '[c]hrom' | wc -l)" -eq 0 ]; then quiet=$((quiet + 1)); else quiet=0; fi
   [ $quiet -lt 2 ] && sleep 20
 done
 "$VITE" preview --port 4266 --strictPort --outDir "$DIST" > /dev/null 2>&1 &
