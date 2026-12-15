@@ -39,14 +39,17 @@ export interface CoachSense {
   onMarker: number;
   /** Time spent kiting (hanging in a headwind on the brake). */
   kited: number;
+  /** Whether the gull has been on its feet or afloat while the lesson was up (1 or 0), and its time in the air since. */
+  downs: number;
+  aloft: number;
 }
 
 export interface Lesson {
   id: string;
   /** One instruction about one verb, with `{action}` tokens. */
-  text: string | ((m: Mission) => string);
+  text: string | ((m: Mission, s: CoachSense) => string);
   /** Said instead once `patience` seconds have passed without success (default: the same text, marked as a nudge). */
-  nudge?: string;
+  nudge?: string | ((m: Mission, s: CoachSense) => string | undefined);
   /** Seconds before the nudge (default 20). */
   patience?: number;
   /** Shown only while this holds (default: as soon as the lessons before it are done). */
@@ -120,7 +123,7 @@ export function tokenise(text: string): string {
     .replace(/\b(with|hold|press|tap|hit) ([A-Z])\b(?![’'-])/g, (whole, verb: string, key: string) => (BY_KEY[key] ? `${verb} {${BY_KEY[key]}}` : whole));
 }
 
-const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0 };
+const ZERO: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, downs: 0, aloft: 0 };
 const RELAUNCH = 'Hold {flap} to take off.';
 /** Half-angle of "ahead" for the steering lesson (rad). */
 const AHEAD = 0.26;
@@ -131,6 +134,20 @@ function flatDistanceToPerch(m: Mission, id: string): number {
   const p = m.perches.find((x) => x.id === id);
   return p ? Math.hypot(p.pos.e - m.gull.pos.e, p.pos.n - m.gull.pos.n) : Infinity;
 }
+
+/**
+ * (W-19) The landing lesson's second try. `{land}` never climbs (LAND_FLARE_M), so a gull that came down short of the
+ * station's roof and took off again from the Embankment was told to hold it, sank, was told to take off, and so on:
+ * twelve times in half a minute from five places in thirty-six round the station. A gull that has been down once
+ * with the lesson up, and is under the roof, is told to climb over it first; for `LAND_CLIMB_S` of each flight, and
+ * then to look and land again (under the canopy there is no climbing over anything, and the look still finds the roof).
+ */
+export const LAND_CLIMB = 'The roof is above you. Hold {flap} to climb over it.';
+export const LAND_CLIMB_S = 6;
+const climbFirst = (m: Mission, s: CoachSense) => {
+  const p = m.perches.find((x) => x.id === 'station');
+  return !!p && s.downs > 0 && s.aloft < LAND_CLIMB_S && flatDistanceToPerch(m, 'station') < 25 && p.pos.h > m.gull.pos.h;
+};
 
 /** The gull flies itself (game/gull.ts FlightStyle). */
 const steady = (m: Mission) => m.gull.flight === 'steady';
@@ -260,8 +277,8 @@ export const LESSONS: Record<string, Lesson[]> = {
       id: 'land',
       air: true,
       // The landing key also brakes: it is named only once the roof is within its reach, or the gull would stop short.
-      text: (m) => (flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
-      nudge: 'Close to the roof, hold {land} and look at it.',
+      text: (m, s) => (climbFirst(m, s) ? LAND_CLIMB : flatDistanceToPerch(m, 'station') < 25 ? 'Hold {land} and look at the roof to land.' : 'Fly to the yellow marker: the station roof.'),
+      nudge: (m, s) => (climbFirst(m, s) ? undefined : 'Close to the roof, hold {land} and look at it.'),
       patience: 45,
       // On the station roof, or the lessons ended by the gull's own road (Mission1.endLessons).
       done: (m) => !m.inLessons(),
@@ -415,6 +432,10 @@ export class Coach {
       if (g.scouting) s.scouted += dt;
       if (g.kiting) s.kited += dt;
       if (g.isAirborne()) s.airborne += dt;
+      if (g.mode === Mode.Ground || g.mode === Mode.Water) {
+        s.downs = 1;
+        s.aloft = 0;
+      } else if (g.isAirborne()) s.aloft += dt;
       if (this.markerAhead()) s.onMarker += dt;
       else s.onMarker = 0;
     }
@@ -431,7 +452,7 @@ export class Coach {
   private rest(dt: number): void {
     const l = this.current;
     if (!l?.showFor) return;
-    const text = typeof l.text === 'function' ? l.text(this.mission) : l.text;
+    const text = typeof l.text === 'function' ? l.text(this.mission, this.sense) : l.text;
     // New words are progress (the gull has turned into the wind): the clock starts again.
     let w = this.words.get(l.id);
     if (!w || w.text !== text) this.words.set(l.id, (w = { text, t: 0 }));
@@ -531,7 +552,8 @@ export class Coach {
     if (l) {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
       const nudged = this.sense.shown > (l.patience ?? 20);
-      const text = nudged && l.nudge ? l.nudge : typeof l.text === 'function' ? l.text(m) : l.text;
+      const nudge = nudged ? (typeof l.nudge === 'function' ? l.nudge(m, this.sense) : l.nudge) : undefined;
+      const text = nudge ?? (typeof l.text === 'function' ? l.text(m, this.sense) : l.text);
       return this.make(l.id, text, 'lesson', nudged, !!l.idle?.(m));
     }
     // The mission's own prompt is about what is in reach right now: it comes before a general reminder.

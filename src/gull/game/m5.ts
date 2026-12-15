@@ -34,7 +34,7 @@ import { Mist } from './mist';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M5_STORY, beat, objectiveText, perch, tagOf, type CastId } from './story';
+import { M5_STORY, beat, objectiveText, perch, type CastId } from './story';
 import { STEAMER_BERTH, STEAMER_PADDLE, steamerSolids } from './steamer';
 import { dist, dist2d, insideSolid2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';

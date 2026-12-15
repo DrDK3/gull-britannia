@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionsIn, isAction } from '../../src/gull/game/actions';
-import { Coach, LESSONS, REMINDERS, tokenise } from '../../src/gull/game/coach';
+import { Coach, LAND_CLIMB, LESSONS, REMINDERS, tokenise, type CoachSense } from '../../src/gull/game/coach';
 import { Mode, type FlightStyle, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
 import { Mission2 } from '../../src/gull/game/m2';
@@ -299,11 +299,13 @@ describe('the coach', () => {
 
   it('writes every lesson as one short instruction that names actions, never keys', () => {
     const m = m1();
-    const texts: string[] = REMINDERS.map((r) => r.text);
+    const texts: string[] = [...REMINDERS.map((r) => r.text), LAND_CLIMB];
+    const none: CoachSense = { shown: 0, turned: 0, flapped: 0, climbed: 0, braked: 0, scouted: 0, airborne: 0, onMarker: 0, kited: 0, downs: 0, aloft: 0 };
     for (const list of Object.values(LESSONS)) {
       for (const l of list) {
-        texts.push(typeof l.text === 'function' ? l.text(m) : l.text);
-        if (l.nudge) texts.push(l.nudge);
+        texts.push(typeof l.text === 'function' ? l.text(m, none) : l.text);
+        const nudge = typeof l.nudge === 'function' ? l.nudge(m, none) : l.nudge;
+        if (nudge) texts.push(nudge);
       }
     }
     for (const t of texts) {

@@ -42,7 +42,7 @@ import { M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M4_STORY, beat, fill, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
+import { M4_STORY, beat, fill, objectiveText, perch, pool, toast, type CastId } from './story';
 import { dist, dist2d, v3, type Room, type V3, type World } from './world';
 import { KITE_LESSON, type Lesson } from './coach';
 

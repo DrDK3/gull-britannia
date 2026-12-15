@@ -156,7 +156,8 @@ function m2Finish(m: Mission2): Results {
   m.gull.spawn(v3(m.pot.pos.e, m.pot.pos.n + 0.5, m.pot.pos.h + 2), 0);
   m.gull.setMode(Mode.Air);
   m.interact();
-  return results(m);
+  // (W-11) The Order is home; the sheet comes after the flight home, 40 s at the most (LAP).
+  return results(m, 50);
 }
 
 describe('Scoring: the unseen route is worth the most', () => {
