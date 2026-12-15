@@ -33,8 +33,7 @@ function whereWords(m: Medal): string {
 function classWords(m: Medal, cls: number): string | undefined {
   const name = className(m, cls);
   if (!name) return undefined;
-  const of = ['', 'one', 'two', 'three', 'four'][classCount(m)] ?? String(classCount(m));
-  return `${name} (${cls} of ${of})`;
+  return `${name} · ${cls} of ${classCount(m)}`;
 }
 
 function MedalItem({ m, held }: { m: Medal; held: Case['held'][string] | undefined }) {
@@ -43,7 +42,7 @@ function MedalItem({ m, held }: { m: Medal; held: Case['held'][string] | undefin
   const cls = held?.cls ?? 1;
   return (
     <li className={`gb-medal gb-medal-${state}`} data-medal={m.id} data-held={held ? held.cls : 0}>
-      <MedalFigure m={m} cls={cls} state={state} />
+      <MedalFigure m={m} cls={cls} state={state} size={92} />
       <div className="gb-medal-text">
         {m.issuer === 'garrison' && (
           <div className="gb-form-head">

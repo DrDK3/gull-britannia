@@ -142,7 +142,15 @@ function ErrorCard({ st }: { st: GameState }) {
 }
 
 function Title({ game, st }: { game: GullGame; st: GameState }) {
-  const [view, setView] = useState<'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals'>('menu');
+  type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals';
+  const [view, setViewNow] = useState<View>('menu');
+  // (medals, O-64) The page the menu came back from: its button takes the focus again, not File 1's.
+  const [back, setBack] = useState<View | null>(null);
+  const setView = (v: View) => {
+    if (v === 'menu') setBack(view);
+    setViewNow(v);
+  };
+  const backTo = (v: View) => (back === v ? true : undefined);
   const done = st.saved.done;
   const unlocked = (i: number) => st.settings.unlockAll || i === 0 || done.includes(OPERATIONS[i - 1]!.id);
   // A postscript is not listed until it is open: a fresh profile sees the campaign's six files.
@@ -187,7 +195,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                       Finish the previous operation to open the next file.
                     </p>
                   )}
-                  <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
+                  <button className={open ? (i === first ? 'gb-primary' : '') : 'gb-locked'} data-autofocus={i === first && !back ? true : undefined} disabled={!open} aria-describedby={open ? undefined : 'gb-locked-note'} data-next={next || undefined} onClick={() => game.showBriefing(o.id)}>
                     <b>
                       File {OPERATIONS.indexOf(o) + 1}: {o.title}
                     </b>
@@ -209,23 +217,23 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 {FORM_27G.titleLine}
               </p>
             )}
-            <button onClick={() => setView('weather')}>
+            <button onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
             </button>
-            <button className="gb-half-short" onClick={() => setView('personnel')}>
+            <button className="gb-half-short" onClick={() => setView('personnel')} data-autofocus={backTo('personnel')}>
               <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file</span>
             </button>
-            <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook>
+            <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook data-autofocus={backTo('logbook')}>
               <b>Form 27G</b>{' '}
               <span className="gb-fine">
                 — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
               </span>
             </button>
             {/* (medals, O-64) Beside Controls, with Credits beside Settings: no row more than before at 960×540. */}
-            <button className="gb-half" onClick={() => setView('medals')} data-medals>
+            <button className="gb-half" onClick={() => setView('medals')} data-medals data-autofocus={backTo('medals')}>
               Medal case<span className="gb-fine"> — {heldCount(st.medals)} of {MEDALS.length} held</span>
             </button>
-            <button className="gb-half" onClick={() => setView('controls')}>
+            <button className="gb-half" onClick={() => setView('controls')} data-autofocus={backTo('controls')}>
               Controls
             </button>
             <button
@@ -234,10 +242,11 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 track('settings-opened', { file: 'title' });
                 setView('settings');
               }}
+              data-autofocus={backTo('settings')}
             >
               Settings
             </button>
-            <button className="gb-half" onClick={() => setView('credits')}>
+            <button className="gb-half" onClick={() => setView('credits')} data-autofocus={backTo('credits')}>
               Credits<span className="gb-fine">, licences and privacy</span>
             </button>
             <FeedbackLink where="title" />
