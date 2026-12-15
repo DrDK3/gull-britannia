@@ -35,6 +35,14 @@ export const ALERT_LEVEL_NAMES = ['calm', 'suspicious', 'searching', 'alarmed'] 
 export const ALERT_RUNGS = [0, 20, 50, 80] as const;
 export const ALERT_TOP = 100;
 
+/** The rung a heat stands on. */
+export function levelAt(heat: number): AlertLevelId {
+  if (heat >= ALERT_RUNGS[3]) return AlertLevel.Alarmed;
+  if (heat >= ALERT_RUNGS[2]) return AlertLevel.Searching;
+  if (heat >= ALERT_RUNGS[1]) return AlertLevel.Suspicious;
+  return AlertLevel.Calm;
+}
+
 /** What each kind of incident adds. */
 export const HEAT = {
   /** A soldier wonders about the gull: the question mark. */
@@ -127,6 +135,20 @@ export class AlertLadder {
    */
   standing: string | undefined;
 
+  /** The rung the ladder stands on before anything has happened (`minimum`): File 6's "searching"; elsewhere calm. */
+  get standingLevel(): AlertLevelId {
+    return levelAt(this.minimum);
+  }
+
+  /**
+   * (W-1) Whether the garrison is roused: searching or worse, and above the rung the file stands on. It is what the
+   * interface calls the moment that matters. File 6 stands on "searching" all night, and read by the level alone its
+   * whole night was that moment: no lesson's prompt, wind mark or toast was ever on its screen.
+   */
+  get roused(): boolean {
+    return this.level >= AlertLevel.Searching && this.level > this.standingLevel;
+  }
+
   /** The heat below which it will not cool: one rung under the peak (and never below `minimum`). */
   get floor(): number {
     return Math.max(ALERT_RUNGS[Math.max(this.peak - 1, 0)]!, this.minimum);
@@ -175,10 +197,7 @@ export class AlertLadder {
   }
 
   private settle(): AlertLevelId {
-    let l: AlertLevelId = AlertLevel.Calm;
-    if (this.heat >= ALERT_RUNGS[3]) l = AlertLevel.Alarmed;
-    else if (this.heat >= ALERT_RUNGS[2]) l = AlertLevel.Searching;
-    else if (this.heat >= ALERT_RUNGS[1]) l = AlertLevel.Suspicious;
+    const l = levelAt(this.heat);
     this.level = l;
     if (l > this.peak) this.peak = l;
     return l;

@@ -7,6 +7,7 @@
  * wall low down. The literal stranger plays it all in strangerFinishes6.test.ts.
  */
 import { describe, expect, it } from 'vitest';
+import { AlertLadder, AlertLevel } from '../../src/gull/game/alert';
 import { Coach } from '../../src/gull/game/coach';
 import { GuardState } from '../../src/gull/game/guard';
 import { Mode, NO_CONTROLS, RADIUS, flapLimit, type GullControls } from '../../src/gull/game/gull';
@@ -297,5 +298,32 @@ describe('File 6: the two waits after the hand-over (W-1)', () => {
     run(m, 0.05);
     expect(dist(m.currentTarget()!, roof.pos)).toBeLessThan(0.1);
     expect(m.prompt()).toBe(say('waitKey'));
+  });
+});
+
+describe('File 6: its night is not the moment that matters (W-1)', () => {
+  // The quiet HUD puts lessons' prompts, the wind mark and the toasts away while the garrison is roused (game.ts,
+  // HudState.climax). File 6 stands on "searching" from its first second: read by the level alone, nothing the file
+  // teaches was ever on a player's screen.
+  it('a ladder is roused at "searching", unless that is where the file stands', () => {
+    const calm = new AlertLadder();
+    expect(calm.standingLevel).toBe(AlertLevel.Calm);
+    expect(calm.roused).toBe(false);
+    calm.raise('script', 40, 0);
+    expect(calm.name).toBe('suspicious');
+    expect(calm.roused).toBe(false);
+    calm.raise('script', 40, 100);
+    expect(calm.name).toBe('searching');
+    expect(calm.roused).toBe(true);
+
+    const m = mission();
+    expect(m.alert.name).toBe('searching');
+    expect(m.alert.standingLevel).toBe(AlertLevel.Searching);
+    expect(m.alert.roused).toBe(false);
+    run(m, 20, { flap: true, forward: true });
+    expect(m.alert.roused).toBe(false);
+    m.alert.raise('script', 40, m.elapsed);
+    expect(m.alert.name).toBe('alarmed');
+    expect(m.alert.roused).toBe(true);
   });
 });

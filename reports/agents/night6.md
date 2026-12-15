@@ -14,6 +14,11 @@ a player meets them.
   in the landing assist's cone, while the window's own place was beyond its reach.
 - The doze was taught by a lesson that was gone before the player was there. On the terrace nothing said whether the
   Colonel was asleep, how long for, or where the orderly was.
+- **None of the file's lessons was ever drawn for a real player.** The quiet HUD (the default) puts a lesson's
+  prompt, the wind mark, the orders and the toasts away at "the moment that matters", which was the last minute, a
+  man after the gull, or the alert at "searching" or above. File 6 stands on "searching" from its first second, so
+  its whole night was that moment. The review's stranger reads the coach's prompt and not the screen, and never knew.
+  Found by the lead's first picture of the way up, which showed Mother's line and no prompt above it.
 - With the warrant in the beak the prompt was "Set down leave warrant", and the one lesson about the hand-over named
   only `{interact}`. The stranger set the warrant down 50 m up and did not see it again. On the rail in front of
   Borovsky nothing said to wait for him to turn.
@@ -31,6 +36,7 @@ a player meets them.
 | The plan is on the screen at the window, from the test the Colonel's own eyes use: in the air "Look at the marker and hold {land}…"; on the balustrade "The Colonel is awake. Wait here for his head to drop. Or spoil his tea." / "Not this doze: he wakes too soon, or the orderly is due with the tea. Wait for the next." / "His head is down. In at his window with {forward}, then {interact}: two pulls." (or, once he has gone to the station, the same with "The Colonel has gone to the station."); inside, "He is awake. Walk out by the window with {forward}." / "Walk out by the window with {forward}, and fly." "Go" is shown only with 9 s or more of the doze left and the orderly 10 s or more from the door | `Mission6.planKey`, `officeClear`, `Plan6`, `PLAN_6`; `planAir` … `planOut` (`src/gull/game/story/m6.ts`) |
 | The hand-over is said step by step and the warrant is never offered to be set down: "The warrant goes into Borovsky’s hand, on the ferry pontoon. Hold {land} at the marker."; beside the rail "{flap}, then hold {land} at the marker: onto the rail in front of Borovsky."; on it "Wait on the rail. When the corporal reads a ticket, Borovsky turns to you" and then "{interact} Into Borovsky’s hand". Set down all the same, the warrant has the marker back and its own line | `Mission6.prompt`, `handKey`, `onQueueRail`, `givenMark`; `toBorovsky`, `hopRail`, `backToIt` |
 | The waits are said: beside Mrs Wimbush before the broadcast, at the castle before the boat, at the Adjutant's window while she fetches the warrant; and the key's marker stays on the Harbour Office roof until Mrs Wimbush sets off (it flipped between her and the castle for 150 s) | `toOffice`, `waitKey`, `waitChain`, `errand`, `walkPin` |
+| The HUD's moment that matters is a rung above where the file's alert stands: in File 6 the garrison alarmed, a man after the gull, or the ferry's last minute. Until then the lesson's prompt, the wind mark (the file is about the wind), the orders and the toasts are on the screen as in every other file. Files 1 to 5 and 7 are unchanged (they stand on calm) | `AlertLadder.standingLevel`, `roused`, `levelAt` (`src/gull/game/alert.ts`); `climax` in `publishHud` (`src/gull/app/game.ts`) |
 | The `doze` and `hand` lessons are gone (the plan and the hand-over's own lines say it where it happens) | `LESSONS.m6` |
 | The item is "Warrant" ("Leave warrant nearby" read as an order) | `src/gull/game/items.ts` |
 
@@ -53,6 +59,10 @@ river for ever on a small correction).
   window it promises, and a gull that goes in at "go" is unseen (three seeds); the landing's place at the wing and at
   the pontoon; the warrant never offered to be set down; the two waits.
 - `tests/gull/strangerFinishes6.test.ts` plays one start to the hand-over (under 330 s) and one to the end.
+- The HUD's rule: `night6.test.ts` holds `roused` on a calm ladder and on File 6's, and the `missions` browser suite
+  checks that File 6 opens with no climax and its first lesson as the prompt. Pictures at 1280×720 on the higher
+  preset: the way up with the prompt over Mother's line, "wait" and "go" from the balustrade (the chase camera clear
+  of the wall), the tray, the way out, the rail before Borovsky.
 - File 6's existing tests pass: `m6.test.ts`, `m6pilot.test.ts` (six routes), `m6end.test.ts`, `turns.test.ts`:
   63 tests in the six files. Three of them needed their scripts looked at, and none was a change of rule: the quiet
   route turns its back to the gate before it leaves the rail (Pte Kulik is 7 m off, and a leap his way on a gust was a
@@ -73,5 +83,6 @@ river for ever on a small correction).
 
 ## For the owner
 
-Decision D70 in `reports/backlog.md`: the way up, the later gale, the minimum way into a gale, and the plan on the
-screen in place of two lessons.
+Decision D70 in `reports/backlog.md`: the way up, the later gale, the minimum way into a gale, the plan on the
+screen in place of two lessons, and File 6's HUD no longer stripped for the whole file (this narrows D8's "quiet HUD
+at a file's climax", which stays as it was everywhere else).

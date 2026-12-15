@@ -91,3 +91,28 @@ feet read the roads as drawn, so a mended road mends more than its own look.
   Bayard's Cove with no steps drawn. It is yours: a flight of steps, solid, with File 1's flights in hand.
 - The Boat Float (`src/render/boatfloatPlan.ts`) and Dartmouth station (`src/render/station.ts`) are done: leave their
   ground and walls as they are, and read their two notes in `CLAUDE.md`.
+
+## Since this brief was written (the lead, 15 December)
+
+`CLAUDE.md` has grown by a dozen notes since the 14th: read it again from the top. What touches your ground:
+
+- **A building taken out of a road opens the road, and that re-deals the town** (`CLAUDE.md`, the note of that name).
+  Today's sliver of a store in the road beside Coronation Park is out (`LATER_AT`) and is listed in `ROAD_GHOSTS`
+  (`src/render/population.ts`), so the traffic still keeps off that road as before: opened, it gave the tank a round
+  it could not finish in File 3. Every outline you take out of a road goes into `ROAD_GHOSTS` first; open the roads
+  together, once, at the end, with the tank's round (`tests/gull/tankPatrol.test.ts`, `tankEntrance.test.ts`), the
+  traffic's tests and the ferry queues (`tests/gull/ferryQueues.test.ts`) in hand, and say what moved.
+- **Houses on hills stand on shelves cut after the roads** (`cutBehindHouses`, `src/render/layout67/hillCut.ts`):
+  the cut never touches a point the roads reach (`RoadNetwork.carve` marks them in `reached`), so a road you move or
+  widen moves the shelves beside it. The ground is made in `src/render/dart.ts` and again in the tests' real town
+  (`tests/fabric/realData.ts`): a rule for the ground goes in both. `tests/fabric/hillCut.test.ts` and the facade
+  audit hold it.
+- **The flight area now reaches the top of the hill** (Townstal and the fields to e −2200, a 2 m grid `hill`;
+  `reports/agents/creek.md`, decision D69) and Old Mill Creek. Townstal's estates of after 1967 are in play and are
+  yours: what the sheet of about 1960 does not show comes out (numbers kept), with its roads. There is no moving
+  traffic on the hill yet; if the driven set grows up there, that is the one re-deal.
+- **Russian foot patrols walk the streets** (decision D67) on routes over the roads, and the garrison's tank fires
+  practice rounds from its round (`sweepClear`): a narrowed or moved street on either's way is theirs too.
+- **A ferry's queue waits above high water** (`FERRY_QUEUES`): the Higher Ferry's cars stand in Coombe Road's link
+  and in Bridge Road; a kerb's car in a queue's place gives way after the draws.
+

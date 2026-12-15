@@ -385,6 +385,13 @@ function suite() {
   m = game.mission;
   const W6 = game.world;
   check('m6: after sunset on the ebb, 22 knots rising, lockdown from the start', Math.abs(game.waterLevel() - 1.79) < 0.15 && W6.windSpec && Math.abs(W6.windSpec.speed / 0.5144 - 22) < 0.5 && m.alert.name === 'searching', `${game.waterLevel().toFixed(2)} ${m.alert.name}`);
+  // (W-1) File 6 stands on "searching" all night. That is not the quiet HUD's climax, which puts a lesson's prompt,
+  // the wind mark and the toasts away: until the sixth review's fix it was, for the whole file.
+  step(2);
+  game.publishHud(m);
+  const hud6 = game.state.hud;
+  const first6 = game.coach.prompt();
+  check('m6: its standing alert is not the HUD’s climax, and the first lesson is on the screen', !!hud6 && hud6.climax === false && !!first6 && first6.kind === 'lesson' && (first6.id === 'upwind' || first6.id === 'relaunch'), `${hud6 && hud6.climax} ${first6 && first6.id}`);
   check('m6: the play area reaches the harbour mouth', W6.bounds.eMax >= 620 && W6.bounds.nMin <= -800, JSON.stringify(W6.bounds));
   check('m6: starts on the nest, the Royal Castle Hotel, with the Wing roosting', m.gull.mode === 0 && m.gull.pos.h > 15 && m.wing.length === 4, m.gull.pos.h.toFixed(1));
   check('m6: dark enough for lamps; the 1967 ferries are the mission’s', m.darkness() > 0.5 && ['pavilion', 'launch', 'boom', 'winch', 'searchlight', 'submarine'].every((k) => m.props.some((p) => p.kind === k)) && m.hiddenVessels.includes('Dartmouth Pedestrian Ferry'));

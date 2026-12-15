@@ -2466,8 +2466,10 @@ export class GullGame {
     if (!lessons && this.radioFrom === undefined) this.radioFrom = Math.max(0, radioSaid - 1);
     const radioHelp = this.radioFrom !== undefined && radioSaid - this.radioFrom <= 2;
     const order = m.currentOrder();
-    // The moment that matters (HudState.climax): the clock's last minute, the garrison alarmed, or a man after the gull.
-    const climax = m.running && !m.completed && !lessons && ((left !== undefined && !!m.deadline && left < CLIMAX_S) || m.alert.level >= 2 || m.tension === 2);
+    // The moment that matters (HudState.climax): the clock's last minute, the garrison roused, or a man after the gull.
+    // (Roused is above the rung the file stands on: File 6 stands on "searching" all night, and its whole night was
+    // this moment, with every lesson's prompt, the wind mark and the toasts put away: W-1.)
+    const climax = m.running && !m.completed && !lessons && ((left !== undefined && !!m.deadline && left < CLIMAX_S) || m.alert.roused || m.tension === 2);
     this.publish({
       hud: {
         climax,

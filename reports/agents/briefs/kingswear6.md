@@ -90,3 +90,25 @@ and only then decide what to keep.
 - The crowd keeps off the goods shed by rule (`StreetLife.standAt`, `sheds`): a new structure of yours that the map
   has no outline for goes in the same list, or somebody will be stood in it.
 - Nobody stands on Fore Street's level where it reaches out over the platforms (`STAND_OVER_M`).
+
+## Since this brief was written (the lead, 15 December)
+
+`CLAUDE.md` has grown by a dozen notes since the 14th: read it again from the top. What touches your ground:
+
+- **The train shed and the canopy have air under them** (`trainShedSolids`, `SHED_FORM`, `CANOPY_FORM`,
+  `src/render/railway.ts`): what is solid of them is a plan written to the bake's lists, not cells, and the gull
+  flies and walks under both. A change to the shed, the canopy or the platforms under them changes that plan
+  (`tests/gull/trainShed.test.ts`), and the data's two flat "roof" outlines there are landmarks that are not drawn.
+- **A passenger vehicle is hollow, and to be carried off in one loses the file** (`src/gull/game/carriage.ts`): the
+  doors open on the platform side, so which side a platform is on, and its height, are part of play now
+  (`tests/gull/carriage.test.ts`).
+- **Eleven people wait on the platform by a fixed plan** (`src/render/period/platformFolk.ts`), each 2.6 m from every
+  road's centre line: a platform you move or a line you relay moves them (`tests/gull/platformFolk.test.ts`).
+- **A lookout stands on St Thomas's tower** (`LOOKOUTS`, `src/render/period/lookouts.ts`), and the lychgate is on the
+  churchyard path (`src/render/landmarks67/monuments.ts`): the tower's roof and that path are held by tests.
+- **Houses on hills stand on shelves cut after the roads** (`cutBehindHouses`): a contour road you move or widen
+  moves the shelves beside it, and the ground is made in `src/render/dart.ts` and again in
+  `tests/fabric/realData.ts`. Platform 2's formation is cut after the roads too (`layKingswearFormation`).
+- **The paddle steamer runs** (decision D66) and the Higher Ferry's cars queue in Bridge Road short of Britannia
+  Crossing (`FERRY_QUEUES`), none within 9.5 m of a gate's hinge.
+
