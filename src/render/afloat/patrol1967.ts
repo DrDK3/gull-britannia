@@ -358,20 +358,20 @@ export function crabberAlongside(v: FlotillaVessel): THREE.Group {
   const [top, house] = CRABBER_PAINTS[v.paint ?? 0]!;
   const near = new THREE.Group();
   const k = v.length / 10;
-  const m = crabber(top, house);
+  // Her deck's load, in the fleet's crabber's own frame (built 10 m long, scaled to hers) and in her own kit.
+  const m = crabber(top, house, (kit) => {
+    // Her deck (the fleet's crabber: 1.0 m of freeboard less a 0.3 m bulwark).
+    const dy = 0.72;
+    if (v.deck === 'pots') {
+      // Pots stacked forward of the wheelhouse, three high: willow and tarred netting, a dark heap.
+      for (let i = 0; i < 6; i++) kit.box(0.65, 0.5, 0.65, VMAT.paint, i % 2 ? 0x5a4a35 : 0x4a3d2c, ((i % 3) - 1) * 0.7, dy + 0.6 + Math.floor(i / 3) * 0.5, -0.5);
+    } else if (v.deck === 'nets') {
+      kit.add(new THREE.SphereGeometry(0.9, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1.3), VMAT.canvas, 0x5d6b52, place(0, dy + 0.1, -0.6));
+    }
+    for (const s of [-1, 1]) for (const z of [-2.5, 1.5]) kit.add(new THREE.CylinderGeometry(0.13, 0.13, 0.5, 6), VMAT.paint, 0x2b2b2b, place(s * 1.85, dy - 0.35, z));
+  });
   m.scale.setScalar(k);
   near.add(m);
-  const kit = new Kit();
-  // Her deck (the fleet's crabber: 1.0 m of freeboard less a 0.3 m bulwark).
-  const dy = 0.72 * k;
-  if (v.deck === 'pots') {
-    // Pots stacked forward of the wheelhouse, three high: willow and tarred netting, a dark heap.
-    for (let i = 0; i < 6; i++) kit.box(0.65 * k, 0.5 * k, 0.65 * k, VMAT.paint, i % 2 ? 0x5a4a35 : 0x4a3d2c, ((i % 3) - 1) * 0.7 * k, dy + (0.6 + Math.floor(i / 3) * 0.5) * k, -0.5 * k);
-  } else if (v.deck === 'nets') {
-    kit.add(new THREE.SphereGeometry(0.9 * k, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1.3), VMAT.canvas, 0x5d6b52, place(0, dy + 0.1 * k, -0.6 * k));
-  }
-  for (const s of [-1, 1]) for (const z of [-2.5, 1.5]) kit.add(new THREE.CylinderGeometry(0.13 * k, 0.13 * k, 0.5 * k, 6), VMAT.paint, 0x2b2b2b, place(s * 1.85 * k, dy - 0.35 * k, z * k));
-  near.add(kit.build('crabber-extras'));
   const farMesh = new THREE.Mesh(farGeometry(crabberFar(top, house)), VMAT.paint);
   farMesh.scale.setScalar(k);
   g.add(lod(near, farMesh, 'crabber-lod'));
