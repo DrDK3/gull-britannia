@@ -31,6 +31,7 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'common.people_hit', when: 'Hit by something a townsperson threw, the first time in a file.', lines: [say('mother', 'Hit by a %what%. A gull that keeps moving is a poor target. Be one.')] },
   { id: 'common.people_shoo', when: 'Shooed off by a townsperson, the first time in a file.', lines: [say('mother', 'Shooed. They wave, you leave. It is not personal.')] },
   { id: 'common.people_lookout', when: 'A lookout on a church tower points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'The lookout has logged you. One gull, bearing uncertain. He logs every gull. It is a long book.')] },
+  { id: 'common.people_permit', when: 'A sentry checking travel permits at a barrier points the gull out or salutes it, the first time in a file.', lines: [say('mother', 'He is checking travel permits. Form 17. Yours would be Form 17-G. We have not applied. Go over the top.')] },
   { id: 'common.people_swat', when: 'Swatted off a townsperson’s head, the first time in a file.', lines: [say('mother', 'That was a head, Scrumpy. Not a perch. Not in any file.')] },
   { id: 'common.people_stolen', when: 'Another gull takes food a townsperson gave, the first time in a file.', lines: [say('mother', 'Another gull had your crust. There will be a form.')] },
   // Round "garrison": the garrison's tank on its rounds (tankPatrol.ts, garrisonPlay.ts). Mother speaks once a file.

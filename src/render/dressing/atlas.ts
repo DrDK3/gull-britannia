@@ -9,8 +9,14 @@ import { hammerSickle, harbourEnsign } from '../occupationEnsigns';
  */
 
 export const ATLAS_W = 2048;
-/** The tallest atlas allowed (one texture, 2048 × 2048 at most: 16 MB on the GPU, 21 with its mipmaps). */
-export const ATLAS_MAX_H = 2048;
+/**
+ * The tallest atlas allowed (one texture, 2048 × 2560 at most: 20 MB on the GPU, 27 with its mipmaps).
+ * Gull Britannia (the lead, 15 December 2026): 2048 until the gulls' curfew, the Cultural Section's bills and next
+ * year's festival were asked for; the sheet was full, and a power of two would have doubled it.
+ */
+export const ATLAS_MAX_H = 2560;
+/** The canvas is a whole number of rows this high (WebGL 2 takes any size, with mipmaps). */
+export const ATLAS_ROW = 64;
 
 export interface Slot {
   x: number;
@@ -31,7 +37,7 @@ export function slotSize(f: Face): { w: number; h: number } {
 const GAP = 4;
 
 /**
- * Each face's slot and the canvas height (a power of two). Gull Britannia (agent agitprop): the first packer's shelves
+ * Each face's slot and the canvas height (a whole number of ATLAS_ROW). Gull Britannia (agent agitprop): the first packer's shelves
  * left a fifth of the sheet empty beside short faces in tall rows, and the Premier, the kiosks and the Cinema's week
  * needed it. Now a skyline and a maximal-rectangles packer (each face where its top comes lowest, then leftmost) are
  * each tried on four orders, and the lowest packing is kept: pure and deterministic, a few milliseconds at load.
@@ -47,8 +53,7 @@ export function packAtlas(faces: readonly Face[]): { slots: Map<string, Slot>; h
       if (!best || r.top < best.top) best = r;
     }
   }
-  let height = 64;
-  while (height < best!.top) height *= 2;
+  const height = Math.max(ATLAS_ROW, Math.ceil(best!.top / ATLAS_ROW) * ATLAS_ROW);
   return { slots: best!.slots, height };
 }
 

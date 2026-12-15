@@ -6,7 +6,8 @@ import { mergeParts, type Part } from './geom';
 /**
  * Gull Britannia (agent townsfolk): the crowd's things, drawn in one merged mesh: the fisherman's rod and line, a
  * crabbing line, buckets, a ball, a dog and its lead, a cup of tea, an ice cream, a suitcase, a shopping basket, a lookout's
- * field glasses, and the garrison's band's balalaikas, bayan, contrabass balalaika and tambourine. Each
+ * field glasses, the garrison's band's balalaikas, bayan, contrabass balalaika and tambourine, and at a checkpoint
+ * a travel permit and the sentry's clipboard. Each
  * is built in its holder's frame (x to the right, y up from the feet, facing -z) at the holder's stature, where the
  * hands of src/render/people.ts's poses are: `hold` puts the right hand about 1.0 m up and 0.4 m ahead, `fish` and
  * `lean` both hands about 1.0 m up and 0.45 m ahead.
@@ -101,6 +102,24 @@ function parts(id: PropId, k: number, low: boolean): Part[] {
     // Gull Britannia: (the lead, O-43) the garrison's folk ensemble (./band.ts). Each instrument is built upright in
     // its own frame (the neck up +y, its face towards -z, the way its player faces), turned about z so that the neck
     // leans to the player's left, and put where the `fish` pose has both hands (1.0 m up, 0.45 m ahead).
+    // Gull Britannia: (the lead, O-59; owner, 15 Dec 2026: "Please have Travel permits being checked at military
+    // checkpoints") a travel permit held out in the right hand (`hold`): a buff form folded in two, the garrison's
+    // stamp in its corner, its face to whoever it is held out to. A little larger than life, to be seen from a roof.
+    case 'permit':
+      return [
+        { geo: box(0.18, 0.125, 0.008, 0.19, 1.07, -0.47), role: 'trim', colour: 0xe6dcb4 },
+        { geo: box(0.045, 0.045, 0.014, 0.24, 1.092, -0.47), role: 'trim', colour: 0xa8322a },
+      ];
+    case 'clipboard': {
+      // The sentry's clipboard in his right hand, tipped back to be read: the board, the list on it, the clip at its
+      // head. (His side is +z: he faces -z.)
+      const tip = (g: THREE.BufferGeometry) => g.rotateX(-0.6).translate(0.19, 1.1, -0.42);
+      return [
+        { geo: tip(new THREE.BoxGeometry(0.24, 0.33, 0.012)), role: 'trim', colour: 0x6a4a2a },
+        { geo: tip(new THREE.BoxGeometry(0.21, 0.28, 0.004).translate(0, -0.012, 0.009)), role: 'trim', colour: 0xf0ece0 },
+        { geo: tip(new THREE.BoxGeometry(0.09, 0.03, 0.02).translate(0, 0.15, 0.012)), role: 'trim', colour: 0x8a8d90 },
+      ];
+    }
     case 'balalaika':
       return balalaika(0.24, 0.09, 0.42, (58 * Math.PI) / 180, V(0.1, 1.0, -0.27), false);
     case 'contrabass':
