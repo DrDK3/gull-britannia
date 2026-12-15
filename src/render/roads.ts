@@ -657,6 +657,20 @@ export class RoadNetwork {
       const f = (x - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1);
       return [line[i - 1]![0] + (line[i]![0] - line[i - 1]![0]) * f, line[i - 1]![1] + (line[i]![1] - line[i - 1]![1]) * f] as const;
     };
+    // A flight starts where the road it comes off ends: no tread is laid on a carriageway (a car once climbed the foot
+    // of one at the Lower Ferry).
+    let s0 = 0;
+    let s1 = len;
+    while (s0 < len && this.roadSurfaceAt(...at(s0)) !== undefined) s0 += 0.25;
+    while (s1 > s0 && this.roadSurfaceAt(...at(s1)) !== undefined) s1 -= 0.25;
+    if (s0 > 0 || s1 < len) {
+      if (s1 - s0 < 1) return;
+      const cut: [number, number][] = [[...at(s0)]];
+      for (let i = 1; i < line.length - 1; i++) if (cum[i]! > s0 && cum[i]! < s1) cut.push([line[i]![0], line[i]![1]]);
+      cut.push([...at(s1)]);
+      this.addFlight(src, cut, ground, inGrid);
+      return;
+    }
     const steps = Math.max(1, Math.ceil(len / STEPS.sample));
     const N = steps + 1;
     const [e0, n0] = line[0]!;
