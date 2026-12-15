@@ -291,7 +291,9 @@ export class RoadTraffic implements MoverDriver {
     let seg = this.segs[i]!;
     let dir = d.dir;
     let s = d.s + dir * ahead;
-    if ((s > seg.len || s < 0) && d.next >= 0) {
+    // handoff: (roads) on to its next road only past the end it is driving to: its rear, behind the end it came from,
+    // was read on the next road's far end (a car just past a junction stood 1.6 m in the air when the roads changed).
+    if ((dir > 0 ? s > seg.len : s < 0) && d.next >= 0) {
       // On to its next road, as lane() goes.
       const over = s > seg.len ? s - seg.len : -s;
       const end = s > seg.len ? seg.b : seg.a;

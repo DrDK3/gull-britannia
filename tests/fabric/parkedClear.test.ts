@@ -28,7 +28,8 @@ describe('parked vehicles and buildings', () => {
       const open = len(after) / len(before);
       console.log(`${detail}: ${before.counts.parked} parked; ${moved} moved clear, ${dropped} left out, ${onBends} left off bends; ${after.roadsClosed} road segments closed to moving traffic, ${(100 * (1 - open)).toFixed(1)} % of the length`);
       expect(open).toBeGreaterThan(0.8); // 70 segments, 16.4 % of the length on 8 Dec 2026 (Church Close among them)
-      expect(after.counts.parked).toBe(before.counts.parked - dropped);
+      // handoff: (roads) less the kerb cars each leaves off its own tank's round (the round differs with the roads closed).
+      expect(after.counts.parked).toBe(before.counts.parked - dropped - after.vehiclesFitted.forTank + before.vehiclesFitted.forTank);
       expect(moved + dropped).toBeGreaterThan(0);
       expect(moved + dropped).toBeLessThan(0.15 * before.counts.parked);
       // The rest of the street is as seeded: as many moving vehicles, the same furniture and walkers.

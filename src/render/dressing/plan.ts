@@ -544,7 +544,9 @@ const ON_GROUND: readonly GroundAsk[] = [
   ['sentry', 15, 75, 'road'],
   ['barrier', 11, 79, 'road'],
   ['flag', 4, 81, 0],
-  ['board', 6, 76, 'road', 'railway-ferry'],
+  // handoff: (roads) a metre and a half west of the permit queue's tail (src/gull/game/checkpoints.ts): at (6, 76) it
+  // stood 0.8 m from the last of the queue, who was left out once the tests' town read the roads of 1967 as the game does.
+  ['board', 5.3, 76, 'road', 'railway-ferry'],
   // Gull Britannia: (trains) the garrison's timetable before the booking office, clear of the forecourt kept for the
   // sentries (src/render/layout67/kingswearTrack.ts KEEP_CLEAR).
   ['board', 25, 61, 'road', 'timetable-kingswear'],

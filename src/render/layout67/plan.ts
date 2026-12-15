@@ -37,6 +37,11 @@ export interface Area {
    * area added from now on.
    */
   keepNumbers?: boolean;
+  /**
+   * Gull Britannia: (roads) a field area's ring is drawn as a hedgebank (default true). False where the ring is only
+   * the edge of what was taken out, along back gardens and across closes, and not a field's own hedge.
+   */
+  hedged?: boolean;
 }
 
 export const AREAS: readonly Area[] = [
@@ -177,6 +182,130 @@ export const AREAS: readonly Area[] = [
     roads: false,
     keepNumbers: true,
   },
+  // Gull Britannia: (roads; the owner, 14 Dec 2026: "Victoria Road and the upper end of Dartmouth are not historically
+  // accurate") Townstal's estates of after about 1960, each on ground the six-inch sheet of about 1960 has as fields,
+  // allotments or a school's grounds (docs/1967/roads.md). The sheet's own houses round each are kept; where it is
+  // doubtful whether a close was built before June 1967 or after (Carey Road, Crossparks, the infill on Fairview Road),
+  // it stays. Every house taken out keeps its number.
+  {
+    id: 'townstal-archway',
+    // Archway Drive, Hermitage Road, Mill Crescent, Creek Road and Badger Close: west of, and over, the old road that
+    // climbs from Archway Cottage round to the College's recreation ground (its first 100 m is Archway Drive's line,
+    // and stays outside the ring).
+    ring: [
+      [-1570, 615],
+      [-1345, 615],
+      [-1345, 750],
+      [-1315, 780],
+      [-1265, 820],
+      [-1215, 860],
+      [-1180, 895],
+      [-1180, 975],
+      [-1380, 975],
+      [-1380, 860],
+      [-1440, 830],
+      [-1570, 740],
+    ],
+    ground: 'field',
+    hedged: false,
+    was: "Townstal's fields north of Old Mill Lane, hedged, with the old road to the College's recreation ground across them",
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): fields, "Spring", "Stone"; no house',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
+  {
+    id: 'townstal-rock-park-east',
+    // Inside the old road's curve, east of Rock Park's close (which the sheet has, its houses round a green).
+    ring: [
+      [-1255, 630],
+      [-1175, 630],
+      [-1175, 745],
+      [-1255, 745],
+    ],
+    ground: 'field',
+    hedged: false,
+    was: 'a field inside the curve of the old road, its boundary stones marked',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): "Stone", "Stones"',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
+  {
+    id: 'townstal-churchfields',
+    // Churchfields and Churchfields West, between Townstal Pathfield's path and Victoria Road below the church.
+    ring: [
+      [-1375, 270],
+      [-1260, 300],
+      [-1185, 310],
+      [-1110, 318],
+      [-1095, 335],
+      [-1092, 372],
+      [-1105, 420],
+      [-1160, 450],
+      [-1290, 445],
+      [-1375, 335],
+    ],
+    ground: 'field',
+    hedged: false,
+    was: "fields below St Clement's church and the allotments beside the Totnes road",
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): fields, "Allot Gdns", the milestone "Dartmouth 1¼, Totnes 12"',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
+  {
+    id: 'townstal-nelson',
+    // Nelson Road, Lord Nelson Drive, Mashford Avenue and Collingwood Close, north of the Britannia Avenue estate the
+    // sheet has.
+    ring: [
+      [-1960, 470],
+      [-1880, 440],
+      [-1800, 430],
+      [-1760, 415],
+      [-1700, 395],
+      [-1665, 420],
+      [-1660, 480],
+      [-1700, 560],
+      [-1780, 590],
+      [-1960, 590],
+    ],
+    ground: 'field',
+    hedged: false,
+    was: 'fields and allotments north of the Britannia Avenue estate',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): fields, "Allot Gdns"',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
+  {
+    id: 'thurlestone-grounds',
+    // Thurlestone Gardens and The Keep Gardens: the grounds of Thurlestone College (a school) and of Woodford.
+    ring: [
+      [-945, 418],
+      [-870, 425],
+      [-800, 438],
+      [-795, 470],
+      [-870, 480],
+      [-945, 470],
+    ],
+    ground: 'grass',
+    was: "the grounds of Thurlestone College, a school, and of Woodford, a house in its garden",
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): "Thurlestone College", "Woodford"',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
+  {
+    id: 'town-close-allotments',
+    // Town Close, on the allotments between Fairview Road and Vicarage Hill.
+    ring: [
+      [-840, 332],
+      [-760, 348],
+      [-760, 385],
+      [-840, 372],
+    ],
+    ground: 'grass',
+    was: 'allotment gardens',
+    source: 'OS 1:10,560 National Grid sheet, about 1960 (NLS tiles): "Allot Gdns"',
+    confidence: 'medium',
+    keepNumbers: true,
+  },
 ];
 
 /** Hedgebanks inside the field areas, between fields (assumed: fields of a few acres, as on the sheet round Townstal). */
@@ -195,6 +324,14 @@ export const MODERN_ROADS: readonly { name: string; eMax?: number; source: strin
   { name: 'College Way', eMax: -490, source: 'not on the c. 1960 sheet across the valley; opened 1969 (verified report)' },
   { name: 'Mount Boone Way', source: 'not on the c. 1960 sheet; EPC bands from 1967-75' },
   { name: 'Redwalls Meadow', source: 'not on the c. 1960 sheet; EPC bands from 1976-82' },
+  // handoff: (roads) Gull Britannia: the estate roads of Townstal's later estates (the areas townstal-* above), whole: a piece
+  // left outside an area was a dead end into a field. Archway Drive's first 100 m keeps the old road's line, but the old
+  // road beyond it is not in the data, so it goes too (docs/1967/roads.md).
+  ...['Archway Drive', 'Hermitage Road', 'Mill Crescent', 'Creek Road', 'Badger Close'].map((name) => ({ name, source: 'not on the c. 1960 sheet: fields (townstal-archway)' })),
+  ...['Churchfields', 'Churchfields West'].map((name) => ({ name, source: 'not on the c. 1960 sheet: fields and allotments (townstal-churchfields)' })),
+  ...['Nelson Road', 'Lord Nelson Drive', 'Mashford Avenue', 'Collingwood Close'].map((name) => ({ name, source: 'not on the c. 1960 sheet: fields (townstal-nelson)' })),
+  ...['Thurlestone Gardens', 'The Keep Gardens'].map((name) => ({ name, source: "not on the c. 1960 sheet: Thurlestone College's grounds (thurlestone-grounds)" })),
+  { name: 'Town Close', source: 'not on the c. 1960 sheet: allotments (town-close-allotments)' },
 ];
 
 /**

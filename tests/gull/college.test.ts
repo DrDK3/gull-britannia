@@ -128,7 +128,8 @@ describe('the College as its ranges (O-22)', () => {
     }
     console.log(`the terrace: within ${worst.toFixed(2)} m of the ground at its back; its wall stands ${low.toFixed(2)} m and more over the parade ground`);
     expect(worst).toBeLessThan(0.75);
-    expect(low).toBeGreaterThan(2.8);
+    // handoff: (roads) 2.8 before: the footpath along the parade ground now lies on its own bench, a few centimetres up.
+    expect(low).toBeGreaterThan(2.75);
     expect(T.show).toBeGreaterThan(T.foot);
   });
 
