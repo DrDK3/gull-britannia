@@ -194,6 +194,13 @@ export const MIN_PAVEMENT_M = 0.8;
 /** Gull Britannia: (roads) a carriageway is narrowed to the house fronts no further than this either side of its line (m). */
 export const MIN_HALF_M = 1.75;
 /**
+ * Gull Britannia: (the lead) where a house front has narrowed a side (fitToBuildings), its outermost strip is drawn this
+ * far (m) on, under the wall: the fit keeps 0.05 m off the nearest front of three readings, and beside a front that is
+ * not quite parallel, or steps back, that left a sliver of the ground's grass between the tar and the houses (Southtown).
+ * Drawing only: the fitted widths, which the walkers and the audit read, are as they were.
+ */
+export const FRONT_TUCK_M = 0.35;
+/**
  * Gull Britannia: (roads) how far beyond its strip (m) the ground is a road's own, before any other road's corridor or a
  * path's strip: three quarters of the town ground's 4 m cell, so that the points either side of the strip's edge are at
  * the road's level and no triangle of a bank beyond rises through its tar.
@@ -1509,12 +1516,17 @@ export class RoadNetwork {
         // The carriageway, level across. Gull Britannia: (roads) between its edges as fitted to the house fronts.
         const wSide = (side: number) => (side > 0 ? p.wl : p.wr);
         const pSide = (side: number) => (side > 0 ? p.pl : p.pr);
-        strip(p, k0, k1, (k) => -p.wr[k]!, (k) => p.wl[k]!, h, h, ASPHALT, KIND.carriageway);
+        // Gull Britannia: (the lead) a side a house front has narrowed is tucked under the wall (FRONT_TUCK_M): the
+        // pavement's back where one is drawn, the carriageway's edge where none is.
+        const narrowed = (side: number, k: number) => wSide(side)[k]! + pSide(side)[k]! < p.w + p.pave - 1e-3;
+        const pavedAt = (side: number, k: number) => p.pave > 0 && paved[side < 0 ? 0 : 1]![k] === 1;
+        const tar = (side: number, k: number) => wSide(side)[k]! + (narrowed(side, k) && !pavedAt(side, k) ? FRONT_TUCK_M : 0);
+        strip(p, k0, k1, (k) => -tar(-1, k), (k) => tar(1, k), h, h, ASPHALT, KIND.carriageway);
         for (const side of [-1, 1]) {
           const ws = wSide(side);
           const ps = pSide(side);
           const edge = (k: number) => side * ws[k]!;
-          const back = (k: number) => side * (ws[k]! + ps[k]!);
+          const back = (k: number) => side * (ws[k]! + ps[k]! + (narrowed(side, k) ? FRONT_TUCK_M : 0));
           // Gull Britannia: the steps (k to k + 1) where a parking apron takes this side's kerb and pavement.
           const aproned = (k: number) => k >= 0 && k + 1 < N && apronOn(p, k, k + 1, side);
           const plain = (k: number) => !aproned(k);
