@@ -912,6 +912,18 @@ export const COLLEGE: { at: Pt; k: number; what: string; parts: readonly HousePa
  */
 export const KINGSWEAR_BOX = { eMin: -60, eMax: 480, nMin: -260, nMax: 460 } as const;
 
+/**
+ * Gull Britannia: (agent contour) Kingswear and its hill out past the contour roads' north-east end (Lower and Higher
+ * Contour Roads meet at (835, 515)): where no tree is planted in a drawn road (src/render/trees.ts `keepOff`).
+ */
+export const KINGSWEAR_HILL = { eMin: -60, eMax: 900, nMin: -260, nMax: 600 } as const;
+
+/** Whether (e, n) is in KINGSWEAR_HILL. */
+export function onKingswearHill(e: number, n: number): boolean {
+  const B = KINGSWEAR_HILL;
+  return e >= B.eMin && e <= B.eMax && n >= B.nMin && n <= B.nMax;
+}
+
 /** Whether (e, n) is on Kingswear's side of the river (KINGSWEAR_BOX). */
 export function inKingswear(e: number, n: number): boolean {
   const B = KINGSWEAR_BOX;
