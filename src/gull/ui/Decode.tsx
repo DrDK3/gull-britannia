@@ -124,13 +124,22 @@ export function DecodeCard({ game, st }: { game: GullGame; st: GameState }) {
   // A new page is read from its top; a move on the same page brings what it changed into view.
   const moved = d ? `${d.setting}:${d.index}:${tried}:${d.remark.text}` : '';
   const shown = useRef('');
+  const said = useRef('');
+  const remark = d?.remark.text ?? '';
   useEffect(() => {
     const body = document.querySelector<HTMLElement>('.gb-decode .gb-sheet-body');
     if (!body) return;
     if (shown.current !== page) body.scrollTo?.(0, 0);
-    else body.querySelector<HTMLElement>('[data-decode-live]')?.scrollIntoView?.({ block: 'nearest' });
+    else {
+      // In a window too short for the whole page: what was said to the move if anything was, else what the wheel now
+      // reads, else the word in hand.
+      const find = (sel: string) => body.querySelector<HTMLElement>(sel);
+      const what = (remark && remark !== said.current ? find('[data-decode-remark]') : null) ?? find('[data-decode-reads]') ?? find('[data-decode-live]');
+      what?.scrollIntoView?.({ block: 'nearest' });
+    }
     shown.current = page;
-  }, [page, moved]);
+    said.current = remark;
+  }, [page, moved, remark]);
   if (!d) return null;
   const close = () => game.closeDecode();
   const text = d.stage === 'wheel' ? M7_DECODE.wheel : d.stage === 'mime' ? M7_DECODE.mime : M7_DECODE.done;

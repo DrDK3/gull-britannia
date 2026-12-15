@@ -186,7 +186,11 @@ async function throughTheEnd(page, n) {
   await drawn(page, 1);
   at = await decodeAt();
   check('g. on to the wheel: the focus is on "On one"', at.inside && !at.note && at.focus === 'On one', JSON.stringify(at));
-  // The wheel and what it reads are in view at this size, with nothing to scroll.
+  // The wheel, what it reads and what Mother says are in view with nothing to scroll at 960×540, the smallest size the
+  // sheets are held to (the fold suite's); this suite's own window is smaller, for speed, and there the page scrolls.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 960, height: 540 });
+  await drawn(page, 2);
   const inView = await page.evaluate(() => {
     const body = document.querySelector('.gb-decode .gb-sheet-body').getBoundingClientRect();
     const r = (sel) => document.querySelector(sel)?.getBoundingClientRect();
@@ -195,7 +199,9 @@ async function throughTheEnd(page, n) {
     const rem = r('[data-decode-remark]');
     return { body: [Math.round(body.top), Math.round(body.bottom)], wheel: w && [Math.round(w.top), Math.round(w.bottom)], reads: reads && [Math.round(reads.top), Math.round(reads.bottom)], remark: rem && [Math.round(rem.top), Math.round(rem.bottom)] };
   });
-  check('g. the wheel, what it reads and what Mother says are all in view', !!inView.wheel && !!inView.reads && !!inView.remark && [inView.wheel, inView.reads, inView.remark].every((x) => x[0] >= inView.body[0] - 1 && x[1] <= inView.body[1] + 1), JSON.stringify(inView));
+  check('g. the wheel, what it reads and what Mother says are all in view at 960×540', !!inView.wheel && !!inView.reads && !!inView.remark && [inView.wheel, inView.reads, inView.remark].every((x) => x[0] >= inView.body[0] - 1 && x[1] <= inView.body[1] + 1), JSON.stringify(inView));
+  await page.setViewportSize(size);
+  await drawn(page, 2);
   await scan('the signal, at the wheel');
   // "That is it" at the wrong setting: Mother says not yet, and the sheet stays where it is.
   const said = at.remark;
@@ -209,6 +215,14 @@ async function throughTheEnd(page, n) {
   await waitFor(page, (k) => window.__gull.game.state.decode?.setting === k, dec.key, 15000);
   at = await decodeAt();
   check('g. "On one" pressed to his setting: the signal begins with the crib, and it is ticked', at.crib && at.setting === dec.key && (await page.locator('[data-decode-reads].gb-decode-crib').count()) === 1, JSON.stringify(at));
+  // In this suite's smaller window the page scrolls, and a move brings what it changed into view: what the wheel reads
+  // (its last line at the least), with nothing for the player to scroll.
+  const readsAt = await page.evaluate(() => {
+    const body = document.querySelector('.gb-decode .gb-sheet-body').getBoundingClientRect();
+    const r = document.querySelector('[data-decode-reads]').getBoundingClientRect();
+    return { body: [Math.round(body.top), Math.round(body.bottom)], reads: [Math.round(r.top), Math.round(r.bottom)] };
+  });
+  check('g. in a short window, what the wheel reads is brought into view by the move', readsAt.reads[1] <= readsAt.body[1] + 1 && readsAt.reads[1] > readsAt.body[0] + 20, JSON.stringify(readsAt));
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   check('g. "That is it": on to the dumb show', await stageIs('mime'));
