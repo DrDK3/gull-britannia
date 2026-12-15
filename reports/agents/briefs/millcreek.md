@@ -107,7 +107,9 @@ build on it.
   `churchPlan.ts`); the ground there is 97 to 109 m. The highest ground of the hill is (−970, −370), 182 m, which
   was inside the old box all along. Noss is on the east bank at about (−300 to 0, 1700 to 2200).
 - **What the first pictures show** (`reports/agents/creek.md` lists them): the hill and the creek are drawn and
-  solid, with today's buildings; a long building stands in the water at the creek's head; nothing moves on the
+  solid, with today's buildings (the building over the water at the creek's head is the boatyard's boathouse, which
+  the sheet of about 1960 has; and the creek's yard and Noss have since been done for 1967 by the lead:
+  `docs/1967/creek.md` says what is drawn, what is guessed and what is left for you); nothing moves on the
   hill, because the moving traffic keeps to the old box and 300 m round it by fixed numbers
   (`src/render/population.ts`, "the moving traffic keeps to the roads in and about the play area"): widening that
   is a seeded pick over more roads, which re-deals the 58 vehicles all over the town.

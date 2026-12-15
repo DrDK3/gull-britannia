@@ -48,7 +48,11 @@ and the jetty are unchanged. Nothing in `src/gull/game/m4.ts` moved.
 
 ## Noss: what is drawn, and how sure
 
-Seen from the river and the air only; it lies outside the fine collision grids, so none of it is solid.
+Seen from the river and the air only. When this was written it lay outside every collision grid and none of it was
+solid; since the flight area was opened to it (O-21) it is inside the 'creek' grid of 2 m cells and all of it is solid
+as baked. **The sheds in the table below were moved and added to by the lead, after the sheet of about 1960:
+`docs/1967/creek.md` has the works as it is drawn now.** The slip, the hull, the sheerlegs, the cranes and the jetty
+are as below.
 
 | Form | Where | Confidence | Resting on |
 | --- | --- | --- | --- |

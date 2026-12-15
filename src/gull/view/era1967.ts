@@ -79,6 +79,9 @@ export const LATER_AT: readonly { e: number; n: number; why: string }[] = [
   // data has a "Fishermen's Store" here as a sliver 16 m long and under a metre wide, and it lies along the middle of
   // the road on the park's south-west side: a wall five metres high down the white line.
   { e: -335.6, n: 735.8, why: 'a sliver of an outline lying along the middle of the road beside Coronation Park' },
+  // (the lead, O-21) Noss: the largest of the commercial buildings of the 2023 redevelopment (the landmarks' own note
+  // had it as one of them) stands on what the sheet of about 1960 has as the mud of Noss Creek.
+  { e: -49.6, n: 2118.2, why: 'a commercial building of 2023 on what was Noss Creek' },
 ];
 
 /** Is this outline one of LATER_AT's? */

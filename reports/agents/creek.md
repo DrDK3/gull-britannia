@@ -53,8 +53,16 @@ now says what is built here).
 
 ## What is left
 
-- Nothing on the new ground is 1967's: Townstal's estates of after 1967 are drawn, a long building stands in the
-  water at the creek's head, Noss is today's yard. Agent millcreek.
+- Townstal's estates of after 1967 are still drawn (the roads agent's brief, step 3).
+- **The creek and Noss for 1967: done by the lead after this note** (`lead/creek67`, `docs/1967/creek.md`). This note
+  first said that Noss was today's yard and that a long building standing in the water at the creek's head was a
+  fault. Both were wrong: the sandquay agent had drawn a shipyard at work at Noss, and the building over the water
+  is the boatyard's boathouse, which the sheet of about 1960 has. What was wrong, and is now put right: the
+  boatyard's sheds were drawn as rows of cottages with chimneys; at Noss the works stood 20 m off the sheet's
+  building with garden plots on its site, three buildings of 2023 stood about it, and the south shed was missing;
+  and every hill beyond the green mask's box was painted as garden terraces (a shader's default). Left: the hall's
+  identity, the sidings, the slips by Lower Noss Point, the unnamed pier beside the jetty, a photograph of either
+  yard in the 1960s.
 - Nothing moves on the hill: the moving traffic keeps to the old box and 300 m round it by fixed numbers
   (`src/render/population.ts`); widening that re-deals the 58 vehicles everywhere.
 - No perch and no survey station of its own: there is nothing to do there yet but fly and look.

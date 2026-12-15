@@ -536,10 +536,11 @@ export const LANDMARKS: LandmarkSpec[] = [
     at: [-188, 2106],
     walls: BRICK,
     roof: 0x54585b,
-    win: WIN.glazed,
+    // Gull Britannia: (the lead, O-21) in 1967 a works hall's tall windows, not the glazing of its conversion.
+    win: WIN.tall,
     shape: 'g',
     roofDrop: 3.2,
-    source: "The former Philip & Son shipbuilding hall at Noss, kept in the 2023 redevelopment (NO1): red brick, a grey pitched roof, PHILIP & SON LTD · SHIPBUILDERS & ENGINEERS on its gable with three round windows above, glazed below (the owner's photographs, 5 Nov 2026; the lettering is drawn by src/render/noss.ts). That this footprint, the largest at the waterfront, is the hall is an estimate (E).",
+    source: "The former Philip & Son shipbuilding hall at Noss, kept in the 2023 redevelopment (NO1): red brick, a grey pitched roof, PHILIP & SON LTD · SHIPBUILDERS & ENGINEERS on its gable with three round windows above, glazed below (the owner's photographs, 5 Nov 2026; the lettering is drawn by src/render/noss.ts). That this footprint, the largest at the waterfront, is the hall is an estimate (E): the sheet of about 1960 has two parallel lines from the jetty along it, not a building (docs/1967/creek.md).",
   },
   {
     id: 'noss-shed',
@@ -551,16 +552,42 @@ export const LANDMARKS: LandmarkSpec[] = [
     roofDrop: 2.4,
     source: "Noss on Dart: the brick shed at the water's edge beside the hall (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey roofs). Colours E.",
   },
-  ...([[-75.5, 2134.5], [-63, 2013], [-35, 1988]] as [number, number][]).map(
+  // Gull Britannia: (the lead, O-21) the two outlines above the works that stand where the sheet of about 1960 has
+  // buildings of the yard: in 1967 sheds of the works, not the larch and glass of 2023. The third of today's
+  // commercial buildings stands on what was Noss Creek's mud and is not drawn (LATER_AT, src/gull/view/era1967.ts).
+  ...([[-63, 2013], [-35, 1988]] as [number, number][]).map(
     (at, i): LandmarkSpec => ({
-      id: `noss-commercial-${i + 1}`,
+      id: `noss-works-upper-${i + 1}`,
       at,
-      walls: 0xa9824f,
-      roof: 0x45494c,
-      win: WIN.glazed,
+      walls: i === 0 ? 0x85857f : 0x7c7f7d,
+      roof: 0x5f6466,
+      win: WIN.none,
       shape: 'g',
-      roofDrop: 2,
-      source: "Noss on Dart's new commercial buildings (2023, NO1): larch-clad walls, dark grey roofs and large glazing, as the owner's photograph of 5 Nov 2026 shows one of them. Which footprints are the new buildings, and their cladding, are estimates (E).",
+      stone: true, // no painted board along a shed's eaves
+      source: "Noss works in 1967: a building of the yard stands here on the OS six-inch sheet of about 1960 (read through tools/kingswear/sheet.py; no plan copied). Today's outline, a commercial building of the 2023 redevelopment, is kept for its place and drawn as a corrugated shed. Its extent, form and colour then are estimates (E).",
+    }),
+  ),
+  // ---- Old Mill Creek's head: the boatyard (the sheet of about 1960 letters it "Works"). The town's rule drew its
+  // sheds as rows of cottages with chimneys (the lead, O-21; docs/1967/creek.md).
+  ...(
+    [
+      ['boathouse', [-1799.0, 1106.0], 0x7e8282, 0x62676a],
+      ['shed-1', [-1788.5, 1131.1], 0x4f4a44, 0x5f6466],
+      ['shed-2', [-1786.2, 1149.4], 0x56504a, 0x6a5a50],
+      ['shed-3', [-1770.0, 1144.0], 0x4a4641, 0x5f6466],
+      ['shed-4', [-1724.0, 1187.9], 0x5a554e, 0x666a6b],
+      ['slip-shed', [-1749.9, 1123.2], 0x4f4a44, 0x6a5a50],
+    ] as [string, [number, number], number, number][]
+  ).map(
+    ([name, at, walls, roof]): LandmarkSpec => ({
+      id: `creek-yard-${name}`,
+      at,
+      walls,
+      roof,
+      win: WIN.none,
+      shape: 'g',
+      stone: true, // no painted board along a shed's eaves
+      source: "The boatyard at the head of Old Mill Creek: the OS six-inch sheet of about 1960 has a \"Works\" here, a long building along the north-west shore, one at the water and smaller ones behind (read through tools/kingswear/sheet.py; no plan copied); the site was a Coastal Forces base in the war and its boathouse stands over the water (search summaries only, docs/1967/creek.md). Which of today's outlines stood in 1967 is taken from the sheet (E); tarred timber and corrugated iron, and every colour, are assumed (A).",
     }),
   ),
   // ---- Sandquay (Britannia Royal Naval College's waterfront): the owner's photographs of 5 Nov 2026 (P6).
@@ -772,8 +799,12 @@ function petroxDetails(kit: Kit, ring: [number, number][], base: number, eaves: 
 /** Footprints in the building data that are not there (src/sim/env/notBuildings.ts): not drawn, not solid. */
 export { NOT_BUILDINGS, notABuilding } from '../sim/env/notBuildings';
 
-/** Noss on Dart Marina's buildings: modern timber-clad marina buildings (E: the redevelopment's materials are not described in the sources found). */
-export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: 0x8a7a66, roof: 0x4a4f55, win: WIN.glazed, shape: 'f' } as Look };
+/**
+ * The lesser buildings of the works at Noss, by their place: in 1967 brick shops and offices of the yard under grey
+ * pitched roofs, as the old sheds kept there are (the owner's aerial photograph, 5 Nov 2026: red brick sheds with grey
+ * roofs). Gull Britannia: (the lead, O-21) it was today's marina look, timber cladding and glazing under flat roofs.
+ */
+export const NOSS = { centre: [-230, 2100] as [number, number], radius: 110, look: { walls: BRICK, roof: 0x54585b, win: WIN.sash, shape: 'g' } as Look };
 
 /** Outward unit normal (e, n) of a counter-clockwise ring's edge a→b: the right of travel. */
 export function outward(a: readonly [number, number], b: readonly [number, number]): [number, number] {
