@@ -110,6 +110,23 @@ describe('the courses in the real towns', () => {
     expect(bad.length / checked).toBeLessThan(0.1);
   });
   it("lie along the rails in Kingswear's yard, six metres out from them (the ghost sidings lay crosswise)", () => {
+    // kingswear6: the yard's roads of 1967 are spokes of the turntable, 15 degrees apart, so a point 6 m off one is
+    // as near the next: the ground lies along a rail within 8 m of it, not across them all.
+    const railCourses = (e: number, n: number): number[] => {
+      const out: number[] = [];
+      for (const l of rails) {
+        for (let i = 1; i < l.length; i++) {
+          const [a, b] = [l[i - 1]!, l[i]!];
+          const de = b[0] - a[0];
+          const dn = b[1] - a[1];
+          const L2 = de * de + dn * dn;
+          if (L2 === 0) continue;
+          const u = Math.max(0, Math.min(1, ((e - a[0]) * de + (n - a[1]) * dn) / L2));
+          if (Math.hypot(a[0] + u * de - e, a[1] + u * dn - n) <= 8) out.push(Math.atan2(dn, de));
+        }
+      }
+      return out;
+    };
     let checked = 0;
     let off = 0;
     for (const line of rails) {
@@ -125,7 +142,7 @@ describe('the courses in the real towns', () => {
           const c = courseAt(field, GROUND_GRID, e, n);
           if (c === undefined) continue;
           checked++;
-          if (between(c, along) > 0.2) off++;
+          if (![along, ...railCourses(e, n)].some((r) => between(c, r) <= 0.2)) off++;
         }
       }
     }
