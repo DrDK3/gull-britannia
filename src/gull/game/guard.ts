@@ -74,6 +74,11 @@ export interface RoutineStep {
   watch?: boolean;
   /** A tell, `before` seconds ahead of leaving this step: a line and a movement the player can learn to read. */
   tell?: { before: number; say?: string; anim?: GuardAnim };
+  /**
+   * How much of a wingbeat's reach (FLAP_HEARING) he hears while he stands at this step, 1 if not given: a man looking
+   * out over the river has the tide and every other gull in his ears. What moves right beside him he still hears.
+   */
+  hears?: number;
 }
 
 export interface DistractionStep {
@@ -437,7 +442,12 @@ export class Guard {
     const noise = gullNoise(g);
     const beside = g.speed() > 0.6 || noise > 0 ? this.hearing : 0;
     if (this.isBusy() || this.offDuty) return beside;
-    return Math.max(beside, FLAP_HEARING * noise);
+    return Math.max(beside, FLAP_HEARING * noise * this.stepHears());
+  }
+
+  /** What the step he stands at leaves of a wingbeat's reach (RoutineStep.hears): 1 anywhere else. */
+  private stepHears(): number {
+    return this.atStep ? (this.routine[this.step]?.hears ?? 1) : 1;
   }
 
   /** The step of his routine he is on (walking to it, or at it), or −1 when something has taken him off it. */
@@ -661,7 +671,7 @@ export class Guard {
     const noise = gullNoise(g);
     let senses = false;
     if (d < this.hearing && (g.speed() > 0.6 || noise > 0)) senses = true;
-    else if (noise > 0 && d < FLAP_HEARING * noise && !busy) senses = true;
+    else if (noise > 0 && d < FLAP_HEARING * noise * this.stepHears() && !busy) senses = true;
     else if (!busy && this.inCone(eye, gp)) senses = this.host.lineOfSight(eye, gp);
     this.seesGull = senses;
     if (!senses) return;

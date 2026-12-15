@@ -116,3 +116,28 @@ feet read the roads as drawn, so a mended road mends more than its own look.
 - **A ferry's queue waits above high water** (`FERRY_QUEUES`): the Higher Ferry's cars stand in Coombe Road's link
   and in Bridge Road; a kerb's car in a queue's place gives way after the draws.
 
+
+## Since this brief was written (the owner, 15 December)
+
+> "every road needs to be checked for completion - some roads are incomplete and lack graphic fidelity. Some are
+> broken, incomplete and have bushes growing in them."
+
+This is the owner's first item of a new list, and it is yours for Dartmouth's side. It adds to the work above:
+
+- **Every road, not a sample.** The audit covers every road and path of Dartmouth's side that a gull can reach: the
+  flight area now runs to the top of the hill at Townstal and north to Old Mill Creek and Noss (`PLAY_BOUNDS`,
+  `src/gull/game/playArea.ts`), so the roads up there count too.
+- **A fifth count: growth in a road.** Every tree, bush, hedge and flower bed of the plans (the woods'
+  `Woodland.treesIn`, the gardens' trees and hedges and the beds in `src/render/green/`) that stands in a drawn
+  carriageway, pavement or path, with its place. Mend the rule that put it there (the plans read today's satellite
+  picture for green, and a road of 1967 under today's trees gets a wood), not the one bush. A change to which trees
+  exist is a bake.
+- **Fidelity is part of complete.** With pictures from the street and from a gull's height, on both presets: how a
+  road meets the ground at its edges, its kerbs and pavements, how two roads join, what the surface is (tar, setts
+  or cobbles where an old street had them in 1967, cinders, a country lane's earth), the markings of 1967 and no
+  later ones. Say what a stranger would call broken, mend the loudest first, and keep the draw calls and triangles
+  where the budget suite has them.
+- Kingswear's roads are agent `contour`'s (it runs the same counts in a test of its own, inside `KINGSWEAR_BOX`): do
+  not edit its test, and tell the lead in your report exactly which driven roads you opened, closed or moved, since
+  the traffic, the kerb parking and the tank's round are dealt from the whole list and `contour` may be changing it
+  across the river at the same time.
