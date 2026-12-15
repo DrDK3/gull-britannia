@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { RDYC_1967, RDYC_FLAGSTAFF, SEA_WALL, buildRdycClub, clinkerHull, rdycFromEN, rdycPlatformAt, rdycToEN } from '../../src/render/rdyc';
+import { CLUB_1967, RDYC_1967, RDYC_FLAGSTAFF, SEA_WALL, buildRdycClub, clinkerHull, rdycFromEN, rdycPlatformAt, rdycToEN } from '../../src/render/rdyc';
 
 const part = (g: THREE.Group, key: string) => g.children.find((c) => c.name === `rdyc-club-${key}`) as THREE.Mesh | undefined;
 const boxOf = (m: THREE.Mesh | undefined) => (m ? new THREE.Box3().setFromBufferAttribute(m.geometry.getAttribute('position') as THREE.BufferAttribute) : undefined);
@@ -39,14 +39,58 @@ describe('the Yacht Club’s terrace in 1967', () => {
     console.log(`canvas: today ${tris(part(now.group, 'canvas'))} triangles to ${marquee.max.y.toFixed(1)} m; 1967 ${tris(part(then.group, 'canvas'))} to ${rolls.max.y.toFixed(1)} m`);
     expect(marquee.max.y).toBeGreaterThan(6.5);
     expect(rolls.max.y).toBeLessThan(4.5);
-    // The brick, the slate, the render and the glass are the house: the same either way.
-    for (const key of ['brick', 'slate', 'render', 'glass', 'stone', 'sign', 'name']) expect(tris(part(then.group, key)), key).toBe(tris(part(now.group, key)));
+    // The sea wall and the porch's name board are the same either way (the house is the next test's).
+    for (const key of ['stone', 'name']) expect(tris(part(then.group, key)), key).toBe(tris(part(now.group, key)));
     expect(then.flagstaff).toEqual(now.flagstaff);
     // And today's has none of 1967's things.
     for (const key of ['varnish', 'brass', 'timber']) {
       expect(part(now.group, key), key).toBeUndefined();
       expect(tris(part(then.group, key)), key).toBeGreaterThan(10);
     }
+  });
+
+  it('is the house of 1881 alone: no white south wing, no north wing, a gable to the south over the hard', () => {
+    // (agent contour; owner, 15 Dec 2026) The sheets of about 1904 and 1960 draw one long block with open ground south
+    // and north of it (docs/1967/kingswear-sixth.md).
+    const extent = (g: THREE.Group, keys: string[]) => {
+      let yMin = Infinity;
+      let yMax = -Infinity;
+      for (const key of keys) {
+        const m = part(g, key);
+        if (!m) continue;
+        const pos = m.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) {
+          if (pos.getY(i) < 3.3 + 0.5) continue; // the walls, not the plinth's foot
+          const [, y] = rdycFromEN(pos.getX(i), -pos.getZ(i));
+          yMin = Math.min(yMin, y);
+          yMax = Math.max(yMax, y);
+        }
+      }
+      return { yMin, yMax };
+    };
+    const today = extent(now.group, ['brick', 'render', 'slate']);
+    const in1967 = extent(then.group, ['brick', 'render', 'slate']);
+    console.log(`the house across its frame: today y ${today.yMin.toFixed(1)}..${today.yMax.toFixed(1)}, 1967 ${in1967.yMin.toFixed(1)}..${in1967.yMax.toFixed(1)}`);
+    expect(today.yMin).toBeLessThan(-10);
+    expect(today.yMax).toBeGreaterThan(16);
+    // In 1967 nothing of the house reaches further south than the turret and the slates' overhang, nor north of the block.
+    expect(in1967.yMin).toBeGreaterThan(-3.4);
+    expect(in1967.yMax).toBeLessThan(10.6);
+    expect(part(then.group, 'render')).toBeUndefined();
+    // The navy board with the club's initials on the bay is today's.
+    expect(part(now.group, 'sign')).toBeDefined();
+    expect(part(then.group, 'sign')).toBeUndefined();
+    // The south gable: a brick triangle facing south over the hard, its apex over 10 m above the floor.
+    const brick = part(then.group, 'brick')!;
+    const pos = brick.geometry.getAttribute('position');
+    let apex = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const [x, y] = rdycFromEN(pos.getX(i), -pos.getZ(i));
+      if (y < -0.1 && y > -0.4 && x > CLUB_1967.southGable.x0 - 0.1 && x < CLUB_1967.southGable.x1 + 0.1) apex = Math.max(apex, pos.getY(i) - 3.3);
+    }
+    expect(apex).toBeGreaterThan(10);
+    // Its hard is the terrace's level where the wing stood.
+    for (const [x, y] of [[2, -5], [6, -9], [4, -2]] as const) expect(rdycPlatformAt(...rdycToEN(x, y))).toBe(3.3);
   });
 
   it('has an unbroken rail where today’s gangway lands', () => {
