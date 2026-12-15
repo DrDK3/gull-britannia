@@ -62,6 +62,7 @@ export const M2_STORY: FileStory = {
     cueDue: 'Column at the stand in %s% s',
     // (W-3) The strike's plan on the prompt (Mission2.strikeKey). Only the moment names {poop}: a line that names an
     // action is read as an order to do it now.
+    strikeUp: 'Hold {flap} to take off, and fly the road. The Wing forms up behind you.',
     strikeRound: 'Fly on along the road. The Wing is forming up behind you.',
     strikeNotYet: 'Fly the road and hold your drop. The column is not between the white lines yet.',
     strikeAlong: 'Fly along the column, over the men. Hold your drop until the Wing’s marks are on them.',

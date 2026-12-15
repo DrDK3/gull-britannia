@@ -969,13 +969,15 @@ export class Mission2 extends Mission {
     this.bandStops();
     this.speechT = 0;
     const S = M2.stand;
+    // (W-3) Each is `rapt`: taken up with the chaos from the moment of setting off, so the window the strike buys opens
+    // with the banner and not some seconds after it (a shout in the street once turned Osipov on his way to the men).
     this.voronova.distractions['chaos'] = [
-      { e: S.e - 0.6, n: S.n + S.l / 2 - 1.2, speed: 1.6, yaw: -0.6, anim: 'point', wait: 13, busy: true, say: bark('m2', 'voronova', 'chaos') },
+      { e: S.e - 0.6, n: S.n + S.l / 2 - 1.2, speed: 1.6, yaw: -0.6, anim: 'point', wait: 13, busy: true, rapt: true, say: bark('m2', 'voronova', 'chaos') },
       { anim: 'point', yaw: -0.9, wait: 9, busy: true, say: bark('m2', 'voronova', 'chaos2') },
     ];
     this.voronova.startDistraction('chaos');
     for (const g of [this.kulik, this.osipov]) {
-      g.distractions['chaos'] = [{ e: c.e + this.rng.range(-3, 3), n: c.n + this.rng.range(-4, 4), speed: 2.3, anim: 'shoo', wait: 20, busy: true, say: bark('m2', g.id === 'kulik' ? 'kulik' : 'osipov', 'chaos') }];
+      g.distractions['chaos'] = [{ e: c.e + this.rng.range(-3, 3), n: c.n + this.rng.range(-4, 4), speed: 2.3, anim: 'shoo', wait: 20, busy: true, rapt: true, say: bark('m2', g.id === 'kulik' ? 'kulik' : 'osipov', 'chaos') }];
       g.startDistraction('chaos');
     }
     if (this.objectiveState('strike') === 'active') {
@@ -1305,8 +1307,18 @@ export class Mission2 extends Mission {
    * the moment itself.
    */
   strikeWords(): string | undefined {
+    if (this.nearHitch()) return undefined;
     const key = this.strikeKey();
-    if (!key || this.nearHitch()) return undefined;
+    if (!key) {
+      // On its feet with the Wing out, the run starts with a take-off, and the line says so. On the Wing's own roof
+      // the perch's hint is how to call them, and they are called: the plan is said in its place.
+      const g = this.gull;
+      if (!this.running || this.completed || this.objectiveState('strike') !== 'active' || !this.flockOut || g.mode !== Mode.Ground) return undefined;
+      const base = super.prompt();
+      const roost = this.roostPerch;
+      const called = g.isPerched() && g.perch === roost && base === `${roost.name} — ${roost.hint}`;
+      return !base || called ? toast('m2', 'strikeUp') : undefined;
+    }
     if (key !== 'now' && super.prompt()) return undefined;
     return toast('m2', key === 'now' ? 'strikeNow' : key === 'along' ? 'strikeAlong' : key === 'round' ? 'strikeRound' : 'strikeNotYet');
   }

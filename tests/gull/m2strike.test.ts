@@ -94,6 +94,12 @@ describe('File 2 teaches its strike (W-3)', () => {
   it('a drop off the Wing’s roof does not end the lesson: the plan stays on the screen until the strike', () => {
     const m = signalled();
     const s = new Stranger(m);
+    // On the Wing’s roof with the Wing called: the roof’s hint (how to call them) gives way to the plan’s first step.
+    m.gull.perch = m.roostPerch;
+    expect(m.gull.isPerched()).toBe(true);
+    s.coach.step(0);
+    expect(s.coach.lessonId()).toBe('strike');
+    expect(s.coach.prompt()?.text).toBe(toast('m2', 'strikeUp'));
     // Up off the roof, and a drop at once, as the review’s stranger made it.
     for (let i = 0; i < 4 * 60 && !m.gull.isAirborne(); i++) s.step({ flap: true });
     expect(m.gull.isAirborne()).toBe(true);
@@ -148,7 +154,11 @@ describe('File 2 teaches its strike (W-3)', () => {
       const s = new Stranger(m);
       let pressedOutside = 0;
       let drops = 0;
+      let taken: boolean | undefined;
       s.each = () => {
+        // The window the strike buys opens with the banner: the three sent to the chaos are busy from the moment they
+        // set off (`rapt`), and a shout in the street does not turn one of them on his way.
+        if (taken === undefined && m.brokenCount === 1) taken = [m.voronova, m.kulik, m.osipov].every((g) => g.isBusy() && !g.hearNoise(m.gull.pos, 'shout'));
         if (m.stats.drops !== drops) {
           drops = m.stats.drops;
           // Every drop it makes is made on "now" (it presses a reaction's time after reading it, while it is still up).
@@ -158,6 +168,7 @@ describe('File 2 teaches its strike (W-3)', () => {
       while (m.running && m.elapsed < 240 && m.objectiveState('strike') !== 'done') s.play(m.elapsed + 5);
       expect(m.objectiveState('strike'), `seed ${seed}: no strike in four minutes (${m.stats.drops} drops, ${m.passesMissed} passes)`).toBe('done');
       expect(m.brokenCount, `seed ${seed}`).toBe(1);
+      expect(taken, `seed ${seed}: a man sent to the chaos is not taken up with it from the start`).toBe(true);
       expect(pressedOutside, `seed ${seed}: a drop with the column outside the lines`).toBe(0);
       expect(m.stats.drops, `seed ${seed}`).toBeLessThanOrEqual(3);
       expect(M2.zoneSouth).toBeLessThan(M2.zoneNorth);

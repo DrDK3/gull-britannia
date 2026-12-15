@@ -4,9 +4,11 @@
  * The review: 4 of its twenty starts finished, in 324 to 506 s, none by a strike (the stranger that drops when told
  * dropped a few metres off the Wing's roof and was never told again; the one that never drops landed among the column,
  * at the strike's marker, again and again). With the run's marker and a prompt that names {poop} only at the moment
- * (Mission2.runMarker, strikeKey), all twenty finish, every one by a strike made with its first drop, in 53 to 59 s
- * (one in 170 s: it was chased off the lectern); reports/agents/strike.md. A few are kept here, on the real town with
- * the game's traffic, people and tank, inside the suite's time.
+ * (Mission2.runMarker, strikeKey), all twenty finish, every one by a strike made with its first drop, in 49 or 50 s
+ * with one incident; reports/agents/strike.md. A few are kept here, on the real town with the game's traffic, people
+ * and tank, inside the suite's time: two of them (1 and 16) are starts on which a private running to the broken column
+ * heard the crowd shoo the gull, left the chaos and knocked the Order out of its beak with his cap for ten minutes on
+ * end, until the men sent to the chaos were busy from the moment they set off (`rapt`).
  */
 import { describe, expect, it } from 'vitest';
 import type { Mission2 } from '../../src/gull/game/m2';
@@ -15,7 +17,7 @@ import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
 
 describe('the stranger finishes File 2 by a strike (W-3)', () => {
   it('signals the Wing, flies the run, drops on "now", takes the Order in the confusion and delivers it', () => {
-    for (const k of [0, 6, 16]) {
+    for (const k of [1, 6, 16]) {
       const seed = REVIEW_SEEDS[k]!;
       const { m } = layFile('m2', { seed });
       const m2 = m as Mission2;
@@ -52,6 +54,9 @@ describe('the stranger finishes File 2 by a strike (W-3)', () => {
       expect(at.strikeRungs, `${told}: a rung before the strike`).toBe(0);
       // The strike is made with few drops: the screen names {poop} only when it would break the formation.
       expect(m.stats.drops, told).toBeLessThanOrEqual(3);
+      // And the window the strike buys is whole: the Order is aboard inside two minutes, with no chase round the lectern.
+      expect(at.deliver, told).toBeLessThan(120);
+      expect(m.alert.incidents, told).toBeLessThanOrEqual(3);
     }
   }, 300_000);
 });

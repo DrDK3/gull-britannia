@@ -87,6 +87,11 @@ export interface DistractionStep {
   say?: string;
   /** Busy: he barely notices anything (scrubbing, queueing for tea). */
   busy?: boolean;
+  /**
+   * Busy from the moment he sets off for this step, not only once he is there (File 2: a man running to a broken
+   * formation does not turn for a shout in the street; on his way he heard one, left the chaos and threw his cap).
+   */
+  rapt?: boolean;
   /** Called when this step is done (the mission's script: he has covered the papers). */
   then?: () => void;
 }
@@ -369,7 +374,8 @@ export class Guard {
 
   isBusy(): boolean {
     if (this.state !== GuardState.Distracted || this.distIndex >= this.distSteps.length) return false;
-    return !!this.distSteps[this.distIndex]!.busy && this.distArrived;
+    const step = this.distSteps[this.distIndex]!;
+    return !!step.busy && (this.distArrived || !!step.rapt);
   }
 
   distractionKind(): string {
