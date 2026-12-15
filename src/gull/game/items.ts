@@ -34,7 +34,8 @@ export const ITEM_KINDS: Record<ItemKind, { name: string; food?: number; bonus?:
   // File 5: the week's post to Rostock, on microfilm, in a brass canister on a dachshund's collar.
   film: { name: 'Microfilm canister', mission: true, shiny: true, heldScale: 0.9 },
   // File 6: Private Borovsky's leave warrant, signed by the Marshal, from the Colonel's in-tray.
-  warrant: { name: 'Leave warrant', mission: true, heldScale: 0.5 },
+  // (W-1: named 'Leave warrant', its prompts read as orders: "Leave warrant nearby", "Set down leave warrant".)
+  warrant: { name: 'Warrant', mission: true, heldScale: 0.5 },
   // File 1: a mackerel left on the Dorothy May's pot by a friend (lunch, if lunch is wanted), and the field kitchen's
   // sugar (a thing: carried, not eaten).
   mackerel: { name: 'Mackerel', food: 30, bonus: 40, bonusName: 'From a friend', heldScale: 0.7 },

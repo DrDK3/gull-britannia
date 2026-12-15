@@ -22,7 +22,7 @@
  */
 import { Coach } from '../../src/gull/game/coach';
 import { TANK_EARLY } from '../../src/gull/game/garrisonPlay';
-import { Mode, NO_CONTROLS, type GullControls } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS, STEADY_LEVEL, type GullControls } from '../../src/gull/game/gull';
 import { Jets } from '../../src/gull/game/jets';
 import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4boat';
@@ -294,9 +294,15 @@ export class Stranger {
             if (st.landing > 12) st.landing = 0;
           }
         } else {
-          const dh = Math.max(T.h + 4, this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5) - g.pos.h;
+          // (W-1) Told to fly low, it does: over what is under and before it, not at the marker's height from 100 m
+          // down the hill, and it points its beak down far enough to come down (a few metres too high a long way off,
+          // its view was inside steady flight's level band, and it held 14 m over the river for as long as it flew).
+          const low = /^Fly low\b/.test(pr);
+          const over = this.clearance(de / flat, dn / flat, Math.min(flat, 30)) + 2.5;
+          const dh = (low && flat > 40 ? over : Math.max(T.h + 4, over)) - g.pos.h;
           const path = Math.max(-0.5, Math.min(0.45, Math.atan2(dh, Math.max(flat, 12))));
-          const view = g.flight === 'steady' && path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : path;
+          let view = g.flight === 'steady' && path !== 0 ? Math.sign(path) * (Math.abs(path) * 0.75 + 0.08) : path;
+          if (low && g.flight === 'steady' && dh < -1 && view > -(STEADY_LEVEL + 0.06)) view = -(STEADY_LEVEL + 0.06);
           // (W-3) Told to fly at the marker, it keeps its track on it, not its beak: it sees the road slide sideways
           // under it in a cross wind and turns into the wind until it does not (File 2's run along the column, where
           // pointed at the marker it flew 7 m downwind of the men all the way). Elsewhere it points and drifts, as before.

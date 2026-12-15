@@ -178,6 +178,11 @@ const STEADY_DOWNHILL = -0.35;
  * height is comfortable), less beyond. However strong the headwind, flapping hard holds the gull to within
  * HEADWIND_FLOOR of it: in a gale at height it stands still or slips back slowly; low down, where the air is slower,
  * it makes ground; in the lee, more.
+ *
+ * (W-1) Flapping hard, it still makes GALE_WAY.way m/s over the ground into any headwind up to GALE_WAY.to m/s, and
+ * from there less by a straight line, down to the floor at GALE_WAY.end. A game rule, as the floor is: held to within
+ * a metre a second of sixteen and eighteen, a gull that overshot File 6's pontoon in the gale hung 45 m down the wind
+ * of it for as long as the player cared to hold the key. Up high, in twenty and more, it still stands or slips back.
  */
 const HEADWIND_HELP: readonly (readonly [number, number])[] = [
   [5, 0],
@@ -185,6 +190,12 @@ const HEADWIND_HELP: readonly (readonly [number, number])[] = [
   [13.2, 0.9],
 ];
 const HEADWIND_FLOOR = -1;
+const GALE_WAY = { way: 3.5, to: 18, end: 23 } as const;
+/** What flapping hard keeps of a headwind, over the ground (m/s; negative: slipping back): GALE_WAY. */
+function headwindFloor(headwind: number): number {
+  const k = Math.max(0, Math.min(1, (headwind - GALE_WAY.to) / (GALE_WAY.end - GALE_WAY.to)));
+  return GALE_WAY.way + (HEADWIND_FLOOR - GALE_WAY.way) * k;
+}
 /** The gale allowance: flapping hard into a headwind of GALE_FROM (m/s) and more, its burst does not run out (all of it
  * GALE_SPAN m/s later). A game rule: a real gull sits a gale out. */
 const GALE_FROM = 8;
@@ -204,7 +215,7 @@ export function flapLimit(base: number, headwind: number): number {
         break;
       }
     }
-  return Math.max(base + help, headwind + HEADWIND_FLOOR);
+  return Math.max(base + help, headwind + headwindFloor(headwind));
 }
 
 /**

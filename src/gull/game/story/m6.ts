@@ -56,7 +56,35 @@ export const M6_STORY: FileStory = {
 
   // standing (U-11): why the alert plate reads searching from the first second.
   // dorothy (lastfiles, V-3): where the pot is tonight, said as the ring's order opens.
-  toasts: { ferry: 'Last ferry 22.45', boat: 'S-197 meets the boom (%n% m to go)', lit: 'In the light', standing: 'gulls regarded after dark', dorothy: 'The Dorothy May is on a buoy off the castle steps. The ring goes in her pot.' },
+  // plan… (W-1): the plan at the Colonel's window, as the prompt (Mission6.planKey): wait, go, and the way out.
+  // upwind, toBorovsky (W-1): how a gale is flown against, wherever the marker is up the wind; and where the warrant
+  // goes (the base prompt offered to set it down, and a literal player did). hopRail: from the pontoon's boards up to
+  // the rail. backToIt: the warrant set down on the way. errand, walkPin: the Adjutant's way, step by step.
+  // toOffice, waitKey, waitChain: the two waits after the hand-over, said (a perch's hint was all there was, and a
+  // literal player took off from it every three seconds).
+  toasts: {
+    ferry: 'Last ferry 22.45',
+    boat: 'S-197 meets the boom (%n% m to go)',
+    lit: 'In the light',
+    standing: 'gulls regarded after dark',
+    dorothy: 'The Dorothy May is on a buoy off the castle steps. The ring goes in her pot.',
+    planAir: 'Look at the marker and hold {land}: down beside the Colonel’s window.',
+    planWait: 'The Colonel is awake. Wait here for his head to drop. Or spoil his tea.',
+    planLate: 'Not this doze: he wakes too soon, or the orderly is due with the tea. Wait for the next.',
+    planGo: 'His head is down. In at his window with {forward}, then {interact}: two pulls.',
+    planEmpty: 'The Colonel has gone to the station. In at his window with {forward}, then {interact}: two pulls.',
+    planAwake: 'He is awake. Walk out by the window with {forward}.',
+    planOut: 'Walk out by the window with {forward}, and fly.',
+    upwind: 'Fly low to the marker and hold {forward}: the gale is weaker near the ground.',
+    toBorovsky: 'The warrant goes into Borovsky’s hand, on the ferry pontoon. Hold {land} at the marker.',
+    hopRail: '{flap}, then hold {land} at the marker: onto the rail in front of Borovsky.',
+    backToIt: 'The warrant is where you left it. Hold {land} at the marker, then {interact}.',
+    errand: 'Wait here. The Adjutant has gone next door for it.',
+    walkPin: 'Hold {forward} to walk to her window, then {interact}.',
+    toOffice: 'Mrs Wimbush has the key, on the Harbour Office roof. Hold {land} at the marker.',
+    waitKey: 'Wait here. Mrs Wimbush flies with the key at half past ten, on Mother’s broadcast.',
+    waitChain: 'Wait here. S-197 is coming down the river to the chain.',
+  },
 
   radio: [
     {

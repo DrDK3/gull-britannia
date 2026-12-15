@@ -64,7 +64,7 @@ import {
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Npc, type PoopTarget, type Prop, type StealthDirector } from './mission';
 import { AllyGull, AllyState } from './parade';
 import { APPROACHES, type Approach } from './scoring';
-import { M6_STORY, beat, guardLines, objectiveText, perch, pool, remark, tagOf, type CastId } from './story';
+import { M6_STORY, beat, guardLines, objectiveText, perch, pool, remark, tagOf, toast as planText, type CastId } from './story';
 import { dist, dist2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';
 
@@ -103,7 +103,9 @@ export const M6_SKY_RATE = 1.6;
 export const M6_SUN_RATE = 6.5;
 /** The wind through the file: when it changes, to what, over how long (s), and what is said. */
 export const WIND_STEPS = [
-  { at: 40, kn: 28, over: 200, say: 'The wind is getting up. Low is quickest upwind: on the water, or close over the roofs.' },
+  // (W-1) From 150 s, not 40: the one leg up the wind is the first, to the College, and a first-time player learns
+  // it in twenty-two knots. It is a gale by the time they leave with the warrant, and that way is down it.
+  { at: 150, kn: 28, over: 120, say: 'The wind is getting up. Low is quickest upwind: on the water, or close over the roofs.' },
   { at: T_BROADCAST - 30, kn: 34, over: 150, say: 'Gale, thirty-four knots. Downriver is with it. Mind your drops: they carry.' },
   // (lastfiles, V-3) After the chain it drops quickly: the ring is 100 m up the wind from the castle now, not 1.4 km.
   { at: T_CHAIN + 2, kn: 14, over: 20, say: 'The wind is easing. It usually does, afterwards.' },
@@ -176,6 +178,27 @@ const SPEAKER_IDS: Partial<Record<CastId, string>> = { voronova: 'voronova', ski
 /** Lines heard over Mother's open set, wherever the gull is: the ferry's, the boat's, the train's. */
 const OVERHEARD = new Set(['m6.chain', 'm6.ferry', 'm6.marshal', 'm6.golubev']);
 
+/**
+ * (W-1) The plan at the Colonel's window. "Go" wants his doze to have `doze` s yet to run and the orderly `orderly` s
+ * yet at the College door (in at the window, two pulls and out take a walking gull six or seven); the plan is on the
+ * screen within `near` m of the wing; the marker stands on the window (`sill`, in the wing's frame: the way in) until
+ * the gull is within `at` m of it, and on the terrace before it (`out`) for a gull that should come out.
+ */
+export const PLAN_6 = { doze: 9, orderly: 10, near: 30, at: 1, step: 4.5, sill: { a: 3.5, c: 4.0 }, out: { a: 4.4, c: 4.0 }, rail: { a: 5.5, c: 6.2 } } as const;
+/**
+ * (W-1) Up the wind in the gale: the prompt says how (low, the wingbeat held) while a flying gull's marker is more than
+ * `off` m away (on the plan) and the air where the gull is blows `head` m/s or more from where the marker lies. At the
+ * marker's own height a gull's cruise is 12 m/s into 17 and more; close over the roofs and the hill, with {forward}
+ * held, it makes five to eight over the ground. The line stays `hold` s after the wind last asked for it: the gusts
+ * and lulls are seconds apart, and it flickered.
+ */
+export const UPWIND = { head: 6, off: 25, hold: 6 } as const;
+/** (W-1) The landing assist's look (its reach is 18 m) puts a gull on the marker's own place within this of the marker (m). */
+export const MARK_LANDS = { assist: 10, within: 60 } as const;
+/** (W-1) Within this of Borovsky on its feet but not on the rail before him (m), a gull is told the hop up to it. */
+export const RAIL_HOP_M = 15;
+export type Plan6 = 'planAir' | 'planWait' | 'planLate' | 'planGo' | 'planEmpty' | 'planAwake' | 'planOut';
+
 /** How the warrant was taken. */
 export type WarrantHow = 'doze' | 'tea' | 'asked' | 'away' | 'other';
 /** Mrs Wimbush and the key: where she is in her journey. */
@@ -228,6 +251,8 @@ export class Mission6 extends Mission {
   private wayAt = 0;
   private wayOver = false;
   private wayTo: V3 | undefined;
+  /** (W-1) When the marker was last up the wind in the gale (upwindNow). */
+  private upwindAt = -100;
   givenAt = -1;
   blessed = false;
   /** (V-5) 22.30 has come: the broadcast is said, or waits to be. */
@@ -305,14 +330,13 @@ export class Mission6 extends Mission {
   /** File 6's lessons: no new verbs; each earlier lesson again, briefly, where it is needed, and the light. */
   readonly lessons: Lesson[] = [
     {
-      // (W-1) The first leg, in words, for as long as the gull is on the way up (tickWay): low, and the wingbeat held.
-      // At the window's own height a gull's cruise is 12 m/s into 17 and more; close over the roofs and the hill, with
-      // {forward} held, it makes five to eight over the ground.
+      // (W-1) The first leg, in words, for as long as the gull is on the way up (tickWay): steady, where the mission's
+      // own line for a marker up the wind (upwindShown) comes and goes with the gusts. On its feet, the take-off.
       id: 'upwind',
       optional: true,
       air: true,
       when: (m) => (m as Mission6).onTheWay(),
-      text: 'Fly low to the marker and hold {forward}: the gale is weaker near the ground.',
+      text: planText('m6', 'upwind'),
       patience: 1e9,
       done: (m) => (m as Mission6).warrantAt >= 0,
     },
@@ -324,28 +348,18 @@ export class Mission6 extends Mission {
       text: 'After dark, fly low: a gull high over the roofs is looked at.',
       done: (_m, s) => s.shown > 9,
     },
-    {
-      id: 'doze',
-      optional: true,
-      when: (m) => (m as Mission6).nearOffice(30) && (m as Mission6).warrant.state === ItemState.Placed && !(m as Mission6).grushkovGone,
-      text: 'The Colonel dozes. When his head drops, in at the window: two pulls, as in File 1. Or spoil his tea.',
-      done: (m) => (m as Mission6).warrantAt >= 0,
-    },
+    // (W-1) No lesson for the doze: it stood over the plan (planKey), which says the same in steps a gull can take,
+    // and over "{signal} Call at the Adjutant's window" on her rail. The Adjutant's is said once, for eight seconds.
     {
       id: 'voronova',
       optional: true,
       when: (m) => !!(m as Mission6).voronova?.tagged && (m as Mission6).warrantAt < 0 && (m as Mission6).nearOffice(30),
       text: 'Stand at the Adjutant’s window and {signal}. She might.',
+      showFor: 8,
       done: (m) => (m as Mission6).warrantAt >= 0 || (m as Mission6).voronovaErrand >= 0,
     },
-    {
-      id: 'hand',
-      optional: true,
-      when: (m) => m.beak === (m as Mission6).warrant && dist2d(m.gull.pos, (m as Mission6).borovsky.pos) < 40,
-      // (V-11) The cue the moment waits on: the corporal's head down in a ticket (tickQueue).
-      text: 'When the corporal bends to a ticket, Borovsky turns to the river. Be on the rail in front of him, and {interact}.',
-      done: (m) => (m as Mission6).givenAt >= 0,
-    },
+    // (W-1) No lesson for the hand-over: its one token was {interact}, and a literal player pressed it 50 m up and set
+    // the warrant down over the town. The mission's prompt says the next thing to do, by where the gull is (handKey).
     {
       id: 'light',
       optional: true,
@@ -452,9 +466,17 @@ export class Mission6 extends Mission {
     // (Each marker gives way when the gull is close: the prompt and the people take over.)
     const away = (p: V3, r: number) => (dist(this.gull.pos, p) > r ? p : undefined);
     // (W-1) Until the gull has been up to the College the marker stands on the way there, mark by mark (tickWay).
-    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? (this.wayTo ?? away(this.warrant.pos, 12)) : undefined));
-    this.addObjective('given', O('given'), () => away(this.borovsky.pos, 10), false, 'hidden');
-    this.addObjective('key', O('key'), () => away(this.wimbush.pos, 25), false, 'hidden');
+    // Then it stands on his window, the way in, and on the warrant for a gull at the window or in the office (warrantMark).
+    // While the Adjutant has gone next door for it, on her window, where she will pin it.
+    this.addObjective('warrant', O('warrant'), () => (this.warrant.state === ItemState.Placed ? (this.wayTo ?? this.warrantMark()) : this.onErrand() ? this.pinMark() : undefined));
+    // (W-1) With the warrant in the beak in his office, the marker is the way out: the terrace before his window.
+    // On the way to him it stays on Borovsky to the last: {land} is held looking at it (it gave way 10 m off). Set
+    // down on the way, the warrant has the marker back.
+    this.addObjective('given', O('given'), () => this.givenMark(), false, 'hidden');
+    // (W-1) While she waits for the broadcast the marker is the roof beside her, and does not give way: within 25 m
+    // of her it gave way to the castle's behind it, and a gull went to and fro between the two for two and a half
+    // minutes. On her way it gives way as before (the castle is where she is going).
+    this.addObjective('key', O('key'), () => (this.wimbushState === 'waiting' ? this.perchOf('office').pos : away(this.wimbush.pos, 25)), false, 'hidden');
     this.addObjective('chain', O('chain'), v3(M6.castle.e, M6.castle.n, 24), false, 'hidden');
     this.addObjective('ring', O('ring'), this.pot.pos, false, 'hidden');
     this.addObjective('chip', O('chip'), () => (this.chip.state === ItemState.Placed ? this.chip.pos : undefined), true, 'hidden');
@@ -1067,12 +1089,212 @@ export class Mission6 extends Mission {
   override prompt(): string {
     if (!this.running) return '';
     const g = this.gull;
-    if (this.beak === this.warrant && this.givenAt < 0 && dist2d(g.pos, this.borovsky.pos) < HAND.reach + 1) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'Wait on the rail. When the corporal reads a ticket, Borovsky turns to you';
+    // (W-1: "wait on the rail" only to a gull on the rail; from the boards beside him, the hop up to it: handKey.)
+    if (this.beak === this.warrant && this.givenAt < 0 && this.onQueueRail()) return this.borovskyFacing() ? '{interact} Into Borovsky’s hand' : 'Wait on the rail. When the corporal reads a ticket, Borovsky turns to you';
     if (!this.beak && this.objectiveState('ring') === 'active' && dist2d(g.pos, this.pot.pos) < this.pot.radius && g.pos.h - this.pot.pos.h < 6) return '{interact} Leave the ring in the pot';
     if (this.warrantAt < 0 && this.voronovaErrand < 0 && !this.voronovaGone && dist(g.pos, this.perchOf('voronova').pos) < 3.5) return '{signal} Call at the Adjutant’s window';
     if (!this.moonSide && (this.wimbushState === 'going' || this.wimbushState === 'hiding') && dist(g.pos, this.wimbush.pos) < 30) return '{signal} Mrs Wimbush: take the moon side';
     if (this.elapsed > T_BROADCAST - 60 && !this.wingSignalled && dist2d(g.pos, this.perchOf('nest').pos) < 25 && g.mode === Mode.Ground) return '{signal} The Wing: follow me';
-    return super.prompt();
+    // (W-1) The plan at the Colonel's window, when nothing nearer is on offer (a tug, a snatch): as Files 1, 3 and 4.
+    const plan = this.planKey();
+    // (W-1) The warrant in the beak has one place to go: the base prompt offered to set it down, and a literal player
+    // did, on the Adjutant's balustrade. Up the wind from him (an overshoot: he is down the gale from the College), how.
+    // (In his office the plan is the way out.)
+    if (this.beak === this.warrant && this.givenAt < 0) return planText('m6', plan ?? this.handKey());
+    // (W-1) The two waits after the hand-over, said: beside Mrs Wimbush until the broadcast, and at the castle
+    // once the key is there.
+    if (this.objectiveState('key') === 'active' && this.wimbushState === 'waiting' && !this.beak) {
+      if (!g.isAirborne()) {
+        if (dist2d(g.pos, this.wimbush.pos) < 12) return planText('m6', 'waitKey');
+      } else if (!this.upwindShown()) return planText('m6', 'toOffice');
+    }
+    if (this.objectiveState('chain') === 'active' && this.keyAt >= 0 && this.chainAt < 0 && !g.isAirborne() && dist2d(g.pos, M6.castle) < 40) return planText('m6', 'waitChain');
+    // The Adjutant's way, step by step: wait while she fetches it, then walk to where she has pinned it.
+    if (this.onErrand() && this.nearOffice(PLAN_6.near) && !g.isAirborne()) return planText('m6', 'errand');
+    const base = super.prompt();
+    const p = g.isPerched() ? g.perch : undefined;
+    // A perch's own hint gives way to the plan, and so does "… nearby — get closer": the plan says how (under it a
+    // literal player on the Colonel's balustrade pressed {interact} at the air and flew off).
+    const idle = !base || (!!p?.hint && base === `${p.name} — ${p.hint}`);
+    const nearby = / nearby — /.test(base);
+    if (!idle && !nearby) return base;
+    if (this.warrantHow === 'asked' && this.warrantAt < 0 && !this.beak && !g.isAirborne() && dist2d(g.pos, this.warrant.pos) < 8) return planText('m6', 'walkPin');
+    if (plan) return planText('m6', plan);
+    if (!idle) return base;
+    if (this.upwindShown()) return planText('m6', 'upwind');
+    // Set down on the way and left behind: back to it.
+    if (this.warrantAt >= 0 && this.givenAt < 0 && !this.beak && this.warrant.isGrabbable() && g.isAirborne()) return planText('m6', 'backToIt');
+    return base;
+  }
+
+  /** (W-1) On the queue's rail before Borovsky, within his reach: where the warrant is handed over from. */
+  onQueueRail(): boolean {
+    const g = this.gull;
+    const b = this.borovsky.pos;
+    return !g.isAirborne() && dist2d(g.pos, b) < HAND.reach + 1 && Math.abs(g.pos.h - (b.h + 1.0)) < 0.5 && g.pos.n > b.n + 0.6;
+  }
+
+  /**
+   * (W-1) With the warrant in the beak and not yet in his hand, the one thing to do next, as a key of the file's
+   * toasts: up the wind low; down at the marker; from the pontoon's boards, the hop up to the rail.
+   */
+  handKey(): 'upwind' | 'toBorovsky' | 'hopRail' {
+    const g = this.gull;
+    if (g.isAirborne()) return this.upwindShown() ? 'upwind' : 'toBorovsky';
+    return dist2d(g.pos, this.borovsky.pos) < RAIL_HOP_M ? 'hopRail' : 'toBorovsky';
+  }
+
+  /** (W-1) The Adjutant has gone next door for the warrant and has not yet pinned it to her window. */
+  onErrand(): boolean {
+    return this.voronovaErrand >= 0 && this.warrantAt < 0 && this.warrantHow !== 'asked' && !this.voronovaGone;
+  }
+
+  /** Where she pins it (placePinned), a gull's height over the terrace. */
+  private pinMark(): V3 {
+    const L = PAV_PLAN;
+    const p = PAV.at(L.body.a1 + 0.35, (L.window2.c0 + L.window2.c1) / 2 + 0.95);
+    return v3(p.e, p.n, PAV_FLOOR + 0.9);
+  }
+
+  /** (W-1) Where the marker stands for the hand-over: the way out of his office; Borovsky; the warrant, set down on the way. */
+  private givenMark(): V3 {
+    const b = this.borovsky.pos;
+    const w = this.warrant;
+    if (this.beak !== w && this.givenAt < 0 && w.isGrabbable()) return v3(w.pos.e, w.pos.n, w.pos.h + 0.3);
+    return this.inOffice() ? this.pavMark(PLAN_6.out) : v3(b.e, b.n, b.h + 1.9);
+  }
+
+  /** (W-1) The 'upwind' line is on: the marker up the wind now or UPWIND.hold s ago, for a flying gull UPWIND.off from it. */
+  upwindShown(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Air) return false;
+    const t = this.currentTarget();
+    return !!t && dist2d(g.pos, t) > UPWIND.off && this.elapsed - this.upwindAt < UPWIND.hold;
+  }
+
+  /**
+   * (W-1) The marker is up the wind in the gale (UPWIND): a flying gull more than UPWIND.off from it, with UPWIND.head
+   * m/s or more of the air where it is coming from where the marker lies.
+   */
+  upwindNow(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Air) return false;
+    const t = this.currentTarget();
+    if (!t) return false;
+    const de = t.e - g.pos.e;
+    const dn = t.n - g.pos.n;
+    const flat = Math.hypot(de, dn);
+    return flat > UPWIND.off && -(g.wind.e * de + g.wind.n * dn) / flat >= UPWIND.head;
+  }
+
+  /**
+   * (W-1) No eye will be on the Colonel's tray for as long as it takes to go in, pull twice and come out: his doze
+   * has PLAN_6.doze s to run (or he has gone to the station), and the orderly is at the College door for
+   * PLAN_6.orderly s yet (or gone back for another pot).
+   */
+  officeClear(): boolean {
+    const o = this.orderly;
+    const orderlyAway = (o.state === GuardState.Routine && o.routineStep === 0 && o.atStep && o.stepTimeLeft >= PLAN_6.orderly) || o.distractionKind() === 'tea';
+    if (!orderlyAway) return false;
+    return this.grushkovGone || (this.asleep && this.grushkov.stepTimeLeft >= PLAN_6.doze);
+  }
+
+  /**
+   * (W-1) The plan for the warrant in the Colonel's tray, as a key of the file's toasts, or undefined when there is
+   * none to say (far from the wing, something else in the beak, the warrant taken or pinned to the Adjutant's window).
+   * "Go" is never shown while an eye will be on the tray before the gull is out (officeClear); a gull already in his
+   * office is not told to wait there: it carries on while he sleeps, and is sent out when he wakes.
+   */
+  planKey(): Plan6 | undefined {
+    if (!this.running) return undefined;
+    const inside = this.inOffice();
+    if (this.beak === this.warrant) return inside ? 'planOut' : undefined;
+    if (this.beak || this.warrantAt >= 0 || this.warrant.state !== ItemState.Placed || this.warrantHow === 'asked' || !this.nearOffice(PLAN_6.near)) return undefined;
+    if (this.gull.isAirborne()) {
+      if (!this.wayOver || inside || this.upwindShown()) return undefined;
+      // (The step down off the balustrade is half a second of air: the plan stays "go" through it.)
+      return this.steppingIn(this.gull.pos) ? (this.grushkovGone ? 'planEmpty' : 'planGo') : 'planAir';
+    }
+    const quiet = this.grushkovGone || this.asleep;
+    if (inside) return quiet ? (this.grushkovGone ? 'planEmpty' : 'planGo') : 'planAwake';
+    if (this.officeClear()) return this.grushkovGone ? 'planEmpty' : 'planGo';
+    return this.asleep ? 'planLate' : 'planWait';
+  }
+
+  /** A point of the wing's plan at the first floor, a gull's height over it (the marker's). */
+  private pavMark(p: { a: number; c: number }): V3 {
+    const q = PAV.at(p.a, p.c);
+    return v3(q.e, q.n, PAV_FLOOR + 0.4);
+  }
+
+  /**
+   * (W-1) Where the marker stands for the warrant in the tray once the gull is up at the College: on his window (the
+   * way in) for a gull outside; on the warrant for one at the window with the plan at "go", or in the office while
+   * he sleeps; on the terrace (the way out) for one in the office when he wakes. Pinned to the Adjutant's window, or
+   * anywhere else, the marker is the warrant's own.
+   */
+  private warrantMark(): V3 {
+    if (this.warrantHow === 'asked' || this.warrantAt >= 0) return this.warrant.pos;
+    if (this.inOffice()) return this.grushkovGone || this.asleep ? this.warrant.pos : this.pavMark(PLAN_6.out);
+    const sill = this.pavMark(PLAN_6.sill);
+    return dist2d(this.gull.pos, sill) < PLAN_6.at && this.officeClear() ? this.warrant.pos : sill;
+  }
+
+  /**
+   * (W-1) {land} looking at the marker on the Colonel's window comes down on the balustrade before it, not on his desk
+   * beside the tray, where the base rule would stand a gull to take a thing.
+   */
+  override snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+    if (!this.beak && this.warrantAt < 0 && this.warrant.state === ItemState.Placed && this.warrantHow !== 'asked') {
+      if (this.wayTo || this.inOffice()) return undefined;
+      // On the balustrade before his window (the terrace's corner, the perch 'window', is hidden by the balustrade from
+      // a gull coming down to it). Out of the window a gull is weather to him. Stepping down off it with the plan at
+      // "go", on the terrace at his window: the look at the marker took a gull in the step's half second of air
+      // straight back up to the balustrade, twelve times a doze.
+      const mark = this.pavMark(PLAN_6.sill);
+      if (this.steppingIn(from)) {
+        const s = PAV.at(PLAN_6.sill.a, PLAN_6.sill.c);
+        return { mark, place: { id: 'drop:sill', name: 'The Colonel’s window', hint: '', pos: v3(s.e, s.n, PAV_FLOOR) } };
+      }
+      const q = PAV.at(PLAN_6.rail.a, PLAN_6.rail.c);
+      return { mark, place: { id: 'drop:rail', name: 'The Colonel’s balustrade', hint: '', pos: v3(q.e, q.n, PAV_PLAN.rail.top) } };
+    }
+    return super.snatchPlace(from);
+  }
+
+  /**
+   * (W-1) Told to come down at the marker, a gull comes down there. The base rule takes the nearest perch in the look
+   * while the marker's own place is still out of the assist's reach: a gull coming up to the Colonel's window was put
+   * on the Adjutant's rail, which is on the way. Looking at the marker at least as much as at that perch, within
+   * MARK_LANDS m of it, the gull is put on the marker's place, or nowhere yet. With the warrant in the beak the place
+   * is the rail before Borovsky.
+   */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    const best = super.findPerch(from, look, maxDist, maxAngleDeg);
+    if (maxDist < MARK_LANDS.assist) return best;
+    const carrying = this.beak === this.warrant && this.givenAt < 0 && !this.inOffice();
+    const b = this.borovsky.pos;
+    const want = carrying ? { mark: v3(b.e, b.n, b.h + 1.9), place: this.perchOf('pontoon') } : this.planAt() ? this.snatchPlace(from) : undefined;
+    const p = want?.place;
+    if (!want || !p || best?.id === p.id || dist(from, want.mark) > MARK_LANDS.within) return best;
+    const angleTo = (q: V3): number => {
+      const d = Math.max(dist(from, q), 1e-6);
+      return (Math.acos(Math.max(-1, Math.min(1, ((q.e - from.e) * look.e + (q.n - from.n) * look.n + (q.h - from.h) * look.h) / d))) * 180) / PI;
+    };
+    const ang = angleTo(want.mark);
+    if (ang > maxAngleDeg || (best && angleTo(best.pos) + 5 < ang)) return best;
+    const eye = v3(from.e, from.n, from.h + 0.4);
+    return dist(from, p.pos) < maxDist && this.world.lineOfSight(eye, v3(p.pos.e, p.pos.n, p.pos.h + 0.35)) ? p : undefined;
+  }
+
+  /** (W-1) Off the balustrade and over the terrace by his window, with the plan at "go": the step down to walk in. */
+  private steppingIn(from: V3): boolean {
+    return this.officeClear() && dist2d(from, this.pavMark(PLAN_6.sill)) < PLAN_6.step && from.h < PAV_PLAN.rail.top + 1.2;
+  }
+
+  /** (W-1) The plan at the Colonel's window has a place to come down at (snatchPlace's balustrade). */
+  private planAt(): boolean {
+    return !this.beak && this.warrantAt < 0 && this.warrant.state === ItemState.Placed && this.warrantHow !== 'asked' && !this.wayTo && !this.inOffice();
   }
 
   /** {signal}: the Wing at the nest; Mrs Wimbush to the moon side; the Adjutant at her window. */
@@ -1343,6 +1565,7 @@ export class Mission6 extends Mission {
     const g = this.gull;
     this.windSteps();
     this.tickWay();
+    if (this.upwindNow()) this.upwindAt = this.elapsed;
     this.tickCollege(dt);
     this.tickQueue();
     this.tickWing(dt);

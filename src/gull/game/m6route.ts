@@ -82,13 +82,19 @@ export const M6 = {
  * Up the river on the water and then up the hill, as the pilot flies (tests/gull/m6pilot.ts), was tried first: the
  * river is easy, but the 500 m across the wind up the hill is not, and one start of three never got up it (a gull
  * crabbing across a gale has no headwind to speak of on its beak, so its burst runs out: gull.ts, GALE_FROM).
+ *
+ * The last three marks go round the south-west end of the College's front and up the lawn beside it to the wing: the
+ * straight line from the fourth mark crosses the front's ranges (roofs at 72 to 78 m, the wing's floor at 72.6), and
+ * a gull lifted over them was 15 m up in the gale for the last 80 m, and took a minute over it.
  */
 export const M6_WAY: readonly { e: number; n: number }[] = [
   { e: -448, n: 510 },
   { e: -485, n: 628 },
   { e: -557, n: 748 },
   { e: -620, n: 850 },
-  { e: -672, n: 935 },
+  { e: -700, n: 902 },
+  { e: -750, n: 925 },
+  { e: -748, n: 965 },
 ];
 /**
  * The way's reach (m, on the plan): a mark is passed within `reach` of it; the way is over within `there` of the
