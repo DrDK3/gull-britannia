@@ -101,7 +101,9 @@ National Grid sheet of about 1960 is the best plan of the town near the date).
   (`git push -u origin agent/<your name>`); a work-in-progress save may end its message `[skip ci]`. Never push to
   `main`, never force-push, never delete a branch.
 - **Never run two browsers at once**: the lead and another agent share this machine's four cores. Before every
-  browser run or bake, wait until `pgrep -f chrom | wc -l` is 0 and has stayed 0 for 20 s. Never run
+  browser run or bake, wait until `pgrep -f '[c]hrom' | wc -l` is 0 and has stayed 0 for 20 s (written so, the
+  pattern cannot match the command line of the wait itself: an inline `bash -c` wait with a bare `chrom` counted
+  itself, never saw zero and held every browser on the machine for twenty minutes). Never run
   `playwright install`. Never kill a process you did not start. Iterate at `W=640 H=360`; the report's pictures at
   960×540 on both presets (`?quality=low` and the default), in `docs/screenshots/<your name>/`.
 - **A bake is needed wherever fixed scenery, the ground or a parked thing moved, and the lead does it.** Do not
