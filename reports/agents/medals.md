@@ -72,6 +72,17 @@ None. The brief gave me the shared files I touched (`game.ts`, `progress.ts`, `A
 - The ribbons' colours are drawing colours, not the CSS tokens: they are the medals' own and are never text.
 - Nothing in the game clears the case but clearing the site's data, as with progress.
 
+## The lead's pass (15 December)
+
+- **Merged** on `lead/medals` on top of the patrol vessels (`lead/flotilla`), the garrison's matt paint and the Boat Float bridge's one mesh a face. One conflict, in the backlog: both agents had taken D80, so the medals' decision is **D81**.
+- **Checks on the merged branch:** `npm run typecheck` exit 0; `npm run lint` exit 0; `tests/gull/medals.test.ts`, `text.test.ts` and `flotilla.test.ts` 42 of 42; `npm run build` exit 0; `tests/e2e/medals.e2e.cjs` 15 of 15 against the merged build.
+- **Read:** every name, citation and hint in the table, the case's standing line and the garrison's heading. Dry, no exclamation mark, no key letter, nothing that imitates a real honour. `ФОРМА` is right. Left as written.
+- **Pictures, mine** (960×540, both presets): the title with its new button, the case's top, middle and forms with seven awards entered, a toast in free flight (the plate 236 × 49 px at the top centre, rgba(29, 28, 25, 0.94), text 14 px there as the rest of the HUD is), the pause sheet's Medals page. Both presets agree; everything reads on its plate. At 960 wide the title's button says "Medal case" alone (the count is fine print, hidden there like the two forms' fine print) and "Radio log" takes two lines on the pause sheet's tabs.
+- **Two things the branch's own CI run found** (49664584480), put right here:
+  1. `padmenus`: Credits stands beside Settings now, so D-pad down alone no longer comes to it. The check takes the route the logbook's check already takes (down to Settings, then right). The menu itself is as the agent built it.
+  2. `keptcolour.test.ts`, File 5's whole flight: 64 s against the default 60 s on a slow CI machine (45 and 51 s on the two runs before, the whole part 571 s against 405 and 452 s). No watcher is attached in a unit test (`Mission.watchers` is empty there), so this is the machine and not the medals; that test and File 4's beside it (43 to 50 s) now have 120 s.
+- **Not done:** the pad's suite run here to the end (the machine was loaded by two agents and the pad's taps repeated; CI is its judge).
+
 ## For the owner (D81; the agent wrote D80, which the patrol vessels took first)
 
 1. Nothing rewards hurting anyone. The garrison's forms record what was done to the gull (chalked by the tank, struck by a jet or rotor, carried off, counted by Osipov) or to the garrison's property (the parade, riding the tank). The Hat Stand (Section G's, secret) is for being swatted off a townsperson's head: say if it should go.
