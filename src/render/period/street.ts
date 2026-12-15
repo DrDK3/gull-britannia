@@ -612,6 +612,15 @@ const PARADE_AT = (a: number, c: number): [number, number] => {
   return [-615 + Math.sin(u) * a + Math.cos(u) * c, 973 + Math.cos(u) * a - Math.sin(u) * c];
 };
 const KOMMANDATURA_LINE: readonly VehicleId[] = ['zil6', 'zilbox', 'gaz66', 'zil6', 'gaz69'];
+/**
+ * The line is dressed by its noses, on the tar before the College's terrace: the terrace's wall (a filled deck of the
+ * landmark, in no building's outline) has its face 10.5 m to the range side of the parade ground's middle line, and the
+ * longest lorry's tail stands 1.5 m off it. Each type's half length (m; tests/gull/motors.test.ts holds them to the
+ * catalogue). At 11 m to the range side, as first planned, the five stood inside the terrace with their noses out of
+ * its arches.
+ */
+export const KOMMANDATURA_NOSES_C = -2;
+export const KOMMANDATURA_HALF: Readonly<Partial<Record<VehicleId, number>>> = { zil6: 3.465, zilbox: 3.465, gaz66: 2.9, gaz69: 1.925 };
 
 export const GARRISON_MOTORS: readonly MotorAsk[] = [
   { id: 'zil6', at: 'across', e: -284.5, n: 168, why: 'the South Embankment: a lorry across three bays among the town’s cars' },
@@ -619,11 +628,13 @@ export const GARRISON_MOTORS: readonly MotorAsk[] = [
   { id: 'gaz69', at: 'bay', e: -270, n: 427, why: 'Dartmouth station’s post: the officer’s car in the bay beside the sandbags' },
   { id: 'gaz66', at: 'across', e: -262, n: 520, why: 'the North Embankment, by the mackerel trips: a lorry across the bays among the cars' },
   ...KOMMANDATURA_LINE.map((id, i): MotorAsk => {
-    const [e, n] = PARADE_AT(-52 + i * 4.2, -11);
-    return { id, at: 'here', e, n, yawDeg: 140.7, why: 'the Kommandatura: a line on the parade ground’s range side, noses to the river' };
+    const [e, n] = PARADE_AT(-52 + i * 4.2, KOMMANDATURA_NOSES_C - KOMMANDATURA_HALF[id]!);
+    return { id, at: 'here', e, n, yawDeg: 140.7, why: 'the Kommandatura: a line on the parade ground before the terrace, backs to its wall, noses dressed and to the river' };
   }),
   { id: 'gaz66', at: 'here', e: -351.5, n: 1192, yawDeg: 120, why: 'Sandquay’s post: on the yard’s hard, inside the gate and clear of the road' },
-  { id: 'gaz69', at: 'here', e: 54, n: 54, yawDeg: 210, why: 'Kingswear’s post: on the level behind the Steam Packet, up from the sandbags' },
+  // On the level patch before the church's west door, nose to the lane: at (54, 54), heading 210, as first planned, its
+  // port side stood 0.6 m into the churchyard's bank.
+  { id: 'gaz69', at: 'here', e: 55.25, n: 55, yawDeg: 270, why: 'Kingswear’s post: on the level behind the Steam Packet, up from the sandbags' },
 ];
 
 /** Half a parked thing's footprint along and across (m): a military type's own, with a hand spare; else PARKED_HALF. */

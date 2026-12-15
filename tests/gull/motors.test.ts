@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GARRISON_GREEN, TWO_TONE, VEHICLE, VEHICLES, vehicleGeometry, type VehicleId } from '../../src/render/period/vehicles';
-import { KEEP_CLEAR, REST_OFF, clearOfBuildings, footprintHalf } from '../../src/render/period/street';
+import { KEEP_CLEAR, KOMMANDATURA_HALF, REST_OFF, clearOfBuildings, footprintHalf } from '../../src/render/period/street';
 import moverShapes from '../../src/gull/game/moverShapes.json';
 import { realTownData } from '../fabric/realData';
+import { realTown } from './realtown';
 import { streetOf } from './sceneryPlans';
 
 /** The catalogue as it stood before the garrison's motors: the street's seeded draws read it by place. */
@@ -100,17 +101,24 @@ describe('the motors of 1967', () => {
     const t = realTownData();
     const clear = clearOfBuildings(t.features.buildings.filter((b) => b.r.length >= 3).map((b) => b.r), [0.3, 0.3]);
     const plans: string[] = [];
+    // The town as baked: a terrace, a bank or a wall that is in no building's outline is in its grids.
+    const w = realTown();
+    for (const [id, half] of Object.entries(KOMMANDATURA_HALF)) expect(half, id).toBeCloseTo(VEHICLE[id as VehicleId].L / 2, 2);
     for (const detail of ['high', 'low'] as const) {
       const s = streetOf(detail) as unknown as {
         garrisonParked: { id: VehicleId; e: number; n: number; yaw: number }[];
         parkedRest: { id: string; e: number; n: number; off: number }[];
         garrisonDisplaced: { id: VehicleId; e: number; n: number }[];
         tankSweep: (e: number, n: number, r: number) => boolean;
+        standingNow: () => [number, number][];
+        furnitureStanding: () => { id: string; e: number; n: number }[];
       };
       expect(s.garrisonParked.length).toBe(11);
       // The town's cars that gave way: six on 15 Dec 2026 (three under the lorry across the South Embankment's bays).
       expect(s.garrisonDisplaced.length).toBeLessThanOrEqual(8);
       plans.push(JSON.stringify(s.garrisonDisplaced) + JSON.stringify(s.garrisonParked.map((m) => [m.id, m.e.toFixed(2), m.n.toFixed(2), m.yaw.toFixed(3)])));
+      const crowd = s.standingNow();
+      const things = s.furnitureStanding();
       for (const m of s.garrisonParked) {
         const v = VEHICLE[m.id];
         const h = footprintHalf(v.L, v.W, true);
@@ -122,15 +130,35 @@ describe('the motors of 1967', () => {
         expect(KEEP_CLEAR.every((k) => Math.hypot(k.e - m.e, k.n - m.n) > k.r + h[0]), where).toBe(true);
         const near = t.roads.roads.filter((r) => ['p', 's', 't', 'u', 'r', 'l'].includes(r.c) && r.l.some(([x, y]) => Math.hypot(x - m.e, y - m.n) < 200));
         const ue = Math.sin(m.yaw), un = Math.cos(m.yaw);
-        for (let a = -h[0]; a <= h[0] + 1e-6; a += 0.5) for (let b = -h[1]; b <= h[1] + 1e-6; b += 0.5) {
+        // On the ground as baked under the whole of it: nothing in the grids stands 0.5 m over its middle or falls
+        // 0.5 m under it anywhere in its footprint (the Kommandatura's five first stood inside the College's terrace,
+        // 4.9 m of air under their noses: the terrace is in no building's outline).
+        // Nobody of the standing crowd and nothing of the street's furniture stands in it (its footprint has a hand to
+        // spare all round: a bin at the rail before a bay car's nose is where a bin is).
+        const inIt = (e: number, n: number) => Math.abs((e - m.e) * ue + (n - m.n) * un) < h[0] && Math.abs((e - m.e) * un - (n - m.n) * ue) < h[1];
+        expect(crowd.filter(([e, n]) => inIt(e, n)), `${where}: somebody stands in it`).toEqual([]);
+        expect(things.filter((f) => inIt(f.e, f.n)).map((f) => f.id), `${where}: furniture stands in it`).toEqual([]);
+        const base = w.footAt(m.e, m.n);
+        for (let a = -h[0]; a <= h[0] + 1e-6; a += 0.25) for (let b = -h[1]; b <= h[1] + 1e-6; b += 0.25) {
+          const top = w.cellTop(m.e + ue * a + un * b, m.n + un * a - ue * b);
+          expect(Math.abs(top - base), `${where}: the baked ground ${a.toFixed(2)} m along, ${b.toFixed(2)} m across`).toBeLessThan(0.5);
+        }
+        // Every quarter-metre of it, its corners among them (in steps of half a metre from one corner the far
+        // corner was never looked at, and Kingswear's stood 2.8 m from the lane's middle, not 3.3).
+        const steps = (half: number) => {
+          const count = Math.ceil((2 * half) / 0.25);
+          return Array.from({ length: count + 1 }, (_, i) => -half + (2 * half * i) / count);
+        };
+        for (const a of steps(h[0])) for (const b of steps(h[1])) {
           const e = m.e + ue * a + un * b, n = m.n + un * a - ue * b;
           expect(s.tankSweep(e, n, 0.6), `${where}: in the tank's sweep`).toBe(false);
           for (const r of near) for (let i = 1; i < r.l.length; i++) {
             const [ax, ay] = r.l[i - 1]!, [bx, by] = r.l[i]!;
             const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
             const k = L ? Math.max(0, Math.min(1, ((e - ax) * dx + (n - ay) * dy) / L)) : 0;
-            // Every part of it 3 m or more from a road's middle line (3.28 m the nearest, Kingswear's, on 15 Dec 2026).
-            expect(Math.hypot(e - ax - k * dx, n - ay - k * dy), `${where}: on a road's middle`).toBeGreaterThan(3);
+            // Every part of it 2.6 m or more from a road's middle line: a kerb's car stands 1.4 m from it and is 1.6 m
+            // wide, so what drives past reaches 2.2 m (2.82 m the nearest, Kingswear's, on 15 Dec 2026).
+            expect(Math.hypot(e - ax - k * dx, n - ay - k * dy), `${where}: on a road's middle`).toBeGreaterThan(2.6);
           }
         }
       }
