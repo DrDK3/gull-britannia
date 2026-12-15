@@ -199,7 +199,8 @@ describe('the Pannier Market', () => {
   }, 300_000);
 
   it.skipIf(!baked)('walks a gull in at the south gate, round the yard and out at the north; she stands under the south arcade with its roof over her', () => {
-    const m = new FreeFlight(withMarket(realTown())).init();
+    // At low water: the yard lies at 1.2 to 1.6 m and the tests' town floods whatever is under the water level.
+    const m = new FreeFlight(withMarket(realTown(-1))).init();
     m.start();
     const g = m.gull;
     const [e0, n0] = marketAt(18.7, -4);
@@ -241,7 +242,7 @@ describe('the Pannier Market', () => {
     const up = m.world.raycast(g.pos, v3(g.pos.e, g.pos.n, g.pos.h + 8));
     expect(up, 'the arcade roof over her').toBeDefined();
     expect(up!.point.h - g.pos.h).toBeGreaterThan(2.0);
-    expect(up!.point.h - g.pos.h).toBeLessThan(4.5);
+    expect(up!.point.h - g.pos.h).toBeLessThan(6.0); // near the ridge: the range is open to its rafters
   }, 300_000);
 });
 
