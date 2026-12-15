@@ -1,7 +1,7 @@
 # File 4 for a stranger: the way in and out on screen (agent wayin, finished by the lead)
 
-Agent wayin was stopped by the agents' weekly usage limit on 13 December with its work committed and no report. The
-lead took its branch (`origin/agent/wayin`, three commits) onto `lead/wayin` on 15 December, on top of everything that
+Agent wayin was stopped by the agents' weekly usage limit with its work committed (three commits of 12 December) and no report. The
+lead took its branch (`origin/agent/wayin`) onto `lead/wayin` on 15 December, on top of everything that
 had reached `main` since, read every line of it, and ran it. This note stands in for the agent's report.
 
 ## The fault
