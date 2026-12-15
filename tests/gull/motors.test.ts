@@ -11,6 +11,7 @@ import { KEEP_CLEAR, KOMMANDATURA_HALF, REST_OFF, clearOfBuildings, footprintHal
 import moverShapes from '../../src/gull/game/moverShapes.json';
 import { realTownData } from '../fabric/realData';
 import { realTown } from './realtown';
+import { MATT } from '../../src/gull/view/finish';
 import { streetOf } from './sceneryPlans';
 
 /** The catalogue as it stood before the garrison's motors: the street's seeded draws read it by place. */
@@ -76,6 +77,31 @@ describe('the motors of 1967', () => {
       if (!v.second) { expect(two, v.id).toBe(0); continue; }
       expect(two, v.id).toBeGreaterThan(0);
       expect(vehicleGeometry(v.id, true, true).getAttribute('position').count, v.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('paints the garrison matt and the town’s cars glossy', () => {
+    // The paint material's own roughness is 0.5 (paintMaterial, geom.ts) and a vertex's `aFinish` is added to it. A
+    // surface at MATT.matt and over takes no mirror of the sky (finish.ts); one at MATT.gloss and under takes it
+    // whole. In a car's gloss the garrison's lorries were a pale blue green on the performance preset.
+    const ROUGH = 0.5;
+    const bodyRoughness = (id: VehicleId, far: boolean): number[] => {
+      const g = vehicleGeometry(id, far);
+      const paint = g.getAttribute('aPaint');
+      const fin = g.getAttribute('aFinish');
+      const out: number[] = [];
+      for (let i = 0; i < paint.count; i++) if (paint.getX(i) === 1) out.push(ROUGH + fin.getX(i));
+      return out;
+    };
+    for (const v of VEHICLES) {
+      for (const far of [false, true]) {
+        const r = bodyRoughness(v.id, far);
+        const service = v.kind === 'military' || v.id === 'tank';
+        if (service) expect(r.length, `${v.id}: a painted body`).toBeGreaterThan(0);
+        if (r.length === 0) continue; // a handcart has no paint
+        if (service) expect(Math.min(...r), `${v.id}${far ? ' far' : ''}: matt`).toBeGreaterThanOrEqual(MATT.matt);
+        else expect(Math.max(...r), `${v.id}${far ? ' far' : ''}: gloss`).toBeLessThanOrEqual(MATT.gloss);
+      }
     }
   });
 
