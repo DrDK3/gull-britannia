@@ -22,7 +22,7 @@ function lookouts(detail: 'high' | 'low') {
   const s = street(detail);
   s.setDrawnFoot((e, n) => (w.cellSizeAt(e, n) <= 0.5 ? w.footAt(e, n) : drawnFootInput(realTownData())(e, n)));
   const plan = s.peoplePlan();
-  return { w, plan, men: plan.standing.map((x, i) => ({ ...x, i })).filter((x) => x.group >= LOOKOUT_GROUP) };
+  return { w, plan, men: plan.standing.map((x, i) => ({ ...x, i })).filter((x) => x.group >= LOOKOUT_GROUP && x.group < LOOKOUT_GROUP + LOOKOUTS.length) };
 }
 
 describe('the lookouts on the two church towers', () => {
@@ -30,7 +30,8 @@ describe('the lookouts on the two church towers', () => {
 
   it('are two, the same on both presets, and the last of the street’s standing people', () => {
     expect(men.length).toBe(2);
-    expect(men.map((m) => m.i)).toEqual([plan.standing.length - 2, plan.standing.length - 1]);
+    // (O-43) Only the garrison's band on the bandstand comes after them (src/render/period/band.ts: five).
+    expect(men.map((m) => m.i)).toEqual([plan.standing.length - 7, plan.standing.length - 6]);
     expect(lookouts('low').men).toEqual(men);
     for (const [k, m] of men.entries()) {
       const x = LOOKOUTS[k]!;

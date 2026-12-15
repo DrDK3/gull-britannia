@@ -50,6 +50,8 @@ export const COMMON_RADIO: RadioBeat[] = [
   { id: 'jets.strike_again', when: 'Struck by an aircraft again in the same file.', lines: [say('mother', 'Again. The Air Regiment is running short of the form. Keep off the river when they come.', 'urgent')] },
   // (the lead, O-38) The paddle steamer on her round of the harbour (src/gull/game/steamer.ts): colour, once a file.
   { id: 'steamer.off', when: 'The paddle steamer is first under way in a file with the gull within sight of her, into a quiet radio.', lines: [say('mother', 'The Duke of Devonshire is in steam. The garrison calls it a cultural excursion. Attendance is voluntary, and is recorded.', 'flavour')] },
+  // (the lead, O-43) The garrison's folk ensemble on the bandstand (src/gull/game/folkBand.ts): colour, once a file.
+  { id: 'folk.band', when: 'The gull first comes within earshot of the bandstand in a file the garrison’s band plays in, into a quiet radio.', lines: [say('mother', 'The garrison’s folk ensemble has the bandstand. One tune, faster every time round. The Parks Committee has minuted its concern.', 'flavour')] },
   // Round "helicopters": the Air Regiment's helicopters on the river (src/gull/game/helicoptersPlay.ts).
   { id: 'heli.warn', when: 'A helicopter first comes to the harbour in a file.', lines: [say('mother', 'Helicopter on the river, Scrumpy. It will stand in the air and look at things. Go round it, never under it. Keep off the blades.', 'urgent')] },
   { id: 'heli.wash', when: 'Blown down under a helicopter’s rotor, the first time in a file.', lines: [say('mother', 'That is its downwash. It is a fan with a crew. Round it, Scrumpy, not under it.')] },

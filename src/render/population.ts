@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAR_TRIM, carParts, type CarType } from './carShape';
-import { ACT, childScale, dissolveBesideCamera, dressPerson, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
+import { ACT, childScale, dissolveBesideCamera, dressAs, dressPerson, GARRISON, optionOf, PeopleDraw, peopleIdle, peopleTime, statureScale, type DrawnPerson } from './people';
 import { GAIT_FLOATS, gaitInto, strideFor } from './gait';
 import { createRng } from '../sim/math/rng';
 // Gull Britannia: the street of 1967 (src/render/period/).
@@ -17,6 +17,8 @@ import { TankPatrol } from '../gull/game/tankPatrol'; // Gull Britannia: (the le
 import moverShapes from '../gull/game/moverShapes.json'; // Gull Britannia: (the lead)
 import { kingswearPlatformFolk } from './period/platformFolk';
 import { LOOKOUT_GROUP, LOOKOUTS } from './period/lookouts'; // Gull Britannia: (the lead, O-47)
+import { ARMED_SEED, PATROL, PATROL_BEATS } from './period/patrols'; // Gull Britannia: (the lead, O-39)
+import { BAND, BAND_GROUP, BAND_LOOK, BANDSMEN, bandsmanAt } from './period/band'; // Gull Britannia: (the lead, O-43)
 import { kingswearPlatform } from './landmarks67/kingswear'; // Gull Britannia: (the lead) the goods shed's place
 import { goodsShedRing } from './landmarks67/kingswearYard'; // Gull Britannia: (the lead)
 import { kingswearTrackPlan } from './layout67/kingswearTrack'; // Gull Britannia (kingswear5)
@@ -384,6 +386,8 @@ export class StreetLife {
   // Gull Britannia (agent townsfolk): everyone, walking or still, drawn by one PeopleDraw (near and far forms).
   private readonly people: PeopleDraw;
   private readonly walkerLook: DrawnPerson[] = [];
+  /** Gull Britannia: (the lead, O-39) where the garrison's patrols begin among the walkers: pairs from here on. */
+  private patrolFrom = 0;
   private readonly still: Still[] = [];
   private readonly crowdProps: CrowdProp[] = [];
   /** The crowd's things: a group of its own, since the town's tiler may cut the merged mesh in it into tiles. */
@@ -757,6 +761,37 @@ export class StreetLife {
       this.walkers.push(w);
       this.walkerLook.push({ look, scale: w.scale, ...dressPerson(look, walkRng), phase: 0, rate: 0, act: ACT.walk, seed: child ? -seed : seed });
     }
+    // Gull Britannia: (the lead, O-39) the garrison's foot patrols (src/render/period/patrols.ts): two soldiers in
+    // file on each beat's street, after the town's own walkers and on no stream, so that nobody else changes.
+    this.patrolFrom = this.walkers.length;
+    for (const [b, beat] of PATROL_BEATS.entries()) {
+      let seg = -1;
+      let at = 0;
+      let best: number = PATROL.reach;
+      for (const i of this.walk) {
+        const sg = this.segs[i]!;
+        if (sg.len < PATROL.shortest || Math.hypot(sg.pts[0]![0] - beat.at[0], sg.pts[0]![1] - beat.at[1]) > sg.len + PATROL.reach) continue;
+        for (let x = 0; x <= sg.len; x += 1) {
+          const p = along(sg, x);
+          const d = Math.hypot(p.e - beat.at[0], p.n - beat.at[1]);
+          if (d < best) {
+            best = d;
+            seg = i;
+            at = x;
+          }
+        }
+      }
+      if (seg < 0) continue;
+      const sg = this.segs[seg]!;
+      const pave = PAVEMENT.has(sg.c) ? ROAD_WIDTH[sg.c]! / 2 + 0.7 : 0.3;
+      for (let k = 0; k < 2; k++) {
+        const scale = PATROL.statures[k]!;
+        const s = Math.max(0, Math.min(sg.len, at - beat.dir * k * PATROL.gap));
+        this.walkers.push({ seg, dir: beat.dir, s, v: PATROL.pace, side: beat.side * pave, phase: k * Math.PI, scale });
+        // The cap square on the head (the seed's fraction: option 1), and armed.
+        this.walkerLook.push({ look: GARRISON, scale, ...dressAs(GARRISON, b + k, [0, b * 2 + k, b + k * 3]), phase: 0, rate: 0, act: ACT.walk, seed: ARMED_SEED + 0.1 + 0.2 * k });
+      }
+    }
     // People standing about on the quays (with the land) and the pontoons (floating with the tide), doing
     // things: chatting in twos and threes, watching the river from the rail, sitting on benches facing it,
     // or just standing; and queues at the ferry landings.
@@ -966,6 +1001,20 @@ export class StreetLife {
         const g = LOOKOUT_GROUP + k;
         this.still.push({ e: x.e, n: x.n, y: x.h, floating: false, facing: x.facing, person: { look: x.look, scale, ...dressPerson(x.look, lrng), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
         this.crowdProps.push({ id: x.prop, e: x.e, n: x.n, y: x.h, yaw: x.facing, scale, group: g });
+      });
+    }
+    // Gull Britannia: (the lead, O-43; owner, 14 Dec 2026: "Please have a Russian folk band in the park band stand")
+    // the garrison's folk ensemble on the bandstand in Royal Avenue Gardens (./period/band.ts): a fixed plan on no
+    // stream, after everyone else, so that nobody's index moves and both presets have the same five. Only in the
+    // whole town (a test's small street has no bandstand).
+    if (o.railway) {
+      BANDSMEN.forEach((x, k) => {
+        const at = bandsmanAt(x);
+        const g = BAND_GROUP + k;
+        // The side cap square on the head or pushed back (the seed's share: src/render/people.ts optionOf).
+        const seed = x.opt === 1 ? 0.12 + 0.05 * k : 0.45 + 0.04 * k;
+        this.still.push({ e: at.e, n: at.n, y: BAND.floor, floating: false, facing: at.facing, person: { look: BAND_LOOK, scale: x.scale, ...dressAs(BAND_LOOK, k, [0, k * 2 + 1, k + 2]), phase: 0, rate: 0, act: x.act, seed }, group: g, home: 0, cleared: false });
+        this.crowdProps.push({ id: x.prop, e: at.e, n: at.n, y: BAND.floor, yaw: at.facing, scale: x.scale, group: g });
       });
     }
     // The benches: the quays' own and the crowd's at the Embankments' rail.
@@ -1209,14 +1258,15 @@ export class StreetLife {
    * the order peopleFrom draws them: the walkers first. The same on both presets. Read it after setDrawnFoot.
    */
   peoplePlan(): {
-    walkers: { seg: number; dir: 1 | -1; s: number; v: number; side: number; scale: number; look: number; child: boolean }[];
+    walkers: { seg: number; dir: 1 | -1; s: number; v: number; side: number; scale: number; look: number; child: boolean; patrol?: boolean; mate?: number }[];
     standing: { e: number; n: number; h: number; floating: boolean; facing: number; act: number; look: number; child: boolean; scale: number; group: number; prop?: string; occasion?: string; queue?: boolean }[];
   } {
     const held = new Map<string, string>();
     const key = (g: number, e: number, n: number) => `${g}:${e.toFixed(2)},${n.toFixed(2)}`;
     for (const p of this.crowdProps) held.set(key(p.group, p.e, p.n), p.id);
     return {
-      walkers: this.walkers.map((w, i) => ({ seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, scale: w.scale ?? 1, look: this.walkerLook[i]!.look, child: this.walkerLook[i]!.seed < 0 })),
+      // (the lead, O-39) A patrol's two are each other's mate: pairs from patrolFrom on.
+      walkers: this.walkers.map((w, i) => ({ seg: w.seg, dir: w.dir, s: w.s, v: w.v, side: w.side, scale: w.scale ?? 1, look: this.walkerLook[i]!.look, child: this.walkerLook[i]!.seed < 0, ...(i >= this.patrolFrom ? { patrol: true, mate: this.patrolFrom + ((i - this.patrolFrom) ^ 1) } : {}) })),
       standing: this.still.map((x) => ({ e: x.e, n: x.n, h: x.y, floating: x.floating, facing: x.facing, act: x.occasion ? (x.act0 ?? x.person.act) : x.person.act, look: x.person.look, child: x.person.seed < 0, scale: x.person.scale, group: x.group, prop: held.get(key(x.group, x.e, x.n)), occasion: x.occasion, queue: x.queue })),
     };
   }

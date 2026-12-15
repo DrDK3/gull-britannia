@@ -1438,7 +1438,7 @@ export class DartScene {
     // The Royal Dart Yacht Club as itself, with its terrace and sea wall; its ensign flies from the flagstaff's gaff
     // and its burgee at the masthead.
     if (f.buildings.some((b) => landmarkFor(b.r)?.id === 'rdyc')) {
-      const club = buildRdycClub();
+      const club = buildRdycClub(this.input.era === '1967'); // Gull Britannia: (the lead, O-41) the terrace of 1967
       this.club = club;
       this.fixed.add(club.group);
       this.fixed.add(buildRdycPines((e, n) => this.groundAt(e, n)));

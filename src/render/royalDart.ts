@@ -146,6 +146,10 @@ function materials(): Record<Key, THREE.MeshStandardMaterial> {
     name: tex(signTex('royal-dart-name', 'ROYAL DART HOTEL', '#ffffff', '#1d2b45', 512, 64), 0xffffff, 0x1d2b45, { roughness: 0.5 }),
     steel: m(0x2c3036, { roughness: 0.6 }),
     navy: m(0x1d2b45, { roughness: 0.6 }),
+    // Gull Britannia: (the lead, O-41) the Yacht Club's keys of 1967; the hotel uses none of them.
+    varnish: m(0x9a5a2a, { roughness: 0.4 }),
+    timber: m(0x7a5a3a, { roughness: 0.9 }),
+    brass: m(0xb89040, { roughness: 0.35, metalness: 0.8 }),
   };
   return matCache;
 }

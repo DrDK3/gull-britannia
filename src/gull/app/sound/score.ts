@@ -12,7 +12,7 @@
  */
 import type { Recipe, Wave } from './recipes';
 
-export type Inst = 'tuba' | 'cornet' | 'horn' | 'bell' | 'bleep' | 'pluck' | 'brush' | 'snare' | 'drum' | 'block';
+export type Inst = 'tuba' | 'cornet' | 'horn' | 'bell' | 'bleep' | 'pluck' | 'brush' | 'snare' | 'drum' | 'block' | 'bala' | 'bass' | 'reed' | 'jingle';
 
 export interface Note {
   /** Beat within the bar (0 to 4). */
@@ -44,6 +44,8 @@ interface TrackSpec {
   /** Overall level (0 to 1). */
   level: number;
   seed: number;
+  /** The garrison's folk ensemble (folkBar): its own instruments, and faster each time round. */
+  folk?: boolean;
 }
 
 const I = [0, 4, 7];
@@ -80,6 +82,9 @@ export const TRACKS: Record<string, TrackSpec> = {
   free: { tempo: 92, root: 58, chords: [I, IV, vi, V7], bars: 8, pad: true, melody: 'pluck', melodyBars: [1, 3, 5, 7], brushes: true, bleeps: true, level: 0.5, seed: 707 },
   results: { tempo: 92, root: 53, chords: [I, vi, ii, V7], bars: 4, oompah: true, pad: true, level: 0.55, seed: 808 },
   results_lost: { tempo: 76, root: 50, chords: [i_, iv, VI, v_], bars: 4, pad: true, bleeps: true, level: 0.5, seed: 909 },
+  // The garrison's folk ensemble on the bandstand (O-43): D minor, plucked; eight bars four times round, faster each
+  // time, a last chord and three bars to get their breath (FOLK). Not a file's bed: it has a place in the scene.
+  folk: { tempo: 88, root: 50, chords: [i_, i_, iv, i_, V7, V7, i_, i_], bars: 36, level: 0.8, seed: 4526, folk: true },
   // The epilogue: a slow chorale in B-flat, the cornet over it.
   epilogue: { tempo: 66, root: 58, chords: [I, iii, IV, I, ii, V7, vi, I], bars: 8, pad: true, melody: 'cornet', bells: true, level: 0.7, seed: 1916 },
 };
@@ -97,6 +102,149 @@ function rng(seed: number): () => number {
 /** Seconds per beat. */
 export function beatSeconds(track: string): number {
   return 60 / (TRACKS[track]?.tempo ?? 100);
+}
+
+/**
+ * The folk ensemble's performance: the tune is eight bars, played FOLK.rounds.length times, each at its own tempo
+ * (beats a minute); then one bar for the last chord and the rest of TRACKS.folk.bars to breathe.
+ */
+export const FOLK = { rounds: [88, 108, 132, 160], tune: 8 } as const;
+
+/** Seconds per beat in bar `bar` of a track: a track's own tempo, but for the folk tune, which gets faster. */
+export function beatSecondsAt(track: string, bar: number): number {
+  const t = TRACKS[track];
+  if (!t?.folk) return beatSeconds(track);
+  const b = ((bar % t.bars) + t.bars) % t.bars;
+  return 60 / (FOLK.rounds[Math.floor(b / FOLK.tune)] ?? FOLK.rounds[0]);
+}
+
+/**
+ * Where the folk ensemble is in its performance `seconds` after any start of one (it plays on whether or not anyone
+ * hears it): the next beat to play, counted from the performance's first, and how long until it (s).
+ */
+export function folkPlace(seconds: number): { beat: number; wait: number } {
+  const bars = TRACKS.folk!.bars;
+  let total = 0;
+  for (let b = 0; b < bars; b++) total += 4 * beatSecondsAt('folk', b);
+  const x = ((seconds % total) + total) % total;
+  let start = 0;
+  for (let beat = 0; beat < bars * 4; beat++) {
+    if (start >= x) return { beat, wait: start - x };
+    start += beatSecondsAt('folk', Math.floor(beat / 4));
+  }
+  return { beat: 0, wait: total - x };
+}
+
+/**
+ * The folk tune: eight bars in the harmonic minor, made from the chords by a seeded walk as every melody here is
+ * (no known tune), in the manner of a balalaika band: running quavers that repeat a note as often as they move, a
+ * long note to end each half, the first half ending on the fifth and the second coming home.
+ */
+let folkTuneCache: Note[][] | undefined;
+function folkTune(t: TrackSpec): Note[][] {
+  if (folkTuneCache) return folkTuneCache;
+  const r = rng(t.seed);
+  const scale = [0, 2, 3, 5, 7, 8, 11];
+  const inScale = (m: number) => scale.includes((((m - t.root) % 12) + 12) % 12);
+  const lo = t.root + 17;
+  const hi = t.root + 31;
+  const cells: number[][] = [
+    [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
+    [1, 0.5, 0.5, 1, 0.5, 0.5],
+    [0.5, 0.5, 1, 0.5, 0.5, 1],
+    [1, 0.5, 0.5, 0.5, 0.5, 1],
+  ];
+  const out: Note[][] = [];
+  let prev = t.root + 24;
+  let dir = 1;
+  for (let b = 0; b < FOLK.tune; b++) {
+    const chord = t.chords[b % t.chords.length]!;
+    const tones = chord.flatMap((c) => [t.root + 12 + c, t.root + 24 + c]).filter((m) => m >= lo && m <= hi);
+    const end = b === 3 || b === 7;
+    const cell = end ? [0.5, 0.5, 0.5, 0.5, 2] : b === 0 ? cells[1]! : cells[Math.floor(r() * cells.length)]!;
+    const notes: Note[] = [];
+    let beat = 0;
+    for (let i = 0; i < cell.length; i++) {
+      const onBeat = beat % 1 === 0;
+      let m: number;
+      if (end && i === cell.length - 1) m = b === 7 ? t.root + 24 : t.root + 19;
+      else if (onBeat && (beat === 0 || beat === 2 || r() < 0.5)) {
+        // A chord tone near the last note.
+        const near = tones.slice().sort((x, y) => Math.abs(x - prev) - Math.abs(y - prev));
+        m = near[Math.min(near.length - 1, Math.floor(r() * 2))]!;
+      } else if (r() < 0.3) m = prev;
+      else {
+        // A step in the scale, the way it was going more often than not, and turning at the ends of its compass.
+        if (r() < 0.3) dir = -dir;
+        if (prev >= hi - 1) dir = -1;
+        if (prev <= lo + 1) dir = 1;
+        let c = prev + dir;
+        while (!inScale(c)) c += dir;
+        m = c;
+      }
+      notes.push({ beat, inst: 'bala', midi: m, dur: cell[i]! * 0.9, vel: onBeat ? 0.9 : 0.7 });
+      prev = m;
+      beat += cell[i]!;
+    }
+    out.push(notes);
+  }
+  folkTuneCache = out;
+  return out;
+}
+
+/** What the folk ensemble plays in bar `b` of its performance (0 to TRACKS.folk.bars - 1). */
+function folkBar(t: TrackSpec, b: number): Note[] {
+  const out: Note[] = [];
+  const L = t.level;
+  const last = FOLK.rounds.length * FOLK.tune;
+  if (b > last) return out;
+  const round = Math.min(FOLK.rounds.length - 1, Math.floor(b / FOLK.tune));
+  const chord = b === last ? t.chords[0]! : t.chords[(b % FOLK.tune) % t.chords.length]!;
+  const root = t.root + chord[0]!;
+  const fifth = t.root + chord[2 % chord.length]! - (chord[2 % chord.length]! > 9 ? 12 : 0);
+  // The strum: the chord's three notes one after another, as a hand goes across the strings.
+  const strum = (beat: number, vel: number) => chord.slice(0, 3).forEach((c, i) => out.push({ beat: beat + i * 0.03, inst: 'bala', midi: t.root + 12 + c, dur: 0.4, vel: vel * L }));
+  if (b === last) {
+    // The last chord: everyone at once, the tambourine shaken through it.
+    out.push({ beat: 0, inst: 'bass', midi: root - 12, dur: 1.5, vel: L });
+    strum(0, 0.9);
+    for (const c of chord.slice(0, 3)) out.push({ beat: 0, inst: 'reed', midi: t.root + 12 + c, dur: 2, vel: 0.8 * L });
+    out.push({ beat: 0, inst: 'bala', midi: t.root + 24, dur: 1, vel: L });
+    for (let i = 0; i < 8; i++) out.push({ beat: i * 0.25, inst: 'jingle', midi: 0, dur: 0.1, vel: (0.5 + i * 0.05) * L });
+    out.push({ beat: 2, inst: 'jingle', midi: 0, dur: 0.1, vel: L });
+    return out;
+  }
+  // The contrabass on one and three, the strum and the tambourine on two and four; the bayan holds the chord.
+  out.push({ beat: 0, inst: 'bass', midi: root - 12, dur: 0.9, vel: 0.9 * L });
+  out.push({ beat: 2, inst: 'bass', midi: fifth - 12, dur: 0.9, vel: 0.75 * L });
+  for (const beat of [1, 3]) {
+    strum(beat, 0.5);
+    out.push({ beat, inst: 'jingle', midi: 0, dur: 0.1, vel: 0.6 * L });
+  }
+  // From the third time round the tambourine is on every half beat, and the last time on every quarter of the bar's end.
+  if (round >= 2) for (const beat of [0.5, 1.5, 2.5, 3.5]) out.push({ beat, inst: 'jingle', midi: 0, dur: 0.1, vel: 0.35 * L });
+  if (round >= 3) for (const beat of [3.25, 3.75]) out.push({ beat, inst: 'jingle', midi: 0, dur: 0.1, vel: 0.3 * L });
+  for (const c of chord.slice(0, 3)) out.push({ beat: 0, inst: 'reed', midi: t.root + 12 + c, dur: 3.7, vel: 0.55 * L });
+  // The tune: a long note is a tremolo, as it is on the instrument; the second balalaika joins a third under it the
+  // second time round and after.
+  const scale = [0, 2, 3, 5, 7, 8, 11];
+  const under = (m: number) => {
+    let c = m;
+    for (let k = 0; k < 2; k++) {
+      c--;
+      while (!scale.includes((((c - t.root) % 12) + 12) % 12)) c--;
+    }
+    return c;
+  };
+  for (const n of folkTune(t)[b % FOLK.tune]!) {
+    const voices = round >= 1 ? [n.midi, under(n.midi)] : [n.midi];
+    voices.forEach((midi, v) => {
+      const vel = n.vel * L * (v ? 0.55 : 1);
+      if (n.dur < 0.8) out.push({ ...n, midi, vel });
+      else for (let x = 0; x < n.dur - 0.01; x += 0.25) out.push({ beat: n.beat + x, inst: 'bala', midi, dur: 0.22, vel: vel * (x % 0.5 === 0 ? 1 : 0.7) });
+    });
+  }
+  return out;
 }
 
 /** The melody of a track: one phrase per eight bars, from the chords by a seeded walk (cached). */
@@ -166,6 +314,7 @@ export function barNotes(track: string, bar: number, tension = 0): Note[] {
   const out: Note[] = [];
   if (!t) return out;
   const b = ((bar % t.bars) + t.bars) % t.bars;
+  if (t.folk) return folkBar(t, b);
   const chord = t.chords[b % t.chords.length]!;
   const root = t.root + chord[0]!;
   const L = t.level;
@@ -235,6 +384,18 @@ export function noteRecipe(n: Note, spb: number): Recipe {
       return { ...base, len: 0.16, layers: [{ src: 'noise', a: 0.002, d: 0.12, peak: 0.16 * v, filter: { type: 'bandpass', f: 1800, q: 0.8 } }] };
     case 'drum':
       return { ...base, len: 0.4, layers: [{ src: 'osc', wave: 'sine', pitch: [[0, 90], [0.3, 45]], a: 0.003, d: 0.35, peak: 0.35 * v }] };
+    case 'bala':
+      // A balalaika's string: bright at the pick and soon gone.
+      return { ...base, len: 0.36, layers: [tone('sawtooth', f, 0.003, 0, 0.2, 0.05 * v, { filter: { type: 'lowpass', f: 3400, q: 0.9 } }), tone('triangle', f, 0.003, 0, 0.3, 0.07 * v), tone('sine', f * 2, 0.002, 0, 0.12, 0.02 * v)] };
+    case 'bass':
+      // The contrabass balalaika: a low string plucked with a leather pick.
+      return { ...base, len: 0.7, layers: [tone('triangle', f, 0.006, 0.05, 0.5, 0.22 * v, { filter: { type: 'lowpass', f: 520 } }), tone('sawtooth', f, 0.006, 0, 0.3, 0.035 * v, { filter: { type: 'lowpass', f: 380 } })] };
+    case 'reed':
+      // The bayan: two reeds a few cents apart.
+      return { ...base, len: d + 0.25, layers: [tone('square', f, 0.05, d * 0.7, d * 0.3 + 0.1, 0.009 * v, { detune: 9, filter: { type: 'lowpass', f: 1700, q: 0.7 } }), tone('sawtooth', f, 0.06, d * 0.7, d * 0.3 + 0.1, 0.008 * v, { filter: { type: 'lowpass', f: 1200 } })] };
+    case 'jingle':
+      // The tambourine's jingles.
+      return { ...base, len: 0.12, layers: [{ src: 'noise', a: 0.002, d: 0.08, peak: 0.07 * v, filter: { type: 'highpass', f: 7000 } }, { src: 'noise', a: 0.002, d: 0.05, peak: 0.03 * v, filter: { type: 'bandpass', f: 4200, q: 3 } }] };
     case 'block':
       return { ...base, len: 0.06, layers: [tone('sine', 1250, 0.001, 0, 0.04, 0.1 * v), { src: 'noise', a: 0.001, d: 0.015, peak: 0.04 * v, filter: { type: 'bandpass', f: 2500, q: 2 } }] };
   }

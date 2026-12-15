@@ -124,7 +124,8 @@ describe('the townspeople of a June Saturday', () => {
     const life = town('low');
     const all = life.peopleNow().length;
     const m2 = missionGround('m2', {});
-    expect(m2.length).toBe(FILE_GROUND.m2!.length);
+    // (O-43) and the bandstand, where the garrison's folk band plays only in free flight and File 1.
+    expect(m2.length).toBe(FILE_GROUND.m2!.length + 1);
     life.setCleared(m2);
     const pts = life.peopleNow();
     expect(pts.length).toBeLessThan(all);

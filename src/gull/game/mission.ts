@@ -26,6 +26,7 @@ import type { Jets } from './jets'; // handoff: (jets)
 import { HelicoptersPlay } from './helicoptersPlay'; // (helicopters)
 import type { Helicopters } from './helicopters'; // (helicopters)
 import { STEAMER_LYING, type SteamerRun } from './steamer'; // (the lead, O-38)
+import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
 import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
@@ -1027,6 +1028,11 @@ export abstract class Mission implements GullHost, GuardHost {
         const sp = sd.ship.pose;
         if (Math.hypot(sp.e - g.pos.e, sp.n - g.pos.n) < STEAMER_SEEN_M) this.sayLineOnce('steamer_off', 'steamer.off');
       }
+    }
+    // (the lead, O-43) The garrison's folk ensemble on the bandstand: Mother's one remark, into a quiet radio, the
+    // first time the gull comes within earshot of it in a file it plays in.
+    if (folkBandIn(this.id) && this.running && !this.completed && !this.inLessons() && !this.said.has('folk_band') && this.radioQuiet()) {
+      if (Math.hypot(FOLK_BAND.e - g.pos.e, FOLK_BAND.n - g.pos.n) < FOLK_BAND.heardM) this.sayLineOnce('folk_band', 'folk.band');
     }
     // (U-6) Nor does the tank set out in a file's lessons, unless its first round is brought forward (GarrisonPlay.allowed).
     const td = mv.driver<TankPatrol>('garrison');
