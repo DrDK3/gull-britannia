@@ -120,7 +120,7 @@ export class Stranger {
   /** The most reading waiting in the bus's queue (s), and when. */
   worstWait = 0;
   worstAt = 0;
-  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, stuck: 0, react: 0, crab: 0 };
+  private st = { ground: 0, scout: 0, scoutAt: undefined as { e: number; n: number; h: number } | undefined, scouted: false, pressed: 0, landing: 0, landAt: undefined as { e: number; n: number } | undefined, landEmpty: false, stuck: 0, react: 0, crab: 0 };
   private onAir?: number;
   /** Called after each step (tests watch the gull). */
   each?: () => void;
@@ -295,11 +295,17 @@ export class Stranger {
         const de = T.e - g.pos.e;
         const dn = T.n - g.pos.n;
         const flat = Math.hypot(de, dn);
-        // (W-18) A landing is at a marker: when the marker goes elsewhere (the thing is in its beak again, and the
-        // order is the pot 300 m off), it is no longer landing. It once held {land} on, and came down by the sentry.
-        if (st.landing > 0 && flat >= 20 && st.landAt && Math.hypot(T.e - st.landAt.e, T.n - st.landAt.n) > 25) st.landing = 0;
+        // (W-18) A landing begun with an empty beak at the file's thing is over when the thing is in the beak (snatched
+        // on the wing) and the marker has gone elsewhere (the pot, 300 m off). It once held {land} on, and came down
+        // by the sentry. Only that case: told "over her port side into the river" with the wheel in its beak
+        // (File 4), it holds {land} down to the water though the marker has gone to the roof, which is what the
+        // prompt asks; flying straight at the roof from her side it is seen from the jetty on two starts in six.
+        if (st.landing > 0 && st.landEmpty && m.beak?.isMission && flat >= 20 && st.landAt && Math.hypot(T.e - st.landAt.e, T.n - st.landAt.n) > 25) st.landing = 0;
         if (!flyOn && (flat < 20 || st.landing > 0)) {
-          if (st.landing === 0) st.landAt = { e: T.e, n: T.n };
+          if (st.landing === 0) {
+            st.landAt = { e: T.e, n: T.n };
+            st.landEmpty = !m.beak;
+          }
           if (/\{scout\}/.test(pr)) {
             c.scout = true;
             this.lookAt(T);
