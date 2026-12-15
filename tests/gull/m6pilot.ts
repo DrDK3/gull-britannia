@@ -376,7 +376,9 @@ export function askVoronova(f: Flight): boolean {
   p.step();
   if (m.beak !== m.warrant) return fail(p, 'no warrant');
   p.note('warrant (asked)');
-  p.face(pav(30, wc, PAV_FLOOR), 0.3);
+  // Right round before the leap (a second: the gull turns at about 3 rad/s). Turned for a third of a second it left
+  // half-turned, and when that half was to the east it leapt in at her open window and beat against her ceiling.
+  p.face(pav(30, wc, PAV_FLOOR), 1.1);
   return p.takeOff() || fail(p, 'no take-off');
 }
 
@@ -442,6 +444,10 @@ export function intoHisHand(f: Flight): boolean {
   p.step();
   if (m.givenAt < 0) return fail(p, `not given: ${m.prompt()}`);
   p.note('into his hand');
+  // Its back to the gate before it leaves: Pte Kulik is 7 m along the jetty, and a leap his way on a gust was a
+  // question (flying after dark) on the quiet route.
+  const k = m.kulik.pos;
+  p.face(v3(p.g.pos.e + (p.g.pos.e - k.e) * 4, p.g.pos.n + (p.g.pos.n - k.n) * 4, p.g.pos.h), 1.1);
   return true;
 }
 

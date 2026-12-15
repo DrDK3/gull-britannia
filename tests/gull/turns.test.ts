@@ -45,10 +45,14 @@ function tinHomeInFlight(m: Mission3): void {
   (m as unknown as { onItemDelivered(i: Item): void }).onItemDelivered(m.tin);
 }
 
-/** Keep the gull up, as a player steering would. */
+/**
+ * Keep the gull up, as a player steering would: 40 m, or 25 m over what is under it. (Hands off, File 6's wind takes it
+ * onto the hill behind Kingswear, where the ground is above 40 m: put back at 40 m there it was on its feet, and the
+ * broadcast was said to it.)
+ */
 function keepFlying(m: Mission): void {
   const g = m.gull;
-  g.spawn(v3(g.pos.e, g.pos.n, 40), g.yaw, 0);
+  g.spawn(v3(g.pos.e, g.pos.n, Math.max(40, m.world.cellTop(g.pos.e, g.pos.n) + 25)), g.yaw, 0);
   g.setMode(Mode.Air);
   g.launched = true;
 }
