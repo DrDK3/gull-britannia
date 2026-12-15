@@ -91,6 +91,12 @@ const TURN_MIN = 0.2;
  * standing, and its speed over TURN_RADIUS_M more when moving.
  */
 const OFFSET_EASE_M = 2;
+/**
+ * Standing, the offset goes as if it drove at this (m/s): a car the tank has sent back comes across to its new lane
+ * as its body swings round, in about three seconds. Kept while it stood, a Minx's body lay 1.8 m from where its driver
+ * reckoned it for good: the tank waited for the body, the driver for the tank, and the tank never got home.
+ */
+const OFFSET_STILL_MPS = 1.5;
 /** A body more than this off its lane's bearing (rad) is still swinging round: one behind it keeps behind what it sees. */
 const SWING = 0.6;
 const TURN_STILL = 0.9;
@@ -631,7 +637,18 @@ export class RoadTraffic implements MoverDriver {
       const r = d.halfWid - 0.1;
       const front = this.lane(d, d.halfLen);
       const back = this.lane(d, -d.halfLen);
-      const inside = ko(p.e, p.n, r) > 0 || ko(front.e, front.n, r) > 0 || ko(back.e, back.n, r) > 0;
+      // (smooth) In its way by its lane, or by its body as shown (which is what the tank waits for): either is in
+      // it, and goes on out of it.
+      const sp = m.pose;
+      const se = Math.sin(sp.heading) * (d.halfLen - d.halfWid);
+      const sn = Math.cos(sp.heading) * (d.halfLen - d.halfWid);
+      const inside =
+        ko(p.e, p.n, r) > 0 ||
+        ko(front.e, front.n, r) > 0 ||
+        ko(back.e, back.n, r) > 0 ||
+        ko(sp.e, sp.n, r) > 0 ||
+        ko(sp.e + se, sp.n + sn, r) > 0 ||
+        ko(sp.e - se, sp.n - sn, r) > 0;
       for (let x = 0; x <= TANK_LOOK_M && x - 1 < gap; x += 1) {
         const q = this.lane(d, d.halfLen + x);
         const k = ko(q.e, q.n, r);
@@ -752,7 +769,7 @@ export class RoadTraffic implements MoverDriver {
         d.sm.e = p.e;
         d.sm.n = p.n;
       } else d.sm = { e: p.e, n: p.n };
-      const k = Math.exp(-ds / OFFSET_EASE_M);
+      const k = Math.exp(-Math.max(ds, OFFSET_STILL_MPS * dt) / OFFSET_EASE_M);
       d.offE = Math.abs(d.offE) < 1e-4 ? 0 : d.offE * k;
       d.offN = Math.abs(d.offN) < 1e-4 ? 0 : d.offN * k;
       const yaw0 = d.yaw ?? p.heading;
