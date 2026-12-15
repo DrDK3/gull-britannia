@@ -240,10 +240,12 @@ export const SANDQUAY_AREA: Ring = [sq(-24, -1.0), sq(115, -1.0), sq(115, 45), s
 // ------------------------------------------------------------------ Noss
 
 /**
- * Philip & Son's yard at Noss, from the c. 1960 sheet: the works' big sheds between the railway and the river at the
- * north end (e -240..-150, n 2010..2130) and the jetty at Higher Noss Point. The sheet's "Slips" by Lower Noss Point
- * (n 1690-1810) lie on a wooded slope in today's ground and are not drawn. Kept from today's data: the brick
- * shipbuilding hall (noss-philip-hall, src/render/landmarks.ts) and its neighbours.
+ * Philip & Son's yard at Noss, from the c. 1960 sheet (docs/1967/creek.md): the works' big building between the quay
+ * and the bank at the north end (about e -225..-127, n 2010..2133), a wing running north from it towards Noss Creek,
+ * small buildings up the bank to the east, a large shed to the south beside the sidings (e -130..-83, n 1883..1966) and
+ * the jetty at Higher Noss Point. The sheet's "Slips" by Lower Noss Point (n 1690-1810) lie on a wooded slope in
+ * today's ground and are not drawn. Kept from today's data: the brick hall (noss-philip-hall, src/render/landmarks.ts)
+ * and the small brick buildings about it.
  */
 export interface NossShed {
   id: string;
@@ -262,13 +264,67 @@ export interface NossShed {
 }
 
 /**
- * Sheds in corrugated iron on the works' level ground (3.5-6 m) between the railway and the river: the machine shop
- * and the plate shed. Footprints after the c. 1960 sheet's large building there (inferred), heights guessed. The brick
- * shipbuilding hall and its neighbours are today's data, kept.
+ * The works in corrugated iron on its level ground (3.5-6 m). The main building is drawn as three bays side by side
+ * along the quay (bearing 139 degrees), their north-west ends stepped as the sheet's north side is, and a wing running
+ * north; the south shed as a long range by the sidings and a wider one on its river side; two small stores up the
+ * bank, one by Noss Creek and a hut at the jetty's root. Footprints are read from the sheet to about 5 m (inferred);
+ * how the big building was roofed, every height and every colour are guessed, and so is which shop was which (the
+ * ids are labels). The first two were once drawn 20 m south-west of the sheet's building, on the quay's sidings, with
+ * garden plots where the works stood (the lead, O-21).
  */
 export const NOSS_SHEDS: readonly NossShed[] = [
-  { id: 'machine-shop', at: [-222, 2063], len: 46, wid: 17, bearing: 152, base: 4.2, eaves: 11, ridge: 15, walls: 0x7e8282, roof: 0x5f6466, confidence: 'inferred' },
-  { id: 'plate-shed', at: [-196, 2048], len: 30, wid: 15, bearing: 152, base: 4.6, eaves: 10, ridge: 13.5, walls: 0x8c8a82, roof: 0x666a6b, confidence: 'inferred' },
+  { id: 'machine-shop', at: [-187.4, 2047.1], len: 80, wid: 14.3, bearing: 139, base: 4.4, eaves: 11, ridge: 15, walls: 0x7e8282, roof: 0x5f6466, confidence: 'inferred' },
+  { id: 'plate-shed', at: [-179.5, 2060.0], len: 71, wid: 14.3, bearing: 139, base: 4.6, eaves: 10.5, ridge: 14.4, walls: 0x8c8a82, roof: 0x666a6b, confidence: 'inferred' },
+  { id: 'works-bay-3', at: [-170.1, 2070.2], len: 50, wid: 13, bearing: 139, base: 4.8, eaves: 9.6, ridge: 13.2, walls: 0x85857f, roof: 0x60656a, confidence: 'inferred' },
+  { id: 'works-north', at: [-135, 2095], len: 56, wid: 18, bearing: 170, base: 5, eaves: 11.6, ridge: 15.6, walls: 0x80837f, roof: 0x5f6466, confidence: 'inferred' },
+  { id: 'south-shed', at: [-92.5, 1926], len: 80, wid: 15, bearing: 0, base: 5.2, eaves: 11.5, ridge: 15, walls: 0x7e8282, roof: 0x666a6b, confidence: 'inferred' },
+  { id: 'south-shed-west', at: [-113.5, 1920], len: 26, wid: 34, bearing: 90, base: 3.4, eaves: 9.5, ridge: 14.5, walls: 0x8c8a82, roof: 0x5f6466, confidence: 'inferred' },
+  { id: 'stores-1', at: [-107.5, 2040], len: 18, wid: 16, bearing: 139, base: 14.2, eaves: 18.6, ridge: 21.4, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
+  { id: 'stores-2', at: [-84.5, 2031.5], len: 15, wid: 13, bearing: 139, base: 16.2, eaves: 20.2, ridge: 22.6, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
+  { id: 'creek-shed', at: [-41, 2071], len: 30, wid: 20, bearing: 15, base: 3.4, eaves: 8.4, ridge: 11.6, walls: 0x85857f, roof: 0x60656a, confidence: 'inferred' },
+  { id: 'jetty-hut', at: [-245, 2105], len: 10, wid: 10, bearing: 139, base: 3.2, eaves: 6.2, ridge: 8, walls: 0x8a5445, roof: 0x54585b, confidence: 'inferred' },
+];
+
+/** Is (e, n) under one of the works' sheds, or within `margin` m of its walls? (No tree is planted there.) */
+export function nossShedAt(e: number, n: number, margin = 2): boolean {
+  return NOSS_SHEDS.some((s) => {
+    const t = (s.bearing * Math.PI) / 180;
+    const de = e - s.at[0];
+    const dn = n - s.at[1];
+    const a = de * Math.sin(t) + dn * Math.cos(t);
+    const c = de * Math.cos(t) - dn * Math.sin(t);
+    return Math.abs(a) <= s.len / 2 + margin && Math.abs(c) <= s.wid / 2 + margin;
+  });
+}
+
+/**
+ * The works' level ground at Noss: cinders and ash from the quay to the foot of the bank, and round the south shed
+ * (the 1967 layout's area 'noss-works', src/render/layout67/plan.ts). Its edge keeps to ground of about 3 m and over.
+ */
+export const NOSS_GROUND: Ring = [
+  [-262, 2138],
+  [-262, 2098],
+  [-254, 2088],
+  [-254, 2038],
+  [-232, 2030],
+  [-220, 2020],
+  [-205, 2010],
+  [-180, 2000],
+  [-160, 1990],
+  [-150, 1980],
+  [-134, 1968],
+  [-126, 1900],
+  [-110, 1886],
+  [-80, 1882],
+  [-80, 1972],
+  [-118, 1985],
+  [-140, 2010],
+  [-146, 2040],
+  [-135, 2062],
+  [-112, 2075],
+  [-112, 2105],
+  [-124, 2146],
+  [-230, 2146],
 ];
 
 /**

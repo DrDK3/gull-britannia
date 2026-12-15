@@ -37,7 +37,10 @@ const PAINT = /* glsl */ `
   #include <color_fragment>
   {
     vec2 gp = vec2(vGround.x, -vGround.z);
-    vec4 gm = vec4(0.0);
+    // Outside the mask's box nothing is lawn, plot or town, and nothing is a terraced garden either: alpha is 255
+    // everywhere but Kingswear's slope (greenMask.ts). Left at 0 it painted every hill beyond the box, Old Mill Creek
+    // and Noss among them, as garden terraces with glasshouses (the lead, O-21).
+    vec4 gm = vec4(0.0, 0.0, 0.0, 1.0);
     if (uGreenBox.z > 0.0) {
       vec2 guv = (gp - uGreenBox.xy) / uGreenBox.zw;
       if (guv.x > 0.0 && guv.y > 0.0 && guv.x < 1.0 && guv.y < 1.0) gm = texture2D(uGreen, guv);

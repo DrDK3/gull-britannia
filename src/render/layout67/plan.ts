@@ -11,7 +11,7 @@
  * Positions: local metres east (e) and north (n) of the Royal Dart Yacht Club.
  */
 
-import { SANDQUAY_AREA } from '../sandquay67/plan'; // Gull Britannia: (sandquay)
+import { NOSS_GROUND, SANDQUAY_AREA, nossShedAt } from '../sandquay67/plan'; // Gull Britannia: (sandquay); (the lead, O-21) Noss
 
 export type Pt = readonly [number, number];
 export type Ring = readonly Pt[];
@@ -161,6 +161,19 @@ export const AREAS: readonly Area[] = [
     was: "Dart Marina, Philip & Son's old yard made a yacht marina (1965): the hotel of 1961, sheds, slipways and a hard for laid-up boats",
     source: 'dartmarina.com/history (full page); Devon Historic Coastal and Market Towns Survey; OS 1:10,560 sheet, about 1960 (NLS tiles); docs/1967/sandquay.md',
     confidence: 'medium',
+    roads: false,
+    keepNumbers: true,
+  },
+  {
+    // (the lead, O-21) Noss: the works' own ground. Today's picture has a marina's hard standing and a building site
+    // there; nothing of today's is taken out by this area (the buildings that go are named in LATER_AT).
+    id: 'noss-works',
+    ring: NOSS_GROUND,
+    ground: 'ballast',
+    was: "Philip & Son's shipyard at work: cinders and ash between the sheds, sidings from the main line along the quay",
+    source: 'OS 1:10,560 sheet, about 1960 (NLS tiles): "Works", "Quay", "Jetty"; docs/1967/creek.md, docs/1967/sandquay.md',
+    confidence: 'medium',
+    buildings: false,
     roads: false,
     keepNumbers: true,
   },
@@ -426,7 +439,7 @@ export const STATION_TREELESS: Ring = [
 
 /** Whether (e, n) lies on 1967 ground with no garden trees: a yard, a field (its hedges are drawn), a tarred plot. */
 export function treelessAt(e: number, n: number): boolean {
-  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n)) || inside(STATION_TREELESS, e, n);
+  return AREAS.some((a) => a.ground !== 'grass' && inside(a.ring, e, n)) || inside(STATION_TREELESS, e, n) || nossShedAt(e, n);
 }
 
 /** The area (if any) whose ring holds (e, n) and that clears buildings / roads. */

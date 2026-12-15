@@ -139,4 +139,5 @@ the estate roads (absent from the sheet; EPC age bands).*
 
 ## 6. Noss (E-9)
 
-Not attempted.
+Not attempted here. Done since: the sandquay agent drew the yard at work (`docs/1967/sandquay.md`), and the lead set
+the works where the sheet has it and took out today's buildings when the flight area reached it (`docs/1967/creek.md`).
