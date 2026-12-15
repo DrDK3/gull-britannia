@@ -239,7 +239,8 @@ function embankment(seed = 3): { m: Mission; tank: TankPatrol; said: string[]; t
   m.lessonsSkipped = true;
   const said: string[] = [];
   const toasts: string[] = [];
-  const away = v3(300, 1500, 80);
+  // Well away, in clear air: the hill behind Hoodown is 110 m here, and at 80 m the gull was held inside it.
+  const away = v3(300, 1500, 140);
   const step = (hold?: V3, vel?: V3) => {
     const g = m.gull;
     if (hold && g.mode !== Mode.Tumble) {
@@ -338,6 +339,15 @@ describe('the tank’s gun: in play', () => {
     expect(m.garrison.stats.lays).toBeGreaterThan(0);
     expect(m.garrison.stats.chalked).toBe(0);
     if (m.garrison.stats.shots > 0) {
+      // Mother’s word on it waits its turn on the radio (Mission.say, RADIO_ROOM_S): since the flight area took in the
+      // place the gull waits (O-21), she is no longer calling it back from outside, so the tank is introduced as it
+      // comes into view, a few seconds before its gun’s warning, and the miss is said after both. Fly on, as a player would.
+      for (let i = 0; i < 20 / DT && !t.said.some((s) => s.startsWith('It missed')); i++) {
+        n += dir * 12 * DT;
+        if (Math.abs(n) > 30) dir = -dir;
+        t.step(v3(ring.e + 45, ring.n + n, ring.h + 9), v3(0, dir * 12, 0));
+      }
+      expect(m.garrison.stats.chalked).toBe(0);
       // Half a second at 12 m/s is 6 m: wide of the gull by more than the chalk's reach.
       expect(AIM_LAG_S * 12).toBeGreaterThan(CHALKED_M * 2);
       expect(t.toasts.some((s) => s.includes('Missed') || s.includes('near miss'))).toBe(true);
