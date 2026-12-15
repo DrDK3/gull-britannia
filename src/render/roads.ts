@@ -116,6 +116,10 @@ export const CONTOUR_IN_GRID = 0.85;
  * `carve`: by the castle the paths that cross the car park's road are left as they were (File 6 plays there).
  */
 export const CONTOUR_SOUTH_M = -260;
+/** Gull Britannia: (roads) agent contour's ground: Kingswear, and its hill east of the river north of the castle's. */
+function contourGround(e: number, n: number): boolean {
+  return inKingswear(e, n) || (e > CONTOUR_EAST_M && n > CONTOUR_SOUTH_M);
+}
 function mostlyInGrid(l: readonly (readonly [number, number])[], inGrid: (e: number, n: number) => boolean): boolean {
   if (!l.every(([e]) => e > CONTOUR_EAST_M)) return false;
   let all = 0;
@@ -286,6 +290,8 @@ export function joinNearEnds(roads: RoadsData['roads']): RoadsData['roads'] {
     for (const end of [0, 1]) {
       const l = r.l;
       const [e, n] = end === 0 ? l[0]! : l[l.length - 1]!;
+      // Kingswear's ends are agent contour's.
+      if (contourGround(e, n)) continue;
       const [pe, pn] = end === 0 ? l[1]! : l[l.length - 2]!;
       const len = Math.hypot(e - pe, n - pn) || 1;
       const ue = (e - pe) / len;
@@ -499,6 +505,7 @@ export class RoadNetwork {
       const N = p.h.length;
       const len = p.s[N - 1]!;
       for (const end of [0, N - 1]) {
+        if (contourGround(p.e[end]!, p.n[end]!)) continue; // agent contour's
         const m = this.roadSurfaceAt(p.e[end]!, p.n[end]!);
         if (m === undefined) continue;
         const d = m + 0.01 - p.h[end]!;
@@ -662,7 +669,7 @@ export class RoadNetwork {
    */
   private addFlight(src: number, line: readonly (readonly [number, number])[], ground: (e: number, n: number) => number, inGrid: (e: number, n: number) => boolean): void {
     const mid = line[line.length >> 1]!;
-    if (inKingswear(mid[0], mid[1])) return;
+    if (contourGround(mid[0], mid[1])) return;
     // The map has some flights twice over (Castle Steps is a way and again a line beside it): the first is drawn.
     const onAFlight = (e: number, n: number) => this.stepsTop(e, n) !== undefined;
     let twice = 0;
@@ -1165,6 +1172,8 @@ export class RoadNetwork {
       for (let k = 0; k < N; k++) {
         const e = p.e[k]!;
         const n = p.n[k]!;
+        // Kingswear's ground is agent contour's: its roads' corridors are cut as before (nearest wins, at the sample's level).
+        const kw = contourGround(e, n);
         const i0 = Math.max(0, Math.floor((e - R - t.e0) / t.cell - 0.5));
         const i1 = Math.min(t.nx - 1, Math.ceil((e + R - t.e0) / t.cell - 0.5));
         const j0 = Math.max(0, Math.floor((n - R - t.n0) / t.cell - 0.5));
@@ -1183,14 +1192,14 @@ export class RoadNetwork {
             // any other road's corridor: nearest-wins alone let a road's corridor on another level lay its height under
             // the next road's carriageway (Warfleet Road's bank stood 2.8 m through its tar, Fairview Road's edge 1.8 m over
             // the lower road's level beside it).
-            const d = Math.hypot(along, lat) + (lat <= p.w + p.pave + OWN_M ? 0 : CORRIDOR_TIER);
+            const d = Math.hypot(along, lat) + (kw || lat <= p.w + p.pave + OWN_M ? 0 : CORRIDOR_TIER);
             const v = j * t.nx + i;
             if (reached) reached[v] = 1;
             if (d >= best[v]!) continue;
             best[v] = d;
             // Just below the carriageway across the whole corridor (pavements are drawn on top of it): set any
             // higher, the ground between grid points would rise through the carriageway beside the kerb.
-            out[v] = RoadNetwork.levelAlong(p, k, along) - S.under;
+            out[v] = (kw ? p.h[k]! : RoadNetwork.levelAlong(p, k, along)) - S.under;
           }
         }
       }
@@ -1244,6 +1253,11 @@ export class RoadNetwork {
             // strip the path has it, before any road's corridor: a path along a bank above a road (Warfleet's) kept its
             // bank, where the road's corridor had laid the road's level under it 2 m below. Elsewhere in a road's corridor
             // the ground is only lowered under the path; beyond every road's, the path's bench.
+            // Kingswear's ground is agent contour's: its paths only lower the ground under them, as before the bench.
+            if (contourGround(e, n)) {
+              out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
+              continue;
+            }
             const own = lat <= p.w + 1;
             if (best[v]! < CORRIDOR_TIER || (!own && best[v]! < Infinity)) {
               out[v] = Math.min(out[v]!, p.h[k]! - PATH_UNDER);
@@ -1311,7 +1325,7 @@ export class RoadNetwork {
     for (const p of this.profiles) {
       if (!p.carved || p.c !== 'f') continue;
       for (let k = 0; k < p.h.length; k++) {
-        if (inKingswear(p.e[k]!, p.n[k]!) || nearBayardsFort(p.e[k]!, p.n[k]!)) continue;
+        if (contourGround(p.e[k]!, p.n[k]!) || nearBayardsFort(p.e[k]!, p.n[k]!)) continue;
         const le = -p.dn[k]!;
         const ln = p.de[k]!;
         const off = Math.max(0, p.w - 0.2);
@@ -1442,7 +1456,7 @@ export class RoadNetwork {
           // whole piece, and the walkers who read the path's top walked half a metre over the turf there.
           const deep = (k: number) => this.onOtherCarriageway(p.e[k]!, p.n[k]!, pi, 0.5);
           // Kingswear's paths are drawn as they were (agent contour's ground): a piece touching a carriageway is left out.
-          const kw = inKingswear(p.e[km]!, p.n[km]!);
+          const kw = contourGround(p.e[km]!, p.n[km]!);
           const piece = (k: number) => (kw ? !crossing(k) && !crossing(k + 1) : !(crossing(k) && crossing(k + 1)) && !deep(k) && !deep(k + 1));
           const pathColour = inBayardsFort(p.e[km]!, p.n[km]!) ? PATH_WORN : town ? PATH_TOWN : GRAVEL;
           strip(p, k0, k1, -p.w, p.w, h, h, pathColour, KIND.path, undefined, undefined, piece);
