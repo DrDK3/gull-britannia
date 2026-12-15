@@ -40,6 +40,8 @@ const NEAR = 0.25;
 const BLEND_S = 0.6;
 /** How long the view takes to turn to what a perch is for (s). */
 const PERCH_TURN_S = 0.9;
+/** handoff: (wayin) In a room, how far the chase camera keeps from the gull when the walls press it in (m). */
+const ROOM_STAND_OFF = 1.1;
 const SUN_COLOUR = new THREE.Color();
 const SKY_CLEAR = new THREE.Color(0.82, 0.89, 1.0);
 const SKY_GREY = new THREE.Color(0.93, 0.94, 0.96);
@@ -931,6 +933,35 @@ export class GullScene {
     p.set(r.e + a * s + c * k, hh - this.waterLevel, -(r.n + a * k - c * s));
   }
 
+  /**
+   * handoff: (wayin) In a room the walls can bring the lens into the gull: on File 4's pipe run, under the deckhead and
+   * against a bulkhead, the boom was held right behind her head and she filled the picture (the lens inside her
+   * outline). Where the clamped eye is nearer than ROOM_STAND_OFF, it goes back along the room, away from where she
+   * looks; where a bulkhead stops that, out across the room beside her (over the passage), so that what she looks at
+   * is in the picture, and she is (true: the view then turns most of the way to her). Rooms only: out of doors nothing changes.
+   */
+  private standOffInRoom(eye: THREE.Vector3, body: THREE.Vector3, look: THREE.Vector3, r: Room): boolean {
+    const need = (): number => {
+      const d = eye.distanceTo(body);
+      return d >= ROOM_STAND_OFF ? 0 : Math.sqrt(ROOM_STAND_OFF * ROOM_STAND_OFF - d * d);
+    };
+    if (!need()) return false;
+    // The room's length and width in the scene (x = e, z = −n).
+    const along = new THREE.Vector3(Math.sin(r.yaw), 0, -Math.cos(r.yaw));
+    const across = new THREE.Vector3(Math.cos(r.yaw), 0, Math.sin(r.yaw));
+    const lookAlong = look.x * along.x + look.z * along.z;
+    if (Math.abs(lookAlong) > 0.2) {
+      eye.addScaledVector(along, -Math.sign(lookAlong) * need());
+      this.clampToRoom(eye, r);
+    }
+    if (!need()) return false;
+    // Out across the room, to the side with more of it.
+    const side = (body.x - r.e) * across.x + (body.z + r.n) * across.z;
+    eye.addScaledVector(across, (side > 0 ? -1 : 1) * need());
+    this.clampToRoom(eye, r);
+    return true;
+  }
+
   private updateCamera(g: GullPose, env: GullSceneEnv): void {
     const dt = env.frameDt;
     const reduced = this.reducedMotion || this.systemReduced;
@@ -1015,13 +1046,17 @@ export class GullScene {
       const eye = this.toScene(r.eye.e, r.eye.n, r.eye.h);
       // Low behind a swimming gull, looking up: never under the water's skin (the grid's top there is the river bed).
       if (!g.room && eye.y < 0.25) eye.y = 0.25;
+      let beside = false;
       if (g.room) {
         this.clampToRoom(eye, g.room);
+        beside = this.standOffInRoom(eye, body, look, g.room);
         wantFov += 8;
       }
       this.camera.position.copy(eye);
       const ga = groundAim(r.aimAhead, this.groundK, this.rig.rise);
       const aim = this.toScene(target.e, target.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
+      // handoff: (wayin) Beside her in a room (standOffInRoom), the view turns most of the way to her, so both are in it.
+      if (beside) aim.lerp(body, 0.7);
       this.camera.up.set(0, 1, 0).applyAxisAngle(look.clone().setY(0).normalize(), reduced ? 0 : this.bank * 0.5);
       this.camera.lookAt(aim);
       this.camera.up.set(0, 1, 0);

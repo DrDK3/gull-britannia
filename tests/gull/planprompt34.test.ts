@@ -4,14 +4,16 @@
  * May's wheelhouse. File 4: Golubev at his set (agent middles: all night, until his log takes him aft), and the wheel
  * on the cipher machine. "Go" must be true: nothing could
  * see the gull at the thing then. (middles) File 3 has a third line: the glass has moved on but Osipov, standing by
- * number nine, has his eyes on her pot; "go" comes only while he is counting the gulls.
+ * number nine, has his eyes on her pot; "go" comes only while he is counting the gulls. (wayin) File 4's hatch has
+ * the same rule, in and out: "go" only while Borovsky has his back to it, and never with an eye on the hatch or the gull.
  */
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/gull/game/coach';
 import { NO_CONTROLS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
-import { M4_WATER, Mission4 } from '../../src/gull/game/m4';
+import { IN_GO, M4_WATER, Mission4, OUT_GO, OUT_WAIT_A } from '../../src/gull/game/m4';
+import { DECK, SPOT } from '../../src/gull/game/m4boat';
 import { M3_STORY, M4_STORY } from '../../src/gull/game/story';
 import { v3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
@@ -291,4 +293,77 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
     m.wheel.state = ItemState.Delivered;
     expect(PLAN).not.toContain(m.prompt());
   });
+});
+
+describe('File 4: wait or go at the hatch, in and out (wayin)', () => {
+  const T = M4_STORY.toasts!;
+  const SEEDS = [7, 11, 23];
+
+  /** Every step of two rounds of Borovsky's (20 s each, and a little): the line is the way's, "go" is true. */
+  function round(m: Mission4, go: string, rest: string[], need: number) {
+    const b = m.watch.borovsky;
+    const mouth = m.inside(SPOT.hatch, DECK + 0.3);
+    const said = new Set<string>();
+    let goSteps = 0;
+    for (let i = 0; i < 45 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      m.takeEvents();
+      const p = m.prompt();
+      said.add(p);
+      expect([go, ...rest]).toContain(p);
+      const plate = m.watchWindow(b);
+      if (p === go) {
+        goSteps++;
+        // Nobody on deck has the hatch's mouth or the gull in his eye, and Borovsky's plate says so, with the time.
+        expect(m.hatchWatched()).toBe(false);
+        expect(m.gullWatched()).toBe(false);
+        expect(b.watches(mouth)).toBe(false);
+        expect(b.watches(m.gull.pos)).toBe(false);
+        expect(plate?.watching).toBe(false);
+        expect(plate!.left).toBeGreaterThan(need - 0.05);
+      }
+      // While he faces the hatch it is never "go", and his plate says he is watching.
+      if (b.watches(mouth)) expect(p).not.toBe(go);
+      if (plate?.watching) expect(p).not.toBe(go);
+    }
+    expect(said.has(go)).toBe(true);
+    expect(said.has(rest[0]!)).toBe(true);
+    return goSteps / (45 * 60);
+  }
+
+  for (const seed of SEEDS) {
+    it(`seed ${seed}: in, from the bow perch: wait while he faces the hatch, go while his back is turned`, () => {
+      const m = new Mission4(realTown(M4_WATER), seed).init();
+      m.start();
+      m.skipTutorial();
+      const bow = m.perches.find((p) => p.id === 'bow')!;
+      m.gull.spawn(bow.pos, 0);
+      m.gull.perch = bow;
+      m.watchedHatch = true;
+      const share = round(m, T.inGo!, [T.inWait!, T.inSeen!], IN_GO);
+      // About a quarter of his round: a back a first-timer can use, and not the whole of it.
+      expect(share).toBeGreaterThan(0.15);
+      expect(share).toBeLessThan(0.5);
+    });
+
+    it(`seed ${seed}: out, with the wheel at the foot of the hatch: the same`, () => {
+      const m = new Mission4(realTown(M4_WATER), seed).init();
+      m.start();
+      m.skipTutorial();
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      const pipe = m.perches.find((x) => x.id === 'pipes:office')!;
+      m.gull.spawn(v3(m.wheel.pos.e, m.wheel.pos.n, pipe.pos.h), 0, 0);
+      m.gull.perch = undefined;
+      for (let i = 0; i < 20; i++) m.step(DT, NO_CONTROLS);
+      m.interact();
+      expect(m.beak).toBe(m.wheel);
+      const wait = m.inside({ a: OUT_WAIT_A, c: -0.9 }, 0);
+      m.gull.spawn(v3(wait.e, wait.n, pipe.pos.h), 0, 0);
+      for (let i = 0; i < 20; i++) m.step(DT, NO_CONTROLS);
+      expect(m.onPipes()).toBe(true);
+      const share = round(m, T.outGo!, [T.outWait!, T.outSeen!], OUT_GO);
+      expect(share).toBeGreaterThan(0.1);
+      expect(share).toBeLessThan(0.5);
+    });
+  }
 });

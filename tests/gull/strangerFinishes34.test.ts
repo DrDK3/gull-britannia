@@ -18,26 +18,37 @@ describe('the stranger who has the item delivers it (V-1)', () => {
 
   // (middles) Until agent middles, the stranger took the wheel on 13 of the twenty starts, every time standing on the
   // casing over the wireless office: the grab's reach went 2.2 m up through the steel. A thing in the boat is now
-  // reached only from inside it, and the literal stranger, which flies at the hatch with Borovsky facing it, takes the
-  // wheel on none of them (reports/agents/middles.md). What is held here: the wheel is never taken from outside, and
-  // a start that takes it delivers it.
-  it('File 4: the wheel is taken only from inside the boat, and a start that takes it delivers it', () => {
+  // reached only from inside it, and the literal stranger, which flew at the hatch with Borovsky facing it, took the
+  // wheel on none of them (reports/agents/middles.md). (wayin) With the way in and out on screen (wait or go at the
+  // hatch, the pipe run, out over her port side), it gets aboard without a rung, spoils the log, takes the wheel from
+  // inside and delivers it, on all twenty (reports/agents/wayin.md). Held here on four, and the wheel is never taken
+  // from outside.
+  it('File 4: aboard without a rung, the wheel taken only from inside the boat, and delivered', () => {
     for (const k of [1, 2, 3, 5]) {
-      const { m } = layFile('m4', { seed: REVIEW_SEEDS[k]! });
+      const seed = REVIEW_SEEDS[k]!;
+      const { m } = layFile('m4', { seed });
+      const m4 = m as Mission4;
       const s = new Stranger(m);
+      let aboard = -1;
       let got = -1;
       let delivered = -1;
       s.each = () => {
-        const m4 = m as Mission4;
+        if (aboard < 0 && m4.aboardEver) {
+          aboard = m.elapsed;
+          expect(m.alert.incidents, `seed ${seed}: a rung before it was aboard`).toBe(0);
+        }
         if (got < 0 && m.beak === m4.wheel) {
           got = m.elapsed;
-          expect(m4.aboard(), `seed ${REVIEW_SEEDS[k]}: the wheel taken from outside the boat`).toBe(true);
+          expect(m4.aboard(), `seed ${seed}: the wheel taken from outside the boat`).toBe(true);
         }
         if (delivered < 0 && m.objectiveState('deliver') === 'done') delivered = m.elapsed;
       };
       m.start();
-      while (m.running && m.elapsed < 150 && !(got >= 0 && delivered >= 0)) s.play(Math.min(150, m.elapsed + 5));
-      if (got >= 0) expect(delivered, `seed ${REVIEW_SEEDS[k]}: the wheel at ${got.toFixed(0)} s, never delivered`).toBeGreaterThan(got);
+      while (m.running && m.elapsed < 160 && delivered < 0) s.play(Math.min(160, m.elapsed + 5));
+      expect(aboard, `seed ${seed}: never aboard`).toBeGreaterThan(0);
+      expect(got, `seed ${seed}: never took the wheel`).toBeGreaterThan(aboard);
+      expect(delivered, `seed ${seed}: the wheel at ${got.toFixed(0)} s, never delivered`).toBeGreaterThan(got);
+      expect(m.stats.spotted, `seed ${seed}: spotted`).toBe(0);
     }
-  }, 900_000);
+  }, 300_000);
 });

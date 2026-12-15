@@ -216,7 +216,8 @@ describe('File 4: the stores are the clock', () => {
 
   it('a rung up the alert ladder hurries the stores: two crates at the next hand-down', () => {
     const m = mission();
-    run(m, 10);
+    // (wayin) Between two hand-downs: since Borovsky waits 4.4 s at the plank, the first is over at about ten seconds.
+    run(m, 12);
     const before = m.watch.crates;
     m.bump();
     run(m, CYCLE + 1);

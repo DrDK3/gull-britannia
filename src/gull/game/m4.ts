@@ -37,14 +37,14 @@ import { Guard, GuardState, type GuardStateId } from './guard';
 import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { buildEnclosure } from './enclosure';
-import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, JETTY, LAMP, LINK, M4_WATER, PIPES, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
+import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, FRAME, HATCH, INSIDE, JETTY, LAMP, LINK, M4_WATER, PIPES, PLAN, PLANK, RAMP, SHAFT, SPOT, STORES, hullPieces, type CompartmentId } from './m4boat';
 import { M4Watch } from './m4watch';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type PoopTarget, type Prop } from './mission';
 import { AllyGull } from './parade';
 import { APPROACHES, type Approach } from './scoring';
 import { M4_STORY, beat, fill, objectiveText, perch, pool, tagOf, toast, type CastId } from './story';
 import { dist, dist2d, v3, type Room, type V3, type World } from './world';
-import type { Lesson } from './coach';
+import { KITE_LESSON, type Lesson } from './coach';
 
 const PI = Math.PI;
 
@@ -87,6 +87,38 @@ export const LEAD = { range: 10, time: 10, afterNoise: 3 } as const;
 export const QUESTION_SPELL = 4;
 /** Feet this far above the plates are overhead, where nobody looks (m). */
 export const OVERHEAD = 1.15;
+
+/**
+ * (wayin) The way in, watched first: the perches outside Borovsky's eye from which the hatch is watched. The order's
+ * marker is on the jetty's lamp until the gull has perched on one of them (or tagged him); then it is on the hatch.
+ */
+export const WATCH_PERCHES: readonly string[] = ['lamp', 'bow', 'crates'];
+/**
+ * (wayin) "Go" at the hatch only while Borovsky's back has this long left (s): from a perch, the take-off and the glide
+ * down onto the ramp (about 2.1 s from the lamp) and a step onto the pipe run before he can see down the hatch; in the
+ * air, the glide; on the way out with the wheel, the walk up the ramp and off the casing's port side (about 3 s).
+ */
+export const IN_GO = 2.5;
+export const IN_GO_AIR = 1.6;
+export const OUT_GO = 3.2;
+/** (wayin) Where the pipe run ends beside the crate ramp, along the boat (m); and its middle, across. */
+export const PIPE_END_A = 18.75;
+/**
+ * (wayin) On the way out, where the gull waits on the pipe run for Borovsky's back (a, m): aft of the hatch's opening,
+ * under the casing, where his eye down the hatch does not reach (at the pipe's end, beside the ramp, it does).
+ */
+export const OUT_WAIT_A = 16.2;
+const PIPE_MID_C = (PIPES.c0 + PIPES.c1) / 2;
+/** (wayin) Over the desk: this close along the pipe to the log, a drop lands on it (m). */
+export const OVER_DESK = 0.25;
+/** (wayin) Out in the river with the wheel, past her bow: this far forward a flight to Mrs Wimbush keeps out of every
+ * man's ears on deck (a, m: 18 m off Borovsky's hatch on the line to her roof). */
+export const PADDLE_TO_A = 40;
+/** (wayin) Afloat, this far out from her side (|c|, m) is beyond Borovsky's eye at the hatch (10 m). */
+export const PADDLE_OUT_C = 13;
+
+/** (wayin) The screen's way in and out, as File 1's plan: wait or go at the hatch, and the pipe run between. */
+export type WayKey = 'inWait' | 'inSeen' | 'inGo' | 'inGoAir' | 'wayPipes' | 'wayAlong' | 'outAlong' | 'outWait' | 'outSeen' | 'outGo' | 'outPort' | 'outPaddle' | 'outAway';
 
 /** File 4's hop lesson, and the same lesson where the next thing is a walk along the deck to the wheel. */
 const HOP_TEXT = 'Under the deckhead {flap} is a hop. Face a ledge to hop up onto it.';
@@ -143,6 +175,12 @@ export class Mission4 extends Mission {
 
   /** Been aboard; the wheel taken; delivered; before the Marshal reached the casing. */
   aboardEver = false;
+  /** (wayin) Has watched the hatch from outside his eye (a watching perch, or Borovsky tagged): the marker goes to it. */
+  watchedHatch = false;
+  /** (wayin) The jetty's lamp: the first place the marker leads. */
+  lampPerch!: Perch;
+  /** (wayin) The crate ramp, inside the hatch. */
+  rampPerch!: Perch;
   delivered = false;
   deliveredEarly = false;
   logSpoiled = false;
@@ -183,19 +221,22 @@ export class Mission4 extends Mission {
     {
       id: 'hatch',
       optional: true,
-      when: (m) => (m as Mission4).nearBoat(30) && !(m as Mission4).aboardEver,
-      text: 'Borovsky turns his back on the hatch to take each crate: drop in then.',
-      done: (m) => (m as Mission4).aboardEver,
+      // (wayin) Until the hatch has been watched from the lamp (the marker's first place): after that the plan says when.
+      when: (m) => (m as Mission4).nearBoat(30) && !(m as Mission4).aboardEver && !(m as Mission4).watchedHatch,
+      text: 'Borovsky turns his back on the hatch to take each crate. Watch him from her bow first.',
+      done: (m) => (m as Mission4).aboardEver || (m as Mission4).watchedHatch,
     },
     {
       id: 'hop',
       optional: true,
       // With the wheel in reach the snatch is the prompt, not the lesson.
       // (middles) Nor on the pipes, where the plan's line is the one to read.
-      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground && !(m as Mission4).overhead() && !(!m.beak && m.findGrabbable() === (m as Mission4).wheel),
+      // (wayin) Nor while the way's own line names the thing to do (on the ramp, the pipe run).
+      when: (m) => (m as Mission4).aboard() && m.gull.mode === Mode.Ground && !(m as Mission4).overhead() && !(!m.beak && m.findGrabbable() === (m as Mission4).wheel) && !(m as Mission4).wayKey(),
       // (lastfiles) Down the ramp with an empty beak, the way to the wheel is a walk: the lesson said only {flap}, and a
       // stranger on the ramp pressed it for two minutes, 24 m from the wheel.
-      text: (m) => ((m as Mission4).walkToWheel() ? HOP_FAR : HOP_TEXT),
+      // (wayin) And only to a gull already down on the plates: on the ramp the next thing is the pipe run.
+      text: (m) => ((m as Mission4).walkToWheel() && (m as Mission4).onPlates() ? HOP_FAR : HOP_TEXT),
       done: (m) => (m as Mission4).hops >= 2,
     },
     {
@@ -208,10 +249,13 @@ export class Mission4 extends Mission {
     {
       id: 'heavy',
       optional: true,
-      when: (m) => !!m.beak?.heavy,
+      // (wayin, after D51) Not over the way out's own line, which names the thing to do with it now.
+      when: (m) => !!m.beak?.heavy && !(m as Mission4).wayKey(),
       text: 'Heavy: walk it, or hop. Flying with it is slow, and loud.',
       done: (_m, s) => s.shown > 8,
     },
+    // (wayin) Kiting, as everywhere the wind allows it, but not over the plan at the hatch ("go" in the air).
+    { ...KITE_LESSON, when: (m) => KITE_LESSON.when!(m) && !(m as Mission4).wayKey() },
   ];
 
   constructor(world: World, seed = 1967) {
@@ -281,12 +325,17 @@ export class Mission4 extends Mission {
 
     // Objectives, in the story's order.
     const hatch = this.inside(SPOT.hatch, DECK);
-    this.addObjective('aboard', O('aboard'), hatch);
+    // (wayin) First her bow, to watch the hatch from outside Borovsky's eye; then the hatch.
+    const bow = this.perches.find((p) => p.id === 'bow')!.pos;
+    this.addObjective('aboard', O('aboard'), () => (this.watchedHatch ? hatch : bow));
     this.addObjective('scout', O('scout'), () => this.watch.golubev.headPosition(), true, 'hidden');
     // (middles) Out of the boat again with the wheel still on its machine, the marker is on the way in, the hatch: on
     // the wheel itself it stood over the casing, and a stranger landed on the deck above it for two minutes.
-    this.addObjective('wheel', O('wheel'), () => (this.wheel.state !== ItemState.Placed ? undefined : this.aboard() ? this.wheel.pos : hatch), false, 'hidden');
-    this.addObjective('deliver', O('deliver'), this.roof.pos, false, 'hidden');
+    // (wayin) Aboard, the way to it first: the pipe run beside the ramp, then along it to the office (wayMarker).
+    this.addObjective('wheel', O('wheel'), () => (this.wheel.state !== ItemState.Placed ? undefined : this.aboard() ? (this.wayMarker() ?? this.teaMarker() ?? this.wheel.pos) : hatch), false, 'hidden');
+    // (wayin) With the wheel, the way out first (back along the pipes, up the ramp, into the river, round her bow).
+    const roof = this.roof.pos;
+    this.addObjective('deliver', O('deliver'), () => (this.beak === this.wheel ? (this.wayMarker() ?? roof) : roof), false, 'hidden');
     this.addObjective('log', O('log'), log, true, 'hidden');
     this.addObjective('supper', O('supper'), undefined, true, 'active');
     this.addObjective('unseen', O('unseen'), undefined, true, 'active');
@@ -329,7 +378,11 @@ export class Mission4 extends Mission {
     this.addPerch('bow', this.inside(SPOT.bow, DECK - 0.25), 'S-197’s bow', 'Downwind of everybody. The hatch is in view.');
     // The crate ramp, just inside the loading hatch: down onto it, and up it again to leave.
     const ramp = RAMP[4]!;
-    this.addPerch('ramp', this.inside({ a: ramp.a0 + 0.15, c: 0 }, ramp.top), 'The crate ramp', 'Inside the hatch. Walk up it to leave, while Borovsky has his back turned.');
+    // (wayin) Glided onto from straight over the hatch (Perch.via), so that {land} at the hatch comes down on it in one.
+    this.rampPerch = this.addPerch('ramp', this.inside({ a: ramp.a0 + 0.15, c: 0 }, ramp.top), 'The crate ramp', 'Inside the hatch. Borovsky can see down it when he faces it.');
+    this.rampPerch.via = this.inside(SPOT.hatch, DECK + 2.4);
+    // Settled on it, the gull turns to the pipe run beside it, the way on.
+    this.rampPerch.look = this.inside({ a: PIPE_END_A, c: PIPE_MID_C }, PIPES.top + 0.3);
     this.addPerch('pipes', this.inside({ a: 20.8, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), P('pipes').name, P('pipes').hint);
     // (middles) Over his desk and his log: a drop from here lands on it (spawnPoop leans the gull over the pipe's edge).
     this.addPerch('pipes:office', this.inside({ a: SPOT.log.a, c: (FITTINGS[0]!.c0 + FITTINGS[0]!.c1) / 2 }, FITTINGS[0]!.top), 'Pipe run, wireless office', 'Over Golubev’s desk. He listens; he does not look up.');
@@ -352,7 +405,7 @@ export class Mission4 extends Mission {
     // The lamp on the jetty's edge: a perch with the whole berth below it.
     const lp = FRAME.at(LAMP.a, LAMP.c);
     this.addProp({ id: 'quay-lamp', kind: 'quay_lamp', pos: v3(lp.e, lp.n, j.top), yaw: FRAME.yaw, solids: [{ solid: this.cyl(lp.e, lp.n, 0.12, j.top, j.top + 4.4), dh0: 0, dh1: 0 }] });
-    this.addPerch('lamp', v3(lp.e, lp.n, j.top + 4.4), 'The jetty’s lamp', 'The berth, the chain and the hatch, all below.');
+    this.lampPerch = this.addPerch('lamp', v3(lp.e, lp.n, j.top + 4.4), 'The jetty’s lamp', 'The berth, the chain and the hatch, all below.');
     // The stores, stacked at the jetty's north end: a perch on top while there are any.
     const st = FRAME.at(STORES.a, STORES.c);
     this.addPerch('crates', v3(st.e, st.n, j.top + 2), P('crates').name, P('crates').hint);
@@ -667,7 +720,9 @@ export class Mission4 extends Mission {
   override prompt(): string {
     if (this.running && !this.beak && this.nearSamovar()) return '{interact} Knock over the samovar';
     if (this.running && !this.beak && this.nearLever()) return '{interact} Pull the lever marked ALARM';
-    if (this.running && this.beak === this.wheel && this.nearBoat(4) && this.aboard()) return 'Up the ramp, while Borovsky has his back to the hatch.';
+    // (wayin) The way in and out, one thing at a time: wait or go at the hatch, the pipe run, and the river.
+    const way = this.running ? this.wayKey() : undefined;
+    if (way) return toast('m4', way);
     const base = super.prompt();
     if (!this.running || this.wheel.state !== ItemState.Placed || this.beak) return base;
     // (middles) On the pipe over his office the plan is on screen tagged or not: at his set, under the pipe run, Golubev
@@ -679,6 +734,188 @@ export class Mission4 extends Mission {
     const wheelNear = !!base?.startsWith(`${this.wheel.name} nearby — `);
     if (base && !wheelNear && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     return toast('m4', this.planKey());
+  }
+
+  // ------------------------------------------------------------------ (wayin) the way in and out
+
+  /** (wayin) Whether a man on deck has the hatch's mouth in his eye now: Borovsky, the chain, the crew in their vests. */
+  hatchWatched(): boolean {
+    const mouth = this.inside(SPOT.hatch, DECK + 0.3);
+    for (const g of this.guards) {
+      if (g.civilian || (this.isCrew(g) && !this.watch.onDeck.has(g))) continue;
+      if (g.watches(mouth)) return true;
+    }
+    return false;
+  }
+
+  /** (wayin) Somebody has the gull itself in his eye, and thinks something of it: Borovsky, or a man already wondering. */
+  gullWatched(): boolean {
+    return this.guards.some((g) => !g.civilian && g.noticing && (g === this.watch.borovsky || g.suspicion >= 20));
+  }
+
+  /**
+   * (wayin) Seconds Borovsky's back has left to the hatch: walking back to the plank and taking the next crate there (his
+   * round's first step). 0 while he walks to the hatch, hands down or watches it, or is off his round.
+   */
+  backLeft(): number {
+    const b = this.watch.borovsky;
+    if (this.watch.hatchShut || b.state !== GuardState.Routine || b.routineStep !== 0) return 0;
+    return b.stepTimeLeft;
+  }
+
+  /** (wayin) The hatch is the gull's for `s` seconds: his back turned with that long left, and no eye on it or on the gull. */
+  hatchClear(s: number): boolean {
+    return this.backLeft() >= s && !this.hatchWatched() && !this.gullWatched();
+  }
+
+  /** (wayin) On its feet on the crate ramp, inside the hatch (not the pipe run beside it, not the plates at its foot). */
+  onRamp(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Ground || this.onPipes()) return false;
+    const l = FRAME.local(g.pos);
+    return l.a > HATCH.a0 - 0.1 && l.a < HATCH.a1 + 0.05 && Math.abs(l.c) < HATCH.c1 + 0.1 && g.pos.h - RADIUS > FLOOR + 0.3 && g.pos.h - RADIUS < DECK + 0.05;
+  }
+
+  /** (wayin) On its feet on the casing or her rounded side above the water (not the bridge), outside the boat. */
+  onCasing(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Ground || this.aboard()) return false;
+    const l = FRAME.local(g.pos);
+    const feet = g.pos.h - RADIUS;
+    return Math.abs(l.c) < 4.5 && l.a > -30 && l.a < 33.6 && feet > this.world.waterLevel + 0.1 && feet < DECK + 0.4;
+  }
+
+  /** (wayin) Dropping off her side to the water with the wheel: low and close beside her, not flown. */
+  offTheSide(): boolean {
+    const g = this.gull;
+    const l = FRAME.local(g.pos);
+    return Math.abs(l.c) < 6 && l.a > -30 && l.a < 33.6 && g.pos.h - RADIUS < DECK + 0.4 && g.pos.h - RADIUS > this.world.waterLevel - 0.5;
+  }
+
+  /** (wayin) Afloat beside her, short of where the gull is out of Borovsky's ears. */
+  besideBoat(): boolean {
+    const g = this.gull;
+    if (g.mode !== Mode.Water) return false;
+    const l = FRAME.local(g.pos);
+    return l.a > -34 && l.a < PADDLE_TO_A && Math.abs(l.c) < 25;
+  }
+
+  /** (wayin) At the hatch's foot from inside: on the pipe run from where it waits to its forward end, or on the ramp. */
+  atHatchFoot(): boolean {
+    return (this.onPipes() && FRAME.local(this.gull.pos).a > OUT_WAIT_A - 0.4) || this.onRamp();
+  }
+
+  /**
+   * (wayin) The screen's line for the way in and out, when it has one, as File 1's plan: at the hatch, wait while an eye
+   * is on it or on the gull, go (with the actions named) while Borovsky's back has time left in it; between, the pipe
+   * run, one thing at a time; out with the wheel, back along the pipes, up the ramp on "go", off the casing's port side
+   * into the river and round her bow. Undefined where the file's other lines apply.
+   */
+  wayKey(): WayKey | undefined {
+    const g = this.gull;
+    const w = this.wheel;
+    if (!this.running || this.watch.hatchShut || this.inBucket) return undefined;
+    if (!this.beak && w.state === ItemState.Placed) {
+      if (!this.aboard()) {
+        if (!this.watchedHatch) return undefined;
+        const watching = g.isPerched() && WATCH_PERCHES.includes(g.perch!.id);
+        const air = g.isAirborne() && this.nearBoat(20);
+        if (!watching && !air) return undefined;
+        if (this.hatchClear(air ? IN_GO_AIR : IN_GO)) return air ? 'inGoAir' : 'inGo';
+        return this.gullWatched() ? 'inSeen' : 'inWait';
+      }
+      if (g.mode !== Mode.Ground || this.findGrabbable() === w) return undefined;
+      if (this.onRamp()) return 'wayPipes';
+      if (this.onPipes() && !this.logSpoiled && Math.abs(FRAME.local(g.pos).a - SPOT.log.a) > OVER_DESK) return 'wayAlong';
+      return undefined;
+    }
+    if (this.beak !== w || g.mode === Mode.Snap || g.mode === Mode.Tumble) return undefined;
+    if (g.mode === Mode.Air) {
+      // Stepping off her side the gull drops a moment to the water: the line stays, so nothing says flap.
+      return !this.aboard() && this.offTheSide() ? 'outPort' : undefined;
+    }
+    if (this.aboard()) {
+      if (this.onPipes() && FRAME.local(g.pos).a <= OUT_WAIT_A - 0.4) return 'outAlong';
+      // Past where it waits the gull is on its way: go while his back is turned at all.
+      const waiting = this.onPipes() && FRAME.local(g.pos).a < OUT_WAIT_A + 0.6;
+      if (this.atHatchFoot()) return this.hatchClear(waiting ? OUT_GO : 0.01) ? 'outGo' : this.gullWatched() ? 'outSeen' : 'outWait';
+      return undefined;
+    }
+    if (this.onCasing()) return 'outPort';
+    if (this.besideBoat()) return 'outPaddle';
+    // Round her bow and afloat, out of his eye and ears: away to Mrs Wimbush.
+    if (g.mode === Mode.Water && this.nearBoat(60)) return 'outAway';
+    return undefined;
+  }
+
+  /** (wayin) Where the marker stands for the way's line (wayKey), if it has its own place. */
+  wayMarker(): V3 | undefined {
+    const pipeEnd = this.inside({ a: PIPE_END_A, c: PIPE_MID_C }, PIPES.top);
+    const onPipe = this.onPipes() ? FRAME.local(this.gull.pos).a : undefined;
+    const overSide = this.inside({ a: HATCH.a1, c: -7 }, this.world.waterLevel + 0.3);
+    switch (this.wayKey()) {
+      case 'wayPipes':
+        return pipeEnd;
+      case 'wayAlong':
+        return this.perches.find((p) => p.id === 'pipes:office')!.pos;
+      case 'outAlong':
+      case 'outWait':
+      case 'outSeen':
+        return this.inside({ a: OUT_WAIT_A, c: PIPE_MID_C }, PIPES.top);
+      case 'outGo':
+        // Along the pipe to its end, up the ramp to its top step, level with the casing, and over the side.
+        if (onPipe !== undefined && onPipe < PIPE_END_A - 0.4) return pipeEnd;
+        return this.gull.pos.h - RADIUS > DECK - 0.2 ? overSide : this.inside({ a: HATCH.a1 - 0.2, c: 0 }, DECK);
+      case 'outPort': {
+        // Dropping, it looks at the water just beyond itself: nothing on her to come back down on.
+        if (this.gull.mode !== Mode.Air) return overSide;
+        const l = FRAME.local(this.gull.pos);
+        return this.inside({ a: l.a, c: l.c - 1.5 }, this.world.waterLevel);
+      }
+      case 'outPaddle': {
+        // Out from her side beyond his eye first, then on past her bow.
+        const l = FRAME.local(this.gull.pos);
+        if (Math.abs(l.c) < PADDLE_OUT_C - 1 && l.a < PADDLE_TO_A - 6) return this.inside({ a: l.a + 3, c: -PADDLE_OUT_C - 1 }, this.world.waterLevel);
+        return this.inside({ a: PADDLE_TO_A + 4, c: -PADDLE_OUT_C + 4 }, this.world.waterLevel);
+      }
+      default:
+        return undefined;
+    }
+  }
+
+  /**
+   * (wayin) {land} looking at the hatch from outside comes down on the crate ramp in one, glided onto from straight over
+   * the hatch: the landing assist would otherwise stand the gull on the casing beside it, in Borovsky's eye when he
+   * turns. Not with anything in the beak, nor with the hatch shut.
+   */
+  override findPerch(from: V3, look: V3, maxDist: number, maxAngleDeg: number): Perch | undefined {
+    // (wayin) Stepping off her side with the wheel, the way is the river: nothing on her to glide back onto.
+    if (this.beak && this.beak === this.wheel && this.gull.mode === Mode.Air && this.offTheSide()) return undefined;
+    const best = super.findPerch(from, look, maxDist, maxAngleDeg);
+    if (maxDist < 10 || this.beak || !this.hatchOpen || this.aboard(from) || best === this.rampPerch) return best;
+    const mouth = this.inside(SPOT.hatch, DECK + 0.2);
+    const to = v3(mouth.e - from.e, mouth.n - from.n, mouth.h - from.h);
+    const d = Math.hypot(to.e, to.n, to.h);
+    if (d > maxDist || d < 0.5) return best;
+    const angle = (q: V3) => {
+      const t = v3(q.e - from.e, q.n - from.n, q.h - from.h);
+      const k = Math.max(Math.hypot(t.e, t.n, t.h), 1e-6);
+      return (Math.acos(Math.max(-1, Math.min(1, (t.e * look.e + t.n * look.n + t.h * look.h) / k))) * 180) / Math.PI;
+    };
+    const ang = angle(mouth);
+    if (ang > maxAngleDeg || (best && ang > angle(best.pos) + 5)) return best;
+    if (!this.world.lineOfSight(from, mouth)) return best;
+    return this.rampPerch;
+  }
+
+  protected override onPerchedHook(p: Perch): void {
+    if (WATCH_PERCHES.includes(p.id) && !this.aboardEver) this.watchedHatch = true;
+  }
+
+  /** (wayin) With the log spoilt and Golubev back at his set, the marker is on the samovar the plan names. */
+  teaMarker(): V3 | undefined {
+    if (this.samovarKnocked || !this.logSpoiled || this.planKey() !== 'planSpoilt') return undefined;
+    return this.inside(SPOT.samovar, SPOT.samovar.h + 0.3);
   }
 
   /** (middles) The plan's line: go; away but a man below has the wheel in his eye; at his set, the log or the tea. */
@@ -703,6 +940,12 @@ export class Mission4 extends Mission {
    * seconds until he turns back.
    */
   override watchWindow(g: Guard): { watching: boolean; left: number } | undefined {
+    // (wayin) Borovsky's plate says what the plan at the hatch says of him: looking away while he walks back to the
+    // plank and takes a crate there, watching the hatch for the rest of his round.
+    if (g === this.watch.borovsky) {
+      if (this.watch.hatchShut || g.routineStep < 0) return undefined;
+      return { watching: g.routineStep !== 0, left: g.windowLeftFor((i) => i !== 0) };
+    }
     if (g !== this.watch.golubev) return super.watchWindow(g);
     if (!this.watch.logAway()) return undefined;
     return { watching: false, left: Math.max(0, this.watch.logBackAt - this.elapsed) };
@@ -746,6 +989,7 @@ export class Mission4 extends Mission {
   }
 
   protected override onTagged(g: Guard): void {
+    if (g === this.watch.borovsky) this.watchedHatch = true;
     if (g === this.watch.golubev && this.objectiveState('scout') === 'active') {
       this.completeObjective('scout');
       this.beat('m4.golubev');
@@ -797,7 +1041,8 @@ export class Mission4 extends Mission {
   onPipes(): boolean {
     const g = this.gull;
     const l = FRAME.local(g.pos);
-    return l.a > PIPES.a0 && l.a < PIPES.a1 && l.c > PIPES.c0 - 0.05 && l.c < PIPES.c1 + 0.05 && Math.abs(g.pos.h - RADIUS - PIPES.top) < 0.15;
+    // (wayin) To the hull's side: a gull walking along it is held there by the wall, its middle past the pipe's edge.
+    return l.a > PIPES.a0 && l.a < PIPES.a1 && l.c > -INSIDE + RADIUS - 0.05 && l.c < PIPES.c1 + 0.05 && Math.abs(g.pos.h - RADIUS - PIPES.top) < 0.15;
   }
 
   protected override onFoodSecured(it: Item): void {
