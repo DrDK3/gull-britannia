@@ -148,3 +148,32 @@ marked `// Gull Britannia:`.
 3. **Kingswear's berth**: the railway jetty's T-head, the chaser to the head and two crabbers outside her.
    *Recommended: keep.*
 4. A sailor on deck, if wanted, as a fixed figure like the towers' lookouts.
+
+## The lead's pass (15 December)
+
+- **Merged** on `lead/flotilla` from `main` e1203a9, with the garrison's matt paint (`lead/matt-green`: the lorries and
+  the tank took the sky's mirror and came out pale blue-green on the performance preset; `MATT_PAINT`,
+  `src/render/period/geom.ts`).
+- **The bake** (the lead's, committed): no cell changed in any grid; the scenery's `vessels` list 21 to 27, the 21 old
+  things as they were, every other list and the posts unchanged; the two Dartmouth crabbers carry `bed` -1.0 and -1.65.
+- **Checked**: `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0. Targeted tests with the bake in: `flotilla`,
+  `afloat`, `solids`, `motors`, `finish`, `flagsWind`, `ensigns` (7 files, 78 tests) and `flightArea`, `cruiser`, `jets`,
+  `helicopters`, `photographs`, `kingswear3`, `garrisonPosts`, `boatfloat`, `survey`, `m1pilot`, `m5pilot`, `m5`, `m6`,
+  `trains` (14 files, 236 tests): all passed. The full suite is CI's.
+- **Pictures, the lead's own**, 960 by 540 on both presets (15 views each): the Embankment from the quay at 1.8 m
+  looking north and south, from a gull's height, from the river, from the air and from File 1's station roof; the
+  jetty's head at 1.8 m, a gull's height, the river and the air; each group from the other shore (350 m and more: the
+  far shapes); and low water at -2.3 m (the crabbers upright on the mud against the wall, the torpedo boat afloat).
+  The two presets agree. The gangway board reads (ТРАП over GANGWAY, the Russian the larger) from the outer crabber.
+- **The budget, measured by the lead with the batteries in** (`tools/budget.cjs`): the agent's figures exactly
+  (performance: s05 429, s08 718, File 1's opening 594 of 595, File 6's 475; balanced 954, 1338, 1709, 1839). One
+  draw under a cap is no margin for the next agent, so the lead found draws: **the Boat Float's bridge**
+  (`bridgeFace`, `src/render/boatfloat.ts`) was a mesh and a material for each layer of each face, 24 draws for under
+  500 triangles; it is now one mesh a face with the layers' colours on its vertices (the flange and stiffeners 5 cm
+  off the web, not 2, so the depth buffer tells them apart). After it: performance s05 **407**, s08 **696**, File 1's
+  opening **572 of 595**; balanced File 1's opening 1665 of 1750, s08 1316 of 1370. A bake with the change: no cell
+  and no list changed. Pictures of both faces from the basin and the river on both presets: as before.
+- **Read**: the plan, the board's six lines, Mother's line (107 characters), the research note. Nothing changed in
+  the words.
+- **Guide**: a bullet in `CLAUDE.md` for the patrol vessels (the plan, the `bed`, `Kit.flat`, the budget's margin).
+
