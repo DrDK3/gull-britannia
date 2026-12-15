@@ -55,6 +55,11 @@ export interface Lesson {
   done: (m: Mission, s: CoachSense) => boolean;
   /** Later lessons do not wait for this one. */
   optional?: boolean;
+  /**
+   * The prompt is only a wait just now (File 5's "Wait on her until mid-river"): colour may be said over it (W-12).
+   * Under any other lesson's prompt the radio keeps its colour back, and File 5's whole first crossing was silent.
+   */
+  idle?: (m: Mission) => boolean;
   /** Taught in the air: on the ground or afloat the coach asks for a take-off first. */
   air?: boolean;
   /**
@@ -93,6 +98,8 @@ export interface CoachPrompt {
   kind: 'lesson' | 'reminder' | 'action';
   /** The lesson has been up for a while without success: the interface draws attention to it. */
   nudged: boolean;
+  /** A lesson's prompt that is only a wait: the radio may say colour over it (`Lesson.idle`). */
+  idle?: boolean;
   /** The actions the text names, in order. */
   actions: ActionId[];
 }
@@ -415,6 +422,8 @@ export class Coach {
     this.rest(dt);
     const down = g.mode === Mode.Ground || g.mode === Mode.Water;
     this.grounded = this.current?.air && down ? this.grounded + dt : 0;
+    // (W-12) The mission keeps its colour back while a lesson is on the screen, unless the lesson is only a wait.
+    m.lessonShowing = !!this.current && !this.current.idle?.(m);
     this.stepReminders(dt);
   }
 
@@ -523,7 +532,7 @@ export class Coach {
       if (l.air && this.grounded > 0.8) return this.make('relaunch', m.gull.mode === Mode.Water ? 'Hold {flap} to take off from the water.' : RELAUNCH, 'lesson', false);
       const nudged = this.sense.shown > (l.patience ?? 20);
       const text = nudged && l.nudge ? l.nudge : typeof l.text === 'function' ? l.text(m) : l.text;
-      return this.make(l.id, text, 'lesson', nudged);
+      return this.make(l.id, text, 'lesson', nudged, !!l.idle?.(m));
     }
     // The mission's own prompt is about what is in reach right now: it comes before a general reminder.
     // Papers with a weight on them: the first pull only knocks it off (the base mission would offer a plain snatch).
@@ -535,7 +544,7 @@ export class Coach {
     return undefined;
   }
 
-  private make(id: string, text: string, kind: CoachPrompt['kind'], nudged: boolean): CoachPrompt {
-    return { id, text, kind, nudged, actions: actionsIn(text) };
+  private make(id: string, text: string, kind: CoachPrompt['kind'], nudged: boolean, idle = false): CoachPrompt {
+    return idle ? { id, text, kind, nudged, idle, actions: actionsIn(text) } : { id, text, kind, nudged, actions: actionsIn(text) };
   }
 }

@@ -94,6 +94,8 @@ export interface RadioLine {
   text: string;
   /** Said aloud in the scene (a speech bubble over the speaker), not on the radio. */
   aloud?: boolean;
+  /** Colour that keeps (`aside`): it waits in the mission for a quiet radio, and is not dropped for being late. */
+  keeps?: boolean;
 }
 
 /** One moment of a mission: what sets it off, in words, and what is said. A level builder calls it by `id`. */
@@ -239,6 +241,17 @@ export interface ReactiveMoment {
 /** A radio line, briefly: `say('mother', 'Noted.')`. Normal priority unless told otherwise. */
 export function say(speaker: CastId, text: string, priority: Priority = 'normal'): RadioLine {
   return { speaker, priority, text };
+}
+
+/**
+ * Colour that keeps (review 6, W-12): scene-setting that is as true in two minutes as now (who the old gentleman in
+ * the greatcoat is, why the sergeant-major is in Exeter). Thrown at a busy radio it was dropped after 15 s like any
+ * colour, and a file's opening is always busy: the stranger heard 1 of File 2's 16 colour lines and 1 of File 5's 8,
+ * and then sat through two minutes of silence. A line written with `aside` waits in the mission (`Mission.sayKept`)
+ * for a quiet radio. A remark on the moment (a miss, a landing) stays plain `'flavour'`: late, it is wrong.
+ */
+export function aside(speaker: CastId, text: string): RadioLine {
+  return { speaker, priority: 'flavour', text, keeps: true };
 }
 
 /** A line said aloud in the scene, over the speaker's head. */

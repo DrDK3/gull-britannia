@@ -221,6 +221,11 @@ export class Mission3 extends Mission {
   /** Pulls on the peg of the hotel net (two free the Wing). */
   pegPulls = 0;
   delivered = false;
+
+  /** (W-12) Once the thing is home the file's last words are its own: no colour that was waiting is said. */
+  protected override keptOpen(): boolean {
+    return !this.delivered;
+  }
   /** The tin was home before the party reached boat eight. */
   homeEarly = false;
   /** Diversions used: the list in the river, the glint, the Wing. */

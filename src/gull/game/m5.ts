@@ -164,6 +164,8 @@ export class Mission5 extends Mission {
   private warnedMid = false;
   private windNext = 0;
   private krullTold = false;
+  /** Krull's remark over the empty canister can be read over his head this near (m): beyond it Mother has it (W-12). */
+  static readonly KRULL_HEARS_M = 55;
   private splats: { x: number; c: number; up: number }[] = [];
 
   /** File 5's lessons (coach.ts): each new thing, one sentence, when it first matters. */
@@ -187,6 +189,8 @@ export class Mission5 extends Mission {
       optional: true,
       when: (m) => m.beak === (m as Mission5).wheel && (m as Mission5).nearFerry(25),
       text: (m) => ((m as Mission5).midRiver() ? ((m as Mission5).atCircle() ? 'Mid-river: set the wheel in the chalk circle with {interact}.' : 'Mid-river: {land} in the chalk circle by the port paddle box.') : 'Wait on her until mid-river; the protocol says so.'),
+      // (W-12) Until mid-river it is a wait and nothing else: the radio may talk over it.
+      idle: (m) => !(m as Mission5).midRiver(),
       done: (m) => (m as Mission5).exchangeAt >= 0,
     },
     {
@@ -480,7 +484,7 @@ export class Mission5 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = () => this.say(tagOf(l.speaker), l.text, 5, l.priority); // (U-3) through say: a line that teaches waits for room
+        const e = () => this.sayStory(b.lines, b.lines.indexOf(l)); // (U-3) through say: a line that teaches waits for room; (W-12) colour that keeps waits for quiet
         if (delay <= 0) e();
         else {
           this.after(delay, e);
@@ -652,6 +656,8 @@ export class Mission5 extends Mission {
     if (this.filmAt >= 0 && !this.krullTold && t - this.filmAt > 25 && w.krull.state !== GuardState.Alert) {
       this.krullTold = true;
       this.beatOnce('m5.krull');
+      // (W-12) A gull on its way home with the film is not there to read it over his head: Mother has it.
+      if (dist2d(g.pos, w.krull.pos) > Mission5.KRULL_HEARS_M) this.sayLineOnce('m5.krull_told', 'm5.krull_told', 0, undefined, () => this.delivered);
     }
     if (this.delivered && !this.completed && t - this.deliveredAt > 16) this.completeMission(1);
     if (this.objectiveState('pasty') === 'active' && this.pastyTaken) this.completeObjective('pasty');
@@ -660,6 +666,11 @@ export class Mission5 extends Mission {
   }
 
   private deliveredAt = -1;
+
+  /** (W-12) Once the thing is home the file's last words are its own: no colour that was waiting is said. */
+  protected override keptOpen(): boolean {
+    return !this.delivered;
+  }
 
   /** The wind swings round through the morning. */
   private windSwing(): void {

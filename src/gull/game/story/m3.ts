@@ -5,7 +5,7 @@
  * leave his boat; Borovsky catches the gull and lets him go; Mother finds the list is in her own handwriting.
  * Level brief: docs/story/missions/m3.md.
  */
-import { aloud, say, type FileStory } from './types';
+import { aloud, aside, say, type FileStory } from './types';
 
 export const M3_STORY: FileStory = {
   id: 'm3',
@@ -81,7 +81,7 @@ export const M3_STORY: FileStory = {
         say('mother', 'You have a ring on one of yours. Eleven pounds four shillings. Don’t let him read it.'),
       ],
     },
-    { id: 'm3.padre', when: 'Passing St Saviour’s tower.', lines: [say('padre', 'A man with binoculars in my belfry. I have asked him to leave. He has not understood the question.', 'flavour')] },
+    { id: 'm3.padre', when: 'Passing St Saviour’s tower.', lines: [aside('padre', 'A man with binoculars in my belfry. I have asked him to leave. He has not understood the question.')] },
     { id: 'm3.wall', when: 'Within 60 m of the Embankment wall.', lines: [say('gristle', 'Stay under the wall. The tower can’t see over its own edge. Follow me or don’t.')] },
     {
       id: 'm3.tagged',
@@ -94,7 +94,7 @@ export const M3_STORY: FileStory = {
       lines: [
         aloud('filin', 'Comrade Colonel. Waders, and in pairs. The mud at boat seven takes a man to the knee.'),
         aloud('grushkov', 'Ankle boots! It is MY operation! And smile, Starshina. The photograph!'),
-        say('mother', 'Their sergeant-major has told the Colonel about the mud, in front of a camera. I don’t think that will be forgiven.', 'flavour'),
+        aside('mother', 'Their sergeant-major has told the Colonel about the mud, in front of a camera. I don’t think that will be forgiven.'),
       ],
     },
     {

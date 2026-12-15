@@ -5,7 +5,7 @@
  * word; and the film in the dog's collar is the Committee's own minutes. The twist lands here. Level brief:
  * docs/story/missions/m5.md.
  */
-import { aloud, say, type FileStory } from './types';
+import { aloud, aside, say, type FileStory } from './types';
 
 export const M5_STORY: FileStory = {
   id: 'm5',
@@ -75,14 +75,14 @@ export const M5_STORY: FileStory = {
     {
       id: 'm5.wheel',
       when: 'The wheel collected.',
-      lines: [say('wimbush', 'Mind it, dear. I’ve grown fond of it.', 'flavour'), say('mother', 'Into the chalk circle by the paddle box. Then out of it, smartly. Paragraph six has a net in it.')],
+      lines: [aside('wimbush', 'Mind it, dear. I’ve grown fond of it.'), say('mother', 'Into the chalk circle by the paddle box. Then out of it, smartly. Paragraph six has a net in it.')],
     },
     {
       id: 'm5.dog',
       when: 'First sight of Comrade Coco.',
       lines: [
         say('mother', 'That’s Kapitänleutnant Krull and Comrade Coco. The dog has the post. A dog can’t look up. A dog can smell lunch.'),
-        say('mother', 'She was in the Woofen SS. She barks in German, so nobody has listened to her since.', 'flavour'),
+        aside('mother', 'She was in the Woofen SS. She barks in German, so nobody has listened to her since.'),
       ],
     },
     { id: 'm5.tagged_dog', when: 'Comrade Coco tagged.', lines: [say('mother', 'The collar has a canister on it. Rostock, by the 07.05 from Britannia Halt. I should like to read Rostock’s post.')] },
@@ -101,11 +101,11 @@ export const M5_STORY: FileStory = {
       id: 'm5.staff_car',
       when: 'A first pass within 50 m of the staff car on the ferry, or ninety seconds in.',
       lines: [
-        say('mother', 'The Colonel’s staff car is aboard. It was pushed there, by No. 4 Section, with the Marshal in it. He has asked to be pushed again.', 'flavour'),
-        say('mother', 'Their sergeant-major passed his course on the first morning. It has been extended until Friday. Initiative was not expected.', 'flavour'),
+        aside('mother', 'The Colonel’s staff car is aboard. It was pushed there, by No. 4 Section, with the Marshal in it. He has asked to be pushed again.'),
+        aside('mother', 'Their sergeant-major passed his course on the first morning. It has been extended until Friday. Initiative was not expected.'),
       ],
     },
-    { id: 'm5.marshal', when: 'First pass over the Dartmouth slip.', lines: [aloud('marshal', 'Keep your word, Lieutenant. I want my tea.'), say('mother', 'The Marshal is in the staff car. It hasn’t started. He seems content.', 'flavour')] },
+    { id: 'm5.marshal', when: 'First pass over the Dartmouth slip.', lines: [aloud('marshal', 'Keep your word, Lieutenant. I want my tea.'), aside('mother', 'The Marshal is in the staff car. It hasn’t started. He seems content.')] },
     {
       id: 'm5.circle',
       when: 'The wheel set down in the circle.',
@@ -134,6 +134,7 @@ export const M5_STORY: FileStory = {
     { id: 'm5.borovsky_hold', when: 'Borovsky holds the dog by the collar while the gull takes the film.', lines: [aloud('borovsky', 'Sit. Sitz. Good dog. I see nothing. Good dog.')] },
     { id: 'm5.got_film', when: 'The film in the beak.', lines: [say('mother', 'Rostock’s post. The Dorothy May’s pot, please. Mind the mist.')] },
     { id: 'm5.krull', when: 'Krull finds the canister empty.', lines: [aloud('krull', 'It planned for the dog. Nobody plans for the dog.')] },
+    { id: 'm5.krull_told', when: 'Krull finds the canister empty, and the gull is too far off to read it over his head.', lines: [say('mother', 'Krull has opened the canister. He says nobody plans for the dog. Somebody did.')] },
     { id: 'm5.train', when: 'One minute before the 07.05.', lines: [say('mother', 'The train is in. One minute.', 'urgent')] },
     {
       id: 'm5.delivered',

@@ -5,7 +5,7 @@
  * exchange; Golubev's two bearings; and the Marshal asks Borovsky whether he is happy. Level brief:
  * docs/story/missions/m4.md.
  */
-import { aloud, say, type FileStory } from './types';
+import { aloud, aside, say, type FileStory } from './types';
 
 export const M4_STORY: FileStory = {
   id: 'm4',
@@ -89,14 +89,14 @@ export const M4_STORY: FileStory = {
       id: 'm4.borovsky',
       when: 'First time within 30 m of the casing.',
       lines: [
-        say('mother', 'That’s Borovsky on the casing. They’ve given him a submarine to guard. He’ll be counting.', 'flavour'),
+        aside('mother', 'That’s Borovsky on the casing. They’ve given him a submarine to guard. He’ll be counting.'),
         aloud('borovsky', 'Nine. Ten. Dear Mama, today I guard a boat that goes under the water. I am on the part that does not.'),
       ],
     },
     {
       id: 'm4.section',
       when: 'A first pass within 30 m of the stores chain.',
-      lines: [say('mother', 'Their sergeant-major is in Exeter, on a course in Initiative, for telling the Colonel about the mud. The chain is running itself.', 'flavour')],
+      lines: [aside('mother', 'Their sergeant-major is in Exeter, on a course in Initiative, for telling the Colonel about the mud. The chain is running itself.')],
     },
     {
       id: 'm4.clipboard',

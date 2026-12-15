@@ -6,7 +6,7 @@
  * of everybody and nobody will have it; the Wing speak (Mother hears squawking); Borovsky has a mop; and the Order
  * names Operation OTLIV and a list that came from Finance Section. Level brief: docs/story/missions/m2.md.
  */
-import { aloud, say, type FileStory } from './types';
+import { aloud, aside, say, type FileStory } from './types';
 
 export const M2_STORY: FileStory = {
   id: 'm2',
@@ -81,12 +81,12 @@ export const M2_STORY: FileStory = {
     {
       id: 'm2.marshal_seen',
       when: 'First clear line from the gull to the Marshal within 150 m (beats.ts).',
-      lines: [say('mother', 'The old gentleman in the greatcoat is the Marshal. Dartmouth is his twelfth garrison this month. He would like his tea.', 'flavour')],
+      lines: [aside('mother', 'The old gentleman in the greatcoat is the Marshal. Dartmouth is his twelfth garrison this month. He would like his tea.')],
     },
     {
       id: 'm2.section',
       when: 'A first pass within 60 m of the column while it marches.',
-      lines: [say('mother', 'The column is No. 4 Section, and the band. Seven and a half hours on their feet. I’m told they have started singing.', 'flavour')],
+      lines: [aside('mother', 'The column is No. 4 Section, and the band. Seven and a half hours on their feet. I’m told they have started singing.')],
     },
     {
       id: 'm2.song',
@@ -116,10 +116,10 @@ export const M2_STORY: FileStory = {
         say('mother', 'The Wing is on the Royal Castle Hotel roof, across the Boat Float. Signal them from there.'),
       ],
     },
-    { id: 'm2.tagged_grushkov', when: 'Not wired: the Commandant is not a guard and cannot be tagged (beats.ts, BEATS_NOT_YET).', lines: [say('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.', 'flavour')] },
+    { id: 'm2.tagged_grushkov', when: 'Not wired: the Commandant is not a guard and cannot be tagged (beats.ts, BEATS_NOT_YET).', lines: [aside('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.')] },
     { id: 'm2.banner_seen', when: 'Once, while the Order is on the lectern: the operative looks at the banner’s guy-rope from within 24 m (Design C2.3).', lines: [say('mother', 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.')] },
-    { id: 'm2.borovsky', when: 'First pass within 30 m of Borovsky, mopping the latrine hut at the south end (beats.ts).', lines: [say('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.', 'flavour')] },
-    { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [say('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.', 'flavour')] },
+    { id: 'm2.borovsky', when: 'First pass within 30 m of Borovsky, mopping the latrine hut at the south end (beats.ts).', lines: [aside('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.')] },
+    { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [aside('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.')] },
     {
       id: 'm2.wing_intro',
       when: 'The first hit of the run, the leader’s or the Wing’s (beats.ts; the fourth review, U-3). The Wing’s lines are gull talk, shown as subtitles.',
@@ -178,7 +178,7 @@ export const M2_STORY: FileStory = {
         aloud('filin', 'Smartly.'),
         aloud('marshal', 'Ha.'),
         aloud('grushkov', 'My design! I designed that! Write it DOWN!'),
-        say('mother', 'The parade has re-formed in a style I don’t recognise. The Colonel is claiming it.', 'flavour'),
+        aside('mother', 'The parade has re-formed in a style I don’t recognise. The Colonel is claiming it.'),
       ],
     },
     { id: 'm2.got_order', when: 'The Order is in the beak.', lines: [say('mother', 'You have the Order. To the Boat Float, Bomber lead, the Dorothy May. Over the rooftops, not along the road.')] },

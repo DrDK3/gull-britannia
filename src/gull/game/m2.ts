@@ -362,6 +362,11 @@ export class Mission2 extends Mission {
   delivered = false;
   /** (W-11) When the Order came aboard (the mission's time, s), and how many of the Wing's lines home have been said. */
   private deliveredAt = -1;
+
+  /** (W-12) Once the thing is home the file's last words are its own: no colour that was waiting is said. */
+  protected override keptOpen(): boolean {
+    return this.deliveredAt < 0;
+  }
   private lapLines = 0;
   private speechT = 0;
   private theftAnnounced = false;

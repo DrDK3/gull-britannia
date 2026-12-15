@@ -29,7 +29,7 @@ import { STEAMER_LYING, type SteamerRun } from './steamer'; // (the lead, O-38)
 import { FOLK_BAND, folkBandIn } from './folkBand'; // (the lead, O-43)
 import type { TankPatrol } from './tankPatrol'; // (U-6)
 import { CLEAN_ESCAPE_POINTS, ORDNANCE_CAP, STEALTH_POINTS, approachOf, hitsOnTarget, ordnanceScore, type Approach } from './scoring';
-import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority } from './story';
+import { COMMON_REMARKS as REMARK, beat, fill, hasBeat, tagOf, type Priority, type RadioLine } from './story';
 import { World, add, closestOnSegment, dist, dist2d, scale, v3, type Room, type Solid, type V3 } from './world';
 
 export type Tone = 'good' | 'food' | 'warn' | 'bad' | 'info';
@@ -301,6 +301,11 @@ export const RADIO_ROOM_S = 12;
  * was done (File 3's "Home, Scrumpy", a second after the tin was home).
  */
 export const MOOT_LEAD_S = 0.5;
+/**
+ * Colour that keeps (W-12; `aside` in story/types.ts): one line into a quiet radio, the next no sooner than `gap`
+ * seconds after it has been read, none that has waited longer than `life`, and none in a clock's last `clock` seconds.
+ */
+export const KEPT = { gap: 12, life: 180, clock: 30 } as const;
 
 /** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
 export const PERCH_TOAST_S = 60;
@@ -791,6 +796,64 @@ export abstract class Mission implements GullHost, GuardHost {
     }
   }
 
+  /** Colour that keeps, waiting for a quiet radio (W-12). */
+  private readonly kept: { speaker: string; text: string; dur: number; fits?: () => boolean; at: number }[] = [];
+  private keptNext = 0;
+  /** A lesson's prompt is on the screen and is not only a wait (the coach sets it each step): colour that keeps waits. */
+  lessonShowing = false;
+
+  /**
+   * (W-12) Say a line of colour that keeps: into the next quiet radio, in turn, while it still `fits`. `first` puts it
+   * at the head of those waiting (a line that belongs with the one just said).
+   */
+  sayKept(speaker: string, text: string, dur = 5, fits?: () => boolean, first = false): void {
+    const k = { speaker, text, dur, fits, at: this.elapsed };
+    if (first) this.kept.unshift(k);
+    else this.kept.push(k);
+  }
+
+  /** How many lines of colour that keeps are waiting (tests). */
+  get keptWaiting(): number {
+    return this.kept.length;
+  }
+
+  /** Whether colour that keeps may still be said: a file says no once its thing is home (its last words are its own). */
+  protected keptOpen(): boolean {
+    return true;
+  }
+
+  private releaseKept(): void {
+    if (this.completed || !this.keptOpen()) {
+      this.kept.length = 0;
+      return;
+    }
+    // Nothing that teaches or turns the story waits behind colour, and colour is not for a hunted gull or a lesson.
+    if (this.elapsed < this.keptNext || this.held.length > 0 || this.turns.length > 0 || !this.radioQuiet()) return;
+    // (Not `urgentMoment`: that is the clock's last two minutes, and File 5's clock is its whole first crossing.)
+    const left = this.deadlineLeft;
+    if ((left !== undefined && left < KEPT.clock) || this.alert.roused || this.inLessons() || this.lessonShowing) return;
+    const k = this.kept.shift()!;
+    if (this.elapsed - k.at > KEPT.life || (k.fits && !k.fits())) return;
+    this.air(k.speaker, k.text, k.dur, 'flavour');
+    this.keptNext = this.radioFree + KEPT.gap;
+  }
+
+  /**
+   * A story beat's line as it is written (story/): colour that keeps waits for a quiet radio (`sayKept`), at the head
+   * of the queue when it follows a line of its own beat that was said on the radio; any other line is said (`say`).
+   */
+  sayStory(lines: readonly RadioLine[], n: number, text?: string, moot?: () => boolean): void {
+    const l = lines[n];
+    if (!l) throw new Error(`story: no line ${n}`);
+    const t = text ?? l.text;
+    if (!l.keeps) {
+      this.say(tagOf(l.speaker), t, 5, l.priority, moot);
+      return;
+    }
+    const prev = lines[n - 1];
+    this.sayKept(tagOf(l.speaker), t, 5, moot ? () => !moot() : undefined, !!prev && !prev.keeps && !prev.aloud);
+  }
+
   /** Lines that teach, waiting for room on the radio (U-3). */
   private readonly held: { speaker: string; text: string; dur: number; priority?: Priority; moot?: () => boolean }[] = [];
   /** The radio's lines that teach, said and not yet read, as the bus will read them: each one's reading and end (s). */
@@ -910,9 +973,10 @@ export abstract class Mission implements GullHost, GuardHost {
 
   /** The `n`th line of a story beat (story/), as written: its speaker's radio label and its priority; `%holes%` from `vars`. */
   sayLine(id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
-    const l = beat(id).lines[n];
+    const lines = beat(id).lines;
+    const l = lines[n];
     if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
-    this.say(tagOf(l.speaker), vars ? fill(l.text, vars) : l.text, 5, l.priority, moot);
+    this.sayStory(lines, n, vars ? fill(l.text, vars) : l.text, moot);
   }
 
   sayLineOnce(key: string, id: string, n = 0, vars?: Record<string, string | number>, moot?: () => boolean): void {
@@ -980,6 +1044,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.elapsed += dt;
     if (this.held.length) this.releaseHeld(); // (U-3) lines that teach, waiting for room on the radio
     if (this.turns.length) this.releaseTurn();
+    if (this.kept.length) this.releaseKept(); // (W-12) colour that keeps, into a quiet radio
     if (poop) this.gull.poop(this);
     // A long call, if the flight model reports one of its own (G also gives one: see signal).
     const called = this.gull.events as { longCall?: boolean; call?: boolean };

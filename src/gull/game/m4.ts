@@ -187,6 +187,11 @@ export class Mission4 extends Mission {
   deliveredEarly = false;
   /** When the wheel came home (-1 before). */
   deliveredAt = -1;
+
+  /** (W-12) Once the thing is home the file's last words are its own: no colour that was waiting is said. */
+  protected override keptOpen(): boolean {
+    return !this.delivered;
+  }
   logSpoiled = false;
   supperDone = false;
   /** A man of the crew has raised the alarm about a bird (Alert): they have admitted it. */
@@ -449,7 +454,7 @@ export class Mission4 extends Mission {
         else this.after(delay, show);
         delay += Math.max(2.6, l.text.length / 15);
       } else {
-        const e = () => this.say(tagOf(l.speaker), l.text, 5, l.priority); // (U-3) through say: a line that teaches waits for room
+        const e = () => this.sayStory(b.lines, i); // (U-3) through say: a line that teaches waits for room; (W-12) colour that keeps waits for quiet
         if (delay <= 0) e();
         else this.after(delay, e);
       }

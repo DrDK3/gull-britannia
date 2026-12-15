@@ -102,6 +102,8 @@ export interface PromptView {
   text: string;
   kind: 'lesson' | 'reminder' | 'action';
   nudged: boolean;
+  /** A lesson's prompt that is only a wait (the coach's `Lesson.idle`): colour may be said over it. */
+  idle?: boolean;
 }
 
 /** What is on show now. Replaced, never changed in place, so the interface can compare by identity. */
@@ -265,7 +267,7 @@ export class MessageBus {
 
   /** Whether colour may be said now: a quiet radio and no lesson's prompt on show. */
   private colourMay(): boolean {
-    return this.radioQuiet >= COLOUR_QUIET_S && this.prompt?.kind !== 'lesson';
+    return this.radioQuiet >= COLOUR_QUIET_S && (this.prompt?.kind !== 'lesson' || !!this.prompt.idle);
   }
 
   /** Say the last radio line again (the player asked). False when there has been none. */
@@ -376,8 +378,8 @@ export class MessageBus {
   /** The one instruction on show (the coach's), or none. */
   setPrompt(p: PromptView | undefined): void {
     const cur = this.prompt;
-    if (cur?.id === p?.id && cur?.text === p?.text && cur?.nudged === p?.nudged) return;
-    this.prompt = p ? { id: p.id, text: p.text, kind: p.kind, nudged: p.nudged } : undefined;
+    if (cur?.id === p?.id && cur?.text === p?.text && cur?.nudged === p?.nudged && !!cur?.idle === !!p?.idle) return;
+    this.prompt = p ? { id: p.id, text: p.text, kind: p.kind, nudged: p.nudged, idle: !!p.idle } : undefined;
     this.dirty = true;
   }
 
