@@ -4,7 +4,8 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { Cast, FIG_RIG, LOOKS, figureGeometry, lookFor, newFigureState, poseFigure, type FigurePose } from '../../src/gull/view/figures';
+import { Cast, FIG_RIG, LOOKS, figureGeometry, lookFor, newFigureState, poseFigure, type FigureLook, type FigurePose } from '../../src/gull/view/figures';
+import { PAL } from '../../src/gull/view/palette';
 import { RigPose } from '../../src/gull/view/rig';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -120,6 +121,82 @@ describe('the people as drawn', () => {
     // The band leads the column.
     expect(lookFor('marcher-0-0', 'marcher').instrument).toBe('sidedrum');
     expect(lookFor('marcher-0-2', 'marcher').instrument).toBe('bassdrum');
+  });
+
+  // Reviews 6 and 7 (W-7, X-13): "the garrison's men are still one man; Voronova still does not read as a woman".
+  it('tells Lt Voronova from the officers beside her: a beret, a skirt of another colour, stockings and shoes', () => {
+    const v = lookFor('voronova', 'officer');
+    expect(v.hat).toBe('beret');
+    expect(v.legs).toBe('skirt');
+    expect(v.legColour).not.toBe(v.coatColour);
+    expect(v.crown).toBe(v.legColour);
+    // Nobody else on File 2's stand shares her cap or wears a skirt.
+    for (const id of ['grushkov', 'general', 'staff', 'officer']) {
+      expect(LOOKS[id]!.hat, id).toBe('peaked');
+      expect(LOOKS[id]!.legs, id).not.toBe('skirt');
+    }
+    // As built: the skirt's blue from the knee to the tunic's hem, a stocking below the knee, and no boot's shaft.
+    const g = figureGeometry(v);
+    const c = new THREE.Color();
+    const is = (i: number, hex: number) => {
+      c.setHex(hex, THREE.SRGBColorSpace);
+      return Math.abs(g.color[i]! - c.r) + Math.abs(g.color[i + 1]! - c.g) + Math.abs(g.color[i + 2]! - c.b) < 0.004;
+    };
+    let blue = 0;
+    let stocking = 0;
+    let shaft = 0;
+    let beret = 0;
+    for (let i = 0; i < g.position.length; i += 3) {
+      const y = g.position[i + 1]!;
+      if (y > 0.49 && y < 0.88 && is(i, v.legColour)) blue++;
+      if (y > 0.11 && y < 0.5 && is(i, 0xc9a58c)) stocking++;
+      if (y > 0.2 && y < 0.47 && is(i, PAL.boot)) shaft++;
+      if (y > 1.72 && is(i, v.crown!)) beret++;
+    }
+    expect(blue).toBeGreaterThan(20);
+    expect(stocking).toBeGreaterThan(10);
+    expect(shaft).toBe(0);
+    expect(beret).toBeGreaterThan(40);
+    // A man's uniform has no such leg: tall boots under breeches, as before.
+    const s = figureGeometry(LOOKS.soldier!);
+    let boots = 0;
+    for (let i = 0; i < s.position.length; i += 3) if (s.position[i + 1]! > 0.2 && s.position[i + 1]! < 0.47 && Math.abs(s.color[i]! - c.setHex(PAL.boot, THREE.SRGBColorSpace).r) < 0.002) boots++;
+    expect(boots).toBeGreaterThan(10);
+  });
+
+  it('tells the men of the garrison apart: any two differ in two things seen from the chase camera, and in the face', () => {
+    const men = ['borovsky', 'corporal', 'kulik', 'osipov', 'sorokin', 'filin', 'lapin', 'soldier', 'soldier2', 'soldier3'].map((id) => LOOKS[id]!);
+    /** What tells two men apart from behind and above, at fifteen metres. */
+    const apart = (a: FigureLook, b: FigureLook) =>
+      [
+        Math.abs(a.height - b.height) >= 0.07,
+        Math.abs(a.girth - b.girth) >= 0.15,
+        a.hair !== b.hair || !!a.cropped !== !!b.cropped,
+        (a.armband !== undefined) !== (b.armband !== undefined),
+        !!a.roll !== !!b.roll,
+        !!a.rolledSleeves !== !!b.rolledSleeves,
+        (a.capBack ?? 0) > 0.2 !== (b.capBack ?? 0) > 0.2,
+        !!a.rifle !== !!b.rifle,
+        (a.right === 'net') !== (b.right === 'net'),
+        a.left !== b.left,
+        a.coatColour !== b.coatColour,
+        !!a.mapCase !== !!b.mapCase,
+      ].filter(Boolean).length;
+    /** A head, as it is built. */
+    const head = (L: FigureLook) => [L.nose ?? 1, L.jaw ?? 1, L.ears ?? 1, !!L.jowl, !!L.stubble, !!L.cheeks, !!L.cropped, L.moustache, L.face ?? 1, L.hair, L.skin].join(' ');
+    for (let i = 0; i < men.length; i++) {
+      for (let j = i + 1; j < men.length; j++) {
+        expect(apart(men[i]!, men[j]!), `${men[i]!.id} and ${men[j]!.id}`).toBeGreaterThanOrEqual(2);
+        expect(head(men[i]!), `${men[i]!.id} and ${men[j]!.id}`).not.toBe(head(men[j]!));
+      }
+    }
+    // The marks themselves are drawn: the corporal's armband on his left arm, the sergeant's roll across his body.
+    const red = new THREE.Color().setHex(LOOKS.corporal!.armband!, THREE.SRGBColorSpace);
+    const cg = figureGeometry(LOOKS.corporal!);
+    let band = 0;
+    for (let i = 0; i < cg.position.length; i += 3) if (cg.position[i]! < -0.15 && cg.position[i + 1]! > 1.28 && cg.position[i + 1]! < 1.38 && Math.abs(cg.color[i]! - red.r) + Math.abs(cg.color[i + 1]! - red.g) + Math.abs(cg.color[i + 2]! - red.b) < 0.004) band++;
+    expect(band).toBeGreaterThan(8);
+    expect(figureGeometry(LOOKS.sorokin!).index.length - figureGeometry({ ...LOOKS.sorokin!, id: 'sorokin-no-roll', roll: false }).index.length).toBeGreaterThan(300);
   });
 
   it('draws the same person every time: no chance in the clothes', () => {

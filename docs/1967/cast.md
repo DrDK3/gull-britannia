@@ -36,6 +36,26 @@ colour; see `palette.ts`.)
 **People, not monsters.** Borovsky's cap is pushed back and his collar undone; Osipov's sleeves are rolled and his cap
 pushed back; most of the ranks carry an enamel mug of tea.
 
+**Two men in one uniform are two men** (reviews 6 and 7: "the garrison's men are still one man"). Each named man has
+a head of his own and one thing that is seen from the chase camera. A look may give a nose's size, ears that stand
+out, a narrow or a square jaw, a second chin, a day's beard, red cheeks and hair cropped to the skull (`nose`,
+`ears`, `jaw`, `jowl`, `stubble`, `cheeks`, `cropped` in `FigureLook`, `src/gull/view/figures.ts`).
+
+| Who | Told by |
+| --- | --- |
+| Pte Borovsky | the widest man in the garrison: a second chin, red cheeks, cap on the back of his head, collar undone |
+| Cpl. Dunayev | the tallest and thinnest: a long nose, a narrow chin, and the **red armband** of the man on duty on his left arm |
+| Pte Kulik | the smallest (1.66 m): cropped fair hair, ears that stand out, no moustache |
+| Pte Osipov | a square jaw that has not been shaved today, sleeves rolled, cap pushed back, a tunic faded by more summers than the others' |
+| Pte Lapin (and as the orderly, in whites) | red hair, red cheeks, his cap on the back of his head |
+| Starshina Filin | grey hair, a heavy moustache, a sergeant-major's build, his map case |
+| Sgt Sorokin | his **greatcoat rolled** across his body, left shoulder to right hip, the field glasses in his hand |
+| The three privates nobody names | a fair long-nosed one, a ruddy cropped square-jawed one with a moustache, and the plain one |
+
+*Assumptions* (low; from memory, not looked up): a plain red armband for the duty NCO, and the greatcoat carried in a
+roll across the body (the wartime habit, kept here for a sergeant who stands on a church tower in a sea wind). Neither
+carries any lettering or device.
+
 ### Officers
 
 | Claim | Source | Confidence |
@@ -48,10 +68,22 @@ pushed back; most of the ranks carry an enamel mug of tea.
 **As drawn.** Col. Grushkov, Lt Voronova and the generic "staff" officer wear the open-collar tunic (`kitel`) with
 four brass buttons, shirt and black tie, gold boards, a khaki peaked cap with a red band. Grushkov is in parade
 dress for the inspection: a **white** shirt, six rows of plain ribbon bars, trousers with a red piped seam and black
-shoes. Voronova wears a khaki skirt and boots, a leather map case at her hip, her clipboard. The Marshal wears a grey
+shoes. Voronova is drawn as a servicewoman of the same years (below). The Marshal wears a grey
 greatcoat with red-faced lapels "even in June", gold on the peak of his cap (generic leafwork, not a real pattern) and
 a plain gold star. The older field officer (cross strap, blue breeches with a red stripe) is kept as `officer` for any
 officer the story does not name.
+
+### Lt Voronova
+
+Reviews 6 and 7 could not find her among the officers on File 2's stand: she was one more khaki figure in a peaked
+cap. **As drawn** now: the same open-collar khaki tunic, taken in at the waist, with shirt and tie and gold boards; a
+**dark-blue skirt to the knee, stockings and black shoes** (not boots); a **dark-blue beret** pulled down to her
+right with the garrison's invented badge at the front; fair hair in a bun under it; the map case and the clipboard.
+The blue is the officers' breeches blue (`breechesBlue`), so that she belongs to the same army.
+
+*Assumption* (low to medium; from memory, not looked up): servicewomen of the Soviet Army in the 1950s and 1960s wore
+a beret and, with the khaki tunic, a dark-blue skirt for everyday and walking-out dress. The beret's badge is the
+game's own lozenge, not a star.
 
 ### The band (File 2's parade)
 

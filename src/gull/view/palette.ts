@@ -58,6 +58,7 @@ export const PAL = {
   hairGrey: 0xa9a8a2,
   hairBrown: 0x5a4130,
   hairFair: 0xb6935a,
+  hairGinger: 0xa9562a,
   eyeWhite: 0xf5f3ec,
   lip: 0xb86a5c,
 

@@ -73,8 +73,9 @@ export const FIG_RIG = new RigDef<FigBone>([
 export type Coat = 'tunic' | 'kitel' | 'reefer' | 'greatcoat' | 'overcoat' | 'jacket' | 'whites' | 'blouse' | 'jersey' | 'flanelka' | 'smock';
 export type Legs = 'breeches' | 'trousers' | 'skirt' | 'longskirt';
 /** helmet: a despatch rider's leather helmet; felt: a woman's small felt hat; bescap: a sailor's round cap with
- * ribbons; skipcap: a fisherman's soft peaked cap; toque: a cook's white cap. */
-export type Hat = 'sidecap' | 'peaked' | 'flat' | 'toque' | 'scarf' | 'none' | 'helmet' | 'trilby' | 'felt' | 'bescap' | 'skipcap';
+ * ribbons; skipcap: a fisherman's soft peaked cap; toque: a cook's white cap; beret: a servicewoman's, in the `crown`
+ * colour, pulled down to the right. */
+export type Hat = 'sidecap' | 'peaked' | 'flat' | 'toque' | 'scarf' | 'none' | 'helmet' | 'trilby' | 'felt' | 'bescap' | 'skipcap' | 'beret';
 
 export interface FigureLook {
   id: string;
@@ -149,6 +150,22 @@ export interface FigureLook {
   instrument?: 'sidedrum' | 'bassdrum' | 'cornet' | 'tuba' | 'mace';
   /** A bass drum's size, if not the column's (File 2's band has a big one, to be seen from the air). */
   drum?: number;
+  // ---- so that two men in one uniform are two men (reviews 6 and 7: "the garrison's men are still one man")
+  /** The nose's size and how far the ears stand out (1 as the reference). */
+  nose?: number;
+  ears?: number;
+  /** The jaw: under 1 a narrow chin, over 1 a square one. */
+  jaw?: number;
+  /** A second chin; a day's beard; red cheeks. */
+  jowl?: boolean;
+  stubble?: boolean;
+  cheeks?: boolean;
+  /** Hair cropped to the skull, as a recruit's is. */
+  cropped?: boolean;
+  /** A band of this colour on the left arm: the man on duty. */
+  armband?: number;
+  /** His greatcoat rolled and worn across the body, left shoulder to right hip: a man who expects weather. */
+  roll?: boolean;
 }
 
 const SOLDIER: FigureLook = {
@@ -236,11 +253,11 @@ const TOWNSWOMAN: FigureLook = {
 export const LOOKS: Record<string, FigureLook> = {
   // ---- the ranks: field shirt, side cap, breeches and boots; the parade with slung rifles
   soldier: SOLDIER,
-  soldier2: { ...SOLDIER, id: 'soldier2', height: 1.8, girth: 0.93, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.2 },
-  soldier3: { ...SOLDIER, id: 'soldier3', height: 1.69, girth: 1.06, hair: PAL.hairDark, skin: PAL.skinRuddy, brows: 0.3, moustache: 1, rolledSleeves: true },
+  soldier2: { ...SOLDIER, id: 'soldier2', height: 1.84, girth: 0.92, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.2, nose: 1.25, jaw: 0.86, ears: 1.25 },
+  soldier3: { ...SOLDIER, id: 'soldier3', height: 1.69, girth: 1.06, hair: PAL.hairDark, skin: PAL.skinRuddy, brows: 0.3, moustache: 1, rolledSleeves: true, jaw: 1.16, cheeks: true, cropped: true },
   marcher: { ...SOLDIER, id: 'marcher', rifle: true, right: undefined },
-  marcher2: { ...SOLDIER, id: 'marcher2', height: 1.79, girth: 0.94, hair: PAL.hairFair, skin: PAL.skinPale, rifle: true, right: undefined },
-  marcher3: { ...SOLDIER, id: 'marcher3', height: 1.7, girth: 1.05, hair: PAL.hairDark, skin: PAL.skinRuddy, moustache: 1, rifle: true, right: undefined },
+  marcher2: { ...SOLDIER, id: 'marcher2', height: 1.79, girth: 0.94, hair: PAL.hairFair, skin: PAL.skinPale, nose: 1.2, jaw: 0.9, rifle: true, right: undefined },
+  marcher3: { ...SOLDIER, id: 'marcher3', height: 1.7, girth: 1.05, hair: PAL.hairDark, skin: PAL.skinRuddy, moustache: 1, jaw: 1.14, cropped: true, rifle: true, right: undefined },
   // The band at the head of the column: a side drum, a cornet, a bass drum. Bandsmen wear the ranks' uniform.
   drummer: { ...SOLDIER, id: 'drummer', height: 1.72, girth: 0.95, hair: PAL.hairBrown, brows: -0.1, instrument: 'sidedrum', right: undefined },
   bugler: { ...SOLDIER, id: 'bugler', height: 1.76, girth: 0.9, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.2, instrument: 'cornet', right: undefined },
@@ -257,23 +274,23 @@ export const LOOKS: Record<string, FigureLook> = {
   band_bigdrum: { ...SOLDIER, id: 'band_bigdrum', hat: 'peaked', band: PAL.red, height: 1.88, girth: 1.22, shoulders: 1.12, belly: 0.5, hair: PAL.hairGrey, skin: PAL.skinRuddy, moustache: 2, brows: 0.6, face: 1.1, instrument: 'bassdrum', drum: 1.45, right: undefined },
   bandmaster: { ...OFFICER, id: 'bandmaster', height: 1.73, girth: 1.05, belly: 0.3, hair: PAL.hairGrey, skin: PAL.skin, brows: 0.9, moustache: 2, face: 1.02, ribbons: 2, instrument: 'mace', right: undefined },
   // The companies lining the road: two more faces among the column's three.
-  marcher4: { ...SOLDIER, id: 'marcher4', height: 1.83, girth: 1.0, shoulders: 1.05, hair: PAL.hairBrown, skin: PAL.skin, brows: 0.5, rifle: true, right: undefined },
-  marcher5: { ...SOLDIER, id: 'marcher5', height: 1.66, girth: 0.92, hair: PAL.hairFair, skin: PAL.skinRuddy, brows: -0.5, face: 0.95, rifle: true, right: undefined },
+  marcher4: { ...SOLDIER, id: 'marcher4', height: 1.83, girth: 1.0, shoulders: 1.05, hair: PAL.hairBrown, skin: PAL.skin, brows: 0.5, jaw: 1.1, nose: 1.15, stubble: true, rifle: true, right: undefined },
+  marcher5: { ...SOLDIER, id: 'marcher5', height: 1.66, girth: 0.92, hair: PAL.hairFair, skin: PAL.skinRuddy, brows: -0.5, face: 0.95, ears: 1.45, nose: 0.9, rifle: true, right: undefined },
   officer: OFFICER,
   staff: STAFF,
   civilian: CIVILIAN,
   // A fisherman in his canvas smock and sea boots (the last ferry's queue).
   sailor: { ...CIVILIAN, id: 'sailor', coat: 'smock', hem: 0.7, tie: undefined, coatColour: PAL.smock, coatDark: PAL.smockDark, legColour: 0x2a3140, seaBoots: true, hair: PAL.hairDark, moustache: 0, brows: 0.2, skin: PAL.skinRuddy },
   // Pte Borovsky: stout, mild, cap pushed back, collar undone, and never far from his enamel mug.
-  borovsky: { ...SOLDIER, id: 'borovsky', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, capBack: 0.32 },
+  borovsky: { ...SOLDIER, id: 'borovsky', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, capBack: 0.32, jowl: true, cheeks: true, nose: 1.15, jaw: 1.12 },
   // Cpl. Dunayev: long, lean and unimpressed; a rifle on his back, his checklist in a map case, stripes on his boards.
-  corporal: { ...SOLDIER, id: 'corporal', height: 1.86, girth: 0.9, shoulders: 0.98, hair: PAL.hairDark, skin: PAL.skin, brows: 0.6, moustache: 0, face: 0.94, rifle: true, chevron: true, mapCase: true, right: undefined },
+  corporal: { ...SOLDIER, id: 'corporal', height: 1.86, girth: 0.9, shoulders: 0.98, hair: PAL.hairDark, skin: PAL.skin, brows: 0.6, moustache: 0, face: 0.94, nose: 1.3, jaw: 0.84, armband: PAL.facing, rifle: true, chevron: true, mapCase: true, right: undefined },
   // Lt Voronova: tall, straight-backed, in the open-collar tunic and skirt, her map case at her hip, the clipboard.
-  voronova: { ...STAFF, id: 'voronova', height: 1.8, girth: 0.84, shoulders: 0.9, legs: 'skirt', hemline: 0.47, legColour: PAL.khakiDark, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.7, bun: true, face: 0.95, left: 'clipboard', mapCase: true },
+  voronova: { ...STAFF, id: 'voronova', height: 1.8, girth: 0.84, shoulders: 0.9, legs: 'skirt', hemline: 0.5, legColour: PAL.breechesBlue, piping: undefined, hat: 'beret', crown: PAL.breechesBlue, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.7, bun: true, face: 0.95, nose: 0.85, jaw: 0.88, left: 'clipboard', mapCase: true },
   // Col Grushkov: a barrel of a man behind a moustache, in his parade best: white shirt, too many ribbons, a cap a size too grand.
-  grushkov: { ...STAFF, id: 'grushkov', height: 1.71, girth: 1.24, shoulders: 1.1, belly: 0.75, shirt: PAL.shirt, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: 1, moustache: 2, face: 1.08, ribbons: 6 },
+  grushkov: { ...STAFF, id: 'grushkov', height: 1.71, girth: 1.24, shoulders: 1.1, belly: 0.75, shirt: PAL.shirt, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: 1, moustache: 2, face: 1.08, jowl: true, jaw: 1.1, ribbons: 6 },
   // The visiting Marshal: a greatcoat, even in June, and gold on the peak of his cap.
-  general: { ...OFFICER, id: 'general', height: 1.7, girth: 1.3, shoulders: 1.12, belly: 0.6, coat: 'greatcoat', coatColour: PAL.greatcoat, coatDark: PAL.greatcoatDark, crown: PAL.greatcoat, skin: PAL.skinPale, hair: PAL.hairGrey, brows: 0.8, moustache: 2, face: 1.06, ribbons: 3, crossStrap: false },
+  general: { ...OFFICER, id: 'general', height: 1.7, girth: 1.3, shoulders: 1.12, belly: 0.6, coat: 'greatcoat', coatColour: PAL.greatcoat, coatDark: PAL.greatcoatDark, crown: PAL.greatcoat, skin: PAL.skinPale, hair: PAL.hairGrey, brows: 0.8, moustache: 2, face: 1.06, jowl: true, nose: 1.2, ribbons: 3, crossStrap: false },
   // The Clerk: a grey suit, a narrow tie, spectacles and a trilby, at his lunch behind a newspaper.
   clerk: { ...CIVILIAN, id: 'clerk', coatColour: PAL.suit, coatDark: PAL.suitDark, legColour: PAL.suitDark, hat: 'trilby', glasses: true, left: 'newspaper', shoe: PAL.boot },
   // The cook: whites, apron, the white cap, a ladle, a moustache.
@@ -283,11 +300,11 @@ export const LOOKS: Record<string, FigureLook> = {
   // File 3. The skipper of the Dorothy May: a navy guernsey, sea boots, a soft peaked cap, his pipe and his flask.
   skipper: { ...CIVILIAN, id: 'skipper', height: 1.71, girth: 1.06, shoulders: 1.04, belly: 0.35, coat: 'jersey', tie: undefined, hat: 'skipcap', coatColour: PAL.jersey, coatDark: 0x1b2438, legColour: 0x3a3a3e, seaBoots: true, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.5, moustache: 0, face: 1.05, rolledSleeves: true, pipe: true, right: 'flask' },
   // Sgt Sorokin on St Saviour's tower: a clipped moustache, his binoculars, his map case.
-  sorokin: { ...SOLDIER, id: 'sorokin', height: 1.78, girth: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.5, moustache: 1, chevron: true, mapCase: true, right: undefined, left: 'binoculars' },
+  sorokin: { ...SOLDIER, id: 'sorokin', height: 1.78, girth: 0.95, hair: PAL.hairBrown, skin: PAL.skinPale, brows: 0.5, moustache: 1, nose: 1.1, jaw: 1.06, roll: true, chevron: true, mapCase: true, right: undefined, left: 'binoculars' },
   // The Colonel's photographer: a sports jacket over a black polo neck, spectacles, a box camera on its strap.
   photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, tie: undefined, polo: 0x1e1f22, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
   // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.
-  borovsky_net: { ...SOLDIER, id: 'borovsky_net', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, capBack: 0.32, right: 'net' },
+  borovsky_net: { ...SOLDIER, id: 'borovsky_net', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, capBack: 0.32, jowl: true, cheeks: true, nose: 1.15, jaw: 1.12, right: 'net' },
   // File 4. Capt. 3rd Rank Chaikin of S-197: navy double-breasted jacket, the white cap cover, grey at the temples.
   chaikin: { ...NAVAL, id: 'chaikin', height: 1.76, girth: 1.0, hair: PAL.hairGrey, skin: PAL.skinPale, brows: 0.3, moustache: 0, face: 0.98 },
   // Michman Golubev, wireless: the blue work dress, the striped vest at the neck, no cap, spectacles, headphones round his neck.
@@ -311,18 +328,18 @@ export const LOOKS: Record<string, FigureLook> = {
   // Michman Drozdov, boatswain: broad and weathered, a moustache, his cap pushed back, sleeves rolled for the paint.
   drozdov: { ...RATING, id: 'drozdov', height: 1.75, girth: 1.14, shoulders: 1.08, belly: 0.4, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.4, moustache: 1, capBack: 0.3, rolledSleeves: true },
   // File 5. Pte Kulik on the ferry's tower ladder: young, thin, a cap too big for him, his net for paragraph six.
-  kulik: { ...SOLDIER, id: 'kulik', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, right: 'net' },
+  kulik: { ...SOLDIER, id: 'kulik', height: 1.66, girth: 0.86, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, ears: 1.5, nose: 0.85, jaw: 0.9, cropped: true, right: 'net' },
   // Kulik on File 4's stores chain: his own face, and no net (the chain passes crates).
-  kulik_chain: { ...SOLDIER, id: 'kulik_chain', height: 1.76, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92 },
+  kulik_chain: { ...SOLDIER, id: 'kulik_chain', height: 1.66, girth: 0.86, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, moustache: 0, face: 0.92, ears: 1.5, nose: 0.85, jaw: 0.9, cropped: true },
   // Pte Osipov: thirty-seven days to go, and it shows: round-shouldered, sleeves rolled, cap pushed back, a mug of tea.
-  osipov: { ...SOLDIER, id: 'osipov', height: 1.81, girth: 1.02, shoulders: 0.95, belly: 0.3, hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.02, rolledSleeves: true, capBack: 0.4 },
+  osipov: { ...SOLDIER, id: 'osipov', height: 1.81, girth: 1.02, shoulders: 0.95, belly: 0.3, hair: PAL.hairBrown, skin: PAL.skinRuddy, brows: -0.2, moustache: 1, face: 1.02, jaw: 1.16, nose: 1.1, stubble: true, coatColour: 0x79733f, coatDark: 0x5d5830, rolledSleeves: true, capBack: 0.4 },
   // File 6. Mother, for once in the scene: a woman going on holiday, in a good grey tweed coat and a navy felt hat, with
   // one suitcase. (Grey, not navy: she has to be seen on the quay at night.)
   mother: { ...TOWNSWOMAN, id: 'mother', height: 1.66, coat: 'overcoat', hem: 0.5, hemline: 0.42, hat: 'felt', band: 0x2a3348, coatColour: 0x8a8580, coatDark: 0x6e6964, legColour: 0x3a3f4c, shoe: 0x241a14, hair: PAL.hairGrey, brows: 0.3, face: 0.96, left: 'suitcase' },
   // Mr Pinhay, custodian of Dartmouth Castle since 1940: an old man in a cap and a brown dust coat, greased to the elbow.
   pinhay: { ...CIVILIAN, id: 'pinhay', height: 1.68, girth: 1.0, shoulders: 0.96, belly: 0.3, coat: 'overcoat', hem: 0.6, coatColour: 0x6a5434, coatDark: 0x4d3c22, legColour: 0x3a3a3e, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.2, moustache: 2, face: 1.02, rolledSleeves: true, pipe: true },
   // The Colonel's orderly, Pte Lapin of No. 4 Section, in a white mess jacket, with the teapot.
-  orderly: { ...SOLDIER, id: 'orderly', height: 1.73, girth: 0.92, coat: 'whites', coatColour: PAL.whites, coatDark: 0xdad7cc, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.3, moustache: 0, right: 'teapot' },
+  orderly: { ...SOLDIER, id: 'orderly', height: 1.73, girth: 0.92, coat: 'whites', coatColour: PAL.whites, coatDark: 0xdad7cc, hair: PAL.hairGinger, skin: PAL.skinPale, brows: -0.3, moustache: 0, ears: 1.2, cheeks: true, right: 'teapot' },
   // The last ferry's queue: a man in his raincoat, a young woman in a short coat, a man with his paper, a woman with her shopping.
   passenger0: { ...CIVILIAN, id: 'passenger0', coat: 'overcoat', hem: 0.55, coatColour: PAL.mac, coatDark: PAL.macDark, hat: 'flat', hair: PAL.hairDark, brows: 0, moustache: 0 },
   passenger2: { ...TOWNSWOMAN, id: 'passenger2', height: 1.64, girth: 0.86, coat: 'blouse', legs: 'skirt', hemline: 0.6, hat: 'none', coatColour: PAL.mustard, coatDark: 0x9a6a1c, legColour: PAL.mustard, shirt: 0xf1e7bf, shoe: 0x1c1a1a, hair: PAL.hairBrown, brows: 0.3 },
@@ -333,9 +350,9 @@ export const LOOKS: Record<string, FigureLook> = {
   // a mug of tea (he is off duty); on parade (File 2) with a rifle like the rest, and without the mug.
   filin: { ...SOLDIER, id: 'filin', height: 1.78, girth: 1.08, shoulders: 1.06, belly: 0.25, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.8, moustache: 2, face: 1.04, chevron: true, mapCase: true, right: 'mug' },
   filin_parade: { ...SOLDIER, id: 'filin_parade', height: 1.78, girth: 1.08, shoulders: 1.06, belly: 0.25, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.8, moustache: 2, face: 1.04, chevron: true, rifle: true, right: undefined },
-  // Pte Lapin: nineteen, fair, cheerful, his cap on the back of his head; on parade with a rifle.
-  lapin: { ...SOLDIER, id: 'lapin', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.45, right: undefined },
-  lapin_parade: { ...SOLDIER, id: 'lapin_parade', height: 1.75, girth: 0.9, hair: PAL.hairFair, skin: PAL.skin, brows: 0.5, moustache: 0, face: 0.95, capBack: 0.3, rifle: true, right: undefined },
+  // Pte Lapin: nineteen, red-haired, cheerful, his cap on the back of his head; on parade with a rifle.
+  lapin: { ...SOLDIER, id: 'lapin', height: 1.75, girth: 0.9, hair: PAL.hairGinger, skin: PAL.skinPale, brows: 0.5, moustache: 0, face: 0.95, ears: 1.2, cheeks: true, capBack: 0.45, right: undefined },
+  lapin_parade: { ...SOLDIER, id: 'lapin_parade', height: 1.75, girth: 0.9, hair: PAL.hairGinger, skin: PAL.skinPale, brows: 0.5, moustache: 0, face: 0.95, ears: 1.2, cheeks: true, capBack: 0.3, rifle: true, right: undefined },
   // File 2's worthies on their chairs by the stand (m2.ts WORTHIES), told to attend: the mayor in his chain, an
   // alderwoman in her best hat, and a councillor who would rather be fishing. handoff: (parade2).
   mayor: { ...CIVILIAN, id: 'mayor', height: 1.68, girth: 1.18, shoulders: 1.0, belly: 0.75, coatColour: 0x23252d, coatDark: 0x17181e, legColour: 0x1d1e24, hat: 'none', hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: 0.4, moustache: 0, face: 1.06, chain: true, shoe: PAL.boot },
@@ -395,6 +412,8 @@ export function capTop(look: FigureLook): number {
       return 0.13;
     case 'felt':
       return 0.1;
+    case 'beret':
+      return 0.11;
     default:
       return 0.095;
   }
@@ -431,6 +450,52 @@ function skinY(b: RigBuilder<FigBone>, top: FigBone, joints: readonly { at: numb
 
 /** Where each kind of coat ends (m above the ground, on the reference figure), unless the look says. */
 const HEMS: Record<Coat, number> = { tunic: 0.86, kitel: 0.82, reefer: 0.8, greatcoat: 0.36, overcoat: 0.52, jacket: 0.83, whites: 0.86, blouse: 0.98, jersey: 0.86, flanelka: 0.9, smock: 0.72 };
+
+/** A colour part of the way from one to another (sRGB hex: near enough for paint). */
+const blend = (a: number, b: number, t: number): number => {
+  const ch = (shift: number) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+
+/**
+ * A hoop: a round tube of radius `r` along a rounded oblong in the XY plane, `a` its half length along x and `b` along
+ * y (a superellipse: `power` 2 is an ellipse, more is squarer).
+ */
+function hoop(a: number, b: number, r: number, power: number, around = 20, sides = 6): THREE.BufferGeometry {
+  const at = (t: number): [number, number] => {
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / power), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / power)];
+  };
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < around; i++) {
+    const t = (i / around) * Math.PI * 2;
+    const [x, y] = at(t);
+    const [x0, y0] = at(t - 0.03);
+    const [x1, y1] = at(t + 0.03);
+    const l = Math.hypot(x1 - x0, y1 - y0) || 1;
+    // The path runs anticlockwise, so outwards is its tangent turned a quarter clockwise.
+    const nx = (y1 - y0) / l;
+    const ny = -(x1 - x0) / l;
+    for (let j = 0; j < sides; j++) {
+      const u = (j / sides) * Math.PI * 2;
+      pos.push(x + nx * Math.cos(u) * r, y + ny * Math.cos(u) * r, Math.sin(u) * r);
+    }
+  }
+  for (let i = 0; i < around; i++) {
+    const i1 = (i + 1) % around;
+    for (let j = 0; j < sides; j++) {
+      const j1 = (j + 1) % sides;
+      idx.push(i * sides + j, i1 * sides + j, i * sides + j1, i * sides + j1, i1 * sides + j, i1 * sides + j1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 
 const GEOMETRY = new Map<string, RigGeometry<FigBone>>();
 
@@ -482,7 +547,8 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       { at: 0.51, half: 0.055, below: shin },
       { at: 0.1, half: 0.035, below: foot },
     ]);
-    const boots = L.legs === 'breeches' || (L.legs === 'skirt' && L.boards !== undefined);
+    // (A uniform skirt goes with tall boots unless the look gives shoes: then stockings and shoes.)
+    const boots = L.legs === 'breeches' || (L.legs === 'skirt' && L.boards !== undefined && L.shoe === undefined);
     if (L.legs === 'breeches') {
       // Breeches: full in the thigh, close at the knee, into the boot.
       const rings: Ring[] = [
@@ -534,7 +600,10 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
         [0.12, 0.036, 0.04, 0.097, 0.008],
       ];
       // (Under a uniform skirt the leg is the skirt's colour above the boot, so that a long stride does not show.)
-      b.add(fit(tube('y', rings, { seg: 7, open: 'end' })), boots ? L.legColour : 0xc9a58c, legSkin);
+      // (In stockings and shoes the leg is the skirt's colour above the hem for the same reason.)
+      const hemAt = L.hemline ?? (L.legs === 'skirt' ? 0.5 : 0.42);
+      const stockings = !boots && L.legs === 'skirt' && L.boards !== undefined;
+      b.add(fit(tube('y', rings, { seg: 7, open: 'end' })), boots ? L.legColour : 0xc9a58c, legSkin, stockings ? { paint: (_x, y) => (y > hemAt + 0.01 ? L.legColour : undefined) } : undefined);
     }
     if (boots) {
       // Tall black boots.
@@ -570,6 +639,8 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   const hem = L.hem ?? HEMS[L.coat];
   const long = hem < 0.8;
   const bust = woman ? 0.014 : 0;
+  // A servicewoman's tunic is taken in at the waist.
+  const waist = woman && L.boards !== undefined ? 0.88 : 1;
   const torso: Ring[] = [];
   if (L.coat === 'greatcoat') torso.push([0.36, 0.225 * G, 0.165 * G, 0, 0.004], [0.6, 0.208 * G, 0.152 * G, 0, 0.002]);
   else if (long) {
@@ -581,8 +652,8 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
   if (hem < 0.9) torso.push([Math.max(hem, 0.83), 0.182 * G, 0.13 * G + B * 0.012, 0, -B * 0.01]);
   torso.push(
     [0.95, 0.172 * G, 0.125 * G + B * 0.022, 0, -B * 0.018],
-    [1.03, 0.152 * G + B * 0.012, 0.107 * G + B * 0.04, 0, -B * 0.032],
-    [1.1, 0.157 * G + B * 0.01, 0.111 * G + B * 0.038, 0, -B * 0.03],
+    [1.03, (0.152 * G + B * 0.012) * waist, (0.107 * G + B * 0.04) * waist, 0, -B * 0.032],
+    [1.1, (0.157 * G + B * 0.01) * waist, (0.111 * G + B * 0.038) * waist, 0, -B * 0.03],
     [1.2, 0.171 * (G * 0.6 + SH * 0.4), 0.117 * G + B * 0.02 + bust, 0, -B * 0.014 - bust],
     [1.31, 0.187 * SH, 0.122 * (G * 0.5 + 0.5) + bust * 1.5, 0, -0.004 - bust * 1.5],
     [1.41, 0.2 * SH, 0.108 * (G * 0.4 + 0.6), 0, 0.004],
@@ -640,8 +711,9 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       b.add(box(0.05, 0.02, 0.014, 0, 1.478, frontZ(1.46) + 0.012), L.tie, 'neck', { flat: true });
     }
   } else if (lapelled) {
-    // A blouse at the neck of a woman's coat.
+    // A blouse at the neck of a woman's coat (and under a uniform tunic, the tie).
     worn(L.shirt ?? PAL.shirt, 0.07, 0.12, 0, 1.42, torsoSkin, 0.01, 0.001);
+    if (L.tie !== undefined && L.boards !== undefined) worn(L.tie, 0.022, 0.1, 0, 1.415, torsoSkin, 0.012, 0.004);
   }
   if (lapelled) {
     const wide = L.coat === 'overcoat' ? 0.05 : 0.036;
@@ -764,6 +836,10 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       const c = at(hem + 0.001);
       skirtRings.push([sLow, Math.min(sRx, c.rx * 0.95), Math.min(sRz, c.rz * 0.95), 0, 0.004], [hem + 0.04, c.rx * 0.94, c.rz * 0.94, 0, c.cz]);
     }
+  } else if (skirt && waist < 1) {
+    // A uniform skirt of another colour than the tunic: only what shows below the tunic's hem, a little inside it.
+    const c = at(hem + 0.001);
+    skirtRings.push([sLow, sRx, sRz, 0, 0.004], [hem + 0.05, c.rx * 0.95, c.rz * 0.95, 0, c.cz]);
   } else if (skirt) {
     skirtRings.push(
       [sLow, sRx, sRz, 0, 0.004],
@@ -842,6 +918,8 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
       paint: (_x, y) => (L.rolledSleeves && y < 1.1 ? L.skin : L.coat === 'greatcoat' && y < 0.99 ? L.coatDark : undefined),
     });
     if (L.rolledSleeves) b.add(fit(tube('y', [[1.085, 0.05 * fat, 0.054 * fat, 0.219 + ax, 0.01], [1.125, 0.05 * fat, 0.054 * fat, 0.218 + ax, 0.01]], { seg: 8 })), L.coatDark, fore);
+    // The duty man's armband, on the left arm above the elbow.
+    if (left && L.armband !== undefined) b.add(fit(tube('y', [[1.285, 0.0502 * fat + 0.005, 0.055 * fat + 0.005, 0.2145 + ax, 0.0063], [1.375, 0.0528 * fat + 0.005, 0.058 * fat + 0.005, 0.2115 + ax, 0.0056]], { seg: 8, sq: 2.2, open: 'both' })), L.armband, arm);
     // A hand: the palm towards the thigh, fingers a little curled, the thumb forward.
     const hx = 0.222 + ax;
     const palm: Ring[] = [
@@ -867,11 +945,16 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
 
   // ---------------------------------------------------------------- neck and head
   const F = L.face ?? 1;
+  const J = L.jaw ?? 1;
+  const NO = L.nose ?? 1;
+  const EA = L.ears ?? 1;
+  const hairDrawn = L.cropped ? blend(L.skin, L.hair, 0.45) : L.hair;
+  const beard = blend(L.skin, 0x3a3836, 0.34);
   b.add(tube('y', [[1.465, 0.052, 0.054, 0, 0.008], [1.52, 0.047, 0.05, 0, 0.005], [1.565, 0.046, 0.05, 0, 0.004]], { seg: 8, open: 'both' }), L.skin, skinY(b, 'head', [{ at: 1.535, half: 0.02, below: 'neck' }, { at: 1.485, half: 0.015, below: 'chest' }]));
   const skull: Ring[] = [
-    [1.53, 0.03 * F, 0.034, 0, -0.024],
-    [1.558, 0.064 * F, 0.07, 0, -0.012],
-    [1.6, 0.078 * F, 0.086, 0, -0.006],
+    [1.53, 0.03 * F * (1 + (J - 1) * 2.5), 0.034, 0, -0.024],
+    [1.558, 0.064 * F * J, 0.07, 0, -0.012],
+    [1.6, 0.078 * F * (1 + (J - 1) * 0.5), 0.086, 0, -0.006],
     [1.645, 0.084 * F, 0.094, 0, 0],
     [1.69, 0.085 * F, 0.097, 0, 0.002],
     [1.73, 0.079 * F, 0.092, 0, 0.004],
@@ -879,19 +962,22 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     [1.777, 0.02, 0.025, 0, 0.006],
   ];
   b.add(tube('y', skull, { seg: 12, sq: 2.3, smooth: 1 }), L.skin, 'head', {
-    paint: (_x, y, z) => ((y > 1.708 && (z > -0.035 || y > 1.748)) || (z > 0.04 && y > 1.6) ? L.hair : undefined),
+    paint: (_x, y, z) => ((y > 1.708 && (z > -0.035 || y > 1.748)) || (z > 0.04 && y > 1.6) ? hairDrawn : L.stubble && y < 1.612 && z < 0.035 ? beard : undefined),
   });
   // The face. Everything on it is a size up, and dark on light, so that it carries.
   const fz = -0.094;
-  b.add(place(box(0.03, 0.05, 0.036), 0, 1.638, fz - 0.012, -0.3), PAL.skinShade, 'head', { flat: true });
+  b.add(place(box(0.03 * NO, 0.05 * (0.7 + 0.3 * NO), 0.036 * NO), 0, 1.638, fz - 0.012 * NO, -0.3), PAL.skinShade, 'head', { flat: true });
   for (const s of [-1, 1]) {
     const ex = s * 0.036 * F;
     b.add(ball(0.017, ex, 1.667, fz + 0.006, 1.15, 0.72, 0.5, 6), PAL.eyeWhite, 'head');
     b.add(ball(0.0095, ex, 1.666, fz - 0.002, 1, 1, 0.6, 6), PAL.pupil, 'head');
     // Brows: thick, and angled by temperament.
-    b.add(place(box(0.046 * F, 0.013, 0.016), ex, 1.694 + Math.max(0, -L.brows) * 0.006, fz - 0.002, 0, 0, s * L.brows * 0.34), L.hair === PAL.hairGrey ? 0x8d8c86 : L.hair === PAL.hairFair ? 0x7a5f36 : PAL.hairDark, 'head', { flat: true });
-    b.add(ball(0.024, s * 0.087 * F, 1.652, 0.006, 0.42, 1, 0.72, 6), L.skin, 'head');
+    b.add(place(box(0.046 * F, 0.013, 0.016), ex, 1.694 + Math.max(0, -L.brows) * 0.006, fz - 0.002, 0, 0, s * L.brows * 0.34), L.hair === PAL.hairGrey ? 0x8d8c86 : L.hair === PAL.hairFair ? 0x7a5f36 : L.hair === PAL.hairGinger ? 0x7c3d1c : PAL.hairDark, 'head', { flat: true });
+    b.add(ball(0.024 * EA, s * (0.087 * F + (EA - 1) * 0.014), 1.652, 0.006, 0.42 * (1 + (EA - 1) * 1.2), 1, 0.72, 6), L.skin, 'head');
+    if (L.cheeks) b.add(ball(0.021, s * 0.05 * F, 1.622, fz + 0.02, 1, 0.8, 0.42, 6), blend(L.skin, 0xc4503c, 0.4), 'head');
   }
+  // A second chin, between the jaw and the collar.
+  if (L.jowl) b.add(ball(0.046, 0, 1.538, -0.046, 1.3 * F, 0.6, 0.86, 8), L.skin, 'head');
   b.add(box(0.04, 0.009, 0.01, 0, 1.588, fz + 0.004), PAL.lip, 'head', { flat: true });
   if (L.moustache === 1) b.add(box(0.058, 0.016, 0.018, 0, 1.607, fz - 0.004), L.hair, 'head', { flat: true });
   if (L.moustache === 2) {
@@ -1004,6 +1090,12 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     const felt = L.band ?? L.coatDark;
     hat(tube('y', [[1.735, 0.09 * F, 0.098, 0, 0.004], [1.79, 0.082 * F, 0.09, 0, 0.004], [1.812, 0.045, 0.05, 0, 0.004]], { seg: 10, open: 'start' }), felt);
     hat(brim(0.122 * F, 0.132, 1.738, 0.004, 0.007, -0.05), felt);
+  } else if (L.hat === 'beret') {
+    // A servicewoman's beret: a narrow band, a soft round crown pulled down to her right, the badge at the front.
+    const cloth = L.crown ?? L.coatDark;
+    hat(tube('y', [[1.722, 0.09 * F, 0.1, 0, 0.004], [1.746, 0.093 * F, 0.103, 0, 0.004]], { seg: 12, open: 'both' }), cloth);
+    hat(tube('y', [[1.742, 0.094 * F, 0.104, 0, 0.004], [1.768, 0.124 * F, 0.126, 0.014, 0.008], [1.79, 0.12 * F, 0.122, 0.022, 0.01], [1.805, 0.074 * F, 0.078, 0.026, 0.012], [1.81, 0.012, 0.012, 0.028, 0.012]], { seg: 12 }), cloth);
+    badge(0, 1.762, -0.11);
   } else if (L.hat === 'bescap') {
     // A sailor's round cap: black band, the white summer top, two ribbons down the back.
     hat(tube('y', [[1.722, 0.091 * F, 0.101, 0, 0.004], [1.758, 0.092 * F, 0.102, 0, 0.004]], { seg: 12, open: 'both' }), 0x121316);
@@ -1033,6 +1125,25 @@ function buildFigure(L: FigureLook): RigGeometry<FigBone> {
     b.add(sling(place(box(0.028, 0.05, 0.085), 0, 0.04, 0.068, 0.15)), PAL.rifleSteel, 'chest', { flat: true });
     b.add(sling(place(box(0.028, 0.05, 0.07), 0, 0.08, 0.14, 0.55)), PAL.rifleSteel, 'chest', { flat: true });
     b.add(place(box(0.03, 0.62, 0.01), 0.05, 1.22, frontZ(1.22) - 0.006, 0.08, 0, 0.42), PAL.belt, torsoSkin, { flat: true });
+  }
+  if (L.roll) {
+    // His greatcoat in a roll across the body, over the left shoulder and round the right hip, the ends strapped.
+    const r = 0.04;
+    const top: [number, number] = [-0.125 * SH, 1.495];
+    const low: [number, number] = [0.165 * G, 1.0];
+    const half = Math.hypot(low[0] - top[0], low[1] - top[1]) / 2;
+    const c = at(1.25);
+    const g = hoop(half + r * 0.85, c.rz + r * 0.9, r, 2.7, 26);
+    g.rotateX(Math.PI / 2);
+    g.rotateZ(Math.atan2(low[1] - top[1], low[0] - top[0]));
+    const mx = (top[0] + low[0]) / 2;
+    const my = (top[1] + low[1]) / 2;
+    g.translate(mx, my, c.cz);
+    const ux = (low[0] - top[0]) / (2 * half);
+    const uy = (low[1] - top[1]) / (2 * half);
+    // Two straps round it, front and back.
+    b.add(g, 0x80745c, torsoSkin, { paint: (x, y) => (Math.abs(Math.abs((x - mx) * ux + (y - my) * uy) - half * 0.5) < 0.026 ? PAL.belt : undefined) });
+    b.add(place(box(0.1, 0.03, 0.1), low[0] + 0.005, low[1] + 0.03, c.cz, 0, 0, 0.5), PAL.belt, 'pelvis', { flat: true });
   }
   if (L.mapCase) {
     // An officer's (or a sergeant's) flat leather map case at the left hip, its thin strap over the right shoulder.
