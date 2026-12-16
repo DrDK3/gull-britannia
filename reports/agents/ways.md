@@ -216,9 +216,9 @@ Of the hundred, 52 are mended, 26 are less and 22 are left. Most of those left a
 - **Steps files.** `tools/ways/mk.cjs` writes them from `tools/ways/views.json`, the audit's forty worst places.
 
 I looked at every after picture. What they show:
-- **01, 04, 10, 11, 14, 17, 19, 20, 23:** an earth wall several metres high beside the road is gone, and the road lies on its hillside.
-- **26:** the flight up the bank is drawn, where it was under the turf.
-- **28, 35:** a house that was buried to its windows now stands with its wall clear.
+- **01 to 09:** an earth wall several metres high beside the road is gone, and the road lies on its hillside.
+- **10:** the flight up the bank is drawn, where it was under the turf.
+- **11 and 12:** a house that was buried to its windows now stands with its wall clear.
 
 Of the forty places, some show no change, rightly:
 - Fore Street's pavement at Kingswear, which is the retaining wall.
