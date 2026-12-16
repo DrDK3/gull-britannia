@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { arcStrip, bicycle, handcart, pram } from './cycles';
 import { Kit, bodyShape, clipAbove, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
+import { loftProfile, roadDirt } from './loft';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -239,32 +240,90 @@ function tone(k: Kit): { role: Role; colour?: number } {
   return { role: 'body', colour: k.tone2 };
 }
 
+/**
+ * Gull Britannia: (coachwork) a car's near body and glasshouse, lofted (loft.ts): sections that are curves along the
+ * whole body, the flanks drawn in by the body's own taper, the shoulders rolled and the top crowned, with smooth normals
+ * across a panel; the underside and the wheel wells dark; road dirt along the sills and behind the wheels. The
+ * glasshouse leans in (tumblehome) and is cut by rule into glass, the roof (in the second tone on a two-tone car) and
+ * pillars that are the body's own surface: the A and C pillars along the screens' edges, the B pillars upright, the
+ * rear quarters behind the rear side windows. Inside the measured shape: the crown is the profile's own top in the
+ * middle, and nothing is wider or longer.
+ */
+function loftCar(k: Kit, s: CarSpec, side: THREE.Shape, W: number, sill: number, gw: number): void {
+  const { L, r } = s;
+  const t2 = tone(k);
+  const dense = s.axles.map((a) => [a - r - 0.18, a + r + 0.18] as const);
+  const body = loftProfile(side, {
+    L, width: W, W: k.W, shoulder: 0.085, crown: 0.028, tuck: 0.03, endRound: 0.13, step: 0.17, dense, fine: 0.075,
+    at: s.top.map(([z]) => z), taper: s.taper, under: true, caps: true, tint: roadDirt(sill, s.axles, r),
+  });
+  k.add('body', body.get('body')!);
+  k.add('black', body.get('under')!);
+  k.add('body', body.get('cap')!);
+  // The glasshouse: its belt let down 4 cm into the body (the body's crown falls away under the glass's foot).
+  const belt = Math.min(s.cabin[0]![1], s.cabin[s.cabin.length - 1]![1]);
+  const cabin = s.cabin.map(([z, y]) => [z, y <= belt + 0.005 ? y - 0.04 : y] as [number, number]);
+  const roof = clipAbove(s.cabin, s.roofY);
+  const rz0 = Math.min(...roof.map(([z]) => z));
+  const rz1 = Math.max(...roof.map(([z]) => z));
+  const lastB = Math.max(rz0, ...s.bPillars);
+  const plan = s.taper ? { nose: s.taper.nose, noseLen: s.taper.noseLen, tail: s.taper.tail, tailLen: s.taper.tailLen } : undefined;
+  const glass = loftProfile(polyShape(cabin, 0.025), {
+    L, width: gw, W: k.W, shoulder: 0.055, crown: 0.025, topIn: 0.075, step: 0.14,
+    at: [...s.cabin.map(([z]) => z), ...s.bPillars.flatMap((b) => [b - 0.04, b + 0.04]), rz0, rz1], taper: plan, under: true, caps: true,
+    classify: (z, y, band) => {
+      if (y > s.roofY + 0.004) return 'roof';
+      const screen = z < rz0 + 0.03;
+      const rear = z > rz1 - 0.03;
+      if (band === 'shoulder' && (screen || rear)) return 'roof';
+      if (band === 'flank' || band === 'foot') {
+        for (const b of s.bPillars) if (Math.abs(z - b) < 0.045) return 'roof';
+        // The rear quarter: behind the rear side window, the C pillar is the body's (not a saloon whose glass runs on).
+        if (z > rz1 + 0.02 && z > lastB && s.bPillars.length) return 'roof';
+      }
+      return 'glass';
+    },
+  });
+  k.add('glass', glass.get('glass')!);
+  if (glass.get('roof')) k.add(t2.role, glass.get('roof')!, t2.colour);
+  if (glass.get('under')) k.add('glass', glass.get('under')!);
+  if (glass.get('cap')) k.add('glass', glass.get('cap')!);
+}
+
 function carFromSpec(k: Kit, s: CarSpec): void {
   const { L, r } = s;
   const W = s.bodyW ?? s.W;
   const sill = s.sill ?? 0.26;
   const inset = s.inset ?? 0.13;
-  k.profile('body', bodyShape(s.top, L, s.axles, r + 0.05, sill, { noseY: s.noseY, tailY: s.tailY, smooth: s.smooth, archY: r }), W, 0.07, 0, undefined, s.taper);
-  // The glass, set in; the roof over it in the body's colour (the cabin clipped above the window tops); pillars.
+  const side = bodyShape(s.top, L, s.axles, r + 0.05, sill, { noseY: s.noseY, tailY: s.tailY, smooth: s.smooth, archY: r });
   const gw = W - 2 * inset;
-  k.profile('glass', polyShape(s.cabin, 0.025), gw, 0.03);
-  const roof = clipAbove(s.cabin, s.roofY);
   const t2 = tone(k);
-  if (roof.length >= 3) k.profile(t2.role, polyShape(roof.map(([z, y]) => [z, y + 0.012] as [number, number]), 0.025), gw + 0.03, 0.03, 0, t2.colour);
   const belt = Math.min(s.cabin[0]![1], s.cabin[s.cabin.length - 1]![1]);
-  const px = gw / 2 + 0.008;
-  if (!k.far) {
-    // A-pillar along the screen's edge, C-pillar along the rear screen's, and the B-pillars upright.
-    const a0 = s.cabin[0]!;
-    const a1 = s.cabin[1]!;
-    const c0 = s.cabin[s.cabin.length - 1]!;
-    const c1 = s.cabin[s.cabin.length - 2]!;
-    for (const x of [-px, px]) {
-      k.strut(t2.role, a0[0] + 0.04, a0[1], a1[0] + 0.03, Math.min(a1[1], s.roofY), 0.02, 0.07, x, t2.colour);
-      k.strut(t2.role, c0[0] - 0.04, c0[1], c1[0] - 0.03, Math.min(c1[1], s.roofY), 0.02, 0.09, x, t2.colour);
-      for (const b of s.bPillars) k.strut(t2.role, b, belt, b, s.roofY, 0.02, 0.08, x, t2.colour);
-    }
-  }
+  // Gull Britannia: (coachwork) the body as it was (an extruded side profile, glass and roof slabs, pillars as bars) is
+  // what the solid shape is measured from, and the far model; near, a lofted body and glasshouse are drawn in its place.
+  k.fine(
+    () => {
+      k.profile('body', side, W, 0.07, 0, undefined, s.taper);
+      // The glass, set in; the roof over it in the body's colour (the cabin clipped above the window tops); pillars.
+      k.profile('glass', polyShape(s.cabin, 0.025), gw, 0.03);
+      const roof = clipAbove(s.cabin, s.roofY);
+      if (roof.length >= 3) k.profile(t2.role, polyShape(roof.map(([z, y]) => [z, y + 0.012] as [number, number]), 0.025), gw + 0.03, 0.03, 0, t2.colour);
+      const px = gw / 2 + 0.008;
+      if (!k.far) {
+        // A-pillar along the screen's edge, C-pillar along the rear screen's, and the B-pillars upright.
+        const a0 = s.cabin[0]!;
+        const a1 = s.cabin[1]!;
+        const c0 = s.cabin[s.cabin.length - 1]!;
+        const c1 = s.cabin[s.cabin.length - 2]!;
+        for (const x of [-px, px]) {
+          k.strut(t2.role, a0[0] + 0.04, a0[1], a1[0] + 0.03, Math.min(a1[1], s.roofY), 0.02, 0.07, x, t2.colour);
+          k.strut(t2.role, c0[0] - 0.04, c0[1], c1[0] - 0.03, Math.min(c1[1], s.roofY), 0.02, 0.09, x, t2.colour);
+          for (const b of s.bPillars) k.strut(t2.role, b, belt, b, s.roofY, 0.02, 0.08, x, t2.colour);
+        }
+      }
+    },
+    () => loftCar(k, s, side, W, sill, gw),
+  );
   if (!k.far) k.as('draw', () => {
     // Gull Britannia: (craft) the doors' shut lines and a chrome handle, wipers parked at the screen's foot, and a
     // round chrome mirror on a stalk on the offside wing (the driver's side).
@@ -454,13 +513,31 @@ function minorWings(k: Kit): void {
   const r = 0.3;
   const taper = SPECS.minor!.taper;
   const top: [number, number][] = [[0.06, 0.66], [0.2, 0.85], [0.5, 0.87], [0.95, 0.82], [1.3, 0.84]];
-  for (const sx of [-1, 1]) k.profile('body', bodyShape(top, 1.34, [0.72], r + 0.05, 0.26, { noseY: 0.46, tailY: 0.7, archY: r }), 0.36, 0.08, sx * (k.W / 2 - 0.18), undefined, taper);
+  const shape = bodyShape(top, 1.34, [0.72], r + 0.05, 0.26, { noseY: 0.46, tailY: 0.7, archY: r });
+  for (const sx of [-1, 1]) wing(k, shape, 0.36, 0.08, sx * (k.W / 2 - 0.18), taper, [0.72], r, 0.26);
 }
 
 function minorRearWings(k: Kit, L: number): void {
   const r = 0.3;
   const top: [number, number][] = [[2.42, 0.66], [2.62, 0.8], [3.15, 0.82], [3.5, 0.68]];
-  for (const sx of [-1, 1]) k.profile('body', bodyShape(top, L - 0.08, [2.9], r + 0.05, 0.3, { start: 2.32, noseY: 0.45, tailY: 0.5, archY: r }), 0.3, 0.07, sx * (k.W / 2 - 0.15), undefined, SPECS.minor!.taper);
+  const shape = bodyShape(top, L - 0.08, [2.9], r + 0.05, 0.3, { start: 2.32, noseY: 0.45, tailY: 0.5, archY: r });
+  for (const sx of [-1, 1]) wing(k, shape, 0.3, 0.07, sx * (k.W / 2 - 0.15), SPECS.minor!.taper, [2.9], r, 0.3);
+}
+
+/**
+ * Gull Britannia: (coachwork) a separate wing (the Minor's): the bevelled extrusion is measured and drawn far; near, it
+ * is lofted, its top rolled over on both sides like a real wing's crown.
+ */
+function wing(k: Kit, shape: THREE.Shape, width: number, bevel: number, x: number, taper: Taper | undefined, axles: number[], r: number, sill: number): void {
+  k.fine(
+    () => k.profile('body', shape, width, bevel, x, undefined, taper),
+    () => {
+      const g = loftProfile(shape, { L: k.L, width, x, W: k.W, shoulder: 0.1, crown: 0.02, tuck: 0.02, endRound: 0.12, step: 0.15, lean: true, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), fine: 0.1, taper, under: true, caps: true, tint: roadDirt(sill, axles, r) });
+      k.add('body', g.get('body')!);
+      k.add('black', g.get('under')!);
+      k.add('body', g.get('cap')!);
+    },
+  );
 }
 
 /** The Minor's front half (saloon, Traveller, van): the wings, and the ridge down the middle of the bonnet. */
