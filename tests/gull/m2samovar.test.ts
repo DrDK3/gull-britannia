@@ -211,7 +211,9 @@ export function teaRun(world: World, seed = 11, wait = 0): TeaFlight {
   p.circle(4, m.deckTop + 5);
   p.note(`she is at ${m.voronova.pos.e.toFixed(0)} ${m.voronova.pos.n.toFixed(0)}`);
   const doc = () => m.document.pos;
-  const front = () => v3(M2.stand.e - M2.stand.w / 2 - 1.0, doc().n - 0.6, doc().h + 0.4);
+  // (landmarks4) 1.3 m off the stand's edge, not 1.0: with Town Jetty's head gone the bird came in over the canopy's
+  // edge, stood on it over the Order and was seen as Voronova came back.
+  const front = () => v3(M2.stand.e - M2.stand.w / 2 - 1.3, doc().n - 0.6, doc().h + 0.4);
   approach(p, front, () => Math.hypot(g.pos.e - front().e, g.pos.n - front().n) < 1.2, 12);
   const got = p.pressWhen(/Snatch/, v3(doc().e, doc().n, doc().h + 0.2), 10);
   p.note(`snatched: ${got} (${m.beak?.name ?? 'nothing'}); taken during ${m.orderTakenDuring}; spotted ${m.stats.spotted}`);

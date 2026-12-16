@@ -440,7 +440,8 @@ export class Mission6 extends Mission {
     this.spawnGull(v3(roof.e + 0.8, roof.n - 0.6, roof.h + RADIUS + 0.03), toCollege);
     // The first sight: over the gull to the lamps of the ferry pontoon, where Borovsky queues for the last ferry, and the
     // river at night, under the Ready card. (The College is behind the hill from here.)
-    this.gateView = { toward: { e: M6.gate.e, n: M6.gate.n }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
+    // (landmarks4, D85) Toward the pontoon's roof: the queue on the jetty is under the station's roof from the nest.
+    this.gateView = { toward: { e: M6.pontoon.e, n: M6.pontoon.n }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
     this.addPerch('nest', roof, 'The nest, the Royal Castle Hotel', 'Home. The Wing roost here: {signal} and they follow.');
     const wingNames = ['Gristle', 'Old Nelson', 'Wing 3', 'Wing 4'];
     const slots = [
