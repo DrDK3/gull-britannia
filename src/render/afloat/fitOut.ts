@@ -6,7 +6,7 @@ import { VMAT, type Hull, type Kit } from '../vessels';
  * working boats (src/render/afloat/fleet1967.ts, patrol1967.ts). The owner, 16 December 2026: "Please improve graphic
  * fidelity of all boats, ships, cars and lorries". A hull lofted in one paint read as a moulding; these give it the
  * marks of a thing built and used: a rubbing strake along the sheer, the lines of her planking (or plating), a weed
- * line at the water where she lies and never moves, cleats and fairleads at the stem and quarters, a stem band.
+ * line at the water where she lies and never moves, cleats and fairleads at the stem and quarters.
  * All of it is drawing only (Kit.drawing): a vessel's measured shape and the bake's lists do not move with it.
  */
 
@@ -146,7 +146,7 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
     }
     if (o.cleats !== false) {
       const metal = o.metal ?? BRONZE;
-      // Cleats at the bow and the quarters, a fairlead each side of the stem, a band down the stem's face.
+      // Cleats at the bow and the quarters, a fairlead each side of the stem.
       for (const z of [-L / 2 + 0.55, L / 2 - 0.6]) {
         for (const side of [-1, 1]) {
           const x = side * Math.max(0.15, h.deckHalf(z) - 0.18);
@@ -156,7 +156,8 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
       }
       const fz = -L / 2 + 0.25;
       for (const side of [-1, 1]) kit.box(0.08, 0.08, 0.2, VMAT.paint, metal, side * Math.max(0.1, h.half(fz) - 0.06), h.sheer(fz) + 0.04, fz);
-      kit.rod(new THREE.Vector3(0, h.sheer(-L / 2) + 0.02, -L / 2 - 0.01), new THREE.Vector3(0, 0.05, -L / 2 + 0.35), 0.03, VMAT.paint, metal, 4);
+      // (the lead) No band down the stem: drawn as one straight rod from the stem head to the waterline it stood off a
+      // raked or a spoon bow like a pole into the water ahead of her (my own pictures of 16 December).
     }
   });
 }

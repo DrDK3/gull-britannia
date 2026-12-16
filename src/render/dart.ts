@@ -77,6 +77,7 @@ import { facesBearing, listedData, listedFacade, listedHouse, listedRowHouse } f
 import { Roofscape } from './fabric/roofscape';
 import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; // Gull Britannia: (surfaces) the ground drawn up to walls
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
+import { castOnlyInto } from './shadowCull'; // Gull Britannia (the lead)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
 import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/shelves';
@@ -527,6 +528,15 @@ export class DartScene {
     // Gull Britannia (agent budget): the merged whole-town meshes cut into tiles, so that each pass (the view, each
     // shadow cascade, the reflection) draws only the tiles it sees (src/render/tiles.ts). Same triangles.
     this.tiled = tileLargeMeshes(this.fixed);
+    // Gull Britannia (the lead, 16 December 2026): what is drawn fine (`landmark-fine`: a landmark's joinery, framing,
+    // glazing bars, railings and headstones, nothing more than a hand proud of its wall) casts only into the two nearer
+    // shadow maps. The third is read beyond about 340 m at half a metre a texel, where such a shadow is narrower than a
+    // texel and the detail itself a pixel or two: 68,000 triangles at File 6's opening for nothing seen. A single map
+    // (the lower preset) is map 0 and keeps them.
+    this.fixed.traverse((o) => {
+      const fine = o.name === 'landmark-fine' || (o.parent?.userData as { tiledFrom?: string } | undefined)?.tiledFrom === 'landmark-fine';
+      if (fine && (o as THREE.Mesh).isMesh && o.castShadow) castOnlyInto(o, 0b011);
+    });
   }
 
   /** Gull Britannia (agent budget): the meshes cut into tiles (name → tiles), for the budget tool. */

@@ -191,3 +191,32 @@ What the lower preset's shadow map still draws that it need not (s05): the cars 
 (instanced, moved every frame, so never culled: `src/render/deckLoad.ts`); the trains, 5 k (the same reason); the quay
 walls, 29 k, and the 1967 layout, 23 k (wide meshes under the tiling's 30,000 triangles, drawn whole). In the view,
 the woods are 1.43 M of 3.27 M: near chunks are 400 m squares drawn whole at 188 triangles a tree out to 850 m.
+
+## 16 December 2026: the mirror without what lies flat, the far shadow map without what is small (the lead)
+
+Agent `ways` draped the country roads on the hill (the roads' mesh went from 131,000 to 219,000 triangles) and agent
+`craft` gave every vehicle and boat its detail. Together they put the balanced preset over two caps: File 1's opening
+at 11.72 M of 11.65 M and File 6's at 13.91 M of 13.90 M. Three things were drawn where they cannot be seen:
+
+- **The water's mirror drew the roads, the sleepers and the check rails.** Its eye is under the water looking up, and
+  a face that lies on the ground has its back to it. They are left out of that pass (`GullScene.mirrorHidden`,
+  `src/gull/view/gullScene.ts`): 307,000 triangles at File 1's opening (the mirror's pass 3.607 M → 3.300 M).
+- **`landmark-fine` cast into the third shadow map**, which is read beyond some 400 m at about a metre a texel:
+  ironwork, glazing bars and notices. It casts into the two nearer maps only (`castOnlyInto`, `src/render/dart.ts`).
+- **The gull flock and a file's own people cast into the third map too** (69,000 and 58,000 triangles at File 6's
+  opening): each is one skinned mesh that is never culled by its bounds, so it was drawn whole in every map.
+  `castWholeOnlyInto` (`src/render/shadowCull.ts`) keeps them to the two nearer maps.
+
+The lower preset has one shadow map and no mirror's pass at these views, so nothing of this changes it; its figures
+are `craft`'s models alone.
+
+| view | Performance calls | Performance triangles | Balanced calls | Balanced triangles | Balanced cap |
+|---|---|---|---|---|---|
+| s05_town_roofs_oblique | 406 | 3.568 M | 927 | 8.544 M | 1000 / 8.80 M |
+| s08_lower_ferry | 665 | 4.116 M | 1295 | 8.454 M | 1370 / 8.75 M |
+| m1_opening | 573 | 4.050 M | 1654 → 1584 | 11.716 M → 11.297 M | 1750 / 11.65 M |
+| m6_opening | 481 | 3.965 M | 1857 → 1843 | 13.909 M → 13.689 M | 1990 / 13.90 M |
+
+(Before: `ways` and `craft` merged, the same build without the three changes; the same machine, game frozen,
+640×360.) The pinch now is the lower preset at the Lower Ferry: 4.116 M of 4.15 M, with the ferries' own detail still
+to come. A ship that is detailed needs a plain far shape, and on the lower preset the fleet's near range is 14 m.
