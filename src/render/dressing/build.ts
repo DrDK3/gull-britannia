@@ -59,7 +59,14 @@ export interface Dressing {
 }
 
 /** What a gull can land on (src/gull/view/heightCapture.ts bakes it): built into `dressing-solid`. */
-export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column', 'sandbags', 'tower']);
+export const SOLID_KINDS: ReadonlySet<Piece['kind']> = new Set(['sentry', 'barrier', 'speaker', 'kiosk', 'column', 'sandbags', 'tower', 'gunpit', 'aerial']);
+
+/**
+ * Gull Britannia (agent ramparts, O-72): the gun pit's ring of sandbags (radius to the bags' middle, courses, the
+ * gap at its back in radians either side) and the signals cabin (width along x, depth, height) with its mast beside it.
+ */
+export const GUNPIT = { r: 2.5, courses: 3, bag: 0.22, gap: 0.45 };
+export const SIGNALS = { w: 2.4, d: 1.8, h: 2.1, mastX: 2.1 };
 
 /** Gull Britannia (agent garrison): the watchtower: its legs' spread, its platform's height, its roof's top (m). */
 export const TOWER = { half: 1.25, deck: 4.2, roof: 6.5, staff: 3.2 };
@@ -72,6 +79,7 @@ export const TOWER = { half: 1.25, deck: 4.2, roof: 6.5, staff: 3.2 };
 export function piecePosts(p: Pick<Piece, 'kind' | 'v'>): [number, number, number, number, number][] {
   if (p.kind === 'tower') return [[TOWER.half - 0.25, TOWER.half - 0.25, TOWER.roof - 0.1, TOWER.roof + TOWER.staff, 0.06]];
   if (p.kind === 'staff') return [[0, 0, 0, p.v ?? 9, 0.08]];
+  if (p.kind === 'aerial') return [[SIGNALS.mastX, 0, 0, p.v ?? 15, 0.07]];
   return [];
 }
 
@@ -410,7 +418,9 @@ class Builder {
       this.cyl(m, 0.047, 0.047, 0.012, 0.18, 1.265, W / 2 - 0.14, C.red, 8);
       this.box(m, 0.36, 0.45, 0.36, -0.2, 0.3, 0.12, C.woodLight);
       this.box(m, 0.3, 0.02, 0.4, -0.2, 0.535, 0.12, C.paper, new THREE.Euler(0, 0.3, 0));
-      this.bike(m, W / 2 + 0.08, 0, 0.1, Math.PI / 2, 0.18, true);
+      // Gull Britannia (agent ramparts): at the College (`v` 1) nobody leans a bicycle on the box under the
+      // Commandant's windows; it also keeps the dressing under its triangles (a bicycle is some 3,000).
+      if (p.v !== 1) this.bike(m, W / 2 + 0.08, 0, 0.1, Math.PI / 2, 0.18, true);
       this.kit = this.solidKit;
     }
   }
@@ -580,6 +590,89 @@ class Builder {
         this.box(m, L, 0.01, 0.01, 0, 0.62 + Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0x4a4a46);
       }
     }
+  }
+
+  /**
+   * Gull Britannia (agent ramparts, O-72): a twin 23 mm anti-aircraft gun of 1960 (docs/1967/college-defences.md) on
+   * its ground mount, the wheels swung aside, the barrels laid 25 degrees up over the front (-z), in a ring of three
+   * courses of sandbags open at the back. The ring, the mount, the cradle and the seats are solid (the bake keeps
+   * them: a gull may stand on the bags or the gun); the barrels, the magazines, the wheels and the ammunition boxes are
+   * drawing only. Manned, trained, never fired.
+   */
+  gunpit(p: Piece): void {
+    const m = this.frame(p);
+    const G = GUNPIT;
+    const each = Math.round((2 * Math.PI * G.r) / 0.7);
+    for (let c = 0; c < G.courses; c++) {
+      for (let i = 0; i < each; i++) {
+        const a = ((i + (c % 2) * 0.5) / each) * Math.PI * 2;
+        // The back is +z (a = 0 is the front, -z): the gap for the crew.
+        if (Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < G.gap) continue;
+        const hex = [0x8f8160, 0x857756, 0x9a8b68][(i + c) % 3]!;
+        this.box(m, 0.68, G.bag, 0.36, Math.sin(a) * G.r, G.bag / 2 + c * G.bag, -Math.cos(a) * G.r, hex, new THREE.Euler(0, -a, 0));
+      }
+    }
+    const green = 0x4b5638;
+    const dark = 0x2b2f28;
+    // The mount: a platform on three jacks, the cradle on it, the two seats behind.
+    this.box(m, 1.5, 0.18, 1.3, 0, 0.42, 0.1, green);
+    this.box(m, 0.85, 0.5, 0.8, 0, 0.76, 0.05, green);
+    for (const s of [-1, 1]) this.box(m, 0.36, 0.08, 0.36, s * 0.5, 0.88, 0.62, dark);
+    this.kit = this.things;
+    for (const [x, z] of [[0, -0.9], [-0.9, 0.7], [0.9, 0.7]] as const) this.box(m, 0.1, 0.42, 0.1, x, 0.21, z, dark);
+    // The wheels, swung aside and standing.
+    for (const s of [-1, 1]) this.cyl(m, 0.33, 0.33, 0.18, s * 1.2, 0.33, 0.6, 0x1c1d1b, 10, new THREE.Euler(0, 0, Math.PI / 2));
+    // The barrels, laid 25 degrees up, with their flash hiders; a magazine over each breech.
+    const up = (25 * Math.PI) / 180;
+    for (const s of [-1, 1]) {
+      const L = 2.3;
+      const y0 = 0.95;
+      const z0 = -0.2;
+      this.cyl(m, 0.045, 0.045, L, s * 0.14, y0 + (Math.sin(up) * L) / 2, z0 - (Math.cos(up) * L) / 2, dark, 6, new THREE.Euler(-Math.PI / 2 + up, 0, 0));
+      this.cyl(m, 0.07, 0.07, 0.25, s * 0.14, y0 + Math.sin(up) * (L - 0.1), z0 - Math.cos(up) * (L - 0.1), dark, 6, new THREE.Euler(-Math.PI / 2 + up, 0, 0));
+      this.box(m, 0.16, 0.22, 0.5, s * 0.3, 1.12, 0.05, green, new THREE.Euler(up, 0, 0));
+    }
+    // Ammunition boxes by the gap.
+    for (const s of [-1, 1]) this.box(m, 0.55, 0.3, 0.32, s * 1.1, 0.15, 1.55, 0x55603f);
+    this.kit = this.solidKit;
+  }
+
+  /**
+   * Gull Britannia (agent ramparts, O-72): the signals post: a cabin of the garrison's green with a door and a
+   * window (solid), and beside it a tubular mast of `v` m (a post) with two crossarms of dipoles near the head and
+   * four guys to pickets (drawing only).
+   */
+  aerial(p: Piece): void {
+    const m = this.frame(p);
+    const S = SIGNALS;
+    const H = p.v ?? 15;
+    this.box(m, S.w, S.h, S.d, 0, S.h / 2, 0, 0x4b5638);
+    this.box(m, S.w + 0.2, 0.08, S.d + 0.2, 0, S.h + 0.04, 0, 0x34332f);
+    this.kit = this.things;
+    this.box(m, 0.8, 1.7, 0.03, -0.5, 0.85, -S.d / 2 - 0.016, 0x3a432c);
+    this.box(m, 0.6, 0.45, 0.03, 0.55, 1.4, -S.d / 2 - 0.016, 0x9fb3bd);
+    // The mast in three tapered lengths.
+    const x = S.mastX;
+    this.cyl(m, 0.07, 0.06, H * 0.4, x, H * 0.2, 0, 0x8a8d86, 6);
+    this.cyl(m, 0.06, 0.05, H * 0.35, x, H * 0.575, 0, 0x8a8d86, 6);
+    this.cyl(m, 0.05, 0.035, H * 0.25, x, H * 0.875, 0, 0x8a8d86, 6);
+    for (const [y, w] of [[H - 0.6, 3.2], [H - 2.2, 2.4]] as const) {
+      this.box(m, w, 0.05, 0.05, x, y, 0, C.iron);
+      for (const s of [-1, 1]) this.box(m, 0.03, 0.9, 0.03, x + (s * w) / 2, y, 0, C.iron);
+    }
+    // The guys, to four pickets 5 m out.
+    for (const [dx, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const gx = dx * 3.6;
+      const gz = dz * 3.6;
+      const top = H * 0.8;
+      const len = Math.hypot(gx, top, gz);
+      const g = new THREE.CylinderGeometry(0.008, 0.008, len, 3);
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-gx, top, -gz).normalize())));
+      g.translate(x + gx / 2, top / 2, gz / 2);
+      this.kit.add(g, m, 0x3a3a38);
+      this.box(m, 0.06, 0.4, 0.06, x + gx, 0.15, gz, C.wood);
+    }
+    this.kit = this.solidKit;
   }
 
   /** A bicycle in a frame `m` at (x, z), turned by `turn` (rad about y), leaning by `lean`. */
@@ -897,6 +990,10 @@ class Builder {
         return this.staff(p);
       case 'wire':
         return this.wire(p);
+      case 'gunpit':
+        return this.gunpit(p);
+      case 'aerial':
+        return this.aerial(p);
     }
   }
 }
