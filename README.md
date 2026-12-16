@@ -31,7 +31,7 @@ Six files, played in order (each opens the next; *Unlock all operations* in Sett
 | 4 | **Watch Your Steppe** | Sandquay at dusk. A submarine, an open hatch, twenty-four crates. Go below decks and come out with the cipher wheel. | 7 min |
 | 5 | **The Dachshund Exchange** | The Higher Ferry, first crossing, in mist. A wheel for a fisherman, and a dog with the post. | 9 min |
 | 6 | **The Last Ferry** | The whole harbour, after dark, in a rising gale. A warrant, a key, a chain, the last ferry. | 14 min |
-| 7 | **Elevenses** (postscript) | The Range, off the mouth. A cruiser, a stowaway gull who wants to come over and squawks no English, a signal to read with the cipher wheel and a dumb show, then one run down her blind side to the galley's ventilator before tea. | 3½ min |
+| 7 | **Elevenses** (postscript) | The Range, off the mouth. A cruiser, a stowaway gull who wants to come over and squawks no English, a signal to read with the cipher wheel and a dumb show, then one run down her blind side to the galley's ventilator before tea, and home again with the galley's own two gulls behind you. | 4 min |
 
 The campaign is about an hour at par; one and a half to two hours the first time through, with retries. **Free flight** gives you the harbour with no orders, in calm, breeze or gale.
 
