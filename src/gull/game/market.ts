@@ -119,13 +119,21 @@ export const RANGES: readonly RangeRoof[] = [
   { side: 'e', axis: 'v', s0: 0, s1: P.D, c0: P.yard.u1, c1: P.W },
 ];
 
+/**
+ * How far past a roof's edge a point is still on it (m). An eaves' corner is worked out by sums (a middle plus a half
+ * width), and comes out a rounding error past the edge as often as on it: without this the north range's slates, the
+ * east range's towards the yard and the Court House's north slope were given a corner at -Infinity and were not drawn
+ * (the flat heads of the walls showed in their place, brown, and the bake took the walls' heads for the roofs).
+ */
+const ROOF_EDGE = 1e-6;
+
 /** A range's roof over (s, c) in its own frame (m ODN), its eaves carried out by `over`; -Infinity off it. */
 export function rangeRoofAt(r: RangeRoof, s: number, c: number): number {
   const H = (r.c1 - r.c0) / 2 + P.over;
   const cm0 = (r.c0 + r.c1) / 2;
   const d = Math.min(H - Math.abs(c - cm0), s - (r.s0 - P.over), r.s1 + P.over - s);
-  if (d < 0) return -Infinity;
-  return P.eaves - T * P.over + T * d;
+  if (d < -ROOF_EDGE) return -Infinity;
+  return P.eaves - T * P.over + T * Math.max(0, d);
 }
 
 /** The roof of the ranges over (u, v) (m ODN), the higher where two meet; -Infinity off the ranges. */
@@ -191,7 +199,10 @@ export const STALL = { len: 2.4, depth: 0.9, top: 0.85, awnLen: 2.9, awnDepth: 1
  */
 export const STALLS: readonly Stall[] = [
   { id: 'greens', u: 11.5, v: 28.6, along: 'u', front: -1, goods: 'greens', awning: [0x2f6b45, 0xe9e3d0] },
-  { id: 'flowers', u: 24.0, v: 28.6, along: 'u', front: -1, goods: 'flowers', awning: [0x9a3b33, 0xe9e3d0] },
+  // The lead, 16 December: the flowers stood at (24.0, 28.6), where the garrison's newspaper kiosk already stands
+  // (KIOSKS, src/render/dressing/plan.ts: (-490.5, 417) is (25.0, 28.75) here), the kiosk through the awning. Now on
+  // the east side beyond the eggs, clear of the kiosk, of the walk round the Court House and of the path to the corner.
+  { id: 'flowers', u: 29.6, v: 23.6, along: 'v', front: -1, goods: 'flowers', awning: [0x9a3b33, 0xe9e3d0] },
   { id: 'eggs', u: 29.6, v: 18.0, along: 'v', front: -1, goods: 'eggs', awning: [0x2d4a72, 0xe9e3d0] },
   { id: 'fruit', u: 15.0, v: 12.6, along: 'u', front: -1, goods: 'fruit', awning: [0x9a3b33, 0xe9e3d0] },
   { id: 'baskets', u: 23.0, v: 12.6, along: 'u', front: -1, goods: 'baskets', awning: [0x2f6b45, 0xe9e3d0] },
@@ -241,8 +252,8 @@ export function courtRoofAt(u: number, v: number): number {
   const C = P.court;
   const half = (C.v1 - C.v0) / 2 + C.over;
   const mid = (C.v0 + C.v1) / 2;
-  if (u < C.u0 - 0.6 || u > C.u1 + 0.6 || Math.abs(v - mid) > half) return -Infinity;
-  return C.eaves - 0.25 + ((C.ridge - C.eaves + 0.25) * (half - Math.abs(v - mid))) / half;
+  if (u < C.u0 - 0.6 - ROOF_EDGE || u > C.u1 + 0.6 + ROOF_EDGE || Math.abs(v - mid) > half + ROOF_EDGE) return -Infinity;
+  return C.eaves - 0.25 + ((C.ridge - C.eaves + 0.25) * Math.max(0, half - Math.abs(v - mid))) / half;
 }
 
 /** The south carriageway's gable roof over (u, v), its ridge along v (m ODN); -Infinity off it. */
@@ -250,8 +261,8 @@ export function gateRoofAt(u: number, v: number): number {
   const G = P.gable;
   const half = (SOUTH_GATE.u1 - SOUTH_GATE.u0) / 2 + G.over;
   const mid = (SOUTH_GATE.u0 + SOUTH_GATE.u1) / 2;
-  if (v < SOUTH_GATE.v0 - 0.15 || v > SOUTH_GATE.v1 + 0.15 || Math.abs(u - mid) > half) return -Infinity;
-  return G.eaves - G.over * Math.tan(rad(G.pitch)) + Math.tan(rad(G.pitch)) * (half - Math.abs(u - mid));
+  if (v < SOUTH_GATE.v0 - 0.15 - ROOF_EDGE || v > SOUTH_GATE.v1 + 0.15 + ROOF_EDGE || Math.abs(u - mid) > half + ROOF_EDGE) return -Infinity;
+  return G.eaves - G.over * Math.tan(rad(G.pitch)) + Math.tan(rad(G.pitch)) * Math.max(0, half - Math.abs(u - mid));
 }
 
 /** The court house's arches on a side: the bays, each arch's width and where it springs (m ODN). */
