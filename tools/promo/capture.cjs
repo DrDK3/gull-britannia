@@ -8,7 +8,7 @@
 // game take its fixed steps and draw, and saves the picture. At 30 frames a second the game takes exactly two steps a
 // frame, so what is saved is what a player with a fast card would see, to the frame.
 //
-// A shot is { name, seconds, pre(S), each(S, t, i) }; a shots file's text is one expression, a shot or an array of them
+// A shot is { name, seconds, pre(S), each(S, t, i) }; a shots file is one call, `(() => ...)();`, that gives a shot or an array of them
 // (see tools/promo/shots/), and each shot's frames go to <outdir>/<name>/. ONLY=name,name takes some of them.
 // `S` is the helper in tools/promo/page.js. `pre` runs once, with the game held still (it may step the game on by
 // hand to the moment the shot begins); `each` runs before each frame, with t in seconds from the shot's start.
@@ -107,7 +107,7 @@ function clockShim(gfx) {
   log('ready:', await page.evaluate(() => window.__gull.game.state.screen));
   await page.evaluate(helper);
   const count = await page.evaluate((text) => {
-    const v = (0, eval)('(' + text + ')');
+    const v = (0, eval)(text);
     window.__shots = Array.isArray(v) ? v : [v];
     return window.__shots.map((x) => x.name);
   }, shotText);
