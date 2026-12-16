@@ -2127,6 +2127,9 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         float mud = smoothstep(3.0, 2.1, vGround.y + 0.5 * (tNoise(vGround.xz * 0.45) - 0.5)) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
         vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
         shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
+        // Gull Britannia: (the lead) under the weed it is mud flat, not weed-dark rock: grey-brown and paler, as the Boat
+        // Float's own bed is. At springs low water (File 3) the foreshore under the Embankment was black slabs.
+        shore = mix(shore, vec3(0.19, 0.165, 0.125) * (0.9 + 0.25 * tn), smoothstep(0.7, -0.5, vGround.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
         // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
         // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
