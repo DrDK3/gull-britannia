@@ -126,7 +126,7 @@ Court House; up by up to 4.8 m at the new stacks and the gate's gable.
 | m1_opening (performance) | | | 585 → 587 (cap 595) | 3.93 M → 3.97 M |
 
 The two calls are the `market` mesh and its shadow; it cannot join `landmarks67` because the bake must leave it out
-by name. `npm run e2e -- --only budget`: E2E.
+by name. `npm run e2e -- --only budget` (before the merge of main): 32 of 32 passed.
 
 **Load to the title** (`tools/measure-load.cjs`, 3 runs, median; the shared machine was busy): default 16.6 s →
 17.4 s; `?quality=high` 19.3 s → 19.8 s. The difference is within this machine's spread between runs.
