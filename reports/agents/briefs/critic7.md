@@ -28,7 +28,12 @@ Six reviews have been made (`reports/reviews/`). The sixth (12 December) judged 
 
 ## What is in hand already (do not spend your time on these)
 
-The lead fills this in when the round starts: what is running, and the open decisions in `reports/backlog.md`. Where your play bears on an open decision, say so, with your evidence.
+As the round starts (16 December):
+
+- **Running: agent `landmarks4`** (Warfleet and the way to the castle, O-25; Dartmouth station's jetty and covered pontoon, O-23's remainder and D45). Take a picture of each place as it stands, mark its row "in hand" and do not rank it.
+- **Days old, and yours to judge like the rest:** the Pannier Market open to the gull on market day and the George & Dragon (O-65, O-66), and Kingswear's station building, platform faces, canopy and footbridge (O-19). Each has a "lead's pass" with what the lead already knows is wrong (`reports/agents/market.md`, `reports/agents/station67.md`): a thing listed there is known; say only if it is worse than said.
+- **Known and listed, not to be found again:** the tide's mask is today's shore (the valley floor at Noss and the head of Waterhead Creek are drawn dry and are ground); the traffic's turn at a dead end; St Petrox and St Barnabas in their hills (E-28); steep country paths whose strip floats over the cut ground; windows beyond 400 m on the performance preset (D54); the `godot-v1` tag (D2).
+- **Open decisions, built as recommended unless a row says otherwise:** D47, D49, D50, D52 to D55, D57 to D84 and D90 to D93 in `reports/backlog.md`. The ones your play is most likely to bear on: D47 (File 1 is over in a minute and a half), D55 (Files 3 and 4 are still short), D59 and D60 (how dangerous the helicopters and the tank's shot are), D62 and D63 (what File 7 takes from its model, and where it sits), D67 (the foot patrols see nothing), D70 (File 6 for a first-time player), D79 and D80 (the batteries and the patrol vessels), D81 (what the medals honour). Where your play bears on one, say so, with your evidence.
 
 ## Rules that bind
 
