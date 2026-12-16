@@ -170,6 +170,27 @@ function slab(kit: Kit, a: Pt, b: Pt, width: number, h0: number, h1: number, thi
 }
 
 /** Meshes of several models (vessels' kits: one mesh per shared material), placed, merged into one mesh per material. */
+/**
+ * Gull Britannia: (craft) a fleet type's model without her drawing-only fittings (src/render/vessels.ts Kit.fine: each
+ * mesh's vertices after its userData.solidCount): the boats here are baked, and so are placed and drawn as they were.
+ */
+function solidOnly(root: THREE.Object3D): THREE.Object3D {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const n = mesh.userData?.solidCount as number | undefined;
+    if (!mesh.isMesh || n === undefined || mesh.geometry.index) return;
+    const g = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(mesh.geometry.attributes)) {
+      const b = a as THREE.BufferAttribute;
+      g.setAttribute(k, new THREE.BufferAttribute(b.array.slice(0, n * b.itemSize), b.itemSize, b.normalized));
+    }
+    mesh.geometry.dispose();
+    mesh.geometry = g;
+    delete mesh.userData.solidCount;
+  });
+  return root;
+}
+
 function mergeByMaterial(items: { root: THREE.Object3D; m: THREE.Matrix4 }[], name: string): THREE.Group {
   const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
   for (const { root, m } of items) {
@@ -461,7 +482,7 @@ function laidUp(level: (s: number) => number, kit: Kit): THREE.Group {
   const yachts = VARIANTS_1967.filter((v) => v.kind === 'yacht' && v.berth); // Gull Britannia (agent afloat2): the ordinary yachts
   const items: { root: THREE.Object3D; m: THREE.Matrix4 }[] = [];
   for (const b of LAID_UP) {
-    const root = yachts[b.variant % yachts.length]!.make();
+    const root = solidOnly(yachts[b.variant % yachts.length]!.make());
     const box = new THREE.Box3().setFromObject(root);
     const k = b.length / 10;
     const [e, n] = sq(b.s, b.c);
@@ -498,7 +519,7 @@ function laidUp(level: (s: number) => number, kit: Kit): THREE.Group {
 
 /** A fleet type's model by id (src/render/afloat/fleet1967.ts), her place and her bow's bearing (deg), lifted `lift` m. */
 function boatAt(id: string, length: number, e: number, n: number, ground: number, bearingDeg: number, lift: number, flip = false): { root: THREE.Object3D; m: THREE.Matrix4 } {
-  const root = VARIANTS_1967.find((v) => v.id === id)!.make();
+  const root = solidOnly(VARIANTS_1967.find((v) => v.id === id)!.make());
   const box = new THREE.Box3().setFromObject(root);
   const k = length / 10;
   const a = (bearingDeg * Math.PI) / 180;
@@ -627,7 +648,7 @@ function yardAtWork(kit: Kit, fine: Kit, level: (s: number) => number, ground: (
   const off = (e: number, n: number, b: number, f: number, x: number): [number, number] => [e + Math.sin(rad(b)) * f + Math.cos(rad(b)) * x, n + Math.cos(rad(b)) * f - Math.sin(rad(b)) * x];
   /** A boat's half beam at her model's scale (m). */
   const halfBeam = (id: string, length: number) => {
-    const box = new THREE.Box3().setFromObject(VARIANTS_1967.find((v) => v.id === id)!.make());
+    const box = new THREE.Box3().setFromObject(solidOnly(VARIANTS_1967.find((v) => v.id === id)!.make()));
     return ((box.max.x - box.min.x) / 2) * (length / 10);
   };
   /** A trestle: two legs and a bar, across bearing b. */

@@ -49,7 +49,8 @@ function triangles(root: THREE.Object3D): Float32Array {
     if (!pos) return;
     m.multiplyMatrices(inv, mesh.matrixWorld);
     const idx = g.index;
-    const count = idx ? idx.count : pos.count;
+    // handoff: (craft) a vessel kit's drawing-only fittings come after its solid parts (vessels.ts Kit.fine).
+    const count = Math.min(idx ? idx.count : pos.count, (mesh.userData.solidCount as number | undefined) ?? Infinity);
     const im = (mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh) : undefined;
     const insts = im ? im.count : 1;
     const mi = new THREE.Matrix4();
