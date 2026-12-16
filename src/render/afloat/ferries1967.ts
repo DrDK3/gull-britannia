@@ -266,13 +266,19 @@ export function float1967(length: number, beam: number): THREE.Group {
     const w = 2 * half - 0.3;
     rk.box(w, 0.16, plate, VMAT.paint, 0x5e5446, 0, 0, (end * plate) / 2);
     for (let k = 0; k < 5; k++) rk.box(w, 0.04, 0.08, VMAT.paint, 0x3a3631, 0, 0.09, end * (0.4 + k * 0.7));
-    for (const s of [-1, 1]) {
-      rk.box(0.12, 0.3, plate, VMAT.paint, K67.black, s * (w / 2 + 0.06), 0.1, (end * plate) / 2);
-      // A chain from the ramp's lip up towards the gallows beam (it swings with the ramp: a fair likeness).
-      rk.rod(V(s * (w / 2 - 0.3), 0.15, end * (plate - 0.2)), V(s * (w / 2 - 0.3), 2.9, end * 0.2), 0.03, VMAT.paint, 0x2b2e33, 4);
-    }
+    for (const s of [-1, 1]) rk.box(0.12, 0.3, plate, VMAT.paint, K67.black, s * (w / 2 + 0.06), 0.1, (end * plate) / 2);
     pivot.add(rk.build('ramp'));
     g.add(pivot);
+    // Gull Britannia: (the lead, O-68) the ramp's two chains, from its lip to the sheaves on the gallows beam, laid
+    // between the two wherever the ramp is (layChains, each frame through `sync`). As rods fixed to the ramp they
+    // never met the beam, and with the ramp down on a slip they leaned out over the water with nothing at their heads.
+    const ck = new Kit();
+    for (const s of [-1, 1]) ck.rod(V(s * (half - 0.4), 0, 0), V(s * (half - 0.4), 1, 0), 0.03, VMAT.paint, 0x2b2e33, 4);
+    const chains = ck.build('ramp-chains');
+    chains.name = end < 0 ? 'chains-bow' : 'chains-stern';
+    chains.userData.chain = { lip: [0.15, end * (plate - 0.2)], top: [deckY + 2.9, end * (deckL / 2 - 0.4)] } satisfies ChainRun;
+    g.add(chains);
+    layChains(chains, pivot);
   }
   navLights(g, { length: deckL, beam, mastY: deckY + 3.4, mastZ: deckL / 2 - 0.4, sideY: deckY + 2.4, role: 'towed-alongside' });
   return g;
@@ -307,6 +313,40 @@ export function bridge1967(): THREE.Group {
   g.userData.deckLayout = layout;
   g.userData.no7 = true;
   return g;
+}
+
+/** A ramp's chains: the lip's place in the ramp's own frame (y, z) and the sheaves' in the vessel's (y, z). */
+interface ChainRun {
+  lip: [number, number];
+  top: [number, number];
+}
+
+/** Lay a ramp's pair of chains (unit rods along y) from its lip, wherever the ramp has turned to, up to the sheaves. */
+function layChains(chains: THREE.Object3D, ramp: THREE.Object3D): void {
+  const c = chains.userData.chain as ChainRun;
+  const a = ramp.rotation.x;
+  // The lip in the vessel's frame: the ramp's own point turned about its hinge.
+  const y = ramp.position.y + c.lip[0] * Math.cos(a) - c.lip[1] * Math.sin(a);
+  const z = ramp.position.z + c.lip[0] * Math.sin(a) + c.lip[1] * Math.cos(a);
+  const dy = c.top[0] - y;
+  const dz = c.top[1] - z;
+  chains.position.set(0, y, z);
+  chains.rotation.set(Math.atan2(dz, dy), 0, 0);
+  chains.scale.set(1, Math.hypot(dy, dz), 1);
+}
+
+/** The Lower Ferry's float: her ramps' chains follow the ramps (the traffic's view turns those just after this). */
+function syncFloat(body: THREE.Object3D): void {
+  const ud = body.userData as { chains?: [THREE.Object3D, THREE.Object3D][] };
+  if (!ud.chains) {
+    ud.chains = [];
+    for (const [c, r] of [['chains-bow', 'ramp-bow'], ['chains-stern', 'ramp-stern']] as const) {
+      const chains = body.getObjectByName(c);
+      const ramp = body.getObjectByName(r);
+      if (chains && ramp) ud.chains.push([chains, ramp]);
+    }
+  }
+  for (const [chains, ramp] of ud.chains) layChains(chains, ramp);
 }
 
 const UPV = new THREE.Vector3(0, 1, 0);
@@ -402,7 +442,8 @@ export function gilbert1967(length: number, beam: number, seed: number): THREE.G
       const qz = L / 2 - 0.8;
       bollard(kit, s * (h.deckHalf(qz) - 0.3), h.deck(qz), qz, 0x9a9a92, 0.07, 0.26);
       sidelightScreen(kit, s * 0.98, sy + 1.84 + 0.75, wz - 0.25, s);
-      for (const z of [-L * 0.18, L * 0.05, L * 0.28]) tyreFender(kit, s * (h.half(z) + 0.14), h.sheer(z) - 0.55, z, s, h.sheer(z) + 0.02);
+      // (The first hangs clear of her name's last letter: at -0.18 L it hung over it.)
+      for (const z of [-L * 0.13, L * 0.05, L * 0.28]) tyreFender(kit, s * (h.half(z) + 0.14), h.sheer(z) - 0.55, z, s, h.sheer(z) + 0.02);
     }
     bitts(kit, 0, h.deck(-L / 2 + 1.6), -L / 2 + 1.6, 0x9a9a92, { yaw: Math.PI / 2, r: 0.075, h: 0.34 });
     horn(kit, 0, sy + 1.84 + 1.15, fz - 0.47);
@@ -571,6 +612,7 @@ export const FERRIES_1967: VesselModels = {
   tug: (seed?: number) => tug1967(seed),
   sync(body, s, slipAhead, dt) {
     if (s.kind === 'floating-bridge') syncBridge(body, s, slipAhead, dt);
+    else if (s.kind === 'tug-float') syncFloat(body);
   },
   ownCables: ['floating-bridge'],
 };

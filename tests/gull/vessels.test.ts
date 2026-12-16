@@ -6,7 +6,8 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../../src/render/afloat/ferries1967';
+import { FERRIES_1967, bridge1967, float1967, gilbert1967, rds1967, tug1967 } from '../../src/render/afloat/ferries1967';
+import type { VesselState } from '../../src/sim/env/traffic';
 import { coaster1967, paddler1967, tanker1967 } from '../../src/render/afloat/lying1967';
 import { buildM5Prop } from '../../src/gull/view/m5props';
 import { NEAR_DETAIL_M, NearMesh } from '../../src/render/afloat/nearDetail';
@@ -122,5 +123,32 @@ describe('vessels: mooring lines', () => {
     const bow = lineFast(0, 0, 0.4, 10, 1, 0.11);
     const stern = lineFast(0, 0, 0.4, 10, -1, 0.11);
     expect(stern.y).toBeCloseTo(bow.y * STERN_FAST, 6);
+  });
+});
+
+describe('vessels: the Lower Ferry’s ramp chains', () => {
+  it('run from each ramp’s lip to the gallows beam whether the ramp is up or down on the slip', () => {
+    const f = float1967(25, 10);
+    const s = { kind: 'tug-float' } as unknown as VesselState;
+    for (const [chains, ramp, end] of [['chains-bow', 'ramp-bow', -1], ['chains-stern', 'ramp-stern', 1]] as const) {
+      const c = f.getObjectByName(chains)!;
+      const r = f.getObjectByName(ramp)!;
+      expect(c, chains).toBeDefined();
+      for (const turn of [0, 0.2, -0.12]) {
+        // As the traffic's view turns a ramp (src/render/traffic.ts): the bow's the other way from the stern's.
+        r.rotation.x = end * turn;
+        FERRIES_1967.sync!(f, s, true, 1 / 60);
+        f.updateMatrixWorld(true);
+        const foot = new THREE.Vector3(0, 0, 0).applyMatrix4(c.matrixWorld);
+        const head = new THREE.Vector3(0, 1, 0).applyMatrix4(c.matrixWorld);
+        // The foot is on the ramp's lip: 0.15 m over the ramp's plate, 3.4 m out from its hinge.
+        const lip = new THREE.Vector3(0, 0.15, end * 3.4).applyMatrix4(r.matrixWorld);
+        expect(foot.distanceTo(lip), `${chains} foot, turned ${turn}`).toBeLessThan(0.01);
+        // The head is at the beam on the posts inboard of the hinge, the same place however the ramp lies.
+        expect(Math.abs(head.z), `${chains} head inboard of the hinge`).toBeLessThan(Math.abs(r.position.z));
+        expect(head.y - r.position.y, `${chains} head at the beam`).toBeCloseTo(2.9, 2);
+        expect(head.x).toBeCloseTo(0, 6);
+      }
+    }
   });
 });
