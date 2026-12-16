@@ -989,6 +989,20 @@ export abstract class Mission implements GullHost, GuardHost {
     this.sayLine(id, n, vars, moot);
   }
 
+  /**
+   * (seventh, X-10) A story line said once and at once, as an urgent line (it never waits behind teaching): for a
+   * warning whose rule must be heard before the thing it warns of. Returns how long it takes to read (s), or 0 if it
+   * was said before.
+   */
+  sayLineNow(key: string, id: string, n = 0): number {
+    if (this.said.has(key)) return 0;
+    this.said.add(key);
+    const l = beat(id).lines[n];
+    if (!l) throw new Error(`story: beat '${id}' has no line ${n}`);
+    this.say(tagOf(l.speaker), l.text, 5, 'urgent');
+    return readSecs(l.text);
+  }
+
   hasSaid(key: string): boolean {
     return this.said.has(key);
   }
