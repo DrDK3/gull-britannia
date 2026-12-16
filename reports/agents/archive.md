@@ -85,18 +85,45 @@ All on this machine, unit tests only unless said otherwise.
 | `passages.test.ts` | 16 of 16 |
 | File 6: `m6`, `m6pilot`, `m6end`, `camera` | pass |
 | `campaign`, `filesFeet`, `photographs`, `turns`, `coachvoice`, `medals` (`CASES`), `awards`, `story`, `text`, `card`, `voices`, `figuresView`, `jets`, `m3`, `m4`, `m5`, `m7` | pass |
-| `npm test` (the whole suite) | FULLTEST |
-| `npm run build` | BUILD |
+| `npm test` (the whole suite) | Not finished here: on this shared machine it passed 50 minutes and was stopped by its own timeout. On CI (the merge commit a6acd84) four of the five unit parts passed; the fifth failed one test, `m7walkin`'s list of things that "go" or "goes", which did not know the new item. Fixed (`dossier: 'goes'`) and rerun: 12 of 12. Every browser suite on that run passed |
+| After merging `origin/main` (6965d88): typecheck, and the 15 files File 8 touches | 183 of 183, 5 min 34 s |
+| After the plate fixes below: the pilot, the stranger and the find again | 20, 20 and 3 of 3; 4 min 57 s |
+| `npm run build` | clean |
 
-BUDGET
+## The budget
 
-PICTURES
+Not measured. Both tries waited for a quiet machine (no browser for 20 s) and the second spent its time on the
+pictures. Nothing File 6 draws has changed: File 8's people, its file and its props are drawn only while File 8
+is played, and no landmark, scenery or shader was touched. So `m6_opening` should read as it did on main (13.69 M
+of 13.90 M balanced, 3.965 M of 4.05 M performance), and the landmarks' count (47,650 of 48,500) is unchanged. The
+lead should confirm this with `tools/budget.cjs` if a machine is free. Item 3 is where the castle's figures will
+move.
+
+## Pictures
+
+`docs/screenshots/archive/`, at 960×540, on the high preset: the cabinet with the found row (`high-cabinet`), the
+start beside the gun from the chase camera (`high-start-chase`), the archivist at his table (`high-inside-desk`),
+the gun's casemate (`high-inside-gun`), and the battery from the sea (`high-outside-sea`). Not taken on the low preset: the low preset waited more than 40 minutes for a quiet machine (other agents' browsers
+followed one another with less than 20 s between them), and I stopped it. The pictures were taken before the two
+fixes below, so the plate in them still shows the faults.
+
+What they showed, and what was fixed:
+
+- The deadline plate read "Van for Plymouth at 15.28 15.28". It now reads "Van for Plymouth 15.28" (the story's
+  `plate` toast). The delivery's toast was the same text marked "good"; it is now "The van will leave without it".
+- At the start the status said "CONSPICUOUS: under the nose of the archivist", through a casemate's wall 2.7 m from
+  his table. In File 8 a man in another room, with no doorway between them, is not near
+  (`Mission8.conspicuousnessFor`, `walledOff`).
+- The rooms are bare painted boxes, and the gun is a few dark blocks. That is item 3, not built.
+- At 960×540 the found row sits at the foot of the title card. With File 7 listed as well it would fall below the
+  fold. The `layout` and `fold` suites should be run with a found file listed (not done).
 
 ## The bake
 
 Nothing solid changed: no box in `passages.ts`, no landmark, no scenery list. File 8's people, the file and the
 Dorothy May are the file's own props, drawn by the mission's view as in every other file. **No bake is needed**,
-so I made no trial bake (the brief asks for one only for a solid change).
+so I made no trial bake (the brief asks for one only for a solid change). `origin/main` at 6965d88 is merged in,
+and `public/geo/collision-*` and `collision.json` are main's, untouched by this branch: **nothing here needs baking.**
 
 ## Handoffs (edits outside the file's own ground)
 
@@ -116,8 +143,8 @@ so I made no trial bake (the brief asks for one only for a solid change).
 ## What is left
 
 - Item 3, the dressing, in full.
-- The e2e suites have not been run for the found row (`campaign`'s "Unlock all" check now expects seven files, as
-  before: see D138). An a11y scan of the title screen with the found row would be worth one run in CI.
+- The browser suites passed on CI (a6acd84), but none of them lists a found file. A11y, `layout` and `fold` with
+  `found: ['m8']` in the progress are worth one run (see Pictures).
 - Mother's find line comes after the passages' own line; on a busy radio the offer's 20 s may run out before the
   line is read. The offer is on the prompt plate, so it is seen at once.
 
