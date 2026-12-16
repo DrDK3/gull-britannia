@@ -73,6 +73,10 @@ export interface FitOut {
   cleats?: boolean;
   /** Cleats and fairleads in bronze (a yacht) or galvanised (a working boat). */
   metal?: number;
+  /** The deck's planking: its colour, the hull's beam (for the camber) and the bulwark's height. */
+  deck?: { colour: number; beam: number; bulwark?: number; camber?: number; pitch?: number };
+  /** A hatch on the foredeck at this place along (m), its coaming and its lid. */
+  hatch?: { z: number; w?: number; l?: number; colour: number };
 }
 
 const WEED = 0x4f5a34;
@@ -100,6 +104,46 @@ export function fitOut(kit: Kit, h: Hull, o: FitOut): void {
         const hi = curveAtY(h, 0.07, side, 0.006);
         if (lo && hi) band(kit, lo, hi, side, WEED);
       }
+    }
+    if (o.deck) {
+      // The deck's seams: planks fore and aft, a hand apart, following the camber.
+      const d = o.deck;
+      const camber = d.camber ?? Math.min(0.15, d.beam * 0.02);
+      const pitch = d.pitch ?? 0.24;
+      const n = 16;
+      const c = shade(d.colour, 0.72);
+      for (let x0 = pitch / 2; x0 < d.beam / 2 - 0.15; x0 += pitch) {
+        for (const side of [-1, 1]) {
+          const a: THREE.Vector3[] = [];
+          const b: THREE.Vector3[] = [];
+          for (let i = 0; i <= n; i++) {
+            const z = -L / 2 + 0.3 + ((L - 0.6) * i) / n;
+            const dh = h.deckHalf(z);
+            const x = Math.min(x0, Math.max(0, dh - 0.12));
+            const y = h.deck(z) - camber * (x / Math.max(dh, 0.05)) ** 2 + 0.004;
+            a.push(new THREE.Vector3(side * x - 0.006, y, z));
+            b.push(new THREE.Vector3(side * x + 0.006, y, z));
+          }
+          // Facing up: band() winds by ±x; an up face is wound from a (−x) to b (+x) along +z.
+          const pos: number[] = [];
+          for (let i = 0; i < n; i++) {
+            const [p, q, r, t] = [a[i]!, b[i]!, a[i + 1]!, b[i + 1]!];
+            pos.push(p.x, p.y, p.z, r.x, r.y, r.z, q.x, q.y, q.z, q.x, q.y, q.z, r.x, r.y, r.z, t.x, t.y, t.z);
+          }
+          const g = new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          g.computeVertexNormals();
+          kit.add(g, VMAT.paint, c);
+        }
+      }
+    }
+    if (o.hatch) {
+      const t = o.hatch;
+      const w = t.w ?? 0.7;
+      const l = t.l ?? 0.6;
+      const y = h.deck(t.z);
+      kit.box(w + 0.08, 0.12, l + 0.08, VMAT.paint, t.colour, 0, y + 0.06, t.z);
+      kit.box(w, 0.05, l, VMAT.paint, shade(t.colour, 1.25), 0, y + 0.145, t.z);
     }
     if (o.cleats !== false) {
       const metal = o.metal ?? BRONZE;

@@ -239,9 +239,9 @@ export class Kit {
    * the tyre is turned (rounded shoulders and a sidewall falling to the rim, not a drum), the wheel is a pressed-steel
    * disc set into it with a bright rim ring, and the hub is a chrome cap (a car's, `hub`) or a heavy vehicle's boss with
    * its ring of wheel nuts (`hub` false: lorries, buses, the Land Rover). All inside the tyre's own radius and width,
-   * so a vehicle's measured shape does not move. `disc` is the wheel's paint (a fixed colour; the body's, undefined).
+   * so a vehicle's measured shape does not move. `disc` is the wheel's paint (a fixed colour, or 'body' for the body's; plated steel, undefined).
    */
-  wheel(zNose: number, r: number, x: number, width: number, hub = true, disc?: number): void {
+  wheel(zNose: number, r: number, x: number, width: number, hub = true, disc?: number | 'body'): void {
     if (this.far) {
       this.wheelForm(zNose, r, x, width, hub, disc);
       return;
@@ -260,11 +260,12 @@ export class Kit {
     this.as('draw', () => this.wheelForm(zNose, r, x, width, hub, disc));
   }
 
-  private wheelForm(zNose: number, r: number, x: number, width: number, hub: boolean, disc?: number): void {
+  private wheelForm(zNose: number, r: number, x: number, width: number, hub: boolean, disc?: number | 'body'): void {
     if (this.far) {
       // Gull Britannia (agent closeup): 16 sides near (8 far), so that a wheel at kerb height is round, not a hexagon.
       this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
-      this.cyl(hub ? 'steel' : 'body', r * 0.6, r * 0.6, 0.02, 'x', x + Math.sign(x) * (width / 2 - 0.004), r, zNose, 8, hub ? undefined : disc);
+      if (disc === undefined) this.cyl('steel', r * 0.6, r * 0.6, 0.02, 'x', x + Math.sign(x) * (width / 2 - 0.004), r, zNose, 8);
+      else this.cyl('body', r * 0.6, r * 0.6, 0.02, 'x', x + Math.sign(x) * (width / 2 - 0.004), r, zNose, 8, disc === 'body' ? undefined : disc);
       return;
     }
     const s = Math.sign(x) || 1;
@@ -275,30 +276,23 @@ export class Kit {
       [rim, -hw * 0.86], [r * 0.86, -hw], [r * 0.965, -hw * 0.9], [r, -hw * 0.55],
       [r, hw * 0.55], [r * 0.965, hw * 0.9], [r * 0.86, hw], [rim, hw * 0.86],
     ];
-    const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 20);
+    const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 16);
     tyre.rotateZ(-Math.PI / 2);
     this.add('tyre', tyre.translate(x, r, this.z(zNose)));
     // The wheel: a dished disc across the tyre's bore (both faces closed), a bright rim ring at its edge.
     const face = x + s * (hw * 0.86 - 0.025);
-    this.cyl('black', rim, rim, width * 0.86, 'x', x, r, zNose, 16);
-    if (disc === undefined && hub) this.cyl('steel', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16);
-    else this.cyl('body', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16, disc);
-    this.add('chrome', new THREE.TorusGeometry(rim * 0.97, Math.max(0.008, r * 0.03), 4, 20).rotateY(Math.PI / 2).translate(face + s * 0.006, r, this.z(zNose)));
+    this.cyl('black', rim, rim, width * 0.86, 'x', x, r, zNose, 10);
+    if (disc === undefined) this.cyl('steel', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16);
+    else this.cyl('body', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16, disc === 'body' ? undefined : disc);
+    if (hub) this.add('chrome', new THREE.TorusGeometry(rim * 0.97, Math.max(0.008, r * 0.03), 3, 16).rotateY(Math.PI / 2).translate(face + s * 0.006, r, this.z(zNose)));
     if (hub) {
       // A car's chrome hubcap: a low dome.
-      this.sphere('chrome', r * 0.42, 0.3, 1, 1, face + s * 0.012, r, zNose, 12);
+      this.sphere('chrome', r * 0.42, 0.3, 1, 1, face + s * 0.012, r, zNose, 10);
       return;
     }
-    // A heavy wheel: the ring of vent holes, the hub's boss and its nuts.
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.3;
-      this.cyl('black', r * 0.07, r * 0.07, 0.012, 'x', face + s * 0.006, r + Math.cos(a) * rim * 0.68, zNose + Math.sin(a) * rim * 0.68, 6);
-    }
+    // A heavy wheel: the hub's boss and the ring of its nuts (one bright band: eight nuts at this size are noise).
     this.cyl('trim', r * 0.24, r * 0.2, 0.05, 'x', face + s * 0.03, r, zNose, 10);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      this.box('steel', 0.03, r * 0.06, r * 0.06, face + s * 0.012, r + Math.cos(a) * r * 0.33, zNose + Math.sin(a) * r * 0.33);
-    }
+    this.cyl('steel', r * 0.37, r * 0.37, 0.016, 'x', face + s * 0.012, r, zNose, 10);
   }
 
   /** Both wheels of an axle. */

@@ -1383,7 +1383,7 @@ function armyAxle(k: Kit, zNose: number, r: number, track: number, width: number
     }
   });
   k.as('draw', () => {
-    for (const sx of [-1, 1]) k.wheel(zNose, r, (sx * track) / 2, width, false);
+    for (const sx of [-1, 1]) k.wheel(zNose, r, (sx * track) / 2, width, false, 'body');
   });
 }
 
