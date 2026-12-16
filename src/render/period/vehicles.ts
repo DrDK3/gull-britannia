@@ -689,7 +689,24 @@ function landRover(k: Kit): void {
 /** A forward-control van's body (Bedford CA, Thames 400E): side profile, glass, sliding-door line. */
 function fcVan(k: Kit, top: [number, number][], screen: [number, number][], axles: [number, number], r: number, lamps: { y: number; x: number }, grille: { w: number; h: number; y: number; slats: number }): void {
   const W = k.W;
-  k.profile('body', bodyShape(top, k.L, axles, r + 0.05, 0.3, { noseY: 0.5, smooth: true, archY: r }), W, 0.08);
+  const side = bodyShape(top, k.L, axles, r + 0.05, 0.3, { noseY: 0.5, smooth: true, archY: r });
+  // Gull Britannia: (coachwork) near, the body is lofted (loft.ts): the roof's edges rolled, the nose's corners rounded
+  // in plan, road dirt along the sills; two pressed ribs down each flank of the van's box. The plain extrusion is what
+  // is measured (Part.use).
+  k.fine(
+    () => k.profile('body', side, W, 0.08),
+    () => {
+      const g = loftProfile(side, {
+        L: k.L, width: W, W, shoulder: 0.09, crown: 0.02, tuck: 0.03, endRound: 0.16, step: 0.24, dense: axles.map((a) => [a - r - 0.15, a + r + 0.15] as const), fine: 0.1,
+        at: top.map(([z]) => z), under: true, caps: true, tint: roadDirt(0.3, axles, r),
+      });
+      k.add('body', g.get('body')!);
+      k.add('black', g.get('under')!);
+      k.add('body', g.get('cap')!);
+      const z0 = screen[2]![0] + 0.2;
+      for (const y of [0.95, 1.35]) k.pair('body', 0.02, 0.035, k.L - z0 - 0.25, W / 2 + 0.004, y, (z0 + k.L - 0.25) / 2);
+    },
+  );
   // The screen, set just proud of the body's face, and the cab's side windows.
   k.profile('glass', polyShape(screen.map(([z, y]) => [z - 0.06, y + 0.02] as [number, number])), W - 0.22, 0.01);
   const sz = screen[2]![0];
@@ -973,6 +990,27 @@ function busLoose(k: Kit, o: { screenZ: number; screenY: number; rain?: number; 
   }
 }
 
+/**
+ * Gull Britannia: (coachwork) a bus's body (or its upper deck) lofted near (loft.ts): the roof's edges rolled into a dome,
+ * the ends rounded in plan, road dirt along the skirt. The plain extrusion is measured (Part.use); the lofted one is
+ * drawn, and a parked bus is baked as drawn (its roof's outer edge a few centimetres lower: a bake of the cells).
+ */
+function busLoft(k: Kit, shape: THREE.Shape, width: number, bevel: number, o: { shoulder: number; axles?: readonly number[]; r?: number; sill?: number; at?: readonly number[] }): void {
+  k.fine(
+    () => k.profile('body', shape, width, bevel),
+    () => {
+      const g = loftProfile(shape, {
+        L: k.L, width, W: k.W, shoulder: o.shoulder, crown: 0.03, tuck: o.sill !== undefined ? 0.03 : 0, endRound: 0.2, step: 0.5, lean: true,
+        dense: o.axles?.map((a) => [a - (o.r ?? 0.5) - 0.15, a + (o.r ?? 0.5) + 0.15] as const), fine: 0.2, at: o.at,
+        under: o.sill !== undefined, caps: true, tint: o.sill !== undefined && o.axles ? roadDirt(o.sill, o.axles, o.r ?? 0.5, 0.3, 0.2) : undefined,
+      });
+      k.add('body', g.get('body')!);
+      if (g.get('under')) k.add('black', g.get('under')!);
+      k.add('body', g.get('cap')!);
+    },
+  );
+}
+
 function decker(k: Kit): void {
   // A Lodekka-like half-cab: low height (4.04 m), the driver's cab on the offside beside the bonnet and radiator,
   // the upper deck over both, an open rear platform on the nearside; Tilling green with two cream bands.
@@ -984,7 +1022,7 @@ function decker(k: Kit): void {
   k.profile('body', bodyShape([[0.15, 1.38], [1.3, 1.38], [1.3, 2.2], [2.2, 2.2]], 2.2, [1.6], r + 0.08, 0.34, { smooth: false, noseY: 1.38, archY: r, start: 0.15 }), W / 2, 0.03, -W / 4);
   k.profile('body', bodyShape([[0.15, 2.2], [2.2, 2.2]], 2.2, [1.6], r + 0.08, 0.34, { smooth: false, noseY: 2.2, archY: r, start: 0.15 }), W / 2, 0.03, W / 4);
   // Upper deck, over the cab too, with a rounded roof.
-  k.profile('body', polyShape([[0.25, 2.2], [0.25, 3.62], [0.42, 3.92], [0.75, 4.04], [L - 0.5, 4.04], [L - 0.12, 3.86], [L - 0.04, 3.5], [L - 0.04, 2.2]], 0.03), W, 0.06);
+  busLoft(k, polyShape([[0.25, 2.2], [0.25, 3.62], [0.42, 3.92], [0.75, 4.04], [L - 0.5, 4.04], [L - 0.12, 3.86], [L - 0.04, 3.5], [L - 0.04, 2.2]], 0.03), W, 0.06, { shoulder: 0.16, at: [0.25, 0.42, 0.75, L - 0.5, L - 0.12, L - 0.04] });
   // The front: the bonnet and radiator on the nearside, the cab on the offside.
   k.box('chrome', 0.8, 0.7, 0.05, -W / 4, 0.9, 0.14);
   if (!k.far) for (let i = 0; i < 6; i++) k.box('black', 0.72, 0.04, 0.02, -W / 4, 0.62 + i * 0.11, 0.11);
@@ -1027,7 +1065,7 @@ function singleDecker(k: Kit): void {
   const W = k.W;
   const L = k.L;
   const r = 0.5;
-  k.profile('body', bodyShape([[0.06, 2.6], [0.4, 2.95], [0.8, 3.0], [L - 0.8, 3.0], [L - 0.2, 2.85], [L - 0.04, 2.5]], L, [1.75, 6.6], r + 0.08, 0.34, { noseY: 1.9, tailY: 1.8, archY: r }), W, 0.08);
+  busLoft(k, bodyShape([[0.06, 2.6], [0.4, 2.95], [0.8, 3.0], [L - 0.8, 3.0], [L - 0.2, 2.85], [L - 0.04, 2.5]], L, [1.75, 6.6], r + 0.08, 0.34, { noseY: 1.9, tailY: 1.8, archY: r }), W, 0.08, { shoulder: 0.14, axles: [1.75, 6.6], r, sill: 0.34, at: [0.06, 0.4, 0.8, L - 0.8, L - 0.2, L - 0.04] });
   k.box('glass', W - 0.25, 1.0, 0.05, 0, 1.95, 0.0);
   const gl = (y0: number, y1: number, z0: number, z1: number) => k.pair('glass', 0.02, y1 - y0, z1 - z0, W / 2 + 0.002, (y0 + y1) / 2, (z0 + z1) / 2);
   gl(1.55, 2.5, 1.4, L - 0.6);
@@ -1053,7 +1091,7 @@ function coach(k: Kit): void {
   const W = k.W;
   const L = k.L;
   const r = 0.48;
-  k.profile('body', bodyShape([[0.08, 2.4], [0.5, 2.95], [1.2, 3.05], [L - 1.0, 3.05], [L - 0.3, 2.85], [L - 0.04, 2.4]], L, [1.8, 6.6], r + 0.08, 0.34, { noseY: 1.6, tailY: 1.6, archY: r }), W, 0.12);
+  busLoft(k, bodyShape([[0.08, 2.4], [0.5, 2.95], [1.2, 3.05], [L - 1.0, 3.05], [L - 0.3, 2.85], [L - 0.04, 2.4]], L, [1.8, 6.6], r + 0.08, 0.34, { noseY: 1.6, tailY: 1.6, archY: r }), W, 0.12, { shoulder: 0.2, axles: [1.8, 6.6], r, sill: 0.34, at: [0.08, 0.5, 1.2, L - 1.0, L - 0.3, L - 0.04] });
   // The raked, curved screen; side windows; curved glass lights along the roof's edges.
   k.profile('glass', polyShape([[-0.01, 1.45], [0.2, 2.5], [0.5, 2.9], [0.6, 2.9], [0.6, 1.45]]), W - 0.2, 0.02);
   k.pair('glass', 0.02, 0.85, L - 1.6, W / 2 + 0.002, 2.1, L / 2 + 0.3);
