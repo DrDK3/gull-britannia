@@ -67,28 +67,142 @@ const MAT = sharedAll({
 });
 
 /** A net over a roof: a mesh of tarred twine, repeated `rx` by `ry` times (a texture of its own for each). */
-function netTexture(rx: number, ry: number): THREE.CanvasTexture {
+/**
+ * Netting of tarred twine (ground7; File 3's nets read as slabs of dark glass): a diamond mesh about 10 cm across, the
+ * twine a weathered tarred brown, open between, with a knot at each crossing, and only the faintest veil: seen from
+ * across the harbour it is a brown haze over the slates, the roof showing through it.
+ */
+function netTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const x = c.getContext('2d')!;
-  // A faint veil of tarred twine, so that a net reads from across the harbour, and the mesh over it close to.
-  x.fillStyle = 'rgba(40, 46, 38, 0.32)';
+  // The faintest veil (a net's twines blur together at range), then the twine: tarred, weathered brown, paler than
+  // the slates under it so that the net reads on a roof.
+  x.fillStyle = 'rgba(96, 82, 62, 0.08)';
   x.fillRect(0, 0, 64, 64);
-  x.strokeStyle = 'rgba(30, 34, 28, 0.95)';
-  x.lineWidth = 4;
-  for (const k of [0, 32, 64]) {
+  x.strokeStyle = 'rgba(104, 88, 64, 0.95)';
+  x.lineWidth = 4.5;
+  x.lineCap = 'round';
+  // Two meshes a tile each way, on the diagonal: the lines wrap across the tile's edges.
+  for (const k of [-64, -32, 0, 32, 64]) {
     x.beginPath();
     x.moveTo(k, 0);
+    x.lineTo(k + 64, 64);
+    x.moveTo(k + 64, 0);
     x.lineTo(k, 64);
-    x.moveTo(0, k);
-    x.lineTo(64, k);
     x.stroke();
+  }
+  x.fillStyle = 'rgba(88, 72, 52, 1)';
+  // A knot where the twines cross (every 16 px on the diagonal lattice).
+  for (let kx = 0; kx <= 64; kx += 16) {
+    for (let ky = 0; ky <= 64; ky += 16) {
+      if ((kx + ky) % 32 !== 0) continue;
+      x.beginPath();
+      x.arc(kx, ky, 3.4, 0, Math.PI * 2);
+      x.fill();
+    }
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.repeat.set(rx, ry);
+  t.anisotropy = 4;
   return t;
+}
+
+/** The net's mesh: one tile of the texture is this many metres (two diamonds of about 10 cm). */
+const NET_TILE_M = 0.2;
+
+/**
+ * A net laid over a roof (ground7): a sheet staked at its corners that lies on the slates and ridge under it and sags
+ * between them, hanging down over the eaves where the roof ends. `roof(e, n)` is what is under it (the bake's top);
+ * the sheet settles on it by relaxation, each point drawn to its neighbours and pulled down a little, never through
+ * what is under it. Drawing only: the net's place and size are the game's (m3.ts).
+ */
+function drapedNet(p: Prop, w: number, l: number, roof: (e: number, n: number) => number): THREE.BufferGeometry {
+  const step = 0.5;
+  const nx = Math.max(2, Math.round(w / step) + 1);
+  const nz = Math.max(2, Math.round(l / step) + 1);
+  const h0 = p.pos.h;
+  // What holds the sheet up at each point (local metres over the prop's foot): the roof where the roof is near the net's
+  // height, else nothing for 4.5 m (over a yard or a lower roof it hangs as a skirt).
+  const support = new Float32Array(nx * nz);
+  const y = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const lx = -w / 2 + (w * i) / (nx - 1);
+      const lz = -l / 2 + (l * j) / (nz - 1);
+      const r = roof(p.pos.e + lx, p.pos.n - lz) + 0.15 - h0;
+      const s = r > -4 ? r : -4.5;
+      support[j * nx + i] = s;
+      y[j * nx + i] = Math.max(s, 0);
+    }
+  }
+  // Relax: each point the mean of its neighbours, less a little for its weight, never under what holds it.
+  const sag = 0.012;
+  for (let it = 0; it < 160; it++) {
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const v = j * nx + i;
+        let sum = 0;
+        let k = 0;
+        if (i > 0) {
+          sum += y[v - 1]!;
+          k++;
+        }
+        if (i < nx - 1) {
+          sum += y[v + 1]!;
+          k++;
+        }
+        if (j > 0) {
+          sum += y[v - nx]!;
+          k++;
+        }
+        if (j < nz - 1) {
+          sum += y[v + nx]!;
+          k++;
+        }
+        y[v] = Math.max(support[v]!, sum / k - sag);
+      }
+    }
+  }
+  const pos = new Float32Array(nx * nz * 3);
+  const uv = new Float32Array(nx * nz * 2);
+  for (let j = 0; j < nz; j++) {
+    for (let i = 0; i < nx; i++) {
+      const v = j * nx + i;
+      pos.set([-w / 2 + (w * i) / (nx - 1), y[v]!, -l / 2 + (l * j) / (nz - 1)], v * 3);
+    }
+  }
+  // The mesh's own length along the sheet, so the diamonds keep their size where it hangs.
+  const mid = (a: number) => Math.floor(a / 2);
+  const dist = (a: number, b: number) => Math.hypot(pos[a * 3]! - pos[b * 3]!, pos[a * 3 + 1]! - pos[b * 3 + 1]!, pos[a * 3 + 2]! - pos[b * 3 + 2]!);
+  for (let j = 0; j < nz; j++) {
+    let u = 0;
+    uv[(j * nx + mid(nx)) * 2] = 0;
+    for (let i = mid(nx) + 1; i < nx; i++) uv[(j * nx + i) * 2] = u += dist(j * nx + i, j * nx + i - 1) / NET_TILE_M;
+    u = 0;
+    for (let i = mid(nx) - 1; i >= 0; i--) uv[(j * nx + i) * 2] = u -= dist(j * nx + i, j * nx + i + 1) / NET_TILE_M;
+  }
+  for (let i = 0; i < nx; i++) {
+    let v = 0;
+    uv[(mid(nz) * nx + i) * 2 + 1] = 0;
+    for (let j = mid(nz) + 1; j < nz; j++) uv[(j * nx + i) * 2 + 1] = v += dist(j * nx + i, (j - 1) * nx + i) / NET_TILE_M;
+    v = 0;
+    for (let j = mid(nz) - 1; j >= 0; j--) uv[(j * nx + i) * 2 + 1] = v -= dist(j * nx + i, (j + 1) * nx + i) / NET_TILE_M;
+  }
+  const idx: number[] = [];
+  for (let j = 0; j < nz - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i;
+      idx.push(a, a + nx, a + 1, a + 1, a + nx, a + nx + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, shadow = true) => {
@@ -182,7 +296,8 @@ interface FreshSplat {
 }
 const freshSplat = (): FreshSplat => ({ base: 0, t: 9, r0: 0, steep: 0, centre: new THREE.Vector3(), n: new THREE.Vector3(), q: new THREE.Quaternion(), run: new THREE.Vector3(), off: new Float32Array(SPLAT_PARTS * 2), r: new Float32Array(SPLAT_PARTS) });
 
-function buildProp(p: Prop): THREE.Object3D {
+/** `roof(e, n)`, where given, is what lies under a prop that is draped over something (a net). */
+function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Object3D {
   // File 4's boat, jetty and stores (m4props.ts).
   if (M4_PROPS.has(p.kind)) return buildM4Prop(p);
   // File 5's ferry, dog, steamer, train and the rest (m5props.ts).
@@ -266,26 +381,31 @@ function buildProp(p: Prop): THREE.Object3D {
       break;
     }
     case 'net': {
-      // Netting over a roof, staked at the corners, with a skirt hanging down each side.
+      // Netting over a roof, staked at the corners: draped on the slates and hanging over the eaves (drapedNet).
       const w = (p.data?.w as number) ?? 10;
       const l = (p.data?.l as number) ?? 10;
-      const map = netTexture(w / 0.9, l / 0.9);
-      const mat = new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
-      const top = new THREE.PlaneGeometry(w, l, 1, 1);
-      top.rotateX(-Math.PI / 2);
-      add(g, top, mat, 0, 0, 0, false);
-      const skirtMap = netTexture(w / 0.9, 2);
-      const skirtMat = new THREE.MeshStandardMaterial({ map: skirtMap, transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
-      for (const [x, z, ry, len] of [
-        [0, -l / 2, 0, w],
-        [0, l / 2, 0, w],
-        [-w / 2, 0, Math.PI / 2, l],
-        [w / 2, 0, Math.PI / 2, l],
-      ] as const) {
-        const skirt = add(g, new THREE.PlaneGeometry(len, 1.8), skirtMat, x, -0.9, z, false);
-        skirt.rotation.y = ry;
+      const mat = new THREE.MeshStandardMaterial({ map: netTexture(), transparent: true, side: THREE.DoubleSide, roughness: 1, depthWrite: false });
+      const geo = roof ? drapedNet(p, w, l, roof) : new THREE.PlaneGeometry(w, l, 1, 1).rotateX(-Math.PI / 2);
+      if (!roof) {
+        const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (w / NET_TILE_M), uv.getY(k) * (l / NET_TILE_M));
       }
-      for (const x of [-w / 2, w / 2]) for (const z of [-l / 2, l / 2]) add(g, new THREE.CylinderGeometry(0.04, 0.05, 0.6, 6), MAT.darkWood, x, -0.25, z);
+      add(g, geo, mat, 0, 0, 0, false);
+      // A stake at each corner, where the sheet comes down to it.
+      const ys = geo.getAttribute('position') as THREE.BufferAttribute;
+      const corners: [number, number][] = [[-w / 2, -l / 2], [w / 2, -l / 2], [-w / 2, l / 2], [w / 2, l / 2]];
+      for (const [x, z] of corners) {
+        let best = 0;
+        let bd = Infinity;
+        for (let k = 0; k < ys.count; k++) {
+          const d = Math.hypot(ys.getX(k) - x, ys.getZ(k) - z);
+          if (d < bd) {
+            bd = d;
+            best = k;
+          }
+        }
+        add(g, new THREE.CylinderGeometry(0.04, 0.05, 0.6, 6), MAT.darkWood, x, ys.getY(best) - 0.25, z);
+      }
       break;
     }
     case 'peg': {
@@ -698,7 +818,7 @@ export class MissionView {
       this.mudHolder.add(this.mud.mesh);
     }
     for (const p of mission.props) {
-      const o = buildPayoffProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p);
+      const o = buildPayoffProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
       this.props.set(p, o);
       this.group.add(o);
     }

@@ -76,6 +76,7 @@ import { bedBehindQuays, drawnGround, snapToWalls } from './fabric/groundFit'; /
 import { tileLargeMeshes } from './tiles'; // Gull Britannia (agent budget)
 // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/: quays, squares, forecourts, yards, slips).
 import { flushRails, GROUND_HEAD, GROUND_PAINT, GROUND_UNIFORMS, startTownGround } from './ground67';
+import { setShelves, SHELF_HEAD, SHELF_PAINT, SHELF_UNIFORMS } from './ground67/shelves';
 import { QUAY_TAR_M } from './ground67/mask';
 import { inRing, LAWNS } from './green/greenMask';
 import { AUTO_BOXES, WHARF_RAILS } from './ground67/areas';
@@ -348,6 +349,8 @@ export class DartScene {
     this.input = input;
     // Gull Britannia: (the lead, O-44) the ground without the houses' shelves, for the terrace rule alone.
     if (shelves && input.town) this.streetInput = { ...input, town: { ...input.town, values: withoutShelves(shelves.uncut, shelves.cut, input.town.values) } };
+    // Gull Britannia (ground7, X-6): the shelves' faces drawn as rubble walls in the terrain's shader (drawing only).
+    if (shelves && input.town) setShelves(input.town.spec, shelves.uncut, shelves.cut, input.town.values);
     // Gull Britannia: a parking apron under every bay of the Embankments, laid before anything is stood on the street
     // (src/render/roads.ts, `setAprons`).
     if (this.roadNet && input.roads) layEmbankmentAprons(this.roadNet, input.roads.roads, (e, n) => this.groundAt(e, n), input.features?.buildings);
@@ -2053,6 +2056,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
     shader.uniforms.uGround = GROUND_UNIFORMS.uGround; // Gull Britannia: set when the mask is built (ground67)
     shader.uniforms.uGroundBox = GROUND_UNIFORMS.uGroundBox;
     shader.uniforms.uCourse = GROUND_UNIFORMS.uCourse; // Gull Britannia (streets): the courses' direction (ground67)
+    shader.uniforms.uShelf = SHELF_UNIFORMS.uShelf; // Gull Britannia (ground7): the shelves' faces (ground67/shelves.ts)
+    shader.uniforms.uShelfBox = SHELF_UNIFORMS.uShelfBox;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vUpright;\nvarying float vTide;')
       // Gull Britannia: (surfaces) the tide (m ODN), from the fixed scenery's lift: its group sits at -waterLevel.
@@ -2067,6 +2072,7 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         uniform sampler2D uMask;
         uniform vec4 uMaskBox;
         ${GROUND_HEAD}
+        ${SHELF_HEAD}
         float tHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float tNoise(vec2 p) {
           vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -2155,6 +2161,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         roughnessFactor = mix(roughnessFactor, 0.22, gWet * gPaved);`,
       );
     greenGround(shader); // Gull Britannia: lawns, vegetable plots, fields and hedgebanks (src/render/green/ground.ts)
+    // Gull Britannia (ground7, X-6): the shelves' faces as rubble walls, over the green paint (ground67/shelves.ts).
+    shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `${SHELF_PAINT}\n#include <alphamap_fragment>`);
   };
 }
 
