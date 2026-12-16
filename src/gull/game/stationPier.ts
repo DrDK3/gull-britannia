@@ -9,11 +9,12 @@
  * on today's within a metre) both show a link about 4 m wide running east from the road along the building's south
  * end and, at its end, a pontoon about 21 m by 10 m whose middle lies at (-251.3, 357.0) on the first and (-253.6,
  * 358.2) on the second. Wikipedia (Dartmouth railway station) gives the jetty 13 ft 6 in by 78 ft and the pontoon 70 ft
- * by 30 ft: 4.1 by 23.8 m and 21.3 by 9.1 m, the jetty's length counted from the road. E for all of that.
+ * by 30 ft: 4.1 by 23.8 m and 21.3 by 9.1 m, the jetty's length counted from the road.
  *
- * Estimates (A): the quay is today's (the Embankment was carried out over the jetty's inner end in 1986), so the
+ * Estimates (E) and assumptions (A): the quay is today's (A) (the Embankment was carried out over the jetty's inner end in 1986), so the
  * fixed jetty is the 3.6 m of it beyond today's quay edge and the 1928 bridge the 10 m between that and the pontoon;
- * the pontoon's bearing (4 degrees, the quay's); the bridge's width (4 m: "wide enough for a vehicle").
+ * the pontoon's bearing (4 degrees, the quay's: E); the bridge's width (4 m: E); the stage's roof 3.1 m over its
+ * deck, pitched (D45, A: the 1928 photograph shows a barrel roof, nothing read shows the 1960s).
  *
  * Pure figures: no three.js, no DOM. The drawing is src/gull/view/river1967.ts (piers1967) and src/render/pontoons.ts.
  */

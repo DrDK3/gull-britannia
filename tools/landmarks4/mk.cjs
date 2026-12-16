@@ -20,9 +20,10 @@ const views = {
     ['station_river', cam(-200, 352, 2.5, -262, 358, 3)],
   ],
   warfleet: [
-    ['warfleet_air', cam(90, -560, 70, -45, -650, 5)],
-    ['warfleet_river', cam(60, -700, 5, -45, -655, 6)],
-    ['warfleet_gull', cam(10, -610, 20, -50, -665, 8)],
+    ['warfleet_air', cam(150, -520, 60, -20, -630, 5)],
+    ['warfleet_river', cam(12, -606, 3, -6, -629, 6)],
+    ['warfleet_gull', cam(40, -600, 20, -10, -630, 6)],
+    ['warfleet_road', cam(-16, -646, 1.8, -5, -628, 7)],
   ],
   castle: [
     ['castle_air', cam(300, -520, 70, 480, -650, 10)],
