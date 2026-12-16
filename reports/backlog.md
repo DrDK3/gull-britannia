@@ -2,6 +2,46 @@
 
 Bugs and gaps found while working on something else, with steps to reproduce. Each is outside the package in which it was found. Sizes: S is under a day, M is a few days, L is a week or more.
 
+## The owner's list of 16 December 2026
+
+From a fly-through of the live game at 08.30 on 16 December (`main` 3413874 was live then; File 7's way home went live
+half an hour later). The owner's words, in full:
+
+> The following are a result of a fly though at 08:30 on 16.12.26 - please ignore any requests that have already been listed or completed but are yet to push.
+>
+> Please create a discoverable mission related to [Dartmouth Castle](https://www.google.com/search?kgmid=%2Fm%2F09w2bx) passages: Built for coastal defense on the River Dart, the fortress incorporates underground passages and gun towers designed to support artillery defense..
+>
+> Please improve graphic fidelity of all boats, ships, cars and lorries.
+>
+> Please add the Floating Bridge pub, and any others that were open in 1967 - Make the Dolphin Pub the HQ for the local resistance.
+>
+> Please check every path in the game and improve graphic fidelity - many seem to be too high above ground, too thick or disconnected.
+>
+> Please check for 'sunken houses' and correct
+>
+> Please improve Russian defences around BRNC and improve graphic fidelity of the grounds
+>
+> Please check every road in the game for graphic fidelity - many seem to have breaks in the road, too high above ground, too thick or disconnected.
+>
+> Please enable random testing of SAM missiles against gulls
+>
+> Please ensure cars cannot go through people
+>
+> Please improve graphic fidelity for Scrumpy while maintaining character and appeal and playability for the player - the thick black outline is distracting
+
+| # | What | Size | State |
+| --- | --- | --- | --- |
+| O-67 | A discoverable mission in Dartmouth Castle's passages (the gun tower, the passages under it, the batteries) | L | Open. Nothing of the castle is hollow today (`src/render/landmarks67/castle.ts`: walls, platforms and casemates, all solid blocks), and File 6 stands on the Old Battery beside it. To be built by an agent once agent `castleway` (the ground and the church beside the castle) has handed back and been baked: rooms a gull can walk and fly through (the pattern of the carriage, the market and S-197's hull), found in free flight and not listed on the title until it is found |
+| O-68 | Graphic fidelity of all boats, ships, cars and lorries | L | Open. The cars and lorries were re-modelled by their marks on 15 December (O-51) and the moored fleet is 21 types of 1967 (`fleet1967.ts`); the owner has seen both and asks for more. Queued for an agent: the shapes are measured into the bake's lists, so it is a bake |
+| O-69 | The Floating Bridge pub, and any others open in 1967; the Dolphin as the headquarters of the local resistance | L | Open. The Floating Bridge Inn has had its list entry's walls and a name board since 12 December (`INN_BOARDS`, at (-269, 957)), and plainly does not read as a pub from the air: no hanging sign, no painted front. Eight inns have boards and two (the Seven Stars, the Cherub) are built as themselves; the research's table (`docs/1967/oldtown.md`) is to be read again for every house licensed in 1967 on both banks. The Dolphin in Market Street is drawn under the name the research gave it for 1967, ROYAL UNION INN: see D120. Section G's back room is in a chandlery in Lower Street in the story today (`story/cast.ts`): it moves |
+| O-70 | Every path: too high above the ground, too thick, or disconnected | L | **In hand in part**: agent `castleway` has the steep paths whose strip floats over the cut ground and Castle Steps. The rest (every path in both towns and the country beyond, measured by `tests/fabric/roadAudit.test.ts`: 215 m of floating strip today) is queued with O-73 for the agent after it |
+| O-71 | "Sunken houses" | L | **In part**: houses buried at the rear were given shelves on 14 December (O-44) and `tests/fabric/facadeAudit.test.ts` stands at 727 m of wall showing under 1.8 m; St Petrox in its hillside is agent `castleway`'s (E-28). Left and queued with O-70 and O-73: houses under a road's bank, a terrace's lower houses, St Barnabas, and any house whose door or ground-floor windows are under the road or the ground in front of it, which nothing counts yet |
+| O-72 | Russian defences round the College, and the fidelity of its grounds | L | Open. The College has its banners, two poles, a saluting base and the parade ground's mast; the S-125 troop is on Coronation Park below it. Queued for an agent (scenery: a bake) |
+| O-73 | Every road: breaks, too high above the ground, too thick, or disconnected | L | Open again. Every road on Dartmouth's side was fitted to its fronts on 15 December (O-48) and Kingswear's contour roads were cut into the hill (O-17); the owner still sees breaks and thick, floating strips. Queued with O-70 for the agent after `castleway`: the ground, a bake of every grid, and the traffic's plans in hand |
+| O-74 | Random testing of the SAM batteries against gulls | M | Open. The two batteries are scenery (`src/gull/game/battery.ts`); nothing is launched. To be built as the tank's gun and the jets were: a practice round by a seeded chance, told on the plate before it flies, with an answer the player is told, one rung at most and never the end of a file. Queued for the agent after `walkout` (which has the hazards in Files 1, 3 and 4) |
+| O-75 | Cars must not go through people | M | Open: the lead, now. Cars and walkers give way to the tank and not, so far as the lead knows, to each other; to be measured first on the real town (how often a vehicle's hull meets a person in ten minutes, and whether it is walkers or the standing crowd) |
+| O-76 | Scrumpy at a higher fidelity, keeping the character and the playability; the thick black outline distracts | M | Open: the lead, now. The hero alone is drawn with an outline shell so that a white gull reads against a pale sky (`src/gull/view/gullModel.ts`, `outlinedRigMaterial`) |
+
 ## The seventh fresh-eyes review, 16 December 2026
 
 `reports/reviews/fresh-eyes-2026-12-16-seventh.md` (agent critic7; pictures in `docs/screenshots/review-7/`, step files
@@ -649,6 +689,7 @@ D3 to D10 were decided by the owner on 11 December 2026: every recommended defau
 | D105 | **How hard the cruiser's own gulls are** (agent `homeward`, D94) | The galley's two gulls never come under 7 m over the water nor under her side, a cuff is a shove and at most a tumble (the beak is empty by then), and it is never a rung nor the file. The literal stranger was cuffed on one start in twenty. *Recommended: as built.* | Open |
 | D106 | **A Baklanov who was never fed** (agent `homeward`, D94) | He does not come: the lead outflies the galley's gulls alone, and they give up at the range's edge. The other way (he comes anyway) makes the walk-in matter less. *Recommended: as built.* | Open |
 | D107 | **File 7's length** (agent `homeward`, D94) | About 40 s longer for a first-time player (the sheet at 120 to 161 s), par 190 s; the tea's clock comes off the plate at the hit (the lead). *Recommended: as built.* | Open |
+| D120 | **The Dolphin's name in June 1967** (the lead, O-69) | The research has today's Dolphin in Market Street as the Royal Union Inn in 1967 (`docs/1967/oldtown.md`, from the 1967 audit), and it is drawn so. The owner asks for "the Dolphin Pub" as the Resistance's headquarters. *Recommended, and to be built unless the owner says otherwise:* in this June the Kommandatura has struck both "Royal" and "Union" from licensed premises, the landlord has painted a dolphin over the board, and everybody calls it the Dolphin; the old name shows through the paint. (D108 to D119 are kept for agent `walkout` and the agents after it.) | Open |
 
 ## Mission 2
 
