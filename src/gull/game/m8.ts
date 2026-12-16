@@ -284,10 +284,10 @@ export class Mission8 extends Mission {
       [1.05, 3.95],
     ];
     return [
-      { anim: 'outrage', wait: 1.4, busy: true, say: B('gun', this.gunUses % 3) },
+      { anim: 'outrage', wait: 1.4, busy: true, rapt: true, say: B('gun', this.gunUses % 3) },
       ...out.map((p) => via(p, true)),
       { e: g.e, n: g.n, yaw: ALONG, anim: 'scrub', wait: SCRUB_S, busy: true, rapt: true },
-      { anim: 'read', yaw: ALONG, wait: ENTRY_S, busy: true, say: B('entry', this.gunUses % 3) },
+      { anim: 'read', yaw: ALONG, wait: ENTRY_S, busy: true, rapt: true, say: B('entry', this.gunUses % 3) },
       ...[...out].reverse().map((p) => via(p, false)),
     ];
   }
@@ -488,7 +488,7 @@ export class Mission8 extends Mission {
     // He sees a visitor (nothing in its beak) for the first time.
     if (!this.visited && a.seesGull && this.beak !== this.dossier && pl !== 'outside' && pl !== 'stair') {
       this.visited = true;
-      if (!this.away()) a.say(barks('m8', 'pichugin', 'visitor')[0]!, 3.4);
+      if (!this.away()) this.beat('m8.visitor');
     }
 
     // At the gun: the first time, Mother says go.
@@ -504,7 +504,8 @@ export class Mission8 extends Mission {
     this.wasAway = away;
     if (a.state === GuardState.Routine && this.dossier.state !== ItemState.Placed && !this.delivered && this.thiefSaid < this.gunUses) {
       this.thiefSaid = this.gunUses;
-      a.say(barks('m8', 'pichugin', 'theft')[(this.gunUses - 1) % 2]!, 3.4);
+      if (this.thiefSaid === 1) this.beat('m8.thief');
+      else a.say(barks('m8', 'pichugin', 'theft')[(this.gunUses - 1) % 2]!, 3.4);
     }
     if (!this.howSaid && (this.caught >= 2 || this.missed >= 2) && !this.delivered) {
       this.howSaid = true;
@@ -723,10 +724,10 @@ export class Mission8 extends Mission {
 
   override gradeBands(): GradeBand[] {
     return [
-      [1150, 'A+', 'Distinguished Gull Cross (Archived)'],
-      [950, 'A', 'Exemplary'],
-      [750, 'B', 'Satisfactory'],
-      [500, 'C', 'Adequate, and Thanked'],
+      [2200, 'A+', 'Distinguished Gull Cross (Archived)'],
+      [1800, 'A', 'Exemplary'],
+      [1300, 'B', 'Satisfactory'],
+      [800, 'C', 'Adequate, and Thanked'],
       [0, 'D', 'Under Review'],
     ];
   }

@@ -62,6 +62,11 @@ export const M8_STORY: FileStory = {
 
   radio: [
     {
+      id: 'm8.found',
+      when: 'Free flight: the first time the gull goes in at one of the battery’s ways in. The file is found, and kept.',
+      lines: [say('mother', 'There is a file in there with your name on it. I have put it in the cabinet. Open it now, or fly on. It keeps.')],
+    },
+    {
       id: 'm8.start',
       when: 'The file opens, in the south-west casemate beside the gun.',
       lines: [say('mother', 'The Old Battery. The garrison’s archive. Nobody has visited since March, and it shows.'), say('mother', 'The archivist is next door, reading aloud. Have a look at him first.')],
@@ -278,7 +283,7 @@ export const M8_STORY: FileStory = {
       },
     ],
   },
-  lost: 'The operation was lost. The operative was not. The file is in Plymouth, and will be read there by somebody less kind.',
+  lost: 'The operation was lost. The operative was not. Nothing is filed: the file is in Plymouth, to be read there by somebody less kind.',
 
   intercept: {
     id: 'm8.intercept',

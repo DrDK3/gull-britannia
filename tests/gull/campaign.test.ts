@@ -15,13 +15,14 @@ import { M4_WATER } from '../../src/gull/game/m4';
 import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
 import { M7_WATER } from '../../src/gull/game/m7';
+import { M8_WATER } from '../../src/gull/game/m8';
 import { OPERATION_IDS, conditionsFor, createMission } from '../../src/gull/game/operations';
 import { STORY, hasBeat, type FileId } from '../../src/gull/game/story';
 import { realTown } from './realtown';
 
 const ROOT = join(__dirname, '../..');
 const FILES = OPERATION_IDS.filter((id) => id !== 'free') as FileId[];
-const WATER: Partial<Record<FileId, number>> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER };
+const WATER: Partial<Record<FileId, number>> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER };
 
 /** A file's own source: the mission and the modules beside it that share its name (m3.ts, m3watch.ts…). */
 function sourceOf(id: FileId): string {
@@ -31,8 +32,10 @@ function sourceOf(id: FileId): string {
 }
 
 describe('The campaign, as a chain', () => {
-  it('has six files and a postscript, in order, the same in operations.ts, the title screen and the story', () => {
-    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']);
+  it('has six files, a postscript and a file found, in order, the same in operations.ts, the title screen and the story', () => {
+    expect(FILES).toEqual(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']);
+    // (archive, D121) File 8 is found, not issued: the title screen lists it from the find on, in a row of its own.
+    expect(OPERATIONS.filter((o) => o.found).map((o) => o.id)).toEqual(['m8']);
     expect(OPERATIONS.map((o) => o.id)).toEqual(FILES);
     expect(OPERATIONS.every((o) => o.playable)).toBe(true);
     FILES.forEach((id, i) => {
@@ -65,7 +68,7 @@ describe('The campaign, as a chain', () => {
   it.each(FILES)('%s: has a story line for every beat it plays, a start, a Compromised end and a warning at “alarmed”', (id) => {
     const src = sourceOf(id);
     const asked = new Set<string>();
-    for (const x of src.matchAll(/\b(?:beat|beatOnce|sayLine|sayLineOnce|line|played|hasPlayed)\(\s*(?:'[^']*',\s*)?'(m[1-7]\.[a-z0-9_]+|common\.[a-z0-9_]+)'/g)) asked.add(x[1]!);
+    for (const x of src.matchAll(/\b(?:beat|beatOnce|sayLine|sayLineOnce|line|played|hasPlayed)\(\s*(?:'[^']*',\s*)?'(m[1-8]\.[a-z0-9_]+|common\.[a-z0-9_]+)'/g)) asked.add(x[1]!);
     // The first argument of sayLineOnce is a key, not a beat: the pattern above takes the second when there are two.
     const missing = [...asked].filter((b) => !hasBeat(b));
     expect(missing, id).toEqual([]);
@@ -80,13 +83,16 @@ describe('The campaign, as a chain', () => {
 
   it('unlocks in order: each file opens the next, and the last opens nothing', () => {
     // As the title screen has it (App.tsx): File 1 always, then each file once the one before is done.
-    const unlocked = (done: string[]) => OPERATIONS.filter((_, i) => i === 0 || done.includes(OPERATIONS[i - 1]!.id)).map((o) => o.id);
+    // (archive) A file found, not issued, is open once it is found, and opens nothing.
+    const unlocked = (done: string[], found: string[] = []) => OPERATIONS.filter((o, i) => (o.found ? found.includes(o.id) : i === 0 || done.includes(OPERATIONS[i - 1]!.id))).map((o) => o.id);
     expect(unlocked([])).toEqual(['m1']);
+    const issued = FILES.filter((id) => !OPERATIONS.find((o) => o.id === id)!.found);
     const done: string[] = [];
-    for (const id of FILES) {
+    for (const id of issued) {
       expect(unlocked(done)).toContain(id);
       done.push(id);
     }
-    expect(unlocked(done)).toEqual(FILES);
+    expect(unlocked(done)).toEqual(issued);
+    expect(unlocked([], ['m8'])).toEqual(['m1', 'm8']);
   });
 });

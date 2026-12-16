@@ -31,7 +31,7 @@ import { inPassages } from './passages';
 export type Issuer = 'section' | 'garrison';
 
 /** Where a medal can be earned: a file, free flight, or anywhere the gull flies. */
-export type MedalWhere = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'free';
+export type MedalWhere = 'm1' | 'm2' | 'm3' | 'm4' | 'm5' | 'm6' | 'm7' | 'm8' | 'free';
 
 /** A ribbon: its stripes from one edge to the other (colour, relative width). Drawn in code (ui/MedalArt.tsx). */
 export type Ribbon = readonly (readonly [string, number])[];
@@ -96,7 +96,7 @@ const FILE_CLASSES = ['Third Class', 'Second Class', 'First Class'] as const;
 
 /** What a play-through did, as the medals read it. Plain data: a test can write one by hand. */
 export interface Tally {
-  /** The operation: 'm1' to 'm7', or 'free'. */
+  /** The operation: 'm1' to 'm8', or 'free'. */
   op: string;
   /** How the file ended, once it has (free flight never ends). */
   outcome?: 'complete' | 'compromised';
@@ -187,6 +187,8 @@ export const MEDALS: readonly Medal[] = [
   { id: 'file.m5', name: 'The Mid-River Medal', issuer: 'section', classes: FILE_CLASSES, ribbon: [[SKY, 2], [CREAM, 1], [SEA, 2], [CREAM, 1], [SKY, 2]], shape: 'hexagon', emblem: 'ship', citation: 'For an exchange in mid-river, effected with a dog and without a receipt.', hint: fileHint(5), where: ['m5'], rule: fileRule('m5') },
   { id: 'file.m6', name: 'The Last Ferry Medal', issuer: 'section', classes: FILE_CLASSES, ribbon: [[NAVY, 4], [STRAW, 1], [NAVY, 4]], shape: 'shield', emblem: 'key', citation: 'For a warrant delivered into the correct hand before the ferry left, which it then did.', hint: fileHint(6), where: ['m6'], rule: fileRule('m6') },
   { id: 'file.m7', name: 'The Elevenses Medal', issuer: 'section', classes: FILE_CLASSES, ribbon: [[MAROON, 2], [CREAM, 2], [MAROON, 2]], shape: 'lozenge', emblem: 'cup', citation: 'For services to a samovar aboard a foreign cruiser, at the customary hour.', hint: fileHint(7), where: ['m7'], rule: fileRule('m7') },
+  // (archive) File 8 is found, not issued: its hint does not name it before it is found (D121).
+  { id: 'file.m8', name: 'The Casemate Medal', issuer: 'section', classes: FILE_CLASSES, ribbon: [[KHAKI, 2], [CREAM, 1], [NAVY, 2], [CREAM, 1], [KHAKI, 2]], shape: 'octagon', emblem: 'folder', citation: 'For the recovery of a file from an archive that had not been visited since March, with thanks declined.', hint: 'Find a file, then close it. Unseen, the Second Class; with no question raised, the First.', where: ['m8'], rule: fileRule('m8') },
   // ---- Section G: the campaign and the survey
   { id: 'campaign', name: 'The Closed Folder', issuer: 'section', ribbon: [[NAVY, 1], [BILLRED, 1], [CREAM, 3], [BILLRED, 1], [NAVY, 1]], shape: 'shield', emblem: 'folder', citation: 'For six files closed and none of them lost in the post. The folder is closed. It may be reopened.', hint: 'Close Files 1 to 6.', where: [...CAMPAIGN_FILES], rule: (t) => yes(t.outcome === 'complete' && CAMPAIGN_FILES.every((f) => t.filesDone.includes(f))) },
   { id: 'survey', name: 'The Theodolite Medal', issuer: 'section', classes: ['Chainman', 'Leveller', 'Surveyor'], ribbon: [[OLIVE, 2], [CREAM, 1], [OLIVE, 1], [CREAM, 1], [OLIVE, 2]], shape: 'disc', emblem: 'theodolite', citation: 'For the survey of an occupied town by standing still on it, repeatedly.', hint: `Free flight: fix the survey’s stations for Form 27G. ${SURVEY_AT[0]} for the first class.`, where: ['free'], rule: (t) => (t.op === 'free' ? reach(t.surveyFixed, SURVEY_AT) : 0) },
@@ -259,7 +261,7 @@ export interface MedalCase {
 
 export const emptyCase = (): MedalCase => ({ version: 1, held: {} });
 
-const OPS = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'free']);
+const OPS = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'free']);
 
 /** A stored case, as far as it can be read: unknown medals, bad classes and bad places are left out. Never throws. */
 export function readCase(raw: unknown): MedalCase {
@@ -310,7 +312,7 @@ export function enterAwards(c: MedalCase, awards: readonly Award[], op: string):
 export function backfill(c: MedalCase, filesDone: readonly string[], surveyFixed: number): MedalCase {
   const awards: Award[] = [];
   const firstOf: Record<string, string> = {};
-  for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7']) {
+  for (const f of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8']) {
     if (!filesDone.includes(f)) continue;
     awards.push({ id: `file.${f}`, cls: 1 });
     firstOf[`file.${f}`] = f;
