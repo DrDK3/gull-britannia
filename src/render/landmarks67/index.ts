@@ -14,6 +14,7 @@ import { GEORGE, buildGeorge } from './george'; // Gull Britannia: (market) the 
 import { buildLychgate, buildMemorial, buildMilepost, buildPetroxShaft, buildSavioursShaft, buildTrough } from './monuments'; // Gull Britannia: (the lead, O-11)
 import { LAMP_GLASS, innBoard, type StoreyLines } from './kingswearYard';
 import { buildCherub, buildInnBoards, buildSevenStars } from './oldtown'; // Gull Britannia: (oldtown)
+import { buildInnSigns, type InnSignPlaced } from './inns'; // Gull Britannia: (the lead, O-69)
 import { CHERUB, INN_BOARDS, OLDTOWN_MODELLED, SEVEN_STARS } from './oldtownPlan'; // Gull Britannia: (oldtown)
 import { STYLE, buildSigns, type Placed, type SignSpec } from './signs';
 import { STATION_DIMS } from '../station'; // Gull Britannia: (the lead, O-23)
@@ -56,7 +57,7 @@ export interface Landmarks67 {
   /** Gull Britannia (kingswear3): 0 by day … 1 at night: Kingswear's platform lamps are lit. */
   setNight?: (x: number) => void;
   /** Counts for tests and the report. */
-  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[]; castle?: CastleStats };
+  stats: { signs: number; triangles: number; modelled: string[]; boards: { text: string; e: number; n: number; h: number }[]; innBoards?: { text: string; e: number; n: number; h: number }[]; innSigns?: InnSignPlaced[]; castle?: CastleStats };
 }
 
 /** Kingswear's inns: a point inside the footprint, the bearing its board faces, its name. */
@@ -255,6 +256,9 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
       boards.push({ text, e: Math.round(at.e * 10) / 10, n: Math.round(at.n * 10) / 10, h: Math.round(at.y * 10) / 10 });
     }
   }
+  // Gull Britannia: (the lead, O-69) every inn's painted sign on its bracket, a lamp and a blackboard; the Dolphin's
+  // painted-out board and the landlord's notice (./inns.ts). Drawing only.
+  const innSigns = buildInnSigns(kit, input.buildings, signs, input.ground, (text) => (innBoards.find((x) => x.text === text) ?? boards.find((x) => x.text === text))?.h);
 
   // ---- Lettering on buildings drawn elsewhere.
   // The former Dartmouth station (src/render/station.ts's frame): BRITISH RAILWAYS on the river side's frieze, and
@@ -396,7 +400,7 @@ export function buildLandmarks67(input: Landmarks67Input): Landmarks67 {
     if (m.isMesh && m !== mesh && m !== lettering && m !== fineMesh) triangles += (m.geometry.index ? m.geometry.index.count : m.geometry.getAttribute('position').count) / 3;
   });
   triangles += kit.fine.pos.length / 9;
-  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards, castle };
+  const stats = { signs: signs.length, triangles: Math.round(triangles), modelled, boards: boards.splice(0), innBoards, innSigns, castle };
   group.userData.stats = stats;
   return { group, stats, setNight: lights?.setNight };
 }

@@ -145,7 +145,9 @@ export const OLDTOWN_LANDMARKS: LandmarkSpec[] = [
  */
 export const INN_BOARDS: readonly { at: [number, number]; face: number; text: string }[] = [
   { at: [-459.3, 402.1], face: 250, text: 'MARKET INN' }, // today's Market House Inn (R67 audit)
-  { at: [-473, 444], face: 250, text: 'ROYAL UNION INN' }, // today's Dolphin (R67 audit)
+  // Gull Britannia: (the lead, O-69, D120) the Royal Union Inn of the research (R67 audit). In this June "Royal" and
+  // "Union" are struck from every licence, the board is painted over and the house is the Dolphin (./inns.ts).
+  { at: [-473, 444], face: 250, text: 'THE DOLPHIN' },
   { at: [-543, 380], face: 160, text: 'SEALE ARMS' },
   { at: [-505, 362], face: 340, text: 'COMMERCIAL HOTEL' }, // today's Windjammer (R67 audit, medium)
   // Gull Britannia: (the lead) its narrow east end on Bayard's Cove is its front. Given 60, not 90, so that the 3.8 m

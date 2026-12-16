@@ -1,0 +1,355 @@
+/**
+ * Gull Britannia: (the lead; owner, 16 Dec 2026, O-69) "Please add the Floating Bridge pub, and any others that were
+ * open in 1967 - Make the Dolphin Pub the HQ for the local resistance."
+ *
+ * Every licensed house the research can vouch for in June 1967 already had its name on a board on its own wall
+ * (`INN_BOARDS`, ./oldtownPlan.ts; Kingswear's two in ./index.ts `INNS`), and from a gull's height a board is a dark
+ * strip: none of them read as a public house. Here each gets what a pub of the 1960s had on its street: a painted
+ * sign hung on a wrought-iron bracket at the first floor, a lamp on a swan neck beside it, and a blackboard leaned by
+ * the wall. All of it is drawing only (`kit.thin`: nothing is solid, so no bake) and hangs on the wall the name board
+ * is on, found by the same rule.
+ *
+ * The pictures are the game's own, in flat colours like a painted board; no brewery, no mark, no real arms (the two
+ * houses called "Arms" carry shields that belong to nobody). The Seven Stars and the George & Dragon have their own
+ * signs (./oldtown.ts, ./george.ts). The Cherub was a members' club in 1967 and is not signed as a pub
+ * (research_notes, "Pubs and hotels").
+ *
+ * The Dolphin in Market Street is Section G's headquarters (the story's cast: Mother's back room). The research has
+ * the house as the Royal Union Inn in 1967: in this June the Kommandatura has struck "Royal" and "Union" from every
+ * licence, the landlord has painted the board out and a dolphin over the sign, and everybody calls it the Dolphin
+ * (decision D120). The old board is still up behind the new one, painted out, and being the longer it shows its first
+ * and last letters at each end.
+ */
+import * as THREE from 'three';
+import { insideRing, type Kit } from '../landmarks';
+import { Front, ccw } from './front';
+import type { Placed, SignSpec } from './signs';
+
+export type InnPicture = 'ferry' | 'dolphin' | 'basket' | 'shield' | 'ship-shield' | 'dock' | 'packet' | 'ship' | 'hotel';
+
+export interface InnSign {
+  /** The name on its board (the key: `INN_BOARDS`' text, or Kingswear's). */
+  text: string;
+  /** A point inside its outline and the bearing its front faces: as its name board's. */
+  at: readonly [number, number];
+  face: number;
+  picture: InnPicture;
+  /** What is chalked on the blackboard by the wall: two or three short lines. */
+  chalk: readonly string[];
+}
+
+/** The name painted out on the Dolphin's old board. */
+export const DOLPHIN_OLD_NAME = 'ROYAL UNION INN';
+export const DOLPHIN = { at: [-473, 444] as [number, number], face: 250, text: 'THE DOLPHIN' } as const;
+
+/** The landlord's notice beside the Dolphin's door. */
+export const DOLPHIN_NOTICE: SignSpec = {
+  lines: [
+    { text: 'PUBLIC BAR', size: 1.0, font: 'serif', bold: true },
+    { text: 'THE BACK ROOM IS RESERVED', size: 0.62, font: 'sans' },
+    { text: 'FOR A PRIVATE FUNCTION.', size: 0.62, font: 'sans' },
+    { text: 'IT HAS BEEN SINCE 1963.', size: 0.62, font: 'sans' },
+  ],
+  fg: '#1b1b1b',
+  bg: '#f1eee4',
+  edge: true,
+  w: 0.62,
+  h: 0.46,
+};
+
+export const INN_SIGNS: readonly InnSign[] = [
+  { text: 'FLOATING BRIDGE INN', at: [-269, 957], face: 90, picture: 'ferry', chalk: ['PASTIES', 'CRAB TEAS', 'FERRY QUEUE SERVED'] },
+  { ...DOLPHIN, picture: 'dolphin', chalk: ['DARTS THURSDAY', 'DOMINOES', 'NO WIRELESS'] },
+  { text: 'MARKET INN', at: [-459.3, 402.1], face: 250, picture: 'basket', chalk: ['MARKET DAYS', 'OPEN ALL DAY', 'PIES'] },
+  { text: 'SEALE ARMS', at: [-543, 380], face: 160, picture: 'shield', chalk: ['SKITTLES', 'SNUG AT REAR'] },
+  { text: 'COMMERCIAL HOTEL', at: [-505, 362], face: 340, picture: 'hotel', chalk: ['LUNCHEONS', 'BEDS', 'TRAVELLERS WELCOME'] },
+  { text: 'DARTMOUTH ARMS', at: [-333, 89], face: 60, picture: 'ship-shield', chalk: ['CRAB', 'MACKEREL', 'CIDER'] },
+  { text: 'SHIP IN DOCK', at: [-303, 709], face: 0, picture: 'dock', chalk: ['YARD DINNERS', '12 TO 2'] },
+  { text: 'STEAM PACKET INN', at: [41.0, 50.5], face: 315, picture: 'packet', chalk: ['TRAIN TEAS', 'BEDS'] },
+  { text: 'SHIP INN', at: [76.1, 56.2], face: 315, picture: 'ship', chalk: ['CRAB', 'CIDER', 'QUIZ FRIDAY'] },
+];
+
+const IRON = 0x1c1c1c;
+const GILT = 0xb08c3e;
+const WHITE = 0xf2efe6;
+const RED = 0xb02a26;
+const SKY = 0x9fc3d9;
+const SEA = 0x3f6f8a;
+const TIMBER = 0x4a2f1f;
+
+/**
+ * The board hangs square to the wall: its picture is `wide` across (out from the wall) and `high`, its middle `out`
+ * from the wall, its foot `drop` under the name board's.
+ */
+export const SIGN = { wide: 0.95, high: 0.86, out: 0.62, drop: 0.2 } as const;
+/** The name board's height (./kingswearYard.ts BOARD.h). */
+const BOARD_H = 0.62;
+
+/** The front the name board is on: the longest wall within 60° of the bearing that is not against a neighbour. */
+export function innFront(ring: readonly (readonly [number, number])[], faceDeg: number, hidden?: (e: number, n: number) => boolean): Front | undefined {
+  let best: Front | undefined;
+  for (let i = 0; i < ring.length; i++) {
+    const F = new Front(ring[i]!, ring[(i + 1) % ring.length]!);
+    if (F.length < 3) continue;
+    const az = (Math.atan2(F.oe, F.on) * 180) / Math.PI;
+    if (Math.abs(((az - faceDeg + 540) % 360) - 180) >= 60 || (best && F.length <= best.length)) continue;
+    if (hidden?.(...F.en(F.length / 2, 1.5))) continue;
+    best = F;
+  }
+  return best;
+}
+
+/**
+ * A piece of a picture on the hanging board: centre (x out from the wall, y up, from the board's middle), size,
+ * colour, turn (rad; positive dips its outer end), layer (each layer stands a hair proud of the last, on both faces).
+ */
+type Piece = (x: number, y: number, w: number, h: number, hex: number, r?: number, layer?: number) => void;
+
+function shield(P: Piece, hex: number): void {
+  P(0, 0.06, 0.5, 0.4, hex, 0, 1);
+  P(0, -0.14, 0.354, 0.354, hex, Math.PI / 4, 1);
+}
+
+const PICTURES: Record<InnPicture, { field: number; draw: (P: Piece) => void }> = {
+  // The Higher Ferry, the floating bridge: a flat deck with a prow at each end on its two chains, a car aboard.
+  ferry: {
+    field: SKY,
+    draw: (P) => {
+      P(0, -0.08, 0.95, 0.1, 0x5d7a4a);
+      P(0, -0.28, 0.95, 0.3, SEA);
+      P(0, -0.3, 0.95, 0.012, IRON, 0, 1);
+      P(0, -0.2, 0.56, 0.07, 0x2b2b2b, 0, 2);
+      P(-0.33, -0.165, 0.16, 0.035, 0x2b2b2b, 0.45, 2);
+      P(0.33, -0.165, 0.16, 0.035, 0x2b2b2b, -0.45, 2);
+      P(0.1, -0.11, 0.16, 0.11, 0xe8e2d0, 0, 2);
+      P(0.1, 0.0, 0.055, 0.12, RED, 0, 2);
+      P(0.1, 0.07, 0.055, 0.03, IRON, 0, 3);
+      P(-0.14, -0.135, 0.13, 0.06, 0x2f6b2f, 0, 3);
+      P(-0.14, -0.09, 0.07, 0.04, 0x2f6b2f, 0, 3);
+    },
+  },
+  // A dolphin leaping over a green sea.
+  dolphin: {
+    field: 0x7fb8c4,
+    draw: (P) => {
+      const grey = 0x4f6474;
+      P(0, -0.33, 0.95, 0.2, 0x1f6a6a);
+      for (const x of [-0.3, 0, 0.3]) P(x, -0.225, 0.2, 0.03, WHITE, 0, 1);
+      P(-0.17, -0.03, 0.26, 0.12, grey, -0.6, 2);
+      P(0.03, 0.09, 0.26, 0.14, grey, 0, 2);
+      P(0.22, 0.0, 0.24, 0.11, grey, 0.7, 2);
+      P(0.33, -0.13, 0.12, 0.045, grey, 0.7, 2);
+      P(-0.3, -0.15, 0.16, 0.045, grey, 0.35, 2);
+      P(-0.31, -0.18, 0.05, 0.14, grey, -0.5, 2);
+      P(0.02, 0.19, 0.09, 0.09, grey, Math.PI / 4, 2);
+      P(0.05, 0.05, 0.22, 0.04, 0xdfe6ea, 0, 3);
+      P(0.24, 0.03, 0.025, 0.025, 0x111111, 0, 3);
+    },
+  },
+  // A pannier of apples, for the market.
+  basket: {
+    field: 0xe6dcc0,
+    draw: (P) => {
+      const cane = 0x9a6a32;
+      const dark = 0x6f4a22;
+      P(-0.2, 0.08, 0.04, 0.26, dark, 0, 1);
+      P(0.2, 0.08, 0.04, 0.26, dark, 0, 1);
+      P(0, 0.21, 0.44, 0.04, dark, 0, 1);
+      P(-0.13, 0.02, 0.11, 0.11, RED, 0, 1);
+      P(0.01, 0.035, 0.11, 0.11, 0x7a9a3a, 0, 1);
+      P(0.14, 0.02, 0.11, 0.11, RED, 0, 1);
+      P(0, -0.16, 0.52, 0.28, cane, 0, 2);
+      P(0, -0.1, 0.52, 0.03, dark, 0, 3);
+      P(0, -0.21, 0.52, 0.03, dark, 0, 3);
+    },
+  },
+  // Arms that are nobody's: a white chevron and three gilt squares on blue.
+  shield: {
+    field: 0x6a1f1f,
+    draw: (P) => {
+      shield(P, 0x1f3a6a);
+      P(-0.1, 0.02, 0.3, 0.06, WHITE, -0.6, 2);
+      P(0.1, 0.02, 0.3, 0.06, WHITE, 0.6, 2);
+      P(-0.14, 0.17, 0.07, 0.07, 0xd8b45a, 0, 2);
+      P(0.14, 0.17, 0.07, 0.07, 0xd8b45a, 0, 2);
+      P(0, -0.16, 0.07, 0.07, 0xd8b45a, 0, 2);
+    },
+  },
+  // A ship under one sail on a red shield.
+  'ship-shield': {
+    field: 0x1f2a4a,
+    draw: (P) => {
+      shield(P, 0x8a2a22);
+      P(0, -0.04, 0.3, 0.07, 0xd8b45a, 0, 2);
+      P(0, 0.1, 0.022, 0.22, 0xd8b45a, 0, 2);
+      P(0, 0.1, 0.17, 0.13, WHITE, 0, 3);
+      P(0, -0.12, 0.36, 0.03, WHITE, 0, 2);
+    },
+  },
+  // A hull shored up in a dry dock.
+  dock: {
+    field: SKY,
+    draw: (P) => {
+      const stone = 0x7a7a72;
+      P(0, -0.38, 0.95, 0.1, 0x5a5a54);
+      P(-0.4, -0.2, 0.15, 0.36, stone, 0, 1);
+      P(0.4, -0.2, 0.15, 0.36, stone, 0, 1);
+      P(0, -0.2, 0.5, 0.2, TIMBER, 0, 2);
+      P(0, -0.12, 0.5, 0.03, WHITE, 0, 3);
+      P(-0.12, 0.12, 0.025, 0.42, 0x3a2a1a, 0, 2);
+      P(0.12, 0.1, 0.025, 0.38, 0x3a2a1a, 0, 2);
+      P(-0.12, 0.22, 0.2, 0.02, 0x3a2a1a, 0, 2);
+      P(0.12, 0.19, 0.18, 0.02, 0x3a2a1a, 0, 2);
+      P(-0.29, -0.2, 0.15, 0.022, 0x6b4a2a, -0.6, 3);
+      P(0.29, -0.2, 0.15, 0.022, 0x6b4a2a, 0.6, 3);
+    },
+  },
+  // The mail packet: a paddle steamer with a buff funnel.
+  packet: {
+    field: SKY,
+    draw: (P) => {
+      P(0, -0.33, 0.95, 0.2, SEA);
+      P(0, -0.2, 0.62, 0.08, IRON, 0, 1);
+      P(-0.17, -0.12, 0.16, 0.07, 0xe8e2d0, 0, 1);
+      P(0.02, 0.0, 0.075, 0.22, 0xd8b45a, 0, 1);
+      P(0.02, 0.12, 0.075, 0.04, IRON, 0, 2);
+      P(-0.25, 0.0, 0.02, 0.26, 0x3a2a1a, 0, 1);
+      P(0.0, -0.17, 0.2, 0.15, WHITE, 0, 3);
+      P(0.0, -0.17, 0.12, 0.02, IRON, 0, 4);
+      P(0.15, 0.19, 0.18, 0.06, 0xc9ccd0, -0.3, 1);
+      P(0.3, 0.26, 0.14, 0.05, 0xdadcdf, -0.2, 1);
+    },
+  },
+  // A ship of three masts under square sail.
+  ship: {
+    field: 0x86b4cf,
+    draw: (P) => {
+      P(0, -0.34, 0.95, 0.18, 0x2f5f7a);
+      P(0, -0.21, 0.52, 0.1, TIMBER, 0, 1);
+      P(0.3, -0.19, 0.12, 0.03, TIMBER, -0.4, 1);
+      for (const x of [-0.16, 0, 0.16]) {
+        P(x, 0.03, 0.02, 0.4, 0x3a2a1a, 0, 1);
+        P(x, -0.03, 0.13, 0.12, WHITE, 0, 2);
+        P(x, 0.12, 0.1, 0.1, WHITE, 0, 2);
+      }
+      P(0.035, 0.25, 0.07, 0.025, RED, 0, 2);
+    },
+  },
+  // No picture: a lettered board (the name is on the wall).
+  hotel: { field: 0x1e1f1d, draw: () => undefined },
+};
+
+/** The bracket and the framed board at `u` along the front, the board's foot at `y`. */
+function hang(kit: Kit, F: Front, u: number, y: number, picture: InnPicture, signs: Placed[]): void {
+  const t = kit.thin;
+  F.box(t, u, y + 1.35, 0.58, 0.06, 0.06, 1.16, IRON);
+  F.box(t, u, y + 0.75, 0.05, 0.08, 0.7, 0.1, IRON);
+  F.box(t, u, y + 1.02, 0.32, 0.04, 0.04, 0.75, IRON, new THREE.Euler(0.62, 0, 0));
+  for (const dv of [-0.3, 0.3]) F.box(t, u, y + 0.12 + SIGN.high + 0.05, SIGN.out + dv, 0.04, 1.35 - (0.12 + SIGN.high + 0.05), 0.04, IRON);
+  const pic = PICTURES[picture];
+  F.box(t, u, y + 0.12, SIGN.out, 0.075, SIGN.high + 0.06, SIGN.wide + 0.06, GILT);
+  F.box(t, u, y + 0.15, SIGN.out, 0.08, SIGN.high, SIGN.wide, pic.field);
+  const cy = y + 0.15 + SIGN.high / 2;
+  // Painted on both faces: a flat piece a face (a box each was three times the triangles for edges nobody sees).
+  const P: Piece = (x, py, w, h, hex, r = 0, layer = 0) => {
+    for (const s of [1, -1]) {
+      const m = F.m(u + s * (0.046 + layer * 0.006), cy + py, SIGN.out + x, r ? new THREE.Euler(r, 0, 0) : undefined);
+      t.add(new THREE.PlaneGeometry(w, h), m.multiply(new THREE.Matrix4().makeRotationY((s * Math.PI) / 2)), hex);
+    }
+  };
+  pic.draw(P);
+  if (picture === 'hotel') {
+    // Lettered on both faces: the faces look along the wall.
+    const spec: SignSpec = { lines: [{ text: 'HOTEL', size: 1, font: 'serif', bold: true }], fg: '#f0e2b0', bg: '#1e1f1d', edge: true, w: SIGN.wide - 0.06, h: 0.36 };
+    for (const s of [1, -1]) signs.push({ spec, m: F.m(u + s * 0.05, cy, SIGN.out, new THREE.Euler(0, (s * Math.PI) / 2, 0)) });
+  }
+}
+
+/** A lamp on a swan neck over the pavement, its lantern at `y`. */
+function lamp(kit: Kit, F: Front, u: number, y: number): void {
+  const t = kit.thin;
+  F.box(t, u, y + 0.35, 0.03, 0.05, 0.05, 0.06, IRON);
+  F.box(t, u, y + 0.35, 0.3, 0.04, 0.04, 0.6, IRON);
+  F.box(t, u, y + 0.1, 0.58, 0.035, 0.28, 0.035, IRON);
+  F.box(t, u, y - 0.22, 0.58, 0.2, 0.3, 0.2, 0xe9dfb4);
+  F.box(t, u, y + 0.08, 0.58, 0.26, 0.04, 0.26, IRON);
+  F.box(t, u, y - 0.25, 0.58, 0.22, 0.03, 0.22, IRON);
+}
+
+/** A blackboard leaned against the wall on the pavement at `u`, its foot on the ground at `g`. */
+function blackboard(kit: Kit, F: Front, u: number, g: number, chalk: readonly string[], signs: Placed[]): void {
+  const t = kit.thin;
+  const lean = -0.16;
+  const w = 0.6;
+  const h = 0.95;
+  F.box(t, u, g, 0.2, w + 0.06, h + 0.06, 0.03, 0x5b3d22, new THREE.Euler(lean, 0, 0));
+  const spec: SignSpec = { lines: chalk.map((text) => ({ text, size: 1, font: 'painted' as const })), fg: '#e9e6da', bg: '#20241f', w, h: h - 0.08 };
+  const c = 0.03 + h / 2;
+  signs.push({ spec, m: F.m(u, g + c * Math.cos(lean), 0.2 + c * Math.sin(lean) + 0.02, new THREE.Euler(lean, 0, 0)) });
+}
+
+export interface InnSite {
+  r: readonly (readonly [number, number])[];
+  b: number;
+}
+
+/** A sign as hung: where its board's middle is (e, n), its foot (h, m ODN) and its outer edge over the street. */
+export interface InnSignPlaced {
+  text: string;
+  e: number;
+  n: number;
+  h: number;
+  out: [number, number];
+}
+
+/**
+ * Hang every inn's sign. `boardFeet` gives the foot of each name board by its text (from buildInnBoards and
+ * Kingswear's boards), so that the sign hangs beside it; an inn whose outline or front cannot be found is left out.
+ * Returns the names done and where each sign's bracket leaves the wall (for the tests).
+ */
+export function buildInnSigns(
+  kit: Kit,
+  buildings: readonly InnSite[],
+  signs: Placed[],
+  ground: (e: number, n: number) => number,
+  boardFeet: (text: string) => number | undefined,
+): InnSignPlaced[] {
+  const done: InnSignPlaced[] = [];
+  for (const inn of INN_SIGNS) {
+    const site = buildings.find((b) => insideRing(b.r, inn.at[0], inn.at[1]));
+    if (!site) continue;
+    const hidden = (e: number, n: number) => buildings.some((x) => x !== site && insideRing(x.r, e, n));
+    const F = innFront(ccw(site.r), inn.face, hidden);
+    if (!F) continue;
+    const L = F.length;
+    // The end of the front the sign hangs at: the one whose board, 1.2 m out over the street, is over no neighbour.
+    const ends = [Math.min(1.2, L / 2 - 0.2), Math.max(L - 1.2, L / 2 + 0.2)];
+    const u = ends.find((x) => !hidden(...F.en(x, SIGN.out + SIGN.wide / 2))) ?? ends[0]!;
+    const other = u === ends[0] ? ends[1]! : ends[0]!;
+    const gFoot = ground(...F.en(u, 0.8));
+    const y = Math.max(gFoot + 2.8, (boardFeet(inn.text) ?? site.b + 2.95) - SIGN.drop);
+    hang(kit, F, u, y, inn.picture, signs);
+    // The lamp at the front's other end, clear of the name board's foot; the blackboard under the sign.
+    const gLamp = ground(...F.en(other, 0.6));
+    if (!hidden(...F.en(other, 0.7))) lamp(kit, F, other, Math.max(gLamp + 3.0, y + 0.7));
+    blackboard(kit, F, u + (u < L / 2 ? 0.9 : -0.9), ground(...F.en(u, 0.3)), inn.chalk, signs);
+    if (inn.text === DOLPHIN.text) {
+      // The old board, painted out, behind the new one: it was longer, and its first and last letters still show
+      // through the paint at each end (the new board's own box hides the rest).
+      const by = boardFeet(inn.text);
+      if (by !== undefined) {
+        const w = Math.min(L - 0.6, 0.6 + DOLPHIN_OLD_NAME.length * 0.27);
+        F.box(kit.thin, L / 2, by, 0.015, w + 0.12, BOARD_H, 0.04, 0x2b2c29);
+        signs.push({ spec: { lines: [{ text: DOLPHIN_OLD_NAME, size: 1, font: 'serif' }], fg: '#4b4d45', bg: '#2b2c29', w, h: BOARD_H - 0.12 }, m: F.m(L / 2, by + BOARD_H / 2, 0.04) });
+      }
+      // The landlord's notice beside the door, at eye height.
+      const un = u < L / 2 ? Math.max(1.0, L - 2.4) : Math.min(L - 1.0, 2.4);
+      const gN = ground(...F.en(un, 0.5));
+      F.box(kit.thin, un, gN + 1.33, 0.01, DOLPHIN_NOTICE.w + 0.04, DOLPHIN_NOTICE.h + 0.04, 0.02, 0x3a3a34);
+      signs.push({ spec: { ...DOLPHIN_NOTICE }, m: F.m(un, gN + 1.35 + DOLPHIN_NOTICE.h / 2, 0.025) });
+    }
+    const [e, n] = F.en(u, SIGN.out);
+    done.push({ text: inn.text, e: Math.round(e * 10) / 10, n: Math.round(n * 10) / 10, h: Math.round(y * 10) / 10, out: F.en(u, SIGN.out + SIGN.wide / 2) });
+  }
+  return done;
+}
