@@ -151,6 +151,39 @@ describe('the river afloat in 1967', () => {
     expect([...found]).toEqual([]);
   });
 
+  it('takes the Totnes boat out of her berth astern and round, clear of the piers, the bank, the moored boats and the vessels lying still', () => {
+    // (the lead) Her own way out of her berth at the Embankment's wall (river1967.ts totnesWayOut; FerryRoute.leave):
+    // every second of the first two and a half minutes of each sailing, her hull as the timetable has it. The moored
+    // boats' plan does not know this way (it reads the timetable every 30 s), so it is held here.
+    const f = data1967(R.data).features!;
+    const moored = f.moorings.map((m) => (mooringTrot(m) === undefined ? swingPoses(m) : mooredPoses(m, undefined)));
+    const o: Obstacles = { piers: f.piers, ground, rings: [submarine()] };
+    const totnes = f.ferries.find((x) => x.name === 'Totnes to Dartmouth Ferry')!;
+    expect(totnes.leave).toBeDefined();
+    const end = totnes.route[totnes.route.length - 1]!;
+    const at = (t: number) => ferryStates(f.ferries, t, f.piers).find((s) => s.id === 'Totnes to Dartmouth Ferry#0');
+    const found = new Set<string>();
+    let sailings = 0;
+    let was = at(Date.parse('1967-06-03T09:00:00Z'));
+    for (let t = Date.parse('1967-06-03T09:00:00Z') + 60_000; t < Date.parse('1967-06-03T17:30:00Z'); t += 60_000) {
+      const now = at(t);
+      const lay = was && was.phase === 'berthed' && Math.hypot(was.e - end[0], was.n - end[1]) < 0.01;
+      if (lay && now && now.phase !== 'berthed') {
+        sailings++;
+        for (let s = 0; s <= 150; s++) {
+          const v = at(t - 60_000 + s * 1000);
+          if (!v) continue;
+          const fp: Footprint = { id: v.id, e: v.e, n: v.n, heading: v.heading, length: v.length, beam: v.beam };
+          const hit = hullClash(fp, o) ?? [...moored, ...FIXED_AFLOAT_1967.map((b) => [b])].find((b) => b.some((g) => hullsOverlap(fp, g)))?.[0]?.id;
+          if (hit) found.add(`${s} s: ${hit}`);
+        }
+      }
+      was = now;
+    }
+    expect(sailings).toBeGreaterThanOrEqual(2);
+    expect([...found]).toEqual([]);
+  });
+
   it('has the Dorothy May where File 1 and File 3 both lay her', () => {
     const d = ANNEX_A.find((b) => b.name === 'DOROTHY MAY')!;
     expect(Math.hypot(d.e - DOROTHY.e, d.n - DOROTHY.n)).toBeLessThan(0.5);

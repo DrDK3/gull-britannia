@@ -129,8 +129,9 @@ describe('river traffic', () => {
   it('brings the Totnes boat round and alongside the Embankment’s wall with her hull over water all the way', () => {
     // (the lead, D85) With Town Jetty's head gone she lies at the South Embankment's wall. As first routed she turned
     // on a corner 4 m off it, and her bow went 9 m into the quay. Her hull as it is solid, every second she is within
-    // 90 m of her berth on a June day: no part of it over the quay, and no turn of more than 13 degrees in a second
-    // but the one where she lies (the timetable has her leave by the way she came, the other way round).
+    // 90 m of her berth on a June day: no part of it over the quay, and no turn of more than 13 degrees in a second,
+    // the second she sails included: the timetable had her leave by the way she came, turned end for end where she
+    // lay. Now she comes astern off the wall, stops and goes ahead round to starboard (river1967.ts totnesWayOut).
     const day = Date.parse('1967-06-03T00:00:00Z');
     const { river, w } = flight(day + 9 * 3600e3);
     const body = river.hull('Totnes to Dartmouth Ferry#0')!.body;
@@ -141,6 +142,9 @@ describe('river traffic', () => {
     let worst = 0;
     let where = '';
     let turn = 0;
+    let sailed = -1e9;
+    let astern = -Infinity;
+    let ahead = Infinity;
     let was: { heading: number; e: number; n: number } | undefined;
     for (let s = 9 * 3600; s < 17.6 * 3600; s++) {
       river.reset(day + s * 1000, 1, w.waterLevel);
@@ -152,9 +156,14 @@ describe('river traffic', () => {
       near++;
       const still = !!was && Math.hypot(p.e - was.e, p.n - was.n) < 1e-6;
       if (still) berthed++;
-      if (was && !still && Math.hypot(was.e - end[0], was.n - end[1]) > 0.5) {
+      if (was && !still) {
         const d = Math.abs(Math.atan2(Math.sin(p.heading - was.heading), Math.cos(p.heading - was.heading)));
         turn = Math.max(turn, d);
+        // Sailing: stern-first for the first three quarters of a minute, and ahead by a minute and a half.
+        if (Math.hypot(was.e - end[0], was.n - end[1]) < 0.01) sailed = s;
+        const way = (p.e - was.e) * Math.sin(p.heading) + (p.n - was.n) * Math.cos(p.heading);
+        if (s - sailed >= 3 && s - sailed <= 45) astern = Math.max(astern, way);
+        if (s - sailed >= 90 && s - sailed <= 110) ahead = Math.min(ahead, way);
       }
       was = { heading: p.heading, e: p.e, n: p.n };
       if (still) continue;
@@ -178,6 +187,8 @@ describe('river traffic', () => {
     expect(berthed).toBeGreaterThan(600);
     expect(worst, where).toBeLessThan(0.3);
     expect((turn * 180) / Math.PI).toBeLessThan(13);
+    expect(astern).toBeLessThan(-0.5);
+    expect(ahead).toBeGreaterThan(1);
     // Where she lies: parallel to the wall within 3 degrees, bow up-river, and 0.5 m or more of water between.
     river.reset(day + 13 * 3600e3, 1, w.waterLevel);
     expect(Math.hypot(body.pose.e - end[0], body.pose.n - end[1])).toBeLessThan(0.01);

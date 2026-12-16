@@ -47,6 +47,8 @@ export interface DartFeatures {
     ram: boolean;
     units: number;
     note: string;
+    // Gull Britannia: a boat's own way out from the route's last end (src/sim/env/ferries.ts FerryRoute.leave).
+    leave?: { way: [number, number][]; astern: number; replaces: number };
   }[];
   marks: FeatureMark[];
   marksNotPlaced: { name: string; kind: string; light: string; reason: string }[];

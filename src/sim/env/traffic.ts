@@ -320,6 +320,8 @@ const MOVES_PER_100_BERTHS = [3, 3, 5, 10, 16, 21, 26, 26, 18, 10, 5, 3];
 /** Inside a marina (E): dead slow, about 2.5 knots; slower still going astern out of a berth. */
 const MARINA_SPEED = 1.3;
 const ASTERN_SPEED = 0.6;
+/** Gull Britannia: a river boat leaving her berth by her own way out (FerryRoute.leave): astern off the wall, then ahead through her turn (m/s; E). */
+const LEAVE_SPEED = { astern: 1.0, ahead: 1.5 };
 /** Speeds of berthed boats by kind (E), as for MARINA_KINDS. */
 const BERTH_KIND = { yacht: MARINA_KINDS[1]!, motor: MARINA_KINDS[0]! };
 
@@ -473,6 +475,8 @@ interface FerryService {
   spec: ServiceSpec;
   route: Route;
   back: Route;
+  /** Gull Britannia: her own way out from the route's last end (FerryRoute.leave): how much of `back` is made astern, and how much dead slow. */
+  leave?: { astern: number; slow: number };
   /** Lower Ferry: the tug's side (+1 starboard going A to B) and the berth at each slip for a water level. */
   slips?: Slips;
 }
@@ -598,7 +602,10 @@ export class RiverTraffic {
   constructor(ferries: readonly FerryRoute[], private readonly opts: TrafficOptions = {}) {
     this.services = ferries.map((f) => {
       const route = makeRoute(f.route);
-      const sv: FerryService = { name: f.name, spec: SERVICES[f.name] ?? fallbackService(f), route, back: reversed(route) };
+      // Gull Britannia: a boat with her own way out goes back by it, then by the route reversed from where it ends.
+      const lv = f.leave;
+      const back = lv ? makeRoute([...lv.way, ...[...f.route].reverse().slice(lv.replaces)]) : reversed(route);
+      const sv: FerryService = { name: f.name, spec: SERVICES[f.name] ?? fallbackService(f), route, back, leave: lv ? { astern: lv.astern, slow: makeRoute(lv.way).length } : undefined };
       if (sv.spec.kind === 'tug-float') sv.slips = this.slipBerths(sv);
       return sv;
     });
@@ -811,7 +818,8 @@ export class RiverTraffic {
     const cruise = ok ? makeRoute(legs) : makeRoute(P.fallback);
     const ferry = this.services.find((x) => x.name === 'Totnes to Dartmouth Ferry');
     // Totnes is the route's first end: going there is the route reversed, from the berth.
-    const totnes = ferry ? makeRoute([[P.berth.e, P.berth.n], ...ferry.back.pts]) : undefined;
+    // (Gull Britannia: the route reversed, not the Totnes boat's own way out of her berth.)
+    const totnes = ferry ? makeRoute([[P.berth.e, P.berth.n], ...reversed(ferry.route).pts]) : undefined;
     this.steamerRoutes = { cruise, totnes };
     return this.steamerRoutes;
   }
@@ -1177,17 +1185,27 @@ export class RiverTraffic {
     const route = fromA ? sv.route : sv.back;
     const dep = t0 + kk * min(interval);
     const key = `${sv.name}|${dep}`;
+    // Gull Britannia: leaving by her own way out she comes astern off the wall to a stop, then dead slow ahead to its end.
+    const lv = fromA ? undefined : sv.leave;
     let trip = this.tripCache.get(key);
     if (!trip) {
-      const samples = profile(route, dep, { cruise: spec.vMax, accel: spec.accel, decel: spec.decel, cable: spec.cable }, this.opts.current);
-      trip = { t0: dep, t1: dep + samples[samples.length - 1]!.t * 1000, route, samples, prelude: 0 };
+      const cap = lv
+        ? (x: number) => {
+            if (x < lv.astern) return Math.min(LEAVE_SPEED.astern, Math.sqrt(2 * spec.decel * Math.max(0, lv.astern - x)) + 0.05);
+            if (x < lv.astern + 3) return Math.sqrt(2 * spec.decel * (x - lv.astern)) + 0.1;
+            return x < lv.slow ? LEAVE_SPEED.ahead : Infinity;
+          }
+        : undefined;
+      const samples = profile(route, dep, { cruise: spec.vMax, accel: spec.accel, decel: spec.decel, cable: spec.cable }, this.opts.current, undefined, cap);
+      trip = { t0: dep, t1: dep + samples[samples.length - 1]!.t * 1000, route, samples, prelude: 0, astern: lv?.astern };
       this.tripCache.set(key, trip);
       if (this.tripCache.size > 256) this.tripCache.delete(this.tripCache.keys().next().value!);
     }
     const q = epochMs < trip.t1 ? stateOnTrip(trip, epochMs) : { s: route.length, v: 0, crab: 0, hold: false };
     const p0 = along(route, q.s);
     const ends: [string, string] = fromA ? [`${sv.name}|A`, `${sv.name}|B`] : [`${sv.name}|B`, `${sv.name}|A`];
-    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: p0.dir + q.crab }, ends);
+    // (Going astern her bow points back along the track, and she turns through each corner of her way out, not at it.)
+    const p = this.landed(route, q.s, { n: p0.n, e: p0.e, heading: (lv ? facingAt(trip, q.s) : p0.dir) + q.crab }, ends);
     const heading = p.heading;
     const moving = epochMs < trip.t1 && k <= lastK;
     return { ...base, n: p.n, e: p.e, heading, moving, sog: moving ? q.v : 0, phase: moving ? 'underway' : 'berthed', parts: [{ n: p.n, e: p.e, heading, length: spec.length, beam: spec.beam }] };

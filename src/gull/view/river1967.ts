@@ -199,6 +199,41 @@ const TOTNES_LANDING: [number, number][] = (() => {
 })();
 
 /**
+ * The Totnes boat's way out (the lead, 16 December; E, every figure). She lies bow up-river with the station's pontoon
+ * 35 m ahead of her stem, so she cannot go ahead, and the timetable had her leave by the way she came, turned end for
+ * end in one step where she lay. Now she comes astern the way she came in, down the wall and `back` vertices round the
+ * turn until her stern is out in the stream, stops, and goes ahead to starboard on a tighter turn inside the one she
+ * came by (`radius`), until her head is on the route's next point up-river. FerryRoute.leave carries it to the
+ * timetable (src/sim/env/traffic.ts).
+ */
+export const TOTNES_LEAVE = { back: 6, radius: 22, stepDeg: 6 };
+
+/** Her way out to the point `to` up-river: the points of it, and how far along it she goes astern (m). */
+export function totnesWayOut(to: [number, number]): { way: [number, number][]; astern: number } {
+  const inn = [...TOTNES_LANDING].reverse();
+  const stop = TOTNES_ALONGSIDE.length + TOTNES_LEAVE.back;
+  const way = inn.slice(0, stop + 1);
+  let astern = 0;
+  for (let i = 1; i < way.length; i++) astern += Math.hypot(way[i]![0] - way[i - 1]![0], way[i]![1] - way[i - 1]![1]);
+  // Ahead from where she stopped: her head as it is (back along the last of her way astern), the turn's centre on
+  // her starboard beam.
+  const at = inn[stop]!;
+  const h0 = Math.atan2(inn[stop - 1]![0] - at[0], inn[stop - 1]![1] - at[1]);
+  const R = TOTNES_LEAVE.radius;
+  const centre: [number, number] = [at[0] + R * Math.sin(h0 + Math.PI / 2), at[1] + R * Math.cos(h0 + Math.PI / 2)];
+  const step = (TOTNES_LEAVE.stepDeg * Math.PI) / 180;
+  for (let j = 1; j <= 40; j++) {
+    const a = h0 - Math.PI / 2 + j * step;
+    const p: [number, number] = [centre[0] + R * Math.sin(a), centre[1] + R * Math.cos(a)];
+    way.push(p);
+    // Round until `to` is no longer on her starboard bow.
+    const off = Math.atan2(to[0] - p[0], to[1] - p[1]) - (h0 + j * step);
+    if (Math.atan2(Math.sin(off), Math.cos(off)) <= 0) break;
+  }
+  return { way, astern };
+}
+
+/**
  * The ferries of 1967 on today's routes, with their Dartmouth ends where they landed then: the passenger ferry at the
  * station pontoon's river face, the Totnes boat at the quay wall south of it (the river boats lay alongside by the
  * station, bows up-river: kingswearcastle.org, early 1960s). Timetables and vessels: src/sim/env/traffic.ts.
@@ -214,7 +249,12 @@ export function ferries1967(ferries: readonly Ferry[]): Ferry[] {
       // Gull Britannia: (landmarks4, D85) the Totnes boat comes down past the pontoon, rounds up off the quay and
       // comes alongside its wall south of the station, bow up-river, ahead of the company's two boats lying further
       // down (TOTNES_LANDING).
-      if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), ...TOTNES_LANDING] };
+      // (the lead) She leaves by her own way out, astern off the wall and round (totnesWayOut), to the route's last
+      // point before the landing.
+      if (x.name === 'Totnes to Dartmouth Ferry') {
+        const upRiver = x.route[x.route.length - 2]!;
+        return { ...x, route: [...x.route.slice(0, -1), ...TOTNES_LANDING], leave: { ...totnesWayOut(upRiver), replaces: TOTNES_LANDING.length } };
+      }
       return x;
     });
 }

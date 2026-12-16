@@ -17,6 +17,13 @@ export interface FerryRoute {
   beam: number;
   ram: boolean;
   units: number;
+  /**
+   * Gull Britannia: the way out from the route's last end, where a boat cannot leave by the way she came turned end
+   * for end (the Totnes boat at the Embankment's wall: src/gull/view/river1967.ts TOTNES_LEAVE). `way` is the first of
+   * her trip back, from where she lies: its first `astern` metres are made stern-first, to a stop, and the rest of it
+   * dead slow ahead; then the route reversed, less its last `replaces` points.
+   */
+  leave?: { way: [number, number][]; astern: number; replaces: number };
 }
 
 export type FerryState = VesselState;
