@@ -26,7 +26,9 @@ export type Role =
   | 'white'
   | 'flash'
   | 'seat'
-  | 'amber';
+  | 'amber'
+  /** Gull Britannia: (craft) painted or plated steel: a wheel, a rim, a nut, a grab rail. */
+  | 'steel';
 
 /** Fixed colours (sRGB hex) for every role but the body, which takes the instance's paint. */
 export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
@@ -46,6 +48,7 @@ export const ROLE_COLOUR: Record<Exclude<Role, 'body'>, number> = {
   flash: 0x6a1f24,
   seat: 0x5a3a2a,
   amber: 0xf2a32c,
+  steel: 0xaeb2b5,
 };
 
 /**
@@ -78,6 +81,7 @@ export const ROLE_FINISH: Record<Role, readonly [number, number]> = {
   flash: [0, 0],
   seat: [0.3, -0.1],
   amber: [-0.3, 0],
+  steel: [-0.2, 0.35],
 };
 
 /**
@@ -131,6 +135,24 @@ export interface Part {
   role: Role;
   /** A fixed colour instead of the role's (furniture). */
   colour?: number;
+  /**
+   * Gull Britannia: (craft) what a part is for (unset: both drawn and measured). 'draw': drawing only (a detail, or a
+   * finer form of a solid part); 'measure': not drawn, only measured for the solid shape (the plainer form a 'draw'
+   * part replaces, so that a vehicle's measured shape does not move); 'loose': drawn on a vehicle on the move, left off
+   * one baked as fixed scenery and off the measured shape (a mirror on its arm).
+   */
+  use?: PartUse;
+}
+
+/** Gull Britannia: (craft) see Part.use. */
+export type PartUse = 'draw' | 'measure' | 'loose';
+/** Gull Britannia: (craft) which parts a set takes: drawn on the move, measured, or drawn as fixed (baked) scenery. */
+export type PartSet = 'draw' | 'measure' | 'fixed';
+export function inSet(p: Part, set: PartSet): boolean {
+  if (!p.use) return true;
+  if (set === 'draw') return p.use !== 'measure';
+  if (set === 'measure') return p.use === 'measure';
+  return p.use === 'draw';
 }
 
 /** Collects the parts of one model, with the helpers to place them by distance from the nose. */
@@ -141,6 +163,8 @@ export class Kit {
    * its second tone take it as a fixed colour; unset, they take the body's paint.
    */
   tone2?: number;
+  /** Gull Britannia: (craft) what the parts added now are for (Part.use); `as` sets it for a block. */
+  use?: PartUse;
   constructor(
     /** Length (m): z from the nose runs 0…L. */
     readonly L: number,
@@ -155,7 +179,18 @@ export class Kit {
   }
 
   add(role: Role, geo: THREE.BufferGeometry, colour?: number): void {
-    this.parts.push({ geo, role, colour });
+    this.parts.push(this.use ? { geo, role, colour, use: this.use } : { geo, role, colour });
+  }
+
+  /** Gull Britannia: (craft) the parts `fn` adds are for `use` only (Part.use). */
+  as(use: PartUse, fn: () => void): void {
+    const was = this.use;
+    this.use = use;
+    try {
+      fn();
+    } finally {
+      this.use = was;
+    }
   }
 
   box(role: Role, w: number, h: number, l: number, x: number, y: number, zNose: number, colour?: number): void {
@@ -199,11 +234,71 @@ export class Kit {
     this.add(role, taper ? taperGeometry(g.index ? g.toNonIndexed() : g, this.L, this.W, taper) : g, colour);
   }
 
-  /** A wheel at (x, z) of radius r: tyre and, near, a chrome hubcap on the outside face. */
-  wheel(zNose: number, r: number, x: number, width: number, hub = true): void {
-    // Gull Britannia (agent closeup): 16 sides near (8 far), so that a wheel at kerb height is round, not a hexagon.
-    this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
-    if (hub && !this.far) this.cyl('chrome', r * 0.55, r * 0.55, 0.02, 'x', x + Math.sign(x) * (width / 2 + 0.005), r, zNose, 10);
+  /**
+   * A wheel at (x, z) of radius r: tyre and, near, a chrome hubcap on the outside face. Gull Britannia: (craft) near,
+   * the tyre is turned (rounded shoulders and a sidewall falling to the rim, not a drum), the wheel is a pressed-steel
+   * disc set into it with a bright rim ring, and the hub is a chrome cap (a car's, `hub`) or a heavy vehicle's boss with
+   * its ring of wheel nuts (`hub` false: lorries, buses, the Land Rover). All inside the tyre's own radius and width,
+   * so a vehicle's measured shape does not move. `disc` is the wheel's paint (a fixed colour; the body's, undefined).
+   */
+  wheel(zNose: number, r: number, x: number, width: number, hub = true, disc?: number): void {
+    if (this.far) {
+      this.wheelForm(zNose, r, x, width, hub, disc);
+      return;
+    }
+    if (this.use === 'measure') {
+      // Inside a block that is measured only (a model's plainer form): the plain wheel alone.
+      this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
+      if (hub) this.cyl('chrome', r * 0.55, r * 0.55, 0.02, 'x', x + Math.sign(x) * (width / 2 + 0.005), r, zNose, 10);
+      return;
+    }
+    // The plain form is what the shape is measured from (as it was before the turned one), the turned one is drawn.
+    this.as('measure', () => {
+      this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
+      if (hub) this.cyl('chrome', r * 0.55, r * 0.55, 0.02, 'x', x + Math.sign(x) * (width / 2 + 0.005), r, zNose, 10);
+    });
+    this.as('draw', () => this.wheelForm(zNose, r, x, width, hub, disc));
+  }
+
+  private wheelForm(zNose: number, r: number, x: number, width: number, hub: boolean, disc?: number): void {
+    if (this.far) {
+      // Gull Britannia (agent closeup): 16 sides near (8 far), so that a wheel at kerb height is round, not a hexagon.
+      this.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
+      this.cyl(hub ? 'steel' : 'body', r * 0.6, r * 0.6, 0.02, 'x', x + Math.sign(x) * (width / 2 - 0.004), r, zNose, 8, hub ? undefined : disc);
+      return;
+    }
+    const s = Math.sign(x) || 1;
+    const hw = width / 2;
+    const rim = r * (hub ? 0.66 : 0.6);
+    // The tyre as a lathe about its axle: tread, shoulders, the sidewall down to the bead at the rim.
+    const prof: [number, number][] = [
+      [rim, -hw * 0.86], [r * 0.86, -hw], [r * 0.965, -hw * 0.9], [r, -hw * 0.55],
+      [r, hw * 0.55], [r * 0.965, hw * 0.9], [r * 0.86, hw], [rim, hw * 0.86],
+    ];
+    const tyre = new THREE.LatheGeometry(prof.map(([a, b]) => new THREE.Vector2(a, b)), 20);
+    tyre.rotateZ(-Math.PI / 2);
+    this.add('tyre', tyre.translate(x, r, this.z(zNose)));
+    // The wheel: a dished disc across the tyre's bore (both faces closed), a bright rim ring at its edge.
+    const face = x + s * (hw * 0.86 - 0.025);
+    this.cyl('black', rim, rim, width * 0.86, 'x', x, r, zNose, 16);
+    if (disc === undefined && hub) this.cyl('steel', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16);
+    else this.cyl('body', rim * 0.98, rim * 0.98, 0.02, 'x', face, r, zNose, 16, disc);
+    this.add('chrome', new THREE.TorusGeometry(rim * 0.97, Math.max(0.008, r * 0.03), 4, 20).rotateY(Math.PI / 2).translate(face + s * 0.006, r, this.z(zNose)));
+    if (hub) {
+      // A car's chrome hubcap: a low dome.
+      this.sphere('chrome', r * 0.42, 0.3, 1, 1, face + s * 0.012, r, zNose, 12);
+      return;
+    }
+    // A heavy wheel: the ring of vent holes, the hub's boss and its nuts.
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      this.cyl('black', r * 0.07, r * 0.07, 0.012, 'x', face + s * 0.006, r + Math.cos(a) * rim * 0.68, zNose + Math.sin(a) * rim * 0.68, 6);
+    }
+    this.cyl('trim', r * 0.24, r * 0.2, 0.05, 'x', face + s * 0.03, r, zNose, 10);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.box('steel', 0.03, r * 0.06, r * 0.06, face + s * 0.012, r + Math.cos(a) * r * 0.33, zNose + Math.sin(a) * r * 0.33);
+    }
   }
 
   /** Both wheels of an axle. */

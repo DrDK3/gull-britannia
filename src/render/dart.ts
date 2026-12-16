@@ -32,6 +32,7 @@ import { PONTOON, buildPontoons, type Pontoons } from './pontoons';
 import { ClubBurgee, ClubEnsign } from './clubEnsign';
 import { flagMotionReduced, trueWindAt, type WindAt } from './flagMotion'; // Gull Britannia: (battery) the radar stands still under reduced motion
 import { ShipBuoysView } from './mosaique';
+import { buoyLineMatrix, buoyLineMaterial, buoyWithLine, lineFast } from './afloat/mooringLines'; // Gull Britannia: (craft) the moorings' lines
 import { MOSAIQUE, SHIP_BUOYS, mooredBerth } from '../sim/env/shipBuoys';
 import { buildIslets } from './islets';
 import { DAYMARK, buildDaymark } from './daymark';
@@ -1614,7 +1615,8 @@ export class DartScene {
   /** Mooring buoys: one per swinging mooring, two per trot mooring (bow and stern, src/sim/env/trots.ts). */
   private buildMoorings(f: DartFeatures): THREE.InstancedMesh {
     const count = f.moorings.reduce((k, m) => k + (m.rf ? 0 : mooringTrot(m) !== undefined ? 2 : 1), 0); // Gull Britannia (agent afloat2): a rafted boat has none of her own
-    const buoys = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }), count);
+    // Gull Britannia: (craft) each buoy with its line to the boat (src/render/afloat/mooringLines.ts), in the same mesh.
+    const buoys = new THREE.InstancedMesh(buoyWithLine(), buoyLineMaterial(new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 })), count);
     buoys.name = 'moorings';
     buoys.frustumCulled = false;
     // handoff: (afloat) 1967's mooring buoys, painted black, red or white (docs/1967/afloat.md, an assumption).
@@ -1653,10 +1655,16 @@ export class DartScene {
       mo.l = b.l;
       // On a trot, her buoys ahead and astern on the row; on a swinging mooring, the one buoy.
       if (!buoysToo) return;
-      for (const p of b.rf ? [] : trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]) {
-        m.makeTranslation(p.e, 0.05, -p.n);
+      // Gull Britannia: (craft) and its line to her stem head (on a trot, the bow buoy's to her bow, the stern's to her stern).
+      const ends: (1 | -1)[] = trot !== undefined ? [1, -1] : [1];
+      (b.rf ? [] : trot !== undefined ? trotBuoys(b, trot) : [{ n: b.n, e: b.e }]).forEach((p, j) => {
+        const to = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] ?? 1);
+        // A trot's first buoy is ahead of her on her row: the line from it goes to whichever end of her is nearer.
+        const other = lineFast(pose.e, pose.n, pose.heading, b.l, ends[j] === 1 ? -1 : 1);
+        const near = Math.hypot(to.x - p.e, to.z + p.n) <= Math.hypot(other.x - p.e, other.z + p.n) ? to : other;
+        buoyLineMatrix(m, p.e, p.n, near);
         this.buoys!.setMatrixAt(k++, m);
-      }
+      });
     });
     if (buoysToo) this.buoys.instanceMatrix.needsUpdate = true;
   }
@@ -1919,7 +1927,8 @@ export class DartScene {
     // gull standing on one must not see her feet slide as the boat swings); their buoys and the berths every 2 s.
     const tick = u.time - this.lastMooringUpdate > 2 || u.time < this.lastMooringUpdate;
     if (tick) this.lastMooringUpdate = u.time;
-    this.updateMoorings(u, tick);
+    // Gull Britannia: (craft) the buoys every frame too: each carries its line to a boat that swings and surges.
+    this.updateMoorings(u, true);
     if (tick && u.traffic && u.traffic.berths.length === this.berths.length) this.updateBerths(u.traffic.berthsTaken(u.epochMs));
     this.boats?.setWind(u.windFromDir);
     this.boats?.update(u.camera);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { bicycle, handcart, pram } from './cycles';
-import { Kit, bodyShape, clipAbove, mergeParts, polyShape, type Part, type Role, type Taper } from './geom';
+import { arcStrip, bicycle, handcart, pram } from './cycles';
+import { Kit, bodyShape, clipAbove, inSet, mergeParts, polyShape, type Part, type PartSet, type Role, type Taper } from './geom';
 
 /**
  * The vehicles of a Devon street in June 1967 (docs/1967/wheels.md): a dozen cars, vans, lorries, a milk float,
@@ -265,6 +265,30 @@ function carFromSpec(k: Kit, s: CarSpec): void {
       for (const b of s.bPillars) k.strut(t2.role, b, belt, b, s.roofY, 0.02, 0.08, x, t2.colour);
     }
   }
+  if (!k.far) k.as('draw', () => {
+    // Gull Britannia: (craft) the doors' shut lines and a chrome handle, wipers parked at the screen's foot, and a
+    // round chrome mirror on a stalk on the offside wing (the driver's side).
+    const aZ = s.cabin[0]![0] + 0.05;
+    const bZ = s.bPillars[0] ?? aZ + 1;
+    const y0 = sill + 0.1;
+    const y1 = belt - 0.03;
+    for (const sx of [-1, 1]) {
+      for (const z of [aZ, bZ]) k.box('trim', 0.01, y1 - y0, 0.016, sx * (W / 2 + 0.003), (y0 + y1) / 2, z);
+      k.box('chrome', 0.025, 0.022, 0.11, sx * (W / 2 + 0.012), y1 - 0.07, bZ - 0.13);
+    }
+    const a1 = s.cabin[1]!;
+    for (const sx of [-1, 1]) k.strut('black', aZ, belt + 0.03, aZ + (a1[0] - aZ) * 0.35, belt + (a1[1] - belt) * 0.35, 0.012, 0.012, sx * gw * 0.22);
+    const mz = Math.max(0.3, aZ - 0.45);
+    let my = s.top[0]![1];
+    for (let i = 1; i < s.top.length; i++) {
+      const [z0, ya] = s.top[i - 1]!;
+      const [z1, yb] = s.top[i]!;
+      if (mz >= z0 && mz <= z1) my = ya + ((yb - ya) * (mz - z0)) / (z1 - z0);
+    }
+    const mx = W / 2 - 0.12;
+    k.cyl('chrome', 0.008, 0.008, 0.12, 'y', mx, my + 0.05, mz, 5);
+    k.sphere('chrome', 0.05, 1, 0.8, 0.45, mx, my + 0.12, mz, 8);
+  });
   // Fins, hoods over the lamps, the flash.
   if (s.fins) {
     const f = s.fins;
@@ -598,6 +622,8 @@ function fcVan(k: Kit, top: [number, number][], screen: [number, number][], axle
     k.box('trim', 0.02, 1.3, 0.02, 0, 1.0, k.L + 0.005);
   }
   for (const sx of [-1, 1]) k.box('tail', 0.1, 0.12, 0.04, sx * (W / 2 - 0.12), 0.72, k.L);
+  // Gull Britannia: (craft) mirrors, wipers, the cab door's lines and handle.
+  cabFurniture(k, { W, screenZ: screen[0]![0], screenY: [screen[0]![1], screen[1]![1]], doorZ: [screen[1]![0] + 0.02, sz + 0.05], doorY: [0.42, screen[1]![1]], mirrorY: screen[1]![1] - 0.1, mirrorZ: screen[1]![0] - 0.05 });
   k.plate(-0.03, 0.42, true);
   k.plate(k.L + 0.03, 0.62, false, 0.36, 0.1, 5);
 }
@@ -613,8 +639,143 @@ function thames(k: Kit): void {
   if (!k.far) k.box('trim', 0.03, 0.56, 0.02, 0, 1.5, 0.42);
 }
 
-/** A forward-control lorry (a tilted cab, Bedford TK style): the cab, chassis, a wooden bed; coal or a flat load. */
+/**
+ * Gull Britannia: (craft) the details a heavy vehicle shares at a gull's distance: a pair of mirrors on arms out from
+ * the cab's front corners, wipers on the screen, a door with its handle and the step under it. Drawing only (thin, so
+ * the measured shape keeps the body's envelope: solidShapes' opening takes away anything under 0.3 m across).
+ */
+function cabFurniture(k: Kit, o: { W: number; screenZ: number; screenY: [number, number]; doorZ: [number, number]; doorY: [number, number]; mirrorY: number; mirrorZ: number; step?: number }): void {
+  if (k.far) return;
+  const { W } = o;
+  k.as('loose', () => cabMirrors(k, o));
+  k.as('draw', () => cabDetails(k, o));
+}
+
+function cabMirrors(k: Kit, o: { W: number; mirrorY: number; mirrorZ: number }): void {
+  const { W } = o;
+  for (const sx of [-1, 1]) {
+    // Mirror on a bent arm, its glass facing aft.
+    k.strut('black', o.mirrorZ, o.mirrorY - 0.25, o.mirrorZ + 0.05, o.mirrorY - 0.05, 0.025, 0.025, sx * (W / 2 + 0.02));
+    k.box('black', 0.22, 0.025, 0.025, sx * (W / 2 + 0.12), o.mirrorY - 0.26, o.mirrorZ);
+    k.box('black', 0.025, 0.36, 0.025, sx * (W / 2 + 0.22), o.mirrorY - 0.1, o.mirrorZ + 0.02);
+    k.box('black', 0.14, 0.26, 0.04, sx * (W / 2 + 0.22), o.mirrorY + 0.04, o.mirrorZ + 0.04);
+    k.box('glass', 0.11, 0.22, 0.01, sx * (W / 2 + 0.22), o.mirrorY + 0.04, o.mirrorZ + 0.065);
+  }
+}
+
+function cabDetails(k: Kit, o: { W: number; screenZ: number; screenY: [number, number]; doorZ: [number, number]; doorY: [number, number]; step?: number }): void {
+  const { W } = o;
+  for (const sx of [-1, 1]) {
+    // The door: its shut lines, a chrome handle, and the step under it.
+    const [z0, z1] = o.doorZ;
+    const [y0, y1] = o.doorY;
+    k.box('trim', 0.012, y1 - y0, 0.02, sx * (W / 2 + 0.004), (y0 + y1) / 2, z0);
+    k.box('trim', 0.012, y1 - y0, 0.02, sx * (W / 2 + 0.004), (y0 + y1) / 2, z1);
+    k.box('trim', 0.012, 0.02, z1 - z0, sx * (W / 2 + 0.004), y0, (z0 + z1) / 2);
+    k.box('chrome', 0.03, 0.03, 0.16, sx * (W / 2 + 0.015), y0 + (y1 - y0) * 0.55, z1 - 0.14);
+    if (o.step !== undefined) k.box('black', 0.18, 0.04, 0.4, sx * (W / 2 - 0.09), o.step, (z0 + z1) / 2);
+  }
+  // Two wipers parked along the foot of the screen.
+  for (const sx of [-1, 1]) k.strut('black', o.screenZ - 0.01, o.screenY[0] + 0.04, o.screenZ - 0.01, o.screenY[0] + 0.42, 0.015, 0.015, sx * W * 0.18);
+}
+
+/** Gull Britannia: (craft) a pressed mudguard over a wheel (both faces), `w` across at x, from angle a0 to a1 (0 at the top, + towards the nose). */
+function mudguard(k: Kit, zNose: number, r: number, x: number, w: number, a0 = 1.45, a1 = -1.35, role: Role = 'black', colour?: number): void {
+  arcStrip(k, role, zNose, r, x, r + 0.07, w, a0, a1, 0.025, colour);
+}
+
+/**
+ * A forward-control lorry (a tilted cab, Bedford TK style): the cab, chassis, a wooden bed; coal or a flat load.
+ * Gull Britannia: (craft) the cab over its front wheels' arches, a split screen, doors, mirrors, wipers, indicators and
+ * a grille of slats; under the bed two chassis rails on cross-members, the fuel tank and battery box, twin rear wheels
+ * under mudguards; drop sides of planks on their hinges, rope over the sheeted load. The envelope (length, width, the
+ * cab's top, the bed's sides) is as before.
+ */
 function lorry(k: Kit, coal: boolean): void {
+  k.as('measure', () => lorryShape(k, coal));
+  k.as('draw', () => lorryForm(k, coal));
+}
+
+function lorryForm(k: Kit, coal: boolean): void {
+  const W = k.W;
+  const r = 0.46;
+  const cabL = 1.75;
+  const fa = 0.9;
+  k.profile('body', bodyShape([[0.0, 1.55], [0.14, 2.42], [0.3, 2.5], [cabL, 2.5]], cabL, [fa], r + 0.07, 0.62, { smooth: false, noseY: 1.55, archY: r }), W, 0.05);
+  // The split screen, raked, with its centre pillar; the cab's side windows and the quarter lights.
+  k.profile('glass', polyShape([[-0.02, 1.62], [0.12, 2.3], [0.3, 2.34], [0.3, 1.62]]), W - 0.2, 0.01);
+  if (!k.far) k.strut('body', 0.0, 1.63, 0.13, 2.32, 0.07, 0.05, 0);
+  k.pair('glass', 0.02, 0.58, 0.72, W / 2 + 0.002, 1.97, 0.86);
+  if (!k.far) k.pair('body', 0.022, 0.6, 0.04, W / 2 + 0.006, 1.97, 0.62);
+  // The front: a grille panel of slats, lamps in the corners, indicators over them, the bumper with its plate.
+  k.box('trim', 1.1, 0.36, 0.04, 0, 1.02, 0.0);
+  if (!k.far) for (let i = 0; i < 5; i++) k.box('chrome', 1.02, 0.03, 0.02, 0, 0.88 + i * 0.07, -0.022);
+  k.headlamps(0.0, 0.92, 0.85, 0.1);
+  if (!k.far) for (const sx of [-1, 1]) k.box('amber', 0.1, 0.06, 0.03, sx * 0.85, 1.13, -0.01);
+  k.box('black', W, 0.2, 0.14, 0, 0.6, 0.02);
+  k.plate(-0.06, 0.6, true);
+  cabFurniture(k, { W, screenZ: 0.0, screenY: [1.63, 2.3], doorZ: [0.98, 1.68], doorY: [0.95, 2.36], mirrorY: 2.0, mirrorZ: 0.12, step: 0.55 });
+  if (!k.far) k.pair('trim', 0.03, 0.03, cabL - 0.3, W / 2 - 0.01, 2.46, cabL / 2 + 0.15);
+  // Chassis: two rails on cross-members, the fuel tank and the battery box hung on them, the exhaust.
+  const rail = (W - 1.4) / 2 + 0.05;
+  const len = k.L - cabL + 0.6;
+  k.pair('black', 0.1, 0.24, len, rail, 0.82, k.L - len / 2);
+  if (!k.far) {
+    for (let i = 0; i < 4; i++) k.box('black', rail * 2, 0.12, 0.08, 0, 0.82, cabL + 0.3 + i * ((k.L - cabL - 0.5) / 3));
+    k.cyl('black', 0.22, 0.22, 0.8, 'z', W / 2 - 0.42, 0.76, cabL + 0.75, 12);
+    k.box('trim', 0.4, 0.36, 0.5, -(W / 2 - 0.42), 0.76, cabL + 0.75);
+    k.cyl('black', 0.04, 0.04, 1.4, 'z', -0.3, 0.5, cabL + 1.4, 6);
+  }
+  // The bed on its bearers, the headboard, drop sides of planks with their hinges and catches.
+  const bedL = k.L - cabL - 0.15;
+  const bz = cabL + 0.15 + bedL / 2;
+  k.box('wood', W, 0.1, bedL, 0, 1.1, bz);
+  const side = coal ? 'body' : 'wood';
+  k.pair(side, 0.06, 0.4, bedL, W / 2 - 0.03, 1.35, bz);
+  k.box(side, W, 0.4, 0.06, 0, 1.35, k.L - 0.03);
+  k.box('body', W - 0.1, 0.5, 0.08, 0, 1.4, cabL + 0.1);
+  if (!k.far) {
+    // Plank lines, the hinges under the sides' feet, and the corner posts.
+    for (const y of [1.22, 1.35, 1.48]) {
+      k.pair('trim', 0.012, 0.012, bedL - 0.1, W / 2 + 0.002, y, bz);
+      k.box('trim', W - 0.1, 0.012, 0.012, 0, y, k.L + 0.002);
+    }
+    for (let i = 0; i < 4; i++) k.pair('steel', 0.02, 0.06, 0.12, W / 2 + 0.006, 1.12, cabL + 0.5 + i * (bedL - 0.6) / 3);
+    for (const zz of [cabL + 0.2, k.L - 0.05]) k.pair('black', 0.07, 0.44, 0.07, W / 2 - 0.02, 1.36, zz);
+    for (let i = 0; i < 5; i++) k.pair('black', 0.03, 0.06, 0.03, W / 2 + 0.01, 1.53, cabL + 0.45 + i * (bedL - 0.5) / 4);
+    for (const x of [-0.6, 0, 0.6]) k.box('wood', 0.08, 0.12, bedL - 0.2, x, 1.0, bz);
+  }
+  if (coal) {
+    // Hundredweight sacks stood in rows.
+    const cols = k.far ? 3 : 5;
+    const rows = k.far ? 4 : 7;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) k.sphere('load', 0.22, 1, 1.5, 0.9, -W / 2 + 0.25 + (i * (W - 0.5)) / (cols - 1), 1.45, cabL + 0.45 + (j * (bedL - 0.6)) / (rows - 1), 6);
+  } else {
+    // Crates, and a load under a tarpaulin with ropes over it to the hooks.
+    k.box('wood', 1.0, 0.6, 1.2, -0.4, 1.45, cabL + 1.2);
+    k.box('wood', 0.8, 0.5, 0.9, 0.5, 1.4, cabL + 1.4);
+    k.box('canvas', 1.9, 0.7, 1.6, 0, 1.5, k.L - 1.2);
+    if (!k.far) {
+      for (const dz of [-0.55, 0, 0.55]) k.box('cream', 1.94, 0.02, 0.025, 0, 1.86, k.L - 1.2 + dz);
+      for (const dz of [-0.55, 0, 0.55]) k.pair('cream', 0.02, 0.36, 0.025, 0.97, 1.68, k.L - 1.2 + dz);
+      for (const [x, z] of [[-0.4, cabL + 1.2], [0.5, cabL + 1.4]] as const) {
+        k.box('trim', 0.012, 0.58, 1.18, x - 0.25, 1.45, z);
+        k.box('trim', 0.012, 0.58, 1.18, x + 0.25, 1.45, z);
+      }
+    }
+  }
+  // Wheels: single at the front, twin at the back under its mudguards; the rear lamps on their bracket.
+  k.axle(fa, r, W - 0.3, 0.26, false);
+  for (const sx of [-1, 1]) for (const dx of [-0.11, 0.11]) k.wheel(4.3, r, sx * ((W - 0.5) / 2) + dx, 0.2, false);
+  if (!k.far) for (const sx of [-1, 1]) mudguard(k, 4.3, r, sx * ((W - 0.5) / 2), 0.5);
+  if (!k.far) k.box('black', W - 0.2, 0.08, 0.06, 0, 0.84, k.L - 0.02);
+  for (const sx of [-1, 1]) k.box('tail', 0.12, 0.1, 0.04, sx * (W / 2 - 0.15), 0.9, k.L);
+  if (!k.far) for (const sx of [-1, 1]) k.box('amber', 0.08, 0.08, 0.03, sx * (W / 2 - 0.3), 0.9, k.L + 0.01);
+  k.plate(k.L + 0.04, 0.88, false, 0.36, 0.1, 5);
+}
+
+/** Gull Britannia: (craft) the lorry as it was before the finer one (lorry below): what its solid shape is measured from. */
+function lorryShape(k: Kit, coal: boolean): void {
   const W = k.W;
   const r = 0.46;
   const cabL = 1.75;
@@ -686,6 +847,40 @@ function fleetname(k: Kit, y: number, z0: number): void {
   for (const sx of [-1, 1]) for (let i = 0; i < 16; i++) if (i !== 7) k.box('cream', 0.006, 0.12, 0.11, sx * (k.W / 2 + 0.006), y, z0 + i * 0.16);
 }
 
+/**
+ * Gull Britannia: (craft) a bus's or a coach's running gear and furniture: twin rear wheels, mirrors on their arms,
+ * wipers on the screen, a rain strip over the side windows and the top-light vents along them, and the rear lamps'
+ * reflectors. Drawing only, inside the envelope but for the mirrors (thin: not part of the measured shape).
+ */
+function busGear(k: Kit, o: { front: number; rear: number; r: number; screenZ: number; screenY: number; rain?: number; vents?: { y: number; z0: number; z1: number; n: number } }): void {
+  const W = k.W;
+  k.axle(o.front, o.r, W - 0.3, 0.28, false);
+  k.as('measure', () => k.axle(o.rear, o.r, W - 0.5, 0.45, false));
+  k.as('draw', () => {
+    for (const sx of [-1, 1]) for (const dx of [-0.12, 0.12]) k.wheel(o.rear, o.r, sx * ((W - 0.5) / 2) + dx, 0.21, false);
+  });
+  if (k.far) return;
+  k.as('loose', () => busLoose(k, o));
+  k.as('draw', () => {
+    for (const sx of [-1, 1]) k.strut('black', o.screenZ - 0.015, o.screenY + 0.05, o.screenZ - 0.015, o.screenY + 0.5, 0.015, 0.015, sx * W * 0.2);
+  });
+}
+
+function busLoose(k: Kit, o: { screenZ: number; screenY: number; rain?: number; vents?: { y: number; z0: number; z1: number; n: number } }): void {
+  const W = k.W;
+  for (const sx of [-1, 1]) {
+    k.strut('black', o.screenZ + 0.05, o.screenY + 0.55, o.screenZ - 0.25, o.screenY + 0.75, 0.025, 0.025, sx * (W / 2 + 0.05));
+    k.box('black', 0.025, 0.4, 0.025, sx * (W / 2 + 0.06), o.screenY + 0.55, o.screenZ - 0.25);
+    k.box('black', 0.13, 0.3, 0.04, sx * (W / 2 + 0.08), o.screenY + 0.5, o.screenZ - 0.27);
+    k.box('glass', 0.1, 0.25, 0.01, sx * (W / 2 + 0.08), o.screenY + 0.5, o.screenZ - 0.245);
+  }
+  if (o.rain !== undefined) k.pair('chrome', 0.02, 0.025, k.L - 0.8, W / 2 + 0.006, o.rain, k.L / 2 + 0.2);
+  if (o.vents) {
+    const v = o.vents;
+    for (let i = 0; i < v.n; i++) k.pair('chrome', 0.02, 0.1, 0.42, W / 2 + 0.008, v.y, v.z0 + ((v.z1 - v.z0) * (i + 0.5)) / v.n);
+  }
+}
+
 function decker(k: Kit): void {
   // A Lodekka-like half-cab: low height (4.04 m), the driver's cab on the offside beside the bonnet and radiator,
   // the upper deck over both, an open rear platform on the nearside; Tilling green with two cream bands.
@@ -721,8 +916,16 @@ function decker(k: Kit): void {
   destination(k, 3.7, 0.24);
   fleetname(k, 0.95, 2.3);
   k.box('black', W + 0.02, 0.18, L - 1.5, 0, 0.45, L / 2 + 0.7);
-  k.axle(1.6, r, W - 0.3, 0.28, false);
-  k.axle(6.1, r, W - 0.5, 0.45, false);
+  busGear(k, { front: 1.6, rear: 6.1, r, screenZ: 0.14, screenY: 1.27, rain: 3.52, vents: { y: 3.42, z0: 0.45, z1: 7.75, n: 6 } });
+  // (craft) The nearside's wing over the front wheel beside the bonnet; the cab's door on the offside.
+  if (!k.far) {
+    k.as('draw', () => mudguard(k, 1.6, r, -W / 2 + 0.24, 0.48, 1.5, -1.5, 'body'));
+    k.as('loose', () => {
+      k.box('trim', 0.012, 1.4, 0.02, W / 2 + 0.004, 1.3, 0.42);
+      k.box('trim', 0.012, 1.4, 0.02, W / 2 + 0.004, 1.3, 1.27);
+      k.box('chrome', 0.03, 0.03, 0.14, W / 2 + 0.015, 1.2, 1.15);
+    });
+  }
   for (const sx of [-1, 1]) k.box('tail', 0.12, 0.12, 0.04, sx * (W / 2 - 0.12), 0.7, L);
   k.plate(-0.04, 0.5, true);
   k.plate(L + 0.04, 0.7, false);
@@ -746,8 +949,9 @@ function singleDecker(k: Kit): void {
   destination(k, 2.72, -0.01, 1.3);
   fleetname(k, 1.05, 2.6);
   k.box('black', W + 0.02, 0.16, L - 0.4, 0, 0.44, L / 2);
-  k.axle(1.75, r, W - 0.3, 0.28, false);
-  k.axle(6.6, r, W - 0.5, 0.45, false);
+  busGear(k, { front: 1.75, rear: 6.6, r, screenZ: 0.0, screenY: 1.45, rain: 2.54, vents: { y: 2.42, z0: 1.4, z1: L - 0.6, n: 7 } });
+  // (craft) The entrance's two leaves.
+  if (!k.far) k.as('draw', () => k.box('body', 0.035, 1.9, 0.04, -W / 2 - 0.004, 1.35, 0.85));
   for (const sx of [-1, 1]) k.box('tail', 0.12, 0.12, 0.04, sx * (W / 2 - 0.12), 0.7, L);
   k.plate(-0.04, 0.5, true);
   k.plate(L + 0.04, 0.7, false);
@@ -770,8 +974,7 @@ function coach(k: Kit): void {
   k.headlamps(0.04, 0.95, 0.95, 0.1);
   k.bumper(0.02, 0.5, W - 0.1, true);
   k.bumper(L - 0.02, 0.5, W - 0.1, false);
-  k.axle(1.8, r, W - 0.3, 0.28, false);
-  k.axle(6.6, r, W - 0.5, 0.45, false);
+  busGear(k, { front: 1.8, rear: 6.6, r, screenZ: 0.02, screenY: 1.45, rain: 2.58 });
   for (const sx of [-1, 1]) k.box('tail', 0.12, 0.14, 0.04, sx * (W / 2 - 0.12), 0.8, L);
   k.plate(-0.04, 0.5, true);
   k.plate(L + 0.04, 0.8, false);
@@ -1169,12 +1372,19 @@ function doorLozenge(k: Kit, sx: number, x: number, y: number, zNose: number, r:
 
 /** A military wheel: a big single tyre with a plain disc in the body's green and its hub (no chrome). */
 function armyAxle(k: Kit, zNose: number, r: number, track: number, width: number): void {
-  for (const sx of [-1, 1]) {
-    const x = (sx * track) / 2;
-    k.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
-    k.cyl('body', r * 0.55, r * 0.55, 0.02, 'x', x + sx * (width / 2 + 0.006), r, zNose, 10);
-    if (!k.far) k.cyl('trim', r * 0.2, r * 0.22, 0.08, 'x', x + sx * (width / 2 + 0.03), r, zNose, 8);
-  }
+  // Gull Britannia: (craft) the heavy wheel of the kit (Kit.wheel): a turned tyre, the disc in the body's green, the
+  // hub's boss and its nuts.
+  k.as('measure', () => {
+    for (const sx of [-1, 1]) {
+      const x = (sx * track) / 2;
+      k.cyl('tyre', r, r, width, 'x', x, r, zNose, 16);
+      k.cyl('body', r * 0.55, r * 0.55, 0.02, 'x', x + sx * (width / 2 + 0.006), r, zNose, 10);
+      if (!k.far) k.cyl('trim', r * 0.2, r * 0.22, 0.08, 'x', x + sx * (width / 2 + 0.03), r, zNose, 8);
+    }
+  });
+  k.as('draw', () => {
+    for (const sx of [-1, 1]) k.wheel(zNose, r, (sx * track) / 2, width, false);
+  });
 }
 
 /** The ZIL-157's kind (docs/1967/wheels.md §11): its axles (z from the nose), tyre and where the cab and the body are. */
@@ -1397,12 +1607,13 @@ const BUILD: Record<VehicleId, (k: Kit) => void> = {
  * The parts of a vehicle, in its frame. `far`: the plain version for distance (no plates' letters, few segments).
  * Gull Britannia: (motors) `two`: a two-tone model in its two tones (its `second` on the roof).
  */
-export function vehicleParts(id: VehicleId, far = false, two = false): Part[] {
+export function vehicleParts(id: VehicleId, far = false, two = false, set: PartSet = 'draw'): Part[] {
   const v = VEHICLE[id];
   const k = new Kit(v.L, v.W, far);
   if (two && v.second !== undefined) k.tone2 = v.second;
   BUILD[id](k);
-  return k.parts;
+  // Gull Britannia: (craft) the parts of the set asked for (Part.use): drawn on the move, measured, or baked as fixed.
+  return k.parts.filter((p) => inSet(p, set));
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
@@ -1417,6 +1628,20 @@ export function vehicleGeometry(id: VehicleId, far = false, two = false): THREE.
   if (!g) {
     // (the lead) the garrison's transport and its tank are in matt service paint (geom.ts MATT_PAINT).
     g = mergeParts(vehicleParts(id, far, two), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
+    cache.set(key, g);
+  }
+  return g;
+}
+
+/**
+ * Gull Britannia: (craft) a vehicle as its solid shape is measured (src/gull/view/moverShapes.ts, the bake's parked
+ * cars): the near model without its drawing-only details, with the plain forms they replace (Part.use). Cached.
+ */
+export function vehicleShapeGeometry(id: VehicleId): THREE.BufferGeometry {
+  const key = `${id}:shape`;
+  let g = cache.get(key);
+  if (!g) {
+    g = mergeParts(vehicleParts(id, false, false, 'measure'), true, id === 'tank' || VEHICLE[id].kind === 'military' ? 'matt' : true);
     cache.set(key, g);
   }
   return g;
