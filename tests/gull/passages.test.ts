@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  CAMERA_LOW,
   EMBRASURES,
   OLD_BATTERY_ID,
   PASSAGES,
@@ -159,6 +160,33 @@ describe('the plan', () => {
     expect(inPassages(e, n, S.floor + 0.5)).toBeUndefined();
     const [e2, n2] = passageAt(6, 3);
     expect(inPassages(e2, n2, S.top + 0.4)).toBeUndefined();
+  });
+
+  it('keeps the chase camera, clamped to a room as the scene clamps it, out of every wall and thing in it', () => {
+    // gullScene's clampToRoom: 0.3 m in from the walls, 0.5 m over the room's foot, 0.25 m under its head. Over the
+    // floor the eye is at least CAMERA_LOW (a gull on the floor, the boom's 0.87 m up).
+    const { baked: bk, plan } = passageBoxes();
+    const all = [...bk, ...plan];
+    let n = 0;
+    for (const r of passageRooms()) {
+      const lo = Math.max(r.h0 + 0.5, S.floor + CAMERA_LOW);
+      const hi = r.h1 - 0.25;
+      for (let a = -1; a <= 1; a += 0.25) {
+        for (let c = -1; c <= 1; c += 0.25) {
+          for (let h = lo; h <= hi + 1e-6; h += (hi - lo) / 4 || 1) {
+            const al = a * (r.halfLen - 0.3);
+            const ac = c * (r.halfWid - 0.3);
+            const e = r.e + al * Math.sin(r.yaw) + ac * Math.cos(r.yaw);
+            const nn = r.n + al * Math.cos(r.yaw) - ac * Math.sin(r.yaw);
+            const [u, i] = passageUI(e, nn);
+            const hit = all.find((b) => u > b.u0 - 0.15 && u < b.u1 + 0.15 && i > b.i0 - 0.15 && i < b.i1 + 0.15 && h > b.h0 - 0.15 && h < b.h1 + 0.15);
+            expect(hit, `${r.id} eye at (${u.toFixed(2)}, ${i.toFixed(2)}, ${h.toFixed(2)})`).toBeUndefined();
+            n++;
+          }
+        }
+      }
+    }
+    expect(n).toBeGreaterThan(500);
   });
 
   it('has a mouth at each embrasure and the stair head, and a perch on each casemate floor', () => {

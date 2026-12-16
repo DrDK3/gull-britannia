@@ -163,13 +163,13 @@ const WALL_ROWS: readonly [number, number, readonly (readonly [number, number])[
 export const PASSAGE_PROPS: readonly PassageBox[] = [
   // The south-west casemate: a 64-pounder of 1861 on its traversing platform, left by the Ministry as an exhibit.
   { what: 'racer', u0: 1.4, u1: 3.4, i0: 2.4, i1: 3.6, h0: P.floor, h1: P.floor + 0.15 },
-  { what: 'carriage', u0: 2.0, u1: 2.8, i0: 2.7, i1: 3.3, h0: P.floor + 0.15, h1: P.floor + 0.95 },
+  { what: 'carriage', u0: 2.0, u1: 2.8, i0: 2.7, i1: 3.3, h0: P.floor + 0.15, h1: P.floor + 0.6 },
   // The middle casemate: the garrison's archive, a rack of box files and a clerk's table.
   { what: 'shelves', u0: 7.45, u1: 8.0, i0: 1.5, i1: 4.2, h0: P.floor, h1: P.floor + 2.0 },
   { what: 'table', u0: 4.8, u1: 5.8, i0: 2.4, i1: 3.1, h0: P.floor, h1: P.floor + 0.75 },
   // The north-east casemate: crates of forms not yet filled in.
   { what: 'crates', u0: 8.8, u1: 9.6, i0: 3.3, i1: 4.4, h0: P.floor, h1: P.floor + 0.9 },
-  { what: 'crates', u0: 11.4, u1: 12.0, i0: 3.4, i1: 4.4, h0: P.floor, h1: P.floor + 1.35 },
+  { what: 'crates', u0: 11.4, u1: 12.0, i0: 3.4, i1: 4.4, h0: P.floor, h1: P.floor + 0.9 },
   // The magazine: shelves of ledgers where the powder was.
   { what: 'shelves', u0: -4.6, u1: -4.1, i0: 3.2, i1: 5.8, h0: P.floor, h1: P.floor + 1.8 },
 ];
@@ -197,7 +197,7 @@ export function passageBoxes(): { baked: PassageBox[]; plan: PassageBox[] } {
   // the plan (the render draws the same boxes in the fine kit).
   plan.push(...seawardParapet());
   // The gun's barrel where it reaches out over the floor towards the embrasure (the rest lies on the carriage).
-  plan.push({ what: 'barrel', u0: 2.24, u1: 2.56, i0: 2.1, i1: 2.7, h0: P.floor + 1.0, h1: P.floor + 1.3 });
+  plan.push({ what: 'barrel', u0: 2.24, u1: 2.56, i0: 2.1, i1: 2.7, h0: P.floor + 0.62, h1: P.floor + 0.92 });
   return { baked, plan };
 }
 
@@ -245,9 +245,20 @@ export function passagesList(): SceneryList {
 
 /** A room of the world for a room of the plan (still air, a hop, the chase camera kept inside). */
 function worldRoom(r: PassageRoom, view = true): Room {
-  const [e, n] = passageAt((r.u0 + r.u1) / 2, (r.i0 + r.i1) / 2);
-  return { id: `passages:${r.id}`, name: r.name, e, n, yaw: PASSAGES_YAW, halfLen: (r.u1 - r.u0) / 2, halfWid: (r.i1 - r.i0) / 2, h0: P.floor - 0.2, h1: r.ceiling + 0.1, view };
+  // The chase camera is kept inside a room's box (gullScene's clampToRoom): a tall rack of shelves across a room's end
+  // is left out of it, or the lens could stand among the box files.
+  let { u0, u1 } = r;
+  for (const b of PASSAGE_PROPS) {
+    if (b.h1 < P.floor + CAMERA_LOW || b.i0 > r.i0 + 0.5 || b.i1 < r.i1 - 0.5 || b.u1 < r.u0 || b.u0 > r.u1) continue;
+    if (Math.abs(b.u1 - r.u1) < 0.05) u1 = Math.min(u1, b.u0);
+    if (Math.abs(b.u0 - r.u0) < 0.05) u0 = Math.max(u0, b.u1);
+  }
+  const [e, n] = passageAt((u0 + u1) / 2, (r.i0 + r.i1) / 2);
+  return { id: `passages:${r.id}`, name: r.name, e, n, yaw: PASSAGES_YAW, halfLen: (u1 - u0) / 2, halfWid: (r.i1 - r.i0) / 2, h0: P.floor - 0.2, h1: r.ceiling, view };
 }
+
+/** The lowest the chase camera's eye stands over a room's floor behind a gull on it (its middle 0.3 m up and the boom 0.87 m over that, less a little: m). */
+export const CAMERA_LOW = 1.15;
 
 /** The battery's rooms and doorways as rooms of the world. */
 export function passageRooms(): Room[] {

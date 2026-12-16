@@ -111,7 +111,7 @@ export function buildOldBattery(kit: Kit, ring0: readonly (readonly [number, num
     putBox(kit.thin, F, b, hex);
   }
   // The gun's barrel along the carriage, and its muzzle (drawing; the plan's box is its solid where it is over air).
-  kit.thin.add(new THREE.CylinderGeometry(0.15, 0.22, 2.0, 10).rotateX(Math.PI / 2), F.m(2.4, S.floor + 1.15, -3.1), C.iron);
+  kit.thin.add(new THREE.CylinderGeometry(0.15, 0.22, 2.0, 10).rotateX(Math.PI / 2), F.m(2.4, S.floor + 0.77, -3.1), C.iron);
 
   // ---- the leads over the top, with the stair's well left open; a kerb round the well
   const pt = (u: number, i: number) => new THREE.Vector2(...passageAt(u, i));
