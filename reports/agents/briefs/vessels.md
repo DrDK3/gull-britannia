@@ -1,4 +1,4 @@
-# vessels: the ships that move, the garrison's lorries and the tank at a higher fidelity (O-68, second round)
+# vessels: the ships that move at a higher fidelity (O-68, second round, afloat)
 
 The owner flew the live game at 08:30 on 16 December 2026 and wrote, among ten things:
 
@@ -7,12 +7,14 @@ The owner flew the live game at 08:30 on 16 December 2026 and wrote, among ten t
 Agent `craft` did the first round (read `reports/agents/craft.md` and its brief, `reports/agents/briefs/craft.md`,
 before anything else: the brief's rules bind you too, and its report says how it kept every solid shape still).
 It reached the street's vehicles, the 21 moored types, the two patrol vessels, the picket boat and the cruiser's
-decks. It did **not** reach what is below, and "all" is the owner's word. That is your brief.
+decks. It did **not** reach what is below, and "all" is the owner's word. That is your brief. Agent `coachwork`
+has everything on wheels and tracks (car bodies, buses, the garrison's lorries, the tank): leave
+`src/render/period/vehicles.ts` to it.
 
 ## What is yours
 
 Worst first, by your own "before" pictures (3 m, 10 m and 40 m, on both presets, in the game at a gull's height
-and from a quay at 1.8 m, and in the studios `tools/afloat2/` and `tools/motors/`):
+and from a quay at 1.8 m, and in the studio `tools/afloat2/`):
 
 1. **The ferries.** The Lower Ferry's float and her tug, the Higher Ferry (the floating bridge), the passenger
    ferry to Kingswear. They cross in front of the player all day and a gull rides them. Rails with stanchions,
@@ -30,17 +32,9 @@ and from a quay at 1.8 m, and in the studios `tools/afloat2/` and `tools/motors/
    File 4 plays in are fixed: read "Files 3 and 4 each have a middle" and File 4's tests); the Dorothy May is File
    3's and File 6's and File 7's home. Detail as drawing only; nothing that File 3's pot, lid and glass or File 4's
    hatch and wheel stand on or look through may move.
-5. **The garrison's lorries and field car** (`zil6`, `zilbox`, `gaz66`, `gaz69`): `craft` gave them wheels only.
-   Tilt hoops and a canvas with sag and lacing, drop sides with their hinges, mirrors on arms, towing hooks,
-   jerrycans, a spare wheel, blackout lamps, the box body's door, ladder and aerial base.
-6. **The tank.** Its running gear (road wheels, idler, sprocket, track links with sag over the return run),
-   stowage, tow cables, the infrared lamp. Its figures are fixed by its driver (`TANK_GUN`, `TURRET_Z`,
-   `TRUNNION`, `BARREL_M`, `tankParts`: read both of the tank's bullets): draw on it, move nothing of it.
-7. **What `craft` left on its own list**: Sandquay's boats on the hard have no fittings (they are baked: a
+5. **What `craft` left on its own list**: Sandquay's boats on the hard have no fittings (they are baked: a
    drawing-only mesh beside them); a trot's stern line is made fast a little high; a mooring line is a straight
    rod (a slack curve of three or four pieces in the same instanced mesh would read as rope).
-8. **Interiors for the cars near the eye** (D114): seats and a steering wheel behind glass that can be seen
-   through, only in a car's near shape (within the fleet's near range), if and only if the budget below holds.
 
 ## The rules that bind this work
 
@@ -68,9 +62,9 @@ Everything in `craft`'s brief, and these, which are new since it was written:
 - **No real names, brands or arms** on anything you draw; the invented ensigns and pennants stay as they are
   ("A flag is flown, not built into a model").
 - **The files that play on these things** are flown by scripted pilots: after any change to the steamer, the
-  submarine, the Dorothy May, a ferry or the tank run their tests alone (`m3`, `m3pilot`, `m4`, `m4pilot`, `m5`,
-  `m5pilot`, `m6`, `m6pilot`, `m7*`, `riverTraffic`, `ferryQueues`, `tankPatrol`, `tankGun`, `tankEntrance`,
-  `solids`, `afloat`, `cruiser`, `craft`, `moverShapes`, `carsAndPeople`), and say what each returned.
+  submarine, the Dorothy May or a ferry run their tests alone (`m3`, `m3pilot`, `m4`, `m4pilot`, `m5`,
+  `m5pilot`, `m6`, `m6pilot`, `m7*`, `riverTraffic`, `ferryQueues`, `solids`, `afloat`, `cruiser`, `craft`,
+  `moverShapes`), and say what each returned.
 
 ## Hand back
 
