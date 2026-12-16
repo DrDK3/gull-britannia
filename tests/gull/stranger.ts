@@ -28,7 +28,8 @@ import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4boat';
 import { M5_WATER } from '../../src/gull/game/m5';
 import { M6_WATER } from '../../src/gull/game/m6';
-import { M7_WATER } from '../../src/gull/game/m7';
+import { M7_WATER, type Mission7 } from '../../src/gull/game/m7';
+import { WHEEL_N } from '../../src/gull/game/decode';
 import type { Mission, MissionEvent } from '../../src/gull/game/mission';
 import { createMission } from '../../src/gull/game/operations';
 import type { TankPatrol } from '../../src/gull/game/tankPatrol';
@@ -48,10 +49,8 @@ const REACTION_S = 0.3;
 export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, free: WATER };
 
 /** The jets' seed as the controller gives it for a file's first sortie (game.ts layMovers). */
-export function jetSeed(id: string, sortie = 1): number {
-  let s = 0x1967;
-  for (const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0;
-  return (s + sortie * 0x9e3779b1) >>> 0;
+export function jetSeed(id: string, sortie = 1, missionSeed = 1967): number {
+  return Jets.seedFor(id, sortie, missionSeed);
 }
 
 export interface Laid {
@@ -77,7 +76,7 @@ export function layFile(id: string, o: { seed?: number; weather?: 'calm' | 'bree
   tank.reset(ground, TANK_EARLY[id] ?? false);
   const jets = new Jets();
   w.movers.add(jets);
-  jets.reset(id, o.jetsSeed ?? jetSeed(id));
+  jets.reset(id, o.jetsSeed ?? jetSeed(id, 1, m.missionSeed));
   return { m, tank, folk, jets };
 }
 
@@ -135,9 +134,32 @@ export class Stranger {
     return this.m.gull;
   }
 
+  /** (seventh) File 7's signal sheets opened, and the wrong tries made at them in all. */
+  sheets = 0;
+
+  /**
+   * (seventh) File 7's signal, read as the seventh review's trial reader read it (the controller pauses the game for the
+   * sheet): the wheel turned a notch at a time until the sheet says it reads, then "That is it"; then each word's
+   * scraps tried in the order they are shown until one is right. Nothing timed, no help asked.
+   */
+  private readSheet(): void {
+    const d = (this.m as Partial<Mission7>).takeDecode?.call(this.m);
+    if (!d) return;
+    this.sheets++;
+    for (let k = 0; k < WHEEL_N && !d.view().crib; k++) d.turn(1);
+    d.set();
+    for (let i = 0; i < 40 && !d.solved; i++) {
+      const v = d.view();
+      const o = v.word?.options.findIndex((x) => !x.tried) ?? -1;
+      if (o < 0 || d.choose(o)) continue;
+    }
+    (this.m as Mission7).decodeClosed();
+  }
+
   /** One step of the game, as the controller steps it, holding these controls. */
   step(c: Partial<GullControls> = {}, poop = false): void {
     const m = this.m;
+    this.readSheet();
     m.step(DT, { ...NO_CONTROLS, ...c }, poop);
     this.coach.step(DT);
     const batch = m.takeEvents();

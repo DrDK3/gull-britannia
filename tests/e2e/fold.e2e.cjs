@@ -95,6 +95,9 @@ const { check, finish } = tally();
           ok: true,
           lastIn: l.bottom <= b.bottom + 1 && l.bottom <= window.innerHeight,
           signIn: !!s && s.height > 0 && s.top >= b.top - 1 && s.bottom <= b.bottom + 1 && s.bottom <= window.innerHeight,
+          // (seventh, X-14) The plate stands on a pad the body's width: the text goes under it, never under the plate alone.
+          // and down to the body's foot, so that no text shows between the pad and the buttons.
+          strip: !s || (s.left <= b.left + 1 && s.right >= b.right - 1 - (body.offsetWidth - body.clientWidth) && s.bottom >= b.bottom - 2),
           scrolls: body.scrollHeight > body.clientHeight + 4,
           cardIn: card.top >= -1 && card.bottom <= window.innerHeight + 1,
           sizes: `body ${Math.round(b.height)} of ${body.scrollHeight}; last at ${Math.round(l.bottom)}`,
@@ -109,6 +112,7 @@ const { check, finish } = tally();
     }, null, 60000);
     const r = await read();
     check(`${name}: the last line is in view or "More below" is`, r.ok && r.cardIn && (r.lastIn || r.signIn) && (!r.scrolls || r.signIn), r.sizes ?? r.why);
+    check(`${name}: "More below" stands on a pad across the body`, r.ok && r.strip, r.sizes ?? r.why);
     if (!r.ok || !r.scrolls) return;
     await page.evaluate(() => {
       const body = document.querySelector('.gb-sheet .gb-sheet-body');

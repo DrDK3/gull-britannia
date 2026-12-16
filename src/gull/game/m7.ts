@@ -44,7 +44,7 @@ import { ItemState, type Item } from './items';
 import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
 import { AllyGull, AllyState } from './parade';
 import { Rng } from './rng';
-import { M7_STORY, barks, objectiveText, perch, remark, tagOf, toast, type CastId } from './story';
+import { M7_STORY, barks, beat, objectiveText, perch, remark, tagOf, toast, type CastId } from './story';
 import { v3, type Solid, type V3, type World } from './world';
 
 /**
@@ -154,10 +154,43 @@ export const GUNS = {
   push: 3.2,
 } as const;
 
+/**
+ * (seventh, X-1) After the hit the file's last words are said in turn, each as the one before it is read (within
+ * `lead` s), none before its time after the hit (`at`: the cease-fire's toast with the first of its), and the sheet
+ * comes `sheet` s after the last, or `cap` s after the hit at the latest. Before, eight lines went on the air in
+ * fifteen seconds as the file ended, and a stranger who hit had 16 s of reading waiting.
+ */
+export const ENDING: { lead: number; sheet: number; cap: number; lines: readonly { id: string; n: number; at: number }[] } = {
+  lead: 0.5,
+  sheet: 3,
+  cap: 50,
+  lines: [
+    { id: 'm7.hit', n: 0, at: 0 },
+    { id: 'm7.hit', n: 1, at: 0 },
+    { id: 'm7.hit', n: 2, at: 0 },
+    { id: 'm7.cease', n: 0, at: 6 },
+    { id: 'm7.cease', n: 1, at: 6 },
+    { id: 'm7.lead', n: 0, at: 10 },
+    { id: 'm7.lead', n: 1, at: 10 },
+    { id: 'm7.widger', n: 0, at: 15 },
+  ],
+};
+
 /** On her deck on its feet this long (s) and the boatswain's hose sweeps the gull off. */
 export const DECK_S = 2.5;
-/** After this many passes without a hit Mother says how; after this many the drop's ring shows whatever the setting. */
-export const PASS_HELP = { how: 2, ring: 3, unasked: 2 } as const;
+/**
+ * After this many passes without a hit Mother says how; after this many the drop's ring shows whatever the setting.
+ * (seventh, X-1) Sweeps by the hose count too: Mother says how after `how` of them as after `how` passes (once, for
+ * whichever comes first), and the ring shows after `ringSwept`.
+ */
+export const PASS_HELP = { how: 2, ring: 3, unasked: 2, ringSwept: 4 } as const;
+/**
+ * (seventh, X-1) Near the ventilator on the wing (within this of it on the plan, m, and above her deck) the screen
+ * names the drop: "Fly over the ventilator" and, when a drop let go a reaction's time from now (NOW.lead) would go
+ * down it, "{poop} now." for NOW.hold s. File 2's strike is the pattern (m2.ts RUN.lead, RUN.hold).
+ */
+export const VENT_NEAR_M = 26;
+export const NOW = { lead: 0.3, hold: 0.45 } as const;
 
 const O = (id: string) => objectiveText('m7', id);
 const P = (id: string) => perch('m7', id);
@@ -212,6 +245,16 @@ export class Wingman extends AllyGull {
   }
 }
 
+/** (seventh, X-1) What the screen names at the ventilator (Mission7.ventKey). */
+export type VentKey = 'deck' | 'deckOff' | 'climb' | 'over' | 'now';
+export const VENT_PROMPT: Readonly<Record<VentKey, string>> = {
+  deck: 'Off her deck before the hose: {flap}. Then {poop} from over the ventilator, on the wing.',
+  deckOff: 'Off her deck before the hose: {flap}.',
+  climb: 'Fly up at the ladder: {flap}. Over the gun tub, then {poop} on the ventilator.',
+  over: 'Fly over the ventilator, at the after funnel’s foot. Let go on it: {poop}.',
+  now: '{poop} now.',
+};
+
 /** Where the gull is to her guns. */
 export type Sight = 'far' | 'sitting' | 'ahead' | 'under' | 'seen';
 
@@ -246,6 +289,12 @@ export class Mission7 extends Mission {
   hitPass = 0;
   hitBlind = false;
   private onDeck = 0;
+  /** (seventh) Mother has said how (after two sweeps or two missed passes), and the "now" of the drop. */
+  private howSaid = false;
+  private nowUntil = -1;
+  private nowMemo = { t: -1, now: false };
+  /** (seventh) The last words said so far, after the hit (ENDING). */
+  private endN = 0;
   private ventTarget!: PoopTarget;
   steam!: Prop;
   private readonly sailors: Npc[] = [];
@@ -310,7 +359,9 @@ export class Mission7 extends Mission {
     this.id = 'm7';
     this.title = M7_STORY.title;
     this.lunchExpected = false;
-    this.parTime = 210;
+    // (seventh, X-2) A postscript's par: the walk-in, one pass and the last words take a lead who knows the way about
+    // ninety seconds of play (the decode sheet stops the clock), and the literal stranger 100 to 170.
+    this.parTime = 150;
     this.alarmedBeat = 'm7.alarmed';
     const W = this.world;
     const wl = W.waterLevel;
@@ -489,7 +540,9 @@ export class Mission7 extends Mission {
       this.sayLine('m7.rule', 1);
     } else {
       this.sayLine('m7.gull');
-      this.sayLine('m7.gull', 1);
+      // (seventh, X-12) "At your feet" only while they are; "for him" once they are in the beak; neither once he has them.
+      this.sayLine('m7.gull', 1, undefined, () => this.met || this.chips.state !== ItemState.Placed);
+      this.sayLine('m7.gull', 2, undefined, () => this.met || this.beak !== this.chips);
     }
     this.toast(T('tea'), 'info');
   }
@@ -715,7 +768,7 @@ export class Mission7 extends Mission {
       const add = a.level >= AlertLevel.Alarmed ? Math.min(HEAT.strike, ALERT_TOP - 1 - a.heat) : HEAT.strike;
       if (add > 0) this.raiseAlert('strike', add);
       this.toast(T('chalked'), 'bad');
-      this.sayLineOnce('m7.chalked', 'm7.chalked');
+      this.sayLineOnce('m7.chalked', 'm7.chalked', 0, undefined, () => this.hit);
       if (this.objectiveState('clean') === 'active') this.setObjective('clean', 'failed');
       this.endPass();
     } else if (miss <= GUNS.whizz) {
@@ -801,10 +854,19 @@ export class Mission7 extends Mission {
     if (!this.pastLadder) return;
     this.tally.missed++;
     this.missedOn = this.tally.passes;
-    if (this.tally.missed === PASS_HELP.how) {
-      this.sayLine('m7.how');
-      this.sayLine('m7.how', 1, undefined, () => this.asked || this.unasked || this.hit);
-    }
+    if (this.tally.missed >= PASS_HELP.how) this.sayHow(false);
+  }
+
+  /**
+   * (seventh, X-1) Mother says how, once: after the second missed pass (the climb and the let-go), or after the second
+   * sweep off her deck (not to land at all); then that the Wing may be asked.
+   */
+  private sayHow(deck: boolean): void {
+    if (this.howSaid || this.hit || this.fired) return;
+    this.howSaid = true;
+    if (deck) this.sayLine('m7.howDeck', 0, undefined, () => this.hit);
+    else this.sayLine('m7.how', 0, undefined, () => this.hit);
+    this.sayLine('m7.how', 1, undefined, () => this.asked || this.unasked || this.hit);
   }
 
   private sendGristle(): void {
@@ -852,13 +914,30 @@ export class Mission7 extends Mission {
     }
   }
 
+  /** A point over her decks (her plan, and higher than 3 m over the water): where the hose reaches. */
+  overHer(p: V3): boolean {
+    const { x, z } = inCruiser(p.e, p.n);
+    return Math.abs(z) <= HALF_LENGTH && Math.abs(x) <= deckHalfAt(z) + 0.4 && p.h - this.world.waterLevel > 3;
+  }
+
+  /** On her deck on its feet: what the boatswain's hose sweeps off (tickDeck), and what the prompt answers. */
+  aboardHer(): boolean {
+    return this.gull.mode === Mode.Ground && this.overHer(this.gull.pos);
+  }
+
+  /**
+   * (seventh, X-1) The landing assist never chooses her deck while the ventilator is still to be hit: held at its
+   * marker, {land} once put a stranger down by the tub, 2.5 s before the hose, 132 times in ten minutes.
+   */
+  refuseSpot(at: V3): boolean {
+    return this.running && !this.hit && !this.fired && this.overHer(v3(at.e, at.n, at.h + 0.1));
+  }
+
   /** On her deck on its feet: the boatswain's hose, after DECK_S. No incident; never into the water without wings. */
   private tickDeck(dt: number): void {
     const g = this.gull;
-    const { x, z } = inCruiser(g.pos.e, g.pos.n);
-    const y = g.pos.h - this.world.waterLevel;
-    const aboard = g.mode === Mode.Ground && Math.abs(z) <= HALF_LENGTH && Math.abs(x) <= deckHalfAt(z) + 0.4 && y > 3;
-    if (!aboard || this.hit) {
+    const { x } = inCruiser(g.pos.e, g.pos.n);
+    if (!this.aboardHer() || this.hit) {
       this.onDeck = 0;
       return;
     }
@@ -875,7 +954,13 @@ export class Mission7 extends Mission {
     this.sfx('splash', g.pos, -2);
     this.toast(T('swept'), 'warn');
     this.aloud('drozdov', 'alarmed');
-    this.sayLineOnce('m7.deck', 'm7.deck');
+    this.sayLineOnce('m7.deck', 'm7.deck', 0, undefined, () => this.hit);
+    if (this.tally.swept >= PASS_HELP.how && this.read) this.sayHow(true);
+  }
+
+  /** (seventh, X-1) The first tumble's landing lesson is not said on or about her: there a landing is what is hosed. */
+  protected override tumbleTip(): boolean {
+    return this.sightOf(this.gull.pos) === 'far';
   }
 
   /** One of her people says the next line of a tier aloud (a bubble over him, and the radio's log), in turn. */
@@ -912,6 +997,7 @@ export class Mission7 extends Mission {
     this.tickPass(dt);
     this.tickDeck(dt);
     this.tickTalk(dt);
+    this.tickEnd();
     if (this.hit || this.fired) return;
     const m = this.elapsed;
     const near = Math.hypot(g.pos.e - CRUISER.e, g.pos.n - CRUISER.n);
@@ -980,21 +1066,30 @@ export class Mission7 extends Mission {
     this.toast(T('hit'), 'good');
     this.sfx('tea', this.ventTop(), 2);
     this.sfx('objective', undefined, -2);
-    this.sayLine('m7.hit');
-    this.sayLine('m7.hit', 1);
-    this.sayLine('m7.hit', 2);
-    this.after(6, () => {
-      this.toast(T('cease'), 'good');
-      this.sayLine('m7.cease');
-      this.sayLine('m7.cease', 1);
-    });
-    this.after(10, () => {
-      this.sayLine('m7.lead');
-      this.sayLine('m7.lead', 1);
-      if (this.gristle.away) this.gristle.send([this.at(-(LIGHTER_OUT + 6), 8, 9), this.at(-(LIGHTER_OUT + 6), -40, 8), this.gristle.roost], undefined);
-    });
-    this.after(15, () => this.sayLine('m7.widger'));
-    this.completeMission(20);
+    this.endN = 0;
+    this.tickEnd();
+  }
+
+  /** (seventh, X-1) The last words, in turn (ENDING); then the sheet. */
+  private tickEnd(): void {
+    if (!this.hit || this.completed) return;
+    const since = this.elapsed - this.hitAt;
+    const L = ENDING.lines;
+    const late = since > ENDING.cap - ENDING.sheet;
+    if (!late && this.endN < L.length) {
+      const l = L[this.endN]!;
+      // The first line at once; each after it when the one before is read, and not before its time.
+      // (A line after colour waits for a quiet radio: colour is said only into one, and a line over it cuts it off.)
+      const prev = L[this.endN - 1];
+      const afterColour = !!prev && beat(prev.id).lines[prev.n]?.priority === 'flavour';
+      if (since < l.at || (this.endN > 0 && (this.radioHeld > 0 || this.teachFree() > this.elapsed + ENDING.lead || (afterColour && !this.radioQuiet())))) return;
+      if (l.id === 'm7.cease' && l.n === 0) this.toast(T('cease'), 'good');
+      if (l.id === 'm7.lead' && l.n === 0 && this.gristle.away) this.gristle.send([this.at(-(LIGHTER_OUT + 6), 8, 9), this.at(-(LIGHTER_OUT + 6), -40, 8), this.gristle.roost], undefined);
+      this.sayLine(l.id, l.n);
+      this.endN++;
+      return;
+    }
+    if (late || this.teachFree() <= this.elapsed + ENDING.lead) this.completeMission(ENDING.sheet);
   }
 
   /** A drop that lands aboard her near the ventilator and not in it. */
@@ -1032,21 +1127,60 @@ export class Mission7 extends Mission {
     const g = this.gull;
     if (!this.read && !this.beak && this.atPunt()) return this.met ? 'His signal again: {interact}.' : super.prompt();
     if (this.read && !this.walkInSkipped && !this.cameUnder && this.atPunt()) return 'Go: {flap}. Down her port side, below her deck, inside the lighters.';
+    const vent = this.ventKey();
+    if (vent) return VENT_PROMPT[vent];
     if (g.isAirborne()) {
       if (this.sight === 'seen') return this.read ? 'Seen. Get low, dead ahead of her, or under her side.' : 'Seen. Get low, and dead ahead of her.';
       if (!this.read) return this.sight === 'ahead' && this.beak === this.chips && !this.dropInRange(this.chips) ? 'Under seven metres, her stem dead ahead. The punt is under her bows: hold {land} at the marker.' : super.prompt();
       if (this.inLane()) {
         const { z } = inCruiser(g.pos.e, g.pos.n);
         if (z < LADDER.z0 - 6) return 'Stay below her deck, under the booms. Climb at the ladder.';
-        if (z < GALLEY_VENT.z + 4) return 'Climb: {flap}. Over the gun tub, then {poop} on the ventilator.';
       }
       if (this.sight === 'ahead') return 'Keep her stem dead ahead, under seven metres. Then down her port side.';
+      // (seventh, X-1) The way in known, and nothing else on the screen: where to go next, by where the gull is.
+      if (this.sight === 'under') return inCruiser(g.pos.e, g.pos.n).x < 0 ? 'Fly aft along her port side, below her deck, to the ladder.' : 'Fly forward under her side, round her bows low, to her port side.';
+      if (this.sight === 'far' && !this.completed) return 'Fly in to her bows, low. Dead ahead of her, nothing fires.';
     }
     return super.prompt();
   }
 
+  /**
+   * (seventh, X-1) What the screen names at the ventilator, from the hose's own test and the drop's: on her deck, get off
+   * it ('deck'); at the ladder in the lane, climb ('climb'); over her near the ventilator on the wing, fly over it
+   * ('over') and, when a drop let go a reaction's time from now would go down it, let go ('now'). None elsewhere.
+   * Every one of them begins with the thing to do, and none names {land}.
+   */
+  ventKey(): VentKey | undefined {
+    if (!this.running || this.hit || this.fired) return undefined;
+    const g = this.gull;
+    if (this.aboardHer()) return this.read && this.objectiveState('vent') === 'active' ? 'deck' : 'deckOff';
+    if (!this.read || this.objectiveState('vent') !== 'active' || (g.mode !== Mode.Air && g.mode !== Mode.Snap)) return undefined;
+    const q = inCruiser(g.pos.e, g.pos.n);
+    const y = g.pos.h - this.world.waterLevel;
+    if (this.inLane() && q.z >= LADDER.z0 - 6) return this.nowDrop() ? 'now' : 'climb';
+    const near = Math.hypot(q.x - GALLEY_VENT.x, q.z - GALLEY_VENT.z) < VENT_NEAR_M;
+    if (near && y > deckAt(Math.max(-HALF_LENGTH, Math.min(HALF_LENGTH, q.z))) - GUNS.below) return this.nowDrop() ? 'now' : 'over';
+    return undefined;
+  }
+
+  /** A drop let go NOW.lead s from now would go down the ventilator (held NOW.hold s once it would). Once a step. */
+  nowDrop(): boolean {
+    const t = this.elapsed;
+    if (this.nowMemo.t === t) return this.nowMemo.now;
+    let now = t < this.nowUntil;
+    if (!now && this.gull.payload > 0) {
+      const p = this.dropPrediction(NOW.lead);
+      if (p?.onTarget) {
+        this.nowUntil = t + NOW.hold;
+        now = true;
+      }
+    }
+    this.nowMemo = { t, now };
+    return now;
+  }
+
   override dropHelp(): boolean {
-    return this.tally.missed >= PASS_HELP.ring && !this.hit;
+    return (this.tally.missed >= PASS_HELP.ring || this.tally.swept >= PASS_HELP.ringSwept) && !this.hit;
   }
 
   override primaryDone(): boolean {

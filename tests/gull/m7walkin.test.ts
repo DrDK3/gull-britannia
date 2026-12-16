@@ -7,8 +7,8 @@
 import { describe, expect, it } from 'vitest';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, inCruiser } from '../../src/gull/game/cruiser';
 import { Mode, NO_CONTROLS, RADIUS, type GullControls } from '../../src/gull/game/gull';
-import { ItemState } from '../../src/gull/game/items';
-import { CHIPS_BACK_S, M7_WATER, Mission7, PUNT } from '../../src/gull/game/m7';
+import { ITEM_KINDS, Item, ItemState, type ItemKind } from '../../src/gull/game/items';
+import { CHIPS_BACK_S, ENDING, M7_WATER, Mission7, PUNT } from '../../src/gull/game/m7';
 import type { MissionEvent, Results } from '../../src/gull/game/mission';
 import { M7_STORY } from '../../src/gull/game/story';
 import { M7_DECODE } from '../../src/gull/game/story/m7decode';
@@ -226,7 +226,7 @@ describe('File 7: the walk-in', () => {
     expect(m.objectiveState('vent')).toBe('done');
     expect(m.objectiveState('chips')).toBe('failed');
     expect(m.objectiveState('code')).toBe('failed');
-    run(x, 25, {}, () => m.finished);
+    run(x, ENDING.cap + 2, {}, () => m.finished);
     expect(x.results?.outcome).toBe('complete');
     expect(x.results?.lines.find((l) => l[0] === 'A signal from a gull, read')?.[1] ?? 0).toBe(0);
     expect(m.earned()).not.toContain('m7.walkin');
@@ -266,8 +266,33 @@ describe('File 7, the walk-in flown', () => {
     expect(res.lines.find((l) => l[0] === 'A signal from a gull, read')?.[1]).toBe(100);
     expect(m.earned()).toEqual(expect.arrayContaining(['m7.tea', 'm7.first', 'm7.walkin', 'm7.ownwork']));
     expect(m.debriefText()).toBe(`${M7_STORY.debrief.standard} ${M7_STORY.debrief.alt![1]!.text}`);
-    for (const [id, n] of [['m7.gull', 0], ['m7.gull', 1], ['m7.read', 0], ['m7.read', 1], ['m7.ladder', 0]] as const) expect(p.said, `${id} ${n}`).toContain(line(id, n));
+    for (const [id, n] of [['m7.gull', 0], ['m7.read', 0], ['m7.read', 1], ['m7.ladder', 0]] as const) expect(p.said, `${id} ${n}`).toContain(line(id, n));
+    // (seventh, X-12) The chips were taken at once: "at your feet" is never said after that.
+    expect(p.said).not.toContain(line('m7.gull', 1));
     expect(p.said).not.toContain(line('m7.rule'));
     expect(p.said).not.toContain(line('m7.compromised'));
   }, 120_000);
 });
+
+// (seventh, X-12) The review heard "The chips in newspaper goes to the gull on the punt". The verb agrees with the
+// thing, for every file's own: each file's thing named in the generic delivery prompt.
+describe('the delivery prompt agrees with its thing (X-12)', () => {
+  it('File 7: the chips go to the gull on the punt', () => {
+    const x = play();
+    const m = x.m;
+    m.interact();
+    m.step(DT, NO_CONTROLS, false);
+    expect(m.beak).toBe(m.chips);
+    expect(m.prompt()).toBe('Hold {flap} to take off. The chips in newspaper go to the gull on the punt.');
+  });
+
+  it('every file’s own thing: "go" for the plural one, "goes" for the rest', () => {
+    const verbs = Object.fromEntries(
+      (Object.entries(ITEM_KINDS) as [ItemKind, (typeof ITEM_KINDS)[ItemKind]][])
+        .filter(([, k]) => k.mission)
+        .map(([kind]) => [kind, new Item('x', kind, v3(0, 0, 0)).plural ? 'go' : 'goes']),
+    );
+    expect(verbs).toEqual({ dispatch: 'goes', document: 'goes', tin: 'goes', annex: 'goes', wheel: 'goes', film: 'goes', warrant: 'goes', chips: 'go' });
+  });
+});
+

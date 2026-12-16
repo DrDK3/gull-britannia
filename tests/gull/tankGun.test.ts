@@ -33,7 +33,8 @@ import { v3, type V3 } from '../../src/gull/game/world';
 import shapes from '../../src/gull/game/moverShapes.json';
 import { TANK_GUN } from '../../src/render/period/vehicles';
 import { roadPlan, street } from './moverPlans';
-import { layFile } from './stranger';
+import { REVIEW_SEEDS, Stranger, layFile } from './stranger';
+import { beat } from '../../src/gull/game/story';
 
 const DT = 1 / 60;
 
@@ -418,3 +419,30 @@ describe('the tank’s gun: in play', () => {
     }
   });
 });
+
+// (seventh, X-10) The seventh review: in free flight the tank laid its gun at 30 s and fired at 33.4 s, and Mother's
+// "Tank, medium, one, with L-plates" came at 87 s. The introduction now comes first, and the lay waits for it.
+describe('the tank is introduced before it lays (X-10)', () => {
+  it('free flight, the stranger: the introduction is on the air before the gun is first laid', () => {
+    const intro = beat('common.garrison_tank').lines[0]!.text;
+    const laid: number[] = [];
+    for (const seed of [REVIEW_SEEDS[0]!, REVIEW_SEEDS[3]!]) {
+      const { m, tank } = layFile('free', { seed, weather: 'breeze' });
+      const s = new Stranger(m);
+      let laidAt = -1;
+      s.each = () => {
+        if (laidAt < 0 && tank.gun.state === 'laying') laidAt = m.elapsed;
+      };
+      s.play(150);
+      const introAt = s.aired.find((a) => a.text === intro)?.t ?? -1;
+      laid.push(laidAt);
+      if (laidAt >= 0) {
+        expect(introAt, `seed ${seed}: laid at ${laidAt.toFixed(1)} s`).toBeGreaterThanOrEqual(0);
+        expect(introAt, `seed ${seed}`).toBeLessThan(laidAt);
+      }
+    }
+    // The rule is tried: the gun is laid on at least one of the two.
+    expect(laid.some((t) => t >= 0), JSON.stringify(laid)).toBe(true);
+  }, 300_000);
+});
+

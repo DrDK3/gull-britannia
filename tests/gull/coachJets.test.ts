@@ -4,6 +4,10 @@
  * (Coach.jetsOn: the watch plate's cue), and comes back after.
  */
 import { describe, expect, it } from 'vitest';
+import { Mode } from '../../src/gull/game/gull';
+import type { Mission1 } from '../../src/gull/game/m1';
+import { SAFE_LOW } from '../../src/gull/game/jets';
+import { v3 } from '../../src/gull/game/world';
 import { layFile, Stranger } from './stranger';
 
 describe('the coach against the jets (V-16)', () => {
@@ -23,7 +27,8 @@ describe('the coach against the jets (V-16)', () => {
       const p = s.coach.prompt()?.text;
       if (cue) {
         cueSteps++;
-        if (p) shownUnderCue.push(`${m.elapsed.toFixed(1)} ${p}`);
+        // (seventh, X-3) Held for a gull the aircraft could touch: in the air, or on its feet above SAFE_LOW.
+        if (p && s.coach.jetsOn()) shownUnderCue.push(`${m.elapsed.toFixed(1)} ${p}`);
       } else if (p) {
         if (cueSteps === 0) before++;
         else after++;
@@ -36,5 +41,32 @@ describe('the coach against the jets (V-16)', () => {
     expect(shownUnderCue).toEqual([]);
     expect(before).toBeGreaterThan(0);
     expect(after, `nothing shown after the pass (it ended at ${cueEnded.toFixed(1)} s)`).toBeGreaterThan(0);
+  }, 300_000);
+
+  // (seventh, X-3) The review: perched on the Dorothy May's quarter, under the warning, a stranger waited 12 to 25 s of
+  // File 1 with no prompt, though nothing touches a gull on its feet low over the water. Its prompt now stays.
+  it('File 1: on its feet low over the water under the warning, the prompt stays; up in the air it is held', () => {
+    const { m, jets } = layFile('m1');
+    const s = new Stranger(m);
+    m.start();
+    (m as Mission1).skipTutorial();
+    const low = m.perches.find((p) => p.pos.h - m.world.waterLevel < SAFE_LOW - 3 && p.pos.h - m.world.waterLevel > 0.5)!;
+    expect(low, 'a perch low over the water').toBeDefined();
+    jets.nextAt = 0;
+    let cue = false;
+    for (let i = 0; i < 20 * 60 && !cue; i++) {
+      m.gull.spawn(v3(low.pos.e, low.pos.n, low.pos.h + 0.3), m.gull.yaw);
+      s.step();
+      cue = !!m.jets.cue();
+    }
+    expect(cue, 'the warning came').toBe(true);
+    expect(m.gull.mode).toBe(Mode.Ground);
+    expect(s.coach.jetsOn()).toBe(false);
+    // In the air, high, the same warning holds the prompt.
+    m.gull.spawn(v3(low.pos.e, low.pos.n, m.world.waterLevel + SAFE_LOW + 10), m.gull.yaw);
+    m.gull.setMode(Mode.Air);
+    expect(!!m.jets.cue()).toBe(true);
+    expect(s.coach.jetsOn()).toBe(true);
+    expect(s.coach.prompt()).toBeUndefined();
   }, 300_000);
 });

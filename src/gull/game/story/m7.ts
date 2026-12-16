@@ -22,7 +22,7 @@ export const M7_STORY: FileStory = {
     file: 'SECTION G / FILE 7',
     dateline: 'THE RANGE, OFF DARTMOUTH · SATURDAY 17 JUNE 1967 · 10.50 HRS · SECTION DISSOLVED',
     brief:
-      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.',
+      'There is no Section G. There is a wireless, and a cruiser in the Range.\n\nAt eleven the Protokol fires a practice over the town: every gun, chalk. Her company does not go to stations without tea. She has one samovar.\n\nThe Wing tried, and is white. The way in is known to one gull of hers, on a punt under her bows, tapping since dawn. Mother is on the Dorothy May, privately.\n\nA postscript, not a campaign: one ship, one samovar, and a morning that is over by eleven either way.',
     orders: ['Take the chips to the gull under her bows, low.', 'Find out what he is saying.', 'Then the samovar.', 'Before eleven.'],
     dossier:
       'Scrumpy,\n\n' +
@@ -81,10 +81,11 @@ export const M7_STORY: FileStory = {
     },
     {
       id: 'm7.gull',
-      when: 'After the welcome, in turn: the gull under her bows, and the chips.',
+      when: 'After the welcome, in turn: the gull under her bows, and the chips (line 1 while they are still at the gull’s feet; line 2 once they are in its beak; neither once he has them).',
       lines: [
         say('mother', 'A gull on the punt under her bows. One of hers. He has tapped at us since dawn, and nothing fires at him.'),
         say('mother', 'Mr Tozer’s chips are at your feet: {interact}. Take them to him. Low, and dead ahead of her.'),
+        say('mother', 'Mr Tozer’s chips are for him. Low, and dead ahead of her.'),
       ],
     },
     { id: 'm7.eat', when: 'The lead tries to eat the chips.', lines: [say('mother', 'Those are his, Scrumpy. I know. I do know.')] },
@@ -154,6 +155,11 @@ export const M7_STORY: FileStory = {
       lines: [aloud('sinitsyn', 'There is a gull on the sight! Sitting on it! I cannot lay!'), say('mother', 'The tub is blind while he sits there. Forty seconds. Go.')],
     },
     { id: 'm7.deck', when: 'Swept off her deck by the hose for the first time.', lines: [say('mother', 'Do not stand on her. The boatswain has a hose, and feelings about paint.')] },
+    {
+      id: 'm7.howDeck',
+      when: 'Swept off her deck a second time, before two passes have missed: Mother says how, once (then m7.how’s second line).',
+      lines: [say('mother', 'Not on her deck. On the wing, over the ventilator, and let go: {poop}. You need not land to post a letter.')],
+    },
     {
       id: 'm7.alarmed',
       when: 'The ladder reaches “alarmed”, the last rung before the top (the base mission). In this file chalk never takes it further.',
@@ -357,6 +363,7 @@ export const M7_STORY: FileStory = {
   committee: [
     { when: 'Always.', text: 'There being no Section G, the Committee has no remarks. It wishes this to be minuted.' },
     { when: 'Always.', text: 'A wireless ring written off on Friday at £11 4s. was in use on Saturday. The saving is withdrawn.' },
+    { when: 'Always.', text: 'A postscript is not a file. The Committee has filed it.' },
     { when: 'The samovar was hit.', text: 'The Committee did not authorise the cancellation of a naval gunnery practice, and accepts no thanks for it.' },
     { when: 'The practice was fired.', text: 'The room above the Market is white. The Committee has resolved to describe this as redecoration.' },
     { when: 'The Wing was asked.', text: 'The Committee observes that the Bomber Wing was never on its books either.' },
