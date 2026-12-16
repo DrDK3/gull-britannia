@@ -104,3 +104,11 @@ ahead, and they are behind and above.
 - **D106.** If the lead never fed Baklanov, he does not come: the lead outflies the gulls alone. The alternative was
   "he comes anyway", which makes the walk-in matter less.
 - **D107.** File 7 now runs about 40 s longer for the stranger (sheet at 120–161 s), and the par is 190 s.
+
+## The lead's note at the merge (16 December)
+
+- Merged on `lead/homeward`. One change of the lead's: the tea's clock is cleared at the hit (`Mission7.onTargetHit`), so it is off the
+  plate on the way home and the ending's lines are not made urgent by it (`Mission.urgentMoment` under 125 s).
+- Items 2 to 4 of the brief (File 3's way home, File 4's walk out, hazards met) were not built here; they are agent `walkout`'s
+  (`reports/agents/briefs/walkout.md`).
+- D105 to D107 are in `reports/backlog.md`.

@@ -1059,6 +1059,9 @@ export class Mission7 extends Mission {
     if (t !== this.ventTarget || p.fromFlock || this.hit) return;
     this.hit = true;
     this.hitAt = this.elapsed;
+    // (the lead) The tea is spoilt: its clock comes off the plate. It ran on over the way home, and inside its last two
+    // minutes it made every line of the ending urgent (Mission.urgentMoment).
+    this.deadline = undefined;
     this.hitPass = Math.max(1, this.tally.passes);
     if (this.missedOn === this.tally.passes && this.tally.missed > 0) this.tally.missed--;
     this.hitBlind = this.tubBlind > 0;
