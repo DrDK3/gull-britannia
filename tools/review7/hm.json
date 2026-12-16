@@ -1,0 +1,4 @@
+[
+ {"eval": "(() => { const b = document.querySelector('[data-medals]') || [...document.querySelectorAll('button')].find((x) => /Medal case/.test(x.textContent)); if (!b) return 'no button'; b.click(); return b.outerHTML.slice(0, 120); })()", "wait": 2500, "shot": "m01_medal_case"},
+ {"eval": "(() => { const els = [...document.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 40 && getComputedStyle(e).overflowY !== 'visible'); els.forEach((e) => { e.scrollTop = e.scrollHeight / 2; }); return els.length; })()", "wait": 1000, "shot": "m02_medal_case_lower"}
+]
