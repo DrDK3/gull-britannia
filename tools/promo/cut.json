@@ -1,0 +1,382 @@
+{
+ "bars": 0.0,
+ "grain": 2.0,
+ "clips": [
+  {
+   "card": "place",
+   "seconds": 3.4,
+   "lines": [
+    "DARTMOUTH, DEVON.",
+    "JUNE 1967."
+   ],
+   "at": [
+    0.45,
+    1.75
+   ],
+   "cps": 15,
+   "fadeOut": 0.3,
+   "sound": {
+    "beds": [
+     {
+      "name": "bed_water",
+      "from": 0,
+      "to": 4.4,
+      "gain": 0.5,
+      "fade": 0.5
+     }
+    ],
+    "shots": [
+     {
+      "name": "fog_signal",
+      "at": 0.05,
+      "gain": 0.6
+     },
+     {
+      "name": "bell_buoy",
+      "at": 2.55,
+      "gain": 0.35,
+      "pan": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "shot": "a1_steamer",
+   "seconds": 4.4444,
+   "fadeIn": 0.45,
+   "sound": {
+    "music": [
+     {
+      "track": "m6",
+      "at": 0,
+      "bars": 8,
+      "gain": 1.0,
+      "fadeOut": 0.5
+     }
+    ],
+    "beds": [
+     {
+      "name": "src_paddles",
+      "from": 0,
+      "to": 4.844444444444445,
+      "gain": 0.28,
+      "fade": 0.6,
+      "pan": 0.2
+     }
+    ],
+    "shots": [
+     {
+      "name": "steamer_whistle",
+      "at": 0.5,
+      "gain": 0.32,
+      "pan": 0.2
+     }
+    ]
+   }
+  },
+  {
+   "shot": "a2_banner",
+   "seconds": 2.2222
+  },
+  {
+   "shot": "a3_tank_high",
+   "seconds": 4.4444,
+   "sound": {
+    "beds": [
+     {
+      "name": "src_tank",
+      "from": -0.2,
+      "to": 4.7444444444444445,
+      "gain": 0.3,
+      "fade": 0.5,
+      "keys": [
+       [
+        4.144444444444445,
+        0.5
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "shot": "a4_parade",
+   "seconds": 2.2222,
+   "sound": {
+    "shots": [
+     {
+      "name": "stomp",
+      "at": 0.05,
+      "gain": 0.3
+     },
+     {
+      "name": "stomp",
+      "at": 0.6055555555555556,
+      "gain": 0.3
+     },
+     {
+      "name": "stomp",
+      "at": 1.1611111111111112,
+      "gain": 0.3
+     },
+     {
+      "name": "stomp",
+      "at": 1.7166666666666668,
+      "gain": 0.3
+     }
+    ]
+   }
+  },
+  {
+   "shot": "a5_cruiser",
+   "seconds": 4.4444,
+   "fadeOut": 0.45,
+   "sound": {
+    "shots": [
+     {
+      "name": "fog_signal",
+      "at": 0.5,
+      "gain": 0.4,
+      "pan": -0.2
+     }
+    ]
+   }
+  },
+  {
+   "shot": "b1_scrumpy",
+   "seconds": 5.0,
+   "fadeIn": 0.35,
+   "sound": {
+    "beds": [
+     {
+      "name": "bed_gulls",
+      "from": 0,
+      "to": 5.2,
+      "gain": 0.3,
+      "fade": 0.5
+     },
+     {
+      "name": "bed_water",
+      "from": 0,
+      "to": 5.2,
+      "gain": 0.3,
+      "fade": 0.5
+     }
+    ],
+    "shots": [
+     {
+      "name": "squawk",
+      "at": 2.9,
+      "gain": 0.9
+     },
+     {
+      "name": "flap",
+      "at": 4.32,
+      "gain": 0.6
+     },
+     {
+      "name": "flap",
+      "at": 4.58,
+      "gain": 0.6
+     },
+     {
+      "name": "flap",
+      "at": 4.82,
+      "gain": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c1_flight",
+   "seconds": 7.5,
+   "sound": {
+    "music": [
+     {
+      "track": "title",
+      "at": 0,
+      "bars": 13,
+      "gain": 1.0,
+      "fadeOut": 3.0
+     }
+    ],
+    "beds": [
+     {
+      "name": "bed_air",
+      "from": 0,
+      "to": 25.0,
+      "gain": 0.22,
+      "fade": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c3_wing",
+   "seconds": 2.5,
+   "from": 6.0,
+   "sound": {
+    "shots": [
+     {
+      "name": "flock",
+      "at": 0.2,
+      "gain": 0.5
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c3_wing",
+   "seconds": 2.5,
+   "from": 14.0
+  },
+  {
+   "shot": "c3_wing",
+   "seconds": 2.5,
+   "from": 17.0,
+   "sound": {
+    "shots": [
+     {
+      "name": "splat",
+      "at": 0.1,
+      "gain": 0.8
+     },
+     {
+      "name": "band_falter",
+      "at": 0.25,
+      "gain": 0.6
+     },
+     {
+      "name": "gasp",
+      "at": 0.5,
+      "gain": 0.5
+     },
+     {
+      "name": "oi",
+      "at": 1.2,
+      "gain": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c5_jets",
+   "seconds": 2.5,
+   "sound": {
+    "shots": [
+     {
+      "name": "jet_approach",
+      "at": -1.6,
+      "gain": 0.55
+     },
+     {
+      "name": "jet_pass",
+      "at": 0.5,
+      "gain": 0.9
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c6_heli_low",
+   "seconds": 2.5,
+   "sound": {
+    "beds": [
+     {
+      "name": "src_heli",
+      "from": -0.2,
+      "to": 2.7,
+      "gain": 0.5,
+      "fade": 0.25
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c7_sam",
+   "seconds": 2.5,
+   "from": 1.5,
+   "sound": {
+    "shots": [
+     {
+      "name": "sam_launch",
+      "at": 0.6,
+      "gain": 0.85
+     }
+    ]
+   }
+  },
+  {
+   "shot": "c8_finale",
+   "seconds": 3.4,
+   "fadeOut": 0.6,
+   "sound": {
+    "shots": [
+     {
+      "name": "fog_signal",
+      "at": 0.8,
+      "gain": 0.4
+     }
+    ]
+   }
+  },
+  {
+   "card": "end",
+   "seconds": 8.6,
+   "fadeIn": 0.3,
+   "fadeOut": 0.8,
+   "sound": {
+    "shots": [
+     {
+      "name": "stomp",
+      "at": 0.76,
+      "gain": 0.9
+     },
+     {
+      "name": "gull_far",
+      "at": 4.6,
+      "gain": 0.5,
+      "pan": 0.3
+     }
+    ]
+   }
+  }
+ ],
+ "lines": [
+  {
+   "text": [
+    "THE TOWN IS UNDER OCCUPATION."
+   ],
+   "at": 10.567,
+   "for": 3.4
+  },
+  {
+   "text": [
+    "THE GULLS ARE NOT."
+   ],
+   "at": 21.628,
+   "for": 2.3
+  },
+  {
+   "text": [
+    "YOU ARE OPERATIVE SCRUMPY."
+   ],
+   "at": 26.578,
+   "for": 2.6
+  },
+  {
+   "text": [
+    "SEVEN FILES. ONE HERRING GULL."
+   ],
+   "at": 31.478,
+   "for": 3.0
+  },
+  {
+   "text": [
+    "THE GARRISON HAS A FORM FOR THIS."
+   ],
+   "at": 41.478,
+   "for": 4.4
+  }
+ ]
+}

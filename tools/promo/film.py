@@ -7,7 +7,7 @@
   python3 tools/promo/film.py - - <cues.json> --cues                      the soundtrack's cue sheet (for sound.cjs)
   python3 tools/promo/film.py - - - --times                               the cut's clips and when each begins
 
-The frames are tools/promo/capture.cjs's (<frames dir>/<shot>/f_00000.jpg ...); the cut is tools/promo/cut.json (the
+EVERY=2 in the environment reads a trial's frames (taken every second frame). The frames are tools/promo/capture.cjs's (<frames dir>/<shot>/f_00000.jpg ...); the cut is tools/promo/cut.json (the
 shots in order with their lengths, the cards and the lines laid over them). Needs Pillow, numpy and ffmpeg; the type is
 the game's own (src/gull/ui/fonts/), and so are the colours (src/gull/ui/gull.css). Nothing here is the game's code.
 """
@@ -23,6 +23,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, '..', '..', 'src', 'gull', 'ui', 'fonts')
 W, H, FPS = 1920, 1080, 30
+EVERY = int(os.environ.get('EVERY', '1'))  # frames taken every so many (a trial's: capture.cjs's EVERY)
 PAPER = (239, 232, 214)
 PAPER_LIGHT = (251, 247, 236)
 PAPER_EDGE = (201, 190, 163)
@@ -337,7 +338,7 @@ class Film:
         return self.cut['clips'][-1]
 
     def shot_frame(self, c, i):
-        k = i + int(round(c.get('from', 0) * FPS))
+        k = (i + int(round(c.get('from', 0) * FPS))) // EVERY
         p = os.path.join(self.dir, c['shot'], 'f_%05d.jpg' % k)
         if not os.path.exists(p):
             self.missing.add(c['shot'])
@@ -389,7 +390,8 @@ class Film:
         n = int(round(self.cut['seconds'] * FPS))
         cmd = ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '%dx%d' % (W, H), '-r', str(FPS), '-i', '-']
         if wav and wav != '-':
-            cmd += ['-i', wav, '-c:a', 'aac', '-b:a', '256k', '-shortest']
+            # The sound is brought to the loudness a telephone's feed expects (nobody here can hear it: it is measured).
+            cmd += ['-i', wav, '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest']
         cmd += ['-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level', '4.2', '-movflags', '+faststart', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', out]
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
         for i in range(n):
