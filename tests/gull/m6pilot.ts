@@ -271,7 +271,9 @@ export const perch = (m: Mission6, id: string) => m.perches.find((x) => x.id ===
 
 /** The ridge of the shelter on the Embankment, 25 m west of the queue, where the pilot waits with the warrant (V-11). */
 export function waitingRoof(m: Mission6): V3 {
-  return v3(-276.5, 370, m.world.footAt(-276.5, 370));
+  // (landmarks4, D85) The north end of the station's roof: the queue is at its south end now, and the corporal at the
+  // gate looks along it.
+  return v3(-276.3, 376.5, m.world.footAt(-276.3, 376.5));
 }
 
 export function fail(p: NightPilot, why: string): false {
@@ -423,7 +425,8 @@ export function intoHisHand(f: Flight): boolean {
   if (m.beak !== m.warrant) return fail(p, 'no warrant to give');
   // (V-3) Out of the corporal's sight on the Embankment shelter's roof, 25 m off (it was the Dorothy May's wheelhouse;
   // she lies at the castle now).
-  if (!p.landAt(waitingRoof(m), 150)) return fail(p, 'not on the shelter');
+  // (landmarks4) Down the wind 10 m beyond it, not 22: 22 m down the wind of the roof is the jetty's gate.
+  if (!p.landAt(waitingRoof(m), 150, 10)) return fail(p, 'not on the shelter');
   p.note('waiting on the shelter');
   // (V-11) The cue the lesson names: the corporal's head goes down to a ticket (12 s); Borovsky turns to the river
   // 2 s into it. (It was Borovsky's own clock as well, which on some seeds never lined up with the corporal's.)

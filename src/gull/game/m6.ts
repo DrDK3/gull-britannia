@@ -67,6 +67,7 @@ import { APPROACHES, type Approach } from './scoring';
 import { M6_STORY, beat, guardLines, objectiveText, perch, pool, remark, tagOf, toast as planText, type CastId } from './story';
 import { dist, dist2d, v3, type Platform, type Solid, type V3, type World } from './world';
 import type { Lesson } from './coach';
+import { STATION_DECK_OVER_WATER, STATION_PIER } from './stationPier';
 
 const PI = Math.PI;
 
@@ -131,6 +132,8 @@ export const ORDERLY = { wait: 46, pour: 9 };
  * the ticket for good (the fifth review's seeds 1000 and 32676 never lined up).
  */
 export const QUEUE = { gate: 16, river: 9, turn: 2 };
+/** (landmarks4, D85) Where Borovsky stands at the head of the queue: the root of the station's jetty. */
+export const QUEUE_HEAD = { e: -268.6, n: STATION_PIER.lineN + 0.5 };
 /** Within this of Borovsky (m, in plan), and within this of his facing (rad), the warrant goes into his hand. */
 export const HAND = { reach: 2.2, facing: 0.8 };
 /**
@@ -437,7 +440,8 @@ export class Mission6 extends Mission {
     this.spawnGull(v3(roof.e + 0.8, roof.n - 0.6, roof.h + RADIUS + 0.03), toCollege);
     // The first sight: over the gull to the lamps of the ferry pontoon, where Borovsky queues for the last ferry, and the
     // river at night, under the Ready card. (The College is behind the hill from here.)
-    this.gateView = { toward: { e: -250, n: 352 }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
+    // (landmarks4, D85) Toward the pontoon's roof: the queue on the jetty is under the station's roof from the nest.
+    this.gateView = { toward: { e: M6.pontoon.e, n: M6.pontoon.n }, dist: 6, up: 3, pitchDeg: -1, side: -1.5 };
     this.addPerch('nest', roof, 'The nest, the Royal Castle Hotel', 'Home. The Wing roost here: {signal} and they follow.');
     const wingNames = ['Gristle', 'Old Nelson', 'Wing 3', 'Wing 4'];
     const slots = [
@@ -576,15 +580,17 @@ export class Mission6 extends Mission {
     const W = this.world;
     const top = W.cellTop(M6.gate.e, M6.gate.n);
     void top;
-    // The rail along the north edge of the jetty's arm, where the queue looks at the river: a perch in front of Borovsky.
-    const railN = 352.1;
-    const rh = W.cellTop(-255.5, 350.5);
-    this.addProp({ id: 'queue-rail', kind: 'jetty_rail', pos: v3(-256, railN, rh), yaw: PI / 2, data: { len: 14 }, solids: [{ solid: this.box(-256, railN, 0, 7, 0.06, rh, rh + 1.0, 'rail'), dh0: 0, dh1: 0 }] });
-    this.addPerch('pontoon', v3(-255.5, railN, rh + 1.0), P('pontoon').name, P('pontoon').hint);
-    // The gate across the arm, and lamps.
-    this.addProp({ id: 'ferry-gate', kind: 'ferry_gate', pos: v3(-250.2, 350.2, rh), yaw: PI / 2 });
-    this.lampProp('gate-lamp', v3(-249.9, 352.0, rh));
-    this.lampProp('jetty-lamp', v3(-247.5, 344.5, W.cellTop(-247.5, 344.5)));
+    // (landmarks4, D85) The rail along the north side of the station's jetty and on along the quay to the station's
+    // south end, where the queue looks at the river: a perch in front of Borovsky.
+    const railN = STATION_PIER.lineN + 2.0;
+    const rh = STATION_PIER.jettyDeck;
+    this.addProp({ id: 'queue-rail', kind: 'jetty_rail', pos: v3(-268.6, railN, rh), yaw: PI / 2, data: { len: 6 }, solids: [{ solid: this.box(-268.6, railN, 0, 3, 0.06, rh, rh + 1.0, 'rail'), dh0: 0, dh1: 0 }] });
+    this.addPerch('pontoon', v3(QUEUE_HEAD.e, railN, rh + 1.0), P('pontoon').name, P('pontoon').hint);
+    // The gate across the jetty's end at the head of the bridge, a lamp beside it, and one on the pontoon.
+    this.addProp({ id: 'ferry-gate', kind: 'ferry_gate', pos: v3(M6.gate.e, M6.gate.n, rh), yaw: PI / 2 });
+    this.lampProp('gate-lamp', v3(M6.gate.e + 0.1, railN - 0.2, rh));
+    const pl = STATION_PIER.at(8.6, -4.1);
+    this.lampProp('jetty-lamp', v3(pl[0], pl[1], W.waterLevel + STATION_DECK_OVER_WATER));
   }
 
   /** The last ferry, a 55 ft launch: one platform; her prop; the rail perch; the skipper at her wheel; the Padre aboard. */
@@ -833,9 +839,11 @@ export class Mission6 extends Mission {
     this.addTarget({ kind: 'tea', radius: 0.5, pos: () => this.orderly.handPosition(), guard: this.orderly, active: () => this.orderly.state === GuardState.Routine, owner: { id: 'teapot' } });
 
     // The queue at the pontoon gate: Borovsky at its head, Cpl. Dunayev on the gate, Pte Kulik beside him.
-    const jh = W.cellTop(-255.5, 350.5);
+    // (landmarks4, D85) On the station's jetty: the gate at its end, Borovsky at the head of the queue at its root,
+    // and the rest back along the jetty's root and up the quay beside the station.
+    const jh = STATION_PIER.jettyDeck;
     const onJetty = () => jh;
-    const bp = { e: -255.5, n: 350.7 };
+    const bp = QUEUE_HEAD;
     this.borovsky = mk(
       'borovsky',
       'Pte. Borovsky',
@@ -848,7 +856,7 @@ export class Mission6 extends Mission {
       { viewRange: 10, fovDeg: 100 },
     );
     this.borovsky.groundOverride = onJetty;
-    const dp = { e: -250.7, n: 351.6 };
+    const dp = { e: M6.gate.e - 0.4, n: STATION_PIER.lineN + 1.3 };
     this.dunayev = mk(
       'corporal',
       'Cpl. Dunayev',
@@ -863,7 +871,7 @@ export class Mission6 extends Mission {
     );
     this.dunayev.groundOverride = onJetty;
     this.dunayev.distractions['ticket'] = [];
-    const kp = { e: -249.6, n: 348.6 };
+    const kp = { e: M6.gate.e + 0.25, n: STATION_PIER.lineN - 1.3 };
     this.kulik = mk(
       'kulik',
       'Pte. Kulik',
@@ -898,18 +906,21 @@ export class Mission6 extends Mission {
     }
 
     // The queue: five townspeople and an old lady with a suitcase, behind Borovsky.
+    // (landmarks4) Four back along the jetty's root to the station's corner, then the queue turns north up the quay,
+    // clear of the covered approach's roof (which a gull may stand on).
     for (let i = 0; i < 5; i++) {
-      const q = { e: -257.6 - i * 1.35, n: 350.4 + (i % 2) * 0.5 };
-      const n: Npc = { id: `passenger${i}`, style: i % 3 === 1 ? 'sailor' : 'civilian', pos: v3(q.e, q.n, jh), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: i, moving: false };
+      const q = i < 4 ? { e: QUEUE_HEAD.e - 1.4 - i * 1.1, n: STATION_PIER.lineN + 0.1 + (i % 2) * 0.5 } : { e: -272.0, n: STATION_PIER.lineN + 2.3 };
+      const n: Npc = { id: `passenger${i}`, style: i % 3 === 1 ? 'sailor' : 'civilian', pos: v3(q.e, q.n, W.groundAt(q.e, q.n)), yaw: i < 4 ? PI / 2 : PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: i, moving: false };
       this.passengers.push(n);
       this.npcs.push(n);
     }
-    const mq = { e: -265.2, n: 350.6 };
-    this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, jh), yaw: PI / 2, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
+    const mq = { e: -271.6, n: STATION_PIER.lineN + 3.7 };
+    this.mother = { id: 'mother', style: 'civilian', pos: v3(mq.e, mq.n, W.groundAt(mq.e, mq.n)), yaw: PI, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
     this.npcs.push(this.mother);
     // handoff: (squad) Starshina Filin on the pontoon by the gate, at attention (beats.ts gives him his salute).
-    // (garrison: a metre in from the pontoon's north edge; at 352.4 he stood over the water.)
-    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(-252.6, 351.4, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
+    // (garrison: a metre in from the pontoon's north edge; at 352.4 he stood over the water.) (landmarks4) On the
+    // jetty now, on the queue's side of the gate.
+    this.npcs.push({ id: 'filin', style: 'soldier', pos: v3(M6.gate.e - 1.4, STATION_PIER.lineN - 1.3, jh), yaw: PI / 2, anim: 'attention', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     // Mr Widger on the Embankment with his chips and the minute book; Mr Pinhay at the winch; the Marshal on the train.
     const wg = W.groundAt(M6.widger.e, M6.widger.n);
     this.widger = { id: 'clerk', style: 'civilian', pos: v3(M6.widger.e, M6.widger.n, wg), yaw: towards(M6.widger, M6.dorothy), anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false };
@@ -930,9 +941,9 @@ export class Mission6 extends Mission {
   private addGulls(): void {
     const W = this.world;
     const f = this.flock;
-    const jh = W.cellTop(-247, 330);
-    f.addLoafer(v3(-246.5, 325, jh), PI, true);
-    f.addLoafer(v3(-246.8, 300, jh), 0.4, true);
+    // (landmarks4) On the South Embankment's quay by the wall, where the Town Jetty's head (of 1986) was.
+    f.addLoafer(v3(-273.4, 328, W.cellTop(-273.4, 328)), PI, true);
+    f.addLoafer(v3(-275.6, 300, W.cellTop(-275.6, 300)), 0.4, true);
     f.addLoafer(v3(M6.castle.e - 6, M6.castle.n + 4, W.cellTop(M6.castle.e - 6, M6.castle.n + 4)), 1.2, true);
     f.addCircler(v3(-100, 300, W.waterLevel + 30), 40, true);
     f.addCircler(v3(250, -420, W.waterLevel + 26), 34, false);
@@ -1378,13 +1389,16 @@ export class Mission6 extends Mission {
     this.nextSteps();
     const b = this.borovsky;
     b.carrying = undefined;
-    // Through the gate (stamped), along the arm and aboard.
-    const j = { e: -247.5, n: 349.6 };
+    // Through the gate (stamped), down the bridge, across the pontoon and aboard. (landmarks4, D85: the 1967 stage is
+    // further than today's arm was, so he steps out.)
+    const [je, jn] = STATION_PIER.at(0, STATION_PIER.pontoon.width / 2 - 0.7);
+    const j = { e: je, n: jn };
+    b.groundOverride = (e, n) => this.stageGround(e, n);
     b.distractions['board'] = [
       { anim: 'outrage', wait: 2.2 },
-      { e: -251.4, n: 350.2, speed: 1.4 },
-      { yaw: PI / 2, anim: 'read', wait: 3.0, busy: true },
-      { e: j.e, n: j.n, speed: 1.6, then: () => this.boardBorovsky() },
+      { e: M6.gate.e + 1.2, n: STATION_PIER.lineN, speed: 1.4 },
+      { yaw: PI / 2, anim: 'read', wait: 2.4, busy: true },
+      { e: j.e, n: j.n, speed: 2.0, then: () => this.boardBorovsky() },
       { anim: 'idle', wait: 9999, busy: true },
     ];
     b.startDistraction('board');
@@ -1398,6 +1412,19 @@ export class Mission6 extends Mission {
     if (this.objectiveState('key') === 'hidden') this.setObjective('key', 'active');
     if (this.objectiveState('chain') === 'hidden') this.setObjective('chain', 'active');
     if (this.wimbushState === 'waiting') this.after(9, () => this.toast('Mrs Wimbush waits on the Harbour Office roof with the key, for Mother’s broadcast at 22.30.', 'info'));
+  }
+
+  /**
+   * (landmarks4) Where a man walks from the jetty to the pontoon: the jetty's deck, the bridge sloping from it to the
+   * floating boards, and the boards at the water's height (the pontoon floats, so the bake holds none of it).
+   */
+  private stageGround(e: number, _n: number): number {
+    const deck = this.world.waterLevel + STATION_DECK_OVER_WATER;
+    const shore = STATION_PIER.bridge.shore[0];
+    const far = STATION_PIER.bridge.pontoon[0];
+    if (e <= shore) return STATION_PIER.jettyDeck;
+    if (e >= far) return deck;
+    return STATION_PIER.jettyDeck + ((e - shore) / (far - shore)) * (deck - STATION_PIER.jettyDeck);
   }
 
   /** Borovsky steps aboard the ferry. */
@@ -1713,11 +1740,14 @@ export class Mission6 extends Mission {
     if (!this.voronovaGone && t >= tOf('22.38') && this.voronova.state !== GuardState.Distracted) {
       this.voronovaGone = true;
       const v = this.voronova;
-      const at = { e: -248.6, n: 347.2 };
-      v.groundOverride = () => this.world.cellTop(-248, 348);
-      v.setRoutine([{ ...at, yaw: FERRY_TRACK.at(FERRY_BERTH_D).yaw, wait: 9999, anim: 'read', label: 'on the pontoon, with her file' }]);
+      // (landmarks4) On the pontoon's boards, which float: their height is the water's.
+      const [ae, an] = STATION_PIER.at(-3, 1.5);
+      const at = { e: ae, n: an };
+      const deck = () => this.world.waterLevel + STATION_DECK_OVER_WATER;
+      v.groundOverride = deck;
+      v.setRoutine([{ ...at, yaw: PI / 2, wait: 9999, anim: 'read', label: 'on the pontoon, with her file' }]);
       v.jumpToStep(0);
-      v.pos = v3(at.e, at.n, this.world.cellTop(-248, 348));
+      v.pos = v3(at.e, at.n, deck());
       v.area = { eMin: at.e - 5, eMax: at.e + 5, nMin: at.n - 5, nMax: at.n + 5 };
     }
     // The warrant on the Adjutant's window frame is an item placed by her (placePinned); nothing else to do.

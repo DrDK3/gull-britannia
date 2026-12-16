@@ -17,6 +17,7 @@ import { dirOf, insideSolid2d, v3, type V3, type World } from '../../src/gull/ga
 import { ChaseRig, clearFraction, gateCamera, type CamProbe, type P3 } from '../../src/gull/view/chaseCam';
 import { buried, inFrame, onScreen, seen, underSlip } from './cameraFrame';
 import { realTown } from './realtown';
+import { STATION_DECK_OVER_WATER, STATION_PIER } from '../../src/gull/game/stationPier';
 
 const WATER: Record<string, number | undefined> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER };
 const files = new Map<string, Mission>();
@@ -61,10 +62,9 @@ const SUBJECTS: Record<string, [string, (m: Mission) => V3]> = {
     const f = m.props.find((p) => p.id === 'ferry')!.pos;
     return v3(f.e, f.n, f.h + 1.4);
   }],
-  m6: ['the ferry pontoon and its queue', (m) => {
-    const c = m.guards.find((g) => g.id === 'corporal')!.pos;
-    return v3(c.e, c.n, c.h + 1.5);
-  }],
+  // (landmarks4, D85) The pontoon's roof: the queue is on the station's jetty now, and from the nest the station's
+  // own roof stands between.
+  m6: ['the ferry pontoon', (m) => v3(STATION_PIER.pontoon.centre[0], STATION_PIER.pontoon.centre[1], m.world.waterLevel + STATION_DECK_OVER_WATER + STATION_PIER.pontoon.roof + 0.4)],
   // Her foremast, over her bridge: the cruiser in the Range, to seaward of the Dorothy May.
   m7: ['the cruiser in the Range', (m) => (m as Mission7).at(0, -28, 34)],
 };

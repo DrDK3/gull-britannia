@@ -232,7 +232,7 @@ describe('free flight with the survey', () => {
     m.gull.spawn(v3(at.e, at.n, at.h + 0.31), 0);
     for (let i = 0; i < 2 * 60; i++) m.step(DT, NO_CONTROLS);
     const ev = m.takeEvents();
-    expect(ev.some((e) => e.type === 'banner' && e.text.includes('The station pontoon'))).toBe(true);
+    expect(ev.some((e) => e.type === 'banner' && e.text.includes('The station jetty'))).toBe(true);
     expect(ev.some((e) => e.type === 'sfx' && e.name === 'objective')).toBe(true);
     expect(ev.filter((e) => e.type === 'radio' && e.speaker === 'Mother' && s.lines.includes(e.text)).length).toBe(s.lines.length);
     // The marker goes to the nearest station not yet fixed; off, it goes nowhere.
@@ -279,7 +279,9 @@ describe('an acceptance flight, the player’s inputs only', () => {
     m.gull.flight = 'steady';
     m.start();
     const p = new Pilot(m);
-    for (const id of ['pontoon', 'station']) {
+    // (landmarks4, D85) The station's roof first: the jetty's rail is 18 m from it and 4.5 m under it, too near for
+    // the pilot's landing to climb to it, and down from the roof onto the rail is what a player would do.
+    for (const id of ['station', 'pontoon']) {
       const s = STATIONS.find((x) => x.id === id)!;
       const at = m.survey.at(s);
       // The perch on the station's spot (Dartmouth Station's is the one free flight always had).
@@ -289,7 +291,7 @@ describe('an acceptance flight, the player’s inputs only', () => {
       expect(p.landOn(perch, 60), `${id}: landing at ${p.t.toFixed(0)} s`).toBe(true);
       expect(p.hold(3, {}, () => m.survey.isFixed(id)), `${id}: fixed`).toBe(true);
     }
-    expect(m.survey.order).toEqual(['pontoon', 'station']);
+    expect(m.survey.order).toEqual(['station', 'pontoon']);
     expect(p.t).toBeLessThan(150);
   });
 });

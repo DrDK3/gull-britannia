@@ -39,7 +39,10 @@ describe('the River Dart taken back to 1967', () => {
     // Kingswear's T-head approach and passenger pier, Noss's modern pier, its marina's walkways and its access bridge
     // from the quay's corner (agent noss), and the walkway left in mid-river off the North Embankment go.
     expect(fixed(today).length - fixed(then).length).toBe(27);
-    expect(fixed(then).some((p) => p.name === 'Town Jetty')).toBe(true);
+    // (landmarks4, D85) Today's Town Jetty, its arm and its 108 m head, is of 1986: the station's own short jetty of
+    // 1967 stands in its place (src/gull/game/stationPier.ts), so the count is the same.
+    expect(fixed(then).some((p) => p.name === 'Town Jetty')).toBe(false);
+    expect(fixed(then).some((p) => p.name === 'Dartmouth station jetty')).toBe(true);
   });
 
   it('thins the moorings and leaves everything else alone', () => {

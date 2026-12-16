@@ -2301,7 +2301,11 @@ export function fixedDeckAt(f: DartFeatures): (e: number, n: number) => number |
           const ae = a[0], an = a[1];
           const de = b[0] - ae;
           const dn = b[1] - an;
-          const t = Math.max(0, Math.min(1, ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1)));
+          const raw = ((e - ae) * de + (n - an) * dn) / (de * de + dn * dn || 1);
+          // Gull Britannia: (landmarks4) a jetty's two ends are square, as drawn: a round end half its width beyond
+          // its root stood people on the deck's level over the quay behind Dartmouth station's jetty.
+          if ((i === 1 && raw < 0) || (i === p.line.length - 1 && raw > 1)) continue;
+          const t = Math.max(0, Math.min(1, raw));
           const x = e - (ae + de * t);
           const y = n - (an + dn * t);
           if (x * x + y * y <= half * half) return PONTOON.fixedDeck;

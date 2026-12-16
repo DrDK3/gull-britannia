@@ -9,6 +9,7 @@ import { CHURCH_LANDMARKS } from './landmarks67/churchPlan';
 import { addChurchPost } from './landmarks67/churchPosts';
 import { batteryDetails } from './landmarks67/castle'; // Gull Britannia: (landmarks3)
 import { MARKET_LANDMARKS } from './landmarks67/market'; // Gull Britannia: (landmarks3)
+import { WARFLEET_LANDMARKS } from './landmarks67/warfleet'; // Gull Britannia: (landmarks4)
 import { guildhallGables } from './landmarks67/guildhall'; // Gull Britannia: (landmarks3)
 import { churchDetails, multiGable, multiGableWindows, stairTurret, towerButtresses, towerFlag, towerWest, weathervane, type ChurchOpts } from './landmarks67/churches';
 
@@ -700,6 +701,7 @@ export const LANDMARKS: LandmarkSpec[] = [
   // Gull Britannia: (oldtown) Dartmouth's old town as itself (src/render/landmarks67/oldtownPlan.ts, docs/1967/oldtown.md).
   ...OLDTOWN_LANDMARKS,
   ...MARKET_LANDMARKS, // Gull Britannia: (landmarks3)
+  ...WARFLEET_LANDMARKS, // Gull Britannia: (landmarks4, D86)
   // Gull Britannia: (kingswear2) Kingswear's chapel and school as themselves (src/render/landmarks67/kingswearPlan.ts).
   ...KINGSWEAR_LANDMARKS,
   // Gull Britannia: (churches) St Clement's at Townstal, St John the Baptist, St Barnabas, the Flavel and Foss Street
