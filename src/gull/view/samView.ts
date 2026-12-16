@@ -19,11 +19,11 @@ import type { V3 } from '../game/world';
 type ToScene = (e: number, n: number, h: number, out?: THREE.Vector3) => THREE.Vector3;
 
 /** Puffs drawn at once, at most. */
-const PUFFS = 160;
+const PUFFS = 220;
 /** The round's smoke: a puff every this many metres of its way, each lasting this long (s); kept at most. */
-const TRAIL_EVERY_M = 7;
+const TRAIL_EVERY_M = 5;
 const TRAIL_S = 5;
-const TRAIL_MOST = 56;
+const TRAIL_MOST = 96;
 /** The smoke at the launcher: how many puffs, and how long (s). */
 const LAUNCH_N = 9;
 const LAUNCH_S = 4.5;
@@ -187,7 +187,7 @@ export class SamView {
         const age = clock - p.t;
         const life = age / TRAIL_S;
         const id = k * 1000 + j;
-        const rad = (0.45 + part(id, 1) * 0.25 + (still ? 0.5 : age * 0.5)) * (life < 0.6 ? 1 : 1 - (life - 0.6) / 0.4);
+        const rad = (0.55 + part(id, 1) * 0.3 + (still ? 0.5 : age * 0.5)) * (life < 0.6 ? 1 : 1 - (life - 0.6) / 0.4);
         toScene(p.at.e + we * age, p.at.n + wn * age, p.at.h + (still ? 0 : age * 0.25), this.v);
         i = this.put(i, this.v, rad, SMOKE);
       });
