@@ -8,10 +8,11 @@ type, paper and stamp of the cards are the game's.
 
 | Step | Tool | What it does |
 | --- | --- | --- |
-| Frames | `shoot.sh <shots file> [shot ...]` → `capture.cjs` | Opens the built game (`dist/`) with the page's clock replaced, so each film frame is exactly two steps of the game however long the drawing takes. A shot (`shots/*.js`) says where the camera is and what the gull's own controls do; `page.js` is its hands in the page (`S`). Each named shot is taken in a page of its own, so it begins from a first sitting and comes out the same every time. |
+| Frames | `shoot.sh <shots file> [shot ...]` (a trial) or `final.sh <shots file> <plan>` (full size; a plan's line is a shot, the second it begins at and its length) → `capture.cjs` | Opens the built game (`dist/`) with the page's clock replaced, so each film frame is exactly two steps of the game however long the drawing takes. A shot (`shots/*.js`) says where the camera is and what the gull's own controls do; `page.js` is its hands in the page (`S`). Each named shot is taken in a page of its own, so it begins from a first sitting and comes out the same every time. |
 | The cut | `cut.json` | The shots in order with their lengths (on the bars of the two tunes), the cards, the lines laid over the picture, and each clip's sounds. |
 | Sound | `film.py - - cues.json --cues`, then `sound.sh cues.json film.wav` → `sound.cjs` | The cue sheet from the cut, rendered offline through the game's master chain on a dev server. It prints the loudness by the second, because nobody here can hear it. |
 | The film | `film.py <frames dir> film.wav film.mp4` | Grades the frames a little, lays the cards and lines, and gives ffmpeg the lot (H.264, AAC, 1920×1080 at 30 a second, loudness brought to −15 LUFS). |
+| For a telephone | `vertical.py film.mp4 tall.mp4` | The same film at 1080×1920: the wide picture between two panels of the game's paper, the name above and where to find it below. |
 
 A trial at a quarter of the size and every second frame: `W=640 H=360 EVERY=2 tools/promo/shoot.sh film <shot>`, then
 `EVERY=2 python3 tools/promo/film.py <frames> - still.jpg --still 12.5`.
