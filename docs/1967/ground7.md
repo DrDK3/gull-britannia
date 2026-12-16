@@ -31,7 +31,7 @@ second edition (about 1904, `25_inch/devon2nd`), and the six-inch National Grid 
 - **Drawn.** The school's walls as the chapel's are drawn (`churchDetails`): tall square-headed windows of three lights
   with a transom and a hood along the long sides, a great window of three lights and a door in the west gable towards
   the fork, freestone dressings, a date stone, copings (A: a board school's type; no photograph reached). Its copings
-  and dressings are in `landmark-details`/`landmark-fine` as the chapel's: a bake of Kingswear's fine grid there.
+  and dressings are in `landmark-details`/`landmark-fine` as the chapel's: a bake (the harbour's 2 m grid there; the fine grids do not reach it).
 - **The road.** Read on the tests' real town, Wood Lane (Lower Contour Road) at (323 to 346, 195 to 200) lies on its
   carved bench: the ground under its carriageway and pavements is within 0.3 m of the road for 5 m each side of its
   middle (the roads audit's floating rule finds nothing there). What shows is the stone face drawn down from the
