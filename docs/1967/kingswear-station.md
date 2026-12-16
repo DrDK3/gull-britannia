@@ -51,7 +51,7 @@ from a map, a list entry or a page is kept in the repository; each was read for 
 | --- | --- | --- | --- |
 | Plan | One island, 850 ft after 1929, platform 1 under the shed, platform 2 on its other face | V | The surveyed outline (the railway's own mesh, solid), level at 5.23 m |
 | Faces | Not recorded | A | Coursed rubble of the local grey stone with a dark foot at the ballast, on both faces |
-| Coping and edge | Not recorded; British Railways painted platform edges white | A | Dressed stone slabs 0.6 m deep, 0.08 m proud, jointed every 0.9 m, the white line 0.12 m wide along the edge |
+| Coping and edge | Not recorded; British Railways painted platform edges white | A | Dressed stone slabs 0.6 m deep, 0.15 m proud of the face (solid, as the old kerb was), jointed every 0.9 m, the white line 0.12 m wide along the edge |
 | Surface | Not recorded | A | Stone paving in courses under the shed and the canopy, two shades about, with joints; tarmac beyond (the 1929 extension) |
 | North end | A ramp at an extension's end is usual | A | A ramp 5 m long down to the ground between the roads, three-quarters of the end's width at its foot, no nearer either road than the end's own corner (1.31 m) |
 | Buffer end | The platform's south-west end is closed by the building over the buffers (today's outline 3355, the hotel's covered way: list entry 1146644) | E | Paving to the end; the buffer stops as kingswear6 drew them |

@@ -118,19 +118,23 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
   const longest = (deg: number) => walls.filter((F) => facing(F, deg) < 50).sort((a, b) => b.length - a.length)[0];
   const road = longest(150);
   const plat = longest(330);
+  /** A flat face proud of a wall (two triangles where a box is twelve): the glass, bars, panels and board lines. */
+  const plate = (F: Front, u: number, y: number, v: number, w: number, h: number, hex: number) => {
+    if (w > 0 && h > 0) thin.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), F.m(u, y, v), hex);
+  };
   /** A tall two-light casement: plain architrave, an apron under the sill, glazing bars; its sill `sill` m up. */
   const casement = (F: Front, u: number, sill: number) => {
     const W = B.window;
     const y0 = sill;
     F.box(thin, u, y0 - 0.06, 0.02, W.w + 0.24, W.h + 0.18, 0.05, C.trim);
-    F.box(thin, u, y0, 0.04, W.w, W.h, 0.04, C.glass);
+    plate(F, u, y0, 0.06, W.w, W.h, C.glass);
     // Two lights: the frame round each and the bars across them (three panes a light).
-    for (const x of [-W.w / 2 + 0.03, 0, W.w / 2 - 0.03]) F.box(thin, u + x, y0, 0.065, x === 0 ? 0.07 : 0.05, W.h, 0.03, 0xeee6d2);
-    for (const f of [0, 1 / 3, 2 / 3, 1]) F.box(thin, u, y0 + W.h * f - (f === 1 ? 0.05 : 0), 0.065, W.w, 0.05, 0.03, 0xeee6d2);
+    for (const x of [-W.w / 2 + 0.03, 0, W.w / 2 - 0.03]) plate(F, u + x, y0, 0.08, x === 0 ? 0.07 : 0.05, W.h, 0xeee6d2);
+    for (const f of [0, 1 / 3, 2 / 3, 1]) plate(F, u, y0 + W.h * f - (f === 1 ? 0.05 : 0), 0.081, W.w, 0.05, 0xeee6d2);
     // The sill and the apron.
     F.box(thin, u, y0 - 0.1, 0.06, W.w + 0.34, 0.08, 0.12, C.trim);
     F.box(thin, u, y0 - 0.62, 0.03, W.w + 0.1, 0.5, 0.04, C.trim);
-    F.box(thin, u, y0 - 0.56, 0.055, W.w - 0.1, 0.38, 0.02, C.boards);
+    plate(F, u, y0 - 0.56, 0.065, W.w - 0.1, 0.38, C.boards);
   };
   /** A door: two leaves, panelled below and glazed above, under a rectangular fanlight, in the window's architrave. */
   const door = (F: Front, u: number, foot: number, side: 'road' | 'platform') => {
@@ -138,13 +142,13 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
     F.box(thin, u, foot, 0.02, D.w + 0.24, D.h + D.fan + 0.18, 0.05, C.trim);
     F.box(kit, u, foot, -0.05, D.w, D.h, 0.12, C.door);
     for (const x of [-D.w / 4, D.w / 4]) {
-      F.box(thin, u + x, foot + 1.15, 0.075, D.w / 2 - 0.16, D.h - 1.35, 0.02, C.glass);
-      F.box(thin, u + x, foot + 0.2, 0.075, D.w / 2 - 0.2, 0.75, 0.02, C.panel);
+      plate(F, u + x, foot + 1.15, 0.085, D.w / 2 - 0.16, D.h - 1.35, C.glass);
+      plate(F, u + x, foot + 0.2, 0.085, D.w / 2 - 0.2, 0.75, C.panel);
     }
     F.box(thin, u, foot, 0.08, 0.04, D.h, 0.02, C.trim);
     F.box(thin, u, foot + D.h, 0.04, D.w, 0.08, 0.05, C.trim);
-    F.box(thin, u, foot + D.h + 0.08, 0.04, D.w - 0.1, D.fan - 0.12, 0.04, C.glass);
-    for (const x of [-D.w / 6, D.w / 6]) F.box(thin, u + x, foot + D.h + 0.08, 0.065, 0.04, D.fan - 0.12, 0.02, 0xeee6d2);
+    plate(F, u, foot + D.h + 0.08, 0.06, D.w - 0.1, D.fan - 0.12, C.glass);
+    for (const x of [-D.w / 6, D.w / 6]) plate(F, u + x, foot + D.h + 0.08, 0.075, 0.04, D.fan - 0.12, 0xeee6d2);
     // A step to the road.
     if (side === 'road') F.box(kit, u, Math.min(foot, ground) - 0.3, 0.35, D.w + 0.3, foot - Math.min(foot, ground) + 0.3, 0.6, 0x9a958b);
     const [e, n] = F.en(u, 0.6);
@@ -152,7 +156,7 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
   };
   for (const F of walls) {
     // Board lines (horizontal boarding), corner posts, and the moulded cornice under the projecting eaves.
-    for (let y = plinth + 0.22; y < eaves - 0.3; y += 0.22) F.box(thin, F.length / 2, y, 0.005, F.length, 0.03, 0.03, C.boardLine);
+    for (let y = plinth + 0.22; y < eaves - 0.3; y += 0.22) plate(F, F.length / 2, y, 0.02, F.length, 0.03, C.boardLine);
     for (const u of [0.06, F.length - 0.06]) F.box(thin, u, plinth, 0.02, 0.14, eaves - plinth, 0.06, C.trim);
     F.box(thin, F.length / 2, plinth - 0.06, 0.01, F.length + 0.04, 0.08, 0.06, C.trim);
     F.box(thin, F.length / 2, eaves - 0.32, 0.01, F.length + 0.04, 0.22, 0.05, C.trim);
@@ -224,7 +228,7 @@ export function buildBookingOffice(kit: Kit, ringIn: readonly (readonly [number,
     R.box(thin, mid, y + 0.18, depth - 0.06, cw + 0.1, 0.16, 0.16, C.trim);
     R.box(thin, mid, y - 0.12, depth - 0.02, cw, 0.12, 0.05, C.canopy);
     // The boarded soffit: boards across, under the roof.
-    for (let u = u0 + 0.1; u < u1; u += 0.15) R.box(thin, u, y - 0.02, depth / 2, 0.02, 0.02, depth - 0.1, C.boardLine);
+    for (let u = u0 + 0.1; u < u1; u += 0.3) R.box(thin, u, y - 0.02, depth / 2, 0.02, 0.02, depth - 0.1, C.boardLine);
     // The zigzag: a row of small triangles hanging from the fascia.
     const teeth = Math.round(cw / 0.3);
     const tooth = new THREE.Shape([new THREE.Vector2(-0.15, 0), new THREE.Vector2(0.15, 0), new THREE.Vector2(0, -0.22)]);

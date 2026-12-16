@@ -234,10 +234,12 @@ describe('the footbridge of 1895, with the air under it', () => {
     expect(highest + 0.3).toBeLessThan(deck - FOOTBRIDGE_FORM.girder);
     expect(tumbles).toBe(0);
     // Round and down onto the deck, the landing held with the view on it.
+    // Along the span, so that the look down meets the deck and not across its 1.9 m.
     expect(p.flyTo(side(20, deck + 6), 3, 40, each), here()).toBe(true);
+    expect(p.flyTo(v3(mid.e - ue * 18, mid.n - un * 18, deck + 5), 2, 40, each), here()).toBe(true);
     expect(p.flyTo(v3(mid.e, mid.n, deck + 3), 1.0, 40, each), here()).toBe(true);
-    for (let i = 0; i < 12 * 60 && g.mode === Mode.Air; i++) {
-      p.look(g.yaw, -1.2, false);
+    for (let i = 0; i < 12 * 60 && (g.mode === Mode.Air || g.mode === Mode.Snap); i++) {
+      p.look(Math.atan2(ue, un), -1.2, false);
       p.step({ land: true, back: true });
       each();
     }

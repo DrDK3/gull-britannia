@@ -220,10 +220,10 @@ export function buildFootbridge(kit: Kit, ground: (e: number, n: number) => numb
   }
   for (const x of [-width / 2, width / 2]) {
     const [ge, gn] = at(L / 2, x);
-    // Bottom boom (to the girder's depth), top boom, and the lattice between: diagonals each way about every 1.2 m.
+    // Bottom boom (to the girder's depth), top boom, and the lattice between: diagonals each way about every 1.6 m.
     boxAt(k, ge, deck - F.girder, gn, 0.16, 0.22, L + 0.4, brg, C.steel);
     boxAt(k, ge, deck + F.parapet - 0.12, gn, 0.2, 0.12, L + 0.4, brg, C.steel);
-    for (let s = 0.6; s < L; s += 1.2) {
+    for (let s = 0.8; s < L; s += 1.6) {
       const [pe, pn] = at(s, x);
       for (const sg of [-1, 1]) {
         const m = new THREE.Matrix4().compose(
@@ -231,7 +231,8 @@ export function buildFootbridge(kit: Kit, ground: (e: number, n: number) => numb
           new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (-brg * Math.PI) / 180, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), sg * 0.75)),
           new THREE.Vector3(1, 1, 1),
         );
-        k.add(new THREE.BoxGeometry(0.06, 1.95, 0.06), m, C.lattice);
+        // An open square bar (eight triangles; a box's ends are never seen).
+        k.add(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 4, 1, true).rotateY(Math.PI / 4), m, C.lattice);
       }
     }
     // Uprights at every fourth panel.

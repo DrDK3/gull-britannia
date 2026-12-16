@@ -22,13 +22,14 @@ import { STYLE } from './signs';
  * - The platform numbers, hung from the canopy's first pier but one: 1 to the shed side, 2 to the other (V that there
  *   were two numbered faces in 1961: the box's diagram, via kingswear.md).
  *
- * Faces, coping, paving and the numbers are drawing only (`kit.thin`); the ramp is solid (it stands on the ground).
+ * Faces, paving and the numbers are drawing only (`kit.thin`); the coping (0.15 m over the face, where the old white
+ * kerb reached 0.18) and the ramp are solid.
  */
 
 export const PLATFORM_FORM = {
   /** The coping's depth from the edge, its overhang beyond the face, its thickness. */
   coping: 0.6,
-  overhang: 0.08,
+  overhang: 0.15,
   copingThick: 0.12,
   /** The painted edge line's width. */
   line: 0.12,
@@ -52,6 +53,11 @@ const C = {
 };
 
 /** A flat quad (scene space from e, y, n), wound to face up. */
+/** A face of a wall, `v` m out from it, facing out (two triangles). */
+function plate(kit: Kit, F: Front, u: number, y: number, v: number, w: number, h: number, hex: number): void {
+  if (w > 0 && h > 0) kit.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), F.m(u, y, v), hex);
+}
+
 function flat(kit: Kit, pts: readonly (readonly [number, number])[], y: number, hex: number): void {
   const v = pts.map(([e, n]) => new THREE.Vector3(e, y, -n));
   const nrm = new THREE.Vector3().subVectors(v[1]!, v[0]!).cross(new THREE.Vector3().subVectors(v[2]!, v[0]!));
@@ -149,15 +155,17 @@ export function buildPlatformDetail(
     const [ge, gn] = F.en(L / 2, 0.6);
     const foot = Math.min(top - 0.6, ground(ge, gn) - 0.05);
     if (x.kind === 'face') {
-      F.box(thin, L / 2, foot, 0.012, L, top - P.copingThick - foot, 0.02, C.face);
-      F.box(thin, L / 2, foot, 0.03, L, 0.3, 0.02, C.faceFoot);
-      for (let y = foot + 0.32; y < top - P.copingThick - 0.1; y += 0.3) F.box(thin, L / 2, y, 0.024, L, 0.025, 0.012, C.course);
+      // Flat faces (two triangles where a box is twelve): the wall, its dark foot, its courses.
+      plate(thin, F, L / 2, foot, 0.022, L, top - P.copingThick - foot, C.face);
+      plate(thin, F, L / 2, foot, 0.04, L, 0.3, C.faceFoot);
+      for (let y = foot + 0.32; y < top - P.copingThick - 0.1; y += 0.3) plate(thin, F, L / 2, y, 0.03, L, 0.025, C.course);
     }
     // The coping: proud of the face, its painted edge, its joints.
-    F.box(thin, L / 2, top - P.copingThick + 0.02, P.overhang - P.coping / 2, L, P.copingThick, P.coping + P.overhang, C.coping);
+    // The coping is solid (landmark-details): the platform's edge in the grids is the coping's, as the white kerb's was.
+    F.box(kit, L / 2, top - P.copingThick + 0.02, (P.overhang - P.coping) / 2, L, P.copingThick, P.coping + P.overhang, C.coping);
     if (x.kind === 'face') {
-      F.box(thin, L / 2, top + 0.02, P.overhang - P.line / 2, L, 0.006, P.line, C.white);
-      F.box(thin, L / 2, top - P.copingThick + 0.02, P.overhang + 0.002, L, P.copingThick, 0.004, C.white);
+      flat(thin, [F.en(0, P.overhang), F.en(L, P.overhang), F.en(L, P.overhang - P.line), F.en(0, P.overhang - P.line)], top + 0.026, C.white);
+      plate(thin, F, L / 2, top - P.copingThick + 0.02, P.overhang + 0.004, L, P.copingThick, C.white);
     }
     for (let u = P.course; u < L - 0.2; u += P.course) {
       const q = [F.en(u - 0.012, P.overhang), F.en(u + 0.012, P.overhang), F.en(u + 0.012, P.overhang - P.coping), F.en(u - 0.012, P.overhang - P.coping)];
@@ -182,22 +190,40 @@ export function buildPlatformDetail(
     const q = frame.at(s);
     return [q.p.e + q.re * w, q.p.n + q.rn * w];
   };
+  // The joints along the platform run unbroken over eight courses at a time (a strip each, not one a slab: the slab's
+  // own joints were some 7,000 triangles), set across by half a slab from one run to the next.
+  const RUN = 8;
   let k = 0;
+  let run: { s: number; w0: number; w1: number } | undefined;
+  let reached = 0;
+  const endRun = (s: number) => {
+    if (!run) return;
+    const o = (Math.round(run.s / (P.course * RUN)) % 2) * 0.3;
+    for (let w = run.w0 + 0.6 + o; w < run.w1 - 0.2; w += 0.6) {
+      flat(thin, [point(run.s, w - 0.01), point(run.s, w + 0.01), point(s, w + 0.01), point(s, w - 0.01)], top + 0.013, C.pavingJoint);
+    }
+    run = undefined;
+  };
   for (let s = SHED.from + 0.3; s < CANOPY.to; s += P.course, k++) {
     const a = span(s);
     const b = span(s + P.course);
-    if (!a || !b) continue;
+    if (!a || !b || Math.min(a[1], b[1]) - Math.max(a[0], b[0]) < 1) {
+      endRun(s);
+      continue;
+    }
     const w0 = Math.max(a[0], b[0]);
     const w1 = Math.min(a[1], b[1]);
-    if (w1 - w0 < 1) continue;
     flat(thin, [point(s, w0), point(s, w1), point(s + P.course, w1), point(s + P.course, w0)], top + 0.01, k % 2 ? C.paving : C.pavingB);
     flat(thin, [point(s, w0), point(s, w1), point(s + 0.02, w1), point(s + 0.02, w0)], top + 0.013, C.pavingJoint);
-    for (let w = w0 + 0.6; w < w1 - 0.3; w += 0.6) {
-      const o = (k % 2) * 0.3;
-      if (w + o > w1 - 0.1) continue;
-      flat(thin, [point(s, w + o - 0.01), point(s, w + o + 0.01), point(s + P.course, w + o + 0.01), point(s + P.course, w + o - 0.01)], top + 0.013, C.pavingJoint);
+    reached = s + P.course;
+    if (!run) run = { s, w0, w1 };
+    else {
+      run.w0 = Math.max(run.w0, w0);
+      run.w1 = Math.min(run.w1, w1);
     }
+    if (k % RUN === RUN - 1) endRun(s + P.course);
   }
+  endRun(reached);
   // The ramp at the north end (solid): a wedge from the platform's level to the ground, its sides faced and coped.
   const ramp = platformRamp(
     edges.filter((x) => x.kind === 'end'),
