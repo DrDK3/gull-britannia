@@ -90,7 +90,7 @@ const SKY = 0x9fc3d9;
 const SEA = 0x3f6f8a;
 const TIMBER = 0x4a2f1f;
 const JOINERY = 0xece8dd;
-const GLASS = 0x2a3644;
+const GLASS = 0x44546a;
 const STEP = 0x9a968d;
 const BRASS = 0xb9953f;
 /** A drawn door's leaf (m) and a drawn sash (its sill over the ground, its height at the most and the least). */
