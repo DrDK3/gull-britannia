@@ -340,9 +340,14 @@ function motorSailer(topsides: number): THREE.Group {
   return built(kit, 'motor-sailer-1967');
 }
 
-/** A crabber: deep forefoot, high sheer forward, a small wheelhouse aft, a short mizzen with a steadying sail, a pot-hauler. */
-function crabber(topsides: number, house: number): THREE.Group {
+/**
+ * A crabber: deep forefoot, high sheer forward, a small wheelhouse aft, a short mizzen with a steadying sail, a pot-hauler.
+ * Gull Britannia: (flotilla) exported: the crabbers lying alongside the garrison's patrol vessels are the fleet's own,
+ * and `extra` adds their deck's load to the same kit (one draw a material, not two); `flat` draws glass in the paint.
+ */
+export function crabber(topsides: number, house: number, extra?: (kit: Kit) => void, flat = false): THREE.Group {
   const kit = new Kit();
+  kit.flat = flat;
   const L = REF;
   const beam = 3.4;
   const h = hull(kit, {
@@ -358,6 +363,7 @@ function crabber(topsides: number, house: number): THREE.Group {
   kit.rod(V(0, h.deck(-L * 0.3), -L * 0.3), V(0, h.deck(-L * 0.3) + 3.6, -L * 0.3), 0.06, VMAT.paint, SPAR, 5);
   kit.add(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 10), VMAT.paint, 0x2b2b2b, place(0.9, h.deck(-0.05 * L) + 0.7, -0.05 * L).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)));
   for (let k = 0; k < 4; k++) kit.box(0.7, 0.5, 0.7, VMAT.paint, 0x5a4a35, (k % 2 ? 0.45 : -0.45), h.deck(-0.08 * L) + 0.25 + (k > 1 ? 0.5 : 0), -0.12 * L - (k % 2) * 0.1);
+  extra?.(kit);
   return built(kit, 'crabber-1967');
 }
 
@@ -425,7 +431,7 @@ function greyLaunch(number?: string): THREE.Group {
 }
 
 /** A far-off model's plan (model frame, 10 m long): hull colour, deck, houses, masts, a boom with its cover, a tender. */
-interface FarPlan {
+export interface FarPlan {
   hull: number;
   deck: number;
   free: number;
@@ -442,7 +448,7 @@ interface FarPlan {
 }
 
 /** Far off: a plain hull in her own colours, her houses, masts and cover as boxes; one vertex-coloured geometry. */
-function farGeometry(p: FarPlan): THREE.BufferGeometry {
+export function farGeometry(p: FarPlan): THREE.BufferGeometry {
   const kit = new Kit();
   const L = REF;
   const B = p.beam / 2;
@@ -486,7 +492,8 @@ const yachtFar = (hull: number, top: number, cover: number, o: { tender?: number
   tender: o.tender,
 });
 const launchFar = (hull: number, house: number, tender?: number): FarPlan => ({ hull, deck: BUFF_DECK, free: 1.0, beam: 3.0, houses: [[-1.4, 3.8, 1.15, 2.3, house]], masts: [[-2.2, 3.5]], tender });
-const crabberFar = (hull: number, house: number): FarPlan => ({ hull, deck: 0x6b5a48, free: 1.1, beam: 3.4, houses: [[2.2, 1.6, 1.75, 1.7, house], [-1.0, 0.8, 1.0, 1.4, 0x5a4a35]], masts: [[4.2, 5.4], [-3, 4.8]] });
+// Gull Britannia: (flotilla) exported for the crabbers alongside the patrol vessels.
+export const crabberFar = (hull: number, house: number): FarPlan => ({ hull, deck: 0x6b5a48, free: 1.1, beam: 3.4, houses: [[2.2, 1.6, 1.75, 1.7, house], [-1.0, 0.8, 1.0, 1.4, 0x5a4a35]], masts: [[4.2, 5.4], [-3, 4.8]] });
 
 const MAKERS: Record<string, Omit<Variant1967, keyof BoatType>> = {
   'cutter-black': { make: () => cutter({ topsides: BLACK, bottom: RED_BOTTOM, cover: COVER_BUFF, tender: 0x8a5a32, top: 12.2 }), far: () => farGeometry(yachtFar(BLACK, 12.2, COVER_BUFF, { tender: 0x8a5a32 })), top: { y: 12.2, z: -1.4 }, tone: 0 },

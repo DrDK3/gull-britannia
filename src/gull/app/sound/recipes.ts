@@ -193,6 +193,7 @@ export const RECIPES: Record<string, Recipe> = {
   // ---- the mission's own cues
   deliver: { group: 'mission', note: 'Delivered.', len: 0.65, layers: [660, 990].map((f, i) => tone('triangle', f, 0.005, 0.4, 0.3, { at: i * 0.12 })) },
   objective: { group: 'mission', note: 'An order done: a little rising arpeggio.', len: 0.7, layers: [523.3, 659.3, 784, 1046.5].map((f, i) => tone('triangle', f, 0.005, 0.35, 0.2, { at: i * 0.08 })) },
+  medal: { group: 'mission', note: '(medals) An award: a small bell twice over a quiet brass chord, for the Committee’s grudging pleasure.', len: 1.5, layers: [...bell(midi(79), 0, 0.9, 0.06), ...bell(midi(84), 0.16, 1.2, 0.06), ...brass([60, 64, 67], 0.16, 0.03, 0.35, 0.6, 0.035, 1400)] },
   tag: { group: 'mission', note: 'Someone tagged.', len: 0.2, layers: [1200, 1600].map((f, i) => tone('sine', f, 0.003, 0.07, 0.25, { at: i * 0.09 })) },
   gust: { group: 'world', note: 'A gust on its way: a rush that swells over a second and a half, rising.', len: 2.0, caption: 'Gust coming', layers: [hiss(1.1, 0.7, 0.32, bp(300, 0.8, 1100), { color: 'brown' }), hiss(1.2, 0.6, 0.1, hp(2000))] },
   alert: { group: 'alert', note: 'Spotted: a stab of muted brass (also the submarine’s klaxon, three times).', len: 0.55, layers: brass([58, 61, 65, 70], 0, 0.01, 0, 0.5, 0.11, 1800) },

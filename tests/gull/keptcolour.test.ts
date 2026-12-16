@@ -193,7 +193,8 @@ describe('File 5: the crossing is not silent (W-12)', () => {
     expect(told).toBeLessThan(done.deliver!);
     // And no colour that was waiting is said over the minutes.
     for (const a of s.aired) if (a.t > done.deliver!) expect(a.priority, a.text).not.toBe('flavour');
-  });
+    // A whole file flown: 45 to 51 s on CI, and 64 s on a slow machine against the usual 60.
+  }, 120_000);
 });
 
 describe('File 4 ends on the Marshal’s scene, told (W-13)', () => {
@@ -220,7 +221,8 @@ describe('File 4 ends on the Marshal’s scene, told (W-13)', () => {
       expect(MARSHAL.leaveAt).toBeLessThan(PIECE_TIME - readingTime(text('m4.leave', 0)) + 1);
       expect(LAST_WORDS_S).toBeGreaterThanOrEqual(15);
     }
-  });
+    // Two whole files flown: 43 to 50 s on CI, too near the usual 60 on a slow machine.
+  }, 120_000);
 
   it('the scene’s new lines are Mother’s, short, and not colour', () => {
     for (const id of ['m4.relay', 'm4.leave', 'm5.krull_told']) {

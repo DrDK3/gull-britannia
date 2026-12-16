@@ -7,6 +7,7 @@
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
 import { CRUISER } from './cruiser';
+import { FLOTILLA, FLOTILLA_LINE, FLOTILLA_SAID_M } from './flotilla';
 import { windOf } from './flight/wind';
 import { Mode, type Perch } from './gull';
 import { M1_CONDITIONS } from './m1';
@@ -42,6 +43,9 @@ export const PLACE_LINES: readonly { id: string; at: readonly (readonly [number,
     line: 'Old Mill Creek. No sentries, no forms, no tea. Section G is keeping it for later.',
   },
 ];
+/** (flotilla, O-57) The garrison's patrol vessels and their crabbers: said the first time a flight comes near either
+ * group, as a place's line (kept out of PLACE_LINES, which a flight over the hill and the creek hears in full). */
+export const FLOTILLA_PLACE: (typeof PLACE_LINES)[number] = { id: 'flotilla', at: FLOTILLA.filter((v) => v.kind !== 'crabber').map((v) => [v.e, v.n] as const), r: FLOTILLA_SAID_M, line: FLOTILLA_LINE };
 
 export class FreeFlight extends Mission {
   /** The weather chosen (undefined: File 1's day, as the older tests fly it). */
@@ -207,7 +211,7 @@ export class FreeFlight extends Mission {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');
     }
-    for (const p of PLACE_LINES) {
+    for (const p of [...PLACE_LINES, FLOTILLA_PLACE]) {
       if (this.placesSaid.has(p.id) || !p.at.some(([e, n]) => Math.hypot(g.pos.e - e, g.pos.n - n) < p.r)) continue;
       this.placesSaid.add(p.id);
       this.say(mother, p.line, 6, 'normal');
