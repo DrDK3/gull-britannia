@@ -46,6 +46,7 @@ export const M3_STORY: FileStory = {
     nest: { name: 'The Nest', hint: 'Home. Not on the list.' },
     'dorothy:wheelhouse': { name: 'Dorothy May’s wheelhouse', hint: 'He lifts the pot’s lid for any gull that lands here.' },
     wall: { name: 'Embankment wall', hint: 'Below the top of the wall the tower cannot see you.' },
+    bankroof: { name: 'Back of the bank’s roof', hint: 'The roof falls away from the tower here. He cannot see you.' },
     roost: { name: 'Royal Castle Hotel roof', hint: 'Netted. The Wing are under it.' },
     steps: { name: 'Boat Float lamp', hint: 'The list is on her clipboard. She puts it down to write.' },
     pontoon: { name: 'Ferry pontoon', hint: 'The Colonel, being photographed.' },
@@ -57,6 +58,16 @@ export const M3_STORY: FileStory = {
     // (middles) Osipov stands by number nine: the one thing to do, and the plan when only he has the pot in his eye.
     osipovWatch: 'Osipov is watching the pot, so the lid stays down. {call}: he counts the gulls.',
     planCall: 'The glass has moved on, but Osipov is watching the pot. {call}: he counts the gulls.',
+    // (walkout, D108) The way home with the tin: it shines, and his glass goes to anything that shines.
+    homeOff: 'Hold {flap} to take off, then behind the bank’s roof. The tin shines, and his glass goes to anything that shines.',
+    homeLow: 'Behind the bank’s roof, where it falls away from the tower: hold {land} at the marker. The tin shines in his glass.',
+    homeSeen: 'His glass is on the tin. Behind the bank’s roof, out of his sight: hold {land} at the marker.',
+    homeWait: 'Wait behind the bank’s roof. Home to the nest when his glass is off it.',
+    homeGo: 'His glass is off the nest. Hold {flap} to take off, and home.',
+    homeGoAir: 'Home to the nest while his glass is off it. Hold {land} at the marker.',
+    homeRefused: 'His glass is on you, and he would have the nest. Hold {flap}, then down behind the bank’s roof: {land} at the marker.',
+    homeRefusedToast: 'Not under the glass. He would have the nest',
+    glintToast: 'The tin shines. The tower’s glass is on it',
   },
 
   radio: [
@@ -134,6 +145,11 @@ export const M3_STORY: FileStory = {
     { id: 'm3.nelson', when: 'The Wing are out, the first time they pass the search party.', lines: [say('nelson', 'Landing party on the mud. Just like ’44. Bear left.', 'flavour')] },
     { id: 'm3.boat', when: 'Landed on the Dorothy May.', lines: [aloud('skipper', 'Afternoon. You’ll be wanting the tin.'), say('mother', 'That’s him. Don’t stop to talk.')] },
     { id: 'm3.got_tin', when: 'The tin is in the beak.', lines: [say('mother', 'Home, Scrumpy. The nest. Nobody searches a gull’s nest. It isn’t on the list.')] },
+    {
+      id: 'm3.glinted',
+      when: 'The tin in the beak takes Sorokin’s glass for the first time (walkout, D108): said before the nest refuses it.',
+      lines: [say('mother', 'That tin shines, and he has it in his glass. Not to the nest with him watching: behind the bank’s roof he cannot see it.', 'urgent')],
+    },
     { id: 'm3.boat_seven', when: 'The search party reaches boat seven.', lines: [say('mother', 'They’re at boat seven.')] },
     { id: 'm3.knee', when: 'Straight after Mother’s line at boat seven.', lines: [aloud('lapin', 'He did say. The Starshina did say.'), aloud('dunayev', 'Knee. Noted.')] },
     { id: 'm3.boat_eight', when: 'The search party reaches boat eight.', lines: [say('mother', 'Boat eight.', 'urgent')] },
@@ -180,10 +196,11 @@ export const M3_STORY: FileStory = {
       alarmed: ['Ring! Left leg! Lieutenant, a ring!', 'That one! Grey, ringed, on the boat!', 'I have him! I had him!', 'Below the wall! He is below the wall!', 'Nets! Watch the nets!', 'The ringed one! The ringed one!'],
       afterwards: ['Lost him. Under the edge. Clever.', 'I will know him again. I think.', 'A ring. Somebody owns that bird.', 'Back to the roofs. Chimney. Chimney.', 'He is not a gull who loafs. Noted.', 'Patience. They all land in the end.'],
       extra: {
-        glint: ['Ooh. What is that. What is that.'],
+        glint: ['Ooh. What is that. What is that.', 'Shiny again. Flying. Land, little magpie. Land where I can see.'],
         sendOsipov: ['Osipov! Something shining. Go and look at it!'],
         search: ['The roofs. Left to right.', 'Every chimney. Every gutter.'],
         lost: ['Gone under the edge.', 'Lost him.'],
+        bank: ['Gone behind the bank. I will wait. Magpies come back.'],
       },
     },
     {
