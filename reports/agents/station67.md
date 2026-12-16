@@ -138,3 +138,31 @@ and `posts` 202 → 208 (the trestles' four legs and the landing's two). The gri
   it.
 - **D93**: the ghosts of lifted sidings are taken out because no lifting by 1967 is known; if the owner has a source for
   one, it can come back under that road alone.
+
+## The lead's pass (16 December)
+
+- **Merged** on `lead/o19-station`, on top of the market's branch (`main` 65bd27c now): no conflict. Read: the report,
+  the research note, every handoff (`Mission.offTheTrain`, the bake's `station` list, the tests' scenery plans, the
+  triangle cap, the vendored railway and ground paint) and every new word: BRITISH RAILWAYS / KINGSWEAR STATION on the
+  road front; the garrison's СТАНЦИЯ / КИНГСУИР over KINGSWEAR, the Russian the larger; KINGSWEAR on the platform's
+  board; the platform's numbers. No emblem, no brand, no name of a person.
+- **Baked** (lint, build, `bake:collision`, `bake:diff`, build): exactly the agent's trial. `collision-kingswear` 993
+  cells in 22 squares of 20 m: under the footbridge down 6.5 to 7.5 m in six squares (the block gone), the ramp at the
+  north end up 1.2 m, the booking office's roof, stacks and canopy, and one to thirteen cells along the platform's
+  faces; `collision-harbour` 101 cells in the same places; posts 202 to 208; the scenery's `station` list 587 to 672
+  things. No other grid and no other list.
+- **Checks** (each to a log, by its exit code): `npm run typecheck` 0, `npm run lint` 0, `npm run build` 0; 28 test
+  files one at a time on the bake, all 0: station67 (9), trainShed, landmarks67 (under the cap of 46,000 with the market
+  merged), oldtown, kingswear, kingswear2 to kingswear5, platformFolk, carriage, solids, garrisonPosts, permits,
+  lookouts, monuments, survey, photographs, market, tideMask, trains, trainsPilot, flotilla, keptcolour, townsfolk,
+  m5pilot, strangerFinishes5, peopleTown.
+- **Pictures** (mine, with a free camera and no gull in the frame, 960×540, both presets; the higher preset kept as
+  `docs/screenshots/station67/lead_high_*`): Fore Street at 1.8 m before the booking office; the platform at 1.8 m
+  under the canopy and under the shed; the platform's far end to the footbridge; from the footbridge's deck; from
+  under it on the platform; from a gull's height over the bridge and over the yard. The building reads as a boarded
+  railway office with its casements, doors and toothed canopy; the platform as paved stone with a white edge; the
+  bridge as an open lattice with the sky through it.
+- **Still wrong, seen in the pictures**: the track bed under the shed is drawn paved (it was before this work); a
+  knot of the street's people stands on the yard's cinders beyond platform 1's road (they were there before, 2.6 m and
+  more from every road by rule), and from the platform they read as passengers waiting in the goods yard; the bridge's
+  deck is a plain brown plank with no boards drawn.
