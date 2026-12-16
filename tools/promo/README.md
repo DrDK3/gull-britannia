@@ -20,6 +20,9 @@ type, paper and stamp of the cards are the game's.
 A trial at a quarter of the size and every second frame: `W=640 H=360 EVERY=2 tools/promo/shoot.sh film <shot>`, then
 `EVERY=2 python3 tools/promo/film.py <frames> - still.jpg --still 12.5`.
 
+The still as sent with the film and the words written for the post are kept in `docs/promo/` (`poster.jpg`,
+`words-for-the-post.txt`); the films themselves are too large for the repository and are made again from here.
+
 ## Rules it keeps
 
 - A software renderer takes five seconds over a full frame: a minute of film is some two and a half hours of drawing.
