@@ -55,9 +55,30 @@ export const KINGSWEAR_LANDMARKS: LandmarkSpec[] = [
     at: [345.8, 210.1],
     walls: 0x8d867b,
     roof: SLATE,
-    win: W.tall,
+    // Gull Britannia (ground7, X-7: "a grey slab of roof and wall with no detail" from Lower Contour Road): the walls'
+    // windows and dressings drawn as the chapel's are, a board school's of its date: tall square-headed windows of
+    // three lights with a transom down the long sides, a great window of three lights and the door in the west gable to
+    // the road's fork, freestone dressings, a date stone, copings (A: no photograph reached; the form is a type's).
+    win: W.none,
+    stone: true,
     shape: 'g',
     heights: { base: 29.9, eaves: 37.4, top: 42 },
+    extras: (base, top, ring) => [
+      {
+        kind: 'kit',
+        build: (kit) =>
+          churchDetails(kit, ring, base, top, {
+            eaves: 37.4,
+            stone: 0xcfc6b0,
+            walls: 0x8d867b,
+            roof: SLATE,
+            side: { w: 1.9, lights: 3, arch: 'square', transom: true, sill: 1.6, maxH: 4.2, hood: true },
+            bay: 4.4,
+            front: { deg: 282, win: { w: 2.8, lights: 3, arch: 'tudor', transom: true, sill: 2.4, hood: true }, door: { w: 1.3, lights: 1, arch: 'tudor' }, datestone: true },
+            copings: true,
+          }),
+      },
+    ],
     source:
       'Kingswear school: "School" on the OS 25-inch sheet of about 1904 and "Sch" on the six-inch of about 1960 (NLS tiles, read for its position, E). Grey limestone rubble under a steep slate roof with tall windows, as a Victorian village school (A: no photograph reached); heights E.',
   },

@@ -1843,6 +1843,16 @@ export class RoadNetwork {
                 // Polished wheel tracks, and water standing in the channel's low spots: darker, and glossy (rPolish).
                 float pool = smoothstep(0.8, 0.86, rNoise(xz * 0.4 + 5.0)) * smoothstep(w - 1.0, w - 0.3, abs(v));
                 diffuseColor.rgb *= 1.0 - 0.3 * pool;
+                // Gull Britannia (ground7, X-15): not one even sheet. The road was surfaced half a width at a time and in
+                // runs of some tens of metres, each run's tar its own age: a tone a run, a seam where two runs meet,
+                // and a sealed joint a little off the middle where the two halves met (E). Drawing only.
+                if (wide > 0.5) {
+                  float run = floor((s + 19.0 * step(0.0, v)) / 47.0);
+                  float runS = abs(s + 19.0 * step(0.0, v) - (run + 0.5) * 47.0);
+                  diffuseColor.rgb *= 0.9 + 0.2 * rHash(vec2(run, 31.0 + step(0.0, v)));
+                  diffuseColor.rgb *= 1.0 - 0.35 * aaLine(runS, 23.5, 0.03) * rNear;
+                  diffuseColor.rgb *= 1.0 - 0.3 * aaLine(v, 0.32 + 0.04 * (rNoise(vec2(s * 0.3, 2.0)) - 0.5), 0.035) * (0.6 + 0.4 * rNoise(vec2(s * 0.8, 5.0)));
+                }
                 rPolish = (0.15 * track + 0.65 * pool) * rMid;
                 diffuseColor.rgb = mix(tar0, diffuseColor.rgb, rMid);
                 pin *= step(0.5, rMid);
@@ -1853,10 +1863,16 @@ export class RoadNetwork {
               float m = vKind.y * (1.0 - pin);
               float wear = (0.45 + 0.55 * rNoise(xz * 2.3)) * (0.7 + 0.3 * rNoise(xz * 0.4 + 7.0));
               vec3 white = vec3(0.7, 0.7, 0.66);
+              // Gull Britannia (ground7, X-15): the centre line as a council's paint of 1967 that has seen two winters: a
+              // dirty cream, flaking along its length, a dash in three nearly gone, the brush's edge wavering. (It read as
+              // today's crisp white from a gull's height.) Drawing only.
+              float dashN = floor(s / 9.0);
+              float cWear = wear * (0.35 + 0.65 * step(0.3, rHash(vec2(dashN, 13.0)))) * (1.0 - 0.7 * smoothstep(0.45, 0.7, rNoise(vec2(s * 2.1, v * 9.0) + 3.0)));
+              vec3 cream = vec3(0.58, 0.56, 0.5);
               vec3 yellow = vec3(0.72, 0.56, 0.14);
               if (hasFlag(flags, 1.0) && kind < 0.5) {
-                float dash = aaLine(v, 0.0, 0.05) * step(fract(s / 9.0), 0.34);
-                diffuseColor.rgb = mix(diffuseColor.rgb, white, dash * m * wear);
+                float dash = aaLine(v + 0.025 * (rNoise(vec2(s * 1.3, 1.0)) - 0.5), 0.0, 0.05) * step(fract(s / 9.0), 0.31 + 0.05 * rHash(vec2(dashN, 3.0)));
+                diffuseColor.rgb = mix(diffuseColor.rgb, cream, dash * m * cWear * 0.85);
               }
               // A single yellow line at the kerb.
               if (hasFlag(flags, 4.0) && kind < 0.5) {
