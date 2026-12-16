@@ -59,7 +59,8 @@
     pre(S) {
       free(S);
       S.quiet();
-      S.to(42.4);
+      // Where it is at 42.4 s is what the low camera stands by (a shot that begins before then has no use for it).
+      S.to(Math.min(from, 42.4));
       const k = S.driver('garrison').tank.pose;
       this.k0 = { e: k.e, n: k.n, h: k.h, heading: k.heading };
       S.to(from);

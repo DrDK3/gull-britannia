@@ -10,6 +10,9 @@ cd "$(dirname "$0")/../.." || exit 1
 FILE=$1
 PLAN=$2
 TAG=${TAG:-final}
+# The shots file by its name in tools/promo/shots/, or a file of its own (a copy kept still while the shots are worked on).
+SHOTS=tools/promo/shots/$FILE.js
+if [ -f "$FILE" ]; then SHOTS=$FILE; fi
 OUT=${OUT:-$(pwd)/../promo-out}
 PORT=${PORT:-4393}
 mkdir -p "$OUT/$TAG"
@@ -33,7 +36,7 @@ while read -r shot from secs; do
   E=("ONLY=$shot")
   if [ "$from" != "-" ]; then E+=("FROM_S=$from"); fi
   if [ "$secs" != "-" ]; then E+=("SECONDS=$secs"); fi
-  env "${E[@]}" node tools/promo/capture.cjs "http://127.0.0.1:$PORT/" "tools/promo/shots/$FILE.js" "$OUT/$TAG" >> "$LOG" 2>&1 < /dev/null
+  env "${E[@]}" node tools/promo/capture.cjs "http://127.0.0.1:$PORT/" "$SHOTS" "$OUT/$TAG" >> "$LOG" 2>&1 < /dev/null
   rc=$?
   if [ $rc -eq 0 ]; then echo "$from $secs" > "$OUT/$TAG/$shot/done"; else R=$rc; fi
 done < "$PLAN"
