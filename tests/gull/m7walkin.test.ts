@@ -298,7 +298,7 @@ describe('the delivery prompt agrees with its thing (X-12)', () => {
         .filter(([, k]) => k.mission)
         .map(([kind]) => [kind, new Item('x', kind, v3(0, 0, 0)).plural ? 'go' : 'goes']),
     );
-    expect(verbs).toEqual({ dispatch: 'goes', document: 'goes', tin: 'goes', annex: 'goes', wheel: 'goes', film: 'goes', warrant: 'goes', chips: 'go' });
+    expect(verbs).toEqual({ dispatch: 'goes', document: 'goes', tin: 'goes', annex: 'goes', wheel: 'goes', film: 'goes', warrant: 'goes', chips: 'go', dossier: 'goes' }); // handoff: (archive) File 8's file
   });
 });
 
