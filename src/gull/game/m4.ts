@@ -917,6 +917,14 @@ export class Mission4 extends Mission {
     return this.elapsed - this.letterLookedAt < 12 ? 'letterOn' : 'letterBack';
   }
 
+  /**
+   * (walkout) No landing lesson once the wheel is home: the file's last words (the relay, the leave) are what is left to
+   * say, and a first tumble after the delivery held them past the sheet (keptcolour, once the walk out was longer).
+   */
+  protected override tumbleTip(): boolean {
+    return !this.delivered;
+  }
+
   /** (walkout) Mother's line on Ilyin's letter has nothing left to say. */
   private letterMoot(): boolean {
     if (this.beak !== this.wheel || this.letterLooks > 0) return true;
