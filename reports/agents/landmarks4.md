@@ -104,3 +104,65 @@ Lists: `vessels` changed (2 of 27: the company's two boats). The lead bakes.
 - **D86** (the kiln): *recommended: keep.*
 - **D87** (later houses at Warfleet): *recommended: take them out as `LATER_AT` once a second dated source is found,
   or on the 1960 sheet alone if the owner accepts it.*
+
+## The lead's pass (16 December)
+
+Merged on `lead/landmarks4-merge`, read, baked twice, mended in four places. `npm run typecheck` 0 and
+`npm run lint` 0 on the final source; `npm run build` 0.
+
+**The first bake** (the landing and the kiln) matched the trial bake to the cell: town 2,945 cells in 11 squares, all
+at the station's quay; harbour 235 cells in 10 squares, among them (-20, -640), 10 cells down 3.03 m (the kiln, a
+house no longer); every other grid 0; the `vessels` list 2 of 27 (the company's boats); 208 posts.
+
+**What the lead found and mended:**
+
+1. **The Totnes boat went through the Embankment.** A probe of her solid hull against the baked ground: on the
+   route as handed back she turned 94 degrees in one step on a corner 4 m off the wall, and her bow was 9 m into
+   the quay (1.04 m of quay over the water under her hull at (-274.0, 258.2)). The timetable
+   (`src/sim/env/traffic.ts`) turns a boat to each leg's bearing as she reaches it. Her route now rounds up off the
+   wall on a circle of 30 m radius in 21 steps and closes the wall on six short legs (`TOTNES_TURN`,
+   `TOTNES_LANDING`, `src/gull/view/river1967.ts`); she lies at (-270.2, 296), bow up-river, 0.75 m off.
+   `tests/gull/riverTraffic.test.ts` scans her hull every second of a June day within 90 m of her berth: no part
+   of it over the quay (worst 0.00 m), no turn over 7.6 degrees in a second. The same test fails on the route as
+   handed back. The moored fleet is the same 137 boats to the digest, so the bake stood.
+2. **File 2 was broken, and only the browser's suite saw it** (CI's `missions`: "m2: tags Voronova from the
+   mooring pile"). At the review's hour she is berthed there, 3.7 m from File 2's mooring pile at (-266.5, 305),
+   her saloon between the pile and the lectern; the files' unit tests fly without the river's boats. File 2 now
+   lays her up (`hiddenVessels`, as File 6 does). A new test makes each of Files 1 to 6 with the river's boats at
+   its own clock, holds every perch clear of every solid hull for a quarter of an hour, and tags the Adjutant from
+   the pile as the browser's suite does; it fails without the mend.
+3. **Town Jetty's footway was left on the river bed.** File 3's low water showed a pale strip on a causeway of mud
+   from the quay's top out 28 m, beside the new jetty: the data's footway along the jetty's arm of 1986, which the
+   roads' rule had laid a bench under. It is out of 1967's roads (`MODERN_ROADS_AT`; 1,659 roads). Checked first
+   that nothing is re-dealt: the 312 walkers, the 58 vehicles and all nine of the scenery's lists (the parked cars,
+   the benches) are the same; of the 1,024 standing people seven change, all on the station's quay and all inside
+   the ground Files 3 and 6 clear (four by 1 to 3 cm of ground, one 3 m nearer the rail, two new with ice creams).
+   **The second bake:** town 492 cells in two squares ((-280, 340) 300 cells, down 2.92 m; (-260, 340) 192 cells),
+   harbour 30 cells in the same two; no list changed.
+4. **Its other half stays, and the audit says so.** The 13 m of footway across the quay to the jetty now ends at
+   the river wall. Taking it out re-deals 42 of the 312 walkers all over the town (a walker is dealt to it), so it
+   is kept as a path to the wall, and `tests/fabric/roadAudit.test.ts` counts one more end where a road went
+   (`end:stub` 11, was 10), with the reason beside the number.
+
+**Tests on the second bake, each run's exit code read:** 41 files, 463 tests, all passing (the river, Files 2, 3
+and 6 with their pilots and strangers, the survey, the cameras, the afloat and ferry tests, solids, the people's
+town on both presets, the streams, the jets and helicopters, the Boat Float, Kingswear's lanes), and after the
+last two edits the roads audit, the facade audit, Kingswear's lanes, the river and File 2 again (5 files, 37
+tests). CI is the judge of the rest: the first push's run passed all three unit shards and 16 of 17 browser
+suites, the seventeenth being item 2.
+
+**Pictures (the lead's, the higher preset unless named):** `docs/screenshots/landmarks4/lead_*.jpg`: the quay and
+the landing from the south at 1.8 m, from the river and from above; File 6's queue on the jetty by night and its
+ferry at the pontoon; File 3 at low water before and after the footway went; File 2 from the mooring pile; the
+kiln from the creek; the performance preset's quay and File 3.
+
+**Still wrong, added by this pass:**
+
+- The Totnes boat is turned end for end in one step where she lies when she sails: the timetable has a boat leave
+  by the way she came. It wants a rule in `src/sim/env/traffic.ts` for a boat with no landing pose (leave astern,
+  or round up on the way out as on the way in).
+- In File 2 she is not there at all.
+- At File 3's low water the pontoon lies on the mud and the bridge is steep; nobody has checked the tide's range
+  against the ground there.
+- The 13 m of footway across the quay (above).
+

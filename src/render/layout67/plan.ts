@@ -347,6 +347,12 @@ export const MODERN_ROADS_AT: readonly { at: Pt; source: string }[] = [
   { at: [294, 273], source: "the marina's lane across the yard's north sidings" },
   { at: [335, 331], source: "the marina's lane down to its pontoons, at the yard's north end" },
   { at: [266, 315], source: "the marina's lane along the yard's north end to its boatyard" },
+  // (the lead, D85) The footway along Town Jetty's arm, of 1986, went out with the jetty (src/gull/view/river1967.ts
+  // MODERN_FIXED_NAMED): left in, it lay as a pale strip on a causeway of mud from the quay's top out over the bed, which
+  // File 3's low water showed beside the station's own jetty. Nobody walked it, and taking it out moves no walker, no
+  // vehicle and no parked car. The 13 m of footway that led to it across the quay stays, as a path to the river wall:
+  // a walker is dealt to it, and taking it out re-deals 42 of the 312 all over the town.
+  { at: [-243.3, 348.8], source: "the footway along Town Jetty's arm (the jetty is of 1986), south of Dartmouth station's own jetty" },
 ];
 
 /** Whether a named road (its polyline) is one of MODERN_ROADS, or any road is one of MODERN_ROADS_AT. */

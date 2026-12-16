@@ -445,6 +445,10 @@ export class Mission2 extends Mission {
     this.alarmedBeat = 'm2.alarmed';
     this.title = M2_STORY.title;
     this.parTime = 360;
+    // (the lead, D85) The Embankment is closed for the review, and the Totnes boat does not run: since Town Jetty went
+    // (it is of 1986) she lies at the Embankment's wall behind the stand at this hour (src/gull/view/river1967.ts
+    // TOTNES_LANDING), her saloon between the mooring pile and the lectern.
+    this.hiddenVessels = ['Totnes to Dartmouth Ferry'];
     const W = this.world;
     const wl = W.waterLevel;
     const S = M2.stand;

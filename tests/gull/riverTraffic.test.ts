@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { ferryStates } from '../../src/app/ferrySchedule';
 import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { FreeFlight } from '../../src/gull/game/free';
+import type { Mission2 } from '../../src/gull/game/m2';
+import { createMission } from '../../src/gull/game/operations';
 import type { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { v3, type World } from '../../src/gull/game/world';
 import { realTownData } from '../fabric/realData';
@@ -191,6 +193,50 @@ describe('river traffic', () => {
     expect(gap).toBeGreaterThan(0.5);
     expect(gap).toBeLessThan(2.5);
   }, 120_000);
+
+  it('keeps every file’s perches clear of the timetabled boats, and File 2’s pile in sight of its lectern', () => {
+    // (the lead, D85) The Totnes boat's berth at the Embankment's wall is where File 2 stands its mooring pile, and she
+    // lies there at the review's hour: Mother sent the player to a perch inside her hull, with her saloon between it
+    // and the lectern. The files' own tests fly without the river's boats, so only the browser's suite saw it. Here
+    // each file is made with them, at its own clock: over its first quarter of an hour no perch is in a boat that is
+    // solid, or within a metre of one.
+    for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) {
+      const w = realTown();
+      const t0 = Date.parse(FILE_START[id]!);
+      const river = addRiverTraffic(w, t0);
+      const m = createMission(id, w, 1967);
+      m.start();
+      const hulls = vesselsSeen().map((v) => ({ id: v.id, body: river.hull(v.id)!.body }));
+      for (let s = 0; s <= 900; s += 20) {
+        river.reset(t0 + s * 1000, 1, w.waterLevel, w.movers.t);
+        m.step(DT, NO_CONTROLS);
+        for (const h of hulls) {
+          if (!h.body.active || !h.body.solid) continue;
+          for (const p of m.perches) {
+            if (Math.hypot(p.pos.e - h.body.pose.e, p.pos.n - h.body.pose.n) > 40) continue;
+            for (let a = 0; a < 8; a++) {
+              const r = a === 0 ? 0 : 1;
+              const top = h.body.topAt(p.pos.e + Math.sin((a * Math.PI) / 4) * r, p.pos.n + Math.cos((a * Math.PI) / 4) * r);
+              expect(top, `${id}: the perch "${p.id}" at ${s} s, in or against ${h.id}`).toBe(-Infinity);
+            }
+          }
+        }
+      }
+    }
+    // And File 2 as the browser's suite plays it: from the pile the Adjutant is tagged in three seconds.
+    const w = realTown();
+    addRiverTraffic(w, Date.parse(FILE_START.m2!));
+    const m = createMission('m2', w, 1967) as Mission2;
+    m.start();
+    const pile = m.perches.find((p) => p.id === 'pile')!.pos;
+    m.gull.spawn({ e: pile.e, n: pile.n, h: pile.h + 0.35 }, -Math.PI / 2);
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    const head = m.voronova.headPosition();
+    m.gull.yaw = Math.atan2(head.e - m.gull.pos.e, head.n - m.gull.pos.n);
+    m.gull.pitch = Math.atan2(head.h - m.gull.eye().h, Math.hypot(head.e - m.gull.pos.e, head.n - m.gull.pos.n));
+    for (let i = 0; i < 3 * 60 && !m.voronova.tagged; i++) m.step(DT, { ...NO_CONTROLS, scout: true });
+    expect(m.voronova.tagged).toBe(true);
+  }, 240_000);
 
   it('leaves out a vessel a file draws itself, by her service’s name', () => {
     const { m, river, w } = flight(Date.parse(FILE_START.m5!));

@@ -46,7 +46,10 @@ export const NOW: Readonly<Record<string, number>> = {
   // One flight lies wholly on a carriageway and is not drawn.
   'end:steps': 1,
   // Up from 3: the roads that led into Townstal's later estates (docs/1967/roads.md) now end where those went.
-  'end:stub': 10,
+  // (the lead, D85) And one more: the 13 m of footway across the South Embankment's quay to Town Jetty now ends at the
+  // river wall, where the jetty's arm (of 1986) went. It is kept because a walker is dealt to it
+  // (src/render/layout67/plan.ts MODERN_ROADS_AT).
+  'end:stub': 11,
   'end:building': 0,
   'end:water': 8,
   'end:dead end': 94,

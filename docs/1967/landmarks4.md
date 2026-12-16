@@ -47,7 +47,9 @@ Today's Town Jetty is left out by name (`MODERN_FIXED_NAMED`, `src/gull/view/riv
   jetty's north side. The ferry lies along the pontoon's river face; Borovsky walks through the gate, down the bridge
   and across the boards to board her (`Mission6.stageGround`). Lt Voronova's 22.38 post is on the boards.
 - File 3: Pte Grushkov and the photographer moved onto the quay by the jetty.
-- The river: the Totnes boat's route ends at the South Embankment wall south of the station, bow up-river; the two
+- The river: the Totnes boat's route ends at the South Embankment wall south of the station, bow up-river (she rounds
+  up to starboard on an arc of 30 m off the wall and comes alongside from the south: the lead's `TOTNES_TURN`, after
+  the route as first drawn turned her on a corner 4 m off the wall and put her bow through the quay); the two
   company boats lie against the same wall further down, between n 209 and 235, the second rafted outside the first
   (against the wall by the station they were in File 1's opening view and took it 3 draw calls over the budget's cap); the Kingswear ferry's route ends at the
   pontoon's river face.
@@ -94,3 +96,14 @@ parapet are solid; the holes, arch rings, lintels and lime stains are drawing on
 - **D87, the later houses west of Castle Road:** about fifteen outlines that the 1960 sheet shows as open ground.
   *Recommended: take them out (as `LATER_AT`, keeping numbers) if the owner accepts the 1960 sheet alone, or once a
   second dated source (an aerial photograph of the 1960s on britainfromabove.org.uk) confirms it.*
+
+## The lead's pass, 16 December
+
+- **The footway to Town Jetty.** Today's data has two footways that meet at the quay's edge 7 m south of the
+  station's jetty: one of 13 m across the quay from the Embankment's pavement, and one of 28 m along the arm of
+  Town Jetty. With the jetty out (it is of 1986) the second lay on the river bed, and the roads' rule had filled a
+  causeway of mud under it from the quay's top. It is out of 1967's roads (`MODERN_ROADS_AT`). The first stays, as a
+  path to the river wall (**A**: it is kept for the walkers' deal, not for the record; no sheet was read for a path
+  there).
+- **Where the Totnes boat lies** (**A**, the agent's choice, kept): at the Embankment's wall south of the station,
+  bow up-river, where the river boats loaded from the wall's steps. In File 2 she is laid up for the review.
