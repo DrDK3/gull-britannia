@@ -9,7 +9,7 @@ import { RiverMovers } from '../../src/gull/game/riverTraffic';
 import { RoadTraffic, type RoadPlan } from '../../src/gull/game/roadTraffic';
 import { SteamerRun } from '../../src/gull/game/steamer';
 import { TankPatrol } from '../../src/gull/game/tankPatrol';
-import { Townsfolk } from '../../src/gull/game/townsfolk';
+import { Townsfolk, meetOnTheRoad } from '../../src/gull/game/townsfolk';
 import { listSolids, type SceneryList } from '../../src/gull/game/scenery';
 import type { World } from '../../src/gull/game/world';
 import type { StreetLife } from '../../src/render/population';
@@ -66,6 +66,9 @@ export function addRoadTraffic(w: World, closed: readonly { e: number; n: number
   const road = new RoadTraffic({ plan: s.trafficPlan(), shapes: shapes.vehicles, roadAt: (e, n) => s.roadAt(e, n) });
   if (closed.length) road.reset(closed);
   w.movers.add(road);
+  // (cars and people) As the game: drivers and people know of each other, whichever is added first.
+  const folk = w.movers.driver<Townsfolk>('people');
+  if (folk) meetOnTheRoad(road, folk);
   return road;
 }
 
@@ -127,6 +130,8 @@ export function addTownsfolk(w: World, detail: 'high' | 'low' = 'high', closed: 
   });
   if (closed.length || occasion) folk.reset(closed, occasion, w.waterLevel);
   w.movers.add(folk);
+  const road = w.movers.driver<RoadTraffic>('road');
+  if (road) meetOnTheRoad(road, folk);
   return folk;
 }
 

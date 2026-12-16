@@ -10,6 +10,13 @@ export class Rng {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
+  /** Where the stream is, to put it back there (a step that was tried and not taken: roadTraffic.ts). */
+  get state(): number {
+    return this.s;
+  }
+  set state(s: number) {
+    this.s = s;
+  }
   range(a: number, b: number): number {
     return a + (b - a) * this.next();
   }
