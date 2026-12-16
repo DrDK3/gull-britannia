@@ -9,6 +9,8 @@
  * DOM-free.
  */
 
+import { STATION_PIER } from './stationPier';
+
 /** The fiction's clock runs at four times the operation's: 22.05 at the start, the last ferry at 22.45 (600 s). */
 export const CLOCK_RATE = 4;
 const T0 = (22 * 60 + 5) * 60;
@@ -45,9 +47,13 @@ export const M6 = {
    * north-westerly, over the harbour.
    */
   pavilion: { e: -745, n: 1008, yaw: Math.PI },
-  /** The passenger ferry's pontoon at the end of the Town Jetty, its gate, and the queue between. */
-  pontoon: { e: -246.5, n: 346.5 },
-  gate: { e: -251.5, n: 318 },
+  /**
+   * The passenger ferry's pontoon at the foot of the station's jetty, and the gate across the jetty's end at the head of
+   * the bridge (landmarks4, D85: src/gull/game/stationPier.ts). The queue stands on the jetty and back along the quay
+   * under the station's covered approach.
+   */
+  pontoon: { e: STATION_PIER.pontoon.centre[0], n: STATION_PIER.pontoon.centre[1] },
+  gate: { e: -266.0, n: STATION_PIER.lineN },
   /** The Harbour Office (the key), Bayard's Cove (Mrs Pascoe). */
   office: { e: -302, n: 187 },
   pascoe: { e: -312.2, n: 42.1 },
@@ -242,13 +248,19 @@ export function s197At(t: number, boom: boolean): number {
   return from + S197_EASE * Math.tanh((free - from) / S197_EASE);
 }
 
-/** The passenger ferry's crossing, pontoon to Kingswear (features.json: Dartmouth Pedestrian Ferry), her middle's track. */
+/**
+ * The passenger ferry's crossing, pontoon to Kingswear (features.json: Dartmouth Pedestrian Ferry), her middle's track.
+ * (landmarks4, D85) She lies along the station pontoon's river face, bow down-river, and goes off south along it
+ * before she turns for Kingswear: the track's first leg runs down the face, 0.6 m off it.
+ */
+const FERRY_OFF = STATION_PIER.pontoon.width / 2 + 0.6 + 2.2;
 export const FERRY_TRACK = new Track([
-  [-243.3, 348.8],
+  STATION_PIER.at(39, FERRY_OFF),
+  STATION_PIER.at(-17, FERRY_OFF),
   [-23.6, 80],
 ]);
-/** Her middle lies this far along at each berth (m): clear of the jetty's end and of the Kingswear pontoon. */
-export const FERRY_BERTH_D = 13;
+/** Her middle lies this far along at each berth (m): beside the pontoon's middle, and clear of the Kingswear pontoon. */
+export const FERRY_BERTH_D = 39;
 export const FERRY_BERTH_K = FERRY_TRACK.length - 14;
 
 /** Where the ferry's middle is (m along her track) at time `t`: alongside until 22.45, across, alongside at Kingswear. */

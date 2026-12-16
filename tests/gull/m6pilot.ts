@@ -271,7 +271,9 @@ export const perch = (m: Mission6, id: string) => m.perches.find((x) => x.id ===
 
 /** The ridge of the shelter on the Embankment, 25 m west of the queue, where the pilot waits with the warrant (V-11). */
 export function waitingRoof(m: Mission6): V3 {
-  return v3(-276.5, 370, m.world.footAt(-276.5, 370));
+  // (landmarks4, D85) The north end of the station's roof: the queue is at its south end now, and the corporal at the
+  // gate looks along it.
+  return v3(-276.3, 376.5, m.world.footAt(-276.3, 376.5));
 }
 
 export function fail(p: NightPilot, why: string): false {

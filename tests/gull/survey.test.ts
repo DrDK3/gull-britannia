@@ -232,7 +232,7 @@ describe('free flight with the survey', () => {
     m.gull.spawn(v3(at.e, at.n, at.h + 0.31), 0);
     for (let i = 0; i < 2 * 60; i++) m.step(DT, NO_CONTROLS);
     const ev = m.takeEvents();
-    expect(ev.some((e) => e.type === 'banner' && e.text.includes('The station pontoon'))).toBe(true);
+    expect(ev.some((e) => e.type === 'banner' && e.text.includes('The station jetty'))).toBe(true);
     expect(ev.some((e) => e.type === 'sfx' && e.name === 'objective')).toBe(true);
     expect(ev.filter((e) => e.type === 'radio' && e.speaker === 'Mother' && s.lines.includes(e.text)).length).toBe(s.lines.length);
     // The marker goes to the nearest station not yet fixed; off, it goes nowhere.

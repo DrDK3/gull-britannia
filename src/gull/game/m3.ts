@@ -143,11 +143,15 @@ export const M3 = {
   /** The Embankment rail, where Borovsky walks, and the river beyond the wall (where paper floats). */
   rail: { e: -270.6 },
   river: { e: -252, n: 384 },
-  /** The passenger ferry pontoon: the Colonel, a photographer, and a bollard. */
-  grushkov: { e: -246.4, n: 344.2 },
-  photographer: { e: -246.4, n: 338.6 },
-  cameraCase: { e: -245.6, n: 337.4 },
-  pontoonBollard: { e: -245.4, n: 349.6 },
+  /**
+   * At the ferry pontoon: the Colonel, a photographer, and a bollard. (landmarks4, D85) The Colonel stands at the root
+   * of the station's jetty, the way down to the pontoon behind him (src/gull/game/stationPier.ts), and the
+   * photographer on the quay south of him; they stood on the Town Jetty's head, which is of 1986.
+   */
+  grushkov: { e: -269.6, n: 357.6 },
+  photographer: { e: -270.6, n: 352.0 },
+  cameraCase: { e: -271.4, n: 350.8 },
+  pontoonBollard: { e: -269.9, n: 355.0 },
   /** The sardine-tin lid, lying on the Embankment pavement. */
   sardineLid: { e: -281.5, n: 345 },
   /** Things to eat on the mud. */
@@ -421,8 +425,8 @@ export class Mission3 extends Mission {
     const pp = M3.photographer;
     ph.area = { eMin: pp.e - 1.5, eMax: pp.e + 1.5, nMin: pp.n - 2, nMax: pp.n + 2 };
     ph.routine = [
-      { ...pp, yaw: 0, wait: 7, anim: 'read', label: 'frames the Colonel', watch: true },
-      { ...pp, yaw: 0.6, wait: 4, anim: 'idle', label: 'winds on' },
+      { ...pp, yaw: 0.18, wait: 7, anim: 'read', label: 'frames the Colonel', watch: true },
+      { ...pp, yaw: 0.75, wait: 4, anim: 'idle', label: 'winds on' },
     ];
     ph.routineText = ph.routineLabels().join(' · ');
     ph.lines = { suspicious: ['Shoo. Not in the picture.'], alert: ['My sandwich!'], return: ['Hold it, Colonel.'] };

@@ -20,6 +20,7 @@ import { mooringTrot } from '../../sim/env/trots';
 import { FLEET_67, swingReach } from '../game/fleet67'; // Gull Britannia (agent afloat2)
 import { FLOTILLA } from '../game/flotilla';
 import { CRUISER } from '../game/cruiser';
+import { STATION_PIER } from '../game/stationPier'; // Gull Britannia: (landmarks4, D85) the station's landing of 1967
 
 type Pier = DartFeatures['piers'][number];
 type Mooring = DartFeatures['moorings'][number];
@@ -67,6 +68,13 @@ const MODERN_FIXED_AT: readonly { what: string; e: number; n: number; r: number 
   { what: 'mid-river walkway', e: -174.5, n: 569, r: 6 },
 ];
 
+/**
+ * Fixed piers of today's map that were not there in 1967, by name. Gull Britannia: (landmarks4, D85, the owner's
+ * "pontoon cafe" of 14 December 2026) the Town Jetty, an arm from the quay and a head 108 m long, is of 1986: in 1967
+ * the station's own short jetty led to its covered pontoon (src/gull/game/stationPier.ts), drawn below.
+ */
+const MODERN_FIXED_NAMED: ReadonlySet<string> = new Set(['Town Jetty']);
+
 /** Floating stages kept for 1967: none (the station pontoon and the Kingswear landing are drawn as their own). */
 export const KEEP_FLOATING_1967: ReadonlySet<string> = new Set();
 
@@ -84,6 +92,7 @@ function pierCentre(p: Pier): [number, number] {
 /** Whether a pier of today's map stood in June 1967. */
 export function pierStood1967(p: Pier): boolean {
   if (p.floating) return !!p.name && KEEP_FLOATING_1967.has(p.name);
+  if (p.name && MODERN_FIXED_NAMED.has(p.name)) return false;
   const [e, n] = pierCentre(p);
   return !MODERN_FIXED_AT.some((m) => Math.hypot(e - m.e, n - m.n) < m.r);
 }
@@ -96,27 +105,17 @@ export type Pier1967 = Pier & {
   gangway?: { shore: [number, number]; pontoon: [number, number]; shoreY?: number; width?: number; style?: 'girder' };
 };
 
-const BRG = (deg: number) => [Math.sin((deg * Math.PI) / 180), Math.cos((deg * Math.PI) / 180)] as const;
-
 /**
- * Dartmouth station's covered pontoon (1928 arrangement, removed in 1986): a roofed timber pontoon 21.3 m by 9.1 m
- * along the river, reached from the quay by a steel bridge wide enough for a vehicle (Wikipedia, Dartmouth railway
- * station; Smart, Harbour Papers IV; docs/1967/afloat.md). Its place, off the quay opposite the station's jetty
- * (Town Jetty's western arm, 4 m by 23 m, which is the old station jetty), and the bridge's length are estimates
- * (E): the quay edge is today's, so the pontoon lies off today's quay front.
+ * Dartmouth station's covered pontoon (about 1889; its steel bridge of 1928; removed in 1986): a roofed timber pontoon
+ * 21.3 m by 9.1 m lying north and south at the foot of the station's jetty, where the sheets of about 1904 and 1960
+ * put it (src/gull/game/stationPier.ts, D85: the figures and the record).
  */
-export const STATION_PONTOON = (() => {
-  const [ue, un] = BRG(7);
-  const c: [number, number] = [-227, 349.5];
-  const half = 21.3 / 2;
-  const line: [number, number][] = [
-    [c[0] - ue * half, c[1] - un * half],
-    [c[0] + ue * half, c[1] + un * half],
-  ];
-  // The bridge lands on the pontoon's west side (the shore side), from the quay.
-  const pontoon: [number, number] = [c[0] - un * (9.1 / 2 - 0.4), c[1] + ue * (9.1 / 2 - 0.4)];
-  return { centre: c, line, width: 9.1, bridge: { shore: [-243.6, 351] as [number, number], pontoon } };
-})();
+export const STATION_PONTOON = {
+  centre: STATION_PIER.pontoon.centre,
+  line: STATION_PIER.pontoon.line,
+  width: STATION_PIER.pontoon.width,
+  bridge: { shore: STATION_PIER.bridge.shore, pontoon: STATION_PIER.bridge.pontoon },
+};
 
 /**
  * The railway's pontoon at Kingswear (1928 bridge; docs/1967/afloat.md): drawn on the pattern of Dartmouth's, a
@@ -138,13 +137,17 @@ const isKingswearPassengerPier = (p: Pier) => {
 /** The piers of June 1967: today's that stood, and the two railway pontoons. */
 export function piers1967(piers: readonly Pier[]): Pier[] {
   const kept = piers.filter((p) => pierStood1967(p) && !isKingswearPassengerPier(p));
+  // Gull Britannia: (landmarks4, D85) the station's jetty, fixed, on timber piles, from the quay at the building's
+  // south end to the head of the bridge.
+  const jetty: Pier1967 = { name: 'Dartmouth station jetty', floating: false, line: STATION_PIER.jetty.line, width: STATION_PIER.jetty.width };
   const station: Pier1967 = {
     name: 'Dartmouth station pontoon',
     floating: true,
     line: STATION_PONTOON.line,
     width: STATION_PONTOON.width,
-    roof: { height: 3.1 },
-    gangway: { shore: STATION_PONTOON.bridge.shore, pontoon: STATION_PONTOON.bridge.pontoon, width: 4, style: 'girder' },
+    roof: { height: STATION_PIER.pontoon.roof },
+    // The bridge's head is on the jetty's deck (src/render/pontoons.ts PONTOON.fixedDeck), not on the bed under it.
+    gangway: { shore: STATION_PONTOON.bridge.shore, pontoon: STATION_PONTOON.bridge.pontoon, shoreY: STATION_PIER.jettyDeck, width: STATION_PIER.bridge.width, style: 'girder' },
   };
   const kingswear: Pier1967 = {
     name: 'Kingswear station pontoon',
@@ -154,7 +157,7 @@ export function piers1967(piers: readonly Pier[]): Pier[] {
     roof: { height: 2.9 },
     gangway: { shore: KINGSWEAR_PONTOON.bridge.shore, pontoon: KINGSWEAR_PONTOON.bridge.pontoon, shoreY: KINGSWEAR_PONTOON.bridge.shoreY, width: 3.2, style: 'girder' },
   };
-  return [...kept, station, kingswear];
+  return [...kept, jetty, station, kingswear];
 }
 
 type Ferry = DartFeatures['ferries'][number];
@@ -166,23 +169,30 @@ type Ferry = DartFeatures['ferries'][number];
  */
 export const MODERN_FERRIES: ReadonlySet<string> = new Set(['Noss on Dart / Dartmouth Ferry', 'Dartmouth Castle Ferry', 'Dartmouth / Dittisham Ferry', 'Greenway Ferry']);
 
+/** The Totnes boat's way in to her place at the South Embankment's wall, and the place (D85; E). */
+const TOTNES_LANDING: [number, number][] = [
+  [-232, 330],
+  [-250, 252],
+  [-269.8, 258],
+  [-270.7, 296],
+];
+
 /**
  * The ferries of 1967 on today's routes, with their Dartmouth ends where they landed then: the passenger ferry at the
- * station pontoon's river face, the Totnes boat at the quay north of it (the river boats lay alongside by the
+ * station pontoon's river face, the Totnes boat at the quay wall south of it (the river boats lay alongside by the
  * station, bows up-river: kingswearcastle.org, early 1960s). Timetables and vessels: src/sim/env/traffic.ts.
  */
 export function ferries1967(ferries: readonly Ferry[]): Ferry[] {
-  const [ue, un] = BRG(7);
-  const c = STATION_PONTOON.centre;
-  const off = STATION_PONTOON.width / 2 + 3;
-  const pontoonFace: [number, number] = [c[0] + un * off, c[1] - ue * off];
+  const pontoonFace = STATION_PIER.at(0, STATION_PONTOON.width / 2 + 3);
   return ferries
     .filter((x) => !MODERN_FERRIES.has(x.name))
     .map((x) => {
       const end = x.route[x.route.length - 1]!;
       if (!near(end, [-243.3, 348.8])) return x;
       if (x.name === 'Dartmouth Pedestrian Ferry') return { ...x, route: [...x.route.slice(0, -1), pontoonFace] };
-      if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), [-238.5, 378] as [number, number]] };
+      // Gull Britannia: (landmarks4, D85) the Totnes boat comes down past the pontoon, round under the quay and up
+      // alongside its wall south of the station, bow up-river, ahead of the company's two boats lying there.
+      if (x.name === 'Totnes to Dartmouth Ferry') return { ...x, route: [...x.route.slice(0, -1), ...TOTNES_LANDING] };
       return x;
     });
 }
@@ -374,10 +384,14 @@ export type LyingKind = 'duke' | 'paddler-laid-up' | 'paddler-sheds' | 'coaster'
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
-/** A point along Town Jetty's river face (its southern arm, south to north), `off` m out from it. */
+/**
+ * A point along the South Embankment's wall south of the station's jetty (south to north: where it slants out to the
+ * jetty), `off` m out from it. Gull Britannia: (landmarks4, D85) the river boats lay here, against the wall, once
+ * Town Jetty's head (of 1986) was taken away; they had lain along its river face.
+ */
 function alongQuay(t: number, off: number): { e: number; n: number; heading: number } {
-  const a = [-248.1, 283.2];
-  const b = [-243.3, 348.8];
+  const a = [-274.3, 316];
+  const b = [-270.5, 346];
   const L = Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!);
   const ue = (b[0]! - a[0]!) / L;
   const un = (b[1]! - a[1]!) / L;
@@ -393,7 +407,8 @@ function alongQuay(t: number, off: number): { e: number; n: number; heading: num
  * - PS Kingswear Castle, laid up in Old Mill Creek and waiting for her tow (E: in the creek's channel).
  * - A Dutch or German coaster of about 160 ft on the ship buoys MS3 and MS4, for Totnes with timber (E).
  * - A small coastal tanker alongside at Sandquay with the College's fuel (E: on the marina's front, clear of S-197).
- * - Two of the Steamboat Company's white motor vessels alongside the quay by the station, bows up-river.
+ * - Two of the Steamboat Company's white motor vessels against the quay wall south of the station, bows up-river,
+ *   the smaller lying outside the larger (D85).
  */
 export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: string; bed?: number })[] = [
   { id: 'Duke of Devonshire', what: 'paddle steamer', kind: 'duke', name: 'PS Duke of Devonshire', e: 22, n: 1236, heading: deg(18), length: 52, beam: 14 },
@@ -401,8 +416,8 @@ export const FIXED_AFLOAT_1967: readonly (LyingBoat & { kind: LyingKind; name: s
   { id: 'Kingswear Castle', what: 'paddle steamer', kind: 'paddler-laid-up', name: 'PS Kingswear Castle', e: -760, n: 1405, heading: deg(100), length: 34.7, beam: 8.5 },
   { id: 'coaster', what: 'coaster', kind: 'coaster', name: 'a coaster on the buoys', e: -96, n: 530, heading: deg(10.7), length: 49, beam: 8 },
   { id: 'tanker', what: 'tanker', kind: 'tanker', name: 'a coastal tanker at Sandquay', e: -234.7, n: 1082.1, heading: deg(155.6), length: 40, beam: 7.5 },
-  { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(35, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
-  { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(10.3, 0.6 + 5 / 2), length: 20, beam: 5 },
+  { id: 'Dartmouth Castle', what: 'river boat', kind: 'river-boat', name: 'MV Dartmouth Castle', ...alongQuay(13.5, 0.6 + 6.1 / 2), length: 26.5, beam: 6.1 },
+  { id: 'Berry Castle', what: 'river boat', kind: 'river-boat', name: 'MV Berry Castle', ...alongQuay(13.5, 0.6 + 6.1 + 0.6 + 5 / 2), length: 20, beam: 5 },
   // Gull Britannia: (garrison, owner O-6: "the submarine to be well defended") the garrison's boom of floats off
   // S-197's berth at Sandquay, 30 m out from her and clear of her way down the river in File 6, and its picket boat
   // lying to its northern end. Not in 1967's sources: the occupation's.
